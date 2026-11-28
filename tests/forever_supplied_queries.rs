@@ -4,6 +4,93 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
+fn cursor_money_query_tracks_pickup_and_drop() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        A_Admin.SetMoney(1000)
+        assert(CursorHasMoney() == false)
+        PickupPlayerMoney(300)
+        assert(CursorHasMoney() == true and GetCursorMoney() == 300)
+        DropCursorMoney()
+        assert(CursorHasMoney() == false and GetCursorMoney() == 0)
+    "#).unwrap();
+}
+
+#[test]
+fn cursor_spell_query_tracks_pickup_and_clear() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        assert(CursorHasSpell() == false)
+        PickupSpell(6603)
+        assert(CursorHasSpell() == true)
+        ClearCursor()
+        assert(CursorHasSpell() == false)
+    "#).unwrap();
+}
+
+#[test]
+fn account_item_binding_reads_catalog_metadata() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        assert(C_Item.IsItemBindToAccount(247776) == true)
+        assert(C_Item.IsItemBindToAccount('item:247776') == true)
+        assert(C_Item.IsItemBindToAccount(19019) == false)
+        assert(C_Item.IsItemBindToAccount(99999999) == false)
+    "#).unwrap();
+}
+
+#[test]
+fn spell_maximum_applications_reads_supplied_spell_records() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        A_Admin.SetSpellMaxCumulativeAuraApplications(101, 7)
+        A_Admin.SetSpellMaxCumulativeAuraApplications(202, 13)
+        assert(C_Spell.GetSpellMaxCumulativeAuraApplications(101) == 7)
+        assert(C_Spell.GetSpellMaxCumulativeAuraApplications(202) == 13)
+        A_Admin.SetSpellMaxCumulativeAuraApplications(101, 9)
+        assert(C_Spell.GetSpellMaxCumulativeAuraApplications(101) == 9)
+    "#).unwrap();
+}
+
+#[test]
+fn tiered_entrance_type_reads_distinct_supplied_types() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        A_Admin.SetTieredEntranceType(1)
+        assert(C_DelvesUI.GetTieredEntranceType() == 1)
+        A_Admin.SetTieredEntranceType(3)
+        assert(C_DelvesUI.GetTieredEntranceType() == 3)
+    "#).unwrap();
+}
+
+#[test]
+fn perks_available_categories_read_supplied_catalog() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        assert(#C_PerksProgram.GetAvailableCategoryIDs() == 0)
+        A_Admin.SetPerksProgramCategories('[{"ID":2,"displayName":"Mounts","defaultUIModelSceneID":17},{"ID":7,"displayName":"Pets","defaultUIModelSceneID":18}]')
+        local ids = C_PerksProgram.GetAvailableCategoryIDs()
+        assert(#ids == 2 and ids[1] == 2 and ids[2] == 7)
+        A_Admin.SetPerksProgramCategories('[{"ID":11,"displayName":"Other","defaultUIModelSceneID":20}]')
+        ids = C_PerksProgram.GetAvailableCategoryIDs()
+        assert(#ids == 1 and ids[1] == 11)
+    "#).unwrap();
+}
+
+#[test]
+fn perks_category_info_reads_distinct_supplied_rows() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        A_Admin.SetPerksProgramCategories('[{"ID":2,"displayName":"Mounts","defaultUIModelSceneID":17},{"ID":7,"displayName":"Pets","defaultUIModelSceneID":18}]')
+        local a = C_PerksProgram.GetCategoryInfo(2)
+        local b = C_PerksProgram.GetCategoryInfo(7)
+        assert(a.ID == 2 and a.displayName == 'Mounts' and a.defaultUIModelSceneID == 17)
+        assert(b.ID == 7 and b.displayName == 'Pets' and b.defaultUIModelSceneID == 18)
+        assert(C_PerksProgram.GetCategoryInfo(99) == nil)
+    "#).unwrap();
+}
+
+#[test]
 fn renown_info_reads_distinct_faction_levels() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(r#"

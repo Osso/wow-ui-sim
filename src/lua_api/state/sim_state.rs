@@ -909,7 +909,7 @@ pub struct SimState {
     /// Explicit cooldown-output policy input, independent of combat and unit stats.
     pub cooldowns_restricted: bool,
     /// Explicit spell-keyed maximum aura stack input; empty means undeclared, never applied stacks.
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub spell_max_cumulative_aura_applications: HashMap<u32, u32>,
     /// Explicit unit-aura output policy input, independent of cooldowns and unit stats.
     /// INFERRED host input: active PvP match, not queue/instance presence.

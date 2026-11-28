@@ -24,6 +24,30 @@ pub(crate) fn get_title(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn register_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function("SetTieredEntranceType", set_tiered_entrance_type)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn set_tiered_entrance_type(state: &mut LuaState) -> LuaResult<u32> {
+    // Forever 70707 DelvesConstantsDocumentation.lua: TieredEntranceType (0..6).
+    let Val::Num(value) = crate::lua_bridge::stack_val(state, 1) else {
+        return Err(rilua::runtime_error(
+            "SetTieredEntranceType: expected enum number",
+        ));
+    };
+    if !(0.0..=6.0).contains(&value) || value.fract() != 0.0 {
+        return Err(rilua::runtime_error(
+            "SetTieredEntranceType: invalid enum value",
+        ));
+    }
+    crate::lua_api::methods::borrow_state_mut(state)?.tiered_entrance_type = value as i32;
+    Ok(0)
+}
+
 pub(crate) fn get_tiered_entrance_type(state: &mut LuaState) -> LuaResult<u32> {
     let entrance_type = borrow_state(state)?.tiered_entrance_type;
     state.push(Val::Num(f64::from(entrance_type)));

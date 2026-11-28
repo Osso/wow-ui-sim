@@ -16,6 +16,9 @@ The `A_Admin` namespace provides administrative functions for controlling simula
 - Forever item stats: `A_Admin.SetItemStats(link, stats)` replaces the supplied finite numeric stat map for the exact string link. Missing links have no supplied record. See [item stats](../specs/item-stats-supplied.md).
 - Forever set bonuses: `A_Admin.SetItemSetBonuses(specID, itemID, spellIDs)` replaces the ordered list of positive spell IDs for that exact specialization and item pair. See [item set bonuses](../specs/item-set-bonuses-supplied.md).
 - Forever Maw power links: `A_Admin.SetMawPowerLink(spellID, link)` replaces the supplied link for a spell ID. The catalog starts empty. See [Maw powers](../specs/spell-maw-powers.md).
+- Forever maximum aura stacks: `A_Admin.SetSpellMaxCumulativeAuraApplications(spellID, maximum)` replaces the supplied stack maximum. See [spell maximum applications](../specs/spell-max-cumulative-aura-applications.md).
+- Forever tiered entrance: `A_Admin.SetTieredEntranceType(type)` supplies the documented `TieredEntranceType` enum value (0–6); initial simulator value is Delve (1). See [tiered entrance](../specs/delves-entrance-inputs-12-0-7.md).
+- Forever Perks categories: `A_Admin.SetPerksProgramCategories(json)` replaces the ordered category catalogue. See [Perks vendor categories](../specs/perks-vendor-categories.md).
 - [Forever spell flyouts](../specs/forever-spell-flyouts.md) — SetSpellFlyouts
 - [Beta script policy](beta-script-policy.md) — SetScriptsDisallowedForBeta
 - [Combat](combat.md) — SetInCombat, SetCasting, StopCasting, SetGCD, SetSpellCooldown, SetCombatLogEntries

@@ -332,7 +332,8 @@ fn register_c_item_metadata_queries(
             ("GetItemNameByID", c_item_get_item_name_by_id),
             ("GetItemQualityByID", c_item_get_item_quality_by_id),
             ("GetItemQuality", c_item_get_item_quality),
-            #[cfg(feature = "retail-12-0-0")]
+            // Forever 70707 ItemDocumentation.lua:1398.
+            #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             ("IsItemBindToAccount", c_item_is_item_bind_to_account),
             #[cfg(feature = "client-retail")]
             (
@@ -825,7 +826,7 @@ fn item_id_from_location_or_item_info(state: &mut LuaState, value: Val) -> Optio
     }
 }
 
-#[cfg(feature = "retail-12-0-0")]
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 fn c_item_is_item_bind_to_account(state: &mut LuaState) -> LuaResult<u32> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let id = item_id_from_location_or_item_info(state, value);

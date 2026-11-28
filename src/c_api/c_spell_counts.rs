@@ -223,12 +223,12 @@ pub(crate) fn get_spell_cast_count(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 const MAX_APPLICATIONS_API: &str = "C_Spell.GetSpellMaxCumulativeAuraApplications";
 
 /// Explicit spell-keyed maximum aura stacks; zero for an undeclared spell (INFERRED).
 /// Secret only under the explicit unit-aura restriction input.
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) fn get_spell_max_cumulative_aura_applications(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_count_identifier(state, MAX_APPLICATIONS_API)?;
     let (maximum, restricted) = {
@@ -248,6 +248,38 @@ pub(crate) fn get_spell_max_cumulative_aura_applications(state: &mut LuaState) -
     };
     state.push(result);
     Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn register_max_applications_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function(
+        "SetSpellMaxCumulativeAuraApplications",
+        set_max_applications,
+    )
+}
+
+#[cfg(feature = "client-wowforever")]
+fn set_max_applications(state: &mut LuaState) -> LuaResult<u32> {
+    let spell = read_public_spell_identifier_at(state, 1, "SetSpellMaxCumulativeAuraApplications")?
+        .ok_or_else(|| {
+            runtime_error("SetSpellMaxCumulativeAuraApplications: unresolved spell ID")
+        })?;
+    let Val::Num(maximum) = stack_val(state, 2) else {
+        return Err(runtime_error(
+            "SetSpellMaxCumulativeAuraApplications: expected a count",
+        ));
+    };
+    if !is_unsigned_u32(maximum) {
+        return Err(runtime_error(
+            "SetSpellMaxCumulativeAuraApplications: expected nonnegative integer count",
+        ));
+    }
+    crate::lua_api::methods::borrow_state_mut(state)?
+        .spell_max_cumulative_aura_applications
+        .insert(spell, maximum as u32);
+    Ok(0)
 }
 
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]

@@ -499,7 +499,6 @@ C_DeathInfo.GetDeathReleasePosition # not-yet
 C_DeathInfo.UseSelfResurrectOption # not-yet
 C_DelvesUI.GetLockedTextForCompanion # not-yet
 C_DelvesUI.GetModelSceneForCompanion # not-yet
-C_DelvesUI.GetTieredEntranceType # not-yet
 C_DelvesUI.IsEligibleForActiveDelveRewards # not-yet
 C_DelvesUI.IsTraitTreeForCompanion # not-yet
 C_Discord.IsVoiceEnabled # not-yet: temporary Lua workaround
@@ -807,7 +806,6 @@ C_Item.GetLimitedCurrencyItemInfo # not-yet
 C_Item.IsAnimaItemByID # not-yet
 C_Item.IsArtifactPowerItem # not-yet
 C_Item.IsDressableItemByID # not-yet
-C_Item.IsItemBindToAccount # not-yet
 C_Item.IsItemBindToAccountUntilEquip # not-yet
 C_Item.IsItemConvertibleAndValidForPlayer # not-yet
 C_Item.IsItemCorrupted # not-yet
@@ -997,8 +995,6 @@ C_PartyPose.GetPartyPoseInfoByMapID # not-yet
 C_PartyPose.HasExtraAction # not-yet
 C_PerksProgram.ClearFrozenPerksVendorItem # not-yet
 C_PerksProgram.CloseInteraction # not-yet
-C_PerksProgram.GetAvailableCategoryIDs # not-yet
-C_PerksProgram.GetCategoryInfo # not-yet
 C_PerksProgram.GetDraggedPerksVendorItem # not-yet
 C_PerksProgram.GetFrozenPerksVendorItemInfo # not-yet
 C_PerksProgram.GetPerksProgramItemDisplayInfo # not-yet
@@ -1341,7 +1337,6 @@ C_Spell.GetLastCategoryCooldownSource # not-yet
 C_Spell.GetSpellAutoCast # not-yet
 C_Spell.GetSpellDescriptionForItemLocation # not-yet
 C_Spell.GetSpellLossOfControlCooldownDuration # not-yet
-C_Spell.GetSpellMaxCumulativeAuraApplications # not-yet
 C_Spell.GetSpellSkillLineAbilityRank # not-yet
 C_Spell.IsActiveSpell # not-yet
 C_Spell.IsAutoRepeatSpell # not-yet
@@ -1654,8 +1649,6 @@ ConsoleSetFontHeight # not-yet: temporary Lua workaround
 ConvertItemToBindToAccount # not-yet
 CreateAbbreviateConfig # not-yet: temporary Lua workaround
 CreateFrameWithOptions # not-yet
-CursorHasMoney # not-yet
-CursorHasSpell # not-yet
 DeclineName # not-yet
 DoesCurrentLocaleSellExpansionLevels # not-yet
 EquipPendingItem # not-yet
