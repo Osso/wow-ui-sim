@@ -24,6 +24,9 @@ pub(crate) fn build_texture_quads(
 ) {
     let start = batch.vertices.len();
     emit_texture_geometry(batch, bounds, f, bar_fill, alpha);
+    for vertex in &mut batch.vertices[start..] {
+        vertex.flags = (vertex.flags & !0xff) | f.blend_mode as u32;
+    }
     if let Some(offsets) = f.vertex_offsets {
         deform_texture(
             &mut batch.vertices[start..],

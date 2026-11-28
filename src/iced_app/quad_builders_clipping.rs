@@ -113,33 +113,46 @@ pub(in crate::iced_app) fn clip_recent_quads(
     clip: Rectangle,
 ) {
     for chunk in batch.vertices[vert_before..].chunks_exact_mut(4) {
-        let original = [chunk[0], chunk[1], chunk[2], chunk[3]];
-        let left = chunk[0].position[0].min(chunk[3].position[0]);
-        let right = chunk[1].position[0].max(chunk[2].position[0]);
-        let top = chunk[0].position[1].min(chunk[1].position[1]);
-        let bottom = chunk[2].position[1].max(chunk[3].position[1]);
+        clip_axis_aligned_quad(chunk, clip);
+    }
+}
 
-        let clipped_left = left.max(clip.x);
-        let clipped_right = right.min(clip.x + clip.width);
-        let clipped_top = top.max(clip.y);
-        let clipped_bottom = bottom.min(clip.y + clip.height);
+fn clip_axis_aligned_quad(chunk: &mut [QuadVertex], clip: Rectangle) {
+    let original = [chunk[0], chunk[1], chunk[2], chunk[3]];
+    let left = chunk[0].position[0].min(chunk[3].position[0]);
+    let right = chunk[1].position[0].max(chunk[2].position[0]);
+    let top = chunk[0].position[1].min(chunk[1].position[1]);
+    let bottom = chunk[2].position[1].max(chunk[3].position[1]);
 
-        if clipped_left >= clipped_right || clipped_top >= clipped_bottom {
-            for vertex in chunk.iter_mut() {
-                vertex.color[3] = 0.0;
-            }
-            continue;
+    let clipped_left = left.max(clip.x);
+    let clipped_right = right.min(clip.x + clip.width);
+    let clipped_top = top.max(clip.y);
+    let clipped_bottom = bottom.min(clip.y + clip.height);
+
+    if clipped_left >= clipped_right || clipped_top >= clipped_bottom {
+        hide_clipped_quad(chunk);
+        return;
+    }
+
+    let x0 = inv_lerp(left, right, clipped_left);
+    let x1 = inv_lerp(left, right, clipped_right);
+    let y0 = inv_lerp(top, bottom, clipped_top);
+    let y1 = inv_lerp(top, bottom, clipped_bottom);
+
+    clip_vertex(chunk, &original, 0, clipped_left, clipped_top, x0, y0);
+    clip_vertex(chunk, &original, 1, clipped_right, clipped_top, x1, y0);
+    clip_vertex(chunk, &original, 2, clipped_right, clipped_bottom, x1, y1);
+    clip_vertex(chunk, &original, 3, clipped_left, clipped_bottom, x0, y1);
+}
+
+fn hide_clipped_quad(chunk: &mut [QuadVertex]) {
+    let start = chunk[0].position;
+    for vertex in chunk {
+        vertex.color[3] = 0.0;
+        let blend = vertex.flags & 0xff;
+        if blend == crate::BlendMode::Modulate as u32 || blend == crate::BlendMode::Opaque as u32 {
+            vertex.position = start;
         }
-
-        let x0 = inv_lerp(left, right, clipped_left);
-        let x1 = inv_lerp(left, right, clipped_right);
-        let y0 = inv_lerp(top, bottom, clipped_top);
-        let y1 = inv_lerp(top, bottom, clipped_bottom);
-
-        clip_vertex(chunk, &original, 0, clipped_left, clipped_top, x0, y0);
-        clip_vertex(chunk, &original, 1, clipped_right, clipped_top, x1, y0);
-        clip_vertex(chunk, &original, 2, clipped_right, clipped_bottom, x1, y1);
-        clip_vertex(chunk, &original, 3, clipped_left, clipped_bottom, x0, y1);
     }
 }
 

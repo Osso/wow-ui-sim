@@ -555,7 +555,7 @@ fn test_set_blend_mode_persists_raw_mode_on_frame() {
     let id = state.widgets.get_id_by_name(&tex).unwrap();
     let widget = state.widgets.get(id).unwrap();
     assert_eq!(widget.alpha_mode.as_deref(), Some("MOD"));
-    assert_eq!(widget.blend_mode, wow_ui_sim::BlendMode::Alpha);
+    assert_eq!(widget.blend_mode, wow_ui_sim::BlendMode::Modulate);
 }
 
 // ============================================================================
