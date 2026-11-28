@@ -82,7 +82,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     gamepad_bindings::register(state)?;
     pet_displays::register(state)?;
     gamepad_configuration::register(state)?;
-<<<<<<< HEAD
     activity_catalog::register(state)?;
     layout_catalog::register(state)?;
     client_catalog::register(state)?;
@@ -91,10 +90,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     model_projections::register(state)?;
     upgrades::register(state)?;
     service_catalog::register(state)?;
-=======
     #[cfg(feature = "client-wowforever")]
     gamepad_raw::register(state)?;
->>>>>>> origin/dot/api-gaps-17
     Ok(())
 }
 
