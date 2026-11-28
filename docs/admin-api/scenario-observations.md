@@ -143,3 +143,13 @@ These are observed host data rather than native eligibility calculations. The em
 ### Pet display catalog
 
 `A_Admin.SetPetDisplayCatalog(json)` replaces `species`, an object indexed by species ID. Each entry contains `randomDisplay` (boolean) and `displays` (ordered array of `{displayId, probability}`). The API projects the supplied probability without conversion, and uses one-based display indices. An absent species or index returns nil.
+
+### Existing model inputs
+
+- `A_Admin.SetQuestCampaignAssociations(json)` replaces the positive quest ID to positive campaign ID map already read by `C_CampaignInfo.GetCampaignID`.
+- `A_Admin.SetCurrencyAccountWide(currencyID, accountWide)` updates an existing currency row, rejecting unknown IDs.
+- `A_Admin.SetNewTransmogSources(json)` replaces the set of newly collected source IDs, shared with `C_TransmogCollection.IsNewAppearance`. `ClearNewSource` removes the specified source. Native notification semantics are unverified.
+- `A_Admin.SetMythicPlusSeasonValues(display, milestone, reward)` updates the three current season IDs, sharing the display-season value with the existing Mythic+ model.
+- `A_Admin.SetLastMythicPlusWeeklyBest(json)` supplies `[challengeMapID, level]` or `null`; this cache is distinct from the weekly chest and current per-map history.
+
+The merchant buyback ID query reads the existing one-based buyback list supplied by `A_Admin.AddBuybackItem`.

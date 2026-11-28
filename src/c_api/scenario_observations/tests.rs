@@ -596,3 +596,91 @@ fn pet_displays_read_ordered_species_catalog() {
     "##,
     );
 }
+
+#[test]
+fn campaign_membership_reads_shared_quest_associations() {
+    run_scenario(
+        r##"
+        assert(C_CampaignInfo.IsCampaignQuest(42) == false)
+        A_Admin.SetQuestCampaignAssociations('{"42":77}')
+        assert(C_CampaignInfo.IsCampaignQuest(42) == true)
+        assert(C_CampaignInfo.GetCampaignID(42) == 77)
+        assert(C_CampaignInfo.IsCampaignQuest(43) == false)
+        A_Admin.SetQuestCampaignAssociations('{"43":88}')
+        assert(C_CampaignInfo.IsCampaignQuest(42) == false)
+        assert(C_CampaignInfo.GetCampaignID(42) == 0)
+        assert(C_CampaignInfo.IsCampaignQuest(43) == true)
+    "##,
+    );
+}
+
+#[test]
+fn account_wide_currency_reads_currency_row() {
+    run_scenario(
+        r##"
+        A_Admin.SetCurrencyAccountWide(2245, true)
+        A_Admin.SetCurrencyAccountWide(3089, false)
+        assert(C_CurrencyInfo.IsAccountWideCurrency(2245) == true)
+        assert(C_CurrencyInfo.GetCurrencyInfo(2245).isAccountWide == true)
+        assert(C_CurrencyInfo.IsAccountWideCurrency(3089) == false)
+        A_Admin.SetCurrencyAccountWide(2245, false)
+        A_Admin.SetCurrencyAccountWide(3089, true)
+        assert(C_CurrencyInfo.IsAccountWideCurrency(2245) == false)
+        assert(C_CurrencyInfo.IsAccountWideCurrency(3089) == true)
+    "##,
+    );
+}
+
+#[test]
+fn merchant_buyback_ids_read_existing_slots() {
+    run_scenario(
+        r##"
+        assert(select('#', C_MerchantFrame.GetBuybackItemID(1)) == 0)
+        A_Admin.AddBuybackItem(35230, 5, 300, true, false)
+        A_Admin.AddBuybackItem(6948, 1, 900, true, true)
+        assert(C_MerchantFrame.GetBuybackItemID(1) == 35230)
+        assert(C_MerchantFrame.GetBuybackItemID(2) == 6948)
+        assert(select('#', C_MerchantFrame.GetBuybackItemID(3)) == 0)
+    "##,
+    );
+}
+
+#[test]
+fn new_transmog_source_clear_updates_shared_set() {
+    run_scenario(
+        r##"
+        assert(C_TransmogSets.IsNewSource(101) == false)
+        A_Admin.SetNewTransmogSources('[101,202]')
+        assert(C_TransmogSets.IsNewSource(101) == true)
+        assert(C_TransmogSets.IsNewSource(202) == true)
+        C_TransmogSets.ClearNewSource(101)
+        assert(C_TransmogSets.IsNewSource(101) == false)
+        assert(C_TransmogSets.IsNewSource(202) == true)
+        C_TransmogSets.ClearNewSource(202)
+        assert(C_TransmogSets.IsNewSource(202) == false)
+    "##,
+    );
+}
+
+#[test]
+fn mythic_plus_season_values_and_last_weekly_best() {
+    run_scenario(
+        r##"
+        assert(select('#', C_MythicPlus.GetLastWeeklyBestInformation()) == 0)
+        A_Admin.SetMythicPlusSeasonValues(11, 21, 31)
+        local display, milestone, reward = C_MythicPlus.GetCurrentSeasonValues()
+        assert(display == 11 and milestone == 21 and reward == 31)
+        A_Admin.SetLastMythicPlusWeeklyBest('[503,8]')
+        local map, level = C_MythicPlus.GetLastWeeklyBestInformation()
+        assert(map == 503 and level == 8)
+        A_Admin.SetMythicPlusSeasonValues(12, 22, 32)
+        display, milestone, reward = C_MythicPlus.GetCurrentSeasonValues()
+        assert(display == 12 and milestone == 22 and reward == 32)
+        A_Admin.SetLastMythicPlusWeeklyBest('[507,12]')
+        map, level = C_MythicPlus.GetLastWeeklyBestInformation()
+        assert(map == 507 and level == 12)
+        A_Admin.SetLastMythicPlusWeeklyBest('null')
+        assert(select('#', C_MythicPlus.GetLastWeeklyBestInformation()) == 0)
+    "##,
+    );
+}

@@ -91,6 +91,9 @@ pub struct MythicPlusState {
     pub current_season: i32,
     /// Retail/Forever default to the inferred newest season; other profiles keep 0.
     pub display_season_id: i32,
+    pub milestone_season_id: i32,
+    pub reward_season_id: i32,
+    pub last_weekly_best: Option<(i32, i32)>,
     /// Cached keystone context of the key the player currently owns.
     /// `None` = no context (nothing published); `Some` with a zero field models
     /// the proved "context present, no matching field" arm that publishes `0`.
@@ -124,6 +127,9 @@ impl Default for MythicPlusState {
             } else {
                 0
             },
+            milestone_season_id: 0,
+            reward_season_id: 0,
+            last_weekly_best: None,
             owned_keystone: None,
             run_history: Vec::new(),
             weekly_best_per_map: HashMap::new(),

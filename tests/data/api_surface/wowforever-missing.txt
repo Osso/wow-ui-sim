@@ -115,7 +115,6 @@ C_Calendar.OpenCalendar # not-yet: temporary Lua workaround
 C_CampaignInfo.GetCampaignChapterInfo # not-yet
 C_CampaignInfo.GetCurrentChapterID # not-yet
 C_CampaignInfo.GetFailureReason # not-yet
-C_CampaignInfo.IsCampaignQuest # not-yet
 C_CatalogShop.BulkPurchaseProducts # not-yet
 C_CatalogShop.BulkRefundDecors # not-yet
 C_CatalogShop.FindBestCurrencyProductForNeededAmount # not-yet: temporary Lua workaround
@@ -450,7 +449,6 @@ C_CurrencyInfo.GetFactionGrantedByCurrency # not-yet
 C_CurrencyInfo.GetPlayerCurrencyCategoryInfo # not-yet
 C_CurrencyInfo.IsAccountCharacterCurrencyDataReady # not-yet
 C_CurrencyInfo.IsAccountTransferableCurrency # not-yet
-C_CurrencyInfo.IsAccountWideCurrency # not-yet
 C_CurrencyInfo.IsCurrencyContainer # not-yet
 C_CurrencyInfo.IsCurrencyTransferInProgress # not-yet
 C_CurrencyInfo.IsCurrencyTransferTransactionDataReady # not-yet
@@ -913,7 +911,6 @@ C_Map.GetUserWaypointFromHyperlink # not-yet
 C_Map.GetUserWaypointHyperlink # not-yet
 C_Map.IsCityMap # not-yet
 C_Map.MapHasArt # not-yet: temporary Lua workaround
-C_MerchantFrame.GetBuybackItemID # not-yet
 C_MerchantFrame.GetMerchantCurrencies # not-yet
 C_MerchantFrame.SellAllJunkItems # not-yet
 C_Minimap.CanTrackBattlePets # not-yet
@@ -936,8 +933,6 @@ C_MountJournal.GetMountFromItem # not-yet
 C_MountJournal.GetMountFromSpell # not-yet
 C_MountJournal.Pickup # not-yet
 C_MountJournal.SetAllTypeFilters # not-yet
-C_MythicPlus.GetCurrentSeasonValues # not-yet
-C_MythicPlus.GetLastWeeklyBestInformation # not-yet
 C_MythicPlus.GetRewardLevelForDifficultyLevel # not-yet
 C_MythicPlus.GetRewardLevelFromKeystoneLevel # not-yet
 C_MythicPlus.GetSeasonBestForMap # not-yet
@@ -1489,7 +1484,6 @@ C_TransmogOutfitInfo.GetLinkedSlotInfo # not-yet: temporary Lua workaround
 C_TransmogOutfitInfo.GetTransmogOutfitSlotFromInventorySlot # not-yet: temporary Lua workaround
 C_TransmogOutfitInfo.SetPendingTransmogSheatheCategory # not-yet: temporary Lua workaround
 C_TransmogSets.ClearLatestSource # not-yet
-C_TransmogSets.ClearNewSource # not-yet
 C_TransmogSets.ClearSetNewSourcesForSlot # not-yet
 C_TransmogSets.GetAllSourceIDs # not-yet
 C_TransmogSets.GetBaseSetsFilter # not-yet
@@ -1502,7 +1496,6 @@ C_TransmogSets.GetSetsContainingSourceID # not-yet
 C_TransmogSets.GetSourceIDsForSlot # not-yet
 C_TransmogSets.GetTransmogSetsClassFilter # not-yet
 C_TransmogSets.GetValidClassForSet # not-yet
-C_TransmogSets.IsNewSource # not-yet
 C_TransmogSets.IsSetVisible # not-yet
 C_TransmogSets.IsUsingDefaultBaseSetsFilters # not-yet
 C_TransmogSets.SetBaseSetsFilter # not-yet

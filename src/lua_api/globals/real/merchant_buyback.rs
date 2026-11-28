@@ -18,7 +18,7 @@ pub struct BuybackItem {
     pub is_bound: bool,
 }
 
-fn buyback_at(state: &LuaState) -> LuaResult<Option<BuybackItem>> {
+pub(crate) fn buyback_at(state: &LuaState) -> LuaResult<Option<BuybackItem>> {
     let index = i64::from_stack(state, 1)?;
     let slot = usize::try_from(index)
         .ok()

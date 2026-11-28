@@ -18,6 +18,7 @@ mod gamepad_configuration;
 mod group_activity;
 mod housing_observation;
 mod minimap_presentation;
+mod modeled_reads;
 mod pet_displays;
 mod player_features;
 mod pvp_progress;
@@ -58,6 +59,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     minimap_presentation::register(state)?;
     housing_observation::register(state)?;
     collection_observation::register(state)?;
+    modeled_reads::register(state)?;
     gamepad_bindings::register(state)?;
     pet_displays::register(state)?;
     gamepad_configuration::register(state)?;
@@ -77,6 +79,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         builder.set_function("SetHousingEditorObservation", housing_observation::supply)?;
     let builder = builder.set_function("SetCommentatorReadings", commentator_readings::supply)?;
     let builder = register_more_observations(builder)?;
+    let builder = modeled_reads::register_admin(builder)?;
     register_catalog_admin(builder)
 }
 
