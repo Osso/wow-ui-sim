@@ -1298,7 +1298,6 @@ C_ScrappingMachineUI.GetScrappingMachineName # not-yet
 C_ScrappingMachineUI.RemoveCurrentScrappingItem # not-yet
 C_ScrappingMachineUI.RemoveItemToScrap # not-yet
 C_ScrappingMachineUI.ScrapItems # not-yet
-C_ScriptedAnimations.GetAllScriptedAnimationEffects # not-yet: temporary Lua workaround
 C_SeasonInfo.GetCurrentDisplaySeasonExpansion # not-yet
 C_SeasonInfo.GetTimeUntilCurrentPVPSeasonEnd # not-yet
 C_Secrets.CanCompareUnitTokens # not-yet

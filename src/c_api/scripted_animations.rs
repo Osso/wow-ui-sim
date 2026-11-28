@@ -1,4 +1,4 @@
-//! Retail scripted-animation effect records from the local UIScriptedAnimationEffect DB2.
+//! Retail scripted-animation effect records from local DB2; Forever host-supplied records.
 //!
 //! Retail Blizzard_APIDocumentationGenerated/ScriptedAnimationsDocumentation.lua:11-16,
 //! 78-108 declare the function and record. INFERRED (R88fl, native evidence pending): DB2 units map
@@ -12,8 +12,11 @@ use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_st
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
+#[cfg(feature = "client-retail")]
 const DB2_PERCENT_SCALE: f64 = 100.0;
+#[cfg(feature = "client-retail")]
 const DB2_MILLISECONDS_PER_SECOND: f64 = 1000.0;
+#[cfg(feature = "client-retail")]
 const USE_TARGET_AS_SOURCE: u32 = 1;
 
 #[derive(Clone, Debug, Default)]
@@ -68,15 +71,20 @@ fn get_all_scripted_animation_effects(state: &mut LuaState) -> LuaResult<u32> {
     let effects = borrow_state(state)?
         .scripted_animation_effects
         .clone()
-        .unwrap_or_else(|| {
-            sim_data_profile::scripted_animation_effects::ROWS
-                .iter()
-                .map(effect_from_db2)
-                .collect()
-        });
+        .unwrap_or_else(default_effects);
     let output = encode_effects(state, effects);
     state.push(output);
     Ok(1)
+}
+
+fn default_effects() -> Vec<ScriptedAnimationEffect> {
+    #[cfg(feature = "client-retail")]
+    return sim_data_profile::scripted_animation_effects::ROWS
+        .iter()
+        .map(effect_from_db2)
+        .collect();
+    #[cfg(feature = "client-wowforever")]
+    Vec::new()
 }
 
 fn set_scripted_animation_effects(state: &mut LuaState) -> LuaResult<u32> {
@@ -185,6 +193,7 @@ fn optional_field<T: FromStack>(
     }
 }
 
+#[cfg(feature = "client-retail")]
 fn effect_from_db2(
     row: &sim_data_profile::scripted_animation_effects::Db2Row,
 ) -> ScriptedAnimationEffect {
@@ -210,6 +219,7 @@ fn effect_from_db2(
     effect
 }
 
+#[cfg(feature = "client-retail")]
 fn set_optional_db2_fields(
     row: &sim_data_profile::scripted_animation_effects::Db2Row,
     effect: &mut ScriptedAnimationEffect,
@@ -228,14 +238,17 @@ fn set_optional_db2_fields(
     effect.particle_override_scale = optional_percent(row.particle_override_scale);
 }
 
+#[cfg(feature = "client-retail")]
 fn nonzero(value: u32) -> Option<u32> {
     (value != 0).then_some(value)
 }
 
+#[cfg(feature = "client-retail")]
 fn optional_percent(value: i32) -> Option<f64> {
     (value != 0).then_some(f64::from(value) / DB2_PERCENT_SCALE)
 }
 
+#[cfg(feature = "client-retail")]
 fn optional_milliseconds(value: i32) -> Option<f64> {
     (value != 0).then_some(f64::from(value) / DB2_MILLISECONDS_PER_SECOND)
 }

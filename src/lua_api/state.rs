@@ -71,7 +71,7 @@ macro_rules! build_empty_sim_state {
             scripts_disallowed_for_beta: false,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             kiosk_session: Default::default(),
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             scripted_animation_effects: None,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             ranged_slot: crate::c_api::ranged_slot::RangedSlotState::default(),
