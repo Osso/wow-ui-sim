@@ -1,8 +1,12 @@
 //! Host-backed initiative records, neighborhood selection, request replies,
 //! tracked task membership and reward scales.
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+mod admin;
 pub mod model;
 mod publication;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) use admin::register_admin;
 
 use super::helpers::ensure_namespace;
 use crate::lua_api::methods::{

@@ -281,6 +281,7 @@ pub(crate) mod taxi_map_defaults;
 pub(crate) mod texture_file_data_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod tooltip_nineslice_surface;
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod tracking_namespace_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod trade_info_defaults;

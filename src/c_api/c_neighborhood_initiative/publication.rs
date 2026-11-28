@@ -33,10 +33,13 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
 }
 
 fn register_task_reads(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    // VERIFIED for Retail; INFERRED for PTR, which shares the Retail UI path.
+    // NeighborhoodInitiativeDocumentation.lua:63,121 in Retail and Forever.
+    // INFERRED for PTR, which shares the Retail UI path.
     if matches!(
         crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+            | crate::client_profile::ClientProfile::Ptr
     ) {
         table_set_rust_fn_static(
             state,
@@ -88,6 +91,10 @@ fn is_initiative_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = borrow_state(state)?.housing.initiative.enabled;
     if let Some(enabled) = enabled {
         state.push(Val::Bool(enabled));
+        return Ok(1);
+    }
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        state.push(Val::Bool(false));
         return Ok(1);
     }
     Ok(0)

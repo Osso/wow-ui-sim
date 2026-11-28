@@ -14,6 +14,10 @@ Each array entry uses the documented `HouseInfo` fields. `plotID` is required; a
 
 This is supplied scenario state, not an ownership service or a claim about live character data.
 
+## Neighborhood initiative observations
+
+`A_Admin.SetNeighborhoodInitiativeTask(neighborhoodGUID, taskID, taskName, completed)` replaces one task's supplied name and completion record. Neighborhood and task names must be nonempty strings, IDs positive signed 32-bit integers, and completion a boolean. Unspecified task requirements are empty. `A_Admin.SetNeighborhoodInitiativeEnabled(enabled)` supplies a boolean availability observation. Both setters are Retail/Forever-only and dispatch `NEIGHBORHOOD_INITIATIVE_UPDATED` after updating the model. The selected objective tracker listens for this event. No native task progression, account eligibility, or server event order is inferred. Forever retains its empty false availability default; Retail retains its prior absent-input result. Unknown tasks return nil.
+
 ## House Finder scenarios
 
 Retail tests can supply the House Finder neighborhood list and each neighborhood's map, texture, faction-match result, and plot records:
