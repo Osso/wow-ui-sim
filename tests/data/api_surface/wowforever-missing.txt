@@ -25,7 +25,6 @@ C_ArtifactUI.CanApplyArtifactRelic # not-yet
 C_ArtifactUI.CanApplyRelicItemIDToEquippedArtifactSlot # not-yet
 C_ArtifactUI.ClearForgeCamera # intentionally-unsupported: 3D camera/model
 C_ArtifactUI.GetEquippedArtifactArtInfo # not-yet
-C_ArtifactUI.GetEquippedArtifactNumRelicSlots # not-yet
 C_ArtifactUI.GetEquippedArtifactRelicInfo # not-yet
 C_ArtifactUI.GetItemLevelIncreaseProvidedByRelic # not-yet
 C_ArtifactUI.GetRespecArtifactArtInfo # not-yet
@@ -1378,7 +1377,6 @@ C_TradeSkillUI.GetItemReagentQualityByItemInfo # not-yet
 C_TradeSkillUI.GetOriginalCraftRecipeID # not-yet
 C_TradeSkillUI.GetProfessionForCursorItem # not-yet
 C_TradeSkillUI.GetProfessionNameForSkillLineAbility # not-yet
-C_TradeSkillUI.GetProfessionSpells # not-yet
 C_TradeSkillUI.GetQualitiesForRecipe # not-yet
 C_TradeSkillUI.GetReagentDifficultyText # not-yet
 C_TradeSkillUI.GetReagentSlotStatus # not-yet
@@ -1481,7 +1479,6 @@ C_TransmogSets.SetHasNewSourcesForSlot # not-yet
 C_TransmogSets.SetIsFavorite # not-yet
 C_TransmogSets.SetTransmogSetsClassFilter # not-yet
 C_Tutorial.SendTutorialStartButtonTelem # not-yet
-C_UI.GetTopRightNotchSafeRegion # not-yet
 C_UIColor.GetColors # not-yet: temporary Lua workaround
 C_UIWidgetManager.GetPreyHuntProgressWidgetVisualizationInfo # not-yet
 C_UnitAuras.AddAuraSound # not-yet

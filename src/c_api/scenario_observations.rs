@@ -11,6 +11,7 @@ mod activity_catalog;
 mod activity_readings;
 mod advancement_readings;
 mod catalog_readings;
+mod client_catalog;
 mod collection_observation;
 mod commentator_readings;
 mod content_availability;
@@ -30,6 +31,7 @@ mod weekly_reward_status;
 #[derive(Debug, Default)]
 pub(crate) struct Observations {
     activity_catalog: activity_catalog::ActivityCatalog,
+    client_catalog: client_catalog::ClientCatalog,
     layout_catalog: layout_catalog::LayoutCatalog,
     quest_observation: quest_observation::QuestObservation,
     activity_readings: activity_readings::ActivityReadings,
@@ -69,6 +71,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     gamepad_configuration::register(state)?;
     activity_catalog::register(state)?;
     layout_catalog::register(state)?;
+    client_catalog::register(state)?;
     Ok(())
 }
 
@@ -140,5 +143,6 @@ fn register_more_observations(builder: TableBuilder) -> LuaResult<TableBuilder> 
         .set_function("SetAdvancementReadings", advancement_readings::supply)?
         .set_function("SetCatalogReadings", catalog_readings::supply)?
         .set_function("SetActivityCatalog", activity_catalog::supply)?
-        .set_function("SetHousingLayoutCatalog", layout_catalog::supply)
+        .set_function("SetHousingLayoutCatalog", layout_catalog::supply)?
+        .set_function("SetClientCatalog", client_catalog::supply)
 }

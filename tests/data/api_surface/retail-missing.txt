@@ -54,7 +54,6 @@ C_ArtifactUI.CanApplyArtifactRelic # not-yet
 C_ArtifactUI.CanApplyRelicItemIDToEquippedArtifactSlot # not-yet
 C_ArtifactUI.ClearForgeCamera # intentionally-unsupported: 3D camera/model
 C_ArtifactUI.GetEquippedArtifactArtInfo # not-yet
-C_ArtifactUI.GetEquippedArtifactNumRelicSlots # not-yet
 C_ArtifactUI.GetEquippedArtifactRelicInfo # not-yet
 C_ArtifactUI.GetItemLevelIncreaseProvidedByRelic # not-yet
 C_ArtifactUI.GetRespecArtifactArtInfo # not-yet
@@ -1572,7 +1571,6 @@ C_TradeSkillUI.GetPendingObliterateItemLink # not-yet
 C_TradeSkillUI.GetProfessionForCursorItem # not-yet
 C_TradeSkillUI.GetProfessionInfoBySkillLineID # not-yet
 C_TradeSkillUI.GetProfessionNameForSkillLineAbility # not-yet
-C_TradeSkillUI.GetProfessionSpells # not-yet
 C_TradeSkillUI.GetQualitiesForRecipe # not-yet
 C_TradeSkillUI.GetReagentDifficultyText # not-yet
 C_TradeSkillUI.GetReagentSlotStatus # not-yet
@@ -1680,7 +1678,6 @@ C_Trophy.MonumentLoadList # not-yet
 C_Trophy.MonumentLoadSelectedTrophyID # not-yet
 C_Trophy.MonumentRevertAppearanceToSaved # not-yet
 C_Trophy.MonumentSaveSelection # not-yet
-C_UI.GetTopRightNotchSafeRegion # not-yet
 C_UnitAurasPrivate.AddPrivateAuraUpdateCallback # not-yet
 C_UnitAurasPrivate.AnchorPrivateAura # not-yet
 C_UnitAurasPrivate.GetAllPrivateAuraInstanceIDs # not-yet
