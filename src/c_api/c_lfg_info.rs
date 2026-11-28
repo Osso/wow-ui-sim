@@ -72,8 +72,9 @@ fn confirm_expand_search(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn register_active_dungeon_name(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
+    // Forever 70707 LFGInfoDocumentation.lua:119 matches the shared declaration.
     table_set_rust_fn_static(
         state,
         table_ref,
@@ -82,7 +83,7 @@ fn register_active_dungeon_name(state: &mut LuaState, table_ref: GcRef<Table>) -
     )
 }
 
-#[cfg(not(feature = "retail-12-1-5"))]
+#[cfg(not(any(feature = "retail-12-1-5", feature = "client-wowforever")))]
 fn register_active_dungeon_name(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
     // Keep the namespace fallback from fabricating this PTR-only method.
     let removed = create_table(state);
@@ -91,7 +92,7 @@ fn register_active_dungeon_name(state: &mut LuaState, table_ref: GcRef<Table>) -
     Ok(())
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 fn get_active_lfg_dungeon_name(state: &mut LuaState) -> LuaResult<u32> {
     let name = {
         let sim = borrow_state(state)?;
@@ -164,6 +165,8 @@ fn register_forever_queue_title_methods(
         "GetAllEntriesForCategory",
         get_all_entries_for_category,
     )?;
+    // Forever 70707 LFGInfoDocumentation.lua:159.
+    table_set_rust_fn_static(state, table, "GetLFDLockStates", get_lfd_lock_states)?;
     table_set_rust_fn_static(state, table, "HideNameFromUI", hide_name_from_ui)
 }
 
@@ -203,7 +206,7 @@ fn get_all_entries_for_category(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// INFERRED from Retail Blizzard_GroupFinder (R88da): return supplied lock rows.
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn get_lfd_lock_states(state: &mut LuaState) -> LuaResult<u32> {
     let locks = borrow_state(state)?.lfg_lock_states.clone();
     let result = create_table(state);
@@ -541,5 +544,29 @@ fn is_lfg_follower_dungeon(state: &mut LuaState) -> LuaResult<u32> {
 pub fn admin_set_can_use_premade_group(state: &mut LuaState) -> LuaResult<u32> {
     let v = Option::<bool>::from_stack(state, 1)?.unwrap_or(true);
     borrow_state_mut(state)?.can_use_premade_group = v;
+    Ok(0)
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn register_forever_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function("SetActiveLfgDungeon", set_active_lfg_dungeon)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn set_active_lfg_dungeon(state: &mut LuaState) -> LuaResult<u32> {
+    let id = Option::<i32>::from_stack(state, 1)?;
+    let mut sim = borrow_state_mut(state)?;
+    if id.is_some_and(|id| {
+        !sim.lfd_dungeons
+            .iter()
+            .any(|dungeon| dungeon.dungeon_id == id)
+    }) {
+        return Err(rilua::runtime_error(
+            "SetActiveLfgDungeon: unknown LFG dungeon ID",
+        ));
+    }
+    sim.world.instance_lfg_dungeon_id = id;
     Ok(0)
 }

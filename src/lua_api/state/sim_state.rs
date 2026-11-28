@@ -1221,7 +1221,7 @@ pub struct SimState {
     pub merchant_item_requirements: HashMap<u32, MerchantItemRequirement>,
     /// INFERRED player rating mapping keyed by signed cost-record mode.
     pub merchant_player_ratings: HashMap<i32, i32>,
-    #[cfg(feature = "retail-12-0-7")]
+    #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
     pub merchant_currencies: Vec<i32>,
     pub merchant_buyback_items: Vec<crate::lua_api::globals::real::merchant_buyback::BuybackItem>,
     pub loot_slots: Vec<LootSlot>,

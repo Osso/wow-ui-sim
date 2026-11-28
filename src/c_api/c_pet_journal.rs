@@ -1,11 +1,32 @@
 //! State-backed C_PetJournal queries used by legacy pet-journal consumers.
 // C_PetJournal.GetOwnedPetIDs: PetJournalInfoDocumentation.lua:107.
 
-use crate::lua_api::methods::{borrow_state, val_to_string};
-use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+use crate::lua_api::methods::val_to_string;
+use crate::lua_api::methods::{borrow_state, create_string};
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+use crate::lua_api::methods::{create_string_static, create_table, table_set};
+use crate::lua_api::state_types::PetData;
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+use crate::lua_bridge::FromStack;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+use crate::lua_bridge::stack_val;
+#[cfg(any(
+    feature = "client-retail",
+    feature = "retail-12-1-0",
+    feature = "client-wowforever"
+))]
+use crate::lua_bridge::table_set_rust_fn_static;
+#[cfg(any(
+    feature = "client-retail",
+    feature = "retail-12-1-0",
+    feature = "client-wowforever"
+))]
 use rilua::LuaResult;
+use rilua::Val;
 use rilua::vm::state::LuaState;
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_PetJournal")?;
     if matches!(
@@ -23,6 +44,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     )
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn is_currently_summoned(state: &mut LuaState) -> LuaResult<u32> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let pet_guid = val_to_string(state, value)
@@ -33,6 +55,7 @@ fn is_currently_summoned(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn get_owned_pet_ids(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::{create_string, create_table};
     let ids = borrow_state(state)?
@@ -80,4 +103,137 @@ fn owned_pet_ids_follow_collection_membership() {
     "#,
         )
         .unwrap();
+}
+
+// INFERRED: pet experience is not modeled; every owned pet reports 0/100.
+pub(crate) const PET_XP: f64 = 0.0;
+pub(crate) const PET_MAX_XP: f64 = 100.0;
+
+pub(crate) fn custom_name_val(state: &mut LuaState, pet: &PetData) -> Val {
+    match &pet.custom_name {
+        Some(name) => create_string(state, name),
+        None => Val::Nil,
+    }
+}
+
+pub(crate) fn find_pet_by_pet_id(state: &LuaState, pet_id: &str) -> Option<PetData> {
+    let st = borrow_state(state).ok()?;
+    st.world
+        .pets
+        .iter()
+        .find(|pet| pet.pet_id == pet_id)
+        .cloned()
+}
+
+pub(crate) fn find_pet_by_species_id(state: &LuaState, species_id: u32) -> Option<PetData> {
+    let st = borrow_state(state).ok()?;
+    st.world
+        .pets
+        .iter()
+        .find(|pet| pet.species_id == species_id)
+        .cloned()
+}
+
+/// `PetJournalPetInfo` for one pet. Species queries leave the owned-pet
+/// fields (customName, petLevel, xp, maxXP, isFavorite, isWild) nil.
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+fn push_pet_info_table(state: &mut LuaState, pet: &PetData, owned: bool) -> u32 {
+    let info = create_table(state);
+    state.push(info);
+    encode_species_fields(state, info, pet);
+    if owned {
+        encode_owned_fields(state, info, pet);
+    }
+    1
+}
+
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+fn pet_get_info_table_by_species_id(state: &mut LuaState) -> LuaResult<u32> {
+    let species_id = u32::from_stack(state, 1)?;
+    let Some(pet) = find_pet_by_species_id(state, species_id) else {
+        return Ok(0);
+    };
+    Ok(push_pet_info_table(state, &pet, false))
+}
+
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+fn pet_get_info_table_by_pet_id(state: &mut LuaState) -> LuaResult<u32> {
+    let pet_id = String::from_stack(state, 1)?;
+    let Some(pet) = find_pet_by_pet_id(state, &pet_id) else {
+        return Ok(0);
+    };
+    Ok(push_pet_info_table(state, &pet, true))
+}
+
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+fn encode_species_fields(state: &mut LuaState, info: Val, pet: &PetData) {
+    let name = create_string(state, &pet.name);
+    table_set(state, info, "name", name);
+    // INFERRED: no display/creature/source data is modeled; the legacy
+    // GetPetInfoByPetID returns use speciesID and empty strings the same way.
+    for field in ["sourceText", "description"] {
+        let empty = create_string_static(state, "");
+        table_set(state, info, field, empty);
+    }
+    for (field, value) in [
+        ("speciesID", f64::from(pet.species_id)),
+        ("displayID", f64::from(pet.species_id)),
+        ("creatureID", f64::from(pet.species_id)),
+        ("icon", f64::from(pet.icon)),
+        ("petType", f64::from(pet.pet_type)),
+    ] {
+        table_set(state, info, field, Val::Num(value));
+    }
+    encode_species_flags(state, info, pet);
+}
+
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+fn encode_species_flags(state: &mut LuaState, info: Val, pet: &PetData) {
+    for (field, value) in [
+        ("canBattle", pet.quality > 0),
+        // INFERRED: trade/uniqueness flags are not modeled per species.
+        ("tradable", false),
+        ("unique", false),
+        ("obtainable", true),
+        ("canAttachToDecor", pet.can_attach_to_decor),
+    ] {
+        table_set(state, info, field, Val::Bool(value));
+    }
+    if let Some(scale) = pet.creature_model_scale {
+        table_set(state, info, "creatureModelScale", Val::Num(scale));
+    }
+}
+
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+fn encode_owned_fields(state: &mut LuaState, info: Val, pet: &PetData) {
+    let custom_name = custom_name_val(state, pet);
+    table_set(state, info, "customName", custom_name);
+    for (field, value) in [
+        ("petLevel", f64::from(pet.level)),
+        ("xp", PET_XP),
+        ("maxXP", PET_MAX_XP),
+    ] {
+        table_set(state, info, field, Val::Num(value));
+    }
+    table_set(state, info, "isFavorite", Val::Bool(pet.is_favorite));
+    // INFERRED: only owned, non-wild pets are modeled.
+    table_set(state, info, "isWild", Val::Bool(false));
+}
+
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+pub(crate) fn register_pet_table_queries(state: &mut LuaState) -> LuaResult<()> {
+    let namespace = super::ensure_namespace(state, "C_PetJournal")?;
+    // Forever 70707 PetJournalInfoDocumentation.lua:149,165.
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetPetInfoTableBySpeciesID",
+        pet_get_info_table_by_species_id,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetPetInfoTableByPetID",
+        pet_get_info_table_by_pet_id,
+    )
 }

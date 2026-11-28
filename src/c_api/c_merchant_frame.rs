@@ -6,7 +6,11 @@
 pub mod junk;
 
 use crate::c_api::helpers::ensure_namespace;
-#[cfg(any(feature = "retail-12-0-7", feature = "retail-12-1-0"))]
+#[cfg(any(
+    feature = "retail-12-0-7",
+    feature = "retail-12-1-0",
+    feature = "client-wowforever"
+))]
 use crate::lua_api::methods::create_table;
 use crate::lua_api::methods::{
     borrow_state, create_string, create_table_with_capacity, table_set_static,
@@ -135,11 +139,16 @@ fn offer_has_extended_cost(record: &crate::lua_api::state::MerchantCostRecord) -
             .any(|&currency_id| currency_id != 0)
 }
 
-#[cfg(any(feature = "retail-12-0-7", feature = "retail-12-1-0"))]
+#[cfg(any(
+    feature = "retail-12-0-7",
+    feature = "retail-12-1-0",
+    feature = "client-wowforever"
+))]
 fn register_patch_12_0_7_merchant_frame_surface(
     state: &mut LuaState,
     merchant: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
+    // Forever 70707 MerchantFrameDocumentation.lua:42.
     table_set_rust_fn_static(
         state,
         merchant,
@@ -148,7 +157,11 @@ fn register_patch_12_0_7_merchant_frame_surface(
     )
 }
 
-#[cfg(not(any(feature = "retail-12-0-7", feature = "retail-12-1-0")))]
+#[cfg(not(any(
+    feature = "retail-12-0-7",
+    feature = "retail-12-1-0",
+    feature = "client-wowforever"
+)))]
 fn register_patch_12_0_7_merchant_frame_surface(
     _state: &mut LuaState,
     _merchant: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -156,7 +169,7 @@ fn register_patch_12_0_7_merchant_frame_surface(
     Ok(())
 }
 
-#[cfg(feature = "retail-12-0-7")]
+#[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
 fn get_merchant_currencies(state: &mut LuaState) -> LuaResult<u32> {
     // INFERRED: no SecretArguments declaration; reject secret extras for every caller.
     for value in &state.stack[state.base..state.top] {
@@ -188,4 +201,20 @@ fn get_merchant_currencies(state: &mut LuaState) -> LuaResult<u32> {
     let currencies = create_table(state);
     state.push(currencies);
     Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn register_currency_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function("SetMerchantCurrencies", set_merchant_currencies)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn set_merchant_currencies(state: &mut LuaState) -> LuaResult<u32> {
+    let json = String::from_stack(state, 1)?;
+    let currencies: Vec<i32> = serde_json::from_str(&json)
+        .map_err(|error| rilua::runtime_error(format!("SetMerchantCurrencies: {error}")))?;
+    crate::lua_api::methods::borrow_state_mut(state)?.merchant_currencies = currencies;
+    Ok(0)
 }

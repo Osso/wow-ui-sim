@@ -236,3 +236,203 @@ fn item_stats_and_deltas_project_distinct_supplied_links() {
         assert(C_Item.GetItemStatDelta('item:25', 'item:404') == nil)
     "#).unwrap();
 }
+
+#[test]
+fn lfg_lock_queries_project_two_supplied_rows() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        assert(#C_LFGInfo.GetLFDLockStates() == 0)
+        A_Admin.SetLfgQueueData({}, {
+            {lfgID = 1203, reason = 1, hideEntry = false},
+            {lfgID = 1204, reason = 2, hideEntry = true},
+        })
+        local rows = C_LFGInfo.GetLFDLockStates()
+        assert(#rows == 2 and rows[1].lfgID == 1203 and rows[2].lfgID == 1204)
+        assert(rows[1].reason == 1 and rows[1].hideEntry == false)
+        assert(rows[2].reason == 2 and rows[2].hideEntry == true)
+        A_Admin.SetLfgQueueData({}, {})
+        assert(#C_LFGInfo.GetLFDLockStates() == 0)
+    "#).unwrap();
+}
+
+#[test]
+fn social_squelch_reads_supplied_state() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        assert(C_SocialRestrictions.IsSquelched() == false)
+        A_Admin.SetSocialSquelched(true)
+        assert(C_SocialRestrictions.IsSquelched() == true)
+        A_Admin.SetSocialSquelched(false)
+        assert(C_SocialRestrictions.IsSquelched() == false)
+    "#).unwrap();
+}
+
+fn load_selected_game_ui() -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    crate::common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
+    env
+}
+
+#[test]
+fn selected_map_util_reads_distinct_bounty_set_maps() {
+    let env = load_selected_game_ui();
+    env.exec(r#"
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_FrameXMLUtil'))
+        A_Admin.SetBountySetMaps(91001, {1414, 1415})
+        A_Admin.SetBountySetMaps(91002, {1434})
+        local a = MapUtil.GetBountySetMaps(91001)
+        local b = MapUtil.GetBountySetMaps(91002)
+        assert(#a == 2 and a[1] == 1414 and a[2] == 1415)
+        assert(#b == 1 and b[1] == 1434)
+        assert(#MapUtil.GetBountySetMaps(91003) == 0)
+    "#).unwrap();
+}
+
+#[test]
+fn selected_queue_status_uses_active_lfg_dungeon_name() {
+    let env = load_selected_game_ui();
+    env.exec(r#"
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_QueueStatusFrame'))
+        A_Admin.SetLfgQueueData({}, {})
+        local function title()
+            local description = MenuUtil.CreateRootMenuDescription(MenuVariants.GetDefaultContextMenuMixin())
+            QueueStatusDropdown_AddLFGButtons(description, LE_LFG_CATEGORY_BATTLEFIELD)
+            for _, row in description:EnumerateElementDescriptions() do
+                return MenuUtil.GetElementText(row)
+            end
+        end
+        A_Admin.SetActiveLfgDungeon(1203)
+        local a = GetLFGDungeonInfo(1203)
+        assert(a and a ~= '' and title() == a)
+        A_Admin.SetActiveLfgDungeon(1204)
+        local b = GetLFGDungeonInfo(1204)
+        assert(b and b ~= '' and b ~= a and title() == b)
+    "#).unwrap();
+}
+
+#[test]
+fn loot_style_reads_current_game_rule() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        assert(Enum.LootMethodStyles.Mainline == 0 and Enum.LootMethodStyles.Vanilla == 1)
+        assert(Enum.LootMethodStylesMeta.NumValues == 2 and Enum.LootMethodStyles.PersonalOnly == nil)
+        A_Admin.SetGameRule('LootMethodStyle', Enum.LootMethodStyles.Mainline)
+        assert(C_PartyInfo.GetLootMethodStyle() == Enum.LootMethodStyles.Mainline)
+        A_Admin.SetGameRule('LootMethodStyle', Enum.LootMethodStyles.Vanilla)
+        assert(C_PartyInfo.GetLootMethodStyle() == Enum.LootMethodStyles.Vanilla)
+    "#).unwrap();
+}
+
+#[test]
+fn expansion_landing_unlock_reads_supplied_state() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        assert(C_PlayerInfo.IsExpansionLandingPageUnlockedForPlayer(11) == false)
+        A_Admin.SetExpansionLandingPageUnlocked(true)
+        assert(C_PlayerInfo.IsExpansionLandingPageUnlockedForPlayer(11) == true)
+        assert(C_PlayerInfo.IsExpansionLandingPageUnlockedForPlayer(10) == false)
+        A_Admin.SetExpansionLandingPageUnlocked(false)
+        assert(C_PlayerInfo.IsExpansionLandingPageUnlockedForPlayer(11) == false)
+    "#).unwrap();
+}
+
+#[test]
+fn pet_table_species_queries_use_distinct_catalog_rows() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        local a = C_PetJournal.GetPetInfoTableBySpeciesID(39)
+        local b = C_PetJournal.GetPetInfoTableBySpeciesID(87)
+        assert(a.speciesID == 39 and a.name == 'Mechanical Squirrel' and a.petType == 9)
+        assert(b.speciesID == 87 and b.name == 'Phoenix Hatchling' and b.petType == 3)
+        assert(C_PetJournal.GetPetInfoTableBySpeciesID(999999) == nil)
+    "#).unwrap();
+}
+
+#[test]
+fn pet_table_guid_queries_use_distinct_owned_records() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        local guidA = C_PetJournal.GetPetInfoByIndex(1)
+        local guidB = C_PetJournal.GetPetInfoByIndex(3)
+        local a = C_PetJournal.GetPetInfoTableByPetID(guidA)
+        local b = C_PetJournal.GetPetInfoTableByPetID(guidB)
+        assert(a.speciesID == 39 and a.name == 'Mechanical Squirrel' and a.petLevel == 25)
+        assert(b.speciesID == 68 and b.name == 'Cat' and b.petLevel == 1)
+        assert(C_PetJournal.GetPetInfoTableByPetID('BattlePet-0-FFFFFFFF') == nil)
+    "#).unwrap();
+}
+
+const RAW_DEVICE_INPUT: &str = r#"
+    A_Admin.SetGamePadRawDevices('[{"deviceID":7,"name":"Pad A","vendorID":1356,"productID":1476,"rawButtons":[true,false],"rawAxes":[0.25,-0.5]},{"deviceID":12,"name":"Pad B","vendorID":1118,"productID":654,"rawButtons":[false,true,true],"rawAxes":[0.75]}]')
+"#;
+
+#[test]
+fn gamepad_device_ids_follow_supplied_device_order() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec("assert(#C_GamePad.GetAllDeviceIDs() == 0)").unwrap();
+    env.exec(RAW_DEVICE_INPUT).unwrap();
+    env.exec(r#"
+        local ids = C_GamePad.GetAllDeviceIDs()
+        assert(#ids == 2 and ids[1] == 7 and ids[2] == 12)
+        A_Admin.SetGamePadRawDevices('[]')
+        assert(#C_GamePad.GetAllDeviceIDs() == 0)
+    "#).unwrap();
+}
+
+#[test]
+fn gamepad_raw_state_reads_two_distinct_device_snapshots() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(RAW_DEVICE_INPUT).unwrap();
+    env.exec(r#"
+        local a = C_GamePad.GetDeviceRawState(7)
+        local b = C_GamePad.GetDeviceRawState(12)
+        assert(a.name == 'Pad A' and a.vendorID == 1356 and a.productID == 1476)
+        assert(a.rawButtonCount == 2 and a.rawButtons[1] == true and a.rawButtons[2] == false)
+        assert(a.rawAxisCount == 2 and a.rawAxes[1] == 0.25 and a.rawAxes[2] == -0.5)
+        assert(b.name == 'Pad B' and b.vendorID == 1118 and b.productID == 654)
+        assert(b.rawButtonCount == 3 and b.rawButtons[1] == false and b.rawButtons[3] == true)
+        assert(b.rawAxisCount == 1 and b.rawAxes[1] == 0.75)
+        assert(C_GamePad.GetDeviceRawState(99) == nil)
+    "#).unwrap();
+}
+
+#[test]
+fn selected_merchant_footer_reads_supplied_currency_rows() {
+    let env = load_selected_game_ui();
+    env.exec(r#"
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_UIPanels_Game'))
+        A_Admin.SetMerchantCurrencies('[1792,1602]')
+        MerchantFrame_UpdateCurrencies()
+        assert(MerchantExtraCurrencyInset:IsShown())
+        assert(MerchantToken1.currencyID == 1792 and MerchantToken1:IsShown())
+        assert(MerchantToken2.currencyID == 1602 and MerchantToken2:IsShown())
+        A_Admin.SetMerchantCurrencies('[1602]')
+        MerchantFrame_UpdateCurrencies()
+        assert(MerchantToken1.currencyID == 1602 and MerchantToken1:IsShown())
+        assert(not MerchantToken2:IsShown())
+        A_Admin.SetMerchantCurrencies('[]')
+        MerchantFrame_UpdateCurrencies()
+        assert(not MerchantExtraCurrencyInset:IsShown() and not MerchantToken1:IsShown())
+    "#).unwrap();
+}
+
+#[test]
+fn stable_pet_spec_info_projects_supplied_catalog() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        assert(#C_StableInfo.GetAvailablePetSpecInfos() == 0)
+        A_Admin.SetAvailablePetSpecInfos({
+            {specID=17, specIndex=1, specializationName='Supplied One'},
+            {specID=44, specIndex=2, specializationName='Supplied Two'},
+        })
+        local rows = C_StableInfo.GetAvailablePetSpecInfos()
+        assert(#rows == 2 and rows[1].specID == 17 and rows[1].specIndex == 1)
+        assert(rows[1].specializationName == 'Supplied One')
+        assert(rows[2].specID == 44 and rows[2].specIndex == 2 and rows[2].specializationName == 'Supplied Two')
+        A_Admin.SetAvailablePetSpecInfos(nil)
+        assert(#C_StableInfo.GetAvailablePetSpecInfos() == 0)
+    "#).unwrap();
+}

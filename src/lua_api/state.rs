@@ -954,7 +954,7 @@ macro_rules! build_empty_sim_state {
             merchant_offer_categories: HashMap::new(),
             merchant_item_requirements: HashMap::new(),
             merchant_player_ratings: HashMap::new(),
-            #[cfg(feature = "retail-12-0-7")]
+            #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
             merchant_currencies: Vec::new(),
             // Explicit empty buyback scenario; not a native account-state default.
             merchant_buyback_items: Vec::new(),

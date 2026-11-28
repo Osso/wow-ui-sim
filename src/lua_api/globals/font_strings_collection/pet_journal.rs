@@ -1,5 +1,8 @@
 //! C_PetJournal namespace.
 
+use crate::c_api::c_pet_journal::{
+    PET_MAX_XP, PET_XP, custom_name_val, find_pet_by_pet_id, find_pet_by_species_id,
+};
 use crate::lua_api::methods::{
     borrow_state, create_string, create_string_static, create_table, table_set, table_set_num,
     val_to_string,
@@ -21,17 +24,6 @@ const UNKNOWN_PET_ABILITY_ICON: u32 = 134400;
 const PET_ABILITY_LEVELS: [i32; 3] = [1, 2, 4];
 const DEFAULT_PET_CARD_MODEL_SCENE_ID: i32 = 596;
 const DEFAULT_PET_LOADOUT_MODEL_SCENE_ID: i32 = 596;
-// INFERRED: pet experience is not modeled; every owned pet reports 0/100.
-const PET_XP: f64 = 0.0;
-const PET_MAX_XP: f64 = 100.0;
-
-fn custom_name_val(state: &mut LuaState, pet: &PetData) -> Val {
-    match &pet.custom_name {
-        Some(name) => create_string(state, name),
-        None => Val::Nil,
-    }
-}
-
 fn pet_get_num_pets(state: &mut LuaState) -> LuaResult<u32> {
     let st = borrow_state(state)?;
     let total = st.world.pets.len() as i32;
@@ -122,24 +114,6 @@ fn find_pet_by_index(state: &LuaState, index: i32) -> Option<PetData> {
     st.world.pets.get(pet_index).cloned()
 }
 
-fn find_pet_by_pet_id(state: &LuaState, pet_id: &str) -> Option<PetData> {
-    let st = borrow_state(state).ok()?;
-    st.world
-        .pets
-        .iter()
-        .find(|pet| pet.pet_id == pet_id)
-        .cloned()
-}
-
-fn find_pet_by_species_id(state: &LuaState, species_id: u32) -> Option<PetData> {
-    let st = borrow_state(state).ok()?;
-    st.world
-        .pets
-        .iter()
-        .find(|pet| pet.species_id == species_id)
-        .cloned()
-}
-
 fn pet_get_info_by_index(state: &mut LuaState) -> LuaResult<u32> {
     let Some(index) = pet_index_from_stack(state, 1) else {
         return Ok(0);
@@ -189,91 +163,6 @@ fn pet_get_info_by_species_id(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     Ok(push_pet_info_by_species_id(state, &pet))
-}
-
-/// `PetJournalPetInfo` for one pet. Species queries leave the owned-pet
-/// fields (customName, petLevel, xp, maxXP, isFavorite, isWild) nil.
-#[cfg(feature = "retail-12-1-0")]
-fn push_pet_info_table(state: &mut LuaState, pet: &PetData, owned: bool) -> u32 {
-    let info = create_table(state);
-    state.push(info);
-    let name = create_string(state, &pet.name);
-    table_set(state, info, "name", name);
-    // INFERRED: no display/creature/source data is modeled; the legacy
-    // GetPetInfoByPetID returns use speciesID and empty strings the same way.
-    for field in ["sourceText", "description"] {
-        let empty = create_string_static(state, "");
-        table_set(state, info, field, empty);
-    }
-    for (field, value) in [
-        ("speciesID", f64::from(pet.species_id)),
-        ("displayID", f64::from(pet.species_id)),
-        ("creatureID", f64::from(pet.species_id)),
-        ("icon", f64::from(pet.icon)),
-        ("petType", f64::from(pet.pet_type)),
-    ] {
-        table_set(state, info, field, Val::Num(value));
-    }
-    for (field, value) in [
-        ("canBattle", pet.quality > 0),
-        // INFERRED: trade/uniqueness flags are not modeled per species.
-        ("tradable", false),
-        ("unique", false),
-        ("obtainable", true),
-        ("canAttachToDecor", pet.can_attach_to_decor),
-    ] {
-        table_set(state, info, field, Val::Bool(value));
-    }
-    if let Some(scale) = pet.creature_model_scale {
-        table_set(state, info, "creatureModelScale", Val::Num(scale));
-    }
-    if owned {
-        let custom_name = custom_name_val(state, pet);
-        table_set(state, info, "customName", custom_name);
-        for (field, value) in [
-            ("petLevel", f64::from(pet.level)),
-            ("xp", PET_XP),
-            ("maxXP", PET_MAX_XP),
-        ] {
-            table_set(state, info, field, Val::Num(value));
-        }
-        table_set(state, info, "isFavorite", Val::Bool(pet.is_favorite));
-        // INFERRED: only owned, non-wild pets are modeled.
-        table_set(state, info, "isWild", Val::Bool(false));
-    }
-    1
-}
-
-#[cfg(feature = "retail-12-1-0")]
-fn pet_get_info_table_by_species_id(state: &mut LuaState) -> LuaResult<u32> {
-    let species_id = u32::from_stack(state, 1)?;
-    let Some(pet) = find_pet_by_species_id(state, species_id) else {
-        return Ok(0);
-    };
-    Ok(push_pet_info_table(state, &pet, false))
-}
-
-#[cfg(feature = "retail-12-1-0")]
-fn pet_get_info_table_by_pet_id(state: &mut LuaState) -> LuaResult<u32> {
-    let pet_id = String::from_stack(state, 1)?;
-    let Some(pet) = find_pet_by_pet_id(state, &pet_id) else {
-        return Ok(0);
-    };
-    Ok(push_pet_info_table(state, &pet, true))
-}
-
-#[cfg(feature = "retail-12-1-0")]
-fn register_patch_12_1_pet_info_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
-    tb.set_function(
-        "GetPetInfoTableBySpeciesID",
-        pet_get_info_table_by_species_id,
-    )?
-    .set_function("GetPetInfoTableByPetID", pet_get_info_table_by_pet_id)
-}
-
-#[cfg(not(feature = "retail-12-1-0"))]
-fn register_patch_12_1_pet_info_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
-    Ok(tb)
 }
 
 fn pet_get_model_scene_info_by_species_id(state: &mut LuaState) -> LuaResult<u32> {
@@ -396,6 +285,8 @@ pub fn register_rilua_pet_journal(lua: &mut rilua::Lua) -> LuaResult<()> {
     crate::c_api::c_pet_journal_hover::register(lua.state_mut())?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     crate::c_api::c_pet_journal::register(lua.state_mut())?;
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+    crate::c_api::c_pet_journal::register_pet_table_queries(lua.state_mut())?;
     crate::c_api::c_pet_item::register(lua.state_mut())
 }
 
@@ -448,7 +339,6 @@ fn register_pet_info_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("GetPetInfoByIndex", pet_get_info_by_index)?
         .set_function("GetPetInfoByPetID", pet_get_info_by_pet_id)?
         .set_function("GetPetInfoBySpeciesID", pet_get_info_by_species_id)?;
-    let tb = register_patch_12_1_pet_info_stubs(tb)?;
     tb.set_function(
         "GetPetModelSceneInfoBySpeciesID",
         pet_get_model_scene_info_by_species_id,

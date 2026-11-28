@@ -472,9 +472,7 @@ C_GamePad.ApplyConfigs # not-yet
 C_GamePad.ClearLedColor # not-yet
 C_GamePad.DeleteConfig # not-yet
 C_GamePad.GetActiveDeviceID # not-yet
-C_GamePad.GetAllDeviceIDs # not-yet
 C_GamePad.GetConfig # not-yet
-C_GamePad.GetDeviceRawState # not-yet
 C_GamePad.GetLedColor # not-yet
 C_GamePad.SetConfig # not-yet
 C_GamePad.SetLedColor # not-yet
@@ -780,8 +778,6 @@ C_LFGInfo.CanPlayerUseLFR # not-yet: temporary Lua workaround
 C_LFGInfo.CanPlayerUseScenarioFinder # not-yet
 C_LFGInfo.DoesActivePartyMeetPremadeLaunchCount # not-yet
 C_LFGInfo.DoesCrossFactionQueueRequireFullPremade # not-yet
-C_LFGInfo.GetActiveLFGDungeonName # not-yet
-C_LFGInfo.GetLFDLockStates # not-yet: temporary Lua workaround
 C_LFGInfo.GetRoleCheckDifficultyDetails # not-yet
 C_LFGInfo.IsLFREnabled # not-yet
 C_LFGList.CanActiveEntryUseAutoAccept # not-yet
@@ -845,7 +841,6 @@ C_MajorFactions.GetMajorFactionProgressionInfo # not-yet
 C_MajorFactions.GetTotalReputationForRenownLevel # not-yet
 C_MajorFactions.IsWeeklyRenownCapped # not-yet
 C_Map.GetAreaInfo # not-yet: temporary Lua workaround
-C_Map.GetBountySetMaps # not-yet
 C_Map.GetMapArtZoneTextPosition # not-yet
 C_Map.GetMapDisplayInfo # not-yet
 C_Map.GetMapHighlightInfoAtPosition # not-yet
@@ -856,7 +851,6 @@ C_Map.GetUserWaypointFromHyperlink # not-yet
 C_Map.GetUserWaypointHyperlink # not-yet
 C_Map.IsCityMap # not-yet
 C_Map.MapHasArt # not-yet: temporary Lua workaround
-C_MerchantFrame.GetMerchantCurrencies # not-yet
 C_MerchantFrame.SellAllJunkItems # not-yet
 C_Minimap.CanTrackBattlePets # not-yet
 C_Minimap.ClearMinimapInsetInfo # not-yet
@@ -901,7 +895,6 @@ C_PartyInfo.ConvertToParty # not-yet
 C_PartyInfo.DelveTeleportOut # not-yet
 C_PartyInfo.DoCountdown # not-yet
 C_PartyInfo.GetInstanceAbandonVoteCooldownTime # not-yet
-C_PartyInfo.GetLootMethodStyle # not-yet
 C_PartyInfo.GetMinItemLevel # not-yet
 C_PartyInfo.IsDelveInProgress # not-yet
 C_PartyInfo.IsRaidListEnabled # not-yet
@@ -944,8 +937,6 @@ C_PetInfo.PetRename # not-yet
 C_PetJournal.ClearSearchFilter # not-yet
 C_PetJournal.DismissSummonedPet # not-yet
 C_PetJournal.GetNonBattlePetLinkByIndex # not-yet
-C_PetJournal.GetPetInfoTableByPetID # not-yet
-C_PetJournal.GetPetInfoTableBySpeciesID # not-yet
 C_PetJournal.GetSearchFilter # not-yet
 C_PhotoSharing.BeginAuthorizationFlow # not-yet
 C_PhotoSharing.CompleteAuthorizationFlow # not-yet
@@ -979,7 +970,6 @@ C_PlayerInfo.GetSex # not-yet
 C_PlayerInfo.HasVisibleInvSlot # not-yet
 C_PlayerInfo.IsConnected # not-yet
 C_PlayerInfo.IsDisplayRaceNative # not-yet
-C_PlayerInfo.IsExpansionLandingPageUnlockedForPlayer # not-yet
 C_PlayerInfo.IsMirrorImage # not-yet
 C_PlayerInfo.IsPlayerInChromieTime # not-yet
 C_PlayerInfo.IsReturningCharacter # not-yet
@@ -1185,7 +1175,6 @@ C_SocialRestrictions.AcknowledgeAgeVerificationRestriction # not-yet
 C_SocialRestrictions.AcknowledgeRegionalChatDisabled # not-yet
 C_SocialRestrictions.CanSendChat # not-yet
 C_SocialRestrictions.IsAgeVerificationRestrictedMinor # not-yet
-C_SocialRestrictions.IsSquelched # not-yet
 C_SocialRestrictions.SetChatDisabled # not-yet
 C_Soulbinds.ActivateSoulbind # not-yet
 C_Soulbinds.CanActivateSoulbind # not-yet
@@ -1283,7 +1272,6 @@ C_SplashScreen.SendSplashScreenActionLaunchedTelem # not-yet
 C_SplashScreen.SendSplashScreenCloseTelem # not-yet
 C_StableInfo.BuyStableSlot # not-yet
 C_StableInfo.GetActivePetList # not-yet
-C_StableInfo.GetAvailablePetSpecInfos # not-yet
 C_StableInfo.GetNumActivePets # not-yet
 C_StableInfo.GetStablePetFoodTypes # not-yet
 C_StableInfo.GetStabledPetList # not-yet

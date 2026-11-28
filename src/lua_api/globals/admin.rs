@@ -211,6 +211,10 @@ fn register_forever_supplied_queries(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::c_delves_entrance::register_admin(builder)?;
     let builder = crate::c_api::c_perks_categories::register_admin(builder)?;
     let builder = super::real::forever_difficulty_info::register_admin(builder)?;
+    let builder = crate::c_api::c_lfg_info::register_forever_admin(builder)?;
+    let builder = crate::c_api::c_map_bounties::register_admin(builder)?;
+    let builder = crate::c_api::c_player_info_guid::register_admin(builder)?;
+    let builder = crate::c_api::c_merchant_frame::register_currency_admin(builder)?;
     super::real::performance_inputs::register_admin(builder)
 }
 

@@ -10,22 +10,19 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let consumer_profile = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
     let squelch_profile = matches!(
         ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::Mists
+        ClientProfile::Retail
+            | ClientProfile::Ptr
+            | ClientProfile::Mists
+            | ClientProfile::WowForever
     );
     if !consumer_profile && !squelch_profile {
         return Ok(());
     }
     let namespace = super::ensure_namespace(state, "C_SocialRestrictions")?;
     if consumer_profile {
-        table_set_rust_fn_static(state, namespace, "IsMuted", is_muted)?;
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "IsAgeVerificationRestricted",
-            is_age_verification_restricted,
-        )?;
-        table_set_rust_fn_static(state, namespace, "IsChatDisabled", is_chat_disabled)?;
+        register_consumer_queries(state, namespace)?;
     }
+    // Forever 70707 SocialRestrictionsDocumentation.lua:95.
     if squelch_profile {
         table_set_rust_fn_static(state, namespace, "IsSquelched", is_squelched)?;
     }
@@ -39,9 +36,27 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
+fn register_consumer_queries(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    table_set_rust_fn_static(state, namespace, "IsMuted", is_muted)?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "IsAgeVerificationRestricted",
+        is_age_verification_restricted,
+    )?;
+    table_set_rust_fn_static(state, namespace, "IsChatDisabled", is_chat_disabled)?;
+    Ok(())
+}
+
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
-        builder.set_function("SetChatDisabled", set_chat_disabled)
+        let builder = builder.set_function("SetChatDisabled", set_chat_disabled)?;
+        #[cfg(feature = "client-wowforever")]
+        let builder = builder.set_function("SetSocialSquelched", set_social_squelched)?;
+        Ok(builder)
     } else {
         Ok(builder)
     }
@@ -93,4 +108,11 @@ fn is_friends_disabled(state: &mut LuaState) -> LuaResult<u32> {
         != 0;
     state.push(Val::Bool(disabled));
     Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn set_social_squelched(state: &mut LuaState) -> LuaResult<u32> {
+    let squelched = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?.social_restrictions.is_squelched = squelched;
+    Ok(0)
 }

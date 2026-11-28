@@ -9,10 +9,14 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !cfg!(any(feature = "client-retail", feature = "client-ptr")) {
+    if !matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    ) {
         return Ok(());
     }
     let namespace = ensure_namespace(state, "C_Map")?;
+    // Forever 70707 MapDocumentation.lua:64.
     table_set_rust_fn_static(state, namespace, "GetBountySetMaps", query_bounty_set_maps)
 }
 
@@ -142,4 +146,39 @@ fn query_bounty_set_maps(state: &mut LuaState) -> LuaResult<u32> {
         set_table_array(state, result, index as i64 + 1, Val::Num(f64::from(id)));
     }
     Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn register_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function("SetBountySetMaps", set_bounty_set_maps)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn set_bounty_set_maps(state: &mut LuaState) -> LuaResult<u32> {
+    let set_id = validate_bounty_set_id(stack_val(state, 1))?
+        .ok_or_else(|| rilua::runtime_error("SetBountySetMaps: expected integer set ID"))?;
+    let maps = read_map_ids(state, stack_val(state, 2))?;
+    crate::lua_api::methods::borrow_state_mut(state)?
+        .bounty_set_maps
+        .insert(set_id, maps);
+    Ok(0)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn read_map_ids(state: &LuaState, value: Val) -> LuaResult<Vec<i32>> {
+    let Val::Table(table) = value else {
+        return Err(rilua::runtime_error(
+            "SetBountySetMaps: expected map ID array",
+        ));
+    };
+    let table = state.gc.tables.get(table).expect("live Lua table");
+    (1..=table.array_len())
+        .map(|index| {
+            let value = table.get(Val::Num(index as f64), &state.gc.string_arena);
+            validate_bounty_set_id(value)?
+                .ok_or_else(|| rilua::runtime_error("SetBountySetMaps: expected integer map ID"))
+        })
+        .collect()
 }

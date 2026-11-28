@@ -25,7 +25,11 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 
     let namespace = ensure_namespace(state, "C_PlayerInfo")?;
     table_set_rust_fn_static(state, namespace, "GUIDIsPlayer", guid_is_player)?;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    ) {
+        // Forever 70707 PlayerInfoDocumentation.lua:232.
         // PTR 70493 PlayerInfoDocumentation.lua:233–245 declares this query.
         // Reuse its existing supplied Midnight unlock state (INFERRED).
         table_set_rust_fn_static(
@@ -144,4 +148,22 @@ fn represented_guid_is_player(sim: &SimState, guid: &str) -> bool {
             .iter()
             .enumerate()
             .any(|(index, _)| party_guid_for_index(index) == guid))
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn register_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function(
+        "SetExpansionLandingPageUnlocked",
+        set_expansion_landing_page_unlocked,
+    )
+}
+
+#[cfg(feature = "client-wowforever")]
+fn set_expansion_landing_page_unlocked(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let unlocked = bool::from_stack(state, 1)?;
+    crate::lua_api::methods::borrow_state_mut(state)?.expansion_landing_page_unlocked = unlocked;
+    Ok(0)
 }

@@ -523,7 +523,34 @@ fn register_loot_method_probes(state: &mut LuaState, table_ref: GcRef<Table>) ->
     )?;
     #[cfg(feature = "retail-12-0-5")]
     loot_method::register(state, table_ref)?;
+    #[cfg(feature = "client-wowforever")]
+    register_forever_loot_style(state, table_ref)?;
     Ok(())
+}
+
+#[cfg(feature = "client-wowforever")]
+fn register_forever_loot_style(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "GetLootMethodStyle",
+        get_loot_method_style,
+    )
+}
+
+// Forever 70707 PartyInfoDocumentation.lua:297; LootConstantsDocumentation.lua:22.
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+fn get_loot_method_style(state: &mut LuaState) -> LuaResult<u32> {
+    const LOOT_METHOD_STYLE_RULE: &str = "LootMethodStyle";
+    const DEFAULT_LOOT_METHOD_STYLE: i64 = 0;
+    let key = crate::c_api::c_game_rules::key_from_name(state, LOOT_METHOD_STYLE_RULE);
+    let style = crate::lua_api::methods::borrow_state(state)?
+        .game_rules
+        .rules
+        .get(&key)
+        .map_or(DEFAULT_LOOT_METHOD_STYLE, |rule| rule.as_int);
+    state.push(Val::Num(style as f64));
+    Ok(1)
 }
 
 /// INFERRED (R88dc pending native evidence): unsupplied member factions match the player.

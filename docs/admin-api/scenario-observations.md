@@ -154,6 +154,7 @@ These are observed host data rather than native eligibility calculations. The em
 
 The merchant buyback ID query reads the existing one-based buyback list supplied by `A_Admin.AddBuybackItem`.
 
+<<<<<<< HEAD
 ### Activity catalogs
 
 `A_Admin.SetActivityCatalog(json)` replaces supplied activity records by level or type. `mythicRewardLevels` maps difficulty level to `{weekly, endOfRun}`. `mythicRewardIncreases` maps level to `{nextLevel, itemLevel}` (both optional); presence of a row says season data was supplied for that level. The numeric reward pair defaults to zero, and an absent increase row returns false, nil, nil. `jailersTowerTypeNames` maps a run type to a localized string (nil if absent). `levelUpDungeons`, `levelUpRaids`, `unlockedDungeons`, and `unlockedRaids` map character levels to ordered lists of instance IDs. Level-up queries return an empty list if absent; the unlocked-instance API returns no values if absent. These records do not simulate unlock rules.
@@ -208,3 +209,16 @@ The input supplies records, not matchmaking, rendering, class eligibility policy
 - `C_AddOns.GetAddOnOptionalDependencies` reads the existing TOC cache's optional dependency list and returns the names as variadic values.
 
 `A_Admin.SetServiceCatalog(json)` replaces three service catalogs. `resetQuotes` maps a garrison talent tree ID to `{goldCost,currencyCosts:[{currencyType,currencyQuantity}]}`. `researchQuotes` is an array of `{key:{talentId,researchRank,treeId,pointIndex,isRespec},cost:{goldCost,currencyCosts},durationSecs}` with unique keys. Missing quotes have zero gold/duration and empty currencies; the input does not determine native reset or research eligibility. `vendors` maps collectable entry IDs to `{creatureName,zoneName?,currencyType?,cost?}`; absent vendor data returns no values.
+=======
+### Additional Forever supplied reads
+
+- `A_Admin.SetActiveLfgDungeon(dungeonID)` sets the existing instance LFG dungeon identity; nil clears it. The ID must exist in the simulator dungeon catalog.
+- `A_Admin.SetBountySetMaps(bountySetID, mapIDs)` replaces that set's ordered array of map IDs. Unsupplied sets are empty; the original MapUtil consumer caches its first read per set ID.
+- `A_Admin.SetSocialSquelched(squelched)` supplies the simulated social restriction flag, false initially. It does not model server-side account policy or notification.
+- `A_Admin.SetExpansionLandingPageUnlocked(unlocked)` supplies the shared Midnight landing-page input, false initially. The currently modeled query uses that input for expansion ID 11 and returns false for other IDs. Native Forever expansion availability remains unverified.
+
+- `A_Admin.SetGamePadRawDevices(json)` replaces the ordered array of raw device snapshots. Each row requires `deviceID`, `name`, `vendorID`, `productID`, `rawButtons` (boolean array), and `rawAxes` (number array). Device IDs must be unique. Counts are the corresponding array lengths; absent devices return nil. `[]` clears the snapshot. This does not poll hardware or alter mapped stick state.
+- `A_Admin.SetMerchantCurrencies(json)` replaces the ordered array of currency IDs for the merchant currency footer. `[]` clears it. The original merchant frame reads these IDs from `C_MerchantFrame.GetMerchantCurrencies` and resolves the currency names and amounts through the existing currency model.
+
+- `A_Admin.SetAvailablePetSpecInfos(records)` accepts the existing typed array of `specID`, `specIndex`, and `specializationName` on Forever. No default specialization rows are inferred; nil resets to an empty list.
+>>>>>>> origin/dot/api-gaps-17
