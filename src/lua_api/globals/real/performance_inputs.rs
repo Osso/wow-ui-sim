@@ -10,6 +10,37 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetScriptCPUUsage", script_cpu_usage)
 }
 
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn register_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function("SetProfilingSnapshot", set_profiling_snapshot)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn snapshot_value(state: &LuaState, index: i32) -> LuaResult<f64> {
+    let value = crate::lua_bridge::stack_val(state, index);
+    match value {
+        Val::Num(value) if value.is_finite() && value >= 0.0 => Ok(value),
+        _ => Err(rilua::runtime_error(
+            "SetProfilingSnapshot: expected nonnegative finite number",
+        )),
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+fn set_profiling_snapshot(state: &mut LuaState) -> LuaResult<u32> {
+    let input = crate::lua_api::performance_inputs::PerformanceInputs {
+        event_time: snapshot_value(state, 1)?,
+        event_count: snapshot_value(state, 2)?,
+        function_time: snapshot_value(state, 3)?,
+        function_count: snapshot_value(state, 4)?,
+        script_usage: snapshot_value(state, 5)?,
+    };
+    crate::lua_api::methods::borrow_state_mut(state)?.performance_inputs = input;
+    Ok(0)
+}
+
 /// INFERRED NeverSecret: cache omits argument policy; all extras are checked.
 fn reject_secret_arguments(state: &LuaState) -> LuaResult<()> {
     for value in state.stack.iter().take(state.top).skip(state.base) {

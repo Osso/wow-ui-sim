@@ -135,7 +135,8 @@ fn register_permanent_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     trace_debug_getter_values(lua, "before_permanent_bootstrap");
     crate::lua_api::workarounds::apply_permanent_bootstrap(lua)?;
     trace_debug_getter_values(lua, "after_permanent_bootstrap");
-    #[cfg(feature = "retail-12-0-7")]
+    // Forever 70707 PerformanceDocumentation.lua:39,66,76.
+    #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
     super::globals::real::performance_inputs::register(lua)?;
     Ok(())
 }

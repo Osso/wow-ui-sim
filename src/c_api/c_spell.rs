@@ -205,7 +205,8 @@ const SPELL_QUERY_METHODS: &[(&str, SpellScriptFn)] = &[
         "GetSpellDisplayCount",
         super::c_spell_counts::get_spell_display_count,
     ),
-    #[cfg(feature = "retail-12-0-5")]
+    // Forever 70707 SpellDocumentation.lua:501.
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     (
         "GetSpellMaxCumulativeAuraApplications",
         super::c_spell_counts::get_spell_max_cumulative_aura_applications,

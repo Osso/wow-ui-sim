@@ -18,6 +18,10 @@ Cached retail `SpellDocumentation.lua` lines 461–475 declare nonnil `spellID: 
 - [x] Under explicit `unit_auras_restricted` the result, including a miss, is a secret host number with the same payload; plain again when the flag clears. `cooldowns_restricted` and `unit_stats_restricted` have no effect. Results returned while restricted stay secret.
 - [x] Tainted callers get public results for public identifiers without their taint changing, and cannot unwrap or do arithmetic on a restricted result.
 
+## Forever scenario input
+
+Forever 70707 `SpellDocumentation.lua:501` has the same declaration. `A_Admin.SetSpellMaxCumulativeAuraApplications(spellID, maximum)` sets a nonnegative integer maximum for one resolved spell in the existing model. The native Forever catalogue and miss policy are unverified. Both original Demon Hunter UI call sites are excluded by `ExcludeLoadGameType camelot` in their TOCs.
+
 ## How it works
 
 - [Cooldown aura spell identifiers](cooldown-aura-spell-identifiers.md) — the same public identifier boundary.

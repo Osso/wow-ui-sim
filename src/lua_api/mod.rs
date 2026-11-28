@@ -46,7 +46,7 @@ pub mod message_frame;
 #[allow(dead_code)] // Phase 3 infrastructure — callers added during VM switch
 pub(crate) mod methods;
 pub(crate) mod on_update;
-#[cfg(feature = "retail-12-0-7")]
+#[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
 pub mod performance_inputs;
 #[cfg(feature = "client-wrath")]
 mod placed_frames;

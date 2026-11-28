@@ -21,4 +21,8 @@ UpdateAddOnCPUUsage()
 print(GetAddOnMemoryUsage("MyAddon"), GetAddOnCPUUsage("MyAddon"))
 ```
 
+## SetProfilingSnapshot(eventTime, eventCount, functionTime, functionCount, scriptUsage)
+
+Forever only. Replaces the five nonnegative finite values returned by `GetEventCPUUsage()`, `GetFunctionCPUUsage()` and `GetScriptCPUUsage()`. The default snapshot is zero. This does not measure CPU time or attribute it to a caller. The supplied snapshot is the same model as Retail; native units and attribution remain unverified.
+
 The sample units and snapshot publication behavior are **INFERRED (R88fg, native evidence pending)**. **R88fg VERIFIED:** `GetFrameCPUUsage` returns time then count; it remains an unmodeled compatibility default because the audited runtime-selected Retail and Forever UI consumers do not call it.

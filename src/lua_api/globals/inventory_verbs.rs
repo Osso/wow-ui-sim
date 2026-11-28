@@ -831,6 +831,17 @@ fn get_cursor_money(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Install in the global table. Exposed for tests that want to bypass the
 /// full `register_globals` chain.
+fn register_cursor_payload_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
+    // Forever 70707 GameCursorDocumentation.lua:35,44.
+    if cursor_model::modeled()
+        || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+    {
+        LuaApiMut::register_function(lua, "CursorHasMoney", cursor_has_money)?;
+        LuaApiMut::register_function(lua, "CursorHasSpell", cursor_has_spell)?;
+    }
+    Ok(())
+}
+
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "PickupContainerItem", pickup_container_item)?;
     if crate::client_profile::ACTIVE.has_legacy_item_globals() {
@@ -851,10 +862,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "ClearCursor", clear_cursor)?;
     LuaApiMut::register_function(lua, "GetCursorInfo", get_cursor_info)?;
     LuaApiMut::register_function(lua, "CursorHasItem", cursor_has_item)?;
-    if cursor_model::modeled() {
-        LuaApiMut::register_function(lua, "CursorHasMoney", cursor_has_money)?;
-        LuaApiMut::register_function(lua, "CursorHasSpell", cursor_has_spell)?;
-    }
+    register_cursor_payload_queries(lua)?;
     if crate::lua_api::globals::real::macro_getters::USE_MODELED_MACRO_GETTERS {
         LuaApiMut::register_function(lua, "CursorHasMacro", cursor_has_macro)?;
     }

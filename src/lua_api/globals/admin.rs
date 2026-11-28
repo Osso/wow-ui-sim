@@ -192,7 +192,13 @@ fn register_forever_supplied_queries(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::c_flyout::register_admin(builder)?;
     let builder = crate::c_api::c_chat_info::register_admin(builder)?;
     let builder = crate::c_api::c_timerunning_ui::register_admin(builder)?;
-    crate::c_api::item_stats::register_admin(builder)
+    let builder = crate::c_api::item_stats::register_admin(builder)?;
+    let builder = crate::c_api::item_set_bonuses::register_admin(builder)?;
+    let builder = crate::c_api::c_spell_maw_powers::register_admin(builder)?;
+    let builder = crate::c_api::c_spell_counts::register_max_applications_admin(builder)?;
+    let builder = crate::c_api::c_delves_entrance::register_admin(builder)?;
+    let builder = crate::c_api::c_perks_categories::register_admin(builder)?;
+    super::real::performance_inputs::register_admin(builder)
 }
 
 fn register_admin_calendar_services(builder: TableBuilder) -> LuaResult<TableBuilder> {

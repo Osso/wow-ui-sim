@@ -233,7 +233,7 @@ macro_rules! build_empty_sim_state {
             chat_edit_open_state: None,
             #[cfg(feature = "retail-12-0-7")]
             host_chat_inputs: crate::lua_api::host_chat_inputs::HostChatInputs::default(),
-            #[cfg(feature = "retail-12-0-7")]
+            #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
             performance_inputs: crate::lua_api::performance_inputs::PerformanceInputs::default(),
             #[cfg(feature = "retail-12-0-7")]
             url_texture_inputs: crate::c_api::url_texture_inputs::UrlTextureInputs::default(),
@@ -255,7 +255,7 @@ macro_rules! build_empty_sim_state {
             item_level_color_condition_24: None,
             #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             item_stats: crate::c_api::ItemStatsState::default(),
-            #[cfg(feature = "retail-12-0-0")]
+            #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             item_set_bonuses: crate::c_api::ItemSetBonuses::default(),
             #[cfg(feature = "retail-12-0-0")]
             ping_texture_kits: crate::c_api::PingTextureKits::default(),
@@ -538,7 +538,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "retail-12-0-7")]
             last_bnet_invite_game_account_id: None,
             tiered_entrance_pde_id: 0,
-            #[cfg(feature = "retail-12-0-5")]
+            #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             tiered_entrance_type: crate::c_api::c_delves_entrance::TIERED_ENTRANCE_TYPE_DELVE,
             #[cfg(feature = "retail-12-0-7")]
             player_controlled_vehicle_sources: HashSet::new(),
@@ -717,7 +717,7 @@ macro_rules! build_empty_sim_state {
             spell_reagent_inventory: Default::default(),
             spell_visibility_results: None,
             cooldowns_restricted: false,
-            #[cfg(feature = "retail-12-0-5")]
+            #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             spell_max_cumulative_aura_applications: ::std::collections::HashMap::new(),
             pvp_match_active: false,
             pvp_timer_running: false,
