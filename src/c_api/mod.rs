@@ -380,6 +380,8 @@ pub mod profession_spec_inputs;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod pvp_match_type;
 pub mod ranged_slot;
+#[cfg(feature = "client-wowforever")]
+pub(crate) mod startup_service_observations;
 pub(crate) use lfr_availability::stock_lfr_availability;
 #[cfg(all(test, feature = "client-wowforever"))]
 mod forever_lib_baseline_tests;
@@ -808,6 +810,8 @@ fn register_world_utility_tables(state: &mut LuaState) -> LuaResult<()> {
 fn register_runtime_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     guild_trade_skills::register(state)?;
+    #[cfg(feature = "client-wowforever")]
+    startup_service_observations::register(state)?;
     c_garrison_damage_classes::register(state)?;
     #[cfg(feature = "garrison-host-inputs")]
     {

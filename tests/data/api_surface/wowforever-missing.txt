@@ -502,7 +502,6 @@ C_DelvesUI.GetModelSceneForCompanion # not-yet
 C_DelvesUI.GetTieredEntranceType # not-yet
 C_DelvesUI.IsEligibleForActiveDelveRewards # not-yet
 C_DelvesUI.IsTraitTreeForCompanion # not-yet
-C_Discord.IsVoiceEnabled # not-yet: temporary Lua workaround
 C_EditMode.ConvertLayoutInfoToString # not-yet
 C_EditMode.ConvertStringToLayoutInfo # not-yet
 C_EditMode.IsValidLayoutName # not-yet
@@ -1561,7 +1560,6 @@ C_VoiceChat.CreateChannel # not-yet
 C_VoiceChat.DeactivateChannel # not-yet
 C_VoiceChat.DeactivateChannelTranscription # not-yet
 C_VoiceChat.EndLocalCapture # not-yet
-C_VoiceChat.GetActiveVoiceProviderID # not-yet: temporary Lua workaround
 C_VoiceChat.GetCommunicationMode # not-yet
 C_VoiceChat.GetInputVolume # not-yet
 C_VoiceChat.GetLocalPlayerActiveChannelMemberInfo # not-yet

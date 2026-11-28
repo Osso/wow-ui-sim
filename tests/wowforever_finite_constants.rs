@@ -688,6 +688,35 @@ fn forever_provider_enum_drives_cached_transcription_visibility() {
 mod selected_game_ui;
 
 #[test]
+fn selected_discord_settings_use_supplied_service_observations() {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_Settings_Shared"]);
+    env.exec(r#"
+        assert(not IsNewSettingInCurrentVersion('voiceProvider'))
+        A_Admin.SetDiscordVoiceEnabled(true)
+        assert(IsNewSettingInCurrentVersion('voiceProvider'))
+        assert(IsNewSettingInCurrentVersion('voiceUseDiscordSettings'))
+        A_Admin.SetDiscordVoiceEnabled(false)
+        assert(not IsNewSettingInCurrentVersion('voiceProvider'))
+        assert(not pcall(A_Admin.SetDiscordVoiceEnabled, 1))
+        assert(C_VoiceChat.GetActiveVoiceProviderID() == Enum.VoiceProviderID.Legacy)
+        A_Admin.SetActiveVoiceProviderID(Enum.VoiceProviderID.Discord)
+        assert(C_VoiceChat.GetActiveVoiceProviderID() == Enum.VoiceProviderID.Discord)
+        A_Admin.SetActiveVoiceProviderID(Enum.VoiceProviderID.Legacy)
+        assert(not pcall(A_Admin.SetActiveVoiceProviderID, 2))
+        assert(C_VoiceChat.GetActiveVoiceProviderID() == Enum.VoiceProviderID.Legacy)
+        local ids, names = C_AccountServices.GetPreferredLocales()
+        assert(#ids == 0 and #names == 0)
+        A_Admin.SetPreferredLocales(17, 'English', 29, 'French')
+        ids, names = C_AccountServices.GetPreferredLocales()
+        assert(ids[1] == 17 and ids[2] == 29 and names[1] == 'English' and names[2] == 'French')
+        assert(not pcall(A_Admin.SetPreferredLocales, 17, 'One', 17, 'Two'))
+        A_Admin.SetPreferredLocales(29, 'French')
+        ids, names = C_AccountServices.GetPreferredLocales()
+        assert(#ids == 1 and ids[1] == 29 and names[1] == 'French')
+    "#).unwrap();
+}
+
+#[test]
 fn forever_experience_enum_drives_cached_npc_names_default() {
     let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_SettingsDefinitions_Frame"]);
     env.exec(
