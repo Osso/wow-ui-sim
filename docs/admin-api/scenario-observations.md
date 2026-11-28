@@ -111,3 +111,7 @@ Example: `A_Admin.SetHousingEditorObservation('{"basicExteriorHovered":true,"bas
 Replaces the supplied configuration ID list with an ordered JSON array. Each object has optional `vendorID` and `productID` unsigned numeric fields. `C_GamePad.GetAllConfigIDs` returns independent copies of these records. This input does not connect a physical device or alter any active mapping.
 
 Example: `A_Admin.SetGamePadConfigurationIDs('[{"vendorID":1356,"productID":1476},{"vendorID":1118}]')`.
+
+## Commentator readings
+
+`A_Admin.SetCommentatorReadings(json)` replaces the supplied numeric spectator movement settings and directory limits. It defaults to zero-valued observations, not native startup settings. It does not simulate camera motion, native setter validation, or render a 3D view. Input fields (camel case): `forcedHorizontalConvergenceDistance`, `forcedHorizontalConvergenceMs`, `excludeDistance`, `hardlockWeight`, `horizontalSmoothingAngle`, `lookAtLerpAmount`, `maxPlayersPerTeam`, `maxTeams`, `horizontalHoldMs`, `verticalHoldMs`, `horizontalSmoothingMs`, `verticalSmoothingMs`, `mapCount`, `positionLerpAmount`, `softlockWeight`, `speedFactor`.

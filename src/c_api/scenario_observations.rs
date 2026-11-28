@@ -8,6 +8,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, RustFn, Val, runtime_error};
 use serde::de::DeserializeOwned;
 mod collection_observation;
+mod commentator_readings;
 mod content_availability;
 mod gamepad_configuration;
 mod group_activity;
@@ -19,6 +20,7 @@ mod weekly_reward_status;
 
 #[derive(Debug, Default)]
 pub(crate) struct Observations {
+    commentator_readings: commentator_readings::CommentatorReadings,
     player_features: player_features::PlayerFeatures,
     group_activity: group_activity::GroupActivity,
     pvp_progress: pvp_progress::PvpProgress,
@@ -31,6 +33,7 @@ pub(crate) struct Observations {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
+    commentator_readings::register(state)?;
     player_features::register(state)?;
     group_activity::register(state)?;
     pvp_progress::register(state)?;
@@ -54,6 +57,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         builder.set_function("SetMinimapPresentationState", minimap_presentation::supply)?;
     let builder =
         builder.set_function("SetHousingEditorObservation", housing_observation::supply)?;
+    let builder = builder.set_function("SetCommentatorReadings", commentator_readings::supply)?;
     register_catalog_admin(builder)
 }
 

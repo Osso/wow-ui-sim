@@ -312,3 +312,71 @@ fn gamepad_config_ids_preserve_optional_components_and_order() {
     "#,
     );
 }
+
+const COMMENTATOR_READINGS_1_REFLECT_SUPPLIED_VALUES: &str = r##"
+        assert(C_Commentator.GetDistanceBeforeForcedHorizontalConvergence() == 0)
+        assert(C_Commentator.GetDurationToForceHorizontalConvergence() == 0)
+        assert(C_Commentator.GetExcludeDistance() == 0)
+        assert(C_Commentator.GetHardlockWeight() == 0)
+        assert(C_Commentator.GetHorizontalAngleThresholdToSmooth() == 0)
+        assert(C_Commentator.GetLookAtLerpAmount() == 0)
+        assert(C_Commentator.GetMaxNumPlayersPerTeam() == 0)
+        assert(C_Commentator.GetMaxNumTeams() == 0)
+        A_Admin.SetCommentatorReadings('{"forcedHorizontalConvergenceDistance":101,"forcedHorizontalConvergenceMs":102,"excludeDistance":103,"hardlockWeight":104,"horizontalSmoothingAngle":105,"lookAtLerpAmount":106,"maxPlayersPerTeam":107,"maxTeams":108}')
+        assert(C_Commentator.GetDistanceBeforeForcedHorizontalConvergence() == 101)
+        assert(C_Commentator.GetDurationToForceHorizontalConvergence() == 102)
+        assert(C_Commentator.GetExcludeDistance() == 103)
+        assert(C_Commentator.GetHardlockWeight() == 104)
+        assert(C_Commentator.GetHorizontalAngleThresholdToSmooth() == 105)
+        assert(C_Commentator.GetLookAtLerpAmount() == 106)
+        assert(C_Commentator.GetMaxNumPlayersPerTeam() == 107)
+        assert(C_Commentator.GetMaxNumTeams() == 108)
+        A_Admin.SetCommentatorReadings('{"forcedHorizontalConvergenceDistance":201,"forcedHorizontalConvergenceMs":202,"excludeDistance":203,"hardlockWeight":204,"horizontalSmoothingAngle":205,"lookAtLerpAmount":206,"maxPlayersPerTeam":207,"maxTeams":208}')
+        assert(C_Commentator.GetDistanceBeforeForcedHorizontalConvergence() == 201)
+        assert(C_Commentator.GetDurationToForceHorizontalConvergence() == 202)
+        assert(C_Commentator.GetExcludeDistance() == 203)
+        assert(C_Commentator.GetHardlockWeight() == 204)
+        assert(C_Commentator.GetHorizontalAngleThresholdToSmooth() == 205)
+        assert(C_Commentator.GetLookAtLerpAmount() == 206)
+        assert(C_Commentator.GetMaxNumPlayersPerTeam() == 207)
+        assert(C_Commentator.GetMaxNumTeams() == 208)
+"##;
+
+#[test]
+fn commentator_readings_1_reflect_supplied_values() {
+    run_scenario(COMMENTATOR_READINGS_1_REFLECT_SUPPLIED_VALUES);
+}
+
+const COMMENTATOR_READINGS_2_REFLECT_SUPPLIED_VALUES: &str = r##"
+        assert(C_Commentator.GetMsToHoldForHorizontalMovement() == 0)
+        assert(C_Commentator.GetMsToHoldForVerticalMovement() == 0)
+        assert(C_Commentator.GetMsToSmoothHorizontalChange() == 0)
+        assert(C_Commentator.GetMsToSmoothVerticalChange() == 0)
+        assert(C_Commentator.GetNumMaps() == 0)
+        assert(C_Commentator.GetPositionLerpAmount() == 0)
+        assert(C_Commentator.GetSoftlockWeight() == 0)
+        assert(C_Commentator.GetSpeedFactor() == 0)
+        A_Admin.SetCommentatorReadings('{"horizontalHoldMs":101,"verticalHoldMs":102,"horizontalSmoothingMs":103,"verticalSmoothingMs":104,"mapCount":105,"positionLerpAmount":106,"softlockWeight":107,"speedFactor":108}')
+        assert(C_Commentator.GetMsToHoldForHorizontalMovement() == 101)
+        assert(C_Commentator.GetMsToHoldForVerticalMovement() == 102)
+        assert(C_Commentator.GetMsToSmoothHorizontalChange() == 103)
+        assert(C_Commentator.GetMsToSmoothVerticalChange() == 104)
+        assert(C_Commentator.GetNumMaps() == 105)
+        assert(C_Commentator.GetPositionLerpAmount() == 106)
+        assert(C_Commentator.GetSoftlockWeight() == 107)
+        assert(C_Commentator.GetSpeedFactor() == 108)
+        A_Admin.SetCommentatorReadings('{"horizontalHoldMs":201,"verticalHoldMs":202,"horizontalSmoothingMs":203,"verticalSmoothingMs":204,"mapCount":205,"positionLerpAmount":206,"softlockWeight":207,"speedFactor":208}')
+        assert(C_Commentator.GetMsToHoldForHorizontalMovement() == 201)
+        assert(C_Commentator.GetMsToHoldForVerticalMovement() == 202)
+        assert(C_Commentator.GetMsToSmoothHorizontalChange() == 203)
+        assert(C_Commentator.GetMsToSmoothVerticalChange() == 204)
+        assert(C_Commentator.GetNumMaps() == 205)
+        assert(C_Commentator.GetPositionLerpAmount() == 206)
+        assert(C_Commentator.GetSoftlockWeight() == 207)
+        assert(C_Commentator.GetSpeedFactor() == 208)
+"##;
+
+#[test]
+fn commentator_readings_2_reflect_supplied_values() {
+    run_scenario(COMMENTATOR_READINGS_2_REFLECT_SUPPLIED_VALUES);
+}
