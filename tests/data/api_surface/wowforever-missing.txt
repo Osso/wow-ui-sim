@@ -1352,7 +1352,6 @@ C_Spell.IsClassTalentSpell # not-yet
 C_Spell.IsPvPTalentSpell # not-yet
 C_Spell.IsSpellDisabled # not-yet
 C_Spell.PlaceTargetingSpellAtCursor # not-yet
-C_Spell.RequestLoadSpellData # not-yet: temporary Lua workaround
 C_Spell.SetSpellAutoCastEnabled # not-yet
 C_Spell.SpellHasRange # not-yet
 C_Spell.TargetSpellChecksItemCondition # not-yet: temporary Lua workaround

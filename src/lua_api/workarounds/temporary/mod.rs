@@ -189,6 +189,7 @@ pub(crate) mod mount_journal_dynamic_flight_popup;
 pub(crate) mod mythic_plus_cache_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod navigation_defaults;
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod object_api_request_load_callbacks;
 pub(crate) mod objective_tracker_quest_header;
 #[cfg(all(not(feature = "client-retail"), not(feature = "client-wowforever")))]
