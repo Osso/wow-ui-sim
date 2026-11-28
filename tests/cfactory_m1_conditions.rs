@@ -92,12 +92,14 @@ fn selected_gamepad_reticle_tracks_canvas_center() {
         assert(GamepadReticle:IsShown(), 'gamepad transition must show the original reticle')
         assert(GamepadReticle:IsEventRegistered('DISPLAY_SIZE_CHANGED'))
     "#).unwrap();
-    for (width, height) in [(1024.0, 768.0), (1600.0, 900.0)] {
+    for (width, height, fraction) in [(1024.0, 768.0, 0.25), (1600.0, 900.0, 0.75)] {
+        env.exec(&format!("SetCVar('CursorCenteredYPos', '{fraction}')"))
+            .unwrap();
         env.set_screen_size(width, height);
         env.exec(&format!(
             r#"
             local x, y = GetCursorCenterPosition()
-            assert(x == {width}/2 and y == {height}/2, 'canvas center')
+            assert(x == {width}/2 and y == {height}*{fraction}, 'configured aim center')
             local point, relative, relativePoint, dx, dy = GamepadReticle:GetPoint()
             assert(point == 'CENTER' and relative == UIParent and relativePoint == 'BOTTOM')
             assert(dx == 0 and math.abs(dy * GamepadReticle:GetEffectiveScale() - y) < 0.01,

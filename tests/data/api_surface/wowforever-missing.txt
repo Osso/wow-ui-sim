@@ -1518,7 +1518,6 @@ GetAvailableLocales # not-yet
 GetBackgroundLoadingStatus # not-yet: temporary Lua workaround
 GetBillingTimeRested # not-yet: temporary Lua workaround
 GetCurrentEventID # not-yet
-GetCursorCenterPosition # not-yet
 GetCursorDelta # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetErrorCallstackHeight # not-yet: temporary Lua workaround

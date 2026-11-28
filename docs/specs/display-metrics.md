@@ -10,6 +10,11 @@ The simulator distinguishes physical display pixels from its base layout canvas.
 - [x] Resize physical displays without losing UI scale, and reject nonpositive/nonfinite dimensions without mutating screen state.
 - [x] Convert pixels to UI units using `pixels * 768 / (physicalHeight * frameScale)`, matching Blizzard's `PixelUtilSecure.lua`.
 
+### Forever gamepad aim position
+
+- [x] `GetCursorCenterPosition()` returns the horizontal midpoint of the base canvas and its height multiplied by `CursorCenteredYPos`. **Best guess (R88h55):** `Blizzard_Gamepad/Blizzard_Gamepad.toc` selects Camelot and loads `UI/Reticle/GamepadReticle.lua:21–25`, which divides the Y result by the reticle effective scale. `Blizzard_APIDocumentationGenerated/InputDocumentation.lua:10–19` declares two numbers. The Forever 70959 cached source is INFERRED for 70707. Native coordinate basis and the exact CVar mapping remain UNKNOWN.
+- [x] The selected reticle reacts to display-size changes using the configured aim position. This is independent of the current mouse location.
+
 ### Captured layout replay
 
 - [x] Reproduce selected frames from the captured physical `3440×1440` display, effective scale `0.8`, and raw saved `Ultrawide` EditMode cache through normal Blizzard startup, without assigning measured outputs. Simulator startup repairs must not replace Blizzard-owned ObjectiveTracker anchors or height in either default or custom layouts.
