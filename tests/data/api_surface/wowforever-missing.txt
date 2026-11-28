@@ -1075,7 +1075,6 @@ C_QuestSession.RequestSessionStart # not-yet
 C_QuestSession.RequestSessionStop # not-yet
 C_QuestSession.SendSessionBeginResponse # not-yet
 C_QuestSession.SetQuestIsSuperTracked # not-yet
-C_RaidLocks.IsRaidLockExtendFeatureSupported # not-yet
 C_RecentAllies.CanSetRecentAllyNote # not-yet
 C_RecentAllies.GetRecentAllyByFullName # not-yet
 C_RecentAllies.GetRecentAllyByGUID # not-yet
@@ -1101,7 +1100,6 @@ C_RemixArtifactUI.GetCurrArtifactItemID # not-yet
 C_RemixArtifactUI.GetCurrItemSpecIndex # not-yet
 C_RemixArtifactUI.GetCurrTraitTreeID # not-yet
 C_RemixArtifactUI.ItemInSlotIsRemixArtifact # not-yet
-C_ReportSystem.CanReportPlayer # not-yet
 C_ReportSystem.CanReportPlayerForLanguage # not-yet
 C_ReportSystem.GetMajorCategoriesForReportType # not-yet
 C_ReportSystem.GetMajorCategoryString # not-yet
@@ -1587,7 +1585,6 @@ NotWhileDeadError # not-yet
 OpeningCinematic # not-yet
 OutageDetected # not-yet
 PartialPlayTime # not-yet: temporary Lua workaround
-PlatformIsHandheld # not-yet
 PlayerIsSpellTarget # not-yet
 PortGraveyard # not-yet
 PreloadMovie # not-yet
@@ -1619,7 +1616,6 @@ SetPortraitTextureFromCreatureDisplayID # not-yet: temporary Lua workaround
 SetRaidDifficultyID # not-yet
 SetTaxiBenchmarkMode # not-yet
 SetUnitCursorTexture # not-yet
-ShouldDisplayRaidRolesInSocialFrame # not-yet
 ShouldDisplayStoryModeTooltipInSocialFrame # not-yet
 ShouldShowExpansionUpgradeBanner # not-yet: temporary Lua workaround
 ShouldShowIslandsWeeklyPOI # not-yet

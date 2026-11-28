@@ -25,6 +25,10 @@ pub(crate) struct GlobalObservations {
     tournament_realm: bool,
     special_splash_screen: bool,
     splash_frame_allowed: bool,
+    #[cfg(feature = "client-wowforever")]
+    platform_handheld: bool,
+    #[cfg(feature = "client-wowforever")]
+    display_raid_roles_in_social_frame: bool,
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -70,6 +74,12 @@ const QUERIES: &[(&str, RustFn)] = &[
     ("ShouldShowSpecialSplashScreen", special_splash_screen),
     // Retail PlayerScriptDocumentation.lua:1574; Forever PlayerScriptDocumentation.lua:1808.
     ("SplashFrameCanBeShown", splash_frame_allowed),
+    // Forever ClientDocumentation.lua:62.
+    #[cfg(feature = "client-wowforever")]
+    ("PlatformIsHandheld", platform_is_handheld),
+    // Forever PlayerScriptDocumentation.lua:1729.
+    #[cfg(feature = "client-wowforever")]
+    ("ShouldDisplayRaidRolesInSocialFrame", display_raid_roles),
 ];
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
@@ -77,6 +87,22 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
         LuaApiMut::register_function(lua, name, handler)?;
     }
     Ok(())
+}
+
+#[cfg(feature = "client-wowforever")]
+fn platform_is_handheld(state: &mut LuaState) -> LuaResult<u32> {
+    let handheld = borrow_state(state)?.global_observations.platform_handheld;
+    state.push(Val::Bool(handheld));
+    Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn display_raid_roles(state: &mut LuaState) -> LuaResult<u32> {
+    let display = borrow_state(state)?
+        .global_observations
+        .display_raid_roles_in_social_frame;
+    state.push(Val::Bool(display));
+    Ok(1)
 }
 
 fn dual_wield_allowed(state: &mut LuaState) -> LuaResult<u32> {
