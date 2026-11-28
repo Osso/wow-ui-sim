@@ -22,6 +22,10 @@ Marks a transmog appearance as uncollected.
 A_Admin.RemoveTransmog(12345)
 ```
 
+### A_Admin.AddTransmogAppearance(sourceID, categoryID, itemID)
+
+Adds a collected source row with its supplied category and item identity. The simulator assigns the next visual ID. `C_TransmogCollection.GetLatestAppearance()` reports that visual ID and category. The source ID identifies the row for source icon and item queries.
+
 ### A_Admin.SetTransmogAvailability(enabled)
 
 Supplies the environment-local transmog availability observation. Published on Retail, PTR, Mists and Forever.

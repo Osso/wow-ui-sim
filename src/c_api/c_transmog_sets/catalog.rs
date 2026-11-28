@@ -211,6 +211,106 @@ fn required_text(state: &mut LuaState, row: Val, key: &str) -> LuaResult<String>
         .ok_or_else(|| rilua::runtime_error(format!("transmog set {key} must be a string")))
 }
 
+pub(super) fn register_source_relations(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    use crate::lua_bridge::table_set_rust_fn_static;
+    // Retail and Forever TransmogSetsDocumentation.lua:45,215.
+    table_set_rust_fn_static(state, namespace, "GetAllSourceIDs", all_source_ids)?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetSetsContainingSourceID",
+        sets_containing_source,
+    )
+}
+
+impl TransmogSets {
+    fn source_ids<'a>(&'a self, entry: &'a TransmogSetInfo) -> impl Iterator<Item = i64> + 'a {
+        let id = entry.set_id;
+        let appearance_ids = entry
+            .appearances
+            .iter()
+            .map(|item| i64::from(item.item_modified_appearance_id));
+        let slot_ids = self
+            .slot_sources
+            .range((id, i32::MIN)..=(id, i32::MAX))
+            .flat_map(|(_, ids)| ids.iter().copied());
+        appearance_ids.chain(slot_ids)
+    }
+}
+
+fn read_relation_id(state: &LuaState, api: &str) -> LuaResult<i32> {
+    crate::c_api::helpers::read_untainted_signed32_argument(state, 1, api, api)
+}
+
+fn push_relation_ids(state: &mut LuaState, ids: impl IntoIterator<Item = i64>) -> LuaResult<u32> {
+    let array = create_table(state);
+    for (index, id) in ids.into_iter().enumerate() {
+        crate::c_api::helpers::set_table_array(state, array, index as i64 + 1, Val::Num(id as f64));
+    }
+    state.push(array);
+    Ok(1)
+}
+
+fn all_source_ids(state: &mut LuaState) -> LuaResult<u32> {
+    let id = read_relation_id(state, "GetAllSourceIDs")?;
+    let sources = {
+        let sim = borrow_state(state)?;
+        let catalog = &sim.transmog_sets;
+        let Some(entry) = catalog.entries.iter().find(|entry| entry.set_id == id) else {
+            return Ok(0);
+        };
+        catalog
+            .source_ids(entry)
+            .collect::<std::collections::BTreeSet<_>>()
+    };
+    push_relation_ids(state, sources)
+}
+
+fn sets_containing_source(state: &mut LuaState) -> LuaResult<u32> {
+    let source = i64::from(read_relation_id(state, "GetSetsContainingSourceID")?);
+    let sets = {
+        let sim = borrow_state(state)?;
+        let catalog = &sim.transmog_sets;
+        catalog
+            .entries
+            .iter()
+            .filter(|entry| catalog.source_ids(entry).any(|id| id == source))
+            .map(|entry| i64::from(entry.set_id))
+            .collect::<Vec<_>>()
+    };
+    if sets.is_empty() {
+        return Ok(0);
+    }
+    push_relation_ids(state, sets)
+}
+
+#[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
+#[test]
+fn catalog_source_relations_project_membership_in_both_directions() {
+    crate::lua_api::WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        A_Admin.SetTransmogSetCatalog({
+            {setID=11,name='A',collected=false,validForCharacter=true,
+             slotSources={{slot=1,sourceIDs={105,106}},{slot=2,sourceIDs={106,107}}}},
+            {setID=22,name='B',collected=true,validForCharacter=true,
+             slotSources={{slot=1,sourceIDs={105,209}}}},
+        })
+        assert(table.concat(C_TransmogSets.GetAllSourceIDs(11), ',') == '105,106,107')
+        assert(table.concat(C_TransmogSets.GetAllSourceIDs(22), ',') == '105,209')
+        assert(table.concat(C_TransmogSets.GetSetsContainingSourceID(105), ',') == '11,22')
+        assert(table.concat(C_TransmogSets.GetSetsContainingSourceID(209), ',') == '22')
+        assert(C_TransmogSets.GetSetsContainingSourceID(99) == nil)
+        assert(C_TransmogSets.GetAllSourceIDs(99) == nil)
+    "#,
+        )
+        .unwrap();
+}
+
 fn set_array(state: &mut LuaState, entries: &[TransmogSetInfo]) -> Val {
     let array = create_table(state);
     let Val::Table(table) = array else {

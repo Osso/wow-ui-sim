@@ -245,8 +245,6 @@ C_ClubFinder.ClearAllFinderCache # not-yet
 C_ClubFinder.ClearClubApplicantsCache # not-yet
 C_ClubFinder.ClearClubFinderPostingsCache # not-yet
 C_ClubFinder.GetRecruitingClubInfoFromFinderGUID # not-yet
-C_ColorUtil.ConvertHSVToHSL # not-yet: temporary Lua workaround
-C_ColorUtil.ConvertRGBToHSV # not-yet: temporary Lua workaround
 C_ColorUtil.GenerateTextColorCode # not-yet: temporary Lua workaround
 C_ColorUtil.WrapTextInColor # not-yet: temporary Lua workaround
 C_ColorUtil.WrapTextInColorCode # not-yet: temporary Lua workaround
@@ -1260,7 +1258,6 @@ C_QuestLog.GetQuestLogMajorFactionReputationRewards # not-yet
 C_QuestLog.GetQuestLogPortraitGiver # not-yet
 C_QuestLog.GetQuestRewardCurrencyInfo # not-yet
 C_QuestLog.GetQuestType # not-yet
-C_QuestLog.GetTitleForLogIndex # not-yet
 C_QuestLog.IsQuestCriteriaForBounty # not-yet
 C_QuestLog.IsQuestTrivial # not-yet
 C_QuestLog.QuestContainsFirstTimeRepBonusForPlayer # not-yet
@@ -1591,7 +1588,6 @@ C_Transmog.ExtractTransmogIDList # not-yet
 C_Transmog.GetItemIDForSource # not-yet
 C_Transmog.GetSlotForInventoryType # not-yet
 C_TransmogCollection.AccountCanCollectSource # not-yet
-C_TransmogCollection.ClearNewAppearance # not-yet
 C_TransmogCollection.GetAppearanceCameraIDBySource # intentionally-unsupported: 3D camera/model
 C_TransmogCollection.GetAppearanceInfoBySource # not-yet
 C_TransmogCollection.GetAppearanceSourceDrops # not-yet
@@ -1605,26 +1601,21 @@ C_TransmogCollection.GetIllusionStrings # not-yet
 C_TransmogCollection.GetInspectItemTransmogInfoList # not-yet
 C_TransmogCollection.GetIsAppearanceFavorite # not-yet
 C_TransmogCollection.GetPairedArtifactAppearance # not-yet
-C_TransmogCollection.GetSourceIcon # not-yet
-C_TransmogCollection.GetSourceItemID # not-yet
 C_TransmogCollection.GetSourceRequiredHoliday # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
 C_TransmogCollection.PlayerCanCollectSource # not-yet
-C_TransmogCollection.SetAllCollectionTypeFilters # not-yet
 C_TransmogCollection.SetIsAppearanceFavorite # not-yet
 C_TransmogCollection.UpdateUsableAppearances # not-yet
 C_TransmogOutfitInfo.GetAllTransmogOutfitOptionSheatheCategoryInfo # not-yet: temporary Lua workaround
 C_TransmogOutfitInfo.SetPendingTransmogSheatheCategory # not-yet: temporary Lua workaround
 C_TransmogSets.ClearLatestSource # not-yet
 C_TransmogSets.ClearSetNewSourcesForSlot # not-yet
-C_TransmogSets.GetAllSourceIDs # not-yet
 C_TransmogSets.GetBaseSetsFilter # not-yet
 C_TransmogSets.GetCameraIDs # intentionally-unsupported: 3D camera/model
 C_TransmogSets.GetFilteredBaseSetsCounts # not-yet
 C_TransmogSets.GetIsFavorite # not-yet
 C_TransmogSets.GetLatestSource # not-yet
 C_TransmogSets.GetSetNewSources # not-yet
-C_TransmogSets.GetSetsContainingSourceID # not-yet
 C_TransmogSets.GetTransmogSetsClassFilter # not-yet
 C_TransmogSets.GetValidClassForSet # not-yet
 C_TransmogSets.IsSetVisible # not-yet

@@ -133,6 +133,7 @@ fn register_relation_queries(
     table_set_rust_fn_static(state, namespace, "GetAllSets", catalog::get_all_sets)?;
     table_set_rust_fn_static(state, namespace, "GetUsableSets", catalog::get_usable_sets)?;
     register_set_counts(state, namespace)?;
+    catalog::register_source_relations(state, namespace)?;
     table_set_rust_fn_static(
         state,
         namespace,
