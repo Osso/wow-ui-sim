@@ -153,3 +153,10 @@ These are observed host data rather than native eligibility calculations. The em
 - `A_Admin.SetLastMythicPlusWeeklyBest(json)` supplies `[challengeMapID, level]` or `null`; this cache is distinct from the weekly chest and current per-map history.
 
 The merchant buyback ID query reads the existing one-based buyback list supplied by `A_Admin.AddBuybackItem`.
+
+### Additional Forever supplied reads
+
+- `A_Admin.SetActiveLfgDungeon(dungeonID)` sets the existing instance LFG dungeon identity; nil clears it. The ID must exist in the simulator dungeon catalog.
+- `A_Admin.SetBountySetMaps(bountySetID, mapIDs)` replaces that set's ordered array of map IDs. Unsupplied sets are empty; the original MapUtil consumer caches its first read per set ID.
+- `A_Admin.SetSocialSquelched(squelched)` supplies the simulated social restriction flag, false initially. It does not model server-side account policy or notification.
+- `A_Admin.SetExpansionLandingPageUnlocked(unlocked)` supplies the shared Midnight landing-page input, false initially. The currently modeled query uses that input for expansion ID 11 and returns false for other IDs. Native Forever expansion availability remains unverified.

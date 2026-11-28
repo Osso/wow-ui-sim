@@ -42,50 +42,45 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "retail-12-0-0")]
     queries::register(state, namespace)?;
     #[cfg(feature = "client-wowforever")]
-    {
-        table_set_rust_fn_static(
-            state,
-            namespace,
+    register_forever_queries(state, namespace)?;
+    let extra: &[(&str, rilua::vm::closure::RustFn)] = &[
+        #[cfg(feature = "aura-containers")]
+        ("GetSpellAuraSecrecy", get_spell_aura_secrecy),
+        #[cfg(feature = "retail-12-0-5")]
+        ("ShouldUnitStatsBeSecret", should_unit_stats_be_secret),
+        #[cfg(all(
+            feature = "retail-12-0-5",
+            any(feature = "profile-retail", feature = "client-ptr")
+        ))]
+        ("ShouldCooldownsBeSecret", should_cooldowns_be_secret),
+    ];
+    for &(name, query) in extra {
+        table_set_rust_fn_static(state, namespace, name, query)?;
+    }
+    Ok(())
+}
+
+#[cfg(feature = "client-wowforever")]
+fn register_forever_queries(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    // Forever 70707 SecretPredicateAPIDocumentation.lua:11.
+    let entries: &[(&str, rilua::vm::closure::RustFn)] = &[
+        ("CanCompareUnitTokens", can_compare_unit_tokens),
+        (
             "ShouldUnitIdentityBeSecret",
             forever_unit_identity_is_secret,
-        )?;
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "ShouldAurasBeSecret",
-            should_auras_be_secret,
-        )?;
-        table_set_rust_fn_static(
-            state,
-            namespace,
+        ),
+        ("ShouldAurasBeSecret", should_auras_be_secret),
+        (
             "ShouldUnitSpellCastingBeSecret",
             should_unit_spell_casting_be_secret,
-        )?;
+        ),
+    ];
+    for &(name, query) in entries {
+        table_set_rust_fn_static(state, namespace, name, query)?;
     }
-    #[cfg(feature = "aura-containers")]
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "GetSpellAuraSecrecy",
-        get_spell_aura_secrecy,
-    )?;
-    #[cfg(feature = "retail-12-0-5")]
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "ShouldUnitStatsBeSecret",
-        should_unit_stats_be_secret,
-    )?;
-    #[cfg(all(
-        feature = "retail-12-0-5",
-        any(feature = "profile-retail", feature = "client-ptr")
-    ))]
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "ShouldCooldownsBeSecret",
-        should_cooldowns_be_secret,
-    )?;
     Ok(())
 }
 
@@ -210,4 +205,20 @@ pub(crate) fn classify_aura_secrecy(spell_id: u32) -> LuaResult<i32> {
     } else {
         CONTEXTUALLY_SECRET
     })
+}
+
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+fn can_compare_unit_tokens(state: &mut LuaState) -> LuaResult<u32> {
+    let read_unit = |position| -> LuaResult<String> {
+        let value = rilua::table_security::unwrap_secret(
+            state,
+            crate::lua_bridge::stack_val(state, position),
+        )?;
+        Ok(crate::lua_api::methods::val_to_string(state, value).unwrap_or_default())
+    };
+    let lhs = read_unit(1)?;
+    let rhs = read_unit(2)?;
+    let permitted = super::unit_comparison::permitted(Some(&lhs), Some(&rhs));
+    state.push(Val::Bool(permitted));
+    Ok(1)
 }

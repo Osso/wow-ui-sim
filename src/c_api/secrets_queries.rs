@@ -20,7 +20,7 @@ type Query = fn(&mut LuaState) -> LuaResult<u32>;
 
 const QUERIES: &[(&str, Query)] = &[
     #[cfg(feature = "retail-12-0-5")]
-    ("CanCompareUnitTokens", can_compare_unit_tokens),
+    ("CanCompareUnitTokens", super::can_compare_unit_tokens),
     #[cfg(feature = "retail-12-0-5")]
     (
         "ShouldUnitThreatStateBeSecret",
@@ -238,16 +238,6 @@ fn should_unit_power_be_secret(state: &mut LuaState) -> LuaResult<u32> {
 
 fn should_unit_power_max_be_secret(state: &mut LuaState) -> LuaResult<u32> {
     should_unit_power_be_secret(state)
-}
-
-#[cfg(feature = "retail-12-0-5")]
-fn can_compare_unit_tokens(state: &mut LuaState) -> LuaResult<u32> {
-    let lhs = read_unit(state, 1)?;
-    let rhs = read_unit(state, 2)?;
-    push_bool(
-        state,
-        crate::c_api::unit_comparison::permitted(Some(&lhs), Some(&rhs)),
-    )
 }
 
 #[cfg(feature = "retail-12-0-5")]

@@ -11,9 +11,6 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val, runtime_error};
 
-const LOOT_METHOD_STYLE_RULE: &str = "LootMethodStyle";
-const DEFAULT_LOOT_METHOD_STYLE: i64 = 0;
-
 // Numeric Enum.LootMethod assignments from missing_enums.lua, not availability order.
 const TOKENS: [&str; 6] = [
     "freeforall",
@@ -31,19 +28,8 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
         state,
         namespace,
         "GetLootMethodStyle",
-        get_loot_method_style,
+        super::get_loot_method_style,
     )
-}
-
-fn get_loot_method_style(state: &mut LuaState) -> LuaResult<u32> {
-    let key = crate::c_api::c_game_rules::key_from_name(state, LOOT_METHOD_STYLE_RULE);
-    let style = borrow_state(state)?
-        .game_rules
-        .rules
-        .get(&key)
-        .map_or(DEFAULT_LOOT_METHOD_STYLE, |rule| rule.as_int);
-    state.push(Val::Num(style as f64));
-    Ok(1)
 }
 
 fn get_loot_method(state: &mut LuaState) -> LuaResult<u32> {
