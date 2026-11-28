@@ -229,7 +229,7 @@ pub(crate) mod c_death_info;
 pub mod c_death_recap;
 #[cfg(not(feature = "retail-12-0-0"))]
 pub(crate) mod c_debug;
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod c_delves_entrance;
 pub mod c_discord;
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
@@ -315,7 +315,7 @@ pub(crate) mod c_navigation;
 pub mod c_neighborhood_initiative;
 pub mod c_paper_doll_info;
 pub mod c_party_info;
-mod c_perks_categories;
+pub(crate) mod c_perks_categories;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_perks_program;
 pub mod c_pet_battles;
@@ -602,9 +602,9 @@ pub(crate) mod item_stats;
 pub mod item_upgrade_eligibility;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub use item_stats::ItemStatsState;
-#[cfg(feature = "retail-12-0-0")]
-mod item_set_bonuses;
-#[cfg(feature = "retail-12-0-0")]
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+pub(crate) mod item_set_bonuses;
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub use item_set_bonuses::ItemSetBonuses;
 #[cfg(feature = "retail-12-0-0")]
 mod c_ping_cooldown;

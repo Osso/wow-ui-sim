@@ -199,7 +199,7 @@ pub struct SimState {
     /// INFERRED explicit host ingress; empty per environment.
     #[cfg(feature = "retail-12-0-7")]
     pub host_chat_inputs: crate::lua_api::host_chat_inputs::HostChatInputs,
-    #[cfg(feature = "retail-12-0-7")]
+    #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
     pub performance_inputs: crate::lua_api::performance_inputs::PerformanceInputs,
     #[cfg(feature = "retail-12-0-7")]
     pub url_texture_inputs: crate::c_api::url_texture_inputs::UrlTextureInputs,
@@ -278,7 +278,7 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     pub item_stats: crate::c_api::ItemStatsState,
     /// Explicit (specialization, item) lists only; initially empty.
-    #[cfg(feature = "retail-12-0-0")]
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     pub item_set_bonuses: crate::c_api::ItemSetBonuses,
     /// Whole host-supplied mapping, empty by default; not a native kit catalog.
     #[cfg(feature = "retail-12-0-0")]
@@ -674,7 +674,7 @@ pub struct SimState {
     pub tiered_entrance_pde_id: u32,
     /// Host `Enum.TieredEntranceType` of the entrance in use; INFERRED Delve
     /// default, matching the seeded delve entrance surface.
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub tiered_entrance_type: i32,
     /// INFERRED source-token ownership and live aura-query timing; empty by default.
     #[cfg(feature = "retail-12-0-7")]
@@ -915,7 +915,7 @@ pub struct SimState {
     /// Explicit cooldown-output policy input, independent of combat and unit stats.
     pub cooldowns_restricted: bool,
     /// Explicit spell-keyed maximum aura stack input; empty means undeclared, never applied stacks.
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub spell_max_cumulative_aura_applications: HashMap<u32, u32>,
     /// Explicit unit-aura output policy input, independent of cooldowns and unit stats.
     /// INFERRED host input: active PvP match, not queue/instance presence.

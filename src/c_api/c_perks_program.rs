@@ -16,6 +16,8 @@ use rilua::{LuaResult, Val, runtime_error};
 #[derive(Debug, Default)]
 pub(crate) struct PerksProgramState {
     vendor_items: Vec<serde_json::Value>,
+    #[cfg(feature = "client-wowforever")]
+    pub(super) categories: Vec<super::c_perks_categories::SuppliedCategory>,
     currency_amount: i64,
     pending_chest_rewards: Vec<serde_json::Value>,
     feature_enabled: bool,

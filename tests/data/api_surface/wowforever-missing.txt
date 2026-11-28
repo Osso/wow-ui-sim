@@ -453,7 +453,6 @@ C_DateAndTime.IsDayTime # not-yet: temporary Lua workaround
 C_DeathInfo.GetDeathReleasePosition # not-yet
 C_DeathInfo.UseSelfResurrectOption # not-yet
 C_DelvesUI.GetLockedTextForCompanion # not-yet
-C_DelvesUI.GetTieredEntranceType # not-yet
 C_DelvesUI.IsTraitTreeForCompanion # not-yet
 C_Discord.IsVoiceEnabled # not-yet: temporary Lua workaround
 C_EditMode.ConvertLayoutInfoToString # not-yet
@@ -744,11 +743,9 @@ C_Item.GetItemUniqueness # not-yet
 C_Item.GetItemUniquenessByID # not-yet
 C_Item.GetItemUpgradeInfo # not-yet
 C_Item.GetLimitedCurrencyItemInfo # not-yet
-C_Item.GetSetBonusesForSpecializationByItemID # not-yet
 C_Item.IsAnimaItemByID # not-yet
 C_Item.IsArtifactPowerItem # not-yet
 C_Item.IsDressableItemByID # not-yet
-C_Item.IsItemBindToAccount # not-yet
 C_Item.IsItemBindToAccountUntilEquip # not-yet
 C_Item.IsItemConvertibleAndValidForPlayer # not-yet
 C_Item.IsItemCorrupted # not-yet
@@ -852,7 +849,6 @@ C_Macro.SetMacroExecuteLineCallback # not-yet
 C_Mail.GetCraftingOrderMailInfo # not-yet
 C_Mail.IsCommandPending # not-yet
 C_MajorFactions.GetMajorFactionProgressionInfo # not-yet
-C_MajorFactions.GetMajorFactionRenownInfo # not-yet
 C_MajorFactions.GetTotalReputationForRenownLevel # not-yet
 C_MajorFactions.IsWeeklyRenownCapped # not-yet
 C_Map.GetAreaInfo # not-yet: temporary Lua workaround
@@ -927,8 +923,6 @@ C_PartyPose.GetPartyPoseInfoByMapID # not-yet
 C_PartyPose.HasExtraAction # not-yet
 C_PerksProgram.ClearFrozenPerksVendorItem # not-yet
 C_PerksProgram.CloseInteraction # not-yet
-C_PerksProgram.GetAvailableCategoryIDs # not-yet
-C_PerksProgram.GetCategoryInfo # not-yet
 C_PerksProgram.GetDraggedPerksVendorItem # not-yet
 C_PerksProgram.GetFrozenPerksVendorItemInfo # not-yet
 C_PerksProgram.GetPerksProgramItemDisplayInfo # not-yet
@@ -1250,11 +1244,9 @@ C_Spell.GetAuraStatChanges # not-yet
 C_Spell.GetDeadlyDebuffInfo # not-yet
 C_Spell.GetItemModifiedAppearancesApplied # not-yet
 C_Spell.GetLastCategoryCooldownSource # not-yet
-C_Spell.GetMawPowerLinkBySpellID # not-yet
 C_Spell.GetSpellAutoCast # not-yet
 C_Spell.GetSpellDescriptionForItemLocation # not-yet
 C_Spell.GetSpellLossOfControlCooldownDuration # not-yet
-C_Spell.GetSpellMaxCumulativeAuraApplications # not-yet
 C_Spell.GetSpellSkillLineAbilityRank # not-yet
 C_Spell.IsActiveSpell # not-yet
 C_Spell.IsAutoRepeatSpell # not-yet
@@ -1552,8 +1544,6 @@ ConsoleSetFontHeight # not-yet: temporary Lua workaround
 ConvertItemToBindToAccount # not-yet
 CreateAbbreviateConfig # not-yet: temporary Lua workaround
 CreateFrameWithOptions # not-yet
-CursorHasMoney # not-yet
-CursorHasSpell # not-yet
 DeclineName # not-yet
 DoesCurrentLocaleSellExpansionLevels # not-yet
 EquipPendingItem # not-yet
@@ -1569,7 +1559,6 @@ GetDefaultAbbreviationBreakpoints # not-yet
 GetDifficultyInfo # not-yet: temporary Lua workaround
 GetDownloadedPercentage # not-yet: temporary Lua workaround
 GetErrorCallstackHeight # not-yet: temporary Lua workaround
-GetEventCPUUsage # not-yet: temporary Lua workaround
 GetEventTime # not-yet
 GetEvictionTimeRemaining # not-yet
 GetExpansionDisplayInfo # not-yet: temporary Lua workaround
@@ -1577,7 +1566,6 @@ GetExpansionForLevel # not-yet
 GetFileIDFromPath # not-yet
 GetFileStreamingStatus # not-yet: temporary Lua workaround
 GetFrameCPUUsage # not-yet: temporary Lua workaround
-GetFunctionCPUUsage # not-yet: temporary Lua workaround
 GetGameMessageInfo # not-yet
 GetGlancingBlowChance # not-yet
 GetGlancingBlowPenalty # not-yet
@@ -1599,7 +1587,6 @@ GetRuneCooldown # not-yet
 GetRuneCount # not-yet
 GetScreenDPIScale # not-yet: temporary Lua workaround
 GetScriptBucketThrottleLimits # not-yet
-GetScriptCPUUsage # not-yet: temporary Lua workaround
 GetSourceLocation # not-yet
 GetThreatStatusColor # not-yet: temporary Lua workaround
 GetUnitEmpowerMinHoldTime # not-yet
