@@ -4,6 +4,106 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
+fn pet_crit_chances_read_independent_percentages() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        A_Admin.SetPetCombatStats(8.5, 13.25, 4, 2, -1)
+        local melee, spell = GetPetCritChance()
+        assert(melee == 8.5 and spell == 13.25)
+        A_Admin.SetPetCombatStats(21.75, 3.5, 6, -2, 9)
+        melee, spell = GetPetCritChance()
+        assert(melee == 21.75 and spell == 3.5)
+        assert(select('#', GetPetCritChance()) == 2)
+    "#).unwrap();
+}
+
+#[test]
+fn pet_dodge_reads_supplied_percentage() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        A_Admin.SetPetCombatStats(8.5, 13.25, 4.5, 2, -1)
+        assert(GetPetDodgeChance() == 4.5)
+        A_Admin.SetPetCombatStats(21.75, 3.5, 6.25, -2, 9)
+        assert(GetPetDodgeChance() == 6.25)
+    "#).unwrap();
+}
+
+#[test]
+fn pet_melee_hit_reads_supplied_modifier() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        A_Admin.SetPetCombatStats(8.5, 13.25, 4, 2.5, -1)
+        assert(GetPetHitChanceModifier() == 2.5)
+        A_Admin.SetPetCombatStats(21.75, 3.5, 6, -2.25, 9)
+        assert(GetPetHitChanceModifier() == -2.25)
+    "#).unwrap();
+}
+
+#[test]
+fn pet_spell_hit_reads_supplied_modifier() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        A_Admin.SetPetCombatStats(8.5, 13.25, 4, 2, -1.5)
+        assert(GetPetSpellHitChanceModifier() == -1.5)
+        A_Admin.SetPetCombatStats(21.75, 3.5, 6, -2, 9.25)
+        assert(GetPetSpellHitChanceModifier() == 9.25)
+    "#).unwrap();
+}
+
+#[test]
+fn earned_talent_point_reads_lifetime_history() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        A_Admin.SetHasEarnedTalentPoint(false)
+        assert(C_SpecializationInfo.HasPlayerEarnedATalentPoint() == false)
+        A_Admin.SetHasEarnedTalentPoint(true)
+        assert(C_SpecializationInfo.HasPlayerEarnedATalentPoint() == true)
+        A_Admin.SetHasEarnedTalentPoint(false)
+        assert(C_SpecializationInfo.HasPlayerEarnedATalentPoint() == false)
+    "#).unwrap();
+}
+
+#[test]
+fn selected_talent_button_reads_award_history() {
+    let env = load_selected_game_ui();
+    env.exec(r#"
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_MicroMenu'))
+        assert(TalentMicroButton.talentsOnly)
+        A_Admin.SetHasEarnedTalentPoint(false)
+        UpdateMicroButtons()
+        assert(not TalentMicroButton:IsEnabled() and TalentMicroButton.minLevel ~= nil)
+        A_Admin.SetHasEarnedTalentPoint(true)
+        UpdateMicroButtons()
+        assert(TalentMicroButton:IsEnabled() and TalentMicroButton.minLevel == nil)
+        A_Admin.SetHasEarnedTalentPoint(false)
+        UpdateMicroButtons()
+        assert(not TalentMicroButton:IsEnabled() and TalentMicroButton.minLevel ~= nil)
+    "#).unwrap();
+}
+
+#[test]
+fn encounter_completion_reads_supplied_map_records() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        A_Admin.SetEncounterJournalMapEncounters(84, {
+            {encounterID=101,mapX=0.25,mapY=0.5,completed=true},
+            {encounterID=202,mapX=0.75,mapY=0.5,completed=false},
+        })
+        assert(C_EncounterJournal.IsEncounterComplete(101) == true)
+        assert(C_EncounterJournal.IsEncounterComplete(202) == false)
+        assert(C_EncounterJournal.IsEncounterComplete(303) == false)
+        local rows = C_EncounterJournal.GetEncountersOnMap(84)
+        assert(#rows == 2 and rows[1].encounterID == 101 and rows[2].encounterID == 202)
+        A_Admin.SetEncounterJournalMapEncounters(84, {
+            {encounterID=202,mapX=0.75,mapY=0.5,completed=true},
+        })
+        assert(C_EncounterJournal.IsEncounterComplete(101) == false)
+        assert(C_EncounterJournal.IsEncounterComplete(202) == true)
+        assert(#C_EncounterJournal.GetEncountersOnMap(84) == 1)
+    "#).unwrap();
+}
+
+#[test]
 fn cursor_money_query_tracks_pickup_and_drop() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(r#"

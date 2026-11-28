@@ -456,7 +456,6 @@ C_EditMode.OnEditModeExit # not-yet
 C_EditMode.OnLayoutAdded # not-yet
 C_EditMode.OnLayoutDeleted # not-yet
 C_EncounterJournal.GetEncounterJournalLink # not-yet
-C_EncounterJournal.IsEncounterComplete # not-yet
 C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
 C_EncounterJournal.SetPreviewPvpTier # not-yet
 C_EndOfMatchUI.GetEndOfMatchDetails # not-yet
@@ -1214,7 +1213,6 @@ C_Sound.PlayItemSound # not-yet: temporary Lua workaround
 C_Sound.PlaySoundWithOptions # not-yet
 C_Sound.PlayVocalErrorSound # not-yet: temporary Lua workaround
 C_SpecializationInfo.GetInspectSpecialization # not-yet
-C_SpecializationInfo.HasPlayerEarnedATalentPoint # not-yet: temporary Lua workaround
 C_SpecializationInfo.MatchesCurrentSpecSet # not-yet
 C_SpecializationInfo.SetActiveSpecGroup # not-yet
 C_SpecializationInfo.SetPetSpecialization # not-yet
@@ -1551,10 +1549,6 @@ GetNumDeclensionSets # not-yet
 GetPVPGearStatRules # not-yet
 GetPVPSessionStats # not-yet
 GetPVPYesterdayStats # not-yet
-GetPetCritChance # not-yet
-GetPetDodgeChance # not-yet
-GetPetHitChanceModifier # not-yet
-GetPetSpellHitChanceModifier # not-yet
 GetRealmID # not-yet: temporary Lua workaround
 GetRuneCooldown # not-yet
 GetRuneCount # not-yet

@@ -354,6 +354,9 @@ pub struct PetState {
     pub melee_haste_pct: Option<f64>,
     /// Independent summoned-pet spell bonus damage; None means no stat input.
     pub spell_bonus_damage: Option<f64>,
+    /// Host-supplied summoned-pet percentages; zero is the scenario default.
+    #[cfg(feature = "client-wowforever")]
+    pub combat_stats: super::globals::real::pet_stats::PetCombatStats,
     /// Current summoned pet portrait texture. Drives `GetPetIcon`; `None`
     /// represents no summoned pet.
     pub icon: Option<String>,

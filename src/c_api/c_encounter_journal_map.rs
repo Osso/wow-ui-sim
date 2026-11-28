@@ -21,6 +21,7 @@ pub(crate) struct EncounterJournalMapEncounter {
     pub(crate) completed: bool,
 }
 
+// Forever 70707 EncounterJournalDocumentation.lua:58,196.
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_EncounterJournal")?;
     table_set_rust_fn_static(
