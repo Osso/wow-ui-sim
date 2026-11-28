@@ -17,8 +17,14 @@ use crate::lua_bridge::stack_val;
     feature = "client-wowforever"
 ))]
 use crate::lua_bridge::table_set_rust_fn_static;
+#[cfg(any(
+    feature = "client-retail",
+    feature = "retail-12-1-0",
+    feature = "client-wowforever"
+))]
+use rilua::LuaResult;
+use rilua::Val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
