@@ -11,7 +11,7 @@ use crate::lua_bridge::TableBuilder;
 use super::helpers::ensure_namespace;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
-use rilua::vm::state::LuaState;
+use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -118,10 +118,7 @@ fn set_sets_filter(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// INFERRED (R88cs): Retail/Forever set-relation queries backed by the supplied catalog.
-fn register_relation_queries(
-    state: &mut LuaState,
-    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-) -> LuaResult<()> {
+fn register_relation_queries(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetBaseSetID", catalog::get_base_set_id)?;
     table_set_rust_fn_static(
         state,
