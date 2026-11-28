@@ -7,7 +7,7 @@ use crate::c_api::helpers::ensure_namespace;
 use crate::event::{Event, EventArg};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::PendingPlayerReport;
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -20,10 +20,28 @@ pub(crate) fn register_c_report_system_surface(state: &mut LuaState) -> LuaResul
         initiate_report_player,
     )?;
     table_set_rust_fn_static(state, table_ref, "SendReportPlayer", send_report_player)?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        // Forever ReportSystemDocumentation.lua:11–22 (matches Retail).
         table_set_rust_fn_static(state, table_ref, "CanReportPlayer", can_report_player)?;
     }
     Ok(())
+}
+
+pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        return builder.set_function("SetReportPlayerEligibility", set_report_player_eligibility);
+    }
+    Ok(builder)
+}
+
+fn set_report_player_eligibility(state: &mut LuaState) -> LuaResult<u32> {
+    let eligible = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?.report_player_eligible = eligible;
+    Ok(0)
 }
 
 fn can_report_player(state: &mut LuaState) -> LuaResult<u32> {

@@ -6,9 +6,13 @@ Retail `Blizzard_APIDocumentationGenerated/ReportSystemDocumentation.lua:11-22` 
 
 Report eligibility is an explicit scenario input, `SimState.report_player_eligible`, initially false. The API returns that value for a table argument and rejects non-tables. It does not infer eligibility from a player, account, or report type. A host can supply true or false for the scenario.
 
+Forever 70707 `ReportSystemDocumentation.lua:11–22` has the same declaration. On Forever, `A_Admin.SetReportPlayerEligibility(bool)` replaces the same simulator scenario input. Native per-player eligibility is unknown.
+
 ## Test
 
 `report_system::report_button_respects_supplied_eligibility` calls the original unit-popup consumer with a valid player location and checks both supplied values and invalid input.
+
+`forever_supplied_queries::report_player_query_reads_supplied_eligibility` reads the two supplied states through a valid PlayerLocation obtained after selected game UI load.
 
 ## Known gaps
 

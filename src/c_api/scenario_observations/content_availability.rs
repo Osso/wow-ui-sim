@@ -17,6 +17,8 @@ pub(super) struct ContentAvailability {
     invasions_in_player_area: bool,
     immersive_interaction_active: bool,
     raid_lock_extension_enabled: bool,
+    #[cfg(feature = "client-wowforever")]
+    raid_lock_extension_supported: bool,
     available_campaign_ids: Vec<u32>,
     default_order_skill_line_id: Option<u32>,
     delve_season_affix_spell_ids: Vec<u32>,
@@ -104,6 +106,12 @@ fn register_raidlocks(state: &mut LuaState) -> LuaResult<()> {
                 "IsRaidLockExtendFeatureEnabled",
                 raid_lock_extension_enabled,
             ),
+            // Forever RaidLocksDocumentation.lua:53.
+            #[cfg(feature = "client-wowforever")]
+            (
+                "IsRaidLockExtendFeatureSupported",
+                raid_lock_extension_supported,
+            ),
         ],
     )
 }
@@ -180,6 +188,13 @@ fn immersive_interaction_active(state: &mut LuaState) -> LuaResult<u32> {
 fn raid_lock_extension_enabled(state: &mut LuaState) -> LuaResult<u32> {
     project(state, |o| {
         Val::Bool(o.content_availability.raid_lock_extension_enabled)
+    })
+}
+
+#[cfg(feature = "client-wowforever")]
+fn raid_lock_extension_supported(state: &mut LuaState) -> LuaResult<u32> {
+    project(state, |o| {
+        Val::Bool(o.content_availability.raid_lock_extension_supported)
     })
 }
 

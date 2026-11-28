@@ -63,6 +63,7 @@ Example: `A_Admin.SetWeeklyRewardStatus('{"rewardsGenerated":true,"weeklyChestRe
 | `invasionsInPlayerArea` | boolean | `C_InvasionInfo.AreInvasionsAvailable` |
 | `immersiveInteractionActive` | boolean | `C_ImmersiveInteraction.HasImmersiveInteraction` |
 | `raidLockExtensionEnabled` | boolean | `C_RaidLocks.IsRaidLockExtendFeatureEnabled` |
+| `raidLockExtensionSupported` (Forever) | boolean, independent of enabled state | `C_RaidLocks.IsRaidLockExtendFeatureSupported` |
 | `availableCampaignIds` | ordered array of numeric IDs | `C_CampaignInfo.GetAvailableCampaigns` |
 | `defaultOrderSkillLineId` | optional numeric ID; returns nil when absent | `C_CraftingOrders.GetDefaultOrdersSkillLine` |
 | `delveSeasonAffixSpellIds` | ordered array of numeric IDs | `C_DelvesUI.GetDelvesAffixSpellsForSeason` |
@@ -173,6 +174,8 @@ The merchant buyback ID query reads the existing one-based buyback list supplied
 ### Client and player global observations
 
 `A_Admin.SetGlobalObservations(json)` replaces supplied client/session/player status. The following boolean keys default to false: `dualWieldAllowed`, `dualWieldPenalty`, `ignoreDualWieldWeapon`, `showResetInstances`, `consoleActive`, `taxiBenchmarkMode`, `collisionEnabled`, `tournamentRealm`, `specialSplashScreen`, `splashFrameAllowed`. `jailersTowerLevel` and `nativeRealmId` are nonnegative integer readings (zero if absent). `osLocale` is the supplied OS locale string (empty if absent); it is independent of the WoW locale. `parentalKickSeconds` is an optional remaining-time observation; it returns nil if not supplied. These read-only observations do not enable dual wield, mutate a realm, schedule a parental-control disconnect, alter movement collision, or determine native eligibility.
+
+On Forever, `platformHandheld` and `displayRaidRolesInSocialFrame` also default to false. `PlatformIsHandheld()` and `ShouldDisplayRaidRolesInSocialFrame()` read these independent observations. They do not change the active input device or calculate raid eligibility. Native detection and policy are unknown.
 
 ### Interaction catalogs
 
