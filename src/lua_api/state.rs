@@ -123,7 +123,10 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             gx_adapter_info: crate::c_api::video_window::default_gx_adapter_info(),
             video_capability_bytes: Default::default(),
-            #[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
+            #[cfg(any(
+                all(feature = "client-retail", feature = "retail-12-1-5"),
+                feature = "client-wowforever"
+            ))]
             performance_bar_protocol_types: None,
             #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
             gamepad_mapped_sticks: None,
@@ -164,6 +167,8 @@ macro_rules! build_empty_sim_state {
             ping_pending: Default::default(),
             ping_burst: Default::default(),
             profession_spec_inputs: Default::default(),
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            guild_trade_skills_enabled: false,
             wrath_glyph_sockets: Default::default(),
             wrath_unspent_talent_points: Default::default(),
             wrath_talent_tabs: Default::default(),
@@ -998,6 +1003,8 @@ macro_rules! build_empty_sim_state {
             calendar_now: Default::default(),
             weekly_reset_schedule: Default::default(),
             date_and_time_observation: Default::default(),
+            #[cfg(feature = "client-wowforever")]
+            is_day_time: false,
             calendar_displayed_month: Default::default(),
             calendar_next_club_id: None,
             calendar_club_events: Vec::new(),

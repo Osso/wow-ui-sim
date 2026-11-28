@@ -146,6 +146,27 @@ fn spell_event_listener_callback_runs_from_request_load() {
 }
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_spell_load_callbacks_distinguish_catalog_membership() {
+    let env = env_with_object_api();
+    let fired: String = env.eval(r#"
+        local fired = {}
+        for _, spellID in ipairs({35395, 2147483647, 116}) do
+            Spell:CreateFromSpellID(spellID):ContinueOnSpellLoad(function(id, success)
+                fired[#fired + 1] = spellID .. ':' .. tostring(id) .. ':' .. tostring(success)
+            end)
+        end
+        return table.concat(fired, ',')
+    "#).unwrap();
+    let expected = if cfg!(feature = "client-wowforever") {
+        "35395:35395:true,116:116:true"
+    } else {
+        "35395:nil:nil,116:nil:nil"
+    };
+    assert_eq!(fired, expected);
+}
+
 post_wrath_ui_fixture! {
 #[test]
 fn item_event_listener_callback_runs_from_request_load() {

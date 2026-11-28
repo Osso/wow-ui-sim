@@ -161,6 +161,8 @@ pub(crate) fn legacy_quest_log_time_left(state: &mut LuaState) -> LuaResult<u32>
 pub(crate) fn register_info_queries(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_QuestLog")?;
     table_set_rust_fn_static(state, namespace, "GetInfo", get_info)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    table_set_rust_fn_static(state, namespace, "IsQuestCalling", is_quest_calling)?;
     #[cfg(feature = "client-wowforever")]
     table_set_rust_fn_static(state, namespace, "GetQuestTimers", get_quest_timers)?;
     if ACTIVE == ClientProfile::Retail {
@@ -198,6 +200,43 @@ fn get_quest_timers(state: &mut LuaState) -> LuaResult<u32> {
     }
     state.push(result);
     Ok(1)
+}
+
+// INFERRED from both pinned Mainline/MapUtil.lua:41; membership is supplied,
+// not inferred from normal quest or world-quest classification.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn is_quest_calling(state: &mut LuaState) -> LuaResult<u32> {
+    let id =
+        validate_supplied_relation_id(stack_val(state, 1), "IsQuestCalling: expected questID")?;
+    let present = {
+        let sim = borrow_state(state)?;
+        id.is_some_and(|id| sim.quest_log_entries.calling_quest_ids.contains(&id))
+    };
+    state.push(Val::Bool(present));
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) fn register_calling_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    builder.set_function("SetQuestCalling", set_quest_calling)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn set_quest_calling(state: &mut LuaState) -> LuaResult<u32> {
+    const ERROR: &str = "A_Admin.SetQuestCalling: expected positive integral questID and boolean";
+    let id = validate_supplied_relation_id(stack_val(state, 1), ERROR)?
+        .filter(|id| *id > 0)
+        .ok_or_else(|| runtime_error(ERROR))?;
+    let Val::Bool(calling) = stack_val(state, 2) else {
+        return Err(runtime_error(ERROR));
+    };
+    let mut sim = borrow_state_mut(state)?;
+    if calling {
+        sim.quest_log_entries.calling_quest_ids.insert(id);
+    } else {
+        sim.quest_log_entries.calling_quest_ids.remove(&id);
+    }
+    Ok(0)
 }
 
 fn info_entry_flags(entry: &QuestLogEntry) -> QuestInfoEntryFlags {

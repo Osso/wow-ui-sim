@@ -11,6 +11,55 @@ fn load_full_game_ui() -> WowLuaEnv {
         .expect("full Blizzard UI should load for the normal CommunitiesFrame path")
 }
 
+#[test]
+fn original_guild_roster_menu_follows_trade_skill_capability() {
+    let env = load_full_game_ui();
+    env.exec(r#"
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_Communities'))
+        A_Admin.SetGuildInfo('Trade Guild', 'Member', 1)
+        CommunitiesFrame:Show()
+        for _, club in ipairs(C_Club.GetSubscribedClubs()) do
+            if club.clubType == Enum.ClubType.Guild then CommunitiesFrame:SelectClub(club.clubId) end
+        end
+        local dropdown = assert(CommunitiesFrame.GuildMemberListDropdown)
+        local function hasProfession()
+            dropdown:Hide()
+            dropdown:Show()
+            local root = assert(dropdown:GetMenuDescription())
+            for _, row in root:EnumerateElementDescriptions() do
+                local data = row:GetData()
+                if data and data.dropdownText == GUILD_ROSTER_DROPDOWN_PROFESSION then return true end
+            end
+            return false
+        end
+        assert(not hasProfession())
+        A_Admin.SetGuildTradeSkillsEnabled(true)
+        assert(hasProfession())
+        A_Admin.SetGuildTradeSkillsEnabled(false)
+        assert(not hasProfession())
+        assert(not pcall(A_Admin.SetGuildTradeSkillsEnabled, 1))
+    "#).unwrap();
+}
+
+#[test]
+fn trade_skill_globals_preserve_existing_providers_and_tolerance() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        assert(type(C_TradeSkillUI.SetRecipeTracked) == 'function')
+        assert(C_TradeSkillUI.GetProfessionSkillLineID(164) == 164)
+        assert(not pcall(C_TradeSkillUI.GetProfessionSkillLineID, 'bad'))
+        assert(GetProfessionSkillLineID(164) == 164)
+        assert(GetProfessionSkillLineID() == 0)
+        assert(GetProfessionSkillLineID('bad') == 0)
+        assert(not C_TradeSkillUI.IsGuildTradeSkillsEnabled())
+        assert(type(C_TradeSkillUI.GetTradeSkillTexture) == 'function')
+        assert(type(GetTradeSkillTexture) == 'function')
+        assert(GetTradeSkillTexture() == C_TradeSkillUI.GetTradeSkillTexture())
+        assert(C_TradeSkillUI.GetTradeSkillDisplayName(164) == 'Blacksmithing')
+        assert(type(C_TradeSkillUI.OpenTradeSkill) == 'function')
+    "#).unwrap();
+}
+
 fn load_original_addon(addon: &str) -> WowLuaEnv {
     let ui = blizzard_ui_dir();
     let (env, loaded) = build_blizzard_addon_closure_env(&ui, &[addon], &[]);

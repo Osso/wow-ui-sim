@@ -58,6 +58,28 @@ fn cfactory_m1_hardcore_documented_boolean() {
 }
 
 #[cfg(feature = "client-wowforever")]
+#[path = "common/selected_game_ui.rs"]
+mod selected_game_ui;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn selected_minimap_diel_indicator_tracks_daylight_transitions() {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_Minimap"]);
+    env.exec(r#"
+        local background = assert(MinimapCluster.DielFrame.Background)
+        assert(not C_DateAndTime.IsDayTime())
+        assert(background:GetAtlas() == 'UI-HUD-Minimap-NightCycle')
+        A_Admin.SetDayTime(true)
+        assert(C_DateAndTime.IsDayTime())
+        assert(background:GetAtlas() == 'UI-HUD-Minimap-DayCycle')
+        A_Admin.SetDayTime(false)
+        assert(not C_DateAndTime.IsDayTime())
+        assert(background:GetAtlas() == 'UI-HUD-Minimap-NightCycle')
+        assert(not pcall(A_Admin.SetDayTime, 1))
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
 #[test]
 fn cfactory_m1_daytime_documented_boolean() {
     assert_documented_boolean("DateAndTimeDocumentation.lua", "C_DateAndTime", "IsDayTime");

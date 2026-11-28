@@ -1,5 +1,9 @@
 # Voice chat
 
+### `A_Admin.SetActiveVoiceProviderID(providerID)` and `A_Admin.SetDiscordVoiceEnabled(enabled)`
+
+Forever only: supply the observed active provider (`Enum.VoiceProviderID.Legacy` or `Discord`) and Discord voice capability (boolean). The providers' default is Legacy; the capability defaults to false. These inputs do not change authentication, connection state, or CVar preferences, and do not fire events. See [startup service observations](../specs/startup-service-observations.md).
+
 ### `A_Admin.SetCanPlayerUseVoiceChat(canUse)`
 
 Supplies whether the player and client can use voice chat. This input drives `C_VoiceChat.CanPlayerUseVoiceChat()` on Retail and WoW Forever. It defaults to `true`. The setter supplies the result directly; it does not calculate parental-control, Kiosk, server, or CVar policy.

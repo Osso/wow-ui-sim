@@ -24,6 +24,13 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
     let namespace = super::helpers::ensure_namespace(state, "C_GameRules")?;
     table_set_rust_fn(state, namespace, FUNCTION, set_preset)?;
+    #[cfg(feature = "client-wowforever")]
+    table_set_rust_fn(
+        state,
+        namespace,
+        "GetForeverExperiencePreset",
+        get_observed_preset,
+    )?;
     let enums = super::helpers::ensure_enum_table(state);
     let presets =
         super::helpers::ensure_paired_table_field(state, enums, "ForeverExperiencePreset")
@@ -33,6 +40,43 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     super::helpers::set_namespace_member(state, presets, "Enhanced", Val::Num(1.0))
         .expect("Enum group must have a secure registration peer");
     Ok(())
+}
+
+// Forever GameRulesDocumentation.lua:96-103 declares the optional enum.
+#[cfg(feature = "client-wowforever")]
+fn get_observed_preset(state: &mut LuaState) -> LuaResult<u32> {
+    let preset = crate::lua_api::methods::borrow_state(state)?
+        .game_rules
+        .classic_experience_observed;
+    state.push(preset.map_or(Val::Nil, |classic| {
+        Val::Num(if classic { 0.0 } else { 1.0 })
+    }));
+    Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn register_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function("SetForeverExperiencePresetObservation", set_observed_preset)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn set_observed_preset(state: &mut LuaState) -> LuaResult<u32> {
+    let preset = match stack_val(state, 1) {
+        Val::Nil => None,
+        Val::Num(0.0) => Some(true),
+        Val::Num(1.0) => Some(false),
+        _ => {
+            return Err(rilua::runtime_error(
+                "A_Admin.SetForeverExperiencePresetObservation: expected Classic, Enhanced or nil",
+            ));
+        }
+    };
+    borrow_state_mut(state)?
+        .game_rules
+        .classic_experience_observed = preset;
+    Ok(0)
 }
 
 fn argument_error(reason: &str) -> rilua::LuaError {

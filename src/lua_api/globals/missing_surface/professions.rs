@@ -312,12 +312,23 @@ fn c_trade_skill_ui_get_profession_inventory_slots(state: &mut LuaState) -> LuaR
 
 fn c_trade_skill_ui_get_profession_skill_line_id(state: &mut LuaState) -> LuaResult<u32> {
     let profession_id = i32::from_stack(state, 1)?;
-    let skill_line_id = profession_data::PROFESSIONS
+    state.push(Val::Num(f64::from(profession_skill_line_id(profession_id))));
+    Ok(1)
+}
+
+fn profession_skill_line_id(profession_id: i32) -> i32 {
+    profession_data::PROFESSIONS
         .iter()
         .find(|profession| profession.profession == profession_id)
         .map(|profession| profession.skill_line_id)
-        .unwrap_or(profession_id);
-    state.push(Val::Num(skill_line_id as f64));
+        .unwrap_or(profession_id)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn legacy_profession_skill_line_id(state: &mut LuaState) -> LuaResult<u32> {
+    // Preserve the legacy global's existing nil/invalid-input tolerance.
+    let id = i32::from_stack(state, 1).unwrap_or(0);
+    state.push(Val::Num(f64::from(profession_skill_line_id(id))));
     Ok(1)
 }
 

@@ -1441,7 +1441,6 @@ C_Spell.IsAutoRepeatSpell # not-yet
 C_Spell.IsClassTalentSpell # not-yet
 C_Spell.IsPvPTalentSpell # not-yet
 C_Spell.IsSpellDisabled # not-yet
-C_Spell.RequestLoadSpellData # not-yet: temporary Lua workaround
 C_Spell.SetSpellAutoCastEnabled # not-yet
 C_Spell.SpellHasRange # not-yet
 C_Spell.ToggleSpellAutoCast # not-yet
@@ -1589,7 +1588,6 @@ C_TradeSkillUI.GetSkillLineForGear # not-yet
 C_TradeSkillUI.GetSubCategories # not-yet
 C_TradeSkillUI.GetTradeSkillLineForRecipe # not-yet
 C_TradeSkillUI.IsEnchantTargetValid # not-yet
-C_TradeSkillUI.IsGuildTradeSkillsEnabled # not-yet: temporary Lua workaround
 C_TradeSkillUI.IsNearProfessionSpellFocus # not-yet
 C_TradeSkillUI.IsOriginalCraftRecipeLearned # not-yet
 C_TradeSkillUI.IsRecipeProfessionLearned # not-yet
@@ -1921,7 +1919,6 @@ GetCursorDelta # not-yet
 GetDailyQuestsCompleted # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetDemotionRank # not-yet
-GetDownloadedPercentage # not-yet: temporary Lua workaround
 GetDungeonForRandomSlot # not-yet
 GetEditBoxMetatable # not-yet: temporary Lua workaround
 GetEquipmentNameFromSpell # not-yet
@@ -1937,7 +1934,6 @@ GetFlexRaidDungeonInfo # not-yet
 GetFlyoutID # not-yet
 GetFollowerTypeIDFromSpell # not-yet
 GetForbiddenObjectTable # intentionally-unsupported: SecureOnly, native secure environment only
-GetFrameCPUUsage # not-yet: temporary Lua workaround
 GetFramesRegisteredForEvent # not-yet
 GetGMTicket # not-yet
 GetGameMessageInfo # not-yet
@@ -2006,7 +2002,6 @@ GetMonitorAspectRatio # not-yet
 GetMonitorCount # not-yet
 GetMonitorName # not-yet
 GetMouseButtonName # not-yet
-GetMovieDownloadProgress # not-yet: temporary Lua workaround
 GetNativeRealmID # not-yet
 GetNetIpTypes # not-yet
 GetNumBattlefieldScores # not-yet

@@ -45,7 +45,10 @@ pub(crate) mod c_tooltip_info_merchant_cost;
 pub(crate) mod experience_preset;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod kiosk;
-#[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
+#[cfg(any(
+    all(feature = "client-retail", feature = "retail-12-1-5"),
+    feature = "client-wowforever"
+))]
 pub mod performance_bar;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod scenario_observations;
@@ -370,6 +373,8 @@ mod forever_outfits;
 pub mod forever_startup;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod guild_achievements;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod guild_trade_skills;
 pub(crate) mod level_link;
 mod lfr_availability;
 pub mod perks_activities;
@@ -378,6 +383,8 @@ pub mod profession_spec_inputs;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod pvp_match_type;
 pub mod ranged_slot;
+#[cfg(feature = "client-wowforever")]
+pub(crate) mod startup_service_observations;
 pub(crate) use lfr_availability::stock_lfr_availability;
 #[cfg(all(test, feature = "client-wowforever"))]
 mod forever_lib_baseline_tests;
@@ -804,6 +811,10 @@ fn register_world_utility_tables(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_runtime_utility_tables(state: &mut LuaState) -> LuaResult<()> {
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    guild_trade_skills::register(state)?;
+    #[cfg(feature = "client-wowforever")]
+    startup_service_observations::register(state)?;
     c_garrison_damage_classes::register(state)?;
     #[cfg(feature = "garrison-host-inputs")]
     {

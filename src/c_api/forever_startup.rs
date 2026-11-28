@@ -40,6 +40,14 @@ pub struct StartupInputs {
     pub target_spell_id: Option<i32>,
     pub external_event: Option<ExternalEvent>,
     pub group_buff_alerts: Vec<GroupBuffAlert>,
+    /// Ordered, host-supplied account locale catalog.
+    #[cfg(feature = "client-wowforever")]
+    pub preferred_locales: Vec<(i32, String)>,
+    /// Selected provider observation, independent of voice login and connection.
+    #[cfg(feature = "client-wowforever")]
+    pub active_voice_provider_id: u8,
+    #[cfg(feature = "client-wowforever")]
+    pub discord_voice_enabled: bool,
 }
 
 impl StartupInputs {

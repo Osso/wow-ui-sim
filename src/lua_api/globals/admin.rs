@@ -169,6 +169,12 @@ fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuild
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn register_admin_client_metrics(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = super::real::performance_metrics::register_admin(builder)?;
+    let builder = super::real::performance_observations::register_admin(builder)?;
+    #[cfg(any(
+        all(feature = "client-retail", feature = "retail-12-1-5"),
+        feature = "client-wowforever"
+    ))]
+    let builder = crate::c_api::performance_bar::register_admin(builder)?;
     let builder = super::real::configuration_warnings::register_admin(builder)?;
     let builder = super::admin_currency_transfer::register_admin(builder)?;
     super::real::camera_fov_defaults::register_admin(builder)
@@ -180,7 +186,11 @@ fn register_admin_modeled_services(builder: TableBuilder) -> LuaResult<TableBuil
     let builder = crate::c_api::c_behavioral_messaging::register_admin(builder)?;
     let builder = super::real::input_interface::register_admin(builder)?;
     let builder = crate::c_api::c_quest_log::register_zone_story_admin(builder)?;
+    let builder = crate::c_api::c_quest_log::register_calling_admin(builder)?;
+    #[cfg(feature = "client-wowforever")]
+    let builder = crate::c_api::experience_preset::register_admin(builder)?;
     let builder = crate::c_api::c_prof_specs_skill_lines::register_admin(builder)?;
+    let builder = crate::c_api::guild_trade_skills::register_admin(builder)?;
     let builder = crate::c_api::register_ping_defaults_admin(builder)?;
     let builder = crate::c_api::c_addons::register_admin(builder)?;
     let builder = crate::c_api::video_capabilities::register_admin(builder)?;
@@ -277,6 +287,8 @@ fn register_admin_world_collections(mut builder: TableBuilder) -> LuaResult<Tabl
     let builder = crate::c_api::c_event_scheduler::register_admin(builder)?;
     #[cfg(feature = "client-wowforever")]
     let builder = crate::c_api::forever_startup::register_admin(builder)?;
+    #[cfg(feature = "client-wowforever")]
+    let builder = crate::c_api::startup_service_observations::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_taxi_map::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

@@ -118,6 +118,9 @@ pub struct QuestLogState {
     pub entries: Vec<QuestLogEntry>,
     /// Host-supplied quest-group capability; unset remains false (INFERRED, R88g8).
     pub group_creation_by_quest: HashMap<i32, bool>,
+    /// Host-observed calling membership; independent of ordinary world quests.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub calling_quest_ids: HashSet<i32>,
     /// Explicitly supplied countdowns displayed by the Forever quest timer.
     #[cfg(feature = "client-wowforever")]
     pub timers: Vec<crate::c_api::c_quest_log::QuestTimer>,

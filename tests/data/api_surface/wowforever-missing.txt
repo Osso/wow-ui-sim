@@ -462,13 +462,11 @@ C_CurrencyInfo.SetCurrencyFilter # not-yet
 C_CurrencyInfo.SetCurrencyUnused # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet
 C_DateAndTime.AdjustTimeByMonths # not-yet
-C_DateAndTime.IsDayTime # not-yet: temporary Lua workaround
 C_DeathInfo.GetDeathReleasePosition # not-yet
 C_DeathInfo.UseSelfResurrectOption # not-yet
 C_DelvesUI.GetLockedTextForCompanion # not-yet
 C_DelvesUI.GetModelSceneForCompanion # not-yet
 C_DelvesUI.IsTraitTreeForCompanion # not-yet
-C_Discord.IsVoiceEnabled # not-yet: temporary Lua workaround
 C_EditMode.ConvertLayoutInfoToString # not-yet
 C_EditMode.ConvertStringToLayoutInfo # not-yet
 C_EditMode.IsValidLayoutName # not-yet
@@ -503,7 +501,6 @@ C_GamePad.SetVibration # not-yet
 C_GamePad.StopVibration # not-yet
 C_GameRules.AutoConnectToGameModeRealm # not-yet
 C_GameRules.GetCurrentGameModeRecordID # not-yet
-C_GameRules.GetForeverExperiencePreset # not-yet: temporary Lua workaround
 C_GameRules.GetGameModePromoGlobalString # not-yet
 C_GameRules.IsCharacterlessLoginActive # not-yet
 C_GameRules.IsClassAllowedForGameMode # not-yet
@@ -1286,7 +1283,6 @@ C_Spell.IsClassTalentSpell # not-yet
 C_Spell.IsPvPTalentSpell # not-yet
 C_Spell.IsSpellDisabled # not-yet
 C_Spell.PlaceTargetingSpellAtCursor # not-yet
-C_Spell.RequestLoadSpellData # not-yet: temporary Lua workaround
 C_Spell.SetSpellAutoCastEnabled # not-yet
 C_Spell.SpellHasRange # not-yet
 C_Spell.TargetSpellChecksItemCondition # not-yet: temporary Lua workaround
@@ -1384,7 +1380,6 @@ C_TradeSkillUI.GetSalvagableItemIDs # not-yet
 C_TradeSkillUI.GetSkillLineForGear # not-yet
 C_TradeSkillUI.HasFavoriteOrderRecipes # not-yet
 C_TradeSkillUI.IsEnchantTargetValid # not-yet
-C_TradeSkillUI.IsGuildTradeSkillsEnabled # not-yet: temporary Lua workaround
 C_TradeSkillUI.IsNearProfessionSpellFocus # not-yet
 C_TradeSkillUI.IsOriginalCraftRecipeLearned # not-yet
 C_TradeSkillUI.IsRecipeProfessionLearned # not-yet
@@ -1491,7 +1486,6 @@ C_VoiceChat.CreateChannel # not-yet
 C_VoiceChat.DeactivateChannel # not-yet
 C_VoiceChat.DeactivateChannelTranscription # not-yet
 C_VoiceChat.EndLocalCapture # not-yet
-C_VoiceChat.GetActiveVoiceProviderID # not-yet: temporary Lua workaround
 C_VoiceChat.GetCommunicationMode # not-yet
 C_VoiceChat.GetInputVolume # not-yet
 C_VoiceChat.GetLocalPlayerActiveChannelMemberInfo # not-yet
@@ -1596,7 +1590,6 @@ GetCurrentEventID # not-yet
 GetCursorCenterPosition # not-yet
 GetCursorDelta # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
-GetDownloadedPercentage # not-yet: temporary Lua workaround
 GetErrorCallstackHeight # not-yet: temporary Lua workaround
 GetEventTime # not-yet
 GetEvictionTimeRemaining # not-yet
@@ -1604,14 +1597,12 @@ GetExpansionDisplayInfo # not-yet: temporary Lua workaround
 GetExpansionForLevel # not-yet
 GetFileIDFromPath # not-yet
 GetFileStreamingStatus # not-yet: temporary Lua workaround
-GetFrameCPUUsage # not-yet: temporary Lua workaround
 GetGameMessageInfo # not-yet
 GetGlancingBlowChance # not-yet
 GetGlancingBlowPenalty # not-yet
 GetJailersTowerLevel # not-yet
 GetMaximumExpansionLevel # not-yet
 GetMouseButtonName # not-yet
-GetMovieDownloadProgress # not-yet: temporary Lua workaround
 GetNativeRealmID # not-yet
 GetNetIpTypes # not-yet
 GetNumDeclensionSets # not-yet
@@ -1623,7 +1614,6 @@ GetPetCritChance # not-yet
 GetPetDodgeChance # not-yet
 GetPetHitChanceModifier # not-yet
 GetPetSpellHitChanceModifier # not-yet
-GetProtocolTypes # not-yet: temporary Lua workaround
 GetRealmID # not-yet: temporary Lua workaround
 GetRuneCooldown # not-yet
 GetRuneCount # not-yet

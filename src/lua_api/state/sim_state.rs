@@ -104,7 +104,10 @@ pub struct SimState {
     pub video_capability_bytes: crate::c_api::video_capabilities::VideoCapabilityBytes,
     /// UNKNOWN live protocol values. INFERRED (simulator mapping): None means
     /// no host pair is supplied.
-    #[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
+    #[cfg(any(
+        all(feature = "client-retail", feature = "retail-12-1-5"),
+        feature = "client-wowforever"
+    ))]
     pub performance_bar_protocol_types:
         Option<crate::c_api::performance_bar::PerformanceProtocolTypes>,
     /// Explicit mapped-stick input; None means no configured snapshot, not device absence.
@@ -251,6 +254,9 @@ pub struct SimState {
     pub ping_pending: crate::c_api::c_ping_secure::PingPendingTarget,
     pub ping_burst: crate::c_api::c_ping_secure::PingBurst,
     pub profession_spec_inputs: crate::c_api::profession_spec_inputs::ProfessionSpecInputs,
+    /// Host-observed availability of the guild profession roster.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub guild_trade_skills_enabled: bool,
     /// Explicit Wrath scenario inputs; empty means unsupplied.
     pub wrath_glyph_sockets: HashMap<(u32, u32), WrathGlyphSocket>,
     pub wrath_unspent_talent_points: HashMap<u32, u32>,
@@ -1273,6 +1279,9 @@ pub struct SimState {
     pub calendar_now: crate::c_api::c_calendar::CivilDateTime,
     pub(crate) weekly_reset_schedule: crate::c_api::c_date_and_time::WeeklyResetSchedule,
     pub(crate) date_and_time_observation: crate::c_api::c_date_and_time::DateAndTimeObservation,
+    /// Supplied game-world daylight observation, independent of civil time.
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) is_day_time: bool,
     pub calendar_displayed_month: crate::c_api::c_calendar::DisplayedMonth,
     pub calendar_next_club_id: Option<u64>,
     pub calendar_club_events:

@@ -110,6 +110,8 @@ pub(crate) fn register_c_spell_surface(state: &mut LuaState) -> LuaResult<()> {
             | crate::client_profile::ClientProfile::WowForever
     ) {
         table_set_rust_fn_static(state, ns, "IsSpellInRange", is_spell_in_range)?;
+        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        table_set_rust_fn_static(state, ns, "RequestLoadSpellData", request_load_spell_data)?;
     }
     if item_cooldown_api_enabled() {
         table_set_rust_fn_static(state, ns, "GetItemCooldown", get_item_cooldown)?;
@@ -1478,6 +1480,24 @@ fn get_spell_id_for_spell_identifier(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_spell_identifier(state)?;
     state.push(spell_id.map_or(Val::Nil, |id| Val::Num(id as f64)));
     Ok(1)
+}
+
+/// Retail SpellDocumentation.lua:938,1044; Forever :1012,1118.
+/// The simulator catalog is its loaded spell data; publish the documented
+/// synchronous result rather than calling the consumer's listener directly.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn request_load_spell_data(state: &mut LuaState) -> LuaResult<u32> {
+    let Some(id) = read_public_spell_identifier_at(state, 1, "C_Spell.RequestLoadSpellData")?
+    else {
+        return Ok(0);
+    };
+    let success = spells::get_spell(id).is_some();
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+        state,
+        "SPELL_DATA_LOAD_RESULT",
+        &[Val::Num(f64::from(id)), Val::Bool(success)],
+    )?;
+    Ok(0)
 }
 
 fn read_spell_identifier(state: &LuaState) -> LuaResult<Option<u32>> {

@@ -191,6 +191,7 @@ pub(crate) mod mount_journal_dynamic_flight_popup;
 pub(crate) mod mythic_plus_cache_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod navigation_defaults;
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod object_api_request_load_callbacks;
 pub(crate) mod objective_tracker_quest_header;
 #[cfg(all(not(feature = "client-retail"), not(feature = "client-wowforever")))]
@@ -201,6 +202,7 @@ pub(crate) mod party_info_instance_abandon_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod party_info_static_defaults;
 pub(crate) mod patch_12_1_inert_defaults;
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod performance_metric_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod perks_activities_state;
@@ -264,10 +266,18 @@ pub(crate) mod spell_metadata_defaults;
 pub(crate) mod spell_static_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod spell_target_defaults;
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-retail",
+    feature = "client-wowforever"
+)))]
 pub(crate) mod startup_condition_capability_defaults;
 pub(crate) mod startup_namespace_defaults;
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-retail",
+    feature = "client-wowforever"
+)))]
 pub(crate) mod startup_service_capability_defaults;
 pub(crate) mod startup_windows;
 pub(crate) mod static_popup_defaults;
@@ -287,6 +297,7 @@ pub(crate) mod tooltip_nineslice_surface;
 pub(crate) mod tracking_namespace_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod trade_info_defaults;
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod trade_skill_ui_fallbacks;
 pub(crate) mod transmog_outfit_slot_defaults;
 pub(crate) mod transmog_sets_defaults;
@@ -303,6 +314,7 @@ pub(crate) mod unit_threat_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod video_options_state;
 pub(crate) mod vignette_pin_template;
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod world_service_defaults;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_arena_roster;
