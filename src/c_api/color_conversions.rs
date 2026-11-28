@@ -9,7 +9,10 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     // Retail and Forever ColorUtilDocumentation.lua:11,51.
     let ns = ensure_namespace(state, "C_ColorUtil")?;
     table_set_rust_fn_static(state, ns, "ConvertHSLToHSV", hsl_to_hsv)?;
-    table_set_rust_fn_static(state, ns, "ConvertHSVToRGB", hsv_to_rgb)
+    table_set_rust_fn_static(state, ns, "ConvertHSVToRGB", hsv_to_rgb)?;
+    // Retail and Forever ColorUtilDocumentation.lua:30,70.
+    table_set_rust_fn_static(state, ns, "ConvertHSVToHSL", hsv_to_hsl)?;
+    table_set_rust_fn_static(state, ns, "ConvertRGBToHSV", rgb_to_hsv)
 }
 
 fn read_normalized_color(state: &mut LuaState) -> LuaResult<(f64, f64, f64)> {
@@ -59,6 +62,70 @@ fn hsv_to_rgb(state: &mut LuaState) -> LuaResult<u32> {
         _ => (value, p, q),
     };
     push_color(state, color)
+}
+
+fn hsv_to_hsl(state: &mut LuaState) -> LuaResult<u32> {
+    let (hue, saturation, value) = read_normalized_color(state)?;
+    let lightness = value * (1.0 - saturation / 2.0);
+    let saturation = if lightness == 0.0 || lightness == 1.0 {
+        0.0
+    } else {
+        (value - lightness) / lightness.min(1.0 - lightness)
+    };
+    push_color(state, (hue, saturation, lightness))
+}
+
+fn rgb_to_hsv(state: &mut LuaState) -> LuaResult<u32> {
+    let red = Option::<f64>::from_stack(state, 1)?
+        .unwrap_or_default()
+        .clamp(0.0, 1.0);
+    let green = Option::<f64>::from_stack(state, 2)?
+        .unwrap_or_default()
+        .clamp(0.0, 1.0);
+    let blue = Option::<f64>::from_stack(state, 3)?
+        .unwrap_or_default()
+        .clamp(0.0, 1.0);
+    let maximum = red.max(green).max(blue);
+    let delta = maximum - red.min(green).min(blue);
+    if delta == 0.0 {
+        return push_color(state, (-1.0, 0.0, maximum));
+    }
+    let sector = if maximum == red {
+        (green - blue) / delta
+    } else if maximum == green {
+        (blue - red) / delta + 2.0
+    } else {
+        (red - green) / delta + 4.0
+    };
+    push_color(
+        state,
+        ((sector / 6.0).rem_euclid(1.0), delta / maximum, maximum),
+    )
+}
+
+#[cfg(test)]
+#[test]
+fn inverse_color_conversions_project_chromatic_and_gray_inputs() {
+    crate::lua_api::WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        local function near(lhs, rhs) assert(math.abs(lhs-rhs) < 0.00001) end
+        local h,s,l = C_ColorUtil.ConvertHSVToHSL(1/3, 1, 0.8)
+        near(h,1/3); near(s,1); near(l,0.4)
+        h,s,l = C_ColorUtil.ConvertHSVToHSL(0.5, 0.5, 0.6)
+        near(h,0.5); near(s,1/3); near(l,0.45)
+        h,s,l = C_ColorUtil.ConvertHSVToHSL(0.8, 0, 1)
+        near(h,0.8); near(s,0); near(l,1)
+        local h,s,v = C_ColorUtil.ConvertRGBToHSV(0, 0.8, 0)
+        near(h,1/3); near(s,1); near(v,0.8)
+        h,s,v = C_ColorUtil.ConvertRGBToHSV(0.6, 0.3, 0.6)
+        near(h,5/6); near(s,0.5); near(v,0.6)
+        h,s,v = C_ColorUtil.ConvertRGBToHSV(0.4, 0.4, 0.4)
+        near(h,-1); near(s,0); near(v,0.4)
+    "#,
+        )
+        .unwrap();
 }
 
 #[cfg(test)]

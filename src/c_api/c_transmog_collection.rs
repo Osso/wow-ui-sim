@@ -315,7 +315,50 @@ pub(crate) fn register_filter_aggregates(state: &mut LuaState) -> LuaResult<()> 
         ns,
         "AreAllSourceTypeFiltersChecked",
         source_filters_checked,
+    )?;
+    // Retail TransmogItemsDocumentation.lua:984; Forever:994.
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "SetAllCollectionTypeFilters",
+        set_all_collection_filters,
     )
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn set_all_collection_filters(state: &mut LuaState) -> LuaResult<u32> {
+    let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
+    let Val::Bool(checked) = value else {
+        return Err(rilua::runtime_error(
+            "SetAllCollectionTypeFilters requires a boolean",
+        ));
+    };
+    let mut sim = borrow_state_mut(state)?;
+    sim.world.transmog_collected_shown = checked;
+    sim.world.transmog_uncollected_shown = checked;
+    Ok(0)
+}
+
+#[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
+#[test]
+fn all_collection_filters_update_individual_controls() {
+    crate::lua_api::WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        C_TransmogCollection.SetCollectedShown(false)
+        C_TransmogCollection.SetUncollectedShown(true)
+        C_TransmogCollection.SetAllCollectionTypeFilters(true)
+        assert(C_TransmogCollection.GetCollectedShown())
+        assert(C_TransmogCollection.GetUncollectedShown())
+        assert(C_TransmogCollection.AreAllCollectionTypeFiltersChecked())
+        C_TransmogCollection.SetAllCollectionTypeFilters(false)
+        assert(not C_TransmogCollection.GetCollectedShown())
+        assert(not C_TransmogCollection.GetUncollectedShown())
+        assert(not C_TransmogCollection.AreAllCollectionTypeFiltersChecked())
+    "#,
+        )
+        .unwrap();
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

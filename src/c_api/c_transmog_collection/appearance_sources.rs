@@ -16,7 +16,95 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
         "GetAppearanceSourceInfo",
         get_appearance_source_info,
     )?;
-    table_set_rust_fn_static(state, namespace, "IsNewAppearance", is_new_appearance)
+    table_set_rust_fn_static(state, namespace, "IsNewAppearance", is_new_appearance)?;
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        register_source_details(state, namespace)?;
+    }
+    Ok(())
+}
+
+fn register_source_details(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    // Retail TransmogItemsDocumentation.lua:60,598,630; Forever:60,599,631.
+    table_set_rust_fn_static(state, namespace, "GetSourceIcon", source_icon)?;
+    table_set_rust_fn_static(state, namespace, "GetSourceItemID", source_item_id)?;
+    table_set_rust_fn_static(state, namespace, "ClearNewAppearance", clear_new_appearance)
+}
+
+fn source_icon(state: &mut LuaState) -> LuaResult<u32> {
+    let id = read_source_id(state)?;
+    let record = {
+        let sim = borrow_state(state)?;
+        super::read_source_info(&sim, id)
+    };
+    let Some(record) = record else {
+        return Ok(0);
+    };
+    state.push(Val::Num(record.icon as f64));
+    Ok(1)
+}
+
+fn source_item_id(state: &mut LuaState) -> LuaResult<u32> {
+    let id = read_source_id(state)?;
+    let record = {
+        let sim = borrow_state(state)?;
+        super::read_source_info(&sim, id)
+    };
+    let item = record
+        .and_then(|row| crate::c_api::item_descriptor::parse_bounded_item_link(&row.item_link));
+    let Some(item) = item else {
+        return Ok(0);
+    };
+    state.push(Val::Num(f64::from(item.descriptor.item_id)));
+    Ok(1)
+}
+
+fn clear_new_appearance(state: &mut LuaState) -> LuaResult<u32> {
+    let visual_id = read_source_id(state)?;
+    let matching_sources = {
+        let sim = borrow_state(state)?;
+        sim.transmog_new_sources
+            .iter()
+            .copied()
+            .filter(|id| {
+                super::read_source_info(&sim, *id)
+                    .is_some_and(|row| row.item_appearance_id == visual_id)
+            })
+            .collect::<Vec<_>>()
+    };
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    for source in matching_sources {
+        sim.transmog_new_sources.remove(&source);
+    }
+    Ok(0)
+}
+
+#[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
+#[test]
+fn supplied_transmog_source_details_and_new_visuals() {
+    crate::lua_api::WowLuaEnv::new().unwrap().exec(r#"
+        A_Admin.AddTransmogAppearance(990001, 1, 6948)
+        local a = C_TransmogCollection.GetLatestAppearance()
+        A_Admin.AddTransmogAppearance(990002, 4, 7005)
+        local b = C_TransmogCollection.GetLatestAppearance()
+        assert(a ~= b)
+        assert(C_TransmogCollection.GetSourceItemID(990001) == 6948)
+        assert(C_TransmogCollection.GetSourceItemID(990002) == 7005)
+        local _, _, _, _, _, _, _, _, _, iconA = C_Item.GetItemInfo(6948)
+        local _, _, _, _, _, _, _, _, _, iconB = C_Item.GetItemInfo(7005)
+        assert(iconA and iconB and iconA ~= iconB)
+        assert(C_TransmogCollection.GetSourceIcon(990001) == iconA)
+        assert(C_TransmogCollection.GetSourceIcon(990002) == iconB)
+        A_Admin.SetNewTransmogSources('[990001,990002]')
+        assert(C_TransmogCollection.IsNewAppearance(a) and C_TransmogCollection.IsNewAppearance(b))
+        C_TransmogCollection.ClearNewAppearance(a)
+        assert(not C_TransmogCollection.IsNewAppearance(a) and C_TransmogCollection.IsNewAppearance(b))
+        C_TransmogCollection.ClearNewAppearance(b)
+        assert(not C_TransmogCollection.IsNewAppearance(b))
+    "#).unwrap();
 }
 
 fn is_new_appearance(state: &mut LuaState) -> LuaResult<u32> {

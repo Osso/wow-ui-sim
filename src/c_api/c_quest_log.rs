@@ -162,7 +162,11 @@ pub(crate) fn register_info_queries(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_QuestLog")?;
     table_set_rust_fn_static(state, namespace, "GetInfo", get_info)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    table_set_rust_fn_static(state, namespace, "IsQuestCalling", is_quest_calling)?;
+    {
+        // Retail QuestLogDocumentation.lua:643; Forever:652.
+        table_set_rust_fn_static(state, namespace, "GetTitleForLogIndex", title_for_log_index)?;
+        table_set_rust_fn_static(state, namespace, "IsQuestCalling", is_quest_calling)?;
+    }
     #[cfg(feature = "client-wowforever")]
     table_set_rust_fn_static(state, namespace, "GetQuestTimers", get_quest_timers)?;
     if ACTIVE == ClientProfile::Retail {
@@ -358,6 +362,49 @@ pub(crate) fn classify_quest_log_index(
     }
     let quest_index = (log_index - 2) as usize;
     (quest_index < entry_count).then_some(QuestLogIndexKind::Quest(quest_index))
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn title_for_log_index(state: &mut LuaState) -> LuaResult<u32> {
+    let index = super::helpers::read_untainted_signed32_argument(
+        state,
+        1,
+        "GetTitleForLogIndex",
+        "Usage: C_QuestLog.GetTitleForLogIndex(questLogIndex)",
+    )?;
+    let title = {
+        let sim = borrow_state(state)?;
+        let entries = &sim.quest_log_entries.entries;
+        match classify_quest_log_index(entries.len(), index) {
+            Some(QuestLogIndexKind::Header) => Some(QUEST_LOG_HEADER_TITLE.to_owned()),
+            Some(QuestLogIndexKind::Quest(index)) => Some(entries[index].title.clone()),
+            None => None,
+        }
+    };
+    let value = title.map_or(Val::Nil, |title| create_string(state, &title));
+    state.push(value);
+    Ok(1)
+}
+
+#[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
+#[test]
+fn quest_log_title_projects_current_log_indices() {
+    crate::lua_api::WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        A_Admin.SetQuestLogEntry(990001, 'First journey', false)
+        A_Admin.SetQuestLogEntry(990002, 'Second journey', true)
+        local a = C_QuestLog.GetLogIndexForQuestID(990001)
+        local b = C_QuestLog.GetLogIndexForQuestID(990002)
+        assert(a ~= b)
+        assert(C_QuestLog.GetTitleForLogIndex(a) == 'First journey')
+        assert(C_QuestLog.GetTitleForLogIndex(b) == 'Second journey')
+        assert(C_QuestLog.GetTitleForLogIndex(1) == C_QuestLog.GetInfo(1).title)
+        assert(C_QuestLog.GetTitleForLogIndex(100000) == nil)
+    "#,
+        )
+        .unwrap();
 }
 
 fn write_header_identity_fields(state: &mut LuaState, t: Val, log_index: i32) {
