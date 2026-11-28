@@ -36,6 +36,7 @@ pub(in crate::lua_api::state) fn default_auction_replicate_items() -> Vec<Auctio
             level_type: "Item Level".into(),
             item_link: None,
             time_left: 0,
+            battle_pet: None,
         },
         AuctionReplicateItem {
             name: "Burnished Helm of Might".into(),
@@ -47,6 +48,7 @@ pub(in crate::lua_api::state) fn default_auction_replicate_items() -> Vec<Auctio
             level_type: "Item Level".into(),
             item_link: None,
             time_left: 0,
+            battle_pet: None,
         },
     ]
 }

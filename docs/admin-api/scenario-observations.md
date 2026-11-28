@@ -198,3 +198,13 @@ The input supplies records, not matchmaking, rendering, class eligibility policy
 `A_Admin.SetGlobalObservations` also accepts `mapsWithDifficultyChange` (permitted map IDs) and `currentMapDifficultyChangeAllowed` (the observation for an omitted map ID). `CanMapChangeDifficulty` uses the supplied selector; native difficulty eligibility is not inferred.
 
 `A_Admin.SetUnitObservations(json)` replaces `units`, an object keyed by unit token. Each row contains `trivial` (boolean), `powerBarTimers` (nonnegative count), `healthModifier`, `powerModifier` (numeric readings), `alliedRace` and `heritageArmorUnlocked` (booleans). Absent entries use false and zero. The queries report the host values without calculating native scaling or heritage unlock policy.
+
+### Additional catalog fields
+
+- The auction scan row accepts two more optional arguments after `timeLeft`: `creatureID, displayID` (both supplied or both omitted). `GetReplicateItemBattlePetInfo` returns the pair from that row, or no values if absent. `SetActivityCatalog.cancelableAuctionIds` supplies IDs allowed to cancel; the predicate also requires a current owned-auction row. No cancellation policy or transaction is inferred.
+- `SetClientCatalog.equippedArtifactRelicSlots` entries can include `info: {name, icon, slotTypeName, link}`. The slot info query uses one-based slot indices; absent info returns no values. `relicItemLevelIncreases` maps item IDs to supplied increase values, with the existing item selector handling names and links.
+- `SetClientCatalog.gamepadPower` maps device IDs to the documented power-level enum names; `currentGamepadPower` supplies the omitted-device reading. Missing values use the documented `Unknown` enum value.
+- `SetCollectionObservation.petCreatures` maps creature IDs to `{speciesId, maxAllowed}` rows. Owned counts are the collected journal rows of that species, not a separate count. Unknown creature IDs return the supplied-model empty pair, 0,0.
+- `C_AddOns.GetAddOnOptionalDependencies` reads the existing TOC cache's optional dependency list and returns the names as variadic values.
+
+`A_Admin.SetServiceCatalog(json)` replaces three service catalogs. `resetQuotes` maps a garrison talent tree ID to `{goldCost,currencyCosts:[{currencyType,currencyQuantity}]}`. `researchQuotes` is an array of `{key:{talentId,researchRank,treeId,pointIndex,isRespec},cost:{goldCost,currencyCosts},durationSecs}` with unique keys. Missing quotes have zero gold/duration and empty currencies; the input does not determine native reset or research eligibility. `vendors` maps collectable entry IDs to `{creatureName,zoneName?,currencyType?,cost?}`; absent vendor data returns no values.

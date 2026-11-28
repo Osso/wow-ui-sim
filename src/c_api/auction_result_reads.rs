@@ -18,6 +18,13 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     // Retail AuctionHouseDocumentation.lua:642,657; Forever:658,673.
     table_set_rust_fn_static(state, ns, "GetReplicateItemLink", replicate_link)?;
     table_set_rust_fn_static(state, ns, "GetReplicateItemTimeLeft", replicate_time_left)?;
+    // Retail AuctionHouseDocumentation.lua:593; Forever:609.
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "GetReplicateItemBattlePetInfo",
+        replicate_battle_pet,
+    )?;
     table_set_rust_fn_static(state, ns, "GetBids", bids)
 }
 
@@ -46,6 +53,20 @@ fn replicate_time_left(state: &mut LuaState) -> LuaResult<u32> {
         .map_or(0, |row| row.time_left);
     state.push(Val::Num(f64::from(time)));
     Ok(1)
+}
+
+fn replicate_battle_pet(state: &mut LuaState) -> LuaResult<u32> {
+    let index = u32::from_stack(state, 1)? as usize;
+    let pet = borrow_state(state)?
+        .auction_replicate_items
+        .get(index)
+        .and_then(|row| row.battle_pet);
+    let Some((creature, display)) = pet else {
+        return Ok(0);
+    };
+    state.push(Val::Num(f64::from(creature)));
+    state.push(Val::Num(f64::from(display)));
+    Ok(2)
 }
 
 fn item_key(state: &mut LuaState, item: i32, level: i32) -> Val {
@@ -166,4 +187,27 @@ fn replicate_details_follow_scan_row_order() {
         assert(C_AuctionHouse.GetReplicateItemLink(0) == nil)
         assert(C_AuctionHouse.GetReplicateItemTimeLeft(0) == 0)
     "#).unwrap();
+}
+
+#[cfg(test)]
+#[test]
+fn replicate_battle_pet_info_follows_scan_rows() {
+    crate::lua_api::WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        A_Admin.ClearAuctionReplicateItems()
+        A_Admin.AddAuctionReplicateItem("First Pet",134400,1,3,true,25,"Pet Level",nil,1,101,501)
+        A_Admin.AddAuctionReplicateItem("Second Pet",134401,1,3,true,25,"Pet Level",nil,2,102,502)
+        A_Admin.AddAuctionReplicateItem("Plain Item",134402,1,3,true,70,"Item Level")
+        local creature,display = C_AuctionHouse.GetReplicateItemBattlePetInfo(0)
+        assert(creature == 101 and display == 501)
+        creature,display = C_AuctionHouse.GetReplicateItemBattlePetInfo(1)
+        assert(creature == 102 and display == 502)
+        assert(select('#', C_AuctionHouse.GetReplicateItemBattlePetInfo(2)) == 0)
+        A_Admin.ClearAuctionReplicateItems()
+        assert(select('#', C_AuctionHouse.GetReplicateItemBattlePetInfo(0)) == 0)
+    "#,
+        )
+        .unwrap();
 }

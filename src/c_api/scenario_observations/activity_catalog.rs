@@ -3,11 +3,12 @@ use super::{borrow_state, borrow_state_mut, create_string, numbers, read_input, 
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Default, serde::Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct ActivityCatalog {
+    cancelable_auction_ids: BTreeSet<i32>,
     mythic_reward_levels: BTreeMap<u32, RewardLevels>,
     mythic_reward_increases: BTreeMap<u32, RewardIncrease>,
     jailers_tower_type_names: BTreeMap<u32, String>,
@@ -52,6 +53,12 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         "C_WeeklyRewards",
         &[("GetNextMythicPlusIncrease", reward_increase)],
     )?;
+    // Retail and Forever AuctionHouseDocumentation.lua:45.
+    register_methods(
+        state,
+        "C_AuctionHouse",
+        &[("CanCancelAuction", can_cancel_auction)],
+    )?;
     register_instance_catalog(state)
 }
 
@@ -74,6 +81,23 @@ fn register_instance_catalog(state: &mut LuaState) -> LuaResult<()> {
         "C_PlayerInfo",
         &[("GetInstancesUnlockedAtLevel", unlocked_instances)],
     )
+}
+
+fn can_cancel_auction(state: &mut LuaState) -> LuaResult<u32> {
+    let auction = i32::from_stack(state, 1)?;
+    let allowed = {
+        let sim = borrow_state(state)?;
+        sim.scenario_observations
+            .activity_catalog
+            .cancelable_auction_ids
+            .contains(&auction)
+            && sim
+                .auction_owned
+                .iter()
+                .any(|row| row.auction_id == auction)
+    };
+    state.push(Val::Bool(allowed));
+    Ok(1)
 }
 
 fn reward_levels(state: &mut LuaState) -> LuaResult<u32> {
@@ -196,4 +220,26 @@ mod tests {
             assert(select('#', C_PlayerInfo.GetInstancesUnlockedAtLevel(20, false)) == 0)
         "#).unwrap();
     }
+}
+
+#[cfg(test)]
+#[test]
+fn auction_cancellation_permission_follows_existing_owned_rows() {
+    crate::lua_api::WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        A_Admin.ClearOwnedAuctions()
+        A_Admin.AddOwnedAuction(101,501,70,3,90,150,0,2,200)
+        A_Admin.AddOwnedAuction(102,502,80,4,80,180,0,3,300)
+        A_Admin.SetActivityCatalog('{"cancelableAuctionIds":[101,999]}')
+        assert(C_AuctionHouse.CanCancelAuction(101) and not C_AuctionHouse.CanCancelAuction(102))
+        assert(not C_AuctionHouse.CanCancelAuction(999))
+        A_Admin.SetActivityCatalog('{"cancelableAuctionIds":[102]}')
+        assert(not C_AuctionHouse.CanCancelAuction(101) and C_AuctionHouse.CanCancelAuction(102))
+        A_Admin.ClearOwnedAuctions()
+        assert(not C_AuctionHouse.CanCancelAuction(102))
+    "#,
+        )
+        .unwrap();
 }

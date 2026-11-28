@@ -2,7 +2,7 @@
 //! `SimState.auction_browse_results` + `auction_replicate_items`.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::lua_api::state::{AuctionBrowseResult, AuctionReplicateItem, OwnedAuction};
+use wow_ui_sim::lua_api::state::{AuctionBrowseResult, OwnedAuction};
 
 const AQIRITE_ITEM_ID: i32 = 210935;
 const COMMODITY_STATUS_UNKNOWN: i32 = 0;
@@ -179,21 +179,10 @@ fn browse_results_reflect_sim_state_mutation() {
 #[test]
 fn replicate_items_reflect_sim_state_mutation() {
     let env = env();
-    {
-        let mut state = env.state().borrow_mut();
-        state.auction_replicate_items.clear();
-        state.auction_replicate_items.push(AuctionReplicateItem {
-            name: "Custom Stone".into(),
-            texture: 999,
-            count: 3,
-            quality_id: 4,
-            usable: false,
-            level: 50,
-            level_type: "Item Level".into(),
-            item_link: None,
-            time_left: 0,
-        });
-    }
+    env.exec(r#"
+        A_Admin.ClearAuctionReplicateItems()
+        A_Admin.AddAuctionReplicateItem('Custom Stone', 999, 3, 4, false, 50, 'Item Level')
+    "#).unwrap();
     let (name, texture, quality, usable): (String, i32, i32, bool) = env
         .eval(
             r#"

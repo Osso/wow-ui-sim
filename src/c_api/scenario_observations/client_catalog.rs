@@ -1,6 +1,6 @@
 //! Client catalog and display observations with no inferred unlock or availability rules.
-use super::{borrow_state, borrow_state_mut, numbers, read_input, register_methods};
-use crate::lua_bridge::FromStack;
+use super::{borrow_state, borrow_state_mut, create_string, numbers, read_input, register_methods};
+use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use std::collections::BTreeMap;
@@ -9,14 +9,27 @@ use std::collections::BTreeMap;
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct ClientCatalog {
     equipped_artifact_relic_slots: Vec<RelicSlot>,
+    relic_item_level_increases: BTreeMap<u32, u32>,
     top_right_notch_region: NotchRegion,
     profession_spells: BTreeMap<u32, ProfessionSpells>,
+    gamepad_power: BTreeMap<u32, PowerLevel>,
+    current_gamepad_power: PowerLevel,
 }
 
 #[derive(Debug, Default, serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct RelicSlot {
     unlocked: bool,
+    info: Option<RelicInfo>,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct RelicInfo {
+    name: String,
+    icon: u32,
+    slot_type_name: String,
+    link: String,
 }
 
 #[derive(Debug, Default, serde::Deserialize)]
@@ -35,6 +48,18 @@ struct ProfessionSpells {
     by_skill_line: BTreeMap<u32, Vec<u32>>,
 }
 
+// GamePadConstDocumentation.lua, GamePadPowerLevel enumeration, Retail and Forever.
+#[derive(Debug, Default, Clone, Copy, serde::Deserialize)]
+enum PowerLevel {
+    Critical = 0,
+    Low = 1,
+    Medium = 2,
+    High = 3,
+    Wired = 4,
+    #[default]
+    Unknown = 5,
+}
+
 pub(super) fn supply(state: &mut LuaState) -> LuaResult<u32> {
     let catalog = read_input(state)?;
     borrow_state_mut(state)?
@@ -48,7 +73,15 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     register_methods(
         state,
         "C_ArtifactUI",
-        &[("GetEquippedArtifactNumRelicSlots", equipped_relic_slots)],
+        &[
+            ("GetEquippedArtifactNumRelicSlots", equipped_relic_slots),
+            // Retail and Forever ArtifactUIDocumentation.lua:347,392.
+            ("GetEquippedArtifactRelicInfo", equipped_relic_info),
+            (
+                "GetItemLevelIncreaseProvidedByRelic",
+                relic_item_level_increase,
+            ),
+        ],
     )?;
     // Retail and Forever UIManagerDocumentation.lua:34.
     register_methods(
@@ -61,7 +94,9 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         state,
         "C_TradeSkillUI",
         &[("GetProfessionSpells", profession_spells)],
-    )
+    )?;
+    // Retail GamePadDocumentation.lua:198; Forever:207.
+    register_methods(state, "C_GamePad", &[("GetPowerLevel", gamepad_power)])
 }
 
 fn equipped_relic_slots(state: &mut LuaState) -> LuaResult<u32> {
@@ -74,6 +109,42 @@ fn equipped_relic_slots(state: &mut LuaState) -> LuaResult<u32> {
         .filter(|slot| !only_unlocked || slot.unlocked)
         .count();
     state.push(Val::Num(count as f64));
+    Ok(1)
+}
+
+fn equipped_relic_info(state: &mut LuaState) -> LuaResult<u32> {
+    let index = u32::from_stack(state, 1)?;
+    let info = borrow_state(state)?
+        .scenario_observations
+        .client_catalog
+        .equipped_artifact_relic_slots
+        .get(index.wrapping_sub(1) as usize)
+        .and_then(|slot| slot.info.clone());
+    let Some(info) = info else { return Ok(0) };
+    let name = create_string(state, &info.name);
+    let slot_type = create_string(state, &info.slot_type_name);
+    let link = create_string(state, &info.link);
+    state.push(name);
+    state.push(Val::Num(f64::from(info.icon)));
+    state.push(slot_type);
+    state.push(link);
+    Ok(4)
+}
+
+fn relic_item_level_increase(state: &mut LuaState) -> LuaResult<u32> {
+    let Some(item) = crate::c_api::item_spell::parse_item_id_key(state, stack_val(state, 1)) else {
+        return Ok(0);
+    };
+    let increase = borrow_state(state)?
+        .scenario_observations
+        .client_catalog
+        .relic_item_level_increases
+        .get(&item)
+        .copied();
+    let Some(increase) = increase else {
+        return Ok(0);
+    };
+    state.push(Val::Num(f64::from(increase)));
     Ok(1)
 }
 
@@ -134,5 +205,59 @@ fn client_catalog_projects_distinct_slots_geometry_and_spells() {
         l,r,t,b = C_UI.GetTopRightNotchSafeRegion()
         assert(l == 0 and r == 0 and t == 0 and b == 0)
         assert(#C_TradeSkillUI.GetProfessionSpells(100) == 0)
+    "#).unwrap();
+}
+
+#[cfg(test)]
+#[test]
+fn relic_info_and_item_level_increases_project_supplied_catalog() {
+    crate::lua_api::WowLuaEnv::new().unwrap().exec(r#"
+        A_Admin.SetClientCatalog('{"equippedArtifactRelicSlots":[{"unlocked":true,"info":{"name":"First Relic","icon":134400,"slotTypeName":"Holy","link":"|Hitem:139249|h[First Relic]|h"}},{"unlocked":true,"info":{"name":"Second Relic","icon":134401,"slotTypeName":"Fire","link":"|Hitem:139250|h[Second Relic]|h"}},{"unlocked":false}],"relicItemLevelIncreases":{"139249":20,"139250":32}}')
+        local name,icon,kind,link = C_ArtifactUI.GetEquippedArtifactRelicInfo(1)
+        assert(name == 'First Relic' and icon == 134400 and kind == 'Holy' and link == '|Hitem:139249|h[First Relic]|h')
+        assert(C_ArtifactUI.GetItemLevelIncreaseProvidedByRelic(link) == 20)
+        name,icon,kind,link = C_ArtifactUI.GetEquippedArtifactRelicInfo(2)
+        assert(name == 'Second Relic' and icon == 134401 and kind == 'Fire' and link == '|Hitem:139250|h[Second Relic]|h')
+        assert(C_ArtifactUI.GetItemLevelIncreaseProvidedByRelic(139250) == 32)
+        assert(select('#', C_ArtifactUI.GetEquippedArtifactRelicInfo(3)) == 0)
+        A_Admin.SetClientCatalog('{}')
+        assert(select('#', C_ArtifactUI.GetEquippedArtifactRelicInfo(1)) == 0)
+        assert(select('#', C_ArtifactUI.GetItemLevelIncreaseProvidedByRelic(139250)) == 0)
+    "#).unwrap();
+}
+
+fn gamepad_power(state: &mut LuaState) -> LuaResult<u32> {
+    let device = Option::<u32>::from_stack(state, 1)?;
+    let power = {
+        let sim = borrow_state(state)?;
+        let catalog = &sim.scenario_observations.client_catalog;
+        match device {
+            Some(device) => catalog
+                .gamepad_power
+                .get(&device)
+                .copied()
+                .unwrap_or_default(),
+            None => catalog.current_gamepad_power,
+        }
+    };
+    state.push(Val::Num(power as u32 as f64));
+    Ok(1)
+}
+
+#[cfg(test)]
+#[test]
+fn gamepad_power_queries_distinguish_device_and_current_observations() {
+    crate::lua_api::WowLuaEnv::new().unwrap().exec(r#"
+        A_Admin.SetClientCatalog('{"gamepadPower":{"1":"Low","2":"Wired"},"currentGamepadPower":"High"}')
+        assert(C_GamePad.GetPowerLevel(1) == Enum.GamePadPowerLevel.Low)
+        assert(C_GamePad.GetPowerLevel(2) == Enum.GamePadPowerLevel.Wired)
+        assert(C_GamePad.GetPowerLevel() == Enum.GamePadPowerLevel.High)
+        A_Admin.SetClientCatalog('{"gamepadPower":{"1":"Critical","2":"Medium"},"currentGamepadPower":"Low"}')
+        assert(C_GamePad.GetPowerLevel(1) == Enum.GamePadPowerLevel.Critical)
+        assert(C_GamePad.GetPowerLevel(2) == Enum.GamePadPowerLevel.Medium)
+        assert(C_GamePad.GetPowerLevel(nil) == Enum.GamePadPowerLevel.Low)
+        A_Admin.SetClientCatalog('{}')
+        assert(C_GamePad.GetPowerLevel() == Enum.GamePadPowerLevel.Unknown)
+        assert(C_GamePad.GetPowerLevel(1) == Enum.GamePadPowerLevel.Unknown)
     "#).unwrap();
 }

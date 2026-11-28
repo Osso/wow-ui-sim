@@ -16,7 +16,6 @@ C_AddOnProfiler.GetTicksPerSecond # not-yet
 C_AddOnProfiler.MeasureCall # not-yet
 C_AddOns.DoesAddOnHaveLoadError # not-yet
 C_AddOns.GetAddOnInterfaceVersion # not-yet
-C_AddOns.GetAddOnOptionalDependencies # not-yet
 C_AddOns.ResetDisabledAddOns # not-yet
 C_AreaPoiInfo.GetDragonridingRacesForMap # not-yet
 C_AreaPoiInfo.IsAreaPOITimed # not-yet
@@ -24,16 +23,12 @@ C_ArtifactUI.CanApplyArtifactRelic # not-yet
 C_ArtifactUI.CanApplyRelicItemIDToEquippedArtifactSlot # not-yet
 C_ArtifactUI.ClearForgeCamera # intentionally-unsupported: 3D camera/model
 C_ArtifactUI.GetEquippedArtifactArtInfo # not-yet
-C_ArtifactUI.GetEquippedArtifactRelicInfo # not-yet
-C_ArtifactUI.GetItemLevelIncreaseProvidedByRelic # not-yet
 C_ArtifactUI.GetRespecArtifactArtInfo # not-yet
 C_ArtifactUI.GetRespecArtifactInfo # not-yet
 C_ArtifactUI.GetRespecCost # not-yet
 C_ArtifactUI.IsArtifactItem # not-yet
 C_ArtifactUI.SetForgeCamera # intentionally-unsupported: 3D camera/model
-C_AuctionHouse.CanCancelAuction # not-yet
 C_AuctionHouse.GetItemKeySampleLink # not-yet
-C_AuctionHouse.GetReplicateItemBattlePetInfo # not-yet
 C_AuctionHouse.ReplicateItems # not-yet
 C_AuctionHouse.SearchForItemKeys # not-yet
 C_AuraContainerUtil.ProcessCustomAuraButtonCasterNameOptions # not-yet
@@ -380,7 +375,6 @@ C_ContentTracking.GetEncounterTrackingInfo # not-yet
 C_ContentTracking.GetNextWaypointForTrackable # not-yet
 C_ContentTracking.GetObjectiveText # not-yet
 C_ContentTracking.GetTitle # not-yet
-C_ContentTracking.GetVendorTrackingInfo # not-yet
 C_ContentTracking.GetWaypointText # not-yet
 C_ContentTracking.IsNavigable # not-yet
 C_ContentTracking.IsTrackable # not-yet
@@ -489,7 +483,6 @@ C_GamePad.GetAllDeviceIDs # not-yet
 C_GamePad.GetConfig # not-yet
 C_GamePad.GetDeviceRawState # not-yet
 C_GamePad.GetLedColor # not-yet
-C_GamePad.GetPowerLevel # not-yet
 C_GamePad.SetConfig # not-yet
 C_GamePad.SetLedColor # not-yet
 C_GamePad.SetVibration # not-yet
@@ -525,8 +518,6 @@ C_Garrison.GetMaxCypherEquipmentLevel # not-yet
 C_Garrison.GetMissionCompleteEncounters # not-yet
 C_Garrison.GetMissionDeploymentInfo # not-yet
 C_Garrison.GetTalentTreeInfo # not-yet
-C_Garrison.GetTalentTreeResetInfo # not-yet
-C_Garrison.GetTalentTreeTalentPointResearchInfo # not-yet
 C_Garrison.HasAdventures # not-yet
 C_Garrison.IsEnvironmentCountered # not-yet
 C_Garrison.IsFollowerOnCompletedMission # not-yet
@@ -966,7 +957,6 @@ C_PetInfo.PetRename # not-yet
 C_PetJournal.ClearSearchFilter # not-yet
 C_PetJournal.DismissSummonedPet # not-yet
 C_PetJournal.GetNonBattlePetLinkByIndex # not-yet
-C_PetJournal.GetNumPetsInJournal # not-yet
 C_PetJournal.GetPetInfoTableByPetID # not-yet
 C_PetJournal.GetPetInfoTableBySpeciesID # not-yet
 C_PetJournal.GetSearchFilter # not-yet

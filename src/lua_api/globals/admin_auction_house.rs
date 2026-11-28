@@ -206,21 +206,33 @@ pub(super) fn add_auction_replicate_item(state: &mut LuaState) -> LuaResult<u32>
     let level_type = String::from_stack(state, 7)?;
     let item_link = Option::<String>::from_stack(state, 8)?;
     let time_left = Option::<u32>::from_stack(state, 9)?.unwrap_or_default();
-
-    borrow_state_mut(state)?
-        .auction_replicate_items
-        .push(AuctionReplicateItem {
-            name,
-            texture,
-            count,
-            quality_id,
-            usable,
-            level,
-            level_type,
-            item_link,
-            time_left,
-        });
+    let battle_pet = replicate_battle_pet(state)?;
+    let row = AuctionReplicateItem {
+        name,
+        texture,
+        count,
+        quality_id,
+        usable,
+        level,
+        level_type,
+        item_link,
+        time_left,
+        battle_pet,
+    };
+    borrow_state_mut(state)?.auction_replicate_items.push(row);
     Ok(0)
+}
+
+fn replicate_battle_pet(state: &mut LuaState) -> LuaResult<Option<(u32, u32)>> {
+    let creature = Option::<u32>::from_stack(state, 10)?;
+    let display = Option::<u32>::from_stack(state, 11)?;
+    match (creature, display) {
+        (Some(creature), Some(display)) => Ok(Some((creature, display))),
+        (None, None) => Ok(None),
+        _ => Err(rilua::runtime_error(
+            "replicate battle pet requires creature and display IDs",
+        )),
+    }
 }
 
 pub(super) fn clear_auction_replicate_items(state: &mut LuaState) -> LuaResult<u32> {
