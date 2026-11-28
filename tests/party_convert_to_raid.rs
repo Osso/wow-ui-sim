@@ -2,6 +2,7 @@
 
 use crate::common::blizzard_addon_harness::with_blizzard_addon_closure;
 use wow_ui_sim::client_profile::{self, ClientProfile};
+use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::PartyMember;
 
 fn consumer_source() -> &'static str {
@@ -36,23 +37,30 @@ fn party_member() -> PartyMember {
     }
 }
 
+fn assert_consumer_source(env: &WowLuaEnv) {
+    let source: String = env
+        .eval("return debug.getinfo(UnitPopupConvertToRaidButtonMixin.OnClick, 'S').source")
+        .unwrap();
+    assert!(
+        source.contains(consumer_source()),
+        "unexpected UnitPopup source: {source}"
+    );
+}
+
+fn seed_party(env: &WowLuaEnv) {
+    let mut sim = env.state().borrow_mut();
+    sim.party_group_active = true;
+    sim.party_members = vec![party_member()];
+    sim.party_is_raid = Some(false);
+}
+
 #[test]
 fn original_unit_popup_convert_to_raid_updates_group_readers() {
-    with_blizzard_addon_closure(&["Blizzard_UnitPopup"], &[], |env, loaded| {
+    let roots = ["Blizzard_FrameXMLUtil", "Blizzard_UnitPopup"];
+    with_blizzard_addon_closure(&roots, &[], |env, loaded| {
         assert!(loaded.iter().any(|addon| addon == "Blizzard_UnitPopup"));
-        let source: String = env
-            .eval("return debug.getinfo(UnitPopupConvertToRaidButtonMixin.OnClick, 'S').source")
-            .unwrap();
-        assert!(
-            source.contains(consumer_source()),
-            "unexpected UnitPopup source: {source}"
-        );
-        {
-            let mut sim = env.state().borrow_mut();
-            sim.party_group_active = true;
-            sim.party_members = vec![party_member()];
-            sim.party_is_raid = Some(false);
-        }
+        assert_consumer_source(env);
+        seed_party(env);
         env.exec(
             r##"
             assert(not IsInRaid())

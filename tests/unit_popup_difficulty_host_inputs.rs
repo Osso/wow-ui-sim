@@ -19,7 +19,9 @@ assert(observedForce == nil, "omitted state preserves the static difficulty beha
 
 #[test]
 fn unit_popup_difficulty_tracks_supplied_dynamic_instance_state() {
-    with_blizzard_addon_closure(&["Blizzard_UnitPopup"], &[], |env, loaded| {
+    // FrameXMLUtil is an eager game addon, not a declared UnitPopup TOC dependency.
+    let roots = ["Blizzard_FrameXMLUtil", "Blizzard_UnitPopup"];
+    with_blizzard_addon_closure(&roots, &[], |env, loaded| {
         assert!(loaded.iter().any(|addon| addon == "Blizzard_UnitPopup"));
         env.exec(DIFFICULTY_CASES)
             .expect("original UnitPopup difficulty consumer should use supplied instance state");
