@@ -575,6 +575,7 @@ fn apply_feature_model_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn apply_feature_ui_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     temporary::trade_skill_ui_fallbacks::apply_bootstrap(lua)?;
     temporary::transmog_util_defaults::apply_bootstrap(lua)?;
     temporary::campaign_covenant_defaults::apply_bootstrap(lua)?;

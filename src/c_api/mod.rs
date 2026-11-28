@@ -370,6 +370,8 @@ mod forever_outfits;
 pub mod forever_startup;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod guild_achievements;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod guild_trade_skills;
 pub(crate) mod level_link;
 mod lfr_availability;
 pub mod perks_activities;
@@ -804,6 +806,8 @@ fn register_world_utility_tables(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_runtime_utility_tables(state: &mut LuaState) -> LuaResult<()> {
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    guild_trade_skills::register(state)?;
     c_garrison_damage_classes::register(state)?;
     #[cfg(feature = "garrison-host-inputs")]
     {

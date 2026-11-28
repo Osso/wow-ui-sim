@@ -1450,7 +1450,6 @@ C_TradeSkillUI.GetSalvagableItemIDs # not-yet
 C_TradeSkillUI.GetSkillLineForGear # not-yet
 C_TradeSkillUI.HasFavoriteOrderRecipes # not-yet
 C_TradeSkillUI.IsEnchantTargetValid # not-yet
-C_TradeSkillUI.IsGuildTradeSkillsEnabled # not-yet: temporary Lua workaround
 C_TradeSkillUI.IsNearProfessionSpellFocus # not-yet
 C_TradeSkillUI.IsOriginalCraftRecipeLearned # not-yet
 C_TradeSkillUI.IsRecipeInBaseSkillLine # not-yet

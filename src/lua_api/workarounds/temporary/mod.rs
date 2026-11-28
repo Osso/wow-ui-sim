@@ -285,6 +285,7 @@ pub(crate) mod tooltip_nineslice_surface;
 pub(crate) mod tracking_namespace_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod trade_info_defaults;
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod trade_skill_ui_fallbacks;
 pub(crate) mod transmog_outfit_slot_defaults;
 pub(crate) mod transmog_sets_defaults;

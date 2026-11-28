@@ -56,6 +56,10 @@ local name, rank = GetGuildInfo("player")
 -- name="Knights of the Ebon Blade", rank="Champion"
 ```
 
+### A_Admin.SetGuildTradeSkillsEnabled(enabled)
+
+Retail and Forever: accepts a boolean and supplies `C_TradeSkillUI.IsGuildTradeSkillsEnabled`. The default is false until supplied. The original Communities guild roster menu includes its Profession option only when enabled. This observation does not supply profession roster data or emit a native service event. See [guild trade-skill availability](../specs/guild-trade-skill-availability.md).
+
 ### A_Admin.SetGuildPerks(spellID, level, ...)
 
 Supplies the ordered guild-perk list used by the Retail and WoW Forever Communities Guild Perks panel. Pass one or more `(spellID, level)` pairs; call with no arguments to clear the list. `GetGuildPerkInfo(index)` resolves the supplied spell name and icon from the spell catalog and returns the spell ID. The perk list starts empty until the host supplies it.
