@@ -1185,11 +1185,57 @@ fn test_get_calendar_time_from_microsecond_epoch_is_bounded() {
         )
         .unwrap();
 
-    assert_eq!(year, 2026);
-    assert_eq!(month, 4);
-    assert!((14..=43).contains(&day));
-    assert!((0..24).contains(&hour));
-    assert!((0..60).contains(&minute));
+    if cfg!(any(feature = "client-retail", feature = "client-wowforever")) {
+        assert_eq!((year, month, day, hour, minute), (2023, 11, 14, 22, 19));
+    } else {
+        assert_eq!(year, 2026);
+        assert_eq!(month, 4);
+        assert!((14..=43).contains(&day));
+        assert!((0..24).contains(&hour));
+        assert!((0..60).contains(&minute));
+    }
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_club_finder_application_expiration_uses_supplied_server_time() {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape(
+        &["Blizzard_Communities"],
+        &[],
+        |env, loaded| {
+            assert!(loaded.iter().any(|name| name == "Blizzard_Communities"));
+            let days: (i32, i32) = env.eval(r#"
+                local applicationTime = 1700000000
+                A_Admin.SetDateAndTimeObservation(1700086400, 0)
+                local first = ClubFinderGetClubApplicationExpirationTime(applicationTime)
+                A_Admin.SetDateAndTimeObservation(1700259200, 0)
+                return first, ClubFinderGetClubApplicationExpirationTime(applicationTime)
+            "#).expect("original Club Finder expiration calculation");
+            assert_eq!(days, (6, 4));
+        },
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn supplied_epoch_offset_and_civil_arithmetic_cross_months_and_years() {
+    env().exec(r#"
+        A_Admin.SetDateAndTimeObservation(0, 120)
+        local date = C_DateAndTime.GetCalendarTimeFromEpoch(1700000360000000)
+        assert(date.year == 2023 and date.month == 11 and date.monthDay == 15)
+        assert(date.hour == 0 and date.minute == 19 and date.weekday == 4)
+        local base = {year=2024, month=3, monthDay=1, weekday=6, hour=0, minute=0}
+        local previous = C_DateAndTime.AdjustTimeByMinutes(base, -1)
+        assert(previous.year == 2024 and previous.month == 2 and previous.monthDay == 29)
+        assert(previous.hour == 23 and previous.minute == 59 and previous.weekday == 5)
+        local yearEnd = {year=2024, month=12, monthDay=31, weekday=3, hour=12, minute=3}
+        local next = C_DateAndTime.AdjustTimeByDays(yearEnd, 1)
+        assert(next.year == 2025 and next.month == 1 and next.monthDay == 1)
+        assert(next.hour == 12 and next.minute == 3 and next.weekday == 4)
+        A_Admin.SetDateAndTimeObservation(0, -60)
+        local earlier = C_DateAndTime.GetCalendarTimeFromEpoch(1700000360000000)
+        assert(earlier.monthDay == 14 and earlier.hour == 21 and earlier.minute == 19)
+    "#).expect("calendar arithmetic uses supplied offset and Gregorian boundaries");
 }
 
 #[test]
