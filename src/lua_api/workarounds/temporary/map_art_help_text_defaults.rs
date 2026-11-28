@@ -1,11 +1,15 @@
 //! Temporary `C_Map.GetMapArtHelpTextPosition` default.
 //!
-//! Per-map help-text positions are not modeled: the exported UiMapArt,
-//! UiMapArtStyleLayer and UiMapArtTile tables carry no position column. Replace
-//! this when a map-art help-position source exists.
+//! Retail and Forever use profile-specific generated UiMap records in
+//! `c_api::c_map`. Keep the historical default for other profiles except Wrath.
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Wrath
+            | crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         return Ok(());
     }
     lua.exec(

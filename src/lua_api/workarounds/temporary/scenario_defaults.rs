@@ -1,8 +1,7 @@
 //! Temporary `C_Scenario` not-in-scenario defaults.
 //!
-//! Scenario participation state is not modeled yet. Objective tracker callers
-//! expect numeric zero counts rather than nils when the player is not in a
-//! scenario, so keep that compatibility shape explicit here.
+//! Retail and Forever use `c_api::c_scenario_info`. Preserve the not-in-scenario
+//! compatibility shape for other profiles.
 
 const SCENARIO_DEFAULTS_LUA: &str = r#"
 C_Scenario = C_Scenario or __wow_namespace()
@@ -27,7 +26,13 @@ end)
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    lua.exec(SCENARIO_DEFAULTS_LUA)?;
+    if !matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        lua.exec(SCENARIO_DEFAULTS_LUA)?;
+    }
     Ok(())
 }
 
