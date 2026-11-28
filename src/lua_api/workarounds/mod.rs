@@ -439,20 +439,17 @@ fn apply_core_foundation_state_defaults(lua: &mut rilua::Lua) -> crate::Result<(
 }
 
 fn apply_core_dispatcher_and_format_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     apply_dispatcher_and_date_defaults(lua)?;
     apply_format_and_game_defaults(lua)?;
     apply_inventory_and_spell_defaults(lua)
 }
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn apply_dispatcher_and_date_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     temporary::dispatcher_callback_defaults::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     temporary::dispatcher_surface::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    temporary::date_and_time_defaults::apply_bootstrap(lua)?;
-    Ok(())
+    temporary::date_and_time_defaults::apply_bootstrap(lua)
 }
 
 fn apply_format_and_game_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
