@@ -21,6 +21,44 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     )
 }
 
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn register_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function("SetItemSetBonuses", set_item_set_bonuses)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn supplied_id(value: Val) -> LuaResult<i32> {
+    validate_supplied_relation_id(value, "SetItemSetBonuses: expected numeric ID")?
+        .filter(|id| *id > 0)
+        .ok_or_else(|| rilua::runtime_error("SetItemSetBonuses: expected positive integer ID"))
+}
+
+#[cfg(feature = "client-wowforever")]
+fn read_supplied_spells(state: &LuaState) -> LuaResult<Vec<i32>> {
+    let Val::Table(table) = stack_val(state, 3) else {
+        return Err(rilua::runtime_error(
+            "SetItemSetBonuses: expected spell ID array",
+        ));
+    };
+    let table = state.gc.tables.get(table).expect("live Lua table");
+    (1..=table.array_len())
+        .map(|index| supplied_id(table.get(Val::Num(index as f64), &state.gc.string_arena)))
+        .collect()
+}
+
+#[cfg(feature = "client-wowforever")]
+fn set_item_set_bonuses(state: &mut LuaState) -> LuaResult<u32> {
+    let spec = supplied_id(stack_val(state, 1))?;
+    let item = supplied_id(stack_val(state, 2))?;
+    let spells = read_supplied_spells(state)?;
+    crate::lua_api::methods::borrow_state_mut(state)?
+        .item_set_bonuses
+        .insert((spec, item), spells);
+    Ok(0)
+}
+
 fn get_set_bonuses(state: &mut LuaState) -> LuaResult<u32> {
     // Authenticate both originals before parsing either; wrappers stay on the stack.
     let spec_argument = unwrap_secret(state, stack_val(state, 1))?;

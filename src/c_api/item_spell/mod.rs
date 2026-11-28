@@ -61,7 +61,8 @@ pub(crate) fn register_item_and_spell_surfaces(state: &mut LuaState) -> LuaResul
     super::item_overlay::register(state)?;
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     super::item_stats::register(state)?;
-    #[cfg(feature = "retail-12-0-0")]
+    // Forever 70707 ItemDocumentation.lua:1108.
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     super::item_set_bonuses::register(state)?;
     c_container::register_c_item_upgrade(state)?;
     super::item_upgrade_eligibility::register(state)?;

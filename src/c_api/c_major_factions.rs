@@ -38,7 +38,12 @@ use rilua::{LuaResult, Val};
 
 pub(crate) fn register_c_major_factions_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_MajorFactions")?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    // Forever 70707 MajorFactionsDocumentation.lua:70 has the same structure.
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         table_set_rust_fn_static(
             state,
             ns,

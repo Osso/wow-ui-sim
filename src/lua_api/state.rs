@@ -233,7 +233,7 @@ macro_rules! build_empty_sim_state {
             chat_edit_open_state: None,
             #[cfg(feature = "retail-12-0-7")]
             host_chat_inputs: crate::lua_api::host_chat_inputs::HostChatInputs::default(),
-            #[cfg(feature = "retail-12-0-7")]
+            #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
             performance_inputs: crate::lua_api::performance_inputs::PerformanceInputs::default(),
             #[cfg(feature = "retail-12-0-7")]
             url_texture_inputs: crate::c_api::url_texture_inputs::UrlTextureInputs::default(),
@@ -255,7 +255,7 @@ macro_rules! build_empty_sim_state {
             item_level_color_condition_24: None,
             #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             item_stats: crate::c_api::ItemStatsState::default(),
-            #[cfg(feature = "retail-12-0-0")]
+            #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             item_set_bonuses: crate::c_api::ItemSetBonuses::default(),
             #[cfg(feature = "retail-12-0-0")]
             ping_texture_kits: crate::c_api::PingTextureKits::default(),

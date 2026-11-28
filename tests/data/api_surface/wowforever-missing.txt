@@ -804,7 +804,6 @@ C_Item.GetItemUniqueness # not-yet
 C_Item.GetItemUniquenessByID # not-yet
 C_Item.GetItemUpgradeInfo # not-yet
 C_Item.GetLimitedCurrencyItemInfo # not-yet
-C_Item.GetSetBonusesForSpecializationByItemID # not-yet
 C_Item.IsAnimaItemByID # not-yet
 C_Item.IsArtifactPowerItem # not-yet
 C_Item.IsDressableItemByID # not-yet
@@ -917,7 +916,6 @@ C_Macro.SetMacroExecuteLineCallback # not-yet
 C_Mail.GetCraftingOrderMailInfo # not-yet
 C_Mail.IsCommandPending # not-yet
 C_MajorFactions.GetMajorFactionProgressionInfo # not-yet
-C_MajorFactions.GetMajorFactionRenownInfo # not-yet
 C_MajorFactions.GetTotalReputationForRenownLevel # not-yet
 C_MajorFactions.IsWeeklyRenownCapped # not-yet
 C_Map.GetAreaInfo # not-yet: temporary Lua workaround
@@ -1340,7 +1338,6 @@ C_Spell.GetAuraStatChanges # not-yet
 C_Spell.GetDeadlyDebuffInfo # not-yet
 C_Spell.GetItemModifiedAppearancesApplied # not-yet
 C_Spell.GetLastCategoryCooldownSource # not-yet
-C_Spell.GetMawPowerLinkBySpellID # not-yet
 C_Spell.GetSpellAutoCast # not-yet
 C_Spell.GetSpellDescriptionForItemLocation # not-yet
 C_Spell.GetSpellLossOfControlCooldownDuration # not-yet
@@ -1674,7 +1671,6 @@ GetDefaultAbbreviationBreakpoints # not-yet
 GetDifficultyInfo # not-yet: temporary Lua workaround
 GetDownloadedPercentage # not-yet: temporary Lua workaround
 GetErrorCallstackHeight # not-yet: temporary Lua workaround
-GetEventCPUUsage # not-yet: temporary Lua workaround
 GetEventTime # not-yet
 GetEvictionTimeRemaining # not-yet
 GetExpansionDisplayInfo # not-yet: temporary Lua workaround
@@ -1682,7 +1678,6 @@ GetExpansionForLevel # not-yet
 GetFileIDFromPath # not-yet
 GetFileStreamingStatus # not-yet: temporary Lua workaround
 GetFrameCPUUsage # not-yet: temporary Lua workaround
-GetFunctionCPUUsage # not-yet: temporary Lua workaround
 GetGameMessageInfo # not-yet
 GetGlancingBlowChance # not-yet
 GetGlancingBlowPenalty # not-yet
@@ -1707,7 +1702,6 @@ GetRuneCooldown # not-yet
 GetRuneCount # not-yet
 GetScreenDPIScale # not-yet: temporary Lua workaround
 GetScriptBucketThrottleLimits # not-yet
-GetScriptCPUUsage # not-yet: temporary Lua workaround
 GetSecondsUntilParentalControlsKick # not-yet
 GetSourceLocation # not-yet
 GetTaxiBenchmarkMode # not-yet

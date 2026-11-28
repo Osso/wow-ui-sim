@@ -4,6 +4,82 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
+fn renown_info_reads_distinct_faction_levels() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        A_Admin.SetMajorFactionRenown(2507, 4, 20)
+        A_Admin.SetMajorFactionRenown(2508, 9, 20)
+        assert(C_MajorFactions.GetMajorFactionRenownInfo(2507).renownLevel == 4)
+        assert(C_MajorFactions.GetMajorFactionRenownInfo(2508).renownLevel == 9)
+        A_Admin.SetMajorFactionRenown(2507, 11, 20)
+        assert(C_MajorFactions.GetMajorFactionRenownInfo(2507).renownLevel == 11)
+    "#).unwrap();
+}
+
+#[test]
+fn profiling_event_cpu_reads_supplied_snapshots() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        A_Admin.SetProfilingSnapshot(12.5, 7, 3.25, 2, 9.75)
+        local time, count = GetEventCPUUsage()
+        assert(time == 12.5 and count == 7)
+        A_Admin.SetProfilingSnapshot(13.5, 10, 4.25, 3, 15.75)
+        time, count = GetEventCPUUsage()
+        assert(time == 13.5 and count == 10)
+    "#).unwrap();
+}
+
+#[test]
+fn profiling_function_cpu_reads_supplied_snapshots() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        A_Admin.SetProfilingSnapshot(12.5, 7, 3.25, 2, 9.75)
+        local time, count = GetFunctionCPUUsage()
+        assert(time == 3.25 and count == 2)
+        A_Admin.SetProfilingSnapshot(13.5, 10, 4.25, 3, 15.75)
+        time, count = GetFunctionCPUUsage()
+        assert(time == 4.25 and count == 3)
+    "#).unwrap();
+}
+
+#[test]
+fn profiling_script_cpu_reads_supplied_snapshots() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        A_Admin.SetProfilingSnapshot(12.5, 7, 3.25, 2, 9.75)
+        assert(GetScriptCPUUsage() == 9.75)
+        A_Admin.SetProfilingSnapshot(13.5, 10, 4.25, 3, 15.75)
+        assert(GetScriptCPUUsage() == 15.75)
+    "#).unwrap();
+}
+
+#[test]
+fn item_set_bonus_query_reads_distinct_supplied_relations() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        A_Admin.SetItemSetBonuses(70, 25, {111, 222})
+        A_Admin.SetItemSetBonuses(70, 36, {333})
+        local a = C_Item.GetSetBonusesForSpecializationByItemID(70, 25)
+        local b = C_Item.GetSetBonusesForSpecializationByItemID(70, 36)
+        assert(#a == 2 and a[1] == 111 and a[2] == 222)
+        assert(#b == 1 and b[1] == 333)
+        assert(C_Item.GetSetBonusesForSpecializationByItemID(71, 25) == nil)
+    "#).unwrap();
+}
+
+#[test]
+fn maw_power_link_reads_distinct_supplied_spell_ids() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        A_Admin.SetMawPowerLink(123, '|Hspell:123|h[One]|h')
+        A_Admin.SetMawPowerLink(567, '|Hspell:567|h[Two]|h')
+        assert(C_Spell.GetMawPowerLinkBySpellID(123) == '|Hspell:123|h[One]|h')
+        assert(C_Spell.GetMawPowerLinkBySpellID(567) == '|Hspell:567|h[Two]|h')
+        assert(C_Spell.GetMawPowerLinkBySpellID(890) == nil)
+    "#).unwrap();
+}
+
+#[test]
 fn chat_messaging_lockdown_reads_supplied_boolean() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(r#"

@@ -38,7 +38,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetMawPowerRarityInfoBySpellID",
         get_maw_power_rarity_info_by_spell_id,
     )?;
-    #[cfg(feature = "retail-12-0-5")]
+    // Forever 70707 SpellDocumentation.lua:172.
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
         namespace,
@@ -97,7 +98,31 @@ fn get_maw_power_rarity_info_by_spell_id(state: &mut LuaState) -> LuaResult<u32>
     Ok(2)
 }
 
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn register_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function("SetMawPowerLink", set_maw_power_link)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn set_maw_power_link(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::{FromStack, stack_val};
+    let id = super::helpers::validate_supplied_relation_id(
+        stack_val(state, 1),
+        "SetMawPowerLink: expected spell ID",
+    )?
+    .filter(|id| *id > 0)
+    .ok_or_else(|| rilua::runtime_error("SetMawPowerLink: expected positive integer spell ID"))?;
+    let link = String::from_stack(state, 2)?;
+    crate::lua_api::methods::borrow_state_mut(state)?
+        .maw_powers
+        .links
+        .insert(id as u32, link);
+    Ok(0)
+}
+
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 fn get_maw_power_link_by_spell_id(state: &mut LuaState) -> LuaResult<u32> {
     let link = match super::c_spell::read_public_spell_identifier_at(
         state,

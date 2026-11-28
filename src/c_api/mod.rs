@@ -600,9 +600,9 @@ pub(crate) mod item_stats;
 pub mod item_upgrade_eligibility;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub use item_stats::ItemStatsState;
-#[cfg(feature = "retail-12-0-0")]
-mod item_set_bonuses;
-#[cfg(feature = "retail-12-0-0")]
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+pub(crate) mod item_set_bonuses;
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub use item_set_bonuses::ItemSetBonuses;
 #[cfg(feature = "retail-12-0-0")]
 mod c_ping_cooldown;

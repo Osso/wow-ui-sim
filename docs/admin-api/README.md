@@ -14,6 +14,8 @@ The `A_Admin` namespace provides administrative functions for controlling simula
 - Forever chat restriction: `A_Admin.SetChatMessagingLockdown(restricted)` supplies an explicit boolean for `C_ChatInfo.InChatMessagingLockdown()`. Default false; no event or native restriction inference. See [chat messaging lockdown](../specs/chat-messaging-lockdown.md).
 - Forever active event season: `A_Admin.SetActiveTimerunningSeasonID(id)` supplies a nonnegative signed-32-bit ID, independently of the player's timerunning season. Default 0. See [active timerunning season](../specs/active-timerunning-season.md).
 - Forever item stats: `A_Admin.SetItemStats(link, stats)` replaces the supplied finite numeric stat map for the exact string link. Missing links have no supplied record. See [item stats](../specs/item-stats-supplied.md).
+- Forever set bonuses: `A_Admin.SetItemSetBonuses(specID, itemID, spellIDs)` replaces the ordered list of positive spell IDs for that exact specialization and item pair. See [item set bonuses](../specs/item-set-bonuses-supplied.md).
+- Forever Maw power links: `A_Admin.SetMawPowerLink(spellID, link)` replaces the supplied link for a spell ID. The catalog starts empty. See [Maw powers](../specs/spell-maw-powers.md).
 - [Forever spell flyouts](../specs/forever-spell-flyouts.md) — SetSpellFlyouts
 - [Beta script policy](beta-script-policy.md) — SetScriptsDisallowedForBeta
 - [Combat](combat.md) — SetInCombat, SetCasting, StopCasting, SetGCD, SetSpellCooldown, SetCombatLogEntries
