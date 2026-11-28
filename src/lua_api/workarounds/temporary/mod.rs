@@ -301,6 +301,10 @@ pub(crate) mod trade_info_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod trade_skill_ui_fallbacks;
 pub(crate) mod transmog_outfit_slot_defaults;
+#[cfg(any(
+    test,
+    not(any(feature = "client-retail", feature = "client-wowforever"))
+))]
 pub(crate) mod transmog_sets_defaults;
 pub(crate) mod transmog_util_defaults;
 pub(crate) mod ui_frame_manager_defaults;
