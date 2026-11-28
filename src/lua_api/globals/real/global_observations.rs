@@ -25,6 +25,11 @@ pub(crate) struct GlobalObservations {
     tournament_realm: bool,
     special_splash_screen: bool,
     splash_frame_allowed: bool,
+    cpu_bound: Option<bool>,
+    talent_master_in_range: bool,
+    pvp_gear_stat_rules: bool,
+    show_islands_weekly_poi: bool,
+    player_difficulty_change: Option<(bool, bool)>,
     #[cfg(feature = "client-wowforever")]
     platform_handheld: bool,
     #[cfg(feature = "client-wowforever")]
@@ -74,6 +79,16 @@ const QUERIES: &[(&str, RustFn)] = &[
     ("ShouldShowSpecialSplashScreen", special_splash_screen),
     // Retail PlayerScriptDocumentation.lua:1574; Forever PlayerScriptDocumentation.lua:1808.
     ("SplashFrameCanBeShown", splash_frame_allowed),
+    // Retail and Forever ClientDocumentation.lua:53.
+    ("IsCpuBound", cpu_bound),
+    // Retail PlayerScriptDocumentation.lua:121; Forever:130.
+    ("CheckTalentMasterDist", talent_master_in_range),
+    // Retail PlayerScriptDocumentation.lua:578; Forever:699.
+    ("GetPVPGearStatRules", pvp_gear_stat_rules),
+    // Retail PlayerScriptDocumentation.lua:1513; Forever:1747.
+    ("ShouldShowIslandsWeeklyPOI", show_islands_weekly_poi),
+    // Retail and Forever InstanceDocumentation.lua:10.
+    ("CanChangePlayerDifficulty", player_difficulty_change),
     // Forever ClientDocumentation.lua:62.
     #[cfg(feature = "client-wowforever")]
     ("PlatformIsHandheld", platform_is_handheld),
@@ -87,6 +102,46 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
         LuaApiMut::register_function(lua, name, handler)?;
     }
     Ok(())
+}
+
+fn cpu_bound(state: &mut LuaState) -> LuaResult<u32> {
+    let value = borrow_state(state)?.global_observations.cpu_bound;
+    state.push(value.map_or(Val::Nil, Val::Bool));
+    Ok(1)
+}
+
+fn talent_master_in_range(state: &mut LuaState) -> LuaResult<u32> {
+    let value = borrow_state(state)?
+        .global_observations
+        .talent_master_in_range;
+    state.push(Val::Bool(value));
+    Ok(1)
+}
+
+fn pvp_gear_stat_rules(state: &mut LuaState) -> LuaResult<u32> {
+    let value = borrow_state(state)?.global_observations.pvp_gear_stat_rules;
+    state.push(Val::Bool(value));
+    Ok(1)
+}
+
+fn show_islands_weekly_poi(state: &mut LuaState) -> LuaResult<u32> {
+    let value = borrow_state(state)?
+        .global_observations
+        .show_islands_weekly_poi;
+    state.push(Val::Bool(value));
+    Ok(1)
+}
+
+fn player_difficulty_change(state: &mut LuaState) -> LuaResult<u32> {
+    let permission = borrow_state(state)?
+        .global_observations
+        .player_difficulty_change;
+    let Some((allowed, not_on_cooldown)) = permission else {
+        return Ok(0);
+    };
+    state.push(Val::Bool(allowed));
+    state.push(Val::Bool(not_on_cooldown));
+    Ok(2)
 }
 
 #[cfg(feature = "client-wowforever")]

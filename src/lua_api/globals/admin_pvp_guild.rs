@@ -39,6 +39,35 @@ pub(super) fn set_pvp_lifetime_stats(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// Replace the two recent honor snapshots independently of lifetime honor.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(super) fn set_pvp_recent_stats(state: &mut LuaState) -> LuaResult<u32> {
+    let session_honorable = i32::from_stack(state, 1)?;
+    let session_dishonorable = i32::from_stack(state, 2)?;
+    let yesterday_honorable = i32::from_stack(state, 3)?;
+    let yesterday_dishonorable = i32::from_stack(state, 4)?;
+    if [
+        session_honorable,
+        session_dishonorable,
+        yesterday_honorable,
+        yesterday_dishonorable,
+    ]
+    .iter()
+    .any(|count| *count < 0)
+    {
+        return Err(rilua::runtime_error(
+            "SetPVPRecentStats: kill counts must be nonnegative",
+        ));
+    }
+    let mut sim = borrow_state_mut(state)?;
+    let honor = &mut sim.pvp_honor;
+    honor.session_honorable_kills = session_honorable;
+    honor.session_dishonorable_kills = session_dishonorable;
+    honor.yesterday_honorable_kills = yesterday_honorable;
+    honor.yesterday_dishonorable_kills = yesterday_dishonorable;
+    Ok(0)
+}
+
 pub(super) fn set_battlefield_max_id(state: &mut LuaState) -> LuaResult<u32> {
     let max_id = i32::from_stack(state, 1)?;
     borrow_state_mut(state)?.max_battlefield_id = max_id;

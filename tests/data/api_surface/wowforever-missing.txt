@@ -1497,12 +1497,10 @@ C_WowSurvey.OpenSurvey # not-yet
 C_WowSurvey.TriggerSurveyServe # not-yet
 C_WowTokenUI.StartTokenSell # not-yet
 C_XMLUtil.GetTemplates # not-yet
-CanChangePlayerDifficulty # not-yet
 CanUpgradeToCurrentExpansion # not-yet
 CancelPendingEquip # not-yet
 CancelPreloadingMovie # not-yet
 CaseAccentInsensitiveParse # not-yet
-CheckTalentMasterDist # not-yet
 ClearCursorHoveredItem # not-yet: temporary Lua workaround
 ClearOutage # not-yet
 ClearPendingBindConversionItem # not-yet
@@ -1544,9 +1542,6 @@ GetMaximumExpansionLevel # not-yet
 GetMouseButtonName # not-yet
 GetNetIpTypes # not-yet
 GetNumDeclensionSets # not-yet
-GetPVPGearStatRules # not-yet
-GetPVPSessionStats # not-yet
-GetPVPYesterdayStats # not-yet
 GetRealmID # not-yet: temporary Lua workaround
 GetRuneCooldown # not-yet
 GetRuneCount # not-yet
@@ -1564,7 +1559,6 @@ GetUpgradeExpansionLevel # not-yet: temporary Lua workaround
 HasFullControl # not-yet
 Is64BitClient # not-yet
 IsAccountSecured # not-yet: temporary Lua workaround
-IsCpuBound # not-yet
 IsDebugBuild # not-yet
 IsDemonHunterAvailable # not-yet
 IsEuropeanNumbers # not-yet
@@ -1618,7 +1612,6 @@ SetTaxiBenchmarkMode # not-yet
 SetUnitCursorTexture # not-yet
 ShouldDisplayStoryModeTooltipInSocialFrame # not-yet
 ShouldShowExpansionUpgradeBanner # not-yet: temporary Lua workaround
-ShouldShowIslandsWeeklyPOI # not-yet
 SitStandOrDescendStart # not-yet
 StartAttack # not-yet
 Stuck # not-yet
