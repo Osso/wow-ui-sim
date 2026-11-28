@@ -313,3 +313,86 @@ fn map_difficulty_observations_distinguish_map_and_current_selector() {
         assert(CanMapChangeDifficulty(nil))
     "#).unwrap();
 }
+
+#[cfg(test)]
+#[test]
+fn cpu_bound_observation_preserves_unknown() {
+    crate::lua_api::WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        A_Admin.SetGlobalObservations('{"cpuBound":true}')
+        assert(IsCpuBound() == true)
+        A_Admin.SetGlobalObservations('{"cpuBound":false}')
+        assert(IsCpuBound() == false)
+        A_Admin.SetGlobalObservations('{}')
+        assert(select('#', IsCpuBound()) == 1 and IsCpuBound() == nil)
+    "#,
+        )
+        .unwrap();
+}
+
+#[cfg(test)]
+#[test]
+fn talent_master_distance_reads_supplied_result() {
+    crate::lua_api::WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        A_Admin.SetGlobalObservations('{"talentMasterInRange":true}')
+        assert(CheckTalentMasterDist() == true)
+        A_Admin.SetGlobalObservations('{"talentMasterInRange":false}')
+        assert(CheckTalentMasterDist() == false)
+    "#,
+        )
+        .unwrap();
+}
+
+#[cfg(test)]
+#[test]
+fn pvp_gear_stat_rule_reads_supplied_result() {
+    crate::lua_api::WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        A_Admin.SetGlobalObservations('{"pvpGearStatRules":true}')
+        assert(GetPVPGearStatRules() == true)
+        A_Admin.SetGlobalObservations('{"pvpGearStatRules":false}')
+        assert(GetPVPGearStatRules() == false)
+    "#,
+        )
+        .unwrap();
+}
+
+#[cfg(test)]
+#[test]
+fn islands_weekly_poi_reads_supplied_result() {
+    crate::lua_api::WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        A_Admin.SetGlobalObservations('{"showIslandsWeeklyPoi":true}')
+        assert(ShouldShowIslandsWeeklyPOI() == true)
+        A_Admin.SetGlobalObservations('{"showIslandsWeeklyPoi":false}')
+        assert(ShouldShowIslandsWeeklyPOI() == false)
+    "#,
+        )
+        .unwrap();
+}
+
+#[cfg(test)]
+#[test]
+fn player_difficulty_permission_preserves_independent_flags() {
+    crate::lua_api::WowLuaEnv::new().unwrap().exec(r#"
+        A_Admin.SetGlobalObservations('{"playerDifficultyChange":[true,false],"currentMapDifficultyChangeAllowed":false}')
+        local allowed, ready = CanChangePlayerDifficulty()
+        assert(allowed == true and ready == false)
+        assert(not CanMapChangeDifficulty())
+        A_Admin.SetGlobalObservations('{"playerDifficultyChange":[false,true],"currentMapDifficultyChangeAllowed":true}')
+        local allowed, ready = CanChangePlayerDifficulty()
+        assert(allowed == false and ready == true)
+        assert(CanMapChangeDifficulty())
+        A_Admin.SetGlobalObservations('{}')
+        assert(select('#', CanChangePlayerDifficulty()) == 0)
+    "#).unwrap();
+}
