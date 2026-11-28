@@ -544,7 +544,7 @@ fn get_loot_method_style(state: &mut LuaState) -> LuaResult<u32> {
     const LOOT_METHOD_STYLE_RULE: &str = "LootMethodStyle";
     const DEFAULT_LOOT_METHOD_STYLE: i64 = 0;
     let key = crate::c_api::c_game_rules::key_from_name(state, LOOT_METHOD_STYLE_RULE);
-    let style = borrow_state(state)?
+    let style = crate::lua_api::methods::borrow_state(state)?
         .game_rules
         .rules
         .get(&key)
