@@ -118,6 +118,57 @@ fn consumer_tracking_states(env: &WowLuaEnv) -> (bool, bool, bool) {
     .expect("ContentTrackingElement should render the supplied tracked state")
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn initiative_tracker_env() -> WowLuaEnv {
+    let env = env();
+    env.set_screen_size(1024.0, 768.0);
+    crate::common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, ScreenKind::Game);
+    env.exec("A_Admin.SetManualClock(0)").unwrap();
+    env
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn initiative_headers(env: &WowLuaEnv) -> (bool, bool) {
+    env.eval(r#"
+        local tracker = assert(InitiativeTasksObjectiveTracker)
+        local copper, silver = false, false
+        for _, block in ipairs({tracker.ContentsFrame:GetChildren()}) do
+            if block:IsShown() and block.HeaderText then
+                local title = block.HeaderText:GetText()
+                copper = copper or title == "Copper tasks"
+                silver = silver or title == "Silver tasks"
+            end
+        end
+        return copper, silver
+    "#).unwrap()
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_initiative_tracker_displays_supplied_tasks() {
+    let env = initiative_tracker_env();
+    env.exec(r#"
+        assert(C_AddOns.IsAddOnLoaded("Blizzard_ObjectiveTracker"))
+        C_NeighborhoodInitiative.SetActiveNeighborhood("Neighborhood-A")
+        C_NeighborhoodInitiative.SetViewingNeighborhood("Neighborhood-A")
+        C_NeighborhoodInitiative.AddTrackedInitiativeTask(901)
+        C_NeighborhoodInitiative.AddTrackedInitiativeTask(902)
+        A_Admin.SetNeighborhoodInitiativeTask("Neighborhood-A", 901, "Copper tasks", false)
+        A_Admin.SetNeighborhoodInitiativeTask("Neighborhood-A", 902, "Silver tasks", false)
+        A_Admin.AdvanceTime(0)
+    "#).unwrap();
+    assert_eq!(initiative_headers(&env), (true, true));
+    env.exec(r#"
+        A_Admin.SetNeighborhoodInitiativeTask("Neighborhood-A", 901, "Copper tasks", true)
+        A_Admin.AdvanceTime(0)
+    "#).unwrap();
+    assert_eq!(initiative_headers(&env), (false, true));
+    assert!(env.exec("A_Admin.SetNeighborhoodInitiativeTask('', 0, '', false)").is_err());
+}
+
 post_wrath_ui_fixture! {
 #[test]
 fn neighborhood_initiative_defaults_have_empty_tracked_ids_shape() {
