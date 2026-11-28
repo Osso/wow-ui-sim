@@ -668,7 +668,7 @@ pub struct SimState {
     pub tiered_entrance_pde_id: u32,
     /// Host `Enum.TieredEntranceType` of the entrance in use; INFERRED Delve
     /// default, matching the seeded delve entrance surface.
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub tiered_entrance_type: i32,
     /// INFERRED source-token ownership and live aura-query timing; empty by default.
     #[cfg(feature = "retail-12-0-7")]
