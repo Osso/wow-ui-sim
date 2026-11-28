@@ -496,9 +496,7 @@ C_GamePad.ApplyConfigs # not-yet
 C_GamePad.ClearLedColor # not-yet
 C_GamePad.DeleteConfig # not-yet
 C_GamePad.GetActiveDeviceID # not-yet
-C_GamePad.GetAllDeviceIDs # not-yet
 C_GamePad.GetConfig # not-yet
-C_GamePad.GetDeviceRawState # not-yet
 C_GamePad.GetLedColor # not-yet
 C_GamePad.GetPowerLevel # not-yet
 C_GamePad.SetConfig # not-yet
@@ -890,7 +888,6 @@ C_Map.GetUserWaypointFromHyperlink # not-yet
 C_Map.GetUserWaypointHyperlink # not-yet
 C_Map.IsCityMap # not-yet
 C_Map.MapHasArt # not-yet: temporary Lua workaround
-C_MerchantFrame.GetMerchantCurrencies # not-yet
 C_MerchantFrame.SellAllJunkItems # not-yet
 C_Minimap.CanTrackBattlePets # not-yet
 C_Minimap.ClearMinimapInsetInfo # not-yet

@@ -15,6 +15,8 @@ mod commentator_readings;
 mod content_availability;
 mod gamepad_bindings;
 mod gamepad_configuration;
+#[cfg(feature = "client-wowforever")]
+mod gamepad_raw;
 mod group_activity;
 mod housing_observation;
 mod minimap_presentation;
@@ -43,6 +45,8 @@ pub(crate) struct Observations {
     gamepad_bindings: gamepad_bindings::GamepadBindings,
     pet_displays: pet_displays::PetDisplays,
     gamepad_configuration_ids: Vec<gamepad_configuration::ConfigId>,
+    #[cfg(feature = "client-wowforever")]
+    gamepad_raw_devices: Vec<gamepad_raw::RawDevice>,
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
@@ -63,6 +67,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     gamepad_bindings::register(state)?;
     pet_displays::register(state)?;
     gamepad_configuration::register(state)?;
+    #[cfg(feature = "client-wowforever")]
+    gamepad_raw::register(state)?;
     Ok(())
 }
 
@@ -84,6 +90,8 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_catalog_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(feature = "client-wowforever")]
+    let builder = builder.set_function("SetGamePadRawDevices", gamepad_raw::supply)?;
     builder
         .set_function("SetCollectionObservation", collection_observation::supply)?
         .set_function("SetGamePadBindings", gamepad_bindings::supply)?

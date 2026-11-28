@@ -373,3 +373,57 @@ fn unit_comparison_predicate_uses_shared_token_policy() {
         assert(C_Secrets.CanCompareUnitTokens('party1', 'nameplate1') == false)
     "#).unwrap();
 }
+
+const RAW_DEVICE_INPUT: &str = r#"
+    A_Admin.SetGamePadRawDevices('[{"deviceID":7,"name":"Pad A","vendorID":1356,"productID":1476,"rawButtons":[true,false],"rawAxes":[0.25,-0.5]},{"deviceID":12,"name":"Pad B","vendorID":1118,"productID":654,"rawButtons":[false,true,true],"rawAxes":[0.75]}]')
+"#;
+
+#[test]
+fn gamepad_device_ids_follow_supplied_device_order() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec("assert(#C_GamePad.GetAllDeviceIDs() == 0)").unwrap();
+    env.exec(RAW_DEVICE_INPUT).unwrap();
+    env.exec(r#"
+        local ids = C_GamePad.GetAllDeviceIDs()
+        assert(#ids == 2 and ids[1] == 7 and ids[2] == 12)
+        A_Admin.SetGamePadRawDevices('[]')
+        assert(#C_GamePad.GetAllDeviceIDs() == 0)
+    "#).unwrap();
+}
+
+#[test]
+fn gamepad_raw_state_reads_two_distinct_device_snapshots() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(RAW_DEVICE_INPUT).unwrap();
+    env.exec(r#"
+        local a = C_GamePad.GetDeviceRawState(7)
+        local b = C_GamePad.GetDeviceRawState(12)
+        assert(a.name == 'Pad A' and a.vendorID == 1356 and a.productID == 1476)
+        assert(a.rawButtonCount == 2 and a.rawButtons[1] == true and a.rawButtons[2] == false)
+        assert(a.rawAxisCount == 2 and a.rawAxes[1] == 0.25 and a.rawAxes[2] == -0.5)
+        assert(b.name == 'Pad B' and b.vendorID == 1118 and b.productID == 654)
+        assert(b.rawButtonCount == 3 and b.rawButtons[1] == false and b.rawButtons[3] == true)
+        assert(b.rawAxisCount == 1 and b.rawAxes[1] == 0.75)
+        assert(C_GamePad.GetDeviceRawState(99) == nil)
+    "#).unwrap();
+}
+
+#[test]
+fn selected_merchant_footer_reads_supplied_currency_rows() {
+    let env = load_selected_game_ui();
+    env.exec(r#"
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_UIPanels_Game'))
+        A_Admin.SetMerchantCurrencies('[1792,1602]')
+        MerchantFrame_UpdateCurrencies()
+        assert(MerchantExtraCurrencyInset:IsShown())
+        assert(MerchantToken1.currencyID == 1792 and MerchantToken1:IsShown())
+        assert(MerchantToken2.currencyID == 1602 and MerchantToken2:IsShown())
+        A_Admin.SetMerchantCurrencies('[1602]')
+        MerchantFrame_UpdateCurrencies()
+        assert(MerchantToken1.currencyID == 1602 and MerchantToken1:IsShown())
+        assert(not MerchantToken2:IsShown())
+        A_Admin.SetMerchantCurrencies('[]')
+        MerchantFrame_UpdateCurrencies()
+        assert(not MerchantExtraCurrencyInset:IsShown() and not MerchantToken1:IsShown())
+    "#).unwrap();
+}
