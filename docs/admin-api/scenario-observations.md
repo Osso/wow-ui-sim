@@ -153,3 +153,58 @@ These are observed host data rather than native eligibility calculations. The em
 - `A_Admin.SetLastMythicPlusWeeklyBest(json)` supplies `[challengeMapID, level]` or `null`; this cache is distinct from the weekly chest and current per-map history.
 
 The merchant buyback ID query reads the existing one-based buyback list supplied by `A_Admin.AddBuybackItem`.
+
+### Activity catalogs
+
+`A_Admin.SetActivityCatalog(json)` replaces supplied activity records by level or type. `mythicRewardLevels` maps difficulty level to `{weekly, endOfRun}`. `mythicRewardIncreases` maps level to `{nextLevel, itemLevel}` (both optional); presence of a row says season data was supplied for that level. The numeric reward pair defaults to zero, and an absent increase row returns false, nil, nil. `jailersTowerTypeNames` maps a run type to a localized string (nil if absent). `levelUpDungeons`, `levelUpRaids`, `unlockedDungeons`, and `unlockedRaids` map character levels to ordered lists of instance IDs. Level-up queries return an empty list if absent; the unlocked-instance API returns no values if absent. These records do not simulate unlock rules.
+
+`A_Admin.SetHousingLayoutCatalog(json)` replaces `roomFloors` (object mapping existing model room identifiers to floor numbers) and `roomRecordsWithStairs` (array of room template record IDs). The occupancy query uses the same room-floor map as the existing layout range queries; the template property does not confuse room instance IDs with template record IDs. Omitted fields clear the corresponding input.
+
+`A_Admin.AddAuctionReplicateItem(name, texture, count, qualityID, usable, level, levelType, itemLink?, timeLeft?)` accepts the two additional fields on the existing scan row. The link is optional and the time-left reading defaults to zero. The new queries use the same zero-based index as the existing scan-row API. The supplied time-left value is returned unchanged; native units and invalid-index behavior are not asserted.
+
+`A_Admin.SetClientCatalog(json)` replaces the supplied `equippedArtifactRelicSlots` (array of objects with boolean `unlocked`), `topRightNotchRegion` ({left, right, top, bottom} in the API's coordinate units), and `professionSpells` (object keyed by profession ID, each value contains an ordered `all` list and `bySkillLine` map of ordered spell lists). The relic slot query counts the supplied slots, optionally excluding locked slots. The notch query has four zero outputs when no region is supplied. The profession query returns the requested list, or an empty list if absent.
+
+### Client and player global observations
+
+`A_Admin.SetGlobalObservations(json)` replaces supplied client/session/player status. The following boolean keys default to false: `dualWieldAllowed`, `dualWieldPenalty`, `ignoreDualWieldWeapon`, `showResetInstances`, `consoleActive`, `taxiBenchmarkMode`, `collisionEnabled`, `tournamentRealm`, `specialSplashScreen`, `splashFrameAllowed`. `jailersTowerLevel` and `nativeRealmId` are nonnegative integer readings (zero if absent). `osLocale` is the supplied OS locale string (empty if absent); it is independent of the WoW locale. `parentalKickSeconds` is an optional remaining-time observation; it returns nil if not supplied. These read-only observations do not enable dual wield, mutate a realm, schedule a parental-control disconnect, alter movement collision, or determine native eligibility.
+
+### Interaction catalogs
+
+`A_Admin.SetInteractionCatalog(json)` replaces these typed host catalogs:
+
+| Key | Input | Default when absent |
+|---|---|---|
+| `dungeons` | map dungeon ID to `{name, iconId, link?}` | no values |
+| `gossipWidgets` | map gossip option ID to ordered `[{widgetType,uiWidgetSetId}]` | nil |
+| `battlegroundsByLevel` | map level to ordered `[{id,icon,name,isEpic}]` | empty array |
+| `allowedClassIds` | array of class IDs permitted in the supplied game mode | false |
+| `currentCompanionScene`, `companionScenes` | scene ID for an omitted companion selector, and map companion ID to scene ID | zero |
+| `professionRootPaths` | map tab tree ID to root **path** ID, not root trait-node ID | nil |
+
+The input supplies records, not matchmaking, rendering, class eligibility policy or profession unlock rules. Each API result table is a copy of the supplied data.
+
+`A_Admin.SetConsoleCollectionCatalog(json)` replaces `collections`, a map of collection IDs to `{name, tag?, elements}`. `elements` is an ordered array of `{collectionId?, consoleScriptId?}`. Duplicate tags are rejected. ID and tag queries return the same collection name/ID, nil when absent; the elements query returns an empty table when absent. It does not execute or load scripts.
+
+### Existing record projections
+
+- `A_Admin.SetActionProfessionQuality(slot, json)` updates the existing action-bar overlay row, `{inventoryQuality, iconInventory, iconQualityContainer}`; JSON `null` removes the row. Both quality queries read the same row.
+- `A_Admin.SetCurrencyQuantityObservation(json)` updates an existing currency row: `currencyId`, `quantity`, `maxQuantity`, `quantityEarnedThisWeek`, `maxWeeklyQuantity`, `totalEarned`, `useTotalEarnedForMaxQty`. Cap queries compare the corresponding amount to the positive limit (quantity or total-earned according to its existing flag); zero limit is uncapped. No native invalid-ID or server cap policy is asserted.
+- `A_Admin.SetTransmogSetSlotSources(json)` supplies `{setId, slot, sources}` to the existing transmog set slot-source map. The query returns the ordered row; an unsupplied row returns no values.
+
+`C_ColorUtil.ConvertHSLToHSV` and `C_ColorUtil.ConvertHSVToRGB` implement normalized-turn color conversions in Rust, retaining the existing simulator color arithmetic and nil-to-zero behavior. They need no host input.
+
+`A_Admin.SetItemUpgradeWatermarks(json)` replaces `itemSlots` (map item ID to item redundancy slot) and `watermarks` (map redundancy slot to `{character, account}` item levels). Item queries resolve ID, link or name with the existing item selector. Both watermark queries read the same slot row; unsupplied rows return no values.
+
+`A_Admin.SetGlobalObservations` also accepts `mapsWithDifficultyChange` (permitted map IDs) and `currentMapDifficultyChangeAllowed` (the observation for an omitted map ID). `CanMapChangeDifficulty` uses the supplied selector; native difficulty eligibility is not inferred.
+
+`A_Admin.SetUnitObservations(json)` replaces `units`, an object keyed by unit token. Each row contains `trivial` (boolean), `powerBarTimers` (nonnegative count), `healthModifier`, `powerModifier` (numeric readings), `alliedRace` and `heritageArmorUnlocked` (booleans). Absent entries use false and zero. The queries report the host values without calculating native scaling or heritage unlock policy.
+
+### Additional catalog fields
+
+- The auction scan row accepts two more optional arguments after `timeLeft`: `creatureID, displayID` (both supplied or both omitted). `GetReplicateItemBattlePetInfo` returns the pair from that row, or no values if absent. `SetActivityCatalog.cancelableAuctionIds` supplies IDs allowed to cancel; the predicate also requires a current owned-auction row. No cancellation policy or transaction is inferred.
+- `SetClientCatalog.equippedArtifactRelicSlots` entries can include `info: {name, icon, slotTypeName, link}`. The slot info query uses one-based slot indices; absent info returns no values. `relicItemLevelIncreases` maps item IDs to supplied increase values, with the existing item selector handling names and links.
+- `SetClientCatalog.gamepadPower` maps device IDs to the documented power-level enum names; `currentGamepadPower` supplies the omitted-device reading. Missing values use the documented `Unknown` enum value.
+- `SetCollectionObservation.petCreatures` maps creature IDs to `{speciesId, maxAllowed}` rows. Owned counts are the collected journal rows of that species, not a separate count. Unknown creature IDs return the supplied-model empty pair, 0,0.
+- `C_AddOns.GetAddOnOptionalDependencies` reads the existing TOC cache's optional dependency list and returns the names as variadic values.
+
+`A_Admin.SetServiceCatalog(json)` replaces three service catalogs. `resetQuotes` maps a garrison talent tree ID to `{goldCost,currencyCosts:[{currencyType,currencyQuantity}]}`. `researchQuotes` is an array of `{key:{talentId,researchRank,treeId,pointIndex,isRespec},cost:{goldCost,currencyCosts},durationSecs}` with unique keys. Missing quotes have zero gold/duration and empty currencies; the input does not determine native reset or research eligibility. `vendors` maps collectable entry IDs to `{creatureName,zoneName?,currencyType?,cost?}`; absent vendor data returns no values.

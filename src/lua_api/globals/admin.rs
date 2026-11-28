@@ -177,7 +177,9 @@ fn register_admin_client_metrics(builder: TableBuilder) -> LuaResult<TableBuilde
     let builder = crate::c_api::performance_bar::register_admin(builder)?;
     let builder = super::real::configuration_warnings::register_admin(builder)?;
     let builder = super::admin_currency_transfer::register_admin(builder)?;
-    super::real::camera_fov_defaults::register_admin(builder)
+    let builder = super::real::camera_fov_defaults::register_admin(builder)?;
+    let builder = super::real::global_observations::register_admin(builder)?;
+    super::real::unit_observations::register_admin(builder)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

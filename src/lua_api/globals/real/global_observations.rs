@@ -1,0 +1,289 @@
+//! Explicit host observations for client, session, player and presentation status.
+//! Empty inputs do not assert native login defaults or determine native policy.
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+use crate::lua_bridge::{FromStack, TableBuilder};
+use rilua::vm::state::LuaState;
+use rilua::{LuaApiMut, LuaResult, RustFn, Val, runtime_error};
+use std::collections::BTreeSet;
+
+#[derive(Debug, Default, serde::Deserialize)]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct GlobalObservations {
+    dual_wield_allowed: bool,
+    dual_wield_penalty: bool,
+    ignore_dual_wield_weapon: bool,
+    show_reset_instances: bool,
+    maps_with_difficulty_change: BTreeSet<u32>,
+    current_map_difficulty_change_allowed: bool,
+    console_active: bool,
+    jailers_tower_level: u32,
+    native_realm_id: u32,
+    os_locale: String,
+    parental_kick_seconds: Option<f64>,
+    taxi_benchmark_mode: bool,
+    collision_enabled: bool,
+    tournament_realm: bool,
+    special_splash_screen: bool,
+    splash_frame_allowed: bool,
+}
+
+pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    builder.set_function("SetGlobalObservations", supply)
+}
+
+fn supply(state: &mut LuaState) -> LuaResult<u32> {
+    let json = String::from_stack(state, 1)?;
+    let observation = serde_json::from_str(&json)
+        .map_err(|error| runtime_error(format!("invalid global observation: {error}")))?;
+    borrow_state_mut(state)?.global_observations = observation;
+    Ok(0)
+}
+
+const QUERIES: &[(&str, RustFn)] = &[
+    // Retail PlayerScriptDocumentation.lua:46; Forever PlayerScriptDocumentation.lua:46.
+    ("CanDualWield", dual_wield_allowed),
+    // Retail PlayerScriptDocumentation.lua:979; Forever PlayerScriptDocumentation.lua:1186.
+    ("HasDualWieldPenalty", dual_wield_penalty),
+    // Retail PlayerScriptDocumentation.lua:997; Forever PlayerScriptDocumentation.lua:1204.
+    ("HasIgnoreDualWieldWeapon", ignore_dual_wield_weapon),
+    // Retail InstanceDocumentation.lua:36; Forever InstanceDocumentation.lua:36.
+    ("CanShowResetInstances", show_reset_instances),
+    // Retail and Forever InstanceDocumentation.lua:21.
+    ("CanMapChangeDifficulty", can_change_map_difficulty),
+    // Retail ConsoleDocumentation.lua:92; Forever ConsoleDocumentation.lua:92.
+    ("ConsoleIsActive", console_active),
+    // Retail PlayerScriptDocumentation.lua:442; Forever PlayerScriptDocumentation.lua:543.
+    ("GetJailersTowerLevel", jailers_tower_level),
+    // Retail ConnectionDocumentation.lua:22; Forever ConnectionDocumentation.lua:22.
+    ("GetNativeRealmID", native_realm_id),
+    // Retail LocaleDocumentation.lua:58; Forever LocaleDocumentation.lua:58.
+    ("GetOSLocale", os_locale),
+    // Retail ParentalControlsDocumentation.lua:10; Forever ParentalControlsDocumentation.lua:10.
+    ("GetSecondsUntilParentalControlsKick", parental_kick_seconds),
+    // Retail PlayerScriptDocumentation.lua:936; Forever PlayerScriptDocumentation.lua:1143.
+    ("GetTaxiBenchmarkMode", taxi_benchmark_mode),
+    // Retail DebugToggleDocumentation.lua:10; Forever DebugToggleDocumentation.lua:10.
+    ("IsCollisionEnabled", collision_enabled),
+    // Retail ConnectionDocumentation.lua:78; Forever ConnectionDocumentation.lua:78.
+    ("IsOnTournamentRealm", tournament_realm),
+    // Retail PlayerScriptDocumentation.lua:1522; Forever PlayerScriptDocumentation.lua:1756.
+    ("ShouldShowSpecialSplashScreen", special_splash_screen),
+    // Retail PlayerScriptDocumentation.lua:1574; Forever PlayerScriptDocumentation.lua:1808.
+    ("SplashFrameCanBeShown", splash_frame_allowed),
+];
+
+pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
+    for &(name, handler) in QUERIES {
+        LuaApiMut::register_function(lua, name, handler)?;
+    }
+    Ok(())
+}
+
+fn dual_wield_allowed(state: &mut LuaState) -> LuaResult<u32> {
+    let value = Val::Bool(borrow_state(state)?.global_observations.dual_wield_allowed);
+    state.push(value);
+    Ok(1)
+}
+
+fn dual_wield_penalty(state: &mut LuaState) -> LuaResult<u32> {
+    let value = Val::Bool(borrow_state(state)?.global_observations.dual_wield_penalty);
+    state.push(value);
+    Ok(1)
+}
+
+fn ignore_dual_wield_weapon(state: &mut LuaState) -> LuaResult<u32> {
+    let value = Val::Bool(
+        borrow_state(state)?
+            .global_observations
+            .ignore_dual_wield_weapon,
+    );
+    state.push(value);
+    Ok(1)
+}
+
+fn show_reset_instances(state: &mut LuaState) -> LuaResult<u32> {
+    let value = Val::Bool(
+        borrow_state(state)?
+            .global_observations
+            .show_reset_instances,
+    );
+    state.push(value);
+    Ok(1)
+}
+
+fn can_change_map_difficulty(state: &mut LuaState) -> LuaResult<u32> {
+    let map = Option::<u32>::from_stack(state, 1)?;
+    let allowed = {
+        let sim = borrow_state(state)?;
+        let observations = &sim.global_observations;
+        match map {
+            Some(map) => observations.maps_with_difficulty_change.contains(&map),
+            None => observations.current_map_difficulty_change_allowed,
+        }
+    };
+    state.push(Val::Bool(allowed));
+    Ok(1)
+}
+
+fn console_active(state: &mut LuaState) -> LuaResult<u32> {
+    let value = Val::Bool(borrow_state(state)?.global_observations.console_active);
+    state.push(value);
+    Ok(1)
+}
+
+fn jailers_tower_level(state: &mut LuaState) -> LuaResult<u32> {
+    let value = Val::Num(f64::from(
+        borrow_state(state)?.global_observations.jailers_tower_level,
+    ));
+    state.push(value);
+    Ok(1)
+}
+
+fn native_realm_id(state: &mut LuaState) -> LuaResult<u32> {
+    let value = Val::Num(f64::from(
+        borrow_state(state)?.global_observations.native_realm_id,
+    ));
+    state.push(value);
+    Ok(1)
+}
+
+fn os_locale(state: &mut LuaState) -> LuaResult<u32> {
+    let value = borrow_state(state)?.global_observations.os_locale.clone();
+    let value = create_string(state, &value);
+    state.push(value);
+    Ok(1)
+}
+
+fn parental_kick_seconds(state: &mut LuaState) -> LuaResult<u32> {
+    let value = borrow_state(state)?
+        .global_observations
+        .parental_kick_seconds
+        .map_or(Val::Nil, Val::Num);
+    state.push(value);
+    Ok(1)
+}
+
+fn taxi_benchmark_mode(state: &mut LuaState) -> LuaResult<u32> {
+    let value = Val::Bool(borrow_state(state)?.global_observations.taxi_benchmark_mode);
+    state.push(value);
+    Ok(1)
+}
+
+fn collision_enabled(state: &mut LuaState) -> LuaResult<u32> {
+    let value = Val::Bool(borrow_state(state)?.global_observations.collision_enabled);
+    state.push(value);
+    Ok(1)
+}
+
+fn tournament_realm(state: &mut LuaState) -> LuaResult<u32> {
+    let value = Val::Bool(borrow_state(state)?.global_observations.tournament_realm);
+    state.push(value);
+    Ok(1)
+}
+
+fn special_splash_screen(state: &mut LuaState) -> LuaResult<u32> {
+    let value = Val::Bool(
+        borrow_state(state)?
+            .global_observations
+            .special_splash_screen,
+    );
+    state.push(value);
+    Ok(1)
+}
+
+fn splash_frame_allowed(state: &mut LuaState) -> LuaResult<u32> {
+    let value = Val::Bool(
+        borrow_state(state)?
+            .global_observations
+            .splash_frame_allowed,
+    );
+    state.push(value);
+    Ok(1)
+}
+
+#[cfg(test)]
+const HOST_VALUES_1: &str = r#"
+        A_Admin.SetGlobalObservations('{"dualWieldAllowed":true,"dualWieldPenalty":false,"ignoreDualWieldWeapon":true,"showResetInstances":true,"consoleActive":false,"jailersTowerLevel":7,"nativeRealmId":501}')
+        assert(CanDualWield() == true)
+        assert(HasDualWieldPenalty() == false)
+        assert(HasIgnoreDualWieldWeapon() == true)
+        assert(CanShowResetInstances() == true)
+        assert(ConsoleIsActive() == false)
+        assert(GetJailersTowerLevel() == 7)
+        assert(GetNativeRealmID() == 501)
+        A_Admin.SetGlobalObservations('{"dualWieldAllowed":false,"dualWieldPenalty":true,"ignoreDualWieldWeapon":false,"showResetInstances":false,"consoleActive":true,"jailersTowerLevel":12,"nativeRealmId":672}')
+        assert(CanDualWield() == false)
+        assert(HasDualWieldPenalty() == true)
+        assert(HasIgnoreDualWieldWeapon() == false)
+        assert(CanShowResetInstances() == false)
+        assert(ConsoleIsActive() == true)
+        assert(GetJailersTowerLevel() == 12)
+        assert(GetNativeRealmID() == 672)
+        A_Admin.SetGlobalObservations('{}')
+        assert(CanDualWield() == false)
+        assert(HasDualWieldPenalty() == false)
+        assert(HasIgnoreDualWieldWeapon() == false)
+        assert(CanShowResetInstances() == false)
+        assert(ConsoleIsActive() == false)
+        assert(GetJailersTowerLevel() == 0)
+        assert(GetNativeRealmID() == 0)
+    "#;
+
+#[cfg(test)]
+#[test]
+fn global_observations_1_replace_host_values() {
+    crate::lua_api::WowLuaEnv::new()
+        .unwrap()
+        .exec(HOST_VALUES_1)
+        .unwrap();
+}
+
+#[cfg(test)]
+const HOST_VALUES_2: &str = r#"
+        A_Admin.SetGlobalObservations('{"osLocale":"frFR","parentalKickSeconds":180.0,"taxiBenchmarkMode":true,"collisionEnabled":false,"tournamentRealm":true,"specialSplashScreen":false,"splashFrameAllowed":true}')
+        assert(GetOSLocale() == "frFR")
+        assert(GetSecondsUntilParentalControlsKick() == 180.0)
+        assert(GetTaxiBenchmarkMode() == true)
+        assert(IsCollisionEnabled() == false)
+        assert(IsOnTournamentRealm() == true)
+        assert(ShouldShowSpecialSplashScreen() == false)
+        assert(SplashFrameCanBeShown() == true)
+        A_Admin.SetGlobalObservations('{"osLocale":"enUS","parentalKickSeconds":60.0,"taxiBenchmarkMode":false,"collisionEnabled":true,"tournamentRealm":false,"specialSplashScreen":true,"splashFrameAllowed":false}')
+        assert(GetOSLocale() == "enUS")
+        assert(GetSecondsUntilParentalControlsKick() == 60.0)
+        assert(GetTaxiBenchmarkMode() == false)
+        assert(IsCollisionEnabled() == true)
+        assert(IsOnTournamentRealm() == false)
+        assert(ShouldShowSpecialSplashScreen() == true)
+        assert(SplashFrameCanBeShown() == false)
+        A_Admin.SetGlobalObservations('{}')
+        assert(GetOSLocale() == "")
+        assert(GetSecondsUntilParentalControlsKick() == nil)
+        assert(GetTaxiBenchmarkMode() == false)
+        assert(IsCollisionEnabled() == false)
+        assert(IsOnTournamentRealm() == false)
+        assert(ShouldShowSpecialSplashScreen() == false)
+        assert(SplashFrameCanBeShown() == false)
+    "#;
+
+#[cfg(test)]
+#[test]
+fn global_observations_2_replace_host_values() {
+    crate::lua_api::WowLuaEnv::new()
+        .unwrap()
+        .exec(HOST_VALUES_2)
+        .unwrap();
+}
+
+#[cfg(test)]
+#[test]
+fn map_difficulty_observations_distinguish_map_and_current_selector() {
+    crate::lua_api::WowLuaEnv::new().unwrap().exec(r#"
+        A_Admin.SetGlobalObservations('{"mapsWithDifficultyChange":[10],"currentMapDifficultyChangeAllowed":false}')
+        assert(CanMapChangeDifficulty(10) and not CanMapChangeDifficulty(20))
+        assert(not CanMapChangeDifficulty())
+        A_Admin.SetGlobalObservations('{"mapsWithDifficultyChange":[20],"currentMapDifficultyChangeAllowed":true}')
+        assert(not CanMapChangeDifficulty(10) and CanMapChangeDifficulty(20))
+        assert(CanMapChangeDifficulty(nil))
+    "#).unwrap();
+}

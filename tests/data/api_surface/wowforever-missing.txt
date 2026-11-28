@@ -5,7 +5,6 @@ AddSourceLocationExclude # not-yet: temporary Lua workaround
 AutoEquipCursorItem # not-yet
 C_AchievementInfo.IsGuildAchievement # not-yet
 C_ActionBar.FindAssistedCombatActionButtons # not-yet
-C_ActionBar.GetProfessionQuality # not-yet
 C_ActionBar.HasPetActionButtons # not-yet
 C_ActionBar.HasPetActionPetBarIndices # not-yet
 C_ActionBar.HasSpellActionButtons # not-yet
@@ -17,7 +16,6 @@ C_AddOnProfiler.GetTicksPerSecond # not-yet
 C_AddOnProfiler.MeasureCall # not-yet
 C_AddOns.DoesAddOnHaveLoadError # not-yet
 C_AddOns.GetAddOnInterfaceVersion # not-yet
-C_AddOns.GetAddOnOptionalDependencies # not-yet
 C_AddOns.ResetDisabledAddOns # not-yet
 C_AreaPoiInfo.GetDragonridingRacesForMap # not-yet
 C_AreaPoiInfo.IsAreaPOITimed # not-yet
@@ -25,19 +23,12 @@ C_ArtifactUI.CanApplyArtifactRelic # not-yet
 C_ArtifactUI.CanApplyRelicItemIDToEquippedArtifactSlot # not-yet
 C_ArtifactUI.ClearForgeCamera # intentionally-unsupported: 3D camera/model
 C_ArtifactUI.GetEquippedArtifactArtInfo # not-yet
-C_ArtifactUI.GetEquippedArtifactNumRelicSlots # not-yet
-C_ArtifactUI.GetEquippedArtifactRelicInfo # not-yet
-C_ArtifactUI.GetItemLevelIncreaseProvidedByRelic # not-yet
 C_ArtifactUI.GetRespecArtifactArtInfo # not-yet
 C_ArtifactUI.GetRespecArtifactInfo # not-yet
 C_ArtifactUI.GetRespecCost # not-yet
 C_ArtifactUI.IsArtifactItem # not-yet
 C_ArtifactUI.SetForgeCamera # intentionally-unsupported: 3D camera/model
-C_AuctionHouse.CanCancelAuction # not-yet
 C_AuctionHouse.GetItemKeySampleLink # not-yet
-C_AuctionHouse.GetReplicateItemBattlePetInfo # not-yet
-C_AuctionHouse.GetReplicateItemLink # not-yet
-C_AuctionHouse.GetReplicateItemTimeLeft # not-yet
 C_AuctionHouse.ReplicateItems # not-yet
 C_AuctionHouse.SearchForItemKeys # not-yet
 C_AuraContainerUtil.ProcessCustomAuraButtonCasterNameOptions # not-yet
@@ -224,9 +215,7 @@ C_ClubFinder.ClearAllFinderCache # not-yet
 C_ClubFinder.ClearClubApplicantsCache # not-yet
 C_ClubFinder.ClearClubFinderPostingsCache # not-yet
 C_ClubFinder.GetRecruitingClubInfoFromFinderGUID # not-yet
-C_ColorUtil.ConvertHSLToHSV # not-yet: temporary Lua workaround
 C_ColorUtil.ConvertHSVToHSL # not-yet: temporary Lua workaround
-C_ColorUtil.ConvertHSVToRGB # not-yet: temporary Lua workaround
 C_ColorUtil.ConvertRGBToHSV # not-yet: temporary Lua workaround
 C_ColorUtil.GenerateTextColorCode # not-yet: temporary Lua workaround
 C_ColorUtil.WrapTextInColor # not-yet: temporary Lua workaround
@@ -367,9 +356,6 @@ C_Commentator.ZoomIn # intentionally-unsupported: 3D camera/model
 C_Commentator.ZoomIn_Position # intentionally-unsupported: 3D camera/model
 C_Commentator.ZoomOut # intentionally-unsupported: 3D camera/model
 C_Commentator.ZoomOut_Position # intentionally-unsupported: 3D camera/model
-C_ConsoleScriptCollection.GetCollectionDataByID # not-yet
-C_ConsoleScriptCollection.GetCollectionDataByTag # not-yet
-C_ConsoleScriptCollection.GetElements # not-yet
 C_ConsoleScriptCollection.GetScriptData # not-yet
 C_Container.ContainerRefundItemPurchase # not-yet
 C_Container.GetContainerItemPurchaseCurrency # not-yet
@@ -389,7 +375,6 @@ C_ContentTracking.GetEncounterTrackingInfo # not-yet
 C_ContentTracking.GetNextWaypointForTrackable # not-yet
 C_ContentTracking.GetObjectiveText # not-yet
 C_ContentTracking.GetTitle # not-yet
-C_ContentTracking.GetVendorTrackingInfo # not-yet
 C_ContentTracking.GetWaypointText # not-yet
 C_ContentTracking.IsNavigable # not-yet
 C_ContentTracking.IsTrackable # not-yet
@@ -452,8 +437,6 @@ C_CurrencyInfo.IsCurrencyContainer # not-yet
 C_CurrencyInfo.IsCurrencyTransferInProgress # not-yet
 C_CurrencyInfo.IsCurrencyTransferTransactionDataReady # not-yet
 C_CurrencyInfo.PickupCurrency # not-yet
-C_CurrencyInfo.PlayerHasMaxQuantity # not-yet
-C_CurrencyInfo.PlayerHasMaxWeeklyQuantity # not-yet
 C_CurrencyInfo.RequestCurrencyDataForAccountCharacters # not-yet
 C_CurrencyInfo.RequestCurrencyFromAccountCharacter # not-yet
 C_CurrencyInfo.SetCurrencyBackpack # not-yet
@@ -465,7 +448,6 @@ C_DateAndTime.AdjustTimeByMonths # not-yet
 C_DeathInfo.GetDeathReleasePosition # not-yet
 C_DeathInfo.UseSelfResurrectOption # not-yet
 C_DelvesUI.GetLockedTextForCompanion # not-yet
-C_DelvesUI.GetModelSceneForCompanion # not-yet
 C_DelvesUI.IsTraitTreeForCompanion # not-yet
 C_EditMode.ConvertLayoutInfoToString # not-yet
 C_EditMode.ConvertStringToLayoutInfo # not-yet
@@ -494,7 +476,6 @@ C_GamePad.GetAllDeviceIDs # not-yet
 C_GamePad.GetConfig # not-yet
 C_GamePad.GetDeviceRawState # not-yet
 C_GamePad.GetLedColor # not-yet
-C_GamePad.GetPowerLevel # not-yet
 C_GamePad.SetConfig # not-yet
 C_GamePad.SetLedColor # not-yet
 C_GamePad.SetVibration # not-yet
@@ -503,7 +484,6 @@ C_GameRules.AutoConnectToGameModeRealm # not-yet
 C_GameRules.GetCurrentGameModeRecordID # not-yet
 C_GameRules.GetGameModePromoGlobalString # not-yet
 C_GameRules.IsCharacterlessLoginActive # not-yet
-C_GameRules.IsClassAllowedForGameMode # not-yet
 C_GameRules.IsPersonalResourceDisplayEnabled # not-yet
 C_GameRules.SetForeverExperiencePresetPostLogin # not-yet
 C_GamepadTargeting.Disable # not-yet
@@ -530,8 +510,6 @@ C_Garrison.GetMaxCypherEquipmentLevel # not-yet
 C_Garrison.GetMissionCompleteEncounters # not-yet
 C_Garrison.GetMissionDeploymentInfo # not-yet
 C_Garrison.GetTalentTreeInfo # not-yet
-C_Garrison.GetTalentTreeResetInfo # not-yet
-C_Garrison.GetTalentTreeTalentPointResearchInfo # not-yet
 C_Garrison.HasAdventures # not-yet
 C_Garrison.IsEnvironmentCountered # not-yet
 C_Garrison.IsFollowerOnCompletedMission # not-yet
@@ -548,7 +526,6 @@ C_GossipInfo.GetCompletedOptionDescriptionString # not-yet
 C_GossipInfo.GetCustomGossipDescriptionString # not-yet
 C_GossipInfo.GetNumActiveQuests # not-yet
 C_GossipInfo.GetNumAvailableQuests # not-yet
-C_GossipInfo.GetOptionUIWidgetSetsAndTypesByOptionID # not-yet
 C_GossipInfo.RefreshOptions # not-yet
 C_GossipInfo.SelectOption # not-yet
 C_GossipInfo.SelectOptionByIndex # not-yet
@@ -685,7 +662,6 @@ C_HousingExpertMode.RemoveSelectedDecor # not-yet
 C_HousingExpertMode.SelectNextRotationAxis # not-yet
 C_HousingExpertMode.SetGridVisible # not-yet
 C_HousingExpertMode.SetPrecisionIncrementingActive # not-yet
-C_HousingLayout.AnyRoomsOnFloor # not-yet: temporary Lua workaround
 C_HousingLayout.ConfirmStairChoice # not-yet
 C_HousingLayout.DeselectRoomOrDoor # not-yet
 C_HousingLayout.GetSelectedDoor # not-yet: temporary Lua workaround
@@ -696,7 +672,6 @@ C_HousingLayout.HasRoomPlacementBudget # not-yet: temporary Lua workaround
 C_HousingLayout.HasSelectedDoor # not-yet
 C_HousingLayout.HasSelectedFloorplan # not-yet
 C_HousingLayout.HasSelectedRoom # not-yet
-C_HousingLayout.HasStairs # not-yet
 C_HousingLayout.HasValidConnection # not-yet: temporary Lua workaround
 C_HousingLayout.IsBaseRoom # not-yet: temporary Lua workaround
 C_HousingLayout.IsDraggingRoom # not-yet: temporary Lua workaround
@@ -788,9 +763,6 @@ C_ItemInteraction.GetItemConversionCurrencyCost # not-yet
 C_ItemInteraction.GetItemInteractionSpellId # not-yet
 C_ItemInteraction.PerformItemInteraction # not-yet
 C_ItemUpgrade.CloseItemUpgrade # not-yet
-C_ItemUpgrade.GetHighWatermarkForItem # not-yet
-C_ItemUpgrade.GetHighWatermarkForSlot # not-yet
-C_ItemUpgrade.GetHighWatermarkSlotForItem # not-yet
 C_ItemUpgrade.GetItemHyperlink # not-yet
 C_ItemUpgrade.GetItemUpgradeCurrentLevel # not-yet
 C_ItemUpgrade.GetItemUpgradeEffect # not-yet
@@ -809,9 +781,7 @@ C_LFGInfo.CanPlayerUseScenarioFinder # not-yet
 C_LFGInfo.DoesActivePartyMeetPremadeLaunchCount # not-yet
 C_LFGInfo.DoesCrossFactionQueueRequireFullPremade # not-yet
 C_LFGInfo.GetActiveLFGDungeonName # not-yet
-C_LFGInfo.GetDungeonInfo # not-yet: temporary Lua workaround
 C_LFGInfo.GetLFDLockStates # not-yet: temporary Lua workaround
-C_LFGInfo.GetLevelUpInstances # not-yet
 C_LFGInfo.GetRoleCheckDifficultyDetails # not-yet
 C_LFGInfo.IsLFREnabled # not-yet
 C_LFGList.CanActiveEntryUseAutoAccept # not-yet
@@ -908,7 +878,6 @@ C_MountJournal.GetMountFromItem # not-yet
 C_MountJournal.GetMountFromSpell # not-yet
 C_MountJournal.Pickup # not-yet
 C_MountJournal.SetAllTypeFilters # not-yet
-C_MythicPlus.GetRewardLevelForDifficultyLevel # not-yet
 C_MythicPlus.GetRewardLevelFromKeystoneLevel # not-yet
 C_MythicPlus.GetSeasonBestForMap # not-yet
 C_MythicPlus.GetSeasonBestMythicRatingFromThisExpansion # not-yet
@@ -975,7 +944,6 @@ C_PetInfo.PetRename # not-yet
 C_PetJournal.ClearSearchFilter # not-yet
 C_PetJournal.DismissSummonedPet # not-yet
 C_PetJournal.GetNonBattlePetLinkByIndex # not-yet
-C_PetJournal.GetNumPetsInJournal # not-yet
 C_PetJournal.GetPetInfoTableByPetID # not-yet
 C_PetJournal.GetPetInfoTableBySpeciesID # not-yet
 C_PetJournal.GetSearchFilter # not-yet
@@ -1003,7 +971,6 @@ C_PingSecure.SetHitTestTargetAndSendPing # intentionally-unsupported: SecureOnly
 C_PlayerInfo.CanPlayerEnterChromieTime # not-yet
 C_PlayerInfo.CanUseItem # not-yet
 C_PlayerInfo.GetClass # not-yet
-C_PlayerInfo.GetInstancesUnlockedAtLevel # not-yet
 C_PlayerInfo.GetName # not-yet
 C_PlayerInfo.GetPetStableCreatureDisplayInfoID # not-yet
 C_PlayerInfo.GetPlayerCharacterData # not-yet
@@ -1027,7 +994,6 @@ C_ProfSpecs.CanRefundPath # not-yet
 C_ProfSpecs.CanUnlockTab # not-yet
 C_ProfSpecs.GetDescriptionForPath # not-yet
 C_ProfSpecs.GetDescriptionForPerk # not-yet
-C_ProfSpecs.GetRootPathForTab # not-yet
 C_ProfSpecs.GetSourceTextForPath # not-yet
 C_ProfSpecs.ShouldShowPointsReminderForSkillLine # not-yet
 C_PvP.ArePvpTalentsUnlocked # not-yet
@@ -1045,7 +1011,6 @@ C_PvP.GetBattlefieldVehicleInfo # not-yet
 C_PvP.GetBattlefieldVehicles # not-yet
 C_PvP.GetBrawlRewards # not-yet
 C_PvP.GetGlobalPvpScalingInfoForSpecID # not-yet
-C_PvP.GetLevelUpBattlegrounds # not-yet
 C_PvP.GetMatchPVPStatColumn # not-yet
 C_PvP.GetMatchPVPStatColumns # not-yet
 C_PvP.GetNextHonorLevelForReward # not-yet
@@ -1161,7 +1126,6 @@ C_ReportSystem.SetScreenshotPreviewTexture # not-yet
 C_ReportSystem.TakeReportScreenshot # not-yet
 C_RestrictedActions.CheckAllowProtectedFunctions # not-yet: temporary Lua workaround
 C_RestrictedActions.InCombatLockdown # not-yet
-C_ScenarioInfo.GetJailersTowerTypeString # not-yet
 C_ScenarioInfo.GetScenarioIconInfo # not-yet
 C_ScrappingMachineUI.DropPendingScrapItemFromCursor # not-yet
 C_ScrappingMachineUI.GetScrapSpellID # not-yet
@@ -1370,7 +1334,6 @@ C_TradeSkillUI.GetItemReagentQualityByItemInfo # not-yet
 C_TradeSkillUI.GetOriginalCraftRecipeID # not-yet
 C_TradeSkillUI.GetProfessionForCursorItem # not-yet
 C_TradeSkillUI.GetProfessionNameForSkillLineAbility # not-yet
-C_TradeSkillUI.GetProfessionSpells # not-yet
 C_TradeSkillUI.GetQualitiesForRecipe # not-yet
 C_TradeSkillUI.GetReagentDifficultyText # not-yet
 C_TradeSkillUI.GetReagentSlotStatus # not-yet
@@ -1460,7 +1423,6 @@ C_TransmogSets.GetIsFavorite # not-yet
 C_TransmogSets.GetLatestSource # not-yet
 C_TransmogSets.GetSetNewSources # not-yet
 C_TransmogSets.GetSetsContainingSourceID # not-yet
-C_TransmogSets.GetSourceIDsForSlot # not-yet
 C_TransmogSets.GetTransmogSetsClassFilter # not-yet
 C_TransmogSets.GetValidClassForSet # not-yet
 C_TransmogSets.IsSetVisible # not-yet
@@ -1472,7 +1434,6 @@ C_TransmogSets.SetHasNewSourcesForSlot # not-yet
 C_TransmogSets.SetIsFavorite # not-yet
 C_TransmogSets.SetTransmogSetsClassFilter # not-yet
 C_Tutorial.SendTutorialStartButtonTelem # not-yet
-C_UI.GetTopRightNotchSafeRegion # not-yet
 C_UIColor.GetColors # not-yet: temporary Lua workaround
 C_UIWidgetManager.GetPreyHuntProgressWidgetVisualizationInfo # not-yet
 C_UnitAuras.AddAuraSound # not-yet
@@ -1541,7 +1502,6 @@ C_WeeklyRewards.GetDifficultyIDForActivityTier # not-yet
 C_WeeklyRewards.GetExampleRewardItemHyperlinks # not-yet
 C_WeeklyRewards.GetItemHyperlink # not-yet
 C_WeeklyRewards.GetNextActivitiesIncrease # not-yet
-C_WeeklyRewards.GetNextMythicPlusIncrease # not-yet
 C_WeeklyRewards.GetNumCompletedDungeonRuns # not-yet
 C_WeeklyRewards.GetSortedProgressForActivity # not-yet
 C_WeeklyRewards.HasInteraction # not-yet
@@ -1554,9 +1514,6 @@ C_WowSurvey.TriggerSurveyServe # not-yet
 C_WowTokenUI.StartTokenSell # not-yet
 C_XMLUtil.GetTemplates # not-yet
 CanChangePlayerDifficulty # not-yet
-CanDualWield # not-yet
-CanMapChangeDifficulty # not-yet
-CanShowResetInstances # not-yet
 CanUpgradeToCurrentExpansion # not-yet
 CancelPendingEquip # not-yet
 CancelPreloadingMovie # not-yet
@@ -1572,7 +1529,6 @@ ConsoleEcho # not-yet
 ConsoleExec # not-yet
 ConsoleGetColorFromType # not-yet: temporary Lua workaround
 ConsoleGetFontHeight # not-yet: temporary Lua workaround
-ConsoleIsActive # not-yet
 ConsolePrintAllMatchingCommands # not-yet
 ConsoleSetFontHeight # not-yet: temporary Lua workaround
 ConvertItemToBindToAccount # not-yet
@@ -1600,13 +1556,10 @@ GetFileStreamingStatus # not-yet: temporary Lua workaround
 GetGameMessageInfo # not-yet
 GetGlancingBlowChance # not-yet
 GetGlancingBlowPenalty # not-yet
-GetJailersTowerLevel # not-yet
 GetMaximumExpansionLevel # not-yet
 GetMouseButtonName # not-yet
-GetNativeRealmID # not-yet
 GetNetIpTypes # not-yet
 GetNumDeclensionSets # not-yet
-GetOSLocale # not-yet
 GetPVPGearStatRules # not-yet
 GetPVPSessionStats # not-yet
 GetPVPYesterdayStats # not-yet
@@ -1619,25 +1572,18 @@ GetRuneCooldown # not-yet
 GetRuneCount # not-yet
 GetScreenDPIScale # not-yet: temporary Lua workaround
 GetScriptBucketThrottleLimits # not-yet
-GetSecondsUntilParentalControlsKick # not-yet
 GetSourceLocation # not-yet
-GetTaxiBenchmarkMode # not-yet
 GetThreatStatusColor # not-yet: temporary Lua workaround
 GetUnitEmpowerMinHoldTime # not-yet
-GetUnitHealthModifier # not-yet
 GetUnitPowerBarInfoByID # not-yet
 GetUnitPowerBarStrings # not-yet
 GetUnitPowerBarStringsByID # not-yet
 GetUnitPowerBarTextureInfo # not-yet
 GetUnitPowerBarTextureInfoByID # not-yet
-GetUnitPowerModifier # not-yet
 GetUpgradeExpansionLevel # not-yet: temporary Lua workaround
-HasDualWieldPenalty # not-yet
 HasFullControl # not-yet
-HasIgnoreDualWieldWeapon # not-yet
 Is64BitClient # not-yet
 IsAccountSecured # not-yet: temporary Lua workaround
-IsCollisionEnabled # not-yet
 IsCpuBound # not-yet
 IsDebugBuild # not-yet
 IsDemonHunterAvailable # not-yet
@@ -1650,7 +1596,6 @@ IsLinuxClient # not-yet
 IsMovieLocal # not-yet
 IsMoviePlayable # not-yet
 IsMovieReadable # not-yet
-IsOnTournamentRealm # not-yet: temporary Lua workaround
 IsUsingFixedTimeStep # not-yet
 IsUsingMouse # not-yet
 LoadURLIndex # not-yet
@@ -1696,9 +1641,7 @@ ShouldDisplayRaidRolesInSocialFrame # not-yet
 ShouldDisplayStoryModeTooltipInSocialFrame # not-yet
 ShouldShowExpansionUpgradeBanner # not-yet: temporary Lua workaround
 ShouldShowIslandsWeeklyPOI # not-yet
-ShouldShowSpecialSplashScreen # not-yet
 SitStandOrDescendStart # not-yet
-SplashFrameCanBeShown # not-yet
 StartAttack # not-yet
 Stuck # not-yet
 TargetDirectionEnemy # not-yet
@@ -1726,7 +1669,6 @@ ToggleSelfHighlight # not-yet
 ToggleSit # not-yet
 ToggleTris # not-yet
 UIReload # not-yet
-UnitAlliedRaceInfo # not-yet
 UnitBattlePetSpeciesID # not-yet
 UnitCanPetBattle # not-yet
 UnitChromieTimeID # not-yet
@@ -1736,9 +1678,7 @@ UnitInPartyShard # not-yet
 UnitIsMercenary # not-yet
 UnitIsPVPSanctuary # not-yet
 UnitIsSameServer # not-yet
-UnitIsTrivial # not-yet
 UnitNameplateShowsWidgetsOnly # not-yet
-UnitNumPowerBarTimers # not-yet
 UnitOwnerGUID # not-yet
 UnitPartialPower # not-yet
 UnitPowerDisplayMod # not-yet: temporary Lua workaround

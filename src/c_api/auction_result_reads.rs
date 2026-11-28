@@ -7,7 +7,7 @@ use crate::lua_api::methods::{
     borrow_state, create_string, create_table, create_table_with_fields,
 };
 use crate::lua_api::state::{BidAuction, OwnedAuction};
-use crate::lua_bridge::table_set_rust_fn_static;
+use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -15,6 +15,16 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_AuctionHouse")?;
     table_set_rust_fn_static(state, ns, "GetNumReplicateItems", replicate_count)?;
     table_set_rust_fn_static(state, ns, "GetOwnedAuctions", owned_auctions)?;
+    // Retail AuctionHouseDocumentation.lua:642,657; Forever:658,673.
+    table_set_rust_fn_static(state, ns, "GetReplicateItemLink", replicate_link)?;
+    table_set_rust_fn_static(state, ns, "GetReplicateItemTimeLeft", replicate_time_left)?;
+    // Retail AuctionHouseDocumentation.lua:593; Forever:609.
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "GetReplicateItemBattlePetInfo",
+        replicate_battle_pet,
+    )?;
     table_set_rust_fn_static(state, ns, "GetBids", bids)
 }
 
@@ -22,6 +32,41 @@ fn replicate_count(state: &mut LuaState) -> LuaResult<u32> {
     let count = borrow_state(state)?.auction_replicate_items.len();
     state.push(Val::Num(count as f64));
     Ok(1)
+}
+
+fn replicate_link(state: &mut LuaState) -> LuaResult<u32> {
+    let index = u32::from_stack(state, 1)? as usize;
+    let link = borrow_state(state)?
+        .auction_replicate_items
+        .get(index)
+        .and_then(|row| row.item_link.clone());
+    let value = link.map_or(Val::Nil, |link| create_string(state, &link));
+    state.push(value);
+    Ok(1)
+}
+
+fn replicate_time_left(state: &mut LuaState) -> LuaResult<u32> {
+    let index = u32::from_stack(state, 1)? as usize;
+    let time = borrow_state(state)?
+        .auction_replicate_items
+        .get(index)
+        .map_or(0, |row| row.time_left);
+    state.push(Val::Num(f64::from(time)));
+    Ok(1)
+}
+
+fn replicate_battle_pet(state: &mut LuaState) -> LuaResult<u32> {
+    let index = u32::from_stack(state, 1)? as usize;
+    let pet = borrow_state(state)?
+        .auction_replicate_items
+        .get(index)
+        .and_then(|row| row.battle_pet);
+    let Some((creature, display)) = pet else {
+        return Ok(0);
+    };
+    state.push(Val::Num(f64::from(creature)));
+    state.push(Val::Num(f64::from(display)));
+    Ok(2)
 }
 
 fn item_key(state: &mut LuaState, item: i32, level: i32) -> Val {
@@ -123,4 +168,46 @@ fn auction_result_arrays_track_supplied_rows() {
         A_Admin.ClearAuctionBids(); A_Admin.ClearOwnedAuctions(); A_Admin.ClearAuctionReplicateItems()
         assert(C_AuctionHouse.GetNumReplicateItems() == 0 and #C_AuctionHouse.GetBids() == 0 and #C_AuctionHouse.GetOwnedAuctions() == 0)
     "#).unwrap();
+}
+
+#[cfg(test)]
+#[test]
+fn replicate_details_follow_scan_row_order() {
+    crate::lua_api::WowLuaEnv::new().unwrap().exec(r#"
+        A_Admin.ClearAuctionReplicateItems()
+        A_Admin.AddAuctionReplicateItem("First Alloy",134400,17,3,true,80,"Item Level","|Hitem:123|h[First Alloy]|h",2)
+        A_Admin.AddAuctionReplicateItem("Second Alloy",134401,6,2,true,70,"Item Level","|Hitem:456|h[Second Alloy]|h",4)
+        assert(C_AuctionHouse.GetReplicateItemInfo(0) == "First Alloy")
+        assert(C_AuctionHouse.GetReplicateItemLink(0) == "|Hitem:123|h[First Alloy]|h")
+        assert(C_AuctionHouse.GetReplicateItemTimeLeft(0) == 2)
+        assert(C_AuctionHouse.GetReplicateItemInfo(1) == "Second Alloy")
+        assert(C_AuctionHouse.GetReplicateItemLink(1) == "|Hitem:456|h[Second Alloy]|h")
+        assert(C_AuctionHouse.GetReplicateItemTimeLeft(1) == 4)
+        A_Admin.ClearAuctionReplicateItems()
+        assert(C_AuctionHouse.GetReplicateItemLink(0) == nil)
+        assert(C_AuctionHouse.GetReplicateItemTimeLeft(0) == 0)
+    "#).unwrap();
+}
+
+#[cfg(test)]
+#[test]
+fn replicate_battle_pet_info_follows_scan_rows() {
+    crate::lua_api::WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        A_Admin.ClearAuctionReplicateItems()
+        A_Admin.AddAuctionReplicateItem("First Pet",134400,1,3,true,25,"Pet Level",nil,1,101,501)
+        A_Admin.AddAuctionReplicateItem("Second Pet",134401,1,3,true,25,"Pet Level",nil,2,102,502)
+        A_Admin.AddAuctionReplicateItem("Plain Item",134402,1,3,true,70,"Item Level")
+        local creature,display = C_AuctionHouse.GetReplicateItemBattlePetInfo(0)
+        assert(creature == 101 and display == 501)
+        creature,display = C_AuctionHouse.GetReplicateItemBattlePetInfo(1)
+        assert(creature == 102 and display == 502)
+        assert(select('#', C_AuctionHouse.GetReplicateItemBattlePetInfo(2)) == 0)
+        A_Admin.ClearAuctionReplicateItems()
+        assert(select('#', C_AuctionHouse.GetReplicateItemBattlePetInfo(0)) == 0)
+    "#,
+        )
+        .unwrap();
 }

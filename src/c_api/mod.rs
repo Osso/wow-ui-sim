@@ -42,6 +42,8 @@ pub(crate) mod c_tooltip_info_item_sources;
 pub(crate) mod c_tooltip_info_loot;
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
 pub(crate) mod c_tooltip_info_merchant_cost;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+mod color_conversions;
 pub(crate) mod experience_preset;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod kiosk;
@@ -775,6 +777,7 @@ fn register_core_utility_tables(state: &mut LuaState) -> LuaResult<()> {
 fn register_observation_query_tables(state: &mut LuaState) -> LuaResult<()> {
     scenario_observations::register(state)?;
     auction_result_reads::register(state)?;
+    color_conversions::register(state)?;
     c_transmog_collection::register_filter_aggregates(state)?;
     Ok(())
 }

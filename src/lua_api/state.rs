@@ -200,6 +200,10 @@ macro_rules! build_empty_sim_state {
             addon_saved_version_check_enabled: None,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             scenario_observations: Default::default(),
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            unit_observations: Default::default(),
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            global_observations: Default::default(),
             system_chat_log: Vec::new(),
             addon_message_prefixes: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

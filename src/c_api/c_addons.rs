@@ -546,6 +546,29 @@ fn c_addons_get_addon_dependencies(state: &mut LuaState) -> LuaResult<u32> {
     Ok(deps.len() as u32)
 }
 
+/// Retail and Forever AddOnsDocumentation.lua:211 (variadic dependencies).
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn c_addons_get_optional_dependencies(state: &mut LuaState) -> LuaResult<u32> {
+    let Some(directory) =
+        with_addon(state, stack_val(state, 1), |addon| addon.addon_dir.clone()).flatten()
+    else {
+        return Ok(0);
+    };
+    let Some(path) = crate::loader::find_toc_file(&directory) else {
+        return Ok(0);
+    };
+    let cache = borrow_state(state)?.toc_cache();
+    let toc = cache
+        .get(&path)
+        .map_err(|error| rilua::runtime_error(format!("read addon TOC: {error}")))?;
+    let deps = toc.optional_deps();
+    for dep in &deps {
+        let value = create_string(state, dep);
+        state.push(value);
+    }
+    Ok(deps.len() as u32)
+}
+
 /// `C_AddOns.IsAddOnDefaultEnabled(indexOrName) → bool`
 ///
 /// Returns the addon's factory-default enabled state — `true` unless its TOC
@@ -859,3 +882,37 @@ Core.lua
         std::fs::write(path, "").expect("file should be written");
     }
 }
+
+#[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
+#[test]
+fn addon_optional_dependencies_project_original_toc_entries() {
+    use std::fs;
+    let env = crate::lua_api::WowLuaEnv::new().unwrap();
+    let root = tempfile::tempdir().unwrap();
+    for (name, content) in [
+        (
+            "OptionalOne",
+            "## OptionalDeps: LibFirst, LibSecond\n## Dependencies: RequiredOne\n",
+        ),
+        (
+            "OptionalTwo",
+            "## OptionalDeps: LibThird\n## Dependencies: RequiredTwo\n",
+        ),
+    ] {
+        let dir = root.path().join(name);
+        fs::create_dir(&dir).unwrap();
+        fs::write(dir.join(format!("{name}.toc")), content).unwrap();
+    }
+    env.scan_and_register_addons(root.path());
+    env.exec(OPTIONAL_DEPS_CASE).unwrap();
+}
+
+#[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
+const OPTIONAL_DEPS_CASE: &str = r#"
+        local a,b = C_AddOns.GetAddOnOptionalDependencies('OptionalOne')
+        assert(a == 'LibFirst' and b == 'LibSecond')
+        assert(select('#', C_AddOns.GetAddOnOptionalDependencies('OptionalOne')) == 2)
+        assert(C_AddOns.GetAddOnOptionalDependencies('OptionalTwo') == 'LibThird')
+        assert(select('#', C_AddOns.GetAddOnOptionalDependencies('OptionalTwo')) == 1)
+        assert(C_AddOns.GetAddOnDependencies('OptionalOne') == 'RequiredOne')
+    "#;
