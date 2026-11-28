@@ -319,8 +319,12 @@ fn register_c_specialization_info_ptr_talent_point(
     state: &mut LuaState,
     t_ref: GcRef<Table>,
 ) -> LuaResult<()> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Ptr
-        && !holds_rust_fn(state, t_ref, "HasPlayerEarnedATalentPoint")
+    // Forever 70707 SpecializationInfoDocumentation.lua:330.
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) && !holds_rust_fn(state, t_ref, "HasPlayerEarnedATalentPoint")
     {
         table_set_rust_fn_static(
             state,
@@ -855,6 +859,19 @@ fn c_spec_is_spec_selection_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = borrow_state(state)?.talents.spec_selection_enabled;
     state.push(Val::Bool(enabled));
     Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn set_has_earned_talent_point(state: &mut LuaState) -> LuaResult<u32> {
+    let Val::Bool(earned) = stack_val(state, 1) else {
+        return Err(rilua::runtime_error(
+            "SetHasEarnedTalentPoint: expected boolean",
+        ));
+    };
+    crate::lua_api::methods::borrow_state_mut(state)?
+        .talents
+        .has_earned_talent_point = earned;
+    Ok(0)
 }
 
 fn c_spec_has_player_earned_a_talent_point(state: &mut LuaState) -> LuaResult<u32> {

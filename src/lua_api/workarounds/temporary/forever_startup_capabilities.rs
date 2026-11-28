@@ -9,14 +9,6 @@ if rawget(C_ActionBar, "ShouldShowKeyring") == nil then
     end
 end
 
--- Missing system: lifetime player talent-point award history.
--- Current unspent/spent talent state does not establish whether one was earned.
-if rawget(C_SpecializationInfo, "HasPlayerEarnedATalentPoint") == nil then
-    function C_SpecializationInfo.HasPlayerEarnedATalentPoint()
-        return false
-    end
-end
-
 -- Missing system: active targeting spell/item-condition metadata.
 if rawget(C_Spell, "TargetSpellChecksItemCondition") == nil then
     function C_Spell.TargetSpellChecksItemCondition()
