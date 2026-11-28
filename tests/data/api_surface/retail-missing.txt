@@ -1743,7 +1743,6 @@ CallCompanion # not-yet
 CameraOrSelectOrMoveStart # intentionally-unsupported: 3D camera/model
 CameraOrSelectOrMoveStop # intentionally-unsupported: 3D camera/model
 CanCancelScene # not-yet
-CanChangePlayerDifficulty # not-yet
 CanEditGuildEvent # not-yet
 CanGamePadControlCursor # not-yet
 CanInitiateWarGame # not-yet
@@ -1768,7 +1767,6 @@ ChannelSetAllSilent # not-yet
 ChannelSetPartyMemberSilent # not-yet
 ChannelToggleAnnouncements # not-yet
 ChannelUnban # not-yet
-CheckTalentMasterDist # not-yet
 ClearAchievementSearchString # not-yet
 ClearAutoAcceptQuestSound # not-yet
 ClearCursorHoveredItem # not-yet: temporary Lua workaround
@@ -1973,9 +1971,6 @@ GetNumTreasurePickerItems # not-yet
 GetNumUnspentPvpTalents # not-yet
 GetNumUnspentTalents # not-yet
 GetNumWarGameTypes # not-yet
-GetPVPGearStatRules # not-yet
-GetPVPSessionStats # not-yet
-GetPVPYesterdayStats # not-yet
 GetPartyLFGBackfillInfo # not-yet
 GetPartyLFGID # not-yet: temporary Lua workaround
 GetPendingInviteConfirmations # not-yet
@@ -2076,7 +2071,6 @@ IsCastingGlyph # not-yet
 IsChatAFK # not-yet
 IsChatChannelRaid # not-yet
 IsChatDND # not-yet
-IsCpuBound # not-yet
 IsDebugBuild # not-yet
 IsDemonHunterAvailable # not-yet
 IsDisplayChannelModerator # not-yet
@@ -2293,7 +2287,6 @@ SetTurnEnabled # not-yet
 SetUnitCursorTexture # not-yet
 SetupFullscreenScale # not-yet
 ShouldShowExpansionUpgradeBanner # not-yet: temporary Lua workaround
-ShouldShowIslandsWeeklyPOI # not-yet
 ShowQuestComplete # not-yet
 ShowQuestOffer # not-yet
 SignPetition # not-yet

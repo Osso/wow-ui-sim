@@ -523,6 +523,9 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         LuaApiMut::register_function(lua, "GetPVPLifetimeStats", get_pvp_lifetime_stats)?;
+        // Retail PlayerScriptDocumentation.lua:597,616; Forever:718,737.
+        LuaApiMut::register_function(lua, "GetPVPSessionStats", get_pvp_session_stats)?;
+        LuaApiMut::register_function(lua, "GetPVPYesterdayStats", get_pvp_yesterday_stats)?;
     }
     if matches!(
         ACTIVE,
@@ -579,4 +582,31 @@ fn register_battleground_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
         request_battleground_instance_info,
     )?;
     Ok(())
+}
+
+#[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
+#[test]
+fn pvp_recent_stats_project_distinct_snapshots() {
+    crate::lua_api::WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        A_Admin.SetPVPLifetimeStats(100, 10, 5)
+        A_Admin.SetPVPRecentStats(17, 3, 23, 4)
+        local hk, dk = GetPVPSessionStats()
+        assert(hk == 17 and dk == 3)
+        assert(select('#', GetPVPSessionStats()) == 2)
+        local hk, dk = GetPVPYesterdayStats()
+        assert(hk == 23 and dk == 4)
+        assert(select('#', GetPVPYesterdayStats()) == 2)
+        A_Admin.SetPVPRecentStats(31, 2, 9, 1)
+        local hk, dk = GetPVPSessionStats()
+        assert(hk == 31 and dk == 2)
+        local hk, dk = GetPVPYesterdayStats()
+        assert(hk == 9 and dk == 1)
+        local hk, dk, rank = GetPVPLifetimeStats()
+        assert(hk == 100 and dk == 10 and rank == 5)
+    "#,
+        )
+        .unwrap();
 }

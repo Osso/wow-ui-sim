@@ -206,6 +206,10 @@ The input supplies records, not matchmaking, rendering, class eligibility policy
 
 `A_Admin.SetGlobalObservations` also accepts `mapsWithDifficultyChange` (permitted map IDs) and `currentMapDifficultyChangeAllowed` (the observation for an omitted map ID). `CanMapChangeDifficulty` uses the supplied selector; native difficulty eligibility is not inferred.
 
+Retail and Forever also expose the following independent observations. `cpuBound` is an optional boolean (`IsCpuBound` returns nil if absent). `talentMasterInRange`, `pvpGearStatRules`, and `showIslandsWeeklyPoi` are boolean inputs, defaulting to false in an empty scenario. `playerDifficultyChange` is an optional pair `[canChange, notOnCooldown]`; `CanChangePlayerDifficulty` returns both values or no values when absent. It is independent of the map-level query. These inputs do not calculate trainer distance, GPU timing, PvP scaling, quest eligibility or difficulty cooldowns.
+
+`A_Admin.SetPVPRecentStats(sessionHonorable, sessionDishonorable, yesterdayHonorable, yesterdayDishonorable)` replaces the two nonnegative kill count pairs in the existing honor snapshot. `GetPVPSessionStats` and `GetPVPYesterdayStats` return their respective pairs on Retail and Forever. The lifetime snapshot is unchanged. Native collection and epoch boundaries remain unverified.
+
 `A_Admin.SetUnitObservations(json)` replaces `units`, an object keyed by unit token. Each row contains `trivial` (boolean), `powerBarTimers` (nonnegative count), `healthModifier`, `powerModifier` (numeric readings), `alliedRace` and `heritageArmorUnlocked` (booleans). Absent entries use false and zero. The queries report the host values without calculating native scaling or heritage unlock policy.
 
 ### Additional catalog fields
