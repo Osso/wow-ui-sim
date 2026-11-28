@@ -196,7 +196,7 @@ pub struct SimState {
     /// INFERRED explicit host ingress; empty per environment.
     #[cfg(feature = "retail-12-0-7")]
     pub host_chat_inputs: crate::lua_api::host_chat_inputs::HostChatInputs,
-    #[cfg(feature = "retail-12-0-7")]
+    #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
     pub performance_inputs: crate::lua_api::performance_inputs::PerformanceInputs,
     #[cfg(feature = "retail-12-0-7")]
     pub url_texture_inputs: crate::c_api::url_texture_inputs::UrlTextureInputs,
@@ -1273,6 +1273,9 @@ pub struct SimState {
     pub achievement_superceding: HashMap<i32, Vec<i32>>,
     pub calendar_now: crate::c_api::c_calendar::CivilDateTime,
     pub(crate) weekly_reset_schedule: crate::c_api::c_date_and_time::WeeklyResetSchedule,
+    /// Supplied game-world daylight observation, independent of civil time.
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) is_day_time: bool,
     pub calendar_displayed_month: crate::c_api::c_calendar::DisplayedMonth,
     pub calendar_next_club_id: Option<u64>,
     pub calendar_club_events:

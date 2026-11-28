@@ -468,7 +468,11 @@ fn apply_format_and_game_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     temporary::gamepad_cursor_control_defaults::apply_bootstrap(lua)?;
     temporary::game_rules_namespace_fallback::apply_bootstrap(lua)?;
-    #[cfg(not(feature = "client-wrath"))]
+    #[cfg(not(any(
+        feature = "client-wrath",
+        feature = "client-retail",
+        feature = "client-wowforever"
+    )))]
     temporary::startup_condition_capability_defaults::apply_bootstrap(lua)?;
     temporary::glue_character_select_defaults::apply_bootstrap(lua)?;
     temporary::guild_info_namespace_fallback::apply_bootstrap(lua)?;

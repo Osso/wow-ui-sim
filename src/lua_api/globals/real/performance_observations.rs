@@ -94,9 +94,11 @@ fn set_downloaded_percentage(state: &mut LuaState) -> LuaResult<u32> {
 
 fn movie_id(state: &LuaState) -> LuaResult<i32> {
     const ERROR: &str = "movie download: expected positive integral movie ID";
-    crate::c_api::helpers::validate_supplied_relation_id(stack_val(state, 1), ERROR)?
-        .filter(|id| *id > 0)
-        .ok_or_else(|| runtime_error(ERROR))
+    let value = unsigned_exact_number(stack_val(state, 1))?;
+    if value == 0.0 || value > f64::from(i32::MAX) {
+        return Err(runtime_error(ERROR));
+    }
+    Ok(value as i32)
 }
 
 fn movie_download(state: &mut LuaState) -> LuaResult<u32> {

@@ -264,7 +264,11 @@ pub(crate) mod spell_metadata_defaults;
 pub(crate) mod spell_static_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod spell_target_defaults;
-#[cfg(not(feature = "client-wrath"))]
+#[cfg(not(any(
+    feature = "client-wrath",
+    feature = "client-retail",
+    feature = "client-wowforever"
+)))]
 pub(crate) mod startup_condition_capability_defaults;
 pub(crate) mod startup_namespace_defaults;
 #[cfg(not(any(

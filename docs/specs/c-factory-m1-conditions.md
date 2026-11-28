@@ -7,7 +7,8 @@ M1 restores only original-consumer conditions exposed by [factory removal](c-nam
 - [x] `C_PaperDollInfo.IsRangedSlotShown()` returns one nonnil boolean on Retail, PTR, Mists, Era, Anniversary and Forever, matching their generated documentation.
 - [x] `C_GameRules.IsHardcoreActive()` returns one nonnil boolean for the actual Mists/Era/Anniversary/Forever popup consumers; an arbitrary game-rule key must not be interpreted as native Hardcore policy.
 - [x] Forever `C_DateAndTime.IsDayTime()` returns one nonnil boolean for the original Camelot diel consumer.
-- [x] Each condition is a named temporary workaround, not native policy. Other unknown namespace members remain nil; Wrath startup remains empty. The fixed false implementation choice is described in the linked notes, not established as native behavior.
+- [ ] Forever `A_Admin.SetDayTime(day)` accepts a boolean host observation; an actual transition updates the getter before synchronous `DIEL_CYCLE_CHANGED(day)` (DateAndTimeDocumentation.lua:135–155). The original Camelot minimap indicator changes atlas between day and night. Unsupplied false is the old simulator scenario, not a native default. No civil-time-to-daylight policy is inferred.
+- [x] Legacy conditions remain named temporary workarounds where no model is installed. Other unknown namespace members remain nil; Wrath startup remains empty.
 
 ## How it works
 
@@ -15,7 +16,8 @@ M1 restores only original-consumer conditions exposed by [factory removal](c-nam
 
 ## Implementation inventory
 
-- `src/lua_api/workarounds/temporary/startup_condition_capability_defaults.rs` — raw-presence-guarded, profile-scoped conditions.
+- `src/c_api/c_date_and_time.rs` — Forever day/night observation and transition notification.
+- `src/lua_api/workarounds/temporary/startup_condition_capability_defaults.rs` — legacy-only profile-scoped conditions.
 - `src/lua_api/workarounds/{mod.rs,temporary/mod.rs}` — bootstrap registration.
 - `src/lua_api/workarounds/temporary/game_rules_namespace_fallback.rs` — preserves its unrelated unknown-member diagnostic test.
 
