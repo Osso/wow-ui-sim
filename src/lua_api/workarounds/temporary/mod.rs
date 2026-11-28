@@ -235,7 +235,7 @@ pub(crate) mod restricted_actions_protected;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod scenario_defaults;
 pub(crate) mod script_bucket_throttle_limits;
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod scripted_animation_effect_defaults;
 pub(crate) mod secure_env_global_snapshot;
 pub(crate) mod secure_legacy_unit_globals;
@@ -281,6 +281,7 @@ pub(crate) mod taxi_map_defaults;
 pub(crate) mod texture_file_data_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod tooltip_nineslice_surface;
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod tracking_namespace_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod trade_info_defaults;

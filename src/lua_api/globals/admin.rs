@@ -161,7 +161,7 @@ fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuild
         feature = "client-wowforever"
     ))]
     let builder = crate::c_api::c_trade_info::register_admin(builder)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::scripted_animations::register_admin(builder)?;
     Ok(builder)
 }
@@ -207,6 +207,8 @@ fn register_admin_calendar_services(builder: TableBuilder) -> LuaResult<TableBui
     let builder = crate::c_api::c_cooldown_viewer::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::ranged_slot::register_admin(builder)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let builder = crate::c_api::c_neighborhood_initiative::register_admin(builder)?;
     let builder = crate::c_api::c_content_tracking::register_admin(builder)?;
     let builder = crate::c_api::vignette_info::register_admin(builder)?;
     let builder = crate::c_api::c_calendar::club_events::register_admin(builder)?;

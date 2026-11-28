@@ -99,7 +99,7 @@ pub mod quest_special_item;
 pub mod recipe_rank_tooltip;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod reincarnation;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod scripted_animations;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod specialization_system;
