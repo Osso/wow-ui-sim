@@ -536,3 +536,52 @@ fn stable_pet_spec_info_projects_supplied_catalog() {
         assert(#C_StableInfo.GetAvailablePetSpecInfos() == 0)
     "#).unwrap();
 }
+
+#[test]
+fn handheld_platform_reads_supplied_device_class() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        A_Admin.SetGlobalObservations('{"platformHandheld":true}')
+        assert(PlatformIsHandheld() == true)
+        A_Admin.SetGlobalObservations('{"platformHandheld":false}')
+        assert(PlatformIsHandheld() == false)
+    "#).unwrap();
+}
+
+#[test]
+fn raid_role_display_reads_supplied_social_policy() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        A_Admin.SetGlobalObservations('{"displayRaidRolesInSocialFrame":true}')
+        assert(ShouldDisplayRaidRolesInSocialFrame() == true)
+        A_Admin.SetGlobalObservations('{"displayRaidRolesInSocialFrame":false}')
+        assert(ShouldDisplayRaidRolesInSocialFrame() == false)
+    "#).unwrap();
+}
+
+#[test]
+fn raid_lock_support_is_distinct_from_enabled_state() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        A_Admin.SetWorldContentAvailability('{"raidLockExtensionSupported":true,"raidLockExtensionEnabled":false}')
+        assert(C_RaidLocks.IsRaidLockExtendFeatureSupported() == true)
+        assert(C_RaidLocks.IsRaidLockExtendFeatureEnabled() == false)
+        A_Admin.SetWorldContentAvailability('{"raidLockExtensionSupported":false,"raidLockExtensionEnabled":false}')
+        assert(C_RaidLocks.IsRaidLockExtendFeatureSupported() == false)
+        assert(C_RaidLocks.IsRaidLockExtendFeatureEnabled() == false)
+    "#).unwrap();
+}
+
+#[test]
+fn report_player_query_reads_supplied_eligibility() {
+    let env = load_selected_game_ui();
+    env.exec(r#"
+        local location = PlayerLocation:CreateFromGUID(UnitGUID('player'))
+        assert(location and location:IsValid())
+        A_Admin.SetReportPlayerEligibility(true)
+        assert(C_ReportSystem.CanReportPlayer(location) == true)
+        A_Admin.SetReportPlayerEligibility(false)
+        assert(C_ReportSystem.CanReportPlayer(location) == false)
+        assert(not pcall(C_ReportSystem.CanReportPlayer, nil))
+    "#).unwrap();
+}
