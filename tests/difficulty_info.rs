@@ -8,6 +8,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[cfg(feature = "client-wowforever")]
 const SUPPLIED_DIFFICULTIES: &str = r#"
+    assert(select('#', GetDifficultyInfo(710001)) == 0)
     A_Admin.SetDifficultyInfoObservations([=[[
         {"difficultyID":710001,"name":"Small scenario","instanceType":"party",
          "isHeroic":true,"isChallengeMode":false,"displayHeroic":true,
@@ -26,6 +27,10 @@ const SUPPLIED_DIFFICULTIES: &str = r#"
     assert(second[9] == 10 and second[10] == 20 and not second[11])
     assert(DifficultyUtil.GetMaxPlayers(710001) == 5)
     assert(DifficultyUtil.GetMaxPlayers(710002) == 20)
+    assert(not pcall(A_Admin.SetDifficultyInfoObservations, '[{"difficultyID":710001}]'))
+    assert(GetDifficultyInfo(710001) == 'Small scenario')
+    A_Admin.SetDifficultyInfoObservations('[]')
+    assert(select('#', GetDifficultyInfo(710001)) == 0)
 "#;
 
 #[test]

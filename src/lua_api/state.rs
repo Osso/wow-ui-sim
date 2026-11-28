@@ -211,6 +211,8 @@ macro_rules! build_empty_sim_state {
             completed_encounters: Vec::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             raid_difficulty_redirects: Vec::new(),
+            #[cfg(feature = "client-wowforever")]
+            forever_difficulty_info: HashMap::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             pending_raid_info_replies: VecDeque::new(),
             #[cfg(feature = "client-retail")]

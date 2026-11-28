@@ -88,6 +88,7 @@ pub(crate) mod damage_meter_scrollbox;
 pub(crate) mod date_and_time_defaults;
 pub(crate) mod debug_environment_defaults;
 pub(crate) mod details_saved_variables;
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod difficulty_pvp_util_defaults;
 #[cfg(any(
     test,

@@ -1666,7 +1666,6 @@ GetCurrentEventID # not-yet
 GetCursorCenterPosition # not-yet
 GetCursorDelta # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
-GetDifficultyInfo # not-yet: temporary Lua workaround
 GetDownloadedPercentage # not-yet: temporary Lua workaround
 GetErrorCallstackHeight # not-yet: temporary Lua workaround
 GetEventCPUUsage # not-yet: temporary Lua workaround

@@ -52,6 +52,8 @@ pub(crate) mod display_scale;
 ))]
 pub mod event_callbacks;
 #[cfg(feature = "client-wowforever")]
+pub(crate) mod forever_difficulty_info;
+#[cfg(feature = "client-wowforever")]
 pub mod forever_stat_contributions;
 pub mod frame_level_helpers;
 pub(crate) mod game_clock;

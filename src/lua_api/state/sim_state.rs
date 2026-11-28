@@ -168,6 +168,11 @@ pub struct SimState {
     /// Supplied A_Admin.SetRaidDifficultyRedirects rows (R88fb lockout sharing).
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) raid_difficulty_redirects: Vec<crate::c_api::c_raid_locks::DifficultyRedirect>,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) forever_difficulty_info: HashMap<
+        u32,
+        crate::lua_api::globals::real::forever_difficulty_info::DifficultyInfoObservation,
+    >,
     /// Preserve each asynchronous RequestRaidInfo reply until a later timer tick.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) pending_raid_info_replies: VecDeque<()>,
