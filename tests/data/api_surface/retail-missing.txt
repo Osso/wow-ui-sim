@@ -404,9 +404,6 @@ C_Commentator.ZoomIn # intentionally-unsupported: 3D camera/model
 C_Commentator.ZoomIn_Position # intentionally-unsupported: 3D camera/model
 C_Commentator.ZoomOut # intentionally-unsupported: 3D camera/model
 C_Commentator.ZoomOut_Position # intentionally-unsupported: 3D camera/model
-C_ConsoleScriptCollection.GetCollectionDataByID # not-yet
-C_ConsoleScriptCollection.GetCollectionDataByTag # not-yet
-C_ConsoleScriptCollection.GetElements # not-yet
 C_ConsoleScriptCollection.GetScriptData # not-yet
 C_Container.ContainerRefundItemPurchase # not-yet
 C_Container.GetContainerItemPurchaseCurrency # not-yet
@@ -494,7 +491,6 @@ C_Debug.TeleportToMapLocation # not-yet
 C_Debug.ToggleDebugCharInfo # not-yet
 C_Debug.ToggleWindDebugMenu # not-yet
 C_DelvesUI.GetLockedTextForCompanion # not-yet
-C_DelvesUI.GetModelSceneForCompanion # not-yet
 C_DelvesUI.IsTraitTreeForCompanion # not-yet
 C_EditMode.ConvertLayoutInfoToString # not-yet
 C_EditMode.ConvertStringToLayoutInfo # not-yet
@@ -533,7 +529,6 @@ C_GameRules.AutoConnectToGameModeRealm # not-yet
 C_GameRules.GetCurrentGameModeRecordID # not-yet
 C_GameRules.GetGameModePromoGlobalString # not-yet
 C_GameRules.IsCharacterlessLoginActive # not-yet
-C_GameRules.IsClassAllowedForGameMode # not-yet
 C_Garrison.AddFollowerToMission # not-yet
 C_Garrison.AllowMissionStartAboveSoftCap # not-yet
 C_Garrison.AreMissionFollowerRequirementsMet # not-yet
@@ -743,7 +738,6 @@ C_GossipInfo.GetCompletedOptionDescriptionString # not-yet
 C_GossipInfo.GetCustomGossipDescriptionString # not-yet
 C_GossipInfo.GetNumActiveQuests # not-yet
 C_GossipInfo.GetNumAvailableQuests # not-yet
-C_GossipInfo.GetOptionUIWidgetSetsAndTypesByOptionID # not-yet
 C_GossipInfo.RefreshOptions # not-yet
 C_GossipInfo.SelectOption # not-yet
 C_GossipInfo.SelectOptionByIndex # not-yet
@@ -984,7 +978,6 @@ C_LFGInfo.CanPlayerUseLFR # not-yet: temporary Lua workaround
 C_LFGInfo.CanPlayerUseScenarioFinder # not-yet
 C_LFGInfo.DoesActivePartyMeetPremadeLaunchCount # not-yet
 C_LFGInfo.DoesCrossFactionQueueRequireFullPremade # not-yet
-C_LFGInfo.GetDungeonInfo # not-yet: temporary Lua workaround
 C_LFGInfo.GetRoleCheckDifficultyDetails # not-yet
 C_LFGInfo.IsLFREnabled # not-yet
 C_LFGList.AcceptInvite # not-yet
@@ -1210,7 +1203,6 @@ C_ProfSpecs.CanRefundPath # not-yet
 C_ProfSpecs.CanUnlockTab # not-yet
 C_ProfSpecs.GetDescriptionForPath # not-yet
 C_ProfSpecs.GetDescriptionForPerk # not-yet
-C_ProfSpecs.GetRootPathForTab # not-yet
 C_ProfSpecs.GetSourceTextForPath # not-yet
 C_ProfSpecs.ShouldShowPointsReminderForSkillLine # not-yet
 C_PrototypeDialog.EnsureRemoved # not-yet: temporary Lua workaround
@@ -1230,7 +1222,6 @@ C_PvP.GetBattlefieldVehicleInfo # not-yet
 C_PvP.GetBattlefieldVehicles # not-yet
 C_PvP.GetBrawlRewards # not-yet
 C_PvP.GetGlobalPvpScalingInfoForSpecID # not-yet
-C_PvP.GetLevelUpBattlegrounds # not-yet
 C_PvP.GetMatchPVPStatColumn # not-yet
 C_PvP.GetMatchPVPStatColumns # not-yet
 C_PvP.GetNextHonorLevelForReward # not-yet

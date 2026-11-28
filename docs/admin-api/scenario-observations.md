@@ -167,3 +167,20 @@ The merchant buyback ID query reads the existing one-based buyback list supplied
 ### Client and player global observations
 
 `A_Admin.SetGlobalObservations(json)` replaces supplied client/session/player status. The following boolean keys default to false: `dualWieldAllowed`, `dualWieldPenalty`, `ignoreDualWieldWeapon`, `showResetInstances`, `consoleActive`, `taxiBenchmarkMode`, `collisionEnabled`, `tournamentRealm`, `specialSplashScreen`, `splashFrameAllowed`. `jailersTowerLevel` and `nativeRealmId` are nonnegative integer readings (zero if absent). `osLocale` is the supplied OS locale string (empty if absent); it is independent of the WoW locale. `parentalKickSeconds` is an optional remaining-time observation; it returns nil if not supplied. These read-only observations do not enable dual wield, mutate a realm, schedule a parental-control disconnect, alter movement collision, or determine native eligibility.
+
+### Interaction catalogs
+
+`A_Admin.SetInteractionCatalog(json)` replaces these typed host catalogs:
+
+| Key | Input | Default when absent |
+|---|---|---|
+| `dungeons` | map dungeon ID to `{name, iconId, link?}` | no values |
+| `gossipWidgets` | map gossip option ID to ordered `[{widgetType,uiWidgetSetId}]` | nil |
+| `battlegroundsByLevel` | map level to ordered `[{id,icon,name,isEpic}]` | empty array |
+| `allowedClassIds` | array of class IDs permitted in the supplied game mode | false |
+| `currentCompanionScene`, `companionScenes` | scene ID for an omitted companion selector, and map companion ID to scene ID | zero |
+| `professionRootPaths` | map tab tree ID to root **path** ID, not root trait-node ID | nil |
+
+The input supplies records, not matchmaking, rendering, class eligibility policy or profession unlock rules. Each API result table is a copy of the supplied data.
+
+`A_Admin.SetConsoleCollectionCatalog(json)` replaces `collections`, a map of collection IDs to `{name, tag?, elements}`. `elements` is an ordered array of `{collectionId?, consoleScriptId?}`. Duplicate tags are rejected. ID and tag queries return the same collection name/ID, nil when absent; the elements query returns an empty table when absent. It does not execute or load scripts.

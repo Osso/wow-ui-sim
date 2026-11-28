@@ -364,9 +364,6 @@ C_Commentator.ZoomIn # intentionally-unsupported: 3D camera/model
 C_Commentator.ZoomIn_Position # intentionally-unsupported: 3D camera/model
 C_Commentator.ZoomOut # intentionally-unsupported: 3D camera/model
 C_Commentator.ZoomOut_Position # intentionally-unsupported: 3D camera/model
-C_ConsoleScriptCollection.GetCollectionDataByID # not-yet
-C_ConsoleScriptCollection.GetCollectionDataByTag # not-yet
-C_ConsoleScriptCollection.GetElements # not-yet
 C_ConsoleScriptCollection.GetScriptData # not-yet
 C_Container.ContainerRefundItemPurchase # not-yet
 C_Container.GetContainerItemPurchaseCurrency # not-yet
@@ -467,7 +464,6 @@ C_DateAndTime.IsDayTime # not-yet: temporary Lua workaround
 C_DeathInfo.GetDeathReleasePosition # not-yet
 C_DeathInfo.UseSelfResurrectOption # not-yet
 C_DelvesUI.GetLockedTextForCompanion # not-yet
-C_DelvesUI.GetModelSceneForCompanion # not-yet
 C_DelvesUI.GetTieredEntranceType # not-yet
 C_DelvesUI.IsTraitTreeForCompanion # not-yet
 C_Discord.IsVoiceEnabled # not-yet: temporary Lua workaround
@@ -508,7 +504,6 @@ C_GameRules.GetCurrentGameModeRecordID # not-yet
 C_GameRules.GetForeverExperiencePreset # not-yet: temporary Lua workaround
 C_GameRules.GetGameModePromoGlobalString # not-yet
 C_GameRules.IsCharacterlessLoginActive # not-yet
-C_GameRules.IsClassAllowedForGameMode # not-yet
 C_GameRules.IsPersonalResourceDisplayEnabled # not-yet
 C_GameRules.SetForeverExperiencePresetPostLogin # not-yet
 C_GamepadTargeting.Disable # not-yet
@@ -553,7 +548,6 @@ C_GossipInfo.GetCompletedOptionDescriptionString # not-yet
 C_GossipInfo.GetCustomGossipDescriptionString # not-yet
 C_GossipInfo.GetNumActiveQuests # not-yet
 C_GossipInfo.GetNumAvailableQuests # not-yet
-C_GossipInfo.GetOptionUIWidgetSetsAndTypesByOptionID # not-yet
 C_GossipInfo.RefreshOptions # not-yet
 C_GossipInfo.SelectOption # not-yet
 C_GossipInfo.SelectOptionByIndex # not-yet
@@ -814,7 +808,6 @@ C_LFGInfo.CanPlayerUseScenarioFinder # not-yet
 C_LFGInfo.DoesActivePartyMeetPremadeLaunchCount # not-yet
 C_LFGInfo.DoesCrossFactionQueueRequireFullPremade # not-yet
 C_LFGInfo.GetActiveLFGDungeonName # not-yet
-C_LFGInfo.GetDungeonInfo # not-yet: temporary Lua workaround
 C_LFGInfo.GetLFDLockStates # not-yet: temporary Lua workaround
 C_LFGInfo.GetRoleCheckDifficultyDetails # not-yet
 C_LFGInfo.IsLFREnabled # not-yet
@@ -1032,7 +1025,6 @@ C_ProfSpecs.CanRefundPath # not-yet
 C_ProfSpecs.CanUnlockTab # not-yet
 C_ProfSpecs.GetDescriptionForPath # not-yet
 C_ProfSpecs.GetDescriptionForPerk # not-yet
-C_ProfSpecs.GetRootPathForTab # not-yet
 C_ProfSpecs.GetSourceTextForPath # not-yet
 C_ProfSpecs.ShouldShowPointsReminderForSkillLine # not-yet
 C_PvP.ArePvpTalentsUnlocked # not-yet
@@ -1050,7 +1042,6 @@ C_PvP.GetBattlefieldVehicleInfo # not-yet
 C_PvP.GetBattlefieldVehicles # not-yet
 C_PvP.GetBrawlRewards # not-yet
 C_PvP.GetGlobalPvpScalingInfoForSpecID # not-yet
-C_PvP.GetLevelUpBattlegrounds # not-yet
 C_PvP.GetMatchPVPStatColumn # not-yet
 C_PvP.GetMatchPVPStatColumns # not-yet
 C_PvP.GetNextHonorLevelForReward # not-yet

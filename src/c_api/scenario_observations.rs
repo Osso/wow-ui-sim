@@ -14,11 +14,13 @@ mod catalog_readings;
 mod client_catalog;
 mod collection_observation;
 mod commentator_readings;
+mod console_catalog;
 mod content_availability;
 mod gamepad_bindings;
 mod gamepad_configuration;
 mod group_activity;
 mod housing_observation;
+mod interaction_catalog;
 mod layout_catalog;
 mod minimap_presentation;
 mod modeled_reads;
@@ -32,6 +34,8 @@ mod weekly_reward_status;
 pub(crate) struct Observations {
     activity_catalog: activity_catalog::ActivityCatalog,
     client_catalog: client_catalog::ClientCatalog,
+    console_catalog: console_catalog::ConsoleCatalog,
+    interaction_catalog: interaction_catalog::InteractionCatalog,
     layout_catalog: layout_catalog::LayoutCatalog,
     quest_observation: quest_observation::QuestObservation,
     activity_readings: activity_readings::ActivityReadings,
@@ -72,6 +76,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     activity_catalog::register(state)?;
     layout_catalog::register(state)?;
     client_catalog::register(state)?;
+    console_catalog::register(state)?;
+    interaction_catalog::register(state)?;
     Ok(())
 }
 
@@ -144,5 +150,7 @@ fn register_more_observations(builder: TableBuilder) -> LuaResult<TableBuilder> 
         .set_function("SetCatalogReadings", catalog_readings::supply)?
         .set_function("SetActivityCatalog", activity_catalog::supply)?
         .set_function("SetHousingLayoutCatalog", layout_catalog::supply)?
-        .set_function("SetClientCatalog", client_catalog::supply)
+        .set_function("SetClientCatalog", client_catalog::supply)?
+        .set_function("SetConsoleCollectionCatalog", console_catalog::supply)?
+        .set_function("SetInteractionCatalog", interaction_catalog::supply)
 }
