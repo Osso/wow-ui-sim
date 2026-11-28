@@ -1,22 +1,15 @@
-//! Missing NPC progress-dialogue / turn-in requirements and portrait-input model.
-//! Retire these typed empties when supplied quest-progress-requirements state lands.
-//! Reward items/currencies already have state and are not defaulted here.
+//! Wrath-only progress-dialogue compatibility defaults.
+//! Retail and Forever publish modeled quest requirements in `real::quest_dialog`.
 
 use crate::lua_api::methods::create_string_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    let supports_dialog = crate::c_api::quest_objectives::ENABLED || cfg!(feature = "client-wrath");
-    if !supports_dialog {
-        return Ok(());
-    }
-    #[cfg(feature = "client-wrath")]
     for name in ["QuestFlagsPVP", "QuestGetAutoAccept"] {
         // Missing supplied quest PvP/auto-accept flags. Retire when that model lands.
         LuaApiMut::register_function(lua, name, ordinary_quest_flag)?;
     }
-    #[cfg(feature = "client-wrath")]
     // Missing legacy gossip option icon-type projection. Retire when that model lands.
     // Only the no-option quest NPC is supported by this temporary surface.
     LuaApiMut::register_function(lua, "GetGossipOptions", no_gossip_options)?;
@@ -32,13 +25,11 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-#[cfg(feature = "client-wrath")]
 fn ordinary_quest_flag(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(false));
     Ok(1)
 }
 
-#[cfg(feature = "client-wrath")]
 fn no_gossip_options(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }

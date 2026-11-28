@@ -196,7 +196,7 @@ fn register_profile_bootstrap_with_progress_globals(lua: &mut rilua::Lua) -> cra
     trace_debug_getter_values(lua, "before_profile_bootstrap");
     register_profile_bootstrap(lua)?;
     trace_debug_getter_values(lua, "after_profile_bootstrap");
-    // Replace typed quest-progress defaults after temporary bootstrap registration.
+    // Publish the modeled requirement queries after profile bootstrap.
     super::globals::real::quest_dialog::register_progress_requirement_globals(lua)?;
     Ok(())
 }

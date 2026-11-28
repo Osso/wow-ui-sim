@@ -230,6 +230,7 @@ pub(crate) mod pvp_talent_defaults;
 pub(crate) mod quest_campaign_header_default;
 pub(crate) mod quest_log_mixin;
 pub(crate) mod quest_objective_defaults;
+#[cfg(feature = "client-wrath")]
 pub(crate) mod quest_progress_requirements;
 #[cfg(not(feature = "client-wowforever"))]
 pub(crate) mod reincarnation_defaults;
