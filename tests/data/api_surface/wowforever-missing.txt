@@ -1316,7 +1316,6 @@ C_SplashScreen.SendSplashScreenActionLaunchedTelem # not-yet
 C_SplashScreen.SendSplashScreenCloseTelem # not-yet
 C_StableInfo.BuyStableSlot # not-yet
 C_StableInfo.GetActivePetList # not-yet
-C_StableInfo.GetAvailablePetSpecInfos # not-yet
 C_StableInfo.GetNumActivePets # not-yet
 C_StableInfo.GetStablePetFoodTypes # not-yet
 C_StableInfo.GetStabledPetList # not-yet

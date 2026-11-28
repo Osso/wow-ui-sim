@@ -163,3 +163,5 @@ The merchant buyback ID query reads the existing one-based buyback list supplied
 
 - `A_Admin.SetGamePadRawDevices(json)` replaces the ordered array of raw device snapshots. Each row requires `deviceID`, `name`, `vendorID`, `productID`, `rawButtons` (boolean array), and `rawAxes` (number array). Device IDs must be unique. Counts are the corresponding array lengths; absent devices return nil. `[]` clears the snapshot. This does not poll hardware or alter mapped stick state.
 - `A_Admin.SetMerchantCurrencies(json)` replaces the ordered array of currency IDs for the merchant currency footer. `[]` clears it. The original merchant frame reads these IDs from `C_MerchantFrame.GetMerchantCurrencies` and resolves the currency names and amounts through the existing currency model.
+
+- `A_Admin.SetAvailablePetSpecInfos(records)` accepts the existing typed array of `specID`, `specIndex`, and `specializationName` on Forever. No default specialization rows are inferred; nil resets to an empty list.

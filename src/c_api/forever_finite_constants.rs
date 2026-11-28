@@ -30,6 +30,27 @@ fn register_enums(state: &mut LuaState) {
     register_gamepad_overrides(state, enums);
     register_provider_experience_enums(state, enums);
     register_lfg_voice_mode(state, enums);
+    register_loot_method_styles(state, enums);
+}
+
+fn register_loot_method_styles(state: &mut LuaState, enums: Val) {
+    // Forever 70707 LootConstantsDocumentation.lua:22-32.
+    let values = super::helpers::ensure_paired_table_field(state, enums, "LootMethodStyles")
+        .expect("Enum group must have a secure registration peer");
+    super::helpers::set_namespace_member(state, values, "PersonalOnly", Val::Nil)
+        .expect("Enum group must have a secure registration peer");
+    publish(
+        state,
+        enums,
+        "LootMethodStyles",
+        &[("Mainline", 0), ("Vanilla", 1)],
+    );
+    publish(
+        state,
+        enums,
+        "LootMethodStylesMeta",
+        &[("MinValue", 0), ("MaxValue", 1), ("NumValues", 2)],
+    );
 }
 
 fn register_lfg_voice_mode(state: &mut LuaState, enums: Val) {

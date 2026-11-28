@@ -1,5 +1,6 @@
 //! Supplied specialization observations, not a native catalog or initial-state policy.
 //! Retail StableInfoDocumentation.lua:24–31,216–224; PTR 70493:28–35,243–251.
+//! Forever 70707:27–35,242–250 (same declarations, supplied catalog only).
 
 use crate::c_api::helpers::set_table_array;
 use crate::client_profile::{ACTIVE, ClientProfile};
@@ -20,7 +21,10 @@ pub struct PetSpecInfo {
 }
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    ) {
         let namespace = super::ensure_namespace(state, "C_StableInfo")?;
         table_set_rust_fn_static(state, namespace, "GetAvailablePetSpecInfos", get_list)?;
     }
@@ -31,7 +35,7 @@ fn get_list(state: &mut LuaState) -> LuaResult<u32> {
     let observation = borrow_state(state)?
         .stable_pet_spec_infos
         .clone()
-        .unwrap_or_else(crate::lua_api::workarounds::default_pet_spec_catalog);
+        .unwrap_or_else(default_catalog);
     let list = create_table(state);
     for (index, record) in observation.iter().enumerate() {
         let row = create_table(state);
@@ -50,8 +54,19 @@ fn get_list(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+fn default_catalog() -> Vec<PetSpecInfo> {
+    if ACTIVE == ClientProfile::WowForever {
+        Vec::new()
+    } else {
+        crate::lua_api::workarounds::default_pet_spec_catalog()
+    }
+}
+
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    ) {
         builder.set_function("SetAvailablePetSpecInfos", supply_list)
     } else {
         Ok(builder)

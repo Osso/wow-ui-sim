@@ -317,6 +317,8 @@ fn selected_queue_status_uses_active_lfg_dungeon_name() {
 fn loot_style_reads_current_game_rule() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(r#"
+        assert(Enum.LootMethodStyles.Mainline == 0 and Enum.LootMethodStyles.Vanilla == 1)
+        assert(Enum.LootMethodStylesMeta.NumValues == 2 and Enum.LootMethodStyles.PersonalOnly == nil)
         A_Admin.SetGameRule('LootMethodStyle', Enum.LootMethodStyles.Mainline)
         assert(C_PartyInfo.GetLootMethodStyle() == Enum.LootMethodStyles.Mainline)
         A_Admin.SetGameRule('LootMethodStyle', Enum.LootMethodStyles.Vanilla)
@@ -414,5 +416,23 @@ fn selected_merchant_footer_reads_supplied_currency_rows() {
         A_Admin.SetMerchantCurrencies('[]')
         MerchantFrame_UpdateCurrencies()
         assert(not MerchantExtraCurrencyInset:IsShown() and not MerchantToken1:IsShown())
+    "#).unwrap();
+}
+
+#[test]
+fn stable_pet_spec_info_projects_supplied_catalog() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        assert(#C_StableInfo.GetAvailablePetSpecInfos() == 0)
+        A_Admin.SetAvailablePetSpecInfos({
+            {specID=17, specIndex=1, specializationName='Supplied One'},
+            {specID=44, specIndex=2, specializationName='Supplied Two'},
+        })
+        local rows = C_StableInfo.GetAvailablePetSpecInfos()
+        assert(#rows == 2 and rows[1].specID == 17 and rows[1].specIndex == 1)
+        assert(rows[1].specializationName == 'Supplied One')
+        assert(rows[2].specID == 44 and rows[2].specIndex == 2 and rows[2].specializationName == 'Supplied Two')
+        A_Admin.SetAvailablePetSpecInfos(nil)
+        assert(#C_StableInfo.GetAvailablePetSpecInfos() == 0)
     "#).unwrap();
 }
