@@ -57,8 +57,11 @@ fn display_count(state: &mut LuaState) -> LuaResult<u32> {
 
 fn display_at(state: &LuaState) -> LuaResult<Option<Display>> {
     let species = u32::from_stack(state, 1)?;
-    let index = usize::from_stack(state, 2)?;
-    let Some(slot) = index.checked_sub(1) else {
+    let index = i64::from_stack(state, 2)?;
+    let Some(slot) = usize::try_from(index)
+        .ok()
+        .and_then(|index| index.checked_sub(1))
+    else {
         return Ok(None);
     };
     let sim = borrow_state(state)?;
