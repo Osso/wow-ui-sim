@@ -645,7 +645,15 @@ fn append_hover_highlight_from_frame(
 
 fn clip_hover_highlight(batch: &mut QuadBatch, before: usize, id: u64, registry: &WidgetRegistry) {
     if let Some(clip) = resolve_clip_rect(id, registry, &mut Default::default()) {
-        super::quad_builders::clip_recent_quads(batch, before, layout_rect_to_screen_rect(clip));
+        let clip = layout_rect_to_screen_rect(clip);
+        if registry.get(id).is_some_and(|frame| {
+            frame.vertex_offsets.is_some()
+                && frame.widget_type == crate::widget::WidgetType::Texture
+        }) {
+            super::quad_builders::clip_deformed_texture(batch, before, clip);
+        } else {
+            super::quad_builders::clip_recent_quads(batch, before, clip);
+        }
     }
 }
 

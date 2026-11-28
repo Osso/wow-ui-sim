@@ -1,6 +1,111 @@
 use iced::Rectangle;
 
-use crate::render::{QuadBatch, QuadVertex};
+use crate::render::{QuadBatch, QuadVertex, TextureRequest};
+
+/// Clip deformed texture triangles without changing their interpolation or diagonal.
+pub(in crate::iced_app) fn clip_deformed_texture(
+    batch: &mut QuadBatch,
+    start: usize,
+    clip: Rectangle,
+) {
+    let edges = [
+        (0, clip.x, true),
+        (0, clip.x + clip.width, false),
+        (1, clip.y, true),
+        (1, clip.y + clip.height, false),
+    ];
+    let index_start = batch.indices.iter().position(|&i| i as usize >= start);
+    let Some(index_start) = index_start else {
+        return;
+    };
+    let indices = batch.indices.split_off(index_start);
+    for triangle in indices.chunks_exact(3) {
+        clip_triangle(batch, triangle, &edges);
+    }
+}
+
+fn clip_triangle(batch: &mut QuadBatch, triangle: &[u32], edges: &[(usize, f32, bool)]) {
+    let vertices = triangle
+        .iter()
+        .map(|&i| batch.vertices[i as usize])
+        .collect::<Vec<_>>();
+    if vertices
+        .iter()
+        .all(|v| edges.iter().all(|&edge| inside(v, edge)))
+    {
+        batch.indices.extend_from_slice(triangle);
+        return;
+    }
+    let polygon = edges
+        .iter()
+        .fold(vertices, |points, &edge| clip_polygon(&points, edge));
+    for i in 1..polygon.len().saturating_sub(1) {
+        append_clipped_triangle(batch, triangle[0], [polygon[0], polygon[i], polygon[i + 1]]);
+    }
+}
+
+fn inside(v: &QuadVertex, (axis, limit, greater): (usize, f32, bool)) -> bool {
+    if greater {
+        v.position[axis] >= limit
+    } else {
+        v.position[axis] <= limit
+    }
+}
+
+fn clip_polygon(points: &[QuadVertex], edge: (usize, f32, bool)) -> Vec<QuadVertex> {
+    let mut result = Vec::new();
+    let Some(&last) = points.last() else {
+        return result;
+    };
+    let mut previous = last;
+    for &current in points {
+        if inside(&previous, edge) != inside(&current, edge) {
+            let (axis, limit, _) = edge;
+            let fraction = (limit - previous.position[axis])
+                / (current.position[axis] - previous.position[axis]);
+            result.push(interpolate_vertex(previous, current, fraction));
+        }
+        if inside(&current, edge) {
+            result.push(current);
+        }
+        previous = current;
+    }
+    result
+}
+
+fn interpolate_vertex(mut from: QuadVertex, to: QuadVertex, fraction: f32) -> QuadVertex {
+    fn mix<const N: usize>(a: [f32; N], b: [f32; N], t: f32) -> [f32; N] {
+        std::array::from_fn(|i| lerp(a[i], b[i], t))
+    }
+    from.position = mix(from.position, to.position, fraction);
+    from.tex_coords = mix(from.tex_coords, to.tex_coords, fraction);
+    from.color = mix(from.color, to.color, fraction);
+    from.local_uv = mix(from.local_uv, to.local_uv, fraction);
+    from.mask_tex_coords = mix(from.mask_tex_coords, to.mask_tex_coords, fraction);
+    from
+}
+
+fn append_clipped_triangle(batch: &mut QuadBatch, source: u32, vertices: [QuadVertex; 3]) {
+    let start = batch.vertices.len() as u32;
+    batch.vertices.extend(vertices);
+    batch.vertices.push(vertices[2]);
+    batch
+        .indices
+        .extend([start, start + 1, start + 2, start, start + 2, start + 3]);
+    extend_texture_request(&mut batch.texture_requests, source, start);
+    extend_texture_request(&mut batch.mask_texture_requests, source, start);
+}
+
+fn extend_texture_request(requests: &mut Vec<TextureRequest>, source: u32, start: u32) {
+    if let Some(request) = requests
+        .iter()
+        .find(|r| source >= r.vertex_start && source - r.vertex_start < r.vertex_count)
+    {
+        let mut copy = request.with_vertex_start(start);
+        copy.vertex_count = 4;
+        requests.push(copy);
+    }
+}
 
 pub(in crate::iced_app) fn clip_recent_quads(
     batch: &mut QuadBatch,

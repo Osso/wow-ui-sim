@@ -910,6 +910,58 @@ mod tests {
     }
 
     #[test]
+    fn clipped_vertex_offsets_preserve_deformed_edge() {
+        let env = crate::lua_api::WowLuaEnv::new().unwrap();
+        env.exec(
+            r#"
+            t = UIParent:CreateTexture('OffsetRenderTexture')
+            t:SetColorTexture(1, 0, 0, 1)
+            t:SetVertexOffset(3, 0, -10)
+        "#,
+        )
+        .unwrap();
+        for (left, edge_y) in [(20., 22.5), (30., 25.)] {
+            let clip = Rectangle::new(Point::new(left, 0.), Size::new(60. - left, 100.));
+            let batch = emit_clipped_offset_texture(&env, clip);
+            let points: Vec<_> = batch
+                .indices
+                .iter()
+                .map(|&i| batch.vertices[i as usize].position)
+                .collect();
+            assert!(points.iter().all(|p| p[0] >= left && p[0] <= 60.));
+            assert!(points.contains(&[left, edge_y]));
+            assert!(points.contains(&[50., 30.]));
+        }
+    }
+
+    fn emit_clipped_offset_texture(env: &crate::lua_api::WowLuaEnv, clip: Rectangle) -> QuadBatch {
+        let state_handle = env.state();
+        let state = state_handle.borrow();
+        let id = state.widgets.get_id_by_name("OffsetRenderTexture").unwrap();
+        let mut batch = QuadBatch::new();
+        super::super::emit_frame_quads(
+            &mut batch,
+            &mut None,
+            super::super::FrameQuadEmit {
+                id,
+                widget: state.widgets.get(id).unwrap(),
+                bounds: Rectangle::new(Point::new(10., 20.), Size::new(40., 30.)),
+                clip_bounds: Some(clip),
+                bar_fill: None,
+                pressed_frame: None,
+                hovered_frame: None,
+                message_frames: None,
+                tooltip_data: None,
+                quest_blobs: None,
+                registry: &state.widgets,
+                elapsed_secs: 0.,
+                eff_alpha: 1.,
+            },
+        );
+        batch
+    }
+
+    #[test]
     fn unlisted_file_id_produces_a_texture_request() {
         let file_data_id = 999_999_999;
         assert!(crate::manifest_interface_data::get_texture_path(file_data_id).is_none());
