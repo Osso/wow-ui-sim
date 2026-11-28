@@ -7,6 +7,7 @@ use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, RustFn, Val, runtime_error};
 use serde::de::DeserializeOwned;
+mod activity_catalog;
 mod activity_readings;
 mod advancement_readings;
 mod catalog_readings;
@@ -17,6 +18,7 @@ mod gamepad_bindings;
 mod gamepad_configuration;
 mod group_activity;
 mod housing_observation;
+mod layout_catalog;
 mod minimap_presentation;
 mod modeled_reads;
 mod pet_displays;
@@ -27,6 +29,8 @@ mod weekly_reward_status;
 
 #[derive(Debug, Default)]
 pub(crate) struct Observations {
+    activity_catalog: activity_catalog::ActivityCatalog,
+    layout_catalog: layout_catalog::LayoutCatalog,
     quest_observation: quest_observation::QuestObservation,
     activity_readings: activity_readings::ActivityReadings,
     advancement_readings: advancement_readings::AdvancementReadings,
@@ -63,6 +67,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     gamepad_bindings::register(state)?;
     pet_displays::register(state)?;
     gamepad_configuration::register(state)?;
+    activity_catalog::register(state)?;
+    layout_catalog::register(state)?;
     Ok(())
 }
 
@@ -132,5 +138,7 @@ fn register_more_observations(builder: TableBuilder) -> LuaResult<TableBuilder> 
         .set_function("SetQuestContentObservation", quest_observation::supply)?
         .set_function("SetActivityReadings", activity_readings::supply)?
         .set_function("SetAdvancementReadings", advancement_readings::supply)?
-        .set_function("SetCatalogReadings", catalog_readings::supply)
+        .set_function("SetCatalogReadings", catalog_readings::supply)?
+        .set_function("SetActivityCatalog", activity_catalog::supply)?
+        .set_function("SetHousingLayoutCatalog", layout_catalog::supply)
 }

@@ -888,7 +888,6 @@ C_HousingExpertMode.RemoveSelectedDecor # not-yet
 C_HousingExpertMode.SelectNextRotationAxis # not-yet
 C_HousingExpertMode.SetGridVisible # not-yet
 C_HousingExpertMode.SetPrecisionIncrementingActive # not-yet
-C_HousingLayout.AnyRoomsOnFloor # not-yet: temporary Lua workaround
 C_HousingLayout.ConfirmStairChoice # not-yet
 C_HousingLayout.DeselectRoomOrDoor # not-yet
 C_HousingLayout.GetSelectedDoor # not-yet: temporary Lua workaround
@@ -899,7 +898,6 @@ C_HousingLayout.HasRoomPlacementBudget # not-yet: temporary Lua workaround
 C_HousingLayout.HasSelectedDoor # not-yet
 C_HousingLayout.HasSelectedFloorplan # not-yet
 C_HousingLayout.HasSelectedRoom # not-yet
-C_HousingLayout.HasStairs # not-yet
 C_HousingLayout.HasValidConnection # not-yet: temporary Lua workaround
 C_HousingLayout.IsBaseRoom # not-yet: temporary Lua workaround
 C_HousingLayout.IsDraggingRoom # not-yet: temporary Lua workaround
@@ -990,7 +988,6 @@ C_LFGInfo.CanPlayerUseScenarioFinder # not-yet
 C_LFGInfo.DoesActivePartyMeetPremadeLaunchCount # not-yet
 C_LFGInfo.DoesCrossFactionQueueRequireFullPremade # not-yet
 C_LFGInfo.GetDungeonInfo # not-yet: temporary Lua workaround
-C_LFGInfo.GetLevelUpInstances # not-yet
 C_LFGInfo.GetRoleCheckDifficultyDetails # not-yet
 C_LFGInfo.IsLFREnabled # not-yet
 C_LFGList.AcceptInvite # not-yet
@@ -1096,7 +1093,6 @@ C_MountJournal.GetCollectedDragonridingMounts # not-yet
 C_MountJournal.GetDisplayedMountAllCreatureDisplayInfo # not-yet
 C_MountJournal.GetDisplayedMountInfoExtra # not-yet
 C_MountJournal.Pickup # not-yet
-C_MythicPlus.GetRewardLevelForDifficultyLevel # not-yet
 C_MythicPlus.GetRewardLevelFromKeystoneLevel # not-yet
 C_MythicPlus.GetSeasonBestMythicRatingFromThisExpansion # not-yet
 C_PaperDollInfo.CanAutoEquipCursorItem # not-yet
@@ -1193,7 +1189,6 @@ C_PingSecure.SetTogglePingListenerCallback # intentionally-unsupported: SecureOn
 C_PlayerInfo.CanPlayerEnterChromieTime # not-yet
 C_PlayerInfo.CanUseItem # not-yet
 C_PlayerInfo.GetClass # not-yet
-C_PlayerInfo.GetInstancesUnlockedAtLevel # not-yet
 C_PlayerInfo.GetName # not-yet
 C_PlayerInfo.GetPetStableCreatureDisplayInfoID # not-yet
 C_PlayerInfo.GetPlayerCharacterData # not-yet
@@ -1358,7 +1353,6 @@ C_RestrictedActions.InCombatLockdown # not-yet
 C_Scenario.GetProvingGroundsInfo # not-yet
 C_Scenario.GetSupersededObjectives # not-yet
 C_Scenario.TreatScenarioAsDungeon # not-yet
-C_ScenarioInfo.GetJailersTowerTypeString # not-yet
 C_ScenarioInfo.GetScenarioIconInfo # not-yet
 C_ScrappingMachineUI.DropPendingScrapItemFromCursor # not-yet
 C_ScrappingMachineUI.GetScrapSpellID # not-yet
@@ -1763,7 +1757,6 @@ C_WeeklyRewards.GetDifficultyIDForActivityTier # not-yet
 C_WeeklyRewards.GetExampleRewardItemHyperlinks # not-yet
 C_WeeklyRewards.GetItemHyperlink # not-yet
 C_WeeklyRewards.GetNextActivitiesIncrease # not-yet
-C_WeeklyRewards.GetNextMythicPlusIncrease # not-yet
 C_WeeklyRewards.GetNumCompletedDungeonRuns # not-yet
 C_WeeklyRewards.HasInteraction # not-yet
 C_WeeklyRewards.OnUIInteract # not-yet

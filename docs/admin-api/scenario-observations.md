@@ -153,3 +153,9 @@ These are observed host data rather than native eligibility calculations. The em
 - `A_Admin.SetLastMythicPlusWeeklyBest(json)` supplies `[challengeMapID, level]` or `null`; this cache is distinct from the weekly chest and current per-map history.
 
 The merchant buyback ID query reads the existing one-based buyback list supplied by `A_Admin.AddBuybackItem`.
+
+### Activity catalogs
+
+`A_Admin.SetActivityCatalog(json)` replaces supplied activity records by level or type. `mythicRewardLevels` maps difficulty level to `{weekly, endOfRun}`. `mythicRewardIncreases` maps level to `{nextLevel, itemLevel}` (both optional); presence of a row says season data was supplied for that level. The numeric reward pair defaults to zero, and an absent increase row returns false, nil, nil. `jailersTowerTypeNames` maps a run type to a localized string (nil if absent). `levelUpDungeons`, `levelUpRaids`, `unlockedDungeons`, and `unlockedRaids` map character levels to ordered lists of instance IDs. Level-up queries return an empty list if absent; the unlocked-instance API returns no values if absent. These records do not simulate unlock rules.
+
+`A_Admin.SetHousingLayoutCatalog(json)` replaces `roomFloors` (object mapping existing model room identifiers to floor numbers) and `roomRecordsWithStairs` (array of room template record IDs). The occupancy query uses the same room-floor map as the existing layout range queries; the template property does not confuse room instance IDs with template record IDs. Omitted fields clear the corresponding input.
