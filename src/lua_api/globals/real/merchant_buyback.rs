@@ -18,7 +18,7 @@ pub struct BuybackItem {
     pub is_bound: bool,
 }
 
-fn buyback_at(state: &LuaState) -> LuaResult<Option<BuybackItem>> {
+pub(crate) fn buyback_at(state: &LuaState) -> LuaResult<Option<BuybackItem>> {
     let index = i64::from_stack(state, 1)?;
     let slot = usize::try_from(index)
         .ok()
@@ -72,4 +72,32 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetNumBuybackItems", get_num_buyback_items)?;
     LuaApiMut::register_function(lua, "GetBuybackItemInfo", get_buyback_item_info)?;
     LuaApiMut::register_function(lua, "GetBuybackItemLink", get_buyback_item_link)
+}
+
+/// Appends a sold stack to the buyback tab: `itemID, quantity, price, usable, bound`.
+/// INFERRED: a buyback slot offers its whole stack (`numAvailable = -1`).
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) fn add_buyback_item(state: &mut LuaState) -> LuaResult<u32> {
+    use super::interaction_dialogs::fire;
+    use crate::lua_api::methods::borrow_state_mut;
+    use rilua::runtime_error;
+
+    let usage = "Usage: A_Admin.AddBuybackItem(itemID, quantity, price, isUsable, isBound)";
+    let item_id = u32::from_stack(state, 1)?;
+    let quantity = u32::from_stack(state, 2)?;
+    let price = f64::from_stack(state, 3)?;
+    if crate::items::get_item(item_id).is_none() || quantity == 0 || !(price >= 0.0) {
+        return Err(runtime_error(usage));
+    }
+    let entry = BuybackItem {
+        item_id,
+        quantity,
+        price: price as u64,
+        num_available: -1,
+        is_usable: bool::from_stack(state, 4)?,
+        is_bound: bool::from_stack(state, 5)?,
+    };
+    borrow_state_mut(state)?.merchant_buyback_items.push(entry);
+    fire(state, "MERCHANT_UPDATE", Vec::new())?;
+    Ok(0)
 }

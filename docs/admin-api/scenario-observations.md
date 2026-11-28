@@ -111,3 +111,45 @@ Example: `A_Admin.SetHousingEditorObservation('{"basicExteriorHovered":true,"bas
 Replaces the supplied configuration ID list with an ordered JSON array. Each object has optional `vendorID` and `productID` unsigned numeric fields. `C_GamePad.GetAllConfigIDs` returns independent copies of these records. This input does not connect a physical device or alter any active mapping.
 
 Example: `A_Admin.SetGamePadConfigurationIDs('[{"vendorID":1356,"productID":1476},{"vendorID":1118}]')`.
+
+## Commentator readings
+
+`A_Admin.SetCommentatorReadings(json)` replaces the supplied numeric spectator movement settings and directory limits. It defaults to zero-valued observations, not native startup settings. It does not simulate camera motion, native setter validation, or render a 3D view. Input fields (camel case): `forcedHorizontalConvergenceDistance`, `forcedHorizontalConvergenceMs`, `excludeDistance`, `hardlockWeight`, `horizontalSmoothingAngle`, `lookAtLerpAmount`, `maxPlayersPerTeam`, `maxTeams`, `horizontalHoldMs`, `verticalHoldMs`, `horizontalSmoothingMs`, `verticalSmoothingMs`, `mapCount`, `positionLerpAmount`, `softlockWeight`, `speedFactor`.
+
+## Additional supplied activity and catalog observations
+
+These are observed host data rather than native eligibility calculations. The empty observation returns zero for required numeric values, false for booleans, and nil for optional values. Keys are documented identifiers or unit tokens. Sets are arrays of IDs or unit tokens; objects use the relevant ID as key.
+
+### QuestObservation
+
+`A_Admin.SetQuestContentObservation(json)` replaces these supplied fields; omitted keys clear their previous values. `contentPushQuestIds` (array<u32>), `invasionQuestIds` (array<u32>), `recentlyReplayedQuestIds` (array<u32>), `activeQuestUnits` (array<String>), `normalSortCampaignIds` (array<u32>), `delveRewardEligibleUnits` (array<String>), `pendingContributionIds` (array<u32>), `contributionsAwaitingRewardData` (array<u32>).
+
+### ActivityReadings
+
+`A_Admin.SetActivityReadings(json)` replaces these supplied fields; omitted keys clear their previous values. `arenaCurrencyLimit` (f64), `barberPreviewCost` (f64), `challengeStartTime` (f64), `pvpMatchBracket` (f64), `pvpMatchDuration` (f64), `guildReputationExpiration` (Option<f64>), `drawMinimapGroundTextures` (bool), `atStableMaster` (bool).
+
+### AdvancementReadings
+
+`A_Admin.SetAdvancementReadings(json)` replaces these supplied fields; omitted keys clear their previous values. `deactivatableEssenceMilestones` (array<u32>), `usableEssenceCount` (f64), `professionChildSkillLineId` (f64), `baseSkillLineRecipeIds` (array<u32>), `traitVariationsBySystem` (object<u32, f64>), `soulbindsWithInstalledConduits` (array<u32>), `garrisonTalentPointsByTree` (object<u32, f64>), `gearSequenceLevelsByKeystoneLevel` (object<u32, f64>), `illusionEligibleAppearanceIds` (array<u32>).
+
+### CatalogReadings
+
+`A_Admin.SetCatalogReadings(json)` replaces these supplied fields; omitted keys clear their previous values. `artifactRelicLockReasons` (object<u32, String>), `clubFinderPostingIds` (object<String, f64>), `combinedGamepadDeviceId` (f64), `inspectItemLevels` (object<String, f64>).
+
+### Gamepad mappings
+
+`A_Admin.SetGamePadBindings(json)` replaces the axis-name map (`axisConfigNames`, indexed by device axis) and button map (`buttons`, indexed by device button). Each button contains optional `configName` and `bindingName`. Reverse binding lookups read the same map. Absent entries return nil; duplicate binding names are rejected.
+
+### Pet display catalog
+
+`A_Admin.SetPetDisplayCatalog(json)` replaces `species`, an object indexed by species ID. Each entry contains `randomDisplay` (boolean) and `displays` (ordered array of `{displayId, probability}`). The API projects the supplied probability without conversion, and uses one-based display indices. An absent species or index returns nil.
+
+### Existing model inputs
+
+- `A_Admin.SetQuestCampaignAssociations(json)` replaces the positive quest ID to positive campaign ID map already read by `C_CampaignInfo.GetCampaignID`.
+- `A_Admin.SetCurrencyAccountWide(currencyID, accountWide)` updates an existing currency row, rejecting unknown IDs.
+- `A_Admin.SetNewTransmogSources(json)` replaces the set of newly collected source IDs, shared with `C_TransmogCollection.IsNewAppearance`. `ClearNewSource` removes the specified source. Native notification semantics are unverified.
+- `A_Admin.SetMythicPlusSeasonValues(display, milestone, reward)` updates the three current season IDs, sharing the display-season value with the existing Mythic+ model.
+- `A_Admin.SetLastMythicPlusWeeklyBest(json)` supplies `[challengeMapID, level]` or `null`; this cache is distinct from the weekly chest and current per-map history.
+
+The merchant buyback ID query reads the existing one-based buyback list supplied by `A_Admin.AddBuybackItem`.
