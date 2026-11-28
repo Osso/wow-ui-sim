@@ -135,3 +135,11 @@ These are observed host data rather than native eligibility calculations. The em
 ### CatalogReadings
 
 `A_Admin.SetCatalogReadings(json)` replaces these supplied fields; omitted keys clear their previous values. `artifactRelicLockReasons` (object<u32, String>), `clubFinderPostingIds` (object<String, f64>), `combinedGamepadDeviceId` (f64), `inspectItemLevels` (object<String, f64>).
+
+### Gamepad mappings
+
+`A_Admin.SetGamePadBindings(json)` replaces the axis-name map (`axisConfigNames`, indexed by device axis) and button map (`buttons`, indexed by device button). Each button contains optional `configName` and `bindingName`. Reverse binding lookups read the same map. Absent entries return nil; duplicate binding names are rejected.
+
+### Pet display catalog
+
+`A_Admin.SetPetDisplayCatalog(json)` replaces `species`, an object indexed by species ID. Each entry contains `randomDisplay` (boolean) and `displays` (ordered array of `{displayId, probability}`). The API projects the supplied probability without conversion, and uses one-based display indices. An absent species or index returns nil.

@@ -13,10 +13,12 @@ mod catalog_readings;
 mod collection_observation;
 mod commentator_readings;
 mod content_availability;
+mod gamepad_bindings;
 mod gamepad_configuration;
 mod group_activity;
 mod housing_observation;
 mod minimap_presentation;
+mod pet_displays;
 mod player_features;
 mod pvp_progress;
 mod quest_observation;
@@ -37,6 +39,8 @@ pub(crate) struct Observations {
     minimap_presentation: minimap_presentation::MinimapPresentation,
     housing_observation: housing_observation::HousingObservation,
     collection_observation: collection_observation::CollectionObservation,
+    gamepad_bindings: gamepad_bindings::GamepadBindings,
+    pet_displays: pet_displays::PetDisplays,
     gamepad_configuration_ids: Vec<gamepad_configuration::ConfigId>,
 }
 
@@ -54,6 +58,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     minimap_presentation::register(state)?;
     housing_observation::register(state)?;
     collection_observation::register(state)?;
+    gamepad_bindings::register(state)?;
+    pet_displays::register(state)?;
     gamepad_configuration::register(state)?;
     Ok(())
 }
@@ -77,6 +83,8 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 fn register_catalog_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder
         .set_function("SetCollectionObservation", collection_observation::supply)?
+        .set_function("SetGamePadBindings", gamepad_bindings::supply)?
+        .set_function("SetPetDisplayCatalog", pet_displays::supply)?
         .set_function("SetGamePadConfigurationIDs", gamepad_configuration::supply)
 }
 

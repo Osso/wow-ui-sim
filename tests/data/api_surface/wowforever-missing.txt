@@ -502,10 +502,6 @@ C_Flyout.GetNumFlyouts # not-yet
 C_FriendList.IsIgnoredByGuid # not-yet
 C_GamePad.AddSDLMapping # not-yet
 C_GamePad.ApplyConfigs # not-yet
-C_GamePad.AxisIndexToConfigName # not-yet
-C_GamePad.ButtonBindingToIndex # not-yet
-C_GamePad.ButtonIndexToBinding # not-yet
-C_GamePad.ButtonIndexToConfigName # not-yet
 C_GamePad.ClearLedColor # not-yet
 C_GamePad.DeleteConfig # not-yet
 C_GamePad.GetActiveDeviceID # not-yet
@@ -1010,15 +1006,11 @@ C_PetInfo.PetAssistMode # not-yet
 C_PetInfo.PetRename # not-yet
 C_PetJournal.ClearSearchFilter # not-yet
 C_PetJournal.DismissSummonedPet # not-yet
-C_PetJournal.GetDisplayIDByIndex # not-yet
-C_PetJournal.GetDisplayProbabilityByIndex # not-yet
 C_PetJournal.GetNonBattlePetLinkByIndex # not-yet
-C_PetJournal.GetNumDisplays # not-yet
 C_PetJournal.GetNumPetsInJournal # not-yet
 C_PetJournal.GetPetInfoTableByPetID # not-yet
 C_PetJournal.GetPetInfoTableBySpeciesID # not-yet
 C_PetJournal.GetSearchFilter # not-yet
-C_PetJournal.PetUsesRandomDisplay # not-yet
 C_PhotoSharing.BeginAuthorizationFlow # not-yet
 C_PhotoSharing.CompleteAuthorizationFlow # not-yet
 C_PhotoSharing.GetCropRatio # not-yet

@@ -543,3 +543,56 @@ const CATALOG_READINGS_REFLECTS_REPLACED_OBSERVATION: &str = r##"
 fn catalog_readings_reflects_replaced_observation() {
     run_scenario(CATALOG_READINGS_REFLECTS_REPLACED_OBSERVATION);
 }
+
+#[test]
+fn gamepad_bindings_replace_mapping_consistently() {
+    run_scenario(
+        r##"
+        assert(C_GamePad.AxisIndexToConfigName(0) == nil)
+        assert(C_GamePad.ButtonBindingToIndex("PAD1") == nil)
+        assert(C_GamePad.ButtonIndexToBinding(0) == nil)
+        assert(C_GamePad.ButtonIndexToConfigName(0) == nil)
+        A_Admin.SetGamePadBindings('{"axisConfigNames":{"0":"LEFTX","1":"LEFTY"},"buttons":{"0":{"configName":"A","bindingName":"PAD1"},"1":{"configName":"B","bindingName":"PAD2"}}}')
+        assert(C_GamePad.AxisIndexToConfigName(0) == "LEFTX")
+        assert(C_GamePad.AxisIndexToConfigName(1) == "LEFTY")
+        assert(C_GamePad.ButtonBindingToIndex("PAD1") == 0)
+        assert(C_GamePad.ButtonBindingToIndex("PAD2") == 1)
+        assert(C_GamePad.ButtonIndexToBinding(0) == "PAD1")
+        assert(C_GamePad.ButtonIndexToBinding(1) == "PAD2")
+        assert(C_GamePad.ButtonIndexToConfigName(0) == "A")
+        assert(C_GamePad.ButtonIndexToConfigName(1) == "B")
+        A_Admin.SetGamePadBindings('{"axisConfigNames":{"0":"RIGHTX"},"buttons":{"0":{"configName":"X","bindingName":"PAD3"}}}')
+        assert(C_GamePad.AxisIndexToConfigName(0) == "RIGHTX")
+        assert(C_GamePad.AxisIndexToConfigName(1) == nil)
+        assert(C_GamePad.ButtonBindingToIndex("PAD3") == 0)
+        assert(C_GamePad.ButtonBindingToIndex("PAD1") == nil)
+        assert(C_GamePad.ButtonIndexToBinding(0) == "PAD3")
+        assert(C_GamePad.ButtonIndexToConfigName(0) == "X")
+    "##,
+    );
+}
+
+#[test]
+fn pet_displays_read_ordered_species_catalog() {
+    run_scenario(
+        r##"
+        assert(C_PetJournal.GetNumDisplays(39) == nil)
+        assert(C_PetJournal.PetUsesRandomDisplay(39) == nil)
+        assert(C_PetJournal.GetDisplayIDByIndex(39, 1) == nil)
+        assert(C_PetJournal.GetDisplayProbabilityByIndex(39, 1) == nil)
+        A_Admin.SetPetDisplayCatalog('{"species":{"39":{"randomDisplay":true,"displays":[{"displayId":1001,"probability":0.25},{"displayId":1002,"probability":0.75}]},"40":{"randomDisplay":false,"displays":[{"displayId":1003,"probability":1}]}}}')
+        assert(C_PetJournal.GetNumDisplays(39) == 2)
+        assert(C_PetJournal.GetNumDisplays(40) == 1)
+        assert(C_PetJournal.PetUsesRandomDisplay(39) == true)
+        assert(C_PetJournal.PetUsesRandomDisplay(40) == false)
+        assert(C_PetJournal.GetDisplayIDByIndex(39, 1) == 1001)
+        assert(C_PetJournal.GetDisplayIDByIndex(39, 2) == 1002)
+        assert(C_PetJournal.GetDisplayProbabilityByIndex(39, 1) == 0.25)
+        assert(C_PetJournal.GetDisplayProbabilityByIndex(39, 2) == 0.75)
+        assert(C_PetJournal.GetDisplayIDByIndex(40, 2) == nil)
+        A_Admin.SetPetDisplayCatalog('{"species":{}}')
+        assert(C_PetJournal.GetNumDisplays(39) == nil)
+        assert(C_PetJournal.PetUsesRandomDisplay(40) == nil)
+    "##,
+    );
+}
