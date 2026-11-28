@@ -1,8 +1,9 @@
-#![cfg(feature = "client-retail")]
+#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
 use crate::common::blizzard_addon_harness::with_blizzard_addon_closure;
 
-const SCRIPTED_ANIMATION_CONSUMER_CASE: &str = r#"
+#[cfg(feature = "client-retail")]
+const GENERATED_EFFECT_CASE: &str = r#"
     local first = ScriptedAnimationEffectsUtil.GetEffectByID(1)
     local second = ScriptedAnimationEffectsUtil.GetEffectByID(2)
     assert(first and second, 'original consumer must resolve both DB2 effect IDs')
@@ -12,6 +13,9 @@ const SCRIPTED_ANIMATION_CONSUMER_CASE: &str = r#"
     assert(second.duration == 0.3 and second.animationSpeed == 1 and second.animation == 0 and second.alpha == 1)
     assert(first.visual ~= second.visual, 'distinct effect IDs must retain distinct visuals')
 
+"#;
+
+const SUPPLIED_EFFECT_CASE: &str = r#"
     A_Admin.SetScriptedAnimationEffects({
         { id = 90001, visual = 91001, visualScale = 1, duration = 2, trajectory = 1,
           yawRadians = 0, pitchRadians = 0, rollRadians = 0, offsetX = 0, offsetY = 0,
@@ -32,8 +36,10 @@ const SCRIPTED_ANIMATION_CONSUMER_CASE: &str = r#"
 fn original_consumer_resolves_distinct_scripted_animation_effects() {
     with_blizzard_addon_closure(&["Blizzard_SharedXML"], &[], |env, loaded| {
         assert!(loaded.iter().any(|name| name == "Blizzard_SharedXML"));
-        env.exec(SCRIPTED_ANIMATION_CONSUMER_CASE).expect(
-            "the loaded Blizzard consumer must resolve generated and supplied effect records",
-        );
+        #[cfg(feature = "client-retail")]
+        env.exec(GENERATED_EFFECT_CASE).expect("generated effect records");
+        #[cfg(feature = "client-wowforever")]
+        env.exec("assert(ScriptedAnimationEffectsUtil.GetEffectByID(1) == nil)").unwrap();
+        env.exec(SUPPLIED_EFFECT_CASE).expect("supplied effect records");
     });
 }
