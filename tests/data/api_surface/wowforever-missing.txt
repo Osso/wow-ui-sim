@@ -1560,9 +1560,7 @@ C_WowSurvey.TriggerSurveyServe # not-yet
 C_WowTokenUI.StartTokenSell # not-yet
 C_XMLUtil.GetTemplates # not-yet
 CanChangePlayerDifficulty # not-yet
-CanDualWield # not-yet
 CanMapChangeDifficulty # not-yet
-CanShowResetInstances # not-yet
 CanUpgradeToCurrentExpansion # not-yet
 CancelPendingEquip # not-yet
 CancelPreloadingMovie # not-yet
@@ -1578,7 +1576,6 @@ ConsoleEcho # not-yet
 ConsoleExec # not-yet
 ConsoleGetColorFromType # not-yet: temporary Lua workaround
 ConsoleGetFontHeight # not-yet: temporary Lua workaround
-ConsoleIsActive # not-yet
 ConsolePrintAllMatchingCommands # not-yet
 ConsoleSetFontHeight # not-yet: temporary Lua workaround
 ConvertItemToBindToAccount # not-yet
@@ -1613,14 +1610,11 @@ GetFunctionCPUUsage # not-yet: temporary Lua workaround
 GetGameMessageInfo # not-yet
 GetGlancingBlowChance # not-yet
 GetGlancingBlowPenalty # not-yet
-GetJailersTowerLevel # not-yet
 GetMaximumExpansionLevel # not-yet
 GetMouseButtonName # not-yet
 GetMovieDownloadProgress # not-yet: temporary Lua workaround
-GetNativeRealmID # not-yet
 GetNetIpTypes # not-yet
 GetNumDeclensionSets # not-yet
-GetOSLocale # not-yet
 GetPVPGearStatRules # not-yet
 GetPVPSessionStats # not-yet
 GetPVPYesterdayStats # not-yet
@@ -1635,9 +1629,7 @@ GetRuneCount # not-yet
 GetScreenDPIScale # not-yet: temporary Lua workaround
 GetScriptBucketThrottleLimits # not-yet
 GetScriptCPUUsage # not-yet: temporary Lua workaround
-GetSecondsUntilParentalControlsKick # not-yet
 GetSourceLocation # not-yet
-GetTaxiBenchmarkMode # not-yet
 GetThreatStatusColor # not-yet: temporary Lua workaround
 GetUnitEmpowerMinHoldTime # not-yet
 GetUnitHealthModifier # not-yet
@@ -1648,12 +1640,9 @@ GetUnitPowerBarTextureInfo # not-yet
 GetUnitPowerBarTextureInfoByID # not-yet
 GetUnitPowerModifier # not-yet
 GetUpgradeExpansionLevel # not-yet: temporary Lua workaround
-HasDualWieldPenalty # not-yet
 HasFullControl # not-yet
-HasIgnoreDualWieldWeapon # not-yet
 Is64BitClient # not-yet
 IsAccountSecured # not-yet: temporary Lua workaround
-IsCollisionEnabled # not-yet
 IsCpuBound # not-yet
 IsDebugBuild # not-yet
 IsDemonHunterAvailable # not-yet
@@ -1666,7 +1655,6 @@ IsLinuxClient # not-yet
 IsMovieLocal # not-yet
 IsMoviePlayable # not-yet
 IsMovieReadable # not-yet
-IsOnTournamentRealm # not-yet: temporary Lua workaround
 IsUsingFixedTimeStep # not-yet
 IsUsingMouse # not-yet
 LoadURLIndex # not-yet
@@ -1712,9 +1700,7 @@ ShouldDisplayRaidRolesInSocialFrame # not-yet
 ShouldDisplayStoryModeTooltipInSocialFrame # not-yet
 ShouldShowExpansionUpgradeBanner # not-yet: temporary Lua workaround
 ShouldShowIslandsWeeklyPOI # not-yet
-ShouldShowSpecialSplashScreen # not-yet
 SitStandOrDescendStart # not-yet
-SplashFrameCanBeShown # not-yet
 StartAttack # not-yet
 Stuck # not-yet
 TargetDirectionEnemy # not-yet

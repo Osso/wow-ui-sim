@@ -1787,7 +1787,6 @@ CameraOrSelectOrMoveStart # intentionally-unsupported: 3D camera/model
 CameraOrSelectOrMoveStop # intentionally-unsupported: 3D camera/model
 CanCancelScene # not-yet
 CanChangePlayerDifficulty # not-yet
-CanDualWield # not-yet
 CanEditGuildEvent # not-yet
 CanGamePadControlCursor # not-yet
 CanInitiateWarGame # not-yet
@@ -1796,7 +1795,6 @@ CanJoinBattlefieldAsGroup # not-yet
 CanMapChangeDifficulty # not-yet
 CanResetTutorials # not-yet
 CanScanResearchSite # not-yet
-CanShowResetInstances # not-yet
 CanSwitchVehicleSeats # not-yet
 CanUpgradeToCurrentExpansion # not-yet
 CancelMasterLootRoll # not-yet
@@ -1839,7 +1837,6 @@ ConsoleEcho # not-yet
 ConsoleExec # not-yet
 ConsoleGetColorFromType # not-yet: temporary Lua workaround
 ConsoleGetFontHeight # not-yet: temporary Lua workaround
-ConsoleIsActive # not-yet
 ConsolePrintAllMatchingCommands # not-yet
 ConsoleSetFontHeight # not-yet: temporary Lua workaround
 ConvertItemToBindToAccount # not-yet
@@ -1956,7 +1953,6 @@ GetHomePartyInfo # not-yet
 GetInspectArenaData # not-yet
 GetInspectHonorData # not-yet
 GetInspectTalent # not-yet
-GetJailersTowerLevel # not-yet
 GetJournalInfoForSpellConfirmation # not-yet
 GetLFDRoleRestrictions # not-yet: temporary Lua workaround
 GetLFGBootProposal # not-yet
@@ -1999,7 +1995,6 @@ GetMonitorCount # not-yet
 GetMonitorName # not-yet
 GetMouseButtonName # not-yet
 GetMovieDownloadProgress # not-yet: temporary Lua workaround
-GetNativeRealmID # not-yet
 GetNetIpTypes # not-yet
 GetNumBattlefieldScores # not-yet
 GetNumBattlefieldVehicles # not-yet
@@ -2025,7 +2020,6 @@ GetNumTreasurePickerItems # not-yet
 GetNumUnspentPvpTalents # not-yet
 GetNumUnspentTalents # not-yet
 GetNumWarGameTypes # not-yet
-GetOSLocale # not-yet
 GetPVPGearStatRules # not-yet
 GetPVPSessionStats # not-yet
 GetPVPYesterdayStats # not-yet
@@ -2073,7 +2067,6 @@ GetSavedInstanceChatLink # not-yet
 GetSavedInstanceEncounterInfo # not-yet
 GetScreenDPIScale # not-yet: temporary Lua workaround
 GetScriptBucketThrottleLimits # not-yet: temporary Lua workaround
-GetSecondsUntilParentalControlsKick # not-yet
 GetSelectedDisplayChannel # not-yet
 GetSelectedWarGameType # not-yet
 GetSoundEntryCount # not-yet
@@ -2090,7 +2083,6 @@ GetTalentLink # not-yet
 GetTalentTierInfo # not-yet
 GetTargetTradeCurrency # not-yet
 GetTaskPOIs # not-yet
-GetTaxiBenchmarkMode # not-yet
 GetThreatStatusColor # not-yet: temporary Lua workaround
 GetTrainerGreetingText # not-yet
 GetTrainerServiceItemLink # not-yet
@@ -2115,9 +2107,7 @@ GuildMasterAbsent # not-yet
 GuildNewsSetSticky # not-yet
 HandleAtlasMemberCommand # not-yet
 HasArtifactEquipped # not-yet: temporary Lua workaround
-HasDualWieldPenalty # not-yet
 HasFullControl # not-yet
-HasIgnoreDualWieldWeapon # not-yet
 HasKey # not-yet
 HasLoadedCUFProfiles # not-yet
 HasLootSpecializations # not-yet
@@ -2135,7 +2125,6 @@ IsCastingGlyph # not-yet
 IsChatAFK # not-yet
 IsChatChannelRaid # not-yet
 IsChatDND # not-yet
-IsCollisionEnabled # not-yet
 IsCpuBound # not-yet
 IsDebugBuild # not-yet
 IsDemonHunterAvailable # not-yet
@@ -2160,7 +2149,6 @@ IsMouselooking # intentionally-unsupported: 3D camera/model
 IsMovieLocal # not-yet
 IsMoviePlayable # not-yet
 IsMovieReadable # not-yet
-IsOnTournamentRealm # not-yet: temporary Lua workaround
 IsOutlineModeSupported # not-yet
 IsPetActive # not-yet
 IsPetAttackAction # not-yet
@@ -2355,7 +2343,6 @@ SetUnitCursorTexture # not-yet
 SetupFullscreenScale # not-yet
 ShouldShowExpansionUpgradeBanner # not-yet: temporary Lua workaround
 ShouldShowIslandsWeeklyPOI # not-yet
-ShouldShowSpecialSplashScreen # not-yet
 ShowQuestComplete # not-yet
 ShowQuestOffer # not-yet
 SignPetition # not-yet
@@ -2381,7 +2368,6 @@ SpellCanTargetQuest # not-yet: temporary Lua workaround
 SpellCanTargetUnit # not-yet
 SpellCancelQueuedSpell # not-yet
 SpellTargetItem # not-yet
-SplashFrameCanBeShown # not-yet
 SplitGuildBankItem # not-yet
 StartAttack # not-yet
 StartAutoRun # not-yet

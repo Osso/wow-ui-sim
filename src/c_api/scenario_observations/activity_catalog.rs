@@ -52,6 +52,10 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         "C_WeeklyRewards",
         &[("GetNextMythicPlusIncrease", reward_increase)],
     )?;
+    register_instance_catalog(state)
+}
+
+fn register_instance_catalog(state: &mut LuaState) -> LuaResult<()> {
     // Retail and Forever ScenarioInfoDocumentation.lua:54.
     register_methods(
         state,

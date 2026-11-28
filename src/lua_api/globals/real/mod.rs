@@ -56,6 +56,8 @@ pub mod forever_stat_contributions;
 pub mod frame_level_helpers;
 pub(crate) mod game_clock;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod global_observations;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod global_text;
 #[cfg(any(
     feature = "client-retail",
