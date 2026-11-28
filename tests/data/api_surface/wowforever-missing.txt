@@ -1542,7 +1542,6 @@ C_WowSurvey.TriggerSurveyServe # not-yet
 C_WowTokenUI.StartTokenSell # not-yet
 C_XMLUtil.GetTemplates # not-yet
 CanChangePlayerDifficulty # not-yet
-CanMapChangeDifficulty # not-yet
 CanUpgradeToCurrentExpansion # not-yet
 CancelPendingEquip # not-yet
 CancelPreloadingMovie # not-yet
@@ -1614,13 +1613,11 @@ GetScriptCPUUsage # not-yet: temporary Lua workaround
 GetSourceLocation # not-yet
 GetThreatStatusColor # not-yet: temporary Lua workaround
 GetUnitEmpowerMinHoldTime # not-yet
-GetUnitHealthModifier # not-yet
 GetUnitPowerBarInfoByID # not-yet
 GetUnitPowerBarStrings # not-yet
 GetUnitPowerBarStringsByID # not-yet
 GetUnitPowerBarTextureInfo # not-yet
 GetUnitPowerBarTextureInfoByID # not-yet
-GetUnitPowerModifier # not-yet
 GetUpgradeExpansionLevel # not-yet: temporary Lua workaround
 HasFullControl # not-yet
 Is64BitClient # not-yet
@@ -1710,7 +1707,6 @@ ToggleSelfHighlight # not-yet
 ToggleSit # not-yet
 ToggleTris # not-yet
 UIReload # not-yet
-UnitAlliedRaceInfo # not-yet
 UnitBattlePetSpeciesID # not-yet
 UnitCanPetBattle # not-yet
 UnitChromieTimeID # not-yet
@@ -1720,9 +1716,7 @@ UnitInPartyShard # not-yet
 UnitIsMercenary # not-yet
 UnitIsPVPSanctuary # not-yet
 UnitIsSameServer # not-yet
-UnitIsTrivial # not-yet
 UnitNameplateShowsWidgetsOnly # not-yet
-UnitNumPowerBarTimers # not-yet
 UnitOwnerGUID # not-yet
 UnitPartialPower # not-yet
 UnitPowerDisplayMod # not-yet: temporary Lua workaround

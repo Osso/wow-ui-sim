@@ -11,6 +11,9 @@ pub struct SimState {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) scenario_observations: crate::c_api::scenario_observations::Observations,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) unit_observations:
+        crate::lua_api::globals::real::unit_observations::UnitObservations,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) global_observations:
         crate::lua_api::globals::real::global_observations::GlobalObservations,
     /// VERIFIED R88ap.1: zero initially and after CinematicFinished.

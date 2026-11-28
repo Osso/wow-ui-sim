@@ -1774,7 +1774,6 @@ CanGamePadControlCursor # not-yet
 CanInitiateWarGame # not-yet
 CanItemBeSocketedToArtifact # not-yet
 CanJoinBattlefieldAsGroup # not-yet
-CanMapChangeDifficulty # not-yet
 CanResetTutorials # not-yet
 CanScanResearchSite # not-yet
 CanSwitchVehicleSeats # not-yet
@@ -2070,13 +2069,11 @@ GetTrainerGreetingText # not-yet
 GetTrainerServiceItemLink # not-yet
 GetTreasurePickerItemInfo # not-yet
 GetUnitEmpowerMinHoldTime # not-yet
-GetUnitHealthModifier # not-yet
 GetUnitPowerBarInfoByID # not-yet
 GetUnitPowerBarStrings # not-yet
 GetUnitPowerBarStringsByID # not-yet
 GetUnitPowerBarTextureInfo # not-yet
 GetUnitPowerBarTextureInfoByID # not-yet
-GetUnitPowerModifier # not-yet
 GetUpgradeExpansionLevel # not-yet: temporary Lua workaround
 GetVideoCaps # not-yet
 GetWarGameQueueStatus # not-yet
@@ -2397,7 +2394,6 @@ ToggleWindowed # not-yet
 TurnInGuildCharter # not-yet
 TurnOrActionStart # not-yet
 TurnOrActionStop # not-yet
-UnitAlliedRaceInfo # not-yet
 UnitBattlePetSpeciesID # not-yet
 UnitCanPetBattle # not-yet
 UnitChromieTimeID # not-yet
@@ -2407,9 +2403,7 @@ UnitInPartyShard # not-yet
 UnitIsMercenary # not-yet
 UnitIsPVPSanctuary # not-yet
 UnitIsSameServer # not-yet
-UnitIsTrivial # not-yet
 UnitNameplateShowsWidgetsOnly # not-yet
-UnitNumPowerBarTimers # not-yet
 UnitOwnerGUID # not-yet
 UnitPartialPower # not-yet
 UnitPvpClassification # not-yet

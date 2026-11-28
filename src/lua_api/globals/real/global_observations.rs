@@ -4,6 +4,7 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, RustFn, Val, runtime_error};
+use std::collections::BTreeSet;
 
 #[derive(Debug, Default, serde::Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
@@ -12,6 +13,8 @@ pub(crate) struct GlobalObservations {
     dual_wield_penalty: bool,
     ignore_dual_wield_weapon: bool,
     show_reset_instances: bool,
+    maps_with_difficulty_change: BTreeSet<u32>,
+    current_map_difficulty_change_allowed: bool,
     console_active: bool,
     jailers_tower_level: u32,
     native_realm_id: u32,
@@ -45,6 +48,8 @@ const QUERIES: &[(&str, RustFn)] = &[
     ("HasIgnoreDualWieldWeapon", ignore_dual_wield_weapon),
     // Retail InstanceDocumentation.lua:36; Forever InstanceDocumentation.lua:36.
     ("CanShowResetInstances", show_reset_instances),
+    // Retail and Forever InstanceDocumentation.lua:21.
+    ("CanMapChangeDifficulty", can_change_map_difficulty),
     // Retail ConsoleDocumentation.lua:92; Forever ConsoleDocumentation.lua:92.
     ("ConsoleIsActive", console_active),
     // Retail PlayerScriptDocumentation.lua:442; Forever PlayerScriptDocumentation.lua:543.
@@ -103,6 +108,20 @@ fn show_reset_instances(state: &mut LuaState) -> LuaResult<u32> {
             .show_reset_instances,
     );
     state.push(value);
+    Ok(1)
+}
+
+fn can_change_map_difficulty(state: &mut LuaState) -> LuaResult<u32> {
+    let map = Option::<u32>::from_stack(state, 1)?;
+    let allowed = {
+        let sim = borrow_state(state)?;
+        let observations = &sim.global_observations;
+        match map {
+            Some(map) => observations.maps_with_difficulty_change.contains(&map),
+            None => observations.current_map_difficulty_change_allowed,
+        }
+    };
+    state.push(Val::Bool(allowed));
     Ok(1)
 }
 
@@ -254,4 +273,17 @@ fn global_observations_2_replace_host_values() {
         .unwrap()
         .exec(HOST_VALUES_2)
         .unwrap();
+}
+
+#[cfg(test)]
+#[test]
+fn map_difficulty_observations_distinguish_map_and_current_selector() {
+    crate::lua_api::WowLuaEnv::new().unwrap().exec(r#"
+        A_Admin.SetGlobalObservations('{"mapsWithDifficultyChange":[10],"currentMapDifficultyChangeAllowed":false}')
+        assert(CanMapChangeDifficulty(10) and not CanMapChangeDifficulty(20))
+        assert(not CanMapChangeDifficulty())
+        A_Admin.SetGlobalObservations('{"mapsWithDifficultyChange":[20],"currentMapDifficultyChangeAllowed":true}')
+        assert(not CanMapChangeDifficulty(10) and CanMapChangeDifficulty(20))
+        assert(CanMapChangeDifficulty(nil))
+    "#).unwrap();
 }

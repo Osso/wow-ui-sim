@@ -246,6 +246,8 @@ pub(crate) mod unit_charged_power_points;
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
 pub(crate) mod unit_health_knowledge;
 pub mod unit_interaction;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod unit_observations;
 #[cfg(feature = "client-retail")]
 pub(crate) mod unit_power_display_mod;
 #[cfg(feature = "aura-containers")]

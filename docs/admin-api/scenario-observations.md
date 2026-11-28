@@ -194,3 +194,7 @@ The input supplies records, not matchmaking, rendering, class eligibility policy
 `C_ColorUtil.ConvertHSLToHSV` and `C_ColorUtil.ConvertHSVToRGB` implement normalized-turn color conversions in Rust, retaining the existing simulator color arithmetic and nil-to-zero behavior. They need no host input.
 
 `A_Admin.SetItemUpgradeWatermarks(json)` replaces `itemSlots` (map item ID to item redundancy slot) and `watermarks` (map redundancy slot to `{character, account}` item levels). Item queries resolve ID, link or name with the existing item selector. Both watermark queries read the same slot row; unsupplied rows return no values.
+
+`A_Admin.SetGlobalObservations` also accepts `mapsWithDifficultyChange` (permitted map IDs) and `currentMapDifficultyChangeAllowed` (the observation for an omitted map ID). `CanMapChangeDifficulty` uses the supplied selector; native difficulty eligibility is not inferred.
+
+`A_Admin.SetUnitObservations(json)` replaces `units`, an object keyed by unit token. Each row contains `trivial` (boolean), `powerBarTimers` (nonnegative count), `healthModifier`, `powerModifier` (numeric readings), `alliedRace` and `heritageArmorUnlocked` (booleans). Absent entries use false and zero. The queries report the host values without calculating native scaling or heritage unlock policy.
