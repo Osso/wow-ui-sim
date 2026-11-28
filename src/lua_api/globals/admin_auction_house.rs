@@ -204,6 +204,8 @@ pub(super) fn add_auction_replicate_item(state: &mut LuaState) -> LuaResult<u32>
     let usable = bool::from_stack(state, 5)?;
     let level = i32::from_stack(state, 6)?;
     let level_type = String::from_stack(state, 7)?;
+    let item_link = Option::<String>::from_stack(state, 8)?;
+    let time_left = Option::<u32>::from_stack(state, 9)?.unwrap_or_default();
 
     borrow_state_mut(state)?
         .auction_replicate_items
@@ -215,6 +217,8 @@ pub(super) fn add_auction_replicate_item(state: &mut LuaState) -> LuaResult<u32>
             usable,
             level,
             level_type,
+            item_link,
+            time_left,
         });
     Ok(0)
 }

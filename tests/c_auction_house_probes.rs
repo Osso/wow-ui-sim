@@ -190,6 +190,8 @@ fn replicate_items_reflect_sim_state_mutation() {
             usable: false,
             level: 50,
             level_type: "Item Level".into(),
+            item_link: None,
+            time_left: 0,
         });
     }
     let (name, texture, quality, usable): (String, i32, i32, bool) = env

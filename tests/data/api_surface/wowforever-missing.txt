@@ -36,8 +36,6 @@ C_ArtifactUI.SetForgeCamera # intentionally-unsupported: 3D camera/model
 C_AuctionHouse.CanCancelAuction # not-yet
 C_AuctionHouse.GetItemKeySampleLink # not-yet
 C_AuctionHouse.GetReplicateItemBattlePetInfo # not-yet
-C_AuctionHouse.GetReplicateItemLink # not-yet
-C_AuctionHouse.GetReplicateItemTimeLeft # not-yet
 C_AuctionHouse.ReplicateItems # not-yet
 C_AuctionHouse.SearchForItemKeys # not-yet
 C_AuraContainerUtil.ProcessCustomAuraButtonCasterNameOptions # not-yet

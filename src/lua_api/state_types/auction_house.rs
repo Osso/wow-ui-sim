@@ -25,6 +25,8 @@ pub struct AuctionReplicateItem {
     pub usable: bool,
     pub level: i32,
     pub level_type: String,
+    pub item_link: Option<String>,
+    pub time_left: u32,
 }
 
 /// One row of the player's *own* posted auctions (Auctions tab).
