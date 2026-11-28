@@ -380,3 +380,166 @@ const COMMENTATOR_READINGS_2_REFLECT_SUPPLIED_VALUES: &str = r##"
 fn commentator_readings_2_reflect_supplied_values() {
     run_scenario(COMMENTATOR_READINGS_2_REFLECT_SUPPLIED_VALUES);
 }
+
+const QUEST_OBSERVATION_REFLECTS_REPLACED_OBSERVATION: &str = r##"
+        assert(C_QuestLog.IsQuestFromContentPush(11) == false)
+        assert(C_QuestLog.IsQuestInvasion(11) == false)
+        assert(C_QuestLog.IsQuestReplayedRecently(11) == false)
+        assert(C_QuestLog.UnitIsRelatedToActiveQuest("player") == false)
+        assert(C_CampaignInfo.SortAsNormalQuest(11) == false)
+        assert(C_DelvesUI.IsEligibleForActiveDelveRewards("player") == false)
+        assert(C_ContributionCollector.HasPendingContribution(11) == false)
+        assert(C_ContributionCollector.IsAwaitingRewardQuestData(11) == false)
+        A_Admin.SetQuestContentObservation('{"contentPushQuestIds":[11],"invasionQuestIds":[11],"recentlyReplayedQuestIds":[11],"activeQuestUnits":["player"],"normalSortCampaignIds":[11],"delveRewardEligibleUnits":["player"],"pendingContributionIds":[11],"contributionsAwaitingRewardData":[11]}')
+        assert(C_QuestLog.IsQuestFromContentPush(11) == true)
+        assert(C_QuestLog.IsQuestFromContentPush(22) == false)
+        assert(C_QuestLog.IsQuestInvasion(11) == true)
+        assert(C_QuestLog.IsQuestInvasion(22) == false)
+        assert(C_QuestLog.IsQuestReplayedRecently(11) == true)
+        assert(C_QuestLog.IsQuestReplayedRecently(22) == false)
+        assert(C_QuestLog.UnitIsRelatedToActiveQuest("player") == true)
+        assert(C_QuestLog.UnitIsRelatedToActiveQuest("target") == false)
+        assert(C_CampaignInfo.SortAsNormalQuest(11) == true)
+        assert(C_CampaignInfo.SortAsNormalQuest(22) == false)
+        assert(C_DelvesUI.IsEligibleForActiveDelveRewards("player") == true)
+        assert(C_DelvesUI.IsEligibleForActiveDelveRewards("target") == false)
+        assert(C_ContributionCollector.HasPendingContribution(11) == true)
+        assert(C_ContributionCollector.HasPendingContribution(22) == false)
+        assert(C_ContributionCollector.IsAwaitingRewardQuestData(11) == true)
+        assert(C_ContributionCollector.IsAwaitingRewardQuestData(22) == false)
+        A_Admin.SetQuestContentObservation('{"contentPushQuestIds":[22],"invasionQuestIds":[22],"recentlyReplayedQuestIds":[22],"activeQuestUnits":["target"],"normalSortCampaignIds":[22],"delveRewardEligibleUnits":["target"],"pendingContributionIds":[22],"contributionsAwaitingRewardData":[22]}')
+        assert(C_QuestLog.IsQuestFromContentPush(11) == false)
+        assert(C_QuestLog.IsQuestFromContentPush(22) == true)
+        assert(C_QuestLog.IsQuestInvasion(11) == false)
+        assert(C_QuestLog.IsQuestInvasion(22) == true)
+        assert(C_QuestLog.IsQuestReplayedRecently(11) == false)
+        assert(C_QuestLog.IsQuestReplayedRecently(22) == true)
+        assert(C_QuestLog.UnitIsRelatedToActiveQuest("player") == false)
+        assert(C_QuestLog.UnitIsRelatedToActiveQuest("target") == true)
+        assert(C_CampaignInfo.SortAsNormalQuest(11) == false)
+        assert(C_CampaignInfo.SortAsNormalQuest(22) == true)
+        assert(C_DelvesUI.IsEligibleForActiveDelveRewards("player") == false)
+        assert(C_DelvesUI.IsEligibleForActiveDelveRewards("target") == true)
+        assert(C_ContributionCollector.HasPendingContribution(11) == false)
+        assert(C_ContributionCollector.HasPendingContribution(22) == true)
+        assert(C_ContributionCollector.IsAwaitingRewardQuestData(11) == false)
+        assert(C_ContributionCollector.IsAwaitingRewardQuestData(22) == true)
+"##;
+
+#[test]
+fn quest_observation_reflects_replaced_observation() {
+    run_scenario(QUEST_OBSERVATION_REFLECTS_REPLACED_OBSERVATION);
+}
+
+const ACTIVITY_READINGS_REFLECTS_REPLACED_OBSERVATION: &str = r##"
+        assert(C_Container.GetMaxArenaCurrency() == 0)
+        assert(C_BarberShop.GetCurrentCost() == 0)
+        assert(C_ChallengeMode.GetStartTime() == 0)
+        assert(C_PvP.GetActiveMatchBracket() == 0)
+        assert(C_PvP.GetActiveMatchDuration() == 0)
+        assert(C_Reputation.GetGuildRepExpirationTime() == nil)
+        assert(C_Minimap.GetDrawGroundTextures() == false)
+        assert(C_StableInfo.IsAtStableMaster() == false)
+        A_Admin.SetActivityReadings('{"arenaCurrencyLimit":101,"barberPreviewCost":102,"challengeStartTime":103,"pvpMatchBracket":104,"pvpMatchDuration":105,"guildReputationExpiration":106,"drawMinimapGroundTextures":true,"atStableMaster":true}')
+        assert(C_Container.GetMaxArenaCurrency() == 101)
+        assert(C_BarberShop.GetCurrentCost() == 102)
+        assert(C_ChallengeMode.GetStartTime() == 103)
+        assert(C_PvP.GetActiveMatchBracket() == 104)
+        assert(C_PvP.GetActiveMatchDuration() == 105)
+        assert(C_Reputation.GetGuildRepExpirationTime() == 106)
+        assert(C_Minimap.GetDrawGroundTextures() == true)
+        assert(C_StableInfo.IsAtStableMaster() == true)
+        A_Admin.SetActivityReadings('{"arenaCurrencyLimit":201,"barberPreviewCost":202,"challengeStartTime":203,"pvpMatchBracket":204,"pvpMatchDuration":205,"guildReputationExpiration":206,"drawMinimapGroundTextures":false,"atStableMaster":false}')
+        assert(C_Container.GetMaxArenaCurrency() == 201)
+        assert(C_BarberShop.GetCurrentCost() == 202)
+        assert(C_ChallengeMode.GetStartTime() == 203)
+        assert(C_PvP.GetActiveMatchBracket() == 204)
+        assert(C_PvP.GetActiveMatchDuration() == 205)
+        assert(C_Reputation.GetGuildRepExpirationTime() == 206)
+        assert(C_Minimap.GetDrawGroundTextures() == false)
+        assert(C_StableInfo.IsAtStableMaster() == false)
+"##;
+
+#[test]
+fn activity_readings_reflects_replaced_observation() {
+    run_scenario(ACTIVITY_READINGS_REFLECTS_REPLACED_OBSERVATION);
+}
+
+const ADVANCEMENT_READINGS_REFLECTS_REPLACED_OBSERVATION: &str = r##"
+        assert(C_AzeriteEssence.CanDeactivateEssence(11) == false)
+        assert(C_AzeriteEssence.GetNumUsableEssences() == 0)
+        assert(C_TradeSkillUI.GetProfessionChildSkillLineID() == 0)
+        assert(C_TradeSkillUI.IsRecipeInBaseSkillLine(11) == false)
+        assert(C_Traits.GetConfigVariationID(11) == 0)
+        assert(C_Soulbinds.HasAnyInstalledConduitInSoulbind(11) == false)
+        assert(C_Garrison.GetTalentPointsSpentInTalentTree(11) == 0)
+        assert(C_MythicPlus.GetEndOfRunGearSequenceLevel(11) == nil)
+        assert(C_TransmogCollection.CanAppearanceHaveIllusion(11) == false)
+        A_Admin.SetAdvancementReadings('{"deactivatableEssenceMilestones":[11],"usableEssenceCount":102,"professionChildSkillLineId":103,"baseSkillLineRecipeIds":[11],"traitVariationsBySystem":{"11":105},"soulbindsWithInstalledConduits":[11],"garrisonTalentPointsByTree":{"11":107},"gearSequenceLevelsByKeystoneLevel":{"11":108},"illusionEligibleAppearanceIds":[11]}')
+        assert(C_AzeriteEssence.CanDeactivateEssence(11) == true)
+        assert(C_AzeriteEssence.CanDeactivateEssence(22) == false)
+        assert(C_AzeriteEssence.GetNumUsableEssences() == 102)
+        assert(C_TradeSkillUI.GetProfessionChildSkillLineID() == 103)
+        assert(C_TradeSkillUI.IsRecipeInBaseSkillLine(11) == true)
+        assert(C_TradeSkillUI.IsRecipeInBaseSkillLine(22) == false)
+        assert(C_Traits.GetConfigVariationID(11) == 105)
+        assert(C_Traits.GetConfigVariationID(22) == 0)
+        assert(C_Soulbinds.HasAnyInstalledConduitInSoulbind(11) == true)
+        assert(C_Soulbinds.HasAnyInstalledConduitInSoulbind(22) == false)
+        assert(C_Garrison.GetTalentPointsSpentInTalentTree(11) == 107)
+        assert(C_Garrison.GetTalentPointsSpentInTalentTree(22) == 0)
+        assert(C_MythicPlus.GetEndOfRunGearSequenceLevel(11) == 108)
+        assert(C_MythicPlus.GetEndOfRunGearSequenceLevel(22) == nil)
+        assert(C_TransmogCollection.CanAppearanceHaveIllusion(11) == true)
+        assert(C_TransmogCollection.CanAppearanceHaveIllusion(22) == false)
+        A_Admin.SetAdvancementReadings('{"deactivatableEssenceMilestones":[22],"usableEssenceCount":202,"professionChildSkillLineId":203,"baseSkillLineRecipeIds":[22],"traitVariationsBySystem":{"22":205},"soulbindsWithInstalledConduits":[22],"garrisonTalentPointsByTree":{"22":207},"gearSequenceLevelsByKeystoneLevel":{"22":208},"illusionEligibleAppearanceIds":[22]}')
+        assert(C_AzeriteEssence.CanDeactivateEssence(11) == false)
+        assert(C_AzeriteEssence.CanDeactivateEssence(22) == true)
+        assert(C_AzeriteEssence.GetNumUsableEssences() == 202)
+        assert(C_TradeSkillUI.GetProfessionChildSkillLineID() == 203)
+        assert(C_TradeSkillUI.IsRecipeInBaseSkillLine(11) == false)
+        assert(C_TradeSkillUI.IsRecipeInBaseSkillLine(22) == true)
+        assert(C_Traits.GetConfigVariationID(22) == 205)
+        assert(C_Traits.GetConfigVariationID(11) == 0)
+        assert(C_Soulbinds.HasAnyInstalledConduitInSoulbind(11) == false)
+        assert(C_Soulbinds.HasAnyInstalledConduitInSoulbind(22) == true)
+        assert(C_Garrison.GetTalentPointsSpentInTalentTree(22) == 207)
+        assert(C_Garrison.GetTalentPointsSpentInTalentTree(11) == 0)
+        assert(C_MythicPlus.GetEndOfRunGearSequenceLevel(22) == 208)
+        assert(C_MythicPlus.GetEndOfRunGearSequenceLevel(11) == nil)
+        assert(C_TransmogCollection.CanAppearanceHaveIllusion(11) == false)
+        assert(C_TransmogCollection.CanAppearanceHaveIllusion(22) == true)
+"##;
+
+#[test]
+fn advancement_readings_reflects_replaced_observation() {
+    run_scenario(ADVANCEMENT_READINGS_REFLECTS_REPLACED_OBSERVATION);
+}
+
+const CATALOG_READINGS_REFLECTS_REPLACED_OBSERVATION: &str = r##"
+        assert(C_ArtifactUI.GetEquippedRelicLockedReason(11) == nil)
+        assert(C_ClubFinder.GetPostingIDFromClubFinderGUID("player") == nil)
+        assert(C_GamePad.GetCombinedDeviceID() == 0)
+        assert(C_PaperDollInfo.GetInspectItemLevel("player") == 0)
+        A_Admin.SetCatalogReadings('{"artifactRelicLockReasons":{"11":"Locked by fixture 1"},"clubFinderPostingIds":{"player":102},"combinedGamepadDeviceId":103,"inspectItemLevels":{"player":104}}')
+        assert(C_ArtifactUI.GetEquippedRelicLockedReason(11) == "Locked by fixture 1")
+        assert(C_ArtifactUI.GetEquippedRelicLockedReason(22) == nil)
+        assert(C_ClubFinder.GetPostingIDFromClubFinderGUID("player") == 102)
+        assert(C_ClubFinder.GetPostingIDFromClubFinderGUID("target") == nil)
+        assert(C_GamePad.GetCombinedDeviceID() == 103)
+        assert(C_PaperDollInfo.GetInspectItemLevel("player") == 104)
+        assert(C_PaperDollInfo.GetInspectItemLevel("target") == 0)
+        A_Admin.SetCatalogReadings('{"artifactRelicLockReasons":{"22":"Locked by fixture 2"},"clubFinderPostingIds":{"target":202},"combinedGamepadDeviceId":203,"inspectItemLevels":{"target":204}}')
+        assert(C_ArtifactUI.GetEquippedRelicLockedReason(22) == "Locked by fixture 2")
+        assert(C_ArtifactUI.GetEquippedRelicLockedReason(11) == nil)
+        assert(C_ClubFinder.GetPostingIDFromClubFinderGUID("target") == 202)
+        assert(C_ClubFinder.GetPostingIDFromClubFinderGUID("player") == nil)
+        assert(C_GamePad.GetCombinedDeviceID() == 203)
+        assert(C_PaperDollInfo.GetInspectItemLevel("target") == 204)
+        assert(C_PaperDollInfo.GetInspectItemLevel("player") == 0)
+"##;
+
+#[test]
+fn catalog_readings_reflects_replaced_observation() {
+    run_scenario(CATALOG_READINGS_REFLECTS_REPLACED_OBSERVATION);
+}

@@ -7,6 +7,9 @@ use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, RustFn, Val, runtime_error};
 use serde::de::DeserializeOwned;
+mod activity_readings;
+mod advancement_readings;
+mod catalog_readings;
 mod collection_observation;
 mod commentator_readings;
 mod content_availability;
@@ -16,10 +19,15 @@ mod housing_observation;
 mod minimap_presentation;
 mod player_features;
 mod pvp_progress;
+mod quest_observation;
 mod weekly_reward_status;
 
 #[derive(Debug, Default)]
 pub(crate) struct Observations {
+    quest_observation: quest_observation::QuestObservation,
+    activity_readings: activity_readings::ActivityReadings,
+    advancement_readings: advancement_readings::AdvancementReadings,
+    catalog_readings: catalog_readings::CatalogReadings,
     commentator_readings: commentator_readings::CommentatorReadings,
     player_features: player_features::PlayerFeatures,
     group_activity: group_activity::GroupActivity,
@@ -33,6 +41,10 @@ pub(crate) struct Observations {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
+    quest_observation::register(state)?;
+    activity_readings::register(state)?;
+    advancement_readings::register(state)?;
+    catalog_readings::register(state)?;
     commentator_readings::register(state)?;
     player_features::register(state)?;
     group_activity::register(state)?;
@@ -58,6 +70,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder =
         builder.set_function("SetHousingEditorObservation", housing_observation::supply)?;
     let builder = builder.set_function("SetCommentatorReadings", commentator_readings::supply)?;
+    let builder = register_more_observations(builder)?;
     register_catalog_admin(builder)
 }
 
@@ -102,3 +115,11 @@ fn numbers(state: &mut LuaState, values: Vec<u32>) -> LuaResult<u32> {
 
 #[cfg(test)]
 mod tests;
+
+fn register_more_observations(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    builder
+        .set_function("SetQuestContentObservation", quest_observation::supply)?
+        .set_function("SetActivityReadings", activity_readings::supply)?
+        .set_function("SetAdvancementReadings", advancement_readings::supply)?
+        .set_function("SetCatalogReadings", catalog_readings::supply)
+}

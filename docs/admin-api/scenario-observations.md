@@ -115,3 +115,23 @@ Example: `A_Admin.SetGamePadConfigurationIDs('[{"vendorID":1356,"productID":1476
 ## Commentator readings
 
 `A_Admin.SetCommentatorReadings(json)` replaces the supplied numeric spectator movement settings and directory limits. It defaults to zero-valued observations, not native startup settings. It does not simulate camera motion, native setter validation, or render a 3D view. Input fields (camel case): `forcedHorizontalConvergenceDistance`, `forcedHorizontalConvergenceMs`, `excludeDistance`, `hardlockWeight`, `horizontalSmoothingAngle`, `lookAtLerpAmount`, `maxPlayersPerTeam`, `maxTeams`, `horizontalHoldMs`, `verticalHoldMs`, `horizontalSmoothingMs`, `verticalSmoothingMs`, `mapCount`, `positionLerpAmount`, `softlockWeight`, `speedFactor`.
+
+## Additional supplied activity and catalog observations
+
+These are observed host data rather than native eligibility calculations. The empty observation returns zero for required numeric values, false for booleans, and nil for optional values. Keys are documented identifiers or unit tokens. Sets are arrays of IDs or unit tokens; objects use the relevant ID as key.
+
+### QuestObservation
+
+`A_Admin.SetQuestContentObservation(json)` replaces these supplied fields; omitted keys clear their previous values. `contentPushQuestIds` (array<u32>), `invasionQuestIds` (array<u32>), `recentlyReplayedQuestIds` (array<u32>), `activeQuestUnits` (array<String>), `normalSortCampaignIds` (array<u32>), `delveRewardEligibleUnits` (array<String>), `pendingContributionIds` (array<u32>), `contributionsAwaitingRewardData` (array<u32>).
+
+### ActivityReadings
+
+`A_Admin.SetActivityReadings(json)` replaces these supplied fields; omitted keys clear their previous values. `arenaCurrencyLimit` (f64), `barberPreviewCost` (f64), `challengeStartTime` (f64), `pvpMatchBracket` (f64), `pvpMatchDuration` (f64), `guildReputationExpiration` (Option<f64>), `drawMinimapGroundTextures` (bool), `atStableMaster` (bool).
+
+### AdvancementReadings
+
+`A_Admin.SetAdvancementReadings(json)` replaces these supplied fields; omitted keys clear their previous values. `deactivatableEssenceMilestones` (array<u32>), `usableEssenceCount` (f64), `professionChildSkillLineId` (f64), `baseSkillLineRecipeIds` (array<u32>), `traitVariationsBySystem` (object<u32, f64>), `soulbindsWithInstalledConduits` (array<u32>), `garrisonTalentPointsByTree` (object<u32, f64>), `gearSequenceLevelsByKeystoneLevel` (object<u32, f64>), `illusionEligibleAppearanceIds` (array<u32>).
+
+### CatalogReadings
+
+`A_Admin.SetCatalogReadings(json)` replaces these supplied fields; omitted keys clear their previous values. `artifactRelicLockReasons` (object<u32, String>), `clubFinderPostingIds` (object<String, f64>), `combinedGamepadDeviceId` (f64), `inspectItemLevels` (object<String, f64>).
