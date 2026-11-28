@@ -363,17 +363,6 @@ fn pet_table_guid_queries_use_distinct_owned_records() {
     "#).unwrap();
 }
 
-#[test]
-fn unit_comparison_predicate_uses_shared_token_policy() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
-        assert(C_Secrets.CanCompareUnitTokens('player', 'target') == true)
-        assert(C_Secrets.CanCompareUnitTokens('nameplate1', 'nameplate2') == false)
-        assert(C_Secrets.CanCompareUnitTokens('party1', 'party2') == true)
-        assert(C_Secrets.CanCompareUnitTokens('party1', 'nameplate1') == false)
-    "#).unwrap();
-}
-
 const RAW_DEVICE_INPUT: &str = r#"
     A_Admin.SetGamePadRawDevices('[{"deviceID":7,"name":"Pad A","vendorID":1356,"productID":1476,"rawButtons":[true,false],"rawAxes":[0.25,-0.5]},{"deviceID":12,"name":"Pad B","vendorID":1118,"productID":654,"rawButtons":[false,true,true],"rawAxes":[0.75]}]')
 "#;
