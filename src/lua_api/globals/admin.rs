@@ -487,7 +487,7 @@ fn register_player_modern_fields(b: TableBuilder) -> LuaResult<TableBuilder> {
         "SetPlayerStagger",
         crate::lua_api::globals::real::unit_stagger::set_player_stagger,
     )?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let b = super::real::unit_power_display_mod::register_admin(b)?;
     Ok(b)
 }

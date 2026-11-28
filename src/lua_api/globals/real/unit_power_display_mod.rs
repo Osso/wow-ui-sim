@@ -1,4 +1,4 @@
-//! INFERRED (R88dy, native evidence pending): Retail power display modifiers are
+//! INFERRED (R88dy, R88h42): Retail and Forever power display modifiers are
 //! supplied per power type; an unset type keeps the existing default of 1.0.
 
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};

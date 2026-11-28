@@ -308,7 +308,6 @@ pub(crate) mod uiparent_onupdate_worklists;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod unit_auras_state;
 pub(crate) mod unit_position_frame_mixin;
-pub(crate) mod unit_power_display_mod;
 pub(crate) mod unit_stagger_defaults;
 pub(crate) mod unit_threat_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
