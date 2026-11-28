@@ -1,7 +1,7 @@
 //! Retail 12.1.5 legacy PerformanceBar globals and protocol input.
 
-use crate::lua_api::methods::borrow_state;
-use crate::lua_bridge::table_set_rust_fn_static;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_bridge::{TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -29,6 +29,7 @@ pub struct PerformanceProtocolTypes {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
+    #[cfg(feature = "client-retail")]
     table_set_rust_fn_static(
         state,
         state.global,
@@ -38,7 +39,31 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, state.global, "GetProtocolTypes", protocol_types)
 }
 
+pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    builder.set_function("SetPerformanceProtocolTypes", set_protocol_types)
+}
+
+fn set_protocol_types(state: &mut LuaState) -> LuaResult<u32> {
+    let home = read_protocol_code(stack_val(state, 1))?;
+    let world = read_protocol_code(stack_val(state, 2))?;
+    borrow_state_mut(state)?.performance_bar_protocol_types =
+        Some(PerformanceProtocolTypes { home, world });
+    Ok(0)
+}
+
+fn read_protocol_code(value: Val) -> LuaResult<ProtocolCode> {
+    match value {
+        Val::Num(0.0) => Ok(ProtocolCode::Unsupported),
+        Val::Num(1.0) => Ok(ProtocolCode::One),
+        Val::Num(2.0) => Ok(ProtocolCode::Two),
+        _ => Err(rilua::runtime_error(
+            "A_Admin.SetPerformanceProtocolTypes: expected code 0, 1 or 2",
+        )),
+    }
+}
+
 /// VERIFIED R88ap.7: the normal path publishes one number with value zero.
+#[cfg(feature = "client-retail")]
 fn available_bandwidth(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(0.0));
     Ok(1)

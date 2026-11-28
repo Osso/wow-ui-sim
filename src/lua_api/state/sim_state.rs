@@ -104,7 +104,10 @@ pub struct SimState {
     pub video_capability_bytes: crate::c_api::video_capabilities::VideoCapabilityBytes,
     /// UNKNOWN live protocol values. INFERRED (simulator mapping): None means
     /// no host pair is supplied.
-    #[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
+    #[cfg(any(
+        all(feature = "client-retail", feature = "retail-12-1-5"),
+        feature = "client-wowforever"
+    ))]
     pub performance_bar_protocol_types:
         Option<crate::c_api::performance_bar::PerformanceProtocolTypes>,
     /// Explicit mapped-stick input; None means no configured snapshot, not device absence.

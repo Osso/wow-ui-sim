@@ -45,7 +45,10 @@ pub(crate) mod c_tooltip_info_merchant_cost;
 pub(crate) mod experience_preset;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod kiosk;
-#[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
+#[cfg(any(
+    all(feature = "client-retail", feature = "retail-12-1-5"),
+    feature = "client-wowforever"
+))]
 pub mod performance_bar;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod scenario_observations;

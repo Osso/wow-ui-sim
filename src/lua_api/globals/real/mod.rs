@@ -159,10 +159,12 @@ pub mod neighborhood_invites;
 pub mod net_stats;
 #[cfg(feature = "retail-12-0-0")]
 pub(crate) mod party_ai;
-#[cfg(feature = "retail-12-0-7")]
+#[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
 pub(crate) mod performance_inputs;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod performance_metrics;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod performance_observations;
 pub mod pet_bar;
 pub mod pet_stats;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

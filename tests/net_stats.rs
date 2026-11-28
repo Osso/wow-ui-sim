@@ -7,6 +7,7 @@ fn network_globals_are_classified_by_backing_model() {
     let globals_mod = include_str!("../src/lua_api/globals/mod.rs");
     let real_mod = include_str!("../src/lua_api/globals/real/mod.rs");
     let registrar = include_str!("../src/lua_api/globals/register.rs");
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     let performance_defaults =
         include_str!("../src/lua_api/workarounds/temporary/performance_metric_defaults.rs");
 
@@ -22,11 +23,59 @@ fn network_globals_are_classified_by_backing_model() {
         registrar.contains("real::net_stats::register_all"),
         "global registrar should wire GetNetStats through globals::real"
     );
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     assert!(
         performance_defaults.contains("GetDownloadedPercentage")
             && performance_defaults.contains("GetMovieDownloadProgress"),
         "unmodeled download pipeline defaults belong in temporary workarounds"
     );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[path = "common/selected_game_ui.rs"]
+mod selected_game_ui;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn selected_performance_bar_aggregates_supplied_movie_downloads() {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_PerformanceBar"]);
+    env.exec(r#"
+        local active, bytes, total = MainMenu_GetMovieDownloadProgress(1)
+        assert(not active and bytes == 0 and total == 0)
+        A_Admin.SetMovieDownloadProgress(1, true, 20, 100)
+        A_Admin.SetMovieDownloadProgress(2, false, 40, 40)
+        active, bytes, total = MainMenu_GetMovieDownloadProgress(1)
+        assert(active and bytes == 60 and total == 140)
+        assert(not pcall(A_Admin.SetMovieDownloadProgress, 1, true, 101, 100))
+        A_Admin.SetMovieDownloadProgress(1, false, 100, 100)
+        active, bytes, total = MainMenu_GetMovieDownloadProgress(1)
+        assert(not active and bytes == 140 and total == 140)
+    "#).unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn performance_observations_distinguish_frame_scope_and_download_state() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        A_Admin.SetFrameCPUUsage(UIParent, false, 3.5, 2)
+        A_Admin.SetFrameCPUUsage(UIParent, true, 12, 7)
+        local t, n = GetFrameCPUUsage(UIParent)
+        assert(t == 3.5 and n == 2)
+        t, n = GetFrameCPUUsage(UIParent, true)
+        assert(t == 12 and n == 7)
+        A_Admin.SetDownloadedPercentage(0.35)
+        assert(GetDownloadedPercentage() == 0.35)
+        A_Admin.SetDownloadedPercentage(0.8)
+        assert(GetDownloadedPercentage() == 0.8)
+        assert(not pcall(A_Admin.SetDownloadedPercentage, 1.2))
+        A_Admin.SetPerformanceProtocolTypes(1, 2)
+        local home, world = GetProtocolTypes()
+        assert(home == 1 and world == 2)
+        A_Admin.SetPerformanceProtocolTypes(2, 1)
+        home, world = GetProtocolTypes()
+        assert(home == 2 and world == 1)
+    "#).unwrap();
 }
 
 #[test]

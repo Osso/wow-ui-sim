@@ -1667,24 +1667,19 @@ GetCursorCenterPosition # not-yet
 GetCursorDelta # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetDifficultyInfo # not-yet: temporary Lua workaround
-GetDownloadedPercentage # not-yet: temporary Lua workaround
 GetErrorCallstackHeight # not-yet: temporary Lua workaround
-GetEventCPUUsage # not-yet: temporary Lua workaround
 GetEventTime # not-yet
 GetEvictionTimeRemaining # not-yet
 GetExpansionDisplayInfo # not-yet: temporary Lua workaround
 GetExpansionForLevel # not-yet
 GetFileIDFromPath # not-yet
 GetFileStreamingStatus # not-yet: temporary Lua workaround
-GetFrameCPUUsage # not-yet: temporary Lua workaround
-GetFunctionCPUUsage # not-yet: temporary Lua workaround
 GetGameMessageInfo # not-yet
 GetGlancingBlowChance # not-yet
 GetGlancingBlowPenalty # not-yet
 GetJailersTowerLevel # not-yet
 GetMaximumExpansionLevel # not-yet
 GetMouseButtonName # not-yet
-GetMovieDownloadProgress # not-yet: temporary Lua workaround
 GetNativeRealmID # not-yet
 GetNetIpTypes # not-yet
 GetNumDeclensionSets # not-yet
@@ -1696,13 +1691,11 @@ GetPetCritChance # not-yet
 GetPetDodgeChance # not-yet
 GetPetHitChanceModifier # not-yet
 GetPetSpellHitChanceModifier # not-yet
-GetProtocolTypes # not-yet: temporary Lua workaround
 GetRealmID # not-yet: temporary Lua workaround
 GetRuneCooldown # not-yet
 GetRuneCount # not-yet
 GetScreenDPIScale # not-yet: temporary Lua workaround
 GetScriptBucketThrottleLimits # not-yet
-GetScriptCPUUsage # not-yet: temporary Lua workaround
 GetSecondsUntilParentalControlsKick # not-yet
 GetSourceLocation # not-yet
 GetTaxiBenchmarkMode # not-yet

@@ -135,7 +135,7 @@ fn register_permanent_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     trace_debug_getter_values(lua, "before_permanent_bootstrap");
     crate::lua_api::workarounds::apply_permanent_bootstrap(lua)?;
     trace_debug_getter_values(lua, "after_permanent_bootstrap");
-    #[cfg(feature = "retail-12-0-7")]
+    #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
     super::globals::real::performance_inputs::register(lua)?;
     Ok(())
 }
@@ -165,6 +165,8 @@ fn register_runtime_api_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::globals::real::battle_net_friends::register(lua)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::globals::real::performance_metrics::register(lua.state_mut())?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    super::globals::real::performance_observations::register(lua.state_mut())?;
     super::globals::real::heal_prediction::register(lua)?;
     #[cfg(feature = "client-retail")]
     super::globals::real::taxi_map::register(lua)?;
@@ -175,7 +177,10 @@ fn register_runtime_api_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::globals::real::totems::register(lua)?;
     super::globals::real::bank_reagents::register(lua)?;
     crate::c_api::action_combat_range_check::register(lua.state_mut())?;
-    #[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
+    #[cfg(any(
+        all(feature = "client-retail", feature = "retail-12-1-5"),
+        feature = "client-wowforever"
+    ))]
     crate::c_api::performance_bar::register(lua.state_mut())?;
     crate::c_api::c_tts_settings::register(lua)?;
     crate::c_api::c_click_bindings::register(lua)?;

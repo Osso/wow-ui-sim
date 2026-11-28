@@ -21,4 +21,13 @@ UpdateAddOnCPUUsage()
 print(GetAddOnMemoryUsage("MyAddon"), GetAddOnCPUUsage("MyAddon"))
 ```
 
-The sample units and snapshot publication behavior are **INFERRED (R88fg, native evidence pending)**. **R88fg VERIFIED:** `GetFrameCPUUsage` returns time then count; it remains an unmodeled compatibility default because the audited runtime-selected Retail and Forever UI consumers do not call it.
+The sample units and snapshot publication behavior are **INFERRED (R88fg, native evidence pending)**.
+
+## Frame and download observations
+
+- `A_Admin.SetFrameCPUUsage(frame, includeChildren, callTime, callCount)` stores an explicit per-frame/scope observation. **R88fg VERIFIED:** `GetFrameCPUUsage` returns time then count; the native attribution process is unknown.
+- `A_Admin.SetDownloadedPercentage(fraction)` sets a fraction from 0 to 1, default 1 for the fully cached simulator scenario.
+- `A_Admin.SetMovieDownloadProgress(movieID, inProgress, downloaded, total)` stores a movie record used by the original performance bar sequence aggregate. Unobserved movies return false, 0, 0.
+- `A_Admin.SetPerformanceProtocolTypes(home, world)` stores endpoint codes 0, 1 or 2. No input gives 0, 0.
+
+See [performance and download observations](../specs/performance-download-observations.md) for validation and native-evidence limits.

@@ -1,0 +1,29 @@
+# Performance and download observations
+
+Both pinned clients declare `GetFrameCPUUsage` (`PerformanceDocumentation.lua:50`), `GetDownloadedPercentage` (`StreamingDocumentation.lua:28`), `GetMovieDownloadProgress` (`MovieDocumentation.lua:20`) and `GetProtocolTypes` (`ConnectionDocumentation.lua:51`). The selected `Blizzard_PerformanceBar/PerformanceBar.lua:27–41` aggregates movie records by its original movie sequences.
+
+## What it must do
+
+- [ ] `A_Admin.SetMovieDownloadProgress(movieID, inProgress, downloaded, total)` supplies a per-movie observation. IDs are positive integral; sizes are exact nonnegative integers; downloaded cannot exceed total, and an active transfer requires nonzero total. Missing records give false, 0, 0. The original sequence consumer aggregates the distinct records.
+- [ ] `A_Admin.SetDownloadedPercentage(fraction)` accepts a finite value from 0 through 1. The unsupplied simulator remains fully cached (1, the existing stock scenario); native initial percentage is not inferred.
+- [ ] `A_Admin.SetFrameCPUUsage(frame, includeChildren, callTime, callCount)` supplies explicit observations for an actual frame and scope. Time is finite/nonnegative; count is an exact nonnegative integer. Unobserved keys remain 0, 0, and omission of includeChildren in the query means false.
+- [ ] `A_Admin.SetPerformanceProtocolTypes(home, world)` supplies two codes (0 unknown, 1 TCP, 2 UDP). Unsupplied values are both 0, a simulator absence policy supported by the original consumer; native Forever initial values are unknown.
+- [ ] Forever publishes the declared profiling cardinalities already used by Retail (event/function two numbers, script one number). Native timing and attribution are not inferred.
+
+## Implementation inventory
+
+- `src/lua_api/globals/real/performance_observations.rs` — host download/frame observations and legacy global queries.
+- `src/lua_api/performance_inputs.rs` — corresponding state.
+- `src/c_api/performance_bar.rs` — protocol observations shared by Retail and Forever.
+
+## Tests asserting this spec
+
+- `tests/net_stats.rs` — original selected movie sequence utility and distinct live inputs.
+
+## Known gaps (current cycle)
+
+- [ ] Native asset streaming, exact frame contribution rules, and network protocol negotiation.
+
+## Out of scope
+
+- Host network downloads, native profiler timing, or system changes.

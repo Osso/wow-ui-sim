@@ -169,6 +169,12 @@ fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuild
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn register_admin_client_metrics(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = super::real::performance_metrics::register_admin(builder)?;
+    let builder = super::real::performance_observations::register_admin(builder)?;
+    #[cfg(any(
+        all(feature = "client-retail", feature = "retail-12-1-5"),
+        feature = "client-wowforever"
+    ))]
+    let builder = crate::c_api::performance_bar::register_admin(builder)?;
     let builder = super::real::configuration_warnings::register_admin(builder)?;
     let builder = super::admin_currency_transfer::register_admin(builder)?;
     super::real::camera_fov_defaults::register_admin(builder)

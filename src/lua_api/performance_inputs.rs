@@ -8,4 +8,19 @@ pub struct PerformanceInputs {
     pub function_time: f64,
     pub function_count: f64,
     pub script_usage: f64,
+    /// Explicit snapshots, separately keyed by inclusion of child frames.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub frame_usage: std::collections::HashMap<(u64, bool), (f64, f64)>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub download_percentage: Option<f64>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub movie_downloads: std::collections::HashMap<i32, MovieDownloadProgress>,
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct MovieDownloadProgress {
+    pub in_progress: bool,
+    pub downloaded: f64,
+    pub total: f64,
 }

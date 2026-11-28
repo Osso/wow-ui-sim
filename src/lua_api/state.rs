@@ -123,7 +123,10 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             gx_adapter_info: crate::c_api::video_window::default_gx_adapter_info(),
             video_capability_bytes: Default::default(),
-            #[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
+            #[cfg(any(
+                all(feature = "client-retail", feature = "retail-12-1-5"),
+                feature = "client-wowforever"
+            ))]
             performance_bar_protocol_types: None,
             #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
             gamepad_mapped_sticks: None,
