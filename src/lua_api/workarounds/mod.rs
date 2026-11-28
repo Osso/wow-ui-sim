@@ -450,6 +450,7 @@ fn apply_dispatcher_and_date_defaults(lua: &mut rilua::Lua) -> crate::Result<()>
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     temporary::dispatcher_surface::apply_bootstrap(lua)?;
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     temporary::date_and_time_defaults::apply_bootstrap(lua)?;
     Ok(())
 }

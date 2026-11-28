@@ -1238,6 +1238,20 @@ fn supplied_epoch_offset_and_civil_arithmetic_cross_months_and_years() {
     "#).expect("calendar arithmetic uses supplied offset and Gregorian boundaries");
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn invalid_clock_observations_preserve_both_supplied_values() {
+    env().exec(r#"
+        A_Admin.SetDateAndTimeObservation(1700000360, 120)
+        assert(not pcall(A_Admin.SetDateAndTimeObservation, -1, 0))
+        assert(not pcall(A_Admin.SetDateAndTimeObservation, 1700000000, 1441))
+        assert(not pcall(A_Admin.SetDateAndTimeObservation, 1700000000, 0.5))
+        assert(C_DateAndTime.GetServerTimeLocal() == 1700000360)
+        local date = C_DateAndTime.GetCalendarTimeFromEpoch(1700000360000000)
+        assert(date.monthDay == 15 and date.hour == 0 and date.minute == 19)
+    "#).expect("invalid host observations must not modify the clock");
+}
+
 #[test]
 fn test_adjust_time_by_minutes_crosses_day_boundaries() {
     let env = env();

@@ -1267,6 +1267,7 @@ pub struct SimState {
     pub achievement_superceding: HashMap<i32, Vec<i32>>,
     pub calendar_now: crate::c_api::c_calendar::CivilDateTime,
     pub(crate) weekly_reset_schedule: crate::c_api::c_date_and_time::WeeklyResetSchedule,
+    pub(crate) date_and_time_observation: crate::c_api::c_date_and_time::DateAndTimeObservation,
     pub calendar_displayed_month: crate::c_api::c_calendar::DisplayedMonth,
     pub calendar_next_club_id: Option<u64>,
     pub calendar_club_events:

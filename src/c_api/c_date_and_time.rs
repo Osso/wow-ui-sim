@@ -1,10 +1,12 @@
-//! Calendar comparison over supplied civil-time components.
-//! Other date/time operations remain explicitly temporary providers.
+//! Calendar comparison, civil arithmetic and supplied server-time observations.
+
+mod civil_arithmetic;
+pub(crate) use civil_arithmetic::DateAndTimeObservation;
 
 use crate::c_api::ensure_namespace;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_get};
 use crate::lua_bridge::{TableBuilder, stack_val, table_set_rust_fn_static};
-use rilua::vm::state::LuaState;
+use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
 use std::cmp::Ordering;
 
@@ -66,40 +68,46 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "CompareCalendarTime",
         compare_calendar_time,
     )?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "GetWeeklyResetStartTime",
-            weekly_reset_start,
-        )?;
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "GetSecondsUntilWeeklyReset",
-            seconds_until_weekly_reset,
-        )?;
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "GetSecondsUntilDailyReset",
-            seconds_until_daily_reset,
-        )?;
+    if uses_modern_clock() {
+        register_modern_clock(state, namespace)?;
     }
     Ok(())
 }
 
-pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if matches!(
+fn uses_modern_clock() -> bool {
+    matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
             | crate::client_profile::ClientProfile::WowForever
-    ) {
-        builder.set_function("SetWeeklyResetSchedule", set_weekly_reset_schedule)
+    )
+}
+
+fn register_modern_clock(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetWeeklyResetStartTime",
+        weekly_reset_start,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetSecondsUntilWeeklyReset",
+        seconds_until_weekly_reset,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetSecondsUntilDailyReset",
+        seconds_until_daily_reset,
+    )?;
+    civil_arithmetic::register(state, namespace)
+}
+
+pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    if uses_modern_clock() {
+        let builder = builder.set_function("SetWeeklyResetSchedule", set_weekly_reset_schedule)?;
+        civil_arithmetic::register_admin(builder)
     } else {
         Ok(builder)
     }
