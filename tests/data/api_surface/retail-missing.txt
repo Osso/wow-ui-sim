@@ -108,17 +108,9 @@ C_Calendar.ContextMenuInviteDecline # not-yet
 C_Calendar.ContextMenuInviteRemove # not-yet
 C_Calendar.ContextMenuInviteTentative # not-yet
 C_Calendar.EventAvailable # not-yet
-C_Calendar.EventCanEdit # not-yet
-C_Calendar.EventClearModerator # not-yet
 C_Calendar.EventDecline # not-yet
 C_Calendar.EventInvite # not-yet
-C_Calendar.EventRemoveInvite # not-yet
-C_Calendar.EventRemoveInviteByGuid # not-yet
-C_Calendar.EventSelectInvite # not-yet
-C_Calendar.EventSetInviteStatus # not-yet
-C_Calendar.EventSetModerator # not-yet
 C_Calendar.EventSignUp # not-yet
-C_Calendar.EventSortInvites # not-yet
 C_Calendar.EventTentative # not-yet
 C_Calendar.GetDefaultGuildFilter # not-yet: temporary Lua workaround
 C_Calendar.GetEventInfo # not-yet

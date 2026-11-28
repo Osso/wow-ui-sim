@@ -21,6 +21,7 @@ mod editable_title;
 mod editable_type;
 mod event_submission;
 pub(crate) mod event_types;
+pub(crate) mod invite_actions;
 mod selection;
 mod submission_policy;
 mod view_info;
@@ -133,7 +134,8 @@ pub struct CalendarTextureRecord {
 }
 
 /// Host-supplied invite data for a being-edited event.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+#[serde(default, rename_all = "camelCase")]
 pub struct CalendarInviteRecord {
     pub invite_id: String,
     pub name: Option<String>,
@@ -204,6 +206,7 @@ fn register_modeled_calendar_surface(state: &mut LuaState) -> LuaResult<()> {
     create_event::register(state, namespace)?;
     editable_reads::register(state, namespace)?;
     editable_status::register(state, namespace)?;
+    invite_actions::register(state, namespace)?;
     editable_title::register(state, namespace)?;
     editable_time::register(state, namespace)?;
     editable_date::register(state, namespace)?;
