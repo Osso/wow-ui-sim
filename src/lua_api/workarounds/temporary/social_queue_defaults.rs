@@ -54,7 +54,13 @@ end)
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    lua.exec(SOCIAL_QUEUE_DEFAULTS_LUA)?;
+    if !matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        lua.exec(SOCIAL_QUEUE_DEFAULTS_LUA)?;
+    }
     Ok(())
 }
 
