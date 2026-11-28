@@ -23,6 +23,7 @@ mod housing_observation;
 mod interaction_catalog;
 mod layout_catalog;
 mod minimap_presentation;
+mod model_projections;
 mod modeled_reads;
 mod pet_displays;
 mod player_features;
@@ -78,6 +79,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     client_catalog::register(state)?;
     console_catalog::register(state)?;
     interaction_catalog::register(state)?;
+    model_projections::register(state)?;
     Ok(())
 }
 
@@ -95,6 +97,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = builder.set_function("SetCommentatorReadings", commentator_readings::supply)?;
     let builder = register_more_observations(builder)?;
     let builder = modeled_reads::register_admin(builder)?;
+    let builder = model_projections::register_admin(builder)?;
     register_catalog_admin(builder)
 }
 

@@ -39,7 +39,6 @@ BattlefieldMgrQueueRequest # not-yet
 BuyGuildBankTab # not-yet
 BuyGuildCharter # not-yet
 C_AchievementInfo.IsGuildAchievement # not-yet
-C_ActionBar.GetProfessionQuality # not-yet
 C_ActionBar.HasPetActionButtons # not-yet
 C_ActionBar.HasPetActionPetBarIndices # not-yet
 C_ActionBar.IsInterruptAction # not-yet
@@ -251,9 +250,7 @@ C_ClubFinder.ClearAllFinderCache # not-yet
 C_ClubFinder.ClearClubApplicantsCache # not-yet
 C_ClubFinder.ClearClubFinderPostingsCache # not-yet
 C_ClubFinder.GetRecruitingClubInfoFromFinderGUID # not-yet
-C_ColorUtil.ConvertHSLToHSV # not-yet: temporary Lua workaround
 C_ColorUtil.ConvertHSVToHSL # not-yet: temporary Lua workaround
-C_ColorUtil.ConvertHSVToRGB # not-yet: temporary Lua workaround
 C_ColorUtil.ConvertRGBToHSV # not-yet: temporary Lua workaround
 C_ColorUtil.GenerateTextColorCode # not-yet: temporary Lua workaround
 C_ColorUtil.WrapTextInColor # not-yet: temporary Lua workaround
@@ -471,8 +468,6 @@ C_CurrencyInfo.GetCurrencyDescription # not-yet
 C_CurrencyInfo.GetCurrencyIDFromLink # not-yet
 C_CurrencyInfo.GetPlayerCurrencyCategoryInfo # not-yet
 C_CurrencyInfo.IsCurrencyTransferTransactionDataReady # not-yet
-C_CurrencyInfo.PlayerHasMaxQuantity # not-yet
-C_CurrencyInfo.PlayerHasMaxWeeklyQuantity # not-yet
 C_CurrencyInfo.RequestCurrencyFromAccountCharacter # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet
 C_DateAndTime.AdjustTimeByDays # not-yet: temporary Lua workaround
@@ -1649,7 +1644,6 @@ C_TransmogSets.GetIsFavorite # not-yet
 C_TransmogSets.GetLatestSource # not-yet
 C_TransmogSets.GetSetNewSources # not-yet
 C_TransmogSets.GetSetsContainingSourceID # not-yet
-C_TransmogSets.GetSourceIDsForSlot # not-yet
 C_TransmogSets.GetTransmogSetsClassFilter # not-yet
 C_TransmogSets.GetValidClassForSet # not-yet
 C_TransmogSets.IsSetVisible # not-yet

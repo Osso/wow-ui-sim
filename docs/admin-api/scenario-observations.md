@@ -184,3 +184,11 @@ The merchant buyback ID query reads the existing one-based buyback list supplied
 The input supplies records, not matchmaking, rendering, class eligibility policy or profession unlock rules. Each API result table is a copy of the supplied data.
 
 `A_Admin.SetConsoleCollectionCatalog(json)` replaces `collections`, a map of collection IDs to `{name, tag?, elements}`. `elements` is an ordered array of `{collectionId?, consoleScriptId?}`. Duplicate tags are rejected. ID and tag queries return the same collection name/ID, nil when absent; the elements query returns an empty table when absent. It does not execute or load scripts.
+
+### Existing record projections
+
+- `A_Admin.SetActionProfessionQuality(slot, json)` updates the existing action-bar overlay row, `{inventoryQuality, iconInventory, iconQualityContainer}`; JSON `null` removes the row. Both quality queries read the same row.
+- `A_Admin.SetCurrencyQuantityObservation(json)` updates an existing currency row: `currencyId`, `quantity`, `maxQuantity`, `quantityEarnedThisWeek`, `maxWeeklyQuantity`, `totalEarned`, `useTotalEarnedForMaxQty`. Cap queries compare the corresponding amount to the positive limit (quantity or total-earned according to its existing flag); zero limit is uncapped. No native invalid-ID or server cap policy is asserted.
+- `A_Admin.SetTransmogSetSlotSources(json)` supplies `{setId, slot, sources}` to the existing transmog set slot-source map. The query returns the ordered row; an unsupplied row returns no values.
+
+`C_ColorUtil.ConvertHSLToHSV` and `C_ColorUtil.ConvertHSVToRGB` implement normalized-turn color conversions in Rust, retaining the existing simulator color arithmetic and nil-to-zero behavior. They need no host input.
