@@ -1,16 +1,26 @@
 //! State-backed C_PetJournal queries used by legacy pet-journal consumers.
 // C_PetJournal.GetOwnedPetIDs: PetJournalInfoDocumentation.lua:107.
 
-use crate::lua_api::methods::{borrow_state, create_string, val_to_string};
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+use crate::lua_api::methods::val_to_string;
+use crate::lua_api::methods::{borrow_state, create_string};
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 use crate::lua_api::methods::{create_string_static, create_table, table_set};
 use crate::lua_api::state_types::PetData;
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 use crate::lua_bridge::FromStack;
-use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+use crate::lua_bridge::stack_val;
+#[cfg(any(
+    feature = "client-retail",
+    feature = "retail-12-1-0",
+    feature = "client-wowforever"
+))]
+use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_PetJournal")?;
     if matches!(
@@ -20,8 +30,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     ) {
         table_set_rust_fn_static(state, namespace, "GetOwnedPetIDs", get_owned_pet_ids)?;
     }
-    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
-    register_pet_table_queries(state, namespace)?;
     table_set_rust_fn_static(
         state,
         namespace,
@@ -30,6 +38,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     )
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn is_currently_summoned(state: &mut LuaState) -> LuaResult<u32> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let pet_guid = val_to_string(state, value)
@@ -40,6 +49,7 @@ fn is_currently_summoned(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn get_owned_pet_ids(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::{create_string, create_table};
     let ids = borrow_state(state)?
@@ -205,10 +215,8 @@ fn encode_owned_fields(state: &mut LuaState, info: Val, pet: &PetData) {
 }
 
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
-fn register_pet_table_queries(
-    state: &mut LuaState,
-    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
-) -> LuaResult<()> {
+pub(crate) fn register_pet_table_queries(state: &mut LuaState) -> LuaResult<()> {
+    let namespace = super::ensure_namespace(state, "C_PetJournal")?;
     // Forever 70707 PetJournalInfoDocumentation.lua:149,165.
     table_set_rust_fn_static(
         state,

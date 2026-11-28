@@ -285,6 +285,8 @@ pub fn register_rilua_pet_journal(lua: &mut rilua::Lua) -> LuaResult<()> {
     crate::c_api::c_pet_journal_hover::register(lua.state_mut())?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     crate::c_api::c_pet_journal::register(lua.state_mut())?;
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+    crate::c_api::c_pet_journal::register_pet_table_queries(lua.state_mut())?;
     crate::c_api::c_pet_item::register(lua.state_mut())
 }
 
