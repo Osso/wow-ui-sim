@@ -1,7 +1,8 @@
 //! Temporary `C_GossipInfo` POI lookup defaults.
 //!
-//! Retail and Forever use `c_api::c_gossip_info_poi`. Keep the historical
-//! nil lookup only on the other profiles.
+//! Gossip option/quest/text state is modeled in Rust, but per-map gossip POI
+//! data is not modeled yet. Keep the nil lookup shape explicit here until a
+//! backing POI state exists.
 
 const GOSSIP_POI_DEFAULTS_LUA: &str = r#"
 C_GossipInfo = C_GossipInfo or __wow_namespace()
@@ -14,13 +15,7 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if !matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
-        lua.exec(GOSSIP_POI_DEFAULTS_LUA)?;
-    }
+    lua.exec(GOSSIP_POI_DEFAULTS_LUA)?;
     Ok(())
 }
 

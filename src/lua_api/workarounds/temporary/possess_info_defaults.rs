@@ -1,7 +1,8 @@
 //! Temporary possess-slot info defaults.
 //!
-//! Retail and Forever use the supplied-slot model in `globals::real::vehicle_possession`.
-//! Preserve the historical fallback on other profiles.
+//! Vehicle and possess action-bar visibility is state-backed, but individual
+//! possess slots are not modeled yet. Keep the legacy `GetPossessInfo` probe
+//! explicit here until possession buttons have real slot data.
 
 const POSSESS_INFO_DEFAULTS_LUA: &str = r#"
 if GetPossessInfo == nil then
@@ -12,13 +13,7 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if !matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
-        lua.exec(POSSESS_INFO_DEFAULTS_LUA)?;
-    }
+    lua.exec(POSSESS_INFO_DEFAULTS_LUA)?;
     Ok(())
 }
 

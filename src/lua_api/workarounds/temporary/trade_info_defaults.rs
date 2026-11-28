@@ -1,7 +1,7 @@
 //! Temporary `C_TradeInfo` warning/no-op defaults.
 //!
-//! Retail and Forever use `c_api::c_trade_info`. Preserve the historical
-//! fallback on other profiles.
+//! Trade offer risk and trade-money pickup state are not modeled yet. Keep the
+//! inert startup compatibility surface explicit here until trade state exists.
 
 const TRADE_INFO_DEFAULTS_LUA: &str = r#"
 C_TradeInfo = C_TradeInfo or __wow_namespace()
@@ -21,13 +21,7 @@ end)
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if !matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
-        lua.exec(TRADE_INFO_DEFAULTS_LUA)?;
-    }
+    lua.exec(TRADE_INFO_DEFAULTS_LUA)?;
     Ok(())
 }
 
