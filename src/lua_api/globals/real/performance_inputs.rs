@@ -30,14 +30,20 @@ fn snapshot_value(state: &LuaState, index: i32) -> LuaResult<f64> {
 
 #[cfg(feature = "client-wowforever")]
 fn set_profiling_snapshot(state: &mut LuaState) -> LuaResult<u32> {
-    let input = crate::lua_api::performance_inputs::PerformanceInputs {
-        event_time: snapshot_value(state, 1)?,
-        event_count: snapshot_value(state, 2)?,
-        function_time: snapshot_value(state, 3)?,
-        function_count: snapshot_value(state, 4)?,
-        script_usage: snapshot_value(state, 5)?,
-    };
-    crate::lua_api::methods::borrow_state_mut(state)?.performance_inputs = input;
+    let values = [
+        snapshot_value(state, 1)?,
+        snapshot_value(state, 2)?,
+        snapshot_value(state, 3)?,
+        snapshot_value(state, 4)?,
+        snapshot_value(state, 5)?,
+    ];
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    let input = &mut sim.performance_inputs;
+    input.event_time = values[0];
+    input.event_count = values[1];
+    input.function_time = values[2];
+    input.function_count = values[3];
+    input.script_usage = values[4];
     Ok(0)
 }
 
