@@ -290,7 +290,6 @@ fn apply_unit_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::unit_auras_state::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     temporary::unit_stagger_defaults::apply_bootstrap(lua)?;
-    temporary::unit_power_display_mod::apply_bootstrap(lua)?;
     temporary::unit_threat_defaults::apply_bootstrap(lua)
 }
 
@@ -554,6 +553,7 @@ fn apply_feature_progression_defaults(lua: &mut rilua::Lua) -> crate::Result<()>
     temporary::proxy_object_factories::apply_bootstrap(lua)?;
     temporary::pvp_talent_defaults::apply_bootstrap(lua)?;
     temporary::quest_objective_defaults::apply_bootstrap(lua)?;
+    #[cfg(feature = "client-wrath")]
     temporary::quest_progress_requirements::apply_bootstrap(lua)?;
     #[cfg(not(feature = "client-wowforever"))]
     temporary::reincarnation_defaults::apply_bootstrap(lua)?;
@@ -576,6 +576,7 @@ fn apply_feature_model_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     temporary::texture_file_data_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     temporary::tracking_namespace_defaults::apply_bootstrap(lua)?;
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     temporary::transmog_sets_defaults::apply_bootstrap(lua)?;
     temporary::transmog_outfit_slot_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]

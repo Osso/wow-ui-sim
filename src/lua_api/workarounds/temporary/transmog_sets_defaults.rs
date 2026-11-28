@@ -1,8 +1,8 @@
-//! Temporary C_TransmogSets empty/default surface.
+//! Legacy C_TransmogSets empty/default surface.
 //!
-//! Available-set inventory, eligibility and filters are modeled in C API state.
-//! Variant/base/primary-appearance details remain empty defaults; retire this
-//! module when those catalog relations and their queries are modeled.
+//! Retail and Forever use the supplied catalog in `c_api::c_transmog_sets`.
+//! Their declared appearance-list query belongs to `C_Transmog`, not
+//! `C_TransmogSets`; keep this compatibility alias on older profiles only.
 
 const TRANSMOG_SETS_DEFAULTS_LUA: &str = r#"
 C_TransmogSets = C_TransmogSets or __wow_namespace()

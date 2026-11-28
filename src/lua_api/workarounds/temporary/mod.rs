@@ -230,6 +230,7 @@ pub(crate) mod pvp_talent_defaults;
 pub(crate) mod quest_campaign_header_default;
 pub(crate) mod quest_log_mixin;
 pub(crate) mod quest_objective_defaults;
+#[cfg(feature = "client-wrath")]
 pub(crate) mod quest_progress_requirements;
 #[cfg(not(feature = "client-wowforever"))]
 pub(crate) mod reincarnation_defaults;
@@ -300,6 +301,10 @@ pub(crate) mod trade_info_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod trade_skill_ui_fallbacks;
 pub(crate) mod transmog_outfit_slot_defaults;
+#[cfg(any(
+    test,
+    not(any(feature = "client-retail", feature = "client-wowforever"))
+))]
 pub(crate) mod transmog_sets_defaults;
 pub(crate) mod transmog_util_defaults;
 pub(crate) mod ui_frame_manager_defaults;
@@ -308,7 +313,6 @@ pub(crate) mod uiparent_onupdate_worklists;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod unit_auras_state;
 pub(crate) mod unit_position_frame_mixin;
-pub(crate) mod unit_power_display_mod;
 pub(crate) mod unit_stagger_defaults;
 pub(crate) mod unit_threat_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
