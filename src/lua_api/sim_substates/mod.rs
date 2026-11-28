@@ -159,6 +159,9 @@ pub struct GameRulesState {
     /// R50 observed setter effects; no assumed native initial choice.
     pub experience_preset_changed: bool,
     pub classic_experience_chosen: Option<bool>,
+    /// Observed in-game experience preset, separate from the pre-login setter.
+    #[cfg(feature = "client-wowforever")]
+    pub classic_experience_observed: Option<bool>,
 }
 
 impl Default for GameRulesState {
@@ -179,6 +182,8 @@ impl Default for GameRulesState {
             event_realm_queues: 0,
             experience_preset_changed: false,
             classic_experience_chosen: None,
+            #[cfg(feature = "client-wowforever")]
+            classic_experience_observed: None,
         }
     }
 }

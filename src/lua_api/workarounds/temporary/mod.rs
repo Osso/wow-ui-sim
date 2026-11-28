@@ -301,6 +301,7 @@ pub(crate) mod unit_threat_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod video_options_state;
 pub(crate) mod vignette_pin_template;
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod world_service_defaults;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod wrath_arena_roster;

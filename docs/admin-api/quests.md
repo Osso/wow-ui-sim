@@ -18,6 +18,10 @@ Retail, PTR and Forever: `A_Admin.SetMinimapQuestBlobInside(questID, inside)` su
 
 Retail and Forever only: `A_Admin.SetQuestLogRewardItems(questID, items)` replaces the reward-item rows on an existing rich quest-log entry. Each row requires `name`, `texture`, positive `count`, `quality` from 0 through 7, and boolean `isUsable`; optional `itemID` must be positive when present. Invalid rows or an unknown quest ID raise an error before any row changes. The setter only changes the supplied quest-log model. It does not grant inventory items or fire events. This simulator-only input supports tooltip behavior tests.
 
+## SetQuestCalling
+
+Retail and Forever: `A_Admin.SetQuestCalling(questID, calling)` supplies the calling-membership observation for a positive integral quest ID; `calling` must be a boolean. False removes membership. Unsupplied IDs return false in `C_QuestLog.IsQuestCalling`. The observation does not create a quest, infer classification, or emit an event. See [world service observations](../specs/world-service-observations.md).
+
 ## SetQuestGroupCreatable
 
 `A_Admin.SetQuestGroupCreatable(questID, canCreate)` supplies the result returned by `C_LFGList.CanCreateQuestGroup` for that quest ID. An unset ID returns `false` (**INFERRED**, R88g8; native evidence is pending). The setter stores only host-supplied quest capability state; it does not create a listing or alter party state.
