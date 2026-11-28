@@ -192,3 +192,5 @@ The input supplies records, not matchmaking, rendering, class eligibility policy
 - `A_Admin.SetTransmogSetSlotSources(json)` supplies `{setId, slot, sources}` to the existing transmog set slot-source map. The query returns the ordered row; an unsupplied row returns no values.
 
 `C_ColorUtil.ConvertHSLToHSV` and `C_ColorUtil.ConvertHSVToRGB` implement normalized-turn color conversions in Rust, retaining the existing simulator color arithmetic and nil-to-zero behavior. They need no host input.
+
+`A_Admin.SetItemUpgradeWatermarks(json)` replaces `itemSlots` (map item ID to item redundancy slot) and `watermarks` (map redundancy slot to `{character, account}` item levels). Item queries resolve ID, link or name with the existing item selector. Both watermark queries read the same slot row; unsupplied rows return no values.

@@ -29,11 +29,13 @@ mod pet_displays;
 mod player_features;
 mod pvp_progress;
 mod quest_observation;
+mod upgrades;
 mod weekly_reward_status;
 
 #[derive(Debug, Default)]
 pub(crate) struct Observations {
     activity_catalog: activity_catalog::ActivityCatalog,
+    upgrades: upgrades::Upgrades,
     client_catalog: client_catalog::ClientCatalog,
     console_catalog: console_catalog::ConsoleCatalog,
     interaction_catalog: interaction_catalog::InteractionCatalog,
@@ -80,6 +82,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     console_catalog::register(state)?;
     interaction_catalog::register(state)?;
     model_projections::register(state)?;
+    upgrades::register(state)?;
     Ok(())
 }
 
@@ -155,5 +158,6 @@ fn register_more_observations(builder: TableBuilder) -> LuaResult<TableBuilder> 
         .set_function("SetHousingLayoutCatalog", layout_catalog::supply)?
         .set_function("SetClientCatalog", client_catalog::supply)?
         .set_function("SetConsoleCollectionCatalog", console_catalog::supply)?
-        .set_function("SetInteractionCatalog", interaction_catalog::supply)
+        .set_function("SetInteractionCatalog", interaction_catalog::supply)?
+        .set_function("SetItemUpgradeWatermarks", upgrades::supply)
 }
