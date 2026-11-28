@@ -998,7 +998,14 @@ fn performance_bar_fallbacks_preserve_other_profile_values() {
     let values: (f64, f64, f64) = env
         .eval("return GetAvailableBandwidth(), GetProtocolTypes()")
         .expect("legacy fallback getters should return values");
-    assert_eq!(values, (256.0, 1.0, 1.0));
+    // Forever publishes the modeled protocol query (no supplied input maps to 0, 0);
+    // other legacy profiles keep the Lua fallback endpoint codes.
+    let protocols = if cfg!(feature = "client-wowforever") {
+        (0.0, 0.0)
+    } else {
+        (1.0, 1.0)
+    };
+    assert_eq!(values, (256.0, protocols.0, protocols.1));
 }
 
 #[cfg(feature = "client-wowforever")]
