@@ -3,6 +3,28 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[path = "common/selected_game_ui.rs"]
+mod selected_game_ui;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn selected_map_utility_filters_supplied_calling_membership() {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_FrameXMLUtil"]);
+    env.exec(r#"
+        local task = {questID = 80000, mapID = 62}
+        assert(HaveQuestData(task.questID) and MapUtil.IsMapTypeZone(14))
+        assert(not MapUtil.ShouldShowTask(14, task))
+        A_Admin.SetQuestCalling(task.questID, true)
+        assert(MapUtil.ShouldShowTask(14, task))
+        A_Admin.SetQuestCalling(task.questID, false)
+        assert(not MapUtil.ShouldShowTask(14, task))
+        assert(MapUtil.ShouldShowTask(62, task))
+        assert(not pcall(A_Admin.SetQuestCalling, 0, true))
+        assert(not pcall(A_Admin.SetQuestCalling, task.questID, 1))
+    "#).unwrap();
+}
+
 macro_rules! contract {
     ($name:ident, $lua:literal) => {
         #[test]

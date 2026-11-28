@@ -684,27 +684,21 @@ fn forever_provider_enum_drives_cached_transcription_visibility() {
     .unwrap();
 }
 
+#[path = "common/selected_game_ui.rs"]
+mod selected_game_ui;
+
 #[test]
 fn forever_experience_enum_drives_cached_npc_names_default() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_SettingsDefinitions_Frame"]);
     env.exec(
         r#"
-        C_GameRules.GetForeverExperiencePreset = function() return experienceInput end
-        "#,
-    )
-    .unwrap();
-    load(
-        &env,
-        "Blizzard_SettingsDefinitions_Frame/Camelot/NameplatesOverrides.lua",
-    );
-    env.exec(
-        r#"
-        experienceInput = 0
+        A_Admin.SetForeverExperiencePresetObservation(0)
         assert(NameplatesOverrides.GetNPCNamesOptionDefault() == 5)
-        experienceInput = 1
+        A_Admin.SetForeverExperiencePresetObservation(1)
         assert(NameplatesOverrides.GetNPCNamesOptionDefault() == 3)
-        experienceInput = nil
+        A_Admin.SetForeverExperiencePresetObservation(nil)
         assert(NameplatesOverrides.GetNPCNamesOptionDefault() == 3)
+        assert(not pcall(A_Admin.SetForeverExperiencePresetObservation, 2))
         "#,
     )
     .unwrap();
