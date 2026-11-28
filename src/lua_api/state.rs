@@ -211,6 +211,8 @@ macro_rules! build_empty_sim_state {
             completed_encounters: Vec::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             raid_difficulty_redirects: Vec::new(),
+            #[cfg(feature = "client-wowforever")]
+            forever_difficulty_info: HashMap::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             pending_raid_info_replies: VecDeque::new(),
             #[cfg(feature = "client-retail")]
@@ -995,6 +997,7 @@ macro_rules! build_empty_sim_state {
             achievement_superceding: HashMap::new(),
             calendar_now: Default::default(),
             weekly_reset_schedule: Default::default(),
+            date_and_time_observation: Default::default(),
             calendar_displayed_month: Default::default(),
             calendar_next_club_id: None,
             calendar_club_events: Vec::new(),

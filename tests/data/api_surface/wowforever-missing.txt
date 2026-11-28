@@ -461,11 +461,7 @@ C_CurrencyInfo.SetCurrencyBackpackByID # not-yet
 C_CurrencyInfo.SetCurrencyFilter # not-yet
 C_CurrencyInfo.SetCurrencyUnused # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet
-C_DateAndTime.AdjustTimeByDays # not-yet: temporary Lua workaround
-C_DateAndTime.AdjustTimeByMinutes # not-yet: temporary Lua workaround
 C_DateAndTime.AdjustTimeByMonths # not-yet
-C_DateAndTime.GetCalendarTimeFromEpoch # not-yet: temporary Lua workaround
-C_DateAndTime.GetServerTimeLocal # not-yet: temporary Lua workaround
 C_DateAndTime.IsDayTime # not-yet: temporary Lua workaround
 C_DeathInfo.GetDeathReleasePosition # not-yet
 C_DeathInfo.UseSelfResurrectOption # not-yet
@@ -1600,7 +1596,6 @@ GetCurrentEventID # not-yet
 GetCursorCenterPosition # not-yet
 GetCursorDelta # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
-GetDifficultyInfo # not-yet: temporary Lua workaround
 GetDownloadedPercentage # not-yet: temporary Lua workaround
 GetErrorCallstackHeight # not-yet: temporary Lua workaround
 GetEventTime # not-yet

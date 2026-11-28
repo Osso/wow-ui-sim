@@ -28,6 +28,8 @@ The `A_Admin` namespace provides administrative functions for controlling simula
 - [Raid locks](raid-locks.md) — SetCompletedEncounters
 - [Kiosk session](kiosk.md) — SetKioskSession
 - [Communities](communities.md) — SetAccountMutedClub, SetClubTypeAllowed, SetDiscordServers, SetDiscordUser
+- [Date and time observations](../specs/date-and-time-observations.md) — SetDateAndTimeObservation (Retail and Forever)
+- [Forever difficulty information](../specs/forever-difficulty-info.md) — SetDifficultyInfoObservations
 - [Contribution Collector](contribution-collector.md) — SetContributionCollectors
 - [Reputation](reputation.md) — SetReputationFactions
 - [Perks activities](perks-activities.md) — SetPerksActivities

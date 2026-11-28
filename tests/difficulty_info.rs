@@ -1,10 +1,54 @@
 //! `GetDifficultyInfo` / `IsLegacyDifficulty` (InstanceDocumentation.lua,
 //! Retail) over the pinned Retail 12.1.5.70961 Difficulty DB2 rows.
-#![cfg(feature = "client-retail")]
+#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
 use crate::common;
+#[cfg(feature = "client-retail")]
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[cfg(feature = "client-wowforever")]
+const SUPPLIED_DIFFICULTIES: &str = r#"
+    assert(select('#', GetDifficultyInfo(710001)) == 0)
+    A_Admin.SetDifficultyInfoObservations([=[[
+        {"difficultyID":710001,"name":"Small scenario","instanceType":"party",
+         "isHeroic":true,"isChallengeMode":false,"displayHeroic":true,
+         "displayMythic":false,"isLFR":false,"minPlayers":3,"maxPlayers":5,"isUserSelectable":true},
+        {"difficultyID":710002,"name":"Large scenario","instanceType":"raid",
+         "isHeroic":false,"isChallengeMode":false,"displayHeroic":false,
+         "displayMythic":true,"toggleDifficultyID":710001,"isLFR":true,
+         "minPlayers":10,"maxPlayers":20,"isUserSelectable":false}
+    ]]=])
+    local first, second = {GetDifficultyInfo(710001)}, {GetDifficultyInfo(710002)}
+    assert(first[1] == 'Small scenario' and first[2] == 'party' and first[7] == nil)
+    assert(first[3] and first[5] and not first[4] and not first[6] and not first[8])
+    assert(first[9] == 3 and first[10] == 5 and first[11])
+    assert(second[1] == 'Large scenario' and second[2] == 'raid' and second[7] == 710001)
+    assert(not second[3] and not second[4] and not second[5] and second[6] and second[8])
+    assert(second[9] == 10 and second[10] == 20 and not second[11])
+    assert(DifficultyUtil.GetMaxPlayers(710001) == 5)
+    assert(DifficultyUtil.GetMaxPlayers(710002) == 20)
+    assert(not pcall(A_Admin.SetDifficultyInfoObservations, '[{"difficultyID":710001}]'))
+    assert(GetDifficultyInfo(710001) == 'Small scenario')
+    A_Admin.SetDifficultyInfoObservations('[]')
+    assert(select('#', GetDifficultyInfo(710001)) == 0)
+"#;
+
+#[test]
+fn original_difficulty_util_reads_distinct_max_player_counts() {
+    common::blizzard_addon_harness::with_blizzard_addon_smoke_shape(
+        &["Blizzard_FrameXMLUtil"],
+        &[],
+        |env, loaded| {
+            assert!(loaded.iter().any(|name| name == "Blizzard_FrameXMLUtil"));
+            #[cfg(feature = "client-retail")]
+            env.exec("assert(DifficultyUtil.GetMaxPlayers(2) == 5); assert(DifficultyUtil.GetMaxPlayers(16) == 20)").unwrap();
+            #[cfg(feature = "client-wowforever")]
+            env.exec(SUPPLIED_DIFFICULTIES).unwrap();
+        },
+    );
+}
+
+#[cfg(feature = "client-retail")]
 const DIFFICULTY_ROWS: &str = r#"
     local function info(id) return { GetDifficultyInfo(id) } end
     local heroic = info(2)
@@ -25,6 +69,7 @@ const DIFFICULTY_ROWS: &str = r#"
     assert(select('#', GetDifficultyInfo(999)) == 0)
 "#;
 
+#[cfg(feature = "client-retail")]
 const LEGACY_ROWS: &str = r#"
     assert(IsLegacyDifficulty(3) == true)
     assert(IsLegacyDifficulty(9) == true)
@@ -33,6 +78,7 @@ const LEGACY_ROWS: &str = r#"
     assert(IsLegacyDifficulty(999) == nil)
 "#;
 
+#[cfg(feature = "client-retail")]
 #[test]
 fn instance_difficulty_banner_uses_supplied_difficulty_flags() {
     common::with_timeout(120, || {
@@ -62,6 +108,7 @@ fn instance_difficulty_banner_uses_supplied_difficulty_flags() {
     });
 }
 
+#[cfg(feature = "client-retail")]
 #[test]
 fn difficulty_info_reads_the_pinned_difficulty_rows() {
     let env = WowLuaEnv::new().expect("Lua environment");

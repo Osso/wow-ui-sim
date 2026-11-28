@@ -168,6 +168,11 @@ pub struct SimState {
     /// Supplied A_Admin.SetRaidDifficultyRedirects rows (R88fb lockout sharing).
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) raid_difficulty_redirects: Vec<crate::c_api::c_raid_locks::DifficultyRedirect>,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) forever_difficulty_info: HashMap<
+        u32,
+        crate::lua_api::globals::real::forever_difficulty_info::DifficultyInfoObservation,
+    >,
     /// Preserve each asynchronous RequestRaidInfo reply until a later timer tick.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) pending_raid_info_replies: VecDeque<()>,
@@ -1267,6 +1272,7 @@ pub struct SimState {
     pub achievement_superceding: HashMap<i32, Vec<i32>>,
     pub calendar_now: crate::c_api::c_calendar::CivilDateTime,
     pub(crate) weekly_reset_schedule: crate::c_api::c_date_and_time::WeeklyResetSchedule,
+    pub(crate) date_and_time_observation: crate::c_api::c_date_and_time::DateAndTimeObservation,
     pub calendar_displayed_month: crate::c_api::c_calendar::DisplayedMonth,
     pub calendar_next_club_id: Option<u64>,
     pub calendar_club_events:
