@@ -7,6 +7,7 @@ Bank capability and tab APIs expose host-supplied bank session records in Retail
 - [ ] Purchase the supplied next tab when the offer is valid and the player can afford its price. Update purchased tab metadata and flags by tab ID.
 - [ ] Reject items explicitly prohibited by the host's bank policy; do not allow an empty item location.
 - [ ] Close the session and dispatch the bank-close event.
+- [x] Forever `FetchMaxNumBankTabs` projects supplied capacity, bounded below by purchased count. The unseeded scenario uses the published nine-tab character/account BagIndex ranges (INFERRED R88h90; not native capacity proof).
 
 ## Sources
 
@@ -19,7 +20,7 @@ Warcraft Wiki: https://warcraft.wiki.gg/wiki/Warband_Bank (Warband money and ite
 - `src/c_api/forever_startup.rs`: existing bank type and tab catalog shared across the profiles.
 - `src/c_api/forever_startup/bank_access.rs`: local model of a bank session, purchase, settings and gold transfer.
 - `A_Admin.SetBankViewableTypes({bankType,...})` and `A_Admin.SetPurchasedBankTabData(bankType, rows)` supply existing bank types and tab rows.
-- `A_Admin.SetBankAccess(bankType, json)` replaces that bank's `money` (copper), `moneyTransfer`, `autoDeposit`, `disallowedItemIds`, optional `lockedReason`, `maxTabs`, `offer` (declared PurchasableBankTabData) and `nextTab` (declared BankTabData minus bankType).
+- `A_Admin.SetBankAccess(bankType, json)` replaces that bank's `money` (copper), `moneyTransfer`, `autoDeposit`, `disallowedItemIds`, optional `lockedReason`, `maxTabs`, `maximumTabs` (Forever bag capacity, independent of `maxTabs` eligibility), `offer` (declared PurchasableBankTabData) and `nextTab` (declared BankTabData minus bankType).
 
 ## Tests asserting this spec
 
