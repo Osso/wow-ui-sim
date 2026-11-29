@@ -1182,6 +1182,7 @@ pub struct SimState {
     pub guild_bank_items: HashMap<(i32, i32), BagItem>,
     pub guild_bank_tabs: Vec<GuildBankTab>,
     pub merchant_frame_open: bool,
+    pub merchant_npc: Option<MerchantNpcIdentity>,
     pub merchant_repair_capable: bool,
     /// INFERRED R88dx host input; false is the sell-all-junk feature default.
     pub merchant_sell_all_junk_feature_enabled: bool,
