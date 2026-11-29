@@ -143,7 +143,14 @@ fn forever_achievement_categories() -> &'static [CategoryBucket] {
     static CATALOG: std::sync::LazyLock<Vec<CategoryBucket>> = std::sync::LazyLock::new(|| {
         CATEGORIES
             .iter()
-            .map(|&(id, name, parent, ids)| CategoryBucket::new(id, name, parent, 0, ids))
+            .map(|&(id, name, parent, ids)| {
+                let selected = ids
+                    .iter()
+                    .copied()
+                    .filter(|&id| crate::c_api::forever_talents::challenge_in_source_set(id))
+                    .collect::<Vec<_>>();
+                CategoryBucket::new(id, name, parent, 0, selected.leak())
+            })
             .collect()
     });
     &CATALOG
@@ -193,6 +200,14 @@ fn category_achievement_position(achievement_id: i32) -> Option<(&'static [i32],
 }
 
 pub(super) fn previous_achievement_id(achievement_id: i32) -> Option<i32> {
+    #[cfg(feature = "client-wowforever")]
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        return sim_data_profile::achievement_catalog_wowforever::CHALLENGES
+            .iter()
+            .find(|record| record.id == achievement_id)
+            .map(|record| record.supercedes)
+            .filter(|&id| id != 0);
+    }
     let (achievement_ids, position) = category_achievement_position(achievement_id)?;
     position
         .checked_sub(1)
@@ -201,6 +216,17 @@ pub(super) fn previous_achievement_id(achievement_id: i32) -> Option<i32> {
 }
 
 pub(super) fn next_achievement_id(achievement_id: i32) -> Option<i32> {
+    #[cfg(feature = "client-wowforever")]
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        return sim_data_profile::achievement_catalog_wowforever::CHALLENGES
+            .iter()
+            .find(|record| {
+                record.supercedes == achievement_id
+                    && achievement_id != 0
+                    && crate::c_api::forever_talents::challenge_in_source_set(record.id)
+            })
+            .map(|record| record.id);
+    }
     let (achievement_ids, position) = category_achievement_position(achievement_id)?;
     achievement_ids.get(position + 1).copied()
 }

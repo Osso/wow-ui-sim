@@ -104,6 +104,21 @@ pub(crate) fn get_max_available_trait_currency(
     Ok(1)
 }
 
+// Forever 70707 SharedTraitsDocumentation.lua:454–466.
+pub(crate) fn get_trait_currency_for_achievement(
+    state: &mut rilua::vm::state::LuaState,
+) -> rilua::LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let currency = u32::from_stack(state, 1)?;
+    let achievement = i32::from_stack(state, 2)?;
+    let amount = selected_sources(currency)
+        .filter(|source| source.achievement == achievement && achievement != 0)
+        .map(|source| source.amount)
+        .sum::<u32>();
+    state.push(rilua::Val::Num(amount as f64));
+    Ok(1)
+}
+
 pub(crate) fn challenge_in_source_set(achievement: i32) -> bool {
     if !cfg!(feature = "client-wowforever") {
         return true;
