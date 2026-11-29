@@ -202,6 +202,7 @@ pub(super) fn apply_collection_defaults(ws: &mut WorldState) {
     ws.transmog_source_type_filters = (1..=7).collect();
     ws.transmog_search_text.clear();
     ws.mounts = default_mounts();
+    ws.mount_filters = crate::c_api::mount_filters::MountFilters::from_mounts(&ws.mounts);
     ws.pets = default_pets();
     ws.toys = default_toys();
     ws.warband_scenes = default_warband_scenes();

@@ -1,0 +1,146 @@
+{
+  "build": "12.1.5.70688",
+  "source": "Wago DB2CSV (response HTTP 200)",
+  "urls": {
+    "Mount": "https://wago.tools/db2/Mount/csv?build=12.1.5.70688",
+    "SpellMisc": "https://wago.tools/db2/SpellMisc/csv?build=12.1.5.70688"
+  },
+  "sha256": {
+    "Mount": "9b111817c80bd309a00c612b11b304cbc400869133929555e0205853764bdff1",
+    "SpellMisc": "d1b06715767910fcf91c82979d6fe2a73d52e30bdc848d02dea1d250f7d48d8c"
+  },
+  "mount_rows": [
+    {
+      "ID": "6",
+      "Name_lang": "Brown Horse",
+      "SourceSpellID": "458",
+      "MountTypeID": "230",
+      "SourceTypeEnum": "2",
+      "SourceText_lang": "|cFFFFD200Vendor: |rUnger Statforth|n|cFFFFD200Zone: |rWetlands|n|cFFFFD200Cost: |r1|TINTERFACE\\MONEYFRAME\\UI-GOLDICON.BLP:0|t"
+    },
+    {
+      "ID": "91",
+      "Name_lang": "Swift Palomino",
+      "SourceSpellID": "23227",
+      "MountTypeID": "230",
+      "SourceTypeEnum": "2",
+      "SourceText_lang": "|cFFFFD200Vendor: |rKatie Stokx|n|cFFFFD200Zone: |rStormwind City|n|cFFFFD200Cost: |r10|TINTERFACE\\MONEYFRAME\\UI-GOLDICON.BLP:0|t"
+    },
+    {
+      "ID": "107",
+      "Name_lang": "Swift Stormsaber",
+      "SourceSpellID": "23338",
+      "MountTypeID": "230",
+      "SourceTypeEnum": "2",
+      "SourceText_lang": "|cFFFFD200Vendor: |rLelanai|n|cFFFFD200Zone: |rDarnassus|n|cFFFFD200Cost: |r10|TINTERFACE\\MONEYFRAME\\UI-GOLDICON.BLP:0|t"
+    },
+    {
+      "ID": "183",
+      "Name_lang": "Ashes of Al'ar",
+      "SourceSpellID": "40192",
+      "MountTypeID": "424",
+      "SourceTypeEnum": "0",
+      "SourceText_lang": "|cFFFFD200Drop: |rKael'thas Sunstrider|n|cFFFFD200Location: |rThe Eye, Tempest Keep"
+    },
+    {
+      "ID": "363",
+      "Name_lang": "Invincible",
+      "SourceSpellID": "72286",
+      "MountTypeID": "424",
+      "SourceTypeEnum": "0",
+      "SourceText_lang": "|cFFFFD200Drop: |rThe Lich King|n|cFFFFD200Zone: |rIcecrown Citadel"
+    },
+    {
+      "ID": "280",
+      "Name_lang": "Traveler's Tundra Mammoth",
+      "SourceSpellID": "61425",
+      "MountTypeID": "230",
+      "SourceTypeEnum": "2",
+      "SourceText_lang": "|cFFFFD200Vendor: |rMei Francis|n|cFFFFD200Zone: |rCrystalsong Forest|n|cFFFFD200Cost: |r20000|TINTERFACE\\MONEYFRAME\\UI-GOLDICON.BLP:0|t"
+    },
+    {
+      "ID": "407",
+      "Name_lang": "Sandstone Drake",
+      "SourceSpellID": "93326",
+      "MountTypeID": "424",
+      "SourceTypeEnum": "3",
+      "SourceText_lang": "|cFFFFD200Profession: |rAlchemy"
+    },
+    {
+      "ID": "460",
+      "Name_lang": "Grand Expedition Yak",
+      "SourceSpellID": "122708",
+      "MountTypeID": "230",
+      "SourceTypeEnum": "2",
+      "SourceText_lang": "|cFFFFD200Vendor: |rUncle Bigpocket|n|cFFFFD200Zone: |rKun-Lai Summit|n|cFFFFD200Cost: |r120000|TINTERFACE\\MONEYFRAME\\UI-GOLDICON.BLP:0|t"
+    },
+    {
+      "ID": "656",
+      "Name_lang": "Llothien Prowler",
+      "SourceSpellID": "171850",
+      "MountTypeID": "230",
+      "SourceTypeEnum": "1",
+      "SourceText_lang": "|cFFFFD200Quest:|r Volpin the Elusive|n|cFFFFD200Zone:|r Suramar|n"
+    },
+    {
+      "ID": "1039",
+      "Name_lang": "Mighty Caravan Brutosaur",
+      "SourceSpellID": "264058",
+      "MountTypeID": "230",
+      "SourceTypeEnum": "2",
+      "SourceText_lang": "|cFFFFD200Vendor: |rTalutu|n|cFFFFD200Zone: |rZuldazar|n|cFFFFD200Cost: |r5000000|TINTERFACE\\MONEYFRAME\\UI-GOLDICON.BLP:0|t|n|n|cFFFFD200Vendor: |rTricky Nick|n|cFFFFD200Zone: |rTiragarde Sound|n|cFFFFD200Cost: |r5000000|TINTERFACE\\MONEYFRAME\\UI-GOLDICON.BLP:0|t"
+    }
+  ],
+  "spell_misc_rows": [
+    {
+      "SpellID": "458",
+      "SpellIconFileDataID": "132261",
+      "DifficultyID": "0"
+    },
+    {
+      "SpellID": "23227",
+      "SpellIconFileDataID": "132261",
+      "DifficultyID": "0"
+    },
+    {
+      "SpellID": "23338",
+      "SpellIconFileDataID": "132225",
+      "DifficultyID": "0"
+    },
+    {
+      "SpellID": "40192",
+      "SpellIconFileDataID": "134468",
+      "DifficultyID": "0"
+    },
+    {
+      "SpellID": "61425",
+      "SpellIconFileDataID": "236240",
+      "DifficultyID": "0"
+    },
+    {
+      "SpellID": "72286",
+      "SpellIconFileDataID": "345787",
+      "DifficultyID": "0"
+    },
+    {
+      "SpellID": "93326",
+      "SpellIconFileDataID": "461140",
+      "DifficultyID": "0"
+    },
+    {
+      "SpellID": "122708",
+      "SpellIconFileDataID": "616692",
+      "DifficultyID": "0"
+    },
+    {
+      "SpellID": "171850",
+      "SpellIconFileDataID": "1338908",
+      "DifficultyID": "0"
+    },
+    {
+      "SpellID": "264058",
+      "SpellIconFileDataID": "1881827",
+      "DifficultyID": "0"
+    }
+  ]
+}

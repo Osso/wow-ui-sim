@@ -44,6 +44,8 @@ pub struct MountData {
     pub is_usable: bool,
     pub mount_type: u32,
     pub filter_type: i32,
+    pub source_type: i32,
+    pub source_text: String,
 }
 
 /// A battle pet in the pet journal.

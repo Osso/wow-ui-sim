@@ -109,6 +109,11 @@ const C_MAP_METHODS: &[(&str, RustLuaFn)] = &[
         "GetMapArtHelpTextPosition",
         c_map_get_map_art_help_text_position,
     ),
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    (
+        "GetMapArtZoneTextPosition",
+        c_map_get_map_art_zone_text_position,
+    ),
     ("GetMapArtLayerTextures", c_map_get_map_art_layer_textures),
     ("GetMapArtLayers", c_map_get_map_art_layers),
     #[cfg(feature = "retail-12-1-0")]
@@ -145,8 +150,12 @@ fn register_c_map_methods(state: &mut LuaState, table_ref: LuaTableRef) -> LuaRe
         table_set_rust_fn_static(state, table_ref, name, *rust_fn)?;
     }
     register_world_map_actions(state, table_ref)?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        // Forever 70707 MapDocumentation.lua:548-561.
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::WowForever
+            | crate::client_profile::ClientProfile::Retail
+    ) {
+        // Retail and Forever MapDocumentation.lua:548-561.
         table_set_rust_fn_static(
             state,
             table_ref,
@@ -406,6 +415,22 @@ fn c_map_get_map_art_help_text_position(state: &mut LuaState) -> LuaResult<u32> 
     Ok(1)
 }
 
+// INFERRED: Retail 70688 reads UiMap.MapArtZoneTextPosition; missing records return 0.
+// Retail and Forever MapDocumentation.lua:168–181 declare the same non-nil enum result.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn c_map_get_map_art_zone_text_position(state: &mut LuaState) -> LuaResult<u32> {
+    let map_id = read_scalar_map_id(state)?;
+    let lookup = match crate::client_profile::ACTIVE {
+        crate::client_profile::ClientProfile::WowForever => {
+            sim_data::ui_map_help_text_positions_forever::get_ui_map_zone_text_position
+        }
+        _ => sim_data::ui_map_help_text_positions::get_ui_map_zone_text_position,
+    };
+    let position = u32::try_from(map_id).ok().map_or(0, lookup);
+    state.push(Val::Num(f64::from(position)));
+    Ok(1)
+}
+
 fn c_map_get_map_art_layers(state: &mut LuaState) -> LuaResult<u32> {
     let ui_map_id = Option::<i32>::from_stack(state, 1)?.unwrap_or(DEFAULT_PLAYER_MAP_ID);
     let Some(map_art) = crate::map_art::get_map_art(ui_map_id as u32) else {
@@ -528,10 +553,8 @@ const UI_MAP_FLAG_DO_NOT_SHOW_ON_NAVBAR: i32 = 0x80000;
 /// Placeholder generic map info is not map data, so unknown maps are invalid.
 fn c_map_is_map_valid_for_nav_bar_dropdown(state: &mut LuaState) -> LuaResult<u32> {
     let ui_map_id = i32::from_stack(state, 1)?;
-    let valid = borrow_state(state)?
-        .maps
-        .get(&ui_map_id)
-        .is_some_and(|map| is_nav_bar_dropdown_map(map.map_type, map.flags));
+    let valid = map_info_source(&borrow_state(state)?.maps, ui_map_id)
+        .is_some_and(|map| is_nav_bar_dropdown_map(map.map_type(), map.flags()));
     state.push(Val::Bool(valid));
     Ok(1)
 }
@@ -681,6 +704,13 @@ impl MapInfoSource {
         match self {
             Self::Seeded(map) => map.map_type,
             Self::UiMap { info, .. } => info.map_type as i32,
+        }
+    }
+
+    fn flags(&self) -> i32 {
+        match self {
+            Self::Seeded(map) => map.flags,
+            Self::UiMap { info, .. } => info.flags as i32,
         }
     }
 

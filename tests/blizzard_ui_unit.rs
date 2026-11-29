@@ -425,6 +425,62 @@ fn character_panel_title_text_matches_player_name() {
     }
 }
 
+fn setup_catalog_projection_ui() -> wow_ui_sim::lua_api::WowLuaEnv {
+    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+    env.set_screen_size(1600.0, 1200.0);
+    common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events(&env);
+    wow_ui_sim::startup::settle_headless_startup(&env);
+    env
+}
+
+#[test]
+fn mount_journal_visible_rows_project_catalog_metadata() {
+    let env = setup_catalog_projection_ui();
+    env.exec("SetCollectionsJournalShown(true, COLLECTIONS_JOURNAL_TAB_INDEX_MOUNTS)").unwrap();
+    for (name, mount_id, spell_id, icon, source_type, source) in [
+        ("Swift Stormsaber", 107, 23338, 132225, 2, "Lelanai"),
+        ("Ashes of Al'ar", 183, 40192, 134468, 0, "Kael'thas Sunstrider"),
+    ] {
+        env.exec(&format!("C_MountJournal.SetAllSourceFilters(false); C_MountJournal.SetSourceFilter({source_type}, true); MountJournal.searchBox:SetText({name:?})")).unwrap();
+        env.fire_event("MOUNT_JOURNAL_SEARCH_UPDATED").unwrap();
+        let probe = format!(r#"
+            local button = assert(MountJournal_GetMountButtonByMountID({mount_id}))
+            assert(button:IsShown() and button.name:GetText() == {name:?})
+            assert(button.spellID == {spell_id} and button.icon:GetTexture() == {icon})
+            MountJournal_SelectByMountID({mount_id})
+            local info = MountJournal.MountDisplay.InfoButton
+            assert(info.Name:GetText() == {name:?} and info.Icon:GetTexture() == {icon})
+            assert(info.Source:IsShown() and info.Source:GetText():find({source:?}, 1, true))
+        "#);
+        env.exec(&probe).expect("visible mount row and selected mount source");
+    }
+}
+
+#[test]
+fn spellbook_visible_items_use_distinct_catalog_icons() {
+    let env = setup_catalog_projection_ui();
+    open_spellbook(&env);
+    env.exec(r#"
+        local expected = {[35395] = {'Crusader Strike', 135891}, [19750] = {'Flash of Light', 135907}}
+        local seen = 0
+        for _, item in PlayerSpellsFrame.SpellBookFrame.PagedSpellsFrame:EnumerateFrames() do
+            if item:IsShown() and item.HasValidData and item:HasValidData() then
+                local row = expected[item.spellBookItemInfo.spellID]
+                if row then
+                    assert(item.Name:GetText() == row[1] and item.Button.Icon:GetTexture() == row[2])
+                    item:UpdateIcon()
+                    assert(item.Button.Icon:GetTexture() == row[2])
+                    seen = seen + 1
+                end
+            end
+        end
+        assert(seen == 2, 'both distinct catalog spells appear in original spellbook')
+    "#).expect("visible spellbook labels and texture projections");
+}
+
 #[test]
 fn spellbook_first_visible_item_icon_matches_spellbook_texture() {
     test_timeout! {

@@ -1,6 +1,7 @@
-/// Session-local mount filter masks. The fixture publishes Drop as its only source.
+/// Session-local mount filter masks initialized from the mount catalog.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct MountFilters {
+    valid_sources: u32,
     collected: u32,
     sources: u32,
     types: u32,
@@ -15,18 +16,27 @@ fn bit(index: i32) -> u32 {
 }
 
 impl MountFilters {
-    const VALID_SOURCES: u32 = 1; // The current mount fixture publishes source Drop (0).
     const DEFAULT_TYPES: u32 = 0x1f;
 
-    pub fn valid_source(index: i32) -> bool {
-        Self::VALID_SOURCES & bit(index) != 0
+    pub fn from_mounts(mounts: &[crate::lua_api::state_types::MountData]) -> Self {
+        let valid_sources = mounts
+            .iter()
+            .fold(0, |mask, mount| mask | bit(mount.source_type));
+        Self {
+            valid_sources,
+            ..Self::default()
+        }
+    }
+
+    pub fn valid_source(&self, index: i32) -> bool {
+        self.valid_sources & bit(index) != 0
     }
     pub fn valid_type(index: i32) -> bool {
         bit(index) != 0 && index != 3
     }
     pub fn is_default(&self) -> bool {
         self.collected == 3
-            && self.sources == Self::VALID_SOURCES & 0xfff
+            && self.sources == self.valid_sources & 0xfff
             && self.types == Self::DEFAULT_TYPES
     }
     /// INFERRED (R88h70 pending): the gameplay login fixture initializes filters
@@ -40,14 +50,14 @@ impl MountFilters {
     }
     pub fn reset(&mut self) {
         self.collected = 3;
-        self.sources = Self::VALID_SOURCES & 0xfff;
+        self.sources = self.valid_sources & 0xfff;
         self.types = Self::DEFAULT_TYPES;
     }
     pub fn collected(&self, index: i32) -> bool {
         (0..4).contains(&index) && self.collected & bit(index) != 0
     }
     pub fn source(&self, index: i32) -> bool {
-        Self::valid_source(index) && self.sources & bit(index) != 0
+        self.valid_source(index) && self.sources & bit(index) != 0
     }
     pub fn mount_type(&self, index: i32) -> bool {
         self.types & bit(index) != 0
@@ -56,7 +66,7 @@ impl MountFilters {
         update(&mut self.collected, bit(index), checked);
     }
     pub fn set_source(&mut self, index: i32, checked: bool) {
-        if Self::valid_source(index) {
+        if self.valid_source(index) {
             update(&mut self.sources, bit(index), checked);
         }
     }
@@ -65,7 +75,7 @@ impl MountFilters {
     }
     pub fn all_sources(&mut self, checked: bool) {
         self.sources = if checked {
-            Self::VALID_SOURCES & 0xfff
+            self.valid_sources & 0xfff
         } else {
             0
         };

@@ -55,3 +55,9 @@ Retail and Forever `C_Map.GetMapArtHelpTextPosition(uiMapID)` read `HelpTextPosi
 - Changing PTR behavior.
 - Replacing unrelated generated `UiMapInfo` fields or map-art data.
 - Treating the Retail 12.1.5.70961 export as a Forever data source.
+
+## Zone label position
+
+Retail and Forever also declare `C_Map.GetMapArtZoneTextPosition(uiMapID)` (`MapDocumentation.lua:168–181`). **INFERRED — Retail 70688:** read `UiMap.MapArtZoneTextPosition` and return 0 (`None`) for absent records. **VERIFIED — 70961 local-CASC Retail CSV:** only Khaz Algar 2276 has nonzero value 3 (`TopLeft`); the 70391 and 70448 exports agree. **VERIFIED — Forever 70707 export:** all rows have value zero. The generator retains only nonzero positions because an absent record and a zero position have the same public result. `Blizzard_SharedMapDataProviders/ZoneLabelDataProvider.lua:111–154` selects `TOPLEFT` for value 3 and `TOPRIGHT` for value 0, with offset `(0,-30)`; the original FlightMap registers this provider.
+
+For Retail WorldMap breadcrumbs, `WorldMapNavBarMixin:Refresh` (`Blizzard_WorldMapTemplates.lua:493–526`) calls the declared `C_Map.IsMapValidForNavBarDropdown` (`MapDocumentation.lua:548–561`); its modeled predicate uses the map type and navbar flags (**INFERRED**, same rule as existing Forever model). The pinned Retail UiMap row 2248 has parent 2274, not 947. The canvas dimensions and zoom/scroll normalization use the existing art-layer data and the original MapCanvas consumer.

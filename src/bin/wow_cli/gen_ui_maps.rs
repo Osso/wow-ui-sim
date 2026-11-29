@@ -83,12 +83,70 @@ fn generate_help_text_positions(
     let csv_hash = format!("{:x}", Sha256::digest(&bytes));
     let records = read_csv_records(BufReader::new(bytes.as_slice()))?;
     let positions = parse_help_text_positions(&records).map_err(invalid_csv)?;
+    let zones = parse_zone_text_positions(&records).map_err(invalid_csv)?;
     let mut output = File::create(output_path)?;
     write_help_text_position_table(&mut output, &positions, csv_path, &csv_hash)?;
+    write_zone_text_position_table(&mut output, &zones)?;
     let row_count = positions.len();
     println!("Generated {row_count} {profile} UiMap help-text positions ({csv_hash})");
     println!("Output: {output_path}");
     Ok(())
+}
+
+fn parse_zone_text_positions(records: &[String]) -> Result<BTreeMap<u32, u8>, String> {
+    let header = records.first().ok_or("UiMap.csv has no header")?;
+    let fields = parse_csv_line(header);
+    let column = |name: &str| {
+        fields
+            .iter()
+            .position(|field| field == name)
+            .ok_or_else(|| format!("UiMap.csv has no {name} column"))
+    };
+    let (id, zone) = (column("ID")?, column("MapArtZoneTextPosition")?);
+    let mut positions = BTreeMap::new();
+    for line in records.iter().skip(1) {
+        let fields = parse_csv_line(line);
+        let map_id = fields
+            .get(id)
+            .and_then(|value| value.parse::<u32>().ok())
+            .ok_or("invalid UiMap ID")?;
+        let position = fields
+            .get(zone)
+            .and_then(|value| value.parse::<u8>().ok())
+            .ok_or("invalid MapArtZoneTextPosition")?;
+        if position != 0 {
+            positions.insert(map_id, position);
+        }
+    }
+    Ok(positions)
+}
+
+fn write_zone_text_position_table(
+    output: &mut File,
+    positions: &BTreeMap<u32, u8>,
+) -> std::io::Result<()> {
+    writeln!(output)?;
+    writeln!(output, "#[rustfmt::skip]")?;
+    writeln!(
+        output,
+        "pub static UI_MAP_ZONE_TEXT_POSITIONS: &[(u32, u8)] = &["
+    )?;
+    for (&id, &position) in positions {
+        writeln!(output, "    ({id}, {position}),")?;
+    }
+    writeln!(output, "];")?;
+    writeln!(output)?;
+    writeln!(
+        output,
+        "pub fn get_ui_map_zone_text_position(id: u32) -> u8 {{"
+    )?;
+    writeln!(output, "    UI_MAP_ZONE_TEXT_POSITIONS")?;
+    writeln!(output, "        .binary_search_by_key(&id, |row| row.0)")?;
+    writeln!(
+        output,
+        "        .map_or(0, |index| UI_MAP_ZONE_TEXT_POSITIONS[index].1)"
+    )?;
+    writeln!(output, "}}")
 }
 
 fn invalid_csv(error: String) -> std::io::Error {

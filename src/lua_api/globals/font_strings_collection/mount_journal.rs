@@ -50,7 +50,7 @@ fn push_mount_info(state: &mut LuaState, info: &MountInfoSnapshot) -> u32 {
     state.push(Val::Num(info.icon));
     state.push(Val::Bool(info.is_active));
     state.push(Val::Bool(info.is_usable));
-    state.push(Val::Num(0.0));
+    state.push(Val::Num(info.source_type));
     state.push(Val::Bool(false));
     state.push(Val::Bool(false));
     state.push(Val::Nil);
@@ -92,6 +92,7 @@ struct MountInfoSnapshot {
     is_active: bool,
     is_usable: bool,
     is_collected: bool,
+    source_type: f64,
     mount_id: f64,
 }
 
@@ -107,6 +108,7 @@ impl MountInfoSnapshot {
             is_active: st.world.active_mount_id == Some(m.mount_id),
             is_usable: m.is_usable,
             is_collected: m.is_collected,
+            source_type: m.source_type as f64,
             mount_id: m.mount_id as f64,
         }
     }
@@ -146,19 +148,19 @@ fn mount_get_info_by_id(state: &mut LuaState) -> LuaResult<u32> {
 
 fn mount_get_info_extra_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let mount_id = u32::from_stack(state, 1)?;
-    let mount_type = {
+    let info = {
         let st = borrow_state(state)?;
         st.world
             .mounts
             .iter()
             .find(|m| m.mount_id == mount_id)
-            .map(|m| m.mount_type as f64)
+            .map(|m| (m.mount_type as f64, m.source_text.clone()))
     };
-    let Some(mount_type) = mount_type else {
+    let Some((mount_type, source_text)) = info else {
         return Ok(0);
     };
     let empty = create_string_static(state, "");
-    let source = create_string(state, "Drop");
+    let source = create_string(state, &source_text);
     state.push(Val::Num(0.0));
     state.push(empty);
     state.push(source);
@@ -260,8 +262,9 @@ fn register_mount_filter_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
 
 fn register_modeled_mount_filters(tb: TableBuilder) -> LuaResult<TableBuilder> {
     tb.set_function("IsValidSourceFilter", |state| {
-        crate::c_api::mount_filters::MountFilters::valid_source(i32::from_stack(state, 1)?)
-            .into_stack(state)
+        let index = i32::from_stack(state, 1)?;
+        let valid = borrow_state(state)?.world.mount_filters.valid_source(index);
+        valid.into_stack(state)
     })?
     .set_function("IsValidTypeFilter", |state| {
         crate::c_api::mount_filters::MountFilters::valid_type(i32::from_stack(state, 1)?)
@@ -361,8 +364,7 @@ fn mount_matches(
     if !f.collected(collected) || (!mount.is_usable && !f.collected(3)) {
         return false;
     }
-    // Current mount data publishes all sources as Drop.
-    f.source(0) && f.mount_type(mount.filter_type)
+    f.source(mount.source_type) && f.mount_type(mount.filter_type)
 }
 
 fn register_collected_filter_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {

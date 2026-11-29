@@ -32,7 +32,7 @@ These bounded simulator requirements passed all 16 focused cases locally and on 
 
 - `tests/mount_spell_identifier.rs` — 16 focused retail-12-0-5-gated tests calling the real `C_MountJournal.GetMountFromSpell`; no API override or stub.
 - `src/lua_api/state_types/collections.rs` — existing `MountData` fields `mount_id: u32` and `spell_id: u32`.
-- `src/lua_api/state_defaults.rs` — existing Brown Horse 458→6 and Ashes of Al'ar 40192→107 fixtures; neither is changed.
+- `src/lua_api/state_defaults.rs` — Brown Horse 458→6 and Ashes of Al'ar 40192→183 fixtures. Retail 70688 Mount CSV verifies 183; the old 107 fixture was Swift Stormsaber.
 - `src/lua_api/state.rs` — existing `spell_id_aliases` registry, explicitly populated only by these tests.
 - `src/c_api/c_spell.rs` — existing alias-first identifier helper and inferred public validator; existing `C_Spell.GetMountFromSpell` companion remains unchanged. No native intent or removal claim.
 
@@ -88,3 +88,7 @@ Primary source: `/home/osso/.cache/wow-ui-sim/blizzard-ui/retail/AddOns/Blizzard
 - Protected aura paths, additional Cargo targets, broader audit accounting, legacy profile parity, and native probes.
 - Whole-suite acceptance and desktop readiness inferred solely from focused tests/checks.
 
+
+## Retail journal display metadata (70688)
+
+**VERIFIED — exact-build Wago CSV rows:** [mount-display-provenance.json](../../data/db2/retail-12.1.5.70688/mount-display-provenance.json) records the ten seeded mount records and their corresponding `SpellMisc` icons. `Mount.csv` supplies the ID, name, spell, mount type, source enum and source text. The fixture preserves collection status and display order. **INFERRED:** ordinary displayed metadata reads these fields from the selected record; no values are returned for an absent display index. The original Retail `Blizzard_MountCollection.lua:329–374,736–760` sets the visible list name/icon and selected mount source text. Other profiles share the fixture; no native cross-profile row parity is claimed.

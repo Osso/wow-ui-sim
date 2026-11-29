@@ -118,9 +118,9 @@ fn explicit_same_id_alias_preserves_numeric_relation() {
 fn numeric_alias_precedes_identity_using_another_existing_mount() {
     let env = create_env();
     insert_alias(&env, "458", 40192);
-    env.exec("CheckMount(458, 107); CheckMount('458', 107); CheckMount(40192, 107)")
+    env.exec("CheckMount(458, 183); CheckMount('458', 183); CheckMount(40192, 183)")
         .unwrap();
-    assert!(read_inputs(&env).relations.contains(&(40192, 107)));
+    assert!(read_inputs(&env).relations.contains(&(40192, 183)));
 }
 
 #[test]
@@ -144,7 +144,7 @@ fn numeric_string_requires_explicit_alias() {
 fn link_shaped_alias_uses_registered_value_not_embedded_spell() {
     let env = create_env();
     insert_alias(&env, LINK, 458);
-    env.exec(&format!("CheckMount('{LINK}', 6); CheckMount(40192, 107)"))
+    env.exec(&format!("CheckMount('{LINK}', 6); CheckMount(40192, 183)"))
         .unwrap();
     assert_eq!(
         read_inputs(&env).aliases.get(&LINK.to_lowercase()),
@@ -217,7 +217,7 @@ fn removal_of_actual_mount_record_invalidates_numeric_and_alias_queries() {
         .world
         .mounts
         .retain(|mount| mount.mount_id != 6);
-    env.exec("CheckMount(458, nil); CheckMount('fixture mount', nil); CheckMount(40192, 107)")
+    env.exec("CheckMount(458, nil); CheckMount('fixture mount', nil); CheckMount(40192, 183)")
         .unwrap();
     assert!(!read_inputs(&env).relations.contains(&(458, 6)));
 }
@@ -227,10 +227,10 @@ fn alias_replace_remove_and_numeric_identity_recovery_are_live() {
     let env = create_env();
     insert_alias(&env, "fixture mount", 458);
     insert_alias(&env, "458", 40192);
-    env.exec("CheckMount('fixture mount', 6); CheckMount(458, 107)")
+    env.exec("CheckMount('fixture mount', 6); CheckMount(458, 183)")
         .unwrap();
     insert_alias(&env, "fixture mount", 40192);
-    env.exec("CheckMount('fixture mount', 107)").unwrap();
+    env.exec("CheckMount('fixture mount', 183)").unwrap();
     {
         let mut state = env.state().borrow_mut();
         state.spell_id_aliases.remove("fixture mount");
@@ -257,7 +257,7 @@ fn queries_are_read_only_and_alias_registries_are_environment_local() {
     assert_eq!(read_inputs(&first), first_before);
     assert_eq!(read_inputs(&second), second_before);
     insert_alias(&first, "fixture mount", 40192);
-    first.exec("CheckMount('fixture mount', 107)").unwrap();
+    first.exec("CheckMount('fixture mount', 183)").unwrap();
     second.exec("CheckMount('fixture mount', nil)").unwrap();
     assert_eq!(read_inputs(&second), second_before);
 }
