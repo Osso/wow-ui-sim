@@ -8,6 +8,7 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
 use crate::c_api::set_global_val;
+use crate::lua_api::game_data::supports_model_scene;
 
 pub fn register_c_model_info(state: &mut LuaState) -> LuaResult<()> {
     let t = create_table(state);
@@ -54,15 +55,9 @@ fn register_model_scene_stubs(state: &mut LuaState, t_ref: GcRef<Table>) -> LuaR
     Ok(())
 }
 
-// INFERRED: Camelot Transmog.lua:1156 selects scene 290. Its actor/camera
-// catalogue uses the existing Retail CSV export until a Forever export is available.
-fn supports_scene(id: i64) -> bool {
-    id != 290 || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
-}
-
 fn c_model_info_get_model_scene_info_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let scene_id = i64::from_stack(state, 1)?;
-    if !supports_scene(scene_id) {
+    if !supports_model_scene(scene_id) {
         state.push(Val::Nil);
         return Ok(1);
     }
@@ -74,6 +69,15 @@ fn c_model_info_get_model_scene_info_by_id(state: &mut LuaState) -> LuaResult<u3
         return Ok(1);
     };
 
+    let (camera_ids, actor_ids) = scene_member_tables(state, scene_id);
+    state.push(Val::Num(scene_type as f64));
+    state.push(camera_ids);
+    state.push(actor_ids);
+    state.push(Val::Num(0.0));
+    Ok(4)
+}
+
+fn scene_member_tables(state: &mut LuaState, scene_id: i64) -> (Val, Val) {
     let camera_ids = create_table(state);
     let actor_ids = create_table(state);
     for (index, &(id, _)) in sim_data::model_scenes::CAMERAS
@@ -90,19 +94,14 @@ fn c_model_info_get_model_scene_info_by_id(state: &mut LuaState) -> LuaResult<u3
     {
         set_array_number(state, actor_ids, index + 1, id as f64);
     }
-
-    state.push(Val::Num(scene_type as f64));
-    state.push(camera_ids);
-    state.push(actor_ids);
-    state.push(Val::Num(0.0));
-    Ok(4)
+    (camera_ids, actor_ids)
 }
 
 fn c_model_info_get_model_scene_actor_info_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let actor_id = i64::from_stack(state, 1)?;
     let Some(&(_, _, tag)) = sim_data::model_scenes::ACTORS
         .iter()
-        .find(|(id, scene, _)| *id == actor_id && supports_scene(*scene))
+        .find(|(id, scene, _)| *id == actor_id && supports_model_scene(*scene))
     else {
         state.push(Val::Nil);
         return Ok(1);

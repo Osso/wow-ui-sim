@@ -67,6 +67,10 @@ pub(crate) fn register(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<(
     appearance_sources::register(state, table)?;
     #[cfg(feature = "client-wowforever")]
     table_set_rust_fn_static(state, table, "PlayerCanCollectSource", can_collect_source)?;
+    register_custom_set_queries(state, table)
+}
+
+fn register_custom_set_queries(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
     for (name, handler) in [
         (
             "NewCustomSet",
