@@ -82,8 +82,15 @@ fn store_renown(
     let old_level = data.renown_level;
     data.renown_level = level;
     data.max_level = max_level;
-    sim.major_faction_renown_levels
-        .insert(faction_id, renown_levels(faction_id, level, max_level));
+    let levels = if cfg!(feature = "client-wowforever")
+        && faction_id == super::legacy_track::FACTION
+        && max_level == super::legacy_track::MAX_LEVEL
+    {
+        super::legacy_track::levels(level)
+    } else {
+        renown_levels(faction_id, level, max_level)
+    };
+    sim.major_faction_renown_levels.insert(faction_id, levels);
     Ok(old_level)
 }
 

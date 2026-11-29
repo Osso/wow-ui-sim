@@ -15,6 +15,7 @@
 
 mod data;
 pub use data::{MajorFactionData, RenownHighlightInfo};
+pub(crate) mod legacy_track;
 mod renown_admin;
 mod renown_rewards;
 pub(crate) use renown_admin::register_admin as register_renown_admin;
