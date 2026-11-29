@@ -26,6 +26,37 @@ const FLIGHT_MAP_LABEL_ANCHORS: &str = r#"
            bottomLeft, topLeft
 "#;
 
+#[test]
+fn flight_map_zone_label_uses_map_art_position() {
+    let env = load_full_game_ui();
+    load_addon(&env.loader_env(), &flight_map_toc()).expect("load original flight map");
+    env.exec(ZONE_LABEL_PROBE).expect("zone name and label anchors");
+}
+
+const ZONE_LABEL_PROBE: &str = r#"
+    FlightMapFrame:Show()
+    local map = FlightMapFrame
+    local provider
+    for candidate in pairs(map.dataProviders) do
+        if candidate.ZoneLabel then provider = candidate; break end
+    end
+    assert(provider, "original flight map zone label provider")
+    for _, row in ipairs({{2276, 'Khaz Algar', 'TOPLEFT'}, {947, 'Azeroth', 'TOPRIGHT'}}) do
+        map:SetMapID(row[1])
+        provider:RefreshAllData()
+        local triggers = map.activeAreaTriggers.ZoneLabelDataProvider_ZoneLabel
+        for trigger in pairs(triggers) do
+            if trigger.isTopLevel then provider:OnAreaEnclosedChanged(trigger, true) end
+        end
+        provider:EvaluateBestAreaTrigger()
+        local label = provider.ZoneLabel
+        assert(label:IsShown() and label.Text:GetText() == row[2], 'visible zone name')
+        local point, _, _, x, y = label:GetPoint()
+        assert(point == row[3] and x == 0 and y == -30, 'zone label anchor')
+        assert(label:GetWidth() == 455 and label:GetHeight() == 63, 'zone label geometry')
+    end
+"#;
+
 fn blizzard_ui_dir() -> PathBuf {
     wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
         "CARGO_MANIFEST_DIR"
