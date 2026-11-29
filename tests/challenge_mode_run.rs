@@ -492,7 +492,8 @@ fn scenario_should_show_criteria_returns_one_boolean_independent_of_scenario() {
     .unwrap();
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+// Camelot excludes GroupFinder/PVEFrame, the original title consumer.
+#[cfg(feature = "client-retail")]
 #[test]
 fn original_challenges_title_uses_supplied_expansion_and_local_season() {
     let env = crate::common::panel_fixtures::setup_env();
@@ -502,9 +503,7 @@ fn original_challenges_title_uses_supplied_expansion_and_local_season() {
     load_addon(&env.loader_env(), &ui.join("Blizzard_ChallengesUI/Blizzard_ChallengesUI_Mainline.toc"))
         .expect("ChallengesUI loads");
     let title = || env.eval::<String>("ChallengesFrame:UpdateTitle(); return PVEFrame:GetTitleText():GetText()").unwrap();
-    if cfg!(feature = "client-retail") {
-        assert_eq!(title(), "Mythic+ Dungeons (Midnight Season 1)");
-    }
+    assert_eq!(title(), "Mythic+ Dungeons (Midnight Season 1)");
     env.exec("A_Admin.SetMythicPlusTitleSeason(10, 3)").unwrap();
     assert_eq!(title(), "Mythic+ Dungeons (The War Within Season 3)");
     env.exec("A_Admin.SetMythicPlusTitleSeason(11, 2)").unwrap();

@@ -301,16 +301,12 @@ fn challenges_tab_uses_season_not_running_instance() {
     });
 }
 
+// Camelot disables the summary and surfaces achievements as Legacy Challenges.
+#[cfg(feature = "client-retail")]
 const ACHIEVEMENT_PROGRESS_CASE: &str = r#"
-    local retail = LE_EXPANSION_LEVEL_CURRENT == LE_EXPANSION_MIDNIGHT
-    local first, second = 6, 776
-    local firstCategory, secondCategory = 92, 97
-    local firstTotal, secondTotal, total = 6, 2, 12
-    if retail then
-        first, second = 116, 503
-        firstCategory, secondCategory = 169, 96
-        firstTotal, secondTotal, total = 1, 1, 15
-    end
+    local first, second = 116, 503
+    local firstCategory, secondCategory = 169, 96
+    local firstTotal, secondTotal, total = 1, 1, 15
     local function progress(cid)
         for i = 1, 12 do
             local frame = _G['AchievementFrameSummaryCategoriesCategory'..i]
@@ -336,6 +332,7 @@ const ACHIEVEMENT_PROGRESS_CASE: &str = r#"
     check(second, 0, 1, FormatShortDate(7, 3, 2026))
 "#;
 
+#[cfg(feature = "client-retail")]
 #[test]
 fn achievement_summary_progress_matches_completed_records() {
     use wow_ui_sim::c_api::c_calendar::CivilDateTime;
@@ -345,6 +342,8 @@ fn achievement_summary_progress_matches_completed_records() {
     });
 }
 
+// The Forever GroupFinder TOC explicitly excludes Camelot.
+#[cfg(feature = "client-retail")]
 const DUNGEON_FINDER_BODY: &str = r#"
     LFDQueueFrame_SetType(1203)
     local body = LFDQueueFrameRandomScrollFrameChildFrame
@@ -353,6 +352,7 @@ const DUNGEON_FINDER_BODY: &str = r#"
         body.xpAmount:IsVisible(), body.xpAmount:GetText(), row and row:IsVisible() or false
 "#;
 
+#[cfg(feature = "client-retail")]
 #[test]
 fn dungeon_finder_hides_empty_rewards_and_projects_supplied_money_and_xp() {
     with_blizzard_addon_startup_shape(&["Blizzard_GroupFinder"], &[], |env, _| {
@@ -368,6 +368,7 @@ fn dungeon_finder_hides_empty_rewards_and_projects_supplied_money_and_xp() {
     });
 }
 
+#[cfg(feature = "client-retail")]
 fn supply_dungeon_reward_summary(env: &WowLuaEnv) {
     use wow_ui_sim::lua_api::state::{LfgTooltipReward, LfgTooltipRewardGroup};
     let mut sim = env.state().borrow_mut();
