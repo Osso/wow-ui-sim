@@ -1,4 +1,5 @@
 use super::{ensure_namespace, set_table_array};
+use crate::c_api::forever_talents::{currency_budget, legacy_tree};
 use crate::lua_api::globals::hero_talents;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, create_table,
@@ -373,8 +374,12 @@ fn check_has_currency(node_id: u32, state: &crate::lua_api::SimState) -> bool {
     let Some(&currency_id) = state.talents.node_currency_map.get(&node_id) else {
         return true;
     };
+    let spent = state.talents.spent_for_currency(currency_id);
+    if let Some(budget) = currency_budget(state, currency_id) {
+        return spent < budget;
+    }
     let max_points = max_points_for_currency(currency_id);
-    max_points == 0 || state.talents.spent_for_currency(currency_id) < max_points
+    max_points == 0 || spent < max_points
 }
 
 fn push_node_active_entry(state: &mut LuaState, info: Val, lookup_node_id: Option<u32>) {
@@ -696,6 +701,9 @@ fn push_node_info(state: &mut LuaState, config_id: i32, node_id: i32) -> Val {
 }
 
 fn trait_tree_id_for_config(state: &LuaState, config_id: i32) -> Option<u32> {
+    if legacy_tree(config_id as u32) {
+        return Some(config_id as u32);
+    }
     if config_id == DELVES_COMPANION_CONFIG_ID {
         return Some(DELVES_COMPANION_TRAIT_TREE_ID);
     }
@@ -717,6 +725,11 @@ fn trait_tree_id_for_config(state: &LuaState, config_id: i32) -> Option<u32> {
 }
 
 fn config_id_for_tree_id(state: &LuaState, tree_id: u32) -> Option<i32> {
+    // INFERRED R88h96: simulator-local opaque configuration identifiers use
+    // the corresponding stable database tree IDs, not claimed native IDs.
+    if legacy_tree(tree_id) {
+        return Some(tree_id as i32);
+    }
     if tree_id == DELVES_COMPANION_TRAIT_TREE_ID {
         return Some(DELVES_COMPANION_CONFIG_ID);
     }

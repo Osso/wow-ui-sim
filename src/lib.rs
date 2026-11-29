@@ -101,6 +101,9 @@ pub mod stack;
 pub mod startup;
 pub mod texture;
 pub mod toc;
+#[cfg(feature = "client-wowforever")]
+pub use c_api::forever_talents::catalog as traits;
+#[cfg(not(feature = "client-wowforever"))]
 pub use sim_data::traits;
 pub use sim_data::ui_maps;
 pub mod widget;

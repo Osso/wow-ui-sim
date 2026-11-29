@@ -47,7 +47,9 @@ fn c_traits_get_config_info(state: &mut LuaState) -> LuaResult<u32> {
     table_set(state, info, "id", Val::Num(config_id as f64));
     let name = create_string(state, config_name(config_id));
     table_set(state, info, "name", name);
-    let tree_ids = if config_id == DELVES_COMPANION_CONFIG_ID {
+    let tree_ids = if cfg!(feature = "client-wowforever") {
+        push_u32_array(state, trait_tree_id_for_config(state, config_id))
+    } else if config_id == DELVES_COMPANION_CONFIG_ID {
         push_u32_array(state, [DELVES_COMPANION_TRAIT_TREE_ID])
     } else {
         push_u32_array(
@@ -345,6 +347,12 @@ fn active_hero_currency_id(state: &LuaState) -> Option<u32> {
 }
 
 fn tree_currency_budget(state: &LuaState, index: usize, currency_id: u32) -> Option<u32> {
+    if let Some(budget) = borrow_state(state)
+        .ok()
+        .and_then(|sim| currency_budget(&sim, currency_id))
+    {
+        return Some(budget);
+    }
     match index {
         0 => Some(31),
         1 => Some(30),
@@ -396,11 +404,32 @@ fn c_traits_get_tree_currency_info(state: &mut LuaState) -> LuaResult<u32> {
         let budget = tree_currency_budget(state, index, currency_id);
         let quantity = budget.unwrap_or(0).saturating_sub(spent);
         let info = push_tree_currency_info(state, currency_id, quantity, budget, spent);
+        if cfg!(feature = "client-wowforever") {
+            set_spent_in_tree(state, info, tree, currency_id)?;
+        }
         set_table_array(state, currencies, index as i64 + 1, info);
     }
 
     state.push(currencies);
     Ok(1)
+}
+
+fn set_spent_in_tree(
+    state: &mut LuaState,
+    info: Val,
+    tree: &crate::traits::TraitTreeInfo,
+    currency_id: u32,
+) -> LuaResult<()> {
+    let spent = {
+        let sim = borrow_state(state)?;
+        tree.node_ids
+            .iter()
+            .filter(|id| sim.talents.node_currency_map.get(id) == Some(&currency_id))
+            .filter_map(|id| sim.talents.node_ranks.get(id))
+            .sum::<u32>()
+    };
+    table_set(state, info, "spentInTree", Val::Num(spent as f64));
+    Ok(())
 }
 
 fn c_traits_get_trait_currency_info(state: &mut LuaState) -> LuaResult<u32> {
@@ -501,7 +530,13 @@ fn c_traits_get_tree_nodes(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_traits_get_all_tree_ids(state: &mut LuaState) -> LuaResult<u32> {
-    let tree_ids = push_u32_array(state, [1, 790, 994]);
+    let tree_ids = if cfg!(feature = "client-wowforever") {
+        let mut ids = TRAIT_TREE_DB.keys().copied().collect::<Vec<_>>();
+        ids.sort_unstable();
+        push_u32_array(state, ids)
+    } else {
+        push_u32_array(state, [1, 790, 994])
+    };
     state.push(tree_ids);
     Ok(1)
 }

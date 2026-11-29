@@ -4,8 +4,53 @@
 
 use std::collections::{HashMap, HashSet};
 
+#[cfg(feature = "client-wowforever")]
+#[rustfmt::skip]
+pub mod catalog;
+#[cfg(feature = "client-wowforever")]
+#[rustfmt::skip]
+pub(crate) mod spell_catalog;
 mod query;
 pub(crate) use query::get_talent_info;
+
+// Pinned LegacyConstantsDocumentation.lua and TraitTreeXTraitCurrency.csv.
+pub(crate) const LEGACY_CURRENCY: u32 = 4225;
+pub(crate) const LEGACY_TREES: [u32; 3] = [1187, 1188, 1189];
+const LEGACY_POINT_MAX: u32 = 16; // TraitCurrency.SourcedMax
+pub(crate) const CLASS_CURRENCY: u32 = 3820;
+const CLASS_POINT_MAX: u32 = 51; // TraitCurrency.SourcedMax
+
+pub(crate) fn legacy_tree(tree_id: u32) -> bool {
+    cfg!(feature = "client-wowforever") && LEGACY_TREES.contains(&tree_id)
+}
+
+// INFERRED R88h96: accepted challenge completion history supplies earned
+// account points. The source descriptions declare their point awards.
+fn earned_legacy_points(sim: &crate::lua_api::SimState) -> u32 {
+    sim.world
+        .earned_achievements
+        .iter()
+        .filter_map(|id| sim.achievements.get(id))
+        .filter_map(|record| record.reward_text.strip_prefix("Earn "))
+        .filter_map(|text| text.split_once(" Legacy Point"))
+        .filter_map(|(quantity, _)| quantity.parse::<u32>().ok())
+        .sum::<u32>()
+        .min(LEGACY_POINT_MAX)
+}
+
+pub(crate) fn currency_budget(sim: &crate::lua_api::SimState, currency: u32) -> Option<u32> {
+    if !cfg!(feature = "client-wowforever") {
+        return None;
+    }
+    match currency {
+        LEGACY_CURRENCY => Some(earned_legacy_points(sim)),
+        // INFERRED Camelot progression: one point per level after level 9.
+        CLASS_CURRENCY => {
+            Some((sim.player.level.saturating_sub(9).max(0) as u32).min(CLASS_POINT_MAX))
+        }
+        _ => None,
+    }
+}
 
 #[derive(Clone, Debug, Default)]
 pub struct TalentRow {

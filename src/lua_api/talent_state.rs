@@ -64,9 +64,17 @@ fn subtree_currency_id(subtree_id: u32) -> Option<u32> {
 }
 
 fn build_node_currency_map(group_currency_map: &HashMap<u32, u32>) -> HashMap<u32, u32> {
-    use crate::traits::TRAIT_NODE_DB;
+    use crate::traits::{TRAIT_NODE_DB, TRAIT_TREE_DB};
     let mut map = HashMap::new();
     for (&node_id, node) in TRAIT_NODE_DB.entries() {
+        if cfg!(feature = "client-wowforever")
+            && let Some(tree) = TRAIT_TREE_DB.get(&node.tree_id)
+        {
+            if let [currency] = tree.currency_ids {
+                map.insert(node_id, *currency);
+                continue;
+            }
+        }
         if let Some(currency_id) = subtree_currency_id(node.sub_tree_id) {
             map.insert(node_id, currency_id);
             continue;

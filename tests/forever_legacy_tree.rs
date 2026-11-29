@@ -25,5 +25,8 @@ const TREE_SELECTION: &str = r#"
         priorNode = input[3]
         assert(panel.SpentPointsFrame.Text:GetText() == '0')
         assert(panel.treeCurrencyInfo[1].traitCurrencyID == 4225)
+        A_Admin.SetTalentRank(input[3], 1)
+        panel:UpdateTreeCurrencyInfo()
+        assert(panel.SpentPointsFrame.Text:GetText() == '1')
     end
 "#;
