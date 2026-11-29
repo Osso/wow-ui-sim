@@ -611,6 +611,7 @@ pub struct GossipState {
     pub options: Vec<GossipOption>,
     pub active_quests: Vec<GossipQuestRow>,
     pub available_quests: Vec<GossipQuestRow>,
+    pub presentation: crate::c_api::c_gossip_dialog::GossipPresentation,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub pois: HashMap<i32, GossipPoiInfo>,
 }

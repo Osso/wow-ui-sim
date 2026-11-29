@@ -298,6 +298,7 @@ fn register_admin_world_collections(mut builder: TableBuilder) -> LuaResult<Tabl
     builder = register_world(builder)?;
     builder = register_collections_pvp(builder)?;
     builder = register_inventory_misc(builder)?;
+    builder = crate::c_api::c_gossip_dialog::register_admin(builder)?;
     builder = crate::c_api::transmog_availability::register_admin(builder)?;
     builder = crate::c_api::c_delves_entrance::register_affix_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

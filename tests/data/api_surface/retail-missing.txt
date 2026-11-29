@@ -632,11 +632,6 @@ C_Garrison.UpgradeBuilding # not-yet
 C_Garrison.UpgradeGarrison # not-yet
 C_GenericWidgetDisplay.Acknowledge # not-yet
 C_GenericWidgetDisplay.Close # not-yet
-C_GossipInfo.ForceGossip # not-yet
-C_GossipInfo.GetCompletedOptionDescriptionString # not-yet
-C_GossipInfo.GetCustomGossipDescriptionString # not-yet
-C_GossipInfo.GetNumActiveQuests # not-yet
-C_GossipInfo.GetNumAvailableQuests # not-yet
 C_GossipInfo.RefreshOptions # not-yet
 C_GossipInfo.SelectOption # not-yet
 C_GossipInfo.SelectOptionByIndex # not-yet
