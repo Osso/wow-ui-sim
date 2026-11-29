@@ -253,3 +253,23 @@ fn test_spellbook_item_info_mining_passive() {
     assert_eq!(name, "Mining");
     assert!(is_passive);
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn profession_book_displays_owned_action_spells() {
+    with_blizzard_addon_startup_shape(&["Blizzard_ProfessionsBook"], &[], |env, _| {
+        env.exec(r#"
+            ProfessionsBookFrame:Show()
+            local first, second = GetProfessions()
+            FormatProfession(PrimaryProfession1, first)
+            FormatProfession(PrimaryProfession2, second)
+            local smith, mine = PrimaryProfession1, PrimaryProfession2
+            assert(smith.SpellButton1:IsVisible())
+            assert(smith.SpellButton1.spellString:GetText() == 'Blacksmithing')
+            assert(not smith.SpellButton2:IsShown())
+            assert(mine.SpellButton1:IsVisible() and mine.SpellButton2:IsVisible())
+            assert(mine.SpellButton1.spellString:GetText() == 'Mining')
+            assert(mine.SpellButton2.spellString:GetText() == 'Mining Journal')
+        "#).unwrap();
+    });
+}
