@@ -44,8 +44,6 @@ C_ActionBar.HasPetActionPetBarIndices # not-yet
 C_ActionBar.IsInterruptAction # not-yet
 C_AddOnProfiler.AddMeasuredCallEvent # not-yet
 C_AddOnProfiler.MeasureCall # not-yet
-C_AddOns.DoesAddOnHaveLoadError # not-yet
-C_AddOns.GetAddOnInterfaceVersion # not-yet
 C_AddOns.ResetDisabledAddOns # not-yet
 C_AreaPoiInfo.GetDragonridingRacesForMap # not-yet
 C_ArtifactUI.CanApplyArtifactRelic # not-yet
@@ -89,7 +87,6 @@ C_Calendar.GetGuildEventInfo # not-yet
 C_Calendar.GetMaxCreateDate # not-yet: temporary Lua workaround
 C_Calendar.GetMinDate # not-yet: temporary Lua workaround
 C_Calendar.GetNumGuildEvents # not-yet: temporary Lua workaround
-C_Calendar.IsActionPending # not-yet: temporary Lua workaround
 C_Calendar.IsEventOpen # not-yet
 C_Calendar.MassInviteCommunity # not-yet
 C_Calendar.MassInviteGuild # not-yet

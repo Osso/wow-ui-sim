@@ -12,6 +12,7 @@ pub(super) fn register(
     ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "EventCanEdit", event_can_edit)?;
+    table_set_rust_fn_static(state, ns, "IsActionPending", action_pending)?;
     table_set_rust_fn_static(state, ns, "EventSelectInvite", select_invite)?;
     table_set_rust_fn_static(state, ns, "EventSortInvites", sort_invites)?;
     table_set_rust_fn_static(state, ns, "EventSetModerator", set_moderator)?;
@@ -23,7 +24,9 @@ pub(super) fn register(
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
-        builder.set_function("SetCalendarEventInvites", supply_invites)
+        builder
+            .set_function("SetCalendarEventInvites", supply_invites)?
+            .set_function("SetCalendarActionPending", supply_pending)
     } else {
         Ok(builder)
     }
@@ -48,6 +51,21 @@ fn event_can_edit(state: &mut LuaState) -> LuaResult<u32> {
     let allowed = can_edit(&*borrow_state(state)?);
     state.push(Val::Bool(allowed));
     Ok(1)
+}
+
+fn action_pending(state: &mut LuaState) -> LuaResult<u32> {
+    let pending = borrow_state(state)?.calendar_context_policy.action_pending;
+    state.push(Val::Bool(pending));
+    Ok(1)
+}
+
+fn supply_pending(state: &mut LuaState) -> LuaResult<u32> {
+    let pending = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?
+        .calendar_context_policy
+        .action_pending = pending;
+    dispatch_event_now(state, "CALENDAR_ACTION_PENDING", &[Val::Bool(pending)])?;
+    Ok(0)
 }
 
 fn select_invite(state: &mut LuaState) -> LuaResult<u32> {
@@ -235,4 +253,20 @@ fn calendar_invite_edits_follow_selected_rows() {
         C_Calendar.EventRemoveInvite(1)
         assert(C_Calendar.GetNumInvites() == 0)
     "#).unwrap();
+}
+
+#[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
+#[test]
+fn calendar_pending_reflects_server_observation() {
+    let env = crate::lua_api::WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        assert(not C_Calendar.IsActionPending())
+        A_Admin.SetCalendarActionPending(true)
+        assert(C_Calendar.IsActionPending())
+        A_Admin.SetCalendarActionPending(false)
+        assert(not C_Calendar.IsActionPending())
+    "#,
+    )
+    .unwrap();
 }

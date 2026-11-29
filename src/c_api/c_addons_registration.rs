@@ -50,6 +50,19 @@ pub(super) fn register_c_addons_methods(state: &mut LuaState, t: LuaTableRef) ->
         "GetAddOnOptionalDependencies",
         c_addons_get_optional_dependencies,
     )?;
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        table_set_rust_fn_static(state, t, "DoesAddOnHaveLoadError", c_addons_has_load_error)?;
+        table_set_rust_fn_static(
+            state,
+            t,
+            "GetAddOnInterfaceVersion",
+            c_addons_interface_version,
+        )?;
+    }
     Ok(())
 }
 
