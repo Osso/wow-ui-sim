@@ -799,6 +799,13 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     register_capability_methods(state, table_ref)?;
     register_activity_methods(state, table_ref)?;
     register_filter_methods(state, table_ref)?;
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        register_creation_methods(state, table_ref)?;
+    }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
         register_forever_methods(state, table_ref)?;
     }
@@ -808,8 +815,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
 /// Forever 70707 `LFGListInfoDocumentation.lua:54-68,411-443`; the
 /// undeclared `RequestAvailableActivities` is called by the shipped
 /// `Blizzard_LFGVanilla_ParentFrame.lua:55`.
-fn register_forever_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
-    use crate::c_api::{c_lfg_list_creation as creation, c_lfg_list_members as members};
+fn register_creation_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
+    use crate::c_api::c_lfg_list_creation as creation;
     register_lfg_list_methods(
         state,
         table_ref,
@@ -822,6 +829,17 @@ fn register_forever_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> Lu
                 "CopyActiveEntryInfoToCreationFields",
                 creation::copy_active_entry_info_to_creation_fields,
             ),
+            ("RequestAvailableActivities", request_available_activities),
+        ],
+    )
+}
+
+fn register_forever_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
+    use crate::c_api::c_lfg_list_members as members;
+    register_lfg_list_methods(
+        state,
+        table_ref,
+        &[
             (
                 "GetSearchResultLeaderInfo",
                 members::get_search_result_leader_info,
@@ -830,7 +848,6 @@ fn register_forever_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> Lu
                 "GetSearchResultPlayerInfo",
                 members::get_search_result_player_info,
             ),
-            ("RequestAvailableActivities", request_available_activities),
         ],
     )
 }
