@@ -122,3 +122,26 @@ fn retail_raid_finder_body_follows_selected_wing() {
         },
     );
 }
+
+#[test]
+fn retail_dungeon_finder_money_reward_preserves_fitting_denominations() {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
+        &["Blizzard_GroupFinder"], &[], |env, _| {
+            env.state().borrow_mut().populate_shipped_scenario();
+            for (amount, expected) in [(123400, 123400), (12345, 12300)] {
+                env.state().borrow_mut().lfg_tooltip_reward_groups[0].money_amount = amount;
+                env.exec(&format!(r#"
+                    PVEFrame_ShowFrame('GroupFinderFrame', 'LFDParentFrame')
+                    LFDQueueFrame_SetType(2748)
+                    local body = LFDQueueFrameRandomScrollFrameChildFrame
+                    LFGRewardsFrame_UpdateFrame(body, 2748, LFDQueueFrameRandomBackground)
+                    local name = body.MoneyReward.Name
+                    assert(body.MoneyReward:IsVisible())
+                    assert(name:GetHeight() == 4)
+                    assert(name:GetText() == GetMoneyString({expected}), name:GetText())
+                    assert(not name:IsTruncated())
+                "#)).unwrap();
+            }
+        },
+    );
+}
