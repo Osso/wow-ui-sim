@@ -21,33 +21,31 @@ fn supply_friends(env: &WowLuaEnv) {
 
 #[test]
 fn friends_rows_show_online_and_offline_accounts() {
-    with_blizzard_addon_startup_shape(
-        &["Blizzard_FriendsFrame", "Blizzard_QuickJoin"],
-        &[],
-        |env, _| {
-            supply_friends(env);
-            env.exec(r#"
-            A_Admin.SetPlayerBattleNetInfo('LocalProbe#1234',42,nil,nil,nil,nil,nil,true,true)
-            A_Admin.FireEvent('BN_CONNECTED')
-            A_Admin.FireEvent('FRIENDLIST_UPDATE')
-            ToggleFriendsFrame()
-            for _, allowed in ipairs({false, true}) do
-                A_Admin.SetCanFormCrossFactionParties(allowed)
-                FriendsFrame_GetInviteRestriction(1)
+    let env = WowLuaEnv::new().unwrap();
+    crate::common::load_game_startup_inventory(&env);
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
+    supply_friends(&env);
+    env.exec(r#"
+        A_Admin.SetPlayerBattleNetInfo('LocalProbe#1234',42,nil,nil,nil,nil,nil,true,true)
+        A_Admin.FireEvent('BN_CONNECTED')
+        A_Admin.FireEvent('FRIENDLIST_UPDATE')
+        ToggleFriendsFrame()
+        for _, allowed in ipairs({false,true}) do
+            A_Admin.SetCanFormCrossFactionParties(allowed)
+            FriendsFrame_GetInviteRestriction(1)
+        end
+        local online, offline
+        for _, button in ipairs({FriendsListFrame.ScrollBox.ScrollTarget:GetChildren()}) do
+            if button.name and button:IsVisible() then
+                local text = button.name:GetText() or ''
+                if text:find('OnlineProbe',1,true) then online=button end
+                if text:find('OfflineProbe',1,true) then offline=button end
             end
-            local online, offline
-            for _, button in ipairs({FriendsListFrame.ScrollBox.ScrollTarget:GetChildren()}) do
-                if button.name and button:IsVisible() then
-                    local text = button.name:GetText() or ''
-                    if text:find('OnlineProbe',1,true) then online=button end
-                    if text:find('OfflineProbe',1,true) then offline=button end
-                end
-            end
-            assert(online and online.info:GetText():find('Ironforge',1,true), 'online friend row and location')
-            assert(offline and offline.info:GetText()==FRIENDS_LIST_OFFLINE, 'offline friend row and status')
-        "#).unwrap();
-        },
-    );
+        end
+        assert(online and online.info:GetText():find('Ironforge',1,true), 'online friend row and location')
+        assert(offline and offline.info:GetText()==FRIENDS_LIST_OFFLINE, 'offline friend row and status')
+    "#).unwrap();
 }
 
 #[cfg(feature = "client-retail")]
