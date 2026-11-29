@@ -35,6 +35,83 @@ fn casc_resolution_contains_fdid(fdid: u32) -> bool {
         .is_some_and(|cache| cache.resolve_fdid(fdid).is_some())
 }
 
+#[cfg(feature = "client-retail")]
+const CAMPSITE_ATLAS: &str = "Interface/Collections/UICampCollection.blp";
+#[cfg(feature = "client-retail")]
+const CACHE_CASE: &str = "casc_loading::casc_cache_rejects_stale_texture_and_crop";
+
+#[cfg(feature = "client-retail")]
+#[path = "common/bounded_process.rs"]
+mod bounded_process;
+
+#[cfg(feature = "client-retail")]
+fn extract_real_atlas(fdid: u32, directory: &std::path::Path) -> std::path::PathBuf {
+    let path = directory.join(format!("{fdid}.blp"));
+    let resolver = wow_ui_sim::asset_resolver_config::resolver();
+    resolver.ensure_cached(fdid, &path).expect("read real CASC asset")
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn casc_extracts_two_installed_atlas_fdids() {
+    if asset_resolver::wow_install_path().is_none() {
+        eprintln!("skipping: no WoW install discovered");
+        return;
+    }
+    let root = tempfile::tempdir().unwrap();
+    for (id, dimensions) in [(6375814, (1024, 1024)), (4635827, (512, 512))] {
+        let path = extract_real_atlas(id, root.path());
+        assert_eq!(sim_texture::read_texture_dimensions(&path).unwrap(), dimensions);
+    }
+}
+
+#[cfg(feature = "client-retail")]
+fn seed_stale_atlas(root: &std::path::Path) {
+    use sim_texture::resolve::{CROP_CACHE_VERSION, store_persistent_sub_region_cache};
+    let stale_path = root.join("wow-ui-sim/casc-extract/interface/collections/uicampcollection.blp");
+    std::fs::create_dir_all(stale_path.parent().unwrap()).unwrap();
+    std::fs::copy(extract_real_atlas(4635827, root), stale_path).unwrap();
+    let normalized = wow_ui_sim::texture::normalize_wow_path(CAMPSITE_ATLAS);
+    let key = format!("{normalized}#0_0_2_2#v{CROP_CACHE_VERSION}");
+    let stale_crop = wow_ui_sim::texture::TextureData {
+        width: 1,
+        height: 1,
+        pixels: std::sync::Arc::from([0, 0, 0, 255]),
+    };
+    store_persistent_sub_region_cache(&root.join("wow-ui-sim/crop-cache"), &key, &stale_crop);
+}
+
+#[cfg(feature = "client-retail")]
+fn assert_fresh_atlas_and_crop() {
+    let mut manager = TextureManager::new();
+    let crop = manager.load_sub_region(CAMPSITE_ATLAS, 0, 0, 2, 2).unwrap();
+    assert_eq!((crop.width, crop.height), (2, 2));
+    let texture = manager.load(CAMPSITE_ATLAS).unwrap();
+    assert_eq!((texture.width, texture.height), (1024, 1024));
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn casc_cache_rejects_stale_texture_and_crop() {
+    if std::env::var_os("WOW_SIM_CASC_CACHE_FIXTURE").is_some() {
+        return assert_fresh_atlas_and_crop();
+    }
+    if asset_resolver::wow_install_path().is_none() {
+        eprintln!("skipping: no WoW install discovered");
+        return;
+    }
+    let root = tempfile::tempdir().unwrap();
+    seed_stale_atlas(root.path());
+    let cache = dirs::cache_dir().unwrap().join("asset-resolver");
+    let result = bounded_process::output(90, std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", CACHE_CASE, "--nocapture"])
+        .env("WOW_SIM_CASC_CACHE_FIXTURE", "1")
+        .env("WOW_SIM_CASC", "1")
+        .env("ASSET_RESOLVER_CACHE_DIR", cache)
+        .env("XDG_CACHE_HOME", root.path())).unwrap();
+    assert!(result.status.success(), "{}\n{}", String::from_utf8_lossy(&result.stdout), String::from_utf8_lossy(&result.stderr));
+}
+
 #[test]
 fn casc_resolves_baseline_textures() {
     if !casc_available() {
