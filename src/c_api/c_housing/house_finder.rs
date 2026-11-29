@@ -43,7 +43,7 @@ pub struct HouseFinderPlot {
 #[derive(Clone, Debug)]
 pub enum HouseFinderReply {
     Neighborhoods {
-        success: Val,
+        result: Val,
         rows: Vec<HouseFinderNeighborhood>,
     },
     Plots(Vec<HouseFinderPlot>),
@@ -89,10 +89,17 @@ fn request_neighborhoods(state: &mut LuaState) -> LuaResult<u32> {
         .house_finder
         .neighborhoods
         .clone();
-    let success = housing_success_value(state)?;
+    // INFERRED: the original consumer requires a first row on Success.
+    // An empty search uses the documented NeighborhoodNotFound result.
+    let status = if rows.is_empty() {
+        "NeighborhoodNotFound"
+    } else {
+        "Success"
+    };
+    let result = housing_result_value(state, status)?;
     borrow_state_mut(state)?
         .pending_house_finder_replies
-        .push_back(HouseFinderReply::Neighborhoods { success, rows });
+        .push_back(HouseFinderReply::Neighborhoods { result, rows });
     Ok(0)
 }
 
@@ -293,7 +300,7 @@ fn find_neighborhood<'a>(
         .ok_or_else(|| runtime_error("C_Housing: neighborhood was not supplied"))
 }
 
-fn housing_success_value(state: &mut LuaState) -> LuaResult<Val> {
+fn housing_result_value(state: &mut LuaState, name: &str) -> LuaResult<Val> {
     let enum_key = state.gc.intern_string(b"Enum");
     let enums = state
         .gc
@@ -302,11 +309,13 @@ fn housing_success_value(state: &mut LuaState) -> LuaResult<Val> {
         .map(|table| table.get_str(enum_key, &state.gc.string_arena))
         .unwrap_or(Val::Nil);
     let result = table_get(state, enums, "HousingResult");
-    let success = table_get(state, result, "Success");
-    if matches!(success, Val::Nil) {
-        return Err(runtime_error("Enum.HousingResult.Success is unavailable"));
+    let result = table_get(state, result, name);
+    if matches!(result, Val::Nil) {
+        return Err(runtime_error(format!(
+            "Enum.HousingResult.{name} is unavailable"
+        )));
     }
-    Ok(success)
+    Ok(result)
 }
 
 fn argument<T: FromStack>(state: &mut LuaState, index: i32) -> LuaResult<T> {
