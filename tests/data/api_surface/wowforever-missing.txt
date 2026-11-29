@@ -540,7 +540,6 @@ C_HousingLayout.ConfirmStairChoice # not-yet
 C_HousingLayout.DeselectRoomOrDoor # not-yet
 C_HousingLayout.GetSelectedDoor # not-yet: temporary Lua workaround
 C_HousingLayout.GetSelectedFloorplan # not-yet: temporary Lua workaround
-C_HousingLayout.GetViewedFloor # not-yet: temporary Lua workaround
 C_HousingLayout.HasAnySelections # not-yet: temporary Lua workaround
 C_HousingLayout.HasRoomPlacementBudget # not-yet: temporary Lua workaround
 C_HousingLayout.HasSelectedDoor # not-yet

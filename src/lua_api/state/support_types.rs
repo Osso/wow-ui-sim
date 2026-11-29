@@ -446,6 +446,7 @@ pub struct HousingState {
     pub stairwell_rooms: Vec<i32>,
     #[cfg(feature = "housing-room-queries")]
     pub viewed_floor_permissions: HashMap<i32, bool>,
+    pub viewed_floor: i32,
     pub room_player_is_in: Option<i32>,
     pub selected_blueprint_floorplan: Option<i32>,
     pub current_level: i32,
