@@ -666,7 +666,7 @@ pub(super) fn set_padding(state: &mut LuaState) -> LuaResult<u32> {
             padding[3] = top;
         }
     }
-    size_tooltip_on_native_trigger(&mut sim, id);
+    size_tooltip_on_native_trigger(state, &mut sim, id);
     Ok(0)
 }
 
@@ -700,7 +700,7 @@ pub(super) fn clear_padding(state: &mut LuaState) -> LuaResult<u32> {
         td.padding = [0.0; 4];
         td.anchored_left_lines = 0;
     }
-    size_tooltip_on_native_trigger(&mut sim, id);
+    size_tooltip_on_native_trigger(state, &mut sim, id);
     Ok(0)
 }
 
@@ -714,7 +714,7 @@ pub(super) fn append_text(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(last) = sim.tooltips.entry(id).or_default().lines.last_mut() {
         last.left_text.push_str(&text);
     }
-    size_tooltip_on_native_trigger(&mut sim, id);
+    size_tooltip_on_native_trigger(state, &mut sim, id);
     Ok(0)
 }
 
@@ -763,7 +763,7 @@ fn append_native_tooltip_text(state: &mut LuaState, id: u64) -> LuaResult<u32> {
         .lines[0] = first;
     sync_tooltip_line_frame(state, id, false, 1)?;
     let mut sim = borrow_state_mut(state)?;
-    size_tooltip_on_native_trigger(&mut sim, id);
+    size_tooltip_on_native_trigger(state, &mut sim, id);
     Ok(0)
 }
 

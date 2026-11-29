@@ -41,43 +41,59 @@ pub(crate) fn refresh_tooltip_geometry(sim: &mut crate::lua_api::state::SimState
 }
 
 pub(crate) fn size_tooltip_on_native_trigger(
+    lua: &rilua::vm::state::LuaState,
     sim: &mut crate::lua_api::state::SimState,
     tooltip_id: u64,
 ) {
-    if matches!(
+    #[cfg(not(feature = "gui"))]
+    let _ = lua;
+    let native = matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
-    ) && !sim
-        .tooltips
-        .get(&tooltip_id)
-        .is_some_and(|tooltip| tooltip.owner_id.is_some())
+    );
+    if native
+        && !sim
+            .tooltips
+            .get(&tooltip_id)
+            .is_some_and(|td| td.owner_id.is_some())
     {
         return;
     }
     #[cfg(feature = "gui")]
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
-    ) {
-        let mut font = crate::render::font::WowFontSystem::new();
-        let (width, height) = crate::iced_app::tooltip::measure_tooltip(sim, tooltip_id, &mut font);
-        if let Some(frame) = sim.widgets.get_mut_visual(tooltip_id) {
-            frame.width = width;
-            frame.height = height;
-        }
-        sim.widgets.mark_rect_dirty(tooltip_id);
-        anchor_tooltip_lines(sim, tooltip_id, width);
+    if native {
+        measure_native_tooltip_geometry(lua, sim, tooltip_id);
         return;
     }
     refresh_tooltip_geometry(sim, tooltip_id);
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
-    ) {
-        if let Some(width) = sim.widgets.get(tooltip_id).map(|frame| frame.width) {
-            anchor_tooltip_lines(sim, tooltip_id, width);
-        }
+    if native && let Some(width) = sim.widgets.get(tooltip_id).map(|frame| frame.width) {
+        anchor_tooltip_lines(sim, tooltip_id, width);
     }
+}
+
+#[cfg(feature = "gui")]
+fn measure_native_tooltip_geometry(
+    lua: &rilua::vm::state::LuaState,
+    sim: &mut crate::lua_api::state::SimState,
+    tooltip_id: u64,
+) {
+    use crate::iced_app::tooltip::measure_tooltip;
+    let (width, height) = match lua
+        .app_data::<crate::lua_api::env::WowLuaAppData>()
+        .and_then(|app| app.font_system.as_ref())
+    {
+        Some(fonts) => measure_tooltip(sim, tooltip_id, &mut fonts.borrow_mut()),
+        None => measure_tooltip(
+            sim,
+            tooltip_id,
+            &mut crate::render::font::WowFontSystem::new(),
+        ),
+    };
+    if let Some(frame) = sim.widgets.get_mut_visual(tooltip_id) {
+        frame.width = width;
+        frame.height = height;
+    }
+    sim.widgets.mark_rect_dirty(tooltip_id);
+    anchor_tooltip_lines(sim, tooltip_id, width);
 }
 
 /// 12340 `ShowThis` calls `CalculateSize` synchronously before showing a
