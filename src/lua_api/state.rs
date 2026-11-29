@@ -439,6 +439,8 @@ macro_rules! build_empty_sim_state {
             outdoor_pvp_world_state: Default::default(),
             should_use_hybrid_minimap: None,
             minimap_tracking_mask: None,
+            // Preserve the prior simulator scenario radius; native zoom defaults are unknown.
+            minimap_view_radius: 200.0,
             battleground_enlistment: Default::default(),
             pvp_reward_caches: Default::default(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]

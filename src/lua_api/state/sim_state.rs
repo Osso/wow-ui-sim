@@ -486,6 +486,8 @@ pub struct SimState {
     /// INFERRED (R88ec, native evidence pending): host-supplied hybrid minimap choice.
     pub should_use_hybrid_minimap: Option<bool>,
     pub minimap_tracking_mask: Option<u32>,
+    /// INFERRED host observation in world yards, independent of tracking settings.
+    pub minimap_view_radius: f64,
     pub battleground_enlistment: crate::c_api::c_pvp::BattlegroundEnlistmentInputs,
     pub pvp_reward_caches: crate::c_api::c_pvp::reward_cache::PvpRewardCaches,
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]

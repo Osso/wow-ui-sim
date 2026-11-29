@@ -916,7 +916,6 @@ C_Minimap.CanTrackBattlePets # not-yet
 C_Minimap.ClearMinimapInsetInfo # not-yet
 C_Minimap.GetPOITextureCoords # not-yet
 C_Minimap.GetUiMapID # not-yet
-C_Minimap.GetViewRadius # not-yet: temporary Lua workaround
 C_Minimap.IsTrackingAccountCompletedQuests # not-yet
 C_Minimap.IsTrackingHiddenQuests # not-yet
 C_Minimap.SetDrawGroundTextures # not-yet

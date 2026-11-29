@@ -73,6 +73,10 @@ Example: `A_Admin.SetWeeklyRewardStatus('{"rewardsGenerated":true,"weeklyChestRe
 
 Example: `A_Admin.SetWorldContentAvailability('{"clubFinderShown":true,"reservoirAccessible":false,"sanctumType":3,"invasionsInPlayerArea":false,"immersiveInteractionActive":true,"raidLockExtensionEnabled":false,"availableCampaignIds":[838,1296],"defaultOrderSkillLineId":8,"delveSeasonAffixSpellIds":[840,1298]}')`.
 
+## `A_Admin.SetMinimapViewRadius(radius)`
+
+Retail and Forever: supply a positive, finite view radius in world yards. The original HybridMinimap zoom calculation reads this observation. No event is emitted; zoom transitions and native initial radius are not inferred. The existing simulator scenario starts at 200 yards until the host supplies another value.
+
 ## `A_Admin.SetMinimapPresentationState(json)`
 
 | JSON field | Type | Query |

@@ -9,6 +9,7 @@ fn load_hybrid_minimap_addon(env: &WowLuaEnv) {
     // SharedMapPoiTemplates.lua owns ClearCachedActivitiesForPlayer, which
     // MapCanvasMixin:OnMapChanged calls since e75454cb6a retired the wrapper copy.
     for addon in [
+        "Blizzard_MapCanvasSecureUtil",
         "Blizzard_MapCanvas",
         "Blizzard_SharedMapDataProviders",
         "Blizzard_HybridMinimap",

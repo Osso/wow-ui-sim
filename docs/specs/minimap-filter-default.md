@@ -14,6 +14,10 @@ Forever 1.60.1.70707 WM77b establishes the CVar default as 2162728. `SetTracking
 
 Dynamic tracking spell effects, persistence triggers and notification timing remain unknown; initialization from the CVar does not establish persistence after a change.
 
+## Supplied view radius (INFERRED)
+
+`MinimapDocumentation.lua:127` in both the Retail and Forever pins declares `GetViewRadius`. Both `Blizzard_HybridMinimap.toc:5` select the XML, which includes `Blizzard_HybridMinimap.lua` at line 3. The original `HybridMinimapMixin:UpdateZoom` at lines 99–105 treats the value as a radius in world yards. A positive finite host observation sets this input without changing tracking bits or the map's art data. The simulator preserves its existing 200-yard initial scenario; native zoom/radius mapping and native default remain unknown.
+
 ## Tests
 
 `blizzard_world_map_loads::world_map_tracking_filters_default_to_visible` builds the original Blizzard filter table, reads two filters through `Get`, and checks invalid input.
