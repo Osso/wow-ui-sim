@@ -12,7 +12,7 @@ Expose existing currency-list backing fields through `C_CurrencyInfo.GetCurrency
 ### Supplied-state display projection
 
 - [x] For existing non-header list rows, project current name, quantity, icon, quality and maximum quantity from `SimState.currency_info` selected by the static currency ID.
-- [x] Retail list rows publish numeric `currencyID` from the list entry, including the modeled header ID; `CurrencyInfoDocumentation.lua:681-689` declares it non-nil.
+- [x] Retail and Forever list rows publish numeric `currencyID` from the list entry, including the modeled header ID; the pinned `CurrencyInfoDocumentation.lua:681-689` declares it non-nil on both profiles.
 - [x] For existing watched rows, backpack info projects current name, quantity and icon from that same supplied row.
 - [x] Observe successive supplied-state updates without changing list size/order, header records, currency IDs, static status flags or watched membership.
 - [x] Do not resurrect static display values when a listed currency is removed from supplied state: list info returns nil and backpack info returns no values. Headers do not require a supplied map row.
@@ -25,7 +25,7 @@ Expose existing currency-list backing fields through `C_CurrencyInfo.GetCurrency
 ## Implementation inventory
 
 - `src/lua_api/globals/currency_data.rs` — existing `CurrencyEntry` fields and static list; unchanged.
-- `src/c_api/item_spell/c_currency.rs` — namespaced list-info projection. Retail additionally publishes `currencyListDepth` through the displayed-index contract and `isTypeUnused`/`discovered` through the [unused-currency contract](currency-unused-mutations.md); non-Retail retains its existing field set.
+- `src/c_api/item_spell/c_currency.rs` — namespaced list-info projection. Retail and Forever publish `currencyListDepth`, `isTypeUnused` and `discovered`. Forever also publishes five weekly/recharge fields and the account-wide and account-transferable flags, with an optional transfer percentage. A non-transferable Valorstones row has 20 fields on Forever, 13 on Retail, and 9 on legacy profiles (simulator projection, not proof of native field counts).
 - `src/mists/compat_bootstrap.lua` — existing Mists legacy tuple adapter.
 - `tests/mists_currency_list.rs` — existing Mists namespace and legacy-tuple controls.
 - `tests/currency_info_probes.rs` — shared supplied-state display and missing-row regressions.

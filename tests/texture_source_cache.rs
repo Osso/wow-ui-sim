@@ -279,24 +279,33 @@ fn failed_casc_extraction_stays_quiet_until_root_or_reload() {
     // real game files, network catalog, mocks, or synthetic call counters.
     let fixture = casc_failure_fixture();
     let stderr = run_casc_failure_parent(fixture.path());
-    let failure = "asset-cache extraction failed: fdid 134400 ->";
-    for (phase, next, expected) in [
-        ("first", "warm", 2),
-        ("warm", "root", 0),
-        ("root", "reload", 2),
-        ("reload", "end", 2),
+    // Content-key validation fails before extraction for this incomplete CASC root.
+    // Changing addon roots or reloading retries source lookup, not CASC root validation.
+    for (phase, next, validation, not_found) in [
+        ("first", "warm", 1, 1),
+        ("warm", "root", 0, 0),
+        ("root", "reload", 0, 1),
+        ("reload", "end", 0, 1),
     ] {
-        let section = stderr
-            .split_once(&format!("F1_CASC_PHASE {phase}\n"))
-            .unwrap()
-            .1
-            .split_once(&format!("F1_CASC_PHASE {next}\n"))
-            .unwrap()
-            .0;
-        let count = section.matches(failure).count();
-        assert_eq!(count, expected, "phase {phase}: {stderr}");
+        assert_casc_failure_phase(&stderr, phase, next, validation, not_found);
     }
-    eprintln!("F1_CASC_FAILURES first=2 warm64=0 root64=2 reload64=2");
+}
+
+#[cfg(feature = "casc")]
+fn assert_casc_failure_phase(stderr: &str, phase: &str, next: &str, validation: usize, not_found: usize) {
+    let section = stderr
+        .split_once(&format!("F1_CASC_PHASE {phase}\n"))
+        .unwrap()
+        .1
+        .split_once(&format!("F1_CASC_PHASE {next}\n"))
+        .unwrap()
+        .0;
+    let validation_count = section.matches("CASC texture content-key validation unavailable").count();
+    let missing_count = section.matches("[TexMgr] Not found: Interface/Icons/INV_Misc_QuestionMark").count();
+    let extraction_count = section.matches("asset-cache extraction failed: fdid 134400 ->").count();
+    assert_eq!(validation_count, validation, "phase {phase}: {stderr}");
+    assert_eq!(missing_count, not_found, "phase {phase}: {stderr}");
+    assert_eq!(extraction_count, 0, "phase {phase}: {stderr}");
 }
 
 #[cfg(feature = "casc")]

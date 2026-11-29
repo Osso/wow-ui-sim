@@ -289,52 +289,44 @@ fn get_currency_list_info_reflects_successive_existing_currency_updates() {
             info.icon_file_id = icon;
             info.quality = quality;
         }
-        let actual: (String, i32, i32, i64, i32) = env
-            .eval(&format!(
-                r#"
-                local listed = C_CurrencyInfo.GetCurrencyListInfo(2)
-                assert(listed.currencyTypesID == 2245)
-                if {} then assert(listed.currencyID == 2245) end
-                assert(listed.isHeader == false)
-                assert(listed.isHeaderExpanded == false)
-                assert(listed.isShowInBackpack == true)
-                local fieldCount = 0
-                for _ in pairs(listed) do fieldCount = fieldCount + 1 end
-                assert(fieldCount == {})
-                local detail = C_CurrencyInfo.GetCurrencyInfo(2245)
-                assert(detail.currencyID == 2245)
-                assert(listed.name == detail.name)
-                assert(listed.quantity == detail.quantity)
-                assert(listed.maxQuantity == detail.maxQuantity)
-                assert(listed.iconFileID == detail.iconFileID)
-                assert(listed.quality == detail.quality)
-                return listed.name, listed.quantity, listed.maxQuantity,
-                       listed.iconFileID, listed.quality
-                "#,
-                if cfg!(feature = "client-retail") {
-                    "true"
-                } else {
-                    "false"
-                },
-                if cfg!(feature = "client-retail") {
-                    13
-                } else {
-                    9
-                }
-            ))
-            .unwrap();
-        assert_eq!(
-            actual,
-            (
-                name.into(),
-                quantity,
-                max_quantity,
-                i64::from(icon),
-                quality
-            )
-        );
+        let actual = query_valorstones_list_display(&env);
+        assert_eq!(actual, (name.into(), quantity, max_quantity, i64::from(icon), quality));
         assert_currency_membership_preserved(&env);
     }
+}
+
+// Forever's modeled list now includes the modern identity and weekly/transfer fields.
+const VALORSTONES_LIST_DISPLAY: &str = r#"
+    local modern, expectedCount = ...
+    local listed = C_CurrencyInfo.GetCurrencyListInfo(2)
+    assert(listed.currencyTypesID == 2245)
+    if modern then assert(listed.currencyID == 2245) end
+    assert(listed.isHeader == false)
+    assert(listed.isHeaderExpanded == false)
+    assert(listed.isShowInBackpack == true)
+    local fieldCount = 0
+    for _ in pairs(listed) do fieldCount = fieldCount + 1 end
+    assert(fieldCount == expectedCount, 'unexpected list field count: '..fieldCount)
+    local detail = C_CurrencyInfo.GetCurrencyInfo(2245)
+    assert(detail.currencyID == 2245)
+    assert(listed.name == detail.name)
+    assert(listed.quantity == detail.quantity)
+    assert(listed.maxQuantity == detail.maxQuantity)
+    assert(listed.iconFileID == detail.iconFileID)
+    assert(listed.quality == detail.quality)
+    return listed.name, listed.quantity, listed.maxQuantity, listed.iconFileID, listed.quality
+"#;
+
+fn query_valorstones_list_display(env: &WowLuaEnv) -> (String, i32, i32, i64, i32) {
+    let (modern, expected_count) = match ACTIVE {
+        ClientProfile::Retail => (true, 13),
+        ClientProfile::WowForever => (true, 20),
+        _ => (false, 9),
+    };
+    env.eval(&format!(
+        "local query = function(...) {VALORSTONES_LIST_DISPLAY} end; return query({modern}, {expected_count})"
+    ))
+    .unwrap()
 }
 
 #[test]

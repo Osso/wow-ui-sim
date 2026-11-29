@@ -266,6 +266,9 @@ fn main() {
     wow_ui_sim::stack::ensure_large_stack();
     startup_trace::print_process_started();
     startup_trace::apply_resource_limits();
+    tracing_subscriber::fmt()
+        .with_env_filter(EnvFilter::from_default_env())
+        .init();
     if let Err(error) = run_main() {
         report_fatal_error(error.as_ref());
         std::process::exit(1);
@@ -434,9 +437,6 @@ fn init_environment(
     font_system: &Rc<RefCell<WowFontSystem>>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     logging::init_process_start_time(env.state().borrow().start_time);
-    tracing_subscriber::fmt()
-        .with_env_filter(EnvFilter::from_default_env())
-        .init();
     env.set_font_system(Rc::clone(font_system));
     init_sound(env);
     {
