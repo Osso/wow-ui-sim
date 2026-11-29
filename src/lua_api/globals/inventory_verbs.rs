@@ -858,6 +858,18 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "PutItemInBackpack", put_item_in_backpack)?;
     LuaApiMut::register_function(lua, "PutItemInBag", put_item_in_bag)?;
     LuaApiMut::register_function(lua, "EquipCursorItem", equip_cursor_item)?;
+    // Retail and Forever PlayerScriptDocumentation.lua:38.
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        LuaApiMut::register_function(
+            lua,
+            "AutoEquipCursorItem",
+            crate::c_api::container_inventory::auto_equip_cursor_item,
+        )?;
+    }
     LuaApiMut::register_function(lua, "DeleteCursorItem", delete_cursor_item)?;
     LuaApiMut::register_function(lua, "ClearCursor", clear_cursor)?;
     LuaApiMut::register_function(lua, "GetCursorInfo", get_cursor_info)?;

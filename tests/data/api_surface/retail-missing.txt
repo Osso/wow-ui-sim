@@ -8,7 +8,6 @@ ArchaeologyGetIconInfo # not-yet
 ArchaeologyMapUpdateAll # not-yet
 ArcheologyGetVisibleBlobID # not-yet
 AutoChooseCurrentGraphicsSetting # not-yet
-AutoEquipCursorItem # not-yet
 AutoStoreGuildBankItem # not-yet
 BNAcceptFriendInvite # not-yet
 BNCheckBattleTagInviteToGuildMember # not-yet
@@ -956,7 +955,6 @@ C_MountJournal.GetDisplayedMountInfoExtra # not-yet
 C_MountJournal.Pickup # not-yet
 C_MythicPlus.GetRewardLevelFromKeystoneLevel # not-yet
 C_MythicPlus.GetSeasonBestMythicRatingFromThisExpansion # not-yet
-C_PaperDollInfo.CanAutoEquipCursorItem # not-yet
 C_PaperDollInfo.GetInspectAzeriteItemEmpoweredChoices # not-yet
 C_PaperDollInfo.GetInspectRatedBGBlitzData # not-yet
 C_PaperDollInfo.GetInspectRatedBGData # not-yet

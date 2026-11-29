@@ -46,6 +46,19 @@ pub(crate) fn register_c_paper_doll_info_surface(state: &mut LuaState) -> LuaRes
         is_inventory_slot_enabled,
     )?;
     table_set_rust_fn_static(state, ns, "GetInspectGuildInfo", get_inspect_guild_info)?;
+    // Retail PaperDollInfoDocumentation.lua:11; Forever:20.
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        table_set_rust_fn_static(
+            state,
+            ns,
+            "CanAutoEquipCursorItem",
+            crate::c_api::item_spell::cursor_slot_compatibility::can_auto_equip_cursor_item,
+        )?;
+    }
     // Retail PaperDollInfoDocumentation.lua:20.
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
         table_set_rust_fn_static(

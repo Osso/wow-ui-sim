@@ -78,6 +78,27 @@ pub(crate) fn can_cursor_go_in_slot(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// INFERRED auto-equip policy: use compatible modeled equipment slots,
+/// prefer an empty one, then replace the first valid occupied slot.
+pub(crate) fn auto_equip_slot(state: &LuaState) -> LuaResult<Option<i32>> {
+    let primaries = primary_profession_skill_lines(state);
+    let sim = crate::lua_api::methods::borrow_state(state)?;
+    let mut compatible =
+        (1..=29).filter(|slot| is_cursor_compatible(&sim, (*slot - 1) as u32, primaries));
+    let first = compatible.next();
+    let empty = first
+        .into_iter()
+        .chain(compatible)
+        .find(|slot| !sim.player.equipped_items.contains_key(slot));
+    Ok(empty.or(first))
+}
+
+pub(crate) fn can_auto_equip_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
+    let can_equip = auto_equip_slot(state)?.is_some();
+    state.push(Val::Bool(can_equip));
+    Ok(1)
+}
+
 /// Range-check, then decrement before truncation; public 0 wraps to all-ones.
 fn read_native_slot(state: &mut LuaState) -> LuaResult<u32> {
     let value = crate::lua_bridge::stack_val(state, 1);

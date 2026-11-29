@@ -2,7 +2,6 @@
 # Blizzard UI startup. Contract: docs/specs/api-surface-audit.md.
 # Format: <name> # <intentionally-unsupported|not-yet>[: reason]
 AddSourceLocationExclude # not-yet: temporary Lua workaround
-AutoEquipCursorItem # not-yet
 C_AchievementInfo.IsGuildAchievement # not-yet
 C_ActionBar.FindAssistedCombatActionButtons # not-yet
 C_ActionBar.HasPetActionButtons # not-yet
@@ -739,7 +738,6 @@ C_MythicPlus.GetRewardLevelFromKeystoneLevel # not-yet
 C_MythicPlus.GetSeasonBestForMap # not-yet
 C_MythicPlus.GetSeasonBestMythicRatingFromThisExpansion # not-yet
 C_NameUtil.ReplaceSurnameSeparatorWithLinkSeparator # not-yet
-C_PaperDollInfo.CanAutoEquipCursorItem # not-yet
 C_PaperDollInfo.CursorCanGoInSlot # not-yet
 C_PaperDollInfo.GetInspectAzeriteItemEmpoweredChoices # not-yet
 C_PaperDollInfo.GetInspectRatedBGBlitzData # not-yet
