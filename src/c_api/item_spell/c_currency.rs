@@ -630,50 +630,18 @@ fn c_currency_get_list_info(state: &mut LuaState) -> LuaResult<u32> {
         "currencyTypesID",
         Val::Num(entry.currency_id as f64),
     );
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    table_set_static(
-        state,
-        info,
-        "currencyID",
-        Val::Num(entry.currency_id as f64),
-    );
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    table_set_static(
-        state,
-        info,
-        "currencyListDepth",
-        Val::Num(entry.depth as f64),
-    );
     write_currency_row_display_fields(state, info, &display);
     write_currency_list_status_fields(state, info, &entry);
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    {
-        let watched = borrow_state(state)?.currency_list.is_watched(&entry);
-        table_set_static(state, info, "isShowInBackpack", Val::Bool(watched));
-    }
+    write_modern_currency_list_fields(state, info, index, &entry, &display)?;
     #[cfg(feature = "client-mists")]
-    {
-        let watched = {
-            let sim = borrow_state(state)?;
-            mists_currency_is_watched(&sim, &entry)
-        };
-        table_set_static(state, info, "isShowInBackpack", Val::Bool(watched));
-    }
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    {
-        table_set_static(
-            state,
-            info,
-            "isTypeUnused",
-            Val::Bool(display.is_type_unused),
-        );
-        table_set_static(state, info, "discovered", Val::Bool(display.discovered));
-    }
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    if entry.is_header {
-        let expanded = borrow_state(state)?.currency_list.header_expanded(index);
-        table_set_static(state, info, "isHeaderExpanded", Val::Bool(expanded));
-    }
+    write_mists_currency_list_watch(state, info, &entry)?;
+    write_currency_list_limits(state, info, &display);
+    state.push(info);
+    Ok(1)
+}
+
+fn write_currency_list_limits(state: &mut LuaState, info: Val, display: &CurrencyInfo) {
     table_set_static(
         state,
         info,
@@ -681,8 +649,92 @@ fn c_currency_get_list_info(state: &mut LuaState) -> LuaResult<u32> {
         Val::Num(display.max_quantity as f64),
     );
     table_set_static(state, info, "quality", Val::Num(display.quality as f64));
-    state.push(info);
-    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn write_modern_currency_list_fields(
+    state: &mut LuaState,
+    info: Val,
+    index: i32,
+    entry: &currency_data::CurrencyEntry,
+    display: &CurrencyInfo,
+) -> LuaResult<()> {
+    write_modern_currency_list_identity(state, info, entry);
+    let (watched, expanded) = {
+        let sim = borrow_state(state)?;
+        (
+            sim.currency_list.is_watched(entry),
+            sim.currency_list.header_expanded(index),
+        )
+    };
+    table_set_static(state, info, "isShowInBackpack", Val::Bool(watched));
+    table_set_static(
+        state,
+        info,
+        "isTypeUnused",
+        Val::Bool(display.is_type_unused),
+    );
+    #[cfg(feature = "client-retail")]
+    table_set_static(state, info, "discovered", Val::Bool(display.discovered));
+    #[cfg(feature = "client-wowforever")]
+    write_forever_currency_list_fields(state, info, entry, display);
+    if entry.is_header {
+        table_set_static(state, info, "isHeaderExpanded", Val::Bool(expanded));
+    }
+    Ok(())
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn write_modern_currency_list_identity(
+    state: &mut LuaState,
+    info: Val,
+    entry: &currency_data::CurrencyEntry,
+) {
+    table_set_static(
+        state,
+        info,
+        "currencyID",
+        Val::Num(entry.currency_id as f64),
+    );
+    table_set_static(
+        state,
+        info,
+        "currencyListDepth",
+        Val::Num(entry.depth as f64),
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+fn write_forever_currency_list_fields(
+    state: &mut LuaState,
+    info: Val,
+    entry: &currency_data::CurrencyEntry,
+    display: &CurrencyInfo,
+) {
+    table_set_static(state, info, "discovered", Val::Bool(entry.is_discovered));
+    write_currency_weekly_fields(state, info, display);
+    write_currency_transfer_fields(state, info, display);
+    let transferable = transfer_percentage(entry.currency_id).is_some();
+    table_set_static(
+        state,
+        info,
+        "isAccountTransferable",
+        Val::Bool(transferable),
+    );
+}
+
+#[cfg(feature = "client-mists")]
+fn write_mists_currency_list_watch(
+    state: &mut LuaState,
+    info: Val,
+    entry: &currency_data::CurrencyEntry,
+) -> LuaResult<()> {
+    let watched = {
+        let sim = borrow_state(state)?;
+        mists_currency_is_watched(&sim, entry)
+    };
+    table_set_static(state, info, "isShowInBackpack", Val::Bool(watched));
+    Ok(())
 }
 
 fn read_currency_list_display_info(
