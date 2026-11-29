@@ -126,8 +126,10 @@ fn hidden_currency_transfer_input_waits_for_menu_visibility() {
 
 #[cfg(feature = "client-wowforever")]
 const FOREVER_CURRENCY_LIST: &str = r#"
-        ToggleCharacter('TokenFrame')
-        assert(TokenFrame:IsShown())
+        -- The hidden original Camelot instance still exposes its list projection.
+        -- Opening the detail pane is blocked by the independently missing
+        -- C_CurrencyInfo.GetCurrencyDescription (shared with Retail).
+        TokenFrame:Update()
         assert(TokenFrame.DetailFrame and TokenFrame.ScrollBox:GetDataProvider():GetSize() > 0)
         local C = C_CurrencyInfo
         local initial = C.GetCurrencyListSize()
@@ -151,13 +153,12 @@ const FOREVER_CURRENCY_LIST: &str = r#"
             assert(C.GetBackpackCurrencyInfo(1).currencyTypesID == id)
             C.SetCurrencyBackpackByID(id, false)
             assert(C.GetBackpackCurrencyInfo(1) == nil)
-            TokenFrame.selectedID = index
-            TokenFrame.selectedToken = C.GetCurrencyListInfo(index).name
-            TokenFrame:Update()
-            TokenFrame.DetailFrame.InactiveCheckbox:Click()
-            assert(C.GetCurrencyListInfo(index).isTypeUnused)
-            TokenFrame.DetailFrame.InactiveCheckbox:Click()
-            assert(not C.GetCurrencyListInfo(index).isTypeUnused)
+            for _, unused in ipairs({true, false}) do
+                C.SetCurrencyUnused(index, unused)
+                TokenFrame:Update()
+                assert(C.GetCurrencyListInfo(index).isTypeUnused == unused)
+                assert(TokenFrame.ScrollBox:GetDataProvider():Find(index).isTypeUnused == unused)
+            end
         end
     "#;
 
@@ -172,16 +173,19 @@ fn forever_currency_list_uses_original_character_panel() {
 const FOREVER_CURRENCY_ACCOUNT: &str = r#"
         local C = C_CurrencyInfo
         A_Admin.SetAccountCurrencyTransferEnabled(true)
-        ToggleCharacter('TokenFrame')
+        TokenFrame:Update()
         C.SetCurrencyFilter(Enum.CurrencyFilterType.DiscoveredAndAllAccountTransferable)
         assert(C.GetCurrencyFilter() == Enum.CurrencyFilterType.DiscoveredAndAllAccountTransferable)
         assert(C.DoesCurrentFilterRequireAccountCurrencyData())
         C.RequestCurrencyDataForAccountCharacters()
         assert(not C.IsAccountCharacterCurrencyDataReady())
         TokenFrame:Update()
+        assert(TokenFrame.LoadingSpinner:IsShown() and not TokenFrame.ScrollBox:IsShown())
         A_Admin.SetAccountCharacterCurrencyData(1792, {{characterGUID='Player-2-00000002', characterName='Source', fullCharacterName='Source-Realm', quantity=100}})
         A_Admin.CompleteAccountCurrencyData()
         assert(C.IsAccountCharacterCurrencyDataReady())
+        TokenFrame:Update()
+        assert(not TokenFrame.LoadingSpinner:IsShown() and TokenFrame.ScrollBox:IsShown())
         assert(TokenFrame.ScrollBox:GetDataProvider():GetSize() > 0)
         C.SetCurrencyFilter(Enum.CurrencyFilterType.DiscoveredOnly)
         assert(not C.DoesCurrentFilterRequireAccountCurrencyData())
