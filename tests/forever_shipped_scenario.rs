@@ -14,6 +14,11 @@ const SCENARIO_PANELS: &str = r#"
     ToggleWorldMap()
     assert(WorldMapFrame:IsVisible())
     assert(WorldMapFrame:GetMapID() == 1436, 'shipped map must be Westfall')
+    assert(C_Map.GetBestMapForUnit('player') == 1436)
+    for _, map in ipairs({1415,1436}) do
+        WorldMapFrame:SetMapID(map)
+        assert(WorldMapFrame:GetMapID() == map and C_Map.MapHasArt(map), 'map/parent art projection')
+    end
     assert(GetRealZoneText() == 'Westfall')
     assert(UnitLevel('player') == 20)
     local displayed = {}
