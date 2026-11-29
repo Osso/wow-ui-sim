@@ -1,7 +1,7 @@
 //! Exact291: C_MountJournal inputs, not the existing C_Spell companion.
 //! Explicit aliases and strict rejection are simulator policy, not native grammar.
 //! AllowedWhenTainted secret permissions remain UNMODELED; no native credit.
-#![cfg(feature = "retail-12-0-5")]
+#![cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 
 use std::collections::HashMap;
 

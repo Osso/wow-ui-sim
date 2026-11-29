@@ -67,9 +67,14 @@ pub(crate) fn register_spell_and_widget_tables(state: &mut LuaState) -> LuaResul
     // INFERRED: R88ah's 70631 behavior applies to the 70268 declarations and enum.
     #[cfg(feature = "client-mists")]
     super::mists_r88ah::register_spell_visibility(state)?;
-    #[cfg(feature = "retail-12-0-5")]
+    // Forever 70707 MountJournalDocumentation.lua:234,249. INFERRED shared identity lookup.
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     super::c_mount_spell_lookup::register(state)?;
-    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))]
     super::c_mount_item::register(state)?;
     c_spell_diminish::register_c_spell_diminish_surface(state)?;
     c_widget::register_c_widget_surface(state)

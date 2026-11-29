@@ -640,7 +640,6 @@ C_Item.GetItemUpgradeInfo # not-yet
 C_Item.GetLimitedCurrencyItemInfo # not-yet
 C_Item.IsAnimaItemByID # not-yet
 C_Item.IsArtifactPowerItem # not-yet
-C_Item.IsDressableItemByID # not-yet
 C_Item.IsItemBindToAccountUntilEquip # not-yet
 C_Item.IsItemConvertibleAndValidForPlayer # not-yet
 C_Item.IsItemCorrupted # not-yet
@@ -768,8 +767,6 @@ C_MountJournal.GetAllCreatureDisplayIDsForMountID # not-yet
 C_MountJournal.GetCollectedDragonridingMounts # not-yet
 C_MountJournal.GetDisplayedMountAllCreatureDisplayInfo # not-yet
 C_MountJournal.GetDisplayedMountInfoExtra # not-yet
-C_MountJournal.GetMountFromItem # not-yet
-C_MountJournal.GetMountFromSpell # not-yet
 C_MountJournal.Pickup # not-yet
 C_MountJournal.SetAllTypeFilters # not-yet
 C_MythicPlus.GetRewardLevelFromKeystoneLevel # not-yet

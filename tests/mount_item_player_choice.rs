@@ -1,5 +1,5 @@
 //! Whole cached consumer baseline; not mount-branch or native dressability proof.
-#![cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#![cfg(any(feature = "client-retail", feature = "client-ptr", feature = "client-wowforever"))]
 
 use std::path::Path;
 

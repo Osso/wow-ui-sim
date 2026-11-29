@@ -285,7 +285,11 @@ fn register_c_item_dressability_query(
     state: &mut LuaState,
     table_ref: GcRef<Table>,
 ) -> LuaResult<()> {
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
+    // Forever 70707 ItemDocumentation.lua:1309. INFERRED supplied dressability.
+    if !matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    ) {
         return Ok(());
     }
     table_set_rust_fn_static(
