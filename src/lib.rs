@@ -52,7 +52,7 @@ pub mod iced_app;
 #[cfg(not(target_os = "linux"))]
 pub mod inspector_server_stub;
 pub mod install_paths;
-pub use sim_data::items;
+pub mod items;
 mod key_names;
 pub mod keybinding_cache;
 pub mod layout;

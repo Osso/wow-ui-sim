@@ -29,6 +29,7 @@ pub struct WorldQuest {
     pub num_objectives: i32,
 }
 
+#[cfg(not(feature = "client-wowforever"))]
 pub static QUEST_LOG: &[QuestLogEntry] = &[
     QuestLogEntry::Header {
         title: "Khaz Algar",
@@ -89,6 +90,41 @@ pub static QUEST_LOG: &[QuestLogEntry] = &[
     },
 ];
 
+// INFERRED authored Westfall scenario using the quest IDs present in 70707
+// QuestV2.csv. Text, level, and progress are scenario inputs, not extracted quest data.
+#[cfg(feature = "client-wowforever")]
+pub static QUEST_LOG: &[QuestLogEntry] = &[
+    QuestLogEntry::Header { title: "Westfall" },
+    QuestLogEntry::Quest {
+        quest_id: 12,
+        title: "The People's Militia",
+        description: "Help the People's Militia defend Westfall from the Defias Brotherhood.",
+        objectives: &[Objective {
+            text: "Defias Trappers slain: 5/15",
+            obj_type: "monster",
+            finished: false,
+            num_fulfilled: 5,
+            num_required: 15,
+        }],
+    },
+    QuestLogEntry::Quest {
+        quest_id: 9,
+        title: "The Killing Fields",
+        description: "Clear the Harvest Watchers from the fields of Westfall.",
+        objectives: &[Objective {
+            text: "Harvest Watchers slain: 3/20",
+            obj_type: "monster",
+            finished: false,
+            num_fulfilled: 3,
+            num_required: 20,
+        }],
+    },
+];
+
+#[cfg(feature = "client-wowforever")]
+pub static WORLD_QUESTS: &[WorldQuest] = &[];
+
+#[cfg(not(feature = "client-wowforever"))]
 pub static WORLD_QUESTS: &[WorldQuest] = &[
     WorldQuest {
         quest_id: 90101,

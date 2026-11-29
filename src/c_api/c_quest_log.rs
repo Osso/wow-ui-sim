@@ -45,7 +45,11 @@ pub struct QuestInfoEntryFlags {
     pub is_bounty: bool,
 }
 
-const QUEST_LOG_HEADER_TITLE: &str = "Khaz Algar";
+const QUEST_LOG_HEADER_TITLE: &str = if cfg!(feature = "client-wowforever") {
+    "Westfall"
+} else {
+    "Khaz Algar"
+};
 #[cfg(feature = "client-wowforever")]
 const SET_QUEST_TIMER_ERROR: &str =
     "A_Admin.SetQuestTimer: expected questID and nonnegative seconds or nil";

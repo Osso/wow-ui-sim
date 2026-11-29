@@ -26,7 +26,29 @@ impl SimState {
             self.seed_scenario_vault();
             self.seed_scenario_mythic_plus();
         }
+        #[cfg(feature = "client-wowforever")]
+        self.seed_forever_character();
         self.seed_scenario_mail();
+    }
+
+    #[cfg(feature = "client-wowforever")]
+    fn seed_forever_character(&mut self) {
+        let level = 20; // Authored Westfall leveling scenario, not native default.
+        self.player.level = level;
+        self.player.effective_level = level;
+        self.player.item_level = 20.0;
+        self.player.health = 650;
+        self.player.health_max = 650;
+        self.player.power = 500;
+        self.player.power_max = 500;
+        self.player.xp = 4_800;
+        self.player.xp_max = 23_200;
+        self.world.zone_name = "Westfall".into();
+        self.world.zone_id = 40; // 70707 AreaTable.csv
+        self.world.sub_zone_name = "Sentinel Hill".into();
+        self.quest_log_selected_map_id = Some(1436.0); // 70707 UiMap.csv
+        self.talents.seed_camelot_primary_config();
+        crate::c_api::c_major_factions::legacy_track::set_progress(self, 1);
     }
 
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
