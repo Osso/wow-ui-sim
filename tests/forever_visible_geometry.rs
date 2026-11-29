@@ -172,22 +172,38 @@ fn assert_text_pixels(env: &WowLuaEnv, expression: &str) {
     assert!(changed_pixels(&before, &after, rect) > 20, "{expression} has no visible glyph pixels");
 }
 
+const OPEN_QUEST_LOG: &str = r#"
+    ToggleQuestLog()
+    TestQuestIDs = {}
+    for i = 1, C_QuestLog.GetNumQuestLogEntries() do
+        local q = C_QuestLog.GetInfo(i)
+        if q and not q.isHeader and q.questID then table.insert(TestQuestIDs, q.questID) end
+    end
+    assert(#TestQuestIDs >= 2)
+"#;
+
 #[test]
-fn original_quest_list_and_detail_text_render() {
+fn original_quest_list_text_renders() {
     let env = panel_env();
+    env.exec(OPEN_QUEST_LOG).unwrap();
     env.exec(r#"
-        ToggleQuestLog()
-        local ids = {}
-        for i = 1, C_QuestLog.GetNumQuestLogEntries() do
-            local q = C_QuestLog.GetInfo(i)
-            if q and not q.isHeader and q.questID then table.insert(ids, q.questID) end
+        TestQuestTexts = {}
+        for row in QuestScrollFrame.titleFramePool:EnumerateActive() do
+            if row.Text:IsVisible() and row.Text:GetText() ~= '' then
+                table.insert(TestQuestTexts, row.Text)
+            end
         end
-        assert(#ids >= 2)
-        TestQuestIDs = ids
-        TestQuestText = assert(QuestScrollFrame.titleFramePool:EnumerateActive()()).Text
-        assert(TestQuestText:IsVisible() and TestQuestText:GetText() ~= '')
+        assert(#TestQuestTexts >= 2)
     "#).unwrap();
-    assert_text_pixels(&env, "TestQuestText");
+    for index in [1, 2] {
+        assert_text_pixels(&env, &format!("TestQuestTexts[{index}]"));
+    }
+}
+
+#[test]
+fn original_quest_detail_text_renders() {
+    let env = panel_env();
+    env.exec(OPEN_QUEST_LOG).unwrap();
     for index in [1, 2] {
         env.exec(&format!("QuestMapFrame_ShowQuestDetails(TestQuestIDs[{index}]); assert(QuestInfoTitleHeader:IsVisible()); assert(QuestInfoDescriptionText:IsVisible())")).unwrap();
         assert_text_pixels(&env, "QuestInfoTitleHeader");
@@ -220,34 +236,3 @@ fn currency_and_statistics_headers_fill_original_button_rows() {
     "#).unwrap();
 }
 
-#[cfg(feature = "client-wowforever")]
-#[test]
-fn instrument_quest_region_order() {
-    let env = panel_env();
-    env.exec("ToggleQuestLog(); TestQuestText = assert(QuestScrollFrame.titleFramePool:EnumerateActive()()).Text").unwrap();
-    print_quest_order(&env, "TestQuestText");
-    env.exec("QuestMapFrame_ShowQuestDetails(12)").unwrap();
-    print_quest_order(&env, "QuestInfoTitleHeader");
-}
-
-#[cfg(feature = "client-wowforever")]
-fn print_quest_order(env: &WowLuaEnv, expression: &str) {
-    let text: String = env.eval(&format!("return {expression}:GetText()")).unwrap();
-    let mut sim = env.state().borrow_mut();
-    sim.ensure_layout_rects();
-    let buckets = sim.get_strata_buckets().unwrap().clone();
-    let target = buckets.iter().flatten().find_map(|&id| {
-        let f = sim.widgets.get(id)?;
-        (f.text.as_deref() == Some(&text) && f.layout_rect.is_some_and(|r| r.x > 700. && r.x < 1050.)).then_some(f)
-    }).unwrap();
-    let rect = target.layout_rect.unwrap();
-    eprintln!("TARGET {text} id={} rect={rect:?}", target.id);
-    for (pos, &id) in buckets.iter().flatten().enumerate() {
-        let f = sim.widgets.get(id).unwrap();
-        let Some(r) = f.layout_rect else {continue};
-        if r.x < rect.x+rect.width && r.x+r.width > rect.x && r.y < rect.y+rect.height && r.y+r.height > rect.y {
-            let parent = f.parent_id.and_then(|id| sim.widgets.get(id));
-            eprintln!("#{pos}: id={id} {:?} {:?}/{:?} atlas={:?} name={:?} key={:?} parent={:?} level={:?} rect={r:?}", f.widget_type, f.frame_strata, f.draw_layer, f.atlas, f.name, f.parent_key, parent.map(|p| (&p.name,p.id,p.frame_level)), f.frame_level);
-        }
-    }
-}
