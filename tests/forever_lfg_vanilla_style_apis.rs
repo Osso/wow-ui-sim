@@ -30,12 +30,38 @@ fn with_vanilla_style(body: fn(&WowLuaEnv)) {
         common::with_timeout(240, move || {
             with_blizzard_addon_smoke_shape(&[], &[], move |env, _loaded| {
                 clear_recorded_lua_errors(env);
-                env.exec(LOAD_VANILLA_STYLE).expect("VanillaStyle should load");
+                env.exec(LOAD_VANILLA_STYLE)
+                    .expect("VanillaStyle should load");
                 body(env);
                 let errors = recorded_lua_errors(env);
                 assert!(errors.is_empty(), "Lua errors:\n{}", errors.join("\n"));
             });
         });
+    });
+}
+
+#[test]
+fn group_finder_toggle_follows_supplied_style() {
+    with_vanilla_style(|env| {
+        env.exec(
+            r#"
+            assert(C_LFGList.GetPremadeGroupFinderStyle() == Enum.PremadeGroupFinderStyle.Vanilla)
+            assert(C_LFGInfo.IsGroupFinderEnabled())
+            ToggleGroupFinderFrame()
+            assert(LFGParentFrame:IsVisible() and LFGListingFrame:IsVisible())
+            ToggleGroupFinderFrame()
+            assert(not LFGParentFrame:IsShown())
+            A_Admin.SetPremadeGroupFinderStyle(Enum.PremadeGroupFinderStyle.Disabled)
+            assert(not C_LFGInfo.IsGroupFinderEnabled())
+            ToggleGroupFinderFrame()
+            assert(not LFGParentFrame:IsShown())
+            A_Admin.SetPremadeGroupFinderStyle(Enum.PremadeGroupFinderStyle.Vanilla)
+            SetLookingForGroupUIAvailable(C_LFGInfo.IsGroupFinderEnabled())
+            ToggleGroupFinderFrame()
+            assert(LFGParentFrame:IsVisible() and LFGListingFrame:IsVisible())
+        "#,
+        )
+        .unwrap();
     });
 }
 
@@ -103,7 +129,15 @@ fn search_result_member_rows_publish_supplied_members() {
         let rows: (String, i32, bool, String, String, bool, bool) = env.eval(MEMBER_ROWS).unwrap();
         assert_eq!(
             rows,
-            ("Selwyn".into(), 58, true, "WARRIOR".into(), "TANK".into(), true, true)
+            (
+                "Selwyn".into(),
+                58,
+                true,
+                "WARRIOR".into(),
+                "TANK".into(),
+                true,
+                true
+            )
         );
     });
 }
@@ -122,9 +156,11 @@ const WHO_SORT: &str = r#"
 #[test]
 fn who_sort_orders_results_and_send_who_validates_origin() {
     with_vanilla_style(|env| {
-        let (descending, toggled, bad_origin): (String, String, bool) =
-            env.eval(WHO_SORT).unwrap();
-        assert_eq!((descending.as_str(), toggled.as_str()), ("Brennor", "Alyth"));
+        let (descending, toggled, bad_origin): (String, String, bool) = env.eval(WHO_SORT).unwrap();
+        assert_eq!(
+            (descending.as_str(), toggled.as_str()),
+            ("Brennor", "Alyth")
+        );
         assert!(!bad_origin, "a string origin must be rejected");
     });
 }
