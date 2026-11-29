@@ -9,6 +9,18 @@ fn env() -> WowLuaEnv {
 #[test]
 fn subtree_selection_node_ids_are_unique_and_sorted() {
     let env = env();
+    if cfg!(feature = "client-wowforever") {
+        // No hero subtalent catalog exists for the pinned Camelot class trees.
+        env.exec(r#"
+            for _, row in ipairs({{2,1486},{8,1482}}) do
+                A_Admin.SetPlayerClass(row[1])
+                assert(C_ClassTalents.GetActiveConfigID()==row[2])
+                assert(C_Traits.GetSubTreeInfo(row[2],48)==nil)
+                assert(C_Traits.GetSubTreeInfo(row[2],49)==nil)
+            end
+        "#).unwrap();
+        return;
+    }
     let (count, unique_count, is_sorted): (i32, i32, bool) = env
         .eval(
             r#"

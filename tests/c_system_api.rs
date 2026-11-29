@@ -736,6 +736,14 @@ fn test_c_covenants_get_covenant_ids() {
 #[test]
 fn test_c_specialization_info_get_spec_ids_returns_table() {
     let env = env();
+    if cfg!(feature = "client-wowforever") {
+        env.exec(r#"
+            for _, row in ipairs({{1,1491},{2,1486},{8,1482}}) do
+                local specs=C_SpecializationInfo.GetSpecIDs(row[1]); assert(type(specs)=='table' and #specs==1 and specs[1]==row[2])
+            end
+        "#).unwrap();
+        return;
+    }
     let (is_table, holy, protection, retribution): (bool, i32, i32, i32) = env
         .eval(
             r#"

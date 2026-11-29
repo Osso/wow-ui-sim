@@ -25,27 +25,26 @@ fn default_action_spells_keep_identity_without_modeled_overrides() {
 #[test]
 fn configured_relations_follow_explicit_and_current_specialization() {
     let env = WowLuaEnv::new().unwrap();
+    env.exec("A_Admin.SetPlayerClass(2)").unwrap();
     {
         let mut state = env.state().borrow_mut();
-        state.player.class_index = 2;
-        state.player.active_spec_index = 2;
-        // Test-owned relationships, not claims about live Paladin overrides.
-        state.base_spell_relationships.set(66, 19750, 642);
-        state.base_spell_relationships.set(70, 19750, 853);
+        // Test-owned relationships, not claims about live Paladin or Mage overrides.
+        state.base_spell_relationships.set(1486, 19750, 642);
+        state.base_spell_relationships.set(1482, 19750, 853);
         state.spell_id_aliases.insert("19750".into(), 26573);
     }
     env.exec(
         r#"
         assert(C_Spell.GetBaseSpell(19750) == 642)
         assert(C_Spell.GetBaseSpell('Flash of Light', 0) == 642)
-        assert(C_Spell.GetBaseSpell(19750, 66) == 642)
-        assert(C_Spell.GetBaseSpell(19750, 70) == 853)
-        assert(C_Spell.GetBaseSpell(19750, 65) == 19750)
-        assert(C_Spell.GetBaseSpell(642, 66) == 642)
+        assert(C_Spell.GetBaseSpell(19750, 1486) == 642)
+        assert(C_Spell.GetBaseSpell(19750, 1482) == 853)
+        assert(C_Spell.GetBaseSpell(19750, 1487) == 19750)
+        assert(C_Spell.GetBaseSpell(642, 1486) == 642)
         "#,
     )
     .unwrap();
-    env.state().borrow_mut().player.active_spec_index = 3;
+    env.exec("A_Admin.SetPlayerClass(8)").unwrap();
     assert_eq!(
         env.eval::<i64>("return C_Spell.GetBaseSpell(19750)")
             .unwrap(),
