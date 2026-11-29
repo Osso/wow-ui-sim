@@ -8,7 +8,6 @@ ArchaeologyGetIconInfo # not-yet
 ArchaeologyMapUpdateAll # not-yet
 ArcheologyGetVisibleBlobID # not-yet
 AutoChooseCurrentGraphicsSetting # not-yet
-AutoStoreGuildBankItem # not-yet
 BNAcceptFriendInvite # not-yet
 BNCheckBattleTagInviteToGuildMember # not-yet
 BNCheckBattleTagInviteToUnit # not-yet
