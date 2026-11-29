@@ -29,6 +29,28 @@ fn get_cursor_position(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
+// Best guess for Forever (R88h55): the original reticle divides this Y by
+// effective scale, so return the base-canvas aim position, not pointer pixels.
+#[cfg(feature = "client-wowforever")]
+fn get_cursor_center_position(state: &mut LuaState) -> LuaResult<u32> {
+    let (x, y) = {
+        let sim = borrow_state(state)?;
+        let fraction = sim
+            .cvars
+            .get("CursorCenteredYPos")
+            .and_then(|value| value.parse::<f64>().ok())
+            .filter(|value| value.is_finite())
+            .ok_or_else(|| rilua::runtime_error("CursorCenteredYPos must be numeric"))?;
+        (
+            f64::from(sim.screen_width) / 2.0,
+            f64::from(sim.screen_height) * fraction,
+        )
+    };
+    state.push(Val::Num(x));
+    state.push(Val::Num(y));
+    Ok(2)
+}
+
 fn set_cursor_position(state: &mut LuaState) -> LuaResult<u32> {
     let x = read_cursor_coordinate(state, 1)?;
     let y = read_cursor_coordinate(state, 2)?;
@@ -123,6 +145,8 @@ pub(crate) fn update_screen_registration(env: &WowLuaEnv, is_glue: bool) -> crat
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetCursorPosition", get_cursor_position)?;
+    #[cfg(feature = "client-wowforever")]
+    LuaApiMut::register_function(lua, "GetCursorCenterPosition", get_cursor_center_position)?;
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "SetCursorPosition", set_cursor_position)?;
     }

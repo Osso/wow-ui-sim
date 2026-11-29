@@ -65,7 +65,8 @@ mod selected_game_ui;
 #[test]
 fn selected_minimap_diel_indicator_tracks_daylight_transitions() {
     let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_Minimap"]);
-    env.exec(r#"
+    env.exec(
+        r#"
         local background = assert(MinimapCluster.DielFrame.Background)
         assert(not C_DateAndTime.IsDayTime())
         assert(background:GetAtlas() == 'UI-HUD-Minimap-NightCycle')
@@ -76,7 +77,37 @@ fn selected_minimap_diel_indicator_tracks_daylight_transitions() {
         assert(not C_DateAndTime.IsDayTime())
         assert(background:GetAtlas() == 'UI-HUD-Minimap-NightCycle')
         assert(not pcall(A_Admin.SetDayTime, 1))
+    "#,
+    )
+    .unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn selected_gamepad_reticle_tracks_canvas_center() {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_Gamepad"]);
+    env.exec(r#"
+        A_Admin.SetUsingGamepad(true)
+        A_Admin.FireEvent('INPUT_DEVICE_INTERFACE_TRANSITION', Enum.InputDeviceInterfaceType.Gamepad, Enum.InputDeviceInterfaceType.Mkb)
+        assert(GamepadReticle:IsShown(), 'gamepad transition must show the original reticle')
+        assert(GamepadReticle:IsEventRegistered('DISPLAY_SIZE_CHANGED'))
     "#).unwrap();
+    for (width, height, fraction) in [(1024.0, 768.0, 0.25), (1600.0, 900.0, 0.75)] {
+        env.exec(&format!("SetCVar('CursorCenteredYPos', '{fraction}')"))
+            .unwrap();
+        env.set_screen_size(width, height);
+        env.exec(&format!(
+            r#"
+            local x, y = GetCursorCenterPosition()
+            assert(x == {width}/2 and y == {height}*{fraction}, 'configured aim center')
+            local point, relative, relativePoint, dx, dy = GamepadReticle:GetPoint()
+            assert(point == 'CENTER' and relative == UIParent and relativePoint == 'BOTTOM')
+            assert(dx == 0 and math.abs(dy * GamepadReticle:GetEffectiveScale() - y) < 0.01,
+                'original reticle must update its anchor on display resize')
+        "#
+        ))
+        .unwrap();
+    }
 }
 
 #[cfg(feature = "client-wowforever")]
