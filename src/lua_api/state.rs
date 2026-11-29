@@ -207,6 +207,8 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             legacy_sound_drivers: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            guild_bank_logs: Default::default(),
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             global_observations: Default::default(),
             system_chat_log: Vec::new(),
             addon_message_prefixes: Default::default(),

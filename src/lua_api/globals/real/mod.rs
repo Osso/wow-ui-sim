@@ -98,6 +98,8 @@ pub mod glyph_state;
 pub mod gossip_probes;
 pub(crate) mod group_role_counts;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod guild_bank_logs;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod guild_invites;
 pub mod guild_logo;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

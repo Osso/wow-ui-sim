@@ -1845,9 +1845,7 @@ GetGameMessageInfo # not-yet
 GetGraphicsAPIs # not-yet: temporary Lua workaround
 GetGraphicsCVarValueForQualityLevel # not-yet
 GetGuildBankBonusDepositMoney # not-yet
-GetGuildBankMoneyTransaction # not-yet
 GetGuildBankTabPermissions # not-yet
-GetGuildBankTransaction # not-yet
 GetGuildCharterCost # not-yet
 GetGuildMemberRecipes # not-yet
 GetGuildNewsFilters # not-yet
@@ -1917,8 +1915,6 @@ GetNumDungeonForRandomSlot # not-yet
 GetNumFlexRaidDungeons # not-yet
 GetNumFlyouts # not-yet
 GetNumGroupChannels # not-yet
-GetNumGuildBankMoneyTransactions # not-yet
-GetNumGuildBankTransactions # not-yet
 GetNumGuildRewards # not-yet
 GetNumGuildTradeSkill # not-yet
 GetNumModifiedClickActions # not-yet
@@ -2135,8 +2131,6 @@ PreloadMovie # not-yet
 PrevView # intentionally-unsupported: 3D camera/model
 ProcessExceptionClient # not-yet
 ProcessQuestLogRewardFactions # not-yet
-QueryGuildBankLog # not-yet
-QueryGuildBankText # not-yet
 QuestChooseRewardError # not-yet
 QuestFlagsPVP # not-yet
 QuestGetAutoAccept # not-yet
