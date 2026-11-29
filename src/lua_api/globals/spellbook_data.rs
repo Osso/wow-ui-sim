@@ -141,12 +141,7 @@ static MINING_SPELLS: &[SpellBookEntry] = &[
 #[cfg(feature = "client-retail")]
 static BLACKSMITHING_SPELLS: &[SpellBookEntry] = &[spell(2018)];
 #[cfg(feature = "client-retail")]
-static MINING_SPELLS: &[SpellBookEntry] = &[
-    spell(2575),
-    spell(2656),
-    passive(2576),
-    spell(2657),
-];
+static MINING_SPELLS: &[SpellBookEntry] = &[spell(2575), spell(2656), passive(2576), spell(2657)];
 
 /// All skill lines for a Protection Paladin, in WoW skill line index order.
 /// Index 1 = General, 2 = Class, 3 = MainSpec (Protection), 4+ = OffSpecs.

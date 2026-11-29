@@ -31,7 +31,7 @@ pub(super) fn register_player_info_surface(state: &mut LuaState) -> LuaResult<()
         state,
         ns,
         "CanPlayerUseMountEquipment",
-        crate::c_api::collections_availability::can_player_use_mount_equipment,
+        can_player_use_mount_equipment,
     )?;
     table_set_rust_fn_static(state, ns, "GetDisplayID", get_display_id)?;
     table_set_rust_fn_static(state, ns, "GetNativeDisplayID", get_native_display_id)?;
@@ -122,6 +122,10 @@ fn get_content_difficulty_creature(state: &mut LuaState) -> LuaResult<u32> {
     let _ = state;
     state.push(Val::Num(RELATIVE_CONTENT_DIFFICULTY_EQUAL));
     Ok(1)
+}
+
+fn can_player_use_mount_equipment(state: &mut LuaState) -> LuaResult<u32> {
+    crate::c_api::collections_availability::can_player_use_mount_equipment(state)
 }
 
 fn get_player_mythic_plus_rating_summary(state: &mut LuaState) -> LuaResult<u32> {

@@ -89,13 +89,15 @@ impl SimState {
             (2808, "Preyhunter's Journey", "prey", 4000, 4),
         ] {
             let data = scenario_journey(id, name, kit, threshold, level);
-            let levels = (1..=data.max_level).map(|rank| RenownLevelInfo {
-                faction_id: id,
-                level: rank,
-                locked: rank > level,
-                is_milestone: false,
-                is_capstone: rank == data.max_level,
-            }).collect();
+            let levels = (1..=data.max_level)
+                .map(|rank| RenownLevelInfo {
+                    faction_id: id,
+                    level: rank,
+                    locked: rank > level,
+                    is_milestone: false,
+                    is_capstone: rank == data.max_level,
+                })
+                .collect();
             self.major_faction_renown_levels.insert(id, levels);
             self.major_factions.insert(id, data);
         }
@@ -209,8 +211,10 @@ impl SimState {
     #[cfg(feature = "client-retail")]
     fn seed_scenario_raid_finder(&mut self) {
         self.lfd_dungeons.retain(|row| row.max_players <= 5);
-        let source = include_str!("../../../data/db2/retail-12.1.5.70688/raid-finder-seed-source.tsv");
-        self.lfd_dungeons.extend(source.lines().skip(1).map(scenario_raid));
+        let source =
+            include_str!("../../../data/db2/retail-12.1.5.70688/raid-finder-seed-source.tsv");
+        self.lfd_dungeons
+            .extend(source.lines().skip(1).map(scenario_raid));
     }
 
     #[cfg(feature = "client-retail")]
@@ -384,7 +388,13 @@ fn faction(
 }
 
 #[cfg(feature = "client-retail")]
-fn scenario_journey(id: i64, name: &str, kit: &str, threshold: i32, level: i32) -> MajorFactionData {
+fn scenario_journey(
+    id: i64,
+    name: &str,
+    kit: &str,
+    threshold: i32,
+    level: i32,
+) -> MajorFactionData {
     // INFERRED: the original Journeys consumer categorizes Delves and Prey as
     // Encounters. DB2 identifies their renown currencies and 10-level caps.
     MajorFactionData {

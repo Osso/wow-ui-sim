@@ -631,7 +631,7 @@ pub(crate) fn unit_name_for(state: &mut LuaState, unit: &str) -> LuaResult<Strin
         let st = borrow_state(state)?;
         match unit {
             "player" | "pet" | "vehicle" => st.player.name.clone(),
-            "npc" => st.active_merchant_npc().map(|npc| npc.name.clone()).unwrap_or_else(|| "Unknown".into()),
+            "npc" => st.merchant_npc_name(),
             "questnpc" => {
                 if st.gossip.active {
                     QUEST_NPC_NAME.to_string()
