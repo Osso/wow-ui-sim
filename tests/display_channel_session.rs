@@ -19,13 +19,14 @@ const CASE: &str = r#"
     ChannelUnban('SimulationAlpha','Bob')
     ChannelInvite('SimulationAlpha','Bob')
     assert(GetNumChannelMembers()==3)
-    local chat=DEFAULT_CHAT_FRAME
-    local messages=chat:GetNumMessages()
+    local notices={}
+    EventRegistry:RegisterFrameEventAndCallback('CHAT_MSG_CHANNEL_NOTICE_USER', function(_, reason, player, language, channel)
+        notices[#notices+1]={reason=reason,channel=channel}
+    end)
     SlashCmdList.CHAT_ANNOUNCE('SimulationAlpha')
-    assert(chat:GetNumMessages()>messages)
-    local off=chat:GetMessageInfo(chat:GetNumMessages())
+    assert(#notices==1 and notices[1].reason=='ANNOUNCEMENTS_OFF' and notices[1].channel==alpha..'. SimulationAlpha')
     SlashCmdList.CHAT_ANNOUNCE('SimulationAlpha')
-    assert(chat:GetMessageInfo(chat:GetNumMessages())~=off)
+    assert(#notices==2 and notices[2].reason=='ANNOUNCEMENTS_ON' and notices[2].channel==alpha..'. SimulationAlpha')
     SetChannelOwner('SimulationAlpha','Alice')
     assert(not IsDisplayChannelOwner() and not IsDisplayChannelModerator())
     SetSelectedDisplayChannel(beta)

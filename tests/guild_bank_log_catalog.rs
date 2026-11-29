@@ -1,6 +1,7 @@
 #![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
-use crate::common::panel_fixtures::setup_env;
+use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::{screen::ScreenKind, startup::fire_startup_events_for_screen};
 
 const CASE: &str = r#"
     A_Admin.SetGuildInfo('Vault Keepers','Banker',12)
@@ -37,6 +38,10 @@ const CASE: &str = r#"
 
 #[test]
 fn guild_bank_history_and_text_drive_original_tabs() {
-    let env = setup_env();
+    let env = WowLuaEnv::new().unwrap();
+    crate::common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    fire_startup_events_for_screen(&env, ScreenKind::Game);
     env.exec(CASE).unwrap();
 }

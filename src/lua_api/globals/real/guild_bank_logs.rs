@@ -1,4 +1,5 @@
 //! Supplied guild bank item and money transaction history.
+use crate::lua_api::globals::admin_interactions::player_interaction_type;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, table_get_static};
 use crate::lua_bridge::{FromStack, TableBuilder};
@@ -140,14 +141,19 @@ fn viewable_tab(state: &LuaState, tab: u32) -> LuaResult<bool> {
     let row = tab
         .checked_sub(1)
         .and_then(|index| sim.guild_bank_tabs.get(index as usize));
-    Ok(sim.guild_bank_frame_open && row.is_some_and(|row| row.is_viewable))
+    Ok(guild_bank_open(&sim) && row.is_some_and(|row| row.is_viewable))
+}
+
+fn guild_bank_open(sim: &crate::lua_api::SimState) -> bool {
+    let banker = player_interaction_type("GuildBanker");
+    sim.active_player_interactions.contains(&banker)
 }
 
 fn query_log(state: &mut LuaState) -> LuaResult<u32> {
     let tab = u32::from_stack(state, 1)?;
     let max_tabs = table_get_static(state, Val::Table(state.global), "MAX_GUILDBANK_TABS");
     let money_tab = matches!(max_tabs, Val::Num(max) if f64::from(tab) == max + 1.0);
-    let open = borrow_state(state)?.guild_bank_frame_open;
+    let open = guild_bank_open(&*borrow_state(state)?);
     if (money_tab && open) || viewable_tab(state, tab)? {
         dispatch_event_now(state, "GUILDBANKLOG_UPDATE", &[])?;
     }

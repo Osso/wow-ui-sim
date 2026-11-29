@@ -46,7 +46,7 @@ fn supplied_unit_presentation_feeds_phase_consumer() {
 #[cfg(feature = "client-retail")]
 #[test]
 fn supplied_quest_ranges_drive_difficulty_color() {
-    with_blizzard_addon_closure(&["Blizzard_FrameXMLUtil"], &[], |env, loaded| {
+    with_blizzard_addon_closure(&["Blizzard_FrameXMLBase", "Blizzard_FrameXMLUtil"], &[], |env, loaded| {
         assert!(loaded.iter().any(|name| name == "Blizzard_FrameXMLUtil"));
         env.exec(DIFFICULTY_CASE).unwrap();
     });
