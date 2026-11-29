@@ -164,3 +164,40 @@ fn party_challenge_query_tracks_run_lifecycle() {
         assert(C_PartyInfo.IsChallengeModeActive() == false)
     "#).unwrap();
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_keystone_selection_preserves_bag_and_projects_two_maps() {
+    let env = WowLuaEnv::new().unwrap();
+    for (slot, item, map, selector, level, affix) in [
+        (3, 180653, 2, 960, 2, 6),
+        (4, 158923, 56, 961, 4, 7),
+    ] {
+        let mut metadata = wow_ui_sim::items::get_item(item).unwrap().clone();
+        metadata.item_class = Some(5);
+        metadata.item_subclass = Some(1);
+        env.state().borrow_mut().item_overrides.insert(item, metadata);
+        env.exec(&format!(r#"
+            A_Admin.ClearBags()
+            A_Admin.AddBagItem(0,{slot},{item},1)
+            A_Admin.SetChallengeModeMapInfo({map}, {{name='Map',id={map},timeLimit=1800,texture=0,backgroundTexture=0,mapID={selector}}})
+            A_Admin.SetKeystoneItemInfo(0,{slot},{item},{selector},{map},{level},{affix},0)
+            assert(C_ChallengeMode.CanUseKeystoneInCurrentMap({{bagID=0,slotIndex={slot}}}))
+            assert(not C_ChallengeMode.HasSlottedKeystone())
+            C_Container.PickupContainerItem(0,{slot})
+            C_ChallengeMode.SlotKeystone()
+            assert(C_ChallengeMode.HasSlottedKeystone())
+            local map, affixes, level = C_ChallengeMode.GetSlottedKeystoneInfo()
+            assert(map == {map} and level == {level} and affixes[1] == {affix})
+            assert(C_Container.GetContainerItemInfo(0,{slot}).itemID == {item})
+            C_ChallengeMode.CloseKeystoneFrame()
+            C_ChallengeMode.ClearKeystone()
+            assert(not C_ChallengeMode.HasSlottedKeystone())
+            assert(not C_ChallengeMode.RemoveKeystone())
+            C_Container.PickupContainerItem(0,{slot})
+            C_ChallengeMode.SlotKeystone()
+            assert(C_ChallengeMode.RemoveKeystone())
+            assert(select('#',C_ChallengeMode.GetSlottedKeystoneInfo()) == 0)
+        "#)).unwrap();
+    }
+}

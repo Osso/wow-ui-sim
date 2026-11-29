@@ -94,8 +94,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         register_power_level_handler(state, namespace)?;
         table_set_rust_fn_static(state, namespace, "GetOverallDungeonScore", overall_score)?;
     }
-    if ACTIVE == ClientProfile::Retail {
-        register_retail_keystone_handlers(state, namespace)?;
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        register_keystone_handlers(state, namespace)?;
     }
     Ok(())
 }
@@ -112,7 +112,8 @@ fn register_power_level_handler(
     )
 }
 
-fn register_retail_keystone_handlers(
+// Forever ChallengeModeInfoDocumentation.lua:11,26,30,211,264,291,314.
+fn register_keystone_handlers(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
@@ -144,7 +145,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     } else {
         builder
     };
-    if ACTIVE == ClientProfile::Retail {
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         builder.set_function("SetKeystoneItemInfo", set_keystone_item_info)
     } else {
         Ok(builder)
@@ -351,6 +352,9 @@ fn clear_and_validate_cursor_keystone(
     item_id: u32,
     location: KeystoneLocation,
 ) -> LuaResult<bool> {
+    if ACTIVE == ClientProfile::WowForever {
+        return validate_forever_cursor_key(state, item_id, location);
+    }
     crate::lua_api::globals::real::cursor_model::clear_retaining_equip_lock(state)?;
     let sim = borrow_state(state)?;
     if !keystone_context_available(&sim) || sim.item_info(item_id).is_none() {
@@ -367,6 +371,35 @@ fn clear_and_validate_cursor_keystone(
     // SIMULATOR GAP (R88o.2 q2): code 1013 is verified, but its native
     // publication route and exact text are unknown; do not emit guessed text.
     Ok(false)
+}
+
+/// Forever's legacy bag pickup removes the held item. A successful slot request
+/// returns that exact bag copy before retaining the selection lock.
+fn validate_forever_cursor_key(
+    state: &mut LuaState,
+    item_id: u32,
+    location: KeystoneLocation,
+) -> LuaResult<bool> {
+    let mut sim = borrow_state_mut(state)?;
+    let valid = keystone_context_available(&sim)
+        && item_id_is_keystone(&sim, item_id)
+        && keystone_matches_current_map(&sim, location, item_id);
+    if !valid {
+        return Ok(false);
+    }
+    let KeystoneLocation::Bag(bag, slot) = location else {
+        return Ok(false);
+    };
+    if sim.bag_items.contains_key(&(bag, slot)) {
+        return Ok(false);
+    }
+    let Some(item) = crate::c_api::container_inventory::read_cursor_bag_item(&sim) else {
+        return Ok(false);
+    };
+    sim.bag_items.insert((bag, slot), item);
+    drop(sim);
+    crate::lua_api::globals::real::cursor_model::clear_retaining_equip_lock(state)?;
+    Ok(true)
 }
 
 fn keystone_context_available(sim: &crate::lua_api::SimState) -> bool {
@@ -392,6 +425,13 @@ fn keystone_matches_current_map(
         })
         // VERIFIED (R88o.2 q2): an absent modifier uses lookup key zero.
         .map_or(UNSPECIFIED_CHALLENGE_MODE_ID, |(_, value)| *value);
+    if ACTIVE == ClientProfile::WowForever {
+        return sim
+            .challenge_run
+            .maps
+            .get(&(challenge_id as i32))
+            .is_some_and(|map| Some(map.map_id as u32) == sim.keystone.current_map_selector);
+    }
     let maps = sim_data::map_challenge_modes::MAPS;
     maps.binary_search_by_key(&challenge_id, |row| row.0)
         .ok()

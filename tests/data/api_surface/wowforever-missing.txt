@@ -67,21 +67,14 @@ C_CatalogShop.OpenCatalogShopInteractionFromShop # not-yet: temporary Lua workar
 C_CatalogShop.RefreshRefundableDecors # not-yet
 C_CatalogShop.ShouldShowHousingWarning # not-yet: temporary Lua workaround
 C_CatalogShop.StartHousingVCPurchaseConfirmation # not-yet
-C_ChallengeMode.CanUseKeystoneInCurrentMap # not-yet
-C_ChallengeMode.ClearKeystone # not-yet
-C_ChallengeMode.CloseKeystoneFrame # not-yet
 C_ChallengeMode.GetDungeonScoreRarityColor # not-yet
 C_ChallengeMode.GetGuildLeaders # not-yet
 C_ChallengeMode.GetKeystoneLevelRarityColor # not-yet
 C_ChallengeMode.GetMapScoreInfo # not-yet
-C_ChallengeMode.GetSlottedKeystoneInfo # not-yet
 C_ChallengeMode.GetSpecificDungeonOverallScoreRarityColor # not-yet
 C_ChallengeMode.GetSpecificDungeonScoreRarityColor # not-yet
-C_ChallengeMode.HasSlottedKeystone # not-yet
 C_ChallengeMode.IsChallengeModeResettable # not-yet
-C_ChallengeMode.RemoveKeystone # not-yet
 C_ChallengeMode.Reset # not-yet
-C_ChallengeMode.SlotKeystone # not-yet
 C_ChallengeMode.StartChallengeMode # not-yet
 C_ChatInfo.GetChannelRosterInfo # not-yet
 C_ChatInfo.GetChatLineSenderGUID # not-yet
