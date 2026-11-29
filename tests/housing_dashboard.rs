@@ -615,3 +615,36 @@ fn plot_pin_is_hit_testable_at_screen_position() {
     }
 }
 }
+
+const ONE_NEIGHBORHOOD: &str = r#"
+A_Admin.SetHouseFinderNeighborhoods({{
+    neighborhoodGUID = "neighborhood-amber-vale", neighborhoodName = "Amber Vale",
+    neighborhoodType = Enum.NeighborhoodType.Public,
+    neighborhoodOwnerType = Enum.NeighborhoodOwnerType.None,
+    suggestionReason = Enum.HouseFinderSuggestionReason.None,
+    uiMapID = 41, textureSuffix = "elwynn", factionMatches = true, plots = {},
+}})
+"#;
+
+post_wrath_ui_fixture! {
+#[test]
+fn house_finder_empty_and_single_neighborhood() {
+    let env = setup_env();
+    env.exec("A_Admin.SetHouseFinderNeighborhoods({}); C_Housing.StartTutorial()").unwrap();
+    env.process_timers().unwrap();
+    env.exec(r#"
+        assert(not HouseFinderFrame.NeighborhoodListFrame.LoadingSpinnerList:IsShown())
+        assert(not HouseFinderFrame.LoadingSpinnerMap:IsShown())
+        assert(not HouseFinderFrame.HouseFinderMapCanvasFrame:IsShown())
+    "#).unwrap();
+    env.exec(ONE_NEIGHBORHOOD).unwrap();
+    env.exec("HouseFinderFrame.NeighborhoodListFrame.RefreshButton:Click()").unwrap();
+    env.process_timers().unwrap();
+    process_pending_timers(&env);
+    env.exec(r#"
+        assert(HouseFinderFrame.selectedNeighborhoodButton.neighborhoodInfo.neighborhoodName == "Amber Vale")
+        assert(HouseFinderFrame.HouseFinderMapCanvasFrame:IsShown())
+        assert(not HouseFinderFrame.LoadingSpinnerMap:IsShown())
+    "#).unwrap();
+}
+}
