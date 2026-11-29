@@ -78,3 +78,33 @@ fn original_voice_toggle_buttons_follow_supplied_login_state() {
         },
     );
 }
+
+#[test]
+fn original_voice_mute_controls_toggle_model() {
+    assert_voice_addon_selected();
+    with_blizzard_addon_startup_shape(
+        &["Blizzard_SharedXML", "Blizzard_ChatFrame"],
+        &[],
+        |env, _| {
+            env.exec(
+                r#"
+            C_VoiceChat.SetMuted(false)
+            VoiceChat_ToggleMutedFromUserAction()
+            assert(C_VoiceChat.IsMuted())
+            VoiceChat_ToggleMutedFromUserAction()
+            assert(not C_VoiceChat.IsMuted())
+            C_VoiceChat.SetMuted(true)
+            assert(C_VoiceChat.IsMuted())
+            C_VoiceChat.SetDeafened(false)
+            VoiceChat_ToggleDeafenedFromUserAction()
+            assert(C_VoiceChat.IsDeafened())
+            VoiceChat_ToggleDeafenedFromUserAction()
+            assert(not C_VoiceChat.IsDeafened())
+            C_VoiceChat.SetDeafened(true)
+            assert(C_VoiceChat.IsDeafened())
+        "#,
+            )
+            .unwrap();
+        },
+    );
+}

@@ -168,3 +168,34 @@ fn device_queries_match_documented_shape() {
         .unwrap();
     assert_eq!((arity, is_nil), (1, true));
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const VOICE_SETTINGS_ROUND_TRIP: &str = r#"
+    local function switch(variable, first, second)
+        local setting = assert(Settings.GetSetting('PROXY_VOICE_' .. variable))
+        setting:SetValue(first, true)
+        assert(setting:GetValue() == first, variable)
+        setting:SetValue(second, true)
+        assert(setting:GetValue() == second, variable)
+    end
+    switch('INPUT_VOLUME', 25, 75)
+    switch('SENSITIVITY', 22, 81)
+    switch('CHAT_MODE', Enum.CommunicationMode.OpenMic, Enum.CommunicationMode.PushToTalk)
+    switch('INPUT_DEVICE', 'mic-2', 'mic-1')
+    switch('OUTPUT_DEVICE', 'speaker-2', 'speaker-1')
+"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_voice_settings_round_trip() {
+    let input = vec![
+        device("mic-1", "Desktop", true, true),
+        device("mic-2", "USB", false, false),
+    ];
+    let output = vec![
+        device("speaker-1", "Headphones", true, true),
+        device("speaker-2", "Speakers", false, false),
+    ];
+    let env = initialized_audio_env(Some(output), Some(input));
+    env.exec(VOICE_SETTINGS_ROUND_TRIP).unwrap();
+}
