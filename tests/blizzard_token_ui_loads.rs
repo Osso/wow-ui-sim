@@ -166,12 +166,16 @@ const FOREVER_CURRENCY_LIST: &str = r#"
             assert(C.GetBackpackCurrencyInfo(1).currencyTypesID == id)
             C.SetCurrencyBackpackByID(id, false)
             assert(C.GetBackpackCurrencyInfo(1) == nil)
-            for _, unused in ipairs({true, false}) do
-                C.SetCurrencyUnused(index, unused)
-                TokenFrame:Update()
-                assert(C.GetCurrencyListInfo(index).isTypeUnused == unused)
-                assert(TokenFrame.ScrollBox:GetDataProvider():Find(index).isTypeUnused == unused)
-            end
+            C.SetCurrencyUnused(index, true)
+            TokenFrame:Update()
+            local moved = assert(find(id))
+            assert(moved ~= index and C.GetCurrencyListInfo(moved).isTypeUnused)
+            assert(C.GetCurrencyListInfo(moved - 1).name == 'Unused')
+            assert(TokenFrame.ScrollBox:GetDataProvider():Find(moved).isTypeUnused)
+            C.SetCurrencyUnused(moved, false)
+            TokenFrame:Update()
+            assert(find(id) == index and not C.GetCurrencyListInfo(index).isTypeUnused)
+            assert(not TokenFrame.ScrollBox:GetDataProvider():Find(index).isTypeUnused)
         end
     "#;
 

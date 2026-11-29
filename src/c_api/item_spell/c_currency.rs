@@ -609,6 +609,8 @@ fn set_currency_unused(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     if let Some(info) = sim.currency_info.get_mut(&entry.currency_id) {
         info.is_type_unused = unused;
+        #[cfg(feature = "client-wowforever")]
+        sim.currency_list.set_unused(entry.currency_id, unused);
     }
     Ok(0)
 }

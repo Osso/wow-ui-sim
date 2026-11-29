@@ -31,6 +31,8 @@ pub struct CurrencyListState {
     collapsed_headers: HashSet<i32>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     watched_overrides: HashMap<i32, bool>,
+    #[cfg(feature = "client-wowforever")]
+    unused_currencies: HashSet<i32>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     filter: i32,
     pub server_enabled: bool,
@@ -57,6 +59,8 @@ impl Default for CurrencyListState {
             collapsed_headers: HashSet::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             watched_overrides: HashMap::new(),
+            #[cfg(feature = "client-wowforever")]
+            unused_currencies: HashSet::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             filter: 1,
             server_enabled: false,
@@ -171,7 +175,34 @@ impl CurrencyListState {
                 entry,
             ));
         }
+        #[cfg(feature = "client-wowforever")]
+        let rows = self.relocate_unused(rows);
         rows
+    }
+
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) fn set_unused(&mut self, currency_id: i32, unused: bool) {
+        if unused {
+            self.unused_currencies.insert(currency_id);
+        } else {
+            self.unused_currencies.remove(&currency_id);
+        }
+    }
+
+    #[cfg(feature = "client-wowforever")]
+    fn relocate_unused(&self, rows: Vec<CurrencyListRow>) -> Vec<CurrencyListRow> {
+        let (mut active, mut unused): (Vec<_>, Vec<_>) = rows.into_iter().partition(|(_, row)| {
+            row.is_header || !self.unused_currencies.contains(&row.currency_id)
+        });
+        if unused.is_empty() {
+            return active;
+        }
+        active.push((i32::MAX, currency_data::header("Unused")));
+        for (_, row) in &mut unused {
+            row.depth = 1;
+        }
+        active.extend(unused);
+        active
     }
 
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
