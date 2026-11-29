@@ -4357,3 +4357,7 @@ Updated the [VAS system page](systems/store-secure-vas.md) with R88al. **VERIFIE
 ## [2026-11-26] implementation | Round 7 keystone consumer
 
 Updated the [Lua API system page](systems/lua-api.md#selected-keystone-info), [Round 7 contract](../specs/tooltip-r7-getters.md), and [ChallengeMode admin API](../admin-api/challenge-mode.md). The Retail original-event test now covers two selected keystones, their visible map/level/affix rows, supplied scaling percentages, and removal. **INFERRED (R88g9 (native evidence pending)):** selected modifier mapping and native power-level scaling remain separate from the simulator's explicit host inputs.
+
+## [2026-11-29] investigation | Forever Camelot catalogs
+
+Added [catalog evidence and model policy](investigations/forever-camelot-catalogs.md) and the [contract](../specs/forever-camelot-catalogs.md).

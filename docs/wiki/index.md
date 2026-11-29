@@ -1,3 +1,7 @@
+## [2026-11-29] investigation | Forever Camelot catalogs
+
+[Forever Camelot catalog isolation](investigations/forever-camelot-catalogs.md) records exact 70707 trait, specialization, challenge, reward, item and default-map data, plus inferred progression and Westfall scenario policy.
+
 ## [2026-11-29] investigation | Bag title occlusion and Edit Mode grid
 
 [Rendering pipeline](systems/rendering-pipeline.md#deferred-text-and-nested-wrappers) records group-level sorting and the intentional translucent dialog.
