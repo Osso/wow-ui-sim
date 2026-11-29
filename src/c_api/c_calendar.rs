@@ -1,4 +1,5 @@
 //! Host-supplied Calendar day records and synthetic event-index relations.
+mod attendance;
 pub(crate) mod civil;
 mod club;
 mod club_event_queries;
@@ -202,6 +203,7 @@ fn register_modeled_calendar_surface(state: &mut LuaState) -> LuaResult<()> {
     context_policy::register(state, namespace)?;
     context_reads::register(state, namespace)?;
     context_actions::register(state, namespace)?;
+    attendance::register(state, namespace)?;
     event_submission::register(state, namespace)?;
     create_event::register(state, namespace)?;
     register_editable_surface(state, namespace)?;

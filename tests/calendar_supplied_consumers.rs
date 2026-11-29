@@ -115,3 +115,36 @@ fn calendar_invite_sort_button_reorders_supplied_rows() {
         assert(C_Calendar.EventGetInvite(1).name == 'Zora')
     "#).unwrap();
 }
+
+#[test]
+fn calendar_original_context_callbacks_update_selected_attendance() {
+    let env = load_full_game_ui();
+    load_calendar_addon(&env);
+    env.exec(r#"
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_Calendar'))
+        local C = C_Calendar
+        local S = Enum.CalendarStatus
+        A_Admin.SetCalendarDayEventRows(0,15,[[ [
+            {"eventId":"701","title":"Raid","calendarType":"PLAYER","inviteType":0,"inviteStatus":0},
+            {"eventId":"702","title":"Guild raid","calendarType":"GUILD_EVENT","inviteType":1,"inviteStatus":7}
+        ] ]])
+        local function status(i) return C.GetDayEvent(0,15,i).inviteStatus end
+        C.ContextMenuSelectEvent(0,15,1)
+        CalendarDayContextMenu_AcceptInvite(); assert(status(1)==S.Available and status(2)==S.NotSignedup)
+        CalendarDayContextMenu_TentativeInvite(); assert(status(1)==S.Tentative)
+        CalendarDayContextMenu_DeclineInvite(); assert(status(1)==S.Declined)
+        C.ContextMenuSelectEvent(0,15,2)
+        CalendarDayContextMenu_SignUp(); assert(status(2)==S.Signedup)
+        assert(not C.IsEventOpen()); assert(C.OpenEvent(0,15,1)); assert(C.IsEventOpen())
+        C.EventAvailable(); assert(status(1)==S.Available)
+        C.EventTentative(); assert(status(1)==S.Tentative)
+        C.EventDecline(); assert(status(1)==S.Declined)
+        C.CloseEvent(); assert(not C.IsEventOpen())
+        assert(C.OpenEvent(0,15,2)); C.EventTentative(); assert(status(2)==S.Tentative)
+        C.EventSignUp(); assert(status(2)==S.Signedup)
+        C.ContextMenuSelectEvent(0,15,1); CalendarDayContextMenu_RemoveInvite()
+        assert(C.GetNumDayEvents(0,15)==1 and status(1)==S.Signedup)
+        C.ContextMenuSelectEvent(0,15,1); CalendarDayContextMenu_RemoveInvite()
+        assert(C.GetNumDayEvents(0,15)==0)
+    "#).unwrap();
+}

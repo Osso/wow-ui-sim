@@ -50,23 +50,13 @@ C_BlizzCon2026.SetExperience # not-yet
 C_Calendar.AreNamesReady # not-yet: temporary Lua workaround
 C_Calendar.CanAddEvent # not-yet: temporary Lua workaround
 C_Calendar.CanSendInvite # not-yet: temporary Lua workaround
-C_Calendar.ContextMenuEventSignUp # not-yet
-C_Calendar.ContextMenuInviteAvailable # not-yet
-C_Calendar.ContextMenuInviteDecline # not-yet
-C_Calendar.ContextMenuInviteRemove # not-yet
-C_Calendar.ContextMenuInviteTentative # not-yet
-C_Calendar.EventAvailable # not-yet
-C_Calendar.EventDecline # not-yet
 C_Calendar.EventInvite # not-yet
-C_Calendar.EventSignUp # not-yet
-C_Calendar.EventTentative # not-yet
 C_Calendar.GetDefaultGuildFilter # not-yet: temporary Lua workaround
 C_Calendar.GetEventInfo # not-yet
 C_Calendar.GetGuildEventInfo # not-yet
 C_Calendar.GetMaxCreateDate # not-yet: temporary Lua workaround
 C_Calendar.GetMinDate # not-yet: temporary Lua workaround
 C_Calendar.GetNumGuildEvents # not-yet: temporary Lua workaround
-C_Calendar.IsEventOpen # not-yet
 C_Calendar.MassInviteCommunity # not-yet
 C_Calendar.MassInviteGuild # not-yet
 C_Calendar.OpenCalendar # not-yet: temporary Lua workaround

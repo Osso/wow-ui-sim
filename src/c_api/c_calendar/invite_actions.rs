@@ -26,7 +26,8 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         builder
             .set_function("SetCalendarEventInvites", supply_invites)?
-            .set_function("SetCalendarActionPending", supply_pending)
+            .set_function("SetCalendarActionPending", supply_pending)?
+            .set_function("SetCalendarDayEventRows", super::attendance::supply_rows)
     } else {
         Ok(builder)
     }
