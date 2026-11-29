@@ -252,7 +252,8 @@ fn ordinary_frame_and_region_parenting_remains_independent() {
         texture:SetParent(right)
         assert(frame:GetParent() == right and texture:GetParent() == right)
         frame:SetParent(right)
-        assert(right:GetNumChildren() == 2) -- its animation group plus the frame
+        assert(right:GetNumChildren() == 1 and right:GetChildren() == frame)
+        assert(right:GetAnimationGroups() == new) -- separate SimpleAnimGroup enumeration
         frame:SetParent(nil)
         texture:SetParent(nil)
         assert(frame:GetParent() == nil and texture:GetParent() == nil)
