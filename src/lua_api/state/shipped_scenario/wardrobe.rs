@@ -3,6 +3,7 @@ use super::*;
 use crate::c_api::c_transmog_sets::{
     TransmogSetInfo, TransmogSetItemInfo, TransmogSetPrimaryAppearanceInfo,
 };
+use crate::lua_api::state_types::TransmogAppearance;
 
 // (source ID, visual ID, item ID, inventory type, modifier, source type, subclass, icon, primary).
 type Source = (i32, i32, i32, i32, i32, i32, i32, i64, bool);
