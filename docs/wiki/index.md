@@ -1,3 +1,7 @@
+## [2026-11-29] implementation | Minimap radius, threat palette and store visibility
+
+INFERRED: [minimap view radius](../specs/minimap-filter-default.md#supplied-view-radius-inferred) and [threat status palette](../admin-api/combat.md#a_adminsetthreatstatuscolorstatus-red-green-blue) are host observations; the [StorePublic notification](systems/store-public-eligibility.md#public-visibility-notifications) is written by the original inbound UI. Existing scenario initial values do not establish native defaults.
+
 ## [2026-11-29] investigation | Retail money labels and inherited region keys
 
 [Layout system](systems/layout-system.md#fontstring-minimum-paint-height-and-inherited-xml-keys) records the height-4 money label and the duplicate `Title` binding repair for Delves.

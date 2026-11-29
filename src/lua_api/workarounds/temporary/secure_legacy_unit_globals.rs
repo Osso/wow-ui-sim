@@ -262,7 +262,7 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
         "UnitDetailedThreatSituation",
         ALL_PROFILES,
         ALL_PROFILES,
-        "src/lua_api/globals/real/unit_threat.rs",
+        "src/lua_api/globals/real/unit_threat.rs:106",
     ),
     unit_global(
         "UnitDistanceSquared",
@@ -1054,13 +1054,13 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
         "UnitThreatPercentageOfLead",
         ALL_PROFILES,
         ALL_PROFILES,
-        "src/lua_api/globals/real/unit_threat.rs",
+        "src/lua_api/globals/real/unit_threat.rs:151",
     ),
     unit_global(
         "UnitThreatSituation",
         ALL_PROFILES,
         ALL_PROFILES,
-        "src/lua_api/globals/real/unit_threat.rs",
+        "src/lua_api/globals/real/unit_threat.rs:127",
     ),
     unit_global(
         "UnitTokenFromGUID",

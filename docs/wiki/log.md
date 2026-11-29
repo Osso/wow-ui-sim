@@ -1,3 +1,7 @@
+## [2026-11-29] implementation | Minimap radius, threat palette and store visibility
+
+Updated the [minimap contract](../specs/minimap-filter-default.md), [combat host inputs](../admin-api/combat.md) and [StorePublic model](systems/store-public-eligibility.md). INFERRED: the original HybridMinimap and UnitFrame read supplied radius/palette observations; the store inbound interface sends visibility notifications. Native initial values and remote store effects remain unknown.
+
 ## [2026-11-29] investigation | Retail money labels and inherited region keys
 
 Updated [layout system](systems/layout-system.md#fontstring-minimum-paint-height-and-inherited-xml-keys) with original consumer evidence and R88h102 uncertainty; no native parity claim for the clipped Delves reward label.

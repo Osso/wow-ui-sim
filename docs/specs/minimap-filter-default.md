@@ -4,7 +4,7 @@ Retail `Blizzard_APIDocumentationGenerated/MinimapDocumentation.lua:136-148` dec
 
 ## Best-guess basis (best-guess, native UNKNOWN)
 
-The simulator has no minimap tracking model and reports zero tracking types. Until that model exists, Retail treats every numeric filter as shown, so `IsFilteredOut` returns false. Non-numeric arguments are rejected. Native per-filter defaults are unknown.
+Retail and Forever use the static tracking catalog and per-environment mask in `c_api::c_minimap_tracking`; legacy profiles have no supplied tracking catalog. The mask and filter queries are independent of the view radius.
 
 ## Forever static filters
 
@@ -24,4 +24,4 @@ Dynamic tracking spell effects, persistence triggers and notification timing rem
 
 ## Known gaps
 
-Retail minimap tracking state and mutation through `MinimapUtil.SetTrackingFilterByFilterID` remain unmodeled. The initialized-default query is specified in [world-map API inputs](world-map-api-inputs.md).
+Dynamic tracking spell entries and native persistence/notification timing are not established. The initialized-default query is specified in [world-map API inputs](world-map-api-inputs.md).
