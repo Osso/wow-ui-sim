@@ -13,6 +13,7 @@ impl SimState {
         self.seed_scenario_social();
         #[cfg(feature = "client-retail")]
         {
+            self.seed_scenario_endgame_level();
             self.seed_scenario_reputation();
             self.seed_scenario_bank();
             self.seed_scenario_bags();
@@ -53,6 +54,17 @@ impl SimState {
         self.world.guild_num_members = self.world.guild_members.len() as i32;
         self.clubs
             .sync_guild(self.world.guild_name.as_deref(), &self.world.guild_members);
+    }
+
+    #[cfg(feature = "client-retail")]
+    fn seed_scenario_endgame_level(&mut self) {
+        // The simulator's existing Retail GetMaxLevelForPlayerExpansion cap is 80.
+        const SCENARIO_LEVEL: i32 = 80;
+        self.player.level = SCENARIO_LEVEL;
+        self.player.effective_level = SCENARIO_LEVEL;
+        self.player.xp = 0;
+        self.player.xp_max = 0;
+        self.player_xp.is_max_level = true;
     }
 
     #[cfg(feature = "client-retail")]

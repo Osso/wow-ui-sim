@@ -228,6 +228,7 @@ mod tests {
     fn shipped_scenario_retail_catalogs() {
         assert_shipped_scenario(
             r#"
+            assert(UnitLevel('player') >= GetMaxLevelForPlayerExpansion())
             assert(C_Container.GetBagName(1) == 'Netherweave Bag')
             assert(C_Container.GetContainerItemID(1, 1) == 159)
             assert(C_Container.GetContainerItemID(1, 2) == 2840)

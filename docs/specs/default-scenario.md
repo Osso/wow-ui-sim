@@ -7,7 +7,7 @@ A normal `wow-sim` game startup supplies a populated example world before Blizza
 - [ ] Retail starts connected, with distinct Battle.net friends, character friends, guild roster and guild club identity.
 - [ ] Retail starts with faction standings, including major faction renown progress.
 - [ ] Retail starts with purchased character bank tabs containing items, named player bags, merchant stock and prices, and several inbox messages.
-- [ ] Retail starts with weekly activity and Mythic+ run history data.
+- [ ] Retail starts at the simulator's configured endgame level, with weekly activity and Mythic+ run history data.
 - [ ] WoW Forever uses the shared social and mailbox scenario only; expansion-specific Retail data is not introduced there.
 
 ## How it works
@@ -26,8 +26,10 @@ A normal `wow-sim` game startup supplies a populated example world before Blizza
 ## Known gaps (current cycle)
 
 - [ ] Merchant identity requires an NPC observation that the current `UnitName("npc")` path does not expose.
-- [ ] Secondary bag portraits require equipped bag item metadata, not only the named container records.
+- [ ] Secondary bag portraits require full equipped-item texture metadata; container and equipment IDs are supplied.
 - [ ] Friends list row text binding is a separate UI/model issue.
+- [ ] Great Vault activity rows omit `rewards` and the original consumer cannot complete its refresh.
+- [ ] Mythic+ season availability and running-instance state are not independently modeled; the endgame tab stays disabled.
 
 ## Out of scope
 
