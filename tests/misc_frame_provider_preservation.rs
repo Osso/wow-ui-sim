@@ -50,3 +50,27 @@ fn original_tracker_manager_initializes_header_and_collapse_button() {
         "#).expect("original tracker manager and header consumers");
     }
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn game_menu_new_options_badge_stays_next_to_options() {
+    let env = loaded_game_ui();
+    for (width, height) in [(1024.0, 768.0), (1600.0, 1200.0)] {
+        env.set_screen_size(width, height);
+        env.exec("GameMenuFrame_Show()").unwrap();
+        env.fire_on_update(0.016).unwrap();
+        env.exec(r#"
+            local badge = GameMenuFrame.NewOptionsFrame
+            assert(badge:IsVisible(), "original new-options badge must be shown")
+            local point, target, relative, x, y = badge:GetPointByName("BOTTOMRIGHT")
+            assert(point == "BOTTOMRIGHT" and relative == "LEFT", "original badge anchor")
+            local badgeLeft, badgeBottom, badgeWidth, badgeHeight = badge:GetScaledRect()
+            local targetLeft, targetBottom, _, targetHeight = target:GetScaledRect()
+            assert(badgeWidth > 0 and badgeWidth < 100 and badgeHeight > 0 and badgeHeight < 100,
+                "badge must fit its contents")
+            assert(math.abs(badgeLeft + badgeWidth - targetLeft - x * badge:GetEffectiveScale()) < 1)
+            assert(math.abs(badgeBottom - targetBottom - targetHeight / 2 - y * badge:GetEffectiveScale()) < 1)
+            GameMenuFrame_EscapePressed()
+        "#).unwrap();
+    }
+}
