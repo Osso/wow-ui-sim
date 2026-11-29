@@ -25,6 +25,7 @@ pub(super) fn set_vault_activity(state: &mut LuaState) -> LuaResult<u32> {
         threshold,
         progress,
         level,
+        rewards: Vec::new(),
     };
     let mut st = borrow_state_mut(state)?;
     if let Some(existing) = st

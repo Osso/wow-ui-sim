@@ -20,6 +20,17 @@ pub struct GreatVaultActivity {
     pub progress: i32,
     /// Key level, boss difficulty, or rating.
     pub level: i32,
+    /// Supplied reward choices associated with this activity.
+    pub rewards: Vec<GreatVaultActivityReward>,
+}
+
+/// WeeklyRewardActivityRewardInfo (Retail WeeklyRewardsDocumentation.lua:328).
+#[derive(Debug, Clone)]
+pub struct GreatVaultActivityReward {
+    pub reward_type: i32,
+    pub id: i32,
+    pub quantity: i32,
+    pub item_db_id: Option<u64>,
 }
 
 /// A mount in the mount journal.
