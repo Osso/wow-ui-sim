@@ -316,7 +316,11 @@ fn tracking_catalog_drives_original_encounter_consumer() {
     let env = new_blizzard_addon_env(&ui);
     let loaded = load_blizzard_addon_closure_into_env(&env, &ui, &["Blizzard_ContentTracking"], &[]);
     assert!(loaded.iter().any(|name| name == "Blizzard_ContentTracking"));
-    env.exec(r#"
+    env.exec(TRACKING_CATALOG_SCENARIO).unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const TRACKING_CATALOG_SCENARIO: &str = r#"
         local C = C_ContentTracking
         local kind = Enum.ContentTrackingType.Appearance
         local stop = Enum.ContentTrackingStopType.Manual
@@ -354,5 +358,4 @@ fn tracking_catalog_drives_original_encounter_consumer() {
         assert(C.ToggleTracking(kind,502,stop)==nil)
         assert(not ContentTrackingUtil.IsContentTrackedInEncounter(802))
         assert(C.StartTracking(kind,503)==Enum.ContentTrackingError.Untrackable)
-    "#).unwrap();
-}
+    "#;

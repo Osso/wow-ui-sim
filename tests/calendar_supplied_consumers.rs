@@ -120,7 +120,10 @@ fn calendar_invite_sort_button_reorders_supplied_rows() {
 fn calendar_original_context_callbacks_update_selected_attendance() {
     let env = load_full_game_ui();
     load_calendar_addon(&env);
-    env.exec(r#"
+    env.exec(CALENDAR_ATTENDANCE_SCENARIO).unwrap();
+}
+
+const CALENDAR_ATTENDANCE_SCENARIO: &str = r#"
         assert(C_AddOns.IsAddOnLoaded('Blizzard_Calendar'))
         local C = C_Calendar
         local S = Enum.CalendarStatus
@@ -146,14 +149,16 @@ fn calendar_original_context_callbacks_update_selected_attendance() {
         assert(C.GetNumDayEvents(0,15)==1 and status(1)==S.Signedup)
         C.ContextMenuSelectEvent(0,15,1); CalendarDayContextMenu_RemoveInvite()
         assert(C.GetNumDayEvents(0,15)==0)
-    "#).unwrap();
-}
+    "#;
 
 #[test]
 fn calendar_invite_directory_filters_and_event_views() {
     let env = load_full_game_ui();
     load_calendar_addon(&env);
-    env.exec(r#"
+    env.exec(CALENDAR_DIRECTORY_SCENARIO).unwrap();
+}
+
+const CALENDAR_DIRECTORY_SCENARIO: &str = r#"
         local C=C_Calendar
         assert(not C.CanAddEvent() and not C.CanSendInvite())
         C.CreatePlayerEvent(); assert(C.CanAddEvent() and C.CanSendInvite())
@@ -192,5 +197,4 @@ fn calendar_invite_directory_filters_and_event_views() {
         local f=C.GetDefaultGuildFilter(); assert(f.minLevel==1 and f.maxLevel==GetMaxLevelForLatestExpansion())
         local min,max=C.GetMinDate(), C.GetMaxCreateDate(); assert(min.year<max.year and max.month>=1 and max.month<=12)
         C.OpenCalendar()
-    "#).unwrap();
-}
+    "#;
