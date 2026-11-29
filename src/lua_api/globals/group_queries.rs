@@ -533,6 +533,7 @@ pub(crate) fn unit_exists_in_state(st: &crate::lua_api::state::SimState, unit: &
         "pet" => st.pet.icon.is_some(),
         "vehicle" => st.player.in_vehicle,
         "questnpc" => st.gossip.active,
+        "npc" => st.active_merchant_npc().is_some(),
         "softinteract" => super::targeting_verbs::resolve_unit_snapshot(st, unit)
             .is_some_and(|unit| !unit.interaction.is_game_object),
         "target" => st.current_target.is_some(),
@@ -630,6 +631,7 @@ pub(crate) fn unit_name_for(state: &mut LuaState, unit: &str) -> LuaResult<Strin
         let st = borrow_state(state)?;
         match unit {
             "player" | "pet" | "vehicle" => st.player.name.clone(),
+            "npc" => st.merchant_npc_name(),
             "questnpc" => {
                 if st.gossip.active {
                     QUEST_NPC_NAME.to_string()

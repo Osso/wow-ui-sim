@@ -122,16 +122,26 @@ static RETRIBUTION_SPELLS: &[SpellBookEntry] = &[
 ];
 
 /// Blacksmithing profession spells.
+#[cfg(not(feature = "client-retail"))]
 static BLACKSMITHING_SPELLS: &[SpellBookEntry] = &[
     spell(2018), // Blacksmithing
     spell(2657), // Smelt Copper
 ];
 
 /// Mining profession spells.
+#[cfg(not(feature = "client-retail"))]
 static MINING_SPELLS: &[SpellBookEntry] = &[
     spell(2575),   // Mining
     passive(2576), // Mining (passive)
 ];
+
+// Pinned SkillLineAbility 12.1.5.70688: 2018 belongs to 164; all four mining
+// spells belong to 186. INFERRED: the two leading active abilities are the
+// profession-book actions, not the learned recipe or passive skill.
+#[cfg(feature = "client-retail")]
+static BLACKSMITHING_SPELLS: &[SpellBookEntry] = &[spell(2018)];
+#[cfg(feature = "client-retail")]
+static MINING_SPELLS: &[SpellBookEntry] = &[spell(2575), spell(2656), passive(2576), spell(2657)];
 
 /// All skill lines for a Protection Paladin, in WoW skill line index order.
 /// Index 1 = General, 2 = Class, 3 = MainSpec (Protection), 4+ = OffSpecs.
@@ -281,6 +291,8 @@ pub fn profession_skill_line_for_spell(spell_id: u32) -> Option<i32> {
     match spell_id {
         2018 => Some(164),
         2575 => Some(186),
+        #[cfg(feature = "client-retail")]
+        2656 => Some(186),
         _ => None,
     }
 }

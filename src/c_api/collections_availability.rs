@@ -114,3 +114,28 @@ fn warband_scenes_available(state: &mut LuaState) -> LuaResult<u32> {
         .warband_scenes;
     available.into_stack(state)
 }
+
+// INFERRED (R88h84 pending): Warcraft Wiki, Mount equipment, patch 9.0.1
+// history records a per-character level 10 unlock. The selected Retail UI
+// reads this requirement at collection initialization and updates slot visibility
+// from C_PlayerInfo.CanPlayerUseMountEquipment.
+const RETAIL_MOUNT_EQUIPMENT_UNLOCK_LEVEL: i32 = 10;
+
+pub(crate) fn mount_equipment_unlock_level(state: &mut LuaState) -> LuaResult<u32> {
+    let level = if cfg!(feature = "client-retail") {
+        RETAIL_MOUNT_EQUIPMENT_UNLOCK_LEVEL
+    } else {
+        0
+    };
+    level.into_stack(state)
+}
+
+pub(crate) fn can_player_use_mount_equipment(state: &mut LuaState) -> LuaResult<u32> {
+    let eligible = {
+        let sim = borrow_state(state)?;
+        cfg!(feature = "client-retail")
+            && sim.world.collections_availability.mount_equipment
+            && sim.player.level >= RETAIL_MOUNT_EQUIPMENT_UNLOCK_LEVEL
+    };
+    eligible.into_stack(state)
+}

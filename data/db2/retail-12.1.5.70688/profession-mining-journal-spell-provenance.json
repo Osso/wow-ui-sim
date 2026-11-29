@@ -1,0 +1,19 @@
+{
+  "build": "12.1.5.70688",
+  "sources": [
+    {
+      "url": "https://wago.tools/db2/SpellName/csv?build=12.1.5.70688",
+      "sha256": "e94248d53c8c430dd1445bd14f2a125a68de1d2ccb231304ea2e6c7204e6e3ac"
+    },
+    {
+      "url": "https://wago.tools/db2/SpellMisc/csv?build=12.1.5.70688",
+      "sha256": "d1b06715767910fcf91c82979d6fe2a73d52e30bdc848d02dea1d250f7d48d8c"
+    },
+    {
+      "url": "https://wago.tools/db2/SpellEffect/csv?build=12.1.5.70688",
+      "sha256": "162725b8124f6586fc6e35b702dc5b5cfaecfa0a44c94bfe1203f3e41f77d262"
+    }
+  ],
+  "selected_file": "profession-mining-journal-spell.tsv",
+  "selected_sha256": "f2d91fa1556c19071bb130f24ddc9268035df98d29bdc9ffdb02c880284770a9"
+}

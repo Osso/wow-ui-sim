@@ -105,3 +105,26 @@ fn assert_reward_track_selection(env: &WowLuaEnv) {
     env.exec(ASSERT_REWARD_TRACKS)
         .expect("Journey progress should select each supplied reward track");
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn shipped_journeys_show_delve_and_prey_encounter_cards() {
+    let env = load_journeys_env();
+    env.state().borrow_mut().populate_shipped_scenario();
+    env.exec(r#"
+        ToggleEncounterJournal()
+        EncounterJournal.JourneysTab:Click()
+        local journeys = EncounterJournal.JourneysFrame
+        journeys:Refresh()
+        local list = journeys.JourneysList
+        list:ScrollToEnd(ScrollBoxConstants.UpdateImmediately)
+        for _, case in ipairs({{2796, 'Delves: Season 2', 3}, {2808, "Preyhunter's Journey", 4}}) do
+            local card = list:FindFrameByPredicate(function(button, data)
+                return data.factionID == case[1]
+            end)
+            assert(card and card:IsVisible(), case[2] .. ' card missing')
+            assert(card.JourneyCardName:GetText() == case[2])
+            assert(card.JourneyCardLevel:GetText() == JOURNEYS_LEVEL_LABEL:format(case[3], 10))
+        end
+    "#).unwrap();
+}

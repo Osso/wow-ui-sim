@@ -15,9 +15,11 @@ impl SimState {
         {
             self.seed_scenario_endgame_level();
             self.seed_scenario_reputation();
+            self.seed_scenario_journeys();
             self.seed_scenario_bank();
             self.seed_scenario_bags();
             self.seed_scenario_merchant();
+            self.seed_scenario_raid_finder();
             self.seed_scenario_vault();
             self.seed_scenario_mythic_plus();
         }
@@ -78,6 +80,27 @@ impl SimState {
         ];
         self.reputation.watched_faction_id = Some(2710);
         self.seed_scenario_renown();
+    }
+
+    #[cfg(feature = "client-retail")]
+    fn seed_scenario_journeys(&mut self) {
+        for (id, name, kit, threshold, level) in [
+            (2796, "Delves: Season 2", "delve", 4200, 3),
+            (2808, "Preyhunter's Journey", "prey", 4000, 4),
+        ] {
+            let data = scenario_journey(id, name, kit, threshold, level);
+            let levels = (1..=data.max_level)
+                .map(|rank| RenownLevelInfo {
+                    faction_id: id,
+                    level: rank,
+                    locked: rank > level,
+                    is_milestone: false,
+                    is_capstone: rank == data.max_level,
+                })
+                .collect();
+            self.major_faction_renown_levels.insert(id, levels);
+            self.major_factions.insert(id, data);
+        }
     }
 
     #[cfg(feature = "client-retail")]
@@ -186,7 +209,23 @@ impl SimState {
     }
 
     #[cfg(feature = "client-retail")]
+    fn seed_scenario_raid_finder(&mut self) {
+        self.lfd_lock_requests.connection_present = true;
+        self.lfd_dungeons.retain(|row| row.max_players <= 5);
+        let source =
+            include_str!("../../../data/db2/retail-12.1.5.70688/raid-finder-seed-source.tsv");
+        self.lfd_dungeons
+            .extend(source.lines().skip(1).map(scenario_raid));
+    }
+
+    #[cfg(feature = "client-retail")]
     fn seed_scenario_merchant(&mut self) {
+        // Scenario vendor; the pinned display has no static portrait texture.
+        self.merchant_npc = Some(MerchantNpcIdentity {
+            name: "Harggan".into(),
+            creature_id: 168608,
+            display_id: 7383,
+        });
         let offers = [(159, 25), (18567, 30_000), (2835, 8)];
         self.merchant_items = offers.iter().map(|&(id, _)| id).collect();
         self.merchant_offer_costs = offers
@@ -351,6 +390,7 @@ fn faction(
     ReputationFaction {
         faction_id: id,
         name: Some(name.into()),
+        description: scenario_faction_description(id),
         reaction,
         bottom,
         top,
@@ -358,6 +398,76 @@ fn faction(
         can_set_inactive: true,
         ..Default::default()
     }
+}
+
+#[cfg(feature = "client-retail")]
+fn scenario_journey(
+    id: i64,
+    name: &str,
+    kit: &str,
+    threshold: i32,
+    level: i32,
+) -> MajorFactionData {
+    // INFERRED: the original Journeys consumer categorizes Delves and Prey as
+    // Encounters. DB2 identifies their renown currencies and 10-level caps.
+    MajorFactionData {
+        faction_id: id,
+        name: name.into(),
+        texture_kit: kit.into(),
+        expansion_filter: 11,
+        max_level: 10,
+        renown_level: level,
+        renown_level_threshold: threshold,
+        is_unlocked: true,
+        should_display_as_journey: true,
+        should_use_journey_reward_track: true,
+        ..Default::default()
+    }
+}
+
+#[cfg(feature = "client-retail")]
+fn scenario_raid(line: &str) -> LfdDungeonInfo {
+    let fields: Vec<_> = line.split('\t').collect();
+    let num = |i: usize| fields[i].parse::<i32>().expect("raid seed integer");
+    LfdDungeonInfo {
+        dungeon_id: num(0),
+        name: fields[1].into(),
+        description: fields[2].into(),
+        type_id: num(3),
+        subtype_id: num(4),
+        expansion_level: num(5),
+        difficulty: num(6),
+        min_gear: num(7),
+        group_id: 0,
+        max_players: num(11) + num(12) + num(13),
+        min_level: num(15),
+        max_level: num(16),
+        rec_level: num(15),
+        min_rec_level: num(15),
+        max_rec_level: num(16),
+        map_name: fields[17].into(),
+        texture_filename: String::new(),
+        is_holiday: false,
+        min_players: 1,
+        is_scaling_dungeon: false,
+        is_random: false,
+        is_follower_dungeon: false,
+        training_ground_kind: None,
+    }
+}
+
+#[cfg(feature = "client-retail")]
+fn scenario_faction_description(id: i32) -> Option<String> {
+    include_str!("../../../data/db2/retail-12.1.5.70688/reputation-description-source.tsv")
+        .lines()
+        .skip(1)
+        .filter_map(|line| {
+            let mut fields = line.splitn(3, '\t');
+            let faction_id = fields.next()?.parse::<i32>().ok()?;
+            fields.next()?;
+            (faction_id == id).then(|| fields.next().unwrap_or_default().to_owned())
+        })
+        .next()
 }
 
 #[cfg(feature = "client-retail")]

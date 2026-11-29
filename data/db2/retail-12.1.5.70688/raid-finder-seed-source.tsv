@@ -1,0 +1,6 @@
+ID	Name_lang	Description_lang	TypeID	Subtype	ExpansionLevel	DifficultyID	MinGear	MapID	Order_index	ContentTuningID	Count_tank	Count_healer	Count_damage	RewardsBgTextureFileID	MinLevelSquish	MaxLevelSquish	MapName
+3373	The Unbinding of Kith'ix	Kith'ix stirs beneath the Tomb of Ula'tek. He must be dealt with before his darkness is unleashed.	1	2	11	17	273	3095	20	7304	2	5	18	8297215	90	90	The Unbinding of Kith'ix
+3316	The Soulcoilers	Nek'zali the Soulcoiler once again threatens to unleash untold horrors upon Azeroth.	1	2	11	17	273	3004	21	7360	2	5	18	8144711	90	90	The Venomous Abyss
+3317	The Essence of Venom	Within The Chamber of Virulence, Vashnik the Malignant distills Ula'tek's venoms into ever more lethal forms.	1	2	11	17	273	3004	22	7360	2	5	18	8144712	90	90	The Venomous Abyss
+3318	The Serpent Warren	Serpentine monstrosities now inhabit the ancient halls that entombed the victims of the Soulcoilers.	1	2	11	17	273	3004	23	7360	2	5	18	8144713	90	90	The Venomous Abyss
+3319	The Tomb of Ula'tek	Battle to the heart of The Venomous Abyss and come face to face with Ula'tek.	1	2	11	17	273	3004	24	7360	2	5	18	8144714	90	90	The Venomous Abyss

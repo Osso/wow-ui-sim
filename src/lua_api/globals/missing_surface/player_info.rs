@@ -125,9 +125,7 @@ fn get_content_difficulty_creature(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn can_player_use_mount_equipment(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = state;
-    state.push(Val::Bool(false));
-    Ok(1)
+    crate::c_api::collections_availability::can_player_use_mount_equipment(state)
 }
 
 fn get_player_mythic_plus_rating_summary(state: &mut LuaState) -> LuaResult<u32> {

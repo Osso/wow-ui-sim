@@ -134,3 +134,40 @@ fn lfd_lock_requests_original_group_finder_queue_updater_submits_both_flags() {
         vec![true, false]
     );
 }
+
+#[test]
+fn raid_finder_lock_reply_updates_original_dropdown_on_next_tick() {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
+        &["Blizzard_GroupFinder"],
+        &[],
+        |env, _| {
+            env.state().borrow_mut().populate_shipped_scenario();
+            env.exec(OPEN_RAID_FINDER_WITH_PENDING_REQUESTS).unwrap();
+            env.process_timers().unwrap();
+            env.exec(ASSERT_FIRST_LOCK_REPLY).unwrap();
+            env.process_timers().unwrap();
+            env.exec("assert(LockReplyCount == 1); RaidFinderQueueFrame_SetRaid(3316); QueueUpdater:RequestInfo()").unwrap();
+            env.process_timers().unwrap();
+            env.exec("assert(LockReplyCount == 2 and RaidFinderQueueFrame.SelectionDropdown:GetText() == 'The Soulcoilers')").unwrap();
+            env.process_timers().unwrap();
+            env.exec("assert(LockReplyCount == 2)").unwrap();
+        },
+    );
+}
+
+const OPEN_RAID_FINDER_WITH_PENDING_REQUESTS: &str = r#"
+    LockReplyCount = 0
+    local listener = CreateFrame('Frame')
+    listener:RegisterEvent('LFG_LOCK_INFO_RECEIVED')
+    listener:SetScript('OnEvent', function() LockReplyCount = LockReplyCount + 1 end)
+    PVEFrame_ShowFrame('GroupFinderFrame', 'RaidFinderFrame')
+    QueueUpdater:RequestInfo()
+    QueueUpdater:RequestInfo()
+    assert(LockReplyCount == 0, 'request must not reply synchronously')
+"#;
+
+const ASSERT_FIRST_LOCK_REPLY: &str = r#"
+    assert(LockReplyCount == 1, 'pending player and party requests coalesce')
+    assert(RaidFinderFrame:IsVisible())
+    assert(RaidFinderQueueFrame.SelectionDropdown:GetText() == "The Unbinding of Kith'ix")
+"#;

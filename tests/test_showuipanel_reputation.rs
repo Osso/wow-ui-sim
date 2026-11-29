@@ -802,3 +802,21 @@ fn install_reputation_activity_fixture(env: &WowLuaEnv, with_header: bool) {
         ..Default::default()
     });
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_shipped_reputation_detail_shows_faction_descriptions() {
+    let env = setup_env();
+    env.state().borrow_mut().populate_shipped_scenario();
+    let (stormwind, ironforge): (String, String) = env.eval(r#"
+        local detail = ReputationFrame.ReputationDetailFrame
+        C_Reputation.SetSelectedFaction(1)
+        detail:Refresh()
+        local first = detail.ScrollingDescription:GetFontString():GetText()
+        C_Reputation.SetSelectedFaction(2)
+        detail:Refresh()
+        return first, detail.ScrollingDescription:GetFontString():GetText()
+    "#).unwrap();
+    assert!(stormwind.contains("Anduin Wrynn"), "{stormwind}");
+    assert!(ironforge.contains("Dun Morogh dwarves"), "{ironforge}");
+}

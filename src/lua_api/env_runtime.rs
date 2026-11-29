@@ -360,8 +360,17 @@ impl WowLuaEnv {
     /// Run ready timers and return how many callbacks fired.
     pub fn process_timers(&self) -> Result<usize> {
         let replies = self.take_timer_reply_snapshot();
+        #[cfg(feature = "client-retail")]
+        let lfd_reply =
+            std::mem::take(&mut self.state.borrow_mut().lfd_lock_requests.reply_pending);
         let timer_fired = self.run_due_timer_callbacks()?;
-        self.dispatch_timer_replies(timer_fired, replies)
+        let fired = self.dispatch_timer_replies(timer_fired, replies)?;
+        #[cfg(feature = "client-retail")]
+        if lfd_reply {
+            self.fire_event("LFG_LOCK_INFO_RECEIVED")?;
+            return Ok(fired + 1);
+        }
+        Ok(fired)
     }
 
     fn run_due_timer_callbacks(&self) -> Result<usize> {
