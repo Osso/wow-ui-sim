@@ -22,6 +22,8 @@ pub struct CraftingState {
     pub selected_profession_id: Option<i32>,
     /// Base skill line of the active trade-skill session, independent of the selected child.
     pub active_base_profession_id: Option<i32>,
+    /// Supplied Garrison NPC trade-skill interaction; independent of the base skill.
+    pub garrison_trade_skill_npc_open: bool,
     /// Recipes the player knows. Populated by
     /// `A_Admin.LearnRecipe(id)` / `UnlearnRecipe(id)`. Drives
     /// `C_TradeSkillUI.IsRecipeLearned(id)`.

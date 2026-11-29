@@ -253,14 +253,17 @@ fn test_base_profession_info() {
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-#[test]
-fn original_crafting_page_populates_new_profession_session() {
+fn professions_game_env() -> wow_ui_sim::lua_api::WowLuaEnv {
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
-    env.exec(r#"
+    env
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const CRAFTING_SESSION_ROWS: &str = r#"
         local function open(skill, expected, hasRecipes)
             OpenProfessionUIToSkillLine(skill)
             local p = ProfessionsFrame.CraftingPage
@@ -273,12 +276,52 @@ fn original_crafting_page_populates_new_profession_session() {
             end
             assert(found == hasRecipes)
             assert((provider:GetSize(true) > 0) == hasRecipes)
+            local visibleRecipe = false
+            for _, row in ipairs(p.RecipeList.ScrollBox:GetFrames()) do
+                local node = row:GetElementData()
+                local recipe = node and node:GetData().recipeInfo
+                if recipe and row:IsVisible() and row.Label:GetText() == C_TradeSkillUI.GetRecipeInfo(expected).name then
+                    visibleRecipe = true
+                end
+            end
+            assert(visibleRecipe == hasRecipes, 'visible recipe row for '..skill)
             if hasRecipes then assert(p.SchematicForm:GetRecipeInfo() ~= nil) end
         end
         open(164, 2660, true)
         open(186, 2660, false)
         C_TradeSkillUI.CloseTradeSkill()
         open(164, 2660, true)
+    "#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_crafting_page_populates_new_profession_session() {
+    professions_game_env().exec(CRAFTING_SESSION_ROWS).unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_professions_close_notifies_only_open_npc_session() {
+    let env = professions_game_env();
+    env.exec(r#"
+        NpcClosedCount = 0
+        local observer = CreateFrame('Frame')
+        observer:RegisterEvent('GARRISON_TRADESKILL_NPC_CLOSED')
+        observer:SetScript('OnEvent', function() NpcClosedCount = NpcClosedCount + 1 end)
+        OpenProfessionUIToSkillLine(164)
+        assert(not C_TradeSkillUI.IsNPCCrafting())
+        HideUIPanel(ProfessionsFrame)
+        assert(NpcClosedCount == 0)
+        OpenProfessionUIToSkillLine(164)
+    "#).unwrap();
+    env.state().borrow_mut().crafting.garrison_trade_skill_npc_open = true;
+    env.exec(r#"
+        assert(C_TradeSkillUI.IsNPCCrafting())
+        HideUIPanel(ProfessionsFrame)
+        assert(not C_TradeSkillUI.IsNPCCrafting() and NpcClosedCount == 1)
+        assert(not ProfessionsFrame:IsShown())
+        C_Garrison.CloseGarrisonTradeskillNPC()
+        assert(NpcClosedCount == 1)
     "#).unwrap();
 }
 

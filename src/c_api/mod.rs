@@ -262,6 +262,8 @@ mod c_garrison_follower_xp;
 pub(crate) mod c_garrison_landing_page;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_garrison_mission_lists;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+mod c_garrison_trade_skill;
 #[cfg(feature = "garrison-host-inputs")]
 pub mod c_garrison_trees;
 pub mod c_glue;
@@ -818,6 +820,8 @@ fn register_runtime_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "client-wowforever")]
     startup_service_observations::register(state)?;
     c_garrison_damage_classes::register(state)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    c_garrison_trade_skill::register(state)?;
     #[cfg(feature = "garrison-host-inputs")]
     {
         c_garrison_landing_page::register(state)?;
