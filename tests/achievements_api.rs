@@ -241,39 +241,7 @@ fn test_category_num_achievements_counts_nested_children() {
 #[test]
 fn test_category_achievement_points_sum_completed_nested_children() {
     let env = env();
-    {
-        let mut state = env.state().borrow_mut();
-        state.achievements.insert(
-            948,
-            AchievementInfo {
-                achievement_id: 948,
-                name: "Ambassador of the Alliance".into(),
-                points: 10,
-                description: "Earn exalted reputation with alliance cities.".into(),
-                flags: 0,
-                icon: 0,
-                reward_text: String::new(),
-                is_guild: false,
-                is_statistic: false,
-                reward_item_id: None,
-            },
-        );
-        state.achievements.insert(
-            1017,
-            AchievementInfo {
-                achievement_id: 1017,
-                name: "Can I Keep Him?".into(),
-                points: 10,
-                description: "Collect a companion pet.".into(),
-                flags: 0,
-                icon: 0,
-                reward_text: String::new(),
-                is_guild: false,
-                is_statistic: false,
-                reward_item_id: None,
-            },
-        );
-    }
+    supply_nested_category_achievements(&env);
     env.exec("A_Admin.SetAchievementEarned(948, true)").unwrap();
     env.exec("A_Admin.SetAchievementEarned(1017, true)")
         .unwrap();
@@ -290,6 +258,17 @@ fn test_category_achievement_points_sum_completed_nested_children() {
     assert_eq!(parent_total, if cfg!(feature = "client-retail") { 10 } else { 20 });
     assert_eq!(child_excluded, 10);
     assert_eq!(missing, 0);
+}
+
+fn supply_nested_category_achievements(env: &WowLuaEnv) {
+    let mut sim = env.state().borrow_mut();
+    for (id, name) in [(948, "Ambassador of the Alliance"), (1017, "Can I Keep Him?")] {
+        sim.achievements.insert(id, AchievementInfo {
+            achievement_id: id, name: name.into(), points: 10, description: String::new(),
+            flags: 0, icon: 0, reward_text: String::new(), is_guild: false, is_statistic: false,
+            reward_item_id: None,
+        });
+    }
 }
 
 #[test]

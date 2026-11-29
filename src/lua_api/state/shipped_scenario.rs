@@ -89,45 +89,16 @@ impl SimState {
 
     #[cfg(feature = "client-retail")]
     fn seed_scenario_catalog_shop(&mut self) {
-        use crate::c_api::c_catalog_shop_products::{
-            CatalogShopProductDisplayInfo, CatalogShopProductInfo, CatalogShopSectionInfo,
-        };
-        // Same sample bundle as the previous temporary housing catalog, not live stock.
+        use crate::c_api::c_catalog_shop_products::CatalogShopSectionInfo;
         let catalog = &mut self.catalog_shop_products;
-        catalog.products.insert(
-            2003,
-            CatalogShopProductInfo {
-                catalog_shop_product_id: 2003.0,
-                name: "Apprentice Rider Bundle".into(),
-                r#type: Some("Bundle".into()),
-                description: "A seeded store product used for simulator storefront coverage."
-                    .into(),
-                icon_texture: "Interface\\Icons\\Ability_Mount_RidingHorse".into(),
-                price: "10".into(),
-                original_price: "10".into(),
-                background_texture: "shop-bg-map-blue".into(),
-                is_bundle: true,
-                sub_items_loaded: true,
-                ..Default::default()
-            },
-        );
-        catalog.displays.insert(
-            2003,
-            CatalogShopProductDisplayInfo {
-                default_preview_model_scene_id: 1.0,
-                default_card_model_scene_id: 1.0,
-                default_wide_card_model_scene_id: 1.0,
-                product_type: Some("Bundle".into()),
-                ..Default::default()
-            },
-        );
+        let product_id = seed_featured_catalog_product(catalog);
         for category in catalog.categories.iter().filter(|row| row.available) {
             catalog.sections.insert(
                 (category.id, 1),
                 CatalogShopSectionInfo {
                     id: 1.0,
                     display_name: "Featured".into(),
-                    product_ids: vec![2003],
+                    product_ids: vec![product_id],
                     parent_catalog_shop_category_info_id: Some(f64::from(category.id)),
                     ..Default::default()
                 },
@@ -458,4 +429,39 @@ fn scenario_mail(
         is_gm: false,
         stationery_icon: 134327,
     }
+}
+
+#[cfg(feature = "client-retail")]
+fn seed_featured_catalog_product(
+    catalog: &mut crate::c_api::c_catalog_shop_products::CatalogShopProducts,
+) -> i32 {
+    use crate::c_api::c_catalog_shop_products::{
+        CatalogShopProductDisplayInfo, CatalogShopProductInfo,
+    };
+    const PRODUCT_ID: i32 = 2003;
+    catalog.products.insert(
+        PRODUCT_ID,
+        CatalogShopProductInfo {
+            catalog_shop_product_id: f64::from(PRODUCT_ID),
+            name: "Apprentice Rider Bundle".into(),
+            r#type: Some("Bundle".into()),
+            description: "A seeded store product used for simulator storefront coverage.".into(),
+            icon_texture: "Interface\\Icons\\Ability_Mount_RidingHorse".into(),
+            price: "10".into(),
+            original_price: "10".into(),
+            background_texture: "shop-bg-map-blue".into(),
+            is_bundle: true,
+            sub_items_loaded: true,
+            ..Default::default()
+        },
+    );
+    let display = CatalogShopProductDisplayInfo {
+        default_preview_model_scene_id: 1.0,
+        default_card_model_scene_id: 1.0,
+        default_wide_card_model_scene_id: 1.0,
+        product_type: Some("Bundle".into()),
+        ..Default::default()
+    };
+    catalog.displays.insert(PRODUCT_ID, display);
+    PRODUCT_ID
 }
