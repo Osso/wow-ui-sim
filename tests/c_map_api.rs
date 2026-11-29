@@ -1532,6 +1532,19 @@ fn test_get_explored_area_ids() {
 #[test]
 fn test_get_explored_area_ids_follow_real_overlay_positions() {
     let env = env();
+    if cfg!(feature = "client-wowforever") {
+        env.exec(r#"
+            assert(C_Map.GetCurrentMapID()==1436)
+            local function at(x,y)
+                return C_MapExplorationInfo.GetExploredAreaIDsAtPosition(1436,{x=x/1002,y=y/668})
+            end
+            local left,right,gap=at(382.5,350),at(635,485),at(50,35)
+            assert(#left==1 and left[1]==219)
+            assert(#right==1 and right[1]==922)
+            assert(#gap==0)
+        "#).unwrap();
+        return;
+    }
     let (left_count, right_count, gap_count): (i32, i32, i32) = env
         .eval(
             r#"
@@ -1594,6 +1607,16 @@ fn test_get_explored_area_ids_follow_real_overlay_positions() {
 #[test]
 fn test_get_explored_area_ids_leave_one_current_map_sub_zone_unexplored() {
     let env = env();
+    if cfg!(feature = "client-wowforever") {
+        env.exec(r#"
+            local mapID=C_Map.GetCurrentMapID(); assert(mapID==1436)
+            local hidden=C_MapExplorationInfo.GetExploredAreaIDsAtPosition(mapID,{x=320/1002,y=575/668})
+            local nearby=C_MapExplorationInfo.GetExploredAreaIDsAtPosition(mapID,{x=470/1002,y=527/668})
+            assert(#hidden==0)
+            assert(#nearby==1 and nearby[1]==920)
+        "#).unwrap();
+        return;
+    }
     let (seeded_unexplored_count, nearby_count): (i32, i32) = env
         .eval(
             r#"
@@ -1642,6 +1665,25 @@ fn test_get_explored_map_textures() {
 #[test]
 fn test_get_explored_map_textures_return_real_irregular_overlays_for_current_map() {
     let env = env();
+    if cfg!(feature = "client-wowforever") {
+        env.exec(r#"
+            local mapID=C_Map.GetCurrentMapID(); assert(mapID==1436)
+            local overlays=C_MapExplorationInfo.GetExploredMapTextures(mapID)
+            assert(type(overlays)=='table' and #overlays==13)
+            local first, second, minX,maxX,minY,maxY=nil,nil,1002,0,668,0
+            for _,o in ipairs(overlays) do
+                assert(#o.fileDataIDs>0 and o.fileDataIDs[1]>0)
+                if o.fileDataIDs[1]==8067794 then first=o end
+                if o.fileDataIDs[1]==8067816 then second=o end
+                minX=math.min(minX,o.offsetX); maxX=math.max(maxX,o.offsetX+o.textureWidth)
+                minY=math.min(minY,o.offsetY); maxY=math.max(maxY,o.offsetY+o.textureHeight)
+            end
+            assert(first and #first.fileDataIDs==2 and first.fileDataIDs[2]==8067795 and first.textureWidth==320 and first.offsetX==204)
+            assert(second and #second.fileDataIDs==2 and second.fileDataIDs[2]==8067817 and second.textureWidth==288 and second.offsetX==523)
+            assert(minX==204 and maxX==811 and minY==0 and maxY==668)
+        "#).unwrap();
+        return;
+    }
     let matches_expected_overlay: bool = env
         .eval(
             r#"

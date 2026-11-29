@@ -51,7 +51,7 @@ assert(scroll == map.ScrollContainer and child == scroll.Child)
 assert(scroll.CreateZoomLevels == MapCanvasScrollControllerMixin.CreateZoomLevels)
 assert(scroll.ResetZoom == MapCanvasScrollControllerMixin.ResetZoom)
 assert(scroll.InstantPanAndZoom == MapCanvasScrollControllerMixin.InstantPanAndZoom)
-assert(child:GetWidth() == 3840 and child:GetHeight() == 2560)
+assert(child:GetWidth() == {expected_width} and child:GetHeight() == {expected_height})
 assert(scrollWidth > 0 and scrollHeight > 0)
 assert(scroll.baseScale == expectedScale)
 assert(scroll.baseScale > 0 and scroll.targetScale > 0 and scroll:GetCanvasScale() > 0)
@@ -201,7 +201,11 @@ fn settle_world_map(env: &WowLuaEnv) {
 }
 
 fn assert_map_canvas_state(env: &WowLuaEnv, map_id: u32) {
-    let script = two_map_canvas_proof().replace("{map_id}", &map_id.to_string());
+    let (width,height) = if cfg!(feature = "client-wowforever") { (1002,668) } else { (3840,2560) };
+    let script = two_map_canvas_proof()
+        .replace("{map_id}", &map_id.to_string())
+        .replace("{expected_width}", &width.to_string())
+        .replace("{expected_height}", &height.to_string());
     env.exec(&script).expect("original WorldMap SetMapID should build canvas state");
 }
 
@@ -248,7 +252,8 @@ fn world_map_canvas_uses_model_for_two_maps() {
     env.eval::<()>("ToggleWorldMap()")
         .expect("ToggleWorldMap should open the WorldMap");
     settle_world_map(&env);
-    for map_id in [947, 2248] {
+    let maps = if cfg!(feature = "client-wowforever") { [1436,1429] } else { [947,2248] };
+    for map_id in maps {
         assert_map_canvas_state(&env, map_id);
         settle_world_map(&env);
         assert_exploration_pin_state(&env, map_id);
