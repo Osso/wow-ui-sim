@@ -866,3 +866,42 @@ const SETTINGS_PRESET_HEADER: &str = r#"
     A_Admin.SetForeverExperiencePresetObservation(Enum.ForeverExperiencePreset.Classic)
     assert(header.Title:GetText() == CURRENT_SETTING_TEXT_CLASSIC_LABEL)
 "#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_transmogrifier_custom_set_button_uses_actor_preview() {
+    use wow_ui_sim::lua_api::state::TransmogAppearance;
+    let env = load_forever_game_ui();
+    let mut host = env.state().borrow_mut();
+    host.world.transmog_appearances.push(TransmogAppearance {
+        source_id: 99123, visual_id: 99124, category_id: 1, item_id: 221125,
+        is_collected: true, source_type: 1, item_mod_id: 0,
+    });
+    host.transmog_collectable_sources.insert(99123, true);
+    drop(host);
+    crate::common::panel_fixtures::clear_recorded_lua_errors(&env);
+    env.exec(TRANSMOG_PREVIEW_SCENARIO).unwrap();
+    assert!(env.state().borrow().lua_errors.is_empty(), "{:?}", env.state().borrow().lua_errors);
+}
+
+#[cfg(feature = "client-wowforever")]
+const TRANSMOG_PREVIEW_SCENARIO: &str = r#"
+    A_Admin.SetTransmogAvailability(true)
+    A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.Transmogrifier)
+    assert(TransmogFrame:IsVisible())
+    assert(TransmogFrame.CharacterPreview:IsEventRegistered('VIEWED_TRANSMOG_OUTFIT_SLOT_OPTION_CHANGED'))
+    local actor = assert(TransmogFrame.CharacterPreview.ModelScene:GetPlayerActor())
+    local wardrobe = TransmogFrame.WardrobeCollection
+    wardrobe:SetTab(wardrobe.customSetsTabID)
+    local pane = wardrobe.TabContent.CustomSetsFrame
+    assert(pane:IsVisible())
+    actor:UndressSlot(INVSLOT_HEAD)
+    pane:RefreshNewCustomSetButton()
+    assert(not pane.NewCustomSetButton:IsEnabled())
+    actor:SetItemTransmogInfo(ItemUtil.CreateItemTransmogInfo(99123,0,0),INVSLOT_HEAD)
+    pane:RefreshNewCustomSetButton()
+    assert(pane.NewCustomSetButton:IsEnabled())
+    actor:UndressSlot(INVSLOT_HEAD)
+    pane:RefreshNewCustomSetButton()
+    assert(not pane.NewCustomSetButton:IsEnabled())
+"#;

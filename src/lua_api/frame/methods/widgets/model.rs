@@ -1,5 +1,7 @@
 //! Model and ModelScene widget methods (stubs + partial impl).
 
+#[cfg(feature = "client-wowforever")]
+mod actor_transmog;
 mod model_scene;
 mod model_scene_actors;
 #[cfg(all(
@@ -147,6 +149,8 @@ pub(super) fn set_display_info(state: &mut LuaState) -> LuaResult<u32> {
         let model = frame.model_state_mut();
         model.model_path = None;
         model.model_file_id = None;
+        #[cfg(feature = "client-wowforever")]
+        actor_transmog::clear_preview(model);
         model.model_appearance.display_info = Some(display_id);
         model.model_appearance.creature_id = None;
     }
@@ -391,6 +395,8 @@ pub(super) fn set_model_by_unit(state: &mut LuaState) -> LuaResult<u32> {
     {
         let id = frame_id_from_stack(state, 1)?;
         let unit = stringish_arg(state, 2);
+        #[cfg(feature = "client-wowforever")]
+        actor_transmog::dress_by_unit(state, id, unit.as_deref())?;
         let mut sim = borrow_state_mut(state)?;
         if let Some(f) = sim.widgets.get_mut_visual(id) {
             f.model_state_mut().player_model_state.last_unit = unit;
@@ -955,6 +961,8 @@ pub(crate) fn register_model_scene_actor_methods(
     state: &mut LuaState,
     index: GcRef<Table>,
 ) -> LuaResult<()> {
+    #[cfg(feature = "client-wowforever")]
+    actor_transmog::register(state, index)?;
     table_set_rust_fn(
         state,
         index,

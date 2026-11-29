@@ -128,7 +128,7 @@ fn selected(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn select(state: &mut LuaState) -> LuaResult<u32> {
-    let index = usize::from_stack(state, 1)?;
+    let index = u32::from_stack(state, 1)? as usize;
     let mut host = borrow_state_mut(state)?;
     host.skill_info.selected_id = find_index(&host, index)
         .filter(|row| !row.header)
@@ -137,7 +137,7 @@ fn select(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn by_index(state: &mut LuaState) -> LuaResult<u32> {
-    let index = usize::from_stack(state, 1)?;
+    let index = u32::from_stack(state, 1)? as usize;
     let row = find_index(&*borrow_state(state)?, index);
     push_row(state, row)
 }
@@ -201,7 +201,7 @@ fn expand(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn set_collapsed(state: &mut LuaState, collapsed: bool) -> LuaResult<u32> {
-    let index = usize::from_stack(state, 1)?;
+    let index = u32::from_stack(state, 1)? as usize;
     let mut host = borrow_state_mut(state)?;
     let Some(row) = find_index(&host, index).filter(|row| row.header) else {
         return Ok(0);

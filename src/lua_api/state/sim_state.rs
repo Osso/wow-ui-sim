@@ -542,6 +542,8 @@ pub struct SimState {
         feature = "client-wowforever"
     ))]
     pub transmog_illusions: Vec<crate::c_api::c_transmog_collection::IllusionInfo>,
+    #[cfg(feature = "client-wowforever")]
+    pub transmog_collectable_sources: HashMap<i64, bool>,
     /// Explicit itemModifiedAppearanceID-keyed inputs only.
     #[cfg(any(
         feature = "retail-12-0-0",

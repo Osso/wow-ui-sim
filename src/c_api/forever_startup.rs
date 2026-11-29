@@ -574,6 +574,8 @@ pub(crate) fn accepts_event(name: &str) -> bool {
                 | "SKILL_LINES_CHANGED"
                 // Forever 70707 GameRulesDocumentation.lua:397–401.
                 | "SETTINGS_HEADER_TEXT_UPDATE"
+                // Forever 70707 TransmogOutfitInfoDocumentation.lua:855.
+                | "VIEWED_TRANSMOG_OUTFIT_SLOT_OPTION_CHANGED"
                 | "CHAR_SELECT_BACKGROUND_MODEL_READY"
                 | "CHAR_CREATE_BACKGROUND_MODEL_READY"
         )

@@ -260,6 +260,9 @@ pub struct ModelWidgetState {
     pub model_scene_actor_ids: Vec<u64>,
     pub model_scene_actor_tags: Vec<(String, u64)>,
     pub player_model_state: PlayerModelState,
+    pub item_transmog: [[i32; 3]; 19],
+    pub sheathed: bool,
+    pub sheathe_categories: [i32; 19],
 }
 
 /// Text justification for FontStrings.

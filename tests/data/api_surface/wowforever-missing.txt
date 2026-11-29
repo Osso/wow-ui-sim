@@ -1243,7 +1243,6 @@ C_TransmogCollection.GetPairedArtifactAppearance # not-yet
 C_TransmogCollection.GetSourceRequiredHoliday # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
 C_TransmogCollection.IsSpellItemEnchantmentHiddenVisual # not-yet
-C_TransmogCollection.PlayerCanCollectSource # not-yet
 C_TransmogCollection.SetIsAppearanceFavorite # not-yet
 C_TransmogCollection.UpdateUsableAppearances # not-yet
 C_TransmogOutfitInfo.ChangeToOutfit # not-yet: temporary Lua workaround
