@@ -48,8 +48,8 @@ fn set_class_talent(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn contains_disenchant(state: &mut LuaState) -> LuaResult<u32> {
-    // Disenchant spell 13262 is present in both Retail and Forever spell catalogs.
-    // See wowhead.com/spell=13262/disenchant and wowhead.com/forever/spell=13262/disenchant.
+    // Disenchant spell 13262: Warcraft Wiki's Disenchant article and Wowhead's
+    // Retail and Classic spell=13262 entries. Reusing it for Forever is inferred.
     const DISENCHANT: u32 = 13262;
     let contains = borrow_state(state)?.known_spells.iter().any(|&id| {
         id == DISENCHANT
@@ -95,23 +95,26 @@ fn skill_line_index(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn is_class_talent(state: &mut LuaState) -> LuaResult<u32> {
-    let flag = catalog_spell_id(state)?.is_some_and(|id| {
-        borrow_state(state).is_ok_and(|sim| sim.spellbook_class_talents.contains(&id))
-    });
+    let id = catalog_spell_id(state)?;
+    let flag = {
+        let sim = borrow_state(state)?;
+        id.is_some_and(|id| sim.spellbook_class_talents.contains(&id))
+    };
     state.push(Val::Bool(flag));
     Ok(1)
 }
 
 fn is_pvp_talent(state: &mut LuaState) -> LuaResult<u32> {
     let id = catalog_spell_id(state)?;
-    let flag = id.is_some_and(|id| {
-        borrow_state(state).is_ok_and(|sim| {
+    let flag = {
+        let sim = borrow_state(state)?;
+        id.is_some_and(|id| {
             sim.pvp_talents
                 .info_by_id
                 .values()
                 .any(|record| record.spell_id == id)
         })
-    });
+    };
     state.push(Val::Bool(flag));
     Ok(1)
 }
@@ -141,6 +144,7 @@ fn is_in_range(state: &mut LuaState) -> LuaResult<u32> {
         let sim = borrow_state(state)?;
         let target = crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot(&sim, &unit);
         id.and_then(|id| sim.action_spell_ranges.get(&id))
+            .filter(|range| range.has_range_requirements)
             .and_then(|range| {
                 let target = target?;
                 range.in_range_by_guid.get(&target.guid).copied()
@@ -173,16 +177,32 @@ fn insufficient_power(sim: &SimState, spell_id: u32) -> bool {
     };
     costs
         .iter()
-        .filter(|cost| cost.required_aura_id == 0)
+        .filter(|cost| cost_applies(sim, cost))
         .any(|cost| {
             let power_type = i32::from(cost.power_type);
-            let (current, max) = if sim.player.power_type == power_type {
-                (sim.player.power, sim.player.power_max)
-            } else if let Some(pool) = sim.player.secondary_powers.get(&power_type) {
-                (pool.current, pool.max)
-            } else {
-                return false;
-            };
-            current < spell_power_min_cost(max as f32, cost)
+            let (current, maximum) = power_pool(sim, power_type);
+            current < spell_power_min_cost(maximum as f32, cost)
         })
+}
+
+fn cost_applies(sim: &SimState, cost: &crate::spell_power::SpellPowerCost) -> bool {
+    cost.required_aura_id == 0
+        || sim
+            .player
+            .buffs
+            .iter()
+            .any(|aura| aura.spell_id as u32 == cost.required_aura_id)
+}
+
+fn power_pool(sim: &SimState, power_type: i32) -> (i32, i32) {
+    if power_type == -2 {
+        return (sim.player.health, sim.player.health_max);
+    }
+    if sim.player.power_type == power_type {
+        return (sim.player.power, sim.player.power_max);
+    }
+    sim.player
+        .secondary_powers
+        .get(&power_type)
+        .map_or((0, 0), |pool| (pool.current, pool.max))
 }
