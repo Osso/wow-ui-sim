@@ -303,3 +303,21 @@ fn shipped_wardrobe_displays_collected_and_uncollected_sets() {
     "#).unwrap();
     assert_clean(&env);
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn shipped_mythic_panel_displays_season_best_map_levels_and_icons() {
+    let env = game_with_scenario(true);
+    env.exec(r#"
+        PVEFrame_ShowFrame('ChallengesFrame')
+        assert(ChallengesFrame:IsVisible())
+        local icons = {}
+        for _, icon in ipairs(ChallengesFrame.DungeonIcons) do icons[icon.mapID] = icon end
+        assert(#ChallengesFrame.DungeonIcons == 8)
+        local first, second, unrun = icons[399], icons[250], icons[585]
+        assert(first.Icon:GetTexture() == 4746639 and first.HighestLevel:GetText() == '8')
+        assert(second.Icon:GetTexture() == 2178734 and second.HighestLevel:GetText() == '6')
+        assert(unrun.Icon:GetTexture() == 7479112 and not unrun.HighestLevel:IsShown())
+    "#).unwrap();
+    assert_clean(&env);
+}
