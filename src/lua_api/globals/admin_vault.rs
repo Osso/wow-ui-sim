@@ -13,32 +13,39 @@ use rilua::vm::state::LuaState;
 // ── Vault ─────────────────────────────────────────────────────────────────────
 
 pub(super) fn set_vault_activity(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_api::state::GreatVaultActivity;
-    let atype = i32::from_stack(state, 1)?;
-    let index = i32::from_stack(state, 2)?;
-    let threshold = i32::from_stack(state, 3)?;
-    let progress = i32::from_stack(state, 4)?;
-    let level = i32::from_stack(state, 5)?;
-    let activity = GreatVaultActivity {
-        activity_type: atype,
-        index,
-        threshold,
-        progress,
-        level,
-        rewards: Vec::new(),
-    };
+    let mut activity = read_activity(state)?;
     let mut st = borrow_state_mut(state)?;
     if let Some(existing) = st
         .world
         .great_vault_activities
         .iter_mut()
-        .find(|a| a.activity_type == atype && a.index == index)
+        .find(|a| a.activity_type == activity.activity_type && a.index == activity.index)
     {
+        if activity.id == 0 {
+            activity.id = existing.id;
+        }
+        if activity.activity_tier_id == 0 {
+            activity.activity_tier_id = existing.activity_tier_id;
+        }
+        activity.rewards = std::mem::take(&mut existing.rewards);
         *existing = activity;
     } else {
         st.world.great_vault_activities.push(activity);
     }
     Ok(0)
+}
+
+fn read_activity(state: &LuaState) -> LuaResult<crate::lua_api::state::GreatVaultActivity> {
+    Ok(crate::lua_api::state::GreatVaultActivity {
+        activity_type: i32::from_stack(state, 1)?,
+        index: i32::from_stack(state, 2)?,
+        threshold: i32::from_stack(state, 3)?,
+        progress: i32::from_stack(state, 4)?,
+        level: i32::from_stack(state, 5)?,
+        activity_tier_id: Option::<u32>::from_stack(state, 6)?.unwrap_or_default(),
+        id: Option::<u32>::from_stack(state, 7)?.unwrap_or_default(),
+        rewards: Vec::new(),
+    })
 }
 
 pub(super) fn set_vault_rewards(state: &mut LuaState) -> LuaResult<u32> {

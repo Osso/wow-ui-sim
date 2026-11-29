@@ -1,0 +1,88 @@
+{
+  "build": "12.1.5.70688",
+  "source": "Wago DB2CSV (HTTP 200)",
+  "urls": {
+    "WeeklyRewardChestThreshold": "https://wago.tools/db2/WeeklyRewardChestThreshold/csv?build=12.1.5.70688",
+    "WeeklyRewardChestActivityTier": "https://wago.tools/db2/WeeklyRewardChestActivityTier/csv?build=12.1.5.70688"
+  },
+  "sha256": {
+    "WeeklyRewardChestThreshold": "87d3e1b0500bb22cde06542d5689b9ac59e2a0c8da54a6ad4e3c13f879b37126",
+    "WeeklyRewardChestActivityTier": "a0e67fca6bfeee8fe64d0b576354b1c67875c0f0dc5392c8a1011065ee2f4b0b"
+  },
+  "selected_rows": {
+    "WeeklyRewardChestThreshold": [
+      {
+        "ID": "213",
+        "Type": "1",
+        "Threshold": "1",
+        "_Index": "0"
+      },
+      {
+        "ID": "214",
+        "Type": "1",
+        "Threshold": "4",
+        "_Index": "1"
+      },
+      {
+        "ID": "215",
+        "Type": "1",
+        "Threshold": "8",
+        "_Index": "2"
+      },
+      {
+        "ID": "210",
+        "Type": "3",
+        "Threshold": "2",
+        "_Index": "0"
+      },
+      {
+        "ID": "211",
+        "Type": "3",
+        "Threshold": "4",
+        "_Index": "1"
+      },
+      {
+        "ID": "212",
+        "Type": "3",
+        "Threshold": "6",
+        "_Index": "2"
+      },
+      {
+        "ID": "207",
+        "Type": "6",
+        "Threshold": "2",
+        "_Index": "0"
+      },
+      {
+        "ID": "208",
+        "Type": "6",
+        "Threshold": "4",
+        "_Index": "1"
+      },
+      {
+        "ID": "209",
+        "Type": "6",
+        "Threshold": "8",
+        "_Index": "2"
+      }
+    ],
+    "WeeklyRewardChestActivityTier": [
+      {
+        "ID": "254",
+        "Field_10_2_0_51521_001": "0",
+        "Field_10_2_0_51521_002": "2"
+      },
+      {
+        "ID": "255",
+        "Field_10_2_0_51521_001": "1",
+        "Field_10_2_0_51521_002": "23"
+      },
+      {
+        "ID": "256",
+        "Field_10_2_0_51521_001": "2",
+        "Field_10_2_0_51521_002": "8"
+      }
+    ]
+  },
+  "inference": "The fixture chooses threshold rows 207\u2013215 and projects zero-based _Index to one-based luaIndex; the exact active native season selection is unknown. The three tier rows have last field 2, 23, 8, corresponding to documented dungeon difficulty IDs; mapping that field to difficulty is INFERRED. No raid or world tier linkage is claimed; their scenario tier is unsupplied. The progress/levels are existing simulator scenario inputs."
+}

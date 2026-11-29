@@ -474,7 +474,7 @@ fn register_c_weekly_rewards(state: &mut LuaState) -> LuaResult<()> {
         state,
         table_ref,
         "GetActivities",
-        c_weekly_rewards_get_activities,
+        crate::c_api::c_weekly_rewards::activities::get_activities,
     )?;
     table_set_rust_fn_static(
         state,
@@ -507,55 +507,6 @@ fn c_weekly_rewards_get_conquest_weekly_progress(state: &mut LuaState) -> LuaRes
     table_set(state, progress, "sampleItemHyperlink", Val::Nil);
     state.push(progress);
     Ok(1)
-}
-
-fn c_weekly_rewards_get_activities(state: &mut LuaState) -> LuaResult<u32> {
-    let filter_type = Option::<f64>::from_stack(state, 1)?.map(|value| value as i32);
-    let activities = borrow_state(state)?
-        .world
-        .great_vault_activities
-        .iter()
-        .filter(|activity| filter_type.is_none_or(|expected| activity.activity_type == expected))
-        .cloned()
-        .collect::<Vec<_>>();
-    let array = create_table(state);
-    for (index, activity) in activities.into_iter().enumerate() {
-        let row = create_table(state);
-        table_set(state, row, "type", Val::Num(activity.activity_type as f64));
-        table_set(state, row, "index", Val::Num(activity.index as f64));
-        table_set(state, row, "threshold", Val::Num(activity.threshold as f64));
-        table_set(state, row, "progress", Val::Num(activity.progress as f64));
-        table_set(state, row, "level", Val::Num(activity.level as f64));
-        let rewards = vault_activity_rewards(state, &activity.rewards);
-        table_set(state, row, "rewards", rewards);
-        set_array_entry(state, array, index + 1, row);
-    }
-    state.push(array);
-    Ok(1)
-}
-
-// The documented reward list is non-nil, even when the host supplied no choices.
-fn vault_activity_rewards(
-    state: &mut LuaState,
-    rewards: &[crate::lua_api::state_types::GreatVaultActivityReward],
-) -> Val {
-    let array = create_table(state);
-    for (index, reward) in rewards.iter().enumerate() {
-        let row = create_table(state);
-        table_set(state, row, "type", Val::Num(f64::from(reward.reward_type)));
-        table_set(state, row, "id", Val::Num(f64::from(reward.id)));
-        table_set(state, row, "quantity", Val::Num(f64::from(reward.quantity)));
-        if let Some(id) = reward.item_db_id {
-            let value = if id <= 9_007_199_254_740_991 {
-                Val::Num(id as f64)
-            } else {
-                create_string(state, &format!("0x{id:016x}"))
-            };
-            table_set(state, row, "itemDBID", value);
-        }
-        set_array_entry(state, array, index + 1, row);
-    }
-    array
 }
 
 fn c_weekly_rewards_has_available_rewards(state: &mut LuaState) -> LuaResult<u32> {

@@ -222,29 +222,24 @@ impl SimState {
 
     #[cfg(feature = "client-retail")]
     fn seed_scenario_vault(&mut self) {
-        self.world.great_vault_activities = [
-            (1, 1, 1, 4, 8),
-            (1, 2, 4, 4, 6),
-            (1, 3, 8, 4, 0),
-            (2, 1, 2, 3, 15),
-            (2, 2, 4, 3, 0),
-            (2, 3, 6, 3, 0),
-            (5, 1, 2, 3, 8),
-            (5, 2, 4, 3, 0),
-            (5, 3, 8, 3, 0),
-        ]
-        .into_iter()
-        .map(
-            |(activity_type, index, threshold, progress, level)| GreatVaultActivity {
-                activity_type,
-                index,
-                threshold,
-                progress,
-                level,
-                rewards: Vec::new(),
-            },
-        )
-        .collect();
+        self.world.great_vault_activities = SCENARIO_VAULT_ROWS
+            .into_iter()
+            .map(
+                |(id, activity_type, index, threshold, progress, level, activity_tier_id)| {
+                    GreatVaultActivity {
+                        id,
+                        activity_type,
+                        index,
+                        threshold,
+                        progress,
+                        level,
+                        activity_tier_id,
+                        rewards: Vec::new(),
+                    }
+                },
+            )
+            .collect();
+        self.vault_season.seed_dungeon_tiers();
     }
 
     #[cfg(feature = "client-retail")]
@@ -267,6 +262,23 @@ impl SimState {
             .collect();
     }
 }
+
+// INFERRED scenario selection from actual 70688 DB2 threshold/tier records;
+// see data/db2/retail-12.1.5.70688/weekly-reward-vault-provenance.json.
+// IDs, threshold type and threshold come from the export; progress is fixture state.
+// Non-dungeon tier identity is not supplied (0), not a claimed native tier.
+#[cfg(feature = "client-retail")]
+const SCENARIO_VAULT_ROWS: [(u32, i32, i32, i32, i32, i32, u32); 9] = [
+    (213, 1, 1, 1, 4, 8, 256),
+    (214, 1, 2, 4, 4, 6, 256),
+    (215, 1, 3, 8, 4, 0, 256),
+    (210, 3, 1, 2, 3, 15, 0),
+    (211, 3, 2, 4, 3, 0, 0),
+    (212, 3, 3, 6, 3, 0, 0),
+    (207, 6, 1, 2, 3, 8, 0),
+    (208, 6, 2, 4, 3, 0, 0),
+    (209, 6, 3, 8, 3, 0, 0),
+];
 
 #[cfg(feature = "client-retail")]
 fn scenario_runs(season: i32) -> Vec<MythicPlusRun> {
