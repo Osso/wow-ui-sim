@@ -473,3 +473,16 @@ fn assert_grid_before_dialog(env: &WowLuaEnv) -> usize {
     }
     lines.len()
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn dungeon_finder_selects_level_appropriate_random_dungeon_names() {
+    with_blizzard_addon_startup_shape(&["Blizzard_GroupFinder"], &[], |env, _| {
+        env.exec("PVEFrame_ToggleFrame()").unwrap();
+        for (level, id, name) in [(70, 2516, "Random Dungeon (The War Within)"), (90, 2748, "Random Heroic (Midnight: Season 1)")] {
+            env.exec(&format!("A_Admin.SetPlayerLevel({level}); LFDQueueFrame_SetType(GetRandomDungeonBestChoice())")).unwrap();
+            let (actual_id, title): (i32, String) = env.eval("return LFDQueueFrame.type, LFDQueueFrame.TypeDropdown:GetText()").unwrap();
+            assert_eq!((actual_id, title.as_str()), (id, name));
+        }
+    });
+}
