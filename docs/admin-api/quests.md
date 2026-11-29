@@ -14,6 +14,10 @@ Forever only: `A_Admin.SetQuestTimer(questID, seconds)` supplies a timer limit i
 
 Retail, PTR and Forever: `A_Admin.SetMinimapQuestBlobInside(questID, inside)` supplies a boolean containment observation for the quest. It does not emit an event or calculate geometry. An unsupplied quest uses the simulator's false scenario default; the native default is unknown. See the [contract](../specs/minimap-quest-blob-observation.md).
 
+## Host quest scenario
+
+`WowLuaEnv::supply_quest_scenario(QuestScenario)` replaces ordered log and map-task rows, completion history, cached descriptions and objective progress before addon loading. It initializes ordinary watch membership from the supplied rich rows. The caller supplies synthetic or observed state explicitly; it does not change the profile's shipped defaults.
+
 ## SetQuestLogEntry
 
 `A_Admin.SetQuestLogEntry(questID, title, isComplete)` adds a clean ordinary quest row or updates the title and completion flag of an existing row. It does not add a watch or fire an event. Use `C_QuestLog.AddQuestWatch` and the relevant client event to drive the original tracker.

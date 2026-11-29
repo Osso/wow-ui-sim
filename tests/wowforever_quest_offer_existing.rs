@@ -1,11 +1,10 @@
 //! Existing same-quest data is not replaced by ordinary-offer defaults.
 #![cfg(feature = "client-wowforever")]
 
-use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
 fn accepting_represented_quest_preserves_existing_metadata_and_rewards() {
-    let env = WowLuaEnv::new().expect("create isolated existing-quest environment");
+    let env = crate::quest_scenario::new_env();
     env.exec("A_Admin.OpenMultiQuestNpc()")
         .expect("seed the existing completed-quest reward");
     let (original, rich_count) = {

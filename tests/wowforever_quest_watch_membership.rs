@@ -4,7 +4,7 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn create_membership_env() -> WowLuaEnv {
-    let env = WowLuaEnv::new().expect("create separate watch environment");
+    let env = crate::quest_scenario::new_env();
     env.exec(include_str!("wowforever_quest_watch_membership.lua"))
         .expect("define membership cases without replacing public APIs");
     env

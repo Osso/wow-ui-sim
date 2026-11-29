@@ -13,6 +13,16 @@ use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
 use std::time::Instant;
 
+/// Host quest inputs. Log rows and map-task rows retain their supplied order.
+#[derive(Default)]
+pub struct QuestScenario {
+    pub entries: Vec<QuestLogEntry>,
+    pub map_tasks: Vec<QuestLogEntry>,
+    pub completed: HashSet<i32>,
+    pub descriptions: HashMap<i32, String>,
+    pub objectives: HashMap<i32, crate::c_api::quest_objectives::QuestObjectiveProgress>,
+}
+
 /// Identity supplied for the merchant interaction, separate from the target.
 #[derive(Clone, Debug)]
 pub struct MerchantNpcIdentity {

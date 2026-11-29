@@ -5,8 +5,14 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+const TEST_QUEST_MAP: i32 = if cfg!(feature = "client-wowforever") { 1436 } else { 2248 };
+
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("WowLuaEnv init")
+    let env = WowLuaEnv::new().expect("WowLuaEnv init");
+    #[cfg(feature = "client-wowforever")]
+    crate::quest_scenario::supply(&env);
+    env.exec(&format!("TEST_QUEST_MAP={TEST_QUEST_MAP}")).unwrap();
+    env
 }
 
 // ── GetNumQuestLogEntries ─────────────────────────────────────────────────────
@@ -64,7 +70,7 @@ fn get_info_exposes_header_at_first_index() {
             "#,
         )
         .unwrap();
-    assert_eq!(title, "Khaz Algar");
+    assert_eq!(title, if cfg!(feature = "client-wowforever") { "Westfall" } else { "Khaz Algar" });
     assert_eq!(quest_id, 0);
     assert!(is_header);
 }
@@ -283,7 +289,7 @@ fn get_next_waypoint_returns_nothing_for_no_waypoint() {
 fn get_next_waypoint_for_map_returns_xy_for_matching_map() {
     let env = env();
     let (x, y): (f64, f64) = env
-        .eval("return C_QuestLog.GetNextWaypointForMap(80000, 2248)")
+        .eval("return C_QuestLog.GetNextWaypointForMap(80000, TEST_QUEST_MAP)")
         .unwrap();
     assert!((x - 0.45).abs() < 0.001);
     assert!((y - 0.35).abs() < 0.001);
@@ -295,7 +301,7 @@ fn get_quests_on_map_returns_seeded_quest_pois() {
     let (count, first_id, first_objectives): (i32, i32, i32) = env
         .eval(
             r#"
-            local quests = C_QuestLog.GetQuestsOnMap(2248)
+            local quests = C_QuestLog.GetQuestsOnMap(TEST_QUEST_MAP)
             return #quests, quests[1].questID, quests[1].numObjectives
             "#,
         )
@@ -337,12 +343,12 @@ fn quest_poi_map_id_round_trips() {
     let map_id: i32 = env
         .eval(
             r#"
-            C_QuestLog.SetMapForQuestPOIs(2248)
+            C_QuestLog.SetMapForQuestPOIs(TEST_QUEST_MAP)
             return C_QuestLog.GetMapForQuestPOIs()
             "#,
         )
         .unwrap();
-    assert_eq!(map_id, 2248);
+    assert_eq!(map_id, TEST_QUEST_MAP);
 }
 
 #[test]
@@ -399,7 +405,7 @@ fn get_world_quest_info_returns_table_for_world_quest() {
         )
         .unwrap();
     assert_eq!(quest_id, 90101);
-    assert_eq!(map_id, 2248);
+    assert_eq!(map_id, TEST_QUEST_MAP);
 }
 
 #[test]
