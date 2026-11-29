@@ -84,6 +84,11 @@ fn register_catalog_projections(
             ("IsAutoAttackSpellBookItem", catalog_auto_attack),
             ("IsSpellBookItemOffSpec", catalog_off_spec),
             ("IsSpellBookItemPassive", catalog_passive),
+            ("GetSpellBookItemDescription", catalog_description),
+            ("GetSpellBookItemLink", catalog_link),
+            ("GetSpellBookItemTradeSkillLink", catalog_trade_link),
+            ("IsSpellBookItemHelpful", catalog_helpful),
+            ("IsSpellBookItemHarmful", catalog_harmful),
         ] {
             table_set_rust_fn_static(state, table, name, method)?;
         }
@@ -128,6 +133,73 @@ fn catalog_off_spec(state: &mut LuaState) -> LuaResult<u32> {
 
 fn catalog_passive(state: &mut LuaState) -> LuaResult<u32> {
     let value = catalog_entry(state)?.is_some_and(|(_, entry, _)| entry.is_passive);
+    state.push(Val::Bool(value));
+    Ok(1)
+}
+
+fn catalog_spell_id(state: &LuaState) -> LuaResult<Option<u32>> {
+    Ok(catalog_entry(state)?.map(|(_, entry, _)| entry.spell_id))
+}
+
+fn catalog_description(state: &mut LuaState) -> LuaResult<u32> {
+    let Some(id) = catalog_spell_id(state)? else {
+        return Ok(0);
+    };
+    let text = {
+        let sim = borrow_state(state)?;
+        crate::spell_description_resolver::resolve_spell_description_or_empty(&sim, id)
+    };
+    let value = create_string(state, &text);
+    state.push(value);
+    Ok(1)
+}
+
+fn catalog_link(state: &mut LuaState) -> LuaResult<u32> {
+    let _glyph = rilua::table_security::unwrap_secret(state, stack_val(state, 3))?;
+    let Some(link) = catalog_spell_id(state)?.and_then(super::item_spell::spell_link_for_id) else {
+        return Ok(0);
+    };
+    let value = create_string(state, &link);
+    state.push(value);
+    Ok(1)
+}
+
+fn catalog_trade_link(state: &mut LuaState) -> LuaResult<u32> {
+    let Some(id) = catalog_spell_id(state)? else {
+        return Ok(0);
+    };
+    let Some(link) = borrow_state(state)?
+        .spell_trade_skill_links
+        .get(&id)
+        .cloned()
+    else {
+        return Ok(0);
+    };
+    let value = create_string(state, &link);
+    state.push(value);
+    Ok(1)
+}
+
+fn catalog_helpful(state: &mut LuaState) -> LuaResult<u32> {
+    catalog_reach(state, super::item_spell::item_range::Reach::Helpful)
+}
+
+fn catalog_harmful(state: &mut LuaState) -> LuaResult<u32> {
+    catalog_reach(state, super::item_spell::item_range::Reach::Harmful)
+}
+
+fn catalog_reach(
+    state: &mut LuaState,
+    reach: super::item_spell::item_range::Reach,
+) -> LuaResult<u32> {
+    let id = catalog_spell_id(state)?;
+    let value = id.and_then(spells::get_spell).is_some_and(|spell| {
+        // The spell catalog carries the first effect's implicit target. An
+        // unrestricted unit target can be friendly or hostile.
+        let target = u32::from(spell.implicit_target);
+        target == 25
+            || super::item_spell::item_range::classify_reach(None, &[(0, target, 0)]) == reach
+    });
     state.push(Val::Bool(value));
     Ok(1)
 }
@@ -885,6 +957,7 @@ pub(crate) fn register_admin(
             | crate::client_profile::ClientProfile::WowForever
     ) {
         builder
+            .set_function("SetSpellTradeSkillLink", set_spell_trade_skill_link)?
             .set_function("SetSpellBookItemAutoCast", set_spell_book_item_auto_cast)?
             .set_function(
                 "SetSpellBookOverrideObservation",
@@ -893,6 +966,23 @@ pub(crate) fn register_admin(
     } else {
         Ok(builder)
     }
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn set_spell_trade_skill_link(state: &mut LuaState) -> LuaResult<u32> {
+    let id =
+        read_untainted_u32_argument(state, 1, "A_Admin.SetSpellTradeSkillLink", "spellID, link")?;
+    let link = Option::<String>::from_stack(state, 2)?;
+    if spells::get_spell(id).is_none() {
+        return Err(rilua::runtime_error("unknown spell in trade skill link"));
+    }
+    let mut sim = borrow_state_mut(state)?;
+    if let Some(link) = link {
+        sim.spell_trade_skill_links.insert(id, link);
+    } else {
+        sim.spell_trade_skill_links.remove(&id);
+    }
+    Ok(0)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
