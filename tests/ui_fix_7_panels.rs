@@ -2,7 +2,7 @@
 
 use wow_ui_sim::c_api::c_pvp::catalog::HonorRewardInfo;
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::lua_api::state_types::MythicPlusRun;
+use wow_ui_sim::lua_api::state::MythicPlusRun;
 
 fn game() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
