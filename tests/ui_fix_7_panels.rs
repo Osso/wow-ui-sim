@@ -151,13 +151,17 @@ const QUEST_PORTRAIT: &str = r#"
     QuestMapFrame_ShowQuestDetails(990001)
     assert(QuestMapFrame.DetailsFrame:IsVisible())
     assert(not QuestModelScene:IsShown())
-    A_Admin.SetQuestPortraitGiver(990001, -1, 'First greeting', 'First giver', 0)
+    A_Admin.SetQuestPortraitGiver(990001, 50523, 'First greeting', 'First giver', 0)
     QuestMapFrame_ShowQuestDetails(990001)
     assert(QuestModelScene:IsVisible())
     assert(QuestNPCModelNameText:GetText() == 'First giver')
-    A_Admin.SetQuestPortraitGiver(990001, -1, 'Second greeting', 'Second giver', 0)
+    assert(QuestNPCModelText:GetText() == 'First greeting')
+    A_Admin.SetQuestPortraitGiver(990001, -1, 'Second greeting', 'Second giver', 0, 596)
     QuestMapFrame_ShowQuestDetails(990001)
     assert(QuestNPCModelNameText:GetText() == 'Second giver')
+    assert(QuestNPCModelText:GetText() == 'Second greeting')
+    QuestMapFrame_ReturnFromQuestDetails()
+    assert(not QuestMapFrame.DetailsFrame:IsShown())
 "#;
 
 #[test]
