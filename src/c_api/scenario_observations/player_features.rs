@@ -30,9 +30,13 @@ pub(super) fn supply(state: &mut LuaState) -> LuaResult<u32> {
             "unknown BankType in viewable bank types",
         ));
     }
-    borrow_state_mut(state)?
-        .scenario_observations
-        .player_features = observation;
+    let mut host = borrow_state_mut(state)?;
+    host.forever_startup.viewable_bank_types = observation
+        .viewable_bank_types
+        .iter()
+        .map(|id| *id as i32)
+        .collect();
+    host.scenario_observations.player_features = observation;
     Ok(0)
 }
 
@@ -100,11 +104,13 @@ fn self_found_active(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn viewable_bank_types(state: &mut LuaState) -> LuaResult<u32> {
-    let banks = borrow_state(state)?
-        .scenario_observations
-        .player_features
+    let mut banks: Vec<u32> = borrow_state(state)?
+        .forever_startup
         .viewable_bank_types
-        .clone();
+        .iter()
+        .map(|id| *id as u32)
+        .collect();
+    banks.sort_unstable();
     numbers(state, banks)
 }
 

@@ -1259,7 +1259,13 @@ pub(super) fn register_c_bank(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn c_bank_fetch_deposited_money(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
+    let kind = Option::<i32>::from_stack(state, 1)?.unwrap_or_default();
+    let value = borrow_state(state)?
+        .forever_startup
+        .bank_access
+        .get(&kind)
+        .map_or(0, |access| access.money);
+    state.push(Val::Num(value as f64));
     Ok(1)
 }
 
@@ -1505,6 +1511,12 @@ mod tests {
 }
 
 fn c_bank_fetch_num_purchased_bank_tabs(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
+    let kind = Option::<i32>::from_stack(state, 1)?.unwrap_or_default();
+    let count = borrow_state(state)?
+        .forever_startup
+        .purchased_bank_tabs
+        .get(&kind)
+        .map_or(0, Vec::len);
+    state.push(Val::Num(count as f64));
     Ok(1)
 }

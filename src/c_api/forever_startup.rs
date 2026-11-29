@@ -1,5 +1,7 @@
 //! Host-supplied startup inputs. These are simulator fixtures, not native defaults.
 
+pub(crate) mod bank_access;
+
 use std::collections::{HashMap, HashSet};
 
 use crate::c_api::helpers::{ensure_namespace, set_table_array};
@@ -8,9 +10,7 @@ pub use crate::lua_api::globals::auras::GroupBuffAlert;
 use crate::lua_api::methods::{
     borrow_state, create_string, create_table, create_table_with_fields,
 };
-#[cfg(feature = "client-wowforever")]
 use crate::lua_api::methods::{borrow_state_mut, table_get, val_to_string};
-#[cfg(feature = "client-wowforever")]
 use crate::lua_bridge::TableBuilder;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -36,6 +36,7 @@ pub struct StartupInputs {
     pub should_use_player_bags_in_bank: bool,
     pub viewable_bank_types: HashSet<i32>,
     pub purchased_bank_tabs: HashMap<i32, Vec<BankTabData>>,
+    pub bank_access: HashMap<i32, bank_access::BankAccess>,
     pub match_complete: bool,
     pub target_spell_id: Option<i32>,
     pub external_event: Option<ExternalEvent>,
@@ -100,6 +101,9 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
             "IsInteractionCategoryFilterSupportedForCurrentGameType",
             ptr_social_supported,
         )?;
+    }
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        register_bank(state)?;
     }
     if ACTIVE != ClientProfile::WowForever {
         return Ok(());
@@ -184,30 +188,27 @@ fn register_character_queries(state: &mut LuaState) -> LuaResult<()> {
         "ShouldUsePlayerBagsInBank",
         should_use_player_bags_in_bank,
     )?;
-    table_set_rust_fn_static(
-        state,
-        bank,
-        "AreAnyBankTypesViewable",
-        are_any_bank_types_viewable,
-    )?;
-    table_set_rust_fn_static(state, bank, "CanViewBank", can_view_bank)?;
-    table_set_rust_fn_static(
-        state,
-        bank,
-        "FetchPurchasedBankTabData",
-        fetch_purchased_bank_tab_data,
-    )?;
-    table_set_rust_fn_static(state, bank, "CanPurchaseBankTab", can_purchase_bank_tab)?;
-    table_set_rust_fn_static(state, bank, "FetchBankLockedReason", bank_locked_reason)?;
-    table_set_rust_fn_static(state, bank, "HasMaxBankTabs", has_max_bank_tabs)?;
-    table_set_rust_fn_static(
-        state,
-        bank,
-        "FetchNextPurchasableBankTabData",
-        next_bank_tab,
-    )?;
     let pvp = ensure_namespace(state, "C_PvP")?;
     table_set_rust_fn_static(state, pvp, "IsMatchComplete", match_complete)
+}
+
+fn register_bank(state: &mut LuaState) -> LuaResult<()> {
+    let bank = ensure_namespace(state, "C_Bank")?;
+    for (name, method) in [
+        (
+            "AreAnyBankTypesViewable",
+            are_any_bank_types_viewable as fn(&mut LuaState) -> LuaResult<u32>,
+        ),
+        ("CanViewBank", can_view_bank),
+        ("FetchPurchasedBankTabData", fetch_purchased_bank_tab_data),
+        ("CanPurchaseBankTab", can_purchase_bank_tab),
+        ("FetchBankLockedReason", bank_locked_reason),
+        ("HasMaxBankTabs", has_max_bank_tabs),
+        ("FetchNextPurchasableBankTabData", next_bank_tab),
+    ] {
+        table_set_rust_fn_static(state, bank, name, method)?;
+    }
+    bank_access::register(state, bank)
 }
 
 fn preferred_datacenter_localities(state: &mut LuaState) -> LuaResult<u32> {
@@ -234,15 +235,19 @@ fn can_purchase_bank_tab(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-wowforever")]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder
-        .set_function(
-            "SetShouldUsePlayerBagsInBank",
-            set_should_use_player_bags_in_bank,
-        )?
+    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        return Ok(builder);
+    }
+    let builder = builder
         .set_function("SetBankViewableTypes", set_bank_viewable_types)?
-        .set_function("SetPurchasedBankTabData", set_purchased_bank_tab_data)
+        .set_function("SetPurchasedBankTabData", set_purchased_bank_tab_data)?;
+    #[cfg(feature = "client-wowforever")]
+    let builder = builder.set_function(
+        "SetShouldUsePlayerBagsInBank",
+        set_should_use_player_bags_in_bank,
+    )?;
+    bank_access::register_admin(builder)
 }
 
 fn should_use_player_bags_in_bank(state: &mut LuaState) -> LuaResult<u32> {
@@ -285,7 +290,6 @@ fn can_view_bank(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-wowforever")]
 fn set_bank_viewable_types(state: &mut LuaState) -> LuaResult<u32> {
     let types = read_bank_type_ids(state, stack_val(state, 1))?;
     borrow_state_mut(state)?.forever_startup.viewable_bank_types = types;
@@ -327,7 +331,6 @@ fn create_bank_tab_data(state: &mut LuaState, bank_type: i32, tab: &BankTabData)
     )
 }
 
-#[cfg(feature = "client-wowforever")]
 fn set_purchased_bank_tab_data(state: &mut LuaState) -> LuaResult<u32> {
     let bank_type = read_bank_type(stack_val(state, 1))?;
     let tabs = parse_bank_tab_data(state, stack_val(state, 2))?;
@@ -338,7 +341,6 @@ fn set_purchased_bank_tab_data(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-wowforever")]
 fn parse_bank_tab_data(state: &mut LuaState, value: Val) -> LuaResult<Vec<BankTabData>> {
     let Val::Table(array) = value else {
         return Err(rilua::runtime_error(
@@ -364,7 +366,6 @@ fn parse_bank_tab_data(state: &mut LuaState, value: Val) -> LuaResult<Vec<BankTa
         .collect()
 }
 
-#[cfg(feature = "client-wowforever")]
 fn parse_bank_tab(state: &mut LuaState, row: Val, index: usize) -> LuaResult<BankTabData> {
     if !matches!(row, Val::Table(_)) {
         return Err(rilua::runtime_error(format!(
@@ -381,7 +382,6 @@ fn parse_bank_tab(state: &mut LuaState, row: Val, index: usize) -> LuaResult<Ban
     })
 }
 
-#[cfg(feature = "client-wowforever")]
 fn read_bank_tab_number(
     state: &mut LuaState,
     row: Val,
@@ -402,7 +402,6 @@ fn read_bank_tab_number(
     }
 }
 
-#[cfg(feature = "client-wowforever")]
 fn read_bank_tab_text(
     state: &mut LuaState,
     row: Val,
@@ -431,7 +430,6 @@ fn read_bank_type(value: Val) -> LuaResult<i32> {
     }
 }
 
-#[cfg(feature = "client-wowforever")]
 fn read_bank_type_ids(state: &mut LuaState, value: Val) -> LuaResult<HashSet<i32>> {
     let Val::Table(array) = value else {
         return Err(rilua::runtime_error(
@@ -598,7 +596,8 @@ fn ammo_needed(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Supplied 70532 PurchasableBankTabData; no price or affordability policy is inferred.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PurchasableBankTab {
     pub tab_cost: u64,
     pub can_afford: bool,
@@ -607,8 +606,10 @@ pub struct PurchasableBankTab {
     pub purchase_prompt_confirmation: String,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct BankTabData {
+    #[serde(rename = "ID")]
     pub id: u32,
     pub name: String,
     pub icon: u32,

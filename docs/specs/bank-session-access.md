@@ -1,0 +1,29 @@
+Bank capability and tab APIs expose host-supplied bank session records in Retail and Forever. The additional operations move scenario copper and edit purchased tab records, rather than returning a constant result.
+
+## What it must do
+
+- [ ] Query open bank types, their use and lock policy, money and auto-deposit capabilities, and purchased tab records.
+- [ ] Transfer copper only through an unlocked, viewable bank that supports money transfers. Reject amounts outside the available balance.
+- [ ] Purchase the supplied next tab when the offer is valid and the player can afford its price. Update purchased tab metadata and flags by tab ID.
+- [ ] Reject items explicitly prohibited by the host's bank policy; do not allow an empty item location.
+- [ ] Close the session and dispatch the bank-close event.
+
+## Sources
+
+VERIFIED Retail `Blizzard_APIDocumentationGenerated/BankDocumentation.lua`:11,30,45,60,75,90,105,109,120,135,150,180,210,225,249,264,280,291,305. Forever declarations:11,46,61,76,91,106,121,125,136,151,166,211,241,256,280,295,311,331,345. INFERRED best-guess behavior from `Blizzard_UIPanels_Game/Mainline/BankFrame.lua`:82-97,146,168-201,696,859,888,927,1245-1279,1456-1477 and `Blizzard_FrameXMLUtil/ItemUtil.lua`:163. No matching native evidence in R88h answer files. All balances, prices, IDs and policy flags are host inputs; no native price constants introduced.
+
+## Implementation inventory
+
+- `src/c_api/forever_startup.rs`: existing bank type and tab catalog shared across the profiles.
+- `src/c_api/forever_startup/bank_access.rs`: local model of a bank session, purchase, settings and gold transfer.
+- `A_Admin.SetBankViewableTypes({bankType,...})` and `A_Admin.SetPurchasedBankTabData(bankType, rows)` supply existing bank types and tab rows.
+- `A_Admin.SetBankAccess(bankType, json)` replaces that bank's `money` (copper), `moneyTransfer`, `autoDeposit`, `disallowedItemIds`, optional `lockedReason`, `maxTabs`, `offer` (declared PurchasableBankTabData) and `nextTab` (declared BankTabData minus bankType).
+
+## Tests asserting this spec
+
+- `bank_access_transfers_and_tab_catalog` (lib)
+- `bank_interaction_uses_supplied_tab_catalog_and_closes` (original bank panel)
+
+## Out of scope
+
+Automatic placement of inventory items and authoritative live bank restrictions.
