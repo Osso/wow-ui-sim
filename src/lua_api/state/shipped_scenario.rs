@@ -1,0 +1,391 @@
+//! Example character state for a shipped simulator session, not native defaults.
+use super::*;
+#[cfg(feature = "client-retail")]
+use crate::c_api::bag_info::BagInfo;
+#[cfg(feature = "client-retail")]
+use crate::c_api::reputation_model::ReputationFaction;
+use crate::lua_api::state_types::{MailAttachment, MailMessage};
+
+impl SimState {
+    /// Populate the interactive/default CLI game scenario before addon startup.
+    pub fn populate_shipped_scenario(&mut self) {
+        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        self.seed_scenario_social();
+        #[cfg(feature = "client-retail")]
+        {
+            self.seed_scenario_endgame_level();
+            self.seed_scenario_reputation();
+            self.seed_scenario_bank();
+            self.seed_scenario_bags();
+            self.seed_scenario_merchant();
+            self.seed_scenario_vault();
+            self.seed_scenario_mythic_plus();
+        }
+        self.seed_scenario_mail();
+    }
+
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    fn seed_scenario_social(&mut self) {
+        self.bnet_connection.connected = true;
+        self.player_bnet_account_present = true;
+        self.player_bnet_info.account_id = 100_000;
+        self.player_bnet_info.battle_tag = Some("SimPaladin#1000".into());
+        // The original example friend duplicated the local character identity.
+        self.bnet_friends[0].account_name = "Eldric".into();
+        self.bnet_friends[0].battle_tag = "Eldric#1234".into();
+        let account = &mut self.bnet_friends[0].game_accounts[0];
+        account.character_name = "Eldric".into();
+        account.wow_account_guid = "Player-1-00000100".into();
+        self.seed_scenario_guild();
+    }
+
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    fn seed_scenario_guild(&mut self) {
+        use crate::c_api::club_model::GUILD_ID;
+        self.world.guild_id = 1;
+        self.world.guild_player_rank = 2;
+        self.world.guild_club_id = Some(GUILD_ID.into());
+        self.world.guild_members = vec![
+            guild_member(&self.player.name, 2, true),
+            guild_member("Arthax", 0, true),
+            guild_member("Sylvara", 1, true),
+            guild_member("Jaina", 2, false),
+        ];
+        self.world.guild_num_members = self.world.guild_members.len() as i32;
+        self.clubs
+            .sync_guild(self.world.guild_name.as_deref(), &self.world.guild_members);
+    }
+
+    #[cfg(feature = "client-retail")]
+    fn seed_scenario_endgame_level(&mut self) {
+        let level = crate::client_profile::DEFAULT_MAX_PLAYER_LEVEL;
+        self.player.level = level;
+        self.player.effective_level = level;
+        self.player.xp = 0;
+        self.player.xp_max = 0;
+        self.player_xp.is_max_level = true;
+    }
+
+    #[cfg(feature = "client-retail")]
+    fn seed_scenario_reputation(&mut self) {
+        self.reputation.factions = vec![
+            faction(72, "Stormwind", 6, 9_000, 21_000, 13_400),
+            faction(47, "Ironforge", 5, 3_000, 9_000, 6_200),
+            faction(2590, "Council of Dornogal", 5, 0, 2_500, 1_450),
+            faction(2570, "Hallowfall Arathi", 5, 0, 2_500, 800),
+            faction(2710, "Silvermoon Court", 5, 0, 2_500, 1_250),
+            faction(2696, "Amani Tribe", 5, 0, 2_500, 450),
+        ];
+        self.reputation.watched_faction_id = Some(2710);
+        self.seed_scenario_renown();
+    }
+
+    #[cfg(feature = "client-retail")]
+    fn seed_scenario_renown(&mut self) {
+        for (id, level, earned) in [
+            (2590, 12, 1450),
+            (2570, 8, 800),
+            (2710, 7, 1250),
+            (2696, 4, 450),
+        ] {
+            let row = self
+                .major_factions
+                .get_mut(&id)
+                .expect("scenario faction catalog");
+            row.renown_level = level;
+            row.renown_reputation_earned = earned;
+            for entry in self
+                .major_faction_renown_levels
+                .get_mut(&id)
+                .expect("scenario renown levels")
+            {
+                entry.locked = entry.level > level;
+            }
+            let faction = self
+                .reputation
+                .factions
+                .iter_mut()
+                .find(|f| i64::from(f.faction_id) == id)
+                .expect("scenario reputation row");
+            faction.is_account_wide = true;
+        }
+    }
+
+    #[cfg(feature = "client-retail")]
+    fn seed_scenario_bank(&mut self) {
+        use crate::c_api::forever_startup::bank_access::BankAccess;
+        const CHARACTER_BANK: i32 = 0;
+        const TAB_CAPACITY: i32 = 98;
+        let bank = &mut self.forever_startup;
+        bank.viewable_bank_types = vec![CHARACTER_BANK];
+        bank.bank_access
+            .insert(CHARACTER_BANK, BankAccess::default());
+        let tabs = [(6, "Crafting", 133216), (7, "Equipment", 134583)];
+        bank.purchased_bank_tabs.insert(
+            CHARACTER_BANK,
+            tabs.iter()
+                .map(|&(id, name, icon)| scenario_bank_tab(id, name, icon))
+                .collect(),
+        );
+        for (id, name, _) in tabs {
+            self.bag_info
+                .insert(id as i32, scenario_bag(name, TAB_CAPACITY, None));
+        }
+        self.bank_purchased_slots = tabs.len() as i32;
+        self.insert_scenario_items(&[
+            (6, 1, 2840, 36),
+            (6, 2, 23445, 24),
+            (7, 1, 2852, 1),
+            (7, 2, 39086, 1),
+        ]);
+    }
+
+    #[cfg(feature = "client-retail")]
+    fn seed_scenario_bags(&mut self) {
+        const NETHERWEAVE_BAG: u32 = 21841;
+        for id in 1..=4 {
+            let inventory_slot = 20 + id;
+            let mut bag = scenario_bag("Netherweave Bag", 16, Some(inventory_slot));
+            bag.item_id = Some(NETHERWEAVE_BAG);
+            self.bag_info.insert(id, bag);
+            self.player.equipped_items.insert(
+                inventory_slot,
+                EquippedItem {
+                    owned_identity: None,
+                    item_id: NETHERWEAVE_BAG,
+                    enchant_id: 0,
+                    gem_ids: [0; 3],
+                    applied_transmog: None,
+                },
+            );
+        }
+        self.insert_scenario_items(&[
+            (1, 1, 159, 10),
+            (1, 2, 2840, 12),
+            (2, 1, 2835, 20),
+            (3, 1, 23445, 16),
+            (4, 1, 36916, 8),
+        ]);
+    }
+
+    #[cfg(feature = "client-retail")]
+    fn insert_scenario_items(&mut self, rows: &[(i32, i32, u32, i32)]) {
+        for &(bag, slot, item_id, stack_count) in rows {
+            self.bag_items.insert(
+                (bag, slot),
+                BagItem {
+                    item_id,
+                    stack_count,
+                    hyperlink: None,
+                    owned_identity: None,
+                    durability: None,
+                    applied_transmog: None,
+                },
+            );
+        }
+    }
+
+    #[cfg(feature = "client-retail")]
+    fn seed_scenario_merchant(&mut self) {
+        let offers = [(159, 25), (18567, 30_000), (2835, 8)];
+        self.merchant_items = offers.iter().map(|&(id, _)| id).collect();
+        self.merchant_offer_costs = offers
+            .iter()
+            .enumerate()
+            .map(|(index, &(_, price))| {
+                (
+                    index as u32,
+                    MerchantCostRecord {
+                        price,
+                        ..Default::default()
+                    },
+                )
+            })
+            .collect();
+    }
+
+    fn seed_scenario_mail(&mut self) {
+        if !matches!(
+            crate::client_profile::ACTIVE,
+            crate::client_profile::ClientProfile::Retail
+                | crate::client_profile::ClientProfile::WowForever
+        ) {
+            return;
+        }
+        self.player.inbox = vec![
+            scenario_mail(1, "Arthax", "Crafting materials", 2840, 20, 18.0),
+            scenario_mail(2, "Sylvara", "Spare supplies", 159, 10, 12.0),
+            scenario_mail(3, "Jaina", "A gift from Northrend", 36916, 15, 26.0),
+        ];
+        self.player.next_mail_id = 4;
+    }
+
+    #[cfg(feature = "client-retail")]
+    fn seed_scenario_vault(&mut self) {
+        self.world.great_vault_activities = [
+            (1, 1, 1, 4, 8),
+            (1, 2, 4, 4, 6),
+            (1, 3, 8, 4, 0),
+            (2, 1, 2, 3, 15),
+            (2, 2, 4, 3, 0),
+            (2, 3, 6, 3, 0),
+            (5, 1, 2, 3, 8),
+            (5, 2, 4, 3, 0),
+            (5, 3, 8, 3, 0),
+        ]
+        .into_iter()
+        .map(
+            |(activity_type, index, threshold, progress, level)| GreatVaultActivity {
+                activity_type,
+                index,
+                threshold,
+                progress,
+                level,
+            },
+        )
+        .collect();
+    }
+
+    #[cfg(feature = "client-retail")]
+    fn seed_scenario_mythic_plus(&mut self) {
+        let season = self.mythic_plus.display_season_id;
+        self.mythic_plus.current_season = season;
+        for affix in &mut self.mythic_plus.current_affixes {
+            affix.season_id = season;
+        }
+        self.mythic_plus.owned_keystone = Some(OwnedKeystone {
+            level: 9,
+            challenge_map_id: 399,
+        });
+        self.mythic_plus.run_history = scenario_runs(season);
+        self.mythic_plus.weekly_best_per_map = self
+            .mythic_plus
+            .run_history
+            .iter()
+            .map(|run| (run.map_challenge_mode_id, scenario_weekly_best(run)))
+            .collect();
+    }
+}
+
+#[cfg(feature = "client-retail")]
+fn scenario_runs(season: i32) -> Vec<MythicPlusRun> {
+    [
+        (399, 8, 1_490, 220.0),
+        (250, 6, 1_640, 184.0),
+        (249, 7, 1540, 205.0),
+        (584, 6, 1720, 182.0),
+    ]
+    .into_iter()
+    .map(
+        |(map_challenge_mode_id, level, duration_sec, run_score)| MythicPlusRun {
+            map_challenge_mode_id,
+            level,
+            duration_sec,
+            run_score,
+            completed: true,
+            season,
+            this_week: true,
+            completion_date: None,
+        },
+    )
+    .collect()
+}
+
+#[cfg(feature = "client-retail")]
+fn scenario_weekly_best(run: &MythicPlusRun) -> MythicPlusWeeklyBest {
+    MythicPlusWeeklyBest {
+        map_challenge_mode_id: run.map_challenge_mode_id,
+        level: run.level,
+        duration_sec: run.duration_sec,
+        score: run.run_score,
+        completion_date: run.completion_date.clone(),
+        affix_ids: vec![9],
+        members: Vec::new(),
+    }
+}
+
+#[cfg(feature = "client-retail")]
+fn scenario_bank_tab(id: u32, name: &str, icon: u32) -> crate::c_api::forever_startup::BankTabData {
+    crate::c_api::forever_startup::BankTabData {
+        id,
+        name: name.into(),
+        icon,
+        deposit_flags: 0,
+        tab_cleanup_confirmation: String::new(),
+        tab_name_edit_box_header: String::new(),
+    }
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn guild_member(name: &str, rank_index: i32, online: bool) -> GuildMember {
+    GuildMember {
+        name: name.into(),
+        guid: None,
+        rank_index,
+        online,
+    }
+}
+
+#[cfg(feature = "client-retail")]
+fn faction(
+    id: i32,
+    name: &str,
+    reaction: i32,
+    bottom: i32,
+    top: i32,
+    standing: i32,
+) -> ReputationFaction {
+    ReputationFaction {
+        faction_id: id,
+        name: Some(name.into()),
+        reaction,
+        bottom,
+        top,
+        standing,
+        can_set_inactive: true,
+        ..Default::default()
+    }
+}
+
+#[cfg(feature = "client-retail")]
+fn scenario_bag(name: &str, num_slots: i32, inventory_slot: Option<i32>) -> BagInfo {
+    BagInfo {
+        name: Some(name.into()),
+        num_slots,
+        family: 0,
+        inventory_slot,
+        item_id: None,
+        hyperlink: None,
+        owned_identity: None,
+    }
+}
+
+fn scenario_mail(
+    id: u64,
+    sender: &str,
+    subject: &str,
+    item_id: u32,
+    count: i32,
+    days_left: f32,
+) -> MailMessage {
+    let item = crate::items::get_item(item_id).expect("scenario item catalog");
+    MailMessage {
+        id,
+        sender: sender.into(),
+        subject: subject.into(),
+        body: "Enjoy!".into(),
+        money: 0,
+        cod_amount: 0,
+        items: vec![MailAttachment {
+            item_id,
+            count,
+            quality: item.quality.into(),
+        }],
+        days_left,
+        was_read: false,
+        was_returned: false,
+        can_reply: true,
+        is_gm: false,
+        stationery_icon: 134327,
+    }
+}

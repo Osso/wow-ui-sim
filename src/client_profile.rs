@@ -78,9 +78,26 @@ pub const ACTIVE_INTERFACE_VERSION: u32 = ACTIVE.interface_version();
 /// Simulator locale policy shared by `GetLocale` and `C_Intl`.
 pub const SIMULATOR_LOCALE: &str = "enUS";
 
-/// Pinned Blizzard_FrameXMLBase/{Cata,Mists}/Constants.lua expansion caps.
-/// INFERRED R88g9 (native evidence pending) for the legacy global projection.
-pub const EXPANSION_LEVEL_CAPS: &[(i32, i32)] = &[(0, 60), (1, 70), (2, 80), (3, 85), (4, 90)];
+/// Midnight level cap: Blizzard, "Level Up Your Talents in Midnight" (2025-10-01).
+/// Keep the existing compatibility cap for other profiles.
+pub const DEFAULT_MAX_PLAYER_LEVEL: i32 = if cfg!(feature = "client-retail") {
+    90
+} else {
+    80
+};
+
+/// Pinned Classic FrameXMLBase caps; Retail also supplies the last two expansion caps.
+pub const EXPANSION_LEVEL_CAPS: &[(i32, i32)] = &[
+    (0, 60),
+    (1, 70),
+    (2, 80),
+    (3, 85),
+    (4, 90),
+    #[cfg(feature = "client-retail")]
+    (10, 80),
+    #[cfg(feature = "client-retail")]
+    (11, DEFAULT_MAX_PLAYER_LEVEL),
+];
 
 /// INFERRED R88g9 (native evidence pending): inherited compatibility build date.
 pub(crate) const CLIENT_BUILD_DATE: &str = "Jun 17 2026";
@@ -107,7 +124,9 @@ pub(crate) const CLIENT_BUILD: &str = if cfg!(feature = "client-wowforever") {
     "68256"
 };
 
-pub(crate) const CLIENT_DISPLAY_EXPANSION_LEVEL: u32 = if cfg!(feature = "client-mists") {
+pub(crate) const CLIENT_DISPLAY_EXPANSION_LEVEL: u32 = if cfg!(feature = "client-retail") {
+    ACTIVE.current_expansion_level() as u32
+} else if cfg!(feature = "client-mists") {
     4
 } else {
     10

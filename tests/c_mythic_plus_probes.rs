@@ -216,6 +216,7 @@ fn affix_info_returns_name_description_and_icon() {
 #[test]
 fn get_last_weekly_chest_returns_nothing_by_default() {
     let env = env();
+    env.state().borrow_mut().mythic_plus.last_weekly_chest = None;
     let count: i32 = env
         .eval(
             r#"
@@ -338,6 +339,7 @@ fn assert_map_info_request_cooldown(env: &WowLuaEnv) {
 #[test]
 fn get_run_history_empty_by_default() {
     let env = env();
+    env.state().borrow_mut().mythic_plus.run_history.clear();
     let count: i32 = env
         .eval("return #C_MythicPlus.GetRunHistory(false, false, false)")
         .unwrap();
@@ -425,6 +427,7 @@ fn get_owned_keystone_level_publishes_nothing_without_an_owned_key() {
     // Blizzard_ChallengesUI/Mainline/Blizzard_ChallengesUI.lua:246 and :312 test
     // the result for truthiness, and :383 stores it.
     let env = env();
+    env.state().borrow_mut().mythic_plus.owned_keystone = None;
     let count: i32 = env
         .eval("return select('#', C_MythicPlus.GetOwnedKeystoneLevel())")
         .unwrap();
@@ -477,6 +480,7 @@ fn get_owned_keystone_challenge_map_id_publishes_nothing_without_an_owned_key() 
     // Same absent-context arm as the level reader: nothing published (Q3,
     // proved). No pinned Blizzard addon calls this reader.
     let env = env();
+    env.state().borrow_mut().mythic_plus.owned_keystone = None;
     let count: i32 = env
         .eval("return select('#', C_MythicPlus.GetOwnedKeystoneChallengeMapID())")
         .unwrap();
@@ -534,6 +538,7 @@ fn get_owned_keystone_challenge_map_id_returns_the_owned_key_map() {
 #[test]
 fn get_owned_keystone_map_id_publishes_nothing_without_an_owned_key() {
     let env = env();
+    env.state().borrow_mut().mythic_plus.owned_keystone = None;
     let count: i32 = env
         .eval("return select('#', C_MythicPlus.GetOwnedKeystoneMapID())")
         .unwrap();
@@ -588,6 +593,7 @@ fn get_owned_keystone_map_id_publishes_nothing_for_unknown_challenge_id() {
 #[test]
 fn get_weekly_best_for_map_returns_nothing_when_no_data() {
     let env = env();
+    env.state().borrow_mut().mythic_plus.weekly_best_per_map.clear();
     let count: i32 = env
         .eval(
             r#"

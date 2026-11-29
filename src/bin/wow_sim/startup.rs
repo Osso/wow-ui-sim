@@ -44,6 +44,9 @@ fn initialize_and_load_env(args: &Args, screen: ScreenKind, mut env: WowLuaEnv) 
     .map_err(wow_ui_sim::Error::Other)?;
     let config = startup_player_config(args, &env.state().borrow().session_wtf_path);
     apply_initial_player_settings(&env, &config, selection.as_ref())?;
+    if screen == ScreenKind::Game {
+        env.state().borrow_mut().populate_shipped_scenario();
+    }
     let font_system = create_font_system(args);
     init_environment(args, &env, &font_system)?;
     #[cfg(feature = "gui")]
@@ -123,6 +126,135 @@ mod tests {
         env!("CARGO_MANIFEST_DIR"),
         "/tests/common/profile_fixtures.rs"
     ));
+
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[test]
+    fn shipped_scenario_mail_rows() {
+        assert_shipped_scenario(
+            r#"
+            A_Admin.OpenMailbox()
+            assert(MailFrame:IsVisible())
+            assert(MailItem1Sender:GetText() == 'Arthax')
+            assert(MailItem1Subject:GetText() == 'Crafting materials')
+            assert(MailItem2Sender:GetText() == 'Sylvara')
+            assert(MailItem2Subject:GetText() == 'Spare supplies')
+            assert(MailItem1ButtonIcon:GetTexture() ~= MailItem2ButtonIcon:GetTexture())
+        "#,
+        );
+    }
+
+    #[cfg(feature = "client-retail")]
+    #[test]
+    fn shipped_scenario_reputation_rows() {
+        assert_shipped_scenario(
+            r#"
+            ToggleCharacter('PaperDollFrame')
+            CharacterFrameTab2:Click()
+            assert(ReputationFrame:IsVisible())
+            local function check(id, name, standing)
+                local row = assert(ReputationFrame.ScrollBox:FindFrameByPredicate(
+                    function(_, entry) return entry.factionID == id end))
+                assert(row.Content.Name:GetText() == name)
+                assert(row.elementData.currentStanding == standing)
+            end
+            check(72, 'Stormwind', 13400)
+            check(47, 'Ironforge', 6200)
+        "#,
+        );
+    }
+
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[test]
+    fn shipped_scenario_guild_rows() {
+        assert_shipped_scenario(
+            r#"
+            ToggleGuildFrame()
+            assert(CommunitiesFrame:IsVisible())
+            local list = CommunitiesFrame.MemberList.ScrollBox
+            local function check(name)
+                local row = assert(list:FindFrameByPredicate(function(_, entry)
+                    return entry.memberInfo and entry.memberInfo.name == name
+                end))
+                assert(row.NameFrame.Name:GetText() == name)
+            end
+            check('Arthax')
+            check('Sylvara')
+        "#,
+        );
+    }
+
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[test]
+    fn shipped_scenario_friend_provider() {
+        assert_shipped_scenario(
+            r#"
+            ToggleFriendsFrame()
+            FriendsList_Update(true)
+            assert(FriendsFrame:IsVisible())
+            local names = {}
+            for _, row in FriendsListFrame.ScrollBox:EnumerateDataProviderEntireRange() do
+                if row.buttonType == FRIENDS_BUTTON_TYPE_BNET then
+                    local info = C_BattleNet.GetFriendAccountInfo(row.id)
+                    names[info.accountName] = true
+                end
+            end
+            assert(names.Eldric and names.Thrall and BNConnected())
+        "#,
+        );
+    }
+
+    #[cfg(feature = "client-retail")]
+    #[test]
+    fn shipped_scenario_bank_items() {
+        assert_shipped_scenario(
+            r#"
+            A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.Banker)
+            assert(BankFrame:IsVisible())
+            local panel = BankFrame.BankPanel
+            panel:RefreshBankPanel()
+            local found = {}
+            for button in panel:EnumerateValidItems() do
+                if button.itemInfo and button.icon:IsShown() then
+                    found[button.itemInfo.itemID] = button.itemInfo.stackCount
+                end
+            end
+            assert(found[2840] == 36 and found[23445] == 24)
+        "#,
+        );
+    }
+
+    #[cfg(feature = "client-retail")]
+    #[test]
+    fn shipped_scenario_retail_catalogs() {
+        assert_shipped_scenario(
+            r#"
+            assert(UnitLevel('player') == 90 and GetMaxPlayerLevel() == 90)
+            assert(GetMaxLevelForLatestExpansion() == 90 and GetMaxLevelForPlayerExpansion() == 90)
+            assert(GetClientDisplayExpansionLevel() == LE_EXPANSION_LEVEL_CURRENT)
+            assert(C_Container.GetBagName(1) == 'Netherweave Bag')
+            assert(C_Container.GetContainerItemID(1, 1) == 159)
+            assert(C_Container.GetContainerItemID(1, 2) == 2840)
+            assert(C_MerchantFrame.GetItemInfo(1).price == 25)
+            assert(C_MerchantFrame.GetItemInfo(2).price == 30000)
+            assert(C_MajorFactions.GetMajorFactionData(2710).renownLevel == 7)
+            assert(C_MajorFactions.GetMajorFactionData(2696).renownLevel == 4)
+            assert(C_MythicPlus.GetOwnedKeystoneLevel() == 9)
+            assert(C_MythicPlus.GetOwnedKeystoneChallengeMapID() == 399)
+            local activities = C_WeeklyRewards.GetActivities(1)
+            assert(activities[1].progress == 4 and activities[2].level == 6)
+        "#,
+        );
+    }
+
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    fn assert_shipped_scenario(script: &str) {
+        let session = tempfile::tempdir().unwrap();
+        let args = Args::try_parse_from(["wow-sim", "--no-addons", "--no-saved-vars"]).unwrap();
+        let (env, _, _) =
+            init_and_load(&args, ScreenKind::Game, session.path().to_path_buf()).unwrap();
+        wow_ui_sim::startup::fire_startup_events(&env);
+        env.exec(script).unwrap();
+    }
 
     #[cfg(feature = "gui")]
     #[test]
