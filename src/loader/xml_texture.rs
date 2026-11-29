@@ -75,7 +75,46 @@ fn generate_texture_source_code(texture: &crate::xml::TextureXml, is_mask: bool)
     code.push_str(&emit_atlas_code(texture, is_mask));
     code.push_str(&emit_tex_coords_code(texture));
     code.push_str(&emit_size_code(texture));
+    code.push_str(intrinsic_file_size_code(texture));
     code
+}
+
+fn intrinsic_file_size_code(texture: &crate::xml::TextureXml) -> &'static str {
+    if texture.file.is_none()
+        || texture.atlas.is_some()
+        || texture.size.is_some()
+        || texture.set_all_points == Some(true)
+    {
+        return "";
+    }
+    // Without authored anchors the loader supplies SetAllPoints.
+    let Some(anchors) = &texture.anchors else {
+        return "";
+    };
+    match intrinsic_texture_axes(anchors) {
+        (true, true) => "\n        tex:SetSize(tex:GetFileWidth(), tex:GetFileHeight())\n        ",
+        (true, false) => "\n        tex:SetWidth(tex:GetFileWidth())\n        ",
+        (false, true) => "\n        tex:SetHeight(tex:GetFileHeight())\n        ",
+        (false, false) => "",
+    }
+}
+
+fn intrinsic_texture_axes(anchors: &crate::xml::AnchorsXml) -> (bool, bool) {
+    use crate::widget::AnchorPoint;
+    let mut points = anchors
+        .anchors
+        .iter()
+        .filter_map(|anchor| AnchorPoint::from_str(anchor.point.as_deref().unwrap_or("TOPLEFT")));
+    let Some(first) = points.next() else {
+        return (true, true);
+    };
+    // Canonical point order is the three columns of each of the three rows.
+    points.fold((true, true), |(width, height), point| {
+        (
+            width && point.horizontal_factor() == first.horizontal_factor(),
+            height && point.sort_key() / 3 == first.sort_key() / 3,
+        )
+    })
 }
 
 fn texture_color_method(texture: &crate::xml::TextureXml) -> &'static str {
