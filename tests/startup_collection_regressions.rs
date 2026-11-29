@@ -470,3 +470,34 @@ fn startup_adventure_guide_closes_on_escape(env: &WowLuaEnv) {
         );
 }
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const LATEST_SET_FIXTURE: &str = r#"
+A_Admin.SetTransmogSetCatalog({{
+    setID = 9101, name = "Copper regalia", collected = false, validForCharacter = true,
+    slotSources = {{ slot = 1, sourceIDs = {8101, 8102} }},
+}})
+SetCollectionsJournalShown(true, COLLECTIONS_JOURNAL_TAB_INDEX_APPEARANCES)
+assert(WardrobeCollectionFrame:IsVisible())
+assert(not WardrobeCollectionFrame.SetsTab.FlashFrame:IsShown())
+"#;
+
+prefork_full_ui_case! {
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn wardrobe_set_flash_tracks_latest_collected_source(env: &WowLuaEnv) {
+    env.exec(LATEST_SET_FIXTURE).unwrap();
+    for source in [8101, 8102] {
+        env.exec(&format!(r#"
+            SetCollectionsJournalShown(false)
+            A_Admin.AddTransmogAppearance({source}, 1, 211993)
+            SetCollectionsJournalShown(true, COLLECTIONS_JOURNAL_TAB_INDEX_APPEARANCES)
+            assert(WardrobeCollectionFrame.SetsTab.FlashFrame:IsShown())
+            assert(C_TransmogSets.GetLatestSource() == {source})
+            C_TransmogSets.ClearLatestSource()
+            SetCollectionsJournalShown(false)
+            SetCollectionsJournalShown(true, COLLECTIONS_JOURNAL_TAB_INDEX_APPEARANCES)
+            assert(not WardrobeCollectionFrame.SetsTab.FlashFrame:IsShown())
+        "#)).unwrap();
+    }
+}
+}
