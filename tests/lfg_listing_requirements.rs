@@ -64,6 +64,7 @@ fn original_mainline_creation_fields_and_score_validation_follow_listing() {
         A_Admin.SetLfgListingRequirements('{"dungeonScoreCap":1700}')
         assert(LFGListUtil_ValidateMythicPlusRatingReq(nil, '1600') == nil)
         assert(LFGListUtil_ValidateMythicPlusRatingReq(nil, '1800') == LFG_LIST_DUNGEON_SCORE_ABOVE_YOURS)
+        A_Admin.SetManualClock(0)
         lfg.RequestAvailableActivities()
         A_Admin.AdvanceTime(0)
     "#).unwrap();

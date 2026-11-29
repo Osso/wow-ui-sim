@@ -2,7 +2,7 @@
 //! data is host-supplied because the native population and invalidation paths are
 //! UNKNOWN. Ready, occupancy and descriptor presence stay separate inputs.
 
-use crate::c_api::item_descriptor::{ItemDescriptor, parse_item_link};
+use crate::c_api::item_descriptor::{ItemDescriptor, parse_bounded_item_link};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::missing_surface::tooltip_info::tooltip_for_item_context;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, val_to_string};
@@ -33,11 +33,26 @@ pub struct WeeklyRewardEntry {
 pub(crate) fn item_hyperlink(state: &mut LuaState) -> LuaResult<u32> {
     let value = unwrap_secret(state, stack_val(state, 1))?;
     let key = parse_lossless_key(state, value, "C_WeeklyRewards.GetItemHyperlink")?;
-    let link = reward_entry(state, key)?.map(|entry| entry.link);
-    let Some(link) = link else { return Ok(0) };
+    let Some(entry) = reward_entry(state, key)? else {
+        return Ok(0);
+    };
+    let Some(link) = rendered_reward_link(entry) else {
+        return Ok(0);
+    };
     let value = crate::lua_api::methods::create_string(state, &link);
     state.push(value);
     Ok(1)
+}
+
+fn rendered_reward_link(entry: WeeklyRewardEntry) -> Option<String> {
+    if entry.link.starts_with('|') {
+        return Some(entry.link);
+    }
+    let item = crate::items::get_item(entry.descriptor.item_id)?;
+    Some(format!(
+        "|cnIQ{}:|H{}|h[{}]|h|r",
+        item.quality, entry.link, item.name
+    ))
 }
 
 fn reward_entry(state: &LuaState, key: u64) -> LuaResult<Option<WeeklyRewardEntry>> {
@@ -84,7 +99,7 @@ fn set_entry(state: &mut LuaState) -> LuaResult<u32> {
     let value = unwrap_secret(state, stack_val(state, 1))?;
     let key = parse_lossless_key(state, value, "A_Admin.SetWeeklyRewardEntry")?;
     let link = String::from_stack(state, 2)?;
-    let Some(descriptor) = parse_item_link(&link).map(|parsed| parsed.descriptor) else {
+    let Some(descriptor) = parse_bounded_item_link(&link).map(|parsed| parsed.descriptor) else {
         return Err(runtime_error(
             "A_Admin.SetWeeklyRewardEntry: entry requires a descriptor-bearing item link",
         ));

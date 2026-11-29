@@ -36,7 +36,10 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-fn register_listing_requirements(state: &mut LuaState, ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>) -> LuaResult<()> {
+fn register_listing_requirements(
+    state: &mut LuaState,
+    ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
     for (name, method) in [
         ("CanActiveEntryUseAutoAccept", auto_accept as rilua::RustFn),
         ("ValidateRequiredDungeonScore", validate_dungeon_score),

@@ -54,8 +54,11 @@ fn spellbook_text_and_targets_follow_actual_spells() {
 fn original_spellbook_filters_passive_rows() {
     let env = crate::common::panel_fixtures::setup_env();
     crate::common::supply_empty_forever_spellbook_outfits(&env);
-    env.exec(
-        r#"
+    env.exec(ORIGINAL_SPELLBOOK_FILTERS_PASSIVE_ROWS_LUA)
+    .unwrap();
+}
+
+const ORIGINAL_SPELLBOOK_FILTERS_PASSIVE_ROWS_LUA: &str = r#"
         SetCVar('spellBookHidePassives', '0')
         PlayerSpellsUtil.ToggleSpellBookFrame()
         assert(PlayerSpellsFrame.SpellBookFrame:IsShown())
@@ -88,7 +91,4 @@ fn original_spellbook_filters_passive_rows() {
         end
         A_Admin.SetShiftKeyDown(false)
         assert(count == 2)
-    "#,
-    )
-    .unwrap();
-}
+    "#;

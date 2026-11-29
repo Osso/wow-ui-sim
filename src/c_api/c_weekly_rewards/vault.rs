@@ -85,8 +85,8 @@ fn enabled() -> bool {
     matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
 }
 
-// Both declarations: WeeklyRewardsDocumentation.lua:11,37,56,72,88,103,
-// 118,153,205,227,231,242. The host's tier order defines progression.
+// Both declarations: WeeklyRewardsDocumentation.lua:11,39,58,84,100,117,
+// 133,169,214,232,236,245. The host's tier order defines progression.
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     if !enabled() {
         return Ok(());
