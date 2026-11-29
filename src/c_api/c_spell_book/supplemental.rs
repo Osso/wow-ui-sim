@@ -51,10 +51,10 @@ fn contains_disenchant(state: &mut LuaState) -> LuaResult<u32> {
     // Disenchant spell 13262 is present in both Retail and Forever spell catalogs.
     // See wowhead.com/spell=13262/disenchant and wowhead.com/forever/spell=13262/disenchant.
     const DISENCHANT: u32 = 13262;
-    let contains = borrow_state(state)?
-        .known_spells
-        .iter()
-        .any(|&id| id == DISENCHANT || crate::spells::get_spell_name(id) == Some("Disenchant"));
+    let contains = borrow_state(state)?.known_spells.iter().any(|&id| {
+        id == DISENCHANT
+            || crate::spells::get_spell(id).is_some_and(|spell| spell.name == "Disenchant")
+    });
     state.push(Val::Bool(contains));
     Ok(1)
 }
