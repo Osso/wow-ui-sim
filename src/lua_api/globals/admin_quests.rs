@@ -36,6 +36,7 @@ pub(super) fn register_quests(b: TableBuilder) -> LuaResult<TableBuilder> {
         request_quest_accept_confirmation,
     )?;
     let b = register_quest_state_inputs(b)?;
+    let b = crate::c_api::c_quest_log::actions::register_admin(b)?;
     let b = if crate::c_api::quest_objectives::ENABLED {
         b.set_function(
             "SetQuestObjectives",

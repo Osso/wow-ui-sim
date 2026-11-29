@@ -45,6 +45,7 @@ pub(crate) fn register_c_spell_book(state: &mut LuaState) -> LuaResult<()> {
     register_spell_book_item_queries(state, table_ref)?;
     register_spell_book_item_actions(state, table_ref)?;
     register_spell_book_state_queries(state, table_ref)?;
+    register_catalog_projections(state, table_ref)?;
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Ptr
@@ -67,6 +68,140 @@ pub(crate) fn register_c_spell_book(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "client-mists")]
     crate::c_api::legacy_spell_book::register_legacy_spell_book_globals(state)?;
     Ok(())
+}
+
+// Retail SpellBookDocumentation.lua:395,494,614,631; Forever:415,514,668,685.
+fn register_catalog_projections(
+    state: &mut LuaState,
+    table: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    if supports_spell_book_auto_cast() {
+        for (name, method) in [
+            (
+                "GetSpellBookItemSkillLineIndex",
+                catalog_skill_line as rilua::RustFn,
+            ),
+            ("IsAutoAttackSpellBookItem", catalog_auto_attack),
+            ("IsSpellBookItemOffSpec", catalog_off_spec),
+            ("IsSpellBookItemPassive", catalog_passive),
+            ("GetSpellBookItemDescription", catalog_description),
+            ("GetSpellBookItemLink", catalog_link),
+            ("GetSpellBookItemTradeSkillLink", catalog_trade_link),
+            ("IsSpellBookItemHelpful", catalog_helpful),
+            ("IsSpellBookItemHarmful", catalog_harmful),
+        ] {
+            table_set_rust_fn_static(state, table, name, method)?;
+        }
+    }
+    Ok(())
+}
+
+type CatalogEntry = (
+    i32,
+    &'static spellbook_data::SpellBookEntry,
+    &'static spellbook_data::SkillLineData,
+);
+
+fn catalog_entry(state: &LuaState) -> LuaResult<Option<CatalogEntry>> {
+    let (slot, bank) = read_spell_book_item_arguments(state, "C_SpellBook", "slot, bank")?;
+    Ok(if bank == 0 {
+        i32::try_from(slot)
+            .ok()
+            .and_then(spellbook_data::get_spell_at_slot)
+    } else {
+        None
+    })
+}
+
+fn catalog_skill_line(state: &mut LuaState) -> LuaResult<u32> {
+    let value = catalog_entry(state)?.map_or(Val::Nil, |(line, _, _)| Val::Num(f64::from(line)));
+    state.push(value);
+    Ok(1)
+}
+
+fn catalog_auto_attack(state: &mut LuaState) -> LuaResult<u32> {
+    let value = catalog_entry(state)?.is_some_and(|(_, entry, _)| entry.spell_id == 6603);
+    state.push(Val::Bool(value));
+    Ok(1)
+}
+
+fn catalog_off_spec(state: &mut LuaState) -> LuaResult<u32> {
+    let value = catalog_entry(state)?.is_some_and(|(_, _, line)| line.off_spec_id.is_some());
+    state.push(Val::Bool(value));
+    Ok(1)
+}
+
+fn catalog_passive(state: &mut LuaState) -> LuaResult<u32> {
+    let value = catalog_entry(state)?.is_some_and(|(_, entry, _)| entry.is_passive);
+    state.push(Val::Bool(value));
+    Ok(1)
+}
+
+fn catalog_spell_id(state: &LuaState) -> LuaResult<Option<u32>> {
+    Ok(catalog_entry(state)?.map(|(_, entry, _)| entry.spell_id))
+}
+
+fn catalog_description(state: &mut LuaState) -> LuaResult<u32> {
+    let Some(id) = catalog_spell_id(state)? else {
+        return Ok(0);
+    };
+    let text = {
+        let sim = borrow_state(state)?;
+        crate::spell_description_resolver::resolve_spell_description_or_empty(&sim, id)
+    };
+    let value = create_string(state, &text);
+    state.push(value);
+    Ok(1)
+}
+
+fn catalog_link(state: &mut LuaState) -> LuaResult<u32> {
+    let _glyph = rilua::table_security::unwrap_secret(state, stack_val(state, 3))?;
+    let Some(link) = catalog_spell_id(state)?.and_then(super::item_spell::spell_link_for_id) else {
+        return Ok(0);
+    };
+    let value = create_string(state, &link);
+    state.push(value);
+    Ok(1)
+}
+
+fn catalog_trade_link(state: &mut LuaState) -> LuaResult<u32> {
+    let Some(id) = catalog_spell_id(state)? else {
+        return Ok(0);
+    };
+    let Some(link) = borrow_state(state)?
+        .spell_trade_skill_links
+        .get(&id)
+        .cloned()
+    else {
+        return Ok(0);
+    };
+    let value = create_string(state, &link);
+    state.push(value);
+    Ok(1)
+}
+
+fn catalog_helpful(state: &mut LuaState) -> LuaResult<u32> {
+    catalog_reach(state, super::item_spell::item_range::Reach::Helpful)
+}
+
+fn catalog_harmful(state: &mut LuaState) -> LuaResult<u32> {
+    catalog_reach(state, super::item_spell::item_range::Reach::Harmful)
+}
+
+fn catalog_reach(
+    state: &mut LuaState,
+    reach: super::item_spell::item_range::Reach,
+) -> LuaResult<u32> {
+    let id = catalog_spell_id(state)?;
+    let value = id.and_then(spells::get_spell).is_some_and(|spell| {
+        // The spell catalog carries the first effect's implicit target. An
+        // unrestricted unit target can be friendly or hostile.
+        let target = u32::from(spell.implicit_target);
+        target == 25
+            || super::item_spell::item_range::classify_reach(None, &[(0, target, 0)]) == reach
+    });
+    state.push(Val::Bool(value));
+    Ok(1)
 }
 
 fn register_spell_book_skill_line_queries(
@@ -822,6 +957,7 @@ pub(crate) fn register_admin(
             | crate::client_profile::ClientProfile::WowForever
     ) {
         builder
+            .set_function("SetSpellTradeSkillLink", set_spell_trade_skill_link)?
             .set_function("SetSpellBookItemAutoCast", set_spell_book_item_auto_cast)?
             .set_function(
                 "SetSpellBookOverrideObservation",
@@ -830,6 +966,23 @@ pub(crate) fn register_admin(
     } else {
         Ok(builder)
     }
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn set_spell_trade_skill_link(state: &mut LuaState) -> LuaResult<u32> {
+    let id =
+        read_untainted_u32_argument(state, 1, "A_Admin.SetSpellTradeSkillLink", "spellID, link")?;
+    let link = Option::<String>::from_stack(state, 2)?;
+    if spells::get_spell(id).is_none() {
+        return Err(rilua::runtime_error("unknown spell in trade skill link"));
+    }
+    let mut sim = borrow_state_mut(state)?;
+    if let Some(link) = link {
+        sim.spell_trade_skill_links.insert(id, link);
+    } else {
+        sim.spell_trade_skill_links.remove(&id);
+    }
+    Ok(0)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

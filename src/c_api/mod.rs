@@ -585,7 +585,6 @@ pub mod c_unit_auras;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub mod c_voice_chat_speak;
 pub(crate) mod c_weather;
-#[cfg(feature = "retail-12-0-0")]
 pub mod c_weekly_rewards;
 pub mod c_widget;
 pub mod c_wow_token_public;

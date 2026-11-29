@@ -1,6 +1,6 @@
-//! Forever `C_TradeSkillUI.GetProfessionInfoBySkillLineID`.
+//! Retail and Forever profession catalog queries.
 //!
-//! Forever 70707 `TradeSkillUIDocumentation.lua:488-501` declares one non-nil
+//! Retail `TradeSkillUIDocumentation.lua:473-486` and Forever :488-501 declare one non-nil
 //! `ProfessionInfo` return. The Camelot professions book reads it for each rank
 //! bar (Blizzard_ProfessionsBook/Camelot/Blizzard_ProfessionsBook.lua:30). The row
 //! comes from the shared profession catalogue; an unknown skill line yields the
@@ -9,12 +9,13 @@
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::missing_surface::professions::profession_info_table;
 use crate::lua_api::globals::profession_data;
+use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
-use rilua::LuaResult;
 use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if ACTIVE != ClientProfile::WowForever {
+    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         return Ok(());
     }
     let namespace = super::ensure_namespace(state, "C_TradeSkillUI")?;
@@ -23,6 +24,12 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         namespace,
         "GetProfessionInfoBySkillLineID",
         profession_info_by_skill_line_id,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "IsRecipeProfessionLearned",
+        profession_learned_for_recipe,
     )
 }
 
@@ -31,5 +38,19 @@ fn profession_info_by_skill_line_id(state: &mut LuaState) -> LuaResult<u32> {
     let profession = profession_data::get_profession_by_skill_line_id(skill_line_id);
     let table = profession_info_table(state, profession);
     state.push(table);
+    Ok(1)
+}
+
+fn profession_learned_for_recipe(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let learned = {
+        let sim = borrow_state(state)?;
+        profession_data::get_profession_for_recipe(id).is_some_and(|profession| {
+            !sim.crafting
+                .unlearned_profession_ids
+                .contains(&profession.skill_line_id)
+        })
+    };
+    state.push(Val::Bool(learned));
     Ok(1)
 }

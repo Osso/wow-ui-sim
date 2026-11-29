@@ -1,0 +1,5 @@
+# Spellbook catalog projections
+
+Retail and Forever project spellbook identity, passive/off-spec classification and skill-line indices from the existing player spellbook catalog. Descriptions use the existing description resolver. Spell links use the existing spell hyperlink builder. `A_Admin.SetSpellTradeSkillLink(spellID, linkOrNil)` supplies or removes a real profession association for a catalog spell. The book trade-skill link getter resolves the selected slot before reading that association. Helpful and harmful queries use the catalog's first effect implicit target classification, including unrestricted unit targets. Empty or invalid bank entries return no record or false according to the declared return shape. The simulator does not synthesize a pet spellbook catalog from player slots.
+
+These are INFERRED best-guess behaviors from [C_SpellBook](https://warcraft.wiki.gg/wiki/C_SpellBook), the pinned `SpellBookDocumentation.lua`, and `Blizzard_PlayerSpells/SpellBook` item click and passive-filter consumers. The classification does not claim native multi-effect targeting parity.

@@ -690,6 +690,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             auto_complete_realms: Vec::new(),
             weekly_rewards: Default::default(),
+            vault_season: Default::default(),
             #[cfg(feature = "encounter-warning-settings")]
             encounter_warning_settings: Default::default(),
             #[cfg(feature = "retail-12-1-0")]

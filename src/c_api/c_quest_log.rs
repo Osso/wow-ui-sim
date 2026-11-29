@@ -25,6 +25,8 @@ use rilua::{LuaResult, Val};
 #[cfg(feature = "client-wowforever")]
 use std::time::Duration;
 
+pub mod actions;
+
 /// Map and categories highlighted by a quest. The default has no highlights.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct QuestAdditionalHighlights {
@@ -513,7 +515,32 @@ fn write_header_constant_fields(state: &mut LuaState, t: Val) {
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     super::c_map_bounties::register_quest_queries(state)?;
+    actions::register(state)?;
     let namespace = ensure_namespace(state, "C_QuestLog")?;
+    register_mainline_log_queries(state, namespace)?;
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))]
+    register_profile_log_queries(state, namespace)?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetQuestAdditionalHighlights",
+        additional_highlights,
+    )?;
+    #[cfg(feature = "client-wowforever")]
+    register_forever_queries(state)?;
+    if super::c_quest_log_watches::ENABLED {
+        super::c_quest_log_watches::register(state)?;
+    }
+    Ok(())
+}
+
+type LogNamespace = rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>;
+
+fn register_mainline_log_queries(state: &mut LuaState, namespace: LogNamespace) -> LuaResult<()> {
     // Retail and Forever QuestLogDocumentation.lua:46 declare this query.
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         table_set_rust_fn_static(state, namespace, "CanAbandonQuest", can_abandon_quest)?;
@@ -521,32 +548,33 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
         table_set_rust_fn_static(state, namespace, "GetZoneStoryInfo", get_zone_story_info)?;
     }
-    // Retail/PTR/Forever QuestLogDocumentation.lua declare these queries
-    // (IsUnitOnQuest :1033/:1066; UpdateCampaignHeaders :1269/:1302).
+    // Retail/PTR/Forever QuestLogDocumentation.lua: difficulty :380-392,
+    // IsUnitOnQuest :1033/:1066; UpdateCampaignHeaders :1269/:1302.
     if matches!(
         ACTIVE,
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
     ) {
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "UpdateCampaignHeaders",
-            update_campaign_headers,
-        )?;
-        table_set_rust_fn_static(state, namespace, "IsUnitOnQuest", is_unit_on_quest)?;
+        for (name, method) in [
+            (
+                "UpdateCampaignHeaders",
+                update_campaign_headers as rilua::RustFn,
+            ),
+            ("IsUnitOnQuest", is_unit_on_quest),
+            ("GetQuestDifficultyLevel", get_quest_difficulty_level),
+        ] {
+            table_set_rust_fn_static(state, namespace, name, method)?;
+        }
     }
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "GetQuestAdditionalHighlights",
-        additional_highlights,
-    )?;
+    Ok(())
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn register_profile_log_queries(state: &mut LuaState, namespace: LogNamespace) -> LuaResult<()> {
     // Forever's parser is native-backed; Retail/PTR parser parity remains unknown.
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    ))]
     table_set_rust_fn_static(state, namespace, "IsAccountQuest", is_account_quest)?;
     #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     table_set_rust_fn_static(
@@ -555,23 +583,6 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         "QuestCanHaveWarModeBonus",
         quest_can_have_war_mode_bonus,
     )?;
-    // Retail/PTR/Forever QuestLogDocumentation.lua:380-392 declares this query.
-    if matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "GetQuestDifficultyLevel",
-            get_quest_difficulty_level,
-        )?;
-    }
-    #[cfg(feature = "client-wowforever")]
-    register_forever_queries(state)?;
-    if super::c_quest_log_watches::ENABLED {
-        super::c_quest_log_watches::register(state)?;
-    }
     Ok(())
 }
 
@@ -590,29 +601,30 @@ fn can_abandon_quest(state: &mut LuaState) -> LuaResult<u32> {
         return Err(rilua::runtime_error("questID outside signed 32-bit range"));
     }
     let id = number as i32;
-    let can_abandon = {
-        let sim = borrow_state(state)?;
-        let quests = &sim.quest_log_entries;
-        let ready = id > 0
-            && (quests.abandon_ready_ids.contains(&id)
-                || quests.entries.iter().any(|entry| entry.quest_id == id));
-        let classification = quests
-            .abandon_classification_flags
-            .get(&id)
-            .copied()
-            .unwrap_or(0);
-        let flags = quests.abandon_record_flags.get(&id).copied().unwrap_or(0);
-        let conditional_blocked = if ready && flags & 2048 != 0 {
-            *quests.abandon_conditional_blocked.get(&id).ok_or_else(|| {
-                rilua::runtime_error("quest abandon conditional state is not supplied")
-            })?
-        } else {
-            false
-        };
-        ready && classification & 256 == 0 && !conditional_blocked
-    };
+    let can_abandon = can_abandon_id(&*borrow_state(state)?, id)?;
     state.push(Val::Bool(can_abandon));
     Ok(1)
+}
+
+fn can_abandon_id(sim: &crate::lua_api::SimState, id: i32) -> LuaResult<bool> {
+    let quests = &sim.quest_log_entries;
+    let ready = id > 0
+        && (quests.abandon_ready_ids.contains(&id)
+            || quests.entries.iter().any(|entry| entry.quest_id == id));
+    let classification = quests
+        .abandon_classification_flags
+        .get(&id)
+        .copied()
+        .unwrap_or(0);
+    let flags = quests.abandon_record_flags.get(&id).copied().unwrap_or(0);
+    let conditional_blocked = if ready && flags & 2048 != 0 {
+        *quests.abandon_conditional_blocked.get(&id).ok_or_else(|| {
+            rilua::runtime_error("quest abandon conditional state is not supplied")
+        })?
+    } else {
+        false
+    };
+    Ok(ready && classification & 256 == 0 && !conditional_blocked)
 }
 
 #[cfg(feature = "client-wowforever")]

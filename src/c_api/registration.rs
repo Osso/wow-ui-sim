@@ -183,6 +183,11 @@ fn register_interaction_combat(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_interaction_crafting(state: &mut LuaState) -> LuaResult<()> {
+    register_trade_skill_tables(state)?;
+    register_crafting_adjacent_tables(state)
+}
+
+fn register_trade_skill_tables(state: &mut LuaState) -> LuaResult<()> {
     super::c_trade_skill_cooldown::register(state)?;
     super::c_trade_skill_crafting_ui::register(state)?;
     super::c_trade_skill_favorites::register(state)?;
@@ -194,9 +199,12 @@ fn register_interaction_crafting(state: &mut LuaState) -> LuaResult<()> {
     super::crafting_tables::trade_skill_modifications::register(state)?;
     #[cfg(feature = "retail-12-0-0")]
     super::c_crafting_orders::register(state)?;
+    Ok(())
+}
+
+fn register_crafting_adjacent_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "retail-12-0-0")]
     super::c_prey::register(state)?;
-    #[cfg(feature = "retail-12-0-0")]
     super::c_weekly_rewards::register(state)?;
     // Forever 70707 KeyBindingsDocumentation.lua declares the same context API.
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
