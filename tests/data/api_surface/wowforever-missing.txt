@@ -1264,7 +1264,6 @@ C_TransmogCollection.UpdateUsableAppearances # not-yet
 C_TransmogOutfitInfo.ChangeToOutfit # not-yet: temporary Lua workaround
 C_TransmogOutfitInfo.ClearOutfit # not-yet: temporary Lua workaround
 C_TransmogOutfitInfo.GetActiveOutfitID # not-yet: temporary Lua workaround
-C_TransmogOutfitInfo.GetAllSlotLocationInfo # not-yet: temporary Lua workaround
 C_TransmogOutfitInfo.GetAllTransmogOutfitOptionSheatheCategoryInfo # not-yet: temporary Lua workaround
 C_TransmogOutfitInfo.GetCurrentlyViewedOutfitID # not-yet: temporary Lua workaround
 C_TransmogOutfitInfo.GetLinkedSlotInfo # not-yet: temporary Lua workaround

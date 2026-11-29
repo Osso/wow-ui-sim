@@ -1,7 +1,9 @@
 #![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
+#[cfg(feature = "client-retail")]
 use wow_ui_sim::c_api::c_pvp::catalog::HonorRewardInfo;
 use wow_ui_sim::lua_api::WowLuaEnv;
+#[cfg(feature = "client-retail")]
 use wow_ui_sim::lua_api::state::MythicPlusRun;
 
 fn game() -> WowLuaEnv {
@@ -21,6 +23,8 @@ fn assert_clean(env: &WowLuaEnv) {
     assert!(sim.lua_errors.is_empty(), "{:?}", sim.lua_errors);
 }
 
+// Forever GroupFinder and PVPUI TOCs exclude camelot.
+#[cfg(feature = "client-retail")]
 const HONOR_PANEL: &str = r#"
     PVEFrame_ShowFrame('PVPUIFrame')
     assert(PVPUIFrame:IsVisible())
@@ -32,6 +36,7 @@ const HONOR_PANEL: &str = r#"
     assert(panel.NextRewardLevel.LevelLabel:GetText() == '40')
 "#;
 
+#[cfg(feature = "client-retail")]
 #[test]
 fn honor_panel_displays_successive_catalog_milestones() {
     let env = game();
@@ -50,6 +55,7 @@ fn honor_panel_displays_successive_catalog_milestones() {
     assert_clean(&env);
 }
 
+#[cfg(feature = "client-retail")]
 fn supply_run(env: &WowLuaEnv, score: f64) {
     let mut sim = env.state().borrow_mut();
     let season = sim.mythic_plus.current_season;
@@ -66,6 +72,7 @@ fn supply_run(env: &WowLuaEnv, score: f64) {
     }];
 }
 
+#[cfg(feature = "client-retail")]
 fn assert_mythic_score(env: &WowLuaEnv, score: i32) {
     env.exec(&format!(
         r#"
@@ -80,6 +87,7 @@ fn assert_mythic_score(env: &WowLuaEnv, score: i32) {
     assert_clean(env);
 }
 
+#[cfg(feature = "client-retail")]
 #[test]
 fn mythic_panel_displays_season_score_from_run_history() {
     let env = game();
@@ -171,6 +179,9 @@ fn quest_details_display_supplied_portrait_name() {
     assert_clean(&env);
 }
 
+// Forever selects Camelot spellbook; its default page has three known spells
+// and no next page, not the Retail page-2 unlearned spell consumer.
+#[cfg(feature = "client-retail")]
 const SPELLBOOK_LEVEL: &str = r#"
     PlayerSpellsUtil.ToggleSpellBookFrame()
     local book = PlayerSpellsFrame.SpellBookFrame
@@ -195,6 +206,7 @@ const SPELLBOOK_LEVEL: &str = r#"
     end
 "#;
 
+#[cfg(feature = "client-retail")]
 #[test]
 fn second_spellbook_page_displays_distinct_learn_levels() {
     let env = game();
@@ -202,6 +214,8 @@ fn second_spellbook_page_displays_distinct_learn_levels() {
     assert_clean(&env);
 }
 
+// DelvesDifficultyPicker.toc allows only standard, not camelot/mainline Forever.
+#[cfg(feature = "client-retail")]
 fn assert_delve_tier(env: &WowLuaEnv, tier: i32, tree: u32, system: u32) {
     env.exec(&format!(r#"
         A_Admin.SetTieredEntranceAffixTree({tree})
@@ -234,6 +248,7 @@ fn assert_delve_tier(env: &WowLuaEnv, tier: i32, tree: u32, system: u32) {
     assert_clean(env);
 }
 
+#[cfg(feature = "client-retail")]
 #[test]
 fn delve_entrance_picker_coerces_numeric_dropdown_width() {
     let env = game();
