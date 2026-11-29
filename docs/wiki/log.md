@@ -1,3 +1,7 @@
+## [2026-11-29] investigation | Camelot catalog migration regressions
+
+Updated the [Camelot catalog investigation](investigations/forever-camelot-catalogs.md) with profile startup selection, explicit quest scenarios, exact exploration overlays, verified 70707 talent-icon byte recovery and the inferred class-stat model (R88h101: native coefficients UNKNOWN).
+
 ## [2026-11-29] investigation | Bag title occlusion and Edit Mode grid
 
 Updated [the rendering pipeline](systems/rendering-pipeline.md#deferred-text-and-nested-wrappers) with isolated bag-title/NineSlice captures and the original Edit Mode translucent border.
