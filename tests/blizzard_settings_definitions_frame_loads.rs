@@ -694,3 +694,26 @@ fn self_cast_setting_values_publishes_four_named_modes_from_combat_lua(env: &Wow
     }
 }
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn ping_target_setting_has_typed_default_and_updates() {
+    let env = load_full_game_ui();
+    env.state().borrow_mut().lua_errors.clear();
+    env.exec(r#"
+        local setting = assert(Settings.GetSetting('pingTarget'))
+        assert(setting:GetDefaultValue() == Enum.PingTargetOption.All)
+        assert(setting:GetValue() == Enum.PingTargetOption.All)
+        SettingsPanel:Open()
+        SettingsPanel:SelectCategory(SettingsPanel:GetCategory(Settings.PINGSYSTEM_CATEGORY_ID), true)
+        for _, value in ipairs({Enum.PingTargetOption.Environment, Enum.PingTargetOption.Units}) do
+            setting:SetValue(value, true)
+            assert(setting:GetValue() == value)
+            assert(tonumber(C_CVar.GetCVar('pingTarget')) == value)
+        end
+        assert(setting:SetValueToDefault())
+        assert(setting:GetValue() == Enum.PingTargetOption.All)
+    "#).unwrap();
+    let errors = &env.state().borrow().lua_errors;
+    assert!(errors.is_empty(), "{errors:?}");
+}

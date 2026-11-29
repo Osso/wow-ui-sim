@@ -924,3 +924,24 @@ fn blizzard_map_canvas_toc_is_absent_from_wrath_cache() {
     assert!(!dir.is_dir(), "the Wrath cache must not contain Blizzard_MapCanvas");
     assert!(find_toc_file(&dir).is_none());
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_world_map_navigates_pinned_children() {
+    let env = crate::common::forever_game_env();
+    env.exec(r#"
+        ToggleWorldMap()
+        for _, row in ipairs({{1436, 2165, 8067822}, {1453, 2146, 8038833}, {1429, 2153, 8061958}}) do
+            WorldMapFrame:SetMapID(row[1])
+            local scroll = WorldMapFrame:GetCanvasContainer()
+            local child = WorldMapFrame:GetCanvas()
+            assert(WorldMapFrame:GetMapID() == row[1])
+            assert(C_Map.GetMapArtID(row[1]) == row[2])
+            local tiles = C_Map.GetMapArtLayerTextures(row[1], 1)
+            assert(#tiles == 12 and tiles[1] == row[3])
+            assert(child:GetWidth() == 1002 and child:GetHeight() == 668)
+            assert(#scroll.zoomLevels > 1 and scroll.baseScale > 0)
+        end
+    "#).unwrap();
+    assert_forever_map_errors_are_empty(&env);
+}
