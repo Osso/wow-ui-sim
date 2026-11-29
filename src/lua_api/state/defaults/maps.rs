@@ -274,7 +274,14 @@ const DEFAULT_MAP_SEEDS: &[DefaultMapSeed] = &[
         ui_map_id: 2248,
         name: "Isle of Dorn",
         map_type: 3,
-        parent_map_id: 2274, // UiMap 2248 belongs to Khaz Algar (2274).
+        parent_map_id: if matches!(
+            crate::client_profile::ACTIVE,
+            crate::client_profile::ClientProfile::Retail
+        ) {
+            2274 // Retail UiMap 2248 belongs to Khaz Algar (2274).
+        } else {
+            947
+        },
         child_map_ids: &[],
     },
     DefaultMapSeed {

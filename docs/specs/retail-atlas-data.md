@@ -15,3 +15,9 @@ wow-cli generate atlas --csv-dir data/db2/retail-12.1.5.70448 --listfile data/db
 ```
 
 The generator reports 17,652 atlas entries, 261 skipped rows, and 19,680 element mappings. Six skipped rows lack file mappings for four distinct FDIDs; the remaining 255 are duplicate names. Compared with the previous output, 1,641 names were added and 27 removed (counts based on parsed atlas keys); the generation includes other output changes as well.
+
+## 70688 verification
+
+**VERIFIED:** the Wago DB2CSV responses for all four atlas tables at build 12.1.5.70688 have the exact SHA-256 hashes recorded for 70448 in `data/db2/retail-12.1.5.70448/provenance.json`. All four responses at 70961 also have the same hashes. Regeneration with the listed source subset and 70688 responses produces byte-identical atlas and element outputs. No coordinates or test expectations change.
+
+The cached `interface/collections/uicampcollection.blp` (FDID 6375814) differs in size from the exported atlas row: cached 512×1024, CSV 1024×1024. A fresh installed Retail 70961 CASC extraction failed at its root archive lookup; whether the cache is stale or the external data is inconsistent remains UNKNOWN. Do not apply guessed subrects.
