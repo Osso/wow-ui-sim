@@ -4,7 +4,7 @@ Retail filter state is session-local. Fresh collected, source, and type masks ar
 
 Getters use zero-based bit indices. Source checks require both a set bit and valid source data. Type validity accepts 0–31 except 3; setting type 3 or an out-of-range type raises an error. Bulk type reset nevertheless sets bit 3. Collected setters accept 0–3; invalid source setters do nothing. Bulk operations replace the source and type masks rather than preserving higher bits.
 
-The original Collections consumer registers `SetDefaultFilters` as a reset callback, but does not call it from `MountJournal_OnLoad`. Thus loading the consumer does not itself initialize the filters.
+The original Collections consumer registers `SetDefaultFilters` as a reset callback, but does not call it from `MountJournal_OnLoad`. Thus loading the consumer does not itself initialize the filters. **INFERRED (R88h70 pending):** the simulator gameplay login initializes the documented default masks once before `PLAYER_LOGIN` listeners, so the first original journal opening displays collected mounts. Native zero construction is unchanged; no native login caller is established. Subsequent logins in the same environment do not reset user filters.
 
 ## Native basis (70688 behavioural spec)
 

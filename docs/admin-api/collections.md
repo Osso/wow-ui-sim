@@ -24,7 +24,7 @@ A_Admin.RemoveTransmog(12345)
 
 ### A_Admin.AddTransmogAppearance(sourceID, categoryID, itemID)
 
-Adds a collected source row with its supplied category and item identity. The simulator assigns the next visual ID. `C_TransmogCollection.GetLatestAppearance()` reports that visual ID and category. The source ID identifies the row for source icon and item queries.
+Adds a collected source row with its supplied category and item identity. The simulator assigns the next visual ID. `C_TransmogCollection.GetLatestAppearance()` reports that visual ID and category. The source ID identifies the row for source icon and item queries. On Retail and Forever, if the source belongs to a set in the supplied transmog set catalog, it also becomes `C_TransmogSets.GetLatestSource()`. A host `TRANSMOG_COLLECTION_SOURCE_ADDED` event also records its source if it belongs to a set. This inferred indicator state is cleared by `C_TransmogSets.ClearLatestSource()` or by replacing the set catalog without that source. With no recent set source, the getter returns `Constants.Transmog.NoTransmogID` (0).
 
 ### A_Admin.SetTransmogAvailability(enabled)
 

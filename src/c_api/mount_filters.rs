@@ -4,6 +4,7 @@ pub struct MountFilters {
     collected: u32,
     sources: u32,
     types: u32,
+    login_initialized: bool,
 }
 
 fn bit(index: i32) -> u32 {
@@ -27,6 +28,15 @@ impl MountFilters {
         self.collected == 3
             && self.sources == Self::VALID_SOURCES & 0xfff
             && self.types == Self::DEFAULT_TYPES
+    }
+    /// INFERRED (R88h70 pending): the gameplay login fixture initializes filters
+    /// once; the native masks themselves start empty. MountCollection.lua:192
+    /// registers a manual reset callback, not an initial reset.
+    pub fn initialize_login(&mut self) {
+        if !self.login_initialized {
+            self.reset();
+            self.login_initialized = true;
+        }
     }
     pub fn reset(&mut self) {
         self.collected = 3;

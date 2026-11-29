@@ -34,6 +34,33 @@ pub(super) fn default_equipped_items() -> HashMap<i32, EquippedItem> {
     .collect()
 }
 
+pub(super) fn default_bag_info() -> HashMap<i32, crate::c_api::bag_info::BagInfo> {
+    let mut bags = crate::c_api::bag_info::BagInfo::default_bags();
+    if !matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+            | crate::client_profile::ClientProfile::Ptr
+    ) {
+        return bags;
+    }
+    let e = |item_id| {
+        (
+            item_id,
+            crate::items::get_item(item_id).expect("seeded bag item must exist"),
+        )
+    };
+    for (index, (item_id, item)) in [e(4500), e(21841), e(4500), e(21841)]
+        .into_iter()
+        .enumerate()
+    {
+        let bag = bags.get_mut(&(index as i32 + 1)).expect("seeded bag slot");
+        bag.name = Some(item.name.to_owned());
+        bag.item_id = Some(item_id);
+    }
+    bags
+}
+
 pub(super) fn default_mounts() -> Vec<MountData> {
     let m = |mount_id, name: &str, spell_id, icon, collected, mount_type, filter_type| MountData {
         mount_id,

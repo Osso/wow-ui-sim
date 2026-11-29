@@ -347,8 +347,7 @@ impl WowLuaEnv {
     }
 
     fn apply_rooted_event_producers(&self, event: &str, args: &[Val]) -> Result<()> {
-        #[cfg(not(feature = "retail-12-0-0"))]
-        let _ = args;
+        self.apply_collection_host_event(event, args);
         #[cfg(feature = "client-wrath")]
         if event == "QUEST_LOG_UPDATE" {
             self.state
@@ -369,6 +368,31 @@ impl WowLuaEnv {
             args,
         )?;
         Ok(())
+    }
+
+    fn apply_collection_host_event(&self, event: &str, args: &[Val]) {
+        use crate::client_profile::{ACTIVE, ClientProfile};
+        match event {
+            "PLAYER_LOGIN" if ACTIVE == ClientProfile::Retail => {
+                let mut sim = self.state.borrow_mut();
+                sim.world.mount_filters.initialize_login();
+                sim.housing.catalog.initialize_login();
+            }
+            // Retail TransmogDocumentation.lua:141–147 declares the numeric source ID.
+            "TRANSMOG_COLLECTION_SOURCE_ADDED"
+                if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) =>
+            {
+                if let Some(Val::Num(source)) = args.first() {
+                    if *source == f64::from(*source as i32) {
+                        self.state
+                            .borrow_mut()
+                            .transmog_sets
+                            .record_collected_source(*source as i32);
+                    }
+                }
+            }
+            _ => {}
+        }
     }
 
     fn dispatch_rooted_event_listeners(&self, event: &str, args: &[Val]) -> Result<()> {

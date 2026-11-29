@@ -57,3 +57,7 @@ See the [housing service contract](../specs/c-factory-m5-services.md).
 - `A_Admin.CompleteHouseEditorModeChange(result)` delivers the server reply to a pending request. `Enum.HousingResult.Success` makes the requested mode active and dispatches `HOUSE_EDITOR_MODE_CHANGED(mode)`; any other result keeps the active mode and dispatches `HOUSE_EDITOR_MODE_CHANGE_FAILURE(result)`.
 - Without inputs every request returns `GenericFailure` (existing INFERRED default). These are scenario inputs, not native housing permissions.
 
+
+### `A_Admin.SetHousingCatalogCategory(id, orderIndex, name, icon, anyStoredEntries, editorModeContext)` (Retail)
+
+Supplies or replaces one top-level category record (no subcategories, one explicit editor-mode context). `icon` can be nil; `anyStoredEntries` is an explicit boolean. Supply before opening or reopening the original catalog. The gameplay login fixture ensures the `All` category exists; an explicit supplied All record is preserved.

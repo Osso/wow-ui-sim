@@ -810,7 +810,7 @@ macro_rules! build_empty_sim_state {
             bag_item_repair_costs: HashMap::new(),
             item_equip: crate::c_api::item_spell::item_equip::ItemEquipState::default(),
             container_item_quests: HashMap::new(),
-            bag_info: crate::c_api::bag_info::BagInfo::default_bags(),
+            bag_info: super::state_defaults::default_bag_info(),
             tracked_recipes: $collections.tracked_recipes,
             crafting: CraftingState::default(),
             trainer: crate::c_api::trainer_service::TrainerState::default(),

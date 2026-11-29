@@ -14,6 +14,33 @@ pub(super) use queries::register;
 pub(super) use storage::publish_storage_update;
 pub(crate) use storage::set_variant_stored_count;
 
+#[cfg(feature = "client-retail")]
+pub(super) fn register_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> rilua::LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function("SetHousingCatalogCategory", set_category)
+}
+
+#[cfg(feature = "client-retail")]
+fn set_category(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let id = i32::from_stack(state, 1)?;
+    let record = HousingCatalogCategoryRecord {
+        order_index: i32::from_stack(state, 2)?,
+        name: Some(String::from_stack(state, 3)?),
+        icon: Option::<String>::from_stack(state, 4)?,
+        any_stored_entries: bool::from_stack(state, 5)?,
+        subcategory_ids: Vec::new(),
+        editor_mode_contexts: vec![i32::from_stack(state, 6)?],
+    };
+    crate::lua_api::methods::borrow_state_mut(state)?
+        .housing
+        .catalog
+        .categories
+        .insert(id, record);
+    Ok(0)
+}
+
 /// Base catalog identity; never synthesize a variant identifier for this key.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct HousingCatalogEntryID {
@@ -97,4 +124,23 @@ pub struct HousingCatalogState {
     pub subcategories: HashMap<i32, HousingCatalogSubcategoryRecord>,
     pub entries: HashMap<HousingCatalogEntryID, HousingCatalogEntryRecord>,
     pub variants: HashMap<HousingCatalogEntryVariantID, HousingCatalogVariantRecord>,
+}
+
+impl HousingCatalogState {
+    /// INFERRED: the gameplay catalog must have the original consumer's All
+    /// category even when the player owns nothing. Raw input defaults stay empty.
+    pub(crate) fn initialize_login(&mut self) {
+        // HousingCatalogConsts.HOUSING_CATALOG_ALL_CATEGORY_ID (18).
+        self.categories
+            .entry(18)
+            .or_insert_with(|| HousingCatalogCategoryRecord {
+                order_index: 0,
+                name: Some("All".into()),
+                icon: Some("category-icons_all_active".into()),
+                subcategory_ids: Vec::new(),
+                any_stored_entries: false,
+                // BasicDecor=1, ExpertDecor=2 (PlayerHousingConstantsDocumentation.lua:28–29).
+                editor_mode_contexts: vec![1, 2],
+            });
+    }
 }

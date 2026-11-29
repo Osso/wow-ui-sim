@@ -1281,13 +1281,11 @@ C_TransmogOutfitInfo.GetCurrentlyViewedOutfitID # not-yet: temporary Lua workaro
 C_TransmogOutfitInfo.GetLinkedSlotInfo # not-yet: temporary Lua workaround
 C_TransmogOutfitInfo.GetTransmogOutfitSlotFromInventorySlot # not-yet: temporary Lua workaround
 C_TransmogOutfitInfo.SetPendingTransmogSheatheCategory # not-yet: temporary Lua workaround
-C_TransmogSets.ClearLatestSource # not-yet
 C_TransmogSets.ClearSetNewSourcesForSlot # not-yet
 C_TransmogSets.GetBaseSetsFilter # not-yet
 C_TransmogSets.GetCameraIDs # intentionally-unsupported: 3D camera/model
 C_TransmogSets.GetFilteredBaseSetsCounts # not-yet
 C_TransmogSets.GetIsFavorite # not-yet
-C_TransmogSets.GetLatestSource # not-yet
 C_TransmogSets.GetSetNewSources # not-yet
 C_TransmogSets.GetTransmogSetsClassFilter # not-yet
 C_TransmogSets.GetValidClassForSet # not-yet

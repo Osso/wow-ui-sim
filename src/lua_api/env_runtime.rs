@@ -509,10 +509,10 @@ impl WowLuaEnv {
             HouseFinderReply, encode_neighborhoods, encode_plots,
         };
         match reply {
-            HouseFinderReply::Neighborhoods { success, rows } => {
+            HouseFinderReply::Neighborhoods { result, rows } => {
                 let first_plots = rows.first().map(|row| row.plots.clone());
                 let payload = encode_neighborhoods(self.lua.borrow_mut().state_mut(), rows);
-                self.fire_event_with_args("NEIGHBORHOOD_LIST_UPDATED", &[success, payload])?;
+                self.fire_event_with_args("NEIGHBORHOOD_LIST_UPDATED", &[result, payload])?;
                 // Blizzard_HousingHouseFinder.lua:67-69: the server provides the first
                 // neighborhood's data with the list, so the consumer does not request it.
                 if let Some(plots) = first_plots {

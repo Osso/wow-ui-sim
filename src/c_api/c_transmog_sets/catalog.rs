@@ -14,6 +14,7 @@ use std::collections::BTreeMap;
 pub struct TransmogSets {
     pub entries: Vec<TransmogSetInfo>,
     pub slot_sources: BTreeMap<(i32, i32), Vec<i64>>,
+    latest_source: Option<i32>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -69,6 +70,7 @@ fn set_catalog(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     sim.transmog_sets.entries = entries;
     sim.transmog_sets.slot_sources = slot_sources;
+    sim.transmog_sets.retain_latest_source();
     Ok(0)
 }
 
@@ -217,6 +219,9 @@ pub(super) fn register_source_relations(
 ) -> LuaResult<()> {
     use crate::lua_bridge::table_set_rust_fn_static;
     // Retail and Forever TransmogSetsDocumentation.lua:45,215.
+    // Retail and Forever TransmogSetsDocumentation.lua:11,158.
+    table_set_rust_fn_static(state, namespace, "GetLatestSource", get_latest_source)?;
+    table_set_rust_fn_static(state, namespace, "ClearLatestSource", clear_latest_source)?;
     table_set_rust_fn_static(state, namespace, "GetAllSourceIDs", all_source_ids)?;
     table_set_rust_fn_static(
         state,
@@ -226,7 +231,40 @@ pub(super) fn register_source_relations(
     )
 }
 
+fn get_latest_source(state: &mut LuaState) -> LuaResult<u32> {
+    let latest = borrow_state(state)?
+        .transmog_sets
+        .latest_source
+        .unwrap_or(0);
+    state.push(Val::Num(f64::from(latest)));
+    Ok(1)
+}
+
+fn clear_latest_source(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?.transmog_sets.latest_source = None;
+    Ok(0)
+}
+
 impl TransmogSets {
+    /// INFERRED: only collected sources belonging to a set activate its tab indicator.
+    pub(crate) fn record_collected_source(&mut self, source: i32) {
+        if self.contains_source(source) {
+            self.latest_source = Some(source);
+        }
+    }
+
+    fn contains_source(&self, source: i32) -> bool {
+        self.entries
+            .iter()
+            .any(|entry| self.source_ids(entry).any(|id| id == i64::from(source)))
+    }
+
+    fn retain_latest_source(&mut self) {
+        self.latest_source = self
+            .latest_source
+            .filter(|&source| self.contains_source(source));
+    }
+
     fn source_ids<'a>(&'a self, entry: &'a TransmogSetInfo) -> impl Iterator<Item = i64> + 'a {
         let id = entry.set_id;
         let appearance_ids = entry

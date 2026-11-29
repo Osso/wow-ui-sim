@@ -19,13 +19,49 @@ pub fn strip_wow_markup(text: &str) -> String {
     let mut chars = text.chars().peekable();
 
     while let Some(c) = chars.next() {
-        if c == '|' && consume_escape(&mut chars, &mut result) {
+        if c == '|'
+            && (consume_plural_escape(&mut chars, &mut result)
+                || consume_escape(&mut chars, &mut result))
+        {
             continue;
         }
         result.push(c);
     }
 
     result
+}
+
+/// Select English singular/plural grammar after `|` using the preceding visible number.
+/// Malformed grammar or a missing number leaves the input untouched.
+pub fn consume_plural_escape(
+    chars: &mut std::iter::Peekable<std::str::Chars>,
+    result: &mut String,
+) -> bool {
+    if chars.peek() != Some(&'4') {
+        return false;
+    }
+    let mut remaining = chars.clone();
+    remaining.next();
+    let mut forms = String::new();
+    loop {
+        match remaining.next() {
+            Some(';') => break,
+            Some('|') | None => return false,
+            Some(ch) => forms.push(ch),
+        }
+    }
+    let Some((singular, plural)) = forms.split_once(':') else {
+        return false;
+    };
+    let number = result
+        .rsplit(|c: char| !c.is_ascii_digit() && c != '.' && c != '-')
+        .find_map(|token| token.parse::<f64>().ok());
+    let Some(number) = number else {
+        return false;
+    };
+    result.push_str(if number == 1.0 { singular } else { plural });
+    *chars = remaining;
+    true
 }
 
 /// Try to consume a WoW escape sequence after `|`. Returns true if consumed.

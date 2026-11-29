@@ -166,12 +166,17 @@ fn player_equipped_item_id(state: &mut LuaState, unit: &str, slot: i32) -> Optio
     if unit != "player" || !is_equipment_slot {
         return None;
     }
-    borrow_state(state)
-        .ok()?
-        .player
+    let sim = borrow_state(state).ok()?;
+    sim.player
         .equipped_items
         .get(&slot)
         .map(|item| item.item_id)
+        .or_else(|| {
+            sim.bag_info
+                .values()
+                .find(|bag| bag.inventory_slot == Some(slot))
+                .and_then(|bag| bag.item_id)
+        })
 }
 
 fn fallback_icon_for_slot(slot: i32) -> f64 {

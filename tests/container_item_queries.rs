@@ -82,3 +82,27 @@ fn item_inventory_slot_key_follows_the_inventory_type() {
     let env = WowLuaEnv::new().expect("Lua environment");
     env.exec(SLOT_KEYS).expect("slot keys follow the inventory type");
 }
+
+#[test]
+fn original_container_headers_show_equipped_bag_names_and_icons() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    common::load_game_startup_inventory(&env);
+    env.exec(r#"
+        SetCVar("combinedBags", "0")
+        for _, expected in ipairs({
+            {1, 4500, "Traveler's Backpack", 133633},
+            {2, 21841, "Netherweave Bag", 133656},
+        }) do
+            local bag, item, name, icon = unpack(expected)
+            CloseAllBags()
+            ToggleBag(bag)
+            local frame = ContainerFrameUtil_GetShownFrameForID(bag)
+            assert(frame:IsVisible())
+            assert(frame.TitleContainer.TitleText:GetText() == name)
+            assert(frame.PortraitContainer.portrait:GetTexture() == icon)
+            local slot = C_Container.ContainerIDToInventoryID(bag)
+            assert(GetInventoryItemID("player", slot) == item)
+            assert(GetInventoryItemTexture("player", slot) == icon)
+        end
+    "#).unwrap();
+}

@@ -898,3 +898,23 @@ fn loss_of_control_frame_shows_seeded_overlay_on_added_event() {
     }
 }
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn inbox_expiry_displays_singular_and_plural_days() {
+    let env = setup_env();
+    env.exec(r#"
+        A_Admin.ClearInbox()
+        A_Admin.AddMail("Thrall", "Due tomorrow", "", 0, nil, 1)
+        A_Admin.AddMail("Jaina", "Due later", "", 0, nil, 30)
+        assert(C_AddOns.LoadAddOn("Blizzard_MailFrame"))
+        A_Admin.OpenMailbox()
+    "#).unwrap();
+    env.exec("assert(MailItem1ExpireTime:IsVisible() and MailItem2ExpireTime:IsVisible())").unwrap();
+    let sim = env.state().borrow();
+    for (index, expected) in [(1, "1 Day"), (2, "30 Days")] {
+        let id = sim.widgets.get_id_by_name(&format!("MailItem{index}ExpireTimeText")).unwrap();
+        let text = sim.widgets.get(id).unwrap().text_stripped.as_deref().unwrap();
+        assert_eq!(text.trim(), expected);
+    }
+}

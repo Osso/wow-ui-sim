@@ -615,3 +615,73 @@ fn plot_pin_is_hit_testable_at_screen_position() {
     }
 }
 }
+
+const ONE_NEIGHBORHOOD: &str = r#"
+A_Admin.SetHouseFinderNeighborhoods({{
+    neighborhoodGUID = "neighborhood-amber-vale", neighborhoodName = "Amber Vale",
+    neighborhoodType = Enum.NeighborhoodType.Public,
+    neighborhoodOwnerType = Enum.NeighborhoodOwnerType.None,
+    suggestionReason = Enum.HouseFinderSuggestionReason.None,
+    uiMapID = 41, textureSuffix = "elwynn", factionMatches = true, plots = {},
+}})
+"#;
+
+post_wrath_ui_fixture! {
+#[test]
+fn house_finder_empty_and_single_neighborhood() {
+    let env = setup_env();
+    env.exec("A_Admin.SetHouseFinderNeighborhoods({}); C_Housing.StartTutorial()").unwrap();
+    env.process_timers().unwrap();
+    env.exec(r#"
+        assert(not HouseFinderFrame.NeighborhoodListFrame.LoadingSpinnerList:IsShown())
+        assert(not HouseFinderFrame.LoadingSpinnerMap:IsShown())
+        assert(not HouseFinderFrame.HouseFinderMapCanvasFrame:IsShown())
+    "#).unwrap();
+    env.exec(ONE_NEIGHBORHOOD).unwrap();
+    env.exec("HouseFinderFrame.NeighborhoodListFrame.RefreshButton:Click()").unwrap();
+    env.process_timers().unwrap();
+    process_pending_timers(&env);
+    env.exec(r#"
+        local selected = HouseFinderFrame.selectedNeighborhoodButton
+        assert(selected:IsVisible() and selected.NeighborhoodName:GetText() == "Amber Vale")
+        assert(HouseFinderFrame.HouseFinderMapCanvasFrame:IsShown())
+        assert(not HouseFinderFrame.LoadingSpinnerMap:IsShown())
+    "#).unwrap();
+}
+}
+
+#[cfg(feature = "client-retail")]
+const OPEN_CATALOG: &str = r#"
+assert(C_AddOns.LoadAddOn("Blizzard_HousingTutorials"))
+assert(C_AddOns.LoadAddOn("Blizzard_HousingDashboard"))
+ShowUIPanel(HousingDashboardFrame)
+EventRegistry:TriggerEvent("HousingDashboard.OpenToCatalogFrame")
+local categories = HousingDashboardFrame.CatalogContent.Categories
+assert(categories:IsVisible())
+local all = Constants.HousingCatalogConsts.HOUSING_CATALOG_ALL_CATEGORY_ID
+assert(categories.categoryFramesByID[all]:IsVisible())
+assert(categories.categoryFramesByID[all]:IsActive())
+"#;
+
+post_wrath_ui_fixture! {
+#[cfg(feature = "client-retail")]
+#[test]
+fn catalog_dashboard_default_all_and_supplied_category() {
+    let env = common::panel_fixtures::setup_env();
+    env.exec(OPEN_CATALOG).unwrap();
+    env.exec(r#"
+        HideUIPanel(HousingDashboardFrame)
+        A_Admin.SetHousingCatalogCategory(402, 1, "Seating", nil, false, Enum.HouseEditorMode.BasicDecor)
+    "#).unwrap();
+    env.exec(OPEN_CATALOG).unwrap();
+    env.exec(r#"
+        local categories = HousingDashboardFrame.CatalogContent.Categories
+        local seating = categories.categoryFramesByID[402]
+        assert(seating:IsVisible())
+        seating:Click()
+        -- The original click rebuilds the pool; read the current row, not a released handle.
+        assert(categories.categoryFramesByID[402]:IsActive())
+        assert(not categories.categoryFramesByID[Constants.HousingCatalogConsts.HOUSING_CATALOG_ALL_CATEGORY_ID]:IsActive())
+    "#).unwrap();
+}
+}

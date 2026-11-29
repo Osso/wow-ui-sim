@@ -470,3 +470,69 @@ fn startup_adventure_guide_closes_on_escape(env: &WowLuaEnv) {
         );
 }
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const LATEST_SET_FIXTURE: &str = r#"
+A_Admin.SetTransmogSetCatalog({{
+    setID = 9101, name = "Copper regalia", collected = false, validForCharacter = true,
+    slotSources = {{ slot = 1, sourceIDs = {8101, 8102} }},
+}})
+SetCollectionsJournalShown(true, COLLECTIONS_JOURNAL_TAB_INDEX_APPEARANCES)
+assert(WardrobeCollectionFrame:IsVisible())
+assert(not WardrobeCollectionFrame.SetsTab.FlashFrame:IsShown())
+"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+prefork_full_ui_case! {
+fn wardrobe_set_flash_tracks_latest_collected_source(env: &WowLuaEnv) {
+    env.exec(LATEST_SET_FIXTURE).unwrap();
+    for source in [8101, 8102] {
+        env.exec(&format!(r#"
+            SetCollectionsJournalShown(false)
+            A_Admin.AddTransmogAppearance({source}, 1, 211993)
+            SetCollectionsJournalShown(true, COLLECTIONS_JOURNAL_TAB_INDEX_APPEARANCES)
+            assert(WardrobeCollectionFrame.SetsTab.FlashFrame:IsShown())
+            assert(C_TransmogSets.GetLatestSource() == {source})
+            C_TransmogSets.ClearLatestSource()
+            SetCollectionsJournalShown(false)
+            SetCollectionsJournalShown(true, COLLECTIONS_JOURNAL_TAB_INDEX_APPEARANCES)
+            assert(not WardrobeCollectionFrame.SetsTab.FlashFrame:IsShown())
+        "#)).unwrap();
+    }
+    env.fire_event_with_args("TRANSMOG_COLLECTION_SOURCE_ADDED", &[rilua::Val::Num(8101.0)]).unwrap();
+    env.exec(r#"
+        SetCollectionsJournalShown(false)
+        SetCollectionsJournalShown(true, COLLECTIONS_JOURNAL_TAB_INDEX_APPEARANCES)
+        assert(WardrobeCollectionFrame.SetsTab.FlashFrame:IsShown())
+        assert(C_TransmogSets.GetLatestSource() == 8101)
+    "#).unwrap();
+}
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_wardrobe_set_flash_tracks_latest_collected_source() {
+    let env = WowLuaEnv::new().unwrap();
+    common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events(&env);
+    wardrobe_set_flash_tracks_latest_collected_source::run(&env);
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn mount_journal_login_shows_rows_and_search_filters_them(env: &WowLuaEnv) {
+    env.exec(r#"
+        SetCollectionsJournalShown(true, COLLECTIONS_JOURNAL_TAB_INDEX_MOUNTS)
+        assert(MountJournal:IsVisible())
+        assert(MountJournal.ScrollBox:GetDataProvider():GetSize() == 9)
+    "#).unwrap();
+    for (search, count) in [("Brown Horse", 1), ("not-a-real-mount-name", 0), ("", 9)] {
+        env.exec(&format!("C_MountJournal.SetSearch({search:?})")).unwrap();
+        env.fire_event("MOUNT_JOURNAL_SEARCH_UPDATED").unwrap();
+        let actual: i32 = env.eval("return MountJournal.ScrollBox:GetDataProvider():GetSize()").unwrap();
+        assert_eq!(actual, count, "visible rows for {search:?}");
+    }
+}
+}
