@@ -626,7 +626,6 @@ C_Item.DoesItemMatchTargetEnchantingSpell # not-yet
 C_Item.DoesItemMatchTrackJump # not-yet
 C_Item.EndRefund # not-yet
 C_Item.EquipItemByName # not-yet
-C_Item.GetAppliedItemTransmogInfo # not-yet
 C_Item.GetBaseItemTransmogInfo # not-yet
 C_Item.GetCurrentItemTransmogInfo # not-yet
 C_Item.GetDelvePreviewItemLink # not-yet

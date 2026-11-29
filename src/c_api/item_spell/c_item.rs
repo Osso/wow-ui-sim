@@ -157,7 +157,8 @@ pub(super) fn register_c_item(state: &mut LuaState) -> LuaResult<()> {
             c_item_get_item_num_sockets,
         )?;
     }
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
+    // Forever ItemDocumentation.lua:262 declares the same ItemLocation query.
+    if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
             table_ref,
