@@ -149,6 +149,12 @@ fn original_minimap_masks_cut_out_the_map_corners() {
 fn render_minimap(env: &WowLuaEnv, width: u32, height: u32) -> RgbaImage {
     let batch =
         render_order_support::build_screenshot_like_batch(env, width, height, Some("Minimap"));
-    let mut textures = render_order_support::make_texture_manager();
+    let mut textures = render_order_support::make_texture_manager()
+        .with_addons_path(std::env::current_dir().unwrap().join("Interface/AddOns"));
+    assert!(
+        textures
+            .load(r"Interface\AddOns\SimCommands\textures\minimap-placeholder")
+            .is_some()
+    );
     render_to_image(&batch, &mut textures, width, height, None)
 }

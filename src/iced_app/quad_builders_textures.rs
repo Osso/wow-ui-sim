@@ -839,8 +839,14 @@ pub(crate) fn build_minimap_quads(
         .as_deref()
         .unwrap_or(DEFAULT_MINIMAP_MASK_TEXTURE);
     crate::iced_app::masking::apply_mask_path(batch, vert_before, bounds, mask_texture);
-    for vertex in &mut batch.vertices[vert_before..] {
-        vertex.flags |= crate::render::shader::FLAG_MASK_LUMINANCE;
+    // The native HUD mask stores coverage in RGB, unlike ordinary alpha masks.
+    if mask_texture
+        .replace('/', "\\")
+        .eq_ignore_ascii_case(DEFAULT_MINIMAP_MASK_TEXTURE)
+    {
+        for vertex in &mut batch.vertices[vert_before..] {
+            vertex.flags |= crate::render::shader::FLAG_MASK_LUMINANCE;
+        }
     }
 }
 
