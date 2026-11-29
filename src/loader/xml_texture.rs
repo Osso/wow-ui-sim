@@ -348,33 +348,49 @@ pub(super) fn build_texture_lua(
     sub_level: i32,
     args: &mut XmlLuaArgs,
 ) -> String {
-    let create_method = if is_line {
+    let mut code = emit_create_header(
+        tex_name,
+        parent_ref_name,
+        texture_create_method(is_mask, is_line),
+        draw_layer,
+        sub_level,
+        args,
+    );
+    append_texture_properties(&mut code, texture, is_mask, is_line);
+    append_texture_anchors(&mut code, texture, subst_parent_name, draw_layer, args);
+    append_texture_finalize(&mut code, texture, is_mask);
+    code
+}
+
+fn texture_create_method(is_mask: bool, is_line: bool) -> &'static str {
+    if is_line {
         "CreateLine"
     } else if is_mask {
         "CreateMaskTexture"
     } else {
         "CreateTexture"
-    };
-    let mut code = emit_create_header(
-        tex_name,
-        parent_ref_name,
-        create_method,
-        draw_layer,
-        sub_level,
-        args,
-    );
+    }
+}
+
+fn append_texture_properties(
+    code: &mut String,
+    texture: &crate::xml::TextureXml,
+    is_mask: bool,
+    is_line: bool,
+) {
     code.push_str(&generate_mixin_code(texture));
     code.push_str(&emit_line_thickness(texture, is_line));
     code.push_str(&generate_texture_source_code(texture, is_mask));
     code.push_str(&generate_texture_visual_code(texture));
-    append_texture_anchors(&mut code, texture, subst_parent_name, draw_layer, args);
+}
+
+fn append_texture_finalize(code: &mut String, texture: &crate::xml::TextureXml, is_mask: bool) {
     code.push_str(&emit_texture_visibility(texture));
     code.push_str(&emit_masked_textures(texture, is_mask));
     code.push_str(&super::xml_frame_codegen::generate_key_values_code(
         texture.key_values.as_ref(),
         "tex",
     ));
-    code
 }
 
 /// Append anchor or SetAllPoints code for a texture.

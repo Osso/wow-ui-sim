@@ -87,6 +87,8 @@ owner strata and level before layer. Edit Mode intentionally uses a translucent
 black dialog background (alpha 0.8); grid visibility through it is not proof
 that its background lines paint above the controls.
 
+**VERIFIED (Forever 70707, audit `fdb5f35b2e` and diagnostic `39fae502a`):** the quest list's `QuestLog-main-background` command was emitted at position 1443, after the scroll child's Title FontString. Quest details had the same order: `QuestInfoTitleHeader` at 1380, opaque `QuestDetailsBackgrounds` at 1391. The owner levels of the backgrounds are lower, but sorting their shared-group slots across a nested scroll-child group moved them past the child. Sort only contiguous runs of the same scope; nested groups and special emitters are barriers. The independent quest list and detail tests compare glyph pixels with the same FontString at zero alpha.
+
 Regression coverage in `state_render_buckets_tests.rs` exercises higher-level
 opaque covers, parent text, same-level hoisting, and button labels. The
 `higher_level_modal_covers_nested_text_after_repeated_show_and_bucket_repair`
