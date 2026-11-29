@@ -14,6 +14,12 @@ pub struct SimState {
     pub(crate) unit_observations:
         crate::lua_api::globals::real::unit_observations::UnitObservations,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) unit_power_bars: crate::lua_api::globals::real::unit_power_bars::PowerBars,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) legacy_sound_drivers: crate::lua_api::globals::real::sound_drivers::SoundDrivers,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) guild_bank_logs: crate::lua_api::globals::real::guild_bank_logs::GuildBankLogs,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) global_observations:
         crate::lua_api::globals::real::global_observations::GlobalObservations,
     /// VERIFIED R88ap.1: zero initially and after CinematicFinished.
@@ -1454,6 +1460,8 @@ pub struct SimState {
     pub battlefield_queue: BattlefieldQueue,
     pub battlefield_minimap_visible: bool,
     pub chat_channels: Vec<ChatChannel>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) selected_display_channel: Option<String>,
     pub macros: Vec<MacroInfo>,
     pub macro_icons: MacroIconInputs,
     pub running_macro: Option<u32>,

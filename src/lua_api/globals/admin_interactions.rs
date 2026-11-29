@@ -85,7 +85,7 @@ pub(super) fn close_mailbox(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn player_interaction_type(name: &str) -> i32 {
+pub(super) fn player_interaction_type(name: &str) -> i32 {
     PLAYER_INTERACTION_TYPE
         .1
         .iter()

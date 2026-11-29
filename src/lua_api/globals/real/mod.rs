@@ -44,6 +44,8 @@ pub(crate) mod death_release;
 pub(crate) mod debug_environment;
 #[cfg(feature = "client-retail")]
 pub(crate) mod difficulty_info;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod display_channels;
 pub(crate) mod display_scale;
 #[cfg(any(
     feature = "client-retail",
@@ -97,6 +99,8 @@ pub mod glue_state;
 pub mod glyph_state;
 pub mod gossip_probes;
 pub(crate) mod group_role_counts;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod guild_bank_logs;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod guild_invites;
 pub mod guild_logo;
@@ -216,6 +220,8 @@ pub(crate) mod session_logging;
 pub mod shapeshift;
 #[cfg(feature = "simulated-mouse-input")]
 pub mod simulate_mouse;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod sound_drivers;
 pub(crate) mod source_location;
 pub mod specialization_helpers;
 pub mod specialization_legacy;
@@ -252,6 +258,8 @@ pub(crate) mod unit_health_knowledge;
 pub mod unit_interaction;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod unit_observations;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod unit_power_bars;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod unit_power_display_mod;
 #[cfg(feature = "aura-containers")]

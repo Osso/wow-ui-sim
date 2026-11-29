@@ -203,6 +203,12 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             unit_observations: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            unit_power_bars: Default::default(),
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            legacy_sound_drivers: Default::default(),
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            guild_bank_logs: Default::default(),
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             global_observations: Default::default(),
             system_chat_log: Vec::new(),
             addon_message_prefixes: Default::default(),
@@ -1149,6 +1155,8 @@ macro_rules! build_empty_sim_state {
             battlefield_queue: BattlefieldQueue::default(),
             battlefield_minimap_visible: false,
             chat_channels: Vec::new(),
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            selected_display_channel: None,
             macros: Vec::new(),
             macro_icons: MacroIconInputs::default(),
             running_macro: None,

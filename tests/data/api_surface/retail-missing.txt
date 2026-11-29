@@ -1685,8 +1685,6 @@ CaseAccentInsensitiveParse # not-yet
 CenterCamera # intentionally-unsupported: 3D camera/model
 ChannelSetAllSilent # not-yet
 ChannelSetPartyMemberSilent # not-yet
-ChannelToggleAnnouncements # not-yet
-ChannelUnban # not-yet
 ClearAchievementSearchString # not-yet
 ClearAutoAcceptQuestSound # not-yet
 ClearCursorHoveredItem # not-yet: temporary Lua workaround
@@ -1805,9 +1803,7 @@ GetGameMessageInfo # not-yet
 GetGraphicsAPIs # not-yet: temporary Lua workaround
 GetGraphicsCVarValueForQualityLevel # not-yet
 GetGuildBankBonusDepositMoney # not-yet
-GetGuildBankMoneyTransaction # not-yet
 GetGuildBankTabPermissions # not-yet
-GetGuildBankTransaction # not-yet
 GetGuildCharterCost # not-yet
 GetGuildMemberRecipes # not-yet
 GetGuildNewsFilters # not-yet
@@ -1869,7 +1865,6 @@ GetMouseButtonName # not-yet
 GetNetIpTypes # not-yet
 GetNumBattlefieldScores # not-yet
 GetNumBattlefieldVehicles # not-yet
-GetNumChannelMembers # not-yet
 GetNumCompanions # not-yet
 GetNumComparisonCompletedAchievements # not-yet
 GetNumDeclensionSets # not-yet
@@ -1877,8 +1872,6 @@ GetNumDungeonForRandomSlot # not-yet
 GetNumFlexRaidDungeons # not-yet
 GetNumFlyouts # not-yet
 GetNumGroupChannels # not-yet
-GetNumGuildBankMoneyTransactions # not-yet
-GetNumGuildBankTransactions # not-yet
 GetNumGuildRewards # not-yet
 GetNumGuildTradeSkill # not-yet
 GetNumModifiedClickActions # not-yet
@@ -1935,7 +1928,6 @@ GetSavedInstanceChatLink # not-yet
 GetSavedInstanceEncounterInfo # not-yet
 GetScreenDPIScale # not-yet: temporary Lua workaround
 GetScriptBucketThrottleLimits # not-yet: temporary Lua workaround
-GetSelectedDisplayChannel # not-yet
 GetSelectedWarGameType # not-yet
 GetSoundEntryCount # not-yet
 GetSourceLocation # not-yet
@@ -1956,11 +1948,6 @@ GetTrainerGreetingText # not-yet
 GetTrainerServiceItemLink # not-yet
 GetTreasurePickerItemInfo # not-yet
 GetUnitEmpowerMinHoldTime # not-yet
-GetUnitPowerBarInfoByID # not-yet
-GetUnitPowerBarStrings # not-yet
-GetUnitPowerBarStringsByID # not-yet
-GetUnitPowerBarTextureInfo # not-yet
-GetUnitPowerBarTextureInfoByID # not-yet
 GetUpgradeExpansionLevel # not-yet: temporary Lua workaround
 GetVideoCaps # not-yet
 GetWarGameQueueStatus # not-yet
@@ -1993,8 +1980,6 @@ IsChatChannelRaid # not-yet
 IsChatDND # not-yet
 IsDebugBuild # not-yet
 IsDemonHunterAvailable # not-yet
-IsDisplayChannelModerator # not-yet
-IsDisplayChannelOwner # not-yet
 IsEuropeanNumbers # not-yet
 IsGamePadFreelookEnabled # not-yet
 IsGraphicsCVarValueSupported # not-yet
@@ -2033,7 +2018,6 @@ IsVehicleAimPowerAdjustable # not-yet
 IsWargame # not-yet
 ItemCanTargetGarrisonFollowerAbility # not-yet
 JoinArena # not-yet
-JoinPermanentChannel # not-yet
 JoinRatedBattlefield # not-yet
 JoinRatedSoloShuffle # not-yet
 JoinSingleLFG # not-yet
@@ -2051,8 +2035,6 @@ LearnPvpTalent # not-yet
 LearnPvpTalents # not-yet
 LearnTalent # not-yet
 LearnTalents # not-yet
-LeaveChannelByLocalID # not-yet
-LeaveChannelByName # not-yet
 LeaveSingleLFG # not-yet
 ListChannelByName # not-yet
 ListChannels # not-yet
@@ -2100,8 +2082,6 @@ PreloadMovie # not-yet
 PrevView # intentionally-unsupported: 3D camera/model
 ProcessExceptionClient # not-yet
 ProcessQuestLogRewardFactions # not-yet
-QueryGuildBankLog # not-yet
-QueryGuildBankText # not-yet
 QuestChooseRewardError # not-yet
 QuestFlagsPVP # not-yet
 QuestGetAutoAccept # not-yet
@@ -2158,7 +2138,6 @@ SendSubscriptionInterstitialResponse # not-yet
 SendSystemMessage # not-yet
 SetBarSlotFromIntro # not-yet
 SetBattlefieldScoreFaction # not-yet
-SetChannelOwner # not-yet
 SetChatColorNameByClass # not-yet
 SetConsoleKey # not-yet
 SetCurrentGraphicsSetting # not-yet
@@ -2197,7 +2176,6 @@ SetPortraitTextureFromCreatureDisplayID # not-yet: temporary Lua workaround
 SetRaidDifficultyID # not-yet
 SetRaidProfileOption # not-yet
 SetRaidProfileSavedPosition # not-yet
-SetSelectedDisplayChannel # not-yet
 SetSelectedScreenResolutionIndex # not-yet
 SetSelectedWarGameType # not-yet
 SetSpellbookPetAction # not-yet
@@ -2216,14 +2194,6 @@ SortBGList # not-yet
 SortBattlefieldScoreData # not-yet
 SortGuildRoster # not-yet
 SortGuildTradeSkill # not-yet
-Sound_ChatSystem_GetInputDriverNameByIndex # not-yet: temporary Lua workaround
-Sound_ChatSystem_GetNumInputDrivers # not-yet: temporary Lua workaround
-Sound_ChatSystem_GetNumOutputDrivers # not-yet: temporary Lua workaround
-Sound_ChatSystem_GetOutputDriverNameByIndex # not-yet: temporary Lua workaround
-Sound_GameSystem_GetInputDriverNameByIndex # not-yet: temporary Lua workaround
-Sound_GameSystem_GetNumInputDrivers # not-yet: temporary Lua workaround
-Sound_GameSystem_GetNumOutputDrivers # not-yet: temporary Lua workaround
-Sound_GameSystem_GetOutputDriverNameByIndex # not-yet: temporary Lua workaround
 Sound_GameSystem_RestartSoundSystem # not-yet: temporary Lua workaround
 SpellCanTargetGarrisonFollower # not-yet
 SpellCanTargetGarrisonFollowerAbility # not-yet
@@ -2281,22 +2251,12 @@ TurnOrActionStart # not-yet
 TurnOrActionStop # not-yet
 UnitBattlePetSpeciesID # not-yet
 UnitCanPetBattle # not-yet
-UnitChromieTimeID # not-yet
 UnitHasRelicSlot # not-yet
 UnitInAnyGroup # not-yet
-UnitInPartyShard # not-yet
-UnitIsMercenary # not-yet
-UnitIsPVPSanctuary # not-yet
 UnitIsSameServer # not-yet
-UnitNameplateShowsWidgetsOnly # not-yet
 UnitOwnerGUID # not-yet
 UnitPartialPower # not-yet
-UnitPvpClassification # not-yet
-UnitQuestTrivialLevelRange # not-yet
-UnitQuestTrivialLevelRangeScaling # not-yet
 UnitSelectionType # not-yet
-UnitShouldDisplayName # not-yet
-UnitWidgetSet # not-yet
 UnlearnSpecialization # not-yet
 UnmuteSoundFile # not-yet: temporary Lua workaround
 UpdateInventoryAlertStatus # not-yet

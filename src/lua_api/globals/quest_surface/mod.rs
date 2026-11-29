@@ -9,6 +9,8 @@ mod handlers;
 #[cfg(feature = "client-retail")]
 pub(crate) use handlers::push_quest_reward_item;
 mod legacy_globals;
+#[cfg(feature = "client-retail")]
+pub(crate) use legacy_globals::legacy_quest_green_range;
 mod register;
 mod task_quest;
 #[cfg(feature = "client-wrath")]

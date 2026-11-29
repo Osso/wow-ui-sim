@@ -1,0 +1,7 @@
+# Legacy sound driver catalog
+
+Retail and Forever use four local device lists for the legacy game and chat sound-system queries. `A_Admin.SetLegacySoundDrivers(json)` replaces the lists. The object must contain `gameOutput`, `gameInput`, `chatOutput` and `chatInput`, each an ordered array of display names. The four count functions return the lengths of these lists. Each corresponding name getter reads the zero-based index and returns nil for an unavailable index. Empty lists represent unavailable devices. The default simulator lists preserve the existing silent virtual devices; this is not a claim about native installed hardware.
+
+The game-output catalog feeds the original Audio settings dropdown. This model supplies device selection data, not physical device discovery, audio output switching, or connection to a voice provider. Modern voice device APIs retain their own device ID contract.
+
+**Evidence:** INFERRED best-guess behavior. The eight Retail names occur in `data/secure-publication/retail-12-1-5-70688.csv`; the pinned generated declarations do not contain them. The game output count and name getters are used in `Blizzard_SettingsDefinitions_Shared/Audio.lua`:410–415 Retail, :502–507 Forever. The UI enumerates indices from zero through count minus one. [Warcraft Wiki API index](https://warcraft.wiki.gg/wiki/Api), [console variables](https://warcraft.wiki.gg/wiki/CVar) document the driver functions and zero-based driver-index conventions. Lists are supplied by the host rather than assigning native numeric defaults.

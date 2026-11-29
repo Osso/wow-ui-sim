@@ -1454,11 +1454,6 @@ GetScriptBucketThrottleLimits # not-yet
 GetSourceLocation # not-yet
 GetThreatStatusColor # not-yet: temporary Lua workaround
 GetUnitEmpowerMinHoldTime # not-yet
-GetUnitPowerBarInfoByID # not-yet
-GetUnitPowerBarStrings # not-yet
-GetUnitPowerBarStringsByID # not-yet
-GetUnitPowerBarTextureInfo # not-yet
-GetUnitPowerBarTextureInfoByID # not-yet
 GetUpgradeExpansionLevel # not-yet: temporary Lua workaround
 HasFullControl # not-yet
 Is64BitClient # not-yet
@@ -1546,21 +1541,13 @@ ToggleTris # not-yet
 UIReload # not-yet
 UnitBattlePetSpeciesID # not-yet
 UnitCanPetBattle # not-yet
-UnitChromieTimeID # not-yet
 UnitHasMouseoverHighlight # not-yet
 UnitInAnyGroup # not-yet
-UnitInPartyShard # not-yet
-UnitIsMercenary # not-yet
-UnitIsPVPSanctuary # not-yet
 UnitIsSameServer # not-yet
-UnitNameplateShowsWidgetsOnly # not-yet
 UnitOwnerGUID # not-yet
 UnitPartialPower # not-yet
-UnitPvpClassification # not-yet
 UnitSelectionType # not-yet
-UnitShouldDisplayName # not-yet
 UnitSpellTargetName # not-yet
-UnitWidgetSet # not-yet
 UpdateWindow # not-yet
 WorldLootObjectExists # not-yet: temporary Lua workaround
 secretunwrap # not-yet

@@ -3,7 +3,7 @@
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, RustFn, Val, runtime_error};
 use std::collections::BTreeMap;
 
 #[derive(Debug, Default, serde::Deserialize)]
@@ -21,7 +21,34 @@ struct UnitReading {
     power_modifier: f64,
     allied_race: bool,
     heritage_armor_unlocked: bool,
+    show_name: Option<bool>,
+    widget_set: Option<u32>,
+    widgets_only: bool,
+    pvp_classification: Option<u32>,
+    mercenary: bool,
+    pvp_sanctuary: bool,
+    chromie_time_id: u32,
+    in_party_shard: bool,
+    #[cfg(feature = "client-retail")]
+    quest_trivial_range: Option<u32>,
+    #[cfg(feature = "client-retail")]
+    scaling_quest_trivial_range: Option<u32>,
 }
+
+const PRESENTATION_AND_PHASE_QUERIES: &[(&str, RustFn)] = &[
+    ("UnitNameplateShowsWidgetsOnly", widgets_only),
+    ("UnitShouldDisplayName", should_display_name),
+    ("UnitWidgetSet", widget_set),
+    ("UnitPvpClassification", pvp_classification),
+    ("UnitIsMercenary", is_mercenary),
+    ("UnitIsPVPSanctuary", is_pvp_sanctuary),
+    ("UnitChromieTimeID", chromie_time_id),
+    ("UnitInPartyShard", in_party_shard),
+    #[cfg(feature = "client-retail")]
+    ("UnitQuestTrivialLevelRange", quest_trivial_range),
+    #[cfg(feature = "client-retail")]
+    ("UnitQuestTrivialLevelRangeScaling", scaling_trivial_range),
+];
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     // Retail UnitDocumentation.lua:2291; Forever:2380.
@@ -32,7 +59,11 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetUnitHealthModifier", health_modifier)?;
     LuaApiMut::register_function(lua, "GetUnitPowerModifier", power_modifier)?;
     // Retail UnitDocumentation.lua:619; Forever:629.
-    LuaApiMut::register_function(lua, "UnitAlliedRaceInfo", allied_race_info)
+    LuaApiMut::register_function(lua, "UnitAlliedRaceInfo", allied_race_info)?;
+    for &(name, handler) in PRESENTATION_AND_PHASE_QUERIES {
+        LuaApiMut::register_function(lua, name, handler)?;
+    }
+    Ok(())
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -86,6 +117,98 @@ fn allied_race_info(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(row.allied_race));
     state.push(Val::Bool(row.heritage_armor_unlocked));
     Ok(2)
+}
+
+fn widgets_only(state: &mut LuaState) -> LuaResult<u32> {
+    let row = read_unit(state)?;
+    state.push(Val::Bool(row.widgets_only && row.widget_set.is_some()));
+    Ok(1)
+}
+
+fn should_display_name(state: &mut LuaState) -> LuaResult<u32> {
+    let unit = String::from_stack(state, 1)?;
+    let row = read_unit(state)?;
+    let show = match row.show_name {
+        Some(show) => show,
+        None => crate::lua_api::globals::group_queries::unit_exists_in_state(
+            &*borrow_state(state)?,
+            &unit,
+        ),
+    };
+    state.push(Val::Bool(show));
+    Ok(1)
+}
+
+fn widget_set(state: &mut LuaState) -> LuaResult<u32> {
+    let Some(id) = read_unit(state)?.widget_set else {
+        return Ok(0);
+    };
+    state.push(Val::Num(f64::from(id)));
+    Ok(1)
+}
+
+fn pvp_classification(state: &mut LuaState) -> LuaResult<u32> {
+    let value = read_unit(state)?.pvp_classification;
+    state.push(value.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
+    Ok(1)
+}
+
+fn is_mercenary(state: &mut LuaState) -> LuaResult<u32> {
+    let row = read_unit(state)?;
+    state.push(Val::Bool(row.mercenary));
+    Ok(1)
+}
+
+fn is_pvp_sanctuary(state: &mut LuaState) -> LuaResult<u32> {
+    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_else(|| "player".into());
+    let sanctuary = borrow_state(state)?
+        .unit_observations
+        .units
+        .get(&unit)
+        .is_some_and(|row| row.pvp_sanctuary);
+    state.push(Val::Bool(sanctuary));
+    Ok(1)
+}
+
+fn chromie_time_id(state: &mut LuaState) -> LuaResult<u32> {
+    let row = read_unit(state)?;
+    state.push(Val::Num(f64::from(row.chromie_time_id)));
+    Ok(1)
+}
+
+fn in_party_shard(state: &mut LuaState) -> LuaResult<u32> {
+    let row = read_unit(state)?;
+    state.push(Val::Bool(row.in_party_shard));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn quest_trivial_range(state: &mut LuaState) -> LuaResult<u32> {
+    let row = read_unit(state)?;
+    push_quest_range(state, row.quest_trivial_range)
+}
+
+#[cfg(feature = "client-retail")]
+fn scaling_trivial_range(state: &mut LuaState) -> LuaResult<u32> {
+    let row = read_unit(state)?;
+    push_quest_range(state, row.scaling_quest_trivial_range)
+}
+
+// Best guess when no server-specific level band is provided: retain the classic
+// green-range baseline, with the per-unit threshold independently overridable.
+#[cfg(feature = "client-retail")]
+fn push_quest_range(state: &mut LuaState, supplied: Option<u32>) -> LuaResult<u32> {
+    let unit = String::from_stack(state, 1)?;
+    let level = {
+        let sim = borrow_state(state)?;
+        crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot(&sim, &unit)
+            .map(|unit| unit.level)
+    };
+    let range = supplied
+        .or_else(|| level.map(crate::lua_api::globals::quest_surface::legacy_quest_green_range))
+        .unwrap_or_default();
+    state.push(Val::Num(f64::from(range)));
+    Ok(1)
 }
 
 #[cfg(test)]

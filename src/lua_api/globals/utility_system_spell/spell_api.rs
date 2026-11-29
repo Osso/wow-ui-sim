@@ -374,8 +374,20 @@ fn unit_power_type(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn unit_power_bar_id(state: &mut LuaState) -> LuaResult<u32> {
-    let _unit = val_to_string(state, stack_val(state, 1)).unwrap_or_else(|| "player".to_string());
-    state.push(Val::Num(0.0));
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let id = {
+        let unit =
+            val_to_string(state, stack_val(state, 1)).unwrap_or_else(|| "player".to_string());
+        crate::lua_api::globals::real::unit_power_bars::assigned_id(
+            state,
+            &unit.to_ascii_lowercase(),
+            None,
+        )?
+        .unwrap_or_default()
+    };
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    let id = 0;
+    state.push(Val::Num(f64::from(id)));
     Ok(1)
 }
 
