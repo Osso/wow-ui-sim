@@ -127,20 +127,32 @@ pub fn set_size(state: &mut LuaState) -> LuaResult<u32> {
         frame.secret_height = secret_height;
     }
     let size_changed = current.width != width || current.height != height;
-    if !size_changed {
-        if current.width_is_text_auto {
-            clear_auto_width_flag(&mut sim, id);
-        }
-        if current.height_is_text_auto {
-            clear_auto_height_flag(&mut sim, id);
-        }
-        return Ok(0);
+    if size_changed {
+        apply_explicit_size(&mut sim, id, width, height);
+    } else {
+        clear_auto_dimensions(&mut sim, id, &current);
     }
-
-    apply_explicit_size(&mut sim, id, width, height);
     drop(sim);
-    finish_explicit_resize(state, id)?;
+    if width == 0.0 {
+        refresh_auto_text_width_after_zero_width(state, id);
+    }
+    if size_changed {
+        finish_explicit_resize(state, id)?;
+    }
     Ok(0)
+}
+
+fn clear_auto_dimensions(
+    sim: &mut crate::lua_api::state::SimState,
+    id: u64,
+    current: &super::helpers::ExplicitSizeState,
+) {
+    if current.width_is_text_auto {
+        clear_auto_width_flag(sim, id);
+    }
+    if current.height_is_text_auto {
+        clear_auto_height_flag(sim, id);
+    }
 }
 
 fn finish_explicit_resize(state: &mut LuaState, id: u64) -> LuaResult<()> {
