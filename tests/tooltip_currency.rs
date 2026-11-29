@@ -8,6 +8,8 @@ fn env() -> WowLuaEnv {
 #[test]
 fn c_tooltip_info_currency_getters_expose_seeded_currency_lines() {
     let env = env();
+    let watched = if ACTIVE == ClientProfile::WowForever { "Darkmoon Prize Ticket" } else { "Valorstones" };
+    env.exec(&format!("ExpectedWatchedName={watched:?}")).unwrap();
     let result: String = env
         .eval(
             r#"
@@ -30,7 +32,7 @@ fn c_tooltip_info_currency_getters_expose_seeded_currency_lines() {
                     return "fabricated_amount_line"
                 end
             end
-            if watched.lines[1].leftText ~= "Valorstones" then
+            if watched.lines[1].leftText ~= ExpectedWatchedName then
                 return "currency_token"
             end
 
