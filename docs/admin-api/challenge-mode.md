@@ -12,6 +12,7 @@ A_Admin.SetChallengePowerLevelMods(powerLevel, damageMod, healthMod)
 A_Admin.StartChallengeRun(run)
 A_Admin.ClearChallengeRun()
 A_Admin.CompleteChallengeRun(completionInfo)
+A_Admin.RecordMythicPlusRun(mapChallengeModeID, level, durationSec, onTime, runScore, thisWeek)
 A_Admin.ResetActiveKeystoneInfo(preserveKeystoneFields)
 A_Admin.SetScenarioCriteria(stepInfo, orderedCriteria)
 A_Admin.StartWorldElapsedTimer(timerID, name, timerType, elapsedSeconds)
@@ -20,6 +21,8 @@ A_Admin.AdvanceWorldElapsedTime(timerID, deltaSeconds)
 ```
 
 `mapInfo` requires `name` (string), `id` (integer), `timeLimit` (finite nonnegative seconds), `backgroundTexture` (number), and `mapID` (integer). Only `texture` is optional (number or nil); omission returns nil in getter result 4. `backgroundTexture` must be supplied; the simulator does not invent a texture value. The pinned Retail/PTR `ChallengeModeInfoDocumentation.lua:178-179` declares `texture` as nilable and `backgroundTexture` as non-nilable. See the [map metadata contract](../specs/challenge-mode-run.md#map-metadata-validation).
+
+INFERRED: `RecordMythicPlusRun` adds one run with a supplied score to the current season's history. `C_ChallengeMode.GetOverallDungeonScore` sums the highest positive score per map for that season (Retail/PTR/Forever `ChallengeModeInfoDocumentation.lua:184`). It is independent of the active-run snapshot.
 
 `run` supplies `mapChallengeModeID`, `eventMapID`, `level`, `affixIDs`, `wasActiveKeystoneCharged`, `numDeaths`, and `timeLost`. A run must be clear before another start. Completion uses the documented `ChallengeCompletionInfo` fields, including milliseconds in `time`; it does not calculate a score or upgrade.
 

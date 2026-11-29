@@ -92,6 +92,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     )?;
     if supports_keystone_profile() {
         register_power_level_handler(state, namespace)?;
+        table_set_rust_fn_static(state, namespace, "GetOverallDungeonScore", overall_score)?;
     }
     if ACTIVE == ClientProfile::Retail {
         register_retail_keystone_handlers(state, namespace)?;
@@ -137,7 +138,9 @@ fn register_retail_keystone_handlers(
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = if supports_keystone_profile() {
-        builder.set_function("SetChallengePowerLevelMods", set_challenge_power_level_mods)?
+        builder
+            .set_function("SetChallengePowerLevelMods", set_challenge_power_level_mods)?
+            .set_function("RecordMythicPlusRun", record_mythic_plus_run)?
     } else {
         builder
     };
@@ -153,6 +156,58 @@ fn supports_keystone_profile() -> bool {
         ACTIVE,
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
     )
+}
+
+// INFERRED: the season rating is the sum of best supplied run scores per map.
+// Retail/PTR/Forever ChallengeModeInfoDocumentation.lua:184.
+fn overall_score(state: &mut LuaState) -> LuaResult<u32> {
+    let score = {
+        let sim = borrow_state(state)?;
+        let season = sim.mythic_plus.current_season;
+        let mut best = BTreeMap::<i32, f64>::new();
+        for run in &sim.mythic_plus.run_history {
+            if run.season == season && run.run_score.is_finite() && run.run_score > 0.0 {
+                let map_best = best.entry(run.map_challenge_mode_id).or_default();
+                *map_best = map_best.max(run.run_score);
+            }
+        }
+        best.values().sum()
+    };
+    state.push(Val::Num(score));
+    Ok(1)
+}
+
+fn record_mythic_plus_run(state: &mut LuaState) -> LuaResult<u32> {
+    let map_challenge_mode_id = i32::from_stack(state, 1)?;
+    let level = i32::from_stack(state, 2)?;
+    let duration_sec = i32::from_stack(state, 3)?;
+    let completed = bool::from_stack(state, 4)?;
+    let run_score = f64::from_stack(state, 5)?;
+    let this_week = bool::from_stack(state, 6)?;
+    if map_challenge_mode_id <= 0
+        || level <= 0
+        || duration_sec <= 0
+        || !run_score.is_finite()
+        || run_score < 0.0
+    {
+        return Err(rilua::runtime_error("invalid Mythic+ run"));
+    }
+    let mut sim = borrow_state_mut(state)?;
+    let season = sim.mythic_plus.current_season;
+    sim.mythic_plus
+        .run_history
+        .push(crate::lua_api::state::MythicPlusRun {
+            map_challenge_mode_id,
+            level,
+            duration_sec,
+            completed,
+            season,
+            run_score,
+            this_week,
+            #[cfg(feature = "retail-12-0-7")]
+            completion_date: None,
+        });
+    Ok(0)
 }
 
 fn set_challenge_power_level_mods(state: &mut LuaState) -> LuaResult<u32> {

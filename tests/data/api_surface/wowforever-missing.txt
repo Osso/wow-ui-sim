@@ -76,7 +76,6 @@ C_ChallengeMode.GetDungeonScoreRarityColor # not-yet
 C_ChallengeMode.GetGuildLeaders # not-yet
 C_ChallengeMode.GetKeystoneLevelRarityColor # not-yet
 C_ChallengeMode.GetMapScoreInfo # not-yet
-C_ChallengeMode.GetOverallDungeonScore # not-yet
 C_ChallengeMode.GetSlottedKeystoneInfo # not-yet
 C_ChallengeMode.GetSpecificDungeonOverallScoreRarityColor # not-yet
 C_ChallengeMode.GetSpecificDungeonScoreRarityColor # not-yet
