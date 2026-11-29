@@ -17,6 +17,7 @@ pub struct BankAccess {
     pub auto_deposit: bool,
     pub disallowed_item_ids: HashSet<u32>,
     pub next_tab: Option<BankTabData>,
+    pub maximum_tabs: Option<usize>,
 }
 
 #[derive(serde::Deserialize)]
@@ -34,6 +35,9 @@ pub(super) fn register(
     state: &mut LuaState,
     ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        table_set_rust_fn_static(state, ns, "FetchMaxNumBankTabs", fetch_max_tabs)?;
+    }
     for (name, method) in [
         ("CanUseBank", can_use as fn(&mut LuaState) -> LuaResult<u32>),
         ("DoesBankTypeSupportAutoDeposit", supports_auto_deposit),
@@ -97,6 +101,29 @@ fn sync_bank_access(model: &mut StartupInputs, bank: i32, scenario: BankScenario
         }
     }
     model.bank_access.insert(bank, scenario.access);
+}
+
+// Forever 70707 BankDocumentation.lua:196–209. INFERRED (R88h90): the
+// default character/account capacity follows the published 9-tab BagIndex
+// ranges (forever_finite_constants.rs). A scenario may supply another limit.
+fn fetch_max_tabs(state: &mut LuaState) -> LuaResult<u32> {
+    let bank = read_bank_type(stack_val(state, 1))?;
+    let host = borrow_state(state)?;
+    let model = &host.forever_startup;
+    let default_capacity = match bank {
+        0 | 2 => 9,
+        _ => 0,
+    };
+    let capacity = model
+        .bank_access
+        .get(&bank)
+        .and_then(|access| access.maximum_tabs)
+        .unwrap_or(default_capacity);
+    let purchased = model.purchased_bank_tabs.get(&bank).map_or(0, Vec::len);
+    let capacity = capacity.max(purchased);
+    drop(host);
+    state.push(Val::Num(capacity as f64));
+    Ok(1)
 }
 
 fn usable(model: &StartupInputs, bank: i32) -> bool {

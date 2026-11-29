@@ -96,3 +96,34 @@ fn retail_bank_purchased_tabs_show_all_item_slots() {
         "#).unwrap();
     });
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_bank_displays_supplied_bag_capacity() {
+    with_blizzard_addon_startup_shape(&["Blizzard_UIPanels_Game"], &[], |env, _| {
+        crate::common::panel_fixtures::clear_recorded_lua_errors(env);
+        env.exec(BANK_CAPACITY_SCENARIO).unwrap();
+        assert!(env.state().borrow().lua_errors.is_empty(), "{:?}", env.state().borrow().lua_errors);
+    });
+}
+
+#[cfg(feature = "client-wowforever")]
+const BANK_CAPACITY_SCENARIO: &str = r#"
+    local bank = Enum.BankType.Character
+    A_Admin.SetBankViewableTypes({bank})
+    A_Admin.SetPurchasedBankTabData(bank, {{ID=Enum.BagIndex.CharacterBankTab_1,name='Materials',icon=123,depositFlags=0,tabCleanupConfirmation='Clean',tabNameEditBoxHeader='Rename'}})
+    A_Admin.SetBankAccess(bank, '{"maximumTabs":3}')
+    A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.Banker)
+    assert(BankFrame:IsShown())
+    for _, capacity in ipairs({3, 5}) do
+        A_Admin.SetBankAccess(bank, ('{"maximumTabs":%d}'):format(capacity))
+        BankFrame:RefreshBagButtons()
+        local visible = 0
+        for button in BankFrame.itemButtonBagPool:EnumerateActive() do
+            assert(button:IsShown())
+            assert(button.DisabledOverlay:IsShown())
+            visible = visible + 1
+        end
+        assert(visible == capacity - 1)
+    end
+"#;
