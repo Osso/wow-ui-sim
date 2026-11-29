@@ -430,8 +430,13 @@ fn unit_dodge(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `UnitParry(unit)` — retail returns a percent-chance number.
 fn unit_parry(state: &mut LuaState) -> LuaResult<u32> {
-    let stats = stats_for(state);
-    state.push(Val::Num(base_avoidance_percent(stats.strength)));
+    let unit = unit_token_at(state, 1);
+    let chance = if unit == "player" {
+        borrow_state(state)?.player.stats.parry_chance
+    } else {
+        base_avoidance_percent(stats_for_unit(state, &unit).strength)
+    };
+    state.push(Val::Num(chance));
     Ok(1)
 }
 
@@ -514,8 +519,11 @@ fn get_dodge_chance_from_attribute(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `GetParryChanceFromAttribute()` — attribute-only parry contribution.
 fn get_parry_chance_from_attribute(state: &mut LuaState) -> LuaResult<u32> {
-    let stats = stats_for(state);
-    push_stat_number(state, (stats.strength / 100.0).max(0.0))?;
+    let chance = borrow_state(state)?
+        .player
+        .stats
+        .parry_chance_from_attribute;
+    push_stat_number(state, chance)?;
     Ok(1)
 }
 
@@ -526,8 +534,8 @@ fn get_dodge_chance(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_parry_chance(state: &mut LuaState) -> LuaResult<u32> {
-    let stats = stats_for(state);
-    push_stat_number(state, base_avoidance_percent(stats.strength))?;
+    let chance = borrow_state(state)?.player.stats.parry_chance;
+    push_stat_number(state, chance)?;
     Ok(1)
 }
 
