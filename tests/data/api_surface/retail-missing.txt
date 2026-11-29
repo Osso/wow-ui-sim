@@ -1155,7 +1155,6 @@ C_QuestLine.RequestQuestLinesForMap # not-yet
 C_QuestLog.AddWorldQuestWatch # not-yet
 C_QuestLog.GetActiveThreatMaps # not-yet
 C_QuestLog.GetDistanceSqToQuest # not-yet
-C_QuestLog.GetQuestLogPortraitGiver # not-yet
 C_QuestLog.GetQuestRewardCurrencyInfo # not-yet
 C_QuestLog.GetQuestType # not-yet
 C_QuestLog.IsQuestCriteriaForBounty # not-yet
@@ -2041,7 +2040,6 @@ QuestIsFromAreaTrigger # not-yet
 QuestIsWeekly # not-yet
 QuestLogPushQuest # not-yet
 QuestLogRewardHasTreasurePicker # not-yet
-QuestLogShouldShowPortrait # not-yet
 RaidProfileExists # not-yet
 RaidProfileHasUnsavedChanges # not-yet
 RandomRoll # not-yet

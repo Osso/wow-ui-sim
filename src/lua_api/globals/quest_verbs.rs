@@ -437,6 +437,13 @@ fn register_quest_state_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn register_quest_portrait_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        LuaApiMut::register_function(
+            lua,
+            "QuestLogShouldShowPortrait",
+            crate::c_api::c_quest_log::portrait::should_show,
+        )?;
+    }
     LuaApiMut::register_function(
         lua,
         "QuestFrame_ShowQuestPortrait",
