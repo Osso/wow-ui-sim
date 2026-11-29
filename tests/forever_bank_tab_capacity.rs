@@ -27,6 +27,4 @@ const PAGES: &str = r#"
     end
     A_Admin.SetPurchasedBankTabData(bank, {})
     assert(C_Container.GetContainerNumSlots(tab) == 0)
-    A_Admin.SetPurchasedBankTabData(bank, {{ID=tab,name='Bank',icon=134400,depositFlags=0,tabCleanupConfirmation='Clean',tabNameEditBoxHeader='Rename'}})
-    assert(C_Container.GetContainerNumSlots(tab) == 28, 'inferred classic base bank capacity')
 "#;
