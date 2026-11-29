@@ -59,10 +59,26 @@ fn casc_extracts_two_installed_atlas_fdids() {
         return;
     }
     let root = tempfile::tempdir().unwrap();
+    wow_ui_sim::asset_resolver_config::configure_casc_product_env();
+    let shared = resolver_cache_root().join("data");
+    let resolver = asset_resolver::CascListfileResolver::new(
+        asset_resolver::AssetResolverConfig::new()
+            .with_cache_root(root.path().join("resolution"))
+            .with_data_root(&shared)
+            .with_shared_data_root(shared),
+    );
     for (id, dimensions) in [(6375814, (1024, 1024)), (4635827, (512, 512))] {
-        let path = extract_real_atlas(id, root.path());
+        let path = root.path().join(format!("{id}.blp"));
+        resolver.ensure_cached(id, &path).expect("fresh CASC extraction");
         assert_eq!(sim_texture::read_texture_dimensions(&path).unwrap(), dimensions);
     }
+}
+
+#[cfg(feature = "client-retail")]
+fn resolver_cache_root() -> std::path::PathBuf {
+    std::env::var_os("ASSET_RESOLVER_CACHE_DIR")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| dirs::cache_dir().unwrap().join("asset-resolver"))
 }
 
 #[cfg(feature = "client-retail")]
@@ -102,7 +118,7 @@ fn casc_cache_rejects_stale_texture_and_crop() {
     }
     let root = tempfile::tempdir().unwrap();
     seed_stale_atlas(root.path());
-    let cache = dirs::cache_dir().unwrap().join("asset-resolver");
+    let cache = resolver_cache_root();
     let result = bounded_process::output(90, std::process::Command::new(std::env::current_exe().unwrap())
         .args(["--exact", CACHE_CASE, "--nocapture"])
         .env("WOW_SIM_CASC_CACHE_FIXTURE", "1")

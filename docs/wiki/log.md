@@ -1,3 +1,7 @@
+## [2026-11-29] investigation | Build-scoped texture caches and Forever stats pane
+
+Updated [CASC asset cache](systems/casc-asset-cache.md) and [Forever atlas data](../specs/forever-atlas-data.md). **VERIFIED:** stale Retail campsite bytes differ from the installed build; the Forever original ScrollBox provider has 31 entries but a zero visible extent because its anchor references an atlas element absent from the old export. Use build-scoped extracts/crops and atlas metadata from the selected UI build; no Blizzard Lua or stat computation changes.
+
 ## [2026-11-28] investigation | Intrinsic region sizes and wrapped labels
 
 Updated [the layout system](systems/layout-system.md#intrinsic-region-sizes-and-wrapped-text) with the Retail visible-panel investigation. Original consumer RED/GREEN evidence distinguishes intrinsic dimensions, atlas sizing, and animation enumeration from wrapping and line-budget semantics inferred from public UI code. No Blizzard UI code was changed.

@@ -13,6 +13,36 @@ mod gui_casc_cache;
 
 #[cfg(feature = "casc")]
 static RESOLVER: OnceLock<asset_resolver::CascListfileResolver> = OnceLock::new();
+#[cfg(feature = "casc")]
+static CASC_ASSET_NAMESPACE: OnceLock<Option<PathBuf>> = OnceLock::new();
+
+/// Texture bytes and crops must use the same installed build identity as CASC.
+#[cfg(feature = "casc")]
+pub(crate) fn casc_asset_namespace() -> Option<&'static std::path::Path> {
+    CASC_ASSET_NAMESPACE
+        .get_or_init(read_casc_asset_namespace)
+        .as_deref()
+}
+
+#[cfg(feature = "casc")]
+fn read_casc_asset_namespace() -> Option<PathBuf> {
+    configure_casc_product_env();
+    let install = asset_resolver::wow_install_path()?;
+    let cache = asset_resolver::casc_resolver::casc_cache_dir_for_install(install)
+        .map_err(|error| eprintln!("select CASC asset cache build: {error}"))
+        .ok()?;
+    let product = cache.parent()?.file_name()?;
+    Some(PathBuf::from(product).join(cache.file_name()?))
+}
+
+#[cfg(feature = "casc")]
+pub fn casc_extract_cache_root() -> Option<PathBuf> {
+    Some(
+        dirs::cache_dir()?
+            .join("wow-ui-sim/casc-extract")
+            .join(casc_asset_namespace()?),
+    )
+}
 
 #[cfg(feature = "casc")]
 pub fn resolver() -> &'static asset_resolver::CascListfileResolver {

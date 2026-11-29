@@ -32,11 +32,13 @@ fn blizzard_interface_art_root() -> Option<PathBuf> {
     None
 }
 
-#[cfg(feature = "casc")]
-fn casc_extract_dir() -> Option<PathBuf> {
-    let dir = dirs::cache_dir()?.join("wow-ui-sim/casc-extract");
-    std::fs::create_dir_all(&dir).ok()?;
-    Some(dir)
+fn versioned_crop_cache_root() -> Option<PathBuf> {
+    let root = persistent_crop_cache_root()?;
+    #[cfg(feature = "casc")]
+    if casc_enabled() {
+        return Some(root.join(crate::asset_resolver_config::casc_asset_namespace()?));
+    }
+    Some(root.join("local"))
 }
 
 #[cfg(feature = "casc")]
@@ -104,7 +106,7 @@ fn extract_casc_asset(
     file_data_id: u32,
     relative_path: &str,
 ) -> Option<PathBuf> {
-    let extract_dir = casc_extract_dir()?;
+    let extract_dir = crate::asset_resolver_config::casc_extract_cache_root()?;
     let safe_relative = relative_path.replace('\\', "/");
     let out_path = extract_dir.join(&safe_relative);
     if let Some(parent) = out_path.parent() {
@@ -121,7 +123,7 @@ fn extract_casc_asset(
         return Some(out_path);
     }
     // Stage outside the observed extract tree so a failed write leaves its stamps unchanged.
-    let staging = extract_dir.with_file_name("casc-extract-staging");
+    let staging = extract_dir.with_extension("staging");
     extract_into_cache(resolver, file_data_id, &out_path, &staging).or_else(|| {
         crate::casc_asset_fallback::ensure_known_asset_cached(relative_path, &out_path, &staging)
     })
@@ -211,7 +213,7 @@ impl TextureManager {
             y,
             width,
             height,
-            persistent_crop_cache_root().as_deref(),
+            versioned_crop_cache_root().as_deref(),
         )
     }
 

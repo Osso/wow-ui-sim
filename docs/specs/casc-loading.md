@@ -74,8 +74,8 @@ Static implementation and fixture tests are staged; execution remains pending. T
 
 - [ ] WoW paths with backslashes (`Interface\Buttons\UI-Panel-Button-Up`) are normalised to forward slashes and extension-stripped before lookup.
 - [ ] Lookup probes the bundled simulator listfile first, then the external/community listfile, under each of `<path>`, `<path>.blp`, `<path>.BLP`, `<path>.tga`, `<path>.TGA`, `<path>.ttf`, `<path>.TTF`, `<path>.otf`, `<path>.OTF` and stops at the first hit.
-- [ ] On hit, `asset_resolver::ensure_cached(fdid, out_path)` materialises the BLP under `~/.cache/wow-ui-sim/casc-extract/<listfile/path>` (forward-slash form).
-- [ ] A second resolution of the same path returns the cached file without re-extracting from CASC.
+- [ ] On hit, `asset_resolver::ensure_cached(fdid, out_path)` materialises the BLP under `~/.cache/wow-ui-sim/casc-extract/<product>/<build-key>/<listfile/path>` (forward-slash form). The product and build key are those selected for the installed CASC resolution cache.
+- [ ] A second resolution of the same path in the selected build returns the cached file without re-extracting from CASC. Files and persistent crops from another build or the old unscoped cache must not satisfy the request.
 - [ ] Addon-shipped textures under `Interface/AddOns/<Addon>/...` resolve before CASC is consulted.
 - [ ] Listfile lookup is case-insensitive (`UI-Panel-Button-Up.blp` and `ui-panel-button-up.blp` both resolve to the same fileDataID).
 - [ ] The generated bundled subset keeps ordinary community rows normalized lowercase; `data/listfile-overrides.csv` is authoritative for its normalized path and FDID, preserving slash-normalized canonical casing; generated rows sort by normalized path.

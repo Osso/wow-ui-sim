@@ -47,7 +47,10 @@ fn print_missing_sentinels(normalized: &str) {
 }
 
 fn casc_extract_root() -> Option<PathBuf> {
-    dirs::cache_dir().map(|d| d.join("wow-ui-sim/casc-extract"))
+    #[cfg(feature = "casc")]
+    return wow_ui_sim::asset_resolver_config::casc_extract_cache_root();
+    #[cfg(not(feature = "casc"))]
+    None
 }
 
 fn candidate_extract_paths(normalized: &str) -> Vec<PathBuf> {
