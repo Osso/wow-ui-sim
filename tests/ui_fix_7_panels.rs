@@ -7,7 +7,14 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::MythicPlusRun;
 
 fn game() -> WowLuaEnv {
+    game_with_scenario(false)
+}
+
+fn game_with_scenario(shipped: bool) -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
+    if shipped {
+        env.state().borrow_mut().populate_shipped_scenario();
+    }
     env.set_screen_size(1600.0, 1200.0);
     env.state().borrow_mut().addon_base_paths = vec![crate::common::blizzard_ui_dir()];
     crate::common::supply_empty_forever_spellbook_outfits(&env);
@@ -256,4 +263,21 @@ fn delve_entrance_picker_coerces_numeric_dropdown_width() {
     // precedence over the picker CVar in CheckForActiveDelveAndUpdate.
     assert_delve_tier(&env, 2, 1262, 61);
     assert_delve_tier(&env, 4, 1141, 30);
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn shipped_vault_displays_distinct_raid_thresholds() {
+    let env = game_with_scenario(true);
+    env.exec(r#"
+        WeeklyRewards_ShowUI()
+        local kind = Enum.WeeklyRewardChestThresholdType.Raid
+        for index, threshold in ipairs({2, 4, 6}) do
+            local cell = WeeklyRewardsFrame:GetActivityFrame(kind, index)
+            assert(cell:IsVisible())
+            local text = cell.Threshold:GetText()
+            assert(text:find('Defeat '..threshold..' Midnight Season 2', 1, true), text)
+        end
+    "#).unwrap();
+    assert_clean(&env);
 }
