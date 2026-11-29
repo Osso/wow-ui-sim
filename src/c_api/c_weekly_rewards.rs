@@ -5,6 +5,8 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use std::collections::BTreeMap;
 
+pub mod vault;
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct ActivityTierProgress {
     pub activity_tier_id: u32,
@@ -14,7 +16,8 @@ pub struct ActivityTierProgress {
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let ns = super::ensure_namespace(state, "C_WeeklyRewards")?;
-    table_set_rust_fn_static(state, ns, "GetSortedProgressForActivity", progress)
+    table_set_rust_fn_static(state, ns, "GetSortedProgressForActivity", progress)?;
+    vault::register(state)
 }
 
 fn sort_progress(rows: &[ActivityTierProgress], combine: bool) -> Vec<(u32, u32, u64)> {

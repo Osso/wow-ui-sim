@@ -21,7 +21,32 @@ pub struct WeeklyRewards {
     /// Ready state is independent of entry occupancy.
     pub ready: bool,
     /// Occupied entries that carry a descriptor, keyed by the exact 64-bit key.
-    pub entries: HashMap<u64, ItemDescriptor>,
+    pub entries: HashMap<u64, WeeklyRewardEntry>,
+}
+
+#[derive(Debug, Clone)]
+pub struct WeeklyRewardEntry {
+    descriptor: ItemDescriptor,
+    link: String,
+}
+
+pub(crate) fn item_hyperlink(state: &mut LuaState) -> LuaResult<u32> {
+    let value = unwrap_secret(state, stack_val(state, 1))?;
+    let key = parse_lossless_key(state, value, "C_WeeklyRewards.GetItemHyperlink")?;
+    let link = reward_entry(state, key)?.map(|entry| entry.link);
+    let Some(link) = link else { return Ok(0) };
+    let value = crate::lua_api::methods::create_string(state, &link);
+    state.push(value);
+    Ok(1)
+}
+
+fn reward_entry(state: &LuaState, key: u64) -> LuaResult<Option<WeeklyRewardEntry>> {
+    let sim = borrow_state(state)?;
+    Ok(sim
+        .weekly_rewards
+        .ready
+        .then(|| sim.weekly_rewards.entries.get(&key).cloned())
+        .flatten())
 }
 
 pub(crate) fn register(
@@ -65,7 +90,9 @@ fn set_entry(state: &mut LuaState) -> LuaResult<u32> {
         ));
     };
     let mut sim = borrow_state_mut(state)?;
-    sim.weekly_rewards.entries.insert(key, descriptor);
+    sim.weekly_rewards
+        .entries
+        .insert(key, WeeklyRewardEntry { descriptor, link });
     Ok(0)
 }
 
@@ -78,18 +105,11 @@ fn clear(state: &mut LuaState) -> LuaResult<u32> {
 fn get_weekly_reward(state: &mut LuaState) -> LuaResult<u32> {
     let value = unwrap_secret(state, stack_val(state, 1))?;
     let key = parse_lossless_key(state, value, API_NAME)?;
-    let descriptor = {
-        let model = borrow_state(state)?;
-        if model.weekly_rewards.ready {
-            model.weekly_rewards.entries.get(&key).cloned()
-        } else {
-            None
-        }
-    };
-    let Some(descriptor) = descriptor else {
+    let Some(entry) = reward_entry(state, key)? else {
         // EMULATED: WM82 leaves native miss arity UNKNOWN; matches the shared policy.
         return Ok(0);
     };
+    let descriptor = entry.descriptor;
     let player_level = {
         let model = borrow_state(state)?;
         let player = &model.player;
