@@ -239,6 +239,7 @@ fn register_admin_calendar_services(builder: TableBuilder) -> LuaResult<TableBui
     let builder = crate::c_api::c_calendar::club_events::register_admin(builder)?;
     let builder = crate::c_api::c_calendar::event_types::register_admin(builder)?;
     let builder = crate::c_api::c_calendar::invite_actions::register_admin(builder)?;
+    let builder = crate::c_api::c_azerite_empowered_item::catalog::register_admin(builder)?;
     let builder = crate::c_api::c_date_and_time::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_perks_program::register_admin(builder)?;

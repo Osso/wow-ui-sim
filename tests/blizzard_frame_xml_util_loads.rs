@@ -620,3 +620,19 @@ fn blizzard_frame_xml_util_publishes_dragonriding_and_arena_namespaces(env: &Wow
     );
 }
 }
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn azerite_util_counts_unselected_rings(env: &WowLuaEnv) {
+    env.exec(r#"
+        local _, _, class = UnitClass('player')
+        A_Admin.EquipItem(1, 221125); A_Admin.EquipItem(3, 221140)
+        A_Admin.SetAzeriteEmpoweredCatalog(string.format('{"heartEquipped":true,"heartPowerLevel":15,"items":{"221125":{"%d":[{"azeritePowerIDs":[10],"unlockLevel":5}]},"221140":{"%d":[{"azeritePowerIDs":[20],"unlockLevel":5}]}}}', class,class))
+        assert(AzeriteUtil.GetEquippedItemsUnselectedPowersCount() == 2)
+        assert(C_AzeriteEmpoweredItem.SelectPower(ItemLocation:CreateFromEquipmentSlot(1),10))
+        assert(AzeriteUtil.GetEquippedItemsUnselectedPowersCount() == 1)
+        assert(C_AzeriteEmpoweredItem.SelectPower(ItemLocation:CreateFromEquipmentSlot(3),20))
+        assert(AzeriteUtil.GetEquippedItemsUnselectedPowersCount() == 0)
+    "#).unwrap();
+}
+}

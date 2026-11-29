@@ -64,16 +64,6 @@ C_AuthChallenge.DidChallengeSucceed # not-yet
 C_AuthChallenge.OnTabPressed # not-yet
 C_AuthChallenge.SetFrame # not-yet
 C_AuthChallenge.Submit # not-yet
-C_AzeriteEmpoweredItem.CanSelectPower # not-yet
-C_AzeriteEmpoweredItem.GetAllTierInfo # not-yet
-C_AzeriteEmpoweredItem.GetAllTierInfoByItemID # not-yet
-C_AzeriteEmpoweredItem.GetPowerInfo # not-yet
-C_AzeriteEmpoweredItem.GetSpecsForPower # not-yet
-C_AzeriteEmpoweredItem.HasAnyUnselectedPowers # not-yet
-C_AzeriteEmpoweredItem.HasBeenViewed # not-yet
-C_AzeriteEmpoweredItem.IsAzeritePreviewSourceDisplayable # not-yet
-C_AzeriteEmpoweredItem.IsPowerSelected # not-yet
-C_AzeriteEmpoweredItem.SetHasBeenViewed # not-yet
 C_AzeriteItem.HasActiveAzeriteItem # not-yet
 C_AzeriteItem.IsAzeriteItemByID # not-yet
 C_Bank.AreAnyBankTypesViewable # not-yet

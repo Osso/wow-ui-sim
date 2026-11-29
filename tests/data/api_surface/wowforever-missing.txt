@@ -33,16 +33,6 @@ C_AuctionHouse.ReplicateItems # not-yet
 C_AuctionHouse.SearchForItemKeys # not-yet
 C_AuraContainerUtil.ProcessCustomAuraButtonCasterNameOptions # not-yet
 C_AutoLoot.SetUseAutoLootToggle # not-yet
-C_AzeriteEmpoweredItem.CanSelectPower # not-yet
-C_AzeriteEmpoweredItem.GetAllTierInfo # not-yet
-C_AzeriteEmpoweredItem.GetAllTierInfoByItemID # not-yet
-C_AzeriteEmpoweredItem.GetPowerInfo # not-yet
-C_AzeriteEmpoweredItem.GetSpecsForPower # not-yet
-C_AzeriteEmpoweredItem.HasAnyUnselectedPowers # not-yet
-C_AzeriteEmpoweredItem.HasBeenViewed # not-yet
-C_AzeriteEmpoweredItem.IsAzeritePreviewSourceDisplayable # not-yet
-C_AzeriteEmpoweredItem.IsPowerSelected # not-yet
-C_AzeriteEmpoweredItem.SetHasBeenViewed # not-yet
 C_AzeriteItem.HasActiveAzeriteItem # not-yet
 C_AzeriteItem.IsAzeriteItemByID # not-yet
 C_Bank.AutoDepositItemsIntoBank # not-yet
