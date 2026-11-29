@@ -257,6 +257,7 @@ fn register_admin_calendar_services(builder: TableBuilder) -> LuaResult<TableBui
 }
 
 fn register_admin_spell_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    let builder = crate::c_api::c_spell_book::register_level_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::target_spell::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

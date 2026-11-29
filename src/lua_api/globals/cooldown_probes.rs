@@ -142,7 +142,7 @@ fn get_spell_autocast(state: &mut LuaState) -> LuaResult<u32> {
 fn get_spell_level_learned(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = stack_u32(state, 1).unwrap_or(0);
     let level = borrow_state(state)
-        .map(|sim| crate::c_api::c_spell::spell_level_learned(&sim.known_spells, spell_id))
+        .map(|sim| crate::c_api::c_spell::spell_level_learned(&sim, spell_id))
         .unwrap_or(0.0);
     state.push(Val::Num(level));
     Ok(1)

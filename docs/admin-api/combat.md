@@ -1,5 +1,9 @@
 # Combat State
 
+### A_Admin.SetSpellLearnLevel(spellID, level)
+
+Supplies the learned-level metadata of a spell; nil removes the metadata. INFERRED (R88h83): `C_SpellBook.GetSpellBookItemLevelLearned(slot, bank)` resolves a player-book spell and queries that metadata, shared with the spell-level queries. It returns zero for a non-spell entry; without metadata the existing known/unknown spell defaults remain. Retail `SpellBookDocumentation.lua:287`, PTR/Forever `:307`.
+
 ### A_Admin.SetSpellBookOverrideObservation(spellID, overrideSpellID)
 
 Retail and Forever: supply a known catalog result for `C_SpellBook.FindSpellOverrideByID`. Both IDs must be positive signed-32-bit integers; the result must exist in the selected spell catalog. The empty model keeps the prior no-link record check. This observation is independent of `C_Spell.GetOverrideSpell`; no event is emitted. VERIFIED declarations: Retail `SpellBookDocumentation.lua:85–98`, Forever `:95–108`; both `Blizzard_TutorialManager.toc:16` select `Blizzard_TutorialHelper.lua:190–211`, which resolves action buttons by base and override spell IDs.

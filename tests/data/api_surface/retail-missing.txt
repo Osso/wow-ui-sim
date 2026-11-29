@@ -1306,7 +1306,6 @@ C_Spell.ToggleSpellAutoCast # not-yet
 C_SpellBook.ContainsAnyDisenchantSpell # not-yet
 C_SpellBook.GetCurrentLevelSpells # not-yet
 C_SpellBook.GetSkillLineIndexByID # not-yet
-C_SpellBook.GetSpellBookItemLevelLearned # not-yet
 C_SpellBook.IsClassTalentSpellBookItem # not-yet
 C_SpellBook.IsPvPTalentSpellBookItem # not-yet
 C_SpellBook.IsRangedAutoAttackSpellBookItem # not-yet

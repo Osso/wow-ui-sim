@@ -1137,7 +1137,6 @@ C_SpellBook.GetSkillLineIndexByID # not-yet
 C_SpellBook.GetSpellBookItemCastCount # not-yet
 C_SpellBook.GetSpellBookItemCharges # not-yet
 C_SpellBook.GetSpellBookItemCooldownDuration # not-yet
-C_SpellBook.GetSpellBookItemLevelLearned # not-yet
 C_SpellBook.GetSpellBookItemLossOfControlCooldownDuration # not-yet
 C_SpellBook.IsClassTalentSpellBookItem # not-yet
 C_SpellBook.IsPvPTalentSpellBookItem # not-yet

@@ -529,13 +529,13 @@ fn get_spell_queue_window(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Shared legacy-global / `C_Spell` model for `GetSpellLevelLearned`.
 ///
-/// The simulator has no per-spell learn-level data, so a known spell reports
-/// level 1 and an unknown spell reports 0.
-pub(crate) fn spell_level_learned(
-    known_spells: &std::collections::HashSet<u32>,
-    spell_id: u32,
-) -> f64 {
-    if known_spells.contains(&spell_id) {
+/// INFERRED: host learned-level metadata is authoritative. Without metadata,
+/// retain the modeled known/unknown spell defaults (one/zero).
+pub(crate) fn spell_level_learned(sim: &crate::lua_api::SimState, spell_id: u32) -> f64 {
+    if let Some(level) = sim.spell_learn_levels.get(&spell_id) {
+        return f64::from(*level);
+    }
+    if sim.known_spells.contains(&spell_id) {
         1.0
     } else {
         0.0
@@ -547,7 +547,7 @@ fn get_spell_level_learned(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_modeled_numeric_spell_id(state)?;
     let level = match spell_id {
         Some(id) => borrow_state(state)
-            .map(|sim| spell_level_learned(&sim.known_spells, id))
+            .map(|sim| spell_level_learned(&sim, id))
             .unwrap_or(0.0),
         None => 0.0,
     };

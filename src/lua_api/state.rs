@@ -729,6 +729,7 @@ macro_rules! build_empty_sim_state {
             spell_cast_context_is_null: None,
             #[cfg(feature = "retail-12-1-5")]
             spell_identifier_metadata_source: None,
+            spell_learn_levels: ::std::collections::HashMap::new(),
             #[cfg(feature = "retail-12-0-0")]
             spell_cast_counts: ::std::collections::HashMap::new(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
