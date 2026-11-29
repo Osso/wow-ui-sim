@@ -19,7 +19,7 @@ pub(super) struct PlayerFeatures {
 }
 
 pub(super) fn supply(state: &mut LuaState) -> LuaResult<u32> {
-    let observation: PlayerFeatures = read_input(state)?;
+    let mut observation: PlayerFeatures = read_input(state)?;
     // ItemConstantsDocumentation.lua BankType: Character 0, Guild 1, Account 2.
     if observation
         .viewable_bank_types
@@ -31,10 +31,9 @@ pub(super) fn supply(state: &mut LuaState) -> LuaResult<u32> {
         ));
     }
     let mut host = borrow_state_mut(state)?;
-    host.forever_startup.viewable_bank_types = observation
-        .viewable_bank_types
-        .iter()
-        .map(|id| *id as i32)
+    host.forever_startup.viewable_bank_types = std::mem::take(&mut observation.viewable_bank_types)
+        .into_iter()
+        .map(|id| id as i32)
         .collect();
     host.scenario_observations.player_features = observation;
     Ok(0)
@@ -104,13 +103,12 @@ fn self_found_active(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn viewable_bank_types(state: &mut LuaState) -> LuaResult<u32> {
-    let mut banks: Vec<u32> = borrow_state(state)?
+    let banks: Vec<u32> = borrow_state(state)?
         .forever_startup
         .viewable_bank_types
         .iter()
         .map(|id| *id as u32)
         .collect();
-    banks.sort_unstable();
     numbers(state, banks)
 }
 

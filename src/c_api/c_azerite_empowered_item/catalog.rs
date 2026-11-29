@@ -6,7 +6,9 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_table, create_table_with_fields,
 };
 use crate::lua_api::state::{AzeriteEmpoweredItemState, AzeriteEmpoweredSelectionKey, SimState};
-use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+use crate::lua_bridge::TableBuilder;
+use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 use std::collections::HashMap;
@@ -23,6 +25,7 @@ pub struct Catalog {
 #[derive(Clone, Debug, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Tier {
+    #[serde(rename = "azeritePowerIDs")]
     pub azerite_power_ids: Vec<i32>,
     pub unlock_level: i32,
 }
@@ -30,6 +33,7 @@ pub struct Tier {
 #[derive(Clone, Debug, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Power {
+    #[serde(rename = "spellID")]
     pub spell_id: i32,
     pub specs: Vec<Spec>,
 }
@@ -37,7 +41,9 @@ pub struct Power {
 #[derive(Clone, Debug, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Spec {
+    #[serde(rename = "classID")]
     pub class_id: i32,
+    #[serde(rename = "specID")]
     pub spec_id: i32,
 }
 
@@ -65,6 +71,7 @@ pub(super) fn register(
     Ok(())
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     use crate::client_profile::{ACTIVE, ClientProfile};
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
@@ -74,6 +81,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     }
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn supply_catalog(state: &mut LuaState) -> LuaResult<u32> {
     let json = String::from_stack(state, 1)?;
     let catalog: Catalog = serde_json::from_str(&json)
@@ -218,15 +226,18 @@ fn has_unselected(state: &mut LuaState) -> LuaResult<u32> {
     let key = build_selection_key(state, 1);
     let yes = if let Some(key) = key {
         let host = borrow_state(state)?;
-        let selected = selections(&host.azerite_empowered, &key);
-        item_tiers(&host, key.item_id, host.player.class_index as i32)
-            .iter()
-            .any(|tier| {
-                !tier
-                    .azerite_power_ids
-                    .iter()
-                    .any(|id| selected.contains(id))
-            })
+        let model = &host.azerite_empowered;
+        let selected = selections(model, &key);
+        model.heart_equipped
+            && item_tiers(&host, key.item_id, host.player.class_index as i32)
+                .iter()
+                .any(|tier| {
+                    tier.unlock_level <= model.catalog.heart_power_level
+                        && !tier
+                            .azerite_power_ids
+                            .iter()
+                            .any(|id| selected.contains(id))
+                })
     } else {
         false
     };
@@ -306,12 +317,12 @@ fn azerite_catalog_tracks_rings_and_distinct_items() {
         assert(#C_AzeriteEmpoweredItem.GetSpecsForPower(10)==1 and #C_AzeriteEmpoweredItem.GetSpecsForPower(20)==0)
         assert(C_AzeriteEmpoweredItem.IsAzeritePreviewSourceDisplayable(221125,class) and not C_AzeriteEmpoweredItem.IsAzeritePreviewSourceDisplayable(221125,class+100))
         assert(C_AzeriteEmpoweredItem.CanSelectPower(a,10) and not C_AzeriteEmpoweredItem.CanSelectPower(b,20))
-        assert(C_AzeriteEmpoweredItem.HasAnyUnselectedPowers(a) and C_AzeriteEmpoweredItem.HasAnyUnselectedPowers(b))
+        assert(C_AzeriteEmpoweredItem.HasAnyUnselectedPowers(a) and not C_AzeriteEmpoweredItem.HasAnyUnselectedPowers(b))
         C_AzeriteEmpoweredItem.SetHasBeenViewed(a)
         assert(C_AzeriteEmpoweredItem.HasBeenViewed(a) and not C_AzeriteEmpoweredItem.HasBeenViewed(b))
         assert(C_AzeriteEmpoweredItem.SelectPower(a,10))
         assert(C_AzeriteEmpoweredItem.IsPowerSelected(a,10) and not C_AzeriteEmpoweredItem.IsPowerSelected(a,11))
         assert(not C_AzeriteEmpoweredItem.CanSelectPower(a,11) and not C_AzeriteEmpoweredItem.HasAnyUnselectedPowers(a))
-        assert(C_AzeriteEmpoweredItem.HasAnyUnselectedPowers(b) and not C_AzeriteEmpoweredItem.SelectPower(b,20))
+        assert(not C_AzeriteEmpoweredItem.HasAnyUnselectedPowers(b) and not C_AzeriteEmpoweredItem.SelectPower(b,20))
     "#).unwrap();
 }

@@ -470,15 +470,12 @@ fn c_addons_interface_version(state: &mut LuaState) -> LuaResult<u32> {
 
 fn select_interface_version(value: &str) -> u32 {
     let active = crate::client_profile::ACTIVE_INTERFACE_VERSION;
-    let versions: Vec<u32> = value
+    value
         .split(|c: char| c == ',' || c.is_whitespace())
-        .filter_map(|part| part.parse().ok())
-        .collect();
-    if versions.contains(&active) {
-        active
-    } else {
-        versions.into_iter().max().unwrap_or(0)
-    }
+        .filter_map(|part| part.parse::<u32>().ok())
+        .filter(|version| *version <= active)
+        .max()
+        .unwrap_or(0)
 }
 
 fn c_addons_get_addon_metadata(state: &mut LuaState) -> LuaResult<u32> {

@@ -34,7 +34,7 @@ pub struct StartupInputs {
     pub max_bank_tab_types: HashSet<i32>,
     pub next_bank_tabs: HashMap<i32, PurchasableBankTab>,
     pub should_use_player_bags_in_bank: bool,
-    pub viewable_bank_types: HashSet<i32>,
+    pub viewable_bank_types: Vec<i32>,
     pub purchased_bank_tabs: HashMap<i32, Vec<BankTabData>>,
     pub bank_access: HashMap<i32, bank_access::BankAccess>,
     pub match_complete: bool,
@@ -70,6 +70,20 @@ impl StartupInputs {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
+    register_common_startup(state)?;
+    if ACTIVE == ClientProfile::Ptr {
+        register_ptr_startup(state)?;
+    }
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        register_bank(state)?;
+    }
+    if ACTIVE == ClientProfile::WowForever {
+        register_forever_startup(state)?;
+    }
+    Ok(())
+}
+
+fn register_common_startup(state: &mut LuaState) -> LuaResult<()> {
     if matches!(
         ACTIVE,
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
@@ -84,30 +98,30 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         let spell = ensure_namespace(state, "C_Spell")?;
         table_set_rust_fn_static(state, spell, "GetTargetSpellID", target_spell_id)?;
     }
-    if ACTIVE == ClientProfile::Ptr {
-        // User-decided scenario defaults, not native game-type policy.
-        // PTR BattleNetDocumentation.lua:272 and RecentAlliesDocumentation.lua:69.
-        let battle_net = ensure_namespace(state, "C_BattleNet")?;
-        table_set_rust_fn_static(
-            state,
-            battle_net,
-            "IsFriendTagSupportedForCurrentGameType",
-            ptr_social_supported,
-        )?;
-        let recent_allies = ensure_namespace(state, "C_RecentAllies")?;
-        table_set_rust_fn_static(
-            state,
-            recent_allies,
-            "IsInteractionCategoryFilterSupportedForCurrentGameType",
-            ptr_social_supported,
-        )?;
-    }
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
-        register_bank(state)?;
-    }
-    if ACTIVE != ClientProfile::WowForever {
-        return Ok(());
-    }
+    Ok(())
+}
+
+fn register_ptr_startup(state: &mut LuaState) -> LuaResult<()> {
+    // User-decided scenario defaults, not native game-type policy.
+    // PTR BattleNetDocumentation.lua:272 and RecentAlliesDocumentation.lua:69.
+    let battle_net = ensure_namespace(state, "C_BattleNet")?;
+    table_set_rust_fn_static(
+        state,
+        battle_net,
+        "IsFriendTagSupportedForCurrentGameType",
+        ptr_social_supported,
+    )?;
+    let recent_allies = ensure_namespace(state, "C_RecentAllies")?;
+    table_set_rust_fn_static(
+        state,
+        recent_allies,
+        "IsInteractionCategoryFilterSupportedForCurrentGameType",
+        ptr_social_supported,
+    )?;
+    Ok(())
+}
+
+fn register_forever_startup(state: &mut LuaState) -> LuaResult<()> {
     register_external_event(state)?;
     register_character_queries(state)?;
     register_services(state)?;
@@ -430,41 +444,21 @@ fn read_bank_type(value: Val) -> LuaResult<i32> {
     }
 }
 
-fn read_bank_type_ids(state: &mut LuaState, value: Val) -> LuaResult<HashSet<i32>> {
+fn read_bank_type_ids(state: &LuaState, value: Val) -> LuaResult<Vec<i32>> {
     let Val::Table(array) = value else {
         return Err(rilua::runtime_error(
             "A_Admin.SetBankViewableTypes expects an array",
         ));
     };
-    let length = state
+    let table = state
         .gc
         .tables
         .get(array)
-        .ok_or_else(|| rilua::runtime_error("invalid bank type array"))?
-        .array_len();
-    (1..=length)
-        .map(|index| {
-            let value = state
-                .gc
-                .tables
-                .get(array)
-                .map(|table| table.get_int(index as i64))
-                .unwrap_or(Val::Nil);
-            match value {
-                Val::Num(number)
-                    if number.is_finite()
-                        && number.fract() == 0.0
-                        && number >= f64::from(i32::MIN)
-                        && number <= f64::from(i32::MAX)
-                        && BANK_TYPE_IDS.contains(&(number as i32)) =>
-                {
-                    Ok(number as i32)
-                }
-                _ => Err(rilua::runtime_error(format!(
-                    "bank types[{index}] must be an integer"
-                ))),
-            }
-        })
+        .ok_or_else(|| rilua::runtime_error("invalid bank type array"))?;
+    table
+        .array_slice()
+        .iter()
+        .map(|value| read_bank_type(*value))
         .collect()
 }
 

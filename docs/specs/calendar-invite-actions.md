@@ -15,6 +15,8 @@ VERIFIED declarations, both pinned profiles: `Blizzard_APIDocumentationGenerated
 
 - [Calendar editable event reads](calendar-editable-event-reads.md)
 
+Warcraft Wiki: https://warcraft.wiki.gg/wiki/API_C_Calendar.EventSortInvites and https://warcraft.wiki.gg/wiki/C_Calendar . The pinned original UI supplies the allowed sort criteria. Both profiles select `[Family]\Blizzard_Calendar.lua` from `Blizzard_Calendar.toc` (Retail line 7; Forever line 9).
+
 ## Implementation inventory
 
 - `src/c_api/c_calendar/invite_actions.rs`: local mutation and supplied invite rows.
@@ -24,7 +26,7 @@ VERIFIED declarations, both pinned profiles: `Blizzard_APIDocumentationGenerated
 ## Tests asserting this spec
 
 - `calendar_invite_edits_follow_selected_rows` and `calendar_pending_reflects_server_observation` (lib)
-- `calendar_invite_sort_button_reorders_supplied_rows` (prefork_full_ui, Retail)
+- `calendar_invite_sort_button_reorders_supplied_rows` (integration, both modern profiles)
 
 ## Out of scope
 

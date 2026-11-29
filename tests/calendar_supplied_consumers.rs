@@ -100,3 +100,18 @@ fn calendar_event_type_names_follow_supplied_catalog() {
         assert(#types == 1 and types[1] == "Dungeon")
     "#).unwrap();
 }
+
+#[test]
+fn calendar_invite_sort_button_reorders_supplied_rows() {
+    let env = load_full_game_ui();
+    load_calendar_addon(&env);
+    env.exec(r#"
+        C_Calendar.CreatePlayerEvent()
+        A_Admin.SetCalendarEventInvites('[{"inviteId":"1","name":"Zora","guid":"Player-1-00000001"},{"inviteId":"2","name":"Aria","guid":"Player-1-00000002"}]')
+        local button = CalendarCreateEventInviteListNameSortButton
+        button:Click()
+        assert(C_Calendar.EventGetInvite(1).name == 'Aria')
+        button:Click()
+        assert(C_Calendar.EventGetInvite(1).name == 'Zora')
+    "#).unwrap();
+}

@@ -12,6 +12,8 @@ Bank capability and tab APIs expose host-supplied bank session records in Retail
 
 VERIFIED Retail `Blizzard_APIDocumentationGenerated/BankDocumentation.lua`:11,30,45,60,75,90,105,109,120,135,150,180,210,225,249,264,280,291,305. Forever declarations:11,46,61,76,91,106,121,125,136,151,166,211,241,256,280,295,311,331,345. INFERRED best-guess behavior from `Blizzard_UIPanels_Game/Mainline/BankFrame.lua`:82-97,146,168-201,696,859,888,927,1245-1279,1456-1477 and `Blizzard_FrameXMLUtil/ItemUtil.lua`:163. No matching native evidence in R88h answer files. All balances, prices, IDs and policy flags are host inputs; no native price constants introduced.
 
+Warcraft Wiki: https://warcraft.wiki.gg/wiki/Warband_Bank (Warband money and item storage, configurable deposit filters) and https://warcraft.wiki.gg/wiki/C_Bank . No bank price constants are inferred: test prices are supplied scenario values.
+
 ## Implementation inventory
 
 - `src/c_api/forever_startup.rs`: existing bank type and tab catalog shared across the profiles.

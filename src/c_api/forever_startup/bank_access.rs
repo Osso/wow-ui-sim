@@ -366,7 +366,9 @@ fn item_allowed(state: &mut LuaState) -> LuaResult<u32> {
 const BANK_SCENARIO: &str = r#"
     local char, account = Enum.BankType.Character, Enum.BankType.Account
     assert(not C_Bank.AreAnyBankTypesViewable())
-    A_Admin.SetBankViewableTypes({char, account})
+    A_Admin.SetBankViewableTypes({account, char})
+    local order = C_Bank.FetchViewableBankTypes()
+    assert(order[1] == account and order[2] == char)
     A_Admin.SetMoney(1000)
     A_Admin.SetBankAccess(char, '{"lockedReason":2,"maxTabs":true,"money":0}')
     A_Admin.SetBankAccess(account, '{"money":200,"moneyTransfer":true,"autoDeposit":true,"disallowedItemIds":[221125],"offer":{"tabCost":500,"canAfford":true,"purchasePromptTitle":"Additional tab","purchasePromptBody":"Purchase a tab","purchasePromptConfirmation":"Buy"},"nextTab":{"ID":14,"name":"New tab","icon":456,"depositFlags":0,"tabCleanupConfirmation":"Clean","tabNameEditBoxHeader":"Rename"}}')

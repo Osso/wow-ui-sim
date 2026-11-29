@@ -1600,20 +1600,3 @@ fn calendar_community_dropdown_tracks_supplied_club_id(env: &WowLuaEnv) {
     env.exec("assert(not CalendarCommunitySelected())").unwrap();
 }
 }
-
-
-
-prefork_full_ui_case! {
-fn calendar_invite_sort_button_reorders_supplied_rows(env: &WowLuaEnv) {
-    load_addon(&env.loader_env(), &calendar_toc()).unwrap();
-    env.exec(r#"
-        C_Calendar.CreatePlayerEvent()
-        A_Admin.SetCalendarEventInvites('[{"inviteId":"1","name":"Zora","guid":"Player-1-00000001"},{"inviteId":"2","name":"Aria","guid":"Player-1-00000002"}]')
-        local button = CalendarCreateEventInviteListNameSortButton
-        button:Click()
-        assert(C_Calendar.EventGetInvite(1).name == 'Aria')
-        button:Click()
-        assert(C_Calendar.EventGetInvite(1).name == 'Zora')
-    "#).unwrap();
-}
-}
