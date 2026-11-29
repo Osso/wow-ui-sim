@@ -1,13 +1,15 @@
 #![cfg(feature = "client-wowforever")]
 
-use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
+use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
 fn shipped_forever_character_shows_westfall_quests_and_classic_equipment() {
-    with_blizzard_addon_startup_shape(&["Blizzard_WorldMap", "Blizzard_UIPanels_Game"], &[], |env, _| {
-        env.state().borrow_mut().populate_shipped_scenario();
-        env.exec(SCENARIO_PANELS).unwrap();
-    });
+    let env = WowLuaEnv::new().unwrap();
+    env.state().borrow_mut().populate_shipped_scenario();
+    crate::common::load_game_startup_inventory(&env);
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events(&env);
+    env.exec(SCENARIO_PANELS).unwrap();
 }
 
 const SCENARIO_PANELS: &str = r#"
@@ -29,7 +31,7 @@ const SCENARIO_PANELS: &str = r#"
     assert(displayed[9] and displayed[9]:find('The Killing Fields', 1, true))
     assert(not displayed[80000] and not displayed[80001])
     HideUIPanel(WorldMapFrame)
-    ToggleCharacter('PaperDollFrame')
+    ToggleCharacter('PaperDollFrame', true)
     assert(CharacterFrame:IsVisible())
     assert(GetInventoryItemID('player', CharacterChestSlot:GetID()) == 2866)
     assert(GetInventoryItemID('player', CharacterLegsSlot:GetID()) == 2865)

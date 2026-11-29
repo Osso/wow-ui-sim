@@ -287,6 +287,7 @@ fn forever_quest_rows() -> Vec<QuestLogEntry> {
                 quest_id: *quest_id,
                 title: (*title).into(),
                 level: if *quest_id == 12 { 12 } else { 15 },
+                map_id: Some(1436),
                 ..seed_quest_defaults()
             }),
             _ => None,
@@ -340,11 +341,7 @@ fn seed_quest_defaults() -> QuestLogEntry {
     QuestLogEntry {
         quest_id: 0,
         title: String::new(),
-        level: if cfg!(feature = "client-wowforever") {
-            20
-        } else {
-            80
-        },
+        level: 80,
         suggested_group_size: None,
         is_complete: false,
         is_failed: false,
@@ -355,11 +352,7 @@ fn seed_quest_defaults() -> QuestLogEntry {
         info_flags: Default::default(),
         is_replayable: false,
         is_flagged_completed: false,
-        map_id: Some(if cfg!(feature = "client-wowforever") {
-            1436
-        } else {
-            2248
-        }),
+        map_id: Some(2248),
         waypoint: None,
         tag_id: Some(0),
         details_theme: None,
