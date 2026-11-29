@@ -23,7 +23,7 @@ const PAGES: &str = r#"
             if button:IsShown() and button.bankType == bank then shown = shown + 1 end
         end
         assert(shown == math.ceil(slots / perPage), 'wrong number of visible bank-page tabs')
-        assert(C_Container.GetContainerNumSlots(tab) == slots)
+        assert(C_Container.GetContainerNumSlots(tab) == slots, 'owned bank bag capacity is missing')
     end
     A_Admin.SetPurchasedBankTabData(bank, {})
     assert(C_Container.GetContainerNumSlots(tab) == 0)
