@@ -384,8 +384,12 @@ fn forever_finite_constants_camelot_talent_unlock_without_config() {
     );
     env.exec(
         r#"
-        assert(C_Traits.GetConfigIDByTreeID(1188) == nil)
-        assert(PlayerSpellsMicroButtonMixin:GetTalentUnlockLevel() == 10)
+        local config = assert(C_Traits.GetConfigIDByTreeID(1188))
+        for _, rank in ipairs({0, 1, 2}) do
+            A_Admin.SetTalentRank(110298, rank)
+            assert(C_Traits.GetNodeInfo(config, 110298).activeRank == rank)
+            assert(PlayerSpellsMicroButtonMixin:GetTalentUnlockLevel() == 10 - rank)
+        end
     "#,
     )
     .unwrap();

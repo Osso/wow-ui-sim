@@ -40,6 +40,21 @@ fn is_valid_achievement_returns_true_for_seeded_ids() {
 #[test]
 fn get_reward_item_id_returns_seeded_reward_or_nil() {
     let env = env();
+    if cfg!(feature = "client-wowforever") {
+        // Both native challenges are represented. One rewards a Legacy Point,
+        // the other is an exploration record; neither has an item reward.
+        env.exec(r#"
+            assert(C_AchievementInfo.IsValidAchievement(64030))
+            assert(C_AchievementInfo.IsValidAchievement(776))
+            local _, _, points = C_AchievementInfo.GetAchievementInfo(64030)
+            local _, _, explorationPoints = C_AchievementInfo.GetAchievementInfo(776)
+            assert(points == 1 and explorationPoints == 0)
+            assert(C_AchievementInfo.GetRewardItemID(64030) == nil)
+            assert(C_AchievementInfo.GetRewardItemID(776) == nil)
+            assert(C_AchievementInfo.GetRewardItemID(999999) == nil)
+        "#).unwrap();
+        return;
+    }
     let (has_tabard, no_reward_is_nil, unknown_is_nil): (i32, bool, bool) = env
         .eval(
             r#"
