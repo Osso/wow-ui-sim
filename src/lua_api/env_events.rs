@@ -347,6 +347,15 @@ impl WowLuaEnv {
     }
 
     fn apply_rooted_event_producers(&self, event: &str, args: &[Val]) -> Result<()> {
+        if event == "PLAYER_LOGIN"
+            && crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
+        {
+            self.state
+                .borrow_mut()
+                .world
+                .mount_filters
+                .initialize_login();
+        }
         #[cfg(not(feature = "retail-12-0-0"))]
         let _ = args;
         #[cfg(feature = "client-wrath")]
