@@ -2251,14 +2251,6 @@ SortBGList # not-yet
 SortBattlefieldScoreData # not-yet
 SortGuildRoster # not-yet
 SortGuildTradeSkill # not-yet
-Sound_ChatSystem_GetInputDriverNameByIndex # not-yet: temporary Lua workaround
-Sound_ChatSystem_GetNumInputDrivers # not-yet: temporary Lua workaround
-Sound_ChatSystem_GetNumOutputDrivers # not-yet: temporary Lua workaround
-Sound_ChatSystem_GetOutputDriverNameByIndex # not-yet: temporary Lua workaround
-Sound_GameSystem_GetInputDriverNameByIndex # not-yet: temporary Lua workaround
-Sound_GameSystem_GetNumInputDrivers # not-yet: temporary Lua workaround
-Sound_GameSystem_GetNumOutputDrivers # not-yet: temporary Lua workaround
-Sound_GameSystem_GetOutputDriverNameByIndex # not-yet: temporary Lua workaround
 Sound_GameSystem_RestartSoundSystem # not-yet: temporary Lua workaround
 SpellCanTargetGarrisonFollower # not-yet
 SpellCanTargetGarrisonFollowerAbility # not-yet

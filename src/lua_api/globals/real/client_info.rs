@@ -40,6 +40,7 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::global_observations::register_all(lua)?;
     super::unit_observations::register_all(lua)?;
     super::unit_power_bars::register_all(lua)?;
+    super::sound_drivers::register_all(lua)?;
     Ok(())
 }
 

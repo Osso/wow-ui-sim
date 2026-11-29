@@ -216,6 +216,8 @@ pub(crate) mod session_logging;
 pub mod shapeshift;
 #[cfg(feature = "simulated-mouse-input")]
 pub mod simulate_mouse;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod sound_drivers;
 pub(crate) mod source_location;
 pub mod specialization_helpers;
 pub mod specialization_legacy;
