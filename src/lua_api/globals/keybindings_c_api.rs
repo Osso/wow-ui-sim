@@ -5,7 +5,7 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaApiMut, LuaResult, Val};
 
-use super::{binding_registry_action_index, default_action_for_key};
+use super::{binding_row_actions, default_action_for_key};
 
 fn ensure_namespace_table(state: &mut LuaState, namespace: &'static str) -> GcRef<Table> {
     let key = state.gc.intern_string_static(namespace.as_bytes());
@@ -32,18 +32,13 @@ fn ensure_namespace_table(state: &mut LuaState, namespace: &'static str) -> GcRe
 
 fn get_binding_index(state: &mut LuaState) -> LuaResult<u32> {
     let action = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let user_index = {
+    let index = {
         let sim = borrow_state(state)?;
-        sim.keybindings
-            .base
+        binding_row_actions(&sim.keybindings)
             .iter()
-            .position(|(_, existing_action)| existing_action == &action)
+            .position(|existing| *existing == action)
             .map(|index| index + 1)
     };
-    let index = user_index.or_else(|| {
-        let user_bindings = borrow_state(state).ok()?.keybindings.base.len();
-        binding_registry_action_index(&action).map(|registry_index| user_bindings + registry_index)
-    });
     match index {
         Some(index) => (index as i32).into_stack(state),
         None => {

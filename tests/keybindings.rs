@@ -149,8 +149,9 @@ fn get_binding_returns_1_indexed_pair() {
             r#"
             SetBinding("A", "ACTIONA")
             SetBinding("B", "ACTIONB")
-            local act1, key1 = GetBinding(1)
-            local act2, key2 = GetBinding(2)
+            local act1, cat1, key1 = GetBinding(C_KeyBindings.GetBindingIndex("ACTIONA"))
+            local act2, cat2, key2 = GetBinding(C_KeyBindings.GetBindingIndex("ACTIONB"))
+            assert(cat1 == "BINDING_HEADER_OTHER" and cat2 == "BINDING_HEADER_OTHER")
             return act1, key1, act2, key2
             "#,
         )
@@ -343,7 +344,7 @@ fn c_keybindings_index_resolves_registry_rows() {
         "C_KeyBindings should return concrete registry indexes"
     );
     assert_eq!(action, "INTERACTTARGET");
-    assert_eq!(category, "BINDING_HEADER_OTHER");
+    assert_eq!(category, "BINDING_HEADER_TARGETING");
     assert_eq!(key, None);
     assert!(custom_type_is_nil);
     assert!(tags_empty);
