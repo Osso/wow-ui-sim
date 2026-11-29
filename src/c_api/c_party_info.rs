@@ -30,13 +30,13 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod countdown;
 #[cfg(feature = "retail-12-0-5")]
 mod loot_method;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod pending_invites;
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 mod ping_restrictions;
 #[cfg(feature = "retail-12-0-7")]
 pub(crate) mod roles_1207;
@@ -191,7 +191,8 @@ pub(crate) fn register_c_party_info_surface(state: &mut LuaState) -> LuaResult<(
     register_modern_party_commands(state, table_ref)?;
     register_min_level_query(state, table_ref)?;
     register_loot_method_probes(state, table_ref)?;
-    #[cfg(feature = "retail-12-0-5")]
+    // Forever PartyInfoDocumentation.lua:156,579. INFERRED shared countdown and ping state.
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     {
         ping_restrictions::register(state, table_ref)?;
         countdown::register(state, table_ref)?;

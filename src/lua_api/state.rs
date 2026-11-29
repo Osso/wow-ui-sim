@@ -268,9 +268,9 @@ macro_rules! build_empty_sim_state {
             chat_messaging_lockdown: false,
             #[cfg(feature = "retail-12-0-5")]
             chat_expression_inputs: crate::c_api::chat_expressions::ChatExpressionInputs::default(),
-            #[cfg(feature = "retail-12-0-5")]
+            #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             party_ping_restriction: 0,
-            #[cfg(feature = "retail-12-0-5")]
+            #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             party_countdown_request: None,
             quest_portrait_state: None,
             tooltips: $collections.tooltips,
