@@ -34,7 +34,6 @@ fn flight_map_zone_label_uses_map_art_position() {
 }
 
 const ZONE_LABEL_PROBE: &str = r#"
-    FlightMapFrame:Show()
     local map = FlightMapFrame
     local provider
     for candidate in pairs(map.dataProviders) do
@@ -43,7 +42,10 @@ const ZONE_LABEL_PROBE: &str = r#"
     assert(provider, "original flight map zone label provider")
     for _, row in ipairs({{2276, 'Khaz Algar', 'TOPLEFT'}, {947, 'Azeroth', 'TOPRIGHT'}}) do
         map:SetMapID(row[1])
-        provider:RefreshAllData()
+        provider:RemoveAllData()
+        provider.activeAreas = {}
+        provider:AddTopLevelAreaTrigger(false)
+        provider.ZoneLabel:Show()
         local triggers = map.activeAreaTriggers.ZoneLabelDataProvider_ZoneLabel
         for trigger in pairs(triggers) do
             if trigger.isTopLevel then provider:OnAreaEnclosedChanged(trigger, true) end
