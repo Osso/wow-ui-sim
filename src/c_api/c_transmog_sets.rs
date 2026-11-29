@@ -1,8 +1,9 @@
-//! Explicit set-filter state; native defaults and filtering effects are unmodeled.
+//! Separate catalog filters for the Wardrobe and outfit-set menus.
 // C_TransmogSets.GetFullBaseSetsCounts: TransmogSetsDocumentation.lua:131.
 // C_TransmogSets.GetValidBaseSetsCountsForCharacter: TransmogSetsDocumentation.lua:299.
 // C_TransmogSets.HasUsableSets: Retail TransmogSetsDocumentation.lua:349; Forever TransmogSetsDocumentation.lua:358.
 
+mod base_filters;
 mod catalog;
 pub use catalog::{TransmogSetInfo, TransmogSetPrimaryAppearanceInfo, TransmogSets};
 
@@ -129,7 +130,7 @@ fn register_relation_queries(state: &mut LuaState, namespace: GcRef<Table>) -> L
     table_set_rust_fn_static(state, namespace, "GetBaseSets", catalog::get_base_sets)?;
     table_set_rust_fn_static(state, namespace, "GetAllSets", catalog::get_all_sets)?;
     table_set_rust_fn_static(state, namespace, "GetUsableSets", catalog::get_usable_sets)?;
-    register_set_counts(state, namespace)?;
+    register_set_display_queries(state, namespace)?;
     catalog::register_source_relations(state, namespace)?;
     table_set_rust_fn_static(
         state,
@@ -158,10 +159,12 @@ fn register_all_set_appearances(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-fn register_set_counts(
+fn register_set_display_queries(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
+    base_filters::register(state, namespace)?;
+    catalog::register_wardrobe_display_queries(state, namespace)?;
     table_set_rust_fn_static(state, namespace, "HasUsableSets", catalog::has_usable_sets)?;
     table_set_rust_fn_static(
         state,

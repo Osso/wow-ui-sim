@@ -5,16 +5,20 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_get, table_set,
     table_set_num,
 };
-use crate::lua_bridge::{TableBuilder, stack_val};
+use crate::lua_bridge::{FromStack, TableBuilder, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Default)]
 pub struct TransmogSets {
     pub entries: Vec<TransmogSetInfo>,
     pub slot_sources: BTreeMap<(i32, i32), Vec<i64>>,
+    /// Disabled base filters; absence means checked, separate from outfit filters.
+    pub(super) base_filters: BTreeSet<i32>,
     latest_source: Option<i32>,
+    new_sources: BTreeSet<i64>,
+    camera_ids: (Option<u32>, Option<u32>),
 }
 
 #[derive(Debug, Clone, Default)]
@@ -56,7 +60,12 @@ pub struct TransmogSetInfo {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder.set_function("SetTransmogSetCatalog", set_catalog)
+    let builder = builder.set_function("SetTransmogSetCatalog", set_catalog)?;
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        builder.set_function("SetTransmogSetCameraIDs", set_camera_ids)
+    } else {
+        Ok(builder)
+    }
 }
 
 fn set_catalog(state: &mut LuaState) -> LuaResult<u32> {
@@ -85,6 +94,7 @@ fn read_set(
         base_set_id: optional_integer(state, row, "baseSetID")?,
         collected: required_bool(state, row, "collected")?,
         valid_for_character: required_bool(state, row, "validForCharacter")?,
+        is_pvp: optional_pvp(state, row)?,
         primary_appearances: read_primary_appearances(state, row)?,
         appearances: read_appearances(state, row)?,
         ..Default::default()
@@ -207,6 +217,14 @@ fn required_bool(state: &mut LuaState, row: Val, key: &str) -> LuaResult<bool> {
     }
 }
 
+fn optional_pvp(state: &mut LuaState, row: Val) -> LuaResult<bool> {
+    match table_get(state, row, "isPvp") {
+        Val::Nil => Ok(false),
+        Val::Bool(value) => Ok(value),
+        _ => Err(rilua::runtime_error("transmog set isPvp must be a boolean")),
+    }
+}
+
 fn required_text(state: &mut LuaState, row: Val, key: &str) -> LuaResult<String> {
     let value = table_get(state, row, key);
     crate::lua_api::methods::val_to_string(state, value)
@@ -231,6 +249,87 @@ pub(super) fn register_source_relations(
     )
 }
 
+// INFERRED display metadata and collected-source flags (R88h81). Retail/Forever
+// TransmogSetsDocumentation.lua:111,183; Retail :440,455, Forever :449,464.
+pub(super) fn register_wardrobe_display_queries(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    use crate::lua_bridge::table_set_rust_fn_static;
+    for (name, method) in [
+        ("GetCameraIDs", get_camera_ids as rilua::RustFn),
+        ("GetSetNewSources", get_set_new_sources),
+        ("SetHasNewSources", set_has_new_sources),
+        ("SetHasNewSourcesForSlot", set_has_new_sources_for_slot),
+    ] {
+        table_set_rust_fn_static(state, namespace, name, method)?;
+    }
+    Ok(())
+}
+
+fn set_camera_ids(state: &mut LuaState) -> LuaResult<u32> {
+    let details = Option::<u32>::from_stack(state, 1)?;
+    let transmog = Option::<u32>::from_stack(state, 2)?;
+    borrow_state_mut(state)?.transmog_sets.camera_ids = (details, transmog);
+    Ok(0)
+}
+
+fn get_camera_ids(state: &mut LuaState) -> LuaResult<u32> {
+    let (details, transmog) = borrow_state(state)?.transmog_sets.camera_ids;
+    for id in [details, transmog] {
+        state.push(id.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
+    }
+    Ok(2)
+}
+
+fn new_sources_for_set(state: &LuaState, id: i32) -> LuaResult<Option<BTreeSet<i64>>> {
+    let sim = borrow_state(state)?;
+    let catalog = &sim.transmog_sets;
+    let Some(entry) = catalog.entries.iter().find(|entry| entry.set_id == id) else {
+        return Ok(None);
+    };
+    Ok(Some(
+        catalog
+            .source_ids(entry)
+            .filter(|id| catalog.new_sources.contains(id))
+            .collect(),
+    ))
+}
+
+fn get_set_new_sources(state: &mut LuaState) -> LuaResult<u32> {
+    let id = read_relation_id(state, "GetSetNewSources")?;
+    let Some(sources) = new_sources_for_set(state, id)? else {
+        return Ok(0);
+    };
+    push_relation_ids(state, sources)
+}
+
+fn set_has_new_sources(state: &mut LuaState) -> LuaResult<u32> {
+    let id = read_relation_id(state, "SetHasNewSources")?;
+    let result = new_sources_for_set(state, id)?.is_some_and(|sources| !sources.is_empty());
+    state.push(Val::Bool(result));
+    Ok(1)
+}
+
+fn set_has_new_sources_for_slot(state: &mut LuaState) -> LuaResult<u32> {
+    let id = read_relation_id(state, "SetHasNewSourcesForSlot")?;
+    let slot = i32::from_stack(state, 2)?;
+    let result = {
+        let sim = borrow_state(state)?;
+        let catalog = &sim.transmog_sets;
+        catalog
+            .slot_sources
+            .get(&(id, slot))
+            .is_some_and(|sources| {
+                sources
+                    .iter()
+                    .any(|source| catalog.new_sources.contains(source))
+            })
+    };
+    state.push(Val::Bool(result));
+    Ok(1)
+}
+
 fn get_latest_source(state: &mut LuaState) -> LuaResult<u32> {
     let latest = borrow_state(state)?
         .transmog_sets
@@ -246,10 +345,34 @@ fn clear_latest_source(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 impl TransmogSets {
+    pub(super) fn base_filter(&self, index: i32) -> bool {
+        !self.base_filters.contains(&index)
+    }
+
+    pub(super) fn set_base_filter(&mut self, index: i32, checked: bool) -> bool {
+        if checked {
+            self.base_filters.remove(&index)
+        } else {
+            self.base_filters.insert(index)
+        }
+    }
+
+    fn visible_base_sets(&self) -> impl Iterator<Item = &TransmogSetInfo> + '_ {
+        self.entries.iter().filter(|entry| {
+            let collection = if entry.collected { 1 } else { 2 };
+            let content = if entry.is_pvp { 4 } else { 3 };
+            is_base_set(entry)
+                && is_available(entry)
+                && self.base_filter(collection)
+                && self.base_filter(content)
+        })
+    }
+
     /// INFERRED: only collected sources belonging to a set activate its tab indicator.
     pub(crate) fn record_collected_source(&mut self, source: i32) {
         if self.contains_source(source) {
             self.latest_source = Some(source);
+            self.new_sources.insert(i64::from(source));
         }
     }
 
@@ -263,6 +386,16 @@ impl TransmogSets {
         self.latest_source = self
             .latest_source
             .filter(|&source| self.contains_source(source));
+        self.new_sources = self
+            .new_sources
+            .iter()
+            .copied()
+            .filter(|&source| {
+                self.entries
+                    .iter()
+                    .any(|entry| self.source_ids(entry).any(|id| id == source))
+            })
+            .collect();
     }
 
     fn source_ids<'a>(&'a self, entry: &'a TransmogSetInfo) -> impl Iterator<Item = i64> + 'a {
@@ -370,13 +503,13 @@ pub(super) fn get_all_sets(state: &mut LuaState) -> LuaResult<u32> {
 
 // INFERRED (R88cs pending): a base entry has no parent or names itself.
 pub(super) fn get_base_sets(state: &mut LuaState) -> LuaResult<u32> {
-    let entries = borrow_state(state)?
-        .transmog_sets
-        .entries
-        .iter()
-        .filter(|entry| is_base_set(entry))
-        .cloned()
-        .collect::<Vec<_>>();
+    let entries = {
+        let sim = borrow_state(state)?;
+        sim.transmog_sets
+            .visible_base_sets()
+            .cloned()
+            .collect::<Vec<_>>()
+    };
     let array = set_array(state, &entries);
     state.push(array);
     Ok(1)
@@ -661,6 +794,38 @@ pub(super) fn has_usable_sets(state: &mut LuaState) -> LuaResult<u32> {
         .iter()
         .any(is_usable_set);
     state.push(Val::Bool(usable));
+    Ok(1)
+}
+
+pub(super) fn filtered_base_set_counts(state: &mut LuaState) -> LuaResult<u32> {
+    let (collected, total) = {
+        let sim = borrow_state(state)?;
+        sim.transmog_sets
+            .visible_base_sets()
+            .fold((0, 0), |(collected, total), entry| {
+                (collected + usize::from(entry.collected), total + 1)
+            })
+    };
+    state.push(Val::Num(collected as f64));
+    state.push(Val::Num(total as f64));
+    Ok(2)
+}
+
+pub(super) fn is_set_visible(state: &mut LuaState) -> LuaResult<u32> {
+    let id = read_relation_id(state, "IsSetVisible")?;
+    let visible = {
+        let sim = borrow_state(state)?;
+        let catalog = &sim.transmog_sets;
+        catalog
+            .entries
+            .iter()
+            .find(|entry| entry.set_id == id)
+            .is_some_and(|entry| {
+                let base = entry.base_set_id.unwrap_or(entry.set_id);
+                is_available(entry) && catalog.visible_base_sets().any(|row| row.set_id == base)
+            })
+    };
+    state.push(Val::Bool(visible));
     Ok(1)
 }
 
