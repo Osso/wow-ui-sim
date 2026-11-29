@@ -17,7 +17,7 @@ Modified-click action bindings select the action used by Blizzard item-click han
 ## Implementation inventory
 
 - `src/lua_api/globals/real/modifier_keys.rs` — modifier queries.
-- `src/lua_api/state/sim_state.rs` — Retail and Forever modified-click state, initialized from selected XML by `src/loader/addon.rs`.
+- `src/lua_api/state/sim_state.rs` — Retail and Forever modified-click state, initialized from pinned profile definitions in bare environments and refreshed from selected XML by `src/loader/addon.rs`.
 - `src/lua_api/workarounds/temporary/modified_click_defaults.rs` — legacy-only binding state.
 
 ## Tests asserting this spec
@@ -30,7 +30,8 @@ Modified-click action bindings select the action used by Blizzard item-click han
 
 ## Known gaps (current cycle)
 
-- [ ] Native semantics for extra held modifiers, NONE, unknown or nil action, button matching outside a click, and Get/Set return values are UNKNOWN pending native evidence.
+- [ ] VERIFIED Retail R88h14: `SetModifiedClick` accepts a string or number action argument, raises on an unknown action, and returns zero values on success. Forever parity is INFERRED from the shared binding consumer.
+- [ ] Native semantics for extra held modifiers, NONE, nil action, button matching outside a click, binding grammar, and persistence are UNKNOWN.
 
 ## Out of scope
 

@@ -126,6 +126,49 @@ pub fn is_modifier_key_down(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+// Pinned Blizzard_FrameXML/Bindings_Standard.xml:1776-1797 and
+// Bindings_Camelot.xml:1533-1552. The selected XML reloads these on addon load.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const SHARED_MODIFIED_CLICKS: &[(&str, &str)] = &[
+    ("SELFCAST", "ALT"),
+    ("FOCUSCAST", "NONE"),
+    ("MOUSEOVERCAST", "NONE"),
+    ("AUTOLOOTTOGGLE", "SHIFT"),
+    ("MAILAUTOLOOTTOGGLE", "SHIFT"),
+    ("STICKYCAMERA", "CTRL"),
+    ("CHATLINK", "SHIFT-BUTTON1"),
+    ("DRESSUP", "CTRL-BUTTON1"),
+    ("EXPANDITEM", "SHIFT-BUTTON2"),
+    ("SPLITSTACK", "SHIFT"),
+    ("PICKUPACTION", "SHIFT"),
+    ("PICKUPITEM", "SHIFT"),
+    ("COMPAREITEMS", "SHIFT"),
+    ("OPENALLBAGS", "SHIFT"),
+    ("QUESTWATCHTOGGLE", "SHIFT"),
+    ("RECIPEWATCHTOGGLE", "SHIFT"),
+    ("TOKENWATCHTOGGLE", "SHIFT"),
+    ("SHOWITEMFLYOUT", "ALT"),
+    ("SHOWMULTICASTFLYOUT", "ALT"),
+];
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) fn stock_modified_clicks() -> std::collections::HashMap<String, String> {
+    let extra: &[(&str, &str)] = if cfg!(feature = "client-retail") {
+        &[
+            ("HOUSINGINVERTINCLUDECHILDREN", "SHIFT"),
+            ("HOUSINGEXTRAINCREMENT", "SHIFT"),
+            ("TRANSFORMMANIPULATORSNAP", "SHIFT"),
+        ]
+    } else {
+        &[("EXPANDTOOLTIP", "SHIFT")]
+    };
+    SHARED_MODIFIED_CLICKS
+        .iter()
+        .chain(extra)
+        .map(|(action, binding)| (action.to_string(), binding.to_string()))
+        .collect()
+}
+
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn get_modified_click(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::create_string;
@@ -146,11 +189,21 @@ fn get_modified_click(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn set_modified_click(state: &mut LuaState) -> LuaResult<u32> {
-    let action = String::from_stack(state, 1)?;
+    let action = match crate::lua_bridge::stack_val(state, 1) {
+        Val::Num(value) => value.to_string(),
+        Val::Str(_) => String::from_stack(state, 1)?,
+        _ => {
+            return Err(rilua::runtime_error(
+                "Usage: SetModifiedClick(action, modifier)",
+            ));
+        }
+    };
     let binding = Option::<String>::from_stack(state, 2)?.unwrap_or_else(|| "NONE".to_owned());
-    crate::lua_api::methods::borrow_state_mut(state)?
-        .modified_clicks
-        .insert(action, binding);
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    let Some(current) = sim.modified_clicks.get_mut(&action) else {
+        return Err(rilua::runtime_error("Unknown modified-click action"));
+    };
+    *current = binding;
     Ok(0)
 }
 

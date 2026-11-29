@@ -128,8 +128,15 @@ mod selected_game_ui;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn selected_controls_setting_reads_two_modified_click_bindings() {
-    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_SettingsDefinitions_Frame", "Blizzard_Settings_Shared"]);
-    env.exec(r#"
+    let env = selected_game_ui::load_selected_game_ui(
+        "",
+        &[
+            "Blizzard_SettingsDefinitions_Frame",
+            "Blizzard_Settings_Shared",
+        ],
+    );
+    env.exec(
+        r#"
         local setting = Settings.GetSetting('AUTOLOOTTOGGLE')
         assert(setting and setting:GetValue() == 'SHIFT')
         SetModifiedClick('AUTOLOOTTOGGLE', 'CTRL')
@@ -138,7 +145,9 @@ fn selected_controls_setting_reads_two_modified_click_bindings() {
         assert(setting:GetValue() == 'ALT')
         A_Admin.SetAltKeyDown(true)
         assert(IsModifiedClick('AUTOLOOTTOGGLE'))
-    "#).expect("selected Controls setting must read the supplied bindings");
+    "#,
+    )
+    .expect("selected Controls setting must read the supplied bindings");
 }
 
 #[test]
@@ -183,7 +192,8 @@ fn is_modified_click_follows_any_non_meta_modifier() {
 #[test]
 fn modified_click_setter_validates_catalog_and_returns_no_values() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(GetModifiedClick('CHATLINK') == 'SHIFT-BUTTON1')
         assert(GetModifiedClick('SELFCAST') == 'ALT')
         assert(select('#', SetModifiedClick('CHATLINK', 'CTRL')) == 0)
@@ -194,5 +204,7 @@ fn modified_click_setter_validates_catalog_and_returns_no_values() {
         assert(not pcall(SetModifiedClick, 123456, 'SHIFT'))
         assert(GetModifiedClick('CHATLINK') == 'CTRL')
         assert(GetModifiedClick('SELFCAST') == 'SHIFT')
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
