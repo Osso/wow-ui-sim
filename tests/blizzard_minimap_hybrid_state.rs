@@ -19,6 +19,29 @@ fn load_hybrid_minimap_addon(env: &WowLuaEnv) {
 }
 
 #[test]
+fn hybrid_minimap_zoom_uses_supplied_view_radius() {
+    with_blizzard_addon_startup_shape(&["Blizzard_Minimap"], &[], |env, loaded| {
+        assert!(loaded.iter().any(|name| name == "Blizzard_Minimap"));
+        load_hybrid_minimap_addon(env);
+        env.exec(HYBRID_RADIUS_CHECK)
+            .expect("original hybrid minimap zoom");
+    });
+}
+
+const HYBRID_RADIUS_CHECK: &str = r#"
+    assert(C_AddOns.IsAddOnLoaded("Blizzard_HybridMinimap"))
+    local mapID = C_Map.GetCurrentMapID()
+    A_Admin.SetMinimapViewRadius(100)
+    assert(HybridMinimap:SetMapID(mapID))
+    local first = HybridMinimap.MapCanvas:GetWidth()
+    A_Admin.SetMinimapViewRadius(250)
+    HybridMinimap:UpdateZoom()
+    local second = HybridMinimap.MapCanvas:GetWidth()
+    assert(first > 0 and second > 0)
+    assert(math.abs(first / second - 2.5) < 0.0001)
+"#;
+
+#[test]
 fn original_minimap_uses_supplied_hybrid_state_for_layout() {
     with_blizzard_addon_startup_shape(&["Blizzard_Minimap"], &[], |env, loaded| {
         assert!(loaded.iter().any(|name| name == "Blizzard_Minimap"));
