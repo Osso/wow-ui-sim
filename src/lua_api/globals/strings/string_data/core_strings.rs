@@ -36,7 +36,10 @@ pub const GAME_INT_CONSTANTS: &[IntDef] = &[
     ("NUM_TOTAL_EQUIPPED_BAG_SLOTS", 5),
     ("BACKPACK_CONTAINER", 0),
     ("MAX_SKILLLINE_TABS", 8),
-    ("MAX_PLAYER_LEVEL", 80),
+    (
+        "MAX_PLAYER_LEVEL",
+        crate::client_profile::DEFAULT_MAX_PLAYER_LEVEL,
+    ),
     ("MAX_NUM_TALENTS", 20),
     ("MAX_BOSS_FRAMES", 8),
     ("MAX_PARTY_MEMBERS", 4),

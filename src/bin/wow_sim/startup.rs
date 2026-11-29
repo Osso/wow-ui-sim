@@ -228,7 +228,9 @@ mod tests {
     fn shipped_scenario_retail_catalogs() {
         assert_shipped_scenario(
             r#"
-            assert(UnitLevel('player') == 90)
+            assert(UnitLevel('player') == 90 and GetMaxPlayerLevel() == 90)
+            assert(GetMaxLevelForLatestExpansion() == 90 and GetMaxLevelForPlayerExpansion() == 90)
+            assert(GetClientDisplayExpansionLevel() == LE_EXPANSION_LEVEL_CURRENT)
             assert(C_Container.GetBagName(1) == 'Netherweave Bag')
             assert(C_Container.GetContainerItemID(1, 1) == 159)
             assert(C_Container.GetContainerItemID(1, 2) == 2840)

@@ -478,7 +478,9 @@ fn copy_to_clipboard(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_max_level_for_latest_expansion(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(80.0));
+    state.push(Val::Num(f64::from(
+        crate::client_profile::DEFAULT_MAX_PLAYER_LEVEL,
+    )));
     Ok(1)
 }
 

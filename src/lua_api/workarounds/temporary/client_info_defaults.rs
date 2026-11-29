@@ -241,9 +241,9 @@ mod tests {
                 local primaryGraphicsApi, fallbackGraphicsApi = GetGraphicsAPIs()
                 if primaryGraphicsApi ~= "D3D12" or fallbackGraphicsApi ~= "D3D11" then return "graphics_api" end
                 if not pcall(RequestTimePlayed) then return "time_played" end
-                if GetClientDisplayExpansionLevel() ~= 10 then return "client_expansion" end
-                if GetAccountExpansionLevel() ~= 10 then return "account_expansion" end
-                if GetMaxPlayerLevel() ~= 80 then return "max_player_level" end
+                if GetClientDisplayExpansionLevel() ~= __DISPLAY_EXPANSION__ then return "client_expansion" end
+                if GetAccountExpansionLevel() ~= __DISPLAY_EXPANSION__ then return "account_expansion" end
+                if GetMaxPlayerLevel() ~= __PLAYER_CAP__ then return "max_player_level" end
                 if GetMaxLevelForExpansionLevel(0) ~= __EXPANSION0_MAX__ then return "max_level" end
                 if GetMaxLevelForPlayerExpansion() ~= GetMaxPlayerLevel() then return "player_max_level" end
                 if PartialPlayTime() ~= false then return "partial_play_time" end
@@ -296,6 +296,8 @@ mod tests {
             .replace("__EXPANSION__", &expansion)
             .replace("__TRIAL_REMAINING__", expected_trial_remaining())
             .replace("__EXPANSION0_MAX__", expected_expansion0_max())
+            .replace("__DISPLAY_EXPANSION__", if cfg!(feature = "client-retail") { "11" } else { "10" })
+            .replace("__PLAYER_CAP__", if cfg!(feature = "client-retail") { "90" } else { "80" })
     }
 
     #[test]

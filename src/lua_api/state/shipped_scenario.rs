@@ -58,10 +58,9 @@ impl SimState {
 
     #[cfg(feature = "client-retail")]
     fn seed_scenario_endgame_level(&mut self) {
-        // Midnight endgame scenario; the legacy cap API still reports 80.
-        const SCENARIO_LEVEL: i32 = 90;
-        self.player.level = SCENARIO_LEVEL;
-        self.player.effective_level = SCENARIO_LEVEL;
+        let level = crate::client_profile::DEFAULT_MAX_PLAYER_LEVEL;
+        self.player.level = level;
+        self.player.effective_level = level;
         self.player.xp = 0;
         self.player.xp_max = 0;
         self.player_xp.is_max_level = true;

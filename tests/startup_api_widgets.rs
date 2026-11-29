@@ -462,12 +462,7 @@ fn threat_warning_enabled_by_default() -> bool {
     cfg!(any(feature = "client-retail", feature = "client-wowforever"))
 }
 
-#[test]
-fn startup_expansion_and_threat_stubs_return_safe_values() {
-    let env = env();
-    let result: (f64, f64, f64, f64, f64, f64, bool, bool, f64, f64, f64) = env
-        .eval(
-            r#"
+const STARTUP_EXPANSION_AND_THREAT_PROBE: &str = r#"
             local detailedStatus = select(2, UnitDetailedThreatSituation("player", "target"))
             return UnitTrialBankedLevels("player"),
                    GetServerExpansionLevel(),
@@ -480,15 +475,23 @@ fn startup_expansion_and_threat_stubs_return_safe_values() {
                    UnitThreatSituation("player") or 0,
                    detailedStatus or 0,
                    UnitThreatPercentageOfLead("player", "target") or 0
-            "#,
+            "#;
+
+#[test]
+fn startup_expansion_and_threat_stubs_return_safe_values() {
+    let env = env();
+    let result: (f64, f64, f64, f64, f64, f64, bool, bool, f64, f64, f64) = env
+        .eval(
+            STARTUP_EXPANSION_AND_THREAT_PROBE,
         )
         .unwrap();
     assert_eq!(result.0, 0.0);
     assert_eq!(result.1, 10.0);
-    assert_eq!(result.2, 10.0);
-    assert_eq!(result.3, 10.0);
+    let (display, cap) = if cfg!(feature = "client-retail") { (11.0, 90.0) } else { (10.0, 80.0) };
+    assert_eq!(result.2, display);
+    assert_eq!(result.3, display);
     assert_eq!(result.4, expansion_zero_max_level());
-    assert_eq!(result.5, 80.0);
+    assert_eq!(result.5, cap);
     assert!(
         result.6,
         "player should resolve as a human player in the sim"
