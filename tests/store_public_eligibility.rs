@@ -2,6 +2,33 @@
 use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_catalog_shop_reports_distinct_visibility_transitions() {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
+        &["Blizzard_CatalogShop"],
+        &[],
+        |env, loaded| {
+            assert!(loaded.iter().any(|addon| addon == "Blizzard_CatalogShop"));
+            env.exec(STORE_VISIBILITY_TRANSITIONS)
+                .expect("catalog shop visibility notification");
+        },
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const STORE_VISIBILITY_TRANSITIONS: &str = r#"
+    assert(C_AddOns.IsAddOnLoaded("Blizzard_CatalogShop"))
+    CatalogShopInboundInterface.SetShown(true, "services")
+    assert(CatalogShopInboundInterface.IsShown())
+    local shown, context = A_Admin.GetStoreVisibilityObservation()
+    assert(shown == true and context == "services")
+    CatalogShopInboundInterface.SetShown(false, "game-time")
+    assert(not CatalogShopInboundInterface.IsShown())
+    shown, context = A_Admin.GetStoreVisibilityObservation()
+    assert(shown == false and context == "game-time")
+"#;
+
 fn supply(env: &WowLuaEnv, subscription: bool, game_time: bool) {
     let mut state = env.state().borrow_mut();
     state.store_public_eligibility.insert(156, subscription);
