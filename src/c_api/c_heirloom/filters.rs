@@ -58,9 +58,6 @@ pub(crate) fn applies() -> bool {
 }
 
 pub(crate) fn register_legacy(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
-    if !applies() {
-        return Ok(());
-    }
     for (name, f) in [
         (
             "GetCollectedHeirloomFilter",
@@ -78,9 +75,6 @@ pub(crate) fn register_legacy(state: &mut LuaState, ns: GcRef<Table>) -> LuaResu
 }
 
 pub(crate) fn register_info(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
-    if !applies() {
-        return Ok(());
-    }
     for (name, f) in [
         (
             "AreAllCollectionFiltersChecked",

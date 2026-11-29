@@ -207,13 +207,11 @@ fn register_modeled_calendar_surface(state: &mut LuaState) -> LuaResult<()> {
     context_policy::register(state, namespace)?;
     context_reads::register(state, namespace)?;
     context_actions::register(state, namespace)?;
-    attendance::register(state, namespace)?;
-    invite_directory::register(state, namespace)?;
     event_submission::register(state, namespace)?;
     create_event::register(state, namespace)?;
     register_editable_surface(state, namespace)?;
     view_info::register(state, namespace)?;
-    supplemental_reads::register(state, namespace)?;
+    register_supplemental_surface(state, namespace)?;
     table_set_rust_fn_static(
         state,
         namespace,
@@ -226,6 +224,15 @@ fn register_modeled_calendar_surface(state: &mut LuaState) -> LuaResult<()> {
         "GetNumPendingInvites",
         day_event_queries::query_num_pending_invites,
     )
+}
+
+fn register_supplemental_surface(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    attendance::register(state, namespace)?;
+    invite_directory::register(state, namespace)?;
+    supplemental_reads::register(state, namespace)
 }
 
 fn register_editable_surface(

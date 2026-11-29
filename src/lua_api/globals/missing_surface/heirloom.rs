@@ -131,10 +131,13 @@ fn register_heirloom_status_query_fns(
 }
 
 fn register_heirloom_filter_fns(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
-    register_heirloom_collection_filter_fns(state, table_ref)?;
-    register_heirloom_source_filter_fns(state, table_ref)?;
-    register_heirloom_class_filter_fns(state, table_ref)?;
-    crate::c_api::c_heirloom::filters::register_legacy(state, table_ref)
+    if crate::c_api::c_heirloom::filters::applies() {
+        crate::c_api::c_heirloom::filters::register_legacy(state, table_ref)?;
+    } else {
+        register_heirloom_collection_filter_fns(state, table_ref)?;
+        register_heirloom_source_filter_fns(state, table_ref)?;
+    }
+    register_heirloom_class_filter_fns(state, table_ref)
 }
 
 fn register_heirloom_collection_filter_fns(
@@ -201,6 +204,15 @@ fn register_heirloom_class_filter_fns(
 
 fn register_heirloom_info_fns(state: &mut LuaState) -> LuaResult<()> {
     let info_ref = ensure_namespace(state, "C_HeirloomInfo")?;
+    if crate::c_api::c_heirloom::filters::applies() {
+        crate::c_api::c_heirloom::filters::register_info(state, info_ref)?;
+    } else {
+        register_classic_info_filters(state, info_ref)?;
+    }
+    crate::c_api::collections_availability::register_heirlooms_available(state, info_ref)
+}
+
+fn register_classic_info_filters(state: &mut LuaState, info_ref: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
         info_ref,
@@ -218,9 +230,7 @@ fn register_heirloom_info_fns(state: &mut LuaState) -> LuaResult<()> {
         info_ref,
         "SetDefaultFilters",
         c_heirloom_info_set_default_filters,
-    )?;
-    crate::c_api::collections_availability::register_heirlooms_available(state, info_ref)?;
-    crate::c_api::c_heirloom::filters::register_info(state, info_ref)
+    )
 }
 
 fn c_heirloom_create_heirloom(state: &mut LuaState) -> LuaResult<u32> {

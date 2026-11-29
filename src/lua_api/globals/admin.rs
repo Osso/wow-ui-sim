@@ -198,8 +198,6 @@ fn register_admin_modeled_services(builder: TableBuilder) -> LuaResult<TableBuil
     let builder = crate::c_api::register_ping_defaults_admin(builder)?;
     let builder = crate::c_api::c_addons::register_admin(builder)?;
     let builder = crate::c_api::c_azerite_empowered_item::catalog::register_admin(builder)?;
-    let builder = crate::c_api::c_heirloom::filters::register_admin(builder)?;
-    let builder = crate::c_api::c_azerite_item::register_admin(builder)?;
     let builder = crate::c_api::video_capabilities::register_admin(builder)?;
     crate::c_api::kiosk::register_admin(builder)
 }
@@ -245,6 +243,8 @@ fn register_admin_calendar_services(builder: TableBuilder) -> LuaResult<TableBui
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_neighborhood_initiative::register_admin(builder)?;
     let builder = crate::c_api::c_content_tracking::register_admin(builder)?;
+    let builder = crate::c_api::c_heirloom::filters::register_admin(builder)?;
+    let builder = crate::c_api::c_azerite_item::register_admin(builder)?;
     let builder = crate::c_api::vignette_info::register_admin(builder)?;
     let builder = register_calendar_inputs(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

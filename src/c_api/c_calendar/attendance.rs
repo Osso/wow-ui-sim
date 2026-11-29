@@ -102,6 +102,14 @@ fn update_attendance(host: &mut SimState, from_context: bool, status: Option<i32
         .get_mut(&(info.offset_months, info.month_day as u32))
         .expect("selected day");
     let index = info.event_index as usize - 1;
+    apply_response(rows, index, status)
+}
+
+fn apply_response(
+    rows: &mut Vec<CalendarDayEventRecord>,
+    index: usize,
+    status: Option<i32>,
+) -> bool {
     let row = &mut rows[index];
     if row.is_locked || row.mod_status == "CREATOR" {
         return false;
