@@ -833,7 +833,6 @@ C_Item.EndRefund # not-yet
 C_Item.GetBaseItemTransmogInfo # not-yet
 C_Item.GetCurrentItemTransmogInfo # not-yet
 C_Item.GetDelvePreviewItemLink # not-yet
-C_Item.GetDelvePreviewItemQuality # not-yet
 C_Item.GetFirstTriggeredSpellForItem # not-yet
 C_Item.GetItemConversionOutputIcon # not-yet
 C_Item.GetItemGemID # not-yet

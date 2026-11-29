@@ -824,6 +824,8 @@ const EXISTING_ITEM_FIXTURE_IDS: &[u32] = &[
     // backed 70391 relic rows for the effect-11 item-level contribution and the
     // recognized (8192 = Life) and unrecognized (14) GemProperties.Type labels.
     128910, 132300, 132343, 130162,
+    // Seasoned Adventurer's Cache, the existing Delves entrance reward fixture.
+    228361,
 ];
 
 /// Items addons name at file load that the teleport rule cannot see: their

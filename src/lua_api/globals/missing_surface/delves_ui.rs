@@ -14,15 +14,15 @@ const DELVE_DESCRIPTION: &str = "The Fungal Folly winds deeper with every tier."
 const DELVE_ENTRANCE_MAP_ID: i32 = 2339;
 const LOCKED_TIER_REASON: &str = "Complete Tier 4 to unlock this delve tier.";
 const UNKNOWN_TIER_REASON: &str = "Unknown tier";
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 const DELVE_ITEM_REWARD_ID: i32 = 228361;
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 const DELVE_CURRENCY_REWARD_ID: i32 = 2815;
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 const TIER_REWARD_ITEM: i32 = 0;
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 const TIER_REWARD_CURRENCY: i32 = 1;
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 const DEFAULT_ITEM_CREATION_CONTEXT: i32 = 0;
 
 const COMPANION_ID: f64 = 4401.0;
@@ -416,7 +416,7 @@ fn select_delve_entrance_tier(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 #[derive(Clone, Copy)]
 struct TierRewardRow {
     id: i32,
@@ -425,7 +425,7 @@ struct TierRewardRow {
     context: i32,
 }
 
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 const TIER_REWARDS: [TierRewardRow; 2] = [
     TierRewardRow {
         id: DELVE_ITEM_REWARD_ID,
@@ -543,7 +543,7 @@ fn build_tier_info(state: &mut LuaState, row: TierInfoRow) -> Val {
     entry
 }
 
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 fn set_patch_12_1_tier_info_fields(state: &mut LuaState, entry: Val) {
     let rewards = build_tier_rewards(state);
     table_set(state, entry, "rewards", rewards);
@@ -553,7 +553,7 @@ fn set_patch_12_1_tier_info_fields(state: &mut LuaState, entry: Val) {
     table_set(state, entry, "queueAsLFG", Val::Bool(false));
 }
 
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 fn build_tier_rewards(state: &mut LuaState) -> Val {
     let rewards = create_table(state);
     for (index, reward) in TIER_REWARDS.iter().enumerate() {
@@ -563,7 +563,7 @@ fn build_tier_rewards(state: &mut LuaState) -> Val {
     rewards
 }
 
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 fn build_tier_reward(state: &mut LuaState, reward: TierRewardRow) -> Val {
     let entry = create_table(state);
     table_set(state, entry, "id", Val::Num(f64::from(reward.id)));
@@ -583,7 +583,7 @@ fn build_tier_reward(state: &mut LuaState, reward: TierRewardRow) -> Val {
     entry
 }
 
-#[cfg(not(feature = "retail-12-1-0"))]
+#[cfg(not(any(feature = "retail-12-1-0", feature = "client-wowforever")))]
 fn set_patch_12_1_tier_info_fields(_state: &mut LuaState, _entry: Val) {}
 
 fn store_active_tier(state: &mut LuaState, tier: i32) {

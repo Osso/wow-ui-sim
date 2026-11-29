@@ -206,11 +206,22 @@ fn assert_delve_tier(env: &WowLuaEnv, tier: i32, tree: u32, system: u32) {
     env.exec(&format!(r#"
         A_Admin.SetTieredEntranceAffixTree({tree})
         assert(C_Traits.GetSystemIDByTreeID({tree}) == {system})
-        C_DelvesUI.SelectDelveEntranceTier({tier})
+        SetCVarTableValue("lastSelectedTieredEntranceTier", C_DelvesUI.GetTieredEntrancePDEID(), {tier})
         A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.TieredEntrance)
         local frame = DelvesDifficultyPickerFrame
         assert(frame:IsVisible() and frame.ChallengesContainerFrame:IsVisible())
         assert(frame.DelveRewardsContainerFrame:IsVisible())
+        local rewards = frame.DelveRewardsContainerFrame.ScrollBox:GetDataProvider()
+        assert(rewards:GetSize() == 2)
+        local found = false
+        for _, reward in rewards:Enumerate() do
+            if reward.id == 228361 then
+                assert(reward.quality == Enum.ItemQuality.Epic)
+                assert(reward.name == "Seasoned Adventurer's Cache")
+                found = true
+            end
+        end
+        assert(found)
         assert(frame:GetSelectedTierInfo().tier == {tier})
         assert(frame.Dropdown.Text:GetText():find('Tier {tier}', 1, true))
         local width = frame.Dropdown.Text
