@@ -22,6 +22,8 @@ pub mod c_heirloom;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_raid_locks;
 pub mod c_recruit_a_friend;
+#[cfg(feature = "client-wowforever")]
+pub mod c_skill_info;
 pub(crate) mod c_tooltip_comparison;
 pub(crate) mod c_tooltip_info_artifact_item;
 pub(crate) mod c_tooltip_info_artifact_power;

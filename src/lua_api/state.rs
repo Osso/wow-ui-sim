@@ -187,6 +187,8 @@ macro_rules! build_empty_sim_state {
                 feature = "client-anniversary"
             ))]
             wrath_legacy: Default::default(),
+            #[cfg(feature = "client-wowforever")]
+            skill_info: Default::default(),
             who_routing: Default::default(),
             lfg_list_roles: Default::default(),
             console_output: $collections.console_output,

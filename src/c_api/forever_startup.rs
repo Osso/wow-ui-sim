@@ -570,6 +570,7 @@ pub(crate) fn accepts_event(name: &str) -> bool {
                 | "CHARACTER_UNDELETE_STARTED"
                 | "SUPER_DISTRICT_LIST_UPDATED"
                 | "GAME_RULES_CHANGED"
+                | "SKILL_LINES_CHANGED"
                 | "CHAR_SELECT_BACKGROUND_MODEL_READY"
                 | "CHAR_CREATE_BACKGROUND_MODEL_READY"
         )

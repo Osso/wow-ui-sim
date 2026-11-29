@@ -780,3 +780,27 @@ const FOREVER_CURRENCY_DESCRIPTIONS: &str = r#"
         assert(TokenFrame.DetailFrame.Description:GetText() == description)
     end
 "#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_skills_panel_shows_profession_ranks_and_selection() {
+    let env = load_forever_game_ui();
+    crate::common::panel_fixtures::clear_recorded_lua_errors(&env);
+    env.exec(SKILLS_PANEL_SCENARIO).unwrap();
+    assert!(env.state().borrow().lua_errors.is_empty(), "{:?}", env.state().borrow().lua_errors);
+}
+
+#[cfg(feature = "client-wowforever")]
+const SKILLS_PANEL_SCENARIO: &str = r#"
+    ToggleCharacter('SkillsFrame')
+    assert(SkillsFrame:IsVisible())
+    CharacterFrame:SetRightPaneCollapsed(false)
+    local detail = SkillsFrame.SkillDetailFrame
+    for id, expected in pairs({[164]={'Blacksmithing','80 / 100'}, [186]={'Mining','90 / 100'}}) do
+        local button = SkillsFrame.ScrollBox:FindFrameByPredicate(function(_,data) return data.skillID == id end)
+        assert(button, 'profession entry not visible')
+        button:Click()
+        assert(detail.Title:GetText() == expected[1])
+        assert(detail.RankBar.Text:GetText() == expected[2])
+    end
+"#;

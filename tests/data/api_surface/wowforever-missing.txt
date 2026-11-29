@@ -1050,14 +1050,6 @@ C_SecureTransfer.ShouldShowTradeOfferWarning # not-yet
 C_SecureTransfer.ShouldShowTradeRMTWarning # not-yet
 C_SecureTransfer.TakeMailMoney # not-yet
 C_SettingsUtil.NotifySettingsLoaded # not-yet
-C_SkillInfo.AbandonSkill # not-yet
-C_SkillInfo.CollapseSkillHeader # not-yet
-C_SkillInfo.ExpandSkillHeader # not-yet
-C_SkillInfo.GetNumSkillLines # not-yet
-C_SkillInfo.GetSelectedSkill # not-yet
-C_SkillInfo.GetSkillLineInfo # not-yet
-C_SkillInfo.GetSkillLineInfoByID # not-yet
-C_SkillInfo.SetSelectedSkill # not-yet
 C_SocialRestrictions.AcknowledgeAgeVerificationRestriction # not-yet
 C_SocialRestrictions.AcknowledgeRegionalChatDisabled # not-yet
 C_SocialRestrictions.CanSendChat # not-yet

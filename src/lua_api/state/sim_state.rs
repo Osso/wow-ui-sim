@@ -280,6 +280,8 @@ pub struct SimState {
         feature = "client-anniversary"
     ))]
     pub wrath_legacy: crate::lua_api::globals::real::wrath_legacy_state::WrathLegacyState,
+    #[cfg(feature = "client-wowforever")]
+    pub skill_info: crate::c_api::c_skill_info::SkillInfoState,
     pub who_routing: crate::c_api::who_routing::WhoRouting,
     /// `C_LFGListRoles` live and persisted solo roles.
     pub lfg_list_roles: crate::c_api::c_lfg_list_roles::LfgListRoles,
