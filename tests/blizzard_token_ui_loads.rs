@@ -140,8 +140,6 @@ fn load_forever_game_ui() -> WowLuaEnv {
 #[cfg(feature = "client-wowforever")]
 const FOREVER_CURRENCY_LIST: &str = r#"
         -- The hidden original Camelot instance still exposes its list projection.
-        -- Opening the detail pane is blocked by the independently missing
-        -- C_CurrencyInfo.GetCurrencyDescription (shared with Retail).
         TokenFrame:Update()
         assert(TokenFrame.DetailFrame and TokenFrame.ScrollBox:GetDataProvider():GetSize() > 0)
         local C = C_CurrencyInfo
@@ -750,3 +748,35 @@ fn token_ui_is_addon_loaded_after_game_sweep(env: &WowLuaEnv) {
     );
 }
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_currency_detail_displays_distinct_descriptions() {
+    let env = load_forever_game_ui();
+    for (id, description) in [(2245, "First currency description"), (1792, "Second currency description")] {
+        env.state().borrow_mut().currency_info.get_mut(&id).unwrap().description = description.into();
+    }
+    crate::common::panel_fixtures::clear_recorded_lua_errors(&env);
+    env.exec(FOREVER_CURRENCY_DESCRIPTIONS).unwrap();
+    assert!(env.state().borrow().lua_errors.is_empty(), "{:?}", env.state().borrow().lua_errors);
+}
+
+#[cfg(feature = "client-wowforever")]
+const FOREVER_CURRENCY_DESCRIPTIONS: &str = r#"
+    ToggleCharacter('TokenFrame')
+    assert(TokenFrame:IsVisible())
+    local expected = {[2245]='First currency description', [1792]='Second currency description'}
+    for id, description in pairs(expected) do
+        for index=1,C_CurrencyInfo.GetCurrencyListSize() do
+            local row = C_CurrencyInfo.GetCurrencyListInfo(index)
+            if row.currencyID == id then
+                TokenFrame.selectedID = index
+                TokenFrame.selectedToken = row.name
+                break
+            end
+        end
+        TokenFrame.DetailFrame:Refresh()
+        assert(TokenFrame.DetailFrame.Description:IsShown())
+        assert(TokenFrame.DetailFrame.Description:GetText() == description)
+    end
+"#;

@@ -377,7 +377,6 @@ C_CraftingOrders.RequestCrafterOrders # not-yet
 C_CraftingOrders.RequestCustomerOrders # not-yet
 C_CraftingOrders.SetCustomerOptionFavorited # not-yet
 C_CurrencyInfo.FetchCurrencyTransferTransactions # not-yet
-C_CurrencyInfo.GetCurrencyDescription # not-yet
 C_CurrencyInfo.GetCurrencyIDFromLink # not-yet
 C_CurrencyInfo.GetPlayerCurrencyCategoryInfo # not-yet
 C_CurrencyInfo.IsCurrencyTransferTransactionDataReady # not-yet
