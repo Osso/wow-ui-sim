@@ -135,3 +135,45 @@ fn heirloom_class_filter_selects_visible_items() {
         .unwrap();
     });
 }
+
+#[cfg(feature = "client-retail")]
+fn supply_dungeon_reward(env: &WowLuaEnv, reward_id: u32, quantity: i32) {
+    use wow_ui_sim::lua_api::state::{LfgTooltipReward, LfgTooltipRewardGroup};
+    let mut sim = env.state().borrow_mut();
+    let dungeon = sim
+        .lfd_dungeons
+        .iter()
+        .find(|row| row.dungeon_id == 1203)
+        .unwrap();
+    let group = LfgTooltipRewardGroup {
+        dungeon_id: 1203,
+        dungeon_type_id: dungeon.type_id,
+        rewards: vec![LfgTooltipReward {
+            reward_id,
+            quantity,
+            is_currency: false,
+        }],
+        ..Default::default()
+    };
+    sim.lfg_tooltip_reward_groups = vec![group];
+    sim.lfg_tooltip_rewards_ready = true;
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn dungeon_finder_displays_replaced_reward_items() {
+    with_blizzard_addon_startup_shape(&["Blizzard_GroupFinder"], &[], |env, _| {
+        env.exec("PVEFrame_ToggleFrame()").unwrap();
+        for (item, count, name) in [(6948, 2, "Hearthstone"), (2852, 3, "Copper Chain Pants")] {
+            supply_dungeon_reward(env, item, count);
+            env.exec("LFDQueueFrame_SetType(1203)").unwrap();
+            let (visible, label, quantity): (bool, String, String) = env.eval(r#"
+                local row = LFDQueueFrameRandomScrollFrameChildFrameItem1
+                return row:IsVisible(), LFDQueueFrameRandomScrollFrameChildFrameItem1Name:GetText(), row.Count:GetText()
+            "#).unwrap();
+            assert!(visible);
+            assert_eq!(label, name);
+            assert_eq!(quantity, count.to_string());
+        }
+    });
+}
