@@ -184,7 +184,7 @@ fn get_basic_currency_info_returns_display_info_for_saved_instances_hover() {
     let (name, description, icon, quality, display, actual): (String, String, i32, i32, i32, i32) =
         env.eval(
             r#"
-            local info = C_CurrencyInfo.GetBasicCurrencyInfo(2245, 17)
+            local info = C_CurrencyInfo.GetBasicCurrencyInfo(FirstWatchedID, 17)
             return info.name,
                    info.description,
                    info.icon,
@@ -195,10 +195,9 @@ fn get_basic_currency_info_returns_display_info_for_saved_instances_hover() {
         )
         .unwrap();
 
-    assert_eq!(name, "Valorstones");
     assert!(!description.is_empty());
-    assert_eq!(icon, 5868905);
-    assert_eq!(quality, 3);
+    let expected = if cfg!(feature = "client-wowforever") { ("Darkmoon Prize Ticket", 134481, 1) } else { ("Valorstones", 5868905, 3) };
+    assert_eq!((name.as_str(), icon, quality), expected);
     assert_eq!(display, 17);
     assert_eq!(actual, 17);
 }
@@ -510,7 +509,7 @@ fn get_currency_container_info_returns_display_info_with_passed_quantity() {
     let (actual, display, name, icon, quality): (i32, i32, String, i32, i32) = env
         .eval(
             r#"
-            local info = C_CurrencyInfo.GetCurrencyContainerInfo(2245, 250)
+            local info = C_CurrencyInfo.GetCurrencyContainerInfo(FirstWatchedID, 250)
             return info.actualAmount,
                    info.displayAmount,
                    info.name,
@@ -521,9 +520,8 @@ fn get_currency_container_info_returns_display_info_with_passed_quantity() {
         .unwrap();
     assert_eq!(actual, 250);
     assert_eq!(display, 250);
-    assert_eq!(name, "Valorstones");
-    assert_eq!(icon, 5868905);
-    assert_eq!(quality, 3);
+    let expected = if cfg!(feature = "client-wowforever") { ("Darkmoon Prize Ticket", 134481, 1) } else { ("Valorstones", 5868905, 3) };
+    assert_eq!((name.as_str(), icon, quality), expected);
 }
 
 #[test]

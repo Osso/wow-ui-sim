@@ -1356,10 +1356,16 @@ mod tests {
     #[test]
     fn get_currency_info_returns_seeded_full_row() {
         let env = WowLuaEnv::new().expect("env should initialize");
+        let (id, expected) = if cfg!(feature = "client-wowforever") {
+            (515, "Darkmoon Prize Ticket")
+        } else {
+            (2245, "Valorstones")
+        };
+        env.exec(&format!("FirstWatchedID={id}")).unwrap();
         let (name, field_count): (String, i32) = env
             .eval(
                 r#"
-                local info = C_CurrencyInfo.GetCurrencyInfo(2245)
+                local info = C_CurrencyInfo.GetCurrencyInfo(FirstWatchedID)
                 local count = 0
                 for _ in pairs(info) do
                     count = count + 1
@@ -1369,7 +1375,7 @@ mod tests {
             )
             .expect("currency info should evaluate");
 
-        assert_eq!(name, "Valorstones");
+        assert_eq!(name, expected);
         assert_eq!(field_count, CURRENCY_INFO_HASH_FIELDS as i32);
     }
 
