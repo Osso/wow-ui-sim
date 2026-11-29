@@ -118,9 +118,6 @@ end
 if BNGetFriendInfo == nil then
     function BNGetFriendInfo() return nil end
 end
-if AreTalentsLocked == nil then
-    function AreTalentsLocked() return false end
-end
 if WorldLootObjectExists == nil then
     function WorldLootObjectExists(_unit)
         return false

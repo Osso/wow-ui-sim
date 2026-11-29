@@ -7,7 +7,6 @@ AntiAliasingSupported # not-yet
 ArchaeologyGetIconInfo # not-yet
 ArchaeologyMapUpdateAll # not-yet
 ArcheologyGetVisibleBlobID # not-yet
-AreTalentsLocked # not-yet: temporary Lua workaround
 AutoChooseCurrentGraphicsSetting # not-yet
 AutoEquipCursorItem # not-yet
 AutoStoreGuildBankItem # not-yet

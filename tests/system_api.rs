@@ -377,4 +377,7 @@ fn test_are_talents_locked_returns_false() {
     let env = env();
     let value: bool = env.eval("return AreTalentsLocked()").unwrap();
     assert!(!value);
+    env.state().borrow_mut().talents.can_change_talents = false;
+    let value: bool = env.eval("return AreTalentsLocked()").unwrap();
+    assert!(value);
 }
