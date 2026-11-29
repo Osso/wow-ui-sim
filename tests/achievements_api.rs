@@ -155,7 +155,14 @@ fn test_get_category_info_general() {
     let (name, parent, flags): (String, i32, i32) = env
         .eval("local n, p, f = GetCategoryInfo(92); return n, p, f")
         .unwrap();
-    assert_eq!(name, "General");
+    assert_eq!(
+        name,
+        if cfg!(feature = "client-retail") {
+            "Characters"
+        } else {
+            "General"
+        }
+    );
     assert_eq!(parent, -1);
     assert_eq!(flags, 0);
 }

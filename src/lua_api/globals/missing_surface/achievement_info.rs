@@ -181,7 +181,14 @@ fn get_category_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(category) = find_category(category_id) else {
         return Ok(0);
     };
-    let name = create_string(state, category.name);
+    #[cfg(feature = "client-retail")]
+    let category_name = sim_data_profile::achievement_summary_retail::ROOT_CATEGORY_NAMES
+        .iter()
+        .find(|(id, _)| *id == category_id)
+        .map_or(category.name, |(_, name)| *name);
+    #[cfg(not(feature = "client-retail"))]
+    let category_name = category.name;
+    let name = create_string(state, category_name);
     state.push(name);
     state.push(Val::Num(category.parent_id as f64));
     state.push(Val::Num(category.flags as f64));

@@ -183,6 +183,19 @@ fn dungeon_finder_displays_replaced_reward_items() {
 fn achievement_summary_orders_and_dates_player_completions() {
     use wow_ui_sim::c_api::c_calendar::CivilDateTime;
     with_blizzard_addon_startup_shape(&["Blizzard_AchievementUI"], &[], |env, _| {
+        env.exec(
+            r#"
+            ToggleAchievementFrame(false)
+            AchievementFrameSummary_Update()
+            local buttons = AchievementFrameSummaryAchievements.buttons
+            assert(buttons[2].Label:GetText() == '50 Quests Completed')
+            assert(buttons[3].Label:GetText() == 'Professional Journeyman')
+            assert(buttons[2].DateCompleted:GetText()=='')
+            assert(AchievementFrameSummaryCategoriesCategory1.Label:GetText()=='Characters')
+            assert(AchievementFrameSummaryCategoriesCategory4.Label:GetText()=='Delves')
+        "#,
+        )
+        .unwrap();
         for (id, month, day) in [(6, 3, 7), (776, 5, 19)] {
             env.state().borrow_mut().calendar_now = CivilDateTime {
                 year: 2026,
@@ -196,7 +209,6 @@ fn achievement_summary_orders_and_dates_player_completions() {
         }
         env.exec(
             r#"
-            ToggleAchievementFrame(false)
             AchievementFrameSummary_Update()
             local buttons = AchievementFrameSummaryAchievements.buttons
             assert(buttons[1]:IsVisible() and buttons[1].Label:GetText()=='Explore Elwynn Forest')

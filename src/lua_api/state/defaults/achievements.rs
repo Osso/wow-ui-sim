@@ -4,7 +4,7 @@ use super::*;
 /// commonly-referenced retail achievement ids. Unknown ids are
 /// treated as invalid by `IsValidAchievement`.
 pub(in crate::lua_api::state) fn default_achievements() -> HashMap<i32, AchievementInfo> {
-    [
+    let records: HashMap<_, _> = [
         achievement_level_ten(),
         achievement_level_twenty(),
         achievement_level_thirty(),
@@ -17,7 +17,32 @@ pub(in crate::lua_api::state) fn default_achievements() -> HashMap<i32, Achievem
     ]
     .into_iter()
     .map(|a| (a.achievement_id, a))
-    .collect()
+    .collect();
+    #[cfg(feature = "client-retail")]
+    let records = {
+        let mut records = records;
+        for &(id, name, description, points, flags, icon) in
+            sim_data_profile::achievement_summary_retail::SUMMARY_ROWS
+        {
+            records.insert(
+                id,
+                AchievementInfo {
+                    achievement_id: id,
+                    name: name.into(),
+                    description: description.into(),
+                    points,
+                    flags,
+                    icon: icon as _,
+                    reward_text: String::new(),
+                    is_guild: false,
+                    is_statistic: false,
+                    reward_item_id: None,
+                },
+            );
+        }
+        records
+    };
+    records
 }
 
 fn achievement_level_ten() -> AchievementInfo {
