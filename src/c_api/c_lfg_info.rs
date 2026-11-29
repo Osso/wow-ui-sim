@@ -31,6 +31,56 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 use std::collections::HashSet;
 
+// Enum values: Forever 70707 LFGConstantsDocumentation.lua:126–135.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[repr(u8)]
+pub enum PremadeGroupFinderStyle {
+    Disabled = 0,
+    Mainline = 1,
+    Vanilla = 2,
+}
+
+impl Default for PremadeGroupFinderStyle {
+    fn default() -> Self {
+        // INFERRED (R88h94): the supplied Forever scenario uses the selected
+        // Camelot Vanilla UI. Preserve other profiles' existing service state.
+        match crate::client_profile::ACTIVE {
+            crate::client_profile::ClientProfile::WowForever => Self::Vanilla,
+            _ => Self::Disabled,
+        }
+    }
+}
+
+// Forever LFGListInfoDocumentation.lua:385–392.
+pub(crate) fn get_premade_group_finder_style(state: &mut LuaState) -> LuaResult<u32> {
+    let style = borrow_state(state)?.premade_group_finder_style;
+    state.push(Val::Num(style as u8 as f64));
+    Ok(1)
+}
+
+// Forever LFGInfoDocumentation.lua:209–217; both UI routes consume this service.
+pub(crate) fn is_group_finder_enabled(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled =
+        borrow_state(state)?.premade_group_finder_style != PremadeGroupFinderStyle::Disabled;
+    state.push(Val::Bool(enabled));
+    Ok(1)
+}
+
+pub(crate) fn admin_set_premade_group_finder_style(state: &mut LuaState) -> LuaResult<u32> {
+    let style = match stack_val(state, 1) {
+        Val::Num(0.0) => PremadeGroupFinderStyle::Disabled,
+        Val::Num(1.0) => PremadeGroupFinderStyle::Mainline,
+        Val::Num(2.0) => PremadeGroupFinderStyle::Vanilla,
+        _ => {
+            return Err(rilua::runtime_error(
+                "SetPremadeGroupFinderStyle: invalid enum value",
+            ));
+        }
+    };
+    borrow_state_mut(state)?.premade_group_finder_style = style;
+    Ok(0)
+}
+
 pub(crate) fn register_c_lfg_info_surface(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_LFGInfo")?;
     register_access_methods(state, table_ref)?;
@@ -123,6 +173,12 @@ fn register_access_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> Lua
         can_player_use_group_finder,
     )?;
     table_set_rust_fn_static(state, table_ref, "CanPlayerUseLFD", can_player_use_lfd)?;
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "IsGroupFinderEnabled",
+        is_group_finder_enabled,
+    )?;
     table_set_rust_fn_static(
         state,
         table_ref,

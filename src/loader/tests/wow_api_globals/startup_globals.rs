@@ -1392,7 +1392,11 @@ fn test_startup_social_and_lfg_globals_exist() {
     assert!(!tutorial_flagged);
     assert_eq!(lfg_ty, "function");
     assert!(!has_active_entry);
-    assert_eq!(premade_style, 0);
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        assert_eq!(premade_style, 2);
+    } else {
+        assert_eq!(premade_style, 0);
+    }
     assert_eq!(search_result_ty, "table");
     assert_eq!(queue_ty, "function");
     assert_eq!(group_count, 0);

@@ -812,6 +812,10 @@ fn register_lfg_services(b: TableBuilder) -> LuaResult<TableBuilder> {
         "SetCanUsePremadeGroup",
         crate::c_api::c_lfg_info::admin_set_can_use_premade_group,
     )?
+    .set_function(
+        "SetPremadeGroupFinderStyle",
+        crate::c_api::c_lfg_info::admin_set_premade_group_finder_style,
+    )?
     .set_function("GetLfgQueuePopDelay", get_lfg_queue_pop_delay)?
     .set_function("SetLfgQueuePopDelay", set_lfg_queue_pop_delay)
 }
