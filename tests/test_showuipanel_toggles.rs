@@ -1817,3 +1817,25 @@ fn journal_collections_util_disables_journal_only_for_empty_collected_state() {
         );
     }
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn mount_equipment_requirement_label_wraps_to_resolved_width() {
+    let env = setup_env();
+    env.exec(
+        r#"
+        ToggleCollectionsJournal(1)
+        local label = assert(MountJournal.SlotRequirementLabel)
+        assert(label:IsVisible())
+        local original = label:GetText()
+        assert(original:find("Mount Equipment unlocked at Level", 1, true))
+        for _, text in ipairs({original, "Mount Equipment unlocked at Level 60"}) do
+            label:SetText(text)
+            assert(label:GetStringWidth() > label:GetWidth(), text .. " needs wrapping")
+            assert(label:GetNumLines() == 2, text .. " must wrap")
+            assert(label:GetStringHeight() <= label:GetHeight(), text .. " must fit vertically")
+        end
+    "#,
+    )
+    .unwrap();
+}
