@@ -283,9 +283,24 @@ fn shipped_vault_displays_distinct_raid_thresholds() {
 }
 
 #[cfg(feature = "client-retail")]
+const WARDROBE_DETAILS: &str = r#"
+    local sets = WardrobeCollectionFrame.SetsCollectionFrame
+    sets:SelectSet(3747)
+    local head, shoulders
+    for frame in sets.DetailsFrame.itemFramesPool:EnumerateActive() do
+        if frame.sourceID == 194503 then head = frame end
+        if frame.sourceID == 194501 then shoulders = frame end
+    end
+    assert(head and shoulders and head:IsVisible() and shoulders:IsVisible())
+    assert(head.Favorite.Icon:IsShown() and not shoulders.Favorite.Icon:IsShown())
+    assert(head.New:IsShown() and not shoulders.New:IsShown())
+"#;
+
+#[cfg(feature = "client-retail")]
 #[test]
 fn shipped_wardrobe_displays_collected_and_uncollected_sets() {
     let env = game_with_scenario(true);
+    env.exec(r#"A_Admin.SetCollectionObservation('{"favoriteAppearanceIds":[92027]}'); A_Admin.AddTransmogAppearance(194811,1,212427)"#).unwrap();
     env.exec(r#"
         ToggleCollectionsJournal(5)
         WardrobeCollectionFrame.SetsTab:Click()
@@ -297,9 +312,14 @@ fn shipped_wardrobe_displays_collected_and_uncollected_sets() {
         assert(list:IsVisible() and list.ScrollBox:GetDataProvider():GetSize() == 2)
         assert(hasSet(3747, "Entombed Seraph's Radiance"))
         assert(hasSet(5446, "Luminant Verdict's Vestments"))
+    "#).unwrap();
+    env.exec(WARDROBE_DETAILS).unwrap();
+    env.exec(r#"
         C_TransmogSets.SetBaseSetsFilter(LE_TRANSMOG_SET_FILTER_COLLECTED, false)
-        assert(list.ScrollBox:GetDataProvider():GetSize() == 1)
-        assert(hasSet(5446, "Luminant Verdict's Vestments"))
+        local list = WardrobeCollectionFrame.SetsCollectionFrame.ListContainer
+        local provider = list.ScrollBox:GetDataProvider()
+        assert(provider:GetSize() == 1)
+        assert(provider:FindElementDataByPredicate(function(row) return row.setID == 5446 and row.name == "Luminant Verdict's Vestments" end))
     "#).unwrap();
     assert_clean(&env);
 }

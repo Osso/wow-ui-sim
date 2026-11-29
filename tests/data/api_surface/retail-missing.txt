@@ -1417,7 +1417,6 @@ C_TransmogCollection.GetFallbackWeaponAppearance # not-yet
 C_TransmogCollection.GetIllusionInfo # not-yet
 C_TransmogCollection.GetIllusionStrings # not-yet
 C_TransmogCollection.GetInspectItemTransmogInfoList # not-yet
-C_TransmogCollection.GetIsAppearanceFavorite # not-yet
 C_TransmogCollection.GetPairedArtifactAppearance # not-yet
 C_TransmogCollection.GetSourceRequiredHoliday # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
