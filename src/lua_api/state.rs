@@ -854,7 +854,8 @@ macro_rules! build_empty_sim_state {
             lfg_active_entry: None,
             can_use_premade_group: true,
             lfr_availability: crate::c_api::stock_lfr_availability(),
-            transmog_availability: Default::default(),
+            transmog_availability: crate::c_api::transmog_availability::TransmogAvailability::stock(
+            ),
             spectating: false,
             scenario_finder_availability: None,
             mists_party_min_level: None,

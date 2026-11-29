@@ -325,10 +325,8 @@ fn assert_empty_and_unset_outfit_states(env: &WowLuaEnv) {
 
 #[test]
 fn default_availability_opens_spellbook_and_refreshes_outfit_tab() {
-    let env = load_original_with_observation(None, |env| {
-        supply(env, Some(&[23, 81]));
-        env.state().borrow_mut().set_input_interface_style(InputInterfaceStyle::Gamepad);
-    });
+    let env = load_original_with_observation(None, |env| supply(env, Some(&[23, 81])));
+    env.state().borrow_mut().set_input_interface_style(InputInterfaceStyle::Gamepad);
     crate::common::panel_fixtures::clear_recorded_lua_errors(&env);
     env.exec("PlayerSpellsUtil.ToggleSpellBookFrame(); Category = Book.categoryMixins[#Book.categoryMixins]").unwrap();
     observe(&env, true);
