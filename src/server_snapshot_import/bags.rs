@@ -282,6 +282,8 @@ fn clear_carried_bags(sim: &mut crate::lua_api::state::SimState) {
         .retain(|bag, _| !(0..=LAST_CARRIED_BAG).contains(bag));
     sim.bag_items
         .retain(|(bag, _), _| !(0..=LAST_CARRIED_BAG).contains(bag));
+    sim.new_bag_items
+        .retain(|(bag, _)| !(0..=LAST_CARRIED_BAG).contains(bag));
 }
 
 fn apply_equipped_bag(sim: &mut crate::lua_api::state::SimState, info: &BagInfo) {

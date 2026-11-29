@@ -162,7 +162,7 @@ fn store_cursor_item_in_backpack(
             &mut st,
             crate::c_api::item_location::ItemSlot::Bag(0, slot),
         );
-        st.bag_items.insert((0, slot), item);
+        st.insert_new_bag_item((0, slot), item);
     }
 }
 

@@ -113,8 +113,8 @@ pub(crate) fn pickup_container_item(state: &mut LuaState) -> LuaResult<u32> {
         let dropping = held.is_some();
         item_upgrade_eligibility::swap_with_cursor(&mut sim, ItemSlot::Bag(bag, slot));
         let displaced = match held {
-            Some(item) => sim.bag_items.insert((bag, slot), item),
-            None => sim.bag_items.remove(&(bag, slot)),
+            Some(item) => sim.insert_new_bag_item((bag, slot), item),
+            None => sim.remove_bag_item((bag, slot)),
         };
         (dropping, displaced)
     };

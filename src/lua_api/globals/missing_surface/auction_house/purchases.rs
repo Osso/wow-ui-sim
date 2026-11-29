@@ -136,6 +136,8 @@ fn deposit_purchased_into_bag(state: &mut LuaState, item_id: i32, quantity: i32)
         slot.owned_identity = None;
     }
     slot.stack_count += quantity;
+    sim.new_bag_items
+        .insert((PURCHASE_DEPOSIT_BAG, PURCHASE_DEPOSIT_SLOT));
     Ok(())
 }
 

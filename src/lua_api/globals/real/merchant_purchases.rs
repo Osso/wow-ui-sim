@@ -171,7 +171,7 @@ fn take_bag_items(sim: &mut SimState, item_id: u32, mut needed: i32) {
         item.stack_count -= taken;
         needed -= taken;
         if item.stack_count <= 0 {
-            sim.bag_items.remove(&location);
+            sim.remove_bag_item(location);
         }
     }
 }
@@ -190,7 +190,7 @@ fn pay_costs(sim: &mut SimState, costs: &[Cost], quantity: u32) {
 }
 
 fn place_item(sim: &mut SimState, location: (i32, i32), item_id: u32, count: i32) {
-    sim.bag_items.insert(
+    sim.insert_new_bag_item(
         location,
         BagItem {
             item_id,

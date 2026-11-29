@@ -1007,6 +1007,7 @@ pub struct SimState {
     pub world: WorldState,
     pub encounter_policy: crate::c_api::c_instance_encounter::EncounterPolicy,
     pub bag_items: HashMap<(i32, i32), BagItem>,
+    pub(crate) new_bag_items: HashSet<(i32, i32)>,
     /// UNKNOWN native branch acceptance; host inputs are empty by default.
     #[cfg(feature = "client-retail")]
     pub bag_battle_pet_tooltip_acceptance: HashMap<(i32, i32), bool>,

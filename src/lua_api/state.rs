@@ -794,6 +794,7 @@ macro_rules! build_empty_sim_state {
             world: super::state_types::seeded_world_state(),
             encounter_policy: Default::default(),
             bag_items: $collections.bag_items,
+            new_bag_items: HashSet::new(),
             #[cfg(feature = "client-retail")]
             bag_battle_pet_tooltip_acceptance: HashMap::new(),
             #[cfg(feature = "client-retail")]

@@ -759,7 +759,8 @@ fn test_item_search_marks_container_buttons_by_item_name() {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn visible_new_bag_slots(env: &WowLuaEnv) -> String {
-    env.eval(r#"
+    env.eval(
+        r#"
         local slots = {}
         for _, button in ContainerFrame1:EnumerateValidItems() do
             if button.NewItemTexture:IsShown() then
@@ -769,24 +770,34 @@ fn visible_new_bag_slots(env: &WowLuaEnv) -> String {
         end
         table.sort(slots)
         return table.concat(slots, ',')
-    "#).unwrap()
+    "#,
+    )
+    .unwrap()
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_bag_glow_tracks_arrivals_and_clears() {
-    let env = setup_env();
+    let env = WowLuaEnv::new().unwrap();
+    common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
     disable_combined_bags(&env);
-    env.exec("A_Admin.ClearBags(); A_Admin.AddBagItem(0, 1, 6948); A_Admin.AddBagItem(0, 2, 117)").unwrap();
-    open_all_bags(&env);
+    env.exec("A_Admin.ClearBags(); A_Admin.AddBagItem(0, 1, 6948); A_Admin.AddBagItem(0, 2, 117); ToggleAllBags()").unwrap();
+    env.fire_event("BAG_NEW_ITEMS_UPDATED").unwrap();
     assert_eq!(visible_new_bag_slots(&env), "1,2");
-    env.exec("assert(select('#', C_NewItems.RemoveNewItem(0, 1)) == 0)").unwrap();
+    env.exec("assert(select('#', C_NewItems.RemoveNewItem(0, 1)) == 0)")
+        .unwrap();
     env.fire_event("BAG_NEW_ITEMS_UPDATED").unwrap();
     assert_eq!(visible_new_bag_slots(&env), "2");
-    env.exec("assert(select('#', C_NewItems.ClearAll()) == 0)").unwrap();
-    env.fire_event("BAG_UPDATE_DELAYED").unwrap();
+    env.exec("assert(select('#', C_NewItems.ClearAll()) == 0)")
+        .unwrap();
+    env.fire_event("BAG_NEW_ITEMS_UPDATED").unwrap();
     assert_eq!(visible_new_bag_slots(&env), "");
-    env.exec("A_Admin.AddBagItem(0, 2, 117); C_Container.PickupContainerItem(0, 2)").unwrap();
+    env.exec("A_Admin.AddBagItem(0, 2, 117); C_Container.PickupContainerItem(0, 2)")
+        .unwrap();
     env.exec("assert(not C_NewItems.IsNewItem(0, 2)); C_Container.PickupContainerItem(0, 1); assert(C_NewItems.IsNewItem(0, 1))").unwrap();
-    env.exec("A_Admin.RemoveBagItem(0, 1); assert(not C_NewItems.IsNewItem(0, 1))").unwrap();
+    env.exec("A_Admin.RemoveBagItem(0, 1); assert(not C_NewItems.IsNewItem(0, 1))")
+        .unwrap();
 }
