@@ -80,6 +80,30 @@ fn current_record_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+// INFERRED: Retail GameRulesDocumentation.lua:63, Forever:72, PTR:99.
+// The modern getter shares the display model, including its temporary override.
+pub(crate) fn register_modern_current_record_id(
+    state: &mut LuaState,
+    namespace: GcRef<Table>,
+) -> LuaResult<()> {
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetCurrentGameModeRecordID",
+        modern_current_record_id,
+    )
+}
+
+fn modern_current_record_id(state: &mut LuaState) -> LuaResult<u32> {
+    let record = {
+        let sim = borrow_state(state)?;
+        sim.game_rules.display.selected_record(&sim.cvars)?
+    };
+    // The modern declaration is nonnullable; -1 is the existing CVar's unset value.
+    state.push(Val::Num(f64::from(record.unwrap_or(-1))));
+    Ok(1)
+}
+
 pub(crate) fn modern_profile() -> bool {
     use crate::client_profile::{ACTIVE, ClientProfile};
     matches!(

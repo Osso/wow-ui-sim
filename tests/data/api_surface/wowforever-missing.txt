@@ -372,7 +372,6 @@ C_GamePad.SetLedColor # not-yet
 C_GamePad.SetVibration # not-yet
 C_GamePad.StopVibration # not-yet
 C_GameRules.AutoConnectToGameModeRealm # not-yet
-C_GameRules.GetCurrentGameModeRecordID # not-yet
 C_GameRules.GetGameModePromoGlobalString # not-yet
 C_GameRules.IsCharacterlessLoginActive # not-yet
 C_GameRules.IsPersonalResourceDisplayEnabled # not-yet
