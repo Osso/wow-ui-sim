@@ -22,7 +22,7 @@ use crate::lua_api::methods::{
 use crate::lua_api::state::AchievementInfo;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use categories::{
-    AchievementCriterion, CategoryListKind, achievement_categories, categories_for,
+    AchievementCriterion, CategoryBucket, CategoryListKind, achievement_categories, categories_for,
     categories_for_view, category_id_for_achievement, collect_category_achievement_ids,
     criteria_for_achievement, criterion_at, criterion_by_id, find_category, next_achievement_id,
     previous_achievement_id,
