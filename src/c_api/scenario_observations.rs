@@ -13,6 +13,7 @@ mod advancement_readings;
 mod catalog_readings;
 mod client_catalog;
 mod collection_observation;
+mod collection_source;
 mod commentator_readings;
 mod console_catalog;
 mod content_availability;

@@ -24,7 +24,6 @@
   "wt-global-api-C_ReportSystem.SendReportPlayer-126",
   "wt-global-api-C_TransmogCollection.AreAllCollectionTypeFiltersChecked-101",
   "wt-global-api-C_TransmogCollection.AreAllSourceTypeFiltersChecked-102",
-  "wt-global-api-C_TransmogCollection.GetCategoryForItem-103",
   "wt-global-api-C_TransmogCollection.SetAllCollectionTypeFilters-105",
   "wt-global-api-C_TransmogSets.IsUsingDefaultBaseSetsFilters-107",
   "wt-global-api-C_TransmogSets.SetDefaultBaseSetsFilters-108",

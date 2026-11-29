@@ -1128,13 +1128,10 @@ C_Transmog.CanHaveSecondaryAppearanceForSlotID # not-yet
 C_Transmog.ExtractTransmogIDList # not-yet
 C_Transmog.GetItemIDForSource # not-yet
 C_Transmog.GetSlotForInventoryType # not-yet
-C_TransmogCollection.AccountCanCollectSource # not-yet
 C_TransmogCollection.GetAppearanceCameraIDBySource # intentionally-unsupported: 3D camera/model
-C_TransmogCollection.GetAppearanceInfoBySource # not-yet
 C_TransmogCollection.GetAppearanceSourceDrops # not-yet
 C_TransmogCollection.GetArtifactAppearanceStrings # not-yet
 C_TransmogCollection.GetCategoryCollectedCount # not-yet
-C_TransmogCollection.GetCategoryForItem # not-yet
 C_TransmogCollection.GetCategoryTotal # not-yet
 C_TransmogCollection.GetFallbackWeaponAppearance # not-yet
 C_TransmogCollection.GetIllusionInfo # not-yet

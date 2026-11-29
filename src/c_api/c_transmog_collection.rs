@@ -65,7 +65,7 @@ pub(crate) fn register(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<(
     #[cfg(feature = "retail-12-0-5")]
     illusions::register(state, table)?;
     appearance_sources::register(state, table)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, table, "PlayerCanCollectSource", can_collect_source)?;
     register_custom_set_queries(state, table)
 }
@@ -414,11 +414,11 @@ fn aggregate_filters_follow_existing_individual_controls() {
         .unwrap();
 }
 
-// Forever 70707 TransmogItemsDocumentation.lua:876–889. Source presence
+// Retail TransmogItemsDocumentation.lua:866; Forever:876. Source presence
 // and player eligibility are separate observations; absent policy is not eligible.
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn can_collect_source(state: &mut LuaState) -> LuaResult<u32> {
-    let id = i64::from_stack(state, 1)?;
+    let id = appearance_sources::read_source_id(state)?;
     let host = borrow_state(state)?;
     let has_data = read_source_info(&host, id).is_some();
     let can_collect = has_data

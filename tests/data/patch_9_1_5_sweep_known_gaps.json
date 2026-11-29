@@ -29,7 +29,6 @@
   "wt-global-api-C_SocialRestrictions.AcknowledgeRegionalChatDisabled-69",
   "wt-global-api-C_SocialRestrictions.SetChatDisabled-71",
   "wt-global-api-C_Transmog.ExtractTransmogIDList-72",
-  "wt-global-api-C_TransmogCollection.AccountCanCollectSource-73",
   "wt-global-api-C_TransmogCollection.GetSourceItemID-76",
   "wt-global-api-C_TransmogSets.IsSetVisible-78",
   "wt-widgets-DressUpModel:GetObeyHideInTransmogFlag-159",

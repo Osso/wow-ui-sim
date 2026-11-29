@@ -1393,13 +1393,10 @@ C_Traits.TryRefundToNode # not-yet
 C_Transmog.CanHaveSecondaryAppearanceForSlotID # not-yet
 C_Transmog.ExtractTransmogIDList # not-yet
 C_Transmog.GetItemIDForSource # not-yet
-C_TransmogCollection.AccountCanCollectSource # not-yet
 C_TransmogCollection.GetAppearanceCameraIDBySource # intentionally-unsupported: 3D camera/model
-C_TransmogCollection.GetAppearanceInfoBySource # not-yet
 C_TransmogCollection.GetAppearanceSourceDrops # not-yet
 C_TransmogCollection.GetArtifactAppearanceStrings # not-yet
 C_TransmogCollection.GetCategoryCollectedCount # not-yet
-C_TransmogCollection.GetCategoryForItem # not-yet
 C_TransmogCollection.GetCategoryTotal # not-yet
 C_TransmogCollection.GetFallbackWeaponAppearance # not-yet
 C_TransmogCollection.GetIllusionInfo # not-yet
@@ -1408,7 +1405,6 @@ C_TransmogCollection.GetInspectItemTransmogInfoList # not-yet
 C_TransmogCollection.GetPairedArtifactAppearance # not-yet
 C_TransmogCollection.GetSourceRequiredHoliday # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
-C_TransmogCollection.PlayerCanCollectSource # not-yet
 C_TransmogCollection.UpdateUsableAppearances # not-yet
 C_TransmogOutfitInfo.GetAllTransmogOutfitOptionSheatheCategoryInfo # not-yet: temporary Lua workaround
 C_TransmogOutfitInfo.SetPendingTransmogSheatheCategory # not-yet: temporary Lua workaround

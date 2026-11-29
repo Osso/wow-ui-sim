@@ -11,6 +11,8 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) struct CollectionObservation {
     equipped_artifact_relic_item_ids: BTreeSet<u32>,
     favorite_appearance_ids: BTreeSet<u32>,
+    pub(super) account_collectable_sources: BTreeSet<i64>,
+    pub(super) appearance_details: BTreeMap<i64, super::collection_source::AppearanceDetails>,
     pet_creatures: BTreeMap<u32, PetCreature>,
 }
 
@@ -36,6 +38,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         &[("DoesEquippedArtifactHaveAnyRelicsSlotted", relics_slotted)],
     )?;
     register_favorites(state)?;
+    register_source_queries(state)?;
     // Retail and Forever PetJournalInfoDocumentation.lua:91.
     register_methods(
         state,
@@ -73,8 +76,13 @@ fn register_favorites(state: &mut LuaState) -> LuaResult<()> {
     )
 }
 
+fn read_visual_id(state: &LuaState) -> LuaResult<u32> {
+    let id = crate::c_api::c_transmog_collection::appearance_sources::read_source_id(state)?;
+    u32::try_from(id).map_err(|_| rilua::runtime_error("itemAppearanceID must be unsigned"))
+}
+
 fn is_appearance_favorite(state: &mut LuaState) -> LuaResult<u32> {
-    let id = u32::from_stack(state, 1)?;
+    let id = read_visual_id(state)?;
     project(state, |o| {
         Val::Bool(
             o.collection_observation
@@ -86,7 +94,7 @@ fn is_appearance_favorite(state: &mut LuaState) -> LuaResult<u32> {
 
 // INFERRED: the same visual-ID set drives all three collection queries.
 fn set_appearance_favorite(state: &mut LuaState) -> LuaResult<u32> {
-    let id = u32::from_stack(state, 1)?;
+    let id = read_visual_id(state)?;
     let value =
         rilua::table_security::unwrap_secret(state, crate::lua_bridge::stack_val(state, 2))?;
     let Val::Bool(favorite) = value else {
@@ -112,6 +120,26 @@ fn set_appearance_favorite(state: &mut LuaState) -> LuaResult<u32> {
         )?;
     }
     Ok(0)
+}
+
+fn register_source_queries(state: &mut LuaState) -> LuaResult<()> {
+    use super::collection_source;
+    // Retail TransmogItemsDocumentation.lua:11,164,279; Forever:11,164,280.
+    register_methods(
+        state,
+        "C_TransmogCollection",
+        &[
+            (
+                "AccountCanCollectSource",
+                collection_source::account_can_collect,
+            ),
+            (
+                "GetAppearanceInfoBySource",
+                collection_source::appearance_info,
+            ),
+            ("GetCategoryForItem", collection_source::category),
+        ],
+    )
 }
 
 fn pet_counts(state: &mut LuaState) -> LuaResult<u32> {

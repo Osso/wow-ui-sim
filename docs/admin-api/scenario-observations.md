@@ -105,7 +105,11 @@ Example: `A_Admin.SetHousingEditorObservation('{"basicExteriorHovered":true,"bas
 | JSON field | Type | Query |
 |---|---|---|
 | `equippedArtifactRelicItemIds` | list of slotted item IDs of the equipped artifact (not the viewed artifact); returns true when nonempty | `C_ArtifactUI.DoesEquippedArtifactHaveAnyRelicsSlotted` |
-| `favoriteAppearanceIds` | list of favorite appearance IDs; returns true when nonempty | `C_TransmogCollection.HasFavorites` |
+| `favoriteAppearanceIds` | set of favorite visual IDs; the native-facing setter updates this same set | `C_TransmogCollection.HasFavorites`, `GetIsAppearanceFavorite`, `SetIsAppearanceFavorite` |
+| `accountCollectableSources` | set of source IDs that the account can collect, independent of the player policy | `C_TransmogCollection.AccountCanCollectSource` |
+| `appearanceDetails` | source-ID keyed object with explicit boolean restriction fields: `sourceIsCollectedPermanent`, `sourceIsCollectedConditional`, `meetsTransmogPlayerCondition`, `appearanceHasAnyNonLevelRequirements`, `appearanceMeetsNonLevelRequirements`, `appearanceIsUsable`, `sourceIsKnown`, `canDisplayOnPlayer`, `isAnySourceValidForPlayer` | `C_TransmogCollection.GetAppearanceInfoBySource` |
+
+The source catalog supplies appearance identity, category, collection state and appearance source count. The existing `SimState.transmog_collectable_sources` input supplies separate player eligibility. No account or player policy is inferred from an item's name or icon.
 
 ## `A_Admin.SetGamePadConfigurationIDs(json)`
 
