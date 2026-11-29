@@ -115,6 +115,9 @@ pub struct QuestLogState {
     pub campaign_ids: HashMap<i32, i32>,
     /// Supplied chapter IDs in campaign order.
     pub campaign_chapter_ids: HashMap<i32, Vec<i32>>,
+    pub campaign_chapters: HashMap<i32, crate::c_api::c_campaign_info::CampaignChapterInfo>,
+    pub current_campaign_chapters: HashMap<i32, i32>,
+    pub campaign_failures: HashMap<i32, crate::c_api::c_campaign_info::CampaignFailureReason>,
     pub entries: Vec<QuestLogEntry>,
     pub portrait_givers: HashMap<i32, crate::c_api::c_quest_log::portrait::QuestLogPortrait>,
     /// Supplied quest-owned item IDs destroyed when abandoning the quest.

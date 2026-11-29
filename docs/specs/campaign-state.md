@@ -9,6 +9,8 @@
 - [x] Without a Campaign metadata row, `GetCampaignInfo(campaignID)` returns nil. Quest associations alone must not create an empty metadata table.
 - [x] Without Campaign rows and condition inputs, `GetState(campaignID)` returns `Enum.CampaignState.Invalid`. Quest completion alone must not imply Complete or InProgress.
 
+- [x] Retail and Forever: `GetCampaignChapterInfo`, `GetCurrentChapterID`, and `GetFailureReason` project supplied chapter metadata, current chapter associations, and stalled-campaign reasons respectively. Unknown records return nil. INFERRED from both profiles' `WarCampaignDocumentation.lua:20,80,95` and Retail `Blizzard_ObjectAPI/Mainline/CampaignChapter.lua:3–5` and `Campaign.lua:25–48`.
+
 ## How it works
 
 - [C API boundary](../wiki/index.md)
@@ -28,7 +30,7 @@
 ## Known gaps (current cycle)
 
 - [ ] No Campaign metadata catalog exists. Populated metadata and all eight fields remain unmodeled.
-- [ ] No current-chapter selector, completion-condition evaluator, or stalled-condition evaluator exists. State for present Campaign rows is unmodeled.
+- [ ] No native current-chapter selector, completion-condition evaluator, or stalled-condition evaluator exists. State for present Campaign rows is unmodeled.
 - [ ] The chapter-ID input does not encode whether its Campaign row exists separately from its chapter relation list.
 
 

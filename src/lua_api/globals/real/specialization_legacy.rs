@@ -53,6 +53,7 @@ const LEGACY_SPECIALIZATION_GLOBALS: &[(&str, RustLuaFn)] = &[
     ),
     ("GetLFGStringFromEnum", get_lfg_string_from_enum),
     ("SetSpecialization", set_specialization),
+    ("AreTalentsLocked", are_talents_locked),
 ];
 
 pub(crate) fn register_legacy_specialization_globals(state: &mut LuaState) -> LuaResult<()> {
@@ -84,6 +85,14 @@ fn get_specialization_info_for_spec_id(state: &mut LuaState) -> LuaResult<u32> {
     };
     push_class_specialization_info(state, spec);
     Ok(9)
+}
+
+// INFERRED: preserve the legacy publication; the talent-edit permission is the
+// modeled source shared with C_ClassTalents.CanEditTalents.
+fn are_talents_locked(state: &mut LuaState) -> LuaResult<u32> {
+    let locked = !borrow_state(state)?.talents.can_change_talents;
+    state.push(Val::Bool(locked));
+    Ok(1)
 }
 
 fn get_num_spec_groups(state: &mut LuaState) -> LuaResult<u32> {

@@ -7,10 +7,7 @@ AntiAliasingSupported # not-yet
 ArchaeologyGetIconInfo # not-yet
 ArchaeologyMapUpdateAll # not-yet
 ArcheologyGetVisibleBlobID # not-yet
-AreTalentsLocked # not-yet: temporary Lua workaround
 AutoChooseCurrentGraphicsSetting # not-yet
-AutoEquipCursorItem # not-yet
-AutoStoreGuildBankItem # not-yet
 BNCheckBattleTagInviteToGuildMember # not-yet
 BNCheckBattleTagInviteToUnit # not-yet
 BNGetFOFInfo # not-yet
@@ -56,9 +53,6 @@ C_Bank.AutoDepositItemsIntoBank # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
 C_BattleNet.BNCheckBattleTagInviteToRecentAlly # not-yet
 C_BattleNet.GetGameAccountInfoByID # not-yet
-C_CampaignInfo.GetCampaignChapterInfo # not-yet
-C_CampaignInfo.GetCurrentChapterID # not-yet
-C_CampaignInfo.GetFailureReason # not-yet
 C_CatalogShop.BulkPurchaseProducts # not-yet
 C_CatalogShop.BulkRefundDecors # not-yet
 C_CatalogShop.FindBestCurrencyProductForNeededAmount # not-yet: temporary Lua workaround
@@ -949,7 +943,6 @@ C_MountJournal.GetDisplayedMountInfoExtra # not-yet
 C_MountJournal.Pickup # not-yet
 C_MythicPlus.GetRewardLevelFromKeystoneLevel # not-yet
 C_MythicPlus.GetSeasonBestMythicRatingFromThisExpansion # not-yet
-C_PaperDollInfo.CanAutoEquipCursorItem # not-yet
 C_PaperDollInfo.GetInspectAzeriteItemEmpoweredChoices # not-yet
 C_PaperDollInfo.GetInspectRatedBGBlitzData # not-yet
 C_PaperDollInfo.GetInspectRatedBGData # not-yet

@@ -40,6 +40,14 @@ fn register_bank_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
 /// (money: `Blizzard_GuildBankUI.lua:204`, `MoneyFrame.lua:164`). The pinned
 /// `Blizzard_APIDocumentationGenerated` trees document none of them.
 pub fn register_guild_bank_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
+    // Retail Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua:709.
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        LuaApiMut::register_function(
+            lua,
+            "AutoStoreGuildBankItem",
+            crate::lua_api::globals::real::guild_bank_withdrawal::auto_store_guild_bank_item,
+        )?;
+    }
     for (name, function) in GUILD_BANK_GLOBALS {
         LuaApiMut::register_function(lua, name, *function)?;
     }

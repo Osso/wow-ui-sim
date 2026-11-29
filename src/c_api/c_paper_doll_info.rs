@@ -14,10 +14,35 @@ const HIGH_LEVEL_ARMOR_FORMULA_MIN_LEVEL: f64 = 60.0;
 
 pub(crate) fn register_c_paper_doll_info_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_PaperDollInfo")?;
+    register_stats(state, ns)?;
+    register_inventory_queries(state, ns)?;
+    register_cursor_queries(state, ns)
+}
+
+fn register_stats(
+    state: &mut LuaState,
+    ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         table_set_rust_fn_static(state, ns, "GetMinItemLevel", get_min_item_level)?;
     }
     table_set_rust_fn_static(state, ns, "GetArmorEffectiveness", get_armor_effectiveness)?;
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "GetArmorEffectivenessAgainstTarget",
+        get_armor_effectiveness_against_target,
+    )?;
+    table_set_rust_fn_static(state, ns, "GetStaggerPercentage", get_stagger_percentage)?;
+    #[cfg(not(feature = "client-wrath"))]
+    table_set_rust_fn_static(state, ns, "OffhandHasWeapon", offhand_has_weapon)?;
+    table_set_rust_fn_static(state, ns, "GetInspectGuildInfo", get_inspect_guild_info)
+}
+
+fn register_inventory_queries(
+    state: &mut LuaState,
+    ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
     if cfg!(any(
         feature = "retail-12-1-0",
         feature = "client-wowforever"
@@ -33,28 +58,9 @@ pub(crate) fn register_c_paper_doll_info_surface(state: &mut LuaState) -> LuaRes
     table_set_rust_fn_static(
         state,
         ns,
-        "GetArmorEffectivenessAgainstTarget",
-        get_armor_effectiveness_against_target,
-    )?;
-    table_set_rust_fn_static(state, ns, "GetStaggerPercentage", get_stagger_percentage)?;
-    #[cfg(not(feature = "client-wrath"))]
-    table_set_rust_fn_static(state, ns, "OffhandHasWeapon", offhand_has_weapon)?;
-    table_set_rust_fn_static(
-        state,
-        ns,
         "IsInventorySlotEnabled",
         is_inventory_slot_enabled,
     )?;
-    table_set_rust_fn_static(state, ns, "GetInspectGuildInfo", get_inspect_guild_info)?;
-    // Retail PaperDollInfoDocumentation.lua:20.
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-        table_set_rust_fn_static(
-            state,
-            ns,
-            "CanCursorCanGoInSlot",
-            crate::c_api::item_spell::cursor_slot_compatibility::can_cursor_go_in_slot,
-        )?;
-    }
     #[cfg(feature = "temporary-enchant-cancel")]
     table_set_rust_fn_static(
         state,
@@ -62,6 +68,32 @@ pub(crate) fn register_c_paper_doll_info_surface(state: &mut LuaState) -> LuaRes
         "CancelTemporaryEnchantment",
         cancel_temporary_enchantment,
     )?;
+    Ok(())
+}
+
+fn register_cursor_queries(
+    state: &mut LuaState,
+    ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    // Retail PaperDollInfoDocumentation.lua:11; Forever:20.
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        table_set_rust_fn_static(
+            state,
+            ns,
+            "CanAutoEquipCursorItem",
+            crate::c_api::item_spell::cursor_slot_compatibility::can_auto_equip_cursor_item,
+        )?;
+    }
+    // Retail PaperDollInfoDocumentation.lua:20.
+    if ACTIVE == ClientProfile::Retail {
+        table_set_rust_fn_static(
+            state,
+            ns,
+            "CanCursorCanGoInSlot",
+            crate::c_api::item_spell::cursor_slot_compatibility::can_cursor_go_in_slot,
+        )?;
+    }
     Ok(())
 }
 

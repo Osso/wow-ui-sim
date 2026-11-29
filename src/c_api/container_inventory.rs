@@ -197,6 +197,18 @@ pub(crate) fn equip_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+pub(crate) fn auto_equip_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
+    let Some(slot) = crate::c_api::item_spell::cursor_slot_compatibility::auto_equip_slot(state)?
+    else {
+        return Ok(0);
+    };
+    let next = equip_held_item(&mut *borrow_state_mut(state)?, slot);
+    if let Some(next) = next {
+        apply_cursor(state, next)?;
+    }
+    Ok(0)
+}
+
 // Existing EquipCursorItem swap operation, also used by PickupInventoryItem
 // when a cursor item is held (Camelot PaperDollFrame's auto-equip path).
 // Returns the resulting cursor, or None when no item is held.
