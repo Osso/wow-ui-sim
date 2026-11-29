@@ -38,6 +38,7 @@ pub struct StartupInputs {
     pub purchased_bank_tabs: HashMap<i32, Vec<BankTabData>>,
     pub bank_access: HashMap<i32, bank_access::BankAccess>,
     pub match_complete: bool,
+    pub pvp_season_end_elapsed: Option<f64>,
     pub target_spell_id: Option<i32>,
     pub external_event: Option<ExternalEvent>,
     pub group_buff_alerts: Vec<GroupBuffAlert>,

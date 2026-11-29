@@ -107,8 +107,30 @@ pub(crate) fn register_mythic_plus_surface(state: &mut LuaState) -> LuaResult<()
             "GetCurrentDisplaySeasonID",
             get_current_display_season_id,
         )?;
+        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+            table_set_rust_fn_static(
+                state,
+                seasons,
+                "GetTimeUntilCurrentPVPSeasonEnd",
+                pvp_season_remaining,
+            )?;
+        }
     }
     Ok(())
+}
+
+// Forever 70707 SeasonInfoDocumentation.lua:29–37. Camelot PVPRankFrame.lua:80–87
+// explicitly handles zero when the server season end is unknown.
+fn pvp_season_remaining(state: &mut LuaState) -> LuaResult<u32> {
+    let host = borrow_state(state)?;
+    let elapsed = host.clock_elapsed().as_secs_f64();
+    let remaining = host
+        .forever_startup
+        .pvp_season_end_elapsed
+        .map_or(0.0, |end| (end - elapsed).max(0.0));
+    drop(host);
+    state.push(Val::Num(remaining));
+    Ok(1)
 }
 
 fn uses_display_seasons() -> bool {

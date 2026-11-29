@@ -804,3 +804,40 @@ const SKILLS_PANEL_SCENARIO: &str = r#"
         assert(detail.RankBar.Text:GetText() == expected[2])
     end
 "#;
+
+#[cfg(feature = "client-wowforever")]
+fn pvp_rank_fixture(level: i32, earned: i32) -> wow_ui_sim::c_api::c_major_factions::MajorFactionData {
+    use wow_ui_sim::c_api::c_major_factions::{MajorFactionData, ProgressionCaps};
+    MajorFactionData {
+        faction_id: 2800,
+        renown_level: level,
+        renown_reputation_earned: earned,
+        renown_level_threshold: 1000,
+        max_level: 5,
+        progression: Some(ProgressionCaps {
+            previous_week_max: 3,
+            current_week_max: 4,
+            week_number: 2,
+            total_reputation_by_level: (0..=5).map(|n| (n, n * 1000)).collect(),
+        }),
+        ..Default::default()
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_pvp_rank_panel_displays_changed_progress() {
+    let env = load_forever_game_ui();
+    env.state().borrow_mut().major_factions.insert(2800, pvp_rank_fixture(1, 300));
+    crate::common::panel_fixtures::clear_recorded_lua_errors(&env);
+    env.exec("ToggleCharacter('PVPRankFrame'); assert(PVPRankFrame:IsVisible())").unwrap();
+    for (rank, points) in [(1, 300), (2, 700)] {
+        env.state().borrow_mut().major_factions.insert(2800, pvp_rank_fixture(rank, points));
+        env.exec("A_Admin.FireEvent('UPDATE_FACTION')").unwrap();
+        let visible: (String, String) = env.eval("return PVPRankFrame.MainInfoFrame.RankProgressBarDisplay.NextRewardLevel.LevelLabel:GetText(), PVPRankFrame.MainInfoFrame.CurrentRankProgressField:GetText()").unwrap();
+        assert_eq!(visible.0, rank.to_string());
+        let expected: String = env.eval(&format!("return string.format(PVP_RANK_CURRENT_PROGRESS, {points}, 1000)")).unwrap();
+        assert_eq!(visible.1, expected);
+    }
+    assert!(env.state().borrow().lua_errors.is_empty(), "{:?}", env.state().borrow().lua_errors);
+}

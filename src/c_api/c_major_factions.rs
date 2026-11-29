@@ -15,6 +15,10 @@
 
 mod data;
 pub use data::{MajorFactionData, RenownHighlightInfo};
+#[cfg(feature = "client-wowforever")]
+mod progression;
+#[cfg(feature = "client-wowforever")]
+pub use data::ProgressionCaps;
 mod renown_admin;
 mod renown_rewards;
 pub(crate) use renown_admin::register_admin as register_renown_admin;
@@ -51,6 +55,8 @@ pub(crate) fn register_c_major_factions_surface(state: &mut LuaState) -> LuaResu
             get_major_faction_renown_info,
         )?;
     }
+    #[cfg(feature = "client-wowforever")]
+    progression::register(state, ns)?;
     table_set_rust_fn_static(state, ns, "GetMajorFactionData", get_major_faction_data)?;
     table_set_rust_fn_static(state, ns, "GetRenownLevels", get_renown_levels)?;
     table_set_rust_fn_static(

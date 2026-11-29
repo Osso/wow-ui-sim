@@ -738,8 +738,6 @@ C_LoreText.RequestLoreTextForCampaignID # not-yet
 C_Macro.SetMacroExecuteLineCallback # not-yet
 C_Mail.GetCraftingOrderMailInfo # not-yet
 C_Mail.IsCommandPending # not-yet
-C_MajorFactions.GetMajorFactionProgressionInfo # not-yet
-C_MajorFactions.GetTotalReputationForRenownLevel # not-yet
 C_MajorFactions.IsWeeklyRenownCapped # not-yet
 C_Map.GetAreaInfo # not-yet: temporary Lua workaround
 C_Map.GetMapDisplayInfo # not-yet
@@ -1011,7 +1009,6 @@ C_ScrappingMachineUI.RemoveCurrentScrappingItem # not-yet
 C_ScrappingMachineUI.RemoveItemToScrap # not-yet
 C_ScrappingMachineUI.ScrapItems # not-yet
 C_SeasonInfo.GetCurrentDisplaySeasonExpansion # not-yet
-C_SeasonInfo.GetTimeUntilCurrentPVPSeasonEnd # not-yet
 C_Secrets.CanCompareUnitTokens # not-yet
 C_Secrets.GetPowerTypeSecrecy # not-yet
 C_Secrets.GetSpellCastSecrecy # not-yet
