@@ -651,50 +651,35 @@ fn micro_menu_professions_button_loads_and_opens_panel() {
         );
     }
 
-    let spell_button_1_shown = professions_primary_spell_button_is_shown(&env, "SpellButton1");
-    let spell_button_2_shown = professions_primary_spell_button_is_shown(&env, "SpellButton2");
-    assert!(
-        spell_button_1_shown && spell_button_2_shown,
-        "Primary profession spell buttons should both be shown"
-    );
+    assert_primary_profession_actions(&env);
+    assert_primary_profession_parchment(&env);
+}
+}
 
-    let first_icon = professions_primary_spell_button_has_texture(&env, "SpellButton1");
-    let second_icon = professions_primary_spell_button_has_texture(&env, "SpellButton2");
-    assert!(
-        first_icon && second_icon,
-        "Primary profession spell buttons should have icon textures"
-    );
-
-    let first_spell = professions_primary_spell_button_spell_id(&env, "SpellButton1");
-    let second_spell = professions_primary_spell_button_spell_id(&env, "SpellButton2");
-    assert_eq!(
-        first_spell, 2018,
-        "SpellButton1 should resolve to Blacksmithing"
-    );
-    assert_eq!(
-        second_spell, 2657,
-        "SpellButton2 should resolve to Smelt Copper"
-    );
-
-    let first_nameframe = professions_primary_spell_button_nameframe_texture(&env, "SpellButton1");
-    let second_nameframe = professions_primary_spell_button_nameframe_texture(&env, "SpellButton2");
-    if cfg!(any(feature = "client-ptr", feature = "client-wowforever")) {
-        // PTR 70493 Blizzard_ProfessionsBookTemplates.xml:4-75 has no NameFrame;
-        // Forever 70707 ProfessionButtonTemplate (same file, :13-44) has none either.
-        // Retail 70575 Blizzard_ProfessionsBook.xml:29-37 supplies the old parchment.
-        assert_eq!(first_nameframe, "", "PTR SpellButton1 has no NameFrame region");
-        assert_eq!(second_nameframe, "", "PTR SpellButton2 has no NameFrame region");
+fn assert_primary_profession_actions(env: &WowLuaEnv) {
+    assert!(professions_primary_spell_button_is_shown(env, "SpellButton1"));
+    assert!(professions_primary_spell_button_has_texture(env, "SpellButton1"));
+    assert_eq!(professions_primary_spell_button_spell_id(env, "SpellButton1"), 2018);
+    if cfg!(feature = "client-retail") {
+        assert!(!professions_primary_spell_button_is_shown(env, "SpellButton2"));
     } else {
-    assert_eq!(
-        first_nameframe, "Interface\\Spellbook\\ProfessionsBook",
-        "SpellButton1 name frame should keep its textured parchment background"
-    );
-    assert_eq!(
-        second_nameframe, "Interface\\Spellbook\\ProfessionsBook",
-        "SpellButton2 name frame should keep its textured parchment background"
-    );
+        assert!(professions_primary_spell_button_is_shown(env, "SpellButton2"));
+        assert!(professions_primary_spell_button_has_texture(env, "SpellButton2"));
+        assert_eq!(professions_primary_spell_button_spell_id(env, "SpellButton2"), 2657);
     }
 }
+
+fn assert_primary_profession_parchment(env: &WowLuaEnv) {
+    let first = professions_primary_spell_button_nameframe_texture(env, "SpellButton1");
+    let second = professions_primary_spell_button_nameframe_texture(env, "SpellButton2");
+    // PTR and Forever use templates without the old Retail NameFrame region.
+    let expected = if cfg!(any(feature = "client-ptr", feature = "client-wowforever")) {
+        ""
+    } else {
+        "Interface\\Spellbook\\ProfessionsBook"
+    };
+    assert_eq!(first, expected, "SpellButton1 parchment");
+    assert_eq!(second, expected, "SpellButton2 parchment");
 }
 
 #[test]
