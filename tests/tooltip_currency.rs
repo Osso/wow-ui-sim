@@ -5,14 +5,7 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
-#[test]
-fn c_tooltip_info_currency_getters_expose_seeded_currency_lines() {
-    let env = env();
-    let watched = if ACTIVE == ClientProfile::WowForever { "Darkmoon Prize Ticket" } else { "Valorstones" };
-    env.exec(&format!("ExpectedWatchedName={watched:?}")).unwrap();
-    let result: String = env
-        .eval(
-            r#"
+const CURRENCY_TOOLTIP_ROWS: &str = r#"
             local byId = C_TooltipInfo.GetCurrencyByID(2245)
             local watched = C_TooltipInfo.GetCurrencyToken(1)
 
@@ -37,7 +30,16 @@ fn c_tooltip_info_currency_getters_expose_seeded_currency_lines() {
             end
 
             return "ok"
-            "#,
+            "#;
+
+#[test]
+fn c_tooltip_info_currency_getters_expose_seeded_currency_lines() {
+    let env = env();
+    let watched = if ACTIVE == ClientProfile::WowForever { "Darkmoon Prize Ticket" } else { "Valorstones" };
+    env.exec(&format!("ExpectedWatchedName={watched:?}")).unwrap();
+    let result: String = env
+        .eval(
+            CURRENCY_TOOLTIP_ROWS,
         )
         .unwrap();
 
@@ -46,20 +48,25 @@ fn c_tooltip_info_currency_getters_expose_seeded_currency_lines() {
         "Currency tooltip getters should expose seeded currency tooltip data"
     );
     if ACTIVE == ClientProfile::Retail {
-        // R84 §Q4: the traced GetCurrencyByID producer does not publish a top-level quantity.
-        let quantity_absent: bool = env
-            .eval("return C_TooltipInfo.GetCurrencyByID(2245).quantity == nil")
-            .unwrap();
-        assert!(
-            quantity_absent,
-            "R84 §Q4: top-level quantity must be absent"
-        );
-        let override_quantity_absent: bool = env
-            .eval("return C_TooltipInfo.GetCurrencyByID(2245, 99).quantity == nil")
-            .unwrap();
-        assert!(
-            override_quantity_absent,
-            "R84 §Q4: supplied amount must not become a top-level quantity"
-        );
+        assert_quantity_is_absent(&env);
     }
+}
+
+
+fn assert_quantity_is_absent(env: &WowLuaEnv) {
+    // R84 §Q4: the traced GetCurrencyByID producer does not publish a top-level quantity.
+    let quantity_absent: bool = env
+        .eval("return C_TooltipInfo.GetCurrencyByID(2245).quantity == nil")
+        .unwrap();
+    assert!(
+        quantity_absent,
+        "R84 §Q4: top-level quantity must be absent"
+    );
+    let override_quantity_absent: bool = env
+        .eval("return C_TooltipInfo.GetCurrencyByID(2245, 99).quantity == nil")
+        .unwrap();
+    assert!(
+        override_quantity_absent,
+        "R84 §Q4: supplied amount must not become a top-level quantity"
+    );
 }

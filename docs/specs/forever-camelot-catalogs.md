@@ -12,7 +12,7 @@ Forever 1.60.1.70707 uses the Camelot-specific trait, class, challenge, renown a
 
 - [x] The original Camelot currency list and bag tracker use the 70707 visible currency categories, names, icon IDs and authored Westfall balances; hidden currencies are not list rows.
 - [x] The original Vanilla-style group finder uses the 70707 activity/category/group identities and inclusive suggested level ranges. At level 20 it displays Dungeons, Quests & Zones, Battlegrounds and Custom; raids require level 60.
-- [x] Selecting Copper Chain Pants (2662) and Rough Sharpening Stone (2660) in the original crafting page completes the spell and item load callbacks and displays the correct output name and icon.
+- [x] Selecting Copper Chain Pants (2662) and Rough Sharpening Stone (2660) in the original crafting page completes the spell and item load callbacks and displays the correct output name and icon, and positions the favorite control inside the crafting pane.
 
 ## How it works
 

@@ -148,16 +148,7 @@ pub fn seeded_currency_info_map()
         .collect::<std::collections::HashMap<_, _>>();
 
     if cfg!(feature = "client-wowforever") {
-        // The shared metadata remains for explicit non-scenario compatibility
-        // queries, but must not appear as discovered Camelot currencies.
-        for info in currencies.values_mut() {
-            info.discovered = false;
-        }
-        for (id, row) in FOREVER_CURRENCY_TYPES {
-            let mut info = currency_type_to_info(*id, row);
-            info.discovered = false;
-            currencies.insert(*id, info);
-        }
+        overlay_forever_metadata(&mut currencies);
     }
 
     for entry in currency_list().iter().filter(|c| !c.is_header) {
@@ -165,6 +156,21 @@ pub fn seeded_currency_info_map()
     }
 
     currencies
+}
+
+fn overlay_forever_metadata(
+    currencies: &mut std::collections::HashMap<i32, crate::lua_api::state::CurrencyInfo>,
+) {
+    // The shared metadata remains for explicit non-scenario compatibility
+    // queries, but must not appear as discovered Camelot currencies.
+    for info in currencies.values_mut() {
+        info.discovered = false;
+    }
+    for (id, row) in FOREVER_CURRENCY_TYPES {
+        let mut info = currency_type_to_info(*id, row);
+        info.discovered = false;
+        currencies.insert(*id, info);
+    }
 }
 
 // See data/db2/wowforever-1.60.1.70707/currency-catalog-provenance.json.

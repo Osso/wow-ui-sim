@@ -307,6 +307,9 @@ fn forever_crafting_selection_displays_two_recipe_outputs() {
             assert(output.icon == recipe[4] and output.hyperlink:find(recipe[3],1,true))
             assert(form.OutputText:GetText() and form.OutputText:GetText():find(recipe[3],1,true))
             assert(form.OutputIcon.Icon:GetTexture() == recipe[4])
+            assert(form.FavoriteButton:IsVisible())
+            assert(form.FavoriteButton:GetLeft() >= page:GetLeft())
+            assert(form.FavoriteButton:GetRight() <= page:GetRight())
         end
     "#).unwrap();
 }

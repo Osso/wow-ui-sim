@@ -257,14 +257,7 @@ fn get_filtered_search_results_mirrors_get_search_results() {
     assert_eq!(result, "ok", "GetFilteredSearchResults: {result}");
 }
 
-#[test]
-fn search_result_info_has_full_blizzard_schema() {
-    let env = env();
-    // Retail GroupFinder/Mainline/LFGList.lua:2817 searches before reading results.
-    env.exec("C_LFGList.Search(2)").unwrap();
-    let result: String = env
-        .eval(
-            r#"
+const SEARCH_RESULT_FULL_SCHEMA: &str = r#"
             local info = C_LFGList.GetSearchResultInfo(1)
             if type(info.activityIDs) ~= "table" or info.activityIDs[1] ~= ExpectedActivity then
                 return "activityIDs=" .. tostring(info.activityIDs and info.activityIDs[1])
@@ -288,7 +281,16 @@ fn search_result_info_has_full_blizzard_schema() {
                 return "leaderFactionGroup=" .. type(info.leaderFactionGroup)
             end
             return "ok"
-            "#,
+            "#;
+
+#[test]
+fn search_result_info_has_full_blizzard_schema() {
+    let env = env();
+    // Retail GroupFinder/Mainline/LFGList.lua:2817 searches before reading results.
+    env.exec("C_LFGList.Search(2)").unwrap();
+    let result: String = env
+        .eval(
+            SEARCH_RESULT_FULL_SCHEMA,
         )
         .unwrap();
     assert_eq!(result, "ok", "schema: {result}");

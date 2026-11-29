@@ -241,13 +241,7 @@ fn get_currency_info_reflects_sim_state_mutation() {
     assert_eq!(quality, 4);
 }
 
-fn assert_currency_membership_preserved(env: &WowLuaEnv) {
-    if cfg!(feature = "client-wowforever") {
-        assert_forever_currency_membership_preserved(env);
-        return;
-    }
-    env.eval::<()>(
-        r#"
+const SHARED_CURRENCY_MEMBERSHIP: &str = r#"
         assert(C_CurrencyInfo.GetCurrencyListSize() == 19)
         local header = C_CurrencyInfo.GetCurrencyListInfo(1)
         assert(header.currencyTypesID == 0)
@@ -277,7 +271,15 @@ fn assert_currency_membership_preserved(env: &WowLuaEnv) {
         for _, index in ipairs({0, 4}) do
             assert(select('#', C_CurrencyInfo.GetBackpackCurrencyInfo(index)) == 0)
         end
-        "#,
+        "#;
+
+fn assert_currency_membership_preserved(env: &WowLuaEnv) {
+    if cfg!(feature = "client-wowforever") {
+        assert_forever_currency_membership_preserved(env);
+        return;
+    }
+    env.eval::<()>(
+        SHARED_CURRENCY_MEMBERSHIP,
     )
     .unwrap();
 }
@@ -308,6 +310,17 @@ fn assert_forever_currency_membership_preserved(env: &WowLuaEnv) {
     "#).unwrap();
 }
 
+fn update_watched_currency(env: &WowLuaEnv, row: (&str, i32, i32, u32, i32)) {
+    let mut state = env.state().borrow_mut();
+    let info = state.currency_info.get_mut(&FIRST_WATCHED_ID).unwrap();
+    let (name, quantity, max_quantity, icon, quality) = row;
+    info.name = name.into();
+    info.quantity = quantity;
+    info.max_quantity = max_quantity;
+    info.icon_file_id = icon;
+    info.quality = quality;
+}
+
 #[test]
 fn get_currency_list_info_reflects_successive_existing_currency_updates() {
     let env = env();
@@ -315,15 +328,7 @@ fn get_currency_list_info_reflects_successive_existing_currency_updates() {
         ("Updated watched currency", 73, 250, 134400, 4),
         ("Revised watched currency", 0, 0, 134401, 0),
     ] {
-        {
-            let mut state = env.state().borrow_mut();
-            let info = state.currency_info.get_mut(&FIRST_WATCHED_ID).unwrap();
-            info.name = name.into();
-            info.quantity = quantity;
-            info.max_quantity = max_quantity;
-            info.icon_file_id = icon;
-            info.quality = quality;
-        }
+        update_watched_currency(&env, (name, quantity, max_quantity, icon, quality));
         let actual = query_watched_list_display(&env);
         assert_eq!(actual, (name.into(), quantity, max_quantity, i64::from(icon), quality));
         assert_currency_membership_preserved(&env);
@@ -364,25 +369,7 @@ fn query_watched_list_display(env: &WowLuaEnv) -> (String, i32, i32, i64, i32) {
     .unwrap()
 }
 
-#[test]
-fn get_backpack_currency_info_reflects_successive_existing_currency_updates() {
-    let env = env();
-    for (name, quantity, max_quantity, icon, quality) in [
-        ("Updated watched currency", 73, 250, 134400, 4),
-        ("Revised watched currency", 0, 0, 134401, 0),
-    ] {
-        {
-            let mut state = env.state().borrow_mut();
-            let info = state.currency_info.get_mut(&FIRST_WATCHED_ID).unwrap();
-            info.name = name.into();
-            info.quantity = quantity;
-            info.max_quantity = max_quantity;
-            info.icon_file_id = icon;
-            info.quality = quality;
-        }
-        let actual: (String, i32, i64, i32, i32) = env
-            .eval(
-                r#"
+const WATCHED_BACKPACK_PROJECTION: &str = r#"
                 local watched = C_CurrencyInfo.GetBackpackCurrencyInfo(1)
                 assert(watched.currencyTypesID == FirstWatchedID)
                 assert(watched.maxQuantity == nil and watched.quality == nil)
@@ -398,7 +385,19 @@ fn get_backpack_currency_info_reflects_successive_existing_currency_updates() {
                 assert(watched.iconFileID == detail.iconFileID)
                 return watched.name, watched.quantity, watched.iconFileID,
                        detail.maxQuantity, detail.quality
-                "#,
+                "#;
+
+#[test]
+fn get_backpack_currency_info_reflects_successive_existing_currency_updates() {
+    let env = env();
+    for (name, quantity, max_quantity, icon, quality) in [
+        ("Updated watched currency", 73, 250, 134400, 4),
+        ("Revised watched currency", 0, 0, 134401, 0),
+    ] {
+        update_watched_currency(&env, (name, quantity, max_quantity, icon, quality));
+        let actual: (String, i32, i64, i32, i32) = env
+            .eval(
+                WATCHED_BACKPACK_PROJECTION,
             )
             .unwrap();
         assert_eq!(

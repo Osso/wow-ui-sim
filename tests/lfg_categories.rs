@@ -3,9 +3,9 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     let fixture = if cfg!(feature = "client-wowforever") {
-        "ExpectedRaidCategory=114; ExpectedDungeon1=799; ExpectedDungeon2=797; ExpectedGroup=285; ExpectedGroupName='Dungeons'; ExpectedDungeonName='Deadmines'; ExpectedRaid=839; ExpectedRaidSize=40; ExpectedCrossFaction=false"
+        "ExpectedRaidCategory=114; ExpectedDungeon1=799; ExpectedDungeon2=797; ExpectedGroup=285; ExpectedGroupName='Dungeons'; ExpectedDungeonName='Deadmines'; ExpectedRaid=839; ExpectedRaidSize=40; ExpectedCrossFaction=false; ExpectedMythicPlus=false"
     } else {
-        "ExpectedRaidCategory=3; ExpectedDungeon1=1195; ExpectedDungeon2=1188; ExpectedGroup=295; ExpectedGroupName='The War Within Mythic+'; ExpectedDungeonName='Mists of Tirna Scithe (M+)'; ExpectedRaid=1296; ExpectedRaidSize=20; ExpectedCrossFaction=true"
+        "ExpectedRaidCategory=3; ExpectedDungeon1=1195; ExpectedDungeon2=1188; ExpectedGroup=295; ExpectedGroupName='The War Within Mythic+'; ExpectedDungeonName='Mists of Tirna Scithe (M+)'; ExpectedRaid=1296; ExpectedRaidSize=20; ExpectedCrossFaction=true; ExpectedMythicPlus=true"
     };
     env.exec(fixture).unwrap();
     env
@@ -220,7 +220,7 @@ fn get_activity_info_table_for_seeded_activities() {
             if info.maxPlayers ~= 5 then return "max=" .. tostring(info.maxPlayers) end
             if info.fullName ~= ExpectedDungeonName then return "name=" .. tostring(info.fullName) end
             if info.categoryID ~= 2 then return "cat=" .. tostring(info.categoryID) end
-            if info.isMythicPlusActivity ~= ExpectedCrossFaction then return "mplus=" .. tostring(info.isMythicPlusActivity) end
+            if info.isMythicPlusActivity ~= ExpectedMythicPlus then return "mplus=" .. tostring(info.isMythicPlusActivity) end
             local info2 = C_LFGList.GetActivityInfoTable(ExpectedRaid)
             if info2.maxPlayers ~= ExpectedRaidSize then return "raid_max=" .. tostring(info2.maxPlayers) end
             return "ok"
