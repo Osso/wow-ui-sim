@@ -14,6 +14,14 @@ The legacy panels and class tree were initially fed Retail-shaped records. The 7
 
 **INFERRED (authored scenario):** Level-20 Uther is in Westfall (verified AreaTable ID 40 and UiMap ID 1436); the two quest IDs 12 and 9 exist in QuestV2. Quest descriptions, objectives and levels are authored. Equipped IDs and attributes are taken from Item and ItemSparse exports. The Retail fixture is unchanged. The default map and its parents use exact `UiMapXMapArt`, `UiMapArt`, `UiMapArtStyleLayer`, and `UiMapArtTile` rows: 1436→2165, 1415→2140, 947→2141. Native completion/visibility rules and exact currency entitlement remain separate gaps.
 
+## Currency, group finder and recipe rows
+
+**VERIFIED (70707 CSV bytes):** CurrencyTypes has nine rows, four in the Hidden category (142). The five visible rows are Darkmoon Prize Ticket, Honor Points, Rank Points, Tarnished Undermine Real, and Merchant’s Favor. **INFERRED scenario:** 3 Faire tickets and 2 Merchant’s Favor are watched; no PvP or dungeon earnings. Other shared metadata remains available for explicit non-scenario queries, but is not discovered or watched by default. The original Camelot TokenUI reads `GetCurrencyListInfo` and `GetBackpackCurrencyInfo`.
+
+**VERIFIED (70707 CSV bytes):** GroupFinderActivity has 109 records, GroupFinderCategory has five, and six nonzero GroupFinderActivityGrp IDs are referenced. Deadmines (799) has a suggested range 17–26; Scholomance (797) has 58–60. LFGDungeons uses a separate ID space and has no suggested-level columns. **INFERRED:** use the activity's MinLevel and MaxLevelSuggestion in the existing group-finder query; the original Vanilla-style consumer applies both limits. Example search listings refer to the exact activity IDs. Legacy LFD queue catalog is not changed by this listing-specific work.
+
+**VERIFIED (70707 CSV bytes and baseline CLI probe):** recipe 2660 creates item 2862, icon 135248, and recipe 2662 creates item 2852, icon 134583. Both schematic and output-item APIs already returned these values. Each `C_Spell.GetSpellName` returned nil, and the original `ProfessionsRecipeLoaderMixin:Load` waits for a successful `SPELL_DATA_LOAD_RESULT` callback before refreshing the output. The pinned SpellName, SpellMisc and SpellEffect rows supply the missing spell metadata; no form Lua or output API changes are needed.
+
 ## Catalog migration regressions
 
 **VERIFIED (simulator):** Shared tests formerly relied on Retail map, achievement, specialization, and quest records. The profile-selected startup stream also includes the Camelot group-finder LoD bootstrap. The regression fixes keep the 70707 catalog and Westfall defaults intact: test scenarios explicitly supply old authored quest observations, and the simulator's multi-quest NPC command supplies its own dialog state. Map exploration uses the 70707 WorldMapOverlay and WorldMapOverlayTile rows rather than Retail geometry.
@@ -31,6 +39,9 @@ The legacy panels and class tree were initially fed Retail-shaped records. The 7
 - [Challenge provenance](../../../data/db2/wowforever-1.60.1.70707/legacy-achievements-provenance.json)
 - [Legacy Track provenance](../../../data/db2/wowforever-1.60.1.70707/legacy-track-provenance.json)
 - [Default map art provenance](../../../data/db2/wowforever-1.60.1.70707/default-map-art-provenance.json)
+- [Currency catalog provenance](../../../data/db2/wowforever-1.60.1.70707/currency-catalog-provenance.json)
+- [LFG catalog provenance](../../../data/db2/wowforever-1.60.1.70707/lfg-catalog-provenance.json)
+- [Crafting output provenance](../../../data/db2/wowforever-1.60.1.70707/crafting-output-provenance.json)
 - [Westfall scenario provenance](../../../data/db2/wowforever-1.60.1.70707/westfall-scenario-provenance.json)
 
 ## See Also

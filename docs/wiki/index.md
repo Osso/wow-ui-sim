@@ -12,7 +12,7 @@
 
 ## [2026-11-29] investigation | Forever Camelot catalogs
 
-[Forever Camelot catalog isolation](investigations/forever-camelot-catalogs.md) records exact 70707 trait, specialization, challenge, reward, item and default-map data, inferred progression and Westfall scenario policy, and the shared-test migration and verified talent-icon cache recovery.
+[Forever Camelot catalog isolation](investigations/forever-camelot-catalogs.md) records exact 70707 trait, specialization, challenge, reward, item, default-map, currency, LFG and recipe spell data, inferred progression and Westfall scenario policy, and the shared-test migration and verified talent-icon cache recovery.
 
 ## [2026-11-29] investigation | Bag title occlusion and Edit Mode grid
 
