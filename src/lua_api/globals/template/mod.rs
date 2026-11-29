@@ -64,21 +64,19 @@ pub fn repair_direct_child_parent_keys(state: &mut LuaState, parent_id: u64) -> 
         };
         let parent_name = parent.name.as_deref();
 
-        parent
+        // Later XML declarations override inherited children with the same key.
+        // Resolve those duplicates before comparing against the current map.
+        let keys = parent
             .children
             .iter()
             .filter_map(|child_id| {
                 let child = sim.widgets.get(*child_id)?;
-                let key = child.parent_key.clone().or_else(|| {
-                    infer_parent_key_from_child_name(
-                        parent_name,
-                        child.name.as_deref(),
-                        child.widget_type,
-                    )
-                });
-                let key = key?;
-                (parent.children_keys.get(&key) != Some(child_id)).then(|| (key, *child_id))
+                let key = direct_child_key(parent, child)?;
+                Some((key, *child_id))
             })
+            .collect::<std::collections::BTreeMap<_, _>>();
+        keys.into_iter()
+            .filter(|(key, child_id)| parent.children_keys.get(key) != Some(child_id))
             .collect::<Vec<_>>()
     };
 
@@ -87,6 +85,16 @@ pub fn repair_direct_child_parent_keys(state: &mut LuaState, parent_id: u64) -> 
     }
 
     Ok(())
+}
+
+fn direct_child_key(parent: &crate::widget::Frame, child: &crate::widget::Frame) -> Option<String> {
+    child.parent_key.clone().or_else(|| {
+        infer_parent_key_from_child_name(
+            parent.name.as_deref(),
+            child.name.as_deref(),
+            child.widget_type,
+        )
+    })
 }
 
 pub fn repair_transparent_wrapper_parent_key_aliases(
