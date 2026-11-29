@@ -93,8 +93,10 @@ fn shipped_midnight_raid_finder_uses_level_90_entries() {
                 assert(not RaidFinderFrame.NoRaidsCover:IsShown(),
                     "Midnight level cap should expose raid wings")
                 RaidFinderQueueFrame_SetRaid(GetBestRFChoice())
-                assert(RaidFinderQueueFrame.raid == 3373,
-                    "first current Raid Finder wing must be selected")
+                local selection = RaidFinderQueueFrame.SelectionDropdown
+                assert(selection:GetText() == "The Unbinding of Kith'ix")
+                RaidFinderQueueFrame_SetRaid(3316)
+                assert(selection:GetText() == 'The Soulcoilers')
             "#).unwrap();
         },
     );

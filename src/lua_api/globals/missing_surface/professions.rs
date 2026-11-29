@@ -475,7 +475,9 @@ fn profession_spell_count(name: &str) -> i32 {
                 skill_line
                     .spells
                     .iter()
-                    .take_while(|entry| !entry.is_passive)
+                    .take_while(|entry| {
+                        spellbook_data::profession_skill_line_for_spell(entry.spell_id).is_some()
+                    })
                     .count() as i32
             } else {
                 skill_line.spells.len() as i32
