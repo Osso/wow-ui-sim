@@ -300,3 +300,47 @@ fn challenges_tab_uses_season_not_running_instance() {
         }
     });
 }
+
+const ACHIEVEMENT_PROGRESS_CASE: &str = r#"
+    local retail = LE_EXPANSION_LEVEL_CURRENT == LE_EXPANSION_MIDNIGHT
+    local first, second = 6, 776
+    local firstCategory, secondCategory = 92, 97
+    local firstTotal, secondTotal, total = 6, 2, 12
+    if retail then
+        first, second = 116, 503
+        firstCategory, secondCategory = 169, 96
+        firstTotal, secondTotal, total = 1, 1, 15
+    end
+    local function progress(cid)
+        for i = 1, 12 do
+            local frame = _G['AchievementFrameSummaryCategoriesCategory'..i]
+            if frame:IsShown() and frame:GetID() == cid then return frame.Text:GetText() end
+        end
+    end
+    local function check(id, firstCount, secondCount, expectedDate)
+        ToggleAchievementFrame(false)
+        AchievementFrameSummary_Update()
+        local row = AchievementFrameSummaryAchievements.buttons[1]
+        assert(row:IsVisible() and row.id == id, 'missing earned summary row')
+        assert(row.DateCompleted:GetText() == expectedDate)
+        assert(AchievementFrame.Header.Points:GetText() == '10')
+        assert(AchievementFrameSummaryCategoriesStatusBarText:GetText() == '1/'..total)
+        assert(progress(firstCategory) == firstCount..'/'..firstTotal)
+        assert(progress(secondCategory) == secondCount..'/'..secondTotal)
+        ToggleAchievementFrame(false)
+    end
+    A_Admin.SetAchievementEarned(first, true)
+    check(first, 1, 0, FormatShortDate(7, 3, 2026))
+    A_Admin.SetAchievementEarned(first, false)
+    A_Admin.SetAchievementEarned(second, true)
+    check(second, 0, 1, FormatShortDate(7, 3, 2026))
+"#;
+
+#[test]
+fn achievement_summary_progress_matches_completed_records() {
+    use wow_ui_sim::c_api::c_calendar::CivilDateTime;
+    with_blizzard_addon_startup_shape(&["Blizzard_AchievementUI"], &[], |env, _| {
+        env.state().borrow_mut().calendar_now = CivilDateTime { year: 2026, month: 3, day: 7, hour: 12, minute: 0 };
+        env.exec(ACHIEVEMENT_PROGRESS_CASE).unwrap();
+    });
+}
