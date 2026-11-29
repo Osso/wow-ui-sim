@@ -1,7 +1,12 @@
 use super::*;
 
+mod forever;
+
 pub(in crate::lua_api::state) fn default_lfg_category_info()
 -> std::collections::HashMap<i32, LfgCategoryInfo> {
+    if cfg!(feature = "client-wowforever") {
+        return forever::category_info();
+    }
     let cat = |name: &str, order: i32, allow_cross_faction: bool| -> LfgCategoryInfo {
         LfgCategoryInfo {
             name: name.into(),
@@ -23,6 +28,9 @@ pub(in crate::lua_api::state) fn default_lfg_category_info()
 }
 
 pub(in crate::lua_api::state) fn default_lfg_activity_groups() -> Vec<LfgActivityGroupInfo> {
+    if cfg!(feature = "client-wowforever") {
+        return forever::groups();
+    }
     vec![
         lfg_activity_group(295, 2, "The War Within Mythic+", 1, LFG_FILTER_PVE),
         lfg_activity_group(296, 2, "The War Within Heroic Dungeons", 2, LFG_FILTER_PVE),
@@ -64,6 +72,7 @@ impl From<LfgActivitySeed> for LfgActivityInfo {
             full_name: seed.full_name.into(),
             short_name: seed.short_name.into(),
             min_level: seed.min_level,
+            max_level_suggestion: 0,
             max_players: seed.max_players,
             item_level: 0,
             filters: seed.filters,
@@ -94,6 +103,9 @@ fn lfg_activity_group(
 }
 
 pub(in crate::lua_api::state) fn default_lfg_activities() -> Vec<LfgActivityInfo> {
+    if cfg!(feature = "client-wowforever") {
+        return forever::activities();
+    }
     mythic_plus_activity_seeds()
         .into_iter()
         .chain(raid_activity_seeds())

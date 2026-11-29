@@ -1,7 +1,14 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().unwrap()
+    let env = WowLuaEnv::new().unwrap();
+    let fixture = if cfg!(feature = "client-wowforever") {
+        "ExpectedActivity=799; ExpectedListing='Deadmines chill run'"
+    } else {
+        "ExpectedActivity=1195; ExpectedListing='+15 Mists chill run'"
+    };
+    env.exec(fixture).unwrap();
+    env
 }
 
 #[test]
@@ -71,11 +78,11 @@ fn get_search_result_info_returns_table() {
             r#"
             local info = C_LFGList.GetSearchResultInfo(1)
             if type(info) ~= "table" then return "type=" .. type(info) end
-            if info.name ~= "+15 Mists chill run" then return "name=" .. tostring(info.name) end
+            if info.name ~= ExpectedListing then return "name=" .. tostring(info.name) end
             if info.leaderName ~= "Thrallx" then return "leader=" .. tostring(info.leaderName) end
             if info.numMembers ~= 3 then return "num=" .. tostring(info.numMembers) end
             if info.maxMembers ~= 5 then return "max=" .. tostring(info.maxMembers) end
-            if info.activityID ~= 1195 then return "activity=" .. tostring(info.activityID) end
+            if info.activityID ~= ExpectedActivity then return "activity=" .. tostring(info.activityID) end
             return "ok"
             "#,
         )
@@ -156,9 +163,9 @@ fn get_activity_info_table() {
     let result: String = env
         .eval(
             r#"
-            local info = C_LFGList.GetActivityInfoTable(1195)
+            local info = C_LFGList.GetActivityInfoTable(ExpectedActivity)
             if type(info) ~= "table" then return "type=" .. type(info) end
-            if info.activityID ~= 1195 then return "id=" .. tostring(info.activityID) end
+            if info.activityID ~= ExpectedActivity then return "id=" .. tostring(info.activityID) end
             if info.maxPlayers ~= 5 then return "max=" .. tostring(info.maxPlayers) end
             return "ok"
             "#,
@@ -176,7 +183,7 @@ fn admin_add_premade_listing() {
         .eval(
             r#"
             local before = select(1, C_LFGList.GetSearchResults())
-            A_Admin.AddPremadeListing("Test Group", "Testing", 1195, 2, 5)
+            A_Admin.AddPremadeListing("Test Group", "Testing", ExpectedActivity, 2, 5)
             assert(select(1, C_LFGList.GetSearchResults()) == before)
             C_LFGList.Search(2)
             local after = select(1, C_LFGList.GetSearchResults())
@@ -250,16 +257,9 @@ fn get_filtered_search_results_mirrors_get_search_results() {
     assert_eq!(result, "ok", "GetFilteredSearchResults: {result}");
 }
 
-#[test]
-fn search_result_info_has_full_blizzard_schema() {
-    let env = env();
-    // Retail GroupFinder/Mainline/LFGList.lua:2817 searches before reading results.
-    env.exec("C_LFGList.Search(2)").unwrap();
-    let result: String = env
-        .eval(
-            r#"
+const SEARCH_RESULT_FULL_SCHEMA: &str = r#"
             local info = C_LFGList.GetSearchResultInfo(1)
-            if type(info.activityIDs) ~= "table" or info.activityIDs[1] ~= 1195 then
+            if type(info.activityIDs) ~= "table" or info.activityIDs[1] ~= ExpectedActivity then
                 return "activityIDs=" .. tostring(info.activityIDs and info.activityIDs[1])
             end
             if type(info.voiceChat) ~= "string" then
@@ -281,7 +281,16 @@ fn search_result_info_has_full_blizzard_schema() {
                 return "leaderFactionGroup=" .. type(info.leaderFactionGroup)
             end
             return "ok"
-            "#,
+            "#;
+
+#[test]
+fn search_result_info_has_full_blizzard_schema() {
+    let env = env();
+    // Retail GroupFinder/Mainline/LFGList.lua:2817 searches before reading results.
+    env.exec("C_LFGList.Search(2)").unwrap();
+    let result: String = env
+        .eval(
+            SEARCH_RESULT_FULL_SCHEMA,
         )
         .unwrap();
     assert_eq!(result, "ok", "schema: {result}");

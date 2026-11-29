@@ -1,0 +1,54 @@
+{
+  "build": "1.60.1.70707",
+  "sources": {
+    "SpellName": {
+      "url": "https://wago.tools/db2/SpellName/csv?build=1.60.1.70707",
+      "sha256": "f716ca649c3716d33a814decbaa9ce9a1f78e5dd39463760c8731b34eaf48a14",
+      "subset": "CraftingSpellName.csv",
+      "subset_sha256": "bcd52f311b8077516c8f5ad3af61322ceb44d4d20a7cb1b7c32f4c0ba7b2b7ab"
+    },
+    "Spell": {
+      "url": "https://wago.tools/db2/Spell/csv?build=1.60.1.70707",
+      "sha256": "b3a1c2a2e7129a78063f6f81dba6c209526aa6ffd78e2f585877eaf05bac9da0",
+      "subset": "CraftingSpell.csv",
+      "subset_sha256": "c0d6fccab25a5d8faf28ac78ae955f5f378e0677c07ec2e2443971c1643ea3fd"
+    },
+    "SpellMisc": {
+      "url": "https://wago.tools/db2/SpellMisc/csv?build=1.60.1.70707",
+      "sha256": "927c6f565353e8922d429899c58e56a12b3a1c1d159acccdc0c7681e407344e5",
+      "subset": "CraftingSpellMisc.csv",
+      "subset_sha256": "6c3a60fd68283e76399630cdcd563d58abc28f032a3772f519aa76139cefb12d"
+    },
+    "SpellEffect": {
+      "url": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.70707",
+      "sha256": "119652fb66750946d5956592a7144a2159b08839498fc998d3789844141c7eec",
+      "subset": "CraftingSpellEffect.csv",
+      "subset_sha256": "e42193260c77a315d4fad08d27563e37c2f0ee679b153f7a023b68ea0d85197e"
+    },
+    "SpellReagents": {
+      "url": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.70707",
+      "sha256": "47a239be7aca0043dea181311d86d0956edcea46c52d7491ee04140372b3846d",
+      "subset": "CraftingSpellReagents.csv",
+      "subset_sha256": "6e13f3431a285e1470163db687f71f2e8f783fd8ea45fe5208c2ec1b1863c494"
+    },
+    "SkillLineAbility": {
+      "url": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.70707",
+      "sha256": "9b95719f671226611e35dfb9d0e0e60003b68e0d861fe4fd18638799a3479ae7",
+      "subset": "CraftingSkillLineAbility.csv",
+      "subset_sha256": "664813564d3200ce7f2d3d0e33ebc2b2f2b9a19c9be95c6b8f1b5ff022b3b277"
+    },
+    "Item": {
+      "url": "https://wago.tools/db2/Item/csv?build=1.60.1.70707",
+      "sha256": "8b30348d54e54b6ee3ce4ff1ff46ac600f9b5c07290944330aa1d26045515539",
+      "subset": "CraftingItem.csv",
+      "subset_sha256": "ed7279594a4d138bf5808ccfcbe851963b83e8482afdb42479e0275c66c37651"
+    },
+    "ItemSparse": {
+      "url": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.70707",
+      "sha256": "618874efe2230345931ed7fd1937e42673f0b1135d2f3f9c1c9289be30512359",
+      "subset": "CraftingItemSparse.csv",
+      "subset_sha256": "60fd1a6393191522355f35d4e7982d42e8788fb021c53d9e666a149a8f7fd325"
+    }
+  },
+  "join": "VERIFIED: SkillLineAbility maps 2660 and 2662 to Blacksmithing (164). SpellEffect effect 24 creates 2862 and 2852, respectively (1 each), SpellReagents requires 2835 x1 and 2840 x4. Item icon rows confirm 135248 and 134583. Existing schematic/output API values match. SpellName, SpellMisc, Spell and SpellEffect supply the missing SpellInfo producers for the original loader."
+}

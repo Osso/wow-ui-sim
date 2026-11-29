@@ -5,22 +5,17 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
 
-#[test]
-fn c_tooltip_info_currency_getters_expose_seeded_currency_lines() {
-    let env = env();
-    let result: String = env
-        .eval(
-            r#"
-            local byId = C_TooltipInfo.GetCurrencyByID(2245)
+const CURRENCY_TOOLTIP_ROWS: &str = r#"
+            local byId = C_TooltipInfo.GetCurrencyByID(ExpectedWatchedID)
             local watched = C_TooltipInfo.GetCurrencyToken(1)
 
             if byId.type ~= Enum.TooltipDataType.Currency then
                 return "currency_type"
             end
-            if byId.id ~= 2245 then
+            if byId.id ~= ExpectedWatchedID then
                 return "currency_id"
             end
-            local currencyName = C_CurrencyInfo.GetCurrencyInfo(2245).name
+            local currencyName = C_CurrencyInfo.GetCurrencyInfo(ExpectedWatchedID).name
             if currencyName == nil or currencyName == "" or byId.lines[1].leftText ~= currencyName then
                 return "currency_name"
             end
@@ -30,12 +25,25 @@ fn c_tooltip_info_currency_getters_expose_seeded_currency_lines() {
                     return "fabricated_amount_line"
                 end
             end
-            if watched.lines[1].leftText ~= "Valorstones" then
+            if watched.lines[1].leftText ~= ExpectedWatchedName then
                 return "currency_token"
             end
 
             return "ok"
-            "#,
+            "#;
+
+#[test]
+fn c_tooltip_info_currency_getters_expose_seeded_currency_lines() {
+    let env = env();
+    let (id, watched) = if ACTIVE == ClientProfile::WowForever {
+        (515, "Darkmoon Prize Ticket")
+    } else {
+        (2245, "Valorstones")
+    };
+    env.exec(&format!("ExpectedWatchedID={id}; ExpectedWatchedName={watched:?}")).unwrap();
+    let result: String = env
+        .eval(
+            CURRENCY_TOOLTIP_ROWS,
         )
         .unwrap();
 
@@ -44,20 +52,25 @@ fn c_tooltip_info_currency_getters_expose_seeded_currency_lines() {
         "Currency tooltip getters should expose seeded currency tooltip data"
     );
     if ACTIVE == ClientProfile::Retail {
-        // R84 §Q4: the traced GetCurrencyByID producer does not publish a top-level quantity.
-        let quantity_absent: bool = env
-            .eval("return C_TooltipInfo.GetCurrencyByID(2245).quantity == nil")
-            .unwrap();
-        assert!(
-            quantity_absent,
-            "R84 §Q4: top-level quantity must be absent"
-        );
-        let override_quantity_absent: bool = env
-            .eval("return C_TooltipInfo.GetCurrencyByID(2245, 99).quantity == nil")
-            .unwrap();
-        assert!(
-            override_quantity_absent,
-            "R84 §Q4: supplied amount must not become a top-level quantity"
-        );
+        assert_quantity_is_absent(&env);
     }
+}
+
+
+fn assert_quantity_is_absent(env: &WowLuaEnv) {
+    // R84 §Q4: the traced GetCurrencyByID producer does not publish a top-level quantity.
+    let quantity_absent: bool = env
+        .eval("return C_TooltipInfo.GetCurrencyByID(2245).quantity == nil")
+        .unwrap();
+    assert!(
+        quantity_absent,
+        "R84 §Q4: top-level quantity must be absent"
+    );
+    let override_quantity_absent: bool = env
+        .eval("return C_TooltipInfo.GetCurrencyByID(2245, 99).quantity == nil")
+        .unwrap();
+    assert!(
+        override_quantity_absent,
+        "R84 §Q4: supplied amount must not become a top-level quantity"
+    );
 }

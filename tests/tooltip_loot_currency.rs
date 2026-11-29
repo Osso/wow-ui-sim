@@ -17,8 +17,11 @@ use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{BagItem, LootSlot};
 
+const LOOT_CURRENCY_ID: i32 = if cfg!(feature = "client-wowforever") { 515 } else { 2245 };
+
 fn loot_fixture() -> WowLuaEnv {
     let env = tooltip_full_env_helpers::setup_full_env();
+    env.exec(&format!("FixtureCurrencyID={LOOT_CURRENCY_ID}")).unwrap();
     env.state().borrow_mut().loot_slots = vec![
         LootSlot::Item(BagItem {
             owned_identity: None,
@@ -29,7 +32,7 @@ fn loot_fixture() -> WowLuaEnv {
             applied_transmog: None,
         }),
         LootSlot::Currency {
-            currency_id: 2245,
+            currency_id: LOOT_CURRENCY_ID,
             quantity: 42,
         },
     ];
@@ -42,11 +45,7 @@ fn loot_fixture() -> WowLuaEnv {
 /// slot to `GameTooltip:SetLootCurrency`, which the handler map at
 /// `Blizzard_SharedXMLGame/Tooltip/TooltipDataHandler.lua:557` maps to this
 /// getter.
-#[test]
-fn tooltip_loot_currency_original_hover_selects_the_currency_slot() {
-    let env = loot_fixture();
-    env.exec(
-        r#"
+const LOOT_CURRENCY_HOVER: &str = r#"
         assert(type(LootFrameItemElementMixin.OnEnter) == 'function', 'loot consumer missing')
         assert(type(LootFrameElementMixin.GetItemSlotType) == 'function', 'slot-type consumer missing')
         local button = CreateFrame('Button', nil, UIParent)
@@ -59,9 +58,15 @@ fn tooltip_loot_currency_original_hover_selects_the_currency_slot() {
         local data = GameTooltip:GetPrimaryTooltipData()
         assert(info and info.getterName == 'GetLootCurrency', 'original hover must select GetLootCurrency')
         assert(data and data.type == Enum.TooltipDataType.Currency, 'loot currency data type')
-        local currencyName = C_CurrencyInfo.GetCurrencyInfo(2245).name
+        local currencyName = C_CurrencyInfo.GetCurrencyInfo(FixtureCurrencyID).name
         assert(data and data.lines[1].leftText == currencyName and currencyName ~= '', 'loot currency name mismatch')
-        "#,
+        "#;
+
+#[test]
+fn tooltip_loot_currency_original_hover_selects_the_currency_slot() {
+    let env = loot_fixture();
+    env.exec(
+        LOOT_CURRENCY_HOVER,
     )
     .unwrap();
     if ACTIVE == ClientProfile::Retail {
@@ -81,24 +86,26 @@ fn tooltip_loot_currency_original_hover_selects_the_currency_slot() {
 /// loot-currency reader requires a non-zero kind, so each getter takes its miss
 /// arm on the other kind. `GetLootSlotType` reports the kind the original
 /// consumer checks.
-#[test]
-fn tooltip_loot_currency_and_item_are_mutually_exclusive_per_slot() {
-    let env = loot_fixture();
-    env.exec(
-        r#"
+const LOOT_CURRENCY_SLOT_EXCLUSIVITY: &str = r#"
         assert(GetLootSlotType(1) == Enum.LootSlotType.Item, 'item slot type')
         assert(GetLootSlotType(2) == Enum.LootSlotType.Currency, 'currency slot type')
         assert(select('#', C_TooltipInfo.GetLootItem(2)) == 0, 'GetLootItem must miss on a currency slot')
         assert(select('#', C_TooltipInfo.GetLootCurrency(1)) == 0, 'GetLootCurrency must miss on an item slot')
         local currency = C_TooltipInfo.GetLootCurrency(2)
         assert(currency and currency.type == Enum.TooltipDataType.Currency, 'currency identity type')
-        assert(currency and currency.id == 2245, 'currency identity id')
+        assert(currency and currency.id == FixtureCurrencyID, 'currency identity id')
         assert(currency and #currency.lines > 0, 'currency tooltip lines')
-        local currencyName = C_CurrencyInfo.GetCurrencyInfo(2245).name
+        local currencyName = C_CurrencyInfo.GetCurrencyInfo(FixtureCurrencyID).name
         assert(currency and currency.lines[1].leftText == currencyName and currencyName ~= '', 'currency name mismatch')
         local item = C_TooltipInfo.GetLootItem(1)
         assert(item and item.lines[1].leftText == 'Hearthstone', 'item slot still selects GetLootItem')
-        "#,
+        "#;
+
+#[test]
+fn tooltip_loot_currency_and_item_are_mutually_exclusive_per_slot() {
+    let env = loot_fixture();
+    env.exec(
+        LOOT_CURRENCY_SLOT_EXCLUSIVITY,
     )
     .unwrap();
 }

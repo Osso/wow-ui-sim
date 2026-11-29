@@ -64,7 +64,7 @@ const fn watched(mut c: CurrencyEntry) -> CurrencyEntry {
 }
 
 /// Static currency list (headers + entries).
-static CURRENCY_LIST: &[CurrencyEntry] = &[
+static SHARED_CURRENCY_LIST: &[CurrencyEntry] = &[
     header("The War Within"),
     watched(currency(2245, "Valorstones", 1847, 0, 5868905, 3)),
     currency(2806, "Weathered Harbinger Crest", 42, 90, 5868904, 2),
@@ -86,26 +86,48 @@ static CURRENCY_LIST: &[CurrencyEntry] = &[
     currency(1101, "Oil", 0, 0, 1391724, 0),
 ];
 
+// Exact Camelot rows and categories, 1.60.1.70707. The level-20 Westfall
+// scenario has a few Faire tickets and merchant favors; no PvP or dungeon earnings.
+static FOREVER_CURRENCY_LIST: &[CurrencyEntry] = &[
+    header("Miscellaneous"),
+    watched(currency(515, "Darkmoon Prize Ticket", 3, 0, 134481, 1)),
+    header("Player vs. Player"),
+    currency(1792, "Honor Points", 0, 25000, 0, 1),
+    currency(3468, "Rank Points", 0, 0, 2022762, 1),
+    header("Dungeon and Raid"),
+    currency(3469, "Tarnished Undermine Real", 0, 165, 133799, 2),
+    header("Professions & Tradeskills"),
+    watched(currency(3402, "Merchant's Favor", 2, 0, 135725, 2)),
+];
+
+fn currency_list() -> &'static [CurrencyEntry] {
+    if cfg!(feature = "client-wowforever") {
+        FOREVER_CURRENCY_LIST
+    } else {
+        SHARED_CURRENCY_LIST
+    }
+}
+
 /// Number of items in the currency list.
 pub fn currency_list_size() -> i32 {
-    CURRENCY_LIST.len() as i32
+    currency_list().len() as i32
 }
 
 /// Get a currency list entry by 1-based index.
 pub fn get_currency_list_entry(index: i32) -> Option<&'static CurrencyEntry> {
-    CURRENCY_LIST.get((index - 1) as usize)
+    currency_list().get((index - 1) as usize)
 }
 
 /// Get currency info by currency ID.
 pub fn get_currency_by_id(currency_id: i32) -> Option<&'static CurrencyEntry> {
-    CURRENCY_LIST
+    currency_list()
         .iter()
         .find(|c| !c.is_header && c.currency_id == currency_id)
 }
 
 /// Backpack (watched) currencies, returned as (index, entry) pairs.
 pub fn backpack_currencies() -> impl Iterator<Item = &'static CurrencyEntry> {
-    CURRENCY_LIST
+    currency_list()
         .iter()
         .filter(|c| c.is_show_in_backpack && !c.is_header)
 }
@@ -125,12 +147,143 @@ pub fn seeded_currency_info_map()
         })
         .collect::<std::collections::HashMap<_, _>>();
 
-    for entry in CURRENCY_LIST.iter().filter(|c| !c.is_header) {
+    if cfg!(feature = "client-wowforever") {
+        overlay_forever_metadata(&mut currencies);
+    }
+
+    for entry in currency_list().iter().filter(|c| !c.is_header) {
         overlay_currency_list_entry(&mut currencies, entry);
     }
 
     currencies
 }
+
+fn overlay_forever_metadata(
+    currencies: &mut std::collections::HashMap<i32, crate::lua_api::state::CurrencyInfo>,
+) {
+    // The shared metadata remains for explicit non-scenario compatibility
+    // queries, but must not appear as discovered Camelot currencies.
+    for info in currencies.values_mut() {
+        info.discovered = false;
+    }
+    for (id, row) in FOREVER_CURRENCY_TYPES {
+        let mut info = currency_type_to_info(*id, row);
+        info.discovered = false;
+        currencies.insert(*id, info);
+    }
+}
+
+// See data/db2/wowforever-1.60.1.70707/currency-catalog-provenance.json.
+static FOREVER_CURRENCY_TYPES: &[(i32, crate::currencies::CurrencyTypeInfo)] = &[
+    (
+        515,
+        crate::currencies::CurrencyTypeInfo {
+            name: "Darkmoon Prize Ticket",
+            description: "Awarded for winning games or doing favors at the Darkmoon Faire.",
+            icon_file_id: 134481,
+            max_quantity: 0,
+            max_weekly_quantity: 0,
+            quality: 1,
+            transfer_percentage: None,
+        },
+    ),
+    (
+        1792,
+        crate::currencies::CurrencyTypeInfo {
+            name: "Honor Points",
+            description: "Honor is gained by killing members of the opposite faction in PvP combat. You can use honor points to purchase special items.",
+            icon_file_id: 0,
+            max_quantity: 25000,
+            max_weekly_quantity: 0,
+            quality: 1,
+            transfer_percentage: None,
+        },
+    ),
+    (
+        3402,
+        crate::currencies::CurrencyTypeInfo {
+            name: "Merchant's Favor",
+            description: "Worth a considerable amount of gold and thus used as an interim currency among high-traffic merchant organizations. Members of the Durotar Supply and Logistics or Azeroth Commerce Authority would be willing to trade for this.",
+            icon_file_id: 135725,
+            max_quantity: 0,
+            max_weekly_quantity: 0,
+            quality: 2,
+            transfer_percentage: None,
+        },
+    ),
+    (
+        3468,
+        crate::currencies::CurrencyTypeInfo {
+            name: "Rank Points",
+            description: "Rank points are gained by completing tasks given in Gadgetzan or participating in battlegrounds. Rank points increase your PvP Rank which grants you access to purchase special items.",
+            icon_file_id: 2022762,
+            max_quantity: 0,
+            max_weekly_quantity: 0,
+            quality: 1,
+            transfer_percentage: None,
+        },
+    ),
+    (
+        3469,
+        crate::currencies::CurrencyTypeInfo {
+            name: "Tarnished Undermine Real",
+            description: "This currency is slowly being phased out of circulation, but it still enjoys a very favorable exchange rate at goblin towns throughout the Eastern Kingdoms and Kalimdor.",
+            icon_file_id: 133799,
+            max_quantity: 165,
+            max_weekly_quantity: 0,
+            quality: 2,
+            transfer_percentage: None,
+        },
+    ),
+    (
+        3473,
+        crate::currencies::CurrencyTypeInfo {
+            name: "Renown - PvP Rank",
+            description: "[DNT]",
+            icon_file_id: 0,
+            max_quantity: 14,
+            max_weekly_quantity: 0,
+            quality: 0,
+            transfer_percentage: None,
+        },
+    ),
+    (
+        3485,
+        crate::currencies::CurrencyTypeInfo {
+            name: "Renown - Legacy Rank",
+            description: "",
+            icon_file_id: 0,
+            max_quantity: 90,
+            max_weekly_quantity: 0,
+            quality: 0,
+            transfer_percentage: None,
+        },
+    ),
+    (
+        3498,
+        crate::currencies::CurrencyTypeInfo {
+            name: "[DNT] Class Talent Reset",
+            description: "[DNT] Tracks recent talent resets.",
+            icon_file_id: 0,
+            max_quantity: 10,
+            max_weekly_quantity: 0,
+            quality: 1,
+            transfer_percentage: None,
+        },
+    ),
+    (
+        3499,
+        crate::currencies::CurrencyTypeInfo {
+            name: "[DNT] Legacy Talent Reset",
+            description: "[DNT] Tracks recent legacy resets.",
+            icon_file_id: 0,
+            max_quantity: 10,
+            max_weekly_quantity: 0,
+            quality: 1,
+            transfer_percentage: None,
+        },
+    ),
+];
 
 fn currency_type_to_info(
     currency_id: i32,

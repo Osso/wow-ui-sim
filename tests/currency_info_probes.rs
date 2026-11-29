@@ -17,17 +17,21 @@ use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::CurrencyInfo;
 
+const FIRST_WATCHED_ID: i32 = if cfg!(feature = "client-wowforever") { 515 } else { 2245 };
+
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("Failed to create Lua environment")
+    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    env.exec(&format!("FirstWatchedID={FIRST_WATCHED_ID}")).unwrap();
+    env
 }
 
 #[test]
-fn get_currency_info_returns_seeded_valorstones_row() {
+fn get_currency_info_returns_seeded_first_watched_row() {
     let env = env();
     let (name, quantity, quality, icon, is_show_in_backpack): (String, i32, i32, i32, bool) = env
         .eval(
             r#"
-            local info = C_CurrencyInfo.GetCurrencyInfo(2245)
+            local info = C_CurrencyInfo.GetCurrencyInfo(FirstWatchedID)
             return info.name,
                    info.quantity,
                    info.quality,
@@ -36,11 +40,13 @@ fn get_currency_info_returns_seeded_valorstones_row() {
             "#,
         )
         .unwrap();
-    assert_eq!(name, "Valorstones");
-    assert_eq!(quantity, 1847);
-    assert_eq!(quality, 3);
-    assert_eq!(icon, 5868905);
-    assert!(is_show_in_backpack, "Valorstones is a backpack currency");
+    let expected = if cfg!(feature = "client-wowforever") {
+        ("Darkmoon Prize Ticket", 3, 1, 134481)
+    } else {
+        ("Valorstones", 1847, 3, 5868905)
+    };
+    assert_eq!((name.as_str(), quantity, quality, icon), expected);
+    assert!(is_show_in_backpack, "the first watched currency is in the backpack");
 }
 
 #[test]
@@ -178,7 +184,7 @@ fn get_basic_currency_info_returns_display_info_for_saved_instances_hover() {
     let (name, description, icon, quality, display, actual): (String, String, i32, i32, i32, i32) =
         env.eval(
             r#"
-            local info = C_CurrencyInfo.GetBasicCurrencyInfo(2245, 17)
+            local info = C_CurrencyInfo.GetBasicCurrencyInfo(FirstWatchedID, 17)
             return info.name,
                    info.description,
                    info.icon,
@@ -189,10 +195,9 @@ fn get_basic_currency_info_returns_display_info_for_saved_instances_hover() {
         )
         .unwrap();
 
-    assert_eq!(name, "Valorstones");
     assert!(!description.is_empty());
-    assert_eq!(icon, 5868905);
-    assert_eq!(quality, 3);
+    let expected = if cfg!(feature = "client-wowforever") { ("Darkmoon Prize Ticket", 134481, 1) } else { ("Valorstones", 5868905, 3) };
+    assert_eq!((name.as_str(), icon, quality), expected);
     assert_eq!(display, 17);
     assert_eq!(actual, 17);
 }
@@ -236,9 +241,7 @@ fn get_currency_info_reflects_sim_state_mutation() {
     assert_eq!(quality, 4);
 }
 
-fn assert_currency_membership_preserved(env: &WowLuaEnv) {
-    env.eval::<()>(
-        r#"
+const SHARED_CURRENCY_MEMBERSHIP: &str = r#"
         assert(C_CurrencyInfo.GetCurrencyListSize() == 19)
         local header = C_CurrencyInfo.GetCurrencyListInfo(1)
         assert(header.currencyTypesID == 0)
@@ -268,47 +271,84 @@ fn assert_currency_membership_preserved(env: &WowLuaEnv) {
         for _, index in ipairs({0, 4}) do
             assert(select('#', C_CurrencyInfo.GetBackpackCurrencyInfo(index)) == 0)
         end
-        "#,
+        "#;
+
+fn assert_currency_membership_preserved(env: &WowLuaEnv) {
+    if cfg!(feature = "client-wowforever") {
+        assert_forever_currency_membership_preserved(env);
+        return;
+    }
+    env.eval::<()>(
+        SHARED_CURRENCY_MEMBERSHIP,
     )
     .unwrap();
+}
+
+fn assert_forever_currency_membership_preserved(env: &WowLuaEnv) {
+    env.exec(r#"
+        local C = C_CurrencyInfo
+        assert(C.GetCurrencyListSize() == 9)
+        local header = C.GetCurrencyListInfo(1)
+        assert(header.currencyTypesID == 0 and header.name == 'Miscellaneous')
+        assert(header.quantity == 0 and header.maxQuantity == 0)
+        assert(header.iconFileID == 0 and header.quality == 0)
+        assert(header.isHeader and header.isHeaderExpanded and not header.isShowInBackpack)
+        local listed = C.GetCurrencyListInfo(9)
+        assert(listed.currencyTypesID == 3402 and listed.name == "Merchant's Favor")
+        assert(listed.quantity == 2 and listed.maxQuantity == 0)
+        assert(listed.iconFileID == 135725 and listed.quality == 2)
+        assert(not listed.isHeader and not listed.isHeaderExpanded and listed.isShowInBackpack)
+        local watched = C.GetBackpackCurrencyInfo(2)
+        assert(watched.currencyTypesID == 3402 and watched.name == "Merchant's Favor")
+        assert(watched.quantity == 2 and watched.iconFileID == 135725)
+        for _, index in ipairs({0,10}) do
+            assert(select('#',C.GetCurrencyListInfo(index)) == 1 and C.GetCurrencyListInfo(index) == nil)
+        end
+        for _, index in ipairs({0,3}) do
+            assert(select('#',C.GetBackpackCurrencyInfo(index)) == 0)
+        end
+    "#).unwrap();
+}
+
+fn update_watched_currency(env: &WowLuaEnv, row: (&str, i32, i32, u32, i32)) {
+    let mut state = env.state().borrow_mut();
+    let info = state.currency_info.get_mut(&FIRST_WATCHED_ID).unwrap();
+    let (name, quantity, max_quantity, icon, quality) = row;
+    info.name = name.into();
+    info.quantity = quantity;
+    info.max_quantity = max_quantity;
+    info.icon_file_id = icon;
+    info.quality = quality;
 }
 
 #[test]
 fn get_currency_list_info_reflects_successive_existing_currency_updates() {
     let env = env();
     for (name, quantity, max_quantity, icon, quality) in [
-        ("Updated Valorstones", 73, 250, 134400, 4),
-        ("Revised Valorstones", 0, 0, 134401, 0),
+        ("Updated watched currency", 73, 250, 134400, 4),
+        ("Revised watched currency", 0, 0, 134401, 0),
     ] {
-        {
-            let mut state = env.state().borrow_mut();
-            let info = state.currency_info.get_mut(&2245).unwrap();
-            info.name = name.into();
-            info.quantity = quantity;
-            info.max_quantity = max_quantity;
-            info.icon_file_id = icon;
-            info.quality = quality;
-        }
-        let actual = query_valorstones_list_display(&env);
+        update_watched_currency(&env, (name, quantity, max_quantity, icon, quality));
+        let actual = query_watched_list_display(&env);
         assert_eq!(actual, (name.into(), quantity, max_quantity, i64::from(icon), quality));
         assert_currency_membership_preserved(&env);
     }
 }
 
 // Forever's modeled list now includes the modern identity and weekly/transfer fields.
-const VALORSTONES_LIST_DISPLAY: &str = r#"
+const WATCHED_LIST_DISPLAY: &str = r#"
     local modern, expectedCount = ...
     local listed = C_CurrencyInfo.GetCurrencyListInfo(2)
-    assert(listed.currencyTypesID == 2245)
-    if modern then assert(listed.currencyID == 2245) end
+    assert(listed.currencyTypesID == FirstWatchedID)
+    if modern then assert(listed.currencyID == FirstWatchedID) end
     assert(listed.isHeader == false)
     assert(listed.isHeaderExpanded == false)
     assert(listed.isShowInBackpack == true)
     local fieldCount = 0
     for _ in pairs(listed) do fieldCount = fieldCount + 1 end
     assert(fieldCount == expectedCount, 'unexpected list field count: '..fieldCount)
-    local detail = C_CurrencyInfo.GetCurrencyInfo(2245)
-    assert(detail.currencyID == 2245)
+    local detail = C_CurrencyInfo.GetCurrencyInfo(FirstWatchedID)
+    assert(detail.currencyID == FirstWatchedID)
     assert(listed.name == detail.name)
     assert(listed.quantity == detail.quantity)
     assert(listed.maxQuantity == detail.maxQuantity)
@@ -317,53 +357,47 @@ const VALORSTONES_LIST_DISPLAY: &str = r#"
     return listed.name, listed.quantity, listed.maxQuantity, listed.iconFileID, listed.quality
 "#;
 
-fn query_valorstones_list_display(env: &WowLuaEnv) -> (String, i32, i32, i64, i32) {
+fn query_watched_list_display(env: &WowLuaEnv) -> (String, i32, i32, i64, i32) {
     let (modern, expected_count) = match ACTIVE {
         ClientProfile::Retail => (true, 13),
         ClientProfile::WowForever => (true, 20),
         _ => (false, 9),
     };
     env.eval(&format!(
-        "local query = function(...) {VALORSTONES_LIST_DISPLAY} end; return query({modern}, {expected_count})"
+        "local query = function(...) {WATCHED_LIST_DISPLAY} end; return query({modern}, {expected_count})"
     ))
     .unwrap()
 }
 
-#[test]
-fn get_backpack_currency_info_reflects_successive_existing_currency_updates() {
-    let env = env();
-    for (name, quantity, max_quantity, icon, quality) in [
-        ("Updated Valorstones", 73, 250, 134400, 4),
-        ("Revised Valorstones", 0, 0, 134401, 0),
-    ] {
-        {
-            let mut state = env.state().borrow_mut();
-            let info = state.currency_info.get_mut(&2245).unwrap();
-            info.name = name.into();
-            info.quantity = quantity;
-            info.max_quantity = max_quantity;
-            info.icon_file_id = icon;
-            info.quality = quality;
-        }
-        let actual: (String, i32, i64, i32, i32) = env
-            .eval(
-                r#"
+const WATCHED_BACKPACK_PROJECTION: &str = r#"
                 local watched = C_CurrencyInfo.GetBackpackCurrencyInfo(1)
-                assert(watched.currencyTypesID == 2245)
+                assert(watched.currencyTypesID == FirstWatchedID)
                 assert(watched.maxQuantity == nil and watched.quality == nil)
                 assert(watched.isHeader == nil and watched.isHeaderExpanded == nil)
                 assert(watched.isShowInBackpack == nil and watched.currencyID == nil)
                 local fieldCount = 0
                 for _ in pairs(watched) do fieldCount = fieldCount + 1 end
                 assert(fieldCount == 4)
-                local detail = C_CurrencyInfo.GetCurrencyInfo(2245)
-                assert(detail.currencyID == 2245)
+                local detail = C_CurrencyInfo.GetCurrencyInfo(FirstWatchedID)
+                assert(detail.currencyID == FirstWatchedID)
                 assert(watched.name == detail.name)
                 assert(watched.quantity == detail.quantity)
                 assert(watched.iconFileID == detail.iconFileID)
                 return watched.name, watched.quantity, watched.iconFileID,
                        detail.maxQuantity, detail.quality
-                "#,
+                "#;
+
+#[test]
+fn get_backpack_currency_info_reflects_successive_existing_currency_updates() {
+    let env = env();
+    for (name, quantity, max_quantity, icon, quality) in [
+        ("Updated watched currency", 73, 250, 134400, 4),
+        ("Revised watched currency", 0, 0, 134401, 0),
+    ] {
+        update_watched_currency(&env, (name, quantity, max_quantity, icon, quality));
+        let actual: (String, i32, i64, i32, i32) = env
+            .eval(
+                WATCHED_BACKPACK_PROJECTION,
             )
             .unwrap();
         assert_eq!(
@@ -387,14 +421,14 @@ fn get_currency_list_info_returns_nil_when_existing_currency_row_is_removed() {
         env.state()
             .borrow_mut()
             .currency_info
-            .remove(&2245)
+            .remove(&FIRST_WATCHED_ID)
             .is_some()
     );
     env.eval::<()>(
         r#"
         assert(select('#', C_CurrencyInfo.GetCurrencyListInfo(2)) == 1)
         assert(C_CurrencyInfo.GetCurrencyListInfo(2) == nil)
-        assert(select('#', C_CurrencyInfo.GetCurrencyInfo(2245)) == 0)
+        assert(select('#', C_CurrencyInfo.GetCurrencyInfo(FirstWatchedID)) == 0)
         "#,
     )
     .unwrap();
@@ -408,14 +442,14 @@ fn get_backpack_currency_info_returns_nothing_when_existing_currency_row_is_remo
         env.state()
             .borrow_mut()
             .currency_info
-            .remove(&2245)
+            .remove(&FIRST_WATCHED_ID)
             .is_some()
     );
     env.eval::<()>(
         r#"
         assert(select('#', C_CurrencyInfo.GetBackpackCurrencyInfo(1)) == 0)
         assert(C_CurrencyInfo.GetBackpackCurrencyInfo(1) == nil)
-        assert(select('#', C_CurrencyInfo.GetCurrencyInfo(2245)) == 0)
+        assert(select('#', C_CurrencyInfo.GetCurrencyInfo(FirstWatchedID)) == 0)
         "#,
     )
     .unwrap();
@@ -428,14 +462,18 @@ fn get_currency_info_from_link_parses_currency_hyperlink() {
     let (name, qty): (String, i32) = env
         .eval(
             r#"
-            local link = "|cffa335ee|Hcurrency:2245:1847|h[Valorstones]|h|r"
+            local link = "|cffa335ee|Hcurrency:"..FirstWatchedID..":1847|h[Currency]|h|r"
             local info = C_CurrencyInfo.GetCurrencyInfoFromLink(link)
             return info.name, info.quantity
             "#,
         )
         .unwrap();
-    assert_eq!(name, "Valorstones");
-    assert_eq!(qty, 1847);
+    let expected = if cfg!(feature = "client-wowforever") {
+        ("Darkmoon Prize Ticket", 3)
+    } else {
+        ("Valorstones", 1847)
+    };
+    assert_eq!((name.as_str(), qty), expected);
 }
 
 #[test]
@@ -470,7 +508,7 @@ fn get_currency_container_info_returns_display_info_with_passed_quantity() {
     let (actual, display, name, icon, quality): (i32, i32, String, i32, i32) = env
         .eval(
             r#"
-            local info = C_CurrencyInfo.GetCurrencyContainerInfo(2245, 250)
+            local info = C_CurrencyInfo.GetCurrencyContainerInfo(FirstWatchedID, 250)
             return info.actualAmount,
                    info.displayAmount,
                    info.name,
@@ -481,9 +519,8 @@ fn get_currency_container_info_returns_display_info_with_passed_quantity() {
         .unwrap();
     assert_eq!(actual, 250);
     assert_eq!(display, 250);
-    assert_eq!(name, "Valorstones");
-    assert_eq!(icon, 5868905);
-    assert_eq!(quality, 3);
+    let expected = if cfg!(feature = "client-wowforever") { ("Darkmoon Prize Ticket", 134481, 1) } else { ("Valorstones", 5868905, 3) };
+    assert_eq!((name.as_str(), icon, quality), expected);
 }
 
 #[test]

@@ -224,16 +224,16 @@ fn forever_set_quest_log_currency_publishes_a_currency_line() {
     {
         let mut state = env.state().borrow_mut();
         state.selected_quest_log_id = Some(quest_id as u32);
-        state.currency_tooltip_inputs.insert(2245, xp_inputs(true));
+        state.currency_tooltip_inputs.insert(515, xp_inputs(true));
         state
             .quest_currency_tooltip_results
-            .insert((quest_id, "reward".to_owned(), 0), (2245, 999));
+            .insert((quest_id, "reward".to_owned(), 0), (515, 999));
     }
     env.exec(
         r#"
         GameTooltip:SetQuestLogCurrency('reward', 1)
         local data = GameTooltip:GetPrimaryTooltipData()
-        local currencyName = C_CurrencyInfo.GetCurrencyInfo(2245).name
+        local currencyName = C_CurrencyInfo.GetCurrencyInfo(515).name
         assert(data and #data.lines > 0, 'Forever quest currency must publish tooltip lines')
         assert(data.lines[1].leftText == currencyName, 'Forever quest tooltip must expose the currency name')
         "#,
@@ -248,6 +248,8 @@ fn quest_currency_env() -> Option<WowLuaEnv> {
         _ => None,
     }
 }
+
+const QUEST_REWARD_CURRENCY_ID: i32 = if cfg!(feature = "client-wowforever") { 515 } else { 2245 };
 
 fn seed_active_quest_currency_reward(env: &WowLuaEnv) -> i32 {
     use wow_ui_sim::c_api::quest_readiness::QuestDialogPhase;
@@ -269,14 +271,14 @@ fn seed_active_quest_currency_reward(env: &WowLuaEnv) -> i32 {
     sim.quest_log_entries.entries[0]
         .currency_rewards
         .push(QuestRewardCurrency {
-            currency_id: 2245,
+            currency_id: QUEST_REWARD_CURRENCY_ID,
             name: "Supplied quest tokens".into(),
             texture: "Interface\\Icons\\INV_Misc_Coin_01".into(),
             total_reward_amount: 9,
             base_reward_amount: None,
         });
     sim.quest_currency_tooltip_results
-        .insert((quest_id, "reward".into(), 0), (2245, 9));
+        .insert((quest_id, "reward".into(), 0), (QUEST_REWARD_CURRENCY_ID, 9));
     quest_id
 }
 
@@ -286,6 +288,7 @@ fn quest_info_currency_reward_shows_supplied_tooltip() {
         return;
     };
     seed_active_quest_currency_reward(&env);
+    env.exec(&format!("FixtureCurrencyID={QUEST_REWARD_CURRENCY_ID}")).unwrap();
     env.exec(
         r#"
         QuestInfoFrame.questLog = false
@@ -296,8 +299,8 @@ fn quest_info_currency_reward_shows_supplied_tooltip() {
         local info = GameTooltip:GetPrimaryTooltipInfo()
         local data = GameTooltip:GetPrimaryTooltipData()
         assert(info and info.getterName == 'GetQuestCurrency', 'NPC quest reward must use GetQuestCurrency')
-        assert(data and data.type == Enum.TooltipDataType.Currency and data.id == 2245, 'quest currency tooltip identity')
-        assert(data.lines[1].leftText == C_CurrencyInfo.GetCurrencyInfo(2245).name, 'quest reward tooltip title')
+        assert(data and data.type == Enum.TooltipDataType.Currency and data.id == FixtureCurrencyID, 'quest currency tooltip identity')
+        assert(data.lines[1].leftText == C_CurrencyInfo.GetCurrencyInfo(FixtureCurrencyID).name, 'quest reward tooltip title')
         "#,
     )
     .unwrap();

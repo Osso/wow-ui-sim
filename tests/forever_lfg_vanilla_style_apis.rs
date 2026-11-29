@@ -66,12 +66,42 @@ fn group_finder_toggle_follows_supplied_style() {
 }
 
 #[test]
-fn listing_category_buttons_fit_the_original_category_view() {
+fn listing_categories_and_level_brackets_follow_camelot_activity_rows() {
     let env = common::forever_game_env();
     env.exec(r#"
+        SetCVar('disableSuggestedLevelActivityFilter', false)
         ToggleGroupFinderFrame()
         local view = LFGListingFrame.CategoryView
         assert(view:IsVisible())
+        local function visibleAt(level)
+            A_Admin.SetPlayerLevel(level)
+            LFGListingCategorySelection_UpdateCategoryButtons(view)
+            local visible = {}
+            for _, button in ipairs(view.CategoryButtons) do
+                if button:IsVisible() then visible[button.categoryID] = button.Label:GetText() end
+            end
+            return visible
+        end
+        local low = visibleAt(20)
+        assert(low[2] == 'Dungeons' and low[116] == 'Quests & Zones')
+        assert(low[118] == 'Battlegrounds' and low[120] == 'Custom' and not low[114])
+        assert(tContains(LFGUtil_GetFilteredActivities(2), 799)) -- Deadmines
+        local high = visibleAt(60)
+        assert(high[2] == 'Dungeons' and high[114] == 'Raids')
+        assert(not tContains(LFGUtil_GetFilteredActivities(2), 799))
+        assert(tContains(LFGUtil_GetFilteredActivities(2), 797)) -- Scholomance
+    "#).unwrap();
+}
+
+#[test]
+fn listing_category_buttons_fit_the_original_category_view() {
+    let env = common::forever_game_env();
+    env.exec(r#"
+        A_Admin.SetPlayerLevel(20)
+        SetCVar('disableSuggestedLevelActivityFilter', false)
+        ToggleGroupFinderFrame()
+        local view = LFGListingFrame.CategoryView
+        assert(view:IsVisible(), "original category view is not visible")
         local seen, previousBottom = {}, nil
         for _, button in ipairs(view.CategoryButtons) do
             if button:IsVisible() then
@@ -85,7 +115,7 @@ fn listing_category_buttons_fit_the_original_category_view() {
                 previousBottom = button:GetBottom()
             end
         end
-        assert(seen.Arenas and seen.Battlegrounds)
+        assert(seen.Dungeons and seen.Battlegrounds, "level-20 categories not populated")
     "#).unwrap();
 }
 

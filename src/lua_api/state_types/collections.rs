@@ -187,6 +187,7 @@ pub struct LfgActivityInfo {
     pub full_name: String,
     pub short_name: String,
     pub min_level: i32,
+    pub max_level_suggestion: i32,
     pub max_players: i32,
     pub item_level: i32,
     pub filters: u32,

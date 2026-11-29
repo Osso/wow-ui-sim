@@ -610,7 +610,12 @@ fn heirloom_from_seed(seed: &HeirloomSeed) -> HeirloomData {
 }
 
 pub(super) fn default_premade_listings() -> Vec<PremadeListing> {
-    DEFAULT_PREMADE_LISTINGS
+    let seeds = if cfg!(feature = "client-wowforever") {
+        &FOREVER_PREMADE_LISTINGS
+    } else {
+        &DEFAULT_PREMADE_LISTINGS
+    };
+    seeds
         .iter()
         .enumerate()
         .map(premade_listing_from_seed)
@@ -738,6 +743,20 @@ const DEFAULT_PREMADE_LISTINGS: [PremadeListingSeed; 8] = [
         PLAYSTYLE_FUN_RELAXED,
         FACTION_ALLIANCE,
     ),
+];
+
+// INFERRED authored groups; activity IDs and sizes are from the Camelot
+// GroupFinderActivity catalog in defaults/lfg/forever.rs.
+#[rustfmt::skip]
+const FOREVER_PREMADE_LISTINGS: [PremadeListingSeed; 8] = [
+    premade_listing("Deadmines chill run", "Looking for two more", "Thrallx", 799, 1, 1, 1, 5, PLAYSTYLE_FUN_SERIOUS, FACTION_ALLIANCE),
+    premade_listing("Wailing Caverns run", "All welcome", "Jainavx", 796, 0, 1, 1, 5, PLAYSTYLE_FUN_RELAXED, FACTION_ALLIANCE),
+    premade_listing("Molten Core fresh", "Bring supplies", "Anduin", 839, 2, 3, 7, 40, PLAYSTYLE_FUN_SERIOUS, FACTION_ALLIANCE),
+    premade_listing("Zul'Gurub learn", "Learning run, patient", "Sylvanas", 836, 2, 2, 4, 20, PLAYSTYLE_LEARNING, FACTION_HORDE),
+    premade_listing("Westfall quests", "Finish the local quests", "Khadgar", 854, 0, 0, 2, 4, PLAYSTYLE_FUN_RELAXED, FACTION_ALLIANCE),
+    premade_listing("Warsong Gulch", "Level 20–29", "Garrosh", 920, 0, 0, 1, 10, PLAYSTYLE_FUN_RELAXED, FACTION_HORDE),
+    premade_listing("Arathi Basin", "Casual battleground", "Velen", 926, 1, 2, 4, 15, PLAYSTYLE_FUN_RELAXED, FACTION_ALLIANCE),
+    premade_listing("Duskwood quests", "Questing together", "Malfurion", 855, 0, 0, 3, 4, PLAYSTYLE_FUN_RELAXED, FACTION_ALLIANCE),
 ];
 
 const fn premade_listing(
