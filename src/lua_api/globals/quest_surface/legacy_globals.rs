@@ -440,10 +440,14 @@ pub fn get_quest_progress_bar_percent(state: &mut LuaState) -> LuaResult<u32> {
 /// UNKNOWN; applying the classic-family table there is an EMULATED default that
 /// only moves the displayed quest-difficulty color.
 pub(super) fn get_quest_green_range(state: &mut LuaState) -> LuaResult<u32> {
-    const QUEST_GREEN_RANGES: [u8; 20] =
-        [4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8];
     let level = borrow_state(state)?.player.level;
-    let band = (level.max(0) as usize / 5).min(QUEST_GREEN_RANGES.len() - 1);
-    state.push(Val::Num(f64::from(QUEST_GREEN_RANGES[band])));
+    state.push(Val::Num(f64::from(legacy_quest_green_range(level))));
     Ok(1)
+}
+
+pub(crate) fn legacy_quest_green_range(level: i32) -> u32 {
+    const QUEST_GREEN_RANGES: [u32; 20] =
+        [4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8];
+    let band = (level.max(0) as usize / 5).min(QUEST_GREEN_RANGES.len() - 1);
+    QUEST_GREEN_RANGES[band]
 }

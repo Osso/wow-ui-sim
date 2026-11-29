@@ -2308,22 +2308,12 @@ TurnOrActionStart # not-yet
 TurnOrActionStop # not-yet
 UnitBattlePetSpeciesID # not-yet
 UnitCanPetBattle # not-yet
-UnitChromieTimeID # not-yet
 UnitHasRelicSlot # not-yet
 UnitInAnyGroup # not-yet
-UnitInPartyShard # not-yet
-UnitIsMercenary # not-yet
-UnitIsPVPSanctuary # not-yet
 UnitIsSameServer # not-yet
-UnitNameplateShowsWidgetsOnly # not-yet
 UnitOwnerGUID # not-yet
 UnitPartialPower # not-yet
-UnitPvpClassification # not-yet
-UnitQuestTrivialLevelRange # not-yet
-UnitQuestTrivialLevelRangeScaling # not-yet
 UnitSelectionType # not-yet
-UnitShouldDisplayName # not-yet
-UnitWidgetSet # not-yet
 UnlearnSpecialization # not-yet
 UnmuteSoundFile # not-yet: temporary Lua workaround
 UpdateInventoryAlertStatus # not-yet

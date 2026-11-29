@@ -1594,21 +1594,13 @@ ToggleTris # not-yet
 UIReload # not-yet
 UnitBattlePetSpeciesID # not-yet
 UnitCanPetBattle # not-yet
-UnitChromieTimeID # not-yet
 UnitHasMouseoverHighlight # not-yet
 UnitInAnyGroup # not-yet
-UnitInPartyShard # not-yet
-UnitIsMercenary # not-yet
-UnitIsPVPSanctuary # not-yet
 UnitIsSameServer # not-yet
-UnitNameplateShowsWidgetsOnly # not-yet
 UnitOwnerGUID # not-yet
 UnitPartialPower # not-yet
-UnitPvpClassification # not-yet
 UnitSelectionType # not-yet
-UnitShouldDisplayName # not-yet
 UnitSpellTargetName # not-yet
-UnitWidgetSet # not-yet
 UpdateWindow # not-yet
 WorldLootObjectExists # not-yet: temporary Lua workaround
 secretunwrap # not-yet
