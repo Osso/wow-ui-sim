@@ -347,12 +347,46 @@ fn create_bank_tab_data(state: &mut LuaState, bank_type: i32, tab: &BankTabData)
 
 fn set_purchased_bank_tab_data(state: &mut LuaState) -> LuaResult<u32> {
     let bank_type = read_bank_type(stack_val(state, 1))?;
-    let tabs = parse_bank_tab_data(state, stack_val(state, 2))?;
-    borrow_state_mut(state)?
-        .forever_startup
+    let input = stack_val(state, 2);
+    let tabs = parse_bank_tab_data(state, input)?;
+    let capacities = parse_supplied_bank_bag_capacities(state, input, &tabs)?;
+    let mut sim = borrow_state_mut(state)?;
+    sim.sync_forever_character_bank_bags(bank_type, &tabs, &capacities);
+    sim.forever_startup
         .purchased_bank_tabs
         .insert(bank_type, tabs);
     Ok(0)
+}
+
+// numSlots is a host-only bag snapshot field, not a native BankTabData member.
+fn parse_supplied_bank_bag_capacities(
+    state: &mut LuaState,
+    input: Val,
+    tabs: &[BankTabData],
+) -> LuaResult<HashMap<i32, i32>> {
+    let mut result = HashMap::new();
+    if ACTIVE != ClientProfile::WowForever {
+        return Ok(result);
+    }
+    let Val::Table(array) = input else {
+        return Ok(result);
+    };
+    for (index, tab) in tabs.iter().enumerate() {
+        let row = state
+            .gc
+            .tables
+            .get(array)
+            .map(|table| table.get_int((index + 1) as i64))
+            .unwrap_or(Val::Nil);
+        if table_get(state, row, "numSlots") == Val::Nil {
+            continue;
+        }
+        let supplied = read_bank_tab_number(state, row, "numSlots", index + 1)?;
+        let slots = i32::try_from(supplied)
+            .map_err(|_| rilua::runtime_error("bank bag capacity exceeds i32"))?;
+        result.insert(tab.id as i32, slots);
+    }
+    Ok(result)
 }
 
 fn parse_bank_tab_data(state: &mut LuaState, value: Val) -> LuaResult<Vec<BankTabData>> {
