@@ -209,32 +209,32 @@ fn ql2_opt_in_autocomplete_reaches_original_tracker_popup_once_not_turn_in() {
     );
 }
 
+const GOSSIP_DIALOG_CASE: &str = r#"
+    A_Admin.OpenQuestNpc(990002, "A trial")
+    assert(C_GossipInfo.GetNumAvailableQuests() == 1, "first available count")
+    assert(C_GossipInfo.GetNumActiveQuests() == 0, "first active count")
+    A_Admin.SetGossipDialogPresentation(true, "Choose a trial", "Trial done")
+    assert(C_GossipInfo.ForceGossip())
+    assert(C_GossipInfo.GetCustomGossipDescriptionString() == "Choose a trial")
+    assert(C_GossipInfo.GetCompletedOptionDescriptionString() == "Trial done")
+    A_Admin.CloseQuestNpc()
+    A_Admin.OpenMultiQuestNpc()
+    assert(C_GossipInfo.GetNumAvailableQuests() == 1, "second available count")
+    assert(C_GossipInfo.GetNumActiveQuests() == 2, "second active count")
+    assert(not C_GossipInfo.ForceGossip())
+    assert(C_GossipInfo.GetCustomGossipDescriptionString() == nil)
+    assert(C_GossipInfo.GetCompletedOptionDescriptionString() == nil)
+    A_Admin.SetGossipDialogPresentation(false, "Choose a reward", "Claimed")
+    assert(C_GossipInfo.GetCustomGossipDescriptionString() == "Choose a reward")
+    assert(C_GossipInfo.GetCompletedOptionDescriptionString() == "Claimed")
+    C_GossipInfo.CloseGossip()
+    assert(C_GossipInfo.GetNumAvailableQuests() == 0)
+    assert(C_GossipInfo.GetNumActiveQuests() == 0)
+    assert(C_GossipInfo.GetCustomGossipDescriptionString() == nil)
+"#;
+
 #[test]
 fn gossip_dialog_reads_current_npc_state() {
     let env = consumer_env();
-    env.exec(
-        r#"
-        A_Admin.OpenQuestNpc(990002, "A trial")
-        assert(C_GossipInfo.GetNumAvailableQuests() == 1)
-        assert(C_GossipInfo.GetNumActiveQuests() == 0)
-        A_Admin.SetGossipDialogPresentation(true, "Choose a trial", "Trial done")
-        assert(C_GossipInfo.ForceGossip())
-        assert(C_GossipInfo.GetCustomGossipDescriptionString() == "Choose a trial")
-        assert(C_GossipInfo.GetCompletedOptionDescriptionString() == "Trial done")
-        A_Admin.OpenMultiQuestNpc()
-        assert(C_GossipInfo.GetNumAvailableQuests() == 1)
-        assert(C_GossipInfo.GetNumActiveQuests() == 2)
-        assert(not C_GossipInfo.ForceGossip())
-        assert(C_GossipInfo.GetCustomGossipDescriptionString() == nil)
-        assert(C_GossipInfo.GetCompletedOptionDescriptionString() == nil)
-        A_Admin.SetGossipDialogPresentation(false, "Choose a reward", "Claimed")
-        assert(C_GossipInfo.GetCustomGossipDescriptionString() == "Choose a reward")
-        assert(C_GossipInfo.GetCompletedOptionDescriptionString() == "Claimed")
-        C_GossipInfo.CloseGossip()
-        assert(C_GossipInfo.GetNumAvailableQuests() == 0)
-        assert(C_GossipInfo.GetNumActiveQuests() == 0)
-        assert(C_GossipInfo.GetCustomGossipDescriptionString() == nil)
-    "#,
-    )
-    .unwrap();
+    env.exec(GOSSIP_DIALOG_CASE).unwrap();
 }
