@@ -1058,21 +1058,9 @@ C_PingSecure.SetPingPinFrameScreenClampStateUpdatedCallback # intentionally-unsu
 C_PingSecure.SetPingRadialWheelCreatedCallback # intentionally-unsupported: SecureOnly, native secure environment only
 C_PingSecure.SetSendMacroPingCallback # intentionally-unsupported: SecureOnly, native secure environment only
 C_PingSecure.SetTogglePingListenerCallback # intentionally-unsupported: SecureOnly, native secure environment only
-C_PlayerInfo.CanPlayerEnterChromieTime # not-yet
-C_PlayerInfo.CanUseItem # not-yet
-C_PlayerInfo.GetClass # not-yet
-C_PlayerInfo.GetName # not-yet
 C_PlayerInfo.GetPetStableCreatureDisplayInfoID # not-yet
 C_PlayerInfo.GetPlayerCharacterData # not-yet
-C_PlayerInfo.GetRace # not-yet
-C_PlayerInfo.GetSex # not-yet
 C_PlayerInfo.HasVisibleInvSlot # not-yet
-C_PlayerInfo.IsConnected # not-yet
-C_PlayerInfo.IsDisplayRaceNative # not-yet
-C_PlayerInfo.IsMirrorImage # not-yet
-C_PlayerInfo.IsPlayerInChromieTime # not-yet
-C_PlayerInfo.IsReturningCharacter # not-yet
-C_PlayerInfo.UnitIsSameServer # not-yet
 C_PlayerInteractionManager.ConfirmationInteraction # not-yet
 C_PlayerInteractionManager.InteractUnit # not-yet
 C_PlayerInteractionManager.IsValidNPCInteraction # not-yet

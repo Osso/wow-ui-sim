@@ -1008,6 +1008,9 @@ pub struct SimState {
     /// Explicit exact-health knowledge by unit token; absent entries are unknown.
     pub unit_health_knowledge: HashMap<String, bool>,
     pub player: PlayerState,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub remote_player_identity:
+        HashMap<String, crate::c_api::c_player_info_guid::supplemental::RemotePlayerIdentity>,
     pub war_mode: crate::c_api::c_pvp::war_mode::WarModeState,
     pub pvp_talents: crate::c_api::c_spec::PvpTalentState,
     /// Retail GetPvpTalent catalog and state inputs; all maps are host-supplied.

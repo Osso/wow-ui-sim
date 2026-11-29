@@ -704,3 +704,52 @@ fn recent_ally_popup_tracks_membership_notes_and_cache_readiness() {
     "#).unwrap();
 }
 }
+
+post_wrath_ui_fixture! {
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn player_location_and_character_queries_follow_roster_and_presentation() {
+    let env = load_full_game_ui();
+    env.exec(PLAYER_LOCATION_AND_CHARACTER_LUA).unwrap();
+}
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const PLAYER_LOCATION_AND_CHARACTER_LUA: &str = r#"
+    local p = C_PlayerInfo
+    A_Admin.SetPlayerName('Aster')
+    A_Admin.SetPartySize(1)
+    A_Admin.SetPartyMember(1,'Birch',5,60)
+    local player = PlayerLocation:CreateFromUnit('player')
+    local member = PlayerLocation:CreateFromUnit('party1')
+    local guid = UnitGUID('party1')
+    local memberGUID = PlayerLocation:CreateFromGUID(guid)
+    assert(p.GetName(player) == 'Aster' and p.GetName(member) == 'Birch')
+    assert(select(3,p.GetClass(player)) == select(3,UnitClass('player')))
+    assert(select(3,p.GetClass(memberGUID)) == 5)
+    assert(p.GetRace(player) == select(3,UnitRace('player')))
+    assert(p.GetSex(player) == UnitSex('player'))
+    A_Admin.SetRemotePlayerIdentity(guid,4,3)
+    assert(p.GetRace(memberGUID) == 4 and p.GetSex(member) == 3)
+    A_Admin.SetPartyMemberConnected(1,false)
+    assert(p.IsConnected(player) and not p.IsConnected(member))
+    A_Admin.SetPartyMemberConnected(1,true)
+    assert(p.IsConnected(memberGUID))
+    assert(UnitPopupSharedUtil.IsSameServer({}, player))
+    assert(not UnitPopupSharedUtil.IsSameServer({}, PlayerLocation:CreateFromGUID('Player-9999-00000001')))
+    A_Admin.SetPlayerChromieEligibility(false)
+    A_Admin.SetUnitObservations('{}')
+    assert(not p.CanPlayerEnterChromieTime() and not p.IsPlayerInChromieTime())
+    A_Admin.SetPlayerChromieEligibility(true)
+    A_Admin.SetUnitObservations('{"units":{"player":{"chromieTimeID":5}}}')
+    assert(p.CanPlayerEnterChromieTime() and p.IsPlayerInChromieTime())
+    assert(p.CanUseItem(6948) and not p.CanUseItem(99999999))
+    A_Admin.SetPlayerPresentation(nil,false)
+    assert(p.IsDisplayRaceNative() and not p.IsMirrorImage())
+    A_Admin.SetPlayerPresentation(p.GetRace(player)+1,true)
+    assert(not p.IsDisplayRaceNative() and p.IsMirrorImage())
+    A_Admin.SetReturningCharacter(false)
+    assert(not p.IsReturningCharacter())
+    A_Admin.SetReturningCharacter(true)
+    assert(p.IsReturningCharacter())
+"#;
