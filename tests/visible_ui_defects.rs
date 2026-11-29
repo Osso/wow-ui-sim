@@ -71,28 +71,38 @@ fn pet_journal_card_displays_species_type() {
 
 #[test]
 fn paper_doll_parry_uses_supplied_percentages() {
+    #[cfg(feature = "client-wowforever")]
+    {
+        let env = crate::common::forever_game_env();
+        assert_parry_rows(&env);
+    }
+    #[cfg(feature = "client-retail")]
     with_blizzard_addon_startup_shape(&["Blizzard_UIPanels_Game"], &[], |env, _| {
-        env.exec("ToggleCharacter('PaperDollFrame')").unwrap();
-        for chance in [12.0, 27.0] {
-            env.state().borrow_mut().player.stats.parry_chance = chance;
-            let display: String = env
-                .eval(
-                    r#"
-                local row = CharacterStatsPane.statsFramePool:Acquire()
-                PaperDollFrame_SetParry(row, 'player')
-                assert(row:IsVisible() and row.Label:GetText():find(STAT_PARRY, 1, true))
-                return row.Value:GetText()
-            "#,
-                )
-                .unwrap();
-            let expected = if cfg!(feature = "client-wowforever") {
-                format!("{chance:.1}%")
-            } else {
-                format!("{chance:.0}%")
-            };
-            assert_eq!(display, expected);
-        }
+        assert_parry_rows(env);
     });
+}
+
+fn assert_parry_rows(env: &WowLuaEnv) {
+    env.exec("ToggleCharacter('PaperDollFrame')").unwrap();
+    for chance in [12.0, 27.0] {
+        env.state().borrow_mut().player.stats.parry_chance = chance;
+        let display: String = env
+            .eval(
+                r#"
+            local row = CharacterStatsPane.statsFramePool:Acquire()
+            PaperDollFrame_SetParry(row, 'player')
+            assert(row:IsVisible() and row.Label:GetText():find(STAT_PARRY, 1, true))
+            return row.Value:GetText()
+        "#,
+            )
+            .unwrap();
+        let expected = if cfg!(feature = "client-wowforever") {
+            format!("{chance:.1}%")
+        } else {
+            format!("{chance:.0}%")
+        };
+        assert_eq!(display, expected);
+    }
 }
 
 fn supply_heirloom_specializations(env: &WowLuaEnv) {
