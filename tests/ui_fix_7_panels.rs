@@ -2,6 +2,7 @@
 
 use wow_ui_sim::c_api::c_pvp::catalog::HonorRewardInfo;
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::lua_api::state_types::MythicPlusRun;
 
 fn game() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
@@ -46,5 +47,136 @@ fn honor_panel_displays_successive_catalog_milestones() {
         );
     }
     env.exec(HONOR_PANEL).unwrap();
+    assert_clean(&env);
+}
+
+fn supply_run(env: &WowLuaEnv, score: f64) {
+    let mut sim = env.state().borrow_mut();
+    let season = sim.mythic_plus.current_season;
+    sim.mythic_plus.run_history = vec![MythicPlusRun {
+        map_challenge_mode_id: 399,
+        level: 8,
+        completed: true,
+        season,
+        run_score: score,
+        this_week: true,
+        duration_sec: 1490,
+        #[cfg(feature = "retail-12-0-7")]
+        completion_date: None,
+    }];
+}
+
+fn assert_mythic_score(env: &WowLuaEnv, score: i32) {
+    env.exec(&format!(
+        r#"
+        PVEFrame_ShowFrame('ChallengesFrame')
+        assert(ChallengesFrame:IsVisible())
+        local label = ChallengesFrame.WeeklyInfo.Child.DungeonScoreInfo.Score
+        assert(tonumber(label:GetText()) == {score}, label:GetText())
+        PVEFrame:Hide()
+    "#
+    ))
+    .unwrap();
+    assert_clean(env);
+}
+
+#[test]
+fn mythic_panel_displays_season_score_from_run_history() {
+    let env = game();
+    supply_run(&env, 180.0);
+    assert_mythic_score(&env, 180);
+    supply_run(&env, 220.0);
+    assert_mythic_score(&env, 220);
+}
+
+const VAULT_PANEL: &str = r#"
+    A_Admin.ClearVault()
+    A_Admin.SetVaultSeason([[{"tiers":[{"id":101,"difficultyId":2,"levels":[]},{"id":102,"difficultyId":23,"levels":[]}]}]])
+    local kind = Enum.WeeklyRewardChestThresholdType.Activities
+    A_Admin.SetVaultActivity(kind, 1, 1, 1, 0, 101, 10)
+    A_Admin.SetVaultActivity(kind, 2, 4, 4, 8, 102, 11)
+    WeeklyRewards_ShowUI()
+    assert(WeeklyRewardsFrame:IsVisible())
+    local first = WeeklyRewardsFrame:GetActivityFrame(kind, 1)
+    local second = WeeklyRewardsFrame:GetActivityFrame(kind, 2)
+    assert(first:IsVisible() and second:IsVisible())
+    assert(first.Progress:GetText() == WEEKLY_REWARDS_HEROIC)
+    assert(second.Progress:GetText() == WEEKLY_REWARDS_MYTHIC:format(8))
+"#;
+
+#[test]
+fn vault_panel_displays_heroic_and_mythic_tier_labels() {
+    let env = game();
+    env.exec(VAULT_PANEL).unwrap();
+    assert_clean(&env);
+}
+
+const WARDROBE_FILTER: &str = r#"
+    ToggleCollectionsJournal(5)
+    WardrobeCollectionFrame.SetsTab:Click()
+    local filter = WardrobeCollectionFrame.FilterButton
+    assert(filter:IsVisible() and not filter.ResetButton:IsShown())
+    C_TransmogSets.SetBaseSetsFilter(LE_TRANSMOG_SET_FILTER_COLLECTED, false)
+    filter:ValidateResetState()
+    assert(filter.ResetButton:IsVisible())
+    filter.ResetButton:Click()
+    assert(not filter.ResetButton:IsShown())
+    assert(C_TransmogSets.GetBaseSetsFilter(LE_TRANSMOG_SET_FILTER_COLLECTED))
+"#;
+
+#[test]
+fn wardrobe_sets_filter_reset_button_tracks_filter_changes() {
+    let env = game();
+    env.exec(WARDROBE_FILTER).unwrap();
+    assert_clean(&env);
+}
+
+const QUEST_PORTRAIT: &str = r#"
+    A_Admin.SetQuestLogEntry(990001, 'First portrait quest', false)
+    ToggleQuestLog()
+    QuestMapFrame_ShowQuestDetails(990001)
+    assert(QuestMapFrame.DetailsFrame:IsVisible())
+    A_Admin.SetQuestPortraitGiver(990001, -1, 'First greeting', 'First giver', 0)
+    QuestMapFrame_ShowQuestDetails(990001)
+    assert(QuestModelScene:IsVisible())
+    assert(QuestNPCModelNameText:GetText() == 'First giver')
+    A_Admin.SetQuestPortraitGiver(990001, -1, 'Second greeting', 'Second giver', 0)
+    QuestMapFrame_ShowQuestDetails(990001)
+    assert(QuestNPCModelNameText:GetText() == 'Second giver')
+"#;
+
+#[test]
+fn quest_details_display_supplied_portrait_name() {
+    let env = game();
+    env.exec(QUEST_PORTRAIT).unwrap();
+    assert_clean(&env);
+}
+
+const SPELLBOOK_LEVEL: &str = r#"
+    PlayerSpellsUtil.ToggleSpellBookFrame()
+    local book = PlayerSpellsFrame.SpellBookFrame
+    local pc = book.PagedSpellsFrame.PagingControls
+    assert(pc.NextPageButton:IsEnabled())
+    pc.NextPageButton:Click()
+    local target
+    for _, item in book.PagedSpellsFrame:EnumerateFrames() do
+        if item:IsVisible() and item.HasValidData and item:HasValidData() and item.isUnlearned then
+            target = item; break
+        end
+    end
+    assert(target, 'page 2 must have an unlearned spell')
+    local id = target.spellBookItemInfo.spellID
+    A_Admin.SetSpellLearnLevel(id, UnitLevel('player') + 1)
+    target:UpdateVisuals()
+    assert(target.RequiredLevel:GetText() == SPELLBOOK_AVAILABLE_AT:format(UnitLevel('player') + 1))
+    A_Admin.SetSpellLearnLevel(id, UnitLevel('player') + 2)
+    target:UpdateVisuals()
+    assert(target.RequiredLevel:GetText() == SPELLBOOK_AVAILABLE_AT:format(UnitLevel('player') + 2))
+"#;
+
+#[test]
+fn second_spellbook_page_displays_distinct_learn_levels() {
+    let env = game();
+    env.exec(SPELLBOOK_LEVEL).unwrap();
     assert_clean(&env);
 }
