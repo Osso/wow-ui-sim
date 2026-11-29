@@ -952,7 +952,6 @@ C_Map.GetMapWorldSize # not-yet: temporary Lua workaround
 C_Map.GetUserWaypointFromHyperlink # not-yet
 C_Map.GetUserWaypointHyperlink # not-yet
 C_Map.IsCityMap # not-yet
-C_Map.IsMapValidForNavBarDropdown # not-yet
 C_Map.MapHasArt # not-yet: temporary Lua workaround
 C_MerchantFrame.SellAllJunkItems # not-yet
 C_Minimap.CanTrackBattlePets # not-yet

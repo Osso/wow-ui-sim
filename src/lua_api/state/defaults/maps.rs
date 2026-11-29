@@ -274,7 +274,7 @@ const DEFAULT_MAP_SEEDS: &[DefaultMapSeed] = &[
         ui_map_id: 2248,
         name: "Isle of Dorn",
         map_type: 3,
-        parent_map_id: 947, // Azeroth: the nearest seeded ancestor (UiMap.db2 says 2274 Khaz Algar, not seeded)
+        parent_map_id: 2274, // UiMap 2248 belongs to Khaz Algar (2274).
         child_map_ids: &[],
     },
     DefaultMapSeed {
