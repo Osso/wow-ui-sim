@@ -6,13 +6,7 @@ use super::state_types::*;
 use std::collections::HashMap;
 
 pub(super) fn default_equipped_items() -> HashMap<i32, EquippedItem> {
-    let e = |item_id| EquippedItem {
-        item_id,
-        enchant_id: 0,
-        gem_ids: [0, 0, 0],
-        applied_transmog: None,
-        owned_identity: None,
-    };
+    let e = equipped;
     [
         (1, e(211993)),  // Head: Entombed Seraph's Casque
         (2, e(230637)),  // Neck: Astral Gladiator's Amulet
@@ -31,6 +25,35 @@ pub(super) fn default_equipped_items() -> HashMap<i32, EquippedItem> {
         (16, e(229181)), // MainHand: Ordained Forge Maul
     ]
     .into_iter()
+    .collect()
+}
+
+fn equipped(item_id: u32) -> EquippedItem {
+    EquippedItem {
+        item_id,
+        enchant_id: 0,
+        gem_ids: [0; 3],
+        applied_transmog: None,
+        owned_identity: None,
+    }
+}
+
+// Authored level-20 Paladin outfit. All item IDs, levels and inventory types
+// were checked in the pinned Item/ItemSparse 70707 exports.
+#[cfg(feature = "client-wowforever")]
+pub(super) fn forever_equipment() -> HashMap<i32, EquippedItem> {
+    [
+        (4, 2575),
+        (5, 2866),
+        (6, 2857),
+        (7, 2865),
+        (9, 2854),
+        (15, 5314),
+        (16, 2848),
+        (17, 2217),
+    ]
+    .into_iter()
+    .map(|(slot, id)| (slot, equipped(id)))
     .collect()
 }
 

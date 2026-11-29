@@ -91,3 +91,8 @@ mod item_effect_tests;
 #[rustfmt::skip]
 #[path = "../data/achievement_summary_retail.rs"]
 pub mod achievement_summary_retail;
+
+#[cfg(feature = "client-wowforever")]
+#[rustfmt::skip]
+#[path = "../data/achievement_catalog_wowforever.rs"]
+pub mod achievement_catalog_wowforever;

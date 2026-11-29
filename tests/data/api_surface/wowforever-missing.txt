@@ -1174,8 +1174,6 @@ C_Traits.CommitConfig # not-yet
 C_Traits.GenerateInspectImportString # not-yet
 C_Traits.GetConfigsByType # not-yet
 C_Traits.GetIncreasedTraitData # not-yet
-C_Traits.GetMaxAvailableTraitCurrency # not-yet
-C_Traits.GetTraitCurrencyForAchievement # not-yet
 C_Traits.GetTraitSystemWidgetSetID # not-yet
 C_Traits.HasValidInspectData # not-yet
 C_Traits.IsReadyForCommit # not-yet

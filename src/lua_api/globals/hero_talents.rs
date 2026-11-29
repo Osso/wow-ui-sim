@@ -34,6 +34,9 @@ fn build_spec_set_map() -> HashMap<u32, u32> {
 }
 
 fn class_tree_id_for_class(class_id: u32) -> Option<u32> {
+    if cfg!(feature = "client-wowforever") {
+        return camelot_class_tree(class_id);
+    }
     match class_id {
         1 => Some(1000), // Warrior
         2 => Some(790),  // Paladin
@@ -48,6 +51,22 @@ fn class_tree_id_for_class(class_id: u32) -> Option<u32> {
         11 => Some(793), // Druid
         12 => Some(701), // Demon Hunter
         13 => Some(854), // Evoker
+        _ => None,
+    }
+}
+
+// SkillLineXTraitTree.csv (70707), joined to each classic class's skill line.
+fn camelot_class_tree(class_id: u32) -> Option<u32> {
+    match class_id {
+        1 => Some(1117),  // Arms
+        2 => Some(1100),  // Retribution
+        3 => Some(1091),  // Beast Mastery
+        4 => Some(1111),  // Combat
+        5 => Some(1114),  // Discipline
+        7 => Some(1082),  // Enhancement
+        8 => Some(1112),  // Arcane
+        9 => Some(1116),  // Demonology
+        11 => Some(1089), // Balance
         _ => None,
     }
 }

@@ -1072,7 +1072,26 @@ fn set_player_name(state: &mut LuaState) -> LuaResult<u32> {
 
 fn set_player_class(state: &mut LuaState) -> LuaResult<u32> {
     let class_index = i32::from_stack(state, 1)?;
-    borrow_state_mut(state)?.player.class_index = class_index;
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        let changed = sim.player.class_index != class_index;
+        sim.player.class_index = class_index;
+        if cfg!(feature = "client-wowforever") {
+            sim.player.active_spec_index = 1;
+            if let Some(spec) = crate::specializations::specs_for_class(class_index as u32).next() {
+                sim.talents.switch_camelot_class(spec.id);
+            }
+        }
+        changed
+    };
+    if cfg!(feature = "client-wowforever") && changed {
+        let player_unit = Val::Str(state.gc.intern_string(b"player"));
+        super::state_backed_queries::dispatch_event_now(
+            state,
+            "PLAYER_SPECIALIZATION_CHANGED",
+            &[player_unit],
+        )?;
+    }
     Ok(0)
 }
 

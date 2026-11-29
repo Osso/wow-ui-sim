@@ -52,7 +52,7 @@ pub mod iced_app;
 #[cfg(not(target_os = "linux"))]
 pub mod inspector_server_stub;
 pub mod install_paths;
-pub use sim_data::items;
+pub mod items;
 mod key_names;
 pub mod keybinding_cache;
 pub mod layout;
@@ -72,7 +72,7 @@ pub mod lua_server;
 #[path = "lua_server_windows.rs"]
 pub mod lua_server;
 pub use sim_data::manifest_interface_data;
-pub use sim_data::map_art;
+pub mod map_art;
 pub mod map_exploration;
 #[cfg(feature = "client-mists")]
 pub mod mists;
@@ -90,7 +90,10 @@ pub mod screenshot_output;
 pub mod self_test;
 pub mod server_snapshot_import;
 pub mod sound;
+#[cfg(feature = "client-wowforever")]
+pub use c_api::forever_talents::specializations;
 pub use sim_data::spec_display_spells;
+#[cfg(not(feature = "client-wowforever"))]
 pub use sim_data::specializations;
 pub mod spell_description_resolver;
 pub mod spell_descriptions;
@@ -101,6 +104,9 @@ pub mod stack;
 pub mod startup;
 pub mod texture;
 pub mod toc;
+#[cfg(feature = "client-wowforever")]
+pub use c_api::forever_talents::catalog as traits;
+#[cfg(not(feature = "client-wowforever"))]
 pub use sim_data::traits;
 pub use sim_data::ui_maps;
 pub mod widget;

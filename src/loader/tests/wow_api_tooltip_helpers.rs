@@ -115,7 +115,7 @@ const TOOLTIP_DATA_SHAPE_LUA: &str = r#"
         return allowEmpty and lineCount == 0 or lineCount > 0
     end
 
-    local nodeIDs = C_Traits.GetTreeNodes(790)
+    local nodeIDs = C_Traits.GetTreeNodes(__TREE_ID__)
     local entryID
     for _, nodeID in ipairs(nodeIDs) do
         local nodeInfo = C_Traits.GetNodeInfo(1, nodeID)
@@ -168,5 +168,11 @@ const TOOLTIP_DATA_SHAPE_LUA: &str = r#"
 "#;
 
 pub(super) fn tooltip_shape_checks_match_handler(env: &WowLuaEnv) -> bool {
-    env.eval(TOOLTIP_DATA_SHAPE_LUA).unwrap()
+    let tree_id = if cfg!(feature = "client-wowforever") {
+        "1100"
+    } else {
+        "790"
+    };
+    env.eval(&TOOLTIP_DATA_SHAPE_LUA.replace("__TREE_ID__", tree_id))
+        .unwrap()
 }

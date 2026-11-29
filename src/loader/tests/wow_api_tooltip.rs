@@ -32,10 +32,15 @@ fn test_c_tooltip_info_shapes_match_tooltip_data_handler_expectations() {
 #[test]
 fn test_c_tooltip_info_get_trait_entry_returns_real_tooltip_lines() {
     let env = WowLuaEnv::new().unwrap();
+    let tree_id = if cfg!(feature = "client-wowforever") {
+        "1100"
+    } else {
+        "790"
+    };
     let has_real_tooltip: bool = env
         .eval(
-            r#"
-            local nodeIDs = C_Traits.GetTreeNodes(790)
+            &r#"
+            local nodeIDs = C_Traits.GetTreeNodes(__TREE_ID__)
             local entryID
             for _, nodeID in ipairs(nodeIDs) do
                 local nodeInfo = C_Traits.GetNodeInfo(1, nodeID)
@@ -59,7 +64,8 @@ fn test_c_tooltip_info_get_trait_entry_returns_real_tooltip_lines() {
                 and firstLine.type == Enum.TooltipDataLineType.SpellName
                 and type(firstLine.leftText) == "string"
                 and firstLine.leftText ~= ""
-            "#,
+            "#
+            .replace("__TREE_ID__", tree_id),
         )
         .unwrap();
     assert!(

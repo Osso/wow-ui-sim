@@ -1,0 +1,27 @@
+{
+  "build": "1.60.1.70707",
+  "sources": {
+    "UiMapArt.csv": {
+      "url": "https://wago.tools/db2/UiMapArt/csv?build=1.60.1.70707",
+      "sha256": "4e41d771db74b6d6135ad695243ca054760cd8c163f6d7496582152908175fb8"
+    },
+    "UiMapXMapArt.csv": {
+      "url": "https://wago.tools/db2/UiMapXMapArt/csv?build=1.60.1.70707",
+      "sha256": "81092d619701f0b31a3537129ec5667b38630b5291e211034971a1dde05678dc"
+    },
+    "UiMapArtStyleLayer.csv": {
+      "url": "https://wago.tools/db2/UiMapArtStyleLayer/csv?build=1.60.1.70707",
+      "sha256": "a8322f8c5c119f6c018ba47f750b42a8ad7f00f0881f4cec8ad36a35285af499"
+    },
+    "UiMapArtTile.csv": {
+      "url": "https://wago.tools/db2/UiMapArtTile/csv?build=1.60.1.70707",
+      "sha256": "5e72ffb01f2a54e44d80c40c5cb7ef6724e7c5d0e4cadc84a341227f4e683c74"
+    }
+  },
+  "maps": {
+    "947": "2141",
+    "1415": "2140",
+    "1436": "2165"
+  },
+  "scope": "only scenario default map and parent chain, phase 0; rows sorted layer/row/column."
+}

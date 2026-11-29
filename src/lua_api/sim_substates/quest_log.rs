@@ -255,6 +255,13 @@ impl QuestLogState {
     }
 
     pub fn seeded() -> Self {
+        if cfg!(feature = "client-wowforever") {
+            return Self {
+                entries: forever_quest_rows(),
+                objective_progress: crate::c_api::quest_objectives::seeded_progress(),
+                ..Self::default()
+            };
+        }
         Self {
             entries: vec![
                 lost_expedition_entry(),
@@ -267,6 +274,25 @@ impl QuestLogState {
             ..Self::default()
         }
     }
+}
+
+fn forever_quest_rows() -> Vec<QuestLogEntry> {
+    use crate::lua_api::globals::quest_surface::data::{QUEST_LOG, QuestLogEntry as Seed};
+    QUEST_LOG
+        .iter()
+        .filter_map(|entry| match entry {
+            Seed::Quest {
+                quest_id, title, ..
+            } => Some(QuestLogEntry {
+                quest_id: *quest_id,
+                title: (*title).into(),
+                level: if *quest_id == 12 { 12 } else { 15 },
+                map_id: Some(1436),
+                ..seed_quest_defaults()
+            }),
+            _ => None,
+        })
+        .collect()
 }
 
 /// Explicit initial state for simulator-authored ordinary gossip offers.

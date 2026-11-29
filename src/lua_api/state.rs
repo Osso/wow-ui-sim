@@ -1680,6 +1680,7 @@ impl SimState {
         self.model_scenes = default_model_scenes();
         self.major_factions = default_major_factions();
         self.major_faction_renown_levels = default_major_faction_renown_levels();
+        crate::c_api::c_major_factions::legacy_track::seed_catalog(self);
         crate::lua_api::globals::keybindings::init_keybindings(self);
         self.player.name = SEEDED_LOCAL_CHARACTER_NAME.to_string();
         self.player.power = 50_000;

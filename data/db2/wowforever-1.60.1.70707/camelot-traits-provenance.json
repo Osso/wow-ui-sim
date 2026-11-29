@@ -1,0 +1,107 @@
+{
+  "build": "1.60.1.70707",
+  "sources": {
+    "TraitTree.csv": {
+      "url": "https://wago.tools/db2/TraitTree/csv?build=1.60.1.70707",
+      "sha256": "6f63def42b6b42b7524e36aef48f7afd9a399b6968b5a979e8c3f349f163f3a6"
+    },
+    "TraitNode.csv": {
+      "url": "https://wago.tools/db2/TraitNode/csv?build=1.60.1.70707",
+      "sha256": "fced24e7899c57aabb29bd965625f2e7db0db894ad857e9e5a76b319d53ddc46"
+    },
+    "TraitNodeEntry.csv": {
+      "url": "https://wago.tools/db2/TraitNodeEntry/csv?build=1.60.1.70707",
+      "sha256": "71656d5b9570bc66bfff15dbc1168d215d77a8522cac11078ae7e6fd9ead7e18"
+    },
+    "TraitNodeXTraitNodeEntry.csv": {
+      "url": "https://wago.tools/db2/TraitNodeXTraitNodeEntry/csv?build=1.60.1.70707",
+      "sha256": "0eba75775646cd8cc9a30addbefc720df98ee00a1a06214eb7b6b4a68c607d5a"
+    },
+    "TraitEdge.csv": {
+      "url": "https://wago.tools/db2/TraitEdge/csv?build=1.60.1.70707",
+      "sha256": "70aed081f8de56b26ecf98c59a0016eb632a72c99a58a7610580f3f7c3fd42be"
+    },
+    "TraitDefinition.csv": {
+      "url": "https://wago.tools/db2/TraitDefinition/csv?build=1.60.1.70707",
+      "sha256": "4d6938d44bfb3f5e48e0663833fa4314b0ba6695aeb3e1237f7ee1aa03f0db35"
+    },
+    "TraitTreeXTraitCost.csv": {
+      "url": "https://wago.tools/db2/TraitTreeXTraitCost/csv?build=1.60.1.70707",
+      "sha256": "ee6ebdc2d3d384435b05e9873e598df476497af0274e97774d8bca70aee1beae"
+    },
+    "TraitCost.csv": {
+      "url": "https://wago.tools/db2/TraitCost/csv?build=1.60.1.70707",
+      "sha256": "70b9242720e4e848f0d9191c6532b602898975adb1ebb673e7e305f157215141"
+    },
+    "TraitCurrency.csv": {
+      "url": "https://wago.tools/db2/TraitCurrency/csv?build=1.60.1.70707",
+      "sha256": "b2d6ef2dd53501743263af16368e3b2808f917a2356fd9ada6d0870b15c90ef5"
+    },
+    "TraitCond.csv": {
+      "url": "https://wago.tools/db2/TraitCond/csv?build=1.60.1.70707",
+      "sha256": "08b6e59a3e49faa5fac554774494f5feb860c6c750981be46762bfc0e939e276"
+    },
+    "TraitTreeXTraitCurrency.csv": {
+      "url": "https://wago.tools/db2/TraitTreeXTraitCurrency/csv?build=1.60.1.70707",
+      "sha256": "3cca15d8258f04b7b6b4608e8ac3d1f9f0252a200bca188034877bcf9ca329f1"
+    },
+    "TraitNodeGroup.csv": {
+      "url": "https://wago.tools/db2/TraitNodeGroup/csv?build=1.60.1.70707",
+      "sha256": "84a49cd14fb71f1ace9e139ad44aeebc80172e430e2152756a6cfe6882e875cf"
+    },
+    "TraitNodeGroupXTraitNode.csv": {
+      "url": "https://wago.tools/db2/TraitNodeGroupXTraitNode/csv?build=1.60.1.70707",
+      "sha256": "f7937a91c8bff27ca8bcc6438191d45ed63ae7de6eb292cd33937899f21ede81"
+    },
+    "TraitNodeXTraitCond.csv": {
+      "url": "https://wago.tools/db2/TraitNodeXTraitCond/csv?build=1.60.1.70707",
+      "sha256": "de507858bdc7ba06de776390baae45b04b1b8eadabfb1ab5e98e43b505c915de"
+    },
+    "TraitNodeGroupXTraitCond.csv": {
+      "url": "https://wago.tools/db2/TraitNodeGroupXTraitCond/csv?build=1.60.1.70707",
+      "sha256": "14e3713a9108330a52cb03c2780a465cc4fa4f1c5787dc8299a3f2804c46b9c9"
+    },
+    "SpellName.csv": {
+      "url": "https://wago.tools/db2/SpellName/csv?build=1.60.1.70707",
+      "sha256": "f716ca649c3716d33a814decbaa9ce9a1f78e5dd39463760c8731b34eaf48a14",
+      "scope": "only rows whose SpellID or ID match TraitDefinition spell IDs are projected"
+    },
+    "SpellMisc.csv": {
+      "url": "https://wago.tools/db2/SpellMisc/csv?build=1.60.1.70707",
+      "sha256": "927c6f565353e8922d429899c58e56a12b3a1c1d159acccdc0c7681e407344e5",
+      "scope": "only rows whose SpellID or ID match TraitDefinition spell IDs are projected"
+    },
+    "Spell.csv": {
+      "url": "https://wago.tools/db2/Spell/csv?build=1.60.1.70707",
+      "sha256": "b3a1c2a2e7129a78063f6f81dba6c209526aa6ffd78e2f585877eaf05bac9da0",
+      "scope": "only rows whose SpellID or ID match TraitDefinition spell IDs are projected"
+    },
+    "SpellEffect.csv": {
+      "url": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.70707",
+      "sha256": "119652fb66750946d5956592a7144a2159b08839498fc998d3789844141c7eec",
+      "scope": "only rows whose SpellID or ID match TraitDefinition spell IDs are projected"
+    },
+    "ChrSpecialization.csv": {
+      "url": "https://wago.tools/db2/ChrSpecialization/csv?build=1.60.1.70707",
+      "sha256": "33ca41a9571ee42963534642f3480ccc5855b92175526e3dfbbb47d84004889b"
+    },
+    "SkillLineXTraitTree.csv": {
+      "url": "https://wago.tools/db2/SkillLineXTraitTree/csv?build=1.60.1.70707",
+      "sha256": "e6774240ba1fda84bef060fda0d0b23e42d5ae9b4d8ae3323f7ccb31f38c5760"
+    },
+    "SkillLine.csv": {
+      "url": "https://wago.tools/db2/SkillLine/csv?build=1.60.1.70707",
+      "sha256": "72715f0f750d222f5e907e84b91dd81f85999a2e901489946b8db1e4adfaaae7"
+    },
+    "TraitCurrencySource.csv": {
+      "url": "https://wago.tools/db2/TraitCurrencySource/csv?build=1.60.1.70707",
+      "sha256": "36b59851eb8a3feb2aa25521811b05337d68ce5854a451ac5b7af22e225e8dc4"
+    }
+  },
+  "unavailable": [
+    "TraitSubTree (HTTP 400)",
+    "No SpellName or SpellMisc rows for spell IDs 20234, 22571, 407669, 426158, 1309389, 1310310, 1322612"
+  ],
+  "config_policy": "INFERRED simulator-local config IDs equal tree IDs; not native numerical config evidence.",
+  "source_selection": "INFERRED authored non-beta district set 61 (65 points); set 60 includes explicit 16-point beta award. Class sources use set 0."
+}

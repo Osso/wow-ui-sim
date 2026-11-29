@@ -19,6 +19,7 @@ pub use data::{MajorFactionData, RenownHighlightInfo};
 mod progression;
 #[cfg(feature = "client-wowforever")]
 pub use data::ProgressionCaps;
+pub(crate) mod legacy_track;
 mod renown_admin;
 mod renown_rewards;
 pub(crate) use renown_admin::register_admin as register_renown_admin;

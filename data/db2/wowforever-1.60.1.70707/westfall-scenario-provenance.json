@@ -1,0 +1,26 @@
+{
+  "build": "1.60.1.70707",
+  "sources": {
+    "ItemSparse": {
+      "url": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.70707",
+      "sha256": "618874efe2230345931ed7fd1937e42673f0b1135d2f3f9c1c9289be30512359",
+      "subset": "ScenarioItemSparse.csv",
+      "subset_sha256": "94ded29db6b5da458f3482992823c72e2070e2df6e3f3fb31018abc61d0c5ff6"
+    },
+    "Item": {
+      "url": "https://wago.tools/db2/Item/csv?build=1.60.1.70707",
+      "sha256": "8b30348d54e54b6ee3ce4ff1ff46ac600f9b5c07290944330aa1d26045515539",
+      "subset": "ScenarioItem.csv",
+      "subset_sha256": "41ea149bffea662fbd2fc9d97f5c5a23935de88ffacf06d53767c047e6f39199"
+    },
+    "QuestV2": {
+      "url": "https://wago.tools/db2/QuestV2/csv?build=1.60.1.70707",
+      "sha256": "6e552ddbec22f043dd6103408ff7596b8ac94ba1f404d6eb164fe13e85099edd"
+    },
+    "AreaTable": {
+      "url": "https://wago.tools/db2/AreaTable/csv?build=1.60.1.70707",
+      "sha256": "e7ccbde2cd084329ff0cccaa5af7f33facc42079d410bb1d2569dc9bce10a379"
+    }
+  },
+  "authored": "INFERRED Westfall area 40, UI map 1436 (committed UiMap.csv). QuestV2 IDs 12 and 9 are present; quest names, text, levels and progress are scenario inputs, not DB2 extracted."
+}

@@ -1,4 +1,4 @@
-#![cfg(feature = "gui")]
+#![cfg(all(feature = "gui", any(feature = "client-retail", feature = "client-ptr")))]
 
 use crate::common;
 

@@ -1,5 +1,8 @@
 use super::*;
 
+#[path = "maps_forever.rs"]
+mod forever;
+
 struct DefaultMapSeed {
     ui_map_id: i32,
     name: &'static str,
@@ -402,7 +405,30 @@ const DEFAULT_MAP_SEEDS: &[DefaultMapSeed] = &[
 /// commonly referenced by Blizzard UI and bundled addons. Retail ids from
 /// UiMap.db2 references mirrored by Warcraft Wiki / Wowpedia.
 pub(in crate::lua_api::state) fn default_maps() -> HashMap<i32, MapData> {
+    if cfg!(feature = "client-wowforever") {
+        return forever::MAPS.iter().map(forever_map_entry).collect();
+    }
     DEFAULT_MAP_SEEDS.iter().map(default_map_entry).collect()
+}
+
+fn forever_map_entry(
+    &(id, name, map_type, parent, flags, children): &(i32, &str, i32, i32, i32, &[i32]),
+) -> (i32, MapData) {
+    (
+        id,
+        MapData {
+            ui_map_id: id,
+            name: name.into(),
+            map_type,
+            parent_map_id: parent,
+            flags,
+            child_map_ids: children.to_vec(),
+            child_rects: Vec::new(),
+            rect_on_parent: None,
+            map_group_id: None,
+            map_group_relative_height_index: 0,
+        },
+    )
 }
 
 fn default_map_entry(seed: &DefaultMapSeed) -> (i32, MapData) {

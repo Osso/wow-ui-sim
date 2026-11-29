@@ -432,7 +432,11 @@ pub fn get_quest_ui_map_id(state: &mut LuaState) -> LuaResult<u32> {
         .iter()
         .find(|entry| entry.quest_id == quest_id)
         .and_then(|entry| entry.map_id)
-        .unwrap_or(2248);
+        .unwrap_or(if cfg!(feature = "client-wowforever") {
+            1436
+        } else {
+            2248
+        });
     state.push(Val::Num(map_id as f64));
     Ok(1)
 }

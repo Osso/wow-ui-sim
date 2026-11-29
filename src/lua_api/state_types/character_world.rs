@@ -378,7 +378,11 @@ impl PlayerState {
             item_level: 615.0,
             equipped_items,
             stats,
-            active_spec_index: 2,
+            active_spec_index: if cfg!(feature = "client-wowforever") {
+                1
+            } else {
+                2
+            },
             next_mail_id: 1,
             xp_max: 180_000,
             alternate_form_is_default: false,

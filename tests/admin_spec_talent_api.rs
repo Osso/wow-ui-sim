@@ -11,6 +11,8 @@ const SPEC_GETTER: &str = if cfg!(feature = "client-wowforever") {
     "GetSpecialization"
 };
 
+const FOREVER: bool = cfg!(feature = "client-wowforever");
+
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
@@ -38,19 +40,16 @@ fn test_inspect_specialization_returns_active_spec_id() {
     let env = env();
     let spec_id: i32 = env
         .eval(
-            r#"
-            A_Admin.SetSpec(3)
-            return GetInspectSpecialization("player")
-            "#,
+            &format!("A_Admin.SetSpec({}); return GetInspectSpecialization('player')", if FOREVER { 1 } else { 3 }),
         )
         .unwrap();
-    assert_eq!(spec_id, 70);
+    assert_eq!(spec_id, if FOREVER { 1486 } else { 70 });
 }
 
 #[test]
 fn test_specialization_role_by_id_returns_role_token() {
     let env = env();
-    let role: String = env.eval("return GetSpecializationRoleByID(70)").unwrap();
+    let role: String = env.eval(&format!("return GetSpecializationRoleByID({})", if FOREVER { 1486 } else { 70 })).unwrap();
     assert_eq!(role, "DAMAGER");
 }
 
@@ -132,17 +131,14 @@ fn test_get_specialization_mastery_spells_returns_iterable_table() {
 // Node 100734 is a regular (type 0) node in the Paladin class talent tree (tree 994).
 // It has no spec-set condition, so it is visible regardless of active spec.
 // configID 1 is always valid (returned by C_Traits.GetConfigIDBySystemID).
-const PALADIN_NODE_ID: i32 = 100734;
+const PALADIN_NODE_ID: i32 = if FOREVER { 105332 } else { 100734 };
 
 #[test]
 fn test_set_talent_rank_does_not_error() {
     let env = env();
     let ok: bool = env
         .eval(
-            r#"
-            A_Admin.SetTalentRank(100734, 2)
-            return true
-            "#,
+            &format!("A_Admin.SetTalentRank({PALADIN_NODE_ID}, 2); return true"),
         )
         .unwrap();
     assert!(ok);
@@ -207,10 +203,7 @@ fn test_set_talent_selection_does_not_error() {
     let env = env();
     let ok: bool = env
         .eval(
-            r#"
-            A_Admin.SetTalentSelection(100754, 122583)
-            return true
-            "#,
+            &format!("A_Admin.SetTalentSelection({}, {}); return true", if FOREVER { 110298 } else { 100754 }, if FOREVER { 136852 } else { 122583 }),
         )
         .unwrap();
     assert!(ok);
@@ -242,12 +235,7 @@ fn test_reset_talents_does_not_error() {
     let env = env();
     let ok: bool = env
         .eval(
-            r#"
-            A_Admin.SetTalentRank(100734, 2)
-            A_Admin.SetTalentRank(100754, 1)
-            A_Admin.ResetTalents()
-            return true
-            "#,
+            &format!("A_Admin.SetTalentRank({PALADIN_NODE_ID}, 2); A_Admin.SetTalentRank({}, 1); A_Admin.ResetTalents(); return true", if FOREVER { 105639 } else { 100754 }),
         )
         .unwrap();
     assert!(ok);
@@ -274,6 +262,18 @@ fn test_reset_talents_allows_re_setting_ranks() {
 #[test]
 fn test_trait_config_mapping_tracks_active_loadout() {
     let env = env();
+    if FOREVER {
+        env.exec(r#"
+            for _, identity in ipairs({{2,1486,1100}, {8,1482,1112}}) do
+                A_Admin.SetPlayerClass(identity[1])
+                assert(C_ClassTalents.GetActiveConfigID() == identity[2])
+                assert(C_Traits.GetConfigInfo(identity[2]).treeIDs[1] == identity[3])
+                assert(C_Traits.GetConfigIDByTreeID(identity[3]) == identity[2])
+                assert(C_Traits.GetConfigIDBySystemID(1) == identity[2])
+            end
+        "#).unwrap();
+        return;
+    }
     let (active_before, by_tree_before, by_system_before, active_after, by_tree_after, by_system_after):
         (i32, i32, i32, i32, i32, i32) = env
         .eval(
@@ -383,6 +383,14 @@ fn test_staged_changes_expose_purchases_and_costs() {
 #[test]
 fn test_staged_changes_expose_refunds() {
     let env = env();
+    if FOREVER {
+        let mut state = env.state().borrow_mut();
+        let talents = &mut state.talents;
+        let config = talents.active_config_id;
+        talents.set_node_rank(PALADIN_NODE_ID as u32, 1);
+        let saved = talents.config_states[&config].clone();
+        talents.committed_config_states.insert(config, saved);
+    }
     let refund_node: i32 = env
         .eval(
             r#"
@@ -409,6 +417,9 @@ fn test_staged_changes_expose_refunds() {
     assert!(refund_node > 0);
 }
 
+// Camelot class trees have no selection nodes; its only multi-entry
+// node 110298 belongs to the Legacy adventure tree, not a combat loadout.
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn test_staged_changes_expose_selection_swaps() {
     let env = env();
@@ -446,6 +457,7 @@ fn test_staged_changes_expose_selection_swaps() {
 // C_SpecializationInfo.SetSpecialization — cast-based flow
 // ============================================================================
 
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn c_spec_set_specialization_starts_cast_and_defers_active_index() {
     let env = env();
@@ -477,14 +489,30 @@ fn c_spec_set_specialization_starts_cast_and_defers_active_index() {
 #[test]
 fn c_spec_set_specialization_same_spec_is_noop() {
     let env = env();
-    env.state().borrow_mut().player.active_spec_index = 2;
+    let index = if FOREVER { 1 } else { 2 };
+    env.state().borrow_mut().player.active_spec_index = index;
 
     let ok: bool = env
-        .eval("return C_SpecializationInfo.SetSpecialization(2)")
+        .eval(&format!("return C_SpecializationInfo.SetSpecialization({index})"))
         .unwrap();
     assert!(ok);
 
     let state = env.state().borrow();
     assert_eq!(state.player.pending_spec_change, None);
     assert!(state.casting.is_none());
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn camelot_rejects_secondary_specialization_without_starting_cast() {
+    let env = env();
+    for class in [2, 8] {
+        env.exec(&format!("A_Admin.SetPlayerClass({class})")).unwrap();
+        let ok: bool = env.eval("return C_SpecializationInfo.SetSpecialization(2)").unwrap();
+        assert!(!ok);
+        let state = env.state().borrow();
+        assert_eq!(state.player.active_spec_index, 1);
+        assert_eq!(state.player.pending_spec_change, None);
+        assert!(state.casting.is_none());
+    }
 }

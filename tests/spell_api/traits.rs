@@ -1,5 +1,11 @@
 use super::env;
 
+const FOREVER: bool = cfg!(feature = "client-wowforever");
+const CONFIG: i32 = if FOREVER { 1486 } else { 201 };
+const TREE: i32 = if FOREVER { 1100 } else { 790 };
+const CURRENCY: i32 = if FOREVER { 3820 } else { 2801 };
+
+
 #[test]
 fn test_traits_generate_import_string() {
     let env = env();
@@ -13,16 +19,16 @@ fn test_traits_get_config_id_by_system_id() {
     let id: i32 = env
         .eval("return C_Traits.GetConfigIDBySystemID(1)")
         .unwrap();
-    assert_eq!(id, 201);
+    assert_eq!(id, CONFIG);
 }
 
 #[test]
 fn test_traits_get_config_id_by_tree_id() {
     let env = env();
     let id: i32 = env
-        .eval("return C_Traits.GetConfigIDByTreeID(790)")
+        .eval(&format!("return C_Traits.GetConfigIDByTreeID({TREE})"))
         .unwrap();
-    assert_eq!(id, 201);
+    assert_eq!(id, CONFIG);
 }
 
 #[test]
@@ -38,9 +44,9 @@ fn test_traits_get_config_info() {
 fn test_traits_get_config_info_exposes_tree_ids() {
     let env = env();
     let first_tree_id: i32 = env
-        .eval("return C_Traits.GetConfigInfo(201).treeIDs[1]")
+        .eval(&format!("return C_Traits.GetConfigInfo({CONFIG}).treeIDs[1]"))
         .unwrap();
-    assert_eq!(first_tree_id, 790);
+    assert_eq!(first_tree_id, TREE);
 }
 
 #[test]
@@ -55,9 +61,9 @@ fn test_traits_get_node_info_exposes_position_fields() {
     let env = env();
     let result: String = env
         .eval(
-            r#"
-            local nodeID = C_Traits.GetTreeNodes(201, 790)[1]
-            local info = C_Traits.GetNodeInfo(201, nodeID)
+            &format!(r#"
+            local nodeID = C_Traits.GetTreeNodes({CONFIG}, {TREE})[1]
+            local info = C_Traits.GetNodeInfo({CONFIG}, nodeID)
             if type(info) ~= "table" then
                 return "expected_table"
             end
@@ -71,7 +77,7 @@ fn test_traits_get_node_info_exposes_position_fields() {
                 return "missing_edges"
             end
             return "ok"
-            "#,
+            "#),
         )
         .unwrap();
     assert_eq!(result, "ok");
@@ -89,6 +95,19 @@ fn test_traits_get_entry_info_nil() {
 #[test]
 fn test_traits_get_condition_info_exposes_condition_shape() {
     let env = env();
+    if FOREVER {
+        env.exec(r#"
+            local configID = C_ClassTalents.GetActiveConfigID()
+            local node = C_Traits.GetNodeInfo(configID, 105320)
+            assert(tContains(node.groupIDs, 11486))
+            local info = C_Traits.GetConditionInfo(configID, 43327)
+            assert(type(info) == 'table' and info.condID == 43327)
+            assert(type(info.ranksGranted) == 'number')
+            assert(type(info.isMet) == 'boolean' and type(info.isSufficient) == 'boolean')
+            assert(type(info.type) == 'number')
+        "#).unwrap();
+        return;
+    }
     let result: String = env
         .eval(
             r#"
@@ -145,9 +164,9 @@ fn test_traits_initialize_view_loadout() {
 fn test_traits_get_tree_info_valid() {
     let env = env();
     let is_table: bool = env
-        .eval("return type(C_Traits.GetTreeInfo(1, 1)) == 'table'")
+        .eval(&format!("return type(C_Traits.GetTreeInfo({}, {})) == 'table'", if FOREVER { CONFIG } else { 1 }, if FOREVER { TREE } else { 1 }))
         .unwrap();
-    assert!(is_table, "Tree 1 exists in TRAIT_TREE_DB");
+    assert!(is_table, "Known tree exists in the profile catalog");
 }
 
 #[test]
@@ -155,15 +174,15 @@ fn test_traits_get_tree_hash_is_stable_and_tree_specific() {
     let env = env();
     let result: String = env
         .eval(
-            r#"
+            &format!(r#"
             local function hashString(treeID)
                 local hash = C_Traits.GetTreeHash(treeID)
                 assert(type(hash) == "table" and #hash == 16, "expected a 16-lane tree hash")
                 return table.concat(hash, ",")
             end
 
-            return hashString(790) .. "|" .. hashString(999999)
-            "#,
+            return hashString({TREE}) .. "|" .. hashString(999999)
+            "#),
         )
         .unwrap();
 
@@ -186,8 +205,8 @@ fn test_traits_get_tree_currency_info_exposes_currency_fields() {
     let env = env();
     let result: String = env
         .eval(
-            r#"
-            local info = C_Traits.GetTreeCurrencyInfo(201, 790, false)
+            &format!(r#"
+            local info = C_Traits.GetTreeCurrencyInfo({CONFIG}, {TREE}, false)
             if type(info) ~= "table" then
                 return "expected_table"
             end
@@ -204,7 +223,7 @@ fn test_traits_get_tree_currency_info_exposes_currency_fields() {
                 return "missing_spent"
             end
             return "ok"
-            "#,
+            "#),
         )
         .unwrap();
     assert_eq!(result, "ok");
@@ -215,10 +234,7 @@ fn test_traits_get_trait_currency_info_returns_currency_type() {
     let env = env();
     let has_currency_type: bool = env
         .eval(
-            r#"
-            local _, _, currencyTypesID = C_Traits.GetTraitCurrencyInfo(2801)
-            return currencyTypesID ~= nil
-            "#,
+            &format!("local _, _, currencyTypesID = C_Traits.GetTraitCurrencyInfo({CURRENCY}); return currencyTypesID ~= nil"),
         )
         .unwrap();
     assert!(has_currency_type);
@@ -254,17 +270,18 @@ fn test_traits_get_all_tree_ids_empty() {
 #[test]
 fn test_traits_get_trait_system_flags() {
     let env = env();
-    let flags: i32 = env.eval("return C_Traits.GetTraitSystemFlags(1)").unwrap();
-    assert_eq!(flags, 2);
+    let config = if FOREVER { 1187 } else { 1 };
+    let flags: i32 = env.eval(&format!("return C_Traits.GetTraitSystemFlags({config})")).unwrap();
+    assert_eq!(flags, if FOREVER { 1 } else { 2 });
 }
 
 #[test]
 fn test_traits_get_trait_system_flags_for_class_config() {
     let env = env();
     let flags: i32 = env
-        .eval("return C_Traits.GetTraitSystemFlags(201)")
+        .eval(&format!("return C_Traits.GetTraitSystemFlags({CONFIG})"))
         .unwrap();
-    assert_eq!(flags, 0);
+    assert_eq!(flags, if FOREVER { 1 } else { 0 });
 }
 
 #[test]

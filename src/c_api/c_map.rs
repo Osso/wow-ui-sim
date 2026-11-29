@@ -263,7 +263,11 @@ fn c_map_open_world_map(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-const DEFAULT_PLAYER_MAP_ID: i32 = 2248;
+const DEFAULT_PLAYER_MAP_ID: i32 = if cfg!(feature = "client-wowforever") {
+    1436
+} else {
+    2248
+};
 const DEFAULT_MAP_ART_BACKGROUND_ATLAS: &str = "AdventureMap_TileBg";
 const MAP_DETAILS_HASH_FIELDS: usize = 5;
 const MAX_GENERIC_UI_MAP_ID: i32 = 10_000;

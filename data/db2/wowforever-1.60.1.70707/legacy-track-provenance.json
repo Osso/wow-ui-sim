@@ -1,0 +1,26 @@
+{
+  "build": "1.60.1.70707",
+  "sources": {
+    "RenownRewards.csv": {
+      "url": "https://wago.tools/db2/RenownRewards/csv?build=1.60.1.70707",
+      "sha256": "eecad1aeb5b7499d12a8cab10f06ef882efad1e8905c442291c98df120a56992"
+    },
+    "CurrencyTypes.csv": {
+      "url": "https://wago.tools/db2/CurrencyTypes/csv?build=1.60.1.70707",
+      "sha256": "7ab6a29658a4e5344582eed582030b07bf9773699c8ce8b26966a147da832199"
+    },
+    "Covenant.csv": {
+      "url": "https://wago.tools/db2/Covenant/csv?build=1.60.1.70707",
+      "sha256": "b7f88839d52327bbc9dfa88d8a34a8239f4d68597fe936de397215dea44568aa"
+    },
+    "Faction.csv": {
+      "url": "https://wago.tools/db2/Faction/csv?build=1.60.1.70707",
+      "sha256": "8d83f21f58cd2835a49085d58fab481305220d1d26c5e99d148583a48a137d6c"
+    },
+    "ItemSparse.csv": {
+      "url": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.70707",
+      "sha256": "618874efe2230345931ed7fd1937e42673f0b1135d2f3f9c1c9289be30512359"
+    }
+  },
+  "join": "Covenant ID 48 maps faction 2802, currency 3485; currency MaxQty 90; four reward levels 15/25/40/55; ItemSparse 276236 supplies omitted first reward name. INFERRED reward-level list and lock flags."
+}

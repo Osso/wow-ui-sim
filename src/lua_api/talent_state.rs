@@ -28,7 +28,27 @@ const RETRIBUTION_CONFIGS: [SeededTalentConfig; 2] = [
     SeededTalentConfig { id: 302 },
 ];
 
+// INFERRED: class-local config IDs are derived from the stable spec IDs.
+const CAMELOT_CONFIGS: &[SeededTalentConfig] = &[
+    SeededTalentConfig { id: 1482 },
+    SeededTalentConfig { id: 1484 },
+    SeededTalentConfig { id: 1485 },
+    SeededTalentConfig { id: 1486 },
+    SeededTalentConfig { id: 1487 },
+    SeededTalentConfig { id: 1488 },
+    SeededTalentConfig { id: 1489 },
+    SeededTalentConfig { id: 1490 },
+    SeededTalentConfig { id: 1491 },
+];
+
 pub fn seeded_class_talent_configs(spec_id: u32) -> &'static [SeededTalentConfig] {
+    if cfg!(feature = "client-wowforever") {
+        return CAMELOT_CONFIGS
+            .iter()
+            .find(|config| config.id as u32 == spec_id)
+            .map(std::slice::from_ref)
+            .unwrap_or_default();
+    }
     match spec_id {
         65 => &HOLY_CONFIGS,
         66 => &PROTECTION_CONFIGS,
@@ -64,9 +84,17 @@ fn subtree_currency_id(subtree_id: u32) -> Option<u32> {
 }
 
 fn build_node_currency_map(group_currency_map: &HashMap<u32, u32>) -> HashMap<u32, u32> {
-    use crate::traits::TRAIT_NODE_DB;
+    use crate::traits::{TRAIT_NODE_DB, TRAIT_TREE_DB};
     let mut map = HashMap::new();
     for (&node_id, node) in TRAIT_NODE_DB.entries() {
+        if cfg!(feature = "client-wowforever")
+            && let Some(tree) = TRAIT_TREE_DB.get(&node.tree_id)
+        {
+            if let [currency] = tree.currency_ids {
+                map.insert(node_id, *currency);
+                continue;
+            }
+        }
         if let Some(currency_id) = subtree_currency_id(node.sub_tree_id) {
             map.insert(node_id, currency_id);
             continue;
@@ -114,6 +142,12 @@ fn detect_active_hero_subtree(node_selections: &HashMap<u32, u32>) -> Option<u32
 }
 
 fn default_last_selected_config_ids() -> HashMap<u32, i32> {
+    if cfg!(feature = "client-wowforever") {
+        return CAMELOT_CONFIGS
+            .iter()
+            .map(|config| (config.id as u32, config.id))
+            .collect();
+    }
     [65u32, 66, 70]
         .into_iter()
         .filter_map(|spec_id| {
@@ -187,7 +221,11 @@ pub struct TalentState {
 impl TalentState {
     /// Build talent state with currency mappings derived from the trait databases.
     pub fn new() -> Self {
-        Self::for_spec_id(66)
+        Self::for_spec_id(if cfg!(feature = "client-wowforever") {
+            1486
+        } else {
+            66
+        })
     }
 
     /// Build talent state seeded for a specific specialization.
@@ -389,6 +427,43 @@ impl TalentState {
                 (delta != 0).then_some((currency_id, delta))
             })
             .collect()
+    }
+
+    pub fn seed_camelot_primary_config(&mut self) {
+        if self.forever.loaded_configs.is_empty() {
+            self.forever
+                .loaded_configs
+                .push(crate::c_api::forever_talents::LoadedTraitConfig {
+                    id: self.active_config_id,
+                    is_combat: true,
+                    combat_flags: 1,
+                });
+        }
+    }
+
+    pub fn switch_camelot_class(&mut self, spec_id: u32) {
+        if self.active_spec_id == spec_id {
+            self.seed_camelot_primary_config();
+            return;
+        }
+        let legacy_ranks: Vec<_> = self
+            .node_ranks
+            .iter()
+            .filter(|(id, _)| {
+                crate::traits::TRAIT_NODE_DB
+                    .get(id)
+                    .is_some_and(|node| crate::c_api::forever_talents::legacy_tree(node.tree_id))
+            })
+            .map(|(&id, &rank)| (id, rank))
+            .collect();
+        let forever_state = std::mem::take(&mut self.forever);
+        self.switch_to_spec(spec_id);
+        self.forever = forever_state;
+        self.forever.loaded_configs.clear();
+        self.seed_camelot_primary_config();
+        for (node, rank) in legacy_ranks {
+            self.set_node_rank(node, rank);
+        }
     }
 
     pub fn switch_to_spec(&mut self, spec_id: u32) {
