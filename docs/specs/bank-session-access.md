@@ -8,6 +8,7 @@ Bank capability and tab APIs expose host-supplied bank session records in Retail
 - [ ] Reject items explicitly prohibited by the host's bank policy; do not allow an empty item location.
 - [ ] Close the session and dispatch the bank-close event.
 - [x] Forever `FetchMaxNumBankTabs` projects supplied capacity, bounded below by purchased count. The unseeded scenario uses the published nine-tab character/account BagIndex ranges (INFERRED R88h90; not native capacity proof).
+- [ ] Forever fixed-tab character/account banks return a full grid for purchased tabs and zero slots for unpurchased tabs. INFERRED: use the existing 98-slot Retail scenario capacity for the shared 14-column fixed-tab consumer; character player-bag mode uses supplied bag metadata instead.
 
 ## Sources
 

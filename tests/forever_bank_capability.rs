@@ -115,6 +115,15 @@ const BANK_CAPACITY_SCENARIO: &str = r#"
     A_Admin.SetBankAccess(bank, '{"maximumTabs":3}')
     A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.Banker)
     assert(BankFrame:IsShown())
+    local tabID = Enum.BagIndex.CharacterBankTab_1
+    local slots = {}
+    for button in BankFrame.BankPanel:EnumerateValidItems() do
+        assert(button:IsVisible() and button:GetBankTabID() == tabID)
+        slots[button:GetContainerSlotID()] = true
+    end
+    for index = 1, 98 do assert(slots[index], "missing visible fixed bank slot "..index) end
+    assert(not slots[99])
+    assert(C_Container.GetContainerNumSlots(Enum.BagIndex.CharacterBankTab_2) == 0)
     for _, capacity in ipairs({3, 5}) do
         A_Admin.SetBankAccess(bank, ('{"maximumTabs":%d}'):format(capacity))
         BankFrame:RefreshBagButtons()
