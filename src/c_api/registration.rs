@@ -184,7 +184,7 @@ fn register_interaction_combat(state: &mut LuaState) -> LuaResult<()> {
 
 fn register_interaction_crafting(state: &mut LuaState) -> LuaResult<()> {
     register_trade_skill_tables(state)?;
-    register_interaction_tables(state)
+    register_crafting_adjacent_tables(state)
 }
 
 fn register_trade_skill_tables(state: &mut LuaState) -> LuaResult<()> {
@@ -202,7 +202,7 @@ fn register_trade_skill_tables(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-fn register_interaction_tables(state: &mut LuaState) -> LuaResult<()> {
+fn register_crafting_adjacent_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "retail-12-0-0")]
     super::c_prey::register(state)?;
     super::c_weekly_rewards::register(state)?;
