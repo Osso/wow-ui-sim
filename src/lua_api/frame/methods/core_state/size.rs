@@ -133,6 +133,15 @@ pub fn set_size(state: &mut LuaState) -> LuaResult<u32> {
         clear_auto_dimensions(&mut sim, id, &current);
     }
     drop(sim);
+    finish_set_size(state, id, width, size_changed)
+}
+
+fn finish_set_size(
+    state: &mut LuaState,
+    id: u64,
+    width: f32,
+    size_changed: bool,
+) -> LuaResult<u32> {
     if width == 0.0 {
         refresh_auto_text_width_after_zero_width(state, id);
     }
