@@ -76,3 +76,26 @@ fn retail_unitframe_pvp_consumer_reads_supplied_party_factions() {
         },
     );
 }
+
+#[test]
+fn shipped_midnight_raid_finder_uses_level_90_entries() {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
+        &["Blizzard_GroupFinder"],
+        &[],
+        |env, _loaded| {
+            env.state().borrow_mut().populate_shipped_scenario();
+            env.exec(r#"
+                A_Admin.SetPlayerLevel(89)
+                RaidFinderFrame_UpdateAvailability()
+                assert(RaidFinderFrame.NoRaidsCover:IsShown())
+                A_Admin.SetPlayerLevel(90)
+                RaidFinderFrame_UpdateAvailability()
+                assert(not RaidFinderFrame.NoRaidsCover:IsShown(),
+                    "Midnight level cap should expose raid wings")
+                RaidFinderQueueFrame_SetRaid(GetBestRFChoice())
+                assert(RaidFinderQueueFrame.raid == 3373,
+                    "first current Raid Finder wing must be selected")
+            "#).unwrap();
+        },
+    );
+}
