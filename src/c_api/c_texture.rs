@@ -1,8 +1,8 @@
 //! C_Texture: atlas info and existence queries.
 
 use crate::atlas::AtlasLookup;
-use crate::lua_api::methods::{create_string, create_table, val_to_string};
-use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+use crate::lua_api::methods::{call_function_state, create_string, create_table, val_to_string};
+use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
@@ -27,6 +27,18 @@ pub fn register_c_texture(state: &mut LuaState) -> LuaResult<()> {
         "GetAtlasExists",
         c_texture_get_atlas_exists,
     )?;
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        table_set_rust_fn_static(
+            state,
+            c_texture_ref,
+            "SetTitleIconTexture",
+            set_title_icon_texture,
+        )?;
+    }
     set_global_val(state, "C_Texture", c_texture);
     Ok(())
 }
@@ -143,4 +155,29 @@ fn set_bool_static(state: &mut LuaState, info_ref: GcRef<Table>, key: &'static s
         let _ = table.raw_set(Val::Str(k), Val::Bool(value), &state.gc.string_arena);
     }
     state.gc.barrier_back(info_ref);
+}
+
+// INFERRED R88h76: use resident product icon atlases and preserve the consumer's
+// texture dimensions. Retail TextureUtilsDocumentation.lua:136-146, Forever :134-144.
+fn set_title_icon_texture(state: &mut LuaState) -> LuaResult<u32> {
+    let texture = stack_val(state, 1);
+    let title = String::from_stack(state, 2)?;
+    let version = i32::from_stack(state, 3)?;
+    if !(0..=2).contains(&version) {
+        return Err(rilua::runtime_error("invalid TitleIconVersion"));
+    }
+    let sub_icon = Option::<String>::from_stack(state, 4)?;
+    let atlas = match sub_icon {
+        Some(sub_icon) => format!("Battlenet-ClientIcon-{title}-{sub_icon}"),
+        None => format!("Battlenet-ClientIcon-{title}"),
+    };
+    let (method, value) = if crate::atlas::get_atlas_info(&atlas).is_some() {
+        ("SetAtlas", create_string(state, &atlas))
+    } else {
+        ("SetTexture", Val::Nil)
+    };
+    let key = state.gc.intern_string(method.as_bytes());
+    let setter = state.gettable(texture, Val::Str(key))?;
+    call_function_state(state, setter, &[texture, value])?;
+    Ok(0)
 }
