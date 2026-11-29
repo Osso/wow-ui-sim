@@ -2,21 +2,22 @@
 
 ## Contract
 
-- `client-wowforever` uses atlas and element data from build `1.60.1.69913`, never the retail atlas database.
+- `client-wowforever` uses atlas and element data from the pinned UI build `1.60.1.70707`, never the retail atlas database.
 - Explicit `wow-cli generate atlas --csv-dir DIR --listfile FILE --output FILE --elements-output FILE` reads slice data only from DIR. Without options, existing input/output paths and retail slice override remain unchanged.
 - Atlas CSV requires named `ID`, `FileDataID`, `UiTextureAtlasSetID`, `AtlasWidth`, `AtlasHeight`, and `UiCanvasID` columns in any order. Missing columns and rows whose field count differs from the header fail explicitly; numeric errors identify the row and column. No positional or set/canvas defaults are accepted.
 - Named CSV atlas dimensions account for set/canvas columns. Public element names resolve from default-set (`1`), atlas-canvas (`1`) members. A member with canvas `2` yields no alias when a matching 1× member exists, regardless of row order; otherwise its logical alias dimensions are half its physical dimensions, except where `OverrideWidth` or `OverrideHeight` explicitly supplies that axis. Committed member names retain their own dimensions and UVs remain physical atlas coordinates. Existing 1× aliases remain unchanged. This is an inference from build `1.60.1.69913` DB2 member metadata and paired 1×/2× rows, not native canvas-selection conformance.
-- Element 35224 (`UI-HUD-Minimap-Frame-Cycle`) exposes 42×42 geometry with UV bounds 256/512 to 298/512 from atlas 3944, FDID 8026705.
+- Element 35224 (`UI-HUD-Minimap-Frame-Cycle`) exposes 42×42 geometry from atlas 3944 (FDID 8026705), with horizontal UV bounds 256/512 to 298/512 and vertical bounds 281/512 to 323/512.
+- Element 37737 (`UI-Character-Info-Stat-StoneBG3`) exposes 233×60 geometry from atlas 4113 (FDID 8175457). The Camelot character stats pane anchors to the bottom of this region; the region must have valid geometry for ScrollBox row allocation.
 
 ## Reproduction
 
-Source exports and a relevant community-listfile subset live in `data/db2/wowforever-1.60.1.69913/`; `provenance.json` records hashes and unresolved IDs.
+Source exports and a relevant community-listfile subset live in `data/db2/wowforever-1.60.1.70707/`; `atlas-provenance.json` records hashes and unresolved IDs.
 
 ```text
-wow-cli generate atlas --csv-dir data/db2/wowforever-1.60.1.69913 --listfile data/db2/wowforever-1.60.1.69913/listfile.csv --output data/atlas_wowforever.rs --elements-output data/atlas_elements_wowforever.rs
+wow-cli generate atlas --csv-dir data/db2/wowforever-1.60.1.70707 --listfile data/db2/wowforever-1.60.1.70707/listfile.csv --output crates/sim-data-profile/data/atlas_wowforever.rs --elements-output crates/sim-data-profile/data/atlas_elements_wowforever.rs
 ```
 
-Generation emits 19,203 atlas entries and 20,684 element mappings; this canvas correction changes only 11 logical metal aliases. The 2,304 skipped rows comprise 1,560 missing-file-mapping rows (55 distinct FDIDs) and 744 duplicate names. No geometry is fabricated for unresolved files; this is not complete asset coverage.
+Generation emits 19,742 atlas entries and 20,816 element mappings; 2,076 entries are skipped. Twenty-four distinct atlas FDIDs lack mappings in the pinned listfile subset. No geometry is fabricated for unresolved files; this is not complete asset coverage.
 
 ## Proof
 

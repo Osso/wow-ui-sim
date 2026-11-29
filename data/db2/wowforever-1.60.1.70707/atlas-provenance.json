@@ -1,0 +1,48 @@
+{
+  "build": "1.60.1.70707",
+  "csv_sources": {
+    "UiTextureAtlas.csv": "https://wago.tools/db2/UiTextureAtlas/csv?build=1.60.1.70707",
+    "UiTextureAtlasMember.csv": "https://wago.tools/db2/UiTextureAtlasMember/csv?build=1.60.1.70707",
+    "UiTextureAtlasElement.csv": "https://wago.tools/db2/UiTextureAtlasElement/csv?build=1.60.1.70707",
+    "UiTextureAtlasElementSliceData.csv": "https://wago.tools/db2/UiTextureAtlasElementSliceData/csv?build=1.60.1.70707"
+  },
+  "community_listfile_sha256": "486bb1d1c5a87cc136c7824857a391ab0b07c6f50bbc724e104fc5f18e320741",
+  "sha256": {
+    "UiTextureAtlas.csv": "4bb97d23673fbd786811586ee06c9f8175549a5cce7da3afdf151ff3a4671bee",
+    "UiTextureAtlasMember.csv": "4160c1741d4792c3172f686abb55b93d589779cdf6e44e1f1aaa280c7a2f753c",
+    "UiTextureAtlasElement.csv": "db419be1b9e6da1a9fafe3a52e1960931f1432e776a618acae7a7f60f34b86ad",
+    "UiTextureAtlasElementSliceData.csv": "bb1965fb2446d7b7fe9a705d103496f0d107d9c5afb174521232c28bf189b49c",
+    "listfile.csv": "bc61ff261282ef09b00f9b61843c2859e8541300493292bf648250ce1f7e8f4a"
+  },
+  "generated": {
+    "atlas_entries": 19742,
+    "element_mappings": 20816,
+    "skipped": 2076,
+    "unmapped_fdids": [
+      "5193786",
+      "7929539",
+      "8182961",
+      "8183023",
+      "8203427",
+      "8203429",
+      "8203431",
+      "8203433",
+      "8216674",
+      "8216846",
+      "8268365",
+      "8268367",
+      "8268369",
+      "8281847",
+      "8282018",
+      "8352924",
+      "8355492",
+      "8396513",
+      "8396515",
+      "8396517",
+      "8396519",
+      "8449703",
+      "8472668",
+      "8532526"
+    ]
+  }
+}
