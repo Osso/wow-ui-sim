@@ -9,6 +9,8 @@ use std::sync::Arc;
 #[cfg(test)]
 use std::time::Duration;
 
+#[cfg(feature = "casc")]
+mod extract_cache;
 mod preload;
 mod resolve;
 

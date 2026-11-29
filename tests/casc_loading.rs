@@ -48,7 +48,9 @@ mod bounded_process;
 fn extract_real_atlas(fdid: u32, directory: &std::path::Path) -> std::path::PathBuf {
     let path = directory.join(format!("{fdid}.blp"));
     let resolver = wow_ui_sim::asset_resolver_config::resolver();
-    resolver.ensure_cached(fdid, &path).expect("read real CASC asset")
+    resolver
+        .ensure_cached(fdid, &path)
+        .expect("read real CASC asset")
 }
 
 #[cfg(feature = "client-retail")]
@@ -69,8 +71,13 @@ fn casc_extracts_two_installed_atlas_fdids() {
     );
     for (id, dimensions) in [(6375814, (1024, 1024)), (4635827, (512, 512))] {
         let path = root.path().join(format!("{id}.blp"));
-        resolver.ensure_cached(id, &path).expect("fresh CASC extraction");
-        assert_eq!(sim_texture::read_texture_dimensions(&path).unwrap(), dimensions);
+        resolver
+            .ensure_cached(id, &path)
+            .expect("fresh CASC extraction");
+        assert_eq!(
+            sim_texture::read_texture_dimensions(&path).unwrap(),
+            dimensions
+        );
     }
 }
 
@@ -84,9 +91,19 @@ fn resolver_cache_root() -> std::path::PathBuf {
 #[cfg(feature = "client-retail")]
 fn seed_stale_atlas(root: &std::path::Path) {
     use sim_texture::resolve::{CROP_CACHE_VERSION, store_persistent_sub_region_cache};
-    let stale_path = root.join("wow-ui-sim/casc-extract/interface/collections/uicampcollection.blp");
-    std::fs::create_dir_all(stale_path.parent().unwrap()).unwrap();
-    std::fs::copy(extract_real_atlas(4635827, root), stale_path).unwrap();
+    let relative = "interface/collections/uicampcollection.blp";
+    let extract_root = root.join("wow-ui-sim/casc-extract");
+    let stale_path = extract_root.join(relative);
+    let stale_bytes = std::fs::read(extract_real_atlas(4635827, root)).unwrap();
+    let stale_key = cascette_crypto::ContentKey::from_data(&stale_bytes);
+    let recorded = extract_root
+        .join("by-content")
+        .join(stale_key.to_string())
+        .join(relative);
+    for path in [stale_path, recorded] {
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, &stale_bytes).unwrap();
+    }
     let normalized = wow_ui_sim::texture::normalize_wow_path(CAMPSITE_ATLAS);
     let key = format!("{normalized}#0_0_2_2#v{CROP_CACHE_VERSION}");
     let stale_crop = wow_ui_sim::texture::TextureData {
@@ -119,13 +136,22 @@ fn casc_cache_rejects_stale_texture_and_crop() {
     let root = tempfile::tempdir().unwrap();
     seed_stale_atlas(root.path());
     let cache = resolver_cache_root();
-    let result = bounded_process::output(90, std::process::Command::new(std::env::current_exe().unwrap())
-        .args(["--exact", CACHE_CASE, "--nocapture"])
-        .env("WOW_SIM_CASC_CACHE_FIXTURE", "1")
-        .env("WOW_SIM_CASC", "1")
-        .env("ASSET_RESOLVER_CACHE_DIR", cache)
-        .env("XDG_CACHE_HOME", root.path())).unwrap();
-    assert!(result.status.success(), "{}\n{}", String::from_utf8_lossy(&result.stdout), String::from_utf8_lossy(&result.stderr));
+    let result = bounded_process::output(
+        90,
+        std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", CACHE_CASE, "--nocapture"])
+            .env("WOW_SIM_CASC_CACHE_FIXTURE", "1")
+            .env("WOW_SIM_CASC", "1")
+            .env("ASSET_RESOLVER_CACHE_DIR", cache)
+            .env("XDG_CACHE_HOME", root.path()),
+    )
+    .unwrap();
+    assert!(
+        result.status.success(),
+        "{}\n{}",
+        String::from_utf8_lossy(&result.stdout),
+        String::from_utf8_lossy(&result.stderr)
+    );
 }
 
 #[test]

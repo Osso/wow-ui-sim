@@ -1,4 +1,4 @@
-## [2026-11-29] investigation | Build-scoped texture caches and Forever stats pane
+## [2026-11-29] investigation | Content-key texture caches and Forever stats pane
 
 [CASC asset cache](systems/casc-asset-cache.md#cache-layers) records the verified Retail campsite byte mismatch and Forever CharacterStatsPane zero-extent anchor caused by stale atlas metadata. [Forever atlas contract](../specs/forever-atlas-data.md) pins the original Camelot runtime's 70707 data.
 
