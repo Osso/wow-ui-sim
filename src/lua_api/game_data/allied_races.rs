@@ -455,10 +455,19 @@ fn ability(name: &str, description: &str, icon: i64) -> AlliedRaceRacialAbility 
     }
 }
 
+// INFERRED: Camelot Transmog.lua:1156 selects scene 290. Its actor/camera
+// catalogue uses the existing Retail CSV export until a Forever export is available.
+pub(crate) fn supports_model_scene(id: i64) -> bool {
+    id != 290 || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+}
+
 /// Script tags for the generated model scenes; 3D rendering remains unsupported.
 pub fn default_model_scenes() -> HashMap<i64, Vec<String>> {
     let mut scenes: HashMap<i64, Vec<String>> = HashMap::new();
     for &(_, scene, tag) in sim_data::model_scenes::ACTORS {
+        if !supports_model_scene(scene) {
+            continue;
+        }
         scenes.entry(scene).or_default().push(tag.to_owned());
     }
     scenes

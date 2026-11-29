@@ -1,10 +1,45 @@
 //! Generated from UiModelScene{,Actor,Camera}.csv build 12.1.5.70391.
 
-pub static SCENES: &[(i64, i64)] = &[(309, 0), (596, 12), (641, 0), (727, 0)];
+pub static SCENES: &[(i64, i64)] = &[(290, 12), (309, 0), (596, 12), (641, 0), (727, 0)];
 
 pub static ACTORS: &[(i64, i64, &str)] = &[
+    (438, 290, "player"),
+    (449, 290, "tauren-male"),
+    (450, 290, "gnome"),
+    (471, 290, "dwarf-male"),
+    (472, 290, "scourge-male"),
+    (473, 290, "pandaren"),
+    (474, 290, "worgen-male"),
+    (475, 290, "draenei-male"),
+    (476, 290, "goblin-male"),
+    (477, 290, "goblin-female"),
+    (483, 290, "orc"),
+    (484, 290, "tauren-female"),
+    (485, 290, "troll-male"),
+    (486, 290, "troll-female"),
+    (487, 290, "scourge-female"),
+    (488, 290, "lightforgeddraenei-male"),
+    (489, 290, "lightforgeddraenei-female"),
+    (490, 290, "highmountaintauren-male"),
+    (491, 290, "highmountaintauren-female"),
+    (492, 290, "zandalaritroll"),
+    (494, 290, "kultiran-male"),
+    (495, 290, "magharorc-male"),
+    (497, 290, "kultiran-female"),
+    (498, 290, "magharorc-female"),
+    (499, 290, "darkirondwarf-male"),
+    (500, 290, "worgen-female"),
+    (501, 290, "draenei-female"),
     (824, 309, "mount"),
     (826, 309, "rider"),
+    (923, 290, "vulpera-female"),
+    (924, 290, "vulpera-male"),
+    (929, 290, "mechagnome-male"),
+    (931, 290, "mechagnome-female"),
+    (936, 290, "druid-bear-form"),
+    (937, 290, "druid-cat-form"),
+    (1554, 290, "dracthyr"),
+    (1583, 290, "visage"),
     (1620, 596, "player"),
     (1621, 596, "tauren-male"),
     (1622, 596, "gnome"),
@@ -55,11 +90,13 @@ pub static ACTORS: &[(i64, i64, &str)] = &[
     (1941, 727, "highmountaintauren-female"),
     (1942, 727, "nightborne"),
     (1943, 727, "magharorc"),
+    (2137, 290, "earthendwarf-male"),
     (2152, 596, "earthendwarf-male"),
     (2273, 727, "earthendwarf"),
     (2274, 727, "earthendwarf-female"),
+    (3605, 290, "harronir"),
     (3606, 596, "harronir"),
     (3619, 596, "harronir-female"),
 ];
 
-pub static CAMERAS: &[(i64, i64)] = &[(311, 309), (582, 596), (626, 641), (711, 727)];
+pub static CAMERAS: &[(i64, i64)] = &[(292, 290), (311, 309), (582, 596), (626, 641), (711, 727)];

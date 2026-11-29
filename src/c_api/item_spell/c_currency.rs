@@ -76,6 +76,8 @@ const CURRENCY_INFO_METHODS: &[(&str, rilua::RustFn)] = &[
     ("GetCoinText", c_currency_get_coin_text),
     ("GetCoinTextureString", c_currency_get_coin_texture_string),
     ("GetCurrencyInfo", c_currency_get_currency_info),
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    ("GetCurrencyDescription", get_currency_description),
     (
         "GetCurrencyInfoFromLink",
         c_currency_get_currency_info_from_link,
@@ -1220,6 +1222,21 @@ fn push_currency_info_by_id(state: &mut LuaState, currency_id: i32) -> LuaResult
     };
     let table = push_currency_info_table(state, &info);
     state.push(table);
+    Ok(1)
+}
+
+// Retail and Forever 70707 CurrencyInfoDocumentation.lua:210–222.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn get_currency_description(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let description = borrow_state(state)?
+        .currency_info
+        .get(&id)
+        .map(|info| info.description.clone())
+        .unwrap_or_default();
+    // INFERRED: the declared non-nil string is empty for an unknown currency.
+    let text = create_string(state, &description);
+    state.push(text);
     Ok(1)
 }
 

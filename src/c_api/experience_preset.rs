@@ -25,12 +25,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::helpers::ensure_namespace(state, "C_GameRules")?;
     table_set_rust_fn(state, namespace, FUNCTION, set_preset)?;
     #[cfg(feature = "client-wowforever")]
-    table_set_rust_fn(
-        state,
-        namespace,
-        "GetForeverExperiencePreset",
-        get_observed_preset,
-    )?;
+    register_forever_observation(state, namespace)?;
     let enums = super::helpers::ensure_enum_table(state);
     let presets =
         super::helpers::ensure_paired_table_field(state, enums, "ForeverExperiencePreset")
@@ -40,6 +35,26 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     super::helpers::set_namespace_member(state, presets, "Enhanced", Val::Num(1.0))
         .expect("Enum group must have a secure registration peer");
     Ok(())
+}
+
+#[cfg(feature = "client-wowforever")]
+fn register_forever_observation(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    table_set_rust_fn(
+        state,
+        namespace,
+        "GetForeverExperiencePreset",
+        get_observed_preset,
+    )?;
+    // Forever 70707 GameRulesDocumentation.lua:313–321.
+    table_set_rust_fn(
+        state,
+        namespace,
+        "SetForeverExperiencePresetPostLogin",
+        set_postlogin_preset,
+    )
 }
 
 // Forever GameRulesDocumentation.lua:96-103 declares the optional enum.
@@ -73,9 +88,34 @@ fn set_observed_preset(state: &mut LuaState) -> LuaResult<u32> {
             ));
         }
     };
-    borrow_state_mut(state)?
-        .game_rules
-        .classic_experience_observed = preset;
+    update_observation(state, preset)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn set_postlogin_preset(state: &mut LuaState) -> LuaResult<u32> {
+    let classic = match stack_val(state, 1) {
+        Val::Num(0.0) => true,
+        Val::Num(1.0) => false,
+        _ => {
+            return Err(rilua::runtime_error(
+                "SetForeverExperiencePresetPostLogin expects Classic or Enhanced",
+            ));
+        }
+    };
+    update_observation(state, Some(classic))
+}
+
+// INFERRED (R88h92): the selected Preset.lua:61–83 header re-reads the
+// observation on the documented synchronous, payload-free event.
+#[cfg(feature = "client-wowforever")]
+fn update_observation(state: &mut LuaState, preset: Option<bool>) -> LuaResult<u32> {
+    let mut host = borrow_state_mut(state)?;
+    let changed = host.game_rules.classic_experience_observed != preset;
+    host.game_rules.classic_experience_observed = preset;
+    drop(host);
+    if changed {
+        dispatch_event_now(state, "SETTINGS_HEADER_TEXT_UPDATE", &[])?;
+    }
     Ok(0)
 }
 

@@ -66,9 +66,15 @@ fn load_original_with_admin_outfits(enabled: bool) -> WowLuaEnv {
 }
 
 fn load_original_with_setup(enabled: bool, prepare: impl FnOnce(&WowLuaEnv)) -> WowLuaEnv {
+    load_original_with_observation(Some(enabled), prepare)
+}
+
+fn load_original_with_observation(enabled: Option<bool>, prepare: impl FnOnce(&WowLuaEnv)) -> WowLuaEnv {
     let ui = blizzard_ui_dir();
     let env = new_blizzard_addon_env(&ui);
-    env.state().borrow_mut().transmog_availability.enabled = Some(enabled);
+    if let Some(enabled) = enabled {
+        env.state().borrow_mut().transmog_availability.enabled = Some(enabled);
+    }
     prepare(&env);
     crate::common::panel_fixtures::load_panel_addons(&env);
     load_blizzard_addon_closure_into_env(&env, &ui, &["Blizzard_PlayerSpells"], &[]);
@@ -315,4 +321,19 @@ fn assert_empty_and_unset_outfit_states(env: &WowLuaEnv) {
     assert_eq!(indices, 1);
     supply(env, Some(&[81, 23]));
     assert_groups(env, &[81, 23]);
+}
+
+#[test]
+fn default_availability_opens_spellbook_and_refreshes_outfit_tab() {
+    let env = load_original_with_observation(None, |env| supply(env, Some(&[23, 81])));
+    load_blizzard_addon_closure_into_env(&env, &blizzard_ui_dir(), &["Blizzard_ClickBindingUI"], &[]);
+    crate::common::panel_fixtures::clear_recorded_lua_errors(&env);
+    env.exec("PlayerSpellsUtil.ToggleSpellBookFrame(); assert(Book:IsVisible()); Category = Book.categoryMixins[#Book.categoryMixins]").unwrap();
+    env.state().borrow_mut().set_input_interface_style(InputInterfaceStyle::Gamepad);
+    observe(&env, true);
+    env.exec("A_Admin.SetTransmogAvailability(false)").unwrap();
+    observe(&env, false);
+    env.exec("A_Admin.SetTransmogAvailability(true)").unwrap();
+    observe(&env, true);
+    assert!(env.state().borrow().lua_errors.is_empty(), "{:?}", env.state().borrow().lua_errors);
 }

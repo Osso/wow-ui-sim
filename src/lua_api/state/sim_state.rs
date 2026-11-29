@@ -280,6 +280,8 @@ pub struct SimState {
         feature = "client-anniversary"
     ))]
     pub wrath_legacy: crate::lua_api::globals::real::wrath_legacy_state::WrathLegacyState,
+    #[cfg(feature = "client-wowforever")]
+    pub skill_info: crate::c_api::c_skill_info::SkillInfoState,
     pub who_routing: crate::c_api::who_routing::WhoRouting,
     /// `C_LFGListRoles` live and persisted solo roles.
     pub lfg_list_roles: crate::c_api::c_lfg_list_roles::LfgListRoles,
@@ -540,6 +542,8 @@ pub struct SimState {
         feature = "client-wowforever"
     ))]
     pub transmog_illusions: Vec<crate::c_api::c_transmog_collection::IllusionInfo>,
+    #[cfg(feature = "client-wowforever")]
+    pub transmog_collectable_sources: HashMap<i64, bool>,
     /// Explicit itemModifiedAppearanceID-keyed inputs only.
     #[cfg(any(
         feature = "retail-12-0-0",

@@ -38,6 +38,7 @@ pub struct StartupInputs {
     pub purchased_bank_tabs: HashMap<i32, Vec<BankTabData>>,
     pub bank_access: HashMap<i32, bank_access::BankAccess>,
     pub match_complete: bool,
+    pub pvp_season_end_elapsed: Option<f64>,
     pub target_spell_id: Option<i32>,
     pub external_event: Option<ExternalEvent>,
     pub group_buff_alerts: Vec<GroupBuffAlert>,
@@ -570,6 +571,11 @@ pub(crate) fn accepts_event(name: &str) -> bool {
                 | "CHARACTER_UNDELETE_STARTED"
                 | "SUPER_DISTRICT_LIST_UPDATED"
                 | "GAME_RULES_CHANGED"
+                | "SKILL_LINES_CHANGED"
+                // Forever 70707 GameRulesDocumentation.lua:397–401.
+                | "SETTINGS_HEADER_TEXT_UPDATE"
+                // Forever 70707 TransmogOutfitInfoDocumentation.lua:855.
+                | "VIEWED_TRANSMOG_OUTFIT_SLOT_OPTION_CHANGED"
                 | "CHAR_SELECT_BACKGROUND_MODEL_READY"
                 | "CHAR_CREATE_BACKGROUND_MODEL_READY"
         )

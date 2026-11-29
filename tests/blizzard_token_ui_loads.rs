@@ -140,8 +140,6 @@ fn load_forever_game_ui() -> WowLuaEnv {
 #[cfg(feature = "client-wowforever")]
 const FOREVER_CURRENCY_LIST: &str = r#"
         -- The hidden original Camelot instance still exposes its list projection.
-        -- Opening the detail pane is blocked by the independently missing
-        -- C_CurrencyInfo.GetCurrencyDescription (shared with Retail).
         TokenFrame:Update()
         assert(TokenFrame.DetailFrame and TokenFrame.ScrollBox:GetDataProvider():GetSize() > 0)
         local C = C_CurrencyInfo
@@ -750,3 +748,159 @@ fn token_ui_is_addon_loaded_after_game_sweep(env: &WowLuaEnv) {
     );
 }
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_currency_detail_displays_distinct_descriptions() {
+    let env = load_forever_game_ui();
+    for (id, description) in [(2245, "First currency description"), (1792, "Second currency description")] {
+        env.state().borrow_mut().currency_info.get_mut(&id).unwrap().description = description.into();
+    }
+    crate::common::panel_fixtures::clear_recorded_lua_errors(&env);
+    env.exec(FOREVER_CURRENCY_DESCRIPTIONS).unwrap();
+    assert!(env.state().borrow().lua_errors.is_empty(), "{:?}", env.state().borrow().lua_errors);
+}
+
+#[cfg(feature = "client-wowforever")]
+const FOREVER_CURRENCY_DESCRIPTIONS: &str = r#"
+    ToggleCharacter('TokenFrame')
+    assert(TokenFrame:IsVisible())
+    local expected = {[2245]='First currency description', [1792]='Second currency description'}
+    for id, description in pairs(expected) do
+        for index=1,C_CurrencyInfo.GetCurrencyListSize() do
+            local row = C_CurrencyInfo.GetCurrencyListInfo(index)
+            if row.currencyID == id then
+                TokenFrame.selectedID = index
+                TokenFrame.selectedToken = row.name
+                break
+            end
+        end
+        TokenFrame.DetailFrame:Refresh()
+        assert(TokenFrame.DetailFrame.Description:IsShown())
+        assert(TokenFrame.DetailFrame.Description:GetFontString():GetText() == description, "description differs for "..id)
+    end
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_skills_panel_shows_profession_ranks_and_selection() {
+    let env = load_forever_game_ui();
+    crate::common::panel_fixtures::clear_recorded_lua_errors(&env);
+    env.exec(SKILLS_PANEL_SCENARIO).unwrap();
+    assert!(env.state().borrow().lua_errors.is_empty(), "{:?}", env.state().borrow().lua_errors);
+}
+
+#[cfg(feature = "client-wowforever")]
+const SKILLS_PANEL_SCENARIO: &str = r#"
+    ToggleCharacter('SkillsFrame')
+    assert(SkillsFrame:IsVisible())
+    CharacterFrame:SetRightPaneCollapsed(false)
+    local detail = SkillsFrame.SkillDetailFrame
+    for id, expected in pairs({[164]={'Blacksmithing','80 / 100'}, [186]={'Mining','90 / 100'}}) do
+        local button = SkillsFrame.ScrollBox:FindFrameByPredicate(function(_,data) return data.skillID == id end)
+        assert(button, 'profession entry not visible')
+        button:Click()
+        assert(detail.Title:GetText() == expected[1])
+        assert(detail.RankBar.Text:GetText() == expected[2])
+    end
+"#;
+
+#[cfg(feature = "client-wowforever")]
+fn pvp_rank_fixture(level: i32, earned: i32) -> wow_ui_sim::c_api::c_major_factions::MajorFactionData {
+    use wow_ui_sim::c_api::c_major_factions::{MajorFactionData, ProgressionCaps};
+    MajorFactionData {
+        faction_id: 2800,
+        renown_level: level,
+        renown_reputation_earned: earned,
+        renown_level_threshold: 1000,
+        max_level: 5,
+        progression: Some(ProgressionCaps {
+            previous_week_max: 3,
+            current_week_max: 4,
+            week_number: 2,
+            total_reputation_by_level: (0..=5).map(|n| (n, n * 1000)).collect(),
+        }),
+        ..Default::default()
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_pvp_rank_panel_displays_changed_progress() {
+    let env = load_forever_game_ui();
+    env.state().borrow_mut().major_factions.insert(2800, pvp_rank_fixture(1, 300));
+    crate::common::panel_fixtures::clear_recorded_lua_errors(&env);
+    env.exec("ToggleCharacter('PVPRankFrame'); assert(PVPRankFrame:IsVisible())").unwrap();
+    for (rank, points) in [(1, 300), (2, 700)] {
+        env.state().borrow_mut().major_factions.insert(2800, pvp_rank_fixture(rank, points));
+        env.exec("A_Admin.FireEvent('UPDATE_FACTION')").unwrap();
+        let visible: (String, String) = env.eval("return PVPRankFrame.MainInfoFrame.RankProgressBarDisplay.NextRewardLevel.LevelLabel:GetText(), PVPRankFrame.MainInfoFrame.CurrentRankProgressField:GetText()").unwrap();
+        assert_eq!(visible.0, rank.to_string());
+        let expected: String = env.eval(&format!("return string.format(PVP_RANK_CURRENT_PROGRESS, {points}, 1000)")).unwrap();
+        assert_eq!(visible.1, expected);
+    }
+    assert!(env.state().borrow().lua_errors.is_empty(), "{:?}", env.state().borrow().lua_errors);
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_settings_preset_header_updates_after_observation_change() {
+    let env = load_forever_game_ui();
+    crate::common::panel_fixtures::clear_recorded_lua_errors(&env);
+    env.exec(SETTINGS_PRESET_HEADER).unwrap();
+    assert!(env.state().borrow().lua_errors.is_empty(), "{:?}", env.state().borrow().lua_errors);
+}
+
+#[cfg(feature = "client-wowforever")]
+const SETTINGS_PRESET_HEADER: &str = r#"
+    A_Admin.SetForeverExperiencePresetObservation(Enum.ForeverExperiencePreset.Classic)
+    SettingsPanel:Open()
+    local presetCategory
+    for _, category in ipairs(SettingsPanel:GetAllCategories()) do
+        if category:GetName() == PRESET_LABEL then presetCategory = category; break end
+    end
+    assert(presetCategory, "missing original Preset category")
+    Settings.OpenToCategory(presetCategory:GetID())
+    assert(SettingsPanel:IsVisible())
+    local header = assert(SettingsPanel:GetSettingsList().ScrollBox:FindFrameByPredicate(function(frame)
+        return frame.Title and frame.Title.GetText and frame.Title:GetText() == CURRENT_SETTING_TEXT_CLASSIC_LABEL
+    end))
+    assert(header:IsVisible())
+    C_GameRules.SetForeverExperiencePresetPostLogin(Enum.ForeverExperiencePreset.Enhanced)
+    assert(header.Title:GetText() == CURRENT_SETTING_TEXT_ENHANCED_LABEL)
+    A_Admin.SetForeverExperiencePresetObservation(Enum.ForeverExperiencePreset.Classic)
+    assert(header.Title:GetText() == CURRENT_SETTING_TEXT_CLASSIC_LABEL)
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_transmogrifier_custom_set_button_uses_actor_preview() {
+    let env = load_forever_game_ui();
+    env.exec("A_Admin.AddTransmogAppearance(99123, 1, 221125)").unwrap();
+    env.state().borrow_mut().transmog_collectable_sources.insert(99123, true);
+    crate::common::panel_fixtures::clear_recorded_lua_errors(&env);
+    env.exec(TRANSMOG_PREVIEW_SCENARIO).unwrap();
+    assert!(env.state().borrow().lua_errors.is_empty(), "{:?}", env.state().borrow().lua_errors);
+}
+
+#[cfg(feature = "client-wowforever")]
+const TRANSMOG_PREVIEW_SCENARIO: &str = r#"
+    A_Admin.SetTransmogAvailability(true)
+    A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.Transmogrifier)
+    assert(TransmogFrame:IsVisible())
+    assert(TransmogFrame.CharacterPreview:IsEventRegistered('VIEWED_TRANSMOG_OUTFIT_SLOT_OPTION_CHANGED'))
+    local actor = assert(TransmogFrame.CharacterPreview.ModelScene:GetPlayerActor())
+    local wardrobe = TransmogFrame.WardrobeCollection
+    wardrobe:SetTab(wardrobe.customSetsTabID)
+    local pane = wardrobe.TabContent.CustomSetsFrame
+    assert(pane:IsVisible())
+    actor:UndressSlot(INVSLOT_HEAD)
+    pane:RefreshNewCustomSetButton()
+    assert(not pane.NewCustomSetButton:IsEnabled())
+    actor:SetItemTransmogInfo(ItemUtil.CreateItemTransmogInfo(99123,0,0),INVSLOT_HEAD)
+    pane:RefreshNewCustomSetButton()
+    assert(pane.NewCustomSetButton:IsEnabled())
+    actor:UndressSlot(INVSLOT_HEAD)
+    pane:RefreshNewCustomSetButton()
+    assert(not pane.NewCustomSetButton:IsEnabled())
+"#;

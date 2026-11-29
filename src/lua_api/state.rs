@@ -187,6 +187,8 @@ macro_rules! build_empty_sim_state {
                 feature = "client-anniversary"
             ))]
             wrath_legacy: Default::default(),
+            #[cfg(feature = "client-wowforever")]
+            skill_info: Default::default(),
             who_routing: Default::default(),
             lfg_list_roles: Default::default(),
             console_output: $collections.console_output,
@@ -437,6 +439,8 @@ macro_rules! build_empty_sim_state {
             pvp_area_inputs: Default::default(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             special_event_brawl: None,
+            #[cfg(feature = "client-wowforever")]
+            transmog_collectable_sources: HashMap::new(),
             #[cfg(any(
                 feature = "retail-12-0-0",
                 feature = "client-mists",
@@ -858,7 +862,8 @@ macro_rules! build_empty_sim_state {
             can_use_premade_group: true,
             premade_group_finder_style: Default::default(),
             lfr_availability: crate::c_api::stock_lfr_availability(),
-            transmog_availability: Default::default(),
+            transmog_availability: crate::c_api::transmog_availability::TransmogAvailability::stock(
+            ),
             spectating: false,
             scenario_finder_availability: None,
             mists_party_min_level: None,

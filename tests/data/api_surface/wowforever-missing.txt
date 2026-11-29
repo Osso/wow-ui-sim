@@ -34,7 +34,6 @@ C_AutoLoot.SetUseAutoLootToggle # not-yet
 C_AzeriteItem.IsAzeriteItemByID # not-yet
 C_Bank.AutoDepositItemsIntoBank # not-yet
 C_Bank.BankBagTypeAndIDToInvSlot # not-yet
-C_Bank.FetchMaxNumBankTabs # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
 C_BattleNet.AreRealIDFriendsEnabled # not-yet
 C_BattleNet.BNCheckBattleTagInviteToRecentAlly # not-yet
@@ -346,7 +345,6 @@ C_CraftingOrders.RequestCustomerOrders # not-yet
 C_CraftingOrders.SetCustomerOptionFavorited # not-yet
 C_CurrencyInfo.DoesWarModeBonusApply # not-yet
 C_CurrencyInfo.FetchCurrencyTransferTransactions # not-yet
-C_CurrencyInfo.GetCurrencyDescription # not-yet
 C_CurrencyInfo.GetCurrencyIDFromLink # not-yet
 C_CurrencyInfo.GetDragonIslesSuppliesCurrencyID # not-yet
 C_CurrencyInfo.GetFactionGrantedByCurrency # not-yet
@@ -393,7 +391,6 @@ C_GameRules.GetCurrentGameModeRecordID # not-yet
 C_GameRules.GetGameModePromoGlobalString # not-yet
 C_GameRules.IsCharacterlessLoginActive # not-yet
 C_GameRules.IsPersonalResourceDisplayEnabled # not-yet
-C_GameRules.SetForeverExperiencePresetPostLogin # not-yet
 C_GamepadTargeting.Disable # not-yet
 C_GamepadTargeting.Enable # not-yet
 C_GamepadTargeting.SetFilter # not-yet
@@ -738,8 +735,6 @@ C_LoreText.RequestLoreTextForCampaignID # not-yet
 C_Macro.SetMacroExecuteLineCallback # not-yet
 C_Mail.GetCraftingOrderMailInfo # not-yet
 C_Mail.IsCommandPending # not-yet
-C_MajorFactions.GetMajorFactionProgressionInfo # not-yet
-C_MajorFactions.GetTotalReputationForRenownLevel # not-yet
 C_MajorFactions.IsWeeklyRenownCapped # not-yet
 C_Map.GetAreaInfo # not-yet: temporary Lua workaround
 C_Map.GetMapDisplayInfo # not-yet
@@ -992,7 +987,6 @@ C_ScrappingMachineUI.RemoveCurrentScrappingItem # not-yet
 C_ScrappingMachineUI.RemoveItemToScrap # not-yet
 C_ScrappingMachineUI.ScrapItems # not-yet
 C_SeasonInfo.GetCurrentDisplaySeasonExpansion # not-yet
-C_SeasonInfo.GetTimeUntilCurrentPVPSeasonEnd # not-yet
 C_Secrets.CanCompareUnitTokens # not-yet
 C_Secrets.GetPowerTypeSecrecy # not-yet
 C_Secrets.GetSpellCastSecrecy # not-yet
@@ -1031,14 +1025,6 @@ C_SecureTransfer.ShouldShowTradeOfferWarning # not-yet
 C_SecureTransfer.ShouldShowTradeRMTWarning # not-yet
 C_SecureTransfer.TakeMailMoney # not-yet
 C_SettingsUtil.NotifySettingsLoaded # not-yet
-C_SkillInfo.AbandonSkill # not-yet
-C_SkillInfo.CollapseSkillHeader # not-yet
-C_SkillInfo.ExpandSkillHeader # not-yet
-C_SkillInfo.GetNumSkillLines # not-yet
-C_SkillInfo.GetSelectedSkill # not-yet
-C_SkillInfo.GetSkillLineInfo # not-yet
-C_SkillInfo.GetSkillLineInfoByID # not-yet
-C_SkillInfo.SetSelectedSkill # not-yet
 C_SocialRestrictions.AcknowledgeAgeVerificationRestriction # not-yet
 C_SocialRestrictions.AcknowledgeRegionalChatDisabled # not-yet
 C_SocialRestrictions.CanSendChat # not-yet
@@ -1224,7 +1210,6 @@ C_TransmogCollection.GetPairedArtifactAppearance # not-yet
 C_TransmogCollection.GetSourceRequiredHoliday # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
 C_TransmogCollection.IsSpellItemEnchantmentHiddenVisual # not-yet
-C_TransmogCollection.PlayerCanCollectSource # not-yet
 C_TransmogCollection.SetIsAppearanceFavorite # not-yet
 C_TransmogCollection.UpdateUsableAppearances # not-yet
 C_TransmogOutfitInfo.ChangeToOutfit # not-yet: temporary Lua workaround

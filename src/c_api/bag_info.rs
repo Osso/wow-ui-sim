@@ -10,6 +10,10 @@ use crate::lua_api::state::SimState;
 const CHARACTER_BANK_TAB_IDS: std::ops::RangeInclusive<i32> = 6..=11;
 const CHARACTER_BANK_TYPE: i32 = 0;
 const CHARACTER_BANK_TAB_CAPACITY: i32 = 98;
+// Forever BagIndex IDs, published by forever_finite_constants.rs.
+const FOREVER_CHARACTER_TABS: std::ops::RangeInclusive<i32> = 6..=14;
+const FOREVER_ACCOUNT_TABS: std::ops::RangeInclusive<i32> = 15..=23;
+const ACCOUNT_BANK_TYPE: i32 = 2;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BagInfo {
@@ -57,16 +61,36 @@ impl SimState {
     /// Modern character bank capacities follow ownership; ordinary bags use their metadata.
     pub fn bag_num_slots(&self, bag: i32) -> i32 {
         if ACTIVE == ClientProfile::Retail && CHARACTER_BANK_TAB_IDS.contains(&bag) {
-            return self.character_bank_tab_capacity(bag);
+            return self.fixed_bank_tab_capacity(CHARACTER_BANK_TYPE, bag);
+        }
+        if ACTIVE == ClientProfile::WowForever {
+            if let Some(bank) = self.forever_fixed_bank_type(bag) {
+                return self.fixed_bank_tab_capacity(bank, bag);
+            }
         }
         self.bag_info.get(&bag).map_or(0, |info| info.num_slots)
     }
 
-    fn character_bank_tab_capacity(&self, bag: i32) -> i32 {
+    fn forever_fixed_bank_type(&self, bag: i32) -> Option<i32> {
+        if FOREVER_CHARACTER_TABS.contains(&bag)
+            && !self.forever_startup.should_use_player_bags_in_bank
+        {
+            return Some(CHARACTER_BANK_TYPE);
+        }
+        if FOREVER_ACCOUNT_TABS.contains(&bag) {
+            return Some(ACCOUNT_BANK_TYPE);
+        }
+        None
+    }
+
+    // INFERRED R88h90: Camelot selects the same fixed-tab 14-column
+    // BankPanelMixin path as Retail when ShouldUsePlayerBagsInBank is false.
+    // Reuse its existing 98-slot fixture; player-bag mode keeps metadata sizes.
+    fn fixed_bank_tab_capacity(&self, bank: i32, bag: i32) -> i32 {
         let purchased = self
             .forever_startup
             .purchased_bank_tabs
-            .get(&CHARACTER_BANK_TYPE)
+            .get(&bank)
             .is_some_and(|tabs| tabs.iter().any(|tab| tab.id == bag as u32));
         if purchased {
             CHARACTER_BANK_TAB_CAPACITY
