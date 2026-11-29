@@ -86,6 +86,7 @@ fn shipped_midnight_raid_finder_uses_level_90_entries() {
             env.state().borrow_mut().populate_shipped_scenario();
             env.exec(r#"
                 A_Admin.SetPlayerLevel(89)
+                PVEFrame_ShowFrame('GroupFinderFrame', 'RaidFinderFrame')
                 RaidFinderFrame_UpdateAvailability()
                 assert(RaidFinderFrame.NoRaidsCover:IsShown())
                 A_Admin.SetPlayerLevel(90)
