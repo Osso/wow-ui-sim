@@ -1,14 +1,18 @@
 //! Bounded local crafting orders. Host recipe/ability mapping owns catalog input.
 use super::{crafting_input, crafting_reagents::*, crafting_tables};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, runtime_error};
+use rilua::{LuaResult, Val, runtime_error};
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let orders = super::ensure_namespace(state, "C_CraftingOrders")?;
     table_set_rust_fn_static(state, orders, "PlaceNewOrder", place_order)?;
-    table_set_rust_fn_static(state, orders, "GetMyOrders", my_orders)
+    table_set_rust_fn_static(state, orders, "GetMyOrders", my_orders)?;
+    if crate::c_api::game_mode_display::modern_profile() {
+        register_customer_favorites(state, orders)?;
+    }
+    Ok(())
 }
 fn map_order_reagents(
     slots: &[ReagentSlotSchematic],
@@ -106,4 +110,77 @@ fn my_orders(state: &mut LuaState) -> LuaResult<u32> {
     let table = crafting_tables::orders(state, &records);
     state.push(table);
     Ok(1)
+}
+
+// INFERRED: Retail, PTR and Forever CraftingOrderUIDocumentation.lua:181,214,223,329,428.
+// The customer list is independent of crafter favorites (RecipeList.lua:103).
+fn register_customer_favorites(
+    state: &mut LuaState,
+    orders: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    for (name, function) in [
+        (
+            "GetNumFavoriteCustomerOptions",
+            count_favorites as rilua::RustFn,
+        ),
+        ("HasFavoriteCustomerOptions", has_favorites),
+        ("IsCustomerOptionFavorited", is_favorite),
+        ("SetCustomerOptionFavorited", set_favorite),
+    ] {
+        table_set_rust_fn_static(state, orders, name, function)?;
+    }
+    Ok(())
+}
+
+fn count_favorites(state: &mut LuaState) -> LuaResult<u32> {
+    let count = borrow_state(state)?.crafting.customer_order_favorites.len();
+    state.push(Val::Num(count as f64));
+    Ok(1)
+}
+
+fn has_favorites(state: &mut LuaState) -> LuaResult<u32> {
+    let has_favorites = !borrow_state(state)?
+        .crafting
+        .customer_order_favorites
+        .is_empty();
+    state.push(Val::Bool(has_favorites));
+    Ok(1)
+}
+
+fn is_favorite(state: &mut LuaState) -> LuaResult<u32> {
+    let recipe_id = i32::from_stack(state, 1)?;
+    let favorite = borrow_state(state)?
+        .crafting
+        .customer_order_favorites
+        .contains(&recipe_id);
+    state.push(Val::Bool(favorite));
+    Ok(1)
+}
+
+// CraftingOrderUIConstantsDocumentation.lua:36 (all three profiles).
+const MAX_FAVORITES: usize = 100;
+
+fn set_favorite(state: &mut LuaState) -> LuaResult<u32> {
+    let recipe_id = i32::from_stack(state, 1)?;
+    let favorite = bool::from_stack(state, 2)?;
+    if recipe_id <= 0 {
+        return Ok(0);
+    }
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        let favorites = &mut sim.crafting.customer_order_favorites;
+        if favorite {
+            favorites.len() < MAX_FAVORITES && favorites.insert(recipe_id)
+        } else {
+            favorites.remove(&recipe_id)
+        }
+    };
+    if changed {
+        crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+            state,
+            "CRAFTINGORDERS_CUSTOMER_FAVORITES_CHANGED",
+            &[],
+        )?;
+    }
+    Ok(0)
 }
