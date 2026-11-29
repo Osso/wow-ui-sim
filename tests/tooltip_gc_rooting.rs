@@ -72,24 +72,13 @@ fn unit_parent_survives_color_collection() {
     env.exec(&format!("local t = C_TooltipInfo.GetUnit('player'); CheckTip(t, {name:?}); assert(#t.lines == 4 and type(t.guid) == 'string')")).unwrap();
 }
 
-#[test]
-fn currency_parent_survives_color_collection() {
-    let env = WowLuaEnv::new().unwrap();
-    collect_in_colors(&env);
-    let retail_tooltip = ACTIVE == ClientProfile::Retail;
-    env.exec(&format!("R84RetailCurrencyTooltip = {retail_tooltip}"))
-        .unwrap();
-    // WM97 DQ6: the title's allocated color parent must survive collection.
-    // VERIFIED — R84 Q2/Q4: Retail emits title/description rows and omits top-level
-    // quantity for an amount. See docs/specs/tooltip-currency.md.
-    env.exec(
-        r#"
-        local t = C_TooltipInfo.GetCurrencyByID(2245, 99)
-        assert(t.id == 2245)
+const CURRENCY_GC_PROBE: &str = r#"
+        local t = C_TooltipInfo.GetCurrencyByID(FixtureCurrencyID, 99)
+        assert(t.id == FixtureCurrencyID)
         if R84RetailCurrencyTooltip then
             assert(t.quantity == nil, 'R84 Q4: amount must not populate top-level quantity')
-            local currency = C_CurrencyInfo.GetCurrencyInfo(2245)
-            assert(t.lines[1].leftText == 'Valorstones' and not t.lines[1].wrapText,
+            local currency = C_CurrencyInfo.GetCurrencyInfo(FixtureCurrencyID)
+            assert(t.lines[1].leftText == FixtureCurrencyName and not t.lines[1].wrapText,
                 'R84 Q2: title is the unwrapped first row')
             local hasDescription = false
             for index = 2, #t.lines do
@@ -102,10 +91,23 @@ fn currency_parent_survives_color_collection() {
             assert(hasDescription, 'R84 Q2: wrapped description row follows the title')
         else
             assert(t.quantity == 99)
-            assert(#t.lines == 1 and t.lines[1].leftText == 'Valorstones')
+            assert(#t.lines == 1 and t.lines[1].leftText == FixtureCurrencyName)
         end
         assert(t.lines[1].leftColor ~= nil and colorCalls > 0)
-        "#,
+        "#;
+
+#[test]
+fn currency_parent_survives_color_collection() {
+    let env = WowLuaEnv::new().unwrap();
+    collect_in_colors(&env);
+    let retail_tooltip = ACTIVE == ClientProfile::Retail;
+    let (id, name) = if ACTIVE == ClientProfile::WowForever { (515, "Darkmoon Prize Ticket") } else { (2245, "Valorstones") };
+    env.exec(&format!("R84RetailCurrencyTooltip={retail_tooltip}; FixtureCurrencyID={id}; FixtureCurrencyName={name:?}")).unwrap();
+    // WM97 DQ6: the title's allocated color parent must survive collection.
+    // VERIFIED — R84 Q2/Q4: Retail emits title/description rows and omits top-level
+    // quantity for an amount. See docs/specs/tooltip-currency.md.
+    env.exec(
+        CURRENCY_GC_PROBE,
     )
     .unwrap();
 }

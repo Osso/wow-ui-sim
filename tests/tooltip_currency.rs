@@ -6,16 +6,16 @@ fn env() -> WowLuaEnv {
 }
 
 const CURRENCY_TOOLTIP_ROWS: &str = r#"
-            local byId = C_TooltipInfo.GetCurrencyByID(2245)
+            local byId = C_TooltipInfo.GetCurrencyByID(ExpectedWatchedID)
             local watched = C_TooltipInfo.GetCurrencyToken(1)
 
             if byId.type ~= Enum.TooltipDataType.Currency then
                 return "currency_type"
             end
-            if byId.id ~= 2245 then
+            if byId.id ~= ExpectedWatchedID then
                 return "currency_id"
             end
-            local currencyName = C_CurrencyInfo.GetCurrencyInfo(2245).name
+            local currencyName = C_CurrencyInfo.GetCurrencyInfo(ExpectedWatchedID).name
             if currencyName == nil or currencyName == "" or byId.lines[1].leftText ~= currencyName then
                 return "currency_name"
             end
@@ -35,8 +35,12 @@ const CURRENCY_TOOLTIP_ROWS: &str = r#"
 #[test]
 fn c_tooltip_info_currency_getters_expose_seeded_currency_lines() {
     let env = env();
-    let watched = if ACTIVE == ClientProfile::WowForever { "Darkmoon Prize Ticket" } else { "Valorstones" };
-    env.exec(&format!("ExpectedWatchedName={watched:?}")).unwrap();
+    let (id, watched) = if ACTIVE == ClientProfile::WowForever {
+        (515, "Darkmoon Prize Ticket")
+    } else {
+        (2245, "Valorstones")
+    };
+    env.exec(&format!("ExpectedWatchedID={id}; ExpectedWatchedName={watched:?}")).unwrap();
     let result: String = env
         .eval(
             CURRENCY_TOOLTIP_ROWS,
