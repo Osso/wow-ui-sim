@@ -392,7 +392,6 @@ C_CurrencyInfo.GetCurrencyIDFromLink # not-yet
 C_CurrencyInfo.GetDragonIslesSuppliesCurrencyID # not-yet
 C_CurrencyInfo.GetFactionGrantedByCurrency # not-yet
 C_CurrencyInfo.GetPlayerCurrencyCategoryInfo # not-yet
-C_CurrencyInfo.IsCurrencyContainer # not-yet
 C_CurrencyInfo.IsCurrencyTransferTransactionDataReady # not-yet
 C_CurrencyInfo.PickupCurrency # not-yet
 C_CurrencyInfo.RequestCurrencyFromAccountCharacter # not-yet

@@ -230,6 +230,24 @@ fn forever_currency_account_filters_and_transfer_state() {
     env.exec(FOREVER_CURRENCY_ACCOUNT).expect("original Camelot currency filter waits for supplied response and transfer state");
 }
 
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_currency_container_alert_uses_amount_threshold() {
+    let env = load_forever_game_ui();
+    env.exec(r#"
+        local alert = CurrencyContainerUtil.GetCurrencyContainerInfoForAlert
+        local expected = C_CurrencyInfo.GetCurrencyContainerInfo(2003, 25)
+        assert(C_CurrencyInfo.IsCurrencyContainer(2003, 25))
+        local name, icon, amount, quality = alert(2003, 25, 'raw', 123, 7)
+        assert(name == expected.name and name ~= 'raw' and icon == expected.icon)
+        assert(amount == expected.displayAmount and quality == expected.quality)
+        assert(not C_CurrencyInfo.IsCurrencyContainer(2003, 24))
+        name, icon, amount, quality = alert(2003, 24, 'raw', 123, 7)
+        assert(name == 'raw' and icon == 123 and amount == 24 and quality == 7)
+        assert(not C_CurrencyInfo.IsCurrencyContainer(999999, 100))
+    "#).expect("selected CurrencyContainerUtil preserves the amount-dependent display branch");
+}
+
 #[cfg(feature = "client-retail")]
 #[test]
 fn currency_transfer_menu_clamps_to_account_source_quantity_and_cost() {
