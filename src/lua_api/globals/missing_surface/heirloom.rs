@@ -242,7 +242,7 @@ fn insert_heirloom_copy(state: &mut LuaState, item_id: u32) -> LuaResult<Option<
         return Ok(None);
     };
 
-    sim.bag_items.insert(
+    sim.insert_new_bag_item(
         slot,
         BagItem {
             item_id,

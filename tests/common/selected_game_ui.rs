@@ -17,7 +17,10 @@ pub fn load_selected_game_ui(inputs: &str, required_addons: &[&str]) -> WowLuaEn
             .unwrap_or_else(|error| panic!("{name}: {error}"));
     }
     for required in required_addons {
-        assert!(addons.iter().any(|(name, _)| name.as_str() == *required), "{required} must be selected");
+        assert!(
+            addons.iter().any(|(name, _)| name.as_str() == *required),
+            "{required} must be selected"
+        );
     }
     env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, screen);

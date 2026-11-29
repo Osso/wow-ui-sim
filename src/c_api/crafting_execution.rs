@@ -82,14 +82,25 @@ fn commit_inventory(
             .expect("currency preflighted")
             .quantity -= quantity;
     }
-    let output_bag = add_output_item(
+    affected_bags.insert(add_new_output(sim, capacity, plan));
+    Some(affected_bags)
+}
+
+fn add_new_output(
+    sim: &mut crate::lua_api::state::SimState,
+    capacity: i32,
+    plan: &CraftPlan,
+) -> i32 {
+    sim.new_bag_items
+        .retain(|slot| sim.bag_items.contains_key(slot));
+    let output_slot = add_output_item(
         &mut sim.bag_items,
         capacity,
         plan.output_item_id,
         plan.output_count,
     );
-    affected_bags.insert(output_bag);
-    Some(affected_bags)
+    sim.new_bag_items.insert(output_slot);
+    output_slot.0
 }
 
 struct CraftPlan {
@@ -238,15 +249,14 @@ fn add_output_item(
     backpack_capacity: i32,
     item_id: u32,
     count: i32,
-) -> i32 {
+) -> (i32, i32) {
     if let Some((key, slot)) = bag_items
         .iter_mut()
         .find(|(_, slot)| slot.item_id == item_id)
     {
         slot.stack_count += count;
-        return key.0;
+        return *key;
     }
-
     let key = (1..=backpack_capacity)
         .map(|slot| (0, slot))
         .find(|slot| !bag_items.contains_key(slot))
@@ -262,7 +272,7 @@ fn add_output_item(
             owned_identity: None,
         },
     );
-    key.0
+    key
 }
 
 fn free_bag0_slot(sim: &crate::lua_api::state::SimState) -> Option<(i32, i32)> {

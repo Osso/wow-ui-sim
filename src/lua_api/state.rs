@@ -794,6 +794,7 @@ macro_rules! build_empty_sim_state {
             world: super::state_types::seeded_world_state(),
             encounter_policy: Default::default(),
             bag_items: $collections.bag_items,
+            new_bag_items: HashSet::new(),
             #[cfg(feature = "client-retail")]
             bag_battle_pet_tooltip_acceptance: HashMap::new(),
             #[cfg(feature = "client-retail")]
@@ -813,7 +814,7 @@ macro_rules! build_empty_sim_state {
             timerunning_season_seconds_remaining: 0,
             modifier_keys: ModifierKeys::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-            modified_clicks: HashMap::new(),
+            modified_clicks: crate::lua_api::globals::real::modifier_keys::stock_modified_clicks(),
             pressed_keys: HashSet::new(),
             game_rules: GameRulesState::default(),
             credits: Default::default(),

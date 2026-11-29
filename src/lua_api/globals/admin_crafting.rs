@@ -158,14 +158,14 @@ fn apply_reagent_count(state: &mut LuaState, item_id: u32, qty: i32) {
 
 fn remove_reagent_slot(sim: &mut SimState, key: (i32, i32)) {
     discard_location(sim, ItemSlot::Bag(key.0, key.1));
-    sim.bag_items.remove(&key);
+    sim.remove_bag_item(key);
 }
 
 fn insert_reagent_stack(sim: &mut SimState, item_id: u32, qty: i32) {
     let next_slot = next_free_slot_in_bag(sim, 0);
     let key = (0, next_slot);
     discard_location(sim, ItemSlot::Bag(key.0, key.1));
-    sim.bag_items.insert(
+    sim.insert_new_bag_item(
         key,
         BagItem {
             item_id,
