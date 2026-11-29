@@ -1977,3 +1977,14 @@ pub fn get_ui_map_help_text_position(id: u32) -> Option<u8> {
         .ok()?;
     Some(UI_MAP_HELP_TEXT_POSITIONS[index].1)
 }
+
+#[rustfmt::skip]
+pub static UI_MAP_ZONE_TEXT_POSITIONS: &[(u32, u8)] = &[
+    (2276, 3),
+];
+
+pub fn get_ui_map_zone_text_position(id: u32) -> u8 {
+    UI_MAP_ZONE_TEXT_POSITIONS
+        .binary_search_by_key(&id, |row| row.0)
+        .map_or(0, |index| UI_MAP_ZONE_TEXT_POSITIONS[index].1)
+}

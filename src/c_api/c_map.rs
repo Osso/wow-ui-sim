@@ -109,6 +109,11 @@ const C_MAP_METHODS: &[(&str, RustLuaFn)] = &[
         "GetMapArtHelpTextPosition",
         c_map_get_map_art_help_text_position,
     ),
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    (
+        "GetMapArtZoneTextPosition",
+        c_map_get_map_art_zone_text_position,
+    ),
     ("GetMapArtLayerTextures", c_map_get_map_art_layer_textures),
     ("GetMapArtLayers", c_map_get_map_art_layers),
     #[cfg(feature = "retail-12-1-0")]
@@ -402,6 +407,22 @@ fn c_map_get_map_art_help_text_position(state: &mut LuaState) -> LuaResult<u32> 
         .and_then(lookup_help_text_position)
         .map(u32::from)
         .unwrap_or(0);
+    state.push(Val::Num(f64::from(position)));
+    Ok(1)
+}
+
+// INFERRED: Retail 70688 reads UiMap.MapArtZoneTextPosition; missing records return 0.
+// Retail and Forever MapDocumentation.lua:168–181 declare the same non-nil enum result.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn c_map_get_map_art_zone_text_position(state: &mut LuaState) -> LuaResult<u32> {
+    let map_id = read_scalar_map_id(state)?;
+    let lookup = match crate::client_profile::ACTIVE {
+        crate::client_profile::ClientProfile::WowForever => {
+            sim_data::ui_map_help_text_positions_forever::get_ui_map_zone_text_position
+        }
+        _ => sim_data::ui_map_help_text_positions::get_ui_map_zone_text_position,
+    };
+    let position = u32::try_from(map_id).ok().map_or(0, lookup);
     state.push(Val::Num(f64::from(position)));
     Ok(1)
 }

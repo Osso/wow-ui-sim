@@ -749,7 +749,6 @@ C_MajorFactions.GetMajorFactionProgressionInfo # not-yet
 C_MajorFactions.GetTotalReputationForRenownLevel # not-yet
 C_MajorFactions.IsWeeklyRenownCapped # not-yet
 C_Map.GetAreaInfo # not-yet: temporary Lua workaround
-C_Map.GetMapArtZoneTextPosition # not-yet
 C_Map.GetMapDisplayInfo # not-yet
 C_Map.GetMapHighlightInfoAtPosition # not-yet
 C_Map.GetMapHighlightPulseInfo # not-yet

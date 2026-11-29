@@ -945,7 +945,6 @@ C_Macro.SetMacroExecuteLineCallback # not-yet
 C_Mail.GetCraftingOrderMailInfo # not-yet
 C_Mail.IsCommandPending # not-yet
 C_MajorFactions.IsWeeklyRenownCapped # not-yet
-C_Map.GetMapArtZoneTextPosition # not-yet
 C_Map.GetMapHighlightInfoAtPosition # not-yet
 C_Map.GetMapHighlightPulseInfo # not-yet
 C_Map.GetMapLevels # not-yet
