@@ -83,6 +83,8 @@ fn assert_mythic_score(env: &WowLuaEnv, score: i32) {
 #[test]
 fn mythic_panel_displays_season_score_from_run_history() {
     let env = game();
+    env.exec("A_Admin.SetPlayerLevel(GetMaxLevelForPlayerExpansion())")
+        .unwrap();
     supply_run(&env, 180.0);
     assert_mythic_score(&env, 180);
     supply_run(&env, 220.0);
@@ -95,6 +97,7 @@ const VAULT_PANEL: &str = r#"
     local kind = Enum.WeeklyRewardChestThresholdType.Activities
     A_Admin.SetVaultActivity(kind, 1, 1, 1, 0, 101, 10)
     A_Admin.SetVaultActivity(kind, 2, 4, 4, 8, 102, 11)
+    A_Admin.SetVaultActivity(kind, 3, 8, 4, 0, 102, 12)
     WeeklyRewards_ShowUI()
     assert(WeeklyRewardsFrame:IsVisible())
     local first = WeeklyRewardsFrame:GetActivityFrame(kind, 1)
@@ -102,6 +105,8 @@ const VAULT_PANEL: &str = r#"
     assert(first:IsVisible() and second:IsVisible())
     assert(first.Progress:GetText() == WEEKLY_REWARDS_HEROIC)
     assert(second.Progress:GetText() == WEEKLY_REWARDS_MYTHIC:format(8))
+    local third = WeeklyRewardsFrame:GetActivityFrame(kind, 3)
+    assert(third:IsVisible() and third.Progress:GetText() == GENERIC_FRACTION_STRING:format(4, 8))
 "#;
 
 #[test]
@@ -112,15 +117,24 @@ fn vault_panel_displays_heroic_and_mythic_tier_labels() {
 }
 
 const WARDROBE_FILTER: &str = r#"
+    A_Admin.SetTransmogSetCatalog({
+        {setID=9901, name='Collected set', collected=true, validForCharacter=true},
+        {setID=9902, name='Uncollected set', collected=false, validForCharacter=true},
+    })
     ToggleCollectionsJournal(5)
     WardrobeCollectionFrame.SetsTab:Click()
     local filter = WardrobeCollectionFrame.FilterButton
     assert(filter:IsVisible() and not filter.ResetButton:IsShown())
+    local list = WardrobeCollectionFrame.SetsCollectionFrame.ListContainer
+    assert(list:IsVisible() and list.ScrollBox:GetDataProvider():GetSize() == 2)
     C_TransmogSets.SetBaseSetsFilter(LE_TRANSMOG_SET_FILTER_COLLECTED, false)
     filter:ValidateResetState()
     assert(filter.ResetButton:IsVisible())
+    assert(list.ScrollBox:GetDataProvider():GetSize() == 1)
+    assert(list.ScrollBox:GetDataProvider():FindElementDataByPredicate(function(row) return row.setID == 9902 end))
     filter.ResetButton:Click()
     assert(not filter.ResetButton:IsShown())
+    assert(list.ScrollBox:GetDataProvider():GetSize() == 2)
     assert(C_TransmogSets.GetBaseSetsFilter(LE_TRANSMOG_SET_FILTER_COLLECTED))
 "#;
 
@@ -136,6 +150,7 @@ const QUEST_PORTRAIT: &str = r#"
     ToggleQuestLog()
     QuestMapFrame_ShowQuestDetails(990001)
     assert(QuestMapFrame.DetailsFrame:IsVisible())
+    assert(not QuestModelScene:IsShown())
     A_Admin.SetQuestPortraitGiver(990001, -1, 'First greeting', 'First giver', 0)
     QuestMapFrame_ShowQuestDetails(990001)
     assert(QuestModelScene:IsVisible())
@@ -158,20 +173,22 @@ const SPELLBOOK_LEVEL: &str = r#"
     local pc = book.PagedSpellsFrame.PagingControls
     assert(pc.NextPageButton:IsEnabled())
     pc.NextPageButton:Click()
-    local target
+    local items = {}
     for _, item in book.PagedSpellsFrame:EnumerateFrames() do
         if item:IsVisible() and item.HasValidData and item:HasValidData() and item.isUnlearned then
-            target = item; break
+            items[#items+1] = item
+            if #items == 2 then break end
         end
     end
-    assert(target, 'page 2 must have an unlearned spell')
-    local id = target.spellBookItemInfo.spellID
-    A_Admin.SetSpellLearnLevel(id, UnitLevel('player') + 1)
-    target:UpdateVisuals()
-    assert(target.RequiredLevel:GetText() == SPELLBOOK_AVAILABLE_AT:format(UnitLevel('player') + 1))
-    A_Admin.SetSpellLearnLevel(id, UnitLevel('player') + 2)
-    target:UpdateVisuals()
-    assert(target.RequiredLevel:GetText() == SPELLBOOK_AVAILABLE_AT:format(UnitLevel('player') + 2))
+    assert(#items == 2, 'page 2 must have two unlearned spells')
+    assert(items[1].spellBookItemInfo.spellID ~= items[2].spellBookItemInfo.spellID)
+    for i, target in ipairs(items) do
+        local level = UnitLevel('player') + i
+        A_Admin.SetSpellLearnLevel(target.spellBookItemInfo.spellID, level)
+        target:UpdateVisuals()
+        assert(target.RequiredLevel:IsVisible())
+        assert(target.RequiredLevel:GetText() == SPELLBOOK_AVAILABLE_AT:format(level))
+    end
 "#;
 
 #[test]
@@ -179,4 +196,29 @@ fn second_spellbook_page_displays_distinct_learn_levels() {
     let env = game();
     env.exec(SPELLBOOK_LEVEL).unwrap();
     assert_clean(&env);
+}
+
+fn assert_delve_tier(env: &WowLuaEnv, tier: i32) {
+    env.exec(&format!(r#"
+        C_DelvesUI.SelectDelveEntranceTier({tier})
+        A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.TieredEntrance)
+        local frame = DelvesDifficultyPickerFrame
+        assert(frame:IsVisible() and frame.ChallengesContainerFrame:IsVisible())
+        assert(frame.DelveRewardsContainerFrame:IsVisible())
+        assert(frame:GetSelectedTierInfo().tier == {tier})
+        assert(frame.Dropdown.Text:GetText():find('Tier {tier}', 1, true))
+        local width = frame.Dropdown.Text
+        local value = {tier} * 12345
+        assert(width:GetUnboundedStringWidthForText(value) == width:GetUnboundedStringWidthForText(tostring(value)))
+        HideUIPanel(frame)
+    "#)).unwrap();
+    assert_clean(env);
+}
+
+#[test]
+fn delve_entrance_picker_coerces_numeric_dropdown_width() {
+    let env = game();
+    env.state().borrow_mut().has_active_delve = true;
+    assert_delve_tier(&env, 2);
+    assert_delve_tier(&env, 4);
 }
