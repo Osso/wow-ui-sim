@@ -8,6 +8,7 @@
 - [x] `GetStringHeight` and auto text height add spacing only between lines; single-line height stays unchanged.
 - [x] Explicit newlines and wrapped lines use the same spacing policy; text scale scales measured separation.
 - [x] `GetNumLines` counts layout lines rather than treating spacing as extra lines, including without an attached font system.
+- [x] Rendering and text-height/line-count measurement wrap at the local resolved span when opposing horizontal anchors constrain the FontString, even if its stored width was automatically measured from text. A single-anchor text-derived width remains unconstrained. `GetLineHeight` uses the same simulator line metric as `GetStringHeight` so consumer max-line budgets fit complete lines. INFERRED from the original SpellBookItem, CommunitiesListEntry and MountJournal XML/Lua consumers; exact native glyph and line-height metrics remain unknown.
 - [x] Segmented, colored FontString text applies spacing when wrapping to another line.
 - [x] The regular glyph-layout cache keys spacing, stores spaced line coordinates and total height, and receives spacing scaled by the FontString effective scale.
 - [x] Initial FontString construction with an explicitly spaced FontObject copies that spacing into the FontString snapshot.

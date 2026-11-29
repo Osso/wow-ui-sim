@@ -58,10 +58,7 @@ struct TooltipLineValues {
 struct AutoTextHeightState {
     is_fontstring: bool,
     has_text: bool,
-    width: f32,
-    width_is_text_auto: bool,
     height_is_text_auto: bool,
-    word_wrap: bool,
     height: f32,
 }
 
@@ -338,8 +335,9 @@ fn update_auto_text_height(state: &mut LuaState, id: u64) {
     if !should_update_auto_text_height(&current) {
         return;
     }
-    let width_is_explicit = current.word_wrap && current.width > 0.0 && !current.width_is_text_auto;
-    let wrap_width = width_is_explicit.then_some(current.width);
+    let Ok(wrap_width) = text_measurement_wrap_width(state, id) else {
+        return;
+    };
     let height = measure_text_height(state, id, wrap_width) as f32;
     let Ok(mut sim) = borrow_state_mut(state) else {
         return;
@@ -363,10 +361,7 @@ fn read_auto_text_height_state(state: &LuaState, id: u64) -> Option<AutoTextHeig
     sim.widgets.get(id).map(|frame| AutoTextHeightState {
         is_fontstring: frame.widget_type == WidgetType::FontString,
         has_text: frame.text.as_ref().is_some_and(|text| !text.is_empty()),
-        width: frame.width,
-        width_is_text_auto: frame.width_is_text_auto,
         height_is_text_auto: frame.height_is_text_auto,
-        word_wrap: frame.word_wrap,
         height: frame.height,
     })
 }
@@ -795,14 +790,35 @@ pub(super) fn get_string_width(state: &mut LuaState) -> LuaResult<u32> {
 /// Return FontString-local height; R88d verifies native cached height is divided by FontString scale.
 pub(super) fn get_string_height(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let wrap_width = {
-        let sim = borrow_state(state)?;
-        sim.widgets
-            .get(id)
-            .and_then(|frame| (frame.word_wrap && frame.width > 0.0).then_some(frame.width))
-    };
+    let wrap_width = text_measurement_wrap_width(state, id)?;
     state.push(Val::Num(measure_text_height(state, id, wrap_width)));
     Ok(1)
+}
+
+fn text_measurement_wrap_width(state: &LuaState, id: u64) -> LuaResult<Option<f32>> {
+    let sim = borrow_state(state)?;
+    Ok(sim
+        .widgets
+        .get(id)
+        .and_then(|frame| resolve_text_wrap_width(&sim, frame)))
+}
+
+fn resolve_text_wrap_width(sim: &SimState, frame: &crate::widget::Frame) -> Option<f32> {
+    if !frame.word_wrap || !frame.text_width_is_constrained() {
+        return None;
+    }
+    let width = if frame.has_pinned_horizontal_span() {
+        let rect = crate::layout::compute_frame_rect(
+            &sim.widgets,
+            frame.id,
+            sim.screen_width,
+            sim.screen_height,
+        );
+        rect.width / frame.effective_scale.max(1e-6)
+    } else {
+        frame.width
+    };
+    (width > 0.0).then_some(width)
 }
 
 pub(super) fn get_text_width(state: &mut LuaState) -> LuaResult<u32> {
@@ -861,10 +877,17 @@ pub(super) fn get_line_height(state: &mut LuaState) -> LuaResult<u32> {
     let height = sim
         .widgets
         .get(id)
-        .map(|frame| (frame.font_size as f64 * frame.text_scale.max(0.0)) as f32)
+        .map(|frame| {
+            let line_height = crate::render::font::line_height_for_font_size(
+                frame.font_size,
+                frame.font_string_smooth_scaling,
+            )
+            .unwrap_or(0.0);
+            line_height as f64 * frame.text_scale.max(0.0)
+        })
         .unwrap_or(0.0);
     drop(sim);
-    state.push(Val::Num(height as f64));
+    state.push(Val::Num(height));
     Ok(1)
 }
 
@@ -916,7 +939,7 @@ fn read_line_count_props(state: &LuaState, id: u64) -> LuaResult<Option<LineCoun
     };
     Ok(Some(LineCountProps {
         has_text: frame_text_value(&sim, frame, true).is_some_and(|text| !text.is_empty()),
-        wrap_width: (frame.word_wrap && frame.width > 0.0).then_some(frame.width),
+        wrap_width: resolve_text_wrap_width(&sim, frame),
         smooth_scaling: frame.font_string_smooth_scaling,
     }))
 }

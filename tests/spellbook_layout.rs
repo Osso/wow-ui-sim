@@ -1042,6 +1042,8 @@ fn spellbook_wraps_long_original_names_with_whole_line_height() {
                     local label = item.Name
                     assert(label:GetStringWidth() > label:GetWidth(), text .. " needs wrapping")
                     assert(label:GetNumLines() == 2, text .. " needs two lines")
+                    assert(math.abs(label:GetStringHeight() - 2 * label:GetLineHeight()) < 0.5,
+                        text .. " line-height budget must match measurement")
                     assert(label:GetHeight() >= label:GetStringHeight() - 0.5, text .. " clips a line")
                     found[text] = true
                 end

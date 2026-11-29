@@ -170,7 +170,7 @@ pub(super) struct WidgetTextLayout<'a> {
 }
 
 fn effective_word_wrap(f: &crate::widget::Frame, requested_word_wrap: bool) -> bool {
-    requested_word_wrap && !f.width_is_text_auto
+    requested_word_wrap && f.text_width_is_constrained()
 }
 
 fn fontstring_alpha_gradient(f: &crate::widget::Frame) -> Option<crate::widget::AlphaGradient> {
