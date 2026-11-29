@@ -216,3 +216,23 @@ fn real_mainline_friend_note_popup_prefills_and_reopens_with_live_note() {
     env.state().borrow_mut().social_friends[0].note = CHANGED_NOTE.to_string();
     assert_popup_prefill_and_hide(&env, CHANGED_NOTE);
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn real_bnet_friend_note_popup_saves_each_account() {
+    let env = supplied_env(NOTE);
+    load_real_friend_popup(&env);
+    env.exec(r#"
+        for index, note in ipairs({'Raid lead', 'Arena partner'}) do
+            local info = C_BattleNet.GetFriendAccountInfo(index)
+            FriendsFrame.NotesID = info.bnetAccountID
+            local dialog = assert(StaticPopup_Show('SET_BNFRIENDNOTE', info.accountName))
+            assert(dialog:IsShown())
+            dialog:GetEditBox():SetText(note)
+            StaticPopupDialogs.SET_BNFRIENDNOTE.OnAccept(dialog)
+            dialog:Hide()
+        end
+        assert(C_BattleNet.GetFriendAccountInfo(1).note == 'Raid lead')
+        assert(C_BattleNet.GetFriendAccountInfo(2).note == 'Arena partner')
+    "#).unwrap();
+}
