@@ -5,6 +5,8 @@ use wow_ui_sim::lua_api::state::{QuestLogEntry, QuestRewardCurrency, QuestReward
 
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("WowLuaEnv init");
+    #[cfg(feature = "client-wowforever")]
+    crate::quest_scenario::supply(&env);
     // Wrath's legacy reward read addresses the selected quest, not argument two.
     #[cfg(feature = "client-wrath")]
     env.exec("C_QuestLog.SetSelectedQuest(80000)").unwrap();

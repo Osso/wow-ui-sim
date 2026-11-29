@@ -10,7 +10,7 @@ end
 if not taskIDs[80000] then return "supplied_task_missing" end
 if not taskIDs[90002] then return "second_task_missing_from_table" end
 if not QuestUtils_IsQuestWorldQuest(90002) then return "second_task_not_world" end
-if C_Map.GetBestMapForUnit("player") ~= 2025 then return "player_map_not_supplied" end
+if C_Map.GetBestMapForUnit("player") ~= TEST_TASK_MAP_A then return "player_map_not_supplied" end
 local localArea, localMap, count = GetTaskInfo(90002)
 if not localArea or not localMap then return "local_task_map_flags" end
 if count ~= 1 then return "second_task_wrong_count" end
@@ -55,9 +55,13 @@ fn assert_tracker_blocks(env: &WowLuaEnv, loaded: &[String]) {
 }
 
 fn supply_task_rows(env: &WowLuaEnv) {
+    #[cfg(feature = "client-wowforever")]
+    crate::quest_scenario::supply(env);
+    #[cfg(feature = "client-retail")]
+    env.exec("TEST_TASK_MAP_A=2025").unwrap();
     let mut state = env.state().borrow_mut();
     state.quest_log_entries.entries[0].info_flags.is_task = true;
-    state.quest_log_entries.entries[0].map_id = Some(2024);
+    state.quest_log_entries.entries[0].map_id = Some(if cfg!(feature = "client-wowforever") { 1426 } else { 2024 });
     state.quest_watch_types.remove(&80000);
     supply_second_world_quest(&mut state);
     for (quest_id, text) in [(90001, "Geodes collected"), (90002, "Rift sealed")] {
@@ -79,7 +83,7 @@ fn supply_task_rows(env: &WowLuaEnv) {
             });
     }
     drop(state);
-    env.exec("C_Map.SetMapForQuestLog(2025)")
+    env.exec("C_Map.SetMapForQuestLog(TEST_TASK_MAP_A)")
         .expect("set the player's current map");
 }
 

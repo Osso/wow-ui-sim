@@ -252,9 +252,23 @@ fn active_spec_primary_stat(state: &LuaState) -> Option<i32> {
         .map(|spec| spec.primary_stat as i32)
 }
 
-fn attack_power_for_stat_value(state: &LuaState, stat_index: i32, stat_value: f64) -> f64 {
+fn attack_power_for_stat_value(
+    state: &LuaState,
+    stat_index: i32,
+    stat_value: f64,
+) -> LuaResult<f64> {
     let value = stat_value.max(0.0);
-    match active_spec_primary_stat(state) {
+    if cfg!(feature = "client-wowforever") {
+        // Camelot's class records deliberately have no specialization primary stat.
+        // Model Classic class-based melee AP rather than treating all classes as statless.
+        let class = borrow_state(state)?.player.class_index;
+        return Ok(match (class, stat_index) {
+            (1 | 2 | 7 | 11, 1) => 2.0 * value,
+            (3 | 4 | 5 | 8 | 9, 1) | (3 | 4, 2) => value,
+            _ => 0.0,
+        });
+    }
+    Ok(match active_spec_primary_stat(state) {
         Some(1) if stat_index == 1 => value, // strength specs
         Some(2) if stat_index == 2 => value, // agility specs
         // No current sim spec maps spell power back into attack power.
@@ -262,7 +276,7 @@ fn attack_power_for_stat_value(state: &LuaState, stat_index: i32, stat_value: f6
         // Fallback when spec metadata is unavailable.
         None if matches!(stat_index, 1 | 2) => value,
         _ => 0.0,
-    }
+    })
 }
 
 fn has_ap_effects_spell_power_model(state: &LuaState) -> bool {
@@ -505,7 +519,7 @@ fn unit_resistance(state: &mut LuaState) -> LuaResult<u32> {
 fn get_attack_power_for_stat(state: &mut LuaState) -> LuaResult<u32> {
     let stat_index = stack_i32(state, 1);
     let stat_value = stack_f64(state, 2);
-    let attack_power = attack_power_for_stat_value(state, stat_index, stat_value);
+    let attack_power = attack_power_for_stat_value(state, stat_index, stat_value)?;
     push_stat_number(state, attack_power)?;
     Ok(1)
 }

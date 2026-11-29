@@ -14,8 +14,18 @@ The legacy panels and class tree were initially fed Retail-shaped records. The 7
 
 **INFERRED (authored scenario):** Level-20 Uther is in Westfall (verified AreaTable ID 40 and UiMap ID 1436); the two quest IDs 12 and 9 exist in QuestV2. Quest descriptions, objectives and levels are authored. Equipped IDs and attributes are taken from Item and ItemSparse exports. The Retail fixture is unchanged. The default map and its parents use exact `UiMapXMapArt`, `UiMapArt`, `UiMapArtStyleLayer`, and `UiMapArtTile` rows: 1436→2165, 1415→2140, 947→2141. Native completion/visibility rules and exact currency entitlement remain separate gaps.
 
+## Catalog migration regressions
+
+**VERIFIED (simulator):** Shared tests formerly relied on Retail map, achievement, specialization, and quest records. The profile-selected startup stream also includes the Camelot group-finder LoD bootstrap. The regression fixes keep the 70707 catalog and Westfall defaults intact: test scenarios explicitly supply old authored quest observations, and the simulator's multi-quest NPC command supplies its own dialog state. Map exploration uses the 70707 WorldMapOverlay and WorldMapOverlayTile rows rather than Retail geometry.
+
+**VERIFIED (70707 resolution DB and CDN bytes):** Talent preloading requires icons from the Paladin and Mage trees. The installed 70959 CASC root was not locally resident, although all 103 expected icon FDIDs were resolved in the cached 70707 database. The 75 missing textures were obtained from hash-validated local archive indices and CDN ranges; BLTE encoding keys, chunk hashes and decoded content keys matched. No simulator texture fallback, vendor changes or catalog rollback was required.
+
+**INFERRED (R88h101; native values UNKNOWN):** Class-only specialization data does not provide a primary stat; the original Camelot PaperDoll displays class-dependent melee AP benefits. The [stat contribution contract](../../specs/forever-character-stat-contributions.md) records the coarse Classic coefficients used until native evidence is available. R88h101 verifies the public declarations and selected Lua call sites; it does not verify any coefficient or the Camelot `HasAPEffectsSpellPower()` result.
+
 ## Sources
 
+- [Host quest scenario](../../admin-api/quests.md#host-quest-scenario)
+- [Map exploration provenance](../../../data/db2/wowforever-1.60.1.70707/map-exploration-provenance.json)
 - [Catalog contract](../../specs/forever-camelot-catalogs.md)
 - [Trait provenance](../../../data/db2/wowforever-1.60.1.70707/camelot-traits-provenance.json)
 - [Challenge provenance](../../../data/db2/wowforever-1.60.1.70707/legacy-achievements-provenance.json)

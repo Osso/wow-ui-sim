@@ -87,7 +87,7 @@ use crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape;
 const ROOT: &str = "Blizzard_AchievementUI";
 const PLAN_NAMED_BUT_ABSENT_GLOBAL: &str = "AchievementButton_OnClick";
 const PLAN_NAMED_BUT_ABSENT_INSERTION_API: &str = "ChatEdit_InsertLink";
-const SEEDED_ACHIEVEMENT_ID: i64 = 6;
+const SEEDED_ACHIEVEMENT_ID: i64 = if cfg!(feature = "client-wowforever") { 64030 } else { 6 };
 
 type ClickLinkProbe = (String, String, String, String, String, String);
 
@@ -113,6 +113,7 @@ fn achievement_button_on_click_is_absent_but_mixin_process_click_and_link_api_wo
         return;
     }
     with_blizzard_addon_smoke_shape(&[ROOT], &[], |env, _loaded| {
+        env.exec(&format!("TEST_ACHIEVEMENT_ID={SEEDED_ACHIEVEMENT_ID}")).unwrap();
         let observations: ClickLinkProbe = env
             .eval(
                 r#"
@@ -128,7 +129,7 @@ fn achievement_button_on_click_is_absent_but_mixin_process_click_and_link_api_wo
                     or "no-mixin-table"
                 local seeded_link =
                     (type(_G.GetAchievementLink) == "function"
-                        and (GetAchievementLink(6) or ""))
+                        and (GetAchievementLink(TEST_ACHIEVEMENT_ID) or ""))
                     or ""
 
                 return plan_named_global_type,

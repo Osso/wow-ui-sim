@@ -142,6 +142,18 @@ fn assert_ordinary_selector_rejections(env: &WowLuaEnv, api: &str) {
 #[test]
 fn get_map_art_id_ordinary_fixture_absence_and_selector_compatibility() {
     let env = seed_scalar_map_env();
+    if cfg!(feature = "client-wowforever") {
+        env.exec(r#"
+            for _,row in ipairs({{1453,2146},{1436,2165}}) do
+                assert(select('#', C_Map.GetMapArtID(row[1]))==1)
+                local value=C_Map.GetMapArtID(row[1]); assert(type(value)=='number' and value==row[2])
+            end
+            assert(select('#',C_Map.GetMapArtID(9999))==0)
+            assert(select('#',C_Map.GetMapArtID(999999))==0)
+        "#).unwrap();
+        assert_ordinary_selector_rejections(&env,"GetMapArtID");
+        return;
+    }
     env.exec(&format!(
         r#"
         local function capture(...)
@@ -161,6 +173,21 @@ fn get_map_art_id_ordinary_fixture_absence_and_selector_compatibility() {
 #[test]
 fn get_map_info_ordinary_fixture_generic_and_selector_compatibility() {
     let env = seed_scalar_map_env();
+    if cfg!(feature = "client-wowforever") {
+        env.exec(r#"
+            for _,row in ipairs({{1453,'Stormwind City'},{1436,'Westfall'}}) do
+                assert(select('#',C_Map.GetMapInfo(row[1]))==1)
+                local value=C_Map.GetMapInfo(row[1]); assert(type(value)=='table' and value.mapID==row[1] and value.name==row[2])
+            end
+            assert(select('#',C_Map.GetMapInfo(9999))==1)
+            local generic=C_Map.GetMapInfo(9999)
+            assert(type(generic)=='table' and generic.mapID==9999 and generic.name=='Map 9999')
+            assert(generic.mapType==3 and generic.parentMapID==0 and generic.flags==0)
+            assert(select('#',C_Map.GetMapInfo(999999))==0)
+        "#).unwrap();
+        assert_ordinary_selector_rejections(&env,"GetMapInfo");
+        return;
+    }
     env.exec(&format!(
         r#"
         local function capture(...)

@@ -9,18 +9,65 @@ use rilua::{LuaResult, Val};
 use std::collections::HashSet;
 
 use super::data::{SEEDED_WORLD_QUEST_TIME_LEFT_MINUTES, WORLD_QUESTS};
-use super::handlers::{find_world_quest, set_array_value};
+use super::handlers::set_array_value;
 
-/// Seed catalog availability minus this environment's recorded completions.
-/// Metadata lookup stays catalog-backed; active/map/time projections use this set.
-fn read_available_world_quests(
-    state: &LuaState,
-) -> LuaResult<Vec<&'static super::data::WorldQuest>> {
+struct TaskMapRecord {
+    quest_id: i32,
+    map_id: i32,
+    x: f64,
+    y: f64,
+    title: String,
+    num_objectives: i32,
+}
+
+fn read_world_quests(state: &LuaState) -> LuaResult<Vec<TaskMapRecord>> {
     let sim = borrow_state(state)?;
-    let completed = &sim.quest_log_entries.completed_quest_ids;
+    let log = &sim.quest_log_entries;
+    if let Some(tasks) = &log.map_tasks {
+        return Ok(tasks
+            .iter()
+            .filter_map(|quest| supplied_task_map_record(log, quest))
+            .collect());
+    }
     Ok(WORLD_QUESTS
         .iter()
-        .filter(|quest| !completed.contains(&quest.quest_id))
+        .map(|quest| TaskMapRecord {
+            quest_id: quest.quest_id,
+            map_id: quest.map_id,
+            x: quest.x,
+            y: quest.y,
+            title: quest.title.into(),
+            num_objectives: quest.num_objectives,
+        })
+        .collect())
+}
+
+fn supplied_task_map_record(
+    log: &crate::lua_api::state::QuestLogState,
+    quest: &crate::lua_api::state::QuestLogEntry,
+) -> Option<TaskMapRecord> {
+    let (x, y) = quest.waypoint?;
+    Some(TaskMapRecord {
+        quest_id: quest.quest_id,
+        map_id: quest.map_id?,
+        x,
+        y,
+        title: quest.title.clone(),
+        num_objectives: quest_objectives::objective_count(log, quest.quest_id),
+    })
+}
+
+/// Catalog availability minus this environment's recorded completions.
+fn read_available_world_quests(state: &LuaState) -> LuaResult<Vec<TaskMapRecord>> {
+    let quests = read_world_quests(state)?;
+    let sim = borrow_state(state)?;
+    Ok(quests
+        .into_iter()
+        .filter(|quest| {
+            !sim.quest_log_entries
+                .completed_quest_ids
+                .contains(&quest.quest_id)
+        })
         .collect())
 }
 
@@ -247,10 +294,13 @@ pub fn does_map_show_task_quest_objectives(state: &mut LuaState) -> LuaResult<u3
 
 pub fn task_quest_get_quest_info_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
-    let Some(quest) = find_world_quest(quest_id) else {
+    let Some(quest) = read_world_quests(state)?
+        .into_iter()
+        .find(|row| row.quest_id == quest_id)
+    else {
         return Ok(0);
     };
-    let title = create_string(state, quest.title);
+    let title = create_string(state, &quest.title);
     state.push(title);
     state.push(Val::Num(0.0));
     state.push(Val::Bool(false));
@@ -260,7 +310,9 @@ pub fn task_quest_get_quest_info_by_id(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn task_quest_get_quest_location(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
-    let (x, y) = find_world_quest(quest_id)
+    let (x, y) = read_world_quests(state)?
+        .into_iter()
+        .find(|row| row.quest_id == quest_id)
         .map(|q| (q.x, q.y))
         .unwrap_or((0.0, 0.0));
     state.push(Val::Num(x));

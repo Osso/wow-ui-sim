@@ -112,6 +112,14 @@ fn cli_class_and_race_seed_addons_and_late_hook_preserves_final_selection() {
     .unwrap();
     env.fire_event("PLAYER_ENTERING_WORLD").unwrap();
     assert_eq!(player_class_and_race(&env), ("MAGE".into(), "Orc".into()));
+    if cfg!(feature = "client-wowforever") {
+        assert_eq!(
+            env.eval::<String>("return table.concat(selection_events, ',')")
+                .unwrap(),
+            "PLAYER_SPECIALIZATION_CHANGED:player:MAGE:NightElf"
+        );
+        env.exec("selection_events = {}").unwrap();
+    }
     crate::class_spec::schedule_selection(&env, selection);
     assert_eq!(env.eval::<i32>("return #selection_events").unwrap(), 0);
 
@@ -178,7 +186,11 @@ mod modern_specs {
             "--class",
             "Mage",
             "--spec",
-            "Frost",
+            if cfg!(feature = "client-wowforever") {
+                "Mage"
+            } else {
+                "Frost"
+            },
             "--race",
             "Night Elf",
             "dump-tree",
@@ -196,14 +208,34 @@ mod modern_specs {
             load_initial_player_probe(&env),
             ("MAGE".into(), "NightElf".into())
         );
-        assert_eq!(env.eval::<i32>("return INITIAL_PLAYER_SPEC").unwrap(), 3);
+        let expected_index = if cfg!(feature = "client-wowforever") {
+            1
+        } else {
+            3
+        };
+        assert_eq!(
+            env.eval::<i32>("return INITIAL_PLAYER_SPEC").unwrap(),
+            expected_index
+        );
+        if cfg!(feature = "client-wowforever") {
+            assert_eq!(
+                env.eval::<i32>("return C_SpecializationInfo.GetSpecializationInfo(1)")
+                    .unwrap(),
+                1482
+            );
+        }
         assert_eq!(env.eval::<i32>("return #selection_events").unwrap(), 0);
     }
 
     #[test]
     fn spec_only_uses_initial_class_then_resolves_again_after_startup() {
         let env = WowLuaEnv::new().unwrap();
-        let selection = crate::class_spec::parse_selection(None, Some("Holy"), None)
+        let input = if cfg!(feature = "client-wowforever") {
+            "1"
+        } else {
+            "Holy"
+        };
+        let selection = crate::class_spec::parse_selection(None, Some(input), None)
             .unwrap()
             .unwrap();
         apply_initial_player_settings(&env, &SimConfig::default(), Some(&selection)).unwrap();
@@ -219,13 +251,26 @@ mod modern_specs {
         )
         .unwrap();
         env.fire_event("PLAYER_ENTERING_WORLD").unwrap();
+        if cfg!(feature = "client-wowforever") {
+            assert_eq!(
+                env.eval::<String>("return table.concat(selection_events, ',')")
+                    .unwrap(),
+                "PLAYER_SPECIALIZATION_CHANGED:player:PRIEST:Human"
+            );
+            env.exec("selection_events = {}").unwrap();
+        }
         crate::class_spec::schedule_selection(&env, selection);
         env.exec_maybe_secure("", false).unwrap();
         assert_eq!(player_class_and_race(&env).0, "PRIEST");
+        let expected_index = if cfg!(feature = "client-wowforever") {
+            1
+        } else {
+            2
+        };
         assert_eq!(
             env.eval::<i32>("return C_SpecializationInfo.GetSpecialization()")
                 .unwrap(),
-            2
+            expected_index
         );
         assert_eq!(
             env.eval::<String>("return table.concat(selection_events, ',')")
@@ -239,7 +284,12 @@ mod modern_specs {
     fn spec_only_outside_initial_class_defers_to_post_startup_class() {
         let env = WowLuaEnv::new().unwrap();
         let original_spec = env.state().borrow().player.active_spec_index;
-        let selection = crate::class_spec::parse_selection(None, Some("Fire"), Some("NightElf"))
+        let input = if cfg!(feature = "client-wowforever") {
+            "Mage"
+        } else {
+            "Fire"
+        };
+        let selection = crate::class_spec::parse_selection(None, Some(input), Some("NightElf"))
             .unwrap()
             .unwrap();
         apply_initial_player_settings(&env, &SimConfig::default(), Some(&selection)).unwrap();
@@ -260,10 +310,15 @@ mod modern_specs {
             player_class_and_race(&env),
             ("MAGE".into(), "NightElf".into())
         );
+        let expected_index = if cfg!(feature = "client-wowforever") {
+            1
+        } else {
+            2
+        };
         assert_eq!(
             env.eval::<i32>("return C_SpecializationInfo.GetSpecialization()")
                 .unwrap(),
-            2
+            expected_index
         );
     }
 }

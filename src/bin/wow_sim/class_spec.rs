@@ -121,17 +121,21 @@ fn apply_selection(env: &WowLuaEnv, selection: Selection) {
     // SetSpec emits its own notification when the index changes.
     let spec_changes =
         spec_index.is_some_and(|index| index != env.state().borrow().player.active_spec_index);
+    let class_notifies = cfg!(feature = "client-wowforever")
+        && selection
+            .class
+            .is_some_and(|class| class != env.state().borrow().player.class_index);
     let mut code = String::new();
-    if let Some(class) = selection.class {
-        code.push_str(&format!("A_Admin.SetPlayerClass({class})\n"));
-    }
     if let Some(race) = selection.race {
         code.push_str(&format!("A_Admin.SetPlayerRace({race})\n"));
+    }
+    if let Some(class) = selection.class {
+        code.push_str(&format!("A_Admin.SetPlayerClass({class})\n"));
     }
     if let Some(spec) = spec_index {
         code.push_str(&format!("A_Admin.SetSpec({spec})\n"));
     }
-    if (selection.class.is_some() || selection.spec.is_some()) && !spec_changes {
+    if (selection.class.is_some() || selection.spec.is_some()) && !spec_changes && !class_notifies {
         code.push_str("A_Admin.FireEvent('PLAYER_SPECIALIZATION_CHANGED', 'player')\n");
     }
     if selection.race.is_some() {
@@ -284,6 +288,14 @@ mod tests {
 
     #[test]
     fn specialization_names_and_indices_are_class_scoped() {
+        if cfg!(feature = "client-wowforever") {
+            assert_eq!(resolve_spec(11, "druid").unwrap(), 1);
+            assert_eq!(resolve_spec(8, "MAGE").unwrap(), 1);
+            assert_eq!(resolve_spec(8, "1").unwrap(), 1);
+            assert!(resolve_spec(8, "Druid").unwrap_err().contains("Mage"));
+            assert!(resolve_spec(8, "2").is_err());
+            return;
+        }
         assert_eq!(resolve_spec(11, "restoration").unwrap(), 4);
         assert_eq!(resolve_spec(8, "FIRE").unwrap(), 2);
         assert_eq!(resolve_spec(8, "3").unwrap(), 3);

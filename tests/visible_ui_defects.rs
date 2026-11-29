@@ -137,7 +137,8 @@ fn supply_heirloom_specializations(env: &WowLuaEnv) {
     let mut warrior = warrior;
     warrior.name = "Warrior heirloom".into();
     mage.name = "Mage heirloom".into();
-    for (id, spec) in [(warrior.item_id, 71), (mage.item_id, 62)] {
+    let [warrior_spec, mage_spec] = if cfg!(feature = "client-wowforever") { [1491, 1482] } else { [71, 62] };
+    for (id, spec) in [(warrior.item_id, warrior_spec), (mage.item_id, mage_spec)] {
         sim.item_spec_records.insert(
             (id, band),
             ItemSpecRecord {
@@ -381,8 +382,8 @@ fn dungeon_finder_hides_empty_rewards_and_projects_supplied_money_and_xp() {
         assert!(!empty.0 && !empty.1 && !empty.3 && !empty.5);
         supply_dungeon_reward_summary(env);
         let populated: (bool, bool, String, bool, String, bool) = env.eval(DUNGEON_FINDER_BODY).unwrap();
-        // Original LFGFrame.lua:1355-1362 reduces a truncated amount to whole gold.
-        let (amount, money): (i32, String) = env.eval("return select(2, GetLFGDungeonRewards(1203)), GetMoneyString(120000)").unwrap();
+        // The original LFGFrame retries only when truncated; both denominations fit here.
+        let (amount, money): (i32, String) = env.eval("return select(2, GetLFGDungeonRewards(1203)), GetMoneyString(123400)").unwrap();
         assert_eq!(amount, 123400);
         assert_eq!(populated, (true, true, money, true, "975".into(), true));
     });

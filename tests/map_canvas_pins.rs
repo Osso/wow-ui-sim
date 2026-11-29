@@ -33,24 +33,29 @@ fn env() -> WowLuaEnv {
 fn test_default_map_is_isle_of_dorn() {
     let env = env();
     let map_id: i32 = env.eval(r#"return C_Map.GetCurrentMapID()"#).unwrap();
-    assert_eq!(map_id, 2248, "Default map should be Isle of Dorn");
+    let expected = if cfg!(feature = "client-wowforever") { 1436 } else { 2248 };
+    assert_eq!(map_id, expected);
 }
 
 #[test]
 fn test_isle_of_dorn_has_seeded_world_quests() {
     let env = env();
-    let count: i32 = env
-        .eval(r#"return #C_TaskQuest.GetQuestsOnMap(2248)"#)
-        .unwrap();
-    assert_eq!(
-        count, 2,
-        "Isle of Dorn (2248) should have 2 seeded world quests"
-    );
+    #[cfg(feature = "client-wowforever")]
+    crate::quest_scenario::supply(&env);
+    let map_id = if cfg!(feature = "client-wowforever") { 1436 } else { 2248 };
+    let count: i32 = env.eval(&format!("return #C_TaskQuest.GetQuestsOnMap({map_id})")).unwrap();
+    assert_eq!(count, 2, "current fixture has exactly two map tasks");
 }
 
 #[test]
 fn test_default_map_has_world_quests() {
     let env = env();
+    #[cfg(feature = "client-wowforever")]
+    {
+        let empty: i32 = env.eval("return #C_TaskQuest.GetQuestsOnMap(C_Map.GetCurrentMapID())").unwrap();
+        assert_eq!(empty, 0, "shipped Westfall scenario starts without world tasks");
+        crate::quest_scenario::supply(&env);
+    }
     let count: i32 = env
         .eval(
             r#"
@@ -82,6 +87,8 @@ fn world_map_fog_pin_refreshes_for_two_maps_and_hides_stale_assets() {
 #[test]
 fn world_map_zone_map_shows_seeded_quest_pins() {
     let env = env_with_isolated_world_map();
+    #[cfg(not(feature = "client-wowforever"))]
+    env.exec("TEST_QUEST_MAP=2248").unwrap();
 
     let (pin_count, debug): (i32, String) = env
         .eval(
@@ -90,14 +97,14 @@ fn world_map_zone_map_shows_seeded_quest_pins() {
                 return -1, "WorldMapFrame not shown"
             end
 
-            WorldMapFrame:SetMapID(2248)
+            WorldMapFrame:SetMapID(TEST_QUEST_MAP)
 
             local count = 0
             for _pin in WorldMapFrame:EnumeratePinsByTemplate("QuestPinTemplate") do
                 count = count + 1
             end
 
-            local quests = C_QuestLog.GetQuestsOnMap(2248)
+            local quests = C_QuestLog.GetQuestsOnMap(TEST_QUEST_MAP)
             local mapID = WorldMapFrame:GetMapID() or 0
             return count, string.format(
                 "map=%s quests=%s",

@@ -1650,6 +1650,19 @@ pub struct SimState {
 }
 
 impl SimState {
+    /// Change class and keep the Camelot class-specific talent configuration in sync.
+    pub fn select_player_class(&mut self, class_index: i32) -> bool {
+        let changed = self.player.class_index != class_index;
+        self.player.class_index = class_index;
+        if cfg!(feature = "client-wowforever") {
+            self.player.active_spec_index = 1;
+            if let Some(spec) = crate::specializations::specs_for_class(class_index as u32).next() {
+                self.talents.switch_camelot_class(spec.id);
+            }
+        }
+        changed
+    }
+
     /// Share source lookup with every environment-associated renderer, synchronizing
     /// the publicly mutable root vector before any manager borrow.
     pub fn texture_manager(

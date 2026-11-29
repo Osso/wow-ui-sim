@@ -145,21 +145,21 @@ const FLOOR_MENU_LUA: &str = r#"
         end
         return shown, table.concat(rows, ",")
     end
-    local firstShown, firstRows = floor_menu(84)
-    local secondShown, secondRows = floor_menu(2248)
+    local firstShown, firstRows = floor_menu(TEST_MAP_A)
+    local secondShown, secondRows = floor_menu(TEST_MAP_C)
     return firstShown, firstRows, secondShown, secondRows
 "#;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn supply_map_group_members(env: &WowLuaEnv) {
-    env.exec(
-        r#"
-        A_Admin.SetMapGroupMember(84, 7001, 1)
-        A_Admin.SetMapGroupMember(1, 7001, 2)
-        A_Admin.SetMapGroupMember(2248, 7002, 1)
-        A_Admin.SetMapGroupMember(2200, 7002, 2)
-        "#,
-    )
+    let [a,b,c,d] = if cfg!(feature = "client-wowforever") { [1453,1426,1436,1429] } else { [84,1,2248,2200] };
+    env.exec(&format!(r#"
+        TEST_MAP_A={a}; TEST_MAP_C={c}
+        A_Admin.SetMapGroupMember({a}, 7001, 1)
+        A_Admin.SetMapGroupMember({b}, 7001, 2)
+        A_Admin.SetMapGroupMember({c}, 7002, 1)
+        A_Admin.SetMapGroupMember({d}, 7002, 2)
+        "#))
     .expect("map-group fixtures should be supplied through A_Admin");
 }
 
@@ -189,15 +189,12 @@ fn world_map_floor_navigation_uses_each_supplied_map_group() {
     );
     supply_map_group_members(&env);
 
-    assert_eq!(
-        read_floor_menu_outputs(&env),
-        (
-            true,
-            "84:Stormwind City,1:Dun Morogh".into(),
-            true,
-            "2248:Isle of Dorn,2200:Emerald Dream".into()
-        )
-    );
+    let (first,second) = if cfg!(feature = "client-wowforever") {
+        ("1453:Stormwind City,1426:Dun Morogh", "1436:Westfall,1429:Elwynn Forest")
+    } else {
+        ("84:Stormwind City,1:Dun Morogh", "2248:Isle of Dorn,2200:Emerald Dream")
+    };
+    assert_eq!(read_floor_menu_outputs(&env),(true,first.into(),true,second.into()));
 }
 
 #[test]

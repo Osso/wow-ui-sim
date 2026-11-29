@@ -472,7 +472,7 @@ fn apply_initial_player_settings(
         Some(spec) => super::class_spec::resolve_spec(class_index, spec).ok(),
     };
     let mut state = env.state().borrow_mut();
-    state.player.class_index = class_index;
+    state.select_player_class(class_index);
     state.player.race_index = race_index;
     if let Some(index) = spec_index {
         state.player.active_spec_index = index;

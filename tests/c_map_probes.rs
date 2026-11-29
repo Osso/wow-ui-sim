@@ -4,14 +4,20 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{MapChildRect, MapRect};
 
+// 70707 UiMap IDs keep the same named city and continent under Azeroth.
+const EASTERN_KINGDOMS: i32 = if cfg!(feature = "client-wowforever") { 1415 } else { 13 };
+const STORMWIND: i32 = if cfg!(feature = "client-wowforever") { 1453 } else { 84 };
+const DUN_MOROGH: i32 = if cfg!(feature = "client-wowforever") { 1426 } else { 1 };
+const DEFAULT_MAP: i32 = if cfg!(feature = "client-wowforever") { 1436 } else { 2248 };
+
 fn seed_eastern_kingdoms_child_rects(env: &WowLuaEnv) {
     let mut state = env.state().borrow_mut();
     let parent = state
         .maps
-        .get_mut(&13)
+        .get_mut(&EASTERN_KINGDOMS)
         .expect("Eastern Kingdoms must be in default_maps");
     parent.child_rects = vec![MapChildRect {
-        map_id: 84,
+        map_id: STORMWIND,
         left: 0.40,
         right: 0.55,
         top: 0.60,
@@ -20,7 +26,10 @@ fn seed_eastern_kingdoms_child_rects(env: &WowLuaEnv) {
 }
 
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("Failed to create Lua environment")
+    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    env.exec(&format!("FIXTURE_EASTERN_KINGDOMS={EASTERN_KINGDOMS}; FIXTURE_STORMWIND={STORMWIND}; FIXTURE_DUN_MOROGH={DUN_MOROGH}"))
+        .unwrap();
+    env
 }
 
 #[cfg(feature = "retail-12-1-0")]
@@ -205,6 +214,23 @@ fn get_map_display_info_tainted_caller_accepts_ordinary_and_rejects_secret() {
 #[test]
 fn get_map_art_apis_share_generated_relation() {
     let env = env();
+    if cfg!(feature = "client-wowforever") {
+        env.exec(r#"
+            for _, entry in ipairs({
+                { mapID = 947, artID = 2141, width = 1002, height = 668, tiles = 12 },
+                { mapID = 1436, artID = 2165, width = 1002, height = 668, tiles = 12 },
+                { mapID = 1463, artID = 2145, width = 512, height = 512, tiles = 1 },
+            }) do
+                assert(C_Map.GetMapArtID(entry.mapID) == entry.artID)
+                local layer = C_Map.GetMapArtLayers(entry.mapID)[1]
+                assert(layer.layerWidth == entry.width and layer.layerHeight == entry.height)
+                assert(#C_Map.GetMapArtLayerTextures(entry.mapID, 1) == entry.tiles)
+            end
+            -- No 70707 UiMap row for the Retail map 2424; all published Camelot maps have art.
+            assert(select('#', C_Map.GetMapArtID(2424)) == 0)
+        "#).unwrap();
+        return;
+    }
     env.exec(
         r#"
         for _, entry in ipairs({
@@ -274,7 +300,14 @@ const MAP_CHILD_COUNTS: MapChildCounts = MapChildCounts {
     azeroth_zones: 179,
     stormwind: 3,
 };
-#[cfg(not(feature = "client-retail"))]
+#[cfg(feature = "client-wowforever")]
+const MAP_CHILD_COUNTS: MapChildCounts = MapChildCounts {
+    eastern_kingdoms: 26,
+    azeroth_descendants: 56,
+    azeroth_zones: 50,
+    stormwind: 0,
+};
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const MAP_CHILD_COUNTS: MapChildCounts = MapChildCounts {
     eastern_kingdoms: 1,
     azeroth_descendants: 2,
@@ -290,12 +323,12 @@ struct MapChildCounts {
 }
 
 const STORMWIND_CHILD_PROBE: &str = r#"
-    local children = C_Map.GetMapChildrenInfo(13)
+    local children = C_Map.GetMapChildrenInfo(FIXTURE_EASTERN_KINGDOMS)
     local allDirect = true
     local stormwind
     for _, child in ipairs(children) do
-        allDirect = allDirect and child.parentMapID == 13
-        if child.mapID == 84 then stormwind = child end
+        allDirect = allDirect and child.parentMapID == FIXTURE_EASTERN_KINGDOMS
+        if child.mapID == FIXTURE_STORMWIND then stormwind = child end
     end
     return #children, allDirect, stormwind.name, stormwind.mapType, stormwind.parentMapID
 "#;
@@ -306,10 +339,10 @@ fn get_map_children_info_returns_direct_children() {
     let (count, all_direct, name, map_type, parent): (i32, bool, String, i32, i32) =
         env.eval(STORMWIND_CHILD_PROBE).unwrap();
     assert_eq!(count, MAP_CHILD_COUNTS.eastern_kingdoms);
-    assert!(all_direct, "every direct child of 13 names 13 as parent");
+    assert!(all_direct, "every direct child names Eastern Kingdoms as its parent");
     assert_eq!(name, "Stormwind City");
     assert_eq!(map_type, 3, "Zone");
-    assert_eq!(parent, 13);
+    assert_eq!(parent, EASTERN_KINGDOMS);
 }
 
 const DESCENDANT_PROBE: &str = r#"
@@ -320,7 +353,7 @@ const DESCENDANT_PROBE: &str = r#"
         return false
     end
     local children = C_Map.GetMapChildrenInfo(947, nil, true)
-    return #children, has(children, 13), has(children, 84)
+    return #children, has(children, FIXTURE_EASTERN_KINGDOMS), has(children, FIXTURE_STORMWIND)
 "#;
 
 #[test]
@@ -336,6 +369,11 @@ fn get_map_children_info_with_all_descendants_walks_tree() {
 #[test]
 fn get_map_info_exposes_cosmic_parent_for_seeded_world_maps() {
     let env = env();
+    if cfg!(feature = "client-wowforever") {
+        let actual: (i32, i32, i32, i32, i32) = env.eval("return C_Map.GetMapInfo(947).mapType, C_Map.GetMapInfo(947).parentMapID, C_Map.GetMapInfo(1415).parentMapID, C_Map.GetMapInfo(1436).parentMapID, C_Map.GetMapInfo(1411).parentMapID").unwrap();
+        assert_eq!(actual, (1, 0, 947, 1415, 1414));
+        return;
+    }
     let (cosmic_type, azeroth_parent, dorn_parent): (i32, i32, i32) = env
         .eval(
             r#"
@@ -360,7 +398,7 @@ const ZONE_FILTER_PROBE: &str = r#"
     local allZones, hasStormwind = true, false
     for _, zone in ipairs(zones) do
         allZones = allZones and zone.mapType == 3
-        hasStormwind = hasStormwind or zone.mapID == 84
+        hasStormwind = hasStormwind or zone.mapID == FIXTURE_STORMWIND
     end
     return #zones, allZones, hasStormwind
 "#;
@@ -379,7 +417,7 @@ fn get_map_children_info_filters_by_map_type() {
 #[test]
 fn get_map_children_info_returns_empty_array_for_childless_map() {
     let env = env();
-    let count: i32 = env.eval("return #C_Map.GetMapChildrenInfo(84)").unwrap();
+    let count: i32 = env.eval("return #C_Map.GetMapChildrenInfo(FIXTURE_STORMWIND)").unwrap();
     assert_eq!(count, MAP_CHILD_COUNTS.stormwind);
     #[cfg(feature = "client-retail")]
     {
@@ -403,7 +441,7 @@ fn get_player_map_position_returns_default_center() {
     let (x, y): (f64, f64) = env
         .eval(
             r#"
-            local pos = C_Map.GetPlayerMapPosition(84, "player")
+            local pos = C_Map.GetPlayerMapPosition(FIXTURE_STORMWIND, "player")
             return pos.x, pos.y
             "#,
         )
@@ -418,7 +456,7 @@ fn get_player_map_position_supports_get_xy() {
     let (x, y): (f64, f64) = env
         .eval(
             r#"
-            local pos = C_Map.GetPlayerMapPosition(84, "player")
+            local pos = C_Map.GetPlayerMapPosition(FIXTURE_STORMWIND, "player")
             return pos:GetXY()
             "#,
         )
@@ -438,7 +476,7 @@ fn get_player_map_position_reflects_sim_state_mutation() {
     let (x, y): (f64, f64) = env
         .eval(
             r#"
-            local pos = C_Map.GetPlayerMapPosition(84, "player")
+            local pos = C_Map.GetPlayerMapPosition(FIXTURE_STORMWIND, "player")
             return pos.x, pos.y
             "#,
         )
@@ -588,12 +626,12 @@ fn get_map_info_at_position_resolves_child_inside_rect() {
     let (map_id, name): (i32, String) = env
         .eval(
             r#"
-            local info = C_Map.GetMapInfoAtPosition(13, 0.475, 0.675)
+            local info = C_Map.GetMapInfoAtPosition(FIXTURE_EASTERN_KINGDOMS, 0.475, 0.675)
             return info.mapID, info.name
             "#,
         )
         .unwrap();
-    assert_eq!(map_id, 84);
+    assert_eq!(map_id, STORMWIND);
     assert_eq!(name, "Stormwind City");
 }
 
@@ -603,7 +641,7 @@ fn get_map_info_at_position_returns_nothing_outside_any_rect() {
     seed_eastern_kingdoms_child_rects(&env);
 
     let nret: i32 = env
-        .eval("return select('#', C_Map.GetMapInfoAtPosition(13, 0.10, 0.10))")
+        .eval("return select('#', C_Map.GetMapInfoAtPosition(FIXTURE_EASTERN_KINGDOMS, 0.10, 0.10))")
         .unwrap();
     assert_eq!(nret, 0);
 }
@@ -622,7 +660,7 @@ fn get_map_info_at_position_returns_nothing_when_parent_has_no_rects() {
     let env = env();
 
     let nret: i32 = env
-        .eval("return select('#', C_Map.GetMapInfoAtPosition(13, 0.5, 0.5))")
+        .eval("return select('#', C_Map.GetMapInfoAtPosition(FIXTURE_EASTERN_KINGDOMS, 0.5, 0.5))")
         .unwrap();
     assert_eq!(nret, 0);
 }
@@ -635,17 +673,17 @@ fn get_map_info_at_position_is_inclusive_at_rect_edges() {
     let (left_edge, right_edge, top_edge, bottom_edge): (i32, i32, i32, i32) = env
         .eval(
             r#"
-            return C_Map.GetMapInfoAtPosition(13, 0.40, 0.65).mapID,
-                   C_Map.GetMapInfoAtPosition(13, 0.55, 0.65).mapID,
-                   C_Map.GetMapInfoAtPosition(13, 0.45, 0.60).mapID,
-                   C_Map.GetMapInfoAtPosition(13, 0.45, 0.75).mapID
+            return C_Map.GetMapInfoAtPosition(FIXTURE_EASTERN_KINGDOMS, 0.40, 0.65).mapID,
+                   C_Map.GetMapInfoAtPosition(FIXTURE_EASTERN_KINGDOMS, 0.55, 0.65).mapID,
+                   C_Map.GetMapInfoAtPosition(FIXTURE_EASTERN_KINGDOMS, 0.45, 0.60).mapID,
+                   C_Map.GetMapInfoAtPosition(FIXTURE_EASTERN_KINGDOMS, 0.45, 0.75).mapID
             "#,
         )
         .unwrap();
-    assert_eq!(left_edge, 84);
-    assert_eq!(right_edge, 84);
-    assert_eq!(top_edge, 84);
-    assert_eq!(bottom_edge, 84);
+    assert_eq!(left_edge, STORMWIND);
+    assert_eq!(right_edge, STORMWIND);
+    assert_eq!(top_edge, STORMWIND);
+    assert_eq!(bottom_edge, STORMWIND);
 }
 
 #[test]
@@ -656,14 +694,14 @@ fn get_map_info_at_position_picks_first_rect_when_overlapping() {
         let azeroth = state.maps.get_mut(&947).unwrap();
         azeroth.child_rects = vec![
             MapChildRect {
-                map_id: 13,
+                map_id: EASTERN_KINGDOMS,
                 left: 0.0,
                 right: 1.0,
                 top: 0.0,
                 bottom: 1.0,
             },
             MapChildRect {
-                map_id: 84,
+                map_id: STORMWIND,
                 left: 0.4,
                 right: 0.6,
                 top: 0.4,
@@ -676,7 +714,7 @@ fn get_map_info_at_position_picks_first_rect_when_overlapping() {
         .eval("return C_Map.GetMapInfoAtPosition(947, 0.5, 0.5).mapID")
         .unwrap();
     assert_eq!(
-        map_id, 13,
+        map_id, EASTERN_KINGDOMS,
         "First-match wins when child rects overlap (data order is authoritative)"
     );
 }
@@ -686,7 +724,7 @@ fn get_map_info_at_position_skips_rect_pointing_to_unknown_child() {
     let env = env();
     {
         let mut state = env.state().borrow_mut();
-        let parent = state.maps.get_mut(&13).unwrap();
+        let parent = state.maps.get_mut(&EASTERN_KINGDOMS).unwrap();
         parent.child_rects = vec![MapChildRect {
             map_id: 4242,
             left: 0.0,
@@ -697,7 +735,7 @@ fn get_map_info_at_position_skips_rect_pointing_to_unknown_child() {
     }
 
     let nret: i32 = env
-        .eval("return select('#', C_Map.GetMapInfoAtPosition(13, 0.5, 0.5))")
+        .eval("return select('#', C_Map.GetMapInfoAtPosition(FIXTURE_EASTERN_KINGDOMS, 0.5, 0.5))")
         .unwrap();
     assert_eq!(
         nret, 0,
@@ -707,13 +745,13 @@ fn get_map_info_at_position_skips_rect_pointing_to_unknown_child() {
 
 fn seed_stormwind_in_eastern_kingdoms_in_azeroth(env: &WowLuaEnv) {
     let mut state = env.state().borrow_mut();
-    state.maps.get_mut(&84).unwrap().rect_on_parent = Some(MapRect {
+    state.maps.get_mut(&STORMWIND).unwrap().rect_on_parent = Some(MapRect {
         left: 0.40,
         right: 0.55,
         top: 0.60,
         bottom: 0.75,
     });
-    state.maps.get_mut(&13).unwrap().rect_on_parent = Some(MapRect {
+    state.maps.get_mut(&EASTERN_KINGDOMS).unwrap().rect_on_parent = Some(MapRect {
         left: 0.20,
         right: 0.40,
         top: 0.10,
@@ -725,7 +763,7 @@ fn seed_stormwind_in_eastern_kingdoms_in_azeroth(env: &WowLuaEnv) {
 fn get_map_rect_on_map_returns_identity_for_same_map() {
     let env = env();
     let (l, r, t, b): (f64, f64, f64, f64) =
-        env.eval("return C_Map.GetMapRectOnMap(84, 84)").unwrap();
+        env.eval("return C_Map.GetMapRectOnMap(FIXTURE_STORMWIND, FIXTURE_STORMWIND)").unwrap();
     assert!((l - 0.0).abs() < 1e-9);
     assert!((r - 1.0).abs() < 1e-9);
     assert!((t - 0.0).abs() < 1e-9);
@@ -738,7 +776,7 @@ fn get_map_rect_on_map_returns_rect_on_direct_parent() {
     seed_stormwind_in_eastern_kingdoms_in_azeroth(&env);
 
     let (l, r, t, b): (f64, f64, f64, f64) =
-        env.eval("return C_Map.GetMapRectOnMap(84, 13)").unwrap();
+        env.eval("return C_Map.GetMapRectOnMap(FIXTURE_STORMWIND, FIXTURE_EASTERN_KINGDOMS)").unwrap();
     assert!((l - 0.40).abs() < 1e-9);
     assert!((r - 0.55).abs() < 1e-9);
     assert!((t - 0.60).abs() < 1e-9);
@@ -751,7 +789,7 @@ fn get_map_rect_on_map_composes_rect_up_through_grandparent() {
     seed_stormwind_in_eastern_kingdoms_in_azeroth(&env);
 
     let (l, r, t, b): (f64, f64, f64, f64) =
-        env.eval("return C_Map.GetMapRectOnMap(84, 947)").unwrap();
+        env.eval("return C_Map.GetMapRectOnMap(FIXTURE_STORMWIND, 947)").unwrap();
     let span_x = 0.40 - 0.20;
     let span_y = 0.50 - 0.10;
     let expected_l = 0.20 + 0.40 * span_x;
@@ -782,7 +820,7 @@ fn get_map_rect_on_map_returns_nothing_when_top_is_not_an_ancestor() {
     seed_stormwind_in_eastern_kingdoms_in_azeroth(&env);
 
     let nret: i32 = env
-        .eval("return select('#', C_Map.GetMapRectOnMap(84, 1))")
+        .eval("return select('#', C_Map.GetMapRectOnMap(FIXTURE_STORMWIND, FIXTURE_DUN_MOROGH))")
         .unwrap();
     assert_eq!(nret, 0, "Dun Morogh is not an ancestor of Stormwind");
 }
@@ -792,16 +830,16 @@ fn get_map_rect_on_map_returns_nothing_when_chain_link_missing_rect() {
     let env = env();
     {
         let mut state = env.state().borrow_mut();
-        state.maps.get_mut(&84).unwrap().rect_on_parent = Some(MapRect {
+        state.maps.get_mut(&STORMWIND).unwrap().rect_on_parent = Some(MapRect {
             left: 0.4,
             right: 0.5,
             top: 0.6,
             bottom: 0.7,
         });
-        state.maps.get_mut(&13).unwrap().rect_on_parent = None;
+        state.maps.get_mut(&EASTERN_KINGDOMS).unwrap().rect_on_parent = None;
     }
     let nret: i32 = env
-        .eval("return select('#', C_Map.GetMapRectOnMap(84, 947))")
+        .eval("return select('#', C_Map.GetMapRectOnMap(FIXTURE_STORMWIND, 947))")
         .unwrap();
     assert_eq!(nret, 0, "Eastern Kingdoms missing rect must abort the walk");
 }
@@ -821,7 +859,7 @@ fn get_map_rect_on_map_drives_get_map_center_on_map_helper() {
     seed_stormwind_in_eastern_kingdoms_in_azeroth(&env);
 
     let (cx, cy): (f64, f64) = env
-        .eval("return MapUtil.GetMapCenterOnMap(84, 13)")
+        .eval("return MapUtil.GetMapCenterOnMap(FIXTURE_STORMWIND, FIXTURE_EASTERN_KINGDOMS)")
         .unwrap();
     assert!((cx - (0.40 + (0.55 - 0.40) * 0.5)).abs() < 1e-9);
     assert!((cy - (0.60 + (0.75 - 0.60) * 0.5)).abs() < 1e-9);
@@ -834,11 +872,11 @@ fn set_map_for_quest_log_updates_current_map_id() {
         .eval(
             r#"
             local before = C_Map.GetCurrentMapID()
-            C_Map.SetMapForQuestLog(1)
+            C_Map.SetMapForQuestLog(FIXTURE_DUN_MOROGH)
             return before, C_Map.GetCurrentMapID()
             "#,
         )
         .unwrap();
-    assert_eq!(before, 2248);
-    assert_eq!(after, 1);
+    assert_eq!(before, DEFAULT_MAP);
+    assert_eq!(after, DUN_MOROGH);
 }

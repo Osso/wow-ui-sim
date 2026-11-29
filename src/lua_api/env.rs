@@ -96,6 +96,22 @@ impl WowLuaEnv {
         Self::new_with_session_storage(None, crate::screen::ScreenKind::Game)
     }
 
+    /// Replace the host-provided quest log and map-task snapshots before loading addons.
+    /// Completion, descriptions, and objective progress are independent of active membership.
+    pub fn supply_quest_scenario(&self, scenario: super::state::QuestScenario) -> Result<()> {
+        scenario.validate()?;
+        let mut sim = self.state.borrow_mut();
+        sim.quest_log = scenario.accepted_quest_ids;
+        sim.quest_watch_types = crate::c_api::seed_quest_watch_types(&scenario.entries);
+        sim.quest_log_entries.entries = scenario.entries;
+        sim.quest_log_entries.map_tasks = Some(scenario.map_tasks);
+        sim.quest_log_entries.completed_quest_ids = scenario.completed;
+        sim.quest_log_entries.quest_descriptions = scenario.descriptions;
+        sim.quest_log_entries.objective_progress = scenario.objectives;
+        sim.selected_quest_log_id = None;
+        Ok(())
+    }
+
     /// Set a deterministic script-watchdog timeout for behavioral tests.
     pub fn set_script_watchdog_timeout_for_tests(&self, timeout: std::time::Duration) {
         self.state.borrow_mut().script_watchdog_timeout_override = Some(timeout);

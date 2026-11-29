@@ -221,8 +221,8 @@ A_Admin.SetTaxiMapNodes({
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const TAXI_MAP_REFRESH_LUA: &str = r#"
-FlightMapFrame:SetMapID(2248)
-WorldMapFrame:SetMapID(2248)
+FlightMapFrame:SetMapID(TEST_TAXI_MAP)
+WorldMapFrame:SetMapID(TEST_TAXI_MAP)
 
 local flightProvider = CreateFromMixins(FlightMap_FlightPathDataProviderMixin)
 FlightMapFrame:AddDataProvider(flightProvider)
@@ -244,7 +244,7 @@ return FlightMapFrame:GetNumActivePinsByTemplate("FlightMap_FlightPointPinTempla
        flightPins["Node Alpha"] == true, flightPins["Node Beta"] == true,
        WorldMapFrame:GetNumActivePinsByTemplate("FlightPointPinTemplate"),
        sharedPins["Node Alpha"] == true, sharedPins["Node Beta"] == true,
-       C_TaxiMap.ShouldMapShowTaxiNodes(1), C_TaxiMap.ShouldMapShowTaxiNodes(9999),
+       C_TaxiMap.ShouldMapShowTaxiNodes(TEST_TAXI_ZONE), C_TaxiMap.ShouldMapShowTaxiNodes(9999),
        C_TaxiMap.ShouldMapShowTaxiNodes(7777)
 "#;
 
@@ -252,8 +252,10 @@ return FlightMapFrame:GetNumActivePinsByTemplate("FlightMap_FlightPointPinTempla
 fn load_taxi_map_addon_closure() -> (WowLuaEnv, Vec<String>) {
     let ui = blizzard_ui_dir();
     let env = new_blizzard_addon_env(&ui);
-    env.exec(TAXI_MAP_NODE_INPUT_LUA)
-        .expect("supply taxi nodes before loading the UI consumers");
+    let (map_id, zone_id) = if cfg!(feature = "client-wowforever") { (1436,1426) } else { (2248,1) };
+    env.exec(&format!("TEST_TAXI_MAP={map_id}; TEST_TAXI_ZONE={zone_id}")).unwrap();
+    let input = TAXI_MAP_NODE_INPUT_LUA.replace("2248", &map_id.to_string());
+    env.exec(&input).expect("supply taxi nodes before loading the UI consumers");
     let loaded = load_blizzard_addon_closure_into_env(
         &env,
         &ui,

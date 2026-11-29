@@ -83,6 +83,13 @@ fn chat_type_env() -> WowLuaEnv {
 #[test]
 fn specialization_consumer_resolves_two_catalog_rows() {
     let env = addon_env("Blizzard_FrameXMLUtil");
+    if cfg!(feature = "client-wowforever") {
+        let lines:(String,String)=env.eval("return CommunitiesUtil.GetRoleSpecClassLine(2,1486), CommunitiesUtil.GetRoleSpecClassLine(8,1482)").unwrap();
+        assert!(lines.0.contains("Paladin"),"{}",lines.0);
+        assert!(lines.1.contains("Mage"),"{}",lines.1);
+        assert_ne!(lines.0,lines.1);
+        return;
+    }
     let lines: (String, String) = env
         .eval(
             "return CommunitiesUtil.GetRoleSpecClassLine(2, 65), \

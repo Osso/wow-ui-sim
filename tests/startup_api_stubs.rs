@@ -468,6 +468,8 @@ fn startup_resurrection_probe_defaults_false_and_is_callable() {
 #[test]
 fn startup_quest_link_and_date_helpers_are_callable() {
     let env = env();
+    #[cfg(feature = "client-wowforever")]
+    crate::quest_scenario::supply(&env);
     let (quest_link_type, quest_link, reset_time, calendar_type, calendar_year_type): (
         String,
         String,

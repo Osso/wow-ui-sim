@@ -11,15 +11,17 @@ mod selected_game_ui;
 #[test]
 fn selected_map_utility_filters_supplied_calling_membership() {
     let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_FrameXMLUtil"]);
+    let (quest_id, same_map, other_map) = if cfg!(feature = "client-wowforever") { (12,1436,1429) } else { (80000,62,14) };
+    env.exec(&format!("TEST_QUEST={quest_id}; TEST_MAP={same_map}; TEST_OTHER_MAP={other_map}")).unwrap();
     env.exec(r#"
-        local task = {questID = 80000, mapID = 62}
-        assert(HaveQuestData(task.questID) and MapUtil.IsMapTypeZone(14))
-        assert(not MapUtil.ShouldShowTask(14, task))
+        local task = {questID = TEST_QUEST, mapID = TEST_MAP}
+        assert(HaveQuestData(task.questID) and MapUtil.IsMapTypeZone(TEST_OTHER_MAP))
+        assert(not MapUtil.ShouldShowTask(TEST_OTHER_MAP, task))
         A_Admin.SetQuestCalling(task.questID, true)
-        assert(MapUtil.ShouldShowTask(14, task))
+        assert(MapUtil.ShouldShowTask(TEST_OTHER_MAP, task))
         A_Admin.SetQuestCalling(task.questID, false)
-        assert(not MapUtil.ShouldShowTask(14, task))
-        assert(MapUtil.ShouldShowTask(62, task))
+        assert(not MapUtil.ShouldShowTask(TEST_OTHER_MAP, task))
+        assert(MapUtil.ShouldShowTask(TEST_MAP, task))
         assert(not pcall(A_Admin.SetQuestCalling, 0, true))
         assert(not pcall(A_Admin.SetQuestCalling, task.questID, 1))
     "#).unwrap();

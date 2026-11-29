@@ -51,6 +51,8 @@ counts become the actual supplied row count. This is the explicit preservation r
 not a runtime catalog fallback or evidence that unknown objective rows are modeled.
 Ordinary seed texts/type/finished and authored numeric counts bootstrap into snapshots.
 
+The host may replace the initial rich log, acceptance list, map-task records, completion history, descriptions and objective snapshots through [the quest scenario input](../admin-api/quests.md#host-quest-scenario). Supplied rows preserve order and are independent of the shipped profile defaults; map-task availability excludes completed IDs. An empty supplied map-task list must not expose the previous catalog fixture.
+
 ## How it works
 
 - [Existing rich/light membership contract](quest-offer-rich-log-coherence.md)
