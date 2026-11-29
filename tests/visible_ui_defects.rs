@@ -86,6 +86,7 @@ fn assert_parry_rows(env: &WowLuaEnv) {
     env.exec("ToggleCharacter('PaperDollFrame')").unwrap();
     for chance in [12.0, 27.0] {
         env.state().borrow_mut().player.stats.parry_chance = chance;
+        #[cfg(feature = "client-retail")]
         let display: String = env
             .eval(
                 r#"
@@ -96,6 +97,8 @@ fn assert_parry_rows(env: &WowLuaEnv) {
         "#,
             )
             .unwrap();
+        #[cfg(feature = "client-wowforever")]
+        let display = forever_parry_row(env);
         let expected = if cfg!(feature = "client-wowforever") {
             format!("{chance:.1}%")
         } else {
@@ -103,6 +106,26 @@ fn assert_parry_rows(env: &WowLuaEnv) {
         };
         assert_eq!(display, expected);
     }
+}
+
+// Camelot's original provider calculates against a hidden pool; its visible row
+// uses CharacterStatFrameScrollBoxBaseElementMixin:Init. Exercise the real label
+// template and data provider independently of the virtual scrollbox allocation.
+#[cfg(feature = "client-wowforever")]
+fn forever_parry_row(env: &WowLuaEnv) -> String {
+    env.eval(r#"
+        local pane = CharacterFrame:GetStatsPane()
+        pane:UpdateStats()
+        local data = pane.ScrollBox:GetDataProvider():FindElementDataByPredicate(function(e) return e.name == 'PARRY' end)
+        assert(data and pane:IsVisible())
+        local row = CreateFrame('Frame', nil, pane, 'CharacterStatFrameScrollBoxLabelElementTemplate')
+        row:SetPoint('TOP')
+        row:Init(data)
+        assert(row:IsVisible() and row.Label:GetText():find(STAT_PARRY, 1, true))
+        local display = row.Value:GetText()
+        row:Hide()
+        return display
+    "#).unwrap()
 }
 
 fn supply_heirloom_specializations(env: &WowLuaEnv) {
