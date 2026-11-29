@@ -19,7 +19,7 @@ fn supply_friends(env: &WowLuaEnv) {
 
 #[test]
 fn friends_rows_show_online_and_offline_accounts() {
-    with_blizzard_addon_startup_shape(&["Blizzard_FriendsFrame"], &[], |env, _| {
+    with_blizzard_addon_startup_shape(&["Blizzard_FriendsFrame", "Blizzard_QuickJoin"], &[], |env, _| {
         supply_friends(env);
         env.exec(r#"
             A_Admin.SetPlayerBattleNetInfo('LocalProbe#1234',42,nil,nil,nil,nil,nil,true,true)
