@@ -3,16 +3,22 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn get_map_info_has_battleground_names_used_by_addons() {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
-    let result: String = env
-        .eval(
-            r#"
-        local expected = {
+    let expected = if cfg!(feature = "client-wowforever") {
+        // The three battlegrounds of the 70707 UiMap catalog.
+        "{[1459]='Alterac Valley', [1460]='Warsong Gulch', [1461]='Arathi Basin'}"
+    } else {
+        r#"{
             [93] = "Arathi Basin",
             [91] = "Alterac Valley",
             [121] = "Eye of the Storm",
             [169] = "Isle of Conquest",
             [128] = "Strand of the Ancients",
-        }
+        }"#
+    };
+    let result: String = env
+        .eval(
+            &format!(r#"
+        local expected = {expected}
 
         for mapID, name in pairs(expected) do
             local info = C_Map.GetMapInfo(mapID)
@@ -25,7 +31,7 @@ fn get_map_info_has_battleground_names_used_by_addons() {
         end
 
         return "ok"
-    "#,
+    "#),
         )
         .unwrap();
 

@@ -5,8 +5,14 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[path = "c_map_api/texture.rs"]
 mod texture;
 
+const DUN_MOROGH: i32 = if cfg!(feature = "client-wowforever") { 1426 } else { 1 };
+const DEFAULT_MAP: i32 = if cfg!(feature = "client-wowforever") { 1436 } else { 2248 };
+
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("Failed to create Lua environment")
+    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    env.exec(&format!("FIXTURE_DUN_MOROGH={DUN_MOROGH}; FIXTURE_DEFAULT_MAP={DEFAULT_MAP}"))
+        .unwrap();
+    env
 }
 
 fn ui_map_point_env() -> WowLuaEnv {
@@ -60,6 +66,11 @@ fn test_get_map_info_has_name_field() {
 #[test]
 fn test_get_map_info_has_shadowlands_compat_maps() {
     let env = env();
+    if cfg!(feature = "client-wowforever") {
+        let names: (String, String) = env.eval("return C_Map.GetMapInfo(2521).name, C_Map.GetMapInfo(2548).name").unwrap();
+        assert_eq!(names, ("Zephras Isle".into(), "Riverglades".into()));
+        return;
+    }
     let (exiles_reach, oribos): (String, String) = env
         .eval(
             r#"
@@ -75,6 +86,16 @@ fn test_get_map_info_has_shadowlands_compat_maps() {
 #[test]
 fn test_get_map_info_world_roots_have_correct_identity() {
     let env = env();
+    if cfg!(feature = "client-wowforever") {
+        let roots: (String, i32, i32, String, i32, i32) = env.eval(r#"
+            local azeroth = C_Map.GetMapInfo(947)
+            local eastern = C_Map.GetMapInfo(1415)
+            return azeroth.name, azeroth.mapType, azeroth.parentMapID,
+                   eastern.name, eastern.mapType, eastern.parentMapID
+        "#).unwrap();
+        assert_eq!(roots, ("Azeroth".into(), 1, 0, "Eastern Kingdoms".into(), 2, 947));
+        return;
+    }
     let roots: (String, i32, i32, String, i32, i32) = env
         .eval(
             r#"
@@ -175,7 +196,7 @@ fn test_get_best_map_for_unit() {
     let map_id: i32 = env
         .eval(r#"return C_Map.GetBestMapForUnit("player")"#)
         .unwrap();
-    assert_eq!(map_id, 2248, "Default map should be Isle of Dorn");
+    assert_eq!(map_id, DEFAULT_MAP, "Default scenario map");
 }
 
 #[test]
@@ -184,7 +205,7 @@ fn test_get_player_map_position() {
     let is_table: bool = env
         .eval(
             r#"
-        local pos = C_Map.GetPlayerMapPosition(1, "player")
+        local pos = C_Map.GetPlayerMapPosition(FIXTURE_DUN_MOROGH, "player")
         return type(pos) == "table" or type(pos) == "userdata"
     "#,
         )
@@ -196,7 +217,7 @@ fn test_get_player_map_position() {
 fn test_get_map_children_info() {
     let env = env();
     let is_table: bool = env
-        .eval("return type(C_Map.GetMapChildrenInfo(1)) == 'table'")
+        .eval("return type(C_Map.GetMapChildrenInfo(FIXTURE_DUN_MOROGH)) == 'table'")
         .unwrap();
     assert!(is_table);
 }
@@ -216,7 +237,7 @@ fn test_get_world_pos_from_map_pos_returns_instance_and_vector() {
         .eval(
             r#"
         local pos = { x = 0.5, y = 0.25, GetXY = function(self) return self.x, self.y end }
-        local instanceID, worldPos = C_Map.GetWorldPosFromMapPos(2248, pos)
+        local instanceID, worldPos = C_Map.GetWorldPosFromMapPos(FIXTURE_DEFAULT_MAP, pos)
         local x, y = worldPos:GetXY()
         return instanceID, x, y
     "#,
@@ -1732,7 +1753,7 @@ fn test_get_taxi_nodes_for_map() {
 fn test_should_map_show_taxi_nodes() {
     let env = env();
     let val: bool = env
-        .eval("return C_TaxiMap.ShouldMapShowTaxiNodes(1)")
+        .eval("return C_TaxiMap.ShouldMapShowTaxiNodes(FIXTURE_DUN_MOROGH)")
         .unwrap();
     assert!(val);
 }
@@ -1743,8 +1764,8 @@ fn test_should_map_show_taxi_nodes_uses_map_type() {
     let env = env();
     let observed: (bool, bool, bool) = env
         .eval(
-            "return C_Map.GetMapInfo(1).mapType == Enum.UIMapType.Zone, \
-                    C_TaxiMap.ShouldMapShowTaxiNodes(1), \
+            "return C_Map.GetMapInfo(FIXTURE_DUN_MOROGH).mapType == Enum.UIMapType.Zone, \
+                    C_TaxiMap.ShouldMapShowTaxiNodes(FIXTURE_DUN_MOROGH), \
                     C_TaxiMap.ShouldMapShowTaxiNodes(9999)",
         )
         .unwrap();
