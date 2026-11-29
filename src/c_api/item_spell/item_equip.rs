@@ -542,7 +542,13 @@ fn confirmation_for_staged(
     sim: &SimState,
     staged: StagedEquip,
 ) -> rilua::LuaResult<Option<EquipConfirmation>> {
-    let Some(bonding) = super::item_spec_derive::item_bonding(staged.item_id) else {
+    let bonding =
+        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+            sim.item_info(staged.item_id).map(|info| info.bonding)
+        } else {
+            super::item_spec_derive::item_bonding(staged.item_id)
+        };
+    let Some(bonding) = bonding else {
         return Ok(None);
     };
     let default_inputs = OwnedItemEquipInputs::default();

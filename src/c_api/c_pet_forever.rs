@@ -57,11 +57,11 @@ fn food_types(state: &mut LuaState) -> LuaResult<u32> {
     let Val::Table(table) = create_table_with_capacity(state, food.len()) else {
         unreachable!("table constructor")
     };
+    state.push(Val::Table(table));
     for (index, name) in food.iter().enumerate() {
         let name = create_string(state, name);
         table_set_num(state, table, (index + 1) as f64, name);
     }
-    state.push(Val::Table(table));
     Ok(1)
 }
 

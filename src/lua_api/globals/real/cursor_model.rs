@@ -165,12 +165,12 @@ fn clear_with_restoration(
     restore: bool,
     native_model: bool,
 ) -> LuaResult<()> {
+    if !native_model {
+        return clear_legacy_cursor(state, restore);
+    }
     let (old, saved_id, grid_shown, unlocked) = {
         let mut sim = borrow_state_mut(state)?;
         let old = sim.cursor_item.take();
-        if !native_model {
-            return Ok(());
-        }
         let unlocked = if restore {
             crate::c_api::item_spell::item_equip::restore_staged_lock(&mut sim)
         } else {
@@ -202,6 +202,27 @@ fn clear_with_restoration(
         // Talent cursors keep the simulator's argument-less event.
         Some(None) => dispatch_event_now(state, "CURSOR_CHANGED", &[]),
     }
+}
+
+/// Forever uses legacy cursor projection, but staged equip state still owns its lock.
+fn clear_legacy_cursor(state: &mut LuaState, restore: bool) -> LuaResult<()> {
+    let unlocked = {
+        let mut sim = borrow_state_mut(state)?;
+        sim.cursor_item = None;
+        if ACTIVE != ClientProfile::WowForever {
+            return Ok(());
+        }
+        if restore {
+            crate::c_api::item_spell::item_equip::restore_staged_lock(&mut sim)
+        } else {
+            sim.item_equip.staged = None;
+            None
+        }
+    };
+    if let Some(slot) = unlocked {
+        crate::c_api::item_spell::item_equip::dispatch_lock_transition(state, slot, false)?;
+    }
+    Ok(())
 }
 
 /// Every setter runs the shared clear, even from an empty cursor (WM54 Q2),
@@ -244,6 +265,9 @@ fn place_with_staged(
     native_model: bool,
 ) -> LuaResult<()> {
     if !native_model {
+        if ACTIVE == ClientProfile::WowForever {
+            clear_legacy_cursor(state, true)?;
+        }
         borrow_state_mut(state)?.cursor_item = Some(cursor);
         return Ok(());
     }

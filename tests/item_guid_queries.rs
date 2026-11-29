@@ -70,7 +70,8 @@ fn item_object_location_consumer_resolves_distinct_bag_guids() {
         );
         env.exec(ITEM_OBJECT_LOCATION)
             .expect("Item:GetItemLocation resolves both supplied GUIDs");
-        env.exec(r#"
+        env.exec(
+            r#"
             for _, slot in ipairs({1, 2}) do
                 local item = Item:CreateFromBagAndSlot(0, slot)
                 assert(not item:IsItemLocked())
@@ -79,7 +80,9 @@ fn item_object_location_consumer_resolves_distinct_bag_guids() {
                 item:UnlockItem()
                 assert(not item:IsItemLocked())
             end
-        "#).expect("original Item lock methods");
+        "#,
+        )
+        .expect("original Item lock methods");
     });
 }
 
@@ -96,8 +99,10 @@ fn item_guid_queries_resolve_the_bag_slot_that_holds_the_item() {
 fn forever_item_metadata_and_actions_read_owned_records() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(SETUP).unwrap();
-    env.state().borrow_mut().item_set_names = [(91, "Set Alpha".into()), (92, "Set Beta".into())].into();
-    env.exec(r#"
+    env.state().borrow_mut().item_set_names =
+        [(91, "Set Alpha".into()), (92, "Set Beta".into())].into();
+    env.exec(
+        r#"
         assert(C_Item.GetItemSetInfo(91) == 'Set Alpha')
         assert(C_Item.GetItemSetInfo(92) == 'Set Beta')
         assert(not C_Item.IsItemKeystoneByID(6948))
@@ -114,23 +119,41 @@ fn forever_item_metadata_and_actions_read_owned_records() {
             assert(select(2, GetCursorInfo()) == item)
         end
         ClearCursor()
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_item_equips_and_binding_follow_two_item_records() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec("A_Admin.ClearBags(); A_Admin.AddBagItem(0, 1, 7005, 1); A_Admin.AddBagItem(0, 2, 35, 1)").unwrap();
-    for (item_id, bonding, slot) in [(7005, 9, 1), (35, 0, 2)] {
+    env.exec(
+        "A_Admin.ClearBags(); A_Admin.AddBagItem(0, 1, 7005, 1); A_Admin.AddBagItem(0, 2, 1728, 1)",
+    )
+    .unwrap();
+    for (item_id, bonding, slot) in [(7005, 9, 1), (1728, 0, 2)] {
         let mut item = wow_ui_sim::items::get_item(item_id).unwrap().clone();
         item.bonding = bonding;
-        env.state().borrow_mut().item_overrides.insert(item_id, item);
-        let bound: bool = env.eval(&format!("return C_Item.IsItemBindToAccountUntilEquip({item_id})")).unwrap();
+        env.state()
+            .borrow_mut()
+            .item_overrides
+            .insert(item_id, item);
+        let bound: bool = env
+            .eval(&format!(
+                "return C_Item.IsItemBindToAccountUntilEquip({item_id})"
+            ))
+            .unwrap();
         assert_eq!(bound, bonding == 9);
-        env.exec(&format!("C_Item.EquipItemByName({item_id}, 16); assert(C_Item.IsLocked({{bagID=0, slotIndex={slot}}}))")).unwrap();
+        let destination = if slot == 1 { "" } else { ", 16" };
+        env.exec(&format!("C_Item.EquipItemByName({item_id}{destination}); assert(C_Item.IsLocked({{bagID=0, slotIndex={slot}}})); ClearCursor(); assert(C_Item.IsLocked({{bagID=0, slotIndex={slot}}}))")).unwrap();
     }
     let sim = env.state().borrow();
-    let requests: Vec<_> = sim.item_equip.requests.iter().map(|r| (r.item_id, r.destination)).collect();
-    assert_eq!(requests, [(7005, Some(16)), (35, Some(16))]);
+    let requests: Vec<_> = sim
+        .item_equip
+        .requests
+        .iter()
+        .map(|r| (r.item_id, r.destination))
+        .collect();
+    assert_eq!(requests, [(7005, None), (1728, Some(16))]);
 }

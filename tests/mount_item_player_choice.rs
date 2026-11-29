@@ -1,5 +1,9 @@
 //! Whole cached consumer baseline; not mount-branch or native dressability proof.
-#![cfg(any(feature = "client-retail", feature = "client-ptr", feature = "client-wowforever"))]
+#![cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 
 use std::path::Path;
 
@@ -167,6 +171,7 @@ fn pet_item_catalog_answers_from_pinned_ptr_build() {
     .expect("PTR catalog must answer from the pinned 12.1.7.70493 build");
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn player_choice_recognizes_pet_item_from_real_catalog() {
     let ui = crate::common::blizzard_addon_harness::blizzard_ui_dir();
@@ -189,6 +194,7 @@ fn player_choice_recognizes_pet_item_from_real_catalog() {
     assert_no_recorded_errors(&env, "pet item PlayerChoice consumer");
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn mount_item_player_choice_real_item_consumer_returns_boolean() {
     let ui = crate::common::blizzard_addon_harness::blizzard_ui_dir();
@@ -200,6 +206,7 @@ fn mount_item_player_choice_real_item_consumer_returns_boolean() {
     invoke_original_item_consumer(&env);
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn mount_item_player_choice_original_consumer_tracks_live_supplied_relation() {
     let ui = crate::common::blizzard_addon_harness::blizzard_ui_dir();
@@ -331,6 +338,7 @@ fn invoke_original_item_consumer(env: &WowLuaEnv) -> bool {
     value
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn item_dressability_original_player_choice_tracks_supplied_boolean_and_mount() {
     let ui = crate::common::blizzard_addon_harness::blizzard_ui_dir();
@@ -368,4 +376,27 @@ fn assert_real_consumer_predicate(env: &WowLuaEnv, expected: bool) {
         )
         .expect("independent supplied predicate through real generated item link");
     assert_eq!(value, expected);
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_player_choice_uses_dressable_and_mount_reward_branches() {
+    let ui = crate::common::blizzard_addon_harness::blizzard_ui_dir();
+    let env = crate::common::blizzard_addon_harness::new_blizzard_addon_env(&ui);
+    load_player_choice_closure(&env, &ui);
+    env.state()
+        .borrow_mut()
+        .item_dressability
+        .insert(6948, true);
+    assert_real_consumer_predicate(&env, true);
+    assert!(invoke_original_item_consumer(&env));
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.item_dressability.insert(6948, false);
+        sim.mount_item_relations.insert(6948, 401);
+        sim.mount_item_relations.insert(159, 402);
+    }
+    assert_real_consumer_predicate(&env, false);
+    assert!(invoke_original_item_consumer(&env));
+    env.exec("assert(C_MountJournal.GetMountFromItem(6948) == 401); assert(C_MountJournal.GetMountFromItem(159) == 402); assert(C_MountJournal.GetMountFromItem(7005) == nil)").unwrap();
 }

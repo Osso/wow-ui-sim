@@ -138,6 +138,7 @@ fn delves_lair_state_drives_lair_and_matchmade_raid_queries() {
     assert_eq!(raid, "true true true true");
 }
 
+#[cfg(feature = "client-retail")]
 #[test]
 fn spell_last_category_cooldown_source_tracks_latest_start() {
     let env = WowLuaEnv::new().unwrap();
@@ -453,26 +454,4 @@ fn close_fullscreen_browser_is_callable_without_browser() {
         .eval("return select('#', C_Browser.CloseFullscreenBrowser())")
         .unwrap();
     assert_eq!(returned, 0);
-}
-
-#[cfg(feature = "client-wowforever")]
-#[test]
-fn forever_cooldown_viewer_category_refresh_selects_latest_item_source() {
-    let ui = crate::common::blizzard_ui_dir();
-    let (env, _) = crate::common::blizzard_addon_harness::build_blizzard_addon_closure_env(&ui, &["Blizzard_CooldownViewer"], &[]);
-    for (spell, item, start) in [(131,6948,1.0),(467,159,2.0)] {
-        let mut sim = env.state().borrow_mut();
-        sim.spell_cooldown_categories.insert(spell,77);
-        sim.spell_cooldown_item_sources.insert(spell,item);
-        sim.spell_cooldowns.insert(spell,wow_ui_sim::lua_api::state::SpellCooldownState {start,duration:30.0});
-        drop(sim);
-        env.exec(&format!(r#"
-            local data = {{ GetCooldownInfo = function() return {{spellCategoryID=77}} end,
-                UpdateFromSpellCategory = function(self, spell, _, category, item)
-                    self.spell, self.category, self.item = spell, category, item
-                end }}
-            CooldownViewerItemDataMixin.RefreshSpellCategoryData(data)
-            assert(data.spell == {spell} and data.category == 77 and data.item == {item})
-        "#)).unwrap();
-    }
 }

@@ -658,3 +658,38 @@ fn seed_forever_spellbook_inputs(
         },
     );
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_cooldown_viewer_category_refresh_selects_latest_item_source() {
+    let ui = crate::common::blizzard_ui_dir();
+    let (env, _) = crate::common::blizzard_addon_harness::build_blizzard_addon_closure_env(
+        &ui,
+        &["Blizzard_CooldownViewer"],
+        &[],
+    );
+    for (spell, item, start) in [(131, 6948, 1.0), (467, 159, 2.0)] {
+        let mut sim = env.state().borrow_mut();
+        sim.spell_cooldown_categories.insert(spell, 77);
+        sim.spell_cooldown_item_sources.insert(spell, item);
+        sim.spell_cooldowns.insert(
+            spell,
+            wow_ui_sim::lua_api::state::SpellCooldownState {
+                start,
+                duration: 30.0,
+            },
+        );
+        drop(sim);
+        env.exec(&format!(
+            r#"
+            local data = {{ GetCooldownInfo = function() return {{spellCategoryID=77}} end,
+                UpdateFromSpellCategory = function(self, spell, _, category, item)
+                    self.spell, self.category, self.item = spell, category, item
+                end }}
+            CooldownViewerItemDataMixin.RefreshSpellCategoryData(data)
+            assert(data.spell == {spell} and data.category == 77 and data.item == {item})
+        "#
+        ))
+        .unwrap();
+    }
+}
