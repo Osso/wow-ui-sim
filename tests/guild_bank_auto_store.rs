@@ -12,8 +12,10 @@ const RIGHT_CLICK: &str = r#"
 #[test]
 fn right_click_guild_bank_withdrawal_respects_permission() {
     let ui = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().unwrap();
-    let (env, _) = crate::common::blizzard_addon_harness::build_blizzard_addon_closure_env(
-        &ui, &["Blizzard_GuildBankUI"], &[],
+    let env = crate::common::blizzard_addon_harness::new_blizzard_addon_env(&ui);
+    crate::common::load_game_startup_inventory(&env);
+    crate::common::blizzard_addon_harness::load_blizzard_addon_closure_into_env(
+        &env, &ui, &["Blizzard_GuildBankUI"], &[],
     );
     prepare_bank(&env);
     env.exec(RIGHT_CLICK).unwrap();

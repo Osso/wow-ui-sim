@@ -843,6 +843,11 @@ fn register_cursor_payload_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
+    register_inventory_transfers(lua)?;
+    register_cursor_verbs(lua)
+}
+
+fn register_inventory_transfers(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "PickupContainerItem", pickup_container_item)?;
     if crate::client_profile::ACTIVE.has_legacy_item_globals() {
         LuaApiMut::register_function(lua, "SplitContainerItem", split_container_item)?;
@@ -858,6 +863,10 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "PutItemInBackpack", put_item_in_backpack)?;
     LuaApiMut::register_function(lua, "PutItemInBag", put_item_in_bag)?;
     LuaApiMut::register_function(lua, "EquipCursorItem", equip_cursor_item)?;
+    register_auto_equip(lua)
+}
+
+fn register_auto_equip(lua: &mut rilua::Lua) -> crate::Result<()> {
     // Retail and Forever PlayerScriptDocumentation.lua:38.
     if matches!(
         crate::client_profile::ACTIVE,
@@ -870,6 +879,10 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
             crate::c_api::container_inventory::auto_equip_cursor_item,
         )?;
     }
+    Ok(())
+}
+
+fn register_cursor_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "DeleteCursorItem", delete_cursor_item)?;
     LuaApiMut::register_function(lua, "ClearCursor", clear_cursor)?;
     LuaApiMut::register_function(lua, "GetCursorInfo", get_cursor_info)?;
