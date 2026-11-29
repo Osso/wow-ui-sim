@@ -360,18 +360,11 @@ fn achievement_error_handling_load_matches_raw_load_addon() {
 }
 
 #[cfg(feature = "client-retail")]
-#[test]
-fn mount_filter_native_initial_and_reset_consumer() {
-    let env = WowLuaEnv::new().expect("Lua environment");
-    env.set_screen_size(1024.0, 768.0);
-    env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
-    load_panel_harness(&env);
-    env.exec(
-        r#"
+const MOUNT_FILTER_LOGIN_AND_RESET: &str = r#"
         assert(C_AddOns.LoadAddOn("Blizzard_Collections"))
-        assert(not C_MountJournal.IsUsingDefaultFilters(), "load must not set defaults")
-        assert(not C_MountJournal.GetCollectedFilterSetting(0), "initial collected bit")
-        assert(not C_MountJournal.IsTypeChecked(3), "initial type bit")
+        assert(C_MountJournal.IsUsingDefaultFilters(), "login initializes defaults")
+        assert(C_MountJournal.GetCollectedFilterSetting(0), "login collected bit")
+        assert(C_MountJournal.IsTypeChecked(3), "login type bit")
         local dropdown = MountJournal.FilterDropdown
         dropdown.defaultCallback()
         assert(C_MountJournal.IsUsingDefaultFilters(), "consumer reset sets defaults")
@@ -390,9 +383,21 @@ fn mount_filter_native_initial_and_reset_consumer() {
         C_MountJournal.SetDefaultFilters()
         assert(C_MountJournal.IsUsingDefaultFilters())
         assert(C_MountJournal.GetNumDisplayedMounts() == 0)
-    "#,
-    )
-    .expect("native filter behavior through Collections");
+    "#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn mount_filter_native_initial_and_reset_consumer() {
+    let env = WowLuaEnv::new().expect("Lua environment");
+    env.exec(r#"
+        assert(not C_MountJournal.IsUsingDefaultFilters())
+        assert(not C_MountJournal.GetCollectedFilterSetting(0))
+        assert(not C_MountJournal.IsTypeChecked(3))
+    "#).unwrap();
+    env.set_screen_size(1024.0, 768.0);
+    common::panel_fixtures::seed_addon_search_paths(&env);
+    load_panel_harness(&env);
+    env.exec(MOUNT_FILTER_LOGIN_AND_RESET).unwrap();
 }
 
 #[cfg(feature = "client-retail")]

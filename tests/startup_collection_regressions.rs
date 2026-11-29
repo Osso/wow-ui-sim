@@ -501,3 +501,20 @@ fn wardrobe_set_flash_tracks_latest_collected_source(env: &WowLuaEnv) {
     }
 }
 }
+
+prefork_full_ui_case! {
+#[cfg(feature = "client-retail")]
+fn mount_journal_login_shows_rows_and_search_filters_them(env: &WowLuaEnv) {
+    env.exec(r#"
+        SetCollectionsJournalShown(true, COLLECTIONS_JOURNAL_TAB_INDEX_MOUNTS)
+        assert(MountJournal:IsVisible())
+        assert(MountJournal.ScrollBox:GetDataProvider():GetSize() == 9)
+        MountJournal.searchBox:SetText("Brown Horse")
+        assert(MountJournal.ScrollBox:GetDataProvider():GetSize() == 1)
+        MountJournal.searchBox:SetText("not-a-real-mount-name")
+        assert(MountJournal.ScrollBox:GetDataProvider():GetSize() == 0)
+        MountJournal.searchBox:SetText("")
+        assert(MountJournal.ScrollBox:GetDataProvider():GetSize() == 9)
+    "#).unwrap();
+}
+}
