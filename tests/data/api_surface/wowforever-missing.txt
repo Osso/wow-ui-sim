@@ -1140,12 +1140,10 @@ C_TransmogCollection.GetFallbackWeaponAppearance # not-yet
 C_TransmogCollection.GetIllusionInfo # not-yet
 C_TransmogCollection.GetIllusionStrings # not-yet
 C_TransmogCollection.GetInspectItemTransmogInfoList # not-yet
-C_TransmogCollection.GetIsAppearanceFavorite # not-yet
 C_TransmogCollection.GetPairedArtifactAppearance # not-yet
 C_TransmogCollection.GetSourceRequiredHoliday # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
 C_TransmogCollection.IsSpellItemEnchantmentHiddenVisual # not-yet
-C_TransmogCollection.SetIsAppearanceFavorite # not-yet
 C_TransmogCollection.UpdateUsableAppearances # not-yet
 C_TransmogOutfitInfo.ChangeToOutfit # not-yet: temporary Lua workaround
 C_TransmogOutfitInfo.ClearOutfit # not-yet: temporary Lua workaround

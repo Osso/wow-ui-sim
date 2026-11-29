@@ -35,17 +35,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         "C_ArtifactUI",
         &[("DoesEquippedArtifactHaveAnyRelicsSlotted", relics_slotted)],
     )?;
-    register_methods(
-        state,
-        "C_TransmogCollection",
-        &[("HasFavorites", has_favorites)],
-    )?;
-    #[cfg(feature = "client-retail")]
-    register_methods(
-        state,
-        "C_TransmogCollection",
-        &[("GetIsAppearanceFavorite", is_appearance_favorite)],
-    )?;
+    register_favorites(state)?;
     // Retail and Forever PetJournalInfoDocumentation.lua:91.
     register_methods(
         state,
@@ -70,8 +60,19 @@ fn has_favorites(state: &mut LuaState) -> LuaResult<u32> {
     })
 }
 
-// Retail TransmogItemsDocumentation.lua:505: itemAppearanceID, not source ID.
-#[cfg(feature = "client-retail")]
+// Retail TransmogItemsDocumentation.lua:505,690,1048; Forever:506,700,1058.
+fn register_favorites(state: &mut LuaState) -> LuaResult<()> {
+    register_methods(
+        state,
+        "C_TransmogCollection",
+        &[
+            ("HasFavorites", has_favorites),
+            ("GetIsAppearanceFavorite", is_appearance_favorite),
+            ("SetIsAppearanceFavorite", set_appearance_favorite),
+        ],
+    )
+}
+
 fn is_appearance_favorite(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
     project(state, |o| {
@@ -81,6 +82,36 @@ fn is_appearance_favorite(state: &mut LuaState) -> LuaResult<u32> {
                 .contains(&id),
         )
     })
+}
+
+// INFERRED: the same visual-ID set drives all three collection queries.
+fn set_appearance_favorite(state: &mut LuaState) -> LuaResult<u32> {
+    let id = u32::from_stack(state, 1)?;
+    let value =
+        rilua::table_security::unwrap_secret(state, crate::lua_bridge::stack_val(state, 2))?;
+    let Val::Bool(favorite) = value else {
+        return Err(rilua::runtime_error("isFavorite must be a boolean"));
+    };
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        let favorites = &mut sim
+            .scenario_observations
+            .collection_observation
+            .favorite_appearance_ids;
+        if favorite {
+            favorites.insert(id)
+        } else {
+            favorites.remove(&id)
+        }
+    };
+    if changed {
+        crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+            state,
+            "TRANSMOG_COLLECTION_UPDATED",
+            &[],
+        )?;
+    }
+    Ok(0)
 }
 
 fn pet_counts(state: &mut LuaState) -> LuaResult<u32> {
