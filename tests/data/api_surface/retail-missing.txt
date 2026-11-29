@@ -1371,17 +1371,13 @@ C_SpellBook.GetSkillLineIndexByID # not-yet
 C_SpellBook.GetSpellBookItemDescription # not-yet
 C_SpellBook.GetSpellBookItemLevelLearned # not-yet
 C_SpellBook.GetSpellBookItemLink # not-yet
-C_SpellBook.GetSpellBookItemSkillLineIndex # not-yet
 C_SpellBook.GetSpellBookItemTradeSkillLink # not-yet
-C_SpellBook.IsAutoAttackSpellBookItem # not-yet
 C_SpellBook.IsClassTalentSpellBookItem # not-yet
 C_SpellBook.IsPvPTalentSpellBookItem # not-yet
 C_SpellBook.IsRangedAutoAttackSpellBookItem # not-yet
 C_SpellBook.IsSpellBookItemHarmful # not-yet
 C_SpellBook.IsSpellBookItemHelpful # not-yet
 C_SpellBook.IsSpellBookItemInRange # not-yet
-C_SpellBook.IsSpellBookItemOffSpec # not-yet
-C_SpellBook.IsSpellBookItemPassive # not-yet
 C_SpellBook.IsSpellBookItemUsable # not-yet
 C_SpellBook.SpellBookItemHasRange # not-yet
 C_SplashScreen.AcknowledgeSplash # not-yet
