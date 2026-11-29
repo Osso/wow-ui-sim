@@ -81,6 +81,7 @@ pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
     let builder = owned_houses::register_admin(builder)?;
+    let builder = catalog::register_admin(builder)?;
     house_finder::register_admin(builder)
 }
 

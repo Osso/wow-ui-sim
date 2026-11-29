@@ -350,11 +350,9 @@ impl WowLuaEnv {
         if event == "PLAYER_LOGIN"
             && crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
         {
-            self.state
-                .borrow_mut()
-                .world
-                .mount_filters
-                .initialize_login();
+            let mut sim = self.state.borrow_mut();
+            sim.world.mount_filters.initialize_login();
+            sim.housing.catalog.initialize_login();
         }
         #[cfg(not(feature = "retail-12-0-0"))]
         let _ = args;

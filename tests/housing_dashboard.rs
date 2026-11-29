@@ -649,6 +649,7 @@ fn house_finder_empty_and_single_neighborhood() {
 }
 }
 
+#[cfg(feature = "client-retail")]
 const OPEN_CATALOG: &str = r#"
 assert(C_AddOns.LoadAddOn("Blizzard_HousingDashboard"))
 ShowUIPanel(HousingDashboardFrame)
