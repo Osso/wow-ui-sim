@@ -66,6 +66,30 @@ fn group_finder_toggle_follows_supplied_style() {
 }
 
 #[test]
+fn listing_category_buttons_fit_the_original_category_view() {
+    let env = common::forever_game_env();
+    env.exec(r#"
+        ToggleGroupFinderFrame()
+        local view = LFGListingFrame.CategoryView
+        assert(view:IsVisible())
+        local seen, previousBottom = {}, nil
+        for _, button in ipairs(view.CategoryButtons) do
+            if button:IsVisible() then
+                button:Layout()
+                local name = C_LFGList.GetLfgCategoryInfo(button.categoryID).name
+                assert(button.Label:GetText() == name and button.Label:IsVisible(), name)
+                assert(button:GetHeight() >= button.Cover:GetHeight(), name)
+                assert(button:GetTop() <= view:GetTop() and button:GetBottom() >= view:GetBottom(), name)
+                if previousBottom then assert(button:GetTop() <= previousBottom, name) end
+                seen[name] = true
+                previousBottom = button:GetBottom()
+            end
+        end
+        assert(seen.Arenas and seen.Battlegrounds)
+    "#).unwrap();
+}
+
+#[test]
 fn solo_role_buttons_follow_saved_roles_and_role_updates() {
     with_vanilla_style(|env| {
         let startup: String = env.eval(SOLO_ROLE_STATE).unwrap();
