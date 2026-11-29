@@ -440,11 +440,11 @@ fn setup_catalog_projection_ui() -> wow_ui_sim::lua_api::WowLuaEnv {
 fn mount_journal_visible_rows_project_catalog_metadata() {
     let env = setup_catalog_projection_ui();
     env.exec("SetCollectionsJournalShown(true, COLLECTIONS_JOURNAL_TAB_INDEX_MOUNTS)").unwrap();
-    for (name, mount_id, spell_id, icon, source) in [
-        ("Swift Stormsaber", 107, 23338, 132225, "Lelanai"),
-        ("Ashes of Al'ar", 183, 40192, 134468, "Kael'thas Sunstrider"),
+    for (name, mount_id, spell_id, icon, source_type, source) in [
+        ("Swift Stormsaber", 107, 23338, 132225, 2, "Lelanai"),
+        ("Ashes of Al'ar", 183, 40192, 134468, 0, "Kael'thas Sunstrider"),
     ] {
-        env.exec(&format!("MountJournal.searchBox:SetText({name:?})")).unwrap();
+        env.exec(&format!("C_MountJournal.SetAllSourceFilters(false); C_MountJournal.SetSourceFilter({source_type}, true); MountJournal.searchBox:SetText({name:?})")).unwrap();
         env.fire_event("MOUNT_JOURNAL_SEARCH_UPDATED").unwrap();
         let probe = format!(r#"
             local button = assert(MountJournal_GetMountButtonByMountID({mount_id}))

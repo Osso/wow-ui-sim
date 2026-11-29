@@ -61,45 +61,149 @@ pub(super) fn default_bag_info() -> HashMap<i32, crate::c_api::bag_info::BagInfo
     bags
 }
 
+struct MountSeed {
+    mount_id: u32,
+    name: &'static str,
+    spell_id: u32,
+    icon: u32,
+    mount_type: u32,
+    filter_type: i32,
+    source_type: i32,
+    source_text: &'static str,
+    collected: bool,
+}
+
+// Retail 12.1.5.70688 Mount.csv joined to SpellMisc.csv (DifficultyID = 0).
+// Exact source subset and hashes: data/db2/retail-12.1.5.70688/mount-display-provenance.json.
+const MOUNT_SEEDS: &[MountSeed] = &[
+    MountSeed {
+        mount_id: 6,
+        name: "Brown Horse",
+        spell_id: 458,
+        icon: 132261,
+        mount_type: 230,
+        filter_type: 1,
+        source_type: 2,
+        source_text: r#"|cFFFFD200Vendor: |rUnger Statforth|n|cFFFFD200Zone: |rWetlands|n|cFFFFD200Cost: |r1|TINTERFACE\MONEYFRAME\UI-GOLDICON.BLP:0|t"#,
+        collected: true,
+    },
+    MountSeed {
+        mount_id: 91,
+        name: "Swift Palomino",
+        spell_id: 23227,
+        icon: 132261,
+        mount_type: 230,
+        filter_type: 1,
+        source_type: 2,
+        source_text: r#"|cFFFFD200Vendor: |rKatie Stokx|n|cFFFFD200Zone: |rStormwind City|n|cFFFFD200Cost: |r10|TINTERFACE\MONEYFRAME\UI-GOLDICON.BLP:0|t"#,
+        collected: true,
+    },
+    MountSeed {
+        mount_id: 107,
+        name: "Swift Stormsaber",
+        spell_id: 23338,
+        icon: 132225,
+        mount_type: 230,
+        filter_type: 1,
+        source_type: 2,
+        source_text: r#"|cFFFFD200Vendor: |rLelanai|n|cFFFFD200Zone: |rDarnassus|n|cFFFFD200Cost: |r10|TINTERFACE\MONEYFRAME\UI-GOLDICON.BLP:0|t"#,
+        collected: true,
+    },
+    MountSeed {
+        mount_id: 183,
+        name: "Ashes of Al'ar",
+        spell_id: 40192,
+        icon: 134468,
+        mount_type: 424,
+        filter_type: 2,
+        source_type: 0,
+        source_text: r#"|cFFFFD200Drop: |rKael'thas Sunstrider|n|cFFFFD200Location: |rThe Eye, Tempest Keep"#,
+        collected: true,
+    },
+    MountSeed {
+        mount_id: 363,
+        name: "Invincible",
+        spell_id: 72286,
+        icon: 345787,
+        mount_type: 424,
+        filter_type: 2,
+        source_type: 0,
+        source_text: r#"|cFFFFD200Drop: |rThe Lich King|n|cFFFFD200Zone: |rIcecrown Citadel"#,
+        collected: true,
+    },
+    MountSeed {
+        mount_id: 280,
+        name: "Traveler's Tundra Mammoth",
+        spell_id: 61425,
+        icon: 236240,
+        mount_type: 230,
+        filter_type: 1,
+        source_type: 2,
+        source_text: r#"|cFFFFD200Vendor: |rMei Francis|n|cFFFFD200Zone: |rCrystalsong Forest|n|cFFFFD200Cost: |r20000|TINTERFACE\MONEYFRAME\UI-GOLDICON.BLP:0|t"#,
+        collected: true,
+    },
+    MountSeed {
+        mount_id: 407,
+        name: "Sandstone Drake",
+        spell_id: 93326,
+        icon: 461140,
+        mount_type: 424,
+        filter_type: 2,
+        source_type: 3,
+        source_text: r#"|cFFFFD200Profession: |rAlchemy"#,
+        collected: true,
+    },
+    MountSeed {
+        mount_id: 460,
+        name: "Grand Expedition Yak",
+        spell_id: 122708,
+        icon: 616692,
+        mount_type: 230,
+        filter_type: 1,
+        source_type: 2,
+        source_text: r#"|cFFFFD200Vendor: |rUncle Bigpocket|n|cFFFFD200Zone: |rKun-Lai Summit|n|cFFFFD200Cost: |r120000|TINTERFACE\MONEYFRAME\UI-GOLDICON.BLP:0|t"#,
+        collected: true,
+    },
+    MountSeed {
+        mount_id: 656,
+        name: "Llothien Prowler",
+        spell_id: 171850,
+        icon: 1338908,
+        mount_type: 230,
+        filter_type: 1,
+        source_type: 1,
+        source_text: r#"|cFFFFD200Quest:|r Volpin the Elusive|n|cFFFFD200Zone:|r Suramar|n"#,
+        collected: true,
+    },
+    MountSeed {
+        mount_id: 1039,
+        name: "Mighty Caravan Brutosaur",
+        spell_id: 264058,
+        icon: 1881827,
+        mount_type: 230,
+        filter_type: 1,
+        source_type: 2,
+        source_text: r#"|cFFFFD200Vendor: |rTalutu|n|cFFFFD200Zone: |rZuldazar|n|cFFFFD200Cost: |r5000000|TINTERFACE\MONEYFRAME\UI-GOLDICON.BLP:0|t|n|n|cFFFFD200Vendor: |rTricky Nick|n|cFFFFD200Zone: |rTiragarde Sound|n|cFFFFD200Cost: |r5000000|TINTERFACE\MONEYFRAME\UI-GOLDICON.BLP:0|t"#,
+        collected: false,
+    },
+];
+
 pub(super) fn default_mounts() -> Vec<MountData> {
-    let m = |mount_id, name: &str, spell_id, icon, collected, mount_type, filter_type| MountData {
-        mount_id,
-        name: name.to_string(),
-        spell_id,
-        icon,
-        is_collected: collected,
-        is_usable: collected,
-        mount_type,
-        filter_type,
-    };
-    vec![
-        m(6, "Brown Horse", 458, 132261, true, 230, 1), // Ground
-        m(18, "Swift Palomino", 23338, 132261, true, 230, 1), // Ground
-        m(69, "Swift Stormsaber", 23338, 132226, true, 230, 1), // Ground
-        m(107, "Ashes of Al'ar", 40192, 132238, true, 248, 2), // Flying
-        m(219, "Invincible", 72286, 132226, true, 248, 2), // Flying
-        m(
-            280,
-            "Traveler's Tundra Mammoth",
-            61425,
-            236241,
-            true,
-            230,
-            1,
-        ), // Ground (vendor)
-        m(376, "Sandstone Drake", 93326, 656576, true, 248, 2), // Flying (2-person)
-        m(440, "Grand Expedition Yak", 122708, 646372, true, 230, 1), // Ground (vendor)
-        m(678, "Llothien Prowler", 171851, 1394955, true, 230, 1), // Ground
-        m(
-            1039,
-            "Mighty Caravan Brutosaur",
-            264058,
-            2399241,
-            false,
-            230,
-            1,
-        ), // Ground (AH mount)
-    ]
+    MOUNT_SEEDS
+        .iter()
+        .map(|seed| MountData {
+            mount_id: seed.mount_id,
+            name: seed.name.to_owned(),
+            spell_id: seed.spell_id,
+            icon: seed.icon,
+            is_collected: seed.collected,
+            is_usable: seed.collected,
+            mount_type: seed.mount_type,
+            filter_type: seed.filter_type,
+            source_type: seed.source_type,
+            source_text: seed.source_text.to_owned(),
+        })
+        .collect()
 }
 
 pub(super) fn default_pets() -> Vec<PetData> {
