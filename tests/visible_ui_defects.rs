@@ -4,10 +4,12 @@ use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn supply_friends(env: &WowLuaEnv) {
+    let project: i32 = env.eval("return WOW_PROJECT_ID").unwrap();
     let mut sim = env.state().borrow_mut();
     let online = &mut sim.bnet_friends[0];
     online.account_name = "OnlineProbe".into();
     online.battle_tag = "OnlineProbe#1234".into();
+    online.game_accounts[0].wow_project_id = project;
     online.game_accounts[0].area_name = "Ironforge".into();
     online.game_accounts[0].rich_presence = "Ironforge".into();
     let offline = &mut sim.bnet_friends[1];
@@ -29,6 +31,10 @@ fn friends_rows_show_online_and_offline_accounts() {
             A_Admin.FireEvent('BN_CONNECTED')
             A_Admin.FireEvent('FRIENDLIST_UPDATE')
             ToggleFriendsFrame()
+            for _, allowed in ipairs({false, true}) do
+                A_Admin.SetCanFormCrossFactionParties(allowed)
+                FriendsFrame_GetInviteRestriction(1)
+            end
             local online, offline
             for _, button in ipairs({FriendsListFrame.ScrollBox.ScrollTarget:GetChildren()}) do
                 if button.name and button:IsVisible() then

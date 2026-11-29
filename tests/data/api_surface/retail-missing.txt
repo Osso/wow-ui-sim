@@ -979,7 +979,6 @@ C_PaperDollInfo.GetInspectRatedBGBlitzData # not-yet
 C_PaperDollInfo.GetInspectRatedBGData # not-yet
 C_PaperDollInfo.GetInspectRatedSoloShuffleData # not-yet
 C_PaperDollInfo.OffhandHasShield # not-yet
-C_PartyInfo.CanFormCrossFactionParties # not-yet
 C_PartyInfo.CanStartInstanceAbandonVote # not-yet: temporary Lua workaround
 C_PartyInfo.ChallengeModeRestrictionsActive # not-yet
 C_PartyInfo.ConfirmConvertToRaid # not-yet
