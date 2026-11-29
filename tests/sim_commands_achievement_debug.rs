@@ -29,6 +29,12 @@ fn builtin_earn_achievement_registered() {
 #[test]
 fn builtin_earn_random_achievement_earns_and_notifies_toast_listener() {
     let env = env();
+    let (expected_id, expected_name) = if cfg!(feature = "client-wowforever") {
+        (63974, "Master Druid") // Third selected Druid challenge in 70707 category order.
+    } else {
+        (8, "Level 30")
+    };
+    env.exec(&format!("EXPECTED_ACHIEVEMENT_ID = {expected_id}")).unwrap();
     let result: String = env
         .eval(
             r#"
@@ -59,7 +65,7 @@ fn builtin_earn_random_achievement_earns_and_notifies_toast_listener() {
             randomAchievement.action()
             math.random = originalRandom
 
-            local _, name, _, completed = GetAchievementInfo(8)
+            local _, name, _, completed = GetAchievementInfo(EXPECTED_ACHIEVEMENT_ID)
             return table.concat({
                 tostring(completed == true),
                 tostring(toast.event),
@@ -72,7 +78,7 @@ fn builtin_earn_random_achievement_earns_and_notifies_toast_listener() {
         .unwrap();
 
     assert_eq!(
-        result, "true|ACHIEVEMENT_EARNED|8|Level 30|Level 30",
+        result, format!("true|ACHIEVEMENT_EARNED|{expected_id}|{expected_name}|{expected_name}"),
         "random achievement command should earn a seeded achievement and notify the toast event listener"
     );
 }
