@@ -22,7 +22,9 @@ fn emit_file_code(texture: &crate::xml::TextureXml) -> String {
 
 fn emit_atlas_code(texture: &crate::xml::TextureXml, is_mask: bool) -> String {
     if let Some(atlas) = &texture.atlas {
-        let use_atlas_size = texture.use_atlas_size.unwrap_or(is_mask);
+        let use_atlas_size = texture
+            .use_atlas_size
+            .unwrap_or_else(|| is_mask || unsized_texture_has_free_axis(texture));
         return format!(
             r#"
         tex:SetAtlas("{}", {})
@@ -77,6 +79,15 @@ fn generate_texture_source_code(texture: &crate::xml::TextureXml, is_mask: bool)
     code.push_str(&emit_size_code(texture));
     code.push_str(intrinsic_file_size_code(texture));
     code
+}
+
+fn unsized_texture_has_free_axis(texture: &crate::xml::TextureXml) -> bool {
+    texture.size.is_none()
+        && texture.set_all_points != Some(true)
+        && texture.anchors.as_ref().is_some_and(|anchors| {
+            let (width, height) = intrinsic_texture_axes(anchors);
+            width || height
+        })
 }
 
 fn intrinsic_file_size_code(texture: &crate::xml::TextureXml) -> &'static str {

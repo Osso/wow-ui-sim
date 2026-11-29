@@ -168,7 +168,12 @@ pub(crate) fn apply_atlas_to_frame(
     frame.horiz_tile = info.tiles_horizontally;
     frame.vert_tile = info.tiles_vertically;
     if use_atlas_size {
-        frame.set_size(lookup.width() as f32, lookup.height() as f32);
+        let width = lookup.width() as f32;
+        let height = lookup.height() as f32;
+        if frame.width != width || frame.height != height {
+            frame.set_size(width, height);
+            widgets.mark_rect_dirty(id);
+        }
     }
 }
 
