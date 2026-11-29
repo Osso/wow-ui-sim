@@ -44,6 +44,7 @@ fn read_activity(state: &LuaState) -> LuaResult<crate::lua_api::state::GreatVaul
         level: i32::from_stack(state, 5)?,
         activity_tier_id: Option::<u32>::from_stack(state, 6)?.unwrap_or_default(),
         id: Option::<u32>::from_stack(state, 7)?.unwrap_or_default(),
+        raid_string: Option::<String>::from_stack(state, 8)?,
         rewards: Vec::new(),
     })
 }

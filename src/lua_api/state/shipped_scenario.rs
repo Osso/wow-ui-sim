@@ -6,6 +6,11 @@ use crate::c_api::bag_info::BagInfo;
 use crate::c_api::reputation_model::ReputationFaction;
 use crate::lua_api::state_types::{MailAttachment, MailMessage};
 
+#[cfg(feature = "client-retail")]
+mod honor;
+#[cfg(feature = "client-retail")]
+mod wardrobe;
+
 impl SimState {
     /// Populate the interactive/default CLI game scenario before addon startup.
     pub fn populate_shipped_scenario(&mut self) {
@@ -25,6 +30,8 @@ impl SimState {
             self.seed_scenario_raid_finder();
             self.seed_scenario_vault();
             self.seed_scenario_mythic_plus();
+            self.seed_scenario_wardrobe();
+            self.seed_scenario_honor();
         }
         #[cfg(feature = "client-wowforever")]
         self.seed_forever_character();
@@ -359,6 +366,7 @@ impl SimState {
                         progress,
                         level,
                         activity_tier_id,
+                        raid_string: (activity_type == 3).then(|| SCENARIO_RAID_CAPTION.into()),
                         rewards: Vec::new(),
                     }
                 },
@@ -371,6 +379,8 @@ impl SimState {
     fn seed_scenario_mythic_plus(&mut self) {
         let season = self.mythic_plus.display_season_id;
         self.mythic_plus.current_season = season;
+        self.mythic_plus.ui_season_number = Some(2); // DisplaySeason 37.
+        self.seed_scenario_mythic_map_catalog();
         for affix in &mut self.mythic_plus.current_affixes {
             affix.season_id = season;
         }
@@ -385,6 +395,30 @@ impl SimState {
             .iter()
             .map(|run| (run.map_challenge_mode_id, scenario_weekly_best(run)))
             .collect();
+        self.mythic_plus.season_best_per_map = self
+            .mythic_plus
+            .weekly_best_per_map
+            .iter()
+            .map(|(&map, best)| (map, (Some(best.clone()), None)))
+            .collect();
+    }
+
+    #[cfg(feature = "client-retail")]
+    fn seed_scenario_mythic_map_catalog(&mut self) {
+        use crate::c_api::challenge_run::MapInfo;
+        for &(id, name, map_id, seconds, texture, background) in SCENARIO_MYTHIC_MAPS {
+            self.challenge_run.maps.insert(
+                id,
+                MapInfo {
+                    name: name.into(),
+                    id,
+                    time_limit: f64::from(seconds),
+                    texture: Some(f64::from(texture)),
+                    background: f64::from(background),
+                    map_id,
+                },
+            );
+        }
     }
 }
 
@@ -392,6 +426,9 @@ impl SimState {
 // see data/db2/retail-12.1.5.70688/weekly-reward-vault-provenance.json.
 // IDs, threshold type and threshold come from the export; progress is fixture state.
 // Non-dungeon tier identity is not supplied (0), not a claimed native tier.
+#[cfg(feature = "client-retail")]
+const SCENARIO_RAID_CAPTION: &str = "Defeat %d Midnight Season 2 |4Boss:Bosses";
+
 #[cfg(feature = "client-retail")]
 const SCENARIO_VAULT_ROWS: [(u32, i32, i32, i32, i32, i32, u32); 9] = [
     (213, 1, 1, 1, 4, 8, 256),
@@ -403,6 +440,19 @@ const SCENARIO_VAULT_ROWS: [(u32, i32, i32, i32, i32, i32, u32); 9] = [
     (207, 6, 1, 2, 3, 8, 0),
     (208, 6, 2, 4, 3, 0, 0),
     (209, 6, 3, 8, 3, 0, 0),
+];
+
+// INFERRED metadata join from exact DB2 rows: mythic-season-seed-provenance.json.
+#[cfg(feature = "client-retail")]
+const SCENARIO_MYTHIC_MAPS: &[(i32, &str, i32, i32, i32, i32)] = &[
+    (249, "Kings' Rest", 1762, 1980, 2178730, 2179221),
+    (250, "Temple of Sethraliss", 1877, 1920, 2178734, 2179224),
+    (399, "Ruby Life Pools", 2521, 1680, 4746639, 4880618),
+    (584, "The Blinding Vale", 2859, 1800, 7478534, 7480222),
+    (585, "Voidscar Arena", 2923, 1800, 7479112, 7480221),
+    (586, "Den of Nalorakk", 2825, 1920, 7478536, 7480226),
+    (587, "Murder Row", 2813, 2040, 7467179, 7480225),
+    (588, "Altar of Fangs", 2993, 1800, 7956176, 7956210),
 ];
 
 #[cfg(feature = "client-retail")]
@@ -423,10 +473,23 @@ fn scenario_runs(season: i32) -> Vec<MythicPlusRun> {
             completed: true,
             season,
             this_week: true,
-            completion_date: None,
+            completion_date: Some(scenario_run_date()),
         },
     )
     .collect()
+}
+
+#[cfg(feature = "client-retail")]
+fn scenario_run_date() -> crate::c_api::c_mythic_plus_calendar::CalendarTime {
+    // Authored weekly snapshot, Wednesday, November 25, 2026.
+    crate::c_api::c_mythic_plus_calendar::CalendarTime {
+        year: 2026,
+        month: 11,
+        month_day: 25,
+        weekday: 4,
+        hour: 20,
+        minute: 0,
+    }
 }
 
 #[cfg(feature = "client-retail")]

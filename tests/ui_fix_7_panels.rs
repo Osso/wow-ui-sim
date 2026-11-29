@@ -7,7 +7,14 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::MythicPlusRun;
 
 fn game() -> WowLuaEnv {
+    game_with_scenario(false)
+}
+
+fn game_with_scenario(shipped: bool) -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
+    if shipped {
+        env.state().borrow_mut().populate_shipped_scenario();
+    }
     env.set_screen_size(1600.0, 1200.0);
     env.state().borrow_mut().addon_base_paths = vec![crate::common::blizzard_ui_dir()];
     crate::common::supply_empty_forever_spellbook_outfits(&env);
@@ -256,6 +263,117 @@ fn delve_entrance_picker_coerces_numeric_dropdown_width() {
     // precedence over the picker CVar in CheckForActiveDelveAndUpdate.
     assert_delve_tier(&env, 2, 1262, 61);
     assert_delve_tier(&env, 4, 1141, 30);
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn shipped_vault_displays_distinct_raid_thresholds() {
+    let env = game_with_scenario(true);
+    env.exec(r#"
+        WeeklyRewards_ShowUI()
+        local kind = Enum.WeeklyRewardChestThresholdType.Raid
+        for index, threshold in ipairs({2, 4, 6}) do
+            local cell = WeeklyRewardsFrame:GetActivityFrame(kind, index)
+            assert(cell:IsVisible())
+            local text = cell.Threshold:GetText()
+            assert(text:find('Defeat '..threshold..' Midnight Season 2', 1, true), text)
+        end
+    "#).unwrap();
+    assert_clean(&env);
+}
+
+#[cfg(feature = "client-retail")]
+const WARDROBE_DETAILS: &str = r#"
+    local sets = WardrobeCollectionFrame.SetsCollectionFrame
+    sets:SelectSet(3747)
+    local head, shoulders
+    for frame in sets.DetailsFrame.itemFramesPool:EnumerateActive() do
+        if frame.sourceID == 194503 then head = frame end
+        if frame.sourceID == 194501 then shoulders = frame end
+    end
+    assert(head and shoulders and head:IsVisible() and shoulders:IsVisible())
+    assert(head.Favorite.Icon:IsShown() and not shoulders.Favorite.Icon:IsShown())
+    assert(head.New:IsShown() and not shoulders.New:IsShown())
+    assert(head.Icon:GetTexture() == 5567638 and shoulders.Icon:GetTexture() == 5567640)
+    assert(sets.DetailsFrame.VariantSetsDropdown:IsShown())
+    assert(sets.DetailsFrame.Label:GetText() == 'Normal')
+    sets:SelectSet(3745)
+    assert(sets.DetailsFrame.Label:GetText() == 'Heroic')
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn shipped_wardrobe_displays_collected_and_uncollected_sets() {
+    let env = game_with_scenario(true);
+    env.exec(r#"A_Admin.SetCollectionObservation('{"favoriteAppearanceIds":[92027]}'); A_Admin.AddTransmogAppearance(194811,1,212427)"#).unwrap();
+    env.exec(r#"
+        ToggleCollectionsJournal(5)
+        WardrobeCollectionFrame.SetsTab:Click()
+        local list = WardrobeCollectionFrame.SetsCollectionFrame.ListContainer
+        local function hasSet(id, name)
+            return list.ScrollBox:GetDataProvider():FindElementDataByPredicate(
+                function(row) return row.setID == id and row.name == name end)
+        end
+        assert(list:IsVisible() and list.ScrollBox:GetDataProvider():GetSize() == 2)
+        assert(hasSet(3747, "Entombed Seraph's Radiance"))
+        assert(hasSet(5446, "Luminant Verdict's Vestments"))
+    "#).unwrap();
+    env.exec(WARDROBE_DETAILS).unwrap();
+    env.exec(r#"
+        C_TransmogSets.SetBaseSetsFilter(LE_TRANSMOG_SET_FILTER_COLLECTED, false)
+        local list = WardrobeCollectionFrame.SetsCollectionFrame.ListContainer
+        local provider = list.ScrollBox:GetDataProvider()
+        assert(provider:GetSize() == 1)
+        assert(provider:FindElementDataByPredicate(function(row) return row.setID == 5446 and row.name == "Luminant Verdict's Vestments" end))
+    "#).unwrap();
+    assert_clean(&env);
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn shipped_mythic_panel_displays_season_best_map_levels_and_icons() {
+    let env = game_with_scenario(true);
+    env.exec(r#"
+        PVEFrame_ShowFrame('ChallengesFrame')
+        assert(ChallengesFrame:IsVisible())
+        local icons = {}
+        for _, icon in ipairs(ChallengesFrame.DungeonIcons) do icons[icon.mapID] = icon end
+        assert(#ChallengesFrame.DungeonIcons == 8)
+        local first, second, unrun = icons[399], icons[250], icons[585]
+        assert(first.Icon:GetTexture() == 4746639 and first.HighestLevel:GetText() == '8')
+        assert(second.Icon:GetTexture() == 2178734 and second.HighestLevel:GetText() == '6')
+        assert(unrun.Icon:GetTexture() == 7479112 and not unrun.HighestLevel:IsShown())
+        assert(ChallengesFrame.DungeonIcons[1].mapID == 399)
+        first:OnEnter()
+        assert(GameTooltip:GetText() == 'Ruby Life Pools')
+        assert(GameTooltipTextLeft2:GetText():find('220', 1, true))
+        GameTooltip:Hide()
+        second:OnEnter()
+        assert(GameTooltip:GetText() == 'Temple of Sethraliss')
+        assert(GameTooltipTextLeft2:GetText():find('184', 1, true))
+    "#).unwrap();
+    assert_clean(&env);
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn shipped_honor_panel_displays_actual_successive_rewards() {
+    let env = game_with_scenario(true);
+    env.exec(r#"
+        PVEFrame_ShowFrame('PVPUIFrame')
+        local panel = PVPQueueFrame.HonorInset.CasualPanel.HonorLevelDisplay
+        assert(panel:IsVisible())
+        assert(panel.NextRewardLevel.LevelLabel:GetText() == '5')
+        assert(panel.NextRewardLevel.RewardIcon:GetTexture() == 1455891)
+        A_Admin.SetHonorLevel(5)
+        panel:Update()
+        assert(panel.NextRewardLevel.LevelLabel:GetText() == '10')
+        assert(panel.NextRewardLevel.RewardIcon:GetTexture() == 1455892)
+        A_Admin.SetHonorLevel(500)
+        panel:Update()
+        assert(panel.NextRewardLevel.LevelLabel:GetText() == '')
+    "#).unwrap();
+    assert_clean(&env);
 }
 
 #[cfg(feature = "client-retail")]

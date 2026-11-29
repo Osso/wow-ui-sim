@@ -10,7 +10,7 @@ These calls supply fixture state. They do not generate native dungeon catalogues
 
 ## Great Vault activity inputs
 
-`A_Admin.SetVaultActivity(type, index, threshold, progress, level[, activityTierID[, id]])` supplies one activity. It preserves supplied reward choices and existing IDs when an update omits those IDs. `activityTierID` joins the tier catalogue supplied by `A_Admin.SetVaultSeason` (see [tier contract](../specs/weekly-vault-season.md)). Unknown identities are zero in the simulator, not verified native defaults. Retail's shipped fixture selects threshold and dungeon-tier records from the [70688 DB2 export](../../data/db2/retail-12.1.5.70688/weekly-reward-vault-provenance.json), with INFERRED selection and tier mapping (R88h79).
+`A_Admin.SetVaultActivity(type, index, threshold, progress, level[, activityTierID[, id[, raidString]]])` supplies one activity. It preserves supplied reward choices and existing IDs when an update omits those IDs. `activityTierID` joins the tier catalogue supplied by `A_Admin.SetVaultSeason` (see [tier contract](../specs/weekly-vault-season.md)). Unknown identities are zero in the simulator, not verified native defaults. Retail's shipped fixture selects threshold and dungeon-tier records from the [70688 DB2 export](../../data/db2/retail-12.1.5.70688/weekly-reward-vault-provenance.json), with INFERRED selection and tier mapping (R88h79).
 
 ## Phase A: supplied state
 

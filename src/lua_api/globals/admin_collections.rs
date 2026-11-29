@@ -59,6 +59,7 @@ pub(super) fn add_transmog_appearance(state: &mut LuaState) -> LuaResult<u32> {
         is_collected: true,
         source_type: DEFAULT_TRANSMOG_SOURCE_TYPE,
         item_mod_id: 0,
+        inventory_type: None,
     });
     st.latest_transmog_appearance = Some((visual_id, category_id));
     st.transmog_sets.record_collected_source(source_id);

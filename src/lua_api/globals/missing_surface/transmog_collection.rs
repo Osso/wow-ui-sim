@@ -230,6 +230,7 @@ fn get_source_info(state: &mut LuaState) -> LuaResult<u32> {
                 is_collected: true,
                 source_type: 0,
                 item_mod_id: 0,
+                inventory_type: None,
             })
         } else {
             None
@@ -572,6 +573,9 @@ fn appearance_row(
     set_number_field(state, row, "visualID", appearance.visual_id);
     set_number_field(state, row, "categoryID", appearance.category_id);
     set_number_field(state, row, "itemID", appearance.item_id);
+    if let Some(inv_type) = appearance.inventory_type {
+        set_number_field(state, row, "invType", inv_type);
+    }
     set_bool_field(state, row, "isCollected", appearance.is_collected);
     set_bool_field(state, row, "playerCanCollect", true);
     set_bool_field(state, row, "canDisplayOnPlayer", true);

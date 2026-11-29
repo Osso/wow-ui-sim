@@ -40,6 +40,12 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         "C_TransmogCollection",
         &[("HasFavorites", has_favorites)],
     )?;
+    #[cfg(feature = "client-retail")]
+    register_methods(
+        state,
+        "C_TransmogCollection",
+        &[("GetIsAppearanceFavorite", is_appearance_favorite)],
+    )?;
     // Retail and Forever PetJournalInfoDocumentation.lua:91.
     register_methods(
         state,
@@ -61,6 +67,19 @@ fn relics_slotted(state: &mut LuaState) -> LuaResult<u32> {
 fn has_favorites(state: &mut LuaState) -> LuaResult<u32> {
     project(state, |o| {
         Val::Bool(!o.collection_observation.favorite_appearance_ids.is_empty())
+    })
+}
+
+// Retail TransmogItemsDocumentation.lua:505: itemAppearanceID, not source ID.
+#[cfg(feature = "client-retail")]
+fn is_appearance_favorite(state: &mut LuaState) -> LuaResult<u32> {
+    let id = u32::from_stack(state, 1)?;
+    project(state, |o| {
+        Val::Bool(
+            o.collection_observation
+                .favorite_appearance_ids
+                .contains(&id),
+        )
     })
 }
 

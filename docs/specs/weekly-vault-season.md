@@ -7,3 +7,7 @@ Retail and Forever publish the Weekly Rewards season and interaction queries. Th
 A current reward period requires both supplied period identifiers to match. Opening the Vault UI enables interaction if the host supplied access; closing it ends that interaction. Retirement notices distinguish warning and final-week phases. The next increase selects the first higher item level after the indicated tier and level in supplied progression order. Unknown tiers/levels return no season data; the highest known level reports season data but no increase. Example links and encounters are keyed by supplied activity identity. `GetItemHyperlink` uses the same readiness and lossless database ID as the existing weekly reward tooltip entry; it returns the host-supplied descriptor-bearing link.
 
 Live reward generation and claim execution are outside this contract.
+
+## Raid captions
+
+`WeeklyRewardActivityInfo.raidString` is optional (`WeeklyRewardsDocumentation.lua:323`). INFERRED: the shipped Retail activities supply the exact [DisplaySeason 37 raid format](../../data/db2/retail-12.1.5.70688/vault-raid-caption-provenance.json) for their distinct thresholds. Omitted input remains nil; the original consumer owns the fallback and formatting.

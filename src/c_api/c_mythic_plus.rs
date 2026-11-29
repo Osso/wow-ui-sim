@@ -604,11 +604,77 @@ fn get_run_history(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(not(feature = "client-retail"))]
 fn get_season_best_affix_score_info_for_map(state: &mut LuaState) -> LuaResult<u32> {
-    // No season-best data seeded by default — return nothing
-    // (mayreturnnothing per API spec).
     let _map_id = i32::from_stack(state, 1)?;
     Ok(0)
+}
+
+// INFERRED (Retail MythicPlusInfoDocumentation.lua:154, MythicPlusInfoSharedDocumentation.lua:6):
+// the supplied timed/untimed best snapshots provide score, level and tracked affix.
+#[cfg(feature = "client-retail")]
+fn get_season_best_affix_score_info_for_map(state: &mut LuaState) -> LuaResult<u32> {
+    let map_id = i32::from_stack(state, 1)?;
+    let best = borrow_state(state)?
+        .mythic_plus
+        .season_best_per_map
+        .get(&map_id)
+        .cloned();
+    let Some((timed, overtime)) = best else {
+        return Ok(0);
+    };
+    push_season_affix_scores(state, [(timed, false), (overtime, true)])
+}
+
+#[cfg(feature = "client-retail")]
+fn push_season_affix_scores(
+    state: &mut LuaState,
+    runs: [(Option<crate::lua_api::state::MythicPlusWeeklyBest>, bool); 2],
+) -> LuaResult<u32> {
+    let array = create_table(state);
+    state.push(array);
+    let mut overall: Option<f64> = None;
+    let mut index = 1;
+    for (run, over_time) in runs {
+        let Some(run) = run.filter(|run| run.completion_date.is_some()) else {
+            continue;
+        };
+        let Some(name) = run.affix_ids.iter().find_map(|&id| affix_name(id)) else {
+            continue;
+        };
+        let row = season_affix_score_row(state, &run, name, over_time);
+        set_table_array(state, array, index, row);
+        index += 1;
+        overall = Some(overall.map_or(run.score, |score| score.max(run.score)));
+    }
+    let Some(overall) = overall else {
+        state.pop();
+        return Ok(0);
+    };
+    state.push(Val::Num(overall));
+    Ok(2)
+}
+
+#[cfg(feature = "client-retail")]
+fn season_affix_score_row(
+    state: &mut LuaState,
+    best: &crate::lua_api::state::MythicPlusWeeklyBest,
+    name: &str,
+    overtime: bool,
+) -> Val {
+    let row = create_table(state);
+    let name = create_string(state, name);
+    table_set(state, row, "name", name);
+    table_set(state, row, "score", Val::Num(best.score));
+    table_set(state, row, "level", Val::Num(f64::from(best.level)));
+    table_set(
+        state,
+        row,
+        "durationSec",
+        Val::Num(f64::from(best.duration_sec)),
+    );
+    table_set(state, row, "overTime", Val::Bool(overtime));
+    row
 }
 
 fn get_weekly_chest_reward_level(state: &mut LuaState) -> LuaResult<u32> {

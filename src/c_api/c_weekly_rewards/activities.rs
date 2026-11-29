@@ -41,6 +41,10 @@ fn activity_table(state: &mut LuaState, activity: &GreatVaultActivity) -> Val {
     ] {
         table_set(state, row, key, Val::Num(value));
     }
+    if let Some(format) = &activity.raid_string {
+        let text = create_string(state, format);
+        table_set(state, row, "raidString", text);
+    }
     let rewards = activity_rewards(state, &activity.rewards);
     table_set(state, row, "rewards", rewards);
     state.pop();
