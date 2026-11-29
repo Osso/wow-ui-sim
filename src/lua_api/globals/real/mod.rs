@@ -253,6 +253,8 @@ pub mod unit_interaction;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod unit_observations;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod unit_power_bars;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod unit_power_display_mod;
 #[cfg(feature = "aura-containers")]
 pub mod unit_relationships;

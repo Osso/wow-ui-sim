@@ -1996,11 +1996,6 @@ GetTrainerGreetingText # not-yet
 GetTrainerServiceItemLink # not-yet
 GetTreasurePickerItemInfo # not-yet
 GetUnitEmpowerMinHoldTime # not-yet
-GetUnitPowerBarInfoByID # not-yet
-GetUnitPowerBarStrings # not-yet
-GetUnitPowerBarStringsByID # not-yet
-GetUnitPowerBarTextureInfo # not-yet
-GetUnitPowerBarTextureInfoByID # not-yet
 GetUpgradeExpansionLevel # not-yet: temporary Lua workaround
 GetVideoCaps # not-yet
 GetWarGameQueueStatus # not-yet

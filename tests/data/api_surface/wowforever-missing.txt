@@ -1507,11 +1507,6 @@ GetScriptBucketThrottleLimits # not-yet
 GetSourceLocation # not-yet
 GetThreatStatusColor # not-yet: temporary Lua workaround
 GetUnitEmpowerMinHoldTime # not-yet
-GetUnitPowerBarInfoByID # not-yet
-GetUnitPowerBarStrings # not-yet
-GetUnitPowerBarStringsByID # not-yet
-GetUnitPowerBarTextureInfo # not-yet
-GetUnitPowerBarTextureInfoByID # not-yet
 GetUpgradeExpansionLevel # not-yet: temporary Lua workaround
 HasFullControl # not-yet
 Is64BitClient # not-yet
