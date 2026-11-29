@@ -104,3 +104,51 @@ fn masked_circular_class_texture_keeps_background_visible_in_corners() {
         );
     }
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_minimap_masks_cut_out_the_map_corners() {
+    common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
+        &["Blizzard_Minimap"],
+        &[],
+        |env, _| {
+            let width = 1600;
+            let height = 1200;
+            let rect = named_rect(env, "Minimap", width as f32, height as f32);
+            env.exec("Minimap:Hide()").unwrap();
+            let without_map = render_minimap(env, width, height);
+            env.exec("Minimap:Show()").unwrap();
+            for mask in [
+                r"Interface\HUD\UIMinimapMask",
+                r"Interface\Masks\CircleMask",
+            ] {
+                env.exec(&format!("Minimap:SetMaskTexture({mask:?})"))
+                    .unwrap();
+                let masked = render_minimap(env, width, height);
+                assert!(
+                    max_rgb_channel_diff(
+                        sample_rect_pixel(&masked, rect, 0.5, 0.5),
+                        sample_rect_pixel(&without_map, rect, 0.5, 0.5)
+                    ) > 20
+                );
+                for (u, v) in [(0.08, 0.08), (0.92, 0.08), (0.08, 0.92), (0.92, 0.92)] {
+                    assert!(
+                        max_rgb_channel_diff(
+                            sample_rect_pixel(&masked, rect, u, v),
+                            sample_rect_pixel(&without_map, rect, u, v)
+                        ) <= 8,
+                        "map leaked at {u},{v}: {mask}"
+                    );
+                }
+            }
+        },
+    );
+}
+
+#[cfg(feature = "client-retail")]
+fn render_minimap(env: &WowLuaEnv, width: u32, height: u32) -> RgbaImage {
+    let batch =
+        render_order_support::build_screenshot_like_batch(env, width, height, Some("Minimap"));
+    let mut textures = render_order_support::make_texture_manager();
+    render_to_image(&batch, &mut textures, width, height, None)
+}
