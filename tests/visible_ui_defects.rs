@@ -300,3 +300,23 @@ fn challenges_tab_uses_season_not_running_instance() {
         }
     });
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn mount_equipment_label_and_slot_follow_player_level() {
+    with_blizzard_addon_startup_shape(&["Blizzard_Collections"], &[], |env, _| {
+        env.exec(r#"
+            A_Admin.SetPlayerLevel(9)
+            ToggleCollectionsJournal(COLLECTIONS_JOURNAL_TAB_INDEX_MOUNTS)
+            MountJournal_UpdateEquipment(MountJournal)
+            assert(MountJournal.SlotRequirementLabel:IsVisible())
+            assert(MountJournal.SlotRequirementLabel:GetText() == MOUNT_EQUIPMENT_UNLOCK_REQUIREMENT:format(10))
+            assert(not MountJournal.SlotButton:IsShown())
+            A_Admin.SetPlayerLevel(10)
+            MountJournal_UpdateEquipment(MountJournal)
+            assert(not MountJournal.SlotRequirementLabel:IsShown())
+            assert(MountJournal.SlotButton:IsVisible())
+            assert(MountJournal.SlotLabel:IsVisible())
+        "#).unwrap();
+    });
+}
