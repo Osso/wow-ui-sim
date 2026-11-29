@@ -14,6 +14,8 @@ const TREE_SELECTION: &str = r#"
     ShowUIPanel(LegacySystemFrame)
     local panel = LegacySystemFrame.TreePage.LegacyTreeTraitPanel
     assert(panel:IsVisible())
+    assert(C_Traits.GetMaxAvailableTraitCurrency(4225, false) == 65)
+    assert(C_Traits.GetMaxAvailableTraitCurrency(4225, true) == 16)
     local priorNode
     for _, input in ipairs({{1,1187,110284},{2,1188,110296},{3,1189,110309}}) do
         EventRegistry:TriggerEvent('Legacy.SelectTree', input[1])

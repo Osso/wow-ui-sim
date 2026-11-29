@@ -1,12 +1,14 @@
 //! EMULATED character inputs for WM90's ordinary seven-by-three talent grid.
-//! No populated Forever 70707 database export is available. Callers supply rows
-//! in provider order through WowLuaEnv::state(); these are not Retail fixtures.
+//! Ordinary-grid rows remain host supplied. Camelot trait trees and currencies
+//! additionally use the pinned 70707 DB2 catalog.
 
 use std::collections::{HashMap, HashSet};
 
 #[cfg(feature = "client-wowforever")]
 #[rustfmt::skip]
 pub mod catalog;
+#[rustfmt::skip]
+mod currency_sources;
 #[cfg(feature = "client-wowforever")]
 pub mod specializations;
 #[cfg(feature = "client-wowforever")]
@@ -26,32 +28,90 @@ pub(crate) fn legacy_tree(tree_id: u32) -> bool {
     cfg!(feature = "client-wowforever") && LEGACY_TREES.contains(&tree_id)
 }
 
-// INFERRED R88h96: accepted challenge completion history supplies earned
-// account points. The source descriptions declare their point awards.
-fn earned_legacy_points(sim: &crate::lua_api::SimState) -> u32 {
-    sim.world
-        .earned_achievements
-        .iter()
-        .filter_map(|id| sim.achievements.get(id))
-        .filter_map(|record| record.reward_text.strip_prefix("Earn "))
-        .filter_map(|text| text.split_once(" Legacy Point"))
-        .filter_map(|(quantity, _)| quantity.parse::<u32>().ok())
-        .sum::<u32>()
-        .min(LEGACY_POINT_MAX)
+// INFERRED R88h96/R88h97: non-beta scenario uses source set 61. Set 60
+// contains the 16-point beta participation gift. Native district choice is unknown.
+const LEGACY_SCENARIO_SOURCE_SET: u32 = 61;
+
+fn selected_sources(
+    currency: u32,
+) -> impl Iterator<Item = &'static currency_sources::CurrencySource> {
+    currency_sources::SOURCES.iter().filter(move |source| {
+        source.currency == currency && matches!(source.district_set, 0 | LEGACY_SCENARIO_SOURCE_SET)
+    })
+}
+
+fn currency_cap(currency: u32) -> Option<u32> {
+    match currency {
+        LEGACY_CURRENCY => Some(LEGACY_POINT_MAX),
+        CLASS_CURRENCY => Some(CLASS_POINT_MAX),
+        _ => None,
+    }
+}
+
+pub(crate) fn max_available_currency(currency: u32, limit_by_sourced_max: bool) -> u32 {
+    let max = selected_sources(currency)
+        .map(|source| source.amount)
+        .sum::<u32>();
+    if limit_by_sourced_max {
+        max.min(currency_cap(currency).unwrap_or(0))
+    } else {
+        max
+    }
+}
+
+fn acquired_entry(sim: &crate::lua_api::SimState, entry: u32) -> bool {
+    entry == 0
+        || sim.talents.node_ranks.iter().any(|(&id, &rank)| {
+            rank > 0
+                && crate::traits::TRAIT_NODE_DB
+                    .get(&id)
+                    .is_some_and(|node| node.entry_ids.contains(&entry))
+        })
+}
+
+fn source_earned(
+    sim: &crate::lua_api::SimState,
+    source: &currency_sources::CurrencySource,
+) -> bool {
+    let achievement_met =
+        source.achievement == 0 || sim.world.earned_achievements.contains(&source.achievement);
+    let level_met = source.player_level <= sim.player.level;
+    achievement_met && level_met && acquired_entry(sim, source.entry)
 }
 
 pub(crate) fn currency_budget(sim: &crate::lua_api::SimState, currency: u32) -> Option<u32> {
     if !cfg!(feature = "client-wowforever") {
         return None;
     }
-    match currency {
-        LEGACY_CURRENCY => Some(earned_legacy_points(sim)),
-        // INFERRED Camelot progression: one point per level after level 9.
-        CLASS_CURRENCY => {
-            Some((sim.player.level.saturating_sub(9).max(0) as u32).min(CLASS_POINT_MAX))
-        }
-        _ => None,
+    let cap = currency_cap(currency)?;
+    let earned = selected_sources(currency)
+        .filter(|source| source_earned(sim, source))
+        .map(|source| source.amount)
+        .sum::<u32>();
+    Some(earned.min(cap))
+}
+
+// Forever 70707 SharedTraitsDocumentation.lua:338–350.
+pub(crate) fn get_max_available_trait_currency(
+    state: &mut rilua::vm::state::LuaState,
+) -> rilua::LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let currency = u32::from_stack(state, 1)?;
+    let limit = bool::from_stack(state, 2)?;
+    state.push(rilua::Val::Num(
+        max_available_currency(currency, limit) as f64
+    ));
+    Ok(1)
+}
+
+pub(crate) fn challenge_in_source_set(achievement: i32) -> bool {
+    if !cfg!(feature = "client-wowforever") {
+        return true;
     }
+    let has_source = currency_sources::SOURCES
+        .iter()
+        .any(|source| source.achievement == achievement);
+    !has_source || selected_sources(LEGACY_CURRENCY).any(|source| source.achievement == achievement)
 }
 
 #[derive(Clone, Debug, Default)]

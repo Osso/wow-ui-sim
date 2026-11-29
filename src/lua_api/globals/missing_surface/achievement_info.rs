@@ -625,6 +625,7 @@ fn match_achievements_by_query(
     let needle = query.to_lowercase();
     let mut matches: Vec<i32> = achievements
         .values()
+        .filter(|info| crate::c_api::forever_talents::challenge_in_source_set(info.achievement_id))
         .filter(|info| info.name.to_lowercase().contains(&needle))
         .map(|info| info.achievement_id)
         .collect();

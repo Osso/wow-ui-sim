@@ -76,6 +76,14 @@ fn register_c_traits_tree_query_fns(state: &mut LuaState, table_ref: LuaTableRef
         "GetTraitCurrencyInfo",
         c_traits_get_trait_currency_info,
     )?;
+    if cfg!(feature = "client-wowforever") {
+        table_set_rust_fn_static(
+            state,
+            table_ref,
+            "GetMaxAvailableTraitCurrency",
+            crate::c_api::forever_talents::get_max_available_trait_currency,
+        )?;
+    }
     table_set_rust_fn_static(state, table_ref, "GetTreeHash", c_traits_get_tree_hash)?;
     table_set_rust_fn_static(state, table_ref, "GetTreeInfo", c_traits_get_tree_info)?;
     table_set_rust_fn_static(state, table_ref, "GetTreeNodes", c_traits_get_tree_nodes)?;

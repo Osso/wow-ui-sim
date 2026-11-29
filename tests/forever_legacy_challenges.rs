@@ -26,5 +26,10 @@ const OPEN_CHALLENGES: &str = r#"
         assert(categories:OpenToCategory(hidden, false) == nil, 'nonmatching category remains: '..query)
         local data = page.DetailPane.ScrollBox:GetDataProvider()
         assert(data and data:GetSize() > 0, 'no visible challenge cards for '..query)
+        local found = false
+        for _, card in ipairs(page.DetailPane.ScrollBox:GetFrames()) do
+            if card:IsVisible() and card.Label:GetText() == query then found = true end
+        end
+        assert(found, 'visible challenge title missing: '..query)
     end
 "#;

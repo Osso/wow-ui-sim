@@ -92,11 +92,16 @@
     "SkillLine.csv": {
       "url": "https://wago.tools/db2/SkillLine/csv?build=1.60.1.70707",
       "sha256": "72715f0f750d222f5e907e84b91dd81f85999a2e901489946b8db1e4adfaaae7"
+    },
+    "TraitCurrencySource.csv": {
+      "url": "https://wago.tools/db2/TraitCurrencySource/csv?build=1.60.1.70707",
+      "sha256": "36b59851eb8a3feb2aa25521811b05337d68ce5854a451ac5b7af22e225e8dc4"
     }
   },
   "unavailable": [
     "TraitSubTree (HTTP 400)",
     "No SpellName or SpellMisc rows for spell IDs 20234, 22571, 407669, 426158, 1309389, 1310310, 1322612"
   ],
-  "config_policy": "INFERRED simulator-local config IDs equal tree IDs; not native numerical config evidence."
+  "config_policy": "INFERRED simulator-local config IDs equal tree IDs; not native numerical config evidence.",
+  "source_selection": "INFERRED authored non-beta district set 61 (65 points); set 60 includes explicit 16-point beta award. Class sources use set 0."
 }
