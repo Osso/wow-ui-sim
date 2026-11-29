@@ -1,13 +1,14 @@
-//! Host-owned tiered entrance state: optional title and entrance type; no
-//! synthetic location or localization.
+//! Host-owned tiered entrance state: optional title, affix tree and entrance type.
 
-use crate::lua_api::methods::borrow_state;
 #[cfg(feature = "retail-12-0-7")]
 use crate::lua_api::methods::create_string;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 /// `Enum.TieredEntranceType.Delve` (DelvesConstantsDocumentation.lua).
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) const TIERED_ENTRANCE_TYPE_DELVE: i32 = 1;
 
 /// INFERRED: the result is public and extra arguments are ignored unread.
@@ -48,8 +49,32 @@ fn set_tiered_entrance_type(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) fn get_tiered_entrance_type(state: &mut LuaState) -> LuaResult<u32> {
     let entrance_type = borrow_state(state)?.tiered_entrance_type;
     state.push(Val::Num(f64::from(entrance_type)));
+    Ok(1)
+}
+
+pub(crate) fn register_affix_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    builder.set_function("SetTieredEntranceAffixTree", set_affix_tree)
+}
+
+fn set_affix_tree(state: &mut LuaState) -> LuaResult<u32> {
+    let tree_id = Option::<u32>::from_stack(state, 1)?;
+    if tree_id.is_some_and(|tree| super::c_trait_system::system_id(tree).is_none()) {
+        return Err(rilua::runtime_error(
+            "entrance affix tree has no known trait system",
+        ));
+    }
+    borrow_state_mut(state)?.tiered_entrance_affix_tree_id = tree_id;
+    Ok(0)
+}
+
+// INFERRED: no host-supplied tree means the entrance has no known optional
+// affixes. Retail/Forever DelvesUIDocumentation.lua:306; PTR :316.
+pub(crate) fn get_affix_tree(state: &mut LuaState) -> LuaResult<u32> {
+    let tree = borrow_state(state)?.tiered_entrance_affix_tree_id;
+    state.push(tree.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
     Ok(1)
 }

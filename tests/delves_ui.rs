@@ -25,8 +25,20 @@ const DELVES_UI_SCRIPT: &str = r#"
         return "former_map_argument_changed_active_delve"
     end
 
-    if C_DelvesUI.GetTieredEntranceOptionalAffixTraitTreeID() ~= 77001 then
-        return "wrong_optional_affix_tree"
+    if C_DelvesUI.GetTieredEntranceOptionalAffixTraitTreeID() ~= nil then
+        return "unsupplied_optional_affix_tree"
+    end
+    A_Admin.SetTieredEntranceAffixTree(1262)
+    if C_DelvesUI.GetTieredEntranceOptionalAffixTraitTreeID() ~= 1262 then
+        return "wrong_first_optional_affix_tree"
+    end
+    A_Admin.SetTieredEntranceAffixTree(1141)
+    if C_DelvesUI.GetTieredEntranceOptionalAffixTraitTreeID() ~= 1141 then
+        return "wrong_second_optional_affix_tree"
+    end
+    A_Admin.SetTieredEntranceAffixTree(nil)
+    if C_DelvesUI.GetTieredEntranceOptionalAffixTraitTreeID() ~= nil then
+        return "optional_affix_tree_not_cleared"
     end
 
     local companionTreeID = C_DelvesUI.GetTraitTreeForCompanion(C_DelvesUI.GetCompanionInfoForActivePlayer())

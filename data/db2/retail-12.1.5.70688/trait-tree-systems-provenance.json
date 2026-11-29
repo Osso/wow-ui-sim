@@ -1,0 +1,9 @@
+{
+  "build": "12.1.5.70688",
+  "source": "https://wago.tools/db2/TraitTree/csv?build=12.1.5.70688",
+  "http_status": 200,
+  "sha256": "0e377fa05d2f2c3fe96f7f368d50390a7d11f1b229f02ca4e69aac639ffc9e09",
+  "selection": "ID and nonzero TraitSystemID, sorted by ID",
+  "rows": 34,
+  "inference": "Zero/unavailable system produces no return values; no TieredEntrance association is inferred from this table."
+}

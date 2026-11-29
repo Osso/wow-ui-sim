@@ -79,6 +79,7 @@ fn register_c_traits_tree_query_fns(state: &mut LuaState, table_ref: LuaTableRef
     table_set_rust_fn_static(state, table_ref, "GetTreeHash", c_traits_get_tree_hash)?;
     table_set_rust_fn_static(state, table_ref, "GetTreeInfo", c_traits_get_tree_info)?;
     table_set_rust_fn_static(state, table_ref, "GetTreeNodes", c_traits_get_tree_nodes)?;
+    crate::c_api::c_trait_system::register(state, table_ref)?;
     Ok(())
 }
 

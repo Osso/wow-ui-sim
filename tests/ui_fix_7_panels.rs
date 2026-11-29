@@ -202,8 +202,10 @@ fn second_spellbook_page_displays_distinct_learn_levels() {
     assert_clean(&env);
 }
 
-fn assert_delve_tier(env: &WowLuaEnv, tier: i32) {
+fn assert_delve_tier(env: &WowLuaEnv, tier: i32, tree: u32, system: u32) {
     env.exec(&format!(r#"
+        A_Admin.SetTieredEntranceAffixTree({tree})
+        assert(C_Traits.GetSystemIDByTreeID({tree}) == {system})
         C_DelvesUI.SelectDelveEntranceTier({tier})
         A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.TieredEntrance)
         local frame = DelvesDifficultyPickerFrame
@@ -212,8 +214,10 @@ fn assert_delve_tier(env: &WowLuaEnv, tier: i32) {
         assert(frame:GetSelectedTierInfo().tier == {tier})
         assert(frame.Dropdown.Text:GetText():find('Tier {tier}', 1, true))
         local width = frame.Dropdown.Text
-        local value = {tier} * 12345
-        assert(width:GetUnboundedStringWidthForText(value) == width:GetUnboundedStringWidthForText(tostring(value)))
+        local short = width:GetUnboundedStringWidthForText(7)
+        local long = width:GetUnboundedStringWidthForText(123456789)
+        assert(short == width:GetUnboundedStringWidthForText('7'))
+        assert(long == width:GetUnboundedStringWidthForText('123456789') and long > short)
         HideUIPanel(frame)
     "#)).unwrap();
     assert_clean(env);
@@ -223,6 +227,6 @@ fn assert_delve_tier(env: &WowLuaEnv, tier: i32) {
 fn delve_entrance_picker_coerces_numeric_dropdown_width() {
     let env = game();
     env.state().borrow_mut().has_active_delve = true;
-    assert_delve_tier(&env, 2);
-    assert_delve_tier(&env, 4);
+    assert_delve_tier(&env, 2, 1262, 61);
+    assert_delve_tier(&env, 4, 1141, 30);
 }

@@ -107,7 +107,7 @@ const METHODS: [(&str, rilua::vm::closure::RustFn); 30] = [
     ("GetRoleSubtreeForCompanion", get_role_subtree_for_companion),
     (
         "GetTieredEntranceOptionalAffixTraitTreeID",
-        get_tiered_entrance_optional_affix_trait_tree_id,
+        crate::c_api::c_delves_entrance::get_affix_tree,
     ),
     ("GetTieredEntrancePDEID", get_tiered_entrance_pde_id),
     ("GetTraitTreeForCompanion", get_trait_tree_for_companion),
@@ -294,11 +294,6 @@ fn get_role_subtree_for_companion(state: &mut LuaState) -> LuaResult<u32> {
         _ => 9401.0,
     };
     state.push(Val::Num(subtree_id));
-    Ok(1)
-}
-
-fn get_tiered_entrance_optional_affix_trait_tree_id(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(77001.0));
     Ok(1)
 }
 

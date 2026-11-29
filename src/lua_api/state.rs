@@ -557,6 +557,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "retail-12-0-7")]
             last_bnet_invite_game_account_id: None,
             tiered_entrance_pde_id: 0,
+            tiered_entrance_affix_tree_id: None,
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             tiered_entrance_type: crate::c_api::c_delves_entrance::TIERED_ENTRANCE_TYPE_DELVE,
             #[cfg(feature = "retail-12-0-7")]

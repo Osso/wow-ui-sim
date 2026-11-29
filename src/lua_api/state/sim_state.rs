@@ -693,6 +693,8 @@ pub struct SimState {
     pub last_bnet_invite_game_account_id: Option<i32>,
     /// Explicit host entrance PDEID; INFERRED zero default, not a native sentinel.
     pub tiered_entrance_pde_id: u32,
+    /// Host-supplied optional affix tree, absent when no tree is known.
+    pub tiered_entrance_affix_tree_id: Option<u32>,
     /// Host `Enum.TieredEntranceType` of the entrance in use; INFERRED Delve
     /// default, matching the seeded delve entrance surface.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]

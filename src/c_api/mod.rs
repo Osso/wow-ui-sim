@@ -232,7 +232,6 @@ pub(crate) mod c_death_info;
 pub mod c_death_recap;
 #[cfg(not(feature = "retail-12-0-0"))]
 pub(crate) mod c_debug;
-#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod c_delves_entrance;
 pub mod c_discord;
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
@@ -464,6 +463,7 @@ pub(crate) mod c_trade_skill_first_craft;
 pub(crate) mod c_trade_skill_profession_info;
 pub mod c_trade_skill_quality;
 mod c_trade_skill_source;
+pub(crate) mod c_trait_system;
 #[cfg(feature = "client-mists")]
 pub(crate) mod mists_r88ah;
 #[cfg(feature = "client-mists")]
