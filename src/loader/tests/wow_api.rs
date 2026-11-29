@@ -613,10 +613,16 @@ fn test_c_addons_api() {
 #[test]
 fn test_c_traits_get_node_info_exposes_non_nil_rank_delta_fields() {
     let env = WowLuaEnv::new().unwrap();
+    let tree_id = if cfg!(feature = "client-wowforever") {
+        1100
+    } else {
+        790
+    };
     let all_nodes_have_fields: bool = env
-        .eval(
+        .eval(&format!(
             r#"
-            local nodeIDs = C_Traits.GetTreeNodes(790)
+            local nodeIDs = C_Traits.GetTreeNodes({tree_id})
+            if #nodeIDs == 0 then return false end
             for _, nodeID in ipairs(nodeIDs) do
                 local info = C_Traits.GetNodeInfo(1, nodeID)
                 if not info
@@ -633,8 +639,8 @@ fn test_c_traits_get_node_info_exposes_non_nil_rank_delta_fields() {
                 and missingNode.ranksIncreased ~= nil
                 and missingNode.entryIDToRanksIncreased ~= nil
                 and missingNode.totalMaxRanks ~= nil
-            "#,
-        )
+            "#
+        ))
         .unwrap();
     assert!(
         all_nodes_have_fields,
@@ -645,12 +651,19 @@ fn test_c_traits_get_node_info_exposes_non_nil_rank_delta_fields() {
 #[test]
 fn test_c_traits_get_entry_info_exposes_entry_cost_table() {
     let env = WowLuaEnv::new().unwrap();
+    let tree_id = if cfg!(feature = "client-wowforever") {
+        1100
+    } else {
+        790
+    };
     let entries_have_costs: bool = env
-        .eval(
+        .eval(&format!(
             r#"
-            local nodeIDs = C_Traits.GetTreeNodes(790)
+            local nodeIDs = C_Traits.GetTreeNodes({tree_id})
+            if #nodeIDs == 0 then return false end
             for _, nodeID in ipairs(nodeIDs) do
                 local nodeInfo = C_Traits.GetNodeInfo(1, nodeID)
+                if #nodeInfo.entryIDs == 0 then return false end
                 for _, entryID in ipairs(nodeInfo.entryIDs) do
                     local entryInfo = C_Traits.GetEntryInfo(1, entryID)
                     if not entryInfo or type(entryInfo.entryCost) ~= "table" then
@@ -659,8 +672,8 @@ fn test_c_traits_get_entry_info_exposes_entry_cost_table() {
                 end
             end
             return true
-            "#,
-        )
+            "#
+        ))
         .unwrap();
     assert!(
         entries_have_costs,
