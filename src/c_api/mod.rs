@@ -325,6 +325,8 @@ pub(crate) mod c_perks_categories;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_perks_program;
 pub mod c_pet_battles;
+#[cfg(feature = "client-wowforever")]
+pub mod c_pet_forever;
 pub(crate) mod c_pet_item;
 pub(crate) mod c_pet_journal;
 pub mod c_pet_journal_hover;

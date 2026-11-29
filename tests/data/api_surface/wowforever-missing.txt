@@ -820,15 +820,7 @@ C_PerksProgram.RequestPurchase # not-yet
 C_PerksProgram.RequestRefund # not-yet
 C_PerksProgram.ResetHeldItemDragAndDrop # not-yet
 C_PerksProgram.SetFrozenPerksVendorItem # not-yet
-C_PetInfo.CanPetEatItem # not-yet
-C_PetInfo.GetPetFoodTypes # not-yet
-C_PetInfo.GetPetHappiness # not-yet
-C_PetInfo.GetPetLoyalty # not-yet
-C_PetInfo.GetPetTalentTree # not-yet
-C_PetInfo.GetPetTrainingPoints # not-yet
-C_PetInfo.GetPetUIModelSceneID # not-yet
 C_PetInfo.PetAbandon # not-yet
-C_PetInfo.PetAssistMode # not-yet
 C_PetInfo.PetRename # not-yet
 C_PetJournal.ClearSearchFilter # not-yet
 C_PetJournal.DismissSummonedPet # not-yet

@@ -386,6 +386,9 @@ pub struct PetState {
     /// Classic-era loyalty level as a localized string (e.g.
     /// `"Loyal"`). Drives `GetPetLoyalty`. Empty when no pet.
     pub loyalty_label: String,
+    /// Supplied Forever summoned-pet diet, training and presentation inputs.
+    #[cfg(feature = "client-wowforever")]
+    pub forever: crate::c_api::c_pet_forever::PetPresentation,
     /// Seconds the pet has been in combat. Drives `GetPetTimeInCombat`.
     pub time_in_combat: i32,
 }

@@ -110,6 +110,8 @@ pub(crate) fn register_character_progression_tables(state: &mut LuaState) -> Lua
     super::trait_group_currency::register(state)?;
     super::quest_difficulty::register(state)?;
     super::c_pet_talent_tree::register(state)?;
+    #[cfg(feature = "client-wowforever")]
+    super::c_pet_forever::register(state)?;
     super::c_prof_specs_reminders::register(state)?;
     super::c_prof_specs_skill_lines::register(state)?;
     super::c_prof_specs_tab_state::register(state)?;
