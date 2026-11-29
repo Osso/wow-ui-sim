@@ -6,7 +6,15 @@ const FIXTURES: &str = include_str!("stat_restriction_fixtures.lua");
 
 fn seeded_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
-    {
+    seed_player_stats(&env);
+    env.exec(FIXTURES).unwrap();
+    #[cfg(feature = "client-retail")]
+    env.exec("table.insert(statFixtures, {'GetUnitSpeed', {'player'}, {9, 9, 14, 4}})")
+        .unwrap();
+    env
+}
+
+fn seed_player_stats(env: &WowLuaEnv) {
         let mut state = env.state().borrow_mut();
         let player = &mut state.player;
         player.level = 10;
@@ -16,6 +24,8 @@ fn seeded_env() -> WowLuaEnv {
         player.stats.agility = 200.0;
         player.stats.intellect = 500.0;
         player.stats.armor = 1234;
+        player.stats.parry_chance = 8.0;
+        player.stats.parry_chance_from_attribute = 3.0;
         player.stats.crit_rating = 360;
         player.stats.haste_rating = 510;
         player.stats.mastery_rating = 520;
@@ -27,12 +37,6 @@ fn seeded_env() -> WowLuaEnv {
             player.movement_speeds.flight = 14.0;
             player.movement_speeds.swim = 4.0;
         }
-    }
-    env.exec(FIXTURES).unwrap();
-    #[cfg(feature = "client-retail")]
-    env.exec("table.insert(statFixtures, {'GetUnitSpeed', {'player'}, {9, 9, 14, 4}})")
-        .unwrap();
-    env
 }
 
 #[test]

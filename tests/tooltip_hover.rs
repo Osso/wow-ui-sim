@@ -51,13 +51,20 @@ fn blizzard_tooltip_process_info_rejects_empty_or_ownerless_show() {
 #[test]
 fn blizzard_backpack_tooltip_append_text_updates_pooled_title() {
     let env = setup_full_env();
+    // Match the non-rendering CLI's font configuration.
+    let fonts = wow_ui_sim::font::WowFontSystem::new_without_casc();
+    env.set_font_system(std::rc::Rc::new(std::cell::RefCell::new(fonts)));
     let addons = wow_ui_sim::paths::default_blizzard_ui_addons_path().unwrap();
     // Retail uses the Mainline TOC; pinned PTR uses the unified TOC and Shared Lua.
     let toc = wow_ui_sim::loader::find_toc_file(&addons.join("Blizzard_MainMenuBarBagButtons"))
         .expect("profile-selected original bag-button TOC");
     wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).unwrap();
-    env.exec(
-        r#"
+    env.exec(BACKPACK_TITLE_PROBE)
+        .expect("original backpack OnEnter must publish the appended title to its FontString");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+const BACKPACK_TITLE_PROBE: &str = r#"
         assert(not KeybindFrames_InQuickKeybindMode())
         for _, binding in ipairs({ "CTRL-F8", "ALT-F9" }) do
             GameTooltip:Hide()
@@ -70,15 +77,13 @@ fn blizzard_backpack_tooltip_append_text_updates_pooled_title() {
             local titleLine = GameTooltip:GetLeftLine(1)
             assert(titleLine:GetText() == title,
                 "backpack title FontString lost the appended binding")
-            assert(GameTooltip:GetWidth() + 0.01 >= titleLine:GetStringWidth() + 20.48,
-                "backpack tooltip was sized using the title without its binding")
+            local actual, expected = GameTooltip:GetWidth(), titleLine:GetStringWidth() + 20.48
+            assert(actual + 0.01 >= expected,
+                ("backpack title geometry: %.2f < %.2f"):format(actual, expected))
             assert(GameTooltip:GetLeftLine(2):GetText() == NUM_FREE_SLOTS:format(MainMenuBarBackpackButton.freeSlots or 0))
             assert(SetBinding(binding))
         end
-        "#,
-    )
-    .expect("original backpack OnEnter must publish the appended title to its FontString");
-}
+        "#;
 
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
