@@ -193,7 +193,8 @@ const NAV_AND_LOCKS: &str = r#"
     local valid = C_Map.IsMapValidForNavBarDropdown
     local before = C_RaidLocks.GetRedirectedDifficultyID(533, 3)
     A_Admin.SetRaidDifficultyRedirects({ { mapID = 533, difficultyID = 3, redirectedDifficultyID = 9 } })
-    return valid(13), valid(1), valid(947), valid(75), valid(999999), before,
+    -- Exact 70707 UiMap rows: continent, zone, world, battleground, absent.
+    return valid(1415), valid(1436), valid(947), valid(1459), valid(999999), before,
         C_RaidLocks.GetRedirectedDifficultyID(533, 3), C_RaidLocks.GetRedirectedDifficultyID(533, 4)
 "#;
 
