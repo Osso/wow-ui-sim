@@ -6,13 +6,6 @@ use super::state_types::*;
 use std::collections::HashMap;
 
 pub(super) fn default_equipped_items() -> HashMap<i32, EquippedItem> {
-    if cfg!(feature = "client-wowforever") {
-        return forever_equipment();
-    }
-    retail_equipment()
-}
-
-fn retail_equipment() -> HashMap<i32, EquippedItem> {
     let e = equipped;
     [
         (1, e(211993)),  // Head: Entombed Seraph's Casque
@@ -47,7 +40,8 @@ fn equipped(item_id: u32) -> EquippedItem {
 
 // Authored level-20 Paladin outfit. All item IDs, levels and inventory types
 // were checked in the pinned Item/ItemSparse 70707 exports.
-fn forever_equipment() -> HashMap<i32, EquippedItem> {
+#[cfg(feature = "client-wowforever")]
+pub(super) fn forever_equipment() -> HashMap<i32, EquippedItem> {
     [
         (4, 2575),
         (5, 2866),

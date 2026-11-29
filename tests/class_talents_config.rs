@@ -22,12 +22,11 @@ fn get_active_config_id_returns_protection_default() {
     let active: i32 = env
         .eval("return C_ClassTalents.GetActiveConfigID()")
         .unwrap();
-    assert_eq!(
-        active, 201,
-        "seeded Protection Paladin starts on config 201"
-    );
+    let expected = if cfg!(feature = "client-wowforever") { 1486 } else { 201 };
+    assert_eq!(active, expected, "seeded class starts on the profile config");
 }
 
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn get_config_ids_by_spec_id_returns_two_configs_per_paladin_spec() {
     let env = env();
@@ -50,6 +49,17 @@ fn get_config_ids_by_spec_id_returns_two_configs_per_paladin_spec() {
     assert_eq!(ret, vec![301, 302]);
 }
 
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_config_ids_match_camelot_class_specializations() {
+    let env = env();
+    let (paladin, mage, retail): (Vec<i32>, Vec<i32>, Vec<i32>) = env.eval(
+        "return C_ClassTalents.GetConfigIDsBySpecID(1486), C_ClassTalents.GetConfigIDsBySpecID(1482), C_ClassTalents.GetConfigIDsBySpecID(66)").unwrap();
+    assert_eq!(paladin, vec![1486]);
+    assert_eq!(mage, vec![1482]);
+    assert!(retail.is_empty());
+}
+
 #[test]
 fn get_config_ids_by_spec_id_returns_empty_for_unknown_spec() {
     let env = env();
@@ -59,6 +69,7 @@ fn get_config_ids_by_spec_id_returns_empty_for_unknown_spec() {
     assert_eq!(n, 0);
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn get_hero_talent_specs_for_class_spec_returns_array_and_level() {
     let env = env();
@@ -87,10 +98,9 @@ fn get_hero_talent_specs_for_class_spec_returns_array_and_level() {
 #[test]
 fn get_trait_tree_for_spec_returns_tree_id() {
     let env = env();
-    let tree_id: i32 = env
-        .eval("return C_ClassTalents.GetTraitTreeForSpec(66)")
-        .unwrap();
-    assert_eq!(tree_id, 790, "Paladin class talent tree");
+    let (spec, expected) = if cfg!(feature = "client-wowforever") { (1486, 1100) } else { (66, 790) };
+    let tree_id: i32 = env.eval(&format!("return C_ClassTalents.GetTraitTreeForSpec({spec})")).unwrap();
+    assert_eq!(tree_id, expected, "Paladin class talent tree");
 }
 
 #[test]
@@ -102,6 +112,7 @@ fn get_trait_tree_for_unknown_spec_returns_nil() {
     assert!(is_nil, "unknown specs should not map to a tree id");
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn initialize_view_loadout_drives_trait_node_spec_visibility() {
     let env = env();
@@ -136,6 +147,7 @@ fn initialize_view_loadout_drives_trait_node_spec_visibility() {
     assert!(ret_visible, "Retribution hero selection node should be visible");
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn get_node_info_uses_config_spec_visibility_over_stale_view_spec() {
     let env = env();
@@ -156,6 +168,7 @@ fn get_node_info_uses_config_spec_visibility_over_stale_view_spec() {
     );
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn non_paladin_view_loadouts_have_consistent_subtree_visibility_and_currency() {
     let env = env();

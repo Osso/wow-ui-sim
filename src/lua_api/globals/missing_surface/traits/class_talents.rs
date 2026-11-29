@@ -160,6 +160,11 @@ fn hero_specs_for_spec(spec_id: u32) -> &'static [u32] {
 }
 
 fn c_class_talents_get_hero_talent_specs_for_class_spec(state: &mut LuaState) -> LuaResult<u32> {
+    // Forever ClassTalentsDocumentation.lua:116–130 returns nothing if
+    // no subtrees are available. None are present in the 70707 trait catalog.
+    if cfg!(feature = "client-wowforever") {
+        return Ok(0);
+    }
     let spec_id = match (stack_val(state, 1), stack_val(state, 2)) {
         (_, Val::Num(value)) => value as u32,
         (Val::Num(value), Val::Nil) => config_spec_id(value as i32)

@@ -37,6 +37,11 @@ impl SimState {
         self.player.level = level;
         self.player.effective_level = level;
         self.player.item_level = 20.0;
+        self.player.equipped_items = crate::lua_api::state_defaults::forever_equipment();
+        self.player.stats = crate::lua_api::state_types::CharacterStats::compute(
+            &self.player.equipped_items,
+            self.player.class_index,
+        );
         self.player.health = 650;
         self.player.health_max = 650;
         self.player.power = 500;

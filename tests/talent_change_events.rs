@@ -6,6 +6,14 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+fn talent_nodes() -> (u32, u32) {
+    if cfg!(feature = "client-wowforever") {
+        (105332, 105639)
+    } else {
+        (81469, 81470)
+    }
+}
+
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }
@@ -85,8 +93,8 @@ fn purchase_rank_fires_bounded_trait_node_changed() {
     let env = env();
     env.exec(INSTALL_HOOKS).unwrap();
 
-    let ok: bool = env.eval("return C_Traits.PurchaseRank(1, 81469)").unwrap();
-    assert!(ok, "PurchaseRank should succeed for node 81469");
+    let ok: bool = env.eval(&format!("return C_Traits.PurchaseRank(1, {})", talent_nodes().0)).unwrap();
+    assert!(ok, "PurchaseRank should succeed for fixture node");
 
     let counts = read_event_counts(&env);
     assert_bounded_node_changed(counts, "PurchaseRank");
@@ -97,16 +105,17 @@ fn refund_rank_fires_bounded_trait_node_changed() {
     let env = env();
 
     // Purchase first so we can refund
-    env.exec("C_Traits.PurchaseRank(1, 81469)").unwrap();
+    env.exec(&format!("C_Traits.PurchaseRank(1, {})", talent_nodes().0)).unwrap();
     env.exec(INSTALL_HOOKS).unwrap();
 
-    let ok: bool = env.eval("return C_Traits.RefundRank(1, 81469)").unwrap();
-    assert!(ok, "RefundRank should succeed for node 81469");
+    let ok: bool = env.eval(&format!("return C_Traits.RefundRank(1, {})", talent_nodes().0)).unwrap();
+    assert!(ok, "RefundRank should succeed for fixture node");
 
     let counts = read_event_counts(&env);
     assert_bounded_node_changed(counts, "RefundRank");
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn set_selection_fires_currency_update_event() {
     let env = env();
@@ -122,6 +131,7 @@ fn set_selection_fires_currency_update_event() {
     assert_bounded_node_changed(counts, "SetSelection");
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn hero_purchase_increments_hero_currency_spent() {
     let env = env();
@@ -194,7 +204,7 @@ fn hero_purchase_increments_hero_currency_spent() {
 fn purchase_rank_reports_affected_node_ids() {
     let env = env();
     env.exec(INSTALL_HOOKS).unwrap();
-    env.exec("C_Traits.PurchaseRank(1, 81469)").unwrap();
+    env.exec(&format!("C_Traits.PurchaseRank(1, {})", talent_nodes().0)).unwrap();
 
     let result: String = env
         .eval(
@@ -210,7 +220,7 @@ fn purchase_rank_reports_affected_node_ids() {
         .unwrap();
 
     assert!(
-        result.contains("81469"),
+        result.split(',').any(|id| id == talent_nodes().0.to_string()),
         "Changed node must be in affected set: {result}"
     );
     let count = result.split(',').filter(|s| !s.is_empty()).count();
@@ -230,20 +240,20 @@ fn sequential_purchases_fire_events_independently() {
     let env = env();
     env.exec(INSTALL_HOOKS).unwrap();
 
-    env.exec("C_Traits.PurchaseRank(1, 81469)").unwrap();
+    env.exec(&format!("C_Traits.PurchaseRank(1, {})", talent_nodes().0)).unwrap();
     let first = read_event_counts(&env).0;
     env.exec(RESET_COUNTS).unwrap();
 
-    env.exec("C_Traits.PurchaseRank(1, 81470)").unwrap();
+    env.exec(&format!("C_Traits.PurchaseRank(1, {})", talent_nodes().1)).unwrap();
     let second = read_event_counts(&env).0;
 
     eprintln!("Events: first purchase={first}, second purchase={second}");
     assert!(
-        first <= 10,
+        (1..=10).contains(&first),
         "First purchase should fire <= 10 events, got {first}"
     );
     assert!(
-        second <= 10,
+        (1..=10).contains(&second),
         "Second purchase should fire <= 10 events, got {second}"
     );
 }
@@ -256,9 +266,9 @@ fn sequential_purchases_fire_events_independently() {
 fn talent_change_no_animations_without_ui() {
     let env = env();
 
-    env.exec("C_Traits.PurchaseRank(1, 81469)").unwrap();
+    env.exec(&format!("C_Traits.PurchaseRank(1, {})", talent_nodes().0)).unwrap();
     env.fire_on_update(0.016).unwrap();
-    env.exec("C_Traits.RefundRank(1, 81469)").unwrap();
+    env.exec(&format!("C_Traits.RefundRank(1, {})", talent_nodes().0)).unwrap();
     env.fire_on_update(0.016).unwrap();
 
     // Without the talent frame loaded, no animations should have started.

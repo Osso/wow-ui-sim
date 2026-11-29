@@ -21,6 +21,7 @@ const CLASS_TALENTS: &str = r#"
         local node = panel:GetTalentButtonByNodeID(input[4])
         assert(node and node:IsVisible(), 'missing Camelot class node')
         assert(not panel.HeroTalentsContainer:IsVisible(), 'no hero subtree exists in pinned Camelot catalog')
+        assert(select('#', C_ClassTalents.GetHeroTalentSpecsForClassSpec(panel:GetConfigID(), input[2])) == 0)
         HideUIPanel(PlayerSpellsFrame)
     end
 "#;
