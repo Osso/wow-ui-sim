@@ -623,11 +623,19 @@ fn get_season_best_affix_score_info_for_map(state: &mut LuaState) -> LuaResult<u
     let Some((timed, overtime)) = best else {
         return Ok(0);
     };
+    push_season_affix_scores(state, [(timed, false), (overtime, true)])
+}
+
+#[cfg(feature = "client-retail")]
+fn push_season_affix_scores(
+    state: &mut LuaState,
+    runs: [(Option<crate::lua_api::state::MythicPlusWeeklyBest>, bool); 2],
+) -> LuaResult<u32> {
     let array = create_table(state);
     state.push(array);
     let mut overall: Option<f64> = None;
     let mut index = 1;
-    for (run, over_time) in [(timed, false), (overtime, true)] {
+    for (run, over_time) in runs {
         let Some(run) = run.filter(|run| run.completion_date.is_some()) else {
             continue;
         };
