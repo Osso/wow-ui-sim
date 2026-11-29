@@ -515,3 +515,34 @@ fn slider_thumb_rebinding_preserves_unresolved_and_authored_anchor_controls() {
         )
         .unwrap();
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn minimal_slider_template_has_atlas_sized_moving_thumb() {
+    let ui = crate::common::blizzard_ui_dir();
+    let (env, loaded) = crate::common::blizzard_addon_harness::build_blizzard_addon_closure_env(
+        &ui,
+        &["Blizzard_SharedXML"],
+        &[],
+    );
+    assert!(loaded.iter().any(|name| name == "Blizzard_SharedXML"));
+    env.exec(
+        r#"
+        local slider = CreateFrame("Slider", nil, UIParent, "MinimalSliderTemplate")
+        slider:SetPoint("CENTER")
+        local thumb = assert(slider.Thumb)
+        assert(slider:GetThumbTexture() == thumb and thumb:IsVisible())
+        assert(thumb:GetAtlas() == "Minimal_SliderBar_Button")
+        slider:SetMinMaxValues(0, 100)
+        for _, value in ipairs({0, 100}) do
+            slider:SetValue(value)
+            local left, bottom, width, height = thumb:GetRect()
+            assert(width == 20 and height == 19, "original atlas thumb size")
+            local expected = value == 0 and slider:GetLeft() or slider:GetRight() - width
+            assert(math.abs(left - expected) < 0.1, "thumb must travel to endpoint")
+            assert(math.abs(bottom + height / 2 - select(2, slider:GetCenter())) < 0.1)
+        end
+    "#,
+    )
+    .unwrap();
+}
