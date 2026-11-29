@@ -1,5 +1,9 @@
 # Store Glue
 
+## `A_Admin.GetStoreVisibilityObservation()`
+
+Returns the last `(shown, contextKey)` pair delivered by the original store inbound interface to `C_StorePublic.EventStoreUISetShown`. `contextKey` is a string or nil. Before any notification the simulator returns false and nil. This observation does not control the UI, authorize purchases or contact a server. See the [visibility notification contract](../specs/store-public-eligibility.md#visibility-notifications-inferred).
+
 ## `A_Admin.SetStoreGluePurchaseState(guid, productID, state, errors)`
 
 Supply or replace one simulator host record for `C_StoreGlue.GetVASPurchaseStateInfo`. This setter changes simulator state only. It does not connect to a store service or invent a response.

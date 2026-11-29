@@ -875,6 +875,7 @@ macro_rules! build_empty_sim_state {
             net_stats: NetStats::default(),
             game_clock: GameClock::default(),
             store_frame_shown: false,
+            store_visibility: Default::default(),
             timerunning_season_id: None,
             active_timerunning_season_id: 0,
             timerunning_season_seconds_remaining: 0,

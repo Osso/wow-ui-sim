@@ -156,6 +156,8 @@ pub(crate) mod kiosk_namespace_defaults;
 pub(crate) mod legacy_action_bar_globals;
 pub(crate) mod legacy_container_globals;
 pub(crate) mod legacy_spell_globals;
+#[cfg(not(feature = "client-retail"))]
+pub(crate) mod legacy_store_ui;
 pub(crate) mod legacy_talent_skill_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod level_link_spell_lock_state;
@@ -283,7 +285,6 @@ pub(crate) mod startup_windows;
 pub(crate) mod static_popup_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod store_glue_state;
-pub(crate) mod store_public_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod super_track_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]

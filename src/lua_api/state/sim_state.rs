@@ -1054,6 +1054,8 @@ pub struct SimState {
     pub net_stats: NetStats,
     pub game_clock: GameClock,
     pub store_frame_shown: bool,
+    /// The last public store visibility notification, not the actual window state.
+    pub store_visibility: crate::c_api::store_public_eligibility::StoreVisibilityObservation,
     /// Host observations; absence is not evidence of an ineligible group.
     pub store_public_eligibility:
         crate::c_api::store_public_eligibility::GroupEligibilityObservations,

@@ -1249,7 +1249,6 @@ C_SplashScreen.SendSplashScreenCloseTelem # not-yet
 C_StableInfo.GetStablePetFoodTypes # not-yet
 C_StableInfo.PickupStablePet # not-yet
 C_StableInfo.SetPetSlot # not-yet
-C_StorePublic.EventStoreUISetShown # not-yet: temporary Lua workaround
 C_StoreSecure.AckFailure # not-yet
 C_StoreSecure.ClearPreGeneratedExternalTransactionID # not-yet
 C_StoreSecure.GetBnetTransferInfo # not-yet

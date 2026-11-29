@@ -16,15 +16,19 @@
 
 ## Implementation inventory
 
-- `src/c_api/store_public_eligibility.rs`: supplied observations and profile-gated query.
+- `src/c_api/store_public_eligibility.rs`: group observations, profile-gated query, and public visibility notification.
 - `src/c_api/registration.rs`: namespace registration.
 - `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`: per-environment input storage.
-- `src/lua_api/workarounds/temporary/store_public_defaults.rs`: visibility state and compatibility defaults only where no source-backed `IsEnabled` producer is registered.
+- `src/lua_api/workarounds/temporary/legacy_store_ui.rs`: pre-existing legacy availability and non-Retail escape lifecycle compatibility only; no visibility state.
 
 ## Tests asserting this spec
 
 - `tests/store_public_eligibility.rs`: selected original helper, supplied state, shape, updates, missing input, isolation and Wrath absence. Recording sinks prove helper control flow only.
-- `src/lua_api/workarounds/temporary/store_public_defaults.rs::tests`: unchanged enabled/visibility assertions and the legacy group-501 assertion with explicit supplied eligibility; Wrath asserts query absence.
+- `src/c_api/store_public_eligibility.rs::tests`: enabled/visibility assertions and the legacy group-501 assertion with explicit supplied eligibility; Wrath asserts query absence.
+
+## Visibility notifications (INFERRED)
+
+Both pinned Retail and Forever `StorePublicUIDocumentation.lua:26–35` declare `EventStoreUISetShown(bool, string?)`. Both `Blizzard_CatalogShop.toc:24` select `Blizzard_CatalogShop_Inbound.lua:9–17`, which notifies the API on a visibility transition. The Rust model records the last delivered pair. This observation is independent of actual StoreFrame visibility or group eligibility; it neither forces the window open nor sends a server message. The host reads the pair through `A_Admin.GetStoreVisibilityObservation()`. The initial `(false, nil)` is the existing simulator scenario, not native initial-state evidence.
 
 ## Known gaps (current cycle)
 

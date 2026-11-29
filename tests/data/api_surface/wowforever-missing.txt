@@ -1046,7 +1046,6 @@ C_StableInfo.GetNumActivePets # not-yet
 C_StableInfo.GetStablePetFoodTypes # not-yet
 C_StableInfo.PickupStablePet # not-yet
 C_StableInfo.SetPetSlot # not-yet
-C_StorePublic.EventStoreUISetShown # not-yet: temporary Lua workaround
 C_SummonInfo.CancelSummon # not-yet
 C_SummonInfo.ConfirmSummon # not-yet
 C_SummonInfo.GetSummonConfirmAreaName # not-yet
