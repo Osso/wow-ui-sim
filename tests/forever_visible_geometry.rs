@@ -219,3 +219,35 @@ fn currency_and_statistics_headers_fill_original_button_rows() {
         end
     "#).unwrap();
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn instrument_quest_region_order() {
+    let env = panel_env();
+    env.exec("ToggleQuestLog(); TestQuestText = assert(QuestScrollFrame.titleFramePool:EnumerateActive()()).Text").unwrap();
+    print_quest_order(&env, "TestQuestText");
+    env.exec("QuestMapFrame_ShowQuestDetails(12)").unwrap();
+    print_quest_order(&env, "QuestInfoTitleHeader");
+}
+
+#[cfg(feature = "client-wowforever")]
+fn print_quest_order(env: &WowLuaEnv, expression: &str) {
+    let text: String = env.eval(&format!("return {expression}:GetText()")).unwrap();
+    let mut sim = env.state().borrow_mut();
+    sim.ensure_layout_rects();
+    let buckets = sim.get_strata_buckets().unwrap().clone();
+    let target = buckets.iter().flatten().find_map(|&id| {
+        let f = sim.widgets.get(id)?;
+        (f.text.as_deref() == Some(&text) && f.layout_rect.is_some_and(|r| r.x > 700. && r.x < 1050.)).then_some(f)
+    }).unwrap();
+    let rect = target.layout_rect.unwrap();
+    eprintln!("TARGET {text} id={} rect={rect:?}", target.id);
+    for (pos, &id) in buckets.iter().flatten().enumerate() {
+        let f = sim.widgets.get(id).unwrap();
+        let Some(r) = f.layout_rect else {continue};
+        if r.x < rect.x+rect.width && r.x+r.width > rect.x && r.y < rect.y+rect.height && r.y+r.height > rect.y {
+            let parent = f.parent_id.and_then(|id| sim.widgets.get(id));
+            eprintln!("#{pos}: id={id} {:?} {:?}/{:?} atlas={:?} name={:?} key={:?} parent={:?} level={:?} rect={r:?}", f.widget_type, f.frame_strata, f.draw_layer, f.atlas, f.name, f.parent_key, parent.map(|p| (&p.name,p.id,p.frame_level)), f.frame_level);
+        }
+    }
+}
