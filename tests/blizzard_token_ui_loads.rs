@@ -841,3 +841,28 @@ fn forever_pvp_rank_panel_displays_changed_progress() {
     }
     assert!(env.state().borrow().lua_errors.is_empty(), "{:?}", env.state().borrow().lua_errors);
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_settings_preset_header_updates_after_observation_change() {
+    let env = load_forever_game_ui();
+    crate::common::panel_fixtures::clear_recorded_lua_errors(&env);
+    env.exec(SETTINGS_PRESET_HEADER).unwrap();
+    assert!(env.state().borrow().lua_errors.is_empty(), "{:?}", env.state().borrow().lua_errors);
+}
+
+#[cfg(feature = "client-wowforever")]
+const SETTINGS_PRESET_HEADER: &str = r#"
+    A_Admin.SetForeverExperiencePresetObservation(Enum.ForeverExperiencePreset.Classic)
+    SettingsPanel:Open()
+    Settings.OpenToCategory(assert(Settings.GetCategory(PRESET_LABEL)):GetID())
+    assert(SettingsPanel:IsVisible())
+    local header = assert(SettingsPanel:GetSettingsList().ScrollBox:FindFrameByPredicate(function(frame)
+        return frame.Title and frame.Title.GetText and frame.Title:GetText() == CURRENT_SETTING_TEXT_CLASSIC_LABEL
+    end))
+    assert(header:IsVisible())
+    C_GameRules.SetForeverExperiencePresetPostLogin(Enum.ForeverExperiencePreset.Enhanced)
+    assert(header.Title:GetText() == CURRENT_SETTING_TEXT_ENHANCED_LABEL)
+    A_Admin.SetForeverExperiencePresetObservation(Enum.ForeverExperiencePreset.Classic)
+    assert(header.Title:GetText() == CURRENT_SETTING_TEXT_CLASSIC_LABEL)
+"#;

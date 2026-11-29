@@ -393,7 +393,6 @@ C_GameRules.GetCurrentGameModeRecordID # not-yet
 C_GameRules.GetGameModePromoGlobalString # not-yet
 C_GameRules.IsCharacterlessLoginActive # not-yet
 C_GameRules.IsPersonalResourceDisplayEnabled # not-yet
-C_GameRules.SetForeverExperiencePresetPostLogin # not-yet
 C_GamepadTargeting.Disable # not-yet
 C_GamepadTargeting.Enable # not-yet
 C_GamepadTargeting.SetFilter # not-yet

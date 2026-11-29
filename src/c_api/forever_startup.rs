@@ -572,6 +572,8 @@ pub(crate) fn accepts_event(name: &str) -> bool {
                 | "SUPER_DISTRICT_LIST_UPDATED"
                 | "GAME_RULES_CHANGED"
                 | "SKILL_LINES_CHANGED"
+                // Forever 70707 GameRulesDocumentation.lua:397–401.
+                | "SETTINGS_HEADER_TEXT_UPDATE"
                 | "CHAR_SELECT_BACKGROUND_MODEL_READY"
                 | "CHAR_CREATE_BACKGROUND_MODEL_READY"
         )
