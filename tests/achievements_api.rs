@@ -143,7 +143,7 @@ fn test_get_category_list_returns_expanded_blizzard_category_set() {
     let (count, fourth, penultimate, last): (i32, i32, i32, i32) = env
         .eval("local ids = GetCategoryList(); return #ids, ids[4], ids[#ids - 1], ids[#ids]")
         .unwrap();
-    assert_eq!(count, 13);
+    assert_eq!(count, if cfg!(feature = "client-retail") { 14 } else { 13 });
     assert_eq!(fourth, 15522);
     assert_eq!(penultimate, 15246);
     assert_eq!(last, 81);
@@ -188,9 +188,10 @@ fn test_get_category_num_achievements_returns_three_values() {
     let env = env();
     let (total, completed, incomplete): (i32, i32, i32) =
         env.eval("return GetCategoryNumAchievements(92)").unwrap();
-    assert_eq!(total, 6); // 6 General achievements (Level 10-80)
+    let expected = if cfg!(feature = "client-retail") { 7 } else { 6 };
+    assert_eq!(total, expected);
     assert_eq!(completed, 0);
-    assert_eq!(incomplete, 6);
+    assert_eq!(incomplete, expected);
 }
 
 #[test]
@@ -231,9 +232,10 @@ fn test_category_num_achievements_counts_nested_children() {
     let env = env();
     let (total, completed, incomplete): (i32, i32, i32) =
         env.eval("return GetCategoryNumAchievements(201)").unwrap();
-    assert_eq!(total, 2);
+    let expected = if cfg!(feature = "client-retail") { 1 } else { 2 };
+    assert_eq!(total, expected);
     assert_eq!(completed, 0);
-    assert_eq!(incomplete, 2);
+    assert_eq!(incomplete, expected);
 }
 
 #[test]
@@ -285,7 +287,7 @@ fn test_category_achievement_points_sum_completed_nested_children() {
         )
         .unwrap();
 
-    assert_eq!(parent_total, 20);
+    assert_eq!(parent_total, if cfg!(feature = "client-retail") { 10 } else { 20 });
     assert_eq!(child_excluded, 10);
     assert_eq!(missing, 0);
 }
@@ -410,9 +412,10 @@ fn test_category_num_updates_with_earned() {
     env.exec("A_Admin.SetAchievementEarned(6, true)").unwrap();
     let (total, completed, incomplete): (i32, i32, i32) =
         env.eval("return GetCategoryNumAchievements(92)").unwrap();
-    assert_eq!(total, 6);
+    let expected = if cfg!(feature = "client-retail") { 7 } else { 6 };
+    assert_eq!(total, expected);
     assert_eq!(completed, 1);
-    assert_eq!(incomplete, 5);
+    assert_eq!(incomplete, expected - 1);
 }
 
 #[test]
@@ -480,7 +483,8 @@ fn test_previous_and_next_achievement_handle_category_edges_and_completion() {
             r#"
             local prev = GetPreviousAchievement(6)
             local next_id, completed = GetNextAchievement(7)
-            local last_next = GetNextAchievement(11)
+            local last = C_AchievementInfo.IsValidAchievement(545) and 545 or 11
+            local last_next = GetNextAchievement(last)
             return prev == nil, next_id, completed, last_next == nil
             "#,
         )

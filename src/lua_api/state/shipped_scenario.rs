@@ -14,6 +14,7 @@ impl SimState {
         #[cfg(feature = "client-retail")]
         {
             self.seed_scenario_endgame_level();
+            self.seed_scenario_achievements();
             self.seed_scenario_reputation();
             self.seed_scenario_bank();
             self.seed_scenario_bags();
@@ -64,6 +65,25 @@ impl SimState {
         self.player.xp = 0;
         self.player.xp_max = 0;
         self.player_xp.is_max_level = true;
+    }
+
+    #[cfg(feature = "client-retail")]
+    fn seed_scenario_achievements(&mut self) {
+        use crate::c_api::c_calendar::CivilDateTime;
+        // Explicit example completion history, not native player defaults.
+        for (id, month, day) in [(6, 3, 7), (503, 4, 12), (116, 5, 19)] {
+            self.world.earned_achievements.insert(id);
+            self.world.achievement_completion_dates.insert(
+                id,
+                CivilDateTime {
+                    year: 2026,
+                    month,
+                    day,
+                    hour: 12,
+                    minute: 0,
+                },
+            );
+        }
     }
 
     #[cfg(feature = "client-retail")]
