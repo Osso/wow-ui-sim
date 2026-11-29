@@ -339,6 +339,7 @@ fn faction(
     ReputationFaction {
         faction_id: id,
         name: Some(name.into()),
+        description: scenario_faction_description(id),
         reaction,
         bottom,
         top,
@@ -346,6 +347,20 @@ fn faction(
         can_set_inactive: true,
         ..Default::default()
     }
+}
+
+#[cfg(feature = "client-retail")]
+fn scenario_faction_description(id: i32) -> Option<String> {
+    include_str!("../../../data/db2/retail-12.1.5.70688/reputation-description-source.tsv")
+        .lines()
+        .skip(1)
+        .filter_map(|line| {
+            let mut fields = line.splitn(3, '\t');
+            let faction_id = fields.next()?.parse::<i32>().ok()?;
+            fields.next()?;
+            (faction_id == id).then(|| fields.next().unwrap_or_default().to_owned())
+        })
+        .next()
 }
 
 #[cfg(feature = "client-retail")]

@@ -1,0 +1,8 @@
+{
+  "build": "12.1.5.70688",
+  "table": "Faction",
+  "url": "https://wago.tools/db2/Faction/csv?build=12.1.5.70688",
+  "source_sha256": "56f0cce6997149f1818afa80356bce21b97a99fe28b690bb81b5555140538e7c",
+  "selected_file": "reputation-description-source.tsv",
+  "selected_sha256": "b2647a2c767e4ef326b01918661390dd0cce8e310e84f3c0e6cd57e796205800"
+}
