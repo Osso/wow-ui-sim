@@ -579,13 +579,11 @@ fn emit_fontstring_quads(
     text_ctx: &mut Option<(&mut WowFontSystem, &mut GlyphAtlas)>,
     frame: &FrameQuadEmit<'_>,
 ) {
-    if is_tooltip_line_frame(frame) {
-        return;
-    }
-    if let Some((fs, ga)) = text_ctx
+    if !is_tooltip_line_frame(frame)
+        && let Some((fs, ga)) = text_ctx
         && let Some(ref txt) = frame.widget.text
     {
-        let text_bounds = button::button_text_bounds(frame);
+        let text_bounds = fontstring_line_bounds(frame.widget, button::button_text_bounds(frame));
         let mut text_renderer = WidgetTextRenderer {
             batch,
             font_sys: fs,
@@ -605,6 +603,28 @@ fn emit_fontstring_quads(
             },
         );
     }
+}
+
+// A FontString with an explicit sub-line height still paints one full line,
+// aligned to its declared rectangle. Keep the layout/API rectangle unchanged.
+fn fontstring_line_bounds(f: &crate::widget::Frame, mut bounds: Rectangle) -> Rectangle {
+    let font_size = f.font_size * f.effective_scale;
+    let Some(line_height) =
+        crate::render::font::line_height_for_font_size(font_size, f.font_string_smooth_scaling)
+    else {
+        return bounds;
+    };
+    if bounds.height <= 0.0 || bounds.height >= line_height {
+        return bounds;
+    }
+    let extra = line_height - bounds.height;
+    bounds.y -= match f.justify_v {
+        TextJustify::Left => 0.0,
+        TextJustify::Center => extra / 2.0,
+        TextJustify::Right => extra,
+    };
+    bounds.height = line_height;
+    bounds
 }
 
 fn is_tooltip_line_frame(frame: &FrameQuadEmit<'_>) -> bool {

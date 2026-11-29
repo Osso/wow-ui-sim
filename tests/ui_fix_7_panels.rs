@@ -257,3 +257,22 @@ fn delve_entrance_picker_coerces_numeric_dropdown_width() {
     assert_delve_tier(&env, 2, 1262, 61);
     assert_delve_tier(&env, 4, 1141, 30);
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn delve_entrance_uses_the_declared_title_region() {
+    let env = game();
+    env.exec(r#"
+        A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.TieredEntrance)
+        local frame = DelvesDifficultyPickerFrame
+        assert(frame:IsVisible())
+        assert(frame.Title:GetText() == C_DelvesUI.GetDelveEntranceHeaderString())
+        for _, title in ipairs({frame.Title:GetText(), 'The Seasoned Adventurer Entrance'}) do
+            frame.Title:SetText(title)
+            assert(frame.Title:GetWidth() == 270, 'wrong title region width')
+            assert(frame.Title:GetRight() < frame.Description:GetLeft())
+            assert(frame.Dropdown:GetTop() < frame.Title:GetBottom())
+        end
+    "#).unwrap();
+    assert_clean(&env);
+}

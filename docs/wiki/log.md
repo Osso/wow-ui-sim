@@ -1,3 +1,7 @@
+## [2026-11-29] investigation | Retail money labels and inherited region keys
+
+Updated [layout system](systems/layout-system.md#fontstring-minimum-paint-height-and-inherited-xml-keys) with original consumer evidence and R88h102 uncertainty; no native parity claim for the clipped Delves reward label.
+
 ## [2026-11-29] investigation | Bag title occlusion and Edit Mode grid
 
 Updated [the rendering pipeline](systems/rendering-pipeline.md#deferred-text-and-nested-wrappers) with isolated bag-title/NineSlice captures and the original Edit Mode translucent border.

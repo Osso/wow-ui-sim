@@ -217,6 +217,15 @@ mod tests {
         assert_eq!(strip_wow_markup("30 |4Day:Days;"), "30 Days");
         assert_eq!(strip_wow_markup("1 day, 2 |4hour:hours;"), "1 day, 2 hours");
         assert_eq!(strip_wow_markup("2 |4broken"), "2 |4broken");
+        assert_eq!(
+            strip_wow_markup("1 task |4Dungeon:Dungeons"),
+            "1 task Dungeon"
+        );
+        assert_eq!(
+            strip_wow_markup("4 tasks |4Dungeon:Dungeons"),
+            "4 tasks Dungeons"
+        );
+        assert_eq!(strip_wow_markup("2 |4broken:"), "2 |4broken:");
     }
 
     #[test]

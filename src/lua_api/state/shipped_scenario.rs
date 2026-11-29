@@ -511,6 +511,8 @@ fn scenario_journey(
     }
 }
 
+// DB2 SubTypeID is not the public Lua queue subtype. The pinned
+// FrameXMLBase/Constants.lua declares LFG_SUBTYPEID_RAID = 3.
 #[cfg(feature = "client-retail")]
 fn scenario_raid(line: &str) -> LfdDungeonInfo {
     let fields: Vec<_> = line.split('\t').collect();
@@ -520,7 +522,7 @@ fn scenario_raid(line: &str) -> LfdDungeonInfo {
         name: fields[1].into(),
         description: fields[2].into(),
         type_id: num(3),
-        subtype_id: num(4),
+        subtype_id: 3,
         expansion_level: num(5),
         difficulty: num(6),
         min_gear: num(7),
@@ -625,7 +627,8 @@ fn featured_product_info(id: i32) -> crate::c_api::c_catalog_shop_products::Cata
     CatalogShopProductInfo {
         catalog_shop_product_id: f64::from(id),
         name: "Apprentice Rider Bundle".into(),
-        r#type: Some("Bundle".into()),
+        // GetTypeText formats this localization key, not the display type.
+        r#type: Some("CATALOG_SHOP_TYPE_BUNDLE".into()),
         description: "A seeded store product used for simulator storefront coverage.".into(),
         icon_texture: "Interface\\Icons\\Ability_Mount_RidingHorse".into(),
         price: "10".into(),

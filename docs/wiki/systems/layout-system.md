@@ -49,6 +49,12 @@ Layout branches on `anchors.len()` (`src/iced_app/layout.rs`):
 
 **INFERRED (original spellbook, Guild and Mounts consumers):** opposing horizontal anchors constrain text wrapping even with a measured automatic width. Rendering and text-height/line-count queries use the resolved local width; the line-height accessor uses the simulator's shaping metric so the spellbook's max-lines calculation budgets whole lines. Native glyph metrics are not established. See [FontString line spacing](../../specs/fontstring-spacing.md).
 
+### FontString minimum paint height and inherited XML keys
+
+**INFERRED (R88h102, Retail LFGFrame.xml:810–817 and Shared/LFGFrame.lua:1354–1374):** a positive FontString height below the line metric admits one line for painting and truncation; the authored rectangle and `GetHeight()` stay unchanged. The original money consumer retries only when denominations do not fit, not to change the height-4 rectangle. Actual native clipping and line metrics are UNKNOWN. Wrapped text above the minimum retains its existing height constraint.
+
+**VERIFIED (Retail Delves consumer):** `CustomGossipFrameBaseTemplate` and `DelvesDifficultyPickerFrame` both declare `Title`; child-key repair previously selected the inherited region after the derived region had been assigned. The inherited title has a top-center anchor, which overlaps the description. Resolve duplicate keys in declaration order before repairs. The original Delves panel now uses the derived width-270, top-left title. Native handling of the separate three-line reward label at height 36 remains UNKNOWN.
+
 ## SetPoint API
 
 `SetPoint(point, relativeTo, relativePoint, xOfs, yOfs)` (`src/lua_api/frame/methods/methods_anchor.rs`) supports flexible arg forms: `SetPoint("CENTER")`, `SetPoint("CENTER", 10, 20)`, or the full five-argument form. If an anchor with the same `point` exists it is replaced; otherwise appended. Cycle detection (`would_create_anchor_cycle()` in `registry.rs`) uses BFS and silently rejects cycles, matching WoW behavior.

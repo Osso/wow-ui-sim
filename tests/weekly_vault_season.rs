@@ -123,3 +123,21 @@ fn weekly_rewards_original_tutorial_handles_supplied_activity_rewards() {
         },
     );
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn weekly_rewards_original_dungeon_threshold_uses_english_plural() {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
+        &["Blizzard_WeeklyRewards"], &[], |env, _| {
+            for (threshold, noun) in [(1, "Dungeon"), (4, "Dungeons")] {
+                env.exec(&format!("A_Admin.SetVaultActivity(Enum.WeeklyRewardChestThresholdType.Activities, 1, {threshold}, 0, 2)")).unwrap();
+                let text: String = env.eval(r#"
+                    local activity = CreateFrame('Frame', nil, UIParent, 'WeeklyRewardActivityTemplate')
+                    activity:Refresh(C_WeeklyRewards.GetActivities(Enum.WeeklyRewardChestThresholdType.Activities)[1])
+                    return activity.Threshold:GetText()
+                "#).unwrap();
+                assert_eq!(wow_ui_sim::render::strip_wow_markup(&text), format!("Complete {threshold} Heroic, Mythic, or Timewalking {noun}"));
+            }
+        },
+    );
+}

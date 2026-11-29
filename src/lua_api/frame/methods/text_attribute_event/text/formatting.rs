@@ -50,13 +50,28 @@ fn read_truncation_props(state: &LuaState, id: u64) -> TruncationProps {
     let frame = sim.widgets.get(id);
     TruncationProps {
         width: frame.map(|f| f.width as f64).unwrap_or(0.0),
-        height: frame.map(|f| f.height as f64).unwrap_or(0.0),
+        height: frame.map(truncation_height).unwrap_or(0.0),
         word_wrap: frame.map(|f| f.word_wrap).unwrap_or(false),
         max_lines: frame.map(|f| f.max_lines).unwrap_or(0),
         line_height: frame
             .map(|f| f.font_size as f64 * f.text_scale.max(0.0))
             .unwrap_or(0.0),
     }
+}
+
+// INFERRED from LFGFrame's height-4 money name: a nonzero FontString
+// viewport shorter than one line still displays one line.
+fn truncation_height(frame: &crate::widget::Frame) -> f64 {
+    let height = frame.height;
+    if frame.widget_type != crate::widget::WidgetType::FontString || height <= 0.0 {
+        return f64::from(height);
+    }
+    let line_height = crate::render::font::line_height_for_font_size(
+        frame.font_size,
+        frame.font_string_smooth_scaling,
+    )
+    .unwrap_or(height);
+    f64::from(height.max(line_height * frame.text_scale as f32))
 }
 
 fn check_truncated(state: &LuaState, id: u64, p: TruncationProps) -> bool {
