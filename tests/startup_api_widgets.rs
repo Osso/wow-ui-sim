@@ -486,8 +486,8 @@ fn startup_expansion_and_threat_stubs_return_safe_values() {
         )
         .unwrap();
     assert_eq!(result.0, 0.0);
-    assert_eq!(result.1, 10.0);
     let (display, cap) = if cfg!(feature = "client-retail") { (11.0, 90.0) } else { (10.0, 80.0) };
+    assert_eq!(result.1, display);
     assert_eq!(result.2, display);
     assert_eq!(result.3, display);
     assert_eq!(result.4, expansion_zero_max_level());
