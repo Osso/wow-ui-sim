@@ -1101,6 +1101,7 @@ macro_rules! build_empty_sim_state {
             auction_should_auto_populate_price: true,
             wow_token: WowTokenState::default(),
             mythic_plus: MythicPlusState::default(),
+            player_expansion_level: crate::client_profile::ACTIVE.current_expansion_level(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             character_creation: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

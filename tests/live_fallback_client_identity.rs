@@ -40,7 +40,7 @@ fn client_identity_level_caps_and_ready_check_text_follow_loaded_data() {
 
 fn assert_client_identity(identity: (String, String, i32, i32, i32, i32, i32, i32, i32, String, bool, bool)) {
     let expected = if cfg!(feature = "client-retail") {
-        ("12.1.5", "70783", 120105, 10, 11, 90)
+        ("12.1.5", "70783", 120105, 11, 11, 90)
     } else {
         ("1.60.1", "70707", 16001, 0, 10, 80)
     };

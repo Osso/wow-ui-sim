@@ -72,7 +72,9 @@ const AFFIX_NAMES: &[(i32, &str)] = &[
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if uses_tracked_season_maps() {
-        builder.set_function("SetCurrentDisplaySeasonID", set_display_season_id)
+        builder
+            .set_function("SetCurrentDisplaySeasonID", set_display_season_id)?
+            .set_function("SetMythicPlusTitleSeason", set_title_season)
     } else {
         Ok(builder)
     }
@@ -92,12 +94,7 @@ pub(crate) fn register_mythic_plus_surface(state: &mut LuaState) -> LuaResult<()
     register_mythic_plus_request_handlers(state, ns)?;
     register_challenge_mode_surface(state)?;
     if uses_tracked_season_maps() {
-        table_set_rust_fn_static(
-            state,
-            ns,
-            "GetCurrentUIDisplaySeason",
-            get_current_display_season_id,
-        )?;
+        table_set_rust_fn_static(state, ns, "GetCurrentUIDisplaySeason", get_ui_season_number)?;
     }
     if uses_display_seasons() {
         let seasons = ensure_namespace(state, "C_SeasonInfo")?;
@@ -121,6 +118,21 @@ fn uses_display_seasons() -> bool {
 
 fn uses_tracked_season_maps() -> bool {
     crate::client_profile::ACTIVE.uses_tracked_season_maps()
+}
+
+fn set_title_season(state: &mut LuaState) -> LuaResult<u32> {
+    let expansion = i32::from_stack(state, 1)?;
+    let season = Option::<i32>::from_stack(state, 2)?;
+    let mut sim = borrow_state_mut(state)?;
+    sim.player_expansion_level = expansion;
+    sim.mythic_plus.ui_season_number = season;
+    Ok(0)
+}
+
+fn get_ui_season_number(state: &mut LuaState) -> LuaResult<u32> {
+    let season = borrow_state(state)?.mythic_plus.ui_season_number;
+    state.push(season.map_or(Val::Nil, |number| Val::Num(f64::from(number))));
+    Ok(1)
 }
 
 fn get_current_display_season_id(state: &mut LuaState) -> LuaResult<u32> {
