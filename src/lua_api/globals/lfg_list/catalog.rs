@@ -48,13 +48,18 @@ fn set_activity_group_fields(state: &mut LuaState, info: Val, act: &LfgActivityI
 
 /// LFGListInfoDocumentation.lua `GroupFinderActivityInfo` declares the three
 /// level fields non-nil. Best guess: the supplied minimum level is also the
-/// suggestion, and 0 means no upper suggestion (the `> 0` guard in
-/// `LFGUtil_GetFilteredActivities`).
+/// suggestion. The stored upper suggestion is 0 when not supplied (the `> 0`
+/// guard in `LFGUtil_GetFilteredActivities`).
 fn set_activity_level_fields(state: &mut LuaState, info: Val, act: &LfgActivityInfo) {
     let min_level = Val::Num(act.min_level as f64);
     table_set(state, info, "minLevel", min_level);
     table_set(state, info, "minLevelSuggestion", min_level);
-    table_set(state, info, "maxLevelSuggestion", Val::Num(0.0));
+    table_set(
+        state,
+        info,
+        "maxLevelSuggestion",
+        Val::Num(act.max_level_suggestion as f64),
+    );
 }
 
 fn set_activity_filter_fields(state: &mut LuaState, info: Val, act: &LfgActivityInfo) {
@@ -65,7 +70,7 @@ fn set_activity_filter_fields(state: &mut LuaState, info: Val, act: &LfgActivity
         Val::Num(act.display_type as f64),
     );
     table_set(state, info, "filters", Val::Num(act.filters as f64));
-    let is_mplus = act.group_id == 295;
+    let is_mplus = !cfg!(feature = "client-wowforever") && act.group_id == 295;
     table_set(state, info, "isMythicPlusActivity", Val::Bool(is_mplus));
     table_set(
         state,

@@ -113,7 +113,7 @@ fn listing_category_buttons_fit_the_original_category_view() {
                 previousBottom = button:GetBottom()
             end
         end
-        assert(seen.Arenas and seen.Battlegrounds)
+        assert(seen.Dungeons and seen.Battlegrounds)
     "#).unwrap();
 }
 
