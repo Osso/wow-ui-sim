@@ -3,6 +3,9 @@
 //! Empty lists mean that the simulator host supplied no tracked IDs; they do not
 //! establish the native client's initial tracking state.
 
+mod actions;
+mod catalog;
+
 use std::collections::BTreeMap;
 
 use crate::c_api::helpers::{
@@ -21,6 +24,7 @@ pub struct ContentTrackingState {
     pub collectable_source_tracking_enabled: bool,
     /// Parsed tracking type to ordered ID list. The vector preserves duplicates.
     pub tracked_ids_by_type: BTreeMap<u32, Vec<i32>>,
+    pub catalog: catalog::TrackingCatalog,
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
@@ -45,16 +49,20 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
             get_collectable_source_tracking_enabled,
         )?;
         table_set_rust_fn_static(state, namespace, "IsTracking", is_tracking)?;
+        catalog::register(state, namespace)?;
+        actions::register(state, namespace)?;
     }
     Ok(())
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
-        builder.set_function(
-            "SetContentTrackingEnabled",
-            set_collectable_source_tracking_enabled,
-        )
+        builder
+            .set_function(
+                "SetContentTrackingEnabled",
+                set_collectable_source_tracking_enabled,
+            )?
+            .set_function("SetContentTrackingCatalog", catalog::supply_catalog)
     } else {
         Ok(builder)
     }
