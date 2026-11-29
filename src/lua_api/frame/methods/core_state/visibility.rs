@@ -70,7 +70,9 @@ fn show_or_hide(state: &mut LuaState, id: u64, shown: bool) -> LuaResult<()> {
         if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
             crate::lua_api::frame::methods::widgets::size_wrath_tooltip_on_show(&mut sim, id);
         } else {
-            crate::lua_api::frame::methods::widgets::size_tooltip_on_native_trigger(&mut sim, id);
+            crate::lua_api::frame::methods::widgets::size_tooltip_on_native_trigger(
+                state, &mut sim, id,
+            );
         }
     }
     if !shown {

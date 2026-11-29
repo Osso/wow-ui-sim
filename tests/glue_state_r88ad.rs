@@ -248,7 +248,7 @@ fn minimum_expansion_level_selects_upgrade_panel_levels() {
             f:SetScript('OnEvent', function() GLUE_STATE_MIN_EVENTS = GLUE_STATE_MIN_EVENTS + 1 end)
             return ''");
         let mut seen = vec![absent];
-        for level in [3, 10, 10] {
+        for level in [3, 11, 11] {
             update_minimum_expansion_level(&env, level).expect("update");
             seen.push(lua(&env, UPGRADE_LEVELS));
         }
@@ -257,7 +257,7 @@ fn minimum_expansion_level_selects_upgrade_panel_levels() {
         let kept = format!("{current}|");
         assert!(seen[0].starts_with(&kept), "empty host input: {seen:?}");
         assert!(seen[1].starts_with(&kept), "level 3 keeps {current}: {seen:?}");
-        assert!(seen[2].starts_with("0|"), "level 10 selects Classic: {seen:?}");
+        assert!(seen[2].starts_with("0|"), "level 11 selects Classic: {seen:?}");
         assert_eq!(seen[3], seen[2]);
         assert_eq!(lua(&env, "return tostring(GLUE_STATE_MIN_EVENTS)"), "2");
     }

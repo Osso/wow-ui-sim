@@ -22,33 +22,37 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use crate::c_api::c_catalog_shop_products::{CatalogShopProductInfo, CatalogShopSectionInfo};
+    use crate::client_profile::{ACTIVE, ClientProfile};
     use crate::lua_api::WowLuaEnv;
 
-    #[test]
-    fn installs_housing_catalog_surface() {
-        let env = WowLuaEnv::new().expect("lua env should initialize");
-        if matches!(
-            crate::client_profile::ACTIVE,
-            crate::client_profile::ClientProfile::Retail
-                | crate::client_profile::ClientProfile::Ptr
-        ) {
-            env.set_server_mirrored_cvar("shop2Enabled", "1")
-                .expect("Shop2 default input should be accepted");
+    fn supply_category_products(env: &WowLuaEnv) {
+        let category: i32 = env
+            .eval("return Constants.HousingCatalogConsts.HOUSING_CATALOG_ALL_CATEGORY_ID")
+            .unwrap();
+        let mut state = env.state().borrow_mut();
+        let catalog = &mut state.catalog_shop_products;
+        for (id, name) in [(91001, "Sunspire Chair"), (91003, "Azure Reading Lamp")] {
+            catalog.products.insert(
+                id,
+                CatalogShopProductInfo {
+                    catalog_shop_product_id: f64::from(id),
+                    name: name.into(),
+                    ..Default::default()
+                },
+            );
         }
-
-        let shop2_enabled: bool = env
-            .eval("return C_CatalogShop.IsShop2Enabled()")
-            .expect("shop2 setting should be queryable");
-        let expected_shop2_enabled = matches!(
-            crate::client_profile::ACTIVE,
-            crate::client_profile::ClientProfile::Retail
-                | crate::client_profile::ClientProfile::Ptr
+        catalog.sections.insert(
+            (category, 1),
+            CatalogShopSectionInfo {
+                id: 1.0,
+                product_ids: vec![91001, 91003],
+                ..Default::default()
+            },
         );
-        assert_eq!(shop2_enabled, expected_shop2_enabled);
+    }
 
-        let result: String = env
-            .eval(
-                r#"
+    const CATALOG_PROBE: &str = r#"
                 if type(C_CatalogShop.IsShop2Enabled()) ~= "boolean" then
                     return "bad_shop_flag_type"
                 end
@@ -73,16 +77,29 @@ mod tests {
                     return "searcher_count_not_empty"
                 end
                 return "ok"
-                "#,
-            )
-            .expect("housing catalog probe should run");
+                "#;
 
+    #[test]
+    fn installs_housing_catalog_surface() {
+        let env = WowLuaEnv::new().expect("lua env should initialize");
+        let expected_shop2_enabled = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr);
+        if expected_shop2_enabled {
+            env.set_server_mirrored_cvar("shop2Enabled", "1")
+                .expect("Shop2 default input should be accepted");
+        }
+        if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+            supply_category_products(&env);
+            env.exec("local ids = C_CatalogShop.GetProductIDsForCategory(Constants.HousingCatalogConsts.HOUSING_CATALOG_ALL_CATEGORY_ID); assert(#ids == 2 and ids[1] == 91001 and ids[2] == 91003)").unwrap();
+        }
+        let shop2_enabled: bool = env
+            .eval("return C_CatalogShop.IsShop2Enabled()")
+            .expect("shop2 setting should be queryable");
+        assert_eq!(shop2_enabled, expected_shop2_enabled);
+        let result: String = env
+            .eval(CATALOG_PROBE)
+            .expect("housing catalog probe should run");
         assert_eq!(result, "ok");
-        if matches!(
-            crate::client_profile::ACTIVE,
-            crate::client_profile::ClientProfile::Retail
-                | crate::client_profile::ClientProfile::Ptr
-        ) {
+        if expected_shop2_enabled {
             let shop2_enabled: bool = env
                 .eval("return C_CatalogShop.IsShop2Enabled()")
                 .expect("R38 Shop 2 default should be queryable");

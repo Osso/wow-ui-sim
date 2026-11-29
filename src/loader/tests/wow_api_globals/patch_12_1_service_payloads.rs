@@ -541,13 +541,17 @@ fn test_patch_12_1_visual_alert_type_enum() {
 #[test]
 fn test_patch_12_1_pet_and_lfg_payloads() {
     let env = WowLuaEnv::new().unwrap();
-    let result: String = env
-        .eval(
-            r#"
+    let result: String = env.eval(PET_LFG_PAYLOAD_PROBE).unwrap();
+    assert_eq!(result, "ok");
+}
+
+#[cfg(feature = "retail-12-1-0")]
+const PET_LFG_PAYLOAD_PROBE: &str = r#"
             local pet = C_PetJournal.GetPetInfoTableBySpeciesID(39)
             if type(pet) ~= "table" then return "pet-type" end
             if pet.name ~= "Mechanical Squirrel" then return "pet-name" end
-            if pet.icon ~= 132932 or pet.petType ~= 9 or pet.speciesID ~= 39 then return "pet-identity" end
+            -- BattlePetSpecies type 9 (Mechanical) maps to journal index 10.
+            if pet.icon ~= 132932 or pet.petType ~= 10 or pet.speciesID ~= 39 then return "pet-identity" end
             if pet.isWild ~= nil or pet.canBattle ~= true then return "pet-battle" end
             if pet.tradable ~= false or pet.unique ~= false or pet.obtainable ~= true then return "pet-flags" end
             if pet.canAttachToDecor ~= false or pet.creatureModelScale ~= 1 then return "pet-12-1" end
@@ -564,12 +568,7 @@ fn test_patch_12_1_pet_and_lfg_payloads() {
             if listing.censored ~= false then return "lfg-censored" end
             if C_LFGList.GetSearchResultInfo(999999) ~= nil then return "lfg-unknown" end
             return "ok"
-            "#,
-        )
-        .unwrap();
-
-    assert_eq!(result, "ok");
-}
+            "#;
 
 #[cfg(feature = "retail-12-1-0")]
 #[test]
