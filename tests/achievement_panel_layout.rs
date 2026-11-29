@@ -382,3 +382,28 @@ fn achievement_frame_toggle_hides_visible_panel_tree() {
         );
     }
 }
+
+#[cfg(all(feature = "gui", feature = "client-retail"))]
+#[test]
+fn achievement_summary_headers_use_intrinsic_text_width() {
+    let env = common::panel_fixtures::setup_env();
+    env.exec(
+        r#"
+        ToggleAchievementFrame()
+        for _, title in ipairs({AchievementFrameSummaryAchievementsHeaderTitle,
+                                 AchievementFrameSummaryCategoriesHeaderTitle}) do
+            assert(title:IsVisible() and title:GetNumPoints() == 1)
+            local _, _, width, height = title:GetRect()
+            assert(width > 0 and math.abs(width - title:GetStringWidth()) < 0.75)
+            assert(height == 20)
+            local original = width
+            title:SetText("A much longer achievement summary heading")
+            title:SetSize(0, 20)
+            local _, _, resized, newHeight = title:GetRect()
+            assert(resized > original and newHeight == 20)
+            assert(math.abs(resized - title:GetStringWidth()) < 0.75)
+        end
+    "#,
+    )
+    .unwrap();
+}
