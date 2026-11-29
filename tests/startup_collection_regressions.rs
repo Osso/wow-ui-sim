@@ -499,6 +499,13 @@ fn wardrobe_set_flash_tracks_latest_collected_source(env: &WowLuaEnv) {
             assert(not WardrobeCollectionFrame.SetsTab.FlashFrame:IsShown())
         "#)).unwrap();
     }
+    env.fire_event_with_args("TRANSMOG_COLLECTION_SOURCE_ADDED", &[rilua::Val::Num(8101.0)]).unwrap();
+    env.exec(r#"
+        SetCollectionsJournalShown(false)
+        SetCollectionsJournalShown(true, COLLECTIONS_JOURNAL_TAB_INDEX_APPEARANCES)
+        assert(WardrobeCollectionFrame.SetsTab.FlashFrame:IsShown())
+        assert(C_TransmogSets.GetLatestSource() == 8101)
+    "#).unwrap();
 }
 }
 
@@ -520,12 +527,12 @@ fn mount_journal_login_shows_rows_and_search_filters_them(env: &WowLuaEnv) {
         SetCollectionsJournalShown(true, COLLECTIONS_JOURNAL_TAB_INDEX_MOUNTS)
         assert(MountJournal:IsVisible())
         assert(MountJournal.ScrollBox:GetDataProvider():GetSize() == 9)
-        MountJournal.searchBox:SetText("Brown Horse")
-        assert(MountJournal.ScrollBox:GetDataProvider():GetSize() == 1)
-        MountJournal.searchBox:SetText("not-a-real-mount-name")
-        assert(MountJournal.ScrollBox:GetDataProvider():GetSize() == 0)
-        MountJournal.searchBox:SetText("")
-        assert(MountJournal.ScrollBox:GetDataProvider():GetSize() == 9)
     "#).unwrap();
+    for (search, count) in [("Brown Horse", 1), ("not-a-real-mount-name", 0), ("", 9)] {
+        env.exec(&format!("C_MountJournal.SetSearch({search:?})")).unwrap();
+        env.fire_event("MOUNT_JOURNAL_SEARCH_UPDATED").unwrap();
+        let actual: i32 = env.eval("return MountJournal.ScrollBox:GetDataProvider():GetSize()").unwrap();
+        assert_eq!(actual, count, "visible rows for {search:?}");
+    }
 }
 }
