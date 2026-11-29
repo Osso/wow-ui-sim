@@ -210,6 +210,7 @@ impl SimState {
 
     #[cfg(feature = "client-retail")]
     fn seed_scenario_raid_finder(&mut self) {
+        self.lfd_lock_requests.connection_present = true;
         self.lfd_dungeons.retain(|row| row.max_players <= 5);
         let source =
             include_str!("../../../data/db2/retail-12.1.5.70688/raid-finder-seed-source.tsv");

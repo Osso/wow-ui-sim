@@ -2,8 +2,9 @@
 //!
 //! Two host-controlled throttle gates are a neutral seam: native windows and
 //! their reset policy are UNKNOWN. Both default to admitting, not a guessed
-//! duration. Admission updates host diagnostic state without inventing lock
-//! data or dispatching LFG_LOCK_INFO_RECEIVED/LFG_UPDATE_RANDOM_INFO.
+//! duration. INFERRED: admitted connected requests coalesce until the next
+//! timer tick, which publishes the current host lock/catalog observation via
+//! LFG_LOCK_INFO_RECEIVED. No synchronous event or invented lock data.
 use crate::lua_api::methods::borrow_state_mut;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -14,6 +15,7 @@ pub struct LfdLockRequestState {
     pub first_throttle_blocked: bool,
     pub second_throttle_blocked: bool,
     pub connection_present: bool,
+    pub reply_pending: bool,
     /// Host bookkeeping for admitted calls; not a native counter/window claim.
     pub admitted_calls: u64,
     /// Same request kind, with VERIFIED player flag true (1) or false (0).
@@ -29,6 +31,7 @@ fn request(state: &mut LuaState, player: bool) -> LuaResult<u32> {
             request.admitted_calls = request.admitted_calls.saturating_add(1);
             if request.connection_present {
                 request.submitted_player_flags.push(player);
+                request.reply_pending = true;
             }
         }
         admitted

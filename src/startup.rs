@@ -597,11 +597,8 @@ fn fire_post_login_events(env: &WowLuaEnv) {
     // list. Without this, opening the Dungeons & Raids panel leaves the
     // list empty until the user changes the Type dropdown.
     //
-    // LFGLockList is initialized via a post-load workaround instead of
-    // firing LFG_LOCK_INFO_RECEIVED, because that event also triggers
-    // RaidFinder/ScenarioFinder availability checks that require many
-    // additional unmodeled APIs (GetNumRFDungeons, GetNumRandomScenarios,
-    // etc.). Direct assignment is enough to satisfy LFDQueueFrame.
+    // Retail lock observations arrive through the next-tick LFD lock request
+    // reply, not through an unconditional startup event.
     fire("LFG_UPDATE_RANDOM_INFO");
     seed_buff_durations(env);
 }

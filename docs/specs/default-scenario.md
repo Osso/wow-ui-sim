@@ -8,6 +8,7 @@ A normal `wow-sim` game startup supplies a populated example world before Blizza
 - [ ] Retail starts with faction standings and descriptions, including major faction renown progress and the current Delves and Prey encounter journeys.
 - [ ] Retail starts with purchased character bank tabs containing items, named player bags, merchant stock and prices, and several inbox messages.
 - [ ] Retail starts at the Midnight level cap (90), with current Raid Finder wings, weekly activity and Mythic+ run history data.
+- [ ] An admitted connected LFD lock request produces the original lock-info-received event on a later timer tick. Player and party requests before the same tick coalesce; later requests can produce a new reply. No lock data is fabricated (INFERRED).
 - [ ] WoW Forever uses the shared social and mailbox scenario only; expansion-specific Retail data is not introduced there.
 
 ## How it works
