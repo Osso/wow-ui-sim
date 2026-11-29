@@ -518,6 +518,11 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     actions::register(state)?;
     let namespace = ensure_namespace(state, "C_QuestLog")?;
     register_mainline_log_queries(state, namespace)?;
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))]
     register_profile_log_queries(state, namespace)?;
     table_set_rust_fn_static(
         state,
@@ -563,13 +568,13 @@ fn register_mainline_log_queries(state: &mut LuaState, namespace: LogNamespace) 
     Ok(())
 }
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 fn register_profile_log_queries(state: &mut LuaState, namespace: LogNamespace) -> LuaResult<()> {
     // Forever's parser is native-backed; Retail/PTR parser parity remains unknown.
-    #[cfg(any(
-        feature = "client-retail",
-        feature = "client-ptr",
-        feature = "client-wowforever"
-    ))]
     table_set_rust_fn_static(state, namespace, "IsAccountQuest", is_account_quest)?;
     #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     table_set_rust_fn_static(

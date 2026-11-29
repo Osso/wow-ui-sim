@@ -352,7 +352,9 @@ fn register_admin_inventory_items(builder: TableBuilder) -> LuaResult<TableBuild
 fn register_admin_lfg_listing(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = crate::c_api::c_lfg_list_roles::register_admin(builder)?;
     let builder = crate::c_api::c_lfg_list_members::register_admin(builder)?;
-    crate::c_api::c_lfg_list_policy::register_admin(builder)
+    #[cfg(feature = "lfg-endgame-edit-policy")]
+    let builder = crate::c_api::c_lfg_list_policy::register_admin(builder)?;
+    Ok(builder)
 }
 
 fn register_admin_social_names(builder: TableBuilder) -> LuaResult<TableBuilder> {

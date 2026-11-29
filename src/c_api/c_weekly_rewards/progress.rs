@@ -66,6 +66,10 @@ fn progress(state: &mut LuaState) -> LuaResult<u32> {
             combine,
         )
     };
+    Ok(push_progress_rows(state, rows))
+}
+
+fn push_progress_rows(state: &mut LuaState, rows: Vec<(u32, u32, u64)>) -> u32 {
     let result = create_table(state);
     state.push(result);
     for (index, (id, difficulty, points)) in rows.into_iter().enumerate() {
@@ -77,5 +81,5 @@ fn progress(state: &mut LuaState) -> LuaResult<u32> {
         super::super::helpers::set_table_array(state, result, index as i64 + 1, row);
         state.pop();
     }
-    Ok(1)
+    1
 }
