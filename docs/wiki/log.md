@@ -1,3 +1,7 @@
+## [2026-11-28] investigation | Intrinsic region sizes and wrapped labels
+
+Updated [the layout system](systems/layout-system.md#intrinsic-region-sizes-and-wrapped-text) with the Retail visible-panel investigation. Original consumer RED/GREEN evidence distinguishes intrinsic dimensions, atlas sizing, and animation enumeration from wrapping and line-budget semantics inferred from public UI code. No Blizzard UI code was changed.
+
 ## [2026-11-28] investigation | Retail secure dependency XML replay
 
 Updated [the investigation](investigations/retail-secure-dependency-xml-replay.md) with the final-code result and pending R88h4 question. **VERIFIED (exact final Retail run at 373c970dd):** the AutoComplete secure-dependency test still fails after the CreateFrame change, while six selected Glue tests pass. **INFERRED (R88g.1, R88t.t1/t2):** the cited evidence does not establish XML replay for an already ordinary-loaded dependency, so the loader rule remains unchanged.

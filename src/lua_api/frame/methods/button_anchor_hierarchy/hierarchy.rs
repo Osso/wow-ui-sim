@@ -260,6 +260,11 @@ fn is_region_type(sim: &crate::lua_api::SimState, cid: u64) -> bool {
 }
 
 fn is_frame_child(sim: &crate::lua_api::SimState, cid: u64) -> bool {
+    // Animation backing widgets are not SimpleFrame children. They have
+    // a separate public enumeration through GetAnimationGroups/GetAnimations.
+    if sim.anim_frame_to_group.contains_key(&cid) || sim.anim_frame_to_anim.contains_key(&cid) {
+        return false;
+    }
     sim.widgets
         .get(cid)
         .map(|child| !is_region_widget_type(child.widget_type))

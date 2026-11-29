@@ -345,7 +345,10 @@ fn friends_frame_starts_hidden_and_close_all_windows_hides_it() {
     );
     env.exec("ShowUIPanel(FriendsFrame)")
         .expect("FriendsFrame should open through the original panel manager");
-    assert!(frame_is_shown(&env, "FriendsFrame"), "ShowUIPanel should show FriendsFrame");
+    assert!(
+        frame_is_shown(&env, "FriendsFrame"),
+        "ShowUIPanel should show FriendsFrame"
+    );
     env.exec("CloseAllWindows()")
         .expect("CloseAllWindows should run through the original panel manager");
     assert!(
@@ -1016,7 +1019,8 @@ fn performance_bar_tooltip_displays_supplied_metrics() {
     assert_eq!(default_fps, 60.0);
     load_performance_bar_tooltip(&env);
     let shown: bool = env
-        .eval(r#"
+        .eval(
+            r#"
             local ok, message = pcall(A_Admin.SetAddOnUsage, "MissingPerformanceAddon", 1, 2)
             assert(not ok and tostring(message):find("MissingPerformanceAddon", 1, true),
                 "unknown addon usage input must fail with its addon name")
@@ -1035,9 +1039,13 @@ fn performance_bar_tooltip_displays_supplied_metrics() {
                 if text:find("Blizzard_UIParent", 1, true) then second = index end
             end
             return fpsFound and first and second and first < second
-        "#)
+        "#,
+        )
         .expect("original PerformanceBar tooltip should display supplied metrics");
-    assert!(shown, "original PerformanceBar tooltip must use both supplied values");
+    assert!(
+        shown,
+        "original PerformanceBar tooltip must use both supplied values"
+    );
 }
 
 #[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
@@ -1189,4 +1197,26 @@ fn micro_menu_legacy_button_opens_legacy_system_with_supplied_renown() {
         frame_is_shown(&env, "LegacySystemFrame"),
         "LegacySystemFrame should be shown after clicking LegacyMicroButton"
     );
+}
+
+#[cfg(all(feature = "client-retail", feature = "casc"))]
+#[test]
+fn professions_book_pages_take_intrinsic_file_dimensions() {
+    let env = setup_env();
+    click_button(&env, "ProfessionMicroButton").expect("open original professions book");
+    env.exec(
+        r#"
+        assert(ProfessionsBookFrame:IsShown())
+        local left, right = ProfessionsBookPage1, ProfessionsBookPage2
+        for _, sample in ipairs({{left, 512}, {right, 32}}) do
+            local page, expectedWidth = sample[1], sample[2]
+            assert(page:IsVisible(), page:GetName() .. " must be visible")
+            assert(page:GetFileWidth() == expectedWidth and page:GetFileHeight() == 512)
+            local _, _, width, height = page:GetRect()
+            assert(width == expectedWidth and height == 512, page:GetName() .. " intrinsic rect")
+        end
+        assert(math.abs(right:GetLeft() - left:GetRight()) < 0.1, "pages must meet at seam")
+    "#,
+    )
+    .unwrap();
 }

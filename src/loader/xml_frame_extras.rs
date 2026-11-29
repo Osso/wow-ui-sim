@@ -329,8 +329,9 @@ fn append_texture_source_properties(
         ));
     }
     if let Some(atlas) = &texture.atlas {
+        let use_atlas_size = texture.use_atlas_size.unwrap_or(texture.size.is_none());
         code.push_str(&format!(
-            "            {var_name}:SetAtlas(\"{}\")\n",
+            "            {var_name}:SetAtlas(\"{}\", {use_atlas_size})\n",
             escape_lua_string(atlas)
         ));
     }

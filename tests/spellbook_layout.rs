@@ -709,13 +709,21 @@ fn forever_spellbook_paging_click_updates_page_text() {
     let first_page: String = env
         .eval("return PlayerSpellsFrame.SpellBookFrame.PagedSpellsFrame.PagingControls.PageText:GetText()")
         .expect("the Protection category page text should be readable");
-    assert_eq!(first_page, "Page 1/2", "the Protection catalog supplies two pages");
-    env.exec("PlayerSpellsFrame.SpellBookFrame.PagedSpellsFrame.PagingControls.NextPageButton:Click()")
-        .expect("the real next-page button should accept the click");
+    assert_eq!(
+        first_page, "Page 1/2",
+        "the Protection catalog supplies two pages"
+    );
+    env.exec(
+        "PlayerSpellsFrame.SpellBookFrame.PagedSpellsFrame.PagingControls.NextPageButton:Click()",
+    )
+    .expect("the real next-page button should accept the click");
     let second_page: String = env
         .eval("return PlayerSpellsFrame.SpellBookFrame.PagedSpellsFrame.PagingControls.PageText:GetText()")
         .expect("Protection page two text should be readable");
-    assert_eq!(second_page, "Page 2/2", "the real next-page click should show page two");
+    assert_eq!(
+        second_page, "Page 2/2",
+        "the real next-page click should show page two"
+    );
 }
 
 #[test]
@@ -1016,5 +1024,32 @@ fn spellbook_texture_templates_preserve_half_page_anchors() {
             local _, _, ow, oh = book.Override:GetRect()
             assert(ow == 1000 and oh == 600, "instance anchors must override template anchors")
         end
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn spellbook_wraps_long_original_names_with_whole_line_height() {
+    let env = setup_full_ui();
+    open_spellbook(&env);
+    env.exec(r#"
+        local paged = PlayerSpellsFrame.SpellBookFrame.PagedSpellsFrame
+        local found = {}
+        for _, item in paged:EnumerateFrames() do
+            if item.Name and item.Name:IsVisible() then
+                local text = item.Name:GetText()
+                if text == "Hammer of the Righteous" or text == "Guardian of Ancient Kings" then
+                    local label = item.Name
+                    assert(label:GetStringWidth() > label:GetWidth(), text .. " needs wrapping")
+                    assert(label:GetNumLines() == 2, text .. " needs two lines")
+                    assert(math.abs(label:GetStringHeight() - 2 * label:GetLineHeight()) < 0.5,
+                        text .. " line-height budget must match measurement")
+                    assert(label:GetHeight() >= label:GetStringHeight() - 0.5, text .. " clips a line")
+                    found[text] = true
+                end
+            end
+        end
+        assert(found["Hammer of the Righteous"] and found["Guardian of Ancient Kings"],
+            "both original spell names must be present")
     "#).unwrap();
 }

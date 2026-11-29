@@ -12,6 +12,7 @@
 - [x] **Simulator same-parent policy:** retain list position and local elapsed/progress; an explicit order changes scheduling on subsequent ticks without immediate reset.
 - [x] Completion callbacks follow current group membership; finishing the old group cannot dispatch the moved animation's callback.
 - [x] Preserve generic frame/region `SetParent` behavior and equivalent ordinary animation behavior on PTR and earlier retail.
+- [x] `GetChildren` and `GetNumChildren` enumerate frame children, not animation backing widgets. VERIFIED declarations in Retail `Blizzard_APIDocumentationGenerated/SimpleFrameAPIDocumentation.lua:323–334` return `SimpleFrame`; `SimpleAnimatableObjectAPIDocumentation.lua:26–35` separately returns `SimpleAnimGroup`. INFERRED: the group must not contribute an invalid rectangle to the original ResizeLayoutFrame consumer. Existing generic-parenting test expectation changes from 2 (frame + animation group) to 1 (frame), with a separate identity assertion through `GetAnimationGroups`.
 
 ## How it works
 

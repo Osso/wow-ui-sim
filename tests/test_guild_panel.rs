@@ -223,7 +223,10 @@ fn bn_connected_uses_supplied_connection_state() {
     let connected: bool = env.eval("return BNConnected()").unwrap();
     assert_eq!(
         connected,
-        !cfg!(any(feature = "client-retail", feature = "client-wowforever")),
+        !cfg!(any(
+            feature = "client-retail",
+            feature = "client-wowforever"
+        )),
         "Retail/Forever default disconnected; other profiles retain their prior global"
     );
 }
@@ -903,4 +906,29 @@ fn admin_set_guild_challenges_replaces_world_state_rows() {
 
     let missing: bool = env.eval("return GetGuildChallengeInfo(2) == nil").unwrap();
     assert!(missing, "challenge type 2 was not seeded, expected nil");
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn communities_list_wraps_original_navigation_labels() {
+    let env = setup_env();
+    env.exec(r#"
+        A_Admin.SetPlayerBattleNetInfo('Audit#1234',42,nil,nil,nil,nil,nil,true,true)
+        ToggleGuildFrame()
+        local found = {}
+        for _, row in ipairs(CommunitiesFrame.CommunitiesList.ScrollBox:GetFrames()) do
+            local label = row.Name
+            if label and label:IsVisible() then
+                local text = label:GetText()
+                if text == "Find a Community" or text == "Join or Create Community" then
+                    assert(label:GetStringWidth() > label:GetWidth(), text .. " needs wrapping")
+                    assert(label:GetNumLines() >= 2, text .. " must wrap")
+                    assert(label:GetStringHeight() <= label:GetHeight(), text .. " must fit vertically")
+                    found[text] = true
+                end
+            end
+        end
+        assert(found["Find a Community"] and found["Join or Create Community"],
+            "both original navigation rows must be present")
+    "#).unwrap();
 }

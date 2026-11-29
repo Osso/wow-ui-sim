@@ -37,6 +37,16 @@ Layout branches on `anchors.len()` (`src/iced_app/layout.rs`):
 
 **2+ anchors** (`resolve_multi_anchor_edges`) — each anchor maps to named edges in an `AnchorEdges` struct (`left_x`, `right_x`, `top_y`, `bottom_y`, `center_x`, `center_y`). `compute_rect_from_edges()` then derives position and dimensions: if both opposite edges are set, size equals their difference and explicit size is ignored. Position priority: left > right > center > parent center (horizontal); top > bottom > center > parent center (vertical). Inverted bounds (left > right) are swapped automatically.
 
+## Intrinsic region sizes and wrapped text
+
+**VERIFIED (simulator RED and GREEN, Retail visible-UI lane):** XML applies FontString text before the authored Size. An authored `(0, 20)` previously erased the measured width of both Achievement summary titles. `SetSize` now refreshes the existing auto-width producer at zero width, just as `SetWidth(0)` does. Opposing-edge spans still take precedence, including a valid zero span. R88h2 separately verifies per-axis native effective dimensions; this change does not establish full native rectangle validity for every plain Frame.
+
+**VERIFIED (original Retail consumer and source metadata):** the two unsized Professions book page images are 512×512 and 32×512. XML initializes a free axis from accessible file dimensions; authored Size and all-points geometry retain precedence. XML texture slots also pass the requested atlas-size flag to SetAtlas, defaulting to intrinsic atlas dimensions if no Size is authored. Atlas size changes mark the region's rectangle dirty. See [file dimensions](../../specs/texture-file-dimensions.md) and [slider thumbs](../../specs/slider-bound-thumb-layout.md).
+
+**VERIFIED (simulator RED and GREEN, Game Menu):** `GetChildren` exposed animation backing widgets as frames. The original ResizeLayoutFrame consumer uses `(1,1,1,1)` for invalid child rects, so the badge was resized to include the screen origin. The public child enumeration now excludes AnimationGroup/Animation backing widgets; animation enumeration remains separate. See [the parenting contract](../../specs/animation-set-parent.md).
+
+**INFERRED (original spellbook, Guild and Mounts consumers):** opposing horizontal anchors constrain text wrapping even with a measured automatic width. Rendering and text-height/line-count queries use the resolved local width; the line-height accessor uses the simulator's shaping metric so the spellbook's max-lines calculation budgets whole lines. Native glyph metrics are not established. See [FontString line spacing](../../specs/fontstring-spacing.md).
+
 ## SetPoint API
 
 `SetPoint(point, relativeTo, relativePoint, xOfs, yOfs)` (`src/lua_api/frame/methods/methods_anchor.rs`) supports flexible arg forms: `SetPoint("CENTER")`, `SetPoint("CENTER", 10, 20)`, or the full five-argument form. If an anchor with the same `point` exists it is replaced; otherwise appended. Cycle detection (`would_create_anchor_cycle()` in `registry.rs`) uses BFS and silently rejects cycles, matching WoW behavior.

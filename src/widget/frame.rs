@@ -754,6 +754,21 @@ impl Frame {
         self.accepts_mouse() || self.mouse_wheel_enabled
     }
 
+    /// Opposing horizontal edges override even a previously measured text width.
+    pub(crate) fn has_pinned_horizontal_span(&self) -> bool {
+        self.anchors
+            .iter()
+            .any(|anchor| anchor.point.pins_left_edge())
+            && self
+                .anchors
+                .iter()
+                .any(|anchor| anchor.point.pins_right_edge())
+    }
+
+    pub(crate) fn text_width_is_constrained(&self) -> bool {
+        !self.width_is_text_auto || self.has_pinned_horizontal_span()
+    }
+
     pub fn set_size(&mut self, width: f32, height: f32) {
         self.width = width;
         self.height = height;
