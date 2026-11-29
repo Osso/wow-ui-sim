@@ -101,7 +101,7 @@ fn get_specialization_info_for_class_id_stops_after_class_specs() {
         .eval("return GetSpecializationInfoForClassID(2, 1), GetSpecializationInfoForClassID(2, 4)")
         .unwrap();
 
-    assert_eq!(first_spec_id, 65);
+    assert_eq!(first_spec_id, if cfg!(feature = "client-wowforever") { 1486 } else { 65 });
     assert_eq!(fourth_spec_id, None);
 }
 
@@ -205,7 +205,7 @@ fn specialization_class_id_preserves_non_retail_player_selection() {
             "return C_SpecializationInfo.GetSpecializationInfo(1, false, false, nil, nil, nil, 8)",
         )
         .unwrap();
-    assert_eq!(id, 65);
+    assert_eq!(id, if cfg!(feature = "client-wowforever") { 1486 } else { 65 });
 }
 
 // ── PvP talents ───────────────────────────────────────────────────────────────
