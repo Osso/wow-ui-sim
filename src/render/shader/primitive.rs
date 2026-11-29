@@ -755,6 +755,8 @@ fn clear_pending_and_scale(vertices: &mut [crate::render::QuadVertex], scale: f3
         if vertex.tex_index == -2 {
             vertex.color[3] = 0.0;
             vertex.tex_index = -1;
+            // Pending textures must remain invisible even in modes that ignore alpha.
+            vertex.flags &= !0xff;
         }
         if vertex.mask_tex_index == -2 {
             vertex.mask_tex_index = -1;

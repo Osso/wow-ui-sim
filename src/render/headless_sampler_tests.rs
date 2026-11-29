@@ -27,6 +27,27 @@ fn modulate_and_disable_render_distinct_pixels_in_draw_order() {
     assert_eq!(image.get_pixel(14, 8).0, [255, 0, 0, 255]);
 }
 
+#[test]
+fn missing_texture_stays_invisible_in_alpha_independent_modes() {
+    let mut batch = QuadBatch::new();
+    let bounds = |x, width| Rectangle::new(Point::new(x, 0.), Size::new(width, 16.));
+    batch.push_solid(bounds(0., 32.), [1., 0., 1., 1.]);
+    for (x, mode) in [(0., "MOD"), (16., "DISABLE")] {
+        batch.push_textured_path(
+            bounds(x, 16.),
+            "missing-blend-texture",
+            [0., 1., 1., 1.],
+            blend_from_lua(mode),
+        );
+    }
+    let mut primitive =
+        WowUiPrimitive::new_merged_with_textures(Arc::new(batch), Vec::new(), Vec::new());
+    let image = HeadlessRenderContext::new(32, 16).render(&mut primitive);
+    for x in [5, 25] {
+        assert_eq!(image.get_pixel(x, 8).0, [255, 0, 255, 255]);
+    }
+}
+
 fn blend_from_lua(mode: &str) -> crate::BlendMode {
     let env = crate::lua_api::WowLuaEnv::new().unwrap();
     env.exec(&format!(
