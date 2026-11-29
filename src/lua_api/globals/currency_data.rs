@@ -19,7 +19,7 @@ pub struct CurrencyEntry {
     pub is_show_in_backpack: bool,
 }
 
-const fn header(name: &'static str) -> CurrencyEntry {
+pub(crate) const fn header(name: &'static str) -> CurrencyEntry {
     CurrencyEntry {
         currency_id: 0,
         name,

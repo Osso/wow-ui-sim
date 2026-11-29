@@ -987,7 +987,7 @@ macro_rules! build_empty_sim_state {
             currency_war_mode_bonus: HashMap::new(),
             currency_faction_grants: HashMap::new(),
             currency_link_buffer: String::new(),
-            #[cfg(feature = "retail-12-0-0")]
+            #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             currency_transfer_in_progress: false,
             mount_item_relations: HashMap::new(),
             equipment_manager: EquipmentManagerState::new(),

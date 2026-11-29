@@ -124,6 +124,130 @@ fn hidden_currency_transfer_input_waits_for_menu_visibility() {
     );
 }
 
+#[cfg(feature = "client-wowforever")]
+fn load_forever_game_ui() -> WowLuaEnv {
+    use wow_ui_sim::loader::{StartupAddonLoadKind, load_startup_addon};
+    let env = fresh_game_env();
+    for (name, toc) in discover_blizzard_addons_for_screen(&blizzard_ui_dir(), ScreenKind::Game) {
+        load_startup_addon(&env.loader_env(), &toc, StartupAddonLoadKind::Full, None)
+            .unwrap_or_else(|err| panic!("[load {name}] FAILED: {err}"));
+    }
+    env.apply_post_load_workarounds();
+    fire_startup_events_for_screen(&env, ScreenKind::Game);
+    env
+}
+
+#[cfg(feature = "client-wowforever")]
+const FOREVER_CURRENCY_LIST: &str = r#"
+        -- The hidden original Camelot instance still exposes its list projection.
+        -- Opening the detail pane is blocked by the independently missing
+        -- C_CurrencyInfo.GetCurrencyDescription (shared with Retail).
+        TokenFrame:Update()
+        assert(TokenFrame.DetailFrame and TokenFrame.ScrollBox:GetDataProvider():GetSize() > 0)
+        local C = C_CurrencyInfo
+        local initial = C.GetCurrencyListSize()
+        assert(C.GetCurrencyListInfo(1).isHeaderExpanded)
+        C.ExpandCurrencyList(1, false)
+        TokenFrame:Update()
+        assert(TokenFrame.ScrollBox:GetDataProvider():GetSize() < initial)
+        assert(not C.GetCurrencyListInfo(1).isHeaderExpanded)
+        C.ExpandCurrencyList(1, true)
+        TokenFrame:Update()
+        assert(TokenFrame.ScrollBox:GetDataProvider():GetSize() == initial)
+        local function find(id)
+            for i=1,C.GetCurrencyListSize() do
+                if C.GetCurrencyListInfo(i).currencyID == id then return i end
+            end
+        end
+        for _, id in ipairs({2245, 3089, 1792}) do C.SetCurrencyBackpackByID(id, false) end
+        for _, id in ipairs({1602, 2806}) do
+            local index = assert(find(id))
+            assert(TokenFrame:SetTokenWatched(index, true))
+            assert(C.GetBackpackCurrencyInfo(1).currencyTypesID == id)
+            C.SetCurrencyBackpackByID(id, false)
+            assert(C.GetBackpackCurrencyInfo(1) == nil)
+            C.SetCurrencyUnused(index, true)
+            TokenFrame:Update()
+            local moved = assert(find(id))
+            assert(moved ~= index and C.GetCurrencyListInfo(moved).isTypeUnused)
+            assert(C.GetCurrencyListInfo(moved - 1).name == 'Unused')
+            assert(TokenFrame.ScrollBox:GetDataProvider():Find(moved).isTypeUnused)
+            C.SetCurrencyUnused(moved, false)
+            TokenFrame:Update()
+            assert(find(id) == index and not C.GetCurrencyListInfo(index).isTypeUnused)
+            assert(not TokenFrame.ScrollBox:GetDataProvider():Find(index).isTypeUnused)
+        end
+    "#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_currency_list_uses_original_character_panel() {
+    let env = load_forever_game_ui();
+    env.exec(FOREVER_CURRENCY_LIST).expect("selected Camelot currency list, watch and checkbox behavior");
+}
+
+#[cfg(feature = "client-wowforever")]
+const FOREVER_CURRENCY_ACCOUNT: &str = r#"
+        local C = C_CurrencyInfo
+        A_Admin.SetAccountCurrencyTransferEnabled(true)
+        TokenFrame:Update()
+        local baseCount = C.GetCurrencyListSize()
+        C.SetCurrencyFilter(Enum.CurrencyFilterType.DiscoveredAndAllAccountTransferable)
+        assert(C.GetCurrencyFilter() == Enum.CurrencyFilterType.DiscoveredAndAllAccountTransferable)
+        assert(C.DoesCurrentFilterRequireAccountCurrencyData())
+        C.RequestCurrencyDataForAccountCharacters()
+        assert(not C.IsAccountCharacterCurrencyDataReady())
+        TokenFrame:Update()
+        assert(TokenFrame.LoadingSpinner:IsShown() and not TokenFrame.ScrollBox:IsShown())
+        A_Admin.SetAccountCharacterCurrencyData(1792, {{characterGUID='Player-2-00000002', characterName='Source', fullCharacterName='Source-Realm', quantity=100}})
+        A_Admin.SetAccountCharacterCurrencyData(1560, {{characterGUID='Player-2-00000002', characterName='Source', fullCharacterName='Source-Realm', quantity=55}})
+        A_Admin.CompleteAccountCurrencyData()
+        assert(C.IsAccountCharacterCurrencyDataReady())
+        TokenFrame:Update()
+        assert(not TokenFrame.LoadingSpinner:IsShown() and TokenFrame.ScrollBox:IsShown())
+        assert(TokenFrame.ScrollBox:GetDataProvider():GetSize() == baseCount + 1)
+        assert(TokenFrame.ScrollBox:GetDataProvider():Find(baseCount + 1).currencyID == 1560)
+        C.SetCurrencyFilter(Enum.CurrencyFilterType.DiscoveredOnly)
+        assert(C.GetCurrencyListSize() == baseCount)
+        assert(not C.DoesCurrentFilterRequireAccountCurrencyData())
+        assert(C.GetCurrencyFilter() == Enum.CurrencyFilterType.DiscoveredOnly)
+        assert(C.IsAccountTransferableCurrency(1792))
+        assert(not C.IsAccountTransferableCurrency(999999))
+        A_Admin.SetCurrencyTransferRules(1792, {award_condition_met=true, quantity_cap_reached=false, weekly_cap_reached=false})
+        assert(C.CanTransferCurrency(1792))
+        A_Admin.SetCurrencyTransferInProgress(true)
+        assert(C.IsCurrencyTransferInProgress())
+        assert(not C.CanTransferCurrency(1792))
+        A_Admin.SetCurrencyTransferInProgress(false)
+        assert(not C.IsCurrencyTransferInProgress())
+        assert(C.CanTransferCurrency(1792))
+    "#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_currency_account_filters_and_transfer_state() {
+    let env = load_forever_game_ui();
+    env.exec(FOREVER_CURRENCY_ACCOUNT).expect("original Camelot currency filter waits for supplied response and transfer state");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_currency_container_alert_uses_amount_threshold() {
+    let env = load_forever_game_ui();
+    env.exec(r#"
+        local alert = CurrencyContainerUtil.GetCurrencyContainerInfoForAlert
+        local expected = C_CurrencyInfo.GetCurrencyContainerInfo(2003, 25)
+        assert(C_CurrencyInfo.IsCurrencyContainer(2003, 25))
+        local name, icon, amount, quality = alert(2003, 25, 'raw', 123, 7)
+        assert(name == expected.name and name ~= 'raw' and icon == expected.icon)
+        assert(amount == expected.displayAmount and quality == expected.quality)
+        assert(not C_CurrencyInfo.IsCurrencyContainer(2003, 24))
+        name, icon, amount, quality = alert(2003, 24, 'raw', 123, 7)
+        assert(name == 'raw' and icon == 123 and amount == 24 and quality == 7)
+        assert(not C_CurrencyInfo.IsCurrencyContainer(999999, 100))
+    "#).expect("selected CurrencyContainerUtil preserves the amount-dependent display branch");
+}
+
 #[cfg(feature = "client-retail")]
 #[test]
 fn currency_transfer_menu_clamps_to_account_source_quantity_and_cost() {

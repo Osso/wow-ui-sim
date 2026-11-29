@@ -5,3 +5,5 @@ Retail and PTR `C_CurrencyInfo.IsCurrencyContainer(currencyID, quantity)` return
 Rows come from the 70391 `CurrencyContainer.csv` export, SHA-256 `438d4627054979bfc6fcb81fac3d1673400a1752b6ee0ded6ae4ef91ead01dd0`. The CurrencyTypeID, MinAmount and MaxAmount column meanings are INFERRED; their equality to 70688 data is unknown. Regenerate with `python3 tools/gen_currency_containers.py <CurrencyContainer.csv> crates/sim-data/data/currency_containers.rs`. Two independent outputs had SHA-256 `bfbf15b656c14aac9bb4f0eda14632f3d7d98f232640f3266c1e50a63afc6236`.
 
 Native secret-policy installation and output secrecy remain unknown; this model does not claim secret parity.
+
+INFERRED best guess for Forever: its pinned `CurrencyInfoDocumentation.lua:442–455` declares the same arguments and boolean result. The original `Blizzard_FrameXMLUtil/CurrencyContainer.lua:11–17` uses the currency ID and reward quantity to choose the container-display branch, and the addon's TOC selects that file at line 29. Forever reuses the simulator scenario's generated ranges, not a verified 70707 native catalog.

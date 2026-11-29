@@ -7,6 +7,16 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(feature = "client-wowforever")]
+    let builder = builder
+        .set_function(
+            "CompleteAccountCurrencyData",
+            complete_account_currency_data,
+        )?
+        .set_function(
+            "SetCurrencyTransferInProgress",
+            set_currency_transfer_in_progress,
+        )?;
     builder
         .set_function(
             "SetAccountCharacterCurrencyData",
@@ -17,6 +27,72 @@ pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
             set_currency_transfer_enabled,
         )?
         .set_function("SetCurrencyTransferRules", set_currency_transfer_rules)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn set_currency_transfer_in_progress(state: &mut LuaState) -> LuaResult<u32> {
+    let active = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?.currency_transfer_in_progress = active;
+    Ok(0)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn complete_account_currency_data(state: &mut LuaState) -> LuaResult<u32> {
+    let rows = {
+        let sim = crate::lua_api::methods::borrow_state(state)?;
+        account_currency_rows(&sim)
+    };
+    borrow_state_mut(state)?
+        .currency_list
+        .complete_account_request(rows);
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+        state,
+        "ACCOUNT_CHARACTER_CURRENCY_DATA_RECEIVED",
+        &[],
+    )?;
+    Ok(0)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn account_currency_rows(
+    sim: &crate::lua_api::state::SimState,
+) -> Vec<crate::lua_api::globals::currency_data::CurrencyEntry> {
+    use crate::lua_api::globals::currency_data;
+    let mut ids: Vec<_> = sim
+        .currency_list
+        .account_currency_sources
+        .iter()
+        .filter(|(id, sources)| {
+            currency_data::get_currency_by_id(**id).is_none()
+                && sim.currency_info.contains_key(*id)
+                && sources.iter().any(|source| source.quantity > 0)
+                && sim_data::currency_transfer::get(**id).is_some_and(|(_, _, rate)| rate > 0.0)
+        })
+        .map(|(&id, _)| id)
+        .collect();
+    ids.sort_unstable();
+    ids.into_iter()
+        .map(|id| account_currency_row(&sim.currency_info[&id]))
+        .collect()
+}
+
+#[cfg(feature = "client-wowforever")]
+fn account_currency_row(
+    info: &crate::lua_api::state::CurrencyInfo,
+) -> crate::lua_api::globals::currency_data::CurrencyEntry {
+    crate::lua_api::globals::currency_data::CurrencyEntry {
+        currency_id: info.currency_id,
+        name: "",
+        quantity: info.quantity,
+        max_quantity: info.max_quantity,
+        icon_file_id: info.icon_file_id,
+        quality: info.quality,
+        is_header: false,
+        is_header_expanded: false,
+        depth: 0,
+        is_discovered: info.quantity > 0,
+        is_show_in_backpack: info.is_show_in_backpack,
+    }
 }
 
 fn set_account_character_currency_data(state: &mut LuaState) -> LuaResult<u32> {
