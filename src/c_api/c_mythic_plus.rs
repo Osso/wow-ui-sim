@@ -100,21 +100,26 @@ pub(crate) fn register_mythic_plus_surface(state: &mut LuaState) -> LuaResult<()
         )?;
     }
     if uses_display_seasons() {
-        let seasons = ensure_namespace(state, "C_SeasonInfo")?;
+        register_season_surface(state)?;
+    }
+    Ok(())
+}
+
+fn register_season_surface(state: &mut LuaState) -> LuaResult<()> {
+    let seasons = ensure_namespace(state, "C_SeasonInfo")?;
+    table_set_rust_fn_static(
+        state,
+        seasons,
+        "GetCurrentDisplaySeasonID",
+        get_current_display_season_id,
+    )?;
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
         table_set_rust_fn_static(
             state,
             seasons,
-            "GetCurrentDisplaySeasonID",
-            get_current_display_season_id,
+            "GetTimeUntilCurrentPVPSeasonEnd",
+            pvp_season_remaining,
         )?;
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-            table_set_rust_fn_static(
-                state,
-                seasons,
-                "GetTimeUntilCurrentPVPSeasonEnd",
-                pvp_season_remaining,
-            )?;
-        }
     }
     Ok(())
 }

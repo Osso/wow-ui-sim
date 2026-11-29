@@ -870,15 +870,9 @@ const SETTINGS_PRESET_HEADER: &str = r#"
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_transmogrifier_custom_set_button_uses_actor_preview() {
-    use wow_ui_sim::lua_api::state::TransmogAppearance;
     let env = load_forever_game_ui();
-    let mut host = env.state().borrow_mut();
-    host.world.transmog_appearances.push(TransmogAppearance {
-        source_id: 99123, visual_id: 99124, category_id: 1, item_id: 221125,
-        is_collected: true, source_type: 1, item_mod_id: 0,
-    });
-    host.transmog_collectable_sources.insert(99123, true);
-    drop(host);
+    env.exec("A_Admin.AddTransmogAppearance(99123, 1, 221125)").unwrap();
+    env.state().borrow_mut().transmog_collectable_sources.insert(99123, true);
     crate::common::panel_fixtures::clear_recorded_lua_errors(&env);
     env.exec(TRANSMOG_PREVIEW_SCENARIO).unwrap();
     assert!(env.state().borrow().lua_errors.is_empty(), "{:?}", env.state().borrow().lua_errors);
