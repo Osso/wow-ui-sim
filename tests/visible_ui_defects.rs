@@ -143,6 +143,25 @@ fn heirloom_class_filter_selects_visible_items() {
 }
 
 #[cfg(feature = "client-retail")]
+#[test]
+fn heirloom_default_catalog_filters_real_weapon_and_armor_rows() {
+    with_blizzard_addon_startup_shape(&["Blizzard_Collections"], &[], |env, _| {
+        env.exec(r#"
+            ToggleCollectionsJournal(COLLECTIONS_JOURNAL_TAB_INDEX_HEIRLOOMS)
+            for _, case in ipairs({{2,'Polished Helm of Valor','Balanced Heartseeker'}, {4,'Balanced Heartseeker','Polished Helm of Valor'}}) do
+                HeirloomsJournal:SetClassAndSpecFilters(case[1], 0)
+                local names = {}
+                for _, row in ipairs(HeirloomsJournal.heirloomEntryFrames) do
+                    if row:IsVisible() then names[row.name:GetText()] = true end
+                end
+                assert(names[case[2]], 'missing eligible heirloom '..case[2])
+                assert(not names[case[3]], 'ineligible heirloom '..case[3])
+            end
+        "#).unwrap();
+    });
+}
+
+#[cfg(feature = "client-retail")]
 fn supply_dungeon_reward(env: &WowLuaEnv, reward_id: u32, quantity: i32) {
     use wow_ui_sim::lua_api::state::{LfgTooltipReward, LfgTooltipRewardGroup};
     let mut sim = env.state().borrow_mut();

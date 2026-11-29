@@ -18,7 +18,7 @@ fn test_heirloom_get_heirloom_info_known_item() {
             local name, equipLoc, isPvP, texture, upgradeLevel, source,
                   searchFiltered, effectiveLevel, minLevel, maxLevel
                   = C_Heirloom.GetHeirloomInfo(122245)
-            if name ~= "Burnished Helm of Might" then return "name=" .. tostring(name) end
+            if name ~= "Polished Helm of Valor" then return "name=" .. tostring(name) end
             if equipLoc ~= "INVTYPE_HEAD" then return "loc=" .. tostring(equipLoc) end
             if isPvP then return "isPvP" end
             if upgradeLevel ~= 6 then return "upgrade=" .. tostring(upgradeLevel) end
@@ -72,7 +72,7 @@ fn test_heirloom_get_item_id_from_displayed_index() {
     let id: i32 = env
         .eval("return C_Heirloom.GetHeirloomItemIDFromDisplayedIndex(1)")
         .unwrap();
-    assert_eq!(id, 122245, "first heirloom is Burnished Helm of Might");
+    assert_eq!(id, 122245, "first heirloom is Polished Helm of Valor");
     let zero: i32 = env
         .eval("return C_Heirloom.GetHeirloomItemIDFromDisplayedIndex(99)")
         .unwrap();
@@ -92,7 +92,7 @@ fn test_heirloom_player_has_heirloom_collected() {
     let has: bool = env
         .eval("return C_Heirloom.PlayerHasHeirloom(122245)")
         .unwrap();
-    assert!(has, "Burnished Helm should be collected by default");
+    assert!(has, "Polished Helm should be collected by default");
 }
 
 #[test]
@@ -110,7 +110,7 @@ fn test_heirloom_get_heirloom_link_known() {
     let link: String = env
         .eval("return C_Heirloom.GetHeirloomLink(122245)")
         .unwrap();
-    assert!(link.contains("Burnished Helm of Might"));
+    assert!(link.contains("Polished Helm of Valor"));
     assert!(link.contains("|Hitem:122245"));
 }
 
