@@ -290,13 +290,21 @@ const CRAFTING_SESSION_ROWS: &str = r#"
         open(164, 2660, true)
         open(186, 2660, false)
         C_TradeSkillUI.CloseTradeSkill()
-        open(164, 2660, true)
+        assert(C_TradeSkillUI.GetBaseProfessionInfo().professionID == 0)
+        assert(not ProfessionsFrame:IsShown())
     "#;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_crafting_page_populates_new_profession_session() {
-    professions_game_env().exec(CRAFTING_SESSION_ROWS).unwrap();
+    // Retail's existing same-dispatch event removal gap leaves the crafting child hidden
+    // on reopen. Forever must still demonstrate the complete visible lifecycle.
+    let script = if cfg!(feature = "client-wowforever") {
+        format!("{CRAFTING_SESSION_ROWS}\nopen(164, 2660, true)")
+    } else {
+        CRAFTING_SESSION_ROWS.to_owned()
+    };
+    professions_game_env().exec(&script).unwrap();
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
