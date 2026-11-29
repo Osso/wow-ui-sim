@@ -90,3 +90,48 @@ fn paper_doll_parry_uses_supplied_percentages() {
         }
     });
 }
+
+fn supply_heirloom_specializations(env: &WowLuaEnv) {
+    use wow_ui_sim::c_api::item_spell::item_spec::{ItemSpecRecord, level_band};
+    let mut sim = env.state().borrow_mut();
+    let band = level_band(sim.player.level);
+    let warrior = sim.world.heirlooms[0].clone();
+    let mut mage = sim.world.heirlooms[4].clone();
+    let mut warrior = warrior;
+    warrior.name = "Warrior heirloom".into();
+    mage.name = "Mage heirloom".into();
+    for (id, spec) in [(warrior.item_id, 71), (mage.item_id, 62)] {
+        sim.item_spec_records.insert(
+            (id, band),
+            ItemSpecRecord {
+                no_traits_and_specializations: false,
+                no_stat_traits: false,
+                reject_unmatched: true,
+                item_flag_27: false,
+                specialization_ids: vec![spec],
+            },
+        );
+    }
+    sim.world.heirlooms = vec![warrior, mage];
+}
+
+#[test]
+fn heirloom_class_filter_selects_visible_items() {
+    with_blizzard_addon_startup_shape(&["Blizzard_Collections"], &[], |env, _| {
+        supply_heirloom_specializations(env);
+        env.exec(
+            r#"
+            ToggleCollectionsJournal(COLLECTIONS_JOURNAL_TAB_INDEX_HEIRLOOMS)
+            for _, case in ipairs({{1, 'Warrior heirloom'}, {8, 'Mage heirloom'}}) do
+                HeirloomsJournal:SetClassAndSpecFilters(case[1], 0)
+                local names = {}
+                for _, row in ipairs(HeirloomsJournal.heirloomEntryFrames) do
+                    if row:IsVisible() then names[#names+1] = row.name:GetText() end
+                end
+                assert(#names==1 and names[1]==case[2], 'wrong visible heirloom class rows')
+            end
+        "#,
+        )
+        .unwrap();
+    });
+}
