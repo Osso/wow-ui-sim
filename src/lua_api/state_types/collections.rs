@@ -518,6 +518,8 @@ pub struct TransmogAppearance {
     pub source_type: i32,
     /// Item modification ID (difficulty variant: Normal=0, Heroic=1, Mythic=3, etc.)
     pub item_mod_id: i32,
+    /// Inventory type from the supplied item record, when available.
+    pub inventory_type: Option<i32>,
 }
 
 /// The player's own Group Finder listing, set by `C_LFGList.CreateListing` /

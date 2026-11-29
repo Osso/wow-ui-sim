@@ -494,6 +494,7 @@ fn transmog_appearance_from_seed(
         is_collected: seed.is_collected,
         source_type: seed.source_type,
         item_mod_id: 0,
+        inventory_type: None,
     }
 }
 

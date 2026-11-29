@@ -5,7 +5,9 @@
 
 mod base_filters;
 mod catalog;
-pub use catalog::{TransmogSetInfo, TransmogSetPrimaryAppearanceInfo, TransmogSets};
+pub use catalog::{
+    TransmogSetInfo, TransmogSetItemInfo, TransmogSetPrimaryAppearanceInfo, TransmogSets,
+};
 
 use crate::lua_bridge::TableBuilder;
 

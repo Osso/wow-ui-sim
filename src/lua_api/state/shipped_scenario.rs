@@ -6,6 +6,9 @@ use crate::c_api::bag_info::BagInfo;
 use crate::c_api::reputation_model::ReputationFaction;
 use crate::lua_api::state_types::{MailAttachment, MailMessage};
 
+#[cfg(feature = "client-retail")]
+mod wardrobe;
+
 impl SimState {
     /// Populate the interactive/default CLI game scenario before addon startup.
     pub fn populate_shipped_scenario(&mut self) {
@@ -25,6 +28,7 @@ impl SimState {
             self.seed_scenario_raid_finder();
             self.seed_scenario_vault();
             self.seed_scenario_mythic_plus();
+            self.seed_scenario_wardrobe();
         }
         #[cfg(feature = "client-wowforever")]
         self.seed_forever_character();

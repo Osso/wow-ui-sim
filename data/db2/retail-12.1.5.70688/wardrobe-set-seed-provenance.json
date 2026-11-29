@@ -1,0 +1,1531 @@
+{
+  "build": "12.1.5.70688",
+  "source": "Wago DB2 CSV (HTTP 200)",
+  "urls": {
+    "TransmogSet": "https://wago.tools/db2/TransmogSet/csv?build=12.1.5.70688",
+    "TransmogSetItem": "https://wago.tools/db2/TransmogSetItem/csv?build=12.1.5.70688",
+    "ItemModifiedAppearance": "https://wago.tools/db2/ItemModifiedAppearance/csv?build=12.1.5.70688",
+    "Item": "https://wago.tools/db2/Item/csv?build=12.1.5.70688",
+    "ItemNameDescription": "https://wago.tools/db2/ItemNameDescription/csv?build=12.1.5.70688"
+  },
+  "sha256": {
+    "TransmogSet": "f553b9e48ba140468b3cd1926cae570d3c263f7fbed12b8538283bcb3e8cdb59",
+    "TransmogSetItem": "03f81c1fcc13e3f38fe9680f10b20129aec56765984e6850f2618594293343a9",
+    "ItemModifiedAppearance": "5f9227e5a57fd6c4fe70e4684e4dda4222459a5b4754b6294828210b1d46b7d8",
+    "Item": "4cb312235df8b53035f70aeee51aa467e0a5894a68c15e3f7e5bf7bd5409672e",
+    "ItemNameDescription": "82a51e80104117cd3e3c18b5530b30bd4c11dfb1300624f3627fb7a621f3b2ee"
+  },
+  "selected_rows": {
+    "TransmogSet": [
+      {
+        "Name_lang": "Entombed Seraph's Radiance",
+        "ID": "3745",
+        "ClassMask": "2",
+        "TrackingQuestID": "0",
+        "Flags": "512",
+        "TransmogSetGroupID": "273",
+        "ItemNameDescriptionID": "2015",
+        "ParentTransmogSetID": "3747",
+        "CompleteWorldStateID": "1",
+        "ExpansionID": "10",
+        "PatchIntroduced": "110000",
+        "UiOrder": "110002",
+        "ConditionID": "0"
+      },
+      {
+        "Name_lang": "Entombed Seraph's Radiance",
+        "ID": "3747",
+        "ClassMask": "2",
+        "TrackingQuestID": "0",
+        "Flags": "512",
+        "TransmogSetGroupID": "273",
+        "ItemNameDescriptionID": "13193",
+        "ParentTransmogSetID": "0",
+        "CompleteWorldStateID": "1",
+        "ExpansionID": "10",
+        "PatchIntroduced": "110000",
+        "UiOrder": "110001",
+        "ConditionID": "0"
+      },
+      {
+        "Name_lang": "Luminant Verdict's Vestments",
+        "ID": "5445",
+        "ClassMask": "2",
+        "TrackingQuestID": "0",
+        "Flags": "512",
+        "TransmogSetGroupID": "372",
+        "ItemNameDescriptionID": "1641",
+        "ParentTransmogSetID": "5446",
+        "CompleteWorldStateID": "1",
+        "ExpansionID": "11",
+        "PatchIntroduced": "120000",
+        "UiOrder": "7000",
+        "ConditionID": "0"
+      },
+      {
+        "Name_lang": "Luminant Verdict's Vestments",
+        "ID": "5446",
+        "ClassMask": "2",
+        "TrackingQuestID": "0",
+        "Flags": "512",
+        "TransmogSetGroupID": "372",
+        "ItemNameDescriptionID": "13193",
+        "ParentTransmogSetID": "0",
+        "CompleteWorldStateID": "1",
+        "ExpansionID": "11",
+        "PatchIntroduced": "120000",
+        "UiOrder": "7001",
+        "ConditionID": "0"
+      }
+    ],
+    "TransmogSetItem": [
+      {
+        "ID": "68149",
+        "TransmogSetID": "3747",
+        "ItemModifiedAppearanceID": "194503",
+        "Flags": "1"
+      },
+      {
+        "ID": "68150",
+        "TransmogSetID": "3747",
+        "ItemModifiedAppearanceID": "194811",
+        "Flags": "0"
+      },
+      {
+        "ID": "68151",
+        "TransmogSetID": "3747",
+        "ItemModifiedAppearanceID": "194501",
+        "Flags": "1"
+      },
+      {
+        "ID": "68152",
+        "TransmogSetID": "3747",
+        "ItemModifiedAppearanceID": "194506",
+        "Flags": "1"
+      },
+      {
+        "ID": "68153",
+        "TransmogSetID": "3747",
+        "ItemModifiedAppearanceID": "194500",
+        "Flags": "1"
+      },
+      {
+        "ID": "68154",
+        "TransmogSetID": "3747",
+        "ItemModifiedAppearanceID": "222781",
+        "Flags": "0"
+      },
+      {
+        "ID": "68155",
+        "TransmogSetID": "3747",
+        "ItemModifiedAppearanceID": "194502",
+        "Flags": "1"
+      },
+      {
+        "ID": "68156",
+        "TransmogSetID": "3747",
+        "ItemModifiedAppearanceID": "194791",
+        "Flags": "0"
+      },
+      {
+        "ID": "68157",
+        "TransmogSetID": "3747",
+        "ItemModifiedAppearanceID": "194505",
+        "Flags": "1"
+      },
+      {
+        "ID": "68158",
+        "TransmogSetID": "3747",
+        "ItemModifiedAppearanceID": "194875",
+        "Flags": "0"
+      },
+      {
+        "ID": "68159",
+        "TransmogSetID": "3747",
+        "ItemModifiedAppearanceID": "194499",
+        "Flags": "1"
+      },
+      {
+        "ID": "68160",
+        "TransmogSetID": "3747",
+        "ItemModifiedAppearanceID": "221140",
+        "Flags": "0"
+      },
+      {
+        "ID": "68161",
+        "TransmogSetID": "3747",
+        "ItemModifiedAppearanceID": "194504",
+        "Flags": "1"
+      },
+      {
+        "ID": "68162",
+        "TransmogSetID": "3747",
+        "ItemModifiedAppearanceID": "194498",
+        "Flags": "1"
+      },
+      {
+        "ID": "68180",
+        "TransmogSetID": "3745",
+        "ItemModifiedAppearanceID": "222658",
+        "Flags": "1"
+      },
+      {
+        "ID": "68181",
+        "TransmogSetID": "3745",
+        "ItemModifiedAppearanceID": "194813",
+        "Flags": "0"
+      },
+      {
+        "ID": "68182",
+        "TransmogSetID": "3745",
+        "ItemModifiedAppearanceID": "222644",
+        "Flags": "1"
+      },
+      {
+        "ID": "68183",
+        "TransmogSetID": "3745",
+        "ItemModifiedAppearanceID": "222679",
+        "Flags": "1"
+      },
+      {
+        "ID": "68184",
+        "TransmogSetID": "3745",
+        "ItemModifiedAppearanceID": "222637",
+        "Flags": "1"
+      },
+      {
+        "ID": "68185",
+        "TransmogSetID": "3745",
+        "ItemModifiedAppearanceID": "222651",
+        "Flags": "1"
+      },
+      {
+        "ID": "68186",
+        "TransmogSetID": "3745",
+        "ItemModifiedAppearanceID": "194793",
+        "Flags": "0"
+      },
+      {
+        "ID": "68187",
+        "TransmogSetID": "3745",
+        "ItemModifiedAppearanceID": "222672",
+        "Flags": "1"
+      },
+      {
+        "ID": "68188",
+        "TransmogSetID": "3745",
+        "ItemModifiedAppearanceID": "194877",
+        "Flags": "0"
+      },
+      {
+        "ID": "68189",
+        "TransmogSetID": "3745",
+        "ItemModifiedAppearanceID": "222630",
+        "Flags": "1"
+      },
+      {
+        "ID": "68190",
+        "TransmogSetID": "3745",
+        "ItemModifiedAppearanceID": "221142",
+        "Flags": "0"
+      },
+      {
+        "ID": "68191",
+        "TransmogSetID": "3745",
+        "ItemModifiedAppearanceID": "222665",
+        "Flags": "1"
+      },
+      {
+        "ID": "68192",
+        "TransmogSetID": "3745",
+        "ItemModifiedAppearanceID": "222623",
+        "Flags": "1"
+      },
+      {
+        "ID": "102798",
+        "TransmogSetID": "5446",
+        "ItemModifiedAppearanceID": "296546",
+        "Flags": "1"
+      },
+      {
+        "ID": "102799",
+        "TransmogSetID": "5446",
+        "ItemModifiedAppearanceID": "296088",
+        "Flags": "0"
+      },
+      {
+        "ID": "102800",
+        "TransmogSetID": "5446",
+        "ItemModifiedAppearanceID": "296522",
+        "Flags": "1"
+      },
+      {
+        "ID": "102801",
+        "TransmogSetID": "5446",
+        "ItemModifiedAppearanceID": "296072",
+        "Flags": "0"
+      },
+      {
+        "ID": "102802",
+        "TransmogSetID": "5446",
+        "ItemModifiedAppearanceID": "296582",
+        "Flags": "1"
+      },
+      {
+        "ID": "102803",
+        "TransmogSetID": "5446",
+        "ItemModifiedAppearanceID": "296510",
+        "Flags": "1"
+      },
+      {
+        "ID": "102804",
+        "TransmogSetID": "5446",
+        "ItemModifiedAppearanceID": "296080",
+        "Flags": "0"
+      },
+      {
+        "ID": "102805",
+        "TransmogSetID": "5446",
+        "ItemModifiedAppearanceID": "296534",
+        "Flags": "1"
+      },
+      {
+        "ID": "102806",
+        "TransmogSetID": "5446",
+        "ItemModifiedAppearanceID": "296164",
+        "Flags": "0"
+      },
+      {
+        "ID": "102807",
+        "TransmogSetID": "5446",
+        "ItemModifiedAppearanceID": "296570",
+        "Flags": "1"
+      },
+      {
+        "ID": "102808",
+        "TransmogSetID": "5446",
+        "ItemModifiedAppearanceID": "296498",
+        "Flags": "1"
+      },
+      {
+        "ID": "102809",
+        "TransmogSetID": "5446",
+        "ItemModifiedAppearanceID": "296064",
+        "Flags": "0"
+      },
+      {
+        "ID": "102810",
+        "TransmogSetID": "5446",
+        "ItemModifiedAppearanceID": "296558",
+        "Flags": "1"
+      },
+      {
+        "ID": "102811",
+        "TransmogSetID": "5446",
+        "ItemModifiedAppearanceID": "296486",
+        "Flags": "1"
+      },
+      {
+        "ID": "102812",
+        "TransmogSetID": "5445",
+        "ItemModifiedAppearanceID": "296551",
+        "Flags": "1"
+      },
+      {
+        "ID": "102813",
+        "TransmogSetID": "5445",
+        "ItemModifiedAppearanceID": "296089",
+        "Flags": "0"
+      },
+      {
+        "ID": "102814",
+        "TransmogSetID": "5445",
+        "ItemModifiedAppearanceID": "296527",
+        "Flags": "1"
+      },
+      {
+        "ID": "102815",
+        "TransmogSetID": "5445",
+        "ItemModifiedAppearanceID": "296073",
+        "Flags": "0"
+      },
+      {
+        "ID": "102816",
+        "TransmogSetID": "5445",
+        "ItemModifiedAppearanceID": "296587",
+        "Flags": "1"
+      },
+      {
+        "ID": "102817",
+        "TransmogSetID": "5445",
+        "ItemModifiedAppearanceID": "296515",
+        "Flags": "1"
+      },
+      {
+        "ID": "102818",
+        "TransmogSetID": "5445",
+        "ItemModifiedAppearanceID": "296081",
+        "Flags": "0"
+      },
+      {
+        "ID": "102819",
+        "TransmogSetID": "5445",
+        "ItemModifiedAppearanceID": "296539",
+        "Flags": "1"
+      },
+      {
+        "ID": "102820",
+        "TransmogSetID": "5445",
+        "ItemModifiedAppearanceID": "296165",
+        "Flags": "0"
+      },
+      {
+        "ID": "102821",
+        "TransmogSetID": "5445",
+        "ItemModifiedAppearanceID": "296575",
+        "Flags": "1"
+      },
+      {
+        "ID": "102822",
+        "TransmogSetID": "5445",
+        "ItemModifiedAppearanceID": "296503",
+        "Flags": "1"
+      },
+      {
+        "ID": "102823",
+        "TransmogSetID": "5445",
+        "ItemModifiedAppearanceID": "296065",
+        "Flags": "0"
+      },
+      {
+        "ID": "102824",
+        "TransmogSetID": "5445",
+        "ItemModifiedAppearanceID": "296563",
+        "Flags": "1"
+      },
+      {
+        "ID": "102825",
+        "TransmogSetID": "5445",
+        "ItemModifiedAppearanceID": "296491",
+        "Flags": "1"
+      },
+      {
+        "ID": "105493",
+        "TransmogSetID": "5446",
+        "ItemModifiedAppearanceID": "304550",
+        "Flags": "0"
+      },
+      {
+        "ID": "105494",
+        "TransmogSetID": "5445",
+        "ItemModifiedAppearanceID": "304551",
+        "Flags": "0"
+      },
+      {
+        "ID": "108447",
+        "TransmogSetID": "5446",
+        "ItemModifiedAppearanceID": "296180",
+        "Flags": "0"
+      },
+      {
+        "ID": "108448",
+        "TransmogSetID": "5445",
+        "ItemModifiedAppearanceID": "296181",
+        "Flags": "0"
+      }
+    ],
+    "ItemModifiedAppearance": [
+      {
+        "ID": "194498",
+        "ItemID": "211988",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "92035",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "194499",
+        "ItemID": "211989",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "92033",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "194500",
+        "ItemID": "211990",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "92030",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "194501",
+        "ItemID": "211991",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "92028",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "194502",
+        "ItemID": "211992",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "92031",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "194503",
+        "ItemID": "211993",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "92027",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "194504",
+        "ItemID": "211994",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "92034",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "194505",
+        "ItemID": "211995",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "92032",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "194506",
+        "ItemID": "211996",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "92029",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "194791",
+        "ItemID": "212422",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "92031",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "194793",
+        "ItemID": "212422",
+        "ItemAppearanceModifierID": "1",
+        "ItemAppearanceID": "92064",
+        "OrderIndex": "2",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "194811",
+        "ItemID": "212427",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "92027",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "194813",
+        "ItemID": "212427",
+        "ItemAppearanceModifierID": "1",
+        "ItemAppearanceID": "92060",
+        "OrderIndex": "2",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "194875",
+        "ItemID": "212443",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "92032",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "194877",
+        "ItemID": "212443",
+        "ItemAppearanceModifierID": "1",
+        "ItemAppearanceID": "92065",
+        "OrderIndex": "2",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "221140",
+        "ItemID": "225587",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "92033",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "221142",
+        "ItemID": "225587",
+        "ItemAppearanceModifierID": "1",
+        "ItemAppearanceID": "92066",
+        "OrderIndex": "2",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "222623",
+        "ItemID": "211988",
+        "ItemAppearanceModifierID": "1",
+        "ItemAppearanceID": "92068",
+        "OrderIndex": "6",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "222630",
+        "ItemID": "211989",
+        "ItemAppearanceModifierID": "1",
+        "ItemAppearanceID": "92066",
+        "OrderIndex": "6",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "222637",
+        "ItemID": "211990",
+        "ItemAppearanceModifierID": "1",
+        "ItemAppearanceID": "92063",
+        "OrderIndex": "6",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "222644",
+        "ItemID": "211991",
+        "ItemAppearanceModifierID": "1",
+        "ItemAppearanceID": "92061",
+        "OrderIndex": "6",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "222651",
+        "ItemID": "211992",
+        "ItemAppearanceModifierID": "1",
+        "ItemAppearanceID": "92064",
+        "OrderIndex": "6",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "222658",
+        "ItemID": "211993",
+        "ItemAppearanceModifierID": "1",
+        "ItemAppearanceID": "92060",
+        "OrderIndex": "6",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "222665",
+        "ItemID": "211994",
+        "ItemAppearanceModifierID": "1",
+        "ItemAppearanceID": "92067",
+        "OrderIndex": "6",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "222672",
+        "ItemID": "211995",
+        "ItemAppearanceModifierID": "1",
+        "ItemAppearanceID": "92065",
+        "OrderIndex": "6",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "222679",
+        "ItemID": "211996",
+        "ItemAppearanceModifierID": "1",
+        "ItemAppearanceID": "92062",
+        "OrderIndex": "6",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "222781",
+        "ItemID": "225746",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "92030",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296064",
+        "ItemID": "249307",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "127388",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296065",
+        "ItemID": "249307",
+        "ItemAppearanceModifierID": "4",
+        "ItemAppearanceID": "127399",
+        "OrderIndex": "1",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296072",
+        "ItemID": "249309",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "127383",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296073",
+        "ItemID": "249309",
+        "ItemAppearanceModifierID": "4",
+        "ItemAppearanceID": "127394",
+        "OrderIndex": "1",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296080",
+        "ItemID": "249311",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "127385",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296081",
+        "ItemID": "249311",
+        "ItemAppearanceModifierID": "4",
+        "ItemAppearanceID": "127396",
+        "OrderIndex": "1",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296088",
+        "ItemID": "249313",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "127382",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296089",
+        "ItemID": "249313",
+        "ItemAppearanceModifierID": "4",
+        "ItemAppearanceID": "127393",
+        "OrderIndex": "1",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296164",
+        "ItemID": "249332",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "127386",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296165",
+        "ItemID": "249332",
+        "ItemAppearanceModifierID": "4",
+        "ItemAppearanceID": "127397",
+        "OrderIndex": "1",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296180",
+        "ItemID": "249370",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "127389",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296181",
+        "ItemID": "249370",
+        "ItemAppearanceModifierID": "4",
+        "ItemAppearanceID": "127400",
+        "OrderIndex": "1",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296486",
+        "ItemID": "249956",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "127389",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296491",
+        "ItemID": "249956",
+        "ItemAppearanceModifierID": "4",
+        "ItemAppearanceID": "127400",
+        "OrderIndex": "1",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296498",
+        "ItemID": "249957",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "127387",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296503",
+        "ItemID": "249957",
+        "ItemAppearanceModifierID": "4",
+        "ItemAppearanceID": "127398",
+        "OrderIndex": "1",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296510",
+        "ItemID": "249958",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "127384",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296515",
+        "ItemID": "249958",
+        "ItemAppearanceModifierID": "4",
+        "ItemAppearanceID": "127395",
+        "OrderIndex": "1",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296522",
+        "ItemID": "249959",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "127382",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296527",
+        "ItemID": "249959",
+        "ItemAppearanceModifierID": "4",
+        "ItemAppearanceID": "127393",
+        "OrderIndex": "1",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296534",
+        "ItemID": "249960",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "127385",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296539",
+        "ItemID": "249960",
+        "ItemAppearanceModifierID": "4",
+        "ItemAppearanceID": "127396",
+        "OrderIndex": "1",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296546",
+        "ItemID": "249961",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "127381",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296551",
+        "ItemID": "249961",
+        "ItemAppearanceModifierID": "4",
+        "ItemAppearanceID": "127392",
+        "OrderIndex": "1",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296558",
+        "ItemID": "249962",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "127388",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296563",
+        "ItemID": "249962",
+        "ItemAppearanceModifierID": "4",
+        "ItemAppearanceID": "127399",
+        "OrderIndex": "1",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296570",
+        "ItemID": "249963",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "127386",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296575",
+        "ItemID": "249963",
+        "ItemAppearanceModifierID": "4",
+        "ItemAppearanceID": "127397",
+        "OrderIndex": "1",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296582",
+        "ItemID": "249964",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "127383",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "296587",
+        "ItemID": "249964",
+        "ItemAppearanceModifierID": "4",
+        "ItemAppearanceID": "127394",
+        "OrderIndex": "1",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "304550",
+        "ItemID": "268289",
+        "ItemAppearanceModifierID": "0",
+        "ItemAppearanceID": "127384",
+        "OrderIndex": "0",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      },
+      {
+        "ID": "304551",
+        "ItemID": "268289",
+        "ItemAppearanceModifierID": "4",
+        "ItemAppearanceID": "127395",
+        "OrderIndex": "1",
+        "TransmogSourceTypeEnum": "1",
+        "Flags": "0"
+      }
+    ],
+    "Item": [
+      {
+        "ID": "211996",
+        "ClassID": "4",
+        "SubclassID": "4",
+        "Material": "6",
+        "InventoryType": "5",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "11",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "0",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      },
+      {
+        "ID": "249309",
+        "ClassID": "4",
+        "SubclassID": "4",
+        "Material": "6",
+        "InventoryType": "5",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "11",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "0",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      },
+      {
+        "ID": "249964",
+        "ClassID": "4",
+        "SubclassID": "4",
+        "Material": "6",
+        "InventoryType": "5",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "11",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "0",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      },
+      {
+        "ID": "211991",
+        "ClassID": "4",
+        "SubclassID": "4",
+        "Material": "6",
+        "InventoryType": "3",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "11",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "0",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      },
+      {
+        "ID": "249313",
+        "ClassID": "4",
+        "SubclassID": "4",
+        "Material": "6",
+        "InventoryType": "3",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "11",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "0",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      },
+      {
+        "ID": "249959",
+        "ClassID": "4",
+        "SubclassID": "4",
+        "Material": "6",
+        "InventoryType": "3",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "11",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "0",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      },
+      {
+        "ID": "211992",
+        "ClassID": "4",
+        "SubclassID": "4",
+        "Material": "6",
+        "InventoryType": "7",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "11",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "0",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      },
+      {
+        "ID": "212422",
+        "ClassID": "4",
+        "SubclassID": "4",
+        "Material": "6",
+        "InventoryType": "7",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "11",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "0",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      },
+      {
+        "ID": "249311",
+        "ClassID": "4",
+        "SubclassID": "4",
+        "Material": "6",
+        "InventoryType": "7",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "11",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "0",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      },
+      {
+        "ID": "249960",
+        "ClassID": "4",
+        "SubclassID": "4",
+        "Material": "6",
+        "InventoryType": "7",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "11",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "0",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      },
+      {
+        "ID": "211994",
+        "ClassID": "4",
+        "SubclassID": "4",
+        "Material": "6",
+        "InventoryType": "10",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "11",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "0",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      },
+      {
+        "ID": "249307",
+        "ClassID": "4",
+        "SubclassID": "4",
+        "Material": "6",
+        "InventoryType": "10",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "11",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "0",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      },
+      {
+        "ID": "249962",
+        "ClassID": "4",
+        "SubclassID": "4",
+        "Material": "6",
+        "InventoryType": "10",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "11",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "0",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      },
+      {
+        "ID": "211993",
+        "ClassID": "4",
+        "SubclassID": "4",
+        "Material": "6",
+        "InventoryType": "1",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "11",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "0",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      },
+      {
+        "ID": "212427",
+        "ClassID": "4",
+        "SubclassID": "4",
+        "Material": "6",
+        "InventoryType": "1",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "11",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "0",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      },
+      {
+        "ID": "249961",
+        "ClassID": "4",
+        "SubclassID": "4",
+        "Material": "6",
+        "InventoryType": "1",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "11",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "0",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      },
+      {
+        "ID": "211988",
+        "ClassID": "4",
+        "SubclassID": "1",
+        "Material": "7",
+        "InventoryType": "16",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "7",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "0",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      },
+      {
+        "ID": "249370",
+        "ClassID": "4",
+        "SubclassID": "1",
+        "Material": "7",
+        "InventoryType": "16",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "7",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "0",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      },
+      {
+        "ID": "249956",
+        "ClassID": "4",
+        "SubclassID": "1",
+        "Material": "7",
+        "InventoryType": "16",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "7",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "0",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      },
+      {
+        "ID": "211989",
+        "ClassID": "4",
+        "SubclassID": "4",
+        "Material": "6",
+        "InventoryType": "9",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "11",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "0",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      },
+      {
+        "ID": "225587",
+        "ClassID": "4",
+        "SubclassID": "4",
+        "Material": "6",
+        "InventoryType": "9",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "11",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "0",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      },
+      {
+        "ID": "249957",
+        "ClassID": "4",
+        "SubclassID": "4",
+        "Material": "6",
+        "InventoryType": "9",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "11",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "0",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      },
+      {
+        "ID": "211990",
+        "ClassID": "4",
+        "SubclassID": "4",
+        "Material": "6",
+        "InventoryType": "6",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "11",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "0",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      },
+      {
+        "ID": "225746",
+        "ClassID": "4",
+        "SubclassID": "4",
+        "Material": "6",
+        "InventoryType": "6",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "11",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "0",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      },
+      {
+        "ID": "249958",
+        "ClassID": "4",
+        "SubclassID": "4",
+        "Material": "6",
+        "InventoryType": "6",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "11",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "0",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      },
+      {
+        "ID": "211995",
+        "ClassID": "4",
+        "SubclassID": "4",
+        "Material": "6",
+        "InventoryType": "8",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "11",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "0",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      },
+      {
+        "ID": "212443",
+        "ClassID": "4",
+        "SubclassID": "4",
+        "Material": "6",
+        "InventoryType": "8",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "11",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "0",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      },
+      {
+        "ID": "249332",
+        "ClassID": "4",
+        "SubclassID": "4",
+        "Material": "6",
+        "InventoryType": "8",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "11",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "0",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      },
+      {
+        "ID": "249963",
+        "ClassID": "4",
+        "SubclassID": "4",
+        "Material": "6",
+        "InventoryType": "8",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "11",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "0",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      },
+      {
+        "ID": "268289",
+        "ClassID": "4",
+        "SubclassID": "4",
+        "Material": "6",
+        "InventoryType": "6",
+        "SheatheType": "0",
+        "Sound_override_subclassID": "-1",
+        "IconFileDataID": "0",
+        "ItemGroupSoundsID": "11",
+        "ContentTuningID": "0",
+        "ModifiedCraftingReagentItemID": "0",
+        "Field_12_0_0_63534_010": "0",
+        "CraftingQualityID": "0",
+        "ItemSquishEraID": "2",
+        "RecraftReagentCountPercentage": "0",
+        "OrderSource": "0"
+      }
+    ],
+    "ItemNameDescription": [
+      {
+        "ID": "1641",
+        "Description_lang": "Raid Finder",
+        "Color": "-16711936"
+      },
+      {
+        "ID": "2015",
+        "Description_lang": "Heroic",
+        "Color": "65280"
+      },
+      {
+        "ID": "13193",
+        "Description_lang": "Normal",
+        "Color": "65280"
+      }
+    ]
+  },
+  "inference": "INFERRED: parent is base-set ID; Flags=1 selects primary set sources (one per armor slot); primary appearanceID is the modified appearance/source ID as consumed by Blizzard_TransmogShared. Entombed Seraph base is collected; its variant, Luminant Verdict base and variant are uncollected authored membership. Existing equipped Entombed item IDs are consistent with the prior-tier collected set. The Luminant Verdict base has the head appearance collected (one of nine) in the authored scenario."
+}
