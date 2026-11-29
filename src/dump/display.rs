@@ -164,7 +164,9 @@ pub fn strip_wow_escapes(s: &str) -> String {
     let mut chars = s.chars().peekable();
     while let Some(c) = chars.next() {
         if c == '|' {
-            skip_wow_escape(&mut chars);
+            if !sim_render::consume_plural_escape(&mut chars, &mut result) {
+                skip_wow_escape(&mut chars);
+            }
         } else {
             result.push(c);
         }

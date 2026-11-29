@@ -212,6 +212,14 @@ mod tests {
     }
 
     #[test]
+    fn english_plural_markup_uses_preceding_visible_number() {
+        assert_eq!(strip_wow_markup("|cFF00FF001 |4Day:Days;|r"), "1 Day");
+        assert_eq!(strip_wow_markup("30 |4Day:Days;"), "30 Days");
+        assert_eq!(strip_wow_markup("1 day, 2 |4hour:hours;"), "1 day, 2 hours");
+        assert_eq!(strip_wow_markup("2 |4broken"), "2 |4broken");
+    }
+
+    #[test]
     fn strips_spell_link_before_wow_newline_escape() {
         assert_eq!(
             strip_wow_markup("|cFF2959D3|Hspell:1225135|h[Suppression Zones]|h|r|nNext"),

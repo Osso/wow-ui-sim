@@ -129,13 +129,24 @@ pub(super) fn add_mail(state: &mut LuaState) -> LuaResult<u32> {
         _ => 0,
     };
     let items = parse_mail_items(state, stack_val(state, 5));
+    let expiry = match stack_val(state, 6) {
+        Val::Nil => None,
+        Val::Num(days) if (days as f32).is_finite() && days >= 0.0 => Some(days as f32),
+        _ => {
+            return Err(rilua::runtime_error(
+                "A_Admin.AddMail: daysLeft must be a nonnegative number",
+            ));
+        }
+    };
 
     let mut st = borrow_state_mut(state)?;
     let id = st.player.next_mail_id;
     st.player.next_mail_id += 1;
-    st.player
-        .inbox
-        .push(build_mail(id, sender, subject, body, money, items));
+    let mut mail = build_mail(id, sender, subject, body, money, items);
+    if let Some(days) = expiry {
+        mail.days_left = days;
+    }
+    st.player.inbox.push(mail);
     Ok(0)
 }
 
