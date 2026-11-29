@@ -42,11 +42,12 @@ fn with_vanilla_style(body: fn(&WowLuaEnv)) {
 
 #[test]
 fn group_finder_toggle_follows_supplied_style() {
-    with_vanilla_style(|env| {
-        env.exec(
+    let env = common::forever_game_env();
+    env.exec(
             r#"
             assert(C_LFGList.GetPremadeGroupFinderStyle() == Enum.PremadeGroupFinderStyle.Vanilla)
             assert(C_LFGInfo.IsGroupFinderEnabled())
+            assert(C_AddOns.IsAddOnLoaded('Blizzard_GroupFinder_VanillaStyle'))
             ToggleGroupFinderFrame()
             assert(LFGParentFrame:IsVisible() and LFGListingFrame:IsVisible())
             ToggleGroupFinderFrame()
@@ -60,9 +61,8 @@ fn group_finder_toggle_follows_supplied_style() {
             ToggleGroupFinderFrame()
             assert(LFGParentFrame:IsVisible() and LFGListingFrame:IsVisible())
         "#,
-        )
-        .unwrap();
-    });
+    )
+    .unwrap();
 }
 
 #[test]
