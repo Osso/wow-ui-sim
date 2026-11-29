@@ -454,8 +454,9 @@ fn push_tree_info_table(state: &mut LuaState, config_id: i32, tree: &crate::trai
     let gates = create_table(state);
     table_set(state, info, "gates", gates);
     table_set(state, info, "hideSinglePurchaseNodes", Val::Bool(false));
-    table_set(state, info, "minZoom", Val::Num(0.75));
-    table_set(state, info, "maxZoom", Val::Num(1.2));
+    let max_zoom = class_tree_max_zoom(state, config_id, tree);
+    table_set(state, info, "minZoom", Val::Num(0.75_f64.min(max_zoom)));
+    table_set(state, info, "maxZoom", Val::Num(max_zoom));
     table_set(state, info, "buttonSize", Val::Num(40.0));
     table_set(state, info, "isLinkedToActiveConfigID", Val::Bool(true));
     table_set(
@@ -467,6 +468,52 @@ fn push_tree_info_table(state: &mut LuaState, config_id: i32, tree: &crate::trai
     let currency_ids = push_u32_array(state, tree.currency_ids.iter().copied());
     table_set(state, info, "currencyIDs", currency_ids);
     state.push(info);
+}
+
+// INFERRED (R88h95): Camelot's smaller original class-talent viewport
+// must fit the selected modeled tree. Camelot/Blizzard_PlayerSpellsFrame.xml:45
+// gives 1212x681; Camelot/ClassTalents/Blizzard_ClassTalentsFrame.xml:161–164
+// gives 40 bottom padding and 49/24 pan offsets. The original consumer uses /10.
+fn class_tree_max_zoom(
+    state: &LuaState,
+    config_id: i32,
+    tree: &crate::traits::TraitTreeInfo,
+) -> f64 {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
+        return 1.2;
+    }
+    let spec = borrow_state(state)
+        .ok()
+        .and_then(|sim| spec_id_for_config_query(config_id, &sim));
+    if spec.and_then(class_talent_tree_for_spec) != Some(tree.id) {
+        return 1.2;
+    }
+    let (width, height) = visible_class_tree_extents(tree, spec);
+    (1212.0 / width).min((681.0 - 40.0) / height).min(1.2)
+}
+
+fn visible_class_tree_extents(
+    tree: &crate::traits::TraitTreeInfo,
+    spec: Option<u32>,
+) -> (f64, f64) {
+    tree.node_ids
+        .iter()
+        .filter_map(|id| TRAIT_NODE_DB.get(id))
+        .filter(|node| {
+            // ClassTalentsFrame.lua:706–726 routes hero and subtree-selection
+            // nodes outside ButtonsParent. They are not part of this viewport.
+            node.sub_tree_id == 0
+                && node.node_type != 3
+                && trait_node_is_visible_for_spec(node.id, spec)
+                && check_spec_conditions_met_for_spec(node, spec)
+        })
+        .fold((1.0_f64, 1.0_f64), |(width, height), node| {
+            // The modeled button size is 40; account for the outer half of each node.
+            (
+                width.max(node.pos_x as f64 / 10.0 - 49.0 + 20.0),
+                height.max(node.pos_y as f64 / 10.0 - 24.0 + 20.0),
+            )
+        })
 }
 
 fn c_traits_get_tree_info(state: &mut LuaState) -> LuaResult<u32> {
