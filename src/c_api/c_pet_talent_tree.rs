@@ -31,7 +31,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "PetAssistMode", pet_assist_mode)
 }
 
-fn pet_assist_mode(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn pet_assist_mode(state: &mut LuaState) -> LuaResult<u32> {
     let has_pet = {
         let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
         if sim.pet.icon.is_none() {

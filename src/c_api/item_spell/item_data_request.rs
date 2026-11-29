@@ -23,3 +23,23 @@ pub(super) fn request_load_item_data_by_id(state: &mut LuaState) -> LuaResult<u3
     )?;
     Ok(0)
 }
+
+/// INFERRED location request uses the same resident-cache completion as the ID request.
+pub(super) fn request_location_data(state: &mut LuaState) -> LuaResult<u32> {
+    let location = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
+    let slot = crate::c_api::item_location::read_numeric_item_slot(state, location)
+        .ok_or_else(|| runtime_error("C_Item.RequestLoadItemData: expected itemLocation"))?;
+    let result = {
+        let sim = crate::lua_api::methods::borrow_state(state)?;
+        slot.item_id(&sim)
+            .map(|id| (id, sim.item_info(id).is_some()))
+    };
+    if let Some((id, success)) = result {
+        crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+            state,
+            "ITEM_DATA_LOAD_RESULT",
+            &[Val::Num(f64::from(id)), Val::Bool(success)],
+        )?;
+    }
+    Ok(0)
+}

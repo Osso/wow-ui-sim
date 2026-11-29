@@ -1,5 +1,5 @@
 //! API-level coverage: no pinned retail Blizzard consumer calls IsUsableItem.
-#![cfg(feature = "client-retail")]
+#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::BagItem;
@@ -47,6 +47,7 @@ fn item_usability_checks_ownership_eligibility_and_spell_power() {
     env.exec("local a,b=C_Item.IsUsableItem(1434); assert(not a and b); assert(select('#', C_Item.IsUsableItem(1434)) == 2)").unwrap();
 }
 
+#[cfg(feature = "client-retail")]
 #[test]
 fn request_load_item_data_is_noop_without_request_model() {
     let ui = crate::common::blizzard_addon_harness::blizzard_ui_dir();

@@ -322,6 +322,7 @@ fn register_spell_book_item_runtime_queries(
     Ok(())
 }
 
+// Forever SpellBookDocumentation.lua:180,216,254,342. INFERRED spell-keyed duration and charge projections.
 fn register_spell_book_item_visual_queries(
     state: &mut LuaState,
     table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
@@ -332,7 +333,7 @@ fn register_spell_book_item_visual_queries(
         "GetSpellBookItemCooldown",
         cooldown_query::get,
     )?;
-    #[cfg(feature = "retail-12-0-0")]
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
         table_ref,
@@ -347,16 +348,19 @@ fn register_spell_book_item_visual_queries(
         "GetSpellBookItemChargeDuration",
         c_spell_book_get_spell_book_item_charge_duration,
     )?;
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
         table_ref,
         "GetSpellBookItemCastCount",
         c_spell_book_get_spell_book_item_cast_count,
     )?;
-    #[cfg(all(
-        feature = "retail-12-0-5",
-        any(feature = "profile-retail", feature = "client-ptr")
+    #[cfg(any(
+        all(
+            feature = "retail-12-0-5",
+            any(feature = "profile-retail", feature = "client-ptr")
+        ),
+        feature = "client-wowforever"
     ))]
     table_set_rust_fn_static(
         state,
@@ -377,7 +381,7 @@ fn register_spell_book_item_status_queries(
     state: &mut LuaState,
     table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    #[cfg(feature = "retail-12-0-0")]
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
         table_ref,
@@ -405,7 +409,7 @@ fn register_spell_book_item_status_queries(
     Ok(())
 }
 
-#[cfg(feature = "retail-12-0-0")]
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 fn get_book_loss_of_control_duration(state: &mut LuaState) -> LuaResult<u32> {
     let slot = rilua::table_security::unwrap_secret(state, crate::lua_bridge::stack_val(state, 1))?;
     let bank = rilua::table_security::unwrap_secret(state, crate::lua_bridge::stack_val(state, 2))?;
@@ -713,17 +717,23 @@ fn read_duration_spellbook_entry(state: &LuaState) -> Option<u32> {
 
 /// Explicit cast count of the book entry's spell; zero when the entry or its count is
 /// missing. Both selectors are VM-authenticated before resolution (`AllowedWhenUntainted`).
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 fn c_spell_book_get_spell_book_item_cast_count(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_bridge::stack_val;
-    use rilua::table_security::{unwrap_secret, wrap_host_secret_number};
+    let slot = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
+    let bank = rilua::table_security::unwrap_secret(state, stack_val(state, 2))?;
+    let spell_id = resolve_player_spellbook_entry(slot, bank);
+    #[cfg(feature = "client-wowforever")]
+    return super::c_spell_counts::push_resolved_cast_count(state, spell_id);
+    #[cfg(not(feature = "client-wowforever"))]
+    push_legacy_book_count(state, spell_id)
+}
 
-    let slot = unwrap_secret(state, stack_val(state, 1))?;
-    let bank = unwrap_secret(state, stack_val(state, 2))?;
+#[cfg(feature = "retail-12-0-5")]
+fn push_legacy_book_count(state: &mut LuaState, spell_id: Option<u32>) -> LuaResult<u32> {
     let (count, restricted) = {
         let sim = borrow_state(state)?;
-        let count = resolve_player_spellbook_entry(slot, bank)
-            .and_then(|spell_id| sim.spell_cast_counts.get(&spell_id).copied())
+        let count = spell_id
+            .and_then(|id| sim.spell_cast_counts.get(&id).copied())
             .unwrap_or(0);
         (
             f64::from(count),
@@ -731,7 +741,7 @@ fn c_spell_book_get_spell_book_item_cast_count(state: &mut LuaState) -> LuaResul
         )
     };
     let result = if restricted {
-        wrap_host_secret_number(state, count)
+        rilua::table_security::wrap_host_secret_number(state, count)
     } else {
         Val::Num(count)
     };
@@ -783,7 +793,7 @@ fn resolve_player_spellbook_entry(slot: Val, bank: Val) -> Option<u32> {
 }
 
 /// Shared book identity selection for cooldown outputs and C_Secrets queries.
-#[cfg(feature = "retail-12-0-0")]
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub(crate) fn cooldown_spell_for_book_entry(slot: Val, bank: Val) -> Option<u32> {
     let spell_id = resolve_player_spellbook_entry(slot, bank)?;
     let Val::Num(slot) = slot else {
@@ -796,9 +806,12 @@ pub(crate) fn cooldown_spell_for_book_entry(slot: Val, bank: Val) -> Option<u32>
     Some(spell_id)
 }
 
-#[cfg(all(
-    feature = "retail-12-0-5",
-    any(feature = "profile-retail", feature = "client-ptr")
+#[cfg(any(
+    all(
+        feature = "retail-12-0-5",
+        any(feature = "profile-retail", feature = "client-ptr")
+    ),
+    feature = "client-wowforever"
 ))]
 fn c_spell_book_get_spell_book_item_charges(state: &mut LuaState) -> LuaResult<u32> {
     // Authenticate both selectors before identity resolution, even for invalid slots.
@@ -846,10 +859,16 @@ fn read_forever_duration_spellbook_entry(state: &LuaState) -> LuaResult<Option<u
     ))
 }
 
-#[cfg(feature = "retail-12-0-0")]
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 fn c_spell_book_get_spell_book_item_cooldown_duration(state: &mut LuaState) -> LuaResult<u32> {
     let ignore_gcd = super::cooldown_duration::read_untainted_ignore_gcd(state, 3)?;
-    let Some(spell_id) = read_duration_spellbook_entry(state) else {
+    let spell_id =
+        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+            read_forever_duration_spellbook_entry(state)?
+        } else {
+            read_duration_spellbook_entry(state)
+        };
+    let Some(spell_id) = spell_id else {
         state.push(Val::Nil);
         return Ok(1);
     };

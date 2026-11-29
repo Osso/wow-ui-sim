@@ -226,10 +226,10 @@ pub struct SimState {
     #[cfg(feature = "retail-12-0-5")]
     pub chat_expression_inputs: crate::c_api::chat_expressions::ChatExpressionInputs,
     /// C_PartyInfo restriction enum input; None (0) is an inferred simulator default.
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub party_ping_restriction: u8,
     /// Local countdown request; visual expiry does not mutate request state.
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub(crate) party_countdown_request:
         Option<crate::c_api::c_party_info::countdown::CountdownRequest>,
     pub quest_portrait_state: Option<QuestPortraitState>,
@@ -1596,6 +1596,8 @@ pub struct SimState {
     pub item_children: HashMap<u32, Vec<crate::c_api::item_spell::item_child::ItemChildEquipment>>,
     /// Derived item-specialization record cache, keyed by item ID and player-level band.
     pub item_spec_records: HashMap<(u32, u8), crate::c_api::item_spell::item_spec::ItemSpecRecord>,
+    /// Supplied set-name rows for the Forever catalog.
+    pub item_set_names: HashMap<u32, String>,
     /// Supplied native spell-eligibility outcomes for an item and selected use spell.
     pub item_use_eligibility: HashMap<(u32, u32), bool>,
     /// Supplied alternate power bar identifier for item resource checks.

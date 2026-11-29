@@ -270,9 +270,9 @@ macro_rules! build_empty_sim_state {
             chat_messaging_lockdown: false,
             #[cfg(feature = "retail-12-0-5")]
             chat_expression_inputs: crate::c_api::chat_expressions::ChatExpressionInputs::default(),
-            #[cfg(feature = "retail-12-0-5")]
+            #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             party_ping_restriction: 0,
-            #[cfg(feature = "retail-12-0-5")]
+            #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             party_countdown_request: None,
             quest_portrait_state: None,
             tooltips: $collections.tooltips,
@@ -1269,6 +1269,7 @@ macro_rules! build_empty_sim_state {
             item_families: HashMap::new(),
             item_children: crate::c_api::item_spell::item_child::default_child_equipment(),
             item_spec_records: HashMap::new(),
+            item_set_names: HashMap::new(),
             item_use_eligibility: HashMap::new(),
             item_use_power_bar_id: None,
             pending_item_use: None,

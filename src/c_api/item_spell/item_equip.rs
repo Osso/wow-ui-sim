@@ -326,9 +326,13 @@ pub(crate) fn is_locked_at(sim: &SimState, slot: ItemSlot) -> bool {
             crate::c_api::c_challenge_mode::KeystoneLocation::Equipment(index)
         }
     };
+    let owned_locks = matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    );
     sim.keystone.is_locked(keystone_slot)
-        || (crate::lua_api::globals::real::cursor_model::modeled()
-            && sim.item_equip.is_locked(identity_at(sim, slot)))
+        || (owned_locks && sim.item_equip.is_locked(identity_at(sim, slot)))
 }
 
 pub(super) fn is_locked(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
@@ -538,7 +542,13 @@ fn confirmation_for_staged(
     sim: &SimState,
     staged: StagedEquip,
 ) -> rilua::LuaResult<Option<EquipConfirmation>> {
-    let Some(bonding) = super::item_spec_derive::item_bonding(staged.item_id) else {
+    let bonding =
+        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+            sim.item_info(staged.item_id).map(|info| info.bonding)
+        } else {
+            super::item_spec_derive::item_bonding(staged.item_id)
+        };
+    let Some(bonding) = bonding else {
         return Ok(None);
     };
     let default_inputs = OwnedItemEquipInputs::default();

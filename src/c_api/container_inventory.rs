@@ -139,7 +139,7 @@ fn apply_cursor(state: &mut LuaState, next: Option<CursorInfo>) -> LuaResult<()>
     }
 }
 
-fn read_cursor_bag_item(sim: &SimState) -> Option<BagItem> {
+pub(crate) fn read_cursor_bag_item(sim: &SimState) -> Option<BagItem> {
     match &sim.cursor_item {
         Some(CursorInfo::Item {
             item_id,

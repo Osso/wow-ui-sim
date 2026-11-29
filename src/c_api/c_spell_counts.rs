@@ -207,6 +207,13 @@ fn cast_count_number(sim: &crate::lua_api::SimState, spell_id: Option<u32>) -> f
 
 pub(crate) fn get_spell_cast_count(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = read_cast_count_identifier(state)?;
+    push_resolved_cast_count(state, spell_id)
+}
+
+pub(super) fn push_resolved_cast_count(
+    state: &mut LuaState,
+    spell_id: Option<u32>,
+) -> LuaResult<u32> {
     let (number, restricted) = {
         let sim = borrow_state(state)?;
         (

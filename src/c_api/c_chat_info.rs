@@ -40,7 +40,7 @@ fn set_chat_messaging_lockdown(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Explicit rejection is simulator policy; native error wording is unknown.
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) fn reject_chat_messaging_lockdown(
     state: &mut LuaState,
     operation: &str,

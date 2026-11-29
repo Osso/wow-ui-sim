@@ -66,21 +66,14 @@ C_CatalogShop.OpenCatalogShopInteractionFromShop # not-yet: temporary Lua workar
 C_CatalogShop.RefreshRefundableDecors # not-yet
 C_CatalogShop.ShouldShowHousingWarning # not-yet: temporary Lua workaround
 C_CatalogShop.StartHousingVCPurchaseConfirmation # not-yet
-C_ChallengeMode.CanUseKeystoneInCurrentMap # not-yet
-C_ChallengeMode.ClearKeystone # not-yet
-C_ChallengeMode.CloseKeystoneFrame # not-yet
 C_ChallengeMode.GetDungeonScoreRarityColor # not-yet
 C_ChallengeMode.GetGuildLeaders # not-yet
 C_ChallengeMode.GetKeystoneLevelRarityColor # not-yet
 C_ChallengeMode.GetMapScoreInfo # not-yet
-C_ChallengeMode.GetSlottedKeystoneInfo # not-yet
 C_ChallengeMode.GetSpecificDungeonOverallScoreRarityColor # not-yet
 C_ChallengeMode.GetSpecificDungeonScoreRarityColor # not-yet
-C_ChallengeMode.HasSlottedKeystone # not-yet
 C_ChallengeMode.IsChallengeModeResettable # not-yet
-C_ChallengeMode.RemoveKeystone # not-yet
 C_ChallengeMode.Reset # not-yet
-C_ChallengeMode.SlotKeystone # not-yet
 C_ChallengeMode.StartChallengeMode # not-yet
 C_ChatInfo.GetChannelRosterInfo # not-yet
 C_ChatInfo.GetChatLineSenderGUID # not-yet
@@ -615,7 +608,6 @@ C_Item.DoesItemMatchSpellItemCondition # not-yet
 C_Item.DoesItemMatchTargetEnchantingSpell # not-yet
 C_Item.DoesItemMatchTrackJump # not-yet
 C_Item.EndRefund # not-yet
-C_Item.EquipItemByName # not-yet
 C_Item.GetBaseItemTransmogInfo # not-yet
 C_Item.GetCurrentItemTransmogInfo # not-yet
 C_Item.GetDelvePreviewItemLink # not-yet
@@ -624,34 +616,20 @@ C_Item.GetItemConversionOutputIcon # not-yet
 C_Item.GetItemGemID # not-yet
 C_Item.GetItemLearnTransmogSet # not-yet
 C_Item.GetItemNumAddedSockets # not-yet
-C_Item.GetItemSetInfo # not-yet
-C_Item.GetItemSpecInfo # not-yet
 C_Item.GetItemUniqueness # not-yet
 C_Item.GetItemUniquenessByID # not-yet
 C_Item.GetItemUpgradeInfo # not-yet
 C_Item.GetLimitedCurrencyItemInfo # not-yet
 C_Item.IsAnimaItemByID # not-yet
 C_Item.IsArtifactPowerItem # not-yet
-C_Item.IsDressableItemByID # not-yet
-C_Item.IsItemBindToAccountUntilEquip # not-yet
 C_Item.IsItemConvertibleAndValidForPlayer # not-yet
 C_Item.IsItemCorrupted # not-yet
 C_Item.IsItemCorruptionRelated # not-yet
 C_Item.IsItemCorruptionResistant # not-yet
-C_Item.IsItemKeystoneByID # not-yet
 C_Item.IsItemSpecificToPlayerClass # not-yet
-C_Item.IsLocked # not-yet
-C_Item.IsUsableItem # not-yet
-C_Item.LockItem # not-yet
-C_Item.LockItemByGUID # not-yet
-C_Item.PickupItem # not-yet
 C_Item.ReplaceEnchant # not-yet
 C_Item.ReplaceTradeEnchant # not-yet
 C_Item.ReplaceTradeskillEnchant # not-yet
-C_Item.RequestLoadItemData # not-yet
-C_Item.UnlockItem # not-yet
-C_Item.UnlockItemByGUID # not-yet
-C_Item.UseItemByName # not-yet
 C_ItemInteraction.GetChargeInfo # not-yet
 C_ItemInteraction.GetItemConversionCurrencyCost # not-yet
 C_ItemInteraction.GetItemInteractionSpellId # not-yet
@@ -758,8 +736,6 @@ C_MountJournal.GetAllCreatureDisplayIDsForMountID # not-yet
 C_MountJournal.GetCollectedDragonridingMounts # not-yet
 C_MountJournal.GetDisplayedMountAllCreatureDisplayInfo # not-yet
 C_MountJournal.GetDisplayedMountInfoExtra # not-yet
-C_MountJournal.GetMountFromItem # not-yet
-C_MountJournal.GetMountFromSpell # not-yet
 C_MountJournal.Pickup # not-yet
 C_MountJournal.SetAllTypeFilters # not-yet
 C_MythicPlus.GetRewardLevelFromKeystoneLevel # not-yet
@@ -782,7 +758,6 @@ C_PartyInfo.ConfirmLeaveParty # not-yet
 C_PartyInfo.ConfirmRequestInviteFromUnit # not-yet
 C_PartyInfo.ConvertToParty # not-yet
 C_PartyInfo.DelveTeleportOut # not-yet
-C_PartyInfo.DoCountdown # not-yet
 C_PartyInfo.GetInstanceAbandonVoteCooldownTime # not-yet
 C_PartyInfo.GetMinItemLevel # not-yet
 C_PartyInfo.IsDelveInProgress # not-yet
@@ -790,7 +765,6 @@ C_PartyInfo.IsRaidListEnabled # not-yet
 C_PartyInfo.IsRaidListSupported # not-yet
 C_PartyInfo.RequestInviteFromUnit # not-yet
 C_PartyInfo.SetLootMethod # not-yet
-C_PartyInfo.SetRestrictPings # not-yet
 C_PartyInfo.StartInstanceAbandonVote # not-yet: temporary Lua workaround
 C_PartyPose.ExtraAction # not-yet
 C_PartyPose.GetPartyPoseInfoByID # not-yet
@@ -813,15 +787,7 @@ C_PerksProgram.RequestPurchase # not-yet
 C_PerksProgram.RequestRefund # not-yet
 C_PerksProgram.ResetHeldItemDragAndDrop # not-yet
 C_PerksProgram.SetFrozenPerksVendorItem # not-yet
-C_PetInfo.CanPetEatItem # not-yet
-C_PetInfo.GetPetFoodTypes # not-yet
-C_PetInfo.GetPetHappiness # not-yet
-C_PetInfo.GetPetLoyalty # not-yet
-C_PetInfo.GetPetTalentTree # not-yet
-C_PetInfo.GetPetTrainingPoints # not-yet
-C_PetInfo.GetPetUIModelSceneID # not-yet
 C_PetInfo.PetAbandon # not-yet
-C_PetInfo.PetAssistMode # not-yet
 C_PetInfo.PetRename # not-yet
 C_PetJournal.ClearSearchFilter # not-yet
 C_PetJournal.DismissSummonedPet # not-yet
@@ -1073,10 +1039,8 @@ C_Spell.EnableSpellRangeCheck # not-yet
 C_Spell.GetAuraStatChanges # not-yet
 C_Spell.GetDeadlyDebuffInfo # not-yet
 C_Spell.GetItemModifiedAppearancesApplied # not-yet
-C_Spell.GetLastCategoryCooldownSource # not-yet
 C_Spell.GetSpellAutoCast # not-yet
 C_Spell.GetSpellDescriptionForItemLocation # not-yet
-C_Spell.GetSpellLossOfControlCooldownDuration # not-yet
 C_Spell.GetSpellSkillLineAbilityRank # not-yet
 C_Spell.IsActiveSpell # not-yet
 C_Spell.IsAutoRepeatSpell # not-yet
@@ -1089,10 +1053,6 @@ C_Spell.SpellHasRange # not-yet
 C_Spell.TargetSpellChecksItemCondition # not-yet: temporary Lua workaround
 C_Spell.ToggleSpellAutoCast # not-yet
 C_SpellBook.AbortSpellIntro # not-yet
-C_SpellBook.GetSpellBookItemCastCount # not-yet
-C_SpellBook.GetSpellBookItemCharges # not-yet
-C_SpellBook.GetSpellBookItemCooldownDuration # not-yet
-C_SpellBook.GetSpellBookItemLossOfControlCooldownDuration # not-yet
 C_SpellBook.SetBarSlotFromIntro # not-yet
 C_SplashScreen.AcknowledgeSplash # not-yet
 C_SplashScreen.CanViewSplashScreen # not-yet

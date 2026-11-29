@@ -31,9 +31,12 @@ pub(crate) fn cooldowns_are_restricted(sim: &SimState) -> bool {
 
 /// Charge action/book selectors use AllowedWhenUntainted, not output policy.
 /// Public values remain accessible to tainted callers; secret values use the VM guard.
-#[cfg(all(
-    feature = "retail-12-0-5",
-    any(feature = "profile-retail", feature = "client-ptr")
+#[cfg(any(
+    all(
+        feature = "retail-12-0-5",
+        any(feature = "profile-retail", feature = "client-ptr")
+    ),
+    feature = "client-wowforever"
 ))]
 pub(crate) fn read_charge_selector_number(state: &LuaState, index: i32) -> LuaResult<Option<f64>> {
     let value =
@@ -49,7 +52,10 @@ pub(crate) fn push_charge_info(state: &mut LuaState, spell_id: Option<u32>) -> L
         let sim = borrow_state(state)?;
         (
             read_charge_input(&sim, spell_id),
-            cooldowns_are_restricted(&sim),
+            cooldowns_are_restricted(&sim)
+                || (crate::client_profile::ACTIVE
+                    == crate::client_profile::ClientProfile::WowForever
+                    && sim.cooldowns_restricted),
         )
     };
     let Some(charge) = charge else {
@@ -78,7 +84,7 @@ pub(crate) fn push_charge_info(state: &mut LuaState, spell_id: Option<u32>) -> L
         };
         table_set_static(state, info, name, value);
     }
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     table_set_static(state, info, "isActive", Val::Bool(charge_is_active(charge)));
     Ok(1)
 }

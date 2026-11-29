@@ -13,7 +13,10 @@ pub(crate) fn read_ignore_gcd(state: &LuaState, index: i32) -> bool {
 
 /// Action/book flags use the cached AllowedWhenUntainted argument policy.
 pub(crate) fn read_untainted_ignore_gcd(state: &LuaState, index: i32) -> rilua::LuaResult<bool> {
-    if !cfg!(feature = "retail-12-0-5") {
+    if !cfg!(any(
+        feature = "retail-12-0-5",
+        feature = "client-wowforever"
+    )) {
         return Ok(false);
     }
     let input = rilua::table_security::unwrap_secret(state, stack_val(state, index))?;

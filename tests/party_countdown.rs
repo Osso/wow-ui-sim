@@ -1,5 +1,5 @@
 //! Tests-only Retail 12.0.5 countdown contract; lifecycle/security policies are inferred.
-#![cfg(feature = "retail-12-0-5")]
+#![cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 
 use rilua::LuaApiMut;
 use rilua::table_security::wrap_host_secret_number;

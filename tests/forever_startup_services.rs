@@ -342,10 +342,8 @@ fn forever_original_ping_menu_projects_party_restriction() {
     let env = startup();
     env.state().borrow_mut().forever_startup.ping_enabled = true;
     for restriction in [0, 3] {
-        env.state()
-            .borrow_mut()
-            .forever_startup
-            .party_ping_restriction = restriction;
+        env.exec(&format!("C_PartyInfo.SetRestrictPings({restriction})"))
+            .unwrap();
         let selected = env
             .eval::<i32>(
                 r#"

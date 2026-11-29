@@ -28,7 +28,6 @@ pub struct StartupInputs {
     pub ammo_required: Option<bool>,
     pub cursor_visible: bool,
     pub ping_enabled: bool,
-    pub party_ping_restriction: u8,
     pub purchasable_bank_types: HashSet<i32>,
     pub bank_locked_reasons: HashMap<i32, i32>,
     pub max_bank_tab_types: HashSet<i32>,
@@ -168,8 +167,6 @@ pub(crate) fn read_current_cvar(state: &LuaState, name: &str) -> LuaResult<Optio
 }
 
 fn register_services(state: &mut LuaState) -> LuaResult<()> {
-    let party = ensure_namespace(state, "C_PartyInfo")?;
-    table_set_rust_fn_static(state, party, "GetRestrictPings", party_ping_restriction)?;
     let housing = ensure_namespace(state, "C_Housing")?;
     // C_TTSSettings is owned by the persisted c_tts_settings model, which
     // init_lua_state registers after these globals (docs/specs/c-factory-cf2-tts.md).
@@ -179,12 +176,6 @@ fn register_services(state: &mut LuaState) -> LuaResult<()> {
 fn ping_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = borrow_state(state)?.forever_startup.ping_enabled;
     state.push(Val::Bool(enabled));
-    Ok(1)
-}
-
-fn party_ping_restriction(state: &mut LuaState) -> LuaResult<u32> {
-    let restriction = borrow_state(state)?.forever_startup.party_ping_restriction;
-    state.push(Val::Num(f64::from(restriction)));
     Ok(1)
 }
 
