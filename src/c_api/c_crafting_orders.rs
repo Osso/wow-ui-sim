@@ -9,7 +9,11 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let orders = super::ensure_namespace(state, "C_CraftingOrders")?;
     table_set_rust_fn_static(state, orders, "PlaceNewOrder", place_order)?;
     table_set_rust_fn_static(state, orders, "GetMyOrders", my_orders)?;
-    if crate::c_api::game_mode_display::modern_profile() {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    ) {
         register_customer_favorites(state, orders)?;
     }
     Ok(())
