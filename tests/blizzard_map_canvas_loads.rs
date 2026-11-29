@@ -71,6 +71,29 @@ local currentIndex = scroll:GetZoomLevelIndexForScale(scroll:GetCanvasScale())
 assert(scroll:GetCurrentLayerIndex() == levels[currentIndex].layerIndex)
 "#;
 
+#[cfg(feature = "client-retail")]
+#[test]
+fn world_map_navbar_shows_real_zone_hierarchy() {
+    let env = load_full_game_ui();
+    env.exec(NAVBAR_ZONE_PROBE).expect("world map breadcrumb text");
+}
+
+#[cfg(feature = "client-retail")]
+const NAVBAR_ZONE_PROBE: &str = r#"
+    ToggleWorldMap()
+    for _, row in ipairs({{2248, 'Khaz Algar', 'Isle of Dorn'}, {84, 'Eastern Kingdoms', 'Stormwind City'}}) do
+        WorldMapFrame:SetMapID(row[1])
+        local nav = WorldMapFrame.NavBar
+        nav:Refresh()
+        local count = #nav.navList
+        assert(count >= 3, 'world map must show its continent and zone')
+        assert(nav.navList[count - 1]:GetText() == row[2], 'continent breadcrumb')
+        local zone = nav.navList[count]
+        assert(zone:IsShown() and zone:GetText() == row[3], 'visible zone breadcrumb')
+        assert(zone.MenuArrowButton:IsShown(), 'zone dropdown is visible')
+    end
+"#;
+
 fn two_map_canvas_proof() -> String {
     [TWO_MAP_CANVAS_PROOF_PART_1, TWO_MAP_CANVAS_PROOF_PART_2].concat()
 }
