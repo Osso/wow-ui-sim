@@ -1405,7 +1405,6 @@ C_Traits.TryRefundToNode # not-yet
 C_Transmog.CanHaveSecondaryAppearanceForSlotID # not-yet
 C_Transmog.ExtractTransmogIDList # not-yet
 C_Transmog.GetItemIDForSource # not-yet
-C_Transmog.GetSlotForInventoryType # not-yet
 C_TransmogCollection.AccountCanCollectSource # not-yet
 C_TransmogCollection.GetAppearanceCameraIDBySource # intentionally-unsupported: 3D camera/model
 C_TransmogCollection.GetAppearanceInfoBySource # not-yet

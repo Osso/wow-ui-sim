@@ -62,9 +62,11 @@ impl SimState {
             inventory_slot: slot,
             inventory_type: inventory_type.into(),
         });
+        let transmog_slot = crate::c_api::c_transmog_sets::transmog_slot_for_inventory_type(inv)
+            .expect("armor inventory type");
         self.transmog_sets
             .slot_sources
-            .entry((entry.set_id, slot))
+            .entry((entry.set_id, transmog_slot))
             .or_default()
             .push(i64::from(id));
         self.seed_appearance_record(source, collected);
