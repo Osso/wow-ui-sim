@@ -77,13 +77,14 @@ fn retail_bank_purchased_tabs_show_all_item_slots() {
             local bank = Enum.BankType.Character
             for _, tabID in ipairs({Enum.BagIndex.CharacterBankTab_1, Enum.BagIndex.CharacterBankTab_2}) do
                 A_Admin.SetBankViewableTypes({bank})
-                A_Admin.SetPurchasedBankTabData(bank, {{ID=tabID,name='Materials',icon=123,depositFlags=0,tabCleanupConfirmation='Clean',tabNameEditBoxHeader='Rename'}})
+                A_Admin.SetPurchasedBankTabData(bank, {{ID=tabID,name='Materials',icon=134400,depositFlags=0,tabCleanupConfirmation='Clean',tabNameEditBoxHeader='Rename'}})
                 A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.Banker)
+                A_Admin.FireEvent('BANK_TABS_CHANGED',bank)
                 assert(BankFrame:IsShown())
                 local panel = BankFrame.BankPanel
                 local slots = {}
                 for button in panel:EnumerateValidItems() do
-                    assert(button:IsVisible() and button:GetBankTabID()==tabID)
+                    assert(button:IsVisible() and button:GetBankTabID()==tabID, 'visible item belongs to selected bank tab')
                     slots[button:GetContainerSlotID()] = true
                 end
                 for i=1,98 do assert(slots[i], 'missing visible bank slot '..i) end
