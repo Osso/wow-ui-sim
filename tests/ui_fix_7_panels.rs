@@ -321,3 +321,24 @@ fn shipped_mythic_panel_displays_season_best_map_levels_and_icons() {
     "#).unwrap();
     assert_clean(&env);
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn shipped_honor_panel_displays_actual_successive_rewards() {
+    let env = game_with_scenario(true);
+    env.exec(r#"
+        PVEFrame_ShowFrame('PVPUIFrame')
+        local panel = PVPQueueFrame.HonorInset.CasualPanel.HonorLevelDisplay
+        assert(panel:IsVisible())
+        assert(panel.NextRewardLevel.LevelLabel:GetText() == '5')
+        assert(panel.NextRewardLevel.RewardIcon:GetTexture() == 1455891)
+        A_Admin.SetHonorLevel(5)
+        panel:Update()
+        assert(panel.NextRewardLevel.LevelLabel:GetText() == '10')
+        assert(panel.NextRewardLevel.RewardIcon:GetTexture() == 1455892)
+        A_Admin.SetHonorLevel(500)
+        panel:Update()
+        assert(panel.NextRewardLevel.LevelLabel:GetText() == '')
+    "#).unwrap();
+    assert_clean(&env);
+}
