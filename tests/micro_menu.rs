@@ -656,6 +656,7 @@ fn micro_menu_professions_button_loads_and_opens_panel() {
 }
 }
 
+post_wrath_ui_fixture! {
 fn assert_primary_profession_actions(env: &WowLuaEnv) {
     assert!(professions_primary_spell_button_is_shown(env, "SpellButton1"));
     assert!(professions_primary_spell_button_has_texture(env, "SpellButton1"));
@@ -680,6 +681,8 @@ fn assert_primary_profession_parchment(env: &WowLuaEnv) {
     };
     assert_eq!(first, expected, "SpellButton1 parchment");
     assert_eq!(second, expected, "SpellButton2 parchment");
+}
+
 }
 
 #[test]
