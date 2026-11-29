@@ -388,3 +388,26 @@ fn original_catalog_shop_uses_supplied_navigation_and_empty_search() {
     supply_catalog_navigation(&env);
     env.exec(CATALOG_SHOP_FILTER_CASE).unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn catalog_shop_details_apply_price_and_notice_state() {
+    let env = load_full_game_ui();
+    insert_catalog_product_fixture(&env);
+    env.exec("C_AddOns.LoadAddOn('Blizzard_CatalogShop'); CatalogShopFrame:Show()").unwrap();
+    for (price, pending, discount) in [("10", false, true), ("25", true, true), ("40", false, false)] {
+        let mut product = catalog_product_record();
+        product.price = price.into();
+        product.has_pending_orders = pending;
+        product.is_dynamically_discounted = discount;
+        env.state().borrow_mut().catalog_shop_products.products.insert(2003, product);
+        env.exec(&format!(r#"
+            local details = CatalogShopFrame.CatalogShopDetailsFrame
+            details:SetDetailsFrameProductInfo(CatalogShopUtil.GetProductInfo(2003))
+            local buttons = details.ButtonContainer
+            assert(buttons.PurchaseButton:GetText() == {price:?}, tostring(buttons.PurchaseButton:GetText()))
+            assert(buttons.PendingPurchasesText:IsShown() == {pending})
+            assert(buttons.DynamicBundleDiscountText:IsShown() == {discount})
+        "#, discount = discount && !pending)).unwrap();
+    }
+}

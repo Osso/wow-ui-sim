@@ -102,3 +102,23 @@ fn shipped_midnight_raid_finder_uses_level_90_entries() {
         },
     );
 }
+
+#[test]
+fn retail_raid_finder_body_follows_selected_wing() {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
+        &["Blizzard_GroupFinder"], &[], |env, _| {
+            env.state().borrow_mut().populate_shipped_scenario();
+            env.exec(r#"
+                A_Admin.SetPlayerLevel(90)
+                PVEFrame_ShowFrame('GroupFinderFrame', 'RaidFinderFrame')
+                local body = RaidFinderQueueFrameScrollFrameChildFrame
+                RaidFinderQueueFrame_SetRaid(3373)
+                assert(body.title:GetText() == "The Unbinding of Kith'ix", body.title:GetText())
+                assert(body.description:GetText() == "Kith'ix stirs beneath the Tomb of Ula'tek. He must be dealt with before his darkness is unleashed.")
+                RaidFinderQueueFrame_SetRaid(3316)
+                assert(body.title:GetText() == 'The Soulcoilers', body.title:GetText())
+                assert(body.description:GetText() == 'Nek\'zali the Soulcoiler once again threatens to unleash untold horrors upon Azeroth.')
+            "#).unwrap();
+        },
+    );
+}
