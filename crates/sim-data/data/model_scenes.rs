@@ -1,8 +1,10 @@
 //! Generated from UiModelScene{,Actor,Camera}.csv build 12.1.5.70391.
 
-pub static SCENES: &[(i64, i64)] = &[(596, 12), (641, 0), (727, 0)];
+pub static SCENES: &[(i64, i64)] = &[(309, 0), (596, 12), (641, 0), (727, 0)];
 
 pub static ACTORS: &[(i64, i64, &str)] = &[
+    (824, 309, "mount"),
+    (826, 309, "rider"),
     (1620, 596, "player"),
     (1621, 596, "tauren-male"),
     (1622, 596, "gnome"),
@@ -60,4 +62,4 @@ pub static ACTORS: &[(i64, i64, &str)] = &[
     (3619, 596, "harronir-female"),
 ];
 
-pub static CAMERAS: &[(i64, i64)] = &[(582, 596), (626, 641), (711, 727)];
+pub static CAMERAS: &[(i64, i64)] = &[(311, 309), (582, 596), (626, 641), (711, 727)];

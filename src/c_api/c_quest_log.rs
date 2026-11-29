@@ -26,6 +26,7 @@ use rilua::{LuaResult, Val};
 use std::time::Duration;
 
 pub mod actions;
+pub mod portrait;
 
 /// Map and categories highlighted by a quest. The default has no highlights.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -518,6 +519,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     actions::register(state)?;
     let namespace = ensure_namespace(state, "C_QuestLog")?;
     register_mainline_log_queries(state, namespace)?;
+    portrait::register(state, namespace)?;
     #[cfg(any(
         feature = "client-retail",
         feature = "client-ptr",

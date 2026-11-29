@@ -10,8 +10,12 @@ pub use super::auction_house::{
 /// A Great Vault activity slot (one row/tier in the weekly rewards UI).
 #[derive(Debug, Clone)]
 pub struct GreatVaultActivity {
-    /// WeeklyRewardChestThresholdType: 1=Activities, 2=Raid, 4=RankedPvP, 5=World.
+    /// WeeklyRewardChestThresholdType: 1=Activities, 2=RankedPvP, 3=Raid, 6=World.
     pub activity_type: i32,
+    /// Supplied WeeklyRewardChestThreshold record ID (zero if not supplied).
+    pub id: u32,
+    /// Supplied WeeklyRewardChestActivityTier record ID (zero if not supplied).
+    pub activity_tier_id: u32,
     /// Slot index within the row (1-3).
     pub index: i32,
     /// Number of activities required to unlock this slot.

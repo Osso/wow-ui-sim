@@ -141,6 +141,43 @@ fn catalog_spell_id(state: &LuaState) -> LuaResult<Option<u32>> {
     Ok(catalog_entry(state)?.map(|(_, entry, _)| entry.spell_id))
 }
 
+// INFERRED R88h83: resolve the slot and bank to the spell before reading its
+// learned-level metadata. Retail SpellBookDocumentation.lua:287; Forever/PTR:307.
+fn catalog_learn_level(state: &mut LuaState) -> LuaResult<u32> {
+    let id = catalog_spell_id(state)?;
+    let level = id
+        .map(|id| borrow_state(state).map(|sim| super::c_spell::spell_level_learned(&sim, id)))
+        .transpose()?
+        .unwrap_or(0.0);
+    state.push(Val::Num(level));
+    Ok(1)
+}
+
+pub(crate) fn register_level_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        builder.set_function("SetSpellLearnLevel", set_spell_learn_level)
+    } else {
+        Ok(builder)
+    }
+}
+
+fn set_spell_learn_level(state: &mut LuaState) -> LuaResult<u32> {
+    let id = u32::from_stack(state, 1)?;
+    if id == 0 {
+        return Err(rilua::runtime_error("spell ID must be positive"));
+    }
+    let level = Option::<u32>::from_stack(state, 2)?;
+    let mut sim = borrow_state_mut(state)?;
+    if let Some(level) = level {
+        sim.spell_learn_levels.insert(id, level);
+    } else {
+        sim.spell_learn_levels.remove(&id);
+    }
+    Ok(0)
+}
+
 fn catalog_description(state: &mut LuaState) -> LuaResult<u32> {
     let Some(id) = catalog_spell_id(state)? else {
         return Ok(0);
@@ -235,6 +272,14 @@ fn register_spell_book_item_queries(
 ) -> LuaResult<()> {
     register_spell_book_item_identity_queries(state, table_ref)?;
     register_spell_book_item_runtime_queries(state, table_ref)?;
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        table_set_rust_fn_static(
+            state,
+            table_ref,
+            "GetSpellBookItemLevelLearned",
+            catalog_learn_level,
+        )?;
+    }
     Ok(())
 }
 

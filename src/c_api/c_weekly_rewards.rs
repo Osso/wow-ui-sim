@@ -2,6 +2,8 @@
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
+pub(crate) mod activities;
+
 #[cfg(feature = "retail-12-0-0")]
 mod progress;
 #[cfg(feature = "retail-12-0-0")]

@@ -4,6 +4,14 @@ Phase A supplies challenge state. Phase B adds an explicit manual environment cl
 
 These calls supply fixture state. They do not generate native dungeon catalogues, affixes, enemy credit, death penalties or time limits. Each environment has its own state. See the [contract](../specs/challenge-mode-run.md) for profile publication.
 
+## Tiered entrance optional affix tree
+
+`A_Admin.SetTieredEntranceAffixTree(treeID)` supplies an optional tree for the entrance picker. Pass nil to remove it. The ID must have a nonzero system in the [70688 TraitTree export](../../data/db2/retail-12.1.5.70688/trait-tree-systems-provenance.json). INFERRED: an unsupplied tree is nil, and `C_Traits.GetSystemIDByTreeID` publishes the catalogue's system association or no values. The export does not establish which tree the native client selects for a given entrance.
+
+## Great Vault activity inputs
+
+`A_Admin.SetVaultActivity(type, index, threshold, progress, level[, activityTierID[, id]])` supplies one activity. It preserves supplied reward choices and existing IDs when an update omits those IDs. `activityTierID` joins the tier catalogue supplied by `A_Admin.SetVaultSeason` (see [tier contract](../specs/weekly-vault-season.md)). Unknown identities are zero in the simulator, not verified native defaults. Retail's shipped fixture selects threshold and dungeon-tier records from the [70688 DB2 export](../../data/db2/retail-12.1.5.70688/weekly-reward-vault-provenance.json), with INFERRED selection and tier mapping (R88h79).
+
 ## Phase A: supplied state
 
 ```lua
@@ -12,6 +20,7 @@ A_Admin.SetChallengePowerLevelMods(powerLevel, damageMod, healthMod)
 A_Admin.StartChallengeRun(run)
 A_Admin.ClearChallengeRun()
 A_Admin.CompleteChallengeRun(completionInfo)
+A_Admin.RecordMythicPlusRun(mapChallengeModeID, level, durationSec, onTime, runScore, thisWeek)
 A_Admin.ResetActiveKeystoneInfo(preserveKeystoneFields)
 A_Admin.SetScenarioCriteria(stepInfo, orderedCriteria)
 A_Admin.StartWorldElapsedTimer(timerID, name, timerType, elapsedSeconds)
@@ -20,6 +29,8 @@ A_Admin.AdvanceWorldElapsedTime(timerID, deltaSeconds)
 ```
 
 `mapInfo` requires `name` (string), `id` (integer), `timeLimit` (finite nonnegative seconds), `backgroundTexture` (number), and `mapID` (integer). Only `texture` is optional (number or nil); omission returns nil in getter result 4. `backgroundTexture` must be supplied; the simulator does not invent a texture value. The pinned Retail/PTR `ChallengeModeInfoDocumentation.lua:178-179` declares `texture` as nilable and `backgroundTexture` as non-nilable. See the [map metadata contract](../specs/challenge-mode-run.md#map-metadata-validation).
+
+INFERRED: `RecordMythicPlusRun` adds one run with a supplied score to the current season's history. `C_ChallengeMode.GetOverallDungeonScore` sums the highest positive score per map for that season (Retail/PTR/Forever `ChallengeModeInfoDocumentation.lua:184`). It is independent of the active-run snapshot.
 
 `run` supplies `mapChallengeModeID`, `eventMapID`, `level`, `affixIDs`, `wasActiveKeystoneCharged`, `numDeaths`, and `timeLost`. A run must be clear before another start. Completion uses the documented `ChallengeCompletionInfo` fields, including milliseconds in `time`; it does not calculate a score or upgrade.
 

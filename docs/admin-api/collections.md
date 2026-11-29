@@ -1,5 +1,11 @@
 # Collections
 
+### Wardrobe set catalog filters
+
+`A_Admin.SetTransmogSetCatalog(rows)` also accepts `isPvp` (boolean) per set. INFERRED (R88h81): the base-set filters are separate from the outfit-set filters; all four start checked. The Wardrobe list and filtered progress counts reflect collected/uncollected and PvE/PvP membership. Filter changes invalidate the original list via `TRANSMOG_COLLECTION_UPDATED`.
+
+`A_Admin.SetTransmogSetCameraIDs(detailsCameraID, transmogCameraID)` supplies the optional ID metadata returned by `C_TransmogSets.GetCameraIDs`. Nil means no supplied ID. This does not implement 3D rendering.
+
 ### A_Admin.AddTransmog(appearanceId)
 
 Marks a transmog appearance as collected by the player.

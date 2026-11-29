@@ -125,8 +125,7 @@ const MEMBERS: [(&str, Handler); 15] = [
 ];
 
 /// Members whose pinned temporary Lua fallback stays authoritative on Forever.
-const FOREVER_FALLBACK_MEMBERS: [&str; 3] = [
-    "GetAllSlotLocationInfo",
+const FOREVER_FALLBACK_MEMBERS: [&str; 2] = [
     "GetLinkedSlotInfo",
     "GetTransmogOutfitSlotFromInventorySlot",
 ];
@@ -457,11 +456,13 @@ fn get_all_locations(state: &mut LuaState) -> LuaResult<u32> {
         unreachable!()
     };
     // Include secondary locations even when hidden, so TransmogUtil can cache
-    // both sides before a later split toggle. Ranged availability is class-driven.
-    let hunter = borrow_state(state)?.player.class_index == 3;
+    // both sides before a later split toggle. Retail gates ranged by class.
+    // Forever's Wardrobe.lua builds a RANGEDSLOT button for every class;
+    // TransmogOutfitConstantsDocumentation.lua:123 names WeaponRanged = 14.
+    let ranged = is_forever() || borrow_state(state)?.player.class_index == 3;
     let mut index = 0;
     for slot in 0..15 {
-        if slot == 14 && !hunter {
+        if slot == 14 && !ranged {
             continue;
         }
         index += 1;

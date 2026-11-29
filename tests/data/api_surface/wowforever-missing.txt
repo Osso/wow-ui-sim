@@ -76,7 +76,6 @@ C_ChallengeMode.GetDungeonScoreRarityColor # not-yet
 C_ChallengeMode.GetGuildLeaders # not-yet
 C_ChallengeMode.GetKeystoneLevelRarityColor # not-yet
 C_ChallengeMode.GetMapScoreInfo # not-yet
-C_ChallengeMode.GetOverallDungeonScore # not-yet
 C_ChallengeMode.GetSlottedKeystoneInfo # not-yet
 C_ChallengeMode.GetSpecificDungeonOverallScoreRarityColor # not-yet
 C_ChallengeMode.GetSpecificDungeonScoreRarityColor # not-yet
@@ -627,11 +626,9 @@ C_Item.DoesItemMatchTargetEnchantingSpell # not-yet
 C_Item.DoesItemMatchTrackJump # not-yet
 C_Item.EndRefund # not-yet
 C_Item.EquipItemByName # not-yet
-C_Item.GetAppliedItemTransmogInfo # not-yet
 C_Item.GetBaseItemTransmogInfo # not-yet
 C_Item.GetCurrentItemTransmogInfo # not-yet
 C_Item.GetDelvePreviewItemLink # not-yet
-C_Item.GetDelvePreviewItemQuality # not-yet
 C_Item.GetFirstTriggeredSpellForItem # not-yet
 C_Item.GetItemConversionOutputIcon # not-yet
 C_Item.GetItemGemID # not-yet
@@ -907,7 +904,6 @@ C_PvP.GetBrawlRewards # not-yet
 C_PvP.GetGlobalPvpScalingInfoForSpecID # not-yet
 C_PvP.GetMatchPVPStatColumn # not-yet
 C_PvP.GetMatchPVPStatColumns # not-yet
-C_PvP.GetNextHonorLevelForReward # not-yet
 C_PvP.GetPVPActiveMatchPersonalRatedInfo # not-yet
 C_PvP.GetPVPActiveRatedMatchDeserterPenalty # not-yet
 C_PvP.GetPVPSeasonRewardAchievementID # not-yet
@@ -958,7 +954,6 @@ C_QuestLog.AddWorldQuestWatch # not-yet
 C_QuestLog.GetActivePreyQuest # not-yet
 C_QuestLog.GetActiveThreatMaps # not-yet
 C_QuestLog.GetDistanceSqToQuest # not-yet
-C_QuestLog.GetQuestLogPortraitGiver # not-yet
 C_QuestLog.GetQuestRewardCurrencyInfo # not-yet
 C_QuestLog.GetQuestType # not-yet
 C_QuestLog.IsQuestCriteriaForBounty # not-yet
@@ -1140,7 +1135,6 @@ C_SpellBook.GetSkillLineIndexByID # not-yet
 C_SpellBook.GetSpellBookItemCastCount # not-yet
 C_SpellBook.GetSpellBookItemCharges # not-yet
 C_SpellBook.GetSpellBookItemCooldownDuration # not-yet
-C_SpellBook.GetSpellBookItemLevelLearned # not-yet
 C_SpellBook.GetSpellBookItemLossOfControlCooldownDuration # not-yet
 C_SpellBook.IsClassTalentSpellBookItem # not-yet
 C_SpellBook.IsPvPTalentSpellBookItem # not-yet
@@ -1228,7 +1222,6 @@ C_Traits.GenerateInspectImportString # not-yet
 C_Traits.GetConfigsByType # not-yet
 C_Traits.GetIncreasedTraitData # not-yet
 C_Traits.GetMaxAvailableTraitCurrency # not-yet
-C_Traits.GetSystemIDByTreeID # not-yet
 C_Traits.GetTraitCurrencyForAchievement # not-yet
 C_Traits.GetTraitSystemWidgetSetID # not-yet
 C_Traits.HasValidInspectData # not-yet
@@ -1270,26 +1263,15 @@ C_TransmogCollection.UpdateUsableAppearances # not-yet
 C_TransmogOutfitInfo.ChangeToOutfit # not-yet: temporary Lua workaround
 C_TransmogOutfitInfo.ClearOutfit # not-yet: temporary Lua workaround
 C_TransmogOutfitInfo.GetActiveOutfitID # not-yet: temporary Lua workaround
-C_TransmogOutfitInfo.GetAllSlotLocationInfo # not-yet: temporary Lua workaround
 C_TransmogOutfitInfo.GetAllTransmogOutfitOptionSheatheCategoryInfo # not-yet: temporary Lua workaround
 C_TransmogOutfitInfo.GetCurrentlyViewedOutfitID # not-yet: temporary Lua workaround
 C_TransmogOutfitInfo.GetLinkedSlotInfo # not-yet: temporary Lua workaround
 C_TransmogOutfitInfo.GetTransmogOutfitSlotFromInventorySlot # not-yet: temporary Lua workaround
 C_TransmogOutfitInfo.SetPendingTransmogSheatheCategory # not-yet: temporary Lua workaround
 C_TransmogSets.ClearSetNewSourcesForSlot # not-yet
-C_TransmogSets.GetBaseSetsFilter # not-yet
-C_TransmogSets.GetCameraIDs # intentionally-unsupported: 3D camera/model
-C_TransmogSets.GetFilteredBaseSetsCounts # not-yet
 C_TransmogSets.GetIsFavorite # not-yet
-C_TransmogSets.GetSetNewSources # not-yet
 C_TransmogSets.GetTransmogSetsClassFilter # not-yet
 C_TransmogSets.GetValidClassForSet # not-yet
-C_TransmogSets.IsSetVisible # not-yet
-C_TransmogSets.IsUsingDefaultBaseSetsFilters # not-yet
-C_TransmogSets.SetBaseSetsFilter # not-yet
-C_TransmogSets.SetDefaultBaseSetsFilters # not-yet
-C_TransmogSets.SetHasNewSources # not-yet
-C_TransmogSets.SetHasNewSourcesForSlot # not-yet
 C_TransmogSets.SetIsFavorite # not-yet
 C_TransmogSets.SetTransmogSetsClassFilter # not-yet
 C_Tutorial.SendTutorialStartButtonTelem # not-yet

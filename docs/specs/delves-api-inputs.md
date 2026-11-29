@@ -38,6 +38,14 @@ Cached retail `Blizzard_APIDocumentationGenerated/DelvesUIDocumentation.lua` dec
 - [ ] INFERRED inherited identifier boundary: strict public UTF-8 strings or finite integral u32 numbers only; reject secret identifiers for both caller classes. This does not implement the cached AllowedWhenTainted permission for arg1.
 - [x] Recover with public inputs after failures; retain environment isolation for all three host fields.
 
+### Entrance reward preview (Retail and WoW Forever)
+
+- Publish the documented `TieredEntranceTierInfo` reward fields on both profiles. The existing scenario uses item 228361 and currency 2815; this scenario is not a claim about native rewards.
+- Include item 228361 in the compact catalog from the pinned 70391 `ItemSparse.csv` and `Item.csv` exports. The item load callback must complete through the original `ContinuableContainer` path.
+- INFERRED: `C_Item.GetDelvePreviewItemQuality(itemID, Enum.ItemCreationContext.None)` reads the known item's catalog quality. Nonzero context quality and unknown items have no backing data and raise an explicit error.
+- Source declarations: Retail `ItemDocumentation.lua:316`, Forever `ItemDocumentation.lua:338`; Forever `DelvesUIDocumentation.lua:594`.
+- Consumer test: `ui_fix_7_panels::delve_entrance_picker_coerces_numeric_dropdown_width` opens the original picker with two selected tiers and checks the reward data provider.
+
 ## How it works
 
 - [Lua API and shared state](../lua-api.md)

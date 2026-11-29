@@ -693,6 +693,8 @@ pub struct SimState {
     pub last_bnet_invite_game_account_id: Option<i32>,
     /// Explicit host entrance PDEID; INFERRED zero default, not a native sentinel.
     pub tiered_entrance_pde_id: u32,
+    /// Host-supplied optional affix tree, absent when no tree is known.
+    pub tiered_entrance_affix_tree_id: Option<u32>,
     /// Host `Enum.TieredEntranceType` of the entrance in use; INFERRED Delve
     /// default, matching the seeded delve entrance surface.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
@@ -922,6 +924,8 @@ pub struct SimState {
     /// UNKNOWN native value; INFERRED mapping: None means no metadata-source input.
     #[cfg(feature = "retail-12-1-5")]
     pub spell_identifier_metadata_source: Option<i32>,
+    /// Supplied learned-level metadata keyed by spell ID.
+    pub spell_learn_levels: HashMap<u32, u32>,
     /// Explicit simulator input for older C_Spell and spellbook count queries.
     #[cfg(feature = "retail-12-0-0")]
     pub spell_cast_counts: HashMap<u32, u32>,

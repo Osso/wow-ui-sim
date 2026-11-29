@@ -2,10 +2,10 @@
 use std::collections::BTreeMap;
 
 use crate::lua_api::methods::{
-    borrow_state, create_string, create_table, table_set, val_to_string,
+    borrow_state, borrow_state_mut, create_string, create_table, table_set, val_to_string,
 };
 use crate::lua_api::state::BattlefieldStatus;
-use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
@@ -59,6 +59,7 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
         return Ok(());
     }
     table_set_rust_fn_static(state, ns, "GetHonorRewardInfo", get_honor_reward_info)?;
+    table_set_rust_fn_static(state, ns, "GetNextHonorLevelForReward", next_honor_reward)?;
     table_set_rust_fn_static(state, ns, "CanPlayerUseRatedPVPUI", rated_eligible)?;
     for (name, function) in [
         ("GetBattlegroundInfo", battleground_info as rilua::RustFn),
@@ -72,6 +73,58 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
         table_set_rust_fn_static(state, ns, name, function)?;
     }
     Ok(())
+}
+
+pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        builder.set_function("SetHonorReward", set_honor_reward)
+    } else {
+        Ok(builder)
+    }
+}
+
+fn set_honor_reward(state: &mut LuaState) -> LuaResult<u32> {
+    let level = i32::from_stack(state, 1)?;
+    if level < 1 {
+        return Err(rilua::runtime_error("honor level must be positive"));
+    }
+    let name = Option::<String>::from_stack(state, 2)?;
+    let reward = if let Some(name) = name {
+        Some(HonorRewardInfo {
+            honor_level_name: name,
+            badge_file_data_id: u32::from_stack(state, 3)?,
+            achievement_rewarded_id: u32::from_stack(state, 4)?,
+        })
+    } else {
+        None
+    };
+    let mut sim = borrow_state_mut(state)?;
+    if let Some(reward) = reward {
+        sim.pvp_catalog.honor_rewards.insert(level, reward);
+    } else {
+        sim.pvp_catalog.honor_rewards.remove(&level);
+    }
+    Ok(0)
+}
+
+// INFERRED (R88h80). PvpInfoDocumentation.lua:440 in Retail, PTR and Forever.
+// Find the next supplied milestone; no later reward means no value.
+fn next_honor_reward(state: &mut LuaState) -> LuaResult<u32> {
+    use std::ops::Bound::{Excluded, Unbounded};
+    let level = crate::c_api::helpers::read_untainted_signed32_argument(
+        state,
+        1,
+        "GetNextHonorLevelForReward",
+        "Usage: C_PvP.GetNextHonorLevelForReward(honorLevel)",
+    )?;
+    let next = borrow_state(state)?
+        .pvp_catalog
+        .honor_rewards
+        .range((Excluded(level), Unbounded))
+        .next()
+        .map(|(&level, _)| level);
+    state.push(next.map_or(Val::Nil, |level| Val::Num(f64::from(level))));
+    Ok(1)
 }
 
 fn get_honor_reward_info(state: &mut LuaState) -> LuaResult<u32> {

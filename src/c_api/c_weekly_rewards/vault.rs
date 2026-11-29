@@ -24,6 +24,21 @@ pub struct VaultSeason {
     examples: Vec<ExampleLinks>,
 }
 
+impl VaultSeason {
+    /// INFERRED scenario catalogue from the selected 70688 activity-tier CSV rows.
+    #[cfg(feature = "client-retail")]
+    pub(crate) fn seed_dungeon_tiers(&mut self) {
+        self.tiers = [(254, 2), (255, 23), (256, 8)]
+            .into_iter()
+            .map(|(id, difficulty_id)| Tier {
+                id,
+                difficulty_id,
+                levels: Vec::new(),
+            })
+            .collect();
+    }
+}
+
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 enum Retirement {

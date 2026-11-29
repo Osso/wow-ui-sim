@@ -157,7 +157,8 @@ pub(super) fn register_c_item(state: &mut LuaState) -> LuaResult<()> {
             c_item_get_item_num_sockets,
         )?;
     }
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
+    // Forever ItemDocumentation.lua:262 declares the same ItemLocation query.
+    if ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(
             state,
             table_ref,
@@ -332,6 +333,11 @@ fn register_c_item_metadata_queries(
             ("GetItemNameByID", c_item_get_item_name_by_id),
             ("GetItemQualityByID", c_item_get_item_quality_by_id),
             ("GetItemQuality", c_item_get_item_quality),
+            #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+            (
+                "GetDelvePreviewItemQuality",
+                c_item_get_delve_preview_item_quality,
+            ),
             // Forever 70707 ItemDocumentation.lua:1398.
             #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             ("IsItemBindToAccount", c_item_is_item_bind_to_account),
@@ -966,6 +972,23 @@ fn c_item_get_item_quality_by_id(state: &mut LuaState) -> LuaResult<u32> {
 fn c_item_get_item_quality(state: &mut LuaState) -> LuaResult<u32> {
     let item_id = item_id_from_location_or_item_info(state, stack_val(state, 1)).unwrap_or(0);
     state.push(Val::Num(item_quality_for_id(item_id)));
+    Ok(1)
+}
+
+/// INFERRED: with ItemCreationContext.None the preview uses the catalog quality.
+/// Context-specific preview quality has no supplied data yet.
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+fn c_item_get_delve_preview_item_quality(state: &mut LuaState) -> LuaResult<u32> {
+    let item_id = u32::from_stack(state, 1)?;
+    let context = i32::from_stack(state, 2)?;
+    if context != 0 {
+        return Err(runtime_error(
+            "GetDelvePreviewItemQuality: unsupported item creation context",
+        ));
+    }
+    let item = items::get_item(item_id)
+        .ok_or_else(|| runtime_error("GetDelvePreviewItemQuality: unknown item"))?;
+    state.push(Val::Num(f64::from(item.quality)));
     Ok(1)
 }
 

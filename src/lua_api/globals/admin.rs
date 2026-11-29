@@ -257,6 +257,7 @@ fn register_admin_calendar_services(builder: TableBuilder) -> LuaResult<TableBui
 }
 
 fn register_admin_spell_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    let builder = crate::c_api::c_spell_book::register_level_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::target_spell::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -296,6 +297,7 @@ fn register_admin_world_collections(mut builder: TableBuilder) -> LuaResult<Tabl
     builder = register_collections_pvp(builder)?;
     builder = register_inventory_misc(builder)?;
     builder = crate::c_api::transmog_availability::register_admin(builder)?;
+    builder = crate::c_api::c_delves_entrance::register_affix_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_raid_locks::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -403,6 +405,7 @@ fn register_admin_maps_tooltips(mut builder: TableBuilder) -> LuaResult<TableBui
     let builder = crate::c_api::c_minimap_quest_blob::register_admin(builder)?;
     let builder = crate::c_api::c_tooltip_info_weekly::register_admin(builder)?;
     let builder = crate::c_api::c_weekly_rewards::vault::register_admin(builder)?;
+    let builder = crate::c_api::c_pvp::catalog::register_admin(builder)?;
     let builder = crate::c_api::c_trade_skill_quality::register_admin(builder)?;
     let builder = crate::c_api::c_store_glue::register_admin(builder)?;
     let builder = crate::c_api::c_tooltip_info_possession::register_admin(builder)?;
@@ -466,6 +469,7 @@ fn register_admin_encounter_services(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::specialization_system::register_admin(builder)?;
     #[cfg(feature = "client-wowforever")]
     let builder = crate::c_api::c_quest_log::register_admin(builder)?;
+    let builder = crate::c_api::c_quest_log::portrait::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_class_trial::register_admin(builder)?;
     let builder = crate::lua_api::manual_clock::register_admin(builder)?;

@@ -21,6 +21,10 @@ A_Admin.SetPvPEnabled(true)
 print(UnitIsPVP("player"))  -- true
 ```
 
+### A_Admin.SetHonorReward(level, name, badgeFileDataID, achievementRewardedID)
+
+Supplies a reward milestone for a positive honor level. Pass nil for `name` to remove the milestone. INFERRED (R88h80): `C_PvP.GetNextHonorLevelForReward` selects the next supplied milestone above the queried level, or nil after the last one.
+
 ### A_Admin.SetHonorLevel(level)
 
 Sets the player's honor level.

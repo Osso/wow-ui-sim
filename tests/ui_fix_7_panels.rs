@@ -1,0 +1,259 @@
+#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+
+#[cfg(feature = "client-retail")]
+use wow_ui_sim::c_api::c_pvp::catalog::HonorRewardInfo;
+use wow_ui_sim::lua_api::WowLuaEnv;
+#[cfg(feature = "client-retail")]
+use wow_ui_sim::lua_api::state::MythicPlusRun;
+
+fn game() -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    env.set_screen_size(1600.0, 1200.0);
+    env.state().borrow_mut().addon_base_paths = vec![crate::common::blizzard_ui_dir()];
+    crate::common::supply_empty_forever_spellbook_outfits(&env);
+    crate::common::load_game_startup_inventory(&env);
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
+    env.state().borrow_mut().lua_errors.clear();
+    env
+}
+
+fn assert_clean(env: &WowLuaEnv) {
+    let sim = env.state().borrow();
+    assert!(sim.lua_errors.is_empty(), "{:?}", sim.lua_errors);
+}
+
+// Forever GroupFinder and PVPUI TOCs exclude camelot.
+#[cfg(feature = "client-retail")]
+const HONOR_PANEL: &str = r#"
+    PVEFrame_ShowFrame('PVPUIFrame')
+    assert(PVPUIFrame:IsVisible())
+    local panel = PVPQueueFrame.HonorInset.CasualPanel.HonorLevelDisplay
+    assert(panel:IsVisible())
+    assert(panel.NextRewardLevel.LevelLabel:GetText() == '20')
+    A_Admin.SetHonorLevel(20)
+    panel:Update()
+    assert(panel.NextRewardLevel.LevelLabel:GetText() == '40')
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn honor_panel_displays_successive_catalog_milestones() {
+    let env = game();
+    env.exec("A_Admin.SetHonorLevel(10)").unwrap();
+    for level in [20, 40] {
+        env.state().borrow_mut().pvp_catalog.honor_rewards.insert(
+            level,
+            HonorRewardInfo {
+                honor_level_name: format!("Honor {level}"),
+                badge_file_data_id: 134400,
+                achievement_rewarded_id: 6,
+            },
+        );
+    }
+    env.exec(HONOR_PANEL).unwrap();
+    assert_clean(&env);
+}
+
+#[cfg(feature = "client-retail")]
+fn supply_run(env: &WowLuaEnv, score: f64) {
+    let mut sim = env.state().borrow_mut();
+    let season = sim.mythic_plus.current_season;
+    sim.mythic_plus.run_history = vec![MythicPlusRun {
+        map_challenge_mode_id: 399,
+        level: 8,
+        completed: true,
+        season,
+        run_score: score,
+        this_week: true,
+        duration_sec: 1490,
+        #[cfg(feature = "retail-12-0-7")]
+        completion_date: None,
+    }];
+}
+
+#[cfg(feature = "client-retail")]
+fn assert_mythic_score(env: &WowLuaEnv, score: i32) {
+    env.exec(&format!(
+        r#"
+        PVEFrame_ShowFrame('ChallengesFrame')
+        assert(ChallengesFrame:IsVisible())
+        local label = ChallengesFrame.WeeklyInfo.Child.DungeonScoreInfo.Score
+        assert(tonumber(label:GetText()) == {score}, label:GetText())
+        PVEFrame:Hide()
+    "#
+    ))
+    .unwrap();
+    assert_clean(env);
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn mythic_panel_displays_season_score_from_run_history() {
+    let env = game();
+    env.exec("A_Admin.SetPlayerLevel(GetMaxLevelForPlayerExpansion())")
+        .unwrap();
+    supply_run(&env, 180.0);
+    assert_mythic_score(&env, 180);
+    supply_run(&env, 220.0);
+    assert_mythic_score(&env, 220);
+}
+
+const VAULT_PANEL: &str = r#"
+    A_Admin.ClearVault()
+    A_Admin.SetVaultSeason([[{"tiers":[{"id":101,"difficultyId":2,"levels":[]},{"id":102,"difficultyId":23,"levels":[]}]}]])
+    local kind = Enum.WeeklyRewardChestThresholdType.Activities
+    A_Admin.SetVaultActivity(kind, 1, 1, 1, 0, 101, 10)
+    A_Admin.SetVaultActivity(kind, 2, 4, 4, 8, 102, 11)
+    A_Admin.SetVaultActivity(kind, 3, 8, 4, 0, 102, 12)
+    WeeklyRewards_ShowUI()
+    assert(WeeklyRewardsFrame:IsVisible())
+    local first = WeeklyRewardsFrame:GetActivityFrame(kind, 1)
+    local second = WeeklyRewardsFrame:GetActivityFrame(kind, 2)
+    assert(first:IsVisible() and second:IsVisible())
+    assert(first.Progress:GetText() == WEEKLY_REWARDS_HEROIC)
+    assert(second.Progress:GetText() == WEEKLY_REWARDS_MYTHIC:format(8))
+    local third = WeeklyRewardsFrame:GetActivityFrame(kind, 3)
+    assert(third:IsVisible() and third.Progress:GetText() == GENERIC_FRACTION_STRING:format(4, 8))
+"#;
+
+#[test]
+fn vault_panel_displays_heroic_and_mythic_tier_labels() {
+    let env = game();
+    env.exec(VAULT_PANEL).unwrap();
+    assert_clean(&env);
+}
+
+const WARDROBE_FILTER: &str = r#"
+    A_Admin.SetTransmogSetCatalog({
+        {setID=9901, name='Collected set', collected=true, validForCharacter=true},
+        {setID=9902, name='Uncollected set', collected=false, validForCharacter=true},
+    })
+    ToggleCollectionsJournal(5)
+    WardrobeCollectionFrame.SetsTab:Click()
+    local filter = WardrobeCollectionFrame.FilterButton
+    assert(filter:IsVisible() and not filter.ResetButton:IsShown())
+    local list = WardrobeCollectionFrame.SetsCollectionFrame.ListContainer
+    assert(list:IsVisible() and list.ScrollBox:GetDataProvider():GetSize() == 2)
+    C_TransmogSets.SetBaseSetsFilter(LE_TRANSMOG_SET_FILTER_COLLECTED, false)
+    filter:ValidateResetState()
+    assert(filter.ResetButton:IsVisible())
+    assert(list.ScrollBox:GetDataProvider():GetSize() == 1)
+    assert(list.ScrollBox:GetDataProvider():FindElementDataByPredicate(function(row) return row.setID == 9902 end))
+    filter.ResetButton:Click()
+    assert(not filter.ResetButton:IsShown())
+    assert(list.ScrollBox:GetDataProvider():GetSize() == 2)
+    assert(C_TransmogSets.GetBaseSetsFilter(LE_TRANSMOG_SET_FILTER_COLLECTED))
+"#;
+
+#[test]
+fn wardrobe_sets_filter_reset_button_tracks_filter_changes() {
+    let env = game();
+    env.exec(WARDROBE_FILTER).unwrap();
+    assert_clean(&env);
+}
+
+const QUEST_PORTRAIT: &str = r#"
+    A_Admin.SetQuestLogEntry(990001, 'First portrait quest', false)
+    ToggleQuestLog()
+    QuestMapFrame_ShowQuestDetails(990001)
+    assert(QuestMapFrame.DetailsFrame:IsVisible())
+    assert(not QuestModelScene:IsShown())
+    A_Admin.SetQuestPortraitGiver(990001, 50523, 'First greeting', 'First giver', 0)
+    QuestMapFrame_ShowQuestDetails(990001)
+    assert(QuestModelScene:IsVisible())
+    assert(QuestNPCModelNameText:GetText() == 'First giver')
+    assert(QuestNPCModelText:GetText() == 'First greeting')
+    A_Admin.SetQuestPortraitGiver(990001, -1, 'Second greeting', 'Second giver', 0, 596)
+    QuestMapFrame_ShowQuestDetails(990001)
+    assert(QuestNPCModelNameText:GetText() == 'Second giver')
+    assert(QuestNPCModelText:GetText() == 'Second greeting')
+    QuestMapFrame_ReturnFromQuestDetails()
+    assert(not QuestMapFrame.DetailsFrame:IsShown())
+"#;
+
+#[test]
+fn quest_details_display_supplied_portrait_name() {
+    let env = game();
+    env.exec(QUEST_PORTRAIT).unwrap();
+    assert_clean(&env);
+}
+
+// Forever selects Camelot spellbook; its default page has three known spells
+// and no next page, not the Retail page-2 unlearned spell consumer.
+#[cfg(feature = "client-retail")]
+const SPELLBOOK_LEVEL: &str = r#"
+    PlayerSpellsUtil.ToggleSpellBookFrame()
+    local book = PlayerSpellsFrame.SpellBookFrame
+    local pc = book.PagedSpellsFrame.PagingControls
+    assert(pc.NextPageButton:IsEnabled())
+    pc.NextPageButton:Click()
+    local items = {}
+    for _, item in book.PagedSpellsFrame:EnumerateFrames() do
+        if item:IsVisible() and item.HasValidData and item:HasValidData() and item.isUnlearned then
+            items[#items+1] = item
+            if #items == 2 then break end
+        end
+    end
+    assert(#items == 2, 'page 2 must have two unlearned spells')
+    assert(items[1].spellBookItemInfo.spellID ~= items[2].spellBookItemInfo.spellID)
+    for i, target in ipairs(items) do
+        local level = UnitLevel('player') + i
+        A_Admin.SetSpellLearnLevel(target.spellBookItemInfo.spellID, level)
+        target:UpdateVisuals()
+        assert(target.RequiredLevel:IsVisible())
+        assert(target.RequiredLevel:GetText() == SPELLBOOK_AVAILABLE_AT:format(level))
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn second_spellbook_page_displays_distinct_learn_levels() {
+    let env = game();
+    env.exec(SPELLBOOK_LEVEL).unwrap();
+    assert_clean(&env);
+}
+
+// DelvesDifficultyPicker.toc allows only standard, not camelot/mainline Forever.
+#[cfg(feature = "client-retail")]
+fn assert_delve_tier(env: &WowLuaEnv, tier: i32, tree: u32, system: u32) {
+    env.exec(&format!(r#"
+        A_Admin.SetTieredEntranceAffixTree({tree})
+        assert(C_Traits.GetSystemIDByTreeID({tree}) == {system})
+        SetCVarTableValue("lastSelectedTieredEntranceTier", C_DelvesUI.GetTieredEntrancePDEID(), {tier})
+        A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.TieredEntrance)
+        local frame = DelvesDifficultyPickerFrame
+        assert(frame:IsVisible() and frame.ChallengesContainerFrame:IsVisible())
+        assert(frame.DelveRewardsContainerFrame:IsVisible())
+        local rewards = frame.DelveRewardsContainerFrame.ScrollBox:GetDataProvider()
+        assert(rewards:GetSize() == 2)
+        local found = false
+        for _, reward in rewards:Enumerate() do
+            if reward.id == 228361 then
+                assert(reward.quality == Enum.ItemQuality.Epic)
+                assert(reward.name == "Seasoned Adventurer's Cache")
+                found = true
+            end
+        end
+        assert(found)
+        assert(frame:GetSelectedTierInfo().tier == {tier})
+        assert(frame.Dropdown.Text:GetText():find('Tier {tier}', 1, true))
+        local width = frame.Dropdown.Text
+        local short = width:GetUnboundedStringWidthForText(7)
+        local long = width:GetUnboundedStringWidthForText(123456789)
+        assert(short == width:GetUnboundedStringWidthForText('7'))
+        assert(long == width:GetUnboundedStringWidthForText('123456789') and long > short)
+        HideUIPanel(frame)
+    "#)).unwrap();
+    assert_clean(env);
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn delve_entrance_picker_coerces_numeric_dropdown_width() {
+    let env = game();
+    // Test entrance selection before starting a delve. An active delve takes
+    // precedence over the picker CVar in CheckForActiveDelveAndUpdate.
+    assert_delve_tier(&env, 2, 1262, 61);
+    assert_delve_tier(&env, 4, 1141, 30);
+}

@@ -259,7 +259,7 @@ fn register_text_measurement(state: &mut LuaState, table: GcRef<Table>) -> LuaRe
         "GetUnboundedStringWidth",
         text::get_unbounded_string_width,
     )?;
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
         table,

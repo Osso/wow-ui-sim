@@ -717,10 +717,16 @@ fn measure_width_in_frame_font(
 }
 
 /// Measures caller text in this font string's font, without touching its own text.
-#[cfg(feature = "retail-12-0-5")]
+/// INFERRED: Lua 5.1 string arguments accept numbers in their string form.
+/// Retail/PTR/Forever SimpleFontStringAPIDocumentation.lua:412.
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(super) fn get_unbounded_string_width_for_text(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let text = <String as crate::lua_bridge::FromStack>::from_stack(state, 2)?;
+    let value = stack_val(state, 2);
+    let text = match value {
+        Val::Num(_) => format!("{value}"),
+        _ => <String as crate::lua_bridge::FromStack>::from_stack(state, 2)?,
+    };
     let text = crate::render::strip_wow_markup(&text);
     let (_, font, font_size) = frame_text_measurement(state, id);
     let width = measure_width_in_frame_font(state, id, &text, font.as_deref(), font_size);
