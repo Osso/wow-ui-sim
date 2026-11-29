@@ -221,3 +221,26 @@ fn achievement_summary_orders_and_dates_player_completions() {
         .unwrap();
     });
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn challenges_tab_uses_season_not_running_instance() {
+    with_blizzard_addon_startup_shape(&["Blizzard_GroupFinder"], &[], |env, _| {
+        env.exec("A_Admin.SetPlayerLevel(GetMaxLevelForPlayerExpansion())")
+            .unwrap();
+        for available in [false, true] {
+            {
+                let mut sim = env.state().borrow_mut();
+                sim.mythic_plus.season_active = available;
+                sim.mythic_plus.is_active = !available;
+            }
+            env.exec("PVEFrame_ToggleFrame()").unwrap();
+            let (visible, enabled): (bool, bool) = env
+                .eval("return PVEFrame.tab3:IsVisible(), PVEFrame.tab3:IsEnabled()")
+                .unwrap();
+            assert!(visible);
+            assert_eq!(enabled, available);
+            env.exec("PVEFrame_ToggleFrame()").unwrap();
+        }
+    });
+}

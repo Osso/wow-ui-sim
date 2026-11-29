@@ -639,12 +639,15 @@ fn get_weekly_best_for_map_returns_seeded_data() {
 // ── IsMythicPlusActive ────────────────────────────────────────────────────────
 
 #[test]
-fn is_mythic_plus_active_false_by_default() {
+fn is_mythic_plus_active_follows_default_season() {
     let env = env();
     let active: bool = env
         .eval("return C_MythicPlus.IsMythicPlusActive()")
         .unwrap();
-    assert!(!active);
+    assert_eq!(
+        active,
+        wow_ui_sim::client_profile::ACTIVE.uses_tracked_season_maps()
+    );
 }
 
 #[test]
@@ -652,7 +655,8 @@ fn is_mythic_plus_active_toggle() {
     let env = env();
     {
         let mut sim = env.state().borrow_mut();
-        sim.mythic_plus.is_active = true;
+        sim.mythic_plus.season_active = true;
+        sim.mythic_plus.is_active = false;
     }
     let active: bool = env
         .eval("return C_MythicPlus.IsMythicPlusActive()")
