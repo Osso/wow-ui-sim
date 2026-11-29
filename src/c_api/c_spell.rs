@@ -124,7 +124,8 @@ pub(crate) fn register_c_spell_surface(state: &mut LuaState) -> LuaResult<()> {
     ) {
         table_set_rust_fn_static(state, ns, "GetSpellSubtext", get_spell_subtext)?;
     }
-    #[cfg(feature = "retail-12-0-0")]
+    // Forever SpellDocumentation.lua:467.
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
         ns,
@@ -181,7 +182,8 @@ const SPELL_QUERY_METHODS: &[(&str, SpellScriptFn)] = &[
         "GetSpellDescriptionForItemLocation",
         get_spell_description_for_item_location,
     ),
-    #[cfg(feature = "retail-12-1-0")]
+    // Forever SpellDocumentation.lua:154.
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     (
         "GetLastCategoryCooldownSource",
         get_last_category_cooldown_source,
@@ -496,7 +498,7 @@ fn get_spell_description_for_item_location(state: &mut LuaState) -> LuaResult<u3
 
 /// Most recent cooldown start among spells in `spellCategory`, with the item
 /// that triggered it when one did.
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 fn get_last_category_cooldown_source(state: &mut LuaState) -> LuaResult<u32> {
     let category = i32::from_stack(state, 1)?;
     let source = {
@@ -1586,7 +1588,7 @@ fn get_spell_loss_of_control_cooldown_info(state: &mut LuaState) -> LuaResult<u3
     push_spell_loss_of_control_snapshot(state, spell_id)
 }
 
-#[cfg(feature = "retail-12-0-0")]
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 fn get_spell_loss_of_control_duration(state: &mut LuaState) -> LuaResult<u32> {
     let Some(spell_id) = read_modeled_numeric_spell_id(state)? else {
         return Ok(0);
@@ -1594,7 +1596,7 @@ fn get_spell_loss_of_control_duration(state: &mut LuaState) -> LuaResult<u32> {
     push_spell_loss_of_control_duration(state, spell_id)
 }
 
-#[cfg(feature = "retail-12-0-0")]
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub(crate) fn push_spell_loss_of_control_duration(
     state: &mut LuaState,
     spell_id: u32,

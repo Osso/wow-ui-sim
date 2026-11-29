@@ -1058,10 +1058,8 @@ C_Spell.EnableSpellRangeCheck # not-yet
 C_Spell.GetAuraStatChanges # not-yet
 C_Spell.GetDeadlyDebuffInfo # not-yet
 C_Spell.GetItemModifiedAppearancesApplied # not-yet
-C_Spell.GetLastCategoryCooldownSource # not-yet
 C_Spell.GetSpellAutoCast # not-yet
 C_Spell.GetSpellDescriptionForItemLocation # not-yet
-C_Spell.GetSpellLossOfControlCooldownDuration # not-yet
 C_Spell.GetSpellSkillLineAbilityRank # not-yet
 C_Spell.IsActiveSpell # not-yet
 C_Spell.IsAutoRepeatSpell # not-yet
@@ -1074,10 +1072,6 @@ C_Spell.SpellHasRange # not-yet
 C_Spell.TargetSpellChecksItemCondition # not-yet: temporary Lua workaround
 C_Spell.ToggleSpellAutoCast # not-yet
 C_SpellBook.AbortSpellIntro # not-yet
-C_SpellBook.GetSpellBookItemCastCount # not-yet
-C_SpellBook.GetSpellBookItemCharges # not-yet
-C_SpellBook.GetSpellBookItemCooldownDuration # not-yet
-C_SpellBook.GetSpellBookItemLossOfControlCooldownDuration # not-yet
 C_SpellBook.SetBarSlotFromIntro # not-yet
 C_SplashScreen.AcknowledgeSplash # not-yet
 C_SplashScreen.CanViewSplashScreen # not-yet

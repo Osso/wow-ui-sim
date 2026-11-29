@@ -573,3 +573,39 @@ fn earlier_profiles_keep_public_spell_loc_payloads() {
     )
     .expect("inverse epoch/profile control preserves previous LoC providers");
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_spellbook_duration_count_and_charges_follow_spell_inputs() {
+    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+    for (slot, count, duration, charges) in [(5,7,31,1),(6,2,41,2)] {
+        let spell: u32 = env.eval(&format!("return C_SpellBook.GetSpellBookItemInfo({slot},0).spellID")).unwrap();
+        seed_forever_spellbook_inputs(&env, spell, slot, count, duration, charges);
+        env.exec(&format!(r#"
+            assert(C_SpellBook.GetSpellBookItemCastCount({slot},0) == {count})
+            local charge = C_SpellBook.GetSpellBookItemCharges({slot},0)
+            assert(charge.currentCharges == {charges} and charge.maxCharges == 3 and charge.isActive)
+            local cd = C_SpellBook.GetSpellBookItemCooldownDuration({slot},0,true)
+            assert(cd:GetTotalDuration() == {duration})
+            local loc = C_SpellBook.GetSpellBookItemLossOfControlCooldownDuration({slot},0)
+            assert(loc:GetTotalDuration() == {duration} + 10)
+            assert(C_Spell.GetSpellLossOfControlCooldownDuration({spell}):GetTotalDuration() == {duration} + 10)
+        "#)).unwrap();
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+fn seed_forever_spellbook_inputs(env: &wow_ui_sim::lua_api::WowLuaEnv, spell: u32, slot: i32, count: i32, duration: i32, charges: u32) {
+    use wow_ui_sim::c_api::charge_state::SpellChargeState;
+    use wow_ui_sim::lua_api::{LossOfControlInfo, state::{BagItem, SpellCooldownState}};
+    let mut sim = env.state().borrow_mut();
+    sim.spell_cast_context_is_null = Some(false);
+    sim.cooldowns_restricted = false;
+    sim.spell_reagent_pairs.insert(spell, vec![(6948,1)]);
+    sim.bag_items.clear();
+    sim.player.equipped_items.clear();
+    sim.bag_items.insert((0,slot),BagItem { item_id:6948, stack_count:count, hyperlink:None, durability:None, applied_transmog:None, owned_identity:None });
+    sim.spell_charges.insert(spell,SpellChargeState { current_charges:charges,max_charges:3,recharge_start:1.0,recharge_duration:10.0,charge_mod_rate:1.0 });
+    sim.spell_cooldowns.insert(spell,SpellCooldownState { start:1.0,duration:f64::from(duration) });
+    sim.spell_loss_of_control.insert(spell,LossOfControlInfo { start_time:1.0,duration:f64::from(duration+10),mod_rate:1.0,is_active:true,should_replace_normal_cooldown:true });
+}
