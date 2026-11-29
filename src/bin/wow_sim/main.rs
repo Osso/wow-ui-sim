@@ -881,6 +881,12 @@ mod tests {
         }
     }
 
+    // Camelot exposes one class-level specialization per class (forever_talents/specializations.rs).
+    #[cfg(feature = "client-wowforever")]
+    const MAGE_SPEC: &str = "Mage";
+    #[cfg(not(feature = "client-wowforever"))]
+    const MAGE_SPEC: &str = "Fire";
+
     #[test]
     fn race_flag_parses_alone_and_with_class_and_spec() {
         let args = Args::try_parse_from(["wow-sim", "dump-tree"]).unwrap();
@@ -892,7 +898,7 @@ mod tests {
                 "--class",
                 "Mage",
                 "--spec",
-                "Fire",
+                MAGE_SPEC,
                 "--race",
                 "NightElf",
                 "dump-tree",
