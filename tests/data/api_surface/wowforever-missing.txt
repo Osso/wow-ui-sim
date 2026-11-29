@@ -47,19 +47,6 @@ C_BlizzCon2026.GetExperience # not-yet
 C_BlizzCon2026.IsActive # not-yet
 C_BlizzCon2026.IsColdSwapFeatureEnabled # not-yet
 C_BlizzCon2026.SetExperience # not-yet
-C_Calendar.AreNamesReady # not-yet: temporary Lua workaround
-C_Calendar.CanAddEvent # not-yet: temporary Lua workaround
-C_Calendar.CanSendInvite # not-yet: temporary Lua workaround
-C_Calendar.EventInvite # not-yet
-C_Calendar.GetDefaultGuildFilter # not-yet: temporary Lua workaround
-C_Calendar.GetEventInfo # not-yet
-C_Calendar.GetGuildEventInfo # not-yet
-C_Calendar.GetMaxCreateDate # not-yet: temporary Lua workaround
-C_Calendar.GetMinDate # not-yet: temporary Lua workaround
-C_Calendar.GetNumGuildEvents # not-yet: temporary Lua workaround
-C_Calendar.MassInviteCommunity # not-yet
-C_Calendar.MassInviteGuild # not-yet
-C_Calendar.OpenCalendar # not-yet: temporary Lua workaround
 C_CampaignInfo.GetCampaignChapterInfo # not-yet
 C_CampaignInfo.GetCurrentChapterID # not-yet
 C_CampaignInfo.GetFailureReason # not-yet

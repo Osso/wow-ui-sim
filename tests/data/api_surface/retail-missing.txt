@@ -68,19 +68,6 @@ C_Bank.AutoDepositItemsIntoBank # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
 C_BattleNet.BNCheckBattleTagInviteToRecentAlly # not-yet
 C_BattleNet.GetGameAccountInfoByID # not-yet
-C_Calendar.AreNamesReady # not-yet: temporary Lua workaround
-C_Calendar.CanAddEvent # not-yet: temporary Lua workaround
-C_Calendar.CanSendInvite # not-yet: temporary Lua workaround
-C_Calendar.EventInvite # not-yet
-C_Calendar.GetDefaultGuildFilter # not-yet: temporary Lua workaround
-C_Calendar.GetEventInfo # not-yet
-C_Calendar.GetGuildEventInfo # not-yet
-C_Calendar.GetMaxCreateDate # not-yet: temporary Lua workaround
-C_Calendar.GetMinDate # not-yet: temporary Lua workaround
-C_Calendar.GetNumGuildEvents # not-yet: temporary Lua workaround
-C_Calendar.MassInviteCommunity # not-yet
-C_Calendar.MassInviteGuild # not-yet
-C_Calendar.OpenCalendar # not-yet: temporary Lua workaround
 C_CampaignInfo.GetCampaignChapterInfo # not-yet
 C_CampaignInfo.GetCurrentChapterID # not-yet
 C_CampaignInfo.GetFailureReason # not-yet
