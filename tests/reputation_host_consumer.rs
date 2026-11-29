@@ -5,6 +5,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn load_reputation_panel() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Lua environment");
+    env.exec("A_Admin.SetReputationFactions({})").unwrap();
     env.set_screen_size(1024.0, 768.0);
     crate::common::load_game_startup_inventory(&env);
     env.apply_post_load_workarounds();

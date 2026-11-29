@@ -66,6 +66,11 @@ impl SimState {
             faction(2696, "Amani Tribe", 5, 0, 2_500, 450),
         ];
         self.reputation.watched_faction_id = Some(2710);
+        self.seed_scenario_renown();
+    }
+
+    #[cfg(feature = "client-retail")]
+    fn seed_scenario_renown(&mut self) {
         for (id, level, earned) in [
             (2590, 12, 1450),
             (2570, 8, 800),
@@ -78,12 +83,26 @@ impl SimState {
                 .expect("scenario faction catalog");
             row.renown_level = level;
             row.renown_reputation_earned = earned;
+            for entry in self
+                .major_faction_renown_levels
+                .get_mut(&id)
+                .expect("scenario renown levels")
+            {
+                entry.locked = entry.level > level;
+            }
+            let faction = self
+                .reputation
+                .factions
+                .iter_mut()
+                .find(|f| i64::from(f.faction_id) == id)
+                .expect("scenario reputation row");
+            faction.is_account_wide = true;
         }
     }
 
     #[cfg(feature = "client-retail")]
     fn seed_scenario_bank(&mut self) {
-        use crate::c_api::forever_startup::{BankTabData, bank_access::BankAccess};
+        use crate::c_api::forever_startup::bank_access::BankAccess;
         const CHARACTER_BANK: i32 = 0;
         const TAB_CAPACITY: i32 = 98;
         let bank = &mut self.forever_startup;
@@ -94,14 +113,7 @@ impl SimState {
         bank.purchased_bank_tabs.insert(
             CHARACTER_BANK,
             tabs.iter()
-                .map(|&(id, name, icon)| BankTabData {
-                    id,
-                    name: name.into(),
-                    icon,
-                    deposit_flags: 0,
-                    tab_cleanup_confirmation: String::new(),
-                    tab_name_edit_box_header: String::new(),
-                })
+                .map(|&(id, name, icon)| scenario_bank_tab(id, name, icon))
                 .collect(),
         );
         for (id, name, _) in tabs {
@@ -119,9 +131,22 @@ impl SimState {
 
     #[cfg(feature = "client-retail")]
     fn seed_scenario_bags(&mut self) {
+        const NETHERWEAVE_BAG: u32 = 21841;
         for id in 1..=4 {
-            self.bag_info
-                .insert(id, scenario_bag("Netherweave Bag", 16, Some(20 + id)));
+            let inventory_slot = 20 + id;
+            let mut bag = scenario_bag("Netherweave Bag", 16, Some(inventory_slot));
+            bag.item_id = Some(NETHERWEAVE_BAG);
+            self.bag_info.insert(id, bag);
+            self.player.equipped_items.insert(
+                inventory_slot,
+                EquippedItem {
+                    owned_identity: None,
+                    item_id: NETHERWEAVE_BAG,
+                    enchant_id: 0,
+                    gem_ids: [0; 3],
+                    applied_transmog: None,
+                },
+            );
         }
         self.insert_scenario_items(&[
             (1, 1, 159, 10),
@@ -214,25 +239,69 @@ impl SimState {
     fn seed_scenario_mythic_plus(&mut self) {
         let season = self.mythic_plus.display_season_id;
         self.mythic_plus.current_season = season;
+        for affix in &mut self.mythic_plus.current_affixes {
+            affix.season_id = season;
+        }
         self.mythic_plus.owned_keystone = Some(OwnedKeystone {
             level: 9,
             challenge_map_id: 399,
         });
-        self.mythic_plus.run_history = [(399, 8, 1_490, 220.0), (250, 6, 1_640, 184.0)]
-            .into_iter()
-            .map(
-                |(map_challenge_mode_id, level, duration_sec, run_score)| MythicPlusRun {
-                    map_challenge_mode_id,
-                    level,
-                    duration_sec,
-                    run_score,
-                    completed: true,
-                    season,
-                    this_week: true,
-                    completion_date: None,
-                },
-            )
+        self.mythic_plus.run_history = scenario_runs(season);
+        self.mythic_plus.weekly_best_per_map = self
+            .mythic_plus
+            .run_history
+            .iter()
+            .map(|run| (run.map_challenge_mode_id, scenario_weekly_best(run)))
             .collect();
+    }
+}
+
+#[cfg(feature = "client-retail")]
+fn scenario_runs(season: i32) -> Vec<MythicPlusRun> {
+    [
+        (399, 8, 1_490, 220.0),
+        (250, 6, 1_640, 184.0),
+        (249, 7, 1540, 205.0),
+        (584, 6, 1720, 182.0),
+    ]
+    .into_iter()
+    .map(
+        |(map_challenge_mode_id, level, duration_sec, run_score)| MythicPlusRun {
+            map_challenge_mode_id,
+            level,
+            duration_sec,
+            run_score,
+            completed: true,
+            season,
+            this_week: true,
+            completion_date: None,
+        },
+    )
+    .collect()
+}
+
+#[cfg(feature = "client-retail")]
+fn scenario_weekly_best(run: &MythicPlusRun) -> MythicPlusWeeklyBest {
+    MythicPlusWeeklyBest {
+        map_challenge_mode_id: run.map_challenge_mode_id,
+        level: run.level,
+        duration_sec: run.duration_sec,
+        score: run.run_score,
+        completion_date: run.completion_date.clone(),
+        affix_ids: vec![9],
+        members: Vec::new(),
+    }
+}
+
+#[cfg(feature = "client-retail")]
+fn scenario_bank_tab(id: u32, name: &str, icon: u32) -> crate::c_api::forever_startup::BankTabData {
+    crate::c_api::forever_startup::BankTabData {
+        id,
+        name: name.into(),
+        icon,
+        deposit_flags: 0,
+        tab_cleanup_confirmation: String::new(),
+        tab_name_edit_box_header: String::new(),
     }
 }
 

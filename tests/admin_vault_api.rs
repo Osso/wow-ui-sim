@@ -257,6 +257,7 @@ fn test_clear_vault_get_activities_returns_empty() {
 #[test]
 fn test_vault_has_no_rewards_by_default() {
     let env = env();
+    env.exec("A_Admin.ClearVault()").unwrap();
     let got: bool = env
         .eval("return C_WeeklyRewards.HasAvailableRewards()")
         .unwrap();
@@ -266,6 +267,7 @@ fn test_vault_has_no_rewards_by_default() {
 #[test]
 fn test_vault_get_activities_empty_by_default() {
     let env = env();
+    env.exec("A_Admin.ClearVault()").unwrap();
     let count: i32 = env.eval("return #C_WeeklyRewards.GetActivities()").unwrap();
     assert_eq!(count, 0);
 }

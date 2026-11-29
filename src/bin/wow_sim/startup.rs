@@ -127,7 +127,7 @@ mod tests {
         "/tests/common/profile_fixtures.rs"
     ));
 
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     #[test]
     fn shipped_scenario_mail_rows() {
         assert_shipped_scenario(
@@ -138,6 +138,7 @@ mod tests {
             assert(MailItem1Subject:GetText() == 'Crafting materials')
             assert(MailItem2Sender:GetText() == 'Sylvara')
             assert(MailItem2Subject:GetText() == 'Spare supplies')
+            assert(MailItem1ButtonIcon:GetTexture() ~= MailItem2ButtonIcon:GetTexture())
         "#,
         );
     }
@@ -150,32 +151,39 @@ mod tests {
             ToggleCharacter('PaperDollFrame')
             CharacterFrameTab2:Click()
             assert(ReputationFrame:IsVisible())
-            local found = {}
-            for _, row in ReputationFrame.ScrollBox:EnumerateDataProviderEntireRange() do
-                found[row.name] = row.currentStanding
+            local function check(id, name, standing)
+                local row = assert(ReputationFrame.ScrollBox:FindFrameByPredicate(
+                    function(_, entry) return entry.factionID == id end))
+                assert(row.Content.Name:GetText() == name)
+                assert(row.elementData.currentStanding == standing)
             end
-            assert(found.Stormwind == 13400 and found.Ironforge == 6200)
+            check(72, 'Stormwind', 13400)
+            check(47, 'Ironforge', 6200)
         "#,
         );
     }
 
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     #[test]
     fn shipped_scenario_guild_rows() {
         assert_shipped_scenario(
             r#"
             ToggleGuildFrame()
             assert(CommunitiesFrame:IsVisible())
-            local names = {}
-            for _, row in CommunitiesFrame.MemberList.ScrollBox:EnumerateDataProviderEntireRange() do
-                if row.memberInfo then names[row.memberInfo.name] = true end
+            local list = CommunitiesFrame.MemberList.ScrollBox
+            local function check(name)
+                local row = assert(list:FindFrameByPredicate(function(_, entry)
+                    return entry.memberInfo and entry.memberInfo.name == name
+                end))
+                assert(row.NameFrame.Name:GetText() == name)
             end
-            assert(names.Arthax and names.Sylvara)
+            check('Arthax')
+            check('Sylvara')
         "#,
         );
     }
 
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     #[test]
     fn shipped_scenario_friend_provider() {
         assert_shipped_scenario(
@@ -206,7 +214,9 @@ mod tests {
             panel:RefreshBankPanel()
             local found = {}
             for button in panel:EnumerateValidItems() do
-                if button.itemInfo then found[button.itemInfo.itemID] = button.itemInfo.stackCount end
+                if button.itemInfo and button.icon:IsShown() then
+                    found[button.itemInfo.itemID] = button.itemInfo.stackCount
+                end
             end
             assert(found[2840] == 36 and found[23445] == 24)
         "#,
@@ -214,6 +224,26 @@ mod tests {
     }
 
     #[cfg(feature = "client-retail")]
+    #[test]
+    fn shipped_scenario_retail_catalogs() {
+        assert_shipped_scenario(
+            r#"
+            assert(C_Container.GetBagName(1) == 'Netherweave Bag')
+            assert(C_Container.GetContainerItemID(1, 1) == 159)
+            assert(C_Container.GetContainerItemID(1, 2) == 2840)
+            assert(C_MerchantFrame.GetItemInfo(1).price == 25)
+            assert(C_MerchantFrame.GetItemInfo(2).price == 30000)
+            assert(C_MajorFactions.GetMajorFactionData(2710).renownLevel == 7)
+            assert(C_MajorFactions.GetMajorFactionData(2696).renownLevel == 4)
+            assert(C_MythicPlus.GetOwnedKeystoneLevel() == 9)
+            assert(C_MythicPlus.GetOwnedKeystoneChallengeMapID() == 399)
+            local activities = C_WeeklyRewards.GetActivities(1)
+            assert(activities[1].progress == 4 and activities[2].level == 6)
+        "#,
+        );
+    }
+
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     fn assert_shipped_scenario(script: &str) {
         let session = tempfile::tempdir().unwrap();
         let args = Args::try_parse_from(["wow-sim", "--no-addons", "--no-saved-vars"]).unwrap();

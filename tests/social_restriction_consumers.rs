@@ -376,6 +376,11 @@ assert(select(string.char(35), BNGetInfo()) == 0)
 #[test]
 fn battle_net_globals_follow_supplied_connection_and_account_state() {
     let env = WowLuaEnv::new().expect("Lua environment should initialize");
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.bnet_connection.connected = false;
+        sim.player_bnet_account_present = false;
+    }
     env.exec(BATTLE_NET_CONNECTION_AND_ACCOUNT_TEST)
         .expect("Battle.net globals follow supplied account and connection state");
 }

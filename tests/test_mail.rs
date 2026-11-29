@@ -85,6 +85,7 @@ fn admin_set_inbox_count() {
 #[test]
 fn get_inbox_num_items_empty() {
     let env = env();
+    env.exec("A_Admin.ClearInbox()").unwrap();
     let result: String = env
         .eval(
             r#"
