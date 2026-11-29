@@ -344,3 +344,40 @@ fn achievement_summary_progress_matches_completed_records() {
         env.exec(ACHIEVEMENT_PROGRESS_CASE).unwrap();
     });
 }
+
+const DUNGEON_FINDER_BODY: &str = r#"
+    LFDQueueFrame_SetType(1203)
+    local body = LFDQueueFrameRandomScrollFrameChildFrame
+    local row = LFDQueueFrameRandomScrollFrameChildFrameItem1
+    return body.rewardsLabel:IsVisible(), body.MoneyReward:IsVisible(), body.MoneyReward.Name:GetText(),
+        body.xpAmount:IsVisible(), body.xpAmount:GetText(), row and row:IsVisible() or false
+"#;
+
+#[test]
+fn dungeon_finder_hides_empty_rewards_and_projects_supplied_money_and_xp() {
+    with_blizzard_addon_startup_shape(&["Blizzard_GroupFinder"], &[], |env, _| {
+        env.exec("A_Admin.SetPlayerLevel(75); PVEFrame_ToggleFrame()").unwrap();
+        let empty: (bool, bool, Option<String>, bool, Option<String>, bool) = env.eval(DUNGEON_FINDER_BODY).unwrap();
+        assert!(!empty.0 && !empty.1 && !empty.3 && !empty.5);
+        supply_dungeon_reward_summary(env);
+        let populated: (bool, bool, String, bool, String, bool) = env.eval(DUNGEON_FINDER_BODY).unwrap();
+        let money: String = env.eval("return GetMoneyString(123400)").unwrap();
+        assert_eq!(populated, (true, true, money, true, "975".into(), true));
+    });
+}
+
+fn supply_dungeon_reward_summary(env: &WowLuaEnv) {
+    use wow_ui_sim::lua_api::state::{LfgTooltipReward, LfgTooltipRewardGroup};
+    let mut sim = env.state().borrow_mut();
+    let dungeon_type_id = sim.lfd_dungeons.iter().find(|row| row.dungeon_id == 1203).unwrap().type_id;
+    sim.lfg_tooltip_reward_groups = vec![LfgTooltipRewardGroup {
+        dungeon_id: 1203,
+        dungeon_type_id,
+        rewards: vec![LfgTooltipReward { reward_id: 6948, quantity: 1, is_currency: false }],
+        ..Default::default()
+    }];
+    sim.lfg_tooltip_rewards_ready = true;
+    // Summary fields are supplied by the host along with the reward vector.
+    sim.lfg_tooltip_reward_groups[0].money_amount = 123400;
+    sim.lfg_tooltip_reward_groups[0].experience_gained = 975;
+}
