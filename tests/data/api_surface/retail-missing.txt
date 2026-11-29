@@ -1293,15 +1293,6 @@ C_Spell.IsSpellDisabled # not-yet
 C_Spell.SetSpellAutoCastEnabled # not-yet
 C_Spell.SpellHasRange # not-yet
 C_Spell.ToggleSpellAutoCast # not-yet
-C_SpellBook.ContainsAnyDisenchantSpell # not-yet
-C_SpellBook.GetCurrentLevelSpells # not-yet
-C_SpellBook.GetSkillLineIndexByID # not-yet
-C_SpellBook.IsClassTalentSpellBookItem # not-yet
-C_SpellBook.IsPvPTalentSpellBookItem # not-yet
-C_SpellBook.IsRangedAutoAttackSpellBookItem # not-yet
-C_SpellBook.IsSpellBookItemInRange # not-yet
-C_SpellBook.IsSpellBookItemUsable # not-yet
-C_SpellBook.SpellBookItemHasRange # not-yet
 C_SplashScreen.AcknowledgeSplash # not-yet
 C_SplashScreen.CanViewSplashScreen # not-yet
 C_SplashScreen.RequestLatestSplashScreen # not-yet

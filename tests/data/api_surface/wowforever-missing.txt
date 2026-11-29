@@ -1122,20 +1122,11 @@ C_Spell.SpellHasRange # not-yet
 C_Spell.TargetSpellChecksItemCondition # not-yet: temporary Lua workaround
 C_Spell.ToggleSpellAutoCast # not-yet
 C_SpellBook.AbortSpellIntro # not-yet
-C_SpellBook.ContainsAnyDisenchantSpell # not-yet
-C_SpellBook.GetCurrentLevelSpells # not-yet
-C_SpellBook.GetSkillLineIndexByID # not-yet
 C_SpellBook.GetSpellBookItemCastCount # not-yet
 C_SpellBook.GetSpellBookItemCharges # not-yet
 C_SpellBook.GetSpellBookItemCooldownDuration # not-yet
 C_SpellBook.GetSpellBookItemLossOfControlCooldownDuration # not-yet
-C_SpellBook.IsClassTalentSpellBookItem # not-yet
-C_SpellBook.IsPvPTalentSpellBookItem # not-yet
-C_SpellBook.IsRangedAutoAttackSpellBookItem # not-yet
-C_SpellBook.IsSpellBookItemInRange # not-yet
-C_SpellBook.IsSpellBookItemUsable # not-yet
 C_SpellBook.SetBarSlotFromIntro # not-yet
-C_SpellBook.SpellBookItemHasRange # not-yet
 C_SplashScreen.AcknowledgeSplash # not-yet
 C_SplashScreen.CanViewSplashScreen # not-yet
 C_SplashScreen.RequestLatestSplashScreen # not-yet

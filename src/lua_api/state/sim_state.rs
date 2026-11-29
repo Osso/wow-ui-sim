@@ -673,6 +673,8 @@ pub struct SimState {
     pub spellbook_auto_cast: HashMap<(u32, i32), crate::c_api::c_spell_book::SpellBookItemAutoCast>,
     /// Supplied low-rank spell IDs for the current scenario.
     pub spellbook_low_rank: HashSet<u32>,
+    /// Class talent spell IDs supplied by the current talent catalog.
+    pub spellbook_class_talents: HashSet<u32>,
     /// Supplied spell IDs represented in a flyout.
     pub spellbook_loose_flyout_members: HashSet<u32>,
     /// Item whose use started a spell's current cooldown, keyed by spell ID.
