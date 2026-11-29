@@ -907,7 +907,6 @@ C_PvP.GetBrawlRewards # not-yet
 C_PvP.GetGlobalPvpScalingInfoForSpecID # not-yet
 C_PvP.GetMatchPVPStatColumn # not-yet
 C_PvP.GetMatchPVPStatColumns # not-yet
-C_PvP.GetNextHonorLevelForReward # not-yet
 C_PvP.GetPVPActiveMatchPersonalRatedInfo # not-yet
 C_PvP.GetPVPActiveRatedMatchDeserterPenalty # not-yet
 C_PvP.GetPVPSeasonRewardAchievementID # not-yet
