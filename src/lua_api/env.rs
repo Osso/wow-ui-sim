@@ -110,12 +110,17 @@ impl WowLuaEnv {
                 }
             }
         }
+        let mut accepted = std::collections::HashSet::new();
+        for &id in &scenario.accepted_quest_ids {
+            if !accepted.insert(id) || !scenario.entries.iter().any(|row| row.quest_id as u32 == id)
+            {
+                return Err(crate::Error::Other(format!(
+                    "invalid or duplicate accepted quest ID {id}"
+                )));
+            }
+        }
         let mut sim = self.state.borrow_mut();
-        sim.quest_log = scenario
-            .entries
-            .iter()
-            .map(|row| row.quest_id as u32)
-            .collect();
+        sim.quest_log = scenario.accepted_quest_ids;
         sim.quest_watch_types = crate::c_api::seed_quest_watch_types(&scenario.entries);
         sim.quest_log_entries.entries = scenario.entries;
         sim.quest_log_entries.map_tasks = Some(scenario.map_tasks);

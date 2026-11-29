@@ -17,6 +17,8 @@ use std::time::Instant;
 #[derive(Default)]
 pub struct QuestScenario {
     pub entries: Vec<QuestLogEntry>,
+    /// The separate simulator acceptance log, an ordered subset of rich rows.
+    pub accepted_quest_ids: Vec<u32>,
     pub map_tasks: Vec<QuestLogEntry>,
     pub completed: HashSet<i32>,
     pub descriptions: HashMap<i32, String>,
