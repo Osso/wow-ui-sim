@@ -29,6 +29,7 @@ const GOSSIP_QUEST_HASH_FIELDS: usize = 12;
 
 pub(super) fn register_gossip_info_surface(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_GossipInfo")?;
+    crate::c_api::c_gossip_dialog::register(state)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     crate::c_api::c_gossip_info_poi::register(state)?;
     table_set_rust_fn_static(state, table_ref, "GetOptions", c_gossip_info_get_options)?;
@@ -176,6 +177,7 @@ fn c_gossip_info_close_gossip(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
         sim.gossip.active = false;
+        sim.gossip.presentation = Default::default();
         sim.quest_log_entries.readiness.dialog = None;
         sim.gossip.options.clear();
         sim.gossip.active_quests.clear();

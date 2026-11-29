@@ -15,6 +15,7 @@ pub(crate) mod c_black_market;
 pub(crate) mod c_encounter_journal_difficulty;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod c_flyout;
+pub mod c_gossip_dialog;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_gossip_info_poi;
 pub mod c_guild_info;
