@@ -1355,52 +1355,35 @@ fn test_old_stack_power_lfg_and_cleanup_globals_exist_on_rilua_path() {
         .unwrap();
     assert_eq!(cleanup, ("nil".to_string(), 61));
 }
+const STARTUP_SOCIAL_LFG_QUERY: &str = r#"
+    -- Search establishes result membership (model introduced in 9abe44afc).
+    C_LFGList.Search(2)
+    local groups = C_SocialQueue.GetAllGroups()
+    local config = C_SocialQueue.GetConfig()
+    return type(IsTutorialFlagged), IsTutorialFlagged(42),
+        type(C_LFGList.GetApplications), C_LFGList.HasActiveEntryInfo(),
+        C_LFGList.GetPremadeGroupFinderStyle(), type(C_LFGList.GetSearchResultInfo(7)),
+        type(C_SocialQueue.GetAllGroups), #groups, type(config)
+"#;
+
 #[test]
 fn test_startup_social_and_lfg_globals_exist() {
+    type Surface = (String, bool, String, bool, i64, String, String, i64, String);
     let env = WowLuaEnv::new().unwrap();
-    let (
-        tutorial_ty,
-        tutorial_flagged,
-        lfg_ty,
-        has_active_entry,
-        premade_style,
-        search_result_ty,
-        queue_ty,
-        group_count,
-        queue_config_ty,
-    ): (String, bool, String, bool, i64, String, String, i64, String) = env
-        .eval(
-            r#"
-            -- Search establishes result membership (model introduced in 9abe44afc).
-            C_LFGList.Search(2)
-            local groups = C_SocialQueue.GetAllGroups()
-            local config = C_SocialQueue.GetConfig()
-            return type(IsTutorialFlagged),
-                IsTutorialFlagged(42),
-                type(C_LFGList.GetApplications),
-                C_LFGList.HasActiveEntryInfo(),
-                C_LFGList.GetPremadeGroupFinderStyle(),
-                type(C_LFGList.GetSearchResultInfo(7)),
-                type(C_SocialQueue.GetAllGroups),
-                #groups,
-                type(config)
-            "#,
-        )
-        .unwrap();
-
-    assert_eq!(tutorial_ty, "function");
-    assert!(!tutorial_flagged);
-    assert_eq!(lfg_ty, "function");
-    assert!(!has_active_entry);
+    let values: Surface = env.eval(STARTUP_SOCIAL_LFG_QUERY).unwrap();
+    assert_eq!(values.0, "function");
+    assert!(!values.1);
+    assert_eq!(values.2, "function");
+    assert!(!values.3);
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        assert_eq!(premade_style, 2);
+        assert_eq!(values.4, 2);
     } else {
-        assert_eq!(premade_style, 0);
+        assert_eq!(values.4, 0);
     }
-    assert_eq!(search_result_ty, "table");
-    assert_eq!(queue_ty, "function");
-    assert_eq!(group_count, 0);
-    assert_eq!(queue_config_ty, "table");
+    assert_eq!(values.5, "table");
+    assert_eq!(values.6, "function");
+    assert_eq!(values.7, 0);
+    assert_eq!(values.8, "table");
 }
 
 #[test]

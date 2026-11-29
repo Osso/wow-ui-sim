@@ -173,12 +173,14 @@ fn register_access_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> Lua
         can_player_use_group_finder,
     )?;
     table_set_rust_fn_static(state, table_ref, "CanPlayerUseLFD", can_player_use_lfd)?;
-    table_set_rust_fn_static(
-        state,
-        table_ref,
-        "IsGroupFinderEnabled",
-        is_group_finder_enabled,
-    )?;
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
+        table_set_rust_fn_static(
+            state,
+            table_ref,
+            "IsGroupFinderEnabled",
+            is_group_finder_enabled,
+        )?;
+    }
     table_set_rust_fn_static(
         state,
         table_ref,
