@@ -15,6 +15,7 @@ impl SimState {
         {
             self.seed_scenario_endgame_level();
             self.seed_scenario_achievements();
+            self.seed_scenario_catalog_shop();
             self.seed_scenario_reputation();
             self.seed_scenario_bank();
             self.seed_scenario_bags();
@@ -81,6 +82,54 @@ impl SimState {
                     day,
                     hour: 12,
                     minute: 0,
+                },
+            );
+        }
+    }
+
+    #[cfg(feature = "client-retail")]
+    fn seed_scenario_catalog_shop(&mut self) {
+        use crate::c_api::c_catalog_shop_products::{
+            CatalogShopProductDisplayInfo, CatalogShopProductInfo, CatalogShopSectionInfo,
+        };
+        // Same sample bundle as the previous temporary housing catalog, not live stock.
+        let catalog = &mut self.catalog_shop_products;
+        catalog.products.insert(
+            2003,
+            CatalogShopProductInfo {
+                catalog_shop_product_id: 2003.0,
+                name: "Apprentice Rider Bundle".into(),
+                r#type: Some("Bundle".into()),
+                description: "A seeded store product used for simulator storefront coverage."
+                    .into(),
+                icon_texture: "Interface\\Icons\\Ability_Mount_RidingHorse".into(),
+                price: "10".into(),
+                original_price: "10".into(),
+                background_texture: "shop-bg-map-blue".into(),
+                is_bundle: true,
+                sub_items_loaded: true,
+                ..Default::default()
+            },
+        );
+        catalog.displays.insert(
+            2003,
+            CatalogShopProductDisplayInfo {
+                default_preview_model_scene_id: 1.0,
+                default_card_model_scene_id: 1.0,
+                default_wide_card_model_scene_id: 1.0,
+                product_type: Some("Bundle".into()),
+                ..Default::default()
+            },
+        );
+        for category in catalog.categories.iter().filter(|row| row.available) {
+            catalog.sections.insert(
+                (category.id, 1),
+                CatalogShopSectionInfo {
+                    id: 1.0,
+                    display_name: "Featured".into(),
+                    product_ids: vec![2003],
+                    parent_catalog_shop_category_info_id: Some(f64::from(category.id)),
+                    ..Default::default()
                 },
             );
         }
