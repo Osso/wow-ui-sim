@@ -8,6 +8,34 @@ use crate::professions_api_helpers::{env, env_with_professions_util};
 // GetProfessions / GetProfessionInfo
 // ============================================================================
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn trade_skill_show_reaches_only_current_event_listeners() {
+    let env = env();
+    let hits: String = env
+        .eval(
+            r#"
+            local frames, hits = {}, {}
+            for i = 1, 10 do
+                local frame = CreateFrame('Frame')
+                frames[i] = frame
+                frame:RegisterEvent('TRADE_SKILL_SHOW')
+                frame:SetScript('OnEvent', function() hits[#hits + 1] = i end)
+            end
+            for i = 1, 7 do
+                frames[i]:UnregisterEvent('TRADE_SKILL_SHOW')
+                assert(not frames[i]:IsEventRegistered('TRADE_SKILL_SHOW'))
+            end
+            frames[3]:RegisterEvent('TRADE_SKILL_SHOW')
+            assert(C_TradeSkillUI.OpenTradeSkill(164))
+            table.sort(hits)
+            return table.concat(hits, ',')
+            "#,
+        )
+        .unwrap();
+    assert_eq!(hits, "3,8,9,10");
+}
+
 #[test]
 fn test_get_professions_returns_two_indices() {
     let env = env();
