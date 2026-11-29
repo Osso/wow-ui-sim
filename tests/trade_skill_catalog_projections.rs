@@ -30,6 +30,27 @@ fn scalar_crafting_qualities_use_same_records_as_quality_info() {
     "#).unwrap();
 }
 
+// PRESERVATION: the pinned item display invokes the scalar query but scopes its
+// returned local inside an `if`, so the displayed text cannot prove the rank.
+#[test]
+fn original_auction_item_display_accepts_two_quality_annotated_reagents() {
+    let env = crate::common::panel_fixtures::setup_env();
+    env.exec(r#"
+        assert(C_AddOns.LoadAddOn('Blizzard_AuctionHouseUI'))
+        local display = AuctionHouseFrame.ItemBuyFrame.ItemDisplay
+        A_Admin.SetCraftingQualityRecord('reagent', 2835, nil, '{"quality":1}')
+        A_Admin.SetCraftingQualityRecord('reagent', 2840, nil, '{"quality":2}')
+        for _, item in ipairs({2835,2840}) do
+            assert(display:SetItem(item))
+            assert(display:GetItemID() == item)
+            local name = C_Item.GetItemInfo(item)
+            assert(display.Name:GetText():find(name, 1, true))
+        end
+        assert(C_TradeSkillUI.GetItemReagentQualityByItemInfo(2835) == 1)
+        assert(C_TradeSkillUI.GetItemReagentQualityByItemInfo(2840) == 2)
+    "#).unwrap();
+}
+
 #[test]
 fn recipe_profession_membership_tracks_unlearn_and_relearn() {
     let env = WowLuaEnv::new().unwrap();

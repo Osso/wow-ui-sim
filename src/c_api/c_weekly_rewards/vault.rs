@@ -36,9 +36,9 @@ enum Retirement {
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct DungeonRuns {
-    heroic: u32,
-    mythic: u32,
-    mythic_plus: u32,
+    heroic: i32,
+    mythic: i32,
+    mythic_plus: i32,
 }
 
 #[derive(Debug, Deserialize)]
@@ -127,6 +127,14 @@ fn set_season(state: &mut LuaState) -> LuaResult<u32> {
     let json = String::from_stack(state, 1)?;
     let input = serde_json::from_str::<VaultSeason>(&json)
         .map_err(|error| rilua::runtime_error(format!("A_Admin.SetVaultSeason: {error}")))?;
+    if input.dungeon_runs.heroic < 0
+        || input.dungeon_runs.mythic < 0
+        || input.dungeon_runs.mythic_plus < 0
+    {
+        return Err(rilua::runtime_error(
+            "A_Admin.SetVaultSeason: dungeon counts must be nonnegative",
+        ));
+    }
     borrow_state_mut(state)?.vault_season = input;
     Ok(0)
 }
@@ -176,6 +184,8 @@ fn final_retirement_warning(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+// INFERRED Retail 70688 local projection publishes three signed integer counts.
+// Computation and period boundaries are supplied by the host, not inferred from it.
 fn dungeon_runs(state: &mut LuaState) -> LuaResult<u32> {
     let counts = {
         let sim = borrow_state(state)?;

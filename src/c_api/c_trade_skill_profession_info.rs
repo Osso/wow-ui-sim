@@ -1,6 +1,6 @@
-//! Forever `C_TradeSkillUI.GetProfessionInfoBySkillLineID`.
+//! Retail and Forever profession catalog queries.
 //!
-//! Forever 70707 `TradeSkillUIDocumentation.lua:488-501` declares one non-nil
+//! Retail `TradeSkillUIDocumentation.lua:473-486` and Forever :488-501 declare one non-nil
 //! `ProfessionInfo` return. The Camelot professions book reads it for each rank
 //! bar (Blizzard_ProfessionsBook/Camelot/Blizzard_ProfessionsBook.lua:30). The row
 //! comes from the shared profession catalogue; an unknown skill line yields the

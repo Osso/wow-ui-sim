@@ -91,9 +91,7 @@ fn set_crafting_quality_record(state: &mut LuaState) -> LuaResult<u32> {
     let kind = String::from_stack(state, 1)?;
     let id = read_integer(state, 2)?;
     let quality_id = Option::<u32>::from_stack(state, 3)?;
-    let json = String::from_stack(state, 4)?;
-    let row: CraftingQualityInfo =
-        serde_json::from_str(&json).map_err(|error| rilua::runtime_error(error.to_string()))?;
+    let row = read_quality_record(state)?;
     let mut sim = borrow_state_mut(state)?;
     match (kind.as_str(), quality_id) {
         ("crafted", None) => {
@@ -118,6 +116,19 @@ fn set_crafting_quality_record(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+fn read_quality_record(state: &LuaState) -> LuaResult<CraftingQualityInfo> {
+    let json = String::from_stack(state, 4)?;
+    let row: CraftingQualityInfo = serde_json::from_str(&json).map_err(|error| {
+        rilua::runtime_error(format!("A_Admin.SetCraftingQualityRecord: {error}"))
+    })?;
+    if row.quality == 0 {
+        return Err(rilua::runtime_error(
+            "A_Admin.SetCraftingQualityRecord: quality rank must be positive",
+        ));
+    }
+    Ok(row)
+}
+
 fn item_id(state: &LuaState) -> LuaResult<Option<u32>> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     if !matches!(value, Val::Num(_) | Val::Str(_)) {
@@ -126,6 +137,8 @@ fn item_id(state: &LuaState) -> LuaResult<Option<u32>> {
     Ok(parse_item_id_key(state, value))
 }
 
+// INFERRED Retail 70688 saved local projection: quality annotation is optional.
+// Host-supplied records model the annotation; final native return is unknown.
 fn crafted_quality_value(state: &mut LuaState) -> LuaResult<u32> {
     let id = item_id(state)?;
     let quality = {
@@ -136,6 +149,8 @@ fn crafted_quality_value(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+// INFERRED Retail 70688: the two-stage crafting-item / quality lookup is optional.
+// The host supplies resolved records; their absence models a lookup miss.
 fn reagent_quality_value(state: &mut LuaState) -> LuaResult<u32> {
     let id = item_id(state)?;
     let quality = {
