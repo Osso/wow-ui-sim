@@ -1824,6 +1824,7 @@ fn mount_equipment_requirement_label_wraps_to_resolved_width() {
     let env = setup_env();
     env.exec(
         r#"
+        A_Admin.SetPlayerLevel(9)
         ToggleCollectionsJournal(1)
         local label = assert(MountJournal.SlotRequirementLabel)
         assert(label:IsVisible())
