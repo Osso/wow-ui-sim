@@ -588,6 +588,8 @@ pub struct WorldState {
     pub heirlooms: Vec<HeirloomData>,
     pub collected_heirlooms: HashSet<u32>,
     pub earned_achievements: HashSet<i32>,
+    /// Calendar time captured on the first earned transition.
+    pub achievement_completion_dates: HashMap<i32, crate::c_api::c_calendar::CivilDateTime>,
     pub premade_listings: Vec<PremadeListing>,
     /// Seeded PvP battleground info returned by `C_PvP.GetWorldPVPAreaInfo()`.
     pub world_pvp_areas: Vec<WorldPvpBattlegroundInfo>,
