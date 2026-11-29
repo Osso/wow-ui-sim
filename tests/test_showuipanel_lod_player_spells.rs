@@ -612,14 +612,27 @@ fn player_spells_tiered_button_costs_aggregate_real_trait_data() {
                 local configID = assert(talents:GetConfigID(), "talents frame should have a config id")
 
                 local tieredButton
+                local camelot = C_Traits.GetConfigIDByTreeID(1188) ~= nil and PlayerUtil.GetCurrentSpecID() == 1486
+                local classButtons = {}
                 for talentButton in talents:EnumerateAllTalentButtons() do
                     local nodeInfo = talentButton:GetNodeInfo()
                     if nodeInfo and nodeInfo.type == Enum.TraitNodeType.Tiered then
                         tieredButton = talentButton
                         break
                     end
+                    if nodeInfo and camelot then classButtons[talentButton:GetNodeID()] = talentButton end
                 end
-
+                if camelot then
+                    assert(not tieredButton, '70707 Paladin tree has no tiered nodes')
+                    for _, id in ipairs({105321,105324}) do
+                        local button = assert(classButtons[id], 'expected Camelot class button '..id)
+                        local cost = assert(C_Traits.GetNodeCost(configID, id))
+                        local observed = assert(button:GetTraitCurrenciesCost())
+                        assert(#cost == 1 and cost[1].ID == 3820 and cost[1].amount == 1)
+                        assert(#observed == 1 and observed[1].ID == cost[1].ID and observed[1].amount == cost[1].amount)
+                    end
+                    return '105321:1:1'
+                end
                 assert(tieredButton, "expected a tiered talent button")
 
                 local function cost_map(costs)
@@ -735,10 +748,8 @@ fn player_spells_view_loadout_uses_trait_tree_for_imported_spec() {
             handler_errors.len(),
             handler_errors.join("\n")
         );
-        assert!(
-            result.starts_with("66:"),
-            "Protection export should round-trip through ViewLoadout using spec 66: {result}"
-        );
+        let expected = if cfg!(feature = "client-wowforever") { "1486:" } else { "66:" };
+        assert!(result.starts_with(expected), "export should round-trip through ViewLoadout using spec {expected}: {result}");
     }
 }
 }

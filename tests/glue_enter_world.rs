@@ -3,7 +3,7 @@
 #![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
 use crate::common;
-use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};
+use wow_ui_sim::loader::{discover_blizzard_startup_addons_for_screen, load_startup_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::startup::{run_extra_update_ticks, settle_headless_startup};
@@ -30,22 +30,25 @@ fn load_character_select_with_roster(two_characters: bool) -> WowLuaEnv {
     }
     let ui =
         wow_ui_sim::paths::default_blizzard_ui_addons_path().expect("verified profile UI cache");
-    for (name, toc) in discover_blizzard_addons_for_screen(&ui, ScreenKind::CharacterSelect) {
-        load_addon(&env.loader_env(), &toc).unwrap_or_else(|error| panic!("load {name}: {error}"));
-    }
+    load_screen_addons(&env, &ui, ScreenKind::CharacterSelect).unwrap();
     env.apply_post_load_workarounds();
     settle_headless_startup(&env);
     env.set_reload_loader(move |env, _| {
         // Host transition; native login sequence UNKNOWN (R74).
         let screen = env.state().borrow().screen_kind;
-        for (name, toc) in discover_blizzard_addons_for_screen(&ui, screen) {
-            load_addon(&env.loader_env(), &toc)
-                .map_err(|error| wow_ui_sim::Error::Other(format!("load {name}: {error}")))?;
-        }
+        load_screen_addons(env, &ui, screen)?;
         env.apply_post_load_workarounds();
         Ok(())
     });
     env
+}
+
+fn load_screen_addons(env: &WowLuaEnv, ui: &std::path::Path, screen: ScreenKind) -> wow_ui_sim::Result<()> {
+    for addon in discover_blizzard_startup_addons_for_screen(ui, screen) {
+        load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
+            .map_err(|error| wow_ui_sim::Error::Other(format!("load {}: {error}", addon.name)))?;
+    }
+    Ok(())
 }
 
 #[test]
