@@ -1,13 +1,16 @@
 //! Recipe quality snapshots supplied by the host; no DB2 quality catalog inferred.
 use super::item_spell::parse_item_id_key;
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
-use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, create_string, create_table, table_set,
+};
+use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use std::collections::HashMap;
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct CraftingQualityInfo {
     pub quality: u32,
     pub icon: String,
@@ -53,7 +56,120 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         table_set_rust_fn_static(state, ns, "GetItemCraftedQualityInfo", crafted_item_quality)?;
     }
     table_set_rust_fn_static(state, ns, "GetItemReagentQualityInfo", reagent_item_quality)?;
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        register_quality_projections(state, ns)?;
+    }
     Ok(())
+}
+
+fn register_quality_projections(
+    state: &mut LuaState,
+    ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    for (name, method) in [
+        (
+            "GetItemCraftedQualityByItemInfo",
+            crafted_quality_value as rilua::RustFn,
+        ),
+        ("GetItemReagentQualityByItemInfo", reagent_quality_value),
+        ("GetQualitiesForRecipe", qualities_for_recipe),
+    ] {
+        table_set_rust_fn_static(state, ns, name, method)?;
+    }
+    Ok(())
+}
+
+pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        builder.set_function("SetCraftingQualityRecord", set_crafting_quality_record)
+    } else {
+        Ok(builder)
+    }
+}
+
+fn set_crafting_quality_record(state: &mut LuaState) -> LuaResult<u32> {
+    let kind = String::from_stack(state, 1)?;
+    let id = read_integer(state, 2)?;
+    let quality_id = Option::<u32>::from_stack(state, 3)?;
+    let json = String::from_stack(state, 4)?;
+    let row: CraftingQualityInfo =
+        serde_json::from_str(&json).map_err(|error| rilua::runtime_error(error.to_string()))?;
+    let mut sim = borrow_state_mut(state)?;
+    match (kind.as_str(), quality_id) {
+        ("crafted", None) => {
+            sim.crafted_item_quality.insert(id, row);
+        }
+        ("reagent", None) => {
+            sim.recipe_quality_inputs
+                .reagent_item_quality
+                .insert(id, row);
+        }
+        ("recipe", Some(quality_id)) if quality_id > 0 => {
+            sim.recipe_quality_inputs
+                .item_quality
+                .insert((id, quality_id), row);
+        }
+        _ => {
+            return Err(rilua::runtime_error(
+                "expected crafted/reagent item or recipe with quality ID",
+            ));
+        }
+    }
+    Ok(0)
+}
+
+fn item_id(state: &LuaState) -> LuaResult<Option<u32>> {
+    let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
+    if !matches!(value, Val::Num(_) | Val::Str(_)) {
+        return Err(rilua::runtime_error("itemInfo must be an item ID or link"));
+    }
+    Ok(parse_item_id_key(state, value))
+}
+
+fn crafted_quality_value(state: &mut LuaState) -> LuaResult<u32> {
+    let id = item_id(state)?;
+    let quality = {
+        let sim = borrow_state(state)?;
+        id.and_then(|id| sim.crafted_item_quality.get(&id).map(|row| row.quality))
+    };
+    state.push(quality.map_or(Val::Nil, |value| Val::Num(f64::from(value))));
+    Ok(1)
+}
+
+fn reagent_quality_value(state: &mut LuaState) -> LuaResult<u32> {
+    let id = item_id(state)?;
+    let quality = {
+        let sim = borrow_state(state)?;
+        id.and_then(|id| {
+            sim.recipe_quality_inputs
+                .reagent_item_quality
+                .get(&id)
+                .map(|row| row.quality)
+        })
+    };
+    state.push(quality.map_or(Val::Nil, |value| Val::Num(f64::from(value))));
+    Ok(1)
+}
+
+fn qualities_for_recipe(state: &mut LuaState) -> LuaResult<u32> {
+    let id = read_integer(state, 1)?;
+    let mut qualities: Vec<_> = borrow_state(state)?
+        .recipe_quality_inputs
+        .item_quality
+        .keys()
+        .filter_map(|(recipe, quality)| (*recipe == id).then_some(*quality))
+        .collect();
+    if qualities.is_empty() {
+        state.push(Val::Nil);
+        return Ok(1);
+    }
+    qualities.sort_unstable();
+    let table = create_table(state);
+    state.push(table);
+    for (i, quality) in qualities.into_iter().enumerate() {
+        super::helpers::set_table_array(state, table, i as i64 + 1, Val::Num(f64::from(quality)));
+    }
+    Ok(1)
 }
 
 fn read_integer(state: &LuaState, index: i32) -> LuaResult<u32> {
