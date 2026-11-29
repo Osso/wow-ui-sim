@@ -1,8 +1,10 @@
 //! Explicit Recent Allies inputs and independent, stack-rooted query snapshots.
 
 use super::{ensure_namespace, helpers::set_table_array};
-use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set_static};
-use crate::lua_bridge::table_set_rust_fn_static;
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, create_string, create_table, table_set_static,
+};
+use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -15,6 +17,7 @@ pub struct RecentAlliesInput {
     /// Supplied result of the native support-exclusion predicate.
     pub support_excluded: bool,
     pub entries: Vec<RecentAllyData>,
+    pub data_ready: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -88,21 +91,136 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
         table_set_rust_fn_static(state, namespace, "IsSystemSupported", is_system_supported)?;
     }
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "IsRecentAllyByGUID",
-            is_recent_ally_by_guid,
-        )?;
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "IsRecentAllyByFullName",
-            is_recent_ally_by_full_name,
-        )?;
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        register_ally_commands(state, namespace)?;
     }
     Ok(())
+}
+
+// INFERRED: supplied allies form the server cache. Retail RecentAlliesDocumentation.lua:11,37,53,69,85,101,111,161,185;
+// Forever RecentAlliesDocumentation.lua:11,37,53,84,100,116,126,176,200.
+fn register_ally_commands(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    for (name, function) in [
+        (
+            "IsRecentAllyByGUID",
+            is_recent_ally_by_guid as rilua::RustFn,
+        ),
+        ("IsRecentAllyByFullName", is_recent_ally_by_full_name),
+        ("GetRecentAllyByGUID", get_recent_ally_by_guid),
+        ("GetRecentAllyByFullName", get_recent_ally_by_full_name),
+        ("CanSetRecentAllyNote", is_recent_ally_by_guid),
+        ("SetRecentAllyNote", set_recent_ally_note),
+        ("IsRecentAllyPinned", is_recent_ally_pinned),
+        ("IsRecentAllyDataReady", is_recent_ally_data_ready),
+        ("TryRequestRecentAlliesData", request_recent_allies_data),
+    ] {
+        table_set_rust_fn_static(state, namespace, name, function)?;
+    }
+    Ok(())
+}
+
+fn get_recent_ally_by_guid(state: &mut LuaState) -> LuaResult<u32> {
+    push_recent_ally(state, |character| &character.guid)
+}
+
+fn get_recent_ally_by_full_name(state: &mut LuaState) -> LuaResult<u32> {
+    push_recent_ally(state, |character| &character.full_name)
+}
+
+fn lookup_ally(
+    state: &LuaState,
+    identity: fn(&RecentAllyCharacterData) -> &str,
+) -> LuaResult<Option<RecentAllyData>> {
+    let value = String::from_stack(state, 1)?;
+    let sim = borrow_state(state)?;
+    if !sim.recent_allies.enabled {
+        return Ok(None);
+    }
+    Ok(sim
+        .recent_allies
+        .entries
+        .iter()
+        .find(|ally| identity(&ally.character_data) == value)
+        .cloned())
+}
+
+fn push_recent_ally(
+    state: &mut LuaState,
+    identity: fn(&RecentAllyCharacterData) -> &str,
+) -> LuaResult<u32> {
+    if let Some(ally) = lookup_ally(state, identity)? {
+        push_ally_table(state, &ally);
+    } else {
+        state.push(Val::Nil);
+    }
+    Ok(1)
+}
+
+fn is_recent_ally_pinned(state: &mut LuaState) -> LuaResult<u32> {
+    let pinned = lookup_ally(state, |character| &character.guid)?
+        .is_some_and(|ally| ally.state_data.pin_expiration_date.is_some());
+    state.push(Val::Bool(pinned));
+    Ok(1)
+}
+
+fn set_recent_ally_note(state: &mut LuaState) -> LuaResult<u32> {
+    let guid = String::from_stack(state, 1)?;
+    let note = String::from_stack(state, 2)?;
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        if !sim.recent_allies.enabled {
+            return Ok(0);
+        }
+        let Some(ally) = sim
+            .recent_allies
+            .entries
+            .iter_mut()
+            .find(|ally| ally.character_data.guid == guid)
+        else {
+            return Ok(0);
+        };
+        let note = (!note.is_empty()).then_some(note);
+        let changed = ally.interaction_data.note != note;
+        ally.interaction_data.note = note;
+        changed
+    };
+    if changed {
+        let guid = create_string(state, &guid);
+        crate::lua_api::script_helpers::fire_named_event_state(
+            state,
+            "RECENT_ALLY_DATA_UPDATED",
+            &[guid],
+        );
+    }
+    Ok(0)
+}
+
+fn is_recent_ally_data_ready(state: &mut LuaState) -> LuaResult<u32> {
+    let ready = {
+        let sim = borrow_state(state)?;
+        sim.recent_allies.enabled && sim.recent_allies.data_ready
+    };
+    state.push(Val::Bool(ready));
+    Ok(1)
+}
+
+fn request_recent_allies_data(state: &mut LuaState) -> LuaResult<u32> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        if !sim.recent_allies.enabled || sim.recent_allies.data_ready {
+            return Ok(0);
+        }
+        sim.recent_allies.data_ready = true;
+    }
+    crate::lua_api::script_helpers::fire_named_event_state(state, "RECENT_ALLIES_DATA_READY", &[]);
+    Ok(0)
 }
 
 fn is_recent_ally_by_guid(state: &mut LuaState) -> LuaResult<u32> {

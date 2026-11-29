@@ -663,3 +663,44 @@ fn full_game_load_emits_no_addon_specific_errors(env: &WowLuaEnv) {
     );
 }
 }
+
+post_wrath_ui_fixture! {
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn recent_ally_popup_tracks_membership_notes_and_cache_readiness() {
+    use wow_ui_sim::c_api::c_recent_allies::{RecentAllyCharacterData,RecentAllyData,RecentAllyInteractionData,RecentAllyStateData};
+    let env = load_full_game_ui();
+    let make_ally = |guid: &str, name: &str, expiration| RecentAllyData {
+        character_data: RecentAllyCharacterData {guid:guid.into(),name:name.into(),full_name:format!("{name}-Realm"),realm_name:"Realm".into(),level:80,class_id:2,race_id:1,sex:3},
+        state_data: RecentAllyStateData {is_online:true,is_dnd:false,is_afk:false,is_converted_legacy_friend:false,pin_expiration_date:expiration,friend_request_sent_this_session:false,current_location:None},
+        interaction_data: RecentAllyInteractionData {interactions:vec![],note:None},
+    };
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.recent_allies.enabled = true;
+        sim.recent_allies.entries = vec![make_ally("Player-100-00000001","Aster",Some(2_000_000_000)), make_ally("Player-100-00000002","Birch",None)];
+    }
+    env.exec(r#"
+        local a = C_RecentAllies
+        local guid = 'Player-100-00000001'
+        local missing = 'Player-100-00000003'
+        local aster = a.GetRecentAllyByGUID(guid)
+        local birch = a.GetRecentAllyByFullName('Birch-Realm')
+        assert(aster.characterData.name == 'Aster' and birch.characterData.name == 'Birch')
+        assert(a.GetRecentAllyByGUID(missing) == nil and a.GetRecentAllyByFullName('Missing-Realm') == nil)
+        local popup = UnitPopupRecentAllyNoteButtonMixin
+        assert(popup:CanShow({recentAllyData=aster}))
+        assert(not popup:CanShow({recentAllyData={characterData={guid=missing}}}))
+        assert(a.IsRecentAllyByGUID(guid) and not a.IsRecentAllyByGUID(missing))
+        assert(a.IsRecentAllyByFullName('Birch-Realm') and not a.IsRecentAllyByFullName('Missing-Realm'))
+        assert(a.IsRecentAllyPinned(guid) and not a.IsRecentAllyPinned(birch.characterData.guid))
+        a.SetRecentAllyNote(guid, 'Helpful tank')
+        assert(a.GetRecentAllyByGUID(guid).interactionData.note == 'Helpful tank')
+        a.SetRecentAllyNote(guid, '')
+        assert(a.GetRecentAllyByGUID(guid).interactionData.note == nil)
+        assert(not a.IsRecentAllyDataReady())
+        a.TryRequestRecentAlliesData()
+        assert(a.IsRecentAllyDataReady())
+    "#).unwrap();
+}
+}
