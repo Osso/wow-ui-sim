@@ -49,8 +49,9 @@ fn get_lfg_category_info_returns_dungeons_for_category_2() {
 #[test]
 fn get_lfg_category_info_returns_raids_for_category_3() {
     let env = env();
+    let raid_id = if cfg!(feature = "client-wowforever") { 114 } else { 3 };
     let (name, order): (String, i32) = env
-        .eval("local info = C_LFGInfo.GetLFGCategoryInfo(3) return info.name, info.order")
+        .eval(&format!("local info = C_LFGInfo.GetLFGCategoryInfo({raid_id}) return info.name, info.order"))
         .unwrap();
     assert_eq!(name, "Raids");
     assert_eq!(order, 2);

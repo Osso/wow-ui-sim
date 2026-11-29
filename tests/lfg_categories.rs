@@ -1,7 +1,14 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().unwrap()
+    let env = WowLuaEnv::new().unwrap();
+    let fixture = if cfg!(feature = "client-wowforever") {
+        "ExpectedRaidCategory=114; ExpectedDungeon1=799; ExpectedDungeon2=797; ExpectedGroup=285; ExpectedGroupName='Dungeons'; ExpectedDungeonName='Deadmines'; ExpectedRaid=839; ExpectedRaidSize=40; ExpectedCrossFaction=false"
+    } else {
+        "ExpectedRaidCategory=3; ExpectedDungeon1=1195; ExpectedDungeon2=1188; ExpectedGroup=295; ExpectedGroupName='The War Within Mythic+'; ExpectedDungeonName='Mists of Tirna Scithe (M+)'; ExpectedRaid=1296; ExpectedRaidSize=20; ExpectedCrossFaction=true"
+    };
+    env.exec(fixture).unwrap();
+    env
 }
 
 #[test]
@@ -15,7 +22,7 @@ fn get_available_categories_includes_dungeons_and_raids() {
             local has2, has3 = false, false
             for _, id in ipairs(cats) do
                 if id == 2 then has2 = true end
-                if id == 3 then has3 = true end
+                if id == ExpectedRaidCategory then has3 = true end
             end
             if not has2 then return "missing_dungeons" end
             if not has3 then return "missing_raids" end
@@ -36,7 +43,7 @@ fn get_lfg_category_info_dungeons() {
             local info = C_LFGList.GetLfgCategoryInfo(2)
             if type(info) ~= "table" then return "type=" .. type(info) end
             if info.name ~= "Dungeons" then return "name=" .. tostring(info.name) end
-            if info.allowCrossFaction ~= true then return "allowCrossFaction=" .. tostring(info.allowCrossFaction) end
+            if info.allowCrossFaction ~= ExpectedCrossFaction then return "allowCrossFaction=" .. tostring(info.allowCrossFaction) end
             return "ok"
             "#,
         )
@@ -69,8 +76,8 @@ fn get_available_activities_for_dungeons() {
             if #acts < 2 then return "count=" .. #acts end
             local has1195, has1188 = false, false
             for _, id in ipairs(acts) do
-                if id == 1195 then has1195 = true end
-                if id == 1188 then has1188 = true end
+                if id == ExpectedDungeon1 then has1195 = true end
+                if id == ExpectedDungeon2 then has1188 = true end
             end
             if not has1195 then return "missing_1195" end
             if not has1188 then return "missing_1188" end
@@ -103,8 +110,8 @@ fn get_activity_group_info() {
     let result: String = env
         .eval(
             r#"
-            local name, order = C_LFGList.GetActivityGroupInfo(295)
-            if name ~= "The War Within Mythic+" then return "name=" .. tostring(name) end
+            local name, order = C_LFGList.GetActivityGroupInfo(ExpectedGroup)
+            if name ~= ExpectedGroupName then return "name=" .. tostring(name) end
             if type(order) ~= "number" then return "order_type=" .. type(order) end
             return "ok"
             "#,
@@ -119,8 +126,8 @@ fn get_activity_full_name() {
     let result: String = env
         .eval(
             r#"
-            local name = C_LFGList.GetActivityFullName(1195)
-            if name ~= "Mists of Tirna Scithe (M+)" then return "name=" .. tostring(name) end
+            local name = C_LFGList.GetActivityFullName(ExpectedDungeon1)
+            if name ~= ExpectedDungeonName then return "name=" .. tostring(name) end
             return "ok"
             "#,
         )
@@ -208,14 +215,14 @@ fn get_activity_info_table_for_seeded_activities() {
     let result: String = env
         .eval(
             r#"
-            local info = C_LFGList.GetActivityInfoTable(1195)
+            local info = C_LFGList.GetActivityInfoTable(ExpectedDungeon1)
             if type(info) ~= "table" then return "type=" .. type(info) end
             if info.maxPlayers ~= 5 then return "max=" .. tostring(info.maxPlayers) end
-            if info.fullName ~= "Mists of Tirna Scithe (M+)" then return "name=" .. tostring(info.fullName) end
+            if info.fullName ~= ExpectedDungeonName then return "name=" .. tostring(info.fullName) end
             if info.categoryID ~= 2 then return "cat=" .. tostring(info.categoryID) end
-            if info.isMythicPlusActivity ~= true then return "mplus=" .. tostring(info.isMythicPlusActivity) end
-            local info2 = C_LFGList.GetActivityInfoTable(1296)
-            if info2.maxPlayers ~= 20 then return "raid_max=" .. tostring(info2.maxPlayers) end
+            if info.isMythicPlusActivity ~= ExpectedCrossFaction then return "mplus=" .. tostring(info.isMythicPlusActivity) end
+            local info2 = C_LFGList.GetActivityInfoTable(ExpectedRaid)
+            if info2.maxPlayers ~= ExpectedRaidSize then return "raid_max=" .. tostring(info2.maxPlayers) end
             return "ok"
             "#,
         )
