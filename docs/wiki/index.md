@@ -1,3 +1,7 @@
+## [2026-11-28] investigation | Intrinsic region sizes and wrapped labels
+
+[Layout system](systems/layout-system.md#intrinsic-region-sizes-and-wrapped-text) records the missing FontString auto-width refresh, uninitialized file texture dimensions, discarded atlas-size flag, and animation objects entering layout-child extents. **VERIFIED (Retail simulator):** the original achievement, profession book, slider and menu geometry regressions pass. The common constrained-text wrapping rule is **INFERRED** from the original spellbook, communities and mount consumers.
+
 ## [2026-11-28] investigation | Retail secure dependency XML replay
 
 [Retail secure dependency XML replay](investigations/retail-secure-dependency-xml-replay.md) records the unresolved simulator conflict. **VERIFIED (exact final Retail run at 373c970dd):** the AutoComplete secure-dependency test still fails after the CreateFrame change, while six selected Glue tests pass. **INFERRED (R88g.1, R88t.t1/t2):** the native evidence does not establish XML replay for an already ordinary-loaded dependency; R88h4 is pending.

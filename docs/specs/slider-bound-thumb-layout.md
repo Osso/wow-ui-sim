@@ -18,7 +18,7 @@ of native endpoint parity.
   thumb rectangle, not binding identity alone.
 - [x] Ordinary and formerly bound unanchored textures remain unresolved; unsized
   bound textures remain unresolved. Explicit thumb anchors stay authoritative.
-- [ ] The original MinimalSliderTemplate's `ThumbTexture` honors `useAtlasSize="true"` (20×19 from `Minimal_SliderBar_Button` in Retail and Forever). XML texture slots without Size or an explicit `useAtlasSize` use their atlas size; an explicit false does not request resizing. Atlas dimension changes dirty layout so the bound thumb moves along the track.
+- [x] The original MinimalSliderTemplate's `ThumbTexture` honors `useAtlasSize="true"` (20×19 from `Minimal_SliderBar_Button` in Retail and Forever). XML texture slots without Size or an explicit `useAtlasSize` use their atlas size; an explicit false does not request resizing. Atlas dimension changes dirty layout so the bound thumb moves along the track.
 
 ### Limited simulator policy — not native endpoint parity
 
