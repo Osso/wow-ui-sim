@@ -1,5 +1,8 @@
 //! `C_SpellBook` surface backed by spellbook data and `SimState`.
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+mod supplemental;
+
 use crate::c_api::ensure_namespace;
 use crate::c_api::helpers::{bad_argument, parse_numeric_string, read_untainted_signed32_argument};
 use crate::lua_api::globals::spellbook_data;
@@ -46,6 +49,8 @@ pub(crate) fn register_c_spell_book(state: &mut LuaState) -> LuaResult<()> {
     register_spell_book_item_actions(state, table_ref)?;
     register_spell_book_state_queries(state, table_ref)?;
     register_catalog_projections(state, table_ref)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    supplemental::register(state, table_ref)?;
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Ptr
@@ -1001,6 +1006,7 @@ pub(crate) fn register_admin(
         crate::client_profile::ClientProfile::Retail
             | crate::client_profile::ClientProfile::WowForever
     ) {
+        let builder = supplemental::register_admin(builder)?;
         builder
             .set_function("SetSpellTradeSkillLink", set_spell_trade_skill_link)?
             .set_function("SetSpellBookItemAutoCast", set_spell_book_item_auto_cast)?

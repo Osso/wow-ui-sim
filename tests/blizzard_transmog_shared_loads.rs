@@ -836,3 +836,45 @@ fn wardrobe_sets_provider_reads_supplied_base_and_variant_relations() {
     assert_eq!(result, "ok");
 }
 }
+
+post_wrath_ui_fixture! {
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn wardrobe_class_and_favorite_selection_tracks_catalog() {
+    let env = fresh_game_env();
+    load_transmog_shared_closure(&env);
+    env.exec(r#"
+        local sets = C_TransmogSets
+        A_Admin.SetTransmogSetCatalog({
+            {setID=9101, name="Warrior", classMask=1, collected=true, validForCharacter=true,
+                slotSources={{slot=1,sourceIDs={8101}},{slot=3,sourceIDs={8102}}}},
+            {setID=9102, name="Variant", baseSetID=9101, classMask=1, collected=true,validForCharacter=true},
+            {setID=9201, name="Paladin", classMask=2, collected=true,validForCharacter=false},
+        })
+        assert(sets.GetValidClassForSet(9101) == 1)
+        assert(sets.GetValidClassForSet(9201) == 2)
+        assert(sets.GetValidClassForSet(9999) == nil)
+        local function provider(class)
+            sets.SetTransmogSetsClassFilter(class)
+            assert(sets.GetTransmogSetsClassFilter() == class)
+            return setmetatable({}, {__index=WardrobeSetsDataProviderMixin})
+        end
+        assert(provider(2):GetBaseSets()[1].setID == 9201)
+        sets.SetIsFavorite(9102, true)
+        local favorite, group = sets.GetIsFavorite(9101)
+        assert(not favorite and group)
+        assert(provider(1):GetBaseSets()[1].favoriteSetID == 9102)
+        sets.SetIsFavorite(9102, false)
+        favorite, group = sets.GetIsFavorite(9101)
+        assert(not favorite and not group)
+        assert(provider(1):GetBaseSets()[1].favoriteSetID == nil)
+        A_Admin.AddTransmogAppearance(8101,1,6948)
+        A_Admin.AddTransmogAppearance(8102,1,6948)
+        sets.ClearSetNewSourcesForSlot(9101,1)
+        assert(not sets.SetHasNewSourcesForSlot(9101,1))
+        assert(sets.SetHasNewSourcesForSlot(9101,3))
+        sets.ClearSetNewSourcesForSlot(9101,3)
+        assert(not sets.SetHasNewSources(9101))
+    "#).unwrap();
+}
+}

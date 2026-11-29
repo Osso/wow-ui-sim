@@ -663,3 +663,93 @@ fn full_game_load_emits_no_addon_specific_errors(env: &WowLuaEnv) {
     );
 }
 }
+
+post_wrath_ui_fixture! {
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn recent_ally_popup_tracks_membership_notes_and_cache_readiness() {
+    use wow_ui_sim::c_api::c_recent_allies::{RecentAllyCharacterData,RecentAllyData,RecentAllyInteractionData,RecentAllyStateData};
+    let env = load_full_game_ui();
+    let make_ally = |guid: &str, name: &str, expiration| RecentAllyData {
+        character_data: RecentAllyCharacterData {guid:guid.into(),name:name.into(),full_name:format!("{name}-Realm"),realm_name:"Realm".into(),level:80,class_id:2,race_id:1,sex:3},
+        state_data: RecentAllyStateData {is_online:true,is_dnd:false,is_afk:false,is_converted_legacy_friend:false,pin_expiration_date:expiration,friend_request_sent_this_session:false,current_location:None},
+        interaction_data: RecentAllyInteractionData {interactions:vec![],note:None},
+    };
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.recent_allies.enabled = true;
+        sim.recent_allies.entries = vec![make_ally("Player-100-00000001","Aster",Some(2_000_000_000)), make_ally("Player-100-00000002","Birch",None)];
+    }
+    env.exec(r#"
+        local a = C_RecentAllies
+        local guid = 'Player-100-00000001'
+        local missing = 'Player-100-00000003'
+        local aster = a.GetRecentAllyByGUID(guid)
+        local birch = a.GetRecentAllyByFullName('Birch-Realm')
+        assert(aster.characterData.name == 'Aster' and birch.characterData.name == 'Birch')
+        assert(a.GetRecentAllyByGUID(missing) == nil and a.GetRecentAllyByFullName('Missing-Realm') == nil)
+        local popup = UnitPopupRecentAllyNoteButtonMixin
+        assert(popup:CanShow({recentAllyData=aster}))
+        assert(not popup:CanShow({recentAllyData={characterData={guid=missing}}}))
+        assert(a.IsRecentAllyByGUID(guid) and not a.IsRecentAllyByGUID(missing))
+        assert(a.IsRecentAllyByFullName('Birch-Realm') and not a.IsRecentAllyByFullName('Missing-Realm'))
+        assert(a.IsRecentAllyPinned(guid) and not a.IsRecentAllyPinned(birch.characterData.guid))
+        a.SetRecentAllyNote(guid, 'Helpful tank')
+        assert(a.GetRecentAllyByGUID(guid).interactionData.note == 'Helpful tank')
+        a.SetRecentAllyNote(guid, '')
+        assert(a.GetRecentAllyByGUID(guid).interactionData.note == nil)
+        assert(not a.IsRecentAllyDataReady())
+        a.TryRequestRecentAlliesData()
+        assert(a.IsRecentAllyDataReady())
+    "#).unwrap();
+}
+}
+
+post_wrath_ui_fixture! {
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn player_location_and_character_queries_follow_roster_and_presentation() {
+    let env = load_full_game_ui();
+    env.exec(PLAYER_LOCATION_AND_CHARACTER_LUA).unwrap();
+}
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const PLAYER_LOCATION_AND_CHARACTER_LUA: &str = r#"
+    local p = C_PlayerInfo
+    A_Admin.SetPlayerName('Aster')
+    A_Admin.SetPartySize(1)
+    A_Admin.SetPartyMember(1,'Birch',5,60)
+    local player = PlayerLocation:CreateFromUnit('player')
+    local member = PlayerLocation:CreateFromUnit('party1')
+    local guid = UnitGUID('party1')
+    local memberGUID = PlayerLocation:CreateFromGUID(guid)
+    assert(p.GetName(player) == 'Aster' and p.GetName(member) == 'Birch')
+    assert(select(3,p.GetClass(player)) == select(3,UnitClass('player')))
+    assert(select(3,p.GetClass(memberGUID)) == 5)
+    assert(p.GetRace(player) == select(3,UnitRace('player')))
+    assert(p.GetSex(player) == UnitSex('player'))
+    A_Admin.SetRemotePlayerIdentity(guid,4,3)
+    assert(p.GetRace(memberGUID) == 4 and p.GetSex(member) == 3)
+    A_Admin.SetPartyMemberConnected(1,false)
+    assert(p.IsConnected(player) and not p.IsConnected(member))
+    A_Admin.SetPartyMemberConnected(1,true)
+    assert(p.IsConnected(memberGUID))
+    assert(UnitPopupSharedUtil.IsSameServer({}, player))
+    assert(not UnitPopupSharedUtil.IsSameServer({}, PlayerLocation:CreateFromGUID('Player-9999-00000001')))
+    A_Admin.SetPlayerChromieEligibility(false)
+    A_Admin.SetUnitObservations('{}')
+    assert(not p.CanPlayerEnterChromieTime() and not p.IsPlayerInChromieTime())
+    A_Admin.SetPlayerChromieEligibility(true)
+    A_Admin.SetUnitObservations('{"units":{"player":{"chromieTimeId":5}}}')
+    assert(p.CanPlayerEnterChromieTime() and p.IsPlayerInChromieTime())
+    assert(p.CanUseItem(6948) and not p.CanUseItem(99999999))
+    A_Admin.SetPlayerPresentation(nil,false)
+    assert(p.IsDisplayRaceNative() and not p.IsMirrorImage())
+    A_Admin.SetPlayerPresentation(p.GetRace(player)+1,true)
+    assert(not p.IsDisplayRaceNative() and p.IsMirrorImage())
+    A_Admin.SetReturningCharacter(false)
+    assert(not p.IsReturningCharacter())
+    A_Admin.SetReturningCharacter(true)
+    assert(p.IsReturningCharacter())
+"#;

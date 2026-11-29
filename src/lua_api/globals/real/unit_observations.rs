@@ -35,6 +35,15 @@ struct UnitReading {
     scaling_quest_trivial_range: Option<u32>,
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+impl UnitObservations {
+    pub(crate) fn player_chromie_time_id(&self) -> u32 {
+        self.units
+            .get("player")
+            .map_or(0, |row| row.chromie_time_id)
+    }
+}
+
 const PRESENTATION_AND_PHASE_QUERIES: &[(&str, RustFn)] = &[
     ("UnitNameplateShowsWidgetsOnly", widgets_only),
     ("UnitShouldDisplayName", should_display_name),

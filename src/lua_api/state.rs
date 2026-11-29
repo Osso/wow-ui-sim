@@ -554,6 +554,7 @@ macro_rules! build_empty_sim_state {
             spell_cooldown_categories: HashMap::new(),
             spellbook_auto_cast: HashMap::new(),
             spellbook_low_rank: HashSet::new(),
+            spellbook_class_talents: HashSet::new(),
             spellbook_loose_flyout_members: HashSet::new(),
             spell_cooldown_item_sources: HashMap::new(),
             active_blocked_rolesets: Vec::new(),
@@ -799,6 +800,8 @@ macro_rules! build_empty_sim_state {
             expansion_landing_page_unlocked: false,
             content_tracking: Default::default(),
             player: PlayerState::seeded(),
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            remote_player_identity: HashMap::new(),
             war_mode: crate::c_api::c_pvp::war_mode::WarModeState::default(),
             pvp_talents: crate::c_api::c_spec::PvpTalentState::default(),
             #[cfg(feature = "client-retail")]

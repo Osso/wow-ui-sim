@@ -255,6 +255,12 @@ pub struct PlayerState {
     pub stagger_amount: f64,
     pub class_index: i32,
     pub race_index: usize,
+    /// Server-provided eligibility to enter the alternate leveling timeline.
+    pub chromie_time_eligible: bool,
+    /// Current display race override; absence means the character's native race.
+    pub displayed_race_id: Option<u32>,
+    pub mirror_image: bool,
+    pub returning_character: bool,
     /// INFERRED (simulator mapping): host-supplied FactionTemplate flags keyed by one-based race ID; empty by default.
     pub guild_faction_group_flags: HashMap<i32, u32>,
     pub level: i32,

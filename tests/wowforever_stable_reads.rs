@@ -248,3 +248,25 @@ fn forever_stable_slot_original_consumer_populated_and_empty() {
         assert(empty.tooltipSubtext == "", "empty subtext")
     "#).unwrap();
 }
+
+#[test]
+fn stabled_list_and_favorites_follow_supplied_camelot_records() {
+    let env = WowLuaEnv::new().unwrap();
+    let mut other = wolf();
+    other.native_record_id = 18;
+    other.name = "Birch".into();
+    other.is_favorite = false;
+    env.state().borrow_mut().stable_reads.pets = [(2,wolf()),(3,other)].into();
+    env.exec(r#"
+        local s = C_StableInfo
+        local pets = s.GetStabledPetList()
+        assert(s.GetNumStablePets() == 2 and #pets == 2)
+        assert(pets[1].name == 'Fang' and pets[2].name == 'Birch')
+        assert(s.IsPetFavorite(2) and not s.IsPetFavorite(3))
+        s.SetPetFavorite(2,false)
+        s.SetPetFavorite(3,true)
+        assert(not s.IsPetFavorite(2) and s.IsPetFavorite(3))
+        pets = s.GetStabledPetList()
+        assert(not pets[1].isFavorite and pets[2].isFavorite)
+    "#).unwrap();
+}

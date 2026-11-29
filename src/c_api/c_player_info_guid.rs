@@ -1,5 +1,8 @@
 //! Profile-specific `C_PlayerInfo.GUIDIsPlayer` behavior.
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod supplemental;
+
 use crate::c_api::helpers::{ensure_namespace, read_untainted_signed32_argument};
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::WowLuaEnv;
@@ -25,6 +28,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 
     let namespace = ensure_namespace(state, "C_PlayerInfo")?;
     table_set_rust_fn_static(state, namespace, "GUIDIsPlayer", guid_is_player)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    supplemental::register(state, namespace)?;
     if matches!(
         ACTIVE,
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever

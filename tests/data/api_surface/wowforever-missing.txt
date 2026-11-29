@@ -858,22 +858,10 @@ C_PingSecure.SendPlayerSpellPing # intentionally-unsupported: SecureOnly, native
 C_PingSecure.SendUnitPing # intentionally-unsupported: SecureOnly, native secure environment only
 C_PingSecure.SetHitTestPingTarget # intentionally-unsupported: SecureOnly, native secure environment only
 C_PingSecure.SetHitTestTargetAndSendPing # intentionally-unsupported: SecureOnly, native secure environment only
-C_PlayerInfo.CanPlayerEnterChromieTime # not-yet
-C_PlayerInfo.CanUseItem # not-yet
-C_PlayerInfo.GetClass # not-yet
-C_PlayerInfo.GetName # not-yet
 C_PlayerInfo.GetPetStableCreatureDisplayInfoID # not-yet
 C_PlayerInfo.GetPlayerCharacterData # not-yet
-C_PlayerInfo.GetRace # not-yet
-C_PlayerInfo.GetSex # not-yet
 C_PlayerInfo.HasVisibleInvSlot # not-yet
-C_PlayerInfo.IsConnected # not-yet
-C_PlayerInfo.IsDisplayRaceNative # not-yet
-C_PlayerInfo.IsMirrorImage # not-yet
-C_PlayerInfo.IsPlayerInChromieTime # not-yet
-C_PlayerInfo.IsReturningCharacter # not-yet
 C_PlayerInfo.ShouldDisplaySurname # not-yet
-C_PlayerInfo.UnitIsSameServer # not-yet
 C_PlayerInteractionManager.ConfirmationInteraction # not-yet
 C_PlayerInteractionManager.InteractUnit # not-yet
 C_PlayerInteractionManager.IsValidNPCInteraction # not-yet
@@ -965,14 +953,7 @@ C_QuestSession.RequestSessionStart # not-yet
 C_QuestSession.RequestSessionStop # not-yet
 C_QuestSession.SendSessionBeginResponse # not-yet
 C_QuestSession.SetQuestIsSuperTracked # not-yet
-C_RecentAllies.CanSetRecentAllyNote # not-yet
-C_RecentAllies.GetRecentAllyByFullName # not-yet
-C_RecentAllies.GetRecentAllyByGUID # not-yet
-C_RecentAllies.IsRecentAllyDataReady # not-yet
-C_RecentAllies.IsRecentAllyPinned # not-yet
-C_RecentAllies.SetRecentAllyNote # not-yet
 C_RecentAllies.SetRecentAllyPinned # not-yet
-C_RecentAllies.TryRequestRecentAlliesData # not-yet
 C_RecruitAFriend.ClaimActivityReward # not-yet
 C_RecruitAFriend.ClaimNextReward # not-yet
 C_RecruitAFriend.GenerateRecruitmentLink # not-yet
@@ -1127,20 +1108,11 @@ C_Spell.SpellHasRange # not-yet
 C_Spell.TargetSpellChecksItemCondition # not-yet: temporary Lua workaround
 C_Spell.ToggleSpellAutoCast # not-yet
 C_SpellBook.AbortSpellIntro # not-yet
-C_SpellBook.ContainsAnyDisenchantSpell # not-yet
-C_SpellBook.GetCurrentLevelSpells # not-yet
-C_SpellBook.GetSkillLineIndexByID # not-yet
 C_SpellBook.GetSpellBookItemCastCount # not-yet
 C_SpellBook.GetSpellBookItemCharges # not-yet
 C_SpellBook.GetSpellBookItemCooldownDuration # not-yet
 C_SpellBook.GetSpellBookItemLossOfControlCooldownDuration # not-yet
-C_SpellBook.IsClassTalentSpellBookItem # not-yet
-C_SpellBook.IsPvPTalentSpellBookItem # not-yet
-C_SpellBook.IsRangedAutoAttackSpellBookItem # not-yet
-C_SpellBook.IsSpellBookItemInRange # not-yet
-C_SpellBook.IsSpellBookItemUsable # not-yet
 C_SpellBook.SetBarSlotFromIntro # not-yet
-C_SpellBook.SpellBookItemHasRange # not-yet
 C_SplashScreen.AcknowledgeSplash # not-yet
 C_SplashScreen.CanViewSplashScreen # not-yet
 C_SplashScreen.RequestLatestSplashScreen # not-yet
@@ -1150,10 +1122,7 @@ C_StableInfo.BuyStableSlot # not-yet
 C_StableInfo.GetActivePetList # not-yet
 C_StableInfo.GetNumActivePets # not-yet
 C_StableInfo.GetStablePetFoodTypes # not-yet
-C_StableInfo.GetStabledPetList # not-yet
-C_StableInfo.IsPetFavorite # not-yet
 C_StableInfo.PickupStablePet # not-yet
-C_StableInfo.SetPetFavorite # not-yet
 C_StableInfo.SetPetSlot # not-yet
 C_StorePublic.EventStoreUISetShown # not-yet: temporary Lua workaround
 C_SummonInfo.CancelSummon # not-yet
@@ -1266,12 +1235,6 @@ C_TransmogOutfitInfo.GetCurrentlyViewedOutfitID # not-yet: temporary Lua workaro
 C_TransmogOutfitInfo.GetLinkedSlotInfo # not-yet: temporary Lua workaround
 C_TransmogOutfitInfo.GetTransmogOutfitSlotFromInventorySlot # not-yet: temporary Lua workaround
 C_TransmogOutfitInfo.SetPendingTransmogSheatheCategory # not-yet: temporary Lua workaround
-C_TransmogSets.ClearSetNewSourcesForSlot # not-yet
-C_TransmogSets.GetIsFavorite # not-yet
-C_TransmogSets.GetTransmogSetsClassFilter # not-yet
-C_TransmogSets.GetValidClassForSet # not-yet
-C_TransmogSets.SetIsFavorite # not-yet
-C_TransmogSets.SetTransmogSetsClassFilter # not-yet
 C_Tutorial.SendTutorialStartButtonTelem # not-yet
 C_UIColor.GetColors # not-yet: temporary Lua workaround
 C_UIWidgetManager.GetPreyHuntProgressWidgetVisualizationInfo # not-yet

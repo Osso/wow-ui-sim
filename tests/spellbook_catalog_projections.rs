@@ -93,3 +93,54 @@ const ORIGINAL_SPELLBOOK_FILTERS_PASSIVE_ROWS_LUA: &str = r#"
         A_Admin.SetShiftKeyDown(false)
         assert(count == 2)
     "#;
+
+#[test]
+fn spellbook_supplemental_queries_follow_spell_and_player_facts() {
+    let env = crate::common::panel_fixtures::setup_env();
+    crate::common::supply_empty_forever_spellbook_outfits(&env);
+    let player_guid: String = env.eval("return UnitGUID('player')").unwrap();
+    supply_spellbook_facts(&env, player_guid);
+    env.exec(SUPPLEMENTAL_SPELLBOOK_LUA).unwrap();
+    env.state().borrow_mut().player.power = 0;
+    env.exec("local usable, low = C_SpellBook.IsSpellBookItemUsable(7, Enum.SpellBookSpellBank.Player); assert(not usable and low)").unwrap();
+}
+
+fn supply_spellbook_facts(env: &WowLuaEnv, player_guid: String) {
+    use wow_ui_sim::c_api::c_action_bar_queries::ActionSpellRange;
+    use wow_ui_sim::c_api::c_spec::PvpTalentInfoRecord;
+    let mut sim = env.state().borrow_mut();
+    sim.pvp_talents.info_by_id.insert(1, PvpTalentInfoRecord {spell_id:853, ..Default::default()});
+    sim.action_spell_ranges.insert(853, ActionSpellRange {has_range_requirements:true, in_range_by_guid: [(player_guid.clone(),true)].into()});
+    sim.action_spell_ranges.insert(275779, ActionSpellRange {has_range_requirements:true, in_range_by_guid: [(player_guid,false)].into()});
+    sim.ranged_auto_attack_spell_id = 35395; // supplied scenario identifier, not a native classification
+    sim.player.power = 10_000;
+    sim.player.power_max = 10_000;
+    sim.player.power_type = 0;
+}
+
+const SUPPLEMENTAL_SPELLBOOK_LUA: &str = r#"
+    local b, bank = C_SpellBook, Enum.SpellBookSpellBank.Player
+    assert(not b.ContainsAnyDisenchantSpell())
+    A_Admin.LearnSpell(13262)
+    assert(b.ContainsAnyDisenchantSpell())
+    A_Admin.UnlearnSpell(13262)
+    assert(not b.ContainsAnyDisenchantSpell())
+    A_Admin.SetSpellLearnLevel(35395, 10)
+    A_Admin.SetSpellLearnLevel(853, 12)
+    assert(b.GetCurrentLevelSpells(10)[1] == 35395 and #b.GetCurrentLevelSpells(10) == 1)
+    assert(b.GetCurrentLevelSpells(12)[1] == 853 and #b.GetCurrentLevelSpells(12) == 1)
+    local first, second = GetProfessions()
+    assert(b.GetSkillLineIndexByID(164) == first and b.GetSkillLineIndexByID(186) == second)
+    assert(b.GetSkillLineIndexByID(999999) == nil)
+    A_Admin.SetSpellBookClassTalent(35395, true)
+    assert(b.IsClassTalentSpellBookItem(4, bank) and not b.IsClassTalentSpellBookItem(5, bank))
+    assert(b.IsPvPTalentSpellBookItem(7, bank) and not b.IsPvPTalentSpellBookItem(4, bank))
+    assert(b.IsRangedAutoAttackSpellBookItem(4, bank) and not b.IsRangedAutoAttackSpellBookItem(1, bank))
+    assert(b.SpellBookItemHasRange(7, bank) and not b.SpellBookItemHasRange(2, bank))
+    assert(b.IsSpellBookItemInRange(7, bank, 'player') == true)
+    assert(b.IsSpellBookItemInRange(8, bank, 'player') == false)
+    assert(b.IsSpellBookItemInRange(8, bank, 'missing') == nil)
+    local usable, low = b.IsSpellBookItemUsable(7, bank)
+    assert(usable and not low)
+    assert(not b.IsSpellBookItemUsable(27, bank))
+"#;

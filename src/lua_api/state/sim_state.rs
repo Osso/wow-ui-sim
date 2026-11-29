@@ -673,6 +673,8 @@ pub struct SimState {
     pub spellbook_auto_cast: HashMap<(u32, i32), crate::c_api::c_spell_book::SpellBookItemAutoCast>,
     /// Supplied low-rank spell IDs for the current scenario.
     pub spellbook_low_rank: HashSet<u32>,
+    /// Class talent spell IDs supplied by the current talent catalog.
+    pub spellbook_class_talents: HashSet<u32>,
     /// Supplied spell IDs represented in a flyout.
     pub spellbook_loose_flyout_members: HashSet<u32>,
     /// Item whose use started a spell's current cooldown, keyed by spell ID.
@@ -1006,6 +1008,9 @@ pub struct SimState {
     /// Explicit exact-health knowledge by unit token; absent entries are unknown.
     pub unit_health_knowledge: HashMap<String, bool>,
     pub player: PlayerState,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub remote_player_identity:
+        HashMap<String, crate::c_api::c_player_info_guid::supplemental::RemotePlayerIdentity>,
     pub war_mode: crate::c_api::c_pvp::war_mode::WarModeState,
     pub pvp_talents: crate::c_api::c_spec::PvpTalentState,
     /// Retail GetPvpTalent catalog and state inputs; all maps are host-supplied.
