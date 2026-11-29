@@ -741,7 +741,7 @@ const PLAYER_LOCATION_AND_CHARACTER_LUA: &str = r#"
     A_Admin.SetUnitObservations('{}')
     assert(not p.CanPlayerEnterChromieTime() and not p.IsPlayerInChromieTime())
     A_Admin.SetPlayerChromieEligibility(true)
-    A_Admin.SetUnitObservations('{"units":{"player":{"chromieTimeID":5}}}')
+    A_Admin.SetUnitObservations('{"units":{"player":{"chromieTimeId":5}}}')
     assert(p.CanPlayerEnterChromieTime() and p.IsPlayerInChromieTime())
     assert(p.CanUseItem(6948) and not p.CanUseItem(99999999))
     A_Admin.SetPlayerPresentation(nil,false)
