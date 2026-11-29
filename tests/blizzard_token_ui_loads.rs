@@ -147,7 +147,7 @@ fn forever_currency_catalog_matches_camelot_panel_and_backpack() {
         local provider = TokenFrame.ScrollBox:GetDataProvider()
         local expected = {[515]={'Darkmoon Prize Ticket',3}, [3402]={"Merchant's Favor",2}}
         for id, values in pairs(expected) do
-            local row = assert(provider:FindByPredicate(function(data) return data.currencyID == id end))
+            local row = assert(provider:FindElementDataByPredicate(function(data) return data.currencyID == id end))
             assert(row.name == values[1] and row.quantity == values[2])
         end
         assert(not provider:FindByPredicate(function(data) return data.currencyID == 2245 end))
@@ -178,8 +178,8 @@ const FOREVER_CURRENCY_LIST: &str = r#"
                 if C.GetCurrencyListInfo(i).currencyID == id then return i end
             end
         end
-        for _, id in ipairs({2245, 3089, 1792}) do C.SetCurrencyBackpackByID(id, false) end
-        for _, id in ipairs({1602, 2806}) do
+        for _, id in ipairs({515, 3402}) do C.SetCurrencyBackpackByID(id, false) end
+        for _, id in ipairs({3468, 3469}) do
             local index = assert(find(id))
             assert(TokenFrame:SetTokenWatched(index, true))
             assert(C.GetBackpackCurrencyInfo(1).currencyTypesID == id)
@@ -774,7 +774,7 @@ fn token_ui_is_addon_loaded_after_game_sweep(env: &WowLuaEnv) {
 #[test]
 fn forever_currency_detail_displays_distinct_descriptions() {
     let env = load_forever_game_ui();
-    for (id, description) in [(2245, "First currency description"), (1792, "Second currency description")] {
+    for (id, description) in [(515, "First currency description"), (1792, "Second currency description")] {
         env.state().borrow_mut().currency_info.get_mut(&id).unwrap().description = description.into();
     }
     crate::common::panel_fixtures::clear_recorded_lua_errors(&env);
@@ -786,7 +786,7 @@ fn forever_currency_detail_displays_distinct_descriptions() {
 const FOREVER_CURRENCY_DESCRIPTIONS: &str = r#"
     ToggleCharacter('TokenFrame')
     assert(TokenFrame:IsVisible())
-    local expected = {[2245]='First currency description', [1792]='Second currency description'}
+    local expected = {[515]='First currency description', [1792]='Second currency description'}
     for id, description in pairs(expected) do
         for index=1,C_CurrencyInfo.GetCurrencyListSize() do
             local row = C_CurrencyInfo.GetCurrencyListInfo(index)
