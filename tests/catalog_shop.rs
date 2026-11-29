@@ -393,10 +393,10 @@ fn original_catalog_shop_uses_supplied_navigation_and_empty_search() {
 #[test]
 fn catalog_shop_details_apply_price_and_notice_state() {
     let env = load_full_game_ui();
-    insert_catalog_product_fixture(&env);
+    env.state().borrow_mut().populate_shipped_scenario();
     env.exec("C_AddOns.LoadAddOn('Blizzard_CatalogShop'); CatalogShopFrame:Show()").unwrap();
     for (price, pending, discount) in [("10", false, true), ("25", true, true), ("40", false, false)] {
-        let mut product = catalog_product_record();
+        let mut product = env.state().borrow().catalog_shop_products.products[&2003].clone();
         product.price = price.into();
         product.has_pending_orders = pending;
         product.is_dynamically_discounted = discount;
