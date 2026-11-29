@@ -381,6 +381,21 @@ fn calendar_guild_event_navigation_rematches_current_day_order(env: &WowLuaEnv) 
 }
 }
 
+// Use Blizzard's real description proxy, including queued divider handling.
+const CALENDAR_COPY_MENU_ENTRY: &str = r#"
+    function CalendarCopyMenuEntry(index)
+        local root = MenuUtil.CreateRootMenuDescription(MenuVariants.GetDefaultContextMenuMixin())
+        GenerateDayContextMenu(nil, root, 2, {day=15, monthOffset=0}, {eventIndex=index})
+        for _, entry in root:EnumerateElementDescriptions() do
+            if MenuUtil.GetElementText(entry) == CALENDAR_COPY_EVENT then
+                assert(entry:HasResponder(), 'missing copy producer')
+                return entry
+            end
+        end
+        error('original menu must offer copy')
+    end
+"#;
+
 prefork_full_ui_case! {
 fn calendar_context_menu_copies_selected_event(env: &WowLuaEnv) {
     use wow_ui_sim::c_api::c_calendar::{CivilDateTime, DisplayedMonth};
@@ -397,25 +412,30 @@ fn calendar_context_menu_copies_selected_event(env: &WowLuaEnv) {
         second.invite_role_markers = 6;
         state.calendar_day_events.insert((0, 15), vec![first, second]);
     }
+    env.exec(CALENDAR_COPY_MENU_ENTRY).unwrap();
     env.exec(r#"
         C_Calendar.ContextMenuSelectEvent(0, 15, 2)
-        local root = {buttons = {}, labels = {}}
-        function root:SetTag(_) end
-        function root:CreateButton(label, callback) self.labels[label] = true; self.buttons[label] = callback end
-        function root:QueueDivider() end
-        function root:HasElements() return next(self.buttons) ~= nil end
-        function root:AddMenuAcquiredCallback(_) end
-        function root:AddMenuReleasedCallback(_) end
-        GenerateDayContextMenu(nil, root, 2,
-            {day=15, monthOffset=0}, {eventIndex=2})
-        assert(root.labels[CALENDAR_COPY_EVENT], 'original menu must offer copy')
-        assert(type(root.buttons[CALENDAR_COPY_EVENT]) == 'function', 'missing copy producer')
-        root.buttons[CALENDAR_COPY_EVENT]()
+        local entry = CalendarCopyMenuEntry(2)
+        assert(type(entry.responder) == 'function', 'missing copy producer')
+        assert(entry:Pick(MenuInputContext.MouseButton, 'LeftButton'))
         C_Calendar.ContextMenuSelectEvent(0, 15, 1)
     "#).unwrap();
     let state = env.state().borrow();
     assert_eq!(state.calendar_clipboard.as_ref().map(|event| event.event_id.as_str()), Some("second"));
 }
+}
+
+fn capture_stale_calendar_copy(env: &WowLuaEnv) {
+    env.exec(CALENDAR_COPY_MENU_ENTRY).unwrap();
+    env.exec(r#"
+        C_Calendar.ContextMenuSelectEvent(0, 15, 1)
+        CalendarStaleCopy = CalendarCopyMenuEntry(1).responder
+        calendarCopyEvents = {}
+        local observer = CreateFrame('Frame')
+        observer:RegisterEvent('CALENDAR_UPDATE_ERROR')
+        observer:RegisterEvent('CALENDAR_ACTION_PENDING')
+        observer:SetScript('OnEvent', function(_, name, value) table.insert(calendarCopyEvents, {name, value}) end)
+    "#).unwrap();
 }
 
 prefork_full_ui_case! {
@@ -429,23 +449,7 @@ fn calendar_context_copy_denial_preserves_clipboard(env: &WowLuaEnv) {
         state.calendar_day_events.insert((0, 15), vec![row]);
         state.calendar_clipboard = Some(calendar_test_record("older"));
     }
-    env.exec(r#"
-        C_Calendar.ContextMenuSelectEvent(0, 15, 1)
-        local root = {buttons = {}}
-        function root:SetTag(_) end
-        function root:CreateButton(label, callback) self.buttons[label] = callback end
-        function root:QueueDivider() end
-        function root:HasElements() return next(self.buttons) ~= nil end
-        function root:AddMenuAcquiredCallback(_) end
-        function root:AddMenuReleasedCallback(_) end
-        GenerateDayContextMenu(nil, root, 2, {day=15, monthOffset=0}, {eventIndex=1})
-        CalendarStaleCopy = root.buttons[CALENDAR_COPY_EVENT]
-        calendarCopyEvents = {}
-        local observer = CreateFrame('Frame')
-        observer:RegisterEvent('CALENDAR_UPDATE_ERROR')
-        observer:RegisterEvent('CALENDAR_ACTION_PENDING')
-        observer:SetScript('OnEvent', function(_, name, value) table.insert(calendarCopyEvents, {name, value}) end)
-    "#).unwrap();
+    capture_stale_calendar_copy(env);
     {
         let mut state = env.state().borrow_mut();
         state.calendar_day_events.get_mut(&(0, 15)).unwrap()[0].invite_role_markers = 0;

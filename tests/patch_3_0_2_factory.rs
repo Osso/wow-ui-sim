@@ -144,13 +144,16 @@ fn bare_framexml_and_tooltip_handler_have_precise_limits() {
 #[test]
 fn click_modifier_bare_env_returns_nil_for_undeclared_actions() {
     // Decomp answers R22-3 (VERIFIED, Retail 70688): an unknown action returns one nil
-    // (b0718ad9c2). The bare env loads no Bindings.xml, so FOCUSCAST is undeclared too.
+    // (b0718ad9c2). R88h14 seeds stock definitions even before XML load.
+    // Blizzard_FrameXML/Bindings_Standard.xml:1777 declares FOCUSCAST=NONE.
     let env = WowLuaEnv::new().unwrap();
     let observed: (Option<String>, Option<String>) = env
         .eval("return GetModifiedClick('FOCUSCAST'), GetModifiedClick('P302_UNKNOWN_MODIFIER')")
         .unwrap();
     eprintln!("click modifier control: {observed:?}");
-    assert_eq!(observed, (None, None));
+    assert_eq!(observed, (Some("NONE".into()), None));
+    env.exec("assert(select('#', GetModifiedClick('P302_UNKNOWN_MODIFIER')) == 1)")
+        .unwrap();
 }
 
 #[test]
