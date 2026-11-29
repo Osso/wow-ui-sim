@@ -1789,7 +1789,6 @@ GetLFGCompletionRewardItem # not-yet
 GetLFGCompletionRewardItemLink # not-yet
 GetLFGDeserterExpiration # not-yet: temporary Lua workaround
 GetLFGDungeonRewardCapBarInfo # not-yet
-GetLFGDungeonRewardInfo # not-yet
 GetLFGDungeonRewardLink # not-yet
 GetLFGDungeonShortageRewardInfo # not-yet
 GetLFGDungeonShortageRewardLink # not-yet
