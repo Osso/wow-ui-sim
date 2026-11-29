@@ -12,6 +12,7 @@ mod activity_readings;
 mod advancement_readings;
 mod catalog_readings;
 mod client_catalog;
+mod collection_illusion;
 mod collection_observation;
 mod collection_source;
 mod commentator_readings;

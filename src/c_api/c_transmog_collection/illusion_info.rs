@@ -16,3 +16,27 @@ pub struct IllusionInfo {
     /// Documented nonnullable TransmogIllusionInfo.isHideVisual (bool).
     pub is_hide_visual: bool,
 }
+
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+pub(crate) fn write_illusion_fields(
+    state: &mut rilua::vm::state::LuaState,
+    row: rilua::Val,
+    record: &IllusionInfo,
+) {
+    use crate::lua_api::methods::table_set;
+    use rilua::Val;
+    for (key, value) in [
+        ("visualID", record.visual_id),
+        ("sourceID", record.source_id),
+        ("icon", record.icon),
+    ] {
+        table_set(state, row, key, Val::Num(f64::from(value)));
+    }
+    for (key, value) in [
+        ("isCollected", record.is_collected),
+        ("isUsable", record.is_usable),
+        ("isHideVisual", record.is_hide_visual),
+    ] {
+        table_set(state, row, key, Val::Bool(value));
+    }
+}

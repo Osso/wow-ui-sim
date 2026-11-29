@@ -13,6 +13,7 @@ pub(super) struct CollectionObservation {
     favorite_appearance_ids: BTreeSet<u32>,
     pub(super) account_collectable_sources: BTreeSet<i64>,
     pub(super) appearance_details: BTreeMap<i64, super::collection_source::AppearanceDetails>,
+    pub(super) illusion_strings: BTreeMap<i64, super::collection_illusion::IllusionStrings>,
     pet_creatures: BTreeMap<u32, PetCreature>,
 }
 
@@ -39,6 +40,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     )?;
     register_favorites(state)?;
     register_source_queries(state)?;
+    register_illusion_queries(state)?;
     // Retail and Forever PetJournalInfoDocumentation.lua:91.
     register_methods(
         state,
@@ -138,6 +140,19 @@ fn register_source_queries(state: &mut LuaState) -> LuaResult<()> {
                 collection_source::appearance_info,
             ),
             ("GetCategoryForItem", collection_source::category),
+        ],
+    )
+}
+
+fn register_illusion_queries(state: &mut LuaState) -> LuaResult<()> {
+    use super::collection_illusion;
+    // Retail TransmogItemsDocumentation.lua:446,462; Forever:447,463.
+    register_methods(
+        state,
+        "C_TransmogCollection",
+        &[
+            ("GetIllusionInfo", collection_illusion::info),
+            ("GetIllusionStrings", collection_illusion::strings),
         ],
     )
 }

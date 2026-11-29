@@ -6,6 +6,8 @@ mod illusion_info;
 #[cfg(feature = "retail-12-0-5")]
 mod illusions;
 pub use illusion_info::IllusionInfo;
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+pub(crate) use illusion_info::write_illusion_fields;
 
 mod appearance_source_info;
 pub(crate) mod appearance_sources;

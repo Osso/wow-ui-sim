@@ -1,11 +1,11 @@
 //! Ordered illusion queries over explicit host inputs, not a native catalog.
 
-use crate::lua_api::methods::{borrow_state, table_set, table_set_num};
+use crate::lua_api::methods::{borrow_state, table_set_num};
 use crate::lua_bridge::{TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
-use super::IllusionInfo;
+use super::write_illusion_fields;
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(
@@ -63,21 +63,4 @@ fn get_illusions(state: &mut LuaState) -> LuaResult<u32> {
         write_illusion_fields(state, row, record);
     }
     Ok(1)
-}
-
-fn write_illusion_fields(state: &mut LuaState, row: Val, record: &IllusionInfo) {
-    for (key, value) in [
-        ("visualID", record.visual_id),
-        ("sourceID", record.source_id),
-        ("icon", record.icon),
-    ] {
-        table_set(state, row, key, Val::Num(value as f64));
-    }
-    for (key, value) in [
-        ("isCollected", record.is_collected),
-        ("isUsable", record.is_usable),
-        ("isHideVisual", record.is_hide_visual),
-    ] {
-        table_set(state, row, key, Val::Bool(value));
-    }
 }
