@@ -90,7 +90,10 @@ pub mod screenshot_output;
 pub mod self_test;
 pub mod server_snapshot_import;
 pub mod sound;
+#[cfg(feature = "client-wowforever")]
+pub use c_api::forever_talents::specializations;
 pub use sim_data::spec_display_spells;
+#[cfg(not(feature = "client-wowforever"))]
 pub use sim_data::specializations;
 pub mod spell_description_resolver;
 pub mod spell_descriptions;

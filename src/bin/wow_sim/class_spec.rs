@@ -1,7 +1,7 @@
-use sim_data::specializations::specs_for_class;
 use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{CLASS_LABELS, RACE_DATA};
+use wow_ui_sim::specializations::specs_for_class;
 
 pub(super) fn resolve_class(value: &str) -> Result<i32, String> {
     let index = value

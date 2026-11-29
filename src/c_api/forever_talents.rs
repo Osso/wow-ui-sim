@@ -8,6 +8,8 @@ use std::collections::{HashMap, HashSet};
 #[rustfmt::skip]
 pub mod catalog;
 #[cfg(feature = "client-wowforever")]
+pub mod specializations;
+#[cfg(feature = "client-wowforever")]
 #[rustfmt::skip]
 pub(crate) mod spell_catalog;
 mod query;

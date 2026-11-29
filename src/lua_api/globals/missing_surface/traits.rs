@@ -117,6 +117,9 @@ fn config_name(config_id: i32) -> &'static str {
 }
 
 fn config_spec_id(config_id: i32) -> Option<u32> {
+    if cfg!(feature = "client-wowforever") {
+        return specializations::spec_by_id(config_id as u32).map(|spec| spec.id);
+    }
     match config_id {
         101 | 102 => Some(65),
         201 | 202 => Some(66),
@@ -305,6 +308,11 @@ fn max_points_for_currency(currency_id: u32) -> u32 {
 const HERO_TALENT_POINT_BUDGET: u32 = 11;
 
 fn has_unspent_talent_points(state: &crate::lua_api::SimState) -> bool {
+    if cfg!(feature = "client-wowforever") {
+        let currency = crate::c_api::forever_talents::CLASS_CURRENCY;
+        return currency_budget(state, currency)
+            .is_some_and(|budget| state.talents.spent_for_currency(currency) < budget);
+    }
     let Some(tree) = TRAIT_TREE_DB.get(&790) else {
         return false;
     };

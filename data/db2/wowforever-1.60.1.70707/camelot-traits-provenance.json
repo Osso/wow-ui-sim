@@ -80,6 +80,18 @@
       "url": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.70707",
       "sha256": "119652fb66750946d5956592a7144a2159b08839498fc998d3789844141c7eec",
       "scope": "only rows whose SpellID or ID match TraitDefinition spell IDs are projected"
+    },
+    "ChrSpecialization.csv": {
+      "url": "https://wago.tools/db2/ChrSpecialization/csv?build=1.60.1.70707",
+      "sha256": "33ca41a9571ee42963534642f3480ccc5855b92175526e3dfbbb47d84004889b"
+    },
+    "SkillLineXTraitTree.csv": {
+      "url": "https://wago.tools/db2/SkillLineXTraitTree/csv?build=1.60.1.70707",
+      "sha256": "e6774240ba1fda84bef060fda0d0b23e42d5ae9b4d8ae3323f7ccb31f38c5760"
+    },
+    "SkillLine.csv": {
+      "url": "https://wago.tools/db2/SkillLine/csv?build=1.60.1.70707",
+      "sha256": "72715f0f750d222f5e907e84b91dd81f85999a2e901489946b8db1e4adfaaae7"
     }
   },
   "unavailable": [
