@@ -16,6 +16,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "CanAccessSettings", query_settings_access)?;
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         register_control_settings(state, namespace)?;
+        register_mute_controls(state, namespace)?;
     }
     Ok(())
 }
@@ -115,4 +116,53 @@ fn set_communication_mode(state: &mut LuaState) -> LuaResult<u32> {
         });
     }
     Ok(0)
+}
+
+fn register_mute_controls(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(state, namespace, "SetMuted", set_muted)?;
+    table_set_rust_fn_static(state, namespace, "SetDeafened", set_deafened)?;
+    table_set_rust_fn_static(state, namespace, "ToggleMuted", toggle_muted)?;
+    table_set_rust_fn_static(state, namespace, "ToggleDeafened", toggle_deafened)
+}
+
+fn apply_muted(state: &mut LuaState, muted: bool) -> LuaResult<u32> {
+    let mut sim = borrow_state_mut(state)?;
+    if sim.voice_chat.muted != muted {
+        sim.voice_chat.muted = muted;
+        sim.events.push(Event {
+            name: "VOICE_CHAT_MUTED_CHANGED".into(),
+            args: vec![EventArg::Boolean(muted)],
+        });
+    }
+    Ok(0)
+}
+
+fn apply_deafened(state: &mut LuaState, deafened: bool) -> LuaResult<u32> {
+    let mut sim = borrow_state_mut(state)?;
+    if sim.voice_chat.deafened != deafened {
+        sim.voice_chat.deafened = deafened;
+        sim.events.push(Event {
+            name: "VOICE_CHAT_DEAFENED_CHANGED".into(),
+            args: vec![EventArg::Boolean(deafened)],
+        });
+    }
+    Ok(0)
+}
+
+fn set_muted(state: &mut LuaState) -> LuaResult<u32> {
+    apply_muted(state, bool::from_stack(state, 1)?)
+}
+
+fn set_deafened(state: &mut LuaState) -> LuaResult<u32> {
+    apply_deafened(state, bool::from_stack(state, 1)?)
+}
+
+fn toggle_muted(state: &mut LuaState) -> LuaResult<u32> {
+    let muted = borrow_state(state)?.voice_chat.muted;
+    apply_muted(state, !muted)
+}
+
+fn toggle_deafened(state: &mut LuaState) -> LuaResult<u32> {
+    let deafened = borrow_state(state)?.voice_chat.deafened;
+    apply_deafened(state, !deafened)
 }
