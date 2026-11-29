@@ -243,6 +243,8 @@ fn register_admin_calendar_services(builder: TableBuilder) -> LuaResult<TableBui
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_neighborhood_initiative::register_admin(builder)?;
     let builder = crate::c_api::c_content_tracking::register_admin(builder)?;
+    let builder = crate::c_api::c_heirloom::filters::register_admin(builder)?;
+    let builder = crate::c_api::c_azerite_item::register_admin(builder)?;
     let builder = crate::c_api::vignette_info::register_admin(builder)?;
     let builder = register_calendar_inputs(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

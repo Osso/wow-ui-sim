@@ -31,7 +31,6 @@ C_AuctionHouse.ReplicateItems # not-yet
 C_AuctionHouse.SearchForItemKeys # not-yet
 C_AuraContainerUtil.ProcessCustomAuraButtonCasterNameOptions # not-yet
 C_AutoLoot.SetUseAutoLootToggle # not-yet
-C_AzeriteItem.HasActiveAzeriteItem # not-yet
 C_AzeriteItem.IsAzeriteItemByID # not-yet
 C_Bank.AutoDepositItemsIntoBank # not-yet
 C_Bank.BankBagTypeAndIDToInvSlot # not-yet
@@ -47,29 +46,6 @@ C_BlizzCon2026.GetExperience # not-yet
 C_BlizzCon2026.IsActive # not-yet
 C_BlizzCon2026.IsColdSwapFeatureEnabled # not-yet
 C_BlizzCon2026.SetExperience # not-yet
-C_Calendar.AreNamesReady # not-yet: temporary Lua workaround
-C_Calendar.CanAddEvent # not-yet: temporary Lua workaround
-C_Calendar.CanSendInvite # not-yet: temporary Lua workaround
-C_Calendar.ContextMenuEventSignUp # not-yet
-C_Calendar.ContextMenuInviteAvailable # not-yet
-C_Calendar.ContextMenuInviteDecline # not-yet
-C_Calendar.ContextMenuInviteRemove # not-yet
-C_Calendar.ContextMenuInviteTentative # not-yet
-C_Calendar.EventAvailable # not-yet
-C_Calendar.EventDecline # not-yet
-C_Calendar.EventInvite # not-yet
-C_Calendar.EventSignUp # not-yet
-C_Calendar.EventTentative # not-yet
-C_Calendar.GetDefaultGuildFilter # not-yet: temporary Lua workaround
-C_Calendar.GetEventInfo # not-yet
-C_Calendar.GetGuildEventInfo # not-yet
-C_Calendar.GetMaxCreateDate # not-yet: temporary Lua workaround
-C_Calendar.GetMinDate # not-yet: temporary Lua workaround
-C_Calendar.GetNumGuildEvents # not-yet: temporary Lua workaround
-C_Calendar.IsEventOpen # not-yet
-C_Calendar.MassInviteCommunity # not-yet
-C_Calendar.MassInviteGuild # not-yet
-C_Calendar.OpenCalendar # not-yet: temporary Lua workaround
 C_CampaignInfo.GetCampaignChapterInfo # not-yet
 C_CampaignInfo.GetCurrentChapterID # not-yet
 C_CampaignInfo.GetFailureReason # not-yet
@@ -334,18 +310,6 @@ C_Container.SortBags # not-yet
 C_Container.SortBank # not-yet
 C_Container.SortBankBags # not-yet
 C_Container.UseHearthstone # not-yet
-C_ContentTracking.GetBestMapForTrackable # not-yet
-C_ContentTracking.GetCurrentTrackingTarget # not-yet
-C_ContentTracking.GetEncounterTrackingInfo # not-yet
-C_ContentTracking.GetNextWaypointForTrackable # not-yet
-C_ContentTracking.GetObjectiveText # not-yet
-C_ContentTracking.GetTitle # not-yet
-C_ContentTracking.GetWaypointText # not-yet
-C_ContentTracking.IsNavigable # not-yet
-C_ContentTracking.IsTrackable # not-yet
-C_ContentTracking.StartTracking # not-yet
-C_ContentTracking.StopTracking # not-yet
-C_ContentTracking.ToggleTracking # not-yet
 C_ContributionCollector.Contribute # not-yet
 C_CooldownViewer.GetLayoutData # not-yet
 C_CooldownViewer.SetLayoutData # not-yet
@@ -504,10 +468,6 @@ C_GuildInfo.RequestPreferredPlaySettings # not-yet
 C_GuildInfo.RequestRenameNameCheck # not-yet
 C_GuildInfo.SetNote # not-yet
 C_GuildInfo.SetPreferredPlaySettings # not-yet
-C_HeirloomInfo.AreAllCollectionFiltersChecked # not-yet
-C_HeirloomInfo.AreAllSourceFiltersChecked # not-yet
-C_HeirloomInfo.IsUsingDefaultFilters # not-yet: temporary Lua workaround
-C_HeirloomInfo.SetAllCollectionFilters # not-yet
 C_HouseExterior.GetCoreFixtureOptionsInfo # not-yet: temporary Lua workaround
 C_HouseExterior.HasHoveredFixture # not-yet: temporary Lua workaround
 C_HouseExterior.IsAnyDecorAttachedToCoreFixture # not-yet: temporary Lua workaround

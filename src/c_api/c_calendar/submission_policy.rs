@@ -14,8 +14,8 @@ use std::cmp::Ordering;
 /// WM41: a nonzero previous timestamp fewer than 5000 ticks old throttles submission.
 const THROTTLE_TICKS: i32 = 5000;
 /// INFERRED hard limits of the creation window.
-const EARLIEST_DATE: DateParts = [2004, 11, 24];
-const LATEST_DATE: DateParts = [2030, 12, 31];
+pub(super) const EARLIEST_DATE: DateParts = [2004, 11, 24];
+pub(super) const LATEST_DATE: DateParts = [2030, 12, 31];
 
 /// Calendar year, one-based month and day; a negative component is unset.
 pub(super) type DateParts = [i32; 3];

@@ -18,9 +18,11 @@
 
 use crate::c_api::helpers::ensure_namespace;
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::methods::{borrow_state, create_table_with_fields, table_get};
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, create_table_with_fields, table_get,
+};
 use crate::lua_api::state::AzeriteItemState;
-use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -48,6 +50,13 @@ pub(crate) fn register_c_azerite_item_surface(state: &mut LuaState) -> LuaResult
         is_azerite_item_at_max_level,
     )?;
     table_set_rust_fn_static(state, ns, "IsAzeriteItemEnabled", is_azerite_item_enabled)?;
+    register_presence_queries(state, ns)
+}
+
+fn register_presence_queries(
+    state: &mut LuaState,
+    ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
     // Forever 70707 AzeriteItemDocumentation.lua:77-90 declares this same
     // location query; its original paper-doll overlay consumes it at line 13.
     if matches!(
@@ -55,6 +64,9 @@ pub(crate) fn register_c_azerite_item_surface(state: &mut LuaState) -> LuaResult
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
     ) {
         table_set_rust_fn_static(state, ns, "IsAzeriteItem", is_azerite_item)?;
+        if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+            table_set_rust_fn_static(state, ns, "HasActiveAzeriteItem", has_active_item)?;
+        }
     }
     Ok(())
 }
@@ -168,4 +180,25 @@ fn optional_num_field(value: Option<i32>) -> Val {
         Some(n) => Val::Num(n as f64),
         None => Val::Nil,
     }
+}
+
+fn has_active_item(state: &mut LuaState) -> LuaResult<u32> {
+    let present = borrow_state(state)?.azerite_item.is_some();
+    state.push(Val::Bool(present));
+    Ok(1)
+}
+
+pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        builder.set_function("SetActiveAzeriteItem", supply_active_item)
+    } else {
+        Ok(builder)
+    }
+}
+fn supply_active_item(state: &mut LuaState) -> LuaResult<u32> {
+    let json = String::from_stack(state, 1)?;
+    let record = serde_json::from_str(&json)
+        .map_err(|e| rilua::runtime_error(format!("SetActiveAzeriteItem: {e}")))?;
+    borrow_state_mut(state)?.azerite_item = record;
+    Ok(0)
 }

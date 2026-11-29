@@ -308,3 +308,54 @@ fn original_supertrack_accept_offer_and_auto_track() {
         assert_consumer_errors_absent(&env);
     }
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn tracking_catalog_drives_original_encounter_consumer() {
+    let ui = blizzard_ui_dir();
+    let env = new_blizzard_addon_env(&ui);
+    let loaded = load_blizzard_addon_closure_into_env(&env, &ui, &["Blizzard_ContentTracking"], &[]);
+    assert!(loaded.iter().any(|name| name == "Blizzard_ContentTracking"));
+    env.exec(TRACKING_CATALOG_SCENARIO).unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const TRACKING_CATALOG_SCENARIO: &str = r#"
+        local C = C_ContentTracking
+        local kind = Enum.ContentTrackingType.Appearance
+        local stop = Enum.ContentTrackingStopType.Manual
+        A_Admin.SetContentTrackingEnabled(true)
+        A_Admin.SetContentTrackingCatalog([[{
+          "trackables":[
+            {"trackableID":501,"trackableType":0,"targetType":0,"targetID":701,"title":"Sword","objectiveText":"Find |Hitem:1|hSword|h","objectivePlainText":"Find Sword","waypointText":"Entrance","mapID":84,"waypoints":[{"mapID":85,"x":0.4,"y":0.6}]},
+            {"trackableID":502,"trackableType":0,"targetType":0,"targetID":702,"title":"Shield","objectiveText":"Find Shield","objectivePlainText":"Find Shield","waypointText":"Harbor","mapID":86,"waypoints":[{"mapID":87,"x":0.2,"y":0.8}]}
+          ], "encounters":[
+            {"targetID":701,"encounterName":"Boss One","journalEncounterID":801,"instanceName":"Dungeon","difficultyID":2},
+            {"targetID":702,"encounterName":"Boss Two","journalEncounterID":802,"instanceName":"Raid","difficultyID":3}
+          ]}]])
+        assert(C.IsTrackable(kind,501) and C.IsTrackable(kind,502) and not C.IsTrackable(kind,503))
+        assert(C.GetTitle(kind,501)=='Sword' and C.GetTitle(kind,502)=='Shield')
+        assert(C.GetWaypointText(kind,501)=='Entrance' and C.GetWaypointText(kind,502)=='Harbor')
+        local t,id=C.GetCurrentTrackingTarget(kind,501); assert(t==0 and id==701)
+        t,id=C.GetCurrentTrackingTarget(kind,502); assert(t==0 and id==702)
+        assert(C.GetObjectiveText(0,701,false)=='Find Sword' and C.GetObjectiveText(0,702)=='Find Shield')
+        local r,m=C.GetBestMapForTrackable(kind,501); assert(r==0 and m==85)
+        r,m=C.GetBestMapForTrackable(kind,502,true); assert(r==0 and m==86)
+        local r,p=C.GetNextWaypointForTrackable(kind,501,85); assert(r==0 and p.x==0.4 and p.targetID==701)
+        r,p=C.GetNextWaypointForTrackable(kind,502,87); assert(r==0 and p.x==0.2 and p.targetID==702)
+        local r,yes=C.IsNavigable(kind,501); assert(r==0 and yes)
+        r,yes=C.IsNavigable(kind,503); assert(r~=0 and not yes)
+        assert(C.StartTracking(kind,501)==nil)
+        assert(C.StartTracking(kind,501)==Enum.ContentTrackingError.AlreadyTracked)
+        assert(ContentTrackingUtil.IsContentTrackedInEncounter(801))
+        assert(not ContentTrackingUtil.IsContentTrackedInEncounter(802))
+        assert(C.ToggleTracking(kind,502,stop)==nil)
+        local rows=ContentTrackingUtil.GetTrackingMapInfoByEncounterID(802)
+        assert(#rows==1 and rows[1].trackableID==502 and rows[1].difficultyID==3)
+        C.StopTracking(kind,501,stop)
+        assert(not ContentTrackingUtil.IsContentTrackedInEncounter(801))
+        assert(ContentTrackingUtil.IsContentTrackedInEncounter(802))
+        assert(C.ToggleTracking(kind,502,stop)==nil)
+        assert(not ContentTrackingUtil.IsContentTrackedInEncounter(802))
+        assert(C.StartTracking(kind,503)==Enum.ContentTrackingError.Untrackable)
+    "#;

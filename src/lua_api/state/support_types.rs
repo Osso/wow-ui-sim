@@ -522,7 +522,8 @@ pub struct RenownLevelInfo {
 /// back to Lua (e.g. `C_AzeriteItem.FindActiveAzeriteItem`). Mirrors the
 /// fields populated by `ItemLocationMixin` so callers that walk
 /// `:GetBagAndSlot()`/`:GetEquipmentSlot()` see the expected shape.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ItemLocationData {
     pub bag_id: Option<i32>,
     pub slot_index: Option<i32>,
@@ -533,7 +534,8 @@ pub struct ItemLocationData {
 /// `state.azerite_item` means no Azerite item is equipped —
 /// `FindActiveAzeriteItem` returns nil so `AzeriteBarMixin:Update`
 /// short-circuits.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AzeriteItemState {
     pub item_location: ItemLocationData,
     pub current_xp: i64,

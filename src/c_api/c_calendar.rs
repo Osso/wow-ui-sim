@@ -1,4 +1,5 @@
 //! Host-supplied Calendar day records and synthetic event-index relations.
+mod attendance;
 pub(crate) mod civil;
 mod club;
 mod club_event_queries;
@@ -22,8 +23,10 @@ mod editable_type;
 mod event_submission;
 pub(crate) mod event_types;
 pub(crate) mod invite_actions;
+mod invite_directory;
 mod selection;
 mod submission_policy;
+mod supplemental_reads;
 mod view_info;
 
 use super::helpers::ensure_namespace;
@@ -92,6 +95,8 @@ pub struct CalendarContextPolicy {
     pub edit_subsystem_available: bool,
     pub announcement_edit_allowed: bool,
     pub editable: Option<CalendarEditableAccess>,
+    pub invite_directory: Vec<invite_directory::DirectoryEntry>,
+    pub event_details: HashMap<String, supplemental_reads::Details>,
 }
 
 /// Access inputs from the separate being-edited event.
@@ -206,6 +211,7 @@ fn register_modeled_calendar_surface(state: &mut LuaState) -> LuaResult<()> {
     create_event::register(state, namespace)?;
     register_editable_surface(state, namespace)?;
     view_info::register(state, namespace)?;
+    register_supplemental_surface(state, namespace)?;
     table_set_rust_fn_static(
         state,
         namespace,
@@ -218,6 +224,15 @@ fn register_modeled_calendar_surface(state: &mut LuaState) -> LuaResult<()> {
         "GetNumPendingInvites",
         day_event_queries::query_num_pending_invites,
     )
+}
+
+fn register_supplemental_surface(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    attendance::register(state, namespace)?;
+    invite_directory::register(state, namespace)?;
+    supplemental_reads::register(state, namespace)
 }
 
 fn register_editable_surface(

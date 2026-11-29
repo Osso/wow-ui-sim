@@ -192,3 +192,21 @@ fn azerite_bar_helper_consumes_xp_info() {
     let result: f64 = env.eval("return result").unwrap();
     assert!((result - 0.5).abs() < 1e-6);
 }
+
+#[cfg(any(feature="client-retail",feature="client-wowforever"))]
+#[test]
+fn active_azerite_item_switches_original_preview_source() {
+    let env = WowLuaEnv::new().unwrap();
+    crate::common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
+    env.exec(r#"
+        A_Admin.EquipItem(1,221125)
+        local source=AzeriteEmpoweredItemDataSource:CreateFromItemLocation(ItemLocation:CreateFromEquipmentSlot(1))
+        assert(source:IsPreviewSource() and not C_AzeriteItem.HasActiveAzeriteItem())
+        A_Admin.SetActiveAzeriteItem([[{"itemLocation":{"equipmentSlotIndex":2},"currentXp":10,"maxXp":100,"powerLevel":15,"unlimitedPowerLevel":0,"unlimitedUnlocked":false,"atMaxLevel":false,"enabled":true}]])
+        assert(C_AzeriteItem.HasActiveAzeriteItem() and not source:IsPreviewSource())
+        A_Admin.SetActiveAzeriteItem('null'); assert(not C_AzeriteItem.HasActiveAzeriteItem() and source:IsPreviewSource())
+    "#).unwrap();
+}

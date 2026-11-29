@@ -126,7 +126,7 @@ pub(crate) fn days_in_month(year: i32, month: u8) -> u8 {
     }
 }
 
-fn weekday(year: i32, month: u8, day: u8) -> u8 {
+pub(super) fn weekday(year: i32, month: u8, day: u8) -> u8 {
     let offsets = [0_i64, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4];
     let mut y = i64::from(year);
     if month < 3 {

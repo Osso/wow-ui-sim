@@ -87,7 +87,7 @@ fn set_event_club_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn read_club_id(state: &mut LuaState, value: Val, usage: &str) -> LuaResult<u64> {
+pub(super) fn read_club_id(state: &mut LuaState, value: Val, usage: &str) -> LuaResult<u64> {
     if let Val::Str(s) = value {
         let bytes = state
             .gc
