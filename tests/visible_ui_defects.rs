@@ -19,9 +19,12 @@ fn supply_friends(env: &WowLuaEnv) {
 
 #[test]
 fn friends_rows_show_online_and_offline_accounts() {
-    with_blizzard_addon_startup_shape(&["Blizzard_FriendsFrame", "Blizzard_QuickJoin"], &[], |env, _| {
-        supply_friends(env);
-        env.exec(r#"
+    with_blizzard_addon_startup_shape(
+        &["Blizzard_FriendsFrame", "Blizzard_QuickJoin"],
+        &[],
+        |env, _| {
+            supply_friends(env);
+            env.exec(r#"
             A_Admin.SetPlayerBattleNetInfo('LocalProbe#1234',42,nil,nil,nil,nil,nil,true,true)
             A_Admin.FireEvent('BN_CONNECTED')
             A_Admin.FireEvent('FRIENDLIST_UPDATE')
@@ -37,7 +40,8 @@ fn friends_rows_show_online_and_offline_accounts() {
             assert(online and online.info:GetText():find('Ironforge',1,true), 'online friend row and location')
             assert(offline and offline.info:GetText()==FRIENDS_LIST_OFFLINE, 'offline friend row and status')
         "#).unwrap();
-    });
+        },
+    );
 }
 
 #[cfg(feature = "client-retail")]
@@ -58,5 +62,31 @@ fn pet_journal_card_displays_species_type() {
                 assert(PetJournalPetCard.TypeInfo.type:GetText()==case[2], case[2]..' pet type expected')
             end
         "#).unwrap();
+    });
+}
+
+#[test]
+fn paper_doll_parry_uses_supplied_percentages() {
+    with_blizzard_addon_startup_shape(&["Blizzard_UIPanels_Game"], &[], |env, _| {
+        env.exec("ToggleCharacter('PaperDollFrame')").unwrap();
+        for chance in [12.0, 27.0] {
+            env.state().borrow_mut().player.stats.parry_chance = chance;
+            let display: String = env
+                .eval(
+                    r#"
+                local row = CharacterStatsPane.statsFramePool:Acquire()
+                PaperDollFrame_SetParry(row, 'player')
+                assert(row:IsVisible() and row.Label:GetText():find(STAT_PARRY, 1, true))
+                return row.Value:GetText()
+            "#,
+                )
+                .unwrap();
+            let expected = if cfg!(feature = "client-wowforever") {
+                format!("{chance:.1}%")
+            } else {
+                format!("{chance:.0}%")
+            };
+            assert_eq!(display, expected);
+        }
     });
 }
