@@ -100,7 +100,7 @@ const VAULT_PERIOD_TIERS_EXAMPLES_AND_ENCOUNTERS_FOLLOW_SEASON_CATALOG_LUA: &str
 #[cfg(feature = "client-retail")]
 #[test]
 fn weekly_rewards_original_tutorial_handles_supplied_activity_rewards() {
-    use wow_ui_sim::lua_api::state_types::GreatVaultActivityReward;
+    use wow_ui_sim::lua_api::state::GreatVaultActivityReward;
     crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
         &["Blizzard_WeeklyRewards"],
         &[],
