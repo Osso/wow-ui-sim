@@ -72,6 +72,19 @@ fn set_achievement_search_string_is_case_insensitive() {
 #[test]
 fn set_achievement_search_string_clears_results_for_empty_query() {
     let env = env();
+    if cfg!(feature = "client-wowforever") {
+        // Camelot uses an empty query to display all 135 selected challenges.
+        let counts: (i32,i32,i32) = env.eval(r#"
+            SetAchievementSearchString('Novice Paladin')
+            local paladin = GetNumFilteredAchievements()
+            SetAchievementSearchString('Journeyman Blacksmith')
+            local blacksmith = GetNumFilteredAchievements()
+            SetAchievementSearchString('')
+            return paladin, blacksmith, GetNumFilteredAchievements()
+        "#).unwrap();
+        assert_eq!(counts,(1,1,135));
+        return;
+    }
     env.eval::<bool>(r#"return SetAchievementSearchString("level")"#)
         .unwrap();
     env.eval::<bool>(r#"return SetAchievementSearchString("")"#)

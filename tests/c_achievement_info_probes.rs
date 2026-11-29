@@ -18,6 +18,11 @@ fn env() -> WowLuaEnv {
 #[test]
 fn is_valid_achievement_returns_true_for_seeded_ids() {
     let env = env();
+    if cfg!(feature = "client-wowforever") {
+        let actual: (bool,bool,bool) = env.eval("return C_AchievementInfo.IsValidAchievement(64030), C_AchievementInfo.IsValidAchievement(776), C_AchievementInfo.IsValidAchievement(999999)").unwrap();
+        assert_eq!(actual,(true,true,false));
+        return;
+    }
     let (level_ten, explore_ek, invalid): (bool, bool, bool) = env
         .eval(
             r#"
@@ -53,6 +58,17 @@ fn get_reward_item_id_returns_seeded_reward_or_nil() {
 #[test]
 fn get_achievement_info_returns_full_fifteen_tuple() {
     let env = env();
+    if cfg!(feature = "client-wowforever") {
+        env.exec(r#"
+            for _,row in ipairs({{64030,'Conqueror of the Lair',1,'Defeat Onyxia.',254650},{776,'Explore Elwynn Forest',0,'Explore Elwynn Forest, revealing the covered areas of the world map.',236761}}) do
+                assert(select('#',C_AchievementInfo.GetAchievementInfo(row[1]))==15)
+                local id,name,pts,complete,_,_,_,description,_,icon,_,guild,_,_,statistic=C_AchievementInfo.GetAchievementInfo(row[1])
+                assert(id==row[1] and name==row[2] and pts==row[3] and not complete)
+                assert(description==row[4] and icon==row[5] and not guild and not statistic)
+            end
+        "#).unwrap();
+        return;
+    }
     let (id, name, points, completed, description, icon, is_guild, is_statistic): (
         i32,
         String,
@@ -86,6 +102,16 @@ fn get_achievement_info_returns_full_fifteen_tuple() {
 #[test]
 fn get_achievement_info_reflects_earned_flag() {
     let env = env();
+    if cfg!(feature = "client-wowforever") {
+        env.exec(r#"
+            for _, id in ipairs({64030,776}) do
+                A_Admin.SetAchievementEarned(id,true)
+                local _,_,_,complete,_,_,_,_,_,_,_,_,earned,who=C_AchievementInfo.GetAchievementInfo(id)
+                assert(complete and earned and who=='player')
+            end
+        "#).unwrap();
+        return;
+    }
     {
         let mut state = env.state().borrow_mut();
         state.world.earned_achievements.insert(6);
@@ -195,6 +221,12 @@ fn get_num_completed_achievements_counts_seeded_categories() {
 #[test]
 fn get_num_completed_achievements_reflects_world_earned() {
     let env = env();
+    if cfg!(feature = "client-wowforever") {
+        env.exec("for _,id in ipairs({64030,776,802}) do A_Admin.SetAchievementEarned(id,true) end").unwrap();
+        let actual:(i32,i32)=env.eval("return GetNumCompletedAchievements()").unwrap();
+        assert_eq!(actual,(135,3));
+        return;
+    }
     {
         let mut state = env.state().borrow_mut();
         state.world.earned_achievements.insert(6);
@@ -275,6 +307,12 @@ fn get_total_achievement_points_sums_seeded_points() {
 #[test]
 fn get_total_achievement_points_guild_branch_uses_guild_categories() {
     let env = env();
+    if cfg!(feature = "client-wowforever") {
+        env.exec("A_Admin.SetAchievementEarned(64030,true); A_Admin.SetAchievementEarned(776,true)").unwrap();
+        let actual:(i32,i32)=env.eval("return GetTotalAchievementPoints(false), GetTotalAchievementPoints(true)").unwrap();
+        assert_eq!(actual,(1,0));
+        return;
+    }
     {
         let mut state = env.state().borrow_mut();
         state.world.earned_achievements.insert(6);
@@ -310,6 +348,11 @@ fn get_total_achievement_points_ignores_unseeded_earned_ids() {
 #[test]
 fn get_achievement_link_returns_full_chat_link_for_seeded_id() {
     let env = env();
+    if cfg!(feature = "client-wowforever") {
+        let actual:(String,String)=env.eval("return GetAchievementLink(64030),GetAchievementLink(776)").unwrap();
+        assert_eq!(actual,("|cffffff00|Hachievement:64030:Player-1-00000001:1:1:15:2025:0:0:0:0|h[Conqueror of the Lair]|h|r".into(),"|cffffff00|Hachievement:776:Player-1-00000001:1:1:15:2025:0:0:0:0|h[Explore Elwynn Forest]|h|r".into()));
+        return;
+    }
     let link: String = env.eval("return GetAchievementLink(6)").unwrap();
     assert_eq!(
         link,
