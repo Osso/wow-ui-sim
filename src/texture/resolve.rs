@@ -33,10 +33,23 @@ fn blizzard_interface_art_root() -> Option<PathBuf> {
 }
 
 #[cfg(feature = "casc")]
-fn casc_extract_dir() -> Option<PathBuf> {
-    let dir = dirs::cache_dir()?.join("wow-ui-sim/casc-extract");
-    std::fs::create_dir_all(&dir).ok()?;
-    Some(dir)
+fn texture_crop_cache_root(normalized_path: &str) -> Option<PathBuf> {
+    let root = persistent_crop_cache_root()?;
+    if !casc_enabled() || strip_addons_prefix(normalized_path).is_some() {
+        return Some(root);
+    }
+    let resolver = crate::asset_resolver_config::resolver();
+    let fdid = file_data_id_from_path(normalized_path)
+        .or_else(|| lookup_texture_asset(resolver, normalized_path).map(|(id, _)| id));
+    match fdid.and_then(crate::asset_resolver_config::casc_asset_key) {
+        Some(key) => Some(root.join("by-content").join(key.to_string())),
+        None => Some(root),
+    }
+}
+
+#[cfg(not(feature = "casc"))]
+fn texture_crop_cache_root(_normalized_path: &str) -> Option<PathBuf> {
+    persistent_crop_cache_root()
 }
 
 #[cfg(feature = "casc")]
@@ -104,26 +117,57 @@ fn extract_casc_asset(
     file_data_id: u32,
     relative_path: &str,
 ) -> Option<PathBuf> {
-    let extract_dir = casc_extract_dir()?;
+    let extract_dir = dirs::cache_dir()?.join("wow-ui-sim/casc-extract");
     let safe_relative = relative_path.replace('\\', "/");
-    let out_path = extract_dir.join(&safe_relative);
-    if let Some(parent) = out_path.parent() {
-        std::fs::create_dir_all(parent).ok()?;
+    let known = crate::asset_resolver_config::casc_asset_key(file_data_id);
+    let entry =
+        super::extract_cache::AssetCacheEntry::new(&extract_dir, &safe_relative, known).ok()?;
+    observe_extract_entry(manager, &extract_dir, &safe_relative, &entry);
+    if let Some(path) = entry.existing() {
+        return Some(path);
     }
-    // Observe after our own directory creation so an unchanged extraction miss
-    // stays cheap. Native CASC availability retains the existing reload boundary.
-    {
-        let mut index = manager.source_index.borrow_mut();
-        index.observe_source(&extract_dir, &safe_relative);
-        index.observe_entry(&out_path);
+    if known.is_some() {
+        return extract_verified_entry(resolver, file_data_id, relative_path, &entry);
     }
-    if out_path.exists() {
-        return Some(out_path);
-    }
-    // Stage outside the observed extract tree so a failed write leaves its stamps unchanged.
-    let staging = extract_dir.with_file_name("casc-extract-staging");
-    extract_into_cache(resolver, file_data_id, &out_path, &staging).or_else(|| {
-        crate::casc_asset_fallback::ensure_known_asset_cached(relative_path, &out_path, &staging)
+    crate::casc_asset_fallback::ensure_known_asset_cached(
+        relative_path,
+        &entry.legacy,
+        &entry.staging,
+    )
+}
+
+#[cfg(feature = "casc")]
+fn observe_extract_entry(
+    manager: &TextureManager,
+    root: &Path,
+    relative: &str,
+    entry: &super::extract_cache::AssetCacheEntry,
+) {
+    // Observe after directory creation; a failed extraction must leave the stamps unchanged.
+    let mut index = manager.source_index.borrow_mut();
+    index.observe_source(root, relative);
+    index.observe_entry(&entry.legacy);
+    index.observe_entry(&entry.selected);
+}
+
+#[cfg(feature = "casc")]
+fn extract_verified_entry(
+    resolver: &asset_resolver::CascListfileResolver,
+    fdid: u32,
+    relative_path: &str,
+    entry: &super::extract_cache::AssetCacheEntry,
+) -> Option<PathBuf> {
+    extract_into_cache(resolver, fdid, entry).or_else(|| {
+        crate::casc_asset_fallback::lookup_encoding_key_hex(relative_path)?;
+        entry.publish(|temporary| {
+            crate::casc_asset_fallback::ensure_known_asset_cached(
+                relative_path,
+                temporary,
+                &entry.staging,
+            )
+            .map(|_| ())
+            .ok_or_else(|| std::io::Error::other("CASC encoding-key extraction failed"))
+        })
     })
 }
 
@@ -131,17 +175,14 @@ fn extract_casc_asset(
 fn extract_into_cache(
     resolver: &asset_resolver::CascListfileResolver,
     fdid: u32,
-    path: &Path,
-    staging: &Path,
+    entry: &super::extract_cache::AssetCacheEntry,
 ) -> Option<PathBuf> {
-    write_cache_file_atomically(path, staging, |temporary| {
+    entry.publish(|temporary| {
         resolver
             .ensure_cached(fdid, temporary)
             .map(|_| ())
             .ok_or_else(|| std::io::Error::other("CASC extraction failed"))
     })
-    .ok()?;
-    Some(path.to_path_buf())
 }
 
 #[cfg(feature = "casc")]
@@ -211,7 +252,7 @@ impl TextureManager {
             y,
             width,
             height,
-            persistent_crop_cache_root().as_deref(),
+            texture_crop_cache_root(&normalize_wow_path(wow_path)).as_deref(),
         )
     }
 

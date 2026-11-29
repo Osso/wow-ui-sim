@@ -9,7 +9,8 @@ The simulator reads textures and fonts from a live WoW install via three stacked
 | Layer | Stores | Location | Built / refreshed by | Lifetime |
 |---|---|---|---|---|
 | FDID resolution | `fdid → (content_key, encoding_key)` | `~/.cache/asset-resolver/casc/<product>/<build-key>/resolution.sqlite` (~85 MB, ~1.87 M rows) | `asset-resolver` on first miss or stale cache; `casc_refresh` can prewarm it | Persistent across processes; rebuilt when WoW patches |
-| BLP byte cache | Extracted BLP files keyed by listfile path | `~/.cache/wow-ui-sim/casc-extract/<Interface/...>.blp` | `asset_resolver::ensure_cached` on first miss | Persistent across processes; never invalidated automatically |
+| BLP byte cache | Extracted BLP files keyed by resolved content key and listfile path | `~/.cache/wow-ui-sim/casc-extract/by-content/<ckey>/<Interface/...>.blp` | CASC extraction or matching legacy bytes | Persistent across builds with identical content |
+| Crop cache | Persistent decoded atlas subregions | `~/.cache/wow-ui-sim/crop-cache/by-content/<ckey>/` when known, original root otherwise | TextureManager on first crop | Persistent across builds with identical content |
 | Blizzard UI source cache | Extracted Blizzard Lua/XML/TOC source files | `~/.cache/wow-ui-sim/blizzard-ui/<profile>/AddOns/<Blizzard_...>` | `wow-cli casc sync-blizzard-ui` or GUI startup when the cache is missing | Persistent across processes; guarded by `.wow-ui-sim-blizzard-ui-complete` |
 | In-memory texture cache | `TextureData` (decoded RGBA) keyed by normalised wow path | `TextureManager::cache` | `TextureManager::load` on first hit | [Per manager; shared by environment-associated setters/renderers](texture-source-resolution-cache.md) |
 
@@ -18,6 +19,12 @@ The resolution sqlite is generated cache data, not repo data. wow-ui-sim constru
 For non-pinned products, `692e36936`/`4eb32befa` select the requested product from installation `.product.db` through cascette's shared parser: exact product code, version field 7, active build key field 14, and optional install key field 16. It does not consult `.build.info` as an authority, fall back to another product, or write installation metadata. This is simulator selection policy, not native launcher behavior or a complete-content guarantee.
 
 Without the resolution sqlite, first CASC use reads the selected local build config, extracts fresh `root.bin` and `encoding.bin` from the WoW install into the cache directory, and builds the sqlite. Warm starts become a single `Connection::open` plus per-FDID sqlite SELECTs.
+
+**VERIFIED (Retail 70961):** FDID 6375814 had a 512×1024 BLP in the old unscoped extract cache while a cold resolution-cache rebuild and fresh archive extraction produced a 1024×1024 BLP. The same path alone did not identify the content. Root-resolved content keys now select immutable extracts and crops, and legacy bytes are validated before reuse under a known key.
+
+**VERIFIED (Forever 70959):** root CKey `bbc553b64b4f6651ca3a60c21d31f631` maps to EKey `f62d4bbd5ad37e073fd8b6415d66f11d`, which is in the configured CDN file index but absent from installed local .idx files. A build-only namespace discarded the unverified legacy extracts and lost most UI chrome. When no current key is available, preserve existing bytes and issue one root diagnostic per process. Retire this rule when the root is reliably resident locally; do not download it automatically.
+
+**VERIFIED (Forever 70707):** a separate atlas metadata mismatch made the Camelot character stats pane report a visible extent of zero. The pane anchors to `UI-Character-Info-Stat-StoneBG3`, which was absent from the former 69913 atlas export. The pinned 70707 atlas metadata provides the required 233×60 dimensions (element 37737). See [the Forever atlas contract](../../specs/forever-atlas-data.md).
 
 ## Install path settings
 

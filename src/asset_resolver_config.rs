@@ -13,6 +13,27 @@ mod gui_casc_cache;
 
 #[cfg(feature = "casc")]
 static RESOLVER: OnceLock<asset_resolver::CascListfileResolver> = OnceLock::new();
+#[cfg(feature = "casc")]
+static CASC_RESOLUTION: OnceLock<Option<asset_resolver::casc_cache::CascResolutionCache>> =
+    OnceLock::new();
+
+#[cfg(feature = "casc")]
+pub(crate) fn casc_asset_key(fdid: u32) -> Option<cascette_crypto::ContentKey> {
+    let cache = CASC_RESOLUTION
+        .get_or_init(open_texture_resolution_cache)
+        .as_ref()?;
+    let (content, _) = cache.resolve_fdid(fdid)?;
+    Some(cascette_crypto::ContentKey::from_bytes(content))
+}
+
+#[cfg(feature = "casc")]
+fn open_texture_resolution_cache() -> Option<asset_resolver::casc_cache::CascResolutionCache> {
+    configure_casc_product_env();
+    let install = asset_resolver::wow_install_path()?;
+    asset_resolver::casc_resolver::open_resolution_cache_for_install(install)
+        .map_err(|error| eprintln!("CASC texture content-key validation unavailable; preserving existing bytes: {error}"))
+        .ok()
+}
 
 #[cfg(feature = "casc")]
 pub fn resolver() -> &'static asset_resolver::CascListfileResolver {

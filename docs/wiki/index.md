@@ -2,6 +2,10 @@
 
 [Rendering pipeline](systems/rendering-pipeline.md#deferred-text-and-nested-wrappers) records the Professions book marble/parent parchment ordering defect and the shared-group region order (native R14, relayed in R88h78).
 
+## [2026-11-29] investigation | Content-key texture caches and Forever stats pane
+
+[CASC asset cache](systems/casc-asset-cache.md#cache-layers) records the verified Retail campsite byte mismatch and Forever CharacterStatsPane zero-extent anchor caused by stale atlas metadata. [Forever atlas contract](../specs/forever-atlas-data.md) pins the original Camelot runtime's 70707 data.
+
 ## [2026-11-28] investigation | Intrinsic region sizes and wrapped labels
 
 [Layout system](systems/layout-system.md#intrinsic-region-sizes-and-wrapped-text) records the missing FontString auto-width refresh, uninitialized file texture dimensions, discarded atlas-size flag, and animation objects entering layout-child extents. **VERIFIED (Retail simulator):** the original achievement, profession book, slider and menu geometry regressions pass. The common constrained-text wrapping rule is **INFERRED** from the original spellbook, communities and mount consumers.

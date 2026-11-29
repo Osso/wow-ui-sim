@@ -2,6 +2,10 @@
 
 Updated [the rendering pipeline](systems/rendering-pipeline.md#deferred-text-and-nested-wrappers) with the Professions parchment overlap and shared render-group ordering. The DFS order remains available to splice repairs; render buckets interleave ordinary region slots at equal owner strata and level. Native provenance: R14 Q1–Q5, R88h78.
 
+## [2026-11-29] investigation | Content-key texture caches and Forever stats pane
+
+Updated [CASC asset cache](systems/casc-asset-cache.md) and [Forever atlas data](../specs/forever-atlas-data.md). **VERIFIED:** stale Retail campsite bytes differ from the installed build; the Forever original ScrollBox provider has 31 entries but a zero visible extent because its anchor references an atlas element absent from the old export. Use content-key extracts/crops and atlas metadata from the selected UI build. Preserve unverified bytes when the Forever root is nonresident; no Blizzard Lua or stat computation changes.
+
 ## [2026-11-28] investigation | Intrinsic region sizes and wrapped labels
 
 Updated [the layout system](systems/layout-system.md#intrinsic-region-sizes-and-wrapped-text) with the Retail visible-panel investigation. Original consumer RED/GREEN evidence distinguishes intrinsic dimensions, atlas sizing, and animation enumeration from wrapping and line-budget semantics inferred from public UI code. No Blizzard UI code was changed.

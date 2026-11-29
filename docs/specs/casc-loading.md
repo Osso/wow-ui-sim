@@ -74,8 +74,8 @@ Static implementation and fixture tests are staged; execution remains pending. T
 
 - [ ] WoW paths with backslashes (`Interface\Buttons\UI-Panel-Button-Up`) are normalised to forward slashes and extension-stripped before lookup.
 - [ ] Lookup probes the bundled simulator listfile first, then the external/community listfile, under each of `<path>`, `<path>.blp`, `<path>.BLP`, `<path>.tga`, `<path>.TGA`, `<path>.ttf`, `<path>.TTF`, `<path>.otf`, `<path>.OTF` and stops at the first hit.
-- [ ] On hit, `asset_resolver::ensure_cached(fdid, out_path)` materialises the BLP under `~/.cache/wow-ui-sim/casc-extract/<listfile/path>` (forward-slash form).
-- [ ] A second resolution of the same path returns the cached file without re-extracting from CASC.
+- [ ] If the selected installed root resolves the FDID, extracted bytes must match its CASC content key. `casc-extract/by-content/<ckey>/<listfile/path>` records that key in the immutable cache entry; a matching entry is reused across builds. Legacy unkeyed files are hashed and promoted only when their bytes match; otherwise re-extract. Persistent crops use the same content-key namespace.
+- [ ] If the installed root is unavailable, report its error once per process and preserve existing unverified extracts and crops rather than treating absence of evidence as known staleness. An unmapped FDID likewise supplies no content key. A first verified extraction preserves a legacy entry when absent; it does not replace evidence of another build. Retire unverified-root reuse when installations such as Forever 70959 reliably have resident root metadata. No CDN acquisition is implied.
 - [ ] Addon-shipped textures under `Interface/AddOns/<Addon>/...` resolve before CASC is consulted.
 - [ ] Listfile lookup is case-insensitive (`UI-Panel-Button-Up.blp` and `ui-panel-button-up.blp` both resolve to the same fileDataID).
 - [ ] The generated bundled subset keeps ordinary community rows normalized lowercase; `data/listfile-overrides.csv` is authoritative for its normalized path and FDID, preserving slash-normalized canonical casing; generated rows sort by normalized path.
