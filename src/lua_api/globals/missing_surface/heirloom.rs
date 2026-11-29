@@ -377,10 +377,17 @@ fn displayed_heirloom_ids(host: &SimState) -> impl Iterator<Item = u32> + '_ {
         .iter()
         .map(|row| row.item_id)
         .filter(|id| {
-            !crate::c_api::c_heirloom::filters::applies()
-                || host
-                    .heirloom_filters
-                    .displays(*id, heirloom_is_collected(host, *id))
+            if !crate::c_api::c_heirloom::filters::applies() {
+                return true;
+            }
+            host.heirloom_filters
+                .displays(*id, heirloom_is_collected(host, *id))
+                && crate::c_api::item_spell::item_spec::matches_collection_filter(
+                    host,
+                    *id,
+                    host.heirloom_class_filter,
+                    host.heirloom_spec_filter,
+                )
         })
 }
 
