@@ -296,31 +296,8 @@ pub(crate) fn apply_texture_visuals_direct(
     is_mask: bool,
     is_line: bool,
 ) {
-    {
-        let mut sim = state.borrow_mut();
-        if let Some(frame) = sim.widgets.get_mut_visual(texture_id) {
-            apply_texture_size_direct(frame, texture);
-            if is_line && let Some(thickness) = texture.thickness {
-                frame.line_thickness = thickness;
-            }
-            apply_texture_source_direct(frame, texture, is_mask);
-            apply_texture_color_direct(frame, texture);
-            apply_texture_gradient_direct(frame, texture.gradient.as_ref());
-            if texture.horiz_tile == Some(true) {
-                frame.horiz_tile = true;
-            }
-            if texture.vert_tile == Some(true) {
-                frame.vert_tile = true;
-            }
-            if let Some(mode) = texture.effective_blend_mode() {
-                frame.alpha_mode = Some(mode.to_string());
-                frame.blend_mode = if mode.eq_ignore_ascii_case("ADD") {
-                    BlendMode::Additive
-                } else {
-                    BlendMode::Alpha
-                };
-            }
-        }
+    if let Some(frame) = state.borrow_mut().widgets.get_mut_visual(texture_id) {
+        apply_texture_frame_visuals(frame, texture, is_mask, is_line);
     }
 
     if let Some(atlas_name) = texture.atlas.as_deref()
@@ -335,6 +312,31 @@ pub(crate) fn apply_texture_visuals_direct(
             &lookup,
             texture.use_atlas_size.unwrap_or(is_mask),
         );
+    }
+}
+
+fn apply_texture_frame_visuals(
+    frame: &mut crate::widget::Frame,
+    texture: &crate::xml::TextureXml,
+    is_mask: bool,
+    is_line: bool,
+) {
+    apply_texture_size_direct(frame, texture);
+    if is_line && let Some(thickness) = texture.thickness {
+        frame.line_thickness = thickness;
+    }
+    apply_texture_source_direct(frame, texture, is_mask);
+    apply_texture_color_direct(frame, texture);
+    apply_texture_gradient_direct(frame, texture.gradient.as_ref());
+    if texture.horiz_tile == Some(true) {
+        frame.horiz_tile = true;
+    }
+    if texture.vert_tile == Some(true) {
+        frame.vert_tile = true;
+    }
+    if let Some(mode) = texture.effective_blend_mode() {
+        frame.alpha_mode = Some(mode.to_string());
+        frame.blend_mode = BlendMode::from_token(mode);
     }
 }
 

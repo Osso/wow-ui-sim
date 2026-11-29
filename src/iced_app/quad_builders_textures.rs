@@ -22,6 +22,48 @@ pub(crate) fn build_texture_quads(
     bar_fill: Option<&StatusBarFill>,
     alpha: f32,
 ) {
+    let start = batch.vertices.len();
+    emit_texture_geometry(batch, bounds, f, bar_fill, alpha);
+    for vertex in &mut batch.vertices[start..] {
+        vertex.flags = (vertex.flags & !0xff) | f.blend_mode as u32;
+    }
+    if let Some(offsets) = f.vertex_offsets {
+        deform_texture(
+            &mut batch.vertices[start..],
+            bounds,
+            offsets,
+            f.effective_scale,
+        );
+    }
+}
+
+fn deform_texture(
+    vertices: &mut [crate::render::QuadVertex],
+    bounds: Rectangle,
+    offsets: [(f32, f32); 4],
+    scale: f32,
+) {
+    if bounds.width <= 0.0 || bounds.height <= 0.0 {
+        return;
+    }
+    for vertex in vertices {
+        let u = (vertex.position[0] - bounds.x) / bounds.width;
+        let v = (vertex.position[1] - bounds.y) / bounds.height;
+        let weights = [(1.0 - u) * (1.0 - v), (1.0 - u) * v, u * (1.0 - v), u * v];
+        for ((x, y), weight) in offsets.into_iter().zip(weights) {
+            vertex.position[0] += x * weight * scale;
+            vertex.position[1] -= y * weight * scale;
+        }
+    }
+}
+
+fn emit_texture_geometry(
+    batch: &mut QuadBatch,
+    bounds: Rectangle,
+    f: &crate::widget::Frame,
+    bar_fill: Option<&StatusBarFill>,
+    alpha: f32,
+) {
     if let Some(ref ns) = f.nine_slice_atlas {
         super::super::nine_slice::emit_nine_slice_atlas(batch, bounds, ns, alpha);
         return;
@@ -30,20 +72,7 @@ pub(crate) fn build_texture_quads(
     let tint = resolve_tint(f, bar_fill, alpha);
 
     if let Some(color) = f.color_texture {
-        let fill_bounds = apply_bar_fill(bounds, bar_fill);
-        if let Some(ref grad) = f.gradient {
-            push_gradient_quad(batch, fill_bounds, color, grad, tint);
-        } else {
-            batch.push_solid(
-                fill_bounds,
-                [
-                    color.r * tint[0],
-                    color.g * tint[1],
-                    color.b * tint[2],
-                    color.a * alpha,
-                ],
-            );
-        }
+        emit_color_texture(batch, bounds, f, bar_fill, tint, alpha, color);
         return;
     }
 
@@ -55,6 +84,31 @@ pub(crate) fn build_texture_quads(
     emit_textured_quad(batch, bounds, f, bar_fill, tex_path.as_ref(), tint, alpha);
     if let Some(gradient) = &f.gradient {
         apply_image_gradient(batch, vertex_start, bounds, gradient);
+    }
+}
+
+fn emit_color_texture(
+    batch: &mut QuadBatch,
+    bounds: Rectangle,
+    f: &crate::widget::Frame,
+    bar_fill: Option<&StatusBarFill>,
+    tint: [f32; 4],
+    alpha: f32,
+    color: crate::widget::Color,
+) {
+    let fill_bounds = apply_bar_fill(bounds, bar_fill);
+    if let Some(ref grad) = f.gradient {
+        push_gradient_quad(batch, fill_bounds, color, grad, tint);
+    } else {
+        batch.push_solid(
+            fill_bounds,
+            [
+                color.r * tint[0],
+                color.g * tint[1],
+                color.b * tint[2],
+                color.a * alpha,
+            ],
+        );
     }
 }
 
@@ -820,6 +874,94 @@ mod tests {
             tint: [1.0, 1.0, 1.0, 1.0],
             blend: BlendMode::Alpha,
         }
+    }
+
+    #[test]
+    fn texture_vertex_offsets_move_rendered_corners() {
+        let env = crate::lua_api::WowLuaEnv::new().unwrap();
+        env.exec(
+            r#"
+            t = UIParent:CreateTexture('OffsetRenderTexture')
+            t:SetColorTexture(1, 0, 0, 1)
+        "#,
+        )
+        .unwrap();
+        for (script, expected) in [
+            (
+                "t:SetVertexOffset(1, 4, 6); t:SetVertexOffset(4, -8, -2)",
+                [[14., 14.], [50., 20.], [42., 52.], [10., 50.]],
+            ),
+            (
+                "t:ClearVertexOffsets(); t:SetVertexOffset(2, -3, 5)",
+                [[10., 20.], [50., 20.], [50., 50.], [7., 45.]],
+            ),
+        ] {
+            env.exec(script).unwrap();
+            assert_eq!(offset_texture_corners(&env), expected);
+        }
+    }
+
+    fn offset_texture_corners(env: &crate::lua_api::WowLuaEnv) -> Vec<[f32; 2]> {
+        let state_handle = env.state();
+        let state = state_handle.borrow();
+        let id = state.widgets.get_id_by_name("OffsetRenderTexture").unwrap();
+        let frame = state.widgets.get(id).unwrap();
+        let mut batch = QuadBatch::new();
+        let bounds = Rectangle::new(Point::new(10., 20.), Size::new(40., 30.));
+        build_texture_quads(&mut batch, bounds, frame, None, 1.0);
+        batch.vertices.iter().map(|v| v.position).collect()
+    }
+
+    #[test]
+    fn clipped_vertex_offsets_preserve_deformed_edge() {
+        let env = crate::lua_api::WowLuaEnv::new().unwrap();
+        env.exec(
+            r#"
+            t = UIParent:CreateTexture('OffsetRenderTexture')
+            t:SetColorTexture(1, 0, 0, 1)
+            t:SetVertexOffset(3, 0, -10)
+        "#,
+        )
+        .unwrap();
+        for (left, edge_y) in [(20., 22.5), (30., 25.)] {
+            let clip = Rectangle::new(Point::new(left, 0.), Size::new(60. - left, 100.));
+            let batch = emit_clipped_offset_texture(&env, clip);
+            let points: Vec<_> = batch
+                .indices
+                .iter()
+                .map(|&i| batch.vertices[i as usize].position)
+                .collect();
+            assert!(points.iter().all(|p| p[0] >= left && p[0] <= 60.));
+            assert!(points.contains(&[left, edge_y]));
+            assert!(points.contains(&[50., 30.]));
+        }
+    }
+
+    fn emit_clipped_offset_texture(env: &crate::lua_api::WowLuaEnv, clip: Rectangle) -> QuadBatch {
+        let state_handle = env.state();
+        let state = state_handle.borrow();
+        let id = state.widgets.get_id_by_name("OffsetRenderTexture").unwrap();
+        let mut batch = QuadBatch::new();
+        super::super::emit_frame_quads(
+            &mut batch,
+            &mut None,
+            super::super::FrameQuadEmit {
+                id,
+                widget: state.widgets.get(id).unwrap(),
+                bounds: Rectangle::new(Point::new(10., 20.), Size::new(40., 30.)),
+                clip_bounds: Some(clip),
+                bar_fill: None,
+                pressed_frame: None,
+                hovered_frame: None,
+                message_frames: None,
+                tooltip_data: None,
+                quest_blobs: None,
+                registry: &state.widgets,
+                elapsed_secs: 0.,
+                eff_alpha: 1.,
+            },
+        );
+        batch
     }
 
     #[test]

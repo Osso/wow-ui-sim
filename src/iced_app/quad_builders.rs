@@ -27,7 +27,7 @@ mod cooldown;
 mod button;
 
 pub(super) use button::emit_button_highlight;
-pub(super) use clipping::clip_recent_quads;
+pub(super) use clipping::{clip_deformed_texture, clip_recent_quads};
 pub(super) use textures::{build_minimap_quads, build_texture_quads};
 
 /// Build quads for a Frame widget (backdrop).
@@ -430,7 +430,12 @@ pub fn emit_frame_quads(
         // Line widgets emit rotated quads and need a different clip path.
         && frame.widget.widget_type != WidgetType::Line
     {
-        clip_recent_quads(batch, vert_before, clip_bounds);
+        if frame.widget.vertex_offsets.is_some() && frame.widget.widget_type == WidgetType::Texture
+        {
+            clip_deformed_texture(batch, vert_before, clip_bounds);
+        } else {
+            clip_recent_quads(batch, vert_before, clip_bounds);
+        }
     }
 
     emit_quest_blob_quads(batch, &frame);

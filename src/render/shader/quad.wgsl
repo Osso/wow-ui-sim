@@ -95,6 +95,8 @@ fn vs_main(in: VertexInput) -> VertexOutput {
 // Blend mode constants
 const BLEND_ALPHA: u32 = 0u;
 const BLEND_ADDITIVE: u32 = 1u;
+const BLEND_MODULATE: u32 = 2u;
+const BLEND_OPAQUE: u32 = 3u;
 const TEX_INDEX_GLYPH: i32 = 5;
 const ATLAS_SIZE: f32 = 4096.0;
 const MAX_ATLAS_UV: f32 = 4095.5 / 4096.0;
@@ -315,11 +317,20 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     }
 
     // Mask coverage comes from alpha; opaque mask pixels may have black RGB.
+    var mask_coverage = 1.0;
     if in.mask_tex_index >= 0 {
         let mask_color =
             sample_tiered_texture(in.mask_tex_index, in.mask_tex_coords, mask_ddx, mask_ddy);
-        color.a *= mask_color.a;
+        mask_coverage = mask_color.a;
     }
+    if blend_mode == BLEND_MODULATE {
+        // A fully masked fragment has a neutral multiplicative color.
+        return vec4f(mix(vec3f(1.0), color.rgb, mask_coverage), 1.0);
+    }
+    if blend_mode == BLEND_OPAQUE {
+        color.a = 1.0;
+    }
+    color.a *= mask_coverage;
 
     // Premultiplied alpha output: pipeline uses src + dst * (1 - src.a).
     // Standard alpha: premultiply color by alpha for correct blending.
