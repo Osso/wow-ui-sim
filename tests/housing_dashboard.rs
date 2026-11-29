@@ -648,3 +648,36 @@ fn house_finder_empty_and_single_neighborhood() {
     "#).unwrap();
 }
 }
+
+const OPEN_CATALOG: &str = r#"
+assert(C_AddOns.LoadAddOn("Blizzard_HousingDashboard"))
+ShowUIPanel(HousingDashboardFrame)
+EventRegistry:TriggerEvent("HousingDashboard.OpenToCatalogFrame")
+local categories = HousingDashboardFrame.CatalogContent.Categories
+assert(categories:IsVisible())
+local all = Constants.HousingCatalogConsts.HOUSING_CATALOG_ALL_CATEGORY_ID
+assert(categories.categoryFramesByID[all]:IsVisible())
+assert(categories.categoryFramesByID[all]:IsActive())
+"#;
+
+post_wrath_ui_fixture! {
+#[cfg(feature = "client-retail")]
+#[test]
+fn catalog_dashboard_default_all_and_supplied_category() {
+    let env = common::panel_fixtures::setup_env();
+    env.exec(OPEN_CATALOG).unwrap();
+    env.exec(r#"
+        HideUIPanel(HousingDashboardFrame)
+        A_Admin.SetHousingCatalogCategory(402, 1, "Seating", nil, false)
+    "#).unwrap();
+    env.exec(OPEN_CATALOG).unwrap();
+    env.exec(r#"
+        local categories = HousingDashboardFrame.CatalogContent.Categories
+        local seating = categories.categoryFramesByID[402]
+        assert(seating:IsVisible())
+        seating:Click()
+        assert(seating:IsActive())
+        assert(not categories.categoryFramesByID[Constants.HousingCatalogConsts.HOUSING_CATALOG_ALL_CATEGORY_ID]:IsActive())
+    "#).unwrap();
+}
+}
