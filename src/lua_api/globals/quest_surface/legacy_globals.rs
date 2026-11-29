@@ -11,10 +11,10 @@ use rilua::{LuaResult, Val};
 
 use super::data::QuestLogEntry;
 use super::handlers::{
-    entry_at, find_quest_by_id, fire_event_with_args, is_world_quest, join_objective_text,
-    objective_at, push_optional_bool, push_optional_i32, quest_exists, quest_list_index,
-    reward_items_for_quest, selected_criteria_spell, selected_log_index, selected_quest_id,
-    selected_static_quest, set_selected_quest_id,
+    entry_at, find_quest_by_id, fire_event_with_args, has_quest_data, join_objective_text,
+    objective_at, push_optional_bool, push_optional_i32, quest_list_index, reward_items_for_quest,
+    selected_criteria_spell, selected_log_index, selected_quest_id, selected_static_quest,
+    set_selected_quest_id,
 };
 
 const SEEDED_REWARD_ITEM_ID: i32 = 6948;
