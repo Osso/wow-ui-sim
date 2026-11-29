@@ -53,6 +53,19 @@ fn assert_client_identity(identity: (String, String, i32, i32, i32, i32, i32, i3
 
  }
 
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_owned_expansion_does_not_change_server_expansion() {
+    let env = frame_xml_env();
+    let read_expansions = || {
+        env.eval::<(i32, i32)>("return GetExpansionLevel(), GetServerExpansionLevel()")
+            .unwrap()
+    };
+    assert_eq!(read_expansions(), (11, 11));
+    env.state().borrow_mut().player_expansion_level = 10;
+    assert_eq!(read_expansions(), (10, 11));
+}
+
 fn assert_expansion_caps(env: &WowLuaEnv) {
     let caps: (i32, i32, i32, i32, i32) = env.eval("return MAX_PLAYER_LEVEL, GetMaxLevelForLatestExpansion(), GetMaxLevelForPlayerExpansion(), GetMaxLevelForExpansionLevel(10), GetMaxLevelForExpansionLevel(11)").unwrap();
     let cap = if cfg!(feature = "client-retail") { 90 } else { 80 };

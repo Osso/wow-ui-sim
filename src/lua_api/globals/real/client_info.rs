@@ -17,6 +17,8 @@ use rilua::{LuaApiMut, LuaResult, Val};
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetBuildInfo", get_build_info)?;
     LuaApiMut::register_function(lua, "GetExpansionLevel", get_expansion_level)?;
+    #[cfg(feature = "client-retail")]
+    LuaApiMut::register_function(lua, "GetServerExpansionLevel", get_server_expansion_level)?;
     LuaApiMut::register_function(
         lua,
         "GetClientDisplayExpansionLevel",
@@ -67,6 +69,15 @@ fn get_build_info(state: &mut LuaState) -> LuaResult<u32> {
 fn get_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
     let expansion = crate::lua_api::methods::borrow_state(state)?.player_expansion_level;
     state.push(Val::Num(f64::from(expansion)));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn get_server_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
+    // INFERRED: the default server runs the pinned Retail expansion, regardless of ownership.
+    state.push(Val::Num(f64::from(
+        crate::client_profile::ACTIVE.current_expansion_level(),
+    )));
     Ok(1)
 }
 

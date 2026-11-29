@@ -250,6 +250,7 @@ static GLOBAL_CUSTOM_STUBS: &[(&'static str, RustFn)] = &[
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     ("ClassicExpansionAtMost", classic_expansion_at_most),
     // GetCurrentRegion is SimState-backed in real/region.rs, not a stub.
+    #[cfg(not(feature = "client-retail"))]
     ("GetServerExpansionLevel", stub_current_expansion_level),
     ("GetNumExpansions", stub_num_expansions),
     ("GetRepairAllCost", stub_repair_all_cost),

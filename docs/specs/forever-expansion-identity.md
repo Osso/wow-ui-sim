@@ -7,7 +7,7 @@ The simulator's Forever profile exposes a Classic current-expansion identity thr
 - [x] Forever publishes `LE_EXPANSION_LEVEL_CURRENT = 0` and `GetExpansionLevel() = 0` from one profile policy.
 - [x] The unchanged Angleur version predicate selects Camelot (`4`), not retail (`1`).
 - [x] Clearing and restoring the current-expansion constant after environment cleanup preserves that identity.
-- [x] Retail defaults to current constant and `GetExpansionLevel()` `11` (INFERRED for Midnight); other profiles retain current constant (`11`) and legacy API value (`10`). These are not native measurements.
+- [x] Retail defaults to current constant, `GetExpansionLevel()` and `GetServerExpansionLevel()` `11` (INFERRED for Midnight). Changing the player's owned expansion does not change the server expansion. Blizzard's ReputationFrame therefore includes the legacy-reputation filter for a default Retail player. Other profiles retain their existing policy. These are not native measurements.
 - [x] Existing previous/max/upgrade/account/client-display expansion values remain untouched.
 
 ## How it works
