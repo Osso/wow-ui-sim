@@ -58,8 +58,8 @@ impl SimState {
 
     #[cfg(feature = "client-retail")]
     fn seed_scenario_endgame_level(&mut self) {
-        // The simulator's existing Retail GetMaxLevelForPlayerExpansion cap is 80.
-        const SCENARIO_LEVEL: i32 = 80;
+        // Midnight endgame scenario; the legacy cap API still reports 80.
+        const SCENARIO_LEVEL: i32 = 90;
         self.player.level = SCENARIO_LEVEL;
         self.player.effective_level = SCENARIO_LEVEL;
         self.player.xp = 0;

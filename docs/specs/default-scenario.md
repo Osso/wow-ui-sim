@@ -7,7 +7,7 @@ A normal `wow-sim` game startup supplies a populated example world before Blizza
 - [ ] Retail starts connected, with distinct Battle.net friends, character friends, guild roster and guild club identity.
 - [ ] Retail starts with faction standings, including major faction renown progress.
 - [ ] Retail starts with purchased character bank tabs containing items, named player bags, merchant stock and prices, and several inbox messages.
-- [ ] Retail starts at the simulator's configured endgame level, with weekly activity and Mythic+ run history data.
+- [ ] Retail starts at the Midnight level cap (90), with weekly activity and Mythic+ run history data.
 - [ ] WoW Forever uses the shared social and mailbox scenario only; expansion-specific Retail data is not introduced there.
 
 ## How it works
@@ -30,6 +30,7 @@ A normal `wow-sim` game startup supplies a populated example world before Blizza
 - [ ] Friends list row text binding is a separate UI/model issue.
 - [ ] Great Vault activity rows omit `rewards` and the original consumer cannot complete its refresh.
 - [ ] Mythic+ season availability and running-instance state are not independently modeled; the endgame tab stays disabled.
+- [ ] The Retail cap API still reports the previous expansion's level cap.
 
 ## Out of scope
 
