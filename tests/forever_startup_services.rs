@@ -8,9 +8,9 @@ fn load_startup(env: &WowLuaEnv) {
     let ui = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().unwrap();
     env.state().borrow_mut().addon_base_paths = vec![ui.clone()];
     crate::common::load_profile_framexml(env);
-    for (name, toc) in wow_ui_sim::loader::discover_blizzard_addons(&ui) {
-        wow_ui_sim::loader::load_addon(&env.loader_env(), &toc)
-            .unwrap_or_else(|error| panic!("{name}: {error}"));
+    for addon in wow_ui_sim::loader::discover_blizzard_startup_addons_for_screen(&ui, wow_ui_sim::screen::ScreenKind::Game) {
+        wow_ui_sim::loader::load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
+            .unwrap_or_else(|error| panic!("{}: {error}", addon.name));
     }
 }
 
