@@ -105,6 +105,9 @@ pub(crate) fn abandon_profession_impl(state: &mut LuaState, skill_line_id: i32) 
         Err(_) => return,
     };
     sim.crafting.unlearned_profession_ids.insert(skill_line_id);
+    if sim.crafting.active_base_profession_id == Some(skill_line_id) {
+        sim.crafting.active_base_profession_id = None;
+    }
     if sim.crafting.selected_profession_id == Some(skill_line_id) {
         sim.crafting.selected_profession_id = None;
     }
@@ -140,6 +143,7 @@ pub(crate) fn open_trade_skill_for_skill_line(
     }
 
     select_profession(state, skill_line_id)?;
+    borrow_state_mut(state)?.crafting.active_base_profession_id = Some(skill_line_id);
     ensure_professions_frame_loaded(state);
     fire_named_event_state(state, "TRADE_SKILL_LIST_UPDATE", &[]);
     show_professions_frame(state);
@@ -197,7 +201,10 @@ fn c_trade_skill_ui_get_all_recipe_ids(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_trade_skill_ui_get_base_profession_info(state: &mut LuaState) -> LuaResult<u32> {
-    let table = profession_table(state, profession_data::get_profession_by_index(0));
+    // INFERRED: Forever TradeSkillUIDocumentation.lua:130 declares a nonnil
+    // record; OpenProfessionUIToSkillLine must distinguish an unopened session.
+    let base = borrow_state(state)?.crafting.active_base_profession_id;
+    let table = profession_table(state, base.and_then(profession_data::get_profession));
     state.push(table);
     Ok(1)
 }
@@ -696,6 +703,7 @@ fn c_trade_skill_ui_open_trade_skill(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_trade_skill_ui_close_trade_skill(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?.crafting.active_base_profession_id = None;
     fire_named_event_state(state, "TRADE_SKILL_CLOSE", &[]);
     Ok(0)
 }
