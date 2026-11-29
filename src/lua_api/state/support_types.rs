@@ -394,6 +394,8 @@ pub struct HousingState {
     pub pending_new_decor: Option<crate::c_api::c_housing::catalog::HousingCatalogEntryVariantID>,
     // Preserve the simulator's enabled initial policy without claiming a native default.
     pub free_place_disabled: bool,
+    pub grid_visible: bool,
+    pub grid_snap_enabled: bool,
     pub tracked_house_guid: Option<String>,
     /// Supplied nullable API snapshot; native acquisition/location coherence is unknown.
     pub current_house_info: Option<crate::c_api::c_housing::current_house::HouseInfo>,

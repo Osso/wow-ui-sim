@@ -667,13 +667,10 @@ C_Housing.VisitHouse # not-yet
 C_HousingBasicMode.GetHoveredDecorInfo # not-yet
 C_HousingBasicMode.GetSelectedDecorInfo # not-yet: temporary Lua workaround
 C_HousingBasicMode.IsDecorSelected # not-yet: temporary Lua workaround
-C_HousingBasicMode.IsGridSnapEnabled # not-yet: temporary Lua workaround
-C_HousingBasicMode.IsGridVisible # not-yet: temporary Lua workaround
 C_HousingBasicMode.IsHouseExteriorSelected # not-yet: temporary Lua workaround
 C_HousingBasicMode.RemoveSelectedDecor # not-yet
 C_HousingBasicMode.RotateDecor # not-yet
 C_HousingBasicMode.RotateHouseExterior # not-yet
-C_HousingBasicMode.SetGridVisible # not-yet: temporary Lua workaround
 C_HousingCatalog.GetAllFilterTagGroups # not-yet: temporary Lua workaround
 C_HousingCatalog.GetCartSizeLimit # not-yet: temporary Lua workaround
 C_HousingCatalog.GetCatalogEntryDebugInfoForID # not-yet
@@ -726,12 +723,10 @@ C_HousingDecor.GetSelectedDecorDebugInfo # not-yet
 C_HousingDecor.GetSelectedDecorInfo # not-yet: temporary Lua workaround
 C_HousingDecor.HasMaxPlacementBudget # not-yet: temporary Lua workaround
 C_HousingDecor.IsDecorSelected # not-yet: temporary Lua workaround
-C_HousingDecor.IsGridVisible # not-yet: temporary Lua workaround
 C_HousingDecor.IsHouseExteriorHovered # not-yet: temporary Lua workaround
 C_HousingDecor.IsHoveringDecor # not-yet: temporary Lua workaround
 C_HousingDecor.IsModeDisabledForPreviewState # not-yet: temporary Lua workaround
 C_HousingDecor.IsPreviewState # not-yet: temporary Lua workaround
-C_HousingDecor.SetGridVisible # not-yet: temporary Lua workaround
 C_HousingDecor.SetPlacedDecorEntryHovered # not-yet: temporary Lua workaround
 C_HousingDecor.SetPlacedDecorEntrySelected # not-yet: temporary Lua workaround
 C_HousingExpertMode.CommitDecorMovement # not-yet
@@ -741,11 +736,9 @@ C_HousingExpertMode.GetPrecisionSubmode # not-yet: temporary Lua workaround
 C_HousingExpertMode.GetPrecisionSubmodeRestriction # not-yet: temporary Lua workaround
 C_HousingExpertMode.GetSelectedDecorInfo # not-yet: temporary Lua workaround
 C_HousingExpertMode.IsDecorSelected # not-yet: temporary Lua workaround
-C_HousingExpertMode.IsGridVisible # not-yet
 C_HousingExpertMode.IsHouseExteriorSelected # not-yet: temporary Lua workaround
 C_HousingExpertMode.RemoveSelectedDecor # not-yet
 C_HousingExpertMode.SelectNextRotationAxis # not-yet
-C_HousingExpertMode.SetGridVisible # not-yet
 C_HousingExpertMode.SetPrecisionIncrementingActive # not-yet
 C_HousingLayout.ConfirmStairChoice # not-yet
 C_HousingLayout.DeselectRoomOrDoor # not-yet

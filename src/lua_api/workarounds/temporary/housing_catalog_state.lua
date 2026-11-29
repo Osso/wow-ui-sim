@@ -383,7 +383,6 @@ local __wow_housing_decor_info_by_guid = {
 
 local __wow_housing_decor_state = {
   preview = false,
-  gridVisible = false,
   selectedDecorGUID = "Decor-Selection-2001",
   hoveredDecorGUID = nil,
   placedDecor = {
@@ -611,10 +610,6 @@ C_HousingBasicMode = __wow_merge_namespace(C_HousingBasicMode, {
   -- Finish remains unmodeled: pending requests do not commit placed instances.
   FinishPlacingNewDecor = __wow_noop,
   StartPlacingPreviewDecor = __wow_noop,
-  IsGridSnapEnabled = function() return false end,
-  SetGridSnapEnabled = __wow_noop,
-  IsGridVisible = function() return false end,
-  SetGridVisible = __wow_noop,
 })
 C_HousingExpertMode = __wow_merge_namespace(C_HousingExpertMode, {
   IsDecorSelected = function() return C_HousingDecor.IsDecorSelected() end,
@@ -696,14 +691,12 @@ C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
   GetSpentPlacementBudget = function() return 20 end,
   HasMaxPlacementBudget = function() return false end,
   IsDecorSelected = function() return __wow_housing_decor_state.selectedDecorGUID ~= nil end,
-  IsGridVisible = function() return __wow_housing_decor_state.gridVisible end,
   IsHouseExteriorHovered = function() return false end,
   IsHoveringDecor = function() return __wow_housing_decor_state.hoveredDecorGUID ~= nil end,
   IsModeDisabledForPreviewState = function() return false end,
   IsPreviewState = function() return __wow_housing_decor_state.preview end,
   RemovePlacedDecorEntry = __wow_noop,
   RemoveSelectedDecor = __wow_noop,
-  SetGridVisible = function(visible) __wow_housing_decor_state.gridVisible = not not visible end,
   SetPlacedDecorEntryHovered = function(decorGUID, hovered)
     __wow_housing_decor_state.hoveredDecorGUID = hovered and decorGUID or nil
   end,
