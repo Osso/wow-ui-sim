@@ -18,6 +18,7 @@ impl SimState {
             self.seed_scenario_bank();
             self.seed_scenario_bags();
             self.seed_scenario_merchant();
+            self.seed_scenario_raid_finder();
             self.seed_scenario_vault();
             self.seed_scenario_mythic_plus();
         }
@@ -186,6 +187,13 @@ impl SimState {
     }
 
     #[cfg(feature = "client-retail")]
+    fn seed_scenario_raid_finder(&mut self) {
+        self.lfd_dungeons.retain(|row| row.max_players <= 5);
+        let source = include_str!("../../../data/db2/retail-12.1.5.70688/raid-finder-seed-source.tsv");
+        self.lfd_dungeons.extend(source.lines().skip(1).map(scenario_raid));
+    }
+
+    #[cfg(feature = "client-retail")]
     fn seed_scenario_merchant(&mut self) {
         let offers = [(159, 25), (18567, 30_000), (2835, 8)];
         self.merchant_items = offers.iter().map(|&(id, _)| id).collect();
@@ -346,6 +354,37 @@ fn faction(
         standing,
         can_set_inactive: true,
         ..Default::default()
+    }
+}
+
+#[cfg(feature = "client-retail")]
+fn scenario_raid(line: &str) -> LfdDungeonInfo {
+    let fields: Vec<_> = line.split('\t').collect();
+    let num = |i: usize| fields[i].parse::<i32>().expect("raid seed integer");
+    LfdDungeonInfo {
+        dungeon_id: num(0),
+        name: fields[1].into(),
+        description: fields[2].into(),
+        type_id: num(3),
+        subtype_id: num(4),
+        expansion_level: num(5),
+        difficulty: num(6),
+        min_gear: num(7),
+        group_id: 0,
+        max_players: num(11) + num(12) + num(13),
+        min_level: num(15),
+        max_level: num(16),
+        rec_level: num(15),
+        min_rec_level: num(15),
+        max_rec_level: num(16),
+        map_name: fields[17].into(),
+        texture_filename: String::new(),
+        is_holiday: false,
+        min_players: 1,
+        is_scaling_dungeon: false,
+        is_random: false,
+        is_follower_dungeon: false,
+        training_ground_kind: None,
     }
 }
 
