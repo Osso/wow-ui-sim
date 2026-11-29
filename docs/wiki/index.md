@@ -1,3 +1,7 @@
+## [2026-11-29] investigation | Retail money labels and inherited region keys
+
+[Layout system](systems/layout-system.md#fontstring-minimum-paint-height-and-inherited-xml-keys) records the height-4 money label and the duplicate `Title` binding repair for Delves.
+
 ## [2026-11-29] investigation | Quest scroll-child region ordering
 
 [Rendering pipeline](systems/rendering-pipeline.md#deferred-text-and-nested-wrappers) records the measured order of quest backgrounds after glyphs and the contiguous group boundary fix.
