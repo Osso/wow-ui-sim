@@ -12,6 +12,7 @@ fn load_header_consumer_env() -> WowLuaEnv {
     // 096d8a1f8c retired the bootstrap copy).
     let cache = blizzard_ui_dir();
     let env = new_blizzard_addon_env(&cache);
+    crate::quest_scenario::supply(&env);
     load_blizzard_addon_closure_into_env(&env, &cache, &["Blizzard_SharedXMLBase"], &[]);
     // Same whole-cache loading style as wowforever_quest_difficulty.rs.
     // No source slicing, rewriting, target-body copying, or C API substitution.

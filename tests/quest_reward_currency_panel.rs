@@ -15,6 +15,8 @@ fn reward_env() -> WowLuaEnv {
         ],
         &[],
     );
+    #[cfg(feature = "client-wowforever")]
+    crate::quest_scenario::supply(&env);
     env.state().borrow_mut().selected_quest_log_id = Some(80000);
     env.exec(
         "QuestInfoFrame.questLog = false; QuestInfoFrame.rewardsFrame = QuestInfoRewardsFrame",

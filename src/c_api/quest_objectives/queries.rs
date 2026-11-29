@@ -136,11 +136,17 @@ pub(crate) fn read_selected_objective_text(state: &LuaState) -> LuaResult<String
 
 pub(crate) fn get_legacy_quest_text(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = read_legacy_quest_id(state, 1)?.unwrap_or(0);
-    let objectives = {
+    let (description, objectives) = {
         let sim = borrow_state(state)?;
-        join_objective_text(&sim.quest_log_entries, quest_id)
+        let log = &sim.quest_log_entries;
+        let description = log
+            .quest_descriptions
+            .get(&quest_id)
+            .cloned()
+            .unwrap_or_else(|| find_catalog_description(quest_id).to_string());
+        (description, join_objective_text(log, quest_id))
     };
-    let description = create_string(state, find_catalog_description(quest_id));
+    let description = create_string(state, &description);
     state.push(description);
     let objectives = create_string(state, &objectives);
     state.push(objectives);

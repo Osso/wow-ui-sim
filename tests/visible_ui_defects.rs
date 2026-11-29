@@ -137,7 +137,8 @@ fn supply_heirloom_specializations(env: &WowLuaEnv) {
     let mut warrior = warrior;
     warrior.name = "Warrior heirloom".into();
     mage.name = "Mage heirloom".into();
-    for (id, spec) in [(warrior.item_id, 71), (mage.item_id, 62)] {
+    let [warrior_spec, mage_spec] = if cfg!(feature = "client-wowforever") { [1491, 1482] } else { [71, 62] };
+    for (id, spec) in [(warrior.item_id, warrior_spec), (mage.item_id, mage_spec)] {
         sim.item_spec_records.insert(
             (id, band),
             ItemSpecRecord {

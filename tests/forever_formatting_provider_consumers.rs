@@ -165,6 +165,8 @@ fn cached_sharedxml_money_formatter_uses_texture_markup() {
 fn adventure_map_env() -> WowLuaEnv {
     let ui = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().unwrap();
     let env = crate::common::blizzard_addon_harness::new_blizzard_addon_env(&ui);
+    #[cfg(feature = "client-wowforever")]
+    crate::quest_scenario::supply(&env);
     env.state().borrow_mut().selected_quest_log_id = Some(80000);
     env.state()
         .borrow_mut()

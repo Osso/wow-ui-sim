@@ -11,10 +11,10 @@ use rilua::{LuaResult, Val};
 
 use super::data::QuestLogEntry;
 use super::handlers::{
-    entry_at, find_quest_by_id, fire_event_with_args, is_world_quest, join_objective_text,
-    objective_at, push_optional_bool, push_optional_i32, quest_exists, quest_list_index,
-    reward_items_for_quest, selected_criteria_spell, selected_log_index, selected_quest_id,
-    selected_static_quest, set_selected_quest_id,
+    entry_at, find_quest_by_id, fire_event_with_args, has_quest_data, join_objective_text,
+    objective_at, push_optional_bool, push_optional_i32, quest_list_index, reward_items_for_quest,
+    selected_criteria_spell, selected_log_index, selected_quest_id, selected_static_quest,
+    set_selected_quest_id,
 };
 
 const SEEDED_REWARD_ITEM_ID: i32 = 6948;
@@ -172,19 +172,48 @@ pub fn get_quest_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn get_title_text(state: &mut LuaState) -> LuaResult<u32> {
-    let title = selected_static_quest(state)?
-        .map(|quest| quest.title)
-        .unwrap_or("Quest");
-    let title = create_string(state, title);
+    let quest_id = selected_quest_id(state)?;
+    let supplied = {
+        let sim = borrow_state(state)?;
+        sim.pending_quest_offer
+            .as_ref()
+            .filter(|row| row.quest_id == quest_id)
+            .map(|row| row.title.clone())
+            .or_else(|| {
+                sim.quest_log_entries
+                    .entries
+                    .iter()
+                    .find(|row| row.quest_id == quest_id)
+                    .map(|row| row.title.clone())
+            })
+    };
+    let title = match supplied {
+        Some(title) => title,
+        None => selected_static_quest(state)?
+            .map(|quest| quest.title)
+            .unwrap_or("Quest")
+            .to_owned(),
+    };
+    let title = create_string(state, &title);
     state.push(title);
     Ok(1)
 }
 
 pub fn get_quest_text(state: &mut LuaState) -> LuaResult<u32> {
-    let description = selected_static_quest(state)?
-        .map(|quest| quest.description)
-        .unwrap_or("");
-    let description = create_string(state, description);
+    let quest_id = selected_quest_id(state)?;
+    let supplied = borrow_state(state)?
+        .quest_log_entries
+        .quest_descriptions
+        .get(&quest_id)
+        .cloned();
+    let description = match supplied {
+        Some(text) => text,
+        None => selected_static_quest(state)?
+            .map(|quest| quest.description)
+            .unwrap_or("")
+            .to_owned(),
+    };
+    let description = create_string(state, &description);
     state.push(description);
     Ok(1)
 }
@@ -361,9 +390,7 @@ pub fn get_quest_poi_blob_count(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn have_quest_data(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
-    state.push(Val::Bool(
-        quest_exists(quest_id) || is_world_quest(quest_id),
-    ));
+    state.push(Val::Bool(has_quest_data(state, quest_id)?));
     Ok(1)
 }
 

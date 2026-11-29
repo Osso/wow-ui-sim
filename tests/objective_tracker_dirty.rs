@@ -18,6 +18,8 @@ fn objective_tracker_renders_two_watched_seed_quests() {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn supply_watched_quests(env: &WowLuaEnv) {
+    #[cfg(feature = "client-wowforever")]
+    crate::quest_scenario::supply(env);
     env.exec(
         r#"
         C_QuestLog.AddQuestWatch(80000)

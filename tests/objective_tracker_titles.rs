@@ -12,6 +12,8 @@ fn blizzard_ui_dir() -> std::path::PathBuf {
 
 fn setup_full_ui() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    #[cfg(feature = "client-wowforever")]
+    crate::quest_scenario::supply(&env);
     env.set_font_system(Rc::new(RefCell::new(WowFontSystem::new())));
     env.set_screen_size(1024.0, 768.0);
 

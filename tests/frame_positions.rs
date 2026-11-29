@@ -196,7 +196,7 @@ fn expected_position(test: TestCase) -> TestCase {
             (name, frame, 1365.0, 0.0, 235.0, 256.0, 1.0)
         }
         // Camelot bag buttons/preset: source derivation in frame-position-baseline-drift.md.
-        (ClientProfile::WowForever, "bags_bar") => (name, frame, 1088.0, 1153.0, 315.0, 45.0, 1.0),
+        (ClientProfile::WowForever, "bags_bar") => (name, frame, 1101.5, 1153.0, 315.0, 45.0, 1.0),
         // The status-bar preset anchors child containers; the manager stays UIParent-bottom.
         (ClientProfile::WowForever, "status_tracking_bar") => {
             (name, frame, 204.0, 1183.0, 1192.0, 17.0, 1.0)
@@ -207,10 +207,10 @@ fn expected_position(test: TestCase) -> TestCase {
         }
         (ClientProfile::WowForever, "micro_menu")
         | (ClientProfile::WowForever, "micro_menu_container") => {
-            (name, frame, 752.0, 1154.0, 329.0, 40.0, 1.0)
+            (name, frame, 738.5, 1154.0, 356.0, 40.0, 1.0)
         }
         (ClientProfile::WowForever, "main_action_bar") => {
-            (name, frame, 185.5, 1153.0, 562.0, 45.0, 1.0)
+            (name, frame, 172.0, 1153.0, 562.0, 45.0, 1.0)
         }
         (ClientProfile::Era | ClientProfile::Anniversary, "micro_menu")
         | (ClientProfile::Era | ClientProfile::Anniversary, "micro_menu_container") => {
@@ -796,6 +796,19 @@ fn assert_layout_state(env: &WowLuaEnv, test: &str) {
             assert(x == 0 and y == 12)
             "#
         }
+        (ClientProfile::WowForever, "micro_menu" | "micro_menu_container" | "main_action_bar") => {
+            // Camelot/MicroMenuContainerOverrides.lua:2-20; Mainline/MainMenuBarMicroMenuTemplate.xml:9;
+            // MainMenuBarMicroButtons.xml:18 declares 32x40; 13 visible children => 13*32-12*5=356.
+            r#"
+            assert(MicroMenu:GetParent() == MicroMenuContainer and MicroMenu:GetScale() == 1)
+            assert(MicroMenu.isHorizontal and MicroMenu.childXPadding == -5)
+            local buttons=MicroMenu:GetLayoutChildren()
+            assert(#buttons==13, 'Camelot layout button count')
+            for _,button in ipairs(buttons) do
+                assert(button:GetWidth()==32 and button:GetHeight()==40)
+            end
+            "#
+        }
         (ClientProfile::WowForever, "bags_bar") => {
             // Camelot/MainMenuBarBagButtons.xml:9,53-63,78-94; Shared/BagsBar.lua:43-70.
             r#"
@@ -935,7 +948,7 @@ fn run_tests(env: &WowLuaEnv) -> (usize, usize) {
     }
 
     let expected_action_button_x = match wow_ui_sim::client_profile::ACTIVE {
-        wow_ui_sim::client_profile::ClientProfile::WowForever => 185.5,
+        wow_ui_sim::client_profile::ClientProfile::WowForever => 172.0,
         wow_ui_sim::client_profile::ClientProfile::Mists
         | wow_ui_sim::client_profile::ClientProfile::Era
         | wow_ui_sim::client_profile::ClientProfile::Anniversary => 296.0,

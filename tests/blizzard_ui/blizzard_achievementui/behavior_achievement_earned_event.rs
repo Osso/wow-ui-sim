@@ -113,8 +113,8 @@
 use crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape;
 
 const ROOT: &str = "Blizzard_AchievementUI";
-const SEEDED_ACHIEVEMENT_ID: i32 = 6;
-const SEEDED_ACHIEVEMENT_POINTS_TEXT: &str = "10";
+const SEEDED_ACHIEVEMENT_ID: i32 = if cfg!(feature = "client-wowforever") { 64030 } else { 6 };
+const SEEDED_ACHIEVEMENT_POINTS_TEXT: &str = if cfg!(feature = "client-wowforever") { "1" } else { "10" };
 const HEADER_POINTS_SENTINEL: &str = "SENTINEL_HEADER_POINTS_PRE_EARN";
 
 type EarnedEventProbe = (String, String, String, String, i64, i64, String, bool);
@@ -157,19 +157,13 @@ fn achievement_earned_event_routes_on_event_into_on_achievement_earned_and_updat
             .expect("setup phase must run cleanly (sentinel + spy install)");
         assert!(setup_ok, "setup eval must return true");
 
-        {
-            let mut state = env.state().borrow_mut();
-            state
-                .world
-                .earned_achievements
-                .insert(SEEDED_ACHIEVEMENT_ID);
-        }
+        env.exec(&format!("TEST_ACHIEVEMENT_ID={SEEDED_ACHIEVEMENT_ID}; A_Admin.SetAchievementEarned(TEST_ACHIEVEMENT_ID,true)")).unwrap();
 
         let drive_ok: bool = env
             .eval(
                 r#"
                 AchievementFrameAchievements_OnEvent(AchievementFrameAchievements,
-                    "ACHIEVEMENT_EARNED", 6)
+                    "ACHIEVEMENT_EARNED", TEST_ACHIEVEMENT_ID)
                 return true
                 "#,
             )
@@ -188,7 +182,7 @@ fn achievement_earned_event_routes_on_event_into_on_achievement_earned_and_updat
                 local count = _G.__test_on_earned_count or -1
                 local captured_id = _G.__test_on_earned_captured_id or -1
                 local header_points_text = AchievementFrame.Header.Points:GetText() or ""
-                local _, _, _, completed = C_AchievementInfo.GetAchievementInfo(6)
+                local _, _, _, completed = C_AchievementInfo.GetAchievementInfo(TEST_ACHIEVEMENT_ID)
                 local completed_flag = completed and true or false
 
                 _G.AchievementFrameAchievements_OnAchievementEarned = _G.__test_original_on_earned

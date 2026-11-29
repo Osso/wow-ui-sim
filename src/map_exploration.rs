@@ -81,6 +81,16 @@ struct PendingOverlay {
 static OVERLAYS_BY_ART_ID: LazyLock<HashMap<u32, Vec<MapExplorationOverlay>>> =
     LazyLock::new(load_overlays_by_art_id);
 
+#[cfg(feature = "client-wowforever")]
+const OVERLAY_ROWS: &str = include_str!("../data/db2/wowforever-1.60.1.70707/WorldMapOverlay.csv");
+#[cfg(not(feature = "client-wowforever"))]
+const OVERLAY_ROWS: &str = include_str!("../data/db2/WorldMapOverlay.csv");
+#[cfg(feature = "client-wowforever")]
+const OVERLAY_TILES: &str =
+    include_str!("../data/db2/wowforever-1.60.1.70707/WorldMapOverlayTile.csv");
+#[cfg(not(feature = "client-wowforever"))]
+const OVERLAY_TILES: &str = include_str!("../data/db2/WorldMapOverlayTile.csv");
+
 pub fn get_overlays_for_map(map_id: u32) -> Option<&'static [MapExplorationOverlay]> {
     let art_id = crate::map_art::get_map_art(map_id)?.art_id;
     OVERLAYS_BY_ART_ID.get(&art_id).map(Vec::as_slice)
@@ -138,12 +148,15 @@ fn seeded_unexplored_overlay_ids(map_id: u32) -> &'static [u32] {
         // so omitting it keeps one genuine pocket unexplored without
         // manufacturing fog geometry.
         2248 => &[4885],
+        // Authored Westfall exploration scenario. The 70707 row 5305 is
+        // an isolated southwestern pocket (area 115, Moonbrook).
+        1436 if cfg!(feature = "client-wowforever") => &[5305],
         _ => &[],
     }
 }
 
 fn load_overlay_rows() -> Vec<PendingOverlay> {
-    include_str!("../data/db2/WorldMapOverlay.csv")
+    OVERLAY_ROWS
         .lines()
         .skip(1)
         .filter_map(parse_overlay_row)
@@ -186,10 +199,7 @@ fn parse_overlay_row(line: &str) -> Option<PendingOverlay> {
 fn load_overlay_tiles() -> HashMap<u32, Vec<u32>> {
     let mut tiles_by_overlay_id: HashMap<u32, BTreeMap<(u32, u32), u32>> = HashMap::new();
 
-    for line in include_str!("../data/db2/WorldMapOverlayTile.csv")
-        .lines()
-        .skip(1)
-    {
+    for line in OVERLAY_TILES.lines().skip(1) {
         let fields: Vec<&str> = line.split(',').collect();
         if fields.len() < 6 {
             continue;

@@ -121,13 +121,18 @@ fn get_comparison_achievement_points_returns_zero_when_no_unit() {
 #[test]
 fn get_comparison_achievement_points_sums_seeded_earned_achievements() {
     let env = env();
+    let (first_id, first_name, second_id, second_name) = if cfg!(feature = "client-wowforever") {
+        (63981, "Novice Paladin", 776, "Explore Elwynn Forest")
+    } else {
+        (6, "Level 10", 42, "Explore Eastern Kingdoms")
+    };
     {
         let mut state = env.state().borrow_mut();
         state.achievements.insert(
-            6,
+            first_id,
             AchievementInfo {
-                achievement_id: 6,
-                name: "Level 10".into(),
+                achievement_id: first_id,
+                name: first_name.into(),
                 points: 10,
                 description: String::new(),
                 flags: 0,
@@ -139,10 +144,10 @@ fn get_comparison_achievement_points_sums_seeded_earned_achievements() {
             },
         );
         state.achievements.insert(
-            42,
+            second_id,
             AchievementInfo {
-                achievement_id: 42,
-                name: "Explore Eastern Kingdoms".into(),
+                achievement_id: second_id,
+                name: second_name.into(),
                 points: 25,
                 description: String::new(),
                 flags: 0,
@@ -154,8 +159,8 @@ fn get_comparison_achievement_points_sums_seeded_earned_achievements() {
             },
         );
         state.achievement_comparison_unit = Some("party1".into());
-        state.achievement_comparison_data.earned.insert(6);
-        state.achievement_comparison_data.earned.insert(42);
+        state.achievement_comparison_data.earned.insert(first_id);
+        state.achievement_comparison_data.earned.insert(second_id);
     }
     let total: i32 = env.eval("return GetComparisonAchievementPoints()").unwrap();
     assert_eq!(total, 35);
@@ -167,11 +172,12 @@ fn get_comparison_category_num_achievements_counts_seeded_earned() {
     {
         let mut state = env.state().borrow_mut();
         state.achievement_comparison_unit = Some("party1".into());
-        state.achievement_comparison_data.earned.insert(6);
-        state.achievement_comparison_data.earned.insert(7);
+        let ids = if cfg!(feature = "client-wowforever") { [63981,63982] } else { [6,7] };
+        state.achievement_comparison_data.earned.extend(ids);
     }
+    let category = if cfg!(feature = "client-wowforever") { 15580 } else { 92 };
     let general_completed: i32 = env
-        .eval("return GetComparisonCategoryNumAchievements(92)")
+        .eval(&format!("return GetComparisonCategoryNumAchievements({category})"))
         .unwrap();
     assert_eq!(general_completed, 2);
 }

@@ -308,6 +308,8 @@ pub(super) fn open_multi_quest_npc(state: &mut LuaState) -> LuaResult<u32> {
         sim.gossip.presentation = Default::default();
         sim.gossip.text = QUEST_GREETING_TEXT.to_string();
         sim.gossip.options.clear();
+        #[cfg(feature = "client-wowforever")]
+        supply_multi_quest_npc_rows(&mut sim);
         sim.gossip.active_quests = vec![
             quest_row(COMPLETED_REWARD_QUEST_ID, true),
             quest_row(INCOMPLETE_ACTIVE_QUEST_ID, false),
@@ -397,6 +399,48 @@ pub(super) fn clear_turned_in_quest_dialog(sim: &mut crate::lua_api::SimState, q
     refresh_gossip_counts(&mut sim.gossip);
 }
 
+#[cfg(feature = "client-wowforever")]
+fn supply_multi_quest_npc_rows(sim: &mut crate::lua_api::SimState) {
+    for (id, complete) in [(80000, false), (80001, true)] {
+        if !sim
+            .quest_log_entries
+            .entries
+            .iter()
+            .any(|row| row.quest_id == id)
+            && !sim.quest_log_entries.completed_quest_ids.contains(&id)
+        {
+            let mut row = RichQuestLogEntry::new_supplied(id, quest_title(id as u32), complete);
+            row.map_id = Some(1436);
+            sim.quest_log_entries.entries.push(row);
+            sim.quest_log.push(id as u32);
+        }
+    }
+    supply_multi_quest_npc_detail(sim);
+}
+
+#[cfg(feature = "client-wowforever")]
+fn supply_multi_quest_npc_detail(sim: &mut crate::lua_api::SimState) {
+    use crate::c_api::quest_objectives::{QuestObjective, QuestObjectiveProgress};
+    sim.quest_log_entries
+        .quest_descriptions
+        .entry(80002)
+        .or_insert_with(|| "The quartermaster needs supplies for the forward camp.".into());
+    sim.quest_log_entries
+        .objective_progress
+        .entry(80002)
+        .or_insert_with(|| QuestObjectiveProgress {
+            objectives: vec![QuestObjective {
+                text: "Deliver supplies to the quartermaster".into(),
+                objective_type: "event".into(),
+                finished: false,
+                num_fulfilled: 0,
+                num_required: 1,
+                criteria_id: None,
+            }],
+            ..Default::default()
+        });
+}
+
 fn quest_row(quest_id: u32, is_complete: bool) -> GossipQuestRow {
     GossipQuestRow {
         quest_id,
@@ -435,6 +479,13 @@ fn seed_completed_quest_reward(entries: &mut [RichQuestLogEntry]) {
 }
 
 fn quest_title(quest_id: u32) -> String {
+    #[cfg(feature = "client-wowforever")]
+    match quest_id {
+        COMPLETED_REWARD_QUEST_ID => return "Defending the Gates".into(),
+        INCOMPLETE_ACTIVE_QUEST_ID => return DEFAULT_QUEST_TITLE.into(),
+        AVAILABLE_MULTI_QUEST_ID => return "Supply Run".into(),
+        _ => {}
+    }
     QUEST_LOG
         .iter()
         .find_map(|entry| match entry {

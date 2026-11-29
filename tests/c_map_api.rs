@@ -5,8 +5,14 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[path = "c_map_api/texture.rs"]
 mod texture;
 
+const DUN_MOROGH: i32 = if cfg!(feature = "client-wowforever") { 1426 } else { 1 };
+const DEFAULT_MAP: i32 = if cfg!(feature = "client-wowforever") { 1436 } else { 2248 };
+
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("Failed to create Lua environment")
+    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    env.exec(&format!("FIXTURE_DUN_MOROGH={DUN_MOROGH}; FIXTURE_DEFAULT_MAP={DEFAULT_MAP}"))
+        .unwrap();
+    env
 }
 
 fn ui_map_point_env() -> WowLuaEnv {
@@ -60,6 +66,11 @@ fn test_get_map_info_has_name_field() {
 #[test]
 fn test_get_map_info_has_shadowlands_compat_maps() {
     let env = env();
+    if cfg!(feature = "client-wowforever") {
+        let names: (String, String) = env.eval("return C_Map.GetMapInfo(2521).name, C_Map.GetMapInfo(2548).name").unwrap();
+        assert_eq!(names, ("Zephras Isle".into(), "Riverglades".into()));
+        return;
+    }
     let (exiles_reach, oribos): (String, String) = env
         .eval(
             r#"
@@ -75,6 +86,16 @@ fn test_get_map_info_has_shadowlands_compat_maps() {
 #[test]
 fn test_get_map_info_world_roots_have_correct_identity() {
     let env = env();
+    if cfg!(feature = "client-wowforever") {
+        let roots: (String, i32, i32, String, i32, i32) = env.eval(r#"
+            local azeroth = C_Map.GetMapInfo(947)
+            local eastern = C_Map.GetMapInfo(1415)
+            return azeroth.name, azeroth.mapType, azeroth.parentMapID,
+                   eastern.name, eastern.mapType, eastern.parentMapID
+        "#).unwrap();
+        assert_eq!(roots, ("Azeroth".into(), 1, 0, "Eastern Kingdoms".into(), 2, 947));
+        return;
+    }
     let roots: (String, i32, i32, String, i32, i32) = env
         .eval(
             r#"
@@ -175,7 +196,7 @@ fn test_get_best_map_for_unit() {
     let map_id: i32 = env
         .eval(r#"return C_Map.GetBestMapForUnit("player")"#)
         .unwrap();
-    assert_eq!(map_id, 2248, "Default map should be Isle of Dorn");
+    assert_eq!(map_id, DEFAULT_MAP, "Default scenario map");
 }
 
 #[test]
@@ -184,7 +205,7 @@ fn test_get_player_map_position() {
     let is_table: bool = env
         .eval(
             r#"
-        local pos = C_Map.GetPlayerMapPosition(1, "player")
+        local pos = C_Map.GetPlayerMapPosition(FIXTURE_DUN_MOROGH, "player")
         return type(pos) == "table" or type(pos) == "userdata"
     "#,
         )
@@ -196,7 +217,7 @@ fn test_get_player_map_position() {
 fn test_get_map_children_info() {
     let env = env();
     let is_table: bool = env
-        .eval("return type(C_Map.GetMapChildrenInfo(1)) == 'table'")
+        .eval("return type(C_Map.GetMapChildrenInfo(FIXTURE_DUN_MOROGH)) == 'table'")
         .unwrap();
     assert!(is_table);
 }
@@ -216,7 +237,7 @@ fn test_get_world_pos_from_map_pos_returns_instance_and_vector() {
         .eval(
             r#"
         local pos = { x = 0.5, y = 0.25, GetXY = function(self) return self.x, self.y end }
-        local instanceID, worldPos = C_Map.GetWorldPosFromMapPos(2248, pos)
+        local instanceID, worldPos = C_Map.GetWorldPosFromMapPos(FIXTURE_DEFAULT_MAP, pos)
         local x, y = worldPos:GetXY()
         return instanceID, x, y
     "#,
@@ -1511,6 +1532,19 @@ fn test_get_explored_area_ids() {
 #[test]
 fn test_get_explored_area_ids_follow_real_overlay_positions() {
     let env = env();
+    if cfg!(feature = "client-wowforever") {
+        env.exec(r#"
+            assert(C_Map.GetCurrentMapID()==1436)
+            local function at(x,y)
+                return C_MapExplorationInfo.GetExploredAreaIDsAtPosition(1436,{x=x/1002,y=y/668})
+            end
+            local left,right,gap=at(382.5,350),at(635,485),at(50,35)
+            assert(#left==1 and left[1]==219)
+            assert(#right==1 and right[1]==922)
+            assert(#gap==0)
+        "#).unwrap();
+        return;
+    }
     let (left_count, right_count, gap_count): (i32, i32, i32) = env
         .eval(
             r#"
@@ -1573,6 +1607,16 @@ fn test_get_explored_area_ids_follow_real_overlay_positions() {
 #[test]
 fn test_get_explored_area_ids_leave_one_current_map_sub_zone_unexplored() {
     let env = env();
+    if cfg!(feature = "client-wowforever") {
+        env.exec(r#"
+            local mapID=C_Map.GetCurrentMapID(); assert(mapID==1436)
+            local hidden=C_MapExplorationInfo.GetExploredAreaIDsAtPosition(mapID,{x=320/1002,y=575/668})
+            local nearby=C_MapExplorationInfo.GetExploredAreaIDsAtPosition(mapID,{x=470/1002,y=527/668})
+            assert(#hidden==0)
+            assert(#nearby==1 and nearby[1]==920)
+        "#).unwrap();
+        return;
+    }
     let (seeded_unexplored_count, nearby_count): (i32, i32) = env
         .eval(
             r#"
@@ -1621,6 +1665,25 @@ fn test_get_explored_map_textures() {
 #[test]
 fn test_get_explored_map_textures_return_real_irregular_overlays_for_current_map() {
     let env = env();
+    if cfg!(feature = "client-wowforever") {
+        env.exec(r#"
+            local mapID=C_Map.GetCurrentMapID(); assert(mapID==1436)
+            local overlays=C_MapExplorationInfo.GetExploredMapTextures(mapID)
+            assert(type(overlays)=='table' and #overlays==13)
+            local first, second, minX,maxX,minY,maxY=nil,nil,1002,0,668,0
+            for _,o in ipairs(overlays) do
+                assert(#o.fileDataIDs>0 and o.fileDataIDs[1]>0)
+                if o.fileDataIDs[1]==8067794 then first=o end
+                if o.fileDataIDs[1]==8067816 then second=o end
+                minX=math.min(minX,o.offsetX); maxX=math.max(maxX,o.offsetX+o.textureWidth)
+                minY=math.min(minY,o.offsetY); maxY=math.max(maxY,o.offsetY+o.textureHeight)
+            end
+            assert(first and #first.fileDataIDs==2 and first.fileDataIDs[2]==8067795 and first.textureWidth==320 and first.offsetX==204)
+            assert(second and #second.fileDataIDs==2 and second.fileDataIDs[2]==8067817 and second.textureWidth==288 and second.offsetX==523)
+            assert(minX==204 and maxX==811 and minY==0 and maxY==668)
+        "#).unwrap();
+        return;
+    }
     let matches_expected_overlay: bool = env
         .eval(
             r#"
@@ -1732,7 +1795,7 @@ fn test_get_taxi_nodes_for_map() {
 fn test_should_map_show_taxi_nodes() {
     let env = env();
     let val: bool = env
-        .eval("return C_TaxiMap.ShouldMapShowTaxiNodes(1)")
+        .eval("return C_TaxiMap.ShouldMapShowTaxiNodes(FIXTURE_DUN_MOROGH)")
         .unwrap();
     assert!(val);
 }
@@ -1743,8 +1806,8 @@ fn test_should_map_show_taxi_nodes_uses_map_type() {
     let env = env();
     let observed: (bool, bool, bool) = env
         .eval(
-            "return C_Map.GetMapInfo(1).mapType == Enum.UIMapType.Zone, \
-                    C_TaxiMap.ShouldMapShowTaxiNodes(1), \
+            "return C_Map.GetMapInfo(FIXTURE_DUN_MOROGH).mapType == Enum.UIMapType.Zone, \
+                    C_TaxiMap.ShouldMapShowTaxiNodes(FIXTURE_DUN_MOROGH), \
                     C_TaxiMap.ShouldMapShowTaxiNodes(9999)",
         )
         .unwrap();

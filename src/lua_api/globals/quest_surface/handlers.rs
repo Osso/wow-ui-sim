@@ -48,6 +48,20 @@ pub fn quest_exists(quest_id: i32) -> bool {
     find_quest_by_id(quest_id).is_some()
 }
 
+pub(super) fn has_quest_data(state: &LuaState, quest_id: i32) -> LuaResult<bool> {
+    if quest_exists(quest_id) || is_world_quest(quest_id) {
+        return Ok(true);
+    }
+    let sim = borrow_state(state)?;
+    let log = &sim.quest_log_entries;
+    Ok(log.quest_descriptions.contains_key(&quest_id)
+        || log
+            .entries
+            .iter()
+            .chain(log.map_tasks.iter().flatten())
+            .any(|row| row.quest_id == quest_id))
+}
+
 pub fn is_world_quest(quest_id: i32) -> bool {
     find_world_quest(quest_id).is_some()
 }
@@ -441,20 +455,33 @@ pub fn get_quest_ui_map_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+fn quest_title_for_id(state: &LuaState, quest_id: i32) -> LuaResult<Option<String>> {
+    let sim = borrow_state(state)?;
+    if let Some(entry) = sim
+        .quest_log_entries
+        .entries
+        .iter()
+        .find(|row| row.quest_id == quest_id)
+    {
+        return Ok(Some(entry.title.clone()));
+    }
+    Ok(match find_quest_by_id(quest_id) {
+        Some((_, QuestLogEntry::Quest { title, .. })) => Some((*title).to_owned()),
+        _ => None,
+    })
+}
+
 pub fn get_title_for_quest_id(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
-    let title = match find_quest_by_id(quest_id) {
-        Some((_, QuestLogEntry::Quest { title, .. })) => *title,
-        _ => "Quest",
-    };
-    let title_val = create_string(state, title);
+    let title = quest_title_for_id(state, quest_id)?.unwrap_or_else(|| "Quest".to_owned());
+    let title_val = create_string(state, &title);
     state.push(title_val);
     Ok(1)
 }
 
 pub fn get_quest_link(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
-    let Some((_, QuestLogEntry::Quest { title, .. })) = find_quest_by_id(quest_id) else {
+    let Some(title) = quest_title_for_id(state, quest_id)? else {
         return Ok(0);
     };
     let link = create_string(
@@ -720,7 +747,7 @@ pub fn get_selected_quest(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn request_load_quest_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
-    let success = quest_exists(quest_id) || is_world_quest(quest_id);
+    let success = has_quest_data(state, quest_id)?;
     fire_event_with_args(
         state,
         "QUEST_DATA_LOAD_RESULT",

@@ -169,8 +169,26 @@ end, "Collections")
 
 local RANDOM_ACHIEVEMENT_IDS = { 6, 7, 8, 9, 10, 11, 776 }
 
+local function getRandomAchievementIDs()
+    local _, _, _, interface = GetBuildInfo()
+    if interface ~= 16001 then return RANDOM_ACHIEVEMENT_IDS end
+    -- Camelot has its own achievement catalog and selected Legacy challenges.
+    local ids, seen = {}, {}
+    for _, category in ipairs(GetCategoryList()) do
+        for index = 1, GetCategoryNumAchievements(category) do
+            local id = GetAchievementInfo(category, index)
+            if id and not seen[id] then
+                seen[id] = true
+                ids[#ids + 1] = id
+            end
+        end
+    end
+    return ids
+end
+
 SimCommands:Register("Earn Random Achievement", "Earn a random seeded achievement", function()
-    local id = RANDOM_ACHIEVEMENT_IDS[math.random(#RANDOM_ACHIEVEMENT_IDS)]
+    local ids = getRandomAchievementIDs()
+    local id = #ids > 0 and ids[math.random(#ids)]
     if id then
         A_Admin.EarnAchievement(id)
     end

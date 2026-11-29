@@ -1,0 +1,13 @@
+{
+  "build": "1.60.1.70707",
+  "sources": {
+    "WorldMapOverlay.csv": {
+      "url": "https://wago.tools/db2/WorldMapOverlay/csv?build=1.60.1.70707",
+      "sha256": "d8c884864504ab54d7dc1e048fd4e49e41177bee5cce3d43d8ee3c339e284d85"
+    },
+    "WorldMapOverlayTile.csv": {
+      "url": "https://wago.tools/db2/WorldMapOverlayTile/csv?build=1.60.1.70707",
+      "sha256": "31d8b8c4cae7a1afd312f13a74ba75a461042e00b6e69e2b63809ce9809df02f"
+    }
+  }
+}

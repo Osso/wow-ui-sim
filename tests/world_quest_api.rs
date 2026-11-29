@@ -3,21 +3,26 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("Failed to create Lua environment")
+    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    #[cfg(feature = "client-wowforever")]
+    crate::quest_scenario::supply(&env);
+    let [first,second,third] = if cfg!(feature = "client-wowforever") { [1429,1426,1433] } else { [2025,2024,2023] };
+    env.exec(&format!("TEST_TASK_MAP_A={first}; TEST_TASK_MAP_B={second}; TEST_TASK_MAP_C={third}")).unwrap();
+    env
 }
 
 #[test]
 fn test_task_quest_get_quests_on_map_returns_seeded_data() {
     let env = env();
     let count: i32 = env
-        .eval("return #C_TaskQuest.GetQuestsOnMap(2025)")
+        .eval("return #C_TaskQuest.GetQuestsOnMap(TEST_TASK_MAP_A)")
         .unwrap();
-    assert_eq!(count, 2, "Thaldraszus (2025) should have 2 world quests");
+    assert_eq!(count, 2, "First supplied map should have 2 world quests");
 
     let count: i32 = env
-        .eval("return #C_TaskQuest.GetQuestsOnMap(2024)")
+        .eval("return #C_TaskQuest.GetQuestsOnMap(TEST_TASK_MAP_B)")
         .unwrap();
-    assert_eq!(count, 2, "Azure Span (2024) should have 2 world quests");
+    assert_eq!(count, 2, "Second supplied map should have 2 world quests");
 
     let count: i32 = env
         .eval("return #C_TaskQuest.GetQuestsOnMap(9999)")
@@ -29,12 +34,12 @@ fn test_task_quest_get_quests_on_map_returns_seeded_data() {
 fn test_task_quest_info_fields() {
     let env = env();
     let quest_id: i32 = env
-        .eval("return C_TaskQuest.GetQuestsOnMap(2025)[1].questID")
+        .eval("return C_TaskQuest.GetQuestsOnMap(TEST_TASK_MAP_A)[1].questID")
         .unwrap();
     assert_eq!(quest_id, 90001);
 
     let x: f64 = env
-        .eval("return C_TaskQuest.GetQuestsOnMap(2025)[1].x")
+        .eval("return C_TaskQuest.GetQuestsOnMap(TEST_TASK_MAP_A)[1].x")
         .unwrap();
     assert!((x - 0.52).abs() < 0.001, "x should be ~0.52, got {x}");
 }
@@ -52,7 +57,7 @@ fn test_task_quest_get_quest_info_by_id() {
 fn test_task_quest_get_quest_location() {
     let env = env();
     let (x, y): (f64, f64) = env
-        .eval("return C_TaskQuest.GetQuestLocation(90001, 2025)")
+        .eval("return C_TaskQuest.GetQuestLocation(90001, TEST_TASK_MAP_A)")
         .unwrap();
     assert!((x - 0.52).abs() < 0.001);
     assert!((y - 0.63).abs() < 0.001);
@@ -125,11 +130,11 @@ fn test_have_quest_data_returns_true_for_seeded() {
 fn test_get_quests_for_player_by_map_id_matches_get_quests_on_map() {
     let env = env();
     let on_map: i32 = env
-        .eval("return #C_TaskQuest.GetQuestsOnMap(2023)")
+        .eval("return #C_TaskQuest.GetQuestsOnMap(TEST_TASK_MAP_C)")
         .unwrap();
     let for_player: i32 = env
-        .eval("return #C_TaskQuest.GetQuestsForPlayerByMapID(2023)")
+        .eval("return #C_TaskQuest.GetQuestsForPlayerByMapID(TEST_TASK_MAP_C)")
         .unwrap();
     assert_eq!(on_map, for_player, "Both APIs should return same count");
-    assert_eq!(on_map, 2, "Ohn'ahran Plains should have 2 quests");
+    assert_eq!(on_map, 2, "Third supplied map should have 2 quests");
 }

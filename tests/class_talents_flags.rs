@@ -99,6 +99,17 @@ fn is_starter_build_active_reflects_talent_state_field() {
 #[test]
 fn has_unspent_hero_talent_points_defaults_to_remaining_points_for_active_subtree() {
     let env = env();
+    if cfg!(feature = "client-wowforever") {
+        // Camelot class trees contain no hero subtalent rows.
+        env.exec(r#"
+            for _, classID in ipairs({2,8}) do
+                A_Admin.SetPlayerClass(classID)
+                local canSpend, points=C_ClassTalents.HasUnspentHeroTalentPoints()
+                assert(canSpend==false and points==0)
+            end
+        "#).unwrap();
+        return;
+    }
     let (has_unspent, num_points): (bool, i32) = env
         .eval("return C_ClassTalents.HasUnspentHeroTalentPoints()")
         .unwrap();

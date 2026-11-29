@@ -300,19 +300,27 @@ mod tests {
 
     #[test]
     fn cursor_talent_icon_renders_in_overlay() {
-        const TALENT_DEFINITION_ID: u32 = 137759;
+        // Camelot 70707: Holy Power (134816) and Sanctified Light (134817).
+        let definition_ids: &[u32] = if cfg!(feature = "client-wowforever") {
+            &[134816, 134817]
+        } else {
+            &[137759]
+        };
         let mut app = build_test_app();
         app.mouse_position = Some(Point::new(48.0, 48.0));
-        app.env.borrow().state().borrow_mut().cursor_item =
-            Some(crate::lua_api::state::CursorInfo::Talent {
-                talent_id: TALENT_DEFINITION_ID,
-                pvp: false,
-            });
-
-        let overlay = app.build_overlay();
-        assert_eq!(overlay.texture_requests.len(), 2, "talent icon plus pointer");
-        assert_ne!(overlay.texture_requests[0].path, r"Interface\Cursor\Point");
-        assert_eq!(overlay.texture_requests[1].path, r"Interface\Cursor\Point");
+        let mut icons = Vec::new();
+        for &talent_id in definition_ids {
+            app.env.borrow().state().borrow_mut().cursor_item =
+                Some(crate::lua_api::state::CursorInfo::Talent { talent_id, pvp: false });
+            let overlay = app.build_overlay();
+            assert_eq!(overlay.texture_requests.len(), 2, "talent icon plus pointer");
+            assert_ne!(overlay.texture_requests[0].path, r"Interface\Cursor\Point");
+            assert_eq!(overlay.texture_requests[1].path, r"Interface\Cursor\Point");
+            icons.push(overlay.texture_requests[0].path.clone());
+        }
+        if cfg!(feature = "client-wowforever") {
+            assert_ne!(icons[0], icons[1]);
+        }
     }
 
     #[test]

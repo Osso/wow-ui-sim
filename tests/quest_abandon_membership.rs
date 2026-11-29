@@ -80,6 +80,8 @@ fn assert_active_and_watched(env: &WowLuaEnv, quest_id: u32) {
 #[test]
 fn abandon_removes_active_quest_and_watch_preserving_unrelated_membership_and_history() {
     let env = WowLuaEnv::new().expect("create isolated quest environment");
+    #[cfg(feature = "client-wowforever")]
+    crate::quest_scenario::supply(&env);
     {
         let state = env.state().borrow();
         assert!(!state.quest_log.contains(&SUPPLY_RUN));

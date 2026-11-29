@@ -119,6 +119,10 @@ pub struct QuestLogState {
     pub current_campaign_chapters: HashMap<i32, i32>,
     pub campaign_failures: HashMap<i32, crate::c_api::c_campaign_info::CampaignFailureReason>,
     pub entries: Vec<QuestLogEntry>,
+    /// Supplied catalog records for map tasks, including tasks outside the log.
+    pub(crate) map_tasks: Option<Vec<QuestLogEntry>>,
+    /// Supplied cache details independent of active log membership.
+    pub(crate) quest_descriptions: HashMap<i32, String>,
     pub portrait_givers: HashMap<i32, crate::c_api::c_quest_log::portrait::QuestLogPortrait>,
     /// Supplied quest-owned item IDs destroyed when abandoning the quest.
     pub abandon_items: HashMap<i32, Vec<u32>>,
@@ -374,7 +378,8 @@ fn seed_quest_defaults() -> QuestLogEntry {
 }
 
 impl QuestLogEntry {
-    pub(crate) fn new_supplied(quest_id: i32, title: String, is_complete: bool) -> Self {
+    /// Construct an ordinary host-supplied quest row.
+    pub fn new_supplied(quest_id: i32, title: String, is_complete: bool) -> Self {
         Self {
             quest_id,
             title,

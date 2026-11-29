@@ -40,7 +40,10 @@ fn assert_watch_projection(env: &WowLuaEnv, expected: &[i32]) {
 
 #[test]
 fn forever_quest_watch_defaults_exclude_static_only_80002() {
-    let env = WowLuaEnv::new().unwrap();
+    let shipped = WowLuaEnv::new().unwrap();
+    assert_watch_projection(&shipped, &[12,9]);
+    shipped.exec("assert(C_QuestLog.GetQuestDifficultyLevel(12)==12 and C_QuestLog.GetQuestDifficultyLevel(9)==15)").unwrap();
+    let env = crate::quest_scenario::new_env();
     assert_watch_projection(&env, &[80000, 80001]);
     env.exec(
         r##"
@@ -55,7 +58,7 @@ fn forever_quest_watch_defaults_exclude_static_only_80002() {
 
 #[test]
 fn forever_quest_watch_raw_callability_arity_and_index_conversion_preserved() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::quest_scenario::new_env();
     env.exec(
         r##"
         local count = rawget(C_QuestLog, "GetNumQuestWatches")
@@ -90,7 +93,7 @@ fn forever_quest_watch_raw_callability_arity_and_index_conversion_preserved() {
 
 #[test]
 fn forever_quest_watch_observes_live_rows_order_removal_and_world_classification() {
-    let env = WowLuaEnv::new().unwrap();
+    let env = crate::quest_scenario::new_env();
     assert_watch_projection(&env, &[80000, 80001]);
     {
         let mut state = env.state().borrow_mut();
@@ -194,7 +197,7 @@ fn forever_quest_watch_observes_live_rows_order_removal_and_world_classification
 
 #[test]
 fn forever_quest_watch_fresh_environments_do_not_share_projection_state() {
-    let mutated = WowLuaEnv::new().unwrap();
+    let mutated = crate::quest_scenario::new_env();
     {
         let mut state = mutated.state().borrow_mut();
         let mut only = state.quest_log_entries.entries[0].clone();
@@ -215,7 +218,7 @@ fn forever_quest_watch_fresh_environments_do_not_share_projection_state() {
         )
         .unwrap();
     assert_watch_projection(&mutated, &[456791]);
-    let fresh = WowLuaEnv::new().unwrap();
+    let fresh = crate::quest_scenario::new_env();
     assert_watch_projection(&fresh, &[80000, 80001]);
     fresh
         .exec(
