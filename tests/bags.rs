@@ -761,11 +761,14 @@ fn test_item_search_marks_container_buttons_by_item_name() {
 fn visible_new_bag_slots(env: &WowLuaEnv) -> String {
     env.eval(
         r#"
+        assert(ContainerFrame1:IsShown() and ContainerFrame1.refresh == nil, "bag refresh must finish")
         local slots = {}
         for _, button in ContainerFrame1:EnumerateValidItems() do
             if button.NewItemTexture:IsShown() then
                 slots[#slots + 1] = button:GetID()
-                assert(button.flashAnim:IsPlaying() or button.newitemglowAnim:IsPlaying())
+                assert(button.flashAnim:IsPlaying() and button.newitemglowAnim:IsPlaying())
+            else
+                assert(not button.flashAnim:IsPlaying() and not button.newitemglowAnim:IsPlaying())
             end
         end
         table.sort(slots)
@@ -784,7 +787,7 @@ fn original_bag_glow_tracks_arrivals_and_clears() {
     env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
     disable_combined_bags(&env);
-    env.exec("A_Admin.ClearBags(); A_Admin.AddBagItem(0, 1, 6948); A_Admin.AddBagItem(0, 2, 117); ToggleAllBags()").unwrap();
+    env.exec("A_Admin.ClearBags(); A_Admin.AddBagItem(0, 1, 6948); A_Admin.AddBagItem(0, 2, 159); ToggleAllBags()").unwrap();
     env.fire_event("BAG_NEW_ITEMS_UPDATED").unwrap();
     assert_eq!(visible_new_bag_slots(&env), "1,2");
     env.exec("assert(select('#', C_NewItems.RemoveNewItem(0, 1)) == 0)")
@@ -795,7 +798,7 @@ fn original_bag_glow_tracks_arrivals_and_clears() {
         .unwrap();
     env.fire_event("BAG_NEW_ITEMS_UPDATED").unwrap();
     assert_eq!(visible_new_bag_slots(&env), "");
-    env.exec("A_Admin.AddBagItem(0, 2, 117); C_Container.PickupContainerItem(0, 2)")
+    env.exec("A_Admin.AddBagItem(0, 2, 159); C_Container.PickupContainerItem(0, 2)")
         .unwrap();
     env.exec("assert(not C_NewItems.IsNewItem(0, 2)); C_Container.PickupContainerItem(0, 1); assert(C_NewItems.IsNewItem(0, 1))").unwrap();
     env.exec("A_Admin.RemoveBagItem(0, 1); assert(not C_NewItems.IsNewItem(0, 1))")
