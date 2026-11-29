@@ -426,6 +426,49 @@ fn character_panel_title_text_matches_player_name() {
 }
 
 #[test]
+fn mount_journal_visible_rows_project_catalog_metadata() {
+    let env = setup_full_env();
+    env.exec(r#"
+        SetCollectionsJournalShown(true, COLLECTIONS_JOURNAL_TAB_INDEX_MOUNTS)
+        local rows = {{'Brown Horse', 458, 132261}, {"Ashes of Al'ar", 40192, 132238}}
+        for _, row in ipairs(rows) do
+            MountJournal.searchBox:SetText(row[1])
+            local seen = 0
+            MountJournal.ScrollBox:ForEachFrame(function(button)
+                if button:IsShown() then
+                    assert(button.name:GetText() == row[1] and button.spellID == row[2])
+                    assert(button.icon:GetTexture() == row[3])
+                    seen = seen + 1
+                end
+            end)
+            assert(seen == 1, 'filtered list shows one catalog mount')
+        end
+    "#).expect("visible mount names and distinct icon projections");
+}
+
+#[test]
+fn spellbook_visible_items_use_distinct_catalog_icons() {
+    let env = setup_full_env();
+    open_spellbook(&env);
+    env.exec(r#"
+        local expected = {[35395] = {'Crusader Strike', 135891}, [19750] = {'Flash of Light', 135907}}
+        local seen = 0
+        for _, item in PlayerSpellsFrame.SpellBookFrame.PagedSpellsFrame:EnumerateFrames() do
+            if item:IsShown() and item.HasValidData and item:HasValidData() then
+                local row = expected[item.spellBookItemInfo.spellID]
+                if row then
+                    assert(item.Name:GetText() == row[1] and item.Button.Icon:GetTexture() == row[2])
+                    item:UpdateIcon()
+                    assert(item.Button.Icon:GetTexture() == row[2])
+                    seen = seen + 1
+                end
+            end
+        end
+        assert(seen == 2, 'both distinct catalog spells appear in original spellbook')
+    "#).expect("visible spellbook labels and texture projections");
+}
+
+#[test]
 fn spellbook_first_visible_item_icon_matches_spellbook_texture() {
     test_timeout! {
         let env = setup_full_env();
