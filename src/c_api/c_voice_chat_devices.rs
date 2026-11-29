@@ -3,10 +3,11 @@
 //! nilable `VoiceAudioDevice` table result. No device enumeration or transport.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::event::Event;
 use crate::lua_api::methods::{
-    borrow_state, create_string, create_table, table_set, table_set_num,
+    borrow_state, borrow_state_mut, create_string, create_table, table_set, table_set_num,
 };
-use crate::lua_bridge::table_set_rust_fn_static;
+use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -49,7 +50,12 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         namespace,
         "GetAvailableOutputDevices",
         output_devices,
-    )
+    )?;
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        table_set_rust_fn_static(state, namespace, "SetInputDevice", set_input_device)?;
+        table_set_rust_fn_static(state, namespace, "SetOutputDevice", set_output_device)?;
+    }
+    Ok(())
 }
 
 fn input_devices(state: &mut LuaState) -> LuaResult<u32> {
@@ -97,4 +103,44 @@ fn write_device(state: &mut LuaState, row: Val, device: &VoiceAudioDevice) {
     ] {
         table_set(state, row, field, Val::Bool(value));
     }
+}
+
+fn select_device(devices: &mut Option<Vec<VoiceAudioDevice>>, id: &str) -> bool {
+    let Some(devices) = devices else { return false };
+    if !devices
+        .iter()
+        .any(|device| device.device_id == id && !device.is_active)
+    {
+        return false;
+    }
+    for device in devices {
+        device.is_active = device.device_id == id;
+    }
+    true
+}
+
+fn set_input_device(state: &mut LuaState) -> LuaResult<u32> {
+    let id = String::from_stack(state, 1)?;
+    let mut sim = borrow_state_mut(state)?;
+    if select_device(&mut sim.voice_chat.input_devices, &id) {
+        sim.cvars.set("VoiceInputDevice", &id);
+        sim.events.push(Event {
+            name: "VOICE_CHAT_ACTIVE_INPUT_DEVICE_UPDATED".into(),
+            args: Vec::new(),
+        });
+    }
+    Ok(0)
+}
+
+fn set_output_device(state: &mut LuaState) -> LuaResult<u32> {
+    let id = String::from_stack(state, 1)?;
+    let mut sim = borrow_state_mut(state)?;
+    if select_device(&mut sim.voice_chat.output_devices, &id) {
+        sim.cvars.set("VoiceOutputDevice", &id);
+        sim.events.push(Event {
+            name: "VOICE_CHAT_ACTIVE_OUTPUT_DEVICE_UPDATED".into(),
+            args: Vec::new(),
+        });
+    }
+    Ok(0)
 }
