@@ -517,6 +517,8 @@ fn insert_profile_cvars(
         // is inferred from that consumer; reuse the modeled Retail/PTR scale,
         // not a proven native Forever default.
         ("userFontScaleGlue", "1.0"),
+        // PingSystem.lua registers a Number setting; All is the modeled default.
+        ("pingTarget", "0"),
     ] {
         let key = name.to_lowercase();
         original_names.insert(key.clone(), name.to_string());
