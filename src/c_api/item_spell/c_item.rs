@@ -178,6 +178,15 @@ fn register_c_item_data_request(state: &mut LuaState, table_ref: GcRef<Table>) -
             super::item_data_request::request_load_item_data_by_id,
         )?;
     }
+    if ACTIVE == ClientProfile::WowForever {
+        // Forever ItemDocumentation.lua:1700. INFERRED location-addressed data request.
+        return table_set_rust_fn_static(
+            state,
+            table_ref,
+            "RequestLoadItemData",
+            super::item_data_request::request_location_data,
+        );
+    }
     if ACTIVE != ClientProfile::Retail {
         return Ok(());
     }
@@ -345,7 +354,8 @@ fn register_c_item_metadata_queries(
             // Forever 70707 ItemDocumentation.lua:1398.
             #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             ("IsItemBindToAccount", c_item_is_item_bind_to_account),
-            #[cfg(feature = "client-retail")]
+            // Forever ItemDocumentation.lua:1414.
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             (
                 "IsItemBindToAccountUntilEquip",
                 c_item_is_item_bind_to_account_until_equip,
@@ -381,12 +391,7 @@ fn register_c_item_inventory_queries(
     if ACTIVE == ClientProfile::Retail {
         register_c_item_retail_inventory_queries(state, table_ref)?;
     } else if ACTIVE == ClientProfile::WowForever {
-        table_set_rust_fn_static(
-            state,
-            table_ref,
-            "DropItemOnUnit",
-            super::item_drop_on_unit::drop_item_on_unit,
-        )?;
+        register_forever_inventory_queries(state, table_ref)?;
     }
     register_c_item_general_inventory_queries(state, table_ref)
 }
@@ -421,10 +426,26 @@ fn register_c_item_guid_surface(state: &mut LuaState, table_ref: GcRef<Table>) -
             super::item_type::get_item_inventory_slot_key,
         )?;
     }
-    if ACTIVE == ClientProfile::Retail {
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         super::item_guid::register_lock_requests(state, table_ref)?;
     }
     Ok(())
+}
+
+/// INFERRED over the shared inventory and owned-item models. Forever 70707
+/// ItemDocumentation.lua:251,939,954,1566,1596,1627,1678,1740.
+fn register_forever_inventory_queries(
+    state: &mut LuaState,
+    table_ref: GcRef<Table>,
+) -> LuaResult<()> {
+    register_owned_item_queries(state, table_ref)?;
+    register_item_use_and_drop(state, table_ref)?;
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "IsItemKeystoneByID",
+        is_item_keystone_by_id,
+    )
 }
 
 fn register_c_item_retail_inventory_queries(
@@ -432,9 +453,9 @@ fn register_c_item_retail_inventory_queries(
     table_ref: GcRef<Table>,
 ) -> LuaResult<()> {
     register_c_item_retail_inventory_query_group_one(state, table_ref)?;
-    register_c_item_retail_inventory_query_group_two(state, table_ref)?;
+    register_owned_item_queries(state, table_ref)?;
     register_c_item_retail_inventory_query_group_three(state, table_ref)?;
-    register_c_item_retail_inventory_query_group_four(state, table_ref)
+    register_item_use_and_drop(state, table_ref)
 }
 
 /// Forever 70707 ItemDocumentation.lua:113, :387, :469, :515, :1353, :1642.
@@ -484,10 +505,7 @@ fn register_c_item_retail_inventory_query_group_one(
     )
 }
 
-fn register_c_item_retail_inventory_query_group_two(
-    state: &mut LuaState,
-    table_ref: GcRef<Table>,
-) -> LuaResult<()> {
+fn register_owned_item_queries(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
     register_c_item_methods(
         state,
         table_ref,
@@ -537,10 +555,7 @@ fn register_c_item_use_confirmations(
     )
 }
 
-fn register_c_item_retail_inventory_query_group_four(
-    state: &mut LuaState,
-    table_ref: GcRef<Table>,
-) -> LuaResult<()> {
+fn register_item_use_and_drop(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
         table_ref,
@@ -707,11 +722,20 @@ fn is_item_keystone_by_id(state: &mut LuaState) -> LuaResult<u32> {
         _ => None,
     }
     .ok_or_else(|| rilua::runtime_error("Usage: C_Item.IsItemKeystoneByID(itemInfo)"))?;
-    state.push(Val::Bool(item_id_is_keystone(id as u32)));
+    let keystone = {
+        let sim = borrow_state(state)?;
+        item_id_is_keystone(&sim, id as u32)
+    };
+    state.push(Val::Bool(keystone));
     Ok(1)
 }
 
-pub(crate) fn item_id_is_keystone(item_id: u32) -> bool {
+pub(crate) fn item_id_is_keystone(sim: &crate::lua_api::SimState, item_id: u32) -> bool {
+    if ACTIVE == ClientProfile::WowForever {
+        return sim
+            .item_info(item_id)
+            .is_some_and(|item| item.item_class == Some(5) && item.item_subclass == Some(1));
+    }
     let items = sim_data::item_categories::ITEMS;
     items
         .binary_search_by_key(&item_id, |entry| entry.0)
@@ -853,7 +877,7 @@ fn c_item_is_item_bind_to_account(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Intrinsic metadata, not a particular inventory instance's bound state.
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn c_item_is_item_bind_to_account_until_equip(state: &mut LuaState) -> LuaResult<u32> {
     const BIND_TO_ACCOUNT_UNTIL_EQUIPPED: u8 = 9;
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;

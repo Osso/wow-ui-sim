@@ -1,5 +1,5 @@
 //! WM48 GetItemSpecInfo: supplied and derived records, API-level boundaries.
-#![cfg(feature = "client-retail")]
+#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
 use wow_ui_sim::c_api::item_spell::item_spec::{ItemSpecRecord, level_band};
 use wow_ui_sim::lua_api::WowLuaEnv;

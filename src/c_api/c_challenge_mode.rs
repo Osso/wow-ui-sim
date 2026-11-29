@@ -356,7 +356,7 @@ fn clear_and_validate_cursor_keystone(
     if !keystone_context_available(&sim) || sim.item_info(item_id).is_none() {
         return Ok(false);
     }
-    let class_matches = item_id_is_keystone(item_id);
+    let class_matches = item_id_is_keystone(&sim, item_id);
     let map_matches = class_matches && keystone_matches_current_map(&sim, location, item_id);
     drop(sim);
     if map_matches {

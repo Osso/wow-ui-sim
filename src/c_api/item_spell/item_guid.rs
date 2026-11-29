@@ -28,8 +28,8 @@ pub(super) fn register_guid_queries(state: &mut LuaState, table: GcRef<Table>) -
     table_set_rust_fn_static(state, table, "IsItemGUIDInInventory", is_guid_in_inventory)
 }
 
-/// ItemDocumentation.lua:1621/:1631/:1683/:1693 (Retail). Only Retail models
-/// item locks (`cursor_model::modeled`), so only Retail publishes these.
+/// ItemDocumentation.lua:1621/:1631/:1683/:1693 (Retail), and
+/// :1658/:1668/:1720/:1730 (Forever 70707). INFERRED shared owned-item locks.
 pub(super) fn register_lock_requests(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, table, "LockItem", lock_item)?;
     table_set_rust_fn_static(state, table, "UnlockItem", unlock_item)?;

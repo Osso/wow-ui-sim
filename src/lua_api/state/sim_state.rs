@@ -1590,6 +1590,8 @@ pub struct SimState {
     pub item_children: HashMap<u32, Vec<crate::c_api::item_spell::item_child::ItemChildEquipment>>,
     /// Derived item-specialization record cache, keyed by item ID and player-level band.
     pub item_spec_records: HashMap<(u32, u8), crate::c_api::item_spell::item_spec::ItemSpecRecord>,
+    /// Supplied set-name rows for the Forever catalog.
+    pub item_set_names: HashMap<u32, String>,
     /// Supplied native spell-eligibility outcomes for an item and selected use spell.
     pub item_use_eligibility: HashMap<(u32, u32), bool>,
     /// Supplied alternate power bar identifier for item resource checks.

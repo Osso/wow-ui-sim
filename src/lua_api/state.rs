@@ -1263,6 +1263,7 @@ macro_rules! build_empty_sim_state {
             item_families: HashMap::new(),
             item_children: crate::c_api::item_spell::item_child::default_child_equipment(),
             item_spec_records: HashMap::new(),
+            item_set_names: HashMap::new(),
             item_use_eligibility: HashMap::new(),
             item_use_power_bar_id: None,
             pending_item_use: None,

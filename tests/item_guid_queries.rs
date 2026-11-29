@@ -4,7 +4,6 @@
 #![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
 use crate::common;
-use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const SETUP: &str = r#"
@@ -71,6 +70,16 @@ fn item_object_location_consumer_resolves_distinct_bag_guids() {
         );
         env.exec(ITEM_OBJECT_LOCATION)
             .expect("Item:GetItemLocation resolves both supplied GUIDs");
+        env.exec(r#"
+            for _, slot in ipairs({1, 2}) do
+                local item = Item:CreateFromBagAndSlot(0, slot)
+                assert(not item:IsItemLocked())
+                item:LockItem()
+                assert(item:IsItemLocked())
+                item:UnlockItem()
+                assert(not item:IsItemLocked())
+            end
+        "#).expect("original Item lock methods");
     });
 }
 
@@ -79,7 +88,49 @@ fn item_guid_queries_resolve_the_bag_slot_that_holds_the_item() {
     let env = WowLuaEnv::new().expect("Lua environment");
     env.exec(SETUP).expect("bag fixture");
     env.exec(GUID_QUERIES).expect("GUID queries");
-    if ACTIVE == ClientProfile::Retail {
-        env.exec(LOCK_REQUESTS).expect("lock requests");
+    env.exec(LOCK_REQUESTS).expect("lock requests");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_item_metadata_and_actions_read_owned_records() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(SETUP).unwrap();
+    env.state().borrow_mut().item_set_names = [(91, "Set Alpha".into()), (92, "Set Beta".into())].into();
+    env.exec(r#"
+        assert(C_Item.GetItemSetInfo(91) == 'Set Alpha')
+        assert(C_Item.GetItemSetInfo(92) == 'Set Beta')
+        assert(not C_Item.IsItemKeystoneByID(6948))
+        assert(C_Item.IsItemKeystoneByID(180653))
+        local itemEvents = {}
+        local observer = CreateFrame('Frame')
+        observer:RegisterEvent('ITEM_DATA_LOAD_RESULT')
+        observer:SetScript('OnEvent', function(_, _, id, success) itemEvents[id] = success end)
+        C_Item.RequestLoadItemData({bagID=0, slotIndex=1})
+        C_Item.RequestLoadItemData({bagID=0, slotIndex=2})
+        assert(itemEvents[6948] and itemEvents[159])
+        for _, item in ipairs({6948,159}) do
+            C_Item.PickupItem(item)
+            assert(select(2, GetCursorInfo()) == item)
+        end
+        ClearCursor()
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_item_equips_and_binding_follow_two_item_records() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec("A_Admin.ClearBags(); A_Admin.AddBagItem(0, 1, 7005, 1); A_Admin.AddBagItem(0, 2, 35, 1)").unwrap();
+    for (item_id, bonding, slot) in [(7005, 9, 1), (35, 0, 2)] {
+        let mut item = wow_ui_sim::items::get_item(item_id).unwrap().clone();
+        item.bonding = bonding;
+        env.state().borrow_mut().item_overrides.insert(item_id, item);
+        let bound: bool = env.eval(&format!("return C_Item.IsItemBindToAccountUntilEquip({item_id})")).unwrap();
+        assert_eq!(bound, bonding == 9);
+        env.exec(&format!("C_Item.EquipItemByName({item_id}, 16); assert(C_Item.IsLocked({{bagID=0, slotIndex={slot}}}))")).unwrap();
     }
+    let sim = env.state().borrow();
+    let requests: Vec<_> = sim.item_equip.requests.iter().map(|r| (r.item_id, r.destination)).collect();
+    assert_eq!(requests, [(7005, Some(16)), (35, Some(16))]);
 }

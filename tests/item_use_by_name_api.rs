@@ -1,5 +1,5 @@
 //! WM68 `C_Item.UseItemByName` search order and prompt selection.
-#![cfg(feature = "client-retail")]
+#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
 use wow_ui_sim::c_api::container_actions::ContainerUseRequest;
 use wow_ui_sim::c_api::item_spell::item_equip::{OwnedItemEquipInputs, UsePromptInputs};

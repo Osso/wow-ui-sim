@@ -41,6 +41,15 @@ pub(super) fn get_item_set_info(state: &mut LuaState) -> LuaResult<u32> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let set_id = parse_set_id(state, value)
         .ok_or_else(|| runtime_error("C_Item.GetItemSetInfo: expected setID"))?;
+    if ACTIVE == ClientProfile::WowForever {
+        let name = crate::lua_api::methods::borrow_state(state)?
+            .item_set_names
+            .get(&(set_id as u32))
+            .cloned();
+        let value = name.map_or(Val::Nil, |name| create_string(state, &name));
+        state.push(value);
+        return Ok(1);
+    }
     let name = u32::try_from(set_id).ok().and_then(|set_id| {
         ITEM_SET_NAMES
             .binary_search_by_key(&set_id, |entry| entry.0)
