@@ -40,16 +40,9 @@ pub fn consume_plural_escape(
     if chars.peek() != Some(&'4') {
         return false;
     }
-    let mut remaining = chars.clone();
-    remaining.next();
-    let mut forms = String::new();
-    loop {
-        match remaining.next() {
-            Some(';') => break,
-            Some('|') | None => return false,
-            Some(ch) => forms.push(ch),
-        }
-    }
+    let Some((forms, remaining)) = read_plural_forms(chars) else {
+        return false;
+    };
     let Some((singular, plural)) = forms.split_once(':') else {
         return false;
     };
@@ -62,6 +55,32 @@ pub fn consume_plural_escape(
     result.push_str(if number == 1.0 { singular } else { plural });
     *chars = remaining;
     true
+}
+
+// INFERRED: a terminal selector without a semicolon occurs in the pinned
+// WEEKLY_REWARDS_THRESHOLD_DUNGEONS and other localized strings. EOF is a
+// boundary only for a complete pair of forms; another escape is not EOF.
+fn read_plural_forms<'a>(
+    chars: &std::iter::Peekable<std::str::Chars<'a>>,
+) -> Option<(String, std::iter::Peekable<std::str::Chars<'a>>)> {
+    let mut remaining = chars.clone();
+    remaining.next();
+    let mut forms = String::new();
+    loop {
+        match remaining.next() {
+            Some(';') => break,
+            Some('|') => return None,
+            Some(ch) => forms.push(ch),
+            None => {
+                let (singular, plural) = forms.split_once(':')?;
+                if singular.is_empty() || plural.is_empty() || plural.contains(':') {
+                    return None;
+                }
+                break;
+            }
+        }
+    }
+    Some((forms, remaining))
 }
 
 /// Try to consume a WoW escape sequence after `|`. Returns true if consumed.
