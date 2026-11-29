@@ -54,7 +54,9 @@ fn can_eat(state: &mut LuaState) -> LuaResult<u32> {
 
 fn food_types(state: &mut LuaState) -> LuaResult<u32> {
     let food = borrow_state(state)?.pet.forever.food_types.clone();
-    let table = create_table_with_capacity(state, food.len(), 0);
+    let Val::Table(table) = create_table_with_capacity(state, food.len()) else {
+        unreachable!("table constructor")
+    };
     for (index, name) in food.iter().enumerate() {
         let name = create_string(state, name);
         table_set_num(state, table, (index + 1) as f64, name);
