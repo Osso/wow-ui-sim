@@ -517,6 +517,25 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     super::c_map_bounties::register_quest_queries(state)?;
     actions::register(state)?;
     let namespace = ensure_namespace(state, "C_QuestLog")?;
+    register_mainline_log_queries(state, namespace)?;
+    register_profile_log_queries(state, namespace)?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetQuestAdditionalHighlights",
+        additional_highlights,
+    )?;
+    #[cfg(feature = "client-wowforever")]
+    register_forever_queries(state)?;
+    if super::c_quest_log_watches::ENABLED {
+        super::c_quest_log_watches::register(state)?;
+    }
+    Ok(())
+}
+
+type LogNamespace = rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>;
+
+fn register_mainline_log_queries(state: &mut LuaState, namespace: LogNamespace) -> LuaResult<()> {
     // Retail and Forever QuestLogDocumentation.lua:46 declare this query.
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         table_set_rust_fn_static(state, namespace, "CanAbandonQuest", can_abandon_quest)?;
@@ -524,26 +543,27 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
         table_set_rust_fn_static(state, namespace, "GetZoneStoryInfo", get_zone_story_info)?;
     }
-    // Retail/PTR/Forever QuestLogDocumentation.lua declare these queries
-    // (IsUnitOnQuest :1033/:1066; UpdateCampaignHeaders :1269/:1302).
+    // Retail/PTR/Forever QuestLogDocumentation.lua: difficulty :380-392,
+    // IsUnitOnQuest :1033/:1066; UpdateCampaignHeaders :1269/:1302.
     if matches!(
         ACTIVE,
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
     ) {
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "UpdateCampaignHeaders",
-            update_campaign_headers,
-        )?;
-        table_set_rust_fn_static(state, namespace, "IsUnitOnQuest", is_unit_on_quest)?;
+        for (name, method) in [
+            (
+                "UpdateCampaignHeaders",
+                update_campaign_headers as rilua::RustFn,
+            ),
+            ("IsUnitOnQuest", is_unit_on_quest),
+            ("GetQuestDifficultyLevel", get_quest_difficulty_level),
+        ] {
+            table_set_rust_fn_static(state, namespace, name, method)?;
+        }
     }
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "GetQuestAdditionalHighlights",
-        additional_highlights,
-    )?;
+    Ok(())
+}
+
+fn register_profile_log_queries(state: &mut LuaState, namespace: LogNamespace) -> LuaResult<()> {
     // Forever's parser is native-backed; Retail/PTR parser parity remains unknown.
     #[cfg(any(
         feature = "client-retail",
@@ -558,23 +578,6 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         "QuestCanHaveWarModeBonus",
         quest_can_have_war_mode_bonus,
     )?;
-    // Retail/PTR/Forever QuestLogDocumentation.lua:380-392 declares this query.
-    if matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "GetQuestDifficultyLevel",
-            get_quest_difficulty_level,
-        )?;
-    }
-    #[cfg(feature = "client-wowforever")]
-    register_forever_queries(state)?;
-    if super::c_quest_log_watches::ENABLED {
-        super::c_quest_log_watches::register(state)?;
-    }
     Ok(())
 }
 

@@ -332,9 +332,7 @@ fn register_admin_inventory_items(builder: TableBuilder) -> LuaResult<TableBuild
     let builder = crate::c_api::c_major_factions::register_renown_admin(builder)?;
     let builder = crate::c_api::item_upgrade_eligibility::register_admin(builder)?;
     let builder = crate::c_api::reputation_admin::register_admin(builder)?;
-    let builder = crate::c_api::c_lfg_list_roles::register_admin(builder)?;
-    let builder = crate::c_api::c_lfg_list_members::register_admin(builder)?;
-    let builder = crate::c_api::c_lfg_list_policy::register_admin(builder)?;
+    let builder = register_admin_lfg_listing(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = super::admin_inventory_candidates::register(builder)?;
     let builder = builder
@@ -349,6 +347,12 @@ fn register_admin_inventory_items(builder: TableBuilder) -> LuaResult<TableBuild
     let builder = crate::c_api::equipment_set_locks::register_admin(builder)?;
     let builder = crate::c_api::item_overlay::register_admin(builder)?;
     crate::c_api::c_item_interaction::register_admin(builder)
+}
+
+fn register_admin_lfg_listing(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    let builder = crate::c_api::c_lfg_list_roles::register_admin(builder)?;
+    let builder = crate::c_api::c_lfg_list_members::register_admin(builder)?;
+    crate::c_api::c_lfg_list_policy::register_admin(builder)
 }
 
 fn register_admin_social_names(builder: TableBuilder) -> LuaResult<TableBuilder> {
