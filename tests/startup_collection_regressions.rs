@@ -482,8 +482,8 @@ assert(WardrobeCollectionFrame:IsVisible())
 assert(not WardrobeCollectionFrame.SetsTab.FlashFrame:IsShown())
 "#;
 
-prefork_full_ui_case! {
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+prefork_full_ui_case! {
 fn wardrobe_set_flash_tracks_latest_collected_source(env: &WowLuaEnv) {
     env.exec(LATEST_SET_FIXTURE).unwrap();
     for source in [8101, 8102] {
@@ -502,8 +502,19 @@ fn wardrobe_set_flash_tracks_latest_collected_source(env: &WowLuaEnv) {
 }
 }
 
-prefork_full_ui_case! {
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_wardrobe_set_flash_tracks_latest_collected_source() {
+    let env = WowLuaEnv::new().unwrap();
+    common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events(&env);
+    wardrobe_set_flash_tracks_latest_collected_source::run(&env);
+}
+
 #[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
 fn mount_journal_login_shows_rows_and_search_filters_them(env: &WowLuaEnv) {
     env.exec(r#"
         SetCollectionsJournalShown(true, COLLECTIONS_JOURNAL_TAB_INDEX_MOUNTS)
