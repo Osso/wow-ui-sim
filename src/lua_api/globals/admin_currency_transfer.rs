@@ -7,6 +7,20 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    let builder =
+        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+            builder
+                .set_function(
+                    "CompleteAccountCurrencyData",
+                    complete_account_currency_data,
+                )?
+                .set_function(
+                    "SetCurrencyTransferInProgress",
+                    set_currency_transfer_in_progress,
+                )?
+        } else {
+            builder
+        };
     builder
         .set_function(
             "SetAccountCharacterCurrencyData",
@@ -17,6 +31,24 @@ pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
             set_currency_transfer_enabled,
         )?
         .set_function("SetCurrencyTransferRules", set_currency_transfer_rules)
+}
+
+fn set_currency_transfer_in_progress(state: &mut LuaState) -> LuaResult<u32> {
+    let active = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?.currency_transfer_in_progress = active;
+    Ok(0)
+}
+
+fn complete_account_currency_data(state: &mut LuaState) -> LuaResult<u32> {
+    // Account sources are supplied separately through SetAccountCharacterCurrencyData.
+    // The base list already contains the simulator's catalog entries.
+    borrow_state_mut(state)?.currency_list.account_loading = false;
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+        state,
+        "ACCOUNT_CHARACTER_CURRENCY_DATA_RECEIVED",
+        &[],
+    )?;
+    Ok(0)
 }
 
 fn set_account_character_currency_data(state: &mut LuaState) -> LuaResult<u32> {

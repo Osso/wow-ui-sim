@@ -124,6 +124,81 @@ fn hidden_currency_transfer_input_waits_for_menu_visibility() {
     );
 }
 
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_currency_list_uses_original_character_panel() {
+    let env = load_full_game_ui();
+    env.exec(r#"
+        ToggleCharacter('TokenFrame')
+        assert(TokenFrame:IsShown())
+        assert(TokenFrame.DetailFrame and TokenFrame.ScrollBox:GetDataProvider():GetSize() > 0)
+        local C = C_CurrencyInfo
+        local initial = C.GetCurrencyListSize()
+        assert(C.GetCurrencyListInfo(1).isHeaderExpanded)
+        C.ExpandCurrencyList(1, false)
+        TokenFrame:Update()
+        assert(TokenFrame.ScrollBox:GetDataProvider():GetSize() < initial)
+        assert(not C.GetCurrencyListInfo(1).isHeaderExpanded)
+        C.ExpandCurrencyList(1, true)
+        TokenFrame:Update()
+        assert(TokenFrame.ScrollBox:GetDataProvider():GetSize() == initial)
+        local function find(id)
+            for i=1,C.GetCurrencyListSize() do
+                if C.GetCurrencyListInfo(i).currencyID == id then return i end
+            end
+        end
+        for _, id in ipairs({2245, 3089, 1792}) do C.SetCurrencyBackpackByID(id, false) end
+        for _, id in ipairs({1602, 2806}) do
+            local index = assert(find(id))
+            assert(TokenFrame:SetTokenWatched(index, true))
+            assert(C.GetBackpackCurrencyInfo(1).currencyTypesID == id)
+            C.SetCurrencyBackpackByID(id, false)
+            assert(C.GetBackpackCurrencyInfo(1) == nil)
+            TokenFrame.selectedID = index
+            TokenFrame.selectedToken = C.GetCurrencyListInfo(index).name
+            TokenFrame:Update()
+            TokenFrame.DetailFrame.InactiveCheckbox:Click()
+            assert(C.GetCurrencyListInfo(index).isTypeUnused)
+            TokenFrame.DetailFrame.InactiveCheckbox:Click()
+            assert(not C.GetCurrencyListInfo(index).isTypeUnused)
+        end
+    "#).expect("selected Camelot currency list, watch and checkbox behavior");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_currency_account_filters_and_transfer_state() {
+    let env = load_full_game_ui();
+    env.exec(r#"
+        local C = C_CurrencyInfo
+        A_Admin.SetAccountCurrencyTransferEnabled(true)
+        ToggleCharacter('TokenFrame')
+        C.SetCurrencyFilter(Enum.CurrencyFilterType.DiscoveredAndAllAccountTransferable)
+        assert(C.GetCurrencyFilter() == Enum.CurrencyFilterType.DiscoveredAndAllAccountTransferable)
+        assert(C.DoesCurrentFilterRequireAccountCurrencyData())
+        C.RequestCurrencyDataForAccountCharacters()
+        assert(not C.IsAccountCharacterCurrencyDataReady())
+        TokenFrame:Update()
+        A_Admin.SetAccountCharacterCurrencyData(1792, {{characterGUID='Player-2-00000002', characterName='Source', fullCharacterName='Source-Realm', quantity=100}})
+        A_Admin.CompleteAccountCurrencyData()
+        assert(C.IsAccountCharacterCurrencyDataReady())
+        assert(TokenFrame.ScrollBox:GetDataProvider():GetSize() > 0)
+        C.SetCurrencyFilter(Enum.CurrencyFilterType.DiscoveredOnly)
+        assert(not C.DoesCurrentFilterRequireAccountCurrencyData())
+        assert(C.GetCurrencyFilter() == Enum.CurrencyFilterType.DiscoveredOnly)
+        assert(C.IsAccountTransferableCurrency(1792))
+        assert(not C.IsAccountTransferableCurrency(999999))
+        A_Admin.SetCurrencyTransferRules(1792, {award_condition_met=true, quantity_cap_reached=false, weekly_cap_reached=false})
+        assert(C.CanTransferCurrency(1792))
+        A_Admin.SetCurrencyTransferInProgress(true)
+        assert(C.IsCurrencyTransferInProgress())
+        assert(not C.CanTransferCurrency(1792))
+        A_Admin.SetCurrencyTransferInProgress(false)
+        assert(not C.IsCurrencyTransferInProgress())
+        assert(C.CanTransferCurrency(1792))
+    "#).expect("original Camelot currency filter waits for supplied response and transfer state");
+}
+
 #[cfg(feature = "client-retail")]
 #[test]
 fn currency_transfer_menu_clamps_to_account_source_quantity_and_cost() {
