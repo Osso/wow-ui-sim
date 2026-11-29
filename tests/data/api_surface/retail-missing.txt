@@ -67,9 +67,6 @@ C_Bank.AutoDepositItemsIntoBank # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
 C_BattleNet.BNCheckBattleTagInviteToRecentAlly # not-yet
 C_BattleNet.GetGameAccountInfoByID # not-yet
-C_CampaignInfo.GetCampaignChapterInfo # not-yet
-C_CampaignInfo.GetCurrentChapterID # not-yet
-C_CampaignInfo.GetFailureReason # not-yet
 C_CatalogShop.BulkPurchaseProducts # not-yet
 C_CatalogShop.BulkRefundDecors # not-yet
 C_CatalogShop.FindBestCurrencyProductForNeededAmount # not-yet: temporary Lua workaround

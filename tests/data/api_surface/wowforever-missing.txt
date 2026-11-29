@@ -45,9 +45,6 @@ C_BlizzCon2026.GetExperience # not-yet
 C_BlizzCon2026.IsActive # not-yet
 C_BlizzCon2026.IsColdSwapFeatureEnabled # not-yet
 C_BlizzCon2026.SetExperience # not-yet
-C_CampaignInfo.GetCampaignChapterInfo # not-yet
-C_CampaignInfo.GetCurrentChapterID # not-yet
-C_CampaignInfo.GetFailureReason # not-yet
 C_CatalogShop.BulkPurchaseProducts # not-yet
 C_CatalogShop.BulkRefundDecors # not-yet
 C_CatalogShop.FindBestCurrencyProductForNeededAmount # not-yet: temporary Lua workaround
