@@ -1,3 +1,7 @@
+## [2026-11-29] investigation | Bag title occlusion and Edit Mode grid
+
+[Rendering pipeline](systems/rendering-pipeline.md#deferred-text-and-nested-wrappers) records group-level sorting and the intentional translucent dialog.
+
 ## [2026-11-28] investigation | Equal-level region ordering
 
 [Rendering pipeline](systems/rendering-pipeline.md#deferred-text-and-nested-wrappers) records the Professions book marble/parent parchment ordering defect and the shared-group region order (native R14, relayed in R88h78).

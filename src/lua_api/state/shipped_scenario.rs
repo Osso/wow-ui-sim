@@ -454,26 +454,11 @@ fn scenario_mail(
 fn seed_featured_catalog_product(
     catalog: &mut crate::c_api::c_catalog_shop_products::CatalogShopProducts,
 ) -> i32 {
-    use crate::c_api::c_catalog_shop_products::{
-        CatalogShopProductDisplayInfo, CatalogShopProductInfo,
-    };
+    use crate::c_api::c_catalog_shop_products::CatalogShopProductDisplayInfo;
     const PRODUCT_ID: i32 = 2003;
-    catalog.products.insert(
-        PRODUCT_ID,
-        CatalogShopProductInfo {
-            catalog_shop_product_id: f64::from(PRODUCT_ID),
-            name: "Apprentice Rider Bundle".into(),
-            r#type: Some("Bundle".into()),
-            description: "A seeded store product used for simulator storefront coverage.".into(),
-            icon_texture: "Interface\\Icons\\Ability_Mount_RidingHorse".into(),
-            price: "10".into(),
-            original_price: "10".into(),
-            background_texture: "shop-bg-map-blue".into(),
-            is_bundle: true,
-            sub_items_loaded: true,
-            ..Default::default()
-        },
-    );
+    catalog
+        .products
+        .insert(PRODUCT_ID, featured_product_info(PRODUCT_ID));
     let display = CatalogShopProductDisplayInfo {
         default_preview_model_scene_id: 1.0,
         default_card_model_scene_id: 1.0,
@@ -483,4 +468,22 @@ fn seed_featured_catalog_product(
     };
     catalog.displays.insert(PRODUCT_ID, display);
     PRODUCT_ID
+}
+
+#[cfg(feature = "client-retail")]
+fn featured_product_info(id: i32) -> crate::c_api::c_catalog_shop_products::CatalogShopProductInfo {
+    use crate::c_api::c_catalog_shop_products::CatalogShopProductInfo;
+    CatalogShopProductInfo {
+        catalog_shop_product_id: f64::from(id),
+        name: "Apprentice Rider Bundle".into(),
+        r#type: Some("Bundle".into()),
+        description: "A seeded store product used for simulator storefront coverage.".into(),
+        icon_texture: "Interface\\Icons\\Ability_Mount_RidingHorse".into(),
+        price: "10".into(),
+        original_price: "10".into(),
+        background_texture: "shop-bg-map-blue".into(),
+        is_bundle: true,
+        sub_items_loaded: true,
+        ..Default::default()
+    }
 }

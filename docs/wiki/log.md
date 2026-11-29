@@ -1,3 +1,7 @@
+## [2026-11-29] investigation | Bag title occlusion and Edit Mode grid
+
+Updated [the rendering pipeline](systems/rendering-pipeline.md#deferred-text-and-nested-wrappers) with isolated bag-title/NineSlice captures and the original Edit Mode translucent border.
+
 ## [2026-11-28] investigation | Equal-level region ordering
 
 Updated [the rendering pipeline](systems/rendering-pipeline.md#deferred-text-and-nested-wrappers) with the Professions parchment overlap and shared render-group ordering. The DFS order remains available to splice repairs; render buckets interleave ordinary region slots at equal owner strata and level. Native provenance: R14 Q1–Q5, R88h78.

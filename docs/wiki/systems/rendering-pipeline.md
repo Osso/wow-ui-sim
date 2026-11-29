@@ -48,8 +48,8 @@ All RGBA tiers back a 4096×4096 `Rgba8UnormSrgb` texture with per-cell CPU-gene
 `SimState::build_strata_buckets()` builds one bucket per frame strata. Ordinary
 content is ordered by raw `frame_level`; `raise_order` is only a tie-breaker for
 siblings at the same raw level. Explicit `Raise()` and `Lower()` therefore do not
-cross raw frame levels. Ordinary regions in a shared render group interleave at
-equal owner strata and level by draw layer and effective sublevel. The final
+cross raw frame levels. Ordinary regions in a shared render group sort by owner strata and level,
+then draw layer and effective sublevel. The final
 order keeps the existing DFS frame slots and equal-key tie order. See
 [ordering](../../rendering-pipeline.md#sorting-logic-srclua_apistate_renderrs).
 
@@ -77,6 +77,15 @@ ordering keys including frame level, draw layer and effective sublevel.
 not captured. `state_render_order.rs` preserves separate nested group scopes and
 existing tooltip/EditBox emitter placement. `strata_tree_buckets` keeps the
 contiguous DFS order for repair; the emitted bucket is derived from it.
+
+**VERIFIED (2026-11-29, audit d8889a86db):** the fourth separate bag had a
+missing title when its NineSlice was drawn. Filtering the title alone and
+hiding that NineSlice both restored text. Sorting lower-level region slots
+only against other regions at the same level can move a bag header past its
+higher-level title in the shared container group. The group pass now compares
+owner strata and level before layer. Edit Mode intentionally uses a translucent
+black dialog background (alpha 0.8); grid visibility through it is not proof
+that its background lines paint above the controls.
 
 Regression coverage in `state_render_buckets_tests.rs` exercises higher-level
 opaque covers, parent text, same-level hoisting, and button labels. The
