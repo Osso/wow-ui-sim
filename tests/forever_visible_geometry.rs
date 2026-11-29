@@ -91,6 +91,9 @@ fn bag_slot_rects(env: &WowLuaEnv) -> Vec<ScreenRect> {
                 assert(C_Container.GetContainerNumSlots({bag}) == 16)
                 local item = ContainerFrameUtil_GetItemButtonAndContainer({bag}, {slot})
                 assert(item and item:IsVisible(), 'bag {bag} slot {slot}')
+                if {slot} == 1 or {slot} == 16 then
+                    assert(not item:HasItem())
+                end
                 return item:GetScaledRect()
             "#
                 ))
@@ -103,13 +106,7 @@ fn bag_slot_rects(env: &WowLuaEnv) -> Vec<ScreenRect> {
     rects
 }
 
-#[test]
-fn equipped_bag_grids_draw_first_and_last_slots_in_every_bag() {
-    let env = panel_env();
-    env.exec("SetCVar('combinedBags','0'); ToggleAllBags()")
-        .unwrap();
-    let rects = bag_slot_rects(&env);
-    let empty = render_panel(&env, "ContainerFrameContainer");
+fn populate_bag_slots(env: &WowLuaEnv) {
     env.exec(
         r#"
         for bag=1,4 do
@@ -121,6 +118,34 @@ fn equipped_bag_grids_draw_first_and_last_slots_in_every_bag() {
     "#,
     )
     .unwrap();
+    // The original BagUpdaterFrame applies dirty bag updates on OnUpdate.
+    env.fire_on_update(1.0 / 60.0).unwrap();
+    env.exec(
+        r#"
+        for bag=1,4 do
+            for _,slot in ipairs({1,16}) do
+                local expectedID = slot == 1 and 6948 or 117
+                local expectedIcon = slot == 1 and 134414 or 134400
+                local info = C_Container.GetContainerItemInfo(bag, slot)
+                local item = ContainerFrameUtil_GetItemButtonAndContainer(bag, slot)
+                assert(info.itemID == expectedID and info.iconFileID == expectedIcon)
+                assert(item:HasItem() and item.icon:GetTexture() == expectedIcon)
+                assert(item.icon:IsVisible())
+            end
+        end
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn equipped_bag_grids_draw_first_and_last_slots_in_every_bag() {
+    let env = panel_env();
+    env.exec("SetCVar('combinedBags','0'); ToggleAllBags()")
+        .unwrap();
+    let rects = bag_slot_rects(&env);
+    let empty = render_panel(&env, "ContainerFrameContainer");
+    populate_bag_slots(&env);
     let filled = render_panel(&env, "ContainerFrameContainer");
     for rect in rects {
         assert!(
