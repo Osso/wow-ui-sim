@@ -5,6 +5,50 @@ use std::process::Command;
 #[path = "common/bounded_process.rs"]
 mod bounded_process;
 
+const VISIBLE_STATS: &str = r#"
+ToggleCharacter("PaperDollFrame")
+local pane = CharacterFrame:GetStatsPane()
+assert(pane:IsVisible(), "character stats pane is not visible")
+local box = pane.ScrollBox
+box:FullUpdate(true)
+local view = box:GetView()
+print("STATS", pane:GetSize(), box:GetSize(), box:GetVisibleExtent(), view:GetExtent(), box:GetDataProviderSize(), #box:GetFrames())
+for i, data in ipairs(pane.elementData) do
+    if i <= 6 then print("ELEMENT", i, data.name, view:GetElementExtent(i), view:CalculateFrameExtent(i, data)) end
+end
+local labels = {}
+box:ForEachFrame(function(row, data)
+    if not data.isHeader and row:IsVisible() then
+        local label, value = row.Label:GetText(), row.Value:GetText()
+        print("ROW", label, value)
+        assert(label and label ~= "" and value and value ~= "")
+        labels[label] = true
+    end
+end)
+local count = 0
+for _ in pairs(labels) do count = count + 1 end
+assert(count >= 2, "expected at least two visible stat rows with distinct labels, got " .. count)
+print("VISIBLE_STATS_DONE")
+"#;
+
+#[test]
+fn character_panel_allocates_visible_stat_rows() {
+    let root = tempfile::tempdir().unwrap();
+    let output = bounded_process::output(
+        90,
+        Command::new(env!("CARGO_BIN_EXE_wow-sim"))
+            .arg("--session-wtf-path")
+            .arg(root.path())
+            .args(["--no-addons", "--no-saved-vars", "--exec-lua", VISIBLE_STATS, "lua-errors"]),
+    )
+    .unwrap();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{stdout}\n{stderr}");
+    assert!(stdout.contains("VISIBLE_STATS_DONE"), "{stdout}\n{stderr}");
+    assert!(stdout.trim_end().ends_with("[]"), "{stdout}\n{stderr}");
+}
+
 #[test]
 fn character_panel_movement_speed_survives_open_close_and_updates() {
     let root = tempfile::tempdir().unwrap();
