@@ -308,6 +308,7 @@ macro_rules! build_empty_sim_state {
             pending_scroll_range_updates: HashSet::new(),
             visible_on_update_cache: $runtime.visible_on_update_cache,
             strata_buckets: $runtime.strata_buckets,
+            strata_tree_buckets: None,
             active_toplevel_show_orders: HashMap::new(),
             next_toplevel_show_order: 0,
             pending_hit_grid_changes: $collections.pending_hit_grid_changes,

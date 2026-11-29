@@ -74,6 +74,37 @@ fn same_level_parent_and_child_regions_sort_by_layer_then_sublevel() {
 }
 
 #[test]
+fn equal_level_regions_share_order_across_ordinary_roots() {
+    use crate::widget::DrawLayer;
+    let mut state = equal_level_regions();
+    state.widgets.register(test_frame(7, WidgetType::Frame, None, true));
+    register_child(&mut state, 8, WidgetType::Texture, 7, true);
+    register_child(&mut state, 9, WidgetType::FontString, 7, true);
+    let texture = state.widgets.get_mut(8).unwrap();
+    texture.draw_layer = DrawLayer::Background;
+    texture.draw_sub_layer = -7;
+    let bucket = medium_bucket(&mut state);
+    let regions: Vec<_> = bucket.into_iter().filter(|id| ![1, 2, 7].contains(id)).collect();
+    assert_eq!(regions, vec![8, 4, 3, 6, 9, 5]);
+}
+
+#[test]
+fn equal_level_regions_do_not_interleave_across_nested_render_groups() {
+    for group in ["top-level", "flattened", "clipped", "scroll-child"] {
+        let mut state = equal_level_regions();
+        let child = state.widgets.get_mut(2).unwrap();
+        match group {
+            "top-level" => child.toplevel = true,
+            "flattened" => child.flattens_render_layers = true,
+            "clipped" => child.clips_children = true,
+            "scroll-child" => state.widgets.get_mut(1).unwrap().scroll_child_id = Some(2),
+            _ => unreachable!(),
+        }
+        assert_eq!(texture_order(&medium_bucket(&mut state)), vec![3, 5, 4, 6], "{group}");
+    }
+}
+
+#[test]
 fn equal_level_region_visibility_repair_matches_full_rebuild() {
     let mut state = equal_level_regions();
     let initial = medium_bucket(&mut state);

@@ -41,10 +41,20 @@ pub(super) fn splice_strata_bucket_repair(
     bucket: &mut Vec<u64>,
     repair_plan: StrataBucketRepairPlan,
 ) -> bool {
-    let Some(start) = bucket.iter().position(|&id| id == repair_plan.repair_root) else {
+    let Some(start) = bucket
+        .iter()
+        .position(|id| repair_plan.subtree_ids.contains(id))
+    else {
         return false;
     };
     let end = same_strata_subtree_segment_end(bucket, start, &repair_plan.subtree_ids);
+    if !bucket[start..end].contains(&repair_plan.repair_root)
+        || bucket[end..]
+            .iter()
+            .any(|id| repair_plan.subtree_ids.contains(id))
+    {
+        return false;
+    }
     bucket.splice(start..end, repair_plan.replacement_segment);
     true
 }

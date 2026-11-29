@@ -342,13 +342,19 @@ After normal per-strata emission, IDs belonging to a top-level frame are grouped
 
 This boundary comes from the controlled retail 12.1.0.69587 capture at physical 1440-pixel display height, not a 768-unit logical canvas: case 1 is blue and cases 2–5 red in created, hide/show, and Raise phases (`/tmp/pi-native-control-pixels.json`). Raw raised values are transition observations, not global z-index values.
 
-Within ordinary content, the effective order remains:
+Within ordinary content, DFS determines frame slots and same-key ties. The final
+bucket interleaves ordinary region slots in each render group at equal owner
+strata and level by draw layer and effective sublevel (FontString: +8). Nested
+render groups (top-level, flattened, clipped, and scroll-child frames) isolate
+this order. EditBox and GameTooltip subtrees retain their special emitter order.
+The cached DFS buckets remain available for contiguous subtree repairs; the same
+region-order pass derives the render and hit-test buckets after every repair.
 
-1. Frame strata
-2. Raw frame level
-3. `raise_order` for same-raw-level ties
-4. Draw layer for regions (frames render before regions)
-5. Widget ID
+**VERIFIED (prior native evidence R14, relayed in R88h78):** ordinary render commands
+in a shared group sort by priority, strata, raised value, level, layer and effective
+sublevel. Native fully equal-key order is not established. The simulator preserves
+its existing DFS ties and frame-slot ordering; it does not implement a new global
+frame-level sort.
 
 ---
 

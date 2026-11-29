@@ -48,9 +48,10 @@ All RGBA tiers back a 4096×4096 `Rgba8UnormSrgb` texture with per-cell CPU-gene
 `SimState::build_strata_buckets()` builds one bucket per frame strata. Ordinary
 content is ordered by raw `frame_level`; `raise_order` is only a tie-breaker for
 siblings at the same raw level. Explicit `Raise()` and `Lower()` therefore do not
-cross raw frame levels. Regions remain grouped with their owning frame and then
-use draw-layer order (`BACKGROUND < BORDER < ARTWORK < OVERLAY < HIGHLIGHT`)
-within that frame's render group.
+cross raw frame levels. Ordinary regions in a shared render group interleave at
+equal owner strata and level by draw layer and effective sublevel. The final
+order keeps the existing DFS frame slots and equal-key tie order. See
+[ordering](../../rendering-pipeline.md#sorting-logic-srclua_apistate_renderrs).
 
 Top-level panels use a separate monotonic active show-order sequence. Showing a `toplevel="true"` frame assigns the next sequence value; hiding removes its active entry, and showing it again assigns a newer value. Every ID below a top-level owner is grouped with that owner even when the owner is unraised and intermediate parents use other strata. Each owner's IDs emit as one contiguous segment at its owner strata, with the owner first. Therefore a `HIGH` child remains behind an independent `MEDIUM` panel when its top-level owner is `LOW`, while independent `HIGH`, `DIALOG`, plain `TOOLTIP`, and actual `GameTooltip` remain above `MEDIUM`. Top-level visibility changes invalidate the bucket for a full regroup; ordinary child shows can use incremental repair. `UIParent` and `WorldFrame` are strata-root boundaries.
 
@@ -66,6 +67,16 @@ level. Hoisting regions out of regionless Frame/ScrollFrame wrappers is confined
 to same-level subtrees. Otherwise lower-level text can be emitted after an opaque
 modal. Within a hoisted subtree, nested wrapper regions are suppressed exactly
 once; Button/EditBox regions remain owned by those widgets.
+
+The Retail Professions book inherited `InsetFrameTemplate` at its parent's level.
+DFS placed its BACKGROUND -5 marble after the parent BACKGROUND 0 pages. The
+region-order pass fixes that precedence without changing page geometry. **VERIFIED
+(native R14 Q1–Q5, relayed in R88h78):** ordinary commands in one group share
+ordering keys including frame level, draw layer and effective sublevel.
+**INFERRED:** the original book uses these shared keys; native page pixels were
+not captured. `state_render_order.rs` preserves separate nested group scopes and
+existing tooltip/EditBox emitter placement. `strata_tree_buckets` keeps the
+contiguous DFS order for repair; the emitted bucket is derived from it.
 
 Regression coverage in `state_render_buckets_tests.rs` exercises higher-level
 opaque covers, parent text, same-level hoisting, and button labels. The
