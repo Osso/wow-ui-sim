@@ -373,19 +373,23 @@ fn paperdoll_helpers_disable_ap_to_sp_on_intellect_spec() {
     {
         let mut st = env.state().borrow_mut();
         st.player.class_index = 2; // Paladin
-        st.player.active_spec_index = 1; // Holy (Intellect)
+        st.player.active_spec_index = 1; // Holy on Retail; class-only Paladin on Forever.
     }
-    let (str_ap, int_ap, ap_to_sp, sp_to_ap): (f64, f64, bool, bool) = env
-        .eval(
-            r#"
-            return GetAttackPowerForStat(1, 200),
-                   GetAttackPowerForStat(4, 200),
-                   HasAPEffectsSpellPower(),
-                   HasSPEffectsAttackPower()
-            "#,
-        )
-        .unwrap();
-    assert_eq!(str_ap, 0.0);
+    let (spec_id, primary_stat): (i32, i32) = env.eval(r#"
+        local id, _, _, _, _, stat = C_SpecializationInfo.GetSpecializationInfo(1)
+        return id, stat
+    "#).unwrap();
+    let (expected_id, expected_stat, expected_str_ap) = if cfg!(feature = "client-wowforever") {
+        (1486, 0, 400.0) // Camelot: two melee AP per Strength, no spec primary stat.
+    } else {
+        (65, 4, 0.0) // Holy: Intellect primary, no Strength contribution.
+    };
+    assert_eq!((spec_id, primary_stat), (expected_id, expected_stat));
+    let (str_ap, int_ap, ap_to_sp, sp_to_ap): (f64, f64, bool, bool) = env.eval(r#"
+        return GetAttackPowerForStat(1, 200), GetAttackPowerForStat(4, 200),
+               HasAPEffectsSpellPower(), HasSPEffectsAttackPower()
+    "#).unwrap();
+    assert_eq!(str_ap, expected_str_ap);
     assert_eq!(int_ap, 0.0);
     assert!(!ap_to_sp);
     assert!(!sp_to_ap);
