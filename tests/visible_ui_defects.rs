@@ -1,0 +1,302 @@
+#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+
+use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+fn supply_friends(env: &WowLuaEnv) {
+    let project: i32 = env.eval("return WOW_PROJECT_ID").unwrap();
+    let mut sim = env.state().borrow_mut();
+    let online = &mut sim.bnet_friends[0];
+    online.account_name = "OnlineProbe".into();
+    online.battle_tag = "OnlineProbe#1234".into();
+    online.game_accounts[0].wow_project_id = project;
+    online.game_accounts[0].area_name = "Ironforge".into();
+    online.game_accounts[0].rich_presence = "Ironforge".into();
+    let offline = &mut sim.bnet_friends[1];
+    offline.account_name = "OfflineProbe".into();
+    offline.battle_tag = "OfflineProbe#5678".into();
+    offline.game_accounts.clear();
+    offline.last_online_time = 0;
+}
+
+#[test]
+fn friends_rows_show_online_and_offline_accounts() {
+    let env = WowLuaEnv::new().unwrap();
+    crate::common::load_game_startup_inventory(&env);
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
+    supply_friends(&env);
+    env.exec(r#"
+        A_Admin.SetPlayerBattleNetInfo('LocalProbe#1234',42,nil,nil,nil,nil,nil,true,true)
+        A_Admin.FireEvent('BN_CONNECTED')
+        A_Admin.FireEvent('FRIENDLIST_UPDATE')
+        ToggleFriendsFrame()
+        for _, allowed in ipairs({false,true}) do
+            A_Admin.SetCanFormCrossFactionParties(allowed)
+            FriendsFrame_GetInviteRestriction(1)
+        end
+        local online, offline
+        for _, button in ipairs({FriendsListFrame.ScrollBox.ScrollTarget:GetChildren()}) do
+            if button.name and button:IsVisible() then
+                local text = button.name:GetText() or ''
+                if text:find('OnlineProbe',1,true) then online=button end
+                if text:find('OfflineProbe',1,true) then offline=button end
+            end
+        end
+        assert(online and online.info:GetText():find('Ironforge',1,true), 'online friend row and location')
+        assert(offline and offline.info:GetText()==FRIENDS_LIST_OFFLINE, 'offline friend row and status')
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn pet_journal_card_displays_species_type() {
+    with_blizzard_addon_startup_shape(&["Blizzard_Collections"], &[], |env, _| {
+        {
+            let mut sim = env.state().borrow_mut();
+            sim.world.pets[0].pet_type = 9;
+            sim.world.pets[2].pet_type = 7;
+        }
+        env.exec(r#"
+            ToggleCollectionsJournal(2)
+            for _, case in ipairs({{1, 'Mechanical'}, {3, 'Beast'}}) do
+                local petID = C_PetJournal.GetPetInfoByIndex(case[1])
+                PetJournal_SelectPet(PetJournal, petID)
+                assert(PetJournalPetCard:IsVisible())
+                assert(PetJournalPetCard.TypeInfo.type:GetText()==case[2], case[2]..' pet type expected')
+            end
+        "#).unwrap();
+    });
+}
+
+#[test]
+fn paper_doll_parry_uses_supplied_percentages() {
+    #[cfg(feature = "client-wowforever")]
+    {
+        let env = crate::common::forever_game_env();
+        assert_parry_rows(&env);
+    }
+    #[cfg(feature = "client-retail")]
+    with_blizzard_addon_startup_shape(&["Blizzard_UIPanels_Game"], &[], |env, _| {
+        assert_parry_rows(env);
+    });
+}
+
+fn assert_parry_rows(env: &WowLuaEnv) {
+    env.exec("ToggleCharacter('PaperDollFrame')").unwrap();
+    for chance in [12.0, 27.0] {
+        env.state().borrow_mut().player.stats.parry_chance = chance;
+        #[cfg(feature = "client-retail")]
+        let display: String = env
+            .eval(
+                r#"
+            local row = CharacterStatsPane.statsFramePool:Acquire()
+            PaperDollFrame_SetParry(row, 'player')
+            assert(row:IsVisible() and row.Label:GetText():find(STAT_PARRY, 1, true))
+            return row.Value:GetText()
+        "#,
+            )
+            .unwrap();
+        #[cfg(feature = "client-wowforever")]
+        let display = forever_parry_row(env);
+        let expected = if cfg!(feature = "client-wowforever") {
+            format!("{chance:.1}%")
+        } else {
+            format!("{chance:.0}%")
+        };
+        assert_eq!(display, expected);
+    }
+}
+
+// Camelot's original provider calculates against a hidden pool; its visible row
+// uses CharacterStatFrameScrollBoxBaseElementMixin:Init. Exercise the real label
+// template and data provider independently of the virtual scrollbox allocation.
+#[cfg(feature = "client-wowforever")]
+fn forever_parry_row(env: &WowLuaEnv) -> String {
+    env.eval(r#"
+        local pane = CharacterFrame:GetStatsPane()
+        pane:UpdateStats()
+        local data = pane.ScrollBox:GetDataProvider():FindElementDataByPredicate(function(e) return e.name == 'PARRY' end)
+        assert(data and pane:IsVisible())
+        local row = CreateFrame('Frame', nil, pane, 'CharacterStatFrameScrollBoxLabelElementTemplate')
+        row:SetPoint('TOP')
+        row:Init(data)
+        assert(row:IsVisible() and row.Label:GetText():find(STAT_PARRY, 1, true))
+        local display = row.Value:GetText()
+        row:Hide()
+        return display
+    "#).unwrap()
+}
+
+fn supply_heirloom_specializations(env: &WowLuaEnv) {
+    use wow_ui_sim::c_api::item_spell::item_spec::{ItemSpecRecord, level_band};
+    let mut sim = env.state().borrow_mut();
+    let band = level_band(sim.player.level);
+    let warrior = sim.world.heirlooms[0].clone();
+    let mut mage = sim.world.heirlooms[4].clone();
+    let mut warrior = warrior;
+    warrior.name = "Warrior heirloom".into();
+    mage.name = "Mage heirloom".into();
+    for (id, spec) in [(warrior.item_id, 71), (mage.item_id, 62)] {
+        sim.item_spec_records.insert(
+            (id, band),
+            ItemSpecRecord {
+                no_traits_and_specializations: false,
+                no_stat_traits: false,
+                reject_unmatched: true,
+                item_flag_27: false,
+                specialization_ids: vec![spec],
+            },
+        );
+    }
+    sim.world.heirlooms = vec![warrior, mage];
+}
+
+#[test]
+fn heirloom_class_filter_selects_visible_items() {
+    with_blizzard_addon_startup_shape(&["Blizzard_Collections"], &[], |env, _| {
+        supply_heirloom_specializations(env);
+        env.exec(
+            r#"
+            ToggleCollectionsJournal(COLLECTIONS_JOURNAL_TAB_INDEX_HEIRLOOMS)
+            for _, case in ipairs({{1, 'Warrior heirloom'}, {8, 'Mage heirloom'}}) do
+                HeirloomsJournal:SetClassAndSpecFilters(case[1], 0)
+                local names = {}
+                for _, row in ipairs(HeirloomsJournal.heirloomEntryFrames) do
+                    if row:IsVisible() then names[#names+1] = row.name:GetText() end
+                end
+                assert(#names==1 and names[1]==case[2], 'wrong visible heirloom class rows')
+            end
+        "#,
+        )
+        .unwrap();
+    });
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn heirloom_default_catalog_filters_real_weapon_and_armor_rows() {
+    with_blizzard_addon_startup_shape(&["Blizzard_Collections"], &[], |env, _| {
+        env.exec(r#"
+            ToggleCollectionsJournal(COLLECTIONS_JOURNAL_TAB_INDEX_HEIRLOOMS)
+            for _, case in ipairs({{2,'Polished Helm of Valor','Balanced Heartseeker'}, {4,'Balanced Heartseeker','Polished Helm of Valor'}}) do
+                HeirloomsJournal:SetClassAndSpecFilters(case[1], 0)
+                local names = {}
+                for _, row in ipairs(HeirloomsJournal.heirloomEntryFrames) do
+                    if row:IsVisible() then names[row.name:GetText()] = true end
+                end
+                assert(names[case[2]], 'missing eligible heirloom '..case[2])
+                assert(not names[case[3]], 'ineligible heirloom '..case[3])
+            end
+        "#).unwrap();
+    });
+}
+
+#[cfg(feature = "client-retail")]
+fn supply_dungeon_reward(env: &WowLuaEnv, reward_id: u32, quantity: i32) {
+    use wow_ui_sim::lua_api::state::{LfgTooltipReward, LfgTooltipRewardGroup};
+    let mut sim = env.state().borrow_mut();
+    let dungeon = sim
+        .lfd_dungeons
+        .iter()
+        .find(|row| row.dungeon_id == 1203)
+        .unwrap();
+    let group = LfgTooltipRewardGroup {
+        dungeon_id: 1203,
+        dungeon_type_id: dungeon.type_id,
+        rewards: vec![LfgTooltipReward {
+            reward_id,
+            quantity,
+            is_currency: false,
+        }],
+        ..Default::default()
+    };
+    sim.lfg_tooltip_reward_groups = vec![group];
+    sim.lfg_tooltip_rewards_ready = true;
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn dungeon_finder_displays_replaced_reward_items() {
+    with_blizzard_addon_startup_shape(&["Blizzard_GroupFinder"], &[], |env, _| {
+        env.exec("PVEFrame_ToggleFrame()").unwrap();
+        for (item, count, name) in [(6948, 2, "Hearthstone"), (2852, 3, "Copper Chain Pants")] {
+            supply_dungeon_reward(env, item, count);
+            env.exec("LFDQueueFrame_SetType(1203)").unwrap();
+            let (visible, label, quantity): (bool, String, String) = env.eval(r#"
+                local row = LFDQueueFrameRandomScrollFrameChildFrameItem1
+                return row:IsVisible(), LFDQueueFrameRandomScrollFrameChildFrameItem1Name:GetText(), row.Count:GetText()
+            "#).unwrap();
+            assert!(visible);
+            assert_eq!(label, name);
+            assert_eq!(quantity, count.to_string());
+        }
+    });
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn achievement_summary_orders_and_dates_player_completions() {
+    use wow_ui_sim::c_api::c_calendar::CivilDateTime;
+    with_blizzard_addon_startup_shape(&["Blizzard_AchievementUI"], &[], |env, _| {
+        env.exec(
+            r#"
+            ToggleAchievementFrame(false)
+            AchievementFrameSummary_Update()
+            local buttons = AchievementFrameSummaryAchievements.buttons
+            assert(buttons[2].Label:GetText() == '50 Quests Completed')
+            assert(buttons[3].Label:GetText() == 'Professional Journeyman')
+            assert(buttons[2].DateCompleted:GetText()=='')
+            assert(AchievementFrameSummaryCategoriesCategory1.Label:GetText()=='Characters')
+            assert(AchievementFrameSummaryCategoriesCategory4.Label:GetText()=='Delves')
+        "#,
+        )
+        .unwrap();
+        for (id, month, day) in [(6, 3, 7), (776, 5, 19)] {
+            env.state().borrow_mut().calendar_now = CivilDateTime {
+                year: 2026,
+                month,
+                day,
+                hour: 12,
+                minute: 0,
+            };
+            env.exec(&format!("A_Admin.SetAchievementEarned({id}, true)"))
+                .unwrap();
+        }
+        env.exec(
+            r#"
+            AchievementFrameSummary_Update()
+            local buttons = AchievementFrameSummaryAchievements.buttons
+            assert(buttons[1]:IsVisible() and buttons[1].Label:GetText()=='Explore Elwynn Forest')
+            assert(buttons[1].DateCompleted:GetText()==FormatShortDate(19,5,2026))
+            assert(buttons[2]:IsVisible() and buttons[2].Label:GetText()=='Level 10')
+            assert(buttons[2].DateCompleted:GetText()==FormatShortDate(7,3,2026))
+            assert(buttons[3].DateCompleted:GetText()=='')
+        "#,
+        )
+        .unwrap();
+    });
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn challenges_tab_uses_season_not_running_instance() {
+    with_blizzard_addon_startup_shape(&["Blizzard_GroupFinder"], &[], |env, _| {
+        env.exec("A_Admin.SetPlayerLevel(GetMaxLevelForPlayerExpansion())")
+            .unwrap();
+        for available in [false, true] {
+            {
+                let mut sim = env.state().borrow_mut();
+                sim.mythic_plus.season_active = available;
+                sim.mythic_plus.is_active = !available;
+            }
+            env.exec("PVEFrame_ToggleFrame()").unwrap();
+            let (visible, enabled): (bool, bool) = env
+                .eval("return PVEFrame.tab3:IsVisible(), PVEFrame.tab3:IsEnabled()")
+                .unwrap();
+            assert!(visible);
+            assert_eq!(enabled, available);
+            env.exec("PVEFrame_ToggleFrame()").unwrap();
+        }
+    });
+}

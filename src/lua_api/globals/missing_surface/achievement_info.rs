@@ -36,10 +36,6 @@ use std::collections::HashSet;
 
 const DEFAULT_PORTRAIT_PATH: &str = "Interface\\Icons\\Achievement_Character_Default";
 
-const COMPLETION_MONTH: f64 = 1.0;
-const COMPLETION_DAY: f64 = 15.0;
-const COMPLETION_YEAR: f64 = 2025.0;
-
 pub(super) fn register_achievement_info_surface(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_AchievementInfo")?;
     table_set_rust_fn_static(
@@ -148,9 +144,9 @@ fn get_achievement_info_global(state: &mut LuaState) -> LuaResult<u32> {
         state.push(name);
         state.push(Val::Num(0.0));
         state.push(Val::Bool(false));
-        state.push(Val::Num(0.0));
-        state.push(Val::Num(0.0));
-        state.push(Val::Num(0.0));
+        state.push(Val::Nil);
+        state.push(Val::Nil);
+        state.push(Val::Nil);
         state.push(empty.clone());
         state.push(Val::Num(category.flags as f64));
         state.push(Val::Num(0.0));
@@ -185,7 +181,14 @@ fn get_category_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(category) = find_category(category_id) else {
         return Ok(0);
     };
-    let name = create_string(state, category.name);
+    #[cfg(feature = "client-retail")]
+    let category_name = sim_data_profile::achievement_summary_retail::ROOT_CATEGORY_NAMES
+        .iter()
+        .find(|(id, _)| *id == category_id)
+        .map_or(category.name, |(_, name)| *name);
+    #[cfg(not(feature = "client-retail"))]
+    let category_name = category.name;
+    let name = create_string(state, category_name);
     state.push(name);
     state.push(Val::Num(category.parent_id as f64));
     state.push(Val::Num(category.flags as f64));
@@ -283,16 +286,34 @@ fn get_next_achievement(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_latest_completed_achievements(state: &mut LuaState) -> LuaResult<u32> {
-    let _guild_view = bool::from_stack(state, 1).unwrap_or(false);
-    let mut earned_ids = {
+    let guild_view = bool::from_stack(state, 1).unwrap_or(false);
+    let earned_ids = {
         let sim = borrow_state(state)?;
-        sim.world
+        let mut rows: Vec<_> = sim
+            .world
             .earned_achievements
             .iter()
             .copied()
-            .collect::<Vec<_>>()
+            .filter(|id| {
+                sim.achievements
+                    .get(id)
+                    .is_some_and(|info| info.is_guild == guild_view)
+            })
+            .filter_map(|id| {
+                sim.world
+                    .achievement_completion_dates
+                    .get(&id)
+                    .map(|date| (id, *date))
+            })
+            .collect();
+        rows.sort_by_key(|(id, date)| {
+            (
+                std::cmp::Reverse((date.year, date.month, date.day, date.hour, date.minute)),
+                *id,
+            )
+        });
+        rows.into_iter().map(|(id, _)| id).collect::<Vec<_>>()
     };
-    earned_ids.sort_unstable();
     let count = earned_ids.len() as u32;
 
     for achievement_id in &earned_ids {
@@ -661,9 +682,15 @@ fn push_achievement_info_for_id(state: &mut LuaState, achievement_id: i32) -> Lu
                 reward_item_id: None,
             });
         let completed = sim.world.earned_achievements.contains(&achievement_id);
-        (info, completed)
+        let date = sim
+            .world
+            .achievement_completion_dates
+            .get(&achievement_id)
+            .copied()
+            .filter(|_| completed);
+        (info, completed, date)
     };
-    push_achievement_multiret(state, &row.0, row.1);
+    push_achievement_multiret(state, &row.0, row.1, row.2);
     Ok(15)
 }
 
@@ -737,7 +764,12 @@ fn push_criterion_multiret(
     Ok(())
 }
 
-fn push_achievement_multiret(state: &mut LuaState, info: &AchievementInfo, completed: bool) {
+fn push_achievement_multiret(
+    state: &mut LuaState,
+    info: &AchievementInfo,
+    completed: bool,
+    date: Option<crate::c_api::c_calendar::CivilDateTime>,
+) {
     let name = create_string(state, &info.name);
     let description = create_string(state, &info.description);
     let reward_text = create_string(state, &info.reward_text);
@@ -747,7 +779,7 @@ fn push_achievement_multiret(state: &mut LuaState, info: &AchievementInfo, compl
     state.push(name);
     state.push(Val::Num(info.points as f64));
     state.push(Val::Bool(completed));
-    push_completion_date(state, completed);
+    push_completion_date(state, date);
     state.push(description);
     state.push(Val::Num(info.flags as f64));
     state.push(Val::Num(info.icon as f64));
@@ -758,13 +790,15 @@ fn push_achievement_multiret(state: &mut LuaState, info: &AchievementInfo, compl
     state.push(Val::Bool(info.is_statistic));
 }
 
-fn push_completion_date(state: &mut LuaState, completed: bool) {
-    let (month, day, year) = if completed {
-        (COMPLETION_MONTH, COMPLETION_DAY, COMPLETION_YEAR)
-    } else {
-        (0.0, 0.0, 0.0)
-    };
-    state.push(Val::Num(month));
-    state.push(Val::Num(day));
-    state.push(Val::Num(year));
+fn push_completion_date(
+    state: &mut LuaState,
+    date: Option<crate::c_api::c_calendar::CivilDateTime>,
+) {
+    for value in date
+        .map(|date| [i32::from(date.month), i32::from(date.day), date.year])
+        .map(|values| values.map(|value| Val::Num(f64::from(value))))
+        .unwrap_or([Val::Nil, Val::Nil, Val::Nil])
+    {
+        state.push(value);
+    }
 }

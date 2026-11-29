@@ -78,7 +78,7 @@ fn heirloom_defaults_populated() {
         11,
         "should have 11 default heirlooms"
     );
-    assert_eq!(world.heirlooms[0].name, "Burnished Helm of Might");
+    assert_eq!(world.heirlooms[0].name, "Polished Helm of Valor");
     assert_eq!(world.heirlooms[0].equip_loc, "INVTYPE_HEAD");
 
     let ids: HashSet<u32> = world.heirlooms.iter().map(|h| h.item_id).collect();

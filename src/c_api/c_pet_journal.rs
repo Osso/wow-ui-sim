@@ -180,7 +180,7 @@ fn encode_species_fields(state: &mut LuaState, info: Val, pet: &PetData) {
         ("displayID", f64::from(pet.species_id)),
         ("creatureID", f64::from(pet.species_id)),
         ("icon", f64::from(pet.icon)),
-        ("petType", f64::from(pet.pet_type)),
+        ("petType", f64::from(pet.pet_type_index())),
     ] {
         table_set(state, info, field, Val::Num(value));
     }

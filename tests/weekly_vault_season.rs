@@ -5,7 +5,8 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn vault_period_tiers_examples_and_encounters_follow_season_catalog() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(VAULT_PERIOD_TIERS_EXAMPLES_AND_ENCOUNTERS_FOLLOW_SEASON_CATALOG_LUA).unwrap();
+    env.exec(VAULT_PERIOD_TIERS_EXAMPLES_AND_ENCOUNTERS_FOLLOW_SEASON_CATALOG_LUA)
+        .unwrap();
 }
 
 #[test]
@@ -14,7 +15,10 @@ fn original_weekly_reward_util_uses_run_counts_and_panel_uses_vault_access() {
     let ui = crate::common::blizzard_ui_dir();
     for addon in ["Blizzard_WeeklyRewardsUtil", "Blizzard_WeeklyRewards"] {
         let toc = wow_ui_sim::loader::find_toc_file(&ui.join(addon)).unwrap();
-        if !env.eval::<bool>(&format!("return C_AddOns.IsAddOnLoaded('{addon}')")).unwrap() {
+        if !env
+            .eval::<bool>(&format!("return C_AddOns.IsAddOnLoaded('{addon}')"))
+            .unwrap()
+        {
             wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).unwrap();
         }
     }
@@ -39,7 +43,8 @@ fn original_weekly_reward_util_uses_run_counts_and_panel_uses_vault_access() {
 #[test]
 fn weekly_reward_hyperlinks_share_cached_reward_identity_and_readiness() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         local first = 'item:1728:0:0:0:0:0:0:0:0:0:0:0:1:591:0:0:0:0::0'
         local second = '|cnIQ1:|Hitem:127830:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0:0::0|h[Reward]|h|r'
         A_Admin.SetWeeklyRewardEntry(102, first)
@@ -51,7 +56,9 @@ fn weekly_reward_hyperlinks_share_cached_reward_identity_and_readiness() {
         A_Admin.ClearWeeklyRewards()
         assert(C_WeeklyRewards.GetItemHyperlink(102) == nil)
         assert(C_WeeklyRewards.GetItemHyperlink('0x0020000000000000') == nil)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 const VAULT_PERIOD_TIERS_EXAMPLES_AND_ENCOUNTERS_FOLLOW_SEASON_CATALOG_LUA: &str = r#"
@@ -89,3 +96,30 @@ const VAULT_PERIOD_TIERS_EXAMPLES_AND_ENCOUNTERS_FOLLOW_SEASON_CATALOG_LUA: &str
         assert(vault.GetDifficultyIDForActivityTier(101) == nil)
         assert(vault.GetActivityEncounterInfo(3,2) == nil)
     "#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn weekly_rewards_original_tutorial_handles_supplied_activity_rewards() {
+    use wow_ui_sim::lua_api::state::GreatVaultActivityReward;
+    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
+        &["Blizzard_WeeklyRewards"],
+        &[],
+        |env, _| {
+            env.exec("A_Admin.SetVaultActivity(Enum.WeeklyRewardChestThresholdType.Activities, 1, 1, 1, 2)").unwrap();
+            let item_type: i32 = env.eval("return Enum.CachedRewardType.Item").unwrap();
+            for (item, quantity) in [(6948, 2), (2852, 3)] {
+                env.state().borrow_mut().world.great_vault_activities[0].rewards =
+                    vec![GreatVaultActivityReward {
+                        reward_type: item_type,
+                        id: item,
+                        quantity,
+                        item_db_id: None,
+                    }];
+                env.exec("WeeklyRewardsFrame:TryDisplayingClassSetTutorial()")
+                    .unwrap();
+                let (actual_item, actual_quantity): (i32,i32) = env.eval("local reward=C_WeeklyRewards.GetActivities()[1].rewards[1]; return reward.id,reward.quantity").unwrap();
+                assert_eq!((actual_item, actual_quantity), (item, quantity));
+            }
+        },
+    );
+}

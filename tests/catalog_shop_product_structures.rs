@@ -25,19 +25,22 @@ fn product_record() -> CatalogShopProductInfo {
         species_id: 114.25,
         transmog_set_id: 115.25,
         item_modified_appearance_id: 116.25,
-        sub_items: vec![CatalogShopSubItemInfo {
-        name: "fixture://name".into(),
-        item_id: 101.25,
-        item_appearance_id: 102.25,
-        inv_type: "fixture://invType".into(),
-        quality: 3,
-    }, CatalogShopSubItemInfo {
-        name: "fixture://name".into(),
-        item_id: 101.25,
-        item_appearance_id: 102.25,
-        inv_type: "fixture://invType".into(),
-        quality: 3,
-    }],
+        sub_items: vec![
+            CatalogShopSubItemInfo {
+                name: "fixture://name".into(),
+                item_id: 101.25,
+                item_appearance_id: 102.25,
+                inv_type: "fixture://invType".into(),
+                quality: 3,
+            },
+            CatalogShopSubItemInfo {
+                name: "fixture://name".into(),
+                item_id: 101.25,
+                item_appearance_id: 102.25,
+                inv_type: "fixture://invType".into(),
+                quality: 3,
+            },
+        ],
         sub_items_loaded: false,
         background_texture: "fixture://backgroundTexture".into(),
         foreground_texture: Some("fixture://foregroundTexture".into()),
@@ -46,18 +49,23 @@ fn product_record() -> CatalogShopProductInfo {
         wide_card_bg_texture: Some("fixture://wideCardBGTexture".into()),
         wide_card_fg_texture: Some("fixture://wideCardFGTexture".into()),
         preview_icon_texture: Some("fixture://previewIconTexture".into()),
-        optional_wide_card_background_texture: Some("fixture://optionalWideCardBackgroundTexture".into()),
+        optional_wide_card_background_texture: Some(
+            "fixture://optionalWideCardBackgroundTexture".into(),
+        ),
         is_bundle: true,
         bundle_children_size: 128.25,
         license_term_type: 129.25,
         license_term_duration: 130.25,
-        virtual_currencies: vec![CatalogShopVirtualCurrency {
-        amount: 100.25,
-        currency_code: "fixture://currencyCode".into(),
-    }, CatalogShopVirtualCurrency {
-        amount: 100.25,
-        currency_code: "fixture://currencyCode".into(),
-    }],
+        virtual_currencies: vec![
+            CatalogShopVirtualCurrency {
+                amount: 100.25,
+                currency_code: "fixture://currencyCode".into(),
+            },
+            CatalogShopVirtualCurrency {
+                amount: 100.25,
+                currency_code: "fixture://currencyCode".into(),
+            },
+        ],
         is_hidden: false,
         is_mystery: true,
         has_pending_orders: false,
@@ -66,8 +74,13 @@ fn product_record() -> CatalogShopProductInfo {
         should_show_original_price: true,
         wide_card_bg_override_product_url: Some("fixture://wideCardBGOverrideProductURL".into()),
         preview_bg_override_product_url: Some("fixture://previewBGOverrideProductURL".into()),
-        preview_small_bg_override_product_url: Some("fixture://previewSmallBGOverrideProductURL".into()),
-        decor_quantity: Some(DecorQuantity { placed_quantity: 3.0, stored_quantity: 7.0 }),
+        preview_small_bg_override_product_url: Some(
+            "fixture://previewSmallBGOverrideProductURL".into(),
+        ),
+        decor_quantity: Some(DecorQuantity {
+            placed_quantity: 3.0,
+            stored_quantity: 7.0,
+        }),
         is_vc_product: false,
         contains_housing_item: true,
         deferred_game_time_days: 144.25,
@@ -115,8 +128,16 @@ fn display_record() -> CatalogShopProductDisplayInfo {
 
 fn fixture_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
-    env.state().borrow_mut().catalog_shop_products.products.insert(81001, product_record());
-    env.state().borrow_mut().catalog_shop_products.displays.insert(81001, display_record());
+    env.state()
+        .borrow_mut()
+        .catalog_shop_products
+        .products
+        .insert(81001, product_record());
+    env.state()
+        .borrow_mut()
+        .catalog_shop_products
+        .displays
+        .insert(81001, display_record());
     env
 }
 
@@ -163,7 +184,8 @@ fn catalog_shop_section_ids_follow_host_inputs() {
         }
     }
     env.exec(EXACT).unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         SectionIDs = C_CatalogShop.GetSectionIDsForCategory(101)
         exact(SectionIDs, {2, 8})
         exact(C_CatalogShop.GetSectionIDsForCategory(102), {3})
@@ -173,17 +195,22 @@ fn catalog_shop_section_ids_follow_host_inputs() {
         SectionIDs[1] = 99
         exact(C_CatalogShop.GetSectionIDsForCategory(101), {2, 8})
         assert(next(C_CatalogShop.GetSectionIDsForCategory(103)) == nil)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     env.state()
         .borrow_mut()
         .catalog_shop_products
         .sections
         .remove(&(101, 2));
-    env.exec(r#"
+    env.exec(
+        r#"
         exact(C_CatalogShop.GetSectionIDsForCategory(101), {8})
         exact(SectionIDs, {99, 8})
         assert(not pcall(C_CatalogShop.GetCategorySectionInfo, 101, 2))
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -191,15 +218,33 @@ fn catalog_shop_patch_12_0_1_bundle_section_snapshots() {
     let env = fixture_env();
     {
         let mut state = env.state().borrow_mut();
-        state.catalog_shop_products.bundle_children.insert(81001, vec![
-            CatalogShopBundleChildInfo { child_product_id: 81002.0, display_order: 7.0, quantity_in_bundle: 3.0 },
-            CatalogShopBundleChildInfo { child_product_id: 81003.0, display_order: 2.0, quantity_in_bundle: 9.0 },
-        ]);
-        state.catalog_shop_products.sections.insert((101, 8), CatalogShopSectionInfo {
-            id: 8.0, display_name: "Recommended decor".into(),
-            parent_catalog_shop_category_info_id: Some(101.0), card_type: Some("Wide".into()),
-            scroll_grid_size: Some(4.0), should_show_recommendation_opt_out_disclaimer: true,
-        });
+        state.catalog_shop_products.bundle_children.insert(
+            81001,
+            vec![
+                CatalogShopBundleChildInfo {
+                    child_product_id: 81002.0,
+                    display_order: 7.0,
+                    quantity_in_bundle: 3.0,
+                },
+                CatalogShopBundleChildInfo {
+                    child_product_id: 81003.0,
+                    display_order: 2.0,
+                    quantity_in_bundle: 9.0,
+                },
+            ],
+        );
+        state.catalog_shop_products.sections.insert(
+            (101, 8),
+            CatalogShopSectionInfo {
+                id: 8.0,
+                display_name: "Recommended decor".into(),
+                product_ids: vec![],
+                parent_catalog_shop_category_info_id: Some(101.0),
+                card_type: Some("Wide".into()),
+                scroll_grid_size: Some(4.0),
+                should_show_recommendation_opt_out_disclaimer: true,
+            },
+        );
     }
     env.exec(EXACT).unwrap();
     env.exec(r#"
@@ -224,14 +269,24 @@ fn catalog_shop_patch_12_0_1_bundle_section_snapshots() {
     "#).unwrap();
     {
         let mut state = env.state().borrow_mut();
-        state.catalog_shop_products.bundle_children.get_mut(&81001).unwrap()[0].quantity_in_bundle = 5.0;
-        let section = state.catalog_shop_products.sections.get_mut(&(101, 8)).unwrap();
+        state
+            .catalog_shop_products
+            .bundle_children
+            .get_mut(&81001)
+            .unwrap()[0]
+            .quantity_in_bundle = 5.0;
+        let section = state
+            .catalog_shop_products
+            .sections
+            .get_mut(&(101, 8))
+            .unwrap();
         section.should_show_recommendation_opt_out_disclaimer = false;
         section.parent_catalog_shop_category_info_id = None;
         section.card_type = None;
         section.scroll_grid_size = None;
     }
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(Bundle[1].quantityInBundle == 3 and Section.shouldShowRecommendationOptOutDisclaimer)
         ExpectedChildren[1].quantityInBundle = 5
         exact(C_CatalogShop.GetProductIDsForBundle(81001), ExpectedChildren)
@@ -239,7 +294,9 @@ fn catalog_shop_patch_12_0_1_bundle_section_snapshots() {
             {ID=8, displayName='Recommended decor', shouldShowRecommendationOptOutDisclaimer=false})
         assert(next(C_CatalogShop.GetProductIDsForBundle(81002)) == nil)
         assert(not pcall(C_CatalogShop.GetCategorySectionInfo, 102, 8))
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -295,16 +352,20 @@ fn decor_quantity_round_trips_nested_numbers() {
 #[test]
 fn consumable_quantity_is_absent_from_populated_product() {
     let env = fixture_env();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(rawget(C_CatalogShop.GetProductInfo(81001), 'consumableQuantity') == nil)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn fully_populated_product_has_exact_declared_shape() {
     let env = fixture_env();
     env.exec(EXACT).unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
     local expected = {
         catalogShopProductID = 81001,
         name = 'fixture://name',
@@ -371,14 +432,17 @@ fn fully_populated_product_has_exact_declared_shape() {
         deferredGameTimeDays = 144.25,
     }
     exact(C_CatalogShop.GetProductInfo(81001), expected)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn fully_populated_display_has_exact_declared_shape() {
     let env = fixture_env();
     env.exec(EXACT).unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
     local expected = {
         defaultPreviewModelSceneID = 100.25,
         defaultCardModelSceneID = 101.25,
@@ -416,7 +480,9 @@ fn fully_populated_display_has_exact_declared_shape() {
         houseTextureAtlas = 'fixture://houseTextureAtlas',
     }
     exact(C_CatalogShop.GetCatalogShopProductDisplayInfo(81001), expected)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -424,7 +490,11 @@ fn all_nullable_fields_are_absent_and_required_arrays_exist() {
     let env = fixture_env();
     {
         let mut state = env.state().borrow_mut();
-        let record = state.catalog_shop_products.products.get_mut(&81001).unwrap();
+        let record = state
+            .catalog_shop_products
+            .products
+            .get_mut(&81001)
+            .unwrap();
         record.r#type = None;
         record.sub_items.clear();
         record.foreground_texture = None;
@@ -442,7 +512,11 @@ fn all_nullable_fields_are_absent_and_required_arrays_exist() {
     }
     {
         let mut state = env.state().borrow_mut();
-        let record = state.catalog_shop_products.displays.get_mut(&81001).unwrap();
+        let record = state
+            .catalog_shop_products
+            .displays
+            .get_mut(&81001)
+            .unwrap();
         record.override_preview_model_scene_id = None;
         record.override_card_model_scene_id = None;
         record.override_wide_card_model_scene_id = None;
@@ -526,14 +600,17 @@ fn all_nullable_fields_are_absent_and_required_arrays_exist() {
 fn unknown_ids_and_legacy_seed_ids_return_nil() {
     let env = WowLuaEnv::new().unwrap();
     // INFERRED: display misses return nil despite the declared nonnullable result.
-    env.exec(r#"
+    env.exec(
+        r#"
         for _, id in ipairs({2003, 20031, 20032, 81001, -17}) do
             assert(select('#', C_CatalogShop.GetProductInfo(id)) == 1)
             assert(C_CatalogShop.GetProductInfo(id) == nil)
             assert(select('#', C_CatalogShop.GetCatalogShopProductDisplayInfo(id)) == 1)
             assert(C_CatalogShop.GetCatalogShopProductDisplayInfo(id) == nil)
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -541,7 +618,8 @@ fn returned_tables_and_every_nested_array_are_independent() {
     let env = fixture_env();
     env.exec(EXACT).unwrap();
     // INFERRED: fresh nested snapshots, not native-verified aliasing semantics.
-    env.exec(r#"
+    env.exec(
+        r#"
         local p = C_CatalogShop.GetProductInfo(81001)
         local q = C_CatalogShop.GetProductInfo(81001)
         local d = C_CatalogShop.GetCatalogShopProductDisplayInfo(81001)
@@ -564,11 +642,26 @@ fn returned_tables_and_every_nested_array_are_independent() {
         collectgarbage('collect')
         exact(q, C_CatalogShop.GetProductInfo(81001))
         exact(e, C_CatalogShop.GetCatalogShopProductDisplayInfo(81001))
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     let state = env.state().borrow();
-    assert_eq!(state.catalog_shop_products.products[&81001].decor_quantity.as_ref().unwrap().stored_quantity, 7.0);
-    assert_eq!(state.catalog_shop_products.products[&81001].sub_items[0].name, "fixture://name");
-    assert_eq!(state.catalog_shop_products.displays[&81001].additional_product_pmt_urls[0], "fixture://first");
+    assert_eq!(
+        state.catalog_shop_products.products[&81001]
+            .decor_quantity
+            .as_ref()
+            .unwrap()
+            .stored_quantity,
+        7.0
+    );
+    assert_eq!(
+        state.catalog_shop_products.products[&81001].sub_items[0].name,
+        "fixture://name"
+    );
+    assert_eq!(
+        state.catalog_shop_products.displays[&81001].additional_product_pmt_urls[0],
+        "fixture://first"
+    );
 }
 
 #[test]
@@ -577,8 +670,18 @@ fn host_replacements_affect_new_snapshots_only() {
     env.exec("oldProduct = C_CatalogShop.GetProductInfo(81001); oldDisplay = C_CatalogShop.GetCatalogShopProductDisplayInfo(81001)").unwrap();
     {
         let mut state = env.state().borrow_mut();
-        state.catalog_shop_products.products.get_mut(&81001).unwrap().preview_bg_override_product_url = None;
-        state.catalog_shop_products.displays.get_mut(&81001).unwrap().additional_product_pmt_urls = vec!["fixture://replacement".into()];
+        state
+            .catalog_shop_products
+            .products
+            .get_mut(&81001)
+            .unwrap()
+            .preview_bg_override_product_url = None;
+        state
+            .catalog_shop_products
+            .displays
+            .get_mut(&81001)
+            .unwrap()
+            .additional_product_pmt_urls = vec!["fixture://replacement".into()];
     }
     env.exec(r#"
         assert(oldProduct.previewBGOverrideProductURL == 'fixture://previewBGOverrideProductURL')
@@ -586,8 +689,16 @@ fn host_replacements_affect_new_snapshots_only() {
         assert(oldDisplay.additionalProductPMTURLs[1] == 'fixture://first')
         assert(C_CatalogShop.GetCatalogShopProductDisplayInfo(81001).additionalProductPMTURLs[1] == 'fixture://replacement')
     "#).unwrap();
-    env.state().borrow_mut().catalog_shop_products.products.remove(&81001);
-    env.state().borrow_mut().catalog_shop_products.displays.remove(&81001);
+    env.state()
+        .borrow_mut()
+        .catalog_shop_products
+        .products
+        .remove(&81001);
+    env.state()
+        .borrow_mut()
+        .catalog_shop_products
+        .displays
+        .remove(&81001);
     env.exec("assert(C_CatalogShop.GetProductInfo(81001) == nil and C_CatalogShop.GetCatalogShopProductDisplayInfo(81001) == nil)").unwrap();
 }
 
@@ -596,15 +707,26 @@ fn maps_use_exact_keys_without_product_display_cross_lookup() {
     let env = fixture_env();
     let mut other = product_record();
     other.name = "different product".into();
-    env.state().borrow_mut().catalog_shop_products.products.insert(81002, other);
-    env.state().borrow_mut().catalog_shop_products.displays.insert(81003, display_record());
-    env.exec(r#"
+    env.state()
+        .borrow_mut()
+        .catalog_shop_products
+        .products
+        .insert(81002, other);
+    env.state()
+        .borrow_mut()
+        .catalog_shop_products
+        .displays
+        .insert(81003, display_record());
+    env.exec(
+        r#"
         assert(C_CatalogShop.GetProductInfo(81002).name == 'different product')
         assert(C_CatalogShop.GetProductInfo(81001).name == 'fixture://name')
         assert(C_CatalogShop.GetCatalogShopProductDisplayInfo(81002) == nil)
         assert(C_CatalogShop.GetProductInfo(81003) == nil)
         assert(type(C_CatalogShop.GetCatalogShopProductDisplayInfo(81003)) == 'table')
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -616,8 +738,18 @@ fn environments_are_isolated() {
     product.name = "second environment".into();
     let mut display = display_record();
     display.house_texture_atlas = Some("second-atlas".into());
-    second.state().borrow_mut().catalog_shop_products.products.insert(81001, product);
-    second.state().borrow_mut().catalog_shop_products.displays.insert(81001, display);
+    second
+        .state()
+        .borrow_mut()
+        .catalog_shop_products
+        .products
+        .insert(81001, product);
+    second
+        .state()
+        .borrow_mut()
+        .catalog_shop_products
+        .displays
+        .insert(81001, display);
     first.exec("assert(C_CatalogShop.GetProductInfo(81001).name == 'fixture://name'); assert(C_CatalogShop.GetCatalogShopProductDisplayInfo(81001).houseTextureAtlas == 'fixture://houseTextureAtlas')").unwrap();
     second.exec("assert(C_CatalogShop.GetProductInfo(81001).name == 'second environment'); assert(C_CatalogShop.GetCatalogShopProductDisplayInfo(81001).houseTextureAtlas == 'second-atlas')").unwrap();
 }
@@ -625,7 +757,13 @@ fn environments_are_isolated() {
 #[test]
 fn zero_decor_counts_are_present_not_nil() {
     let env = fixture_env();
-    env.state().borrow_mut().catalog_shop_products.products.get_mut(&81001).unwrap().decor_quantity = Some(DecorQuantity::default());
+    env.state()
+        .borrow_mut()
+        .catalog_shop_products
+        .products
+        .get_mut(&81001)
+        .unwrap()
+        .decor_quantity = Some(DecorQuantity::default());
     env.exec("local q = C_CatalogShop.GetProductInfo(81001).decorQuantity; assert(type(q) == 'table' and q.placedQuantity == 0 and q.storedQuantity == 0)").unwrap();
 }
 
@@ -633,7 +771,8 @@ fn zero_decor_counts_are_present_not_nil() {
 fn malformed_public_selectors_do_not_alias_stored_products() {
     let env = fixture_env();
     // INFERRED: exact public i32 selectors, not native argument validation proof.
-    env.exec(r#"
+    env.exec(
+        r#"
         for _, getter in ipairs({C_CatalogShop.GetProductInfo,
             C_CatalogShop.GetCatalogShopProductDisplayInfo}) do
             for _, id in ipairs({'81001', 81001.5, 2147483648, math.huge, {}}) do
@@ -643,5 +782,7 @@ fn malformed_public_selectors_do_not_alias_stored_products() {
             assert(not pcall(getter, nil))
             assert(not pcall(getter, 0 / 0))
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }

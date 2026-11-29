@@ -70,13 +70,20 @@ pub(crate) struct PartyPolicyFlags {
     to_party: bool,
     in_jailers_tower: bool,
     walk_in: bool,
+    can_form_cross_faction: bool,
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn register_party_policy(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "AllowedToDoPartyConversion", allowed_to_convert)?;
     table_set_rust_fn_static(state, ns, "IsPartyInJailersTower", in_jailers_tower)?;
-    table_set_rust_fn_static(state, ns, "IsPartyWalkIn", is_party_walk_in)
+    table_set_rust_fn_static(state, ns, "IsPartyWalkIn", is_party_walk_in)?;
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "CanFormCrossFactionParties",
+        can_form_cross_faction,
+    )
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -108,6 +115,25 @@ fn is_party_walk_in(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+// Retail/Forever PartyInfoDocumentation.lua:26; exact native policy UNKNOWN.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn can_form_cross_faction(state: &mut LuaState) -> LuaResult<u32> {
+    let allowed = borrow_state(state)?
+        .party_policy_flags
+        .can_form_cross_faction;
+    state.push(Val::Bool(allowed));
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn set_can_form_cross_faction(state: &mut LuaState) -> LuaResult<u32> {
+    let allowed = bool::from_stack(state, 1)?;
+    crate::lua_api::methods::borrow_state_mut(state)?
+        .party_policy_flags
+        .can_form_cross_faction = allowed;
+    Ok(0)
+}
+
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn set_party_policy_flags(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::stack_val;
@@ -122,12 +148,11 @@ fn set_party_policy_flags(state: &mut LuaState) -> LuaResult<u32> {
             "A_Admin.SetPartyPolicyFlags: expected four booleans",
         ));
     };
-    crate::lua_api::methods::borrow_state_mut(state)?.party_policy_flags = PartyPolicyFlags {
-        to_raid,
-        to_party,
-        in_jailers_tower,
-        walk_in,
-    };
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    sim.party_policy_flags.to_raid = to_raid;
+    sim.party_policy_flags.to_party = to_party;
+    sim.party_policy_flags.in_jailers_tower = in_jailers_tower;
+    sim.party_policy_flags.walk_in = walk_in;
     Ok(0)
 }
 
@@ -263,7 +288,8 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
             "SetInstanceAbandonVoteState",
             set_instance_abandon_vote_state,
         )?
-        .set_function("SetPartyPolicyFlags", set_party_policy_flags)
+        .set_function("SetPartyPolicyFlags", set_party_policy_flags)?
+        .set_function("SetCanFormCrossFactionParties", set_can_form_cross_faction)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

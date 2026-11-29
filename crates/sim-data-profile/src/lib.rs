@@ -86,3 +86,8 @@ pub mod spell_aura_secrecy;
 mod cvar_info_tests;
 #[cfg(test)]
 mod item_effect_tests;
+
+#[cfg(feature = "profile-retail")]
+#[rustfmt::skip]
+#[path = "../data/achievement_summary_retail.rs"]
+pub mod achievement_summary_retail;

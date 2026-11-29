@@ -2,7 +2,14 @@
 
 use std::collections::HashMap;
 
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::state::SimState;
+
+// INFERRED (R88h73): Retail character bank uses fixed-size purchased tabs.
+// Blizzard Ghosts of K'aresh content update notes, 11.2.0, Character Bank Updates.
+const CHARACTER_BANK_TAB_IDS: std::ops::RangeInclusive<i32> = 6..=11;
+const CHARACTER_BANK_TYPE: i32 = 0;
+const CHARACTER_BANK_TAB_CAPACITY: i32 = 98;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BagInfo {
@@ -47,9 +54,25 @@ impl BagInfo {
 }
 
 impl SimState {
-    /// No fallback capacity: missing bags and explicitly empty bags both have zero slots.
+    /// Modern character bank capacities follow ownership; ordinary bags use their metadata.
     pub fn bag_num_slots(&self, bag: i32) -> i32 {
+        if ACTIVE == ClientProfile::Retail && CHARACTER_BANK_TAB_IDS.contains(&bag) {
+            return self.character_bank_tab_capacity(bag);
+        }
         self.bag_info.get(&bag).map_or(0, |info| info.num_slots)
+    }
+
+    fn character_bank_tab_capacity(&self, bag: i32) -> i32 {
+        let purchased = self
+            .forever_startup
+            .purchased_bank_tabs
+            .get(&CHARACTER_BANK_TYPE)
+            .is_some_and(|tabs| tabs.iter().any(|tab| tab.id == bag as u32));
+        if purchased {
+            CHARACTER_BANK_TAB_CAPACITY
+        } else {
+            0
+        }
     }
 
     pub fn bag_free_slots(&self, bag: i32) -> i32 {

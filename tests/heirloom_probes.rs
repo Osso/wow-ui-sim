@@ -32,10 +32,10 @@ fn get_heirloom_info_returns_seeded_row_fields() {
         )
         .unwrap();
 
-    assert_eq!(name, "Burnished Helm of Might");
+    assert_eq!(name, "Polished Helm of Valor");
     assert_eq!(equip_loc, "INVTYPE_HEAD");
     assert!(!is_pvp);
-    assert_eq!(texture, 133071);
+    assert_eq!(texture, 133070);
     assert_eq!(upgrade_level, 6);
     assert_eq!(source, "Vendor");
     assert!(!search_filtered);
@@ -73,7 +73,7 @@ fn get_heirloom_item_id_from_displayed_index_returns_seeded_item() {
     let first: i32 = env
         .eval("return C_Heirloom.GetHeirloomItemIDFromDisplayedIndex(1)")
         .unwrap();
-    assert_eq!(first, 122245, "first seeded heirloom is the Burnished Helm");
+    assert_eq!(first, 122245, "first seeded heirloom is the Polished Helm");
 }
 
 #[test]
@@ -151,7 +151,7 @@ fn create_heirloom_ignores_uncollected_item() {
     );
 }
 
-#[cfg(any(feature="client-retail",feature="client-wowforever"))]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn heirloom_filters_control_displayed_rows_and_reset() {
     let env = env();

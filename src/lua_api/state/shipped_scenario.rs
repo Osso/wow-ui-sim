@@ -241,6 +241,7 @@ impl SimState {
                 threshold,
                 progress,
                 level,
+                rewards: Vec::new(),
             },
         )
         .collect();

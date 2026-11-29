@@ -19,7 +19,7 @@
 //! - `GetWeeklyBestForMap(mapChallengeModeID)` — returns
 //!   durationSec, level, completionDate=nil, fraction=0, affixIDs={},
 //!   members={}, or nothing if no data.
-//! - `IsMythicPlusActive()` — returns the `is_active` bool.
+//! - `IsMythicPlusActive()` — returns the `season_active` bool.
 //! - `IsWeeklyRewardAvailable()` — returns the `is_weekly_reward_available` bool.
 //! - `GetLastWeeklyChest()` — returns the supplied cached challenge map ID and level.
 //! - `RequestCurrentAffixes()` / `RequestMapInfo()` / `RequestRewards()` — queue inferred response events.
@@ -648,7 +648,7 @@ fn get_weekly_best_for_map(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn is_mythic_plus_active(state: &mut LuaState) -> LuaResult<u32> {
-    let active = borrow_state(state)?.mythic_plus.is_active;
+    let active = borrow_state(state)?.mythic_plus.season_active;
     state.push(Val::Bool(active));
     Ok(1)
 }

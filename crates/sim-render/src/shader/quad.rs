@@ -15,6 +15,9 @@ pub const FLAG_COOLDOWN_SWIPE: u32 = 0x200;
 /// Flag bit: desaturate (convert to greyscale).
 pub const FLAG_DESATURATE: u32 = 0x400;
 
+/// Minimap masks can carry coverage in opaque grayscale RGB.
+pub const FLAG_MASK_LUMINANCE: u32 = 0x800;
+
 pub use crate::BlendMode;
 
 /// Vertex format for textured quads.

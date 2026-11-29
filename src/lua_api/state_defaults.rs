@@ -130,12 +130,12 @@ pub(super) fn default_pets() -> Vec<PetData> {
     };
     vec![
         p(&mut id, 39, "Mechanical Squirrel", 132932, 9, 25, 3, true), // Mechanical
-        p(&mut id, 87, "Phoenix Hatchling", 132837, 3, 25, 3, true),   // Elemental
+        p(&mut id, 87, "Phoenix Hatchling", 132837, 6, 25, 3, true),   // Elemental
         p(&mut id, 68, "Cat", 132576, 7, 1, 1, true),                  // Beast
-        p(&mut id, 254, "Lil' Ragnaros", 134153, 3, 25, 4, true),      // Elemental (legendary)
+        p(&mut id, 254, "Lil' Ragnaros", 134153, 6, 25, 4, true),      // Elemental (legendary)
         p(&mut id, 1266, "Xu-Fu, Cub of Xuen", 648459, 7, 25, 4, true), // Beast (legendary)
         p(&mut id, 630, "Clockwork Gnome", 425954, 9, 25, 3, true),    // Mechanical
-        p(&mut id, 846, "Anubisath Idol", 607552, 10, 25, 3, true),    // Humanoid
+        p(&mut id, 846, "Anubisath Idol", 607552, 0, 25, 3, true),     // Humanoid
         p(&mut id, 40, "Bombay Cat", 132576, 7, 1, 1, true),           // Beast
         p(&mut id, 1395, "Iron Starlette", 971374, 9, 25, 3, true),    // Mechanical
         p(&mut id, 2403, "Pocopoc", 4038816, 9, 25, 4, false),         // Mechanical (not collected)
@@ -385,70 +385,66 @@ struct HeirloomSeed {
     max_level: i32,
 }
 
+// Item, ItemSparse and Heirloom DB2, Retail 12.1.5.70688: current ItemID,
+// Display_lang, InventoryType and IconFileDataID (not static/legacy IDs).
 const DEFAULT_HEIRLOOMS: [HeirloomSeed; 11] = [
-    heirloom(122245, "Burnished Helm of Might", "INVTYPE_HEAD", 133071, 6),
+    heirloom(122245, "Polished Helm of Valor", "INVTYPE_HEAD", 133070, 6),
     heirloom(
-        122355,
+        122381,
         "Polished Breastplate of Valor",
         "INVTYPE_CHEST",
-        132633,
+        132738,
         6,
     ),
     heirloom(
-        122356,
+        122355,
         "Polished Spaulders of Valor",
         "INVTYPE_SHOULDER",
-        132633,
+        135061,
         6,
     ),
     heirloom(
-        122382,
+        122359,
         "Preened Ironfeather Shoulders",
         "INVTYPE_SHOULDER",
-        135033,
+        135037,
         6,
     ),
+    heirloom(122384, "Tattered Dreadmist Robe", "INVTYPE_ROBE", 132690, 6),
     heirloom(
-        122384,
-        "Tattered Dreadmist Robe",
-        "INVTYPE_CHEST",
-        132673,
-        6,
-    ),
-    heirloom(
-        122247,
+        122264,
         "Burnished Legplates of Might",
         "INVTYPE_LEGS",
-        133071,
+        134584,
         6,
     ),
     heirloom(
-        122250,
+        122253,
         "Mystical Kilt of Elements",
         "INVTYPE_LEGS",
-        134188,
+        134583,
         6,
     ),
-    heirloom(122266, "Balanced Heartseeker", "INVTYPE_WEAPON", 135274, 6),
+    heirloom(122350, "Balanced Heartseeker", "INVTYPE_WEAPON", 135315, 6),
     heirloom(
-        122389,
+        122349,
         "Bloodied Arcanite Reaper",
         "INVTYPE_2HWEAPON",
-        135277,
+        132400,
         6,
     ),
     heirloom(
-        122390,
+        122353,
         "Dignified Headmaster's Charge",
         "INVTYPE_2HWEAPON",
-        135146,
+        133445,
         6,
     ),
     heirloom(
-        187997,
+        122663,
         "Eternal Amulet of the Redeemed",
         "INVTYPE_NECK",
-        133280,
+        133295,
         0,
     ),
 ];

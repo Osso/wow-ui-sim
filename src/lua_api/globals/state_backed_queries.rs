@@ -526,10 +526,36 @@ fn c_weekly_rewards_get_activities(state: &mut LuaState) -> LuaResult<u32> {
         table_set(state, row, "threshold", Val::Num(activity.threshold as f64));
         table_set(state, row, "progress", Val::Num(activity.progress as f64));
         table_set(state, row, "level", Val::Num(activity.level as f64));
+        let rewards = vault_activity_rewards(state, &activity.rewards);
+        table_set(state, row, "rewards", rewards);
         set_array_entry(state, array, index + 1, row);
     }
     state.push(array);
     Ok(1)
+}
+
+// The documented reward list is non-nil, even when the host supplied no choices.
+fn vault_activity_rewards(
+    state: &mut LuaState,
+    rewards: &[crate::lua_api::state_types::GreatVaultActivityReward],
+) -> Val {
+    let array = create_table(state);
+    for (index, reward) in rewards.iter().enumerate() {
+        let row = create_table(state);
+        table_set(state, row, "type", Val::Num(f64::from(reward.reward_type)));
+        table_set(state, row, "id", Val::Num(f64::from(reward.id)));
+        table_set(state, row, "quantity", Val::Num(f64::from(reward.quantity)));
+        if let Some(id) = reward.item_db_id {
+            let value = if id <= 9_007_199_254_740_991 {
+                Val::Num(id as f64)
+            } else {
+                create_string(state, &format!("0x{id:016x}"))
+            };
+            table_set(state, row, "itemDBID", value);
+        }
+        set_array_entry(state, array, index + 1, row);
+    }
+    array
 }
 
 fn c_weekly_rewards_has_available_rewards(state: &mut LuaState) -> LuaResult<u32> {

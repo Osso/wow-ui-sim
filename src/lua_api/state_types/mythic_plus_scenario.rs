@@ -107,6 +107,8 @@ pub struct MythicPlusState {
         HashMap<i32, (Option<MythicPlusWeeklyBest>, Option<MythicPlusWeeklyBest>)>,
     /// INFERRED R88ev (native evidence pending): last admitted map-info request time.
     pub(crate) last_map_info_request_at: Option<Duration>,
+    /// INFERRED: whether the current season offers Mythic+ queues.
+    pub season_active: bool,
     /// Whether a Mythic+ run is currently in progress.
     pub is_active: bool,
     /// Whether the weekly Mythic+ reward is available to claim.
@@ -136,6 +138,7 @@ impl Default for MythicPlusState {
             #[cfg(feature = "retail-12-0-7")]
             season_best_per_map: HashMap::new(),
             last_map_info_request_at: None,
+            season_active: crate::client_profile::ACTIVE.uses_tracked_season_maps(),
             is_active: false,
             is_weekly_reward_available: false,
         }

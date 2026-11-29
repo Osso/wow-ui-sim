@@ -68,3 +68,31 @@ fn bank_interaction_uses_supplied_tab_catalog_and_closes() {
         "#).unwrap();
     });
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_bank_purchased_tabs_show_all_item_slots() {
+    with_blizzard_addon_startup_shape(&["Blizzard_UIPanels_Game"], &[], |env, _| {
+        env.exec(r#"
+            local bank = Enum.BankType.Character
+            for _, tabID in ipairs({Enum.BagIndex.CharacterBankTab_1, Enum.BagIndex.CharacterBankTab_2}) do
+                A_Admin.SetBankViewableTypes({bank})
+                A_Admin.SetPurchasedBankTabData(bank, {{ID=tabID,name='Materials',icon=134400,depositFlags=0,tabCleanupConfirmation='Clean',tabNameEditBoxHeader='Rename'}})
+                A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.Banker)
+                A_Admin.FireEvent('BANK_TABS_CHANGED',bank)
+                assert(BankFrame:IsShown())
+                local panel = BankFrame.BankPanel
+                local slots = {}
+                for button in panel:EnumerateValidItems() do
+                    assert(button:IsVisible() and button:GetBankTabID()==tabID, 'visible item belongs to selected bank tab')
+                    slots[button:GetContainerSlotID()] = true
+                end
+                for i=1,98 do assert(slots[i], 'missing visible bank slot '..i) end
+                assert(not slots[99])
+                local other = tabID == Enum.BagIndex.CharacterBankTab_1 and Enum.BagIndex.CharacterBankTab_2 or Enum.BagIndex.CharacterBankTab_1
+                assert(C_Container.GetContainerNumSlots(other)==0)
+                C_Bank.CloseBankFrame()
+            end
+        "#).unwrap();
+    });
+}

@@ -1,9 +1,9 @@
 use std::path::PathBuf;
 
-use wow_ui_sim::loader::discover_blizzard_addons_for_screen;
 use wow_ui_sim::c_api::c_catalog_shop_products::{
     CatalogShopProductDisplayInfo, CatalogShopProductInfo, CatalogShopSectionInfo,
 };
+use wow_ui_sim::loader::discover_blizzard_addons_for_screen;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::startup::fire_startup_events_for_screen;
@@ -68,19 +68,28 @@ fn catalog_display_record() -> CatalogShopProductDisplayInfo {
 fn insert_catalog_product_fixture(env: &WowLuaEnv) {
     #[cfg(feature = "client-retail")]
     crate::common::store_catalog_fixture::publish_featured_catalog(env);
-    let category_ids: Vec<i32> = env.eval("return C_CatalogShop.GetAvailableCategoryIDs()").unwrap();
-    assert!(!category_ids.is_empty(), "fixture requires catalog navigation categories");
+    let category_ids: Vec<i32> = env
+        .eval("return C_CatalogShop.GetAvailableCategoryIDs()")
+        .unwrap();
+    assert!(
+        !category_ids.is_empty(),
+        "fixture requires catalog navigation categories"
+    );
     let mut state = env.state().borrow_mut();
     let catalog = &mut state.catalog_shop_products;
     catalog.products.insert(2003, catalog_product_record());
     catalog.displays.insert(2003, catalog_display_record());
     for category_id in category_ids {
-        catalog.sections.insert((category_id, 1), CatalogShopSectionInfo {
-            id: 1.0,
-            display_name: "Full UI fixture products".into(),
-            parent_catalog_shop_category_info_id: Some(f64::from(category_id)),
-            ..Default::default()
-        });
+        catalog.sections.insert(
+            (category_id, 1),
+            CatalogShopSectionInfo {
+                id: 1.0,
+                display_name: "Full UI fixture products".into(),
+                product_ids: vec![2003],
+                parent_catalog_shop_category_info_id: Some(f64::from(category_id)),
+                ..Default::default()
+            },
+        );
     }
 }
 
@@ -286,4 +295,47 @@ fn catalog_shop_load_does_not_request_nil_model_scene_ids(env: &WowLuaEnv) {
         "CatalogShop should not request nil model scene ids:\n{calls}"
     );
 }
+}
+
+#[cfg(feature = "client-retail")]
+fn supply_section_product(env: &WowLuaEnv, id: i32, name: &str) {
+    let mut state = env.state().borrow_mut();
+    let catalog = &mut state.catalog_shop_products;
+    let mut product = catalog_product_record();
+    product.catalog_shop_product_id = f64::from(id);
+    product.name = name.into();
+    catalog.products.insert(id, product);
+    catalog.displays.insert(id, catalog_display_record());
+    catalog.sections.insert(
+        (101, 8),
+        CatalogShopSectionInfo {
+            id: 8.0,
+            display_name: "Current selection".into(),
+            product_ids: vec![id],
+            parent_catalog_shop_category_info_id: Some(101.0),
+            ..Default::default()
+        },
+    );
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn catalog_shop_section_replaces_visible_product_cards() {
+    let env = load_full_game_ui();
+    crate::common::store_catalog_fixture::publish_featured_catalog(&env);
+    for (id, name) in [(7201, "Spring bundle"), (7202, "Autumn bundle")] {
+        supply_section_product(&env, id, name);
+        env.exec("C_AddOns.LoadAddOn('Blizzard_CatalogShop'); CatalogShopFrame:Show(); CatalogShopFrame:OnCategorySelected(101)").unwrap();
+        env.exec(&format!(r#"
+            local function contains(frame)
+                if not frame:IsVisible() then return false end
+                for _, region in ipairs({{frame:GetRegions()}}) do
+                    if region:IsObjectType('FontString') and region:IsVisible() and region:GetText()=={name:?} then return true end
+                end
+                for _, child in ipairs({{frame:GetChildren()}}) do if contains(child) then return true end end
+                return false
+            end
+            assert(contains(CatalogShopFrame.ProductContainerFrame), 'missing visible catalog card '..{name:?})
+        "#)).unwrap();
+    }
 }

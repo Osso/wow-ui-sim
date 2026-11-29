@@ -20,6 +20,17 @@ pub struct GreatVaultActivity {
     pub progress: i32,
     /// Key level, boss difficulty, or rating.
     pub level: i32,
+    /// Supplied reward choices associated with this activity.
+    pub rewards: Vec<GreatVaultActivityReward>,
+}
+
+/// WeeklyRewardActivityRewardInfo (Retail WeeklyRewardsDocumentation.lua:328).
+#[derive(Debug, Clone)]
+pub struct GreatVaultActivityReward {
+    pub reward_type: i32,
+    pub id: i32,
+    pub quantity: i32,
+    pub item_db_id: Option<u64>,
 }
 
 /// A mount in the mount journal.
@@ -42,6 +53,7 @@ pub struct PetData {
     pub species_id: u32,
     pub name: String,
     pub icon: u32,
+    /// Zero-based BattlePetSpecies type enum.
     pub pet_type: i32,
     pub level: i32,
     pub quality: i32,
@@ -53,6 +65,14 @@ pub struct PetData {
     pub can_attach_to_decor: bool,
     /// Species model scale (12.1.0 `creatureModelScale`); `None` when unset.
     pub creature_model_scale: Option<f64>,
+}
+
+impl PetData {
+    /// INFERRED R88h75: DB2 BattlePetSpecies.PetTypeEnum is zero-based;
+    /// PetJournal's public luaIndex and icon suffix table are one-based.
+    pub fn pet_type_index(&self) -> i32 {
+        self.pet_type + 1
+    }
 }
 
 /// A toy in the toy box.

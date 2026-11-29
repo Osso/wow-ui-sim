@@ -945,8 +945,35 @@ fn write_presence_and_link_fields(state: &mut LuaState, t: Val, friend: &BnetFri
 }
 
 fn attach_game_account_field(state: &mut LuaState, t: Val, game_account: Option<&BnetGameAccount>) {
-    let value = game_account
-        .map(|ga| push_game_account_info_table(state, ga))
-        .unwrap_or(Val::Nil);
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    let value = match game_account {
+        Some(account) => push_game_account_info_table(state, account),
+        None if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) => {
+            offline_game_account_info(state)
+        }
+        None => Val::Nil,
+    };
     table_set(state, t, "gameAccountInfo", value);
+}
+
+// INFERRED R88h77: BNetAccountInfo.gameAccountInfo is non-nil even without
+// a game session (Retail BattleNetDocumentation.lua:419; Forever :479).
+fn offline_game_account_info(state: &mut LuaState) -> Val {
+    let table = create_table(state);
+    let empty_program = create_string(state, "");
+    table_set(state, table, "clientProgram", empty_program);
+    for field in [
+        "isOnline",
+        "isGameBusy",
+        "isGameAFK",
+        "isAppearOffline",
+        "canSummon",
+        "hasFocus",
+        "isInCurrentRegion",
+    ] {
+        table_set(state, table, field, Val::Bool(false));
+    }
+    table_set(state, table, "gameAccountID", Val::Num(0.0));
+    table_set(state, table, "regionID", Val::Num(0.0));
+    table
 }

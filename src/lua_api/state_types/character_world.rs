@@ -39,6 +39,9 @@ pub struct CharacterStats {
     /// Explicit percentages and amounts below: independent host inputs, zero when
     /// unconfigured. Units are simulator policy, not derived from ratings or armor.
     pub block_chance: f64,
+    /// Host-supplied final parry chance and attribute contribution (percentage points).
+    pub parry_chance: f64,
+    pub parry_chance_from_attribute: f64,
     pub shield_block: f64,
     pub hit_modifier: f64,
     /// WM99: independent stored off-hand modifier, not equipment-derived.
@@ -83,6 +86,8 @@ impl CharacterStats {
             agility: 100.0,
             stamina: 350.0,
             intellect: 100.0,
+            // INFERRED R88h74: retain the previous baseline without treating raw Strength as a percentage.
+            parry_chance: 5.0,
             attack_speed: 2.0,
             offhand_attack_speed: Some(2.0),
             armor: 1200,
@@ -583,6 +588,8 @@ pub struct WorldState {
     pub heirlooms: Vec<HeirloomData>,
     pub collected_heirlooms: HashSet<u32>,
     pub earned_achievements: HashSet<i32>,
+    /// Calendar time captured on the first earned transition.
+    pub achievement_completion_dates: HashMap<i32, crate::c_api::c_calendar::CivilDateTime>,
     pub premade_listings: Vec<PremadeListing>,
     /// Seeded PvP battleground info returned by `C_PvP.GetWorldPVPAreaInfo()`.
     pub world_pvp_areas: Vec<WorldPvpBattlegroundInfo>,

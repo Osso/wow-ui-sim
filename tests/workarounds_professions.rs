@@ -724,3 +724,21 @@ fn clicking_blacksmithing_button_in_professions_book_opens_panel() {
         env.state().borrow().lua_errors
     );
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn profession_recipe_selection_loads_output_name_and_icon() {
+    let env = full_game_env();
+    env.exec(r#"
+        CastSpellByID(2018)
+        local page = ProfessionsFrame.CraftingPage
+        for _, recipe in ipairs({{2662, 'Copper Chain Pants', 134583}, {2660, 'Rough Sharpening Stone', 135248}}) do
+            page:SelectRecipe(C_TradeSkillUI.GetRecipeInfo(recipe[1]))
+            local form = page.SchematicForm
+            assert(form.OutputText:IsVisible() and form.OutputIcon:IsVisible())
+            local text = form.OutputText:GetText() or ''
+            assert(text:find(recipe[2], 1, true), 'missing output name '..recipe[2])
+            assert(form.OutputIcon.Icon:GetTexture() == recipe[3], 'wrong output icon '..recipe[2])
+        end
+    "#).unwrap();
+}

@@ -46,6 +46,24 @@ fn record_contains_spec(record: &ItemSpecRecord, class: i32, spec: i32) -> bool 
     matched || !record.reject_unmatched
 }
 
+/// INFERRED: collections class/spec filters reuse item specialization metadata.
+pub(crate) fn matches_collection_filter(
+    sim: &crate::lua_api::state::SimState,
+    item: u32,
+    class: i32,
+    spec: i32,
+) -> bool {
+    if class == 0 && spec == 0 {
+        return true;
+    }
+    let key = (item, level_band(sim.player.level));
+    if let Some(record) = sim.item_spec_records.get(&key) {
+        return record_contains_spec(record, class, spec);
+    }
+    super::item_spec_derive::derive_record(item, sim.player.level)
+        .is_none_or(|record| record_contains_spec(&record, class, spec))
+}
+
 pub(super) fn does_item_contain_spec(state: &mut LuaState) -> LuaResult<u32> {
     let item = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let class = rilua::table_security::unwrap_secret(state, stack_val(state, 2))?;

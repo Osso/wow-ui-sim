@@ -1489,7 +1489,7 @@ fn retail_r88n11b_c_texture_members_publish_distinct_flag3_functions() {
         roots_are_separate,
         "C_Texture namespaces must remain separate"
     );
-    assert_eq!(present, 3, "publish existing flag-3 functions only");
+    assert_eq!(present, 4, "publish existing flag-3 functions only");
     assert_eq!(
         missing,
         vec![
@@ -1499,7 +1499,6 @@ fn retail_r88n11b_c_texture_members_publish_distinct_flag3_functions() {
             "C_Texture.GetAtlasID".to_string(),
             "C_Texture.GetTitleIconTexture".to_string(),
             "C_Texture.IsTitleIconTextureReady".to_string(),
-            "C_Texture.SetTitleIconTexture".to_string(),
             "C_Texture.SetURLTexture".to_string(),
         ],
         "unimplemented members must remain absent"

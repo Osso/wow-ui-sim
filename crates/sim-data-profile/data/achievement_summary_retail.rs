@@ -1,0 +1,30 @@
+//! Generated from Retail DB2 build 12.1.5.70688 by tools/gen_achievement_summary.py.
+//! https://wago.tools/db2/Achievement/csv?build=12.1.5.70688&locale=enUS
+//! SHA-256: 91ec759668a530e9b9bf334d1d4bb362929eb50bf9631ac9fd19b11d1a2d5507
+//! https://wago.tools/db2/Achievement_Category/csv?build=12.1.5.70688&locale=enUS
+//! SHA-256: a54b5705b7cf3970380c23364e86be2e3a4c562e59aad7ef82afecc5e888fc4a
+pub const SUMMARY_ROWS: &[(i32, &str, &str, i32, i32, u32)] = &[
+    (116, "Professional Journeyman", "Obtain 150 skill points in a \"Classic\" category of a primary profession.", 10, 0, 134327),
+    (503, "50 Quests Completed", "Complete 50 quests.", 10, 131072, 236664),
+    (545, "Shave and a Haircut", "Visit a Barber Shop and alter your appearance.", 10, 0, 133801),
+    (1017, "Can I Keep Him?", "Obtain a pet.", 10, 131072, 132599),
+];
+pub const ROOT_CATEGORY_NAMES: &[(i32, &str)] = &[
+    (1, "Statistics"),
+    (81, "Feats of Strength"),
+    (92, "Characters"),
+    (95, "Player vs. Player"),
+    (96, "Quests"),
+    (97, "Exploration"),
+    (155, "World Events"),
+    (168, "Dungeons & Raids"),
+    (169, "Professions"),
+    (201, "Reputation"),
+    (15076, "Guild"),
+    (15117, "Pet Battles"),
+    (15234, "Legacy"),
+    (15246, "Collections"),
+    (15301, "Expansion Features"),
+    (15522, "Delves"),
+    (15606, "Housing"),
+];

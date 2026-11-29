@@ -50,7 +50,7 @@ mod queue;
 use crate::lua_api::methods::{borrow_state, create_string, create_table};
 use crate::lua_api::state::BattlefieldStatus;
 use crate::lua_api::state_types::LfdDungeonInfo;
-use crate::lua_bridge::stack_val;
+use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
@@ -545,15 +545,82 @@ fn get_random_scenario_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(6)
 }
 
-/// `GetLFGDungeonRewards(dungeonID)` → 7 numbers describing rewards. The
-/// sim has no reward data, so all zeros (and nil spellID). Called from
-/// the random-dungeon panel when a positive-id random dungeon is shown.
+/// INFERRED Retail GroupFinder/Shared/LFGFrame.lua:1253,1312-1319.
+/// Ordinary item/currency count comes from the existing host reward snapshot.
 fn get_lfg_dungeon_rewards(state: &mut LuaState) -> LuaResult<u32> {
-    for _ in 0..6 {
+    let count = stack_i32(state, 1)
+        .and_then(|id| reward_group(state, id).map(|group| group.rewards.len()))
+        .unwrap_or_default();
+    state.push(Val::Bool(false));
+    for _ in 0..4 {
         state.push(Val::Num(0.0));
     }
+    state.push(Val::Num(count as f64));
     state.push(Val::Nil);
     Ok(7)
+}
+
+fn reward_group(state: &LuaState, id: i32) -> Option<crate::lua_api::state::LfgTooltipRewardGroup> {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+        return None;
+    }
+    let sim = borrow_state(state).ok()?;
+    if !sim.lfg_tooltip_rewards_ready {
+        return None;
+    }
+    let dungeon = sim.lfd_dungeons.iter().find(|row| row.dungeon_id == id)?;
+    sim.lfg_tooltip_reward_groups
+        .iter()
+        .find(|row| row.dungeon_id == id && row.dungeon_type_id == dungeon.type_id)
+        .cloned()
+}
+
+fn get_lfg_dungeon_reward_info(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let index = i32::from_stack(state, 2)?;
+    let Some(reward) = reward_group(state, id).and_then(|group| {
+        let offset = usize::try_from(index.checked_sub(1)?).ok()?;
+        group.rewards.get(offset).cloned()
+    }) else {
+        return Ok(0);
+    };
+    push_reward_info(state, &reward)
+}
+
+fn push_reward_info(
+    state: &mut LuaState,
+    reward: &crate::lua_api::state::LfgTooltipReward,
+) -> LuaResult<u32> {
+    let Some((name, icon, quality, kind)) = reward_display(reward) else {
+        return Ok(0);
+    };
+    let name = crate::lua_api::methods::create_string(state, name);
+    let kind = crate::lua_api::methods::create_string(state, kind);
+    state.push(name);
+    state.push(Val::Num(f64::from(icon)));
+    state.push(Val::Num(f64::from(reward.quantity)));
+    state.push(Val::Bool(false));
+    state.push(kind);
+    state.push(Val::Num(f64::from(reward.reward_id)));
+    state.push(Val::Num(f64::from(quality)));
+    Ok(7)
+}
+
+fn reward_display(
+    reward: &crate::lua_api::state::LfgTooltipReward,
+) -> Option<(&'static str, u32, i32, &'static str)> {
+    if reward.is_currency {
+        let row = super::currency_data::get_currency_by_id(reward.reward_id as i32)?;
+        Some((row.name, row.icon_file_id, row.quality, "currency"))
+    } else {
+        let row = crate::items::get_item(reward.reward_id)?;
+        Some((
+            row.name,
+            row.icon_file_data_id,
+            i32::from(row.quality),
+            "item",
+        ))
+    }
 }
 
 /// `GetLFGDungeonRewardCapInfo(dungeonID)` → 11 values describing the
@@ -721,6 +788,9 @@ fn register_lfd_choice_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 fn register_lfg_reward_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetLFGDungeonRewards", get_lfg_dungeon_rewards)?;
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        LuaApiMut::register_function(lua, "GetLFGDungeonRewardInfo", get_lfg_dungeon_reward_info)?;
+    }
     LuaApiMut::register_function(
         lua,
         "GetLFGDungeonRewardCapInfo",

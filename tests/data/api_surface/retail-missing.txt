@@ -79,8 +79,6 @@ C_CatalogShop.GetCategoryInfo # not-yet: temporary Lua workaround
 C_CatalogShop.GetFailureInfo # not-yet: temporary Lua workaround
 C_CatalogShop.GetFirstCategoryByProductID # not-yet: temporary Lua workaround
 C_CatalogShop.GetProductAvailabilityTimeRemainingSecs # not-yet: temporary Lua workaround
-C_CatalogShop.GetProductIDsForCategory # not-yet: temporary Lua workaround
-C_CatalogShop.GetProductIDsForCategorySection # not-yet: temporary Lua workaround
 C_CatalogShop.GetProductSortOrder # not-yet: temporary Lua workaround
 C_CatalogShop.GetRefundableDecors # not-yet: temporary Lua workaround
 C_CatalogShop.GetSpellVisualInfoForMount # not-yet: temporary Lua workaround
@@ -981,7 +979,6 @@ C_PaperDollInfo.GetInspectRatedBGBlitzData # not-yet
 C_PaperDollInfo.GetInspectRatedBGData # not-yet
 C_PaperDollInfo.GetInspectRatedSoloShuffleData # not-yet
 C_PaperDollInfo.OffhandHasShield # not-yet
-C_PartyInfo.CanFormCrossFactionParties # not-yet
 C_PartyInfo.CanStartInstanceAbandonVote # not-yet: temporary Lua workaround
 C_PartyInfo.ChallengeModeRestrictionsActive # not-yet
 C_PartyInfo.ConfirmConvertToRaid # not-yet
@@ -1400,7 +1397,6 @@ C_Texture.GetAtlasID # not-yet
 C_Texture.GetFilenameFromFileDataID # not-yet: temporary Lua workaround
 C_Texture.GetTitleIconTexture # not-yet
 C_Texture.IsTitleIconTextureReady # not-yet
-C_Texture.SetTitleIconTexture # not-yet
 C_Texture.SetURLTexture # not-yet
 C_TooltipInfo.GetUnitPrivateAura # not-yet
 C_ToyBox.PickupToyBoxItem # not-yet
@@ -1788,7 +1784,6 @@ GetLFGCompletionRewardItem # not-yet
 GetLFGCompletionRewardItemLink # not-yet
 GetLFGDeserterExpiration # not-yet: temporary Lua workaround
 GetLFGDungeonRewardCapBarInfo # not-yet
-GetLFGDungeonRewardInfo # not-yet
 GetLFGDungeonRewardLink # not-yet
 GetLFGDungeonShortageRewardInfo # not-yet
 GetLFGDungeonShortageRewardLink # not-yet

@@ -13,6 +13,8 @@ pub struct CatalogShopBundleChildInfo {
 pub struct CatalogShopSectionInfo {
     pub id: f64,
     pub display_name: String,
+    /// Product IDs in supplied section display order.
+    pub product_ids: Vec<i32>,
     pub parent_catalog_shop_category_info_id: Option<f64>,
     pub card_type: Option<String>,
     pub scroll_grid_size: Option<f64>,
@@ -25,7 +27,26 @@ pub(super) fn register(
 ) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetProductIDsForBundle", bundle_children)?;
     table_set_rust_fn_static(state, namespace, "GetSectionIDsForCategory", section_ids)?;
-    table_set_rust_fn_static(state, namespace, "GetCategorySectionInfo", section_info)
+    table_set_rust_fn_static(state, namespace, "GetCategorySectionInfo", section_info)?;
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        table_set_rust_fn_static(
+            state,
+            namespace,
+            "GetProductIDsForCategory",
+            category_products,
+        )?;
+        table_set_rust_fn_static(
+            state,
+            namespace,
+            "GetProductIDsForCategorySection",
+            section_products,
+        )?;
+    }
+    Ok(())
 }
 
 fn bundle_children(state: &mut LuaState) -> LuaResult<u32> {
@@ -118,4 +139,56 @@ fn push_section(state: &mut LuaState, input: &CatalogShopSectionInfo) {
         "shouldShowRecommendationOptOutDisclaimer",
         Val::Bool(input.should_show_recommendation_opt_out_disclaimer),
     );
+}
+
+// INFERRED: category/section queries project the same supplied product catalog.
+// Retail CatalogShopDocumentation.lua:195,210; Forever :195,210.
+fn category_products(state: &mut LuaState) -> LuaResult<u32> {
+    let category = read_public_id(state, 1)?;
+    let ids = {
+        let sim = borrow_state(state)?;
+        let catalog = &sim.catalog_shop_products;
+        let mut sections: Vec<_> = catalog
+            .sections
+            .iter()
+            .filter(|(key, _)| key.0 == category)
+            .collect();
+        sections.sort_by_key(|(key, _)| key.1);
+        let mut seen = std::collections::HashSet::new();
+        sections
+            .into_iter()
+            .flat_map(|(_, section)| section.product_ids.iter().copied())
+            .filter(|id| catalog.products.contains_key(id) && seen.insert(*id))
+            .collect::<Vec<_>>()
+    };
+    push_product_ids(state, ids)
+}
+
+fn section_products(state: &mut LuaState) -> LuaResult<u32> {
+    let category = read_public_id(state, 1)?;
+    let section = read_public_id(state, 2)?;
+    let ids = {
+        let sim = borrow_state(state)?;
+        let catalog = &sim.catalog_shop_products;
+        catalog
+            .sections
+            .get(&(category, section))
+            .map_or_else(Vec::new, |row| {
+                row.product_ids
+                    .iter()
+                    .copied()
+                    .filter(|id| catalog.products.contains_key(id))
+                    .collect()
+            })
+    };
+    push_product_ids(state, ids)
+}
+
+fn push_product_ids(state: &mut LuaState, ids: Vec<i32>) -> LuaResult<u32> {
+    let result = create_table(state);
+    for (index, id) in ids.into_iter().enumerate() {
+        set_table_array(state, result, index as i64 + 1, Val::Num(f64::from(id)));
+    }
+    state.push(result);
+    Ok(1)
 }

@@ -155,7 +155,14 @@ fn test_get_category_info_general() {
     let (name, parent, flags): (String, i32, i32) = env
         .eval("local n, p, f = GetCategoryInfo(92); return n, p, f")
         .unwrap();
-    assert_eq!(name, "General");
+    assert_eq!(
+        name,
+        if cfg!(feature = "client-retail") {
+            "Characters"
+        } else {
+            "General"
+        }
+    );
     assert_eq!(parent, -1);
     assert_eq!(flags, 0);
 }
@@ -383,9 +390,9 @@ fn test_achievement_info_full_signature() {
     assert_eq!(name, "Explore Elwynn Forest");
     assert_eq!(points, 10);
     assert!(completed);
-    assert_eq!(month, 1);
-    assert_eq!(day, 15);
-    assert_eq!(year, 2025);
+    assert_eq!(month, 4);
+    assert_eq!(day, 14);
+    assert_eq!(year, 2026);
     assert_eq!(
         desc,
         "Explore Elwynn Forest, revealing the covered areas of the world map."
