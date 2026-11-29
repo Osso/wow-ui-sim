@@ -178,3 +178,21 @@ fn is_modified_click_follows_any_non_meta_modifier() {
         "IsModifiedClick should mirror IsModifierKeyDown semantics and ignore meta-only input"
     );
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn modified_click_setter_validates_catalog_and_returns_no_values() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        assert(GetModifiedClick('CHATLINK') == 'SHIFT-BUTTON1')
+        assert(GetModifiedClick('SELFCAST') == 'ALT')
+        assert(select('#', SetModifiedClick('CHATLINK', 'CTRL')) == 0)
+        assert(select('#', SetModifiedClick('SELFCAST', 'SHIFT')) == 0)
+        assert(GetModifiedClick('CHATLINK') == 'CTRL')
+        assert(GetModifiedClick('SELFCAST') == 'SHIFT')
+        assert(not pcall(SetModifiedClick, 'UNKNOWN_ACTION', 'ALT'))
+        assert(not pcall(SetModifiedClick, 123456, 'SHIFT'))
+        assert(GetModifiedClick('CHATLINK') == 'CTRL')
+        assert(GetModifiedClick('SELFCAST') == 'SHIFT')
+    "#).unwrap();
+}

@@ -756,3 +756,37 @@ fn test_item_search_marks_container_buttons_by_item_name() {
     assert_no_bag_open_errors(&env, "item search");
 }
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn visible_new_bag_slots(env: &WowLuaEnv) -> String {
+    env.eval(r#"
+        local slots = {}
+        for _, button in ContainerFrame1:EnumerateValidItems() do
+            if button.NewItemTexture:IsShown() then
+                slots[#slots + 1] = button:GetID()
+                assert(button.flashAnim:IsPlaying() or button.newitemglowAnim:IsPlaying())
+            end
+        end
+        table.sort(slots)
+        return table.concat(slots, ',')
+    "#).unwrap()
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_bag_glow_tracks_arrivals_and_clears() {
+    let env = setup_env();
+    disable_combined_bags(&env);
+    env.exec("A_Admin.ClearBags(); A_Admin.AddBagItem(0, 1, 6948); A_Admin.AddBagItem(0, 2, 117)").unwrap();
+    open_all_bags(&env);
+    assert_eq!(visible_new_bag_slots(&env), "1,2");
+    env.exec("assert(select('#', C_NewItems.RemoveNewItem(0, 1)) == 0)").unwrap();
+    env.fire_event("BAG_NEW_ITEMS_UPDATED").unwrap();
+    assert_eq!(visible_new_bag_slots(&env), "2");
+    env.exec("assert(select('#', C_NewItems.ClearAll()) == 0)").unwrap();
+    env.fire_event("BAG_UPDATE_DELAYED").unwrap();
+    assert_eq!(visible_new_bag_slots(&env), "");
+    env.exec("A_Admin.AddBagItem(0, 2, 117); C_Container.PickupContainerItem(0, 2)").unwrap();
+    env.exec("assert(not C_NewItems.IsNewItem(0, 2)); C_Container.PickupContainerItem(0, 1); assert(C_NewItems.IsNewItem(0, 1))").unwrap();
+    env.exec("A_Admin.RemoveBagItem(0, 1); assert(not C_NewItems.IsNewItem(0, 1))").unwrap();
+}
