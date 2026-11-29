@@ -237,7 +237,8 @@ fn assert_delve_tier(env: &WowLuaEnv, tier: i32, tree: u32, system: u32) {
 #[test]
 fn delve_entrance_picker_coerces_numeric_dropdown_width() {
     let env = game();
-    env.state().borrow_mut().has_active_delve = true;
+    // Test entrance selection before starting a delve. An active delve takes
+    // precedence over the picker CVar in CheckForActiveDelveAndUpdate.
     assert_delve_tier(&env, 2, 1262, 61);
     assert_delve_tier(&env, 4, 1141, 30);
 }
