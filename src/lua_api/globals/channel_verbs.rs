@@ -30,10 +30,10 @@
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
 };
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::state::ChatChannel;
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use crate::lua_api::state::ChatWindow;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
@@ -159,40 +159,24 @@ fn join_channel_by_name(state: &mut LuaState) -> LuaResult<u32> {
 ///
 /// This local server model accepts the join immediately. Password authentication,
 /// voice transport, and rejoining across simulator sessions are not modeled.
-#[cfg(feature = "client-wowforever")]
-fn join_permanent_channel(state: &mut LuaState) -> LuaResult<u32> {
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) fn join_permanent_channel(state: &mut LuaState) -> LuaResult<u32> {
     let Some(name) = required_string(state, 1) else {
         return Ok(0);
     };
     let frame_id = stack_i32(state, 3).filter(|id| (1..=10).contains(id));
-    let (local_id, joined) = {
-        let mut sim = borrow_state_mut(state)?;
-        let (index, joined) = match channel_index(&sim.chat_channels, &name) {
-            Some(index) => (index, false),
-            None => {
-                let index = sim.chat_channels.len();
-                sim.chat_channels.push(ChatChannel {
-                    name: name.clone(),
-                    ..ChatChannel::default()
-                });
-                (index, true)
-            }
-        };
-        if let Some(frame_id) = frame_id {
-            let window = sim
-                .chat_windows
-                .entry(frame_id)
-                .or_insert_with(|| ChatWindow::for_index(frame_id));
-            if window.channel_names.insert(name.clone()) {
-                window.channels.push(name.clone());
-            }
-        }
-        (index + 1, joined)
-    };
+    let (local_id, joined) = join_and_route_channel(state, &name, frame_id)?;
     // Commit membership/routing before callbacks query GetChannelName. Event
     // timing/order is an inferred local policy, not a native server recording.
     if joined {
-        notify_channel_joined(state, local_id, &name);
+        notify_channel_notice(
+            state,
+            "CHAT_MSG_CHANNEL_NOTICE",
+            "YOU_JOINED",
+            local_id,
+            &name,
+            "",
+        );
         fire_named_event_state(state, "CHANNEL_UI_UPDATE", &[]);
     }
     let canonical_name = create_string(state, &name);
@@ -201,14 +185,38 @@ fn join_permanent_channel(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-#[cfg(feature = "client-wowforever")]
-fn notify_channel_joined(state: &mut LuaState, local_id: usize, name: &str) {
-    // Forever 70707 ChatInfoDocumentation.lua: ChatMsgChannelNotice has 18
-    // positional fields. No speaker/Discord message accompanies this notice.
-    let reason = create_string(state, "YOU_JOINED");
-    let empty = create_string(state, "");
-    let display = create_string(state, &format!("{local_id}. {name}"));
-    let base_name = create_string(state, name);
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn join_and_route_channel(
+    state: &LuaState,
+    name: &str,
+    frame: Option<i32>,
+) -> LuaResult<(usize, bool)> {
+    let mut sim = borrow_state_mut(state)?;
+    let existing = channel_index(&sim.chat_channels, name);
+    let index = existing.unwrap_or(sim.chat_channels.len());
+    if existing.is_none() {
+        let owner = (channel_type(name) == CHANNEL_TYPE_CUSTOM).then(|| sim.player.name.clone());
+        sim.chat_channels.push(ChatChannel {
+            name: name.into(),
+            owner,
+            announcements: true,
+            ..ChatChannel::default()
+        });
+    }
+    if let Some(frame) = frame {
+        let window = sim
+            .chat_windows
+            .entry(frame)
+            .or_insert_with(|| ChatWindow::for_index(frame));
+        if window.channel_names.insert(name.into()) {
+            window.channels.push(name.into());
+        }
+    }
+    Ok((index + 1, existing.is_none()))
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn empty_discord_notice(state: &mut LuaState, empty: Val) -> Val {
     let discord = create_table(state);
     for field in [
         "userID",
@@ -232,35 +240,48 @@ fn notify_channel_joined(state: &mut LuaState, local_id: usize, name: &str) {
     ] {
         table_set(state, discord, field, Val::Bool(false));
     }
-    let zone_id = if channel_type(name) == CHANNEL_TYPE_ZONE {
+    discord
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) fn notify_channel_notice(
+    state: &mut LuaState,
+    event: &str,
+    reason: &str,
+    local_id: usize,
+    name: &str,
+    player: &str,
+) {
+    // Pinned Retail and Forever ChatInfoDocumentation: 18 positional fields.
+    let reason = create_string(state, reason);
+    let player = create_string(state, player);
+    let empty = create_string(state, "");
+    let display = create_string(state, &format!("{local_id}. {name}"));
+    let base_name = create_string(state, name);
+    let discord = empty_discord_notice(state, empty);
+    let zone_id = zone_channel_id(name, local_id);
+    let mut payload = [empty; 18];
+    payload[0] = reason;
+    payload[1] = player;
+    payload[3] = display;
+    payload[6] = Val::Num(zone_id);
+    payload[7] = Val::Num(local_id as f64);
+    payload[8] = base_name;
+    for index in [9, 10, 12] {
+        payload[index] = Val::Num(0.0);
+    }
+    payload[13..17].fill(Val::Bool(false));
+    payload[17] = discord;
+    fire_named_event_state(state, event, &payload);
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn zone_channel_id(name: &str, local_id: usize) -> f64 {
+    if channel_type(name) == CHANNEL_TYPE_ZONE {
         local_id as f64
     } else {
         0.0
-    };
-    fire_named_event_state(
-        state,
-        "CHAT_MSG_CHANNEL_NOTICE",
-        &[
-            reason,
-            empty,
-            empty,
-            display,
-            empty,
-            empty,
-            Val::Num(zone_id),
-            Val::Num(local_id as f64),
-            base_name,
-            Val::Num(0.0),
-            Val::Num(0.0),
-            empty,
-            Val::Num(0.0),
-            Val::Bool(false),
-            Val::Bool(false),
-            Val::Bool(false),
-            Val::Bool(false),
-            discord,
-        ],
-    );
+    }
 }
 
 fn get_channel_list(state: &mut LuaState) -> LuaResult<u32> {
@@ -504,8 +525,6 @@ fn register_channel_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "EnumerateServerChannels", enumerate_server_channels)?;
     LuaApiMut::register_function(lua, "JoinChannelByName", join_channel_by_name)?;
     LuaApiMut::register_function(lua, "JoinTemporaryChannel", join_temporary_channel)?;
-    #[cfg(feature = "client-wowforever")]
-    LuaApiMut::register_function(lua, "JoinPermanentChannel", join_permanent_channel)?;
     LuaApiMut::register_function(lua, "ChannelLeave", channel_leave)?;
     LuaApiMut::register_function(lua, "ChannelBan", channel_ban)?;
     LuaApiMut::register_function(lua, "ChannelInvite", channel_invite)?;
@@ -517,6 +536,8 @@ fn register_channel_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetNumDisplayChannels", get_num_display_channels)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     LuaApiMut::register_function(lua, "GetChannelDisplayInfo", get_channel_display_info)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    super::real::display_channels::register_all(lua)?;
     Ok(())
 }
 

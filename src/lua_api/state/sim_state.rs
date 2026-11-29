@@ -1459,6 +1459,8 @@ pub struct SimState {
     pub battlefield_queue: BattlefieldQueue,
     pub battlefield_minimap_visible: bool,
     pub chat_channels: Vec<ChatChannel>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) selected_display_channel: Option<String>,
     pub macros: Vec<MacroInfo>,
     pub macro_icons: MacroIconInputs,
     pub running_macro: Option<u32>,

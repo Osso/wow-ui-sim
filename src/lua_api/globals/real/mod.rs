@@ -44,6 +44,8 @@ pub(crate) mod death_release;
 pub(crate) mod debug_environment;
 #[cfg(feature = "client-retail")]
 pub(crate) mod difficulty_info;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod display_channels;
 pub(crate) mod display_scale;
 #[cfg(any(
     feature = "client-retail",

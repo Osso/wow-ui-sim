@@ -809,6 +809,9 @@ pub struct ChatChannel {
     pub moderators: ::std::collections::BTreeSet<String>,
     /// Names banned from this channel — banning also removes membership.
     pub banned: ::std::collections::BTreeSet<String>,
+    /// The selected owner of a locally created custom channel.
+    pub owner: Option<String>,
+    pub announcements: bool,
 }
 
 /// Battlefield / arena / LFG queue state. A single slot models the

@@ -1,0 +1,213 @@
+//! Local chat channel ownership, membership and selection over the joined-channel model.
+use crate::lua_api::globals::channel_verbs::{join_permanent_channel, notify_channel_notice};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::script_helpers::fire_named_event_state;
+use crate::lua_api::state::{ChatChannel, SimState};
+use crate::lua_bridge::FromStack;
+use rilua::vm::state::LuaState;
+use rilua::{LuaApiMut, LuaResult, RustFn, Val};
+
+const QUERIES: &[(&str, RustFn)] = &[
+    ("JoinPermanentChannel", join_permanent_channel),
+    ("LeaveChannelByName", leave_by_name),
+    ("LeaveChannelByLocalID", leave_by_id),
+    ("GetNumChannelMembers", member_count),
+    ("GetSelectedDisplayChannel", selected_channel_id),
+    ("SetSelectedDisplayChannel", select_channel),
+    ("IsDisplayChannelModerator", is_moderator),
+    ("IsDisplayChannelOwner", is_owner),
+    ("SetChannelOwner", set_owner),
+    ("ChannelUnban", unban),
+    ("ChannelToggleAnnouncements", toggle_announcements),
+];
+
+pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
+    for &(name, handler) in QUERIES {
+        LuaApiMut::register_function(lua, name, handler)?;
+    }
+    Ok(())
+}
+
+fn channel_index(sim: &SimState, name: &str) -> Option<usize> {
+    sim.chat_channels
+        .iter()
+        .position(|channel| channel.name.eq_ignore_ascii_case(name))
+}
+
+fn selected_index(sim: &SimState) -> Option<usize> {
+    channel_index(sim, sim.selected_display_channel.as_deref()?)
+}
+
+fn selected_channel(sim: &SimState) -> Option<&ChatChannel> {
+    sim.chat_channels.get(selected_index(sim)?)
+}
+
+fn select_channel(state: &mut LuaState) -> LuaResult<u32> {
+    let id = u32::from_stack(state, 1)?;
+    let mut sim = borrow_state_mut(state)?;
+    sim.selected_display_channel = id
+        .checked_sub(1)
+        .and_then(|index| sim.chat_channels.get(index as usize))
+        .map(|channel| channel.name.clone());
+    let count = selected_channel(&sim).map(|channel| channel.members.len() + 1);
+    drop(sim);
+    if let Some(count) = count {
+        let args = [Val::Num(f64::from(id)), Val::Num(count as f64)];
+        fire_named_event_state(state, "CHANNEL_ROSTER_UPDATE", &args);
+    }
+    Ok(0)
+}
+
+fn selected_channel_id(state: &mut LuaState) -> LuaResult<u32> {
+    let index = selected_index(&*borrow_state(state)?);
+    state.push(index.map_or(Val::Nil, |index| Val::Num((index + 1) as f64)));
+    Ok(1)
+}
+
+fn member_count(state: &mut LuaState) -> LuaResult<u32> {
+    let count =
+        selected_channel(&*borrow_state(state)?).map_or(0, |channel| channel.members.len() + 1);
+    state.push(Val::Num(count as f64));
+    Ok(1)
+}
+
+fn owns(channel: &ChatChannel, name: &str) -> bool {
+    channel.owner.as_deref() == Some(name)
+}
+
+fn moderates(channel: &ChatChannel, name: &str) -> bool {
+    owns(channel, name) || channel.moderators.contains(name)
+}
+
+fn is_owner(state: &mut LuaState) -> LuaResult<u32> {
+    let owned = {
+        let sim = borrow_state(state)?;
+        selected_channel(&sim).is_some_and(|channel| owns(channel, &sim.player.name))
+    };
+    state.push(Val::Bool(owned));
+    Ok(1)
+}
+
+fn is_moderator(state: &mut LuaState) -> LuaResult<u32> {
+    let authorized = {
+        let sim = borrow_state(state)?;
+        selected_channel(&sim).is_some_and(|channel| moderates(channel, &sim.player.name))
+    };
+    state.push(Val::Bool(authorized));
+    Ok(1)
+}
+
+fn leave_by_name(state: &mut LuaState) -> LuaResult<u32> {
+    let name = String::from_stack(state, 1)?;
+    let index = channel_index(&*borrow_state(state)?, &name);
+    leave_channel(state, index)
+}
+
+fn leave_by_id(state: &mut LuaState) -> LuaResult<u32> {
+    let id = u32::from_stack(state, 1)?;
+    leave_channel(state, id.checked_sub(1).map(|index| index as usize))
+}
+
+fn remove_channel(sim: &mut SimState, index: usize) -> Option<String> {
+    if index >= sim.chat_channels.len() {
+        return None;
+    }
+    let name = sim.chat_channels.remove(index).name;
+    if sim.selected_display_channel.as_deref() == Some(&name) {
+        sim.selected_display_channel = None;
+    }
+    for window in sim.chat_windows.values_mut() {
+        window.channel_names.remove(&name);
+        window.channels.retain(|channel| channel != &name);
+    }
+    Some(name)
+}
+
+fn leave_channel(state: &mut LuaState, index: Option<usize>) -> LuaResult<u32> {
+    let Some(index) = index else { return Ok(0) };
+    let name = remove_channel(&mut *borrow_state_mut(state)?, index);
+    let Some(name) = name else { return Ok(0) };
+    notify_channel_notice(
+        state,
+        "CHAT_MSG_CHANNEL_NOTICE",
+        "YOU_LEFT",
+        index + 1,
+        &name,
+        "",
+    );
+    fire_named_event_state(state, "CHANNEL_UI_UPDATE", &[]);
+    Ok(0)
+}
+
+fn set_owner(state: &mut LuaState) -> LuaResult<u32> {
+    let name = String::from_stack(state, 1)?;
+    let new_owner = String::from_stack(state, 2)?;
+    let mut sim = borrow_state_mut(state)?;
+    let Some(index) = channel_index(&sim, &name) else {
+        return Ok(0);
+    };
+    let player = sim.player.name.clone();
+    let channel = &mut sim.chat_channels[index];
+    let eligible = new_owner == player || channel.members.contains(&new_owner);
+    if !owns(channel, &player) || !eligible {
+        return Ok(0);
+    }
+    channel.owner = Some(new_owner.clone());
+    let canonical_name = channel.name.clone();
+    drop(sim);
+    notify_channel_notice(
+        state,
+        "CHAT_MSG_CHANNEL_NOTICE_USER",
+        "OWNER_CHANGED",
+        index + 1,
+        &canonical_name,
+        &new_owner,
+    );
+    fire_named_event_state(state, "CHANNEL_UI_UPDATE", &[]);
+    Ok(0)
+}
+
+fn unban(state: &mut LuaState) -> LuaResult<u32> {
+    let name = String::from_stack(state, 1)?;
+    let member = String::from_stack(state, 2)?;
+    let mut sim = borrow_state_mut(state)?;
+    let Some(index) = channel_index(&sim, &name) else {
+        return Ok(0);
+    };
+    let player = sim.player.name.clone();
+    let channel = &mut sim.chat_channels[index];
+    if moderates(channel, &player) {
+        channel.banned.remove(&member);
+    }
+    Ok(0)
+}
+
+fn toggle_announcements(state: &mut LuaState) -> LuaResult<u32> {
+    let name = String::from_stack(state, 1)?;
+    let mut sim = borrow_state_mut(state)?;
+    let Some(index) = channel_index(&sim, &name) else {
+        return Ok(0);
+    };
+    let player = sim.player.name.clone();
+    let channel = &mut sim.chat_channels[index];
+    if !moderates(channel, &player) {
+        return Ok(0);
+    }
+    channel.announcements = !channel.announcements;
+    let reason = if channel.announcements {
+        "ANNOUNCEMENTS_ON"
+    } else {
+        "ANNOUNCEMENTS_OFF"
+    };
+    let canonical_name = channel.name.clone();
+    drop(sim);
+    notify_channel_notice(
+        state,
+        "CHAT_MSG_CHANNEL_NOTICE_USER",
+        reason,
+        index + 1,
+        &canonical_name,
+        &player,
+    );
+    Ok(0)
+}

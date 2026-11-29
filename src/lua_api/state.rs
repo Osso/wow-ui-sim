@@ -1154,6 +1154,8 @@ macro_rules! build_empty_sim_state {
             battlefield_queue: BattlefieldQueue::default(),
             battlefield_minimap_visible: false,
             chat_channels: Vec::new(),
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            selected_display_channel: None,
             macros: Vec::new(),
             macro_icons: MacroIconInputs::default(),
             running_macro: None,
