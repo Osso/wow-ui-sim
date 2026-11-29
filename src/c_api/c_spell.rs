@@ -1491,7 +1491,9 @@ fn request_load_spell_data(state: &mut LuaState) -> LuaResult<u32> {
     else {
         return Ok(0);
     };
-    let success = spells::get_spell(id).is_some();
+    // Include the complete profile spell-name catalog, not only the compact
+    // combat spell records: profession recipe loaders also request these IDs.
+    let success = spells::get_spell_name(id).is_some();
     crate::lua_api::globals::state_backed_queries::dispatch_event_now(
         state,
         "SPELL_DATA_LOAD_RESULT",
