@@ -1298,12 +1298,8 @@ C_SplashScreen.CanViewSplashScreen # not-yet
 C_SplashScreen.RequestLatestSplashScreen # not-yet
 C_SplashScreen.SendSplashScreenActionLaunchedTelem # not-yet
 C_SplashScreen.SendSplashScreenCloseTelem # not-yet
-C_StableInfo.GetNumStablePets # not-yet
 C_StableInfo.GetStablePetFoodTypes # not-yet
-C_StableInfo.GetStabledPetList # not-yet
-C_StableInfo.IsPetFavorite # not-yet
 C_StableInfo.PickupStablePet # not-yet
-C_StableInfo.SetPetFavorite # not-yet
 C_StableInfo.SetPetSlot # not-yet
 C_StorePublic.EventStoreUISetShown # not-yet: temporary Lua workaround
 C_StoreSecure.AckFailure # not-yet

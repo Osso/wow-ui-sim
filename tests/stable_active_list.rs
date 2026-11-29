@@ -213,3 +213,27 @@ fn supplied_active_list_is_a_snapshot_with_explicit_unknown_and_validation() {
     )
     .expect("supplied observation snapshots and transactional simulator input validation");
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn stabled_list_and_favorite_button_follow_supplied_slots() {
+    let env = load_original_stable();
+    env.exec(r#"
+        A_Admin.SetActivePetList({suppliedPet(1,'Active')})
+        A_Admin.SetStablePetInfo(7,suppliedPet(7,'Birch'))
+        A_Admin.SetStablePetInfo(6,suppliedPet(6,'Aster'))
+        local s = C_StableInfo
+        assert(s.GetNumStablePets() == 2)
+        local pets = s.GetStabledPetList()
+        assert(#pets == 2 and pets[1].slotID == 6 and pets[2].name == 'Birch')
+        local button = {GetParent=function() return {petData=pets[1]} end}
+        assert(not StablePetFavoriteButtonMixin.IsFavorited(button))
+        s.SetPetFavorite(6, true)
+        assert(StablePetFavoriteButtonMixin.IsFavorited(button))
+        assert(s.GetStabledPetList()[1].isFavorite and not s.IsPetFavorite(7))
+        s.SetPetFavorite(1, true)
+        assert(s.IsPetFavorite(1) and s.GetActivePetList()[1].isFavorite)
+        A_Admin.SetStablePetInfo(6,nil)
+        assert(s.GetNumStablePets() == 1 and s.GetStabledPetList()[1].slotID == 7)
+    "#).unwrap();
+}

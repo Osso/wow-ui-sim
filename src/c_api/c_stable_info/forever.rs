@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use crate::c_api::helpers::set_table_array;
-use crate::lua_api::methods::{borrow_state, create_table, table_set};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table, table_set};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -64,7 +64,11 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         get_next_slot_cost,
     )?;
     table_set_rust_fn_static(state, namespace, "GetNumStablePets", get_num_stable_pets)?;
-    table_set_rust_fn_static(state, namespace, "GetStablePetInfo", get_stable_pet_info)
+    table_set_rust_fn_static(state, namespace, "GetStablePetInfo", get_stable_pet_info)?;
+    // INFERRED: Forever StableInfoDocumentation.lua:103,130,155.
+    table_set_rust_fn_static(state, namespace, "GetStabledPetList", get_stabled_pet_list)?;
+    table_set_rust_fn_static(state, namespace, "IsPetFavorite", is_pet_favorite)?;
+    table_set_rust_fn_static(state, namespace, "SetPetFavorite", set_pet_favorite)
 }
 
 fn get_num_stable_slots(state: &mut LuaState) -> LuaResult<u32> {
@@ -95,6 +99,54 @@ fn get_num_stable_pets(state: &mut LuaState) -> LuaResult<u32> {
         .count();
     state.push(Val::Num(count as f64));
     Ok(1)
+}
+
+fn get_stabled_pet_list(state: &mut LuaState) -> LuaResult<u32> {
+    let pets = borrow_state(state)?.stable_reads.pets.clone();
+    let list = create_table(state);
+    state.push(list);
+    for (index, (slot, pet)) in pets
+        .iter()
+        .filter(|(_, pet)| pet.native_record_id != 0 && pet.native_flags & 2 != 0)
+        .enumerate()
+    {
+        let row = pet_info_table(state, *slot, pet);
+        set_table_array(state, list, (index + 1) as i64, row);
+    }
+    Ok(1)
+}
+
+fn is_pet_favorite(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = u32::from_stack(state, 1)?;
+    let favorite = borrow_state(state)?
+        .stable_reads
+        .pets
+        .get(&slot)
+        .is_some_and(|pet| pet.is_favorite);
+    state.push(Val::Bool(favorite));
+    Ok(1)
+}
+
+fn set_pet_favorite(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = u32::from_stack(state, 1)?;
+    let favorite = bool::from_stack(state, 2)?;
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        let Some(pet) = sim.stable_reads.pets.get_mut(&slot) else {
+            return Ok(0);
+        };
+        let changed = pet.is_favorite != favorite;
+        pet.is_favorite = favorite;
+        changed
+    };
+    if changed {
+        crate::lua_api::script_helpers::fire_named_event_state(
+            state,
+            "PET_STABLE_FAVORITES_UPDATED",
+            &[],
+        );
+    }
+    Ok(0)
 }
 
 fn get_stable_pet_info(state: &mut LuaState) -> LuaResult<u32> {

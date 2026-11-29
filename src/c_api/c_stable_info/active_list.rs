@@ -43,6 +43,25 @@ pub struct PetInfo {
     abilities: [Vec<f64>; 2],
 }
 
+impl PetInfo {
+    pub(super) fn slot(&self) -> u32 {
+        self.numeric_fields
+            .iter()
+            .find(|(name, _)| *name == "slotID")
+            .map_or(0, |(_, value)| *value as u32)
+    }
+
+    pub(super) fn favorite(&self) -> bool {
+        self.is_favorite
+    }
+
+    pub(super) fn set_favorite(&mut self, favorite: bool) -> bool {
+        let changed = self.is_favorite != favorite;
+        self.is_favorite = favorite;
+        changed
+    }
+}
+
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
         let namespace = super::ensure_namespace(state, "C_StableInfo")?;

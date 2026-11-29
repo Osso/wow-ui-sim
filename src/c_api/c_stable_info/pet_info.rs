@@ -3,8 +3,8 @@
 
 use super::active_list::{decode_record, project_record};
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_get};
-use crate::lua_bridge::{TableBuilder, stack_val, table_set_rust_fn_static};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table, table_get};
+use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
@@ -12,6 +12,9 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
         let namespace = super::ensure_namespace(state, "C_StableInfo")?;
         table_set_rust_fn_static(state, namespace, "GetStablePetInfo", query_slot)?;
+        if ACTIVE == ClientProfile::Retail {
+            register_stabled_list(state, namespace)?;
+        }
     }
     Ok(())
 }
@@ -23,6 +26,97 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder
         .set_function("SetStablePetInfo", supply_slot)?
         .set_function("ClearStablePetInfo", clear_slot)
+}
+
+// INFERRED: Retail StableInfoDocumentation.lua:42,81,108,133.
+// PetConstantsDocumentation.lua: active slots are 1 through 5.
+const RETAIL_ACTIVE_SLOTS: u32 = 5;
+
+fn register_stabled_list(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    for (name, function) in [
+        ("GetNumStablePets", count_stabled as rilua::RustFn),
+        ("GetStabledPetList", get_stabled_list),
+        ("IsPetFavorite", is_favorite),
+        ("SetPetFavorite", set_favorite),
+    ] {
+        table_set_rust_fn_static(state, namespace, name, function)?;
+    }
+    Ok(())
+}
+
+fn stabled_pets(sim: &crate::lua_api::state::SimState) -> Vec<super::active_list::PetInfo> {
+    let mut pets: Vec<_> = sim
+        .stable_pet_slots
+        .iter()
+        .filter(|(slot, _)| **slot > RETAIL_ACTIVE_SLOTS)
+        .filter_map(|(_, pet)| pet.clone())
+        .collect();
+    pets.sort_by_key(|pet| pet.slot());
+    pets
+}
+
+fn count_stabled(state: &mut LuaState) -> LuaResult<u32> {
+    let count = stabled_pets(&*borrow_state(state)?).len();
+    state.push(Val::Num(count as f64));
+    Ok(1)
+}
+
+fn get_stabled_list(state: &mut LuaState) -> LuaResult<u32> {
+    let pets = stabled_pets(&*borrow_state(state)?);
+    let array = create_table(state);
+    state.push(array);
+    for (index, pet) in pets.iter().enumerate() {
+        let row = project_record(state, pet);
+        crate::c_api::helpers::set_table_array(state, array, (index + 1) as i64, row);
+    }
+    Ok(1)
+}
+
+fn is_favorite(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = read_slot(state)?;
+    let favorite = {
+        let sim = borrow_state(state)?;
+        let pet = sim.stable_pet_slots.get(&slot).and_then(Option::as_ref);
+        let active = sim
+            .stable_active_pets
+            .iter()
+            .flatten()
+            .find(|pet| pet.slot() == slot);
+        pet.or(active).is_some_and(|pet| pet.favorite())
+    };
+    state.push(Val::Bool(favorite));
+    Ok(1)
+}
+
+fn set_favorite(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = read_slot(state)?;
+    let favorite = bool::from_stack(state, 2)?;
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        let stabled = sim
+            .stable_pet_slots
+            .get_mut(&slot)
+            .and_then(Option::as_mut)
+            .is_some_and(|pet| pet.set_favorite(favorite));
+        let active = sim
+            .stable_active_pets
+            .iter_mut()
+            .flatten()
+            .find(|pet| pet.slot() == slot)
+            .is_some_and(|pet| pet.set_favorite(favorite));
+        stabled || active
+    };
+    if changed {
+        crate::lua_api::script_helpers::fire_named_event_state(
+            state,
+            "PET_STABLE_FAVORITES_UPDATED",
+            &[],
+        );
+    }
+    Ok(0)
 }
 
 fn query_slot(state: &mut LuaState) -> LuaResult<u32> {
