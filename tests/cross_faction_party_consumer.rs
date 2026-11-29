@@ -128,7 +128,7 @@ fn retail_dungeon_finder_money_reward_preserves_fitting_denominations() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
         &["Blizzard_GroupFinder"], &[], |env, _| {
             env.state().borrow_mut().populate_shipped_scenario();
-            for (amount, expected) in [(123400, 123400), (432100, 432100)] {
+            for (amount, expected) in [(123400, 123400), (432100, 432100), (12345, 12300)] {
                 env.state().borrow_mut().lfg_tooltip_reward_groups[0].money_amount = amount;
                 env.exec(&format!(r#"
                     PVEFrame_ShowFrame('GroupFinderFrame', 'LFDParentFrame')
