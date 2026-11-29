@@ -281,3 +281,25 @@ fn shipped_vault_displays_distinct_raid_thresholds() {
     "#).unwrap();
     assert_clean(&env);
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn shipped_wardrobe_displays_collected_and_uncollected_sets() {
+    let env = game_with_scenario(true);
+    env.exec(r#"
+        ToggleCollectionsJournal(5)
+        WardrobeCollectionFrame.SetsTab:Click()
+        local list = WardrobeCollectionFrame.SetsCollectionFrame.ListContainer
+        local function hasSet(id, name)
+            return list.ScrollBox:GetDataProvider():FindElementDataByPredicate(
+                function(row) return row.setID == id and row.name == name end)
+        end
+        assert(list:IsVisible() and list.ScrollBox:GetDataProvider():GetSize() == 2)
+        assert(hasSet(3747, "Entombed Seraph's Radiance"))
+        assert(hasSet(5446, "Luminant Verdict's Vestments"))
+        C_TransmogSets.SetBaseSetsFilter(LE_TRANSMOG_SET_FILTER_COLLECTED, false)
+        assert(list.ScrollBox:GetDataProvider():GetSize() == 1)
+        assert(hasSet(5446, "Luminant Verdict's Vestments"))
+    "#).unwrap();
+    assert_clean(&env);
+}
