@@ -1,3 +1,7 @@
+## [2026-11-28] investigation | Equal-level region ordering
+
+Updated [the rendering pipeline](systems/rendering-pipeline.md#deferred-text-and-nested-wrappers) with the Professions parchment overlap and shared render-group ordering. The DFS order remains available to splice repairs; render buckets interleave ordinary region slots at equal owner strata and level. Native provenance: R14 Q1–Q5, R88h78.
+
 ## [2026-11-28] investigation | Intrinsic region sizes and wrapped labels
 
 Updated [the layout system](systems/layout-system.md#intrinsic-region-sizes-and-wrapped-text) with the Retail visible-panel investigation. Original consumer RED/GREEN evidence distinguishes intrinsic dimensions, atlas sizing, and animation enumeration from wrapping and line-budget semantics inferred from public UI code. No Blizzard UI code was changed.

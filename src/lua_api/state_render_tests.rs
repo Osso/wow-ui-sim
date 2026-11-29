@@ -43,6 +43,82 @@ fn medium_bucket(state: &mut SimState) -> Vec<u64> {
         .unwrap_or_default()
 }
 
+fn equal_level_regions() -> SimState {
+    use crate::widget::DrawLayer;
+    let mut state = SimState::default();
+    state.widgets.register(test_frame(1, WidgetType::Frame, None, true));
+    register_child(&mut state, 2, WidgetType::Frame, 1, true);
+    for (id, parent, layer, sublevel) in [
+        (3, 1, DrawLayer::Background, 0),
+        (4, 2, DrawLayer::Background, -5),
+        (5, 1, DrawLayer::Overlay, -2),
+        (6, 2, DrawLayer::Artwork, 7),
+    ] {
+        let mut region = test_frame(id, WidgetType::Texture, Some(parent), true);
+        region.draw_layer = layer;
+        region.draw_sub_layer = sublevel;
+        state.widgets.register(region);
+        state.widgets.add_child(parent, id);
+    }
+    state
+}
+
+fn texture_order(bucket: &[u64]) -> Vec<u64> {
+    bucket.iter().copied().filter(|id| (3..=6).contains(id)).collect()
+}
+
+#[test]
+fn same_level_parent_and_child_regions_sort_by_layer_then_sublevel() {
+    let mut state = equal_level_regions();
+    assert_eq!(texture_order(&medium_bucket(&mut state)), vec![4, 3, 6, 5]);
+}
+
+#[test]
+fn equal_level_regions_share_order_across_ordinary_roots() {
+    use crate::widget::DrawLayer;
+    let mut state = equal_level_regions();
+    state.widgets.register(test_frame(7, WidgetType::Frame, None, true));
+    register_child(&mut state, 8, WidgetType::Texture, 7, true);
+    register_child(&mut state, 9, WidgetType::FontString, 7, true);
+    let texture = state.widgets.get_mut(8).unwrap();
+    texture.draw_layer = DrawLayer::Background;
+    texture.draw_sub_layer = -7;
+    let bucket = medium_bucket(&mut state);
+    let regions: Vec<_> = bucket.into_iter().filter(|id| ![1, 2, 7].contains(id)).collect();
+    assert_eq!(regions, vec![8, 4, 3, 6, 9, 5]);
+}
+
+#[test]
+fn equal_level_regions_do_not_interleave_across_nested_render_groups() {
+    for group in ["top-level", "flattened", "clipped", "scroll-child"] {
+        let mut state = equal_level_regions();
+        let child = state.widgets.get_mut(2).unwrap();
+        match group {
+            "top-level" => child.toplevel = true,
+            "flattened" => child.flattens_render_layers = true,
+            "clipped" => child.clips_children = true,
+            "scroll-child" => state.widgets.get_mut(1).unwrap().scroll_child_id = Some(2),
+            _ => unreachable!(),
+        }
+        assert_eq!(texture_order(&medium_bucket(&mut state)), vec![3, 5, 4, 6], "{group}");
+    }
+}
+
+#[test]
+fn equal_level_region_visibility_repair_matches_full_rebuild() {
+    let mut state = equal_level_regions();
+    let initial = medium_bucket(&mut state);
+    for (visible, expected) in [(false, vec![3, 6, 5]), (true, vec![4, 3, 6, 5])] {
+        state.set_frame_visible(4, visible);
+        assert!(state.strata_buckets.is_some(), "must repair the cached bucket");
+        let repaired = medium_bucket(&mut state);
+        assert_eq!(texture_order(&repaired), expected);
+        state.invalidate_strata_buckets();
+        assert_eq!(repaired, medium_bucket(&mut state));
+    }
+    assert_eq!(medium_bucket(&mut state), initial);
+}
+
 #[test]
 fn raised_toplevel_root_keeps_cross_strata_descendants_in_one_segment() {
     let mut state = SimState::default();

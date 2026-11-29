@@ -12,6 +12,7 @@ pub(crate) fn assign_scroll_child(
     let old_child = state.widgets.get(parent_id).and_then(|f| f.scroll_child_id);
     if old_child != Some(child_id) {
         clear_scroll_child(state, parent_id);
+        state.invalidate_strata_buckets();
     }
     invalidate_scroll_presentation(state, parent_id);
     if let Some(frame) = state.widgets.get_mut_visual(parent_id) {
@@ -35,6 +36,7 @@ pub(crate) fn clear_scroll_child(state: &mut crate::lua_api::SimState, parent_id
         frame.scroll_child_rect_size = None;
     }
     if let Some(child_id) = old_child {
+        state.invalidate_strata_buckets();
         reparent_widget(&mut state.widgets, child_id, None);
         state.invalidate_layout(child_id);
         state.visible_on_update_cache = None;

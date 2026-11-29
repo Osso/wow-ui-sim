@@ -592,8 +592,12 @@ pub(super) fn set_flattens_render_layers(state: &mut LuaState) -> LuaResult<u32>
     let id = frame_id_from_stack(state, 1)?;
     let flatten = matches!(stack_val(state, 2), Val::Bool(b) if b);
     let mut sim = borrow_state_mut(state)?;
-    if let Some(frame) = sim.widgets.get_mut(id) {
+    if let Some(frame) = sim.widgets.get_mut(id)
+        && frame.flattens_render_layers != flatten
+    {
         frame.flattens_render_layers = flatten;
+        sim.widgets.mark_visual_dirty(id);
+        sim.invalidate_strata_buckets();
     }
     Ok(0)
 }
@@ -625,8 +629,12 @@ pub(super) fn set_clips_children(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let clips = matches!(stack_val(state, 2), Val::Bool(b) if b);
     let mut sim = borrow_state_mut(state)?;
-    if let Some(frame) = sim.widgets.get_mut(id) {
+    if let Some(frame) = sim.widgets.get_mut(id)
+        && frame.clips_children != clips
+    {
         frame.clips_children = clips;
+        sim.widgets.mark_visual_dirty(id);
+        sim.invalidate_strata_buckets();
     }
     Ok(0)
 }

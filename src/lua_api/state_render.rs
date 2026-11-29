@@ -7,12 +7,15 @@ use super::state::SimState;
 mod state_render_buckets;
 #[path = "state_render_groups.rs"]
 mod state_render_groups;
+#[path = "state_render_order.rs"]
+mod state_render_order;
 #[path = "state_render_repairs.rs"]
 mod state_render_repairs;
 use state_render_buckets::{
     dfs_emit, is_region, is_strata_root_boundary, should_trace_strata_invalidations,
     uses_parent_alpha_fallback,
 };
+use state_render_order::order_equal_level_regions;
 use state_render_repairs::{build_strata_bucket_repair_plan, splice_strata_bucket_repair};
 
 struct RaisedToplevelSegment {
@@ -34,9 +37,24 @@ impl SimState {
             self.ensure_layout_rects();
         }
         if self.strata_buckets.is_none() {
-            self.strata_buckets = Some(self.build_strata_buckets());
+            let tree = self.build_strata_buckets();
+            self.strata_buckets = Some(
+                tree.iter()
+                    .map(|bucket| order_equal_level_regions(bucket, &self.widgets))
+                    .collect(),
+            );
+            self.strata_tree_buckets = Some(tree);
         }
         self.strata_buckets.as_ref()
+    }
+
+    fn refresh_ordered_strata_bucket(&mut self, strata_idx: usize) {
+        let tree = &self
+            .strata_tree_buckets
+            .as_ref()
+            .expect("cached tree buckets")[strata_idx];
+        let ordered = order_equal_level_regions(tree, &self.widgets);
+        self.strata_buckets.as_mut().expect("cached render buckets")[strata_idx] = ordered;
     }
 
     /// Build per-strata ID buckets for shown layout frames, sorted by render order.
@@ -543,23 +561,39 @@ impl SimState {
             crate::lua_api::frame::methods::button_anchor_hierarchy::stop_animation_groups_for_hidden_subtree(
                 self, id,
             );
-            // Hide: remove subtree from buckets BEFORE propagating alpha to 0.
-            self.remove_subtree_from_buckets(id);
+            self.update_buckets_after_hide(id);
         }
         self.widgets.propagate_effective_alpha(id, parent_eff);
         if visible {
-            // A grouped subtree spans local strata. A same-strata splice
-            // cannot rebuild its complete owner-anchored segment.
-            if toplevel_order_changed
-                || self.toplevel_ancestors(id).next().is_some()
-                || (!self.try_repair_strata_buckets_after_show(id)
-                    && !self.try_append_tooltip_root_after_show(id))
-            {
-                self.invalidate_strata_buckets();
-            }
+            self.update_buckets_after_show(id, toplevel_order_changed);
         }
-        // Record for incremental HitGrid update (applied by App after Lua runs).
         self.pending_hit_grid_changes.push((id, visible));
+    }
+
+    fn update_buckets_after_show(&mut self, id: u64, toplevel_order_changed: bool) {
+        // A grouped subtree spans local strata. A same-strata splice
+        // cannot rebuild its complete owner-anchored segment.
+        if toplevel_order_changed
+            || self.toplevel_ancestors(id).next().is_some()
+            || (!self.try_repair_strata_buckets(id) && !self.try_append_tooltip_root_after_show(id))
+        {
+            self.invalidate_strata_buckets();
+        }
+    }
+
+    fn update_buckets_after_hide(&mut self, id: u64) {
+        if self.strata_buckets.is_none() {
+            return;
+        }
+        self.remove_subtree_from_buckets(id);
+        if self.visible_same_strata_ancestor(id).is_none() {
+            return;
+        }
+        // A wrapper becoming regionless can change its ancestor's DFS
+        // emission, even after the hidden IDs have been removed.
+        if self.toplevel_ancestors(id).next().is_some() || !self.try_repair_strata_buckets(id) {
+            self.invalidate_strata_buckets();
+        }
     }
 
     fn update_toplevel_show_order(&mut self, id: u64, visible: bool) -> bool {
@@ -583,20 +617,25 @@ impl SimState {
             .insert(id, self.next_toplevel_show_order);
     }
 
-    fn try_repair_strata_buckets_after_show(&mut self, shown_id: u64) -> bool {
+    fn try_repair_strata_buckets(&mut self, changed_id: u64) -> bool {
         if self.strata_buckets.is_none() {
             return false;
         }
-        let Some(repair_root) = self.visible_same_strata_ancestor(shown_id) else {
+        let Some(repair_root) = self.visible_same_strata_ancestor(changed_id) else {
             return false;
         };
         let Some(repair_plan) = build_strata_bucket_repair_plan(self, repair_root) else {
             return false;
         };
-        let Some(buckets) = self.strata_buckets.as_mut() else {
+        let Some(buckets) = self.strata_tree_buckets.as_mut() else {
             return false;
         };
-        splice_strata_bucket_repair(&mut buckets[repair_plan.strata_idx], repair_plan)
+        let strata_idx = repair_plan.strata_idx;
+        if !splice_strata_bucket_repair(&mut buckets[strata_idx], repair_plan) {
+            return false;
+        }
+        self.refresh_ordered_strata_bucket(strata_idx);
+        true
     }
 
     fn try_append_tooltip_root_after_show(&mut self, shown_id: u64) -> bool {
@@ -609,17 +648,21 @@ impl SimState {
         let Some(repair_plan) = build_strata_bucket_repair_plan(self, shown_id) else {
             return false;
         };
+        if self.strata_buckets.is_none() {
+            return false;
+        }
+        let strata_idx = repair_plan.strata_idx;
         let Some(bucket) = self
-            .strata_buckets
+            .strata_tree_buckets
             .as_mut()
-            .and_then(|buckets| buckets.get_mut(repair_plan.strata_idx))
+            .and_then(|b| b.get_mut(strata_idx))
         else {
             return false;
         };
-        if bucket.iter().any(|&id| id == shown_id) {
-            return true;
+        if !bucket.contains(&shown_id) {
+            bucket.extend(repair_plan.replacement_segment);
+            self.refresh_ordered_strata_bucket(strata_idx);
         }
-        bucket.extend(repair_plan.replacement_segment);
         true
     }
 
@@ -627,27 +670,47 @@ impl SimState {
         let frame = self.widgets.get(id)?;
         let target_strata = self.frame_bucket_strata(frame).as_index();
         let mut current_id = frame.parent_id;
+        let mut repair_root = None;
+        // Ancestors may have hoisted the changed frame's regions ahead of
+        // its DFS segment. Re-emit from the same-strata root, not just the parent.
         while let Some(parent_id) = current_id {
             let parent = self.widgets.get(parent_id)?;
-            if is_strata_root_boundary(parent) {
-                return None;
-            }
-            if self.frame_bucket_strata(parent).as_index() == target_strata
-                && self.frame_belongs_in_strata_bucket(parent_id, parent)
+            if is_strata_root_boundary(parent)
+                || self.frame_bucket_strata(parent).as_index() != target_strata
+                || !self.frame_belongs_in_strata_bucket(parent_id, parent)
             {
-                return Some(parent_id);
+                break;
             }
+            repair_root = Some(parent_id);
             current_id = parent.parent_id;
         }
-        None
+        repair_root
     }
 
     /// Remove a frame and all its descendants from strata_buckets.
     fn remove_subtree_from_buckets(&mut self, root_id: u64) {
-        let Some(buckets) = self.strata_buckets.as_mut() else {
+        if self.strata_buckets.is_none() {
+            return;
+        }
+        let subtree = self.subtree_ids(root_id);
+        let Some(buckets) = self.strata_tree_buckets.as_mut() else {
+            self.invalidate_strata_buckets();
             return;
         };
-        // Collect all IDs in the subtree.
+        let mut changed_strata = Vec::new();
+        for (strata_idx, bucket) in buckets.iter_mut().enumerate() {
+            let previous_len = bucket.len();
+            bucket.retain(|id| !subtree.contains(id));
+            if previous_len != bucket.len() {
+                changed_strata.push(strata_idx);
+            }
+        }
+        for strata_idx in changed_strata {
+            self.refresh_ordered_strata_bucket(strata_idx);
+        }
+    }
+
+    fn subtree_ids(&self, root_id: u64) -> FxHashSet<u64> {
         let mut subtree = FxHashSet::default();
         let mut queue = vec![root_id];
         while let Some(fid) = queue.pop() {
@@ -656,9 +719,7 @@ impl SimState {
                 queue.extend(f.children.iter().copied());
             }
         }
-        for bucket in buckets.iter_mut() {
-            bucket.retain(|id| !subtree.contains(id));
-        }
+        subtree
     }
 
     /// Invalidate strata buckets so they rebuild on next access.
@@ -675,6 +736,7 @@ impl SimState {
             );
         }
         self.strata_buckets = None;
+        self.strata_tree_buckets = None;
     }
 
     pub(crate) fn frame_bucket_strata(
@@ -735,10 +797,7 @@ impl SimState {
         // raise_order is part of the hit-grid render-order key.
         self.pending_hit_grid_changes.push((id, true));
         // Re-sort the affected subtree in strata buckets.
-        // Avoid setting strata_buckets = None: Show/Hide calls later in the
-        // same handler chain rely on buckets being Some for surgical insert/remove.
         if self.strata_buckets.is_some() {
-            self.remove_subtree_from_buckets(id);
             self.invalidate_strata_buckets();
         }
     }
@@ -763,7 +822,6 @@ impl SimState {
         // raise_order is part of the hit-grid render-order key.
         self.pending_hit_grid_changes.push((id, true));
         if self.strata_buckets.is_some() {
-            self.remove_subtree_from_buckets(id);
             self.invalidate_strata_buckets();
         }
     }
