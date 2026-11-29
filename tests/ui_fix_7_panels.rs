@@ -320,11 +320,11 @@ fn shipped_mythic_panel_displays_season_best_map_levels_and_icons() {
         assert(unrun.Icon:GetTexture() == 7479112 and not unrun.HighestLevel:IsShown())
         assert(ChallengesFrame.DungeonIcons[1].mapID == 399)
         first:OnEnter()
-        assert(GameTooltipTextLeft1:GetText() == 'Ruby Life Pools')
+        assert(GameTooltip:GetText() == 'Ruby Life Pools')
         assert(GameTooltipTextLeft2:GetText():find('220', 1, true))
         GameTooltip:Hide()
         second:OnEnter()
-        assert(GameTooltipTextLeft1:GetText() == 'Temple of Sethraliss')
+        assert(GameTooltip:GetText() == 'Temple of Sethraliss')
         assert(GameTooltipTextLeft2:GetText():find('184', 1, true))
     "#).unwrap();
     assert_clean(&env);
