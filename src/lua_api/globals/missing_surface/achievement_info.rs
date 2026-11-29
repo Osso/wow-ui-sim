@@ -130,7 +130,7 @@ fn get_achievement_info_global(state: &mut LuaState) -> LuaResult<u32> {
         let Some(category) = find_category(first_arg) else {
             return Ok(0);
         };
-        let achievement_ids = collect_category_achievement_ids(category.category_id);
+        let achievement_ids = indexed_category_achievements(state, category.category_id)?;
         let Some(achievement_id) = achievement_ids.get((index - 1).max(0) as usize).copied() else {
             return Ok(0);
         };
@@ -138,27 +138,39 @@ fn get_achievement_info_global(state: &mut LuaState) -> LuaResult<u32> {
     }
 
     if let Some(category) = find_category(first_arg) {
-        let name = create_string(state, category.name);
-        let empty = create_string(state, "");
-        state.push(Val::Num(category.category_id as f64));
-        state.push(name);
-        state.push(Val::Num(0.0));
-        state.push(Val::Bool(false));
-        state.push(Val::Nil);
-        state.push(Val::Nil);
-        state.push(Val::Nil);
-        state.push(empty.clone());
-        state.push(Val::Num(category.flags as f64));
-        state.push(Val::Num(0.0));
-        state.push(empty.clone());
-        state.push(Val::Bool(false));
-        state.push(Val::Bool(false));
-        state.push(empty);
-        state.push(Val::Bool(false));
-        return Ok(15);
+        return push_category_as_achievement(state, category);
     }
-
     push_achievement_info_for_id(state, first_arg)
+}
+
+fn indexed_category_achievements(state: &LuaState, category_id: i32) -> LuaResult<Vec<i32>> {
+    let mut ids = collect_category_achievement_ids(category_id);
+    if cfg!(feature = "client-wowforever") {
+        let sim = borrow_state(state)?;
+        ids.sort_by_key(|id| !sim.world.earned_achievements.contains(id));
+    }
+    Ok(ids)
+}
+
+fn push_category_as_achievement(state: &mut LuaState, category: &CategoryBucket) -> LuaResult<u32> {
+    let name = create_string(state, category.name);
+    let empty = create_string(state, "");
+    state.push(Val::Num(category.category_id as f64));
+    state.push(name);
+    state.push(Val::Num(0.0));
+    state.push(Val::Bool(false));
+    state.push(Val::Nil);
+    state.push(Val::Nil);
+    state.push(Val::Nil);
+    state.push(empty.clone());
+    state.push(Val::Num(category.flags as f64));
+    state.push(Val::Num(0.0));
+    state.push(empty.clone());
+    state.push(Val::Bool(false));
+    state.push(Val::Bool(false));
+    state.push(empty);
+    state.push(Val::Bool(false));
+    Ok(15)
 }
 
 fn get_category_list(state: &mut LuaState) -> LuaResult<u32> {
@@ -590,6 +602,13 @@ fn set_achievement_search_string(state: &mut LuaState) -> LuaResult<u32> {
     sim.achievement_search.size = count;
     sim.achievement_search.filtered_ids = filtered_ids;
     drop(sim);
+    if cfg!(feature = "client-wowforever") {
+        crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+            state,
+            "ACHIEVEMENT_SEARCH_UPDATED",
+            &[],
+        )?;
+    }
     state.push(Val::Bool(true));
     Ok(1)
 }
@@ -598,7 +617,9 @@ fn match_achievements_by_query(
     achievements: &::std::collections::HashMap<i32, AchievementInfo>,
     query: &str,
 ) -> Vec<i32> {
-    if query.is_empty() {
+    // INFERRED R88h97: an empty Camelot search selects the entire challenge
+    // catalog. The selected original OnShow consumer rebuilds this search.
+    if query.is_empty() && !cfg!(feature = "client-wowforever") {
         return Vec::new();
     }
     let needle = query.to_lowercase();

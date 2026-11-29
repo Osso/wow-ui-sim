@@ -4,7 +4,15 @@ use super::*;
 /// commonly-referenced retail achievement ids. Unknown ids are
 /// treated as invalid by `IsValidAchievement`.
 pub(in crate::lua_api::state) fn default_achievements() -> HashMap<i32, AchievementInfo> {
-    let records: HashMap<_, _> = [
+    #[cfg(feature = "client-wowforever")]
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        return forever_challenge_records();
+    }
+    extend_retail_achievements(classic_seed_achievements())
+}
+
+fn classic_seed_achievements() -> HashMap<i32, AchievementInfo> {
+    [
         achievement_level_ten(),
         achievement_level_twenty(),
         achievement_level_thirty(),
@@ -17,32 +25,65 @@ pub(in crate::lua_api::state) fn default_achievements() -> HashMap<i32, Achievem
     ]
     .into_iter()
     .map(|a| (a.achievement_id, a))
-    .collect();
-    #[cfg(feature = "client-retail")]
-    let records = {
-        let mut records = records;
-        for &(id, name, description, points, flags, icon) in
-            sim_data_profile::achievement_summary_retail::SUMMARY_ROWS
-        {
-            records.insert(
-                id,
+    .collect()
+}
+
+#[cfg(not(feature = "client-retail"))]
+fn extend_retail_achievements(
+    records: HashMap<i32, AchievementInfo>,
+) -> HashMap<i32, AchievementInfo> {
+    records
+}
+
+#[cfg(feature = "client-retail")]
+fn extend_retail_achievements(
+    mut records: HashMap<i32, AchievementInfo>,
+) -> HashMap<i32, AchievementInfo> {
+    for &(id, name, description, points, flags, icon) in
+        sim_data_profile::achievement_summary_retail::SUMMARY_ROWS
+    {
+        records.insert(
+            id,
+            AchievementInfo {
+                achievement_id: id,
+                name: name.into(),
+                description: description.into(),
+                points,
+                flags,
+                icon: icon as _,
+                reward_text: String::new(),
+                is_guild: false,
+                is_statistic: false,
+                reward_item_id: None,
+            },
+        );
+    }
+    records
+}
+
+#[cfg(feature = "client-wowforever")]
+fn forever_challenge_records() -> HashMap<i32, AchievementInfo> {
+    use sim_data_profile::achievement_catalog_wowforever::CHALLENGES;
+    CHALLENGES
+        .iter()
+        .map(|row| {
+            (
+                row.id,
                 AchievementInfo {
-                    achievement_id: id,
-                    name: name.into(),
-                    description: description.into(),
-                    points,
-                    flags,
-                    icon: icon as _,
-                    reward_text: String::new(),
+                    achievement_id: row.id,
+                    name: row.name.into(),
+                    points: row.points,
+                    description: row.description.into(),
+                    flags: row.flags,
+                    icon: row.icon as _,
+                    reward_text: row.reward.into(),
                     is_guild: false,
                     is_statistic: false,
                     reward_item_id: None,
                 },
-            );
-        }
-        records
-    };
-    records
+            )
+        })
+        .collect()
 }
 
 fn achievement_level_ten() -> AchievementInfo {

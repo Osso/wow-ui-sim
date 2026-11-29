@@ -133,24 +133,40 @@ pub(super) fn categories_for_view(is_guild_view: bool) -> &'static [CategoryBuck
     if is_guild_view {
         GUILD_CATEGORIES
     } else {
-        ACHIEVEMENT_CATEGORIES
+        achievement_categories()
     }
 }
 
+#[cfg(feature = "client-wowforever")]
+fn forever_achievement_categories() -> &'static [CategoryBucket] {
+    use sim_data_profile::achievement_catalog_wowforever::CATEGORIES;
+    static CATALOG: std::sync::LazyLock<Vec<CategoryBucket>> = std::sync::LazyLock::new(|| {
+        CATEGORIES
+            .iter()
+            .map(|&(id, name, parent, ids)| CategoryBucket::new(id, name, parent, 0, ids))
+            .collect()
+    });
+    &CATALOG
+}
+
 pub(super) fn achievement_categories() -> &'static [CategoryBucket] {
+    #[cfg(feature = "client-wowforever")]
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        return forever_achievement_categories();
+    }
     ACHIEVEMENT_CATEGORIES
 }
 
 pub(super) fn categories_for(kind: CategoryListKind) -> &'static [CategoryBucket] {
     match kind {
-        CategoryListKind::Achievement => ACHIEVEMENT_CATEGORIES,
+        CategoryListKind::Achievement => achievement_categories(),
         CategoryListKind::Guild => GUILD_CATEGORIES,
         CategoryListKind::Statistics => STATISTICS_CATEGORIES,
     }
 }
 
 pub(super) fn find_category(category_id: i32) -> Option<&'static CategoryBucket> {
-    ACHIEVEMENT_CATEGORIES
+    achievement_categories()
         .iter()
         .chain(GUILD_CATEGORIES.iter())
         .chain(STATISTICS_CATEGORIES.iter())
@@ -162,7 +178,7 @@ pub(super) fn category_id_for_achievement(achievement_id: i32) -> Option<i32> {
 }
 
 fn category_for_achievement(achievement_id: i32) -> Option<&'static CategoryBucket> {
-    ACHIEVEMENT_CATEGORIES
+    achievement_categories()
         .iter()
         .find(|category| category.achievement_ids.contains(&achievement_id))
 }
@@ -200,7 +216,7 @@ fn append_category_achievement_ids(category_id: i32, achievement_ids: &mut Vec<i
         return;
     };
     achievement_ids.extend(category.achievement_ids.iter().copied());
-    for child in ACHIEVEMENT_CATEGORIES
+    for child in achievement_categories()
         .iter()
         .filter(|child| child.parent_id == category_id)
     {

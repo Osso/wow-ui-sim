@@ -1,0 +1,14 @@
+{
+  "build": "1.60.1.70707",
+  "sources": {
+    "Achievement.csv": {
+      "url": "https://wago.tools/db2/Achievement/csv?build=1.60.1.70707",
+      "sha256": "1c34df2b6978749018e403fc841d0a5be343020da1eaedf2ba05bd0c99c34a1c"
+    },
+    "Achievement_Category.csv": {
+      "url": "https://wago.tools/db2/Achievement_Category/csv?build=1.60.1.70707",
+      "sha256": "b0499710a4e9d2e2cacff416ccc1f3eebb04aaef58774b813c0b03993ddd7836"
+    }
+  },
+  "subset": "non-statistic challenge categories IDs 15568 and greater plus categories parented by Adventure 15596; their achievement rows, ordered by Ui_order then ID. Flag visibility semantics unknown."
+}
