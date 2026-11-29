@@ -4,11 +4,11 @@ Forever 1.60.1.70707 uses the Camelot-specific trait, class, challenge, renown a
 
 ## What it must do
 
-- [ ] Selecting each of the three Legacy trees displays its own database nodes and its own spent-points count. Currency 4225 is shared, while `spentInTree` belongs to the selected tree.
-- [ ] Legacy Challenges displays original category and challenge cards for both empty and matching searches; nonmatching categories disappear. Completed records precede incomplete records in a category.
-- [ ] The Legacy reward track displays its four pinned reward milestones (15, 25, 40, 55), and the earned indicators reflect supplied renown.
-- [ ] Paladin and Mage show their class-specific Camelot tree, atlas and no hero subtree content with this pinned catalog.
-- [ ] The shipped Forever character displays level 20, Westfall and two Westfall quests, and wears era-appropriate item IDs. Retail defaults remain unchanged.
+- [x] Selecting each of the three Legacy trees displays its own database nodes and its own spent-points count. Currency 4225 is shared, while `spentInTree` belongs to the selected tree.
+- [x] Legacy Challenges displays original category and challenge cards for both empty and matching searches; nonmatching categories disappear. Completed records precede incomplete records in a category.
+- [x] The Legacy reward track displays its four pinned reward milestones (15, 25, 40, 55), and the earned indicators reflect supplied renown.
+- [x] Paladin and Mage show their class-specific Camelot tree, atlas and no hero subtree content with this pinned catalog.
+- [x] The shipped Forever character displays level 20, Westfall and two Westfall quests, and wears era-appropriate item IDs. Retail defaults remain unchanged.
 
 ## How it works
 

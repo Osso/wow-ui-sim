@@ -5,13 +5,13 @@
       "url": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.70707",
       "sha256": "618874efe2230345931ed7fd1937e42673f0b1135d2f3f9c1c9289be30512359",
       "subset": "ScenarioItemSparse.csv",
-      "subset_sha256": "9a29ae301eee1f746d180a89fb305bee49cddfa32e08173ec06fe369adbd1ab5"
+      "subset_sha256": "94ded29db6b5da458f3482992823c72e2070e2df6e3f3fb31018abc61d0c5ff6"
     },
     "Item": {
       "url": "https://wago.tools/db2/Item/csv?build=1.60.1.70707",
       "sha256": "8b30348d54e54b6ee3ce4ff1ff46ac600f9b5c07290944330aa1d26045515539",
       "subset": "ScenarioItem.csv",
-      "subset_sha256": "183164abf98fc29c61ea22139d51e396608b50a043081fbcaf7cb22b4c276870"
+      "subset_sha256": "41ea149bffea662fbd2fc9d97f5c5a23935de88ffacf06d53767c047e6f39199"
     },
     "QuestV2": {
       "url": "https://wago.tools/db2/QuestV2/csv?build=1.60.1.70707",
