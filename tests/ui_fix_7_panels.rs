@@ -294,6 +294,11 @@ const WARDROBE_DETAILS: &str = r#"
     assert(head and shoulders and head:IsVisible() and shoulders:IsVisible())
     assert(head.Favorite.Icon:IsShown() and not shoulders.Favorite.Icon:IsShown())
     assert(head.New:IsShown() and not shoulders.New:IsShown())
+    assert(head.Icon:GetTexture() == 5567638 and shoulders.Icon:GetTexture() == 5567640)
+    assert(sets.DetailsFrame.VariantSetsDropdown:IsShown())
+    assert(sets.DetailsFrame.Label:GetText() == 'Normal')
+    sets:SelectSet(3745)
+    assert(sets.DetailsFrame.Label:GetText() == 'Heroic')
 "#;
 
 #[cfg(feature = "client-retail")]

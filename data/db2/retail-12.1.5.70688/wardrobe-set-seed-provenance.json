@@ -6,14 +6,16 @@
     "TransmogSetItem": "https://wago.tools/db2/TransmogSetItem/csv?build=12.1.5.70688",
     "ItemModifiedAppearance": "https://wago.tools/db2/ItemModifiedAppearance/csv?build=12.1.5.70688",
     "Item": "https://wago.tools/db2/Item/csv?build=12.1.5.70688",
-    "ItemNameDescription": "https://wago.tools/db2/ItemNameDescription/csv?build=12.1.5.70688"
+    "ItemNameDescription": "https://wago.tools/db2/ItemNameDescription/csv?build=12.1.5.70688",
+    "ItemAppearance": "https://wago.tools/db2/ItemAppearance/csv?build=12.1.5.70688"
   },
   "sha256": {
     "TransmogSet": "f553b9e48ba140468b3cd1926cae570d3c263f7fbed12b8538283bcb3e8cdb59",
     "TransmogSetItem": "03f81c1fcc13e3f38fe9680f10b20129aec56765984e6850f2618594293343a9",
     "ItemModifiedAppearance": "5f9227e5a57fd6c4fe70e4684e4dda4222459a5b4754b6294828210b1d46b7d8",
     "Item": "4cb312235df8b53035f70aeee51aa467e0a5894a68c15e3f7e5bf7bd5409672e",
-    "ItemNameDescription": "82a51e80104117cd3e3c18b5530b30bd4c11dfb1300624f3627fb7a621f3b2ee"
+    "ItemNameDescription": "82a51e80104117cd3e3c18b5530b30bd4c11dfb1300624f3627fb7a621f3b2ee",
+    "ItemAppearance": "4b9c6c64a63b94bef55f64e4ea9606757b1aaa353a2a46ea3f2c921516a27b9c"
   },
   "selected_rows": {
     "TransmogSet": [
@@ -1525,7 +1527,297 @@
         "Description_lang": "Normal",
         "Color": "65280"
       }
+    ],
+    "ItemAppearance": [
+      {
+        "ID": "92027",
+        "DisplayType": "0",
+        "ItemDisplayInfoID": "681306",
+        "DefaultIconFileDataID": "5567638",
+        "UiOrder": "9202700",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "92028",
+        "DisplayType": "1",
+        "ItemDisplayInfoID": "681233",
+        "DefaultIconFileDataID": "5567640",
+        "UiOrder": "9202800",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "92029",
+        "DisplayType": "3",
+        "ItemDisplayInfoID": "681234",
+        "DefaultIconFileDataID": "5567635",
+        "UiOrder": "9202900",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "92030",
+        "DisplayType": "4",
+        "ItemDisplayInfoID": "685911",
+        "DefaultIconFileDataID": "5567630",
+        "UiOrder": "9203000",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "92031",
+        "DisplayType": "5",
+        "ItemDisplayInfoID": "681236",
+        "DefaultIconFileDataID": "5567639",
+        "UiOrder": "9203100",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "92032",
+        "DisplayType": "6",
+        "ItemDisplayInfoID": "681237",
+        "DefaultIconFileDataID": "5567632",
+        "UiOrder": "9203200",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "92033",
+        "DisplayType": "7",
+        "ItemDisplayInfoID": "681783",
+        "DefaultIconFileDataID": "5567633",
+        "UiOrder": "9203300",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "92034",
+        "DisplayType": "8",
+        "ItemDisplayInfoID": "681239",
+        "DefaultIconFileDataID": "5567636",
+        "UiOrder": "9203400",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "92035",
+        "DisplayType": "9",
+        "ItemDisplayInfoID": "681240",
+        "DefaultIconFileDataID": "5567634",
+        "UiOrder": "9203500",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "92060",
+        "DisplayType": "0",
+        "ItemDisplayInfoID": "681309",
+        "DefaultIconFileDataID": "5567638",
+        "UiOrder": "9206000",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "92061",
+        "DisplayType": "1",
+        "ItemDisplayInfoID": "681266",
+        "DefaultIconFileDataID": "5567640",
+        "UiOrder": "9206100",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "92062",
+        "DisplayType": "3",
+        "ItemDisplayInfoID": "681267",
+        "DefaultIconFileDataID": "5567635",
+        "UiOrder": "9206200",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "92063",
+        "DisplayType": "4",
+        "ItemDisplayInfoID": "685908",
+        "DefaultIconFileDataID": "5567630",
+        "UiOrder": "9206300",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "92064",
+        "DisplayType": "5",
+        "ItemDisplayInfoID": "681269",
+        "DefaultIconFileDataID": "5567639",
+        "UiOrder": "9206400",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "92065",
+        "DisplayType": "6",
+        "ItemDisplayInfoID": "681270",
+        "DefaultIconFileDataID": "5567632",
+        "UiOrder": "9206500",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "92066",
+        "DisplayType": "7",
+        "ItemDisplayInfoID": "681800",
+        "DefaultIconFileDataID": "5567633",
+        "UiOrder": "9206600",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "92067",
+        "DisplayType": "8",
+        "ItemDisplayInfoID": "681272",
+        "DefaultIconFileDataID": "5567636",
+        "UiOrder": "9206700",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "92068",
+        "DisplayType": "9",
+        "ItemDisplayInfoID": "681273",
+        "DefaultIconFileDataID": "5567634",
+        "UiOrder": "9206800",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "127381",
+        "DisplayType": "0",
+        "ItemDisplayInfoID": "726037",
+        "DefaultIconFileDataID": "7319583",
+        "UiOrder": "12738100",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "127382",
+        "DisplayType": "1",
+        "ItemDisplayInfoID": "726048",
+        "DefaultIconFileDataID": "7319576",
+        "UiOrder": "12738200",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "127383",
+        "DisplayType": "3",
+        "ItemDisplayInfoID": "725943",
+        "DefaultIconFileDataID": "7319581",
+        "UiOrder": "12738300",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "127384",
+        "DisplayType": "4",
+        "ItemDisplayInfoID": "725976",
+        "DefaultIconFileDataID": "7319577",
+        "UiOrder": "12738400",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "127385",
+        "DisplayType": "5",
+        "ItemDisplayInfoID": "725945",
+        "DefaultIconFileDataID": "7319584",
+        "UiOrder": "12738500",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "127386",
+        "DisplayType": "6",
+        "ItemDisplayInfoID": "725946",
+        "DefaultIconFileDataID": "7319578",
+        "UiOrder": "12738600",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "127387",
+        "DisplayType": "7",
+        "ItemDisplayInfoID": "725947",
+        "DefaultIconFileDataID": "7319579",
+        "UiOrder": "12738700",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "127388",
+        "DisplayType": "8",
+        "ItemDisplayInfoID": "725948",
+        "DefaultIconFileDataID": "7319582",
+        "UiOrder": "12738800",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "127389",
+        "DisplayType": "9",
+        "ItemDisplayInfoID": "725949",
+        "DefaultIconFileDataID": "7319580",
+        "UiOrder": "12738900",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "127392",
+        "DisplayType": "0",
+        "ItemDisplayInfoID": "726039",
+        "DefaultIconFileDataID": "7319583",
+        "UiOrder": "12739200",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "127393",
+        "DisplayType": "1",
+        "ItemDisplayInfoID": "726046",
+        "DefaultIconFileDataID": "7319576",
+        "UiOrder": "12739300",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "127394",
+        "DisplayType": "3",
+        "ItemDisplayInfoID": "725954",
+        "DefaultIconFileDataID": "7319581",
+        "UiOrder": "12739400",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "127395",
+        "DisplayType": "4",
+        "ItemDisplayInfoID": "725975",
+        "DefaultIconFileDataID": "7319577",
+        "UiOrder": "12739500",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "127396",
+        "DisplayType": "5",
+        "ItemDisplayInfoID": "725956",
+        "DefaultIconFileDataID": "7319584",
+        "UiOrder": "12739600",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "127397",
+        "DisplayType": "6",
+        "ItemDisplayInfoID": "725957",
+        "DefaultIconFileDataID": "7319578",
+        "UiOrder": "12739700",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "127398",
+        "DisplayType": "7",
+        "ItemDisplayInfoID": "725958",
+        "DefaultIconFileDataID": "7319579",
+        "UiOrder": "12739800",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "127399",
+        "DisplayType": "8",
+        "ItemDisplayInfoID": "725959",
+        "DefaultIconFileDataID": "7319582",
+        "UiOrder": "12739900",
+        "TransmogPlayerConditionID": "0"
+      },
+      {
+        "ID": "127400",
+        "DisplayType": "9",
+        "ItemDisplayInfoID": "725960",
+        "DefaultIconFileDataID": "7319580",
+        "UiOrder": "12740000",
+        "TransmogPlayerConditionID": "0"
+      }
     ]
   },
-  "inference": "INFERRED: parent is base-set ID; Flags=1 selects primary set sources (one per armor slot); primary appearanceID is the modified appearance/source ID as consumed by Blizzard_TransmogShared. Entombed Seraph base is collected; its variant, Luminant Verdict base and variant are uncollected authored membership. Existing equipped Entombed item IDs are consistent with the prior-tier collected set. The Luminant Verdict base has the head appearance collected (one of nine) in the authored scenario."
+  "inference": "INFERRED: parent is base-set ID; Flags=1 selects primary set sources (one per armor slot); primary appearanceID is the modified appearance/source ID as consumed by Blizzard_TransmogShared. Entombed Seraph base is collected; its variant, Luminant Verdict base and variant are uncollected authored membership. Existing equipped Entombed item IDs are consistent with the prior-tier collected set. The Luminant Verdict base has the head appearance collected (one of nine) in the authored scenario. Source art uses the exact joined ItemAppearance.DefaultIconFileDataID; the selected Item.IconFileDataID fields are zero for primary sources and are not the resolved display icons."
 }
