@@ -241,9 +241,10 @@ fn test_spellbook_item_info_mining_passive() {
             for i = 1, n do
                 local line = C_SpellBook.GetSpellBookSkillLineInfo(i)
                 if line.name == "Mining" then
-                    local slot = line.itemIndexOffset + 2
-                    local info = C_SpellBook.GetSpellBookItemInfo(slot)
-                    return info.name, info.isPassive
+                    for j = 1, line.numSpellBookItems do
+                        local info = C_SpellBook.GetSpellBookItemInfo(line.itemIndexOffset + j)
+                        if info.spellID == 2576 then return info.name, info.isPassive end
+                    end
                 end
             end
             return "", false

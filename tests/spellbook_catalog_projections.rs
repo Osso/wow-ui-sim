@@ -43,10 +43,11 @@ fn spellbook_text_and_targets_follow_actual_spells() {
         A_Admin.SetSpellTradeSkillLink(2018, blacksmith)
         A_Admin.SetSpellTradeSkillLink(2657, smelt)
         assert(book.GetSpellBookItemTradeSkillLink(64, bank) == blacksmith)
-        assert(book.GetSpellBookItemTradeSkillLink(65, bank) == smelt)
+        local smeltSlot = book.FindSpellBookSlotForSpell(2657)
+        assert(book.GetSpellBookItemTradeSkillLink(smeltSlot, bank) == smelt)
         A_Admin.SetSpellTradeSkillLink(2018, nil)
         assert(book.GetSpellBookItemTradeSkillLink(64, bank) == nil)
-        assert(book.GetSpellBookItemTradeSkillLink(65, bank) == smelt)
+        assert(book.GetSpellBookItemTradeSkillLink(smeltSlot, bank) == smelt)
     "#).unwrap();
 }
 

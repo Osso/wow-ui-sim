@@ -1,0 +1,15 @@
+{
+  "build": "12.1.5.70688",
+  "sources": [
+    {
+      "url": "https://wago.tools/db2/SkillLineAbility/csv?build=12.1.5.70688",
+      "sha256": "b5e5b80d71627f8d63cdfb4ba1d96efb93bd74a24ba13c2f97badd944ac8a81b"
+    },
+    {
+      "url": "https://wago.tools/db2/SpellName/csv?build=12.1.5.70688",
+      "sha256": "e94248d53c8c430dd1445bd14f2a125a68de1d2ccb231304ea2e6c7204e6e3ac"
+    }
+  ],
+  "selected_file": "profession-action-source.tsv",
+  "selected_sha256": "24122a1446c07018347e3e4f08febce2f7988c28c61774adb76edf75b86c6c9c"
+}

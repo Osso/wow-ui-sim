@@ -470,7 +470,13 @@ fn profession_spellbook_skill_line(name: &str) -> Option<i32> {
 fn profession_spell_count(name: &str) -> i32 {
     profession_spellbook_skill_line(name)
         .and_then(spellbook_data::get_skill_line)
-        .map(|skill_line| skill_line.spells.len() as i32)
+        .map(|skill_line| {
+            if cfg!(feature = "client-retail") {
+                skill_line.spells.iter().take_while(|entry| !entry.is_passive).count() as i32
+            } else {
+                skill_line.spells.len() as i32
+            }
+        })
         .unwrap_or(0)
 }
 
