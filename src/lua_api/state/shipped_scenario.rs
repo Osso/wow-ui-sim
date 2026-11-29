@@ -627,7 +627,8 @@ fn featured_product_info(id: i32) -> crate::c_api::c_catalog_shop_products::Cata
     CatalogShopProductInfo {
         catalog_shop_product_id: f64::from(id),
         name: "Apprentice Rider Bundle".into(),
-        r#type: Some("Bundle".into()),
+        // GetTypeText formats this localization key, not the display type.
+        r#type: Some("CATALOG_SHOP_TYPE_BUNDLE".into()),
         description: "A seeded store product used for simulator storefront coverage.".into(),
         icon_texture: "Interface\\Icons\\Ability_Mount_RidingHorse".into(),
         price: "10".into(),
