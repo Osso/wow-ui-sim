@@ -455,20 +455,33 @@ pub fn get_quest_ui_map_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+fn quest_title_for_id(state: &LuaState, quest_id: i32) -> LuaResult<Option<String>> {
+    let sim = borrow_state(state)?;
+    if let Some(entry) = sim
+        .quest_log_entries
+        .entries
+        .iter()
+        .find(|row| row.quest_id == quest_id)
+    {
+        return Ok(Some(entry.title.clone()));
+    }
+    Ok(match find_quest_by_id(quest_id) {
+        Some((_, QuestLogEntry::Quest { title, .. })) => Some((*title).to_owned()),
+        _ => None,
+    })
+}
+
 pub fn get_title_for_quest_id(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
-    let title = match find_quest_by_id(quest_id) {
-        Some((_, QuestLogEntry::Quest { title, .. })) => *title,
-        _ => "Quest",
-    };
-    let title_val = create_string(state, title);
+    let title = quest_title_for_id(state, quest_id)?.unwrap_or_else(|| "Quest".to_owned());
+    let title_val = create_string(state, &title);
     state.push(title_val);
     Ok(1)
 }
 
 pub fn get_quest_link(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
-    let Some((_, QuestLogEntry::Quest { title, .. })) = find_quest_by_id(quest_id) else {
+    let Some(title) = quest_title_for_id(state, quest_id)? else {
         return Ok(0);
     };
     let link = create_string(

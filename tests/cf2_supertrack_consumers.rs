@@ -273,6 +273,8 @@ fn original_supertrack_matching_and_nonmatching_quest_clear() {
 fn original_supertrack_accept_offer_and_auto_track() {
     test_timeout! {
         let env = original_consumer();
+        #[cfg(feature = "client-wowforever")]
+        crate::quest_scenario::supply(&env);
         supply_quests(&env);
         let offer: i32 = env.eval("return Enum.SuperTrackingMapPinType.QuestOffer").unwrap();
         {

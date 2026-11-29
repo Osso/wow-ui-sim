@@ -26,6 +26,7 @@ pub fn supply(env: &WowLuaEnv) {
     supply_ordinary_details(&mut scenario);
     supply_map_tasks(&mut scenario);
     env.supply_quest_scenario(scenario).unwrap();
+    env.exec("TEST_QUEST_MAP=1436; TEST_TASK_MAP_A=1429; TEST_TASK_MAP_B=1426; TEST_TASK_MAP_C=1433; TEST_TASK_MAPS={1436,1432,1431,1429,1426,1433,1411}").unwrap();
 }
 
 fn ordinary(id: i32, title: &str, complete: bool, waypoint: Option<(f64, f64)>) -> QuestLogEntry {

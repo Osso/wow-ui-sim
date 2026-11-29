@@ -10,6 +10,8 @@ fn material_env() -> WowLuaEnv {
         &["Blizzard_AccessibilityTemplates", "Blizzard_UIPanels_Game"],
         &[],
     );
+    #[cfg(feature = "client-wowforever")]
+    crate::quest_scenario::supply(&env);
     env.exec("C_CVar.SetCVar('questTextContrast', '0')")
         .unwrap();
     env

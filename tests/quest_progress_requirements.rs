@@ -21,6 +21,8 @@ fn progress_env() -> WowLuaEnv {
         ],
         &[],
     );
+    #[cfg(feature = "client-wowforever")]
+    crate::quest_scenario::supply(&env);
     env.exec("C_CVar.SetCVar('questTextContrast', '0'); C_CVar.SetCVar('instantQuestText', '1'); SplashFrame:Hide()")
         .unwrap();
     env

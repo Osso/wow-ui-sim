@@ -177,21 +177,28 @@ fn ql1_represented_criteria_payload_is_exact_and_queries_are_committed_before_no
 #[test]
 fn ql1_bootstrap_preserves_nonzero_catalog_cardinality_and_static_objective_text() {
     let env = WowLuaEnv::new().unwrap();
+    #[cfg(feature = "client-wowforever")]
+    crate::quest_scenario::supply(&env);
+    #[cfg(not(feature = "client-wowforever"))]
+    env.exec("TEST_QUEST_MAP=2248; TEST_TASK_MAPS={2248,2215,2214,2025,2024,2023,2022}").unwrap();
     env.exec(r#"
         assert(C_QuestLog.GetNumQuestObjectives(80000) == 2)
-        local map = C_QuestLog.GetQuestsOnMap(2248)
+        local map = C_QuestLog.GetQuestsOnMap(TEST_QUEST_MAP)
         assert(#map == 2 and map[1].questID == 80000 and map[1].numObjectives == 2)
         local declared = {
             [90101]=1, [90102]=2, [90103]=3, [90104]=1,
             [90001]=1, [90002]=1, [90003]=3, [90004]=1,
             [90005]=1, [90006]=2, [90007]=1, [90008]=2,
         }
-        for _, mapID in ipairs({2248,2215,2214,2025,2024,2023,2022}) do
+        local found = {}
+        for _, mapID in ipairs(TEST_TASK_MAPS) do
             for _, quest in ipairs(C_TaskQuest.GetQuestsOnMap(mapID)) do
                 assert(quest.numObjectives == declared[quest.questID], 'preserve declared cardinality')
                 assert(C_QuestLog.GetNumQuestObjectives(quest.questID) == declared[quest.questID])
+                found[quest.questID] = true
             end
         end
+        for id in pairs(declared) do assert(found[id], 'missing task '..id) end
         C_QuestLog.SetSelectedQuest(80000)
         local description, text = GetQuestLogQuestText()
         assert(description:find('Ironforge expedition', 1, true))
@@ -204,6 +211,10 @@ fn ql1_bootstrap_preserves_nonzero_catalog_cardinality_and_static_objective_text
 #[test]
 fn ql1_world_map_counts_share_supplied_rows_before_notifications() {
     let env = objective_env();
+    #[cfg(feature = "client-wowforever")]
+    crate::quest_scenario::supply(&env);
+    #[cfg(not(feature = "client-wowforever"))]
+    env.exec("TEST_TASK_MAP_A=2025").unwrap();
     env.exec(
         r#"
         QL1.id = 90001
@@ -216,10 +227,10 @@ fn ql1_world_map_counts_share_supplied_rows_before_notifications() {
             assert(#C_QuestLog.GetQuestObjectives(90001) == count)
             assert(C_QuestLog.GetWorldQuestInfo(90001).numObjectives == count)
             local seenLog, seenTask = false, false
-            for _, quest in ipairs(C_QuestLog.GetQuestsOnMap(2025)) do
+            for _, quest in ipairs(C_QuestLog.GetQuestsOnMap(TEST_TASK_MAP_A)) do
                 if quest.questID == 90001 then seenLog = quest.numObjectives == count end
             end
-            for _, quest in ipairs(C_TaskQuest.GetQuestsOnMap(2025)) do
+            for _, quest in ipairs(C_TaskQuest.GetQuestsOnMap(TEST_TASK_MAP_A)) do
                 if quest.questID == 90001 then seenTask = quest.numObjectives == count end
             end
             assert(seenLog and seenTask)

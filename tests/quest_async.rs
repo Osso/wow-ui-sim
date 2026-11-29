@@ -12,6 +12,8 @@ fn blizzard_ui_dir() -> PathBuf {
 
 fn env_with_object_api() -> WowLuaEnv {
     let env = common::env_with_shared_xml();
+    #[cfg(feature = "client-wowforever")]
+    crate::quest_scenario::supply(&env);
     let ui = blizzard_ui_dir();
 
     let colors_toc =

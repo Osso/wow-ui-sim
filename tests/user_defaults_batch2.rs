@@ -114,6 +114,8 @@ fn forever_account_quest_argument_conversion_matches_native() {
 #[test]
 fn quest_faction_group_uses_native_argument_conversion() {
     let env = keybinding_panel_fixtures::setup_env();
+    #[cfg(feature = "client-wowforever")]
+    crate::quest_scenario::supply(&env);
     let quest_ids = {
         let state = env.state();
         let sim = state.borrow();

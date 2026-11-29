@@ -23,6 +23,8 @@ fn supply_item(env: &WowLuaEnv, bag: i32, slot: i32, item_id: u32) {
 
 fn fixture(quest_id: Option<i32>) -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create isolated quest-item environment");
+    #[cfg(feature = "client-wowforever")]
+    crate::quest_scenario::supply(&env);
     supply_item(&env, 0, 1, QUEST_ITEM);
     supply_item(&env, 0, 2, ORDINARY_ITEM);
     {

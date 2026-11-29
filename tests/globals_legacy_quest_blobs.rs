@@ -8,7 +8,10 @@ use wow_ui_sim::iced_app::{
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("Failed to create Lua environment")
+    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
+    #[cfg(feature = "client-wowforever")]
+    crate::quest_scenario::supply(&env);
+    env
 }
 
 fn build_strata_buckets(env: &WowLuaEnv) -> Vec<Vec<u64>> {

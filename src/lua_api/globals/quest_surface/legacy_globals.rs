@@ -172,19 +172,48 @@ pub fn get_quest_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn get_title_text(state: &mut LuaState) -> LuaResult<u32> {
-    let title = selected_static_quest(state)?
-        .map(|quest| quest.title)
-        .unwrap_or("Quest");
-    let title = create_string(state, title);
+    let quest_id = selected_quest_id(state)?;
+    let supplied = {
+        let sim = borrow_state(state)?;
+        sim.pending_quest_offer
+            .as_ref()
+            .filter(|row| row.quest_id == quest_id)
+            .map(|row| row.title.clone())
+            .or_else(|| {
+                sim.quest_log_entries
+                    .entries
+                    .iter()
+                    .find(|row| row.quest_id == quest_id)
+                    .map(|row| row.title.clone())
+            })
+    };
+    let title = match supplied {
+        Some(title) => title,
+        None => selected_static_quest(state)?
+            .map(|quest| quest.title)
+            .unwrap_or("Quest")
+            .to_owned(),
+    };
+    let title = create_string(state, &title);
     state.push(title);
     Ok(1)
 }
 
 pub fn get_quest_text(state: &mut LuaState) -> LuaResult<u32> {
-    let description = selected_static_quest(state)?
-        .map(|quest| quest.description)
-        .unwrap_or("");
-    let description = create_string(state, description);
+    let quest_id = selected_quest_id(state)?;
+    let supplied = borrow_state(state)?
+        .quest_log_entries
+        .quest_descriptions
+        .get(&quest_id)
+        .cloned();
+    let description = match supplied {
+        Some(text) => text,
+        None => selected_static_quest(state)?
+            .map(|quest| quest.description)
+            .unwrap_or("")
+            .to_owned(),
+    };
+    let description = create_string(state, &description);
     state.push(description);
     Ok(1)
 }
