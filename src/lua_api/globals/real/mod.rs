@@ -18,6 +18,8 @@ pub(crate) mod battle_net_friends;
 pub(crate) mod bit_library;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod bnet_blocked_list;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod bnet_friend_actions;
 #[cfg(feature = "client-retail")]
 pub(crate) mod bnet_friend_index;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]

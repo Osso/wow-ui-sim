@@ -108,7 +108,14 @@ pub(crate) fn set_battle_net_friend_invite(state: &mut LuaState) -> rilua::LuaRe
     }
     let offset = (index - 1) as usize;
     if offset == sim.bnet_friend_invites.len() {
+        let id = invite.invite_id;
         sim.bnet_friend_invites.push(invite);
+        drop(sim);
+        crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+            state,
+            "BN_FRIEND_INVITE_ADDED",
+            &[Val::Num(f64::from(id))],
+        )?;
     } else {
         sim.bnet_friend_invites[offset] = invite;
     }

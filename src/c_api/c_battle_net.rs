@@ -34,6 +34,9 @@ use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod blocked;
+
 type BattleNetTable = GcRef<Table>;
 
 /// Local account presence commands. Remote presence propagation is unmodeled.
@@ -61,6 +64,8 @@ pub(crate) fn register_c_battle_net_surface(state: &mut LuaState) -> LuaResult<(
     #[cfg(feature = "bnet-chat")]
     super::addon_messages::register_bnet_chat(state, table_ref)?;
     register_friend_query_methods(state, table_ref)?;
+    #[cfg(feature = "client-wowforever")]
+    table_set_rust_fn_static(state, table_ref, "SetBlocked", blocked::set_blocked)?;
     // Retail 12.1.0+ and Forever 1.60.1 BattleNetDocumentation.lua declare these.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever

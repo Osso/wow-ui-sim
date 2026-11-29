@@ -165,6 +165,8 @@ fn register_runtime_api_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::globals::real::battle_net_friends::register(lua)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    super::globals::real::bnet_friend_actions::register(lua)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::globals::real::performance_metrics::register(lua.state_mut())?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::globals::real::performance_observations::register(lua.state_mut())?;
