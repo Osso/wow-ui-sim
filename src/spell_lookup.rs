@@ -42,6 +42,32 @@ const SUPPLEMENTAL_SPELLS: &[(u32, SpellInfo)] = &[
             attributes_9: None,
         },
     ),
+    // Exact Camelot recipe spells for the original asynchronous crafting loader.
+    // See data/db2/wowforever-1.60.1.70707/crafting-output-provenance.json.
+    #[cfg(feature = "client-wowforever")]
+    (
+        2660,
+        SpellInfo {
+            name: "Rough Sharpening Stone",
+            subtext: "",
+            icon_file_data_id: 136192,
+            school_mask: 1,
+            implicit_target: 1,
+            attributes_9: Some(0),
+        },
+    ),
+    #[cfg(feature = "client-wowforever")]
+    (
+        2662,
+        SpellInfo {
+            name: "Copper Chain Pants",
+            subtext: "",
+            icon_file_data_id: 136192,
+            school_mask: 1,
+            implicit_target: 1,
+            attributes_9: Some(0),
+        },
+    ),
     (52042, spell("Healing Stream Totem", 136243, 13)),
     (73920, spell("Healing Rain", 136037, 1)),
     (108280, spell("Healing Tide Totem", 538569, 13)),
