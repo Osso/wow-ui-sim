@@ -548,20 +548,26 @@ fn get_random_scenario_info(state: &mut LuaState) -> LuaResult<u32> {
 /// INFERRED Retail GroupFinder/Shared/LFGFrame.lua:1253,1312-1319.
 /// Ordinary item/currency count comes from the existing host reward snapshot.
 fn get_lfg_dungeon_rewards(state: &mut LuaState) -> LuaResult<u32> {
-    let count = stack_i32(state, 1)
-        .and_then(|id| reward_group(state, id).map(|group| group.rewards.len()))
+    let reward = stack_i32(state, 1)
+        .and_then(|id| reward_group(state, id))
         .unwrap_or_default();
-    state.push(Val::Bool(false));
-    for _ in 0..4 {
-        state.push(Val::Num(0.0));
-    }
-    state.push(Val::Num(count as f64));
-    state.push(Val::Nil);
+    state.push(Val::Bool(reward.done_today));
+    state.push(Val::Num(reward.money_amount as f64));
+    state.push(Val::Num(reward.money_variance as f64));
+    state.push(Val::Num(f64::from(reward.experience_gained)));
+    state.push(Val::Num(f64::from(reward.experience_variance)));
+    state.push(Val::Num(reward.rewards.len() as f64));
+    state.push(
+        reward
+            .spell_id
+            .map_or(Val::Nil, |id| Val::Num(f64::from(id))),
+    );
     Ok(7)
 }
 
 fn reward_group(state: &LuaState, id: i32) -> Option<crate::lua_api::state::LfgTooltipRewardGroup> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         return None;
     }
     let sim = borrow_state(state).ok()?;
