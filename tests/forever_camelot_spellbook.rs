@@ -326,9 +326,10 @@ fn assert_empty_and_unset_outfit_states(env: &WowLuaEnv) {
 #[test]
 fn default_availability_opens_spellbook_and_refreshes_outfit_tab() {
     let env = load_original_with_observation(None, |env| supply(env, Some(&[23, 81])));
-    env.state().borrow_mut().set_input_interface_style(InputInterfaceStyle::Gamepad);
+    load_blizzard_addon_closure_into_env(&env, &blizzard_ui_dir(), &["Blizzard_ClickBindingUI"], &[]);
     crate::common::panel_fixtures::clear_recorded_lua_errors(&env);
-    env.exec("PlayerSpellsUtil.ToggleSpellBookFrame(); Category = Book.categoryMixins[#Book.categoryMixins]").unwrap();
+    env.exec("PlayerSpellsUtil.ToggleSpellBookFrame(); assert(Book:IsVisible()); Category = Book.categoryMixins[#Book.categoryMixins]").unwrap();
+    env.state().borrow_mut().set_input_interface_style(InputInterfaceStyle::Gamepad);
     observe(&env, true);
     env.exec("A_Admin.SetTransmogAvailability(false)").unwrap();
     observe(&env, false);

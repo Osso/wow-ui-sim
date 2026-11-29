@@ -459,6 +459,11 @@ fn ability(name: &str, description: &str, icon: i64) -> AlliedRaceRacialAbility 
 pub fn default_model_scenes() -> HashMap<i64, Vec<String>> {
     let mut scenes: HashMap<i64, Vec<String>> = HashMap::new();
     for &(_, scene, tag) in sim_data::model_scenes::ACTORS {
+        if scene == 290
+            && crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever
+        {
+            continue;
+        }
         scenes.entry(scene).or_default().push(tag.to_owned());
     }
     scenes

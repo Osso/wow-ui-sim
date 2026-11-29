@@ -6,7 +6,7 @@ import csv
 import json
 from pathlib import Path
 
-SCENES = {309, 596, 641, 727}
+SCENES = {290, 309, 596, 641, 727}
 
 
 def read_rows(path, fields):

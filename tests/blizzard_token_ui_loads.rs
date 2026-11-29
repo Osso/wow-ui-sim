@@ -777,7 +777,7 @@ const FOREVER_CURRENCY_DESCRIPTIONS: &str = r#"
         end
         TokenFrame.DetailFrame:Refresh()
         assert(TokenFrame.DetailFrame.Description:IsShown())
-        assert(TokenFrame.DetailFrame.Description:GetText() == description)
+        assert(TokenFrame.DetailFrame.Description:GetFontString():GetText() == description, "description differs for "..id)
     end
 "#;
 
@@ -855,7 +855,12 @@ fn forever_settings_preset_header_updates_after_observation_change() {
 const SETTINGS_PRESET_HEADER: &str = r#"
     A_Admin.SetForeverExperiencePresetObservation(Enum.ForeverExperiencePreset.Classic)
     SettingsPanel:Open()
-    Settings.OpenToCategory(assert(Settings.GetCategory(PRESET_LABEL)):GetID())
+    local presetCategory
+    for _, category in ipairs(SettingsPanel:GetAllCategories()) do
+        if category:GetName() == PRESET_LABEL then presetCategory = category; break end
+    end
+    assert(presetCategory, "missing original Preset category")
+    Settings.OpenToCategory(presetCategory:GetID())
     assert(SettingsPanel:IsVisible())
     local header = assert(SettingsPanel:GetSettingsList().ScrollBox:FindFrameByPredicate(function(frame)
         return frame.Title and frame.Title.GetText and frame.Title:GetText() == CURRENT_SETTING_TEXT_CLASSIC_LABEL

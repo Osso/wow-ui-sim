@@ -54,8 +54,18 @@ fn register_model_scene_stubs(state: &mut LuaState, t_ref: GcRef<Table>) -> LuaR
     Ok(())
 }
 
+// INFERRED: Camelot Transmog.lua:1156 selects scene 290. Its actor/camera
+// catalogue uses the existing Retail CSV export until a Forever export is available.
+fn supports_scene(id: i64) -> bool {
+    id != 290 || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+}
+
 fn c_model_info_get_model_scene_info_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let scene_id = i64::from_stack(state, 1)?;
+    if !supports_scene(scene_id) {
+        state.push(Val::Nil);
+        return Ok(1);
+    }
     let Some(&(_, scene_type)) = sim_data::model_scenes::SCENES
         .iter()
         .find(|(id, _)| *id == scene_id)
@@ -92,7 +102,7 @@ fn c_model_info_get_model_scene_actor_info_by_id(state: &mut LuaState) -> LuaRes
     let actor_id = i64::from_stack(state, 1)?;
     let Some(&(_, _, tag)) = sim_data::model_scenes::ACTORS
         .iter()
-        .find(|(id, _, _)| *id == actor_id)
+        .find(|(id, scene, _)| *id == actor_id && supports_scene(*scene))
     else {
         state.push(Val::Nil);
         return Ok(1);
