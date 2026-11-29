@@ -367,7 +367,7 @@ pub(super) fn build_texture_lua(
     code.push_str(&emit_line_thickness(texture, is_line));
     code.push_str(&generate_texture_source_code(texture, is_mask));
     code.push_str(&generate_texture_visual_code(texture));
-    append_texture_anchors(&mut code, texture, subst_parent_name, args);
+    append_texture_anchors(&mut code, texture, subst_parent_name, draw_layer, args);
     code.push_str(&emit_texture_visibility(texture));
     code.push_str(&emit_masked_textures(texture, is_mask));
     code.push_str(&super::xml_frame_codegen::generate_key_values_code(
@@ -382,6 +382,7 @@ fn append_texture_anchors(
     code: &mut String,
     texture: &crate::xml::TextureXml,
     parent_name: &str,
+    draw_layer: &str,
     args: &mut XmlLuaArgs,
 ) {
     if let Some(anchors) = &texture.anchors {
@@ -389,12 +390,26 @@ fn append_texture_anchors(
         code.push_str(&args.anchor_code(&anchors, "tex", parent_name));
     } else if texture.set_all_points != Some(true) {
         if texture.atlas.is_some() && texture.use_atlas_size == Some(true) {
-            // INFERRED (R88h93): preserve the explicit atlas dimensions.
-            // A centered anchor gives the sized region measurable extents.
-            code.push_str("\n        tex:SetPoint('CENTER')\n        ");
+            append_sized_region_default(code, texture, draw_layer);
         } else {
             code.push_str("\n        tex:SetAllPoints(true)\n        ");
         }
+    }
+}
+
+// Anonymous button background/highlight layers act as the button skin.
+// A separately published region (e.g. the LFG category Cover) keeps its atlas size.
+fn append_sized_region_default(
+    code: &mut String,
+    texture: &crate::xml::TextureXml,
+    draw_layer: &str,
+) {
+    let anonymous =
+        texture.parent_key.is_none() && texture.parent_array.is_none() && texture.name.is_none();
+    if anonymous && matches!(draw_layer, "BACKGROUND" | "HIGHLIGHT") {
+        code.push_str("\n        if parent:IsObjectType('Button') then tex:SetAllPoints(true) else tex:SetPoint('CENTER') end\n        ");
+    } else {
+        code.push_str("\n        tex:SetPoint('CENTER')\n        ");
     }
 }
 
