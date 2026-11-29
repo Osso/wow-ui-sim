@@ -7,9 +7,16 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+fn supplied_difficulty_env() -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    #[cfg(feature = "client-wowforever")]
+    crate::quest_scenario::supply(&env);
+    env
+}
+
 #[test]
 fn forever_quest_difficulty_raw_publication_reads_seed_and_live_state() {
-    let env = crate::quest_scenario::new_env();
+    let env = supplied_difficulty_env();
     env.exec(
         r##"
         local get = rawget(C_QuestLog, "GetQuestDifficultyLevel")
@@ -50,7 +57,7 @@ fn forever_quest_difficulty_raw_publication_reads_seed_and_live_state() {
         .eval("return C_QuestLog.GetQuestDifficultyLevel(456789)")
         .unwrap();
     assert_eq!(level, 23);
-    let fresh = crate::quest_scenario::new_env();
+    let fresh = supplied_difficulty_env();
     fresh
         .exec(
             r#"
