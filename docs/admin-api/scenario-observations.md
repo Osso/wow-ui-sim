@@ -112,6 +112,12 @@ Example: `A_Admin.SetHousingEditorObservation('{"basicExteriorHovered":true,"bas
 
 The source catalog supplies appearance identity, category, collection state and appearance source count. The existing `SimState.transmog_collectable_sources` input supplies separate player eligibility. No account or player policy is inferred from an item's name or icon.
 
+## Covenant Renown
+
+`A_Admin.SetCovenantRenown(covenantID, level, levels, weeklyCapped, catchUp)` supplies the active covenant and its progression. `levels` is an ordered dense array of `{level, locked, isMilestone, isCapstone}` rows from 1 to the maximum. Changing the active level emits `COVENANT_SANCTUM_RENOWN_LEVEL_CHANGED(new, old)`. Flags are supplied observations, not native policy.
+
+`A_Admin.SetCovenantRenownRewards(covenantID, level, rewards)` replaces the ordered reward rows for this pair. Each row has `uiOrder`, optional `itemID`, `spellID`, `mountID`, `transmogID`, `transmogSetID`, `titleMaskID`, `garrFollowerID`, `transmogIllusionSourceID`, `icon`, `name`, `description`, and `toastDescription` fields. An empty list removes the pair's reward rows. Retail and Forever only.
+
 ## `A_Admin.SetGamePadConfigurationIDs(json)`
 
 Replaces the supplied configuration ID list with an ordered JSON array. Each object has optional `vendorID` and `productID` unsigned numeric fields. `C_GamePad.GetAllConfigIDs` returns independent copies of these records. This input does not connect a physical device or alter any active mapping.

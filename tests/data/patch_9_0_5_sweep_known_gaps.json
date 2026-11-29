@@ -1,8 +1,4 @@
 [
-  "wt-global-api-C_CovenantSanctumUI.HasMaximumRenown-15",
-  "wt-global-api-C_CovenantSanctumUI.IsPlayerInRenownCatchUpMode-16",
-  "wt-global-api-C_CovenantSanctumUI.IsWeeklyRenownCapped-17",
-  "wt-global-api-C_CovenantSanctumUI.RequestCatchUpState-18",
   "wt-global-api-C_Garrison.IsFollowerOnCompletedMission-19",
   "wt-global-api-C_GossipInfo.GetCustomGossipDescriptionString-20",
   "wt-global-api-C_GuildInfo.QueryGuildMembersForRecipe-21",

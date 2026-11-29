@@ -4375,3 +4375,7 @@ Updated the [Lua API system page](systems/lua-api.md#selected-keystone-info), [R
 Added [catalog evidence and model policy](investigations/forever-camelot-catalogs.md) and the [contract](../specs/forever-camelot-catalogs.md).
 
 - 2026-11-29: Record Forever quest list and detail region slot occlusion across nested scroll-child scopes in [[rendering-pipeline]].
+
+## [2026-11-29] implementation | Retail and Forever collection and Covenant Renown
+
+Added the [Covenant Renown model](systems/covenant-renown-rewards.md) and updated the [wardrobe investigation](investigations/appearances-wardrobe-api.md#retail-and-forever-source-queries) with INFERRED host-backed query and mutation behavior.

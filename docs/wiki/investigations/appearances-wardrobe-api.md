@@ -32,6 +32,14 @@ Implementation direction:
 - Keep in-world `Blizzard_Transmog` compatible through the shared `C_TransmogCollection` surface, but defer transmogrifier transaction/apply-cost behavior until browsing/filtering works.
 - Keep 3D model preview gaps isolated to existing model stubs.
 
+## Retail and Forever source queries
+
+INFERRED: wardrobe favorites mutate the same supplied visual-ID set that the collection readers observe. Source category and collection identity come from the existing catalog; account and player eligibility and appearance restrictions remain explicit host inputs. Illusion display queries use the illusion source ID and the supplied record/string inputs. The selected `Blizzard_TransmogShared.lua:451–474`, `Blizzard_FrameXMLUtil/CollectionsUtil.lua:399–440`, and `Blizzard_FrameXMLUtil/RenownRewardUtil.lua:47–52` consume these providers.
+
+- [Appearance favorites](../../specs/transmog-appearance-favorites.md)
+- [Source policy](../../specs/transmog-appearance-source-policy.md)
+- [Illusion display](../../specs/transmog-illusion-source-display.md)
+
 ## Sources
 
 - [PLAN.mog.md](../../../PLAN.mog.md) — baseline commands, target scope, and audit checklist

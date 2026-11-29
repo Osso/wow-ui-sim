@@ -331,14 +331,7 @@ C_CovenantSanctumUI.EndInteraction # not-yet: temporary Lua workaround
 C_CovenantSanctumUI.GetAnimaInfo # not-yet: temporary Lua workaround
 C_CovenantSanctumUI.GetCurrentTalentTreeID # not-yet: temporary Lua workaround
 C_CovenantSanctumUI.GetFeatures # not-yet: temporary Lua workaround
-C_CovenantSanctumUI.GetRenownLevel # not-yet
-C_CovenantSanctumUI.GetRenownLevels # not-yet
-C_CovenantSanctumUI.GetRenownRewardsForLevel # not-yet: temporary Lua workaround
 C_CovenantSanctumUI.GetSoulCurrencies # not-yet: temporary Lua workaround
-C_CovenantSanctumUI.HasMaximumRenown # not-yet
-C_CovenantSanctumUI.IsPlayerInRenownCatchUpMode # not-yet
-C_CovenantSanctumUI.IsWeeklyRenownCapped # not-yet
-C_CovenantSanctumUI.RequestCatchUpState # not-yet
 C_CraftingOrders.CalculateCraftingOrderPostingFee # not-yet
 C_CraftingOrders.CancelOrder # not-yet
 C_CraftingOrders.ClaimOrder # not-yet

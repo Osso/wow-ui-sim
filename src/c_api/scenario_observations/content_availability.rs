@@ -46,7 +46,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     register_craftingorders(state)?;
     register_delvesui(state)?;
     register_methods(state, "C_LFGInfo", &[("CanPlayerUsePVP", can_use_pvp)])?;
-    Ok(())
+    super::covenant_renown::register(state)
 }
 
 fn register_clubfinder(state: &mut LuaState) -> LuaResult<()> {

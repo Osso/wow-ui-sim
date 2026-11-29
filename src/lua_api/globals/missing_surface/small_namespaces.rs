@@ -186,6 +186,7 @@ const C_CONSOLE_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
 
 const C_COVENANTS_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("GetCovenantData", c_covenants_get_covenant_data),
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     ("GetActiveCovenantID", c_covenants_get_active_covenant_id),
     ("GetCovenantIDs", c_covenants_get_covenant_ids),
 ];
@@ -366,6 +367,7 @@ fn c_covenants_get_covenant_data(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn c_covenants_get_active_covenant_id(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(0.0));
     Ok(1)
