@@ -290,6 +290,27 @@ fn professions_game_env() -> wow_ui_sim::lua_api::WowLuaEnv {
     env
 }
 
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_crafting_selection_displays_two_recipe_outputs() {
+    let env = crate::common::forever_game_env();
+    env.exec(r#"
+        OpenProfessionUIToSkillLine(164)
+        local page = ProfessionsFrame.CraftingPage
+        assert(page:IsVisible())
+        for _, recipe in ipairs({{2660,2862,'Rough Sharpening Stone',135248}, {2662,2852,'Copper Chain Pants',134583}}) do
+            page:SelectRecipe(C_TradeSkillUI.GetRecipeInfo(recipe[1]))
+            local form = page.SchematicForm
+            local schematic = C_TradeSkillUI.GetRecipeSchematic(recipe[1], false)
+            local output = C_TradeSkillUI.GetRecipeOutputItemData(recipe[1], {})
+            assert(schematic.outputItemID == recipe[2] and output.itemID == recipe[2])
+            assert(output.icon == recipe[4] and output.hyperlink:find(recipe[3],1,true))
+            assert(form.OutputText:GetText() and form.OutputText:GetText():find(recipe[3],1,true))
+            assert(form.OutputIcon.Icon:GetTexture() == recipe[4])
+        end
+    "#).unwrap();
+}
+
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const CRAFTING_SESSION_ROWS: &str = r#"
         local function open(skill, expected, hasRecipes)
