@@ -1,0 +1,25 @@
+{
+  "build": "12.1.5.70688",
+  "sources": [
+    {
+      "file": "LFGDungeons.csv",
+      "source": "https://wago.tools/db2/LFGDungeons/csv?build=12.1.5.70688&locale=enUS",
+      "sha256": "f91108387eafa2e89e3d2850d9cd852799f54c719b06f27b866907d9ac573259"
+    },
+    {
+      "file": "ContentTuning.csv",
+      "source": "https://wago.tools/db2/ContentTuning/csv?build=12.1.5.70688&locale=enUS",
+      "sha256": "fa942dd006a0488b2adc03b5a4fb4834844df25ffb034d8989248480e67b31ba"
+    }
+  ],
+  "selected_lfg_dungeon_ids": [
+    2516,
+    2746,
+    2748
+  ],
+  "selected_content_tuning_ids": [
+    2974,
+    3023,
+    3024
+  ]
+}

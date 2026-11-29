@@ -308,6 +308,98 @@ const LFD_RANDOM_DUNGEON_SEEDS: [LfdDungeonSeed; 2] = [
     },
 ];
 
+// VERIFIED DB2: rows 2516, 2746 and 2748 in LFGDungeons.csv and joined
+// ContentTuning rows 2974, 3023 and 3024; build 12.1.5.70688. INFERRED
+// catalog view for a Season 1 scenario. The generic background uses the
+// original Blizzard_GroupFinder/Shared/LFGFrame.lua fallback textures.
+struct RetailRandomDungeonSeed {
+    id: i32,
+    name: &'static str,
+    expansion: i32,
+    min_level: i32,
+    max_level: i32,
+    difficulty: i32,
+    group: i32,
+    min_gear: i32,
+}
+
+const RETAIL_RANDOM_DUNGEONS: &[RetailRandomDungeonSeed] = &[
+    RetailRandomDungeonSeed {
+        id: 2516,
+        name: "Random Dungeon (The War Within)",
+        expansion: 10,
+        min_level: 70,
+        max_level: 80,
+        difficulty: 1,
+        group: 177,
+        min_gear: 41,
+    },
+    RetailRandomDungeonSeed {
+        id: 2746,
+        name: "Random Dungeon (Midnight)",
+        expansion: 11,
+        min_level: 80,
+        max_level: 90,
+        difficulty: 1,
+        group: 188,
+        min_gear: 100,
+    },
+    RetailRandomDungeonSeed {
+        id: 2748,
+        name: "Random Heroic (Midnight: Season 1)",
+        expansion: 11,
+        min_level: 90,
+        max_level: 90,
+        difficulty: 2,
+        group: 190,
+        min_gear: 0,
+    },
+];
+
+fn retail_random_dungeon_info(input: &RetailRandomDungeonSeed) -> LfdDungeonInfo {
+    let texture = if input.difficulty == 2 {
+        "Interface/LFGFRAME/UI-LFG-BACKGROUND-HEROIC"
+    } else {
+        "Interface/LFGFRAME/UI-LFG-BACKGROUND-QUESTPAPER"
+    };
+    let mut row = LfdDungeonInfo::from(LfdDungeonSeed {
+        dungeon_id: input.id,
+        name: input.name,
+        type_id: 6,
+        subtype_id: 1,
+        min_level: input.min_level,
+        max_level: input.max_level,
+        rec_level: input.max_level,
+        max_players: 5,
+        expansion_level: input.expansion,
+        texture_filename: texture,
+        description: "",
+        is_random: true,
+        is_follower_dungeon: false,
+    });
+    row.difficulty = input.difficulty;
+    row.group_id = input.group;
+    row.min_gear = input.min_gear;
+    row
+}
+
+fn random_dungeon_rows() -> Vec<LfdDungeonInfo> {
+    if cfg!(feature = "client-retail") {
+        let header = LfdDungeonInfo::from(LFD_RANDOM_DUNGEON_SEEDS[0]);
+        return std::iter::once(header)
+            .chain(
+                RETAIL_RANDOM_DUNGEONS
+                    .iter()
+                    .map(retail_random_dungeon_info),
+            )
+            .collect();
+    }
+    LFD_RANDOM_DUNGEON_SEEDS
+        .into_iter()
+        .map(LfdDungeonInfo::from)
+        .collect()
+}
+
 const LFD_WAR_WITHIN_DUNGEON_SEEDS: [LfdDungeonSeed; 8] = [
     LfdDungeonSeed {
         dungeon_id: 1201,
@@ -465,11 +557,14 @@ const LFR_DUNGEON_SEEDS: [LfdDungeonSeed; 2] = [
 ];
 
 pub(in crate::lua_api::state) fn default_lfd_dungeons() -> Vec<LfdDungeonInfo> {
-    LFD_RANDOM_DUNGEON_SEEDS
+    random_dungeon_rows()
         .into_iter()
-        .chain(LFD_WAR_WITHIN_DUNGEON_SEEDS)
-        .chain(LFR_DUNGEON_SEEDS)
-        .map(LfdDungeonInfo::from)
+        .chain(
+            LFD_WAR_WITHIN_DUNGEON_SEEDS
+                .into_iter()
+                .map(LfdDungeonInfo::from),
+        )
+        .chain(LFR_DUNGEON_SEEDS.into_iter().map(LfdDungeonInfo::from))
         .collect()
 }
 

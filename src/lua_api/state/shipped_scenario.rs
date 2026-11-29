@@ -14,6 +14,7 @@ impl SimState {
         #[cfg(feature = "client-retail")]
         {
             self.seed_scenario_endgame_level();
+            self.seed_scenario_dungeon_rewards();
             self.seed_scenario_achievements();
             self.seed_scenario_catalog_shop();
             self.seed_scenario_reputation();
@@ -66,6 +67,24 @@ impl SimState {
         self.player.xp = 0;
         self.player.xp_max = 0;
         self.player_xp.is_max_level = true;
+    }
+
+    #[cfg(feature = "client-retail")]
+    fn seed_scenario_dungeon_rewards(&mut self) {
+        use crate::lua_api::state::LfgTooltipRewardGroup;
+        // Explicit example host reward snapshot, not a native reward amount.
+        let dungeon = self
+            .lfd_dungeons
+            .iter()
+            .find(|row| row.dungeon_id == 2748)
+            .expect("Midnight Season 1 scenario random heroic");
+        self.lfg_tooltip_reward_groups = vec![LfgTooltipRewardGroup {
+            dungeon_id: dungeon.dungeon_id,
+            dungeon_type_id: dungeon.type_id,
+            money_amount: 123400,
+            ..Default::default()
+        }];
+        self.lfg_tooltip_rewards_ready = true;
     }
 
     #[cfg(feature = "client-retail")]
