@@ -118,13 +118,13 @@ fn shipped_journeys_show_delve_and_prey_encounter_cards() {
         journeys:Refresh()
         local list = journeys.JourneysList
         list:ScrollToEnd(ScrollBoxConstants.UpdateImmediately)
-        for _, case in ipairs({{2796, 'Delves: Season 2'}, {2808, "Preyhunter's Journey"}}) do
+        for _, case in ipairs({{2796, 'Delves: Season 2', 3}, {2808, "Preyhunter's Journey", 4}}) do
             local card = list:FindFrameByPredicate(function(button, data)
                 return data.factionID == case[1]
             end)
             assert(card and card:IsVisible(), case[2] .. ' card missing')
             assert(card.JourneyCardName:GetText() == case[2])
-            assert(card.JourneyCardLevel:GetText():find('/10', 1, true))
+            assert(card.JourneyCardLevel:GetText() == JOURNEYS_LEVEL_LABEL:format(case[3], 10))
         end
     "#).unwrap();
 }

@@ -15,6 +15,7 @@ impl SimState {
         {
             self.seed_scenario_endgame_level();
             self.seed_scenario_reputation();
+            self.seed_scenario_journeys();
             self.seed_scenario_bank();
             self.seed_scenario_bags();
             self.seed_scenario_merchant();
@@ -79,6 +80,25 @@ impl SimState {
         ];
         self.reputation.watched_faction_id = Some(2710);
         self.seed_scenario_renown();
+    }
+
+    #[cfg(feature = "client-retail")]
+    fn seed_scenario_journeys(&mut self) {
+        for (id, name, kit, threshold, level) in [
+            (2796, "Delves: Season 2", "delve", 4200, 3),
+            (2808, "Preyhunter's Journey", "prey", 4000, 4),
+        ] {
+            let data = scenario_journey(id, name, kit, threshold, level);
+            let levels = (1..=data.max_level).map(|rank| RenownLevelInfo {
+                faction_id: id,
+                level: rank,
+                locked: rank > level,
+                is_milestone: false,
+                is_capstone: rank == data.max_level,
+            }).collect();
+            self.major_faction_renown_levels.insert(id, levels);
+            self.major_factions.insert(id, data);
+        }
     }
 
     #[cfg(feature = "client-retail")]
@@ -359,6 +379,25 @@ fn faction(
         top,
         standing,
         can_set_inactive: true,
+        ..Default::default()
+    }
+}
+
+#[cfg(feature = "client-retail")]
+fn scenario_journey(id: i64, name: &str, kit: &str, threshold: i32, level: i32) -> MajorFactionData {
+    // INFERRED: the original Journeys consumer categorizes Delves and Prey as
+    // Encounters. DB2 identifies their renown currencies and 10-level caps.
+    MajorFactionData {
+        faction_id: id,
+        name: name.into(),
+        texture_kit: kit.into(),
+        expansion_filter: 11,
+        max_level: 10,
+        renown_level: level,
+        renown_level_threshold: threshold,
+        is_unlocked: true,
+        should_display_as_journey: true,
+        should_use_journey_reward_track: true,
         ..Default::default()
     }
 }

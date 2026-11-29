@@ -1,0 +1,19 @@
+{
+  "build": "12.1.5.70688",
+  "sources": [
+    {
+      "url": "https://wago.tools/db2/Faction/csv?build=12.1.5.70688",
+      "sha256": "56f0cce6997149f1818afa80356bce21b97a99fe28b690bb81b5555140538e7c"
+    },
+    {
+      "url": "https://wago.tools/db2/CurrencyTypes/csv?build=12.1.5.70688",
+      "sha256": "c1e91e4e17b622136d7c9a37c597cd0fe2409a2f5ccb494659014b154a04ef1f"
+    },
+    {
+      "url": "https://wago.tools/db2/UiTextureAtlasElement/csv?build=12.1.5.70688",
+      "sha256": "d9f5c3b081f9b7773a0079e5d97f26fc2c26ee6b227172c140216035318ce072"
+    }
+  ],
+  "selected_file": "journey-faction-seed-source.tsv",
+  "selected_sha256": "682d44f2c259ed66dfd5ce335d87a8a0a33bee8602ca8e1ae5e7e489fa460407"
+}
