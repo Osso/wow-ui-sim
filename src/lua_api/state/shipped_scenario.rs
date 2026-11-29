@@ -520,7 +520,9 @@ fn scenario_raid(line: &str) -> LfdDungeonInfo {
         name: fields[1].into(),
         description: fields[2].into(),
         type_id: num(3),
-        subtype_id: num(4),
+        // DB2 SubTypeID is not the public Lua queue subtype. The pinned
+        // FrameXMLBase/Constants.lua declares LFG_SUBTYPEID_RAID = 3.
+        subtype_id: 3,
         expansion_level: num(5),
         difficulty: num(6),
         min_gear: num(7),
