@@ -71,6 +71,21 @@ fn load_game_screen() -> WowLuaEnv {
     wow_ui_sim::xml::register_intrinsic_templates();
 
     common::load_profile_framexml(&env);
+    load_blizzard_game_addons(&env);
+
+    let addons = scan_game_addons();
+    for (name, toc_path) in &addons {
+        if let Err(err) = load_addon(&env.loader_env(), toc_path) {
+            panic!("[addon {name}] FAILED: {err}");
+        }
+    }
+
+    env.apply_post_load_workarounds();
+    fire_startup_events_for_screen(&env, ScreenKind::Game);
+    env
+}
+
+fn load_blizzard_game_addons(env: &WowLuaEnv) {
     let ui = blizzard_ui_dir();
     if cfg!(feature = "client-wowforever") {
         // GroupFinderVanillaStyle_LoadUI is published by its LoD bootstrap.
@@ -87,17 +102,6 @@ fn load_game_screen() -> WowLuaEnv {
             }
         }
     }
-
-    let addons = scan_game_addons();
-    for (name, toc_path) in &addons {
-        if let Err(err) = load_addon(&env.loader_env(), toc_path) {
-            panic!("[addon {name}] FAILED: {err}");
-        }
-    }
-
-    env.apply_post_load_workarounds();
-    fire_startup_events_for_screen(&env, ScreenKind::Game);
-    env
 }
 
 fn new_game_env() -> WowLuaEnv {
@@ -231,13 +235,7 @@ fn install_panel_tab_anchor_trace(env: &WowLuaEnv) {
 fn game_boot_has_no_unexpected_lua_errors() {
     test_timeout! {
         let env = new_game_env();
-        let ui = blizzard_ui_dir();
-        let blizzard = discover_blizzard_addons_for_screen(&ui, ScreenKind::Game);
-        for (name, toc_path) in &blizzard {
-            if let Err(err) = load_addon(&env.loader_env(), toc_path) {
-                panic!("[load {name}] FAILED: {err}");
-            }
-        }
+        load_blizzard_game_addons(&env);
 
         let addons = scan_game_addons();
         for (name, toc_path) in &addons {
