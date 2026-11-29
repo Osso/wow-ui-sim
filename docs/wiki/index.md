@@ -1,3 +1,7 @@
+## [2026-11-29] investigation | Camelot category and trade-skill interactions
+
+[Layout system](systems/layout-system.md#intrinsic-region-sizes-and-wrapped-text) records the LFG category's authored text and atlas-sized cover geometry. [Trade-skill session lifecycle](../specs/trade-skill-session-lifecycle.md) separates the active base skill from the profession catalog and describes the original data-ready and visibility events.
+
 ## [2026-11-29] investigation | Bag title occlusion and Edit Mode grid
 
 [Rendering pipeline](systems/rendering-pipeline.md#deferred-text-and-nested-wrappers) records group-level sorting and the intentional translucent dialog.

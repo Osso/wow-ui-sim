@@ -280,6 +280,8 @@ pub struct SimState {
         feature = "client-anniversary"
     ))]
     pub wrath_legacy: crate::lua_api::globals::real::wrath_legacy_state::WrathLegacyState,
+    #[cfg(feature = "client-wowforever")]
+    pub skill_info: crate::c_api::c_skill_info::SkillInfoState,
     pub who_routing: crate::c_api::who_routing::WhoRouting,
     /// `C_LFGListRoles` live and persisted solo roles.
     pub lfg_list_roles: crate::c_api::c_lfg_list_roles::LfgListRoles,
@@ -540,6 +542,8 @@ pub struct SimState {
         feature = "client-wowforever"
     ))]
     pub transmog_illusions: Vec<crate::c_api::c_transmog_collection::IllusionInfo>,
+    #[cfg(feature = "client-wowforever")]
+    pub transmog_collectable_sources: HashMap<i64, bool>,
     /// Explicit itemModifiedAppearanceID-keyed inputs only.
     #[cfg(any(
         feature = "retail-12-0-0",
@@ -1081,6 +1085,8 @@ pub struct SimState {
     pub lfg_list_counts: LfgListCounts,
     pub lfg_active_entry: Option<crate::lua_api::state_types::LfgActiveEntry>,
     pub can_use_premade_group: bool,
+    /// Supplied premade group finder style, from the documented enum.
+    pub premade_group_finder_style: crate::c_api::c_lfg_info::PremadeGroupFinderStyle,
     /// Supplied Mists LFR service availability; None leaves native policy unknown.
     pub lfr_availability: Option<bool>,
     /// Supplied transmog availability; None leaves native policy unknown.

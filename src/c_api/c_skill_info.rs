@@ -1,0 +1,233 @@
+//! Forever 70707 SkillInfoDocumentation.lua:10–107,113–134.
+//! INFERRED (R88h88): one-based indices enumerate the current visible rows;
+//! the stock profession rows come from the existing learned-profession model.
+use crate::lua_api::globals::missing_surface::professions::abandon_profession_impl;
+use crate::lua_api::globals::profession_data::{PROFESSIONS, ProfessionInfo};
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, create_string, create_table, table_set_static,
+};
+use crate::lua_api::state::SimState;
+use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val};
+
+#[derive(Clone, Debug, Default)]
+pub struct SkillLine {
+    pub id: i32,
+    pub name: String,
+    pub header: bool,
+    pub collapsed: bool,
+    pub rank: i32,
+    pub temp_points: i32,
+    pub modifier: i32,
+    pub max_rank: i32,
+    pub abandonable: bool,
+    pub step_cost: i32,
+    pub rank_cost: i32,
+    pub min_level: i32,
+    pub cost_type: i32,
+    pub parent_id: i32,
+    pub category_id: i32,
+    pub description: String,
+}
+
+#[derive(Debug, Default)]
+pub struct SkillInfoState {
+    pub lines: Vec<SkillLine>,
+    pub selected_id: Option<i32>,
+}
+
+pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
+    let namespace = super::ensure_namespace(state, "C_SkillInfo")?;
+    let methods: &[(&str, rilua::RustFn)] = &[
+        ("AbandonSkill", abandon),
+        ("CollapseSkillHeader", collapse),
+        ("ExpandSkillHeader", expand),
+        ("GetNumSkillLines", count),
+        ("GetSelectedSkill", selected),
+        ("GetSkillLineInfo", by_index),
+        ("GetSkillLineInfoByID", by_id),
+        ("SetSelectedSkill", select),
+    ];
+    for &(name, method) in methods {
+        table_set_rust_fn_static(state, namespace, name, method)?;
+    }
+    Ok(())
+}
+
+fn profession_row(profession: &ProfessionInfo) -> SkillLine {
+    SkillLine {
+        id: profession.skill_line_id,
+        name: profession.name.into(),
+        rank: profession.skill_level,
+        max_rank: profession.max_skill_level,
+        modifier: profession.skill_modifier,
+        abandonable: true,
+        ..Default::default()
+    }
+}
+
+fn skill_rows(host: &SimState) -> Vec<SkillLine> {
+    let supplied = &host.skill_info.lines;
+    let profession_rows = PROFESSIONS
+        .iter()
+        .filter(|profession| {
+            !host
+                .crafting
+                .unlearned_profession_ids
+                .contains(&profession.skill_line_id)
+                && !supplied
+                    .iter()
+                    .any(|row| row.id == profession.skill_line_id)
+        })
+        .map(profession_row);
+    supplied
+        .iter()
+        .filter(|row| !host.crafting.unlearned_profession_ids.contains(&row.id))
+        .cloned()
+        .chain(profession_rows)
+        .collect()
+}
+
+fn visible_rows(host: &SimState) -> Vec<SkillLine> {
+    let rows = skill_rows(host);
+    rows.iter()
+        .filter(|row| {
+            !rows.iter().any(|header| {
+                header.header
+                    && header.collapsed
+                    && header.id != row.id
+                    && (header.id == row.parent_id || header.id == row.category_id)
+            })
+        })
+        .cloned()
+        .collect()
+}
+
+fn find_index(host: &SimState, index: usize) -> Option<SkillLine> {
+    index
+        .checked_sub(1)
+        .and_then(|i| visible_rows(host).into_iter().nth(i))
+}
+
+fn count(state: &mut LuaState) -> LuaResult<u32> {
+    let n = visible_rows(&*borrow_state(state)?).len();
+    state.push(Val::Num(n as f64));
+    Ok(1)
+}
+
+fn selected(state: &mut LuaState) -> LuaResult<u32> {
+    let host = borrow_state(state)?;
+    let index = visible_rows(&host)
+        .iter()
+        .position(|row| Some(row.id) == host.skill_info.selected_id);
+    drop(host);
+    state.push(Val::Num(index.map_or(0, |i| i + 1) as f64));
+    Ok(1)
+}
+
+fn select(state: &mut LuaState) -> LuaResult<u32> {
+    let index = u32::from_stack(state, 1)? as usize;
+    let mut host = borrow_state_mut(state)?;
+    host.skill_info.selected_id = find_index(&host, index)
+        .filter(|row| !row.header)
+        .map(|row| row.id);
+    Ok(0)
+}
+
+fn by_index(state: &mut LuaState) -> LuaResult<u32> {
+    let index = u32::from_stack(state, 1)? as usize;
+    let row = find_index(&*borrow_state(state)?, index);
+    push_row(state, row)
+}
+
+fn by_id(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let row = skill_rows(&*borrow_state(state)?)
+        .into_iter()
+        .find(|row| row.id == id);
+    push_row(state, row)
+}
+
+fn push_row(state: &mut LuaState, row: Option<SkillLine>) -> LuaResult<u32> {
+    let Some(row) = row else {
+        state.push(Val::Nil);
+        return Ok(1);
+    };
+    let table = create_table(state);
+    for (key, value) in [
+        ("name", row.name.as_str()),
+        ("description", row.description.as_str()),
+    ] {
+        let text = create_string(state, value);
+        table_set_static(state, table, key, text);
+    }
+    for (key, value) in [
+        ("isHeader", row.header),
+        ("isCollapsed", row.collapsed),
+        ("isAbandonable", row.abandonable),
+    ] {
+        table_set_static(state, table, key, Val::Bool(value));
+    }
+    set_numbers(state, table, &row);
+    state.push(table);
+    Ok(1)
+}
+
+fn set_numbers(state: &mut LuaState, table: Val, row: &SkillLine) {
+    for (key, value) in [
+        ("skillID", row.id),
+        ("rank", row.rank),
+        ("tempPoints", row.temp_points),
+        ("modifier", row.modifier),
+        ("maxRank", row.max_rank),
+        ("stepCost", row.step_cost),
+        ("rankCost", row.rank_cost),
+        ("minLevel", row.min_level),
+        ("costType", row.cost_type),
+        ("parentSkillLineID", row.parent_id),
+        ("skillLineCategoryID", row.category_id),
+    ] {
+        table_set_static(state, table, key, Val::Num(f64::from(value)));
+    }
+}
+
+fn collapse(state: &mut LuaState) -> LuaResult<u32> {
+    set_collapsed(state, true)
+}
+fn expand(state: &mut LuaState) -> LuaResult<u32> {
+    set_collapsed(state, false)
+}
+
+fn set_collapsed(state: &mut LuaState, collapsed: bool) -> LuaResult<u32> {
+    let index = u32::from_stack(state, 1)? as usize;
+    let mut host = borrow_state_mut(state)?;
+    let Some(row) = find_index(&host, index).filter(|row| row.header) else {
+        return Ok(0);
+    };
+    let Some(header) = host
+        .skill_info
+        .lines
+        .iter_mut()
+        .find(|entry| entry.id == row.id)
+    else {
+        return Ok(0);
+    };
+    header.collapsed = collapsed;
+    drop(host);
+    dispatch_event_now(state, "SKILL_LINES_CHANGED", &[])?;
+    Ok(0)
+}
+
+fn abandon(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let can_abandon = skill_rows(&*borrow_state(state)?)
+        .iter()
+        .any(|row| row.id == id && row.abandonable);
+    if can_abandon {
+        abandon_profession_impl(state, id);
+        dispatch_event_now(state, "SKILL_LINES_CHANGED", &[])?;
+    }
+    Ok(0)
+}

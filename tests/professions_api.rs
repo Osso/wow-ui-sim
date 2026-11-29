@@ -240,15 +240,97 @@ fn test_prof_specs_exposes_default_skill_line_and_tabs() {
 #[test]
 fn test_base_profession_info() {
     let env = env();
-    let (id, profession, name): (i32, i32, String) = env
-        .eval(
-            "local i = C_TradeSkillUI.GetBaseProfessionInfo(); \
-             return i.professionID, i.profession, i.professionName",
-        )
-        .unwrap();
-    assert_eq!(id, 164);
-    assert_eq!(profession, 1);
-    assert_eq!(name, "Blacksmithing");
+    env.exec(r#"
+        assert(C_TradeSkillUI.GetBaseProfessionInfo().professionID == 0)
+        for _, expected in ipairs({{164, 1, 'Blacksmithing'}, {186, 6, 'Mining'}}) do
+            assert(C_TradeSkillUI.OpenTradeSkill(expected[1]))
+            local i = C_TradeSkillUI.GetBaseProfessionInfo()
+            assert(i.professionID == expected[1] and i.profession == expected[2] and i.professionName == expected[3])
+            C_TradeSkillUI.CloseTradeSkill()
+            assert(C_TradeSkillUI.GetBaseProfessionInfo().professionID == 0)
+        end
+    "#).unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn professions_game_env() -> wow_ui_sim::lua_api::WowLuaEnv {
+    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+    crate::common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
+    env
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const CRAFTING_SESSION_ROWS: &str = r#"
+        local function open(skill, expected, hasRecipes)
+            OpenProfessionUIToSkillLine(skill)
+            local p = ProfessionsFrame.CraftingPage
+            assert(p:IsVisible() and p.professionInfo.professionID == skill)
+            local provider = p.RecipeList.ScrollBox:GetDataProvider()
+            local found = false
+            for _, node in provider:EnumerateEntireRange() do
+                local recipe = node:GetData().recipeInfo
+                if recipe and recipe.recipeID == expected then found = true end
+            end
+            assert(found == hasRecipes)
+            assert((provider:GetSize(true) > 0) == hasRecipes)
+            local visibleRecipe = false
+            for _, row in ipairs(p.RecipeList.ScrollBox:GetFrames()) do
+                local node = row:GetElementData()
+                local recipe = node and node:GetData().recipeInfo
+                if recipe and row:IsVisible() and row.Label:GetText() == C_TradeSkillUI.GetRecipeInfo(expected).name then
+                    visibleRecipe = true
+                end
+            end
+            assert(visibleRecipe == hasRecipes, 'visible recipe row for '..skill)
+            if hasRecipes then assert(p.SchematicForm:GetRecipeInfo() ~= nil) end
+        end
+        open(164, 2660, true)
+        open(186, 2660, false)
+        C_TradeSkillUI.CloseTradeSkill()
+        assert(C_TradeSkillUI.GetBaseProfessionInfo().professionID == 0)
+        assert(not ProfessionsFrame:IsShown())
+    "#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_crafting_page_populates_new_profession_session() {
+    // Retail's existing same-dispatch event removal gap leaves the crafting child hidden
+    // on reopen. Forever must still demonstrate the complete visible lifecycle.
+    let script = if cfg!(feature = "client-wowforever") {
+        format!("{CRAFTING_SESSION_ROWS}\nopen(164, 2660, true)")
+    } else {
+        CRAFTING_SESSION_ROWS.to_owned()
+    };
+    professions_game_env().exec(&script).unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_professions_close_notifies_only_open_npc_session() {
+    let env = professions_game_env();
+    env.exec(r#"
+        NpcClosedCount = 0
+        local observer = CreateFrame('Frame')
+        observer:RegisterEvent('GARRISON_TRADESKILL_NPC_CLOSED')
+        observer:SetScript('OnEvent', function() NpcClosedCount = NpcClosedCount + 1 end)
+        OpenProfessionUIToSkillLine(164)
+        assert(not C_TradeSkillUI.IsNPCCrafting())
+        HideUIPanel(ProfessionsFrame)
+        assert(NpcClosedCount == 0)
+        OpenProfessionUIToSkillLine(164)
+    "#).unwrap();
+    env.state().borrow_mut().crafting.garrison_trade_skill_npc_open = true;
+    env.exec(r#"
+        assert(C_TradeSkillUI.IsNPCCrafting())
+        HideUIPanel(ProfessionsFrame)
+        assert(not C_TradeSkillUI.IsNPCCrafting() and NpcClosedCount == 1)
+        assert(not ProfessionsFrame:IsShown())
+        C_Garrison.CloseGarrisonTradeskillNPC()
+        assert(NpcClosedCount == 1)
+    "#).unwrap();
 }
 
 #[test]

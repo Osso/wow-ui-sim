@@ -15,6 +15,10 @@
 
 mod data;
 pub use data::{MajorFactionData, RenownHighlightInfo};
+#[cfg(feature = "client-wowforever")]
+mod progression;
+#[cfg(feature = "client-wowforever")]
+pub use data::ProgressionCaps;
 mod renown_admin;
 mod renown_rewards;
 pub(crate) use renown_admin::register_admin as register_renown_admin;
@@ -38,19 +42,9 @@ use rilua::{LuaResult, Val};
 
 pub(crate) fn register_c_major_factions_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_MajorFactions")?;
-    // Forever 70707 MajorFactionsDocumentation.lua:70 has the same structure.
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
-        table_set_rust_fn_static(
-            state,
-            ns,
-            "GetMajorFactionRenownInfo",
-            get_major_faction_renown_info,
-        )?;
-    }
+    register_renown_query(state, ns)?;
+    #[cfg(feature = "client-wowforever")]
+    progression::register(state, ns)?;
     table_set_rust_fn_static(state, ns, "GetMajorFactionData", get_major_faction_data)?;
     table_set_rust_fn_static(state, ns, "GetRenownLevels", get_renown_levels)?;
     table_set_rust_fn_static(
@@ -64,6 +58,26 @@ pub(crate) fn register_c_major_factions_surface(state: &mut LuaState) -> LuaResu
     register_display_policy(state, ns)?;
     table_set_rust_fn_static(state, ns, "GetCurrentRenownLevel", get_current_renown_level)?;
     table_set_rust_fn_static(state, ns, "HasMaximumRenown", has_maximum_renown)?;
+    Ok(())
+}
+
+fn register_renown_query(
+    state: &mut LuaState,
+    ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    // Forever 70707 MajorFactionsDocumentation.lua:70 has the same structure.
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        table_set_rust_fn_static(
+            state,
+            ns,
+            "GetMajorFactionRenownInfo",
+            get_major_faction_renown_info,
+        )?;
+    }
     Ok(())
 }
 

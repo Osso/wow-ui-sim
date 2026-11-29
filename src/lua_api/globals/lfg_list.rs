@@ -368,16 +368,6 @@ fn get_applications(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `GetPremadeGroupFinderStyle()` → style selector.
-fn get_premade_group_finder_style(_state: &mut LuaState) -> LuaResult<u32> {
-    state_push_num_zero(_state)
-}
-
-fn state_push_num_zero(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(rilua::Val::Num(0.0));
-    Ok(1)
-}
-
 /// INFERRED (R88g8; native evidence pending): unset quest capability is false.
 fn can_create_quest_group(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = Option::<i32>::from_stack(state, 1)?.unwrap_or_default();
@@ -392,11 +382,6 @@ fn can_create_quest_group(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn can_create_scenario_group(_state: &mut LuaState) -> LuaResult<u32> {
-    _state.push(rilua::Val::Bool(false));
-    Ok(1)
-}
-
-fn is_premade_group_finder_enabled(_state: &mut LuaState) -> LuaResult<u32> {
     _state.push(rilua::Val::Bool(false));
     Ok(1)
 }
@@ -729,12 +714,15 @@ fn register_capability_methods(state: &mut LuaState, table_ref: GcRef<Table>) ->
         state,
         table_ref,
         &[
-            ("GetPremadeGroupFinderStyle", get_premade_group_finder_style),
+            (
+                "GetPremadeGroupFinderStyle",
+                crate::c_api::c_lfg_info::get_premade_group_finder_style,
+            ),
             ("CanCreateQuestGroup", can_create_quest_group),
             ("CanCreateScenarioGroup", can_create_scenario_group),
             (
                 "IsPremadeGroupFinderEnabled",
-                is_premade_group_finder_enabled,
+                crate::c_api::c_lfg_info::is_group_finder_enabled,
             ),
             ("HasActivityList", catalog::has_activity_list),
             ("HasActiveEntryInfo", active_entry::has_active_entry_info),

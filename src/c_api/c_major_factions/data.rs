@@ -15,6 +15,8 @@ pub struct MajorFactionData {
     pub name: String,
     pub expansion_filter: i32,
     pub max_level: i32,
+    #[cfg(feature = "client-wowforever")]
+    pub progression: Option<ProgressionCaps>,
     pub renown_level: i32,
     pub renown_reputation_earned: i32,
     pub renown_level_threshold: i32,
@@ -35,4 +37,14 @@ pub struct RenownHighlightInfo {
     pub title: String,
     pub description: String,
     pub level: i32,
+}
+
+/// Host-supplied weekly progression caps and cumulative reputation thresholds.
+#[cfg(feature = "client-wowforever")]
+#[derive(Clone, Debug, Default)]
+pub struct ProgressionCaps {
+    pub previous_week_max: i32,
+    pub current_week_max: i32,
+    pub week_number: i32,
+    pub total_reputation_by_level: std::collections::BTreeMap<i32, i32>,
 }

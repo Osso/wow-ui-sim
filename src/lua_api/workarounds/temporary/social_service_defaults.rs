@@ -22,10 +22,9 @@ install(C_PartyInfo, "IsCrossFactionParty", function(category) return false end)
 -- unrestricted IsChatDisabled default, not a claim about live account status.
 install(C_SocialRestrictions, "IsSilenced", function() return false end)
 install(C_SocialRestrictions, "CanReceiveChat", function() return true end)
--- Missing LFD/GroupFinder service availability and LFG account authentication.
+-- Missing LFD service availability and LFG account authentication.
 -- Existing dungeon/listing data does not establish either service capability.
 install(C_LFGInfo, "IsLFDEnabled", function() return false end)
-install(C_LFGInfo, "IsGroupFinderEnabled", function() return false end)
 install(C_LFGList, "IsPlayerAuthenticatedForLFG", function(activityCategoryID) return false end)
 -- Missing realm guild-bank capability. Preserve Mists' existing storage-backed
 -- publication; other profiles have no enabled bank service snapshot.

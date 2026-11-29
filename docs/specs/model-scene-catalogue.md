@@ -8,6 +8,8 @@ VERIFIED: the source rows for scene 309 contain camera 311 and actors 824 (`moun
 
 The previous scene-596 seed invented `human-male`, `human` and `player-rider`; these tags are removed. The original `ModelSceneMixin:GetPlayerActor` tries those race labels and uses the exported `player` tag when absent. Exported race-specific tags, such as `tauren-male`, remain available.
 
+Forever alone also selects scene 290 (`Blizzard_Transmog.lua:1156`). INFERRED cross-profile compatibility: the existing 12.1.5.70391 CSV exports contain scene 290, type 12, actor 438 tagged `player`, race-specific actors, and camera 292. The same scene ID is requested by Camelot 70707, but the actor/camera metadata is not yet native-verified for Forever. Existing scene availability on other profiles remains unchanged.
+
 ## Known gaps
 
-Only these four scenes are supplied. Camera and actor display properties and 3D rendering remain unsupported; this catalogue does not claim full `C_ModelInfo` parity. Character-create APIs may store camera-profile and zoom state for Lua readback, but blur, camera-profile, model-dress and preview-gear visuals remain part of this permanent 3D gap; see [character-create blur](character-create-blur.md) and [character-create camera and preview state](character-create-visual-state.md).
+Only the selected scenes are supplied. Camera and actor display properties and 3D rendering remain unsupported; this catalogue does not claim full `C_ModelInfo` parity. Character-create APIs may store camera-profile and zoom state for Lua readback, but blur, camera-profile, model-dress and preview-gear visuals remain part of this permanent 3D gap; see [character-create blur](character-create-blur.md) and [character-create camera and preview state](character-create-visual-state.md).

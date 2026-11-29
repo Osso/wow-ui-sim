@@ -56,6 +56,54 @@ fn load_full_ui(env: WowLuaEnv) -> WowLuaEnv {
     env
 }
 
+#[cfg(feature = "client-wowforever")]
+const FIT_CLASS_TALENT_CANVAS: &str = r#"
+    PlayerSpellsUtil.ToggleClassTalentFrame()
+    local frame = PlayerSpellsFrame.TalentsFrame
+    local function extents(region)
+        local left, bottom, width, height = region:GetRect()
+        local scale = region:GetEffectiveScale()
+        return left*scale, bottom*scale, (left+width)*scale, (bottom+height)*scale
+    end
+    local left, bottom, right, top = extents(frame.ButtonsParent)
+    local count = 0
+    for button in frame:EnumerateAllTalentButtons() do
+        if button:IsVisible() and button:GetParent() == frame.ButtonsParent then
+            local l,b,r,t = extents(button)
+            assert(l >= left-1 and r <= right+1 and b >= bottom-1 and t <= top+1, 'node '..button:GetNodeID()..' outside class canvas')
+            count = count+1
+        end
+    end
+    assert(count > 10)
+    return frame:GetConfigID(), frame:GetZoomLevel()
+"#;
+
+#[cfg(feature = "client-wowforever")]
+fn open_forever_talent_canvas(spec_index: i32, spec_id: u32) -> (i32, f64) {
+    let env = env();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.player.class_index = 2;
+        sim.player.active_spec_index = spec_index;
+        sim.talents.switch_to_spec(spec_id);
+    }
+    env.set_screen_size(1600.0, 1200.0);
+    crate::common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
+    env.eval(FIT_CLASS_TALENT_CANVAS).unwrap()
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn class_talent_canvases_fit_two_selected_specs() {
+    let holy = open_forever_talent_canvas(1, 65);
+    let protection = open_forever_talent_canvas(2, 66);
+    assert_ne!(holy.0, protection.0);
+    assert_ne!(holy.1, protection.1, "distinct visible tree extents must not select a constant zoom");
+}
+
 #[test]
 fn test_protection_hero_subtrees() {
     let env = env();

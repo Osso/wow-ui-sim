@@ -375,7 +375,6 @@ C_CraftingOrders.RequestCrafterOrders # not-yet
 C_CraftingOrders.RequestCustomerOrders # not-yet
 C_CraftingOrders.SetCustomerOptionFavorited # not-yet
 C_CurrencyInfo.FetchCurrencyTransferTransactions # not-yet
-C_CurrencyInfo.GetCurrencyDescription # not-yet
 C_CurrencyInfo.GetCurrencyIDFromLink # not-yet
 C_CurrencyInfo.GetPlayerCurrencyCategoryInfo # not-yet
 C_CurrencyInfo.IsCurrencyTransferTransactionDataReady # not-yet
@@ -446,7 +445,6 @@ C_Garrison.CastSpellOnFollowerAbility # not-yet
 C_Garrison.CastSpellOnMission # not-yet
 C_Garrison.ClearCompleteTalent # not-yet
 C_Garrison.CloseArchitect # not-yet
-C_Garrison.CloseGarrisonTradeskillNPC # not-yet
 C_Garrison.CloseRecruitmentNPC # not-yet
 C_Garrison.CloseTalentNPC # not-yet
 C_Garrison.CloseTradeskillCrafter # not-yet
