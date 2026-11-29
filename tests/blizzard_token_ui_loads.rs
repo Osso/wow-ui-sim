@@ -138,6 +138,27 @@ fn load_forever_game_ui() -> WowLuaEnv {
 }
 
 #[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_currency_catalog_matches_camelot_panel_and_backpack() {
+    let env = load_forever_game_ui();
+    env.exec(r#"
+        TokenFrame:Update()
+        BackpackTokenFrame:Update()
+        local provider = TokenFrame.ScrollBox:GetDataProvider()
+        local expected = {[515]={'Darkmoon Prize Ticket',3}, [3402]={"Merchant's Favor",2}}
+        for id, values in pairs(expected) do
+            local row = assert(provider:FindByPredicate(function(data) return data.currencyID == id end))
+            assert(row.name == values[1] and row.quantity == values[2])
+        end
+        assert(not provider:FindByPredicate(function(data) return data.currencyID == 2245 end))
+        for index, id in ipairs({515,3402}) do
+            local button = assert(BackpackTokenFrame.Tokens[index])
+            assert(button.currencyID == id and tonumber(button.Count:GetText()) == expected[id][2])
+        end
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
 const FOREVER_CURRENCY_LIST: &str = r#"
         -- The hidden original Camelot instance still exposes its list projection.
         TokenFrame:Update()
