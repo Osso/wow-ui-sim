@@ -79,8 +79,6 @@ C_CatalogShop.GetCategoryInfo # not-yet: temporary Lua workaround
 C_CatalogShop.GetFailureInfo # not-yet: temporary Lua workaround
 C_CatalogShop.GetFirstCategoryByProductID # not-yet: temporary Lua workaround
 C_CatalogShop.GetProductAvailabilityTimeRemainingSecs # not-yet: temporary Lua workaround
-C_CatalogShop.GetProductIDsForCategory # not-yet: temporary Lua workaround
-C_CatalogShop.GetProductIDsForCategorySection # not-yet: temporary Lua workaround
 C_CatalogShop.GetProductSortOrder # not-yet: temporary Lua workaround
 C_CatalogShop.GetRefundableDecors # not-yet: temporary Lua workaround
 C_CatalogShop.GetSpellVisualInfoForMount # not-yet: temporary Lua workaround

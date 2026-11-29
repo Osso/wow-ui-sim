@@ -85,6 +85,7 @@ fn insert_catalog_product_fixture(env: &WowLuaEnv) {
             CatalogShopSectionInfo {
                 id: 1.0,
                 display_name: "Full UI fixture products".into(),
+                product_ids: vec![2003],
                 parent_catalog_shop_category_info_id: Some(f64::from(category_id)),
                 ..Default::default()
             },
