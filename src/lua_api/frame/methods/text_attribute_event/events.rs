@@ -646,7 +646,7 @@ pub(super) fn rilua_hlist_insert(
     if already {
         return Ok(());
     }
-    let n = state.gc.tables.get(tbl).map(|t| t.array_len()).unwrap_or(0) + 1;
+    let n = hlist_len(state, tbl) + 1;
     if let Some(t) = state.gc.tables.get_mut(tbl) {
         let _ = t.raw_set(
             Val::Num(n as f64),
@@ -677,12 +677,23 @@ pub(super) fn rilua_hlist_remove(
     let Some(idx) = idx else {
         return Ok(());
     };
-    let n = state.gc.tables.get(tbl).map(|t| t.array_len()).unwrap_or(0);
+    let n = hlist_len(state, tbl);
     if idx != n {
         swap_last_to_slot(state, tbl, set, idx, n);
     }
     clear_hlist_tail(state, tbl, set, n, id);
     Ok(())
+}
+
+fn hlist_len(state: &LuaState, tbl: GcRef<Table>) -> usize {
+    // Array storage can retain nil slots after removal. Use the length of
+    // the dense listener sequence, not the allocated array size.
+    state
+        .gc
+        .tables
+        .get(tbl)
+        .map(|t| t.len(&state.gc.string_arena))
+        .unwrap_or(0)
 }
 
 fn find_hlist_index(state: &LuaState, set: GcRef<Table>, id: u64) -> Option<usize> {
