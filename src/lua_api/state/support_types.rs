@@ -556,6 +556,8 @@ pub struct AzeriteItemState {
 /// tests assert against — Blizzard's panel never reads them back.
 #[derive(Clone, Debug, Default)]
 pub struct AzeriteEmpoweredItemState {
+    pub catalog: crate::c_api::c_azerite_empowered_item::catalog::Catalog,
+    pub viewed: HashSet<AzeriteEmpoweredSelectionKey>,
     /// Gold (in copper) returned by `GetAzeriteEmpoweredItemRespecCost`.
     /// Drives `AzeriteRespecMixin:RefreshCostFrame`'s
     /// `SmallMoneyFrameTemplate`.

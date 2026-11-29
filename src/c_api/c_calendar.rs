@@ -21,6 +21,7 @@ mod editable_title;
 mod editable_type;
 mod event_submission;
 pub(crate) mod event_types;
+pub(crate) mod invite_actions;
 mod selection;
 mod submission_policy;
 mod view_info;
@@ -133,7 +134,8 @@ pub struct CalendarTextureRecord {
 }
 
 /// Host-supplied invite data for a being-edited event.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+#[serde(default, rename_all = "camelCase")]
 pub struct CalendarInviteRecord {
     pub invite_id: String,
     pub name: Option<String>,
@@ -202,14 +204,7 @@ fn register_modeled_calendar_surface(state: &mut LuaState) -> LuaResult<()> {
     context_actions::register(state, namespace)?;
     event_submission::register(state, namespace)?;
     create_event::register(state, namespace)?;
-    editable_reads::register(state, namespace)?;
-    editable_status::register(state, namespace)?;
-    editable_title::register(state, namespace)?;
-    editable_time::register(state, namespace)?;
-    editable_date::register(state, namespace)?;
-    editable_type::register(state, namespace)?;
-    editable_texture::register(state, namespace)?;
-    editable_flags::register(state, namespace)?;
+    register_editable_surface(state, namespace)?;
     view_info::register(state, namespace)?;
     table_set_rust_fn_static(
         state,
@@ -223,6 +218,21 @@ fn register_modeled_calendar_surface(state: &mut LuaState) -> LuaResult<()> {
         "GetNumPendingInvites",
         day_event_queries::query_num_pending_invites,
     )
+}
+
+fn register_editable_surface(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    editable_reads::register(state, namespace)?;
+    editable_status::register(state, namespace)?;
+    invite_actions::register(state, namespace)?;
+    editable_title::register(state, namespace)?;
+    editable_time::register(state, namespace)?;
+    editable_date::register(state, namespace)?;
+    editable_type::register(state, namespace)?;
+    editable_texture::register(state, namespace)?;
+    editable_flags::register(state, namespace)
 }
 
 fn register_calendar_day_event_queries(state: &mut LuaState) -> LuaResult<()> {

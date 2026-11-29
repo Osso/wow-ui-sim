@@ -449,6 +449,35 @@ fn c_addons_reset_addons(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+fn c_addons_has_load_error(state: &mut LuaState) -> LuaResult<u32> {
+    let name = addon_name_from_value(state, stack_val(state, 1));
+    let failed = name.is_some_and(|name| {
+        borrow_state(state).is_ok_and(|host| host.addon_initialization_failures.contains_key(&name))
+    });
+    state.push(Val::Bool(failed));
+    Ok(1)
+}
+
+fn c_addons_interface_version(state: &mut LuaState) -> LuaResult<u32> {
+    let metadata = with_addon(state, stack_val(state, 1), |addon| {
+        find_addon_metadata(addon, "Interface")
+    })
+    .flatten();
+    let version = metadata.as_deref().map_or(0, select_interface_version);
+    state.push(Val::Num(f64::from(version)));
+    Ok(1)
+}
+
+fn select_interface_version(value: &str) -> u32 {
+    let active = crate::client_profile::ACTIVE_INTERFACE_VERSION;
+    value
+        .split(|c: char| c == ',' || c.is_whitespace())
+        .filter_map(|part| part.parse::<u32>().ok())
+        .filter(|version| *version <= active)
+        .max()
+        .unwrap_or(0)
+}
+
 fn c_addons_get_addon_metadata(state: &mut LuaState) -> LuaResult<u32> {
     let addon_name = addon_name_from_value(state, stack_val(state, 1)).unwrap_or_default();
     let field = val_to_string(state, stack_val(state, 2)).unwrap_or_default();

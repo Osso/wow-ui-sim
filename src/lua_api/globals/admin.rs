@@ -197,6 +197,7 @@ fn register_admin_modeled_services(builder: TableBuilder) -> LuaResult<TableBuil
     let builder = crate::c_api::guild_trade_skills::register_admin(builder)?;
     let builder = crate::c_api::register_ping_defaults_admin(builder)?;
     let builder = crate::c_api::c_addons::register_admin(builder)?;
+    let builder = crate::c_api::c_azerite_empowered_item::catalog::register_admin(builder)?;
     let builder = crate::c_api::video_capabilities::register_admin(builder)?;
     crate::c_api::kiosk::register_admin(builder)
 }
@@ -220,6 +221,13 @@ fn register_forever_supplied_queries(builder: TableBuilder) -> LuaResult<TableBu
     super::real::performance_inputs::register_admin(builder)
 }
 
+fn register_calendar_inputs(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    let builder = crate::c_api::c_calendar::club_events::register_admin(builder)?;
+    let builder = crate::c_api::c_calendar::event_types::register_admin(builder)?;
+    let builder = crate::c_api::c_calendar::invite_actions::register_admin(builder)?;
+    crate::c_api::c_date_and_time::register_admin(builder)
+}
+
 fn register_admin_calendar_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_adventure_journal::register_admin(builder)?;
@@ -236,12 +244,14 @@ fn register_admin_calendar_services(builder: TableBuilder) -> LuaResult<TableBui
     let builder = crate::c_api::c_neighborhood_initiative::register_admin(builder)?;
     let builder = crate::c_api::c_content_tracking::register_admin(builder)?;
     let builder = crate::c_api::vignette_info::register_admin(builder)?;
-    let builder = crate::c_api::c_calendar::club_events::register_admin(builder)?;
-    let builder = crate::c_api::c_calendar::event_types::register_admin(builder)?;
-    let builder = crate::c_api::c_date_and_time::register_admin(builder)?;
+    let builder = register_calendar_inputs(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_perks_program::register_admin(builder)?;
     let builder = crate::c_api::perks_activities::register_admin(builder)?;
+    register_admin_spell_services(builder)
+}
+
+fn register_admin_spell_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::target_spell::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -293,7 +303,6 @@ fn register_admin_world_collections(mut builder: TableBuilder) -> LuaResult<Tabl
     let builder = crate::c_api::c_garrison_mission_lists::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_event_scheduler::register_admin(builder)?;
-    #[cfg(feature = "client-wowforever")]
     let builder = crate::c_api::forever_startup::register_admin(builder)?;
     #[cfg(feature = "client-wowforever")]
     let builder = crate::c_api::startup_service_observations::register_admin(builder)?;

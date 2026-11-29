@@ -37,6 +37,8 @@
 //!   `AZERITE_EMPOWERED_ITEM_SELECTION_UPDATED`. Returns false when
 //!   the location can't be resolved to an item id.
 
+pub mod catalog;
+
 use crate::c_api::ensure_namespace;
 use crate::c_api::item_spell::parse_item_id_key;
 use crate::client_profile::{ACTIVE, ClientProfile};
@@ -87,6 +89,9 @@ pub(crate) fn register_c_azerite_empowered_item_surface(state: &mut LuaState) ->
             "IsAzeriteEmpoweredItemByID",
             is_azerite_empowered_item_by_id,
         )?;
+    }
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        catalog::register(state, ns)?;
     }
     Ok(())
 }
@@ -235,17 +240,36 @@ fn select_power(state: &mut LuaState) -> LuaResult<u32> {
             return Ok(1);
         }
     };
-    {
-        let mut sim = borrow_state_mut(state)?;
-        sim.azerite_empowered
-            .selections
-            .entry(key)
-            .or_default()
-            .push(power_id);
+    if !record_selection(state, key, power_id)? {
+        state.push(Val::Bool(false));
+        return Ok(1);
     }
     dispatch_event_now(state, "AZERITE_EMPOWERED_ITEM_SELECTION_UPDATED", &[])?;
     state.push(Val::Bool(true));
     Ok(1)
+}
+
+fn record_selection(
+    state: &mut LuaState,
+    key: AzeriteEmpoweredSelectionKey,
+    power_id: i32,
+) -> LuaResult<bool> {
+    let mut host = borrow_state_mut(state)?;
+    if host
+        .azerite_empowered
+        .catalog
+        .items
+        .contains_key(&key.item_id)
+        && !catalog::can_select_power(&host, &key, power_id)
+    {
+        return Ok(false);
+    }
+    host.azerite_empowered
+        .selections
+        .entry(key)
+        .or_default()
+        .push(power_id);
+    Ok(true)
 }
 
 /// Build the composite selection key for `state.azerite_empowered.selections`

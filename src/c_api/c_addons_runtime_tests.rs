@@ -354,3 +354,82 @@ fn runtime_screen_annotated_dependency_is_skipped_outside_its_screen() {
     assert!(fixture.probe_ran());
     assert!(!fixture.glue_only_loaded());
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn write_load_probe(
+    root: &std::path::Path,
+    name: &str,
+    version: impl std::fmt::Display,
+    script: &str,
+) -> PathBuf {
+    let dir = root.join(name);
+    fs::create_dir(&dir).unwrap();
+    let toc = dir.join(format!("{name}.toc"));
+    fs::write(
+        &toc,
+        format!("## Interface: {version}\n## Title: {name}\nProbe.lua\n"),
+    )
+    .unwrap();
+    fs::write(dir.join("Probe.lua"), script).unwrap();
+    toc
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn addon_metadata_and_load_errors_follow_real_toc_loads() {
+    let root = tempdir().unwrap();
+    let env = WowLuaEnv::new().unwrap();
+    let version = crate::client_profile::ACTIVE_INTERFACE_VERSION;
+    let healthy = write_load_probe(root.path(), "HealthyProbe", version, "HealthyLoaded=true");
+    let failing = write_load_probe(
+        root.path(),
+        "FailingProbe",
+        version - 1,
+        "error('fixture initialization failure')",
+    );
+    crate::loader::load_addon(&env.loader_env(), &healthy).unwrap();
+    let first_record = env.state().borrow().lua_error_records.len();
+    let _result = crate::loader::load_addon(&env.loader_env(), &failing);
+    env.record_addon_initialization_errors_since(first_record);
+    env.exec(&format!(
+        r#"
+        assert(C_AddOns.GetAddOnInterfaceVersion('HealthyProbe')=={version})
+        assert(C_AddOns.GetAddOnInterfaceVersion('FailingProbe')=={older})
+        assert(not C_AddOns.DoesAddOnHaveLoadError('HealthyProbe'))
+        assert(C_AddOns.DoesAddOnHaveLoadError('FailingProbe'))
+    "#,
+        older = version - 1
+    ))
+    .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn addon_interface_version_prefers_highest_compatible_declaration() {
+    let root = tempdir().unwrap();
+    let env = WowLuaEnv::new().unwrap();
+    let version = crate::client_profile::ACTIVE_INTERFACE_VERSION;
+    let mixed = write_load_probe(
+        root.path(),
+        "MixedProbe",
+        format!("{}, {}, {}", version - 2, version + 1, version - 3),
+        "MixedProbeValue = 1",
+    );
+    crate::loader::load_addon(&env.loader_env(), &mixed).unwrap();
+    env.exec(&format!(
+        "assert(C_AddOns.GetAddOnInterfaceVersion('MixedProbe') == {})",
+        version - 2
+    ))
+    .unwrap();
+    let exact = write_load_probe(
+        root.path(),
+        "ExactProbe",
+        format!("{}, {}", version + 5, version),
+        "ExactProbeValue=1",
+    );
+    crate::loader::load_addon(&env.loader_env(), &exact).unwrap();
+    env.exec(&format!(
+        "assert(C_AddOns.GetAddOnInterfaceVersion('ExactProbe') == {version})"
+    ))
+    .unwrap();
+}

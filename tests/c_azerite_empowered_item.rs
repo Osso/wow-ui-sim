@@ -426,3 +426,20 @@ fn close_respec_with_no_arg_still_fires_event() {
         .clone();
     assert!(recorded.is_none());
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn azerite_util_counts_unselected_rings() {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(&["Blizzard_FrameXMLUtil"], &[], |env, _| {
+        env.exec(r#"
+            local _, _, class = UnitClass('player')
+            A_Admin.EquipItem(1, 221125); A_Admin.EquipItem(3, 221140)
+            A_Admin.SetAzeriteEmpoweredCatalog(string.format('{"heartEquipped":true,"heartPowerLevel":15,"items":{"221125":{"%d":[{"azeritePowerIDs":[10],"unlockLevel":5}]},"221140":{"%d":[{"azeritePowerIDs":[20],"unlockLevel":5}]}}}', class,class))
+            assert(AzeriteUtil.GetEquippedItemsUnselectedPowersCount() == 2)
+            assert(C_AzeriteEmpoweredItem.SelectPower(ItemLocation:CreateFromEquipmentSlot(1),10))
+            assert(AzeriteUtil.GetEquippedItemsUnselectedPowersCount() == 1)
+            assert(C_AzeriteEmpoweredItem.SelectPower(ItemLocation:CreateFromEquipmentSlot(3),20))
+            assert(AzeriteUtil.GetEquippedItemsUnselectedPowersCount() == 0)
+        "#).unwrap();
+    });
+}

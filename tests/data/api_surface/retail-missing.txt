@@ -44,8 +44,6 @@ C_ActionBar.HasPetActionPetBarIndices # not-yet
 C_ActionBar.IsInterruptAction # not-yet
 C_AddOnProfiler.AddMeasuredCallEvent # not-yet
 C_AddOnProfiler.MeasureCall # not-yet
-C_AddOns.DoesAddOnHaveLoadError # not-yet
-C_AddOns.GetAddOnInterfaceVersion # not-yet
 C_AddOns.ResetDisabledAddOns # not-yet
 C_AreaPoiInfo.GetDragonridingRacesForMap # not-yet
 C_ArtifactUI.CanApplyArtifactRelic # not-yet
@@ -64,38 +62,9 @@ C_AuthChallenge.DidChallengeSucceed # not-yet
 C_AuthChallenge.OnTabPressed # not-yet
 C_AuthChallenge.SetFrame # not-yet
 C_AuthChallenge.Submit # not-yet
-C_AzeriteEmpoweredItem.CanSelectPower # not-yet
-C_AzeriteEmpoweredItem.GetAllTierInfo # not-yet
-C_AzeriteEmpoweredItem.GetAllTierInfoByItemID # not-yet
-C_AzeriteEmpoweredItem.GetPowerInfo # not-yet
-C_AzeriteEmpoweredItem.GetSpecsForPower # not-yet
-C_AzeriteEmpoweredItem.HasAnyUnselectedPowers # not-yet
-C_AzeriteEmpoweredItem.HasBeenViewed # not-yet
-C_AzeriteEmpoweredItem.IsAzeritePreviewSourceDisplayable # not-yet
-C_AzeriteEmpoweredItem.IsPowerSelected # not-yet
-C_AzeriteEmpoweredItem.SetHasBeenViewed # not-yet
 C_AzeriteItem.HasActiveAzeriteItem # not-yet
 C_AzeriteItem.IsAzeriteItemByID # not-yet
-C_Bank.AreAnyBankTypesViewable # not-yet
 C_Bank.AutoDepositItemsIntoBank # not-yet
-C_Bank.CanDepositMoney # not-yet
-C_Bank.CanPurchaseBankTab # not-yet
-C_Bank.CanUseBank # not-yet
-C_Bank.CanViewBank # not-yet
-C_Bank.CanWithdrawMoney # not-yet
-C_Bank.CloseBankFrame # not-yet
-C_Bank.DepositMoney # not-yet
-C_Bank.DoesBankTypeSupportAutoDeposit # not-yet
-C_Bank.DoesBankTypeSupportMoneyTransfer # not-yet
-C_Bank.FetchBankLockedReason # not-yet
-C_Bank.FetchNextPurchasableBankTabData # not-yet
-C_Bank.FetchPurchasedBankTabData # not-yet
-C_Bank.FetchPurchasedBankTabIDs # not-yet
-C_Bank.HasMaxBankTabs # not-yet
-C_Bank.IsItemAllowedInBankType # not-yet
-C_Bank.PurchaseBankTab # not-yet
-C_Bank.UpdateBankTabSettings # not-yet
-C_Bank.WithdrawMoney # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
 C_BattleNet.BNCheckBattleTagInviteToRecentAlly # not-yet
 C_BattleNet.GetGameAccountInfoByID # not-yet
@@ -108,17 +77,9 @@ C_Calendar.ContextMenuInviteDecline # not-yet
 C_Calendar.ContextMenuInviteRemove # not-yet
 C_Calendar.ContextMenuInviteTentative # not-yet
 C_Calendar.EventAvailable # not-yet
-C_Calendar.EventCanEdit # not-yet
-C_Calendar.EventClearModerator # not-yet
 C_Calendar.EventDecline # not-yet
 C_Calendar.EventInvite # not-yet
-C_Calendar.EventRemoveInvite # not-yet
-C_Calendar.EventRemoveInviteByGuid # not-yet
-C_Calendar.EventSelectInvite # not-yet
-C_Calendar.EventSetInviteStatus # not-yet
-C_Calendar.EventSetModerator # not-yet
 C_Calendar.EventSignUp # not-yet
-C_Calendar.EventSortInvites # not-yet
 C_Calendar.EventTentative # not-yet
 C_Calendar.GetDefaultGuildFilter # not-yet: temporary Lua workaround
 C_Calendar.GetEventInfo # not-yet
@@ -126,7 +87,6 @@ C_Calendar.GetGuildEventInfo # not-yet
 C_Calendar.GetMaxCreateDate # not-yet: temporary Lua workaround
 C_Calendar.GetMinDate # not-yet: temporary Lua workaround
 C_Calendar.GetNumGuildEvents # not-yet: temporary Lua workaround
-C_Calendar.IsActionPending # not-yet: temporary Lua workaround
 C_Calendar.IsEventOpen # not-yet
 C_Calendar.MassInviteCommunity # not-yet
 C_Calendar.MassInviteGuild # not-yet

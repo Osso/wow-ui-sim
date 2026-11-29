@@ -1600,4 +1600,3 @@ fn calendar_community_dropdown_tracks_supplied_club_id(env: &WowLuaEnv) {
     env.exec("assert(not CalendarCommunitySelected())").unwrap();
 }
 }
-
