@@ -6,6 +6,9 @@ fn original_collections() -> WowLuaEnv {
     let ui = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().unwrap();
     let env = crate::common::blizzard_addon_harness::new_blizzard_addon_env(&ui);
     crate::common::load_game_startup_inventory(&env);
+    crate::common::blizzard_addon_harness::load_blizzard_addon_closure_into_env(
+        &env, &ui, &["Blizzard_TransmogShared"], &[],
+    );
     env
 }
 
@@ -38,13 +41,23 @@ fn original_preferred_source_uses_collection_policy() {
 const SOURCES: &str = r#"
     A_Admin.AddTransmogAppearance(990101, 1, 6948)
     A_Admin.AddTransmogAppearance(990102, 4, 7005)
-    A_Admin.SetCollectionObservation('{"accountCollectableSources":[990101,990102]}')
 "#;
 
 const PREFERRED: &str = r#"
     assert(C_TransmogCollection.GetCategoryForItem(990101) == 1)
     assert(C_TransmogCollection.GetCategoryForItem(990102) == 4)
     assert(C_TransmogCollection.GetCategoryForItem(990999) == nil)
+    local known, collect = C_TransmogCollection.PlayerCanCollectSource(990101)
+    assert(known and collect)
+    local known, collect = C_TransmogCollection.PlayerCanCollectSource(990102)
+    assert(known and not collect)
+    A_Admin.SetCollectionObservation([=[{"accountCollectableSources":[990102],"appearanceDetails":{
+      "990101":{"sourceIsCollectedPermanent":true,"sourceIsCollectedConditional":false,"meetsTransmogPlayerCondition":true,"appearanceHasAnyNonLevelRequirements":false,"appearanceMeetsNonLevelRequirements":true,"appearanceIsUsable":true,"sourceIsKnown":true,"canDisplayOnPlayer":true,"isAnySourceValidForPlayer":true},
+      "990102":{"sourceIsCollectedPermanent":true,"sourceIsCollectedConditional":false,"meetsTransmogPlayerCondition":false,"appearanceHasAnyNonLevelRequirements":true,"appearanceMeetsNonLevelRequirements":false,"appearanceIsUsable":false,"sourceIsKnown":true,"canDisplayOnPlayer":false,"isAnySourceValidForPlayer":false}}}]=])
+    local first = C_TransmogCollection.GetAppearanceInfoBySource(990101)
+    local second = C_TransmogCollection.GetAppearanceInfoBySource(990102)
+    assert(first.appearanceID ~= second.appearanceID and first.appearanceIsUsable and not second.appearanceIsUsable)
+    assert(first.appearanceNumSources == 1 and first.sourceIsCollectedPermanent)
     local source, known, collect = CollectionWardrobeUtil.GetPreferredSourceID(990101)
     assert(source == 990101 and known and collect)
     local source, known, collect = CollectionWardrobeUtil.GetPreferredSourceID(990102)
@@ -58,10 +71,11 @@ const PREFERRED: &str = r#"
 #[test]
 fn renown_reward_illusion_uses_the_matching_source() {
     let env = original_collections();
+    supply_illusions(&env);
+    env.exec("assert(C_TransmogCollection.GetIllusionInfo(601).icon == 132261)").unwrap();
     env.exec(r#"
         A_Admin.SetCollectionObservation('{"illusionStrings":{"601":{"name":"Amber","hyperlink":"enchant:601","sourceText":"Trial A"},"602":{"name":"Azure","hyperlink":"enchant:602"}}}')
     "#).unwrap();
-    supply_illusions(&env);
     env.exec(ILLUSIONS).unwrap();
 }
 

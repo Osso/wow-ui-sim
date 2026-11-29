@@ -39,6 +39,8 @@ const REWARDS: &str = r#"
 const RENOWN: &str = r#"
     local button = CreateFromMixins(LandingPageRenownButtonMixin)
     button.Renown = UIParent:CreateFontString()
+    button:UpdateRenownLevel()
+    assert(button.Renown:GetText() == '0')
     local levels = {{level=1,locked=false,isMilestone=false,isCapstone=false},{level=2,locked=true,isMilestone=true,isCapstone=true}}
     A_Admin.SetCovenantRenown(1, 1, levels, false, true)
     button:UpdateRenownLevel()
