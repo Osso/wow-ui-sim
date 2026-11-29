@@ -322,6 +322,11 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
         let mask_color =
             sample_tiered_texture(in.mask_tex_index, in.mask_tex_coords, mask_ddx, mask_ddy);
         mask_coverage = mask_color.a;
+        // Minimap accepts the native opaque grayscale circle and alpha masks.
+        const FLAG_MASK_LUMINANCE: u32 = 0x800u;
+        if (in.flags & FLAG_MASK_LUMINANCE) != 0u {
+            mask_coverage = min(mask_coverage, dot(mask_color.rgb, vec3f(0.2126, 0.7152, 0.0722)));
+        }
     }
     if blend_mode == BLEND_MODULATE {
         // A fully masked fragment has a neutral multiplicative color.
