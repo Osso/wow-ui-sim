@@ -7,20 +7,16 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    let builder =
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-            builder
-                .set_function(
-                    "CompleteAccountCurrencyData",
-                    complete_account_currency_data,
-                )?
-                .set_function(
-                    "SetCurrencyTransferInProgress",
-                    set_currency_transfer_in_progress,
-                )?
-        } else {
-            builder
-        };
+    #[cfg(feature = "client-wowforever")]
+    let builder = builder
+        .set_function(
+            "CompleteAccountCurrencyData",
+            complete_account_currency_data,
+        )?
+        .set_function(
+            "SetCurrencyTransferInProgress",
+            set_currency_transfer_in_progress,
+        )?;
     builder
         .set_function(
             "SetAccountCharacterCurrencyData",
@@ -33,12 +29,14 @@ pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("SetCurrencyTransferRules", set_currency_transfer_rules)
 }
 
+#[cfg(feature = "client-wowforever")]
 fn set_currency_transfer_in_progress(state: &mut LuaState) -> LuaResult<u32> {
     let active = bool::from_stack(state, 1)?;
     borrow_state_mut(state)?.currency_transfer_in_progress = active;
     Ok(0)
 }
 
+#[cfg(feature = "client-wowforever")]
 fn complete_account_currency_data(state: &mut LuaState) -> LuaResult<u32> {
     // Account sources are supplied separately through SetAccountCharacterCurrencyData.
     // The base list already contains the simulator's catalog entries.

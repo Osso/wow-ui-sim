@@ -1255,7 +1255,7 @@ pub struct SimState {
     /// republished verbatim for an id the builder cannot resolve (decomp Round 2 Q1.c).
     pub currency_link_buffer: String,
     /// Explicit transfer activity; query input only, not a transaction lifecycle.
-    #[cfg(feature = "retail-12-0-0")]
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     pub currency_transfer_in_progress: bool,
     /// Explicit item-to-mount identities; independent of journal records or ownership.
     pub mount_item_relations: HashMap<i32, i32>,

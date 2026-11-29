@@ -125,10 +125,7 @@ fn hidden_currency_transfer_input_waits_for_menu_visibility() {
 }
 
 #[cfg(feature = "client-wowforever")]
-#[test]
-fn forever_currency_list_uses_original_character_panel() {
-    let env = load_full_game_ui();
-    env.exec(r#"
+const FOREVER_CURRENCY_LIST: &str = r#"
         ToggleCharacter('TokenFrame')
         assert(TokenFrame:IsShown())
         assert(TokenFrame.DetailFrame and TokenFrame.ScrollBox:GetDataProvider():GetSize() > 0)
@@ -162,14 +159,17 @@ fn forever_currency_list_uses_original_character_panel() {
             TokenFrame.DetailFrame.InactiveCheckbox:Click()
             assert(not C.GetCurrencyListInfo(index).isTypeUnused)
         end
-    "#).expect("selected Camelot currency list, watch and checkbox behavior");
-}
+    "#;
 
 #[cfg(feature = "client-wowforever")]
 #[test]
-fn forever_currency_account_filters_and_transfer_state() {
+fn forever_currency_list_uses_original_character_panel() {
     let env = load_full_game_ui();
-    env.exec(r#"
+    env.exec(FOREVER_CURRENCY_LIST).expect("selected Camelot currency list, watch and checkbox behavior");
+}
+
+#[cfg(feature = "client-wowforever")]
+const FOREVER_CURRENCY_ACCOUNT: &str = r#"
         local C = C_CurrencyInfo
         A_Admin.SetAccountCurrencyTransferEnabled(true)
         ToggleCharacter('TokenFrame')
@@ -196,7 +196,13 @@ fn forever_currency_account_filters_and_transfer_state() {
         A_Admin.SetCurrencyTransferInProgress(false)
         assert(not C.IsCurrencyTransferInProgress())
         assert(C.CanTransferCurrency(1792))
-    "#).expect("original Camelot currency filter waits for supplied response and transfer state");
+    "#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_currency_account_filters_and_transfer_state() {
+    let env = load_full_game_ui();
+    env.exec(FOREVER_CURRENCY_ACCOUNT).expect("original Camelot currency filter waits for supplied response and transfer state");
 }
 
 #[cfg(feature = "client-retail")]
