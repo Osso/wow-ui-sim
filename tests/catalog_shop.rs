@@ -339,3 +339,52 @@ fn catalog_shop_section_replaces_visible_product_cards() {
         "#)).unwrap();
     }
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn supply_catalog_navigation(env: &WowLuaEnv) {
+    use wow_ui_sim::c_api::c_catalog_shop_products::CatalogShopCategoryInfo;
+    let mut sim = env.state().borrow_mut();
+    let catalog = &mut sim.catalog_shop_products;
+    catalog.categories = vec![CatalogShopCategoryInfo {
+        id: 501,
+        display_name: "Supplied featured".into(),
+        link_tag: "featured".into(),
+        available: true,
+        ..Default::default()
+    }];
+    catalog.sections.insert((501, 1), CatalogShopSectionInfo {
+        id: 1.0, display_name: "Supplied items".into(), product_ids: vec![2003],
+        parent_catalog_shop_category_info_id: Some(501.0),
+        ..Default::default()
+    });
+    catalog.products.insert(2003, catalog_product_record());
+    catalog.displays.insert(2003, catalog_display_record());
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const CATALOG_SHOP_FILTER_CASE: &str = r#"
+    CatalogShopFrame:Show()
+    CatalogShopFrame:OnCategorySelected(501)
+    local container = CatalogShopFrame.ProductContainerFrame
+    local scroll = container.ProductsScrollBoxContainer.ScrollBox
+    local function product()
+        return scroll:GetDataProvider():FindElementDataByPredicate(function(data)
+            return data.elementType == CatalogShopConstants.ScrollViewElementType.Product
+        end)
+    end
+    assert(container.ProductsHeader.ProductName:GetText() == 'Supplied featured')
+    assert(not container.NoSearchResults:IsShown())
+    assert(product().name == 'Apprentice Rider Bundle')
+    CatalogShopFrame.HeaderFrame.SearchBox:SetText('not a supplied item')
+    CatalogShopFrame:OnCategorySelected(501)
+    assert(container.NoSearchResults:IsShown())
+    assert(product() == nil)
+"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_catalog_shop_uses_supplied_navigation_and_empty_search() {
+    let env = load_full_game_ui();
+    supply_catalog_navigation(&env);
+    env.exec(CATALOG_SHOP_FILTER_CASE).unwrap();
+}
