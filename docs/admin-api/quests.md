@@ -16,7 +16,7 @@ Retail, PTR and Forever: `A_Admin.SetMinimapQuestBlobInside(questID, inside)` su
 
 ## Host quest scenario
 
-`WowLuaEnv::supply_quest_scenario(QuestScenario)` replaces ordered log and map-task rows, completion history, cached descriptions and objective progress before addon loading. It initializes ordinary watch membership from the supplied rich rows. The caller supplies synthetic or observed state explicitly; it does not change the profile's shipped defaults.
+`WowLuaEnv::supply_quest_scenario(QuestScenario)` replaces ordered rich log rows, the independent acceptance-ID list, map-task rows, completion history, cached descriptions and objective progress before addon loading. It initializes ordinary watch membership from the supplied rich rows. IDs must be positive and unique within each list; acceptance IDs must identify rich rows. An explicitly empty map-task list has no map tasks. The caller supplies synthetic or observed state explicitly; it does not change the profile's shipped defaults.
 
 ## SetQuestLogEntry
 

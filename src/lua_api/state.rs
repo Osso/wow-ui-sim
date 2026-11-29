@@ -25,6 +25,32 @@ pub struct QuestScenario {
     pub objectives: HashMap<i32, crate::c_api::quest_objectives::QuestObjectiveProgress>,
 }
 
+impl QuestScenario {
+    pub(super) fn validate(&self) -> crate::Result<()> {
+        for rows in [&self.entries, &self.map_tasks] {
+            let mut ids = HashSet::new();
+            for row in rows {
+                if row.quest_id <= 0 || !ids.insert(row.quest_id) {
+                    return Err(crate::Error::Other(format!(
+                        "invalid or duplicate quest ID {}",
+                        row.quest_id
+                    )));
+                }
+            }
+        }
+        let mut accepted = HashSet::new();
+        for &id in &self.accepted_quest_ids {
+            let represented = self.entries.iter().any(|row| row.quest_id as u32 == id);
+            if !accepted.insert(id) || !represented {
+                return Err(crate::Error::Other(format!(
+                    "invalid or duplicate accepted quest ID {id}"
+                )));
+            }
+        }
+        Ok(())
+    }
+}
+
 /// Identity supplied for the merchant interaction, separate from the target.
 #[derive(Clone, Debug)]
 pub struct MerchantNpcIdentity {

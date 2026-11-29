@@ -26,17 +26,7 @@ fn read_world_quests(state: &LuaState) -> LuaResult<Vec<TaskMapRecord>> {
     if let Some(tasks) = &log.map_tasks {
         return Ok(tasks
             .iter()
-            .filter_map(|quest| {
-                let (x, y) = quest.waypoint?;
-                Some(TaskMapRecord {
-                    quest_id: quest.quest_id,
-                    map_id: quest.map_id?,
-                    x,
-                    y,
-                    title: quest.title.clone(),
-                    num_objectives: quest_objectives::objective_count(log, quest.quest_id),
-                })
-            })
+            .filter_map(|quest| supplied_task_map_record(log, quest))
             .collect());
     }
     Ok(WORLD_QUESTS
@@ -50,6 +40,21 @@ fn read_world_quests(state: &LuaState) -> LuaResult<Vec<TaskMapRecord>> {
             num_objectives: quest.num_objectives,
         })
         .collect())
+}
+
+fn supplied_task_map_record(
+    log: &crate::lua_api::state::QuestLogState,
+    quest: &crate::lua_api::state::QuestLogEntry,
+) -> Option<TaskMapRecord> {
+    let (x, y) = quest.waypoint?;
+    Some(TaskMapRecord {
+        quest_id: quest.quest_id,
+        map_id: quest.map_id?,
+        x,
+        y,
+        title: quest.title.clone(),
+        num_objectives: quest_objectives::objective_count(log, quest.quest_id),
+    })
 }
 
 /// Catalog availability minus this environment's recorded completions.

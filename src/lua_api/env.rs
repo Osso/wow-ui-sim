@@ -99,26 +99,7 @@ impl WowLuaEnv {
     /// Replace the host-provided quest log and map-task snapshots before loading addons.
     /// Completion, descriptions, and objective progress are independent of active membership.
     pub fn supply_quest_scenario(&self, scenario: super::state::QuestScenario) -> Result<()> {
-        for rows in [&scenario.entries, &scenario.map_tasks] {
-            let mut ids = std::collections::HashSet::new();
-            for row in rows {
-                if row.quest_id <= 0 || !ids.insert(row.quest_id) {
-                    return Err(crate::Error::Other(format!(
-                        "invalid or duplicate quest ID {}",
-                        row.quest_id
-                    )));
-                }
-            }
-        }
-        let mut accepted = std::collections::HashSet::new();
-        for &id in &scenario.accepted_quest_ids {
-            if !accepted.insert(id) || !scenario.entries.iter().any(|row| row.quest_id as u32 == id)
-            {
-                return Err(crate::Error::Other(format!(
-                    "invalid or duplicate accepted quest ID {id}"
-                )));
-            }
-        }
+        scenario.validate()?;
         let mut sim = self.state.borrow_mut();
         sim.quest_log = scenario.accepted_quest_ids;
         sim.quest_watch_types = crate::c_api::seed_quest_watch_types(&scenario.entries);

@@ -401,7 +401,6 @@ pub(super) fn clear_turned_in_quest_dialog(sim: &mut crate::lua_api::SimState, q
 
 #[cfg(feature = "client-wowforever")]
 fn supply_multi_quest_npc_rows(sim: &mut crate::lua_api::SimState) {
-    use crate::c_api::quest_objectives::{QuestObjective, QuestObjectiveProgress};
     for (id, complete) in [(80000, false), (80001, true)] {
         if !sim
             .quest_log_entries
@@ -416,6 +415,12 @@ fn supply_multi_quest_npc_rows(sim: &mut crate::lua_api::SimState) {
             sim.quest_log.push(id as u32);
         }
     }
+    supply_multi_quest_npc_detail(sim);
+}
+
+#[cfg(feature = "client-wowforever")]
+fn supply_multi_quest_npc_detail(sim: &mut crate::lua_api::SimState) {
+    use crate::c_api::quest_objectives::{QuestObjective, QuestObjectiveProgress};
     sim.quest_log_entries
         .quest_descriptions
         .entry(80002)

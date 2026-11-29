@@ -59,8 +59,8 @@ fn objective(text: &str, kind: &str, value: i32, required: i32) -> QuestObjectiv
     }
 }
 
-fn supply_ordinary_details(scenario: &mut QuestScenario) {
-    for (id, description, objectives) in [
+fn ordinary_details() -> [(i32, &'static str, Vec<QuestObjective>); 3] {
+    [
         (
             80000,
             "An old journal found near the quarry entrance describes an Ironforge expedition that went missing decades ago. Scattered relics hint at their path deeper underground. Collect what remains and piece together what happened.",
@@ -87,7 +87,11 @@ fn supply_ordinary_details(scenario: &mut QuestScenario) {
                 objective("Deliver to Quartermaster", "event", 0, 1),
             ],
         ),
-    ] {
+    ]
+}
+
+fn supply_ordinary_details(scenario: &mut QuestScenario) {
+    for (id, description, objectives) in ordinary_details() {
         scenario.descriptions.insert(id, description.into());
         scenario.objectives.insert(
             id,

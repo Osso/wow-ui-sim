@@ -5,6 +5,26 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 const QUEST_ID: i32 = 990001;
 
+#[test]
+fn supplied_empty_map_tasks_replace_prior_catalog_and_invalid_inputs_are_inert() {
+    use wow_ui_sim::lua_api::state::{QuestLogEntry, QuestScenario};
+    let env = WowLuaEnv::new().unwrap();
+    let row = QuestLogEntry::new_supplied(991001, "Supplied quest".into(), false);
+    let invalid = QuestScenario { entries: vec![row.clone(), row.clone()], ..Default::default() };
+    assert!(env.supply_quest_scenario(invalid).is_err());
+    env.exec("assert(not C_QuestLog.IsOnQuest(991001))").unwrap();
+    env.supply_quest_scenario(QuestScenario {
+        entries: vec![row],
+        ..Default::default()
+    }).unwrap();
+    let map = if cfg!(feature = "client-wowforever") { 1436 } else { 2248 };
+    let query = format!("assert(#C_TaskQuest.GetQuestsOnMap({map}) == 0 and C_QuestLog.IsOnQuest(991001))");
+    env.exec(&query).unwrap();
+    let invalid = QuestScenario { accepted_quest_ids: vec![991002], ..Default::default() };
+    assert!(env.supply_quest_scenario(invalid).is_err());
+    env.exec("assert(C_QuestLog.IsOnQuest(991001))").unwrap();
+}
+
 fn supply_active_quest(env: &WowLuaEnv) {
     let mut state = env.state().borrow_mut();
     let mut quest = state.quest_log_entries.entries[0].clone();
