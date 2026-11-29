@@ -62,7 +62,7 @@ fn push_pet_info_by_index(state: &mut LuaState, pet: &PetData) -> u32 {
     state.push(Val::Bool(false));
     state.push(name);
     state.push(Val::Num(pet.icon as f64));
-    state.push(Val::Num(pet.pet_type as f64));
+    state.push(Val::Num(f64::from(pet.pet_type_index())));
     10
 }
 
@@ -79,7 +79,7 @@ fn push_pet_info_by_pet_id(state: &mut LuaState, pet: &PetData) -> u32 {
     state.push(Val::Bool(pet.is_favorite));
     state.push(name);
     state.push(Val::Num(pet.icon as f64));
-    state.push(Val::Num(pet.pet_type as f64));
+    state.push(Val::Num(f64::from(pet.pet_type_index())));
     state.push(Val::Num(pet.species_id as f64));
     state.push(empty);
     state.push(empty);
@@ -95,7 +95,7 @@ fn push_pet_info_by_species_id(state: &mut LuaState, pet: &PetData) -> u32 {
     let empty = create_string_static(state, "");
     state.push(name);
     state.push(Val::Num(pet.icon as f64));
-    state.push(Val::Num(pet.pet_type as f64));
+    state.push(Val::Num(f64::from(pet.pet_type_index())));
     state.push(Val::Num(pet.species_id as f64));
     state.push(empty);
     state.push(empty);
@@ -232,7 +232,7 @@ fn pet_get_ability_info(state: &mut LuaState) -> LuaResult<u32> {
         .as_ref()
         .map(|pet| pet.icon)
         .unwrap_or(UNKNOWN_PET_ABILITY_ICON);
-    let pet_type = pet.as_ref().map(|pet| pet.pet_type).unwrap_or(1);
+    let pet_type = pet.as_ref().map(PetData::pet_type_index).unwrap_or(1);
 
     let name = create_string(state, &ability_name);
     state.push(name);

@@ -103,12 +103,12 @@ pub(super) fn default_pets() -> Vec<PetData> {
     };
     vec![
         p(&mut id, 39, "Mechanical Squirrel", 132932, 9, 25, 3, true), // Mechanical
-        p(&mut id, 87, "Phoenix Hatchling", 132837, 3, 25, 3, true),   // Elemental
+        p(&mut id, 87, "Phoenix Hatchling", 132837, 6, 25, 3, true),   // Elemental
         p(&mut id, 68, "Cat", 132576, 7, 1, 1, true),                  // Beast
-        p(&mut id, 254, "Lil' Ragnaros", 134153, 3, 25, 4, true),      // Elemental (legendary)
+        p(&mut id, 254, "Lil' Ragnaros", 134153, 6, 25, 4, true),      // Elemental (legendary)
         p(&mut id, 1266, "Xu-Fu, Cub of Xuen", 648459, 7, 25, 4, true), // Beast (legendary)
         p(&mut id, 630, "Clockwork Gnome", 425954, 9, 25, 3, true),    // Mechanical
-        p(&mut id, 846, "Anubisath Idol", 607552, 10, 25, 3, true),    // Humanoid
+        p(&mut id, 846, "Anubisath Idol", 607552, 0, 25, 3, true),     // Humanoid
         p(&mut id, 40, "Bombay Cat", 132576, 7, 1, 1, true),           // Beast
         p(&mut id, 1395, "Iron Starlette", 971374, 9, 25, 3, true),    // Mechanical
         p(&mut id, 2403, "Pocopoc", 4038816, 9, 25, 4, false),         // Mechanical (not collected)
