@@ -7,6 +7,8 @@ use crate::c_api::reputation_model::ReputationFaction;
 use crate::lua_api::state_types::{MailAttachment, MailMessage};
 
 #[cfg(feature = "client-retail")]
+mod honor;
+#[cfg(feature = "client-retail")]
 mod wardrobe;
 
 impl SimState {
@@ -29,6 +31,7 @@ impl SimState {
             self.seed_scenario_vault();
             self.seed_scenario_mythic_plus();
             self.seed_scenario_wardrobe();
+            self.seed_scenario_honor();
         }
         #[cfg(feature = "client-wowforever")]
         self.seed_forever_character();
