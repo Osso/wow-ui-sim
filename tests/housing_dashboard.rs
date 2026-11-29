@@ -642,7 +642,8 @@ fn house_finder_empty_and_single_neighborhood() {
     env.process_timers().unwrap();
     process_pending_timers(&env);
     env.exec(r#"
-        assert(HouseFinderFrame.selectedNeighborhoodButton.neighborhoodInfo.neighborhoodName == "Amber Vale")
+        local selected = HouseFinderFrame.selectedNeighborhoodButton
+        assert(selected:IsVisible() and selected.NeighborhoodName:GetText() == "Amber Vale")
         assert(HouseFinderFrame.HouseFinderMapCanvasFrame:IsShown())
         assert(not HouseFinderFrame.LoadingSpinnerMap:IsShown())
     "#).unwrap();
@@ -678,7 +679,8 @@ fn catalog_dashboard_default_all_and_supplied_category() {
         local seating = categories.categoryFramesByID[402]
         assert(seating:IsVisible())
         seating:Click()
-        assert(seating:IsActive())
+        -- The original click rebuilds the pool; read the current row, not a released handle.
+        assert(categories.categoryFramesByID[402]:IsActive())
         assert(not categories.categoryFramesByID[Constants.HousingCatalogConsts.HOUSING_CATALOG_ALL_CATEGORY_ID]:IsActive())
     "#).unwrap();
 }
