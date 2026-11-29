@@ -1213,6 +1213,22 @@ mod tests {
     #[test]
     fn get_specialization_mastery_spells_returns_real_spell_ids() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
+        if cfg!(feature = "client-wowforever") {
+            // Camelot ChrSpecialization.csv: Paladin (1486) and Mage (1482)
+            // have no mastery spell IDs, unlike Retail Protection.
+            env.exec(
+                r#"
+                for _, row in ipairs({{2, 1486}, {8, 1482}}) do
+                    A_Admin.SetPlayerClass(row[1])
+                    assert(C_SpecializationInfo.GetSpecializationInfo(1) == row[2])
+                    local spells = C_SpecializationInfo.GetSpecializationMasterySpells(1)
+                    assert(type(spells) == 'table' and #spells == 0)
+                end
+            "#,
+            )
+            .unwrap();
+            return;
+        }
 
         let (count, first): (i32, i32) = env
             .eval(

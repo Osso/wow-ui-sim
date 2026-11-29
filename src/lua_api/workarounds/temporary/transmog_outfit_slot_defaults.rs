@@ -273,7 +273,7 @@ mod tests {
     #[test]
     fn slot_location_info_exposes_appearance_and_illusion_slots() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
-        let result: (i32, i32, String, bool, String) = env
+        let result: (i32, i32, String, bool, String, String) = env
             .eval(
                 r#"
                 local appearanceSlotInfo, illusionSlotInfo = C_TransmogOutfitInfo.GetAllSlotLocationInfo()
@@ -285,7 +285,7 @@ mod tests {
                        #illusionSlotInfo,
                        appearanceSlotInfo[1].slotName,
                        hasSecondary,
-                       illusionSlotInfo[1].slotName
+                       illusionSlotInfo[1].slotName, appearanceSlotInfo[#appearanceSlotInfo].slotName
                 "#,
             )
             .expect("slot location info should be queryable");
@@ -293,11 +293,21 @@ mod tests {
         assert_eq!(
             result,
             (
-                14,
+                if cfg!(feature = "client-wowforever") {
+                    15
+                } else {
+                    14
+                },
                 2,
                 "HEADSLOT".to_string(),
                 true,
-                "MAINHANDSLOT".to_string()
+                "MAINHANDSLOT".to_string(),
+                if cfg!(feature = "client-wowforever") {
+                    "RANGEDSLOT"
+                } else {
+                    "SECONDARYHANDSLOT"
+                }
+                .to_string()
             )
         );
     }

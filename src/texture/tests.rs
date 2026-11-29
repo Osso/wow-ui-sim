@@ -703,12 +703,18 @@ fn check_icon_cached(mgr: &TextureManager, missing: &mut Vec<String>, node_id: u
 #[test]
 fn test_preloaded_talent_icons_are_cached() {
     let mut mgr = TextureManager::new();
-    mgr.preload_talent_textures(790);
-
-    let missing = find_uncached_talent_icons(&mgr, 790);
-    assert!(
-        missing.is_empty(),
-        "Talent icon textures not cached:\n{}",
-        missing.join("\n")
-    );
+    let tree_ids: &[u32] = if cfg!(feature = "client-wowforever") {
+        &[1100, 1112] // Paladin and Mage 70707 class trees
+    } else {
+        &[790]
+    };
+    for &tree_id in tree_ids {
+        mgr.preload_talent_textures(tree_id);
+        let missing = find_uncached_talent_icons(&mgr, tree_id);
+        assert!(
+            missing.is_empty(),
+            "Talent icon textures not cached for tree {tree_id}:\n{}",
+            missing.join("\n")
+        );
+    }
 }
