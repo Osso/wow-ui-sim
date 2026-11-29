@@ -461,10 +461,33 @@ pub fn apply_button_text_with_ref(
             "ARTWORK",
             0,
         )?;
+        if button_text.is_virtual != Some(true) {
+            attach_declared_button_text(env, button_ref_name, button_text.parent_key.as_deref())?;
+        }
     }
     if let Some(text_key) = resolve_button_text_key(frame_xml, inherits) {
         env.exec(&generate_set_text_code(button_ref_name, &text_key))
             .ok();
     }
     Ok(())
+}
+
+// INFERRED (R88h93): the authored ButtonText, including a custom Label key,
+// receives the original consumer's button:SetText calls.
+fn attach_declared_button_text(
+    env: &LoaderEnv<'_>,
+    button_ref_name: &str,
+    parent_key: Option<&str>,
+) -> Result<(), LoadError> {
+    let Some(key) = parent_key.filter(|key| *key != "Text") else {
+        return Ok(());
+    };
+    let button = lua_global_ref(button_ref_name);
+    let region = super::helpers::lua_table_field_ref(&button, key);
+    env.exec(&format!("{button}:SetFontString({region})"))
+        .map_err(|e| {
+            LoadError::Lua(format!(
+                "Failed to attach ButtonText on {button_ref_name}: {e}"
+            ))
+        })
 }

@@ -856,6 +856,7 @@ macro_rules! build_empty_sim_state {
             lfg_list_counts: LfgListCounts::default(),
             lfg_active_entry: None,
             can_use_premade_group: true,
+            premade_group_finder_style: Default::default(),
             lfr_availability: crate::c_api::stock_lfr_availability(),
             transmog_availability: Default::default(),
             spectating: false,

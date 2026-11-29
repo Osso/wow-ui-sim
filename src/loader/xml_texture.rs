@@ -388,7 +388,13 @@ fn append_texture_anchors(
         let anchors = normalize_published_texture_self_key(texture, anchors);
         code.push_str(&args.anchor_code(&anchors, "tex", parent_name));
     } else if texture.set_all_points != Some(true) {
-        code.push_str("\n        tex:SetAllPoints(true)\n        ");
+        if texture.atlas.is_some() && texture.use_atlas_size == Some(true) {
+            // INFERRED (R88h93): preserve the explicit atlas dimensions.
+            // A centered anchor gives the sized region measurable extents.
+            code.push_str("\n        tex:SetPoint('CENTER')\n        ");
+        } else {
+            code.push_str("\n        tex:SetAllPoints(true)\n        ");
+        }
     }
 }
 

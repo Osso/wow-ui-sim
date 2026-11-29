@@ -1081,6 +1081,8 @@ pub struct SimState {
     pub lfg_list_counts: LfgListCounts,
     pub lfg_active_entry: Option<crate::lua_api::state_types::LfgActiveEntry>,
     pub can_use_premade_group: bool,
+    /// Supplied premade group finder style, from the documented enum.
+    pub premade_group_finder_style: crate::c_api::c_lfg_info::PremadeGroupFinderStyle,
     /// Supplied Mists LFR service availability; None leaves native policy unknown.
     pub lfr_availability: Option<bool>,
     /// Supplied transmog availability; None leaves native policy unknown.
