@@ -5,14 +5,18 @@ A normal `wow-sim` game startup supplies a populated example world before Blizza
 ## What it must do
 
 - [ ] Retail starts connected, with distinct Battle.net friends, character friends, guild roster and guild club identity.
-- [ ] Retail starts with faction standings, including major faction renown progress.
+- [ ] Retail starts with faction standings and descriptions, including major faction renown progress and the current Delves and Prey encounter journeys.
 - [ ] Retail starts with purchased character bank tabs containing items, named player bags, merchant stock and prices, and several inbox messages.
-- [ ] Retail starts at the Midnight level cap (90), with weekly activity and Mythic+ run history data.
+- [ ] Retail starts at the Midnight level cap (90), with current Raid Finder wings, weekly activity and Mythic+ run history data.
 - [ ] WoW Forever uses the shared social and mailbox scenario only; expansion-specific Retail data is not introduced there.
 
 ## How it works
 
 - [Runtime inputs](../runtime-inputs.md)
+
+## Retail scenario provenance
+
+Pinned 12.1.5.70688 DB2 extracts and source hashes are stored under `data/db2/retail-12.1.5.70688/`: `reputation-description-source.tsv`, `raid-finder-seed-source.tsv`, `journey-faction-seed-source.tsv`, `merchant-npc-seed-source.tsv` and `profession-action-source.tsv`. Character progress and vendor identity are scenario choices, not live server observations. Journey classification and profession action membership are INFERRED from the selected original Blizzard consumers and pinned data.
 
 ## Implementation inventory
 
@@ -25,7 +29,7 @@ A normal `wow-sim` game startup supplies a populated example world before Blizza
 
 ## Known gaps (current cycle)
 
-- [ ] Merchant identity requires an NPC observation that the current `UnitName("npc")` path does not expose.
+- [ ] A merchant with supplied identity publishes its name and creature GUID while the interaction is open. The pinned Harggan display lacks a static 2D portrait (CreatureDisplayInfo portrait texture ID 0); a native rendered portrait remains outside the 2D model.
 - [ ] Secondary bag portraits require full equipped-item texture metadata; container and equipment IDs are supplied.
 - [ ] Friends list row text binding is a separate UI/model issue.
 - [ ] Great Vault activity rows omit `rewards` and the original consumer cannot complete its refresh.
