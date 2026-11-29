@@ -1,4 +1,4 @@
-#![cfg(all(feature = "client-wowforever", feature = "gui"))]
+#![cfg(all(any(feature = "client-wowforever", feature = "client-retail"), feature = "gui"))]
 
 use image::RgbaImage;
 use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
@@ -32,7 +32,11 @@ fn render_panel(env: &WowLuaEnv, root: &str) -> RgbaImage {
 }
 
 fn panel_env() -> WowLuaEnv {
-    let env = crate::common::forever_game_env();
+    let env = WowLuaEnv::new().unwrap();
+    crate::common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
     env.set_screen_size(WIDTH as f32, HEIGHT as f32);
     env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
     env
@@ -49,6 +53,7 @@ fn changed_pixels(before: &RgbaImage, after: &RgbaImage, rect: ScreenRect) -> us
         .count()
 }
 
+#[cfg(feature = "client-wowforever")]
 #[test]
 fn paper_doll_renders_empty_slot_border_and_equipped_icon() {
     let env = panel_env();
@@ -81,6 +86,7 @@ fn paper_doll_renders_empty_slot_border_and_equipped_icon() {
     );
 }
 
+#[cfg(feature = "client-wowforever")]
 fn bag_slot_rects(env: &WowLuaEnv) -> Vec<ScreenRect> {
     let mut rects = Vec::new();
     for bag in 1..=4 {
@@ -106,6 +112,7 @@ fn bag_slot_rects(env: &WowLuaEnv) -> Vec<ScreenRect> {
     rects
 }
 
+#[cfg(feature = "client-wowforever")]
 fn populate_bag_slots(env: &WowLuaEnv) {
     env.exec(
         r#"
@@ -138,6 +145,7 @@ fn populate_bag_slots(env: &WowLuaEnv) {
     .unwrap();
 }
 
+#[cfg(feature = "client-wowforever")]
 #[test]
 fn equipped_bag_grids_draw_first_and_last_slots_in_every_bag() {
     let env = panel_env();
@@ -154,3 +162,77 @@ fn equipped_bag_grids_draw_first_and_last_slots_in_every_bag() {
         );
     }
 }
+
+fn assert_text_pixels(env: &WowLuaEnv, expression: &str) {
+    let rect: ScreenRect = env.eval(&format!("return {expression}:GetScaledRect()")).unwrap();
+    let before = render_panel(env, "WorldMapFrame");
+    env.exec(&format!("{expression}:SetAlpha(0)")).unwrap();
+    let after = render_panel(env, "WorldMapFrame");
+    env.exec(&format!("{expression}:SetAlpha(1)")).unwrap();
+    assert!(changed_pixels(&before, &after, rect) > 20, "{expression} has no visible glyph pixels");
+}
+
+const OPEN_QUEST_LOG: &str = r#"
+    ToggleQuestLog()
+    TestQuestIDs = {}
+    for i = 1, C_QuestLog.GetNumQuestLogEntries() do
+        local q = C_QuestLog.GetInfo(i)
+        if q and not q.isHeader and q.questID then table.insert(TestQuestIDs, q.questID) end
+    end
+    assert(#TestQuestIDs >= 2)
+"#;
+
+#[test]
+fn original_quest_list_text_renders() {
+    let env = panel_env();
+    env.exec(OPEN_QUEST_LOG).unwrap();
+    env.exec(r#"
+        TestQuestTexts = {}
+        for row in QuestScrollFrame.titleFramePool:EnumerateActive() do
+            if row.Text:IsVisible() and row.Text:GetText() ~= '' then
+                table.insert(TestQuestTexts, row.Text)
+            end
+        end
+        assert(#TestQuestTexts >= 2)
+    "#).unwrap();
+    for index in [1, 2] {
+        assert_text_pixels(&env, &format!("TestQuestTexts[{index}]"));
+    }
+}
+
+#[test]
+fn original_quest_detail_text_renders() {
+    let env = panel_env();
+    env.exec(OPEN_QUEST_LOG).unwrap();
+    for index in [1, 2] {
+        env.exec(&format!("QuestMapFrame_ShowQuestDetails(TestQuestIDs[{index}]); assert(QuestInfoTitleHeader:IsVisible()); assert(QuestInfoDescriptionText:IsVisible())")).unwrap();
+        assert_text_pixels(&env, "QuestInfoTitleHeader");
+        assert_text_pixels(&env, "QuestInfoDescriptionText");
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn currency_and_statistics_headers_fill_original_button_rows() {
+    let env = panel_env();
+    env.exec(r#"
+        for _, name in ipairs({'TokenFrame', 'StatisticsFrame'}) do
+            ToggleCharacter(name)
+            local box = _G[name].ScrollBox
+            local count = 0
+            for _, row in ipairs({box.ScrollTarget:GetChildren()}) do
+                if row:IsVisible() then
+                    for _, texture in ipairs({row:GetRegions()}) do
+                        if texture:IsObjectType('Texture') and texture:GetAtlas() == 'common-button-list-collapseExpand' then
+                            assert(math.abs(texture:GetWidth() - row:GetWidth()) < .1, name .. ' header width')
+                            assert(math.abs(texture:GetHeight() - row:GetHeight()) < .1, name .. ' header height')
+                            count = count + 1
+                        end
+                    end
+                end
+            end
+            assert(count >= 2, name .. ' header textures not found')
+        end
+    "#).unwrap();
+}
+

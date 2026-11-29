@@ -38,6 +38,8 @@ fn is_retail_12_1_5() -> bool {
 }
 
 pub(crate) fn register_c_ping_secure_surface(state: &mut LuaState) -> LuaResult<()> {
+    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    register_ping_target_options(state)?;
     let table_ref = if is_retail_12_1_5() {
         super::ensure_secure_namespace(state, "C_PingSecure")?
     } else {
@@ -60,6 +62,28 @@ pub(crate) fn register_c_ping_secure_surface(state: &mut LuaState) -> LuaResult<
             clear_pending_ping_off_screen_callback,
         )
     }
+}
+
+#[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+fn register_ping_target_options(state: &mut LuaState) -> LuaResult<()> {
+    // Retail, PTR and Forever PingConstantsDocumentation.lua:70–79.
+    let enums = super::ensure_enum_table(state);
+    for (name, fields) in [
+        (
+            "PingTargetOption",
+            [("All", 0), ("Environment", 1), ("Units", 2)],
+        ),
+        (
+            "PingTargetOptionMeta",
+            [("MinValue", 0), ("MaxValue", 2), ("NumValues", 3)],
+        ),
+    ] {
+        let group = super::ensure_paired_table_field(state, enums, name)?;
+        for (field, value) in fields {
+            super::set_namespace_member(state, group, field, Val::Num(f64::from(value)))?;
+        }
+    }
+    Ok(())
 }
 
 #[cfg(any(feature = "retail-12-0-7", feature = "retail-12-1-0"))]

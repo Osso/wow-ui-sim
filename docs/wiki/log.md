@@ -4365,3 +4365,5 @@ Updated the [Lua API system page](systems/lua-api.md#selected-keystone-info), [R
 ## [2026-11-29] investigation | Forever Camelot catalogs
 
 Added [catalog evidence and model policy](investigations/forever-camelot-catalogs.md) and the [contract](../specs/forever-camelot-catalogs.md).
+
+- 2026-11-29: Record Forever quest list and detail region slot occlusion across nested scroll-child scopes in [[rendering-pipeline]].

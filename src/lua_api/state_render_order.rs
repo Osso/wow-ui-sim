@@ -23,10 +23,12 @@ struct RegionSlots {
 /// R14 Q1–Q5 / R88h78: ordinary regions in a shared render group sort by
 /// owner strata/level, then layer and effective sublevel. Keep DFS frame
 /// slots and the existing tie order (native equal-key order is not known).
+/// A nested group or special emitter interrupts a shared group's sortable run:
+/// moving a surrounding background across its scroll child can occlude the child.
 pub(super) fn order_group_regions(tree: &[u64], widgets: &WidgetRegistry) -> Vec<u64> {
     let groups = collect_region_slots(tree, widgets);
     let mut ordered = tree.to_vec();
-    for mut slots in groups.into_values() {
+    for mut slots in groups {
         slots.commands.sort_by_key(|&(key, _)| key);
         for (position, (_, id)) in slots.positions.into_iter().zip(slots.commands) {
             ordered[position] = id;
@@ -35,39 +37,46 @@ pub(super) fn order_group_regions(tree: &[u64], widgets: &WidgetRegistry) -> Vec
     ordered
 }
 
-fn collect_region_slots(
-    tree: &[u64],
-    widgets: &WidgetRegistry,
-) -> FxHashMap<Option<u64>, RegionSlots> {
-    let mut groups = FxHashMap::<Option<u64>, RegionSlots>::default();
+fn collect_region_slots(tree: &[u64], widgets: &WidgetRegistry) -> Vec<RegionSlots> {
+    let mut groups = Vec::<RegionSlots>::new();
     let mut scope_cache = ScopeCache::default();
+    let mut previous_scope = None;
     for (position, &id) in tree.iter().enumerate() {
-        let Some(region) = widgets.get(id).filter(|f| is_region(f.widget_type)) else {
+        let Some(frame) = widgets.get(id) else {
             continue;
         };
-        let Some((group, key)) = region_group_order(region, widgets, &mut scope_cache) else {
-            continue;
+        let region = is_region(frame.widget_type);
+        let owner = if region {
+            frame.parent_id.and_then(|id| widgets.get(id))
+        } else {
+            Some(frame)
         };
-        let slots = groups.entry(group).or_default();
-        slots.positions.push(position);
-        slots.commands.push((key, id));
+        let scope = owner.and_then(|owner| shared_scope(owner, widgets, &mut scope_cache));
+        if scope != previous_scope {
+            previous_scope = scope;
+            groups.push(RegionSlots::default());
+        }
+        if let (true, Some(_), Some(owner)) = (region, scope, owner) {
+            let slots = groups.last_mut().expect("a shared scope has a segment");
+            slots.positions.push(position);
+            slots.commands.push((draw_key(owner, frame), id));
+        }
     }
     groups
 }
 
-fn region_group_order(
-    region: &Frame,
+fn shared_scope(
+    owner: &Frame,
     widgets: &WidgetRegistry,
     cache: &mut ScopeCache,
-) -> Option<(Option<u64>, DrawKey)> {
-    let owner = widgets.get(region.parent_id?)?;
+) -> Option<Option<u64>> {
     if is_strata_root_boundary(owner) {
         return None;
     }
-    let RegionScope::Shared(group) = resolve_scope(owner, widgets, cache) else {
-        return None;
-    };
-    Some((group, draw_key(owner, region)))
+    match resolve_scope(owner, widgets, cache) {
+        RegionScope::Shared(group) => Some(group),
+        RegionScope::SpecialEmitter => None,
+    }
 }
 
 fn resolve_scope(owner: &Frame, widgets: &WidgetRegistry, cache: &mut ScopeCache) -> RegionScope {
