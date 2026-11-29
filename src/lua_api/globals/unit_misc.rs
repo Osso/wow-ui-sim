@@ -465,14 +465,6 @@ fn unit_is_unit(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-fn unit_threat_situation(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = Option::<String>::from_stack(state, 1)?;
-    let _ = Option::<String>::from_stack(state, 2)?;
-    state.push(Val::Nil);
-    Ok(1)
-}
-
 fn unit_affecting_combat(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let in_combat = matches!(unit.as_str(), "player" | "pet" | "vehicle")
@@ -568,9 +560,6 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "UnitIsAFK", unit_is_afk)?;
     LuaApiMut::register_function(lua, "UnitIsDND", unit_is_dnd)?;
     LuaApiMut::register_function(lua, "UnitIsUnit", unit_is_unit)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    LuaApiMut::register_function(lua, "UnitThreatSituation", unit_threat_situation)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::real::unit_threat::register_api(lua)?;
     LuaApiMut::register_function(lua, "UnitAffectingCombat", unit_affecting_combat)?;
     #[cfg(feature = "player-combat-query")]

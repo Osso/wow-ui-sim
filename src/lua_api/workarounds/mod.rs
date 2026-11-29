@@ -221,6 +221,7 @@ fn apply_temporary_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     apply_account_and_social_state_bootstrap(lua)?;
     apply_player_state_bootstrap(lua)?;
     apply_secure_and_store_state_bootstrap(lua)?;
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     apply_unit_state_bootstrap(lua)?;
     temporary::uiparent_onupdate_worklists::apply_bootstrap(lua)?;
     temporary::forever_glue_display_defaults::apply_bootstrap(lua)?;
@@ -284,12 +285,10 @@ fn apply_secure_and_store_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result
     temporary::store_public_defaults::apply_bootstrap(lua)
 }
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn apply_unit_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     temporary::unit_auras_state::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    temporary::unit_stagger_defaults::apply_bootstrap(lua)?;
-    temporary::unit_threat_defaults::apply_bootstrap(lua)
+    temporary::unit_stagger_defaults::apply_bootstrap(lua)
 }
 
 fn apply_temporary_namespace_bootstrap(

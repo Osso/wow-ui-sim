@@ -1,5 +1,5 @@
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_bridge::{FromStack, TableBuilder};
+use crate::lua_bridge::{FromStack, TableBuilder, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
@@ -13,24 +13,109 @@ pub struct ThreatEntry {
     pub percentage_of_lead: f64,
 }
 
+/// Simulator palette. The initial colors preserve the previous scenario, not native evidence.
+#[derive(Clone, Debug)]
+pub(crate) struct ThreatStatusPalette([[f64; 3]; 4]);
+
+impl Default for ThreatStatusPalette {
+    fn default() -> Self {
+        Self([
+            [0.69, 0.69, 0.69],
+            [1.0, 1.0, 0.47],
+            [1.0, 0.6, 0.0],
+            [1.0, 0.0, 0.0],
+        ])
+    }
+}
+
 pub(crate) fn register_api(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "UnitDetailedThreatSituation", detailed)?;
     LuaApiMut::register_function(lua, "UnitThreatPercentageOfLead", percentage_of_lead)?;
     LuaApiMut::register_function(lua, "UnitThreatSituation", situation)?;
-    LuaApiMut::register_function(lua, "IsThreatWarningEnabled", is_threat_warning_enabled)?;
-    LuaApiMut::register_function(
-        lua,
-        "UnitHasEffectivelyTankAura",
-        unit_has_effectively_tank_aura,
-    )?;
+    LuaApiMut::register_function(lua, "GetThreatStatusColor", get_threat_status_color)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    {
+        LuaApiMut::register_function(lua, "IsThreatWarningEnabled", is_threat_warning_enabled)?;
+        LuaApiMut::register_function(
+            lua,
+            "UnitHasEffectivelyTankAura",
+            unit_has_effectively_tank_aura,
+        )?;
+    }
     Ok(())
 }
 
+fn modern_threat_contract() -> bool {
+    cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    ))
+}
+
+fn get_threat_status_color(state: &mut LuaState) -> LuaResult<u32> {
+    let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
+    let color = match value {
+        Val::Num(n) if (0.0..=3.0).contains(&n) && n.fract() == 0.0 => {
+            Some(borrow_state(state)?.threat_palette.0[n as usize])
+        }
+        _ => None,
+    };
+    let Some(color) = color else {
+        state.push(Val::Nil);
+        return Ok(1);
+    };
+    for component in color {
+        state.push(Val::Num(component));
+    }
+    Ok(3)
+}
+
+fn set_threat_status_color(state: &mut LuaState) -> LuaResult<u32> {
+    let status = f64::from_stack(state, 1)?;
+    let color = [
+        f64::from_stack(state, 2)?,
+        f64::from_stack(state, 3)?,
+        f64::from_stack(state, 4)?,
+    ];
+    if !(0.0..=3.0).contains(&status)
+        || status.fract() != 0.0
+        || !color.iter().all(|value| (0.0..=1.0).contains(value))
+    {
+        return Err(rilua::runtime_error(
+            "threat palette requires status 0–3 and RGB components 0–1",
+        ));
+    }
+    borrow_state_mut(state)?.threat_palette.0[status as usize] = color;
+    Ok(0)
+}
+
+fn threat_entry(state: &LuaState) -> LuaResult<Option<ThreatEntry>> {
+    let unit = threat_unit(state, 1)?;
+    let mob = threat_unit(state, 2)?;
+    Ok(borrow_state(state)?.unit_threats.get(&(unit, mob)).copied())
+}
+
+fn threat_unit(state: &LuaState, index: i32) -> LuaResult<String> {
+    if modern_threat_contract() {
+        String::from_stack(state, index)
+    } else {
+        Ok(Option::<String>::from_stack(state, index)?.unwrap_or_default())
+    }
+}
+
 fn detailed(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = String::from_stack(state, 1)?;
-    let mob = String::from_stack(state, 2)?;
-    let entry = borrow_state(state)?.unit_threats.get(&(unit, mob)).copied();
-    let Some(entry) = entry else { return Ok(0) };
+    let entry = threat_entry(state)?;
+    let Some(entry) = entry else {
+        // Preserve the existing legacy empty-scenario tuple.
+        if !modern_threat_contract() {
+            state.push(Val::Bool(false));
+            for _ in 0..4 {
+                state.push(Val::Num(0.0));
+            }
+            return Ok(5);
+        }
+        return Ok(0);
+    };
     state.push(Val::Bool(entry.is_tanking));
     state.push(Val::Num(entry.status as f64));
     state.push(Val::Num(entry.scaled_percent));
@@ -40,7 +125,7 @@ fn detailed(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn situation(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = String::from_stack(state, 1)?;
+    let unit = threat_unit(state, 1)?;
     let mob = Option::<String>::from_stack(state, 2)?;
     let status = {
         let sim = borrow_state(state)?;
@@ -54,20 +139,30 @@ fn situation(state: &mut LuaState) -> LuaResult<u32> {
     };
     if let Some(status) = status {
         state.push(Val::Num(status as f64));
+        Ok(1)
+    } else if !modern_threat_contract() {
+        state.push(Val::Nil);
+        Ok(1)
+    } else {
+        Ok(0)
     }
-    Ok(u32::from(status.is_some()))
 }
 
 fn percentage_of_lead(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = String::from_stack(state, 1)?;
-    let mob = String::from_stack(state, 2)?;
-    let entry = borrow_state(state)?.unit_threats.get(&(unit, mob)).copied();
-    let Some(entry) = entry else { return Ok(0) };
+    let entry = threat_entry(state)?;
+    let Some(entry) = entry else {
+        if !modern_threat_contract() {
+            state.push(Val::Num(0.0));
+            return Ok(1);
+        }
+        return Ok(0);
+    };
     state.push(Val::Num(entry.percentage_of_lead));
     Ok(1)
 }
 
 // INFERRED (R88dz (native evidence pending)): absent host input means no effective tank aura.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn unit_has_effectively_tank_aura(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?;
     let active = match unit {
@@ -83,6 +178,7 @@ fn unit_has_effectively_tank_aura(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // INFERRED (R88dz (native evidence pending)): threatWarning gates threat UI by group and instance state.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn is_threat_warning_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = {
         let sim = borrow_state(state)?;
@@ -133,6 +229,7 @@ fn set_threat(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn set_effectively_tank_aura(state: &mut LuaState) -> LuaResult<u32> {
     let unit = String::from_stack(state, 1)?;
     let active = bool::from_stack(state, 2)?;
@@ -143,7 +240,40 @@ fn set_effectively_tank_aura(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder
+    let builder = builder
         .set_function("SetUnitThreatSituation", set_threat)?
-        .set_function("SetUnitEffectivelyTankAura", set_effectively_tank_aura)
+        .set_function("SetThreatStatusColor", set_threat_status_color)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let builder = builder.set_function("SetUnitEffectivelyTankAura", set_effectively_tank_aura)?;
+    Ok(builder)
+}
+
+#[cfg(test)]
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+mod tests {
+    use crate::lua_api::WowLuaEnv;
+
+    #[test]
+    fn installs_unit_threat_defaults() {
+        let env = WowLuaEnv::new().expect("lua env should initialize");
+
+        let result: String = env
+            .eval(
+                r#"
+                local isTanking, status, scaledPercent, rawPercent, threatValue =
+                    UnitDetailedThreatSituation("player", "target")
+                if isTanking ~= false or status ~= 0 or scaledPercent ~= 0 or rawPercent ~= 0 or threatValue ~= 0 then
+                    return "detailed"
+                end
+                if UnitThreatPercentageOfLead("player", "target") ~= 0 then return "lead" end
+                local r, g, b = GetThreatStatusColor(3)
+                if r ~= 1 or g ~= 0 or b ~= 0 then return "color" end
+                if GetThreatStatusColor(99) ~= nil then return "unknown-color" end
+                return "ok"
+                "#,
+            )
+            .expect("unit threat defaults probe should run");
+
+        assert_eq!(result, "ok");
+    }
 }

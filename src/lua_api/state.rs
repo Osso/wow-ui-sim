@@ -687,8 +687,8 @@ macro_rules! build_empty_sim_state {
             wrath_unit_tap_states: HashMap::new(),
             current_target: $runtime.current_target,
             unit_target_guids: HashMap::new(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             unit_threats: HashMap::new(),
+            threat_palette: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             unit_effectively_tank_auras: HashMap::new(),
             #[cfg(feature = "charged-power-points")]

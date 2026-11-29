@@ -809,9 +809,9 @@ pub struct SimState {
     pub current_target: Option<TargetInfo>,
     /// Supplied target GUIDs for target, focus, and party unit tokens.
     pub unit_target_guids: HashMap<String, String>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub unit_threats:
         HashMap<(String, String), crate::lua_api::globals::real::unit_threat::ThreatEntry>,
+    pub(crate) threat_palette: crate::lua_api::globals::real::unit_threat::ThreatStatusPalette,
     /// INFERRED (R88dz (native evidence pending)): host-supplied effective tank aura state.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub unit_effectively_tank_auras: HashMap<String, bool>,
