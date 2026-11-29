@@ -1405,6 +1405,7 @@ pub struct SimState {
     pub auction_should_auto_populate_price: bool,
     pub wow_token: WowTokenState,
     pub mythic_plus: MythicPlusState,
+    pub player_expansion_level: i32,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub character_creation: crate::c_api::c_character_creation_submit::CharacterCreationState,
     /// None preserves the temporary collector; Some publishes host records (R79).

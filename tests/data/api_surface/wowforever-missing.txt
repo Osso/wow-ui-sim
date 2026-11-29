@@ -52,9 +52,7 @@ C_CampaignInfo.GetFailureReason # not-yet
 C_CatalogShop.BulkPurchaseProducts # not-yet
 C_CatalogShop.BulkRefundDecors # not-yet
 C_CatalogShop.FindBestCurrencyProductForNeededAmount # not-yet: temporary Lua workaround
-C_CatalogShop.GetAvailableCategoryIDs # not-yet: temporary Lua workaround
 C_CatalogShop.GetAvailableTransmogRaceInfos # not-yet
-C_CatalogShop.GetCategoryInfo # not-yet: temporary Lua workaround
 C_CatalogShop.GetFailureInfo # not-yet: temporary Lua workaround
 C_CatalogShop.GetFirstCategoryByProductID # not-yet: temporary Lua workaround
 C_CatalogShop.GetProductAvailabilityTimeRemainingSecs # not-yet: temporary Lua workaround

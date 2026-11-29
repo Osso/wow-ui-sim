@@ -91,6 +91,8 @@ pub struct MythicPlusState {
     pub current_season: i32,
     /// Retail/Forever default to the inferred newest season; other profiles keep 0.
     pub display_season_id: i32,
+    /// Expansion-local number drawn by the Challenges title, not a DB2 row ID.
+    pub ui_season_number: Option<i32>,
     pub milestone_season_id: i32,
     pub reward_season_id: i32,
     pub last_weekly_best: Option<(i32, i32)>,
@@ -129,6 +131,8 @@ impl Default for MythicPlusState {
             } else {
                 0
             },
+            // INFERRED: Midnight Season 1 in Retail; no supplied Forever title season.
+            ui_season_number: cfg!(feature = "client-retail").then_some(1),
             milestone_season_id: 0,
             reward_season_id: 0,
             last_weekly_best: None,

@@ -15,7 +15,7 @@ use state_render_buckets::{
     dfs_emit, is_region, is_strata_root_boundary, should_trace_strata_invalidations,
     uses_parent_alpha_fallback,
 };
-use state_render_order::order_equal_level_regions;
+use state_render_order::order_group_regions;
 use state_render_repairs::{build_strata_bucket_repair_plan, splice_strata_bucket_repair};
 
 struct RaisedToplevelSegment {
@@ -40,7 +40,7 @@ impl SimState {
             let tree = self.build_strata_buckets();
             self.strata_buckets = Some(
                 tree.iter()
-                    .map(|bucket| order_equal_level_regions(bucket, &self.widgets))
+                    .map(|bucket| order_group_regions(bucket, &self.widgets))
                     .collect(),
             );
             self.strata_tree_buckets = Some(tree);
@@ -53,7 +53,7 @@ impl SimState {
             .strata_tree_buckets
             .as_ref()
             .expect("cached tree buckets")[strata_idx];
-        let ordered = order_equal_level_regions(tree, &self.widgets);
+        let ordered = order_group_regions(tree, &self.widgets);
         self.strata_buckets.as_mut().expect("cached render buckets")[strata_idx] = ordered;
     }
 

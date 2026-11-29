@@ -343,8 +343,8 @@ After normal per-strata emission, IDs belonging to a top-level frame are grouped
 This boundary comes from the controlled retail 12.1.0.69587 capture at physical 1440-pixel display height, not a 768-unit logical canvas: case 1 is blue and cases 2–5 red in created, hide/show, and Raise phases (`/tmp/pi-native-control-pixels.json`). Raw raised values are transition observations, not global z-index values.
 
 Within ordinary content, DFS determines frame slots and same-key ties. The final
-bucket interleaves ordinary region slots in each render group at equal owner
-strata and level by draw layer and effective sublevel (FontString: +8). Nested
+bucket orders ordinary region slots in each render group by owner strata and
+level, then draw layer and effective sublevel (FontString: +8). Nested
 render groups (top-level, flattened, clipped, and scroll-child frames) isolate
 this order. EditBox and GameTooltip subtrees retain their special emitter order.
 The cached DFS buckets remain available for contiguous subtree repairs; the same

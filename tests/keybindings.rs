@@ -149,8 +149,9 @@ fn get_binding_returns_1_indexed_pair() {
             r#"
             SetBinding("A", "ACTIONA")
             SetBinding("B", "ACTIONB")
-            local act1, key1 = GetBinding(1)
-            local act2, key2 = GetBinding(2)
+            local act1, cat1, key1 = GetBinding(C_KeyBindings.GetBindingIndex("ACTIONA"))
+            local act2, cat2, key2 = GetBinding(C_KeyBindings.GetBindingIndex("ACTIONB"))
+            assert(cat1 == "BINDING_HEADER_OTHER" and cat2 == "BINDING_HEADER_OTHER")
             return act1, key1, act2, key2
             "#,
         )
@@ -343,7 +344,7 @@ fn c_keybindings_index_resolves_registry_rows() {
         "C_KeyBindings should return concrete registry indexes"
     );
     assert_eq!(action, "INTERACTTARGET");
-    assert_eq!(category, "BINDING_HEADER_OTHER");
+    assert_eq!(category, "BINDING_HEADER_TARGETING");
     assert_eq!(key, None);
     assert!(custom_type_is_nil);
     assert!(tags_empty);
@@ -403,4 +404,44 @@ fn modified_clicks_round_trip_through_runtime_surface() {
     assert_eq!(auto_loot, "SHIFT");
     assert_eq!(updated_self_cast, "CTRL");
     assert_eq!(unknown.as_deref(), UNKNOWN_MODIFIED_CLICK);
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const SETTINGS_BINDING_ROWS: &str = r#"
+    local category = Settings.GetCategory(Settings.KEYBINDINGS_CATEGORY_ID)
+    SettingsPanel:Open()
+    SettingsPanel:SelectCategory(category, true)
+    local layout = SettingsPanel:GetLayout(category)
+    local function check(action, expectedCategory, key1, key2)
+        local idx = C_KeyBindings.GetBindingIndex(action)
+        for _, initializer in ipairs(layout:GetInitializers()) do
+            local data = initializer.data
+            for _, entry in ipairs(data and data.bindingsCategories or {}) do
+                if entry[1] == idx then
+                    assert(data.name == expectedCategory, tostring(data.name))
+                    local row = CreateFrame('Frame', nil, SettingsPanel, 'KeyBindingFrameBindingTemplate')
+                    row:Init({data={bindingIndex=idx}})
+                    assert(row.Label:GetText() == GetBindingName(action))
+                    assert(row.Button1:GetText() == key1, row.Button1:GetText())
+                    assert(row.Button2:GetText() == key2, row.Button2:GetText())
+                    row:Hide()
+                    return
+                end
+            end
+        end
+        error('No Settings section for ' .. action)
+    end
+    assert(SetBinding('CTRL-F1', 'OPENCHAT'))
+    assert(SetBinding('CTRL-F2', 'OPENCHAT'))
+    assert(SetBinding('ALT-F1', 'TOGGLEBACKPACK'))
+    assert(SetBinding('ALT-F2', 'TOGGLEBACKPACK'))
+    check('OPENCHAT', BINDING_HEADER_CHAT, 'CTRL-F1', 'CTRL-F2')
+    check('TOGGLEBACKPACK', BINDING_HEADER_INTERFACE, 'ALT-F1', 'ALT-F2')
+"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn settings_binding_sections_show_categories_and_two_keys() {
+    let env = crate::common::panel_fixtures::setup_env();
+    env.exec(SETTINGS_BINDING_ROWS).unwrap();
 }

@@ -14,6 +14,9 @@ impl SimState {
         #[cfg(feature = "client-retail")]
         {
             self.seed_scenario_endgame_level();
+            self.seed_scenario_dungeon_rewards();
+            self.seed_scenario_achievements();
+            self.seed_scenario_catalog_shop();
             self.seed_scenario_reputation();
             self.seed_scenario_journeys();
             self.seed_scenario_bank();
@@ -66,6 +69,62 @@ impl SimState {
         self.player.xp = 0;
         self.player.xp_max = 0;
         self.player_xp.is_max_level = true;
+    }
+
+    #[cfg(feature = "client-retail")]
+    fn seed_scenario_dungeon_rewards(&mut self) {
+        use crate::lua_api::state::LfgTooltipRewardGroup;
+        // Explicit example host reward snapshot, not a native reward amount.
+        let dungeon = self
+            .lfd_dungeons
+            .iter()
+            .find(|row| row.dungeon_id == 2748)
+            .expect("Midnight Season 1 scenario random heroic");
+        self.lfg_tooltip_reward_groups = vec![LfgTooltipRewardGroup {
+            dungeon_id: dungeon.dungeon_id,
+            dungeon_type_id: dungeon.type_id,
+            money_amount: 123400,
+            ..Default::default()
+        }];
+        self.lfg_tooltip_rewards_ready = true;
+    }
+
+    #[cfg(feature = "client-retail")]
+    fn seed_scenario_achievements(&mut self) {
+        use crate::c_api::c_calendar::CivilDateTime;
+        // Explicit example completion history, not native player defaults.
+        for (id, month, day) in [(6, 3, 7), (503, 4, 12), (116, 5, 19)] {
+            self.world.earned_achievements.insert(id);
+            self.world.achievement_completion_dates.insert(
+                id,
+                CivilDateTime {
+                    year: 2026,
+                    month,
+                    day,
+                    hour: 12,
+                    minute: 0,
+                },
+            );
+        }
+    }
+
+    #[cfg(feature = "client-retail")]
+    fn seed_scenario_catalog_shop(&mut self) {
+        use crate::c_api::c_catalog_shop_products::CatalogShopSectionInfo;
+        let catalog = &mut self.catalog_shop_products;
+        let product_id = seed_featured_catalog_product(catalog);
+        for category in catalog.categories.iter().filter(|row| row.available) {
+            catalog.sections.insert(
+                (category.id, 1),
+                CatalogShopSectionInfo {
+                    id: 1.0,
+                    display_name: "Featured".into(),
+                    product_ids: vec![product_id],
+                    parent_catalog_shop_category_info_id: Some(f64::from(category.id)),
+                    ..Default::default()
+                },
+            );
+        }
     }
 
     #[cfg(feature = "client-retail")]
@@ -510,5 +569,43 @@ fn scenario_mail(
         can_reply: true,
         is_gm: false,
         stationery_icon: 134327,
+    }
+}
+
+#[cfg(feature = "client-retail")]
+fn seed_featured_catalog_product(
+    catalog: &mut crate::c_api::c_catalog_shop_products::CatalogShopProducts,
+) -> i32 {
+    use crate::c_api::c_catalog_shop_products::CatalogShopProductDisplayInfo;
+    const PRODUCT_ID: i32 = 2003;
+    catalog
+        .products
+        .insert(PRODUCT_ID, featured_product_info(PRODUCT_ID));
+    let display = CatalogShopProductDisplayInfo {
+        default_preview_model_scene_id: 1.0,
+        default_card_model_scene_id: 1.0,
+        default_wide_card_model_scene_id: 1.0,
+        product_type: Some("Bundle".into()),
+        ..Default::default()
+    };
+    catalog.displays.insert(PRODUCT_ID, display);
+    PRODUCT_ID
+}
+
+#[cfg(feature = "client-retail")]
+fn featured_product_info(id: i32) -> crate::c_api::c_catalog_shop_products::CatalogShopProductInfo {
+    use crate::c_api::c_catalog_shop_products::CatalogShopProductInfo;
+    CatalogShopProductInfo {
+        catalog_shop_product_id: f64::from(id),
+        name: "Apprentice Rider Bundle".into(),
+        r#type: Some("Bundle".into()),
+        description: "A seeded store product used for simulator storefront coverage.".into(),
+        icon_texture: "Interface\\Icons\\Ability_Mount_RidingHorse".into(),
+        price: "10".into(),
+        original_price: "10".into(),
+        background_texture: "shop-bg-map-blue".into(),
+        is_bundle: true,
+        sub_items_loaded: true,
+        ..Default::default()
     }
 }

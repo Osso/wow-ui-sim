@@ -176,7 +176,7 @@ fn supply_display_season_maps(env: &WowLuaEnv, season_id: u32) {
     env.exec(&format!(
         r#"
         A_Admin.SetCurrentDisplaySeasonID({season_id})
-        assert(C_MythicPlus.GetCurrentUIDisplaySeason() == {season_id})
+        assert(C_SeasonInfo.GetCurrentDisplaySeasonID() == {season_id})
         A_Admin.SetPlayerLevel(GetMaxLevelForPlayerExpansion())
         local mapIDs = C_ChallengeMode.GetMapTable()
         assert(#mapIDs == 8)
@@ -490,4 +490,22 @@ fn scenario_should_show_criteria_returns_one_boolean_independent_of_scenario() {
     "#,
     )
     .unwrap();
+}
+
+// Camelot excludes GroupFinder/PVEFrame, the original title consumer.
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_challenges_title_uses_supplied_expansion_and_local_season() {
+    let env = crate::common::panel_fixtures::setup_env();
+    let ui = blizzard_ui_dir();
+    load_addon(&env.loader_env(), &ui.join("Blizzard_GroupFinder/Blizzard_GroupFinder_Mainline.toc"))
+        .expect("GroupFinder loads");
+    load_addon(&env.loader_env(), &ui.join("Blizzard_ChallengesUI/Blizzard_ChallengesUI_Mainline.toc"))
+        .expect("ChallengesUI loads");
+    let title = || env.eval::<String>("ChallengesFrame:UpdateTitle(); return PVEFrame:GetTitleText():GetText()").unwrap();
+    assert_eq!(title(), "Mythic+ Dungeons (Midnight Season 1)");
+    env.exec("A_Admin.SetMythicPlusTitleSeason(10, 3)").unwrap();
+    assert_eq!(title(), "Mythic+ Dungeons (The War Within Season 3)");
+    env.exec("A_Admin.SetMythicPlusTitleSeason(11, 2)").unwrap();
+    assert_eq!(title(), "Mythic+ Dungeons (Midnight Season 2)");
 }

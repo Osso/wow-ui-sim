@@ -49,20 +49,39 @@ impl AchievementCriterion {
     }
 }
 
-const GENERAL_ACHIEVEMENT_IDS: &[i32] = &[6, 7, 8, 9, 10, 11];
+// The extra Retail summary rows use category IDs from Achievement.csv, build 12.1.5.70688.
+const GENERAL_ACHIEVEMENT_IDS: &[i32] = if cfg!(feature = "client-retail") {
+    &[6, 7, 8, 9, 10, 11, 545]
+} else {
+    &[6, 7, 8, 9, 10, 11]
+};
+const QUEST_ACHIEVEMENT_IDS: &[i32] = if cfg!(feature = "client-retail") {
+    &[503]
+} else {
+    &[]
+};
+const PROFESSION_ACHIEVEMENT_IDS: &[i32] = if cfg!(feature = "client-retail") {
+    &[116]
+} else {
+    &[]
+};
 const EXPLORATION_ACHIEVEMENT_IDS: &[i32] = &[42, 776];
 const PVP_ACHIEVEMENT_IDS: &[i32] = &[513, 558];
 const REPUTATION_ACHIEVEMENT_IDS: &[i32] = &[948];
-const REPUTATION_EXALTED_ACHIEVEMENT_IDS: &[i32] = &[1017];
+const REPUTATION_EXALTED_ACHIEVEMENT_IDS: &[i32] = if cfg!(feature = "client-retail") {
+    &[]
+} else {
+    &[1017]
+};
 
 const ACHIEVEMENT_CATEGORIES: &[CategoryBucket] = &[
     CategoryBucket::new(92, "General", -1, 0, GENERAL_ACHIEVEMENT_IDS),
-    CategoryBucket::new(96, "Quests", -1, 0, &[]),
+    CategoryBucket::new(96, "Quests", -1, 0, QUEST_ACHIEVEMENT_IDS),
     CategoryBucket::new(97, "Exploration", -1, 0, EXPLORATION_ACHIEVEMENT_IDS),
     CategoryBucket::new(15522, "Character", -1, 0, &[]),
     CategoryBucket::new(95, "Player vs. Player", -1, 0, PVP_ACHIEVEMENT_IDS),
     CategoryBucket::new(168, "Dungeons & Raids", -1, 0, &[]),
-    CategoryBucket::new(169, "Professions", -1, 0, &[]),
+    CategoryBucket::new(169, "Professions", -1, 0, PROFESSION_ACHIEVEMENT_IDS),
     CategoryBucket::new(201, "Reputation", -1, 0, REPUTATION_ACHIEVEMENT_IDS),
     CategoryBucket::new(
         202,
@@ -73,6 +92,8 @@ const ACHIEVEMENT_CATEGORIES: &[CategoryBucket] = &[
     ),
     CategoryBucket::new(155, "World Events", -1, 0, &[]),
     CategoryBucket::new(15117, "Expansion Features", -1, 0, &[]),
+    #[cfg(feature = "client-retail")]
+    CategoryBucket::new(15118, "Collect", 15117, 0, &[1017]),
     CategoryBucket::new(15246, "Collections", -1, 0, &[]),
     CategoryBucket::new(81, "Feats of Strength", -1, 0, &[]),
 ];

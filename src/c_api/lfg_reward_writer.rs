@@ -39,23 +39,13 @@ fn rebuild_reward_groups(sim: &mut SimState, message: DecodedLfgRewardMessage) {
 }
 
 fn replace_reward_group(groups: &mut Vec<LfgTooltipRewardGroup>, incoming: LfgTooltipRewardGroup) {
-    let index = groups.iter().position(|group| {
+    if let Some(index) = groups.iter().position(|group| {
         group.dungeon_id == incoming.dungeon_id && group.dungeon_type_id == incoming.dungeon_type_id
-    });
-    let index = index.unwrap_or_else(|| {
-        groups.push(LfgTooltipRewardGroup {
-            dungeon_id: incoming.dungeon_id,
-            dungeon_type_id: incoming.dungeon_type_id,
-            ..LfgTooltipRewardGroup::default()
-        });
-        groups.len() - 1
-    });
-    let group = &mut groups[index];
-    group.shortage_rewards = Default::default();
-    group.shortage_rewards = incoming.shortage_rewards;
-    // Vec length is the authoritative entry count; IDs/quantities/discriminators
-    // remain exactly the decoded host entries, without catalog-derived invention.
-    group.rewards = incoming.rewards;
+    }) {
+        groups[index] = incoming;
+    } else {
+        groups.push(incoming);
+    }
 }
 
 fn retail_writer_enabled() -> bool {

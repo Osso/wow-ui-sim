@@ -320,3 +320,191 @@ fn mount_equipment_label_and_slot_follow_player_level() {
         "#).unwrap();
     });
 }
+
+// Camelot disables the summary and surfaces achievements as Legacy Challenges.
+#[cfg(feature = "client-retail")]
+const ACHIEVEMENT_PROGRESS_CASE: &str = r#"
+    local first, second = 116, 503
+    local firstCategory, secondCategory = 169, 96
+    local firstTotal, secondTotal, total = 1, 1, 15
+    local function progress(cid)
+        for i = 1, 12 do
+            local frame = _G['AchievementFrameSummaryCategoriesCategory'..i]
+            if frame:IsShown() and frame:GetID() == cid then return frame.Text:GetText() end
+        end
+    end
+    local function check(id, firstCount, secondCount, expectedDate)
+        ToggleAchievementFrame(false)
+        AchievementFrameSummary_Update()
+        local row = AchievementFrameSummaryAchievements.buttons[1]
+        assert(row:IsVisible() and row.id == id, 'missing earned summary row')
+        assert(row.DateCompleted:GetText() == expectedDate)
+        assert(AchievementFrame.Header.Points:GetText() == '10')
+        assert(AchievementFrameSummaryCategoriesStatusBarText:GetText() == '1/'..total)
+        assert(progress(firstCategory) == firstCount..'/'..firstTotal)
+        assert(progress(secondCategory) == secondCount..'/'..secondTotal)
+        ToggleAchievementFrame(false)
+    end
+    A_Admin.SetAchievementEarned(first, true)
+    check(first, 1, 0, FormatShortDate(7, 3, 2026))
+    A_Admin.SetAchievementEarned(first, false)
+    A_Admin.SetAchievementEarned(second, true)
+    check(second, 0, 1, FormatShortDate(7, 3, 2026))
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn achievement_summary_progress_matches_completed_records() {
+    use wow_ui_sim::c_api::c_calendar::CivilDateTime;
+    with_blizzard_addon_startup_shape(&["Blizzard_AchievementUI"], &[], |env, _| {
+        env.state().borrow_mut().calendar_now = CivilDateTime { year: 2026, month: 3, day: 7, hour: 12, minute: 0 };
+        env.exec(ACHIEVEMENT_PROGRESS_CASE).unwrap();
+    });
+}
+
+// The Forever GroupFinder TOC explicitly excludes Camelot.
+#[cfg(feature = "client-retail")]
+const DUNGEON_FINDER_BODY: &str = r#"
+    LFDQueueFrame_SetType(1203)
+    local body = LFDQueueFrameRandomScrollFrameChildFrame
+    local row = LFDQueueFrameRandomScrollFrameChildFrameItem1
+    return body.rewardsLabel:IsVisible(), body.MoneyReward:IsVisible(), body.MoneyReward.Name:GetText(),
+        body.xpAmount:IsVisible(), body.xpAmount:GetText(), row and row:IsVisible() or false
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn dungeon_finder_hides_empty_rewards_and_projects_supplied_money_and_xp() {
+    with_blizzard_addon_startup_shape(&["Blizzard_GroupFinder"], &[], |env, _| {
+        env.exec("A_Admin.SetPlayerLevel(75); PVEFrame_ToggleFrame()").unwrap();
+        let empty: (bool, bool, Option<String>, bool, Option<String>, bool) = env.eval(DUNGEON_FINDER_BODY).unwrap();
+        assert!(!empty.0 && !empty.1 && !empty.3 && !empty.5);
+        supply_dungeon_reward_summary(env);
+        let populated: (bool, bool, String, bool, String, bool) = env.eval(DUNGEON_FINDER_BODY).unwrap();
+        // Original LFGFrame.lua:1355-1362 reduces a truncated amount to whole gold.
+        let (amount, money): (i32, String) = env.eval("return select(2, GetLFGDungeonRewards(1203)), GetMoneyString(120000)").unwrap();
+        assert_eq!(amount, 123400);
+        assert_eq!(populated, (true, true, money, true, "975".into(), true));
+    });
+}
+
+#[cfg(feature = "client-retail")]
+fn supply_dungeon_reward_summary(env: &WowLuaEnv) {
+    use wow_ui_sim::lua_api::state::{LfgTooltipReward, LfgTooltipRewardGroup};
+    let mut sim = env.state().borrow_mut();
+    let dungeon_type_id = sim.lfd_dungeons.iter().find(|row| row.dungeon_id == 1203).unwrap().type_id;
+    sim.lfg_tooltip_reward_groups = vec![LfgTooltipRewardGroup {
+        dungeon_id: 1203,
+        dungeon_type_id,
+        money_amount: 123400,
+        experience_gained: 975,
+        rewards: vec![LfgTooltipReward { reward_id: 6948, quantity: 1, is_currency: false }],
+        ..Default::default()
+    }];
+    sim.lfg_tooltip_rewards_ready = true;
+}
+
+#[cfg(feature = "gui")]
+#[test]
+fn original_bag_headers_remain_drawn_after_column_wrap() {
+    let env = crate::common::panel_fixtures::setup_env();
+    for id in 1..=4 {
+        let mut sim = env.state().borrow_mut();
+        let bag = sim.bag_info.get_mut(&id).unwrap();
+        bag.name = Some("Netherweave Bag".into());
+        bag.item_id = Some(21841);
+    }
+    env.exec("SetCVar('combinedBags', '0')").unwrap();
+    for (width, height) in [(1600, 1200), (1200, 900)] {
+        env.set_screen_size(width as f32, height as f32);
+        env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
+        env.exec("ToggleAllBags()").unwrap();
+        let (image, rects) = render_original_bag_titles(&env, width, height);
+        assert!(rects[4].x < rects[0].x, "fourth bag must wrap to a new column");
+        for (index, rect) in rects.iter().enumerate() {
+            assert!(gold_title_pixels(&image, rect) > 10, "bag {} has no drawn title at {width}x{height}", index + 1);
+        }
+        env.exec("CloseAllBags()").unwrap();
+    }
+}
+
+#[cfg(feature = "gui")]
+fn render_original_bag_titles(env: &WowLuaEnv, width: u32, height: u32) -> (image::RgbaImage, Vec<wow_ui_sim::LayoutRect>) {
+    use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+    use wow_ui_sim::render::{GlyphAtlas, WowFontSystem, headless::render_to_image};
+    use wow_ui_sim::texture::TextureManager;
+    let mut fonts = WowFontSystem::new();
+    let mut glyphs = GlyphAtlas::new();
+    let mut sim = env.state().borrow_mut();
+    sim.ensure_layout_rects();
+    let buckets = sim.get_strata_buckets().unwrap().clone();
+    let rects = (1..=5).map(|index| {
+        let id = sim.widgets.get_id_by_name(&format!("ContainerFrame{index}TitleText")).unwrap();
+        assert!(sim.widgets.is_ancestor_visible(id));
+        let title = sim.widgets.get(id).unwrap();
+        assert!(title.layout_rect.is_some());
+        title.layout_rect.unwrap()
+    }).collect();
+    let batch = build_quad_batch_for_registry(RegistryQuadBatchParams::new(&sim.widgets, (width as f32, height as f32), &buckets)
+        .root_name(Some("ContainerFrameContainer")).text_ctx(Some((&mut fonts, &mut glyphs))));
+    let (pixels, size, _) = glyphs.texture_data();
+    let image = render_to_image(&batch, &mut TextureManager::new(), width, height, Some((pixels, size)));
+    (image, rects)
+}
+
+#[cfg(feature = "gui")]
+fn gold_title_pixels(image: &image::RgbaImage, rect: &wow_ui_sim::LayoutRect) -> usize {
+    let left = rect.x.max(0.0) as u32;
+    let top = rect.y.max(0.0) as u32;
+    let right = ((rect.x + rect.width).ceil() as u32).min(image.width());
+    let bottom = ((rect.y + rect.height).ceil() as u32).min(image.height());
+    (top..bottom).flat_map(|y| (left..right).map(move |x| (x,y)))
+        .filter(|&(x,y)| {
+            let [r,g,b,_] = image.get_pixel(x,y).0;
+            r > 120 && g > 100 && f32::from(b) < f32::from(g) * 0.6
+        }).count()
+}
+
+#[test]
+fn edit_mode_grid_stays_below_translucent_dialog_at_two_spacings() {
+    let env = crate::common::panel_fixtures::setup_env();
+    env.exec("ShowUIPanel(EditModeManagerFrame)").unwrap();
+    let mut counts = Vec::new();
+    for spacing in [20, 40] {
+        env.exec(&format!("EditModeManagerFrame.Grid:SetGridSpacing({spacing}); EditModeManagerFrame.Grid:Show()")).unwrap();
+        counts.push(assert_grid_before_dialog(&env));
+    }
+    assert!(counts[0] > counts[1] && counts[1] > 2);
+}
+
+fn assert_grid_before_dialog(env: &WowLuaEnv) -> usize {
+    let mut sim = env.state().borrow_mut();
+    let buckets = sim.get_strata_buckets().unwrap().clone();
+    let order: Vec<_> = buckets.iter().flatten().copied().collect();
+    let manager = sim.widgets.get(sim.widgets.get_id_by_name("EditModeManagerFrame").unwrap()).unwrap();
+    let grid = sim.widgets.get(manager.children_keys["Grid"]).unwrap();
+    let border = sim.widgets.get(manager.children_keys["Border"]).unwrap();
+    let bg = sim.widgets.get(border.children_keys["Bg"]).unwrap();
+    assert_eq!(bg.color_texture.unwrap().a, 0.8);
+    let background_index = order.iter().position(|&id| id == bg.id).unwrap();
+    let title_index = order.iter().position(|&id| id == manager.children_keys["Title"]).unwrap();
+    let lines: Vec<_> = grid.children.iter().filter(|&&id| sim.widgets.is_ancestor_visible(id)).collect();
+    for &&id in &lines {
+        let index = order.iter().position(|&entry| entry == id).unwrap();
+        assert!(index < background_index && index < title_index);
+    }
+    lines.len()
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn dungeon_finder_selects_level_appropriate_random_dungeon_names() {
+    with_blizzard_addon_startup_shape(&["Blizzard_GroupFinder"], &[], |env, _| {
+        env.exec("PVEFrame_ToggleFrame()").unwrap();
+        for (level, id, name) in [(70, 2516, "Random Dungeon (The War Within)"), (90, 2748, "Random Heroic (Midnight: Season 1)")] {
+            env.exec(&format!("A_Admin.SetPlayerLevel({level}); LFDQueueFrame_SetType(GetRandomDungeonBestChoice())")).unwrap();
+            let (actual_id, title): (i32, String) = env.eval("return LFDQueueFrame.type, LFDQueueFrame.TypeDropdown:GetText()").unwrap();
+            assert_eq!((actual_id, title.as_str()), (id, name));
+        }
+    });
+}

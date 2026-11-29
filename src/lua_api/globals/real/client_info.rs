@@ -65,9 +65,8 @@ fn get_build_info(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn get_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(f64::from(
-        crate::client_profile::ACTIVE.expansion_level(),
-    )));
+    let expansion = crate::lua_api::methods::borrow_state(state)?.player_expansion_level;
+    state.push(Val::Num(f64::from(expansion)));
     Ok(1)
 }
 

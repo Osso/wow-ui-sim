@@ -7,7 +7,7 @@ The simulator's Forever profile exposes a Classic current-expansion identity thr
 - [x] Forever publishes `LE_EXPANSION_LEVEL_CURRENT = 0` and `GetExpansionLevel() = 0` from one profile policy.
 - [x] The unchanged Angleur version predicate selects Camelot (`4`), not retail (`1`).
 - [x] Clearing and restoring the current-expansion constant after environment cleanup preserves that identity.
-- [x] Other profiles retain their existing current constant (`11`) and legacy API value (`10`). This preservation does not claim those defaults are native-correct.
+- [x] Retail defaults to current constant and `GetExpansionLevel()` `11` (INFERRED for Midnight); other profiles retain current constant (`11`) and legacy API value (`10`). These are not native measurements.
 - [x] Existing previous/max/upgrade/account/client-display expansion values remain untouched.
 
 ## How it works
@@ -37,5 +37,5 @@ The simulator's Forever profile exposes a Classic current-expansion identity thr
 
 ## Out of scope
 
-- Previous/max expansion values, account ownership/trial state, level caps, and other profiles' expansion corrections: no evidence or authorization for changing them in this slice.
+- Previous/max expansion values, account ownership/trial state, level caps, and other profiles' expansion corrections outside the Retail season title input.
 - Vendor/addon edits or choosing a retail TOC instead of Camelot: incorrect fix layer.

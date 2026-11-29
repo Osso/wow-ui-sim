@@ -10,12 +10,15 @@ use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+mod categories;
 mod layout;
+pub use categories::CatalogShopCategoryInfo;
 pub use layout::{CatalogShopBundleChildInfo, CatalogShopSectionInfo};
 
 /// Explicit per-environment inputs; no built-in storefront products.
 #[derive(Clone, Debug, Default)]
 pub struct CatalogShopProducts {
+    pub categories: Vec<CatalogShopCategoryInfo>,
     pub products: HashMap<i32, CatalogShopProductInfo>,
     pub displays: HashMap<i32, CatalogShopProductDisplayInfo>,
     pub bundle_children: HashMap<i32, Vec<CatalogShopBundleChildInfo>>,
@@ -147,6 +150,7 @@ pub(crate) fn register_c_catalog_shop_products(state: &mut LuaState) -> LuaResul
         }
         Ok(1)
     })?;
+    categories::register(state, namespace)?;
     layout::register(state, namespace)?;
     table_set_rust_fn_static(state, namespace, "GetProductInfo", product_info)?;
     table_set_rust_fn_static(

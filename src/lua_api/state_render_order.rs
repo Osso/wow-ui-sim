@@ -1,4 +1,4 @@
-//! Interleave ordinary regions at equal owner level without moving frame slots.
+//! Order ordinary region commands within shared groups without moving frame slots.
 
 use rustc_hash::FxHashMap;
 
@@ -12,8 +12,7 @@ enum RegionScope {
 }
 
 type ScopeCache = FxHashMap<u64, RegionScope>;
-type LevelGroup = (Option<u64>, usize, i32);
-type DrawKey = (DrawLayer, i32);
+type DrawKey = (usize, i32, DrawLayer, i32);
 
 #[derive(Default)]
 struct RegionSlots {
@@ -24,21 +23,8 @@ struct RegionSlots {
 /// R14 Q1–Q5 / R88h78: ordinary regions in a shared render group sort by
 /// owner strata/level, then layer and effective sublevel. Keep DFS frame
 /// slots and the existing tie order (native equal-key order is not known).
-pub(super) fn order_equal_level_regions(tree: &[u64], widgets: &WidgetRegistry) -> Vec<u64> {
-    let mut groups = FxHashMap::<LevelGroup, RegionSlots>::default();
-    let mut scope_cache = ScopeCache::default();
-    for (position, &id) in tree.iter().enumerate() {
-        let Some(region) = widgets.get(id).filter(|f| is_region(f.widget_type)) else {
-            continue;
-        };
-        let Some(group) = region_level_group(region, widgets, &mut scope_cache) else {
-            continue;
-        };
-        let slots = groups.entry(group).or_default();
-        slots.positions.push(position);
-        slots.commands.push((draw_key(region), id));
-    }
-
+pub(super) fn order_group_regions(tree: &[u64], widgets: &WidgetRegistry) -> Vec<u64> {
+    let groups = collect_region_slots(tree, widgets);
     let mut ordered = tree.to_vec();
     for mut slots in groups.into_values() {
         slots.commands.sort_by_key(|&(key, _)| key);
@@ -49,11 +35,31 @@ pub(super) fn order_equal_level_regions(tree: &[u64], widgets: &WidgetRegistry) 
     ordered
 }
 
-fn region_level_group(
+fn collect_region_slots(
+    tree: &[u64],
+    widgets: &WidgetRegistry,
+) -> FxHashMap<Option<u64>, RegionSlots> {
+    let mut groups = FxHashMap::<Option<u64>, RegionSlots>::default();
+    let mut scope_cache = ScopeCache::default();
+    for (position, &id) in tree.iter().enumerate() {
+        let Some(region) = widgets.get(id).filter(|f| is_region(f.widget_type)) else {
+            continue;
+        };
+        let Some((group, key)) = region_group_order(region, widgets, &mut scope_cache) else {
+            continue;
+        };
+        let slots = groups.entry(group).or_default();
+        slots.positions.push(position);
+        slots.commands.push((key, id));
+    }
+    groups
+}
+
+fn region_group_order(
     region: &Frame,
     widgets: &WidgetRegistry,
     cache: &mut ScopeCache,
-) -> Option<LevelGroup> {
+) -> Option<(Option<u64>, DrawKey)> {
     let owner = widgets.get(region.parent_id?)?;
     if is_strata_root_boundary(owner) {
         return None;
@@ -61,7 +67,7 @@ fn region_level_group(
     let RegionScope::Shared(group) = resolve_scope(owner, widgets, cache) else {
         return None;
     };
-    Some((group, owner.frame_strata.as_index(), owner.frame_level))
+    Some((group, draw_key(owner, region)))
 }
 
 fn resolve_scope(owner: &Frame, widgets: &WidgetRegistry, cache: &mut ScopeCache) -> RegionScope {
@@ -100,10 +106,15 @@ fn starts_render_group(frame: &Frame, parent: Option<&Frame>) -> bool {
         || parent.is_some_and(|parent| parent.scroll_child_id == Some(frame.id))
 }
 
-fn draw_key(region: &Frame) -> DrawKey {
+fn draw_key(owner: &Frame, region: &Frame) -> DrawKey {
     let sublevel = match region.widget_type {
         WidgetType::FontString => 8,
         _ => region.draw_sub_layer,
     };
-    (region.draw_layer, sublevel)
+    (
+        owner.frame_strata.as_index(),
+        owner.frame_level,
+        region.draw_layer,
+        sublevel,
+    )
 }

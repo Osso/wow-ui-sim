@@ -210,7 +210,12 @@ fn get_category_num_achievements(state: &mut LuaState) -> LuaResult<u32> {
         push_category_counts(state, 0, 0);
         return Ok(3);
     };
-    let achievement_ids = collect_category_achievement_ids(category.category_id);
+    let achievement_ids = if cfg!(feature = "client-retail") {
+        // Mainline AchievementFrame_GetCategoryTotalNumAchievements adds children.
+        category.achievement_ids.to_vec()
+    } else {
+        collect_category_achievement_ids(category.category_id)
+    };
     let completed = count_completed_achievements(state, &achievement_ids)?;
     push_category_counts(state, achievement_ids.len() as i32, completed);
     Ok(3)

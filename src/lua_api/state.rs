@@ -843,7 +843,7 @@ macro_rules! build_empty_sim_state {
             player_choice: PlayerChoiceState::default(),
             housing_service_enabled: true,
             housing: HousingState::default(),
-            catalog_shop_products: Default::default(),
+            catalog_shop_products: crate::c_api::c_catalog_shop_products::CatalogShopProducts::with_navigation_defaults(),
             #[cfg(feature = "client-ptr")]
             catalog_shop_interaction: Default::default(),
             store_public_eligibility: Default::default(),
@@ -1112,6 +1112,7 @@ macro_rules! build_empty_sim_state {
             auction_should_auto_populate_price: true,
             wow_token: WowTokenState::default(),
             mythic_plus: MythicPlusState::default(),
+            player_expansion_level: crate::client_profile::ACTIVE.expansion_level(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             character_creation: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
