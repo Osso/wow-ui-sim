@@ -473,7 +473,8 @@ fn push_tree_info_table(state: &mut LuaState, config_id: i32, tree: &crate::trai
 // INFERRED (R88h95): Camelot's smaller original class-talent viewport
 // must fit the selected modeled tree. Camelot/Blizzard_PlayerSpellsFrame.xml:45
 // gives 1212x681; Camelot/ClassTalents/Blizzard_ClassTalentsFrame.xml:161–164
-// gives 40 bottom padding and 49/24 pan offsets. The original consumer uses /10.
+// gives 40 bottom padding and 49/24 pan offsets. Camelot's ClassTalentUtil.lua:2–10
+// subtracts class visual offsets 60/31 from those defaults. The consumer uses /10.
 fn class_tree_max_zoom(
     state: &LuaState,
     config_id: i32,
@@ -508,12 +509,27 @@ fn visible_class_tree_extents(
                 && check_spec_conditions_met_for_spec(node, spec)
         })
         .fold((1.0_f64, 1.0_f64), |(width, height), node| {
-            // The modeled button size is 40; account for the outer half of each node.
+            let radius = class_node_radius(node);
             (
-                width.max(node.pos_x as f64 / 10.0 - 49.0 + 20.0),
-                height.max(node.pos_y as f64 / 10.0 - 24.0 + 20.0),
+                width.max(node.pos_x as f64 / 10.0 - (49.0 - 60.0) + radius),
+                height.max(node.pos_y as f64 / 10.0 - (24.0 - 31.0) + radius),
             )
         })
+}
+
+fn class_node_radius(node: &crate::traits::TraitNodeInfo) -> f64 {
+    // TraitConstantsDocumentation.lua:233–234: SpendCapstoneCircle/Square.
+    // TalentButtonArt.xml:247–263: 1.6 * the normal 40-pixel button size.
+    if node
+        .entry_ids
+        .iter()
+        .filter_map(|id| TRAIT_ENTRY_DB.get(id))
+        .any(|entry| matches!(entry.entry_type, 13 | 14))
+    {
+        32.0
+    } else {
+        20.0
+    }
 }
 
 fn c_traits_get_tree_info(state: &mut LuaState) -> LuaResult<u32> {
