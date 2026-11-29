@@ -1201,6 +1201,27 @@ fn micro_menu_legacy_button_opens_legacy_system_with_supplied_renown() {
 
 #[cfg(all(feature = "client-retail", feature = "casc"))]
 #[test]
+fn professions_book_parchment_draws_above_inset_marble() {
+    let env = setup_env();
+    click_button(&env, "ProfessionMicroButton").expect("open original professions book");
+    assert!(frame_is_shown(&env, "ProfessionsBookFrame"));
+    let mut state = env.state().borrow_mut();
+    let widgets = &state.widgets;
+    let book = widgets.get_id_by_name("ProfessionsBookFrame").unwrap();
+    let inset = widgets.get_id_by_name("ProfessionsBookFrameInset").unwrap();
+    assert_eq!(widgets.get(book).unwrap().frame_level, widgets.get(inset).unwrap().frame_level);
+    let marble = widgets.get(inset).unwrap().children_keys["Bg"];
+    let pages = ["ProfessionsBookPage1", "ProfessionsBookPage2"]
+        .map(|name| widgets.get_id_by_name(name).unwrap());
+    let buckets = state.get_strata_buckets().unwrap();
+    let position = |id| buckets.iter().flatten().position(|&entry| entry == id).unwrap();
+    for page in pages {
+        assert!(position(marble) < position(page), "marble must draw below parchment page {page}");
+    }
+}
+
+#[cfg(all(feature = "client-retail", feature = "casc"))]
+#[test]
 fn professions_book_pages_take_intrinsic_file_dimensions() {
     let env = setup_env();
     click_button(&env, "ProfessionMicroButton").expect("open original professions book");
