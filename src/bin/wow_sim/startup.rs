@@ -44,6 +44,9 @@ fn initialize_and_load_env(args: &Args, screen: ScreenKind, mut env: WowLuaEnv) 
     .map_err(wow_ui_sim::Error::Other)?;
     let config = startup_player_config(args, &env.state().borrow().session_wtf_path);
     apply_initial_player_settings(&env, &config, selection.as_ref())?;
+    if screen == ScreenKind::Game {
+        env.state().borrow_mut().populate_shipped_scenario();
+    }
     let font_system = create_font_system(args);
     init_environment(args, &env, &font_system)?;
     #[cfg(feature = "gui")]
@@ -123,6 +126,102 @@ mod tests {
         env!("CARGO_MANIFEST_DIR"),
         "/tests/common/profile_fixtures.rs"
     ));
+
+    #[cfg(feature = "client-retail")]
+    #[test]
+    fn shipped_scenario_mail_rows() {
+        assert_shipped_scenario(
+            r#"
+            A_Admin.OpenMailbox()
+            assert(MailFrame:IsVisible())
+            assert(MailItem1Sender:GetText() == 'Arthax')
+            assert(MailItem1Subject:GetText() == 'Crafting materials')
+            assert(MailItem2Sender:GetText() == 'Sylvara')
+            assert(MailItem2Subject:GetText() == 'Spare supplies')
+        "#,
+        );
+    }
+
+    #[cfg(feature = "client-retail")]
+    #[test]
+    fn shipped_scenario_reputation_rows() {
+        assert_shipped_scenario(
+            r#"
+            ToggleCharacter('PaperDollFrame')
+            CharacterFrameTab2:Click()
+            assert(ReputationFrame:IsVisible())
+            local found = {}
+            for _, row in ReputationFrame.ScrollBox:EnumerateDataProviderEntireRange() do
+                found[row.name] = row.currentStanding
+            end
+            assert(found.Stormwind == 13400 and found.Ironforge == 6200)
+        "#,
+        );
+    }
+
+    #[cfg(feature = "client-retail")]
+    #[test]
+    fn shipped_scenario_guild_rows() {
+        assert_shipped_scenario(
+            r#"
+            ToggleGuildFrame()
+            assert(CommunitiesFrame:IsVisible())
+            local names = {}
+            for _, row in CommunitiesFrame.MemberList.ScrollBox:EnumerateDataProviderEntireRange() do
+                if row.memberInfo then names[row.memberInfo.name] = true end
+            end
+            assert(names.Arthax and names.Sylvara)
+        "#,
+        );
+    }
+
+    #[cfg(feature = "client-retail")]
+    #[test]
+    fn shipped_scenario_friend_provider() {
+        assert_shipped_scenario(
+            r#"
+            ToggleFriendsFrame()
+            FriendsList_Update(true)
+            assert(FriendsFrame:IsVisible())
+            local names = {}
+            for _, row in FriendsListFrame.ScrollBox:EnumerateDataProviderEntireRange() do
+                if row.buttonType == FRIENDS_BUTTON_TYPE_BNET then
+                    local info = C_BattleNet.GetFriendAccountInfo(row.id)
+                    names[info.accountName] = true
+                end
+            end
+            assert(names.Eldric and names.Thrall and BNConnected())
+        "#,
+        );
+    }
+
+    #[cfg(feature = "client-retail")]
+    #[test]
+    fn shipped_scenario_bank_items() {
+        assert_shipped_scenario(
+            r#"
+            A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.Banker)
+            assert(BankFrame:IsVisible())
+            local panel = BankFrame.BankPanel
+            panel:RefreshBankPanel()
+            local found = {}
+            for button in panel:EnumerateValidItems() do
+                if button.itemInfo then found[button.itemInfo.itemID] = button.itemInfo.stackCount end
+            end
+            assert(found[2840] == 36 and found[23445] == 24)
+        "#,
+        );
+    }
+
+    #[cfg(feature = "client-retail")]
+    fn assert_shipped_scenario(script: &str) {
+        let session = tempfile::tempdir().unwrap();
+        let args = Args::try_parse_from(["wow-sim", "--no-addons", "--no-saved-vars"]).unwrap();
+        let (env, _, _) =
+            init_and_load(&args, ScreenKind::Game, session.path().to_path_buf()).unwrap();
+        wow_ui_sim::startup::fire_startup_events(&env);
+        env.exec(script).unwrap();
+    }
 
     #[cfg(feature = "gui")]
     #[test]

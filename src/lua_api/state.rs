@@ -1350,6 +1350,7 @@ pub use super::frame_substates::{
 };
 mod cursor_tooltips;
 mod defaults;
+mod shipped_scenario;
 mod sim_state;
 mod support_types;
 mod ui_reload;
