@@ -281,8 +281,8 @@ fn attack_power_for_stat_is_defined_for_strength_and_agility() {
             "#,
         )
         .unwrap();
-    // Seeded player is Paladin spec index 2 (Protection): Strength primary.
-    assert_eq!(str_ap, 150.0);
+    // Forever has class-based AP; Retail uses the seeded Protection spec.
+    assert_eq!(str_ap, if cfg!(feature = "client-wowforever") { 300.0 } else { 150.0 });
     assert_eq!(agi_ap, 0.0);
     assert_eq!(int_ap, 0.0);
 }
@@ -329,13 +329,25 @@ fn paperdoll_health_and_ap_sp_helpers_are_available() {
     assert!(hp_per_stam > 0.0);
     assert!(health_mod > 0.0);
     assert_eq!(health_mod_percent, 0.0);
-    assert!(ap_to_sp, "seeded protection paladin is a physical spec");
+    assert_eq!(ap_to_sp, !cfg!(feature = "client-wowforever"), "only Retail's seeded Protection spec enables AP-to-SP");
     assert!(!sp_to_ap);
 }
 
 #[test]
 fn paperdoll_helpers_track_primary_stat_by_spec() {
     let env = env();
+    if cfg!(feature = "client-wowforever") {
+        // Two class-only records, with distinct strength/agility contributions.
+        env.exec(r#"
+            A_Admin.SetPlayerClass(4); A_Admin.SetSpec(1)
+            assert(GetAttackPowerForStat(1, 200) == 200 and GetAttackPowerForStat(2, 120) == 120)
+            assert(not HasAPEffectsSpellPower())
+            A_Admin.SetPlayerClass(8); A_Admin.SetSpec(1)
+            assert(GetAttackPowerForStat(1, 200) == 200 and GetAttackPowerForStat(2, 120) == 0)
+            assert(not HasAPEffectsSpellPower())
+        "#).unwrap();
+        return;
+    }
     {
         let mut st = env.state().borrow_mut();
         st.player.class_index = 11; // Druid
