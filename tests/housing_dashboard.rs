@@ -651,6 +651,7 @@ fn house_finder_empty_and_single_neighborhood() {
 
 #[cfg(feature = "client-retail")]
 const OPEN_CATALOG: &str = r#"
+assert(C_AddOns.LoadAddOn("Blizzard_HousingTutorials"))
 assert(C_AddOns.LoadAddOn("Blizzard_HousingDashboard"))
 ShowUIPanel(HousingDashboardFrame)
 EventRegistry:TriggerEvent("HousingDashboard.OpenToCatalogFrame")
@@ -669,7 +670,7 @@ fn catalog_dashboard_default_all_and_supplied_category() {
     env.exec(OPEN_CATALOG).unwrap();
     env.exec(r#"
         HideUIPanel(HousingDashboardFrame)
-        A_Admin.SetHousingCatalogCategory(402, 1, "Seating", nil, false)
+        A_Admin.SetHousingCatalogCategory(402, 1, "Seating", nil, false, Enum.HouseEditorMode.BasicDecor)
     "#).unwrap();
     env.exec(OPEN_CATALOG).unwrap();
     env.exec(r#"

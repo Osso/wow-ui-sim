@@ -58,6 +58,6 @@ See the [housing service contract](../specs/c-factory-m5-services.md).
 - Without inputs every request returns `GenericFailure` (existing INFERRED default). These are scenario inputs, not native housing permissions.
 
 
-### `A_Admin.SetHousingCatalogCategory(id, orderIndex, name, icon, anyStoredEntries)` (Retail)
+### `A_Admin.SetHousingCatalogCategory(id, orderIndex, name, icon, anyStoredEntries, editorModeContext)` (Retail)
 
-Supplies or replaces one top-level category record (no subcategories or editor-mode contexts). `icon` can be nil; `anyStoredEntries` is an explicit boolean. Supply before opening or reopening the original catalog. The gameplay login fixture ensures the `All` category exists; an explicit supplied All record is preserved.
+Supplies or replaces one top-level category record (no subcategories, one explicit editor-mode context). `icon` can be nil; `anyStoredEntries` is an explicit boolean. Supply before opening or reopening the original catalog. The gameplay login fixture ensures the `All` category exists; an explicit supplied All record is preserved.

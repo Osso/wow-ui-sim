@@ -31,7 +31,7 @@ fn set_category(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32>
         icon: Option::<String>::from_stack(state, 4)?,
         any_stored_entries: bool::from_stack(state, 5)?,
         subcategory_ids: Vec::new(),
-        editor_mode_contexts: Vec::new(),
+        editor_mode_contexts: vec![i32::from_stack(state, 6)?],
     };
     crate::lua_api::methods::borrow_state_mut(state)?
         .housing
@@ -139,7 +139,8 @@ impl HousingCatalogState {
                 icon: Some("category-icons_all_active".into()),
                 subcategory_ids: Vec::new(),
                 any_stored_entries: false,
-                editor_mode_contexts: Vec::new(),
+                // BasicDecor=1, ExpertDecor=2 (PlayerHousingConstantsDocumentation.lua:28–29).
+                editor_mode_contexts: vec![1, 2],
             });
     }
 }
