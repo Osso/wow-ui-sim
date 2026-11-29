@@ -1,0 +1,15 @@
+{
+  "build": "12.1.5.70688",
+  "sources": [
+    {
+      "url": "https://wago.tools/db2/Creature/csv?build=12.1.5.70688",
+      "sha256": "3ce327d3673cef78c929774fbcc23487f52ec2502a4deafcc2fa586936b0046a"
+    },
+    {
+      "url": "https://wago.tools/db2/CreatureDisplayInfo/csv?build=12.1.5.70688",
+      "sha256": "429ff83b35164c544b296b0b964d2dabd6ff7e024dd871e58fee9f18a7291ec4"
+    }
+  ],
+  "selected_file": "merchant-npc-seed-source.tsv",
+  "selected_sha256": "2f4db56b26d5daeacc3ab04426beedbf70e88926b8a3dce486fbe37ba6a1df0c"
+}

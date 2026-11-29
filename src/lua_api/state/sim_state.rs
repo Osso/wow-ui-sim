@@ -1648,3 +1648,13 @@ impl SimState {
         std::rc::Rc::clone(&self.toc_cache)
     }
 }
+
+impl SimState {
+    pub(crate) fn active_merchant_npc(&self) -> Option<&MerchantNpcIdentity> {
+        if self.merchant_frame_open {
+            self.merchant_npc.as_ref()
+        } else {
+            None
+        }
+    }
+}

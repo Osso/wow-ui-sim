@@ -20,6 +20,7 @@ fn unit_name_for(state: &mut LuaState, unit: &str) -> String {
     };
     match unit {
         "player" | "pet" | "vehicle" => sim.player.name.clone(),
+        "npc" => sim.active_merchant_npc().map(|npc| npc.name.clone()).unwrap_or_else(|| "Unknown".into()),
         "target" => sim
             .current_target
             .as_ref()
@@ -280,6 +281,9 @@ pub(crate) fn guid_for_unit(sim: &crate::lua_api::state::SimState, unit: &str) -
     }
     match unit {
         "player" => SEEDED_LOCAL_CHARACTER_GUID.to_string(),
+        "npc" => sim.active_merchant_npc()
+            .map(|npc| format!("Creature-0-0-0-0-{}-0000000001", npc.creature_id))
+            .unwrap_or_else(|| UNKNOWN_CREATURE_GUID.to_string()),
         "target" => target_guid(sim),
         "focus" => focus_guid(sim),
         other => party_guid_for_unit(other).unwrap_or_else(|| UNKNOWN_CREATURE_GUID.to_string()),

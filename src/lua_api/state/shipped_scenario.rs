@@ -195,6 +195,12 @@ impl SimState {
 
     #[cfg(feature = "client-retail")]
     fn seed_scenario_merchant(&mut self) {
+        // Scenario vendor; the pinned display has no static portrait texture.
+        self.merchant_npc = Some(MerchantNpcIdentity {
+            name: "Harggan".into(),
+            creature_id: 168608,
+            display_id: 7383,
+        });
         let offers = [(159, 25), (18567, 30_000), (2835, 8)];
         self.merchant_items = offers.iter().map(|&(id, _)| id).collect();
         self.merchant_offer_costs = offers
