@@ -579,10 +579,8 @@ fn emit_fontstring_quads(
     text_ctx: &mut Option<(&mut WowFontSystem, &mut GlyphAtlas)>,
     frame: &FrameQuadEmit<'_>,
 ) {
-    if is_tooltip_line_frame(frame) {
-        return;
-    }
-    if let Some((fs, ga)) = text_ctx
+    if !is_tooltip_line_frame(frame)
+        && let Some((fs, ga)) = text_ctx
         && let Some(ref txt) = frame.widget.text
     {
         let text_bounds = fontstring_line_bounds(frame.widget, button::button_text_bounds(frame));

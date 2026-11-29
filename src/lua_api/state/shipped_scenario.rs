@@ -511,6 +511,8 @@ fn scenario_journey(
     }
 }
 
+// DB2 SubTypeID is not the public Lua queue subtype. The pinned
+// FrameXMLBase/Constants.lua declares LFG_SUBTYPEID_RAID = 3.
 #[cfg(feature = "client-retail")]
 fn scenario_raid(line: &str) -> LfdDungeonInfo {
     let fields: Vec<_> = line.split('\t').collect();
@@ -520,8 +522,6 @@ fn scenario_raid(line: &str) -> LfdDungeonInfo {
         name: fields[1].into(),
         description: fields[2].into(),
         type_id: num(3),
-        // DB2 SubTypeID is not the public Lua queue subtype. The pinned
-        // FrameXMLBase/Constants.lua declares LFG_SUBTYPEID_RAID = 3.
         subtype_id: 3,
         expansion_level: num(5),
         difficulty: num(6),
