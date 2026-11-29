@@ -62,7 +62,6 @@ C_AuthChallenge.DidChallengeSucceed # not-yet
 C_AuthChallenge.OnTabPressed # not-yet
 C_AuthChallenge.SetFrame # not-yet
 C_AuthChallenge.Submit # not-yet
-C_AzeriteItem.HasActiveAzeriteItem # not-yet
 C_AzeriteItem.IsAzeriteItemByID # not-yet
 C_Bank.AutoDepositItemsIntoBank # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
@@ -659,10 +658,6 @@ C_GuildInfo.SetNote # not-yet
 C_Heirloom.GetHeirloomItemIDs # not-yet
 C_Heirloom.SetSearch # not-yet
 C_Heirloom.ShouldShowHeirloomHelp # not-yet
-C_HeirloomInfo.AreAllCollectionFiltersChecked # not-yet
-C_HeirloomInfo.AreAllSourceFiltersChecked # not-yet
-C_HeirloomInfo.IsUsingDefaultFilters # not-yet: temporary Lua workaround
-C_HeirloomInfo.SetAllCollectionFilters # not-yet
 C_HouseExterior.GetCoreFixtureOptionsInfo # not-yet: temporary Lua workaround
 C_HouseExterior.GetHoveredFixtureDebugInfo # not-yet: temporary Lua workaround
 C_HouseExterior.HasHoveredFixture # not-yet: temporary Lua workaround

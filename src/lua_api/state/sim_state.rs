@@ -603,6 +603,7 @@ pub struct SimState {
     /// Explicit class/spec heirloom filters; both zero means unfiltered
     /// (`Blizzard_ClassMenu/Blizzard_ClassMenu.lua:1-2`).
     pub heirloom_class_filter: i32,
+    pub heirloom_filters: crate::c_api::c_heirloom::filters::Filters,
     pub heirloom_spec_filter: i32,
     /// Host-supplied pending upgrade target. None reports no pending upgrade;
     /// the native targeting flow is UNKNOWN.

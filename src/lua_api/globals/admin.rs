@@ -198,6 +198,8 @@ fn register_admin_modeled_services(builder: TableBuilder) -> LuaResult<TableBuil
     let builder = crate::c_api::register_ping_defaults_admin(builder)?;
     let builder = crate::c_api::c_addons::register_admin(builder)?;
     let builder = crate::c_api::c_azerite_empowered_item::catalog::register_admin(builder)?;
+    let builder = crate::c_api::c_heirloom::filters::register_admin(builder)?;
+    let builder = crate::c_api::c_azerite_item::register_admin(builder)?;
     let builder = crate::c_api::video_capabilities::register_admin(builder)?;
     crate::c_api::kiosk::register_admin(builder)
 }

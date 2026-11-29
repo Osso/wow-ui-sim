@@ -150,3 +150,34 @@ fn create_heirloom_ignores_uncollected_item() {
         "uncollected heirlooms should not create a bag copy"
     );
 }
+
+#[cfg(any(feature="client-retail",feature="client-wowforever"))]
+#[test]
+fn heirloom_filters_control_displayed_rows_and_reset() {
+    let env = env();
+    crate::common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
+    env.exec(r#"
+        C_AddOns.LoadAddOn('Blizzard_Collections'); assert(C_AddOns.IsAddOnLoaded('Blizzard_Collections'))
+        local H,I=C_Heirloom,C_HeirloomInfo
+        local first,second=H.GetHeirloomItemIDFromDisplayedIndex(1),H.GetHeirloomItemIDFromDisplayedIndex(2)
+        assert(first>0 and second>0 and first~=second)
+        A_Admin.SetHeirloomItemSources(string.format('{"%d":1,"%d":2}',first,second))
+        local count=H.GetNumDisplayedHeirlooms()
+        assert(I.IsUsingDefaultFilters() and I.AreAllCollectionFiltersChecked() and I.AreAllSourceFiltersChecked())
+        I.SetAllCollectionFilters(false); assert(H.GetNumDisplayedHeirlooms()==0 and not I.AreAllCollectionFiltersChecked() and not I.IsUsingDefaultFilters())
+        I.SetAllCollectionFilters(true); assert(H.GetNumDisplayedHeirlooms()==count and I.AreAllCollectionFiltersChecked())
+        H.SetHeirloomSourceFilter(1,false); assert(H.GetHeirloomItemIDFromDisplayedIndex(1)==second and not I.AreAllSourceFiltersChecked())
+        I.SetAllSourceFilters(false); assert(H.GetNumDisplayedHeirlooms()==count-2)
+        I.SetDefaultFilters(); assert(I.IsUsingDefaultFilters() and H.GetNumDisplayedHeirlooms()==count)
+    "#).unwrap();
+    #[cfg(feature="client-retail")]
+    env.exec(r#"
+        local dropdown=HeirloomsJournal.FilterDropdown
+        C_HeirloomInfo.SetAllCollectionFilters(false)
+        dropdown:ValidateResetState(); assert(dropdown.ResetButton:IsShown())
+        dropdown.ResetButton:Click(); assert(C_HeirloomInfo.IsUsingDefaultFilters() and not dropdown.ResetButton:IsShown())
+    "#).unwrap();
+}

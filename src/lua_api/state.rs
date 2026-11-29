@@ -493,6 +493,7 @@ macro_rules! build_empty_sim_state {
             // Simulator initial policy; native default is unverified.
             outfit_situations_enabled: false,
             heirloom_class_filter: 0,
+            heirloom_filters: Default::default(),
             heirloom_spec_filter: 0,
             heirloom_upgrade_targeting: Default::default(),
             transmog_set_filters: HashMap::new(),

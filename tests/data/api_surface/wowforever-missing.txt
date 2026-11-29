@@ -31,7 +31,6 @@ C_AuctionHouse.ReplicateItems # not-yet
 C_AuctionHouse.SearchForItemKeys # not-yet
 C_AuraContainerUtil.ProcessCustomAuraButtonCasterNameOptions # not-yet
 C_AutoLoot.SetUseAutoLootToggle # not-yet
-C_AzeriteItem.HasActiveAzeriteItem # not-yet
 C_AzeriteItem.IsAzeriteItemByID # not-yet
 C_Bank.AutoDepositItemsIntoBank # not-yet
 C_Bank.BankBagTypeAndIDToInvSlot # not-yet
@@ -469,10 +468,6 @@ C_GuildInfo.RequestPreferredPlaySettings # not-yet
 C_GuildInfo.RequestRenameNameCheck # not-yet
 C_GuildInfo.SetNote # not-yet
 C_GuildInfo.SetPreferredPlaySettings # not-yet
-C_HeirloomInfo.AreAllCollectionFiltersChecked # not-yet
-C_HeirloomInfo.AreAllSourceFiltersChecked # not-yet
-C_HeirloomInfo.IsUsingDefaultFilters # not-yet: temporary Lua workaround
-C_HeirloomInfo.SetAllCollectionFilters # not-yet
 C_HouseExterior.GetCoreFixtureOptionsInfo # not-yet: temporary Lua workaround
 C_HouseExterior.HasHoveredFixture # not-yet: temporary Lua workaround
 C_HouseExterior.IsAnyDecorAttachedToCoreFixture # not-yet: temporary Lua workaround
