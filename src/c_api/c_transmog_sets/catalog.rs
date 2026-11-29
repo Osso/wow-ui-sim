@@ -19,6 +19,7 @@ pub struct TransmogSets {
     latest_source: Option<i32>,
     new_sources: BTreeSet<i64>,
     camera_ids: (Option<u32>, Option<u32>),
+    class_filter: Option<i32>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -95,6 +96,7 @@ fn read_set(
         collected: required_bool(state, row, "collected")?,
         valid_for_character: required_bool(state, row, "validForCharacter")?,
         is_pvp: optional_pvp(state, row)?,
+        class_mask: optional_integer(state, row, "classMask")?.unwrap_or(0),
         primary_appearances: read_primary_appearances(state, row)?,
         appearances: read_appearances(state, row)?,
         ..Default::default()
@@ -261,6 +263,14 @@ pub(super) fn register_wardrobe_display_queries(
         ("GetSetNewSources", get_set_new_sources),
         ("SetHasNewSources", set_has_new_sources),
         ("SetHasNewSourcesForSlot", set_has_new_sources_for_slot),
+        // Retail/Forever TransmogSetsDocumentation.lua:25,141,281,309;
+        // Retail:471,493; Forever:480,502. INFERRED from Wardrobe consumers.
+        ("ClearSetNewSourcesForSlot", clear_set_new_sources_for_slot),
+        ("GetIsFavorite", get_is_favorite),
+        ("SetIsFavorite", set_is_favorite),
+        ("GetValidClassForSet", get_valid_class_for_set),
+        ("GetTransmogSetsClassFilter", get_class_filter),
+        ("SetTransmogSetsClassFilter", set_class_filter),
     ] {
         table_set_rust_fn_static(state, namespace, name, method)?;
     }
@@ -330,6 +340,111 @@ fn set_has_new_sources_for_slot(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+fn clear_set_new_sources_for_slot(state: &mut LuaState) -> LuaResult<u32> {
+    let id = read_relation_id(state, "ClearSetNewSourcesForSlot")?;
+    let slot = i32::from_stack(state, 2)?;
+    let mut sim = borrow_state_mut(state)?;
+    let catalog = &mut sim.transmog_sets;
+    if let Some(sources) = catalog.slot_sources.get(&(id, slot)) {
+        for source in sources {
+            catalog.new_sources.remove(source);
+        }
+    }
+    Ok(0)
+}
+
+fn get_is_favorite(state: &mut LuaState) -> LuaResult<u32> {
+    let id = read_relation_id(state, "GetIsFavorite")?;
+    let favorite = {
+        let sim = borrow_state(state)?;
+        let entries = &sim.transmog_sets.entries;
+        let Some(entry) = entries.iter().find(|entry| entry.set_id == id) else {
+            return Ok(0);
+        };
+        let base = entry.base_set_id.unwrap_or(id);
+        let group = entries
+            .iter()
+            .any(|member| member.base_set_id.unwrap_or(member.set_id) == base && member.favorite);
+        (entry.favorite, group)
+    };
+    state.push(Val::Bool(favorite.0));
+    state.push(Val::Bool(favorite.1));
+    Ok(2)
+}
+
+fn set_is_favorite(state: &mut LuaState) -> LuaResult<u32> {
+    let id = read_relation_id(state, "SetIsFavorite")?;
+    let favorite = bool::from_stack(state, 2)?;
+    let mut sim = borrow_state_mut(state)?;
+    let Some(entry) = sim
+        .transmog_sets
+        .entries
+        .iter_mut()
+        .find(|entry| entry.set_id == id)
+    else {
+        return Ok(0);
+    };
+    if entry.favorite != favorite {
+        entry.favorite = favorite;
+        sim.events.push(crate::event::Event {
+            name: "TRANSMOG_SETS_UPDATE_FAVORITE".into(),
+            args: Vec::new(),
+        });
+    }
+    Ok(0)
+}
+
+fn matches_class(entry: &TransmogSetInfo, class_id: i32) -> bool {
+    let mask = 1_i32
+        .checked_shl(class_id.saturating_sub(1) as u32)
+        .unwrap_or(0);
+    entry.class_mask == 0 || entry.class_mask & mask != 0
+}
+
+fn get_valid_class_for_set(state: &mut LuaState) -> LuaResult<u32> {
+    let id = read_relation_id(state, "GetValidClassForSet")?;
+    let class = {
+        let sim = borrow_state(state)?;
+        let current = sim.player.class_index;
+        sim.transmog_sets
+            .entries
+            .iter()
+            .find(|entry| entry.set_id == id)
+            .and_then(|entry| {
+                if matches_class(entry, current) {
+                    Some(current)
+                } else {
+                    super::super::class_catalog::selected_ids()
+                        .iter()
+                        .copied()
+                        .find(|&class| matches_class(entry, class))
+                }
+            })
+    };
+    state.push(class.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
+    Ok(1)
+}
+
+fn get_class_filter(state: &mut LuaState) -> LuaResult<u32> {
+    let class = {
+        let sim = borrow_state(state)?;
+        sim.transmog_sets
+            .class_filter
+            .unwrap_or(sim.player.class_index)
+    };
+    state.push(Val::Num(f64::from(class)));
+    Ok(1)
+}
+
+fn set_class_filter(state: &mut LuaState) -> LuaResult<u32> {
+    let class = i32::from_stack(state, 1)?;
+    if !super::super::class_catalog::selected_ids().contains(&class) {
+        return Err(rilua::runtime_error("invalid transmog set class ID"));
+    }
+    borrow_state_mut(state)?.transmog_sets.class_filter = Some(class);
+    Ok(0)
+}
+
 fn get_latest_source(state: &mut LuaState) -> LuaResult<u32> {
     let latest = borrow_state(state)?
         .transmog_sets
@@ -362,10 +477,19 @@ impl TransmogSets {
             let collection = if entry.collected { 1 } else { 2 };
             let content = if entry.is_pvp { 4 } else { 3 };
             is_base_set(entry)
-                && is_available(entry)
+                && self.is_visible_for_class(entry)
                 && self.base_filter(collection)
                 && self.base_filter(content)
         })
+    }
+
+    fn is_visible_for_class(&self, entry: &TransmogSetInfo) -> bool {
+        let valid = self
+            .class_filter
+            .map_or(entry.valid_for_character, |class| {
+                matches_class(entry, class)
+            });
+        valid && (!entry.hidden_until_collected || entry.collected)
     }
 
     /// INFERRED: only collected sources belonging to a set activate its tab indicator.
@@ -822,7 +946,8 @@ pub(super) fn is_set_visible(state: &mut LuaState) -> LuaResult<u32> {
             .find(|entry| entry.set_id == id)
             .is_some_and(|entry| {
                 let base = entry.base_set_id.unwrap_or(entry.set_id);
-                is_available(entry) && catalog.visible_base_sets().any(|row| row.set_id == base)
+                catalog.is_visible_for_class(entry)
+                    && catalog.visible_base_sets().any(|row| row.set_id == base)
             })
     };
     state.push(Val::Bool(visible));

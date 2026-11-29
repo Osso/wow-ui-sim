@@ -1268,12 +1268,6 @@ C_TransmogOutfitInfo.GetCurrentlyViewedOutfitID # not-yet: temporary Lua workaro
 C_TransmogOutfitInfo.GetLinkedSlotInfo # not-yet: temporary Lua workaround
 C_TransmogOutfitInfo.GetTransmogOutfitSlotFromInventorySlot # not-yet: temporary Lua workaround
 C_TransmogOutfitInfo.SetPendingTransmogSheatheCategory # not-yet: temporary Lua workaround
-C_TransmogSets.ClearSetNewSourcesForSlot # not-yet
-C_TransmogSets.GetIsFavorite # not-yet
-C_TransmogSets.GetTransmogSetsClassFilter # not-yet
-C_TransmogSets.GetValidClassForSet # not-yet
-C_TransmogSets.SetIsFavorite # not-yet
-C_TransmogSets.SetTransmogSetsClassFilter # not-yet
 C_Tutorial.SendTutorialStartButtonTelem # not-yet
 C_UIColor.GetColors # not-yet: temporary Lua workaround
 C_UIWidgetManager.GetPreyHuntProgressWidgetVisualizationInfo # not-yet

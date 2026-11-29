@@ -1488,12 +1488,6 @@ C_TransmogCollection.SetIsAppearanceFavorite # not-yet
 C_TransmogCollection.UpdateUsableAppearances # not-yet
 C_TransmogOutfitInfo.GetAllTransmogOutfitOptionSheatheCategoryInfo # not-yet: temporary Lua workaround
 C_TransmogOutfitInfo.SetPendingTransmogSheatheCategory # not-yet: temporary Lua workaround
-C_TransmogSets.ClearSetNewSourcesForSlot # not-yet
-C_TransmogSets.GetIsFavorite # not-yet
-C_TransmogSets.GetTransmogSetsClassFilter # not-yet
-C_TransmogSets.GetValidClassForSet # not-yet
-C_TransmogSets.SetIsFavorite # not-yet
-C_TransmogSets.SetTransmogSetsClassFilter # not-yet
 C_Trophy.MonumentChangeAppearanceToTrophyID # not-yet
 C_Trophy.MonumentCloseMonumentUI # not-yet
 C_Trophy.MonumentGetCount # not-yet
