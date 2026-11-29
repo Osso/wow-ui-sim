@@ -203,6 +203,13 @@ mod tests {
         );
     }
 
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[test]
+    fn shipped_scenario_repeated_startup() {
+        assert_shipped_scenario("assert(BNConnected()); ShippedScenarioStartupProbe = true");
+        assert_shipped_scenario("assert(BNConnected() and ShippedScenarioStartupProbe == nil)");
+    }
+
     #[cfg(feature = "client-retail")]
     #[test]
     fn shipped_scenario_bank_items() {
