@@ -394,6 +394,8 @@ pub struct HousingState {
     pub pending_new_decor: Option<crate::c_api::c_housing::catalog::HousingCatalogEntryVariantID>,
     // Preserve the simulator's enabled initial policy without claiming a native default.
     pub free_place_disabled: bool,
+    pub grid_visible: bool,
+    pub grid_snap_enabled: bool,
     pub tracked_house_guid: Option<String>,
     /// Supplied nullable API snapshot; native acquisition/location coherence is unknown.
     pub current_house_info: Option<crate::c_api::c_housing::current_house::HouseInfo>,
@@ -444,6 +446,7 @@ pub struct HousingState {
     pub stairwell_rooms: Vec<i32>,
     #[cfg(feature = "housing-room-queries")]
     pub viewed_floor_permissions: HashMap<i32, bool>,
+    pub viewed_floor: i32,
     pub room_player_is_in: Option<i32>,
     pub selected_blueprint_floorplan: Option<i32>,
     pub current_level: i32,

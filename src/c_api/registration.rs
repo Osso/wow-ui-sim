@@ -208,6 +208,7 @@ fn register_trade_skill_tables(state: &mut LuaState) -> LuaResult<()> {
     super::crafting_tables::trade_skill_modifications::register(state)?;
     #[cfg(feature = "retail-12-0-0")]
     super::c_crafting_orders::register(state)?;
+    super::c_customer_order_favorites::register(state)?;
     Ok(())
 }
 

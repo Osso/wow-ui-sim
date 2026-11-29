@@ -212,12 +212,6 @@ pub(super) fn register_crafting_order_namespace(state: &mut LuaState) -> LuaResu
             "IsAnyRecipeFromSource",
             is_any_recipe_from_source,
         )?;
-        table_set_rust_fn_static(
-            state,
-            orders_ref,
-            "HasFavoriteCustomerOptions",
-            has_favorite_customer_options,
-        )?;
     }
     Ok(())
 }
@@ -235,12 +229,6 @@ fn uses_mainline_profession_queries() -> bool {
 /// any `Enum.BattlePetSources` index.
 fn is_any_recipe_from_source(state: &mut LuaState) -> LuaResult<u32> {
     let _source_type = i32::from_stack(state, 1)?;
-    state.push(Val::Bool(false));
-    Ok(1)
-}
-
-/// No favourite customer-order searches are stored in the simulator.
-fn has_favorite_customer_options(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(false));
     Ok(1)
 }

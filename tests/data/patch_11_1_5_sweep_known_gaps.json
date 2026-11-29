@@ -6,7 +6,6 @@
   "wt-global-api-C_ColorOverrides.SetColorOverride-77",
   "wt-global-api-C_GameRules.AutoConnectToGameModeRealm-95",
   "wt-global-api-C_GameRules.GetCurrentGameModeDisplayInfo-99",
-  "wt-global-api-C_GameRules.GetCurrentGameModeRecordID-100",
   "wt-global-api-C_GameRules.GetGameModePromoGlobalString-104",
   "wt-global-api-C_GameRules.IsCharacterlessLoginActive-106",
   "wt-global-api-C_GuildInfo.RequestGuildRename-108",

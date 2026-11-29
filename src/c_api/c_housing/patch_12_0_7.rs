@@ -1,6 +1,6 @@
 //! B18/B20/B21 live host queries. No catalog seeds or inferred housing service.
 
-use crate::lua_api::methods::{borrow_state, create_string, val_to_string};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -67,4 +67,37 @@ pub(super) fn can_view_floor(state: &mut LuaState) -> LuaResult<u32> {
     };
     state.push(Val::Bool(allowed));
     Ok(1)
+}
+
+// INFERRED: Retail/PTR/Forever HousingLayoutUIDocumentation.lua:182,390,584.
+// The viewed floor is mutable only when the existing host permissions allow it.
+pub(super) fn viewed_floor(state: &mut LuaState) -> LuaResult<u32> {
+    let floor = borrow_state(state)?.housing.viewed_floor;
+    state.push(Val::Num(f64::from(floor)));
+    Ok(1)
+}
+
+pub(super) fn set_viewed_floor(state: &mut LuaState) -> LuaResult<u32> {
+    let args = authenticate_arguments(state)?;
+    let Some(floor) = integer_selector(args.first().copied().unwrap_or(Val::Nil)) else {
+        return Ok(0);
+    };
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        let housing = &mut sim.housing;
+        let allowed = housing
+            .viewed_floor_permissions
+            .get(&floor)
+            .copied()
+            .unwrap_or(false);
+        allowed && std::mem::replace(&mut housing.viewed_floor, floor) != floor
+    };
+    if changed {
+        crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+            state,
+            "HOUSING_LAYOUT_VIEWED_FLOOR_CHANGED",
+            &[Val::Num(f64::from(floor))],
+        )?;
+    }
+    Ok(0)
 }

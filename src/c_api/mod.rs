@@ -229,6 +229,7 @@ mod c_crafting_orders;
 pub(crate) mod c_creature_info;
 pub mod c_cursor;
 pub mod c_curve_util;
+mod c_customer_order_favorites;
 pub mod c_damage_meter;
 pub(crate) mod c_date_and_time;
 pub(crate) mod c_death_info;

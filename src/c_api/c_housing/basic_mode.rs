@@ -67,7 +67,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         basic_mode,
         "SetFreePlaceEnabled",
         set_free_place_enabled,
-    )
+    )?;
+    register_grid_preferences(state)
 }
 
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
@@ -86,5 +87,75 @@ fn set_free_place_enabled(state: &mut LuaState) -> LuaResult<u32> {
         ));
     };
     borrow_state_mut(state)?.housing.free_place_disabled = !enabled;
+    Ok(0)
+}
+
+// INFERRED: Retail/PTR/Forever HousingBasicModeUIDocumentation.lua:70,79,165,175;
+// HousingDecorUIDocumentation.lua:272,352 and HousingExpertModeUIDocumentation.lua:82,142.
+// HousingFramesUtil.SetGridVisible sets the decor namespace, while the basic-mode
+// button reads its own namespace. Both project the same local grid preference.
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+fn register_grid_preferences(state: &mut LuaState) -> LuaResult<()> {
+    for namespace in [
+        "C_HousingBasicMode",
+        "C_HousingDecor",
+        "C_HousingExpertMode",
+    ] {
+        let ns = ensure_namespace(state, namespace)?;
+        table_set_rust_fn_static(state, ns, "IsGridVisible", grid_visible)?;
+        table_set_rust_fn_static(state, ns, "SetGridVisible", set_grid_visible)?;
+    }
+    let ns = ensure_namespace(state, "C_HousingBasicMode")?;
+    table_set_rust_fn_static(state, ns, "IsGridSnapEnabled", grid_snap_enabled)?;
+    table_set_rust_fn_static(state, ns, "SetGridSnapEnabled", set_grid_snap_enabled)
+}
+
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+fn grid_visible(state: &mut LuaState) -> LuaResult<u32> {
+    let value = borrow_state(state)?.housing.grid_visible;
+    state.push(Val::Bool(value));
+    Ok(1)
+}
+
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+fn set_grid_visible(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let value = bool::from_stack(state, 1)?;
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        std::mem::replace(&mut sim.housing.grid_visible, value) != value
+    };
+    if changed {
+        crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+            state,
+            "HOUSING_DECOR_GRID_VISIBILITY_STATUS_CHANGED",
+            &[Val::Bool(value)],
+        )?;
+    }
+    Ok(0)
+}
+
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+fn grid_snap_enabled(state: &mut LuaState) -> LuaResult<u32> {
+    let value = borrow_state(state)?.housing.grid_snap_enabled;
+    state.push(Val::Bool(value));
+    Ok(1)
+}
+
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+fn set_grid_snap_enabled(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let value = bool::from_stack(state, 1)?;
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        std::mem::replace(&mut sim.housing.grid_snap_enabled, value) != value
+    };
+    if changed {
+        crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+            state,
+            "HOUSING_DECOR_GRID_SNAP_STATUS_CHANGED",
+            &[Val::Bool(value)],
+        )?;
+    }
     Ok(0)
 }

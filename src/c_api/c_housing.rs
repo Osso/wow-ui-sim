@@ -356,7 +356,14 @@ fn register_patch_12_0_7_layout_methods(
     state: &mut LuaState,
     layout: NamespaceTable,
 ) -> LuaResult<()> {
-    table_set_rust_fn_static(state, layout, "CanSetViewedFloor", can_set_viewed_floor)
+    table_set_rust_fn_static(state, layout, "CanSetViewedFloor", can_set_viewed_floor)?;
+    table_set_rust_fn_static(state, layout, "GetViewedFloor", patch_12_0_7::viewed_floor)?;
+    table_set_rust_fn_static(
+        state,
+        layout,
+        "SetViewedFloor",
+        patch_12_0_7::set_viewed_floor,
+    )
 }
 
 #[cfg(feature = "housing-blueprints")]
