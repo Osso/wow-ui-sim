@@ -123,11 +123,14 @@ fn retail_raid_finder_body_follows_selected_wing() {
     );
 }
 
+#[cfg(feature = "gui")]
 #[test]
 fn retail_dungeon_finder_money_reward_preserves_fitting_denominations() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
         &["Blizzard_GroupFinder"], &[], |env, _| {
             env.state().borrow_mut().populate_shipped_scenario();
+            let fonts = std::rc::Rc::new(std::cell::RefCell::new(wow_ui_sim::render::WowFontSystem::new()));
+            env.set_font_system(fonts.clone());
             for (amount, expected) in [(123400, 123400), (432100, 432100), (12345, 12300)] {
                 env.state().borrow_mut().lfg_tooltip_reward_groups[0].money_amount = amount;
                 env.exec(&format!(r#"
@@ -141,7 +144,28 @@ fn retail_dungeon_finder_money_reward_preserves_fitting_denominations() {
                     assert(name:GetText() == GetMoneyString({expected}), name:GetText())
                     assert(not name:IsTruncated())
                 "#)).unwrap();
+                assert_money_reward_glyph_height(env, &mut fonts.borrow_mut());
             }
         },
     );
+}
+
+#[cfg(feature = "gui")]
+fn assert_money_reward_glyph_height(env: &wow_ui_sim::lua_api::WowLuaEnv, fonts: &mut wow_ui_sim::render::WowFontSystem) {
+    use wow_ui_sim::iced_app::{build_quad_batch_for_registry, RegistryQuadBatchParams};
+    use wow_ui_sim::render::{GlyphAtlas, shader::GLYPH_ATLAS_TEX_INDEX};
+    let mut atlas = GlyphAtlas::new();
+    let buckets = {
+        let mut sim = env.state().borrow_mut();
+        sim.ensure_layout_rects();
+        let _ = sim.get_strata_buckets();
+        sim.strata_buckets.as_ref().unwrap().clone()
+    };
+    let sim = env.state().borrow();
+    let batch = build_quad_batch_for_registry(RegistryQuadBatchParams::new(&sim.widgets, (sim.screen_width, sim.screen_height), &buckets)
+        .root_name(Some("LFDQueueFrameRandomScrollFrameChildFrameMoneyReward"))
+        .text_ctx(Some((fonts, &mut atlas))));
+    let extent = batch.vertices.iter().filter(|v| v.tex_index == GLYPH_ATLAS_TEX_INDEX)
+        .map(|v| v.position[1]).fold((f32::INFINITY, f32::NEG_INFINITY), |(lo, hi), y| (lo.min(y), hi.max(y)));
+    assert!(extent.1 - extent.0 > 4.0, "money glyphs clipped to the XML height: {extent:?}");
 }

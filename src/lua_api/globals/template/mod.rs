@@ -62,22 +62,7 @@ pub fn repair_direct_child_parent_keys(state: &mut LuaState, parent_id: u64) -> 
         let Some(parent) = sim.widgets.get(parent_id) else {
             return Ok(());
         };
-        let parent_name = parent.name.as_deref();
-
-        // Later XML declarations override inherited children with the same key.
-        // Resolve those duplicates before comparing against the current map.
-        let keys = parent
-            .children
-            .iter()
-            .filter_map(|child_id| {
-                let child = sim.widgets.get(*child_id)?;
-                let key = direct_child_key(parent, child)?;
-                Some((key, *child_id))
-            })
-            .collect::<std::collections::BTreeMap<_, _>>();
-        keys.into_iter()
-            .filter(|(key, child_id)| parent.children_keys.get(key) != Some(child_id))
-            .collect::<Vec<_>>()
+        collect_direct_child_key_repairs(&sim.widgets, parent)
     };
 
     for (key, child_id) in repairs {
@@ -85,6 +70,30 @@ pub fn repair_direct_child_parent_keys(state: &mut LuaState, parent_id: u64) -> 
     }
 
     Ok(())
+}
+
+fn collect_direct_child_key_repairs(
+    widgets: &crate::widget::WidgetRegistry,
+    parent: &crate::widget::Frame,
+) -> Vec<(String, u64)> {
+    // Later XML declarations override inherited children with the same key.
+    // Keep the last declaration, but apply repairs in original child order.
+    let mut seen = std::collections::HashSet::new();
+    let mut repairs: Vec<_> = parent
+        .children
+        .iter()
+        .rev()
+        .filter_map(|child_id| {
+            let child = widgets.get(*child_id)?;
+            let key = direct_child_key(parent, child)?;
+            if !seen.insert(key.clone()) || parent.children_keys.get(&key) == Some(child_id) {
+                return None;
+            }
+            Some((key, *child_id))
+        })
+        .collect();
+    repairs.reverse();
+    repairs
 }
 
 fn direct_child_key(parent: &crate::widget::Frame, child: &crate::widget::Frame) -> Option<String> {
