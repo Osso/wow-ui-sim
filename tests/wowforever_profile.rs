@@ -16,7 +16,8 @@ fn expansion_identity_policy_preserves_other_profiles() {
         ClientProfile::Anniversary,
     ] {
         assert_eq!(profile.current_expansion_level(), 11);
-        assert_eq!(profile.expansion_level(), 10);
+        let expected = if profile == ClientProfile::Retail { 11 } else { 10 };
+        assert_eq!(profile.expansion_level(), expected);
     }
     assert_eq!(ClientProfile::WowForever.current_expansion_level(), 0);
     assert_eq!(ClientProfile::WowForever.expansion_level(), 0);
@@ -60,7 +61,7 @@ fn non_forever_expansion_identity_keeps_existing_runtime_values() {
     assert_eq!(
         env.eval::<(i32, i32)>("return LE_EXPANSION_LEVEL_CURRENT, GetExpansionLevel()")
             .unwrap(),
-        (11, 10)
+        (11, if cfg!(feature = "client-retail") { 11 } else { 10 })
     );
 }
 

@@ -258,6 +258,10 @@ fn test_category_achievement_points_sum_completed_nested_children() {
     assert_eq!(parent_total, if cfg!(feature = "client-retail") { 10 } else { 20 });
     assert_eq!(child_excluded, 10);
     assert_eq!(missing, 0);
+    if cfg!(feature = "client-retail") {
+        let pet_battles: (i32, i32) = env.eval("return GetCategoryAchievementPoints(15117, true), GetCategoryAchievementPoints(15117, false)").unwrap();
+        assert_eq!(pet_battles, (10, 0));
+    }
 }
 
 fn supply_nested_category_achievements(env: &WowLuaEnv) {

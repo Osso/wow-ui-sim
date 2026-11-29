@@ -503,10 +503,10 @@ fn original_challenges_title_uses_supplied_expansion_and_local_season() {
         .expect("ChallengesUI loads");
     let title = || env.eval::<String>("ChallengesFrame:UpdateTitle(); return PVEFrame:GetTitleText():GetText()").unwrap();
     if cfg!(feature = "client-retail") {
-        assert_eq!(title(), "Midnight Season 1");
+        assert_eq!(title(), "Mythic+ Dungeons (Midnight Season 1)");
     }
     env.exec("A_Admin.SetMythicPlusTitleSeason(10, 3)").unwrap();
-    assert_eq!(title(), "The War Within Season 3");
+    assert_eq!(title(), "Mythic+ Dungeons (The War Within Season 3)");
     env.exec("A_Admin.SetMythicPlusTitleSeason(11, 2)").unwrap();
-    assert_eq!(title(), "Midnight Season 2");
+    assert_eq!(title(), "Mythic+ Dungeons (Midnight Season 2)");
 }

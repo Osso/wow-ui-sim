@@ -361,7 +361,9 @@ fn dungeon_finder_hides_empty_rewards_and_projects_supplied_money_and_xp() {
         assert!(!empty.0 && !empty.1 && !empty.3 && !empty.5);
         supply_dungeon_reward_summary(env);
         let populated: (bool, bool, String, bool, String, bool) = env.eval(DUNGEON_FINDER_BODY).unwrap();
-        let money: String = env.eval("return GetMoneyString(123400)").unwrap();
+        // Original LFGFrame.lua:1355-1362 reduces a truncated amount to whole gold.
+        let (amount, money): (i32, String) = env.eval("return select(2, GetLFGDungeonRewards(1203)), GetMoneyString(120000)").unwrap();
+        assert_eq!(amount, 123400);
         assert_eq!(populated, (true, true, money, true, "975".into(), true));
     });
 }
@@ -373,13 +375,12 @@ fn supply_dungeon_reward_summary(env: &WowLuaEnv) {
     sim.lfg_tooltip_reward_groups = vec![LfgTooltipRewardGroup {
         dungeon_id: 1203,
         dungeon_type_id,
+        money_amount: 123400,
+        experience_gained: 975,
         rewards: vec![LfgTooltipReward { reward_id: 6948, quantity: 1, is_currency: false }],
         ..Default::default()
     }];
     sim.lfg_tooltip_rewards_ready = true;
-    // Summary fields are supplied by the host along with the reward vector.
-    sim.lfg_tooltip_reward_groups[0].money_amount = 123400;
-    sim.lfg_tooltip_reward_groups[0].experience_gained = 975;
 }
 
 #[cfg(feature = "gui")]

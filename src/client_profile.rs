@@ -204,10 +204,11 @@ impl ClientProfile {
         }
     }
 
-    /// Keep the legacy API's existing default outside the modeled Forever scope.
+    /// INFERRED: owned expansion matches the current profile on Retail and Forever.
+    /// Preserve the legacy default on other profiles.
     pub const fn expansion_level(self) -> i32 {
         match self {
-            Self::WowForever => self.current_expansion_level(),
+            Self::Retail | Self::WowForever => self.current_expansion_level(),
             _ => 10,
         }
     }
