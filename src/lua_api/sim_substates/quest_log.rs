@@ -116,6 +116,8 @@ pub struct QuestLogState {
     /// Supplied chapter IDs in campaign order.
     pub campaign_chapter_ids: HashMap<i32, Vec<i32>>,
     pub entries: Vec<QuestLogEntry>,
+    /// Supplied quest-owned item IDs destroyed when abandoning the quest.
+    pub abandon_items: HashMap<i32, Vec<u32>>,
     /// Host-supplied quest-group capability; unset remains false (INFERRED, R88g8).
     pub group_creation_by_quest: HashMap<i32, bool>,
     /// Host-observed calling membership; independent of ordinary world quests.

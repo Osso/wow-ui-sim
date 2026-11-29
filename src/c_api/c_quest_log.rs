@@ -25,6 +25,8 @@ use rilua::{LuaResult, Val};
 #[cfg(feature = "client-wowforever")]
 use std::time::Duration;
 
+pub mod actions;
+
 /// Map and categories highlighted by a quest. The default has no highlights.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct QuestAdditionalHighlights {
@@ -513,6 +515,7 @@ fn write_header_constant_fields(state: &mut LuaState, t: Val) {
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     super::c_map_bounties::register_quest_queries(state)?;
+    actions::register(state)?;
     let namespace = ensure_namespace(state, "C_QuestLog")?;
     // Retail and Forever QuestLogDocumentation.lua:46 declare this query.
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
@@ -590,29 +593,30 @@ fn can_abandon_quest(state: &mut LuaState) -> LuaResult<u32> {
         return Err(rilua::runtime_error("questID outside signed 32-bit range"));
     }
     let id = number as i32;
-    let can_abandon = {
-        let sim = borrow_state(state)?;
-        let quests = &sim.quest_log_entries;
-        let ready = id > 0
-            && (quests.abandon_ready_ids.contains(&id)
-                || quests.entries.iter().any(|entry| entry.quest_id == id));
-        let classification = quests
-            .abandon_classification_flags
-            .get(&id)
-            .copied()
-            .unwrap_or(0);
-        let flags = quests.abandon_record_flags.get(&id).copied().unwrap_or(0);
-        let conditional_blocked = if ready && flags & 2048 != 0 {
-            *quests.abandon_conditional_blocked.get(&id).ok_or_else(|| {
-                rilua::runtime_error("quest abandon conditional state is not supplied")
-            })?
-        } else {
-            false
-        };
-        ready && classification & 256 == 0 && !conditional_blocked
-    };
+    let can_abandon = can_abandon_id(&*borrow_state(state)?, id)?;
     state.push(Val::Bool(can_abandon));
     Ok(1)
+}
+
+fn can_abandon_id(sim: &crate::lua_api::SimState, id: i32) -> LuaResult<bool> {
+    let quests = &sim.quest_log_entries;
+    let ready = id > 0
+        && (quests.abandon_ready_ids.contains(&id)
+            || quests.entries.iter().any(|entry| entry.quest_id == id));
+    let classification = quests
+        .abandon_classification_flags
+        .get(&id)
+        .copied()
+        .unwrap_or(0);
+    let flags = quests.abandon_record_flags.get(&id).copied().unwrap_or(0);
+    let conditional_blocked = if ready && flags & 2048 != 0 {
+        *quests.abandon_conditional_blocked.get(&id).ok_or_else(|| {
+            rilua::runtime_error("quest abandon conditional state is not supplied")
+        })?
+    } else {
+        false
+    };
+    Ok(ready && classification & 256 == 0 && !conditional_blocked)
 }
 
 #[cfg(feature = "client-wowforever")]
