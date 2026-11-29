@@ -24,6 +24,8 @@ pub struct GreatVaultActivity {
     pub progress: i32,
     /// Key level, boss difficulty, or rating.
     pub level: i32,
+    /// Supplied season-specific raid threshold format, if present.
+    pub raid_string: Option<String>,
     /// Supplied reward choices associated with this activity.
     pub rewards: Vec<GreatVaultActivityReward>,
 }

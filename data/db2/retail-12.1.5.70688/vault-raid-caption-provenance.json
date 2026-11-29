@@ -1,0 +1,24 @@
+{
+  "build": "12.1.5.70688",
+  "source": "Wago DB2 CSV (HTTP 200)",
+  "urls": {
+    "DisplaySeason": "https://wago.tools/db2/DisplaySeason/csv?build=12.1.5.70688"
+  },
+  "sha256": {
+    "DisplaySeason": "bbaa6c68eb6b4b28016579f2d527eead0464f2437727c54bbd6f3bef0de8b236"
+  },
+  "selected_rows": {
+    "DisplaySeason": [
+      {
+        "Field_9_2_0_42174_000_lang": "Defeat %d Midnight Season 2 |4Boss:Bosses",
+        "ID": "37",
+        "Season": "18",
+        "Field_9_2_0_41827_001": "2",
+        "ExpansionID": "11",
+        "Field_10_0_2_45779_004": "4",
+        "DelvesSeasonID": "5"
+      }
+    ]
+  },
+  "inference": "INFERRED: the raid caption is the exact format string for the shipped display-season ID 37. Activity progress and thresholds are existing scenario inputs; formatting remains the original consumer’s responsibility."
+}

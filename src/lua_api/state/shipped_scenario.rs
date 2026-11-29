@@ -359,6 +359,7 @@ impl SimState {
                         progress,
                         level,
                         activity_tier_id,
+                        raid_string: (activity_type == 3).then(|| SCENARIO_RAID_CAPTION.into()),
                         rewards: Vec::new(),
                     }
                 },
@@ -392,6 +393,9 @@ impl SimState {
 // see data/db2/retail-12.1.5.70688/weekly-reward-vault-provenance.json.
 // IDs, threshold type and threshold come from the export; progress is fixture state.
 // Non-dungeon tier identity is not supplied (0), not a claimed native tier.
+#[cfg(feature = "client-retail")]
+const SCENARIO_RAID_CAPTION: &str = "Defeat %d Midnight Season 2 |4Boss:Bosses";
+
 #[cfg(feature = "client-retail")]
 const SCENARIO_VAULT_ROWS: [(u32, i32, i32, i32, i32, i32, u32); 9] = [
     (213, 1, 1, 1, 4, 8, 256),
