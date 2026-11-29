@@ -129,7 +129,7 @@ fn test_mount_journal_get_num_displayed_mounts() {
 fn test_mount_journal_get_mount_info_by_id_returns_tuple() {
     let env = env();
     let is_active: bool = env
-        .eval("local _,_,_, isActive = C_MountJournal.GetMountInfoByID(107); return isActive")
+        .eval("local _,_,_, isActive = C_MountJournal.GetMountInfoByID(183); return isActive")
         .unwrap();
     assert!(!is_active);
 }

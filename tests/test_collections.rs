@@ -40,7 +40,7 @@ fn mount_journal_get_displayed_mount_info() {
                   isFavorite, isFactionSpecific, faction, shouldHideOnChar,
                   isCollected, mountID = C_MountJournal.GetDisplayedMountInfo(2)
             if name ~= "Swift Palomino" then return "name=" .. tostring(name) end
-            if mountID ~= 18 then return "mountID=" .. tostring(mountID) end
+            if mountID ~= 91 then return "mountID=" .. tostring(mountID) end
             if isCollected ~= true then return "collected=" .. tostring(isCollected) end
             if isUsable ~= true then return "usable=" .. tostring(isUsable) end
             return "ok"
@@ -63,11 +63,11 @@ fn mount_journal_search_filters_displayed_mounts() {
             if count ~= 1 then return "count=" .. tostring(count) end
 
             local mountID = C_MountJournal.GetDisplayedMountID(1)
-            if mountID ~= 107 then return "displayed_id=" .. tostring(mountID) end
+            if mountID ~= 183 then return "displayed_id=" .. tostring(mountID) end
 
             local name, _, _, _, _, _, _, _, _, _, _, infoMountID = C_MountJournal.GetDisplayedMountInfo(1)
             if name ~= "Ashes of Al'ar" then return "name=" .. tostring(name) end
-            if infoMountID ~= 107 then return "info_id=" .. tostring(infoMountID) end
+            if infoMountID ~= 183 then return "info_id=" .. tostring(infoMountID) end
 
             C_MountJournal.SetSearch("")
             if C_MountJournal.GetNumDisplayedMounts() ~= C_MountJournal.GetNumMounts() then
@@ -123,9 +123,9 @@ fn mount_journal_get_mount_info_by_id() {
         .eval(
             r#"
             local name, spellID, icon, _, isUsable, _, _, _, _, _, isCollected, mountID
-                = C_MountJournal.GetMountInfoByID(107)
+                = C_MountJournal.GetMountInfoByID(183)
             if name ~= "Ashes of Al'ar" then return "name=" .. tostring(name) end
-            if mountID ~= 107 then return "id=" .. tostring(mountID) end
+            if mountID ~= 183 then return "id=" .. tostring(mountID) end
             if isCollected ~= true then return "collected=" .. tostring(isCollected) end
             return "ok"
             "#,
@@ -300,9 +300,9 @@ fn mount_journal_get_mount_info_extra_by_id() {
     let result: String = env
         .eval(
             r#"
-            local _, _, _, _, mountTypeID = C_MountJournal.GetMountInfoExtraByID(107)
-            -- Ashes of Al'ar is flying (mount_type 248)
-            if mountTypeID ~= 248 then return "type=" .. tostring(mountTypeID) end
+            local _, _, _, _, mountTypeID = C_MountJournal.GetMountInfoExtraByID(183)
+            -- Ashes of Al'ar is flying (mount_type 424)
+            if mountTypeID ~= 424 then return "type=" .. tostring(mountTypeID) end
             return "ok"
             "#,
         )

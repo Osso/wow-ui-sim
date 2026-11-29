@@ -81,7 +81,7 @@ fn world_map_navbar_shows_real_zone_hierarchy() {
 #[cfg(feature = "client-retail")]
 const NAVBAR_ZONE_PROBE: &str = r#"
     ToggleWorldMap()
-    for _, row in ipairs({{2248, 'Khaz Algar', 'Isle of Dorn'}, {84, 'Eastern Kingdoms', 'Stormwind City'}}) do
+    for _, row in ipairs({{2248, 'Khaz Algar', 'Isle of Dorn', 3840, 2560}, {84, 'Eastern Kingdoms', 'Stormwind City', 1002, 668}}) do
         WorldMapFrame:SetMapID(row[1])
         local nav = WorldMapFrame.NavBar
         nav:Refresh()
@@ -91,6 +91,15 @@ const NAVBAR_ZONE_PROBE: &str = r#"
         local zone = nav.navList[count]
         assert(zone:IsShown() and zone:GetText() == row[3], 'visible zone breadcrumb')
         assert(zone.MenuArrowButton:IsShown(), 'zone dropdown is visible')
+        local scroll, child = WorldMapFrame:GetCanvasContainer(), WorldMapFrame:GetCanvas()
+        assert(child:GetWidth() == row[4] and child:GetHeight() == row[5], 'art-sized canvas')
+        local scale = scroll.baseScale / 2
+        local l, r, t, b = scroll:CalculateScrollExtentsAtScale(scale)
+        assert(l == .5 and r == .5 and t == .5 and b == .5, 'small-scale extents center')
+        scale = scroll.baseScale * 2
+        l, r, t, b = scroll:CalculateScrollExtentsAtScale(scale)
+        assert(math.abs(l - scroll:GetWidth() / (2 * scale * row[4])) < .001 and r == 1 - l)
+        assert(math.abs(t - scroll:GetHeight() / (2 * scale * row[5])) < .001 and b == 1 - t)
     end
 "#;
 
