@@ -275,8 +275,12 @@ pub(crate) fn player_knows_catalogue_spell(
     }
     #[cfg(feature = "client-retail")]
     if sim.player.class_index != 2 {
-        return learned_level(spell_id)
-            .is_none_or(|level| i64::from(level) <= i64::from(sim.player.level));
+        let level = sim
+            .spell_learn_levels
+            .get(&spell_id)
+            .copied()
+            .or_else(|| learned_level(spell_id));
+        return level.is_none_or(|level| i64::from(level) <= i64::from(sim.player.level));
     }
     true
 }

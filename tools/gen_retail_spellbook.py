@@ -73,6 +73,26 @@ def append_class(output, arms, class_row, skills, abilities, specs, spec_spells,
         arms.append(f'    ({class_id}, {index}, {label}),')
 
 
+def append_lookups(output, arms, levels, names, attributes):
+    output.extend(["static CATALOGUES: &[(i32, i32, &[SkillLineData])] = &[", *arms, '];', '',
+                   "pub(super) fn class_catalogue(class_id: i32, spec_index: i32) -> Option<&'static [SkillLineData]> {",
+                   '    let mut class = CATALOGUES.iter().filter(|(id, _, _)| *id == class_id);',
+                   '    let first = class.next()?;',
+                   '    if first.1 == spec_index { return Some(first.2); }',
+                   '    Some(class.find(|(_, index, _)| *index == spec_index).unwrap_or(first).2)',
+                   '}', '', 'static LEVELS: &[(u32, u32)] = &['])
+    output.extend(f'    ({id}, {level}),' for id, level in sorted(levels.items(), key=lambda kv: int(kv[0])) if level > 0)
+    output.extend(['];', '', 'pub(super) fn learned_level(spell_id: u32) -> Option<u32> {',
+                   '    let index = LEVELS.binary_search_by_key(&spell_id, |(id, _)| *id).ok()?;',
+                   '    Some(LEVELS[index].1)', '}', ''])
+    output.extend(['static METADATA: &[(u32, &str, u32)] = &['])
+    output.extend(f'    ({id}, {json.dumps(names[id], ensure_ascii=False)}, {row["SpellIconFileDataID"]}),' 
+                  for id, row in sorted(attributes.items(), key=lambda kv: int(kv[0])))
+    output.extend(['];', '', "pub(super) fn metadata(spell_id: u32) -> Option<(&'static str, u32)> {",
+                   '    let index = METADATA.binary_search_by_key(&spell_id, |(id, _, _)| *id).ok()?;',
+                   '    let (_, name, icon) = METADATA[index];', '    Some((name, icon))', '}', ''])
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--input-dir', type=Path, required=True)
@@ -91,23 +111,7 @@ def main():
         if not 1 <= int(class_row['ID']) <= 13 or class_row['ID'] == '2':
             continue
         append_class(output, arms, class_row, skills, abilities, specs, spec_spells, names, attributes)
-    output.extend(["static CATALOGUES: &[(i32, i32, &[SkillLineData])] = &[", *arms, '];', '',
-                   "pub(super) fn class_catalogue(class_id: i32, spec_index: i32) -> Option<&'static [SkillLineData]> {",
-                   '    let mut class = CATALOGUES.iter().filter(|(id, _, _)| *id == class_id);',
-                   '    let first = class.next()?;',
-                   '    if first.1 == spec_index { return Some(first.2); }',
-                   '    Some(class.find(|(_, index, _)| *index == spec_index).unwrap_or(first).2)',
-                   '}', '', 'static LEVELS: &[(u32, u32)] = &['])
-    output.extend(f'    ({id}, {level}),' for id, level in sorted(levels.items(), key=lambda kv: int(kv[0])) if level > 0)
-    output.extend(['];', '', 'pub(super) fn learned_level(spell_id: u32) -> Option<u32> {',
-                   '    let index = LEVELS.binary_search_by_key(&spell_id, |(id, _)| *id).ok()?;',
-                   '    Some(LEVELS[index].1)', '}', ''])
-    output.extend(['static METADATA: &[(u32, &str, u32)] = &['])
-    output.extend(f'    ({id}, {json.dumps(names[id], ensure_ascii=False)}, {row["SpellIconFileDataID"]}),' 
-                  for id, row in sorted(attributes.items(), key=lambda kv: int(kv[0])))
-    output.extend(['];', '', "pub(super) fn metadata(spell_id: u32) -> Option<(&'static str, u32)> {",
-                   '    let index = METADATA.binary_search_by_key(&spell_id, |(id, _, _)| *id).ok()?;',
-                   '    let (_, name, icon) = METADATA[index];', '    Some((name, icon))', '}', ''])
+    append_lookups(output, arms, levels, names, attributes)
     args.output.write_text('\n'.join(output), encoding='utf-8')
 
 

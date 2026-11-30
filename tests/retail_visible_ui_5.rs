@@ -124,5 +124,12 @@ fn original_spellbook_uses_selected_class_catalogue(env: &WowLuaEnv) {
     env.exec(CLASS_SPELLBOOK).unwrap();
     env.exec("AuditClassSpellbook(2, 35395, 1953)").unwrap();
     env.exec("AuditClassSpellbook(8, 1953, 35395)").unwrap();
+    env.exec(r#"
+        assert(C_SpellBook.IsSpellKnown(1953) and not C_SpellBook.IsSpellKnown(35395))
+        A_Admin.SetSpellLearnLevel(1953, UnitLevel('player') + 1)
+        assert(not C_SpellBook.IsSpellKnown(1953))
+        A_Admin.SetSpellLearnLevel(1953, nil)
+        assert(C_SpellBook.IsSpellKnown(1953))
+    "#).unwrap();
 }
 }
