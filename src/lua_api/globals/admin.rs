@@ -1058,6 +1058,10 @@ fn register_crafting(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("RelearnProfession", relearn_profession)?
         .set_function("SetReagentCount", set_reagent_count)?
         .set_function("SeedReagentsForRecipe", seed_reagents_for_recipe)?;
+    let b = b.set_function(
+        "SetOriginalCraftRecipe",
+        crate::c_api::crafting_tables::trade_skill_modifications::set_original_craft_recipe,
+    )?;
     // The spell reagent pair model exists only where the cast count reads it.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     let b = b.set_function("SetSpellReagent", set_spell_reagent)?;

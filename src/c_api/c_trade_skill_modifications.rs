@@ -2,7 +2,7 @@
 use super::{array_entry, identity, number, rooted_table};
 use crate::c_api::crafting_reagents::ItemSlotModification;
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::methods::{borrow_state, table_set};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_set};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -14,6 +14,15 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         return Ok(());
     }
     let trade = crate::c_api::ensure_namespace(state, "C_TradeSkillUI")?;
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        // TradeSkillUIDocumentation.lua:941 (Retail), :956 (Forever).
+        table_set_rust_fn_static(
+            state,
+            trade,
+            "IsOriginalCraftRecipeLearned",
+            original_recipe_learned,
+        )?;
+    }
     table_set_rust_fn_static(state, trade, "GetItemSlotModifications", item_modifications)?;
     table_set_rust_fn_static(
         state,
@@ -21,6 +30,38 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetItemSlotModificationsForOrder",
         order_modifications,
     )
+}
+
+// INFERRED: an absent item-to-recipe association cannot establish learned status.
+fn original_recipe_learned(state: &mut LuaState) -> LuaResult<u32> {
+    let guid = String::from_stack(state, 1)?;
+    let learned = {
+        let sim = borrow_state(state)?;
+        let crafting = &sim.crafting;
+        crafting
+            .reagents
+            .original_recipe_ids
+            .get(&guid)
+            .is_some_and(|recipe_id| crafting.known_recipe_ids.contains(recipe_id))
+    };
+    state.push(Val::Bool(learned));
+    Ok(1)
+}
+
+pub(crate) fn set_original_craft_recipe(state: &mut LuaState) -> LuaResult<u32> {
+    let guid = String::from_stack(state, 1)?;
+    let recipe_id = i32::from_stack(state, 2)?;
+    if guid.is_empty() || recipe_id <= 0 {
+        return Err(runtime_error(
+            "A_Admin.SetOriginalCraftRecipe: expected item GUID and positive recipe ID",
+        ));
+    }
+    borrow_state_mut(state)?
+        .crafting
+        .reagents
+        .original_recipe_ids
+        .insert(guid, recipe_id);
+    Ok(0)
 }
 
 fn item_modifications(state: &mut LuaState) -> LuaResult<u32> {

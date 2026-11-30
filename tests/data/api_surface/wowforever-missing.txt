@@ -99,7 +99,6 @@ C_Club.AddClubStreamChatChannel # not-yet
 C_Club.CanResolvePlayerLocationFromClubMessageData # not-yet
 C_Club.ClearAutoAdvanceStreamViewMarker # not-yet
 C_Club.ClearClubPresenceSubscription # not-yet
-C_Club.CompareBattleNetDisplayName # not-yet
 C_Club.CreateStream # not-yet
 C_Club.CreateTicket # not-yet
 C_Club.DeclineInvitation # not-yet
@@ -704,7 +703,6 @@ C_PaperDollInfo.GetInspectRatedBGBlitzData # not-yet
 C_PaperDollInfo.GetInspectRatedBGData # not-yet
 C_PaperDollInfo.GetInspectRatedSoloShuffleData # not-yet
 C_PaperDollInfo.OffhandHasShield # not-yet
-C_PartyInfo.ChallengeModeRestrictionsActive # not-yet
 C_PartyInfo.ConfirmInviteTravelPass # not-yet
 C_PartyInfo.ConfirmInviteUnit # not-yet
 C_PartyInfo.ConfirmRequestInviteFromUnit # not-yet
@@ -1045,7 +1043,6 @@ C_TradeSkillUI.GetSkillLineForGear # not-yet
 C_TradeSkillUI.HasFavoriteOrderRecipes # not-yet
 C_TradeSkillUI.IsEnchantTargetValid # not-yet
 C_TradeSkillUI.IsNearProfessionSpellFocus # not-yet
-C_TradeSkillUI.IsOriginalCraftRecipeLearned # not-yet
 C_TradeSkillUI.IsRecraftReagentValid # not-yet
 C_TradeSkillUI.OpenRecipe # not-yet
 C_TradeSkillUI.RecraftRecipe # not-yet

@@ -109,6 +109,23 @@ pub(super) fn read_club(state: &mut LuaState) -> LuaResult<Option<Club>> {
         .flatten())
 }
 
+// INFERRED: compare the supplied Battle.net member display names case-insensitively.
+// The consumer tests the sign; native locale collation is not established.
+pub(super) fn compare_display_names(state: &mut LuaState) -> LuaResult<u32> {
+    let club = read_club(state)?.ok_or_else(|| runtime_error("unknown club"))?;
+    let lhs_id = string_arg(state, 2)?;
+    let rhs_id = string_arg(state, 3)?;
+    let lhs = club
+        .member(&lhs_id)
+        .ok_or_else(|| runtime_error("unknown club member"))?;
+    let rhs = club
+        .member(&rhs_id)
+        .ok_or_else(|| runtime_error("unknown club member"))?;
+    let comparison = lhs.name.to_lowercase().cmp(&rhs.name.to_lowercase());
+    state.push(Val::Num(comparison as i8 as f64));
+    Ok(1)
+}
+
 fn authorize_mutation(state: &mut LuaState) -> LuaResult<bool> {
     for index in 1..=(state.top - state.base) as i32 {
         unwrap_secret(state, stack_val(state, index))?;

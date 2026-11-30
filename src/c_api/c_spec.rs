@@ -124,7 +124,7 @@ fn register_c_specialization_info_profile_methods(
     register_c_specialization_info_pvp_selection_methods(state, t_ref)?;
     register_c_specialization_info_retail_methods(state, t_ref)?;
     register_c_specialization_info_class_ids(state, t_ref)?;
-    register_c_specialization_info_forever_pvp_methods(state, t_ref)?;
+    register_c_specialization_info_pvp_availability_methods(state, t_ref)?;
     register_c_specialization_info_selection_methods(state, t_ref)?;
     register_c_specialization_info_ptr_talent_point(state, t_ref)?;
     Ok(())
@@ -274,17 +274,21 @@ fn register_c_specialization_info_class_ids(
     Ok(())
 }
 
-fn register_c_specialization_info_forever_pvp_methods(
+fn register_c_specialization_info_pvp_availability_methods(
     state: &mut LuaState,
     t_ref: GcRef<Table>,
 ) -> LuaResult<()> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    // INFERRED shared model; SpecializationInfoDocumentation.lua:11 (Retail), :21 (Forever).
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         table_set_rust_fn_static(
             state,
             t_ref,
             "CanPlayerUsePVPTalentUI",
             can_use_pvp_talent_ui,
         )?;
+    }
+    if ACTIVE == ClientProfile::WowForever {
         table_set_rust_fn_static(
             state,
             t_ref,

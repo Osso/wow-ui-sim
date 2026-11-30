@@ -119,7 +119,6 @@ C_Club.AddClubStreamChatChannel # not-yet
 C_Club.CanResolvePlayerLocationFromClubMessageData # not-yet
 C_Club.ClearAutoAdvanceStreamViewMarker # not-yet
 C_Club.ClearClubPresenceSubscription # not-yet
-C_Club.CompareBattleNetDisplayName # not-yet
 C_Club.CreateStream # not-yet
 C_Club.CreateTicket # not-yet
 C_Club.DeclineInvitation # not-yet
@@ -908,7 +907,6 @@ C_PaperDollInfo.GetInspectRatedBGBlitzData # not-yet
 C_PaperDollInfo.GetInspectRatedBGData # not-yet
 C_PaperDollInfo.GetInspectRatedSoloShuffleData # not-yet
 C_PaperDollInfo.OffhandHasShield # not-yet
-C_PartyInfo.ChallengeModeRestrictionsActive # not-yet
 C_PartyInfo.ConfirmInviteTravelPass # not-yet
 C_PartyInfo.ConfirmInviteUnit # not-yet
 C_PartyInfo.ConfirmRequestInviteFromUnit # not-yet
@@ -1170,7 +1168,6 @@ C_Sound.GetSoundScaledVolume # not-yet: temporary Lua workaround
 C_Sound.IsPlaying # not-yet: temporary Lua workaround
 C_Sound.PlayItemSound # not-yet: temporary Lua workaround
 C_Sound.PlayVocalErrorSound # not-yet: temporary Lua workaround
-C_SpecializationInfo.CanPlayerUsePVPTalentUI # not-yet
 C_SpecializationInfo.MatchesCurrentSpecSet # not-yet
 C_SpecializationInfo.SetPetSpecialization # not-yet
 C_SpectatingUI.GetSpectateTargetInfo # not-yet
@@ -1300,7 +1297,6 @@ C_TradeSkillUI.GetSubCategories # not-yet
 C_TradeSkillUI.GetTradeSkillLineForRecipe # not-yet
 C_TradeSkillUI.IsEnchantTargetValid # not-yet
 C_TradeSkillUI.IsNearProfessionSpellFocus # not-yet
-C_TradeSkillUI.IsOriginalCraftRecipeLearned # not-yet
 C_TradeSkillUI.IsRecipeRepeating # not-yet
 C_TradeSkillUI.IsRecipeSearchInProgress # not-yet
 C_TradeSkillUI.IsRecraftReagentValid # not-yet

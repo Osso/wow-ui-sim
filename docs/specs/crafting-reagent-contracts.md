@@ -38,3 +38,6 @@ No unresolved B08 local model test failure. [Per-source outcomes and proof](http
 ## Out of scope
 
 Native server placement, escrow, commission, order expiry/fulfillment and randomized resourcefulness are not inferred from structural declarations. Exclusive identity variants, strict integral i32 input ranges, complete required allocations with permitted over-allocation, local order IDs and immediate resource-result event timing are explicitly INFERRED policy, not native parity. Existing CraftRecipe boolean return is retained; changing its legacy compatibility arity is outside this extract slice.
+## Original craft recipe eligibility
+
+INFERRED: `A_Admin.SetOriginalCraftRecipe(itemGUID, recipeID)` supplies the association between an individual crafted item and its original recipe. On Retail and Forever, `C_TradeSkillUI.IsOriginalCraftRecipeLearned` checks current player recipe knowledge; an unknown association is false. Learn and unlearn actions change the result without changing item identity. Pinned `TradeSkillUIDocumentation.lua:941` (Retail), `:956` (Forever).
