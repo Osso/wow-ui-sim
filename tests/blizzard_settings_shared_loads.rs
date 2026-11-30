@@ -1182,8 +1182,8 @@ const RETAIL_GRAPHICS_OPTIONS: &str = r#"
     SettingsPanel:GetSettingsList().ScrollBox:ScrollToEnd(true)
 "#;
 
-#[cfg(feature = "client-wowforever")]
-const FOREVER_GRAPHICS_ANTIALIASING_CHECKS: &str = r#"
+#[cfg(any(feature = "client-wowforever", feature = "client-retail"))]
+const GRAPHICS_ANTIALIASING_CHECKS: &str = r#"
     local category
     for _, group in ipairs(SettingsPanel:GetCategoryList().groups) do for _, candidate in ipairs(group.categories) do if candidate:GetName() == GRAPHICS_LABEL then category = candidate end end end
     assert(category ~= nil, "original Graphics category must register")
@@ -1248,8 +1248,18 @@ fn forever_graphics_antialiasing_options_follow_host_capability() {
             },
             |_| {},
         );
-        env.exec(FOREVER_GRAPHICS_ANTIALIASING_CHECKS)
+        env.exec(GRAPHICS_ANTIALIASING_CHECKS)
             .expect("original graphics dropdowns should expose supplied CMAA and MSAA groups");
+    }
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_graphics_antialiasing_options_follow_host_capability() {
+    test_timeout! {
+        let env = load_settings_ui(ScreenKind::Game, |_| {});
+        env.exec(GRAPHICS_ANTIALIASING_CHECKS)
+            .expect("original Retail Graphics dropdowns should expose supplied antialiasing capabilities");
     }
 }
 
