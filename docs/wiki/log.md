@@ -4379,3 +4379,7 @@ Added [catalog evidence and model policy](investigations/forever-camelot-catalog
 ## [2026-11-29] investigation | Camelot visible scenario catalog gaps
 
 Updated [Camelot catalog evidence](investigations/forever-camelot-catalogs.md) and its [contract](../specs/forever-camelot-catalogs.md) with exact-build currency, activity and recipe spell rows and their original consumer boundaries.
+
+## [2026-11-29] implementation | Retail and Forever collection and Covenant Renown
+
+Added the [Covenant Renown model](systems/covenant-renown-rewards.md) and updated the [wardrobe investigation](investigations/appearances-wardrobe-api.md#retail-and-forever-source-queries) with INFERRED host-backed query and mutation behavior.

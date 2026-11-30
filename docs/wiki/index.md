@@ -1,3 +1,7 @@
+## [2026-11-29] implementation | Retail and Forever collection and Covenant Renown
+
+[Covenant Renown](systems/covenant-renown-rewards.md) and [wardrobe collection queries](investigations/appearances-wardrobe-api.md#retail-and-forever-source-queries) record INFERRED host-backed progression, rewards, favorites, source restrictions, and illusion display data.
+
 ## [2026-11-29] investigation | Retail money labels and inherited region keys
 
 [Layout system](systems/layout-system.md#fontstring-minimum-paint-height-and-inherited-xml-keys) records the height-4 money label and the duplicate `Title` binding repair for Delves.

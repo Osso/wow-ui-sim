@@ -41,7 +41,6 @@
   "wt-global-api-C_Commentator.SetSeriesScores-236",
   "wt-global-api-C_CovenantPreview.CloseFromUI-239",
   "wt-global-api-C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID-240",
-  "wt-global-api-C_CovenantSanctumUI.GetRenownLevel-245",
   "wt-global-api-C_CovenantSanctumUI.GetSanctumType-248",
   "wt-global-api-C_CurrencyInfo.GetCurrencyListLink-259",
   "wt-global-api-C_GamePad.ApplyConfigs-270",

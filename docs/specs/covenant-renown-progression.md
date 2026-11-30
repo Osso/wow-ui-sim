@@ -1,0 +1,32 @@
+# Covenant Renown progression
+
+Retail and Forever expose active covenant progress, supplied level rows and weekly/catch-up state. INFERRED contract based on `CovenantSanctumDocumentation.lua:65–171` and selected UI consumers.
+
+## What it must do
+
+- [ ] `GetRenownLevel` reports the active covenant level; no supplied covenant reports level zero.
+- [ ] `GetRenownLevels(covenantID)` returns the supplied dense level records; unknown covenant IDs have no rows.
+- [ ] `HasMaximumRenown` derives from the final supplied level; weekly capped and catch-up status are separate supplied values.
+- [ ] `RequestCatchUpState()` synchronously emits `COVENANT_RENOWN_CATCH_UP_STATE_UPDATE` for the local supplied snapshot.
+- [ ] A change in supplied active level emits the documented new/old level event and the active covenant getter identifies the same covenant.
+
+## How it works
+
+- [Covenant Renown model](../wiki/systems/covenant-renown-rewards.md)
+- [Host input](../admin-api/scenario-observations.md)
+
+## Implementation inventory
+
+- `src/c_api/scenario_observations/covenant_renown.rs` — level records and state transitions.
+
+## Tests asserting this spec
+
+- `tests/api_gaps_33_covenant.rs::renown_button_and_rewards_follow_covenant_progression` — original `LandingPageRenownButtonMixin.UpdateRenownLevel` (`Blizzard_LandingRenownButton.lua:30–32`).
+
+## Known gaps (current cycle)
+
+- [ ] Native server progression and catch-up policy are not imported.
+
+## Out of scope
+
+- Server requests, covenant switching quests, and the independent major-faction Renown system.

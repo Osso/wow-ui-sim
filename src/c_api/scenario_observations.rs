@@ -12,10 +12,13 @@ mod activity_readings;
 mod advancement_readings;
 mod catalog_readings;
 mod client_catalog;
+mod collection_illusion;
 mod collection_observation;
+mod collection_source;
 mod commentator_readings;
 mod console_catalog;
 mod content_availability;
+mod covenant_renown;
 mod gamepad_bindings;
 mod gamepad_configuration;
 #[cfg(feature = "client-wowforever")]
@@ -54,6 +57,7 @@ pub(crate) struct Observations {
     pvp_progress: pvp_progress::PvpProgress,
     weekly_reward_status: weekly_reward_status::WeeklyRewardStatus,
     content_availability: content_availability::ContentAvailability,
+    covenant_renown: covenant_renown::CovenantRenown,
     minimap_presentation: minimap_presentation::MinimapPresentation,
     housing_observation: housing_observation::HousingObservation,
     collection_observation: collection_observation::CollectionObservation,
@@ -108,6 +112,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         builder.set_function("SetHousingEditorObservation", housing_observation::supply)?;
     let builder = builder.set_function("SetCommentatorReadings", commentator_readings::supply)?;
     let builder = register_more_observations(builder)?;
+    let builder = covenant_renown::register_admin(builder)?;
     let builder = modeled_reads::register_admin(builder)?;
     let builder = model_projections::register_admin(builder)?;
     register_catalog_admin(builder)

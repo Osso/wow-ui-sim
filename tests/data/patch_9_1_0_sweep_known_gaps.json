@@ -21,8 +21,6 @@
   "wt-global-api-C_TransmogCollection.CanAppearanceHaveIllusion-75",
   "wt-global-api-C_TransmogCollection.GetArtifactAppearanceStrings-76",
   "wt-global-api-C_TransmogCollection.GetFallbackWeaponAppearance-77",
-  "wt-global-api-C_TransmogCollection.GetIllusionInfo-78",
-  "wt-global-api-C_TransmogCollection.GetIllusionStrings-79",
   "wt-global-api-C_TransmogCollection.GetInspectItemTransmogInfoList-80",
   "wt-global-api-C_TransmogCollection.GetPairedArtifactAppearance-83",
   "wt-global-api-C_VoiceChat.ActivateChannelTranscription-90",

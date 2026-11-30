@@ -127,7 +127,7 @@ fn is_new_appearance(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn read_source_id(state: &LuaState) -> LuaResult<i64> {
+pub(crate) fn read_source_id(state: &LuaState) -> LuaResult<i64> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let Val::Num(number) = value else {
         return Err(rilua::runtime_error(
