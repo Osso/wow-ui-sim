@@ -212,6 +212,21 @@ assert(not f.UpgradeButton:IsEnabled())
 A_Admin.AddBagItem(0,1,6948,1)
 A_Admin.FireEvent('BAG_UPDATE',0)
 assert(f.ItemInfo.MissingItemText:IsShown() and not f.ItemInfo.Dropdown:IsShown())
+A_Admin.AddBagItem(0,2,19019,1)
+A_Admin.SetItemUpgradePreview(19019,[==[{
+    "currentItemLevel":200,"isPvpItemLevel":false,
+    "info":{"iconID":135349,"name":"Supplied upgrade item","itemUpgradeable":true,
+    "displayQuality":4,"highWatermarkSlot":0,"currUpgrade":1,"maxUpgrade":2,
+    "minItemLevel":200,"maxItemLevel":204,"upgradeCostTypesForSeason":[],
+    "upgradeLevelInfos":[
+        {"upgradeLevel":1,"displayQuality":4,"itemLevelIncrement":0,"levelStats":[],"currencyCostsToUpgrade":[],"itemCostsToUpgrade":[]},
+        {"upgradeLevel":2,"displayQuality":4,"itemLevelIncrement":4,"levelStats":[],"currencyCostsToUpgrade":[],"itemCostsToUpgrade":[]}
+    ]}}]==])
+C_ItemUpgrade.SetItemUpgradeFromLocation(ItemLocation:CreateFromBagAndSlot(0,2))
+assert(not f.ItemInfo.MissingItemText:IsShown() and f.ItemInfo.Dropdown:IsShown(), 'supplied selection replaces instruction')
+assert(f.ItemInfo.ItemName:GetText():find('Supplied upgrade item',1,true))
+C_ItemUpgrade.ClearItemUpgrade()
+assert(f.ItemInfo.MissingItemText:IsShown() and not f.ItemInfo.Dropdown:IsShown())
 "#;
 
 prefork_full_ui_case! {

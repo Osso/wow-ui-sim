@@ -745,13 +745,7 @@ C_ItemInteraction.GetChargeInfo # not-yet
 C_ItemInteraction.GetItemConversionCurrencyCost # not-yet
 C_ItemInteraction.GetItemInteractionSpellId # not-yet
 C_ItemInteraction.PerformItemInteraction # not-yet
-C_ItemUpgrade.CloseItemUpgrade # not-yet
 C_ItemUpgrade.GetItemHyperlink # not-yet
-C_ItemUpgrade.GetItemUpgradeCurrentLevel # not-yet
-C_ItemUpgrade.GetItemUpgradeEffect # not-yet
-C_ItemUpgrade.GetItemUpgradeItemInfo # not-yet
-C_ItemUpgrade.GetItemUpgradePvpItemLevelDeltaValues # not-yet
-C_ItemUpgrade.GetNumItemUpgradeEffects # not-yet
 C_ItemUpgrade.IsItemBound # not-yet
 C_ItemUpgrade.SetItemUpgradeFromCursorItem # not-yet
 C_ItemUpgrade.UpgradeItem # not-yet
