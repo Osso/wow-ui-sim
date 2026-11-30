@@ -744,7 +744,6 @@ C_PhotoSharing.SetScreenshotPreviewTexture # not-yet
 C_PhotoSharing.TakePhoto # not-yet
 C_PhotoSharing.UploadPhotoToService # not-yet
 C_Ping.GetCooldownInfo # not-yet
-C_Ping.GetTextureKitForType # not-yet
 C_Ping.SendMacroPing # not-yet: temporary Lua workaround
 C_Ping.TogglePingListener # not-yet
 C_PingSecure.ClearHitTestPingInfo # intentionally-unsupported: SecureOnly, native secure environment only

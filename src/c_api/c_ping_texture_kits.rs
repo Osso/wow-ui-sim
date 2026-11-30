@@ -19,7 +19,7 @@ use rilua::{LuaResult, Val, runtime_error};
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 use std::collections::HashMap;
 
-#[cfg(feature = "retail-12-0-0")]
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 const INVALID_PING_TYPE: &str =
     "C_Ping.GetTextureKitForType: ping type must be a finite i32 integer";
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -48,7 +48,7 @@ pub struct PingDefaultOption {
     pub ui_texture_kit_id: String,
 }
 
-#[cfg(feature = "retail-12-0-0")]
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_Ping")?;
     table_set_rust_fn_static(state, namespace, "GetTextureKitForType", query_texture_kit)
@@ -56,6 +56,9 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_default_options(state: &mut LuaState) -> LuaResult<()> {
+    // Forever 70707 PingManagerDocumentation.lua:29-41 declares the same query.
+    #[cfg(feature = "client-wowforever")]
+    register(state)?;
     let namespace = super::ensure_namespace(state, "C_Ping")?;
     table_set_rust_fn_static(
         state,
@@ -160,7 +163,7 @@ fn invalid_option_field(key: &str) -> rilua::LuaError {
     runtime_error(format!("A_Admin.SetDefaultPingOptions: invalid {key}"))
 }
 
-#[cfg(feature = "retail-12-0-0")]
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 fn read_ping_type(value: Val) -> LuaResult<i32> {
     let Val::Num(number) = value else {
         return Err(runtime_error(INVALID_PING_TYPE));
@@ -173,7 +176,7 @@ fn read_ping_type(value: Val) -> LuaResult<i32> {
     Ok(number as i32)
 }
 
-#[cfg(feature = "retail-12-0-0")]
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 fn query_texture_kit(state: &mut LuaState) -> LuaResult<u32> {
     // AllowedWhenUntainted: authenticate before validation or any map lookup.
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
