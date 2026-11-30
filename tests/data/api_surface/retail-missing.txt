@@ -431,7 +431,6 @@ C_Garrison.GetFollowerAbilities # not-yet
 C_Garrison.GetFollowerAbilityAtIndex # not-yet
 C_Garrison.GetFollowerAbilityAtIndexByID # not-yet
 C_Garrison.GetFollowerAbilityCounterMechanicInfo # not-yet
-C_Garrison.GetFollowerAbilityCountersForMechanicTypes # not-yet
 C_Garrison.GetFollowerAbilityDescription # not-yet
 C_Garrison.GetFollowerAbilityIcon # not-yet
 C_Garrison.GetFollowerAbilityInfo # not-yet
@@ -503,7 +502,6 @@ C_Garrison.GetMissionUncounteredMechanics # not-yet
 C_Garrison.GetNumActiveFollowers # not-yet
 C_Garrison.GetNumFollowerActivationsRemaining # not-yet
 C_Garrison.GetNumFollowerDailyActivations # not-yet
-C_Garrison.GetNumFollowers # not-yet
 C_Garrison.GetNumFollowersForMechanic # not-yet
 C_Garrison.GetNumFollowersOnMission # not-yet
 C_Garrison.GetNumPendingShipments # not-yet
@@ -536,7 +534,6 @@ C_Garrison.IsAboveFollowerSoftCap # not-yet
 C_Garrison.IsEnvironmentCountered # not-yet
 C_Garrison.IsFollowerCollected # not-yet
 C_Garrison.IsFollowerOnCompletedMission # not-yet
-C_Garrison.IsInvasionAvailable # not-yet
 C_Garrison.IsMechanicFullyCountered # not-yet
 C_Garrison.IsOnGarrisonMap # not-yet
 C_Garrison.IsOnShipmentQuestForNPC # not-yet
