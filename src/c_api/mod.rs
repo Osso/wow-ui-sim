@@ -517,6 +517,7 @@ mod c_voice_chat_volume;
 pub mod chat_expressions;
 #[cfg(feature = "retail-12-0-5")]
 pub(crate) mod class_talent_commands;
+pub(crate) mod class_talent_configs;
 mod club_inputs;
 mod club_members;
 pub mod club_model;

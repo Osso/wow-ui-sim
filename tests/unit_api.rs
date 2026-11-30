@@ -776,8 +776,8 @@ fn test_unit_in_party() {
 #[test]
 fn test_unit_in_raid() {
     let env = env();
-    let in_raid: bool = env.eval("return UnitInRaid('player')").unwrap();
-    assert!(!in_raid);
+    let absent: bool = env.eval("return UnitInRaid('player') == nil").unwrap();
+    assert!(absent);
 }
 
 #[test]

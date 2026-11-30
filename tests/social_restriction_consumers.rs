@@ -514,3 +514,21 @@ fn original_chat_config_reads_supplied_reception() {
         assert(not say.disabled())
     "#).unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_chat_config_guild_discord_label_survives_reception_changes() {
+    let env = load_full_game_ui();
+    env.exec(r#"
+        ShowUIPanel(ChatConfigFrame)
+        local discord = ChatConfigChatSettingsLeftCheckbox6Check
+        local officer = ChatConfigChatSettingsLeftCheckbox5Check
+        for _, canReceive in ipairs({true, false}) do
+            A_Admin.SetCanReceiveChat(canReceive)
+            ChatConfigChatSettings_UpdateCheckboxes()
+            assert(ChatConfigChatSettingsLeftCheckbox6CheckText:GetText() == 'Guild Discord Chat')
+            assert(ChatConfigChatSettingsLeftCheckbox5CheckText:GetText() == OFFICER_CHAT)
+            assert(discord:IsEnabled() == canReceive and officer:IsEnabled() == canReceive)
+        end
+    "#).unwrap();
+}

@@ -75,36 +75,36 @@ fn unit_vitals_do_not_expose_targeting_only_seed() {
         .unwrap();
 }
 
+const ACTIVE_PARTY_VITALS: &str = r#"
+    A_Admin.SetPlayerHealth(710, 1000)
+    A_Admin.SetPartySize(1)
+    A_Admin.SetPartyMember(1, "Member", 1, 60)
+    A_Admin.SetPartyMemberHealth(1, 123, 456)
+    assert(UnitExists("party1"), "party exists")
+    assert(UnitHealth("party1") == 123, "party health")
+    assert(UnitHealthMax("party1") == 456, "party health max")
+    assert(UnitPower("party1") == 80000, "party power")
+    assert(UnitPowerMax("party1") == 80000, "party power max")
+    assert(not UnitExists("raid1"), "raid token absent in party")
+    assert(UnitHealth("raid1") == 0, "raid token has no health in party")
+    assert(UnitPowerMax("raid1") == 0, "raid token has no power max in party")
+    A_Admin.SetPartySize(6)
+    assert(UnitExists("raid1") and UnitExists("raid2"), "raid exists")
+    assert(UnitHealth("raid1") == 710, "raid player health")
+    assert(UnitPowerMax("raid1") == UnitPowerMax("player"), "raid player power max")
+    assert(UnitHealth("raid2") == 123, "raid peer health")
+    assert(UnitPowerMax("raid2") == 80000, "raid peer power max")
+    A_Admin.SetPartySize(0)
+    assert(not UnitExists("party1"), "party absent")
+    assert(not UnitExists("raid1") and not UnitExists("raid2"), "raid absent")
+    assert(UnitHealth("party1") == 0, "party absent health")
+    assert(UnitHealth("raid1") == 0 and UnitHealth("raid2") == 0, "raid absent health")
+    assert(UnitPowerMax("party1") == 0, "party absent power max")
+"#;
+
 #[test]
 fn unit_vitals_only_use_active_party_members() {
-    env()
-        .eval::<()>(
-            r#"
-            A_Admin.SetPlayerHealth(710, 1000)
-            A_Admin.SetPartySize(1)
-            A_Admin.SetPartyMember(1, "Member", 1, 60)
-            A_Admin.SetPartyMemberHealth(1, 123, 456)
-            assert(UnitExists("party1"), "party exists")
-            assert(UnitHealth("party1") == 123, "party health")
-            assert(UnitHealthMax("party1") == 456, "party health max")
-            assert(UnitPower("party1") == 80000, "party power")
-            assert(UnitPowerMax("party1") == 80000, "party power max")
-            assert(not UnitExists("raid1"), "raid token absent in party")
-            assert(UnitHealth("raid1") == 0, "raid token has no health in party")
-            assert(UnitPowerMax("raid1") == 0, "raid token has no power max in party")
-            A_Admin.SetPartySize(6)
-            assert(UnitExists("raid1"), "raid exists")
-            assert(UnitHealth("raid1") == 123, "raid health")
-            assert(UnitPowerMax("raid1") == 80000, "raid power max")
-            A_Admin.SetPartySize(0)
-            assert(not UnitExists("party1"), "party absent")
-            assert(not UnitExists("raid1"), "raid absent")
-            assert(UnitHealth("party1") == 0, "party absent health")
-            assert(UnitHealth("raid1") == 0, "raid absent health")
-            assert(UnitPowerMax("party1") == 0, "party absent power max")
-            "#,
-        )
-        .unwrap();
+    env().eval::<()>(ACTIVE_PARTY_VITALS).unwrap();
 }
 
 // ============================================================================

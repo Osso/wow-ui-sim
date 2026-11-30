@@ -1,4 +1,4 @@
-//! INFERRED non-rendered actor preview state. Forever 70707
+//! INFERRED non-rendered actor preview state. Retail and Forever
 //! FrameAPIModelSceneFrameActorDocumentation.lua:87–116,272–289,325–343,377.
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_table, frame_id_from_stack,

@@ -92,6 +92,16 @@ fn register_c_class_talents_config_fns(
     for &(name, func) in CLASS_TALENTS_CONFIG_METHODS {
         table_set_rust_fn_static(state, table_ref, name, func)?;
     }
+    // Retail/Forever ClassTalentsDocumentation.lua:23–30.
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        table_set_rust_fn_static(
+            state,
+            table_ref,
+            "CanCreateNewConfig",
+            crate::c_api::class_talent_configs::can_create_new_config,
+        )?;
+    }
     Ok(())
 }
 

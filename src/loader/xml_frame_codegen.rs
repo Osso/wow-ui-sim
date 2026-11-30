@@ -55,35 +55,19 @@ fn build_create_frame_code(
     frame: &crate::xml::FrameXml,
     parent_ref_expr: &str,
 ) -> String {
+    if is_engine_root_frame(name) {
+        return format!("\n        local frame = {}\n        ", lua_global_ref(name));
+    }
     let inherits_arg = if inherits.is_empty() {
         "nil".to_string()
     } else {
         format!("\"{}\"", inherits)
     };
-    // Engine-root frames are pre-created without a parent. Their XML definitions
-    // configure those existing objects even when the parent attribute is omitted.
-    if is_engine_root_frame(name) {
-        let root_ref = lua_global_ref(name);
-        return format!(
-            r#"
-        local frame = {root_ref}
-        "#,
-        );
-    }
-    let keep_implicit_parent = frame.set_all_points == Some(true) || frame.toplevel == Some(true);
-    let parent_arg = match parent {
-        Some(_) => format!("{parent_ref_expr} or UIParent"),
-        // Lua CreateFrame defaults nil parent to UIParent, so pass UIParent
-        // here and orphan the frame with SetParent(nil) afterwards.
-        None => "UIParent".to_string(),
-    };
-    let orphan_code = if parent.is_none() && !keep_implicit_parent {
-        // Parentless XML frames are orphans unless their root-layout attributes
-        // require the implicit UIParent used during creation.
-        "\n        frame:SetParent(nil)"
-    } else {
-        ""
-    };
+    let parent_arg = parent.map_or_else(
+        || "UIParent".to_owned(),
+        |_| format!("{parent_ref_expr} or UIParent"),
+    );
+    let orphan_code = orphan_parentless_xml(parent, frame, inherits);
     let template_initializer_arg = build_key_values_initializer(frame)
         .map(|initializer| format!(", nil, {initializer}"))
         .unwrap_or_default();
@@ -92,6 +76,25 @@ fn build_create_frame_code(
         local frame = CreateFrame("{widget_type}", "{name}", {parent_arg}, {inherits_arg}{template_initializer_arg}){orphan_code}
         "#,
     )
+}
+
+fn orphan_parentless_xml(
+    parent: Option<&str>,
+    frame: &crate::xml::FrameXml,
+    inherits: &str,
+) -> &'static str {
+    // INFERRED R88h118: the parentless top-level scale template is designed
+    // to match UIParent's scale without inheriting its visibility.
+    let independent_root = inherits
+        .split(',')
+        .any(|name| name.trim() == "TopLevelParentScaleFrameTemplate");
+    let keep_implicit_parent =
+        !independent_root && (frame.set_all_points == Some(true) || frame.toplevel == Some(true));
+    if parent.is_none() && !keep_implicit_parent {
+        "\n        frame:SetParent(nil)"
+    } else {
+        ""
+    }
 }
 
 fn is_engine_root_frame(name: &str) -> bool {

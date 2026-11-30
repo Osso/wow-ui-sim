@@ -67,86 +67,91 @@ mod retail {
         );
     }
 
-    #[test]
-    fn unit_has_power_type_target_and_group_use_present_primary_only() {
-        let env = env();
-        {
-            let mut sim = env.state().borrow_mut();
-            sim.current_target = Some(TargetInfo {
-                unit_id: "target".into(),
-                name: "Empty Rage Target".into(),
-                class_index: 1,
-                level: 60,
-                health: 100,
-                health_max: 100,
-                power: 0,
-                power_max: 0,
-                power_type: 1,
-                power_type_name: "RAGE".into(),
-                is_player: false,
-                is_enemy: true,
-                guid: "Creature-0-0-0-0-123-1".into(),
-                classification: "normal".into(),
-                creature_type: "Humanoid".into(),
-                reaction: 1,
-                has_vehicle_ui: false,
-                interaction: Default::default(),
-            });
-            sim.party_group_active = true;
-            sim.party_members = vec![PartyMember {
-                map_position: None,
-                faction_group: None,
-                #[cfg(feature = "client-retail")]
-                pvp: None,
-                name: "Empty Focus Member".into(),
-                name_cached: true,
-                connected: true,
-                class_index: 3,
-                level: 60,
-                health: 100,
-                health_max: 100,
-                power: 0,
-                power_max: 0,
-                power_type: 2,
-                power_type_name: "FOCUS".into(),
-                is_leader: false,
-                dead_since: None,
-                buffs: vec![],
-                debuffs: vec![],
-            }];
-            sim.player
-                .secondary_powers
-                .insert(9, SecondaryPowerState { current: 0, max: 5 });
+    fn rage_target() -> TargetInfo {
+        TargetInfo {
+            unit_id: "target".into(),
+            name: "Empty Rage Target".into(),
+            class_index: 1,
+            level: 60,
+            health: 100,
+            health_max: 100,
+            power: 0,
+            power_max: 0,
+            power_type: 1,
+            power_type_name: "RAGE".into(),
+            is_player: false,
+            is_enemy: true,
+            guid: "Creature-0-0-0-0-123-1".into(),
+            classification: "normal".into(),
+            creature_type: "Humanoid".into(),
+            reaction: 1,
+            has_vehicle_ui: false,
+            interaction: Default::default(),
         }
-        env.eval::<()>(
-            r#"
+    }
+
+    fn focus_member() -> PartyMember {
+        PartyMember {
+            map_position: None,
+            faction_group: None,
+            #[cfg(feature = "client-retail")]
+            pvp: None,
+            name: "Empty Focus Member".into(),
+            name_cached: true,
+            connected: true,
+            class_index: 3,
+            level: 60,
+            health: 100,
+            health_max: 100,
+            power: 0,
+            power_max: 0,
+            power_type: 2,
+            power_type_name: "FOCUS".into(),
+            is_leader: false,
+            dead_since: None,
+            buffs: vec![],
+            debuffs: vec![],
+        }
+    }
+
+    const PRESENT_VITALS: &str = r#"
             assert(UnitHasPowerType("target", 1))
             assert(not UnitHasPowerType("target", 9))
             assert(UnitHasPowerType("party1", 2))
             assert(not UnitHasPowerType("raid1", 2))
             A_Admin.SetPartySize(6)
-            for _, unit in ipairs({"party1", "raid1"}) do
+            assert(UnitHasPowerType("raid1", 9) == UnitHasPowerType("player", 9))
+            assert(UnitHasPowerType("raid1", 2) == UnitHasPowerType("player", 2))
+            for _, unit in ipairs({"party1", "raid2"}) do
                 assert(UnitHasPowerType(unit, 2), unit .. " primary")
                 assert(not UnitHasPowerType(unit, 9), unit .. " no secondary")
             end
-            "#,
-        )
-        .unwrap();
-        {
-            let mut sim = env.state().borrow_mut();
-            sim.current_target = None;
-            sim.party_group_active = false;
-        }
-        env.eval::<()>(
-            r#"
+            "#;
+    const ABSENT_VITALS: &str = r#"
             for _, unit in ipairs({"target", "focus", "party1", "raid1", "party2", "unknown", ""}) do
                 for _, power in ipairs({0, 1, 2, 9}) do
                     assert(UnitHasPowerType(unit, power) == false, unit .. " absent")
                 end
             end
-            "#,
-        )
-        .unwrap();
+            "#;
+
+    #[test]
+    fn unit_has_power_type_target_and_group_use_present_primary_only() {
+        let env = env();
+        {
+            let mut sim = env.state().borrow_mut();
+            sim.current_target = Some(rage_target());
+            sim.party_group_active = true;
+            sim.party_members = vec![focus_member()];
+            sim.player.secondary_powers.insert(9, SecondaryPowerState { current: 0, max: 5 });
+        }
+        env.eval::<()>(PRESENT_VITALS).unwrap();
+        {
+            let mut sim = env.state().borrow_mut();
+            sim.current_target = None;
+            sim.party_group_active = false;
+        }
+        env.eval::<()>(ABSENT_VITALS).unwrap();
     }
 
     #[test]

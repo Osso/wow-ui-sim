@@ -48,7 +48,7 @@ fn selected_numeric_slot(state: &mut LuaState, number: f64, bank: Val) -> LuaRes
     };
     // The existing adapter has only a contiguous player spell bank, no
     // ordered pet bank. Do not reinterpret the unordered pet spell set.
-    let valid_player_slot = slot >= 1 && spellbook_data::get_spell_at_slot(slot).is_some();
+    let valid_player_slot = slot >= 1 && spellbook_data::player_slot(state, slot).is_some();
     if pet_bank || !valid_player_slot {
         return Ok(0);
     }

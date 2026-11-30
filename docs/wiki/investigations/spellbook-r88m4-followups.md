@@ -69,3 +69,7 @@ All four original-consumer baseline selectors passed after the authentic UI-cach
 - [[consumer-selection-and-red-proof]] — selected ownership and independent RED requirements.
 - [[mainline-spellbook-lifecycle]] — real spellbook load/open lifecycle.
 - [[lua-api]] — namespace and shared cooldown output architecture.
+
+## Retail class selection (audit 5)
+
+VERIFIED (simulator source and RED consumer): `spellbook_data.rs` previously supplied a single Protection Paladin array. A Mage selection therefore retained Paladin spellbook slots even when `UnitClass` was Mage. The corrected Retail readers use a single class-selected catalogue for skill lines, slots, membership and associated spellbook lookups. The data generator uses exact 12.1.5.70783 exports; the membership, hidden-attribute interpretation, ordering, and class-change notification remain INFERRED. The [catalogue contract](../../specs/spellbook-catalog-projections.md) records provenance, acquisition gaps, and the preserved Paladin fixture.
