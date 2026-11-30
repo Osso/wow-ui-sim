@@ -21,7 +21,9 @@ prefork_full_ui_case! {
 fn transmog_custom_set_button_reads_scene_290_preview(env: &WowLuaEnv) {
     env.exec("A_Admin.AddTransmogAppearance(99123, 1, 221125)").unwrap();
     env.state().borrow_mut().transmog_collectable_sources.insert(99123, true);
+    crate::common::panel_fixtures::clear_recorded_lua_errors(env);
     env.exec(TRANSMOG_PREVIEW).unwrap();
+    assert!(env.state().borrow().lua_errors.is_empty(), "{:?}", env.state().borrow().lua_errors);
 }
 }
 
@@ -31,15 +33,15 @@ const TRANSMOG_PREVIEW: &str = r#"
     assert(TransmogFrame:IsVisible())
     local actor = assert(TransmogFrame.CharacterPreview.ModelScene:GetPlayerActor(), 'scene 290 player actor')
     local wardrobe = TransmogFrame.WardrobeCollection
-    wardrobe:SetTab(wardrobe.customSetsTabID)
+    wardrobe:SetTab(assert(wardrobe.custmSetsTabID))
     local pane = wardrobe.TabContent.CustomSetsFrame
-    assert(pane:IsVisible())
+    assert(pane:IsVisible(), "selected custom sets pane")
     actor:UndressSlot(INVSLOT_HEAD)
     pane:RefreshNewCustomSetButton()
-    assert(not pane.NewCustomSetButton:IsEnabled())
+    assert(not pane.NewCustomSetButton:IsEnabled(), "empty appearance list disables creation")
     actor:SetItemTransmogInfo(ItemUtil.CreateItemTransmogInfo(99123,0,0), INVSLOT_HEAD)
     pane:RefreshNewCustomSetButton()
-    assert(pane.NewCustomSetButton:IsEnabled())
+    assert(pane.NewCustomSetButton:IsEnabled(), "collectable appearance enables creation")
 "#;
 
 const LOADOUT_MENU: &str = r#"
@@ -96,8 +98,13 @@ fn compact_raid_container_lays_out_converted_roster(env: &WowLuaEnv) {
 const CLASS_SPELLBOOK: &str = r#"
     function AuditClassSpellbook(classID, expected, excluded)
         A_Admin.SetPlayerClass(classID)
-        PlayerSpellsUtil.ToggleSpellBookFrame()
+        if not PlayerSpellsFrame or not PlayerSpellsFrame.SpellBookFrame:IsVisible() then
+            PlayerSpellsUtil.ToggleSpellBookFrame()
+        end
         local frame = PlayerSpellsFrame.SpellBookFrame.PagedSpellsFrame
+        while frame.PagingControls.PrevPageButton:IsEnabled() do
+            frame.PagingControls.PrevPageButton:Click()
+        end
         local seen = {}
         repeat
             for _, item in frame:EnumerateFrames() do
@@ -109,7 +116,6 @@ const CLASS_SPELLBOOK: &str = r#"
         until false
         assert(seen[expected], 'missing selected-class spell '..expected)
         assert(not seen[excluded], 'other-class spell leaked '..excluded)
-        PlayerSpellsUtil.ToggleSpellBookFrame()
     end
 "#;
 

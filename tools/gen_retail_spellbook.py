@@ -11,6 +11,17 @@ def rows(path):
         return list(csv.DictReader(source))
 
 
+# Historical public spell attribute definitions use bit 6 for Passive and
+# bit 7 for DoNotDisplay. Their application to Retail 70783 is INFERRED.
+PASSIVE = 0x40
+DO_NOT_DISPLAY = 0x80
+
+
+def displayable_spell(spell_id, names, attributes):
+    return (spell_id in names and spell_id in attributes
+            and not int(attributes[spell_id]['Attributes_0']) & DO_NOT_DISPLAY)
+
+
 def class_spells(ability, line, class_id, names, attributes):
     # INFERRED: automatic acquisition, class mask, and non-hidden rows are
     # a baseline skill-line projection, not a native learned-spell snapshot.
@@ -18,12 +29,12 @@ def class_spells(ability, line, class_id, names, attributes):
                    if row['SkillLine'] == line['ID'] and row['AcquireMethod'] == '2'
                    and int(row['ClassMask']) & (1 << (class_id - 1))
                    and not (int(row['Flags']) & 1)
-                   and row['Spell'] in names and row['Spell'] in attributes})
+                   and displayable_spell(row['Spell'], names, attributes)})
 
 
 def spell_list(ids, attributes):
     # INFERRED: Attributes_0 bit 6 is the passive attribute.
-    return ', '.join(f"{'passive' if int(attributes[str(id)]['Attributes_0']) & 64 else 'spell'}({id})" for id in ids)
+    return ', '.join(f"{'passive' if int(attributes[str(id)]['Attributes_0']) & PASSIVE else 'spell'}({id})" for id in ids)
 
 
 def line(name, icon, spec_id, off_spec, spells):
@@ -36,7 +47,7 @@ def specialization_spells(rows, spec, names, attributes):
     selected = sorted((row for row in rows if row['SpecID'] == spec['ID']),
                       key=lambda row: (int(row['DisplayOrder']), int(row['ID'])))
     return list(dict.fromkeys(int(row['SpellID']) for row in selected
-                              if row['SpellID'] in names and row['SpellID'] in attributes))
+                              if displayable_spell(row['SpellID'], names, attributes)))
 
 
 def append_class(output, arms, class_row, skills, abilities, specs, spec_spells, names, attributes):
