@@ -99,12 +99,60 @@ fn communities_guild_perks_panel_uses_supplied_spell_rows() {
     let env = load_communities();
     open_guild_perks(&env);
     let rows = guild_perk_rows(&env);
-    assert!(rows.0, "perks panel should show when two perks are supplied");
+    assert!(
+        rows.0,
+        "perks panel should show when two perks are supplied"
+    );
     assert_eq!(rows.1, 2, "two supplied perks should produce two rows");
     assert!(!rows.2.is_empty(), "first perk row should have a name");
     assert_ne!(rows.2, rows.3, "perk rows should have distinct names");
     clear_guild_perks_and_reopen(&env);
-    assert!(!guild_perks_panel_is_visible(&env), "zero perks should hide panel");
+    assert!(
+        !guild_perks_panel_is_visible(&env),
+        "zero perks should hide panel"
+    );
+}
+
+#[cfg(feature = "client-retail")]
+fn supply_roster_member(env: &WowLuaEnv, name: &str, level: i32, class: i32, zone: &str) {
+    use wow_ui_sim::c_api::{c_club, club_model::Member};
+    let mut member = Member::new(&format!("snapshot:{name}"), name, 4, false);
+    member.level = Some(level);
+    member.class_id = Some(class);
+    member.zone = Some(zone.to_owned());
+    member.note = format!("Note for {name}");
+    member.guild_rank = Some(2);
+    c_club::receive_member(env, "guild-0", member).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const ROSTER_DISPLAY: &str = r#"
+    ToggleGuildFrame(); CommunitiesFrame.RosterTab:Click()
+    local rows = {}
+    CommunitiesFrame.MemberList.ScrollBox:ForEachFrame(function(row)
+        local name = row.NameFrame.Name:GetText()
+        rows[name] = row
+    end)
+    for _, expected in ipairs({{'ColumnAlpha', 42, 'Stormwind'}, {'ColumnBeta', 67, 'Dalaran'}}) do
+        local row = assert(rows[expected[1]], 'missing member '..expected[1])
+        assert(row.Level:IsShown() and tonumber(row.Level:GetText()) == expected[2],
+            'wrong level for '..expected[1])
+        assert(row.Class:IsShown(), 'missing class icon for '..expected[1])
+        assert(row.NameFrame:GetLeft() > row.Class:GetRight(), 'name overlaps the level/class columns')
+        assert(row.Zone:GetText() == expected[3], 'wrong zone for '..expected[1])
+        assert(row.Note:GetText() == 'Note for '..expected[1], 'wrong member note')
+        assert(row.Rank:GetText() ~= '', 'missing rank for '..expected[1])
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_guild_roster_uses_member_snapshot_columns() {
+    let env = load_communities();
+    supply_roster_member(&env, "ColumnAlpha", 42, 1, "Stormwind");
+    supply_roster_member(&env, "ColumnBeta", 67, 8, "Dalaran");
+    env.exec(ROSTER_DISPLAY)
+        .expect("original guild roster columns");
 }
 
 #[test]
