@@ -731,3 +731,27 @@ fn bulletin_board_request_displays_supplied_roster() {
     let env = retail_visible_ui_env(true);
     env.exec(BULLETIN_REPLY).unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn runeforge_modes_initialize_currency_and_missing_items() {
+    let env = retail_visible_ui_env(true);
+    env.exec(r#"
+        for _,c in ipairs({{false,'{"currencies":[2032]}',1,RUNEFORGE_LEGENDARY_ERROR_NO_BASE_ITEM_AVAILABLE},
+            {true,'{"currencies":[2032,2245]}',2,RUNEFORGE_LEGENDARY_ERROR_NO_LEGENDARY_AVAILABLE}}) do
+            A_Admin.SetRuneforgeAvailability(c[2])
+            A_Admin.FireEvent('RUNEFORGE_LEGENDARY_CRAFTING_OPENED',c[1])
+            local f=RuneforgeFrame
+            local b=f.CreateFrame.CraftItemButton
+            assert(f:IsVisible() and not b:IsEnabled())
+            assert(b.errorString==c[4])
+            local count=0
+            for row in f.CurrencyDisplay.currencyFramePool:EnumerateActive() do
+                assert(row:IsVisible())
+                count=count+1
+            end
+            assert(count==c[3])
+            HideUIPanel(f)
+        end
+    "#).unwrap();
+}

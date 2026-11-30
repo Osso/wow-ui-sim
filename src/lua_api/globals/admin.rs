@@ -313,6 +313,7 @@ fn register_admin_world_collections(mut builder: TableBuilder) -> LuaResult<Tabl
     #[cfg(feature = "client-retail")]
     let builder = crate::c_api::c_obliterum::register_admin(builder)?;
     let builder = crate::c_api::c_chromie_time::register_admin(builder)?;
+    let builder = crate::c_api::c_legendary_crafting::register_admin(builder)?;
     let builder = crate::c_api::c_contribution_collector::register_admin(builder)?;
     let builder = register_admin_garrison_services(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

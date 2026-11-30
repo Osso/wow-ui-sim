@@ -807,17 +807,12 @@ C_LegendaryCrafting.GetRuneforgeItemPreviewInfo # not-yet
 C_LegendaryCrafting.GetRuneforgeLegendaryComponentInfo # not-yet
 C_LegendaryCrafting.GetRuneforgeLegendaryCost # not-yet
 C_LegendaryCrafting.GetRuneforgeLegendaryCraftSpellID # not-yet
-C_LegendaryCrafting.GetRuneforgeLegendaryCurrencies # not-yet
 C_LegendaryCrafting.GetRuneforgeLegendaryUpgradeCost # not-yet
 C_LegendaryCrafting.GetRuneforgeModifierInfo # not-yet
-C_LegendaryCrafting.GetRuneforgeModifiers # not-yet
 C_LegendaryCrafting.GetRuneforgePowerInfo # not-yet
 C_LegendaryCrafting.GetRuneforgePowerSlots # not-yet
 C_LegendaryCrafting.GetRuneforgePowers # not-yet
-C_LegendaryCrafting.IsRuneforgeLegendary # not-yet
-C_LegendaryCrafting.IsRuneforgeLegendaryMaxLevel # not-yet
 C_LegendaryCrafting.IsUpgradeItemValidForRuneforgeLegendary # not-yet
-C_LegendaryCrafting.IsValidRuneforgeBaseItem # not-yet
 C_LegendaryCrafting.MakeRuneforgeCraftDescription # not-yet
 C_LegendaryCrafting.UpgradeRuneforgeLegendary # not-yet
 C_LevelSquish.ConvertFollowerLevel # not-yet

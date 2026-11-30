@@ -1313,6 +1313,7 @@ pub struct SimState {
     pub equipment_manager: EquipmentManagerState,
     pub maps: HashMap<i32, MapData>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub runeforge_availability: crate::c_api::c_legendary_crafting::RuneforgeAvailability,
     pub pending_obliterate_item: Option<(u32, String)>,
     pub chromie_campaigns: Vec<crate::c_api::c_chromie_time::ChromieCampaign>,
     pub contribution_collectors: crate::c_api::c_contribution_collector::ContributionCollectorState,

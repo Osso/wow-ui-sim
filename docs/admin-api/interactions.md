@@ -72,3 +72,7 @@ prior all-available model; the strict/soft native default is unknown (R-ag10-19)
 ### A_Admin.SetPendingObliterateItem(itemID, itemLink)
 
 Supplies the observed Retail Obliterum Forge pending item and notifies its original UI. Pass nil to clear. The ID and link are supplied, not derived from an inferred eligibility rule. Cursor transfer and destruction are not modeled (R88h129, native behavior UNKNOWN).
+
+### A_Admin.SetRuneforgeAvailability(json)
+
+Supplies Retail Runeforge currency IDs, modifier item IDs, and item classification. The JSON has optional arrays `currencies`, `modifierItems`, `baseItems`, `legendaryItems`, and `maxLevelItems`. No unsupplied item is classified as eligible. Native eligibility/cost and crafting are UNKNOWN (R88h129).
