@@ -1,5 +1,8 @@
 //! The original PRD uses Edit Mode heights and draws the live resource fractions.
-#![cfg(all(feature = "gui", any(feature = "client-retail", feature = "client-wowforever")))]
+#![cfg(all(
+    feature = "gui",
+    any(feature = "client-retail", feature = "client-wowforever")
+))]
 
 use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -60,17 +63,34 @@ fn assert_rendered_fill(env: &WowLuaEnv, expected: [f32; 4], bar: &str) {
         &buckets,
     ));
     let rendered = batch.texture_requests.iter().any(|request| {
-        if !request.path.to_ascii_lowercase().contains("uicooldownmanager") {
+        if !request
+            .path
+            .to_ascii_lowercase()
+            .contains("uicooldownmanager")
+        {
             return false;
         }
         let start = request.vertex_start as usize;
         let end = start + request.vertex_count as usize;
         let vertices = &batch.vertices[start..end];
-        let bounds = vertices.iter().fold([f32::INFINITY, f32::INFINITY, f32::NEG_INFINITY, f32::NEG_INFINITY], |b, v| {
-            [b[0].min(v.position[0]), b[1].min(v.position[1]), b[2].max(v.position[0]), b[3].max(v.position[1])]
-        });
+        let bounds = vertex_bounds(vertices.iter().map(|v| v.position));
         vertices.iter().any(|v| v.color[3] > 0.0)
-            && bounds.iter().zip(expected).all(|(a, b)| (a - b).abs() < 1.0)
+            && bounds
+                .iter()
+                .zip(expected)
+                .all(|(a, b)| (a - b).abs() < 1.0)
     });
     assert!(rendered, "{bar} original fill quad at {expected:?}");
+}
+
+fn vertex_bounds(positions: impl Iterator<Item = [f32; 2]>) -> [f32; 4] {
+    positions.fold(
+        [
+            f32::INFINITY,
+            f32::INFINITY,
+            f32::NEG_INFINITY,
+            f32::NEG_INFINITY,
+        ],
+        |b, [x, y]| [b[0].min(x), b[1].min(y), b[2].max(x), b[3].max(y)],
+    )
 }
