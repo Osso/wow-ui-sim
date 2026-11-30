@@ -148,17 +148,19 @@ C_Map.GetMapWorldSize = function(mapID)
   return layerWidth, layerHeight
 end
 
-C_Map.MapHasArt = function(mapID)
-  if mapID == nil then
-    return false
-  end
-  if C_Map.GetMapArtID ~= nil then
-    local artID = C_Map.GetMapArtID(mapID)
-    if artID ~= nil then
-      return artID ~= 0
+if not modeledMapArt then
+  C_Map.MapHasArt = function(mapID)
+    if mapID == nil then
+      return false
     end
+    if C_Map.GetMapArtID ~= nil then
+      local artID = C_Map.GetMapArtID(mapID)
+      if artID ~= nil then
+        return artID ~= 0
+      end
+    end
+    return true
   end
-  return true
 end
 
 if MapUtil == nil then
@@ -342,7 +344,8 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     let retain_fallback =
         crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail;
     lua.exec(&format!(
-        "local retainUiMapPointFallback = {retain_fallback}\n{MAP_RUNTIME_STATE_LUA}"
+        "local retainUiMapPointFallback = {retain_fallback}\nlocal modeledMapArt = {}\n{MAP_RUNTIME_STATE_LUA}",
+        matches!(crate::client_profile::ACTIVE, crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::WowForever)
     ))?;
     Ok(())
 }

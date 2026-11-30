@@ -413,6 +413,8 @@ pub struct MapData {
     pub map_group_id: Option<i32>,
     /// INFERRED (R88cy pending): ordering index within its UI map group.
     pub map_group_relative_height_index: i32,
+    /// Supplied player minimum/maximum and pet minimum/maximum levels.
+    pub levels: Option<[u32; 4]>,
 }
 
 /// One entry in `MapData.child_rects`. The child whose rect contains a

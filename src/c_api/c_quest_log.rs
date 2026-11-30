@@ -26,6 +26,8 @@ use rilua::{LuaResult, Val};
 use std::time::Duration;
 
 pub mod actions;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod offer_classification;
 pub mod portrait;
 
 /// Map and categories highlighted by a quest. The default has no highlights.
@@ -174,6 +176,7 @@ pub(crate) fn register_info_queries(state: &mut LuaState) -> LuaResult<()> {
         table_set_rust_fn_static(state, namespace, "GetTitleForLogIndex", title_for_log_index)?;
         table_set_rust_fn_static(state, namespace, "IsQuestCalling", is_quest_calling)?;
         register_calling_availability(state)?;
+        offer_classification::register(state, namespace)?;
     }
     #[cfg(feature = "client-wowforever")]
     table_set_rust_fn_static(state, namespace, "GetQuestTimers", get_quest_timers)?;
@@ -230,7 +233,7 @@ fn is_quest_calling(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_calling_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder
+    offer_classification::register_admin(builder)?
         .set_function("SetQuestCalling", set_quest_calling)?
         .set_function("SetCallingsUnlocked", set_callings_unlocked)
 }

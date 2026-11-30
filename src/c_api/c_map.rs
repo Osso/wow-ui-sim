@@ -35,7 +35,7 @@
 //! - `C_Map.GetBestMapForUnit` and `C_Map.GetFallbackWorldMapID` read
 //!   the simulator quest-log selection on Retail and Forever, defaulting
 //!   to the initial player map. Native equivalence is not established.
-//! - `C_Map.MapHasArt(uiMapID)` — true for positive map ids.
+//! - `C_Map.MapHasArt(uiMapID)` — Retail/Forever art-record presence; legacy profiles retain their prior behavior.
 //! - `C_Map.OpenWorldMap(uiMapID?)` — dispatches the original world map open event.
 //! - `C_Map.RequestPreloadMap(uiMapID)` — queues map art + overlay textures.
 
@@ -67,6 +67,8 @@ use std::collections::HashSet;
 mod forever_position;
 #[cfg(feature = "client-wowforever")]
 pub use forever_position::PlayerWorldPosition;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+mod levels;
 mod quest_log_selection;
 mod user_waypoint;
 
@@ -144,6 +146,8 @@ const C_MAP_METHODS: &[(&str, RustLuaFn)] = &[
 pub(crate) fn register_c_map_surface(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_Map")?;
     register_c_map_methods(state, table_ref)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    levels::register(state, table_ref)?;
     quest_log_selection::register(state, table_ref)?;
     super::c_map_bounties::register(state)?;
     super::map_world_coordinates::register(state)
@@ -204,6 +208,7 @@ fn register_world_map_actions(state: &mut LuaState, table_ref: LuaTableRef) -> L
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    let builder = levels::register_admin(builder)?;
     let builder = builder.set_function("SetMapGroupMember", set_map_group_member)?;
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
         builder.set_function("SetAdventureMapMapID", set_adventure_map_id)
@@ -1313,7 +1318,19 @@ fn c_map_get_fallback_world_map_id(state: &mut LuaState) -> LuaResult<u32> {
 
 fn c_map_map_has_art(state: &mut LuaState) -> LuaResult<u32> {
     let ui_map_id = i32::from_stack(state, 1)?;
-    state.push(Val::Bool(ui_map_id > 0));
+    let has_art = if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        u32::try_from(ui_map_id)
+            .ok()
+            .and_then(crate::map_art::get_map_art)
+            .is_some_and(|record| record.art_id != 0)
+    } else {
+        ui_map_id > 0
+    };
+    state.push(Val::Bool(has_art));
     Ok(1)
 }
 

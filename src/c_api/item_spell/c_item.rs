@@ -469,6 +469,7 @@ fn register_c_item_shared_inventory_queries(
         table_ref,
         &[
             ("GetItemGem", super::item_gem::get_item_gem),
+            ("GetItemGemID", super::item_gem::get_item_gem_id),
             (
                 "IsEquippedItemType",
                 super::item_type::is_equipped_item_type,

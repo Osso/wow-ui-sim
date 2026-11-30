@@ -105,6 +105,85 @@ fn find_owned_socket(state: &LuaState, query: &str, socket: usize) -> LuaResult<
     Ok(Socket::default())
 }
 
+// INFERRED (R88h122): the socket ID is available without a loaded gem record.
+pub(super) fn get_item_gem_id(state: &mut LuaState) -> LuaResult<u32> {
+    let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
+    let index = u32::from_stack(state, 2)?;
+    if !(1..=3).contains(&index) {
+        return Ok(0);
+    }
+    let index = (index - 1) as usize;
+    let socket = query_socket(state, value, index)?;
+    if socket.id == 0 {
+        return Ok(0);
+    }
+    state.push(Val::Num(f64::from(socket.id)));
+    Ok(1)
+}
+
+fn query_socket(state: &LuaState, value: Val, index: usize) -> LuaResult<Socket> {
+    match value {
+        Val::Str(_) => {
+            let query =
+                val_to_string(state, value).ok_or_else(|| runtime_error("invalid item string"))?;
+            if query.contains("item:") {
+                Ok(parse_socket(&query, index))
+            } else if let Ok(id) = query.parse() {
+                find_owned_socket_id(state, id, index)
+            } else {
+                find_owned_socket(state, &query, index)
+            }
+        }
+        Val::Num(_) => {
+            let id = super::parse_item_id_key(state, value)
+                .ok_or_else(|| runtime_error("invalid item ID"))?;
+            find_owned_socket_id(state, id, index)
+        }
+        _ => Err(runtime_error("C_Item.GetItemGemID: expected itemInfo")),
+    }
+}
+
+fn find_owned_socket_id(state: &LuaState, id: u32, socket: usize) -> LuaResult<Socket> {
+    let sim = borrow_state(state)?;
+    let equipped = sim
+        .player
+        .equipped_items
+        .iter()
+        .filter(|(_, item)| item.item_id == id)
+        .min_by_key(|(slot, _)| *slot);
+    if let Some((_, item)) = equipped {
+        return Ok(Socket {
+            id: item.gem_ids[socket],
+            bonuses: Vec::new(),
+        });
+    }
+    let bag = sim
+        .bag_items
+        .iter()
+        .filter(|(_, item)| item.item_id == id)
+        .min_by_key(|(slot, _)| *slot);
+    Ok(bag
+        .and_then(|(_, item)| item.hyperlink.as_deref())
+        .map_or_else(Socket::default, |link| parse_socket(link, socket)))
+}
+
+#[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
+#[test]
+fn gem_ids_are_available_from_each_socket_even_before_item_data_loads() {
+    crate::lua_api::WowLuaEnv::new()
+        .unwrap()
+        .exec(
+            r#"
+        local link = 'item:211993:7:22459:23094:0:0:0:0:80:70:0:12:0'
+        assert(C_Item.GetItemGemID(link, 1) == 22459)
+        assert(C_Item.GetItemGemID(link, 2) == 23094)
+        assert(select('#', C_Item.GetItemGemID(link, 3)) == 0)
+        assert(C_Item.GetItemGemID('item:211993:0:999999', 1) == 999999)
+    "#,
+        )
+        .unwrap();
+}
+
 fn lookup_gem(id: u32) -> Option<(&'static str, u8)> {
     let gems = sim_data::gem_items::GEMS;
     if let Ok(index) = gems.binary_search_by_key(&id, |gem| gem.0) {

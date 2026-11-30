@@ -119,6 +119,9 @@ pub struct QuestLogState {
     pub current_campaign_chapters: HashMap<i32, i32>,
     pub campaign_failures: HashMap<i32, crate::c_api::c_campaign_info::CampaignFailureReason>,
     pub entries: Vec<QuestLogEntry>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) offer_classifications:
+        HashMap<i32, crate::c_api::c_quest_log::offer_classification::QuestOfferClassification>,
     /// Supplied catalog records for map tasks, including tasks outside the log.
     pub(crate) map_tasks: Option<Vec<QuestLogEntry>>,
     /// Supplied cache details independent of active log membership.
