@@ -206,6 +206,8 @@ pub mod c_chat_bubbles;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod c_chat_info;
 pub mod c_chromie_time;
+#[cfg(feature = "client-retail")]
+pub(crate) mod c_obliterum;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_class_trial;
 pub(crate) mod c_click_bindings;

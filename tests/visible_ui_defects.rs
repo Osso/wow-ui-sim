@@ -683,3 +683,23 @@ fn chromie_time_heading_uses_center_and_edge_constraints() {
         end
     "#).unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn obliterum_action_tracks_supplied_pending_item() {
+    let env = retail_visible_ui_env(true);
+    env.exec(r#"
+        A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.ObliterumForge)
+        local f=ObliterumForgeFrame
+        assert(f:IsVisible() and not f.ObliterateButton:IsEnabled())
+        for _, id in ipairs({6948, 117}) do
+            local _,link=C_Item.GetItemInfo(id)
+            assert(link)
+            A_Admin.SetPendingObliterateItem(id,link)
+            assert(f.ObliterateButton:IsEnabled())
+            assert(C_TradeSkillUI.GetPendingObliterateItemID()==id)
+            C_TradeSkillUI.ClearPendingObliterateItem()
+            assert(not f.ObliterateButton:IsEnabled())
+        end
+    "#).unwrap();
+}

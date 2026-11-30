@@ -68,3 +68,7 @@ Supplies four booleans for the player, in the order returned by
 permits an unavailable role when `soft` is true, without marking it recommended.
 Retail's role poll enforces availability. The unsupplied scenario preserves the
 prior all-available model; the strict/soft native default is unknown (R-ag10-19).
+
+### A_Admin.SetPendingObliterateItem(itemID, itemLink)
+
+Supplies the observed Retail Obliterum Forge pending item and notifies its original UI. Pass nil to clear. The ID and link are supplied, not derived from an inferred eligibility rule. Cursor transfer and destruction are not modeled (R88h129, native behavior UNKNOWN).
