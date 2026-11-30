@@ -1480,7 +1480,10 @@ pub struct SimState {
     pub self_resurrect_options: Vec<crate::c_api::c_death_info::SelfResurrectOption>,
     pub chat_bubbles: Vec<ChatBubble>,
     pub summon_request: SummonRequestState,
+    #[cfg(not(feature = "client-wowforever"))]
     pub player_map_position: (f64, f64),
+    #[cfg(feature = "client-wowforever")]
+    pub player_world_position: crate::c_api::c_map::PlayerWorldPosition,
     pub factions: Vec<FactionEntry>,
     pub selected_faction_index: i32,
     pub watched_faction_index: i32,

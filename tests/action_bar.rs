@@ -140,6 +140,32 @@ fn test_right_action_bars_hidden_by_default() {
     assert!(!results.1, "MultiBarRight should be hidden by default");
 }
 
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_action_bar_toggles_drive_original_multibars() {
+    let env = env_with_action_bar();
+    env.exec(
+        r#"
+        SetActionBarToggles(true, false, true, false, false, false, false)
+        assert(tonumber(GetCVar('enableMultiActionBars')) == 5)
+        assert(MultiBarBottomLeft:IsShown(), 'first enabled bar is hidden')
+        assert(MultiBarRight:IsShown())
+        assert(not MultiBarBottomRight:IsShown())
+        SetActionBarToggles(false, true, false, true, false, false, false)
+        assert(tonumber(GetCVar('enableMultiActionBars')) == 10)
+        assert(not MultiBarBottomLeft:IsShown())
+        assert(not MultiBarRight:IsShown())
+        assert(MultiBarBottomRight:IsShown())
+        assert(MultiBarLeft:IsShown())
+        local a, b, c, d = GetActionBarToggles()
+        assert(not a and b and not c and d)
+        SetActionBarToggles(false, false, false, false, false, false, false)
+        MultiActionBar_Update()
+    "#,
+    )
+    .unwrap();
+}
+
 #[test]
 fn test_main_action_bar_visible_after_startup() {
     wrath_action_case!(main_visible);
@@ -427,7 +453,10 @@ const STATUS_CONTAINER_LAYOUT_CHECKS: &str = r#"
 /// (docs/specs/modern-reputation-host-state.md, docs/admin-api/reputation.md).
 /// Other profiles keep their seeded legacy fixture.
 fn supply_watched_reputation_row(env: &WowLuaEnv) {
-    if cfg!(any(feature = "client-retail", feature = "client-wowforever")) {
+    if cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    )) {
         env.exec(
             r#"A_Admin.SetReputationFactions({
                 { factionID = 72, name = "Stormwind", reaction = 5,

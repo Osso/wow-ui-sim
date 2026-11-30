@@ -54,7 +54,51 @@ fn current_action_bar_state(state: &SimState) -> i32 {
     }
 }
 
+// INFERRED (R88h110): the registered enableMultiActionBars CVar persists the
+// seven indexed Booleans consumed by Camelot ActionBars.lua:9–49. Native
+// storage and notification timing were not established.
+#[cfg(feature = "client-wowforever")]
+const MULTIBAR_CVAR: &str = "enableMultiActionBars";
+
+#[cfg(feature = "client-wowforever")]
+fn get_action_bar_toggles(state: &mut LuaState) -> LuaResult<u32> {
+    let mask = borrow_state(state)?
+        .cvars
+        .get(MULTIBAR_CVAR)
+        .and_then(|value| value.parse::<u32>().ok())
+        .unwrap_or(0);
+    for index in 0..7 {
+        state.push(Val::Bool(mask & (1 << index) != 0));
+    }
+    Ok(7)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn set_action_bar_toggles(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::stack_val;
+    let mut mask = 0u32;
+    for index in 0..7 {
+        if let Val::Bool(true) = stack_val(state, index + 1) {
+            mask |= 1 << index;
+        }
+    }
+    borrow_state(state)?
+        .cvars
+        .set(MULTIBAR_CVAR, &mask.to_string());
+    let update = LuaApiMut::get_global_val(state, "MultiActionBar_Update");
+    if matches!(update, Val::Function(_)) {
+        crate::lua_api::script_helpers::protected_call_state(state, update, &[])
+            .map_err(|error| rilua::runtime_error(format!("MultiActionBar_Update: {error}")))?;
+    }
+    Ok(0)
+}
+
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
+    #[cfg(feature = "client-wowforever")]
+    {
+        LuaApiMut::register_function(lua, "GetActionBarToggles", get_action_bar_toggles)?;
+        LuaApiMut::register_function(lua, "SetActionBarToggles", set_action_bar_toggles)?;
+    }
     LuaApiMut::register_function(lua, "ActionBarBusy", action_bar_busy)?;
     LuaApiMut::register_function(
         lua,

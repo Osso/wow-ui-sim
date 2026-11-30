@@ -838,16 +838,35 @@ pub(crate) fn build_minimap_quads(
         .minimap_mask_texture
         .as_deref()
         .unwrap_or(DEFAULT_MINIMAP_MASK_TEXTURE);
-    crate::iced_app::masking::apply_mask_path(batch, vert_before, bounds, mask_texture);
-    // The native HUD mask stores coverage in RGB, unlike ordinary alpha masks.
-    if mask_texture
-        .replace('/', "\\")
-        .eq_ignore_ascii_case(DEFAULT_MINIMAP_MASK_TEXTURE)
-    {
+    let mask_path = minimap_mask_asset(mask_texture);
+    crate::iced_app::masking::apply_mask_path(batch, vert_before, bounds, &mask_path);
+    // HUD minimap masks can carry grayscale coverage in RGB.
+    if is_luminance_minimap_mask(mask_texture) {
         for vertex in &mut batch.vertices[vert_before..] {
             vertex.flags |= crate::render::shader::FLAG_MASK_LUMINANCE;
         }
     }
+}
+
+// Camelot Minimap.lua:11,16,33–43 passes an atlas member, not a file path.
+fn minimap_mask_asset(mask: &str) -> String {
+    let Some(atlas) = crate::atlas::get_render_atlas_info(mask) else {
+        return mask.to_owned();
+    };
+    let info = atlas.info;
+    let uv = (
+        info.left_tex_coord,
+        info.right_tex_coord,
+        info.top_tex_coord,
+        info.bottom_tex_coord,
+    );
+    remap_atlas_crop(info.file, Some(uv), Some(uv)).0
+}
+
+fn is_luminance_minimap_mask(mask: &str) -> bool {
+    mask.replace('/', "\\")
+        .eq_ignore_ascii_case(DEFAULT_MINIMAP_MASK_TEXTURE)
+        || mask.eq_ignore_ascii_case("ui-hud-minimap-frame-generic-mask")
 }
 
 #[cfg(test)]

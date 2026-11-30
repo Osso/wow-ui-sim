@@ -48,7 +48,32 @@ pub(super) fn sync_guild(state: &LuaState) -> LuaResult<()> {
     let name = sim.world.guild_name.clone();
     let roster = sim.world.guild_members.clone();
     sim.clubs.sync_guild(name.as_deref(), &roster);
+    if cfg!(feature = "client-wowforever") {
+        sync_guild_display_fields(&mut sim);
+    }
     Ok(())
+}
+
+// ClubDocumentation.lua:1822–1837 declares the nullable character and rank
+// fields. INFERRED: derive local identity and rank from existing host state;
+// other character profiles remain absent until a member snapshot supplies them.
+fn sync_guild_display_fields(sim: &mut crate::lua_api::SimState) {
+    let Some(club) = sim.clubs.clubs.get_mut(super::club_model::GUILD_ID) else {
+        return;
+    };
+    for member in &mut club.members {
+        member.guild_rank_name = member.guild_rank.and_then(|rank| {
+            sim.world
+                .guild_ranks
+                .get(rank.saturating_sub(1).max(0) as usize)
+                .map(|entry| entry.name.clone())
+        });
+        if member.is_self {
+            member.class_id = Some(sim.player.class_index as i32);
+            member.level = Some(sim.player.level as i32);
+            member.zone = Some(sim.world.zone_name.clone());
+        }
+    }
 }
 
 pub(super) fn string_arg(state: &mut LuaState, index: i32) -> LuaResult<String> {
@@ -120,7 +145,27 @@ pub(super) fn build_member_info(state: &mut LuaState, member: &Member, club_type
     if let Some(rank) = member.guild_rank {
         table_set(state, table, "guildRankOrder", Val::Num(rank as f64));
     }
+    if cfg!(feature = "client-wowforever") {
+        publish_member_display_fields(state, table, member);
+    }
     table
+}
+
+fn publish_member_display_fields(state: &mut LuaState, table: Val, member: &Member) {
+    for (field, value) in [("classID", member.class_id), ("level", member.level)] {
+        if let Some(value) = value {
+            table_set(state, table, field, Val::Num(f64::from(value)));
+        }
+    }
+    for (field, value) in [
+        ("guildRank", member.guild_rank_name.as_deref()),
+        ("zone", member.zone.as_deref()),
+    ] {
+        if let Some(value) = value {
+            let text = create_string(state, value);
+            table_set(state, table, field, text);
+        }
+    }
 }
 
 fn build_club_info(state: &mut LuaState, club: &Club) -> Val {

@@ -178,6 +178,10 @@ fn classify_changes(previous: Option<&Member>, member: &Member) -> Vec<MemberEve
         || previous.note != member.note
         || previous.is_self != member.is_self
         || previous.guild_rank != member.guild_rank
+        || previous.guild_rank_name != member.guild_rank_name
+        || previous.level != member.level
+        || previous.class_id != member.class_id
+        || previous.zone != member.zone
         || previous.guid != member.guid;
     if attributes_changed {
         events.push(("CLUB_MEMBER_UPDATED", None));

@@ -145,7 +145,36 @@ fn original_minimap_masks_cut_out_the_map_corners() {
     );
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_minimap_modes_mask_map_corners() {
+    common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
+        &["Blizzard_Minimap"],
+        &[],
+        |env, _| {
+            let (width, height) = (1600, 1200);
+            for mode in [0, 1] {
+                env.exec(&format!("SetCVar('rotateMinimap', {mode}); MinimapCluster:UpdateMinimapConfig(); Minimap:Hide()")).unwrap();
+                let hidden = render_minimap(env, width, height);
+                env.exec("Minimap:Show()").unwrap();
+                let shown = render_minimap(env, width, height);
+                let rect = named_rect(env, "Minimap", width as f32, height as f32);
+                let difference = |u, v| {
+                    max_rgb_channel_diff(
+                        sample_rect_pixel(&shown, rect, u, v),
+                        sample_rect_pixel(&hidden, rect, u, v),
+                    )
+                };
+                assert!(difference(0.5, 0.5) > 20, "mode {mode} map center");
+                for (u, v) in [(0.08, 0.08), (0.92, 0.08), (0.08, 0.92), (0.92, 0.92)] {
+                    assert!(difference(u, v) <= 8, "mode {mode} map leaked at {u},{v}");
+                }
+            }
+        },
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn render_minimap(env: &WowLuaEnv, width: u32, height: u32) -> RgbaImage {
     let batch =
         render_order_support::build_screenshot_like_batch(env, width, height, Some("Minimap"));

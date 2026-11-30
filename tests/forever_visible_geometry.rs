@@ -1,4 +1,7 @@
-#![cfg(all(any(feature = "client-wowforever", feature = "client-retail"), feature = "gui"))]
+#![cfg(all(
+    any(feature = "client-wowforever", feature = "client-retail"),
+    feature = "gui"
+))]
 
 use image::RgbaImage;
 use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
@@ -32,7 +35,17 @@ fn render_panel(env: &WowLuaEnv, root: &str) -> RgbaImage {
 }
 
 fn panel_env() -> WowLuaEnv {
+    load_panel_env(WowLuaEnv::new().unwrap())
+}
+
+#[cfg(feature = "client-wowforever")]
+fn shipped_panel_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
+    env.state().borrow_mut().populate_shipped_scenario();
+    load_panel_env(env)
+}
+
+fn load_panel_env(env: WowLuaEnv) -> WowLuaEnv {
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();
@@ -51,6 +64,107 @@ fn changed_pixels(before: &RgbaImage, after: &RgbaImage, rect: ScreenRect) -> us
         .flat_map(|y| (x..x + width as u32).map(move |x| (x, y)))
         .filter(|&(x, y)| before.get_pixel(x, y) != after.get_pixel(x, y))
         .count()
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn spellbook_page_text_fits_after_paging_control_font_change() {
+    let env = panel_env();
+    env.set_font_system(std::rc::Rc::new(std::cell::RefCell::new(
+        WowFontSystem::new(),
+    )));
+    env.exec("PlayerSpellsUtil.ToggleSpellBookFrame()").unwrap();
+    for tab in [1, 2] {
+        env.exec(&format!(r#"
+            local book = PlayerSpellsFrame.SpellBookFrame
+            book.CategoryTabSystem:GetTabButton({tab}):Click()
+            local page = book.PagedSpellsFrame.PagingControls.PageText
+            assert(page:IsVisible() and page:GetText():find('Page 1/'))
+            local _, _, width = page:GetRect()
+            assert(width + 0.5 >= page:GetStringWidth(), ('clipped page: %s width %.2f vs text %.2f'):format(page:GetText(), width, page:GetStringWidth()))
+        "#)).unwrap();
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn guild_roster_rows_project_self_level_class_and_rank() {
+    let env = shipped_panel_env();
+    env.exec("ToggleGuildFrame(); CommunitiesFrame.RosterTab:Click()")
+        .unwrap();
+    for (level, class, rank) in [(20, 2, "Captain"), (39, 8, "Commander")] {
+        env.exec(&format!(
+            r#"
+            A_Admin.SetPlayerLevel({level}); A_Admin.SetPlayerClass({class})
+            A_Admin.SetGuildRanks({{{{name='Guild Leader', flags={{}}}},{{name='{rank}', flags={{}}}}}})
+            local list = CommunitiesFrame.MemberList
+            list:UpdateMemberList(); list:RefreshListDisplay()
+            local found = false
+            list.ScrollBox:ForEachFrame(function(row)
+                if row:GetMemberInfo().name == UnitName('player') then
+                    found = true
+                    assert(row.Level:GetText() == '{level}', 'missing roster level')
+                    assert(row.Class:IsShown(), 'missing class icon')
+                    assert(row.Rank:GetText() == '{rank}', 'missing rank')
+                    assert(row.NameFrame:GetLeft() > row.Class:GetRight())
+                end
+            end)
+            assert(found, 'self row not present')
+        "#
+        ))
+        .unwrap();
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn world_map_coords_use_player_world_location() {
+    let env = panel_env();
+    env.exec(
+        r#"
+        SetCVar('worldMapShowPlayerCoords', '1')
+        SetCVar('coordsByTenths', '0')
+        ShowUIPanel(WorldMapFrame)
+        for _, f in ipairs({WorldMapFrame:GetChildren()}) do
+            if f.PlayerCoords then CoordPanel = f end
+        end
+        assert(CoordPanel, 'original coordinate panel')
+    "#,
+    )
+    .unwrap();
+    for (position, parent, local) in [
+        ((0.5, 0.5), (42, 77), (50, 50)),
+        ((0.25, 0.75), (39, 79), (25, 75)),
+    ] {
+        env.state().borrow_mut().player_world_position =
+            wow_ui_sim::c_api::c_map::PlayerWorldPosition::from_map_position(1436, position)
+                .unwrap();
+        env.exec(&format!(r#"
+            WorldMapFrame:SetMapID(1415); CoordPanel:OnUpdate(0)
+            assert(CoordPanel.PlayerCoords.Label:GetText() == WORLD_MAP_PLAYER_COORDS_INTEGER:format({}, {}))
+            WorldMapFrame:SetMapID(1429); CoordPanel:OnUpdate(0)
+            assert(C_Map.GetPlayerMapPosition(1429, 'player') == nil)
+            assert(CoordPanel.PlayerCoords.Label:GetText() == WORLD_MAP_PLAYER_COORDS_MAP_NAME_INTEGER:format({}, {}, 'Westfall'))
+        "#, parent.0, parent.1, local.0, local.1)).unwrap();
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn character_caption_omits_unselectable_specialization() {
+    let env = panel_env();
+    env.exec(r#"
+        ToggleCharacter('PaperDollFrame')
+        local name, class = UnitClass('player')
+        local level = UnitLevel('player')
+        local color = RAID_CLASS_COLORS[class].colorStr
+        PaperDollFrame_SetLevel()
+        assert(CharacterLevelText:GetText() == PLAYER_LEVEL_NO_SPEC:format(level, color, name), CharacterLevelText:GetText())
+        A_Admin.SetSpecSelectionEnabled(true)
+        PaperDollFrame_SetLevel()
+        local _, spec = C_SpecializationInfo.GetSpecializationInfo(C_SpecializationInfo.GetSpecialization())
+        assert(CharacterLevelText:GetText() == PLAYER_LEVEL:format(level, color, spec, name))
+    "#).unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -164,12 +278,17 @@ fn equipped_bag_grids_draw_first_and_last_slots_in_every_bag() {
 }
 
 fn assert_text_pixels(env: &WowLuaEnv, expression: &str) {
-    let rect: ScreenRect = env.eval(&format!("return {expression}:GetScaledRect()")).unwrap();
+    let rect: ScreenRect = env
+        .eval(&format!("return {expression}:GetScaledRect()"))
+        .unwrap();
     let before = render_panel(env, "WorldMapFrame");
     env.exec(&format!("{expression}:SetAlpha(0)")).unwrap();
     let after = render_panel(env, "WorldMapFrame");
     env.exec(&format!("{expression}:SetAlpha(1)")).unwrap();
-    assert!(changed_pixels(&before, &after, rect) > 20, "{expression} has no visible glyph pixels");
+    assert!(
+        changed_pixels(&before, &after, rect) > 20,
+        "{expression} has no visible glyph pixels"
+    );
 }
 
 const OPEN_QUEST_LOG: &str = r#"
@@ -186,7 +305,8 @@ const OPEN_QUEST_LOG: &str = r#"
 fn original_quest_list_text_renders() {
     let env = panel_env();
     env.exec(OPEN_QUEST_LOG).unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         TestQuestTexts = {}
         for row in QuestScrollFrame.titleFramePool:EnumerateActive() do
             if row.Text:IsVisible() and row.Text:GetText() ~= '' then
@@ -194,7 +314,9 @@ fn original_quest_list_text_renders() {
             end
         end
         assert(#TestQuestTexts >= 2)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     for index in [1, 2] {
         assert_text_pixels(&env, &format!("TestQuestTexts[{index}]"));
     }
@@ -235,4 +357,3 @@ fn currency_and_statistics_headers_fill_original_button_rows() {
         end
     "#).unwrap();
 }
-

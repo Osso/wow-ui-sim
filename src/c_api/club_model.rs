@@ -20,6 +20,10 @@ pub struct Member {
     pub is_self: bool,
     pub note: String,
     pub guild_rank: Option<i32>,
+    pub guild_rank_name: Option<String>,
+    pub level: Option<i32>,
+    pub class_id: Option<i32>,
+    pub zone: Option<String>,
     pub guid: Option<String>,
 }
 
@@ -33,6 +37,10 @@ impl Member {
             is_self,
             note: String::new(),
             guild_rank: None,
+            guild_rank_name: None,
+            level: None,
+            class_id: None,
+            zone: None,
             guid: None,
         }
     }

@@ -28,9 +28,10 @@
 //! - `C_Map.GetMapGroupID` and `GetMapGroupMembersInfo` on Retail and
 //!   Forever read explicitly supplied map-group membership (INFERRED, R88cy pending).
 //! - `C_Map.GetPlayerMapPosition(uiMapID, unitToken)` — returns
-//!   `{x, y}` vector2 from `SimState.player_map_position` for any
-//!   known map, or matching explicit input for an active party member.
-//!   Returns `nil` when no position is available.
+//!   `{x, y}` vector2 from the player map-position model. Forever projects
+//!   its world coordinate through containing, related 70707 map assignments;
+//!   other profiles retain their normalized fixture. Active party members
+//!   publish matching explicit input. Returns `nil` when unavailable.
 //! - `C_Map.GetBestMapForUnit` and `C_Map.GetFallbackWorldMapID` read
 //!   the simulator quest-log selection on Retail and Forever, defaulting
 //!   to the initial player map. Native equivalence is not established.
@@ -62,6 +63,10 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 use std::collections::HashSet;
 
+#[cfg(feature = "client-wowforever")]
+mod forever_position;
+#[cfg(feature = "client-wowforever")]
+pub use forever_position::PlayerWorldPosition;
 mod quest_log_selection;
 mod user_waypoint;
 
@@ -261,7 +266,7 @@ fn c_map_open_world_map(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-const DEFAULT_PLAYER_MAP_ID: i32 = if cfg!(feature = "client-wowforever") {
+pub(crate) const DEFAULT_PLAYER_MAP_ID: i32 = if cfg!(feature = "client-wowforever") {
     1436
 } else {
     2248
@@ -1232,33 +1237,48 @@ fn world_position_get_xy(state: &mut LuaState) -> LuaResult<u32> {
 fn c_map_get_player_map_position(state: &mut LuaState) -> LuaResult<u32> {
     let ui_map_id = i32::from_stack(state, 1)?;
     let unit_token = val_to_string(state, stack_val(state, 2)).unwrap_or_default();
-    let is_player = matches!(unit_token.as_str(), "player" | "");
-
     let position = {
         let sim = borrow_state(state)?;
-        if !sim.maps.contains_key(&ui_map_id) {
-            None
-        } else if is_player {
-            Some(sim.player_map_position)
-        } else if sim.party_group_active {
-            parse_party_index(&unit_token)
-                .and_then(|index| sim.party_members.get(index))
-                .and_then(|member| member.map_position)
-                .filter(|input| input.ui_map_id == ui_map_id)
-                .map(|input| input.position)
-        } else {
-            None
-        }
+        unit_position_on_map(&sim, ui_map_id, &unit_token)
     };
-
-    let Some(position) = position else {
+    let Some((x, y)) = position else {
         state.push(Val::Nil);
         return Ok(1);
     };
-
-    let position = create_world_position_vector(state, position.0, position.1)?;
+    let position = create_world_position_vector(state, x, y)?;
     state.push(position);
     Ok(1)
+}
+
+fn unit_position_on_map(
+    sim: &crate::lua_api::SimState,
+    ui_map_id: i32,
+    unit: &str,
+) -> Option<(f64, f64)> {
+    if !sim.maps.contains_key(&ui_map_id) {
+        return None;
+    }
+    if matches!(unit, "player" | "") {
+        return player_position_on_map(sim, ui_map_id);
+    }
+    if !sim.party_group_active {
+        return None;
+    }
+    parse_party_index(unit)
+        .and_then(|index| sim.party_members.get(index))
+        .and_then(|member| member.map_position)
+        .filter(|input| input.ui_map_id == ui_map_id)
+        .map(|input| input.position)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn player_position_on_map(sim: &crate::lua_api::SimState, ui_map_id: i32) -> Option<(f64, f64)> {
+    forever_position::player_position_on_map(sim, ui_map_id)
+}
+
+#[cfg(not(feature = "client-wowforever"))]
+fn player_position_on_map(sim: &crate::lua_api::SimState, _ui_map_id: i32) -> Option<(f64, f64)> {
+    Some(sim.player_map_position)
 }
 
 fn c_map_get_best_map_for_unit(state: &mut LuaState) -> LuaResult<u32> {
@@ -1272,9 +1292,12 @@ fn c_map_get_best_map_for_unit(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn best_map_for_player(state: &LuaState) -> LuaResult<f64> {
-    Ok(borrow_state(state)?
-        .quest_log_selected_map_id
-        .unwrap_or(f64::from(DEFAULT_PLAYER_MAP_ID)))
+    let sim = borrow_state(state)?;
+    #[cfg(feature = "client-wowforever")]
+    let default = sim.player_world_position.ui_map;
+    #[cfg(not(feature = "client-wowforever"))]
+    let default = DEFAULT_PLAYER_MAP_ID;
+    Ok(sim.quest_log_selected_map_id.unwrap_or(f64::from(default)))
 }
 
 fn c_map_get_current_map_id(state: &mut LuaState) -> LuaResult<u32> {
