@@ -207,8 +207,14 @@ fn unit_has_power_type(state: &mut LuaState) -> LuaResult<u32> {
     let vitals = lookup_unit_vitals(state, &unit);
     // Capability is inferred from modeled presence, not resource quantities.
     // Pet/vehicle primary vitals alias player, but secondary capabilities do not.
-    let has_secondary = matches!(unit.as_str(), "player" | "self")
-        && lookup_secondary_player_power(state, power_type).is_some();
+    let is_player = {
+        let sim = borrow_state(state)?;
+        matches!(
+            crate::lua_api::globals::unit_api::canonical_raid_player(&sim, &unit),
+            "player" | "self"
+        )
+    };
+    let has_secondary = is_player && lookup_secondary_player_power(state, power_type).is_some();
     let has_power = vitals.present && (vitals.power_type == power_type || has_secondary);
     state.push(Val::Bool(has_power));
     Ok(1)
