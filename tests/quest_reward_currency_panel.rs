@@ -73,41 +73,43 @@ fn original_reward_panel_reads_cached_and_detail_spell_rewards() {
 }
 
 #[test]
-fn original_reward_tooltip_uses_currency_and_spell_presence() {
+fn original_reward_panel_reads_supplied_spell_presentation() {
     let env = reward_env();
     env.exec(r#"
-        function rewardTooltipLines(questID)
-            GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
-            GameTooltip:ClearLines()
-            GameTooltip_AddQuestRewardsToTooltip(GameTooltip, questID)
-            return GameTooltip:NumLines()
-        end
-        assert(not C_QuestInfoSystem.HasQuestRewardCurrencies(80000))
+        QuestInfoFrame.questLog = true
         assert(not C_QuestInfoSystem.HasQuestRewardSpells(80000))
-        assert(rewardTooltipLines(80000) == 0)
+        assert(C_QuestInfoSystem.GetQuestRewardSpellInfo(80000, 11) == nil)
+        function displayedSpellName()
+            QuestInfo_ShowRewards()
+            for row in QuestInfoRewardsFrame.spellRewardPool:EnumerateActive() do
+                if row:IsShown() then return row.Name:GetText() end
+            end
+        end
     "#).unwrap();
-    {
-        let mut sim = env.state().borrow_mut();
-        let entry = sim.quest_log_entries.entries.iter_mut().find(|entry| entry.quest_id == 80000).unwrap();
-        entry.currency_rewards.push(QuestRewardCurrency {
-            currency_id: 1166, name: "Timewarped Badge".into(), texture: "Interface\\\\Icons\\\\INV_Misc_Coin_01".into(),
-            total_reward_amount: 5, base_reward_amount: Some(5),
-        });
+    assert_eq!(env.eval::<Option<String>>("return displayedSpellName()").unwrap(), None);
+    for (id, name) in [(11, "First unlock"), (12, "Second unlock")] {
+        supply_spell_reward(&env, id, name);
+        env.exec("assert(C_QuestInfoSystem.HasQuestRewardSpells() and not C_QuestInfoSystem.HasQuestRewardSpells(999999))").unwrap();
+        assert_eq!(env.eval::<String>("return displayedSpellName()").unwrap(), name);
     }
-    env.exec(r#"
-        assert(C_QuestInfoSystem.HasQuestRewardCurrencies() and not C_QuestInfoSystem.HasQuestRewardCurrencies(999999))
-        assert(rewardTooltipLines(80000) > 0)
-    "#).unwrap();
-    {
-        let mut sim = env.state().borrow_mut();
-        sim.quest_log_entries.entries.iter_mut().find(|entry| entry.quest_id == 80000).unwrap().currency_rewards.clear();
-        sim.quest_reward_spell_cache.insert(80000, vec![0, 11, 11]);
-    }
-    env.exec(r#"
-        assert(not C_QuestInfoSystem.HasQuestRewardCurrencies(80000))
-        assert(C_QuestInfoSystem.HasQuestRewardSpells() and not C_QuestInfoSystem.HasQuestRewardSpells(999999))
-        assert(rewardTooltipLines(80000) > 0)
-    "#).unwrap();
+}
+
+fn supply_spell_reward(env: &WowLuaEnv, spell: u32, name: &str) {
+    use wow_ui_sim::c_api::quest_reward_spells::QuestRewardSpellInfo;
+    let reward_type = env.eval("return Enum.QuestCompleteSpellType.Spell").unwrap();
+    let mut sim = env.state().borrow_mut();
+    sim.quest_reward_spell_cache.insert(80000, vec![0, spell, spell]);
+    sim.quest_reward_spell_info.insert((80000, spell), QuestRewardSpellInfo {
+        texture: 132261,
+        name: name.into(),
+        garrison_follower_id: None,
+        is_trade_skill: false,
+        is_spell_learned: false,
+        hide_spell_learn_text: true,
+        is_boost_spell: false,
+        generic_unlock: false,
+        reward_type,
+    });
 }
 
 #[test]
@@ -124,6 +126,7 @@ fn original_reward_panel_is_empty_without_supplied_rewards() {
 fn supplied_currency_reaches_original_reward_panel_name_count_and_context() {
     let env = reward_env();
     let before = env.state().borrow().lua_error_counts.clone();
+    env.exec("assert(not C_QuestInfoSystem.HasQuestRewardCurrencies(80000))").unwrap();
     {
         let mut sim = env.state().borrow_mut();
         let entry = sim
@@ -154,6 +157,9 @@ fn supplied_currency_reaches_original_reward_panel_name_count_and_context() {
         assert(row.Count:GetText() == '5')
         assert(row.currencyInfo.currencyID == 1166 and row.currencyInfo.totalRewardAmount == 5)
         assert(row.currencyInfo.name == 'Supplied quest tokens', 'projection preserves supplied metadata before original container display override')
+        assert(C_QuestInfoSystem.HasQuestRewardCurrencies(80000))
+        assert(C_QuestInfoSystem.HasQuestRewardCurrencies())
+        assert(not C_QuestInfoSystem.HasQuestRewardCurrencies(999999))
         local modern = C_QuestInfoSystem.GetQuestRewardCurrencies(80000)
         local legacy = C_QuestLog.GetQuestRewardCurrencies(80000)
         assert(#modern == 1 and #legacy == 1 and modern[1].name == legacy[1].name)

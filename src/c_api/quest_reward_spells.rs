@@ -1,10 +1,24 @@
 //! Server-supplied quest reward spell candidates and current detail slots.
 
-use crate::lua_api::methods::{borrow_state, create_table};
+use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set_static};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::table_security::unwrap_secret;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+
+/// INFERRED supplied quest-specific reward presentation (not generic spell metadata).
+#[derive(Clone, Debug)]
+pub struct QuestRewardSpellInfo {
+    pub texture: u32,
+    pub name: String,
+    pub garrison_follower_id: Option<u32>,
+    pub is_trade_skill: bool,
+    pub is_spell_learned: bool,
+    pub hide_spell_learn_text: bool,
+    pub is_boost_spell: bool,
+    pub generic_unlock: bool,
+    pub reward_type: u32,
+}
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if !matches!(
@@ -22,6 +36,14 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         // Retail/Forever QuestInfoSystemDocumentation.lua:136-148.
         table_set_rust_fn_static(state, namespace, "HasQuestRewardSpells", has_reward_spells)?;
+        // Retail/Forever QuestInfoSystemDocumentation.lua:74-87;
+        // QuestRewardsDocumentation.lua:30-43.
+        table_set_rust_fn_static(
+            state,
+            namespace,
+            "GetQuestRewardSpellInfo",
+            get_reward_spell_info,
+        )?;
     }
     Ok(())
 }
@@ -76,6 +98,49 @@ fn has_reward_spells(state: &mut LuaState) -> LuaResult<u32> {
     let has = select_rewards(state, quest)?.is_some_and(|rewards| !rewards.is_empty());
     state.push(Val::Bool(has));
     Ok(1)
+}
+
+fn get_reward_spell_info(state: &mut LuaState) -> LuaResult<u32> {
+    let quest = read_quest_id(state)?;
+    let spell = unwrap_secret(state, stack_val(state, 2))?;
+    let Val::Num(spell) = spell else {
+        return Err(rilua::runtime_error("spellID must be a number"));
+    };
+    if !spell.is_finite() || spell.fract() != 0.0 || !(0.0..=f64::from(u32::MAX)).contains(&spell) {
+        return Err(rilua::runtime_error("spellID must be an integral u32"));
+    }
+    let info = {
+        let sim = borrow_state(state)?;
+        quest.or(sim.selected_quest_log_id).and_then(|id| {
+            sim.quest_reward_spell_info
+                .get(&(id, spell as u32))
+                .cloned()
+        })
+    };
+    let result = info.map_or(Val::Nil, |info| publish_spell_info(state, &info));
+    state.push(result);
+    Ok(1)
+}
+
+fn publish_spell_info(state: &mut LuaState, info: &QuestRewardSpellInfo) -> Val {
+    let table = create_table(state);
+    let name = create_string(state, &info.name);
+    table_set_static(state, table, "name", name);
+    table_set_static(state, table, "texture", Val::Num(f64::from(info.texture)));
+    if let Some(id) = info.garrison_follower_id {
+        table_set_static(state, table, "garrFollowerID", Val::Num(f64::from(id)));
+    }
+    for (key, value) in [
+        ("isTradeskill", info.is_trade_skill),
+        ("isSpellLearned", info.is_spell_learned),
+        ("hideSpellLearnText", info.hide_spell_learn_text),
+        ("isBoostSpell", info.is_boost_spell),
+        ("genericUnlock", info.generic_unlock),
+    ] {
+        table_set_static(state, table, key, Val::Bool(value));
+    }
+    table_set_static(state, table, "type", Val::Num(f64::from(info.reward_type)));
+    table
 }
 
 fn get_reward_spells(state: &mut LuaState) -> LuaResult<u32> {
