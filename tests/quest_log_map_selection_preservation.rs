@@ -47,18 +47,18 @@ fn original_quest_titles_use_the_authored_text_region() {
         for title in QuestScrollFrame.titleFramePool:EnumerateActive() do
             local text = title.Text
             local value = text:GetText()
-            if value == 'The Lost Expedition' or value == 'Explore the Old Quarry' or title.questID then
-                assert(text ~= title.ButtonText, 'quest title replaced by ButtonText')
-                assert(text:GetNumPoints() == 3, value)
-                local point, relative, relativePoint, x, y = text:GetPoint(1)
-                assert(point == 'TOPLEFT' and x == 31 and y == -8, value)
-                assert(text:GetWidth() > 200, value)
-                seen[value] = true
-            end
+            assert(text ~= title.ButtonText, 'quest title replaced by ButtonText')
+            assert(text:GetNumPoints() == 3, value)
+            local point, relative, relativePoint, x, y = text:GetPoint(1)
+            assert(point == 'TOPLEFT' and x == 31 and y == -8, value)
+            local point2, _, _, x2, y2 = text:GetPoint(2)
+            assert(point2 == 'TOP' and x2 == 0 and y2 == -8, value)
+            local point3, relative3, relativePoint3, x3 = text:GetPoint(3)
+            assert(point3 == 'RIGHT' and relative3 == title.StorylineTexture and relativePoint3 == 'LEFT' and x3 == -4, value)
+            assert(text:GetWidth() > 200, value)
+            seen[title.questID] = true
         end
-        local count = 0
-        for _ in pairs(seen) do count = count + 1 end
-        assert(count >= 2, 'expected two distinct active quest titles')
+        assert(seen[80000] and seen[80001], 'expected the two supplied quest titles')
     "#).expect("original quest title anchors");
 }
 
