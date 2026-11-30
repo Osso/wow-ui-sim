@@ -163,7 +163,7 @@ fn original_market_cart_uses_distinct_preview_visibility() {
     )));
     let (env, loaded) = crate::common::blizzard_addon_harness::build_blizzard_addon_closure_env(
         &ui,
-        &["Blizzard_HousingMarketCart"],
+        &["Blizzard_SharedXML", "Blizzard_StaticPopup", "Blizzard_HousingMarketCart"],
         &[],
     );
     assert!(loaded.iter().any(|name| name == "Blizzard_HousingMarketCart"));
