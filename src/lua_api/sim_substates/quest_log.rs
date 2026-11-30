@@ -133,6 +133,8 @@ pub struct QuestLogState {
     /// Host-observed calling membership; independent of ordinary world quests.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub calling_quest_ids: HashSet<i32>,
+    /// Supplied covenant calling-service availability, independent of quest membership.
+    pub callings_unlocked: bool,
     /// Explicitly supplied countdowns displayed by the Forever quest timer.
     #[cfg(feature = "client-wowforever")]
     pub timers: Vec<crate::c_api::c_quest_log::QuestTimer>,

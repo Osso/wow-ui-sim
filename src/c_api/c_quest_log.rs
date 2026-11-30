@@ -173,6 +173,7 @@ pub(crate) fn register_info_queries(state: &mut LuaState) -> LuaResult<()> {
         // Retail QuestLogDocumentation.lua:643; Forever:652.
         table_set_rust_fn_static(state, namespace, "GetTitleForLogIndex", title_for_log_index)?;
         table_set_rust_fn_static(state, namespace, "IsQuestCalling", is_quest_calling)?;
+        register_calling_availability(state)?;
     }
     #[cfg(feature = "client-wowforever")]
     table_set_rust_fn_static(state, namespace, "GetQuestTimers", get_quest_timers)?;
@@ -229,7 +230,36 @@ fn is_quest_calling(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_calling_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder.set_function("SetQuestCalling", set_quest_calling)
+    builder
+        .set_function("SetQuestCalling", set_quest_calling)?
+        .set_function("SetCallingsUnlocked", set_callings_unlocked)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn register_calling_availability(state: &mut LuaState) -> LuaResult<()> {
+    // Retail and Forever CovenantCallingsDocumentation.lua:11; R88h116.
+    let namespace = ensure_namespace(state, "C_CovenantCallings")?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "AreCallingsUnlocked",
+        are_callings_unlocked,
+    )
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn are_callings_unlocked(state: &mut LuaState) -> LuaResult<u32> {
+    let unlocked = borrow_state(state)?.quest_log_entries.callings_unlocked;
+    state.push(Val::Bool(unlocked));
+    Ok(1)
+}
+
+// INFERRED R88h116: independent supplied service observation, not native eligibility.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn set_callings_unlocked(state: &mut LuaState) -> LuaResult<u32> {
+    let unlocked = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?.quest_log_entries.callings_unlocked = unlocked;
+    Ok(0)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

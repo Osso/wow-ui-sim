@@ -55,7 +55,6 @@ if rawget(_G, "C_FrameManager") == nil then C_FrameManager = {} end
 install(C_FrameManager, "GetFrameVisibilityState", function(frameType) return false end)
 
 if rawget(_G, "C_CovenantCallings") == nil then C_CovenantCallings = {} end
-install(C_CovenantCallings, "AreCallingsUnlocked", function() return false end)
 install(C_CovenantCallings, "RequestCallings", function()
     -- Complete the documented request with an empty BountyInfo array. FireEvent
     -- uses the existing synchronous dispatcher; this is not a discarded request.
@@ -119,14 +118,28 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         )?;
     }
     lua.exec(SESSION_AND_QUEUE_DEFAULTS)?;
+    apply_modern_defaults(lua)?;
+    if ACTIVE == ClientProfile::WowForever {
+        lua.exec(FOREVER_DEFAULTS)?;
+    }
+    Ok(())
+}
+
+fn apply_modern_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     if matches!(
         ACTIVE,
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
     ) {
         lua.exec(MODERN_DEFAULTS)?;
     }
-    if ACTIVE == ClientProfile::WowForever {
-        lua.exec(FOREVER_DEFAULTS)?;
+    if ACTIVE == ClientProfile::Ptr {
+        lua.exec(
+            r#"
+            if rawget(C_CovenantCallings, "AreCallingsUnlocked") == nil then
+                function C_CovenantCallings.AreCallingsUnlocked() return false end
+            end
+        "#,
+        )?;
     }
     Ok(())
 }
