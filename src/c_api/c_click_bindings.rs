@@ -77,5 +77,37 @@ end
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(PROFILE_LUA)?;
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        register_tutorial(lua.state_mut())?;
+    }
     Ok(())
+}
+
+use crate::c_api::helpers::ensure_namespace;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_bridge::table_set_rust_fn_static;
+use rilua::vm::state::LuaState;
+use rilua::{LuaApiMut, LuaResult, Val};
+
+fn register_tutorial(state: &mut LuaState) -> LuaResult<()> {
+    // Retail/Forever ClickBindingsDocumentation.lua:80–86, 105–107.
+    let namespace = ensure_namespace(state, "C_ClickBindings")?;
+    table_set_rust_fn_static(state, namespace, "GetTutorialShown", get_tutorial_shown)?;
+    table_set_rust_fn_static(state, namespace, "SetTutorialShown", set_tutorial_shown)
+}
+
+fn get_tutorial_shown(state: &mut LuaState) -> LuaResult<u32> {
+    let shown = borrow_state(state)?.click_binding_tutorial_shown;
+    state.push(Val::Bool(shown));
+    Ok(1)
+}
+
+fn set_tutorial_shown(state: &mut LuaState) -> LuaResult<u32> {
+    // INFERRED: the original tutorial's OnHide marks it as seen.
+    borrow_state_mut(state)?.click_binding_tutorial_shown = true;
+    Ok(0)
 }

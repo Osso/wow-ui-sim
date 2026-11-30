@@ -1098,6 +1098,8 @@ pub struct SimState {
     pub lfr_availability: Option<bool>,
     /// Supplied modern raid-finder eligibility and failure reason.
     pub lfr_access: (bool, String),
+    /// Whether the click-binding tutorial has been dismissed in this scenario.
+    pub click_binding_tutorial_shown: bool,
     /// Supplied transmog availability; None leaves native policy unknown.
     pub transmog_availability: crate::c_api::transmog_availability::TransmogAvailability,
     /// Supplied spectating scenario; false is a simulator default, not a native observation.

@@ -22,6 +22,43 @@ fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("create env")
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_click_binding_tutorial_tracks_dismissal() {
+    use common::blizzard_addon_harness::{blizzard_ui_dir, with_blizzard_addon_smoke_shape};
+    let ui = blizzard_ui_dir();
+    let toc_path = wow_ui_sim::loader::find_toc_file(&ui.join("Blizzard_ClickBindingUI")).unwrap();
+    let toc = wow_ui_sim::toc::TocFile::from_file(&toc_path).unwrap();
+    assert!(toc.allows_screen(wow_ui_sim::screen::ScreenKind::Game));
+    assert!(toc.files.iter().any(|file| file.ends_with("Blizzard_ClickBindingUI.xml")));
+    with_blizzard_addon_smoke_shape(&["Blizzard_ClickBindingUI"], &[], |env, loaded| {
+        assert!(loaded.iter().any(|name| name == "Blizzard_ClickBindingUI"));
+        env.state().borrow_mut().click_binding_tutorial_shown = false;
+        let observed: (bool, bool, bool) = env.eval(CLICK_BINDING_TUTORIAL_CONSUMER).unwrap();
+        assert_eq!(observed, (true, true, false));
+        assert!(env.state().borrow().click_binding_tutorial_shown);
+    });
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const CLICK_BINDING_TUTORIAL_CONSUMER: &str = r#"
+    local onShow = ClickBindingFrameMixin.OnShow
+    local onHide = ClickBindingTutorialMixin.OnHide
+    for _, handler in ipairs({onShow, onHide}) do
+        assert(debug.getinfo(handler, 'S').source:find('Blizzard_ClickBindingUI.lua', 1, true))
+    end
+    local function noop() end
+    local tutorial = { SetShown = function(self, shown) self.shown = shown end, Raise = noop }
+    local frame = { TutorialFrame = tutorial, FramePortraits = {{ GetFrame = noop }},
+        Refresh = noop, SetFocusedFrame = noop, UpdateMouseoverCastUI = noop }
+    onShow(frame)
+    local first = tutorial.shown
+    onHide(tutorial)
+    local dismissed = C_ClickBindings.GetTutorialShown()
+    onShow(frame)
+    return first, dismissed, tutorial.shown
+"#;
+
 #[test]
 fn battle_pet_unit_queries_default_to_false() {
     let env = env();
