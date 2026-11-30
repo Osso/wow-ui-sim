@@ -1,3 +1,7 @@
+## [2026-11-30] investigation | Inline coin paths and regionless tooltip rows
+
+Updated [rendering pipeline](systems/rendering-pipeline.md#inline-icons-in-text) with the original LFD reward and Mythic+ affix screenshot controls. R88h109 leaves texture path limits UNKNOWN; full path retention is INFERRED. The simulator paint-width disagreement is VERIFIED.
+
 ## [2026-11-29] investigation | Westfall map canvas occlusion
 
 Updated [rendering pipeline](systems/rendering-pipeline.md#scroll-child-group-outer-ordering) with the baseline screenshot isolation and R88h104 scroll-child outer-key rule. Retail native ordering is VERIFIED; the matching Forever group path is INFERRED.

@@ -110,6 +110,19 @@ const GUILD_CATEGORIES: &[CategoryBucket] = &[
     CategoryBucket::new(15093, "Guild Feats of Strength", GUILD_CATEGORY_ID, 0, &[]),
 ];
 
+// 70783 Achievement_Category and Achievement rows in statistics-scenario.provenance.json.
+#[cfg(feature = "client-retail")]
+const STATISTICS_CATEGORIES: &[CategoryBucket] = &[
+    CategoryBucket::new(1, "Statistics", -1, 0, &[]),
+    CategoryBucket::new(130, "Character", 1, 0, &[14897, 14898, 14899, 14900, 14901]),
+    CategoryBucket::new(128, "Kills", 1, 0, &[]),
+    CategoryBucket::new(122, "Deaths", 1, 0, &[]),
+    CategoryBucket::new(133, "Quests", 1, 0, &[98]),
+    CategoryBucket::new(21, "Player vs. Player", 1, 0, &[]),
+    CategoryBucket::new(140, "Wealth", 130, 0, &[]),
+];
+
+#[cfg(not(feature = "client-retail"))]
 const STATISTICS_CATEGORIES: &[CategoryBucket] = &[
     CategoryBucket::new(130, "Statistics", -1, 0, &[]),
     CategoryBucket::new(1, "General", 130, 0, &[]),
@@ -170,6 +183,13 @@ pub(super) fn categories_for(kind: CategoryListKind) -> &'static [CategoryBucket
         CategoryListKind::Guild => GUILD_CATEGORIES,
         CategoryListKind::Statistics => STATISTICS_CATEGORIES,
     }
+}
+
+pub(super) fn indexed_statistic_id(category_id: i32, index: usize) -> Option<i32> {
+    let category = STATISTICS_CATEGORIES
+        .iter()
+        .find(|row| row.category_id == category_id)?;
+    category.achievement_ids.get(index).copied()
 }
 
 pub(super) fn find_category(category_id: i32) -> Option<&'static CategoryBucket> {

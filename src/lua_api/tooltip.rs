@@ -60,6 +60,8 @@ pub struct TooltipRowReservation {
     pub outward_right: f32,
     pub top: f32,
     pub bottom: f32,
+    /// Assigned text width and measured height from the glyph-backed layout pass.
+    pub left_text_size: Option<[f32; 2]>,
 }
 
 impl TooltipRowReservation {
@@ -80,14 +82,8 @@ pub fn attachment_width_groups(attachments: &[TooltipAttachment]) -> TooltipRowR
         let [left, right, _, _] = attachment.margins;
         let width = attachment.width + left + right;
         let side = usize::from(attachment.region == TOOLTIP_TEXTURE_REGION_RIGHT);
-        let (outward_candidate, inward_candidate) = match (attachment.anchor, side) {
-            (0..=2, 0) => (Some(width), None),
-            (0..=2, _) => (None, Some(width)),
-            (3..=5, 0) => (None, Some(width)),
-            (3..=5, _) => (Some(width), None),
-            (_, 0) => (Some(left), Some(right)),
-            (_, _) => (Some(right), Some(left)),
-        };
+        let (outward_candidate, inward_candidate) =
+            attachment_width_candidates(attachment.anchor, side, width, left, right);
         if let Some(candidate) = outward_candidate {
             outward[side] = Some(outward[side].map_or(candidate, |current| current.max(candidate)));
         }
@@ -103,8 +99,24 @@ pub fn attachment_width_groups(attachments: &[TooltipAttachment]) -> TooltipRowR
         inward_left: inward[0],
         inward_right: inward[1],
         outward_right: outward[1].unwrap_or(0.0),
-        top: 0.0,
-        bottom: 0.0,
+        ..Default::default()
+    }
+}
+
+fn attachment_width_candidates(
+    anchor: i32,
+    side: usize,
+    width: f32,
+    left: f32,
+    right: f32,
+) -> (Option<f32>, Option<f32>) {
+    match (anchor, side) {
+        (0..=2, 0) => (Some(width), None),
+        (0..=2, _) => (None, Some(width)),
+        (3..=5, 0) => (None, Some(width)),
+        (3..=5, _) => (Some(width), None),
+        (_, 0) => (Some(left), Some(right)),
+        (_, _) => (Some(right), Some(left)),
     }
 }
 

@@ -123,6 +123,8 @@ pub struct QuestLogState {
     pub(crate) map_tasks: Option<Vec<QuestLogEntry>>,
     /// Supplied cache details independent of active log membership.
     pub(crate) quest_descriptions: HashMap<i32, String>,
+    /// Supplied objective narrative, independent of leaderboard progress rows.
+    pub objective_narratives: HashMap<i32, String>,
     pub portrait_givers: HashMap<i32, crate::c_api::c_quest_log::portrait::QuestLogPortrait>,
     /// Supplied quest-owned item IDs destroyed when abandoning the quest.
     pub abandon_items: HashMap<i32, Vec<u32>>,
@@ -277,10 +279,32 @@ impl QuestLogState {
                 earthen_relic_recovery_entry(),
             ],
             objective_progress: crate::c_api::quest_objectives::seeded_progress(),
+            objective_narratives: seeded_objective_narratives(),
             completed_quest_ids: seeded_completed_quest_ids(),
             ..Self::default()
         }
     }
+}
+
+fn seeded_objective_narratives() -> HashMap<i32, String> {
+    // INFERRED (R88h109): Retail scenario narrative uses the authored quest
+    // description's objective sentence, not the progress counter labels.
+    if !cfg!(feature = "client-retail") {
+        return HashMap::new();
+    }
+    [
+        (
+            80000,
+            "Collect what remains and piece together what happened.",
+        ),
+        (
+            80001,
+            "Lend your strength to the defense until reinforcements arrive from Goldshire.",
+        ),
+    ]
+    .into_iter()
+    .map(|(id, text)| (id, text.into()))
+    .collect()
 }
 
 fn forever_quest_rows() -> Vec<QuestLogEntry> {

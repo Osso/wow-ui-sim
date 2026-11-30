@@ -358,16 +358,10 @@ fn get_achievement_guild_rep(state: &mut LuaState) -> LuaResult<u32> {
 fn get_statistic(state: &mut LuaState) -> LuaResult<u32> {
     let nargs = (state.top as i32 - state.base as i32).max(0);
     if nargs >= 2 {
-        state.push(Val::Nil);
-        state.push(Val::Bool(true));
-        state.push(Val::Nil);
-        return Ok(3);
+        return get_indexed_statistic(state);
     }
     let achievement_id = i32::from_stack(state, 1)?;
-    let entry = borrow_state(state)?
-        .achievement_statistics
-        .get(&achievement_id)
-        .cloned();
+    let entry = read_statistic_value(state, achievement_id)?;
     match entry {
         Some(stat) => {
             let quantity = create_string(state, &stat.quantity);
@@ -380,6 +374,65 @@ fn get_statistic(state: &mut LuaState) -> LuaResult<u32> {
         }
     }
     Ok(2)
+}
+
+fn get_indexed_statistic(state: &mut LuaState) -> LuaResult<u32> {
+    let category = i32::from_stack(state, 1)?;
+    let index = i32::from_stack(state, 2)?;
+    let id = usize::try_from(index.saturating_sub(1))
+        .ok()
+        .and_then(|index| categories::indexed_statistic_id(category, index));
+    let entry = match id {
+        Some(id) => read_statistic_value(state, id)?,
+        None => None,
+    };
+    let quantity = entry.map_or(Val::Nil, |stat| create_string(state, &stat.quantity));
+    state.push(quantity);
+    state.push(Val::Bool(id.is_none()));
+    state.push(id.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
+    Ok(3)
+}
+
+fn read_statistic_value(
+    state: &LuaState,
+    id: i32,
+) -> LuaResult<Option<crate::lua_api::state::AchievementStatistic>> {
+    let sim = borrow_state(state)?;
+    if let Some(stat) = sim.achievement_statistics.get(&id) {
+        return Ok(Some(stat.clone()));
+    }
+    #[cfg(feature = "client-retail")]
+    if let Some(quantity) = retail_statistic_quantity(&sim, id) {
+        return Ok(Some(crate::lua_api::state::AchievementStatistic {
+            quantity: quantity.to_string(),
+            is_counter: true,
+        }));
+    }
+    Ok(None)
+}
+
+#[cfg(feature = "client-retail")]
+fn retail_statistic_quantity(sim: &crate::lua_api::state::SimState, id: i32) -> Option<usize> {
+    // INFERRED: these are current supplied scenario observations, not lifetime DB2 values.
+    if id == 98 {
+        return Some(sim.quest_log_entries.completed_quest_ids.len());
+    }
+    let quality = match id {
+        14897 => 2,
+        14898 => 3,
+        14899 => 4,
+        14900 => 5,
+        14901 => 7,
+        _ => return None,
+    };
+    Some(
+        sim.player
+            .equipped_items
+            .values()
+            .filter_map(|item| crate::items::get_item(item.item_id))
+            .filter(|item| item.quality == quality)
+            .count(),
+    )
 }
 
 fn get_num_completed_achievements(state: &mut LuaState) -> LuaResult<u32> {

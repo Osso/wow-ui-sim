@@ -40,6 +40,15 @@ impl Default for QuestBlobState {
 }
 
 impl QuestBlobState {
+    // INFERRED (R88h109): the original pin supplies byte alpha (128/192).
+    pub fn fill_opacity(&self) -> f32 {
+        blob_opacity(self.fill_alpha)
+    }
+
+    pub fn border_opacity(&self) -> f32 {
+        blob_opacity(self.border_alpha)
+    }
+
     pub fn insert_active_quest(&mut self, quest_id: u32) {
         if self.active_quest_ids.insert(quest_id) {
             self.active_quests.push(quest_id);
@@ -50,6 +59,11 @@ impl QuestBlobState {
         self.active_quests.clear();
         self.active_quest_ids.clear();
     }
+}
+
+fn blob_opacity(value: Option<f64>) -> f32 {
+    let alpha = value.unwrap_or(255.0);
+    (alpha.clamp(0.0, 255.0) / 255.0) as f32
 }
 
 /// A unit pin stored by a UnitPositionFrame.

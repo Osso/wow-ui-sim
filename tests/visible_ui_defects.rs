@@ -3,6 +3,20 @@
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[cfg(feature = "client-retail")]
+pub(crate) fn retail_visible_ui_env(shipped: bool) -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    if shipped {
+        env.state().borrow_mut().populate_shipped_scenario();
+    }
+    env.set_screen_size(1600.0, 1200.0);
+    env.state().borrow_mut().addon_base_paths = vec![crate::common::blizzard_ui_dir()];
+    crate::common::load_game_startup_inventory(&env);
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
+    env
+}
+
 fn supply_friends(env: &WowLuaEnv) {
     let project: i32 = env.eval("return WOW_PROJECT_ID").unwrap();
     let mut sim = env.state().borrow_mut();
@@ -363,6 +377,28 @@ fn achievement_summary_progress_matches_completed_records() {
     });
 }
 
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_statistics_display_supplied_quest_completion_counts() {
+    for completed in [vec![80000, 80001], vec![80000, 80001, 80002, 80003]] {
+        with_blizzard_addon_startup_shape(&["Blizzard_AchievementUI"], &[], |env, _| {
+            env.state()
+                .borrow_mut()
+                .quest_log_entries
+                .completed_quest_ids = completed.iter().copied().collect();
+            env.exec("ToggleAchievementFrame(); AchievementFrameTab3:Click()")
+                .unwrap();
+            let quantity: String = env.eval(r#"
+                for _, row in AchievementFrameStats.ScrollBox:EnumerateFrames() do
+                    if row:IsVisible() and row:GetText() == 'Quests completed' then return row.Value:GetText() end
+                end
+                error('missing visible quest completion statistic')
+            "#).unwrap();
+            assert_eq!(quantity, completed.len().to_string());
+        });
+    }
+}
+
 // The Forever GroupFinder TOC explicitly excludes Camelot.
 #[cfg(feature = "client-retail")]
 const DUNGEON_FINDER_BODY: &str = r#"
@@ -403,6 +439,27 @@ fn supply_dungeon_reward_summary(env: &WowLuaEnv) {
         ..Default::default()
     }];
     sim.lfg_tooltip_rewards_ready = true;
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_wardrobe_row_icons_follow_representative_source_items() {
+    let env = crate::common::panel_fixtures::setup_env();
+    env.state().borrow_mut().populate_shipped_scenario();
+    env.exec(
+        r#"
+        ToggleCollectionsJournal(5)
+        WardrobeCollectionFrame.SetsTab:Click()
+        local list = WardrobeCollectionFrame.SetsCollectionFrame.ListContainer
+        local icons = {}
+        for _, row in list.ScrollBox:EnumerateFrames() do
+            if row:IsVisible() then icons[row.setID] = row.IconFrame.Icon:GetTexture() end
+        end
+        assert(icons[5446] == 7319583, tostring(icons[5446]))
+        assert(icons[3747] == 5567638, tostring(icons[3747]))
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "gui")]

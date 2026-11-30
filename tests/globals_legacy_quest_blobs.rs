@@ -54,21 +54,28 @@ fn test_quest_log_set_get_selected() {
 fn test_get_quest_log_quest_text_returns_description() {
     let env = env();
     let (desc, obj): (String, String) = env
-        .eval(
-            r#"
-            C_QuestLog.SetSelectedQuest(80000)
-            return GetQuestLogQuestText()
-        "#,
-        )
+        .eval("C_QuestLog.SetSelectedQuest(80000); return GetQuestLogQuestText()")
         .unwrap();
     assert!(
         desc.contains("Ironforge expedition"),
         "description should contain quest text, got: {desc}"
     );
-    assert!(
-        obj.contains("Ironforge Relics"),
-        "objectives should contain objective text, got: {obj}"
-    );
+    if cfg!(feature = "client-retail") {
+        assert_eq!(
+            obj,
+            "Collect what remains and piece together what happened."
+        );
+        assert_eq!(
+            env.eval::<String>("return C_QuestLog.GetQuestObjectives(80000)[1].text")
+                .unwrap(),
+            "Ironforge Relics collected: 3/5"
+        );
+    } else {
+        assert!(
+            obj.contains("Ironforge Relics"),
+            "objectives should contain objective text, got: {obj}"
+        );
+    }
 }
 
 #[test]
@@ -180,6 +187,51 @@ fn test_draw_blob_emits_fill_geometry_into_render_batch() {
             .all(|request| request.vertex_count > 0),
         "DrawBlob should emit blob-specific geometry for the configured fill texture"
     );
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_selected_quest_uses_original_blob_fill_and_border_opacity() {
+    let env = crate::visible_ui_defects::retail_visible_ui_env(true);
+    env.exec("ToggleQuestLog(); QuestMapFrame_ShowQuestDetails(80000)")
+        .unwrap();
+    assert_blob_render_alpha(&env, 128.0 / 255.0, 192.0 / 255.0);
+    env.exec(
+        r#"
+        for pin in WorldMapFrame:EnumeratePinsByTemplate('QuestBlobPinTemplate') do
+            pin:SetFillAlpha(64)
+            pin:SetBorderAlpha(128)
+        end
+    "#,
+    )
+    .unwrap();
+    assert_blob_render_alpha(&env, 64.0 / 255.0, 128.0 / 255.0);
+}
+
+#[cfg(feature = "client-retail")]
+fn assert_blob_render_alpha(env: &WowLuaEnv, fill: f32, border: f32) {
+    let batch = build_quads(env);
+    for (texture, expected) in [
+        ("UI-QuestBlob-Inside", fill),
+        ("UI-QuestBlob-Outside", border),
+    ] {
+        let requests = batch
+            .texture_requests
+            .iter()
+            .filter(|r| r.path.ends_with(texture))
+            .collect::<Vec<_>>();
+        assert!(!requests.is_empty(), "missing {texture}");
+        for request in requests {
+            let start = request.vertex_start as usize;
+            let end = start + request.vertex_count as usize;
+            assert!(
+                batch.vertices[start..end]
+                    .iter()
+                    .all(|v| (v.color[3] - expected).abs() < 0.001),
+                "{texture}: {expected}"
+            );
+        }
+    }
 }
 
 #[test]

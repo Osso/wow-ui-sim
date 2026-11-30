@@ -2,6 +2,19 @@
 
 pub use sim_data::items::{ITEM_DB, ItemInfo};
 
+#[cfg(feature = "client-retail")]
+mod retail_wardrobe_icons;
+
+pub fn icon_for_item(id: u32) -> Option<u32> {
+    #[cfg(feature = "client-retail")]
+    if let Some(icon) = retail_wardrobe_icons::icon(id) {
+        return Some(icon);
+    }
+    get_item(id)
+        .map(|item| item.icon_file_data_id)
+        .filter(|&icon| icon != 0)
+}
+
 #[cfg(feature = "client-wowforever")]
 static FOREVER_ITEMS: phf::Map<u32, ItemInfo> = phf::phf_map! {
     2217u32 => ItemInfo { name: "Rectangular Shield", quality: 0, item_level: 17, required_level: 12, inventory_type: 14, sell_price: 243, stackable: 1, bonding: 0, expansion_id: 0, artifact_id: 0, gem_properties: 0, flags_0: Some(0), flags_1: Some(24576), flags_3: Some(0), item_class: Some(4), item_subclass: Some(6), icon_file_data_id: 134949, stat_percent_editor: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], stat_modifier_bonus_stat: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1], socket_types: [0, 0, 0] },

@@ -1,0 +1,187 @@
+{
+  "build": "12.1.5.70783",
+  "source": "Wago DB2 CSV (HTTP 200)",
+  "tables": {
+    "Achievement": {
+      "url": "https://wago.tools/db2/Achievement/csv?build=12.1.5.70783",
+      "full_csv_sha256": "91ec759668a530e9b9bf334d1d4bb362929eb50bf9631ac9fd19b11d1a2d5507",
+      "selected_rows": [
+        {
+          "Description_lang": "Quests completed",
+          "Title_lang": "Quests completed",
+          "Reward_lang": "",
+          "ID": "98",
+          "Instance_ID": "-1",
+          "Faction": "-1",
+          "Supercedes": "0",
+          "Category": "133",
+          "Minimum_criteria": "0",
+          "Points": "0",
+          "Flags": "1",
+          "Ui_order": "1",
+          "IconFileID": "136243",
+          "RewardItemID": "0",
+          "Criteria_tree": "758",
+          "Shares_criteria": "0",
+          "CovenantID": "0",
+          "HiddenBeforeDisplaySeason": "0",
+          "LegacyAfterTimeEvent": "0"
+        },
+        {
+          "Description_lang": "",
+          "Title_lang": "Item slots equipped with Uncommon items",
+          "Reward_lang": "",
+          "ID": "14897",
+          "Instance_ID": "-1",
+          "Faction": "-1",
+          "Supercedes": "0",
+          "Category": "130",
+          "Minimum_criteria": "0",
+          "Points": "0",
+          "Flags": "1",
+          "Ui_order": "1",
+          "IconFileID": "136243",
+          "RewardItemID": "0",
+          "Criteria_tree": "45147",
+          "Shares_criteria": "0",
+          "CovenantID": "0",
+          "HiddenBeforeDisplaySeason": "0",
+          "LegacyAfterTimeEvent": "0"
+        },
+        {
+          "Description_lang": "",
+          "Title_lang": "Item slots equipped with Rare items",
+          "Reward_lang": "",
+          "ID": "14898",
+          "Instance_ID": "-1",
+          "Faction": "-1",
+          "Supercedes": "0",
+          "Category": "130",
+          "Minimum_criteria": "0",
+          "Points": "0",
+          "Flags": "1",
+          "Ui_order": "2",
+          "IconFileID": "136243",
+          "RewardItemID": "0",
+          "Criteria_tree": "45148",
+          "Shares_criteria": "0",
+          "CovenantID": "0",
+          "HiddenBeforeDisplaySeason": "0",
+          "LegacyAfterTimeEvent": "0"
+        },
+        {
+          "Description_lang": "",
+          "Title_lang": "Item slots equipped with Epic items",
+          "Reward_lang": "",
+          "ID": "14899",
+          "Instance_ID": "-1",
+          "Faction": "-1",
+          "Supercedes": "0",
+          "Category": "130",
+          "Minimum_criteria": "0",
+          "Points": "0",
+          "Flags": "1",
+          "Ui_order": "3",
+          "IconFileID": "136243",
+          "RewardItemID": "0",
+          "Criteria_tree": "45149",
+          "Shares_criteria": "0",
+          "CovenantID": "0",
+          "HiddenBeforeDisplaySeason": "0",
+          "LegacyAfterTimeEvent": "0"
+        },
+        {
+          "Description_lang": "",
+          "Title_lang": "Item slots equipped with Legendary items",
+          "Reward_lang": "",
+          "ID": "14900",
+          "Instance_ID": "-1",
+          "Faction": "-1",
+          "Supercedes": "0",
+          "Category": "130",
+          "Minimum_criteria": "0",
+          "Points": "0",
+          "Flags": "1",
+          "Ui_order": "4",
+          "IconFileID": "136243",
+          "RewardItemID": "0",
+          "Criteria_tree": "45150",
+          "Shares_criteria": "0",
+          "CovenantID": "0",
+          "HiddenBeforeDisplaySeason": "0",
+          "LegacyAfterTimeEvent": "0"
+        },
+        {
+          "Description_lang": "",
+          "Title_lang": "Item slots equipped with Heirloom items",
+          "Reward_lang": "",
+          "ID": "14901",
+          "Instance_ID": "-1",
+          "Faction": "-1",
+          "Supercedes": "0",
+          "Category": "130",
+          "Minimum_criteria": "0",
+          "Points": "0",
+          "Flags": "1",
+          "Ui_order": "5",
+          "IconFileID": "136243",
+          "RewardItemID": "0",
+          "Criteria_tree": "45151",
+          "Shares_criteria": "0",
+          "CovenantID": "0",
+          "HiddenBeforeDisplaySeason": "0",
+          "LegacyAfterTimeEvent": "0"
+        }
+      ]
+    },
+    "Achievement_Category": {
+      "url": "https://wago.tools/db2/Achievement_Category/csv?build=12.1.5.70783",
+      "full_csv_sha256": "a54b5705b7cf3970380c23364e86be2e3a4c562e59aad7ef82afecc5e888fc4a",
+      "selected_rows": [
+        {
+          "Name_lang": "Statistics",
+          "ID": "1",
+          "Parent": "-1",
+          "Ui_order": "17"
+        },
+        {
+          "Name_lang": "Player vs. Player",
+          "ID": "21",
+          "Parent": "1",
+          "Ui_order": "10"
+        },
+        {
+          "Name_lang": "Deaths",
+          "ID": "122",
+          "Parent": "1",
+          "Ui_order": "3"
+        },
+        {
+          "Name_lang": "Kills",
+          "ID": "128",
+          "Parent": "1",
+          "Ui_order": "2"
+        },
+        {
+          "Name_lang": "Character",
+          "ID": "130",
+          "Parent": "1",
+          "Ui_order": "1"
+        },
+        {
+          "Name_lang": "Quests",
+          "ID": "133",
+          "Parent": "1",
+          "Ui_order": "4"
+        },
+        {
+          "Name_lang": "Wealth",
+          "ID": "140",
+          "Parent": "130",
+          "Ui_order": "1"
+        }
+      ]
+    }
+  },
+  "quantities": "INFERRED scenario projection: quantities come from represented equipment item qualities and completed quest IDs, not DB2 lifetime statistics. Explicit supplied statistics override these observations."
+}
