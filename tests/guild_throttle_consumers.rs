@@ -114,6 +114,26 @@ fn communities_guild_perks_panel_uses_supplied_spell_rows() {
 }
 
 #[cfg(feature = "client-retail")]
+#[test]
+fn retail_guild_perks_display_exact_catalog_metadata() {
+    let env = load_communities();
+    env.exec("A_Admin.SetGuildPerks(83944, 1, 83958, 2); ToggleCommunitiesFrame(); CommunitiesFrame.GuildInfoTab:Click()")
+        .expect("open guild perks for two supplied DB2 perk IDs");
+    wow_ui_sim::startup::fire_one_on_update_tick(&env);
+    env.exec(
+        r#"
+        local rows = {}
+        CommunitiesFrame.GuildBenefitsFrame.Perks.ScrollBox:ForEachFrame(function(button)
+            rows[button.Name:GetText() or ''] = button.Icon:GetTexture()
+        end)
+        assert(rows['Hasty Hearth'] == 413582, 'missing Hasty Hearth name or icon')
+        assert(rows['Mobile Banking'] == 413587, 'missing Mobile Banking name or icon')
+    "#,
+    )
+    .expect("original guild perk rows must display distinct names and icons");
+}
+
+#[cfg(feature = "client-retail")]
 fn supply_roster_member(env: &WowLuaEnv, name: &str, level: i32, class: i32, zone: &str) {
     use wow_ui_sim::c_api::{c_club, club_model::Member};
     let mut member = Member::new(&format!("snapshot:{name}"), name, 4, false);
