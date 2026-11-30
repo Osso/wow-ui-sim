@@ -153,12 +153,12 @@ fn forever_minimap_modes_mask_map_corners() {
         &[],
         |env, _| {
             let (width, height) = (1600, 1200);
-            let rect = named_rect(env, "Minimap", width as f32, height as f32);
             for mode in [0, 1] {
                 env.exec(&format!("SetCVar('rotateMinimap', {mode}); MinimapCluster:UpdateMinimapConfig(); Minimap:Hide()")).unwrap();
                 let hidden = render_minimap(env, width, height);
                 env.exec("Minimap:Show()").unwrap();
                 let shown = render_minimap(env, width, height);
+                let rect = named_rect(env, "Minimap", width as f32, height as f32);
                 let difference = |u, v| {
                     max_rgb_channel_diff(
                         sample_rect_pixel(&shown, rect, u, v),
