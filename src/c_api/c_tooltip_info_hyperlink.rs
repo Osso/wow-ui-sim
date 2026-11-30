@@ -125,11 +125,18 @@ fn modeled_currency_hyperlink_tooltip(
     let Ok(currency_id) = i32::try_from(id) else {
         return Ok(None);
     };
-    crate::c_api::c_tooltip_info_currency::build_currency_tooltip(
+    let tooltip = crate::c_api::c_tooltip_info_currency::build_currency_tooltip(
         state,
         currency_id,
         Some(quantity),
-    )
+    )?;
+    // Forever shares the hyperlink identity contract, not Retail's D56 color rules.
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+        && let Some(tooltip) = tooltip
+    {
+        crate::c_api::tooltip_data::stamp_instance(state, tooltip);
+    }
+    Ok(tooltip)
 }
 
 fn non_retail_currency_hyperlink_tooltip(
