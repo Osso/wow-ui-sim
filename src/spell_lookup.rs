@@ -71,6 +71,18 @@ const SUPPLEMENTAL_SPELLS: &[(u32, SpellInfo)] = &[
     (52042, spell("Healing Stream Totem", 136243, 13)),
     (73920, spell("Healing Rain", 136037, 1)),
     (108280, spell("Healing Tide Totem", 538569, 13)),
+    // VERIFIED Retail 70783 GuildPerkSpells joined to SpellName, SpellMisc
+    // and SpellEffect. See data/db2/retail-12.1.5.70783/guild-perks.provenance.json.
+    #[cfg(feature = "client-retail")]
+    (78633, retail_perk_spell("Mount Up", 413588)),
+    #[cfg(feature = "client-retail")]
+    (83944, retail_perk_spell("Hasty Hearth", 413582)),
+    #[cfg(feature = "client-retail")]
+    (83950, retail_perk_spell("The Quick and the Dead", 413591)),
+    #[cfg(feature = "client-retail")]
+    (83951, retail_perk_spell("Guild Mail", 413580)),
+    #[cfg(feature = "client-retail")]
+    (83958, retail_perk_spell("Mobile Banking", 413587)),
     (114083, spell("Restorative Mists", 237590, 1)),
     (114911, spell("Ancestral Guidance", 538564, 1)),
     (50769, spell("Revive", 132132, 5)),
@@ -135,6 +147,18 @@ const fn spell(name: &'static str, icon_file_data_id: u32, implicit_target: u8) 
         school_mask: 0,
         implicit_target,
         attributes_9: None,
+    }
+}
+
+#[cfg(feature = "client-retail")]
+const fn retail_perk_spell(name: &'static str, icon_file_data_id: u32) -> SpellInfo {
+    SpellInfo {
+        name,
+        subtext: "",
+        icon_file_data_id,
+        school_mask: 1,
+        implicit_target: 1,
+        attributes_9: Some(0),
     }
 }
 
