@@ -424,6 +424,39 @@ fn assert_turn_display(env: &WowLuaEnv, waiting: bool, remaining: f64, total: f6
 }
 
 #[cfg(feature = "client-retail")]
+fn assert_populated_trap_and_penalty(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        local button = CreateFrame('Button', nil, UIParent)
+        button.Icon = button:CreateTexture()
+        PetBattleCatchButton_OnShow(button)
+        assert(button.name == 'Supplied ability' and button.Icon:GetTexture() == 136116)
+        PetBattleForfeitButton_OnClick(button)
+        assert(StaticPopup_FindVisible('PET_BATTLE_FORFEIT'))
+        StaticPopup_Hide('PET_BATTLE_FORFEIT')
+        assert(PET_BATTLE_ABILITY_INFO:GetWeatherState(17) == 10)
+    "#,
+    )
+    .expect("original trap and penalty flows");
+}
+
+#[cfg(feature = "client-retail")]
+fn assert_empty_trap_and_penalty(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        local button = CreateFrame('Button', nil, UIParent)
+        button.Icon = button:CreateTexture()
+        PetBattleCatchButton_OnShow(button)
+        assert(button.name == CATCH_PET)
+        PetBattleForfeitButton_OnClick(button)
+        assert(StaticPopup_FindVisible('PET_BATTLE_FORFEIT_NO_PENALTY'))
+        assert(PET_BATTLE_ABILITY_INFO:GetWeatherState(17) == 0)
+    "#,
+    )
+    .expect("original trap and penalty flows after changed host inputs");
+}
+
+#[cfg(feature = "client-retail")]
 #[test]
 fn original_pet_battle_turn_reads_supplied_observations() {
     test_timeout! {
@@ -431,27 +464,10 @@ fn original_pet_battle_turn_reads_supplied_observations() {
         supply_pet_data(&env);
         supply_battle_turn(&env, true, 7.5, 20.0, 10);
         assert_turn_display(&env, true, 7.5, 20.0);
-        env.exec(r#"
-            local button = CreateFrame('Button', nil, UIParent)
-            button.Icon = button:CreateTexture()
-            PetBattleCatchButton_OnShow(button)
-            assert(button.name == 'Supplied ability' and button.Icon:GetTexture() == 136116)
-            PetBattleForfeitButton_OnClick(button)
-            assert(StaticPopup_FindVisible('PET_BATTLE_FORFEIT'))
-            StaticPopup_Hide('PET_BATTLE_FORFEIT')
-            assert(PET_BATTLE_ABILITY_INFO:GetWeatherState(17) == 10)
-        "#).expect("original trap and penalty flows");
+        assert_populated_trap_and_penalty(&env);
         supply_battle_turn(&env, false, 12.5, 30.0, 0);
         assert_turn_display(&env, false, 12.5, 30.0);
-        env.exec(r#"
-            local button = CreateFrame('Button', nil, UIParent)
-            button.Icon = button:CreateTexture()
-            PetBattleCatchButton_OnShow(button)
-            assert(button.name == CATCH_PET)
-            PetBattleForfeitButton_OnClick(button)
-            assert(StaticPopup_FindVisible('PET_BATTLE_FORFEIT_NO_PENALTY'))
-            assert(PET_BATTLE_ABILITY_INFO:GetWeatherState(17) == 0)
-        "#).expect("original trap and penalty flows after changed host inputs");
+        assert_empty_trap_and_penalty(&env);
     }
 }
 

@@ -8,6 +8,21 @@ use rilua::{LuaResult, Val, runtime_error};
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     super::pet_battle_runtime_queries::register_queries(state)?;
     let ns = super::ensure_namespace(state, "C_PetBattles")?;
+    register_core_commands(state, ns)?;
+    table_set_rust_fn_static(state, ns, "GetAllEffectNames", get_all_effect_names)?;
+    table_set_rust_fn_static(state, ns, "IsTrapAvailable", is_trap_available)?;
+    table_set_rust_fn_static(state, ns, "IsPlayerNPC", is_player_npc)?;
+    table_set_rust_fn_static(state, ns, "ShouldShowPetSelect", should_show_pet_select)?;
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        register_queue_cancellations(state, ns)?;
+    }
+    Ok(())
+}
+
+fn register_core_commands(
+    state: &mut LuaState,
+    ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
     for (name, function) in [
         (
             "GetPVPMatchmakingInfo",
@@ -27,13 +42,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         ("ForfeitGame", forfeit),
     ] {
         table_set_rust_fn_static(state, ns, name, function)?;
-    }
-    table_set_rust_fn_static(state, ns, "GetAllEffectNames", get_all_effect_names)?;
-    table_set_rust_fn_static(state, ns, "IsTrapAvailable", is_trap_available)?;
-    table_set_rust_fn_static(state, ns, "IsPlayerNPC", is_player_npc)?;
-    table_set_rust_fn_static(state, ns, "ShouldShowPetSelect", should_show_pet_select)?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-        register_queue_cancellations(state, ns)?;
     }
     Ok(())
 }

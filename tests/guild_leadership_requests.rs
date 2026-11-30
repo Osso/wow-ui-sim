@@ -72,11 +72,7 @@ fn leadership_requests_validate_names_and_respect_gates() {
     );
 }
 
-#[test]
-fn original_guild_note_and_remove_callbacks_deliver_known_guids() {
-    let env = guild_master_env();
-    env.state().borrow_mut().world.guild_members[0].guid = Some("Player-1-00000ABC".into());
-    crate::common::load_game_startup_inventory(&env);
+fn accept_guild_member_dialogs(env: &WowLuaEnv) {
     env.exec(
         r#"
         local box = CreateFrame('EditBox', nil, UIParent)
@@ -91,6 +87,16 @@ fn original_guild_note_and_remove_callbacks_deliver_known_guids() {
     "#,
     )
     .unwrap();
+}
+
+#[test]
+fn original_guild_note_and_remove_callbacks_deliver_known_guids() {
+    let env = guild_master_env();
+    env.state().borrow_mut().addon_base_paths = vec![crate::common::blizzard_ui_dir()];
+    crate::common::supply_empty_forever_spellbook_outfits(&env);
+    crate::common::load_game_startup_inventory(&env);
+    env.state().borrow_mut().world.guild_members[0].guid = Some("Player-1-00000ABC".into());
+    accept_guild_member_dialogs(&env);
     let sim = env.state().borrow();
     let guid = "Player-1-00000ABC".to_owned();
     assert_eq!(
