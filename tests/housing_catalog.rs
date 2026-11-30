@@ -155,7 +155,8 @@ fn housing_catalog_empty_surface_remains_registered() {
     .unwrap();
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+// Both pins contain the source, but the cart TOC allows only standard game mode.
+#[cfg(feature = "client-retail")]
 #[test]
 fn original_market_cart_uses_distinct_preview_visibility() {
     let ui = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
@@ -174,7 +175,7 @@ fn original_market_cart_uses_distinct_preview_visibility() {
     assert!(sim.housing.catalog.shown_preview_guids.contains("Preview-Decor-1002"));
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(feature = "client-retail")]
 const ORIGINAL_CART_PREVIEW_SCRIPT: &str = r#"
     local selection = {}
     function selection:Select(button) button.selected = true end
