@@ -1288,5 +1288,4 @@ UnitPartialPower # not-yet
 UnitSelectionType # not-yet
 UnitSpellTargetName # not-yet
 UpdateWindow # not-yet
-WorldLootObjectExists # not-yet: temporary Lua workaround
 secretunwrap # not-yet

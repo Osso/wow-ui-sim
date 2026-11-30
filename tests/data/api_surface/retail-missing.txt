@@ -2035,7 +2035,6 @@ VehicleNextSeat # not-yet
 VehiclePrevSeat # not-yet
 ViewGuildRecipes # not-yet
 WarGameRespond # not-yet
-WorldLootObjectExists # not-yet: temporary Lua workaround
 debuglocals # not-yet: temporary Lua workaround
 debugstack # not-yet: temporary Lua workaround
 issecurevalue # not-yet
