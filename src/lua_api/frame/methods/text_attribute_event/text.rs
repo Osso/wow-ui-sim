@@ -373,6 +373,43 @@ fn should_update_auto_text_height(current: &AutoTextHeightState) -> bool {
 }
 
 pub(crate) fn refresh_auto_text_height_after_width_change(state: &mut LuaState, id: u64) {
+    refresh_own_auto_text_height(state, id);
+    for dependent in constrained_text_dependents(state, id) {
+        update_auto_text_height(state, dependent);
+    }
+}
+
+// Opposing anchors resolve the width from their targets, not the stored
+// intrinsic width. A target resize can therefore change a label's line count.
+fn constrained_text_dependents(state: &LuaState, id: u64) -> Vec<u64> {
+    let Ok(sim) = borrow_state(state) else {
+        return Vec::new();
+    };
+    let Some(dependents) = sim.widgets.get_anchor_dependents(id) else {
+        return Vec::new();
+    };
+    let mut pending: Vec<_> = dependents.iter().copied().collect();
+    let mut visited = rustc_hash::FxHashSet::default();
+    let mut text = Vec::new();
+    while let Some(next) = pending.pop() {
+        if next == id || !visited.insert(next) {
+            continue;
+        }
+        if sim
+            .widgets
+            .get(next)
+            .is_some_and(|frame| frame.height_is_text_auto && frame.has_pinned_horizontal_span())
+        {
+            text.push(next);
+        }
+        if let Some(dependents) = sim.widgets.get_anchor_dependents(next) {
+            pending.extend(dependents.iter().copied());
+        }
+    }
+    text
+}
+
+fn refresh_own_auto_text_height(state: &mut LuaState, id: u64) {
     let should_refresh = {
         let Ok(sim) = borrow_state(state) else {
             return;

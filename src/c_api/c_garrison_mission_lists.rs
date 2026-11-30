@@ -111,6 +111,12 @@ fn register_mission_npc(state: &mut LuaState, namespace: GcRef<Table>) -> LuaRes
     }
     table_set_rust_fn_static(state, namespace, "CloseMissionNPC", close_mission_npc)?;
     table_set_rust_fn_static(state, namespace, "ShouldShowMapTab", should_show_map_tab)?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetLandingPageItems",
+        get_landing_page_items,
+    )?;
     register_mission_tooltip(state, namespace)
 }
 
@@ -262,6 +268,38 @@ fn set_should_show_map_tab(state: &mut LuaState) -> LuaResult<u32> {
         .garrison_mission_lists
         .should_show_map_tab = Some(should_show);
     Ok(0)
+}
+
+// INFERRED from the original Retail landing report (R88h120) and the
+// GarrisonFollowerOptions mapping. Report items are started or completed missions,
+// not available missions, and both WoD follower types belong to its report.
+fn get_landing_page_items(state: &mut LuaState) -> LuaResult<u32> {
+    let garrison_type = read_follower_type(stack_val(state, 1), 1)?;
+    let missions: Vec<_> = borrow_state(state)?
+        .garrison_mission_lists
+        .missions
+        .iter()
+        .filter(|mission| {
+            report_follower_type(garrison_type, mission.follower_type_id)
+                && (mission.in_progress || mission.completed)
+        })
+        .cloned()
+        .collect();
+    let result = create_table_with_capacity(state, missions.len());
+    for (index, mission) in missions.iter().enumerate() {
+        let row = publish_mission(state, mission)?;
+        table_set_static(state, row, "isComplete", Val::Bool(mission.completed));
+        set_table_array(state, result, index as i64 + 1, row);
+    }
+    state.push(result);
+    Ok(1)
+}
+
+fn report_follower_type(garrison_type: u32, follower_type: u32) -> bool {
+    matches!(
+        (garrison_type, follower_type),
+        (2, 1 | 2) | (3, 4) | (9, 22) | (111, 123)
+    )
 }
 
 fn get_available(state: &mut LuaState) -> LuaResult<u32> {

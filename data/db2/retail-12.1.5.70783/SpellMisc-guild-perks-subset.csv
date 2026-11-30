@@ -1,0 +1,6 @@
+ID,Attributes_0,Attributes_1,Attributes_2,Attributes_3,Attributes_4,Attributes_5,Attributes_6,Attributes_7,Attributes_8,Attributes_9,Attributes_10,Attributes_11,Attributes_12,Attributes_13,Attributes_14,Attributes_15,Attributes_16,DifficultyID,CastingTimeIndex,DurationIndex,PvPDurationIndex,RangeIndex,SchoolMask,Speed,LaunchDelay,MinDuration,SpellIconFileDataID,ActiveIconFileDataID,ContentTuningID,ShowFutureSpellPlayerConditionID,SpellVisualScript,ActiveSpellVisualScript,SpellID
+57741,64,0,0,0,65536,0,0,0,268435456,0,16777216,0,0,0,0,0,0,0,1,0,0,1,1,0,0,0,413588,0,0,0,0,0,78633
+62044,64,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,1,0,0,0,413582,0,0,0,0,0,83944
+62050,64,0,0,0,65536,0,0,0,268435456,0,0,0,0,0,0,0,0,0,1,0,0,1,1,0,0,0,413591,0,0,0,0,0,83950
+62051,64,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,1,0,0,0,413580,0,0,0,0,0,83951
+62058,268435456,131072,0,0,65536,0,0,0,268435456,0,0,0,131072,0,0,0,0,0,14,0,0,1,1,0,0,0,413587,0,0,0,0,0,83958

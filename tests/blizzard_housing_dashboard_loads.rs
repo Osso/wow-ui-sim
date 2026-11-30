@@ -815,6 +815,88 @@ fn blizzard_housing_dashboard_registers_left_panel_with_extra_width_func(env: &W
 }
 }
 
+#[cfg(feature = "client-retail")]
+const OPEN_BLUEPRINT_GUIDANCE: &str = r#"
+    A_Admin.SetPlayerOwnedHouses({
+        {plotID=101, houseName='North House', houseGUID='House-101'},
+        {plotID=202, houseName='South House', houseGUID='House-202'},
+    })
+    HousingFramesUtil.ToggleHousingDashboard()
+    HousingDashboardFrame.CollectionTabButton:OnMouseUp('LeftButton',true)
+    assert(HousingDashboardFrame.CollectionContent:IsVisible())
+"#;
+
+#[cfg(feature = "client-retail")]
+const BLUEPRINT_GUIDANCE_HEIGHT: &str = r#"
+    local label = HousingDashboardFrame.CollectionContent.BlueprintDetails.PlaceholderText
+    local width, height = label:GetSize()
+    local required = label:GetStringHeight()
+    assert(label:IsVisible() and label:GetText() == HOUSING_BLUEPRINT_COLLECTION_CONTENT_PLACEHOLDER)
+    assert(not label:IsTruncated(), 'original collection guidance is clipped')
+    assert(height + 0.5 >= required, 'automatic height does not fit all wrapped lines')
+    return width, required
+"#;
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn retail_collection_guidance_fits_its_constrained_width(env: &WowLuaEnv) {
+    load_housing_dashboard(env);
+    env.exec(OPEN_BLUEPRINT_GUIDANCE).expect("open original collection tab");
+    env.process_timers().expect("deliver owned house response");
+    let (width, height): (f64, f64) = env.eval(BLUEPRINT_GUIDANCE_HEIGHT).unwrap();
+    env.exec("HousingDashboardFrame:SetWidth(HousingDashboardFrame:GetWidth() - 180)").unwrap();
+    let (narrow, wrapped): (f64, f64) = env.eval(BLUEPRINT_GUIDANCE_HEIGHT).unwrap();
+    assert!(narrow < width && wrapped > height, "narrower panel wraps to more lines");
+}
+}
+
+#[cfg(feature = "client-retail")]
+const SUPPLY_CATALOG_ENTRIES: &str = r#"
+    A_Admin.SetPlayerOwnedHouses({{plotID=101, houseName='North House', houseGUID='House-101'}})
+    local function supply(id, name, icon, cost, count)
+        A_Admin.SetHousingCatalogBaseEntry(string.format([[{
+            "recordID":%d,"entryType":%d,"name":"%s","isUniqueTrophy":false,
+            "totalNumStored":%d,"totalNumPlaced":0,"remainingRedeemable":0,
+            "numStored":%d,"destroyableInstanceCount":%d,
+            "iconTexture":%d,"placementCost":%d,"firstAcquisitionBonus":0,
+            "sourceText":"Supplied fixture","canCustomize":false
+        }]], id, Enum.HousingCatalogEntryType.Decor, name, count, count, count, icon, cost))
+    end
+    supply(900001,'Fixture Lantern',134414,3,2)
+    supply(900002,'Fixture Banner',135873,7,5)
+    HousingFramesUtil.ToggleHousingDashboard()
+    local tab = HousingDashboardFrame.CatalogTabButton
+    tab:GetScript('OnMouseUp')(tab, 'LeftButton', true)
+"#;
+
+#[cfg(feature = "client-retail")]
+const CATALOG_RENDERED_ENTRIES: &str = r#"
+    local catalog = HousingDashboardFrame.CatalogContent
+    assert(catalog:IsVisible(), 'original catalog tab not visible')
+    local entries = {}
+    catalog.OptionsContainer.ScrollBox:ForEachFrame(function(button)
+        if button.entryInfo then entries[button.entryInfo.name] = button end
+    end)
+    for _, fixture in ipairs({{'Fixture Lantern',134414,3}, {'Fixture Banner',135873,7}}) do
+        local button = assert(entries[fixture[1]], 'missing catalog card '..fixture[1])
+        assert(button.Icon:IsVisible() and button.Icon:GetTexture() == fixture[2])
+        button:Click('LeftButton')
+        local preview = catalog.PreviewFrame
+        assert(preview:IsVisible() and preview.NameContainer.Name:GetText() == fixture[1])
+        assert(preview.NameContainer.PlacementCost:GetText() == HOUSING_DECOR_PLACEMENT_COST_FORMAT:format(fixture[3]))
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn retail_housing_catalog_displays_supplied_base_entries(env: &WowLuaEnv) {
+    load_housing_dashboard(env);
+    env.exec(SUPPLY_CATALOG_ENTRIES).expect("open the original supplied catalog");
+    env.process_timers().expect("deliver owned house response");
+    env.exec(CATALOG_RENDERED_ENTRIES).expect("original catalog cards and preview values");
+}
+}
+
 fn dashboard_owned_house_entries(env: &WowLuaEnv) -> (f64, String, String, bool) {
     env.eval(
         r#"

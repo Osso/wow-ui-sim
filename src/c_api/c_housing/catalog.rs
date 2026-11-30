@@ -19,7 +19,9 @@ pub(crate) use storage::set_variant_stored_count;
 pub(super) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> rilua::LuaResult<crate::lua_bridge::TableBuilder> {
-    builder.set_function("SetHousingCatalogCategory", set_category)
+    builder
+        .set_function("SetHousingCatalogCategory", set_category)?
+        .set_function("SetHousingCatalogBaseEntry", set_base_entry)
 }
 
 #[cfg(feature = "client-retail")]
@@ -40,6 +42,95 @@ fn set_category(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32>
         .categories
         .insert(id, record);
     Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct BaseEntryInput {
+    #[serde(rename = "recordID")]
+    record_id: i32,
+    entry_type: i32,
+    #[serde(rename = "itemID")]
+    item_id: Option<i32>,
+    name: String,
+    is_unique_trophy: bool,
+    total_num_stored: u32,
+    total_num_placed: u32,
+    remaining_redeemable: u32,
+    num_stored: i32,
+    destroyable_instance_count: i32,
+    icon_texture: i32,
+    placement_cost: u32,
+    first_acquisition_bonus: u32,
+    source_text: String,
+    can_customize: bool,
+}
+
+#[cfg(feature = "client-retail")]
+fn set_base_entry(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let json = String::from_stack(state, 1)?;
+    let input: BaseEntryInput = serde_json::from_str(&json)
+        .map_err(|error| rilua::runtime_error(format!("SetHousingCatalogBaseEntry: {error}")))?;
+    if input.num_stored < 0 || input.destroyable_instance_count < 0 {
+        return Err(rilua::runtime_error(
+            "SetHousingCatalogBaseEntry: negative variant count",
+        ));
+    }
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    store_base_entry(&mut sim.housing.catalog, input);
+    Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+fn store_base_entry(catalog: &mut HousingCatalogState, input: BaseEntryInput) {
+    let id = HousingCatalogEntryID {
+        record_id: input.record_id,
+        entry_type: input.entry_type,
+    };
+    store_base_variant(catalog, id, &input);
+    catalog.entries.insert(
+        id,
+        HousingCatalogEntryRecord {
+            item_id: input.item_id,
+            name: input.name,
+            is_unique_trophy: input.is_unique_trophy,
+            total_num_stored: Some(input.total_num_stored),
+            total_num_placed: Some(input.total_num_placed),
+            remaining_redeemable: Some(input.remaining_redeemable),
+        },
+    );
+    catalog.presentations.insert(
+        id,
+        HousingCatalogEntryPresentation {
+            icon_texture: input.icon_texture,
+            placement_cost: input.placement_cost,
+            first_acquisition_bonus: input.first_acquisition_bonus,
+            source_text: input.source_text,
+            can_customize: input.can_customize,
+        },
+    );
+}
+
+#[cfg(feature = "client-retail")]
+fn store_base_variant(
+    catalog: &mut HousingCatalogState,
+    id: HousingCatalogEntryID,
+    input: &BaseEntryInput,
+) {
+    catalog.variants.insert(
+        HousingCatalogEntryVariantID {
+            record_id: id.record_id,
+            entry_type: id.entry_type,
+            variant_identifier: 0,
+        },
+        HousingCatalogVariantRecord {
+            num_stored: input.num_stored,
+            destroyable_instance_count: input.destroyable_instance_count,
+            dye_slots: Vec::new(),
+        },
+    );
 }
 
 /// Base catalog identity; never synthesize a variant identifier for this key.
@@ -73,6 +164,16 @@ pub struct HousingCatalogEntryRecord {
     /// Nonnegative explicit total across houses, plots and variants; not pending placement.
     /// None marks a simulator data gap, not a native nil/default contract.
     pub total_num_placed: Option<u32>,
+}
+
+/// HousingCatalogUIDocumentation.lua:537–566 declares these presentation fields.
+#[derive(Clone, Debug)]
+pub struct HousingCatalogEntryPresentation {
+    pub icon_texture: i32,
+    pub placement_cost: u32,
+    pub first_acquisition_bonus: u32,
+    pub source_text: String,
+    pub can_customize: bool,
 }
 
 /// Stored instances are not a destroyability decision.
@@ -124,6 +225,8 @@ pub struct HousingCatalogState {
     pub categories: HashMap<i32, HousingCatalogCategoryRecord>,
     pub subcategories: HashMap<i32, HousingCatalogSubcategoryRecord>,
     pub entries: HashMap<HousingCatalogEntryID, HousingCatalogEntryRecord>,
+    /// Additional display metadata for entries whose visual profile is supplied.
+    pub presentations: HashMap<HousingCatalogEntryID, HousingCatalogEntryPresentation>,
     pub variants: HashMap<HousingCatalogEntryVariantID, HousingCatalogVariantRecord>,
     /// Per-GUID visibility of local cart preview objects, not purchased ownership.
     pub shown_preview_guids: std::collections::HashSet<String>,

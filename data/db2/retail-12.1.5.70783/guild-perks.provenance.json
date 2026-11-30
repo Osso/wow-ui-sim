@@ -1,0 +1,30 @@
+{
+  "build": "12.1.5.70783",
+  "sources": {
+    "GuildPerkSpells": {
+      "url": "https://wago.tools/db2/GuildPerkSpells/csv?build=12.1.5.70783",
+      "source_sha256": "8df44da148176199199429264d0e3db88323cfbca042fa9850d4d039367d11e1",
+      "subset_sha256": "bf5da880600bd671ac6fb01fe44b6f735ab061c821541c4541ba55d7e4edb708",
+      "rows": 5
+    },
+    "SpellName": {
+      "url": "https://wago.tools/db2/SpellName/csv?build=12.1.5.70783",
+      "source_sha256": "60a20a27fd16cd1611ac255cdf9ff716e04a8e9fb76c1b7fea4f522ef17d34ef",
+      "subset_sha256": "b87d5c8e9b9f7f1a24b3510e0a158a69f4cdca38a72408d7017f60a4f55f0567",
+      "rows": 5
+    },
+    "SpellMisc": {
+      "url": "https://wago.tools/db2/SpellMisc/csv?build=12.1.5.70783",
+      "source_sha256": "5cdbb0c02213d1f933553e150863b39f668c6b13affd18cd71dc476b90f0646f",
+      "subset_sha256": "023a4ac3efb267bb9d6da00a014488f379d51d04ff721b4052d25d242346f409",
+      "rows": 5
+    },
+    "SpellEffect": {
+      "url": "https://wago.tools/db2/SpellEffect/csv?build=12.1.5.70783",
+      "source_sha256": "cd9c42bb86e807f6ce0b680162ec551d75c3a79d28b253e60c61a56267561d73",
+      "subset_sha256": "b19bd97a96b9d5f01e8841b15d761704e888a20721ec2c4fd0ec94c39035830f",
+      "rows": 5
+    }
+  },
+  "selection": "join GuildPerkSpells.SpellID to SpellName.ID, SpellMisc.SpellID (DifficultyID=0), SpellEffect.SpellID (DifficultyID=0, EffectIndex=0); metadata only, no player unlock state inferred"
+}

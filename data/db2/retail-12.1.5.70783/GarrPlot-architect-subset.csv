@@ -1,0 +1,4 @@
+ID,Name,PlotType,HordeConstructObjID,AllianceConstructObjID,Flags,UpgradeRequirement_0,UpgradeRequirement_1
+12,Small Plots,0,233958,233957,0,2,3
+13,Medium Plots,1,232373,232409,0,1,2
+14,Large Plots,2,232410,232411,0,1,2

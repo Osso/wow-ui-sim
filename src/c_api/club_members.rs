@@ -48,13 +48,19 @@ pub(super) fn sync_guild(state: &LuaState) -> LuaResult<()> {
     let name = sim.world.guild_name.clone();
     let roster = sim.world.guild_members.clone();
     sim.clubs.sync_guild(name.as_deref(), &roster);
-    if cfg!(feature = "client-wowforever") {
+    if supports_member_display_fields() {
         sync_guild_display_fields(&mut sim);
     }
     Ok(())
 }
 
-// ClubDocumentation.lua:1822–1837 declares the nullable character and rank
+fn supports_member_display_fields() -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+}
+
+// Retail ClubDocumentation.lua:1822–1838 and R88h120's selected original
+// Communities member-list consumer declare/read the nullable character and rank
 // fields. INFERRED: derive local identity and rank from existing host state;
 // other character profiles remain absent until a member snapshot supplies them.
 fn sync_guild_display_fields(sim: &mut crate::lua_api::SimState) {
@@ -162,7 +168,7 @@ pub(super) fn build_member_info(state: &mut LuaState, member: &Member, club_type
     if let Some(rank) = member.guild_rank {
         table_set(state, table, "guildRankOrder", Val::Num(rank as f64));
     }
-    if cfg!(feature = "client-wowforever") {
+    if supports_member_display_fields() {
         publish_member_display_fields(state, table, member);
     }
     table

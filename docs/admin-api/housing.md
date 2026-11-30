@@ -61,3 +61,18 @@ See the [housing service contract](../specs/c-factory-m5-services.md).
 ### `A_Admin.SetHousingCatalogCategory(id, orderIndex, name, icon, anyStoredEntries, editorModeContext)` (Retail)
 
 Supplies or replaces one top-level category record (no subcategories, one explicit editor-mode context). `icon` can be nil; `anyStoredEntries` is an explicit boolean. Supply before opening or reopening the original catalog. The gameplay login fixture ensures the `All` category exists; an explicit supplied All record is preserved.
+
+### `A_Admin.SetHousingCatalogBaseEntry(json)` (Retail)
+
+Supplies one base entry, variant 0 and its presentation record. Supply records before opening the catalog; no stock ownership or entry records are inferred.
+
+```lua
+A_Admin.SetHousingCatalogBaseEntry([[{
+  "recordID":900001,"entryType":1,"name":"Fixture Lantern","isUniqueTrophy":false,
+  "totalNumStored":2,"totalNumPlaced":0,"remainingRedeemable":0,
+  "numStored":2,"destroyableInstanceCount":2,"iconTexture":134414,
+  "placementCost":3,"firstAcquisitionBonus":0,"sourceText":"Supplied fixture","canCustomize":false
+}]])
+```
+
+The example is a synthetic scenario, not native catalog evidence. `itemID` is optional. Counts are supplied independently; all other fields in the example are required.

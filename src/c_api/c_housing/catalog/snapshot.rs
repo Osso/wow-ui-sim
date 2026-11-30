@@ -1,9 +1,9 @@
 //! Each serializer leaves one stack root; nested rows never alias model state.
 
 use super::{
-    HousingCatalogCategoryRecord, HousingCatalogEntryID, HousingCatalogEntryRecord,
-    HousingCatalogEntryVariantID, HousingCatalogSubcategoryRecord, HousingCatalogVariantRecord,
-    HousingDecorDyeSlot,
+    HousingCatalogCategoryRecord, HousingCatalogEntryID, HousingCatalogEntryPresentation,
+    HousingCatalogEntryRecord, HousingCatalogEntryVariantID, HousingCatalogSubcategoryRecord,
+    HousingCatalogVariantRecord, HousingDecorDyeSlot,
 };
 use crate::c_api::helpers::set_table_array;
 use crate::lua_api::methods::{create_string, create_table, table_set_static};
@@ -129,6 +129,30 @@ pub(super) fn push_entry(
         Val::Bool(record.is_unique_trophy),
     );
     row
+}
+
+pub(super) fn add_entry_presentation(
+    state: &mut LuaState,
+    row: Val,
+    presentation: &HousingCatalogEntryPresentation,
+) {
+    set_number(state, row, "iconTexture", presentation.icon_texture);
+    for (field, count) in [
+        ("placementCost", presentation.placement_cost),
+        (
+            "firstAcquisitionBonus",
+            presentation.first_acquisition_bonus,
+        ),
+    ] {
+        table_set_static(state, row, field, Val::Num(f64::from(count)));
+    }
+    set_text(state, row, "sourceText", &presentation.source_text);
+    table_set_static(
+        state,
+        row,
+        "canCustomize",
+        Val::Bool(presentation.can_customize),
+    );
 }
 
 pub(super) fn push_id(state: &mut LuaState, id: &HousingCatalogEntryVariantID) -> Val {

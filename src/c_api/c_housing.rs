@@ -717,11 +717,12 @@ fn get_decor_assigned_pet_name(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(feature = "housing-blueprints")]
 fn get_decor_can_attach_pet(state: &mut LuaState) -> LuaResult<u32> {
-    let decor_guid = string_arg_or_empty(state, 1)?;
+    // HousingDecorUIDocumentation.lua:94–106: record ID, not an instance GUID.
+    let decor_id = i32::from_stack(state, 1)?;
     let can_attach = borrow_state(state)?
         .housing
-        .pet_attachable_decor_guids
-        .contains(&decor_guid);
+        .pet_attachable_decor_ids
+        .contains(&decor_id);
     state.push(Val::Bool(can_attach));
     Ok(1)
 }

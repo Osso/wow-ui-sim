@@ -99,12 +99,83 @@ fn communities_guild_perks_panel_uses_supplied_spell_rows() {
     let env = load_communities();
     open_guild_perks(&env);
     let rows = guild_perk_rows(&env);
-    assert!(rows.0, "perks panel should show when two perks are supplied");
+    assert!(
+        rows.0,
+        "perks panel should show when two perks are supplied"
+    );
     assert_eq!(rows.1, 2, "two supplied perks should produce two rows");
     assert!(!rows.2.is_empty(), "first perk row should have a name");
     assert_ne!(rows.2, rows.3, "perk rows should have distinct names");
     clear_guild_perks_and_reopen(&env);
-    assert!(!guild_perks_panel_is_visible(&env), "zero perks should hide panel");
+    assert!(
+        !guild_perks_panel_is_visible(&env),
+        "zero perks should hide panel"
+    );
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_guild_perks_display_exact_catalog_metadata() {
+    let env = load_communities();
+    env.exec("A_Admin.SetGuildPerks(83944, 1, 83958, 2); ToggleCommunitiesFrame(); CommunitiesFrame.GuildInfoTab:Click()")
+        .expect("open guild perks for two supplied DB2 perk IDs");
+    wow_ui_sim::startup::fire_one_on_update_tick(&env);
+    env.exec(
+        r#"
+        local rows = {}
+        CommunitiesFrame.GuildBenefitsFrame.Perks.ScrollBox:ForEachFrame(function(button)
+            rows[button.Name:GetText() or ''] = button.Icon:GetTexture()
+        end)
+        assert(rows['Hasty Hearth'] == 413582, 'missing Hasty Hearth name or icon')
+        assert(rows['Mobile Banking'] == 413587, 'missing Mobile Banking name or icon')
+    "#,
+    )
+    .expect("original guild perk rows must display distinct names and icons");
+}
+
+#[cfg(feature = "client-retail")]
+fn supply_roster_member(env: &WowLuaEnv, name: &str, level: i32, class: i32, zone: &str) {
+    use wow_ui_sim::c_api::{c_club, club_model::Member};
+    let mut member = Member::new(&format!("snapshot:{name}"), name, 4, false);
+    member.level = Some(level);
+    member.class_id = Some(class);
+    member.zone = Some(zone.to_owned());
+    member.note = format!("Note for {name}");
+    member.guild_rank = Some(2);
+    c_club::receive_member(env, "guild-0", member).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const ROSTER_DISPLAY: &str = r#"
+    assert(CommunitiesFrame:IsShown() and CommunitiesFrame.MemberList:IsVisible())
+    local rows = {}
+    CommunitiesFrame.MemberList.ScrollBox:ForEachFrame(function(row)
+        local name = row.NameFrame.Name:GetText()
+        rows[name] = row
+    end)
+    for _, expected in ipairs({{'ColumnAlpha', 42, 'Stormwind'}, {'ColumnBeta', 67, 'Dalaran'}}) do
+        local row = assert(rows[expected[1]], 'missing member '..expected[1])
+        assert(row.Level:IsShown() and tonumber(row.Level:GetText()) == expected[2],
+            'wrong level for '..expected[1])
+        assert(row.Class:IsShown(), 'missing class icon for '..expected[1])
+        assert(row.NameFrame:GetLeft() > row.Class:GetRight(), 'name overlaps the level/class columns')
+        assert(row.Zone:GetText() == expected[3], 'wrong zone for '..expected[1])
+        assert(row.Note:GetText() == 'Note for '..expected[1], 'wrong member note')
+        assert(row.Rank:GetText() ~= '', 'missing rank for '..expected[1])
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_guild_roster_uses_member_snapshot_columns() {
+    let env = load_communities();
+    supply_roster_member(&env, "ColumnAlpha", 42, 1, "Stormwind");
+    supply_roster_member(&env, "ColumnBeta", 67, 8, "Dalaran");
+    env.exec("ToggleCommunitiesFrame(); CommunitiesFrame.RosterTab:Click()")
+        .expect("open the Communities roster tab");
+    wow_ui_sim::startup::fire_one_on_update_tick(&env);
+    env.exec(ROSTER_DISPLAY)
+        .expect("original guild roster columns");
 }
 
 #[test]

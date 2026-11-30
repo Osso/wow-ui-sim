@@ -13,6 +13,85 @@ fn blizzard_ui_dir() -> PathBuf {
     )))
 }
 
+#[cfg(feature = "client-retail")]
+const REPORT_MISSIONS: &str = r#"
+    local followerType = Enum.GarrisonFollowerType.FollowerType_6_0_GarrisonFollower
+    local function mission(id, progress)
+        return {missionID=id, name='Supplied mission '..id, followerTypeID=followerType,
+            level=80, durationSeconds=3600, duration='1 hour', timeLeft='30 min',
+            xp=100, canBeCompleted=false, rewards={}, inProgress=progress, completed=false}
+    end
+    local boatType = Enum.GarrisonFollowerType.FollowerType_6_0_Boat
+    A_Admin.SetGarrisonHasShipyard(false)
+    A_Admin.SetGarrisonFollowerCount(boatType, 0)
+    A_Admin.SetGarrisonInvasionAvailable(false)
+    A_Admin.SetGarrisonFollowerAbilityCounter(followerType, 5, 134414, false)
+    A_Admin.SetGarrisonMissions({mission(900001,true),mission(900002,false),mission(900003,false)})
+    ShowGarrisonLandingPage(Enum.GarrisonType.Type_6_0_Garrison)
+    local report = GarrisonLandingPage.Report
+    assert(report:IsVisible(), 'original garrison report must be visible')
+    assert(not GarrisonLandingPage.FleetTab:IsShown(), 'no supplied shipyard')
+    assert(not GarrisonLandingPage.InvasionBadge:IsShown())
+    assert(GarrisonLandingPage.abilityCountersForMechanicTypes[5].icon == 134414)
+    assert(report.InProgress.Text:GetText() == GARRISON_LANDING_IN_PROGRESS:format(1))
+    assert(report.Available.Text:GetText() == GARRISON_LANDING_AVAILABLE:format(2))
+    HideUIPanel(GarrisonLandingPage)
+    A_Admin.SetGarrisonHasShipyard(true)
+    A_Admin.SetGarrisonFollowerCount(boatType, 2)
+    A_Admin.SetGarrisonInvasionAvailable(true)
+    A_Admin.SetGarrisonFollowerAbilityCounter(followerType, 5, 135873, true)
+    A_Admin.SetGarrisonMissions({mission(900001,false),mission(900002,true),mission(900003,true)})
+    ShowGarrisonLandingPage(Enum.GarrisonType.Type_6_0_Garrison)
+    assert(GarrisonLandingPage.FleetTab:IsShown(), 'supplied shipyard exposes original fleet tab')
+    assert(GarrisonLandingPage.FleetTab:IsEnabled())
+    assert(GarrisonLandingPage.InvasionBadge:IsShown())
+    assert(GarrisonLandingPage.abilityCountersForMechanicTypes[5].icon == 135873)
+    assert(report.InProgress.Text:GetText() == GARRISON_LANDING_IN_PROGRESS:format(2))
+    assert(report.Available.Text:GetText() == GARRISON_LANDING_AVAILABLE:format(1))
+"#;
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn retail_garrison_report_mission_counts_follow_supplied_missions(env: &WowLuaEnv) {
+    env.exec(REPORT_MISSIONS).expect("original garrison landing-page mission counts");
+}
+}
+
+#[cfg(feature = "client-retail")]
+const ARCHITECT_FIXTURE: &str = r#"
+    A_Admin.SetGarrisonArchitectSnapshot([[{
+        "level":2,"mapTextureKit":"Garr_Map_Shadowmoon2_A","townHallX":0.5,"townHallY":0.5,
+        "sizes":[{"id":1,"name":"Fixture Small"},{"id":2,"name":"Fixture Medium"},{"id":3,"name":"Fixture Large"}],
+        "buildings":[
+            {"buildingID":90001,"sizeID":1,"name":"Fixture Workshop","icon":134414,"description":"Supplied small building","rank":1,"currencyID":824,"currencyQty":30,"goldQty":50,"buildTime":"15 min","needsPlan":false},
+            {"buildingID":90002,"sizeID":2,"name":"Fixture Lodge","icon":135873,"description":"Supplied medium building","rank":1,"currencyID":824,"currencyQty":40,"goldQty":60,"buildTime":"25 min","needsPlan":false},
+            {"buildingID":26,"sizeID":3,"name":"Fixture Barracks","icon":132341,"description":"Supplied large building","rank":1,"currencyID":824,"currencyQty":70,"goldQty":90,"buildTime":"45 min","needsPlan":false}
+        ],"materialUpgradeCost":120,"goldUpgradeCost":250,"canUpgrade":false
+    }]])
+    ToggleGarrisonBuildingUI()
+    local frame = GarrisonBuildingFrame
+    local list = frame.BuildingList
+    assert(frame:IsVisible(), 'original architect frame must be visible')
+    assert(list.Tab1.Text:GetText() == 'Fixture Large' and list.Tab3.Text:GetText() == 'Fixture Small')
+    for _, fixture in ipairs({{list.Tab1,'Fixture Barracks',132341,'45 min'}, {list.Tab3,'Fixture Workshop',134414,'15 min'}}) do
+        local tab = fixture[1]
+        tab:GetScript('OnMouseDown')(tab,'LeftButton')
+        local row = list.Buttons[1]
+        assert(row:IsVisible() and row.Name:GetText() == fixture[2], 'building option did not follow tab selection')
+        assert(row.Icon:GetTexture() == fixture[3])
+        row:GetScript('OnMouseDown')(row,'LeftButton')
+        assert(frame.InfoBox.Title:GetText() == fixture[2])
+        assert(frame.InfoBox.UpgradeCostBar.TimeAmount:GetText() == fixture[4])
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn retail_garrison_architect_displays_supplied_building_categories(env: &WowLuaEnv) {
+    env.exec(ARCHITECT_FIXTURE).expect("original garrison architect rows and details");
+}
+}
+
 fn garrison_ui_dir() -> PathBuf {
     blizzard_ui_dir().join("Blizzard_GarrisonUI")
 }

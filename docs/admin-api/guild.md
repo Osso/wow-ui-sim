@@ -69,7 +69,7 @@ This getter shape and empty default are INFERRED R88g3 (native evidence pending)
 - **Example:**
 ```lua
 A_Admin.SetGuildInfo("Knights of the Ebon Blade", "Champion", 42)
-A_Admin.SetGuildPerks(83944, 1, 83940, 2)
+A_Admin.SetGuildPerks(83944, 1, 83958, 2)
 ```
 
 ### A_Admin.SetGuildBankMoney(copper)
