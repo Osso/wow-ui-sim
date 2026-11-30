@@ -18,7 +18,7 @@
 #[path = "group_queries_relationships.rs"]
 pub(crate) mod relationships;
 
-use super::unit_api::{active_group_member_index, is_raid_group};
+use super::unit_api::{active_group_member_index, canonical_raid_player, is_raid_group};
 use super::unit_misc::identity_output;
 use crate::lua_api::game_data::CLASS_LABELS;
 use crate::lua_api::methods::{
@@ -520,6 +520,7 @@ fn unit_exists(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn unit_exists_in_state(st: &crate::lua_api::state::SimState, unit: &str) -> bool {
+    let unit = canonical_raid_player(st, unit);
     if let Some(base) = unit.strip_suffix("target") {
         let supported = matches!(base, "target" | "focus")
             || crate::lua_api::globals::unit_api::parse_party_index(base).is_some();
@@ -629,7 +630,7 @@ fn unit_identity_is_secret(
 pub(crate) fn unit_name_for(state: &mut LuaState, unit: &str) -> LuaResult<String> {
     let name = {
         let st = borrow_state(state)?;
-        match unit {
+        match canonical_raid_player(&st, unit) {
             "player" | "pet" | "vehicle" => st.player.name.clone(),
             "npc" => st.merchant_npc_name(),
             "questnpc" => {
@@ -661,7 +662,7 @@ fn unit_level(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let level = {
         let st = borrow_state(state)?;
-        match unit.as_str() {
+        match canonical_raid_player(&st, &unit) {
             "player" | "pet" | "vehicle" => st.player.level,
             "target" => st
                 .current_target
@@ -686,7 +687,7 @@ fn unit_class(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let class_index = {
         let st = borrow_state(state)?;
-        match unit.as_str() {
+        match canonical_raid_player(&st, &unit) {
             "player" | "pet" | "vehicle" => st.player.class_index,
             "target" => st
                 .current_target

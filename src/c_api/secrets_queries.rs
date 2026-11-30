@@ -190,7 +190,7 @@ fn read_cooldown_restriction(state: &LuaState) -> LuaResult<bool> {
 fn should_spell_book_item_cooldown_be_secret(state: &mut LuaState) -> LuaResult<u32> {
     let slot = unwrap_secret(state, stack_val(state, 1))?;
     let bank = unwrap_secret(state, stack_val(state, 2))?;
-    let present = c_spell_book::cooldown_spell_for_book_entry(slot, bank).is_some();
+    let present = c_spell_book::cooldown_spell_for_book_entry(state, slot, bank).is_some();
     let restricted = read_cooldown_restriction(state)?;
     push_bool(state, present && restricted)
 }

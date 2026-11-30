@@ -64,7 +64,9 @@ fn current_level_spells(state: &mut LuaState) -> LuaResult<u32> {
     let ids = {
         let sim = borrow_state(state)?;
         (1..=3)
-            .filter_map(spellbook_data::get_skill_line)
+            .filter_map(|index| {
+                spellbook_data::line_at(spellbook_data::player_catalogue(&sim), index)
+            })
             .flat_map(|line| line.spells)
             .filter(|entry| {
                 level != 0

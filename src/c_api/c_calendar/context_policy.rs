@@ -108,6 +108,17 @@ pub(super) fn can_modify(host: &SimState, row: &CalendarDayEventRecord, removal:
     row.invite_role_markers & accepted_marker != 0 || guild_privilege(host, policy, removal)
 }
 
+// INFERRED R88h118: use the existing modeled guild calendar edit right for
+// announcement creation as well; the native CanEditGuildEvent predicate is unknown.
+pub(crate) fn can_edit_guild_event(state: &mut LuaState) -> LuaResult<u32> {
+    let allowed = {
+        let sim = borrow_state(state)?;
+        guild_privilege(&sim, &sim.calendar_context_policy, false)
+    };
+    state.push(Val::Bool(allowed));
+    Ok(1)
+}
+
 fn guild_privilege(host: &SimState, policy: &CalendarContextPolicy, removal: bool) -> bool {
     if !removal && !policy.edit_subsystem_available {
         return false;

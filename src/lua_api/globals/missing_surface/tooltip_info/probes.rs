@@ -365,7 +365,7 @@ pub(super) fn c_tooltip_get_tooltip_data_for_item(state: &mut LuaState) -> LuaRe
 
 pub(super) fn c_tooltip_get_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
-    match spellbook_data::get_spell_at_slot(slot) {
+    match spellbook_data::player_slot(state, slot) {
         Some((_, entry, _)) => {
             let tooltip = tooltip_for_spell_id(state, entry.spell_id);
             state.push(tooltip);

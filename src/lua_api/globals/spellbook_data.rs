@@ -1,4 +1,4 @@
-//! Paladin spellbook data for the WoW UI simulator.
+//! Player spellbook catalogues and skill-line slot projection.
 //!
 //! Organizes spells into skill lines matching WoW's spellbook structure:
 //! - General (racial/class-neutral spells)
@@ -143,16 +143,40 @@ static BLACKSMITHING_SPELLS: &[SpellBookEntry] = &[spell(2018)];
 #[cfg(feature = "client-retail")]
 static MINING_SPELLS: &[SpellBookEntry] = &[spell(2575), spell(2656), passive(2576), spell(2657)];
 
+#[cfg(feature = "client-retail")]
+mod retail;
+
+#[cfg(feature = "client-retail")]
+const NEUTRAL_GENERAL_LINE: SkillLineData = SkillLineData {
+    spells: &[spell(6603), spell(8690)],
+    ..PALADIN_GENERAL_LINE
+};
+const PALADIN_GENERAL_LINE: SkillLineData = SkillLineData {
+    name: "General",
+    icon_id: 136243,
+    spec_id: None,
+    off_spec_id: None,
+    spells: GENERAL_SPELLS,
+};
+const BLACKSMITHING_LINE: SkillLineData = SkillLineData {
+    name: "Blacksmithing",
+    icon_id: 136241,
+    spec_id: None,
+    off_spec_id: None,
+    spells: BLACKSMITHING_SPELLS,
+};
+const MINING_LINE: SkillLineData = SkillLineData {
+    name: "Mining",
+    icon_id: 136248,
+    spec_id: None,
+    off_spec_id: None,
+    spells: MINING_SPELLS,
+};
+
 /// All skill lines for a Protection Paladin, in WoW skill line index order.
 /// Index 1 = General, 2 = Class, 3 = MainSpec (Protection), 4+ = OffSpecs.
 static SKILL_LINES: &[SkillLineData] = &[
-    SkillLineData {
-        name: "General",
-        icon_id: 136243,
-        spec_id: None,
-        off_spec_id: None,
-        spells: GENERAL_SPELLS,
-    },
+    PALADIN_GENERAL_LINE,
     SkillLineData {
         name: "Paladin",
         icon_id: 135920,
@@ -181,21 +205,117 @@ static SKILL_LINES: &[SkillLineData] = &[
         off_spec_id: Some(70),
         spells: RETRIBUTION_SPELLS,
     },
-    SkillLineData {
-        name: "Blacksmithing",
-        icon_id: 136241,
-        spec_id: None,
-        off_spec_id: None,
-        spells: BLACKSMITHING_SPELLS,
-    },
-    SkillLineData {
-        name: "Mining",
-        icon_id: 136248,
-        spec_id: None,
-        off_spec_id: None,
-        spells: MINING_SPELLS,
-    },
+    BLACKSMITHING_LINE,
+    MINING_LINE,
 ];
+
+pub(crate) type SpellbookSlot = (i32, &'static SpellBookEntry, &'static SkillLineData);
+
+pub(crate) fn player_catalogue(sim: &crate::lua_api::state::SimState) -> &'static [SkillLineData] {
+    #[cfg(feature = "client-retail")]
+    if sim.player.class_index != 2 {
+        return retail::class_catalogue(sim.player.class_index, sim.player.active_spec_index)
+            .unwrap_or(&[NEUTRAL_GENERAL_LINE, BLACKSMITHING_LINE, MINING_LINE]);
+    }
+    let _ = sim;
+    SKILL_LINES
+}
+
+pub(crate) fn catalogue_for_lua(state: &rilua::vm::state::LuaState) -> &'static [SkillLineData] {
+    let sim =
+        crate::lua_api::methods::borrow_state(state).expect("spellbook requires simulator state");
+    player_catalogue(&sim)
+}
+
+pub(crate) fn slot_at(lines: &'static [SkillLineData], slot: i32) -> Option<SpellbookSlot> {
+    let mut remaining = usize::try_from(slot.checked_sub(1)?).ok()?;
+    for (index, line) in lines.iter().enumerate() {
+        if let Some(entry) = line.spells.get(remaining) {
+            return Some((index as i32 + 1, entry, line));
+        }
+        remaining -= line.spells.len();
+    }
+    None
+}
+
+pub(crate) fn player_slot(state: &rilua::vm::state::LuaState, slot: i32) -> Option<SpellbookSlot> {
+    slot_at(catalogue_for_lua(state), slot)
+}
+
+pub(crate) fn line_at(
+    lines: &'static [SkillLineData],
+    index: i32,
+) -> Option<&'static SkillLineData> {
+    lines.get(usize::try_from(index.checked_sub(1)?).ok()?)
+}
+
+pub(crate) fn line_offset(lines: &[SkillLineData], index: i32) -> i32 {
+    let preceding = index.saturating_sub(1).max(0) as usize;
+    lines
+        .iter()
+        .take(preceding)
+        .map(|line| line.spells.len() as i32)
+        .sum()
+}
+
+pub(crate) fn is_known_in_catalogue(lines: &[SkillLineData], spell_id: u32) -> bool {
+    lines
+        .iter()
+        .filter(|line| line.off_spec_id.is_none())
+        .flat_map(|line| line.spells)
+        .any(|entry| entry.spell_id == spell_id)
+}
+
+pub(crate) fn player_knows_catalogue_spell(
+    sim: &crate::lua_api::state::SimState,
+    spell_id: u32,
+) -> bool {
+    if !is_known_in_catalogue(player_catalogue(sim), spell_id) {
+        return false;
+    }
+    #[cfg(feature = "client-retail")]
+    if sim.player.class_index != 2 {
+        let level = sim
+            .spell_learn_levels
+            .get(&spell_id)
+            .copied()
+            .or_else(|| learned_level(spell_id));
+        return level.is_none_or(|level| i64::from(level) <= i64::from(sim.player.level));
+    }
+    true
+}
+
+pub(crate) fn find_catalogue_slot(lines: &[SkillLineData], spell_id: u32) -> Option<(i32, i32)> {
+    lines
+        .iter()
+        .flat_map(|line| line.spells)
+        .position(|entry| entry.spell_id == spell_id)
+        .map(|index| (index as i32 + 1, 0))
+}
+
+pub(crate) fn find_catalogue_spell(lines: &[SkillLineData], name: &str) -> Option<u32> {
+    lines.iter().flat_map(|line| line.spells).find_map(|entry| {
+        let (entry_name, _, _) = spell_metadata(entry.spell_id)?;
+        entry_name
+            .eq_ignore_ascii_case(name)
+            .then_some(entry.spell_id)
+    })
+}
+
+pub(crate) fn spell_metadata(spell_id: u32) -> Option<(&'static str, &'static str, u32)> {
+    #[cfg(feature = "client-retail")]
+    if let Some((name, icon)) = retail::metadata(spell_id) {
+        let subtext = crate::spells::get_spell(spell_id).map_or("", |spell| spell.subtext);
+        return Some((name, subtext, icon));
+    }
+    crate::spells::get_spell(spell_id)
+        .map(|spell| (spell.name, spell.subtext, spell.icon_file_data_id))
+}
+
+#[cfg(feature = "client-retail")]
+pub(crate) fn learned_level(spell_id: u32) -> Option<u32> {
+    retail::learned_level(spell_id)
+}
 
 /// Number of skill lines.
 pub fn num_skill_lines() -> i32 {
@@ -204,8 +324,7 @@ pub fn num_skill_lines() -> i32 {
 
 /// Get skill line data by 1-based index.
 pub fn get_skill_line(index: i32) -> Option<&'static SkillLineData> {
-    let idx = (index - 1) as usize;
-    SKILL_LINES.get(idx)
+    line_at(SKILL_LINES, index)
 }
 
 /// Convert a global spellbook slot index (1-based) to a spell entry.
@@ -213,78 +332,28 @@ pub fn get_skill_line(index: i32) -> Option<&'static SkillLineData> {
 pub fn get_spell_at_slot(
     slot: i32,
 ) -> Option<(i32, &'static SpellBookEntry, &'static SkillLineData)> {
-    let mut offset = 0i32;
-    for skill_line in SKILL_LINES {
-        let count = skill_line.spells.len() as i32;
-        if slot > offset && slot <= offset + count {
-            let local_idx = (slot - offset - 1) as usize;
-            let skill_line_index = (SKILL_LINES
-                .iter()
-                .position(|s| std::ptr::eq(s, skill_line))
-                .unwrap()
-                + 1) as i32;
-            return Some((skill_line_index, &skill_line.spells[local_idx], skill_line));
-        }
-        offset += count;
-    }
-    None
+    slot_at(SKILL_LINES, slot)
 }
 
 /// Get the slot index offset for a skill line (0-based, for UI itemIndexOffset).
 pub fn skill_line_offset(index: i32) -> i32 {
-    let idx = (index - 1) as usize;
-    let mut offset = 0i32;
-    for (i, skill_line) in SKILL_LINES.iter().enumerate() {
-        if i == idx {
-            return offset;
-        }
-        offset += skill_line.spells.len() as i32;
-    }
-    offset
+    line_offset(SKILL_LINES, index)
 }
 
 /// Check if a spell ID is known (exists in any non-offspec skill line).
 pub fn is_spell_known(spell_id: u32) -> bool {
-    for skill_line in SKILL_LINES {
-        if skill_line.off_spec_id.is_some() {
-            continue; // Off-spec spells are not "known"
-        }
-        for entry in skill_line.spells {
-            if entry.spell_id == spell_id {
-                return true;
-            }
-        }
-    }
-    false
+    is_known_in_catalogue(SKILL_LINES, spell_id)
 }
 
 /// Find a spell ID by name (case-insensitive).
 pub fn find_spell_by_name(name: &str) -> Option<u32> {
-    for skill_line in SKILL_LINES {
-        for entry in skill_line.spells {
-            if let Some(spell) = crate::spells::get_spell(entry.spell_id) {
-                if spell.name.eq_ignore_ascii_case(name) {
-                    return Some(entry.spell_id);
-                }
-            }
-        }
-    }
-    None
+    find_catalogue_spell(SKILL_LINES, name)
 }
 
 /// Find the spellbook slot for a given spell ID.
 /// Returns (slot_index, spell_bank) where spell_bank is 0 for player.
 pub fn find_spell_slot(spell_id: u32) -> Option<(i32, i32)> {
-    let mut offset = 0i32;
-    for skill_line in SKILL_LINES {
-        for (i, entry) in skill_line.spells.iter().enumerate() {
-            if entry.spell_id == spell_id {
-                return Some((offset + i as i32 + 1, 0));
-            }
-        }
-        offset += skill_line.spells.len() as i32;
-    }
-    None
+    find_catalogue_slot(SKILL_LINES, spell_id)
 }
 
 pub fn profession_skill_line_for_spell(spell_id: u32) -> Option<i32> {

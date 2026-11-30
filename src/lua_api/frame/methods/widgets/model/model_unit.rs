@@ -23,22 +23,33 @@ fn read_unit_token(state: &LuaState) -> LuaResult<String> {
 pub(super) fn assign_unit(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     let unit = read_unit_token(state)?;
-    let result = {
-        let mut sim = borrow_state_mut(state)?;
-        if unit_identity_is_secret_in_state(&sim, &unit) {
-            Val::Nil
-        } else if existing_guid_for_unit(&sim, &unit).is_none() {
-            // INFERRED: no identity means no binding; false is not model-load success.
-            Val::Bool(false)
-        } else {
-            let frame = sim
-                .widgets
-                .get_mut_visual(id)
-                .ok_or_else(|| runtime_error("model unit assignment frame does not exist"))?;
-            frame.model_state_mut().player_model_state.last_unit = Some(unit);
-            Val::Bool(true)
+    let result = bind_model_unit(state, id, &unit)?;
+    #[cfg(feature = "client-retail")]
+    if matches!(result, Val::Bool(true)) {
+        let is_actor = crate::lua_api::methods::borrow_state(state)?
+            .widgets
+            .get(id)
+            .is_some_and(|frame| frame.object_type_name.as_deref() == Some("ModelSceneActor"));
+        if is_actor {
+            super::actor_transmog::dress_by_unit(state, id, Some(&unit))?;
         }
-    };
+    }
     state.push(result);
     Ok(1)
+}
+
+fn bind_model_unit(state: &mut LuaState, id: u64, unit: &str) -> LuaResult<Val> {
+    let mut sim = borrow_state_mut(state)?;
+    if unit_identity_is_secret_in_state(&sim, unit) {
+        return Ok(Val::Nil);
+    }
+    if existing_guid_for_unit(&sim, unit).is_none() {
+        return Ok(Val::Bool(false));
+    }
+    let frame = sim
+        .widgets
+        .get_mut_visual(id)
+        .ok_or_else(|| runtime_error("model unit assignment frame does not exist"))?;
+    frame.model_state_mut().player_model_state.last_unit = Some(unit.to_owned());
+    Ok(Val::Bool(true))
 }

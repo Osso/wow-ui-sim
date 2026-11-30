@@ -1092,6 +1092,11 @@ fn set_player_class(state: &mut LuaState) -> LuaResult<u32> {
             &[player_unit],
         )?;
     }
+    if cfg!(feature = "client-retail") && changed {
+        // INFERRED host notification: the original SpellBookFrame refreshes
+        // its visible catalogue on SPELLS_CHANGED.
+        super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])?;
+    }
     Ok(0)
 }
 

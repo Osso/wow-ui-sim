@@ -423,6 +423,21 @@
             end
         end
 
+        -- The base replay copies persisted values but does not apply these two
+        -- original handlers. The raid container is not ready to lay out until
+        -- both its group mode and sort function are set.
+        local function replay_raid_group_settings(systemFrame)
+            if system_frame_name(systemFrame) ~= "CompactRaidFrameContainer" then
+                return
+            end
+            if systemFrame.UpdateSystemSettingRaidGroupDisplayType then
+                systemFrame:UpdateSystemSettingRaidGroupDisplayType()
+            end
+            if systemFrame.UpdateSystemSettingSortPlayersBy then
+                systemFrame:UpdateSystemSettingSortPlayersBy()
+            end
+        end
+
         local function mirror_and_clear_compact_unit_frame_settings(systemFrame)
             local systemInfo = systemFrame and systemFrame.systemInfo
             if not systemInfo then
@@ -437,6 +452,7 @@
                     pcall(systemFrame.ClearDirtySetting, systemFrame, settingInfo.setting)
                 end
             end
+            replay_raid_group_settings(systemFrame)
         end
 
         local function refresh_compact_frame_art()

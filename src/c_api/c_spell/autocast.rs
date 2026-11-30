@@ -50,7 +50,9 @@ fn autocast_flags(state: &LuaState, id: u32) -> LuaResult<Option<(bool, bool)>> 
             pet.auto_cast_enabled && pet.auto_cast_allowed,
         )));
     }
-    if let Some((slot, bank)) = spellbook_data::find_spell_slot(id) {
+    if let Some((slot, bank)) =
+        spellbook_data::find_catalogue_slot(spellbook_data::catalogue_for_lua(state), id)
+    {
         return Ok(read_auto_cast_flags(state, slot as u32, bank)?
             .map(|flags| (flags.auto_cast_allowed, flags.auto_cast_enabled)));
     }
@@ -91,7 +93,9 @@ fn toggle_autocast(state: &mut LuaState) -> LuaResult<u32> {
 fn update_autocast(state: &mut LuaState, id: u32, enabled: bool) -> LuaResult<()> {
     if let Some(index) = pet_slot(state, id)? {
         update_pet_autocast(state, index, enabled)?;
-    } else if let Some((slot, bank)) = spellbook_data::find_spell_slot(id) {
+    } else if let Some((slot, bank)) =
+        spellbook_data::find_catalogue_slot(spellbook_data::catalogue_for_lua(state), id)
+    {
         update_auto_cast_enabled(state, slot as u32, bank, enabled)?;
     }
     Ok(())

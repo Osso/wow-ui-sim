@@ -1,3 +1,7 @@
+## [2026-11-30] investigation | Compact raid and Retail class spellbook
+
+[Compact raid layout mode replay](investigations/raid-layout-mode-replay.md) records the verified Boolean/index mismatch and the missing original Edit Mode group-mode callbacks. [Spellbook follow-ups](investigations/spellbook-r88m4-followups.md#retail-class-selection-audit-5) records the verified single-Paladin catalogue defect, exact 70783 source rows, and INFERRED class membership and notification rules.
+
 ## [2026-11-30] investigation | Inline coin paths and regionless tooltip rows
 
 [Rendering pipeline](systems/rendering-pipeline.md#inline-icons-in-text) records the original LFD coin asset path truncation and Mythic+ tooltip row width disagreement. Native texture path limits remain UNKNOWN (R88h109).

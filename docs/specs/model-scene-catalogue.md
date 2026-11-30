@@ -8,7 +8,7 @@ VERIFIED: the source rows for scene 309 contain camera 311 and actors 824 (`moun
 
 The previous scene-596 seed invented `human-male`, `human` and `player-rider`; these tags are removed. The original `ModelSceneMixin:GetPlayerActor` tries those race labels and uses the exported `player` tag when absent. Exported race-specific tags, such as `tauren-male`, remain available.
 
-Forever alone also selects scene 290 (`Blizzard_Transmog.lua:1156`). INFERRED cross-profile compatibility: the existing 12.1.5.70391 CSV exports contain scene 290, type 12, actor 438 tagged `player`, race-specific actors, and camera 292. The same scene ID is requested by Camelot 70707, but the actor/camera metadata is not yet native-verified for Forever. Existing scene availability on other profiles remains unchanged.
+Retail `Blizzard_Transmog.lua:913` and Forever `Blizzard_Transmog.lua:1156` select scene 290. INFERRED cross-profile compatibility: the existing 12.1.5.70391 CSV exports contain scene 290, type 12, actor 438 tagged `player`, race-specific actors, and camera 292. The same scene ID is requested by Camelot 70707, but the actor/camera metadata is not yet native-verified for Forever. Existing scene availability on other profiles remains unchanged.
 
 ## Known gaps
 

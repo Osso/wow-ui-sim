@@ -1604,3 +1604,33 @@ fn calendar_community_dropdown_tracks_supplied_club_id(env: &WowLuaEnv) {
     env.exec("assert(not CalendarCommunitySelected())").unwrap();
 }
 }
+
+const GUILD_DAY_MENU: &str = r#"
+    function AuditGuildDayMenu()
+        local root = MenuUtil.CreateRootMenuDescription(MenuVariants.GetDefaultContextMenuMixin())
+        GenerateDayContextMenu(nil, root, 1, {day=22, monthOffset=0})
+        local entries = {}
+        for _, entry in root:EnumerateElementDescriptions() do
+            entries[MenuUtil.GetElementText(entry) or ""] = true
+        end
+        assert(entries[CALENDAR_CREATE_EVENT] and entries[CALENDAR_CREATE_GUILD_EVENT])
+        return entries[CALENDAR_CREATE_GUILD_ANNOUNCEMENT] == true
+    end
+"#;
+
+prefork_full_ui_case! {
+fn future_day_menu_respects_guild_announcement_permission(env: &WowLuaEnv) {
+    load_addon(&env.loader_env(), &calendar_toc()).unwrap();
+    env.exec("A_Admin.SetGuildInfo('Audit Guild', 'Member', 2)").unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.world.guild_id = 7;
+        sim.calendar_context_policy.guild_club_id = Some(42);
+        sim.calendar_context_policy.edit_subsystem_available = true;
+    }
+    env.exec(GUILD_DAY_MENU).unwrap();
+    assert!(!env.eval::<bool>("return AuditGuildDayMenu()").unwrap());
+    env.state().borrow_mut().calendar_context_policy.guild_rank_rights = 0x100000;
+    assert!(env.eval::<bool>("return AuditGuildDayMenu()").unwrap());
+}
+}

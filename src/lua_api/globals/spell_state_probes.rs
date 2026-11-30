@@ -79,7 +79,8 @@ fn is_spell_known(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn is_known_spell(st: &SimState, spell_id: u32) -> bool {
-    st.known_spells.contains(&spell_id) || super::spellbook_data::is_spell_known(spell_id)
+    st.known_spells.contains(&spell_id)
+        || super::spellbook_data::player_knows_catalogue_spell(st, spell_id)
 }
 
 /// `IsSpellKnownOrOverridesKnown(spellId)` — alias of `IsSpellKnown`.
@@ -94,45 +95,8 @@ fn is_spell_in_range(state: &mut LuaState) -> LuaResult<u32> {
         matches!(stack_val(state, 1), Val::Num(_)) && matches!(stack_val(state, 3), Val::Str(_));
     let unit_index = if book_form { 3 } else { 2 };
     let unit = Option::<String>::from_stack(state, unit_index)?.unwrap_or_default();
-    let book = if book_form {
-        Option::<String>::from_stack(state, 2)?.unwrap_or_default()
-    } else {
-        String::new()
-    };
-    let name = if !book_form && matches!(stack_val(state, 1), Val::Str(_)) {
-        Option::<String>::from_stack(state, 1)?
-    } else {
-        None
-    };
     let st = borrow_state(state)?;
-    let id = if book_form {
-        if book == "spell" {
-            stack_u32(state, 1).and_then(|slot| {
-                crate::lua_api::globals::spellbook_data::get_spell_at_slot(slot as i32)
-                    .map(|(_, entry, _)| entry.spell_id)
-            })
-        } else {
-            None
-        }
-    } else {
-        match stack_val(state, 1) {
-            Val::Str(_) => {
-                let name = name.as_deref().unwrap_or_default();
-                st.known_spells
-                    .iter()
-                    .copied()
-                    .find(|id| {
-                        crate::spell_lookup::get_spell(*id)
-                            .is_some_and(|spell| spell.name.eq_ignore_ascii_case(name))
-                    })
-                    .or_else(|| {
-                        super::spellbook_data::find_spell_by_name(name)
-                            .filter(|id| is_known_spell(&st, *id))
-                    })
-            }
-            _ => stack_u32(state, 1).filter(|id| is_known_spell(&st, *id)),
-        }
-    };
+    let id = range_spell_id(state, &st, book_form)?;
     let valid_unit = crate::lua_api::globals::group_queries::unit_exists_in_state(&st, &unit)
         && unit_is_reachable(&st, &unit);
     let result = id
@@ -141,6 +105,40 @@ fn is_spell_in_range(state: &mut LuaState) -> LuaResult<u32> {
     drop(st);
     state.push(result.map_or(Val::Nil, |value| Val::Num(if value { 1.0 } else { 0.0 })));
     Ok(1)
+}
+
+fn range_spell_id(state: &LuaState, sim: &SimState, book_form: bool) -> LuaResult<Option<u32>> {
+    let catalogue = super::spellbook_data::player_catalogue(sim);
+    if book_form {
+        let book = Option::<String>::from_stack(state, 2)?.unwrap_or_default();
+        if book != "spell" {
+            return Ok(None);
+        }
+        return Ok(stack_u32(state, 1).and_then(|slot| {
+            super::spellbook_data::slot_at(catalogue, slot as i32)
+                .map(|(_, entry, _)| entry.spell_id)
+        }));
+    }
+    if matches!(stack_val(state, 1), Val::Str(_)) {
+        let name = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+        return Ok(find_known_range_spell(sim, &name));
+    }
+    Ok(stack_u32(state, 1).filter(|id| is_known_spell(sim, *id)))
+}
+
+fn find_known_range_spell(sim: &SimState, name: &str) -> Option<u32> {
+    sim.known_spells
+        .iter()
+        .copied()
+        .find(|id| {
+            crate::spell_lookup::get_spell(*id)
+                .is_some_and(|spell| spell.name.eq_ignore_ascii_case(name))
+        })
+        .or_else(|| {
+            let catalogue = super::spellbook_data::player_catalogue(sim);
+            super::spellbook_data::find_catalogue_spell(catalogue, name)
+                .filter(|id| is_known_spell(sim, *id))
+        })
 }
 
 /// `IsUsableSpell(idOrName)` — known AND no active cooldown.

@@ -6,6 +6,7 @@ mod club_event_queries;
 pub(crate) mod club_events;
 mod context_actions;
 mod context_policy;
+pub(crate) use context_policy::can_edit_guild_event;
 mod context_reads;
 mod create_event;
 mod day_event_projection;
