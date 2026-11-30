@@ -705,7 +705,6 @@ C_PaperDollInfo.GetInspectRatedBGBlitzData # not-yet
 C_PaperDollInfo.GetInspectRatedBGData # not-yet
 C_PaperDollInfo.GetInspectRatedSoloShuffleData # not-yet
 C_PaperDollInfo.OffhandHasShield # not-yet
-C_PartyInfo.ChallengeModeRestrictionsActive # not-yet
 C_PartyInfo.ConfirmInviteTravelPass # not-yet
 C_PartyInfo.ConfirmInviteUnit # not-yet
 C_PartyInfo.ConfirmRequestInviteFromUnit # not-yet
