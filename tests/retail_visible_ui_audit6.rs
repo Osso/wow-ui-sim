@@ -61,9 +61,12 @@ assert(LFDRoleCheckPopup.Text:GetText() == CONFIRM_YOUR_ROLE)
 assert(LFDRoleCheckPopupDescriptionText:GetText():find(MULTIPLE_DUNGEONS, 1, true))
 A_Admin.FireEvent('LFG_ROLE_CHECK_HIDE')
 assert(not LFDRoleCheckPopup:IsShown())
-A_Admin.SetLFGRoleCheck(LE_LFG_CATEGORY_LFD, 2, 4, 4, false)
+A_Admin.SetLFGRoleCheck(LE_LFG_CATEGORY_LFD, 2, 4, 4, false, 1195, 20, true)
 A_Admin.FireEvent('LFG_ROLE_CHECK_SHOW', true)
 assert(LFDRoleCheckPopup:IsVisible() and LFDRoleCheckPopup.Text:GetText() == REQUEUE_CONFIRM_YOUR_ROLE)
+local name = C_LFGList.GetActivityFullName(1195)
+assert(name and LFDRoleCheckPopupDescriptionText:GetText():find(name, 1, true))
+assert(LFDRoleCheckPopupDescription.SubText:IsShown())
 "#;
 
 prefork_full_ui_case! {

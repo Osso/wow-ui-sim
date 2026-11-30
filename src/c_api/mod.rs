@@ -388,6 +388,7 @@ pub(crate) mod guild_achievements;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod guild_trade_skills;
 pub(crate) mod level_link;
+pub(crate) mod lfg_role_check;
 mod lfr_availability;
 pub mod perks_activities;
 pub(crate) mod pet_orders;

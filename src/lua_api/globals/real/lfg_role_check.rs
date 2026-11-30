@@ -21,13 +21,16 @@ pub struct LfgRoleCheck {
     pub category: i32,
     pub lfg_id: i32,
     pub is_battleground: bool,
+    pub activity_id: Option<u32>,
+    pub max_level: Option<u32>,
+    pub is_level_reduced: bool,
 }
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
         LuaApiMut::register_function(lua, "GetLFGRoleUpdate", get_lfg_role_update)?;
     }
-    Ok(())
+    crate::c_api::lfg_role_check::register(lua.state_mut())
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -57,6 +60,9 @@ fn set_lfg_role_check(state: &mut LuaState) -> LuaResult<u32> {
     let slots = i32::from_stack(state, 3)?;
     let members = i32::from_stack(state, 4)?;
     let is_battleground = bool::from_stack(state, 5)?;
+    let activity_id = Option::<u32>::from_stack(state, 6)?;
+    let max_level = Option::<u32>::from_stack(state, 7)?;
+    let is_level_reduced = Option::<bool>::from_stack(state, 8)?.unwrap_or(false);
     if category < 1 || lfg_id < 0 || slots < 0 || members < 0 {
         return Err(runtime_error(
             "A_Admin.SetLFGRoleCheck: expected category >= 1 and non-negative lfgID, slots, members",
@@ -68,6 +74,9 @@ fn set_lfg_role_check(state: &mut LuaState) -> LuaResult<u32> {
         category,
         lfg_id,
         is_battleground,
+        activity_id,
+        max_level,
+        is_level_reduced,
     });
     Ok(0)
 }
