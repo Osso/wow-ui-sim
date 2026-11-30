@@ -4,7 +4,6 @@
 mod prefork_full_ui_preload;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
-#[cfg(feature = "client-retail")]
 use wow_ui_sim::lua_api::state::PetActionSlot;
 
 fn full_ui() -> WowLuaEnv {
@@ -69,7 +68,6 @@ fn original_edit_mode_dialog_validates_supplied_names() {
     "#).unwrap();
 }
 
-#[cfg(feature = "client-retail")]
 #[test]
 fn original_pet_autocast_commands_change_only_eligible_spells() {
     let env = full_ui();
@@ -77,7 +75,6 @@ fn original_pet_autocast_commands_change_only_eligible_spells() {
     env.exec(PET_AUTOCAST_COMMANDS).unwrap();
 }
 
-#[cfg(feature = "client-retail")]
 fn seed_pet_autocast(env: &WowLuaEnv) {
     let mut sim = env.state().borrow_mut();
     sim.pet_actions[0] = PetActionSlot {
@@ -95,7 +92,6 @@ fn seed_pet_autocast(env: &WowLuaEnv) {
     };
 }
 
-#[cfg(feature = "client-retail")]
 const PET_AUTOCAST_COMMANDS: &str = r#"
 local commands
 for i = 1, 20 do

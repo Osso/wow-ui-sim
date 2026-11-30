@@ -32,6 +32,8 @@
 //! - `GetSpellLossOfControlCooldownInfo(spellID)` → LoC cooldown table from
 //!   `state.spell_loss_of_control`, or nil.
 
+mod autocast;
+
 use super::helpers::ensure_namespace;
 use crate::c_api::item_spell::{parse_prefixed_id, spell_link_for_id};
 use crate::lua_api::globals::spellbook_data;
@@ -110,6 +112,7 @@ pub(crate) fn register_c_spell_surface(state: &mut LuaState) -> LuaResult<()> {
             | crate::client_profile::ClientProfile::WowForever
     ) {
         table_set_rust_fn_static(state, ns, "IsSpellInRange", is_spell_in_range)?;
+        autocast::register(state, ns)?;
         #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
         table_set_rust_fn_static(state, ns, "RequestLoadSpellData", request_load_spell_data)?;
     }
