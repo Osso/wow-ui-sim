@@ -831,7 +831,6 @@ C_PvP.SetWarModeDesired # not-yet
 C_PvP.StartSoloRBGWarGameByName # not-yet
 C_PvP.StartSpectatorSoloRBGWarGame # not-yet
 C_PvP.ToggleWarMode # not-yet
-C_QuestHub.IsAreaPOICurrentlyRelatedToHub # not-yet
 C_QuestInfoSystem.GetQuestLogRewardFavor # not-yet
 C_QuestInfoSystem.GetQuestShouldToastCompletion # not-yet
 C_QuestItemUse.CanUseQuestItemOnObject # not-yet

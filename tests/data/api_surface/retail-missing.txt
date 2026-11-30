@@ -1048,7 +1048,6 @@ C_PvP.SetWarModeDesired # not-yet
 C_PvP.StartSoloRBGWarGameByName # not-yet
 C_PvP.StartSpectatorSoloRBGWarGame # not-yet
 C_PvP.ToggleWarMode # not-yet
-C_QuestHub.IsAreaPOICurrentlyRelatedToHub # not-yet: temporary Lua workaround
 C_QuestInfoSystem.GetQuestShouldToastCompletion # not-yet
 C_QuestItemUse.CanUseQuestItemOnObject # not-yet
 C_QuestLine.GetQuestLineInfo # not-yet

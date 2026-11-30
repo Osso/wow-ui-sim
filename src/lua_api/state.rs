@@ -604,6 +604,7 @@ macro_rules! build_empty_sim_state {
             active_blocked_rolesets: Vec::new(),
             active_allowed_rolesets: Vec::new(),
             quest_hub_related_quests: HashMap::new(),
+            quest_hub_related_area_pois: HashMap::new(),
             neighborhood_task_reward_scales: HashMap::new(),
             #[cfg(feature = "retail-12-0-7")]
             delve_entrance_title: None,
