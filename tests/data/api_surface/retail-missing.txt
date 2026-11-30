@@ -1632,7 +1632,6 @@ GetSpecializationSpells # not-yet
 GetSpecsForSpell # not-yet
 GetSpellBaseCooldown # not-yet
 GetSpellsForCharacterUpgradeTier # not-yet
-GetTabardCreationCost # not-yet
 GetTabardInfo # not-yet
 GetTalentInfoByID # not-yet
 GetTalentInfoBySpecialization # not-yet: temporary Lua workaround

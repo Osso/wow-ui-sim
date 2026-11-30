@@ -1007,6 +1007,8 @@ macro_rules! build_empty_sim_state {
             merchant_repair_capable: false,
             merchant_sell_all_junk_feature_enabled: false,
             tabard_frame_open: false,
+            #[cfg(feature = "client-retail")]
+            tabard_vendor: Default::default(),
             trainer_frame_open: false,
             socket_frame_open: false,
             loot_frame_open: false,

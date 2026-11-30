@@ -1,0 +1,146 @@
+//! Host-supplied 2D tabard vendor presentation; native palettes and 3D are unknown.
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, call_function_state, frame_ref};
+use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
+use rilua::{LuaApiMut, LuaResult, Val, runtime_error, vm::state::LuaState};
+
+#[derive(Debug)]
+pub(crate) struct TabardVendorState {
+    guild: bool,
+    cost: u32,
+    can_save: bool,
+    emblems: Vec<(u32, u32)>,
+    selected: usize,
+}
+
+impl Default for TabardVendorState {
+    fn default() -> Self {
+        // INFERRED R88h128: unsupplied guild-vendor demo has no known price,
+        // palettes or save permission. This is not a native default claim.
+        Self {
+            guild: true,
+            cost: 0,
+            can_save: false,
+            emblems: Vec::new(),
+            selected: 0,
+        }
+    }
+}
+
+pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
+    LuaApiMut::register_function(lua, "GetTabardCreationCost", read_cost)
+}
+
+pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    builder.set_function("SetTabardVendorScenario", supply)
+}
+
+fn supply(state: &mut LuaState) -> LuaResult<u32> {
+    let guild = bool::from_stack(state, 1)?;
+    let cost = u32::from_stack(state, 2)?;
+    let can_save = bool::from_stack(state, 3)?;
+    let upper = u32::from_stack(state, 4)?;
+    let lower = u32::from_stack(state, 5)?;
+    let mut emblems = vec![(upper, lower)];
+    if let (Some(upper), Some(lower)) = (
+        Option::<u32>::from_stack(state, 6)?,
+        Option::<u32>::from_stack(state, 7)?,
+    ) {
+        emblems.push((upper, lower));
+    }
+    borrow_state_mut(state)?.tabard_vendor = TabardVendorState {
+        guild,
+        cost,
+        can_save,
+        emblems,
+        selected: 0,
+    };
+    Ok(0)
+}
+
+pub(crate) fn install_for_tabard_model(state: &mut LuaState, id: u64) -> LuaResult<()> {
+    let tabard = borrow_state(state)?
+        .widgets
+        .get(id)
+        .is_some_and(|frame| frame.object_type_name.as_deref() == Some("TabardModel"));
+    if !tabard {
+        return Ok(());
+    }
+    let Val::Table(table) = frame_ref(state, id)? else {
+        return Err(runtime_error("tabard model has no frame table"));
+    };
+    // FrameAPITabardModelBaseDocumentation.lua:8–88, Retail.
+    for (name, handler) in [
+        ("InitializeTabardColors", initialize as rilua::RustFn),
+        ("CycleVariation", cycle),
+        ("GetUpperEmblemTexture", upper_emblem),
+        ("GetLowerEmblemTexture", lower_emblem),
+        ("IsGuildTabard", is_guild),
+        ("CanSaveTabardNow", can_save),
+    ] {
+        table_set_rust_fn_static(state, table, name, handler)?;
+    }
+    Ok(())
+}
+
+fn initialize(state: &mut LuaState) -> LuaResult<u32> {
+    let mut sim = borrow_state_mut(state)?;
+    sim.tabard_vendor.selected = 0;
+    sim.tabard_frame_open = true;
+    Ok(0)
+}
+
+fn cycle(state: &mut LuaState) -> LuaResult<u32> {
+    let index = i32::from_stack(state, 2)?;
+    let delta = i32::from_stack(state, 3)?;
+    let mut sim = borrow_state_mut(state)?;
+    let vendor = &mut sim.tabard_vendor;
+    // Only complete icon variants are supplied. Native palettes for the
+    // remaining four controls are not modeled.
+    if index == 1 && !vendor.emblems.is_empty() {
+        vendor.selected = (vendor.selected as i64 + i64::from(delta))
+            .rem_euclid(vendor.emblems.len() as i64) as usize;
+    }
+    Ok(0)
+}
+
+fn assign_emblem(state: &mut LuaState, upper: bool) -> LuaResult<u32> {
+    let id = {
+        let sim = borrow_state(state)?;
+        let model = &sim.tabard_vendor;
+        model
+            .emblems
+            .get(model.selected)
+            .map(|&(top, bottom)| if upper { top } else { bottom })
+    };
+    let texture = stack_val(state, 2);
+    let value = id.map_or(Val::Nil, |id| Val::Num(f64::from(id)));
+    let key = state.gc.intern_string_static(b"SetTexture");
+    let method = state.gettable(texture, Val::Str(key))?;
+    call_function_state(state, method, &[texture, value])?;
+    Ok(0)
+}
+
+fn upper_emblem(state: &mut LuaState) -> LuaResult<u32> {
+    assign_emblem(state, true)
+}
+fn lower_emblem(state: &mut LuaState) -> LuaResult<u32> {
+    assign_emblem(state, false)
+}
+
+fn is_guild(state: &mut LuaState) -> LuaResult<u32> {
+    let value = borrow_state(state)?.tabard_vendor.guild;
+    state.push(Val::Bool(value));
+    Ok(1)
+}
+
+fn can_save(state: &mut LuaState) -> LuaResult<u32> {
+    let value = borrow_state(state)?.tabard_vendor.can_save;
+    state.push(Val::Bool(value));
+    Ok(1)
+}
+
+fn read_cost(state: &mut LuaState) -> LuaResult<u32> {
+    let cost = borrow_state(state)?.tabard_vendor.cost;
+    state.push(Val::Num(f64::from(cost)));
+    Ok(1)
+}

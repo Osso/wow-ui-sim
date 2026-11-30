@@ -123,6 +123,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     let builder = crate::c_api::c_housing::editor::register_admin(builder)?;
     let builder = super::real::lfg_role_check::register_admin(builder)?;
+    #[cfg(feature = "client-retail")]
+    let builder = super::real::tabard_vendor::register_admin(builder)?;
     let builder = register_admin_calendar_services(builder)?;
     let builder = register_admin_combat(builder)?;
     let builder = register_admin_world_collections(builder)?;

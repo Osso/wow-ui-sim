@@ -173,6 +173,8 @@ fn register_runtime_api_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::globals::real::heal_prediction::register(lua)?;
     #[cfg(feature = "client-retail")]
     super::globals::real::taxi_map::register(lua)?;
+    #[cfg(feature = "client-retail")]
+    super::globals::real::tabard_vendor::register(lua)?;
     super::globals::real::region::register(lua)?;
     super::globals::real::release_timer::register(lua)?;
     super::globals::real::lfg_role_check::register(lua)?;
