@@ -864,7 +864,6 @@ C_PartyPose.GetPartyPoseInfoByMapID # not-yet
 C_PartyPose.HasExtraAction # not-yet
 C_PerksProgram.ClearFrozenPerksVendorItem # not-yet
 C_PerksProgram.CloseInteraction # not-yet
-C_PerksProgram.GetPerksProgramItemDisplayInfo # not-yet
 C_PerksProgram.GetTimeRemaining # not-yet
 C_PerksProgram.GetVendorItemInfoRefundTimeLeft # not-yet
 C_PerksProgram.IsAttackAnimToggleEnabled # not-yet
