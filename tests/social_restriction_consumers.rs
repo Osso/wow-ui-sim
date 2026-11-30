@@ -555,7 +555,7 @@ fn original_played_command_displays_supplied_played_seconds() {
     "#).unwrap();
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(all(feature = "client-retail", feature = "retail-12-0-5"))]
 #[test]
 fn original_chat_sender_decoration_reads_supplied_timerunning_membership() {
     let env = load_full_game_ui();

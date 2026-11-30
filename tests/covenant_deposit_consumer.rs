@@ -33,6 +33,8 @@ fn covenant_original_currency_display_reads_supplied_anima_info() {
             .unwrap();
         env.exec(&format!(r#"
             local tab = CovenantSanctumFrame.UpgradesTab
+            local _, limit = C_CovenantSanctumUI.GetAnimaInfo()
+            assert(limit == {limit}, "display limit must round-trip")
             local count = 0
             for frame in tab.CurrencyDisplayGroup.currencyFramePool:EnumerateActive() do
                 count = count + 1

@@ -226,7 +226,7 @@ pub struct SimState {
     /// Explicit chat restriction input; false default is simulator policy, not a native producer.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub chat_messaging_lockdown: bool,
-    #[cfg(feature = "client-retail")]
+    #[cfg(all(feature = "client-retail", feature = "retail-12-0-5"))]
     pub(crate) chat_timerunning_players: std::collections::HashSet<String>,
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub chat_expression_inputs: crate::c_api::chat_expressions::ChatExpressionInputs,
