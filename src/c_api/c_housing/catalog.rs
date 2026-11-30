@@ -48,8 +48,10 @@ fn set_category(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32>
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct BaseEntryInput {
+    #[serde(rename = "recordID")]
     record_id: i32,
     entry_type: i32,
+    #[serde(rename = "itemID")]
     item_id: Option<i32>,
     name: String,
     is_unique_trophy: bool,

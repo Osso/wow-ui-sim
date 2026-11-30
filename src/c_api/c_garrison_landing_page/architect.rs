@@ -28,12 +28,15 @@ pub(super) struct BuildingSize {
 #[derive(Clone, Debug, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct Building {
+    #[serde(rename = "buildingID")]
     pub building_id: u32,
+    #[serde(rename = "sizeID")]
     pub size_id: u32,
     pub name: String,
     pub icon: u32,
     pub description: String,
     pub rank: u32,
+    #[serde(rename = "currencyID")]
     pub currency_id: u32,
     pub currency_qty: u32,
     pub gold_qty: u32,
