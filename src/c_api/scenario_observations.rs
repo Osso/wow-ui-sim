@@ -93,8 +93,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     content_availability::register(state)?;
     minimap_presentation::register(state)?;
     housing_observation::register(state)?;
-    #[cfg(feature = "client-retail")]
-    bulletin::register(state)?;
     collection_observation::register(state)?;
     modeled_reads::register(state)?;
     gamepad_bindings::register(state)?;

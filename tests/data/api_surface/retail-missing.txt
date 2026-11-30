@@ -697,7 +697,6 @@ C_HousingNeighborhood.CanReturnAfterVisitingHouse # not-yet: temporary Lua worka
 C_HousingNeighborhood.GetCornerstoneHouseInfo # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetCornerstoneNeighborhoodInfo # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetCornerstonePurchaseMode # not-yet: temporary Lua workaround
-C_HousingNeighborhood.GetCurrentNeighborhoodTextureSuffix # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetDiscountedMovePrice # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetMoveCooldownTime # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetNeighborhoodMapData # not-yet: temporary Lua workaround

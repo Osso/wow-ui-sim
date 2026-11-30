@@ -49,6 +49,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     register_housingexpertmode(state)?;
     register_housinglayout(state)?;
     register_housingneighborhood(state)?;
+    #[cfg(feature = "client-retail")]
+    super::bulletin::register(state)?;
     Ok(())
 }
 

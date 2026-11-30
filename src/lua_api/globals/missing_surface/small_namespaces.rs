@@ -408,14 +408,7 @@ fn c_soulbinds_get_soulbind_data(state: &mut LuaState) -> LuaResult<u32> {
     let description = create_string(state, "");
     let texture_kit = create_string(state, texture_kit);
     let tree = crate::c_api::c_soulbind_tree::project_tree(state, id)?;
-    let model_scene_data = create_table(state);
-    table_set(state, model_scene_data, "modelSceneActorID", Val::Num(0.0));
-    table_set(
-        state,
-        model_scene_data,
-        "creatureDisplayInfoID",
-        Val::Num(0.0),
-    );
+    let model_scene_data = empty_soulbind_model_scene(state);
     table_set(state, soulbind, "ID", Val::Num(id as f64));
     table_set(state, soulbind, "name", name);
     table_set(state, soulbind, "description", description);
@@ -428,6 +421,14 @@ fn c_soulbinds_get_soulbind_data(state: &mut LuaState) -> LuaResult<u32> {
     table_set(state, soulbind, "activationSoundKitID", Val::Num(0.0));
     state.push(soulbind);
     Ok(1)
+}
+
+// 3D presentation is outside the simulator. These IDs describe no actor.
+fn empty_soulbind_model_scene(state: &mut LuaState) -> Val {
+    let model_scene_data = create_table(state);
+    table_set(state, model_scene_data, "modelSceneActorID", Val::Num(0.0));
+    table_set(state, model_scene_data, "creatureDisplayInfoID", Val::Num(0.0));
+    model_scene_data
 }
 
 fn covenant_info(covenant_id: i32) -> (i32, &'static str, &'static str, &'static [i32]) {
