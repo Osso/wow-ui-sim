@@ -244,7 +244,7 @@ mod tests {
                 if IsVeteranTrialAccount() ~= false or IsAccountSecured() ~= true then return "account_status" end
                 if IsMacClient() ~= false or IsWindowsClient() ~= false then return "platform" end
                 local primaryGraphicsApi, fallbackGraphicsApi = GetGraphicsAPIs()
-                if primaryGraphicsApi ~= "D3D12" or fallbackGraphicsApi ~= "D3D11" then return "graphics_api" end
+                if primaryGraphicsApi ~= __GRAPHICS_PRIMARY__ or fallbackGraphicsApi ~= __GRAPHICS_SECONDARY__ then return "graphics_api" end
                 if not pcall(RequestTimePlayed) then return "time_played" end
                 if GetClientDisplayExpansionLevel() ~= __DISPLAY_EXPANSION__ then return "client_expansion" end
                 if GetAccountExpansionLevel() ~= __DISPLAY_EXPANSION__ then return "account_expansion" end
@@ -303,6 +303,9 @@ mod tests {
             .replace("__EXPANSION0_MAX__", expected_expansion0_max())
             .replace("__DISPLAY_EXPANSION__", if cfg!(feature = "client-retail") { "11" } else { "10" })
             .replace("__PLAYER_CAP__", if cfg!(feature = "client-retail") { "90" } else { "80" })
+            // Retail supplies no native graphics API by default; Auto is the final choice.
+            .replace("__GRAPHICS_PRIMARY__", if cfg!(feature = "client-retail") { "'Auto'" } else { "'D3D12'" })
+            .replace("__GRAPHICS_SECONDARY__", if cfg!(feature = "client-retail") { "nil" } else { "'D3D11'" })
     }
 
     #[test]
