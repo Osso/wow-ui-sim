@@ -284,7 +284,6 @@ local __wow_housing_seeded_product_infos = {
   },
 }
 
-local __wow_housing_preview_cart_state = {}
 
 local __wow_housing_theme_set_names = {
   [1] = "Sunspire",
@@ -876,18 +875,13 @@ C_HousingCatalog = __wow_merge_namespace(C_HousingCatalog, {
     market.wasViewedInStore = true
     return true
   end,
-  IsPreviewCartItemShown = function(decorGUID)
-    return __wow_housing_preview_cart_state[decorGUID] or false
-  end,
+  -- Promotion/placement is not modeled. Preserve only the old preview visibility transition.
   PromotePreviewDecor = function(decorID, previewDecorGUID)
-    __wow_housing_preview_cart_state[previewDecorGUID] = true
+    C_HousingCatalog.SetPreviewCartItemShown(previewDecorGUID, true)
     return true
   end,
   RequestHousingMarketInfoRefresh = __wow_noop,
   RequestHousingMarketRefundInfo = __wow_noop,
-  SetPreviewCartItemShown = function(decorGUID, shown)
-    __wow_housing_preview_cart_state[decorGUID] = not not shown
-  end,
   IsProductIncludedInAnyBundle = function(productID)
     return productID == 20031 or productID == 20032
   end,

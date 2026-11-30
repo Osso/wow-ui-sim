@@ -155,6 +155,54 @@ fn housing_catalog_empty_surface_remains_registered() {
     .unwrap();
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_market_cart_uses_distinct_preview_visibility() {
+    let ui = wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
+        "CARGO_MANIFEST_DIR"
+    )));
+    let (env, loaded) = crate::common::blizzard_addon_harness::build_blizzard_addon_closure_env(
+        &ui,
+        &["Blizzard_HousingMarketCart"],
+        &[],
+    );
+    assert!(loaded.iter().any(|name| name == "Blizzard_HousingMarketCart"));
+    env.state().borrow_mut().housing.catalog.shown_preview_guids.insert("Preview-Decor-1001".into());
+    env.exec(ORIGINAL_CART_PREVIEW_SCRIPT).unwrap();
+    let sim = env.state().borrow();
+    assert!(!sim.housing.catalog.shown_preview_guids.contains("Preview-Decor-1001"));
+    assert!(sim.housing.catalog.shown_preview_guids.contains("Preview-Decor-1002"));
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const ORIGINAL_CART_PREVIEW_SCRIPT: &str = r#"
+    local selection = {}
+    function selection:Select(button) button.selected = true end
+    function selection:Deselect(button) button.selected = false end
+    function selection:ToggleSelect(button) button.selected = not button.selected end
+    function selection:IsElementDataSelected(data) return data.button.selected end
+    local cart = { selectionBehavior = selection }
+    local initializer = HousingMarketCartFrameMixin.GetElementInitInfoFunc(cart)
+    local function init(guid)
+        local button = {
+            InitItem = function(self, data) data.button = self end,
+            SetSelection = function(self, value) self.displayedSelection = value end,
+            SetScript = function(self, _, callback) self.click = callback end,
+        }
+        local data = { decorGUID = guid }
+        local _, initialize = initializer(data)
+        initialize(button, data)
+        return button
+    end
+    local first, second = init('Preview-Decor-1001'), init('Preview-Decor-1002')
+    assert(first.displayedSelection and not second.displayedSelection)
+    first.click(first)
+    second.click(second)
+    assert(not first.displayedSelection and second.displayedSelection)
+    assert(not init('Preview-Decor-1001').displayedSelection)
+    assert(init('Preview-Decor-1002').displayedSelection)
+"#;
+
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }

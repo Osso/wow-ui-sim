@@ -35,6 +35,8 @@ pub(in crate::c_api::c_housing) fn register(state: &mut LuaState) -> LuaResult<(
         ("GetDestroyableInstanceCount", destroyable_instance_count),
         ("DestroyEntry", super::storage::destroy_entry),
         ("GetAllVariantInfosForEntry", variant_infos),
+        ("IsPreviewCartItemShown", super::preview_cart::is_shown),
+        ("SetPreviewCartItemShown", super::preview_cart::set_shown),
     ];
     for &(name, function) in functions {
         table_set_rust_fn_static(state, namespace, name, function)?;
