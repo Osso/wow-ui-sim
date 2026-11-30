@@ -249,6 +249,7 @@ macro_rules! frame_defaults {
             editbox_alt_arrow_key_mode: false,
             editbox_numeric_full_range: false,
             editbox_secure_text: false,
+            editbox_secure_reference_key: None,
             editbox_security_disable_set_text: false,
             editbox_security_disable_paste: false,
             editbox_visible_text_byte_limit: 0,

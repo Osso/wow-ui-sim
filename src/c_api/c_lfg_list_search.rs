@@ -9,24 +9,10 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(crate) fn search(state: &mut LuaState) -> LuaResult<u32> {
-    let pending = std::mem::take(&mut borrow_state_mut(state)?.lfg_search_timer_ids);
-    let pending = pending
-        .into_iter()
-        .filter(|id| !matches!(timer_layout::get_timer_callback(state, *id), Val::Nil))
-        .collect();
-    borrow_state_mut(state)?.lfg_search_timer_ids = pending;
-    let ids = {
-        let sim = borrow_state(state)?;
-        sim.world
-            .premade_listings
-            .iter()
-            .filter(|listing| {
-                sim.lfg_search_text_filter
-                    .is_none_or(|filter| filter.matches(listing))
-            })
-            .map(|listing| listing.search_result_id)
-            .collect()
-    };
+    let category = i32::from_stack(state, 1)?;
+    let filters = Option::<u32>::from_stack(state, 2)?.unwrap_or_default();
+    retain_pending_searches(state)?;
+    let ids = select_search_ids(&*borrow_state(state)?, category, filters);
     borrow_state_mut(state)?.lfg_search_result_ids = ids;
     let id = defer_lfg_event_with_id(
         state,
@@ -35,6 +21,38 @@ pub(crate) fn search(state: &mut LuaState) -> LuaResult<u32> {
     )?;
     borrow_state_mut(state)?.lfg_search_timer_ids.push(id);
     Ok(0)
+}
+
+fn retain_pending_searches(state: &mut LuaState) -> LuaResult<()> {
+    let pending = std::mem::take(&mut borrow_state_mut(state)?.lfg_search_timer_ids);
+    let pending = pending
+        .into_iter()
+        .filter(|id| !matches!(timer_layout::get_timer_callback(state, *id), Val::Nil))
+        .collect();
+    borrow_state_mut(state)?.lfg_search_timer_ids = pending;
+    Ok(())
+}
+
+// INFERRED: join listings with supplied activity categories and apply the
+// same activity-filter intersection as GetAvailableActivities (R88h107).
+fn select_search_ids(sim: &crate::lua_api::SimState, category: i32, filters: u32) -> Vec<u32> {
+    let allowed_activities: std::collections::HashSet<_> = sim
+        .lfg_activities
+        .iter()
+        .filter(|activity| activity.category_id == category)
+        .filter(|activity| filters == 0 || activity.filters & filters != 0)
+        .map(|activity| activity.activity_id)
+        .collect();
+    sim.world
+        .premade_listings
+        .iter()
+        .filter(|listing| allowed_activities.contains(&listing.activity_id))
+        .filter(|listing| {
+            sim.lfg_search_text_filter
+                .is_none_or(|filter| filter.matches(listing))
+        })
+        .map(|listing| listing.search_result_id)
+        .collect()
 }
 
 fn dispatch_search_results(state: &mut LuaState) -> LuaResult<u32> {
@@ -89,7 +107,32 @@ pub enum SearchTextFilter {
 
 pub(crate) fn clear_search_text_fields(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?.lfg_search_text_filter = None;
+    if let Some(id) = find_search_editbox(state)? {
+        crate::lua_api::frame::methods::text_attribute_event::set_frame_text_value(
+            state,
+            id,
+            Some(String::new()),
+            false,
+        )?;
+        // INFERRED (R88h105): a native clear refreshes the registered box's
+        // text notification even when empty, allowing its original handler to
+        // hide autocomplete. Delivery uses the existing editbox update pass.
+        if let Some(frame) = borrow_state_mut(state)?.widgets.get_mut(id) {
+            frame.mark_editbox_text_changed(Some(false));
+        }
+    }
     Ok(0)
+}
+
+fn find_search_editbox(state: &LuaState) -> LuaResult<Option<u64>> {
+    const SEARCH_REFERENCE: &str = "LFGListSearchBox";
+    let sim = borrow_state(state)?;
+    let id = sim.widgets.iter_editbox_ids().find(|id| {
+        sim.widgets.get(*id).is_some_and(|frame| {
+            frame.editbox_secure_reference_key.as_deref() == Some(SEARCH_REFERENCE)
+        })
+    });
+    Ok(id)
 }
 
 pub(crate) fn set_search_to_activity(state: &mut LuaState) -> LuaResult<u32> {

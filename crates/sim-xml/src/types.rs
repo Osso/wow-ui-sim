@@ -220,6 +220,9 @@ pub struct FrameXml {
     /// Comma-separated roleset tags (UI.xsd `roleset`).
     #[serde(rename = "@roleset")]
     pub roleset: Option<String>,
+    /// Host reference for an XML-declared edit box.
+    #[serde(rename = "@secureReferenceKey")]
+    pub secure_reference_key: Option<String>,
     /// Initial EditBox MaxLetters value from XML.
     #[serde(rename = "@letters")]
     pub letters: Option<i32>,

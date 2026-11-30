@@ -477,6 +477,8 @@ pub struct Frame {
     pub editbox_numeric_full_range: bool,
     /// Whether the text is marked as secure.
     pub editbox_secure_text: bool,
+    /// XML-declared host reference for the editbox.
+    pub editbox_secure_reference_key: Option<String>,
     /// Whether SetText should be disabled for the editbox.
     pub editbox_security_disable_set_text: bool,
     /// Whether paste is disabled for the editbox.

@@ -3,9 +3,9 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     let fixture = if cfg!(feature = "client-wowforever") {
-        "ExpectedActivity=799; ExpectedListing='Deadmines chill run'"
+        "ExpectedActivity=799; ExpectedListing='Deadmines chill run'; ExpectedRaidCategory=114"
     } else {
-        "ExpectedActivity=1195; ExpectedListing='+15 Mists chill run'"
+        "ExpectedActivity=1195; ExpectedListing='+15 Mists chill run'; ExpectedRaidCategory=3"
     };
     env.exec(fixture).unwrap();
     env
@@ -25,7 +25,7 @@ fn clear_search_cancels_pending_delivery_and_preserves_catalog() {
         f:SetScript('OnEvent', function() observed = observed + 1 end)
         C_LFGList.Search(2)
         local n, ids = C_LFGList.GetSearchResults()
-        assert(n == 8 and C_LFGList.HasSearchResultInfo(ids[1]))
+        assert(n == 2 and ids[1] == 1 and ids[2] == 2 and C_LFGList.HasSearchResultInfo(ids[1]))
         C_LFGList.ClearSearchResults()
         assert(select(1, C_LFGList.GetSearchResults()) == 0)
         assert(not C_LFGList.HasSearchResultInfo(ids[1]))
@@ -34,7 +34,7 @@ fn clear_search_cancels_pending_delivery_and_preserves_catalog() {
         assert(select(1, C_LFGList.GetFilteredSearchResults()) == 0)
     "#).unwrap();
     env.process_timers().unwrap();
-    env.exec("assert(observed == 0); C_LFGList.Search(2); assert(select(1, C_LFGList.GetSearchResults()) == 8)").unwrap();
+    env.exec("assert(observed == 0); C_LFGList.Search(2); assert(select(1, C_LFGList.GetSearchResults()) == 2)").unwrap();
     env.process_timers().unwrap();
     env.exec("assert(observed == 1)").unwrap();
 }
@@ -64,7 +64,7 @@ fn supplied_quest_search_filters_results() {
         assert(count == 1 and ids[1] == 2)
         C_LFGList.ClearSearchTextFields()
         C_LFGList.Search(2)
-        assert(select(1, C_LFGList.GetSearchResults()) == 8)
+        assert(select(1, C_LFGList.GetSearchResults()) == 2)
     "#).unwrap();
 }
 
@@ -115,9 +115,15 @@ fn get_search_results_returns_ids() {
         .eval(
             r#"
             local numResults, results = C_LFGList.GetSearchResults()
-            if numResults ~= 8 then return "count=" .. tostring(numResults) end
-            if type(results) ~= "table" then return "type=" .. type(results) end
-            if results[1] ~= 1 then return "first=" .. tostring(results[1]) end
+            assert(numResults == 2 and results[1] == 1 and results[2] == 2)
+            local seen = {}
+            for _, category in ipairs(C_LFGList.GetAvailableCategories()) do
+                C_LFGList.Search(category)
+                local count, ids = C_LFGList.GetSearchResults()
+                assert(type(ids) == 'table' and count == #ids)
+                for _, id in ipairs(ids) do assert(not seen[id]); seen[id] = true end
+            end
+            for id = 1, 8 do assert(seen[id], id) end
             return "ok"
             "#,
         )
@@ -242,14 +248,15 @@ fn get_filtered_search_results_mirrors_get_search_results() {
     let result: String = env
         .eval(
             r#"
-            local total, results = C_LFGList.GetFilteredSearchResults()
-            if total ~= 8 then return "total=" .. tostring(total) end
-            if type(results) ~= "table" or #results ~= 8 then
-                return "results=" .. tostring(results and #results)
+            local seen = {}
+            for _, category in ipairs(C_LFGList.GetAvailableCategories()) do
+                C_LFGList.Search(category)
+                local total, results = C_LFGList.GetFilteredSearchResults()
+                local count, ids = C_LFGList.GetSearchResults()
+                assert(type(results) == 'table' and #results == total and total == count)
+                for i, id in ipairs(results) do assert(ids[i] == id and not seen[id]); seen[id] = true end
             end
-            if results[1] ~= 1 or results[8] ~= 8 then
-                return "ids=" .. tostring(results[1]) .. "," .. tostring(results[8])
-            end
+            for id = 1, 8 do assert(seen[id], id) end
             return "ok"
             "#,
         )
@@ -299,19 +306,23 @@ fn search_result_info_has_full_blizzard_schema() {
 #[test]
 fn search_result_leader_factions_use_player_faction_group_indexes() {
     let env = env();
-    // Retail GroupFinder/Mainline/LFGList.lua:2817 searches before reading results.
-    env.exec("C_LFGList.Search(2)").unwrap();
     let result: String = env
         .eval(
             r#"
-            local _, results = C_LFGList.GetSearchResults()
-            local valid = { [0] = true, [1] = true }
-            for _, resultID in ipairs(results) do
-                local info = C_LFGList.GetSearchResultInfo(resultID)
-                if not valid[info.leaderFactionGroup] then
-                    return "bad faction " .. tostring(resultID) .. "=" .. tostring(info.leaderFactionGroup)
-                end
+            local visited = 0
+            for _, category in ipairs(C_LFGList.GetAvailableCategories()) do
+                C_LFGList.Search(category)
+                local _, results = C_LFGList.GetSearchResults()
+                local valid = { [0] = true, [1] = true }
+                for _, resultID in ipairs(results) do
+                    visited = visited + 1
+                    local info = C_LFGList.GetSearchResultInfo(resultID)
+                    if not valid[info.leaderFactionGroup] then
+                        return "bad faction " .. tostring(resultID) .. "=" .. tostring(info.leaderFactionGroup)
+                    end
             end
+            end
+            assert(visited == 8, visited)
             return "ok"
             "#,
         )
@@ -322,24 +333,28 @@ fn search_result_leader_factions_use_player_faction_group_indexes() {
 #[test]
 fn get_playstyle_string_returns_text_for_seeded_general_playstyles() {
     let env = env();
-    // Retail GroupFinder/Mainline/LFGList.lua:2817 searches before reading results.
-    env.exec("C_LFGList.Search(2)").unwrap();
     let result: String = env
         .eval(
             r#"
-            local _, results = C_LFGList.GetSearchResults()
-            for _, resultID in ipairs(results) do
-                local info = C_LFGList.GetSearchResultInfo(resultID)
-                local activityInfo = C_LFGList.GetActivityInfoTable(info.activityIDs[1])
-                local text = C_LFGList.GetPlaystyleString(
-                    Enum.LFGEntryPlaystyle.None,
-                    info.generalPlaystyle,
-                    activityInfo
-                )
-                if type(text) ~= "string" then
-                    return "type " .. tostring(resultID) .. "=" .. type(text)
-                end
+            local visited = 0
+            for _, category in ipairs(C_LFGList.GetAvailableCategories()) do
+                C_LFGList.Search(category)
+                local _, results = C_LFGList.GetSearchResults()
+                for _, resultID in ipairs(results) do
+                    visited = visited + 1
+                    local info = C_LFGList.GetSearchResultInfo(resultID)
+                    local activityInfo = C_LFGList.GetActivityInfoTable(info.activityIDs[1])
+                    local text = C_LFGList.GetPlaystyleString(
+                        Enum.LFGEntryPlaystyle.None,
+                        info.generalPlaystyle,
+                        activityInfo
+                    )
+                    if type(text) ~= "string" then
+                        return "type " .. tostring(resultID) .. "=" .. type(text)
+                    end
             end
+            end
+            assert(visited == 8, visited)
             return "ok"
             "#,
         )
@@ -459,7 +474,7 @@ fn apply_to_group_is_idempotent() {
 fn cancel_application_removes_entry() {
     let env = env();
     // Retail GroupFinder/Mainline/LFGList.lua:2817 searches before reading results.
-    env.exec("C_LFGList.Search(2)").unwrap();
+    env.exec("C_LFGList.Search(ExpectedRaidCategory)").unwrap();
     let result: String = env
         .eval(
             r#"

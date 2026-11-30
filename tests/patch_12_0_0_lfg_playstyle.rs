@@ -5,7 +5,33 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn lfg_general_playstyle_roundtrip_and_parent_shapes() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(CREATION_PLAYSTYLE_LUA).unwrap();
+    env.process_timers().unwrap();
+    assert_shape(
+        &env,
+        "LFGListInfoDocumentation.lua",
+        "LfgListingCreateData",
+        "return ListingInput",
+    );
+    assert_shape(
+        &env,
+        "LFGListInfoDocumentation.lua",
+        "LfgEntryData",
+        "return C_LFGList.GetActiveEntryInfo()",
+    );
+    seed_search_metadata(&env);
+    // Retail GroupFinder/Mainline/LFGList.lua:2817 searches before reading results.
+    env.exec("C_LFGList.Search(2)").unwrap();
+    assert_shape(
+        &env,
+        "LFGListInfoDocumentation.lua",
+        "LfgSearchResultData",
+        "return C_LFGList.GetSearchResultInfo(1)",
+    );
+    env.exec(SEARCH_PLAYSTYLE_LUA).unwrap();
+}
+
+const CREATION_PLAYSTYLE_LUA: &str = r#"
         ListingInput = {activityIDs = {1195, 1240}, questID = 901,
             isAutoAccept = true, isCrossFactionListing = true, isPrivateGroup = true,
             newPlayerFriendly = true, playstyle = Enum.LFGEntryPlaystyle.Standard,
@@ -31,55 +57,36 @@ fn lfg_general_playstyle_roundtrip_and_parent_shapes() {
         assert(not pcall(C_LFGList.UpdateListing, ListingInput), 'unknown enum must reject')
         assert(C_LFGList.GetActiveEntryInfo().generalPlaystyle == Enum.LFGEntryGeneralPlaystyle.Expert)
         ListingInput.generalPlaystyle = Enum.LFGEntryGeneralPlaystyle.Expert
-    "#).unwrap();
-    env.process_timers().unwrap();
-    assert_shape(
-        &env,
-        "LFGListInfoDocumentation.lua",
-        "LfgListingCreateData",
-        "return ListingInput",
-    );
-    assert_shape(
-        &env,
-        "LFGListInfoDocumentation.lua",
-        "LfgEntryData",
-        "return C_LFGList.GetActiveEntryInfo()",
-    );
-    {
-        let state = env.state();
-        let mut state = state.borrow_mut();
-        state.world.premade_listings[0].metadata =
-            wow_ui_sim::c_api::c_lfg_list_search::SearchMetadata {
-                has_self: true,
-                dungeon_scores: vec![wow_ui_sim::c_api::c_lfg_list_search::DungeonScore {
-                    map_score: 250.5,
-                    map_name: "Fixture dungeon".into(),
-                    best_run_level: 12,
-                    finished_success: true,
-                    best_run_duration_ms: 900000.0,
-                    best_level_increment: 2,
-                }],
-                pvp_ratings: vec![wow_ui_sim::c_api::c_lfg_list_search::PvpRating {
-                    bracket: 2,
-                    rating: 1700,
-                    activity_name: "Fixture arena".into(),
-                    tier: 3,
-                }],
-                ..Default::default()
-            };
-        state.world.premade_listings[0].general_playstyle = 1;
-        state.world.premade_listings[1].general_playstyle = 4;
-        state.world.premade_listings[2].general_playstyle = 0;
-    }
-    // Retail GroupFinder/Mainline/LFGList.lua:2817 searches before reading results.
-    env.exec("C_LFGList.Search(2)").unwrap();
-    assert_shape(
-        &env,
-        "LFGListInfoDocumentation.lua",
-        "LfgSearchResultData",
-        "return C_LFGList.GetSearchResultInfo(1)",
-    );
-    env.exec(r#"
+    "#;
+
+fn seed_search_metadata(env: &WowLuaEnv) {
+    let state = env.state();
+    let mut state = state.borrow_mut();
+    state.world.premade_listings[0].metadata =
+        wow_ui_sim::c_api::c_lfg_list_search::SearchMetadata {
+            has_self: true,
+            dungeon_scores: vec![wow_ui_sim::c_api::c_lfg_list_search::DungeonScore {
+                map_score: 250.5,
+                map_name: "Fixture dungeon".into(),
+                best_run_level: 12,
+                finished_success: true,
+                best_run_duration_ms: 900000.0,
+                best_level_increment: 2,
+            }],
+            pvp_ratings: vec![wow_ui_sim::c_api::c_lfg_list_search::PvpRating {
+                bracket: 2,
+                rating: 1700,
+                activity_name: "Fixture arena".into(),
+                tier: 3,
+            }],
+            ..Default::default()
+        };
+    state.world.premade_listings[0].general_playstyle = 1;
+    state.world.premade_listings[1].general_playstyle = 4;
+    state.world.premade_listings[2].general_playstyle = 0;
+}
+
+const SEARCH_PLAYSTYLE_LUA: &str = r#"
         local first = C_LFGList.GetSearchResultInfo(1)
         local second = C_LFGList.GetSearchResultInfo(2)
         assert(first.hasSelf == true and second.hasSelf == false)
@@ -99,9 +106,9 @@ fn lfg_general_playstyle_roundtrip_and_parent_shapes() {
         first.generalPlaystyle = 3
         assert(C_LFGList.GetSearchResultInfo(1).generalPlaystyle == 1)
         assert(second.generalPlaystyle == 4)
+        C_LFGList.Search(3)
         assert(C_LFGList.GetSearchResultInfo(3).generalPlaystyle == nil)
         assert(C_LFGList.GetSearchResultInfo(99999) == nil)
         assert(C_LFGList.UpdateListing({activityIDs = {1195}}))
         assert(C_LFGList.GetActiveEntryInfo().generalPlaystyle == nil)
-    "#).unwrap();
-}
+    "#;
