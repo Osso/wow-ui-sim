@@ -472,8 +472,8 @@ pub fn apply_button_text_with_ref(
     Ok(())
 }
 
-// INFERRED (R88h93): the authored ButtonText, including a custom Label key,
-// receives the original consumer's button:SetText calls.
+// INFERRED: a custom ButtonText key supplies the button text when no Text
+// region was authored. It must not replace a separately declared Text region.
 fn attach_declared_button_text(
     env: &LoaderEnv<'_>,
     button_ref_name: &str,
@@ -484,10 +484,12 @@ fn attach_declared_button_text(
     };
     let button = lua_global_ref(button_ref_name);
     let region = super::helpers::lua_table_field_ref(&button, key);
-    env.exec(&format!("{button}:SetFontString({region})"))
-        .map_err(|e| {
-            LoadError::Lua(format!(
-                "Failed to attach ButtonText on {button_ref_name}: {e}"
-            ))
-        })
+    env.exec(&format!(
+        "if not {button}.Text then {button}:SetFontString({region}) end"
+    ))
+    .map_err(|e| {
+        LoadError::Lua(format!(
+            "Failed to attach ButtonText on {button_ref_name}: {e}"
+        ))
+    })
 }
