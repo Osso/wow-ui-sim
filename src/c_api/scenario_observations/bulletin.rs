@@ -22,7 +22,9 @@ struct Neighborhood {
     neighborhood_type: i32,
     neighborhood_owner_type: i32,
     neighborhood_name: String,
+    #[serde(rename = "neighborhoodGUID")]
     neighborhood_guid: String,
+    #[serde(rename = "ownerGUID")]
     owner_guid: String,
     suggestion_reason: Option<i32>,
     owner_name: Option<String>,
@@ -32,10 +34,12 @@ struct Neighborhood {
 #[derive(Clone, Debug, serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Member {
+    #[serde(rename = "playerGUID")]
     player_guid: String,
     resident_name: String,
     resident_type: i32,
     is_online: bool,
+    #[serde(rename = "plotID")]
     plot_id: i32,
     subdivision: Option<i32>,
 }

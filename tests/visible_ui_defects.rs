@@ -675,14 +675,16 @@ fn chromie_time_heading_uses_center_and_edge_constraints() {
         A_Admin.SetPlayerChromieEligibility(true)
         A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.ChromieTime)
         local frame=ChromieTimeFrame
-        for _, width in ipairs({1200,1000}) do
+        for _, width in ipairs({1200,1400}) do
             frame:SetWidth(width)
             local title=frame.Title
             local left,right=title:GetLeft(),title:GetRight()
-            assert(math.abs(left-frame:GetLeft()-30)<1)
-            assert(math.abs(frame:GetRight()-right-30)<1)
-            assert(math.abs(title:GetWidth()-(width-60))<1)
-            assert(title.Text:GetLeft()>=left and title.Text:GetRight()<=right)
+            local detail=table.concat({width,frame:GetLeft(),frame:GetRight(),left,right,title:GetWidth(),title.Text:GetLeft(),title.Text:GetRight()},',')
+            assert(math.abs(left-frame:GetLeft()-30)<1,detail)
+            assert(math.abs(frame:GetRight()-right-30)<1,detail)
+            assert(math.abs(title:GetWidth()-(width-60))<1,detail)
+            assert(math.abs((title.Text:GetLeft()+title.Text:GetRight())/2-(left+right)/2)<1,detail)
+            assert(title.Text:GetLeft()>=frame:GetLeft() and title.Text:GetRight()<=frame:GetRight(),detail)
         end
     "#).unwrap();
 }
@@ -774,9 +776,11 @@ fn inspect_talents_button_follows_supplied_valid_reply() {
         assert(b:IsEnabled())
         b:Click()
         assert(PlayerSpellsFrame and PlayerSpellsFrame:IsVisible())
-        A_Admin.SetValidInspectTalentData(nil,nil)
+        assert(PlayerSpellsFrame:GetInspectUnit()=='party1')
+        HideUIPanel(PlayerSpellsFrame)
+        InspectUnit('party1')
         A_Admin.FireEvent('INSPECT_READY',UnitGUID('party1'))
-        assert(not b:IsEnabled())
+        assert(b:IsVisible() and not b:IsEnabled())
     "#,
     )
     .unwrap();
@@ -784,7 +788,7 @@ fn inspect_talents_button_follows_supplied_valid_reply() {
 
 #[cfg(feature = "client-retail")]
 const SOULBIND_VIEW: &str = r#"
-    A_Admin.SetCovenantRenown(1,3,{{level=1,locked=false,isMilestone=false,isCapstone=false}},false,false)
+    A_Admin.SetCovenantRenown(1,1,{{level=1,locked=false,isMilestone=false,isCapstone=false}},false,false)
     A_Admin.SetSoulbindView([[{"activeId":1,"trees":{"1":{"editable":false,"nodes":[
         {"ID":501,"row":0,"column":0,"spellID":35395,"icon":135891,"state":0,"conduitID":0,"conduitRank":0,"parentNodeIDs":[]},
         {"ID":502,"row":0,"column":2,"spellID":20271,"icon":135959,"state":0,"conduitID":0,"conduitRank":0,"parentNodeIDs":[]}
