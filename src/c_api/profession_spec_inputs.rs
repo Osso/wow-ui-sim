@@ -1,9 +1,11 @@
 //! Supplied inputs for modeled `C_ProfSpecs` queries.
 //!
-//! The simulator has no profession trait configuration, purchase-eligibility,
-//! condition or cost model, nor ranks for related SkillLines.
+//! Supplied configurations can stage path ranks, but purchase eligibility,
+//! conditions and costs are not modeled by this input catalog.
 
 use std::collections::{HashMap, HashSet};
+
+pub(crate) mod staging;
 
 #[cfg(feature = "profession-spec-paths")]
 pub(crate) const PROF_SPEC_PATH_LOCKED: i32 = 0;
@@ -45,6 +47,8 @@ pub struct ProfessionSpecInputs {
     pub path_required_ranks: HashMap<i32, i32>,
     /// INFERRED (simulator mapping): current and effective maximum ranks by path and config.
     pub path_ranks_by_config: HashMap<(i32, i32), ProfessionPathRanks>,
+    /// INFERRED: previous committed ranks for each open editing session.
+    staged_baselines: HashMap<i32, HashMap<i32, i32>>,
     /// INFERRED (simulator mapping): path type-7 spend entries.
     pub path_spend_entry_ids: HashMap<i32, i32>,
     /// INFERRED (simulator mapping): path type-9 unlock entries.

@@ -75,6 +75,172 @@ fn trade_request_drives_original_popup() {
     }
 }
 
+#[cfg(feature = "client-retail")]
+#[test]
+fn trade_request_resolves_the_original_recipient_label() {
+    test_timeout! {
+        let env = load_game_ui();
+        env.exec(r#"
+            for _, partner in ipairs({"Thrall", "Jaina"}) do
+                A_Admin.RequestTrade(partner)
+                StaticPopup_FindVisible("TRADE").ButtonContainer.Button1:Click()
+                assert(TradeFrameRecipientNameText:GetText() == partner,
+                    TradeFrameRecipientNameText:GetText())
+                HideUIPanel(TradeFrame)
+            end
+        "#).expect("trade partner label");
+    }
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn trade_panel_updates_empty_and_occupied_slots() {
+    test_timeout! {
+        let env = load_game_ui();
+        env.exec(r#"
+            InitiateTrade("Jaina")
+            FireEvent("TRADE_SHOW")
+            TradeFrame_Update(TradeFrame)
+            assert(not TradeHighlightPlayer:IsShown())
+            assert(not TradeHighlightRecipient:IsShown())
+            assert(not TradePlayerItem1Name:GetText() or TradePlayerItem1Name:GetText() == "")
+        "#).expect("empty trade state");
+        let mut sim = env.state().borrow_mut();
+        let trade = sim.active_trade.as_mut().unwrap();
+        trade.player_slots[0] = 212405;
+        trade.target_slots[1] = 273784;
+        drop(sim);
+        env.exec(r#"
+            TradeFrame_Update(TradeFrame)
+            assert(TradePlayerItem1ItemButton.Alert.itemKey.id == 212405)
+            assert(TradeRecipientItem2ItemButton.Alert.itemKey.id == 273784)
+        "#).expect("occupied trade state");
+        env.exec("AcceptTrade()").unwrap();
+        dispatch_trade_accept_update(&env);
+        env.exec("assert(TradeHighlightPlayer:IsShown() and not TradeHighlightRecipient:IsShown())").unwrap();
+    }
+}
+
+#[cfg(feature = "client-retail")]
+fn dispatch_trade_accept_update(env: &WowLuaEnv) {
+    use wow_ui_sim::event::EventArg;
+    let events = env.state().borrow_mut().events.drain();
+    let event = events
+        .iter()
+        .find(|event| event.name == "TRADE_ACCEPT_UPDATE")
+        .unwrap();
+    let args: Vec<_> = event
+        .args
+        .iter()
+        .map(|arg| match arg {
+            EventArg::Number(number) => rilua::Val::Num(*number),
+            _ => panic!("expected numeric accept state"),
+        })
+        .collect();
+    env.fire_event_with_args(&event.name, &args).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn profession_specialization_stages_supplied_config_for_apply_button() {
+    use wow_ui_sim::c_api::profession_spec_inputs::ProfessionPathRanks;
+    test_timeout! {
+        let env = load_game_ui();
+        env.state().borrow_mut().profession_spec_inputs.path_ranks_by_config.insert(
+            (90101, 8101), ProfessionPathRanks { current: 1, effective_max: 4 });
+        env.exec(r#"
+            A_Admin.SetProfessionSpecSkillLines({{skillLineID=164,configID=8101,specTabIDs={9101},currency={numAvailable=12,currencyName='Marks'}}})
+            A_Admin.SetProfessionSpecTabInfo(9101,{rootNodeID=90101,name='Test specialization',description='Test',rootIconID=134414,highlights={}})
+            ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click()
+            ProfessionsFrame:GetTabButton(ProfessionsFrame.specializationsTabID):Click('LeftButton')
+            local page=ProfessionsFrame.SpecPage
+            page:UpdateConfigButtonsState()
+            assert(not page.ApplyButton:IsEnabled())
+        "#).unwrap();
+        env.state().borrow_mut().profession_spec_inputs.path_ranks_by_config.insert(
+            (90101, 8101), ProfessionPathRanks { current: 2, effective_max: 4 });
+        env.exec(r#"
+            local page=ProfessionsFrame.SpecPage
+            page:UpdateConfigButtonsState()
+            assert(page.ApplyButton:IsEnabled(), 'supplied changed rank enables Apply')
+        "#).unwrap();
+    }
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn customer_orders_search_filters_original_recipe_rows() {
+    test_timeout! {
+        let env = load_game_ui();
+        env.exec(r#"
+            ShowProfessionsCustomerOrdersFrame()
+            local page = ProfessionsCustomerOrdersFrame.BrowseOrders
+            assert(page.SearchBar.SearchButton:IsEnabled(), 'customer options parsed')
+            assert(page.CategoryList.ScrollBox:GetDataProvider():GetSize(false) > 2)
+            for _, entry in ipairs({{'Blacksmith', 1229598}, {'Leatherworker', 1229599}}) do
+                page.SearchBar.SearchBox:SetText(entry[1])
+                page.SearchBar.SearchButton:Click()
+                local provider = page.RecipeList.ScrollBox:GetDataProvider()
+                assert(provider:GetSize() == 1, 'search: '..entry[1])
+                assert(provider:Find(1).option.spellID == entry[2], 'recipe: '..entry[1])
+            end
+        "#).expect("original customer order search");
+    }
+}
+
+#[cfg(feature = "client-retail")]
+fn customer_order_details(
+    customer_name: &str,
+) -> wow_ui_sim::c_api::crafting_reagents::CraftingOrderDetails {
+    wow_ui_sim::c_api::crafting_reagents::CraftingOrderDetails {
+        order_state: 2,
+        expiration_time: 2000000000.0,
+        claim_end_time: 0.0,
+        min_quality: 1,
+        consortium_cut: 0.0,
+        is_fulfillable: true,
+        reagent_state: 1,
+        customer_guid: None,
+        customer_name: Some(customer_name.into()),
+        crafter_guid: None,
+        crafter_name: None,
+        npc_customer_creature_id: None,
+        output_item_hyperlink: None,
+        output_item_guid: None,
+        recraft_item_hyperlink: None,
+        npc_order_rewards: vec![],
+        npc_crafting_order_set_id: 0,
+        npc_treasure_id: 0,
+    }
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn customer_orders_original_list_refreshes_after_cancellation() {
+    test_timeout! {
+        let env = load_game_ui();
+        env.state().borrow_mut().crafting.reagents.placement_results.extend([
+            customer_order_details("First customer"), customer_order_details("Second customer")]);
+        env.exec(r#"
+            ShowProfessionsCustomerOrdersFrame()
+            for _, ability in ipairs({52333, 52334}) do
+                C_CraftingOrders.PlaceNewOrder({skillLineAbilityID=ability, orderType=0, orderDuration=0, tipAmount=10,
+                    customerNotes='', reagentInfos={{reagent={itemID=238528},quantity=1},{reagent={itemID=237366},quantity=2}}, craftingReagentItems={}})
+            end
+            local frame=ProfessionsCustomerOrdersFrame
+            frame.OrdersTab:Click()
+            local function status(id)
+                local provider=frame.MyOrdersPage.OrderList.ScrollBox:GetDataProvider()
+                assert(provider:GetSize()==2, 'two local orders in original list')
+                for i=1,2 do local row=provider:Find(i).option; if row.orderID==id then return row.orderState end end
+            end
+            assert(status('1')==Enum.CraftingOrderState.Created and status('2')==Enum.CraftingOrderState.Created, 'both created')
+            C_CraftingOrders.CancelOrder('1')
+            assert(status('1')==Enum.CraftingOrderState.Canceled and status('2')==Enum.CraftingOrderState.Created, 'only first canceled')
+        "#).expect("original customer orders cancellation refresh");
+    }
+}
+
 /// Retail has no ranged slot: main-hand bows, guns, crossbows and wands are
 /// ranged. PaperDollFrame_SetAttackPower picks its label from IsRangedWeapon.
 #[cfg(feature = "client-retail")]

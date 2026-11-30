@@ -100,6 +100,7 @@ fn register_c_traits_tree_query_fns(state: &mut LuaState, table_ref: LuaTableRef
 fn register_c_traits_action_fns(state: &mut LuaState, table_ref: LuaTableRef) -> LuaResult<()> {
     register_c_traits_system_action_fns(state, table_ref)?;
     register_c_traits_staged_action_fns(state, table_ref)?;
+    crate::c_api::profession_spec_inputs::staging::register(state, table_ref)?;
     register_c_traits_rank_action_fns(state, table_ref)?;
     Ok(())
 }

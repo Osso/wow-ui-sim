@@ -1,0 +1,8 @@
+{
+  "source": "https://wago.tools/db2/GlobalStrings/csv?build=12.1.5.70783&locale=enUS",
+  "source_sha256": "0300c01ec06f46cbceb7dbd83cc1ebeb410ce605e6e1042929357df349e5676b",
+  "subset_sha256": "48c4eacc6e20e35777d9ce86d4f1dbbb5f9032f24a4d95ef9377c8024abcebc4",
+  "rows": 24,
+  "build": "12.1.5.70783",
+  "locale": "enUS"
+}

@@ -134,6 +134,19 @@ pub struct CraftingOrder {
     pub details: CraftingOrderDetails,
 }
 
+#[derive(Debug, Clone, Copy)]
+pub struct OrderSort {
+    pub kind: i32,
+    pub reversed: bool,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct CustomerOrderRequest {
+    pub ability: i32,
+    pub kind: i32,
+    pub sort: [OrderSort; 2],
+}
+
 #[derive(Debug, Clone)]
 pub struct CraftingInputs {
     pub recipe_slots: HashMap<i32, Vec<ReagentSlotSchematic>>,
@@ -142,8 +155,12 @@ pub struct CraftingInputs {
     pub original_recipe_ids: HashMap<String, i32>,
     /// Deterministic host resourcefulness outcomes per cast, not a simulated proc chance.
     pub resource_returns: HashMap<i32, Vec<RegularReagentInfo>>,
-    /// Explicit host mapping; ability IDs are not recipe IDs.
+    /// Verified recipe ability mapping; host may supply more catalog entries.
     pub order_recipes: HashMap<i32, i32>,
+    pub customer_session_open: bool,
+    pub customer_options_parsed: bool,
+    pub my_order_sort: Option<[OrderSort; 2]>,
+    pub customer_order_request: Option<CustomerOrderRequest>,
     pub orders: BTreeMap<u32, CraftingOrder>,
     pub next_order_id: u32,
     /// Host responses consumed only after successful request validation.
@@ -152,35 +169,43 @@ pub struct CraftingInputs {
 
 impl Default for CraftingInputs {
     fn default() -> Self {
-        let recipe_slots = profession_data::BLACKSMITHING_RECIPES
-            .iter()
-            .map(|recipe| {
-                let slots = recipe
-                    .reagents
-                    .iter()
-                    .enumerate()
-                    .map(|(index, reagent)| {
-                        ReagentSlotSchematic::required_item(
-                            index as i32 + 1,
-                            reagent.item_id,
-                            reagent.quantity,
-                        )
-                    })
-                    .collect();
-                (recipe.recipe_id, slots)
-            })
-            .collect();
         Self {
-            recipe_slots,
+            recipe_slots: default_recipe_slots(),
             item_modifications: HashMap::new(),
             original_recipe_ids: HashMap::new(),
             resource_returns: HashMap::new(),
-            order_recipes: HashMap::new(),
+            order_recipes:
+                super::c_customer_order_favorites::customer_browse::order_recipe_mapping().collect(),
+            customer_session_open: false,
+            customer_options_parsed: false,
+            my_order_sort: None,
+            customer_order_request: None,
             orders: BTreeMap::new(),
             next_order_id: 1,
             placement_results: VecDeque::new(),
         }
     }
+}
+
+fn default_recipe_slots() -> HashMap<i32, Vec<ReagentSlotSchematic>> {
+    profession_data::BLACKSMITHING_RECIPES
+        .iter()
+        .map(|recipe| {
+            let slots = recipe
+                .reagents
+                .iter()
+                .enumerate()
+                .map(|(index, reagent)| {
+                    ReagentSlotSchematic::required_item(
+                        index as i32 + 1,
+                        reagent.item_id,
+                        reagent.quantity,
+                    )
+                })
+                .collect();
+            (recipe.recipe_id, slots)
+        })
+        .collect()
 }
 
 /// Validate a complete allocation before any inventory/order mutation.

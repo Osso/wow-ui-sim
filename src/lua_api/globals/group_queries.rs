@@ -534,7 +534,7 @@ pub(crate) fn unit_exists_in_state(st: &crate::lua_api::state::SimState, unit: &
         "pet" => st.pet.icon.is_some(),
         "vehicle" => st.player.in_vehicle,
         "questnpc" => st.gossip.active,
-        "npc" => st.active_merchant_npc().is_some(),
+        "npc" => st.active_trade.is_some() || st.active_merchant_npc().is_some(),
         "softinteract" => super::targeting_verbs::resolve_unit_snapshot(st, unit)
             .is_some_and(|unit| !unit.interaction.is_game_object),
         "target" => st.current_target.is_some(),
@@ -560,13 +560,8 @@ fn unit_name_unmodified(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn push_unit_name(state: &mut LuaState, name_rules: bool) -> LuaResult<u32> {
-    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let unit = super::unit_misc::read_unit_name_token(state)?;
     let forever = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever;
-    let unit = if forever {
-        unit.to_ascii_lowercase()
-    } else {
-        unit
-    };
     if forever && unit != "none" && !unit_exists_in_state(&*borrow_state(state)?, &unit) {
         state.push(Val::Nil);
         state.push(Val::Nil);

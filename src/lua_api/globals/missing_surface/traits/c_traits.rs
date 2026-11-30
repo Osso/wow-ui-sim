@@ -650,7 +650,11 @@ fn c_traits_config_has_staged_changes(state: &mut LuaState) -> LuaResult<u32> {
     let config_id = i32::from_stack(state, 1)?;
     let has_changes = borrow_state(state)
         .ok()
-        .map(|sim| sim.talents.has_staged_changes(config_id))
+        .map(|sim| {
+            sim.profession_spec_inputs
+                .has_staged_path_changes(config_id)
+                .unwrap_or_else(|| sim.talents.has_staged_changes(config_id))
+        })
         .unwrap_or(false);
     state.push(Val::Bool(has_changes));
     Ok(1)

@@ -20,7 +20,7 @@
 //! Registered from `register_tail_globals` after `missing_surface`.
 
 use crate::c_api::ensure_namespace;
-use crate::event::Event;
+use crate::event::{Event, EventArg};
 use crate::items;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::TradeState;
@@ -86,23 +86,34 @@ fn initiate_trade(state: &mut LuaState) -> LuaResult<u32> {
 /// `AcceptTrade()` — flag player-accepted. Fires `TRADE_ACCEPT_UPDATE`;
 /// finalizes when both sides accept, firing `TRADE_CLOSED`.
 fn accept_trade(state: &mut LuaState) -> LuaResult<u32> {
-    let finalize = {
+    let target_accepted = {
         let mut st = borrow_state_mut(state)?;
         let Some(trade) = st.active_trade.as_mut() else {
             return Ok(0);
         };
         trade.player_accepted = true;
-        let both = trade.player_accepted && trade.target_accepted;
-        if both {
+        let target_accepted = trade.target_accepted;
+        if target_accepted {
             st.active_trade = None;
         }
-        both
+        target_accepted
     };
-    push_event(state, "TRADE_ACCEPT_UPDATE")?;
-    if finalize {
+    push_accept_update(state, true, target_accepted)?;
+    if target_accepted {
         push_event(state, "TRADE_CLOSED")?;
     }
     Ok(0)
+}
+
+fn push_accept_update(state: &mut LuaState, player: bool, target: bool) -> LuaResult<()> {
+    borrow_state_mut(state)?.events.push(Event {
+        name: "TRADE_ACCEPT_UPDATE".to_owned(),
+        args: vec![
+            EventArg::Number(f64::from(u8::from(player))),
+            EventArg::Number(f64::from(u8::from(target))),
+        ],
+    });
+    Ok(())
 }
 
 /// `CancelTrade()` — close the trade window. Fires `TRADE_CLOSED`.
@@ -199,11 +210,23 @@ fn get_trade_target_item_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_trade_item_info(state: &mut LuaState, owner: TradeItemOwner) -> LuaResult<u32> {
-    let Some(item_id) = trade_slot_item_id(state, &owner) else {
-        push_empty_trade_item_info(state, owner);
-        return Ok(6);
-    };
-    push_trade_item_info(state, item_id, owner);
+    let item_id = trade_slot_item_id(state, &owner);
+    match item_id {
+        Some(id) => push_trade_item_info(state, id, &owner),
+        None => push_empty_trade_item_info(state, &owner),
+    }
+    if crate::client_profile::ACTIVE.shares_retail_12_api()
+        || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists
+    {
+        // INFERRED R88h119: the TradeFrame consumer compares an empty ID to zero.
+        if matches!(owner, TradeItemOwner::Player) {
+            state.push(Val::Bool(false));
+            state.push(Val::Num(item_id.unwrap_or(0) as f64));
+            return Ok(8);
+        }
+        state.push(Val::Num(item_id.unwrap_or(0) as f64));
+        return Ok(7);
+    }
     Ok(6)
 }
 
@@ -221,7 +244,7 @@ fn trade_slot_item_id(state: &mut LuaState, owner: &TradeItemOwner) -> Option<u3
     (item_id != 0).then_some(item_id)
 }
 
-fn push_empty_trade_item_info(state: &mut LuaState, owner: TradeItemOwner) {
+fn push_empty_trade_item_info(state: &mut LuaState, owner: &TradeItemOwner) {
     state.push(Val::Nil);
     state.push(Val::Nil);
     state.push(Val::Num(0.0));
@@ -238,7 +261,7 @@ fn push_empty_trade_item_info(state: &mut LuaState, owner: TradeItemOwner) {
     }
 }
 
-fn push_trade_item_info(state: &mut LuaState, item_id: u32, owner: TradeItemOwner) {
+fn push_trade_item_info(state: &mut LuaState, item_id: u32, owner: &TradeItemOwner) {
     let item = items::get_item(item_id);
     let name = item.map(|item| item.name).unwrap_or("Unknown Item");
     let texture = item_icon_file_id(item);

@@ -1,14 +1,18 @@
 //! Bounded local crafting orders. Host recipe/ability mapping owns catalog input.
 use super::{crafting_input, crafting_reagents::*, crafting_tables};
+use crate::event::{Event, EventArg};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, runtime_error};
 
+mod customer_lifecycle;
+
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let orders = super::ensure_namespace(state, "C_CraftingOrders")?;
     table_set_rust_fn_static(state, orders, "PlaceNewOrder", place_order)?;
-    table_set_rust_fn_static(state, orders, "GetMyOrders", my_orders)
+    table_set_rust_fn_static(state, orders, "GetMyOrders", my_orders)?;
+    customer_lifecycle::register(state)
 }
 fn map_order_reagents(
     slots: &[ReagentSlotSchematic],
@@ -72,7 +76,20 @@ fn place_order(state: &mut LuaState) -> LuaResult<u32> {
         map_request_to_recipe(&sim.crafting.reagents, &request)?
     };
     let mut sim = borrow_state_mut(state)?;
-    let inputs = &mut sim.crafting.reagents;
+    insert_local_order(&mut sim.crafting.reagents, request, recipe_id, reagents)?;
+    // Queued: the original form sets pendingOrderPlacement immediately after calling PlaceNewOrder.
+    sim.events.push(Event {
+        name: "CRAFTINGORDERS_ORDER_PLACEMENT_RESPONSE".into(),
+        args: vec![EventArg::Number(0.0)],
+    });
+    Ok(0)
+}
+fn insert_local_order(
+    inputs: &mut CraftingInputs,
+    request: NewCraftingOrderInfo,
+    recipe_id: i32,
+    reagents: Vec<CraftingOrderReagentInfo>,
+) -> LuaResult<()> {
     // INFERRED: simulator-local monotonic IDs; no server placement/escrow is claimed.
     let order_id = inputs.next_order_id;
     let next_order_id = order_id
@@ -93,16 +110,18 @@ fn place_order(state: &mut LuaState) -> LuaResult<u32> {
             details,
         },
     );
-    Ok(0)
+    Ok(())
 }
 fn my_orders(state: &mut LuaState) -> LuaResult<u32> {
-    let records: Vec<_> = borrow_state(state)?
-        .crafting
-        .reagents
-        .orders
-        .values()
-        .cloned()
-        .collect();
+    let records = {
+        let sim = borrow_state(state)?;
+        let inputs = &sim.crafting.reagents;
+        let mut records: Vec<_> = inputs.orders.values().cloned().collect();
+        if let Some(sort) = inputs.my_order_sort {
+            customer_lifecycle::sort_orders(&mut records, sort);
+        }
+        records
+    };
     let table = crafting_tables::orders(state, &records);
     state.push(table);
     Ok(1)
