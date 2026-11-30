@@ -3,6 +3,20 @@
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[cfg(feature = "client-retail")]
+pub(crate) fn retail_visible_ui_env(shipped: bool) -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    if shipped {
+        env.state().borrow_mut().populate_shipped_scenario();
+    }
+    env.set_screen_size(1600.0, 1200.0);
+    env.state().borrow_mut().addon_base_paths = vec![crate::common::blizzard_ui_dir()];
+    crate::common::load_game_startup_inventory(&env);
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
+    env
+}
+
 fn supply_friends(env: &WowLuaEnv) {
     let project: i32 = env.eval("return WOW_PROJECT_ID").unwrap();
     let mut sim = env.state().borrow_mut();

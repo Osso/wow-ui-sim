@@ -197,7 +197,7 @@ fn test_draw_blob_emits_fill_geometry_into_render_batch() {
 #[cfg(feature = "client-retail")]
 #[test]
 fn retail_selected_quest_uses_original_blob_fill_and_border_opacity() {
-    let env = crate::common::panel_fixtures::setup_env();
+    let env = crate::visible_ui_defects::retail_visible_ui_env(true);
     env.exec("ToggleQuestLog(); QuestMapFrame_ShowQuestDetails(80000)")
         .unwrap();
     assert_blob_render_alpha(&env, 128.0 / 255.0, 192.0 / 255.0);

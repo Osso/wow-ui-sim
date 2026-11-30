@@ -1,3 +1,7 @@
+## [2026-11-30] investigation | Inline coin paths and regionless tooltip rows
+
+[Rendering pipeline](systems/rendering-pipeline.md#inline-icons-in-text) records the original LFD coin asset path truncation and Mythic+ tooltip row width disagreement. Native texture path limits remain UNKNOWN (R88h109).
+
 ## [2026-11-29] investigation | Westfall map canvas occlusion
 
 [Scroll-child group ordering](systems/rendering-pipeline.md#scroll-child-group-outer-ordering) records the verified OverscrollBG occlusion and the native Retail group key (R88h104), inferred for Forever.

@@ -243,7 +243,7 @@ const QUEST_CATALOG_CASE: &str = r#"
 #[cfg(feature = "client-retail")]
 #[test]
 fn retail_quest_detail_separates_narrative_from_progress_rows() {
-    let env = crate::common::panel_fixtures::setup_env();
+    let env = crate::visible_ui_defects::retail_visible_ui_env(true);
     env.exec("ToggleQuestLog(); QuestMapFrame_ShowQuestDetails(80000)")
         .unwrap();
     assert_quest_detail_narrative(

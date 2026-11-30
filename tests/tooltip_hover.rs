@@ -379,9 +379,7 @@ fn blizzard_hidden_right_line_keeps_its_anchor_until_shown() {
 #[cfg(feature = "client-retail")]
 #[test]
 fn retail_affix_tooltip_title_fits_its_measured_row() {
-    let env = crate::common::panel_fixtures::setup_env_with_inputs(|env| {
-        env.state().borrow_mut().populate_shipped_scenario();
-    });
+    let env = crate::visible_ui_defects::retail_visible_ui_env(true);
     env.exec(
         r#"
         PVEFrame_ShowFrame('ChallengesFrame')
