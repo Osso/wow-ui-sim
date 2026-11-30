@@ -1,0 +1,7 @@
+{
+  "source": "https://wago.tools/db2/GlobalStrings/csv?build=12.1.5.70783",
+  "locale": "enUS",
+  "source_sha256": "0300c01ec06f46cbceb7dbd83cc1ebeb410ce605e6e1042929357df349e5676b",
+  "subset_sha256": "2c28a1daeba9023176e69fe055674badeca01d66f42e94828289ded7d7d9c525",
+  "selection": "BaseTag == GUILD_DISCORD_CHAT"
+}
