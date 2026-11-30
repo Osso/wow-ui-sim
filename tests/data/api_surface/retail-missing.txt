@@ -766,7 +766,6 @@ C_Item.GetCurrentItemTransmogInfo # not-yet
 C_Item.GetDelvePreviewItemLink # not-yet
 C_Item.GetFirstTriggeredSpellForItem # not-yet
 C_Item.GetItemConversionOutputIcon # not-yet
-C_Item.GetItemGemID # not-yet
 C_Item.GetItemLearnTransmogSet # not-yet
 C_Item.GetItemNumAddedSockets # not-yet
 C_Item.GetItemUniquenessByID # not-yet
@@ -874,8 +873,6 @@ C_MajorFactions.IsWeeklyRenownCapped # not-yet
 C_Map.GetMapHighlightInfoAtPosition # not-yet
 C_Map.GetMapHighlightPulseInfo # not-yet
 C_Map.GetMapWorldSize # not-yet: temporary Lua workaround
-C_Map.GetUserWaypointFromHyperlink # not-yet
-C_Map.GetUserWaypointHyperlink # not-yet
 C_MerchantFrame.SellAllJunkItems # not-yet
 C_Minimap.ClearMinimapInsetInfo # not-yet
 C_Minimap.GetPOITextureCoords # not-yet

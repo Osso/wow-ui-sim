@@ -1,6 +1,8 @@
 use super::super::helpers::{bad_argument, parse_numeric_string, read_untainted_signed32_argument};
 use super::{UserWaypoint, create_world_position_vector};
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, call_function_state, table_get};
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, call_function_state, create_string, table_get, val_to_string,
+};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -43,6 +45,29 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
     for &(name, function) in USER_WAYPOINT_METHODS {
         table_set_rust_fn_static(state, namespace, name, function)?;
     }
+    register_hyperlink_methods(state, namespace)?;
+    Ok(())
+}
+
+fn register_hyperlink_methods(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        table_set_rust_fn_static(
+            state,
+            namespace,
+            "GetUserWaypointHyperlink",
+            get_waypoint_hyperlink,
+        )?;
+        table_set_rust_fn_static(
+            state,
+            namespace,
+            "GetUserWaypointFromHyperlink",
+            get_waypoint_from_hyperlink,
+        )?;
+    }
     Ok(())
 }
 
@@ -70,6 +95,96 @@ fn get_user_waypoint(state: &mut LuaState) -> LuaResult<u32> {
     state.push(point);
     Ok(1)
 }
+
+// INFERRED: public worldmap links carry normalized coordinates scaled by 10000.
+// Native quantization is UNKNOWN; round to nearest integer.
+const WAYPOINT_LINK_SCALE: f64 = 10_000.0;
+
+fn get_waypoint_hyperlink(state: &mut LuaState) -> LuaResult<u32> {
+    let waypoint = borrow_state(state)?.user_waypoint;
+    let Some(point) = waypoint.filter(UserWaypoint::is_valid) else {
+        return Ok(0);
+    };
+    let label = LuaApiMut::get_global_val(state, "MAP_PIN_HYPERLINK");
+    let label = val_to_string(state, label)
+        .ok_or_else(|| rilua::runtime_error("missing MAP_PIN_HYPERLINK"))?;
+    let x = (point.x * WAYPOINT_LINK_SCALE).round() as u32;
+    let y = (point.y * WAYPOINT_LINK_SCALE).round() as u32;
+    let link = format!(
+        "|cffffff00|Hworldmap:{}:{x}:{y}|h[{label}]|h|r",
+        point.ui_map_id
+    );
+    let link = create_string(state, &link);
+    state.push(link);
+    Ok(1)
+}
+
+fn get_waypoint_from_hyperlink(state: &mut LuaState) -> LuaResult<u32> {
+    let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
+    let link = val_to_string(state, value)
+        .ok_or_else(|| rilua::runtime_error("GetUserWaypointFromHyperlink: expected hyperlink"))?;
+    let Some(waypoint) = parse_waypoint_link(&link) else {
+        return Ok(0);
+    };
+    let point = create_ui_map_point(state, waypoint)?;
+    state.push(point);
+    Ok(1)
+}
+
+fn parse_waypoint_link(link: &str) -> Option<UserWaypoint> {
+    let payload = if let Some((_, tail)) = link.split_once("|H") {
+        tail.split_once("|h")?.0
+    } else {
+        link
+    };
+    let mut fields = payload.strip_prefix("worldmap:")?.split(':');
+    let ui_map_id = fields.next()?.parse().ok()?;
+    let x = f64::from(fields.next()?.parse::<u32>().ok()?) / WAYPOINT_LINK_SCALE;
+    let y = f64::from(fields.next()?.parse::<u32>().ok()?) / WAYPOINT_LINK_SCALE;
+    let point = UserWaypoint {
+        ui_map_id,
+        x,
+        y,
+        z: None,
+    };
+    (fields.next().is_none() && point.is_valid()).then_some(point)
+}
+
+#[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
+#[test]
+fn waypoint_hyperlinks_round_trip_distinct_points() {
+    let env = crate::lua_api::WowLuaEnv::new().unwrap();
+    let ui = crate::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
+        "CARGO_MANIFEST_DIR"
+    )));
+    for path in [
+        "Blizzard_SharedXML/Vector2D.lua",
+        "Blizzard_ObjectAPI/Mainline/UiMapPoint.lua",
+    ] {
+        env.exec(&std::fs::read_to_string(ui.join(path)).unwrap())
+            .unwrap();
+    }
+    env.exec(WAYPOINT_LINK_PROBE).unwrap();
+}
+
+#[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
+const WAYPOINT_LINK_PROBE: &str = r#"
+        C_Map.ClearUserWaypoint()
+        assert(C_Map.GetUserWaypointHyperlink() == nil)
+        local function check(id, x, y, payload)
+            C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(id, x, y))
+            local link = C_Map.GetUserWaypointHyperlink()
+            assert(link == '|cffffff00|H' .. payload .. '|h[' .. MAP_PIN_HYPERLINK .. ']|h|r')
+            for _, input in ipairs({link, payload}) do
+                local point = C_Map.GetUserWaypointFromHyperlink(input)
+                assert(point.uiMapID == id and point.position.x == x and point.position.y == y)
+            end
+        end
+        check(947, .25, .75, 'worldmap:947:2500:7500')
+        check(1436, .18, .42, 'worldmap:1436:1800:4200')
+        assert(C_Map.GetUserWaypointFromHyperlink('worldmap:947:10001:10') == nil)
+        assert(C_Map.GetUserWaypointFromHyperlink('item:6948') == nil)
+    "#;
 
 fn get_user_waypoint_position_for_map(state: &mut LuaState) -> LuaResult<u32> {
     let map_id = read_untainted_signed32_argument(state, 1, POSITION_FUNCTION, POSITION_USAGE)?;
