@@ -1046,7 +1046,6 @@ C_Traits.CanRefundRank # not-yet
 C_Traits.CascadeRepurchaseRanks # not-yet
 C_Traits.ClearCascadeRepurchaseHistory # not-yet
 C_Traits.CloseTraitSystemInteraction # not-yet
-C_Traits.CommitConfig # not-yet
 C_Traits.GenerateInspectImportString # not-yet
 C_Traits.GetConfigsByType # not-yet
 C_Traits.GetIncreasedTraitData # not-yet
@@ -1057,8 +1056,6 @@ C_Traits.PurchaseAllRanks # not-yet
 C_Traits.RefundAllRanks # not-yet
 C_Traits.ResetTree # not-yet
 C_Traits.ResetTreeByCurrency # not-yet
-C_Traits.RollbackConfig # not-yet
-C_Traits.StageConfig # not-yet
 C_Traits.TalentTestUnlearnSpells # not-yet
 C_Traits.TryPurchaseAllRanks # not-yet
 C_Traits.TryPurchaseToNode # not-yet
