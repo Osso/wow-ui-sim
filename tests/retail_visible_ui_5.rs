@@ -74,3 +74,21 @@ fn talent_loadout_menu_respects_config_capacity(env: &WowLuaEnv) {
     assert!(!env.eval::<bool>("return AuditNewLoadoutMenu()").unwrap());
 }
 }
+
+prefork_full_ui_case! {
+fn compact_raid_container_lays_out_converted_roster(env: &WowLuaEnv) {
+    env.exec(r#"
+        for _, members in ipairs({2, 4}) do
+            A_Admin.SetPartySize(members)
+            C_PartyInfo.ConvertToRaid()
+            A_Admin.FireEvent('GROUP_ROSTER_UPDATE')
+            assert(GetNumGroupMembers() == members + 1)
+            assert(CompactRaidFrameContainer:GetWidth() > 1)
+            for i=1, GetNumGroupMembers() do
+                local unit = 'raid'..i
+                assert(UnitInRaid(unit) == i and UnitName(unit) == GetRaidRosterInfo(i))
+            end
+        end
+    "#).unwrap();
+}
+}
