@@ -31,6 +31,8 @@ pub struct GarrisonMission {
     pub mission_id: u32,
     pub name: String,
     pub follower_type_id: u32,
+    pub max_followers: Option<u32>,
+    pub instance_id: Option<u32>,
     pub level: u32,
     pub duration_seconds: f64,
     pub duration: String,
@@ -56,6 +58,7 @@ pub struct GarrisonMissionReward {
     pub item_id: Option<u32>,
     pub currency_id: Option<u32>,
     pub quantity: Option<u32>,
+    pub title: Option<String>,
 }
 
 #[derive(Clone, Copy)]
@@ -107,7 +110,78 @@ fn register_mission_npc(state: &mut LuaState, namespace: GcRef<Table>) -> LuaRes
         return Ok(());
     }
     table_set_rust_fn_static(state, namespace, "CloseMissionNPC", close_mission_npc)?;
-    table_set_rust_fn_static(state, namespace, "ShouldShowMapTab", should_show_map_tab)
+    table_set_rust_fn_static(state, namespace, "ShouldShowMapTab", should_show_map_tab)?;
+    register_mission_tooltip(state, namespace)
+}
+
+// INFERRED legacy Retail publication: FloatingGarrisonFollowerTooltip.lua:635-649.
+fn register_mission_tooltip(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(state, namespace, "GetMissionName", get_mission_name)?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetFollowerTypeByMissionID",
+        get_mission_follower_type,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetMissionMaxFollowers",
+        get_mission_max_followers,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetMissionRewardInfo",
+        get_mission_reward_info,
+    )
+}
+
+fn mission_by_argument(state: &LuaState) -> LuaResult<Option<GarrisonMission>> {
+    let mission_id =
+        read_u32(stack_val(state, 1)).ok_or_else(|| runtime_error("missionID must be a number"))?;
+    Ok(borrow_state(state)?
+        .garrison_mission_lists
+        .missions
+        .iter()
+        .find(|mission| mission.mission_id == mission_id)
+        .cloned())
+}
+
+fn get_mission_name(state: &mut LuaState) -> LuaResult<u32> {
+    let value =
+        mission_by_argument(state)?.map_or(Val::Nil, |mission| create_string(state, &mission.name));
+    state.push(value);
+    Ok(1)
+}
+
+fn get_mission_follower_type(state: &mut LuaState) -> LuaResult<u32> {
+    let value = mission_by_argument(state)?.map_or(Val::Nil, |mission| {
+        Val::Num(f64::from(mission.follower_type_id))
+    });
+    state.push(value);
+    Ok(1)
+}
+
+fn get_mission_max_followers(state: &mut LuaState) -> LuaResult<u32> {
+    let value = mission_by_argument(state)?
+        .and_then(|mission| mission.max_followers)
+        .map_or(Val::Nil, |count| Val::Num(f64::from(count)));
+    state.push(value);
+    Ok(1)
+}
+
+fn get_mission_reward_info(state: &mut LuaState) -> LuaResult<u32> {
+    let instance_id = read_u32(stack_val(state, 2))
+        .ok_or_else(|| runtime_error("missionDBID must be a number"))?;
+    let mission =
+        mission_by_argument(state)?.filter(|mission| mission.instance_id == Some(instance_id));
+    let value = match mission {
+        Some(mission) => publish_rewards(state, &mission.rewards)?,
+        None => Val::Nil,
+    };
+    state.push(value);
+    Ok(1)
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -474,7 +548,11 @@ fn publish_rewards(state: &mut LuaState, rewards: &[GarrisonMissionReward]) -> L
 }
 
 fn publish_reward(state: &mut LuaState, reward: &GarrisonMissionReward) -> Val {
-    let result = create_table_with_capacity(state, 3);
+    let result = create_table_with_capacity(state, 4);
+    if let Some(title) = reward.title.as_deref() {
+        let title = create_string(state, title);
+        table_set_static(state, result, "title", title);
+    }
     set_optional_number(state, result, "itemID", reward.item_id);
     set_optional_number(state, result, "currencyID", reward.currency_id);
     set_optional_number(state, result, "quantity", reward.quantity);
@@ -546,6 +624,8 @@ fn parse_mission(state: &mut LuaState, value: Val) -> LuaResult<GarrisonMission>
         mission_id: read_field_u32(state, table, "missionID")?,
         name: read_field_string(state, table, "name")?,
         follower_type_id: read_field_u32(state, table, "followerTypeID")?,
+        max_followers: read_optional_u32(state, table, "maxFollowers")?,
+        instance_id: read_optional_u32(state, table, "missionDBID")?,
         level: read_field_u32(state, table, "level")?,
         duration_seconds: read_field_number(state, table, "durationSeconds")?,
         duration: read_field_string(state, table, "duration")?,
@@ -634,6 +714,10 @@ fn parse_reward(state: &mut LuaState, value: Val) -> LuaResult<GarrisonMissionRe
         item_id: read_optional_u32(state, table, "itemID")?,
         currency_id: read_optional_u32(state, table, "currencyID")?,
         quantity: read_optional_u32(state, table, "quantity")?,
+        title: match field(state, table, "title") {
+            Val::Nil => None,
+            value => Some(val_to_string(state, value).ok_or_else(|| invalid_field("title"))?),
+        },
     })
 }
 

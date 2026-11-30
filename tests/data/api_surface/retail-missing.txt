@@ -490,7 +490,6 @@ C_Garrison.GetFollowerStatus # not-yet
 C_Garrison.GetFollowerTraitAtIndex # not-yet
 C_Garrison.GetFollowerTraitAtIndexByID # not-yet
 C_Garrison.GetFollowerTypeByID # not-yet
-C_Garrison.GetFollowerTypeByMissionID # not-yet
 C_Garrison.GetFollowerUnderBiasReason # not-yet
 C_Garrison.GetFollowerXP # not-yet
 C_Garrison.GetFollowerZoneSupportAbilities # not-yet
@@ -513,9 +512,6 @@ C_Garrison.GetMissionCost # not-yet
 C_Garrison.GetMissionDeploymentInfo # not-yet
 C_Garrison.GetMissionDisplayIDs # not-yet
 C_Garrison.GetMissionLink # not-yet
-C_Garrison.GetMissionMaxFollowers # not-yet
-C_Garrison.GetMissionName # not-yet
-C_Garrison.GetMissionRewardInfo # not-yet
 C_Garrison.GetMissionSuccessChance # not-yet
 C_Garrison.GetMissionTexture # not-yet
 C_Garrison.GetMissionTimes # not-yet
