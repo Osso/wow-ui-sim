@@ -125,7 +125,7 @@ Swapping an owned item with a bag or equipment slot places the displaced item th
 - The simulator's pet book is an unordered set, so pet-book searches are misses: a spell only in the pet book projects slot 0 and `"spell"` instead of its pet slot and `"pet"`, and a category-1 pet action projects 0. Overrides are identity-only, so the override value is nil. Companion classification (the three-value `"companion"` tuple) is not modelled.
 - `PickupPetAction` installs the slot's supplied word even when it is zero; native entry guards are UNKNOWN. The autocast writers that change the word's high flags (WM56) are not modelled.
 - Macro 7 projects the picked-up index. Native matches a macro handle and follows the macro when slots move; the simulator has no handles.
-- Modes 8, 10–20 and their projections, guild-bank pickups, and the money storage read by `GetCursorMoney` are not modeled here.
+- Modes 8, 10–11, 14–16 and 18–20 and their projections, guild-bank pickups, and the money storage read by `GetCursorMoney` are not modeled here.
 - R37's shared merchant-cursor setter gate is UNKNOWN and is not modeled.
 
 ### R37 unknown paths

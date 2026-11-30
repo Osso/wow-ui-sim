@@ -463,18 +463,23 @@ fn original_lfd_cooldown_tracks_supplied_deserter_deadline() {
     let env = load_full_game_ui();
     env.exec(r#"
         assert(C_AddOns.IsAddOnLoaded("Blizzard_GroupFinder"))
+        PVEFrame_ShowFrame("GroupFinderFrame", LFDParentFrame)
         local frame = LFDQueueFrameCooldownFrame
         assert(frame:IsEventRegistered("LFG_COOLDOWNS_UPDATED"))
+        assert(frame:GetParent():IsVisible() and not frame:IsShown())
+        local previousText
         for _, seconds in ipairs({90, 300}) do
             local expiration = GetTime() + seconds
             A_Admin.SetLFGDeserterExpiration(expiration)
-            assert(frame:GetParent() == LFDQueueFrame)
+            assert(frame:IsShown() and frame.time:IsShown())
             assert(frame.myExpirationTime == expiration)
             assert(frame.description:GetText() == LFG_DESERTER_YOU)
-            assert(frame.time:IsShown())
+            local text = frame.time:GetText()
+            assert(text and text ~= "" and text ~= previousText)
+            previousText = text
         end
         A_Admin.SetLFGDeserterExpiration(nil)
-        assert(frame:GetParent() == LFDQueueFrameRandom)
+        assert(not frame:IsShown() and not frame.time:IsShown())
         assert(frame.description:GetText() ~= LFG_DESERTER_YOU)
     "#).unwrap();
 }
