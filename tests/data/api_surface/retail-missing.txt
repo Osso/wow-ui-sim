@@ -880,7 +880,6 @@ C_PerksProgram.GetPerksProgramItemDisplayInfo # not-yet
 C_PerksProgram.GetTimeRemaining # not-yet
 C_PerksProgram.GetVendorItemInfoRefundTimeLeft # not-yet
 C_PerksProgram.IsAttackAnimToggleEnabled # not-yet
-C_PerksProgram.IsFrozenPerksVendorItem # not-yet
 C_PerksProgram.IsMountSpecialAnimToggleEnabled # not-yet
 C_PerksProgram.ItemSelectedTelemetry # not-yet
 C_PerksProgram.RequestCartCheckout # not-yet

@@ -67,6 +67,7 @@ fn register_frozen_item_queries(
             frozen_item_info as rilua::RustFn,
         ),
         ("GetDraggedPerksVendorItem", dragged_item),
+        ("IsFrozenPerksVendorItem", is_frozen_item),
         ("PickupPerksVendorItem", pickup_vendor_item),
         ("ResetHeldItemDragAndDrop", reset_held_item),
     ] {
@@ -92,6 +93,13 @@ fn frozen_item_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(info) = info else { return Ok(0) };
     let value = allocate_lua_value_from_json(state, &info);
     state.push(value);
+    Ok(1)
+}
+
+fn is_frozen_item(state: &mut LuaState) -> LuaResult<u32> {
+    let id = u32::from_stack(state, 1)?;
+    let frozen = borrow_state(state)?.perks_program.frozen_item == Some(id);
+    state.push(Val::Bool(frozen));
     Ok(1)
 }
 
