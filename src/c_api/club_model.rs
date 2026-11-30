@@ -195,6 +195,10 @@ pub struct ClubState {
     pub unsubscribed_streams: BTreeSet<(String, u64)>,
     /// The stream whose view marker advances while focused.
     pub auto_advance_stream: Option<(String, u64)>,
+    /// The single desired club presence subscription (R88h125).
+    pub presence_subscription: Option<String>,
+    /// INFERRED: presence subscription most recently flushed to the host transport.
+    pub flushed_presence_subscription: Option<String>,
     next_id: u64,
     pub(crate) guild_message_authors: BTreeMap<String, Member>,
     pub(crate) guild_seed_author_ids: Vec<String>,
@@ -212,6 +216,8 @@ impl Default for ClubState {
             focused_streams: BTreeSet::new(),
             unsubscribed_streams: BTreeSet::new(),
             auto_advance_stream: None,
+            presence_subscription: None,
+            flushed_presence_subscription: None,
             next_id: 0,
             guild_message_authors: BTreeMap::new(),
             guild_seed_author_ids: Vec::new(),

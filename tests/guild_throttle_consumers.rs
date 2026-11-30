@@ -134,6 +134,87 @@ fn retail_guild_perks_display_exact_catalog_metadata() {
 }
 
 #[cfg(feature = "client-retail")]
+fn assert_stream_marker(env: &WowLuaEnv, stream: u64) {
+    assert_eq!(
+        env.state()
+            .borrow()
+            .clubs
+            .auto_advance_stream
+            .as_ref()
+            .map(|(_, id)| *id),
+        Some(stream)
+    );
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_communities_closes_and_releases_stream_focus() {
+    let env = load_communities();
+    for stream in [1, 2] {
+        open_guild_info(&env);
+        env.exec(&format!(
+            "C_Club.SetAutoAdvanceStreamViewMarker('guild-0', {stream})"
+        ))
+        .expect("supply the selected guild stream marker");
+        assert_stream_marker(&env, stream);
+        env.exec("assert(CommunitiesFrame:IsEventRegistered('CLUB_STREAMS_LOADED'))")
+            .expect("original OnShow registers stream events");
+        let before = env.state().borrow().lua_error_records.len();
+        close_communities(&env);
+        let state = env.state().borrow();
+        let errors = &state.lua_error_records[before..];
+        assert!(
+            errors.is_empty(),
+            "Communities close errors for stream {stream}: {errors:?}"
+        );
+        assert_eq!(state.clubs.auto_advance_stream, None);
+        drop(state);
+        env.exec("assert(not CommunitiesFrame:IsShown()); assert(not CommunitiesFrame:IsEventRegistered('CLUB_STREAMS_LOADED'))")
+            .expect("OnHide must complete the original event teardown");
+    }
+}
+
+#[cfg(feature = "client-retail")]
+fn create_presence_community(env: &WowLuaEnv) -> String {
+    env.eval(
+        r#"
+        C_Club.CreateClub('Presence Test Club', 'Presence', '', 1, 0)
+        for _, club in ipairs(C_Club.GetSubscribedClubs()) do
+            if club.name == 'Presence Test Club' then return club.clubId end
+        end
+    "#,
+    )
+    .expect("create another real modeled club")
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_communities_close_clears_latest_presence_subscription() {
+    let env = load_communities();
+    let community = create_presence_community(&env);
+    for (old, active) in [
+        ("guild-0", community.as_str()),
+        (community.as_str(), "guild-0"),
+    ] {
+        open_guild_info(&env);
+        env.exec(&format!("C_Club.SetClubPresenceSubscription('{old}'); C_Club.SetClubPresenceSubscription('{active}'); C_Club.Flush()"))
+            .expect("switch the only subscription and flush");
+        {
+            let state = env.state().borrow();
+            assert_eq!(state.clubs.presence_subscription.as_deref(), Some(active));
+            assert_eq!(
+                state.clubs.flushed_presence_subscription.as_deref(),
+                Some(active)
+            );
+        }
+        close_communities(&env);
+        let state = env.state().borrow();
+        assert_eq!(state.clubs.presence_subscription, None);
+        assert_eq!(state.clubs.flushed_presence_subscription, None);
+    }
+}
+
+#[cfg(feature = "client-retail")]
 fn supply_roster_member(env: &WowLuaEnv, name: &str, level: i32, class: i32, zone: &str) {
     use wow_ui_sim::c_api::{c_club, club_model::Member};
     let mut member = Member::new(&format!("snapshot:{name}"), name, 4, false);

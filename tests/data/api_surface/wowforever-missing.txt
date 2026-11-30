@@ -94,8 +94,6 @@ C_ClickBindings.GetBindingType # not-yet: temporary Lua workaround
 C_Club.AcceptInvitation # not-yet
 C_Club.AddClubStreamChatChannel # not-yet
 C_Club.CanResolvePlayerLocationFromClubMessageData # not-yet
-C_Club.ClearAutoAdvanceStreamViewMarker # not-yet
-C_Club.ClearClubPresenceSubscription # not-yet
 C_Club.CreateStream # not-yet
 C_Club.CreateTicket # not-yet
 C_Club.DeclineInvitation # not-yet
@@ -107,7 +105,6 @@ C_Club.DoesCommunityHaveMembersOfTheOppositeFaction # not-yet
 C_Club.EditClub # not-yet
 C_Club.EditMessage # not-yet
 C_Club.EditStream # not-yet
-C_Club.Flush # not-yet
 C_Club.GetAvatarIdList # not-yet
 C_Club.GetCommunityNameResultText # not-yet
 C_Club.GetInfoFromLastCommunityChatLine # not-yet
@@ -120,7 +117,6 @@ C_Club.RedeemTicket # not-yet
 C_Club.RequestTicket # not-yet
 C_Club.RequestTickets # not-yet
 C_Club.SendCharacterInvitation # not-yet
-C_Club.SetClubPresenceSubscription # not-yet
 C_Club.SetClubStreamNotificationSettings # not-yet
 C_Club.SetCommunityID # not-yet
 C_Club.SetFavorite # not-yet

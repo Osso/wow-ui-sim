@@ -131,6 +131,11 @@ fn fire_layout_size_changes(state: &mut LuaState) -> crate::Result<()> {
         sim.widgets.drain_size_changes()
     };
     for (id, (width, height)) in changes {
+        // INFERRED (R88h125): layout is queryable while hidden, but its
+        // size callback must not run before the frame's ancestors are shown.
+        if !borrow_state(state)?.widgets.is_ancestor_visible(id) {
+            continue;
+        }
         super::env_events::fire_script_handler_state(
             state,
             id,
