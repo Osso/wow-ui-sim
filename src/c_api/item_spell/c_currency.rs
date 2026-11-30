@@ -177,6 +177,19 @@ pub(super) fn register_c_currency_info(state: &mut LuaState) -> LuaResult<()> {
             "GetCurrencyLink",
             c_currency_get_currency_link,
         )?;
+        // Retail/Forever CurrencyInfoDocumentation.lua:234-246.
+        if matches!(
+            crate::client_profile::ACTIVE,
+            crate::client_profile::ClientProfile::Retail
+                | crate::client_profile::ClientProfile::WowForever
+        ) {
+            table_set_rust_fn_static(
+                state,
+                table_ref,
+                "GetCurrencyIDFromLink",
+                get_currency_id_from_link,
+            )?;
+        }
     }
     #[cfg(feature = "client-mists")]
     table_set_rust_fn_static(
@@ -1309,6 +1322,23 @@ fn push_currency_display_info_by_id(
     table_set_static(state, t, "icon", Val::Num(info.icon_file_id as f64));
     table_set_static(state, t, "quality", Val::Num(info.quality as f64));
     state.push(t);
+    Ok(1)
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn get_currency_id_from_link(state: &mut LuaState) -> LuaResult<u32> {
+    let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
+    let link = val_to_string(state, value)
+        .ok_or_else(|| rilua::runtime_error("currencyLink must be a string"))?;
+    // INFERRED: the original reagent consumer distinguishes non-currency links by a nonpositive result.
+    let id = parse_currency_id_from_link(&link)
+        .filter(|id| *id > 0)
+        .unwrap_or_default();
+    state.push(Val::Num(f64::from(id)));
     Ok(1)
 }
 

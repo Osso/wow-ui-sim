@@ -322,7 +322,6 @@ C_CraftingOrders.RequestCrafterOrders # not-yet
 C_CraftingOrders.RequestCustomerOrders # not-yet
 C_CurrencyInfo.DoesWarModeBonusApply # not-yet
 C_CurrencyInfo.FetchCurrencyTransferTransactions # not-yet
-C_CurrencyInfo.GetCurrencyIDFromLink # not-yet
 C_CurrencyInfo.GetDragonIslesSuppliesCurrencyID # not-yet
 C_CurrencyInfo.GetFactionGrantedByCurrency # not-yet
 C_CurrencyInfo.GetPlayerCurrencyCategoryInfo # not-yet
