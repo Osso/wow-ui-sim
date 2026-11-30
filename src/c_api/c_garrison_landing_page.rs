@@ -1,5 +1,7 @@
 //! Garrison landing-page query backed by a neutral host input.
 
+mod architect;
+
 use super::helpers::{ensure_namespace, set_table_array};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table, table_set_static};
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
@@ -26,6 +28,7 @@ pub struct GarrisonLandingPage {
     follower_counts: std::collections::HashMap<u32, u32>,
     invasion_available: bool,
     ability_counters: std::collections::HashMap<(u32, u32), FollowerAbilityCounter>,
+    architect: Option<architect::ArchitectSnapshot>,
 }
 
 impl Default for GarrisonLandingPage {
@@ -43,6 +46,7 @@ impl Default for GarrisonLandingPage {
             follower_counts: Default::default(),
             invasion_available: false,
             ability_counters: Default::default(),
+            architect: None,
         }
     }
 }
@@ -93,7 +97,7 @@ fn register_wod_report(
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-        builder
+        architect::register_admin(builder)?
             .set_function("SetGarrisonHasShipyard", set_shipyard)?
             .set_function("SetGarrisonFollowerCount", set_follower_count)?
             .set_function("SetGarrisonInvasionAvailable", set_invasion_available)?
