@@ -115,7 +115,7 @@ fn verify_reward_currency_presence(env: &WowLuaEnv) {
 
 fn supply_spell_reward(env: &WowLuaEnv, spell: u32, name: &str) {
     use wow_ui_sim::c_api::quest_reward_spells::QuestRewardSpellInfo;
-    let reward_type = env.eval("return Enum.QuestCompleteSpellType.Spell").unwrap();
+    let reward_type: i32 = env.eval("return Enum.QuestCompleteSpellType.Spell").unwrap();
     let mut sim = env.state().borrow_mut();
     sim.quest_reward_spell_cache.insert(80000, vec![0, spell, spell]);
     sim.quest_reward_spell_info.insert((80000, spell), QuestRewardSpellInfo {
@@ -127,7 +127,7 @@ fn supply_spell_reward(env: &WowLuaEnv, spell: u32, name: &str) {
         hide_spell_learn_text: true,
         is_boost_spell: false,
         generic_unlock: false,
-        reward_type,
+        reward_type: u32::try_from(reward_type).unwrap(),
     });
 }
 
