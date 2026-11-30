@@ -83,33 +83,41 @@ fn get_owned_pet_ids(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
 #[test]
 fn owned_pet_ids_follow_collection_membership() {
+    // Retail 70783 BattlePetSpecies-pet-icon-subset.csv: Pocopoc is 3247, not 2403.
+    let species = if cfg!(feature = "client-retail") {
+        3247
+    } else {
+        2403
+    };
+    let probe = OWNED_PET_IDS_PROBE.replace("POCOPOC", &species.to_string());
     crate::lua_api::WowLuaEnv::new()
         .unwrap()
-        .exec(
-            r#"
+        .exec(&probe)
+        .unwrap();
+}
+
+#[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
+const OWNED_PET_IDS_PROBE: &str = r#"
         local total = C_PetJournal.GetNumPets()
         local wanted
         for i=1,total do
             local id, species = C_PetJournal.GetPetInfoByIndex(i)
-            if species == 2403 then wanted = id end
+            if species == POCOPOC then wanted = id end
         end
         assert(wanted)
         local function hasId(ids)
             for _, id in ipairs(ids) do if id == wanted then return true end end
             return false
         end
-        A_Admin.UncollectPet(2403)
+        A_Admin.UncollectPet(POCOPOC)
         local initial = #C_PetJournal.GetOwnedPetIDs()
-        A_Admin.CollectPet(2403)
+        A_Admin.CollectPet(POCOPOC)
         local ids = C_PetJournal.GetOwnedPetIDs()
         assert(#ids == initial+1 and hasId(ids))
-        A_Admin.UncollectPet(2403)
+        A_Admin.UncollectPet(POCOPOC)
         ids = C_PetJournal.GetOwnedPetIDs()
         assert(#ids == initial and not hasId(ids))
-    "#,
-        )
-        .unwrap();
-}
+    "#;
 
 // INFERRED: pet experience is not modeled; every owned pet reports 0/100.
 pub(crate) const PET_XP: f64 = 0.0;

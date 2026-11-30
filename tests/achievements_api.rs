@@ -227,12 +227,15 @@ fn test_get_guild_category_list_matches_blizzard_shape() {
 #[test]
 fn test_get_statistics_category_list_includes_root_and_children() {
     let env = env();
-    let (count, first, second): (i32, i32, i32) = env
-        .eval("local ids = GetStatisticsCategoryList(); return #ids, ids[1], ids[2]")
-        .unwrap();
-    assert_eq!(count, 5);
-    assert_eq!(first, 130);
-    assert_eq!(second, 1);
+    let ids: String = env.eval("return table.concat(GetStatisticsCategoryList(), ',')").unwrap();
+    if cfg!(feature = "client-retail") {
+        // Exact selected 70783 Achievement_Category rows: statistics-scenario.provenance.json.
+        assert_eq!(ids, "1,130,128,122,133,21,140");
+        let (name, parent): (String, i32) = env.eval("local n,p = GetCategoryInfo(130); return n,p").unwrap();
+        assert_eq!((name.as_str(), parent), ("Character", 1));
+    } else {
+        assert_eq!(ids, "130,1,122,124,128");
+    }
 }
 
 #[test]

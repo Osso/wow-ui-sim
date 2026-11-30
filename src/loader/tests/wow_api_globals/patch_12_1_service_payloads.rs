@@ -557,8 +557,10 @@ const PET_LFG_PAYLOAD_PROBE: &str = r#"
             if pet.canAttachToDecor ~= false or pet.creatureModelScale ~= 1 then return "pet-12-1" end
             if C_PetJournal.GetPetInfoTableBySpeciesID(999999) ~= nil then return "pet-unknown" end
 
-            -- Search establishes result membership (model introduced in 9abe44afc).
+            -- Activity 493 belongs to Rated Battlegrounds (category 9), not Dungeons (2).
             C_LFGList.Search(2)
+            if C_LFGList.GetSearchResultInfo(7) ~= nil then return "lfg-category" end
+            C_LFGList.Search(9)
             local listing = C_LFGList.GetSearchResultInfo(7)
             if type(listing) ~= "table" then return "lfg-type" end
             if listing.searchResultID ~= 7 or listing.name ~= "RBG yolo" then return "lfg-identity" end

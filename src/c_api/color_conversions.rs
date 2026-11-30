@@ -58,7 +58,10 @@ fn wrap_text_code(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn wrap_text(state: &mut LuaState, code: &str) -> LuaResult<u32> {
-    let text = val_to_string(state, stack_val(state, 1)).unwrap_or_default();
+    let text = match stack_val(state, 1) {
+        Val::Num(number) => number.to_string(),
+        value => val_to_string(state, value).unwrap_or_default(),
+    };
     let value = create_string(state, &format!("|c{code}{text}|r"));
     state.push(value);
     Ok(1)
