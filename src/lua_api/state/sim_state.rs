@@ -1711,6 +1711,12 @@ impl SimState {
 
 impl SimState {
     pub(crate) fn merchant_npc_name(&self) -> String {
+        // Both callers project the special NPC unit token, also used by TradeFrame.
+        if let Some(trade) = &self.active_trade {
+            if !trade.target.eq_ignore_ascii_case("npc") {
+                return trade.target.clone();
+            }
+        }
         self.active_merchant_npc()
             .map(|npc| npc.name.clone())
             .unwrap_or_else(|| "Unknown".into())
