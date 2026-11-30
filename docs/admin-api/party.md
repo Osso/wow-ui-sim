@@ -10,6 +10,10 @@ Retail and WoW Forever: replace four supplied boolean observations, initially fa
 
 VERIFIED declarations: both profiles `PartyInfoDocumentation.lua:11–24,466–483`. Both select `Blizzard_CompactRaidFrames/[Family]/Blizzard_CompactRaidFrameManager.lua` and XML; the leave-instance button's normal OnUpdate takes its text from `IsPartyWalkIn()`. Native policy derivation and event timing are unknown.
 
+### A_Admin.SetInstanceAbandonVoteEligibility(canStart)
+
+Retail and Forever: supply the eligibility of the instance-abandon request. The original unit-popup option reads `CanStartInstanceAbandonVote()`. The setter clears the previous request observation. `StartInstanceAbandonVote()` records a request only when eligible; `A_Admin.IsInstanceAbandonVoteStartRequested()` reads that observation. The host supplies the server's vote state and events separately. INFERRED (R88h41): the native eligibility policy and server timing remain unknown.
+
 ### A_Admin.SetPartySize(n)
 
 Sets the number of active party members, resizing the party array.

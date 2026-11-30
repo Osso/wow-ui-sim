@@ -44,6 +44,31 @@ fn item_context_uses_supplied_item_condition_target_spell() {
     "#).expect("original item context distinguishes the supplied condition flag");
 }
 
+#[test]
+fn original_world_map_action_button_tracks_quest_spell_transitions() {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
+        &["Blizzard_UIPanels_Game"], &[], |env, loaded| {
+            assert!(loaded.iter().any(|name| name == "Blizzard_UIPanels_Game"));
+            env.exec(r#"
+                local button = CreateFromMixins(WorldMapActionButtonMixin)
+                local seen = {}
+                button:SetOnCastChangedCallback(function(value) seen[#seen + 1] = value end)
+                local listener = CreateFrame('Frame')
+                listener:RegisterEvent('CURRENT_SPELL_CAST_CHANGED')
+                listener:SetScript('OnEvent', function(_, event) button:OnEvent(event) end)
+                button:UpdateCastingState()
+                assert(#seen == 1 and seen[1] == false)
+                A_Admin.SetPendingTargetSpell(1719, false, false, false, false, true)
+                assert(#seen == 2 and seen[2] == true)
+                A_Admin.SetPendingTargetSpell(20154, false, false, false, false, false)
+                assert(#seen == 3 and seen[3] == false)
+                A_Admin.SetPendingTargetSpell(1719, false, false, false, false, true)
+                SpellStopTargeting()
+                assert(#seen == 5 and seen[4] == true and seen[5] == false)
+            "#).expect("original cast-change callback must observe the pending quest target transitions");
+        });
+}
+
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_keyring_button_uses_host_capability() {

@@ -1,8 +1,7 @@
 //! Temporary C_Container no-state defaults.
 //!
-//! Retail 12.1.5 VERIFIED: IsContainerFiltered returns false when filter context/player state is absent,
-//! and IsBattlePayItem returns false when item lookup fails. These defaults match those paths only.
-//! Purchase-info publication and populated filter/battle-pay behavior remain UNKNOWN.
+//! Retail and Forever use the modeled filter and supplied battle-pay item classification.
+//! Retail also uses modeled purchase-info; the other profiles retain the existing fallback.
 
 const CONTAINER_DEFAULT_SHAPES_LUA: &str = r#"
 C_Container = C_Container or __wow_namespace()
@@ -13,12 +12,15 @@ if rawget(C_Container, "GetContainerItemPurchaseInfo") == nil then
     end
 end
 
+"#;
+
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+const LEGACY_BATTLE_PAY_LUA: &str = r#"
 if rawget(C_Container, "IsBattlePayItem") == nil then
     function C_Container.IsBattlePayItem(_bag, _slot)
         return false
     end
 end
-
 "#;
 
 /// Retail and Forever register the modeled `C_Container.IsContainerFiltered`.
@@ -34,7 +36,10 @@ end
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(CONTAINER_DEFAULT_SHAPES_LUA)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    lua.exec(CONTAINER_FILTER_DEFAULT_LUA)?;
+    {
+        lua.exec(LEGACY_BATTLE_PAY_LUA)?;
+        lua.exec(CONTAINER_FILTER_DEFAULT_LUA)?;
+    }
     Ok(())
 }
 

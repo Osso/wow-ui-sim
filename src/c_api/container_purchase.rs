@@ -1,9 +1,13 @@
 //! R88k.2 conditional normal-return contract. Record writers remain UNKNOWN.
+use crate::c_api::item_location::ItemSlot;
+use crate::c_api::item_spell::item_equip::{ensure_identity, identity_at};
+use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::methods::{borrow_state, create_table, table_set_static};
+use crate::lua_bridge::FromStack;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 const NAME: &str = "GetContainerItemPurchaseInfo";
 pub(super) const USAGE: &str = "Usage: local info = C_Container.GetContainerItemPurchaseInfo(containerIndex, slotIndex, isEquipped)";
@@ -20,6 +24,8 @@ pub struct PurchaseInputs {
     pub records: HashMap<u64, PurchaseRecord>,
     pub excluded_identity: Option<u64>,
     pub refund_clock: i64,
+    /// Supplied classification of an owned item, not its template or bag slot.
+    pub battle_pay: HashSet<u64>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -127,6 +133,34 @@ fn publish_record(state: &mut LuaState, record: &PurchaseRecord, seconds: i128) 
         ),
     );
     state.push(table);
+}
+
+// INFERRED: positive classifications are supplied by the scenario. Missing
+// item lookup remains false, as documented for the bounded native observation.
+pub(crate) fn is_battle_pay_item(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = ItemSlot::Bag(i32::from_stack(state, 1)?, i32::from_stack(state, 2)?);
+    let result = {
+        let sim = borrow_state(state)?;
+        sim.player.present
+            && identity_at(&sim, slot)
+                .is_some_and(|id| sim.purchase_inputs.battle_pay.contains(&id))
+    };
+    state.push(Val::Bool(result));
+    Ok(1)
+}
+
+pub(crate) fn set_battle_pay_item(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = ItemSlot::Bag(i32::from_stack(state, 1)?, i32::from_stack(state, 2)?);
+    let classified = bool::from_stack(state, 3)?;
+    let mut sim = borrow_state_mut(state)?;
+    let identity = ensure_identity(&mut sim, slot)
+        .ok_or_else(|| rilua::runtime_error("SetBagItemBattlePay requires an occupied bag slot"))?;
+    if classified {
+        sim.purchase_inputs.battle_pay.insert(identity);
+    } else {
+        sim.purchase_inputs.battle_pay.remove(&identity);
+    }
+    Ok(0)
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {

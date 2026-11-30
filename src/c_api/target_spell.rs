@@ -18,6 +18,7 @@ pub(crate) struct PendingTargetSpell {
     is_enchanting: bool,
     jumps_upgrade_track: bool,
     replaces_bonus_tree: bool,
+    can_target_quest: bool,
     #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     checks_item_condition: bool,
 }
@@ -55,15 +56,51 @@ fn set_pending_target_spell(state: &mut LuaState) -> LuaResult<u32> {
     let replaces_bonus_tree = bool::from_stack(state, 4)?;
     #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     let checks_item_condition = Option::<bool>::from_stack(state, 5)?.unwrap_or(false);
-    borrow_state_mut(state)?.pending_target_spell = PendingTargetSpell {
-        spell_id: Some(spell_id),
-        is_enchanting,
-        jumps_upgrade_track,
-        replaces_bonus_tree,
-        #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
-        checks_item_condition,
-    };
+    let can_target_quest = Option::<bool>::from_stack(state, 6)?.unwrap_or(false);
+    replace_pending(
+        state,
+        PendingTargetSpell {
+            spell_id: Some(spell_id),
+            is_enchanting,
+            jumps_upgrade_track,
+            replaces_bonus_tree,
+            #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+            checks_item_condition,
+            can_target_quest,
+        },
+    )?;
     Ok(0)
+}
+
+impl PendingTargetSpell {
+    pub(crate) fn can_target_quest(self) -> bool {
+        self.spell_id.is_some() && self.can_target_quest
+    }
+}
+
+// INFERRED: commit the supplied pending-target transition before notifying
+// the original WorldMapActionButton's CURRENT_SPELL_CAST_CHANGED listener.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn replace_pending(state: &mut LuaState, pending: PendingTargetSpell) -> LuaResult<()> {
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        let changed = sim.pending_target_spell.can_target_quest() != pending.can_target_quest();
+        sim.pending_target_spell = pending;
+        changed
+    };
+    if changed {
+        crate::lua_api::script_helpers::fire_named_event_state(
+            state,
+            "CURRENT_SPELL_CAST_CHANGED",
+            &[],
+        );
+    }
+    Ok(())
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) fn clear_pending(state: &mut LuaState) -> LuaResult<()> {
+    replace_pending(state, PendingTargetSpell::default())
 }
 
 fn is_enchanting(state: &mut LuaState) -> LuaResult<u32> {

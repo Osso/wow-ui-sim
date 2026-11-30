@@ -1,9 +1,7 @@
-//! Temporary C_PartyInfo instance-abandon vote defaults.
-//!
-//! Active abandon votes, per-player responses, and shutdown timers are not
-//! modeled yet. Keep the inert "no vote in progress" shape explicit until
-//! backing vote state exists.
+//! Legacy instance-abandon compatibility; Retail and Forever use the supplied
+//! vote model and request observation in c_api::c_party_info.
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const PARTY_INFO_INSTANCE_ABANDON_DEFAULTS_LUA: &str = r#"
 C_PartyInfo = C_PartyInfo or __wow_namespace()
 
@@ -48,8 +46,9 @@ if rawget(C_PartyInfo, "StartInstanceAbandonVote") == nil then
 end
 "#;
 
-pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    lua.exec(PARTY_INFO_INSTANCE_ABANDON_DEFAULTS_LUA)?;
+pub(crate) fn apply_bootstrap(_lua: &mut rilua::Lua) -> crate::Result<()> {
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    _lua.exec(PARTY_INFO_INSTANCE_ABANDON_DEFAULTS_LUA)?;
     Ok(())
 }
 

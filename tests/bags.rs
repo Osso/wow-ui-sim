@@ -780,6 +780,42 @@ fn visible_new_bag_slots(env: &WowLuaEnv) -> String {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
+fn original_bag_new_item_glows_follow_owned_battle_pay_classification() {
+    let env = WowLuaEnv::new().unwrap();
+    common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
+    disable_combined_bags(&env);
+    env.exec(r#"
+        A_Admin.ClearBags()
+        A_Admin.AddBagItem(0, 1, 6948)
+        A_Admin.AddBagItem(0, 2, 6948)
+        A_Admin.SetBagItemBattlePay(0, 1, true)
+        ToggleAllBags()
+    "#).unwrap();
+    env.fire_event("BAG_NEW_ITEMS_UPDATED").unwrap();
+    assert_eq!(battle_pay_glows(&env), (true, false, false, true));
+    env.exec("A_Admin.SetBagItemBattlePay(0, 1, false); A_Admin.SetBagItemBattlePay(0, 2, true)").unwrap();
+    env.fire_event("BAG_NEW_ITEMS_UPDATED").unwrap();
+    assert_eq!(battle_pay_glows(&env), (false, true, true, false));
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn battle_pay_glows(env: &WowLuaEnv) -> (bool, bool, bool, bool) {
+    env.eval(r#"
+        assert(ContainerFrame1:IsShown() and ContainerFrame1.refresh == nil)
+        local slots = {}
+        for _, button in ContainerFrame1:EnumerateValidItems() do
+            slots[button:GetID()] = button
+        end
+        return slots[1].BattlepayItemTexture:IsShown(), slots[1].NewItemTexture:IsShown(),
+               slots[2].BattlepayItemTexture:IsShown(), slots[2].NewItemTexture:IsShown()
+    "#).unwrap()
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
 fn original_bag_glow_tracks_arrivals_and_clears() {
     let env = WowLuaEnv::new().unwrap();
     common::load_game_startup_inventory(&env);

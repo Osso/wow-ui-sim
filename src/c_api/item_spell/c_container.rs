@@ -51,6 +51,18 @@ pub(crate) fn register_c_container(state: &mut LuaState) -> LuaResult<()> {
     if has_modern_container_queries() {
         crate::c_api::container_item_queries::register(state)?;
     }
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        table_set_rust_fn_static(
+            state,
+            table_ref,
+            "IsBattlePayItem",
+            crate::c_api::container_purchase::is_battle_pay_item,
+        )?;
+    }
     crate::c_api::container_inventory::register(state)
 }
 

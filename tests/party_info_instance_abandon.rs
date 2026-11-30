@@ -45,6 +45,24 @@ fn instance_abandon_vote_frame_uses_supplied_vote_state() {
     });
 }
 
+#[test]
+fn original_abandon_vote_option_uses_supplied_eligibility_and_records_request() {
+    with_blizzard_addon_startup_shape(&["Blizzard_UnitPopupShared"], &[], |env, loaded| {
+        assert!(loaded.iter().any(|name| name == "Blizzard_UnitPopupShared"));
+        env.exec(r#"
+            local option = UnitPopupPartyInstanceAbandonButtonMixin
+            A_Admin.SetInstanceAbandonVoteEligibility(false)
+            assert(not option:IsEnabled({}))
+            option:OnClick({})
+            assert(not A_Admin.IsInstanceAbandonVoteStartRequested())
+            A_Admin.SetInstanceAbandonVoteEligibility(true)
+            assert(option:IsEnabled({}))
+            option:OnClick({})
+            assert(A_Admin.IsInstanceAbandonVoteStartRequested())
+        "#).expect("original vote option must distinguish eligibility and submit an enabled request");
+    });
+}
+
 fn read_vote_frame_state(env: &WowLuaEnv) -> VoteFrameState {
     env.eval(
         r#"

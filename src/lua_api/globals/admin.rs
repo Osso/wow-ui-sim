@@ -906,6 +906,10 @@ fn register_action_bars_and_bags(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("AddBagItem", add_bag_item)?
         .set_function("RemoveBagItem", remove_bag_item)?
         .set_function("SetBagItemDurability", set_bag_item_durability)?
+        .set_function(
+            "SetBagItemBattlePay",
+            crate::c_api::container_purchase::set_battle_pay_item,
+        )?
         .set_function("ClearBags", clear_bags)?
         .set_function("AddGuildBankItem", add_guild_bank_item)?
         .set_function("SetGuildBankMoney", set_guild_bank_money)?
