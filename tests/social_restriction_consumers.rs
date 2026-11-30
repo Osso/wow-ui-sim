@@ -498,3 +498,19 @@ fn original_social_settings_reads_chat_disabled_admin_input() {
     )
     .expect("original Social.lua setting follows A_Admin-supplied chat-disabled state");
 }
+
+#[test]
+fn original_chat_config_reads_supplied_reception() {
+    let env = load_full_game_ui();
+    env.exec(r#"
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_ChatFrame'))
+        local say = CHAT_CONFIG_CHAT_LEFT[1]
+        assert(say.type == 'SAY')
+        A_Admin.SetCanReceiveChat(true)
+        assert(not say.disabled())
+        A_Admin.SetCanReceiveChat(false)
+        assert(say.disabled())
+        A_Admin.SetCanReceiveChat(true)
+        assert(not say.disabled())
+    "#).unwrap();
+}

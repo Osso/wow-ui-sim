@@ -94,3 +94,7 @@ Same rows and validation as `SetQuestLogRewardItems`, stored as the reward choic
 `GetQuestItemLink(type, index)` uses the active dialog. Both use the existing
 reward/choice item identity lookup and item-link builder. No link is supplied
 when the row has no item ID. INFERRED (R-ag10-18).
+
+## SetCallingsUnlocked
+
+Retail and Forever: `A_Admin.SetCallingsUnlocked(unlocked)` supplies a boolean observation for `C_CovenantCallings.AreCallingsUnlocked`. It defaults to false, does not generate calling records, and does not emit events. INFERRED (R88h116): membership and service eligibility are separate observations. VERIFIED `CovenantCallingsDocumentation.lua:11` declares this query; Retail ObjectAPI Mainline TOC:18 selects `Mainline/CovenantCalling.lua:77–96`, whose updater reads it when `COVENANT_CALLINGS_UPDATED` arrives.

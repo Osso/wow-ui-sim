@@ -399,3 +399,31 @@ fn wardrobe_appearances_filter_dropdown_has_rows(env: &WowLuaEnv) {
     );
 }
 }
+
+prefork_full_ui_case! {
+fn selected_pet_journal_release_menu_reads_supplied_pet_eligibility(env: &WowLuaEnv) {
+    env.exec(r#"
+        assert(C_AddOns.LoadAddOn('Blizzard_Collections'))
+        local pet = assert(C_PetJournal.GetOwnedPetIDs()[1])
+        local owner = CreateFrame('Button', nil, UIParent)
+        owner:SetSize(50, 50); owner:SetPoint('CENTER'); owner:Show()
+        local shown, visits = false, 0
+        Menu.ModifyMenu('MENU_PET_COLLECTION_PET', function(_, root)
+            visits = visits + 1; shown = false
+            for _, row in root:EnumerateElementDescriptions() do
+                if MenuUtil.GetElementText(row) == BATTLE_PET_RELEASE then shown = true end
+            end
+        end)
+        local function check(allowed)
+            A_Admin.SetPetReleaseAllowed(pet, allowed)
+            PetJournal_ShowPetDropdown(owner, nil, pet)
+            assert(shown == allowed)
+            local manager = Menu.GetManager()
+            local menu = manager:GetOpenMenu()
+            if menu then manager:CloseMenu(menu) end
+        end
+        check(false); check(true); check(false)
+        assert(visits == 3)
+    "#).unwrap();
+}
+}

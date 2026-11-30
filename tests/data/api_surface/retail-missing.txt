@@ -948,7 +948,6 @@ C_PetJournal.GetPetTeamAverageLevel # not-yet
 C_PetJournal.GetSearchFilter # not-yet
 C_PetJournal.GetSummonRandomFavoritePetGUID # not-yet
 C_PetJournal.IsJournalReadOnly # not-yet
-C_PetJournal.PetCanBeReleased # not-yet
 C_PetJournal.PetIsCapturable # not-yet
 C_PetJournal.PetIsUsable # not-yet
 C_PetJournal.SetPetLoadOutInfo # not-yet

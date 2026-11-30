@@ -49,11 +49,6 @@ if type(C_PetJournal) == "table" then
             return true
         end
     end
-    if rawget(C_PetJournal, "PetCanBeReleased") == nil then
-        function C_PetJournal.PetCanBeReleased(_petID)
-            return false
-        end
-    end
 end
 
 "#;
@@ -82,7 +77,14 @@ end
 pub(crate) fn patch(env: &LoaderEnv<'_>) {
     let _ = env.exec(COLLECTIONS_JOURNAL_NAMESPACE_WORKAROUND_LUA);
     #[cfg(not(feature = "client-retail"))]
-    let _ = env.exec(COLLECTIONS_MOUNT_POPUP_GUARD_LUA);
+    {
+        let _ = env.exec(COLLECTIONS_MOUNT_POPUP_GUARD_LUA);
+        let _ = env.exec(r#"
+            if type(C_PetJournal) == "table" and rawget(C_PetJournal, "PetCanBeReleased") == nil then
+                function C_PetJournal.PetCanBeReleased(_petID) return false end
+            end
+        "#);
+    }
 }
 
 #[cfg(test)]
@@ -147,36 +149,23 @@ mod tests {
         let env = WowLuaEnv::new().expect("lua env should initialize");
         env.exec("C_MountJournal = {}; C_PetJournal = {}")
             .expect("journal namespaces should install");
-        let loader_env = LoaderEnv::new(&env);
-
-        patch(&loader_env);
-
-        let (
-            mount_defaults,
-            displayed_id_is_nil,
-            applied_mount_equipment_is_nil,
-            picked_up_mount_is_nil,
-            pet_defaults,
-            pet_can_be_released,
-        ): (bool, bool, bool, bool, bool, bool) = env
-            .eval(
-                r#"
-                return C_MountJournal.IsUsingDefaultFilters == nil,
-                    C_MountJournal.GetDisplayedMountID(1) == nil,
-                    C_MountJournal.ApplyMountEquipment(1) == nil,
-                    C_MountJournal.Pickup(1) == nil,
-                    C_PetJournal.IsUsingDefaultFilters(),
-                    C_PetJournal.PetCanBeReleased("pet")
-                "#,
-            )
-            .expect("journal namespace defaults should be callable");
-
-        assert!(mount_defaults);
-        assert!(displayed_id_is_nil);
-        assert!(applied_mount_equipment_is_nil);
-        assert!(picked_up_mount_is_nil);
-        assert!(pet_defaults);
-        assert!(!pet_can_be_released);
+        patch(&LoaderEnv::new(&env));
+        env.exec(
+            r#"
+            assert(C_MountJournal.IsUsingDefaultFilters == nil)
+            assert(C_MountJournal.GetDisplayedMountID(1) == nil)
+            assert(C_MountJournal.ApplyMountEquipment(1) == nil)
+            assert(C_MountJournal.Pickup(1) == nil)
+            assert(C_PetJournal.IsUsingDefaultFilters())
+        "#,
+        )
+        .unwrap();
+        #[cfg(feature = "client-retail")]
+        env.exec("assert(C_PetJournal.PetCanBeReleased == nil)")
+            .unwrap();
+        #[cfg(not(feature = "client-retail"))]
+        env.exec("assert(C_PetJournal.PetCanBeReleased('pet') == false)")
+            .unwrap();
     }
 
     #[test]

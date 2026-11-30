@@ -13,6 +13,8 @@ pub struct SocialRestrictionsState {
     pub regional_chat_disabled_acknowledged: bool,
     /// INFERRED host input, distinct from friends-disabled and squelch state.
     pub chat_disabled: bool,
+    /// Supplied receive-chat restriction, independent of mute and send policy.
+    pub chat_reception_blocked: bool,
     /// INFERRED (simulator mapping): host field standing in for the R88ap.4 settings byte; writers/events UNKNOWN.
     #[cfg(any(
         all(feature = "profile-retail", feature = "retail-12-1-5"),

@@ -263,3 +263,24 @@ fn original_retail_callings_request_completes_with_empty_payload() {
     .unwrap();
     assert_no_errors(&env);
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn selected_callings_updater_reads_supplied_unlock_state() {
+    let env = consumer_env();
+    load_original(&env, "Blizzard_ObjectAPI/Mainline/CovenantCalling.lua");
+    env.exec(r#"
+        A_Admin.SetCallingsUnlocked(false)
+        C_CovenantCallings.RequestCallings()
+        assert(CovenantCalling_AreCallingsUnlocked() == false)
+        assert(CovenantCalling_GetCompletedCount() == 0)
+        A_Admin.SetCallingsUnlocked(true)
+        C_CovenantCallings.RequestCallings()
+        assert(CovenantCalling_AreCallingsUnlocked() == true)
+        assert(CovenantCalling_GetCompletedCount() == Constants.Callings.MaxCallings)
+        A_Admin.SetCallingsUnlocked(false)
+        C_CovenantCallings.RequestCallings()
+        assert(CovenantCalling_GetCompletedCount() == 0)
+    "#).unwrap();
+    assert_no_errors(&env);
+}

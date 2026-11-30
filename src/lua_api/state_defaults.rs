@@ -261,6 +261,7 @@ fn pet_from_seed((index, seed): (usize, PetSeed)) -> PetData {
         is_collected: collected,
         custom_name: None,
         is_favorite: false,
+        release_allowed: false,
         can_attach_to_decor: false,
         creature_model_scale: Some(1.0),
     }

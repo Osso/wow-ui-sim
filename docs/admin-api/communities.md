@@ -34,3 +34,7 @@ A_Admin.SetDiscordServers({ { name = "Guild Hall", channels = { { name = "genera
 C_Discord.GuildLink(1, 1)
 assert(select(3, C_Discord.GetGuildLinkStatus()) == "Guild Hall")
 ```
+
+## SetCanReceiveChat
+
+Retail and Forever: `A_Admin.SetCanReceiveChat(allowed)` supplies the receive-chat boolean independently of mute, send and age restrictions. The default is true. INFERRED (R88h116): this is an observation, not the native predicate. VERIFIED `SocialRestrictionsDocumentation.lua:19` declares the boolean query; Retail ChatFrame TOC:26 and Forever ChatFrame TOC:28 select `Mainline/ChatConfigFrame.lua:10–21`, which disables the SAY option when reception is blocked. No event is emitted.

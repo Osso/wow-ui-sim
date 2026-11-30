@@ -21,7 +21,6 @@ install(C_PartyInfo, "IsCrossFactionParty", function(category) return false end)
 -- Missing authoritative account silence/reception policy. Match the existing
 -- unrestricted IsChatDisabled default, not a claim about live account status.
 install(C_SocialRestrictions, "IsSilenced", function() return false end)
-install(C_SocialRestrictions, "CanReceiveChat", function() return true end)
 -- Missing LFD service availability and LFG account authentication.
 -- Existing dungeon/listing data does not establish either service capability.
 install(C_LFGInfo, "IsLFDEnabled", function() return false end)
@@ -67,6 +66,15 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         return Ok(());
     }
     lua.exec(SHARED)?;
+    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        lua.exec(
+            r#"
+            if rawget(C_SocialRestrictions, "CanReceiveChat") == nil then
+                function C_SocialRestrictions.CanReceiveChat() return true end
+            end
+        "#,
+        )?;
+    }
     if matches!(
         ACTIVE,
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever

@@ -41,6 +41,8 @@ fn register_consumer_queries(
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "IsMuted", is_muted)?;
+    // Retail and Forever SocialRestrictionsDocumentation.lua:19–25; R88h116.
+    table_set_rust_fn_static(state, namespace, "CanReceiveChat", can_receive_chat)?;
     table_set_rust_fn_static(
         state,
         namespace,
@@ -104,6 +106,7 @@ fn acknowledge_regional_chat(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         let builder = builder.set_function("SetChatDisabled", set_chat_disabled)?;
+        let builder = builder.set_function("SetCanReceiveChat", set_can_receive_chat)?;
         #[cfg(feature = "client-wowforever")]
         let builder = builder.set_function("SetSocialSquelched", set_social_squelched)?;
         Ok(builder)
@@ -117,6 +120,23 @@ fn set_chat_disabled(state: &mut LuaState) -> LuaResult<u32> {
     let disabled = bool::from_stack(state, 1)?;
     borrow_state_mut(state)?.social_restrictions.chat_disabled = disabled;
     Ok(0)
+}
+
+// INFERRED R88h116: supplied observation, not a native account-policy predicate.
+fn set_can_receive_chat(state: &mut LuaState) -> LuaResult<u32> {
+    let allowed = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?
+        .social_restrictions
+        .chat_reception_blocked = !allowed;
+    Ok(0)
+}
+
+fn can_receive_chat(state: &mut LuaState) -> LuaResult<u32> {
+    let blocked = borrow_state(state)?
+        .social_restrictions
+        .chat_reception_blocked;
+    state.push(Val::Bool(!blocked));
+    Ok(1)
 }
 
 fn is_muted(state: &mut LuaState) -> LuaResult<u32> {

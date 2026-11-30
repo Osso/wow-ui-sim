@@ -124,3 +124,7 @@ Toggles whether an achievement has been earned.
 ```lua
 A_Admin.SetAchievementEarned(2144, true)    -- "What a Long, Strange Trip It's Been"
 ```
+
+## SetPetReleaseAllowed
+
+Retail: `A_Admin.SetPetReleaseAllowed(petGUID, allowed)` supplies release eligibility for a known pet. INFERRED (R88h116): an owned row without a positive observation is not releaseable; unknown or unowned rows return false. VERIFIED the Retail Collections Mainline TOC:16 loads `Shared/Blizzard_PetCollection.xml`, whose script checks `PetCanBeReleased(petID)` at line 940 to include the release entry. Its separate slot/battle/journal checks control enablement. The pinned generated documentation does not declare this member; the consumer establishes the call shape. This setter does not release a pet or emit an event.
