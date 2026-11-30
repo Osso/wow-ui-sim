@@ -37,7 +37,9 @@ VERIFIED: both pinned `Blizzard_APIDocumentationGenerated/InstanceDocumentation.
 
 ## Known gaps (current cycle)
 
-- [ ] Native Forever catalog source, miss and invalid-input arity, `IsLegacyDifficulty`, and client data-refresh policy remain unverified.
+- [ ] Native Forever catalog source, miss and invalid-input arity, and client data-refresh policy remain unverified.
+
+INFERRED: `IsLegacyDifficulty` (Forever `InstanceDocumentation.lua:180`) reads optional `isLegacy` per observation; absent rows or flags return nil. The original `Blizzard_UnitPopup/Mainline/UnitPopup.lua:7` normalizes the supplied legacy heroic ID.
 
 ## Out of scope
 

@@ -80,7 +80,6 @@ C_ChatInfo.IsLoggingChat # not-yet
 C_ChatInfo.IsLoggingCombat # not-yet
 C_ChatInfo.IsValidCombatFilterName # not-yet
 C_ChatInfo.PerformEmote # not-yet: temporary Lua workaround
-C_ChatInfo.ReplaceIconAndGroupExpressions # not-yet: temporary Lua workaround
 C_ChatInfo.RequestCanLocalWhisperTarget # not-yet
 C_ChatInfo.ResetDefaultZoneChannels # not-yet
 C_ChatInfo.SwapChatChannelsByChannelIndex # not-yet
@@ -864,8 +863,6 @@ C_RecruitAFriend.ClaimNextReward # not-yet
 C_RecruitAFriend.GenerateRecruitmentLink # not-yet
 C_RecruitAFriend.GetRecruitActivityRequirementsText # not-yet
 C_RecruitAFriend.IsRecruitAFriendLinked # not-yet
-C_RecruitAFriend.IsSystemEnabled # not-yet: temporary Lua workaround
-C_RecruitAFriend.IsSystemSupported # not-yet
 C_RecruitAFriend.RemoveRAFRecruit # not-yet
 C_RecruitAFriend.RequestUpdatedRecruitmentInfo # not-yet
 C_RemixArtifactUI.ClearRemixArtifactItem # not-yet
@@ -1081,7 +1078,6 @@ C_Traits.TryRefundToNode # not-yet
 C_Transmog.CanHaveSecondaryAppearanceForSlotID # not-yet
 C_Transmog.ExtractTransmogIDList # not-yet
 C_Transmog.GetItemIDForSource # not-yet
-C_Transmog.GetSlotForInventoryType # not-yet
 C_TransmogCollection.GetAppearanceCameraIDBySource # intentionally-unsupported: 3D camera/model
 C_TransmogCollection.GetAppearanceSourceDrops # not-yet
 C_TransmogCollection.GetArtifactAppearanceStrings # not-yet
@@ -1217,7 +1213,6 @@ IsEuropeanNumbers # not-yet
 IsInsane # not-yet
 IsItemPreferredArmorType # not-yet
 IsJailersTowerLayerTimeLocked # not-yet
-IsLegacyDifficulty # not-yet
 IsLinuxClient # not-yet
 IsMovieLocal # not-yet
 IsMoviePlayable # not-yet

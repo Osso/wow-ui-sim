@@ -37,7 +37,6 @@ local function install(namespace, name, fn)
 end
 C_PlayerMentorship = C_PlayerMentorship or {}
 C_ChatInfo = C_ChatInfo or {}
-C_RecruitAFriend = C_RecruitAFriend or {}
 C_FriendList = C_FriendList or {}
 -- Missing mentor membership/eligibility service. Documented status None = 0.
 install(C_PlayerMentorship, "GetMentorshipStatus", function(playerLocation) return 0 end)
@@ -50,8 +49,7 @@ install(C_ChatInfo, "CanPlayerSpeakLanguage", function(languageID)
     end
     return false
 end)
--- Missing RAF service availability and game-type legacy-friend mode policy.
-install(C_RecruitAFriend, "IsSystemEnabled", function() return false end)
+-- Missing game-type legacy-friend mode policy.
 install(C_FriendList, "IsLegacyFriendSystemEnabled", function() return false end)
 "#;
 

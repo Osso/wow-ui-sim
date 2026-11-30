@@ -115,3 +115,30 @@ fn difficulty_info_reads_the_pinned_difficulty_rows() {
     env.exec(DIFFICULTY_ROWS).expect("GetDifficultyInfo rows");
     env.exec(LEGACY_ROWS).expect("IsLegacyDifficulty rows");
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_unit_popup_normalizes_supplied_legacy_difficulty() {
+    common::blizzard_addon_harness::with_blizzard_addon_smoke_shape(
+        &["Blizzard_UnitPopup"],
+        &[],
+        |env, loaded| {
+            assert!(loaded.iter().any(|name| name == "Blizzard_UnitPopup"));
+            env.exec(r#"
+                local function supply(legacy)
+                    A_Admin.SetDifficultyInfoObservations(string.format([=[[
+                      {"difficultyID":5,"name":"Scenario raid","instanceType":"raid",
+                       "isHeroic":true,"isChallengeMode":false,"displayHeroic":true,
+                       "displayMythic":false,"isLFR":false,"isUserSelectable":true,
+                       "isLegacy":%s}
+                    ]]=], tostring(legacy)))
+                end
+                supply(true)
+                assert(NormalizeLegacyDifficultyID(5) == 3)
+                supply(false)
+                assert(NormalizeLegacyDifficultyID(5) == 5)
+                assert(IsLegacyDifficulty(999999) == nil)
+            "#).unwrap();
+        },
+    );
+}

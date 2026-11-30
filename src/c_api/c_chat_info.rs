@@ -18,7 +18,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     )?;
     #[cfg(feature = "client-retail")]
     table_set_rust_fn_static(state, namespace, "IsLoggingChat", is_logging_chat)?;
-    #[cfg(feature = "retail-12-0-5")]
+    // Forever 70707 ChatInfoDocumentation.lua:485 declares the same expression arguments.
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     super::chat_expressions::register(state)?;
     Ok(())
 }
