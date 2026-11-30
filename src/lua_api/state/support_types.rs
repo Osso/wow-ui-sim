@@ -431,7 +431,7 @@ pub struct HousingState {
     pub selected_decor_pet_name: Option<String>,
     pub rooms_with_decor: Vec<i32>,
     pub decor_pet_names: HashMap<String, String>,
-    pub pet_attachable_decor_guids: Vec<String>,
+    pub pet_attachable_decor_ids: Vec<i32>,
     pub max_indoor_placement_budget: Option<i32>,
     pub max_outdoor_placement_budget: Option<i32>,
     pub spent_indoor_placement_budget: Option<i32>,

@@ -467,7 +467,7 @@ local function __wow_housing_decor_instance_info(info)
   local copy = __wow_housing_clone_table(info)
   local canAttachPet = rawget(C_HousingDecor, "GetDecorCanAttachPet")
   if canAttachPet then
-    copy.canAttachPet = canAttachPet(copy.decorGUID)
+    copy.canAttachPet = canAttachPet(copy.decorID)
   end
   return copy
 end

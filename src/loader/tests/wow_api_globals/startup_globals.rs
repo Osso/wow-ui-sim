@@ -771,10 +771,7 @@ fn test_patch_12_1_housing_editor_decor_layout_state() {
             .housing
             .decor_pet_names
             .insert("decor-1".to_string(), "Biscuit".to_string());
-        state
-            .housing
-            .pet_attachable_decor_guids
-            .push("decor-1".to_string());
+        state.housing.pet_attachable_decor_ids.push(1001);
         state.housing.max_indoor_placement_budget = Some(100);
         state.housing.max_outdoor_placement_budget = Some(50);
         state.housing.spent_indoor_placement_budget = Some(20);
@@ -795,7 +792,7 @@ fn test_patch_12_1_housing_editor_decor_layout_state() {
             if petInfo.petGUID ~= "pet-1" or petInfo.petName ~= "Biscuit" then return "pet-info" end
             if C_HousingDecor.AnyDecorPlacedInRoom(11) ~= true then return "room-decor" end
             if C_HousingDecor.GetDecorAssignedPetName("decor-1") ~= "Biscuit" then return "pet-name" end
-            if C_HousingDecor.GetDecorCanAttachPet("decor-1") ~= true then return "can-attach" end
+            if C_HousingDecor.GetDecorCanAttachPet(1001) ~= true then return "can-attach" end
             if C_HousingDecor.GetMaxPetPlacementBudget() ~= 3 then return "max-pets" end
             if C_HousingDecor.GetSpentPetPlacementBudget() ~= 1 then return "spent-pets" end
             if C_HousingLayout.GetBaseRoomFloor(11) ~= 2 then return "base-floor" end
@@ -1132,7 +1129,7 @@ fn test_patch_12_1_housing_decor_layout_bridges() {
             if C_HousingDecor.GetBothMaxPlacementBudgets() ~= nil then return "housing-max-budgets" end
             if C_HousingDecor.GetBothSpentPlacementBudgets() ~= nil then return "housing-spent-budgets" end
             if C_HousingDecor.GetDecorAssignedPetName("guid") ~= nil then return "housing-pet-name" end
-            if C_HousingDecor.GetDecorCanAttachPet("guid") ~= false then return "housing-can-attach-pet" end
+            if C_HousingDecor.GetDecorCanAttachPet(9999) ~= false then return "housing-can-attach-pet" end
             if C_HousingDecor.GetMaxPetPlacementBudget() ~= nil then return "housing-max-pets" end
             if C_HousingDecor.GetSpentPetPlacementBudget() ~= nil then return "housing-spent-pets" end
             if C_HousingLayout.GetBaseRoomFloor(1) ~= nil then return "housing-base-floor" end

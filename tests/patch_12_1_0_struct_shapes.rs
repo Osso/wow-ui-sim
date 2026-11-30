@@ -46,7 +46,7 @@ fn seed_player_choice(env: &WowLuaEnv) {
 
 fn seed_pet_attachable_decor(env: &WowLuaEnv) {
     let mut state = env.state().borrow_mut();
-    state.housing.pet_attachable_decor_guids = vec!["Decor-Selection-2001".into()];
+    state.housing.pet_attachable_decor_ids = vec![2001];
 }
 
 fn seed_bnet_title_friend(env: &WowLuaEnv) {
