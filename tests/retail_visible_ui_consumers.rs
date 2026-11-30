@@ -82,6 +82,36 @@ fn original_premade_search_restricts_results_to_selected_category() {
     }
 }
 
+// Preservation: the original result callback supplies the scrollable list.
+#[test]
+fn original_premade_settled_results_scroll_to_both_ends() {
+    for count in [8, 12] {
+        let env = game_env();
+        for i in 1..=count {
+            env.exec(&format!("A_Admin.AddPremadeListing('Scroll probe {i}', '', 1195, 2, 5)"))
+                .unwrap();
+        }
+        open_premade_category(&env, 2);
+        env.exec(&format!(r#"
+            local panel = LFGListFrame.SearchPanel
+            assert(panel.totalResults == {count} + 2)
+            local box = panel.ScrollBox
+            assert(box:HasScrollableExtent())
+            local function displayed(id)
+                return box:ForEachFrame(function(frame, data)
+                    return frame:IsVisible() and data.resultID == id
+                end)
+            end
+            local first, last = panel.results[1], panel.results[#panel.results]
+            assert(box:GetScrollPercentage() == 0 and displayed(first) and not displayed(last))
+            box:ScrollToEnd(true)
+            assert(box:GetScrollPercentage() == 1 and displayed(last) and not displayed(first))
+            box:ScrollToBegin(true)
+            assert(box:GetScrollPercentage() == 0 and displayed(first) and not displayed(last))
+        "#)).unwrap();
+    }
+}
+
 fn type_premade_search(env: &WowLuaEnv, text: &str) {
     env.exec("LFGListFrame.SearchPanel.SearchBox:SetFocus()").unwrap();
     for ch in text.chars() {
