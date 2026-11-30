@@ -771,6 +771,8 @@ pub struct SimState {
     pub suppress_runtime_on_load_depth: u32,
     pub xml_load_addon_depth: u32,
     pub mouse_position: Option<(f32, f32)>,
+    /// Pending pointer displacement in unscaled screen coordinates.
+    pub mouse_delta: (f32, f32),
     /// Shared mouse-disable state; absent until the client or host sets it.
     pub mouse_disabled: Option<bool>,
     /// Supplied availability calculation inputs (force, inhibitor, cancel, source).

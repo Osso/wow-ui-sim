@@ -1168,7 +1168,6 @@ GetAreaText # not-yet
 GetAvailableBandwidth # not-yet: temporary Lua workaround
 GetAvailableLocales # not-yet
 GetCurrentEventID # not-yet
-GetCursorDelta # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetErrorCallstackHeight # not-yet: temporary Lua workaround
 GetEventTime # not-yet

@@ -1545,7 +1545,6 @@ GetCurrentGraphicsSetting # not-yet
 GetCurrentKeyBoardFocus # not-yet
 GetCurrentLevelFeatures # not-yet
 GetCurrentScaledResolution # not-yet
-GetCursorDelta # not-yet
 GetDailyQuestsCompleted # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetDemotionRank # not-yet

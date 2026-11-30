@@ -650,6 +650,7 @@ macro_rules! build_empty_sim_state {
             create_frame_initial_hidden: $runtime.create_frame_initial_hidden,
             suppress_runtime_on_load_depth: $runtime.suppress_runtime_on_load_depth,
             mouse_position: $runtime.mouse_position,
+            mouse_delta: (0.0, 0.0),
             mouse_disabled: None,
             mouse_force_available: false,
             mouse_availability_inhibited: false,
@@ -1808,6 +1809,13 @@ impl SimState {
     }
 
     pub fn set_mouse_position(&mut self, pos: Option<(f32, f32)>) {
+        // INFERRED R88h117: use screen axes; first sample and re-entry reset motion.
+        if let (Some((old_x, old_y)), Some((x, y))) = (self.mouse_position, pos) {
+            self.mouse_delta.0 += x - old_x;
+            self.mouse_delta.1 += old_y - y;
+        } else {
+            self.mouse_delta = (0.0, 0.0);
+        }
         self.mouse_position = pos;
         let Some((mx, my)) = pos else {
             return;
