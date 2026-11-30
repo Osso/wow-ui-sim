@@ -1158,11 +1158,7 @@ C_SharedCharacterServices.IsPurchaseIDPendingUpgrade # not-yet
 C_SharedCharacterServices.QueryClassTrialBoostResult # not-yet
 C_SharedCharacterServices.SetCharacterUpgradePopupSeen # not-yet
 C_SharedCharacterServices.SetExpansionTrialPopupSeen # not-yet
-C_SocialRestrictions.AcknowledgeAgeVerificationRestriction # not-yet
-C_SocialRestrictions.AcknowledgeRegionalChatDisabled # not-yet
 C_SocialRestrictions.CanSendChat # not-yet
-C_SocialRestrictions.IsAgeVerificationRestrictedMinor # not-yet
-C_SocialRestrictions.SetChatDisabled # not-yet
 C_Soulbinds.ActivateSoulbind # not-yet
 C_Soulbinds.CanActivateSoulbind # not-yet
 C_Soulbinds.CanModifySoulbind # not-yet

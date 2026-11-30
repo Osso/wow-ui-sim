@@ -48,7 +48,50 @@ fn register_consumer_queries(
         is_age_verification_restricted,
     )?;
     table_set_rust_fn_static(state, namespace, "IsChatDisabled", is_chat_disabled)?;
-    Ok(())
+    // Retail and Forever SocialRestrictionsDocumentation.lua:11,15,49,105.
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "IsAgeVerificationRestrictedMinor",
+        is_age_restricted_minor,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "AcknowledgeAgeVerificationRestriction",
+        acknowledge_age_restriction,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "AcknowledgeRegionalChatDisabled",
+        acknowledge_regional_chat,
+    )?;
+    table_set_rust_fn_static(state, namespace, "SetChatDisabled", set_chat_disabled)
+}
+
+fn is_age_restricted_minor(state: &mut LuaState) -> LuaResult<u32> {
+    let restricted = {
+        let sim = borrow_state(state)?;
+        sim.social_restrictions.age_verification_restricted
+            && sim.social_restrictions.age_verification_minor
+    };
+    state.push(Val::Bool(restricted));
+    Ok(1)
+}
+
+fn acknowledge_age_restriction(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?
+        .social_restrictions
+        .age_verification_acknowledged = true;
+    Ok(0)
+}
+
+fn acknowledge_regional_chat(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?
+        .social_restrictions
+        .regional_chat_disabled_acknowledged = true;
+    Ok(0)
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
