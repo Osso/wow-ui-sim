@@ -681,7 +681,64 @@ fn seed_featured_catalog_product(
         ..Default::default()
     };
     catalog.displays.insert(PRODUCT_ID, display);
+    seed_featured_bundle_children(catalog, PRODUCT_ID);
     PRODUCT_ID
+}
+
+#[cfg(feature = "client-retail")]
+fn seed_featured_bundle_children(
+    catalog: &mut crate::c_api::c_catalog_shop_products::CatalogShopProducts,
+    bundle_id: i32,
+) {
+    use crate::c_api::c_catalog_shop_products::CatalogShopBundleChildInfo;
+    // Shipped demo product IDs, not real store offers. Mount IDs come from MOUNT_SEEDS.
+    let mounts = [(2004, 6, "Brown Horse"), (2005, 91, "Swift Palomino")];
+    let children = mounts
+        .iter()
+        .enumerate()
+        .map(|(index, &(id, mount_id, name))| {
+            seed_bundle_mount(catalog, id, mount_id, name);
+            CatalogShopBundleChildInfo {
+                child_product_id: f64::from(id),
+                display_order: (index + 1) as f64,
+                quantity_in_bundle: 1.0,
+            }
+        })
+        .collect::<Vec<_>>();
+    let product = catalog.products.get_mut(&bundle_id).expect("seeded bundle");
+    product.bundle_children_size = children.len() as f64;
+    product.num_bundle_detail_cards = children.len() as f64;
+    catalog.bundle_children.insert(bundle_id, children);
+}
+
+#[cfg(feature = "client-retail")]
+fn seed_bundle_mount(
+    catalog: &mut crate::c_api::c_catalog_shop_products::CatalogShopProducts,
+    id: i32,
+    mount_id: i32,
+    name: &str,
+) {
+    use crate::c_api::c_catalog_shop_products::{
+        CatalogShopProductDisplayInfo, CatalogShopProductInfo,
+    };
+    let product = CatalogShopProductInfo {
+        catalog_shop_product_id: f64::from(id),
+        name: name.into(),
+        r#type: Some("CATALOG_SHOP_TYPE_MOUNT_GROUND".into()),
+        icon_texture: "Interface\\Icons\\Ability_Mount_RidingHorse".into(),
+        mount_id: f64::from(mount_id),
+        ..Default::default()
+    };
+    let display = CatalogShopProductDisplayInfo {
+        product_type: Some("Mount".into()),
+        icon_file_data_id: Some(132261.0),
+        default_preview_model_scene_id: 1.0,
+        default_card_model_scene_id: 1.0,
+        default_wide_card_model_scene_id: 1.0,
+        ..Default::default()
+    };
+    catalog.products.insert(id, product);
+    catalog.displays.insert(id, display);
 }
 
 #[cfg(feature = "client-retail")]

@@ -352,11 +352,16 @@ fn supply_catalog_navigation(env: &WowLuaEnv) {
         available: true,
         ..Default::default()
     }];
-    catalog.sections.insert((501, 1), CatalogShopSectionInfo {
-        id: 1.0, display_name: "Supplied items".into(), product_ids: vec![2003],
-        parent_catalog_shop_category_info_id: Some(501.0),
-        ..Default::default()
-    });
+    catalog.sections.insert(
+        (501, 1),
+        CatalogShopSectionInfo {
+            id: 1.0,
+            display_name: "Supplied items".into(),
+            product_ids: vec![2003],
+            parent_catalog_shop_category_info_id: Some(501.0),
+            ..Default::default()
+        },
+    );
     catalog.products.insert(2003, catalog_product_record());
     catalog.displays.insert(2003, catalog_display_record());
 }
@@ -398,12 +403,17 @@ fn shipped_bundle_details_display_children() {
     {
         let mut state = env.state().borrow_mut();
         let catalog = &mut state.catalog_shop_products;
-        catalog.bundle_children.get_mut(&2003).unwrap().retain(|child| child.display_order == 1.0);
+        catalog
+            .bundle_children
+            .get_mut(&2003)
+            .unwrap()
+            .retain(|child| child.display_order == 1.0);
         let product = catalog.products.get_mut(&2003).unwrap();
         product.bundle_children_size = 1.0;
         product.num_bundle_detail_cards = 1.0;
     }
-    env.exec("CheckShippedBundleDetails(1, 'Brown Horse', nil)").unwrap();
+    env.exec("CheckShippedBundleDetails(1, 'Brown Horse', nil)")
+        .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
@@ -431,13 +441,22 @@ const SHIPPED_BUNDLE_DETAILS: &str = r#"
 fn catalog_shop_details_apply_price_and_notice_state() {
     let env = load_full_game_ui();
     env.state().borrow_mut().populate_shipped_scenario();
-    env.exec("C_AddOns.LoadAddOn('Blizzard_CatalogShop'); CatalogShopFrame:Show()").unwrap();
-    for (price, pending, discount) in [("10", false, true), ("25", true, true), ("40", false, false)] {
+    env.exec("C_AddOns.LoadAddOn('Blizzard_CatalogShop'); CatalogShopFrame:Show()")
+        .unwrap();
+    for (price, pending, discount) in [
+        ("10", false, true),
+        ("25", true, true),
+        ("40", false, false),
+    ] {
         let mut product = env.state().borrow().catalog_shop_products.products[&2003].clone();
         product.price = price.into();
         product.has_pending_orders = pending;
         product.is_dynamically_discounted = discount;
-        env.state().borrow_mut().catalog_shop_products.products.insert(2003, product);
+        env.state()
+            .borrow_mut()
+            .catalog_shop_products
+            .products
+            .insert(2003, product);
         env.exec(&format!(r#"
             local details = CatalogShopFrame.CatalogShopDetailsFrame
             details:SetDetailsFrameProductInfo(CatalogShopUtil.GetProductInfo(2003))
