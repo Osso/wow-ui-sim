@@ -481,6 +481,8 @@ pub struct VoiceChatState {
     /// Supplied remote (Speak For Me) TTS voices as `(voiceID, name)`.
     /// INFERRED R88g9 (native evidence pending): empty until supplied.
     pub remote_tts_voices: Vec<(i32, String)>,
+    /// Local host TTS voice catalogue; empty until explicitly supplied.
+    pub local_tts_voices: Vec<(i32, String)>,
 }
 
 impl Default for VoiceChatState {
@@ -529,6 +531,7 @@ impl Default for VoiceChatState {
             join_club_voice_channel_errors: HashMap::new(),
             pending_channel_joins: HashSet::new(),
             remote_tts_voices: Vec::new(),
+            local_tts_voices: Vec::new(),
         }
     }
 }

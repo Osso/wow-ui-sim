@@ -10,7 +10,7 @@
 //! - `GetMasterVolumeScale()` — returns master volume scale.
 //! - `GetMicrophoneVolume()` — returns microphone volume or nil.
 //! - `GetOutputVolume()` — returns output volume or nil.
-//! - `GetTtsVoices()` — returns an empty list until TTS voice catalogs exist.
+//! - `GetTtsVoices()` — projects the supplied local voice catalog.
 //! - `GetNumActiveChannels()` — returns count of seeded channels.
 //! - `GetNumMembers(channelID)` — returns member count for a channel.
 //! - `IsDeafened()` — returns deafened bool or nil.
@@ -41,7 +41,12 @@ pub(super) fn register_voice_chat_surface(state: &mut LuaState) -> LuaResult<()>
     table_set_rust_fn_static(state, ns, "GetMasterVolumeScale", get_master_volume_scale)?;
     table_set_rust_fn_static(state, ns, "GetMicrophoneVolume", get_microphone_volume)?;
     table_set_rust_fn_static(state, ns, "GetOutputVolume", get_output_volume)?;
-    table_set_rust_fn_static(state, ns, "GetTtsVoices", get_tts_voices)?;
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "GetTtsVoices",
+        crate::c_api::c_voice_chat_remote_voices::get_tts_voices,
+    )?;
     table_set_rust_fn_static(state, ns, "GetNumActiveChannels", get_num_active_channels)?;
     table_set_rust_fn_static(state, ns, "GetNumMembers", get_num_members)?;
     table_set_rust_fn_static(state, ns, "IsDeafened", is_deafened)?;
@@ -156,12 +161,6 @@ fn get_microphone_volume(state: &mut LuaState) -> LuaResult<u32> {
 fn get_output_volume(state: &mut LuaState) -> LuaResult<u32> {
     let vol = borrow_state(state)?.voice_chat.output_volume;
     state.push(Val::Num(vol as f64));
-    Ok(1)
-}
-
-fn get_tts_voices(state: &mut LuaState) -> LuaResult<u32> {
-    let voices = create_table(state);
-    state.push(voices);
     Ok(1)
 }
 
