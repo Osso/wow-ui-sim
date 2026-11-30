@@ -661,3 +661,25 @@ fn chromie_time_buttons_sort_and_select_supplied_campaigns() {
     let env = retail_visible_ui_env(true);
     env.exec(SUPPLIED_CAMPAIGNS).unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn chromie_time_heading_uses_center_and_edge_constraints() {
+    let env = retail_visible_ui_env(true);
+    env.exec(r#"
+        A_Admin.SetPlayerLevel(20)
+        A_Admin.SetPlayerEffectiveLevel(20)
+        A_Admin.SetPlayerChromieEligibility(true)
+        A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.ChromieTime)
+        local frame=ChromieTimeFrame
+        for _, width in ipairs({1200,1000}) do
+            frame:SetWidth(width)
+            local title=frame.Title
+            local left,right=title:GetLeft(),title:GetRight()
+            assert(math.abs(left-frame:GetLeft()-30)<1)
+            assert(math.abs(frame:GetRight()-right-30)<1)
+            assert(math.abs(title:GetWidth()-(width-60))<1)
+            assert(title.Text:GetLeft()>=left and title.Text:GetRight()<=right)
+        end
+    "#).unwrap();
+}
