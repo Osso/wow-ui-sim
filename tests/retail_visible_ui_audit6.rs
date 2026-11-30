@@ -86,10 +86,10 @@ fn channel_list_renders_joined_channels(env: &WowLuaEnv) {
     env.fire_on_update(0.016).expect("update channel rows");
     assert!(env.eval::<bool>(r#"for _,b in ipairs(ChannelFrame.ChannelList.buttons or {}) do
         if b:IsVisible() and b:GetChannelName() == 'Audit Alpha' then return true end end return false"#).unwrap());
-    env.exec("JoinChannelByName('Audit Beta'); A_Admin.FireEvent('CHANNEL_UI_UPDATE')").unwrap();
+    env.exec("JoinChannelByName('Audit Beta'); A_Admin.SetChatChannelGroup('Audit Beta', Enum.ChatChannelType.PublicParty); A_Admin.FireEvent('CHANNEL_UI_UPDATE')").unwrap();
     env.fire_on_update(0.016).expect("update changed channel rows");
     assert!(env.eval::<bool>(r#"for _,b in ipairs(ChannelFrame.ChannelList.buttons or {}) do
-        if b:IsVisible() and b:GetChannelName() == 'Audit Beta' then return true end end return false"#).unwrap());
+        if b:IsVisible() and b:GetChannelName() == 'Audit Beta' then return b:GetCategory() == 'CHANNEL_CATEGORY_GROUP' end end return false"#).unwrap());
 }
 }
 

@@ -1578,7 +1578,6 @@ GetNumDeclensionSets # not-yet
 GetNumDungeonForRandomSlot # not-yet
 GetNumFlexRaidDungeons # not-yet
 GetNumFlyouts # not-yet
-GetNumGroupChannels # not-yet
 GetNumGuildRewards # not-yet
 GetNumGuildTradeSkill # not-yet
 GetNumModifiedClickActions # not-yet

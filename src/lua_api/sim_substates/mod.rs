@@ -820,6 +820,8 @@ pub struct ChatChannel {
     /// The selected owner of a locally created custom channel.
     pub owner: Option<String>,
     pub announcements: bool,
+    /// Optional host-supplied `Enum.ChatChannelType` for a group display row.
+    pub display_group_type: Option<i32>,
 }
 
 /// Battlefield / arena / LFG queue state. A single slot models the
