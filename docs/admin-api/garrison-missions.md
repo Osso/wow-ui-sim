@@ -9,3 +9,10 @@ Selects the combat-ally mission returned by `C_Garrison.GetCombatAllyMission(fol
 - The default is no selected combat-ally mission. An unknown or mismatched mission is rejected without changing state.
 
 The pinned Garrison API documentation does not declare `GetCombatAllyMission`. INFERRED (R88g9, native evidence pending): the API returns the supplied mission record or nil, based on the selected consumer at `Blizzard_GarrisonUI/Mainline/Blizzard_GarrisonMissionUI.lua:867`, which stores the result for the Order Hall mission UI.
+
+## Retail WoD report and architect
+
+- `SetGarrisonHasShipyard(bool)`, `SetGarrisonFollowerCount(followerTypeID, count)`, `SetGarrisonInvasionAvailable(bool)` and `SetGarrisonFollowerAbilityCounter(followerTypeID, mechanicTypeID, icon, isSpecialization)` supply original landing-page display observations. Default ownership/availability is absent, counts are zero, and the counter map is empty. `SetGarrisonMissions` supplies the available and started/completed mission lists. These are INFERRED simulator policies, not native account defaults (R88h120).
+- `SetGarrisonArchitectSnapshot(json)` supplies `level`, `mapTextureKit`, normalized `townHallX`/`townHallY`, ordered `sizes` (three `{id,name}` rows), `buildings` (`buildingID`, `sizeID`, `name`, `icon`, `description`, `rank`, `currencyID`, `currencyQty`, `goldQty`, `buildTime`, `needsPlan`), `materialUpgradeCost`, `goldUpgradeCost` and `canUpgrade`; optional `specChangeCurrency`, `specChangeCost`, `ownedBuildings` and `plots`. Supply before opening the architect. No stock ownership or town-hall location is inferred.
+
+VERIFIED: the Retail 70783 static building catalogue and three categories come from `data/db2/retail-12.1.5.70783/garrison-architect-catalog.provenance.json`. Catalogue selection, order, plan state, and report projection are INFERRED (R88h120).
