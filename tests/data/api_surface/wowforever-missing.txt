@@ -9,7 +9,6 @@ C_ActionBar.HasPetActionPetBarIndices # not-yet
 C_ActionBar.HasSpellActionButtons # not-yet
 C_ActionBar.IsInterruptAction # not-yet
 C_ActionBar.IsMacroActionWithShowTooltip # not-yet
-C_ActionBar.ShouldShowKeyring # not-yet: temporary Lua workaround
 C_AddOnProfiler.AddMeasuredCallEvent # not-yet
 C_AddOnProfiler.GetTicksPerSecond # not-yet
 C_AddOnProfiler.MeasureCall # not-yet
@@ -1025,7 +1024,6 @@ C_Spell.IsSpellDisabled # not-yet
 C_Spell.PlaceTargetingSpellAtCursor # not-yet
 C_Spell.SetSpellAutoCastEnabled # not-yet
 C_Spell.SpellHasRange # not-yet
-C_Spell.TargetSpellChecksItemCondition # not-yet: temporary Lua workaround
 C_Spell.ToggleSpellAutoCast # not-yet
 C_SpellBook.AbortSpellIntro # not-yet
 C_SpellBook.SetBarSlotFromIntro # not-yet

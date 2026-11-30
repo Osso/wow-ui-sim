@@ -30,3 +30,5 @@
 ## Out of scope
 
 Native keyring eligibility, expansion/faction rules and bag-content inference remain **native-unknown**. This API is not inferred from keys or the `showKeyring` preference. Existing Forever workaround is unchanged. Further unrelated missing APIs are not part of this lane.
+
+INFERRED: Forever publishes the same host-supplied capability (pinned `ActionBarFrameDocumentation.lua:972`); the selected Camelot bag-button `OnBagUpdate` consumes it. Retail publication remains unchanged.

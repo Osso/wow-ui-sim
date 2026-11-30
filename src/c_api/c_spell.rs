@@ -250,10 +250,10 @@ const SPELL_BOOLEAN_METHODS: &[(&str, SpellScriptFn)] = &[
     ("IsSpellHelpful", is_spell_helpful),
     ("IsSpellHarmful", is_spell_harmful),
     ("IsSpellUsable", is_spell_usable),
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     (
         "TargetSpellChecksItemCondition",
-        target_spell_checks_item_condition,
+        super::target_spell::checks_item_condition,
     ),
 ];
 
@@ -415,13 +415,6 @@ fn is_priority_aura(state: &mut LuaState) -> LuaResult<u32> {
         .get(&id)
         .is_some_and(|flags| flags.priority_aura);
     state.push(Val::Bool(flag));
-    Ok(1)
-}
-
-#[cfg(feature = "retail-12-1-0")]
-fn target_spell_checks_item_condition(state: &mut LuaState) -> LuaResult<u32> {
-    // Spell-item condition metadata is not modeled; default to no match.
-    state.push(Val::Bool(false));
     Ok(1)
 }
 
