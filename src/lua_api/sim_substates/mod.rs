@@ -441,7 +441,7 @@ pub struct VoiceChatState {
     pub deafened: bool,
     pub headset_mode: bool,
     /// Whether voice chat is enabled in settings. Drives `IsVoiceEnabled`.
-    /// Default true — retail ships with voice chat enabled by default.
+    /// Forever's offline scenario disables this service until explicitly supplied.
     pub enabled: bool,
     /// Whether the player is actively using voice chat (connected and
     /// in a channel). Drives `IsUsingVoiceChat`. Default false.
@@ -513,7 +513,8 @@ impl Default for VoiceChatState {
             muted: false,
             deafened: false,
             headset_mode: false,
-            enabled: true,
+            // INFERRED Forever offline scenario: no remote voice service exists.
+            enabled: !cfg!(feature = "client-wowforever"),
             using: false,
             connecting: false,
             connection_ready: false,

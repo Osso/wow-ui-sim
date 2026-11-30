@@ -429,6 +429,34 @@ const GRAPHICS_QUALITY: &str = r#"
     end
 "#;
 
+#[test]
+fn offline_audio_assist_shows_local_accessibility_settings() {
+    let env = full_panel_env();
+    env.exec(AUDIO_ASSIST_OFFLINE).unwrap();
+}
+
+const AUDIO_ASSIST_OFFLINE: &str = r#"
+    assert(not C_VoiceChat.IsEnabled())
+    SettingsPanel:Open()
+    local function category(list)
+        for _, row in ipairs(list) do
+            if row:GetName() == ACCESSIBILITY_AUDIO_LABEL then return row end
+            if row.subcategories then local found = category(row.subcategories); if found then return found end end
+        end
+    end
+    SettingsPanel:SelectCategory(assert(category(SettingsPanel:GetAllCategories())),true)
+    local labels = {}
+    local function visit(frame)
+        if not frame:IsVisible() then return end
+        for _, region in ipairs({frame:GetRegions()}) do
+            if region:IsObjectType('FontString') and region:IsVisible() then labels[region:GetText() or ''] = true end
+        end
+        for _, child in ipairs({frame:GetChildren()}) do visit(child) end
+    end
+    visit(SettingsPanel)
+    assert(labels[ENABLE_TEXT_TO_SPEECH] and labels[ENABLE_SCREEN_NARRATOR])
+"#;
+
 const LEGACY_FILL: &str = r#"
     local faction = Constants.LegacyConsts.LEGACY_REWARD_TRACK_FACTION_ID
     for _, input in ipairs({{15, 12}, {25, 38}}) do

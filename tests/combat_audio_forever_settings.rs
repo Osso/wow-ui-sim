@@ -45,7 +45,7 @@ fn forever_game(connected: bool, voices: &str) -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create Forever Lua environment");
     crate::common::load_game_startup_inventory(&env);
     env.exec(&format!(
-        "A_Admin.SetVoiceChatConnected({connected}); A_Admin.SetRemoteTtsVoices({voices})"
+        "A_Admin.SetVoiceChatEnabled(true); A_Admin.SetVoiceChatConnected({connected}); A_Admin.SetRemoteTtsVoices({voices})"
     ))
     .expect("supply the voice service state");
     env.sync_addon_names_to_lua();

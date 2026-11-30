@@ -305,10 +305,10 @@ fn is_deafened_false_by_default() {
 }
 
 #[test]
-fn is_enabled_true_by_default() {
+fn is_enabled_default_matches_profile_scenario() {
     let env = env();
     let v: bool = env.eval("return C_VoiceChat.IsEnabled()").unwrap();
-    assert!(v);
+    assert_eq!(v, !cfg!(feature = "client-wowforever"));
 }
 
 #[test]
