@@ -100,7 +100,9 @@ pub(super) fn clear_target(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn set_focus(state: &mut LuaState) -> LuaResult<u32> {
     set_selected_unit(state, "focus", |st, unit| {
         st.current_focus = Some(unit);
-    })
+    })?;
+    super::state_backed_queries::dispatch_event_now(state, "PLAYER_FOCUS_CHANGED", &[])?;
+    Ok(0)
 }
 
 fn set_selected_unit(
@@ -120,6 +122,7 @@ fn set_selected_unit(
 
 pub(super) fn clear_focus(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?.current_focus = None;
+    super::state_backed_queries::dispatch_event_now(state, "PLAYER_FOCUS_CHANGED", &[])?;
     Ok(0)
 }
 
