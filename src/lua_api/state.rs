@@ -828,7 +828,10 @@ macro_rules! build_empty_sim_state {
             loading_hide_from_global_env: $runtime.loading_hide_from_global_env,
             loading_use_forbidden_object_table: $runtime.loading_use_forbidden_object_table,
             loading_allow_untainted_creation: $runtime.loading_allow_untainted_creation,
-            app_frame_metrics: AppFrameMetrics::default(),
+            app_frame_metrics: AppFrameMetrics {
+                profile_sample_started: Some(std::time::Instant::now()),
+                ..Default::default()
+            },
             addon_performance_messages_shown: HashSet::new(),
             talents: super::talent_state::TalentState::new(),
             lua_errors: $collections.lua_errors,
@@ -1093,7 +1096,7 @@ macro_rules! build_empty_sim_state {
             calendar_displayed_month: Default::default(),
             calendar_next_club_id: None,
             calendar_club_events: Vec::new(),
-            calendar_event_types: Vec::new(),
+            calendar_event_types: crate::c_api::c_calendar::event_types::default_event_types(),
             calendar_context_policy: Default::default(),
             calendar_opened_selection: None,
             calendar_context_selection: None,

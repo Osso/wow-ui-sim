@@ -15,10 +15,10 @@ fn env() -> WowLuaEnv {
 // ── Defaults ──────────────────────────────────────────────────────────────────
 
 #[test]
-fn voice_enabled_defaults_true() {
+fn voice_enabled_defaults_follow_profile_scenario() {
     let env = env();
     let b: bool = env.eval("return IsVoiceEnabled()").unwrap();
-    assert!(b, "retail ships with voice chat enabled by default");
+    assert_eq!(b, !cfg!(feature = "client-wowforever"));
 }
 
 #[test]

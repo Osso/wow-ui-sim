@@ -1,3 +1,7 @@
+## [2026-11-30] investigation | Forever starter class spellbooks
+
+[Forever Camelot catalog isolation](investigations/forever-camelot-catalogs.md#starter-class-spellbook-and-action-fixture) records the exact 70707 automatic class-ability rows and inferred starting-fixture membership and action assignment. Native trained-spell progression is UNKNOWN.
+
 ## [2026-11-30] investigation | Compact raid and Retail class spellbook
 
 [Compact raid layout mode replay](investigations/raid-layout-mode-replay.md) records the verified Boolean/index mismatch and the missing original Edit Mode group-mode callbacks. [Spellbook follow-ups](investigations/spellbook-r88m4-followups.md#retail-class-selection-audit-5) records the verified single-Paladin catalogue defect, exact 70783 source rows, and INFERRED class membership and notification rules.

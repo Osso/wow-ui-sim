@@ -255,6 +255,21 @@ pub(super) fn set_party_leader(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+// INFERRED R88h121: class changes reseed the simulated class's primary resource.
+// Preserve the existing scenario's mana capacity rather than inventing native levels.
+fn reset_party_member_power(member: &mut PartyMember, class_index: i32) {
+    let (power_type, token, maximum) = match class_index {
+        1 => (1, "RAGE", 100),
+        3 => (2, "FOCUS", 100),
+        4 => (3, "ENERGY", 100),
+        _ => (0, "MANA", 80_000),
+    };
+    member.power_type = power_type;
+    member.power_type_name = token.to_string();
+    member.power_max = maximum;
+    member.power = if power_type == 1 { 0 } else { maximum };
+}
+
 pub(super) fn set_party_member(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 
@@ -264,19 +279,9 @@ pub(super) fn set_party_member(state: &mut LuaState) -> LuaResult<u32> {
     let level = i32::from_stack(state, 4)?;
     let changed = {
         let mut st = borrow_state_mut(state)?;
-        let mut changed = false;
-        if let Some(member) = st.party_members.get_mut((idx - 1) as usize) {
-            changed =
-                member.name != name || member.class_index != class_index || member.level != level;
-            if changed {
-                member.buffs.clear();
-                member.debuffs.clear();
-            }
-            member.name = name;
-            member.class_index = class_index;
-            member.level = level;
-        }
-        changed
+        st.party_members
+            .get_mut((idx - 1) as usize)
+            .is_some_and(|member| update_party_identity(member, name, class_index, level))
     };
     if changed {
         dispatch_event_now(state, "GROUP_ROSTER_UPDATE", &[])?;
@@ -286,6 +291,26 @@ pub(super) fn set_party_member(state: &mut LuaState) -> LuaResult<u32> {
         dispatch_event_now(state, "UNIT_AURA", &[unit, info])?;
     }
     Ok(0)
+}
+
+fn update_party_identity(
+    member: &mut PartyMember,
+    name: String,
+    class_index: i32,
+    level: i32,
+) -> bool {
+    let changed = member.name != name || member.class_index != class_index || member.level != level;
+    if changed {
+        member.buffs.clear();
+        member.debuffs.clear();
+    }
+    if cfg!(feature = "client-wowforever") && member.class_index != class_index {
+        reset_party_member_power(member, class_index);
+    }
+    member.name = name;
+    member.class_index = class_index;
+    member.level = level;
+    changed
 }
 
 #[cfg(feature = "client-retail")]
@@ -372,6 +397,7 @@ pub(super) fn kill_party_member(state: &mut LuaState) -> LuaResult<u32> {
         let now = st.clock_now();
         if let Some(member) = st.party_members.get_mut((idx - 1) as usize) {
             member.dead_since = Some(now);
+            member.health = 0;
             true
         } else {
             false
@@ -389,6 +415,7 @@ pub(super) fn res_party_member(state: &mut LuaState) -> LuaResult<u32> {
         let mut st = borrow_state_mut(state)?;
         if let Some(member) = st.party_members.get_mut((idx - 1) as usize) {
             member.dead_since = None;
+            member.health = member.health_max;
             true
         } else {
             false

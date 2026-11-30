@@ -40,6 +40,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     }
     builder
         .set_function("SetVoiceChatLoggedIn", set_logged_in)?
+        .set_function("SetVoiceChatEnabled", set_enabled)?
         .set_function("SetVoiceChatConnected", set_connected)?
         .set_function("SetCanPlayerUseVoiceChat", set_can_use_voice_chat)?
         .set_function(
@@ -154,6 +155,13 @@ fn set_join_club_voice_channel_error(state: &mut LuaState) -> LuaResult<u32> {
                 .remove(&club_id);
         }
     }
+    Ok(0)
+}
+
+/// Host observation for initial settings registration; no native login implied.
+fn set_enabled(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?.voice_chat.enabled = enabled;
     Ok(0)
 }
 

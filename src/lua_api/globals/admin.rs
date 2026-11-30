@@ -1045,6 +1045,8 @@ fn register_inventory_misc(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = super::real::interaction_dialogs::register_admin(b)?;
     #[cfg(feature = "player-requests")]
     let b = super::real::player_requests::register_admin(b)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let b = super::real::merchant_offer_cost::register_admin(b)?;
     #[cfg(feature = "client-retail")]
     let b = super::real::merchant_purchases::register_admin(b)?;
     let b = super::admin_quests::register_quests(b)?
@@ -1099,10 +1101,21 @@ fn set_player_class(state: &mut LuaState) -> LuaResult<u32> {
             &[player_unit],
         )?;
     }
-    if cfg!(feature = "client-retail") && changed {
+    if cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    )) && changed
+    {
         // INFERRED host notification: the original SpellBookFrame refreshes
         // its visible catalogue on SPELLS_CHANGED.
         super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])?;
+    }
+    if cfg!(feature = "client-wowforever") && changed {
+        super::state_backed_queries::dispatch_event_now(
+            state,
+            "ACTIONBAR_SLOT_CHANGED",
+            &[Val::Num(0.0)],
+        )?;
     }
     Ok(0)
 }

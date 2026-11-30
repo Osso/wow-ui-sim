@@ -122,7 +122,49 @@ fn register_legacy_antialiasing_globals(state: &mut LuaState) -> LuaResult<()> {
         state.global,
         "AntiAliasingSupported",
         is_anti_aliasing_supported,
-    )
+    )?;
+    #[cfg(feature = "client-wowforever")]
+    table_set_rust_fn_static(
+        state,
+        state.global,
+        "IsGraphicsSettingValueSupported",
+        graphics_setting_support,
+    )?;
+    Ok(())
+}
+
+// INFERRED R88h121: the original Forever Graphics.lua:103 and :138–267
+// consume a reason index (1 = VRN_ILLEGAL), with no error for valid options.
+#[cfg(feature = "client-wowforever")]
+fn graphics_setting_support(state: &mut LuaState) -> LuaResult<u32> {
+    let name = String::from_stack(state, 1)?;
+    let value = i32::from_stack(state, 2)?;
+    let key = name.to_ascii_lowercase();
+    let key = key.strip_prefix("raid").unwrap_or(&key);
+    let maximum = graphics_setting_maximum(key, &borrow_state(state)?.video_capability_bytes);
+    let valid = maximum.is_some_and(|maximum| (0..=maximum).contains(&value));
+    state.push(if valid { Val::Nil } else { Val::Num(1.0) });
+    Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn graphics_setting_maximum(key: &str, caps: &VideoCapabilityBytes) -> Option<i32> {
+    match key {
+        "graphicsshadowquality" => Some(5),
+        "graphicsliquiddetail" | "graphicsdeptheffects" | "graphicslightmode" => Some(3),
+        "graphicspbrliquiddetail" if caps.pbr_water_supported != 0 => Some(2),
+        "graphicsparticledensity" => Some(if caps.secondary_lighting_supported != 0 {
+            4
+        } else {
+            5
+        }),
+        "graphicsssao" | "graphicscomputeeffects" => Some(4),
+        "graphicsoutlinemode" if caps.outline_disabled == 0 => Some(2),
+        "graphicsspelldensity" if caps.spell_visual_density_supported != 0 => Some(2),
+        "graphicstextureresolution" => Some(3),
+        "graphicsprojectedtextures" => Some(1),
+        _ => None,
+    }
 }
 
 fn register_video_capability_queries(

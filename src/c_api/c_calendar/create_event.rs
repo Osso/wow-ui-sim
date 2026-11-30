@@ -152,6 +152,9 @@ fn self_invite(host: &SimState, guid: &str, invite_type: i32) -> CalendarInviteR
     };
     CalendarInviteRecord {
         invite_id: "0".into(),
+        // INFERRED Forever: the simulator knows its local creator's name.
+        name: (cfg!(feature = "client-wowforever") && host.player.present)
+            .then(|| host.player.name.clone()),
         level: f64::from(level),
         invite_status: Some(3),
         mod_status: Some("CREATOR".into()),

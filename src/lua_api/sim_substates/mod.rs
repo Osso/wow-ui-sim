@@ -441,7 +441,7 @@ pub struct VoiceChatState {
     pub deafened: bool,
     pub headset_mode: bool,
     /// Whether voice chat is enabled in settings. Drives `IsVoiceEnabled`.
-    /// Default true — retail ships with voice chat enabled by default.
+    /// Forever's offline scenario disables this service until explicitly supplied.
     pub enabled: bool,
     /// Whether the player is actively using voice chat (connected and
     /// in a channel). Drives `IsUsingVoiceChat`. Default false.
@@ -481,6 +481,8 @@ pub struct VoiceChatState {
     /// Supplied remote (Speak For Me) TTS voices as `(voiceID, name)`.
     /// INFERRED R88g9 (native evidence pending): empty until supplied.
     pub remote_tts_voices: Vec<(i32, String)>,
+    /// Local host TTS voice catalogue; empty until explicitly supplied.
+    pub local_tts_voices: Vec<(i32, String)>,
 }
 
 impl Default for VoiceChatState {
@@ -511,7 +513,8 @@ impl Default for VoiceChatState {
             muted: false,
             deafened: false,
             headset_mode: false,
-            enabled: true,
+            // INFERRED Forever offline scenario: no remote voice service exists.
+            enabled: !cfg!(feature = "client-wowforever"),
             using: false,
             connecting: false,
             connection_ready: false,
@@ -529,6 +532,7 @@ impl Default for VoiceChatState {
             join_club_voice_channel_errors: HashMap::new(),
             pending_channel_joins: HashSet::new(),
             remote_tts_voices: Vec::new(),
+            local_tts_voices: Vec::new(),
         }
     }
 }

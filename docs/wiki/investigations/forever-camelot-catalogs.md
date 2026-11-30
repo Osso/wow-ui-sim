@@ -22,6 +22,12 @@ The legacy panels and class tree were initially fed Retail-shaped records. The 7
 
 **VERIFIED (70707 CSV bytes and baseline CLI probe):** recipe 2660 creates item 2862, icon 135248, and recipe 2662 creates item 2852, icon 134583. Both schematic and output-item APIs already returned these values. Each `C_Spell.GetSpellName` returned nil, and the original `ProfessionsRecipeLoaderMixin:Load` waits for a successful `SPELL_DATA_LOAD_RESULT` callback before refreshing the output. The pinned SpellName, SpellMisc and SpellEffect rows supply the missing spell metadata; no form Lua or output API changes are needed. **VERIFIED (simulator CLI):** the favorite star was anchored after the empty 400-wide output text; completion runs the original `SetTextToFit`, reduces the text width to 225 in this capture, and brings the star inside the pane (right 700 <= pane right 724) for both recipes. No shared layout change is needed.
 
+## Starter class spellbook and action fixture
+
+**VERIFIED (70707 CSV bytes):** `SkillLineAbility`, `ChrClasses`, `SkillLine`, `SpellName`, `SpellMisc` and `SpellLevels` identify automatic class abilities. Warrior has Heroic Strike (78) and Battle Stance (2457); Mage has Fireball (133) and Frost Armor (168). The original Camelot SpellBookFrame builds its categories from the supplied skill lines. The action button consumes the supplied slot and icon; it does not infer class membership.
+
+**INFERRED (R88h121, later 70959 UI evidence):** non-Paladin class selection supplies the automatically acquired, displayable class-mask records, with the existing general and profession scenario lines. A class change replaces the starting action fixture when the previous fixture is unmodified. This is not the complete learned rank or trained ability catalogue; the existing Paladin scenario remains separate. `SpecializationSpells` was unavailable for this build.
+
 ## Catalog migration regressions
 
 **VERIFIED (simulator):** Shared tests formerly relied on Retail map, achievement, specialization, and quest records. The profile-selected startup stream also includes the Camelot group-finder LoD bootstrap. The regression fixes keep the 70707 catalog and Westfall defaults intact: test scenarios explicitly supply old authored quest observations, and the simulator's multi-quest NPC command supplies its own dialog state. Map exploration uses the 70707 WorldMapOverlay and WorldMapOverlayTile rows rather than Retail geometry.
@@ -42,6 +48,7 @@ The legacy panels and class tree were initially fed Retail-shaped records. The 7
 - [Currency catalog provenance](../../../data/db2/wowforever-1.60.1.70707/currency-catalog-provenance.json)
 - [LFG catalog provenance](../../../data/db2/wowforever-1.60.1.70707/lfg-catalog-provenance.json)
 - [Crafting output provenance](../../../data/db2/wowforever-1.60.1.70707/crafting-output-provenance.json)
+- [Starter spellbook provenance](../../../data/db2/wowforever-1.60.1.70707/starter-spellbook-provenance.json)
 - [Westfall scenario provenance](../../../data/db2/wowforever-1.60.1.70707/westfall-scenario-provenance.json)
 
 ## See Also

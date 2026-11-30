@@ -136,6 +136,9 @@ fn read_cvar_fraction(sim: &crate::lua_api::SimState, name: &str) -> Option<f64>
 }
 
 fn overall_metric_value(state: &crate::lua_api::SimState, metric: i32) -> f64 {
+    if cfg!(feature = "client-wowforever") && metric == 4 {
+        return state.app_frame_metrics.overall_addon_peak_ms;
+    }
     state
         .addons
         .iter()

@@ -146,7 +146,10 @@ static MINING_SPELLS: &[SpellBookEntry] = &[spell(2575), spell(2656), passive(25
 #[cfg(feature = "client-retail")]
 mod retail;
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "client-wowforever")]
+mod forever;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const NEUTRAL_GENERAL_LINE: SkillLineData = SkillLineData {
     spells: &[spell(6603), spell(8690)],
     ..PALADIN_GENERAL_LINE
@@ -217,8 +220,26 @@ pub(crate) fn player_catalogue(sim: &crate::lua_api::state::SimState) -> &'stati
         return retail::class_catalogue(sim.player.class_index, sim.player.active_spec_index)
             .unwrap_or(&[NEUTRAL_GENERAL_LINE, BLACKSMITHING_LINE, MINING_LINE]);
     }
+    #[cfg(feature = "client-wowforever")]
+    if sim.player.class_index != 2 {
+        return forever::class_catalogue(sim.player.class_index).unwrap_or(&[
+            NEUTRAL_GENERAL_LINE,
+            BLACKSMITHING_LINE,
+            MINING_LINE,
+        ]);
+    }
     let _ = sim;
     SKILL_LINES
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn starter_class_actions(class_index: i32) -> impl Iterator<Item = u32> {
+    forever::class_catalogue(class_index)
+        .and_then(|lines| lines.get(1))
+        .into_iter()
+        .flat_map(|line| line.spells)
+        .filter(|entry| !entry.is_passive)
+        .map(|entry| entry.spell_id)
 }
 
 pub(crate) fn catalogue_for_lua(state: &rilua::vm::state::LuaState) -> &'static [SkillLineData] {
@@ -307,6 +328,10 @@ pub(crate) fn spell_metadata(spell_id: u32) -> Option<(&'static str, &'static st
     if let Some((name, icon)) = retail::metadata(spell_id) {
         let subtext = crate::spells::get_spell(spell_id).map_or("", |spell| spell.subtext);
         return Some((name, subtext, icon));
+    }
+    #[cfg(feature = "client-wowforever")]
+    if let Some((name, icon)) = forever::metadata(spell_id) {
+        return Some((name, "", icon));
     }
     crate::spells::get_spell(spell_id)
         .map(|spell| (spell.name, spell.subtext, spell.icon_file_data_id))

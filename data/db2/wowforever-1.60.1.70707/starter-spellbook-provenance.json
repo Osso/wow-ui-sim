@@ -1,0 +1,30 @@
+{
+  "build": "1.60.1.70707",
+  "sources": {
+    "ChrClasses": {
+      "url": "https://wago.tools/db2/ChrClasses/csv?build=1.60.1.70707",
+      "sha256": "e08c2f00e1652ff6857734915d649a80d8a2a86419986f59dbe82ba3a6975597"
+    },
+    "SkillLineAbility": {
+      "url": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.70707",
+      "sha256": "9b95719f671226611e35dfb9d0e0e60003b68e0d861fe4fd18638799a3479ae7"
+    },
+    "SpellName": {
+      "url": "https://wago.tools/db2/SpellName/csv?build=1.60.1.70707",
+      "sha256": "f716ca649c3716d33a814decbaa9ce9a1f78e5dd39463760c8731b34eaf48a14"
+    },
+    "SpellMisc": {
+      "url": "https://wago.tools/db2/SpellMisc/csv?build=1.60.1.70707",
+      "sha256": "927c6f565353e8922d429899c58e56a12b3a1c1d159acccdc0c7681e407344e5"
+    },
+    "SpellLevels": {
+      "url": "https://wago.tools/db2/SpellLevels/csv?build=1.60.1.70707",
+      "sha256": "c1cd13d3740a81a8943d05bad6ef02736d189bcf331878d45e1e4ff71851a13a"
+    },
+    "SkillLine": {
+      "url": "https://wago.tools/db2/SkillLine/csv?build=1.60.1.70707",
+      "sha256": "72715f0f750d222f5e907e84b91dd81f85999a2e901489946b8db1e4adfaaae7"
+    }
+  },
+  "policy": "INFERRED: exclusive class mask, automatic acquisition 2, category-7 class lines and displayable flags. Starter fixture only; trainer and learned rank progression are not modeled. SpellLevels subset records level evidence."
+}

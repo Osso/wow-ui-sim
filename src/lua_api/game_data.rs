@@ -852,3 +852,15 @@ pub fn default_action_bars() -> HashMap<u32, u32> {
     ];
     prot_paladin_bar.iter().copied().collect()
 }
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn default_action_bars_for_class(class_index: i32) -> HashMap<u32, u32> {
+    if class_index == 2 {
+        return default_action_bars();
+    }
+    // INFERRED starter fixture: use exact-build automatic active class abilities.
+    super::globals::spellbook_data::starter_class_actions(class_index)
+        .enumerate()
+        .map(|(index, spell_id)| (index as u32 + 1, spell_id))
+        .collect()
+}

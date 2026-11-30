@@ -28,11 +28,23 @@ pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder.set_function("SetRemoteTtsVoices", set_remote_tts_voices)
+    builder
+        .set_function("SetRemoteTtsVoices", set_remote_tts_voices)?
+        .set_function("SetTtsVoices", set_tts_voices)
 }
 
 fn get_remote_tts_voices(state: &mut LuaState) -> LuaResult<u32> {
     let voices = borrow_state(state)?.voice_chat.remote_tts_voices.clone();
+    push_voices(state, &voices)
+}
+
+/// Forever VoiceChatDocumentation.lua:399: local provider catalog (not remote TTS).
+pub(crate) fn get_tts_voices(state: &mut LuaState) -> LuaResult<u32> {
+    let voices = borrow_state(state)?.voice_chat.local_tts_voices.clone();
+    push_voices(state, &voices)
+}
+
+fn push_voices(state: &mut LuaState, voices: &[(i32, String)]) -> LuaResult<u32> {
     let list = create_table(state);
     for (index, (voice_id, name)) in voices.iter().enumerate() {
         let entry = create_table(state);
@@ -54,10 +66,26 @@ fn set_array_entry(state: &mut LuaState, list: Val, index: usize, value: Val) {
 }
 
 fn set_remote_tts_voices(state: &mut LuaState) -> LuaResult<u32> {
+    let voices = read_voices(state)?;
+    borrow_state_mut(state)?.voice_chat.remote_tts_voices = voices;
+    Ok(0)
+}
+
+fn set_tts_voices(state: &mut LuaState) -> LuaResult<u32> {
+    let voices = read_voices(state)?;
+    borrow_state_mut(state)?.voice_chat.local_tts_voices = voices;
+    // INFERRED: the original voice settings refresh on provider updates.
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+        state,
+        "VOICE_CHAT_TTS_VOICES_UPDATE",
+        &[],
+    )?;
+    Ok(0)
+}
+
+fn read_voices(state: &mut LuaState) -> LuaResult<Vec<(i32, String)>> {
     let Val::Table(list_ref) = stack_val(state, 1) else {
-        return Err(runtime_error(
-            "A_Admin.SetRemoteTtsVoices: expected a table",
-        ));
+        return Err(runtime_error("TTS voice catalogue: expected a table"));
     };
     let mut voices = Vec::new();
     for index in 1.. {
@@ -71,8 +99,7 @@ fn set_remote_tts_voices(state: &mut LuaState) -> LuaResult<u32> {
         }
         voices.push(read_voice(state, entry, index)?);
     }
-    borrow_state_mut(state)?.voice_chat.remote_tts_voices = voices;
-    Ok(0)
+    Ok(voices)
 }
 
 fn read_voice(state: &mut LuaState, entry: Val, index: i64) -> LuaResult<(i32, String)> {
@@ -81,7 +108,7 @@ fn read_voice(state: &mut LuaState, entry: Val, index: i64) -> LuaResult<(i32, S
     match (voice_id, val_to_string(state, name), name) {
         (Val::Num(id), Some(name), Val::Str(_)) if id.fract() == 0.0 => Ok((id as i32, name)),
         _ => Err(runtime_error(format!(
-            "A_Admin.SetRemoteTtsVoices: entry {index} needs an integer voiceID and a string name"
+            "TTS voice catalogue: entry {index} needs an integer voiceID and a string name"
         ))),
     }
 }
