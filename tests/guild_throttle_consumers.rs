@@ -127,7 +127,7 @@ fn supply_roster_member(env: &WowLuaEnv, name: &str, level: i32, class: i32, zon
 
 #[cfg(feature = "client-retail")]
 const ROSTER_DISPLAY: &str = r#"
-    ToggleGuildFrame(); CommunitiesFrame.RosterTab:Click()
+    assert(CommunitiesFrame:IsShown() and CommunitiesFrame.MemberList:IsVisible())
     local rows = {}
     CommunitiesFrame.MemberList.ScrollBox:ForEachFrame(function(row)
         local name = row.NameFrame.Name:GetText()
@@ -151,6 +151,9 @@ fn retail_guild_roster_uses_member_snapshot_columns() {
     let env = load_communities();
     supply_roster_member(&env, "ColumnAlpha", 42, 1, "Stormwind");
     supply_roster_member(&env, "ColumnBeta", 67, 8, "Dalaran");
+    env.exec("ToggleCommunitiesFrame(); CommunitiesFrame.RosterTab:Click()")
+        .expect("open the Communities roster tab");
+    wow_ui_sim::startup::fire_one_on_update_tick(&env);
     env.exec(ROSTER_DISPLAY)
         .expect("original guild roster columns");
 }

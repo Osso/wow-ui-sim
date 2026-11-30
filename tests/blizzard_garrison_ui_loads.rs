@@ -13,6 +13,34 @@ fn blizzard_ui_dir() -> PathBuf {
     )))
 }
 
+#[cfg(feature = "client-retail")]
+const REPORT_MISSIONS: &str = r#"
+    local followerType = Enum.GarrisonFollowerType.FollowerType_6_0_GarrisonFollower
+    local function mission(id, progress)
+        return {missionID=id, name='Supplied mission '..id, followerTypeID=followerType,
+            level=80, durationSeconds=3600, duration='1 hour', timeLeft='30 min',
+            xp=100, canBeCompleted=false, rewards={}, inProgress=progress, completed=false}
+    end
+    A_Admin.SetGarrisonMissions({mission(900001,true),mission(900002,false),mission(900003,false)})
+    ShowGarrisonLandingPage(Enum.GarrisonType.Type_6_0_Garrison)
+    local report = GarrisonLandingPage.Report
+    assert(report:IsVisible(), 'original garrison report must be visible')
+    assert(report.InProgress.Text:GetText() == GARRISON_LANDING_IN_PROGRESS:format(1))
+    assert(report.Available.Text:GetText() == GARRISON_LANDING_AVAILABLE:format(2))
+    HideUIPanel(GarrisonLandingPage)
+    A_Admin.SetGarrisonMissions({mission(900001,false),mission(900002,true),mission(900003,true)})
+    ShowGarrisonLandingPage(Enum.GarrisonType.Type_6_0_Garrison)
+    assert(report.InProgress.Text:GetText() == GARRISON_LANDING_IN_PROGRESS:format(2))
+    assert(report.Available.Text:GetText() == GARRISON_LANDING_AVAILABLE:format(1))
+"#;
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn retail_garrison_report_mission_counts_follow_supplied_missions(env: &WowLuaEnv) {
+    env.exec(REPORT_MISSIONS).expect("original garrison landing-page mission counts");
+}
+}
+
 fn garrison_ui_dir() -> PathBuf {
     blizzard_ui_dir().join("Blizzard_GarrisonUI")
 }

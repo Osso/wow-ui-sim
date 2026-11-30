@@ -815,6 +815,41 @@ fn blizzard_housing_dashboard_registers_left_panel_with_extra_width_func(env: &W
 }
 }
 
+#[cfg(feature = "client-retail")]
+const OPEN_BLUEPRINT_GUIDANCE: &str = r#"
+    A_Admin.SetPlayerOwnedHouses({
+        {plotID=101, houseName='North House', houseGUID='House-101'},
+        {plotID=202, houseName='South House', houseGUID='House-202'},
+    })
+    HousingFramesUtil.ToggleHousingDashboard()
+    HousingDashboardFrame.CollectionTabButton:OnMouseUp('LeftButton',true)
+    assert(HousingDashboardFrame.CollectionContent:IsVisible())
+"#;
+
+#[cfg(feature = "client-retail")]
+const BLUEPRINT_GUIDANCE_HEIGHT: &str = r#"
+    local label = HousingDashboardFrame.CollectionContent.BlueprintDetails.PlaceholderText
+    local width, height = label:GetSize()
+    local required = label:GetStringHeight()
+    assert(label:IsVisible() and label:GetText() == HOUSING_BLUEPRINT_COLLECTION_CONTENT_PLACEHOLDER)
+    assert(not label:IsTruncated(), 'original collection guidance is clipped')
+    assert(height + 0.5 >= required, 'automatic height does not fit all wrapped lines')
+    return width, required
+"#;
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn retail_collection_guidance_fits_its_constrained_width(env: &WowLuaEnv) {
+    load_housing_dashboard(env);
+    env.exec(OPEN_BLUEPRINT_GUIDANCE).expect("open original collection tab");
+    env.process_timers().expect("deliver owned house response");
+    let (width, height): (f64, f64) = env.eval(BLUEPRINT_GUIDANCE_HEIGHT).unwrap();
+    env.exec("HousingDashboardFrame:SetWidth(HousingDashboardFrame:GetWidth() - 180)").unwrap();
+    let (narrow, wrapped): (f64, f64) = env.eval(BLUEPRINT_GUIDANCE_HEIGHT).unwrap();
+    assert!(narrow < width && wrapped > height, "narrower panel wraps to more lines");
+}
+}
+
 fn dashboard_owned_house_entries(env: &WowLuaEnv) -> (f64, String, String, bool) {
     env.eval(
         r#"
