@@ -152,7 +152,7 @@ fn register_relation_queries(state: &mut LuaState, namespace: GcRef<Table>) -> L
 
 fn register_all_set_appearances(state: &mut LuaState) -> LuaResult<()> {
     let transmog = ensure_namespace(state, "C_Transmog")?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     table_set_rust_fn_static(
         state,
         transmog,
@@ -170,7 +170,8 @@ fn register_all_set_appearances(state: &mut LuaState) -> LuaResult<()> {
 
 // INFERRED: Retail TransmogDocumentation.lua:71 returns a luaIndex; derive
 // the one-based slot from TransmogConstantsDocumentation.lua:13–25.
-#[cfg(feature = "client-retail")]
+// Forever 70707 TransmogDocumentation.lua:71 and TransmogConstantsDocumentation.lua:13–26.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn slot_for_inventory_type(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let inv = i32::from_stack(state, 1)?;
@@ -181,22 +182,23 @@ fn slot_for_inventory_type(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn transmog_slot_for_inventory_type(inv: i32) -> Option<i32> {
     let zero_based = match inv {
-        1 => 0,                            // Head
-        3 => 1,                            // Shoulder
-        16 => 2,                           // Back
-        5 | 20 => 3,                       // Chest / robe
-        4 => 4,                            // Body
-        19 => 5,                           // Tabard
-        9 => 6,                            // Wrist
-        10 => 7,                           // Hand
-        6 => 8,                            // Waist
-        7 => 9,                            // Legs
-        8 => 10,                           // Feet
-        13 | 15 | 17 | 21 | 25 | 26 => 11, // Mainhand
-        14 | 22 | 23 => 12,                // Offhand
+        1 => 0,                                                    // Head
+        3 => 1,                                                    // Shoulder
+        16 => 2,                                                   // Back
+        5 | 20 => 3,                                               // Chest / robe
+        4 => 4,                                                    // Body
+        19 => 5,                                                   // Tabard
+        9 => 6,                                                    // Wrist
+        10 => 7,                                                   // Hand
+        6 => 8,                                                    // Waist
+        7 => 9,                                                    // Legs
+        8 => 10,                                                   // Feet
+        15 | 25 | 26 if cfg!(feature = "client-wowforever") => 13, // Ranged
+        13 | 15 | 17 | 21 | 25 | 26 => 11,                         // Mainhand
+        14 | 22 | 23 => 12,                                        // Offhand
         _ => return None,
     };
     Some(zero_based + 1)
