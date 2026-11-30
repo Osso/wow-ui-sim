@@ -876,8 +876,6 @@ C_PartyPose.GetPartyPoseInfoByMapID # not-yet
 C_PartyPose.HasExtraAction # not-yet
 C_PerksProgram.ClearFrozenPerksVendorItem # not-yet
 C_PerksProgram.CloseInteraction # not-yet
-C_PerksProgram.GetDraggedPerksVendorItem # not-yet
-C_PerksProgram.GetFrozenPerksVendorItemInfo # not-yet
 C_PerksProgram.GetPerksProgramItemDisplayInfo # not-yet
 C_PerksProgram.GetTimeRemaining # not-yet
 C_PerksProgram.GetVendorItemInfoRefundTimeLeft # not-yet
@@ -885,11 +883,9 @@ C_PerksProgram.IsAttackAnimToggleEnabled # not-yet
 C_PerksProgram.IsFrozenPerksVendorItem # not-yet
 C_PerksProgram.IsMountSpecialAnimToggleEnabled # not-yet
 C_PerksProgram.ItemSelectedTelemetry # not-yet
-C_PerksProgram.PickupPerksVendorItem # not-yet
 C_PerksProgram.RequestCartCheckout # not-yet
 C_PerksProgram.RequestPurchase # not-yet
 C_PerksProgram.RequestRefund # not-yet
-C_PerksProgram.ResetHeldItemDragAndDrop # not-yet
 C_PerksProgram.SetFrozenPerksVendorItem # not-yet
 C_PetBattles.GetAbilityEffectInfo # not-yet
 C_PetBattles.GetAbilityProcTurnIndex # not-yet

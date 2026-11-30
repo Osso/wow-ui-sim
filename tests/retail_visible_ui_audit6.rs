@@ -6,6 +6,10 @@ const TRADING_POST: &str = r#"
 A_Admin.SetManualClock(100)
 A_Admin.SetPerksProgramClientAvailable(true)
 A_Admin.SetPerksProgramFeatureEnabled(true)
+A_Admin.SetPerksProgramVendorItems([==[[
+    {"name":"Probe item one","perksVendorCategoryID":1,"description":"First item","timeRemaining":0,"purchased":false,"refundable":false,"subItemsLoaded":true,"isPurchasePending":false,"doesNotExpire":true,"price":100,"originalPrice":null,"showSaleBanner":false,"perksVendorItemID":101,"itemID":1001,"iconTexture":"Interface/Icons/INV_Misc_QuestionMark","mountID":0,"mountTypeName":"","speciesID":0,"transmogSetID":0,"itemModifiedAppearanceID":0,"subItems":[],"uiGroupInfo":null,"invType":"","quality":1},
+    {"name":"Probe item two","perksVendorCategoryID":1,"description":"Second item","timeRemaining":0,"purchased":false,"refundable":false,"subItemsLoaded":true,"isPurchasePending":false,"doesNotExpire":true,"price":200,"originalPrice":null,"showSaleBanner":false,"perksVendorItemID":202,"itemID":1002,"iconTexture":"Interface/Icons/INV_Misc_QuestionMark","mountID":0,"mountTypeName":"","speciesID":0,"transmogSetID":0,"itemModifiedAppearanceID":0,"subItems":[],"uiGroupInfo":null,"invType":"","quality":1}
+]]==])
 for _, tender in ipairs({777, 1234}) do
     A_Admin.SetPerksProgramCurrencyAmount(tender)
     A_Admin.FireEvent('PERKS_PROGRAM_OPEN')
@@ -14,7 +18,12 @@ for _, tender in ipairs({777, 1234}) do
     assert(f:IsVisible() and f.ProductsFrame:IsVisible(), 'Trading Post must be visible')
     assert(not UIParent:IsShown(), 'the fullscreen panel owns the screen')
     assert(f.ProductsFrame.PerksProgramCurrencyFrame.currencyAmount == tender)
-    f.FooterFrame.LeaveButton:Click()
+    assert(f.vendorItemIDs[1] == 101 and f.vendorItemIDs[2] == 202)
+    C_PerksProgram.PickupPerksVendorItem(tender == 777 and 101 or 202)
+    assert(C_PerksProgram.GetDraggedPerksVendorItem() ~= 0)
+    if tender == 777 then f.FooterFrame.LeaveButton:Click()
+    else A_Admin.FireEvent("PERKS_PROGRAM_CLOSE") end
+    assert(C_PerksProgram.GetDraggedPerksVendorItem() == 0)
     assert(UIParent:IsVisible() and not f:IsShown(), 'leaving restores the HUD')
 end
 "#;
