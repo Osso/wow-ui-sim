@@ -17,10 +17,16 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
     let namespace = super::ensure_namespace(state, "C_QuestInfoSystem")?;
     // Retail/Forever QuestInfoSystemDocumentation.lua:90-104.
-    table_set_rust_fn_static(state, namespace, "GetQuestRewardSpells", get_reward_spells)
+    table_set_rust_fn_static(state, namespace, "GetQuestRewardSpells", get_reward_spells)?;
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        // Retail/Forever QuestInfoSystemDocumentation.lua:136-148.
+        table_set_rust_fn_static(state, namespace, "HasQuestRewardSpells", has_reward_spells)?;
+    }
+    Ok(())
 }
 
-fn get_reward_spells(state: &mut LuaState) -> LuaResult<u32> {
+fn read_quest_id(state: &LuaState) -> LuaResult<Option<u32>> {
     let input = unwrap_secret(state, stack_val(state, 1))?;
     let explicit = match input {
         Val::Nil => None,
@@ -37,9 +43,13 @@ fn get_reward_spells(state: &mut LuaState) -> LuaResult<u32> {
             ));
         }
     };
+    Ok(explicit)
+}
+
+fn select_rewards(state: &LuaState, explicit: Option<u32>) -> LuaResult<Option<Vec<u32>>> {
+    let sim = borrow_state(state)?;
+    let quest = explicit.or(sim.selected_quest_log_id);
     let rewards = {
-        let sim = borrow_state(state)?;
-        let quest = explicit.or(sim.selected_quest_log_id);
         if let Some(candidates) = quest.and_then(|id| sim.quest_reward_spell_cache.get(&id)) {
             let mut selected = Vec::new();
             for &id in candidates {
@@ -58,7 +68,21 @@ fn get_reward_spells(state: &mut LuaState) -> LuaResult<u32> {
                 .map(|(_, slots)| slots.iter().copied().filter(|id| *id != 0).collect())
         }
     };
-    let Some(rewards) = rewards else { return Ok(0) };
+    Ok(rewards)
+}
+
+fn has_reward_spells(state: &mut LuaState) -> LuaResult<u32> {
+    let quest = read_quest_id(state)?;
+    let has = select_rewards(state, quest)?.is_some_and(|rewards| !rewards.is_empty());
+    state.push(Val::Bool(has));
+    Ok(1)
+}
+
+fn get_reward_spells(state: &mut LuaState) -> LuaResult<u32> {
+    let quest = read_quest_id(state)?;
+    let Some(rewards) = select_rewards(state, quest)? else {
+        return Ok(0);
+    };
     let table = create_table(state);
     let Val::Table(table_ref) = table else {
         return Ok(0);
