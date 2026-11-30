@@ -1433,7 +1433,6 @@ CallCompanion # not-yet
 CameraOrSelectOrMoveStart # intentionally-unsupported: 3D camera/model
 CameraOrSelectOrMoveStop # intentionally-unsupported: 3D camera/model
 CanCancelScene # not-yet
-CanEditGuildEvent # not-yet
 CanGamePadControlCursor # not-yet
 CanInitiateWarGame # not-yet
 CanItemBeSocketedToArtifact # not-yet
