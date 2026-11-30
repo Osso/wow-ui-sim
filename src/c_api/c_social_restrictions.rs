@@ -48,6 +48,13 @@ fn register_consumer_queries(
         is_age_verification_restricted,
     )?;
     table_set_rust_fn_static(state, namespace, "IsChatDisabled", is_chat_disabled)?;
+    register_social_dialog_actions(state, namespace)
+}
+
+fn register_social_dialog_actions(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
     // Retail and Forever SocialRestrictionsDocumentation.lua:11,15,49,105.
     table_set_rust_fn_static(
         state,

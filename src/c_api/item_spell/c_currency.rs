@@ -13,6 +13,9 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 const CURRENCY_INFO_METHODS: &[(&str, rilua::RustFn)] = &[
+    // Retail/Forever CurrencyInfoDocumentation.lua:234-246.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    ("GetCurrencyIDFromLink", get_currency_id_from_link),
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     ("IsCurrencyTransferInProgress", query_transfer_activity),
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -177,19 +180,6 @@ pub(super) fn register_c_currency_info(state: &mut LuaState) -> LuaResult<()> {
             "GetCurrencyLink",
             c_currency_get_currency_link,
         )?;
-        // Retail/Forever CurrencyInfoDocumentation.lua:234-246.
-        if matches!(
-            crate::client_profile::ACTIVE,
-            crate::client_profile::ClientProfile::Retail
-                | crate::client_profile::ClientProfile::WowForever
-        ) {
-            table_set_rust_fn_static(
-                state,
-                table_ref,
-                "GetCurrencyIDFromLink",
-                get_currency_id_from_link,
-            )?;
-        }
     }
     #[cfg(feature = "client-mists")]
     table_set_rust_fn_static(
@@ -1325,11 +1315,7 @@ fn push_currency_display_info_by_id(
     Ok(1)
 }
 
-#[cfg(any(
-    feature = "client-retail",
-    feature = "client-ptr",
-    feature = "client-wowforever"
-))]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn get_currency_id_from_link(state: &mut LuaState) -> LuaResult<u32> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let link = val_to_string(state, value)

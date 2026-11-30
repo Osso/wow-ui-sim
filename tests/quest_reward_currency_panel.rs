@@ -75,6 +75,7 @@ fn original_reward_panel_reads_cached_and_detail_spell_rewards() {
 #[test]
 fn original_reward_panel_reads_supplied_spell_presentation() {
     let env = reward_env();
+    verify_reward_currency_presence(&env);
     env.exec(r#"
         QuestInfoFrame.questLog = true
         assert(not C_QuestInfoSystem.HasQuestRewardSpells(80000))
@@ -92,6 +93,24 @@ fn original_reward_panel_reads_supplied_spell_presentation() {
         env.exec("assert(C_QuestInfoSystem.HasQuestRewardSpells() and not C_QuestInfoSystem.HasQuestRewardSpells(999999))").unwrap();
         assert_eq!(env.eval::<String>("return displayedSpellName()").unwrap(), name);
     }
+}
+
+fn verify_reward_currency_presence(env: &WowLuaEnv) {
+    env.exec("assert(not C_QuestInfoSystem.HasQuestRewardCurrencies(80000))").unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        let entry = sim.quest_log_entries.entries.iter_mut().find(|entry| entry.quest_id == 80000).unwrap();
+        entry.currency_rewards.push(QuestRewardCurrency {
+            currency_id: 1166, name: "Timewarped Badge".into(), texture: "Interface\\Icons\\INV_Misc_Coin_01".into(),
+            total_reward_amount: 5, base_reward_amount: Some(5),
+        });
+    }
+    env.exec(r#"
+        assert(C_QuestInfoSystem.HasQuestRewardCurrencies() and not C_QuestInfoSystem.HasQuestRewardCurrencies(999999))
+        QuestInfo_ShowRewards()
+        assert(QuestInfoRewardsFrame.RewardButtons[1].Count:GetText() == '5')
+    "#).unwrap();
+    env.state().borrow_mut().quest_log_entries.entries.iter_mut().find(|entry| entry.quest_id == 80000).unwrap().currency_rewards.clear();
 }
 
 fn supply_spell_reward(env: &WowLuaEnv, spell: u32, name: &str) {
@@ -126,7 +145,6 @@ fn original_reward_panel_is_empty_without_supplied_rewards() {
 fn supplied_currency_reaches_original_reward_panel_name_count_and_context() {
     let env = reward_env();
     let before = env.state().borrow().lua_error_counts.clone();
-    env.exec("assert(not C_QuestInfoSystem.HasQuestRewardCurrencies(80000))").unwrap();
     {
         let mut sim = env.state().borrow_mut();
         let entry = sim
@@ -157,9 +175,6 @@ fn supplied_currency_reaches_original_reward_panel_name_count_and_context() {
         assert(row.Count:GetText() == '5')
         assert(row.currencyInfo.currencyID == 1166 and row.currencyInfo.totalRewardAmount == 5)
         assert(row.currencyInfo.name == 'Supplied quest tokens', 'projection preserves supplied metadata before original container display override')
-        assert(C_QuestInfoSystem.HasQuestRewardCurrencies(80000))
-        assert(C_QuestInfoSystem.HasQuestRewardCurrencies())
-        assert(not C_QuestInfoSystem.HasQuestRewardCurrencies(999999))
         local modern = C_QuestInfoSystem.GetQuestRewardCurrencies(80000)
         local legacy = C_QuestLog.GetQuestRewardCurrencies(80000)
         assert(#modern == 1 and #legacy == 1 and modern[1].name == legacy[1].name)
