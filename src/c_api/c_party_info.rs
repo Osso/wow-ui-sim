@@ -4,8 +4,7 @@
 //! `IsGUIDInGroup` read the existing party roster model. `LeaveParty` and
 //! `UninviteUnit` mutate the same roster paths as their legacy globals. Static
 //! loot availability remains seeded, while Retail 12.0.5 loot getter/setter
-//! share the legacy model. Unrelated instance abandon defaults stay in
-//! temporary workarounds.
+//! share the legacy model. Instance abandon uses supplied vote observations.
 // C_PartyInfo.IsChallengeModeActive: PartyInfoDocumentation.lua:369.
 
 use crate::c_api::helpers::{ensure_namespace, set_table_array};
@@ -60,6 +59,8 @@ pub(crate) struct InstanceAbandonVoteState {
     is_keystone_owner: bool,
     response: Option<bool>,
     group_responses: Vec<bool>,
+    can_start: bool,
+    start_requested: bool,
 }
 
 /// Supplied party service policy observations, false until the host supplies them.
@@ -231,7 +232,31 @@ fn register_instance_abandon_vote_surface(
     table_ref: GcRef<Table>,
 ) -> LuaResult<()> {
     register_vote_information(state, table_ref)?;
-    register_vote_responses(state, table_ref)
+    register_vote_responses(state, table_ref)?;
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "CanStartInstanceAbandonVote",
+        can_start_vote,
+    )?;
+    table_set_rust_fn_static(state, table_ref, "StartInstanceAbandonVote", start_vote)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn can_start_vote(state: &mut LuaState) -> LuaResult<u32> {
+    let can_start = borrow_state(state)?.instance_abandon_vote.can_start;
+    state.push(Val::Bool(can_start));
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn start_vote(state: &mut LuaState) -> LuaResult<u32> {
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    let vote = &mut sim.instance_abandon_vote;
+    if vote.can_start {
+        vote.start_requested = true;
+    }
+    Ok(0)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -290,8 +315,28 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
             "SetInstanceAbandonVoteState",
             set_instance_abandon_vote_state,
         )?
+        .set_function("SetInstanceAbandonVoteEligibility", set_vote_eligibility)?
+        .set_function("IsInstanceAbandonVoteStartRequested", vote_start_requested)?
         .set_function("SetPartyPolicyFlags", set_party_policy_flags)?
         .set_function("SetCanFormCrossFactionParties", set_can_form_cross_faction)
+}
+
+// INFERRED R88h41: eligibility is a host observation; a start command records
+// an accepted request, not a fabricated synchronous server reply.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn set_vote_eligibility(state: &mut LuaState) -> LuaResult<u32> {
+    let can_start = bool::from_stack(state, 1)?;
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    sim.instance_abandon_vote.can_start = can_start;
+    sim.instance_abandon_vote.start_requested = false;
+    Ok(0)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn vote_start_requested(state: &mut LuaState) -> LuaResult<u32> {
+    let requested = borrow_state(state)?.instance_abandon_vote.start_requested;
+    state.push(Val::Bool(requested));
+    Ok(1)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -391,6 +436,7 @@ fn set_instance_abandon_vote_state(state: &mut LuaState) -> LuaResult<u32> {
         is_keystone_owner,
         response,
         group_responses,
+        ..Default::default()
     };
     Ok(0)
 }
