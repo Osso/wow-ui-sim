@@ -192,14 +192,14 @@ fn pet_journal_ability_list_table_has_level_entries_and_info() {
     ))
     .unwrap();
     #[cfg(feature = "client-retail")]
-    env.exec(
-        r#"
-        local rows = C_PetJournal.GetPetAbilityListTable(39)
-        assert(rows[1].abilityID == 384 and rows[6].abilityID == 278)
-        assert(rows[6].level == 20)
-        local name, icon, kind = C_PetJournal.GetPetAbilityInfo(384)
-        assert(name == 'Metal Fist' and icon == 133832 and kind == 10)
-    "#,
-    )
-    .unwrap();
+    env.exec(RETAIL_ABILITY_DETAILS).unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+const RETAIL_ABILITY_DETAILS: &str = r#"
+    local rows = C_PetJournal.GetPetAbilityListTable(39)
+    assert(rows[1].abilityID == 384 and rows[6].abilityID == 278)
+    assert(rows[6].level == 20)
+    local name, icon, kind = C_PetJournal.GetPetAbilityInfo(384)
+    assert(name == 'Metal Fist' and icon == 133832 and kind == 10)
+"#;
