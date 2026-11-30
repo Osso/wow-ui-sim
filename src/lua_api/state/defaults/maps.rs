@@ -427,6 +427,7 @@ fn forever_map_entry(
             rect_on_parent: None,
             map_group_id: None,
             map_group_relative_height_index: 0,
+            levels: None,
         },
     )
 }
@@ -437,12 +438,17 @@ fn default_map_entry(seed: &DefaultMapSeed) -> (i32, MapData) {
         name: seed.name.into(),
         map_type: seed.map_type,
         parent_map_id: seed.parent_map_id,
-        flags: 0,
+        flags: if cfg!(feature = "client-retail") {
+            crate::ui_maps::get_ui_map(seed.ui_map_id as u32).map_or(0, |info| info.flags as i32)
+        } else {
+            0
+        },
         child_map_ids: seed.child_map_ids.to_vec(),
         child_rects: Vec::new(),
         rect_on_parent: None,
         map_group_id: None,
         map_group_relative_height_index: 0,
+        levels: None,
     };
 
     (map.ui_map_id, map)
