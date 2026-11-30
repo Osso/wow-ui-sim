@@ -54,12 +54,7 @@ fn test_quest_log_set_get_selected() {
 fn test_get_quest_log_quest_text_returns_description() {
     let env = env();
     let (desc, obj): (String, String) = env
-        .eval(
-            r#"
-            C_QuestLog.SetSelectedQuest(80000)
-            return GetQuestLogQuestText()
-        "#,
-        )
+        .eval("C_QuestLog.SetSelectedQuest(80000); return GetQuestLogQuestText()")
         .unwrap();
     assert!(
         desc.contains("Ironforge expedition"),
