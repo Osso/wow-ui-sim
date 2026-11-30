@@ -8,6 +8,8 @@ The default record has no name. Windows 1 (General) and 2 (Combat Log) start sho
 
 The chat-window APIs store names, visibility, docking, and saved dimensions and position in the same Rust state used by the other `SetChatWindow*` verbs. The simulator does not import a chat-cache SavedVariables record.
 
+**INFERRED (native evidence pending):** `C_ChatInfo.GetNumReservedChatWindows()` reads a supplied count of consecutive reserved window indices, initially zero (preserving the prior simulator default). `C_ChatInfo.GetColorForChatType(name)` reads the palette supplied by `ChangeChatColor` and returns a `ColorMixin` or nil for an unsupplied type. The original `Blizzard_ChatFrameBase/Shared/FloatingChatFrame.lua:1-3` and `Shared/ChatFrameUtil.lua:1117-1124` consume these values in both Forever and Retail. Their generated `ChatInfoDocumentation.lua:224-236,275-281` declares the respective return shapes.
+
 ```lua
 A_Admin.SetChatWindowState(1, "General", true, 1)
 A_Admin.SetChatWindowState(2, "Combat Log", true, 2)

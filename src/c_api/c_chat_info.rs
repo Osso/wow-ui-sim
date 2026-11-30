@@ -16,6 +16,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "InChatMessagingLockdown",
         in_chat_messaging_lockdown,
     )?;
+    register_window_queries(state, namespace)?;
     #[cfg(feature = "client-retail")]
     table_set_rust_fn_static(state, namespace, "IsLoggingChat", is_logging_chat)?;
     // Forever 70707 ChatInfoDocumentation.lua:485 declares the same expression arguments.
@@ -57,6 +58,65 @@ pub(crate) fn reject_chat_messaging_lockdown(
 fn in_chat_messaging_lockdown(state: &mut LuaState) -> LuaResult<u32> {
     let restricted = borrow_state(state)?.chat_messaging_lockdown;
     state.push(Val::Bool(restricted));
+    Ok(1)
+}
+
+// Both 70707 and 70783 ChatInfoDocumentation.lua:224,275 declare the queries.
+fn register_window_queries(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetNumReservedChatWindows",
+        reserved_chat_windows,
+    )?;
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    ) {
+        table_set_rust_fn_static(state, namespace, "GetColorForChatType", chat_type_color)?;
+    }
+    Ok(())
+}
+
+// INFERRED: the supplied count reserves the initial contiguous window indices.
+fn reserved_chat_windows(state: &mut LuaState) -> LuaResult<u32> {
+    let count = borrow_state(state)?.chat_reserved_windows;
+    state.push(Val::Num(f64::from(count)));
+    Ok(1)
+}
+
+// INFERRED: ChangeChatColor supplies the per-type palette; absent observations return nil.
+fn chat_type_color(state: &mut LuaState) -> LuaResult<u32> {
+    let value =
+        rilua::table_security::unwrap_secret(state, crate::lua_bridge::stack_val(state, 1))?;
+    let Val::Str(key) = value else {
+        return Err(runtime_error("GetColorForChatType: expected chat type"));
+    };
+    let key = state
+        .gc
+        .string_arena
+        .get(key)
+        .ok_or_else(|| runtime_error("missing chat type"))?
+        .data()
+        .to_uppercase();
+    let color = borrow_state(state)?.chat_type_colors.get(&key).copied();
+    let Some((red, green, blue)) = color else {
+        state.push(Val::Nil);
+        return Ok(1);
+    };
+    let create_color = crate::c_api::global_val(state, "CreateColor");
+    let rgba = [
+        Val::Num(red.into()),
+        Val::Num(green.into()),
+        Val::Num(blue.into()),
+        Val::Num(1.0),
+    ];
+    let color = crate::lua_api::methods::call_function_state(state, create_color, &rgba)?;
+    state.push(color);
     Ok(1)
 }
 

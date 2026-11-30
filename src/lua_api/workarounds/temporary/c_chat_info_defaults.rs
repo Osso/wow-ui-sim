@@ -37,10 +37,6 @@ installChatInfoDefault("AreOutgoingAddonChatMessagesRestricted", function()
     return false
 end)
 
-installChatInfoDefault("GetNumReservedChatWindows", function()
-    return 0
-end)
-
 installChatInfoDefault("GetChannelRulesetForChannelID", function(_channelID)
     return 0
 end)
