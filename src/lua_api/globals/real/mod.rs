@@ -206,14 +206,6 @@ pub(crate) mod quest_giver_requests;
 pub(crate) mod quest_objective_info;
 #[cfg(feature = "client-retail")]
 pub(crate) mod quest_reward_reads;
-#[cfg(any(
-    all(
-        feature = "retail-12-0-5",
-        any(feature = "profile-retail", feature = "client-ptr")
-    ),
-    feature = "client-retail",
-    feature = "client-wowforever"
-))]
 pub(crate) mod quest_spell_target;
 #[cfg(feature = "raid-target-removal")]
 pub(crate) mod raid_targets;
@@ -239,6 +231,14 @@ pub mod specialization_helpers;
 pub mod specialization_legacy;
 #[cfg(feature = "client-retail")]
 pub(crate) mod specialization_system;
+#[cfg(any(
+    all(
+        feature = "retail-12-0-5",
+        any(feature = "profile-retail", feature = "client-ptr")
+    ),
+    feature = "client-retail",
+    feature = "client-wowforever"
+))]
 pub(crate) mod spell_confirmation_prompts;
 pub mod spell_flyout_legacy;
 #[cfg(not(feature = "retail-12-0-0"))]
