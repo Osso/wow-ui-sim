@@ -13,7 +13,7 @@ mod advancement_readings;
 #[cfg(feature = "client-retail")]
 mod anima_display;
 mod catalog_readings;
-#[cfg(all(feature = "client-retail", feature = "retail-12-0-5"))]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 mod chat_decoration;
 mod client_catalog;
 mod collection_illusion;
@@ -45,7 +45,7 @@ mod weekly_reward_status;
 #[derive(Debug, Default)]
 pub(crate) struct Observations {
     activity_catalog: activity_catalog::ActivityCatalog,
-    #[cfg(all(feature = "client-retail", feature = "retail-12-0-5"))]
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     chat_timerunning_players: std::collections::HashSet<String>,
     #[cfg(feature = "client-retail")]
     anima_display: anima_display::AnimaDisplay,
@@ -109,7 +109,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 
 fn register_activity_observations(state: &mut LuaState) -> LuaResult<()> {
     activity_readings::register(state)?;
-    #[cfg(all(feature = "client-retail", feature = "retail-12-0-5"))]
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     chat_decoration::register(state)?;
     #[cfg(feature = "client-retail")]
     anima_display::register(state)?;
@@ -130,7 +130,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = builder.set_function("SetCommentatorReadings", commentator_readings::supply)?;
     let builder = register_more_observations(builder)?;
     let builder = covenant_renown::register_admin(builder)?;
-    #[cfg(all(feature = "client-retail", feature = "retail-12-0-5"))]
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     let builder = chat_decoration::register_admin(builder)?;
     #[cfg(feature = "client-retail")]
     let builder = anima_display::register_admin(builder)?;

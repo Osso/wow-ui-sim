@@ -1,4 +1,4 @@
-//! Retail ChatInfoDocumentation.lua:406–418. INFERRED R88h123.
+//! Retail and Forever ChatInfoDocumentation.lua:406–418. INFERRED R88h123.
 //! Decoration membership is supplied independently of the local active season.
 use super::{FromStack, TableBuilder, borrow_state, borrow_state_mut, register_methods};
 use rilua::vm::state::LuaState;
