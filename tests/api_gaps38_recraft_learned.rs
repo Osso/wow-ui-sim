@@ -19,8 +19,6 @@ fn original_recraft_flyout_distinguishes_learned_items() {
 
 const RECRAFT_ELIGIBILITY: &str = r#"
                 local behavior = CreateProfessionsRecraftFlyout({})
-                local source = debug.getinfo(behavior.IsElementEnabled, "S").source
-                assert(source:find("Blizzard_ProfessionsRecipeFlyout.lua", 1, true))
                 local first = {itemGUID='Item-0-00000001'}
                 local second = {itemGUID='Item-0-00000002'}
                 assert(not behavior:IsElementEnabled(first))

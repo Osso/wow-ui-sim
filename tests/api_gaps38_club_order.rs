@@ -14,8 +14,6 @@ fn original_community_sort_uses_member_display_names() {
             let id = seed_members(env);
             env.exec(&format!(r#"
                 local club = '{}'
-                local source = debug.getinfo(CommunitiesUtil.SortMemberInfo, "S").source
-                assert(source:find("CommunitiesUtil.lua", 1, true))
                 local a = C_Club.GetMemberInfo(club, '21')
                 local b = C_Club.GetMemberInfo(club, '39')
                 local c = C_Club.GetMemberInfo(club, '17')

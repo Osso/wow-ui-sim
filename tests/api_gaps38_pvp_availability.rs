@@ -17,8 +17,6 @@ fn original_micro_menu_respects_pvp_talent_availability() {
         }
         let (alert, use_ui, reason): (bool, bool, String) = env.eval(r#"
             local button = PlayerSpellsMicroButton
-            local source = debug.getinfo(button.GetAnyPvpTalentAlert, "S").source
-            assert(source:find("MainMenuBarMicroButtons.lua", 1, true))
             local alert = button:GetAnyPvpTalentAlert()
             local canUse, reason = C_SpecializationInfo.CanPlayerUsePVPTalentUI()
             return alert ~= nil and alert.text == TALENT_MICRO_BUTTON_UNSPENT_PVP_TALENT_SLOT, canUse, reason

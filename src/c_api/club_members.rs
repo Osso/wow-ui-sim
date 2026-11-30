@@ -110,7 +110,7 @@ pub(super) fn read_club(state: &mut LuaState) -> LuaResult<Option<Club>> {
 }
 
 // INFERRED: compare the supplied Battle.net member display names case-insensitively.
-// The documentation specifies a signed comparison, but not native locale collation.
+// The consumer tests the sign; native locale collation is not established.
 pub(super) fn compare_display_names(state: &mut LuaState) -> LuaResult<u32> {
     let club = read_club(state)?.ok_or_else(|| runtime_error("unknown club"))?;
     let lhs_id = string_arg(state, 2)?;

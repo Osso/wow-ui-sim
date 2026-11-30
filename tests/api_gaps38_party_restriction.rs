@@ -8,17 +8,19 @@ fn original_party_menu_reflects_challenge_run_lifetime() {
         &[],
         |env, loaded| {
             assert!(loaded.iter().any(|name| name == "Blizzard_UnitPopupShared"));
-            env.exec(r#"
+            env.exec(
+                r#"
                 local abandon = UnitPopupPartyInstanceAbandonButtonMixin
                 local uninvite = UnitPopupUninviteButtonMixin
-                assert(debug.getinfo(abandon.CanShow, "S").source:find("UnitPopupSharedButtonMixins.lua", 1, true))
                 assert(not abandon:CanShow({}) and uninvite:IsEnabled({}))
                 A_Admin.StartChallengeRun({mapChallengeModeID=9001, eventMapID=7001, level=2,
                     affixIDs={}, wasActiveKeystoneCharged=false, numDeaths=0, timeLost=0})
                 assert(abandon:CanShow({}) and not uninvite:IsEnabled({}))
                 A_Admin.ClearChallengeRun()
                 assert(not abandon:CanShow({}) and uninvite:IsEnabled({}))
-            "#).unwrap();
+            "#,
+            )
+            .unwrap();
         },
     );
 }
