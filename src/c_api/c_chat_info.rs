@@ -100,8 +100,9 @@ fn chat_type_color(state: &mut LuaState) -> LuaResult<u32> {
         .gc
         .string_arena
         .get(key)
-        .ok_or_else(|| runtime_error("missing chat type"))?
-        .data()
+        .ok_or_else(|| runtime_error("missing chat type"))?;
+    let key = std::str::from_utf8(key.data())
+        .map_err(|_| runtime_error("GetColorForChatType: invalid chat type"))?
         .to_uppercase();
     let color = borrow_state(state)?.chat_type_colors.get(&key).copied();
     let Some((red, green, blue)) = color else {
