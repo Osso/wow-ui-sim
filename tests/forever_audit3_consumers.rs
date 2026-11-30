@@ -19,7 +19,8 @@ fn focus_frame_responds_to_admin_selection_and_clear() {
 #[test]
 fn unanchored_professions_flyout_does_not_draw_its_sibling_anchored_regions() {
     let env = full_panel_env();
-    env.exec("ToggleLegacySystemUI()").unwrap();
+    env.exec("ToggleProfessionsBook(); assert(ProfessionsFrame:IsVisible())")
+        .unwrap();
     let before_close = tooltip_quads_in_flyout_box(&env, 0.0, 0.0);
     env.exec("CloseProfessionsItemFlyout()").unwrap();
     assert_eq!(
@@ -78,6 +79,45 @@ fn full_panel_env() -> wow_ui_sim::lua_api::WowLuaEnv {
     env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
     env
 }
+
+#[test]
+fn bank_divider_uses_authored_atlas_scale_for_supplied_tab_counts() {
+    with_blizzard_addon_startup_shape(&["Blizzard_UIPanels_Game"], &[], |env, _| {
+        env.set_screen_size(1600.0, 1200.0);
+        env.exec(BANK_DIVIDER).unwrap();
+    });
+}
+
+const BANK_DIVIDER: &str = r#"
+    local bank = Enum.BankType.Character
+    A_Admin.SetBankViewableTypes({bank})
+    A_Admin.SetPurchasedBankTabData(bank, {{ID=Enum.BagIndex.CharacterBankTab_1,
+        name='Equipment',icon=134400,depositFlags=0,tabCleanupConfirmation='Clean',tabNameEditBoxHeader='Rename'}})
+    A_Admin.SetBankAccess(bank, '{"maximumTabs":3}')
+    A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.Banker)
+    assert(BankFrame:IsVisible())
+    local divider
+    for _, region in ipairs({BankFrame:GetRegions()}) do
+        if region:IsObjectType('Texture') and region:GetAtlas() == 'bank-divider' then divider = region end
+    end
+    assert(divider and divider:IsVisible(), 'the original bank divider is visible')
+    local atlas = C_Texture.GetAtlasInfo('bank-divider')
+    for _, maximumTabs in ipairs({3, 5}) do
+        A_Admin.SetBankAccess(bank, ('{"maximumTabs":%d}'):format(maximumTabs))
+        BankFrame:RefreshBagButtons()
+        local controls = 0
+        for button in BankFrame.itemButtonBagPool:EnumerateActive() do
+            if button:IsVisible() then controls = controls + 1 end
+        end
+        assert(controls == maximumTabs - 1, 'original bank bag controls reflect the supplied tab count')
+        local x, y, width, height = divider:GetScaledRect()
+        local left, bottom, frameWidth, frameHeight = BankFrame:GetScaledRect()
+        assert(math.abs(width - atlas.width * 0.48) < 1, ('divider width is %s'):format(width))
+        assert(math.abs(height - atlas.height * 0.48) < 1)
+        assert(x >= left and x + width <= left + frameWidth)
+        assert(y >= bottom and y + height <= bottom + frameHeight)
+    end
+"#;
 
 const FOCUS_SELECTION: &str = r#"
     local label = FocusFrame.TargetFrameContent.TargetFrameContentMain.Name
