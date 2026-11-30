@@ -39,3 +39,45 @@ fn original_auction_search_delivers_matching_browse_rows() {
         "#)).unwrap();
     }
 }
+
+fn open_premade_category(env: &WowLuaEnv, category: i32) {
+    env.exec(&format!(r#"
+        PVEFrame_ShowFrame('GroupFinderFrame', 'LFGListPVEStub')
+        local selection = LFGListFrame.CategorySelection
+        LFGListFrame_SetActivePanel(LFGListFrame, selection)
+        for _, button in ipairs(selection.CategoryButtons) do
+            if button:IsVisible() and button.categoryID == {category} then
+                button:Click()
+                selection.FindGroupButton:Click()
+                break
+            end
+        end
+        local panel = LFGListFrame.SearchPanel
+        assert(panel:IsVisible() and panel.categoryID == {category})
+    "#)).unwrap();
+    env.process_timers().unwrap();
+}
+
+#[test]
+fn original_premade_search_restricts_results_to_selected_category() {
+    let env = game_env();
+    let not_recommended: u32 = env.eval("return Enum.LFGListFilter.NotRecommended").unwrap();
+    env.state().borrow_mut().lfg_activities.iter_mut()
+        .find(|activity| activity.activity_id == 1190).unwrap().filters = not_recommended;
+    env.exec("A_Admin.AddPremadeListing('Not recommended', '', 1190, 2, 5)").unwrap();
+    for (category, first_id, second_id) in [(2, 1, 2), (3, 3, 4)] {
+        open_premade_category(&env, category);
+        env.exec(&format!(r#"
+            local panel = LFGListFrame.SearchPanel
+            assert(panel.totalResults == 2 and #panel.results == 2, panel.totalResults)
+            local seen = {{}}
+            for _, id in ipairs(panel.results) do
+                local row = C_LFGList.GetSearchResultInfo(id)
+                local activity = C_LFGList.GetActivityInfoTable(row.activityIDs[1])
+                assert(activity.categoryID == {category})
+                seen[id] = true
+            end
+            assert(seen[{first_id}] and seen[{second_id}])
+        "#)).unwrap();
+    }
+}
