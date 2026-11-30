@@ -457,3 +457,24 @@ fn blizzard_group_finder_publishes_lfg_list_authenticator_messaging_mixin(env: &
     );
 }
 }
+
+#[test]
+fn original_lfd_cooldown_tracks_supplied_deserter_deadline() {
+    let env = load_full_game_ui();
+    env.exec(r#"
+        assert(C_AddOns.IsAddOnLoaded("Blizzard_GroupFinder"))
+        local frame = LFDQueueFrameCooldownFrame
+        assert(frame:IsEventRegistered("LFG_COOLDOWNS_UPDATED"))
+        for _, seconds in ipairs({90, 300}) do
+            local expiration = GetTime() + seconds
+            A_Admin.SetLFGDeserterExpiration(expiration)
+            assert(frame:GetParent() == LFDQueueFrame)
+            assert(frame.myExpirationTime == expiration)
+            assert(frame.description:GetText() == LFG_DESERTER_YOU)
+            assert(frame.time:IsShown())
+        end
+        A_Admin.SetLFGDeserterExpiration(nil)
+        assert(frame:GetParent() == LFDQueueFrameRandom)
+        assert(frame.description:GetText() ~= LFG_DESERTER_YOU)
+    "#).unwrap();
+}

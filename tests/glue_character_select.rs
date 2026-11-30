@@ -4043,3 +4043,24 @@ mod storeglue_r88w_guid {
         }
     }
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_character_undelete_button_tracks_supplied_status() {
+    let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+    env.exec(r#"
+        assert(C_AddOns.IsAddOnLoaded("Blizzard_GlueXML"))
+        assert(CharacterSelect:IsEventRegistered("CHARACTER_UNDELETE_STATUS_CHANGED"))
+        local button = CharSelectUndeleteCharacterButton
+        A_Admin.SetCharacterUndeleteStatus(true, false, 900, 0)
+        assert(button:IsEnabled())
+        assert(CHARACTER_UNDELETE_COOLDOWN == 900)
+        assert(CHARACTER_UNDELETE_COOLDOWN_REMAINING == 0)
+        A_Admin.SetCharacterUndeleteStatus(true, true, 1800, 450)
+        assert(not button:IsEnabled())
+        assert(CHARACTER_UNDELETE_COOLDOWN == 1800)
+        assert(CHARACTER_UNDELETE_COOLDOWN_REMAINING == 450)
+        A_Admin.SetCharacterUndeleteStatus(true, false, 600, 0)
+        assert(button:IsEnabled())
+    "#).unwrap();
+}
