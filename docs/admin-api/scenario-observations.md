@@ -83,6 +83,7 @@ Retail and Forever: supply a positive, finite view radius in world yards. The or
 |---|---|---|
 | `rotationIgnored` | boolean | `C_Minimap.IsRotateMinimapIgnored` |
 | `trackingBattlePets` | boolean | `C_Minimap.IsTrackingBattlePets` |
+| `canTrackBattlePets` | boolean | `C_Minimap.CanTrackBattlePets` (INFERRED supplied capability, independent of the active tracking toggle; false when unsupplied) |
 | `questPoiWorldEffectCount` | nonnegative integer count | `C_Minimap.GetNumQuestPOIWorldEffects` |
 
 Example: `A_Admin.SetMinimapPresentationState('{"rotationIgnored":true,"trackingBattlePets":false,"questPoiWorldEffectCount":9}')`.

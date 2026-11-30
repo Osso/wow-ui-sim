@@ -4,6 +4,7 @@ Retail and Forever use the actual source catalog with explicit host-supplied acc
 
 ## What it must do
 
+- [ ] `C_Transmog.GetItemIDForSource(sourceID)` resolves the item ID from the existing source record, or nil when no item identity is available (INFERRED R88h117; both TransmogDocumentation.lua:56–67).
 - [ ] `GetCategoryForItem(sourceID)` returns the corresponding source category, or no values for an unknown source.
 - [ ] `PlayerCanCollectSource` and `AccountCanCollectSource` distinguish known source data from the independently supplied eligibility policy.
 - [ ] `GetAppearanceInfoBySource` returns the documented record for a known source with supplied restrictions. Appearance identity, collection state and source count come from the existing catalog. Without supplied restrictions, return no values.
@@ -21,6 +22,8 @@ Retail and Forever use the actual source catalog with explicit host-supplied acc
 ## Tests asserting this spec
 
 - `tests/api_gaps_33_collections.rs::original_preferred_source_uses_collection_policy` — original `CollectionWardrobeUtil.GetPreferredSourceID` in `Blizzard_FrameXMLUtil/CollectionsUtil.lua:399–440`.
+
+- `tests/api_gaps_40_consumers.rs::renown_reward_resolves_item_from_transmog_source` — original renown reward utility projects two source records into distinct item names.
 
 ## Known gaps (current cycle)
 

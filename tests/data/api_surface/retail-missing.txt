@@ -881,7 +881,6 @@ C_Map.GetUserWaypointHyperlink # not-yet
 C_Map.IsCityMap # not-yet
 C_Map.MapHasArt # not-yet: temporary Lua workaround
 C_MerchantFrame.SellAllJunkItems # not-yet
-C_Minimap.CanTrackBattlePets # not-yet
 C_Minimap.ClearMinimapInsetInfo # not-yet
 C_Minimap.GetPOITextureCoords # not-yet
 C_Minimap.GetUiMapID # not-yet
@@ -1326,7 +1325,6 @@ C_Traits.TryPurchaseToNode # not-yet
 C_Traits.TryRefundToNode # not-yet
 C_Transmog.CanHaveSecondaryAppearanceForSlotID # not-yet
 C_Transmog.ExtractTransmogIDList # not-yet
-C_Transmog.GetItemIDForSource # not-yet
 C_TransmogCollection.GetAppearanceCameraIDBySource # intentionally-unsupported: 3D camera/model
 C_TransmogCollection.GetAppearanceSourceDrops # not-yet
 C_TransmogCollection.GetArtifactAppearanceStrings # not-yet
@@ -1534,7 +1532,6 @@ GetBattlefieldMapIconScale # not-yet
 GetBattlefieldPortExpiration # not-yet
 GetBattlefieldTeamInfo # not-yet
 GetBattlefieldTimeWaited # not-yet
-GetBattlefieldWinner # not-yet
 GetBattlegroundPoints # not-yet
 GetBestFlexRaidChoice # not-yet
 GetButtonMetatable # not-yet: temporary Lua workaround
@@ -1545,7 +1542,6 @@ GetCurrentGraphicsSetting # not-yet
 GetCurrentKeyBoardFocus # not-yet
 GetCurrentLevelFeatures # not-yet
 GetCurrentScaledResolution # not-yet
-GetCursorDelta # not-yet
 GetDailyQuestsCompleted # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetDemotionRank # not-yet

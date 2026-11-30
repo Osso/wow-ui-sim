@@ -29,6 +29,15 @@ fn get_cursor_position(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
+// INFERRED R88h117: InputDocumentation.lua:10 (Retail), :20 (Forever).
+// Consume accumulated pointer movement so subsequent updates cannot reuse it.
+fn get_cursor_delta(state: &mut LuaState) -> LuaResult<u32> {
+    let (dx, dy) = std::mem::take(&mut borrow_state_mut(state)?.mouse_delta);
+    state.push(Val::Num(f64::from(dx)));
+    state.push(Val::Num(f64::from(dy)));
+    Ok(2)
+}
+
 // Best guess for Forever (R88h55): the original reticle divides this Y by
 // effective scale, so return the base-canvas aim position, not pointer pixels.
 #[cfg(feature = "client-wowforever")]
@@ -145,6 +154,13 @@ pub(crate) fn update_screen_registration(env: &WowLuaEnv, is_glue: bool) -> crat
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetCursorPosition", get_cursor_position)?;
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        LuaApiMut::register_function(lua, "GetCursorDelta", get_cursor_delta)?;
+    }
     #[cfg(feature = "client-wowforever")]
     LuaApiMut::register_function(lua, "GetCursorCenterPosition", get_cursor_center_position)?;
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
