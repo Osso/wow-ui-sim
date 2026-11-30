@@ -72,19 +72,19 @@ fn count_listener_for(event_name: &str) -> String {
 
 const BROWSE_QUERY: &str = r#"
         {listener}
-        C_AuctionHouse.SendBrowseQuery({{
+        C_AuctionHouse.SendBrowseQuery({
             searchString = "aqirite",
-            sorts = {{
-                {{ sortOrder = 4, reverseSort = false }},
-                {{ sortOrder = 1, reverseSort = true }},
-            }},
+            sorts = {
+                { sortOrder = 4, reverseSort = false },
+                { sortOrder = 1, reverseSort = true },
+            },
             minLevel = 60,
             maxLevel = 80,
-            filters = {{ 1, 7 }},
-            itemClassFilters = {{
-                {{ classID = 7, subClassID = 12 }},
-            }},
-        }})
+            filters = { 1, 7 },
+            itemClassFilters = {
+                { classID = 7, subClassID = 12 },
+            },
+        })
         BrowseEventCount = function() return count end
         return count
         "#;
@@ -93,8 +93,7 @@ const BROWSE_QUERY: &str = r#"
 fn send_browse_query_stores_query_and_fires_browse_results_updated() {
     let env = env();
     let listener = count_listener_for("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED");
-    let script = BROWSE_QUERY.replace("{listener}", &listener)
-        .replace("{{", "{").replace("}}", "}");
+    let script = BROWSE_QUERY.replace("{listener}", &listener);
     let fire_count: i32 = env.eval(&script).unwrap();
     assert_eq!(fire_count, 0);
     env.process_timers().unwrap();
