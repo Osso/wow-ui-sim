@@ -78,11 +78,6 @@ if GetGraphicsAPIs == nil then
   end
 end
 
-if RequestTimePlayed == nil then
-  function RequestTimePlayed()
-  end
-end
-
 if GetReleaseTimeRemaining == nil then
   function GetReleaseTimeRemaining()
     return 0
@@ -221,6 +216,14 @@ pub(crate) fn apply_bootstrap(_lua: &mut rilua::Lua) -> crate::Result<()> {
         _lua.exec(CLIENT_IDENTITY_ACCOUNT_DEFAULTS_LUA)?;
         _lua.exec(LEGACY_OBSERVATION_DEFAULTS_LUA)?;
     }
+    #[cfg(not(feature = "client-retail"))]
+    _lua.exec(
+        r#"
+if RequestTimePlayed == nil then
+  function RequestTimePlayed() end
+end
+"#,
+    )?;
     _lua.exec(CLIENT_INFO_DEFAULTS_LUA)?;
     Ok(())
 }

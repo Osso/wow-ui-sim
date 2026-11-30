@@ -35,6 +35,8 @@ pub(crate) struct GlobalObservations {
     account_secured: Option<bool>,
     play_time_status: PlayTimeStatus,
     billing_time_rested: u32,
+    #[cfg(feature = "client-retail")]
+    played_seconds: Option<(u32, u32)>,
     special_splash_screen: bool,
     splash_frame_allowed: bool,
     cpu_bound: Option<bool>,
@@ -54,7 +56,10 @@ pub(crate) struct GlobalObservations {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder.set_function("SetGlobalObservations", supply)
+    let builder = builder.set_function("SetGlobalObservations", supply)?;
+    #[cfg(feature = "client-retail")]
+    let builder = builder.set_function("SetTimePlayed", set_time_played)?;
+    Ok(builder)
 }
 
 fn supply(state: &mut LuaState) -> LuaResult<u32> {
@@ -68,6 +73,9 @@ fn supply(state: &mut LuaState) -> LuaResult<u32> {
 const QUERIES: &[(&str, RustFn)] = &[
     // Retail PlayerScriptDocumentation.lua:46; Forever PlayerScriptDocumentation.lua:46.
     ("CanDualWield", dual_wield_allowed),
+    // Retail PlayerScriptDocumentation.lua:1398, SystemDocumentation.lua:178.
+    #[cfg(feature = "client-retail")]
+    ("RequestTimePlayed", request_time_played),
     // Retail PlayerScriptDocumentation.lua:979; Forever PlayerScriptDocumentation.lua:1186.
     ("HasDualWieldPenalty", dual_wield_penalty),
     // Retail PlayerScriptDocumentation.lua:997; Forever PlayerScriptDocumentation.lua:1204.
@@ -567,4 +575,32 @@ fn player_difficulty_permission_preserves_independent_flags() {
         A_Admin.SetGlobalObservations('{}')
         assert(select('#', CanChangePlayerDifficulty()) == 0)
     "#).unwrap();
+}
+
+// INFERRED R88h123: the offline host completes a supplied request synchronously.
+// No response is manufactured before the host supplies played-time observations.
+#[cfg(feature = "client-retail")]
+fn request_time_played(state: &mut LuaState) -> LuaResult<u32> {
+    let played = borrow_state(state)?.global_observations.played_seconds;
+    if let Some((total, level)) = played {
+        super::super::state_backed_queries::dispatch_event_now(
+            state,
+            "TIME_PLAYED_MSG",
+            &[Val::Num(total.into()), Val::Num(level.into())],
+        )?;
+    }
+    Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+fn set_time_played(state: &mut LuaState) -> LuaResult<u32> {
+    let total = u32::from_stack(state, 1)?;
+    let level = u32::from_stack(state, 2)?;
+    if level > total {
+        return Err(runtime_error(
+            "SetTimePlayed: level time exceeds total time",
+        ));
+    }
+    borrow_state_mut(state)?.global_observations.played_seconds = Some((total, level));
+    Ok(0)
 }

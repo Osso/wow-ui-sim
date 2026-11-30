@@ -1844,7 +1844,6 @@ ReportSuggestion # not-yet
 RequestBattlefieldScoreData # not-yet
 RequestBottomLeftActionBar # not-yet
 RequestGuildRewards # not-yet: temporary Lua workaround
-RequestTimePlayed # not-yet: temporary Lua workaround
 RequeueSkirmish # not-yet
 ResetChatColors # not-yet
 ResetChatWindows # not-yet

@@ -698,7 +698,7 @@ fn startup_client_time_camera_and_channel_globals_are_callable() {
     );
     assert!(
         request_time_ok,
-        "RequestTimePlayed should be a callable no-op"
+        "RequestTimePlayed should be callable without a supplied time observation"
     );
     assert!(
         camera_verbs_ok,
