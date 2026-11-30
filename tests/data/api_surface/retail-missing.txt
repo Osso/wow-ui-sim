@@ -1536,7 +1536,6 @@ GetArchaeologyRaceInfoByID # not-yet
 GetAreaText # not-yet
 GetAvailableLevel # not-yet
 GetAvailableLocales # not-yet
-GetBackgroundLoadingStatus # not-yet: temporary Lua workaround
 GetBattlefieldArenaFaction # not-yet
 GetBattlefieldEstimatedWaitTime # not-yet
 GetBattlefieldInstanceExpiration # not-yet
@@ -1569,7 +1568,6 @@ GetExpansionForLevel # not-yet
 GetFailedPVPTalentIDs # not-yet
 GetFailedTalentIDs # not-yet
 GetFileIDFromPath # not-yet
-GetFileStreamingStatus # not-yet: temporary Lua workaround
 GetFlexRaidDungeonInfo # not-yet
 GetFlyoutID # not-yet
 GetFollowerTypeIDFromSpell # not-yet

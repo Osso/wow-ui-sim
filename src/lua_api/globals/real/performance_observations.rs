@@ -10,6 +10,19 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     // Both pins: PerformanceDocumentation.lua:50, StreamingDocumentation.lua:28,
     // MovieDocumentation.lua:20.
     table_set_rust_fn_static(state, state.global, "GetFrameCPUUsage", frame_usage)?;
+    // Both pins: StreamingDocumentation.lua:19,37.
+    table_set_rust_fn_static(
+        state,
+        state.global,
+        "GetFileStreamingStatus",
+        file_streaming_status,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        state.global,
+        "GetBackgroundLoadingStatus",
+        background_loading_status,
+    )?;
     table_set_rust_fn_static(
         state,
         state.global,
@@ -67,6 +80,22 @@ fn set_frame_usage(state: &mut LuaState) -> LuaResult<u32> {
         .frame_usage
         .insert(key, (time, count));
     Ok(0)
+}
+
+fn file_streaming_status(state: &mut LuaState) -> LuaResult<u32> {
+    let status = borrow_state(state)?
+        .performance_inputs
+        .file_streaming_status;
+    state.push(Val::Num(f64::from(status)));
+    Ok(1)
+}
+
+fn background_loading_status(state: &mut LuaState) -> LuaResult<u32> {
+    let status = borrow_state(state)?
+        .performance_inputs
+        .background_loading_status;
+    state.push(Val::Num(f64::from(status)));
+    Ok(1)
 }
 
 fn downloaded_percentage(state: &mut LuaState) -> LuaResult<u32> {

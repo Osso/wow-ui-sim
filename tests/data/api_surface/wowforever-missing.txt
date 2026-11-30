@@ -1179,7 +1179,6 @@ EquipPendingItem # not-yet
 GetAreaText # not-yet
 GetAvailableBandwidth # not-yet: temporary Lua workaround
 GetAvailableLocales # not-yet
-GetBackgroundLoadingStatus # not-yet: temporary Lua workaround
 GetCurrentEventID # not-yet
 GetCursorDelta # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
@@ -1189,7 +1188,6 @@ GetEvictionTimeRemaining # not-yet
 GetExpansionDisplayInfo # not-yet: temporary Lua workaround
 GetExpansionForLevel # not-yet
 GetFileIDFromPath # not-yet
-GetFileStreamingStatus # not-yet: temporary Lua workaround
 GetGameMessageInfo # not-yet
 GetGlancingBlowChance # not-yet
 GetGlancingBlowPenalty # not-yet

@@ -20,7 +20,7 @@ pub(crate) const CLASSIC_EXPANSION_LEVEL: f64 = match crate::client_profile::ACT
 };
 
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-const ACCOUNT_PLAYTIME_DEFAULTS_LUA: &str = r#"
+const LEGACY_OBSERVATION_DEFAULTS_LUA: &str = r#"
 if IsAccountSecured == nil then
   function IsAccountSecured()
     return true
@@ -41,6 +41,18 @@ end
 
 if GetBillingTimeRested == nil then
   function GetBillingTimeRested()
+    return 0
+  end
+end
+
+if GetFileStreamingStatus == nil then
+  function GetFileStreamingStatus()
+    return 0
+  end
+end
+
+if GetBackgroundLoadingStatus == nil then
+  function GetBackgroundLoadingStatus()
     return 0
   end
 end
@@ -90,18 +102,6 @@ if GetExpansionDisplayInfo == nil then
       glueMusicSoundKit = nil,
       glueCreditsSoundKit = nil,
     }
-  end
-end
-
-if GetFileStreamingStatus == nil then
-  function GetFileStreamingStatus()
-    return 0
-  end
-end
-
-if GetBackgroundLoadingStatus == nil then
-  function GetBackgroundLoadingStatus()
-    return 0
   end
 end
 
@@ -219,7 +219,7 @@ pub(crate) fn apply_bootstrap(_lua: &mut rilua::Lua) -> crate::Result<()> {
             );
         _lua.exec(&code)?;
         _lua.exec(CLIENT_IDENTITY_ACCOUNT_DEFAULTS_LUA)?;
-        _lua.exec(ACCOUNT_PLAYTIME_DEFAULTS_LUA)?;
+        _lua.exec(LEGACY_OBSERVATION_DEFAULTS_LUA)?;
     }
     _lua.exec(CLIENT_INFO_DEFAULTS_LUA)?;
     Ok(())

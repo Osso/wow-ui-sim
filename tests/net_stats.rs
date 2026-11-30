@@ -54,6 +54,31 @@ fn selected_performance_bar_aggregates_supplied_movie_downloads() {
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn assert_streaming_microbutton_atlas(env: &WowLuaEnv, file: u32, background: u32, atlas: &str) {
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.performance_inputs.file_streaming_status = file;
+        sim.performance_inputs.background_loading_status = background;
+    }
+    let actual: String = env.eval(r#"
+        MainMenuMicroButton.updateInterval = 0
+        MainMenuMicroButton:OnUpdate(0)
+        return MainMenuMicroButton:GetNormalTexture():GetAtlas()
+    "#).expect("selected main-menu button must project streaming status");
+    assert_eq!(actual, atlas);
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn selected_main_menu_button_projects_file_and_background_streaming() {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_MicroMenu"]);
+    assert_streaming_microbutton_atlas(&env, 0, 0, "UI-HUD-MicroMenu-GameMenu-Up");
+    assert_streaming_microbutton_atlas(&env, 2, 0, "UI-HUD-MicroMenu-StreamDLYellow-Up");
+    assert_streaming_microbutton_atlas(&env, 0, 1, "UI-HUD-MicroMenu-StreamDLGreen-Up");
+    assert_streaming_microbutton_atlas(&env, 3, 1, "UI-HUD-MicroMenu-StreamDLRed-Up");
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn performance_observations_distinguish_frame_scope_and_download_state() {
     let env = WowLuaEnv::new().unwrap();
