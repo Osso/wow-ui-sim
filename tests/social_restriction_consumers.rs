@@ -532,3 +532,46 @@ fn original_chat_config_guild_discord_label_survives_reception_changes() {
         end
     "#).unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_played_command_displays_supplied_played_seconds() {
+    let env = load_full_game_ui();
+    env.exec(r#"
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_ChatFrameBase'))
+        local frame = DEFAULT_CHAT_FRAME
+        local function check(total, level, totalText, levelText)
+            frame:Clear()
+            A_Admin.SetTimePlayed(total, level)
+            SlashCmdList.PLAYED("")
+            assert(frame:GetNumMessages() == 2, "played response must display two lines")
+            assert(frame:GetMessageInfo(1) == format(TIME_PLAYED_TOTAL, totalText))
+            assert(frame:GetMessageInfo(2) == format(TIME_PLAYED_LEVEL, levelText))
+        end
+        check(90062, 62, format(TIME_DAYHOURMINUTESECOND, 1, 1, 1, 2),
+            format(TIME_DAYHOURMINUTESECOND, 0, 0, 1, 2))
+        check(7265, 125, format(TIME_DAYHOURMINUTESECOND, 0, 2, 1, 5),
+            format(TIME_DAYHOURMINUTESECOND, 0, 0, 2, 5))
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_chat_sender_decoration_reads_supplied_timerunning_membership() {
+    let env = load_full_game_ui();
+    env.exec(r#"
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_ChatFrameBase'))
+        local guid = 'Player-1-00000001'
+        local other = 'Player-1-00000002'
+        local function decorated(id)
+            return ChatFrameUtil.GetDecoratedSenderName('CHAT_MSG_SAY',
+                'hello', 'Timerunner', '', '', '', '', 0, 0, '', 0, 1, id)
+        end
+        local plain = decorated(guid)
+        A_Admin.SetChatTimerunningPlayer(guid, true)
+        assert(decorated(guid):find('timerunning-glues-icon', 1, true))
+        assert(decorated(other) == plain)
+        A_Admin.SetChatTimerunningPlayer(guid, false)
+        assert(decorated(guid) == plain)
+    "#).unwrap();
+}
