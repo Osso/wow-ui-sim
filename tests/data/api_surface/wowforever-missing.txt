@@ -1213,7 +1213,6 @@ IsEuropeanNumbers # not-yet
 IsInsane # not-yet
 IsItemPreferredArmorType # not-yet
 IsJailersTowerLayerTimeLocked # not-yet
-IsLegacyDifficulty # not-yet
 IsLinuxClient # not-yet
 IsMovieLocal # not-yet
 IsMoviePlayable # not-yet

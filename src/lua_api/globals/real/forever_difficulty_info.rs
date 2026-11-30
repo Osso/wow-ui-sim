@@ -25,10 +25,12 @@ pub(crate) struct DifficultyInfoObservation {
     min_players: Option<u32>,
     max_players: Option<u32>,
     is_user_selectable: bool,
+    is_legacy: Option<bool>,
 }
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(lua, "GetDifficultyInfo", difficulty_info)
+    LuaApiMut::register_function(lua, "GetDifficultyInfo", difficulty_info)?;
+    LuaApiMut::register_function(lua, "IsLegacyDifficulty", is_legacy_difficulty)
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -112,4 +114,20 @@ fn push_difficulty_info(state: &mut LuaState, row: &DifficultyInfoObservation) {
     ] {
         state.push(value);
     }
+}
+
+// INFERRED: InstanceDocumentation.lua:180 supplies a nilable legacy flag.
+fn is_legacy_difficulty(state: &mut LuaState) -> LuaResult<u32> {
+    let input = f64::from_stack(state, 1)?;
+    let id = input as u32;
+    let legacy = if input == f64::from(id) {
+        borrow_state(state)?
+            .forever_difficulty_info
+            .get(&id)
+            .and_then(|row| row.is_legacy)
+    } else {
+        None
+    };
+    state.push(legacy.map_or(Val::Nil, Val::Bool));
+    Ok(1)
 }
