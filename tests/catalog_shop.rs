@@ -391,6 +391,43 @@ fn original_catalog_shop_uses_supplied_navigation_and_empty_search() {
 
 #[cfg(feature = "client-retail")]
 #[test]
+fn shipped_bundle_details_display_children() {
+    let env = load_full_game_ui();
+    env.state().borrow_mut().populate_shipped_scenario();
+    env.exec(SHIPPED_BUNDLE_DETAILS).unwrap();
+    {
+        let mut state = env.state().borrow_mut();
+        let catalog = &mut state.catalog_shop_products;
+        catalog.bundle_children.get_mut(&2003).unwrap().retain(|child| child.display_order == 1.0);
+        let product = catalog.products.get_mut(&2003).unwrap();
+        product.bundle_children_size = 1.0;
+        product.num_bundle_detail_cards = 1.0;
+    }
+    env.exec("CheckShippedBundleDetails(1, 'Brown Horse', nil)").unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const SHIPPED_BUNDLE_DETAILS: &str = r#"
+    C_AddOns.LoadAddOn('Blizzard_CatalogShop')
+    CatalogShopFrame:Show()
+    function CheckShippedBundleDetails(count, first, second)
+        local product = CatalogShopUtil.GetProductInfo(2003)
+        local kind = string.format(CATALOG_SHOP_TYPE_BUNDLE, count)
+        assert(CatalogShopUtil.GetTypeText(product) == kind)
+        local details = CatalogShopFrame.ProductDetailsContainerFrame
+        details:Show()
+        details:UpdateProductInfo(product)
+        local provider = details.DetailsProductContainerFrame.ProductsScrollBoxContainer.ScrollBox:GetDataProvider()
+        assert(provider:GetSize() == count, tostring(provider:GetSize()))
+        local names = {}
+        provider:ForEach(function(row) names[#names + 1] = row.name end)
+        assert(names[1] == first and names[2] == second)
+    end
+    CheckShippedBundleDetails(2, 'Brown Horse', 'Swift Palomino')
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
 fn catalog_shop_details_apply_price_and_notice_state() {
     let env = load_full_game_ui();
     env.state().borrow_mut().populate_shipped_scenario();
