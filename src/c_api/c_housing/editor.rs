@@ -194,7 +194,7 @@ fn leave(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
-    builder
+    super::layout::register_admin(builder)?
         .set_function("SetHouseEditorStatus", admin_set_status)?
         .set_function(
             "SetHouseEditorModeAvailability",
