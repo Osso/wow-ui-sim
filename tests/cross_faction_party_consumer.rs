@@ -84,7 +84,8 @@ fn shipped_midnight_raid_finder_uses_level_90_entries() {
         &[],
         |env, _loaded| {
             env.state().borrow_mut().populate_shipped_scenario();
-            env.exec(r#"
+            env.exec(
+                r#"
                 A_Admin.SetPlayerLevel(89)
                 PVEFrame_ShowFrame('GroupFinderFrame', 'RaidFinderFrame')
                 RaidFinderFrame_UpdateAvailability()
@@ -98,7 +99,9 @@ fn shipped_midnight_raid_finder_uses_level_90_entries() {
                 assert(selection:GetText() == "The Unbinding of Kith'ix")
                 RaidFinderQueueFrame_SetRaid(3316)
                 assert(selection:GetText() == 'The Soulcoilers')
-            "#).unwrap();
+            "#,
+            )
+            .unwrap();
         },
     );
 }
@@ -106,7 +109,9 @@ fn shipped_midnight_raid_finder_uses_level_90_entries() {
 #[test]
 fn retail_raid_finder_body_follows_selected_wing() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
-        &["Blizzard_GroupFinder"], &[], |env, _| {
+        &["Blizzard_GroupFinder"],
+        &[],
+        |env, _| {
             env.state().borrow_mut().populate_shipped_scenario();
             env.exec(r#"
                 A_Admin.SetPlayerLevel(90)
@@ -127,13 +132,24 @@ fn retail_raid_finder_body_follows_selected_wing() {
 #[test]
 fn retail_dungeon_finder_money_reward_preserves_fitting_denominations() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
-        &["Blizzard_GroupFinder"], &[], |env, _| {
+        &["Blizzard_GroupFinder"],
+        &[],
+        |env, _| {
             env.state().borrow_mut().populate_shipped_scenario();
-            let fonts = std::rc::Rc::new(std::cell::RefCell::new(wow_ui_sim::render::WowFontSystem::new()));
+            let fonts = std::rc::Rc::new(std::cell::RefCell::new(
+                wow_ui_sim::render::WowFontSystem::new(),
+            ));
             env.set_font_system(fonts.clone());
-            for (amount, expected) in [(123400, 123400), (432100, 432100), (123456789, 123456700)] {
+            for (amount, expected) in [
+                (123400, 123400),
+                (432100, 432100),
+                (123456789, 123456700),
+                (42, 42),
+                (5300, 5300),
+            ] {
                 env.state().borrow_mut().lfg_tooltip_reward_groups[0].money_amount = amount;
-                env.exec(&format!(r#"
+                env.exec(&format!(
+                    r#"
                     PVEFrame_ShowFrame('GroupFinderFrame', 'LFDParentFrame')
                     LFDQueueFrame_SetType(2748)
                     local body = LFDQueueFrameRandomScrollFrameChildFrame
@@ -143,16 +159,22 @@ fn retail_dungeon_finder_money_reward_preserves_fitting_denominations() {
                     assert(name:GetHeight() == 4)
                     assert(name:GetText() == GetMoneyString({expected}), name:GetText())
                     assert(not name:IsTruncated())
-                "#)).unwrap();
-                assert_money_reward_glyph_height(env, &mut fonts.borrow_mut());
+                "#
+                ))
+                .unwrap();
+                assert_money_reward_geometry(env, &mut fonts.borrow_mut(), expected);
             }
         },
     );
 }
 
 #[cfg(feature = "gui")]
-fn assert_money_reward_glyph_height(env: &wow_ui_sim::lua_api::WowLuaEnv, fonts: &mut wow_ui_sim::render::WowFontSystem) {
-    use wow_ui_sim::iced_app::{build_quad_batch_for_registry, RegistryQuadBatchParams};
+fn assert_money_reward_geometry(
+    env: &wow_ui_sim::lua_api::WowLuaEnv,
+    fonts: &mut wow_ui_sim::render::WowFontSystem,
+    amount: i32,
+) {
+    use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
     use wow_ui_sim::render::{GlyphAtlas, shader::GLYPH_ATLAS_TEX_INDEX};
     let mut atlas = GlyphAtlas::new();
     let buckets = {
@@ -162,10 +184,42 @@ fn assert_money_reward_glyph_height(env: &wow_ui_sim::lua_api::WowLuaEnv, fonts:
         sim.strata_buckets.as_ref().unwrap().clone()
     };
     let sim = env.state().borrow();
-    let batch = build_quad_batch_for_registry(RegistryQuadBatchParams::new(&sim.widgets, (sim.screen_width, sim.screen_height), &buckets)
+    let batch = build_quad_batch_for_registry(
+        RegistryQuadBatchParams::new(
+            &sim.widgets,
+            (sim.screen_width, sim.screen_height),
+            &buckets,
+        )
         .root_name(Some("LFDQueueFrameRandomScrollFrameChildFrameMoneyReward"))
-        .text_ctx(Some((fonts, &mut atlas))));
-    let extent = batch.vertices.iter().filter(|v| v.tex_index == GLYPH_ATLAS_TEX_INDEX)
-        .map(|v| v.position[1]).fold((f32::INFINITY, f32::NEG_INFINITY), |(lo, hi), y| (lo.min(y), hi.max(y)));
-    assert!(extent.1 - extent.0 > 4.0, "money glyphs clipped to the XML height: {extent:?}");
+        .text_ctx(Some((fonts, &mut atlas))),
+    );
+    let extent = batch
+        .vertices
+        .iter()
+        .filter(|v| v.tex_index == GLYPH_ATLAS_TEX_INDEX)
+        .map(|v| v.position[1])
+        .fold((f32::INFINITY, f32::NEG_INFINITY), |(lo, hi), y| {
+            (lo.min(y), hi.max(y))
+        });
+    assert!(
+        extent.1 - extent.0 > 4.0,
+        "money glyphs clipped to the XML height: {extent:?}"
+    );
+    assert_money_coin_requests(&batch, amount);
+}
+
+#[cfg(feature = "gui")]
+fn assert_money_coin_requests(batch: &wow_ui_sim::render::QuadBatch, copper: i32) {
+    for (denomination, amount) in [
+        ("Gold", copper / 10000),
+        ("Silver", copper / 100 % 100),
+        ("Copper", copper % 100),
+    ] {
+        let path = format!("Interface\\MoneyFrame\\UI-{denomination}Icon");
+        let emitted = batch
+            .texture_requests
+            .iter()
+            .any(|request| request.path == path && request.vertex_count > 0);
+        assert_eq!(emitted, amount > 0, "{denomination}: {copper} copper");
+    }
 }

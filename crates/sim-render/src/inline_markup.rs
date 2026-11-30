@@ -243,7 +243,9 @@ fn parse_texture_escape(body: &str) -> Option<InlineIcon> {
     if fields.len() < 2 {
         return None;
     }
-    let path = fields[0].trim();
+    // INFERRED (R88h109): ordinary texture paths are not subject to the
+    // historical 31-byte field limit; the pinned money strings exceed it.
+    let path = body.split_once(':')?.0.trim();
     if path.is_empty() {
         return None;
     }
@@ -317,7 +319,7 @@ fn parse_atlas_escape(body: &str) -> Option<InlineIcon> {
     })
 }
 
-/// Read colon-delimited fields, matching the native 31-byte field buffer.
+/// Read colon-delimited numeric and atlas fields using the historical 31-byte limit.
 fn read_fields(body: &str) -> Vec<&str> {
     body.split(':')
         .map(|field| {
@@ -381,7 +383,7 @@ mod tests {
     }
 
     #[test]
-    fn markup_fields_are_limited_to_31_bytes() {
+    fn texture_paths_are_complete_and_atlas_fields_are_limited_to_31_bytes() {
         let long_name = "x".repeat(40);
         let expected_name = "x".repeat(31);
         let texture = split_inline_markup(&format!("|T{long_name}:12|t"));
@@ -391,7 +393,7 @@ mod tests {
             [InlinePiece::Icon(InlineIcon {
                 source: InlineIconSource::File(path),
                 ..
-            })] if path == &expected_name
+            })] if path == &long_name
         ));
         assert!(matches!(
             atlas.as_slice(),
