@@ -15,7 +15,7 @@ fn forever_original_ping_spot_uses_supplied_kit() {
             .ping_texture_kits
             .by_type
             .insert(id, kit.to_string());
-        env.exec(&format!(r#"
+        env.exec_rilua_secure(&format!(r#"
             local receiver = {{pingSpotPool = CreateFramePool('FRAME', nil, 'PingSpotFrameTemplate')}}
             PingManager.ShowPingSpot(receiver, {id}, 42, 84)
             for spot in receiver.pingSpotPool:EnumerateActive() do
