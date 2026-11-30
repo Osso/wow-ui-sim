@@ -107,26 +107,9 @@ fn original_friends_and_quick_join_consumers_follow_battle_net_connection() {
 #[test]
 fn original_social_restriction_dialogs_record_acknowledgement_and_choice() {
     let env = load_full_game_ui();
-    {
-        let mut sim = env.state().borrow_mut();
-        sim.social_restrictions.age_verification_restricted = true;
-        sim.social_restrictions.age_verification_minor = true;
-    }
+    verify_age_dialog(&env, true, "AGE_VERIFICATION_RESTRICTED_MINOR");
+    verify_age_dialog(&env, false, "AGE_VERIFICATION_RESTRICTED_UNVERIFIED");
     env.exec(r#"
-        GameEvent.HandleAlertAgeVerificationRestricted()
-        assert(StaticPopup_FindVisible('AGE_VERIFICATION_RESTRICTED_MINOR'))
-        StaticPopup_Hide('AGE_VERIFICATION_RESTRICTED_MINOR')
-    "#).unwrap();
-    assert!(env.state().borrow().social_restrictions.age_verification_acknowledged);
-    {
-        let mut sim = env.state().borrow_mut();
-        sim.social_restrictions.age_verification_minor = false;
-        sim.social_restrictions.age_verification_acknowledged = false;
-    }
-    env.exec(r#"
-        GameEvent.HandleAlertAgeVerificationRestricted()
-        assert(StaticPopup_FindVisible('AGE_VERIFICATION_RESTRICTED_UNVERIFIED'))
-        StaticPopup_Hide('AGE_VERIFICATION_RESTRICTED_UNVERIFIED')
         GameEvent.HandleAlertRegionalChatDisabled()
         assert(StaticPopup_FindVisible('REGIONAL_CHAT_DISABLED'))
         StaticPopup_Hide('REGIONAL_CHAT_DISABLED')
@@ -139,6 +122,21 @@ fn original_social_restriction_dialogs_record_acknowledgement_and_choice() {
     assert!(sim.social_restrictions.age_verification_acknowledged);
     assert!(sim.social_restrictions.regional_chat_disabled_acknowledged);
     assert!(sim.social_restrictions.age_verification_restricted);
+}
+
+fn verify_age_dialog(env: &WowLuaEnv, minor: bool, expected: &str) {
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.social_restrictions.age_verification_restricted = true;
+        sim.social_restrictions.age_verification_minor = minor;
+        sim.social_restrictions.age_verification_acknowledged = false;
+    }
+    env.exec(&format!(r#"
+        GameEvent.HandleAlertAgeVerificationRestricted()
+        assert(StaticPopup_FindVisible('{expected}'))
+        StaticPopup_Hide('{expected}')
+    "#)).unwrap();
+    assert!(env.state().borrow().social_restrictions.age_verification_acknowledged);
 }
 
 fn supply_social_restrictions(env: &WowLuaEnv, muted: bool, age_restricted: bool, disabled: bool) {
