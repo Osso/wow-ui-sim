@@ -137,17 +137,20 @@ fn party_health_bars_follow_death_and_resurrection() {
     let env = full_panel_env();
     env.exec(
         r#"
+        A_Admin.SetManualClock(100)
         A_Admin.SetPartySize(4)
         for _, input in ipairs({{1, 300, 600}, {3, 100, 500}}) do
             local i, health, maximum = unpack(input)
             A_Admin.SetPartyMemberHealth(i, health, maximum)
             local member = PartyFrame:GetPartyMemberFrame(i)
             local bar = member.HealthBarContainer.HealthBar
-            assert(member:IsVisible() and bar:GetValue() == health)
+            assert(member:IsVisible() and bar:GetValue() == health, 'initial health')
             A_Admin.KillPartyMember(i)
-            assert(UnitIsDeadOrGhost('party'..i) and bar:GetValue() == 0)
+            A_Admin.AdvanceTime(0.01)
+            assert(UnitIsDeadOrGhost('party'..i) and bar:GetValue() == 0, 'dead health')
             A_Admin.ResPartyMember(i)
-            assert(not UnitIsDeadOrGhost('party'..i) and bar:GetValue() == maximum)
+            A_Admin.AdvanceTime(0.01)
+            assert(not UnitIsDeadOrGhost('party'..i) and bar:GetValue() == maximum, 'res health')
         end
     "#,
     )
@@ -200,7 +203,7 @@ fn class_spellbook_selects_camelot_starter_catalogue() {
             local book = PlayerSpellsFrame.SpellBookFrame
             assert(book:IsVisible())
             local category = book.categoryMixins[2]
-            assert(category:GetName() == '{name}')
+            assert(category.spellGroups[1].displayName == '{name}', 'class category')
             book.CategoryTabSystem:GetTabButton(category:GetTabID()):Click()
             local seen = {{}}
             for _, item in book.PagedSpellsFrame:EnumerateFrames() do
@@ -214,12 +217,12 @@ fn class_spellbook_selects_camelot_starter_catalogue() {
 #[test]
 fn class_action_bar_shows_class_specific_icons() {
     let env = full_panel_env();
-    for (class_id, spell_id) in [(1, 78), (8, 133)] {
+    for (class_id, spell_id, icon_id) in [(1, 78, 132282), (8, 133, 135812)] {
         env.exec(&format!(r#"
             A_Admin.SetPlayerClass({class_id})
             assert(select(2, GetActionInfo(1)) == {spell_id})
             assert(ActionButton1:IsVisible() and ActionButton1.icon:IsVisible())
-            assert(ActionButton1.icon:GetTexture() == C_ActionBar.GetActionTexture(1))
+            assert(ActionButton1.icon:GetTexture() == {icon_id}, 'exact selected class icon')
             assert(not HasAction(5) and not ActionButton5.icon:IsShown())
         "#)).unwrap();
     }
@@ -267,7 +270,7 @@ fn calendar_invites_display_named_creator_and_supplied_peers() {
 
 const CALENDAR_INVITES: &str = r#"
     A_Admin.SetPlayerName('Audit Organizer')
-    A_Admin.SetCalendarInviteDirectory('[{"invite":{"inviteId":"a","name":"Audit Mage","guid":"Player-1-00000001","level":20},"rankOrder":0},{"invite":{"inviteId":"b","name":"Audit Warrior","guid":"Player-1-00000002","level":19},"rankOrder":0}]')
+    A_Admin.SetCalendarInviteDirectory('[{"invite":{"inviteId":"a","name":"Audit Mage","guid":"Player-1-00012345","level":20},"rankOrder":0},{"invite":{"inviteId":"b","name":"Audit Warrior","guid":"Player-1-00023456","level":19},"rankOrder":0}]')
     ToggleCalendar()
     CalendarDayContextMenu_CreateEvent(CalendarDayButton18)
     local list = CalendarCreateEventInviteList.ScrollBox
@@ -323,14 +326,17 @@ fn occupied_raid_rows_are_above_their_empty_slots() {
 fn original_merchant_money_frame_reads_supplied_offer_prices() {
     let env = full_panel_env();
     env.exec(r#"
+        A_Admin.SetManualClock(100)
         A_Admin.SetMerchantItems({6948,1728})
         A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.Merchant)
         assert(MerchantFrame:IsVisible())
         A_Admin.SetMerchantOfferCost(1,12345)
+        A_Admin.AdvanceTime(0.01)
         assert(MerchantItem1MoneyFrameGoldButtonText:IsVisible())
         assert(MerchantItem1MoneyFrameGoldButtonText:GetText() == '1')
         assert(MerchantItem1MoneyFrameSilverButtonText:GetText() == '23')
         A_Admin.SetMerchantOfferCost(1,23456)
+        A_Admin.AdvanceTime(0.01)
         assert(MerchantItem1MoneyFrameGoldButtonText:GetText() == '2')
         assert(MerchantItem1MoneyFrameSilverButtonText:GetText() == '34')
     "#).unwrap();
@@ -371,12 +377,14 @@ fn help_navigation_reports_service_unavailable() {
 fn original_addon_list_uses_matched_profiler_windows() {
     let env = full_panel_env();
     env.exec(r#"
+        A_Admin.SetManualClock(100)
+        A_Admin.AdvanceTime(0.01)
         ToggleGameMenu()
         for _, button in ipairs(GameMenuFrame.buttons) do
             if button:GetText() == ADDONS then button:Click(); break end
         end
         assert(AddonList:IsVisible())
-        for _, elapsed in ipairs({0.001,0.1}) do
+        for _, elapsed in ipairs({0.1,1.1}) do
             A_Admin.AdvanceTime(elapsed)
             for _, label in ipairs({AddonList.Performance.Current,AddonList.Performance.Average,AddonList.Performance.Peak}) do
                 local pct = tonumber(string.match(label:GetText() or '', '([%d%.]+)%%'))

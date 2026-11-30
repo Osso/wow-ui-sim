@@ -61,7 +61,7 @@ def emit_catalogues(classes, skills, abilities, names, misc):
 
 def write_subset(path, rows):
     with path.open('w', newline='', encoding='utf-8') as target:
-        writer = csv.DictWriter(target, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(target, fieldnames=list(rows[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
