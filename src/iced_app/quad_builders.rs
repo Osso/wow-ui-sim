@@ -660,22 +660,100 @@ fn emit_quest_blob_quads(batch: &mut QuadBatch, frame: &FrameQuadEmit<'_>) {
         return;
     }
 
-    let alpha = blob_state.fill_alpha.unwrap_or(1.0) as f32 * frame.eff_alpha;
-    if alpha <= 0.0 {
-        return;
-    }
-
     for &quest_id in &blob_state.active_quests {
         for blob in crate::quest_poi_blobs::get_quest_blobs_for_map(quest_id, blob_state.map_id) {
-            emit_blob_polygon(
-                batch,
-                frame.bounds,
-                blob.vertices,
-                blob_state.fill_texture.as_deref(),
-                alpha,
-            );
+            emit_styled_quest_blob(batch, frame, blob_state, blob.vertices);
         }
     }
+}
+
+fn emit_styled_quest_blob(
+    batch: &mut QuadBatch,
+    frame: &FrameQuadEmit<'_>,
+    style: &crate::lua_api::state::QuestBlobState,
+    vertices: &[(f32, f32)],
+) {
+    let fill_alpha = style.fill_opacity() * frame.eff_alpha;
+    if fill_alpha > 0.0 {
+        emit_blob_polygon(
+            batch,
+            frame.bounds,
+            vertices,
+            style.fill_texture.as_deref(),
+            fill_alpha,
+        );
+    }
+    let border_alpha = style.border_opacity() * frame.eff_alpha;
+    let Some(path) = style.border_texture.as_deref() else {
+        return;
+    };
+    let Some(scalar) = style.border_scalar.filter(|n| *n > 0.0) else {
+        return;
+    };
+    if border_alpha > 0.0 {
+        emit_blob_border(
+            batch,
+            frame.bounds,
+            vertices,
+            path,
+            scalar as f32,
+            border_alpha,
+        );
+    }
+}
+
+// INFERRED (R88h109): use the supplied scalar as the logical stroke thickness.
+// The native border extrusion and UV mapping remain unknown.
+fn emit_blob_border(
+    batch: &mut QuadBatch,
+    bounds: Rectangle,
+    vertices: &[(f32, f32)],
+    path: &str,
+    thickness: f32,
+    alpha: f32,
+) {
+    if vertices.len() < 3 {
+        return;
+    }
+    let position = |(u, v): (f32, f32)| [bounds.x + u * bounds.width, bounds.y + v * bounds.height];
+    for (a, b) in vertices.iter().zip(vertices.iter().cycle().skip(1)) {
+        let a = position(*a);
+        let b = position(*b);
+        emit_blob_border_edge(batch, a, b, path, thickness, alpha);
+    }
+}
+
+fn emit_blob_border_edge(
+    batch: &mut QuadBatch,
+    a: [f32; 2],
+    b: [f32; 2],
+    path: &str,
+    thickness: f32,
+    alpha: f32,
+) {
+    let dx = b[0] - a[0];
+    let dy = b[1] - a[1];
+    let length = dx.hypot(dy);
+    if length == 0.0 {
+        return;
+    }
+    let offset = [-dy / length * thickness, dx / length * thickness];
+    let shifted = |p: [f32; 2]| [p[0] + offset[0], p[1] + offset[1]];
+    let color = [1.0, 1.0, 1.0, alpha];
+    batch.push_textured_triangle_path(
+        [a, b, shifted(b)],
+        [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0]],
+        path,
+        color,
+        BlendMode::Alpha,
+    );
+    batch.push_textured_triangle_path(
+        [a, shifted(b), shifted(a)],
+        [[0.0, 0.0], [1.0, 1.0], [0.0, 1.0]],
+        path,
+        color,
+        BlendMode::Alpha,
+    );
 }
 
 fn emit_blob_polygon(
