@@ -8,6 +8,8 @@ pub mod available_brawl;
 pub mod battlefield_vehicles;
 mod battleground_enlistment;
 mod outdoor_wait_state;
+mod rated_rewards;
+mod rated_season;
 pub mod reward_cache;
 pub mod war_mode;
 pub use outdoor_wait_state::OutdoorPvpWorldState;
@@ -137,6 +139,8 @@ fn register_supplied_pvp_inputs(state: &mut LuaState, ns: GcRef<Table>) -> LuaRe
     let poi = area_poi::is_subzone_pvp_poi;
     crate::lua_bridge::table_set_rust_fn_static(state, ns, "IsSubZonePVPPOI", poi)?;
     battleground_enlistment::register(state, ns)?;
+    rated_rewards::register(state, ns)?;
+    rated_season::register(state, ns)?;
     reward_cache::register_random_bg(state, ns)?;
     reward_cache::register_arena(state, ns)?;
     reward_cache::register_epic_bg(state, ns)
