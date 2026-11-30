@@ -22,6 +22,8 @@ pub mod editor;
 pub mod exterior;
 #[cfg(feature = "housing-inspect-mode")]
 pub mod inspect_mode;
+#[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
+mod layout_tests;
 #[cfg(feature = "housing-host-state")]
 pub mod location;
 mod market;
