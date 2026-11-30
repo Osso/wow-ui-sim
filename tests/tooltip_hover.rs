@@ -376,6 +376,97 @@ fn blizzard_hidden_right_line_keeps_its_anchor_until_shown() {
     "#).unwrap();
 }
 
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_affix_tooltip_title_fits_its_measured_row() {
+    let env = crate::common::panel_fixtures::setup_env_with_inputs(|env| {
+        env.state().borrow_mut().populate_shipped_scenario();
+    });
+    env.exec(
+        r#"
+        PVEFrame_ShowFrame('ChallengesFrame')
+        local notice = ChallengesFrame.SeasonChangeNoticeFrame
+        if notice:IsShown() then notice.Leave:Click() end
+        TestAffix = ChallengesFrame.WeeklyInfo.Child.AffixesContainer.Affixes[1]
+        assert(TestAffix:IsVisible())
+    "#,
+    )
+    .unwrap();
+    for (id, name) in [(9, "Tyrannical"), (10, "Fortified")] {
+        env.exec(&format!(
+            "TestAffix:SetUp({id}); TestAffix:OnEnter(); assert(GameTooltip:IsVisible())"
+        ))
+        .unwrap();
+        assert_affix_title_geometry(&env, name);
+    }
+}
+
+#[cfg(feature = "client-retail")]
+fn assert_affix_title_geometry(env: &WowLuaEnv, title: &str) {
+    use iced::{Point, Rectangle, Size};
+    use wow_ui_sim::iced_app::tooltip::{TooltipRender, build_tooltip_quads, collect_tooltip_data};
+    use wow_ui_sim::render::{GlyphAtlas, QuadBatch, WowFontSystem};
+    let state = env.state().borrow();
+    let id = state.widgets.get_id_by_name("GameTooltip").unwrap();
+    let frame = state.widgets.get(id).unwrap();
+    let data = collect_tooltip_data(&state);
+    assert_eq!(data[&id].lines[0].left_text, title);
+    let scale = frame.effective_scale;
+    let bounds = Rectangle::new(
+        Point::ORIGIN,
+        Size::new(frame.width * scale, frame.height * scale),
+    );
+    let mut batch = QuadBatch::new();
+    build_tooltip_quads(
+        TooltipRender {
+            batch: &mut batch,
+            bounds,
+            tooltip_data: Some(&data),
+            id,
+            eff_alpha: 1.0,
+            eff_scale: scale,
+            draw_background: true,
+        },
+        &mut Some((&mut WowFontSystem::new(), &mut GlyphAtlas::new())),
+    );
+    assert_title_glyph_extent(
+        &batch,
+        title,
+        bounds.height,
+        data[&id].lines[0].font_size * scale,
+    );
+}
+
+#[cfg(feature = "client-retail")]
+fn assert_title_glyph_extent(
+    batch: &wow_ui_sim::render::QuadBatch,
+    title: &str,
+    height: f32,
+    font_size: f32,
+) {
+    let glyphs: Vec<_> = batch
+        .vertices
+        .iter()
+        .filter(|v| v.tex_index == wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX)
+        .collect();
+    assert!(glyphs.len() >= title.chars().count() * 4);
+    let title_vertices = &glyphs[..title.chars().count() * 4];
+    let (top, bottom) = title_vertices
+        .iter()
+        .map(|v| v.position[1])
+        .fold((f32::INFINITY, f32::NEG_INFINITY), |(lo, hi), y| {
+            (lo.min(y), hi.max(y))
+        });
+    assert!(
+        bottom - top <= font_size,
+        "title wrapped: {title}, {top}..{bottom}"
+    );
+    assert!(
+        glyphs.iter().all(|v| v.position[1] <= height),
+        "glyph below tooltip: {title}"
+    );
+}
+
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn blizzard_hidden_right_line_emits_no_glyphs() {

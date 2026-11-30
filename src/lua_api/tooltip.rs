@@ -60,6 +60,8 @@ pub struct TooltipRowReservation {
     pub outward_right: f32,
     pub top: f32,
     pub bottom: f32,
+    /// Assigned text width and measured height from the glyph-backed layout pass.
+    pub left_text_size: Option<[f32; 2]>,
 }
 
 impl TooltipRowReservation {
@@ -105,6 +107,7 @@ pub fn attachment_width_groups(attachments: &[TooltipAttachment]) -> TooltipRowR
         outward_right: outward[1].unwrap_or(0.0),
         top: 0.0,
         bottom: 0.0,
+        left_text_size: None,
     }
 }
 

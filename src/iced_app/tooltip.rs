@@ -326,6 +326,7 @@ fn measure_native_tooltip_row(
         return None;
     }
     let measured = measure_native_left_text(state, td, line, index, wrapped, wrap_width, fonts);
+    reservation.left_text_size = Some([wrap_width, measured]);
     let right = native_right_text_height(state, td, index, fonts);
     let (top, bottom) = attachment_overflow(line.attachments(), measured, right);
     reservation.top = top;
@@ -732,16 +733,32 @@ fn collect_tooltip_lines(
                 native && td.right_line_is_hidden(widgets, i),
             );
             if native {
-                render.wrap |= td.force_min_width;
-                if let Some(frame) = td.left_line_ids.get(i).and_then(|id| widgets.get(*id)) {
-                    render.font_size = frame.font_size * frame.text_scale as f32;
-                    render.measured_height = frame.height;
-                    render.left_width = render.wrap.then_some(frame.width);
-                }
+                apply_native_row_geometry(td, widgets, i, &mut render);
             }
             render
         })
         .collect()
+}
+
+fn apply_native_row_geometry(
+    td: &crate::lua_api::tooltip::TooltipData,
+    widgets: &crate::widget::WidgetRegistry,
+    index: usize,
+    render: &mut TooltipLineRender,
+) {
+    render.wrap |= td.force_min_width;
+    if let Some(frame) = td.left_line_ids.get(index).and_then(|id| widgets.get(*id)) {
+        render.font_size = frame.font_size * frame.text_scale as f32;
+        render.measured_height = frame.height;
+        render.left_width = render.wrap.then_some(frame.width);
+        return;
+    }
+    // A tooltip can have a measured row but no materialized FontString.
+    // Do not re-wrap that row against the narrower legacy paint insets.
+    if let Some([width, height]) = td.row_reservation(index).left_text_size {
+        render.left_width = render.wrap.then_some(width);
+        render.measured_height = height;
+    }
 }
 
 fn tooltip_line_render(
