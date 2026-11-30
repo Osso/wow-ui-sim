@@ -1,0 +1,112 @@
+#![cfg(feature = "client-retail")]
+
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+const TRADING_POST: &str = r#"
+A_Admin.SetManualClock(100)
+A_Admin.SetPerksProgramClientAvailable(true)
+A_Admin.SetPerksProgramFeatureEnabled(true)
+for _, tender in ipairs({777, 1234}) do
+    A_Admin.SetPerksProgramCurrencyAmount(tender)
+    A_Admin.FireEvent('PERKS_PROGRAM_OPEN')
+    A_Admin.AdvanceTime(2)
+    local f = PerksProgramFrame
+    assert(f:IsVisible() and f.ProductsFrame:IsVisible(), 'Trading Post must be visible')
+    assert(not UIParent:IsShown(), 'the fullscreen panel owns the screen')
+    assert(f.ProductsFrame.PerksProgramCurrencyFrame.currencyAmount == tender)
+    f.FooterFrame.LeaveButton:Click()
+    assert(UIParent:IsVisible() and not f:IsShown(), 'leaving restores the HUD')
+end
+"#;
+
+prefork_full_ui_case! {
+fn trading_post_panel_visible_without_hud(env: &WowLuaEnv) {
+    env.exec(TRADING_POST).expect("original Trading Post must own the visible viewport");
+}
+}
+
+const QUEST_ROW: &str = r#"
+local function choose(title, id)
+    for button in QuestFrameGreetingPanel.titleButtonPool:EnumerateActive() do
+        if button:GetText():find(title, 1, true) and button:IsVisible() then
+            button:Click()
+            assert(QuestFrameDetailPanel:IsVisible() and not QuestFrameGreetingPanel:IsShown(), 'offer must replace greeting')
+            assert(GetQuestID() == id and QuestInfoTitleHeader:GetText() == title, 'selected offer details')
+            return
+        end
+    end
+    error('missing offer row '..title)
+end
+A_Admin.OpenMultiQuestNpc()
+choose('Supply Run', 80002)
+A_Admin.OpenQuestNpc(81002, 'Second supply offer')
+A_Admin.FireEvent('QUEST_GREETING')
+choose('Second supply offer', 81002)
+"#;
+
+prefork_full_ui_case! {
+fn quest_greeting_click_replaces_greeting_with_offer(env: &WowLuaEnv) {
+    env.exec(QUEST_ROW).expect("original quest greeting buttons must open distinct offers");
+}
+}
+
+const ROLE_CHECK: &str = r#"
+A_Admin.SetLFGRoleCheck(LE_LFG_CATEGORY_LFD, 1, 5, 5, false)
+A_Admin.FireEvent('LFG_ROLE_CHECK_SHOW', false)
+assert(LFDRoleCheckPopup:IsVisible(), 'dungeon role check popup must be visible')
+assert(LFDRoleCheckPopup.Text:GetText() == CONFIRM_YOUR_ROLE)
+assert(LFDRoleCheckPopupDescriptionText:GetText():find(MULTIPLE_DUNGEONS, 1, true))
+A_Admin.FireEvent('LFG_ROLE_CHECK_HIDE')
+assert(not LFDRoleCheckPopup:IsShown())
+A_Admin.SetLFGRoleCheck(LE_LFG_CATEGORY_LFD, 2, 4, 4, false)
+A_Admin.FireEvent('LFG_ROLE_CHECK_SHOW', true)
+assert(LFDRoleCheckPopup:IsVisible() and LFDRoleCheckPopup.Text:GetText() == REQUEUE_CONFIRM_YOUR_ROLE)
+"#;
+
+prefork_full_ui_case! {
+fn lfd_role_check_popup_shows_initial_and_requeue(env: &WowLuaEnv) {
+    env.exec(ROLE_CHECK).expect("original dungeon role dialog must open on role-check event");
+}
+}
+
+const CHANNEL_ROWS: &str = r#"
+JoinChannelByName('Audit Alpha')
+ToggleChannelFrame()
+"#;
+
+prefork_full_ui_case! {
+fn channel_list_renders_joined_channels(env: &WowLuaEnv) {
+    env.exec(CHANNEL_ROWS).expect("open original ChannelFrame");
+    env.fire_on_update(0.016).expect("update channel rows");
+    assert!(env.eval::<bool>(r#"for _,b in ipairs(ChannelFrame.ChannelList.buttons or {}) do
+        if b:IsVisible() and b:GetChannelName() == 'Audit Alpha' then return true end end return false"#).unwrap());
+    env.exec("JoinChannelByName('Audit Beta'); A_Admin.FireEvent('CHANNEL_UI_UPDATE')").unwrap();
+    env.fire_on_update(0.016).expect("update changed channel rows");
+    assert!(env.eval::<bool>(r#"for _,b in ipairs(ChannelFrame.ChannelList.buttons or {}) do
+        if b:IsVisible() and b:GetChannelName() == 'Audit Beta' then return true end end return false"#).unwrap());
+}
+}
+
+const TAXI_ROUTE: &str = r#"
+local function node(slot, name, x, y, kind, routes)
+    return {mapID=14,nodeID=901+slot,name=name,atlasName='TaxiNode',textureKit='',faction=0,
+        x=x,y=y,state=kind,slotIndex=slot,isUndiscovered=false,useSpecialIcon=false,
+        isMapLayerTransition=false,cost=15,routes=routes}
+end
+A_Admin.SetTaxiMapID(14)
+for _, x in ipairs({.4,.6}) do
+    A_Admin.SetTaxiMapNodes({node(1,'Alpha',.2,.3,Enum.FlightPathState.Current),
+        node(2,'Beta',x,.5,Enum.FlightPathState.Reachable,{{sourceSlot=1,destinationSlot=2}})})
+    A_Admin.OpenTaxiMap(Enum.UIMapSystem.Taxi)
+    assert(TaxiFrame:IsVisible() and TaxiButton2 and TaxiButton2:IsVisible(), 'reachable destination rendered')
+    local _, _, _, px, py = TaxiButton2:GetPoint(1)
+    assert(math.abs(px-580*x) < 1 and math.abs(py-290) < 1, 'destination uses supplied coordinates')
+    CloseTaxiMap()
+end
+"#;
+
+prefork_full_ui_case! {
+fn legacy_taxi_map_draws_supplied_destinations(env: &WowLuaEnv) {
+    env.exec(TAXI_ROUTE).expect("original TaxiFrame draws different coordinates");
+}
+}
