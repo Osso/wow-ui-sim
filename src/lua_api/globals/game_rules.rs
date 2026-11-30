@@ -210,7 +210,7 @@ fn install_on_c_game_rules(state: &mut LuaState) -> LuaResult<()> {
             crate::c_api::game_mode_display::current_display,
         )?;
     }
-    if ACTIVE == ClientProfile::Retail {
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         table_set_rust_fn(
             state,
             table_ref,

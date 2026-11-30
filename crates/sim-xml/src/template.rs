@@ -616,6 +616,7 @@ fn merge_texture_fields(dst: &mut TextureXml, src: &TextureXml) {
     merge_opt!(thickness);
     merge_opt!(hidden);
     merge_opt!(alpha);
+    merge_opt!(scale);
     merge_opt!(set_all_points);
     merge_opt!(parent_array);
     merge_opt!(anchors);

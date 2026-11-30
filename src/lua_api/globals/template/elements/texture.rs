@@ -313,6 +313,9 @@ pub(crate) fn apply_texture_visuals_direct(
             texture.use_atlas_size.unwrap_or(is_mask),
         );
     }
+    if let Some(scale) = texture.scale {
+        super::super::direct::set_scale(state, texture_id, scale);
+    }
 }
 
 fn apply_texture_frame_visuals(

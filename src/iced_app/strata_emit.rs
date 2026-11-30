@@ -237,12 +237,26 @@ fn has_renderable_rect(
     frame: &crate::widget::Frame,
     id: u64,
 ) -> bool {
-    if !has_own_renderable_rect(registry, frame, id) {
+    has_renderable_path(registry, frame, id, 64)
+}
+
+fn has_renderable_path(
+    registry: &crate::widget::WidgetRegistry,
+    frame: &crate::widget::Frame,
+    id: u64,
+    remaining: usize,
+) -> bool {
+    if remaining == 0 || !has_own_renderable_rect(registry, frame, id) {
         return false;
     }
-    if has_parent_independent_geometry(frame) {
-        return true;
-    }
+    has_renderable_parent_chain(registry, frame)
+        || has_parent_independent_geometry(registry, frame, remaining - 1)
+}
+
+fn has_renderable_parent_chain(
+    registry: &crate::widget::WidgetRegistry,
+    frame: &crate::widget::Frame,
+) -> bool {
     let mut current = frame.parent_id;
     while let Some(parent_id) = current {
         let Some(parent) = registry.get(parent_id) else {
@@ -281,30 +295,41 @@ fn has_line_endpoint_geometry(frame: &crate::widget::Frame) -> bool {
             .is_some_and(|anchor| anchor.target_id.is_some())
 }
 
-fn has_parent_independent_geometry(frame: &crate::widget::Frame) -> bool {
-    has_parent_independent_line_geometry(frame) || has_parent_independent_anchor_geometry(frame)
-}
-
-fn has_parent_independent_line_geometry(frame: &crate::widget::Frame) -> bool {
-    if !has_line_endpoint_geometry(frame) {
-        return false;
+// An anchor to a sibling is not independent if that sibling also relies
+// on the same unanchored parent (e.g. a NineSlice on an inactive flyout).
+fn has_parent_independent_geometry(
+    registry: &crate::widget::WidgetRegistry,
+    frame: &crate::widget::Frame,
+    remaining: usize,
+) -> bool {
+    let renderable =
+        |target| independent_target_is_renderable(registry, target, frame.parent_id, remaining);
+    if has_line_endpoint_geometry(frame)
+        && [&frame.line_start, &frame.line_end]
+            .into_iter()
+            .all(|anchor| renderable(anchor.as_ref().and_then(|a| a.target_id)))
+    {
+        return true;
     }
-    let parent_id = frame.parent_id;
-    let start_target = frame
-        .line_start
-        .as_ref()
-        .and_then(|anchor| anchor.target_id);
-    let end_target = frame.line_end.as_ref().and_then(|anchor| anchor.target_id);
-    start_target != parent_id && end_target != parent_id
+    !frame.anchors.is_empty()
+        && frame
+            .anchors
+            .iter()
+            .all(|anchor| renderable(anchor.relative_to_id.map(|target| target as u64)))
 }
 
-fn has_parent_independent_anchor_geometry(frame: &crate::widget::Frame) -> bool {
-    !frame.anchors.is_empty()
-        && frame.anchors.iter().all(|anchor| {
-            anchor
-                .relative_to_id
-                .is_some_and(|target_id| Some(target_id as u64) != frame.parent_id)
-        })
+fn independent_target_is_renderable(
+    registry: &crate::widget::WidgetRegistry,
+    target: Option<u64>,
+    parent: Option<u64>,
+    remaining: usize,
+) -> bool {
+    let Some(id) = target.filter(|id| Some(*id) != parent) else {
+        return false;
+    };
+    registry
+        .get(id)
+        .is_some_and(|frame| has_renderable_path(registry, frame, id, remaining))
 }
 
 fn is_statusbar_bar_child(

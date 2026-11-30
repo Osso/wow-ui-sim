@@ -12,7 +12,7 @@ That fallback is useful inside layout computation for special cases, but it is n
 
 ### Fix
 
-`build_render_list()` now requires a renderable rect for the frame and its ancestors. A frame renders only when it has anchors, is `UIParent`/root, or is the statusbar bar child special case. Descendants of an unanchored frame are skipped too, preventing anchored child textures from leaking through after the parent frame is skipped.
+`build_render_list()` now requires a renderable rect for the frame and its ancestors. A frame renders only when it has anchors, is `UIParent`/root, or is the statusbar bar child special case. Descendants of an unanchored frame are skipped unless their anchor targets provide independent renderable geometry. VERIFIED on Forever 70707: the professions flyout singleton is parentless and unanchored; its NineSlice siblings previously escaped the ancestor check through their mutual anchors and drew at the screen origin. INFERRED (R88h113): when the containment chain cannot render, follow non-parent anchor targets to a renderable geometry source. Sibling relationships alone do not establish independence. Keep shown/visible state unchanged.
 
 ### Verification
 

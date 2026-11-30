@@ -2,22 +2,25 @@
 
 ## What it must do
 
-- [ ] Retail `C_GameRules.IsPersonalResourceDisplayEnabled()` returns one boolean: false when `PersonalResourceDisplayDisabled` rule 129 is true; otherwise the effective `nameplateShowSelf` setting controls the result.
+- [ ] Retail and Forever `C_GameRules.IsPersonalResourceDisplayEnabled()` return one boolean: false when `PersonalResourceDisplayDisabled` is true (Retail rule 129); otherwise the effective `nameplateShowSelf` setting controls the result.
 - [ ] A missing disabling rule is false. Ordered nonzero numeric rule values are true; zero and NaN are false. An absent setting uses the recovered cached default false.
-- [ ] The original personal-resource frame reflects the decision in `UpdateShownState`.
+- [ ] The original personal-resource frame reflects the decision in `UpdateShownState`. Its Edit Mode startup update completes and applies the authored bar heights.
 
 ## Best-guess basis
 
 Retail `Blizzard_APIDocumentationGenerated/GameRulesDocumentation.lua:231` declares the boolean and identifies the CVar. `Blizzard_PersonalResourceDisplay/Blizzard_PersonalResourceDisplay.lua:176` consumes it. The WM23-rules build 70688 handoff provides the local game-rule/CVar decision and conditional emulation of boolean publication; no live-client result is claimed.
 
+Forever 1.60.1.70707 `GameRulesDocumentation.lua:258–265` declares the same boolean and decision inputs. `Blizzard_PersonalResourceDisplay.lua:191` calls it during the original Edit Mode setting update; an absent predicate interrupts this update before the authored height settings are applied. The shared decision is inferred for Forever; exact native rule evaluation remains unverified.
+
 ## Implementation inventory
 
 - `src/c_api/game_rules_personal_resource.rs`: decision over the existing game-rule and CVar state.
-- `src/lua_api/globals/game_rules.rs`: Retail registration.
+- `src/lua_api/globals/game_rules.rs`: Retail and Forever registration.
 
 ## Tests asserting this spec
 
 - `tests/personal_resource_game_rule.rs`: original frame visibility through CVar and rule transitions.
+- `tests/personal_resource_display_fill.rs`: original startup geometry and emitted fills with changing health and power on Retail and Forever.
 
 ## Known gaps
 
