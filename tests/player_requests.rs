@@ -176,7 +176,7 @@ fn customer_orders_search_filters_original_recipe_rows() {
             ShowProfessionsCustomerOrdersFrame()
             local page = ProfessionsCustomerOrdersFrame.BrowseOrders
             assert(page.SearchBar.SearchButton:IsEnabled(), 'customer options parsed')
-            assert(page.CategoryList.ScrollBox:GetDataProvider():GetSize() > 2)
+            assert(page.CategoryList.ScrollBox:GetDataProvider():GetSize(false) > 2)
             for _, entry in ipairs({{'Blacksmith', 1229598}, {'Leatherworker', 1229599}}) do
                 page.SearchBar.SearchBox:SetText(entry[1])
                 page.SearchBar.SearchButton:Click()
@@ -231,12 +231,12 @@ fn customer_orders_original_list_refreshes_after_cancellation() {
             frame.OrdersTab:Click()
             local function status(id)
                 local provider=frame.MyOrdersPage.OrderList.ScrollBox:GetDataProvider()
-                assert(provider:GetSize()==2)
+                assert(provider:GetSize()==2, 'two local orders in original list')
                 for i=1,2 do local row=provider:Find(i).option; if row.orderID==id then return row.orderState end end
             end
-            assert(status(1)==Enum.CraftingOrderState.Created and status(2)==Enum.CraftingOrderState.Created)
-            C_CraftingOrders.CancelOrder(1)
-            assert(status(1)==Enum.CraftingOrderState.Canceled and status(2)==Enum.CraftingOrderState.Created)
+            assert(status('1')==Enum.CraftingOrderState.Created and status('2')==Enum.CraftingOrderState.Created, 'both created')
+            C_CraftingOrders.CancelOrder('1')
+            assert(status('1')==Enum.CraftingOrderState.Canceled and status('2')==Enum.CraftingOrderState.Created, 'only first canceled')
         "#).expect("original customer orders cancellation refresh");
     }
 }

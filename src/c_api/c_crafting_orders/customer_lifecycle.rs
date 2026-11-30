@@ -75,8 +75,18 @@ fn list_my_orders(state: &mut LuaState) -> LuaResult<u32> {
         ],
     )
 }
+fn read_order_id(state: &LuaState) -> LuaResult<u32> {
+    // BigUInteger IDs are decimal strings in the existing crafting order DTO.
+    if let Some(id) = val_to_string(state, stack_val(state, 1)) {
+        return id
+            .parse()
+            .map_err(|_| runtime_error("invalid crafting order ID"));
+    }
+    u32::from_stack(state, 1)
+}
+
 fn cancel_order(state: &mut LuaState) -> LuaResult<u32> {
-    let id = u32::from_stack(state, 1)?;
+    let id = read_order_id(state)?;
     let result = {
         let mut sim = borrow_state_mut(state)?;
         match sim.crafting.reagents.orders.get_mut(&id) {
