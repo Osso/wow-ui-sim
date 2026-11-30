@@ -129,6 +129,37 @@ fn hidden_shipyard_tooltip_does_not_run_initial_layout_callback() {
     }
 }
 
+#[cfg(feature = "client-retail")]
+#[test]
+fn shown_shipyard_embedded_item_sizes_original_tooltip() {
+    let env = garrison_preload::load_full_game_ui().expect("full Blizzard UI");
+    env.exec(
+        r#"
+        ShowGarrisonLandingPage(Enum.GarrisonType.Type_6_0_Garrison)
+        GarrisonMissionListTooltipThreatsFrame:Hide()
+        GarrisonShipyardMapMissionTooltip:Show()
+        assert(GarrisonShipyardMapMissionTooltip.ItemTooltip:IsVisible())
+    "#,
+    )
+    .expect("show the original existing tooltip without a threats section");
+    let resize = |height| {
+        env.exec(&format!(
+            "GarrisonShipyardMapMissionTooltip.ItemTooltip:SetHeight({height})"
+        ))
+        .unwrap();
+        env.fire_on_update(0.016).unwrap();
+        env.eval::<f64>("return GarrisonShipyardMapMissionTooltip:GetHeight()")
+            .unwrap()
+    };
+    let first = resize(170);
+    let second = resize(230);
+    assert_eq!(
+        second - first,
+        60.0,
+        "original callback must resize the visible parent"
+    );
+}
+
 fn garrison_ui_dir() -> PathBuf {
     blizzard_ui_dir().join("Blizzard_GarrisonUI")
 }
