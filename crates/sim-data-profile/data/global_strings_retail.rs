@@ -11120,6 +11120,7 @@ pub static GLOBAL_STRINGS: phf::Map<&'static str, &'static str> = phf_map! {
     "GUILD_CREATE_EVENT_LINK" => "[Click to create guild event]",
     "GUILD_CREATION" => "Guild Creation",
     "GUILD_CREST_DESIGN" => "Design a Guild Crest",
+    "GUILD_DISCORD_CHAT" => "Guild Discord Chat",
     "GUILD_DUP_RANK" => "Duplicate Rank",
     "GUILD_EDIT_TEXT_LINK" => "[Click to edit]",
     "GUILD_EVENTS" => "Events",
