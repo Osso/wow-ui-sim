@@ -1,0 +1,20 @@
+{
+  "build": "12.1.5.70783",
+  "locale": "enUS",
+  "sources": {
+    "CraftingOrder": {
+      "url": "https://wago.tools/db2/CraftingOrder/csv?build=12.1.5.70783&locale=enUS",
+      "sha256": "7756fa742a47ec71d07727884fbd01911ceb741946a4974c68b77dbea3f13f75"
+    },
+    "SkillLineAbility": {
+      "url": "https://wago.tools/db2/SkillLineAbility/csv?build=12.1.5.70783&locale=enUS",
+      "sha256": "0fa7ed0fdd2004c405e574115412c4bc11c9df2e9a9122059b63782af9f71b64"
+    },
+    "TradeSkillCategory": {
+      "url": "https://wago.tools/db2/TradeSkillCategory/csv?build=12.1.5.70783&locale=enUS",
+      "sha256": "28d38f55ab7fc8e70d296745923c3567d4f3a4d6de7352ff0ce50069d66dea2c"
+    }
+  },
+  "subset_sha256": "7d7b618ee8097809c876f4b2c896103e8c354838cc708ac09c1e3ae4cfdcb085",
+  "selection": "join CraftingOrder.SkillLineAbilityID to SkillLineAbility.ID, intersect with existing Wago-backed simulator blacksmithing recipes; join TradeSkillCategory.ID to SkillLineAbility.TradeSkillCategoryID. Customer category mapping INFERRED."
+}

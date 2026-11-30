@@ -4,6 +4,8 @@ use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+pub(crate) mod customer_browse;
+
 // INFERRED: Retail, PTR and Forever CraftingOrderUIDocumentation.lua:181,214,223,329,428.
 // The customer list is independent of crafter favorites (RecipeList.lua:103).
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
@@ -26,7 +28,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     ] {
         table_set_rust_fn_static(state, orders, name, function)?;
     }
-    Ok(())
+    customer_browse::register(state)
 }
 
 fn count_favorites(state: &mut LuaState) -> LuaResult<u32> {

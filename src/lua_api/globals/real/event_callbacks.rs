@@ -14,7 +14,7 @@ use rilua::{LuaResult, Val, runtime_error};
 const REGISTRY_KEY: &str = "__global_event_callbacks";
 const UNIT_REGISTRY_KEY: &str = "__global_unit_event_callbacks";
 
-fn container_invoker(state: &mut LuaState, callback: Val) -> Option<Val> {
+pub(crate) fn container_invoker(state: &mut LuaState, callback: Val) -> Option<Val> {
     if !matches!(callback, Val::Userdata(_)) {
         return None;
     }

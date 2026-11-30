@@ -293,15 +293,10 @@ C_CovenantSanctumUI.GetSoulCurrencies # not-yet: temporary Lua workaround
 C_CraftingOrders.CalculateCraftingOrderPostingFee # not-yet
 C_CraftingOrders.CancelOrder # not-yet
 C_CraftingOrders.ClaimOrder # not-yet
-C_CraftingOrders.CloseCustomerCraftingOrders # not-yet
 C_CraftingOrders.FulfillOrder # not-yet
-C_CraftingOrders.GetCustomerCategories # not-yet
-C_CraftingOrders.GetCustomerOptions # not-yet
 C_CraftingOrders.GetCustomerOrders # not-yet
 C_CraftingOrders.GetMyOrders # not-yet
 C_CraftingOrders.ListMyOrders # not-yet
-C_CraftingOrders.OpenCustomerCraftingOrders # not-yet
-C_CraftingOrders.ParseCustomerOptions # not-yet
 C_CraftingOrders.PlaceNewOrder # not-yet
 C_CraftingOrders.RejectOrder # not-yet
 C_CraftingOrders.ReleaseOrder # not-yet
