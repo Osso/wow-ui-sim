@@ -61,3 +61,34 @@ fn original_quest_titles_use_the_authored_text_region() {
         assert(count >= 2, 'expected two distinct active quest titles')
     "#).expect("original quest title anchors");
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_quest_scroll_range_uses_anchor_resolved_viewport() {
+    let env = game_env();
+    env.state().borrow_mut().populate_shipped_scenario();
+    env.exec(r#"
+        assert(C_AddOns.LoadAddOn('Blizzard_WorldMap'))
+        OpenQuestLog()
+        QuestScrollFrame:UpdateScrollChildRect()
+    "#).unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.exec(r#"
+        local s = QuestScrollFrame
+        assert(s.Contents:GetHeight() < s:GetHeight())
+        assert(s:GetVerticalScrollRange() == 0, s:GetVerticalScrollRange())
+        s:SetVerticalScroll(s:GetVerticalScrollRange())
+        assert(s:GetVerticalScroll() == 0)
+        s:SetPoint('BOTTOMRIGHT', s:GetParent(), 'TOPRIGHT', 0, -90)
+        s:UpdateScrollChildRect()
+    "#).unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.exec(r#"
+        local s = QuestScrollFrame
+        local range = s:GetVerticalScrollRange()
+        assert(s.Contents:GetHeight() > s:GetHeight())
+        assert(range > 0 and range < s.Contents:GetHeight(), range)
+        s:SetVerticalScroll(range)
+        assert(s:GetVerticalScroll() == range)
+    "#).unwrap();
+}
