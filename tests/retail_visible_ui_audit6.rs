@@ -157,11 +157,13 @@ fn item_conversion_filter_and_title_follow_supplied_interaction(env: &WowLuaEnv)
 }
 
 const TABARD: &str = r#"
-A_Admin.SetTabardVendorScenario(true, 10000, false, 134400, 134414)
+A_Admin.SetTabardVendorScenario(true, 10000, false, 134400, 134414, 134414, 134400)
 A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.GuildTabardVendor)
 assert(TabardFrame:IsVisible() and TabardFrameCostFrame:IsShown(), 'guild vendor must show controls and cost')
 assert(TabardFrameEmblemTopLeft:GetTexture() == 134400)
 assert(TabardFrameEmblemBottomLeft:GetTexture() == 134414)
+TabardFrameCustomization1RightButton:Click()
+assert(TabardFrameEmblemTopLeft:GetTexture() == 134414 and TabardFrameEmblemBottomLeft:GetTexture() == 134400)
 HideUIPanel(TabardFrame)
 A_Admin.SetTabardVendorScenario(false, 0, false, 134414, 134400)
 A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.PersonalTabardVendor)
@@ -179,12 +181,18 @@ fn tabard_vendor_opens_supplied_variant_controls(env: &WowLuaEnv) {
 const ISLANDS: &str = r#"
 A_Admin.SetPartySize(2)
 for _, maxSize in ipairs({GetNumGroupMembers(), GetNumGroupMembers()+1}) do
-    A_Admin.SetIslandsQueueScenario(maxSize)
+    local text = maxSize == GetNumGroupMembers() and 'Dread Chain' or 'Skittering Hollow'
+    local atlas = maxSize == GetNumGroupMembers() and 'islands-queue-card-dreadchain' or 'islands-queue-card-skitteringhollow'
+    A_Admin.SetIslandsQueueScenario(maxSize, nil, nil,
+        '[{"widgetId":9101,"text":"'..text..'","frameTextureKit":"'..atlas..'","textureKit":""}]')
     A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.IslandQueue)
     local f=IslandsQueueFrame
     assert(f:IsVisible())
     local label=maxSize == GetNumGroupMembers() and ISLANDS_QUEUE_SET_SAIL or ISLANDS_QUEUE_FIND_CREW
     assert(f.DifficultySelectorFrame.QueueButton:GetText() == label, 'group capacity controls queue label')
+    local card = f.IslandCardsFrame.widgetFrames[9101]
+    assert(card and card:IsVisible() and card.Text:GetText() == text, 'supplied scouting card text')
+    assert(card.Background:GetAtlas() == atlas, 'supplied scouting card art')
     HideUIPanel(f)
 end
 "#;

@@ -125,6 +125,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     let builder = super::real::lfg_role_check::register_admin(builder)?;
     #[cfg(feature = "client-retail")]
     let builder = super::real::tabard_vendor::register_admin(builder)?;
+    #[cfg(feature = "client-retail")]
+    let builder = crate::c_api::c_islands_queue::register_admin(builder)?;
     let builder = register_admin_calendar_services(builder)?;
     let builder = register_admin_combat(builder)?;
     let builder = register_admin_world_collections(builder)?;

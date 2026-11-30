@@ -714,12 +714,7 @@ C_InterfaceFileManifest.GetInterfaceArtFiles # not-yet
 C_InvasionInfo.GetInvasionForUiMapID # not-yet
 C_InvasionInfo.GetInvasionInfo # not-yet
 C_InvasionInfo.GetInvasionTimeLeft # not-yet
-C_IslandsQueue.CloseIslandsQueueScreen # not-yet
-C_IslandsQueue.GetIslandDifficultyInfo # not-yet
-C_IslandsQueue.GetIslandsMaxGroupSize # not-yet
-C_IslandsQueue.GetIslandsWeeklyQuestID # not-yet
 C_IslandsQueue.QueueForIsland # not-yet
-C_IslandsQueue.RequestPreloadRewardData # not-yet
 C_Item.ActionBindsItem # not-yet
 C_Item.BindEnchant # not-yet
 C_Item.CanBeRefunded # not-yet

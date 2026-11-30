@@ -529,6 +529,8 @@ pub struct SimState {
     pub perks_activities: crate::c_api::perks_activities::PerksActivities,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) perks_program: crate::c_api::c_perks_program::PerksProgramState,
+    #[cfg(feature = "client-retail")]
+    pub(crate) islands_queue: crate::c_api::c_islands_queue::IslandsQueueState,
     pub faction_paragon: HashMap<i64, FactionParagonInfo>,
     /// Explicit active-brawl input only; no native default record is assumed.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]

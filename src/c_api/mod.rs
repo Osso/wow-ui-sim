@@ -276,6 +276,8 @@ pub mod c_housing_bundles;
 pub mod c_input_interface_style;
 pub mod c_instance_encounter;
 pub mod c_intl;
+#[cfg(feature = "client-retail")]
+pub(crate) mod c_islands_queue;
 pub mod c_item_interaction;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub(crate) mod c_key_bindings;
