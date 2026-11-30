@@ -1597,7 +1597,6 @@ GetBattlefieldTimeWaited # not-yet
 GetBattlefieldWinner # not-yet
 GetBattlegroundPoints # not-yet
 GetBestFlexRaidChoice # not-yet
-GetBillingTimeRested # not-yet: temporary Lua workaround
 GetButtonMetatable # not-yet: temporary Lua workaround
 GetClickFrame # not-yet
 GetCompanionInfo # not-yet
@@ -1796,7 +1795,6 @@ HasWandEquipped # not-yet
 HearthAndResurrectFromArea # not-yet
 InGuildParty # not-yet
 Is64BitClient # not-yet
-IsAccountSecured # not-yet: temporary Lua workaround
 IsAllowedToUserTeleport # not-yet
 IsArenaSkirmish # not-yet
 IsAvailableQuestTrivial # not-yet
@@ -1877,13 +1875,11 @@ MultiSampleAntiAliasingSupported # not-yet
 MuteSoundFile # not-yet: temporary Lua workaround
 NeutralPlayerSelectFaction # not-yet
 NextView # intentionally-unsupported: 3D camera/model
-NoPlayTime # not-yet: temporary Lua workaround
 NotWhileDeadError # not-yet
 OfferPetition # not-yet
 OpenTrainer # not-yet
 OpeningCinematic # not-yet
 OutageDetected # not-yet
-PartialPlayTime # not-yet: temporary Lua workaround
 PartyLFGStartBackfill # not-yet
 PetAggressiveMode # not-yet
 PetAttack # not-yet

@@ -1223,7 +1223,6 @@ GetAreaText # not-yet
 GetAvailableBandwidth # not-yet: temporary Lua workaround
 GetAvailableLocales # not-yet
 GetBackgroundLoadingStatus # not-yet: temporary Lua workaround
-GetBillingTimeRested # not-yet: temporary Lua workaround
 GetCurrentEventID # not-yet
 GetCursorDelta # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
@@ -1252,7 +1251,6 @@ GetUnitEmpowerMinHoldTime # not-yet
 GetUpgradeExpansionLevel # not-yet: temporary Lua workaround
 HasFullControl # not-yet
 Is64BitClient # not-yet
-IsAccountSecured # not-yet: temporary Lua workaround
 IsDebugBuild # not-yet
 IsDemonHunterAvailable # not-yet
 IsEuropeanNumbers # not-yet
@@ -1268,11 +1266,9 @@ IsUsingFixedTimeStep # not-yet
 IsUsingMouse # not-yet
 LoadURLIndex # not-yet
 MouseOverrideCinematicDisable # not-yet
-NoPlayTime # not-yet: temporary Lua workaround
 NotWhileDeadError # not-yet
 OpeningCinematic # not-yet
 OutageDetected # not-yet
-PartialPlayTime # not-yet: temporary Lua workaround
 PlayerIsSpellTarget # not-yet
 PortGraveyard # not-yet
 PreloadMovie # not-yet

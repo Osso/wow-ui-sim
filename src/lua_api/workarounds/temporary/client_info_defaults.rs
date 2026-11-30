@@ -19,33 +19,11 @@ pub(crate) const CLASSIC_EXPANSION_LEVEL: f64 = match crate::client_profile::ACT
     _ => 10.0,
 };
 
-const CLIENT_INFO_DEFAULTS_LUA: &str = r#"
-if GetRealmID == nil then
-  function GetRealmID()
-    return 1
-  end
-end
-
-if GetUpgradeExpansionLevel == nil then
-  function GetUpgradeExpansionLevel()
-    return 80
-  end
-end
-
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+const ACCOUNT_PLAYTIME_DEFAULTS_LUA: &str = r#"
 if IsAccountSecured == nil then
   function IsAccountSecured()
     return true
-  end
-end
-
-if GetGraphicsAPIs == nil then
-  function GetGraphicsAPIs()
-    return "D3D12", "D3D11"
-  end
-end
-
-if RequestTimePlayed == nil then
-  function RequestTimePlayed()
   end
 end
 
@@ -64,6 +42,32 @@ end
 if GetBillingTimeRested == nil then
   function GetBillingTimeRested()
     return 0
+  end
+end
+
+"#;
+
+const CLIENT_INFO_DEFAULTS_LUA: &str = r#"
+if GetRealmID == nil then
+  function GetRealmID()
+    return 1
+  end
+end
+
+if GetUpgradeExpansionLevel == nil then
+  function GetUpgradeExpansionLevel()
+    return 80
+  end
+end
+
+if GetGraphicsAPIs == nil then
+  function GetGraphicsAPIs()
+    return "D3D12", "D3D11"
+  end
+end
+
+if RequestTimePlayed == nil then
+  function RequestTimePlayed()
   end
 end
 
@@ -215,6 +219,7 @@ pub(crate) fn apply_bootstrap(_lua: &mut rilua::Lua) -> crate::Result<()> {
             );
         _lua.exec(&code)?;
         _lua.exec(CLIENT_IDENTITY_ACCOUNT_DEFAULTS_LUA)?;
+        _lua.exec(ACCOUNT_PLAYTIME_DEFAULTS_LUA)?;
     }
     _lua.exec(CLIENT_INFO_DEFAULTS_LUA)?;
     Ok(())
