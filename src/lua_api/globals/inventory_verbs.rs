@@ -28,6 +28,7 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, frame_ref, table_get,
 };
 use crate::lua_api::script_helpers::fire_named_event_state;
+use crate::lua_api::state::SimState;
 use crate::lua_api::state_types::{CursorInfo, CursorItemOrigin};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -463,6 +464,10 @@ fn push_cursor_info(state: &mut LuaState, cursor: CursorInfo) -> LuaResult<u32> 
     {
         return Ok(count);
     }
+    push_shared_projection(state, cursor)
+}
+
+fn push_shared_projection(state: &mut LuaState, cursor: CursorInfo) -> LuaResult<u32> {
     match cursor {
         CursorInfo::Action { spell_id, .. }
         | CursorInfo::Spell { spell_id }
@@ -473,12 +478,7 @@ fn push_cursor_info(state: &mut LuaState, cursor: CursorInfo) -> LuaResult<u32> 
             item_id,
             stack_count,
             ..
-        } => {
-            push_cursor_kind_id(state, "item", item_id)?;
-            // Simulator-authored third result: supplied stack count.
-            state.push(Val::Num(stack_count as f64));
-            Ok(3)
-        }
+        } => push_legacy_item_cursor(state, item_id, stack_count),
         CursorInfo::ActionBar { item_id } => push_item_id_cursor(state, item_id),
         CursorInfo::Money { copper } => push_cursor_kind_number(state, "money", copper as f64),
         // INFERRED cursor kind; native documentation does not specify outfit payloads.
@@ -487,6 +487,11 @@ fn push_cursor_info(state: &mut LuaState, cursor: CursorInfo) -> LuaResult<u32> 
         }
         // Retail-only producers, projected above.
         CursorInfo::EquipmentSet { .. } | CursorInfo::Currency { .. } => Ok(0),
+        CursorInfo::Mount {
+            mount_id,
+            display_index,
+            ..
+        } => push_mount_cursor(state, mount_id, display_index),
     }
 }
 
@@ -526,6 +531,19 @@ fn push_native_projection(state: &mut LuaState, cursor: &CursorInfo) -> LuaResul
         _ => return Ok(None),
     };
     Ok(Some(count))
+}
+
+fn push_legacy_item_cursor(state: &mut LuaState, item_id: u32, stack_count: i32) -> LuaResult<u32> {
+    push_cursor_kind_id(state, "item", item_id)?;
+    // Simulator-authored third result: supplied stack count.
+    state.push(Val::Num(stack_count as f64));
+    Ok(3)
+}
+
+fn push_mount_cursor(state: &mut LuaState, mount_id: u32, display_index: i32) -> LuaResult<u32> {
+    push_cursor_kind_id(state, "mount", mount_id)?;
+    state.push(Val::Num(f64::from(display_index)));
+    Ok(3)
 }
 
 /// Mode 3: ("spell", book slot, book type, spell ID, override or nil) (WM46,
@@ -639,34 +657,30 @@ fn action_cursor_at_slot(state: &LuaState, slot: u32) -> Option<CursorInfo> {
     }
 }
 
-fn assign_action_to_slot(state: &mut LuaState, slot: u32, cursor: &CursorInfo) -> LuaResult<bool> {
-    let mut sim = borrow_state_mut(state)?;
+fn assign_action_to_slot(sim: &mut SimState, slot: u32, cursor: &CursorInfo) -> LuaResult<bool> {
     match cursor {
         CursorInfo::Macro { macro_index } => {
-            crate::c_api::action_macros::assign_macro(&mut sim, slot, *macro_index)?;
+            crate::c_api::action_macros::assign_macro(sim, slot, *macro_index)?;
         }
         CursorInfo::Action { spell_id, .. }
         | CursorInfo::Spell { spell_id }
         | CursorInfo::PetAction { spell_id, .. } => {
-            crate::c_api::action_macros::clear_slot(&mut sim, slot);
+            crate::c_api::action_macros::clear_slot(sim, slot);
             sim.action_bars.insert(slot, *spell_id);
         }
         CursorInfo::Talent { talent_id, .. } => {
-            crate::c_api::action_macros::clear_slot(&mut sim, slot);
+            crate::c_api::action_macros::clear_slot(sim, slot);
             sim.action_bars.insert(slot, *talent_id);
         }
         CursorInfo::TransmogOutfit { outfit_id } => {
-            crate::c_api::action_macros::clear_slot(&mut sim, slot);
+            crate::c_api::action_macros::clear_slot(sim, slot);
             sim.action_outfits.insert(slot, *outfit_id);
             if *outfit_id == 0 {
                 sim.equipped_gear_outfit_action_slots.insert(slot);
             }
         }
-        CursorInfo::Item { .. }
-        | CursorInfo::ActionBar { .. }
-        | CursorInfo::Money { .. }
-        | CursorInfo::EquipmentSet { .. }
-        | CursorInfo::Currency { .. } => return Ok(false),
+        // Other payloads (including mount) do not have modeled action slots.
+        _ => return Ok(false),
     }
     Ok(true)
 }
@@ -691,7 +705,11 @@ fn place_ptr_action(state: &mut LuaState, slot: u32, cursor: CursorInfo) -> LuaR
         cursor_model::clear_action_bar(state)?;
         return Ok(());
     }
-    if !assign_action_to_slot(state, slot, &cursor)? {
+    let assigned = {
+        let mut sim = borrow_state_mut(state)?;
+        assign_action_to_slot(&mut sim, slot, &cursor)?
+    };
+    if !assigned {
         return Ok(());
     }
     if let Some(displaced) = displaced {
@@ -713,14 +731,7 @@ fn place_action(state: &mut LuaState) -> LuaResult<u32> {
     if !action_slot_valid(slot) {
         return Ok(0);
     }
-    if ACTIVE == ClientProfile::Ptr
-        && crate::lua_api::globals::real::protected_globals::protected_call_refused(
-            state,
-            "PlaceAction",
-            true,
-        )?
-    {
-        cursor_model::clear_action_bar(state)?;
+    if reject_ptr_place_action(state)? {
         return Ok(0);
     }
     let cursor = match borrow_state(state) {
@@ -734,45 +745,34 @@ fn place_action(state: &mut LuaState) -> LuaResult<u32> {
         place_ptr_action(state, slot, cursor)?;
         return Ok(0);
     }
-    let Ok(mut st) = borrow_state_mut(state) else {
+    if !assign_legacy_action(state, slot, &cursor)? {
         return Ok(0);
-    };
-    match cursor {
-        CursorInfo::Macro { macro_index } => {
-            crate::c_api::action_macros::assign_macro(&mut st, slot, macro_index)?;
-        }
-        CursorInfo::Action { spell_id, .. }
-        | CursorInfo::Spell { spell_id }
-        | CursorInfo::PetAction { spell_id, .. } => {
-            crate::c_api::action_macros::clear_slot(&mut st, slot);
-            st.action_bars.insert(slot, spell_id);
-        }
-        CursorInfo::Talent { talent_id, .. } => {
-            crate::c_api::action_macros::clear_slot(&mut st, slot);
-            st.action_bars.insert(slot, talent_id);
-        }
-        CursorInfo::TransmogOutfit { outfit_id } => {
-            crate::c_api::action_macros::clear_slot(&mut st, slot);
-            st.action_outfits.insert(slot, outfit_id);
-            if outfit_id == 0 {
-                st.equipped_gear_outfit_action_slots.insert(slot);
-            }
-        }
-        // Equipment-set and currency action slots are not modelled.
-        CursorInfo::Item { .. }
-        | CursorInfo::ActionBar { .. }
-        | CursorInfo::Money { .. }
-        | CursorInfo::EquipmentSet { .. }
-        | CursorInfo::Currency { .. } => {
-            return Ok(0);
-        }
     }
-    drop(st);
     cursor_model::clear(state)?;
     fire_actionbar_slot_changed(state, slot);
     refresh_action_ui_buttons(state, slot);
     cursor_model::legacy_changed(state);
     Ok(0)
+}
+
+fn reject_ptr_place_action(state: &mut LuaState) -> LuaResult<bool> {
+    let refused = ACTIVE == ClientProfile::Ptr
+        && crate::lua_api::globals::real::protected_globals::protected_call_refused(
+            state,
+            "PlaceAction",
+            true,
+        )?;
+    if refused {
+        cursor_model::clear_action_bar(state)?;
+    }
+    Ok(refused)
+}
+
+fn assign_legacy_action(state: &mut LuaState, slot: u32, cursor: &CursorInfo) -> LuaResult<bool> {
+    let Ok(mut sim) = borrow_state_mut(state) else {
+        return Ok(false);
+    };
+    assign_action_to_slot(&mut sim, slot, cursor)
 }
 
 /// `PickupPlayerMoney(amount)` — move `amount` copper from `player.money`

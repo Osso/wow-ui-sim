@@ -20,6 +20,7 @@ pub(crate) const MODE_ACTION_BAR: u8 = 6;
 pub(crate) const MODE_MACRO: u8 = 7;
 pub(crate) const MODE_EQUIPMENT_SET: u8 = 12;
 pub(crate) const MODE_CURRENCY: u8 = 13;
+pub(crate) const MODE_MOUNT: u8 = 17;
 pub(crate) const MODE_OUTFIT: u8 = 21;
 
 /// Native cursor storage that outlives one payload.
@@ -98,6 +99,7 @@ pub(crate) fn native_mode(cursor: &CursorInfo) -> Option<u8> {
         CursorInfo::Macro { .. } => Some(MODE_MACRO),
         CursorInfo::EquipmentSet { .. } => Some(MODE_EQUIPMENT_SET),
         CursorInfo::Currency { .. } => Some(MODE_CURRENCY),
+        CursorInfo::Mount { .. } => Some(MODE_MOUNT),
         CursorInfo::TransmogOutfit { .. } => Some(MODE_OUTFIT),
         CursorInfo::Talent { .. } => None,
     }

@@ -21,7 +21,7 @@ fn displayed_mount_count(st: &crate::lua_api::state::SimState) -> i32 {
         .count() as i32
 }
 
-fn displayed_mount(
+pub(crate) fn displayed_mount(
     st: &crate::lua_api::state::SimState,
     index: i32,
 ) -> Option<&crate::lua_api::state_types::MountData> {
@@ -498,6 +498,8 @@ pub fn register_rilua_mount_journal(lua: &mut rilua::Lua) -> LuaResult<()> {
     let tb = register_mount_counts(tb)?;
     let tb = register_mount_info(tb)?;
     let tb = register_mount_stubs(tb)?;
+    #[cfg(feature = "client-retail")]
+    let tb = crate::c_api::mount_pickup::register(tb)?;
     let t = tb.build();
     set_global_val(lua.state_mut(), "C_MountJournal", t);
     Ok(())

@@ -431,7 +431,8 @@ fn cursor_spell_icon_id(
     match cursor {
         CursorInfo::Action { spell_id, .. }
         | CursorInfo::Spell { spell_id }
-        | CursorInfo::PetAction { spell_id, .. } => Some(*spell_id),
+        | CursorInfo::PetAction { spell_id, .. }
+        | CursorInfo::Mount { spell_id, .. } => Some(*spell_id),
         CursorInfo::Talent { talent_id, .. } => {
             let selected_entry_id = node_selections.get(talent_id).copied();
             crate::c_api::talent_spell::spell_id_for_talent(*talent_id, selected_entry_id)

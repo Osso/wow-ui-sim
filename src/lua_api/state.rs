@@ -946,6 +946,8 @@ macro_rules! build_empty_sim_state {
             },
             #[cfg(feature = "client-retail")]
             lfd_lock_requests: Default::default(),
+            #[cfg(feature = "client-retail")]
+            lfd_deserter_expiration: None,
             lfg_roles: LfgRoleSelection::default(),
             current_region: Default::default(),
             release_timer: None,
