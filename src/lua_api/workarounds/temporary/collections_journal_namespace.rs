@@ -149,41 +149,23 @@ mod tests {
         let env = WowLuaEnv::new().expect("lua env should initialize");
         env.exec("C_MountJournal = {}; C_PetJournal = {}")
             .expect("journal namespaces should install");
-        let loader_env = LoaderEnv::new(&env);
-
-        patch(&loader_env);
-
-        let (
-            mount_defaults,
-            displayed_id_is_nil,
-            applied_mount_equipment_is_nil,
-            picked_up_mount_is_nil,
-            pet_defaults,
-            release_provider_absent,
-        ): (bool, bool, bool, bool, bool, bool) = env
-            .eval(
-                r#"
-                return C_MountJournal.IsUsingDefaultFilters == nil,
-                    C_MountJournal.GetDisplayedMountID(1) == nil,
-                    C_MountJournal.ApplyMountEquipment(1) == nil,
-                    C_MountJournal.Pickup(1) == nil,
-                    C_PetJournal.IsUsingDefaultFilters(),
-                    C_PetJournal.PetCanBeReleased == nil
-                "#,
-            )
-            .expect("journal namespace defaults should be callable");
-
-        assert!(mount_defaults);
-        assert!(displayed_id_is_nil);
-        assert!(applied_mount_equipment_is_nil);
-        assert!(picked_up_mount_is_nil);
-        assert!(pet_defaults);
-        assert_eq!(release_provider_absent, cfg!(feature = "client-retail"));
+        patch(&LoaderEnv::new(&env));
+        env.exec(
+            r#"
+            assert(C_MountJournal.IsUsingDefaultFilters == nil)
+            assert(C_MountJournal.GetDisplayedMountID(1) == nil)
+            assert(C_MountJournal.ApplyMountEquipment(1) == nil)
+            assert(C_MountJournal.Pickup(1) == nil)
+            assert(C_PetJournal.IsUsingDefaultFilters())
+        "#,
+        )
+        .unwrap();
+        #[cfg(feature = "client-retail")]
+        env.exec("assert(C_PetJournal.PetCanBeReleased == nil)")
+            .unwrap();
         #[cfg(not(feature = "client-retail"))]
-        assert!(
-            !env.eval::<bool>("return C_PetJournal.PetCanBeReleased('pet')")
-                .unwrap()
-        );
+        env.exec("assert(C_PetJournal.PetCanBeReleased('pet') == false)")
+            .unwrap();
     }
 
     #[test]
