@@ -11,7 +11,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     // Undeclared in pinned API export; original Blizzard_ObliterumUI.lua:55–57,81–98,106–109.
     table_set_rust_fn_static(state, ns, "GetPendingObliterateItemID", pending_id)?;
     table_set_rust_fn_static(state, ns, "GetPendingObliterateItemLink", pending_link)?;
-    table_set_rust_fn_static(state, ns, "ClearPendingObliterateItem", clear_pending)
+    table_set_rust_fn_static(state, ns, "ClearPendingObliterateItem", clear_pending)?;
+    table_set_rust_fn_static(state, ns, "CloseObliterumForge", close_forge)
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -31,6 +32,13 @@ fn supply_pending(state: &mut LuaState) -> LuaResult<u32> {
         }
     };
     set_pending(state, pending)
+}
+
+fn close_forge(state: &mut LuaState) -> LuaResult<u32> {
+    // PlayerInteractionManagerConstantsDocumentation.lua:52, ObliterumForge=39.
+    set_pending(state, None)?;
+    super::c_player_interaction_manager::clear_interaction_type(state, 39)?;
+    Ok(0)
 }
 
 fn clear_pending(state: &mut LuaState) -> LuaResult<u32> {

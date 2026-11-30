@@ -807,3 +807,28 @@ fn soulbind_viewer_constructs_supplied_tree_nodes() {
     let env = retail_visible_ui_env(true);
     env.exec(SOULBIND_VIEW).unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+const RUNEFORGE_CLASSIFICATION_ROUTES: &str = r#"
+    A_Admin.SetRuneforgeAvailability([[{"currencies":[2032],"baseItems":[2840],"modifierItems":[2840,2835]}]])
+    A_Admin.FireEvent('RUNEFORGE_LEGENDARY_CRAFTING_OPENED',false)
+    local f=RuneforgeFrame
+    local b=f.CreateFrame.CraftItemButton
+    assert(f:IsVisible() and not b:IsEnabled())
+    assert(b.errorString==RUNEFORGE_LEGENDARY_ERROR_NO_POWER)
+    local modifiers=f.CraftingFrame.ModifierFrame
+    assert(not modifiers.FirstSlot.ErrorTexture:IsShown())
+    assert(not modifiers.SecondSlot.ErrorTexture:IsShown())
+    HideUIPanel(f)
+    A_Admin.SetRuneforgeAvailability([[{"currencies":[2032],"legendaryItems":[2840],"maxLevelItems":[2840]}]])
+    A_Admin.FireEvent('RUNEFORGE_LEGENDARY_CRAFTING_OPENED',true)
+    assert(f:IsVisible() and not b:IsEnabled())
+    assert(b.errorString==RUNEFORGE_LEGENDARY_ERROR_ALL_MAX_LEVEL)
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn runeforge_item_and_modifier_filters_follow_supplied_inventory_classification() {
+    let env = retail_visible_ui_env(true);
+    env.exec(RUNEFORGE_CLASSIFICATION_ROUTES).unwrap();
+}

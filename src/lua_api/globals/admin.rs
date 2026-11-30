@@ -327,7 +327,12 @@ fn register_admin_world_collections(mut builder: TableBuilder) -> LuaResult<Tabl
 fn register_admin_legacy_panel_inputs(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(feature = "client-retail")]
     let builder = crate::c_api::c_obliterum::register_admin(builder)?;
-    let builder = if matches!(crate::client_profile::ACTIVE, crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr | crate::client_profile::ClientProfile::WowForever) {
+    let builder = if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         crate::c_api::c_chromie_time::register_admin(builder)?
     } else {
         builder

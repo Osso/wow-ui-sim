@@ -1191,7 +1191,6 @@ C_ToyBox.SetFilterString # not-yet
 C_TradeSkillUI.CanObliterateCursorItem # not-yet
 C_TradeSkillUI.CancelProfessionRespec # not-yet
 C_TradeSkillUI.CheckRespecNPC # not-yet
-C_TradeSkillUI.CloseObliterumForge # not-yet
 C_TradeSkillUI.ConfirmProfessionRespec # not-yet
 C_TradeSkillUI.CraftEnchant # not-yet
 C_TradeSkillUI.CraftSalvage # not-yet
