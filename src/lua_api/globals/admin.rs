@@ -192,8 +192,6 @@ fn register_admin_client_metrics(builder: TableBuilder) -> LuaResult<TableBuilde
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn register_admin_modeled_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = super::admin_chat_windows::register_admin(builder)?;
-    #[cfg(all(feature = "client-retail", feature = "retail-12-0-5"))]
-    let builder = crate::c_api::c_chat_info::register_timerunning_admin(builder)?;
     let builder = crate::c_api::c_behavioral_messaging::register_admin(builder)?;
     let builder = super::real::input_interface::register_admin(builder)?;
     let builder = crate::c_api::c_quest_log::register_zone_story_admin(builder)?;
