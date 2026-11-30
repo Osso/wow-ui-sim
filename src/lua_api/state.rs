@@ -799,6 +799,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             spell_max_cumulative_aura_applications: ::std::collections::HashMap::new(),
             pvp_match_active: false,
+            pvp_match_winner: None,
             pvp_timer_running: false,
             pvp_timer_deadline_ms: 0,
             pvp_request_transport: Default::default(),

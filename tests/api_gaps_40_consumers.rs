@@ -98,7 +98,6 @@ fn original_pet_tamer_provider_obeys_tracking_capability() {
     );
 }
 
-#[cfg(feature = "client-retail")]
 #[test]
 fn battlefield_chat_filters_join_messages_until_winner_is_known() {
     with_blizzard_addon_closure(&["Blizzard_ChatFrame"], &[], |env, _| {

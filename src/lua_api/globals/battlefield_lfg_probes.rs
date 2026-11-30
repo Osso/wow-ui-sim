@@ -733,6 +733,7 @@ fn register_battlefield_queue_globals(lua: &mut rilua::Lua) -> crate::Result<()>
             | crate::client_profile::ClientProfile::WowForever
     ) {
         LuaApiMut::register_function(lua, "GetMaxBattlefieldID", get_max_battlefield_id)?;
+        LuaApiMut::register_function(lua, "GetBattlefieldWinner", get_battlefield_winner)?;
     }
     LuaApiMut::register_function(lua, "GetBattlefieldStatus", get_battlefield_status)?;
     LuaApiMut::register_function(
@@ -747,6 +748,14 @@ fn register_battlefield_queue_globals(lua: &mut rilua::Lua) -> crate::Result<()>
     )?;
     LuaApiMut::register_function(lua, "GetWorldPVPQueueStatus", get_world_pvp_queue_status)?;
     Ok(())
+}
+
+// INFERRED: undeclared in the pinned generated documentation; both original
+// Mainline/BattlegroundChatFilters.lua:173 consumers distinguish nil from a winner.
+fn get_battlefield_winner(state: &mut LuaState) -> LuaResult<u32> {
+    let winner = borrow_state(state)?.pvp_match_winner;
+    state.push(winner.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
+    Ok(1)
 }
 
 fn register_lfd_info_globals(lua: &mut rilua::Lua) -> crate::Result<()> {

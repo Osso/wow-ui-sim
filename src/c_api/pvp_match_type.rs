@@ -11,7 +11,7 @@ use super::helpers::ensure_namespace;
 use crate::lua_api::SimState;
 use crate::lua_api::globals::real::admin_fields as fields;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_bridge::{TableBuilder, stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
@@ -64,18 +64,26 @@ fn on_pvp_map(sim: &SimState) -> bool {
 
 /// `A_Admin.SetPvPMatch({brawl=, soloShuffle=, factional=})`.
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder.set_function("SetPvPMatch", |state| {
-        const API: &str = "A_Admin.SetPvPMatch";
-        let table = match stack_val(state, 1) {
-            table @ Val::Table(_) => table,
-            _ => return Err(runtime_error(format!("{API} expects an info table"))),
-        };
-        let flags = PvpMatchFlags {
-            brawl: fields::boolean(state, table, API, "brawl")?,
-            solo_shuffle: fields::boolean(state, table, API, "soloShuffle")?,
-            factional: fields::boolean(state, table, API, "factional")?,
-        };
-        borrow_state_mut(state)?.pvp_match = flags;
-        Ok(0)
-    })
+    builder
+        .set_function("SetBattlefieldWinner", set_battlefield_winner)?
+        .set_function("SetPvPMatch", |state| {
+            const API: &str = "A_Admin.SetPvPMatch";
+            let table = match stack_val(state, 1) {
+                table @ Val::Table(_) => table,
+                _ => return Err(runtime_error(format!("{API} expects an info table"))),
+            };
+            let flags = PvpMatchFlags {
+                brawl: fields::boolean(state, table, API, "brawl")?,
+                solo_shuffle: fields::boolean(state, table, API, "soloShuffle")?,
+                factional: fields::boolean(state, table, API, "factional")?,
+            };
+            borrow_state_mut(state)?.pvp_match = flags;
+            Ok(0)
+        })
+}
+
+fn set_battlefield_winner(state: &mut LuaState) -> LuaResult<u32> {
+    let winner = Option::<i32>::from_stack(state, 1)?;
+    borrow_state_mut(state)?.pvp_match_winner = winner;
+    Ok(0)
 }

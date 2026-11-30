@@ -1,5 +1,9 @@
 # PvP
 
+### `A_Admin.SetBattlefieldWinner(winner)`
+
+Retail and Forever: supplies a completed battlefield's winning-team identifier. Pass nil to clear the outcome. `GetBattlefieldWinner()` returns the supplied integer or nil; winner identifiers and native completion rules are not inferred. The original `BattlegroundChatFilters.lua:173` uses the presence of a winner to distinguish end-of-match chat filtering. The supplied-state behavior is INFERRED; the unsupplied state is nil.
+
 ### A_Admin.SetPvpTalentTooltipRecord(talentID, spellID, overridesSpellID, levelRequired, categoryPositionMask)
 
 Replaces one Retail tooltip catalog row with validated simulator input. IDs and level are signed 32-bit integers where documented by the producer; spell IDs and the category mask are unsigned. This setter does not invent eligibility, grant, or inspect outcomes.

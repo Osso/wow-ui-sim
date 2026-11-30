@@ -963,6 +963,8 @@ pub struct SimState {
     /// Explicit unit-aura output policy input, independent of cooldowns and unit stats.
     /// INFERRED host input: active PvP match, not queue/instance presence.
     pub pvp_match_active: bool,
+    /// Host-supplied completed-match outcome; None means no known winner.
+    pub pvp_match_winner: Option<i32>,
     /// R88ei: supplied PvP status flag used by both timer queries.
     pub pvp_timer_running: bool,
     /// R88ei: absolute deadline on the simulator's millisecond clock.
