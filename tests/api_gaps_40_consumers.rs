@@ -12,19 +12,21 @@ fn renown_reward_resolves_item_from_transmog_source() {
             let mut sim = state.borrow_mut();
             let mut first = sim.world.transmog_appearances[0].clone();
             first.source_id = 900001;
-            first.item_id = 19019;
+            first.category_id = 2;
+            first.inventory_type = Some(3);
+            first.item_id = 239031;
             let mut second = first.clone();
             second.source_id = 900002;
-            second.item_id = 17182;
+            second.item_id = 249313;
             sim.world.transmog_appearances = vec![first, second];
             drop(sim);
             env.exec(
                 r#"
             local _, first = RenownRewardUtil.GetRenownRewardDisplayData({transmogID = 900001})
             local _, second = RenownRewardUtil.GetRenownRewardDisplayData({transmogID = 900002})
-            assert(first == C_Item.GetItemNameByID(19019) and first ~= nil)
-            assert(second == C_Item.GetItemNameByID(17182) and second ~= nil)
-            assert(first ~= second and C_Transmog.GetItemIDForSource(900003) == nil)
+            assert(first == "Brood Cleanser's Amice", tostring(first))
+            assert(second == "Light-Judged Spaulders", tostring(second))
+            assert(C_Transmog.GetItemIDForSource(900003) == nil)
         "#,
             )
             .unwrap();
