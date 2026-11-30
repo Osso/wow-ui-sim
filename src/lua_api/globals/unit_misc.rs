@@ -85,7 +85,9 @@ pub(crate) fn identity_output(state: &mut LuaState, text: &str, secret: bool) ->
 }
 
 fn unit_name_string(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let unit = Option::<String>::from_stack(state, 1)?
+        .unwrap_or_default()
+        .to_ascii_lowercase();
     let name = unit_name_for(state, &unit);
     let secret = unit_identity_is_secret(state, &unit)?;
     let name = identity_output(state, &name, secret);
