@@ -12,7 +12,7 @@
 //! - `RemoveChatWindowMessages(index, group)` — unsubscribe window from group
 //! - `ChangeChatColor(channel, r, g, b)`      — per-chat-type color override
 //! - `GetChatWindowChannels(index)`           — returns a flat list
-//! - `GetChatWindowMessages(index)`           — returns a flat list
+//! - `GetChatWindowMessages(index)`           — returns message-group varargs
 //! - `GetChatWindowInfo(index)`               — reads the modeled window record
 //! - `SetChatWindowName/Shown/Docked(index, value)` — update layout state
 //! - `Get/SetChatWindowSavedDimensions/Position` — store saved geometry
@@ -22,7 +22,7 @@
 //!
 //! Registered from `register_tail_globals` after `missing_surface`.
 
-use crate::lua_api::methods::{borrow_state_mut, create_string, create_table};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, create_table};
 use crate::lua_api::state::ChatWindow;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -372,21 +372,25 @@ fn get_chat_window_channels(state: &mut LuaState) -> LuaResult<u32> {
     push_string_list(state, channels)
 }
 
-/// `GetChatWindowMessages(index)` — return a flat list of message types.
+/// INFERRED: selected Blizzard ChatFrameOverrides.lua passes all results to
+/// Shared/ChatFrame.lua:RegisterForMessages(...), not a table.
 fn get_chat_window_messages(state: &mut LuaState) -> LuaResult<u32> {
     let Some(index) = stack_i32(state, 1) else {
-        let empty = create_table(state);
-        state.push(empty);
-        return Ok(1);
+        return Ok(0);
     };
     let messages = {
-        let st = borrow_state_mut(state)?;
-        st.chat_windows
+        let sim = borrow_state(state)?;
+        sim.chat_windows
             .get(&index)
-            .map(|w| w.messages.clone())
+            .map(|window| window.messages.clone())
             .unwrap_or_default()
     };
-    push_string_list(state, messages)
+    let count = messages.len() as u32;
+    for group in messages {
+        let value = create_string(state, &group);
+        state.push(value);
+    }
+    Ok(count)
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {

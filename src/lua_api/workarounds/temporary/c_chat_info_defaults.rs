@@ -49,10 +49,6 @@ installChatInfoDefault("GetChatLineText", function(_chatFrame, _chatLine)
     return nil
 end)
 
-installChatInfoDefault("IsTimerunningPlayer", function(_guid)
-    return false
-end)
-
 installChatInfoDefault("GetChannelShortcutForChannelID", function(_channelID)
     return ""
 end)
@@ -60,6 +56,14 @@ end)
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(C_CHAT_INFO_DEFAULTS_LUA)?;
+    #[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
+    lua.exec(
+        r#"
+if rawget(C_ChatInfo, "IsTimerunningPlayer") == nil then
+    function C_ChatInfo.IsTimerunningPlayer(_guid) return false end
+end
+"#,
+    )?;
     #[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
     lua.exec(
         r#"
