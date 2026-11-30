@@ -335,11 +335,20 @@ fn get_macro_index_by_name(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+// INFERRED R88h121: the original icon picker supplies a file data ID or path.
+fn macro_icon_argument(state: &mut LuaState, index: i32) -> LuaResult<String> {
+    match stack_val(state, index) {
+        Val::Num(id) if id.is_finite() && id >= 0.0 && id.fract() == 0.0 => Ok(id.to_string()),
+        _ => String::from_stack(state, index),
+    }
+}
+
 /// Allocates the first unused slot in the simulator's account/character range.
 fn create_macro(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
-    let icon = String::from_stack(state, 2)?;
-    let body = String::from_stack(state, 3)?;
+    let icon = macro_icon_argument(state, 2)?;
+    // The selected MacroPopupFrame passes nil before the user edits the body.
+    let body = Option::<String>::from_stack(state, 3)?.unwrap_or_default();
     let per_character = Option::<bool>::from_stack(state, 4)?.unwrap_or(false);
     if name.is_empty() {
         return Err(rilua::runtime_error("macro name must not be empty"));
