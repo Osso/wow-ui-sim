@@ -1,16 +1,14 @@
 //! The selected Retail sanctum upgrades tab projects the supplied deposit gate.
 #![cfg(feature = "client-retail")]
 
+#[path = "common/prefork_full_ui_preload.rs"]
+mod prefork_full_ui_preload;
+
 #[test]
 fn covenant_upgrade_button_reads_supplied_deposit_eligibility() {
-    use crate::common::blizzard_addon_harness::{
-        blizzard_ui_dir, load_blizzard_addon_closure_into_env, new_blizzard_addon_env,
-    };
-    let ui = blizzard_ui_dir();
-    let env = new_blizzard_addon_env(&ui);
-    let loaded =
-        load_blizzard_addon_closure_into_env(&env, &ui, &["Blizzard_CovenantSanctum"], &[]);
-    assert!(loaded.iter().any(|name| name == "Blizzard_CovenantSanctum"));
+    let env = prefork_full_ui_preload::load_full_game_ui().expect("full game UI should load");
+    env.exec("assert(C_AddOns.LoadAddOn('Blizzard_CovenantSanctum'))")
+        .expect("the selected load-on-demand Sanctum UI should load");
     env.exec(
         r#"
         local tab = CovenantSanctumFrame.UpgradesTab
