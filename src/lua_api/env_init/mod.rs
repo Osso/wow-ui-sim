@@ -157,31 +157,8 @@ fn register_temporary_bootstrap(
 
 fn register_runtime_api_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    crate::c_api::kiosk::register(lua.state_mut())?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    super::globals::real::dangerous_scripts::register(lua)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    super::globals::real::battle_net_account::register(lua)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    super::globals::real::battle_net_friends::register(lua)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    super::globals::real::bnet_friend_actions::register(lua)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    super::globals::real::performance_metrics::register(lua.state_mut())?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    super::globals::real::performance_observations::register(lua.state_mut())?;
-    super::globals::real::heal_prediction::register(lua)?;
-    #[cfg(feature = "client-retail")]
-    super::globals::real::taxi_map::register(lua)?;
-    #[cfg(feature = "client-retail")]
-    super::globals::real::tabard_vendor::register(lua)?;
-    super::globals::real::region::register(lua)?;
-    super::globals::real::release_timer::register(lua)?;
-    super::globals::real::lfg_role_check::register(lua)?;
-    super::globals::real::secure_helpers::register(lua)?;
-    super::globals::real::totems::register(lua)?;
-    super::globals::real::bank_reagents::register(lua)?;
-    crate::c_api::action_combat_range_check::register(lua.state_mut())?;
+    register_runtime_client_services(lua)?;
+    register_runtime_game_services(lua)?;
     #[cfg(any(
         all(feature = "client-retail", feature = "retail-12-1-5"),
         feature = "client-wowforever"
@@ -194,6 +171,34 @@ fn register_runtime_api_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
     crate::c_api::c_curve_util::register(lua)?;
     crate::c_api::seconds_formatter::register(lua)?;
     crate::c_api::duration_text_binding::register(lua)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn register_runtime_client_services(lua: &mut rilua::Lua) -> crate::Result<()> {
+    crate::c_api::kiosk::register(lua.state_mut())?;
+    super::globals::real::dangerous_scripts::register(lua)?;
+    super::globals::real::battle_net_account::register(lua)?;
+    super::globals::real::battle_net_friends::register(lua)?;
+    super::globals::real::bnet_friend_actions::register(lua)?;
+    super::globals::real::performance_metrics::register(lua.state_mut())?;
+    super::globals::real::performance_observations::register(lua.state_mut())?;
+    Ok(())
+}
+
+fn register_runtime_game_services(lua: &mut rilua::Lua) -> crate::Result<()> {
+    super::globals::real::heal_prediction::register(lua)?;
+    #[cfg(feature = "client-retail")]
+    super::globals::real::taxi_map::register(lua)?;
+    #[cfg(feature = "client-retail")]
+    super::globals::real::tabard_vendor::register(lua)?;
+    super::globals::real::region::register(lua)?;
+    super::globals::real::release_timer::register(lua)?;
+    super::globals::real::lfg_role_check::register(lua)?;
+    super::globals::real::secure_helpers::register(lua)?;
+    super::globals::real::totems::register(lua)?;
+    super::globals::real::bank_reagents::register(lua)?;
+    crate::c_api::action_combat_range_check::register(lua.state_mut())?;
+    Ok(())
 }
 
 fn register_profile_bootstrap_with_progress_globals(lua: &mut rilua::Lua) -> crate::Result<()> {

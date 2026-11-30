@@ -106,6 +106,22 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     let builder = register_admin_player_services(builder)?;
     #[cfg(feature = "client-wowforever")]
     let builder = register_forever_supplied_queries(builder)?;
+    let builder = register_admin_character_services(builder)?;
+    let builder = register_admin_calendar_services(builder)?;
+    let builder = register_admin_combat(builder)?;
+    let builder = register_admin_world_collections(builder)?;
+    let builder = register_admin_inventory(builder)?;
+    let builder = register_admin_maps_tooltips(builder)?;
+    let builder = register_admin_social(builder)?;
+    let builder = register_admin_encounter_services(builder)?;
+    let admin_val = builder.build();
+
+    LuaApiMut::set_global_val(lua, "A_Admin", admin_val)?;
+    super::group_queries::register_all(lua.state_mut());
+    Ok(())
+}
+
+fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = super::real::region::register_admin(builder)?;
     let builder = super::real::release_timer::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -127,18 +143,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     let builder = super::real::tabard_vendor::register_admin(builder)?;
     #[cfg(feature = "client-retail")]
     let builder = crate::c_api::c_islands_queue::register_admin(builder)?;
-    let builder = register_admin_calendar_services(builder)?;
-    let builder = register_admin_combat(builder)?;
-    let builder = register_admin_world_collections(builder)?;
-    let builder = register_admin_inventory(builder)?;
-    let builder = register_admin_maps_tooltips(builder)?;
-    let builder = register_admin_social(builder)?;
-    let builder = register_admin_encounter_services(builder)?;
-    let admin_val = builder.build();
-
-    LuaApiMut::set_global_val(lua, "A_Admin", admin_val)?;
-    super::group_queries::register_all(lua.state_mut());
-    Ok(())
+    Ok(builder)
 }
 
 fn register_admin_player_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -344,20 +349,7 @@ fn register_admin_inventory(builder: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_admin_inventory_items(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    let builder = crate::c_api::c_macro::register_admin(builder)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    let builder = crate::c_api::c_loot_journal::register_admin(builder)?;
-    let builder = crate::c_api::c_transmog_sets::register_admin(builder)?;
-    #[cfg(feature = "client-wowforever")]
-    let builder = crate::c_api::c_transmog_outfit_info::register_admin(builder)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    let builder = crate::c_api::c_major_factions::register_admin(builder)?;
-    let builder = crate::c_api::c_major_factions::register_renown_admin(builder)?;
-    let builder = crate::c_api::item_upgrade_eligibility::register_admin(builder)?;
-    #[cfg(feature = "client-retail")]
-    let builder = crate::c_api::item_upgrade_preview::register_admin(builder)?;
-    let builder = crate::c_api::reputation_admin::register_admin(builder)?;
+    let builder = register_admin_inventory_catalogs(builder)?;
     let builder = register_admin_lfg_listing(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = super::admin_inventory_candidates::register(builder)?;
@@ -373,6 +365,23 @@ fn register_admin_inventory_items(builder: TableBuilder) -> LuaResult<TableBuild
     let builder = crate::c_api::equipment_set_locks::register_admin(builder)?;
     let builder = crate::c_api::item_overlay::register_admin(builder)?;
     crate::c_api::c_item_interaction::register_admin(builder)
+}
+
+fn register_admin_inventory_catalogs(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let builder = crate::c_api::c_macro::register_admin(builder)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let builder = crate::c_api::c_loot_journal::register_admin(builder)?;
+    let builder = crate::c_api::c_transmog_sets::register_admin(builder)?;
+    #[cfg(feature = "client-wowforever")]
+    let builder = crate::c_api::c_transmog_outfit_info::register_admin(builder)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let builder = crate::c_api::c_major_factions::register_admin(builder)?;
+    let builder = crate::c_api::c_major_factions::register_renown_admin(builder)?;
+    let builder = crate::c_api::item_upgrade_eligibility::register_admin(builder)?;
+    #[cfg(feature = "client-retail")]
+    let builder = crate::c_api::item_upgrade_preview::register_admin(builder)?;
+    crate::c_api::reputation_admin::register_admin(builder)
 }
 
 fn register_admin_lfg_listing(builder: TableBuilder) -> LuaResult<TableBuilder> {

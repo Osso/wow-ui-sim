@@ -1,3 +1,7 @@
+## [2026-11-30] investigation | Retail visible UI audit 6
+
+Added [Retail visible UI audit 6](investigations/retail-visible-ui-audit6.md) with the original-consumer root causes, inferred host-input contracts, and Covenant drawing-order residual.
+
 ## [2026-11-30] investigation | Forever starter class spellbooks
 
 Updated [Forever Camelot catalog isolation](investigations/forever-camelot-catalogs.md#starter-class-spellbook-and-action-fixture) with exact 70707 class ability and icon records, the inferred starting-fixture policy, and R88h121 limitations.

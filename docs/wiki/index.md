@@ -1,3 +1,7 @@
+## [2026-11-30] investigation | Retail visible UI audit 6
+
+[Retail visible UI audit 6](investigations/retail-visible-ui-audit6.md) records missing model producers in the original panel consumers, the fullscreen parent fix, and the unresolved opaque Covenant center (R88h128, R88h130).
+
 ## [2026-11-30] investigation | Forever starter class spellbooks
 
 [Forever Camelot catalog isolation](investigations/forever-camelot-catalogs.md#starter-class-spellbook-and-action-fixture) records the exact 70707 automatic class-ability rows and inferred starting-fixture membership and action assignment. Native trained-spell progression is UNKNOWN.
