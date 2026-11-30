@@ -26,6 +26,7 @@ pub struct LfgRoleCheck {
     pub is_level_reduced: bool,
     pub available_roles: u8,
     pub alert_roles: u8,
+    pub slot_dungeons: Vec<[u32; 3]>,
 }
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
@@ -38,6 +39,7 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
             "GetLFGInviteRoleAvailability",
             invite_role_availability,
         )?;
+        LuaApiMut::register_function(lua, "GetLFGRoleUpdateSlot", get_role_update_slot)?;
     }
     crate::c_api::lfg_role_check::register(lua.state_mut())
 }
@@ -46,6 +48,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder
         .set_function("SetLFGRoleCheck", set_lfg_role_check)?
         .set_function("SetLFGRoleCheckAvailability", set_role_availability)?
+        .set_function("SetLFGRoleCheckSlots", set_role_check_slots)?
         .set_function("ClearLFGRoleCheck", |state| {
             borrow_state_mut(state)?.lfg_role_check = None;
             Ok(0)
@@ -87,6 +90,41 @@ fn set_role_availability(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+fn get_role_update_slot(state: &mut LuaState) -> LuaResult<u32> {
+    let index = u32::from_stack(state, 1)?;
+    let slots = {
+        let sim = borrow_state(state)?;
+        sim.lfg_role_check.as_ref().and_then(|check| {
+            let offset = usize::try_from(index.checked_sub(1)?).ok()?;
+            check.slot_dungeons.get(offset).copied()
+        })
+    };
+    // INFERRED: unsupplied slot identity is unknown. Zero does not name a
+    // dungeon in the modeled restrictions catalogue.
+    for value in slots.unwrap_or_default() {
+        state.push(Val::Num(f64::from(value)));
+    }
+    Ok(3)
+}
+
+fn set_role_check_slots(state: &mut LuaState) -> LuaResult<u32> {
+    let json = String::from_stack(state, 1)?;
+    let rows: Vec<[u32; 3]> = serde_json::from_str(&json)
+        .map_err(|error| runtime_error(format!("invalid role-check slot list: {error}")))?;
+    let mut sim = borrow_state_mut(state)?;
+    let check = sim
+        .lfg_role_check
+        .as_mut()
+        .ok_or_else(|| runtime_error("no active role check"))?;
+    if rows.len() != check.slots as usize {
+        return Err(runtime_error(
+            "role-check slot list length must match slots",
+        ));
+    }
+    check.slot_dungeons = rows;
+    Ok(0)
+}
+
 fn get_lfg_role_update(state: &mut LuaState) -> LuaResult<u32> {
     let check = borrow_state(state)?.lfg_role_check.clone();
     let in_progress = check.is_some();
@@ -123,7 +161,7 @@ fn set_lfg_role_check(state: &mut LuaState) -> LuaResult<u32> {
         max_level,
         is_level_reduced,
         available_roles: 0b111,
-        alert_roles: 0,
+        ..LfgRoleCheck::default()
     });
     Ok(0)
 }
