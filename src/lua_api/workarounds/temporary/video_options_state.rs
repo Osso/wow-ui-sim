@@ -1,7 +1,8 @@
 //! Temporary `C_VideoOptions` state surface.
 //!
 //! Non-Retail/Forever profiles keep the legacy Lua fixture for video options.
-//! Retail/Forever window-size methods use the C API display model.
+//! Retail/Forever window-size methods use the C API display model. Retail
+//! graphics option globals are registered by the native video capability model.
 
 const VIDEO_OPTIONS_STATE_LUA: &str = r#"
 if type(C_VideoOptions) ~= "table" then
@@ -130,10 +131,6 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    // Retail graphics dropdowns read the modeled host capabilities. Publish
-    // before the older client-info workaround's nil-guarded graphics API list.
-    #[cfg(feature = "client-retail")]
-    crate::c_api::video_capabilities::register_graphics_options(lua.state_mut())?;
     if !matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail

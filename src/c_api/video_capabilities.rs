@@ -30,11 +30,6 @@ mod graphics;
 #[cfg(feature = "client-retail")]
 pub use graphics::{GraphicsCapabilityInputs, GraphicsMonitor};
 
-#[cfg(feature = "client-retail")]
-pub(crate) fn register_graphics_options(state: &mut LuaState) -> LuaResult<()> {
-    graphics::register(state)
-}
-
 /// A supported Forever multisample antialiasing option.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MultisampleAntialiasingGroup {
@@ -92,6 +87,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_VideoOptions")?;
     register_spell_visual_density(state, namespace)?;
     if ACTIVE == ClientProfile::Retail {
+        #[cfg(feature = "client-retail")]
+        graphics::register(state)?;
         return Ok(());
     }
     register_legacy_antialiasing_globals(state)?;
