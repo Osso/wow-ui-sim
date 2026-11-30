@@ -236,7 +236,7 @@ fn is_guild_channel_linked(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 fn is_guild_setting_set(state: &mut LuaState) -> LuaResult<u32> {
-    let setting = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let setting = i32::from_stack(state, 1)?;
     let is_set = borrow_state(state)?
         .discord
         .guild_settings
@@ -262,7 +262,7 @@ fn refresh_auth(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 fn set_guild_setting(state: &mut LuaState) -> LuaResult<u32> {
-    let setting = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let setting = i32::from_stack(state, 1)?;
     let enabled = bool::from_stack(state, 2)?;
     borrow_state_mut(state)?
         .discord

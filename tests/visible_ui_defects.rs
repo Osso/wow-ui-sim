@@ -625,6 +625,9 @@ fn guild_control_discord_labels_fit_original_link_controls() {
             assert(DiscordLinkFrame.linkedTitle:GetText()=='Discord Linked')
             assert(DiscordLinkFrame.linkedServer:GetText()=='Server: '..names[1])
             assert(DiscordLinkFrame.linkedChannel:GetText()=='Channel: '..names[2])
+            local button=DiscordLinkFrame.SeparateStream.Button
+            button:Click()
+            assert(C_Discord.IsGuildSettingSet(Enum.DiscordGuildSettings.SeparateStream)==button:GetChecked())
         end
     "#).unwrap();
 }
