@@ -125,7 +125,9 @@ mod retail {
             assert(UnitHasPowerType("party1", 2))
             assert(not UnitHasPowerType("raid1", 2))
             A_Admin.SetPartySize(6)
-            for _, unit in ipairs({"party1", "raid1"}) do
+            assert(UnitHasPowerType("raid1", 9) == UnitHasPowerType("player", 9))
+            assert(UnitHasPowerType("raid1", 2) == UnitHasPowerType("player", 2))
+            for _, unit in ipairs({"party1", "raid2"}) do
                 assert(UnitHasPowerType(unit, 2), unit .. " primary")
                 assert(not UnitHasPowerType(unit, 9), unit .. " no secondary")
             end

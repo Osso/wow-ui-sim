@@ -275,6 +275,7 @@ pub(crate) fn existing_guid_for_unit(
 }
 
 pub(crate) fn guid_for_unit(sim: &crate::lua_api::state::SimState, unit: &str) -> String {
+    let unit = super::unit_api::canonical_raid_player(sim, unit);
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     if let Some(opponent) = sim.arena_opponents.get(unit) {
         return opponent.guid.clone();
@@ -287,7 +288,10 @@ pub(crate) fn guid_for_unit(sim: &crate::lua_api::state::SimState, unit: &str) -
             .unwrap_or_else(|| UNKNOWN_CREATURE_GUID.to_string()),
         "target" => target_guid(sim),
         "focus" => focus_guid(sim),
-        other => party_guid_for_unit(other).unwrap_or_else(|| UNKNOWN_CREATURE_GUID.to_string()),
+        other => super::unit_api::active_group_member_index(sim, other)
+            .map(party_guid_for_index)
+            .or_else(|| party_guid_for_unit(other))
+            .unwrap_or_else(|| UNKNOWN_CREATURE_GUID.to_string()),
     }
 }
 

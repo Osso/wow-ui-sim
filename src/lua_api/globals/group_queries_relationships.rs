@@ -1,7 +1,9 @@
 use super::super::real::unit_secret_predicates::{
     finish_identity_restricted, finish_possession_restricted,
 };
-use super::super::unit_api::{active_group_member_index, is_raid_group};
+use super::super::unit_api::{
+    active_group_member_index, canonical_raid_player, is_raid_group, raid_roster_index,
+};
 use super::{is_friendly_unit, visible_party_member};
 use crate::lua_api::game_data::RACE_DATA;
 use crate::lua_api::methods::{borrow_state, create_string, val_to_string};
@@ -26,20 +28,12 @@ pub(super) fn unit_in_party(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `UnitInRaid(unit)` — true when the unit belongs to the player's raid
-/// group (sim treats party >= 6 as raid).
+/// Retail UnitDocumentation.lua:1609–1623; Forever:1683–1697;
+/// Mists:967; PTR:1683. Return a roster index, or nil outside the raid.
 pub(super) fn unit_in_raid(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let in_raid = {
-        let st = borrow_state(state)?;
-        if !is_raid_group(&st) {
-            false
-        } else {
-            matches!(unit.as_str(), "player" | "pet" | "vehicle")
-                || visible_party_member(&st, &unit).is_some()
-        }
-    };
-    state.push(Val::Bool(in_raid));
+    let index = raid_roster_index(&*borrow_state(state)?, &unit);
+    state.push(index.map_or(Val::Nil, |index| Val::Num(index as f64)));
     finish_identity_restricted(state, &[&unit], 1)
 }
 
@@ -111,7 +105,10 @@ pub(super) fn unit_player_or_pet_in_party(state: &mut LuaState) -> LuaResult<u32
 }
 
 pub(super) fn unit_player_or_pet_in_raid(state: &mut LuaState) -> LuaResult<u32> {
-    unit_in_raid(state)
+    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let in_raid = raid_roster_index(&*borrow_state(state)?, &unit).is_some();
+    state.push(Val::Bool(in_raid));
+    finish_identity_restricted(state, &[&unit], 1)
 }
 
 pub(super) fn unit_targets_vehicle_in_raid_ui(state: &mut LuaState) -> LuaResult<u32> {
@@ -331,7 +328,10 @@ pub(crate) fn is_group_leader(st: &crate::lua_api::state::SimState, unit: &str) 
     let active = st.party_group_active && !st.party_members.is_empty();
     if !active {
         false
-    } else if matches!(unit, "player" | "pet" | "vehicle") {
+    } else if matches!(
+        canonical_raid_player(st, unit),
+        "player" | "pet" | "vehicle"
+    ) {
         st.party_leader_index.is_none()
     } else if let Some(idx) = active_group_member_index(st, unit) {
         st.party_leader_index == Some(idx)
@@ -419,7 +419,7 @@ pub(super) fn unit_leads_any_group(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn is_unit_dead(st: &crate::lua_api::state::SimState, unit: &str) -> bool {
-    match unit {
+    match canonical_raid_player(st, unit) {
         "player" | "pet" | "vehicle" => st.player.health <= 0,
         "target" => st.current_target.as_ref().is_some_and(|t| t.health <= 0),
         "focus" => st.current_focus.as_ref().is_some_and(|t| t.health <= 0),
@@ -471,7 +471,7 @@ fn player_is_ghost(_st: &SimState) -> bool {
 /// `UnitIsConnected(unit)` — party tokens read modeled connection state;
 /// other known unit tokens retain their existing presence-based behavior.
 pub(crate) fn unit_is_connected_in_state(st: &SimState, unit: &str) -> bool {
-    match unit {
+    match canonical_raid_player(st, unit) {
         "player" | "pet" | "vehicle" => true,
         "target" => st.current_target.is_some(),
         "focus" => st.current_focus.is_some(),

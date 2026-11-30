@@ -44,8 +44,8 @@ fn unit_in_raid_false_below_six_members() {
     let env = env();
     set_party_active(&env, true);
     // Default party has <6 members.
-    let b: bool = env.eval(r#"return UnitInRaid("player")"#).unwrap();
-    assert!(!b);
+    let absent: bool = env.eval(r#"return UnitInRaid("player") == nil"#).unwrap();
+    assert!(absent);
 }
 
 #[test]
@@ -59,8 +59,8 @@ fn unit_in_raid_true_at_raid_size() {
             st.party_members.push(template.clone());
         }
     }
-    let b: bool = env.eval(r#"return UnitInRaid("player")"#).unwrap();
-    assert!(b);
+    let indices: (i32, i32) = env.eval(r#"return UnitInRaid("player"), UnitInRaid("party1")"#).unwrap();
+    assert_eq!(indices, (1, 2));
 }
 
 // ── UnitInOtherParty ──────────────────────────────────────────────────────────

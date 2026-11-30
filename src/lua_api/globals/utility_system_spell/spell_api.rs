@@ -26,6 +26,7 @@ pub(super) struct UnitVitals {
 
 pub(super) fn lookup_unit_vitals(state: &LuaState, unit: &str) -> UnitVitals {
     let sim = borrow_state(state).expect("sim state should exist");
+    let unit = crate::lua_api::globals::unit_api::canonical_raid_player(&sim, unit);
     if matches!(unit, "player" | "self" | "pet" | "vehicle") {
         return player_vitals(&sim.player);
     }
