@@ -77,19 +77,25 @@ const PET_TAMER_TEST: &str = r#"
     function map:RemoveAllPinsByTemplate() self.pins = {} end
     function map:AcquirePin(template, info) self.pins[#self.pins+1] = {template, info.areaPoiID} end
     provider.owningMap = map
-    A_Admin.SetMinimapPresentationState({canTrackBattlePets = false})
     provider:RefreshAllData()
     assert(#map.pins == 0)
-    A_Admin.SetMinimapPresentationState({canTrackBattlePets = true})
+    A_Admin.SetMinimapPresentationState('{"canTrackBattlePets":true}')
     provider:RefreshAllData()
     assert(#map.pins == 1 and map.pins[1][1] == 'PetTamerPinTemplate' and map.pins[1][2] == 9001)
+    A_Admin.SetMinimapPresentationState('{"canTrackBattlePets":false}')
+    provider:RefreshAllData()
+    assert(#map.pins == 0)
 "#;
 
 #[test]
 fn original_pet_tamer_provider_obeys_tracking_capability() {
-    with_blizzard_addon_closure(&["Blizzard_SharedMapDataProviders"], &[], |env, _| {
-        env.exec(PET_TAMER_TEST).unwrap();
-    });
+    with_blizzard_addon_closure(
+        &["Blizzard_UIPanels_Game", "Blizzard_WorldMap"],
+        &[],
+        |env, _| {
+            env.exec(PET_TAMER_TEST).unwrap();
+        },
+    );
 }
 
 #[cfg(feature = "client-retail")]

@@ -8,6 +8,7 @@ use rilua::{LuaResult, Val};
 pub(super) struct MinimapPresentation {
     rotation_ignored: bool,
     tracking_battle_pets: bool,
+    can_track_battle_pets: bool,
     quest_poi_world_effect_count: u32,
 }
 
@@ -28,6 +29,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
             ("IsRotateMinimapIgnored", rotation_ignored),
             // MinimapDocumentation.lua:184
             ("IsTrackingBattlePets", tracking_battle_pets),
+            // INFERRED: independent supplied capability; both MinimapDocumentation.lua:11–17.
+            ("CanTrackBattlePets", can_track_battle_pets),
             // MinimapDocumentation.lua:52
             ("GetNumQuestPOIWorldEffects", quest_poi_world_effect_count),
         ],
@@ -43,6 +46,12 @@ fn rotation_ignored(state: &mut LuaState) -> LuaResult<u32> {
 fn tracking_battle_pets(state: &mut LuaState) -> LuaResult<u32> {
     project(state, |o| {
         Val::Bool(o.minimap_presentation.tracking_battle_pets)
+    })
+}
+
+fn can_track_battle_pets(state: &mut LuaState) -> LuaResult<u32> {
+    project(state, |o| {
+        Val::Bool(o.minimap_presentation.can_track_battle_pets)
     })
 }
 

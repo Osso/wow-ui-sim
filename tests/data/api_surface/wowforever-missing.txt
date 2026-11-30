@@ -671,7 +671,6 @@ C_Map.GetUserWaypointHyperlink # not-yet
 C_Map.IsCityMap # not-yet
 C_Map.MapHasArt # not-yet: temporary Lua workaround
 C_MerchantFrame.SellAllJunkItems # not-yet
-C_Minimap.CanTrackBattlePets # not-yet
 C_Minimap.ClearMinimapInsetInfo # not-yet
 C_Minimap.GetPOITextureCoords # not-yet
 C_Minimap.GetUiMapID # not-yet
