@@ -485,7 +485,6 @@ C_Garrison.GetGarrisonInfo # not-yet
 C_Garrison.GetGarrisonTalentTreeCurrencyTypes # not-yet
 C_Garrison.GetGarrisonTalentTreeType # not-yet
 C_Garrison.GetGarrisonUpgradeCost # not-yet
-C_Garrison.GetLandingPageItems # not-yet
 C_Garrison.GetLandingPageShipmentCount # not-yet
 C_Garrison.GetLandingPageShipmentInfo # not-yet
 C_Garrison.GetLandingPageShipmentInfoByContainerID # not-yet
@@ -533,7 +532,6 @@ C_Garrison.GetTabForPlot # not-yet
 C_Garrison.GetTalentTreeInfo # not-yet
 C_Garrison.HasAdventures # not-yet
 C_Garrison.HasGarrison # not-yet
-C_Garrison.HasShipyard # not-yet
 C_Garrison.IsAboveFollowerSoftCap # not-yet
 C_Garrison.IsEnvironmentCountered # not-yet
 C_Garrison.IsFollowerCollected # not-yet
@@ -558,7 +556,6 @@ C_Garrison.RemoveFollowerFromMission # not-yet
 C_Garrison.RenameFollower # not-yet
 C_Garrison.RequestClassSpecCategoryInfo # not-yet
 C_Garrison.RequestGarrisonUpgradeable # not-yet
-C_Garrison.RequestLandingPageShipmentInfo # not-yet
 C_Garrison.RequestShipmentCreation # not-yet
 C_Garrison.RequestShipmentInfo # not-yet
 C_Garrison.ResearchTalent # not-yet

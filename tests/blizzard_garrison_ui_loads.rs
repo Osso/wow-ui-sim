@@ -21,15 +21,19 @@ const REPORT_MISSIONS: &str = r#"
             level=80, durationSeconds=3600, duration='1 hour', timeLeft='30 min',
             xp=100, canBeCompleted=false, rewards={}, inProgress=progress, completed=false}
     end
+    A_Admin.SetGarrisonHasShipyard(false)
     A_Admin.SetGarrisonMissions({mission(900001,true),mission(900002,false),mission(900003,false)})
     ShowGarrisonLandingPage(Enum.GarrisonType.Type_6_0_Garrison)
     local report = GarrisonLandingPage.Report
     assert(report:IsVisible(), 'original garrison report must be visible')
+    assert(not GarrisonLandingPage.FleetTab:IsShown(), 'no supplied shipyard')
     assert(report.InProgress.Text:GetText() == GARRISON_LANDING_IN_PROGRESS:format(1))
     assert(report.Available.Text:GetText() == GARRISON_LANDING_AVAILABLE:format(2))
     HideUIPanel(GarrisonLandingPage)
+    A_Admin.SetGarrisonHasShipyard(true)
     A_Admin.SetGarrisonMissions({mission(900001,false),mission(900002,true),mission(900003,true)})
     ShowGarrisonLandingPage(Enum.GarrisonType.Type_6_0_Garrison)
+    assert(GarrisonLandingPage.FleetTab:IsShown(), 'supplied shipyard exposes original fleet tab')
     assert(report.InProgress.Text:GetText() == GARRISON_LANDING_IN_PROGRESS:format(2))
     assert(report.Available.Text:GetText() == GARRISON_LANDING_AVAILABLE:format(1))
 "#;
