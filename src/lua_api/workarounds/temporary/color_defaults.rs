@@ -140,19 +140,6 @@ C_ColorUtil = __wow_color_merge_namespace(C_ColorUtil, {
     end
     return (hue / 6) % 1, delta / maximum, maximum
   end,
-  GenerateTextColorCode = function(color)
-    local r = math.floor((color.r or 1) * 255)
-    local g = math.floor((color.g or 1) * 255)
-    local b = math.floor((color.b or 1) * 255)
-    return string.format("ff%02x%02x%02x", r, g, b)
-  end,
-  WrapTextInColor = function(text, color)
-    return "|c" .. C_ColorUtil.GenerateTextColorCode(color) .. tostring(text or "") .. "|r"
-  end,
-  WrapTextInColorCode = function(text, colorCode)
-    local code = tostring(colorCode or "ffffffff"):gsub("^|c", "")
-    return "|c" .. code .. tostring(text or "") .. "|r"
-  end,
 })
 
 C_PvP = __wow_color_merge_namespace(C_PvP, {

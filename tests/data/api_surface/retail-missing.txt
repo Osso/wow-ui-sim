@@ -157,9 +157,6 @@ C_ClubFinder.ClearAllFinderCache # not-yet
 C_ClubFinder.ClearClubApplicantsCache # not-yet
 C_ClubFinder.ClearClubFinderPostingsCache # not-yet
 C_ClubFinder.GetRecruitingClubInfoFromFinderGUID # not-yet
-C_ColorUtil.GenerateTextColorCode # not-yet: temporary Lua workaround
-C_ColorUtil.WrapTextInColor # not-yet: temporary Lua workaround
-C_ColorUtil.WrapTextInColorCode # not-yet: temporary Lua workaround
 C_CombatLog.AddEventFilter # not-yet: temporary Lua workaround
 C_CombatLog.ApplyFilterSettings # not-yet: temporary Lua workaround
 C_CombatLog.ClearEntries # not-yet: temporary Lua workaround
