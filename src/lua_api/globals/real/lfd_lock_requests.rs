@@ -54,5 +54,5 @@ fn party(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "RequestLFDPlayerLockInfo", player)?;
     LuaApiMut::register_function(lua, "RequestLFDPartyLockInfo", party)?;
-    Ok(())
+    super::lfd_deserter::register(lua)
 }

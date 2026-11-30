@@ -137,3 +137,7 @@ Swapping an owned item with a bag or equipment slot places the displaced item th
 ## Out of scope
 
 - Do not model the R37 owned-item and same-item cases above or the native restriction error for action slots 133–144; the restriction-error details are not established.
+
+### Retail mount pickup
+
+VERIFIED pinned `MountJournalDocumentation.lua:504` declares `Pickup`; `CursorConstDocumentation.lua:144` declares `UICursorType.Mount` as 17. INFERRED: `C_MountJournal.Pickup(displayIndex)` selects a collected row from the same display filter as `GetDisplayedMountID`; it installs a mount cursor and `GetCursorInfo()` returns `"mount", mountID, displayIndex`. The random-favorite cursor identity for index zero and native invalid-input policy are UNKNOWN; the simulator leaves the cursor unchanged for those inputs. Placement onto an action slot is outside this contract.

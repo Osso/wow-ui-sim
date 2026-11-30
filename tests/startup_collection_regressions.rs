@@ -541,12 +541,12 @@ fn mount_journal_login_shows_rows_and_search_filters_them(env: &WowLuaEnv) {
 prefork_full_ui_case! {
 fn original_mount_journal_picks_up_two_displayed_mounts(env: &WowLuaEnv) {
     env.exec(r#"
-        assert(C_AddOns.LoadAddOn("Blizzard_Collections"))
+        assert(C_AddOns.LoadAddOn("Blizzard_Collections"), "collections load")
         ToggleCollectionsJournal(1)
-        assert(MountJournal:IsShown())
+        assert(MountJournal:IsShown(), "mount journal visible")
         MountJournal_UpdateMountList()
         local first, second = C_MountJournal.GetDisplayedMountID(1), C_MountJournal.GetDisplayedMountID(2)
-        assert(first and second and first ~= second)
+        assert(first and second and first ~= second, "two distinct displayed mount IDs")
         for index, mountID in ipairs({first, second}) do
             local row = MountJournal.ScrollBox:FindFrameByPredicate(function(frame)
                 return frame.index == index
@@ -554,7 +554,7 @@ fn original_mount_journal_picks_up_two_displayed_mounts(env: &WowLuaEnv) {
             assert(row and row.DragButton, "expected displayed original mount row")
             row.DragButton:Click("LeftButton")
             local kind, id, displayIndex = GetCursorInfo()
-            assert(kind == "mount" and id == mountID and displayIndex == index)
+            assert(kind == "mount" and id == mountID and displayIndex == index, "cursor identity")
             ClearCursor()
         end
     "#).unwrap();

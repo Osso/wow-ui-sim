@@ -19,3 +19,7 @@ Call the setter once for each record. The original CharacterSelect consumer read
 A_Admin.SetStoreGluePurchaseState("Player-1-a1", 2003, 3, {17, 0, -4})
 A_Admin.SetStoreGluePurchaseState("Player-2-b2", 189, 4, {0, 29})
 ```
+
+## Retail character undelete status
+
+`A_Admin.SetCharacterUndeleteStatus(enabled, onCooldown, cooldownSeconds, remainingSeconds)` supplies the account observation and dispatches `CHARACTER_UNDELETE_STATUS_CHANGED`. **INFERRED** from `Blizzard_GlueXML/Mainline/CharacterSelect.lua:509–519`: the four query values use that order, and the original button handles availability and cooldown display. Native storage and delivery timing are UNKNOWN.

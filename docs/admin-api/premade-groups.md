@@ -12,3 +12,7 @@
 
 - `A_Admin.SetPremadeListingMembers(searchResultID, members)` replaces the `LfgSearchResultPlayerInfo` rows of one listing, in member-index order. Each row needs `className`, `classFilename`, `assignedRole`, `isLeader` and `lfgRoles = { tank, healer, dps }`; `name`, `level`, `areaName`, `specName` and `isLeaver` are optional. An unknown listing or a wrongly typed field raises an error.
 - `A_Admin.SetSavedLFGListRoles({ tank, healer, dps })` sets the solo roles that `C_LFGListRoles.GetSavedRoles` returns (roles saved by an earlier session). Forever only.
+
+## Retail dungeon cooldown
+
+`A_Admin.SetLFGDeserterExpiration(deadline)` supplies an absolute `GetTime()` deadline in seconds, or `nil` to clear. The model dispatches `LFG_COOLDOWNS_UPDATED`. **INFERRED (R88h127):** `GetLFGDeserterExpiration()` returns the supplied future deadline and a falsy value when inactive; exact native absent-value arity and notification timing are UNKNOWN.

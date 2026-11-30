@@ -290,8 +290,6 @@ fn register_frame_context_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::real::vehicle_seats::register_all(lua)?;
     #[cfg(feature = "client-retail")]
     super::real::lfd_lock_requests::register_all(lua)?;
-    #[cfg(feature = "client-retail")]
-    super::real::lfd_deserter::register(lua)?;
     #[cfg(feature = "interaction-dialogs")]
     super::real::interaction_dialogs::register_all(lua)?;
     #[cfg(feature = "quest-giver-requests")]
