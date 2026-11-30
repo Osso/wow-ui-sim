@@ -1237,37 +1237,48 @@ fn world_position_get_xy(state: &mut LuaState) -> LuaResult<u32> {
 fn c_map_get_player_map_position(state: &mut LuaState) -> LuaResult<u32> {
     let ui_map_id = i32::from_stack(state, 1)?;
     let unit_token = val_to_string(state, stack_val(state, 2)).unwrap_or_default();
-    let is_player = matches!(unit_token.as_str(), "player" | "");
-
     let position = {
         let sim = borrow_state(state)?;
-        if !sim.maps.contains_key(&ui_map_id) {
-            None
-        } else if is_player {
-            #[cfg(feature = "client-wowforever")]
-            let position = forever_position::player_position_on_map(&sim, ui_map_id);
-            #[cfg(not(feature = "client-wowforever"))]
-            let position = Some(sim.player_map_position);
-            position
-        } else if sim.party_group_active {
-            parse_party_index(&unit_token)
-                .and_then(|index| sim.party_members.get(index))
-                .and_then(|member| member.map_position)
-                .filter(|input| input.ui_map_id == ui_map_id)
-                .map(|input| input.position)
-        } else {
-            None
-        }
+        unit_position_on_map(&sim, ui_map_id, &unit_token)
     };
-
-    let Some(position) = position else {
+    let Some((x, y)) = position else {
         state.push(Val::Nil);
         return Ok(1);
     };
-
-    let position = create_world_position_vector(state, position.0, position.1)?;
+    let position = create_world_position_vector(state, x, y)?;
     state.push(position);
     Ok(1)
+}
+
+fn unit_position_on_map(
+    sim: &crate::lua_api::SimState,
+    ui_map_id: i32,
+    unit: &str,
+) -> Option<(f64, f64)> {
+    if !sim.maps.contains_key(&ui_map_id) {
+        return None;
+    }
+    if matches!(unit, "player" | "") {
+        return player_position_on_map(sim, ui_map_id);
+    }
+    if !sim.party_group_active {
+        return None;
+    }
+    parse_party_index(unit)
+        .and_then(|index| sim.party_members.get(index))
+        .and_then(|member| member.map_position)
+        .filter(|input| input.ui_map_id == ui_map_id)
+        .map(|input| input.position)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn player_position_on_map(sim: &crate::lua_api::SimState, ui_map_id: i32) -> Option<(f64, f64)> {
+    forever_position::player_position_on_map(sim, ui_map_id)
+}
+
+#[cfg(not(feature = "client-wowforever"))]
+fn player_position_on_map(sim: &crate::lua_api::SimState, _ui_map_id: i32) -> Option<(f64, f64)> {
+    Some(sim.player_map_position)
 }
 
 fn c_map_get_best_map_for_unit(state: &mut LuaState) -> LuaResult<u32> {

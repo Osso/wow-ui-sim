@@ -63,6 +63,18 @@ pub fn default_class_talent_config_id(spec_id: u32) -> Option<i32> {
         .map(|config| config.id)
 }
 
+fn build_currency_maps() -> (HashMap<u32, u32>, HashMap<u32, u32>) {
+    let groups = build_group_currency_map();
+    let nodes = build_node_currency_map(&groups);
+    (groups, nodes)
+}
+
+fn initial_config_selection(active_spec_id: u32) -> (HashMap<u32, i32>, i32) {
+    let selected = default_last_selected_config_ids();
+    let active = selected.get(&active_spec_id).copied().unwrap_or(1);
+    (selected, active)
+}
+
 fn build_group_currency_map() -> HashMap<u32, u32> {
     use crate::traits::TRAIT_COND_DB;
     let mut map = HashMap::new();
@@ -229,25 +241,20 @@ impl TalentState {
     }
 
     /// Build talent state seeded for a specific specialization.
+    /// INFERRED (R88h110): Camelot's 70707 catalog has one primary config per
+    /// class, not a selectable specialization. Host input can still enable it.
     pub fn for_spec_id(active_spec_id: u32) -> Self {
-        let group_currency_map = build_group_currency_map();
-        let node_currency_map = build_node_currency_map(&group_currency_map);
+        let (group_currency_map, node_currency_map) = build_currency_maps();
         let (node_ranks, node_selections) = seed_hero_spec_nodes(active_spec_id);
         let currency_spent = tally_currency_spent(&node_ranks, &node_currency_map);
         let active_hero_subtree_id = detect_active_hero_subtree(&node_selections);
-        let last_selected_config_id_by_spec_id = default_last_selected_config_ids();
-        let active_config_id = last_selected_config_id_by_spec_id
-            .get(&active_spec_id)
-            .copied()
-            .unwrap_or(1);
+        let (last_selected_config_id_by_spec_id, active_config_id) =
+            initial_config_selection(active_spec_id);
         let config_states = default_loadout_states_for_spec(active_spec_id);
 
         Self {
             forever: crate::c_api::forever_talents::ForeverTalentState::default(),
             has_earned_talent_point: false,
-            // INFERRED (R88h110): Camelot's 70707 catalog has one primary
-            // config per class, not a selectable specialization. Host input
-            // can still explicitly enable the selection path.
             spec_selection_enabled: !cfg!(feature = "client-wowforever"),
             active_spec_id,
             view_spec_id: None,
