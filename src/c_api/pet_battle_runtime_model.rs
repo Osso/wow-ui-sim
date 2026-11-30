@@ -10,6 +10,13 @@ pub struct PetBattleRuntime {
     pub ability_states: HashMap<(i32, i32, i32), PetBattleAbilityState>,
     pub auras: HashMap<(i32, i32), Vec<PetBattleAura>>,
     pub parser_states: BTreeMap<String, i32>,
+    /// INFERRED host-supplied battle observations (owner, slot, stateID).
+    pub state_values: HashMap<(i32, i32, i32), i32>,
+    pub turn_time_remaining: f64,
+    pub turn_time: f64,
+    pub waiting_on_opponent: bool,
+    pub forfeit_penalty: i32,
+    pub player_trap_ability_id: Option<i32>,
     pub matchmaking: PetBattleMatchmaking,
     pub selected_action: Option<(i32, Option<i32>)>,
     /// INFERRED R88g9 (native evidence pending): supplied labels; collection shape is UNKNOWN.
