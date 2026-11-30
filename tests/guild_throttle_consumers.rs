@@ -143,6 +143,15 @@ fn retail_communities_closes_and_releases_stream_focus() {
             "C_Club.SetAutoAdvanceStreamViewMarker('guild-0', {stream})"
         ))
         .expect("supply the selected guild stream marker");
+        assert_eq!(
+            env.state()
+                .borrow()
+                .clubs
+                .auto_advance_stream
+                .as_ref()
+                .map(|(_, id)| *id),
+            Some(stream)
+        );
         let before = env.state().borrow().lua_error_records.len();
         close_communities(&env);
         let state = env.state().borrow();
@@ -153,7 +162,7 @@ fn retail_communities_closes_and_releases_stream_focus() {
         );
         assert_eq!(state.clubs.auto_advance_stream, None);
         drop(state);
-        env.exec("assert(not CommunitiesFrame:IsShown()); assert(not CommunitiesFrame:IsEventRegistered('CLUB_MEMBER_UPDATED'))")
+        env.exec("assert(not CommunitiesFrame:IsShown()); assert(not CommunitiesFrame:IsEventRegistered('CLUB_STREAMS_LOADED'))")
             .expect("OnHide must complete the original event teardown");
     }
 }

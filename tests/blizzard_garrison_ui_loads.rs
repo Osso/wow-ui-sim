@@ -7,6 +7,10 @@ use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::startup::fire_startup_events_for_screen;
 use wow_ui_sim::toc::TocFile;
 
+#[cfg(feature = "client-retail")]
+#[path = "common/prefork_full_ui_preload.rs"]
+mod garrison_preload;
+
 fn blizzard_ui_dir() -> PathBuf {
     wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
         "CARGO_MANIFEST_DIR"
@@ -104,7 +108,8 @@ fn hidden_shipyard_tooltip_does_not_run_initial_layout_callback() {
         ),
         ("ToggleGarrisonBuildingUI()", "GarrisonBuildingFrame"),
     ] {
-        let env = load_full_game_ui_with_lod_deps();
+        let env = garrison_preload::load_full_game_ui()
+            .expect("full Blizzard UI should load with bootstrap support");
         let before = env.state().borrow().lua_error_records.len();
         env.exec(open).expect("open the original garrison panel");
         env.exec(&format!(
