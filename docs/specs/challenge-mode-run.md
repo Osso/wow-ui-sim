@@ -88,3 +88,6 @@ Simulator contract: one flag per environment, default true, held independently o
 - [x] `C_Scenario.ShouldShowCriteria()` (Retail, PTR, Forever) returns one boolean, true by default, unaffected by scenario presence.
 - [x] `A_Admin.SetScenarioCriteriaShown(shown)` stores the flag and fires `SCENARIO_CRITERIA_SHOW_STATE_UPDATE(shown)`.
 - [ ] The other eight native `C_Scenario` members are not modeled here; `TreatScenarioAsDungeon`, `GetProvingGroundsInfo` and `GetSupersededObjectives` are absent, and `GetInfo`, `GetStepInfo` and `IsInScenario` remain temporary not-in-scenario defaults.
+## Party restrictions
+
+INFERRED: Retail and Forever `C_PartyInfo.ChallengeModeRestrictionsActive` returns whether a supplied challenge run is active, including the reset/completion transitions. This is a party-menu policy, not an addon communication restriction override. `PartyInfoDocumentation.lua:54` declares the Boolean on both profiles.

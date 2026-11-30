@@ -4,6 +4,8 @@
 
 ## What it must do
 
+- [x] Retail and Forever: `CanPlayerUsePVPTalentUI` returns the supplied ability flag and failure reason. INFERRED shared contract; pinned `SpecializationInfoDocumentation.lua:11` (Retail), `:21` (Forever). The Retail micro-menu uses the flag before constructing PvP talent alerts.
+
 - [x] Return selected talent IDs as a list and inspected selections as an ID or nil.
 - [x] Return integer unlock levels for matching talent/slot rows and nil for missing rows.
 - [x] Return supplied `PvpTalentInfo` and `PvpTalentSlotInfo` records through their original consumers.

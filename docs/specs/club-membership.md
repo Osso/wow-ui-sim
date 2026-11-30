@@ -4,6 +4,8 @@
 
 ## What it must do
 
+- [x] Retail and Forever: `CompareBattleNetDisplayName` compares the supplied community member display names case-insensitively, returning a negative, zero, or positive number. INFERRED: case folding and errors for unknown IDs; native locale collation is not established. Pinned `ClubDocumentation.lua:106` on both profiles.
+
 - [x] Return stable opaque IDs from member lists, member info and message authors; reject numeric member selectors.
 - [x] Update roles/notes and remove members before synchronous callbacks observe state.
 - [x] Preserve required/unique owner, enforce assignable and kickable role lists.

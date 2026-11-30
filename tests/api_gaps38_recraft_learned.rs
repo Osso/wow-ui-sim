@@ -12,8 +12,12 @@ fn original_recraft_flyout_distinguishes_learned_items() {
                     .iter()
                     .any(|name| name == "Blizzard_ProfessionsTemplates")
             );
-            env.exec(
-                r#"
+            env.exec(RECRAFT_ELIGIBILITY).unwrap();
+        },
+    );
+}
+
+const RECRAFT_ELIGIBILITY: &str = r#"
                 local behavior = CreateProfessionsRecraftFlyout({})
                 local source = debug.getinfo(behavior.IsElementEnabled, "S").source
                 assert(source:find("Blizzard_ProfessionsRecipeFlyout.lua", 1, true))
@@ -28,9 +32,4 @@ fn original_recraft_flyout_distinguishes_learned_items() {
                 A_Admin.LearnRecipe(990002)
                 assert(not behavior:IsElementEnabled(first) and behavior:IsElementEnabled(second))
                 assert(not behavior:IsElementEnabled({itemGUID='Item-0-00000003'}))
-            "#,
-            )
-            .unwrap();
-        },
-    );
-}
+            "#;
