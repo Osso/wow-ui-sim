@@ -1543,7 +1543,6 @@ GetLFGDungeonRewardCapBarInfo # not-yet
 GetLFGDungeonRewardLink # not-yet
 GetLFGDungeonShortageRewardInfo # not-yet
 GetLFGDungeonShortageRewardLink # not-yet
-GetLFGInviteRoleAvailability # not-yet
 GetLFGInviteRoleRestrictions # not-yet
 GetLFGReadyCheckUpdate # not-yet: temporary Lua workaround
 GetLFGReadyCheckUpdateBattlegroundInfo # not-yet
