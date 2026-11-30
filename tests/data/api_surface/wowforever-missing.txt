@@ -355,8 +355,6 @@ C_GamepadTargeting.Disable # not-yet
 C_GamepadTargeting.Enable # not-yet
 C_GamepadTargeting.SetFilter # not-yet
 C_GamepadUI.GetFirstGamepadActionBarStorageSlotIndexForActiveStance # not-yet
-C_GamepadUI.IsValidGamepadActionStorageSlotIndex # not-yet
-C_GamepadUI.IsValidGamepadPossessBarStorageSlotIndex # not-yet
 C_Garrison.AddFollowerToMission # not-yet
 C_Garrison.GetAutoMissionBoardState # not-yet
 C_Garrison.GetAutoMissionEnvironmentEffect # not-yet

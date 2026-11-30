@@ -49,7 +49,9 @@ The normal build retains the pre-existing unused `UnitRole` variants warning. Th
 
 ## Out of scope
 
-Hardware input, active-stance storage, unrelated validators, vendor changes, native numbering claims and clean-startup acceptance without replay evidence.
+Hardware input, active-stance storage, other validators, vendor changes, native numbering claims and clean-startup acceptance without replay evidence.
+
+**INFERRED:** `C_GamepadUI.IsValidGamepadActionStorageSlotIndex` accepts exactly the existing 84-slot player allocation. `C_GamepadUI.IsValidGamepadPossessBarStorageSlotIndex` accepts the eight [possess-bar slots](forever-gamepad-pet-storage.md). `GamepadUIDocumentation.lua:38–66` declares both predicates; `Blizzard_GamepadActionBars.toc` selects `ActionBindingUtil.lua`, whose `ClearActionFromGamepadSlot` validates before modifying either cursor/action domain. The ordinary player slots and remaining legacy pet slots are not gamepad storage.
 
 ## Producer staging — 2026-10-16
 
