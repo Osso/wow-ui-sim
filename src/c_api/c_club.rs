@@ -249,8 +249,66 @@ fn register_club_stream_focus_methods(
             "SetAutoAdvanceStreamViewMarker",
             set_auto_advance_stream_view_marker,
         )?;
+        register_club_presence_methods(state, table_ref)?;
     }
     Ok(())
+}
+
+fn register_club_presence_methods(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
+    // Retail and Forever ClubDocumentation.lua:96-104,318-321,1096-1106.
+    for (name, function) in [
+        (
+            "SetClubPresenceSubscription",
+            set_presence_subscription as fn(&mut LuaState) -> LuaResult<u32>,
+        ),
+        ("ClearClubPresenceSubscription", clear_presence_subscription),
+        (
+            "ClearAutoAdvanceStreamViewMarker",
+            clear_auto_advance_stream_view_marker,
+        ),
+        ("Flush", flush_presence_subscription),
+    ] {
+        table_set_rust_fn_static(state, table, name, function)?;
+    }
+    Ok(())
+}
+
+// R88h125: only one club can be selected; a new selection replaces the old.
+// INFERRED: unknown clubs cannot be subscribed to, and clearing is idempotent.
+fn set_presence_subscription(state: &mut LuaState) -> LuaResult<u32> {
+    let club_id = super::club_members::string_arg(state, 1)?;
+    super::club_members::sync_guild(state)?;
+    let mut sim = borrow_state_mut(state)?;
+    if sim.clubs.initialized && sim.clubs.clubs.contains_key(&club_id) {
+        sim.clubs.presence_subscription = Some(club_id);
+    }
+    Ok(0)
+}
+
+fn clear_presence_subscription(state: &mut LuaState) -> LuaResult<u32> {
+    let mut sim = borrow_state_mut(state)?;
+    if sim.clubs.initialized {
+        sim.clubs.presence_subscription = None;
+    }
+    Ok(0)
+}
+
+fn clear_auto_advance_stream_view_marker(state: &mut LuaState) -> LuaResult<u32> {
+    let mut sim = borrow_state_mut(state)?;
+    if sim.clubs.initialized {
+        sim.clubs.auto_advance_stream = None;
+    }
+    Ok(0)
+}
+
+// INFERRED R88h125: commit the latest desired subscription to the modeled
+// transport boundary. The native server exchange is not simulated.
+fn flush_presence_subscription(state: &mut LuaState) -> LuaResult<u32> {
+    let mut sim = borrow_state_mut(state)?;
+    if sim.clubs.initialized {
+        sim.clubs.flushed_presence_subscription = sim.clubs.presence_subscription.clone();
+    }
+    Ok(0)
 }
 
 // VERIFIED (Retail/Forever ClubDocumentation.lua:339-354): this query returns a bool.

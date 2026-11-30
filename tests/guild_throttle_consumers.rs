@@ -168,6 +168,46 @@ fn retail_communities_closes_and_releases_stream_focus() {
 }
 
 #[cfg(feature = "client-retail")]
+fn create_presence_community(env: &WowLuaEnv) -> String {
+    env.eval(
+        r#"
+        C_Club.CreateClub('Presence Test Club', 'Presence', '', 1, 0)
+        for _, club in ipairs(C_Club.GetSubscribedClubs()) do
+            if club.name == 'Presence Test Club' then return club.clubId end
+        end
+    "#,
+    )
+    .expect("create another real modeled club")
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_communities_close_clears_latest_presence_subscription() {
+    let env = load_communities();
+    let community = create_presence_community(&env);
+    for (old, active) in [
+        ("guild-0", community.as_str()),
+        (community.as_str(), "guild-0"),
+    ] {
+        open_guild_info(&env);
+        env.exec(&format!("C_Club.SetClubPresenceSubscription('{old}'); C_Club.SetClubPresenceSubscription('{active}'); C_Club.Flush()"))
+            .expect("switch the only subscription and flush");
+        {
+            let state = env.state().borrow();
+            assert_eq!(state.clubs.presence_subscription.as_deref(), Some(active));
+            assert_eq!(
+                state.clubs.flushed_presence_subscription.as_deref(),
+                Some(active)
+            );
+        }
+        close_communities(&env);
+        let state = env.state().borrow();
+        assert_eq!(state.clubs.presence_subscription, None);
+        assert_eq!(state.clubs.flushed_presence_subscription, None);
+    }
+}
+
+#[cfg(feature = "client-retail")]
 fn supply_roster_member(env: &WowLuaEnv, name: &str, level: i32, class: i32, zone: &str) {
     use wow_ui_sim::c_api::{c_club, club_model::Member};
     let mut member = Member::new(&format!("snapshot:{name}"), name, 4, false);
