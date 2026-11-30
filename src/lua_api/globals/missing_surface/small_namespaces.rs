@@ -410,7 +410,12 @@ fn c_soulbinds_get_soulbind_data(state: &mut LuaState) -> LuaResult<u32> {
     let tree = crate::c_api::c_soulbind_tree::project_tree(state, id)?;
     let model_scene_data = create_table(state);
     table_set(state, model_scene_data, "modelSceneActorID", Val::Num(0.0));
-    table_set(state, model_scene_data, "creatureDisplayInfoID", Val::Num(0.0));
+    table_set(
+        state,
+        model_scene_data,
+        "creatureDisplayInfoID",
+        Val::Num(0.0),
+    );
     table_set(state, soulbind, "ID", Val::Num(id as f64));
     table_set(state, soulbind, "name", name);
     table_set(state, soulbind, "description", description);

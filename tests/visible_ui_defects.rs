@@ -760,7 +760,8 @@ fn runeforge_modes_initialize_currency_and_missing_items() {
 #[test]
 fn inspect_talents_button_follows_supplied_valid_reply() {
     let env = retail_visible_ui_env(true);
-    env.exec(r#"
+    env.exec(
+        r#"
         InspectUnit('party1')
         A_Admin.FireEvent('INSPECT_READY',UnitGUID('party1'))
         local b=InspectPaperDollItemsFrame.InspectTalents
@@ -773,7 +774,9 @@ fn inspect_talents_button_follows_supplied_valid_reply() {
         A_Admin.SetValidInspectTalentData(nil,nil)
         A_Admin.FireEvent('INSPECT_READY',UnitGUID('party1'))
         assert(not b:IsEnabled())
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-retail")]

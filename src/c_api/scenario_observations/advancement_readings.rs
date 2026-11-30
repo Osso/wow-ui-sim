@@ -71,7 +71,11 @@ fn register_tradeskillui(state: &mut LuaState) -> LuaResult<()> {
 
 fn register_traits(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "client-retail")]
-    register_methods(state, "C_Traits", &[("HasValidInspectData", has_valid_inspect_data)])?;
+    register_methods(
+        state,
+        "C_Traits",
+        &[("HasValidInspectData", has_valid_inspect_data)],
+    )?;
     register_methods(
         state,
         "C_Traits",
@@ -248,7 +252,11 @@ fn set_inspect_talent_data(state: &mut LuaState) -> LuaResult<u32> {
                 .ok_or_else(|| rilua::runtime_error("No inspect unit identity"))?;
             Some((guid, spec))
         }
-        _ => return Err(rilua::runtime_error("Expected inspect unit and specialization, or nil")),
+        _ => {
+            return Err(rilua::runtime_error(
+                "Expected inspect unit and specialization, or nil",
+            ));
+        }
     };
     borrow_state_mut(state)?.inspect_specialization_cache = cache;
     Ok(0)
@@ -258,7 +266,9 @@ fn set_inspect_talent_data(state: &mut LuaState) -> LuaResult<u32> {
 fn has_valid_inspect_data(state: &mut LuaState) -> LuaResult<u32> {
     // R88h129: SharedTraitsDocumentation.lua:540–546. The native policy is UNKNOWN;
     // the simulator accepts an explicit host-valid inspect specialization reply.
-    let valid = super::borrow_state(state)?.inspect_specialization_cache.is_some();
+    let valid = super::borrow_state(state)?
+        .inspect_specialization_cache
+        .is_some();
     state.push(Val::Bool(valid));
     Ok(1)
 }

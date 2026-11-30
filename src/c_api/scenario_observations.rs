@@ -9,11 +9,11 @@ use rilua::{LuaResult, RustFn, Val, runtime_error};
 use serde::de::DeserializeOwned;
 mod activity_catalog;
 mod activity_readings;
-#[cfg(feature = "client-retail")]
-mod bulletin;
 mod advancement_readings;
 #[cfg(feature = "client-retail")]
 mod anima_display;
+#[cfg(feature = "client-retail")]
+mod bulletin;
 mod catalog_readings;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 mod chat_decoration;

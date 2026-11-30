@@ -206,9 +206,6 @@ pub mod c_chat_bubbles;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod c_chat_info;
 pub mod c_chromie_time;
-pub(crate) mod c_soulbind_tree;
-#[cfg(feature = "client-retail")]
-pub(crate) mod c_obliterum;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_class_trial;
 pub(crate) mod c_click_bindings;
@@ -328,6 +325,8 @@ pub(crate) mod c_nameplate_manager;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod c_navigation;
 pub mod c_neighborhood_initiative;
+#[cfg(feature = "client-retail")]
+pub(crate) mod c_obliterum;
 pub mod c_paper_doll_info;
 pub mod c_party_info;
 pub(crate) mod c_perks_categories;
@@ -368,6 +367,7 @@ pub(crate) mod c_quest_log_watches;
 pub mod c_quest_offer;
 mod c_scrapping_machine;
 pub mod c_shared_character_services;
+pub(crate) mod c_soulbind_tree;
 pub mod c_super_track;
 #[cfg(feature = "client-retail")]
 pub mod c_talking_head;
