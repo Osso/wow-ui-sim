@@ -9,6 +9,8 @@ Retail `C_Calendar.ContextMenuEventCanEdit`, `ContextMenuEventCanRemove`, and `C
 - [ ] Complaint rejects pending state, excluded category flags, local-player targets and, when the legacy-friend CVar is enabled, matching legacy-friend identities. Otherwise it follows the supplied complaint-policy conjunction or integer.
 - [ ] The original Calendar context-menu consumer reflects supplied allowed and rejected states.
 
+**INFERRED (R88h118):** the Retail legacy `CanEditGuildEvent()` used by `Blizzard_Calendar.lua:2215,4181` applies the already-modeled guild calendar edit privilege; native announcement permission internals are unknown. The original future-day menu must retain Create Event and Create Guild Event in both permitted and rejected announcement states. `tests/blizzard_calendar_loads.rs::future_day_menu_respects_guild_announcement_permission` supplies the existing edit-right bit and its absence.
+
 These decisions follow Retail 70688 recovered local code; complete wrapper execution and runtime transitions are unknown. Category bits and role markers are independent of displayed calendar-type text.
 
 ## How it works
