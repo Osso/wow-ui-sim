@@ -1356,8 +1356,8 @@ fn test_old_stack_power_lfg_and_cleanup_globals_exist_on_rilua_path() {
     assert_eq!(cleanup, ("nil".to_string(), 61));
 }
 const STARTUP_SOCIAL_LFG_QUERY: &str = r#"
-    -- Search establishes result membership (model introduced in 9abe44afc).
-    C_LFGList.Search(2)
+    -- Listing 7 belongs to rated battlegrounds on Retail and battlegrounds on Forever.
+    C_LFGList.Search(C_LFGList.GetPremadeGroupFinderStyle() == 2 and 118 or 9)
     local groups = C_SocialQueue.GetAllGroups()
     local config = C_SocialQueue.GetConfig()
     return type(IsTutorialFlagged), IsTutorialFlagged(42),
