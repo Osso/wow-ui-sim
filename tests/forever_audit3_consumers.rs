@@ -194,6 +194,74 @@ fn original_macro_popup_creates_two_named_records() {
     .unwrap();
 }
 
+#[test]
+fn class_spellbook_selects_camelot_starter_catalogue() {
+    for (class_id, name, spell) in [(1, "Warrior", 78), (8, "Mage", 133)] {
+        let env = full_panel_env();
+        env.exec(&format!("A_Admin.SetPlayerClass({class_id}); PlayerSpellsUtil.ToggleSpellBookFrame()")).unwrap();
+        env.exec(&format!(r#"
+            local book = PlayerSpellsFrame.SpellBookFrame
+            assert(book:IsVisible())
+            local category = book.categoryMixins[2]
+            assert(category:GetName() == '{name}')
+            book.CategoryTabSystem:GetTabButton(category:GetTabID()):Click()
+            local seen = {{}}
+            for _, item in book.PagedSpellsFrame:EnumerateFrames() do
+                if item.spellBookItemInfo then seen[item.spellBookItemInfo.spellID] = true end
+            end
+            assert(seen[{spell}] and not seen[35395])
+        "#)).unwrap();
+    }
+}
+
+#[test]
+fn class_action_bar_shows_class_specific_icons() {
+    let env = full_panel_env();
+    for (class_id, spell_id) in [(1, 78), (8, 133)] {
+        env.exec(&format!(r#"
+            A_Admin.SetPlayerClass({class_id})
+            assert(select(2, GetActionInfo(1)) == {spell_id})
+            assert(ActionButton1:IsVisible() and ActionButton1.icon:IsVisible())
+            assert(ActionButton1.icon:GetTexture() == C_ActionBar.GetActionTexture(1))
+            assert(not HasAction(5) and not ActionButton5.icon:IsShown())
+        "#)).unwrap();
+    }
+}
+
+#[test]
+fn original_raid_container_lays_out_two_roster_sizes() {
+    let env = full_panel_env();
+    env.exec(r#"
+        for _, members in ipairs({2, 4}) do
+            A_Admin.SetPartySize(members)
+            C_PartyInfo.ConvertToRaid()
+            A_Admin.FireEvent('GROUP_ROSTER_UPDATE')
+            assert(GetNumGroupMembers() == members + 1)
+            assert(CompactRaidFrameContainer:IsVisible() and CompactRaidFrameContainer:GetWidth() > 1)
+            for i=1, GetNumGroupMembers() do
+                assert(UnitInRaid('raid'..i) == i and UnitName('raid'..i) == GetRaidRosterInfo(i))
+            end
+        end
+    "#).unwrap();
+}
+
+#[test]
+fn original_edit_mode_layout_menu_lists_two_keyboard_presets() {
+    let env = full_panel_env();
+    env.exec(r#"
+        ShowUIPanel(EditModeManagerFrame)
+        local dropdown = EditModeManagerFrame.LayoutDropdown
+        dropdown:OpenMenu()
+        local labels = {}
+        for _, row in dropdown:GetMenuDescription():EnumerateElementDescriptions() do
+            labels[MenuUtil.GetElementText(row) or ''] = true
+        end
+        for _, name in ipairs({LAYOUT_STYLE_MODERN, LAYOUT_STYLE_CLASSIC}) do
+            assert(labels[HUD_EDIT_MODE_PRESET_LAYOUT:format(name)], name)
+        end
+    "#).unwrap();
+}
+
 const LEGACY_FILL: &str = r#"
     local faction = Constants.LegacyConsts.LEGACY_REWARD_TRACK_FACTION_ID
     for _, input in ipairs({{15, 12}, {25, 38}}) do

@@ -73,6 +73,7 @@
                 layoutIndex = layoutInfo.layoutIndex,
                 layoutName = layoutInfo.layoutName,
                 layoutType = layoutInfo.layoutType,
+                interfaceStyle = layoutInfo.interfaceStyle,
                 systems = copySystems(layoutInfo.systems),
             }
         end
