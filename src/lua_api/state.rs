@@ -1238,6 +1238,7 @@ macro_rules! build_empty_sim_state {
             macro_icons: MacroIconInputs::default(),
             running_macro: None,
             chat_windows: ::std::collections::HashMap::new(),
+            chat_reserved_windows: 0,
             chat_type_colors: ::std::collections::HashMap::new(),
             pending_duel: None,
             pending_resurrect: None,

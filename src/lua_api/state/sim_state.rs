@@ -1509,6 +1509,8 @@ pub struct SimState {
     pub macro_icons: MacroIconInputs,
     pub running_macro: Option<u32>,
     pub chat_windows: ::std::collections::HashMap<i32, ChatWindow>,
+    /// Supplied count of reserved chat windows (INFERRED). Fixed reservations precede free slots.
+    pub chat_reserved_windows: u32,
     pub chat_type_colors: ::std::collections::HashMap<String, (f32, f32, f32)>,
     pub pending_duel: Option<String>,
     pub pending_resurrect: Option<String>,
