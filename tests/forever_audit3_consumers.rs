@@ -132,6 +132,68 @@ const FOCUS_SELECTION: &str = r#"
     end
 "#;
 
+#[test]
+fn party_health_bars_follow_death_and_resurrection() {
+    let env = full_panel_env();
+    env.exec(
+        r#"
+        A_Admin.SetPartySize(4)
+        for _, input in ipairs({{1, 300, 600}, {3, 100, 500}}) do
+            local i, health, maximum = unpack(input)
+            A_Admin.SetPartyMemberHealth(i, health, maximum)
+            local member = PartyFrame:GetPartyMemberFrame(i)
+            local bar = member.HealthBarContainer.HealthBar
+            assert(member:IsVisible() and bar:GetValue() == health)
+            A_Admin.KillPartyMember(i)
+            assert(UnitIsDeadOrGhost('party'..i) and bar:GetValue() == 0)
+            A_Admin.ResPartyMember(i)
+            assert(not UnitIsDeadOrGhost('party'..i) and bar:GetValue() == maximum)
+        end
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn party_power_atlas_tracks_changed_class() {
+    let env = full_panel_env();
+    env.exec(
+        r#"
+        A_Admin.SetPartySize(4)
+        local member = PartyFrame:GetPartyMemberFrame(3)
+        for _, input in ipairs({{8, 'Jaina', 'Mana'}, {3, 'Sylvanas', 'Focus'}}) do
+            A_Admin.SetPartyMember(3, input[2], input[1], 20)
+            assert(member:IsVisible())
+            assert(member.ManaBar:GetStatusBarTexture():GetAtlas() ==
+                'UI-HUD-UnitFrame-Party-PortraitOn-Bar-'..input[3])
+        end
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn original_macro_popup_creates_two_named_records() {
+    let env = full_panel_env();
+    env.exec(
+        r#"
+        ShowMacroFrame()
+        for _, name in ipairs({'Audit Healing', 'Audit Travel'}) do
+            MacroNewButton:Click()
+            local popup = MacroPopupFrame
+            assert(popup:IsVisible())
+            popup.BorderBox.IconSelectorEditBox:SetText(name)
+            popup.BorderBox.OkayButton:Click()
+            assert(not popup:IsShown())
+            local index = GetMacroIndexByName(name)
+            assert(index > 0 and GetMacroInfo(index) == name)
+            assert(MacroFrame:GetSelectedIndex() == index)
+        end
+    "#,
+    )
+    .unwrap();
+}
+
 const LEGACY_FILL: &str = r#"
     local faction = Constants.LegacyConsts.LEGACY_REWARD_TRACK_FACTION_ID
     for _, input in ipairs({{15, 12}, {25, 38}}) do
