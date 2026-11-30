@@ -34,6 +34,8 @@ Mists stock at the executed GREEN is 8 keys/14 occurrences versus the current ba
 
 ## Current feature applicability
 
+Forever 70707 `MapDocumentation.lua:216–228` declares the scalar hide-icons result; **INFERRED** the same supplied-input behavior applies. `Blizzard_SharedMapDataProviders_Mainline.toc` selects the original group pin consumer at `GroupMembersDataProvider.lua:112–123`. The method-table entry now also includes Forever, with no duplicate store or new default.
+
 The `retail-12-1-0` method-table entry preserves existing epoch publication. `client-retail` includes it; `client-ptr` includes `retail-12-1-5`, which includes it. A separate runtime `client_profile::ACTIVE` decision publishes the same producer on Mists, Era and Anniversary without enabling a Retail epoch. Earlier epoch features alone do not enable the getter on other profiles. Cached Retail/PTR declarations establish source applicability; separate PTR runtime receipts below establish bounded simulator execution, not earlier-profile/native parity.
 
 ## CF-2 D — static Classic producer (2026-10-24)
