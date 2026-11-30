@@ -37,7 +37,9 @@ struct BrawlOffer {
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct RoleShortage {
     valid_roles: Vec<String>,
+    #[serde(rename = "rewardSpellID")]
     reward_spell_id: i32,
+    #[serde(rename = "rewardItemID")]
     reward_item_id: i32,
 }
 
