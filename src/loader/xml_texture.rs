@@ -381,6 +381,9 @@ fn append_texture_properties(
     code.push_str(&generate_mixin_code(texture));
     code.push_str(&emit_line_thickness(texture, is_line));
     code.push_str(&generate_texture_source_code(texture, is_mask));
+    if let Some(scale) = texture.scale {
+        code.push_str(&format!("tex:SetScale({scale})\n"));
+    }
     code.push_str(&generate_texture_visual_code(texture));
 }
 

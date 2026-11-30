@@ -246,12 +246,20 @@ pub(crate) fn append_texture_properties(
         append_size_code(code, size, var);
     }
     append_texture_source(code, texture, var, is_mask);
+    if let Some(scale) = texture.scale {
+        code.push_str(&format!("            {var}:SetScale({scale})\n"));
+    }
     if let Some(color) = &texture.color {
         append_color_code(code, texture, color, var);
     }
     if let Some(ref grad) = texture.gradient {
         append_gradient_code(code, grad, var);
     }
+    append_texture_display_options(code, texture, var);
+    append_key_values(code, texture.key_values.as_ref(), var);
+}
+
+fn append_texture_display_options(code: &mut String, texture: &crate::xml::TextureXml, var: &str) {
     if texture.wants_horiz_tile() {
         code.push_str(&format!("            {}:SetHorizTile(true)\n", var));
     }
@@ -264,7 +272,6 @@ pub(crate) fn append_texture_properties(
     if let Some(mode) = texture.effective_blend_mode() {
         code.push_str(&format!("            {}:SetBlendMode(\"{}\")\n", var, mode));
     }
-    append_key_values(code, texture.key_values.as_ref(), var);
 }
 
 fn append_size_code(code: &mut String, size: &crate::xml::SizeXml, var: &str) {

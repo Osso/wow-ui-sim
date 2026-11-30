@@ -93,6 +93,8 @@ pub struct TextureXml {
     pub hidden: Option<bool>,
     #[serde(rename = "@alpha")]
     pub alpha: Option<f32>,
+    #[serde(rename = "@scale")]
+    pub scale: Option<f32>,
     #[serde(rename = "@alphaMode")]
     pub alpha_mode: Option<String>,
     #[serde(rename = "@blendMode")]

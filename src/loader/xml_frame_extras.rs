@@ -337,6 +337,9 @@ fn append_texture_source_properties(
             escape_lua_string(atlas)
         ));
     }
+    if let Some(scale) = texture.scale {
+        code.push_str(&format!("            {var_name}:SetScale({scale})\n"));
+    }
 }
 
 fn append_texture_color_property(

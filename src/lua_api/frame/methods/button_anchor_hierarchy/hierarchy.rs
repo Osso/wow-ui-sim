@@ -754,6 +754,10 @@ fn apply_texture_template_effects(
         ..Default::default()
     };
     apply_texture_template_mixins(state, widget, &texture)?;
+    if let Some(scale) = crate::xml::resolve_texture_inheritance(&texture).scale {
+        let setter = table_get(state, widget, "SetScale");
+        call_function_state(state, setter, &[widget, Val::Num(f64::from(scale))])?;
+    }
     apply_texture_template_key_values(state, widget, &texture);
     Ok(())
 }

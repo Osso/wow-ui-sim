@@ -156,6 +156,11 @@ fn generate_button_texture_code(
         method,
         texture,
     ));
+    code.push_str(&generate_texture_scale_snippet(
+        button_ref_name,
+        method,
+        texture,
+    ));
     code.push_str(&generate_texture_parent_key_snippet(
         button_ref_name,
         method,
@@ -168,6 +173,19 @@ fn generate_button_texture_code(
         texture,
     ));
     code
+}
+
+fn generate_texture_scale_snippet(
+    button_ref_name: &str,
+    method: &str,
+    texture: &crate::xml::TextureXml,
+) -> String {
+    let Some(scale) = texture.scale else {
+        return String::new();
+    };
+    let getter = method.replace("Set", "Get");
+    let button = lua_global_ref(button_ref_name);
+    format!("do local t = {button}:{getter}() if t then t:SetScale({scale}) end end\n")
 }
 
 /// Apply button textures (NormalTexture, PushedTexture, etc.) from a FrameXml to a button.
