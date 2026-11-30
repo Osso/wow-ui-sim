@@ -108,6 +108,10 @@ impl Default for AddonRuntimeMetrics {
 /// Application-level frame timing for profiler (total frame time, not just addon time).
 #[derive(Debug, Clone, Default)]
 pub struct AppFrameMetrics {
+    /// Real wall-time sample start for Forever's headless profiler ticks.
+    pub profile_sample_started: Option<std::time::Instant>,
+    /// Peak aggregate addon cost from one sample, not the sum of separate peaks.
+    pub overall_addon_peak_ms: f64,
     /// INFERRED (R88fg, native evidence pending): optional host-supplied already-smoothed FPS; absent input uses 60.
     pub supplied_framerate: Option<f64>,
     /// Rolling window of total frame times in ms (last 60 frames).

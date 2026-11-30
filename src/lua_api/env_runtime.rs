@@ -716,7 +716,11 @@ pub(crate) fn finalize_frame_metrics_state(
     drain_addon_timing(state);
     let mut state = crate::lua_api::methods::borrow_state_mut(state)
         .expect("frame metrics require simulator state");
-    update_app_frame_metrics(&mut state.app_frame_metrics, frame_elapsed_ms);
+    if cfg!(feature = "client-wowforever") {
+        record_forever_profiler_sample(&mut state);
+    } else {
+        update_app_frame_metrics(&mut state.app_frame_metrics, frame_elapsed_ms);
+    }
     update_addon_frame_metrics(&mut state.addons);
 }
 
@@ -896,6 +900,28 @@ fn process_timer_queue(
     (fired, requeue)
 }
 
+// INFERRED R88h121: measure the same actual wall-time interval as the addon
+// timers, including work before the first tick. Simulation elapsed is not CPU time.
+fn record_forever_profiler_sample(state: &mut SimState) {
+    let now = std::time::Instant::now();
+    let elapsed = state
+        .app_frame_metrics
+        .profile_sample_started
+        .replace(now)
+        .map_or(0.0, |started| {
+            now.duration_since(started).as_secs_f64() * 1000.0
+        });
+    let total_addon_ms = state
+        .addons
+        .iter()
+        .filter(|addon| addon.folder_name != "__BuiltIn")
+        .map(|addon| addon.runtime.current_frame_ms)
+        .sum::<f64>();
+    let metrics = &mut state.app_frame_metrics;
+    metrics.overall_addon_peak_ms = metrics.overall_addon_peak_ms.max(total_addon_ms);
+    update_app_frame_metrics(metrics, elapsed);
+}
+
 fn update_app_frame_metrics(metrics: &mut AppFrameMetrics, frame_elapsed_ms: f64) {
     metrics.recent_frame_ms.push_back(frame_elapsed_ms);
     if metrics.recent_frame_ms.len() > RECENT_FRAME_WINDOW_SIZE {
@@ -911,7 +937,7 @@ fn update_app_frame_metrics(metrics: &mut AppFrameMetrics, frame_elapsed_ms: f64
 fn update_addon_frame_metrics(addons: &mut [AddonInfo]) {
     for addon in addons {
         let ms = addon.runtime.current_frame_ms;
-        if ms > 0.0 {
+        if ms > 0.0 || cfg!(feature = "client-wowforever") {
             addon.runtime.recent_frames.push_back(ms);
             if addon.runtime.recent_frames.len() > RECENT_FRAME_WINDOW_SIZE {
                 addon.runtime.recent_frames.pop_front();
