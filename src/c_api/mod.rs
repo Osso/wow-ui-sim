@@ -629,7 +629,7 @@ mod c_ping_cooldown;
 pub use c_ping_secure::PingCooldownInterval;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 mod c_ping_texture_kits;
-#[cfg(feature = "retail-12-0-0")]
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub use c_ping_texture_kits::PingTextureKits;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) use c_ping_texture_kits::register_admin as register_ping_defaults_admin;

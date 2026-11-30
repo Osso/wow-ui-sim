@@ -303,7 +303,7 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     pub item_set_bonuses: crate::c_api::ItemSetBonuses,
     /// Whole host-supplied mapping, empty by default; not a native kit catalog.
-    #[cfg(feature = "retail-12-0-0")]
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     pub ping_texture_kits: crate::c_api::PingTextureKits,
     /// Supplied default ping-wheel rows; native defaults remain unknown (R88ds).
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

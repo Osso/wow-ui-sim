@@ -16,7 +16,7 @@ use rilua::vm::state::LuaState;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val, runtime_error};
-#[cfg(feature = "retail-12-0-0")]
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 use std::collections::HashMap;
 
 #[cfg(feature = "retail-12-0-0")]
@@ -27,7 +27,7 @@ const INVALID_PING_OPTIONS: &str =
     "A_Admin.SetDefaultPingOptions: expected an array of option tables";
 
 /// Whole host input; empty by default, with no native mapping catalog.
-#[cfg(feature = "retail-12-0-0")]
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 #[derive(Default)]
 pub struct PingTextureKits {
     pub by_type: HashMap<i32, String>,
