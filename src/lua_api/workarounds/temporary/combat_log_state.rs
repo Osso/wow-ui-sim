@@ -22,13 +22,13 @@ end
 local state = rawget(_G, "__wow_combat_log_state")
 if type(state) ~= "table" then
     state = {
-        retentionTime = 300,
-        filteredEventsEnabled = false,
-        messageLimit = 300,
         createdMessages = {},
         filterSettings = nil,
     }
     if not modelCombatLogHistory then
+        state.retentionTime = 300
+        state.filteredEventsEnabled = false
+        state.messageLimit = 300
         state.currentEntry = 0
         state.numEntries = 0
         state.entries = {}
@@ -116,10 +116,7 @@ end
 
 if rawget(C_CombatLog, "ClearEventFilters") == nil then
     function C_CombatLog.ClearEventFilters()
-        CombatLogState().filteredEventsEnabled = false
-        if modelCombatLogHistory then
-            __wow_combat_log_set_filtered_events_enabled(false)
-        end
+        C_CombatLog.SetFilteredEventsEnabled(false)
         return true
     end
 end
@@ -205,13 +202,9 @@ if rawget(C_CombatLog, "GetEntryRetentionTime") == nil then
     end
 end
 
-if rawget(C_CombatLog, "SetEntryRetentionTime") == nil then
+if not modelCombatLogHistory and rawget(C_CombatLog, "SetEntryRetentionTime") == nil then
     function C_CombatLog.SetEntryRetentionTime(retentionTime)
-        local value = tonumber(retentionTime) or 0
-        CombatLogState().retentionTime = value
-        if modelCombatLogHistory then
-            __wow_combat_log_set_retention_time(value)
-        end
+        CombatLogState().retentionTime = tonumber(retentionTime) or 0
     end
 end
 
@@ -221,13 +214,9 @@ if rawget(C_CombatLog, "AreFilteredEventsEnabled") == nil then
     end
 end
 
-if rawget(C_CombatLog, "SetFilteredEventsEnabled") == nil then
+if not modelCombatLogHistory and rawget(C_CombatLog, "SetFilteredEventsEnabled") == nil then
     function C_CombatLog.SetFilteredEventsEnabled(enabled)
-        local value = enabled == true
-        CombatLogState().filteredEventsEnabled = value
-        if modelCombatLogHistory then
-            __wow_combat_log_set_filtered_events_enabled(value)
-        end
+        CombatLogState().filteredEventsEnabled = enabled == true
     end
 end
 
@@ -237,13 +226,10 @@ if rawget(C_CombatLog, "GetMessageLimit") == nil then
     end
 end
 
-if rawget(C_CombatLog, "SetMessageLimit") == nil then
+if not modelCombatLogHistory and rawget(C_CombatLog, "SetMessageLimit") == nil then
     function C_CombatLog.SetMessageLimit(limit)
         local currentState = CombatLogState()
         currentState.messageLimit = tonumber(limit) or 0
-        if modelCombatLogHistory then
-            __wow_combat_log_set_message_limit(currentState.messageLimit)
-        end
         FireEvent("COMBAT_LOG_MESSAGE_LIMIT_CHANGED", currentState.messageLimit)
     end
 end

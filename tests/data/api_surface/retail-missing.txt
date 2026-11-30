@@ -170,9 +170,6 @@ C_CombatLog.DoesObjectMatchFilter # not-yet: temporary Lua workaround
 C_CombatLog.RefilterEntries # not-yet: temporary Lua workaround
 C_CombatLog.SeekToNewestEntry # not-yet
 C_CombatLog.SeekToPreviousEntry # not-yet
-C_CombatLog.SetEntryRetentionTime # not-yet: temporary Lua workaround
-C_CombatLog.SetFilteredEventsEnabled # not-yet: temporary Lua workaround
-C_CombatLog.SetMessageLimit # not-yet: temporary Lua workaround
 C_CombatLogInternal.GetCurrentEventInfo # not-yet
 C_CombatLogSecure.AddEventFilter # intentionally-unsupported: SecureOnly, native secure environment only
 C_CombatLogSecure.ClearEventFilters # intentionally-unsupported: SecureOnly, native secure environment only

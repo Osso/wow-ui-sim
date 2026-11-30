@@ -21,6 +21,30 @@ fn original_processor_refilters_empty_and_host_supplied_history() {
     supply_host_history_and_refilter(&env);
 }
 
+#[test]
+fn original_processor_respects_distinct_message_limits() {
+    assert_processor_is_runtime_selected();
+    let env = load_combat_log_processor();
+    install_test_message_formatter(&env);
+    env.state().borrow_mut().combat_log_history.entries = vec![
+        entry(1.0, "COMBATLOG_TEST_FIRST"),
+        entry(2.0, "COMBATLOG_TEST_SECOND"),
+        entry(3.0, "COMBATLOG_TEST_THIRD"),
+    ];
+    for limit in [1, 2] {
+        env.exec(&format!("C_CombatLog.SetMessageLimit({limit}); __combatLogHistoryTestProcessor:StartRefiltering()"))
+            .unwrap();
+        assert_eq!(env.state().borrow().combat_log_history.message_limit, limit);
+        for tick in 1..=limit {
+            env.process_timers().unwrap();
+            let running: bool = env.eval("return __combatLogHistoryTestProcessor:IsRefiltering()").unwrap();
+            assert_eq!(running, tick < limit);
+        }
+    }
+    let messages: String = env.eval("local m = C_CombatLog._state.createdMessages; return m[1].message .. ',' .. m[2].message .. ',' .. m[3].message").unwrap();
+    assert_eq!(messages, "COMBATLOG_TEST_THIRD,COMBATLOG_TEST_THIRD,COMBATLOG_TEST_SECOND");
+}
+
 fn assert_processor_is_runtime_selected() {
     let addons = discover_blizzard_addons_for_screen(&blizzard_ui_dir(), ScreenKind::Game);
     assert!(
