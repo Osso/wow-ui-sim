@@ -140,6 +140,54 @@ fn dispatch_trade_accept_update(env: &WowLuaEnv) {
     env.fire_event_with_args(&event.name, &args).unwrap();
 }
 
+#[cfg(feature = "client-retail")]
+#[test]
+fn profession_specialization_stages_supplied_config_for_apply_button() {
+    use wow_ui_sim::c_api::profession_spec_inputs::ProfessionPathRanks;
+    test_timeout! {
+        let env = load_game_ui();
+        env.state().borrow_mut().profession_spec_inputs.path_ranks_by_config.insert(
+            (90101, 8101), ProfessionPathRanks { current: 1, effective_max: 4 });
+        env.exec(r#"
+            A_Admin.SetProfessionSpecSkillLines({{skillLineID=164,configID=8101,specTabIDs={9101},currency={numAvailable=12,currencyName='Marks'}}})
+            A_Admin.SetProfessionSpecTabInfo(9101,{rootNodeID=90101,name='Test specialization',description='Test',rootIconID=134414,highlights={}})
+            ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click()
+            ProfessionsFrame:GetTabButton(ProfessionsFrame.specializationsTabID):Click('LeftButton')
+            local page=ProfessionsFrame.SpecPage
+            page:UpdateConfigButtonsState()
+            assert(not page.ApplyButton:IsEnabled())
+        "#).unwrap();
+        env.state().borrow_mut().profession_spec_inputs.path_ranks_by_config.insert(
+            (90101, 8101), ProfessionPathRanks { current: 2, effective_max: 4 });
+        env.exec(r#"
+            local page=ProfessionsFrame.SpecPage
+            page:UpdateConfigButtonsState()
+            assert(page.ApplyButton:IsEnabled(), 'supplied changed rank enables Apply')
+        "#).unwrap();
+    }
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn customer_orders_search_filters_original_recipe_rows() {
+    test_timeout! {
+        let env = load_game_ui();
+        env.exec(r#"
+            ShowProfessionsCustomerOrdersFrame()
+            local page = ProfessionsCustomerOrdersFrame.BrowseOrders
+            assert(page.SearchBar.SearchButton:IsEnabled(), 'customer options parsed')
+            assert(page.CategoryList.ScrollBox:GetDataProvider():GetSize() > 2)
+            for _, entry in ipairs({{'Blacksmith', 1229598}, {'Leatherworker', 1229599}}) do
+                page.SearchBar.SearchBox:SetText(entry[1])
+                page.SearchBar.SearchButton:Click()
+                local provider = page.RecipeList.ScrollBox:GetDataProvider()
+                assert(provider:GetSize() == 1, 'search: '..entry[1])
+                assert(provider:Find(1).option.spellID == entry[2], 'recipe: '..entry[1])
+            end
+        "#).expect("original customer order search");
+    }
+}
+
 /// Retail has no ranged slot: main-hand bows, guns, crossbows and wands are
 /// ranged. PaperDollFrame_SetAttackPower picks its label from IsRangedWeapon.
 #[cfg(feature = "client-retail")]
