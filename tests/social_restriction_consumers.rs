@@ -540,6 +540,10 @@ fn original_played_command_displays_supplied_played_seconds() {
     env.exec(r#"
         assert(C_AddOns.IsAddOnLoaded('Blizzard_ChatFrameBase'))
         local frame = DEFAULT_CHAT_FRAME
+        ChatFrame1Tab:Click("RightButton")
+        assert(FCF_GetCurrentChatFrame() == frame)
+        ToggleChatMessageGroup(true, "SYSTEM")
+        assert(frame:IsEventRegistered("TIME_PLAYED_MSG"))
         local function check(total, level, totalText, levelText)
             frame:Clear()
             A_Admin.SetTimePlayed(total, level)
@@ -568,9 +572,12 @@ fn original_chat_sender_decoration_reads_supplied_timerunning_membership() {
                 'hello', 'Timerunner', '', '', '', '', 0, 0, '', 0, 1, id)
         end
         local plain = decorated(guid)
+        local otherPlain = decorated(other)
+        assert(not plain:find('timerunning-glues-icon', 1, true))
+        assert(not otherPlain:find('timerunning-glues-icon', 1, true))
         A_Admin.SetChatTimerunningPlayer(guid, true)
         assert(decorated(guid):find('timerunning-glues-icon', 1, true))
-        assert(decorated(other) == plain)
+        assert(decorated(other) == otherPlain)
         A_Admin.SetChatTimerunningPlayer(guid, false)
         assert(decorated(guid) == plain)
     "#).unwrap();
