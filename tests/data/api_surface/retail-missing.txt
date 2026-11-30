@@ -1756,7 +1756,6 @@ IsInAuthenticatedRank # not-yet
 IsInGuildGroup # not-yet
 IsInScenarioGroup # not-yet
 IsInsane # not-yet
-IsInventoryItemProfessionBag # not-yet: temporary Lua workaround
 IsItemPreferredArmorType # not-yet
 IsJailersTowerLayerTimeLocked # not-yet
 IsLFGComplete # not-yet

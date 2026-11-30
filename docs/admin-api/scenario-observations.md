@@ -190,6 +190,8 @@ The merchant buyback ID query reads the existing one-based buyback list supplied
 
 `A_Admin.SetGlobalObservations(json)` replaces supplied client/session/player status. The following boolean keys default to false: `dualWieldAllowed`, `dualWieldPenalty`, `ignoreDualWieldWeapon`, `showResetInstances`, `consoleActive`, `taxiBenchmarkMode`, `collisionEnabled`, `tournamentRealm`, `specialSplashScreen`, `splashFrameAllowed`. `jailersTowerLevel` and `nativeRealmId` are nonnegative integer readings (zero if absent). `osLocale` is the supplied OS locale string (empty if absent); it is independent of the WoW locale. `parentalKickSeconds` is an optional remaining-time observation; it returns nil if not supplied. These read-only observations do not enable dual wield, mutate a realm, schedule a parental-control disconnect, alter movement collision, or determine native eligibility.
 
+On Retail, `professionBagItemIds` supplies a list of item IDs classified as profession bags; the query uses the equipped item in the requested player inventory slot. See [equipped profession-bag classification](../specs/inventory-profession-bag.md).
+
 On Forever, `platformHandheld` and `displayRaidRolesInSocialFrame` also default to false. `PlatformIsHandheld()` and `ShouldDisplayRaidRolesInSocialFrame()` read these independent observations. They do not change the active input device or calculate raid eligibility. Native detection and policy are unknown.
 
 ### Interaction catalogs

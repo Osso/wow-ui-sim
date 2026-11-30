@@ -21,21 +21,8 @@ if GetInventoryItemsForSlot == nil then
 end
 "#;
 
-// Retail 12.1.5: an empty inventory slot returns zero values (VERIFIED).
-// PTR may share this native path (INFERRED); keep this change Retail-only.
-const RETAIL_INVENTORY_QUERY_DEFAULTS_LUA: &str = r#"
-if IsInventoryItemProfessionBag == nil then
-    function IsInventoryItemProfessionBag(unit, slot)
-        if unit == "player" and type(slot) == "number" and slot % 1 == 0
-                and GetInventoryItemID(unit, slot) == nil then
-            return
-        end
-        return false
-    end
-end
-
-"#;
-
+// Retail publishes the supplied item classification from Rust.
+#[cfg(not(feature = "client-retail"))]
 const INVENTORY_QUERY_DEFAULTS_LUA: &str = r#"
 if IsInventoryItemProfessionBag == nil then
     function IsInventoryItemProfessionBag(_unit, _slot)
@@ -52,13 +39,9 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     }
     #[cfg(not(feature = "retail-12-0-0"))]
     lua.exec(LEGACY_RELIC_QUERY_LUA)?;
-    let defaults = if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
-    {
-        RETAIL_INVENTORY_QUERY_DEFAULTS_LUA
-    } else {
-        INVENTORY_QUERY_DEFAULTS_LUA
-    };
-    lua.exec(defaults)?;
+    #[cfg(not(feature = "client-retail"))]
+    lua.exec(INVENTORY_QUERY_DEFAULTS_LUA)?;
+    let _ = lua;
     Ok(())
 }
 
