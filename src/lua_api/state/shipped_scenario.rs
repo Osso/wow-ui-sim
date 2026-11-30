@@ -7,6 +7,8 @@ use crate::c_api::reputation_model::ReputationFaction;
 use crate::lua_api::state_types::{MailAttachment, MailMessage};
 
 #[cfg(feature = "client-retail")]
+mod delve_background;
+#[cfg(feature = "client-retail")]
 mod honor;
 #[cfg(feature = "client-retail")]
 mod wardrobe;
@@ -22,6 +24,7 @@ impl SimState {
             self.seed_scenario_dungeon_rewards();
             self.seed_scenario_achievements();
             self.seed_scenario_catalog_shop();
+            self.seed_scenario_delve_background();
             self.seed_scenario_reputation();
             self.seed_scenario_journeys();
             self.seed_scenario_bank();

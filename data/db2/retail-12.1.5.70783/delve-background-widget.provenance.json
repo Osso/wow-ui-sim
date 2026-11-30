@@ -1,0 +1,32 @@
+{
+  "build": "12.1.5.70783",
+  "sources": {
+    "UiWidget": {
+      "url": "https://wago.tools/db2/UiWidget/csv?build=12.1.5.70783",
+      "source_sha256": "937ed07673cf44754d09c80d043de9c3d6726c1205621705a8474e49a00db708",
+      "subset_sha256": "6d00e918bb86635d8d56d0a91847cfb63ea22297221fac4ed93495d3817cd168",
+      "ids": [
+        "5698",
+        "6053"
+      ]
+    },
+    "UiWidgetVisualization": {
+      "url": "https://wago.tools/db2/UiWidgetVisualization/csv?build=12.1.5.70783",
+      "source_sha256": "41e100cf7980096c064d20cdf86fb868939bb16800d36f547f8cec3437488994",
+      "subset_sha256": "46405b5be77f8aab2bc9076675c5297d69d865de9788357f721f1f71da1cddc5",
+      "ids": [
+        "2351",
+        "2387"
+      ]
+    },
+    "UiTextureKit": {
+      "url": "https://wago.tools/db2/UiTextureKit/csv?build=12.1.5.70783",
+      "source_sha256": "2a04d0fed57c1638083bf740b9b2731e966df8df2ef9d2202e46552d1fbc67d2",
+      "subset_sha256": "a8aff1bc2ff96f652383f69902c37de8c64b3607e498bee1f92a5822d23e9524",
+      "ids": [
+        "5603",
+        "5609"
+      ]
+    }
+  }
+}
