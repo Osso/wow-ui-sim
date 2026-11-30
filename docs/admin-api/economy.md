@@ -47,6 +47,10 @@ Supplies currency-specific transfer eligibility inputs. Fields that are not supp
 - **rules** `table` -- Optional boolean fields: `faction_key_0`, `faction_key_1`, `award_condition_met`, `quantity_cap_reached`, and `weekly_cap_reached`.
 - **Affects:** `C_CurrencyInfo.CanTransferCurrency(currencyID)`
 
+### A_Admin.SetBagItemBattlePay(bagID, slotIndex, classified)
+
+Supply the battle-pay classification of an occupied bag slot (Retail and Forever public query). The classification belongs to the owned item, not its template ID or slot. `C_Container.IsBattlePayItem` returns false for a missing item. The original bag button uses the classification to select its battle-pay or normal new-item texture. INFERRED: the host supplies this status; the simulator does not determine purchase origin. No event is emitted by this setter.
+
 ### A_Admin.SetBagItemDurability(bagID, slotIndex, current, maximum)
 
 Supplies the durability pair of an existing bag item on every profile. `maximum` must be positive and `current` must be between 0 and `maximum`. Nil `maximum` clears the pair. An empty bag slot raises an error.
