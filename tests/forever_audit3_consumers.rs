@@ -175,23 +175,20 @@ fn party_power_atlas_tracks_changed_class() {
 #[test]
 fn original_macro_popup_creates_two_named_records() {
     let env = full_panel_env();
-    env.exec(
-        r#"
-        ShowMacroFrame()
-        for _, name in ipairs({'Audit Healing', 'Audit Travel'}) do
-            MacroNewButton:Click()
+    env.exec("ShowMacroFrame()").unwrap();
+    for name in ["Audit Healing", "Audit Travel"] {
+        env.exec(&format!("MacroNewButton:Click(); assert(MacroPopupFrame:IsVisible()); MacroPopupFrame.BorderBox.IconSelectorEditBox:SetText('{name}')")).unwrap();
+        // Text-change dispatch is deferred until the outer host call returns.
+        env.exec(&format!(r#"
             local popup = MacroPopupFrame
-            assert(popup:IsVisible())
-            popup.BorderBox.IconSelectorEditBox:SetText(name)
+            assert(popup.BorderBox.OkayButton:IsEnabled(), 'valid name must enable confirmation')
             popup.BorderBox.OkayButton:Click()
-            assert(not popup:IsShown())
-            local index = GetMacroIndexByName(name)
-            assert(index > 0 and GetMacroInfo(index) == name)
+            assert(not popup:IsShown(), 'confirmation should close popup')
+            local index = GetMacroIndexByName('{name}')
+            assert(index > 0 and GetMacroInfo(index) == '{name}', 'macro record missing')
             assert(MacroFrame:GetSelectedIndex() == index)
-        end
-    "#,
-    )
-    .unwrap();
+        "#)).unwrap();
+    }
 }
 
 #[test]
@@ -300,6 +297,129 @@ fn original_calendar_type_dropdown_lists_default_and_supplied_labels() {
         assert(labels[CALENDAR_TYPE_PVP] and labels[CALENDAR_TYPE_OTHER])
     "#).unwrap();
 }
+
+#[test]
+fn occupied_raid_rows_are_above_their_empty_slots() {
+    let env = full_panel_env();
+    env.exec(r#"
+        A_Admin.SetPartySize(4)
+        C_PartyInfo.ConvertToRaid()
+        A_Admin.FireEvent('GROUP_ROSTER_UPDATE')
+        ToggleFriendsFrame(); FriendsFrameTab3:Click()
+        for i=1, 5 do
+            local row = _G['RaidGroupButton'..i]
+            assert(row:IsVisible() and row.slot and row.slot.button == row:GetName())
+            assert(row:GetFrameLevel() >= row.slot:GetFrameLevel())
+        end
+        assert(not RaidGroup2Slot1.button)
+        A_Admin.SetPartySize(2)
+        A_Admin.FireEvent('GROUP_ROSTER_UPDATE')
+        assert(RaidGroupButton1:IsVisible() and not RaidGroupButton5:IsShown())
+        assert(not RaidGroup1Slot5.button)
+    "#).unwrap();
+}
+
+#[test]
+fn original_merchant_money_frame_reads_supplied_offer_prices() {
+    let env = full_panel_env();
+    env.exec(r#"
+        A_Admin.SetMerchantItems({6948,1728})
+        A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.Merchant)
+        assert(MerchantFrame:IsVisible())
+        A_Admin.SetMerchantOfferCost(1,12345)
+        assert(MerchantItem1MoneyFrameGoldButtonText:IsVisible())
+        assert(MerchantItem1MoneyFrameGoldButtonText:GetText() == '1')
+        assert(MerchantItem1MoneyFrameSilverButtonText:GetText() == '23')
+        A_Admin.SetMerchantOfferCost(1,23456)
+        assert(MerchantItem1MoneyFrameGoldButtonText:GetText() == '2')
+        assert(MerchantItem1MoneyFrameSilverButtonText:GetText() == '34')
+    "#).unwrap();
+}
+
+#[test]
+fn original_tts_dropdown_lists_supplied_provider_voices() {
+    let env = full_panel_env();
+    env.exec(r#"
+        A_Admin.SetTtsVoices({{voiceID=0,name='Audit Standard'},{voiceID=1,name='Audit Alternate'}})
+        ToggleTextToSpeechFrame()
+        local dropdown = TextToSpeechFrame.PanelContainer.TtsVoiceDropdown
+        assert(dropdown:IsVisible())
+        dropdown:OpenMenu()
+        local labels = {}
+        for _, row in dropdown:GetMenuDescription():EnumerateElementDescriptions() do
+            labels[MenuUtil.GetElementText(row) or ''] = true
+        end
+        assert(labels['Audit Standard'] and labels['Audit Alternate'])
+    "#).unwrap();
+}
+
+#[test]
+fn help_navigation_reports_service_unavailable() {
+    let env = full_panel_env();
+    env.exec(r#"
+        ToggleHelpFrame()
+        assert(HelpFrame:IsVisible() and StaticPopup_FindVisible('WEB_PROXY_FAILED'))
+        StaticPopup_Hide('WEB_PROXY_FAILED')
+        ToggleHelpFrame()
+        assert(not HelpFrame:IsShown() and not StaticPopup_FindVisible('WEB_PROXY_FAILED'))
+        ToggleHelpFrame()
+        assert(HelpFrame:IsVisible() and StaticPopup_FindVisible('WEB_PROXY_FAILED'))
+    "#).unwrap();
+}
+
+#[test]
+fn original_addon_list_uses_matched_profiler_windows() {
+    let env = full_panel_env();
+    env.exec(r#"
+        ToggleGameMenu()
+        for _, button in ipairs(GameMenuFrame.buttons) do
+            if button:GetText() == ADDONS then button:Click(); break end
+        end
+        assert(AddonList:IsVisible())
+        for _, elapsed in ipairs({0.001,0.1}) do
+            A_Admin.AdvanceTime(elapsed)
+            for _, label in ipairs({AddonList.Performance.Current,AddonList.Performance.Average,AddonList.Performance.Peak}) do
+                local pct = tonumber(string.match(label:GetText() or '', '([%d%.]+)%%'))
+                assert(pct and pct <= 100, label:GetText())
+            end
+        end
+    "#).unwrap();
+}
+
+#[test]
+fn original_graphics_quality_controls_initialize_after_shadows() {
+    let env = full_panel_env();
+    env.exec(GRAPHICS_QUALITY).unwrap();
+}
+
+const GRAPHICS_QUALITY: &str = r#"
+    SettingsPanel:Open()
+    local function category(list)
+        for _, row in ipairs(list) do
+            if row:GetName() == 'Graphics' then return row end
+            if row.subcategories then local found = category(row.subcategories); if found then return found end end
+        end
+    end
+    SettingsPanel:SelectCategory(assert(category(SettingsPanel:GetAllCategories())),true)
+    local function find(frame)
+        if frame.BaseQualityControls then return frame.BaseQualityControls end
+        for _, child in ipairs({frame:GetChildren()}) do
+            local found = find(child); if found then return found end
+        end
+    end
+    local controls = assert(find(SettingsPanel))
+    assert(controls.LiquidDetail.Text:GetText() == LEGACY_LIQUID_DETAIL)
+    assert(controls.PBRLiquidDetail.Text:GetText() == PBR_LIQUID_DETAIL)
+    for _, control in ipairs({controls.LiquidDetail,controls.PBRLiquidDetail}) do
+        control.Control.Dropdown:OpenMenu()
+        local labels = {}
+        for _, row in control.Control.Dropdown:GetMenuDescription():EnumerateElementDescriptions() do
+            labels[MenuUtil.GetElementText(row) or ''] = true
+        end
+        assert(labels[VIDEO_OPTIONS_LOW] and labels[VIDEO_OPTIONS_HIGH])
+        control.Control.Dropdown:CloseMenu()
+    end
+"#;
 
 const LEGACY_FILL: &str = r#"
     local faction = Constants.LegacyConsts.LEGACY_REWARD_TRACK_FACTION_ID
