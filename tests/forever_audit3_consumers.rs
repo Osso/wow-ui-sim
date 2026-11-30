@@ -4,9 +4,8 @@ use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
 
 #[test]
 fn legacy_reward_fill_uses_the_track_extent() {
-    with_blizzard_addon_startup_shape(&["Blizzard_LegacySystem"], &[], |env, _| {
-        env.exec(LEGACY_FILL).unwrap();
-    });
+    let env = full_panel_env();
+    env.exec(LEGACY_FILL).unwrap();
 }
 
 #[test]
@@ -19,27 +18,26 @@ fn focus_frame_responds_to_admin_selection_and_clear() {
 #[cfg(feature = "gui")]
 #[test]
 fn unanchored_professions_flyout_does_not_draw_its_sibling_anchored_regions() {
-    with_blizzard_addon_startup_shape(&["Blizzard_ProfessionsTemplates"], &[], |env, _| {
-        env.set_screen_size(1600.0, 1200.0);
-        let before_close = tooltip_quads_in_flyout_box(env, 0.0, 0.0);
-        env.exec("CloseProfessionsItemFlyout()").unwrap();
-        assert_eq!(
-            before_close,
-            tooltip_quads_in_flyout_box(env, 0.0, 0.0),
-            "the unanchored original singleton must not draw a backdrop"
+    let env = full_panel_env();
+    env.exec("ToggleLegacySystemUI()").unwrap();
+    let before_close = tooltip_quads_in_flyout_box(&env, 0.0, 0.0);
+    env.exec("CloseProfessionsItemFlyout()").unwrap();
+    assert_eq!(
+        before_close,
+        tooltip_quads_in_flyout_box(&env, 0.0, 0.0),
+        "the unanchored original singleton must not draw a backdrop"
+    );
+    env.exec(
+        "Rank14Flyout = CreateFrame('Frame', 'Rank14Flyout', nil, 'ProfessionsFlyoutTemplate')",
+    )
+    .unwrap();
+    for x in [300.0, 620.0] {
+        env.exec(&format!("Rank14Flyout:ClearAllPoints(); Rank14Flyout:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', {x}, -50)")).unwrap();
+        assert!(
+            tooltip_quads_in_flyout_box(&env, x, 50.0) > 0,
+            "anchored flyout must draw"
         );
-        env.exec(
-            "Rank14Flyout = CreateFrame('Frame', 'Rank14Flyout', nil, 'ProfessionsFlyoutTemplate')",
-        )
-        .unwrap();
-        for x in [300.0, 620.0] {
-            env.exec(&format!("Rank14Flyout:ClearAllPoints(); Rank14Flyout:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', {x}, -50)")).unwrap();
-            assert!(
-                tooltip_quads_in_flyout_box(env, x, 50.0) > 0,
-                "anchored flyout must draw"
-            );
-        }
-    });
+    }
 }
 
 #[cfg(feature = "gui")]
@@ -70,6 +68,17 @@ fn tooltip_quads_in_flyout_box(env: &wow_ui_sim::lua_api::WowLuaEnv, x: f32, y: 
         .count()
 }
 
+fn full_panel_env() -> wow_ui_sim::lua_api::WowLuaEnv {
+    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+    crate::common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
+    env.set_screen_size(1600.0, 1200.0);
+    env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
+    env
+}
+
 const FOCUS_SELECTION: &str = r#"
     local label = FocusFrame.TargetFrameContent.TargetFrameContentMain.Name
     assert(not UnitExists('focus') and not FocusFrame:IsShown())
@@ -85,18 +94,17 @@ const FOCUS_SELECTION: &str = r#"
 
 const LEGACY_FILL: &str = r#"
     local faction = Constants.LegacyConsts.LEGACY_REWARD_TRACK_FACTION_ID
-    local page = LegacySystemFrame.RewardTrackPage
     for _, input in ipairs({{15, 12}, {25, 38}}) do
         A_Admin.SetMajorFactionRenown(faction, input[1], 90)
-        LegacySystemFrame:SelectPage(1)
-        ShowUIPanel(LegacySystemFrame)
-        local bar = page.LegacyRewardProgressBar
-        assert(bar:IsVisible() and bar:GetValue() == input[2])
+        ToggleLegacySystemUI()
+        local bar = LegacySystemFrame.RewardTrackPage.LegacyRewardProgressBar
+        assert(bar:IsVisible(), 'original reward bar must be visible')
+        assert(bar:GetValue() == input[2], ('expected value %s, got %s'):format(input[2], bar:GetValue()))
         local minValue, maxValue = bar:GetMinMaxValues()
-        assert(minValue == 0 and maxValue == 100)
+        assert(minValue == 0 and maxValue == 100, 'original 0-100 track range')
         local _, _, barWidth, barHeight = bar:GetRect()
         local _, _, textureWidth, textureHeight = bar:GetStatusBarTexture():GetRect()
-        assert(barWidth == 850 and barHeight > 0)
+        assert(barWidth == 850 and barHeight > 0, ('track geometry is %sx%s'):format(barWidth, barHeight))
         assert(textureWidth == barWidth and textureHeight == barHeight,
             ('fill source %sx%s is smaller than track %sx%s'):format(textureWidth, textureHeight, barWidth, barHeight))
         HideUIPanel(LegacySystemFrame)
