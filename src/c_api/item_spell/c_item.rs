@@ -968,16 +968,8 @@ fn item_id_has_synthetic_data(item_id: u32) -> bool {
 
 fn c_item_get_item_icon_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let item_id = parse_item_id_key(state, stack_val(state, 1)).unwrap_or(0);
-    let icon = items::get_item(item_id)
-        .map(|item| {
-            if item.icon_file_data_id == 0 {
-                134400.0
-            } else {
-                item.icon_file_data_id as f64
-            }
-        })
-        .unwrap_or(134400.0);
-    state.push(Val::Num(icon));
+    let icon = items::icon_for_item(item_id).unwrap_or(134400);
+    state.push(Val::Num(f64::from(icon)));
     Ok(1)
 }
 
@@ -1057,32 +1049,26 @@ fn c_item_get_item_info_instant(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     let item_id = signed_id as u32;
-    let Some(item) = items::get_item(item_id) else {
-        let class_name = create_string(state, "Miscellaneous");
-        let subclass_name = create_string(state, "Junk");
-        let empty = create_string(state, "");
-        state.push(Val::Num(signed_id as f64));
-        state.push(class_name);
-        state.push(subclass_name);
-        state.push(empty);
-        state.push(Val::Num(134400.0));
-        state.push(Val::Num(15.0));
-        state.push(Val::Num(0.0));
-        return Ok(7);
-    };
-    let class_name = create_string(state, item_class_from_inv_type(item.inventory_type));
-    let subclass_name = create_string(state, inv_type_to_subclass(item.inventory_type));
+    let (class, subclass, class_id) =
+        items::get_item(item_id).map_or(("Miscellaneous", "Junk", 15), |item| {
+            let inv = item.inventory_type;
+            (
+                item_class_from_inv_type(inv),
+                inv_type_to_subclass(inv),
+                inv_type_to_class_id(inv),
+            )
+        });
+    let class_name = create_string(state, class);
+    let subclass_name = create_string(state, subclass);
     let empty = create_string(state, "");
     state.push(Val::Num(signed_id as f64));
     state.push(class_name);
     state.push(subclass_name);
     state.push(empty);
-    state.push(Val::Num(if item.icon_file_data_id == 0 {
-        134400.0
-    } else {
-        item.icon_file_data_id as f64
-    }));
-    state.push(Val::Num(inv_type_to_class_id(item.inventory_type) as f64));
+    state.push(Val::Num(f64::from(
+        items::icon_for_item(item_id).unwrap_or(134400),
+    )));
+    state.push(Val::Num(class_id as f64));
     state.push(Val::Num(0.0));
     Ok(7)
 }
