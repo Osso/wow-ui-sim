@@ -228,6 +228,14 @@ fn register_club_stream_focus_methods(
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         table_set_rust_fn_static(state, table_ref, "FocusStream", focus_stream)?;
         table_set_rust_fn_static(state, table_ref, "UnfocusStream", unfocus_stream)?;
+        // Retail/Forever ClubDocumentation.lua:323-326,1171-1180.
+        table_set_rust_fn_static(
+            state,
+            table_ref,
+            "FocusCommunityStreams",
+            focus_community_streams,
+        )?;
+        table_set_rust_fn_static(state, table_ref, "UnfocusAllStreams", unfocus_all_streams)?;
         table_set_rust_fn_static(
             state,
             table_ref,
@@ -257,6 +265,9 @@ fn focus_stream(state: &mut LuaState) -> LuaResult<u32> {
             })
             .map(|stream| stream.id);
         if let Some(stream_id) = stream_id {
+            sim.clubs
+                .unsubscribed_streams
+                .remove(&(club_id.clone(), stream_id));
             sim.clubs.focused_streams.insert((club_id, stream_id));
             true
         } else {
@@ -265,6 +276,54 @@ fn focus_stream(state: &mut LuaState) -> LuaResult<u32> {
     };
     state.push(Val::Bool(focused));
     Ok(1)
+}
+
+// INFERRED: resume the current accessible club streams, not removed memberships.
+fn focus_community_streams(state: &mut LuaState) -> LuaResult<u32> {
+    super::club_members::sync_guild(state)?;
+    let mut sim = borrow_state_mut(state)?;
+    if !sim.clubs.initialized {
+        return Ok(0);
+    }
+    let accessible = supplied_streams(&sim.clubs, false);
+    sim.clubs
+        .unsubscribed_streams
+        .retain(|id| !accessible.contains(id));
+    sim.clubs.focused_streams.extend(accessible);
+    Ok(0)
+}
+
+fn unfocus_all_streams(state: &mut LuaState) -> LuaResult<u32> {
+    let unsubscribe = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
+    let Val::Bool(unsubscribe) = unsubscribe else {
+        return Err(runtime_error("unsubscribe must be a boolean"));
+    };
+    super::club_members::sync_guild(state)?;
+    let mut sim = borrow_state_mut(state)?;
+    if !sim.clubs.initialized {
+        return Ok(0);
+    }
+    sim.clubs.focused_streams.clear();
+    if unsubscribe {
+        sim.clubs.unsubscribed_streams = supplied_streams(&sim.clubs, true);
+    }
+    Ok(0)
+}
+
+fn supplied_streams(
+    clubs: &super::club_model::ClubState,
+    include_muted: bool,
+) -> std::collections::BTreeSet<(String, u64)> {
+    clubs
+        .clubs
+        .iter()
+        .filter(|(id, _)| include_muted || !clubs.account_muted_club_ids.contains(*id))
+        .flat_map(|(id, club)| {
+            club.streams
+                .iter()
+                .map(move |stream| (id.clone(), stream.id))
+        })
+        .collect()
 }
 
 // VERIFIED (Retail/Forever ClubDocumentation.lua:1054-1064): selects one stream for auto-advance.

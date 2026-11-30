@@ -7,6 +7,10 @@ pub struct SocialRestrictionsState {
     pub is_muted: bool,
     /// INFERRED host input; false represents an unrestricted adult account by default.
     pub age_verification_restricted: bool,
+    /// INFERRED reason for the supplied age restriction, not an age determination.
+    pub age_verification_minor: bool,
+    pub age_verification_acknowledged: bool,
+    pub regional_chat_disabled_acknowledged: bool,
     /// INFERRED host input, distinct from friends-disabled and squelch state.
     pub chat_disabled: bool,
     /// INFERRED (simulator mapping): host field standing in for the R88ap.4 settings byte; writers/events UNKNOWN.

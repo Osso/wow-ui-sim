@@ -968,6 +968,7 @@ macro_rules! build_empty_sim_state {
             selected_quest_log_id: None,
             quest_currency_tooltip_results: HashMap::new(),
             quest_reward_spell_cache: HashMap::new(),
+            quest_reward_spell_info: HashMap::new(),
             quest_detail_reward_spells: None,
             #[cfg(feature = "retail-12-0-5")]
             quest_favor: Default::default(),

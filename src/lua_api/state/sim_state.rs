@@ -1171,6 +1171,10 @@ pub struct SimState {
     pub quest_currency_tooltip_results: HashMap<(i32, String, usize), (i32, i32)>,
     /// Ready server-supplied quest reward spell candidates, in source order.
     pub quest_reward_spell_cache: std::collections::HashMap<u32, Vec<u32>>,
+    pub quest_reward_spell_info: std::collections::HashMap<
+        (u32, u32),
+        crate::c_api::quest_reward_spells::QuestRewardSpellInfo,
+    >,
     /// Current detail quest and its three supplied spell slots.
     pub quest_detail_reward_spells: Option<(u32, [u32; 3])>,
     /// Explicit host quest favor records and nil-query context; empty by default.

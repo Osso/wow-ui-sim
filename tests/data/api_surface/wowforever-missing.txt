@@ -113,7 +113,6 @@ C_Club.EditClub # not-yet
 C_Club.EditMessage # not-yet
 C_Club.EditStream # not-yet
 C_Club.Flush # not-yet
-C_Club.FocusCommunityStreams # not-yet
 C_Club.GetAvatarIdList # not-yet
 C_Club.GetCommunityNameResultText # not-yet
 C_Club.GetInfoFromLastCommunityChatLine # not-yet
@@ -131,7 +130,6 @@ C_Club.SetClubStreamNotificationSettings # not-yet
 C_Club.SetCommunityID # not-yet
 C_Club.SetFavorite # not-yet
 C_Club.SetSocialQueueingEnabled # not-yet
-C_Club.UnfocusAllStreams # not-yet
 C_Club.UnfocusMembers # not-yet
 C_Club.ValidateText # not-yet
 C_ClubFinder.CheckAllPlayerApplicantSettings # not-yet
@@ -318,7 +316,6 @@ C_CraftingOrders.RequestCrafterOrders # not-yet
 C_CraftingOrders.RequestCustomerOrders # not-yet
 C_CurrencyInfo.DoesWarModeBonusApply # not-yet
 C_CurrencyInfo.FetchCurrencyTransferTransactions # not-yet
-C_CurrencyInfo.GetCurrencyIDFromLink # not-yet
 C_CurrencyInfo.GetDragonIslesSuppliesCurrencyID # not-yet
 C_CurrencyInfo.GetFactionGrantedByCurrency # not-yet
 C_CurrencyInfo.GetPlayerCurrencyCategoryInfo # not-yet
@@ -842,10 +839,7 @@ C_PvP.StartSpectatorSoloRBGWarGame # not-yet
 C_PvP.ToggleWarMode # not-yet
 C_QuestHub.IsAreaPOICurrentlyRelatedToHub # not-yet
 C_QuestInfoSystem.GetQuestLogRewardFavor # not-yet
-C_QuestInfoSystem.GetQuestRewardSpellInfo # not-yet
 C_QuestInfoSystem.GetQuestShouldToastCompletion # not-yet
-C_QuestInfoSystem.HasQuestRewardCurrencies # not-yet
-C_QuestInfoSystem.HasQuestRewardSpells # not-yet
 C_QuestItemUse.CanUseQuestItemOnObject # not-yet
 C_QuestLine.GetQuestLineInfo # not-yet
 C_QuestLine.GetQuestLineQuests # not-yet
@@ -946,11 +940,7 @@ C_SecureTransfer.ShouldShowTradeOfferWarning # not-yet
 C_SecureTransfer.ShouldShowTradeRMTWarning # not-yet
 C_SecureTransfer.TakeMailMoney # not-yet
 C_SettingsUtil.NotifySettingsLoaded # not-yet
-C_SocialRestrictions.AcknowledgeAgeVerificationRestriction # not-yet
-C_SocialRestrictions.AcknowledgeRegionalChatDisabled # not-yet
 C_SocialRestrictions.CanSendChat # not-yet
-C_SocialRestrictions.IsAgeVerificationRestrictedMinor # not-yet
-C_SocialRestrictions.SetChatDisabled # not-yet
 C_Soulbinds.ActivateSoulbind # not-yet
 C_Soulbinds.CanActivateSoulbind # not-yet
 C_Soulbinds.CanModifySoulbind # not-yet

@@ -132,7 +132,6 @@ C_Club.EditClub # not-yet
 C_Club.EditMessage # not-yet
 C_Club.EditStream # not-yet
 C_Club.Flush # not-yet
-C_Club.FocusCommunityStreams # not-yet
 C_Club.GetAvatarIdList # not-yet
 C_Club.GetCommunityNameResultText # not-yet
 C_Club.GetInfoFromLastCommunityChatLine # not-yet
@@ -151,7 +150,6 @@ C_Club.SetClubStreamNotificationSettings # not-yet
 C_Club.SetCommunityID # not-yet
 C_Club.SetFavorite # not-yet
 C_Club.SetSocialQueueingEnabled # not-yet
-C_Club.UnfocusAllStreams # not-yet
 C_Club.UnfocusMembers # not-yet
 C_Club.ValidateText # not-yet
 C_ClubFinder.CheckAllPlayerApplicantSettings # not-yet
@@ -344,7 +342,6 @@ C_CraftingOrders.ReleaseOrder # not-yet
 C_CraftingOrders.RequestCrafterOrders # not-yet
 C_CraftingOrders.RequestCustomerOrders # not-yet
 C_CurrencyInfo.FetchCurrencyTransferTransactions # not-yet
-C_CurrencyInfo.GetCurrencyIDFromLink # not-yet
 C_CurrencyInfo.GetPlayerCurrencyCategoryInfo # not-yet
 C_CurrencyInfo.IsCurrencyTransferTransactionDataReady # not-yet
 C_CurrencyInfo.RequestCurrencyFromAccountCharacter # not-yet
@@ -487,7 +484,6 @@ C_Garrison.GetFollowerStatus # not-yet
 C_Garrison.GetFollowerTraitAtIndex # not-yet
 C_Garrison.GetFollowerTraitAtIndexByID # not-yet
 C_Garrison.GetFollowerTypeByID # not-yet
-C_Garrison.GetFollowerTypeByMissionID # not-yet
 C_Garrison.GetFollowerUnderBiasReason # not-yet
 C_Garrison.GetFollowerXP # not-yet
 C_Garrison.GetFollowerZoneSupportAbilities # not-yet
@@ -510,9 +506,6 @@ C_Garrison.GetMissionCost # not-yet
 C_Garrison.GetMissionDeploymentInfo # not-yet
 C_Garrison.GetMissionDisplayIDs # not-yet
 C_Garrison.GetMissionLink # not-yet
-C_Garrison.GetMissionMaxFollowers # not-yet
-C_Garrison.GetMissionName # not-yet
-C_Garrison.GetMissionRewardInfo # not-yet
 C_Garrison.GetMissionSuccessChance # not-yet
 C_Garrison.GetMissionTexture # not-yet
 C_Garrison.GetMissionTimes # not-yet
@@ -1061,10 +1054,7 @@ C_PvP.StartSoloRBGWarGameByName # not-yet
 C_PvP.StartSpectatorSoloRBGWarGame # not-yet
 C_PvP.ToggleWarMode # not-yet
 C_QuestHub.IsAreaPOICurrentlyRelatedToHub # not-yet: temporary Lua workaround
-C_QuestInfoSystem.GetQuestRewardSpellInfo # not-yet
 C_QuestInfoSystem.GetQuestShouldToastCompletion # not-yet
-C_QuestInfoSystem.HasQuestRewardCurrencies # not-yet
-C_QuestInfoSystem.HasQuestRewardSpells # not-yet
 C_QuestItemUse.CanUseQuestItemOnObject # not-yet
 C_QuestLine.GetQuestLineInfo # not-yet
 C_QuestLine.GetQuestLineQuests # not-yet
@@ -1150,11 +1140,7 @@ C_SharedCharacterServices.IsPurchaseIDPendingUpgrade # not-yet
 C_SharedCharacterServices.QueryClassTrialBoostResult # not-yet
 C_SharedCharacterServices.SetCharacterUpgradePopupSeen # not-yet
 C_SharedCharacterServices.SetExpansionTrialPopupSeen # not-yet
-C_SocialRestrictions.AcknowledgeAgeVerificationRestriction # not-yet
-C_SocialRestrictions.AcknowledgeRegionalChatDisabled # not-yet
 C_SocialRestrictions.CanSendChat # not-yet
-C_SocialRestrictions.IsAgeVerificationRestrictedMinor # not-yet
-C_SocialRestrictions.SetChatDisabled # not-yet
 C_Soulbinds.ActivateSoulbind # not-yet
 C_Soulbinds.CanActivateSoulbind # not-yet
 C_Soulbinds.CanModifySoulbind # not-yet

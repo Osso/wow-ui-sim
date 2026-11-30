@@ -16,12 +16,41 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         namespace,
         "GetQuestRewardCurrencies",
         get_quest_reward_currencies,
-    )
+    )?;
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        // Retail/Forever QuestInfoSystemDocumentation.lua:121-133.
+        table_set_rust_fn_static(
+            state,
+            namespace,
+            "HasQuestRewardCurrencies",
+            has_reward_currencies,
+        )?;
+    }
+    Ok(())
 }
 
 // QuestInfoSystemDocumentation.lua:58-72 permits nil and no result;
 // unlike C_QuestLog's required ID. Nil uses this simulator's selected context.
 fn get_quest_reward_currencies(state: &mut LuaState) -> LuaResult<u32> {
+    let Some(quest_id) = read_quest_id(state)? else {
+        return Ok(0);
+    };
+    push_currency_rewards(state, quest_id)
+}
+
+fn has_reward_currencies(state: &mut LuaState) -> LuaResult<u32> {
+    let quest_id = read_quest_id(state)?;
+    let has_rewards = borrow_state(state)?
+        .quest_log_entries
+        .entries
+        .iter()
+        .any(|entry| Some(entry.quest_id) == quest_id && !entry.currency_rewards.is_empty());
+    state.push(Val::Bool(has_rewards));
+    Ok(1)
+}
+
+fn read_quest_id(state: &LuaState) -> LuaResult<Option<i32>> {
     let original = unwrap_secret(state, stack_val(state, 1))?;
     let quest_id = match original {
         Val::Nil => borrow_state(state)?
@@ -38,10 +67,7 @@ fn get_quest_reward_currencies(state: &mut LuaState) -> LuaResult<u32> {
             ));
         }
     };
-    let Some(quest_id) = quest_id else {
-        return Ok(0);
-    };
-    push_currency_rewards(state, quest_id)
+    Ok(quest_id)
 }
 
 /// Both namespaces read and serialize the same supplied records.

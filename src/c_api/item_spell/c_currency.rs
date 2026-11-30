@@ -13,6 +13,9 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 const CURRENCY_INFO_METHODS: &[(&str, rilua::RustFn)] = &[
+    // Retail/Forever CurrencyInfoDocumentation.lua:234-246.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    ("GetCurrencyIDFromLink", get_currency_id_from_link),
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     ("IsCurrencyTransferInProgress", query_transfer_activity),
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1309,6 +1312,19 @@ fn push_currency_display_info_by_id(
     table_set_static(state, t, "icon", Val::Num(info.icon_file_id as f64));
     table_set_static(state, t, "quality", Val::Num(info.quality as f64));
     state.push(t);
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn get_currency_id_from_link(state: &mut LuaState) -> LuaResult<u32> {
+    let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
+    let link = val_to_string(state, value)
+        .ok_or_else(|| rilua::runtime_error("currencyLink must be a string"))?;
+    // INFERRED: the original reagent consumer distinguishes non-currency links by a nonpositive result.
+    let id = parse_currency_id_from_link(&link)
+        .filter(|id| *id > 0)
+        .unwrap_or_default();
+    state.push(Val::Num(f64::from(id)));
     Ok(1)
 }
 

@@ -104,6 +104,57 @@ fn original_friends_and_quick_join_consumers_follow_battle_net_connection() {
         .expect("selected FriendsFrame, QuickJoin, and SocialUI paths follow supplied connection state");
 }
 
+#[test]
+fn original_social_restriction_dialogs_record_acknowledgement_and_choice() {
+    let env = load_full_game_ui();
+    verify_age_dialog(&env, true, "AGE_VERIFICATION_RESTRICTED_MINOR");
+    verify_age_dialog(&env, false, "AGE_VERIFICATION_RESTRICTED_UNVERIFIED");
+    env.exec(r#"
+        GameEvent.HandleAlertRegionalChatDisabled()
+        assert(StaticPopup_FindVisible('REGIONAL_CHAT_DISABLED'))
+        StaticPopup_Hide('REGIONAL_CHAT_DISABLED')
+    "#).unwrap();
+    verify_stream_transitions(&env);
+    let sim = env.state().borrow();
+    assert!(sim.social_restrictions.age_verification_acknowledged);
+    assert!(sim.social_restrictions.regional_chat_disabled_acknowledged);
+    assert!(sim.social_restrictions.age_verification_restricted);
+}
+
+fn verify_stream_transitions(env: &WowLuaEnv) {
+    env.exec(r#"
+        A_Admin.SetGuildInfo('Chat Guild', 'Member', 1)
+        local guild = 'guild-0'
+        local streams = C_Club.GetStreams(guild)
+        assert(#streams == 2)
+        for _, row in ipairs(streams) do assert(C_Club.FocusStream(guild, row.streamId)) end
+        C_Club.UnfocusAllStreams(false)
+        for _, row in ipairs(streams) do assert(C_Club.IsSubscribedToStream(guild, row.streamId)) end
+        StaticPopupDialogs.CHAT_CONFIG_DISABLE_CHAT.OnAccept()
+        assert(C_SocialRestrictions.IsChatDisabled())
+        for _, row in ipairs(streams) do assert(not C_Club.IsSubscribedToStream(guild, row.streamId)) end
+        C_SocialRestrictions.SetChatDisabled(false)
+        ChatConfigFrame_OnChatDisabledChanged(false)
+        assert(not C_SocialRestrictions.IsChatDisabled())
+        for _, row in ipairs(streams) do assert(C_Club.IsSubscribedToStream(guild, row.streamId)) end
+    "#).unwrap();
+}
+
+fn verify_age_dialog(env: &WowLuaEnv, minor: bool, expected: &str) {
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.social_restrictions.age_verification_restricted = true;
+        sim.social_restrictions.age_verification_minor = minor;
+        sim.social_restrictions.age_verification_acknowledged = false;
+    }
+    env.exec(&format!(r#"
+        GameEvent.HandleAlertAgeVerificationRestricted()
+        assert(StaticPopup_FindVisible('{expected}'))
+        StaticPopup_Hide('{expected}')
+    "#)).unwrap();
+    assert!(env.state().borrow().social_restrictions.age_verification_acknowledged);
+}
+
 fn supply_social_restrictions(env: &WowLuaEnv, muted: bool, age_restricted: bool, disabled: bool) {
     let mut sim = env.state().borrow_mut();
     sim.social_restrictions.is_muted = muted;
