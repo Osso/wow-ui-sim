@@ -76,3 +76,7 @@ A_Admin.SetHousingCatalogBaseEntry([[{
 ```
 
 The example is a synthetic scenario, not native catalog evidence. `itemID` is optional. Counts are supplied independently; all other fields in the example are required.
+
+### A_Admin.SetNeighborhoodBulletinReply(json)
+
+Supplies or clears (JSON `null`) the Retail bulletin-board response. The record has `info` (the documented `NeighborhoodInfo`), `textureSuffix`, and `members` (array of `NeighborhoodRosterMemberInfo`). The original request methods deliver `NEIGHBORHOOD_INFO_UPDATED` and `UPDATE_BULLETIN_BOARD_ROSTER` only when data is supplied. Delivery is synchronous in the simulator (INFERRED); native timing and no-data behavior are UNKNOWN (R88h129).

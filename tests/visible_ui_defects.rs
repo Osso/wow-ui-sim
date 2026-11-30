@@ -703,3 +703,31 @@ fn obliterum_action_tracks_supplied_pending_item() {
         end
     "#).unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+const BULLETIN_REPLY: &str = r#"
+    A_Admin.SetNeighborhoodBulletinReply([[{"info":{"neighborhoodType":0,"neighborhoodOwnerType":0,
+        "neighborhoodName":"Oak Grove","neighborhoodGUID":"Neighborhood-1","ownerGUID":"Player-1-00000001"},
+        "textureSuffix":"dawnmeadow","members":[
+        {"playerGUID":"Player-1-00000002","residentName":"Ada","residentType":0,"isOnline":true,"plotID":2},
+        {"playerGUID":"Player-1-00000003","residentName":"Bran","residentType":0,"isOnline":false,"plotID":11}]}]])
+    A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.HousingBulletinBoard)
+    local board=HousingBulletinBoardFrame
+    local tab=board.ResidentsTab
+    assert(board:IsVisible() and not tab.LoadingSpinner:IsShown())
+    assert(tab.NeighborhoodNameText:GetText()=='Oak Grove')
+    local rows={}
+    tab.ScrollBox:ForEachFrame(function(row) rows[row.NameFrame.Name:GetText()]=row end)
+    assert(rows.Ada and rows.Bran)
+    assert(rows.Ada.Status:GetText()==NEIGHBORHOOD_ROSTER_COLUMN_STATUS_ONLINE)
+    assert(rows.Bran.Status:GetText()==NEIGHBORHOOD_ROSTER_COLUMN_STATUS_OFFLINE)
+    assert(rows.Ada.Plot:GetText()==NEIGHBORHOOD_ROSTER_COLUMN_PLOT_FORMAT:format(2))
+    assert(rows.Bran.Plot:GetText()==NEIGHBORHOOD_ROSTER_COLUMN_PLOT_FORMAT:format(11))
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn bulletin_board_request_displays_supplied_roster() {
+    let env = retail_visible_ui_env(true);
+    env.exec(BULLETIN_REPLY).unwrap();
+}

@@ -9,6 +9,8 @@ use rilua::{LuaResult, RustFn, Val, runtime_error};
 use serde::de::DeserializeOwned;
 mod activity_catalog;
 mod activity_readings;
+#[cfg(feature = "client-retail")]
+mod bulletin;
 mod advancement_readings;
 #[cfg(feature = "client-retail")]
 mod anima_display;
@@ -45,6 +47,8 @@ mod weekly_reward_status;
 #[derive(Debug, Default)]
 pub(crate) struct Observations {
     activity_catalog: activity_catalog::ActivityCatalog,
+    #[cfg(feature = "client-retail")]
+    bulletin: Option<bulletin::Bulletin>,
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     chat_timerunning_players: std::collections::HashSet<String>,
     #[cfg(feature = "client-retail")]
@@ -89,6 +93,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     content_availability::register(state)?;
     minimap_presentation::register(state)?;
     housing_observation::register(state)?;
+    #[cfg(feature = "client-retail")]
+    bulletin::register(state)?;
     collection_observation::register(state)?;
     modeled_reads::register(state)?;
     gamepad_bindings::register(state)?;
@@ -134,6 +140,8 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = chat_decoration::register_admin(builder)?;
     #[cfg(feature = "client-retail")]
     let builder = anima_display::register_admin(builder)?;
+    #[cfg(feature = "client-retail")]
+    let builder = builder.set_function("SetNeighborhoodBulletinReply", bulletin::supply)?;
     let builder = modeled_reads::register_admin(builder)?;
     let builder = model_projections::register_admin(builder)?;
     register_catalog_admin(builder)
