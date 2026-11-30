@@ -1,7 +1,7 @@
 //! Browser widget navigation methods.
 //!
-//! The simulator has no embedded browser engine. Navigation methods preserve
-//! WoW's callable, no-result API without opening external content.
+//! The simulator has no embedded browser engine. Help navigation reports the
+//! unsupported service through the original browser proxy failure event.
 
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::LuaResult;
@@ -17,6 +17,27 @@ pub(super) fn register_browser(state: &mut LuaState, mt: GcRef<Table>) -> LuaRes
     Ok(())
 }
 
-fn navigate(_state: &mut LuaState) -> LuaResult<u32> {
+fn navigate(state: &mut LuaState) -> LuaResult<u32> {
+    if cfg!(feature = "client-wowforever") && is_help_browser(state)? {
+        // INFERRED R88h121: report the unavailable proxy rather than load indefinitely.
+        crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+            state,
+            "SIMPLE_BROWSER_WEB_PROXY_FAILED",
+            &[],
+        )?;
+    }
     Ok(0)
+}
+
+fn is_help_browser(state: &LuaState) -> LuaResult<bool> {
+    let Some(id) =
+        crate::lua_api::methods::extract_frame_id(state, crate::lua_bridge::stack_val(state, 1))
+    else {
+        return Ok(false);
+    };
+    let sim = crate::lua_api::methods::borrow_state(state)?;
+    Ok(sim
+        .widgets
+        .get(id)
+        .is_some_and(|frame| frame.name.as_deref() == Some("HelpBrowser")))
 }
