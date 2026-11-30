@@ -60,6 +60,22 @@ fn register_patch_12_1_discord_surface(
     for &(name, method) in DISCORD_METHODS {
         table_set_rust_fn_static(state, discord, name, method)?;
     }
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        register_guild_settings_enum(state)?;
+    }
+    Ok(())
+}
+
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+fn register_guild_settings_enum(state: &mut LuaState) -> LuaResult<()> {
+    // Retail DiscordConstantsDocumentation.lua:31–38.
+    let enums = super::helpers::ensure_enum_table(state);
+    let values = super::helpers::ensure_paired_table_field(state, enums, "DiscordGuildSettings")?;
+    super::helpers::set_namespace_member(state, values, "SeparateStream", Val::Num(1.0))?;
+    let meta = super::helpers::ensure_paired_table_field(state, enums, "DiscordGuildSettingsMeta")?;
+    for name in ["MinValue", "MaxValue", "NumValues"] {
+        super::helpers::set_namespace_member(state, meta, name, Val::Num(1.0))?;
+    }
     Ok(())
 }
 
