@@ -245,7 +245,10 @@ impl TalentState {
         Self {
             forever: crate::c_api::forever_talents::ForeverTalentState::default(),
             has_earned_talent_point: false,
-            spec_selection_enabled: true,
+            // INFERRED (R88h110): Camelot's 70707 catalog has one primary
+            // config per class, not a selectable specialization. Host input
+            // can still explicitly enable the selection path.
+            spec_selection_enabled: !cfg!(feature = "client-wowforever"),
             active_spec_id,
             view_spec_id: None,
             node_ranks,
