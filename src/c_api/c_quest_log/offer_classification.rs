@@ -17,6 +17,11 @@ pub struct QuestOfferClassification {
     from_adventure_map: bool,
     auto_accept: bool,
     from_area_trigger: bool,
+    portrait_display_id: u32,
+    portrait_text: String,
+    portrait_name: String,
+    portrait_mount: Option<u32>,
+    portrait_model_scene_id: Option<u32>,
 }
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
@@ -51,6 +56,7 @@ fn register_offer_dialog_globals(state: &mut LuaState) -> LuaResult<()> {
         ),
         ("QuestGetAutoAccept", auto_accept),
         ("QuestIsFromAreaTrigger", from_area_trigger),
+        ("GetQuestPortraitGiver", read_giver_portrait),
     ] {
         table_set_rust_fn_static(state, state.global, name, handler)?;
     }
@@ -74,6 +80,31 @@ fn active_offer_flag(
     };
     state.push(Val::Bool(value));
     Ok(1)
+}
+
+fn read_giver_portrait(state: &mut LuaState) -> LuaResult<u32> {
+    // QuestFrame.lua:560–565 consumes zero display ID as absent portrait.
+    let row = {
+        let sim = borrow_state(state)?;
+        sim.pending_quest_offer
+            .as_ref()
+            .and_then(|offer| {
+                sim.quest_log_entries
+                    .offer_classifications
+                    .get(&offer.quest_id)
+            })
+            .cloned()
+            .unwrap_or_default()
+    };
+    let text = crate::lua_api::methods::create_string(state, &row.portrait_text);
+    let name = crate::lua_api::methods::create_string(state, &row.portrait_name);
+    state.push(Val::Num(f64::from(row.portrait_display_id)));
+    state.push(text);
+    state.push(name);
+    for id in [row.portrait_mount, row.portrait_model_scene_id] {
+        state.push(id.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
+    }
+    Ok(5)
 }
 
 fn from_adventure_map(state: &mut LuaState) -> LuaResult<u32> {

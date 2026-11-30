@@ -1610,7 +1610,6 @@ GetQuestLogPortraitTurnIn # not-yet
 GetQuestLogQuestType # not-yet
 GetQuestLogRewardFactionInfo # not-yet
 GetQuestPOILeaderBoard # not-yet
-GetQuestPortraitGiver # not-yet
 GetQuestResetTime # not-yet: temporary Lua workaround
 GetRaidProfileFlattenedOptions # not-yet
 GetRaidProfileName # not-yet
