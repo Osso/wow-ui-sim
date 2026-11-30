@@ -5,7 +5,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 use crate::lua_api::globals::group_queries::visible_party_member;
-use crate::lua_api::globals::unit_api::is_raid_group;
+use crate::lua_api::globals::unit_api::{canonical_raid_player, is_raid_group};
 use crate::lua_api::methods::borrow_state;
 
 pub(super) fn secure_cmd_option_parse(state: &mut LuaState) -> LuaResult<u32> {
@@ -100,7 +100,7 @@ fn match_cmd_option_clause<'a>(
 }
 
 fn condition_list_matches(conditions: &str, sim: &crate::lua_api::SimState) -> bool {
-    let unit = condition_unit(conditions);
+    let unit = canonical_raid_player(sim, condition_unit(conditions));
     conditions
         .split(',')
         .map(str::trim)

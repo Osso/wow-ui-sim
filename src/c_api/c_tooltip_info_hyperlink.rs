@@ -110,13 +110,14 @@ fn currency_hyperlink_tooltip(
     id: u32,
     quantity: i32,
 ) -> LuaResult<Option<Val>> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-        return retail_currency_hyperlink_tooltip(state, id, quantity);
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        return modeled_currency_hyperlink_tooltip(state, id, quantity);
     }
     non_retail_currency_hyperlink_tooltip(state, id, quantity)
 }
 
-fn retail_currency_hyperlink_tooltip(
+fn modeled_currency_hyperlink_tooltip(
     state: &mut LuaState,
     id: u32,
     quantity: i32,
@@ -124,11 +125,18 @@ fn retail_currency_hyperlink_tooltip(
     let Ok(currency_id) = i32::try_from(id) else {
         return Ok(None);
     };
-    crate::c_api::c_tooltip_info_currency::build_currency_tooltip(
+    let tooltip = crate::c_api::c_tooltip_info_currency::build_currency_tooltip(
         state,
         currency_id,
         Some(quantity),
-    )
+    )?;
+    // Forever shares the hyperlink identity contract, not Retail's D56 color rules.
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+        && let Some(tooltip) = tooltip
+    {
+        crate::c_api::tooltip_data::stamp_instance(state, tooltip);
+    }
+    Ok(tooltip)
 }
 
 fn non_retail_currency_hyperlink_tooltip(
