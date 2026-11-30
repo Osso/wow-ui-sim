@@ -14,6 +14,9 @@ pub struct QuestOfferClassification {
     ignores_account_completed_filtering: bool,
     contains_first_time_rep_bonus: bool,
     display_time_remaining: bool,
+    from_adventure_map: bool,
+    auto_accept: bool,
+    from_area_trigger: bool,
 }
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
@@ -32,7 +35,57 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
     ] {
         table_set_rust_fn_static(state, namespace, name, function)?;
     }
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        register_offer_dialog_globals(state)?;
+    }
     Ok(())
+}
+
+fn register_offer_dialog_globals(state: &mut LuaState) -> LuaResult<()> {
+    // INFERRED R88h128: QuestFrame.lua:40–53 reads classifications of
+    // the current quest offer; ordinary NPC offers have none of these flags.
+    for (name, handler) in [
+        (
+            "QuestIsFromAdventureMap",
+            from_adventure_map as rilua::RustFn,
+        ),
+        ("QuestGetAutoAccept", auto_accept),
+        ("QuestIsFromAreaTrigger", from_area_trigger),
+    ] {
+        table_set_rust_fn_static(state, state.global, name, handler)?;
+    }
+    Ok(())
+}
+
+fn active_offer_flag(
+    state: &mut LuaState,
+    field: impl FnOnce(&QuestOfferClassification) -> bool,
+) -> LuaResult<u32> {
+    let value = {
+        let sim = borrow_state(state)?;
+        sim.pending_quest_offer
+            .as_ref()
+            .and_then(|offer| {
+                sim.quest_log_entries
+                    .offer_classifications
+                    .get(&offer.quest_id)
+            })
+            .is_some_and(field)
+    };
+    state.push(Val::Bool(value));
+    Ok(1)
+}
+
+fn from_adventure_map(state: &mut LuaState) -> LuaResult<u32> {
+    active_offer_flag(state, |row| row.from_adventure_map)
+}
+
+fn auto_accept(state: &mut LuaState) -> LuaResult<u32> {
+    active_offer_flag(state, |row| row.auto_accept)
+}
+
+fn from_area_trigger(state: &mut LuaState) -> LuaResult<u32> {
+    active_offer_flag(state, |row| row.from_area_trigger)
 }
 
 pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {

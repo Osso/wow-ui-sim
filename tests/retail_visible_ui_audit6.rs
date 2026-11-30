@@ -39,9 +39,12 @@ local function choose(title, id)
 end
 A_Admin.OpenMultiQuestNpc()
 choose('Supply Run', 80002)
+assert(QuestFrameDeclineButton:IsShown())
+A_Admin.SetQuestOfferClassification(81002, '{"autoAccept":true}')
 A_Admin.OpenQuestNpc(81002, 'Second supply offer')
 A_Admin.FireEvent('QUEST_GREETING')
 choose('Second supply offer', 81002)
+assert(not QuestFrameDeclineButton:IsShown())
 "#;
 
 prefork_full_ui_case! {

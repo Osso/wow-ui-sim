@@ -1785,11 +1785,8 @@ ProcessExceptionClient # not-yet
 ProcessQuestLogRewardFactions # not-yet
 QuestChooseRewardError # not-yet
 QuestFlagsPVP # not-yet
-QuestGetAutoAccept # not-yet
 QuestGetAutoLaunched # not-yet
 QuestIsDaily # not-yet
-QuestIsFromAdventureMap # not-yet
-QuestIsFromAreaTrigger # not-yet
 QuestIsWeekly # not-yet
 QuestLogPushQuest # not-yet
 QuestLogRewardHasTreasurePicker # not-yet
