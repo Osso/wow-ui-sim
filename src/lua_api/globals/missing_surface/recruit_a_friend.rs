@@ -20,10 +20,20 @@ pub(super) fn register_recruit_a_friend_surface(state: &mut LuaState) -> LuaResu
     )?;
     #[cfg(not(feature = "retail-12-1-0"))]
     table_set_rust_fn_static(state, ns, "IsEnabled", is_enabled)?;
-    #[cfg(feature = "retail-12-1-0")]
-    table_set_rust_fn_static(state, ns, "IsSystemEnabled", is_enabled)?;
-    #[cfg(feature = "retail-12-1-0")]
-    table_set_rust_fn_static(state, ns, "IsSystemSupported", is_system_supported)?;
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "IsSystemEnabled",
+        crate::c_api::c_recruit_a_friend::is_system_enabled,
+    )?;
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "IsSystemSupported",
+        crate::c_api::c_recruit_a_friend::is_system_supported,
+    )?;
     table_set_rust_fn_static(state, ns, "IsRecruitingEnabled", is_recruiting_enabled)?;
     table_set_rust_fn_static(state, ns, "CanSummonFriend", can_summon_friend)?;
     table_set_rust_fn_static(state, ns, "SummonFriend", summon_friend)?;
@@ -40,13 +50,8 @@ fn get_raf_system_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(not(feature = "retail-12-1-0"))]
 fn is_enabled(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
-    Ok(1)
-}
-
-#[cfg(feature = "retail-12-1-0")]
-fn is_system_supported(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(false));
     Ok(1)
 }

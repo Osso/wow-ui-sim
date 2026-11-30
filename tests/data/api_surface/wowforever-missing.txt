@@ -863,8 +863,6 @@ C_RecruitAFriend.ClaimNextReward # not-yet
 C_RecruitAFriend.GenerateRecruitmentLink # not-yet
 C_RecruitAFriend.GetRecruitActivityRequirementsText # not-yet
 C_RecruitAFriend.IsRecruitAFriendLinked # not-yet
-C_RecruitAFriend.IsSystemEnabled # not-yet: temporary Lua workaround
-C_RecruitAFriend.IsSystemSupported # not-yet
 C_RecruitAFriend.RemoveRAFRecruit # not-yet
 C_RecruitAFriend.RequestUpdatedRecruitmentInfo # not-yet
 C_RemixArtifactUI.ClearRemixArtifactItem # not-yet

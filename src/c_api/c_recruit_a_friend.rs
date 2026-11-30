@@ -96,3 +96,18 @@ pub(crate) fn get_summon_friend_cooldown(state: &mut LuaState) -> LuaResult<u32>
     state.push(Val::Bool(cooldown.enable_cooldown_timer));
     Ok(3)
 }
+
+// INFERRED: Retail/Forever RecruitAFriendDocumentation.lua:150,159.
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+pub(crate) fn is_system_enabled(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?.raf_system_enabled;
+    state.push(Val::Bool(enabled));
+    Ok(1)
+}
+
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+pub(crate) fn is_system_supported(state: &mut LuaState) -> LuaResult<u32> {
+    let supported = borrow_state(state)?.raf_system_supported;
+    state.push(Val::Bool(supported));
+    Ok(1)
+}
