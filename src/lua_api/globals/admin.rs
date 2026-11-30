@@ -1038,6 +1038,8 @@ fn register_inventory_misc(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = super::real::interaction_dialogs::register_admin(b)?;
     #[cfg(feature = "player-requests")]
     let b = super::real::player_requests::register_admin(b)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let b = super::real::merchant_offer_cost::register_admin(b)?;
     #[cfg(feature = "client-retail")]
     let b = super::real::merchant_purchases::register_admin(b)?;
     let b = super::admin_quests::register_quests(b)?

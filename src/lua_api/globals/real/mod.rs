@@ -151,6 +151,8 @@ pub(crate) mod merchant_affordability;
 pub mod merchant_buyback;
 pub(crate) mod merchant_filter;
 pub mod merchant_item_link;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod merchant_offer_cost;
 #[cfg(feature = "client-retail")]
 pub(crate) mod merchant_purchases;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
