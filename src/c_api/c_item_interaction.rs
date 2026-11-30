@@ -6,7 +6,7 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
 };
 use crate::lua_api::state::{CursorInfo, CursorItemOrigin, ItemLocationData};
-use crate::lua_bridge::{TableBuilder, stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
@@ -18,10 +18,13 @@ const ITEM_INTERACTION_CLOSE_SELECTOR: i32 = 44;
 // INFERRED (simulator representation): this dedicated bit is not a native reason value.
 const ITEM_INTERACTION_SELECTION_LOCK_REASON: u32 = 2;
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, serde::Deserialize)]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct ItemInteractionInfo {
     pub texture_kit: String,
+    #[serde(rename = "openSoundKitID")]
     pub open_sound_kit_id: i32,
+    #[serde(rename = "closeSoundKitID")]
     pub close_sound_kit_id: i32,
     pub title_text: String,
     pub tutorial_text: String,
@@ -58,11 +61,9 @@ fn set_item_interaction_scenario(state: &mut LuaState) -> LuaResult<u32> {
     let accepted_item_ids = read_u32_array(state, 2)?;
     let selection_id = read_i32(stack_val(state, 3), "selectionID")?;
     let record_id = read_u32(stack_val(state, 4), "recordID")?;
+    let info = read_scenario_frame_info(state, interaction_type)?;
     let mut sim = borrow_state_mut(state)?;
-    sim.item_interaction = Some(ItemInteractionInfo {
-        interaction_type,
-        ..ItemInteractionInfo::default()
-    });
+    sim.item_interaction = Some(info);
     sim.item_interaction_tooltip_input = Some(crate::c_api::ItemInteractionTooltipInput {
         pending_item_acceptance: accepted_item_ids
             .into_iter()
@@ -73,6 +74,20 @@ fn set_item_interaction_scenario(state: &mut LuaState) -> LuaResult<u32> {
         ..crate::c_api::ItemInteractionTooltipInput::default()
     });
     Ok(0)
+}
+
+fn read_scenario_frame_info(
+    state: &LuaState,
+    interaction_type: i32,
+) -> LuaResult<ItemInteractionInfo> {
+    let mut info = match Option::<String>::from_stack(state, 5)? {
+        Some(json) => serde_json::from_str(&json).map_err(|error| {
+            rilua::runtime_error(format!("invalid item interaction descriptor: {error}"))
+        })?,
+        None => ItemInteractionInfo::default(),
+    };
+    info.interaction_type = interaction_type;
+    Ok(info)
 }
 
 fn read_u32_array(state: &LuaState, position: i32) -> LuaResult<Vec<u32>> {
@@ -126,6 +141,17 @@ fn read_i32(value: Val, field: &str) -> LuaResult<i32> {
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_ItemInteraction")?;
     table_set_rust_fn_static(state, namespace, "GetItemInteractionInfo", get_info)?;
+    if ACTIVE == ClientProfile::Retail {
+        let item = ensure_namespace(state, "C_Item")?;
+        // ItemDocumentation.lua:1408–1421; ItemUtil.lua:124 consumes this
+        // alongside the existing pending-item acceptance model.
+        table_set_rust_fn_static(
+            state,
+            item,
+            "IsItemConvertibleAndValidForPlayer",
+            is_item_convertible,
+        )?;
+    }
     register_pending_item_lifecycle(state, namespace)
 }
 
@@ -429,6 +455,23 @@ fn current_interaction_kind(state: &LuaState) -> LuaResult<i32> {
         .item_interaction
         .as_ref()
         .map_or(0, |info| info.interaction_type))
+}
+
+fn is_item_convertible(state: &mut LuaState) -> LuaResult<u32> {
+    const ITEM_CONVERSION: i32 = 4;
+    let location = stack_val(state, 1);
+    let slot = read_r88s_item_slot(state, location).map_err(|_| {
+        rilua::runtime_error("C_Item.IsItemConvertibleAndValidForPlayer: expected ItemLocation")
+    })?;
+    let item_id = slot.item_id(&*borrow_state(state)?);
+    let accepted = match item_id {
+        Some(id) if current_interaction_kind(state)? == ITEM_CONVERSION => {
+            host_observes_item_acceptance(state, ITEM_CONVERSION, id)?
+        }
+        _ => false,
+    };
+    state.push(Val::Bool(accepted));
+    Ok(1)
 }
 
 fn host_observes_item_acceptance(state: &LuaState, kind: i32, item_id: u32) -> LuaResult<bool> {
