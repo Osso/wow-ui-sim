@@ -136,6 +136,8 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = builder.set_function("SetCommentatorReadings", commentator_readings::supply)?;
     let builder = register_more_observations(builder)?;
     let builder = covenant_renown::register_admin(builder)?;
+    #[cfg(feature = "client-retail")]
+    let builder = advancement_readings::register_inspect_admin(builder)?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     let builder = chat_decoration::register_admin(builder)?;
     #[cfg(feature = "client-retail")]

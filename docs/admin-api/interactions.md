@@ -76,3 +76,7 @@ Supplies the observed Retail Obliterum Forge pending item and notifies its origi
 ### A_Admin.SetRuneforgeAvailability(json)
 
 Supplies Retail Runeforge currency IDs, modifier item IDs, and item classification. The JSON has optional arrays `currencies`, `modifierItems`, `baseItems`, `legendaryItems`, and `maxLevelItems`. No unsupplied item is classified as eligible. Native eligibility/cost and crafting are UNKNOWN (R88h129).
+
+### A_Admin.SetValidInspectTalentData(unit, specID)
+
+Supplies a host-observed valid Retail inspect specialization reply for the unit identity. Pass nil to clear it. `HasValidInspectData` reflects the cached reply; a new inspect request clears the cache. This is INFERRED, not native validity policy or a complete remote talent-tree model (R88h129).
