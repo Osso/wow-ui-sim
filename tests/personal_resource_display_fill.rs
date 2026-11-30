@@ -20,7 +20,8 @@ fn original_prd_applies_preset_heights_and_draws_health_and_power() {
     for (health, power) in [(25, 60), (75, 30)] {
         env.exec(&format!(
             "A_Admin.SetPlayerHealth({health},100); A_Admin.SetPlayerPower({power},100); \
-             A_Admin.FireEvent('UNIT_POWER_FREQUENT','player',select(2,UnitPowerType('player')))"
+             local _,token=UnitPowerType('player'); A_Admin.FireEvent('UNIT_MAXPOWER','player',token); \
+             A_Admin.FireEvent('UNIT_POWER_FREQUENT','player',token)"
         ))
         .unwrap();
         assert_fill(&env, "healthbar", health as f32 / 100.0);
@@ -52,10 +53,11 @@ fn assert_fill(env: &WowLuaEnv, bar: &str, fraction: f32) {
     assert!(((value - minimum) / (maximum - minimum) - fraction).abs() < 0.001);
     let top = 1200.0 - bottom - height;
     let expected = [left, top, left + width * fraction, top + height];
-    assert_rendered_fill(env, expected, bar);
+    let track = [left, top, left + width, top + height];
+    assert_rendered_fill(env, track, expected, bar);
 }
 
-fn assert_rendered_fill(env: &WowLuaEnv, expected: [f32; 4], bar: &str) {
+fn assert_rendered_fill(env: &WowLuaEnv, track: [f32; 4], expected: [f32; 4], bar: &str) {
     let mut sim = env.state().borrow_mut();
     sim.ensure_layout_rects();
     let buckets = sim.get_strata_buckets().unwrap().clone();
@@ -63,7 +65,7 @@ fn assert_rendered_fill(env: &WowLuaEnv, expected: [f32; 4], bar: &str) {
         RegistryQuadBatchParams::new(&sim.widgets, (1600.0, 1200.0), &buckets)
             .root_name(Some("PersonalResourceDisplayFrame")),
     );
-    let candidates = visible_texture_bounds(&batch);
+    let candidates = visible_texture_bounds(&batch, track);
     let rendered = candidates.iter().any(|(path, bounds)| {
         path.to_ascii_lowercase().contains("uicooldownmanager")
             && bounds
@@ -77,22 +79,38 @@ fn assert_rendered_fill(env: &WowLuaEnv, expected: [f32; 4], bar: &str) {
     );
 }
 
-fn visible_texture_bounds(batch: &wow_ui_sim::render::QuadBatch) -> Vec<(&str, [f32; 4])> {
-    batch
-        .texture_requests
-        .iter()
-        .filter_map(|request| {
-            let start = request.vertex_start as usize;
-            let end = start + request.vertex_count as usize;
-            let vertices = &batch.vertices[start..end];
-            vertices.iter().any(|v| v.color[3] > 0.0).then(|| {
-                (
-                    request.path.as_str(),
-                    vertex_bounds(vertices.iter().map(|v| v.position)),
-                )
-            })
-        })
-        .collect()
+fn visible_texture_bounds(
+    batch: &wow_ui_sim::render::QuadBatch,
+    track: [f32; 4],
+) -> std::collections::BTreeMap<&str, [f32; 4]> {
+    // A sliced atlas emits multiple quads with the same source crop. Measure
+    // their union within the bar's vertical extent, not a single slice.
+    let mut crops = std::collections::BTreeMap::new();
+    for request in &batch.texture_requests {
+        let start = request.vertex_start as usize;
+        let end = start + request.vertex_count as usize;
+        let vertices = &batch.vertices[start..end];
+        let bounds = vertex_bounds(vertices.iter().map(|v| v.position));
+        if bounds[1] < track[1] - 0.5 || bounds[3] > track[3] + 0.5 {
+            continue;
+        }
+        if vertices.iter().any(|v| v.color[3] > 0.0) {
+            crops
+                .entry(request.path.as_str())
+                .and_modify(|old: &mut [f32; 4]| *old = union_bounds(*old, bounds))
+                .or_insert(bounds);
+        }
+    }
+    crops
+}
+
+fn union_bounds(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
+    [
+        a[0].min(b[0]),
+        a[1].min(b[1]),
+        a[2].max(b[2]),
+        a[3].max(b[3]),
+    ]
 }
 
 fn vertex_bounds(positions: impl Iterator<Item = [f32; 2]>) -> [f32; 4] {
