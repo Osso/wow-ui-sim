@@ -475,19 +475,37 @@ pub(super) fn set_point(state: &mut LuaState) -> LuaResult<u32> {
         point,
         [arguments[1], arguments[2], arguments[3], arguments[4]],
     )?;
-    if let Some(target_id) = request.relative_to {
-        let sim = borrow_state(state)?;
-        if sim.widgets.get(id).is_some_and(|frame| frame.is_protected)
-            && sim.widgets.anchor_chain_reaches_region(target_id as u64)
-        {
-            return Ok(0);
-        }
+    if protected_anchor_reaches_region(state, id, request.relative_to)? {
+        return Ok(0);
     }
     if is_set_point_unchanged(state, id, &request)? {
         update_point_secret_origin(state, id, point, secret)?;
         return Ok(0);
     }
 
+    apply_validated_set_point(state, id, request)?;
+    update_point_secret_origin(state, id, point, secret)?;
+    Ok(0)
+}
+
+fn protected_anchor_reaches_region(
+    state: &LuaState,
+    id: u64,
+    target: Option<usize>,
+) -> LuaResult<bool> {
+    let Some(target) = target else {
+        return Ok(false);
+    };
+    let sim = borrow_state(state)?;
+    Ok(sim.widgets.get(id).is_some_and(|frame| frame.is_protected)
+        && sim.widgets.anchor_chain_reaches_region(target as u64))
+}
+
+fn apply_validated_set_point(
+    state: &mut LuaState,
+    id: u64,
+    request: SetPointRequest,
+) -> LuaResult<()> {
     #[cfg(feature = "forbidden-aspects")]
     if let Some(relative_to) = request.relative_to {
         forbidden_aspects::ensure_forbidden_aspects_already_owned(
@@ -497,14 +515,12 @@ pub(super) fn set_point(state: &mut LuaState) -> LuaResult<u32> {
             forbidden_aspects::INHERITANCE_LAYOUT,
         )?;
     }
-
     ensure_no_anchor_cycle(state, id, request.relative_to, "SetPoint")?;
-
     let mut sim = borrow_state_mut(state)?;
     apply_set_point(&mut sim, id, request)?;
     drop(sim);
-    update_point_secret_origin(state, id, point, secret)?;
-    Ok(0)
+    super::super::text_attribute_event::refresh_auto_text_height_after_width_change(state, id);
+    Ok(())
 }
 
 fn decode_set_point_arguments(state: &LuaState) -> LuaResult<([Val; 5], bool)> {
