@@ -7,16 +7,9 @@ fn renown_reward_resolves_item_from_transmog_source() {
     with_blizzard_addon_closure(&["Blizzard_FrameXMLUtil"], &[], |env, _| {
         let state = env.state();
         let mut sim = state.borrow_mut();
-        let first = wow_ui_sim::lua_api::state::TransmogAppearance {
-            source_id: 900001,
-            visual_id: 800001,
-            item_id: 19019,
-            category_id: 12,
-            is_collected: true,
-            source_type: 1,
-            item_mod_id: 0,
-            inventory_type: None,
-        };
+        let mut first = sim.world.transmog_appearances[0].clone();
+        first.source_id = 900001;
+        first.item_id = 19019;
         let mut second = first.clone();
         second.source_id = 900002;
         second.item_id = 17182;
