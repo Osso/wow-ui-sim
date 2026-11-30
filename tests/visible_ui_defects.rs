@@ -373,6 +373,28 @@ fn achievement_summary_progress_matches_completed_records() {
     });
 }
 
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_statistics_display_supplied_quest_completion_counts() {
+    for completed in [vec![80000, 80001], vec![80000, 80001, 80002, 80003]] {
+        with_blizzard_addon_startup_shape(&["Blizzard_AchievementUI"], &[], |env, _| {
+            env.state()
+                .borrow_mut()
+                .quest_log_entries
+                .completed_quest_ids = completed.iter().copied().collect();
+            env.exec("ToggleAchievementFrame(); AchievementFrameTab3:Click()")
+                .unwrap();
+            let quantity: String = env.eval(r#"
+                for _, row in AchievementFrameStats.ScrollBox:EnumerateFrames() do
+                    if row:IsVisible() and row:GetText() == 'Quests completed' then return row.Value:GetText() end
+                end
+                error('missing visible quest completion statistic')
+            "#).unwrap();
+            assert_eq!(quantity, completed.len().to_string());
+        });
+    }
+}
+
 // The Forever GroupFinder TOC explicitly excludes Camelot.
 #[cfg(feature = "client-retail")]
 const DUNGEON_FINDER_BODY: &str = r#"

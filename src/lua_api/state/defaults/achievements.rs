@@ -58,7 +58,37 @@ fn extend_retail_achievements(
             },
         );
     }
+    seed_retail_statistics(&mut records);
     records
+}
+
+#[cfg(feature = "client-retail")]
+fn seed_retail_statistics(records: &mut HashMap<i32, AchievementInfo>) {
+    // Data: 70783 Achievement rows (statistics-scenario.provenance.json).
+    for (id, title, description) in [
+        (98, "Quests completed", "Quests completed"),
+        (14897, "Item slots equipped with Uncommon items", ""),
+        (14898, "Item slots equipped with Rare items", ""),
+        (14899, "Item slots equipped with Epic items", ""),
+        (14900, "Item slots equipped with Legendary items", ""),
+        (14901, "Item slots equipped with Heirloom items", ""),
+    ] {
+        records.insert(
+            id,
+            AchievementInfo {
+                achievement_id: id,
+                name: title.into(),
+                description: description.into(),
+                points: 0,
+                flags: 1,
+                icon: 136243,
+                reward_text: String::new(),
+                is_guild: false,
+                is_statistic: true,
+                reward_item_id: None,
+            },
+        );
+    }
 }
 
 #[cfg(feature = "client-wowforever")]
