@@ -65,8 +65,6 @@ use std::collections::HashSet;
 mod quest_log_selection;
 mod user_waypoint;
 
-pub(crate) use quest_log_selection::uses_rust_quest_log_selection;
-
 type LuaTableRef = GcRef<Table>;
 type RustLuaFn = rilua::vm::closure::RustFn;
 
@@ -1266,13 +1264,9 @@ fn c_map_get_player_map_position(state: &mut LuaState) -> LuaResult<u32> {
 fn c_map_get_best_map_for_unit(state: &mut LuaState) -> LuaResult<u32> {
     let unit = stack_val(state, 1);
     let unit_token = val_to_string(state, unit).unwrap_or_default();
-    if uses_rust_quest_log_selection() {
-        if unit != Val::Nil && unit_token != "player" {
-            state.push(Val::Nil);
-            return Ok(1);
-        }
-    } else if !matches!(unit_token.as_str(), "" | "player") {
-        return Ok(0);
+    if unit != Val::Nil && unit_token != "player" {
+        state.push(Val::Nil);
+        return Ok(1);
     }
     c_map_get_current_map_id(state)
 }

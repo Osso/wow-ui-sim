@@ -10,6 +10,24 @@ const STORMWIND: i32 = if cfg!(feature = "client-wowforever") { 1453 } else { 84
 const DUN_MOROGH: i32 = if cfg!(feature = "client-wowforever") { 1426 } else { 1 };
 const DEFAULT_MAP: i32 = if cfg!(feature = "client-wowforever") { 1436 } else { 2248 };
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_map_util_reads_shared_selection_after_two_changes() {
+    let ui = crate::common::blizzard_ui_dir();
+    let addons = wow_ui_sim::loader::discover_blizzard_addons_for_screen(
+        &ui, wow_ui_sim::screen::ScreenKind::Game,
+    );
+    assert!(addons.iter().any(|(name, _)| name == "Blizzard_FrameXMLUtil"));
+    let env = env();
+    let source = std::fs::read_to_string(ui.join("Blizzard_FrameXMLUtil/Mainline/MapUtil.lua")).unwrap();
+    env.loader_env().exec(&source).unwrap();
+    for id in [STORMWIND, DUN_MOROGH] {
+        let selected: i32 = env.eval(&format!("C_Map.SetMapForQuestLog({id}); return MapUtil.GetDisplayableMapForPlayer()")).unwrap();
+        assert_eq!(selected, id);
+        assert_eq!(env.eval::<i32>("return C_Map.GetCurrentMapID()").unwrap(), id);
+    }
+}
+
 fn seed_eastern_kingdoms_child_rects(env: &WowLuaEnv) {
     let mut state = env.state().borrow_mut();
     let parent = state

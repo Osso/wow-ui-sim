@@ -6,6 +6,7 @@ use std::collections::HashMap;
 mod categories;
 mod category_search;
 mod input;
+mod preview_cart;
 mod queries;
 mod snapshot;
 mod storage;
@@ -124,6 +125,8 @@ pub struct HousingCatalogState {
     pub subcategories: HashMap<i32, HousingCatalogSubcategoryRecord>,
     pub entries: HashMap<HousingCatalogEntryID, HousingCatalogEntryRecord>,
     pub variants: HashMap<HousingCatalogEntryVariantID, HousingCatalogVariantRecord>,
+    /// Per-GUID visibility of local cart preview objects, not purchased ownership.
+    pub shown_preview_guids: std::collections::HashSet<String>,
 }
 
 impl HousingCatalogState {

@@ -1,21 +1,14 @@
 //! INFERRED simulator compatibility; native SetMapForQuestLog is not established (R88f.F.7).
 use super::LuaTableRef;
 use crate::c_api::global_val;
-use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state_mut, call_function_state};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-pub(crate) fn uses_rust_quest_log_selection() -> bool {
-    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
-}
-
 pub(super) fn register(state: &mut LuaState, table_ref: LuaTableRef) -> LuaResult<()> {
-    if uses_rust_quest_log_selection() {
-        table_set_rust_fn_static(state, table_ref, "SetMapForQuestLog", set_map_for_quest_log)?;
-    }
-    Ok(())
+    // Legacy profiles already exposed the same simulated selection through Lua.
+    table_set_rust_fn_static(state, table_ref, "SetMapForQuestLog", set_map_for_quest_log)
 }
 
 fn set_map_for_quest_log(state: &mut LuaState) -> LuaResult<u32> {

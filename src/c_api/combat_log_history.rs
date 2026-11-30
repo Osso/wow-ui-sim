@@ -127,7 +127,27 @@ fn register_combat_log_namespace(state: &mut LuaState) -> LuaResult<()> {
         "AreFilteredEventsEnabled",
         filtered_events_enabled,
     )?;
-    table_set_rust_fn_static(state, namespace, "GetMessageLimit", message_limit)
+    register_settings_writers(state, namespace)
+}
+
+fn register_settings_writers(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    table_set_rust_fn_static(state, namespace, "GetMessageLimit", message_limit)?;
+    table_set_rust_fn_static(state, namespace, "SetMessageLimit", set_message_limit)?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "SetEntryRetentionTime",
+        set_retention_time,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "SetFilteredEventsEnabled",
+        set_filtered_events_enabled,
+    )
 }
 
 fn register_secure_namespace(state: &mut LuaState) -> LuaResult<()> {
@@ -166,21 +186,6 @@ fn register_lua_helpers(state: &mut LuaState) -> LuaResult<()> {
         set_current_entry,
     )?;
     LuaApiMut::register_function(state, "__wow_combat_log_advance_entry", advance_entry)?;
-    LuaApiMut::register_function(
-        state,
-        "__wow_combat_log_set_retention_time",
-        set_retention_time,
-    )?;
-    LuaApiMut::register_function(
-        state,
-        "__wow_combat_log_set_filtered_events_enabled",
-        set_filtered_events_enabled,
-    )?;
-    LuaApiMut::register_function(
-        state,
-        "__wow_combat_log_set_message_limit",
-        set_message_limit,
-    )?;
     LuaApiMut::register_function(
         state,
         "__wow_combat_log_set_filter_settings",
@@ -306,6 +311,11 @@ fn set_filtered_events_enabled(state: &mut LuaState) -> LuaResult<u32> {
 fn set_message_limit(state: &mut LuaState) -> LuaResult<u32> {
     let value = i64::from_stack(state, 1)?;
     borrow_state_mut(state)?.combat_log_history.message_limit = value;
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+        state,
+        "COMBAT_LOG_MESSAGE_LIMIT_CHANGED",
+        &[Val::Num(value as f64)],
+    )?;
     Ok(0)
 }
 

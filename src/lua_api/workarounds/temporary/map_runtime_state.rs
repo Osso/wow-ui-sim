@@ -1,8 +1,7 @@
 //! Temporary map runtime state and helper surface.
 //!
-//! Core map data is partly Rust-backed in `c_api::c_map` and
-//! `c_api::c_map_exploration_info`, but non-modern quest-log map selection
-//! and other map helpers still live as Lua compatibility behavior.
+//! Core map data and quest-log selection are Rust-backed in `c_api::c_map`.
+//! Geometry, art lookup, and utility fallbacks remain temporary.
 
 const MAP_RUNTIME_STATE_LUA: &str = r#"
 if type(C_Map) ~= "table" then
@@ -129,59 +128,6 @@ if type(C_MapExplorationInfo.GetExploredMapTextures) ~= "function" then
       return {}
     end
     return __wow_map_exploration_overlays(mapID)
-  end
-end
-
-if retainQuestLogSelectionFallback then
-  local __wow_map_runtime_state = rawget(_G, "__wow_map_runtime_state")
-  if type(__wow_map_runtime_state) ~= "table" then
-    __wow_map_runtime_state = {
-      currentMapID = type(C_Map.GetCurrentMapID) == "function" and C_Map.GetCurrentMapID() or 2248,
-    }
-    rawset(_G, "__wow_map_runtime_state", __wow_map_runtime_state)
-  end
-
-  C_Map.GetCurrentMapID = function()
-    return __wow_map_runtime_state.currentMapID or 2248
-  end
-
-  C_Map.SetMapForQuestLog = function(mapID)
-    if type(mapID) ~= "number" then
-      return
-    end
-
-    __wow_map_runtime_state.currentMapID = mapID
-
-    if WorldMapFrame and type(WorldMapFrame.SetMapID) == "function" then
-      WorldMapFrame:SetMapID(mapID)
-    end
-
-    if QuestMapFrame and type(QuestMapFrame.SetMapID) == "function" then
-      QuestMapFrame:SetMapID(mapID)
-    end
-  end
-
-  C_Map.GetBestMapForUnit = function(unitToken)
-    if unitToken ~= nil and unitToken ~= "player" then
-      return nil
-    end
-    if C_Map.GetCurrentMapID ~= nil then
-      local currentMapID = C_Map.GetCurrentMapID()
-      if currentMapID ~= nil then
-        return currentMapID
-      end
-    end
-    return 2248
-  end
-
-  C_Map.GetFallbackWorldMapID = function()
-    if C_Map.GetCurrentMapID ~= nil then
-      local currentMapID = C_Map.GetCurrentMapID()
-      if currentMapID ~= nil then
-        return currentMapID
-      end
-    end
-    return 2248
   end
 end
 
@@ -395,10 +341,8 @@ end
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     let retain_fallback =
         crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail;
-    let retain_selection = !crate::c_api::c_map::uses_rust_quest_log_selection();
     lua.exec(&format!(
-        "local retainUiMapPointFallback = {retain_fallback}\n\
-         local retainQuestLogSelectionFallback = {retain_selection}\n{MAP_RUNTIME_STATE_LUA}"
+        "local retainUiMapPointFallback = {retain_fallback}\n{MAP_RUNTIME_STATE_LUA}"
     ))?;
     Ok(())
 }

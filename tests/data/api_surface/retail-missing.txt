@@ -170,9 +170,6 @@ C_CombatLog.DoesObjectMatchFilter # not-yet: temporary Lua workaround
 C_CombatLog.RefilterEntries # not-yet: temporary Lua workaround
 C_CombatLog.SeekToNewestEntry # not-yet
 C_CombatLog.SeekToPreviousEntry # not-yet
-C_CombatLog.SetEntryRetentionTime # not-yet: temporary Lua workaround
-C_CombatLog.SetFilteredEventsEnabled # not-yet: temporary Lua workaround
-C_CombatLog.SetMessageLimit # not-yet: temporary Lua workaround
 C_CombatLogInternal.GetCurrentEventInfo # not-yet
 C_CombatLogSecure.AddEventFilter # intentionally-unsupported: SecureOnly, native secure environment only
 C_CombatLogSecure.ClearEventFilters # intentionally-unsupported: SecureOnly, native secure environment only
@@ -674,9 +671,7 @@ C_HousingCatalog.HousingMarketActionAddToCart # not-yet: temporary Lua workaroun
 C_HousingCatalog.HousingMarketActionClearCart # not-yet: temporary Lua workaround
 C_HousingCatalog.HousingMarketActionRemoveFromCart # not-yet: temporary Lua workaround
 C_HousingCatalog.HousingMarketActionViewInStore # not-yet: temporary Lua workaround
-C_HousingCatalog.IsPreviewCartItemShown # not-yet: temporary Lua workaround
 C_HousingCatalog.PromotePreviewDecor # not-yet: temporary Lua workaround
-C_HousingCatalog.SetPreviewCartItemShown # not-yet: temporary Lua workaround
 C_HousingCleanupMode.GetHoveredDecorInfo # not-yet
 C_HousingCleanupMode.RemoveSelectedDecor # not-yet
 C_HousingCustomizeMode.ApplyDyeToSelectedDecor # not-yet
