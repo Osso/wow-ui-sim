@@ -4,28 +4,32 @@ use crate::common::blizzard_addon_harness::with_blizzard_addon_closure;
 
 #[test]
 fn renown_reward_resolves_item_from_transmog_source() {
-    with_blizzard_addon_closure(&["Blizzard_FrameXMLUtil"], &[], |env, _| {
-        let state = env.state();
-        let mut sim = state.borrow_mut();
-        let mut first = sim.world.transmog_appearances[0].clone();
-        first.source_id = 900001;
-        first.item_id = 19019;
-        let mut second = first.clone();
-        second.source_id = 900002;
-        second.item_id = 17182;
-        sim.world.transmog_appearances = vec![first, second];
-        drop(sim);
-        env.exec(
-            r#"
+    with_blizzard_addon_closure(
+        &["Blizzard_ObjectAPI", "Blizzard_FrameXMLUtil"],
+        &[],
+        |env, _| {
+            let state = env.state();
+            let mut sim = state.borrow_mut();
+            let mut first = sim.world.transmog_appearances[0].clone();
+            first.source_id = 900001;
+            first.item_id = 19019;
+            let mut second = first.clone();
+            second.source_id = 900002;
+            second.item_id = 17182;
+            sim.world.transmog_appearances = vec![first, second];
+            drop(sim);
+            env.exec(
+                r#"
             local _, first = RenownRewardUtil.GetRenownRewardDisplayData({transmogID = 900001})
             local _, second = RenownRewardUtil.GetRenownRewardDisplayData({transmogID = 900002})
             assert(first == C_Item.GetItemNameByID(19019) and first ~= nil)
             assert(second == C_Item.GetItemNameByID(17182) and second ~= nil)
             assert(first ~= second and C_Transmog.GetItemIDForSource(900003) == nil)
         "#,
-        )
-        .unwrap();
-    });
+            )
+            .unwrap();
+        },
+    );
 }
 
 #[test]
