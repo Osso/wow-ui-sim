@@ -79,3 +79,34 @@ fn original_unit_popup_convert_to_raid_updates_group_readers() {
         .expect("selected Blizzard UnitPopup consumer should convert the active group");
     });
 }
+
+#[test]
+fn group_conversion_and_confirmed_departure_follow_active_roster() {
+    let roots = ["Blizzard_FrameXMLUtil", "Blizzard_UnitPopup"];
+    with_blizzard_addon_closure(&roots, &[], |env, _| {
+        seed_party(env);
+        env.exec(
+            r#"
+            assert(not IsInRaid())
+            C_PartyInfo.ConfirmConvertToRaid()
+            assert(IsInRaid())
+            UnitPopupConvertToPartyButtonMixin:OnClick({})
+            assert(not IsInRaid() and IsInGroup())
+        "#,
+        )
+        .unwrap();
+        env.state().borrow_mut().party_members = vec![party_member(); 5];
+        env.exec(
+            r#"
+            C_PartyInfo.ConfirmConvertToRaid()
+            UnitPopupConvertToPartyButtonMixin:OnClick({})
+            assert(IsInRaid(), 'too many members for a party')
+            C_PartyInfo.ConfirmLeaveParty()
+            assert(not IsInGroup() and not IsInRaid())
+            C_PartyInfo.ConfirmConvertToRaid()
+            assert(not IsInRaid(), 'no active group to convert')
+        "#,
+        )
+        .unwrap();
+    });
+}

@@ -221,6 +221,7 @@ fn register_modern_party_commands(state: &mut LuaState, table_ref: GcRef<Table>)
     register_instance_abandon_vote_surface(state, table_ref)?;
     register_party_policy(state, table_ref)?;
     table_set_rust_fn_static(state, table_ref, "ConvertToRaid", convert_to_raid)?;
+    register_conversion_confirmations(state, table_ref)?;
     table_set_rust_fn_static(state, table_ref, "InviteUnit", invite_unit)
 }
 
@@ -846,4 +847,22 @@ fn c_party_info_get_loot_method(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Nil);
     state.push(Val::Nil);
     Ok(3)
+}
+
+// INFERRED shared PartyInfoDocumentation.lua:63–67, 92–101, 129–137.
+// The simulator owns one active roster; confirmation uses the same roster as LeaveParty.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn register_conversion_confirmations(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(state, ns, "ConfirmConvertToRaid", convert_to_raid)?;
+    table_set_rust_fn_static(state, ns, "ConfirmLeaveParty", c_party_info_leave_party)?;
+    table_set_rust_fn_static(state, ns, "ConvertToParty", convert_to_party)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn convert_to_party(state: &mut LuaState) -> LuaResult<u32> {
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    if sim.party_group_active && sim.party_members.len() < 5 {
+        sim.party_is_raid = Some(false);
+    }
+    Ok(0)
 }
