@@ -1,4 +1,7 @@
-#![cfg(all(any(feature = "client-wowforever", feature = "client-retail"), feature = "gui"))]
+#![cfg(all(
+    any(feature = "client-wowforever", feature = "client-retail"),
+    feature = "gui"
+))]
 
 use image::RgbaImage;
 use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
@@ -51,6 +54,24 @@ fn changed_pixels(before: &RgbaImage, after: &RgbaImage, rect: ScreenRect) -> us
         .flat_map(|y| (x..x + width as u32).map(move |x| (x, y)))
         .filter(|&(x, y)| before.get_pixel(x, y) != after.get_pixel(x, y))
         .count()
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn character_caption_omits_unselectable_specialization() {
+    let env = panel_env();
+    env.exec(r#"
+        ToggleCharacter('PaperDollFrame')
+        local name, class = UnitClass('player')
+        local level = UnitLevel('player')
+        local color = RAID_CLASS_COLORS[class].colorStr
+        PaperDollFrame_SetLevel()
+        assert(CharacterLevelText:GetText() == PLAYER_LEVEL_NO_SPEC:format(level, color, name), CharacterLevelText:GetText())
+        A_Admin.SetSpecSelectionEnabled(true)
+        PaperDollFrame_SetLevel()
+        local _, spec = C_SpecializationInfo.GetSpecializationInfo(C_SpecializationInfo.GetSpecialization())
+        assert(CharacterLevelText:GetText() == PLAYER_LEVEL:format(level, color, spec, name))
+    "#).unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -164,12 +185,17 @@ fn equipped_bag_grids_draw_first_and_last_slots_in_every_bag() {
 }
 
 fn assert_text_pixels(env: &WowLuaEnv, expression: &str) {
-    let rect: ScreenRect = env.eval(&format!("return {expression}:GetScaledRect()")).unwrap();
+    let rect: ScreenRect = env
+        .eval(&format!("return {expression}:GetScaledRect()"))
+        .unwrap();
     let before = render_panel(env, "WorldMapFrame");
     env.exec(&format!("{expression}:SetAlpha(0)")).unwrap();
     let after = render_panel(env, "WorldMapFrame");
     env.exec(&format!("{expression}:SetAlpha(1)")).unwrap();
-    assert!(changed_pixels(&before, &after, rect) > 20, "{expression} has no visible glyph pixels");
+    assert!(
+        changed_pixels(&before, &after, rect) > 20,
+        "{expression} has no visible glyph pixels"
+    );
 }
 
 const OPEN_QUEST_LOG: &str = r#"
@@ -186,7 +212,8 @@ const OPEN_QUEST_LOG: &str = r#"
 fn original_quest_list_text_renders() {
     let env = panel_env();
     env.exec(OPEN_QUEST_LOG).unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         TestQuestTexts = {}
         for row in QuestScrollFrame.titleFramePool:EnumerateActive() do
             if row.Text:IsVisible() and row.Text:GetText() ~= '' then
@@ -194,7 +221,9 @@ fn original_quest_list_text_renders() {
             end
         end
         assert(#TestQuestTexts >= 2)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     for index in [1, 2] {
         assert_text_pixels(&env, &format!("TestQuestTexts[{index}]"));
     }
@@ -235,4 +264,3 @@ fn currency_and_statistics_headers_fill_original_button_rows() {
         end
     "#).unwrap();
 }
-
