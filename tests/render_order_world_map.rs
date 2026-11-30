@@ -58,18 +58,7 @@ fn assert_map_tile_paints_over_background(
         .iter()
         .find(|request| request.path == file_id.to_string())
         .expect("original map tile must emit a texture quad");
-    let bounds = quad_bounds(batch, tile);
-    for (actual, expected) in [
-        (bounds.0, rect.0),
-        (bounds.1, rect.1),
-        (bounds.2, rect.2),
-        (bounds.3, rect.3),
-    ] {
-        assert!(
-            (actual - expected).abs() < 0.5,
-            "map tile quad {bounds:?} must match {rect:?}"
-        );
-    }
+    assert_map_tile_quad_bounds(quad_bounds(batch, tile), rect);
     let background = batch
         .texture_requests
         .iter()
@@ -87,6 +76,21 @@ fn assert_map_tile_paints_over_background(
         background.vertex_start,
         tile.vertex_start
     );
+}
+
+#[cfg(feature = "client-wowforever")]
+fn assert_map_tile_quad_bounds(bounds: (f32, f32, f32, f32), rect: (f32, f32, f32, f32)) {
+    for (actual, expected) in [
+        (bounds.0, rect.0),
+        (bounds.1, rect.1),
+        (bounds.2, rect.2),
+        (bounds.3, rect.3),
+    ] {
+        assert!(
+            (actual - expected).abs() < 0.5,
+            "map tile quad {bounds:?} must match {rect:?}"
+        );
+    }
 }
 
 #[test]
