@@ -427,7 +427,12 @@ fn c_soulbinds_get_soulbind_data(state: &mut LuaState) -> LuaResult<u32> {
 fn empty_soulbind_model_scene(state: &mut LuaState) -> Val {
     let model_scene_data = create_table(state);
     table_set(state, model_scene_data, "modelSceneActorID", Val::Num(0.0));
-    table_set(state, model_scene_data, "creatureDisplayInfoID", Val::Num(0.0));
+    table_set(
+        state,
+        model_scene_data,
+        "creatureDisplayInfoID",
+        Val::Num(0.0),
+    );
     model_scene_data
 }
 
