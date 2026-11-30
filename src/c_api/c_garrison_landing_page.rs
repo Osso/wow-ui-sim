@@ -67,6 +67,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     )?;
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
         register_wod_report(state, namespace)?;
+        architect::register(state, namespace)?;
     }
     Ok(())
 }

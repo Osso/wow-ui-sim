@@ -1,0 +1,33 @@
+{
+  "build": "12.1.5.70783",
+  "locale": "enUS",
+  "sources": {
+    "GarrPlot": {
+      "url": "https://wago.tools/db2/GarrPlot/csv?build=12.1.5.70783",
+      "source_sha256": "e3de7f47fb2946175cd3901978066e7fe1f888dfcc2f7c4b2561d22ea4c10cdb",
+      "subset_sha256": "41df1106f8293cd5b42688a3b9e7d9bfeeb3e4fe62413e746258f7f6e871a651",
+      "rows": 3
+    },
+    "GarrPlotBuilding": {
+      "url": "https://wago.tools/db2/GarrPlotBuilding/csv?build=12.1.5.70783",
+      "source_sha256": "34236db0d3d7071c990f56b95eb849a55ac260b02f845fed150491f91355af5f",
+      "subset_sha256": "ea2e6d6564c41c14c95728ebe78c7c56fe685eaba8273791833a3dd962ce7b31",
+      "rows": 20
+    },
+    "GarrBuilding": {
+      "url": "https://wago.tools/db2/GarrBuilding/csv?build=12.1.5.70783",
+      "source_sha256": "126e9f17d2d9882dd0ca5ce39187f6318b9e705c6cb0be86d0a542f8fa2ebfd0",
+      "subset_sha256": "52d906ab3f5eb11c0cfbea54814fd364012d27499ce96e7318bde15abdd9acb6",
+      "rows": 20
+    },
+    "UiTextureKit": {
+      "url": "https://wago.tools/db2/UiTextureKit/csv?build=12.1.5.70783",
+      "source_sha256": "2a04d0fed57c1638083bf740b9b2731e966df8df2ef9d2202e46552d1fbc67d2",
+      "subset_sha256": "d0f281a883ca8cf6f56c0c4cdf6b5510fa94b4e69bd07e726fb3ae080434e84b",
+      "rows": 40
+    }
+  },
+  "selection": "GarrPlot.ID in (12,13,14); GarrPlotBuilding join to GarrBuilding where GarrTypeID=2 and UpgradeLevel=1; UiTextureKit IDs referenced by those rows",
+  "projection_sha256": "cf0bdd2cfeb528f90a0aa54bb60d65e1bf4237eb3b2cbacf0ba6dae0cf79f8ff",
+  "inferred_policy": "GarrPlot IDs as category IDs, source relation order, BuildSeconds formatted as hr/min/sec; no acquired plans supplied, so needsPlan=true on stock records. Faction names and kits are DB2 projections, no owned garrison/plots inferred."
+}

@@ -393,7 +393,6 @@ C_Garrison.CanGenerateRecruits # not-yet
 C_Garrison.CanOpenMissionChest # not-yet
 C_Garrison.CanSetRecruitmentPreference # not-yet
 C_Garrison.CanSpellTargetFollowerIDWithAddAbility # not-yet
-C_Garrison.CanUpgradeGarrison # not-yet
 C_Garrison.CancelConstruction # not-yet
 C_Garrison.CastItemSpellOnFollowerAbility # not-yet
 C_Garrison.CastSpellOnFollower # not-yet
@@ -414,15 +413,12 @@ C_Garrison.GetAutoTroops # not-yet
 C_Garrison.GetAvailableRecruits # not-yet
 C_Garrison.GetBasicMissionInfo # not-yet
 C_Garrison.GetBuffedFollowersForMission # not-yet
-C_Garrison.GetBuildingInfo # not-yet
 C_Garrison.GetBuildingLockInfo # not-yet
 C_Garrison.GetBuildingSpecInfo # not-yet
 C_Garrison.GetBuildingTimeRemaining # not-yet
 C_Garrison.GetBuildingTooltip # not-yet
 C_Garrison.GetBuildingUpgradeInfo # not-yet
-C_Garrison.GetBuildings # not-yet
 C_Garrison.GetBuildingsForPlot # not-yet
-C_Garrison.GetBuildingsForSize # not-yet
 C_Garrison.GetClassSpecCategoryInfo # not-yet
 C_Garrison.GetCompleteTalent # not-yet
 C_Garrison.GetCurrentCypherEquipmentLevel # not-yet
@@ -480,10 +476,8 @@ C_Garrison.GetFollowerZoneSupportAbilities # not-yet
 C_Garrison.GetFollowers # not-yet
 C_Garrison.GetFollowersSpellsForMission # not-yet
 C_Garrison.GetFollowersTraitsForMission # not-yet
-C_Garrison.GetGarrisonInfo # not-yet
 C_Garrison.GetGarrisonTalentTreeCurrencyTypes # not-yet
 C_Garrison.GetGarrisonTalentTreeType # not-yet
-C_Garrison.GetGarrisonUpgradeCost # not-yet
 C_Garrison.GetLandingPageShipmentCount # not-yet
 C_Garrison.GetLandingPageShipmentInfo # not-yet
 C_Garrison.GetLandingPageShipmentInfoByContainerID # not-yet
@@ -508,13 +502,10 @@ C_Garrison.GetNumPendingShipments # not-yet
 C_Garrison.GetNumShipmentCurrencies # not-yet
 C_Garrison.GetNumShipmentReagents # not-yet
 C_Garrison.GetOwnedBuildingInfo # not-yet
-C_Garrison.GetOwnedBuildingInfoAbbrev # not-yet
 C_Garrison.GetPartyBuffs # not-yet
 C_Garrison.GetPartyMentorLevels # not-yet
 C_Garrison.GetPartyMissionInfo # not-yet
 C_Garrison.GetPendingShipmentInfo # not-yet
-C_Garrison.GetPlots # not-yet
-C_Garrison.GetPlotsForBuilding # not-yet
 C_Garrison.GetPossibleFollowersForBuilding # not-yet
 C_Garrison.GetRecruitAbilities # not-yet
 C_Garrison.GetRecruiterAbilityList # not-yet
@@ -525,7 +516,6 @@ C_Garrison.GetShipmentItemInfo # not-yet
 C_Garrison.GetShipmentReagentCurrencyInfo # not-yet
 C_Garrison.GetShipmentReagentInfo # not-yet
 C_Garrison.GetShipmentReagentItemLink # not-yet
-C_Garrison.GetSpecChangeCost # not-yet
 C_Garrison.GetTabForPlot # not-yet
 C_Garrison.GetTalentTreeInfo # not-yet
 C_Garrison.HasAdventures # not-yet
@@ -552,7 +542,6 @@ C_Garrison.RemoveFollowerFromBuilding # not-yet
 C_Garrison.RemoveFollowerFromMission # not-yet
 C_Garrison.RenameFollower # not-yet
 C_Garrison.RequestClassSpecCategoryInfo # not-yet
-C_Garrison.RequestGarrisonUpgradeable # not-yet
 C_Garrison.RequestShipmentCreation # not-yet
 C_Garrison.RequestShipmentInfo # not-yet
 C_Garrison.ResearchTalent # not-yet
