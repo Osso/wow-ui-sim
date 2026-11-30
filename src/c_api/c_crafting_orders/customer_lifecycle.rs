@@ -2,7 +2,7 @@
 use super::*;
 use crate::lua_api::globals::real::event_callbacks::container_invoker;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::table_get;
+use crate::lua_api::methods::{table_get, val_to_string};
 use crate::lua_api::script_helpers::protected_call_state;
 use crate::lua_bridge::FromStack;
 use rilua::Val;
@@ -27,20 +27,23 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     )
 }
 
-fn number(state: &LuaState, table: Val, field: &str) -> i32 {
+fn number(state: &mut LuaState, table: Val, field: &str) -> i32 {
     match table_get(state, table, field) {
         Val::Num(n) => n as i32,
         _ => 0,
     }
 }
-fn sort_info(state: &LuaState, table: Val) -> OrderSort {
+fn sort_info(state: &mut LuaState, table: Val) -> OrderSort {
     OrderSort {
         kind: number(state, table, "sortType"),
         reversed: table_get(state, table, "reversed") == Val::Bool(true),
     }
 }
-fn sorts(state: &LuaState, request: Val) -> [OrderSort; 2] {
-    ["primarySort", "secondarySort"].map(|key| sort_info(state, table_get(state, request, key)))
+fn sorts(state: &mut LuaState, request: Val) -> [OrderSort; 2] {
+    ["primarySort", "secondarySort"].map(|key| {
+        let sort = table_get(state, request, key);
+        sort_info(state, sort)
+    })
 }
 fn invoke_request(state: &mut LuaState, request: Val, args: &[Val]) -> LuaResult<u32> {
     let callback = table_get(state, request, "callback");
@@ -48,7 +51,11 @@ fn invoke_request(state: &mut LuaState, request: Val, args: &[Val]) -> LuaResult
         .ok_or_else(|| runtime_error("expected crafting order request callback"))?;
     let mut arguments = vec![callback];
     arguments.extend_from_slice(args);
-    protected_call_state(state, invoke, &arguments)?;
+    protected_call_state(state, invoke, &arguments).map_err(|error| {
+        runtime_error(
+            val_to_string(state, error).unwrap_or_else(|| "crafting order callback failed".into()),
+        )
+    })?;
     dispatch_event_now(state, "CRAFTINGORDERS_CAN_REQUEST", &[])?;
     Ok(0)
 }

@@ -155,13 +155,13 @@ fn categories(state: &mut LuaState) -> LuaResult<u32> {
     state.push(list);
     Ok(1)
 }
-fn optional_num(state: &LuaState, table: Val, key: &str) -> Option<i32> {
+fn optional_num(state: &mut LuaState, table: Val, key: &str) -> Option<i32> {
     match table_get(state, table, key) {
         Val::Num(n) => Some(n as i32),
         _ => None,
     }
 }
-fn flag(state: &LuaState, table: Val, key: &str) -> bool {
+fn flag(state: &mut LuaState, table: Val, key: &str) -> bool {
     table_get(state, table, key) == Val::Bool(true)
 }
 struct Search {
@@ -175,8 +175,9 @@ struct Search {
     max: i32,
     qualities: [bool; 7],
 }
-fn read_search(state: &LuaState, params: Val) -> Search {
+fn read_search(state: &mut LuaState, params: Val) -> Search {
     let filters = table_get(state, params, "categoryFilters");
+    let search_text = table_get(state, params, "searchText");
     let quality_keys = [
         "includePoor",
         "includeCommon",
@@ -187,7 +188,7 @@ fn read_search(state: &LuaState, params: Val) -> Search {
         "includeArtifact",
     ];
     Search {
-        text: val_to_string(state, table_get(state, params, "searchText"))
+        text: val_to_string(state, search_text)
             .unwrap_or_default()
             .to_lowercase(),
         category: optional_num(state, filters, "primaryCategoryID"),
@@ -292,7 +293,8 @@ fn option_table(state: &mut LuaState, row: &ResultRow) -> Val {
     table
 }
 fn options(state: &mut LuaState) -> LuaResult<u32> {
-    let search = read_search(state, stack_val(state, 1));
+    let params = stack_val(state, 1);
+    let search = read_search(state, params);
     let rows = rows(state, &search)?;
     let result = crate::c_api::crafting_tables::rooted_table(state);
     let list = crate::c_api::crafting_tables::rooted_table(state);

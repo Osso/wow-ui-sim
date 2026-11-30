@@ -188,6 +188,59 @@ fn customer_orders_search_filters_original_recipe_rows() {
     }
 }
 
+#[cfg(feature = "client-retail")]
+fn customer_order_details(
+    customer_name: &str,
+) -> wow_ui_sim::c_api::crafting_reagents::CraftingOrderDetails {
+    wow_ui_sim::c_api::crafting_reagents::CraftingOrderDetails {
+        order_state: 2,
+        expiration_time: 2000000000.0,
+        claim_end_time: 0.0,
+        min_quality: 1,
+        consortium_cut: 0.0,
+        is_fulfillable: true,
+        reagent_state: 1,
+        customer_guid: None,
+        customer_name: Some(customer_name.into()),
+        crafter_guid: None,
+        crafter_name: None,
+        npc_customer_creature_id: None,
+        output_item_hyperlink: None,
+        output_item_guid: None,
+        recraft_item_hyperlink: None,
+        npc_order_rewards: vec![],
+        npc_crafting_order_set_id: 0,
+        npc_treasure_id: 0,
+    }
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn customer_orders_original_list_refreshes_after_cancellation() {
+    test_timeout! {
+        let env = load_game_ui();
+        env.state().borrow_mut().crafting.reagents.placement_results.extend([
+            customer_order_details("First customer"), customer_order_details("Second customer")]);
+        env.exec(r#"
+            ShowProfessionsCustomerOrdersFrame()
+            for _, ability in ipairs({52333, 52334}) do
+                C_CraftingOrders.PlaceNewOrder({skillLineAbilityID=ability, orderType=0, orderDuration=0, tipAmount=10,
+                    customerNotes='', reagentInfos={{reagent={itemID=238528},quantity=1},{reagent={itemID=237366},quantity=2}}, craftingReagentItems={}})
+            end
+            local frame=ProfessionsCustomerOrdersFrame
+            frame.OrdersTab:Click()
+            local function status(id)
+                local provider=frame.MyOrdersPage.OrderList.ScrollBox:GetDataProvider()
+                assert(provider:GetSize()==2)
+                for i=1,2 do local row=provider:Find(i).option; if row.orderID==id then return row.orderState end end
+            end
+            assert(status(1)==Enum.CraftingOrderState.Created and status(2)==Enum.CraftingOrderState.Created)
+            C_CraftingOrders.CancelOrder(1)
+            assert(status(1)==Enum.CraftingOrderState.Canceled and status(2)==Enum.CraftingOrderState.Created)
+        "#).expect("original customer orders cancellation refresh");
+    }
+}
+
 /// Retail has no ranged slot: main-hand bows, guns, crossbows and wands are
 /// ranged. PaperDollFrame_SetAttackPower picks its label from IsRangedWeapon.
 #[cfg(feature = "client-retail")]
