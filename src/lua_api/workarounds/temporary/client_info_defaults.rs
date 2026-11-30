@@ -189,42 +189,47 @@ if IsVeteranTrialAccount == nil then
 end
 "#;
 
-pub(crate) fn apply_bootstrap(_lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    {
-        let (version, build) = crate::client_profile::client_identity()?;
-        let code = CLIENT_IDENTITY_DEFAULTS_LUA
-            .replace("__WOW_CLIENT_VERSION__", &version)
-            .replace("__WOW_CLIENT_BUILD__", &build)
-            .replace(
-                "__WOW_CLIENT_DATE__",
-                crate::client_profile::CLIENT_BUILD_DATE,
-            )
-            .replace(
-                "__WOW_CLIENT_INTERFACE__",
-                &crate::client_profile::CLIENT_INTERFACE.to_string(),
-            )
-            .replace(
-                "__WOW_CLIENT_DISPLAY_EXPANSION_LEVEL__",
-                &crate::client_profile::CLIENT_DISPLAY_EXPANSION_LEVEL.to_string(),
-            )
-            .replace(
-                "__WOW_EXPANSION_LEVEL__",
-                &crate::client_profile::ACTIVE.expansion_level().to_string(),
-            );
-        _lua.exec(&code)?;
-        _lua.exec(CLIENT_IDENTITY_ACCOUNT_DEFAULTS_LUA)?;
-        _lua.exec(LEGACY_OBSERVATION_DEFAULTS_LUA)?;
-    }
-    #[cfg(not(feature = "client-retail"))]
-    _lua.exec(
-        r#"
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+fn apply_legacy_identity_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
+    let (version, build) = crate::client_profile::client_identity()?;
+    let code = CLIENT_IDENTITY_DEFAULTS_LUA
+        .replace("__WOW_CLIENT_VERSION__", &version)
+        .replace("__WOW_CLIENT_BUILD__", &build)
+        .replace(
+            "__WOW_CLIENT_DATE__",
+            crate::client_profile::CLIENT_BUILD_DATE,
+        )
+        .replace(
+            "__WOW_CLIENT_INTERFACE__",
+            &crate::client_profile::CLIENT_INTERFACE.to_string(),
+        )
+        .replace(
+            "__WOW_CLIENT_DISPLAY_EXPANSION_LEVEL__",
+            &crate::client_profile::CLIENT_DISPLAY_EXPANSION_LEVEL.to_string(),
+        )
+        .replace(
+            "__WOW_EXPANSION_LEVEL__",
+            &crate::client_profile::ACTIVE.expansion_level().to_string(),
+        );
+    lua.exec(&code)?;
+    lua.exec(CLIENT_IDENTITY_ACCOUNT_DEFAULTS_LUA)?;
+    lua.exec(LEGACY_OBSERVATION_DEFAULTS_LUA)?;
+    Ok(())
+}
+
+#[cfg(not(feature = "client-retail"))]
+const LEGACY_TIME_PLAYED_DEFAULT: &str = r#"
 if RequestTimePlayed == nil then
   function RequestTimePlayed() end
 end
-"#,
-    )?;
-    _lua.exec(CLIENT_INFO_DEFAULTS_LUA)?;
+"#;
+
+pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    apply_legacy_identity_defaults(lua)?;
+    #[cfg(not(feature = "client-retail"))]
+    lua.exec(LEGACY_TIME_PLAYED_DEFAULT)?;
+    lua.exec(CLIENT_INFO_DEFAULTS_LUA)?;
     Ok(())
 }
 
