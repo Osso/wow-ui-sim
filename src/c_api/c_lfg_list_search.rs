@@ -9,24 +9,10 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(crate) fn search(state: &mut LuaState) -> LuaResult<u32> {
-    let pending = std::mem::take(&mut borrow_state_mut(state)?.lfg_search_timer_ids);
-    let pending = pending
-        .into_iter()
-        .filter(|id| !matches!(timer_layout::get_timer_callback(state, *id), Val::Nil))
-        .collect();
-    borrow_state_mut(state)?.lfg_search_timer_ids = pending;
-    let ids = {
-        let sim = borrow_state(state)?;
-        sim.world
-            .premade_listings
-            .iter()
-            .filter(|listing| {
-                sim.lfg_search_text_filter
-                    .is_none_or(|filter| filter.matches(listing))
-            })
-            .map(|listing| listing.search_result_id)
-            .collect()
-    };
+    let category = i32::from_stack(state, 1)?;
+    let filters = Option::<u32>::from_stack(state, 2)?.unwrap_or_default();
+    retain_pending_searches(state)?;
+    let ids = select_search_ids(&*borrow_state(state)?, category, filters);
     borrow_state_mut(state)?.lfg_search_result_ids = ids;
     let id = defer_lfg_event_with_id(
         state,
@@ -35,6 +21,38 @@ pub(crate) fn search(state: &mut LuaState) -> LuaResult<u32> {
     )?;
     borrow_state_mut(state)?.lfg_search_timer_ids.push(id);
     Ok(0)
+}
+
+fn retain_pending_searches(state: &mut LuaState) -> LuaResult<()> {
+    let pending = std::mem::take(&mut borrow_state_mut(state)?.lfg_search_timer_ids);
+    let pending = pending
+        .into_iter()
+        .filter(|id| !matches!(timer_layout::get_timer_callback(state, *id), Val::Nil))
+        .collect();
+    borrow_state_mut(state)?.lfg_search_timer_ids = pending;
+    Ok(())
+}
+
+// INFERRED: join listings with supplied activity categories and apply the
+// same activity-filter intersection as GetAvailableActivities (R88h107).
+fn select_search_ids(sim: &crate::lua_api::SimState, category: i32, filters: u32) -> Vec<u32> {
+    let allowed_activities: std::collections::HashSet<_> = sim
+        .lfg_activities
+        .iter()
+        .filter(|activity| activity.category_id == category)
+        .filter(|activity| filters == 0 || activity.filters & filters != 0)
+        .map(|activity| activity.activity_id)
+        .collect();
+    sim.world
+        .premade_listings
+        .iter()
+        .filter(|listing| allowed_activities.contains(&listing.activity_id))
+        .filter(|listing| {
+            sim.lfg_search_text_filter
+                .is_none_or(|filter| filter.matches(listing))
+        })
+        .map(|listing| listing.search_result_id)
+        .collect()
 }
 
 fn dispatch_search_results(state: &mut LuaState) -> LuaResult<u32> {

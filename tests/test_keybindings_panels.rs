@@ -684,7 +684,12 @@ fn premade_group_result_update_refreshes_selected_listing() {
 fn premade_group_search_text_filter_and_clear() {
     test_timeout! {
         let env = setup_env();
-        env.exec(r#"
+        env.exec(PREMADE_TEXT_FILTER_LUA).expect("Original GroupFinder search text controls should filter and clear results");
+    }
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+const PREMADE_TEXT_FILTER_LUA: &str = r#"
             assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder'))
             LFGListPVEStub_OnShow(LFGListPVEStub)
             LFGListFrame_SetActivePanel(LFGListFrame, LFGListFrame.CategorySelection)
@@ -712,10 +717,8 @@ fn premade_group_search_text_filter_and_clear() {
             assert(select(1, C_LFGList.GetSearchResults()) == 0, 'quest filter must replace activity filter')
             LFGListSearchPanel_Clear(panel)
             C_LFGList.Search(2)
-            assert(select(1, C_LFGList.GetSearchResults()) == 8, 'clear must reset search text fields')
-        "#).expect("Original GroupFinder search text controls should filter and clear results");
-    }
-}
+            assert(select(1, C_LFGList.GetSearchResults()) == 2, 'clear must reset search text fields')
+        "#;
 
 post_wrath_ui_fixture! {
 poi_button_panel_or_wrath_fixture! {
@@ -728,13 +731,16 @@ fn premade_group_search_result_tooltips_do_not_error() {
             r#"
             assert(C_AddOns.LoadAddOn("Blizzard_GroupFinder"))
             -- Blizzard_GroupFinder/Mainline/LFGList.lua:2817 starts the search before reading results.
-            C_LFGList.Search(2)
-            local _, results = C_LFGList.GetSearchResults()
-            assert(#results > 0, "expected seeded premade search results")
-
-            for _, resultID in ipairs(results) do
-                LFGListUtil_SetSearchEntryTooltip(GameTooltip, resultID)
+            local visited = 0
+            for _, category in ipairs(C_LFGList.GetAvailableCategories()) do
+                C_LFGList.Search(category)
+                local _, results = C_LFGList.GetSearchResults()
+                for _, resultID in ipairs(results) do
+                    LFGListUtil_SetSearchEntryTooltip(GameTooltip, resultID)
+                    visited = visited + 1
+                end
             end
+            assert(visited == 8, visited)
             "#
         ).expect("Premade Group search result tooltips should not raise Lua errors");
     }
