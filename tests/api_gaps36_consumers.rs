@@ -22,6 +22,10 @@ fn original_color_mixin_formats_two_colors() {
         assert(WrapTextInColor('Wait', b) == '|cff0000ffWait|r')
         assert(WrapTextInColorCode('Ready', 'ff112233') == '|cff112233Ready|r')
         assert(WrapTextInColorCode('Wait', 'ff998877') == '|cff998877Wait|r')
+        assert(a:WrapTextInColorCode(2750) == '|cffff7f002750|r')
+        assert(WrapTextInColor(75, b) == '|cff0000ff75|r')
+        assert(WrapTextInColorCode(0, 'ff112233') == '|cff1122330|r')
+        assert(WrapTextInColorCode(12.5, 'ff998877') == '|cff99887712.5|r')
     "#).unwrap();
 }
 
