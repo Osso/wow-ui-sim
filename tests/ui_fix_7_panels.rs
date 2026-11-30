@@ -65,40 +65,45 @@ const PET_ABILITY_CARDS: &str = r#"
 #[cfg(feature = "client-retail")]
 #[test]
 fn delve_picker_background_uses_supplied_texture_kit() {
-    use wow_ui_sim::c_api::ui_widget_manager::WidgetId;
     let env = game_with_scenario(true);
     env.exec("A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.TieredEntrance)").unwrap();
     env.exec(DELVE_BACKGROUND_CHECK).unwrap();
-    env.exec("CheckDelveBackground(5698, 'delve-entrance-background-fungal-folly')")
+    env.exec("CheckDelveBackground(1114, 5698, 'delve-entrance-background-fungal-folly')")
         .unwrap();
-    {
-        let mut state = env.state().borrow_mut();
-        let inputs = &mut state.ui_widget_inputs;
-        let mut record = inputs.texture_and_text[&WidgetId::from_number(5698.0)].clone();
-        record.frame_texture_kit = "delve-entrance-background-mycomancer-cavern".into();
-        inputs
-            .texture_and_text
-            .insert(WidgetId::from_number(6053.0), record);
-        inputs
-            .sets
-            .get_mut(&WidgetId::from_number(5501.0))
-            .unwrap()
-            .widgets[0]
-            .widget_id = 6053.0;
-    }
-    env.exec("DelvesDifficultyPickerFrame:UpdateWidgets(); CheckDelveBackground(6053, 'delve-entrance-background-mycomancer-cavern')").unwrap();
+    supply_alternate_delve_background(&env);
+    env.exec("DelvesDifficultyPickerFrame:UpdateWidgets(); CheckDelveBackground(1319, 6053, 'delve-entrance-background-mycomancer-cavern')").unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+fn supply_alternate_delve_background(env: &WowLuaEnv) {
+    use wow_ui_sim::c_api::ui_widget_manager::WidgetId;
+    let mut state = env.state().borrow_mut();
+    state.delve_entrance_background_widget_set_id = 1319;
+    let inputs = &mut state.ui_widget_inputs;
+    let mut record = inputs.texture_and_text[&WidgetId::from_number(5698.0)].clone();
+    record.frame_texture_kit = "delve-entrance-background-mycomancer-cavern".into();
+    inputs
+        .texture_and_text
+        .insert(WidgetId::from_number(6053.0), record);
+    let mut set = inputs.sets[&WidgetId::from_number(1114.0)].clone();
+    set.widgets[0].widget_id = 6053.0;
+    inputs.sets.insert(WidgetId::from_number(1319.0), set);
 }
 
 #[cfg(feature = "client-retail")]
 const DELVE_BACKGROUND_CHECK: &str = r#"
-    function CheckDelveBackground(id, atlas)
+    function CheckDelveBackground(setID, id, atlas)
         local picker = DelvesDifficultyPickerFrame
         assert(picker:IsVisible())
         local container = picker.DelveBackgroundWidgetContainer
+        assert(container.widgetSetID == setID)
         local frame = container.widgetFrames[id]
         assert(frame and frame:IsVisible() and frame.Background:IsVisible())
         assert(frame.Background:GetAtlas() == atlas, tostring(frame.Background:GetAtlas()))
-        assert(frame.Background:GetWidth() == 584 and frame.Background:GetHeight() == 384)
+        local x, y, width, height = frame.Background:GetScaledRect()
+        local px, py, pw, ph = picker:GetScaledRect()
+        assert(width == pw and height == ph and width == 584 and height == 384)
+        assert(math.abs(x-px) < 0.01 and math.abs(y-py) < 0.01, string.format('background origin (%s,%s) versus picker (%s,%s)',x,y,px,py))
     end
 "#;
 

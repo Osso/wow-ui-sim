@@ -208,7 +208,11 @@ fn get_current_delves_season_number(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_delve_entrance_background_widget_set_id(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(5501.0));
+    #[cfg(feature = "client-retail")]
+    let id = crate::lua_api::methods::borrow_state(state)?.delve_entrance_background_widget_set_id;
+    #[cfg(not(feature = "client-retail"))]
+    let id = 5501;
+    state.push(Val::Num(f64::from(id)));
     Ok(1)
 }
 

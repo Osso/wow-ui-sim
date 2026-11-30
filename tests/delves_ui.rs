@@ -1,10 +1,6 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const DELVES_UI_SCRIPT: &str = r#"
-    if C_DelvesUI.GetDelveEntranceBackgroundWidgetSetID() ~= 5501 then
-        return "wrong_background_widget_set"
-    end
-
     if C_DelvesUI.GetDelveEntranceHeaderString() ~= "Fungal Folly" then
         return "wrong_header"
     end
@@ -110,6 +106,15 @@ fn env() -> WowLuaEnv {
 #[test]
 fn delves_ui_entrance_methods_use_seeded_tier_state() {
     let env = env();
+    let expected_set = if cfg!(feature = "client-retail") {
+        1114
+    } else {
+        5501
+    };
+    let actual_set: i32 = env
+        .eval("return C_DelvesUI.GetDelveEntranceBackgroundWidgetSetID()")
+        .unwrap();
+    assert_eq!(actual_set, expected_set);
     let result: String = env
         .eval(DELVES_UI_SCRIPT)
         .expect("seeded C_DelvesUI methods should be queryable");

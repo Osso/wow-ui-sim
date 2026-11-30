@@ -593,9 +593,13 @@ fn frame_anchor_target_rect_status(
 }
 
 fn has_single_anchor_without_size(frame: &crate::widget::Frame) -> bool {
-    // INFERRED for 12.1.5.70783 from verified 12.1.5.70688 R88az z3:
-    // one anchor with zero stored dimensions cannot produce a valid rectangle.
-    frame.anchors.len() == 1 && frame.width == 0.0 && frame.height == 0.0
+    // R88az z3 verifies an ordinary zero-size Frame, not a FontString.
+    // INFERRED (R88h108, exact Retail 70783 TextureAndText widget with empty
+    // text): an anchored FontString has coincident edges when its text
+    // extent is zero. The native empty-text geometry result remains unknown.
+    let text_extent = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
+        && frame.widget_type == WidgetType::FontString;
+    !text_extent && frame.anchors.len() == 1 && frame.width == 0.0 && frame.height == 0.0
 }
 
 fn cache_layout_result(

@@ -1,6 +1,7 @@
-//! Retail demo entrance background. The native runtime association with a
-//! widget set is unknown; 5501 is the existing simulator fixture set ID.
+//! Retail demo entrance background. The source widget/set association is
+//! supplied by the pinned 70783 UiWidgetXWidgetSet relationship.
 use super::SimState;
+use crate::c_api::c_delves_entrance::FUNGAL_FOLLY_BACKGROUND_SET;
 use crate::c_api::ui_widget_manager::{
     TextureAndTextRecord, WidgetId, WidgetSetEntry, WidgetSetRecord,
 };
@@ -8,10 +9,11 @@ use crate::c_api::ui_widget_manager::{
 impl SimState {
     pub(super) fn seed_scenario_delve_background(&mut self) {
         // Retail 70783 UiWidget 5698 -> UiWidgetVisualization 2351 ->
-        // UiTextureKit 5603. ParentSetID is zero in the source row.
+        // UiTextureKit 5603. UiWidgetXWidgetSet 15221 links set 1114.
         let widget = WidgetId::from_number(5698.0);
+        self.delve_entrance_background_widget_set_id = FUNGAL_FOLLY_BACKGROUND_SET;
         self.ui_widget_inputs.sets.insert(
-            WidgetId::from_number(5501.0),
+            WidgetId::from_number(f64::from(FUNGAL_FOLLY_BACKGROUND_SET)),
             WidgetSetRecord {
                 layout_direction: 0,
                 vertical_padding: 0.0,
@@ -34,7 +36,7 @@ fn fungal_folly_visualization() -> TextureAndTextRecord {
         text: String::new(),
         tooltip: String::new(),
         tooltip_loc: 0,
-        text_size_type: 0,
+        text_size_type: 1,
         text_format_type: 0,
         update_anim_type: 0,
         widget_size_setting: 0.0,
