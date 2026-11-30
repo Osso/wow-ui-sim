@@ -10,17 +10,30 @@ fn supplied_empty_map_tasks_replace_prior_catalog_and_invalid_inputs_are_inert()
     use wow_ui_sim::lua_api::state::{QuestLogEntry, QuestScenario};
     let env = WowLuaEnv::new().unwrap();
     let row = QuestLogEntry::new_supplied(991001, "Supplied quest".into(), false);
-    let invalid = QuestScenario { entries: vec![row.clone(), row.clone()], ..Default::default() };
+    let invalid = QuestScenario {
+        entries: vec![row.clone(), row.clone()],
+        ..Default::default()
+    };
     assert!(env.supply_quest_scenario(invalid).is_err());
-    env.exec("assert(not C_QuestLog.IsOnQuest(991001))").unwrap();
+    env.exec("assert(not C_QuestLog.IsOnQuest(991001))")
+        .unwrap();
     env.supply_quest_scenario(QuestScenario {
         entries: vec![row],
         ..Default::default()
-    }).unwrap();
-    let map = if cfg!(feature = "client-wowforever") { 1436 } else { 2248 };
-    let query = format!("assert(#C_TaskQuest.GetQuestsOnMap({map}) == 0 and C_QuestLog.IsOnQuest(991001))");
+    })
+    .unwrap();
+    let map = if cfg!(feature = "client-wowforever") {
+        1436
+    } else {
+        2248
+    };
+    let query =
+        format!("assert(#C_TaskQuest.GetQuestsOnMap({map}) == 0 and C_QuestLog.IsOnQuest(991001))");
     env.exec(&query).unwrap();
-    let invalid = QuestScenario { accepted_quest_ids: vec![991002], ..Default::default() };
+    let invalid = QuestScenario {
+        accepted_quest_ids: vec![991002],
+        ..Default::default()
+    };
     assert!(env.supply_quest_scenario(invalid).is_err());
     env.exec("assert(C_QuestLog.IsOnQuest(991001))").unwrap();
 }
@@ -200,7 +213,14 @@ fn ql1_bootstrap_preserves_nonzero_catalog_cardinality_and_static_objective_text
     #[cfg(feature = "client-wowforever")]
     crate::quest_scenario::supply(&env);
     #[cfg(not(feature = "client-wowforever"))]
-    env.exec("TEST_QUEST_MAP=2248; TEST_TASK_MAPS={2248,2215,2214,2025,2024,2023,2022}").unwrap();
+    env.exec("TEST_QUEST_MAP=2248; TEST_TASK_MAPS={2248,2215,2214,2025,2024,2023,2022}")
+        .unwrap();
+    env.exec(if cfg!(feature = "client-retail") {
+        "TEST_OBJECTIVE_NARRATIVE='Collect what remains and piece together what happened.'"
+    } else {
+        "TEST_OBJECTIVE_NARRATIVE='Ironforge Relics collected: 3/5\\nExplore the Old Quarry'"
+    })
+    .unwrap();
     env.exec(r#"
         assert(C_QuestLog.GetNumQuestObjectives(80000) == 2)
         local map = C_QuestLog.GetQuestsOnMap(TEST_QUEST_MAP)
@@ -222,10 +242,44 @@ fn ql1_bootstrap_preserves_nonzero_catalog_cardinality_and_static_objective_text
         C_QuestLog.SetSelectedQuest(80000)
         local description, text = GetQuestLogQuestText()
         assert(description:find('Ironforge expedition', 1, true))
-        assert(text == 'Ironforge Relics collected: 3/5\nExplore the Old Quarry')
+        assert(text == TEST_OBJECTIVE_NARRATIVE)
+        local rows = C_QuestLog.GetQuestObjectives(80000)
+        assert(rows[1].text == 'Ironforge Relics collected: 3/5')
+        assert(rows[2].text == 'Explore the Old Quarry')
         C_QuestLog.SetSelectedQuest(80002)
         assert(GetObjectiveText() == 'Supplies gathered: 5/5\nDeliver to Quartermaster')
     "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_quest_detail_separates_narrative_from_progress_rows() {
+    let env = crate::common::panel_fixtures::setup_env();
+    env.exec("ToggleQuestLog(); QuestMapFrame_ShowQuestDetails(80000)")
+        .unwrap();
+    assert_quest_detail_narrative(
+        &env,
+        "Collect what remains and piece together what happened.",
+    );
+    env.state()
+        .borrow_mut()
+        .quest_log_entries
+        .objective_narratives
+        .insert(80000, "Follow the expedition's route.".into());
+    env.exec("QuestMapFrame_ReturnFromQuestDetails(); QuestMapFrame_ShowQuestDetails(80000)")
+        .unwrap();
+    assert_quest_detail_narrative(&env, "Follow the expedition's route.");
+}
+
+#[cfg(feature = "client-retail")]
+fn assert_quest_detail_narrative(env: &WowLuaEnv, narrative: &str) {
+    let (summary, first, second): (String, String, String) = env.eval(r#"
+        assert(QuestInfoObjectivesText:IsVisible() and QuestInfoObjective1:IsVisible() and QuestInfoObjective2:IsVisible())
+        return QuestInfoObjectivesText:GetText(), QuestInfoObjective1:GetText(), QuestInfoObjective2:GetText()
+    "#).unwrap();
+    assert_eq!(summary, narrative);
+    assert_eq!(first, "Ironforge Relics collected: 3/5");
+    assert_eq!(second, "Explore the Old Quarry");
 }
 
 #[test]

@@ -131,7 +131,7 @@ pub(crate) fn read_selected_objective_text(state: &LuaState) -> LuaResult<String
         .selected_quest_log_id
         .and_then(|id| i32::try_from(id).ok())
         .unwrap_or(0);
-    Ok(join_objective_text(&sim.quest_log_entries, quest_id))
+    Ok(objective_narrative(&sim.quest_log_entries, quest_id))
 }
 
 pub(crate) fn get_legacy_quest_text(state: &mut LuaState) -> LuaResult<u32> {
@@ -144,7 +144,7 @@ pub(crate) fn get_legacy_quest_text(state: &mut LuaState) -> LuaResult<u32> {
             .get(&quest_id)
             .cloned()
             .unwrap_or_else(|| find_catalog_description(quest_id).to_string());
-        (description, join_objective_text(log, quest_id))
+        (description, objective_narrative(log, quest_id))
     };
     let description = create_string(state, &description);
     state.push(description);
@@ -166,6 +166,17 @@ fn find_catalog_description(quest_id: i32) -> &'static str {
             _ => None,
         })
         .unwrap_or("")
+}
+
+fn objective_narrative(
+    log: &crate::lua_api::sim_substates::QuestLogState,
+    quest_id: i32,
+) -> String {
+    if let Some(text) = log.objective_narratives.get(&quest_id) {
+        return text.clone();
+    }
+    // Preserve the existing projection for other supplied and legacy objectives.
+    join_objective_text(log, quest_id)
 }
 
 fn join_objective_text(

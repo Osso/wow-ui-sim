@@ -65,10 +65,22 @@ fn test_get_quest_log_quest_text_returns_description() {
         desc.contains("Ironforge expedition"),
         "description should contain quest text, got: {desc}"
     );
-    assert!(
-        obj.contains("Ironforge Relics"),
-        "objectives should contain objective text, got: {obj}"
-    );
+    if cfg!(feature = "client-retail") {
+        assert_eq!(
+            obj,
+            "Collect what remains and piece together what happened."
+        );
+        assert_eq!(
+            env.eval::<String>("return C_QuestLog.GetQuestObjectives(80000)[1].text")
+                .unwrap(),
+            "Ironforge Relics collected: 3/5"
+        );
+    } else {
+        assert!(
+            obj.contains("Ironforge Relics"),
+            "objectives should contain objective text, got: {obj}"
+        );
+    }
 }
 
 #[test]

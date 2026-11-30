@@ -107,6 +107,7 @@ impl WowLuaEnv {
         sim.quest_log_entries.map_tasks = Some(scenario.map_tasks);
         sim.quest_log_entries.completed_quest_ids = scenario.completed;
         sim.quest_log_entries.quest_descriptions = scenario.descriptions;
+        sim.quest_log_entries.objective_narratives.clear();
         sim.quest_log_entries.objective_progress = scenario.objectives;
         sim.selected_quest_log_id = None;
         Ok(())
