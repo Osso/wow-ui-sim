@@ -173,6 +173,14 @@ fn register_access_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> Lua
         can_player_use_group_finder,
     )?;
     table_set_rust_fn_static(state, table_ref, "CanPlayerUseLFD", can_player_use_lfd)?;
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        // Retail/Forever LFGInfoDocumentation.lua:46–53.
+        table_set_rust_fn_static(state, table_ref, "CanPlayerUseLFR", can_player_use_lfr)?;
+    }
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         table_set_rust_fn_static(
             state,
@@ -188,6 +196,15 @@ fn register_access_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> Lua
         can_player_use_premade_group,
     )?;
     Ok(())
+}
+
+fn can_player_use_lfr(state: &mut LuaState) -> LuaResult<u32> {
+    // INFERRED: the simulator supplies eligibility and the client's failure text.
+    let (allowed, reason) = borrow_state(state)?.lfr_access.clone();
+    let reason = create_string(state, &reason);
+    state.push(Val::Bool(allowed));
+    state.push(reason);
+    Ok(2)
 }
 
 fn register_category_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {

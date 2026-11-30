@@ -1,8 +1,9 @@
 //! Retail/PTR shared character-service promotional-upgrade inputs.
 
 use crate::c_api::helpers::ensure_namespace;
+use crate::c_api::helpers::set_table_array;
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table, table_set};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -11,6 +12,8 @@ use rilua::{LuaResult, Val};
 #[derive(Debug, Default, Clone)]
 pub struct SharedCharacterServicesState {
     pub has_free_promotional_upgrade: bool,
+    /// Supplied upgrade inventory keyed by boost type (INFERRED from the original Glue consumer).
+    pub upgrade_distributions: std::collections::BTreeMap<i32, u32>,
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
@@ -19,6 +22,14 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
 
     let namespace = ensure_namespace(state, "C_SharedCharacterServices")?;
+    if ACTIVE == ClientProfile::Retail {
+        table_set_rust_fn_static(
+            state,
+            namespace,
+            "GetUpgradeDistributions",
+            get_upgrade_distributions,
+        )?;
+    }
     table_set_rust_fn_static(
         state,
         namespace,
@@ -37,6 +48,23 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "SetPromotionalPopupSeen",
         set_promotional_popup_seen,
     )
+}
+
+// INFERRED: CharacterServices.lua:923–936 enumerates keys as boost types;
+// Blizzard_ClassTrialSecure.lua:3–4 reads amount. No pinned declaration.
+fn get_upgrade_distributions(state: &mut LuaState) -> LuaResult<u32> {
+    let distributions = borrow_state(state)?
+        .shared_character_services
+        .upgrade_distributions
+        .clone();
+    let result = create_table(state);
+    for (boost_type, amount) in distributions {
+        let row = create_table(state);
+        table_set(state, row, "amount", Val::Num(f64::from(amount)));
+        set_table_array(state, result, i64::from(boost_type), row);
+    }
+    state.push(result);
+    Ok(1)
 }
 
 fn has_free_promotional_upgrade(state: &mut LuaState) -> LuaResult<u32> {

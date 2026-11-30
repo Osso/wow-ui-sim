@@ -3,7 +3,7 @@
 use rilua::LuaApiMut;
 
 const CLICK_BINDINGS_DEFAULTS_LUA: &str = r#"
-local publishLegacyNative = ...
+local publishLegacyNative, publishLegacyTutorial = ...
 C_ClickBindings = C_ClickBindings or __wow_namespace()
 
 if not publishLegacyNative then
@@ -41,7 +41,7 @@ if publishLegacyNative and rawget(C_ClickBindings, "GetStringFromModifiers") == 
     end
 end
 
-if rawget(C_ClickBindings, "GetTutorialShown") == nil then
+if publishLegacyTutorial and rawget(C_ClickBindings, "GetTutorialShown") == nil then
     function C_ClickBindings.GetTutorialShown()
         return true
     end
@@ -53,7 +53,7 @@ if publishLegacyNative and rawget(C_ClickBindings, "MakeModifiers") == nil then
     end
 end
 
-if rawget(C_ClickBindings, "SetTutorialShown") == nil then
+if publishLegacyTutorial and rawget(C_ClickBindings, "SetTutorialShown") == nil then
     function C_ClickBindings.SetTutorialShown(_shown)
     end
 end
@@ -79,7 +79,14 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     )?;
     lua.call_function(
         &bootstrap,
-        &[rilua::Val::Bool(!cfg!(feature = "retail-12-0-7"))],
+        &[
+            rilua::Val::Bool(!cfg!(feature = "retail-12-0-7")),
+            rilua::Val::Bool(!matches!(
+                crate::client_profile::ACTIVE,
+                crate::client_profile::ClientProfile::Retail
+                    | crate::client_profile::ClientProfile::WowForever
+            )),
+        ],
     )?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(MAKE_MODIFIERS_DEFAULT_LUA)?;

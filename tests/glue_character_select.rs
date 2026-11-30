@@ -26,6 +26,45 @@ fn ptr_character_select_registers_undelete_event_on_load() {
 }
 
 #[test]
+#[cfg(feature = "client-retail")]
+fn retail_shared_upgrade_inventory_drives_original_glue_selection() {
+    let ui = common::blizzard_addon_harness::blizzard_ui_dir();
+    let toc_path = wow_ui_sim::loader::find_toc_file(&ui.join("Blizzard_GlueXML")).unwrap();
+    let toc = wow_ui_sim::toc::TocFile::from_file(&toc_path).unwrap();
+    assert!(toc.allows_screen(ScreenKind::CharacterSelect));
+    assert!(toc.files.iter().any(|file| file.ends_with("Mainline/CharacterServices.lua")));
+    common::blizzard_addon_harness::with_blizzard_addon_glue_smoke_shape(
+        &["Blizzard_GlueXML"], &[], |env, loaded| {
+            assert!(loaded.iter().any(|name| name == "Blizzard_GlueXML"));
+            seed_upgrade_consumer_dependencies(env);
+            for (boost_type, amount) in [(5, 2), (8, 3)] {
+                env.state().borrow_mut().shared_character_services.upgrade_distributions =
+                    [(boost_type, amount)].into();
+                let actual: (i32, i32) = env.eval(&format!(
+                    "local types = GetAvailableBoostTypesForCharacterByGUID('fixture-character'); assert(#types == 1); return types[1], C_SharedCharacterServices.GetUpgradeDistributions()[{boost_type}].amount"
+                )).unwrap();
+                assert_eq!(actual, (boost_type, amount as i32));
+            }
+        },
+    );
+}
+
+#[cfg(feature = "client-retail")]
+fn seed_upgrade_consumer_dependencies(env: &WowLuaEnv) {
+    env.exec(r#"
+        assert(debug.getinfo(GetAvailableBoostTypesForCharacterByGUID, 'S').source:find('CharacterServices.lua', 1, true))
+        C_CharacterServices.GetCharacterServiceDisplayData = function()
+            return { level = 80, flowTitle = 'Fixture Upgrade', iconTextureKit = 'FixtureUpgrade' }
+        end
+        GetBasicCharacterInfo = function() return { experienceLevel = 60 } end
+        GetServiceCharacterInfo = function()
+            return { boostInProgress = false, isTrialBoost = false,
+                isRevokedCharacterUpgrade = false, vasServiceInProgress = false }
+        end
+    "#).unwrap();
+}
+
+#[test]
 #[cfg(all(feature = "client-retail", feature = "optional-tests"))]
 fn retail_character_services_consumer_uses_test_display_provider() {
     test_timeout! {

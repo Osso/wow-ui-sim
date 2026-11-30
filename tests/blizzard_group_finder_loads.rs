@@ -325,6 +325,25 @@ fn blizzard_group_finder_loads_via_full_game_ui_without_addon_specific_lua_error
 }
 
 prefork_full_ui_case! {
+fn retail_original_raid_finder_button_tracks_supplied_access(env: &WowLuaEnv) {
+    assert_eq!(find_toc_file(&group_finder_dir()).unwrap(), group_finder_mainline_toc());
+    let toc = TocFile::from_file(&group_finder_mainline_toc()).unwrap();
+    assert!(toc.allows_screen(ScreenKind::Game));
+    assert!(toc.files.iter().any(|file| file.ends_with("Mainline/PVEFrame.lua")));
+    assert!(env.eval::<bool>("return debug.getinfo(GroupFinderFrame_EvaluateButtonVisibility, 'S').source:find('PVEFrame.lua', 1, true) ~= nil").unwrap());
+    for (allowed, reason) in [(false, "Fixture raid finder locked"), (true, "")] {
+        env.state().borrow_mut().lfr_access = (allowed, reason.to_string());
+        let result: (bool, Option<String>) = env.eval(r#"
+            GroupFinderFrame_EvaluateButtonVisibility(GroupFinderFrame)
+            local button = PVEFrame:ScenariosEnabled() and GroupFinderFrame.groupButton3 or GroupFinderFrame.groupButton2
+            return button:IsEnabled(), button.tooltip
+        "#).unwrap();
+        assert_eq!(result, (allowed, (!allowed).then(|| reason.to_string())));
+    }
+}
+}
+
+prefork_full_ui_case! {
 fn blizzard_group_finder_publishes_group_finder_frame_lifecycle_helpers(env: &WowLuaEnv) {
 
     for helper in [

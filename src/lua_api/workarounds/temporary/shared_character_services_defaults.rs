@@ -1,8 +1,7 @@
 //! Temporary `C_SharedCharacterServices` defaults.
 //!
-//! Shared character-upgrade state is not modeled yet. Return an empty list for
-//! shared distributions and false for the verified no-promotion case until that
-//! backing state exists.
+//! Legacy shared-upgrade inventory compatibility. Retail uses the supplied Rust
+//! model in `c_api::c_shared_character_services`.
 
 const SHARED_CHARACTER_SERVICES_DEFAULTS_LUA: &str = r#"
 C_SharedCharacterServices = C_SharedCharacterServices or __wow_namespace()
@@ -15,11 +14,13 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        return Ok(());
+    }
     lua.exec(SHARED_CHARACTER_SERVICES_DEFAULTS_LUA)?;
     if matches!(
         crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
+        crate::client_profile::ClientProfile::Ptr
             | crate::client_profile::ClientProfile::WowForever
     ) {
         // The promotional-upgrade inventory is not modeled yet. R22 verifies
