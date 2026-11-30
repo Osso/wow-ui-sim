@@ -262,6 +262,45 @@ fn original_edit_mode_layout_menu_lists_two_keyboard_presets() {
     "#).unwrap();
 }
 
+#[test]
+fn calendar_invites_display_named_creator_and_supplied_peers() {
+    let env = full_panel_env();
+    env.exec(CALENDAR_INVITES).unwrap();
+}
+
+const CALENDAR_INVITES: &str = r#"
+    A_Admin.SetPlayerName('Audit Organizer')
+    A_Admin.SetCalendarInviteDirectory('[{"invite":{"inviteId":"a","name":"Audit Mage","guid":"Player-1-00000001","level":20},"rankOrder":0},{"invite":{"inviteId":"b","name":"Audit Warrior","guid":"Player-1-00000002","level":19},"rankOrder":0}]')
+    ToggleCalendar()
+    CalendarDayContextMenu_CreateEvent(CalendarDayButton18)
+    local list = CalendarCreateEventInviteList.ScrollBox
+    assert(not CalendarCreateEventFrameRetrievingFrame:IsShown())
+    assert(list:GetDataProvider():GetSize() == 1)
+    for index, name in ipairs({'Audit Mage', 'Audit Warrior'}) do
+        C_Calendar.EventInvite(name)
+        assert(not CalendarCreateEventFrameRetrievingFrame:IsShown())
+        assert(list:GetDataProvider():GetSize() == index + 1)
+        assert(C_Calendar.EventGetInvite(index + 1).name == name)
+    end
+"#;
+
+#[test]
+fn original_calendar_type_dropdown_lists_default_and_supplied_labels() {
+    let env = full_panel_env();
+    env.exec(r#"
+        ToggleCalendar()
+        CalendarDayContextMenu_CreateEvent(CalendarDayButton18)
+        local dropdown = CalendarCreateEventFrame.EventTypeDropdown
+        assert(dropdown:GetText() == CALENDAR_TYPE_OTHER)
+        dropdown:OpenMenu()
+        local labels = {}
+        for _, row in dropdown:GetMenuDescription():EnumerateElementDescriptions() do
+            labels[MenuUtil.GetElementText(row) or ''] = true
+        end
+        assert(labels[CALENDAR_TYPE_PVP] and labels[CALENDAR_TYPE_OTHER])
+    "#).unwrap();
+}
+
 const LEGACY_FILL: &str = r#"
     local faction = Constants.LegacyConsts.LEGACY_REWARD_TRACK_FACTION_ID
     for _, input in ipairs({{15, 12}, {25, 38}}) do

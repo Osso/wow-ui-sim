@@ -17,6 +17,22 @@ pub struct CalendarEventTypeDisplayInfo {
     pub event_type: i32,
 }
 
+/// INFERRED Forever defaults from the five original CalendarEventTypeNames.
+/// CalendarConstantsDocumentation.lua:128–140 declares the enum values.
+pub(crate) fn default_event_types() -> Vec<CalendarEventTypeDisplayInfo> {
+    if ACTIVE != ClientProfile::WowForever {
+        return Vec::new();
+    }
+    ["RAID", "DUNGEON", "PVP", "MEETING", "OTHER"]
+        .into_iter()
+        .enumerate()
+        .map(|(index, label)| CalendarEventTypeDisplayInfo {
+            display_string: format!("CALENDAR_TYPE_{label}"),
+            event_type: index as i32,
+        })
+        .collect()
+}
+
 pub(crate) fn register(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
