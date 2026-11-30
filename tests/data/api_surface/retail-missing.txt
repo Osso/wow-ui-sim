@@ -1591,7 +1591,6 @@ GetInspectArenaData # not-yet
 GetInspectHonorData # not-yet
 GetInspectTalent # not-yet
 GetJournalInfoForSpellConfirmation # not-yet
-GetLFDRoleRestrictions # not-yet: temporary Lua workaround
 GetLFGBootProposal # not-yet
 GetLFGCategoryForID # not-yet: temporary Lua workaround
 GetLFGCompletionReward # not-yet
