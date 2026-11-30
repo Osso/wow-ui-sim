@@ -48,6 +48,7 @@ pub struct PvpCatalog {
     pub rated_failure_reason: String,
     pub random_training_win_today: bool,
     pub match_completed: bool,
+    pub(super) rated_season: super::rated_season::RatedSeason,
 }
 
 pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
@@ -77,7 +78,16 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
-        let builder = super::rated_rewards::register_admin(builder)?;
+        let builder = if matches!(
+            crate::client_profile::ACTIVE,
+            crate::client_profile::ClientProfile::Retail
+                | crate::client_profile::ClientProfile::WowForever
+        ) {
+            let builder = super::rated_rewards::register_admin(builder)?;
+            super::rated_season::register_admin(builder)?
+        } else {
+            builder
+        };
         builder.set_function("SetHonorReward", set_honor_reward)
     } else {
         Ok(builder)
