@@ -147,12 +147,12 @@ fn forever_action_bar_toggles_drive_original_multibars() {
     env.exec(
         r#"
         SetActionBarToggles(true, false, true, false, false, false, false)
-        MultiActionBar_Update()
+        assert(tonumber(GetCVar('enableMultiActionBars')) == 5)
         assert(MultiBarBottomLeft:IsShown(), 'first enabled bar is hidden')
         assert(MultiBarRight:IsShown())
         assert(not MultiBarBottomRight:IsShown())
         SetActionBarToggles(false, true, false, true, false, false, false)
-        MultiActionBar_Update()
+        assert(tonumber(GetCVar('enableMultiActionBars')) == 10)
         assert(not MultiBarBottomLeft:IsShown())
         assert(not MultiBarRight:IsShown())
         assert(MultiBarBottomRight:IsShown())
