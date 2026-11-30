@@ -683,6 +683,15 @@ fn emit_styled_quest_blob(
             fill_alpha,
         );
     }
+    emit_styled_blob_border(batch, frame, style, vertices);
+}
+
+fn emit_styled_blob_border(
+    batch: &mut QuadBatch,
+    frame: &FrameQuadEmit<'_>,
+    style: &crate::lua_api::state::QuestBlobState,
+    vertices: &[(f32, f32)],
+) {
     let border_alpha = style.border_opacity() * frame.eff_alpha;
     let Some(path) = style.border_texture.as_deref() else {
         return;
@@ -740,20 +749,15 @@ fn emit_blob_border_edge(
     let offset = [-dy / length * thickness, dx / length * thickness];
     let shifted = |p: [f32; 2]| [p[0] + offset[0], p[1] + offset[1]];
     let color = [1.0, 1.0, 1.0, alpha];
-    batch.push_textured_triangle_path(
-        [a, b, shifted(b)],
-        [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0]],
-        path,
-        color,
-        BlendMode::Alpha,
-    );
-    batch.push_textured_triangle_path(
-        [a, shifted(b), shifted(a)],
-        [[0.0, 0.0], [1.0, 1.0], [0.0, 1.0]],
-        path,
-        color,
-        BlendMode::Alpha,
-    );
+    for (positions, uvs) in [
+        ([a, b, shifted(b)], [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0]]),
+        (
+            [a, shifted(b), shifted(a)],
+            [[0.0, 0.0], [1.0, 1.0], [0.0, 1.0]],
+        ),
+    ] {
+        batch.push_textured_triangle_path(positions, uvs, path, color, BlendMode::Alpha);
+    }
 }
 
 fn emit_blob_polygon(

@@ -404,8 +404,7 @@ fn retail_affix_tooltip_title_fits_its_measured_row() {
 #[cfg(feature = "client-retail")]
 fn assert_affix_title_geometry(env: &WowLuaEnv, title: &str) {
     use iced::{Point, Rectangle, Size};
-    use wow_ui_sim::iced_app::tooltip::{TooltipRender, build_tooltip_quads, collect_tooltip_data};
-    use wow_ui_sim::render::{GlyphAtlas, QuadBatch, WowFontSystem};
+    use wow_ui_sim::iced_app::tooltip::collect_tooltip_data;
     let state = env.state().borrow();
     let id = state.widgets.get_id_by_name("GameTooltip").unwrap();
     let frame = state.widgets.get(id).unwrap();
@@ -416,12 +415,30 @@ fn assert_affix_title_geometry(env: &WowLuaEnv, title: &str) {
         Point::ORIGIN,
         Size::new(frame.width * scale, frame.height * scale),
     );
+    let batch = render_affix_tooltip(&data, id, bounds, scale);
+    assert_title_glyph_extent(
+        &batch,
+        title,
+        bounds.height,
+        data[&id].lines[0].font_size * scale,
+    );
+}
+
+#[cfg(feature = "client-retail")]
+fn render_affix_tooltip(
+    data: &std::collections::HashMap<u64, wow_ui_sim::iced_app::tooltip::TooltipRenderData>,
+    id: u64,
+    bounds: iced::Rectangle,
+    scale: f32,
+) -> wow_ui_sim::render::QuadBatch {
+    use wow_ui_sim::iced_app::tooltip::{TooltipRender, build_tooltip_quads};
+    use wow_ui_sim::render::{GlyphAtlas, QuadBatch, WowFontSystem};
     let mut batch = QuadBatch::new();
     build_tooltip_quads(
         TooltipRender {
             batch: &mut batch,
             bounds,
-            tooltip_data: Some(&data),
+            tooltip_data: Some(data),
             id,
             eff_alpha: 1.0,
             eff_scale: scale,
@@ -429,12 +446,7 @@ fn assert_affix_title_geometry(env: &WowLuaEnv, title: &str) {
         },
         &mut Some((&mut WowFontSystem::new(), &mut GlyphAtlas::new())),
     );
-    assert_title_glyph_extent(
-        &batch,
-        title,
-        bounds.height,
-        data[&id].lines[0].font_size * scale,
-    );
+    batch
 }
 
 #[cfg(feature = "client-retail")]

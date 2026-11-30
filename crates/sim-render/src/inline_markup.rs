@@ -243,16 +243,7 @@ fn parse_texture_escape(body: &str) -> Option<InlineIcon> {
     if fields.len() < 2 {
         return None;
     }
-    // INFERRED (R88h109): ordinary texture paths are not subject to the
-    // historical 31-byte field limit; the pinned money strings exceed it.
-    let path = body.split_once(':')?.0.trim();
-    if path.is_empty() {
-        return None;
-    }
-    let source = match path.parse::<u32>() {
-        Ok(id) => InlineIconSource::FileId(id),
-        Err(_) => InlineIconSource::File(path.to_string()),
-    };
+    let source = texture_source(body)?;
     let number = |index: usize| {
         fields
             .get(index)
@@ -263,20 +254,7 @@ fn parse_texture_escape(body: &str) -> Option<InlineIcon> {
             .get(index)
             .and_then(|field| parse_integer_field(field))
     };
-    let tex_coords = match (integer(5), integer(6)) {
-        (Some(tex_width), Some(tex_height)) if tex_width > 0 && tex_height > 0 => {
-            match (integer(7), integer(8), integer(9), integer(10)) {
-                (Some(left), Some(right), Some(top), Some(bottom)) => Some((
-                    left as f32 / tex_width as f32,
-                    right as f32 / tex_width as f32,
-                    top as f32 / tex_height as f32,
-                    bottom as f32 / tex_height as f32,
-                )),
-                _ => None,
-            }
-        }
-        _ => None,
-    };
+    let tex_coords = texture_crop(integer);
     Some(InlineIcon {
         source,
         height: number(1),
@@ -286,6 +264,33 @@ fn parse_texture_escape(body: &str) -> Option<InlineIcon> {
         tex_coords,
         vertex_color: vertex_color(integer(11), integer(12), integer(13)),
     })
+}
+
+fn texture_source(body: &str) -> Option<InlineIconSource> {
+    // INFERRED (R88h109): ordinary texture paths are not subject to the
+    // historical 31-byte field limit; the pinned money strings exceed it.
+    let path = body.split_once(':')?.0.trim();
+    if path.is_empty() {
+        return None;
+    }
+    Some(match path.parse::<u32>() {
+        Ok(id) => InlineIconSource::FileId(id),
+        Err(_) => InlineIconSource::File(path.to_string()),
+    })
+}
+
+fn texture_crop(integer: impl Fn(usize) -> Option<i64>) -> Option<(f32, f32, f32, f32)> {
+    let width = integer(5)?;
+    let height = integer(6)?;
+    if width <= 0 || height <= 0 {
+        return None;
+    }
+    Some((
+        integer(7)? as f32 / width as f32,
+        integer(8)? as f32 / width as f32,
+        integer(9)? as f32 / height as f32,
+        integer(10)? as f32 / height as f32,
+    ))
 }
 
 fn parse_atlas_escape(body: &str) -> Option<InlineIcon> {

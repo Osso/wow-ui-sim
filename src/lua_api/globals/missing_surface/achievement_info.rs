@@ -426,7 +426,7 @@ fn retail_statistic_quantity(sim: &crate::lua_api::state::SimState, id: i32) -> 
         _ => return None,
     };
     Some(
-        sim.world
+        sim.player
             .equipped_items
             .values()
             .filter_map(|item| crate::items::get_item(item.item_id))

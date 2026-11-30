@@ -84,8 +84,7 @@ fn shipped_midnight_raid_finder_uses_level_90_entries() {
         &[],
         |env, _loaded| {
             env.state().borrow_mut().populate_shipped_scenario();
-            env.exec(
-                r#"
+            env.exec(r#"
                 A_Admin.SetPlayerLevel(89)
                 PVEFrame_ShowFrame('GroupFinderFrame', 'RaidFinderFrame')
                 RaidFinderFrame_UpdateAvailability()
@@ -99,9 +98,7 @@ fn shipped_midnight_raid_finder_uses_level_90_entries() {
                 assert(selection:GetText() == "The Unbinding of Kith'ix")
                 RaidFinderQueueFrame_SetRaid(3316)
                 assert(selection:GetText() == 'The Soulcoilers')
-            "#,
-            )
-            .unwrap();
+            "#).unwrap();
         },
     );
 }
@@ -109,9 +106,7 @@ fn shipped_midnight_raid_finder_uses_level_90_entries() {
 #[test]
 fn retail_raid_finder_body_follows_selected_wing() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
-        &["Blizzard_GroupFinder"],
-        &[],
-        |env, _| {
+        &["Blizzard_GroupFinder"], &[], |env, _| {
             env.state().borrow_mut().populate_shipped_scenario();
             env.exec(r#"
                 A_Admin.SetPlayerLevel(90)
@@ -148,24 +143,29 @@ fn retail_dungeon_finder_money_reward_preserves_fitting_denominations() {
                 (5300, 5300),
             ] {
                 env.state().borrow_mut().lfg_tooltip_reward_groups[0].money_amount = amount;
-                env.exec(&format!(
-                    r#"
-                    PVEFrame_ShowFrame('GroupFinderFrame', 'LFDParentFrame')
-                    LFDQueueFrame_SetType(2748)
-                    local body = LFDQueueFrameRandomScrollFrameChildFrame
-                    LFDQueueFrameRandom_UpdateFrame()
-                    local name = body.MoneyReward.Name
-                    assert(body.MoneyReward:IsVisible())
-                    assert(name:GetHeight() == 4)
-                    assert(name:GetText() == GetMoneyString({expected}), name:GetText())
-                    assert(not name:IsTruncated())
-                "#
-                ))
-                .unwrap();
+                assert_money_reward_text(env, expected);
                 assert_money_reward_geometry(env, &mut fonts.borrow_mut(), expected);
             }
         },
     );
+}
+
+#[cfg(feature = "gui")]
+fn assert_money_reward_text(env: &wow_ui_sim::lua_api::WowLuaEnv, expected: i32) {
+    env.exec(&format!(
+        r#"
+        PVEFrame_ShowFrame('GroupFinderFrame', 'LFDParentFrame')
+        LFDQueueFrame_SetType(2748)
+        local body = LFDQueueFrameRandomScrollFrameChildFrame
+        LFDQueueFrameRandom_UpdateFrame()
+        local name = body.MoneyReward.Name
+        assert(body.MoneyReward:IsVisible())
+        assert(name:GetHeight() == 4)
+        assert(name:GetText() == GetMoneyString({expected}), name:GetText())
+        assert(not name:IsTruncated())
+    "#
+    ))
+    .unwrap();
 }
 
 #[cfg(feature = "gui")]
@@ -175,7 +175,7 @@ fn assert_money_reward_geometry(
     amount: i32,
 ) {
     use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
-    use wow_ui_sim::render::{GlyphAtlas, shader::GLYPH_ATLAS_TEX_INDEX};
+    use wow_ui_sim::render::GlyphAtlas;
     let mut atlas = GlyphAtlas::new();
     let buckets = {
         let mut sim = env.state().borrow_mut();
@@ -193,6 +193,13 @@ fn assert_money_reward_geometry(
         .root_name(Some("LFDQueueFrameRandomScrollFrameChildFrameMoneyReward"))
         .text_ctx(Some((fonts, &mut atlas))),
     );
+    assert_money_reward_glyph_height(&batch);
+    assert_money_coin_requests(&batch, amount);
+}
+
+#[cfg(feature = "gui")]
+fn assert_money_reward_glyph_height(batch: &wow_ui_sim::render::QuadBatch) {
+    use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
     let extent = batch
         .vertices
         .iter()
@@ -205,7 +212,6 @@ fn assert_money_reward_geometry(
         extent.1 - extent.0 > 4.0,
         "money glyphs clipped to the XML height: {extent:?}"
     );
-    assert_money_coin_requests(&batch, amount);
 }
 
 #[cfg(feature = "gui")]

@@ -10,30 +10,17 @@ fn supplied_empty_map_tasks_replace_prior_catalog_and_invalid_inputs_are_inert()
     use wow_ui_sim::lua_api::state::{QuestLogEntry, QuestScenario};
     let env = WowLuaEnv::new().unwrap();
     let row = QuestLogEntry::new_supplied(991001, "Supplied quest".into(), false);
-    let invalid = QuestScenario {
-        entries: vec![row.clone(), row.clone()],
-        ..Default::default()
-    };
+    let invalid = QuestScenario { entries: vec![row.clone(), row.clone()], ..Default::default() };
     assert!(env.supply_quest_scenario(invalid).is_err());
-    env.exec("assert(not C_QuestLog.IsOnQuest(991001))")
-        .unwrap();
+    env.exec("assert(not C_QuestLog.IsOnQuest(991001))").unwrap();
     env.supply_quest_scenario(QuestScenario {
         entries: vec![row],
         ..Default::default()
-    })
-    .unwrap();
-    let map = if cfg!(feature = "client-wowforever") {
-        1436
-    } else {
-        2248
-    };
-    let query =
-        format!("assert(#C_TaskQuest.GetQuestsOnMap({map}) == 0 and C_QuestLog.IsOnQuest(991001))");
+    }).unwrap();
+    let map = if cfg!(feature = "client-wowforever") { 1436 } else { 2248 };
+    let query = format!("assert(#C_TaskQuest.GetQuestsOnMap({map}) == 0 and C_QuestLog.IsOnQuest(991001))");
     env.exec(&query).unwrap();
-    let invalid = QuestScenario {
-        accepted_quest_ids: vec![991002],
-        ..Default::default()
-    };
+    let invalid = QuestScenario { accepted_quest_ids: vec![991002], ..Default::default() };
     assert!(env.supply_quest_scenario(invalid).is_err());
     env.exec("assert(C_QuestLog.IsOnQuest(991001))").unwrap();
 }
@@ -221,7 +208,10 @@ fn ql1_bootstrap_preserves_nonzero_catalog_cardinality_and_static_objective_text
         "TEST_OBJECTIVE_NARRATIVE='Ironforge Relics collected: 3/5\\nExplore the Old Quarry'"
     })
     .unwrap();
-    env.exec(r#"
+    env.exec(QUEST_CATALOG_CASE).unwrap();
+}
+
+const QUEST_CATALOG_CASE: &str = r#"
         assert(C_QuestLog.GetNumQuestObjectives(80000) == 2)
         local map = C_QuestLog.GetQuestsOnMap(TEST_QUEST_MAP)
         assert(#map == 2 and map[1].questID == 80000 and map[1].numObjectives == 2)
@@ -248,8 +238,7 @@ fn ql1_bootstrap_preserves_nonzero_catalog_cardinality_and_static_objective_text
         assert(rows[2].text == 'Explore the Old Quarry')
         C_QuestLog.SetSelectedQuest(80002)
         assert(GetObjectiveText() == 'Supplies gathered: 5/5\nDeliver to Quartermaster')
-    "#).unwrap();
-}
+    "#;
 
 #[cfg(feature = "client-retail")]
 #[test]
