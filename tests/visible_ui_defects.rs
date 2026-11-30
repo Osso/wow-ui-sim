@@ -571,8 +571,23 @@ fn dungeon_finder_selects_level_appropriate_random_dungeon_names() {
 #[test]
 fn contribution_active_record_requires_supplied_appearance() {
     let env = retail_visible_ui_env(true);
-    env.exec(
-        r#"
+    env.exec(CONTRIBUTION_APPEARANCE_ROWS).unwrap();
+    assert!(
+        env.exec("A_Admin.SetContributionCollectors(contributionProbe)")
+            .is_err()
+    );
+    env.exec(r#"
+        A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.ContributionCollector)
+        assert(ContributionCollectionFrame:IsVisible())
+        for id, name in pairs({[501]='First',[502]='Second'}) do
+            local entry=ContributionCollectionFrame:FindContribution(id)
+            assert(entry:IsVisible() and entry.State.Text:GetText()==name)
+        end
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const CONTRIBUTION_APPEARANCE_ROWS: &str = r#"
         local function row(id, name, color)
             return {contributionID=id, name=name, state=1, amount=0.5, startTime=100,
                 description=name, result=Enum.ContributionResult.Success, orderIndex=id,
@@ -585,19 +600,31 @@ fn contribution_active_record_requires_supplied_appearance() {
                 row(501,'First',{r=1,g=0,b=0}), row(502,'Second',{r=0,g=1,b=0})}}}
         A_Admin.SetContributionCollectors(contributionProbe)
         contributionProbe[1].contributions[2].appearance=nil
-    "#,
-    )
-    .unwrap();
-    assert!(
-        env.exec("A_Admin.SetContributionCollectors(contributionProbe)")
-            .is_err()
-    );
+    "#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn guild_control_discord_labels_fit_original_link_controls() {
+    let env = retail_visible_ui_env(true);
     env.exec(r#"
-        A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.ContributionCollector)
-        assert(ContributionCollectionFrame:IsVisible())
-        for id, name in pairs({[501]='First',[502]='Second'}) do
-            local entry=ContributionCollectionFrame:FindContribution(id)
-            assert(entry:IsVisible() and entry.State.Text:GetText()==name)
+        A_Admin.SetGuildInfo('Audit Guild','Champion',42)
+        A_Admin.SetGuildRanks({{name='Leader',flags=65535},{name='Officer',flags=7},{name='Member',flags=1}})
+        A_Admin.SetDiscordServers({{name='North',channels={{name='general'}}},
+            {name='South',channels={{name='raids'}}}})
+        SetCVar('discordClientEnabled','1')
+        GuildControlUI_Show()
+        assert(DiscordUnlinkFrame:IsVisible())
+        local b=DiscordUnlinkFrame.button
+        assert(b:GetText()=='Setup OAuth' and b.Text:GetStringWidth() <= b:GetWidth())
+        assert(DiscordUnlinkFrame.unlinkedTitle:GetText():find('authenticate',1,true))
+        b:Click()
+        for i, names in ipairs({{'North','general'},{'South','raids'}}) do
+            C_Discord.GuildLink(i,1)
+            A_Admin.FireEvent('DISCORD_LINK_UPDATE')
+            assert(DiscordLinkFrame:IsVisible())
+            assert(DiscordLinkFrame.linkedTitle:GetText()=='Discord Linked')
+            assert(DiscordLinkFrame.linkedServer:GetText()=='Server: '..names[1])
+            assert(DiscordLinkFrame.linkedChannel:GetText()=='Channel: '..names[2])
         end
     "#).unwrap();
 }
