@@ -1170,7 +1170,6 @@ C_Sound.GetSoundScaledVolume # not-yet: temporary Lua workaround
 C_Sound.IsPlaying # not-yet: temporary Lua workaround
 C_Sound.PlayItemSound # not-yet: temporary Lua workaround
 C_Sound.PlayVocalErrorSound # not-yet: temporary Lua workaround
-C_SpecializationInfo.CanPlayerUsePVPTalentUI # not-yet
 C_SpecializationInfo.MatchesCurrentSpecSet # not-yet
 C_SpecializationInfo.SetPetSpecialization # not-yet
 C_SpectatingUI.GetSpectateTargetInfo # not-yet
