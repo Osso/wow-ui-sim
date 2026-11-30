@@ -39,8 +39,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         spell,
         "TargetSpellReplacesBonusTree",
         replaces_bonus_tree,
-        #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
-        checks_item_condition,
     )
 }
 
@@ -62,6 +60,8 @@ fn set_pending_target_spell(state: &mut LuaState) -> LuaResult<u32> {
         is_enchanting,
         jumps_upgrade_track,
         replaces_bonus_tree,
+        #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+        checks_item_condition,
     };
     Ok(0)
 }
