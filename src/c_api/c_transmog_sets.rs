@@ -153,17 +153,13 @@ fn register_relation_queries(state: &mut LuaState, namespace: GcRef<Table>) -> L
 fn register_all_set_appearances(state: &mut LuaState) -> LuaResult<()> {
     let transmog = ensure_namespace(state, "C_Transmog")?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    table_set_rust_fn_static(
-        state,
-        transmog,
-        "GetSlotForInventoryType",
-        slot_for_inventory_type,
-    )?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    {
+        table_set_rust_fn_static(
+            state,
+            transmog,
+            "GetSlotForInventoryType",
+            slot_for_inventory_type,
+        )?;
         table_set_rust_fn_static(state, transmog, "GetItemIDForSource", item_id_for_source)?;
     }
     table_set_rust_fn_static(
@@ -177,6 +173,8 @@ fn register_all_set_appearances(state: &mut LuaState) -> LuaResult<()> {
 
 // INFERRED R88h117: TransmogDocumentation.lua:56–67 (Retail and Forever).
 // The source record's item hyperlink supplies identity; no catalog match yields nil.
+// The source-record module is not compiled for Wrath.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn item_id_for_source(state: &mut LuaState) -> LuaResult<u32> {
     let source = super::c_transmog_collection::appearance_sources::read_source_id(state)?;
     let item = {
