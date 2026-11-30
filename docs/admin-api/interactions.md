@@ -80,3 +80,7 @@ Supplies Retail Runeforge currency IDs, modifier item IDs, and item classificati
 ### A_Admin.SetValidInspectTalentData(unit, specID)
 
 Supplies a host-observed valid Retail inspect specialization reply for the unit identity. Pass nil to clear it. `HasValidInspectData` reflects the cached reply; a new inspect request clears the cache. This is INFERRED, not native validity policy or a complete remote talent-tree model (R88h129).
+
+### A_Admin.SetSoulbindView(json)
+
+Supplies the Retail read-only Soulbind viewer snapshot (R88h129): `activeId`, `trees` keyed by soulbind ID with `editable` and authored `nodes`, `specAssignments` keyed by soulbind ID with spec ID arrays, `canModify`, `activatableIds`, `pendingSoulbindIds`, and `conduitCollectionCount`. Node records use `ID`, `row`, `column`, `spellID`, `icon`, `state`, `conduitID`, `conduitRank`, and `parentNodeIDs`. This is INFERRED view state; no activation, conduit collection contents, editing or model-scene content is implied.

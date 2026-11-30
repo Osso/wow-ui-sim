@@ -1077,6 +1077,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             pending_obliterate_item: None,
             runeforge_availability: Default::default(),
+            soulbind_view: Default::default(),
             chromie_campaigns: Vec::new(),
             contribution_collectors: Default::default(),
             vignettes: crate::c_api::vignette_info::VignetteState::default(),

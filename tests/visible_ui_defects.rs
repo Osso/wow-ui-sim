@@ -775,3 +775,25 @@ fn inspect_talents_button_follows_supplied_valid_reply() {
         assert(not b:IsEnabled())
     "#).unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+const SOULBIND_VIEW: &str = r#"
+    A_Admin.SetCovenantRenown(1,3,{{level=1,locked=false,isMilestone=false,isCapstone=false}},false,false)
+    A_Admin.SetSoulbindView([[{"activeId":1,"trees":{"1":{"editable":false,"nodes":[
+        {"ID":501,"row":0,"column":0,"spellID":35395,"icon":135891,"state":0,"conduitID":0,"conduitRank":0,"parentNodeIDs":[]},
+        {"ID":502,"row":0,"column":2,"spellID":20271,"icon":135959,"state":0,"conduitID":0,"conduitRank":0,"parentNodeIDs":[]}
+    ]}}}]])
+    A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.Soulbind)
+    assert(SoulbindViewer:IsVisible())
+    local a=SoulbindViewer.Tree.nodeFrames[501]
+    local b=SoulbindViewer.Tree.nodeFrames[502]
+    assert(a:IsVisible() and b:IsVisible() and a:GetLeft()<b:GetLeft())
+    assert(a.Icon:GetTexture()~=b.Icon:GetTexture())
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn soulbind_viewer_constructs_supplied_tree_nodes() {
+    let env = retail_visible_ui_env(true);
+    env.exec(SOULBIND_VIEW).unwrap();
+}
