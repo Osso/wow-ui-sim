@@ -61,9 +61,9 @@ fn open_premade_category(env: &WowLuaEnv, category: i32) {
 #[test]
 fn original_premade_search_restricts_results_to_selected_category() {
     let env = game_env();
-    let not_recommended: u32 = env.eval("return Enum.LFGListFilter.NotRecommended").unwrap();
+    let not_recommended: i32 = env.eval("return Enum.LFGListFilter.NotRecommended").unwrap();
     env.state().borrow_mut().lfg_activities.iter_mut()
-        .find(|activity| activity.activity_id == 1190).unwrap().filters = not_recommended;
+        .find(|activity| activity.activity_id == 1190).unwrap().filters = not_recommended as u32;
     env.exec("A_Admin.AddPremadeListing('Not recommended', '', 1190, 2, 5)").unwrap();
     for (category, first_id, second_id) in [(2, 1, 2), (3, 3, 4)] {
         open_premade_category(&env, category);
