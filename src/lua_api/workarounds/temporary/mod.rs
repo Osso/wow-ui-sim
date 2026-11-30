@@ -156,6 +156,8 @@ pub(crate) mod kiosk_namespace_defaults;
 pub(crate) mod legacy_action_bar_globals;
 pub(crate) mod legacy_container_globals;
 pub(crate) mod legacy_spell_globals;
+#[cfg(not(feature = "client-retail"))]
+pub(crate) mod legacy_store_ui;
 pub(crate) mod legacy_talent_skill_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod level_link_spell_lock_state;
@@ -181,7 +183,6 @@ pub(crate) mod map_runtime_state;
 pub(crate) mod merchant_filter_state;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod merchant_raid_defaults;
-pub(crate) mod minimap_tracking_defaults;
 pub(crate) mod misc_global_frame_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod modified_click_defaults;
@@ -284,7 +285,6 @@ pub(crate) mod startup_windows;
 pub(crate) mod static_popup_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod store_glue_state;
-pub(crate) mod store_public_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod super_track_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
@@ -314,7 +314,6 @@ pub(crate) mod uiparent_onupdate_worklists;
 pub(crate) mod unit_auras_state;
 pub(crate) mod unit_position_frame_mixin;
 pub(crate) mod unit_stagger_defaults;
-pub(crate) mod unit_threat_defaults;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod video_options_state;
 pub(crate) mod vignette_pin_template;

@@ -136,6 +136,32 @@ fn target_threat_indicator_uses_supplied_specialization_system_and_spec() {
     });
 }
 
+const THREAT_COLOR_OBSERVATIONS: &str = r#"
+    SetCVar("threatWarning", "3")
+    SetCVar("threatShowNumeric", "1")
+    A_Admin.SetUnitEffectivelyTankAura("player", true)
+    A_Admin.SetUnitThreatSituation("player", "target", 0, 50, 50, 500, false, 50)
+    A_Admin.SetThreatStatusColor(2, 0.21, 0.42, 0.63)
+    UnitFrame_UpdateThreatIndicator(TargetFrame.threatIndicator, TargetFrame.threatNumericIndicator)
+    local r1, g1, b1 = TargetFrame.threatNumericIndicator.bg:GetVertexColor()
+    A_Admin.SetUnitThreatSituation("player", "target", 3, 100, 100, 1200, true, 100)
+    A_Admin.SetThreatStatusColor(3, 0.84, 0.32, 0.16)
+    UnitFrame_UpdateThreatIndicator(TargetFrame.threatIndicator, TargetFrame.threatNumericIndicator)
+    local r2, g2, b2 = TargetFrame.threatNumericIndicator.bg:GetVertexColor()
+    local function equal(a, b) return math.abs(a-b) < 0.001 end
+    assert(equal(r1, 0.21) and equal(g1, 0.42) and equal(b1, 0.63))
+    assert(equal(r2, 0.84) and equal(g2, 0.32) and equal(b2, 0.16))
+"#;
+
+#[test]
+fn original_target_threat_indicator_uses_supplied_palette() {
+    harness::with_blizzard_addon_startup_shape(&["Blizzard_UnitFrame"], &[], |env, loaded| {
+        assert!(loaded.iter().any(|name| name == "Blizzard_UnitFrame"));
+        env.exec(THREAT_COLOR_OBSERVATIONS)
+            .expect("original target threat color projection");
+    });
+}
+
 #[test]
 fn compact_aggro_highlight_tracks_two_supplied_states() {
     harness::with_blizzard_addon_startup_shape(

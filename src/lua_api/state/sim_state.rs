@@ -486,6 +486,8 @@ pub struct SimState {
     /// INFERRED (R88ec, native evidence pending): host-supplied hybrid minimap choice.
     pub should_use_hybrid_minimap: Option<bool>,
     pub minimap_tracking_mask: Option<u32>,
+    /// INFERRED host observation in world yards, independent of tracking settings.
+    pub minimap_view_radius: f64,
     pub battleground_enlistment: crate::c_api::c_pvp::BattlegroundEnlistmentInputs,
     pub pvp_reward_caches: crate::c_api::c_pvp::reward_cache::PvpRewardCaches,
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
@@ -807,9 +809,9 @@ pub struct SimState {
     pub current_target: Option<TargetInfo>,
     /// Supplied target GUIDs for target, focus, and party unit tokens.
     pub unit_target_guids: HashMap<String, String>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub unit_threats:
         HashMap<(String, String), crate::lua_api::globals::real::unit_threat::ThreatEntry>,
+    pub(crate) threat_palette: crate::lua_api::globals::real::unit_threat::ThreatStatusPalette,
     /// INFERRED (R88dz (native evidence pending)): host-supplied effective tank aura state.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub unit_effectively_tank_auras: HashMap<String, bool>,
@@ -1052,6 +1054,8 @@ pub struct SimState {
     pub net_stats: NetStats,
     pub game_clock: GameClock,
     pub store_frame_shown: bool,
+    /// The last public store visibility notification, not the actual window state.
+    pub store_visibility: crate::c_api::store_public_eligibility::StoreVisibilityObservation,
     /// Host observations; absence is not evidence of an ineligible group.
     pub store_public_eligibility:
         crate::c_api::store_public_eligibility::GroupEligibilityObservations,

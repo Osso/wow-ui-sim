@@ -4,7 +4,7 @@ Retail `Blizzard_APIDocumentationGenerated/MinimapDocumentation.lua:136-148` dec
 
 ## Best-guess basis (best-guess, native UNKNOWN)
 
-The simulator has no minimap tracking model and reports zero tracking types. Until that model exists, Retail treats every numeric filter as shown, so `IsFilteredOut` returns false. Non-numeric arguments are rejected. Native per-filter defaults are unknown.
+Retail and Forever use the static tracking catalog and per-environment mask in `c_api::c_minimap_tracking`; legacy profiles have no supplied tracking catalog. The mask and filter queries are independent of the view radius.
 
 ## Forever static filters
 
@@ -14,10 +14,14 @@ Forever 1.60.1.70707 WM77b establishes the CVar default as 2162728. `SetTracking
 
 Dynamic tracking spell effects, persistence triggers and notification timing remain unknown; initialization from the CVar does not establish persistence after a change.
 
+## Supplied view radius (INFERRED)
+
+`MinimapDocumentation.lua:127` in both the Retail and Forever pins declares `GetViewRadius`. Both `Blizzard_HybridMinimap.toc:5` select the XML, which includes `Blizzard_HybridMinimap.lua` at line 3. The original `HybridMinimapMixin:UpdateZoom` at lines 99–105 treats the value as a radius in world yards. A positive finite host observation sets this input without changing tracking bits or the map's art data. The simulator preserves its existing 200-yard initial scenario; native zoom/radius mapping and native default remain unknown.
+
 ## Tests
 
 `blizzard_world_map_loads::world_map_tracking_filters_default_to_visible` builds the original Blizzard filter table, reads two filters through `Get`, and checks invalid input.
 
 ## Known gaps
 
-Retail minimap tracking state and mutation through `MinimapUtil.SetTrackingFilterByFilterID` remain unmodeled. The initialized-default query is specified in [world-map API inputs](world-map-api-inputs.md).
+Dynamic tracking spell entries and native persistence/notification timing are not established. The initialized-default query is specified in [world-map API inputs](world-map-api-inputs.md).

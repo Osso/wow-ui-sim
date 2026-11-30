@@ -909,7 +909,6 @@ C_Minimap.CanTrackBattlePets # not-yet
 C_Minimap.ClearMinimapInsetInfo # not-yet
 C_Minimap.GetPOITextureCoords # not-yet
 C_Minimap.GetUiMapID # not-yet
-C_Minimap.GetViewRadius # not-yet: temporary Lua workaround
 C_Minimap.IsTrackingAccountCompletedQuests # not-yet
 C_Minimap.IsTrackingHiddenQuests # not-yet
 C_Minimap.SetDrawGroundTextures # not-yet
@@ -1243,7 +1242,6 @@ C_SplashScreen.SendSplashScreenCloseTelem # not-yet
 C_StableInfo.GetStablePetFoodTypes # not-yet
 C_StableInfo.PickupStablePet # not-yet
 C_StableInfo.SetPetSlot # not-yet
-C_StorePublic.EventStoreUISetShown # not-yet: temporary Lua workaround
 C_StoreSecure.AckFailure # not-yet
 C_StoreSecure.ClearPreGeneratedExternalTransactionID # not-yet
 C_StoreSecure.GetBnetTransferInfo # not-yet
@@ -1771,7 +1769,6 @@ GetTalentLink # not-yet
 GetTalentTierInfo # not-yet
 GetTargetTradeCurrency # not-yet
 GetTaskPOIs # not-yet
-GetThreatStatusColor # not-yet: temporary Lua workaround
 GetTrainerGreetingText # not-yet
 GetTrainerServiceItemLink # not-yet
 GetTreasurePickerItemInfo # not-yet

@@ -439,6 +439,8 @@ macro_rules! build_empty_sim_state {
             outdoor_pvp_world_state: Default::default(),
             should_use_hybrid_minimap: None,
             minimap_tracking_mask: None,
+            // Preserve the prior simulator scenario radius; native zoom defaults are unknown.
+            minimap_view_radius: 200.0,
             battleground_enlistment: Default::default(),
             pvp_reward_caches: Default::default(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
@@ -685,8 +687,8 @@ macro_rules! build_empty_sim_state {
             wrath_unit_tap_states: HashMap::new(),
             current_target: $runtime.current_target,
             unit_target_guids: HashMap::new(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             unit_threats: HashMap::new(),
+            threat_palette: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             unit_effectively_tank_auras: HashMap::new(),
             #[cfg(feature = "charged-power-points")]
@@ -873,6 +875,7 @@ macro_rules! build_empty_sim_state {
             net_stats: NetStats::default(),
             game_clock: GameClock::default(),
             store_frame_shown: false,
+            store_visibility: Default::default(),
             timerunning_season_id: None,
             active_timerunning_season_id: 0,
             timerunning_season_seconds_remaining: 0,

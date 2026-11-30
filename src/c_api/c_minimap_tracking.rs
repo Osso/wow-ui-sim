@@ -8,13 +8,14 @@ use crate::lua_api::methods::{
     val_to_string,
 };
 use crate::lua_api::script_helpers::fire_named_event_state;
-use crate::lua_api::workarounds::RETAIL_TRACKING_DEFAULT_MASK;
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
 const FOREVER_FILTER_MASK: i32 = 0x1ff_ffff;
 const RETAIL_FILTER_MASK: i32 = 0x7f_ffff;
+/// Retail build 70688 initialized tracking-default mask.
+const RETAIL_TRACKING_DEFAULT_MASK: u32 = 0x2f5aef;
 const FOREVER_DEFAULT_MASK: u32 = 2_162_728;
 
 struct TrackingRow {
@@ -202,31 +203,33 @@ const ROWS: &[TrackingRow] = &[
     },
 ];
 
+fn has_static_rows() -> bool {
+    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+}
+
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
-        return Ok(());
-    }
     let namespace = ensure_namespace(state, "C_Minimap")?;
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "ShouldUseHybridMinimap",
-        should_use_hybrid_minimap,
-    )?;
-    // Forever MinimapDocumentation.lua:28, 61, 88, 103, 136, 234.
-    table_set_rust_fn_static(state, namespace, "GetDefaultTrackingValue", query_default)?;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+    if has_static_rows() {
+        table_set_rust_fn_static(
+            state,
+            namespace,
+            "ShouldUseHybridMinimap",
+            should_use_hybrid_minimap,
+        )?;
+        // Forever MinimapDocumentation.lua:28, 61, 88, 103, 136, 234.
+        table_set_rust_fn_static(state, namespace, "GetDefaultTrackingValue", query_default)?;
         table_set_rust_fn_static(state, namespace, "IsFilteredOut", is_filtered_out)?;
-        table_set_rust_fn_static(state, namespace, "GetNumTrackingTypes", |state| {
-            let count = eligible_rows(state)?.count();
-            state.push(Val::Num(count as f64));
-            Ok(1)
-        })?;
-        table_set_rust_fn_static(state, namespace, "GetTrackingFilter", get_tracking_filter)?;
-        table_set_rust_fn_static(state, namespace, "GetTrackingInfo", get_tracking_info)?;
-        table_set_rust_fn_static(state, namespace, "SetTracking", set_tracking)?;
-        table_set_rust_fn_static(state, namespace, "ClearAllTracking", clear_tracking)?;
     }
+    table_set_rust_fn_static(state, namespace, "GetViewRadius", get_view_radius)?;
+    table_set_rust_fn_static(state, namespace, "GetNumTrackingTypes", |state| {
+        let count = eligible_rows(state)?.count();
+        state.push(Val::Num(count as f64));
+        Ok(1)
+    })?;
+    table_set_rust_fn_static(state, namespace, "GetTrackingFilter", get_tracking_filter)?;
+    table_set_rust_fn_static(state, namespace, "GetTrackingInfo", get_tracking_info)?;
+    table_set_rust_fn_static(state, namespace, "SetTracking", set_tracking)?;
+    table_set_rust_fn_static(state, namespace, "ClearAllTracking", clear_tracking)?;
     Ok(())
 }
 
@@ -234,10 +237,28 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         builder
             .set_function("SetMinimapTrackingMask", set_tracking_mask)?
-            .set_function("SetShouldUseHybridMinimap", set_should_use_hybrid_minimap)
+            .set_function("SetShouldUseHybridMinimap", set_should_use_hybrid_minimap)?
+            .set_function("SetMinimapViewRadius", set_view_radius)
     } else {
         Ok(builder)
     }
+}
+
+fn get_view_radius(state: &mut LuaState) -> LuaResult<u32> {
+    let radius = borrow_state(state)?.minimap_view_radius;
+    state.push(Val::Num(radius));
+    Ok(1)
+}
+
+fn set_view_radius(state: &mut LuaState) -> LuaResult<u32> {
+    let radius = f64::from_stack(state, 1)?;
+    if !radius.is_finite() || radius <= 0.0 {
+        return Err(runtime_error(
+            "minimap view radius must be positive and finite",
+        ));
+    }
+    borrow_state_mut(state)?.minimap_view_radius = radius;
+    Ok(0)
 }
 
 fn should_use_hybrid_minimap(state: &mut LuaState) -> LuaResult<u32> {
@@ -261,10 +282,11 @@ fn set_tracking_mask(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn tracking_filter_mask() -> i32 {
-    if ACTIVE == ClientProfile::WowForever {
-        FOREVER_FILTER_MASK
-    } else {
-        RETAIL_FILTER_MASK
+    match ACTIVE {
+        ClientProfile::WowForever => FOREVER_FILTER_MASK,
+        ClientProfile::Retail => RETAIL_FILTER_MASK,
+        // No legacy tracking rows are supplied in this simulator scenario.
+        _ => 0,
     }
 }
 
@@ -361,6 +383,12 @@ fn get_tracking_filter(state: &mut LuaState) -> LuaResult<u32> {
     let row = tracking_row(state)?;
     let table = if let Some(row) = row {
         create_table_with_fields(state, &[("filterID", Val::Num(f64::from(row.filter)))])
+    } else if !has_static_rows() {
+        // Preserve the existing legacy empty-catalog return shape.
+        create_table_with_fields(
+            state,
+            &[("filterID", Val::Num(0.0)), ("spellID", Val::Num(0.0))],
+        )
     } else {
         create_table_with_fields(state, &[])
     };
@@ -426,4 +454,63 @@ fn clear_tracking(state: &mut LuaState) -> LuaResult<u32> {
         fire_named_event_state(state, "MINIMAP_UPDATE_TRACKING", &[]);
     }
     Ok(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::lua_api::WowLuaEnv;
+
+    #[test]
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    fn installs_minimap_tracking_defaults() {
+        let env = WowLuaEnv::new().expect("lua env should initialize");
+
+        let result: String = env
+            .eval(
+                r#"
+                local filter = C_Minimap.GetTrackingFilter()
+                if C_Minimap.GetNumTrackingTypes() ~= 0 then return "tracking-count" end
+                if C_Minimap.GetTrackingInfo(1) ~= nil then return "tracking-info" end
+                if filter.filterID ~= 0 or filter.spellID ~= 0 then return "filter" end
+                if C_Minimap.SetTracking(1, true) ~= nil then return "set" end
+                if C_Minimap.ClearAllTracking() ~= nil then return "clear" end
+                if C_Minimap.GetViewRadius() ~= 200 then return "radius" end
+                return "ok"
+                "#,
+            )
+            .expect("minimap tracking defaults should be callable");
+
+        assert_eq!(result, "ok");
+    }
+
+    #[test]
+    fn preserves_existing_minimap_tracking_provider() {
+        let env = WowLuaEnv::new().expect("lua env should initialize");
+        env.exec(
+            r#"
+            C_Minimap = C_Minimap or __wow_namespace()
+
+            function C_Minimap.GetNumTrackingTypes()
+                return 2
+            end
+            function C_Minimap.GetViewRadius()
+                return 333
+            end
+            "#,
+        )
+        .expect("fixture should install existing C_Minimap providers");
+
+        env.apply_post_load_workarounds();
+
+        let result: (i32, i32) = env
+            .eval(
+                r#"
+                return C_Minimap.GetNumTrackingTypes(),
+                    C_Minimap.GetViewRadius()
+                "#,
+            )
+            .expect("existing C_Minimap providers should remain callable");
+
+        assert_eq!(result, (2, 333));
+    }
 }

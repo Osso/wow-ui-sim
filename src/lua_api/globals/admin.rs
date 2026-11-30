@@ -411,6 +411,7 @@ fn register_admin_maps_tooltips(mut builder: TableBuilder) -> LuaResult<TableBui
     let builder = crate::c_api::c_pvp::catalog::register_admin(builder)?;
     let builder = crate::c_api::c_trade_skill_quality::register_admin(builder)?;
     let builder = crate::c_api::c_store_glue::register_admin(builder)?;
+    let builder = crate::c_api::store_public_eligibility::register_admin(builder)?;
     let builder = crate::c_api::c_tooltip_info_possession::register_admin(builder)?;
     let builder = crate::c_api::item_tooltip::register_admin(builder)?;
     let builder = crate::c_api::c_tooltip_info_inventory_by_id::register_admin(builder)?;
@@ -466,7 +467,6 @@ fn register_admin_encounter_services(builder: TableBuilder) -> LuaResult<TableBu
     } else {
         builder
     };
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = super::real::unit_threat::register_admin(builder)?;
     #[cfg(feature = "client-wowforever")]
     let builder = crate::c_api::specialization_system::register_admin(builder)?;

@@ -1,5 +1,9 @@
 # Combat State
 
+### A_Admin.SetThreatStatusColor(status, red, green, blue)
+
+Supplies the RGB palette observation for a threat status (integer 0–3). Components must be finite numbers from 0 to 1. No event is emitted; the selected `UnitFrame_UpdateThreatIndicator` reads `GetThreatStatusColor` during refresh. Retail and Forever `ThreatDocumentation.lua:10–25` declare the three-number result, and their selected mainline UnitFrame readers are at `Mainline/UnitFrame.lua:1013,1033` and `:1022,1042`, respectively. INFERRED: the simulator retains its previous initial palette as scenario data, not native color evidence.
+
 ### A_Admin.SetSpellLearnLevel(spellID, level)
 
 Supplies the learned-level metadata of a spell; nil removes the metadata. INFERRED (R88h83): `C_SpellBook.GetSpellBookItemLevelLearned(slot, bank)` resolves a player-book spell and queries that metadata, shared with the spell-level queries. It returns zero for a non-spell entry; without metadata the existing known/unknown spell defaults remain. Retail `SpellBookDocumentation.lua:287`, PTR/Forever `:307`.

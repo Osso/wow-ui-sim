@@ -9,6 +9,7 @@ fn load_hybrid_minimap_addon(env: &WowLuaEnv) {
     // SharedMapPoiTemplates.lua owns ClearCachedActivitiesForPlayer, which
     // MapCanvasMixin:OnMapChanged calls since e75454cb6a retired the wrapper copy.
     for addon in [
+        "Blizzard_MapCanvasSecureUtil",
         "Blizzard_MapCanvas",
         "Blizzard_SharedMapDataProviders",
         "Blizzard_HybridMinimap",
@@ -17,6 +18,29 @@ fn load_hybrid_minimap_addon(env: &WowLuaEnv) {
         load_addon(&env.loader_env(), &toc).expect("required minimap addon should load");
     }
 }
+
+#[test]
+fn hybrid_minimap_zoom_uses_supplied_view_radius() {
+    with_blizzard_addon_startup_shape(&["Blizzard_Minimap"], &[], |env, loaded| {
+        assert!(loaded.iter().any(|name| name == "Blizzard_Minimap"));
+        load_hybrid_minimap_addon(env);
+        env.exec(HYBRID_RADIUS_CHECK)
+            .expect("original hybrid minimap zoom");
+    });
+}
+
+const HYBRID_RADIUS_CHECK: &str = r#"
+    assert(C_AddOns.IsAddOnLoaded("Blizzard_HybridMinimap"))
+    local mapID = C_Map.GetCurrentMapID()
+    A_Admin.SetMinimapViewRadius(100)
+    assert(HybridMinimap:SetMapID(mapID))
+    local first = HybridMinimap.MapCanvas:GetWidth()
+    A_Admin.SetMinimapViewRadius(250)
+    HybridMinimap:UpdateZoom()
+    local second = HybridMinimap.MapCanvas:GetWidth()
+    assert(first > 0 and second > 0)
+    assert(math.abs(first / second - 2.5) < 0.0001)
+"#;
 
 #[test]
 fn original_minimap_uses_supplied_hybrid_state_for_layout() {

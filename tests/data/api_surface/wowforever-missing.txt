@@ -700,7 +700,6 @@ C_Minimap.CanTrackBattlePets # not-yet
 C_Minimap.ClearMinimapInsetInfo # not-yet
 C_Minimap.GetPOITextureCoords # not-yet
 C_Minimap.GetUiMapID # not-yet
-C_Minimap.GetViewRadius # not-yet: temporary Lua workaround
 C_Minimap.IsTrackingAccountCompletedQuests # not-yet
 C_Minimap.IsTrackingHiddenQuests # not-yet
 C_Minimap.SetDrawGroundTextures # not-yet
@@ -1040,7 +1039,6 @@ C_StableInfo.GetNumActivePets # not-yet
 C_StableInfo.GetStablePetFoodTypes # not-yet
 C_StableInfo.PickupStablePet # not-yet
 C_StableInfo.SetPetSlot # not-yet
-C_StorePublic.EventStoreUISetShown # not-yet: temporary Lua workaround
 C_SummonInfo.CancelSummon # not-yet
 C_SummonInfo.ConfirmSummon # not-yet
 C_SummonInfo.GetSummonConfirmAreaName # not-yet
@@ -1247,7 +1245,6 @@ GetRuneCount # not-yet
 GetScreenDPIScale # not-yet: temporary Lua workaround
 GetScriptBucketThrottleLimits # not-yet
 GetSourceLocation # not-yet
-GetThreatStatusColor # not-yet: temporary Lua workaround
 GetUnitEmpowerMinHoldTime # not-yet
 GetUpgradeExpansionLevel # not-yet: temporary Lua workaround
 HasFullControl # not-yet

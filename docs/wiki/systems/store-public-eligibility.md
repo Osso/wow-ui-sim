@@ -6,7 +6,11 @@ The [supplied eligibility contract](../../specs/store-public-eligibility.md) sep
 
 `SimState.store_public_eligibility` is a map of integer group IDs to explicitly supplied boolean observations. A host supplies or updates it through the environment's existing state handle. New environments start without observations. Missing keys remain distinct from supplied false and raise the named `missing-input` diagnostic. That failure is simulator input policy, not a native default claim.
 
-The query lives under `src/c_api/store_public_eligibility.rs`. Its ACTIVE gate publishes on Retail, PTR, Forever, Mists, Era and Anniversary, not Wrath. It reads no secure product lists, entry flags, ownership fields or CatalogShop DTOs. Store availability is a separate input; see [[store-api-availability]]. Visibility state remains separate in the workaround layer.
+The query lives under `src/c_api/store_public_eligibility.rs`. Its ACTIVE gate publishes on Retail, PTR, Forever, Mists, Era and Anniversary, not Wrath. It reads no secure product lists, entry flags, ownership fields or CatalogShop DTOs. Store availability is a separate input; see [[store-api-availability]]. Visibility notification observations also remain independent of eligibility.
+
+## Public visibility notifications
+
+INFERRED: `C_StorePublic.EventStoreUISetShown` records its last `(shown, contextKey)` pair in `SimState.store_visibility`. The original inbound interface in both selected CatalogShop TOCs supplies the pair on visibility transitions. This is not actual frame visibility, purchase policy or network telemetry. The [visibility contract](../../specs/store-public-eligibility.md#visibility-notifications-inferred) and host read interface document the boundary. Legacy availability and the non-Retail escape guard remain separate temporary compatibility cases.
 
 ## Original consumer and test boundary
 

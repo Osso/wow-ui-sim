@@ -6,7 +6,6 @@ mod runtime_surfaces;
 mod temporary;
 pub(crate) use temporary::legacy_talent_skill_defaults::get_legacy_talent_info;
 pub(crate) use temporary::lfg_encounters::get_search_result_encounter_info;
-pub(crate) use temporary::minimap_tracking_defaults::RETAIL_TRACKING_DEFAULT_MASK;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) use temporary::pvp_talent_defaults::pvp_slot_default;
 pub(crate) use temporary::quest_campaign_header_default::update_campaign_headers;
@@ -222,6 +221,7 @@ fn apply_temporary_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     apply_account_and_social_state_bootstrap(lua)?;
     apply_player_state_bootstrap(lua)?;
     apply_secure_and_store_state_bootstrap(lua)?;
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     apply_unit_state_bootstrap(lua)?;
     temporary::uiparent_onupdate_worklists::apply_bootstrap(lua)?;
     temporary::forever_glue_display_defaults::apply_bootstrap(lua)?;
@@ -282,15 +282,19 @@ fn apply_secure_and_store_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result
     temporary::secure_transfer_state::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     temporary::store_glue_state::apply_bootstrap(lua)?;
-    temporary::store_public_defaults::apply_bootstrap(lua)
+    #[cfg(not(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )))]
+    temporary::legacy_store_ui::apply_availability_bootstrap(lua)?;
+    Ok(())
 }
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn apply_unit_state_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     temporary::unit_auras_state::apply_bootstrap(lua)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    temporary::unit_stagger_defaults::apply_bootstrap(lua)?;
-    temporary::unit_threat_defaults::apply_bootstrap(lua)
+    temporary::unit_stagger_defaults::apply_bootstrap(lua)
 }
 
 fn apply_temporary_namespace_bootstrap(
@@ -391,7 +395,6 @@ fn apply_core_foundation_tracking_defaults(lua: &mut rilua::Lua) -> crate::Resul
     temporary::configuration_warnings_defaults::apply_bootstrap(lua)?;
     temporary::container_default_shapes::apply_bootstrap(lua)?;
     temporary::container_portrait_texture::apply_bootstrap(lua)?;
-    temporary::minimap_tracking_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     temporary::map_art_help_text_defaults::apply_bootstrap(lua)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
