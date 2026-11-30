@@ -13,13 +13,16 @@ if GetSpecializationInfoForSpecID == nil then
 end
 "#;
 
-const GLUE_CHARACTER_SELECT_DEFAULTS_LUA: &str = r#"
+#[cfg(not(feature = "client-retail"))]
+const CHARACTER_UNDELETE_DEFAULT_LUA: &str = r#"
 if GetCharacterUndeleteStatus == nil then
   function GetCharacterUndeleteStatus()
     return false, false, 0, 0
   end
 end
+"#;
 
+const GLUE_CHARACTER_SELECT_DEFAULTS_LUA: &str = r#"
 if IsCharacterTimerunning == nil then
   function IsCharacterTimerunning(_characterIndex)
     return false
@@ -110,6 +113,8 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(SPECIALIZATION_INFO_DEFAULT_LUA)?;
     lua.exec(GLUE_CHARACTER_SELECT_DEFAULTS_LUA)?;
+    #[cfg(not(feature = "client-retail"))]
+    lua.exec(CHARACTER_UNDELETE_DEFAULT_LUA)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(NATIVE_GLUE_CHARACTER_SELECT_DEFAULTS_LUA)?;
     Ok(())

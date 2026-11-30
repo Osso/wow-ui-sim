@@ -14,6 +14,8 @@ mod audio;
 mod background;
 #[cfg(feature = "client-retail")]
 mod server;
+#[cfg(feature = "client-retail")]
+pub(crate) mod undelete;
 
 /// Register the Retail producers over the shared bootstrap's earlier defaults.
 #[cfg(feature = "client-retail")]
@@ -21,13 +23,16 @@ pub(crate) fn register(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResu
     account::register(state)?;
     server::register(state)?;
     background::register(state)?;
-    audio::register(state)
+    audio::register(state)?;
+    undelete::register(state)
 }
 
 /// Host inputs shared by the R88ad Glue globals.
 #[derive(Debug, Default)]
 pub struct GlueHostState {
     pub server: GlueServerState,
+    #[cfg(feature = "client-retail")]
+    undelete: undelete::UndeleteStatus,
     /// R88ad.8 shared minimum-expansion state. The value Lua first observes is
     /// UNKNOWN, so the empty host input is zero (the zero-filled image storage).
     pub minimum_expansion_level: u32,
