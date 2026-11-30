@@ -223,3 +223,20 @@ fn artifact_bar_helper_consumes_costs() {
     assert!((leftover - 3_500.0).abs() < 1e-6);
     assert!((next_cost - 12_000.0).abs() < 1e-6);
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_status_tracking_manager_uses_equipped_artifact_record() {
+    let env = WowLuaEnv::new().expect("env");
+    crate::common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    let eligible = || env.eval::<bool>("return StatusTrackingManagerMixin:CanShowBar(StatusTrackingBarInfo.BarsEnum.Artifact)").unwrap();
+    assert!(!eligible());
+    env.state().borrow_mut().equipped_artifact = Some(sample_artifact());
+    assert!(eligible(), "equipped, enabled artifact must be eligible");
+    env.state().borrow_mut().equipped_artifact.as_mut().unwrap().maxed = true;
+    assert!(!eligible(), "maximum-level artifact must not be eligible");
+    env.state().borrow_mut().equipped_artifact = None;
+    assert!(!eligible());
+}

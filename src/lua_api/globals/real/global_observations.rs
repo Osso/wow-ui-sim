@@ -89,6 +89,9 @@ const QUERIES: &[(&str, RustFn)] = &[
     ("IsOnTournamentRealm", tournament_realm),
     // Retail PlayerScriptDocumentation.lua:1045; Forever:1252.
     ("IsAccountSecured", account_secured),
+    // Undeclared in generated documentation; Retail Blizzard_ActionBar/Mainline/StatusTrackingManagerOverrides.lua:29,
+    // Forever Blizzard_StatusTrackingBar/Mainline/StatusTrackingManagerOverrides.lua:29.
+    ("HasArtifactEquipped", has_artifact_equipped),
     // Retail PlayerScriptDocumentation.lua:1319; Forever:1526.
     ("PartialPlayTime", partial_play_time),
     // Retail PlayerScriptDocumentation.lua:1300; Forever:1507.
@@ -283,6 +286,13 @@ fn account_secured(state: &mut LuaState) -> LuaResult<u32> {
         .account_secured
         .unwrap_or(true);
     state.push(Val::Bool(secured));
+    Ok(1)
+}
+
+// INFERRED: use the same supplied artifact record as C_ArtifactUI's getters.
+fn has_artifact_equipped(state: &mut LuaState) -> LuaResult<u32> {
+    let equipped = borrow_state(state)?.equipped_artifact.is_some();
+    state.push(Val::Bool(equipped));
     Ok(1)
 }
 

@@ -1786,7 +1786,6 @@ GuildInfo # not-yet
 GuildMasterAbsent # not-yet
 GuildNewsSetSticky # not-yet
 HandleAtlasMemberCommand # not-yet
-HasArtifactEquipped # not-yet: temporary Lua workaround
 HasFullControl # not-yet
 HasKey # not-yet
 HasLoadedCUFProfiles # not-yet
