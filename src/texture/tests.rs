@@ -625,9 +625,23 @@ fn test_preloaded_talent_textures_cover_active_class_atlas_entries() {
     mgr.preload_talent_textures(790);
     mgr.preload_talent_panel_textures("Paladin");
 
+    // The 70707 Camelot trait catalog supplies no hero subtrees. The shared
+    // hero container and its XML decorations still exist, but no hero spec
+    // chooses an icon from this sheet.
+    let hero_icon_texture = r"Interface\talentframe\talentsheroclassicons";
+    let has_hero_specs = !cfg!(feature = "client-wowforever");
+    assert_eq!(mgr.is_cached(hero_icon_texture), has_hero_specs);
+    if !has_hero_specs {
+        assert!(mgr.is_cached(r"Interface\talentframe\talentbackgroundpaladin"));
+        assert!(!mgr.is_cached(r"Interface\talentframe\talentbackgroundwarrior"));
+    }
+
     // Shared talent assets and the active class' background atlases should be cached.
     let mut missing = Vec::new();
     for (key, info) in crate::atlas::ATLAS_DB.entries() {
+        if !has_hero_specs && info.file == hero_icon_texture {
+            continue;
+        }
         if should_preload_talent_atlas_key(key, Some("paladin")) && !mgr.is_cached(info.file) {
             missing.push((key.to_string(), info.file.to_string()));
         }

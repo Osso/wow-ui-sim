@@ -77,7 +77,9 @@ impl TextureManager {
         let class_key = normalize_talent_class_key(class_name);
         let mut files = HashSet::new();
         for (key, info) in ATLAS_DB.entries() {
-            if should_preload_talent_atlas_key(key, class_key.as_deref()) {
+            if should_preload_talent_atlas_key(key, class_key.as_deref())
+                && is_active_talent_panel_texture(info.file)
+            {
                 files.insert(info.file);
             }
         }
@@ -253,7 +255,18 @@ pub(super) fn normalize_talent_class_key(class_name: &str) -> Option<String> {
     (!normalized.is_empty()).then_some(normalized)
 }
 
+fn is_active_talent_panel_texture(file: &str) -> bool {
+    // Camelot 70707 has no hero subtrees, so no hero spec selects these icons.
+    // Keep the shared hero container's XML decoration textures eligible.
+    crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever
+        || file != r"Interface\talentframe\talentsheroclassicons"
+}
+
 pub(super) fn should_preload_talent_atlas_key(key: &str, class_key: Option<&str>) -> bool {
+    if let Some(class) = key.strip_prefix("talent-background-") {
+        return crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+            && class_key == Some(class);
+    }
     if !key.starts_with("talents-") {
         return false;
     }
