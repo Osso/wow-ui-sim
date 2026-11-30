@@ -30,6 +30,11 @@ fn apply_declared_editbox_attributes(widget: &mut Frame, frame: &FrameXml) {
     if let Some(value) = frame.bytes {
         widget.editbox_max_bytes = value;
     }
+    if widget.widget_type == WidgetType::EditBox
+        && let Some(reference) = &frame.secure_reference_key
+    {
+        widget.editbox_secure_reference_key = Some(reference.clone());
+    }
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         return;
     }
