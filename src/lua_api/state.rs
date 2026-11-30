@@ -1074,11 +1074,11 @@ macro_rules! build_empty_sim_state {
             mount_item_relations: HashMap::new(),
             equipment_manager: EquipmentManagerState::new(),
             maps: default_maps(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             pending_obliterate_item: None,
             runeforge_availability: Default::default(),
             soulbind_view: Default::default(),
             chromie_campaigns: Vec::new(),
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             contribution_collectors: Default::default(),
             vignettes: crate::c_api::vignette_info::VignetteState::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
