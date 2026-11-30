@@ -486,7 +486,9 @@ fn push_cursor_info(state: &mut LuaState, cursor: CursorInfo) -> LuaResult<u32> 
             push_cursor_kind_number(state, "transmogoutfit", outfit_id as f64)
         }
         // Retail-only producers, projected above.
-        CursorInfo::EquipmentSet { .. } | CursorInfo::Currency { .. } => Ok(0),
+        CursorInfo::EquipmentSet { .. }
+        | CursorInfo::Currency { .. }
+        | CursorInfo::Mount { .. } => Ok(0),
     }
 }
 
@@ -519,6 +521,11 @@ fn push_native_projection(state: &mut LuaState, cursor: &CursorInfo) -> LuaResul
         CursorInfo::EquipmentSet { set_id } => push_equipment_set_cursor(state, set_id)?,
         // Mode 13: the metadata integer, INFERRED to be the icon; zero is nil.
         CursorInfo::Currency { currency_id } => push_currency_cursor(state, currency_id)?,
+        CursorInfo::Mount {
+            mount_id,
+            display_index,
+            ..
+        } => push_mount_cursor(state, mount_id, display_index)?,
         // Mode 21.
         CursorInfo::TransmogOutfit { outfit_id } => {
             push_cursor_kind_number(state, "outfit", outfit_id as f64)?
@@ -526,6 +533,12 @@ fn push_native_projection(state: &mut LuaState, cursor: &CursorInfo) -> LuaResul
         _ => return Ok(None),
     };
     Ok(Some(count))
+}
+
+fn push_mount_cursor(state: &mut LuaState, mount_id: u32, display_index: i32) -> LuaResult<u32> {
+    push_cursor_kind_id(state, "mount", mount_id)?;
+    state.push(Val::Num(f64::from(display_index)));
+    Ok(3)
 }
 
 /// Mode 3: ("spell", book slot, book type, spell ID, override or nil) (WM46,
@@ -666,7 +679,8 @@ fn assign_action_to_slot(state: &mut LuaState, slot: u32, cursor: &CursorInfo) -
         | CursorInfo::ActionBar { .. }
         | CursorInfo::Money { .. }
         | CursorInfo::EquipmentSet { .. }
-        | CursorInfo::Currency { .. } => return Ok(false),
+        | CursorInfo::Currency { .. }
+        | CursorInfo::Mount { .. } => return Ok(false),
     }
     Ok(true)
 }
@@ -763,7 +777,8 @@ fn place_action(state: &mut LuaState) -> LuaResult<u32> {
         | CursorInfo::ActionBar { .. }
         | CursorInfo::Money { .. }
         | CursorInfo::EquipmentSet { .. }
-        | CursorInfo::Currency { .. } => {
+        | CursorInfo::Currency { .. }
+        | CursorInfo::Mount { .. } => {
             return Ok(0);
         }
     }

@@ -39,6 +39,12 @@ pub enum CursorInfo {
     /// Native mode 12 (WM46): an equipment-set key from
     /// `C_EquipmentSet.PickupEquipmentSet`. Retail only.
     EquipmentSet { set_id: i32 },
+    /// Native UICursorType.Mount (17); INFERRED displayed-index pickup payload.
+    Mount {
+        mount_id: u32,
+        display_index: i32,
+        spell_id: u32,
+    },
     /// Native mode 13 (WM46): a currency ID from `C_CurrencyInfo.PickupCurrency`.
     /// Retail only.
     Currency { currency_id: i32 },

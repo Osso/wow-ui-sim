@@ -94,6 +94,8 @@ pub(crate) mod item_quality_color;
 pub mod item_tooltip;
 pub(crate) mod journal_collected;
 pub mod mount_filters;
+#[cfg(feature = "client-retail")]
+pub(crate) mod mount_pickup;
 pub(crate) mod ptr_i4_game_rules;
 #[cfg(feature = "client-ptr")]
 pub mod ptr_store_override;
