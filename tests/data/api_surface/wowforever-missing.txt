@@ -767,7 +767,6 @@ C_PvP.GetAssignedSpecForBattlefieldQueue # not-yet
 C_PvP.GetBattlefieldFlagPosition # not-yet
 C_PvP.GetBattlefieldVehicleInfo # not-yet
 C_PvP.GetBattlefieldVehicles # not-yet
-C_PvP.GetBrawlRewards # not-yet
 C_PvP.GetGlobalPvpScalingInfoForSpecID # not-yet
 C_PvP.GetMatchPVPStatColumn # not-yet
 C_PvP.GetMatchPVPStatColumns # not-yet
@@ -782,11 +781,8 @@ C_PvP.GetPvpTierID # not-yet
 C_PvP.GetPvpTierInfo # not-yet
 C_PvP.GetRandomTrainingGroundArenaRewards # not-yet
 C_PvP.GetRandomTrainingGroundBGRewards # not-yet
-C_PvP.GetRatedBGRewards # not-yet
 C_PvP.GetRatedSoloRBGMinItemLevel # not-yet
-C_PvP.GetRatedSoloRBGRewards # not-yet
 C_PvP.GetRatedSoloShuffleMinItemLevel # not-yet
-C_PvP.GetRatedSoloShuffleRewards # not-yet
 C_PvP.GetRewardItemLevelsByTierEnum # not-yet
 C_PvP.GetScoreInfo # not-yet
 C_PvP.GetScoreInfoByPlayerGuid # not-yet

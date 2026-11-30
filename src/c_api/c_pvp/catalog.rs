@@ -77,6 +77,7 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
+        let builder = super::rated_rewards::register_admin(builder)?;
         builder.set_function("SetHonorReward", set_honor_reward)
     } else {
         Ok(builder)

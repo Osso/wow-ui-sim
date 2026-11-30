@@ -7,7 +7,8 @@ use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+#[serde(default, deny_unknown_fields)]
 pub struct PvpRewardCache {
     pub honor: i64,
     pub experience: i64,
@@ -15,7 +16,8 @@ pub struct PvpRewardCache {
     pub currencies: Vec<PvpRewardCurrency>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PvpRewardItem {
     pub id: i64,
     pub name: String,
@@ -23,7 +25,8 @@ pub struct PvpRewardItem {
     pub quantity: i64,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PvpRewardCurrency {
     pub id: i64,
     pub quantity: i64,
@@ -34,6 +37,7 @@ pub struct PvpRewardCaches {
     pub random_bg: PvpRewardCache,
     pub arena_skirmish: PvpRewardCache,
     pub random_epic_bg: PvpRewardCache,
+    pub(super) rated: super::rated_rewards::RatedRewards,
 }
 
 pub(super) fn register_random_bg(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
@@ -78,7 +82,7 @@ fn push_rewards(state: &mut LuaState, cache: &PvpRewardCache) -> LuaResult<u32> 
     Ok(5)
 }
 
-fn push_items(state: &mut LuaState, items: &[PvpRewardItem]) {
+pub(super) fn push_items(state: &mut LuaState, items: &[PvpRewardItem]) {
     if items.is_empty() {
         state.push(Val::Nil);
         return;
@@ -99,7 +103,7 @@ fn push_items(state: &mut LuaState, items: &[PvpRewardItem]) {
     }
 }
 
-fn push_currencies(state: &mut LuaState, currencies: &[PvpRewardCurrency]) {
+pub(super) fn push_currencies(state: &mut LuaState, currencies: &[PvpRewardCurrency]) {
     if currencies.is_empty() {
         state.push(Val::Nil);
         return;
