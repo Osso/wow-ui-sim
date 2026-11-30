@@ -1137,7 +1137,7 @@ fn supports_spell_book_auto_cast() -> bool {
     )
 }
 
-fn read_auto_cast_flags(
+pub(super) fn read_auto_cast_flags(
     state: &LuaState,
     slot: u32,
     bank: i32,
@@ -1205,7 +1205,7 @@ fn c_spell_book_toggle_auto_cast(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn update_auto_cast_enabled(
+pub(super) fn update_auto_cast_enabled(
     state: &mut LuaState,
     slot: u32,
     bank: i32,

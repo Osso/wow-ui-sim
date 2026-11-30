@@ -270,4 +270,8 @@ pub struct SummonRequestState {
     pub skips_start_experience: bool,
     /// Name of the player who initiated the summon.
     pub target_name: String,
+    /// Destination area supplied with the request.
+    pub area_name: String,
+    /// Last response to an active request: true accepts, false declines.
+    pub response: Option<bool>,
 }

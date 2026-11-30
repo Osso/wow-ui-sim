@@ -83,7 +83,23 @@ fn register_cache_methods(
     table_set_rust_fn_static(state, namespace, "SaveLayouts", save_layouts)?;
     table_set_rust_fn_static(state, namespace, "SetActiveLayout", set_active_layout)?;
     table_set_rust_fn_static(state, namespace, "SetAccountSetting", set_account_setting)?;
-    table_set_rust_fn_static(state, namespace, "__LoadCache", load_cache)
+    table_set_rust_fn_static(state, namespace, "__LoadCache", load_cache)?;
+    // Retail EditModeManagerDocumentation.lua:60; Forever:69.
+    table_set_rust_fn_static(state, namespace, "IsValidLayoutName", is_valid_layout_name)
+}
+
+fn is_valid_layout_name(state: &mut LuaState) -> LuaResult<u32> {
+    let value = stack_val(state, 1);
+    let Val::Str(_) = value else {
+        return Err(rilua::runtime_error("IsValidLayoutName requires a string"));
+    };
+    let name = val_to_string(state, value)
+        .ok_or_else(|| rilua::runtime_error("IsValidLayoutName requires UTF-8"))?;
+    // INFERRED: names are plain, non-empty single-line labels, not text markup.
+    let valid =
+        !name.trim().is_empty() && !name.chars().any(char::is_control) && !name.contains('|');
+    state.push(Val::Bool(valid));
+    Ok(1)
 }
 
 fn get_account_settings(state: &mut LuaState) -> LuaResult<u32> {

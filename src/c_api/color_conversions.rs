@@ -1,7 +1,8 @@
 //! Unpacked HSL/HSV conversions. The hue unit is a normalized turn.
 //! Preserve the simulator's existing normalized-input color arithmetic.
 use super::ensure_namespace;
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use crate::lua_api::methods::{create_string, table_get_static, val_to_string};
+use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -12,7 +13,55 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "ConvertHSVToRGB", hsv_to_rgb)?;
     // Retail and Forever ColorUtilDocumentation.lua:30,70.
     table_set_rust_fn_static(state, ns, "ConvertHSVToHSL", hsv_to_hsl)?;
-    table_set_rust_fn_static(state, ns, "ConvertRGBToHSV", rgb_to_hsv)
+    table_set_rust_fn_static(state, ns, "ConvertRGBToHSV", rgb_to_hsv)?;
+    // Retail ColorUtilDocumentation.lua:91,107,124; Forever same declarations.
+    // Preserve the pre-existing cross-profile color bootstrap's format.
+    table_set_rust_fn_static(state, ns, "GenerateTextColorCode", generate_color_code)?;
+    table_set_rust_fn_static(state, ns, "WrapTextInColor", wrap_text_color)?;
+    table_set_rust_fn_static(state, ns, "WrapTextInColorCode", wrap_text_code)
+}
+
+fn color_code(state: &mut LuaState, color: Val) -> LuaResult<String> {
+    if !matches!(color, Val::Table(_)) {
+        return Err(rilua::runtime_error("ColorUtil requires a color table"));
+    }
+    let red = color_byte(state, color, "r");
+    let green = color_byte(state, color, "g");
+    let blue = color_byte(state, color, "b");
+    // INFERRED: retain truncation and the documented opaque alpha.
+    Ok(format!("ff{red:02x}{green:02x}{blue:02x}"))
+}
+
+fn color_byte(state: &mut LuaState, color: Val, field: &'static str) -> u8 {
+    let channel = table_get_static(state, color, field)
+        .as_number()
+        .unwrap_or(1.0);
+    (channel * 255.0).floor() as u8
+}
+
+fn generate_color_code(state: &mut LuaState) -> LuaResult<u32> {
+    let code = color_code(state, stack_val(state, 1))?;
+    let value = create_string(state, &code);
+    state.push(value);
+    Ok(1)
+}
+
+fn wrap_text_color(state: &mut LuaState) -> LuaResult<u32> {
+    let code = color_code(state, stack_val(state, 2))?;
+    wrap_text(state, &code)
+}
+
+fn wrap_text_code(state: &mut LuaState) -> LuaResult<u32> {
+    let code = val_to_string(state, stack_val(state, 2)).unwrap_or_else(|| "ffffffff".into());
+    let code = code.strip_prefix("|c").unwrap_or(&code);
+    wrap_text(state, code)
+}
+
+fn wrap_text(state: &mut LuaState, code: &str) -> LuaResult<u32> {
+    let text = val_to_string(state, stack_val(state, 1)).unwrap_or_default();
+    let value = create_string(state, &format!("|c{code}{text}|r"));
+    state.push(value);
+    Ok(1)
 }
 
 fn read_normalized_color(state: &mut LuaState) -> LuaResult<(f64, f64, f64)> {

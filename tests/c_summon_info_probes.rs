@@ -71,6 +71,7 @@ fn get_summon_reason_returns_seeded_reason() {
             time_left_ms: 60000,
             skips_start_experience: false,
             target_name: "Thrall".into(),
+            ..SummonRequestState::default()
         };
     }
     let reason: i32 = env.eval("return C_SummonInfo.GetSummonReason()").unwrap();
