@@ -13,6 +13,11 @@ pub struct PerformanceInputs {
     pub frame_usage: std::collections::HashMap<(u64, bool), (f64, f64)>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub download_percentage: Option<f64>,
+    /// INFERRED supplied file and background-loader status, not host IO.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub file_streaming_status: u32,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub background_loading_status: u32,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub movie_downloads: std::collections::HashMap<i32, MovieDownloadProgress>,
 }

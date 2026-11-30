@@ -1121,6 +1121,35 @@ fn shared_map_poi_templates_register_in_template_registry_not_global_frames() {
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const LINKED_AREA_POI_CONSUMER: &str = r#"
+    local hub = CreateFromMixins(MapCanvasPinMixin, BaseMapPoiPinMixin, QuestHubPinMixin)
+    hub.poiInfo = {areaPoiID = 101}
+    hub.linkedAreaPOIPins = {}
+    local function areaPin(id)
+        local pin = CreateFromMixins(MapCanvasPinMixin, BaseMapPoiPinMixin)
+        pin.poiInfo = {areaPoiID = id}
+        pin:AddTag(MapPinTags.IsSuppressible)
+        pin:AddTag(MapPinTags.AreaPOI)
+        return pin
+    end
+    return hub:IsLinkedPin(areaPin(202)), hub:IsLinkedPin(areaPin(303))
+"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn quest_hub_pin_uses_current_supplied_area_poi_relations() {
+    let env = load_map_data_providers_closure();
+    for (related, expected) in [(202, (true, false)), (303, (false, true))] {
+        let mut sim = env.state().borrow_mut();
+        sim.quest_hub_related_area_pois.insert(101, [related].into_iter().collect());
+        sim.quest_hub_related_quests.insert(101, [202, 303].into_iter().collect());
+        drop(sim);
+        let actual: (bool, bool) = env.eval(LINKED_AREA_POI_CONSUMER).expect("original hub pin linkage");
+        assert_eq!(actual, expected);
+    }
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn set_supplied_calendar_time(env: &WowLuaEnv, day: u8, hour: u8) {
     env.state().borrow_mut().calendar_now = wow_ui_sim::c_api::c_calendar::CivilDateTime {
         year: 2026,

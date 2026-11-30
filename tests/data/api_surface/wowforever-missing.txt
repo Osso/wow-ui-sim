@@ -831,7 +831,6 @@ C_PvP.SetWarModeDesired # not-yet
 C_PvP.StartSoloRBGWarGameByName # not-yet
 C_PvP.StartSpectatorSoloRBGWarGame # not-yet
 C_PvP.ToggleWarMode # not-yet
-C_QuestHub.IsAreaPOICurrentlyRelatedToHub # not-yet
 C_QuestInfoSystem.GetQuestLogRewardFavor # not-yet
 C_QuestInfoSystem.GetQuestShouldToastCompletion # not-yet
 C_QuestItemUse.CanUseQuestItemOnObject # not-yet
@@ -1179,7 +1178,6 @@ EquipPendingItem # not-yet
 GetAreaText # not-yet
 GetAvailableBandwidth # not-yet: temporary Lua workaround
 GetAvailableLocales # not-yet
-GetBackgroundLoadingStatus # not-yet: temporary Lua workaround
 GetCurrentEventID # not-yet
 GetCursorDelta # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
@@ -1189,7 +1187,6 @@ GetEvictionTimeRemaining # not-yet
 GetExpansionDisplayInfo # not-yet: temporary Lua workaround
 GetExpansionForLevel # not-yet
 GetFileIDFromPath # not-yet
-GetFileStreamingStatus # not-yet: temporary Lua workaround
 GetGameMessageInfo # not-yet
 GetGlancingBlowChance # not-yet
 GetGlancingBlowPenalty # not-yet

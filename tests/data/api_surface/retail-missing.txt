@@ -1048,7 +1048,6 @@ C_PvP.SetWarModeDesired # not-yet
 C_PvP.StartSoloRBGWarGameByName # not-yet
 C_PvP.StartSpectatorSoloRBGWarGame # not-yet
 C_PvP.ToggleWarMode # not-yet
-C_QuestHub.IsAreaPOICurrentlyRelatedToHub # not-yet: temporary Lua workaround
 C_QuestInfoSystem.GetQuestShouldToastCompletion # not-yet
 C_QuestItemUse.CanUseQuestItemOnObject # not-yet
 C_QuestLine.GetQuestLineInfo # not-yet
@@ -1536,7 +1535,6 @@ GetArchaeologyRaceInfoByID # not-yet
 GetAreaText # not-yet
 GetAvailableLevel # not-yet
 GetAvailableLocales # not-yet
-GetBackgroundLoadingStatus # not-yet: temporary Lua workaround
 GetBattlefieldArenaFaction # not-yet
 GetBattlefieldEstimatedWaitTime # not-yet
 GetBattlefieldInstanceExpiration # not-yet
@@ -1569,7 +1567,6 @@ GetExpansionForLevel # not-yet
 GetFailedPVPTalentIDs # not-yet
 GetFailedTalentIDs # not-yet
 GetFileIDFromPath # not-yet
-GetFileStreamingStatus # not-yet: temporary Lua workaround
 GetFlexRaidDungeonInfo # not-yet
 GetFlyoutID # not-yet
 GetFollowerTypeIDFromSpell # not-yet
@@ -1758,7 +1755,6 @@ IsInAuthenticatedRank # not-yet
 IsInGuildGroup # not-yet
 IsInScenarioGroup # not-yet
 IsInsane # not-yet
-IsInventoryItemProfessionBag # not-yet: temporary Lua workaround
 IsItemPreferredArmorType # not-yet
 IsJailersTowerLayerTimeLocked # not-yet
 IsLFGComplete # not-yet

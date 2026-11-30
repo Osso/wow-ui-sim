@@ -42,6 +42,9 @@ pub(crate) struct GlobalObservations {
     pvp_gear_stat_rules: bool,
     show_islands_weekly_poi: bool,
     player_difficulty_change: Option<(bool, bool)>,
+    /// INFERRED R88h114: item IDs with supplied profession-bag classification.
+    #[cfg(feature = "client-retail")]
+    profession_bag_item_ids: BTreeSet<u32>,
     #[cfg(feature = "client-wowforever")]
     platform_handheld: bool,
     #[cfg(feature = "client-wowforever")]
@@ -112,6 +115,12 @@ const QUERIES: &[(&str, RustFn)] = &[
     ("ShouldShowIslandsWeeklyPOI", show_islands_weekly_poi),
     // Retail and Forever InstanceDocumentation.lua:10.
     ("CanChangePlayerDifficulty", player_difficulty_change),
+    // Undeclared: Retail Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua:90–99.
+    #[cfg(feature = "client-retail")]
+    (
+        "IsInventoryItemProfessionBag",
+        is_inventory_item_profession_bag,
+    ),
     // Forever ClientDocumentation.lua:62.
     #[cfg(feature = "client-wowforever")]
     ("PlatformIsHandheld", platform_is_handheld),
@@ -125,6 +134,34 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
         LuaApiMut::register_function(lua, name, handler)?;
     }
     Ok(())
+}
+
+#[cfg(feature = "client-retail")]
+fn is_inventory_item_profession_bag(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::globals::inventory_probes::player_equipped_item_id;
+    use crate::lua_bridge::stack_val;
+    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let slot = match stack_val(state, 2) {
+        Val::Num(slot) if slot.is_finite() && slot.fract() == 0.0 => slot as i32,
+        _ => {
+            state.push(Val::Bool(false));
+            return Ok(1);
+        }
+    };
+    if unit != "player" {
+        state.push(Val::Bool(false));
+        return Ok(1);
+    }
+    let Some(item_id) = player_equipped_item_id(state, &unit, slot) else {
+        // Preserve the verified zero-return empty inventory slot boundary.
+        return Ok(0);
+    };
+    let classified = borrow_state(state)?
+        .global_observations
+        .profession_bag_item_ids
+        .contains(&item_id);
+    state.push(Val::Bool(classified));
+    Ok(1)
 }
 
 fn cpu_bound(state: &mut LuaState) -> LuaResult<u32> {

@@ -14,6 +14,8 @@ if SpellCanTargetQuest == nil then
 end
 "#;
 
+// Retail and Forever use the current relations published by c_api::c_quest_hub.
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const QUEST_OBJECTIVE_DEFAULTS_LUA: &str = r#"
 if type(GetBuildInfo) == "function" and select(4, GetBuildInfo()) >= 120100 then
   C_QuestHub = C_QuestHub or __wow_namespace()
@@ -89,6 +91,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     if !crate::c_api::quest_objectives::ENABLED {
         lua.exec(UNMODELED_POPUPS_LUA)?;
     }
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(QUEST_OBJECTIVE_DEFAULTS_LUA)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(LEGACY_QUEST_TARGET_LUA)?;
@@ -105,6 +108,7 @@ pub(crate) fn patch_loader(env: &LoaderEnv<'_>) {
     if !crate::c_api::quest_objectives::ENABLED {
         let _ = env.exec(UNMODELED_POPUPS_LUA);
     }
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     let _ = env.exec(QUEST_OBJECTIVE_DEFAULTS_LUA);
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     let _ = env.exec(LEGACY_QUEST_TARGET_LUA);
