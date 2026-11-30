@@ -358,7 +358,6 @@ C_DelvesUI.GetLockedTextForCompanion # not-yet
 C_DelvesUI.IsTraitTreeForCompanion # not-yet
 C_EditMode.ConvertLayoutInfoToString # not-yet
 C_EditMode.ConvertStringToLayoutInfo # not-yet
-C_EditMode.IsValidLayoutName # not-yet
 C_EditMode.OnEditModeExit # not-yet
 C_EditMode.OnLayoutAdded # not-yet
 C_EditMode.OnLayoutDeleted # not-yet
