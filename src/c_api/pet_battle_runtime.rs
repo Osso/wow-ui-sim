@@ -8,6 +8,21 @@ use rilua::{LuaResult, Val, runtime_error};
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     super::pet_battle_runtime_queries::register_queries(state)?;
     let ns = super::ensure_namespace(state, "C_PetBattles")?;
+    register_core_commands(state, ns)?;
+    table_set_rust_fn_static(state, ns, "GetAllEffectNames", get_all_effect_names)?;
+    table_set_rust_fn_static(state, ns, "IsTrapAvailable", is_trap_available)?;
+    table_set_rust_fn_static(state, ns, "IsPlayerNPC", is_player_npc)?;
+    table_set_rust_fn_static(state, ns, "ShouldShowPetSelect", should_show_pet_select)?;
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        register_queue_cancellations(state, ns)?;
+    }
+    Ok(())
+}
+
+fn register_core_commands(
+    state: &mut LuaState,
+    ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
     for (name, function) in [
         (
             "GetPVPMatchmakingInfo",
@@ -28,10 +43,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     ] {
         table_set_rust_fn_static(state, ns, name, function)?;
     }
-    table_set_rust_fn_static(state, ns, "GetAllEffectNames", get_all_effect_names)?;
-    table_set_rust_fn_static(state, ns, "IsTrapAvailable", is_trap_available)?;
-    table_set_rust_fn_static(state, ns, "IsPlayerNPC", is_player_npc)?;
-    table_set_rust_fn_static(state, ns, "ShouldShowPetSelect", should_show_pet_select)?;
     Ok(())
 }
 
@@ -243,4 +254,44 @@ mod tests {
             .expect("Rust-backed pet-battle inputs should be callable");
         assert_eq!(result, "ok");
     }
+}
+
+// INFERRED from Retail QueueStatusFrame.lua:1580–1600 and GameDialogDefs.lua:2015–2029.
+// These legacy names have no pinned generated declarations.
+fn register_queue_cancellations(
+    state: &mut LuaState,
+    ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    table_set_rust_fn_static(state, ns, "StopPVPMatchmaking", stop_matchmaking)?;
+    table_set_rust_fn_static(state, ns, "DeclineQueuedPVPMatch", decline_match)?;
+    table_set_rust_fn_static(state, ns, "CancelPVPDuel", cancel_duel)
+}
+
+fn cancel_queue(
+    state: &mut LuaState,
+    eligible: &[u8],
+    request: PetBattleRequest,
+) -> LuaResult<u32> {
+    let mut sim = borrow_state_mut(state)?;
+    let battle = &mut sim.pet_battles;
+    if eligible.contains(&battle.runtime.matchmaking.status) {
+        battle.runtime.requests.push(request);
+        battle.runtime.matchmaking = Default::default();
+        battle.is_matchmaking = false;
+    }
+    Ok(0)
+}
+
+fn stop_matchmaking(state: &mut LuaState) -> LuaResult<u32> {
+    // Existing runtime status encoding: queued=1, suspended=2.
+    cancel_queue(state, &[1, 2], PetBattleRequest::StopMatchmaking)
+}
+
+fn decline_match(state: &mut LuaState) -> LuaResult<u32> {
+    // Existing runtime status encoding: proposal=3.
+    cancel_queue(state, &[3], PetBattleRequest::DeclineMatch)
+}
+
+fn cancel_duel(state: &mut LuaState) -> LuaResult<u32> {
+    request(state, PetBattleRequest::CancelDuel)
 }

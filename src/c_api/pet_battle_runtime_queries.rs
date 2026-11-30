@@ -11,7 +11,8 @@ use rilua::{LuaResult, Val};
 
 pub(super) fn register_queries(state: &mut LuaState) -> LuaResult<()> {
     register_identity_and_abilities(state)?;
-    register_stats_and_selection(state)
+    register_stats_and_selection(state)?;
+    register_retail_turn_queries(state)
 }
 
 fn register_identity_and_abilities(state: &mut LuaState) -> LuaResult<()> {
@@ -297,4 +298,64 @@ fn get_selected_action(state: &mut LuaState) -> LuaResult<u32> {
     state.push(kind);
     state.push(index);
     Ok(2)
+}
+
+// INFERRED from selected Blizzard_PetBattleUI/Shared/Blizzard_PetBattleUI.lua
+// lines 502–559 and 1509–1520; no generated declarations for these legacy names.
+fn register_retail_turn_queries(state: &mut LuaState) -> LuaResult<()> {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+        return Ok(());
+    }
+    let ns = super::ensure_namespace(state, "C_PetBattles")?;
+    table_set_rust_fn_static(state, ns, "GetStateValue", get_state_value)?;
+    table_set_rust_fn_static(state, ns, "GetTurnTimeInfo", get_turn_time_info)?;
+    table_set_rust_fn_static(state, ns, "IsWaitingOnOpponent", is_waiting_on_opponent)?;
+    table_set_rust_fn_static(state, ns, "GetForfeitPenalty", get_forfeit_penalty)?;
+    table_set_rust_fn_static(state, ns, "GetPlayerTrapAbility", get_player_trap_ability)
+}
+
+fn get_state_value(state: &mut LuaState) -> LuaResult<u32> {
+    let (owner, slot) = pet_key(state)?;
+    let state_id = i32::from_stack(state, 3)?;
+    let value = borrow_state(state)?
+        .pet_battles
+        .runtime
+        .state_values
+        .get(&(owner, slot, state_id))
+        .copied()
+        .unwrap_or_default();
+    state.push(Val::Num(f64::from(value)));
+    Ok(1)
+}
+
+fn get_turn_time_info(state: &mut LuaState) -> LuaResult<u32> {
+    let (remaining, total) = {
+        let sim = borrow_state(state)?;
+        let runtime = &sim.pet_battles.runtime;
+        (runtime.turn_time_remaining, runtime.turn_time)
+    };
+    state.push(Val::Num(remaining));
+    state.push(Val::Num(total));
+    Ok(2)
+}
+
+fn is_waiting_on_opponent(state: &mut LuaState) -> LuaResult<u32> {
+    let waiting = borrow_state(state)?.pet_battles.runtime.waiting_on_opponent;
+    state.push(Val::Bool(waiting));
+    Ok(1)
+}
+
+fn get_forfeit_penalty(state: &mut LuaState) -> LuaResult<u32> {
+    let penalty = borrow_state(state)?.pet_battles.runtime.forfeit_penalty;
+    state.push(Val::Num(f64::from(penalty)));
+    Ok(1)
+}
+
+fn get_player_trap_ability(state: &mut LuaState) -> LuaResult<u32> {
+    let ability = borrow_state(state)?
+        .pet_battles
+        .runtime
+        .player_trap_ability_id;
+    state.push(ability.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
+    Ok(1)
 }

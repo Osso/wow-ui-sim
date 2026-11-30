@@ -339,7 +339,15 @@ fn assert_action_button_state(env: &WowLuaEnv, selecting: bool, npc: bool, trap:
         .expect("original PetBattleUI action button state");
     assert_eq!(
         actual,
-        format!("{},{},{},{},{},{}", if selecting { 0 } else { 1 }, false, trap, selecting, npc, trap),
+        format!(
+            "{},{},{},{},{},{}",
+            if selecting { 0 } else { 1 },
+            false,
+            trap,
+            selecting,
+            npc,
+            trap
+        ),
         "original action buttons follow supplied battle state"
     );
 }
@@ -381,4 +389,130 @@ fn empty_pet_queries_do_not_create_sample_rosters() {
     "#,
     )
     .expect("approved empty shapes remain empty after queries");
+}
+
+#[cfg(feature = "client-retail")]
+fn supply_battle_turn(env: &WowLuaEnv, waiting: bool, remaining: f64, total: f64, value: i32) {
+    let (weather, pad): (i32, i32) = env
+        .eval("return Enum.BattlePetOwner.Weather, PET_BATTLE_PAD_INDEX")
+        .unwrap();
+    let mut sim = env.state().borrow_mut();
+    sim.pet_battles.battle_state = 2;
+    let runtime = &mut sim.pet_battles.runtime;
+    runtime.waiting_on_opponent = waiting;
+    runtime.turn_time_remaining = remaining;
+    runtime.turn_time = total;
+    runtime.state_values.insert((weather, pad, 17), value);
+    runtime.forfeit_penalty = value;
+    runtime.player_trap_ability_id = waiting.then_some(73001);
+}
+
+#[cfg(feature = "client-retail")]
+fn assert_turn_display(env: &WowLuaEnv, waiting: bool, remaining: f64, total: f64) {
+    env.exec(&format!(r#"
+        local frame = CreateFrame('Frame', nil, UIParent)
+        frame.Bar = frame:CreateTexture()
+        frame.TimerText = frame:CreateFontString(nil, 'ARTWORK', 'GameFontNormal')
+        PetBattleFrameTurnTimer_UpdateValues(frame)
+        assert(frame.turnTime == {total})
+        assert(math.abs(frame.turnExpires - GetTime() - {remaining}) < 1)
+        PetBattleFrameTurnTimer_OnUpdate(frame, 0)
+        local expected = {waiting} and PET_BATTLE_WAITING_FOR_OPPONENT or tostring(math.ceil({remaining}))
+        assert(frame.TimerText:GetText() == expected)
+        assert(frame.Bar:GetAlpha() == ({waiting} and 0.5 or 1))
+    "#)).expect("original turn timer displays supplied timing and waiting status");
+}
+
+#[cfg(feature = "client-retail")]
+fn assert_populated_trap_and_penalty(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        local button = CreateFrame('Button', nil, UIParent)
+        button.Icon = button:CreateTexture()
+        PetBattleCatchButton_OnShow(button)
+        assert(button.name == 'Supplied ability' and button.Icon:GetTexture() == 136116)
+        PetBattleForfeitButton_OnClick(button)
+        assert(StaticPopup_FindVisible('PET_BATTLE_FORFEIT'))
+        StaticPopup_Hide('PET_BATTLE_FORFEIT')
+        assert(PET_BATTLE_ABILITY_INFO:GetWeatherState(17) == 10)
+    "#,
+    )
+    .expect("original trap and penalty flows");
+}
+
+#[cfg(feature = "client-retail")]
+fn assert_empty_trap_and_penalty(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        local button = CreateFrame('Button', nil, UIParent)
+        button.Icon = button:CreateTexture()
+        PetBattleCatchButton_OnShow(button)
+        assert(button.name == CATCH_PET)
+        PetBattleForfeitButton_OnClick(button)
+        assert(StaticPopup_FindVisible('PET_BATTLE_FORFEIT_NO_PENALTY'))
+        assert(PET_BATTLE_ABILITY_INFO:GetWeatherState(17) == 0)
+    "#,
+    )
+    .expect("original trap and penalty flows after changed host inputs");
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_pet_battle_turn_reads_supplied_observations() {
+    test_timeout! {
+        let env = loaded_game();
+        supply_pet_data(&env);
+        supply_battle_turn(&env, true, 7.5, 20.0, 10);
+        assert_turn_display(&env, true, 7.5, 20.0);
+        assert_populated_trap_and_penalty(&env);
+        supply_battle_turn(&env, false, 12.5, 30.0, 0);
+        assert_turn_display(&env, false, 12.5, 30.0);
+        assert_empty_trap_and_penalty(&env);
+    }
+}
+
+#[cfg(feature = "client-retail")]
+fn click_leave_queue(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        local menu = {}
+        function menu:CreateTitle() end
+        function menu:CreateButton(label, callback)
+            if label == LEAVE_QUEUE then self.leaveQueue = callback end
+        end
+        QueueStatusDropdown_AddPetBattleButtons(menu)
+        assert(menu.leaveQueue)
+        menu.leaveQueue()
+        assert(C_PetBattles.GetPVPMatchmakingInfo() == nil)
+    "#,
+    )
+    .unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_pet_matchmaking_cancellations_follow_queue_status() {
+    use wow_ui_sim::c_api::pet_battle_runtime_model::PetBattleRequest;
+    let env = loaded_game();
+    for status in [1, 2, 3] {
+        supply_queue(&env, status);
+        click_leave_queue(&env);
+    }
+    env.exec(
+        r#"
+        StaticPopupDialogs.PET_BATTLE_PVP_DUEL_REQUESTED.OnCancel()
+        C_PetBattles.StopPVPMatchmaking()
+        C_PetBattles.DeclineQueuedPVPMatch()
+    "#,
+    )
+    .unwrap();
+    assert_eq!(
+        env.state().borrow_mut().pet_battles.runtime.take_requests(),
+        vec![
+            PetBattleRequest::StopMatchmaking,
+            PetBattleRequest::StopMatchmaking,
+            PetBattleRequest::DeclineMatch,
+            PetBattleRequest::CancelDuel,
+        ]
+    );
 }

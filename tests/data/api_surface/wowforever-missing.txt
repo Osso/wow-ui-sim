@@ -411,12 +411,10 @@ C_GuildInfo.IsEncounterGuildNewsEnabled # not-yet
 C_GuildInfo.MemberExistsByName # not-yet
 C_GuildInfo.QueryGuildMemberRecipes # not-yet
 C_GuildInfo.QueryGuildMembersForRecipe # not-yet
-C_GuildInfo.RemoveFromGuild # not-yet
 C_GuildInfo.RequestGuildRename # not-yet
 C_GuildInfo.RequestGuildRenameRefund # not-yet
 C_GuildInfo.RequestPreferredPlaySettings # not-yet
 C_GuildInfo.RequestRenameNameCheck # not-yet
-C_GuildInfo.SetNote # not-yet
 C_GuildInfo.SetPreferredPlaySettings # not-yet
 C_HouseExterior.GetCoreFixtureOptionsInfo # not-yet: temporary Lua workaround
 C_HouseExterior.HasHoveredFixture # not-yet: temporary Lua workaround
@@ -724,12 +722,9 @@ C_PaperDollInfo.GetInspectRatedSoloShuffleData # not-yet
 C_PaperDollInfo.OffhandHasShield # not-yet
 C_PartyInfo.CanStartInstanceAbandonVote # not-yet: temporary Lua workaround
 C_PartyInfo.ChallengeModeRestrictionsActive # not-yet
-C_PartyInfo.ConfirmConvertToRaid # not-yet
 C_PartyInfo.ConfirmInviteTravelPass # not-yet
 C_PartyInfo.ConfirmInviteUnit # not-yet
-C_PartyInfo.ConfirmLeaveParty # not-yet
 C_PartyInfo.ConfirmRequestInviteFromUnit # not-yet
-C_PartyInfo.ConvertToParty # not-yet
 C_PartyInfo.DelveTeleportOut # not-yet
 C_PartyInfo.GetInstanceAbandonVoteCooldownTime # not-yet
 C_PartyInfo.GetMinItemLevel # not-yet

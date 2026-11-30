@@ -610,11 +610,9 @@ C_GuildInfo.IsEncounterGuildNewsEnabled # not-yet
 C_GuildInfo.MemberExistsByName # not-yet
 C_GuildInfo.QueryGuildMemberRecipes # not-yet
 C_GuildInfo.QueryGuildMembersForRecipe # not-yet
-C_GuildInfo.RemoveFromGuild # not-yet
 C_GuildInfo.RequestGuildRename # not-yet
 C_GuildInfo.RequestGuildRenameRefund # not-yet
 C_GuildInfo.RequestRenameNameCheck # not-yet
-C_GuildInfo.SetNote # not-yet
 C_Heirloom.GetHeirloomItemIDs # not-yet
 C_Heirloom.SetSearch # not-yet
 C_Heirloom.ShouldShowHeirloomHelp # not-yet
@@ -930,12 +928,9 @@ C_PaperDollInfo.GetInspectRatedSoloShuffleData # not-yet
 C_PaperDollInfo.OffhandHasShield # not-yet
 C_PartyInfo.CanStartInstanceAbandonVote # not-yet: temporary Lua workaround
 C_PartyInfo.ChallengeModeRestrictionsActive # not-yet
-C_PartyInfo.ConfirmConvertToRaid # not-yet
 C_PartyInfo.ConfirmInviteTravelPass # not-yet
 C_PartyInfo.ConfirmInviteUnit # not-yet
-C_PartyInfo.ConfirmLeaveParty # not-yet
 C_PartyInfo.ConfirmRequestInviteFromUnit # not-yet
-C_PartyInfo.ConvertToParty # not-yet
 C_PartyInfo.DelveTeleportOut # not-yet
 C_PartyInfo.GetInstanceAbandonVoteCooldownTime # not-yet
 C_PartyInfo.GetMinItemLevel # not-yet
@@ -963,18 +958,10 @@ C_PerksProgram.RequestPurchase # not-yet
 C_PerksProgram.RequestRefund # not-yet
 C_PerksProgram.ResetHeldItemDragAndDrop # not-yet
 C_PerksProgram.SetFrozenPerksVendorItem # not-yet
-C_PetBattles.CancelPVPDuel # not-yet
-C_PetBattles.DeclineQueuedPVPMatch # not-yet
 C_PetBattles.GetAbilityEffectInfo # not-yet
 C_PetBattles.GetAbilityProcTurnIndex # not-yet
 C_PetBattles.GetAbilityStateModification # not-yet
 C_PetBattles.GetDisplayID # not-yet
-C_PetBattles.GetForfeitPenalty # not-yet
-C_PetBattles.GetPlayerTrapAbility # not-yet
-C_PetBattles.GetStateValue # not-yet
-C_PetBattles.GetTurnTimeInfo # not-yet
-C_PetBattles.IsWaitingOnOpponent # not-yet
-C_PetBattles.StopPVPMatchmaking # not-yet
 C_PetInfo.PetAbandon # not-yet
 C_PetInfo.PetRename # not-yet
 C_PetJournal.ClearSearchFilter # not-yet

@@ -21,6 +21,12 @@ pub enum GuildRequest {
     Demote(String),
     SetLeader(String),
     Disband,
+    SetNote {
+        guid: String,
+        note: String,
+        is_public: bool,
+    },
+    RemoveMember(String),
 }
 
 #[derive(Debug, Default)]
@@ -104,7 +110,9 @@ fn register_retail_forever_methods(state: &mut LuaState, namespace: GcRef<Table>
 fn register_retail_1215_methods(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "Demote", demote)?;
     table_set_rust_fn_static(state, namespace, "SetLeader", set_leader)?;
-    table_set_rust_fn_static(state, namespace, "Disband", disband)
+    table_set_rust_fn_static(state, namespace, "Disband", disband)?;
+    table_set_rust_fn_static(state, namespace, "SetNote", set_note)?;
+    table_set_rust_fn_static(state, namespace, "RemoveFromGuild", remove_from_guild)
 }
 
 fn get_preferred_play_settings_features(state: &mut LuaState) -> LuaResult<u32> {
@@ -461,4 +469,43 @@ fn parse_tabard_integer(value: f64, field: &str) -> LuaResult<u32> {
     Err(runtime_error(format!(
         "A_Admin.SetGuildTabardMetadata: {field} must be a nonnegative u32 integer"
     )))
+}
+
+// INFERRED request delivery, not a remote roster mutation.
+// GuildInfoDocumentation.lua Retail 266–275, 356–367; Forever 290–299, 389–400.
+fn submit_member_request(
+    state: &mut LuaState,
+    guid: &str,
+    request: GuildRequest,
+) -> LuaResult<u32> {
+    if !request_allowed(state)? {
+        return Ok(0);
+    }
+    let mut sim = borrow_state_mut(state)?;
+    let known = sim
+        .world
+        .guild_members
+        .iter()
+        .any(|member| member.guid.as_deref() == Some(guid));
+    if known && sim.guild_request_inputs.transport_available {
+        sim.guild_request_inputs.submitted.push(request);
+    }
+    Ok(0)
+}
+
+fn set_note(state: &mut LuaState) -> LuaResult<u32> {
+    let guid = String::from_stack(state, 1)?;
+    let note = String::from_stack(state, 2)?;
+    let is_public = bool::from_stack(state, 3)?;
+    let request = GuildRequest::SetNote {
+        guid: guid.clone(),
+        note,
+        is_public,
+    };
+    submit_member_request(state, &guid, request)
+}
+
+fn remove_from_guild(state: &mut LuaState) -> LuaResult<u32> {
+    let guid = String::from_stack(state, 1)?;
+    submit_member_request(state, &guid, GuildRequest::RemoveMember(guid.clone()))
 }
