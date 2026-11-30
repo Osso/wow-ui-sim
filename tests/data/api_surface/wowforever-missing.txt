@@ -1044,7 +1044,6 @@ C_TradeSkillUI.GetSkillLineForGear # not-yet
 C_TradeSkillUI.HasFavoriteOrderRecipes # not-yet
 C_TradeSkillUI.IsEnchantTargetValid # not-yet
 C_TradeSkillUI.IsNearProfessionSpellFocus # not-yet
-C_TradeSkillUI.IsOriginalCraftRecipeLearned # not-yet
 C_TradeSkillUI.IsRecraftReagentValid # not-yet
 C_TradeSkillUI.OpenRecipe # not-yet
 C_TradeSkillUI.RecraftRecipe # not-yet

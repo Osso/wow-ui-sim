@@ -138,6 +138,8 @@ pub struct CraftingOrder {
 pub struct CraftingInputs {
     pub recipe_slots: HashMap<i32, Vec<ReagentSlotSchematic>>,
     pub item_modifications: HashMap<String, Vec<ItemSlotModification>>,
+    /// Supplied original crafting recipe for each individual crafted item GUID.
+    pub original_recipe_ids: HashMap<String, i32>,
     /// Deterministic host resourcefulness outcomes per cast, not a simulated proc chance.
     pub resource_returns: HashMap<i32, Vec<RegularReagentInfo>>,
     /// Explicit host mapping; ability IDs are not recipe IDs.
@@ -171,6 +173,7 @@ impl Default for CraftingInputs {
         Self {
             recipe_slots,
             item_modifications: HashMap::new(),
+            original_recipe_ids: HashMap::new(),
             resource_returns: HashMap::new(),
             order_recipes: HashMap::new(),
             orders: BTreeMap::new(),

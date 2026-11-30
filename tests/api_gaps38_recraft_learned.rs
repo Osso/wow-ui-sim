@@ -14,13 +14,19 @@ fn original_recraft_flyout_distinguishes_learned_items() {
             );
             env.exec(
                 r#"
-                A_Admin.SetOriginalCraftRecipeLearned('Item-0-00000001', true)
-                A_Admin.SetOriginalCraftRecipeLearned('Item-0-00000002', false)
                 local behavior = CreateProfessionsRecraftFlyout({})
                 local source = debug.getinfo(behavior.IsElementEnabled, "S").source
                 assert(source:find("Blizzard_ProfessionsRecipeFlyout.lua", 1, true))
-                assert(behavior:IsElementEnabled({itemGUID='Item-0-00000001'}))
-                assert(not behavior:IsElementEnabled({itemGUID='Item-0-00000002'}))
+                local first = {itemGUID='Item-0-00000001'}
+                local second = {itemGUID='Item-0-00000002'}
+                assert(not behavior:IsElementEnabled(first))
+                A_Admin.SetOriginalCraftRecipe(first.itemGUID, 990001)
+                A_Admin.SetOriginalCraftRecipe(second.itemGUID, 990002)
+                A_Admin.LearnRecipe(990001)
+                assert(behavior:IsElementEnabled(first) and not behavior:IsElementEnabled(second))
+                A_Admin.UnlearnRecipe(990001)
+                A_Admin.LearnRecipe(990002)
+                assert(not behavior:IsElementEnabled(first) and behavior:IsElementEnabled(second))
                 assert(not behavior:IsElementEnabled({itemGUID='Item-0-00000003'}))
             "#,
             )
