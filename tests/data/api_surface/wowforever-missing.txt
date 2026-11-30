@@ -80,7 +80,6 @@ C_ChatInfo.IsLoggingChat # not-yet
 C_ChatInfo.IsLoggingCombat # not-yet
 C_ChatInfo.IsValidCombatFilterName # not-yet
 C_ChatInfo.PerformEmote # not-yet: temporary Lua workaround
-C_ChatInfo.ReplaceIconAndGroupExpressions # not-yet: temporary Lua workaround
 C_ChatInfo.RequestCanLocalWhisperTarget # not-yet
 C_ChatInfo.ResetDefaultZoneChannels # not-yet
 C_ChatInfo.SwapChatChannelsByChannelIndex # not-yet

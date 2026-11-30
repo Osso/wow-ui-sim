@@ -108,7 +108,10 @@ fn test_startup_bootstrap_namespaces_exist() {
         .unwrap();
 
     assert_eq!(chat_ty, "function");
-    let expected_message = if cfg!(feature = "retail-12-0-5") {
+    let expected_message = if cfg!(any(
+        feature = "retail-12-0-5",
+        feature = "client-wowforever"
+    )) {
         "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_1:0|t hello"
     } else {
         "{rt1} hello"
