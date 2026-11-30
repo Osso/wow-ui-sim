@@ -525,6 +525,12 @@ fn insert_profile_cvars(
         ("raidGraphicsPBRLiquidDetail", "0"),
         ("graphicsLightMode", "0"),
         ("raidGraphicsLightMode", "0"),
+        // INFERRED offline narration preferences, independent of voice availability.
+        // AudioAssist.lua registers numeric controls even with voice chat disabled.
+        ("accessibilityScreenNarrationEnabled", "0"),
+        ("accessibilityScreenNarrationSpeechRate", "1.0"),
+        ("accessibilityScreenNarrationSpeechVolume", "1.0"),
+        ("accessibilityScreenNarrationVoice", "0"),
     ] {
         let key = name.to_lowercase();
         original_names.insert(key.clone(), name.to_string());

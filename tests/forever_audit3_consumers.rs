@@ -432,7 +432,10 @@ const GRAPHICS_QUALITY: &str = r#"
 #[test]
 fn offline_audio_assist_shows_local_accessibility_settings() {
     let env = full_panel_env();
+    let error_count = env.state().borrow().lua_errors.len();
     env.exec(AUDIO_ASSIST_OFFLINE).unwrap();
+    let state = env.state().borrow();
+    assert_eq!(state.lua_errors.len(), error_count, "{:?}", state.lua_errors);
 }
 
 const AUDIO_ASSIST_OFFLINE: &str = r#"
@@ -455,6 +458,11 @@ const AUDIO_ASSIST_OFFLINE: &str = r#"
     end
     visit(SettingsPanel)
     assert(labels[ENABLE_TEXT_TO_SPEECH] and labels[ENABLE_SCREEN_NARRATOR])
+    for _, value in ipairs({2, 4}) do
+        SetCVar('accessibilityScreenNarrationSpeechRate', value)
+        assert(Settings.GetValue('accessibilityScreenNarrationSpeechRate') == value)
+    end
+    assert(type(Settings.GetValue('accessibilityScreenNarrationVoice')) == 'number')
 "#;
 
 const LEGACY_FILL: &str = r#"
