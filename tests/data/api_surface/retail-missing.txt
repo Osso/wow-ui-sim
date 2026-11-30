@@ -1255,10 +1255,6 @@ C_StoreSecure.RequestRealmGuildMasterInfo # not-yet
 C_StoreSecure.SetDisconnectOnLogout # not-yet
 C_StoreSecure.SetVASProductReady # not-yet
 C_StoreSecure.ValidateBnetTransfer # not-yet
-C_SummonInfo.CancelSummon # not-yet
-C_SummonInfo.ConfirmSummon # not-yet
-C_SummonInfo.GetSummonConfirmAreaName # not-yet
-C_SummonInfo.GetSummonConfirmSummoner # not-yet
 C_SystemVisibilityManager.IsSystemVisible # not-yet
 C_TTSSettings.GetSetting # not-yet: temporary Lua workaround
 C_TTSSettings.ShouldOverrideMessage # not-yet

@@ -1014,10 +1014,6 @@ C_StableInfo.GetNumActivePets # not-yet
 C_StableInfo.GetStablePetFoodTypes # not-yet
 C_StableInfo.PickupStablePet # not-yet
 C_StableInfo.SetPetSlot # not-yet
-C_SummonInfo.CancelSummon # not-yet
-C_SummonInfo.ConfirmSummon # not-yet
-C_SummonInfo.GetSummonConfirmAreaName # not-yet
-C_SummonInfo.GetSummonConfirmSummoner # not-yet
 C_SuperTrack.SetSuperTrackedMapPin # not-yet
 C_SuperTrack.SetSuperTrackedVignette # not-yet
 C_SwingTimer.EnableRangeCheck # not-yet

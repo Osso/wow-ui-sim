@@ -2,7 +2,7 @@
 //! `SimState.summon_request`.
 
 use crate::c_api::helpers::ensure_namespace;
-use crate::lua_api::methods::{borrow_state, val_to_string};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_bridge::stack_val;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
@@ -33,7 +33,68 @@ fn register_summon_info_methods(state: &mut LuaState) -> LuaResult<()> {
         "IsSummonSkippingStartExperience",
         c_summon_info_is_skipping_start_experience,
     )?;
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        register_confirmation_methods(state, summon_info)?;
+    }
     Ok(())
+}
+
+fn register_confirmation_methods(
+    state: &mut LuaState,
+    ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    // Retail and Forever SummonInfoDocumentation.lua:11,15,19,28.
+    table_set_rust_fn_static(state, ns, "CancelSummon", cancel_summon)?;
+    table_set_rust_fn_static(state, ns, "ConfirmSummon", confirm_summon)?;
+    table_set_rust_fn_static(state, ns, "GetSummonConfirmAreaName", summon_area)?;
+    table_set_rust_fn_static(state, ns, "GetSummonConfirmSummoner", summoner)
+}
+
+fn summon_area(state: &mut LuaState) -> LuaResult<u32> {
+    let area = {
+        let sim = borrow_state(state)?;
+        sim.summon_request
+            .active
+            .then(|| sim.summon_request.area_name.clone())
+    };
+    let value = create_string(state, area.as_deref().unwrap_or_default());
+    state.push(value);
+    Ok(1)
+}
+
+fn summoner(state: &mut LuaState) -> LuaResult<u32> {
+    let name = {
+        let sim = borrow_state(state)?;
+        let request = &sim.summon_request;
+        (request.active && !request.target_name.is_empty()).then(|| request.target_name.clone())
+    };
+    let value = name.map_or(Val::Nil, |name| create_string(state, &name));
+    state.push(value);
+    Ok(1)
+}
+
+fn confirm_summon(state: &mut LuaState) -> LuaResult<u32> {
+    resolve_summon(state, true)
+}
+
+fn cancel_summon(state: &mut LuaState) -> LuaResult<u32> {
+    resolve_summon(state, false)
+}
+
+fn resolve_summon(state: &mut LuaState, accepted: bool) -> LuaResult<u32> {
+    // INFERRED: consume the request and record the response for the host.
+    let mut sim = borrow_state_mut(state)?;
+    let request = &mut sim.summon_request;
+    if request.active {
+        request.active = false;
+        request.time_left_ms = 0;
+        request.response = Some(accepted);
+    }
+    Ok(0)
 }
 
 fn register_incoming_summon_methods(state: &mut LuaState) -> LuaResult<()> {
