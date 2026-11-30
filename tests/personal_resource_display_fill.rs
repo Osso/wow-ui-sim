@@ -38,6 +38,8 @@ const ENABLE_PRD: &str = r#"
     f:UpdateShownState()
     assert(not f:IsVisible())
     SetCVar('nameplateShowSelf', '1')
+    SetCVar('showBuilderFeedback', '0')
+    SetCVar('showSpenderFeedback', '0')
     f:UpdateShownState()
     assert(f:IsVisible() and f.healthbar:IsVisible() and f.PowerBar:IsVisible())
 "#;
@@ -57,30 +59,40 @@ fn assert_rendered_fill(env: &WowLuaEnv, expected: [f32; 4], bar: &str) {
     let mut sim = env.state().borrow_mut();
     sim.ensure_layout_rects();
     let buckets = sim.get_strata_buckets().unwrap().clone();
-    let batch = build_quad_batch_for_registry(RegistryQuadBatchParams::new(
-        &sim.widgets,
-        (1600.0, 1200.0),
-        &buckets,
-    ));
-    let rendered = batch.texture_requests.iter().any(|request| {
-        if !request
-            .path
-            .to_ascii_lowercase()
-            .contains("uicooldownmanager")
-        {
-            return false;
-        }
-        let start = request.vertex_start as usize;
-        let end = start + request.vertex_count as usize;
-        let vertices = &batch.vertices[start..end];
-        let bounds = vertex_bounds(vertices.iter().map(|v| v.position));
-        vertices.iter().any(|v| v.color[3] > 0.0)
+    let batch = build_quad_batch_for_registry(
+        RegistryQuadBatchParams::new(&sim.widgets, (1600.0, 1200.0), &buckets)
+            .root_name(Some("PersonalResourceDisplayFrame")),
+    );
+    let candidates = visible_texture_bounds(&batch);
+    let rendered = candidates.iter().any(|(path, bounds)| {
+        path.to_ascii_lowercase().contains("uicooldownmanager")
             && bounds
                 .iter()
                 .zip(expected)
                 .all(|(a, b)| (a - b).abs() < 1.0)
     });
-    assert!(rendered, "{bar} original fill quad at {expected:?}");
+    assert!(
+        rendered,
+        "{bar} original fill quad at {expected:?}; actual {candidates:?}"
+    );
+}
+
+fn visible_texture_bounds(batch: &wow_ui_sim::render::QuadBatch) -> Vec<(&str, [f32; 4])> {
+    batch
+        .texture_requests
+        .iter()
+        .filter_map(|request| {
+            let start = request.vertex_start as usize;
+            let end = start + request.vertex_count as usize;
+            let vertices = &batch.vertices[start..end];
+            vertices.iter().any(|v| v.color[3] > 0.0).then(|| {
+                (
+                    request.path.as_str(),
+                    vertex_bounds(vertices.iter().map(|v| v.position)),
+                )
+            })
+        })
+        .collect()
 }
 
 fn vertex_bounds(positions: impl Iterator<Item = [f32; 2]>) -> [f32; 4] {
