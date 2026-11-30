@@ -42,6 +42,30 @@ fn load_full_game_ui() -> WowLuaEnv {
 }
 
 #[test]
+fn encounter_journal_item_rows_show_localized_slots() {
+    let env = load_full_game_ui();
+    env.exec(
+        r#"
+        ToggleEncounterJournal()
+        EJ_SelectInstance(1300)
+        local item = CreateFrame("Button", nil, EncounterJournal, "EncounterItemTemplate")
+        local expected = {[12] = "Trinket", [11] = "Finger"}
+        local seen = {}
+        for index = 1, EJ_GetNumLoot() do
+            local info = C_EncounterJournal.GetLootInfoByIndex(index)
+            if expected[info.inventoryType] and not seen[info.inventoryType] then
+                item:Init({index = index})
+                assert(item.slot:GetText() == expected[info.inventoryType], item.slot:GetText())
+                seen[info.inventoryType] = true
+            end
+        end
+        assert(seen[12] and seen[11])
+    "#,
+    )
+    .expect("original encounter journal loot row");
+}
+
+#[test]
 fn blizzard_encounter_journal_toc_declares_lod_game_only_with_three_deps() {
     let toc = TocFile::from_file(&encounter_journal_toc())
         .expect("Blizzard_EncounterJournal_Mainline TOC should parse");

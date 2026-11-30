@@ -75,6 +75,71 @@ fn trade_request_drives_original_popup() {
     }
 }
 
+#[cfg(feature = "client-retail")]
+#[test]
+fn trade_request_resolves_the_original_recipient_label() {
+    test_timeout! {
+        let env = load_game_ui();
+        env.exec(r#"
+            for _, partner in ipairs({"Thrall", "Jaina"}) do
+                A_Admin.RequestTrade(partner)
+                StaticPopup_FindVisible("TRADE").ButtonContainer.Button1:Click()
+                assert(TradeFrameRecipientNameText:GetText() == partner,
+                    TradeFrameRecipientNameText:GetText())
+                HideUIPanel(TradeFrame)
+            end
+        "#).expect("trade partner label");
+    }
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn trade_panel_updates_empty_and_occupied_slots() {
+    test_timeout! {
+        let env = load_game_ui();
+        env.exec(r#"
+            InitiateTrade("Jaina")
+            FireEvent("TRADE_SHOW")
+            TradeFrame_Update(TradeFrame)
+            assert(not TradeHighlightPlayer:IsShown())
+            assert(not TradeHighlightRecipient:IsShown())
+            assert(not TradePlayerItem1Name:GetText() or TradePlayerItem1Name:GetText() == "")
+        "#).expect("empty trade state");
+        let mut sim = env.state().borrow_mut();
+        let trade = sim.active_trade.as_mut().unwrap();
+        trade.player_slots[0] = 212405;
+        trade.target_slots[1] = 273784;
+        drop(sim);
+        env.exec(r#"
+            TradeFrame_Update(TradeFrame)
+            assert(TradePlayerItem1ItemButton.Alert.itemKey.id == 212405)
+            assert(TradeRecipientItem2ItemButton.Alert.itemKey.id == 273784)
+        "#).expect("occupied trade state");
+        env.exec("AcceptTrade()").unwrap();
+        dispatch_trade_accept_update(&env);
+        env.exec("assert(TradeHighlightPlayer:IsShown() and not TradeHighlightRecipient:IsShown())").unwrap();
+    }
+}
+
+#[cfg(feature = "client-retail")]
+fn dispatch_trade_accept_update(env: &WowLuaEnv) {
+    use wow_ui_sim::event::EventArg;
+    let events = env.state().borrow_mut().events.drain();
+    let event = events
+        .iter()
+        .find(|event| event.name == "TRADE_ACCEPT_UPDATE")
+        .unwrap();
+    let args: Vec<_> = event
+        .args
+        .iter()
+        .map(|arg| match arg {
+            EventArg::Number(number) => rilua::Val::Num(*number),
+            _ => panic!("expected numeric accept state"),
+        })
+        .collect();
+    env.fire_event_with_args(&event.name, &args).unwrap();
+}
+
 /// Retail has no ranged slot: main-hand bows, guns, crossbows and wands are
 /// ranged. PaperDollFrame_SetAttackPower picks its label from IsRangedWeapon.
 #[cfg(feature = "client-retail")]
