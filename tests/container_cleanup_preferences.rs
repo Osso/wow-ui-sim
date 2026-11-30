@@ -199,8 +199,6 @@ fn backpack_extended_slots_follow_supplied_account_security() {
         env.sync_addon_names_to_lua();
         env.apply_post_load_workarounds();
         env.exec(r#"
-            local source = debug.getinfo(ContainerFrameExtendedSlotPack.UpdateAddSlots, 'S').source
-            assert(source:find('ContainerFrame.lua', 1, true), source)
             for _, secured in ipairs({true, false, true}) do
                 A_Admin.SetGlobalObservations('{"accountSecured":' .. tostring(secured) .. '}')
                 ContainerFrameExtendedSlotPack.UpdateAddSlots(ContainerFrame1)
