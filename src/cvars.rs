@@ -519,6 +519,12 @@ fn insert_profile_cvars(
         ("userFontScaleGlue", "1.0"),
         // PingSystem.lua registers a Number setting; All is the modeled default.
         ("pingTarget", "0"),
+        // INFERRED minimum-quality simulator defaults, not native device measurements.
+        // Forever Graphics.lua consumes these when its pinned capabilities are enabled.
+        ("graphicsPBRLiquidDetail", "0"),
+        ("raidGraphicsPBRLiquidDetail", "0"),
+        ("graphicsLightMode", "0"),
+        ("raidGraphicsLightMode", "0"),
     ] {
         let key = name.to_lowercase();
         original_names.insert(key.clone(), name.to_string());
