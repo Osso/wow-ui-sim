@@ -35,7 +35,17 @@ fn render_panel(env: &WowLuaEnv, root: &str) -> RgbaImage {
 }
 
 fn panel_env() -> WowLuaEnv {
+    load_panel_env(WowLuaEnv::new().unwrap())
+}
+
+#[cfg(feature = "client-wowforever")]
+fn shipped_panel_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
+    env.state().borrow_mut().populate_shipped_scenario();
+    load_panel_env(env)
+}
+
+fn load_panel_env(env: WowLuaEnv) -> WowLuaEnv {
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();
@@ -79,14 +89,14 @@ fn spellbook_page_text_fits_after_paging_control_font_change() {
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn guild_roster_rows_project_self_level_class_and_rank() {
-    let env = panel_env();
+    let env = shipped_panel_env();
     env.exec("ToggleGuildFrame(); CommunitiesFrame.RosterTab:Click()")
         .unwrap();
     for (level, class, rank) in [(20, 2, "Captain"), (39, 8, "Commander")] {
         env.exec(&format!(
             r#"
             A_Admin.SetPlayerLevel({level}); A_Admin.SetPlayerClass({class})
-            A_Admin.SetGuildRanks({{{{name='{rank}', flags={{}}}}}})
+            A_Admin.SetGuildRanks({{{{name='Guild Leader', flags={{}}}},{{name='{rank}', flags={{}}}}}})
             local list = CommunitiesFrame.MemberList
             list:UpdateMemberList(); list:RefreshListDisplay()
             local found = false
@@ -126,7 +136,9 @@ fn world_map_coords_use_player_world_location() {
         ((0.5, 0.5), (42, 77), (50, 50)),
         ((0.25, 0.75), (39, 79), (25, 75)),
     ] {
-        env.state().borrow_mut().player_map_position = position;
+        env.state().borrow_mut().player_world_position =
+            wow_ui_sim::c_api::c_map::PlayerWorldPosition::from_map_position(1436, position)
+                .unwrap();
         env.exec(&format!(r#"
             WorldMapFrame:SetMapID(1415); CoordPanel:OnUpdate(0)
             assert(CoordPanel.PlayerCoords.Label:GetText() == WORLD_MAP_PLAYER_COORDS_INTEGER:format({}, {}))

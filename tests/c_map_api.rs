@@ -5,13 +5,23 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[path = "c_map_api/texture.rs"]
 mod texture;
 
-const DUN_MOROGH: i32 = if cfg!(feature = "client-wowforever") { 1426 } else { 1 };
-const DEFAULT_MAP: i32 = if cfg!(feature = "client-wowforever") { 1436 } else { 2248 };
+const DUN_MOROGH: i32 = if cfg!(feature = "client-wowforever") {
+    1426
+} else {
+    1
+};
+const DEFAULT_MAP: i32 = if cfg!(feature = "client-wowforever") {
+    1436
+} else {
+    2248
+};
 
 fn env() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");
-    env.exec(&format!("FIXTURE_DUN_MOROGH={DUN_MOROGH}; FIXTURE_DEFAULT_MAP={DEFAULT_MAP}"))
-        .unwrap();
+    env.exec(&format!(
+        "FIXTURE_DUN_MOROGH={DUN_MOROGH}; FIXTURE_DEFAULT_MAP={DEFAULT_MAP}"
+    ))
+    .unwrap();
     env
 }
 
@@ -67,7 +77,9 @@ fn test_get_map_info_has_name_field() {
 fn test_get_map_info_has_shadowlands_compat_maps() {
     let env = env();
     if cfg!(feature = "client-wowforever") {
-        let names: (String, String) = env.eval("return C_Map.GetMapInfo(2521).name, C_Map.GetMapInfo(2548).name").unwrap();
+        let names: (String, String) = env
+            .eval("return C_Map.GetMapInfo(2521).name, C_Map.GetMapInfo(2548).name")
+            .unwrap();
         assert_eq!(names, ("Zephras Isle".into(), "Riverglades".into()));
         return;
     }
@@ -87,13 +99,20 @@ fn test_get_map_info_has_shadowlands_compat_maps() {
 fn test_get_map_info_world_roots_have_correct_identity() {
     let env = env();
     if cfg!(feature = "client-wowforever") {
-        let roots: (String, i32, i32, String, i32, i32) = env.eval(r#"
+        let roots: (String, i32, i32, String, i32, i32) = env
+            .eval(
+                r#"
             local azeroth = C_Map.GetMapInfo(947)
             local eastern = C_Map.GetMapInfo(1415)
             return azeroth.name, azeroth.mapType, azeroth.parentMapID,
                    eastern.name, eastern.mapType, eastern.parentMapID
-        "#).unwrap();
-        assert_eq!(roots, ("Azeroth".into(), 1, 0, "Eastern Kingdoms".into(), 2, 947));
+        "#,
+            )
+            .unwrap();
+        assert_eq!(
+            roots,
+            ("Azeroth".into(), 1, 0, "Eastern Kingdoms".into(), 2, 947)
+        );
         return;
     }
     let roots: (String, i32, i32, String, i32, i32) = env
@@ -202,13 +221,18 @@ fn test_get_best_map_for_unit() {
 #[test]
 fn test_get_player_map_position() {
     let env = env();
+    let map = if cfg!(feature = "client-wowforever") {
+        DEFAULT_MAP
+    } else {
+        DUN_MOROGH
+    };
     let is_table: bool = env
-        .eval(
+        .eval(&format!(
             r#"
-        local pos = C_Map.GetPlayerMapPosition(FIXTURE_DUN_MOROGH, "player")
+        local pos = C_Map.GetPlayerMapPosition({map}, "player")
         return type(pos) == "table" or type(pos) == "userdata"
-    "#,
-        )
+    "#
+        ))
         .unwrap();
     assert!(is_table);
 }
@@ -1206,7 +1230,10 @@ fn test_get_calendar_time_from_microsecond_epoch_is_bounded() {
         )
         .unwrap();
 
-    if cfg!(any(feature = "client-retail", feature = "client-wowforever")) {
+    if cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    )) {
         assert_eq!((year, month, day, hour, minute), (2023, 11, 14, 22, 19));
     } else {
         assert_eq!(year, 2026);
@@ -1225,13 +1252,17 @@ fn original_club_finder_application_expiration_uses_supplied_server_time() {
         &[],
         |env, loaded| {
             assert!(loaded.iter().any(|name| name == "Blizzard_Communities"));
-            let days: (i32, i32) = env.eval(r#"
+            let days: (i32, i32) = env
+                .eval(
+                    r#"
                 local applicationTime = 1700000000
                 A_Admin.SetDateAndTimeObservation(1700086400, 0)
                 local first = ClubFinderGetClubApplicationExpirationTime(applicationTime)
                 A_Admin.SetDateAndTimeObservation(1700259200, 0)
                 return first, ClubFinderGetClubApplicationExpirationTime(applicationTime)
-            "#).expect("original Club Finder expiration calculation");
+            "#,
+                )
+                .expect("original Club Finder expiration calculation");
             assert_eq!(days, (6, 4));
         },
     );
@@ -1240,7 +1271,9 @@ fn original_club_finder_application_expiration_uses_supplied_server_time() {
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn supplied_epoch_offset_and_civil_arithmetic_cross_months_and_years() {
-    env().exec(r#"
+    env()
+        .exec(
+            r#"
         A_Admin.SetDateAndTimeObservation(0, 120)
         local date = C_DateAndTime.GetCalendarTimeFromEpoch(1700000360000000)
         assert(date.year == 2023 and date.month == 11 and date.monthDay == 15)
@@ -1256,13 +1289,17 @@ fn supplied_epoch_offset_and_civil_arithmetic_cross_months_and_years() {
         A_Admin.SetDateAndTimeObservation(0, -60)
         local earlier = C_DateAndTime.GetCalendarTimeFromEpoch(1700000360000000)
         assert(earlier.monthDay == 14 and earlier.hour == 21 and earlier.minute == 19)
-    "#).expect("calendar arithmetic uses supplied offset and Gregorian boundaries");
+    "#,
+        )
+        .expect("calendar arithmetic uses supplied offset and Gregorian boundaries");
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn invalid_clock_observations_preserve_both_supplied_values() {
-    env().exec(r#"
+    env()
+        .exec(
+            r#"
         A_Admin.SetDateAndTimeObservation(1700000360, 120)
         assert(not pcall(A_Admin.SetDateAndTimeObservation, -1, 0))
         assert(not pcall(A_Admin.SetDateAndTimeObservation, 1700000000, 1441))
@@ -1270,7 +1307,9 @@ fn invalid_clock_observations_preserve_both_supplied_values() {
         assert(C_DateAndTime.GetServerTimeLocal() == 1700000360)
         local date = C_DateAndTime.GetCalendarTimeFromEpoch(1700000360000000)
         assert(date.monthDay == 15 and date.hour == 0 and date.minute == 19)
-    "#).expect("invalid host observations must not modify the clock");
+    "#,
+        )
+        .expect("invalid host observations must not modify the clock");
 }
 
 #[test]
@@ -1533,7 +1572,8 @@ fn test_get_explored_area_ids() {
 fn test_get_explored_area_ids_follow_real_overlay_positions() {
     let env = env();
     if cfg!(feature = "client-wowforever") {
-        env.exec(r#"
+        env.exec(
+            r#"
             assert(C_Map.GetCurrentMapID()==1436)
             local function at(x,y)
                 return C_MapExplorationInfo.GetExploredAreaIDsAtPosition(1436,{x=x/1002,y=y/668})
@@ -1542,7 +1582,9 @@ fn test_get_explored_area_ids_follow_real_overlay_positions() {
             assert(#left==1 and left[1]==219)
             assert(#right==1 and right[1]==922)
             assert(#gap==0)
-        "#).unwrap();
+        "#,
+        )
+        .unwrap();
         return;
     }
     let (left_count, right_count, gap_count): (i32, i32, i32) = env
