@@ -112,7 +112,6 @@
   "wt-global-api-GetGraphicsCVarValueForQualityLevel-485",
   "wt-global-api-GetPlayerAuraBySpellID-546",
   "wt-global-api-GetUnitEmpowerMinHoldTime-487",
-  "wt-global-api-IsGraphicsCVarValueSupported-489",
   "wt-global-api-IsGraphicsSettingValueSupported-490",
   "wt-global-api-IsPlayerInGuildFromGUID-491",
   "wt-global-api-IsPressHoldReleaseSpell-492",

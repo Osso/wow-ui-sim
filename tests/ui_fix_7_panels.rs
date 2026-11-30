@@ -6,6 +6,107 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[cfg(feature = "client-retail")]
 use wow_ui_sim::lua_api::state::MythicPlusRun;
 
+#[cfg(feature = "client-retail")]
+#[test]
+fn pet_journal_rows_display_exact_catalog_pet_icons() {
+    let env = game();
+    env.exec(
+        r#"
+        ToggleCollectionsJournal(2)
+        local function check(speciesID, expectedName, icon)
+            local row = PetJournal.ScrollBox:FindFrameByPredicate(function(frame, data)
+                return frame:IsVisible() and data and data.speciesID == speciesID
+            end)
+            assert(row and row.name:GetText() == expectedName)
+            assert(row.icon:GetTexture() == icon, tostring(row.icon:GetTexture()))
+        end
+        check(1266, 'Xu-Fu, Cub of Xuen', 877410)
+        check(1387, 'Iron Starlette', 892829)
+        check(3247, 'Pocopoc', 4327611)
+    "#,
+    )
+    .unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn pet_journal_card_displays_catalog_ability_icons_and_levels() {
+    let env = game();
+    env.exec(PET_ABILITY_CARDS).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const PET_ABILITY_CARDS: &str = r#"
+    ToggleCollectionsJournal(2)
+    local function check(speciesID, ids, icons)
+        local index
+        for i=1,C_PetJournal.GetNumPets() do
+            local _, species = C_PetJournal.GetPetInfoByIndex(i)
+            if species == speciesID then index = i; break end
+        end
+        assert(index)
+        PetJournal_ShowPetCard(index)
+        local levels = {1,2,4,10,15,20}
+        for i=1,6 do
+            local spell = PetJournalPetCard['spell'..i]
+            assert(spell:IsShown() and spell.abilityID == ids[i])
+            assert(spell.icon:GetTexture() == icons[i])
+            assert(tonumber(spell.LevelRequirement:GetText()) == levels[i])
+        end
+        local suppliedIDs, suppliedLevels = {0,0,0,0,0,0,99}, {}
+        C_PetJournal.GetPetAbilityList(speciesID, suppliedIDs, suppliedLevels)
+        assert(#suppliedIDs == 6 and #suppliedLevels == 6)
+        for i=1,6 do assert(suppliedIDs[i] == ids[i] and suppliedLevels[i] == levels[i]) end
+    end
+    check(39, {384,389,459,202,392,278}, {133832,132997,132996,451161,134518,132281})
+    check(1387, {459,566,208,390,640,282}, {132996,133836,135769,252187,136182,133035})
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn delve_picker_background_uses_supplied_texture_kit() {
+    let env = game_with_scenario(true);
+    env.exec("A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.TieredEntrance)").unwrap();
+    env.exec(DELVE_BACKGROUND_CHECK).unwrap();
+    env.exec("CheckDelveBackground(1114, 5698, 'delve-entrance-background-fungal-folly')")
+        .unwrap();
+    supply_alternate_delve_background(&env);
+    env.exec("DelvesDifficultyPickerFrame:UpdateWidgets(); CheckDelveBackground(1319, 6053, 'delve-entrance-background-mycomancer-cavern')").unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+fn supply_alternate_delve_background(env: &WowLuaEnv) {
+    use wow_ui_sim::c_api::ui_widget_manager::WidgetId;
+    let mut state = env.state().borrow_mut();
+    state.delve_entrance_background_widget_set_id = 1319;
+    let inputs = &mut state.ui_widget_inputs;
+    let mut record = inputs.texture_and_text[&WidgetId::from_number(5698.0)].clone();
+    record.frame_texture_kit = "delve-entrance-background-mycomancer-cavern".into();
+    inputs
+        .texture_and_text
+        .insert(WidgetId::from_number(6053.0), record);
+    let mut set = inputs.sets[&WidgetId::from_number(1114.0)].clone();
+    set.widgets[0].widget_id = 6053.0;
+    inputs.sets.insert(WidgetId::from_number(1319.0), set);
+}
+
+#[cfg(feature = "client-retail")]
+const DELVE_BACKGROUND_CHECK: &str = r#"
+    function CheckDelveBackground(setID, id, atlas)
+        local picker = DelvesDifficultyPickerFrame
+        assert(picker:IsVisible())
+        local container = picker.DelveBackgroundWidgetContainer
+        assert(container.widgetSetID == setID)
+        local frame = container.widgetFrames[id]
+        assert(frame and frame:IsVisible() and frame.Background:IsVisible())
+        assert(frame.Background:GetAtlas() == atlas, tostring(frame.Background:GetAtlas()))
+        local x, y, width, height = frame.Background:GetScaledRect()
+        local px, py, pw, ph = picker:GetScaledRect()
+        assert(width == pw and height == ph and width == 584 and height == 384)
+        assert(math.abs(x-px) < 0.01 and math.abs(y-py) < 0.01, string.format('background origin (%s,%s) versus picker (%s,%s)',x,y,px,py))
+    end
+"#;
+
 fn game() -> WowLuaEnv {
     game_with_scenario(false)
 }
@@ -269,7 +370,8 @@ fn delve_entrance_picker_coerces_numeric_dropdown_width() {
 #[test]
 fn shipped_vault_displays_distinct_raid_thresholds() {
     let env = game_with_scenario(true);
-    env.exec(r#"
+    env.exec(
+        r#"
         WeeklyRewards_ShowUI()
         local kind = Enum.WeeklyRewardChestThresholdType.Raid
         for index, threshold in ipairs({2, 4, 6}) do
@@ -278,7 +380,9 @@ fn shipped_vault_displays_distinct_raid_thresholds() {
             local text = cell.Threshold:GetText()
             assert(text:find('Defeat '..threshold..' Midnight Season 2', 1, true), text)
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     assert_clean(&env);
 }
 
@@ -306,7 +410,8 @@ const WARDROBE_DETAILS: &str = r#"
 fn shipped_wardrobe_displays_collected_and_uncollected_sets() {
     let env = game_with_scenario(true);
     env.exec(r#"A_Admin.SetCollectionObservation('{"favoriteAppearanceIds":[92027]}'); A_Admin.AddTransmogAppearance(194811,1,212427)"#).unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         ToggleCollectionsJournal(5)
         WardrobeCollectionFrame.SetsTab:Click()
         local list = WardrobeCollectionFrame.SetsCollectionFrame.ListContainer
@@ -317,7 +422,9 @@ fn shipped_wardrobe_displays_collected_and_uncollected_sets() {
         assert(list:IsVisible() and list.ScrollBox:GetDataProvider():GetSize() == 2)
         assert(hasSet(3747, "Entombed Seraph's Radiance"))
         assert(hasSet(5446, "Luminant Verdict's Vestments"))
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     env.exec(WARDROBE_DETAILS).unwrap();
     env.exec(r#"
         C_TransmogSets.SetBaseSetsFilter(LE_TRANSMOG_SET_FILTER_COLLECTED, false)
@@ -333,7 +440,8 @@ fn shipped_wardrobe_displays_collected_and_uncollected_sets() {
 #[test]
 fn shipped_mythic_panel_displays_season_best_map_levels_and_icons() {
     let env = game_with_scenario(true);
-    env.exec(r#"
+    env.exec(
+        r#"
         PVEFrame_ShowFrame('ChallengesFrame')
         assert(ChallengesFrame:IsVisible())
         local icons = {}
@@ -351,7 +459,9 @@ fn shipped_mythic_panel_displays_season_best_map_levels_and_icons() {
         second:OnEnter()
         assert(GameTooltip:GetText() == 'Temple of Sethraliss')
         assert(GameTooltipTextLeft2:GetText():find('184', 1, true))
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     assert_clean(&env);
 }
 
@@ -359,7 +469,8 @@ fn shipped_mythic_panel_displays_season_best_map_levels_and_icons() {
 #[test]
 fn shipped_honor_panel_displays_actual_successive_rewards() {
     let env = game_with_scenario(true);
-    env.exec(r#"
+    env.exec(
+        r#"
         PVEFrame_ShowFrame('PVPUIFrame')
         local panel = PVPQueueFrame.HonorInset.CasualPanel.HonorLevelDisplay
         assert(panel:IsVisible())
@@ -372,7 +483,9 @@ fn shipped_honor_panel_displays_actual_successive_rewards() {
         A_Admin.SetHonorLevel(500)
         panel:Update()
         assert(panel.NextRewardLevel.LevelLabel:GetText() == '')
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     assert_clean(&env);
 }
 

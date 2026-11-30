@@ -1564,7 +1564,6 @@ GetButtonMetatable # not-yet: temporary Lua workaround
 GetClickFrame # not-yet
 GetCompanionInfo # not-yet
 GetCurrentEventID # not-yet
-GetCurrentGraphicsAPI # not-yet
 GetCurrentGraphicsSetting # not-yet
 GetCurrentKeyBoardFocus # not-yet
 GetCurrentLevelFeatures # not-yet
@@ -1591,7 +1590,6 @@ GetForbiddenObjectTable # intentionally-unsupported: SecureOnly, native secure e
 GetFramesRegisteredForEvent # not-yet
 GetGMTicket # not-yet
 GetGameMessageInfo # not-yet
-GetGraphicsAPIs # not-yet: temporary Lua workaround
 GetGraphicsCVarValueForQualityLevel # not-yet
 GetGuildBankBonusDepositMoney # not-yet
 GetGuildBankTabPermissions # not-yet
@@ -1649,8 +1647,6 @@ GetMaxTalentTier # not-yet
 GetMaximumExpansionLevel # not-yet
 GetModifiedClickAction # not-yet
 GetMonitorAspectRatio # not-yet
-GetMonitorCount # not-yet
-GetMonitorName # not-yet
 GetMouseButtonName # not-yet
 GetNetIpTypes # not-yet
 GetNumBattlefieldScores # not-yet
@@ -1769,7 +1765,6 @@ IsDebugBuild # not-yet
 IsDemonHunterAvailable # not-yet
 IsEuropeanNumbers # not-yet
 IsGamePadFreelookEnabled # not-yet
-IsGraphicsCVarValueSupported # not-yet
 IsGraphicsSettingValueSupported # not-yet
 IsGuildRankAssignmentAllowed # not-yet
 IsInAuthenticatedRank # not-yet

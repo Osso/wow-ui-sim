@@ -453,6 +453,28 @@ fn waypoint_style_fit_content_skips_child_without_queryable_ancestor_chain() {
     assert_eq!(result, "skipped");
 }
 
+#[cfg(feature = "client-retail")]
+#[test]
+fn anchored_empty_fontstring_retains_coincident_rect_edges() {
+    let env = env();
+    env.exec(
+        r#"
+        local parent = CreateFrame('Frame', nil, UIParent)
+        parent:SetSize(100,100); parent:SetPoint('CENTER')
+        local text = parent:CreateFontString(nil,'ARTWORK','GameFontNormal')
+        text:SetPoint('CENTER')
+        text:SetText('')
+        local x,y,w,h = text:GetScaledRect()
+        local cx,cy = parent:GetCenter()
+        assert(w == 0 and h == 0 and x == cx and y == cy)
+        text:SetText('Delve')
+        local nx,ny,nw,nh = text:GetScaledRect()
+        assert(nw > 0 and nh > 0 and nx < x and ny < y)
+    "#,
+    )
+    .unwrap();
+}
+
 // INFERRED for 12.1.5.70783 from verified 12.1.5.70688 R88az z3: one
 // zero-size single-point target and its dependent child have invalid rectangles.
 #[test]

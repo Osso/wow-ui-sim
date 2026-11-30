@@ -607,6 +607,8 @@ macro_rules! build_empty_sim_state {
             neighborhood_task_reward_scales: HashMap::new(),
             #[cfg(feature = "retail-12-0-7")]
             delve_entrance_title: None,
+            #[cfg(feature = "client-retail")]
+            delve_entrance_background_widget_set_id: crate::c_api::c_delves_entrance::FUNGAL_FOLLY_BACKGROUND_SET,
             #[cfg(feature = "retail-12-0-7")]
             last_bnet_invite_game_account_id: None,
             tiered_entrance_pde_id: 0,

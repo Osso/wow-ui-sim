@@ -1,7 +1,8 @@
 //! Temporary `C_VideoOptions` state surface.
 //!
 //! Non-Retail/Forever profiles keep the legacy Lua fixture for video options.
-//! Retail/Forever window-size methods use the C API display model.
+//! Retail/Forever window-size methods use the C API display model. Retail
+//! graphics option globals are registered by the native video capability model.
 
 const VIDEO_OPTIONS_STATE_LUA: &str = r#"
 if type(C_VideoOptions) ~= "table" then

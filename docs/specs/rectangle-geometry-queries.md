@@ -11,6 +11,7 @@ Lua frame geometry getters report a frame's resolved rectangle or its stored dim
 - [x] `SetSize()` writes the same stored width and height values as the corresponding `SetWidth()` and `SetHeight()` calls.
 - [ ] Keep render and hit-test geometry eligibility unchanged.
 - [ ] Treat sibling chains that resolve without a valid containment-parent rectangle as INFERRED, not as verified native behavior.
+- [ ] INFERRED Retail policy (R88h108): a shown, singly anchored FontString with zero text extent retains a queryable zero-span rectangle when the target is valid. Keep ordinary zero-size Frame validity unchanged. The exact 70783 TextureAndText background widget supplies empty text, and the original resize layout otherwise incorporates a synthetic (1,1,1,1) rectangle. Native empty-text semantics remain UNKNOWN.
 
 ## How it works
 
@@ -27,7 +28,8 @@ Lua frame geometry getters report a frame's resolved rectangle or its stored dim
 
 ## Tests asserting this spec
 
-- `tests/rect_geometry.rs`: invalid-size fallback, cached validity, dirty and clean target queries, resolved dimensions, and setter equivalence.
+- `tests/rect_geometry.rs`: invalid-size fallback, cached validity, dirty and clean target queries, resolved dimensions, setter equivalence, and the inferred empty FontString policy.
+- `tests/ui_fix_7_panels.rs`: original Delves picker background position and texture selection from two supplied widget sets.
 - `src/loader/tests/layout_anchoring.rs`: public-Lua cached validity before and after a geometry query.
 
 ## Known gaps (current cycle)

@@ -1,0 +1,103 @@
+{
+  "build": "12.1.5.70783",
+  "sources": {
+    "UiWidget": {
+      "url": "https://wago.tools/db2/UiWidget/csv?build=12.1.5.70783",
+      "source_sha256": "937ed07673cf44754d09c80d043de9c3d6726c1205621705a8474e49a00db708",
+      "subset_sha256": "6d00e918bb86635d8d56d0a91847cfb63ea22297221fac4ed93495d3817cd168",
+      "ids": [
+        "5698",
+        "6053"
+      ]
+    },
+    "UiWidgetVisualization": {
+      "url": "https://wago.tools/db2/UiWidgetVisualization/csv?build=12.1.5.70783",
+      "source_sha256": "41e100cf7980096c064d20cdf86fb868939bb16800d36f547f8cec3437488994",
+      "subset_sha256": "46405b5be77f8aab2bc9076675c5297d69d865de9788357f721f1f71da1cddc5",
+      "ids": [
+        "2351",
+        "2387"
+      ]
+    },
+    "UiTextureKit": {
+      "url": "https://wago.tools/db2/UiTextureKit/csv?build=12.1.5.70783",
+      "source_sha256": "2a04d0fed57c1638083bf740b9b2731e966df8df2ef9d2202e46552d1fbc67d2",
+      "subset_sha256": "a8aff1bc2ff96f652383f69902c37de8c64b3607e498bee1f92a5822d23e9524",
+      "ids": [
+        "5603",
+        "5609"
+      ]
+    },
+    "UiWidgetXWidgetSet": {
+      "url": "https://wago.tools/db2/UiWidgetXWidgetSet/csv?build=12.1.5.70783",
+      "source_sha256": "974f5dc179e0a88027a34d303c628669edde08514b8dd358478511bb951277d1",
+      "subset_sha256": "4b91511a3f63ccfef2527ad87ab90ebd0c1d32e20a11c43f1996c43e41a44223",
+      "filter": {
+        "ParentSet": [
+          "1114",
+          "1319"
+        ]
+      },
+      "rows": 2
+    },
+    "UiWidgetSet": {
+      "url": "https://wago.tools/db2/UiWidgetSet/csv?build=12.1.5.70783",
+      "source_sha256": "da7cad387607609e817aa688762f6564a6c11a4e089e1a051b74f8600061a3be",
+      "subset_sha256": "d0b886d4860ebcfa0ec2c67c1d1ba0bdb62ed8acd73b93ddc2829d105c830b6b",
+      "filter": {
+        "ID": [
+          "1114",
+          "1319"
+        ]
+      },
+      "rows": 2
+    },
+    "UiWidgetStringSource": {
+      "url": "https://wago.tools/db2/UiWidgetStringSource/csv?build=12.1.5.70783",
+      "source_sha256": "4673c24a5300ef2f5657abfcc1a828117dd525b6050d7ad3af04bc7f1606f4b0",
+      "subset_sha256": "35c1ad36c94dd2c195b47318f7fb1bd837e9afebbda6440699e83ede59c21cc7",
+      "filter": {
+        "ParentWidgetID": [
+          "5698",
+          "6053"
+        ]
+      },
+      "rows": 4
+    },
+    "UiWidgetDataSource": {
+      "url": "https://wago.tools/db2/UiWidgetDataSource/csv?build=12.1.5.70783",
+      "source_sha256": "cd245d7df2724ce20f94f57940ccc6a91cd9d38353f7cadd2c0c671e015da4c8",
+      "subset_sha256": "0117ac08f69b0e79bd8c78edf171acec02a12a75d3b8e6d6f5d5554347870aa7",
+      "filter": {
+        "ParentWidgetID": [
+          "5698",
+          "6053"
+        ]
+      },
+      "rows": 0
+    },
+    "UiWidgetConstantSource": {
+      "url": "https://wago.tools/db2/UiWidgetConstantSource/csv?build=12.1.5.70783",
+      "source_sha256": "e7f928b2c6ed8edb36055ece1fc73d9dca0aab2caa7c59eb5a78e92e301cf709",
+      "subset_sha256": "2c7f1d5a4cf49be80fe9c08b4a2fc77a3d469298e7f237f75c935a5674f43c1a",
+      "filter": {
+        "ParentWidgetID": [
+          "5698",
+          "6053"
+        ]
+      },
+      "rows": 6
+    },
+    "UiWidgetVisTypeDataReq": {
+      "url": "https://wago.tools/db2/UiWidgetVisTypeDataReq/csv?build=12.1.5.70783",
+      "source_sha256": "1c7d3661c5181bef0e5a753f25d43d333e6834447510fc9c6bfada63c4e272d2",
+      "subset_sha256": "6acd722ffd23716c930ad4d4e8d847db0647597fc1d286e9e7979db8d383b328",
+      "filter": {
+        "VisType": [
+          "12"
+        ]
+      },
+      "rows": 7
+    }
+  }
+}

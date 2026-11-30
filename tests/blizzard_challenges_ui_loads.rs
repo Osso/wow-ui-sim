@@ -3,8 +3,8 @@ use std::path::PathBuf;
 
 use wow_ui_sim::loader::discover_blizzard_addons_for_screen;
 use wow_ui_sim::loader::load_addon;
-use wow_ui_sim::lua_api::state::OwnedKeystone;
 use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::lua_api::state::OwnedKeystone;
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::startup::fire_startup_events_for_screen;
 
@@ -12,6 +12,22 @@ fn blizzard_ui_dir() -> PathBuf {
     wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
         "CARGO_MANIFEST_DIR"
     )))
+}
+
+#[test]
+fn original_affix_portrait_uses_retail_catalog_icons() {
+    let env = load_full_game_ui();
+    load_addon(&env.loader_env(), &challenges_ui_toc()).unwrap();
+    env.exec(
+        r#"
+        local affix = CreateFrame('Frame', nil, UIParent, 'ChallengesKeystoneFrameAffixTemplate')
+        affix:SetUp(9)
+        assert(affix.Portrait:GetTexture() == 236401)
+        affix:SetUp(10)
+        assert(affix.Portrait:GetTexture() == 463829)
+    "#,
+    )
+    .unwrap();
 }
 
 fn challenges_ui_toc() -> PathBuf {

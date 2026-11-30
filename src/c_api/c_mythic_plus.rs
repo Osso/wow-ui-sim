@@ -550,7 +550,71 @@ fn affix_name(affix_id: i32) -> Option<&'static str> {
 }
 
 fn affix_icon(affix_id: i32) -> i32 {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        return retail_affix_icon(affix_id).unwrap_or(0);
+    }
     136243 + affix_id
+}
+
+// KeystoneAffix.csv, pinned Retail 12.1.5.70783. The fileDataID is not derived
+// arithmetically from the affix ID.
+const RETAIL_AFFIX_ICONS: &[(i32, i32)] = &[
+    (1, 463570),
+    (2, 135994),
+    (3, 451169),
+    (4, 1029009),
+    (5, 136054),
+    (6, 132345),
+    (7, 132333),
+    (8, 136124),
+    (9, 236401),
+    (10, 463829),
+    (11, 1035055),
+    (12, 132090),
+    (13, 2175503),
+    (14, 136025),
+    (16, 2032223),
+    (117, 2446016),
+    (119, 237565),
+    (120, 442737),
+    (121, 3528307),
+    (122, 135946),
+    (123, 135945),
+    (124, 136018),
+    (128, 3528304),
+    (129, 1394959),
+    (130, 4038106),
+    (131, 136177),
+    (132, 1385910),
+    (133, 458224),
+    (134, 134412),
+    (135, 0),
+    (136, 298642),
+    (137, 535593),
+    (144, 1418495),
+    (145, 132363),
+    (146, 1391778),
+    (147, 1723989),
+    (148, 5976939),
+    (152, 1052642),
+    (153, 136224),
+    (158, 4913234),
+    (159, 1386548),
+    (160, 5927657),
+    (162, 4914669),
+    (165, 4630413),
+    (166, 348545),
+    (167, 298656),
+    (168, 796636),
+    (169, 458243),
+    (170, 970584),
+    (178, 0),
+];
+
+fn retail_affix_icon(affix_id: i32) -> Option<i32> {
+    RETAIL_AFFIX_ICONS
+        .iter()
+        .find_map(|&(id, icon)| (id == affix_id).then_some(icon))
 }
 
 fn get_current_affixes(state: &mut LuaState) -> LuaResult<u32> {

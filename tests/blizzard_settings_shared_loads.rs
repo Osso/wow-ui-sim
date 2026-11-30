@@ -1105,6 +1105,83 @@ fn retail_settings_startup_keeps_registered_canvas_visibility() {
     }
 }
 
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_graphics_options_present_host_capabilities() {
+    let env = load_settings_ui_with_preload(ScreenKind::Game, supply_graphics_inputs, |_| {});
+    env.exec(RETAIL_GRAPHICS_OPTIONS).unwrap();
+    env.exec("CheckFiltering(nil); CheckMonitor('Secondary')")
+        .unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        let graphics = &mut sim.video_capability_bytes.graphics;
+        graphics
+            .supported_options
+            .insert("texturefilteringmode".into(), vec![0]);
+        graphics.monitors[1].name = "Projector".into();
+    }
+    env.exec("CheckFiltering(VRN_UNSUPPORTED); CheckMonitor('Projector')")
+        .unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+fn supply_graphics_inputs(env: &WowLuaEnv) {
+    use wow_ui_sim::c_api::video_capabilities::GraphicsMonitor;
+    let mut sim = env.state().borrow_mut();
+    let graphics = &mut sim.video_capability_bytes.graphics;
+    graphics.available_apis = vec!["D3D11".into()];
+    graphics.current_api = Some("D3D11".into());
+    graphics.monitors = vec![
+        GraphicsMonitor {
+            name: "Primary".into(),
+            primary: true,
+        },
+        GraphicsMonitor {
+            name: "Secondary".into(),
+            primary: false,
+        },
+    ];
+}
+
+#[cfg(feature = "client-retail")]
+const RETAIL_GRAPHICS_OPTIONS: &str = r#"
+    local category
+    for _, group in ipairs(SettingsPanel:GetCategoryList().groups) do
+        for _, candidate in ipairs(group.categories) do
+            if candidate:GetName() == GRAPHICS_LABEL then category = candidate end
+        end
+    end
+    assert(category)
+    local layout = SettingsPanel:GetLayout(category)
+    local getters = {}
+    for _, initializer in layout:EnumerateInitializers() do
+        local setting = initializer.GetSetting and initializer:GetSetting()
+        if setting and initializer.GetOptions then getters[setting:GetVariable()] = initializer:GetOptions() end
+    end
+    local function options(variable)
+        local map = {}
+        for _, option in ipairs(assert(getters[variable], variable)()) do map[option.value] = option end
+        return map
+    end
+    function CheckFiltering(reason)
+        local rows = options('textureFilteringMode')
+        assert(rows[0].disabled == nil)
+        assert(rows[5].disabled == reason, tostring(rows[5].disabled))
+    end
+    function CheckMonitor(name)
+        local rows = options('PROXY_PRIMARY_MONITOR')
+        assert(rows[0].label == VIDEO_OPTIONS_MONITOR_PRIMARY)
+        assert(rows[1].label == name)
+    end
+    SetCVar('gxapi', 'auto')
+    local rows = options('PROXY_GRAPHICS_API')
+    assert(rows.auto.label == GXAPI_AUTO and rows.d3d11.label == GXAPI_D3D11)
+    assert(Settings.GetSetting('PROXY_GRAPHICS_API'):GetValue() == 'auto')
+    SettingsPanel:Open()
+    SettingsPanel:SelectCategory(category, true)
+    SettingsPanel:GetSettingsList().ScrollBox:ScrollToEnd(true)
+"#;
+
 #[cfg(feature = "client-wowforever")]
 const FOREVER_GRAPHICS_ANTIALIASING_CHECKS: &str = r#"
     local category

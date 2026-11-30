@@ -25,6 +25,11 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaError, RuntimeError};
 use rilua::{LuaResult, Val};
 
+#[cfg(feature = "client-retail")]
+mod graphics;
+#[cfg(feature = "client-retail")]
+pub use graphics::{GraphicsCapabilityInputs, GraphicsMonitor};
+
 /// A supported Forever multisample antialiasing option.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MultisampleAntialiasingGroup {
@@ -45,6 +50,8 @@ pub struct VideoCapabilityBytes {
     pub multisample_anti_aliasing_groups: Vec<MultisampleAntialiasingGroup>,
     pub cmaa_supported: bool,
     pub cmaa2_supported: bool,
+    #[cfg(feature = "client-retail")]
+    pub graphics: GraphicsCapabilityInputs,
 }
 
 impl Default for VideoCapabilityBytes {
@@ -59,6 +66,8 @@ impl Default for VideoCapabilityBytes {
             multisample_anti_aliasing_groups: Vec::new(),
             cmaa_supported: false,
             cmaa2_supported: false,
+            #[cfg(feature = "client-retail")]
+            graphics: GraphicsCapabilityInputs::default(),
         }
         // Unpublished fields are inert zero host inputs, not native evidence.
     }
@@ -78,6 +87,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_VideoOptions")?;
     register_spell_visual_density(state, namespace)?;
     if ACTIVE == ClientProfile::Retail {
+        #[cfg(feature = "client-retail")]
+        graphics::register(state)?;
         return Ok(());
     }
     register_legacy_antialiasing_globals(state)?;

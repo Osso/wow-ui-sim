@@ -23,6 +23,5 @@
   "wt-global-api-C_Texture.GetTitleIconTexture-41",
   "wt-global-api-C_Texture.IsTitleIconTextureReady-42",
   "wt-global-api-C_Texture.SetTitleIconTexture-43",
-  "wt-global-api-C_Traits.IsReadyForCommit-45",
-  "wt-global-api-GetCurrentGraphicsAPI-46"
+  "wt-global-api-C_Traits.IsReadyForCommit-45"
 ]

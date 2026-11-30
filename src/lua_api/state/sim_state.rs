@@ -696,6 +696,9 @@ pub struct SimState {
     /// Host-owned entrance title; None is no title, not a synthetic location.
     #[cfg(feature = "retail-12-0-7")]
     pub delve_entrance_title: Option<String>,
+    /// Host-supplied Retail entrance background widget set ID.
+    #[cfg(feature = "client-retail")]
+    pub delve_entrance_background_widget_set_id: u32,
     /// INFERRED most recent numeric game-account request, not service success.
     #[cfg(feature = "retail-12-0-7")]
     pub last_bnet_invite_game_account_id: Option<i32>,
