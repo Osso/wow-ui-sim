@@ -73,13 +73,42 @@ fn handles_zero_quantity_without_error() {
 #[test]
 fn default_color_is_returned_unchanged_for_red() {
     let env = env();
-    let (r, g, b): (f64, f64, f64) = env
-        .eval(
+    // The Camelot catalog uses uncapped Darkmoon Prize Tickets, not Valorstones.
+    let currency_id = if cfg!(feature = "client-wowforever") {
+        515
+    } else {
+        2245
+    };
+    let (r, g, b, same_color): (f64, f64, f64, bool) = env
+        .eval(&format!(
             r#"
             local red = CreateColor(1, 0, 0, 1)
-            return GetColorForCurrencyReward(2245, 9999, red):GetRGB()
+            local color = GetColorForCurrencyReward({currency_id}, 9999, red)
+            local r, g, b = color:GetRGB()
+            return r, g, b, color == red
             "#,
-        )
+        ))
         .unwrap();
     assert_eq!((r, g, b), (1.0, 0.0, 0.0));
+    assert!(same_color);
+}
+
+#[test]
+fn overflowing_reward_returns_red_font_color_instead_of_default() {
+    let env = env();
+    // Tarnished Undermine Real (Camelot) and Weathered Harbinger Crest (Retail).
+    let currency_id = if cfg!(feature = "client-wowforever") {
+        3469
+    } else {
+        2806
+    };
+    let is_overflow_color: bool = env
+        .eval(&format!(
+            r#"
+            local override = CreateColor(0.25, 0.5, 0.75, 1)
+            return GetColorForCurrencyReward({currency_id}, 9999, override) == RED_FONT_COLOR
+            "#,
+        ))
+        .unwrap();
+    assert!(is_overflow_color);
 }
