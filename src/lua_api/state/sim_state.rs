@@ -1682,6 +1682,10 @@ impl SimState {
     /// Change class and keep the Camelot class-specific talent configuration in sync.
     pub fn select_player_class(&mut self, class_index: i32) -> bool {
         let changed = self.player.class_index != class_index;
+        #[cfg(feature = "client-wowforever")]
+        if changed {
+            self.reseed_class_action_fixture(class_index);
+        }
         self.player.class_index = class_index;
         if cfg!(feature = "client-wowforever") {
             self.player.active_spec_index = 1;
@@ -1690,6 +1694,14 @@ impl SimState {
             }
         }
         changed
+    }
+
+    #[cfg(feature = "client-wowforever")]
+    fn reseed_class_action_fixture(&mut self, class_index: i32) {
+        use crate::lua_api::game_data::default_action_bars_for_class;
+        if self.action_bars == default_action_bars_for_class(self.player.class_index) {
+            self.action_bars = default_action_bars_for_class(class_index);
+        }
     }
 
     /// Share source lookup with every environment-associated renderer, synchronizing

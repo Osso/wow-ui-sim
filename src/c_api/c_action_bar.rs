@@ -153,6 +153,10 @@ pub(crate) fn action_texture_path(sim: &crate::lua_api::SimState, slot: u32) -> 
             .cloned();
     }
     let spell_id = sim.action_bars.get(&slot)?;
+    #[cfg(feature = "client-wowforever")]
+    if let Some((_, _, icon)) = crate::lua_api::globals::spellbook_data::spell_metadata(*spell_id) {
+        return crate::manifest_interface_data::get_texture_path(icon).map(str::to_string);
+    }
     let spell = crate::spells::get_spell(*spell_id)?;
     crate::manifest_interface_data::get_texture_path(spell.icon_file_data_id).map(str::to_string)
 }
