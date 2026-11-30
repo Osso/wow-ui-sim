@@ -314,7 +314,6 @@ C_CovenantPreview.CloseFromUI # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CovenantSanctumUI.DepositAnima # not-yet: temporary Lua workaround
 C_CovenantSanctumUI.EndInteraction # not-yet: temporary Lua workaround
-C_CovenantSanctumUI.GetAnimaInfo # not-yet: temporary Lua workaround
 C_CovenantSanctumUI.GetCurrentTalentTreeID # not-yet: temporary Lua workaround
 C_CovenantSanctumUI.GetFeatures # not-yet: temporary Lua workaround
 C_CovenantSanctumUI.GetSoulCurrencies # not-yet: temporary Lua workaround

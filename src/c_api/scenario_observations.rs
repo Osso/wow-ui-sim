@@ -10,6 +10,8 @@ use serde::de::DeserializeOwned;
 mod activity_catalog;
 mod activity_readings;
 mod advancement_readings;
+#[cfg(feature = "client-retail")]
+mod anima_display;
 mod catalog_readings;
 mod client_catalog;
 mod collection_illusion;
@@ -41,6 +43,8 @@ mod weekly_reward_status;
 #[derive(Debug, Default)]
 pub(crate) struct Observations {
     activity_catalog: activity_catalog::ActivityCatalog,
+    #[cfg(feature = "client-retail")]
+    anima_display: anima_display::AnimaDisplay,
     upgrades: upgrades::Upgrades,
     service_catalog: service_catalog::ServiceCatalog,
     client_catalog: client_catalog::ClientCatalog,
@@ -71,6 +75,8 @@ pub(crate) struct Observations {
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     quest_observation::register(state)?;
     activity_readings::register(state)?;
+    #[cfg(feature = "client-retail")]
+    anima_display::register(state)?;
     advancement_readings::register(state)?;
     catalog_readings::register(state)?;
     commentator_readings::register(state)?;
@@ -113,6 +119,8 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = builder.set_function("SetCommentatorReadings", commentator_readings::supply)?;
     let builder = register_more_observations(builder)?;
     let builder = covenant_renown::register_admin(builder)?;
+    #[cfg(feature = "client-retail")]
+    let builder = anima_display::register_admin(builder)?;
     let builder = modeled_reads::register_admin(builder)?;
     let builder = model_projections::register_admin(builder)?;
     register_catalog_admin(builder)
