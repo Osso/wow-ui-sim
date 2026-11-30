@@ -112,7 +112,7 @@ fn catalog_entry(state: &LuaState) -> LuaResult<Option<CatalogEntry>> {
     Ok(if bank == 0 {
         i32::try_from(slot)
             .ok()
-            .and_then(spellbook_data::get_spell_at_slot)
+            .and_then(|slot| spellbook_data::player_slot(state, slot))
     } else {
         None
     })
@@ -413,7 +413,7 @@ fn register_spell_book_item_status_queries(
 fn get_book_loss_of_control_duration(state: &mut LuaState) -> LuaResult<u32> {
     let slot = rilua::table_security::unwrap_secret(state, crate::lua_bridge::stack_val(state, 1))?;
     let bank = rilua::table_security::unwrap_secret(state, crate::lua_bridge::stack_val(state, 2))?;
-    let Some(spell_id) = cooldown_spell_for_book_entry(slot, bank) else {
+    let Some(spell_id) = cooldown_spell_for_book_entry(state, slot, bank) else {
         return Ok(0);
     };
     crate::c_api::c_spell::push_spell_loss_of_control_duration(state, spell_id)
@@ -674,15 +674,15 @@ fn fire_cursor_changed(state: &mut LuaState) {
 
 fn c_spell_book_get_spell_book_item_name(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
-    let Some((_, entry, _)) = spellbook_data::get_spell_at_slot(slot) else {
+    let Some((_, entry, _)) = spellbook_data::player_slot(state, slot) else {
         return Ok(0);
     };
-    let Some(spell) = spells::get_spell(entry.spell_id) else {
+    let Some((name, subtext, _)) = spellbook_data::spell_metadata(entry.spell_id) else {
         return Ok(0);
     };
-    let name = create_string_static(state, spell.name);
+    let name = create_string_static(state, name);
     state.push(name);
-    let sub_name = create_string_static(state, spell.subtext);
+    let sub_name = create_string_static(state, subtext);
     state.push(sub_name);
     Ok(2)
 }
@@ -698,7 +698,7 @@ fn c_spell_book_get_spell_book_item_info(state: &mut LuaState) -> LuaResult<u32>
 
 fn c_spell_book_get_spell_book_item_type(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
-    let Some((_, entry, _)) = spellbook_data::get_spell_at_slot(slot) else {
+    let Some((_, entry, _)) = spellbook_data::player_slot(state, slot) else {
         state.push(Val::Nil);
         return Ok(1);
     };
@@ -712,7 +712,7 @@ fn c_spell_book_get_spell_book_item_type(state: &mut LuaState) -> LuaResult<u32>
 fn read_duration_spellbook_entry(state: &LuaState) -> Option<u32> {
     use crate::lua_bridge::stack_val;
 
-    resolve_player_spellbook_entry(stack_val(state, 1), stack_val(state, 2))
+    resolve_player_spellbook_entry(state, stack_val(state, 1), stack_val(state, 2))
 }
 
 /// Explicit cast count of the book entry's spell; zero when the entry or its count is
@@ -721,7 +721,7 @@ fn read_duration_spellbook_entry(state: &LuaState) -> Option<u32> {
 fn c_spell_book_get_spell_book_item_cast_count(state: &mut LuaState) -> LuaResult<u32> {
     let slot = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     let bank = rilua::table_security::unwrap_secret(state, stack_val(state, 2))?;
-    let spell_id = resolve_player_spellbook_entry(slot, bank);
+    let spell_id = resolve_player_spellbook_entry(state, slot, bank);
     #[cfg(feature = "client-wowforever")]
     return super::c_spell_counts::push_resolved_cast_count(state, spell_id);
     #[cfg(not(feature = "client-wowforever"))]
@@ -768,7 +768,7 @@ fn read_spell_book_item_flag(
             "spellbook slot and bank must be numbers",
         ));
     }
-    let spell_id = resolve_player_spellbook_entry(slot, bank);
+    let spell_id = resolve_player_spellbook_entry(state, slot, bank);
     let has_flag = {
         let sim = borrow_state(state)?;
         spell_id.is_some_and(|id| select(&sim).contains(&id))
@@ -777,7 +777,7 @@ fn read_spell_book_item_flag(
     Ok(1)
 }
 
-fn resolve_player_spellbook_entry(slot: Val, bank: Val) -> Option<u32> {
+fn resolve_player_spellbook_entry(state: &LuaState, slot: Val, bank: Val) -> Option<u32> {
     const PLAYER_SPELL_BANK: f64 = 0.0;
     if !matches!(bank, Val::Num(bank) if bank == PLAYER_SPELL_BANK) {
         return None;
@@ -789,17 +789,17 @@ fn resolve_player_spellbook_entry(slot: Val, bank: Val) -> Option<u32> {
     if !valid_slot {
         return None;
     }
-    spellbook_data::get_spell_at_slot(slot as i32).map(|(_, entry, _)| entry.spell_id)
+    spellbook_data::player_slot(state, slot as i32).map(|(_, entry, _)| entry.spell_id)
 }
 
 /// Shared book identity selection for cooldown outputs and C_Secrets queries.
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
-pub(crate) fn cooldown_spell_for_book_entry(slot: Val, bank: Val) -> Option<u32> {
-    let spell_id = resolve_player_spellbook_entry(slot, bank)?;
+pub(crate) fn cooldown_spell_for_book_entry(state: &LuaState, slot: Val, bank: Val) -> Option<u32> {
+    let spell_id = resolve_player_spellbook_entry(state, slot, bank)?;
     let Val::Num(slot) = slot else {
         return None;
     };
-    let (_, _, skill_line) = spellbook_data::get_spell_at_slot(slot as i32)?;
+    let (_, _, skill_line) = spellbook_data::player_slot(state, slot as i32)?;
     if skill_line.off_spec_id.is_some() {
         return None;
     }
@@ -818,6 +818,7 @@ fn c_spell_book_get_spell_book_item_charges(state: &mut LuaState) -> LuaResult<u
     let slot = super::charge_state::read_charge_selector_number(state, 1)?;
     let bank = super::charge_state::read_charge_selector_number(state, 2)?;
     let spell_id = resolve_player_spellbook_entry(
+        state,
         slot.map_or(Val::Nil, Val::Num),
         bank.map_or(Val::Nil, Val::Num),
     );
@@ -854,6 +855,7 @@ fn read_forever_duration_spellbook_entry(state: &LuaState) -> LuaResult<Option<u
         return Ok(None);
     }
     Ok(resolve_player_spellbook_entry(
+        state,
         Val::Num(slot as f64),
         Val::Num(bank),
     ))
@@ -906,7 +908,7 @@ mod cooldown_query {
         // Authenticate both original arguments before type, identity or model access.
         let slot = authenticate_book_selector(state, 1, COOLDOWN_API)?;
         let bank = authenticate_book_selector(state, 2, COOLDOWN_API)?;
-        let Some(spell_id) = cooldown_spell_for_book_entry(slot, bank) else {
+        let Some(spell_id) = cooldown_spell_for_book_entry(state, slot, bank) else {
             state.push(Val::Nil);
             return Ok(1);
         };
@@ -917,7 +919,8 @@ mod cooldown_query {
         // R88m.4: rejected/missing items and failed queries publish no values.
         // The existing player-book adapter cannot represent native pet rows,
         // row kinds or rejected flags; its off-spec rejection is preserved.
-        let Some(spell_id) = cooldown_spell_for_book_entry(slot, bank).filter(|id| *id != 0) else {
+        let Some(spell_id) = cooldown_spell_for_book_entry(state, slot, bank).filter(|id| *id != 0)
+        else {
             return Ok(0);
         };
         let (info, restricted) = {
@@ -952,7 +955,7 @@ mod cooldown_query {
         if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
             return get_retail_loss_of_control(state, slot, bank);
         }
-        let Some(spell_id) = cooldown_spell_for_book_entry(slot, bank) else {
+        let Some(spell_id) = cooldown_spell_for_book_entry(state, slot, bank) else {
             state.push(Val::Nil);
             return Ok(1);
         };
@@ -972,7 +975,7 @@ mod cooldown_query {
 
     pub(super) fn get(state: &mut LuaState) -> LuaResult<u32> {
         let slot = i32::from_stack(state, 1)?;
-        if spellbook_data::get_spell_at_slot(slot).is_none() {
+        if spellbook_data::player_slot(state, slot).is_none() {
             state.push(Val::Nil);
             return Ok(1);
         }
@@ -988,7 +991,7 @@ mod cooldown_query {
 
     pub(super) fn get_loss_of_control(state: &mut LuaState) -> LuaResult<u32> {
         let slot = i32::from_stack(state, 1)?;
-        if spellbook_data::get_spell_at_slot(slot).is_none() {
+        if spellbook_data::player_slot(state, slot).is_none() {
             state.push(Val::Nil);
             return Ok(1);
         }
@@ -1005,12 +1008,12 @@ mod cooldown_query {
 
 fn c_spell_book_get_spell_book_item_texture(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
-    let Some((_, entry, _)) = spellbook_data::get_spell_at_slot(slot) else {
+    let Some((_, entry, _)) = spellbook_data::player_slot(state, slot) else {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let icon_id = spells::get_spell(entry.spell_id)
-        .map(|spell| spell.icon_file_data_id)
+    let icon_id = spellbook_data::spell_metadata(entry.spell_id)
+        .map(|(_, _, icon)| icon)
         .unwrap_or(136243);
     state.push(Val::Num(icon_id as f64));
     Ok(1)
@@ -1155,11 +1158,11 @@ fn read_player_auto_cast_flags(
 ) -> LuaResult<Option<SpellBookItemAutoCast>> {
     let Some((_, entry, _)) = i32::try_from(slot)
         .ok()
-        .and_then(spellbook_data::get_spell_at_slot)
+        .and_then(|slot| spellbook_data::player_slot(state, slot))
     else {
         return Ok(None);
     };
-    if entry.spell_id == 0 || spells::get_spell(entry.spell_id).is_none() {
+    if entry.spell_id == 0 || spellbook_data::spell_metadata(entry.spell_id).is_none() {
         return Ok(None);
     }
     let flags = borrow_state(state)?
@@ -1340,7 +1343,7 @@ fn c_spell_book_find_base_spell_by_id(state: &mut LuaState) -> LuaResult<u32> {
 
 fn c_spell_book_get_spell_book_item_power_cost(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
-    let Some((_, entry, _)) = spellbook_data::get_spell_at_slot(slot) else {
+    let Some((_, entry, _)) = spellbook_data::player_slot(state, slot) else {
         state.push(Val::Nil);
         return Ok(1);
     };
@@ -1365,8 +1368,12 @@ fn is_spell_known_or_in_spell_book(state: &mut LuaState) -> LuaResult<u32> {
     let present = match bank {
         PLAYER_SPELL_BANK => {
             borrow_state(state)?.known_spells.contains(&spell_id)
-                || spellbook_data::is_spell_known(spell_id)
-                || spellbook_data::find_spell_slot(spell_id).is_some()
+                || spellbook_data::player_knows_catalogue_spell(&*borrow_state(state)?, spell_id)
+                || spellbook_data::find_catalogue_slot(
+                    spellbook_data::catalogue_for_lua(state),
+                    spell_id,
+                )
+                .is_some()
         }
         PET_SPELL_BANK => borrow_state(state)?.pet_spells.contains(&spell_id),
         _ => false,
@@ -1380,14 +1387,14 @@ fn is_spell_known_or_in_spell_book(state: &mut LuaState) -> LuaResult<u32> {
 fn c_spell_book_is_spell_known(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
     let known = borrow_state(state)?.known_spells.contains(&spell_id)
-        || spellbook_data::is_spell_known(spell_id);
+        || spellbook_data::player_knows_catalogue_spell(&*borrow_state(state)?, spell_id);
     state.push(Val::Bool(known));
     Ok(1)
 }
 
 fn c_spell_book_pickup_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
-    let Some((_, entry, _)) = spellbook_data::get_spell_at_slot(slot) else {
+    let Some((_, entry, _)) = spellbook_data::player_slot(state, slot) else {
         return Ok(0);
     };
     let cursor = CursorInfo::Spell {
@@ -1402,7 +1409,7 @@ fn c_spell_book_pickup_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
 
 fn c_spell_book_find_spell_book_slot_for_spell(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
-    match spellbook_data::find_spell_slot(spell_id) {
+    match spellbook_data::find_catalogue_slot(spellbook_data::catalogue_for_lua(state), spell_id) {
         Some((slot, _spell_bank)) => state.push(Val::Num(slot as f64)),
         None => state.push(Val::Nil),
     }
@@ -1414,7 +1421,7 @@ fn c_spell_book_cast_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
     if borrow_state(state)?.casting.is_some() {
         return Ok(0);
     }
-    let Some((_, entry, _)) = spellbook_data::get_spell_at_slot(slot) else {
+    let Some((_, entry, _)) = spellbook_data::player_slot(state, slot) else {
         return Ok(0);
     };
     crate::lua_api::globals::combat_verbs::execute_spell_by_id(state, entry.spell_id)?;
@@ -1424,13 +1431,14 @@ fn c_spell_book_cast_spell_book_item(state: &mut LuaState) -> LuaResult<u32> {
 fn c_spell_book_is_spell_in_spell_book(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
     let known = borrow_state(state)?.known_spells.contains(&spell_id)
-        || spellbook_data::is_spell_known(spell_id);
+        || spellbook_data::player_knows_catalogue_spell(&*borrow_state(state)?, spell_id);
     state.push(Val::Bool(known));
     Ok(1)
 }
 
 fn c_spell_book_get_num_spell_book_skill_lines(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(spellbook_data::num_skill_lines() as f64));
+    let count = spellbook_data::catalogue_for_lua(state).len();
+    state.push(Val::Num(count as f64));
     Ok(1)
 }
 
@@ -1444,13 +1452,15 @@ fn c_spell_book_get_class_skill_line_info(state: &mut LuaState) -> LuaResult<u32
 }
 
 fn push_spell_book_skill_line_info(state: &mut LuaState, index: i32) -> LuaResult<u32> {
-    let Some(skill_line) = spellbook_data::get_skill_line(index) else {
+    let lines = spellbook_data::catalogue_for_lua(state);
+    let Some(skill_line) = spellbook_data::line_at(lines, index) else {
         state.push(Val::Nil);
         return Ok(1);
     };
 
     let info = create_table_with_capacity(state, SPELLBOOK_SKILL_LINE_INFO_HASH_FIELDS);
-    set_skill_line_identity_fields(state, info, index, skill_line);
+    let offset = spellbook_data::line_offset(lines, index);
+    set_skill_line_identity_fields(state, info, offset, skill_line);
     set_skill_line_spec_fields(state, info, skill_line);
     state.push(info);
     Ok(1)
@@ -1459,17 +1469,12 @@ fn push_spell_book_skill_line_info(state: &mut LuaState, index: i32) -> LuaResul
 fn set_skill_line_identity_fields(
     state: &mut LuaState,
     info: Val,
-    index: i32,
+    offset: i32,
     skill_line: &spellbook_data::SkillLineData,
 ) {
     let name = create_string(state, skill_line.name);
     table_set_static(state, info, "name", name);
-    table_set_static(
-        state,
-        info,
-        "itemIndexOffset",
-        Val::Num(spellbook_data::skill_line_offset(index) as f64),
-    );
+    table_set_static(state, info, "itemIndexOffset", Val::Num(offset as f64));
     table_set_static(
         state,
         info,
@@ -1589,10 +1594,9 @@ fn push_empty_flyout_slot(state: &mut LuaState) {
 }
 
 fn spellbook_item_info(state: &mut LuaState, slot: i32) -> Option<Val> {
-    let (skill_line_index, entry, skill_line) = spellbook_data::get_spell_at_slot(slot)?;
-    let spell = spells::get_spell(entry.spell_id);
-    let name = spell.map(|spell| spell.name).unwrap_or("Unknown");
-    let icon_id = spell.map(|spell| spell.icon_file_data_id).unwrap_or(136243);
+    let (skill_line_index, entry, skill_line) = spellbook_data::player_slot(state, slot)?;
+    let (name, _, icon_id) =
+        spellbook_data::spell_metadata(entry.spell_id).unwrap_or(("Unknown", "", 136243));
     let name_val = create_string_static(state, name);
     let sub_name_val = create_string_static(state, "");
 

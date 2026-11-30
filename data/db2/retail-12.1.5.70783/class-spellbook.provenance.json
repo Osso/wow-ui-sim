@@ -1,0 +1,41 @@
+{
+  "build": "12.1.5.70783",
+  "locale": "enUS",
+  "difficulty_subset_selection": "DifficultyID == 0, named skill-line or specialization spell IDs",
+  "files": {
+    "ChrClasses.csv": {
+      "source": "https://wago.tools/db2/ChrClasses/csv?build=12.1.5.70783",
+      "source_sha256": "679168021cdee163c317b93cc7d9b540e37c77183102f25cdefa16a8ec81584f"
+    },
+    "SkillLine.csv": {
+      "source": "https://wago.tools/db2/SkillLine/csv?build=12.1.5.70783",
+      "source_sha256": "fefa339fbbaec7de820efcc8650eab142fda67aebf47e3753dcb41aac54932ee"
+    },
+    "SkillLineAbility.csv": {
+      "source": "https://wago.tools/db2/SkillLineAbility/csv?build=12.1.5.70783",
+      "source_sha256": "0fa7ed0fdd2004c405e574115412c4bc11c9df2e9a9122059b63782af9f71b64"
+    },
+    "ChrSpecialization.csv": {
+      "source": "https://wago.tools/db2/ChrSpecialization/csv?build=12.1.5.70783",
+      "source_sha256": "4e67c0772fca8cfc857e8a7fc9952538c35018e91f2734284f71089087d60c69"
+    },
+    "SpecializationSpells.csv": {
+      "source": "https://wago.tools/db2/SpecializationSpells/csv?build=12.1.5.70783",
+      "source_sha256": "91c46e3b75aee668250e8c27b29c76e6210152d1c5fd93e996c06886b2c51a3c"
+    },
+    "SpellName.csv": {
+      "source": "https://wago.tools/db2/SpellName/csv?build=12.1.5.70783",
+      "source_sha256": "60a20a27fd16cd1611ac255cdf9ff716e04a8e9fb76c1b7fea4f522ef17d34ef"
+    },
+    "SpellLevels-class-spellbook-subset.csv": {
+      "source": "https://wago.tools/db2/SpellLevels/csv?build=12.1.5.70783",
+      "source_sha256": "0f929abf5518e9b56a28e848243789d6a9a9675d49ba049684860ca1c86d7d7f",
+      "subset_sha256": "c30184c67b6f5b9607b029831c6a0ca6f72608f011a8448e38891f62589a82d4"
+    },
+    "SpellMisc-class-spellbook-subset.csv": {
+      "source": "https://wago.tools/db2/SpellMisc/csv?build=12.1.5.70783",
+      "source_sha256": "5cdbb0c02213d1f933553e150863b39f668c6b13affd18cd71dc476b90f0646f",
+      "subset_sha256": "5a82e2ca2977828e18f41cc88fcc03f8369a7c45f888bea5118b2bfe2d11ad2d"
+    }
+  }
+}

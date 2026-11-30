@@ -432,13 +432,8 @@ fn push_global_profession_info(state: &mut LuaState, profession: &profession_dat
     } else {
         create_string(state, profession.parent_profession_name)
     };
-    let spellbook_skill_line = profession_spellbook_skill_line(profession.name).unwrap_or(0);
-    let spell_offset = if spellbook_skill_line > 0 {
-        spellbook_data::skill_line_offset(spellbook_skill_line) as f64
-    } else {
-        0.0
-    };
-    let num_spells = profession_spell_count(profession.name);
+    let catalogue = spellbook_data::catalogue_for_lua(state);
+    let (spell_offset, num_spells) = profession_spellbook_position(catalogue, profession.name);
 
     state.push(name);
     state.push(icon);
@@ -469,31 +464,25 @@ fn global_profession(index: i32) -> Option<&'static profession_data::ProfessionI
         .and_then(profession_data::get_profession_by_index)
 }
 
-fn profession_spellbook_skill_line(name: &str) -> Option<i32> {
-    (1..=spellbook_data::num_skill_lines()).find(|index| {
-        spellbook_data::get_skill_line(*index)
-            .map(|skill_line| skill_line.name == name)
-            .unwrap_or(false)
-    })
-}
-
-fn profession_spell_count(name: &str) -> i32 {
-    profession_spellbook_skill_line(name)
-        .and_then(spellbook_data::get_skill_line)
-        .map(|skill_line| {
-            if cfg!(feature = "client-retail") {
-                skill_line
-                    .spells
-                    .iter()
-                    .take_while(|entry| {
-                        spellbook_data::profession_skill_line_for_spell(entry.spell_id).is_some()
-                    })
-                    .count() as i32
-            } else {
-                skill_line.spells.len() as i32
-            }
-        })
-        .unwrap_or(0)
+fn profession_spellbook_position(
+    lines: &[spellbook_data::SkillLineData],
+    name: &str,
+) -> (f64, usize) {
+    let Some((index, line)) = lines.iter().enumerate().find(|(_, line)| line.name == name) else {
+        return (0.0, 0);
+    };
+    let offset = spellbook_data::line_offset(lines, index as i32 + 1);
+    let items = if cfg!(feature = "client-retail") {
+        line.spells
+            .iter()
+            .take_while(|entry| {
+                spellbook_data::profession_skill_line_for_spell(entry.spell_id).is_some()
+            })
+            .count()
+    } else {
+        line.spells.len()
+    };
+    (f64::from(offset), items)
 }
 
 fn profession_icon_path(profession_id: i32) -> &'static str {

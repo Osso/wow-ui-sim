@@ -533,6 +533,14 @@ pub(crate) fn spell_level_learned(sim: &crate::lua_api::SimState, spell_id: u32)
     if let Some(level) = sim.spell_learn_levels.get(&spell_id) {
         return f64::from(*level);
     }
+    #[cfg(feature = "client-retail")]
+    if sim.player.class_index != 2
+        && spellbook_data::find_catalogue_slot(spellbook_data::player_catalogue(sim), spell_id)
+            .is_some()
+        && let Some(level) = spellbook_data::learned_level(spell_id)
+    {
+        return f64::from(level);
+    }
     if sim.known_spells.contains(&spell_id) {
         1.0
     } else {
@@ -634,7 +642,8 @@ fn legacy_get_spell_info(state: &mut LuaState) -> LuaResult<u32> {
 
 fn legacy_get_spell_texture(state: &mut LuaState) -> LuaResult<u32> {
     let first_arg = i32::from_stack(state, 1)?;
-    let Some(spell_id) = legacy_spell_id_from_arg(first_arg, has_book_type_arg(state)) else {
+    let Some(spell_id) = legacy_spell_id_from_arg(state, first_arg, has_book_type_arg(state))
+    else {
         state.push(Val::Nil);
         return Ok(1);
     };
@@ -648,9 +657,13 @@ fn legacy_get_spell_texture(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-fn legacy_spell_id_from_arg(first_arg: i32, has_book_type_arg: bool) -> Option<u32> {
+fn legacy_spell_id_from_arg(
+    state: &LuaState,
+    first_arg: i32,
+    has_book_type_arg: bool,
+) -> Option<u32> {
     if has_book_type_arg {
-        return spellbook_data::get_spell_at_slot(first_arg).map(|(_, entry, _)| entry.spell_id);
+        return spellbook_data::player_slot(state, first_arg).map(|(_, entry, _)| entry.spell_id);
     }
     u32::try_from(first_arg).ok()
 }

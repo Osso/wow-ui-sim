@@ -137,8 +137,8 @@ fn stack_u32(state: &mut LuaState, index: i32) -> Option<u32> {
     }
 }
 
-fn resolve_spell_id_by_name(name: &str) -> Option<u32> {
-    crate::lua_api::globals::spellbook_data::find_spell_by_name(name)
+fn resolve_spell_id_by_name(state: &LuaState, name: &str) -> Option<u32> {
+    spellbook_data::find_catalogue_spell(spellbook_data::catalogue_for_lua(state), name)
 }
 
 fn instant_spell_cooldown_seconds(spell_id: u32) -> f64 {
@@ -374,7 +374,7 @@ fn cast_spell(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(book_type) = Option::<String>::from_stack(state, 2)?
         && is_spellbook_book_type(&book_type)
     {
-        if let Some(spell_id) = spell_id_for_spellbook_slot(first_arg) {
+        if let Some(spell_id) = spell_id_for_spellbook_slot(state, first_arg) {
             execute_spell_by_id(state, spell_id)?;
         }
         return Ok(0);
@@ -389,9 +389,9 @@ fn is_spellbook_book_type(book_type: &str) -> bool {
     matches!(book_type, "spell" | "pet" | "professions")
 }
 
-fn spell_id_for_spellbook_slot(slot: u32) -> Option<u32> {
+fn spell_id_for_spellbook_slot(state: &LuaState, slot: u32) -> Option<u32> {
     let slot = i32::try_from(slot).ok()?;
-    spellbook_data::get_spell_at_slot(slot).map(|(_, entry, _)| entry.spell_id)
+    spellbook_data::player_slot(state, slot).map(|(_, entry, _)| entry.spell_id)
 }
 
 /// `CastSpellByName(name [, unit])` — set `SimState.casting` to the named spell.
@@ -402,7 +402,7 @@ pub(crate) fn cast_spell_by_name(state: &mut LuaState) -> LuaResult<u32> {
     if name.is_empty() {
         return Ok(0);
     }
-    if let Some(spell_id) = resolve_spell_id_by_name(&name) {
+    if let Some(spell_id) = resolve_spell_id_by_name(state, &name) {
         let _unit = Option::<String>::from_stack(state, 2)?;
         execute_spell_by_id(state, spell_id)?;
     } else {
