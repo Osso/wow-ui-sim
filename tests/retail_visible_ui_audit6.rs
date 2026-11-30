@@ -129,3 +129,85 @@ fn legacy_taxi_map_draws_supplied_destinations(env: &WowLuaEnv) {
     env.exec(TAXI_ROUTE).expect("original TaxiFrame draws different coordinates");
 }
 }
+
+const CONVERSION: &str = r#"
+A_Admin.AddBagItem(0,1,6948,1)
+A_Admin.AddBagItem(0,2,158923,1)
+for _, accepted in ipairs({6948,158923}) do
+    local title = 'Convert '..accepted
+    A_Admin.SetItemInteractionScenario(Enum.UIItemInteractionType.ItemConversion,{accepted},1,901,
+        '{"titleText":"'..title..'","buttonText":"Convert","description":"Choose a supplied item"}')
+    A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.ItemInteraction)
+    local f=ItemInteractionFrame
+    assert(f:IsVisible() and f:GetTitleText():GetText() == title, 'interaction title from supplied descriptor')
+    assert(f.ButtonFrame.ActionButton:GetText() == 'Convert')
+    for slot,id in ipairs({6948,158923}) do
+        local loc=ItemLocation:CreateFromBagAndSlot(0,slot)
+        local match=ItemButtonUtil.GetItemContextMatchResultForItem(loc)
+        assert(match == (id == accepted and ItemButtonUtil.ItemContextMatchResult.Match or ItemButtonUtil.ItemContextMatchResult.Mismatch))
+    end
+    HideUIPanel(f)
+end
+"#;
+
+prefork_full_ui_case! {
+fn item_conversion_filter_and_title_follow_supplied_interaction(env: &WowLuaEnv) {
+    env.exec(CONVERSION).expect("original conversion panel and bag context must use scenario data");
+}
+}
+
+const TABARD: &str = r#"
+A_Admin.SetTabardVendorScenario(true, 10000, false, 134400, 134414)
+A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.GuildTabardVendor)
+assert(TabardFrame:IsVisible() and TabardFrameCostFrame:IsShown(), 'guild vendor must show controls and cost')
+assert(TabardFrameEmblemTopLeft:GetTexture() == 134400)
+assert(TabardFrameEmblemBottomLeft:GetTexture() == 134414)
+HideUIPanel(TabardFrame)
+A_Admin.SetTabardVendorScenario(false, 0, false, 134414, 134400)
+A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.PersonalTabardVendor)
+assert(TabardFrame:IsVisible() and not TabardFrameCostFrame:IsShown(), 'personal vendor hides guild cost')
+assert(TabardFrameEmblemTopLeft:GetTexture() == 134414)
+assert(TabardFrameEmblemBottomLeft:GetTexture() == 134400)
+"#;
+
+prefork_full_ui_case! {
+fn tabard_vendor_opens_supplied_variant_controls(env: &WowLuaEnv) {
+    env.exec(TABARD).expect("original guild and personal tabard vendors must show their controls");
+}
+}
+
+const ISLANDS: &str = r#"
+A_Admin.SetPartySize(2)
+for _, maxSize in ipairs({GetNumGroupMembers(), GetNumGroupMembers()+1}) do
+    A_Admin.SetIslandsQueueScenario(maxSize)
+    A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.IslandQueue)
+    local f=IslandsQueueFrame
+    assert(f:IsVisible())
+    local label=maxSize == GetNumGroupMembers() and ISLANDS_QUEUE_SET_SAIL or ISLANDS_QUEUE_FIND_CREW
+    assert(f.DifficultySelectorFrame.QueueButton:GetText() == label, 'group capacity controls queue label')
+    HideUIPanel(f)
+end
+"#;
+
+prefork_full_ui_case! {
+fn islands_queue_label_tracks_supplied_group_capacity(env: &WowLuaEnv) {
+    env.exec(ISLANDS).expect("original island queue label must reflect supplied capacity");
+}
+}
+
+const EMPTY_UPGRADE: &str = r#"
+A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.ItemUpgrade)
+local f=ItemUpgradeFrame
+assert(f:IsVisible() and f.ItemInfo.MissingItemText:IsShown())
+assert(not f.ItemInfo.Dropdown:IsShown() and not f.ItemInfo.UpgradeTo:IsShown(), 'empty selector must not cover instruction')
+assert(not f.UpgradeButton:IsEnabled())
+A_Admin.AddBagItem(0,1,6948,1)
+A_Admin.FireEvent('BAG_UPDATE',0)
+assert(f.ItemInfo.MissingItemText:IsShown() and not f.ItemInfo.Dropdown:IsShown())
+"#;
+
+prefork_full_ui_case! {
+fn item_upgrade_empty_instruction_excludes_selector(env: &WowLuaEnv) {
+    env.exec(EMPTY_UPGRADE).expect("original empty item upgrade view must hide selector");
+}
+}
