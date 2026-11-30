@@ -90,17 +90,28 @@ fn equal_level_regions_share_order_across_ordinary_roots() {
 
 #[test]
 fn equal_level_regions_do_not_interleave_across_nested_render_groups() {
-    for group in ["top-level", "flattened", "clipped", "scroll-child"] {
+    for group in ["top-level", "flattened", "clipped"] {
         let mut state = equal_level_regions();
         let child = state.widgets.get_mut(2).unwrap();
         match group {
             "top-level" => child.toplevel = true,
             "flattened" => child.flattens_render_layers = true,
             "clipped" => child.clips_children = true,
-            "scroll-child" => state.widgets.get_mut(1).unwrap().scroll_child_id = Some(2),
             _ => unreachable!(),
         }
         assert_eq!(texture_order(&medium_bucket(&mut state)), vec![3, 5, 4, 6], "{group}");
+    }
+}
+
+#[test]
+fn scroll_child_group_compares_its_own_level_to_outer_regions() {
+    for (level, expected) in [(1, vec![4, 6, 3, 5]), (2, vec![4, 6, 3, 5]), (3, vec![3, 5, 4, 6])] {
+        let mut state = equal_level_regions();
+        let parent = state.widgets.get_mut(1).unwrap();
+        parent.frame_level = 2;
+        parent.scroll_child_id = Some(2);
+        state.widgets.get_mut(2).unwrap().frame_level = level;
+        assert_eq!(texture_order(&medium_bucket(&mut state)), expected, "group level {level}");
     }
 }
 

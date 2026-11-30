@@ -289,7 +289,7 @@ fn emit_child_frames_and_hoisted(
         } else {
             suppressed_region_level.filter(|level| {
                 child.is_some_and(|frame| {
-                    frame.frame_level == *level && is_transparent_wrapper(frame)
+                    frame.frame_level == *level && is_transparent_wrapper(frame, widgets)
                 })
             })
         };
@@ -442,7 +442,7 @@ fn collect_transparent_wrapper_regions(
         }
         if child.frame_strata.as_index() == strata_idx
             && child.frame_level == owner_level
-            && is_transparent_wrapper(child)
+            && is_transparent_wrapper(child, widgets)
         {
             collect_transparent_wrapper_regions(
                 child_id,
@@ -480,11 +480,13 @@ fn collect_frame_children_only(
     }
 }
 
-fn is_transparent_wrapper(frame: &crate::widget::Frame) -> bool {
+fn is_transparent_wrapper(frame: &crate::widget::Frame, widgets: &WidgetRegistry) -> bool {
+    let parent = frame.parent_id.and_then(|id| widgets.get(id));
     matches!(
         frame.widget_type,
         crate::widget::WidgetType::Frame | crate::widget::WidgetType::ScrollFrame
     ) && !is_strata_root_boundary(frame)
+        && !super::state_render_order::is_scroll_child(frame, parent)
 }
 
 fn is_regionless_transparent_wrapper(
@@ -493,7 +495,7 @@ fn is_regionless_transparent_wrapper(
     widgets: &WidgetRegistry,
     visible: &FxHashSet<u64>,
 ) -> bool {
-    is_transparent_wrapper(frame)
+    is_transparent_wrapper(frame, widgets)
         && !has_visible_same_strata_region_child(frame, strata_idx, widgets, visible)
         && frame
             .parent_id

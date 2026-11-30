@@ -1,3 +1,7 @@
+## [2026-11-29] investigation | Westfall map canvas occlusion
+
+Updated [rendering pipeline](systems/rendering-pipeline.md#scroll-child-group-outer-ordering) with the baseline screenshot isolation and R88h104 scroll-child outer-key rule. Retail native ordering is VERIFIED; the matching Forever group path is INFERRED.
+
 ## [2026-11-29] implementation | Minimap radius, threat palette and store visibility
 
 Updated the [minimap contract](../specs/minimap-filter-default.md), [combat host inputs](../admin-api/combat.md) and [StorePublic model](systems/store-public-eligibility.md). INFERRED: the original HybridMinimap and UnitFrame read supplied radius/palette observations; the store inbound interface sends visibility notifications. Native initial values and remote store effects remain unknown.

@@ -87,7 +87,13 @@ owner strata and level before layer. Edit Mode intentionally uses a translucent
 black dialog background (alpha 0.8); grid visibility through it is not proof
 that its background lines paint above the controls.
 
-**VERIFIED (Forever 70707, audit `fdb5f35b2e` and diagnostic `39fae502a`):** the quest list's `QuestLog-main-background` command was emitted at position 1443, after the scroll child's Title FontString. Quest details had the same order: `QuestInfoTitleHeader` at 1380, opaque `QuestDetailsBackgrounds` at 1391. The owner levels of the backgrounds are lower, but sorting their shared-group slots across a nested scroll-child group moved them past the child. Sort only contiguous runs of the same scope; nested groups and special emitters are barriers. The independent quest list and detail tests compare glyph pixels with the same FontString at zero alpha.
+**VERIFIED (Forever 70707, audit `fdb5f35b2e` and diagnostic `39fae502a`):** the quest list's `QuestLog-main-background` command was emitted at position 1443, after the scroll child's Title FontString. Quest details had the same order: `QuestInfoTitleHeader` at 1380, opaque `QuestDetailsBackgrounds` at 1391. The owner levels of the backgrounds are lower, but sorting their shared-group slots across a nested scroll-child group moved them past the child. The prior contiguous-run repair treated nested groups and special emitters as barriers. The independent quest list and detail tests compare glyph pixels with the same FontString at zero alpha.
+
+### Scroll-child group outer ordering
+
+**VERIFIED (Forever simulator, base `59072f3ccc`):** Westfall (UiMap 1436, art 2165) creates twelve 256×256 detail tiles on a 1002×668 canvas. The original sibling `OverscrollBG` paints after these tiles despite its owner level 2 being lower than the scroll child's level 3. Hiding only that sibling reveals the ten resident tiles; FDIDs 8067823 and 8067832 remain holes. No map data or Blizzard Lua/XML change is necessary.
+
+**VERIFIED (Retail native R14, relayed as R88h104):** a scroll child contributes a nested list sorted in its enclosing list using the child's own key and a layer sentinel before BACKGROUND. **INFERRED (Forever):** the same nested-list rule applies, since the core packed render key matches Retail; the Forever group dispatch is UNKNOWN. The simulator compares the scroll-child span as one command and orders its contents separately, instead of treating its DFS position as a barrier. Other nested group and special-emitter boundaries retain their previous handling. The original WorldMap regression compares the first tile's FDID, rectangle and draw order for Westfall and Stormwind.
 
 Regression coverage in `state_render_buckets_tests.rs` exercises higher-level
 opaque covers, parent text, same-level hoisting, and button labels. The

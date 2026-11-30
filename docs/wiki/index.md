@@ -1,3 +1,7 @@
+## [2026-11-29] investigation | Westfall map canvas occlusion
+
+[Scroll-child group ordering](systems/rendering-pipeline.md#scroll-child-group-outer-ordering) records the verified OverscrollBG occlusion and the native Retail group key (R88h104), inferred for Forever.
+
 ## [2026-11-29] implementation | Retail and Forever collection and Covenant Renown
 
 [Covenant Renown](systems/covenant-renown-rewards.md) and [wardrobe collection queries](investigations/appearances-wardrobe-api.md#retail-and-forever-source-queries) record INFERRED host-backed progression, rewards, favorites, source restrictions, and illusion display data.

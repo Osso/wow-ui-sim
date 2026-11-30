@@ -11,6 +11,88 @@ use wow_ui_sim::iced_app::compute_frame_rect;
 use wow_ui_sim::render::headless::render_to_image;
 use wow_ui_sim::screen::ScreenKind;
 
+#[cfg(feature = "client-wowforever")]
+const MAP_TILE_RECT: &str = r#"
+    local map, fileID = WorldMapFrame, {file_id}
+    map:SetMapID({map_id})
+    local canvas = map:GetCanvas()
+    for layer in map.detailLayerPool:EnumerateActive() do
+        for tile in layer.detailTilePool:EnumerateActive() do
+            if tile:GetTexture() == fileID then
+                assert(tile:IsVisible() and tile:GetWidth() == 256 and tile:GetHeight() == 256)
+                local x, y, w, h = tile:GetScaledRect()
+                local cx, cy, _, ch = canvas:GetScaledRect()
+                assert(math.abs(x - cx) < 0.1 and math.abs(y + h - cy - ch) < 0.1)
+                return x, 1200 - y - h, x + w, 1200 - y
+            end
+        end
+    end
+    error('original detail layer did not create the first map tile')
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_world_map_art_draws_above_overscroll_background() {
+    let env = common::forever_game_env();
+    env.set_screen_size(1600.0, 1200.0);
+    env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
+    env.exec("ToggleWorldMap()").unwrap();
+    for (map_id, file_id) in [(1436, 8067822), (1453, 8038833)] {
+        let script = MAP_TILE_RECT
+            .replace("{map_id}", &map_id.to_string())
+            .replace("{file_id}", &file_id.to_string());
+        let rect: (f32, f32, f32, f32) = env.eval(&script).unwrap();
+        let batch = build_screenshot_like_batch(&env, 1600, 1200, Some("WorldMapFrame"));
+        assert_map_tile_paints_over_background(&batch, file_id, rect);
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+fn assert_map_tile_paints_over_background(
+    batch: &wow_ui_sim::render::QuadBatch,
+    file_id: u32,
+    rect: (f32, f32, f32, f32),
+) {
+    let tile = batch
+        .texture_requests
+        .iter()
+        .find(|request| request.path == file_id.to_string())
+        .expect("original map tile must emit a texture quad");
+    assert_map_tile_quad_bounds(quad_bounds(batch, tile), rect);
+    let background = batch
+        .texture_requests
+        .iter()
+        .filter(|request| {
+            request
+                .path
+                .to_ascii_lowercase()
+                .contains("gamepadmapbackgroundtile")
+        })
+        .max_by_key(|request| request.vertex_start)
+        .expect("visible overscroll backdrop");
+    assert!(
+        background.vertex_start < tile.vertex_start,
+        "map tile {file_id} must paint above the overscroll backdrop ({} < {})",
+        background.vertex_start,
+        tile.vertex_start
+    );
+}
+
+#[cfg(feature = "client-wowforever")]
+fn assert_map_tile_quad_bounds(bounds: (f32, f32, f32, f32), rect: (f32, f32, f32, f32)) {
+    for (actual, expected) in [
+        (bounds.0, rect.0),
+        (bounds.1, rect.1),
+        (bounds.2, rect.2),
+        (bounds.3, rect.3),
+    ] {
+        assert!(
+            (actual - expected).abs() < 0.5,
+            "map tile quad {bounds:?} must match {rect:?}"
+        );
+    }
+}
+
 #[test]
 fn opening_world_map_does_not_darken_the_strip_above_the_panel() {
     let env = env_with_isolated_world_map_ui();
@@ -19,10 +101,8 @@ fn opening_world_map_does_not_darken_the_strip_above_the_panel() {
     let mut baseline_mgr = make_texture_manager();
     let baseline_render = render_to_image(&baseline_batch, &mut baseline_mgr, 1024, 768, None);
 
-    env.exec(
-        "SetCVarBitfield('closedInfoFrames', LE_FRAME_TUTORIAL_WORLD_MAP_FRAME, true)",
-    )
-    .expect("failed to mark the world map tutorial as seen");
+    env.exec("SetCVarBitfield('closedInfoFrames', LE_FRAME_TUTORIAL_WORLD_MAP_FRAME, true)")
+        .expect("failed to mark the world map tutorial as seen");
     open_world_map(&env);
 
     let world_map_batch = build_screenshot_like_batch(&env, 1024, 768, None);
