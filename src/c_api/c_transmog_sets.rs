@@ -159,6 +159,13 @@ fn register_all_set_appearances(state: &mut LuaState) -> LuaResult<()> {
         "GetSlotForInventoryType",
         slot_for_inventory_type,
     )?;
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        table_set_rust_fn_static(state, transmog, "GetItemIDForSource", item_id_for_source)?;
+    }
     table_set_rust_fn_static(
         state,
         transmog,
@@ -166,6 +173,19 @@ fn register_all_set_appearances(state: &mut LuaState) -> LuaResult<()> {
         catalog::get_all_set_appearances,
     )?;
     Ok(())
+}
+
+// INFERRED R88h117: TransmogDocumentation.lua:56–67 (Retail and Forever).
+// The source record's item hyperlink supplies identity; no catalog match yields nil.
+fn item_id_for_source(state: &mut LuaState) -> LuaResult<u32> {
+    let source = super::c_transmog_collection::appearance_sources::read_source_id(state)?;
+    let item = {
+        let sim = borrow_state(state)?;
+        super::c_transmog_collection::read_source_info(&sim, source)
+            .and_then(|record| super::item_spell::parse_prefixed_id(&record.item_link, "item"))
+    };
+    state.push(item.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
+    Ok(1)
 }
 
 // INFERRED: Retail TransmogDocumentation.lua:71 returns a luaIndex; derive
