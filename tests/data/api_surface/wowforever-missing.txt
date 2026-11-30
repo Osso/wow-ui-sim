@@ -113,7 +113,6 @@ C_Club.EditClub # not-yet
 C_Club.EditMessage # not-yet
 C_Club.EditStream # not-yet
 C_Club.Flush # not-yet
-C_Club.FocusCommunityStreams # not-yet
 C_Club.GetAvatarIdList # not-yet
 C_Club.GetCommunityNameResultText # not-yet
 C_Club.GetInfoFromLastCommunityChatLine # not-yet
@@ -131,7 +130,6 @@ C_Club.SetClubStreamNotificationSettings # not-yet
 C_Club.SetCommunityID # not-yet
 C_Club.SetFavorite # not-yet
 C_Club.SetSocialQueueingEnabled # not-yet
-C_Club.UnfocusAllStreams # not-yet
 C_Club.UnfocusMembers # not-yet
 C_Club.ValidateText # not-yet
 C_ClubFinder.CheckAllPlayerApplicantSettings # not-yet

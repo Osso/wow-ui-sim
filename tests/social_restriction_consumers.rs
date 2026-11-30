@@ -113,15 +113,31 @@ fn original_social_restriction_dialogs_record_acknowledgement_and_choice() {
         GameEvent.HandleAlertRegionalChatDisabled()
         assert(StaticPopup_FindVisible('REGIONAL_CHAT_DISABLED'))
         StaticPopup_Hide('REGIONAL_CHAT_DISABLED')
-        StaticPopupDialogs.CHAT_CONFIG_DISABLE_CHAT.OnAccept()
-        assert(C_SocialRestrictions.IsChatDisabled())
-        C_SocialRestrictions.SetChatDisabled(false)
-        assert(not C_SocialRestrictions.IsChatDisabled())
     "#).unwrap();
+    verify_stream_transitions(&env);
     let sim = env.state().borrow();
     assert!(sim.social_restrictions.age_verification_acknowledged);
     assert!(sim.social_restrictions.regional_chat_disabled_acknowledged);
     assert!(sim.social_restrictions.age_verification_restricted);
+}
+
+fn verify_stream_transitions(env: &WowLuaEnv) {
+    env.exec(r#"
+        A_Admin.SetGuildInfo('Chat Guild', 'Member', 1)
+        local guild = 'guild-0'
+        local streams = C_Club.GetStreams(guild)
+        assert(#streams == 2)
+        for _, row in ipairs(streams) do assert(C_Club.FocusStream(guild, row.streamId)) end
+        C_Club.UnfocusAllStreams(false)
+        for _, row in ipairs(streams) do assert(C_Club.IsSubscribedToStream(guild, row.streamId)) end
+        StaticPopupDialogs.CHAT_CONFIG_DISABLE_CHAT.OnAccept()
+        assert(C_SocialRestrictions.IsChatDisabled())
+        for _, row in ipairs(streams) do assert(not C_Club.IsSubscribedToStream(guild, row.streamId)) end
+        C_SocialRestrictions.SetChatDisabled(false)
+        ChatConfigFrame_OnChatDisabledChanged(false)
+        assert(not C_SocialRestrictions.IsChatDisabled())
+        for _, row in ipairs(streams) do assert(C_Club.IsSubscribedToStream(guild, row.streamId)) end
+    "#).unwrap();
 }
 
 fn verify_age_dialog(env: &WowLuaEnv, minor: bool, expected: &str) {

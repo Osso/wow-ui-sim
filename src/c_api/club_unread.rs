@@ -65,7 +65,14 @@ fn get_stream_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn is_subscribed_to_stream(state: &mut LuaState) -> LuaResult<u32> {
-    let subscribed = read_stream(state)?.is_some();
+    let club_id = string_arg(state, 1)?;
+    let subscribed = match read_stream(state)? {
+        Some(stream) => !borrow_state(state)?
+            .clubs
+            .unsubscribed_streams
+            .contains(&(club_id, stream.id)),
+        None => false,
+    };
     state.push(Val::Bool(subscribed));
     Ok(1)
 }
