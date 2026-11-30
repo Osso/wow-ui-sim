@@ -378,21 +378,26 @@ fn admin_collect_uncollect_mount() {
 #[test]
 fn admin_collect_uncollect_pet() {
     let env = env();
+    let species = if cfg!(feature = "client-retail") {
+        3247
+    } else {
+        2403
+    };
     let result: String = env
-        .eval(
+        .eval(&format!(
             r#"
-            -- Pocopoc (species 2403) is not collected by default
+            -- Pocopoc is not collected by default.
             local _, owned = C_PetJournal.GetNumPets()
             if owned ~= 9 then return "initial_owned=" .. tostring(owned) end
-            A_Admin.CollectPet(2403)
+            A_Admin.CollectPet({species})
             local _, owned2 = C_PetJournal.GetNumPets()
             if owned2 ~= 10 then return "after_collect=" .. tostring(owned2) end
-            A_Admin.UncollectPet(2403)
+            A_Admin.UncollectPet({species})
             local _, owned3 = C_PetJournal.GetNumPets()
             if owned3 ~= 9 then return "after_uncollect=" .. tostring(owned3) end
             return "ok"
             "#,
-        )
+        ))
         .unwrap();
     assert_eq!(result, "ok", "CollectPet/UncollectPet: {result}");
 }

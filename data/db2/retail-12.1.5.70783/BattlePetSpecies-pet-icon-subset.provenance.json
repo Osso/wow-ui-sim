@@ -1,0 +1,7 @@
+{
+  "build": "12.1.5.70783",
+  "source": "https://wago.tools/db2/BattlePetSpecies/csv?build=12.1.5.70783",
+  "source_sha256": "c38ac4b6b85d31bbcb7ae56b696907a4d0ec807f1409b4d2cb0a5dc29b88a450",
+  "subset_sha256": "3b494bc8513a8919bc10965c535de8db0c4c05e19afcf97ad02b33250c2c4c8b",
+  "identity_join": "SpellName.csv SummonSpellID=ID"
+}

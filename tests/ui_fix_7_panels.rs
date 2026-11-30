@@ -6,6 +6,28 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[cfg(feature = "client-retail")]
 use wow_ui_sim::lua_api::state::MythicPlusRun;
 
+#[cfg(feature = "client-retail")]
+#[test]
+fn pet_journal_rows_display_exact_catalog_pet_icons() {
+    let env = game();
+    env.exec(
+        r#"
+        ToggleCollectionsJournal(2)
+        local function check(speciesID, expectedName, icon)
+            local row = PetJournal.ScrollBox:FindFrameByPredicate(function(frame, data)
+                return frame:IsVisible() and data and data.speciesID == speciesID
+            end)
+            assert(row and row.name:GetText() == expectedName)
+            assert(row.icon:GetTexture() == icon, tostring(row.icon:GetTexture()))
+        end
+        check(1266, 'Xu-Fu, Cub of Xuen', 877410)
+        check(1387, 'Iron Starlette', 892829)
+        check(3247, 'Pocopoc', 4327611)
+    "#,
+    )
+    .unwrap();
+}
+
 fn game() -> WowLuaEnv {
     game_with_scenario(false)
 }
@@ -269,7 +291,8 @@ fn delve_entrance_picker_coerces_numeric_dropdown_width() {
 #[test]
 fn shipped_vault_displays_distinct_raid_thresholds() {
     let env = game_with_scenario(true);
-    env.exec(r#"
+    env.exec(
+        r#"
         WeeklyRewards_ShowUI()
         local kind = Enum.WeeklyRewardChestThresholdType.Raid
         for index, threshold in ipairs({2, 4, 6}) do
@@ -278,7 +301,9 @@ fn shipped_vault_displays_distinct_raid_thresholds() {
             local text = cell.Threshold:GetText()
             assert(text:find('Defeat '..threshold..' Midnight Season 2', 1, true), text)
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     assert_clean(&env);
 }
 
@@ -306,7 +331,8 @@ const WARDROBE_DETAILS: &str = r#"
 fn shipped_wardrobe_displays_collected_and_uncollected_sets() {
     let env = game_with_scenario(true);
     env.exec(r#"A_Admin.SetCollectionObservation('{"favoriteAppearanceIds":[92027]}'); A_Admin.AddTransmogAppearance(194811,1,212427)"#).unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         ToggleCollectionsJournal(5)
         WardrobeCollectionFrame.SetsTab:Click()
         local list = WardrobeCollectionFrame.SetsCollectionFrame.ListContainer
@@ -317,7 +343,9 @@ fn shipped_wardrobe_displays_collected_and_uncollected_sets() {
         assert(list:IsVisible() and list.ScrollBox:GetDataProvider():GetSize() == 2)
         assert(hasSet(3747, "Entombed Seraph's Radiance"))
         assert(hasSet(5446, "Luminant Verdict's Vestments"))
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     env.exec(WARDROBE_DETAILS).unwrap();
     env.exec(r#"
         C_TransmogSets.SetBaseSetsFilter(LE_TRANSMOG_SET_FILTER_COLLECTED, false)
@@ -333,7 +361,8 @@ fn shipped_wardrobe_displays_collected_and_uncollected_sets() {
 #[test]
 fn shipped_mythic_panel_displays_season_best_map_levels_and_icons() {
     let env = game_with_scenario(true);
-    env.exec(r#"
+    env.exec(
+        r#"
         PVEFrame_ShowFrame('ChallengesFrame')
         assert(ChallengesFrame:IsVisible())
         local icons = {}
@@ -351,7 +380,9 @@ fn shipped_mythic_panel_displays_season_best_map_levels_and_icons() {
         second:OnEnter()
         assert(GameTooltip:GetText() == 'Temple of Sethraliss')
         assert(GameTooltipTextLeft2:GetText():find('184', 1, true))
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     assert_clean(&env);
 }
 
@@ -359,7 +390,8 @@ fn shipped_mythic_panel_displays_season_best_map_levels_and_icons() {
 #[test]
 fn shipped_honor_panel_displays_actual_successive_rewards() {
     let env = game_with_scenario(true);
-    env.exec(r#"
+    env.exec(
+        r#"
         PVEFrame_ShowFrame('PVPUIFrame')
         local panel = PVPQueueFrame.HonorInset.CasualPanel.HonorLevelDisplay
         assert(panel:IsVisible())
@@ -372,7 +404,9 @@ fn shipped_honor_panel_displays_actual_successive_rewards() {
         A_Admin.SetHonorLevel(500)
         panel:Update()
         assert(panel.NextRewardLevel.LevelLabel:GetText() == '')
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     assert_clean(&env);
 }
 

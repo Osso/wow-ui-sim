@@ -229,44 +229,54 @@ pub(super) fn default_mounts() -> Vec<MountData> {
         .collect()
 }
 
+type PetSeed = (u32, &'static str, u32, i32, i32, i32, bool);
+
 pub(super) fn default_pets() -> Vec<PetData> {
-    let mut id = 0u32;
-    let p = |id: &mut u32,
-             species: u32,
-             name: &str,
-             icon: u32,
-             pet_type: i32,
-             level: i32,
-             quality: i32,
-             collected: bool| {
-        *id += 1;
-        PetData {
-            pet_id: format!("BattlePet-0-{:08X}", *id),
-            species_id: species,
-            name: name.to_string(),
-            icon,
-            pet_type,
-            level,
-            quality,
-            is_collected: collected,
-            custom_name: None,
-            is_favorite: false,
-            can_attach_to_decor: false,
-            creature_model_scale: Some(1.0),
-        }
-    };
-    vec![
-        p(&mut id, 39, "Mechanical Squirrel", 132932, 9, 25, 3, true), // Mechanical
-        p(&mut id, 87, "Phoenix Hatchling", 132837, 6, 25, 3, true),   // Elemental
-        p(&mut id, 68, "Cat", 132576, 7, 1, 1, true),                  // Beast
-        p(&mut id, 254, "Lil' Ragnaros", 134153, 6, 25, 4, true),      // Elemental (legendary)
-        p(&mut id, 1266, "Xu-Fu, Cub of Xuen", 648459, 7, 25, 4, true), // Beast (legendary)
-        p(&mut id, 630, "Clockwork Gnome", 425954, 9, 25, 3, true),    // Mechanical
-        p(&mut id, 846, "Anubisath Idol", 607552, 0, 25, 3, true),     // Humanoid
-        p(&mut id, 40, "Bombay Cat", 132576, 7, 1, 1, true),           // Beast
-        p(&mut id, 1395, "Iron Starlette", 971374, 9, 25, 3, true),    // Mechanical
-        p(&mut id, 2403, "Pocopoc", 4038816, 9, 25, 4, false),         // Mechanical (not collected)
-    ]
+    let rows: [PetSeed; 10] = [
+        (39, "Mechanical Squirrel", 132932, 9, 25, 3, true),
+        (87, "Phoenix Hatchling", 132837, 6, 25, 3, true),
+        (68, "Cat", 132576, 7, 1, 1, true),
+        (254, "Lil' Ragnaros", 134153, 6, 25, 4, true),
+        (1266, "Xu-Fu, Cub of Xuen", 648459, 7, 25, 4, true),
+        (630, "Clockwork Gnome", 425954, 9, 25, 3, true),
+        (846, "Anubisath Idol", 607552, 0, 25, 3, true),
+        (40, "Bombay Cat", 132576, 7, 1, 1, true),
+        (1395, "Iron Starlette", 971374, 9, 25, 3, true),
+        (2403, "Pocopoc", 4038816, 9, 25, 4, false),
+    ];
+    rows.into_iter().enumerate().map(pet_from_seed).collect()
+}
+
+fn pet_from_seed((index, seed): (usize, PetSeed)) -> PetData {
+    let (species, name, icon, pet_type, level, quality, collected) = seed;
+    let (species_id, icon, pet_type) = retail_pet_identity(species, icon, pet_type);
+    PetData {
+        pet_id: format!("BattlePet-0-{:08X}", index + 1),
+        species_id,
+        name: name.to_string(),
+        icon,
+        pet_type,
+        level,
+        quality,
+        is_collected: collected,
+        custom_name: None,
+        is_favorite: false,
+        can_attach_to_decor: false,
+        creature_model_scale: Some(1.0),
+    }
+}
+
+// Retail 70783 BattlePetSpecies joined to SpellName by SummonSpellID.
+fn retail_pet_identity(species: u32, icon: u32, pet_type: i32) -> (u32, u32, i32) {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+        return (species, icon, pet_type);
+    }
+    match species {
+        1266 => (1266, 877410, 7),  // Xu-Fu, spell 145696
+        1395 => (1387, 892829, 9),  // Iron Starlette, spell 155838
+        2403 => (3247, 4327611, 5), // Pocopoc, spell 367376
+        _ => (species, icon, pet_type),
+    }
 }
 
 pub(super) fn default_toys() -> Vec<ToyData> {
