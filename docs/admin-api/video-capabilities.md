@@ -1,6 +1,8 @@
 # Video capabilities
 
-These inputs supply Forever graphics capabilities to the original Settings consumer. The simulator does not query the renderer or device for them.
+These inputs supply Retail and Forever graphics capabilities to the original Settings consumer. The simulator does not query the renderer or device for them.
+
+**INFERRED — Retail:** `Blizzard_SettingsDefinitions_Shared/Graphics.lua:956,998–1007` reads the CMAA/CMAA2 results and the MSAA triples in the same positions as Forever. The simulator publishes the same shapes. Native Retail hardware results are UNKNOWN.
 
 ## Image-based antialiasing
 
@@ -8,7 +10,7 @@ These inputs supply Forever graphics capabilities to the original Settings consu
 
 **INFERRED — simulator default:** both supplied CMAA values default to `false`. The native answer does not establish the second helper's initial result or a universal runtime default.
 
-`A_Admin.SetAntiAliasingSupported(cmaa, cmaa2)` supplies the second and third return values. The first return value remains the verified constant `true`.
+`A_Admin.SetAntiAliasingSupported(cmaa, cmaa2)` supplies the second and third return values. The first return value remains `true` (VERIFIED on Forever; INFERRED on Retail, where the consumer adds FXAA unconditionally).
 
 ```lua
 A_Admin.SetAntiAliasingSupported(true, false) -- offer CMAA, but not CMAA2

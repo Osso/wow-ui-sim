@@ -3,7 +3,6 @@
 # Format: <name> # <intentionally-unsupported|not-yet>[: reason]
 AcknowledgeAutoAcceptQuest # not-yet
 AcknowledgeSurvey # not-yet
-AntiAliasingSupported # not-yet
 ArchaeologyGetIconInfo # not-yet
 ArchaeologyMapUpdateAll # not-yet
 ArcheologyGetVisibleBlobID # not-yet
@@ -1750,7 +1749,6 @@ MouselookStart # intentionally-unsupported: 3D camera/model
 MouselookStop # intentionally-unsupported: 3D camera/model
 MoveAndSteerStart # not-yet
 MoveAndSteerStop # not-yet
-MultiSampleAntiAliasingSupported # not-yet
 MuteSoundFile # not-yet: temporary Lua workaround
 NeutralPlayerSelectFaction # not-yet
 NextView # intentionally-unsupported: 3D camera/model

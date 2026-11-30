@@ -30,7 +30,7 @@ mod graphics;
 #[cfg(feature = "client-retail")]
 pub use graphics::{GraphicsCapabilityInputs, GraphicsMonitor};
 
-/// A supported Forever multisample antialiasing option.
+/// A supplied multisample antialiasing option.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MultisampleAntialiasingGroup {
     pub msaa_quality: String,
@@ -86,12 +86,21 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
     let namespace = super::ensure_namespace(state, "C_VideoOptions")?;
     register_spell_visual_density(state, namespace)?;
+    if publishes_antialiasing_capabilities() {
+        register_legacy_antialiasing_globals(state)?;
+    }
     if ACTIVE == ClientProfile::Retail {
         #[cfg(feature = "client-retail")]
         graphics::register(state)?;
         return Ok(());
     }
-    register_legacy_antialiasing_globals(state)?;
+    #[cfg(feature = "client-wowforever")]
+    table_set_rust_fn_static(
+        state,
+        state.global,
+        "IsGraphicsSettingValueSupported",
+        graphics_setting_support,
+    )?;
     register_video_capability_queries(state, namespace)
 }
 
@@ -107,10 +116,13 @@ fn register_spell_visual_density(
     )
 }
 
+fn publishes_antialiasing_capabilities() -> bool {
+    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+}
+
 fn register_legacy_antialiasing_globals(state: &mut LuaState) -> LuaResult<()> {
-    if ACTIVE != ClientProfile::WowForever {
-        return Ok(());
-    }
+    // INFERRED Retail shape: Graphics.lua:956 and :998–1007 read these
+    // capabilities in the same order as the Forever Settings consumer.
     table_set_rust_fn_static(
         state,
         state.global,
@@ -122,15 +134,7 @@ fn register_legacy_antialiasing_globals(state: &mut LuaState) -> LuaResult<()> {
         state.global,
         "AntiAliasingSupported",
         is_anti_aliasing_supported,
-    )?;
-    #[cfg(feature = "client-wowforever")]
-    table_set_rust_fn_static(
-        state,
-        state.global,
-        "IsGraphicsSettingValueSupported",
-        graphics_setting_support,
-    )?;
-    Ok(())
+    )
 }
 
 // INFERRED R88h121: the original Forever Graphics.lua:103 and :138–267
@@ -259,7 +263,7 @@ fn is_multisample_anti_aliasing_supported(state: &mut LuaState) -> LuaResult<u32
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if ACTIVE == ClientProfile::WowForever {
+    if publishes_antialiasing_capabilities() {
         builder
             .set_function(
                 "SetMultiSampleAntiAliasingSupported",
