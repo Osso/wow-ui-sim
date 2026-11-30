@@ -807,7 +807,6 @@ C_KeyBindings.GetTurnStrafeStyle # not-yet
 C_KeyBindings.SetTurnStrafeStyle # not-yet
 C_KeyBindings.UpdateTurnStrafeBindingsForCharacter # not-yet
 C_LFGInfo.AreCrossFactionGroupQueuesAllowed # not-yet
-C_LFGInfo.CanPlayerUseLFR # not-yet: temporary Lua workaround
 C_LFGInfo.CanPlayerUseScenarioFinder # not-yet
 C_LFGInfo.DoesActivePartyMeetPremadeLaunchCount # not-yet
 C_LFGInfo.DoesCrossFactionQueueRequireFullPremade # not-yet

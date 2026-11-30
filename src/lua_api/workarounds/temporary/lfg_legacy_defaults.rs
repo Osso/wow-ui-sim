@@ -98,12 +98,6 @@ if GetLFGRoleShortageRewards == nil then
     end
 end
 
-if rawget(C_LFGInfo or {}, "CanPlayerUseLFR") == nil then
-    C_LFGInfo = C_LFGInfo or __wow_namespace()
-    function C_LFGInfo.CanPlayerUseLFR()
-        return true, nil
-    end
-end
 if rawget(C_LFGInfo or {}, "GetDungeonInfo") == nil then
     C_LFGInfo = C_LFGInfo or __wow_namespace()
     function C_LFGInfo.GetDungeonInfo(_dungeonID)
@@ -142,6 +136,12 @@ end
 
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const NATIVE_LFG_DEFAULTS_LUA: &str = r#"
+if rawget(C_LFGInfo or {}, "CanPlayerUseLFR") == nil then
+    C_LFGInfo = C_LFGInfo or __wow_namespace()
+    function C_LFGInfo.CanPlayerUseLFR()
+        return true, nil
+    end
+end
 if rawget(C_LFGInfo or {}, "CanPlayerUseGroupFinder") == nil then
     C_LFGInfo = C_LFGInfo or __wow_namespace()
     function C_LFGInfo.CanPlayerUseGroupFinder()

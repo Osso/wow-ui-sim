@@ -905,6 +905,7 @@ macro_rules! build_empty_sim_state {
             can_use_premade_group: true,
             premade_group_finder_style: Default::default(),
             lfr_availability: crate::c_api::stock_lfr_availability(),
+            lfr_access: (true, String::new()),
             transmog_availability: crate::c_api::transmog_availability::TransmogAvailability::stock(
             ),
             spectating: false,

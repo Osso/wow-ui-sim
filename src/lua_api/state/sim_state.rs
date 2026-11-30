@@ -1096,6 +1096,8 @@ pub struct SimState {
     pub premade_group_finder_style: crate::c_api::c_lfg_info::PremadeGroupFinderStyle,
     /// Supplied Mists LFR service availability; None leaves native policy unknown.
     pub lfr_availability: Option<bool>,
+    /// Supplied modern raid-finder eligibility and failure reason.
+    pub lfr_access: (bool, String),
     /// Supplied transmog availability; None leaves native policy unknown.
     pub transmog_availability: crate::c_api::transmog_availability::TransmogAvailability,
     /// Supplied spectating scenario; false is a simulator default, not a native observation.
