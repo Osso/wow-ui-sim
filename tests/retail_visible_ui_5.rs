@@ -92,3 +92,31 @@ fn compact_raid_container_lays_out_converted_roster(env: &WowLuaEnv) {
     "#).unwrap();
 }
 }
+
+const CLASS_SPELLBOOK: &str = r#"
+    function AuditClassSpellbook(classID, expected, excluded)
+        A_Admin.SetPlayerClass(classID)
+        PlayerSpellsUtil.ToggleSpellBookFrame()
+        local frame = PlayerSpellsFrame.SpellBookFrame.PagedSpellsFrame
+        local seen = {}
+        repeat
+            for _, item in frame:EnumerateFrames() do
+                if item.spellBookItemInfo then seen[item.spellBookItemInfo.spellID] = true end
+            end
+            local nextPage = frame.PagingControls.NextPageButton
+            if not nextPage:IsEnabled() then break end
+            nextPage:Click()
+        until false
+        assert(seen[expected], 'missing selected-class spell '..expected)
+        assert(not seen[excluded], 'other-class spell leaked '..excluded)
+        PlayerSpellsUtil.ToggleSpellBookFrame()
+    end
+"#;
+
+prefork_full_ui_case! {
+fn original_spellbook_uses_selected_class_catalogue(env: &WowLuaEnv) {
+    env.exec(CLASS_SPELLBOOK).unwrap();
+    env.exec("AuditClassSpellbook(2, 35395, 1953)").unwrap();
+    env.exec("AuditClassSpellbook(8, 1953, 35395)").unwrap();
+}
+}
