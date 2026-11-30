@@ -49,11 +49,6 @@ if type(C_PetJournal) == "table" then
             return true
         end
     end
-    if rawget(C_PetJournal, "PetCanBeReleased") == nil then
-        function C_PetJournal.PetCanBeReleased(_petID)
-            return false
-        end
-    end
 end
 
 "#;
@@ -82,7 +77,14 @@ end
 pub(crate) fn patch(env: &LoaderEnv<'_>) {
     let _ = env.exec(COLLECTIONS_JOURNAL_NAMESPACE_WORKAROUND_LUA);
     #[cfg(not(feature = "client-retail"))]
-    let _ = env.exec(COLLECTIONS_MOUNT_POPUP_GUARD_LUA);
+    {
+        let _ = env.exec(COLLECTIONS_MOUNT_POPUP_GUARD_LUA);
+        let _ = env.exec(r#"
+            if type(C_PetJournal) == "table" and rawget(C_PetJournal, "PetCanBeReleased") == nil then
+                function C_PetJournal.PetCanBeReleased(_petID) return false end
+            end
+        "#);
+    }
 }
 
 #[cfg(test)]
@@ -157,7 +159,7 @@ mod tests {
             applied_mount_equipment_is_nil,
             picked_up_mount_is_nil,
             pet_defaults,
-            pet_can_be_released,
+            release_provider_absent,
         ): (bool, bool, bool, bool, bool, bool) = env
             .eval(
                 r#"
@@ -166,7 +168,7 @@ mod tests {
                     C_MountJournal.ApplyMountEquipment(1) == nil,
                     C_MountJournal.Pickup(1) == nil,
                     C_PetJournal.IsUsingDefaultFilters(),
-                    C_PetJournal.PetCanBeReleased("pet")
+                    C_PetJournal.PetCanBeReleased == nil
                 "#,
             )
             .expect("journal namespace defaults should be callable");
@@ -176,7 +178,12 @@ mod tests {
         assert!(applied_mount_equipment_is_nil);
         assert!(picked_up_mount_is_nil);
         assert!(pet_defaults);
-        assert!(!pet_can_be_released);
+        assert_eq!(release_provider_absent, cfg!(feature = "client-retail"));
+        #[cfg(not(feature = "client-retail"))]
+        assert!(
+            !env.eval::<bool>("return C_PetJournal.PetCanBeReleased('pet')")
+                .unwrap()
+        );
     }
 
     #[test]

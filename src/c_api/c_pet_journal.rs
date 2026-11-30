@@ -46,8 +46,48 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         is_currently_summoned,
     )?;
     #[cfg(feature = "client-retail")]
-    abilities::register(state)?;
+    {
+        abilities::register(state)?;
+        table_set_rust_fn_static(state, namespace, "PetCanBeReleased", pet_can_be_released)?;
+    }
     Ok(())
+}
+
+// R88h116: original Retail PetCollection.lua:940 uses the result for menu membership.
+// INFERRED: an owned pet must have explicit supplied release eligibility.
+#[cfg(feature = "client-retail")]
+fn pet_can_be_released(state: &mut LuaState) -> LuaResult<u32> {
+    let allowed = val_to_string(state, stack_val(state, 1))
+        .and_then(|guid| find_pet_by_pet_id(state, &guid))
+        .is_some_and(|pet| pet.is_collected && pet.release_allowed);
+    state.push(Val::Bool(allowed));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+pub(crate) fn register_release_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function("SetPetReleaseAllowed", set_pet_release_allowed)
+}
+
+#[cfg(feature = "client-retail")]
+fn set_pet_release_allowed(state: &mut LuaState) -> LuaResult<u32> {
+    const ERROR: &str = "A_Admin.SetPetReleaseAllowed: expected an existing pet GUID and boolean";
+    let guid =
+        val_to_string(state, stack_val(state, 1)).ok_or_else(|| rilua::runtime_error(ERROR))?;
+    let Val::Bool(allowed) = stack_val(state, 2) else {
+        return Err(rilua::runtime_error(ERROR));
+    };
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    let pet = sim
+        .world
+        .pets
+        .iter_mut()
+        .find(|pet| pet.pet_id == guid)
+        .ok_or_else(|| rilua::runtime_error(ERROR))?;
+    pet.release_allowed = allowed;
+    Ok(0)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
