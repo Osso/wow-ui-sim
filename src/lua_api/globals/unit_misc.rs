@@ -84,10 +84,15 @@ pub(crate) fn identity_output(state: &mut LuaState, text: &str, secret: bool) ->
     value
 }
 
-fn unit_name_string(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = Option::<String>::from_stack(state, 1)?
+/// Unit identity lookups accept case-insensitive unit tokens (inferred native behavior).
+pub(crate) fn read_unit_name_token(state: &LuaState) -> LuaResult<String> {
+    Ok(Option::<String>::from_stack(state, 1)?
         .unwrap_or_default()
-        .to_ascii_lowercase();
+        .to_ascii_lowercase())
+}
+
+fn unit_name_string(state: &mut LuaState) -> LuaResult<u32> {
+    let unit = read_unit_name_token(state)?;
     let name = unit_name_for(state, &unit);
     let secret = unit_identity_is_secret(state, &unit)?;
     let name = identity_output(state, &name, secret);
