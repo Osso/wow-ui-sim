@@ -322,6 +322,7 @@ fn register_frame_context_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn register_tail_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
+    crate::c_api::world_loot_object::register_global(lua)?;
     register_core_surfaces(lua)?;
     register_action_verbs(lua)?;
     register_state_probes(lua)?;

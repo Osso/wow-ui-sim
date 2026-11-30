@@ -13,6 +13,8 @@ use rilua::{LuaResult, Val};
 pub(super) struct ContentAvailability {
     club_finder_shown: bool,
     reservoir_accessible: bool,
+    #[cfg(feature = "client-retail")]
+    anima_deposit_allowed: bool,
     sanctum_type: Option<u32>,
     invasions_in_player_area: bool,
     immersive_interaction_active: bool,
@@ -68,6 +70,9 @@ fn register_covenantsanctumui(state: &mut LuaState) -> LuaResult<()> {
         &[
             // CovenantSanctumDocumentation.lua:11
             ("CanAccessReservoir", reservoir_accessible),
+            // Retail CovenantSanctumDocumentation.lua:20.
+            #[cfg(feature = "client-retail")]
+            ("CanDepositAnima", anima_deposit_allowed),
             // CovenantSanctumDocumentation.lua:105
             ("GetSanctumType", sanctum_type),
         ],
@@ -162,6 +167,13 @@ fn club_finder_shown(state: &mut LuaState) -> LuaResult<u32> {
 fn reservoir_accessible(state: &mut LuaState) -> LuaResult<u32> {
     project(state, |o| {
         Val::Bool(o.content_availability.reservoir_accessible)
+    })
+}
+
+#[cfg(feature = "client-retail")]
+fn anima_deposit_allowed(state: &mut LuaState) -> LuaResult<u32> {
+    project(state, |o| {
+        Val::Bool(o.content_availability.anima_deposit_allowed)
     })
 }
 

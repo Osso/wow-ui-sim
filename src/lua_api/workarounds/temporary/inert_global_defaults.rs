@@ -122,12 +122,6 @@ end
 if BNGetFriendInfo == nil then
     function BNGetFriendInfo() return nil end
 end
-if WorldLootObjectExists == nil then
-    function WorldLootObjectExists(_unit)
-        return false
-    end
-end
-
 if ClearCursorHoveredItem == nil then
     function ClearCursorHoveredItem()
         return nil
@@ -157,6 +151,11 @@ end
 
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const NATIVE_REGISTERED_GLOBAL_DEFAULTS_LUA: &str = r#"
+if WorldLootObjectExists == nil then
+    function WorldLootObjectExists(_unit)
+        return false
+    end
+end
 if GetDefaultLanguage == nil then
     function GetDefaultLanguage() return "Common", 1 end
 end

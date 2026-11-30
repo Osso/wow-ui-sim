@@ -3,7 +3,7 @@ use crate::lua_api::WowLuaEnv;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table_with_fields};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
+use rilua::{LuaApiMut, LuaResult, Val};
 use std::collections::HashMap;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -129,6 +129,23 @@ fn info_guid(state: &mut LuaState) -> LuaResult<u32> {
         .cloned();
     push_info(state, obj)
 }
+pub(crate) fn register_global(lua: &mut rilua::Lua) -> crate::Result<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    // UnitDocumentation.lua:3379 (Retail), :3504 (Forever), nullable UnitToken.
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        LuaApiMut::register_function(lua, "WorldLootObjectExists", object_exists)?;
+    }
+    Ok(())
+}
+
+fn object_exists(state: &mut LuaState) -> LuaResult<u32> {
+    if matches!(stack_val(state, 1), Val::Nil) {
+        state.push(Val::Bool(false));
+        return Ok(1);
+    }
+    is_object(state)
+}
+
 fn is_object(state: &mut LuaState) -> LuaResult<u32> {
     let unit = String::from_stack(state, 1)?;
     let found = by_unit(&borrow_state(state)?.world_loot_objects, &unit).is_some();

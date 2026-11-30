@@ -315,7 +315,6 @@ C_CooldownViewer.GetLayoutData # not-yet
 C_CooldownViewer.SetLayoutData # not-yet
 C_CovenantPreview.CloseFromUI # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
-C_CovenantSanctumUI.CanDepositAnima # not-yet: temporary Lua workaround
 C_CovenantSanctumUI.DepositAnima # not-yet: temporary Lua workaround
 C_CovenantSanctumUI.EndInteraction # not-yet: temporary Lua workaround
 C_CovenantSanctumUI.GetAnimaInfo # not-yet: temporary Lua workaround
@@ -1591,7 +1590,6 @@ GetInspectArenaData # not-yet
 GetInspectHonorData # not-yet
 GetInspectTalent # not-yet
 GetJournalInfoForSpellConfirmation # not-yet
-GetLFDRoleRestrictions # not-yet: temporary Lua workaround
 GetLFGBootProposal # not-yet
 GetLFGCategoryForID # not-yet: temporary Lua workaround
 GetLFGCompletionReward # not-yet
@@ -2035,7 +2033,6 @@ VehicleNextSeat # not-yet
 VehiclePrevSeat # not-yet
 ViewGuildRecipes # not-yet
 WarGameRespond # not-yet
-WorldLootObjectExists # not-yet: temporary Lua workaround
 debuglocals # not-yet: temporary Lua workaround
 debugstack # not-yet: temporary Lua workaround
 issecurevalue # not-yet

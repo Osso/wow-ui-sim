@@ -25,7 +25,7 @@
 ## Known gaps (current cycle)
 
 - [ ] The supplied state does not model an active currency row, override reservoir limit, effective-limit calculation, bag anima, or contained items.
-- [ ] `CanDepositAnima` remains false without a player/input model. `DepositAnima` does not submit native interaction work.
+- [x] INFERRED: on Retail, `CanDepositAnima` reads the host's `animaDepositAllowed` boolean in `A_Admin.SetWorldContentAvailability`. An absent observation is false (offline scenario, not native policy). CovenantSanctumDocumentation.lua:20 declares the boolean query; the LOD CovenantSanctum TOC:6 selects the upgrades XML, whose Lua consumer at Blizzard_CovenantSanctumUpgrades.lua:300–302 enables or disables the deposit button. The native eligibility calculation remains UNKNOWN. `DepositAnima` does not submit native interaction work.
 - [ ] The selected UI files are admitted through the Covenant Sanctum load-on-demand TOC, but runtime loading of that addon is not proved here.
 
 

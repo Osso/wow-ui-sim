@@ -13,12 +13,6 @@ if rawget(C_CovenantSanctumUI, "GetSoulCurrencies") == nil then
     end
 end
 
-if rawget(C_CovenantSanctumUI, "CanDepositAnima") == nil then
-    function C_CovenantSanctumUI.CanDepositAnima()
-        return false
-    end
-end
-
 if rawget(C_CovenantSanctumUI, "DepositAnima") == nil then
     function C_CovenantSanctumUI.DepositAnima()
     end
@@ -55,6 +49,11 @@ end
 // Keep the prior non-Retail simulator scenario; it is not native-parity evidence.
 #[cfg(not(feature = "client-retail"))]
 const ANIMA_INFO_DEFAULTS_LUA: &str = r#"
+if rawget(C_CovenantSanctumUI, "CanDepositAnima") == nil then
+    function C_CovenantSanctumUI.CanDepositAnima()
+        return false
+    end
+end
 if rawget(C_CovenantSanctumUI, "GetAnimaInfo") == nil then
     function C_CovenantSanctumUI.GetAnimaInfo()
         return 0, 0

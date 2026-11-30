@@ -87,11 +87,6 @@ if GetIconForRoleEnum == nil then
     end
 end
 
-if GetLFDRoleRestrictions == nil then
-    function GetLFDRoleRestrictions(_lfgID)
-        return false, false, false
-    end
-end
 if GetLFGRoleShortageRewards == nil then
     function GetLFGRoleShortageRewards(_lfgID, _shortageIndex)
         return false, false, false, false, 0, 0, 0
@@ -131,6 +126,15 @@ if GetPartyLFGID == nil then
 end
 if GetLFGDeserterExpiration == nil then
     function GetLFGDeserterExpiration() return 0 end
+end
+"#;
+
+#[cfg(not(feature = "client-retail"))]
+const LFG_ROLE_RESTRICTIONS_LUA: &str = r#"
+if GetLFDRoleRestrictions == nil then
+    function GetLFDRoleRestrictions(_lfgID)
+        return false, false, false
+    end
 end
 "#;
 
@@ -177,6 +181,8 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         lua.exec(LFG_LIST_FRAME_DEFAULTS_LUA)?;
     }
     lua.exec(LFG_LEGACY_DEFAULTS_LUA)?;
+    #[cfg(not(feature = "client-retail"))]
+    lua.exec(LFG_ROLE_RESTRICTIONS_LUA)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(NATIVE_LFG_DEFAULTS_LUA)?;
     Ok(())
