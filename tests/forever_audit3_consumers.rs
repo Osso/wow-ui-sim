@@ -9,6 +9,26 @@ fn legacy_reward_fill_uses_the_track_extent() {
     });
 }
 
+#[test]
+fn focus_frame_responds_to_admin_selection_and_clear() {
+    with_blizzard_addon_startup_shape(&["Blizzard_UnitFrame"], &[], |env, _| {
+        env.exec(FOCUS_SELECTION).unwrap();
+    });
+}
+
+const FOCUS_SELECTION: &str = r#"
+    local label = FocusFrame.TargetFrameContent.TargetFrameContentMain.Name
+    assert(not UnitExists('focus') and not FocusFrame:IsShown())
+    for _, input in ipairs({{'Jaina', 20, 8, false}, {'Hogger', 11, 1, true}}) do
+        A_Admin.SetFocus(unpack(input))
+        assert(UnitExists('focus') and UnitName('focus') == input[1])
+        assert(FocusFrame:IsVisible(), 'positive focus selection must show the original frame')
+        assert(label:IsVisible() and label:GetText() == input[1])
+        A_Admin.ClearFocus()
+        assert(not UnitExists('focus') and not FocusFrame:IsShown())
+    end
+"#;
+
 const LEGACY_FILL: &str = r#"
     local faction = Constants.LegacyConsts.LEGACY_REWARD_TRACK_FACTION_ID
     local page = LegacySystemFrame.RewardTrackPage
