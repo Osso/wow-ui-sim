@@ -460,10 +460,7 @@ fn current_interaction_kind(state: &LuaState) -> LuaResult<i32> {
 fn is_item_convertible(state: &mut LuaState) -> LuaResult<u32> {
     const ITEM_CONVERSION: i32 = 4;
     let location = stack_val(state, 1);
-    let slot = read_r88s_item_slot(state, location).map_err(|_| {
-        rilua::runtime_error("C_Item.IsItemConvertibleAndValidForPlayer: expected ItemLocation")
-    })?;
-    let item_id = slot.item_id(&*borrow_state(state)?);
+    let item_id = super::item_spell::location_item(state, location).map(|(id, _)| id);
     let accepted = match item_id {
         Some(id) if current_interaction_kind(state)? == ITEM_CONVERSION => {
             host_observes_item_acceptance(state, ITEM_CONVERSION, id)?

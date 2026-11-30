@@ -67,6 +67,7 @@ fn register_frozen_item_queries(
         ),
         ("GetDraggedPerksVendorItem", dragged_item),
         ("IsFrozenPerksVendorItem", is_frozen_item),
+        ("GetPerksProgramItemDisplayInfo", vendor_display_info),
         ("PickupPerksVendorItem", pickup_vendor_item),
         ("ResetHeldItemDragAndDrop", reset_held_item),
     ] {
@@ -99,6 +100,24 @@ fn is_frozen_item(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
     let frozen = borrow_state(state)?.perks_program.frozen_item == Some(id);
     state.push(Val::Bool(frozen));
+    Ok(1)
+}
+
+// All four display fields are optional in the pinned Retail documentation.
+fn vendor_display_info(state: &mut LuaState) -> LuaResult<u32> {
+    let id = u32::from_stack(state, 1)?;
+    let info = borrow_state(state)?
+        .perks_program
+        .vendor_items
+        .iter()
+        .find(|item| vendor_item_id(item) == Some(id))
+        .and_then(|item| item.get("displayInfo"))
+        .cloned();
+    let value = match info {
+        Some(info) => allocate_lua_value_from_json(state, &info),
+        None => create_table(state),
+    };
+    state.push(value);
     Ok(1)
 }
 
