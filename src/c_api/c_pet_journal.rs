@@ -26,6 +26,9 @@ use rilua::LuaResult;
 use rilua::Val;
 use rilua::vm::state::LuaState;
 
+#[cfg(feature = "client-retail")]
+mod abilities;
+
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_PetJournal")?;
@@ -41,7 +44,10 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         namespace,
         "IsCurrentlySummoned",
         is_currently_summoned,
-    )
+    )?;
+    #[cfg(feature = "client-retail")]
+    abilities::register(state)?;
+    Ok(())
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

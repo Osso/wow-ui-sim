@@ -28,6 +28,40 @@ fn pet_journal_rows_display_exact_catalog_pet_icons() {
     .unwrap();
 }
 
+#[cfg(feature = "client-retail")]
+#[test]
+fn pet_journal_card_displays_catalog_ability_icons_and_levels() {
+    let env = game();
+    env.exec(PET_ABILITY_CARDS).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const PET_ABILITY_CARDS: &str = r#"
+    ToggleCollectionsJournal(2)
+    local function check(speciesID, ids, icons)
+        local index
+        for i=1,C_PetJournal.GetNumPets() do
+            local _, species = C_PetJournal.GetPetInfoByIndex(i)
+            if species == speciesID then index = i; break end
+        end
+        assert(index)
+        PetJournal_ShowPetCard(index)
+        local levels = {1,2,4,10,15,20}
+        for i=1,6 do
+            local spell = PetJournalPetCard['spell'..i]
+            assert(spell:IsShown() and spell.abilityID == ids[i])
+            assert(spell.icon:GetTexture() == icons[i])
+            assert(tonumber(spell.LevelRequirement:GetText()) == levels[i])
+        end
+        local suppliedIDs, suppliedLevels = {0,0,0,0,0,0,99}, {}
+        C_PetJournal.GetPetAbilityList(speciesID, suppliedIDs, suppliedLevels)
+        assert(#suppliedIDs == 6 and #suppliedLevels == 6)
+        for i=1,6 do assert(suppliedIDs[i] == ids[i] and suppliedLevels[i] == levels[i]) end
+    end
+    check(39, {384,389,459,202,392,278}, {133832,132997,132996,451161,134518,132281})
+    check(1387, {459,566,208,390,640,282}, {132996,133836,135769,252187,136182,133035})
+"#;
+
 fn game() -> WowLuaEnv {
     game_with_scenario(false)
 }

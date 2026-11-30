@@ -1,0 +1,20 @@
+{
+  "build": "12.1.5.70783",
+  "sources": {
+    "BattlePetAbility.csv": {
+      "url": "https://wago.tools/db2/BattlePetAbility/csv?build=12.1.5.70783",
+      "sha256": "5b3420de4693a34f752f257e7b509d43eb5d72c1518f19a494831994fb22abe7"
+    },
+    "BattlePetSpeciesXAbility.csv": {
+      "url": "https://wago.tools/db2/BattlePetSpeciesXAbility/csv?build=12.1.5.70783",
+      "sha256": "a3f52b2a97f91dbf7e5ea7933bdbc7c4e354edd11bb013e54af0d83658d0a08e"
+    }
+  },
+  "rows": {
+    "abilities": 1404,
+    "links": 14999,
+    "species": 2884
+  },
+  "generator": "tools/gen_pet_ability_catalog.py",
+  "output_sha256": "b3ea125b1792c4d0dfd8dd5c82b77e5187ccfef157cc86a55b185d9b966fd273"
+}

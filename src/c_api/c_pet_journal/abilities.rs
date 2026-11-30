@@ -1,0 +1,115 @@
+//! Retail species and ability catalog, projected from pinned 12.1.5.70783 DB2 rows.
+use std::{collections::HashMap, sync::OnceLock};
+
+use crate::lua_api::methods::{create_string, create_table, table_set_static};
+use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
+use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val};
+
+use super::super::helpers::set_table_array;
+
+#[derive(serde::Deserialize)]
+struct Catalog {
+    species: HashMap<u32, Vec<(u32, u32)>>,
+    abilities: HashMap<u32, (String, u32, i32)>,
+}
+
+fn catalog() -> &'static Catalog {
+    static CATALOG: OnceLock<Catalog> = OnceLock::new();
+    CATALOG.get_or_init(|| {
+        serde_json::from_str(include_str!(
+            "../../../data/db2/retail-12.1.5.70783/pet-ability-catalog.json"
+        ))
+        .expect("invalid committed Retail pet ability catalog")
+    })
+}
+
+pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
+    let namespace = super::super::ensure_namespace(state, "C_PetJournal")?;
+    table_set_rust_fn_static(state, namespace, "GetPetAbilityList", get_ability_list)?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetPetAbilityListTable",
+        get_ability_list_table,
+    )?;
+    table_set_rust_fn_static(state, namespace, "GetPetAbilityInfo", get_ability_info)
+}
+
+fn species_abilities(state: &LuaState) -> LuaResult<&'static [(u32, u32)]> {
+    let species_id = u32::from_stack(state, 1)?;
+    Ok(catalog()
+        .species
+        .get(&species_id)
+        .map_or(&[], Vec::as_slice))
+}
+
+// INFERRED from PetCollection.lua:602,1417: output arrays have the same order;
+// supplied arrays are reused and filled rather than replaced.
+fn get_ability_list(state: &mut LuaState) -> LuaResult<u32> {
+    let abilities = species_abilities(state)?;
+    let supplied_ids = stack_val(state, 2);
+    let supplied_levels = stack_val(state, 3);
+    let ids = ability_output_table(state, supplied_ids)?;
+    state.push(ids);
+    let levels = ability_output_table(state, supplied_levels)?;
+    state.push(levels);
+    fill_array(state, ids, abilities.iter().map(|&(id, _)| id));
+    fill_array(state, levels, abilities.iter().map(|&(_, level)| level));
+    Ok(2)
+}
+
+fn ability_output_table(state: &mut LuaState, value: Val) -> LuaResult<Val> {
+    match value {
+        table @ Val::Table(_) => Ok(table),
+        Val::Nil => Ok(create_table(state)),
+        _ => Err(rilua::runtime_error(
+            "GetPetAbilityList: expected an output table or nil",
+        )),
+    }
+}
+
+fn fill_array(state: &mut LuaState, table: Val, values: impl ExactSizeIterator<Item = u32>) {
+    let Val::Table(table_ref) = table else { return };
+    let old_len = state
+        .gc
+        .tables
+        .get(table_ref)
+        .map_or(0, |t| t.array_slice().len());
+    let new_len = values.len();
+    for (index, value) in values.enumerate() {
+        set_table_array(state, table, index as i64 + 1, Val::Num(f64::from(value)));
+    }
+    for index in new_len..old_len {
+        set_table_array(state, table, index as i64 + 1, Val::Nil);
+    }
+}
+
+// PetJournalInfoDocumentation.lua:134; no fabricated rows for absent species.
+fn get_ability_list_table(state: &mut LuaState) -> LuaResult<u32> {
+    let abilities = species_abilities(state)?;
+    let result = create_table(state);
+    state.push(result);
+    for (index, &(ability_id, level)) in abilities.iter().enumerate() {
+        let row = create_table(state);
+        state.push(row);
+        table_set_static(state, row, "abilityID", Val::Num(f64::from(ability_id)));
+        table_set_static(state, row, "level", Val::Num(f64::from(level)));
+        set_table_array(state, result, index as i64 + 1, row);
+        state.pop();
+    }
+    Ok(1)
+}
+
+// PetJournalInfoDocumentation.lua:116; pet type is the one-based journal index.
+fn get_ability_info(state: &mut LuaState) -> LuaResult<u32> {
+    let id = u32::from_stack(state, 1)?;
+    let Some((name, icon, kind)) = catalog().abilities.get(&id) else {
+        return Ok(0);
+    };
+    let name = create_string(state, name);
+    state.push(name);
+    state.push(Val::Num(f64::from(*icon)));
+    state.push(Val::Num(f64::from(*kind)));
+    Ok(3)
+}
