@@ -74,6 +74,9 @@ pub struct PetBattleMatchmaking {
 pub enum PetBattleRequest {
     StartMatchmaking,
     AcceptMatch,
+    StopMatchmaking,
+    DeclineMatch,
+    CancelDuel,
     StartDuel { unit: String, exact_match: bool },
     AcceptDuel,
     ReportPet(i32),

@@ -454,3 +454,49 @@ fn original_pet_battle_turn_reads_supplied_observations() {
         "#).expect("original trap and penalty flows after changed host inputs");
     }
 }
+
+#[cfg(feature = "client-retail")]
+fn click_leave_queue(env: &WowLuaEnv) {
+    env.exec(
+        r#"
+        local menu = {}
+        function menu:CreateTitle() end
+        function menu:CreateButton(label, callback)
+            if label == LEAVE_QUEUE then self.leaveQueue = callback end
+        end
+        QueueStatusDropdown_AddPetBattleButtons(menu)
+        assert(menu.leaveQueue)
+        menu.leaveQueue()
+        assert(C_PetBattles.GetPVPMatchmakingInfo() == nil)
+    "#,
+    )
+    .unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_pet_matchmaking_cancellations_follow_queue_status() {
+    use wow_ui_sim::c_api::pet_battle_runtime_model::PetBattleRequest;
+    let env = loaded_game();
+    for status in [1, 2, 3] {
+        supply_queue(&env, status);
+        click_leave_queue(&env);
+    }
+    env.exec(
+        r#"
+        StaticPopupDialogs.PET_BATTLE_PVP_DUEL_REQUESTED.OnCancel()
+        C_PetBattles.StopPVPMatchmaking()
+        C_PetBattles.DeclineQueuedPVPMatch()
+    "#,
+    )
+    .unwrap();
+    assert_eq!(
+        env.state().borrow_mut().pet_battles.runtime.take_requests(),
+        vec![
+            PetBattleRequest::StopMatchmaking,
+            PetBattleRequest::StopMatchmaking,
+            PetBattleRequest::DeclineMatch,
+            PetBattleRequest::CancelDuel,
+        ]
+    );
+}
