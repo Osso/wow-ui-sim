@@ -273,7 +273,8 @@ fn build_thumb_texture_header(parent_ref: &str, thumb_name: &str) -> String {
 }
 
 fn append_bar_texture_properties(code: &mut String, bar: &crate::xml::TextureXml) {
-    append_texture_source_properties(code, "bar", bar);
+    // An unsized BarTexture fills its status bar, not the atlas's intrinsic rect.
+    append_texture_source_properties(code, "bar", bar, false);
     append_texture_color_property(code, "bar", bar);
 }
 
@@ -282,7 +283,7 @@ fn append_texture_common_properties(
     texture: &crate::xml::TextureXml,
     parent_name: &str,
 ) {
-    append_texture_source_properties(code, "thumb", texture);
+    append_texture_source_properties(code, "thumb", texture, texture.size.is_none());
     append_texture_size_property(code, "thumb", texture);
     append_texture_anchor_property(code, "thumb", texture, parent_name);
     append_texture_tex_coords_property(code, "thumb", texture);
@@ -321,6 +322,7 @@ fn append_texture_source_properties(
     code: &mut String,
     var_name: &str,
     texture: &crate::xml::TextureXml,
+    default_atlas_size: bool,
 ) {
     if let Some(file) = &texture.file {
         code.push_str(&format!(
@@ -329,7 +331,7 @@ fn append_texture_source_properties(
         ));
     }
     if let Some(atlas) = &texture.atlas {
-        let use_atlas_size = texture.use_atlas_size.unwrap_or(texture.size.is_none());
+        let use_atlas_size = texture.use_atlas_size.unwrap_or(default_atlas_size);
         code.push_str(&format!(
             "            {var_name}:SetAtlas(\"{}\", {use_atlas_size})\n",
             escape_lua_string(atlas)
