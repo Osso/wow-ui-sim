@@ -1874,7 +1874,6 @@ SetSelectedScreenResolutionIndex # not-yet
 SetSelectedWarGameType # not-yet
 SetSpellbookPetAction # not-yet
 SetTaxiBenchmarkMode # not-yet
-SetTaxiMap # not-yet
 SetTurnEnabled # not-yet
 SetUnitCursorTexture # not-yet
 SetupFullscreenScale # not-yet

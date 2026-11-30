@@ -94,17 +94,19 @@ fn channel_list_renders_joined_channels(env: &WowLuaEnv) {
 }
 
 const TAXI_ROUTE: &str = r#"
-local function node(slot, name, x, y, kind, routes)
-    return {mapID=14,nodeID=901+slot,name=name,atlasName='TaxiNode',textureKit='',faction=0,
+local function node(mapID, slot, name, x, y, kind, routes)
+    return {mapID=mapID,nodeID=901+slot,name=name,atlasName='TaxiNode',textureKit='',faction=0,
         x=x,y=y,state=kind,slotIndex=slot,isUndiscovered=false,useSpecialIcon=false,
         isMapLayerTransition=false,cost=15,routes=routes}
 end
-A_Admin.SetTaxiMapID(14)
-for _, x in ipairs({.4,.6}) do
-    A_Admin.SetTaxiMapNodes({node(1,'Alpha',.2,.3,Enum.FlightPathState.Current),
-        node(2,'Beta',x,.5,Enum.FlightPathState.Reachable,{{sourceSlot=1,destinationSlot=2}})})
+for _, row in ipairs({{14,.4,137028},{1,.6,137029}}) do
+    local mapID, x, texture = unpack(row)
+    A_Admin.SetTaxiMapID(mapID)
+    A_Admin.SetTaxiMapNodes({node(mapID,1,'Alpha',.2,.3,Enum.FlightPathState.Current),
+        node(mapID,2,'Beta',x,.5,Enum.FlightPathState.Reachable,{{sourceSlot=1,destinationSlot=2}})})
     A_Admin.OpenTaxiMap(Enum.UIMapSystem.Taxi)
     assert(TaxiFrame:IsVisible() and TaxiButton2 and TaxiButton2:IsVisible(), 'reachable destination rendered')
+    assert(TaxiFrame.InsetBg:GetTexture() == texture, "continent art follows map assignment")
     local _, _, _, px, py = TaxiButton2:GetPoint(1)
     assert(math.abs(px-580*x) < 1 and math.abs(py-290) < 1, 'destination uses supplied coordinates')
     CloseTaxiMap()

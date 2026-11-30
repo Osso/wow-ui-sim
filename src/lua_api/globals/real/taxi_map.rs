@@ -16,6 +16,8 @@ use rilua::{LuaApiMut, LuaResult, Val};
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetTaxiMapID", get_taxi_map_id)?;
+    #[cfg(feature = "client-retail")]
+    LuaApiMut::register_function(lua, "SetTaxiMap", set_taxi_map_texture)?;
     for (name, handler) in [
         ("NumTaxiNodes", num_taxi_nodes as rilua::vm::closure::RustFn),
         ("TaxiNodeGetType", taxi_node_get_type),
@@ -33,6 +35,31 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
         LuaApiMut::register_function(lua, name, handler)?;
     }
     Ok(())
+}
+
+#[cfg(feature = "client-retail")]
+fn set_taxi_map_texture(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::methods::call_function_state;
+    use crate::lua_bridge::stack_val;
+    let texture = stack_val(state, 1);
+    let map_id = borrow_state(state)?.taxi_map.ui_map_id;
+    let file = taxi_map_file_id(map_id).map_or(Val::Nil, |id| Val::Num(f64::from(id)));
+    let key = state.gc.intern_string_static(b"SetTexture");
+    let method = state.gettable(texture, Val::Str(key))?;
+    call_function_state(state, method, &[texture, file])?;
+    Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+fn taxi_map_file_id(ui_map_id: i32) -> Option<u32> {
+    // INFERRED R88h128: TaxiFrame.lua:51 assigns an entire map texture.
+    // The shipped TaxiMap<map ID> files and UiMapAssignment records relate
+    // that continent artwork to the supplied UI map; native lookup is unknown.
+    let assignments = sim_data_profile::ui_map_assignments::get_ui_map_assignments(
+        u32::try_from(ui_map_id).ok()?,
+    )?;
+    let map_id = assignments.first()?.map_id;
+    crate::limited_listfile::lookup_path(&format!("interface/taxiframe/taximap{map_id}.blp"))
 }
 
 fn get_taxi_map_id(state: &mut LuaState) -> LuaResult<u32> {
