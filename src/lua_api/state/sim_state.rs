@@ -1313,6 +1313,7 @@ pub struct SimState {
     pub equipment_manager: EquipmentManagerState,
     pub maps: HashMap<i32, MapData>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub chromie_campaigns: Vec<crate::c_api::c_chromie_time::ChromieCampaign>,
     pub contribution_collectors: crate::c_api::c_contribution_collector::ContributionCollectorState,
     pub vignettes: crate::c_api::vignette_info::VignetteState,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

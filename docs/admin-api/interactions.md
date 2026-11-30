@@ -8,6 +8,10 @@ Supplies Retail ItemLocation bounds. `inventoryCount` is a signed integer or nil
 
 Supplies a Retail item-interaction scenario. `interactionType` and `selectionID` are signed integers; `recordID` and every `acceptedItemIDs` entry are unsigned integers. The setter replaces the current interaction record, explicit pending-item acceptance observations, and bookkeeping IDs. It does not model native acceptance predicates.
 
+### A_Admin.SetChromieTimeCampaigns(campaigns)
+
+Replaces the supplied Chromie Time campaign list. Each record requires `id`, `name`, `description`, `mapAtlas`, `previewAtlas`, `completed`, `alreadyOn`, `recommended`, and `sortPriority` (R88h129, `ChromieTimeUIDocumentation.lua:54–66`). The local selection updates `alreadyOn` for a selectable record when the host marks the player eligible. This behavior is INFERRED. No native campaign catalog, quest, or world transition is implied.
+
 ### A_Admin.SetPossessionObject(object)
 
 Sets or clears the Retail possession object. The object requires unsigned `identityFirst` and `identitySecond` plus a `candidates` array. Each candidate supplies `spellID`, `tested`, `effects`, `identityTypePresent`, `comparedIdentityFirst`, `comparedIdentitySecond`, and optional `classificationField`. These are host observations, not native object or effect catalogs.

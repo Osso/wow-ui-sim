@@ -628,3 +628,36 @@ fn guild_control_discord_labels_fit_original_link_controls() {
         end
     "#).unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+const SUPPLIED_CAMPAIGNS: &str = r#"
+    A_Admin.SetPlayerLevel(20)
+    A_Admin.SetPlayerEffectiveLevel(20)
+    A_Admin.SetPlayerChromieEligibility(true)
+    A_Admin.SetChromieTimeCampaigns({
+        {id=111,name='First Campaign',description='First Description',mapAtlas='ChromieTime-Portrait-Chrome',previewAtlas='ChromieTime-Button-Frame',completed=false,alreadyOn=false,recommended=false,sortPriority=10},
+        {id=222,name='Second Campaign',description='Second Description',mapAtlas='ChromieTime-Portrait-Chrome',previewAtlas='ChromieTime-Button-Frame',completed=false,alreadyOn=false,recommended=true,sortPriority=20},
+    })
+    A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.ChromieTime)
+    assert(ChromieTimeFrame:IsVisible())
+    local buttons = {}
+    for b in ChromieTimeFrame.ExpansionOptionsPool:EnumerateActive() do buttons[b.buttonInfo.id]=b end
+    assert(buttons[111]:IsVisible() and buttons[222]:IsVisible())
+    assert(buttons[222]:GetLeft()<buttons[111]:GetLeft())
+    assert(not ChromieTimeFrame.SelectButton:IsEnabled())
+    for _, c in ipairs({{111,'First Campaign','First Description'},{222,'Second Campaign','Second Description'}}) do
+        buttons[c[1]]:Click()
+        assert(ChromieTimeFrame.SelectButton:IsEnabled())
+        local info=ChromieTimeFrame.CurrentlySelectedExpansionInfoFrame
+        assert(info.Name:GetText()==c[2] and info.Description:GetText()==c[3])
+        ChromieTimeFrame.SelectButton:Click()
+        assert(C_ChromieTime.GetChromieTimeExpansionOption(c[1]).alreadyOn)
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn chromie_time_buttons_sort_and_select_supplied_campaigns() {
+    let env = retail_visible_ui_env(true);
+    env.exec(SUPPLIED_CAMPAIGNS).unwrap();
+}

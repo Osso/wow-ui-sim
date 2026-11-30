@@ -1075,6 +1075,7 @@ macro_rules! build_empty_sim_state {
             equipment_manager: EquipmentManagerState::new(),
             maps: default_maps(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            chromie_campaigns: Vec::new(),
             contribution_collectors: Default::default(),
             vignettes: crate::c_api::vignette_info::VignetteState::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
