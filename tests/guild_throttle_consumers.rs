@@ -134,6 +134,31 @@ fn retail_guild_perks_display_exact_catalog_metadata() {
 }
 
 #[cfg(feature = "client-retail")]
+#[test]
+fn retail_communities_closes_and_releases_stream_focus() {
+    let env = load_communities();
+    for stream in [1, 2] {
+        open_guild_info(&env);
+        env.exec(&format!(
+            "C_Club.SetAutoAdvanceStreamViewMarker('guild-0', {stream})"
+        ))
+        .expect("supply the selected guild stream marker");
+        let before = env.state().borrow().lua_error_records.len();
+        close_communities(&env);
+        let state = env.state().borrow();
+        let errors = &state.lua_error_records[before..];
+        assert!(
+            errors.is_empty(),
+            "Communities close errors for stream {stream}: {errors:?}"
+        );
+        assert_eq!(state.clubs.auto_advance_stream, None);
+        drop(state);
+        env.exec("assert(not CommunitiesFrame:IsShown()); assert(not CommunitiesFrame:IsEventRegistered('CLUB_MEMBER_UPDATED'))")
+            .expect("OnHide must complete the original event teardown");
+    }
+}
+
+#[cfg(feature = "client-retail")]
 fn supply_roster_member(env: &WowLuaEnv, name: &str, level: i32, class: i32, zone: &str) {
     use wow_ui_sim::c_api::{c_club, club_model::Member};
     let mut member = Member::new(&format!("snapshot:{name}"), name, 4, false);

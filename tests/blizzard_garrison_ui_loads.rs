@@ -92,6 +92,38 @@ fn retail_garrison_architect_displays_supplied_building_categories(env: &WowLuaE
 }
 }
 
+// The real embedded mission-item tooltip has an initial XML size but its parent
+// is hidden until a shipyard mission is actually presented.
+#[cfg(feature = "client-retail")]
+#[test]
+fn hidden_shipyard_tooltip_does_not_run_initial_layout_callback() {
+    for (open, panel) in [
+        (
+            "ShowGarrisonLandingPage(Enum.GarrisonType.Type_6_0_Garrison)",
+            "GarrisonLandingPage",
+        ),
+        ("ToggleGarrisonBuildingUI()", "GarrisonBuildingFrame"),
+    ] {
+        let env = load_full_game_ui_with_lod_deps();
+        let before = env.state().borrow().lua_error_records.len();
+        env.exec(open).expect("open the original garrison panel");
+        env.exec(&format!(
+            "assert({panel}:IsVisible()); assert(not GarrisonShipyardMapMissionTooltip:IsVisible())"
+        ))
+        .expect("the report or architect is visible, shipyard tooltip is not");
+        env.fire_on_update(0.016).expect("resolve XML layout");
+        let state = env.state().borrow();
+        let errors: Vec<_> = state.lua_error_records[before..]
+            .iter()
+            .filter(|record| record.message.contains("GarrisonShipyardUI.lua"))
+            .collect();
+        assert!(
+            errors.is_empty(),
+            "{panel} triggered shipyard callbacks: {errors:?}"
+        );
+    }
+}
+
 fn garrison_ui_dir() -> PathBuf {
     blizzard_ui_dir().join("Blizzard_GarrisonUI")
 }
