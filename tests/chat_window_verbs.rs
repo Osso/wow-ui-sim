@@ -203,20 +203,15 @@ fn get_chat_window_channels_empty_for_unknown_window() {
 #[test]
 fn get_chat_window_messages_returns_subscribed_types() {
     let env = env();
-    {
-        let mut st = env.state().borrow_mut();
-        let w = st.chat_windows.entry(1).or_default();
-        w.messages.push("SAY".into());
-        w.messages.push("YELL".into());
-    }
-    let (a, b): (String, String) = env
-        .eval(
-            r#"
-            local t = GetChatWindowMessages(1)
-            return t[1], t[2]
-            "#,
-        )
-        .unwrap();
-    assert_eq!(a, "SAY");
-    assert_eq!(b, "YELL");
+    env.exec(r#"
+        AddChatWindowMessages(1, 'SAY')
+        AddChatWindowMessages(1, 'YELL')
+        local a, b = GetChatWindowMessages(1)
+        assert(a == 'SAY' and b == 'YELL')
+        assert(select('#', GetChatWindowMessages(1)) == 2)
+        RemoveChatWindowMessages(1, 'SAY')
+        assert(GetChatWindowMessages(1) == 'YELL')
+        assert(select('#', GetChatWindowMessages(1)) == 1)
+        assert(select('#', GetChatWindowMessages(99)) == 0)
+    "#).unwrap();
 }

@@ -540,9 +540,10 @@ fn original_played_command_displays_supplied_played_seconds() {
     env.exec(r#"
         assert(C_AddOns.IsAddOnLoaded('Blizzard_ChatFrameBase'))
         local frame = DEFAULT_CHAT_FRAME
-        ChatFrame1Tab:Click("RightButton")
-        assert(FCF_GetCurrentChatFrame() == frame)
-        ToggleChatMessageGroup(true, "SYSTEM")
+        AddChatWindowMessages(frame:GetID(), "SAY")
+        AddChatWindowMessages(frame:GetID(), "SYSTEM")
+        FireEvent("UPDATE_CHAT_WINDOWS")
+        assert(frame:IsEventRegistered("CHAT_MSG_SAY"))
         assert(frame:IsEventRegistered("TIME_PLAYED_MSG"))
         local function check(total, level, totalText, levelText)
             frame:Clear()
