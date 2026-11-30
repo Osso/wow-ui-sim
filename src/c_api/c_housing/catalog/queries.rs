@@ -131,15 +131,20 @@ fn entry_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn push_entry_info(state: &mut LuaState, id: HousingCatalogEntryID) -> LuaResult<u32> {
-    let record = borrow_state(state)?
-        .housing
-        .catalog
-        .entries
-        .get(&id)
-        .cloned();
+    let (record, presentation) = {
+        let sim = borrow_state(state)?;
+        let catalog = &sim.housing.catalog;
+        (
+            catalog.entries.get(&id).cloned(),
+            catalog.presentations.get(&id).cloned(),
+        )
+    };
     match record {
         Some(record) => {
-            snapshot::push_entry(state, &id, &record);
+            let row = snapshot::push_entry(state, &id, &record);
+            if let Some(presentation) = &presentation {
+                snapshot::add_entry_presentation(state, row, presentation);
+            }
         }
         None => state.push(Val::Nil),
     }
