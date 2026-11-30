@@ -298,7 +298,7 @@ fn c_auction_house_get_replicate_item_info(state: &mut LuaState) -> LuaResult<u3
 }
 
 fn c_auction_house_get_browse_results(state: &mut LuaState) -> LuaResult<u32> {
-    let results = borrow_state(state)?.auction_browse_results.clone();
+    let results = matching_browse_results(&*borrow_state(state)?);
     let array = create_table(state);
     for (index, row) in results.into_iter().enumerate() {
         let entry = push_browse_result_table(state, &row);
@@ -306,6 +306,23 @@ fn c_auction_house_get_browse_results(state: &mut LuaState) -> LuaResult<u32> {
     }
     state.push(array);
     Ok(1)
+}
+
+// INFERRED: the supplied market rows are the catalog; browse search text
+// selects its case-insensitive item-name matches without destroying the catalog.
+fn matching_browse_results(sim: &crate::lua_api::SimState) -> Vec<AuctionBrowseResult> {
+    let term = sim.auction_last_browse_query.as_ref()
+        .map(|query| query.search_string.to_lowercase())
+        .unwrap_or_default();
+    sim.auction_browse_results.iter()
+        .filter(|row| term.is_empty() || browse_item_matches(row, &term))
+        .cloned()
+        .collect()
+}
+
+fn browse_item_matches(row: &AuctionBrowseResult, term: &str) -> bool {
+    items::get_item(row.item_id as u32)
+        .is_some_and(|item| item.name.to_lowercase().contains(term))
 }
 
 fn c_auction_house_has_favorites(state: &mut LuaState) -> LuaResult<u32> {

@@ -32,7 +32,8 @@ C_AuctionHouse.SendBrowseQuery({
     sorts = {},
 })
 
-expect(eventCount == 1, "browse results event count " .. tostring(eventCount))
+expect(eventCount == 0, "browse results must not precede search start")
+BrowseQueryEventCount = function() return eventCount end
 
 local rows = C_AuctionHouse.GetBrowseResults()
 expect(type(rows) == "table", "GetBrowseResults must return a table")
@@ -77,6 +78,8 @@ fn auction_house_browse_query_returns_seeded_rows() {
                     "`{ROOT}` browse-query failures:\n{failures}"
                 );
 
+                env.process_timers().unwrap();
+                assert_eq!(env.eval::<i32>("return BrowseQueryEventCount()").unwrap(), 1);
                 let errors = recorded_lua_errors(env);
                 assert!(
                     errors.is_empty(),

@@ -136,6 +136,15 @@ fn c_auction_house_send_browse_query(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     borrow_state_mut(state)?.auction_last_browse_query = Some(query);
+    // INFERRED server reply timing: the original AuctionHouseFrame fires
+    // BrowseSearchStarted after SendBrowseQuery returns, clearing prior results.
+    crate::lua_api::timer_layout::defer_rust_event(
+        state, dispatch_browse_results, "C_AuctionHouse.BrowseResultsReady",
+    )?;
+    Ok(0)
+}
+
+fn dispatch_browse_results(state: &mut LuaState) -> LuaResult<u32> {
     dispatch_event_now(state, AUCTION_HOUSE_BROWSE_RESULTS_UPDATED, &[])?;
     Ok(0)
 }
