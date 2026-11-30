@@ -34,3 +34,30 @@ fn original_quest_map_follows_two_selected_maps() {
         )
         .expect("original world map and quest pin selection");
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_quest_titles_use_the_authored_text_region() {
+    let env = game_env();
+    env.state().borrow_mut().populate_shipped_scenario();
+    env.exec(r#"
+        assert(C_AddOns.LoadAddOn('Blizzard_WorldMap'))
+        OpenQuestLog()
+        local seen = {}
+        for title in QuestScrollFrame.titleFramePool:EnumerateActive() do
+            local text = title.Text
+            local value = text:GetText()
+            if value == 'The Lost Expedition' or value == 'Explore the Old Quarry' or title.questID then
+                assert(text ~= title.ButtonText, 'quest title replaced by ButtonText')
+                assert(text:GetNumPoints() == 3, value)
+                local point, relative, relativePoint, x, y = text:GetPoint(1)
+                assert(point == 'TOPLEFT' and x == 31 and y == -8, value)
+                assert(text:GetWidth() > 200, value)
+                seen[value] = true
+            end
+        end
+        local count = 0
+        for _ in pairs(seen) do count = count + 1 end
+        assert(count >= 2, 'expected two distinct active quest titles')
+    "#).expect("original quest title anchors");
+}
