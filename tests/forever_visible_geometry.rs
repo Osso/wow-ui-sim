@@ -58,6 +58,87 @@ fn changed_pixels(before: &RgbaImage, after: &RgbaImage, rect: ScreenRect) -> us
 
 #[cfg(feature = "client-wowforever")]
 #[test]
+fn spellbook_page_text_fits_after_paging_control_font_change() {
+    let env = panel_env();
+    env.set_font_system(std::rc::Rc::new(std::cell::RefCell::new(
+        WowFontSystem::new(),
+    )));
+    env.exec("PlayerSpellsUtil.ToggleSpellBookFrame()").unwrap();
+    for tab in [1, 2] {
+        env.exec(&format!(r#"
+            local book = PlayerSpellsFrame.SpellBookFrame
+            book.CategoryTabSystem:GetTabButton({tab}):Click()
+            local page = book.PagedSpellsFrame.PagingControls.PageText
+            assert(page:IsVisible() and page:GetText():find('Page 1/'))
+            local _, _, width = page:GetRect()
+            assert(width + 0.5 >= page:GetStringWidth(), ('clipped page: %s width %.2f vs text %.2f'):format(page:GetText(), width, page:GetStringWidth()))
+        "#)).unwrap();
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn guild_roster_rows_project_self_level_class_and_rank() {
+    let env = panel_env();
+    env.exec("ToggleGuildFrame(); CommunitiesFrame.RosterTab:Click()")
+        .unwrap();
+    for (level, class, rank) in [(20, 2, "Captain"), (39, 8, "Commander")] {
+        env.exec(&format!(
+            r#"
+            A_Admin.SetPlayerLevel({level}); A_Admin.SetPlayerClass({class})
+            A_Admin.SetGuildRanks({{{{name='{rank}', flags={{}}}}}})
+            local list = CommunitiesFrame.MemberList
+            list:UpdateMemberList(); list:RefreshListDisplay()
+            local found = false
+            list.ScrollBox:ForEachFrame(function(row)
+                if row:GetMemberInfo().name == UnitName('player') then
+                    found = true
+                    assert(row.Level:GetText() == '{level}', 'missing roster level')
+                    assert(row.Class:IsShown(), 'missing class icon')
+                    assert(row.Rank:GetText() == '{rank}', 'missing rank')
+                    assert(row.NameFrame:GetLeft() > row.Class:GetRight())
+                end
+            end)
+            assert(found, 'self row not present')
+        "#
+        ))
+        .unwrap();
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn world_map_coords_use_player_world_location() {
+    let env = panel_env();
+    env.exec(
+        r#"
+        SetCVar('worldMapShowPlayerCoords', '1')
+        SetCVar('coordsByTenths', '0')
+        ShowUIPanel(WorldMapFrame)
+        for _, f in ipairs({WorldMapFrame:GetChildren()}) do
+            if f.PlayerCoords then CoordPanel = f end
+        end
+        assert(CoordPanel, 'original coordinate panel')
+    "#,
+    )
+    .unwrap();
+    for (position, parent, local) in [
+        ((0.5, 0.5), (42, 77), (50, 50)),
+        ((0.25, 0.75), (39, 79), (25, 75)),
+    ] {
+        env.state().borrow_mut().player_map_position = position;
+        env.exec(&format!(r#"
+            WorldMapFrame:SetMapID(1415); CoordPanel:OnUpdate(0)
+            assert(CoordPanel.PlayerCoords.Label:GetText() == WORLD_MAP_PLAYER_COORDS_INTEGER:format({}, {}))
+            WorldMapFrame:SetMapID(1429); CoordPanel:OnUpdate(0)
+            assert(C_Map.GetPlayerMapPosition(1429, 'player') == nil)
+            assert(CoordPanel.PlayerCoords.Label:GetText() == WORLD_MAP_PLAYER_COORDS_MAP_NAME_INTEGER:format({}, {}, 'Westfall'))
+        "#, parent.0, parent.1, local.0, local.1)).unwrap();
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
 fn character_caption_omits_unselectable_specialization() {
     let env = panel_env();
     env.exec(r#"
