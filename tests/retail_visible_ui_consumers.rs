@@ -81,3 +81,46 @@ fn original_premade_search_restricts_results_to_selected_category() {
         "#)).unwrap();
     }
 }
+
+fn type_premade_search(env: &WowLuaEnv, text: &str) {
+    env.exec("LFGListFrame.SearchPanel.SearchBox:SetFocus()").unwrap();
+    for ch in text.chars() {
+        env.send_key_press(&ch.to_uppercase().to_string(), Some(&ch.to_string())).unwrap();
+    }
+    env.fire_on_update(0.016).unwrap();
+}
+
+fn assert_autocomplete_activity(env: &WowLuaEnv, activity: u32) {
+    env.exec(&format!(r#"
+        local popup = LFGListFrame.SearchPanel.AutoCompleteFrame
+        assert(popup:IsVisible() and popup.Results[1]:IsVisible())
+        assert(popup.Results[1].activityID == {activity})
+    "#)).unwrap();
+}
+
+#[test]
+fn original_premade_autocomplete_tracks_empty_text_and_focus() {
+    let env = game_env();
+    open_premade_category(&env, 2);
+    env.exec(r#"
+        local panel = LFGListFrame.SearchPanel
+        assert(panel.SearchBox:GetText() == '')
+        assert(not panel.AutoCompleteFrame:IsShown(), 'empty autocomplete covers results')
+    "#).unwrap();
+    type_premade_search(&env, "Mists");
+    assert_autocomplete_activity(&env, 1195);
+    env.exec("LFGListSearchPanel_Clear(LFGListFrame.SearchPanel)").unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.exec(r#"
+        local panel = LFGListFrame.SearchPanel
+        assert(panel.SearchBox:GetText() == '')
+        assert(not panel.AutoCompleteFrame:IsShown() and panel.AutoCompleteFrame.selected == nil)
+    "#).unwrap();
+    type_premade_search(&env, "Stonevault");
+    assert_autocomplete_activity(&env, 1188);
+    env.exec(r#"
+        local panel = LFGListFrame.SearchPanel
+        panel.SearchBox:ClearFocus()
+        assert(not panel.AutoCompleteFrame:IsShown() and panel.AutoCompleteFrame.selected == nil)
+    "#).unwrap();
+}
