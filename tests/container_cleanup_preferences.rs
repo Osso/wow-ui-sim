@@ -190,3 +190,46 @@ fn container_cleanup_preferences_and_search_filter_follow_inputs() {
         env.exec(chunk).unwrap_or_else(|error| panic!("{label}: {error}"));
     }
 }
+
+#[test]
+fn backpack_extended_slots_follow_supplied_account_security() {
+    common::with_timeout(120, || {
+        let env = WowLuaEnv::new().expect("Lua environment");
+        common::load_game_startup_inventory(&env);
+        env.sync_addon_names_to_lua();
+        env.apply_post_load_workarounds();
+        env.exec(r#"
+            for _, secured in ipairs({true, false, true}) do
+                A_Admin.SetGlobalObservations('{"accountSecured":' .. tostring(secured) .. '}')
+                ContainerFrameExtendedSlotPack.UpdateAddSlots(ContainerFrame1)
+                assert(ContainerFrame1.AddSlotsButton:IsShown() == not secured)
+            end
+        "#).expect("original backpack button follows supplied security status");
+    });
+}
+
+#[test]
+fn player_frame_playtime_follows_supplied_billing_observations() {
+    common::with_timeout(120, || {
+        let env = WowLuaEnv::new().expect("Lua environment");
+        common::load_game_startup_inventory(&env);
+        env.sync_addon_names_to_lua();
+        env.apply_post_load_workarounds();
+        env.exec(r#"
+            local playTime = PlayerFrame_GetPlayerFrameContentContextual().PlayerPlayTime
+            A_Admin.SetGlobalObservations('{"playTimeStatus":"partial","billingTimeRested":60}')
+            PlayerFrame_UpdatePlaytime()
+            assert(playTime:IsShown())
+            assert(playTime.PlayTimeIcon:GetAtlas() == 'UI-HUD-UnitFrame-Player-PlayTimeTired')
+            assert(playTime.tooltip == format(PLAYTIME_TIRED, REQUIRED_REST_HOURS - 1))
+            A_Admin.SetGlobalObservations('{"playTimeStatus":"exhausted","billingTimeRested":120}')
+            PlayerFrame_UpdatePlaytime()
+            assert(playTime:IsShown())
+            assert(playTime.PlayTimeIcon:GetAtlas() == 'UI-HUD-UnitFrame-Player-PlayTimeUnhealthy')
+            assert(playTime.tooltip == format(PLAYTIME_UNHEALTHY, REQUIRED_REST_HOURS - 2))
+            A_Admin.SetGlobalObservations('{}')
+            PlayerFrame_UpdatePlaytime()
+            assert(not playTime:IsShown())
+        "#).expect("original PlayerFrame shows each supplied playtime status");
+    });
+}

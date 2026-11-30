@@ -57,11 +57,9 @@
 //!   IsInActiveWorldPVP()`. All three default false -> **cold false**.
 //! - Artifact: `HasArtifactEquipped() and not IsEquippedArtifactMaxed()
 //!   and not IsEquippedArtifactDisabled()`. `HasArtifactEquipped()` is
-//!   stubbed to a hard `false` in `runtime_surface_bootstrap.lua:117-121`,
-//!   so this arm is **always false** in the simulator (seeding
-//!   `state.equipped_artifact` does NOT flip it because the stub does not
-//!   read state). Pinning that surface is the artifact_bar test's job;
-//!   here Artifact stays out of the eligible set.
+//!   false when no artifact record is supplied. With a supplied artifact,
+//!   eligibility also follows its maxed and disabled flags. This test leaves
+//!   the equipped artifact absent.
 //! - Experience: `not IsPlayerAtEffectiveMaxLevel() and not IsXPUserDisabled()
 //!   and not C_GameRules.IsGameRuleActive(Enum.GameRule.ExperienceBarDisabled)`.
 //!   Defaults are `is_max_level=false`, `xp_disabled=false`, empty game

@@ -18,23 +18,27 @@ const ACTION_COOLDOWN_HASH_FIELDS: usize = 4 + HAS_ACTIVE_FIELD as usize;
 const SPELL_RESTRICTION_FUNCTION: &str = "SpellMatchesActionSpellTypeRestriction";
 const SPELL_RESTRICTION_USAGE: &str = "Usage: local actionMatchesSpellTypeRestriction = C_ActionBar.SpellMatchesActionSpellTypeRestriction(spellID, actionID)";
 
-pub(crate) fn register_ptr_methods(state: &mut LuaState) -> LuaResult<()> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Ptr {
+pub(crate) fn register_profile_methods(state: &mut LuaState) -> LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if !matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
         return Ok(());
     }
     let namespace = crate::c_api::helpers::ensure_namespace(state, "C_ActionBar")?;
+    // Forever ActionBarFrameDocumentation.lua:972 declares the same supplied capability.
     crate::lua_bridge::table_set_rust_fn_static(
         state,
         namespace,
         "ShouldShowKeyring",
         should_show_keyring,
     )?;
-    crate::lua_bridge::table_set_rust_fn_static(
-        state,
-        namespace,
-        SPELL_RESTRICTION_FUNCTION,
-        spell_matches_action_spell_type_restriction,
-    )?;
+    if ACTIVE == ClientProfile::Ptr {
+        crate::lua_bridge::table_set_rust_fn_static(
+            state,
+            namespace,
+            SPELL_RESTRICTION_FUNCTION,
+            spell_matches_action_spell_type_restriction,
+        )?;
+    }
     Ok(())
 }
 

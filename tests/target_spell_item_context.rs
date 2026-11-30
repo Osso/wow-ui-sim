@@ -32,3 +32,26 @@ fn item_context_uses_supplied_pending_target_spell_metadata() {
     )
     .expect("stock item-context consumer should read supplied target-spell metadata");
 }
+
+#[test]
+fn item_context_uses_supplied_item_condition_target_spell() {
+    let env = load_stock_ui();
+    env.exec(r#"
+        A_Admin.SetPendingTargetSpell(1719, false, false, false, true)
+        assert(ItemButtonUtil.GetItemContext() == ItemButtonUtil.ItemContextEnum.CheckItemCondition)
+        A_Admin.SetPendingTargetSpell(20154, false, false, false, false)
+        assert(ItemButtonUtil.GetItemContext() ~= ItemButtonUtil.ItemContextEnum.CheckItemCondition)
+    "#).expect("original item context distinguishes the supplied condition flag");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_keyring_button_uses_host_capability() {
+    let env = load_stock_ui();
+    env.state().borrow_mut().action_bar_state.keyring_ui_enabled = true;
+    env.exec("SetCVar('showKeyring', '1'); KeyRingButton:OnBagUpdate(); assert(KeyRingButton.bagAtlas == 'UI-HUD-ActionBar-Keyring-Small')").unwrap();
+    env.state().borrow_mut().action_bar_state.keyring_ui_enabled = false;
+    env.exec("SetCVar('showKeyring', '0'); KeyRingButton:OnBagUpdate(); assert(KeyRingButton.bagAtlas == 'UI-HUD-ActionBar-Keyring-Small')").unwrap();
+    env.state().borrow_mut().action_bar_state.keyring_ui_enabled = true;
+    env.exec("KeyRingButton:OnBagUpdate(); assert(KeyRingButton.bagAtlas == 'UI-HUD-ActionBar-IconFrame-Slot-Small')").unwrap();
+}

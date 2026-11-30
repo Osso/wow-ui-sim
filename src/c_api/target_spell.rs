@@ -18,6 +18,8 @@ pub(crate) struct PendingTargetSpell {
     is_enchanting: bool,
     jumps_upgrade_track: bool,
     replaces_bonus_tree: bool,
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+    checks_item_condition: bool,
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
@@ -51,11 +53,15 @@ fn set_pending_target_spell(state: &mut LuaState) -> LuaResult<u32> {
     let is_enchanting = bool::from_stack(state, 2)?;
     let jumps_upgrade_track = bool::from_stack(state, 3)?;
     let replaces_bonus_tree = bool::from_stack(state, 4)?;
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+    let checks_item_condition = Option::<bool>::from_stack(state, 5)?.unwrap_or(false);
     borrow_state_mut(state)?.pending_target_spell = PendingTargetSpell {
         spell_id: Some(spell_id),
         is_enchanting,
         jumps_upgrade_track,
         replaces_bonus_tree,
+        #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+        checks_item_condition,
     };
     Ok(0)
 }
@@ -70,6 +76,12 @@ fn jumps_upgrade_track(state: &mut LuaState) -> LuaResult<u32> {
 
 fn replaces_bonus_tree(state: &mut LuaState) -> LuaResult<u32> {
     push_pending_flag(state, |pending| pending.replaces_bonus_tree)
+}
+
+// Forever SpellDocumentation.lua:1050; Retail's existing publication uses the same observation.
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+pub(super) fn checks_item_condition(state: &mut LuaState) -> LuaResult<u32> {
+    push_pending_flag(state, |pending| pending.checks_item_condition)
 }
 
 fn push_pending_flag(

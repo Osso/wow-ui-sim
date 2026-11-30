@@ -248,3 +248,7 @@ Retail and Forever also expose the following independent observations. `cpuBound
 - `A_Admin.SetMerchantCurrencies(json)` replaces the ordered array of currency IDs for the merchant currency footer. `[]` clears it. The original merchant frame reads these IDs from `C_MerchantFrame.GetMerchantCurrencies` and resolves the currency names and amounts through the existing currency model.
 
 - `A_Admin.SetAvailablePetSpecInfos(records)` accepts the existing typed array of `specID`, `specIndex`, and `specializationName` on Forever. No default specialization rows are inferred; nil resets to an empty list.
+
+On Retail and Forever, `SetGlobalObservations` also accepts `accountSecured` (boolean, defaults to the previous secured-account scenario), `playTimeStatus` (`normal`, `partial`, or `exhausted`), and `billingTimeRested` (nonnegative minutes, default zero). INFERRED: these are supplied observations; no native billing or account-security policy is calculated. The original backpack extended-slot button and PlayerFrame playtime presentation consume these values.
+
+`A_Admin.SetPendingTargetSpell(spellID, isEnchanting, jumpsUpgradeTrack, replacesBonusTree, checksItemCondition?)` supplies the pending target spell metadata on Retail and Forever. INFERRED: the optional item-condition observation defaults to false for existing scenarios; the original `ItemButtonUtil.GetItemContext` uses it to distinguish `CheckItemCondition` from other item interactions.

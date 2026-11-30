@@ -52,12 +52,16 @@ if CanShowSetRoleButton == nil then
 end
 "#;
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+const ARTIFACT_EQUIPPED_DEFAULT_LUA: &str = r#"
+if HasArtifactEquipped == nil then
+    function HasArtifactEquipped() return false end
+end
+"#;
+
 const INERT_GLOBAL_DEFAULTS_LUA: &str = r#"
 if GetCurrentRegionName == nil then
     function GetCurrentRegionName() return "US" end
-end
-if HasArtifactEquipped == nil then
-    function HasArtifactEquipped() return false end
 end
 if UnitExists == nil then
     function UnitExists(unit)
@@ -262,6 +266,8 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(DISPLAY_CHANNEL_DEFAULTS_LUA)?;
     lua.exec(INERT_GLOBAL_DEFAULTS_LUA)?;
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    lua.exec(ARTIFACT_EQUIPPED_DEFAULT_LUA)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(GUILD_FACTION_DEFAULT_LUA)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]

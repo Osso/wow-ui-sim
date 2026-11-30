@@ -6,6 +6,15 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, RustFn, Val, runtime_error};
 use std::collections::BTreeSet;
 
+#[derive(Debug, Default, serde::Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+enum PlayTimeStatus {
+    #[default]
+    Normal,
+    Partial,
+    Exhausted,
+}
+
 #[derive(Debug, Default, serde::Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct GlobalObservations {
@@ -23,6 +32,9 @@ pub(crate) struct GlobalObservations {
     taxi_benchmark_mode: bool,
     collision_enabled: bool,
     tournament_realm: bool,
+    account_secured: Option<bool>,
+    play_time_status: PlayTimeStatus,
+    billing_time_rested: u32,
     special_splash_screen: bool,
     splash_frame_allowed: bool,
     cpu_bound: Option<bool>,
@@ -75,6 +87,17 @@ const QUERIES: &[(&str, RustFn)] = &[
     ("IsCollisionEnabled", collision_enabled),
     // Retail ConnectionDocumentation.lua:78; Forever ConnectionDocumentation.lua:78.
     ("IsOnTournamentRealm", tournament_realm),
+    // Retail PlayerScriptDocumentation.lua:1045; Forever:1252.
+    ("IsAccountSecured", account_secured),
+    // Undeclared in generated documentation; Retail Blizzard_ActionBar/Mainline/StatusTrackingManagerOverrides.lua:29,
+    // Forever Blizzard_StatusTrackingBar/Mainline/StatusTrackingManagerOverrides.lua:29.
+    ("HasArtifactEquipped", has_artifact_equipped),
+    // Retail PlayerScriptDocumentation.lua:1319; Forever:1526.
+    ("PartialPlayTime", partial_play_time),
+    // Retail PlayerScriptDocumentation.lua:1300; Forever:1507.
+    ("NoPlayTime", no_play_time),
+    // Retail and Forever ClientDocumentation.lua:20.
+    ("GetBillingTimeRested", billing_time_rested),
     // Retail PlayerScriptDocumentation.lua:1522; Forever PlayerScriptDocumentation.lua:1756.
     ("ShouldShowSpecialSplashScreen", special_splash_screen),
     // Retail PlayerScriptDocumentation.lua:1574; Forever PlayerScriptDocumentation.lua:1808.
@@ -253,6 +276,43 @@ fn taxi_benchmark_mode(state: &mut LuaState) -> LuaResult<u32> {
 fn collision_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let value = Val::Bool(borrow_state(state)?.global_observations.collision_enabled);
     state.push(value);
+    Ok(1)
+}
+
+// INFERRED: retain the previous secured-account scenario when no input is supplied.
+fn account_secured(state: &mut LuaState) -> LuaResult<u32> {
+    let secured = borrow_state(state)?
+        .global_observations
+        .account_secured
+        .unwrap_or(true);
+    state.push(Val::Bool(secured));
+    Ok(1)
+}
+
+// INFERRED: use the same supplied artifact record as C_ArtifactUI's getters.
+fn has_artifact_equipped(state: &mut LuaState) -> LuaResult<u32> {
+    let equipped = borrow_state(state)?.equipped_artifact.is_some();
+    state.push(Val::Bool(equipped));
+    Ok(1)
+}
+
+fn partial_play_time(state: &mut LuaState) -> LuaResult<u32> {
+    let partial =
+        borrow_state(state)?.global_observations.play_time_status == PlayTimeStatus::Partial;
+    state.push(Val::Bool(partial));
+    Ok(1)
+}
+
+fn no_play_time(state: &mut LuaState) -> LuaResult<u32> {
+    let exhausted =
+        borrow_state(state)?.global_observations.play_time_status == PlayTimeStatus::Exhausted;
+    state.push(Val::Bool(exhausted));
+    Ok(1)
+}
+
+fn billing_time_rested(state: &mut LuaState) -> LuaResult<u32> {
+    let minutes = borrow_state(state)?.global_observations.billing_time_rested;
+    state.push(Val::Num(f64::from(minutes)));
     Ok(1)
 }
 
