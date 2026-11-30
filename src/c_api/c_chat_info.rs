@@ -17,6 +17,14 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         in_chat_messaging_lockdown,
     )?;
     register_window_queries(state, namespace)?;
+    // Retail ChatInfoDocumentation.lua:406.
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "IsTimerunningPlayer",
+        is_timerunning_player,
+    )?;
     #[cfg(feature = "client-retail")]
     table_set_rust_fn_static(state, namespace, "IsLoggingChat", is_logging_chat)?;
     // Forever 70707 ChatInfoDocumentation.lua:485 declares the same expression arguments.
@@ -142,4 +150,38 @@ fn chat_logging_query_tracks_session_toggle() {
     "#,
         )
         .unwrap();
+}
+
+// INFERRED R88h123: chat decoration membership is supplied per GUID, independent
+// of the local player's active season. Unknown GUIDs have no decoration.
+#[cfg(feature = "client-retail")]
+fn is_timerunning_player(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let guid = Option::<String>::from_stack(state, 1)?;
+    let sim = borrow_state(state)?;
+    let is_member = guid.is_some_and(|guid| sim.chat_timerunning_players.contains(&guid));
+    drop(sim);
+    state.push(Val::Bool(is_member));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+pub(crate) fn register_timerunning_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function("SetChatTimerunningPlayer", set_timerunning_player)
+}
+
+#[cfg(feature = "client-retail")]
+fn set_timerunning_player(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let guid = String::from_stack(state, 1)?;
+    let enabled = bool::from_stack(state, 2)?;
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    if enabled {
+        sim.chat_timerunning_players.insert(guid);
+    } else {
+        sim.chat_timerunning_players.remove(&guid);
+    }
+    Ok(0)
 }
