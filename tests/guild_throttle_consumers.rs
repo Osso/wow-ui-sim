@@ -134,6 +134,19 @@ fn retail_guild_perks_display_exact_catalog_metadata() {
 }
 
 #[cfg(feature = "client-retail")]
+fn assert_stream_marker(env: &WowLuaEnv, stream: u64) {
+    assert_eq!(
+        env.state()
+            .borrow()
+            .clubs
+            .auto_advance_stream
+            .as_ref()
+            .map(|(_, id)| *id),
+        Some(stream)
+    );
+}
+
+#[cfg(feature = "client-retail")]
 #[test]
 fn retail_communities_closes_and_releases_stream_focus() {
     let env = load_communities();
@@ -143,15 +156,9 @@ fn retail_communities_closes_and_releases_stream_focus() {
             "C_Club.SetAutoAdvanceStreamViewMarker('guild-0', {stream})"
         ))
         .expect("supply the selected guild stream marker");
-        assert_eq!(
-            env.state()
-                .borrow()
-                .clubs
-                .auto_advance_stream
-                .as_ref()
-                .map(|(_, id)| *id),
-            Some(stream)
-        );
+        assert_stream_marker(&env, stream);
+        env.exec("assert(CommunitiesFrame:IsEventRegistered('CLUB_STREAMS_LOADED'))")
+            .expect("original OnShow registers stream events");
         let before = env.state().borrow().lua_error_records.len();
         close_communities(&env);
         let state = env.state().borrow();
