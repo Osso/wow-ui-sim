@@ -1143,6 +1143,8 @@ pub struct SimState {
     pub lfg_language_filter: std::collections::HashMap<String, bool>,
     #[cfg(feature = "client-retail")]
     pub lfd_lock_requests: crate::lua_api::globals::real::lfd_lock_requests::LfdLockRequestState,
+    #[cfg(feature = "client-retail")]
+    pub(crate) lfd_deserter_expiration: Option<f64>,
     pub lfg_roles: LfgRoleSelection,
     /// Account region read by `GetCurrentRegion` and `GetCurrentRegionName`.
     pub current_region: crate::lua_api::globals::real::region::RegionInfo,

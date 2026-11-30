@@ -1541,7 +1541,6 @@ GetLFGCategoryForID # not-yet: temporary Lua workaround
 GetLFGCompletionReward # not-yet
 GetLFGCompletionRewardItem # not-yet
 GetLFGCompletionRewardItemLink # not-yet
-GetLFGDeserterExpiration # not-yet: temporary Lua workaround
 GetLFGDungeonRewardCapBarInfo # not-yet
 GetLFGDungeonRewardLink # not-yet
 GetLFGDungeonShortageRewardInfo # not-yet

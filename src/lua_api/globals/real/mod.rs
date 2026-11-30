@@ -138,6 +138,8 @@ pub mod legacy_skills;
 #[cfg(feature = "client-wrath")]
 pub(crate) mod legacy_sound;
 #[cfg(feature = "client-retail")]
+pub(crate) mod lfd_deserter;
+#[cfg(feature = "client-retail")]
 pub mod lfd_lock_requests;
 pub mod lfg_role_check;
 pub mod locale_info;
