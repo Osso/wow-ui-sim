@@ -78,9 +78,7 @@ pub(crate) struct Observations {
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     quest_observation::register(state)?;
-    activity_readings::register(state)?;
-    #[cfg(feature = "client-retail")]
-    register_retail_observations(state)?;
+    register_activity_observations(state)?;
     advancement_readings::register(state)?;
     catalog_readings::register(state)?;
     commentator_readings::register(state)?;
@@ -109,11 +107,13 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-#[cfg(feature = "client-retail")]
-fn register_retail_observations(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(feature = "retail-12-0-5")]
+fn register_activity_observations(state: &mut LuaState) -> LuaResult<()> {
+    activity_readings::register(state)?;
+    #[cfg(all(feature = "client-retail", feature = "retail-12-0-5"))]
     chat_decoration::register(state)?;
-    anima_display::register(state)
+    #[cfg(feature = "client-retail")]
+    anima_display::register(state)?;
+    Ok(())
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
