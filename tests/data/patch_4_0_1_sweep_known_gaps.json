@@ -39,8 +39,6 @@
   "wt-global-api-GetGuildRosterLargestAchievementPoints-177",
   "wt-global-api-GetGuildTradeSkillInfo-179",
   "wt-global-api-GetMonitorAspectRatio-185",
-  "wt-global-api-GetMonitorCount-186",
-  "wt-global-api-GetMonitorName-187",
   "wt-global-api-GetNumFlyouts-193",
   "wt-global-api-GetNumGlyphs-194",
   "wt-global-api-GetNumGuildRewards-197",

@@ -25,6 +25,16 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaError, RuntimeError};
 use rilua::{LuaResult, Val};
 
+#[cfg(feature = "client-retail")]
+mod graphics;
+#[cfg(feature = "client-retail")]
+pub use graphics::{GraphicsCapabilityInputs, GraphicsMonitor};
+
+#[cfg(feature = "client-retail")]
+pub(crate) fn register_graphics_options(state: &mut LuaState) -> LuaResult<()> {
+    graphics::register(state)
+}
+
 /// A supported Forever multisample antialiasing option.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MultisampleAntialiasingGroup {
@@ -45,6 +55,8 @@ pub struct VideoCapabilityBytes {
     pub multisample_anti_aliasing_groups: Vec<MultisampleAntialiasingGroup>,
     pub cmaa_supported: bool,
     pub cmaa2_supported: bool,
+    #[cfg(feature = "client-retail")]
+    pub graphics: GraphicsCapabilityInputs,
 }
 
 impl Default for VideoCapabilityBytes {
@@ -59,6 +71,8 @@ impl Default for VideoCapabilityBytes {
             multisample_anti_aliasing_groups: Vec::new(),
             cmaa_supported: false,
             cmaa2_supported: false,
+            #[cfg(feature = "client-retail")]
+            graphics: GraphicsCapabilityInputs::default(),
         }
         // Unpublished fields are inert zero host inputs, not native evidence.
     }
