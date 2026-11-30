@@ -147,7 +147,7 @@ fn add_target_unit_setter(
         lua,
         t,
         name,
-        move |_, (name, level, class_index, is_enemy): (String, i32, i32, bool)| {
+        move |lua, (name, level, class_index, is_enemy): (String, i32, i32, bool)| {
             set_target_slot(
                 &mut state.borrow_mut(),
                 slot,
@@ -159,7 +159,7 @@ fn add_target_unit_setter(
                     is_enemy,
                 )),
             );
-            Ok(())
+            notify_focus_change(lua, slot)
         },
     )
 }
@@ -171,10 +171,17 @@ fn add_target_unit_clearer(
     state: Rc<RefCell<SimState>>,
     slot: TargetSlot,
 ) -> Result<()> {
-    super::set_fn(lua, t, name, move |_, ()| {
+    super::set_fn(lua, t, name, move |lua, ()| {
         set_target_slot(&mut state.borrow_mut(), slot, None);
-        Ok(())
+        notify_focus_change(lua, slot)
     })
+}
+
+fn notify_focus_change(lua: &Lua, slot: TargetSlot) -> Result<()> {
+    if matches!(slot, TargetSlot::Focus) {
+        fire_wow_event(lua, "PLAYER_FOCUS_CHANGED")?;
+    }
+    Ok(())
 }
 
 fn add_target_power_setter(
