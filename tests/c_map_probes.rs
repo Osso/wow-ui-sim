@@ -4,6 +4,50 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{MapChildRect, MapRect};
 
+#[cfg(feature = "client-wowforever")]
+fn load_forever_group_pin() -> WowLuaEnv {
+    let cache = crate::common::blizzard_ui_dir();
+    let (env, loaded) = crate::common::blizzard_addon_harness::build_blizzard_addon_closure_env(
+        &cache,
+        &["Blizzard_UIPanels_Game", "Blizzard_WorldMap"],
+        &[],
+    );
+    assert!(
+        loaded
+            .iter()
+            .any(|name| name == "Blizzard_SharedMapDataProviders")
+    );
+    env.exec(
+        r#"
+        local provider = CreateFromMixins(GroupMembersDataProviderMixin)
+        provider.unitPinSizes = {player = 0, party = 16, raid = 16}
+        TestGroupPin = WorldMapFrame:AcquirePin('GroupMembersPinTemplate', provider)
+    "#,
+    )
+    .unwrap();
+    env
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_group_pin_tracks_map_icon_visibility() {
+    let env = load_forever_group_pin();
+    for hide in [true, false, true] {
+        env.state()
+            .borrow_mut()
+            .map_display_hide_icons
+            .insert(STORMWIND, hide);
+        env.exec(&format!(
+            "WorldMapFrame.mapID = {STORMWIND}; TestGroupPin:OnMapChanged()"
+        ))
+        .unwrap();
+        assert_eq!(
+            env.eval::<bool>("return TestGroupPin:IsShown()").unwrap(),
+            !hide
+        );
+    }
+}
+
 // 70707 UiMap IDs keep the same named city and continent under Azeroth.
 const EASTERN_KINGDOMS: i32 = if cfg!(feature = "client-wowforever") {
     1415

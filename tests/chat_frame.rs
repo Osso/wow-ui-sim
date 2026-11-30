@@ -7,6 +7,37 @@
 //! C_ChatInfo.SendChatMessage.
 
 use crate::common;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_chat_consumer_reads_reservation_count_and_colors() {
+    let cache = wow_ui_sim::paths::default_blizzard_ui_addons_path().unwrap();
+    let (env, loaded) = common::blizzard_addon_harness::build_blizzard_addon_closure_env(
+        &cache,
+        &["Blizzard_ChatFrameBase"],
+        &[],
+    );
+    assert!(loaded.iter().any(|name| name == "Blizzard_ChatFrameBase"));
+    for count in [1, 3] {
+        env.state().borrow_mut().chat_reserved_windows = count;
+        let boundary: (bool, bool) = env
+            .eval(&format!(
+                "return FCF_IsChatWindowIndexReserved({count}), FCF_IsChatWindowIndexReserved({})",
+                count + 1
+            ))
+            .unwrap();
+        assert_eq!(boundary, (true, false));
+    }
+    env.exec(
+        r#"
+        ChangeChatColor("DISCORD_PLAYER_NAME", 1, 0, 0)
+        assert(ChatFrameUtil.DiscordNameColorize("Sam") == "|cffff0000Sam|r")
+        ChangeChatColor("DISCORD_PLAYER_NAME", 0, 1, 0)
+        assert(ChatFrameUtil.DiscordNameColorize("Sam") == "|cff00ff00Sam|r")
+    "#,
+    )
+    .unwrap();
+}
 #[path = "chat_frame/layout_lock.rs"]
 pub(crate) mod layout_lock;
 #[cfg(feature = "client-wrath")]

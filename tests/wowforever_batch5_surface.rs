@@ -3,6 +3,37 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[test]
+fn forever_original_gamepad_slot_clear_validates_storage_ranges() {
+    let env = WowLuaEnv::new().unwrap();
+    let cache = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().unwrap();
+    env.exec(
+        &std::fs::read_to_string(cache.join("Blizzard_GamepadActionBars/ActionBindingUtil.lua"))
+            .unwrap(),
+    )
+    .unwrap();
+    env.exec(
+        r#"
+        local clear = GamepadActionBarBindingUtil.ClearActionFromGamepadSlot
+        local first = C_GamepadUI.GetFirstGamepadActionStorageSlotIndex()
+        A_Admin.SetActionSlot(1, 6603)
+        A_Admin.SetActionSlot(first, 6603)
+        clear(1, false)
+        assert(HasAction(1))
+        clear(first, false)
+        assert(not HasAction(first) and HasAction(1))
+        PickupSpell(853)
+        local kind, id = GetCursorInfo()
+        assert(kind == 'spell' and id == 853)
+        clear(9, true)
+        assert(GetCursorInfo() == 'spell')
+        clear(1, true)
+        assert(GetCursorInfo() == nil)
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
 fn forever_documented_events_register_and_reject_unknown_names() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(r#"

@@ -119,7 +119,8 @@ const C_MAP_METHODS: &[(&str, RustLuaFn)] = &[
     ),
     ("GetMapArtLayerTextures", c_map_get_map_art_layer_textures),
     ("GetMapArtLayers", c_map_get_map_art_layers),
-    #[cfg(feature = "retail-12-1-0")]
+    // Forever MapDocumentation.lua:216-228 declares the same hideMapIcons result.
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     ("GetMapDisplayInfo", c_map_get_map_display_info),
     #[cfg(feature = "profile-retail")]
     ("GetAreaInfo", c_map_get_area_info),

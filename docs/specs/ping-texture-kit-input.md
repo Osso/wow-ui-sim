@@ -11,6 +11,8 @@
 - [ ] Authenticate secret inputs before ordinary validation/lookup using `AllowedWhenUntainted`: an untainted secret numeric key may select a mapped entry; tainted secrets (including unmapped and malformed payloads) are denied without leaking/declassifying input. Public keys remain usable by tainted callers. Returned mapped strings are public by simulator policy; caller taint is preserved.
 - [ ] Actual cached `PingManager:ShowPingSpot(type,posX,posY)` consumes the real query and passes exact `Ping_SpotGlw_<kit>_In`/`_Out` atlas names with use-size true to both sinks.
 
+Forever 70707 `PingManagerDocumentation.lua:29–41` declares the same required selector and result. **INFERRED:** Forever shares the supplied mapping and miss policy; its selected secure `Blizzard_PingUI.toc` loads `Blizzard_PingManager.lua:278–295`, which applies both atlas names to a ping spot. No additional catalog or default is supplied.
+
 Cached `PingManagerDocumentation.lua` declares required PingSubjectType, non-nil textureKit and AllowedWhenUntainted secret arguments. It does not provide mappings or miss behavior. Arbitrary synthetic keys/kits in tests are host fixtures, not native pairs. Pre-producer secret-input tests failed at initial query assertions; bounded current GREEN reaches authentication and recovery/ordering assertions, without native security parity.
 
 ## How it works
@@ -22,8 +24,8 @@ Cached `PingManagerDocumentation.lua` declares required PingSubjectType, non-nil
 
 | Path | Role |
 |---|---|
-| `src/c_api/c_ping_texture_kits.rs`, `src/c_api/mod.rs` | Input map/export and exact lookup provider; registrar wired under `retail-12-0-0`. |
-| `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` | Environment input/default under retail-12-0-0. |
+| `src/c_api/c_ping_texture_kits.rs`, `src/c_api/mod.rs` | Input map/export and exact lookup provider; registrar wired under `retail-12-0-0` and Forever. |
+| `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs` | Environment input/default under retail-12-0-0 and Forever. |
 | `tests/ping_texture_kits.rs` | Six query/argument tests selected on Retail/PTR, generated integration module. |
 
 ## Tests asserting this spec

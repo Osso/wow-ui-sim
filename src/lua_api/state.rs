@@ -322,7 +322,7 @@ macro_rules! build_empty_sim_state {
             item_stats: crate::c_api::ItemStatsState::default(),
             #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             item_set_bonuses: crate::c_api::ItemSetBonuses::default(),
-            #[cfg(feature = "retail-12-0-0")]
+            #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             ping_texture_kits: crate::c_api::PingTextureKits::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             ping_default_options: crate::c_api::PingDefaultOptions::default(),
@@ -1238,6 +1238,7 @@ macro_rules! build_empty_sim_state {
             macro_icons: MacroIconInputs::default(),
             running_macro: None,
             chat_windows: ::std::collections::HashMap::new(),
+            chat_reserved_windows: 0,
             chat_type_colors: ::std::collections::HashMap::new(),
             pending_duel: None,
             pending_resurrect: None,

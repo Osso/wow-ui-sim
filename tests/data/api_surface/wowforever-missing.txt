@@ -73,8 +73,6 @@ C_ChatInfo.GetChannelRosterInfo # not-yet
 C_ChatInfo.GetChatLineSenderGUID # not-yet
 C_ChatInfo.GetChatLineSenderName # not-yet
 C_ChatInfo.GetClubStreamIDs # not-yet
-C_ChatInfo.GetColorForChatType # not-yet
-C_ChatInfo.GetNumReservedChatWindows # not-yet: temporary Lua workaround
 C_ChatInfo.IsChatLineCensored # not-yet
 C_ChatInfo.IsLoggingChat # not-yet
 C_ChatInfo.IsLoggingCombat # not-yet
@@ -357,8 +355,6 @@ C_GamepadTargeting.Disable # not-yet
 C_GamepadTargeting.Enable # not-yet
 C_GamepadTargeting.SetFilter # not-yet
 C_GamepadUI.GetFirstGamepadActionBarStorageSlotIndexForActiveStance # not-yet
-C_GamepadUI.IsValidGamepadActionStorageSlotIndex # not-yet
-C_GamepadUI.IsValidGamepadPossessBarStorageSlotIndex # not-yet
 C_Garrison.AddFollowerToMission # not-yet
 C_Garrison.GetAutoMissionBoardState # not-yet
 C_Garrison.GetAutoMissionEnvironmentEffect # not-yet
@@ -666,7 +662,6 @@ C_Mail.GetCraftingOrderMailInfo # not-yet
 C_Mail.IsCommandPending # not-yet
 C_MajorFactions.IsWeeklyRenownCapped # not-yet
 C_Map.GetAreaInfo # not-yet: temporary Lua workaround
-C_Map.GetMapDisplayInfo # not-yet
 C_Map.GetMapHighlightInfoAtPosition # not-yet
 C_Map.GetMapHighlightPulseInfo # not-yet
 C_Map.GetMapLevels # not-yet
@@ -749,7 +744,6 @@ C_PhotoSharing.SetScreenshotPreviewTexture # not-yet
 C_PhotoSharing.TakePhoto # not-yet
 C_PhotoSharing.UploadPhotoToService # not-yet
 C_Ping.GetCooldownInfo # not-yet
-C_Ping.GetTextureKitForType # not-yet
 C_Ping.SendMacroPing # not-yet: temporary Lua workaround
 C_Ping.TogglePingListener # not-yet
 C_PingSecure.ClearHitTestPingInfo # intentionally-unsupported: SecureOnly, native secure environment only
