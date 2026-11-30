@@ -1135,7 +1135,6 @@ C_SecureTransfer.SendMail # not-yet
 C_SecureTransfer.ShouldShowTradeOfferWarning # not-yet
 C_SharedCharacterServices.GetLastSeenCharacterUpgradePopup # not-yet
 C_SharedCharacterServices.GetLastSeenExpansionTrialPopup # not-yet
-C_SharedCharacterServices.GetUpgradeDistributions # not-yet: temporary Lua workaround
 C_SharedCharacterServices.IsPurchaseIDPendingUpgrade # not-yet
 C_SharedCharacterServices.QueryClassTrialBoostResult # not-yet
 C_SharedCharacterServices.SetCharacterUpgradePopupSeen # not-yet
