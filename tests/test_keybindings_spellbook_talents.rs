@@ -274,6 +274,7 @@ fn specialization_escape_after_micro_button_and_tab_click_closes_panel() {
 fn specialization_escape_after_camelot_micro_button_closes_panel() {
     test_timeout! {
         let env = setup_specialization_escape_env();
+        env.exec("A_Admin.SetSpecSelectionEnabled(true)").unwrap();
         env.exec(r#"
             local button = TalentMicroButton
             assert(button and button:IsVisible(), "talent microbutton is visible")
@@ -290,11 +291,23 @@ post_wrath_ui_fixture! {
 fn specialization_escape_after_direct_open_closes_panel() {
     test_timeout! {
         let env = setup_specialization_escape_env();
+        #[cfg(feature = "client-wowforever")]
+        assert_camelot_specialization_closed_until_enabled(&env);
         env.exec("PlayerSpellsUtil.OpenToClassSpecializationsTab()")
             .expect("open specialization through the public helper");
         assert_specialization_escape_closes_panel(&env);
     }
 }
+}
+
+#[cfg(feature = "client-wowforever")]
+fn assert_camelot_specialization_closed_until_enabled(env: &wow_ui_sim::lua_api::WowLuaEnv) {
+    env.exec(r#"
+        PlayerSpellsUtil.OpenToClassSpecializationsTab()
+        assert(not PlayerSpellsFrame:IsShown(), "ineligible specialization does not open the panel")
+        assert(not PlayerSpellsFrame.SpecFrame:IsVisible(), "ineligible specialization content is hidden")
+        A_Admin.SetSpecSelectionEnabled(true)
+    "#).expect("supply eligible specialization scenario");
 }
 
 post_wrath_ui_fixture! {
@@ -802,53 +815,9 @@ fn talent_panel_switches_spec_tabs_and_closes_without_errors() {
         let env = setup_env();
         install_test_error_handler(&env);
 
-        let result: String = env
-            .eval(
-                r#"
-                if not (PlayerSpellsUtil and type(PlayerSpellsUtil.ToggleClassTalentFrame) == "function") then
-                    return "missing_toggle_class_talent_frame"
-                end
-
-                if not (PlayerSpellsUtil.FrameTabs and PlayerSpellsUtil.FrameTabs.ClassSpecializations and PlayerSpellsUtil.FrameTabs.ClassTalents) then
-                    return "missing_frame_tabs"
-                end
-
-                PlayerSpellsUtil.ToggleClassTalentFrame()
-
-                if not (PlayerSpellsFrame and PlayerSpellsFrame:IsShown()) then
-                    return "talent_panel_not_open"
-                end
-
-                if not PlayerSpellsFrame:IsFrameTabActive(PlayerSpellsUtil.FrameTabs.ClassTalents) then
-                    return "talent_tab_not_initial"
-                end
-
-                if not PlayerSpellsFrame:TrySetTab(PlayerSpellsUtil.FrameTabs.ClassSpecializations) then
-                    return "spec_tab_unavailable"
-                end
-
-                if not PlayerSpellsFrame:IsFrameTabActive(PlayerSpellsUtil.FrameTabs.ClassSpecializations) then
-                    return "spec_tab_not_selected"
-                end
-
-                if not PlayerSpellsFrame:TrySetTab(PlayerSpellsUtil.FrameTabs.ClassTalents) then
-                    return "talent_tab_unavailable"
-                end
-
-                if not PlayerSpellsFrame:IsFrameTabActive(PlayerSpellsUtil.FrameTabs.ClassTalents) then
-                    return "talent_tab_not_reselected"
-                end
-
-                PlayerSpellsUtil.ToggleClassTalentFrame()
-
-                if PlayerSpellsFrame:IsShown() then
-                    return "talent_panel_not_closed"
-                end
-
-                return "ok"
-            "#,
-            )
-            .unwrap();
+        #[cfg(feature = "client-wowforever")]
+        env.exec("A_Admin.SetSpecSelectionEnabled(true)").unwrap();
+        let result: String = env.eval(include_str!("common/talent_panel_spec_switch.lua")).unwrap();
 
         let errors = drain_test_errors(&env);
         assert!(
