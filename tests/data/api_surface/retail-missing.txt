@@ -1996,7 +1996,6 @@ Sound_GameSystem_RestartSoundSystem # not-yet: temporary Lua workaround
 SpellCanTargetGarrisonFollower # not-yet
 SpellCanTargetGarrisonFollowerAbility # not-yet
 SpellCanTargetGarrisonMission # not-yet
-SpellCanTargetQuest # not-yet: temporary Lua workaround
 SpellCanTargetUnit # not-yet
 SpellCancelQueuedSpell # not-yet
 SpellTargetItem # not-yet

@@ -494,6 +494,8 @@ fn spell_can_target_item_id(state: &mut LuaState) -> LuaResult<u32> {
 /// Pet move-to has its own pending state, although Back/Escape use this verb
 /// to cancel targeting. Other profiles preserve their existing empty return.
 fn spell_stop_targeting(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    crate::c_api::target_spell::clear_pending(state)?;
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
         let stopped = crate::c_api::pet_orders::cancel_move_to(state)?;
         state.push(Val::Bool(stopped));
@@ -637,6 +639,17 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "ClickSpecialAbility", click_special_ability)?;
     LuaApiMut::register_function(lua, "SpellTargetUnit", spell_target_unit)?;
     LuaApiMut::register_function(lua, "SpellIsTargeting", spell_is_targeting)?;
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        LuaApiMut::register_function(
+            lua,
+            "SpellCanTargetQuest",
+            crate::lua_api::globals::real::quest_spell_target::can_target_quest,
+        )?;
+    }
     LuaApiMut::register_function(lua, "SpellCanTargetItem", spell_can_target_item)?;
     LuaApiMut::register_function(lua, "SpellCanTargetItemID", spell_can_target_item_id)?;
     LuaApiMut::register_function(lua, "SpellStopCasting", spell_stop_casting)?;
