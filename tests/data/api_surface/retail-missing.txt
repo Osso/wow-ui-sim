@@ -119,7 +119,6 @@ C_Club.AddClubStreamChatChannel # not-yet
 C_Club.CanResolvePlayerLocationFromClubMessageData # not-yet
 C_Club.ClearAutoAdvanceStreamViewMarker # not-yet
 C_Club.ClearClubPresenceSubscription # not-yet
-C_Club.CompareBattleNetDisplayName # not-yet
 C_Club.CreateStream # not-yet
 C_Club.CreateTicket # not-yet
 C_Club.DeclineInvitation # not-yet

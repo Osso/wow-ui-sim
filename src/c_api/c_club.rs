@@ -78,6 +78,13 @@ fn register_club_profile_methods(state: &mut LuaState, table_ref: GcRef<Table>) 
     register_friend_request_methods(state, table_ref)?;
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         table_set_rust_fn_static(state, table_ref, "SetAvatarTexture", set_avatar_texture)?;
+        // ClubDocumentation.lua:106 on Retail and Forever.
+        table_set_rust_fn_static(
+            state,
+            table_ref,
+            "CompareBattleNetDisplayName",
+            super::club_members::compare_display_names,
+        )?;
     }
     Ok(())
 }
