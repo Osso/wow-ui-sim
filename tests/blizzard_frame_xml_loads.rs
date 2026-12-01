@@ -196,21 +196,31 @@ fn original_ui_error_requests_race_specific_vocal_sound_kits() {
     use crate::common::blizzard_addon_harness::{
         blizzard_ui_dir, build_blizzard_addon_closure_env,
     };
-    use rilua::Val;
 
     let (env, loaded) =
         build_blizzard_addon_closure_env(&blizzard_ui_dir(), &["Blizzard_UIErrorsFrame"], &[]);
     assert!(loaded.iter().any(|name| name == "Blizzard_UIErrorsFrame"));
     env.exec(VOCAL_ERROR_FIXTURE).unwrap();
-    let message = env.eval::<i32>("return LE_GAME_ERR_INV_FULL").unwrap();
-    for (race, kit) in [(1, 1875), (3, 1581)] {
-        env.exec(&format!("A_Admin.SetPlayerRace({race}); UIErrorsFrame:Clear()"))
-            .unwrap();
-        let text = env.eval::<Val>("return ERR_INV_FULL").unwrap();
-        env.fire_event_with_args("UI_ERROR_MESSAGE", &[Val::Num(f64::from(message)), text])
-            .unwrap();
-        assert_eq!(env.state().borrow().last_sound_kit_requested, Some(kit), "race {race}");
+    // A_Admin takes a zero-based race index. Kits come from rows 9, 170, 434 and 1357.
+    let cases = [(0, 1, 2, 1875), (2, 1, 2, 1581), (3, 1, 3, 2229), (3, 12, 3, 56103)];
+    for (race_index, class_id, sex, kit) in cases {
+        env.exec(&format!("A_Admin.SetPlayerRace({race_index}); A_Admin.SetPlayerClass({class_id}); A_Admin.SetPlayerSex({sex})")).unwrap();
+        fire_inventory_full(&env);
+        assert_eq!(env.state().borrow().last_sound_kit_requested, Some(kit));
     }
+    env.exec("SetCVar('Sound_EnableErrorSpeech', '0'); A_Admin.SetPlayerRace(0)").unwrap();
+    fire_inventory_full(&env);
+    assert_eq!(env.state().borrow().last_sound_kit_requested, Some(56103));
+}
+
+#[cfg(feature = "client-retail")]
+fn fire_inventory_full(env: &WowLuaEnv) {
+    env.exec("UIErrorsFrame:Clear()").unwrap();
+    let message = env.eval::<f64>("return LE_GAME_ERR_INV_FULL").unwrap();
+    let text = env.eval::<rilua::Val>("return ERR_INV_FULL").unwrap();
+    env.fire_event_with_args("UI_ERROR_MESSAGE", &[rilua::Val::Num(message), text])
+        .unwrap();
+    assert_eq!(env.eval::<i32>("return UIErrorsFrame:GetNumMessages()").unwrap(), 1);
 }
 
 #[cfg(feature = "client-retail")]
@@ -218,8 +228,7 @@ const VOCAL_ERROR_FIXTURE: &str = r#"
     SetCVar('Sound_EnableAllSound', '1')
     SetCVar('Sound_EnableDialog', '1')
     SetCVar('Sound_EnableErrorSpeech', '1')
-    A_Admin.SetPlayerClass(1)
-    A_Admin.SetPlayerSex(2)
+    -- Scenario metadata; this is not a claim about the native error-to-voice association.
     A_Admin.SetGameMessageInfo(LE_GAME_ERR_INV_FULL, 'ERR_INV_FULL', nil, 0)
 "#;
 

@@ -2,6 +2,8 @@
 
 #[cfg(feature = "retail-12-1-0")]
 mod options;
+#[cfg(feature = "client-retail")]
+pub(crate) mod vocal_errors;
 #[cfg(feature = "retail-12-1-0")]
 pub use options::PlaySoundRequest;
 

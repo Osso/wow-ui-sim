@@ -722,6 +722,8 @@ macro_rules! build_empty_sim_state {
             mists_combat_audio_voice_count: 0,
             #[cfg(feature = "client-retail")]
             managed_frame_visibility: Default::default(),
+            #[cfg(feature = "client-retail")]
+            game_message_info: Default::default(),
             last_sound_kit_requested: $runtime.last_sound_kit_requested,
             #[cfg(feature = "client-wrath")]
             last_ui_error_message: None,
