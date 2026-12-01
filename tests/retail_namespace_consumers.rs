@@ -1,4 +1,4 @@
-//! Cached consumer regressions. Staged only: no runtime or native proof.
+//! Original Blizzard consumer regressions and namespace profile checks.
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[cfg(feature = "client-retail")]
@@ -29,6 +29,8 @@ prefork_full_ui_case! {
 fn original_dungeon_finder_shows_dungeon_specific_shortage_icons(env: &WowLuaEnv) {
     env.exec(r#"
         A_Admin.SetPlayerLevel(90)
+        A_Admin.SetPartySize(0)
+        assert(not IsInGroup(LE_PARTY_CATEGORY_HOME), 'original role incentives require a solo player')
         PVEFrame_ToggleFrame()
         assert(LFDQueueFrame:IsVisible(), 'original dungeon finder is visible')
         local tank = LFDQueueFrameRoleButtonTank.incentiveIcon
@@ -44,6 +46,9 @@ fn original_dungeon_finder_shows_dungeon_specific_shortage_icons(env: &WowLuaEnv
         assert(tank:IsVisible() and not healer:IsShown() and not dps:IsShown(), 'Midnight heroic tank incentive')
         LFDQueueFrame_SetType(2516)
         assert(not tank:IsShown() and healer:IsVisible() and not dps:IsShown(), 'War Within healer incentive')
+        A_Admin.SetPartySize(1)
+        LFDQueueFrame_SetType(2516)
+        assert(not healer:IsShown(), 'the original grouped path hides the offered incentive')
     "#).unwrap();
 }
 }
@@ -103,13 +108,13 @@ fn assert_world_map_highlight(env: &WowLuaEnv, file: u32) {
 prefork_full_ui_case! {
 fn original_world_map_highlight_changes_with_pointer_region(env: &WowLuaEnv) {
     env.exec(MAP_HIGHLIGHT_SETUP).unwrap();
-    env.exec("WorldMapFrame:SetMapID(948)").unwrap();
+    env.exec("C_Map.OpenWorldMap(948); assert(WorldMapFrame:GetMapID() == 948)").unwrap();
     for (x, y, file) in [(0.23, 0.6, 462280), (0.4, 0.75, 462279), (0.7, 0.5, 0)] {
         point_at_world_map(env, x, y);
         assert_world_map_highlight(env, file);
     }
     env.exec("assert(select('#', C_Map.GetMapHighlightInfoAtPosition(948, .7, .5)) == 0)").unwrap();
-    env.exec("WorldMapFrame:SetMapID(1550)").unwrap();
+    env.exec("C_Map.OpenWorldMap(1550); assert(WorldMapFrame:GetMapID() == 1550)").unwrap();
     point_at_world_map(env, 0.23, 0.20);
     assert_world_map_highlight(env, 3847734);
     env.exec("A_Admin.SetMousePosition(0, 0)").unwrap();
