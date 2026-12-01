@@ -13,6 +13,8 @@ mod advancement_readings;
 #[cfg(feature = "client-retail")]
 mod anima_display;
 mod catalog_readings;
+#[cfg(feature = "client-retail")]
+mod character_service_display;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 mod chat_decoration;
 mod client_catalog;
@@ -55,6 +57,8 @@ pub(crate) struct Observations {
     anima_display: anima_display::AnimaDisplay,
     upgrades: upgrades::Upgrades,
     service_catalog: service_catalog::ServiceCatalog,
+    #[cfg(feature = "client-retail")]
+    character_service_display: Vec<character_service_display::ServiceDisplayRow>,
     client_catalog: client_catalog::ClientCatalog,
     console_catalog: console_catalog::ConsoleCatalog,
     interaction_catalog: interaction_catalog::InteractionCatalog,
@@ -120,8 +124,14 @@ fn register_activity_observations(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     chat_decoration::register(state)?;
     #[cfg(feature = "client-retail")]
-    anima_display::register(state)?;
+    register_retail_activity_observations(state)?;
     Ok(())
+}
+
+#[cfg(feature = "client-retail")]
+fn register_retail_activity_observations(state: &mut LuaState) -> LuaResult<()> {
+    anima_display::register(state)?;
+    character_service_display::register(state)
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -151,7 +161,8 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 fn register_retail_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = anima_display::register_admin(builder)?;
     let builder = inspect_guild::register_admin(builder)?;
-    mount_equipment::register_admin(builder)
+    let builder = mount_equipment::register_admin(builder)?;
+    character_service_display::register_admin(builder)
 }
 
 fn register_catalog_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
