@@ -3,7 +3,7 @@
 use std::collections::VecDeque;
 
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
-use wow_ui_sim::lua_api::AddonInfo;
+use wow_ui_sim::lua_api::{AddonInfo, WowLuaEnv};
 use wow_ui_sim::lua_api::state::AddonRuntimeMetrics;
 
 const ROOT: &str = "Blizzard_AddOnList";
@@ -14,78 +14,67 @@ post_wrath_ui_fixture! {
 #[test]
 fn update_performance_writes_metric_text_when_profiler_is_enabled() {
     with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
-        seed_profiler_metrics(env);
-
-        let (
-            performance_shown,
-            current_text,
-            expected_current_text,
-            average_text,
-            expected_average_text,
-            peak_text,
-            expected_peak_text,
-        ): MetricTextProbe = env
-            .eval(
-                r#"
-                local originalInGlue = InGlue
-                InGlue = function() return false end
-                SetCVar("addonPerformanceMsgWarning", "0")
-
-                AddonList:UpdatePerformance()
-
-                local currentText = AddonList.Performance.Current:GetText()
-                local averageText = AddonList.Performance.Average:GetText()
-                local peakText = AddonList.Performance.Peak:GetText()
-
-                InGlue = originalInGlue
-
-                return AddonList.Performance:IsShown(),
-                       currentText,
-                       ADDON_LIST_PERFORMANCE_CURRENT_CPU:format("25%"),
-                       averageText,
-                       ADDON_LIST_PERFORMANCE_AVERAGE_CPU:format("25%"),
-                       peakText,
-                       ADDON_LIST_PERFORMANCE_PEAK_CPU:format("25%")
-                "#,
-            )
-            .expect("AddonList performance metric text probe must run cleanly");
-
-        assert!(
-            performance_shown,
-            "`UpdatePerformance` must show the performance panel when profiling is enabled out of glue"
-        );
-        assert!(
-            !current_text.is_empty(),
-            "`Performance.Current` text must be populated"
-        );
-        assert_eq!(current_text, expected_current_text);
-        assert_eq!(average_text, expected_average_text);
-        assert_eq!(peak_text, expected_peak_text);
+        env.fire_on_update(0.1).unwrap();
+        let (app, before) = read_metrics(env);
+        let sample = [app[0] * 0.25, app[1] * 0.50, app[2] * 0.75];
+        register_profiled_addon(env, sample);
+        // Forever measures peak aggregate work in a single recorded frame.
+        let peak_delta = if cfg!(feature = "client-wowforever") { 0.0 } else { sample[2] };
+        let expected = [before[0] + sample[0], before[1] + sample[1], before[2] + peak_delta];
+        let [current, average, peak] = expected_percentages(app, expected);
+        env.exec(&format!("local current, average, peak = {current:?}, {average:?}, {peak:?}\n{METRIC_TEXT}")).unwrap();
     });
 }
 }
 
-type MetricTextProbe = (bool, String, String, String, String, String, String);
+fn read_metrics(env: &WowLuaEnv) -> ([f64; 3], [f64; 3]) {
+    let (a, b, c, d, e, f): (f64, f64, f64, f64, f64, f64) = env.eval(r#"
+        local p, m = C_AddOnProfiler, Enum.AddOnProfilerMetric
+        return p.GetApplicationMetric(m.RecentAverageTime), p.GetApplicationMetric(m.SessionAverageTime),
+            p.GetApplicationMetric(m.PeakTime), p.GetOverallMetric(m.RecentAverageTime),
+            p.GetOverallMetric(m.SessionAverageTime), p.GetOverallMetric(m.PeakTime)
+    "#).unwrap();
+    ([a, b, c], [d, e, f])
+}
 
-fn seed_profiler_metrics(env: &wow_ui_sim::lua_api::WowLuaEnv) {
-    let mut state = env.state().borrow_mut();
-    for addon in &mut state.addons {
-        addon.runtime = AddonRuntimeMetrics::default();
-    }
-    state.app_frame_metrics.recent_frame_ms = VecDeque::from([100.0]);
-    state.app_frame_metrics.session_total_ms = 200.0;
-    state.app_frame_metrics.session_frame_count = 1;
-    state.app_frame_metrics.peak_ms = 300.0;
-    state.addons.push(AddonInfo {
+fn expected_percentages(app: [f64; 3], overall: [f64; 3]) -> [String; 3] {
+    std::array::from_fn(|index| {
+        assert!(app[index] > 0.0, "profiler must record application time");
+        let percent = overall[index] * 100.0 / app[index];
+        if percent >= 1.0 {
+            format!("{percent:.0}%")
+        } else if percent >= 0.1 {
+            format!("{percent:.1}%")
+        } else if percent >= 0.01 {
+            format!("{percent:.2}%")
+        } else {
+            "0%".to_string()
+        }
+    })
+}
+
+const METRIC_TEXT: &str = r#"
+    assert(not InGlue(), 'game screen required')
+    SetCVar('addonPerformanceMsgWarning', '0')
+    AddonList:Show()
+    local metrics = AddonList.Performance
+    assert(metrics:IsShown(), 'profiler panel is visible')
+    assert(metrics.Current:GetText() == ADDON_LIST_PERFORMANCE_CURRENT_CPU:format(current), metrics.Current:GetText())
+    assert(metrics.Average:GetText() == ADDON_LIST_PERFORMANCE_AVERAGE_CPU:format(average), metrics.Average:GetText())
+    assert(metrics.Peak:GetText() == ADDON_LIST_PERFORMANCE_PEAK_CPU:format(peak), metrics.Peak:GetText())
+"#;
+
+fn register_profiled_addon(env: &WowLuaEnv, [recent_ms, session_ms, peak_ms]: [f64; 3]) {
+    env.register_addon(AddonInfo {
         folder_name: PROFILER_ADDON.into(),
         title: "AddonList Profiler Metric Probe".into(),
         enabled: true,
         loaded: true,
         runtime: AddonRuntimeMetrics {
-            recent_frames: VecDeque::from([25.0]),
-            session_total_ms: 50.0,
+            recent_frames: VecDeque::from([recent_ms]),
+            session_total_ms: session_ms,
             session_frame_count: 1,
-            peak_ms: 75.0,
+            peak_ms,
             ..Default::default()
         },
         ..Default::default()

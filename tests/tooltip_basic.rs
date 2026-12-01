@@ -41,22 +41,27 @@ fn test_addline_and_numlines() {
 #[test]
 fn test_set_shapeshift_populates_spell_tooltip() {
     let env = WowLuaEnv::new().unwrap();
+    env.exec("A_Admin.SetPlayerLevel(1); A_Admin.SetPlayerClass(2)").unwrap();
+    assert_form_tooltip(&env, 1, 465, "Devotion Aura");
+    if cfg!(feature = "client-wowforever") {
+        env.exec("A_Admin.SetPlayerLevel(22)").unwrap();
+        assert_form_tooltip(&env, 1, 643, "Devotion Aura");
+        assert_form_tooltip(&env, 2, 7294, "Retribution Aura");
+    } else {
+        assert_form_tooltip(&env, 2, 32223, "Crusader Aura");
+    }
+}
 
-    let (name, spell_id, data_id, lines): (String, i32, i32, i32) = env
-        .eval(
-            r#"
-            local data = C_TooltipInfo.GetShapeshift(1)
-            GameTooltip:SetShapeshift(1)
+fn assert_form_tooltip(env: &WowLuaEnv, slot: i32, id: i32, name: &str) {
+    let (spell, spell_id, data_id, lines): (String, i32, i32, i32) = env
+        .eval(&format!(r#"
+            local data = C_TooltipInfo.GetShapeshift({slot})
+            GameTooltip:SetShapeshift({slot})
             local name, spellID = GameTooltip:GetSpell()
             return name, spellID, data.id, GameTooltip:NumLines()
-            "#,
-        )
+        "#))
         .unwrap();
-
-    assert_eq!(name, "Devotion Aura");
-    assert_eq!(spell_id, 465);
-    assert_eq!(data_id, 465);
-    assert_eq!(lines, 1);
+    assert_eq!((spell.as_str(), spell_id, data_id, lines), (name, id, id, 1));
 }
 
 #[test]

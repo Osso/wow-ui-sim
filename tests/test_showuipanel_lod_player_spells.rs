@@ -295,6 +295,32 @@ fn raw_spellbook_toggle_hands_off_to_blizzard_playerspells_util_on_first_load() 
 }
 
 post_wrath_ui_fixture! {
+const TALENTS_KEYBIND_BEFORE: &str = r#"
+    assert(not C_AddOns.IsAddOnLoaded('Blizzard_PlayerSpells'), 'addon already loaded')
+    assert(type(PlayerSpellsUtil.ToggleClassTalentFrame) == 'function', 'missing talent toggle')
+    assert(GetBindingAction('N') == 'TOGGLETALENTS', 'N must report its working action')
+    assert(GetBindingAction('S') == 'TOGGLESPELLBOOK', 'S must retain its distinct action')
+"#;
+
+const TALENTS_KEYBIND_AFTER: &str = r#"
+    assert(C_AddOns.IsAddOnLoaded('Blizzard_PlayerSpells'), 'addon did not load')
+    assert(PlayerSpellsFrame:IsShown(), 'player spells not shown')
+    assert(PlayerSpellsFrame.TalentsFrame:IsShown(), 'talents tab not shown')
+    local talentsTab = PlayerSpellsUtil.FrameTabs.ClassTalents
+    assert(PlayerSpellsFrame:IsFrameTabActive(talentsTab), 'talents tab not active')
+"#;
+
+fn assert_no_talents_keybind_errors(env: &wow_ui_sim::lua_api::WowLuaEnv) {
+    let recorded = recorded_lua_errors(env);
+    let handlers = common::drain_string_table(env, "__talents_keybind_errors");
+    assert!(
+        recorded.is_empty() && handlers.is_empty(),
+        "Opening talents through N produced Lua errors:\n{recorded:#?}\n{}\n{}",
+        handlers.join("\n"),
+        player_spells_panel_debug_snapshot(env),
+    );
+}
+
 #[test]
 fn keybind_n_loads_blizzard_player_spells_and_shows_talents() {
     test_timeout! {
@@ -302,63 +328,10 @@ fn keybind_n_loads_blizzard_player_spells_and_shows_talents() {
         common::install_error_collector(&env, "__talents_keybind_errors");
         clear_recorded_lua_errors(&env);
 
-        let result: String = env.eval(r#"
-            local loadedBefore = C_AddOns.IsAddOnLoaded("Blizzard_PlayerSpells")
-            if loadedBefore then
-                return "addon_preloaded"
-            end
-
-            if not PlayerSpellsUtil or type(PlayerSpellsUtil.ToggleClassTalentFrame) ~= "function" then
-                return "missing_toggle_class_talent_frame"
-            end
-
-            if GetBindingAction("N") ~= "" then
-                return "unexpected_binding_store_seed"
-            end
-
-            return "ok"
-        "#).unwrap();
-        assert_eq!(
-            result,
-            "ok",
-            "Test harness should start with Blizzard_PlayerSpells unloaded and the keybinding store unseeded: {result}"
-        );
-
+        env.exec(TALENTS_KEYBIND_BEFORE).unwrap();
         env.send_key_press("N", None).expect("N keybind failed");
-
-        let recorded_errors = recorded_lua_errors(&env);
-        let handler_errors = common::drain_string_table(&env, "__talents_keybind_errors");
-        assert!(
-            recorded_errors.is_empty(),
-            "Opening talents through N produced {} recorded Lua error(s):\n{:#?}\nhandler_errors:\n{}\n{}",
-            recorded_errors.len(),
-            recorded_errors,
-            handler_errors.join("\n"),
-            player_spells_panel_debug_snapshot(&env),
-        );
-
-        assert!(handler_errors.is_empty(), "Opening talents through N produced {} Lua error(s):\n{}", handler_errors.len(), handler_errors.join("\n"));
-
-        let result: String = env.eval(r#"
-            if not C_AddOns.IsAddOnLoaded("Blizzard_PlayerSpells") then
-                return "addon_not_loaded"
-            end
-            if not PlayerSpellsFrame or not PlayerSpellsFrame:IsShown() then
-                return "player_spells_not_shown"
-            end
-            if not PlayerSpellsFrame.TalentsFrame or not PlayerSpellsFrame.TalentsFrame:IsShown() then
-                return "talents_tab_not_shown"
-            end
-            if not (PlayerSpellsUtil and PlayerSpellsUtil.FrameTabs and PlayerSpellsFrame:IsFrameTabActive(PlayerSpellsUtil.FrameTabs.ClassTalents)) then
-                return "talents_tab_not_active"
-            end
-            return "ok"
-        "#).unwrap();
-        assert_eq!(
-            result,
-            "ok",
-            "Pressing N should demand-load Blizzard_PlayerSpells and show the talents tab: {result}"
-        );
+        assert_no_talents_keybind_errors(&env);
+        env.exec(TALENTS_KEYBIND_AFTER).unwrap();
     }
 }
 }

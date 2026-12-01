@@ -759,16 +759,22 @@ fn ptr_store_disabled_without_override_leaves_game_menu_and_stores_unchanged() {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const ACTIVE_GAMEPAD_GAME_MENU_CASE: &str = r#"
+    SetCVar('GamePadCursorAutoEnable', '1')
     A_Admin.SetUsingGamepad(true)
-    local active = IsUsingGamepad()
+    assert(IsUsingGamepad() and CanAutoSetGamePadCursorControl(true), 'active gamepad can enable cursor')
+    local enabledDuringOpen = false
+    hooksecurefunc('SetGamePadCursorControl', function(enabled)
+        if enabled and IsGamePadCursorControlEnabled() then enabledDuringOpen = true end
+    end)
     GameMenuFrame_Show()
-    local opened = A_Admin.GetGamePadCursorControlEnabled()
+    assert(GameMenuFrame:IsShown(), 'menu must open')
+    assert(enabledDuringOpen, 'opening with a gamepad must enable the cursor before navigation takes over')
     A_Admin.SetUsingGamepad(true)
-    local usingAtClose = IsUsingGamepad()
-    local canDisable = CanAutoSetGamePadCursorControl(false)
-    GameMenuFrame:CloseMenu()
-    return active, usingAtClose, canDisable, not GameMenuFrame:IsShown(), opened,
-        A_Admin.GetGamePadCursorControlEnabled()
+    assert(IsUsingGamepad() and CanAutoSetGamePadCursorControl(false), 'active gamepad can disable cursor')
+    SetGamePadCursorControl(true)
+    assert(IsGamePadCursorControlEnabled(), 'start close with an active cursor')
+    HideUIPanel(GameMenuFrame)
+    assert(not GameMenuFrame:IsShown() and not IsGamePadCursorControlEnabled(), 'closing must clear the cursor')
 "#;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -784,9 +790,7 @@ fn gamepad_cursor_control_tracks_game_menu_lifecycle() {
     test_timeout! {
         let active_env = setup_game_menu_env();
         active_env.exec("SetCVar('GamePadOverlapMouseMs', '60000')").unwrap();
-        let active: (bool, bool, bool, bool, bool, bool) =
-            active_env.eval(ACTIVE_GAMEPAD_GAME_MENU_CASE).unwrap();
-        assert_eq!(active, (true, true, true, true, true, false));
+        active_env.exec(ACTIVE_GAMEPAD_GAME_MENU_CASE).unwrap();
         let inactive_env = setup_game_menu_env();
         let inactive: (bool, bool) = inactive_env.eval(INACTIVE_GAMEPAD_GAME_MENU_CASE).unwrap();
         assert_eq!(inactive, (false, true));

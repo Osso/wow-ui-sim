@@ -89,6 +89,7 @@ fn calendar_create_event_dropdown_renders_supplied_types() {
 fn calendar_event_type_names_follow_supplied_catalog() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(r#"
+        A_Admin.SetCalendarEventTypes('[]')
         assert(#C_Calendar.EventGetTypes() == 0)
         A_Admin.SetCalendarEventTypes('[{"displayString":"Meeting","eventType":3},{"displayString":"Raid","eventType":1}]')
         local types = C_Calendar.EventGetTypes()

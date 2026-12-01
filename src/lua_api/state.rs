@@ -1469,7 +1469,7 @@ pub use super::frame_substates::{
 mod cursor_tooltips;
 mod defaults;
 #[cfg(feature = "client-wowforever")]
-mod forever_stances;
+pub(crate) mod forever_stances;
 mod shipped_scenario;
 mod sim_state;
 mod support_types;
