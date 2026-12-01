@@ -1,0 +1,9 @@
+{
+  "build": "12.1.5.70783",
+  "source_url": "https://wago.tools/db2/LFGDungeons/csv?build=12.1.5.70783",
+  "source_sha256": "f91108387eafa2e89e3d2850d9cd852799f54c719b06f27b866907d9ac573259",
+  "projected_file": "LFGDungeons-queue-flags.tsv",
+  "projected_sha256": "618fbe1e5979ed07466271255855ff0ded6549a35fcd5a8956ed6b3d1dcc7a50",
+  "rows": 1906,
+  "projection": "ID and signed Flags_0, sorted by numeric ID; UTF-8, tab separated, one row per line, no header."
+}

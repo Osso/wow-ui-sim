@@ -4,7 +4,7 @@ use crate::common::blizzard_addon_harness::{blizzard_ui_dir, with_blizzard_addon
 use wow_ui_sim::loader::{find_toc_file, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-fn load_hybrid_minimap_addon(env: &WowLuaEnv) {
+pub(crate) fn load_hybrid_minimap_addon(env: &WowLuaEnv) {
     let ui_dir = blizzard_ui_dir();
     // SharedMapPoiTemplates.lua owns ClearCachedActivitiesForPlayer, which
     // MapCanvasMixin:OnMapChanged calls since e75454cb6a retired the wrapper copy.

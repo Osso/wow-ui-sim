@@ -129,3 +129,17 @@ pub(super) fn player_position_on_map(sim: &SimState, target_map: i32) -> Option<
         .filter(|row| row.ui_map == target_map)
         .find_map(|row| row.project(position))
 }
+
+pub(super) fn assignment_sizes(ui_map: i32) -> impl Iterator<Item = Point> {
+    assignments()
+        .iter()
+        .filter(move |row| row.ui_map == ui_map)
+        .map(|row| {
+            let ui_span = (row.ui_max.0 - row.ui_min.0, row.ui_max.1 - row.ui_min.1);
+            let world_span = (
+                row.region_max.0 - row.region_min.0,
+                row.region_max.1 - row.region_min.1,
+            );
+            super::world_size::calculate_size(ui_span, world_span)
+        })
+}

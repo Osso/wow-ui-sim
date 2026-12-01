@@ -16,6 +16,14 @@ pub(crate) fn register_c_paper_doll_info_surface(state: &mut LuaState) -> LuaRes
     let ns = ensure_namespace(state, "C_PaperDollInfo")?;
     register_stats(state, ns)?;
     register_inventory_queries(state, ns)?;
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        // Retail PaperDollInfoDocumentation.lua:258; Forever:267.
+        table_set_rust_fn_static(state, ns, "OffhandHasShield", offhand_has_shield)?;
+    }
     register_cursor_queries(state, ns)
 }
 
@@ -212,9 +220,29 @@ fn get_armor_effectiveness_against_target(state: &mut LuaState) -> LuaResult<u32
     Ok(1)
 }
 
+const OFFHAND_SLOT: i32 = 17;
+
+fn offhand_has_shield(state: &mut LuaState) -> LuaResult<u32> {
+    // ItemClass.Armor, ItemArmorSubclass.Shield; native classification: R88h139.
+    const ARMOR_CLASS: u8 = 4;
+    const SHIELD_SUBCLASS: u8 = 6;
+    let sim = borrow_state(state)?;
+    let offhand = sim
+        .player
+        .equipped_items
+        .get(&OFFHAND_SLOT)
+        .and_then(|item| crate::items::get_item(item.item_id));
+    let has_shield = sim.player.present
+        && offhand.is_some_and(|item| {
+            item.item_class == Some(ARMOR_CLASS) && item.item_subclass == Some(SHIELD_SUBCLASS)
+        });
+    drop(sim);
+    state.push(Val::Bool(has_shield));
+    Ok(1)
+}
+
 #[cfg(not(feature = "client-wrath"))]
 fn offhand_has_weapon(state: &mut LuaState) -> LuaResult<u32> {
-    const OFFHAND_SLOT: i32 = 17;
     const WEAPON_INVENTORY_TYPES: [u8; 4] = [13, 17, 21, 22];
     let item_id = borrow_state(state)?
         .player

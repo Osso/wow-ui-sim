@@ -438,7 +438,7 @@ const ACTIVITY_READINGS_REFLECTS_REPLACED_OBSERVATION: &str = r##"
         assert(C_PvP.GetActiveMatchBracket() == 0)
         assert(C_PvP.GetActiveMatchDuration() == 0)
         assert(C_Reputation.GetGuildRepExpirationTime() == nil)
-        assert(C_Minimap.GetDrawGroundTextures() == false)
+        assert(C_Minimap.GetDrawGroundTextures() == %DRAW_DEFAULT%)
         assert(C_StableInfo.IsAtStableMaster() == false)
         A_Admin.SetActivityReadings('{"arenaCurrencyLimit":101,"barberPreviewCost":102,"challengeStartTime":103,"pvpMatchBracket":104,"pvpMatchDuration":105,"guildReputationExpiration":106,"drawMinimapGroundTextures":true,"atStableMaster":true}')
         assert(C_Container.GetMaxArenaCurrency() == 101)
@@ -462,7 +462,11 @@ const ACTIVITY_READINGS_REFLECTS_REPLACED_OBSERVATION: &str = r##"
 
 #[test]
 fn activity_readings_reflects_replaced_observation() {
-    run_scenario(ACTIVITY_READINGS_REFLECTS_REPLACED_OBSERVATION);
+    let modern = super::minimap_presentation::supports_minimap_display_controls();
+    run_scenario(
+        &ACTIVITY_READINGS_REFLECTS_REPLACED_OBSERVATION
+            .replace("%DRAW_DEFAULT%", if modern { "true" } else { "false" }),
+    );
 }
 
 const ADVANCEMENT_READINGS_REFLECTS_REPLACED_OBSERVATION: &str = r##"

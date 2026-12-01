@@ -1,4 +1,4 @@
-//! Mists LFR availability supplied by the simulator environment, not native policy.
+//! Raid Finder service availability supplied by the simulator environment.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::borrow_state;
@@ -6,13 +6,28 @@ use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
-/// Best guess for the stock Mists scenario, not a native observation.
+/// INFERRED stock service availability, not a native observation.
 pub(crate) fn stock_lfr_availability() -> Option<bool> {
-    (ACTIVE == ClientProfile::Mists).then_some(true)
+    match ACTIVE {
+        ClientProfile::Retail | ClientProfile::Mists => Some(true),
+        ClientProfile::WowForever => Some(false),
+        _ => None,
+    }
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(super) fn supply(state: &mut LuaState) -> LuaResult<u32> {
+    let Val::Bool(enabled) = crate::lua_bridge::stack_val(state, 1) else {
+        return Err(rilua::runtime_error(
+            "SetLfrAvailability: expected a Boolean",
+        ));
+    };
+    crate::lua_api::methods::borrow_state_mut(state)?.lfr_availability = Some(enabled);
+    Ok(0)
 }
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    // Mists 5.5.4 LFGInfoDocumentation.lua:179 declares one non-nil boolean.
+    // LFGInfoDocumentation.lua:261 (Retail/Forever), :179 (Mists).
     table_set_rust_fn_static(state, namespace, "IsLFREnabled", is_lfr_enabled)
 }
 

@@ -73,6 +73,8 @@ pub(crate) use forever_position::first_assigned_world_map_id;
 mod levels;
 mod quest_log_selection;
 mod user_waypoint;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+mod world_size;
 
 type LuaTableRef = GcRef<Table>;
 type RustLuaFn = rilua::vm::closure::RustFn;
@@ -131,6 +133,9 @@ const C_MAP_METHODS: &[(&str, RustLuaFn)] = &[
     ("GetMapInfo", c_map_get_map_info),
     ("GetMapInfoAtPosition", c_map_get_map_info_at_position),
     ("GetMapRectOnMap", c_map_get_map_rect_on_map),
+    // Retail and Forever MapDocumentation.lua:420–434.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    ("GetMapWorldSize", world_size::query),
     ("GetMapChildrenInfo", c_map_get_map_children_info),
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     ("GetMapGroupID", c_map_get_map_group_id),

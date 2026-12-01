@@ -1,7 +1,9 @@
 use super::project;
 use super::{borrow_state_mut, read_input, register_methods};
+use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
+use rilua::{LuaResult, Val, runtime_error};
 
 #[derive(Debug, Default, serde::Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
@@ -34,7 +36,36 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
             // MinimapDocumentation.lua:52
             ("GetNumQuestPOIWorldEffects", quest_poi_world_effect_count),
         ],
-    )
+    )?;
+    if supports_minimap_display_controls() {
+        // Retail and Forever MinimapDocumentation.lua:212–221.
+        register_methods(
+            state,
+            "C_Minimap",
+            &[("SetIgnoreRotateMinimap", set_ignore_rotation)],
+        )?;
+    }
+    Ok(())
+}
+
+pub(super) fn supports_minimap_display_controls() -> bool {
+    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+}
+
+pub(super) fn read_display_flag(state: &LuaState) -> LuaResult<bool> {
+    match stack_val(state, 1) {
+        Val::Bool(flag) => Ok(flag),
+        _ => Err(runtime_error("Minimap display control requires a Boolean")),
+    }
+}
+
+fn set_ignore_rotation(state: &mut LuaState) -> LuaResult<u32> {
+    let ignore = read_display_flag(state)?;
+    borrow_state_mut(state)?
+        .scenario_observations
+        .minimap_presentation
+        .rotation_ignored = ignore;
+    Ok(0)
 }
 
 fn rotation_ignored(state: &mut LuaState) -> LuaResult<u32> {

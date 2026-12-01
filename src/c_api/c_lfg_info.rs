@@ -31,6 +31,9 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 use std::collections::HashSet;
 
+#[cfg(feature = "client-retail")]
+mod cross_faction_queue;
+
 // Enum values: Forever 70707 LFGConstantsDocumentation.lua:126–135.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[repr(u8)]
@@ -103,11 +106,24 @@ pub(crate) fn register_c_lfg_info_surface(state: &mut LuaState) -> LuaResult<()>
             confirm_expand_search,
         )?;
     }
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists {
-        super::lfr_availability::register(state, table_ref)?;
-        super::scenario_finder_availability::register(state, table_ref)?;
-    }
+    register_service_availability(state, table_ref)?;
     register_active_dungeon_name(state, table_ref)
+}
+
+fn register_service_availability(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::WowForever | ClientProfile::Mists
+    ) {
+        super::lfr_availability::register(state, table)?;
+    }
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Mists) {
+        super::scenario_finder_availability::register(state, table)?;
+    }
+    #[cfg(feature = "client-retail")]
+    cross_faction_queue::register(state, table)?;
+    Ok(())
 }
 
 fn confirm_expand_search(state: &mut LuaState) -> LuaResult<u32> {
@@ -324,9 +340,16 @@ fn hide_name_from_ui(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
-    builder
+    let builder = builder
         .set_function("SetLfgQueueData", set_lfg_queue_data)?
-        .set_function("ShowLfgExpandSearchPrompt", show_expand_search_prompt)
+        .set_function("ShowLfgExpandSearchPrompt", show_expand_search_prompt)?
+        .set_function("SetLfrAvailability", super::lfr_availability::supply)?;
+    #[cfg(feature = "client-retail")]
+    let builder = builder.set_function(
+        "SetScenarioFinderAvailability",
+        super::scenario_finder_availability::supply,
+    )?;
+    Ok(builder)
 }
 
 /// `A_Admin.ShowLfgExpandSearchPrompt(key, data)`: stores the server prompt
@@ -377,12 +400,32 @@ fn read_lfg_queue_entries(
                 _ => return Err(rilua::runtime_error("LFG entry hideName must be boolean")),
             };
             Ok(crate::lua_api::state_types::collections::LfgQueueEntry {
+                #[cfg(feature = "client-retail")]
+                premade_launch_count: read_launch_count(table_get(
+                    state,
+                    row.clone(),
+                    "premadeLaunchCount",
+                ))?,
                 category_id: read_lfg_integer(table_get(state, row, "categoryID"), "categoryID")?,
                 entry_id,
                 hide_name,
             })
         })
         .collect()
+}
+
+#[cfg(feature = "client-retail")]
+fn read_launch_count(value: Val) -> LuaResult<Option<usize>> {
+    if matches!(value, Val::Nil) {
+        return Ok(None);
+    }
+    let value = read_lfg_integer(value, "premadeLaunchCount")?;
+    if value <= 0 {
+        return Err(rilua::runtime_error(
+            "LFG premadeLaunchCount must be positive",
+        ));
+    }
+    Ok(Some(value as usize))
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

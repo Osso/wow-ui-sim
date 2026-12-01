@@ -1,5 +1,9 @@
 # Equipment
 
+## Supplied block chance
+
+On Retail and Forever, `A_Admin.SetPlayerBlockChance(percent)` sets the current modeled block chance. The value must be finite and nonnegative. Apply it after equipping or removing an item, which recomputes the character stats. This observation does not classify the item as a shield; see [Offhand shield query](../specs/offhand-shield-query.md).
+
 ## Equipped item durability
 
 `A_Admin.SetEquippedItemDurability(slot, current, maximum)` supplies durability for an equipped item. `slot` must be an equipment slot from 1 through 28 that has an equipped item. `current` and `maximum` are unsigned integers; `maximum` must be greater than zero, and `current` must not exceed `maximum`. Invalid values raise an error. Replacing or removing the equipped item clears its supplied durability.
