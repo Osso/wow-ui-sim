@@ -281,17 +281,30 @@ fn send_sell_search_query_succeeds_when_seller_bucket_seeded() {
 #[test]
 fn search_for_favorites_fires_browse_results_updated() {
     let env = env();
-    let script = format!(
-        r#"
-        {listener}
-        C_AuctionHouse.SearchForFavorites({{}})
-        return count
-        "#,
-        listener = count_listener_for("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED"),
-    );
-    let fire_count: i32 = env.eval(&script).unwrap();
-    assert_eq!(fire_count, 1);
+    env.exec(FAVORITES_BROWSE_LISTENER).unwrap();
+    for expected in [1, 2] {
+        env.exec("C_AuctionHouse.SearchForFavorites({})").unwrap();
+        let before_timers = if cfg!(feature = "client-wowforever") {
+            expected - 1
+        } else {
+            expected
+        };
+        let event_count = || env.eval::<i32>("return UIParent.favoritesBrowseUpdates").unwrap();
+        assert_eq!(event_count(), before_timers, "before dispatching queued replies");
+        env.process_timers().unwrap();
+        assert_eq!(event_count(), expected, "one results update per search");
+    }
 }
+
+const FAVORITES_BROWSE_LISTENER: &str = r#"
+    UIParent.favoritesBrowseUpdates = 0
+    UIParent:RegisterEvent('AUCTION_HOUSE_BROWSE_RESULTS_UPDATED')
+    UIParent:HookScript('OnEvent', function(self, event)
+        if event == 'AUCTION_HOUSE_BROWSE_RESULTS_UPDATED' then
+            self.favoritesBrowseUpdates = self.favoritesBrowseUpdates + 1
+        end
+    end)
+"#;
 
 #[test]
 fn search_for_favorites_dispatches_throttle_event_when_gate_closed() {
