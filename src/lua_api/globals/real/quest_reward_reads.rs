@@ -136,7 +136,14 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     // Forever: selected Mainline/QuestInfo.lua:526 passes the reward ordinal.
     LuaApiMut::register_function(lua, "GetQuestItemLink", get_quest_item_link)?;
     #[cfg(feature = "client-wowforever")]
-    register_quest_offer_flags(lua)?;
+    {
+        register_quest_offer_flags(lua)?;
+        LuaApiMut::register_function(
+            lua,
+            "GetQuestPortraitGiver",
+            crate::c_api::c_quest_log::portrait::get_offer_portrait,
+        )?;
+    }
     #[cfg(feature = "client-retail")]
     register_quest_log_reward_reads(lua)?;
     Ok(())
