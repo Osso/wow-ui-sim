@@ -1,6 +1,9 @@
 ## [2026-12-01] investigation | Retail visible UI audit 7
 
 [Retail audit-7 producers](investigations/retail-visible-ui-audit7.md) separates base fixes from the Retail residuals and links the quote, rune, totem, stance, aura and crafting contracts.
+## [2026-12-01] investigation | Quest map observations
+
+[Quest map consumers](investigations/consumer-selection-and-red-proof.md#retail-and-forever-quest-map-observations) records selection of the original overlay, race, and offer providers and which RED selectors are coupled.
 
 ## [2026-12-01] investigation | Camelot visible UI audit 6
 

@@ -484,38 +484,28 @@ fn suggested_group_size_apis_return_number_not_nil() {
 #[test]
 fn quest_reward_globals_are_present_and_numeric_safe() {
     let env = env();
-    let (quest_log_ok, offer_ok): (bool, bool) = env
-        .eval(
-            r#"
-            local function quest_log_probe()
-                local numQuestRewards = GetNumQuestLogRewards()
-                local numQuestChoices = GetNumQuestLogChoices(80000, true)
-                local money = GetQuestLogRewardMoney()
-                local xp = GetQuestLogRewardXP()
-                local artifactXP = GetQuestLogRewardArtifactXP()
-                local honor = GetQuestLogRewardHonor()
-                local _ = (artifactXP > 0) or (numQuestChoices > 0) or (money > 0) or (xp > 0) or (honor > 0) or (numQuestRewards > 0)
-                return true
-            end
-
-            local function offer_probe()
-                local numQuestRewards = GetNumQuestRewards()
-                local numQuestChoices = GetNumQuestChoices()
-                local money = GetRewardMoney()
-                local xp = GetRewardXP()
-                local artifactXP = GetRewardArtifactXP()
-                local honor = GetRewardHonor()
-                local _ = (artifactXP > 0) or (numQuestChoices > 0) or (money > 0) or (xp > 0) or (honor > 0) or (numQuestRewards > 0)
-                return true
-            end
-
-            return pcall(quest_log_probe), pcall(offer_probe)
-            "#,
-        )
-        .unwrap();
-    assert!(quest_log_ok);
+    let (total_xp, base_xp, offer_ok): (i32, Option<i32>, bool) = env
+        .eval(QUEST_REWARD_GLOBALS_PROBE).unwrap();
+    assert_eq!(total_xp, 0);
+    // Mainline QuestUtils.lua:771–772 compares the second XP value numerically.
+    if cfg!(any(feature = "client-retail", feature = "client-wowforever")) {
+        assert_eq!(base_xp, Some(0));
+    }
     assert!(offer_ok);
 }
+
+const QUEST_REWARD_GLOBALS_PROBE: &str = r#"
+    assert(type(GetNumQuestLogRewards()) == 'number')
+    assert(type(GetNumQuestLogChoices(80000, true)) == 'number')
+    assert(type(GetQuestLogRewardMoney()) == 'number')
+    local totalXP, baseXP = GetQuestLogRewardXP()
+    assert(type(GetQuestLogRewardArtifactXP()) == 'number')
+    assert(type(GetQuestLogRewardHonor()) == 'number')
+    local offerOk = type(GetNumQuestRewards()) == 'number' and type(GetNumQuestChoices()) == 'number'
+        and type(GetRewardMoney()) == 'number' and type(GetRewardXP()) == 'number'
+        and type(GetRewardArtifactXP()) == 'number' and type(GetRewardHonor()) == 'number'
+    return totalXP, baseXP, offerOk
+"#;
 
 #[test]
 fn criteria_spell_globals_return_selected_quest_spell_data() {

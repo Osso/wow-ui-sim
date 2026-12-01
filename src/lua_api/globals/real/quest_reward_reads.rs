@@ -6,25 +6,20 @@
 use crate::c_api::c_tooltip_info_item_sources::{active_dialog_quest_id, quest_item_id};
 #[cfg(feature = "client-retail")]
 use crate::lua_api::globals::quest_surface::push_quest_reward_item;
-#[cfg(feature = "client-retail")]
-use crate::lua_api::methods::borrow_state;
-use crate::lua_api::methods::create_string;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 #[cfg(feature = "client-retail")]
 use crate::lua_api::state::QuestRewardItem;
-use crate::lua_bridge::FromStack;
-#[cfg(feature = "client-retail")]
+use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::Val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult};
 
-#[cfg(feature = "client-retail")]
 fn selected_quest(state: &LuaState) -> LuaResult<Option<i32>> {
     Ok(borrow_state(state)?
         .selected_quest_log_id
         .and_then(|id| i32::try_from(id).ok()))
 }
 
-#[cfg(feature = "client-retail")]
 fn query_quest(state: &LuaState, arg: i32) -> LuaResult<Option<i32>> {
     Ok(Option::<i32>::from_stack(state, arg)?.or(selected_quest(state)?))
 }
@@ -100,6 +95,7 @@ fn get_quest_log_item_link(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
+    LuaApiMut::register_function(lua, "GetQuestLogRewardXP", get_quest_log_reward_xp)?;
     // Forever: selected Mainline/QuestInfo.lua:526 passes the reward ordinal.
     LuaApiMut::register_function(lua, "GetQuestItemLink", get_quest_item_link)?;
     #[cfg(feature = "client-wowforever")]
@@ -111,6 +107,36 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     #[cfg(feature = "client-retail")]
     register_quest_log_reward_reads(lua)?;
     Ok(())
+}
+
+// Both pinned QuestUtils.lua consumers read total and base XP. INFERRED:
+// nil uses the sibling reward query's selection, and a miss gives (0, 0).
+fn get_quest_log_reward_xp(state: &mut LuaState) -> LuaResult<u32> {
+    let quest = query_quest(state, 1)?;
+    let (total, base) = {
+        let sim = borrow_state(state)?;
+        quest
+            .and_then(|id| sim.quest_log_entries.reward_xp.get(&id).copied())
+            .unwrap_or_default()
+    };
+    state.push(Val::Num(f64::from(total)));
+    state.push(Val::Num(f64::from(base)));
+    Ok(2)
+}
+
+pub(crate) fn register_xp_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    builder.set_function("SetQuestRewardXP", supply_quest_reward_xp)
+}
+
+fn supply_quest_reward_xp(state: &mut LuaState) -> LuaResult<u32> {
+    let quest = i32::from_stack(state, 1)?;
+    let total = u32::from_stack(state, 2)?;
+    let base = u32::from_stack(state, 3)?;
+    borrow_state_mut(state)?
+        .quest_log_entries
+        .reward_xp
+        .insert(quest, (total, base));
+    Ok(0)
 }
 
 #[cfg(feature = "client-retail")]

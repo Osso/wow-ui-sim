@@ -14,6 +14,12 @@ Lessons learned on 2026-10-23: cached Blizzard source is not proof of a runtime-
 
 The upgrade/store audit found the same trap: cached Mainline upgrade calls were not selected on Mists/Era/Anniversary, and cached shared secure-store source was absent from the selected Retail/PTR/Forever TOC.
 
+## Retail and Forever quest map observations
+
+**VERIFIED (Retail 70783; Forever 70707):** The selected World Map TOCs include the event-overlay XML and depend on `Blizzard_SharedMapDataProviders`. The provider TOCs include the quest-offer and dragonriding race files. The world map registers all three providers. The death-release pin is inside a block comment in `DeathMapDataProvider.lua`; TOC selection does not make its call reachable.
+
+**VERIFIED (Retail RED):** The original chapter, task tooltip, and world-quest highlight consumers call absent APIs. The map offer and filter selectors are coupled: the missing quest-line request or lookup can prevent the filter from seeing any row. The [quest map provider contract](../../specs/quest-map-provider-inputs.md) separates the supported inputs from INFERRED native policies (R88h139 and R88h143).
+
 ## Retail visibility, color and error audio
 
 - **VERIFIED (70783):** `Blizzard_UIFrameManager.toc:1–4` loads its Lua and XML in the game. `Blizzard_Tutorials.toc:4–5,18–19` selects the manager dependency and the original interrupt tutorial. The manager reads `GetFrameVisibilityState` at registration and during `FRAME_MANAGER_UPDATE_ALL` (`Blizzard_UIFrameManager.lua:11–19,29–54`). Its query now reads a [supplied decision](../../specs/managed-frame-visibility.md), not widget state. **INFERRED (R88h138, older native evidence):** unsupplied types are hidden.

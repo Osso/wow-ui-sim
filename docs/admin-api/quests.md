@@ -22,6 +22,10 @@ Retail, PTR and Forever: `A_Admin.SetMinimapQuestBlobInside(questID, inside)` su
 
 `A_Admin.SetQuestLogEntry(questID, title, isComplete)` adds a clean ordinary quest row or updates the title and completion flag of an existing row. It does not add a watch or fire an event. Use `C_QuestLog.AddQuestWatch` and the relevant client event to drive the original tracker.
 
+Retail and Forever: `A_Admin.SetQuestRewardFavor(questID, amount, cycleCappedAmount)` supplies separate finite, nonnegative amounts for the [quest favor query](../specs/quest-reward-favor.md). It does not grant a reward or calculate the cap. `A_Admin.SetQuestRewardXP(questID, totalXP, baseXP)` supplies the two values read by the original reward tooltip; it does not grant experience.
+
+Retail and Forever: `A_Admin.SetQuestMapSnapshot(json)` replaces the supplied map snapshot and clears its quest-line request cache. Omitted collections are empty. `offers` holds map/start position, quest and line IDs, and presentation flags; `lines` is keyed by line ID and holds `questIDs`, optional `name`, and optional `complete`. `races` maps each map ID to ordered records with `id`, `name`, `x`, `y`, and `atlas`. `threatMaps` is an ordered array of map IDs, `invasions` maps map IDs to active invasion IDs, and `bountyCriteria` maps each bounty ID to its matching quest IDs. See [quest map provider inputs](../specs/quest-map-provider-inputs.md).
+
 ## SetQuestLogRewardItems
 
 Retail and Forever only: `A_Admin.SetQuestLogRewardItems(questID, items)` replaces the reward-item rows on an existing rich quest-log entry. Each row requires `name`, `texture`, positive `count`, `quality` from 0 through 7, and boolean `isUsable`; optional `itemID` must be positive when present. Invalid rows or an unknown quest ID raise an error before any row changes. The setter only changes the supplied quest-log model. It does not grant inventory items or fire events. This simulator-only input supports tooltip behavior tests.

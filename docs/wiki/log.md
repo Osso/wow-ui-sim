@@ -1,6 +1,9 @@
 ## [2026-12-01] investigation | Retail visible UI audit 7
 
 Recorded [the base replay and original-consumer producer boundaries](investigations/retail-visible-ui-audit7.md), with native evidence limits from R88h142.
+## [2026-12-01] investigation | Quest map observations
+
+Added [Retail and Forever quest map consumer selection](investigations/consumer-selection-and-red-proof.md#retail-and-forever-quest-map-observations), compared the RED failure boundaries, and linked the supplied-input contract.
 
 ## [2026-12-01] investigation | Camelot visible UI audit 6
 

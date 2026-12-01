@@ -30,7 +30,6 @@ C_ActionBar.IsInterruptAction # not-yet
 C_AddOnProfiler.AddMeasuredCallEvent # not-yet
 C_AddOnProfiler.MeasureCall # not-yet
 C_AddOns.ResetDisabledAddOns # not-yet
-C_AreaPoiInfo.GetDragonridingRacesForMap # not-yet
 C_ArtifactUI.CanApplyArtifactRelic # not-yet
 C_ArtifactUI.CanApplyRelicItemIDToEquippedArtifactSlot # not-yet
 C_ArtifactUI.ClearForgeCamera # intentionally-unsupported: 3D camera/model
@@ -697,7 +696,6 @@ C_HousingNeighborhood.IsPlotOwnedByPlayer # not-yet: temporary Lua workaround
 C_HousingNeighborhood.OnCornerstoneClosed # not-yet: temporary Lua workaround
 C_InstanceLeaver.IsPlayerLeaver # not-yet
 C_InterfaceFileManifest.GetInterfaceArtFiles # not-yet
-C_InvasionInfo.GetInvasionForUiMapID # not-yet
 C_InvasionInfo.GetInvasionInfo # not-yet
 C_InvasionInfo.GetInvasionTimeLeft # not-yet
 C_IslandsQueue.QueueForIsland # not-yet
@@ -804,7 +802,6 @@ C_Map.GetMapHighlightPulseInfo # not-yet
 C_MerchantFrame.SellAllJunkItems # not-yet
 C_Minimap.ClearMinimapInsetInfo # not-yet
 C_Minimap.GetUiMapID # not-yet
-C_Minimap.IsTrackingAccountCompletedQuests # not-yet
 C_Minimap.IsTrackingHiddenQuests # not-yet
 C_Minimap.SetMinimapInsetInfo # not-yet
 C_ModifiedInstance.GetModifiedInstanceInfoFromMapID # not-yet
@@ -932,16 +929,9 @@ C_PvP.StartSpectatorSoloRBGWarGame # not-yet
 C_PvP.ToggleWarMode # not-yet
 C_QuestInfoSystem.GetQuestShouldToastCompletion # not-yet
 C_QuestItemUse.CanUseQuestItemOnObject # not-yet
-C_QuestLine.GetQuestLineInfo # not-yet
-C_QuestLine.GetQuestLineQuests # not-yet
-C_QuestLine.IsComplete # not-yet
-C_QuestLine.QuestLineIgnoresAccountCompletedFiltering # not-yet
-C_QuestLine.RequestQuestLinesForMap # not-yet
 C_QuestLog.AddWorldQuestWatch # not-yet
-C_QuestLog.GetActiveThreatMaps # not-yet
 C_QuestLog.GetDistanceSqToQuest # not-yet
 C_QuestLog.GetQuestRewardCurrencyInfo # not-yet
-C_QuestLog.IsQuestCriteriaForBounty # not-yet
 C_QuestLog.RemoveWorldQuestWatch # not-yet
 C_QuestOffer.GetQuestRewardCurrencyInfo # not-yet
 C_QuestSession.RequestSessionStart # not-yet
@@ -1115,7 +1105,6 @@ C_StoreSecure.ValidateBnetTransfer # not-yet
 C_SystemVisibilityManager.IsSystemVisible # not-yet
 C_TTSSettings.GetSetting # not-yet: temporary Lua workaround
 C_TTSSettings.ShouldOverrideMessage # not-yet
-C_TaskQuest.GetQuestProgressBarInfo # not-yet
 C_TaskQuest.GetQuestZoneID # not-yet
 C_TaskQuest.GetThreatQuests # not-yet
 C_TaskQuest.RequestPreloadRewardData # not-yet

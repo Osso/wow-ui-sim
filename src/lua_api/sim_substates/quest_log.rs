@@ -111,6 +111,12 @@ pub struct QuestBounty {
 /// Backing state for `C_QuestLog.*` probes.
 #[derive(Debug, Clone, Default)]
 pub struct QuestLogState {
+    pub(crate) map_observations: crate::c_api::quest_map_observations::QuestMapSnapshot,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) quest_favor: crate::c_api::c_quest_info_system::QuestFavorState,
+    /// Supplied quest reward XP as (total, before bonuses).
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) reward_xp: HashMap<i32, (u32, u32)>,
     /// Supplied quest-to-campaign associations, including completed quests.
     pub campaign_ids: HashMap<i32, i32>,
     /// Supplied chapter IDs in campaign order.
