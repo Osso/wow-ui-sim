@@ -127,15 +127,21 @@ fn party_sync_confirmation_displays_lowest_member_level_and_submits_start(env: &
 prefork_full_ui_case! {
 fn pet_journal_search_replaces_visible_matching_rows(env: &WowLuaEnv) {
     env.exec(r#"
+        A_Admin.SetManualClock(100)
         ToggleCollectionsJournal(2)
         local journal = PetJournal
+        local owned = journal.PetCount.Count:GetText()
+        assert(tonumber(owned) > 0)
         for _, entry in ipairs({{'aNiCaL sQu', 39}, {'HaTcHl', 87}, {'zzz no pet zzz', false}}) do
             journal.searchBox:SetText(entry[1])
+            A_Admin.AdvanceTime(.4)
             local provider = journal.ScrollBox:GetDataProvider()
             assert(provider:GetSize() == (entry[2] and 1 or 0), 'wrong Pet Journal row count')
             if entry[2] then assert(provider:Find(1).speciesID == entry[2]) end
+            assert(journal.PetCount.Count:GetText() == owned)
         end
         journal.searchBox:SetText('')
+        A_Admin.AdvanceTime(.4)
         assert(journal.ScrollBox:GetDataProvider():GetSize() > 1)
     "#).unwrap();
 }
@@ -144,16 +150,20 @@ fn pet_journal_search_replaces_visible_matching_rows(env: &WowLuaEnv) {
 prefork_full_ui_case! {
 fn heirloom_search_rebuilds_the_original_journal_layout(env: &WowLuaEnv) {
     env.exec(r#"
+        A_Admin.SetManualClock(100)
         ToggleCollectionsJournal(4)
         local journal = HeirloomsJournal
         for _, entry in ipairs({{'hELm of vAl', 122245}, {'eAsTpLaTe of vaL', 122381}}) do
             journal.SearchBox:SetText(entry[1])
+            A_Admin.AdvanceTime(.4)
             assert(journal.numPossibleHeirlooms == 1, 'wrong heirloom layout count')
             assert(journal.itemIDsInCurrentLayout[entry[2]], 'matching heirloom omitted from layout')
         end
         journal.SearchBox:SetText('zzz no heirloom zzz')
+        A_Admin.AdvanceTime(.4)
         assert(journal.numPossibleHeirlooms == 0)
         journal.SearchBox:SetText('')
+        A_Admin.AdvanceTime(.4)
         assert(journal.numPossibleHeirlooms > 1)
     "#).unwrap();
 }
@@ -189,13 +199,14 @@ fn pet_journal_ability_hover_shows_metadata_for_two_ability_icons(env: &WowLuaEn
         local first, second = PetJournalPetCardSpell1, PetJournalPetCardSpell2
         assert(first.abilityID == 384 and second.abilityID ~= first.abilityID)
         local names = {'Metal Fist', 'Overtune'}
+        local descriptions = {'Punches the target', 'central power core'}
         for index, icon in ipairs({first, second}) do
             assert(icon:IsVisible())
             icon:GetScript('OnEnter')(icon)
             local tooltip = PetJournalPrimaryAbilityTooltip
             assert(tooltip:IsVisible(), 'no tooltip for '..icon.abilityID)
             assert(tooltip.Name:GetText() == names[index])
-            assert(tooltip.Description:GetText() ~= '')
+            assert(tooltip.Description:GetText():find(descriptions[index], 1, true))
             icon:GetScript('OnLeave')(icon)
         end
     "#).unwrap();
