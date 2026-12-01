@@ -716,7 +716,6 @@ C_PerksProgram.SetFrozenPerksVendorItem # not-yet
 C_PetInfo.PetAbandon # not-yet
 C_PetInfo.PetRename # not-yet
 C_PetJournal.ClearSearchFilter # not-yet
-C_PetJournal.DismissSummonedPet # not-yet
 C_PetJournal.GetNonBattlePetLinkByIndex # not-yet
 C_PetJournal.GetSearchFilter # not-yet
 C_PhotoSharing.BeginAuthorizationFlow # not-yet
