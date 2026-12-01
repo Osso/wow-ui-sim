@@ -225,11 +225,8 @@ pub struct CommodityPurchaseQuote {
     /// quote expires. Sum of cheapest-first unit prices times their
     /// drained quantities.
     pub total_price: i64,
-    /// Seconds remaining on the server-side quote hold. Retail uses
-    /// 15s; the sim seeds this on Start and decrements it on tick if
-    /// tests need that, but defaults to "unlimited" so tests don't
-    /// have to advance time.
-    pub quote_duration_remaining: i32,
+    /// Simulation clock deadline in seconds since startup.
+    pub expires_at: f64,
 }
 
 /// One row of the player's active bid list (Bids tab). Drives

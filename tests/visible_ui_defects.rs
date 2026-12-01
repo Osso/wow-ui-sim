@@ -832,3 +832,303 @@ fn runeforge_item_and_modifier_filters_follow_supplied_inventory_classification(
     let env = retail_visible_ui_env(true);
     env.exec(RUNEFORGE_CLASSIFICATION_ROUTES).unwrap();
 }
+
+const COMMODITY_BUY: &str = r#"
+    A_Admin.SetManualClock(100)
+    A_Admin.ClearAuctionBrowseResults()
+    A_Admin.ClearAuctionCommoditySearchResults()
+    A_Admin.ClearBags()
+    A_Admin.SetMoney(1000000)
+    A_Admin.AddAuctionBrowseResult(210934, 0, 97, 10, false)
+    A_Admin.AddAuctionCommoditySearchResult(210934, 2, 300, 301, 'HighSeller')
+    A_Admin.AddAuctionCommoditySearchResult(210934, 3, 100, 302, 'LowSeller')
+    A_Admin.AddAuctionCommoditySearchResult(210934, 5, 200, 303, 'MidSeller')
+    ShowAuctionHouseFrame()
+    local auction = AuctionHouseFrame
+    auction.SearchBar.SearchBox:SetText('Aqirite')
+    auction.SearchBar.SearchButton:Click()
+    A_Admin.AdvanceTime(0.5)
+    local scroll = auction.BrowseResultsFrame.ItemList.ScrollBox
+    local row = assert(scroll:FindFrameByPredicate(function(_, index) return index == 1 end), 'Aqirite browse row')
+    local buy = auction.CommoditiesBuyFrame.BuyDisplay
+    local initialPrice
+    hooksecurefunc(buy, 'SetPrice', function(_, unit, total)
+        if total > 0 and not initialPrice then
+            initialPrice = {unit, total}
+        end
+    end)
+    row:Click()
+    assert(buy:IsVisible() and buy:GetItemID() == 210934, 'Aqirite buy panel')
+    assert(buy:GetQuantitySelected() == 1, 'initial quantity')
+    assert(initialPrice and initialPrice[1] == 97 and initialPrice[2] == 97, 'preview uses the browse minimum')
+    A_Admin.AdvanceTime(0.5)
+    assert(buy.UnitPrice:GetAmount() == 100 and buy.TotalPrice:GetAmount() == 100, 'loaded one-unit price')
+    local lots = auction.CommoditiesBuyFrame.ItemList.ScrollBox
+    local dialog = auction.BuyDialog
+    local quote
+    dialog:HookScript('OnEvent', function(_, event, ...)
+        if event == 'COMMODITY_PRICE_UPDATED' then quote = {n = select('#', ...), ...} end
+    end)
+    for _, case in ipairs({{2, 8, 1300}, {1, 2, 600}}) do
+        local rowIndex, quantity, total = unpack(case)
+        local lot = assert(lots:FindFrameByPredicate(function(_, index) return index == rowIndex end), 'commodity lot')
+        lot:Click('LeftButton')
+        local unitPrice = math.ceil(total / quantity)
+        assert(buy:GetQuantitySelected() == quantity, 'lot click picks the cumulative quantity')
+        assert(buy.UnitPrice:GetAmount() == unitPrice and buy.TotalPrice:GetAmount() == total,
+            ('preview for %d units'):format(quantity))
+        quote = nil
+        buy.BuyButton:Click()
+        A_Admin.AdvanceTime(0.5)
+        assert(dialog.BuyNowButton:IsVisible() and dialog.BuyNowButton:IsEnabled(), 'quote enables Buy Now')
+        assert(dialog.PriceFrame:GetAmount() == total, 'quoted total')
+        assert(quote and quote.n == 2 and quote[1] == unitPrice and quote[2] == total, 'price event amounts')
+        local money = GetMoney()
+        local stock = C_AuctionHouse.GetCommoditySearchResultsQuantity(210934)
+        dialog.BuyNowButton:Click()
+        A_Admin.AdvanceTime(0.5)
+        assert(not dialog:IsShown(), 'purchase closes the original dialog')
+        assert(GetMoney() == money - total, 'purchase charges the quoted total')
+        assert(C_AuctionHouse.GetCommoditySearchResultsQuantity(210934) == stock - quantity, 'purchase removes stock')
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_commodity_dialog_confirms_two_quantities() {
+    retail_visible_ui_env(true).exec(COMMODITY_BUY).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_commodity_dialog_confirms_two_quantities() {
+    crate::common::forever_game_env()
+        .exec(COMMODITY_BUY)
+        .unwrap();
+}
+
+const RAID_SELF_AURAS: &str = r#"
+    A_Admin.SetManualClock(100)
+    A_Admin.SetPartySize(4)
+    C_PartyInfo.ConvertToRaid()
+    A_Admin.FireEvent('GROUP_ROSTER_UPDATE')
+    local member = CompactRaidGroup1Member1
+    assert(member:IsVisible() and UnitIsUnit('player', member.unit), 'original raid row is the player')
+    local function visibleDebuff(icon)
+        for _, child in ipairs({member:GetChildren()}) do
+            if child:IsVisible() and child.Icon and child.Icon:IsVisible() and child.DebuffBorder
+                and child.DebuffBorder:IsVisible() and child.Icon:GetTexture() == icon then return true end
+        end
+        return false
+    end
+    for _, case in ipairs({{589, 'Shadow Word: Pain', 136207}, {172, 'Corruption', 136118}}) do
+        local spell, name, icon = unpack(case)
+        assert(not visibleDebuff(icon), 'fixture must start without the supplied icon')
+        A_Admin.AddDebuff(spell, name, icon, 30, 1, 'Magic')
+        A_Admin.FireEvent('UNIT_AURA', member.unit, {isFullUpdate = true})
+        A_Admin.AdvanceTime(0.5)
+        assert(visibleDebuff(icon), ('raid row did not paint spell %d'):format(spell))
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_compact_raid_self_alias_paints_player_auras() {
+    retail_visible_ui_env(true).exec(RAID_SELF_AURAS).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_compact_raid_self_alias_paints_player_auras() {
+    crate::common::forever_game_env().exec(RAID_SELF_AURAS).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const RETAIL_BULK_CRAFT: &str = r#"
+    A_Admin.SetManualClock(100)
+    A_Admin.ClearBags()
+    A_Admin.AddBagItem(0, 4, 2840, 4)
+    ToggleProfessionsBook()
+    PrimaryProfession1SpellButtonBottom:Click()
+    A_Admin.AdvanceTime(0.5)
+    local page = ProfessionsFrame.CraftingPage
+    assert(page:IsVisible() and page.SchematicForm:GetRecipeInfo().recipeID == 2662, 'Copper Chain Pants')
+    for _, case in ipairs({{4, 1}, {28, 7}}) do
+        A_Admin.AddBagItem(0, 4, 2840, case[1])
+        A_Admin.FireEvent('BAG_UPDATE_DELAYED')
+        A_Admin.AdvanceTime(0.5)
+        assert(page.CreateAllButton:IsVisible() and page.CreateMultipleInputBox:IsVisible(), 'bulk controls hidden')
+        local text = page.CreateAllButton:GetText()
+        assert(text:find('[' .. case[2] .. ']', 1, true), text)
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_professions_show_bulk_controls_for_two_reagent_counts() {
+    retail_visible_ui_env(true).exec(RETAIL_BULK_CRAFT).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const RETAIL_RUNES: &str = r#"
+    A_Admin.SetManualClock(100)
+    A_Admin.UnequipItem(1)
+    assert(RuneFrame:IsVisible() and #RuneFrame.Runes == 6, 'original Death Knight rune bar')
+    assert(type(GetRuneCooldown) == 'function', 'GetRuneCooldown is missing')
+    local states = RuneButtonMixin.VisualState
+    for _, rune in ipairs(RuneFrame.Runes) do assert(rune.visualState == states.Ready) end
+    local events = {}
+    RuneFrame:HookScript('OnEvent', function(_, event, slot, added)
+        if event == 'RUNE_POWER_UPDATE' then events[#events + 1] = {slot, added} end
+    end)
+    A_Admin.SpendRune(1, 4)
+    A_Admin.SpendRune(2, 7)
+    A_Admin.SpendRune(3, 7)
+    A_Admin.SpendRune(4, 7)
+    local start, duration = GetRuneCooldown(1)
+    local waitingStart, _, waitingReady = GetRuneCooldown(4)
+    assert(math.abs(duration - 4 / (1 + GetHaste() / 100)) < 0.001, 'recharge uses supplied base and haste')
+    assert(not waitingReady and waitingStart == start + duration, 'fourth rune waits for the first lane')
+    assert(RuneFrame.Runes[1].visualState ~= states.Ready and RuneFrame.Runes[2].visualState ~= states.Ready, 'spend dims runes')
+    assert(events[1][1] == 1 and events[1][2] == false and events[4][1] == 4, 'spend event payload')
+    A_Admin.AdvanceTime(duration + 0.01)
+    assert(RuneFrame.Runes[1].visualState == states.Ready and RuneFrame.Runes[2].visualState ~= states.Ready, 'first rune recovers')
+    assert(events[5][1] == 1 and events[5][2] == true, 'ready event payload')
+    A_Admin.AdvanceTime(7)
+    assert(RuneFrame.Runes[2].visualState == states.Ready and RuneFrame.Runes[4].visualState == states.Ready,
+        'parallel and queued runes recover')
+    local haste = GetHaste()
+    A_Admin.EquipItem(1, 221125)
+    local changedHaste = GetHaste()
+    assert(changedHaste ~= haste, 'equipment must change the modeled haste')
+    A_Admin.SpendRune(1, 4)
+    local _, changedDuration = GetRuneCooldown(1)
+    assert(math.abs(changedDuration - 4 / (1 + changedHaste / 100)) < 0.000001, 'new gear changes recharge')
+    assert(math.abs(changedDuration - duration) > 0.000001)
+    assert(RuneFrame.Runes[1].visualState ~= states.Ready)
+    A_Admin.AdvanceTime(changedDuration + 0.01)
+    assert(RuneFrame.Runes[1].visualState == states.Ready)
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_rune_frame_follows_two_recharge_deadlines() {
+    let env = crate::common::blizzard_addon_harness::new_blizzard_addon_env(
+        &crate::common::blizzard_ui_dir(),
+    );
+    env.exec("A_Admin.SetPlayerClass(6)").unwrap();
+    crate::common::load_game_startup_inventory(&env);
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
+    env.exec(RETAIL_RUNES).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const RETAIL_LOOT_ROLL_CLOSE: &str = r#"
+    A_Admin.SetManualClock(100)
+    A_Admin.StartLootRoll(71, 30000, 'First', 'Interface\\Icons\\INV_Misc_Rune_01', 1, 1)
+    A_Admin.StartLootRoll(72, 40000, 'Second', 'Interface\\Icons\\INV_Misc_Rune_01', 1, 1)
+    A_Admin.AdvanceTime(1)
+    assert(GroupLootFrame1:IsVisible() and GroupLootFrame2:IsVisible(), 'both original rolls are open')
+    assert(GroupLootFrame1.Timer:GetValue() == 29000 and GroupLootFrame2.Timer:GetValue() == 39000)
+    A_Admin.EndLootRoll(72)
+    assert(GroupLootFrame1:IsVisible() and not GroupLootFrame2:IsShown(), 'explicit end closes only its roll')
+    A_Admin.AdvanceTime(29)
+    assert(not GroupLootFrame1:IsShown(), 'deadline closes its original roll frame')
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_loot_roll_dialog_closes_on_end_and_expiry() {
+    retail_visible_ui_env(true)
+        .exec(RETAIL_LOOT_ROLL_CLOSE)
+        .unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const RETAIL_STANCES: &str = r#"
+    for _, case in ipairs({{1, 386164}, {11, 768}, {2, 465}}) do
+        A_Admin.SetPlayerClass(case[1])
+        assert(StanceButton1:IsVisible(), 'first form paints on the original stance bar')
+        local button = StanceButton1
+        assert(button.spellID == case[2], 'class must paint its own form: got '..tostring(button.spellID))
+        assert(button.icon:IsVisible() and button.icon:GetTexture(), 'original stance icon paints')
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_stance_bar_selects_class_forms() {
+    retail_visible_ui_env(true).exec(RETAIL_STANCES).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const RETAIL_READY_CHECK: &str = r#"
+    A_Admin.SetManualClock(100)
+    A_Admin.SetPartySize(2)
+    A_Admin.SetPartyMember(1, 'Thrynn', 2, 20)
+    A_Admin.SetPartyLeader(0)
+    for _, elapsed in ipairs({8, 19}) do
+        C_PartyInfo.DoReadyCheck()
+        local duration = GetReadyCheckTimeLeft()
+        A_Admin.FireEvent('READY_CHECK', 'party1', duration)
+        assert(ReadyCheckListenerFrame:IsVisible() and ReadyCheckFrameYesButton:IsVisible())
+        A_Admin.AdvanceTime(elapsed)
+        assert(ReadyCheckListenerFrame:IsVisible() and GetReadyCheckTimeLeft() == duration - elapsed)
+        A_Admin.AdvanceTime(duration - elapsed)
+        assert(not ReadyCheckFrame:IsShown() and GetReadyCheckTimeLeft() == 0)
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_ready_check_prompt_closes_at_the_deadline() {
+    retail_visible_ui_env(true)
+        .exec(RETAIL_READY_CHECK)
+        .unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const RETAIL_KEYBIND_ROW: &str = r#"
+    A_Admin.SetManualClock(100)
+    local function findCategory(categories)
+        for _, category in ipairs(categories) do
+            if category:GetName() == 'Keybindings' then return category end
+            local child = category.subcategories and findCategory(category.subcategories)
+            if child then return child end
+        end
+    end
+    local function findChild(frame, matches)
+        if matches(frame) then return frame end
+        for _, child in ipairs({frame:GetChildren()}) do
+            local result = findChild(child, matches)
+            if result then return result end
+        end
+    end
+    SettingsPanel:Open()
+    SettingsPanel:SelectCategory(assert(findCategory(SettingsPanel:GetAllCategories())), true)
+    local header = assert(findChild(SettingsPanel, function(frame)
+        return frame:IsVisible() and frame.Button and frame.Button.Text
+            and frame.Button.Text:GetText() == 'Interface Panel'
+    end))
+    header.Button:Click('LeftButton')
+    local row = assert(findChild(SettingsPanel, function(frame)
+        return frame.Button1 and frame.Button1:IsVisible() and frame.Button1:GetText() == 'BACKSPACE'
+    end))
+    for _, key in ipairs({'F7', 'SHIFT-F7'}) do
+        row.Button1:Click('LeftButton')
+        assert(KeybindListener:IsListening())
+        KeybindListener:GetScript('OnKeyDown')(KeybindListener, key)
+        A_Admin.AdvanceTime(0)
+        assert(GetBindingKey('TOGGLEBACKPACK') == key)
+        assert(row.Button1:IsVisible() and row.Button1:GetText() == GetBindingText(key))
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_settings_binding_row_refreshes_twice() {
+    retail_visible_ui_env(true)
+        .exec(RETAIL_KEYBIND_ROW)
+        .unwrap();
+}

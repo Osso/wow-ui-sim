@@ -7,7 +7,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
 mod lifecycle;
-pub(crate) use lifecycle::admin_set_totem;
+pub(crate) use lifecycle::{admin_set_totem, expire_totems};
 
 #[derive(Debug, Clone)]
 pub struct Totem {
@@ -17,6 +17,12 @@ pub struct Totem {
     pub icon: u32,
     pub mod_rate: f64,
     pub spell_id: u32,
+}
+
+impl Totem {
+    fn is_active_at(&self, now: f64) -> bool {
+        self.duration > 0.0 && now < self.start_time + self.duration
+    }
 }
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
@@ -45,9 +51,7 @@ fn active_totem(state: &LuaState, slot: usize) -> LuaResult<Option<Totem>> {
         .and_then(|slot| sim.totem_slots.get(slot))
         .and_then(|slot| slot.as_ref());
     let now = sim.clock_elapsed().as_secs_f64();
-    Ok(totem
-        .filter(|totem| totem.duration > 0.0 && now < totem.start_time + totem.duration)
-        .cloned())
+    Ok(totem.filter(|totem| totem.is_active_at(now)).cloned())
 }
 
 fn get_totem_info(state: &mut LuaState) -> LuaResult<u32> {

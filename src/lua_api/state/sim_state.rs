@@ -1308,6 +1308,8 @@ pub struct SimState {
     pub titles: Vec<String>,
     pub current_title: i32,
     pub shapeshift_forms: Vec<ShapeshiftForm>,
+    #[cfg(feature = "client-retail")]
+    pub(crate) runes: crate::lua_api::globals::real::runes::Runes,
     pub shapeshift_cooldowns: HashMap<i32, SpellCooldownState>,
     pub pet_actions: Vec<PetActionSlot>,
     pub glyph: GlyphState,
@@ -1464,6 +1466,7 @@ pub struct SimState {
     pub selected_auction_owner: i32,
     pub auction_index: HashMap<i64, AuctionRowInfo>,
     pub commodity_purchase_quote: Option<CommodityPurchaseQuote>,
+    pub(crate) auction_commodity_reply_queued: bool,
     pub auction_throttle_ready: bool,
     pub auction_should_auto_populate_price: bool,
     pub wow_token: WowTokenState,
@@ -1707,7 +1710,7 @@ pub struct SimState {
 }
 
 impl SimState {
-    /// Change class and keep the Camelot class-specific talent configuration in sync.
+    /// Change class and update its forms and Camelot talent configuration.
     pub fn select_player_class(&mut self, class_index: i32) -> bool {
         let changed = self.player.class_index != class_index;
         #[cfg(feature = "client-wowforever")]
@@ -1715,7 +1718,11 @@ impl SimState {
             self.reseed_class_action_fixture(class_index);
         }
         self.player.class_index = class_index;
-        #[cfg(feature = "client-wowforever")]
+        #[cfg(feature = "client-retail")]
+        if changed {
+            self.runes = Default::default();
+        }
+        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
         if changed {
             self.update_class_stances();
         }
@@ -1728,10 +1735,14 @@ impl SimState {
         changed
     }
 
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) fn update_class_stances(&mut self) {
-        self.shapeshift_forms =
+        #[cfg(feature = "client-retail")]
+        let forms = super::retail_class_forms(self.player.class_index);
+        #[cfg(feature = "client-wowforever")]
+        let forms =
             super::forever_stances::forms_for_character(self.player.class_index, self.player.level);
+        self.shapeshift_forms = forms;
         self.shapeshift_cooldowns.clear();
     }
 

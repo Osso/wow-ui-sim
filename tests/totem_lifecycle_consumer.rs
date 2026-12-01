@@ -45,3 +45,24 @@ fn totem_frame_follows_time_left_dismissal_and_destroy() {
         assert!(result);
     });
 }
+
+const TOTEM_EXPIRY: &str = r#"
+    A_Admin.SetManualClock(100)
+    A_Admin.SetTotem(1, {name='Searing Totem', startTime=100, duration=12, icon=135825,
+        modRate=1, spellID=3599, cannotDismiss=false})
+    A_Admin.SetTotem(2, {name='Earthbind Totem', startTime=100, duration=5, icon=136102,
+        modRate=1, spellID=2484, cannotDismiss=false})
+    assert(TotemFrame:IsVisible() and TotemFrame.activeTotems == 2)
+    A_Admin.AdvanceTime(5)
+    assert(TotemFrame:IsVisible() and TotemFrame.activeTotems == 1, 'expiry must remove Earthbind')
+    for button in TotemFrame.totemPool:EnumerateActive() do assert(button.slot == 1) end
+    A_Admin.AdvanceTime(7)
+    assert(not TotemFrame:IsShown() and TotemFrame.activeTotems == 0, 'last expiry must hide the original frame')
+"#;
+
+#[test]
+fn totem_frame_removes_each_slot_at_its_deadline() {
+    harness::with_blizzard_addon_startup_shape(&["Blizzard_UnitFrame"], &[], |env, _| {
+        env.exec(TOTEM_EXPIRY).unwrap();
+    });
+}

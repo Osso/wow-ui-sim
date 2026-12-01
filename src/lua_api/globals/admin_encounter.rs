@@ -111,11 +111,38 @@ fn roll_number(state: &LuaState, slot: i32, default: i32) -> i32 {
 
 pub(super) fn end_loot_roll(state: &mut LuaState) -> LuaResult<u32> {
     let roll_id = i32::from_stack(state, 1)?;
-    let mut st = borrow_state_mut(state)?;
-    st.world.loot_rolls.remove(&roll_id);
-    drop(st);
+    let removed = borrow_state_mut(state)?.world.loot_rolls.remove(&roll_id);
+    if cfg!(feature = "client-retail") && removed.is_some() {
+        dispatch_roll_cancel(state, roll_id)?;
+    }
     dispatch_event_now(state, "LOOT_ROLLS_COMPLETE", &[Val::Num(roll_id as f64)])?;
     Ok(0)
+}
+
+fn dispatch_roll_cancel(state: &mut LuaState, roll_id: i32) -> LuaResult<()> {
+    dispatch_event_now(state, "CANCEL_LOOT_ROLL", &[Val::Num(roll_id as f64)])
+}
+
+#[cfg(feature = "client-retail")]
+pub(crate) fn expire_loot_rolls(state: &mut LuaState) -> LuaResult<()> {
+    let expired = {
+        let mut sim = borrow_state_mut(state)?;
+        let now = sim.clock_now();
+        let mut expired = Vec::new();
+        sim.world.loot_rolls.retain(|id, roll| {
+            let active = roll.remaining_ms(now) > 0.0;
+            if !active {
+                expired.push(*id);
+            }
+            active
+        });
+        expired.sort_unstable();
+        expired
+    };
+    for id in expired {
+        dispatch_roll_cancel(state, id)?;
+    }
+    Ok(())
 }
 
 pub(super) fn add_loot_item(state: &mut LuaState) -> LuaResult<u32> {

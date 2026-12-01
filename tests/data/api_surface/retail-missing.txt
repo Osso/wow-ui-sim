@@ -1533,7 +1533,6 @@ GetRewardPackMoney # not-yet
 GetRewardPackTitle # not-yet
 GetRewardPackTitleName # not-yet
 GetRewardSkillLineID # not-yet
-GetRuneCooldown # not-yet
 GetRuneCount # not-yet
 GetRunningMacro # not-yet
 GetRunningMacroButton # not-yet

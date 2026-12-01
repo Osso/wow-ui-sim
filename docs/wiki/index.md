@@ -1,3 +1,7 @@
+## [2026-12-01] investigation | Retail visible UI audit 7
+
+[Retail audit-7 producers](investigations/retail-visible-ui-audit7.md) separates base fixes from the Retail residuals and links the quote, rune, totem, stance, aura and crafting contracts.
+
 ## [2026-12-01] investigation | Camelot visible UI audit 6
 
 [Camelot visible UI audit 6](investigations/forever-visible-ui-audit6.md) links the original-consumer failures to their producers and records the scope of R88h141 native evidence.

@@ -5,7 +5,7 @@
 //! `commodity_purchase_quote` capture, listings drain math, money flow,
 //! bag deposit, and the BID_ADDED / BIDS_UPDATED /
 //! OWNED_AUCTION_BIDDER_INFO_RECEIVED / COMMODITY_PRICE_UPDATED /
-//! COMMODITY_QUOTE_UPDATED / COMMODITY_PURCHASE_SUCCEEDED /
+//! COMMODITY_PRICE_UNAVAILABLE / COMMODITY_PURCHASE_SUCCEEDED /
 //! COMMODITY_PURCHASED event dispatch.
 
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -96,14 +96,18 @@ const BID_LISTENER: &str = r#"
 "#;
 
 const PURCHASE_LISTENER: &str = r#"
-    local price_count, quote_count = 0, 0
+    local price_count, unavailable_count = 0, 0
     local succeeded_count, purchased_count = 0, 0
     local price_listener = CreateFrame("Frame")
     price_listener:RegisterEvent("COMMODITY_PRICE_UPDATED")
-    price_listener:SetScript("OnEvent", function() price_count = price_count + 1 end)
-    local quote_listener = CreateFrame("Frame")
-    quote_listener:RegisterEvent("COMMODITY_QUOTE_UPDATED")
-    quote_listener:SetScript("OnEvent", function() quote_count = quote_count + 1 end)
+    price_listener:RegisterEvent("COMMODITY_PRICE_UNAVAILABLE")
+    price_listener:SetScript("OnEvent", function(_, event)
+        if event == "COMMODITY_PRICE_UPDATED" then
+            price_count = price_count + 1
+        else
+            unavailable_count = unavailable_count + 1
+        end
+    end)
     local succeeded_listener = CreateFrame("Frame")
     succeeded_listener:RegisterEvent("COMMODITY_PURCHASE_SUCCEEDED")
     succeeded_listener:SetScript("OnEvent", function() succeeded_count = succeeded_count + 1 end)
@@ -250,20 +254,19 @@ fn request_owned_auction_bidder_info_fires_event_and_returns_true() {
 }
 
 #[test]
-fn start_commodities_purchase_writes_quote_and_fires_price_quote_events() {
+fn start_commodities_purchase_writes_quote_and_fires_price_update() {
     let env = env_with_money();
     seed_commodity_listings(&env, &[(5, 100), (10, 150)]);
     let script = format!(
         r#"
         {listener}
         C_AuctionHouse.StartCommoditiesPurchase(210934, 12)
-        return price_count, quote_count
+        return price_count, unavailable_count
         "#,
         listener = PURCHASE_LISTENER,
     );
-    let (price_count, quote_count): (i32, i32) = env.eval(&script).unwrap();
-    assert_eq!(price_count, 1);
-    assert_eq!(quote_count, 1);
+    let (price_count, unavailable_count): (i32, i32) = env.eval(&script).unwrap();
+    assert_eq!((price_count, unavailable_count), (1, 0));
 
     let state = env.state().borrow();
     let quote = state
@@ -277,24 +280,22 @@ fn start_commodities_purchase_writes_quote_and_fires_price_quote_events() {
 }
 
 #[test]
-fn start_commodities_purchase_with_empty_listings_writes_zero_total() {
+fn start_commodities_purchase_with_empty_listings_reports_unavailable() {
     let env = env_with_money();
     let script = format!(
         r#"
         {listener}
         C_AuctionHouse.StartCommoditiesPurchase(210934, 5)
-        return price_count, quote_count
+        return price_count, unavailable_count
         "#,
         listener = PURCHASE_LISTENER,
     );
-    let (price_count, quote_count): (i32, i32) = env.eval(&script).unwrap();
-    assert_eq!(price_count, 1);
-    assert_eq!(quote_count, 1);
-
-    let state = env.state().borrow();
-    let quote = state.commodity_purchase_quote.as_ref().unwrap();
-    assert_eq!(quote.total_price, 0);
-    assert_eq!(quote.quantity, 5);
+    let (price_count, unavailable_count): (i32, i32) = env.eval(&script).unwrap();
+    assert_eq!((price_count, unavailable_count), (0, 1));
+    let remaining: i32 = env
+        .eval("return C_AuctionHouse.GetQuoteDurationRemaining()")
+        .unwrap();
+    assert_eq!(remaining, 0);
 }
 
 #[test]

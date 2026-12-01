@@ -3,6 +3,7 @@
 //! Real/state-backed surfaces live at the root of this module. Intentionally
 //! unsupported compatibility gaps stay isolated under `permanent_shims`.
 
+pub(crate) mod auction_commodity;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod auction_result_reads;
 pub(crate) mod azerite_essence_spell_selector;

@@ -3,9 +3,7 @@ use super::{
 };
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
-use crate::lua_api::state::{
-    AuctionRowInfo, BidAuction, CommodityPurchaseQuote, CommoditySearchResultInfo,
-};
+use crate::lua_api::state::{AuctionRowInfo, BidAuction};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -13,23 +11,6 @@ use rilua::{LuaResult, Val};
 const BID_ADDED: &str = "BID_ADDED";
 const BIDS_UPDATED: &str = "BIDS_UPDATED";
 const OWNED_AUCTION_BIDDER_INFO_RECEIVED: &str = "OWNED_AUCTION_BIDDER_INFO_RECEIVED";
-const COMMODITY_PRICE_UPDATED: &str = "COMMODITY_PRICE_UPDATED";
-const COMMODITY_QUOTE_UPDATED: &str = "COMMODITY_QUOTE_UPDATED";
-const COMMODITY_PURCHASE_SUCCEEDED: &str = "COMMODITY_PURCHASE_SUCCEEDED";
-const COMMODITY_PURCHASED: &str = "COMMODITY_PURCHASED";
-
-/// Fresh quote-window seeded by `StartCommoditiesPurchase`. The retail
-/// server holds a 15s lock; the sim mirrors that even though tests
-/// usually confirm immediately.
-const COMMODITY_QUOTE_WINDOW_SECONDS: i32 = 15;
-
-/// Bag slot used when adding a purchased commodity to the player's
-/// inventory. The sim has no real free-slot picker; Auctions UI tests
-/// only care that *some* slot got the item, so the deterministic
-/// (4, 0) slot keeps assertions simple.
-const PURCHASE_DEPOSIT_BAG: i32 = 4;
-const PURCHASE_DEPOSIT_SLOT: i32 = 0;
-
 fn dispatch_bid_added(state: &mut LuaState, auction_id: i64) -> LuaResult<()> {
     dispatch_event_now(state, BID_ADDED, &[Val::Num(auction_id as f64)])
 }
@@ -47,98 +28,6 @@ fn dispatch_owned_auction_bidder_info_received(
         OWNED_AUCTION_BIDDER_INFO_RECEIVED,
         &[Val::Num(auction_id as f64)],
     )
-}
-
-fn dispatch_commodity_price_updated(state: &mut LuaState, item_id: i32) -> LuaResult<()> {
-    dispatch_event_now(state, COMMODITY_PRICE_UPDATED, &[Val::Num(item_id as f64)])
-}
-
-fn dispatch_commodity_quote_updated(state: &mut LuaState, item_id: i32) -> LuaResult<()> {
-    dispatch_event_now(state, COMMODITY_QUOTE_UPDATED, &[Val::Num(item_id as f64)])
-}
-
-fn dispatch_commodity_purchase_succeeded(state: &mut LuaState, item_id: i32) -> LuaResult<()> {
-    dispatch_event_now(
-        state,
-        COMMODITY_PURCHASE_SUCCEEDED,
-        &[Val::Num(item_id as f64)],
-    )
-}
-
-fn dispatch_commodity_purchased(state: &mut LuaState, item_id: i32) -> LuaResult<()> {
-    dispatch_event_now(state, COMMODITY_PURCHASED, &[Val::Num(item_id as f64)])
-}
-
-/// Cheapest-first walk of the listings stack: returns the per-row
-/// `(unit_price, drained)` pairs the buyer pays for, and the leftover
-/// requested quantity if the stack runs dry. Pure function — does not
-/// mutate listings, so callers can use the same plan for both the
-/// `Start` (quote) and `Confirm` (drain) paths.
-fn plan_commodity_purchase(
-    listings: &[CommoditySearchResultInfo],
-    requested: i32,
-) -> (Vec<(i64, i32)>, i32) {
-    let mut plan: Vec<(i64, i32)> = Vec::new();
-    let mut remaining = requested.max(0);
-    let mut sorted_listings: Vec<&CommoditySearchResultInfo> = listings.iter().collect();
-    sorted_listings.sort_by_key(|row| row.unit_price);
-    for row in sorted_listings {
-        if remaining == 0 {
-            break;
-        }
-        let take = row.quantity.min(remaining);
-        if take > 0 {
-            plan.push((row.unit_price, take));
-            remaining -= take;
-        }
-    }
-    (plan, remaining)
-}
-
-fn total_price_for_plan(plan: &[(i64, i32)]) -> i64 {
-    plan.iter().map(|(price, qty)| price * (*qty as i64)).sum()
-}
-
-/// Drain the planned quantity from the cheapest-first stack. Rows that
-/// are fully consumed are removed; partially consumed rows shrink in
-/// place. Mirrors the retail server's commodity book draining the
-/// lowest-priced listing first.
-fn drain_commodity_listings(listings: &mut Vec<CommoditySearchResultInfo>, requested: i32) {
-    let mut remaining = requested.max(0);
-    listings.sort_by_key(|row| row.unit_price);
-    listings.retain_mut(|row| {
-        if remaining == 0 {
-            return true;
-        }
-        let take = row.quantity.min(remaining);
-        row.quantity -= take;
-        remaining -= take;
-        row.quantity > 0
-    });
-}
-
-fn deposit_purchased_into_bag(state: &mut LuaState, item_id: i32, quantity: i32) -> LuaResult<()> {
-    let mut sim = borrow_state_mut(state)?;
-    let slot = sim
-        .bag_items
-        .entry((PURCHASE_DEPOSIT_BAG, PURCHASE_DEPOSIT_SLOT))
-        .or_insert_with(|| crate::lua_api::state::BagItem {
-            item_id: item_id as u32,
-            stack_count: 0,
-            hyperlink: None,
-            durability: None,
-            applied_transmog: None,
-            owned_identity: None,
-        });
-    if slot.item_id != item_id as u32 {
-        slot.item_id = item_id as u32;
-        slot.stack_count = 0;
-        slot.owned_identity = None;
-    }
-    slot.stack_count += quantity;
-    sim.new_bag_items
-        .insert((PURCHASE_DEPOSIT_BAG, PURCHASE_DEPOSIT_SLOT));
-    Ok(())
 }
 
 fn read_bid_target_buyout(state: &mut LuaState, auction_id: i64) -> LuaResult<Option<i64>> {
@@ -225,57 +114,4 @@ pub(super) fn c_auction_house_request_owned_auction_bidder_info(
     dispatch_owned_auction_bidder_info_received(state, auction_id)?;
     state.push(Val::Bool(true));
     Ok(1)
-}
-
-pub(super) fn c_auction_house_start_commodities_purchase(state: &mut LuaState) -> LuaResult<u32> {
-    let item_id = i32::from_stack(state, 1)?;
-    let quantity = i32::from_stack(state, 2)?;
-    let listings = borrow_state(state)?
-        .auction_commodity_searches
-        .get(&item_id)
-        .map(|bucket| bucket.entries.clone())
-        .unwrap_or_default();
-    let (plan, _) = plan_commodity_purchase(&listings, quantity);
-    let total_price = total_price_for_plan(&plan);
-    borrow_state_mut(state)?.commodity_purchase_quote = Some(CommodityPurchaseQuote {
-        item_id,
-        quantity,
-        total_price,
-        quote_duration_remaining: COMMODITY_QUOTE_WINDOW_SECONDS,
-    });
-    dispatch_commodity_price_updated(state, item_id)?;
-    dispatch_commodity_quote_updated(state, item_id)?;
-    Ok(0)
-}
-
-pub(super) fn c_auction_house_confirm_commodities_purchase(state: &mut LuaState) -> LuaResult<u32> {
-    let item_id = i32::from_stack(state, 1)?;
-    let quantity = i32::from_stack(state, 2)?;
-    let total_price = drain_and_total_commodity_purchase(state, item_id, quantity)?;
-    deduct_player_money(state, total_price)?;
-    deposit_purchased_into_bag(state, item_id, quantity)?;
-    borrow_state_mut(state)?.commodity_purchase_quote = None;
-    dispatch_commodity_purchase_succeeded(state, item_id)?;
-    dispatch_commodity_purchased(state, item_id)?;
-    Ok(0)
-}
-
-/// Build the per-row spend plan, drain the listings stack, and return
-/// the total copper the buyer owes. Wraps the borrow scopes so the
-/// caller's deduct/event sequence stays linear.
-fn drain_and_total_commodity_purchase(
-    state: &mut LuaState,
-    item_id: i32,
-    quantity: i32,
-) -> LuaResult<i64> {
-    let mut sim = borrow_state_mut(state)?;
-    let bucket = sim.auction_commodity_searches.entry(item_id).or_default();
-    let (plan, _) = plan_commodity_purchase(&bucket.entries, quantity);
-    drain_commodity_listings(&mut bucket.entries, quantity);
-    Ok(total_price_for_plan(&plan))
-}
-
-pub(super) fn c_auction_house_cancel_commodities_purchase(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.commodity_purchase_quote = None;
-    Ok(0)
 }

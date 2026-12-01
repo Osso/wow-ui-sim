@@ -86,9 +86,16 @@ pub(crate) fn identity_output(state: &mut LuaState, text: &str, secret: bool) ->
 
 /// Unit identity lookups accept case-insensitive unit tokens (inferred native behavior).
 pub(crate) fn read_unit_name_token(state: &LuaState) -> LuaResult<String> {
-    Ok(Option::<String>::from_stack(state, 1)?
-        .unwrap_or_default()
-        .to_ascii_lowercase())
+    let token = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    Ok(normalize_unit_token(&token).into_owned())
+}
+
+pub(crate) fn normalize_unit_token(unit: &str) -> std::borrow::Cow<'_, str> {
+    if unit.bytes().any(|byte| byte.is_ascii_uppercase()) {
+        unit.to_ascii_lowercase().into()
+    } else {
+        unit.into()
+    }
 }
 
 fn unit_name_string(state: &mut LuaState) -> LuaResult<u32> {

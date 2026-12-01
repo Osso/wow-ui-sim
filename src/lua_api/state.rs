@@ -1073,6 +1073,8 @@ macro_rules! build_empty_sim_state {
             torghast: TorghastState::default(),
             titles: Vec::new(),
             current_title: -1,
+            #[cfg(feature = "client-retail")]
+            runes: Default::default(),
             shapeshift_forms: if cfg!(feature = "client-wowforever") {
                 Vec::new()
             } else {
@@ -1198,6 +1200,7 @@ macro_rules! build_empty_sim_state {
             selected_auction_owner: 0,
             auction_index: ::std::collections::HashMap::new(),
             commodity_purchase_quote: None,
+            auction_commodity_reply_queued: false,
             auction_throttle_ready: true,
             auction_should_auto_populate_price: true,
             wow_token: WowTokenState::default(),
@@ -1698,6 +1701,45 @@ fn default_paladin_aura_forms() -> Vec<ShapeshiftForm> {
             is_castable: true,
         })
         .collect()
+}
+
+#[cfg(feature = "client-retail")]
+const TRAVEL_FORM: u32 = 783;
+
+#[cfg(feature = "client-retail")]
+fn retail_class_forms(class_id: i32) -> Vec<ShapeshiftForm> {
+    // INFERRED scenario membership and order. Spell IDs and icons are catalog data.
+    let spells: &[u32] = match class_id {
+        1 => &[386164, 386208, 386196],
+        2 => return default_paladin_aura_forms(),
+        4 => &[1784],
+        11 => &[768, 5487, TRAVEL_FORM],
+        _ => &[],
+    };
+    spells
+        .iter()
+        .copied()
+        .filter_map(retail_class_form)
+        .collect()
+}
+
+#[cfg(feature = "client-retail")]
+fn retail_class_form(spell_id: u32) -> Option<ShapeshiftForm> {
+    // The spellbook catalog records Travel Form's display data under its learned entry.
+    const TRAVEL_FORM_LEARNED_ENTRY: u32 = 159456;
+    let display_id = if spell_id == TRAVEL_FORM {
+        TRAVEL_FORM_LEARNED_ENTRY
+    } else {
+        spell_id
+    };
+    let (name, _, icon) = super::globals::spellbook_data::spell_metadata(display_id)?;
+    Some(ShapeshiftForm {
+        name: name.to_owned(),
+        texture: icon.to_string(),
+        spell_id,
+        is_active: false,
+        is_castable: true,
+    })
 }
 
 fn spell_name_or_fallback<'a>(spell_id: u32, fallback: &'a str) -> &'a str {

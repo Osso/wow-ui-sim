@@ -103,7 +103,7 @@ const AUCTION_HOUSE_METHODS: &[(&'static str, AuctionHouseMethod)] = &[
     ),
     (
         "GetQuoteDurationRemaining",
-        c_auction_house_get_quote_duration_remaining,
+        crate::c_api::auction_commodity::quote_duration_remaining,
     ),
     (
         "GetNumItemSearchResults",
@@ -201,15 +201,15 @@ const AUCTION_HOUSE_METHODS: &[(&'static str, AuctionHouseMethod)] = &[
     ),
     (
         "StartCommoditiesPurchase",
-        purchases::c_auction_house_start_commodities_purchase,
+        crate::c_api::auction_commodity::start_purchase,
     ),
     (
         "ConfirmCommoditiesPurchase",
-        purchases::c_auction_house_confirm_commodities_purchase,
+        crate::c_api::auction_commodity::confirm_purchase,
     ),
     (
         "CancelCommoditiesPurchase",
-        purchases::c_auction_house_cancel_commodities_purchase,
+        crate::c_api::auction_commodity::cancel_purchase,
     ),
 ];
 

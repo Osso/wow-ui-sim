@@ -225,6 +225,8 @@ pub(crate) mod region;
 pub(crate) mod release_timer;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod run_binding;
+#[cfg(feature = "client-retail")]
+pub(crate) mod runes;
 pub(crate) mod secure_helpers;
 pub mod session_exit;
 #[cfg(feature = "client-retail")]

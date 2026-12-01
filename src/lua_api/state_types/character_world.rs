@@ -843,6 +843,13 @@ pub struct LootRollInfo {
     pub descriptor: Option<crate::c_api::item_descriptor::ItemDescriptor>,
 }
 
+impl LootRollInfo {
+    pub(crate) fn remaining_ms(&self, now: std::time::Instant) -> f64 {
+        let elapsed_ms = now.saturating_duration_since(self.started_at).as_millis();
+        (self.roll_time - elapsed_ms as f64).max(0.0)
+    }
+}
+
 /// A saved equipment ("gear") set surfaced through `C_EquipmentSet`.
 /// Mirrors the retail concept of a named loadout: a snapshot of which
 /// item lives in each inventory slot, optional spec assignment, and a

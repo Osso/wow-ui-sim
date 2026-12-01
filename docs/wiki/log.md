@@ -1,3 +1,7 @@
+## [2026-12-01] investigation | Retail visible UI audit 7
+
+Recorded [the base replay and original-consumer producer boundaries](investigations/retail-visible-ui-audit7.md), with native evidence limits from R88h142.
+
 ## [2026-12-01] investigation | Camelot visible UI audit 6
 
 Recorded the [Camelot producer boundaries](investigations/forever-visible-ui-audit6.md) and linked the existing Paladin stance note to the profile-specific roster.

@@ -161,24 +161,32 @@ const KEYBIND_ROWS: &str = r#"
 "#;
 
 const CRAFT_COUNT: &str = r#"
-    local function recipeCount(name)
+    local function recipeRow()
         local list = ProfessionsFrame.CraftingPage.RecipeList
         for _, row in ipairs(list.ScrollBox:GetFrames()) do
-            if row.Count and row.Label and row.Label:GetText() == name and row:IsVisible() then
-                return row.Count
+            if row.Count and row.Label and row.Label:GetText() == 'Copper Chain Pants' and row:IsVisible() then
+                return row
             end
         end
+        error('Copper Chain Pants recipe row missing')
     end
+    A_Admin.SetManualClock(100)
+    A_Admin.ClearBags()
     A_Admin.AddBagItem(0,5,2840,4)
     OpenProfessionUIToSkillLine(164)
-    local function assertCount(count)
-        local label = assert(recipeCount('Copper Chain Pants'), 'Copper Chain Pants recipe row missing')
-        assert(label:IsVisible() and label:GetText():find('['..count..']',1,true), 'visible recipe count '..count)
+    recipeRow():Click()
+    local page = ProfessionsFrame.CraftingPage
+    for _, case in ipairs({{4, 1}, {20, 5}}) do
+        A_Admin.AddBagItem(0,5,2840,case[1])
+        A_Admin.FireEvent('TRADE_SKILL_LIST_UPDATE')
+        A_Admin.FireEvent('BAG_UPDATE_DELAYED')
+        A_Admin.AdvanceTime(0.5)
+        local label = recipeRow().Count
+        local expected = '['..case[2]..']'
+        assert(label:IsVisible() and label:GetText():find(expected,1,true), 'visible recipe count '..expected)
+        assert(page.CreateAllButton:IsVisible() and page.CreateMultipleInputBox:IsVisible(), 'bulk controls hidden')
+        assert(page.CreateAllButton:GetText():find(expected,1,true), 'visible bulk count '..expected)
     end
-    assertCount(1)
-    A_Admin.AddBagItem(0,5,2840,20)
-    A_Admin.FireEvent('TRADE_SKILL_LIST_UPDATE')
-    assertCount(5)
 "#;
 
 const RECAP_ROWS: &str = r#"

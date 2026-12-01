@@ -28,18 +28,18 @@ A_Admin.AddAuctionCommoditySearchResult(itemID, 3, 100, 302, "LowSeller")
 A_Admin.AddAuctionCommoditySearchResult(itemID, 5, 200, 303, "MidSeller")
 
 local priceUpdatedCount = 0
-local pricePayload = nil
+local unitPrice, totalPrice
 local listener = CreateFrame("Frame")
 listener:RegisterEvent("COMMODITY_PRICE_UPDATED")
-listener:SetScript("OnEvent", function(_, _, payload)
+listener:SetScript("OnEvent", function(_, _, unit, total)
     priceUpdatedCount = priceUpdatedCount + 1
-    pricePayload = payload
+    unitPrice, totalPrice = unit, total
 end)
 
 C_AuctionHouse.StartCommoditiesPurchase(itemID, 5)
 
 expect(priceUpdatedCount == 1, "price updated count " .. tostring(priceUpdatedCount))
-expect(pricePayload == itemID, "price payload " .. tostring(pricePayload))
+expect(unitPrice == 140 and totalPrice == 700, "price payload " .. tostring(unitPrice) .. "/" .. tostring(totalPrice))
 
 return table.concat(failures, "\n")
 "#;
@@ -66,7 +66,7 @@ end)
 C_AuctionHouse.ConfirmCommoditiesPurchase(itemID, 5)
 
 expect(succeededCount == 1, "purchase succeeded count " .. tostring(succeededCount))
-expect(succeededPayload == itemID, "purchase succeeded payload " .. tostring(succeededPayload))
+expect(succeededPayload == nil, "purchase success must not contain an item ID")
 
 return table.concat(failures, "\n")
 "#;
