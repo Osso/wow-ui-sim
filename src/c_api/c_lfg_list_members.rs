@@ -124,21 +124,28 @@ fn update_listing_members(
     listing.no_role = 0;
     listing.classes_by_role.clear();
     for member in &members {
-        *listing
-            .classes_by_role
-            .entry(member.assigned_role.clone())
-            .or_default()
-            .entry(member.class_filename.clone())
-            .or_default() += 1;
-        match member.assigned_role.as_str() {
-            "TANK" => listing.tanks += 1,
-            "HEALER" => listing.healers += 1,
-            "DAMAGER" => listing.damagers += 1,
-            _ => listing.no_role += 1,
-        }
+        count_member_role(listing, member);
     }
     listing.num_members = members.len() as i32;
     listing.members = members;
+}
+
+fn count_member_role(
+    listing: &mut crate::lua_api::state_types::PremadeListing,
+    member: &LfgSearchMember,
+) {
+    *listing
+        .classes_by_role
+        .entry(member.assigned_role.clone())
+        .or_default()
+        .entry(member.class_filename.clone())
+        .or_default() += 1;
+    match member.assigned_role.as_str() {
+        "TANK" => listing.tanks += 1,
+        "HEALER" => listing.healers += 1,
+        "DAMAGER" => listing.damagers += 1,
+        _ => listing.no_role += 1,
+    }
 }
 
 fn read_array(state: &LuaState, value: Val) -> LuaResult<Vec<Val>> {

@@ -49,7 +49,7 @@ use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use crate::spell_lookup as spells;
 use crate::spells::SPELL_DB;
-use rilua::vm::state::LuaState;
+use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
 type SpellScriptFn = fn(&mut LuaState) -> LuaResult<u32>;
