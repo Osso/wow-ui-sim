@@ -12,7 +12,7 @@ pub struct CraftingState {
     pub recipe_name_filter: String,
     /// Recipe-list display filters other than the name search.
     pub recipe_filters: RecipeListFilters,
-    /// One deferred recipe-list update shared by filter changes.
+    /// One deferred recipe-list update for filter changes and Camelot bag batches.
     pub recipe_filter_update_pending: bool,
     pub(crate) customer_order_favorites: HashSet<i32>,
     pub(crate) recipe_favorites: crate::c_api::c_trade_skill_favorites::RecipeFavorites,
