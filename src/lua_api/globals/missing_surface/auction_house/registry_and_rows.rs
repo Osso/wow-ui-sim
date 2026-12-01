@@ -408,12 +408,6 @@ fn c_auction_house_get_item_key_info(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(1);
     };
 
-    // Selecting a browse row reads its key before showing the result frame.
-    // Deliver seeded commodity results after it has registered for the reply.
-    if let Some(item_id) = extract_item_key_id(state, item_key).filter(|_| item_is_commodity(item))
-    {
-        crate::c_api::auction_commodity::queue_results_received(state, item_id as i32)?;
-    }
     let info = push_item_key_info_table(state, item);
     state.push(info);
     Ok(1)

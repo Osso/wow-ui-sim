@@ -4,7 +4,7 @@
 
 ## What it must do
 
-- [ ] Publish commodity results so the original buy panel can compute a preview. The first preview uses the browse minimum. Quantity changes add prices from the result rows in order, excluding the player's units. INFERRED: Deliver supplied lots least expensive first and notify the visible consumer at the next timer boundary.
+- [ ] Publish commodity results so the original buy panel can compute a preview. The initial selection writes the browse minimum to both price fields. Quantity changes add prices from the result rows in order, excluding the player's units. INFERRED: Deliver supplied lots least expensive first and reply to the list's refresh request at the next timer boundary, after the original panel registers its listeners.
 - [ ] Publish `COMMODITY_PRICE_UPDATED(updatedUnitPrice, updatedTotalPrice)` or `COMMODITY_PRICE_UNAVAILABLE()`; do not send an item ID as a price. Retail `AuctionHouseDocumentation.lua:1340–1356`, PTR and Forever `:1356–1372`, and Mists `:1301–1317` declare this payload.
 - [ ] INFERRED (R88h142): The quoted unit price is a rounded-up weighted average in copper, and the quoted total is the exact cost of all requested units. The existing simulator quote window expires on the simulation clock.
 - [ ] A matching, unexpired quote can complete only if the requested units and price are still available and the buyer can pay. Remove those units and debit the quoted total. Notify success or failure with no arguments; a successful purchase also publishes `COMMODITY_PURCHASED(itemID, quantity)` (Retail `AuctionHouseDocumentation.lua:1358–1378`).

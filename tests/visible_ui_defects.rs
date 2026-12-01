@@ -850,12 +850,19 @@ const COMMODITY_BUY: &str = r#"
     A_Admin.AdvanceTime(0.5)
     local scroll = auction.BrowseResultsFrame.ItemList.ScrollBox
     local row = assert(scroll:FindFrameByPredicate(function(_, index) return index == 1 end), 'Aqirite browse row')
-    row:Click()
     local buy = auction.CommoditiesBuyFrame.BuyDisplay
+    local initialPrice
+    hooksecurefunc(buy, 'SetPrice', function(_, unit, total)
+        if total > 0 and not initialPrice then
+            initialPrice = {unit, total}
+        end
+    end)
+    row:Click()
     assert(buy:IsVisible() and buy:GetItemID() == 210934, 'Aqirite buy panel')
     assert(buy:GetQuantitySelected() == 1, 'initial quantity')
-    assert(buy.UnitPrice:GetAmount() == 97 and buy.TotalPrice:GetAmount() == 97, 'preview uses the browse minimum')
+    assert(initialPrice and initialPrice[1] == 97 and initialPrice[2] == 97, 'preview uses the browse minimum')
     A_Admin.AdvanceTime(0.5)
+    assert(buy.UnitPrice:GetAmount() == 100 and buy.TotalPrice:GetAmount() == 100, 'loaded one-unit price')
     local lots = auction.CommoditiesBuyFrame.ItemList.ScrollBox
     local dialog = auction.BuyDialog
     local quote
@@ -900,33 +907,40 @@ fn forever_commodity_dialog_confirms_two_quantities() {
         .unwrap();
 }
 
-#[cfg(feature = "client-retail")]
-const RETAIL_RAID_SELF_AURAS: &str = r#"
+const RAID_SELF_AURAS: &str = r#"
     A_Admin.SetManualClock(100)
     A_Admin.SetPartySize(4)
     C_PartyInfo.ConvertToRaid()
     A_Admin.FireEvent('GROUP_ROSTER_UPDATE')
     local member = CompactRaidGroup1Member1
     assert(member:IsVisible() and UnitIsUnit('player', member.unit), 'original raid row is the player')
-    for _, spell in ipairs({589, 172}) do
-        A_Admin.AddDebuff(spell, 'Audit Debuff', 136207, 30, 1, 'Magic')
-        A_Admin.FireEvent('UNIT_AURA', member.unit, {isFullUpdate = true})
-        for _, token in ipairs({member.unit, member.unit:upper()}) do
-            local seen = false
-            AuraUtil.ForEachAura(token, 'HARMFUL', nil, function(aura)
-                if aura.spellId == spell then seen = true end
-            end, true)
-            assert(seen, ('raid row %s is missing spell %d'):format(token, spell))
+    local function visibleDebuff(icon)
+        for _, child in ipairs({member:GetChildren()}) do
+            if child:IsVisible() and child.Icon and child.Icon:IsVisible() and child.DebuffBorder
+                and child.DebuffBorder:IsVisible() and child.Icon:GetTexture() == icon then return true end
         end
+        return false
+    end
+    for _, case in ipairs({{589, 'Shadow Word: Pain', 136207}, {172, 'Corruption', 136118}}) do
+        local spell, name, icon = unpack(case)
+        assert(not visibleDebuff(icon), 'fixture must start without the supplied icon')
+        A_Admin.AddDebuff(spell, name, icon, 30, 1, 'Magic')
+        A_Admin.FireEvent('UNIT_AURA', member.unit, {isFullUpdate = true})
+        A_Admin.AdvanceTime(0.5)
+        assert(visibleDebuff(icon), ('raid row did not paint spell %d'):format(spell))
     end
 "#;
 
 #[cfg(feature = "client-retail")]
 #[test]
-fn retail_compact_raid_self_alias_enumerates_player_auras() {
-    retail_visible_ui_env(true)
-        .exec(RETAIL_RAID_SELF_AURAS)
-        .unwrap();
+fn retail_compact_raid_self_alias_paints_player_auras() {
+    retail_visible_ui_env(true).exec(RAID_SELF_AURAS).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_compact_raid_self_alias_paints_player_auras() {
+    crate::common::forever_game_env().exec(RAID_SELF_AURAS).unwrap();
 }
 
 #[cfg(feature = "client-retail")]
