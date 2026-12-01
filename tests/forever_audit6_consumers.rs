@@ -184,7 +184,8 @@ const RECAP_ROWS: &str = r#"
         local row = assert(DeathRecapFrame.ScrollBox:GetFrames()[1])
         assert(row:IsVisible() and row.DamageInfo.AmountLarge:IsVisible(), 'damage row must finish initialization')
         assert(tostring(row.DamageInfo.AmountLarge:GetText()):find(tostring(-amount),1,true), 'damage must vary with supplied amount')
-        assert(row.SpellInfo.Name:IsVisible() and row.SpellInfo.Name:GetText():find(ACTION_SWING,1,true), 'localized attack label')
+        assert(row.SpellInfo.Name:IsVisible() and row.SpellInfo.Name:GetText() == TEXT_MODE_A_STRING_ACTION:format('SWING_DAMAGE', ACTION_SWING), 'localized attack label')
+        assert(row.SpellInfo.Caster:GetText() == COMBATLOG_UNKNOWN_UNIT, 'separate caster label')
         HideUIPanel(DeathRecapFrame)
     end
 "#;
