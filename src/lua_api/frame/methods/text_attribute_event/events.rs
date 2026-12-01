@@ -27,6 +27,7 @@ pub(super) fn register_event(state: &mut LuaState) -> LuaResult<u32> {
     let Some(event) = val_to_string(state, stack_val(state, 2)) else {
         return Err(runtime_error("RegisterEvent: event name required"));
     };
+    let event = canonical_frame_event(event);
     let newly_registered = insert_registered_event_checked(state, id, &event)?;
     if newly_registered {
         rilua_hlist_register_individual(state, id, &event)?;
@@ -53,6 +54,7 @@ pub(super) fn register_unit_event(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Bool(false));
         return Ok(1);
     };
+    let event = canonical_frame_event(event);
     ensure_registerable_event(state, id, &event)?;
     let units = super::unit_event::scan_unit_arguments(state);
     let (newly_registered, changed) = borrow_state_mut(state)?
@@ -72,6 +74,7 @@ pub(super) fn unregister_event(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Bool(false));
         return Ok(1);
     };
+    let event = canonical_frame_event(event);
     let was_registered = remove_registered_event(state, id, &event)?;
     if was_registered {
         rilua_hlist_unregister_individual(state, id, &event)?;
@@ -79,6 +82,17 @@ pub(super) fn unregister_event(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(was_registered));
     Ok(1)
 }
+fn canonical_frame_event(event: String) -> String {
+    // INFERRED: the original PerksProgram OnShow registers Perks_Program_CLOSE
+    // while OnEvent matches PERKS_PROGRAM_CLOSE. Canonicalize known event names.
+    let uppercase = event.to_ascii_uppercase();
+    if crate::event::is_valid_event(&uppercase) {
+        uppercase
+    } else {
+        event
+    }
+}
+
 fn remove_registered_event(state: &mut LuaState, id: u64, event: &str) -> LuaResult<bool> {
     Ok(borrow_state_mut(state)?
         .widgets
@@ -133,7 +147,8 @@ pub(super) fn register_all_events(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn is_event_registered(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
     ensure_forbidden_aspect_absent(state, id, "EventRegistrations")?;
-    let event = val_to_string(state, stack_val(state, 2)).unwrap_or_default();
+    let event =
+        canonical_frame_event(val_to_string(state, stack_val(state, 2)).unwrap_or_default());
     let sim = borrow_state(state)?;
     let frame = sim.widgets.get(id);
     let registered = frame

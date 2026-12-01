@@ -301,7 +301,17 @@ pub(super) fn open_quest_npc(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+fn read_multi_quest_offer(state: &LuaState) -> LuaResult<GossipQuestRow> {
+    let quest_id = Option::<u32>::from_stack(state, 1)?.unwrap_or(AVAILABLE_MULTI_QUEST_ID);
+    let mut row = quest_row(quest_id, false);
+    if let Some(title) = Option::<String>::from_stack(state, 2)?.filter(|title| !title.is_empty()) {
+        row.title = title;
+    }
+    Ok(row)
+}
+
 pub(super) fn open_multi_quest_npc(state: &mut LuaState) -> LuaResult<u32> {
+    let available = read_multi_quest_offer(state)?;
     {
         let mut sim = borrow_state_mut(state)?;
         sim.gossip.active = true;
@@ -314,7 +324,7 @@ pub(super) fn open_multi_quest_npc(state: &mut LuaState) -> LuaResult<u32> {
             quest_row(COMPLETED_REWARD_QUEST_ID, true),
             quest_row(INCOMPLETE_ACTIVE_QUEST_ID, false),
         ];
-        sim.gossip.available_quests = vec![quest_row(AVAILABLE_MULTI_QUEST_ID, false)];
+        sim.gossip.available_quests = vec![available];
         seed_completed_quest_reward(&mut sim.quest_log_entries.entries);
         if crate::c_api::quest_objectives::ENABLED {
             for id in [COMPLETED_REWARD_QUEST_ID, INCOMPLETE_ACTIVE_QUEST_ID] {

@@ -529,6 +529,8 @@ pub struct SimState {
     pub perks_activities: crate::c_api::perks_activities::PerksActivities,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) perks_program: crate::c_api::c_perks_program::PerksProgramState,
+    #[cfg(feature = "client-retail")]
+    pub(crate) islands_queue: crate::c_api::c_islands_queue::IslandsQueueState,
     pub faction_paragon: HashMap<i64, FactionParagonInfo>,
     /// Explicit active-brawl input only; no native default record is assumed.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
@@ -987,6 +989,9 @@ pub struct SimState {
     pub cursor_storage: crate::lua_api::globals::real::cursor_model::CursorStorage,
     pub container_actions: crate::c_api::container_actions::ContainerActions,
     pub item_upgrade_eligibility: crate::c_api::item_upgrade_eligibility::ItemUpgradeEligibility,
+    #[cfg(feature = "client-retail")]
+    pub(crate) item_upgrade_previews:
+        std::collections::HashMap<u32, crate::c_api::item_upgrade_preview::UpgradePreview>,
     /// Explicit R88s inventory-bound evidence; missing values remain UNKNOWN.
     pub r88s_inventory_inputs: crate::c_api::item_location::R88sInventoryInputs,
     pub loading_addon_index: Option<u16>,
@@ -1228,6 +1233,8 @@ pub struct SimState {
     /// INFERRED R88dx host input; false is the sell-all-junk feature default.
     pub merchant_sell_all_junk_feature_enabled: bool,
     pub tabard_frame_open: bool,
+    #[cfg(feature = "client-retail")]
+    pub(crate) tabard_vendor: crate::lua_api::globals::real::tabard_vendor::TabardVendorState,
     pub trainer_frame_open: bool,
     pub socket_frame_open: bool,
     pub loot_frame_open: bool,

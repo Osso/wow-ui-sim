@@ -3,7 +3,6 @@
 # Format: <name> # <intentionally-unsupported|not-yet>[: reason]
 AcknowledgeAutoAcceptQuest # not-yet
 AcknowledgeSurvey # not-yet
-AntiAliasingSupported # not-yet
 ArchaeologyGetIconInfo # not-yet
 ArchaeologyMapUpdateAll # not-yet
 ArcheologyGetVisibleBlobID # not-yet
@@ -703,12 +702,7 @@ C_InterfaceFileManifest.GetInterfaceArtFiles # not-yet
 C_InvasionInfo.GetInvasionForUiMapID # not-yet
 C_InvasionInfo.GetInvasionInfo # not-yet
 C_InvasionInfo.GetInvasionTimeLeft # not-yet
-C_IslandsQueue.CloseIslandsQueueScreen # not-yet
-C_IslandsQueue.GetIslandDifficultyInfo # not-yet
-C_IslandsQueue.GetIslandsMaxGroupSize # not-yet
-C_IslandsQueue.GetIslandsWeeklyQuestID # not-yet
 C_IslandsQueue.QueueForIsland # not-yet
-C_IslandsQueue.RequestPreloadRewardData # not-yet
 C_Item.ActionBindsItem # not-yet
 C_Item.BindEnchant # not-yet
 C_Item.CanBeRefunded # not-yet
@@ -728,7 +722,6 @@ C_Item.GetItemNumAddedSockets # not-yet
 C_Item.GetItemUniquenessByID # not-yet
 C_Item.GetItemUpgradeInfo # not-yet
 C_Item.GetLimitedCurrencyItemInfo # not-yet
-C_Item.IsItemConvertibleAndValidForPlayer # not-yet
 C_Item.IsItemCorrupted # not-yet
 C_Item.IsItemCorruptionRelated # not-yet
 C_Item.IsItemCorruptionResistant # not-yet
@@ -740,13 +733,7 @@ C_ItemInteraction.GetChargeInfo # not-yet
 C_ItemInteraction.GetItemConversionCurrencyCost # not-yet
 C_ItemInteraction.GetItemInteractionSpellId # not-yet
 C_ItemInteraction.PerformItemInteraction # not-yet
-C_ItemUpgrade.CloseItemUpgrade # not-yet
 C_ItemUpgrade.GetItemHyperlink # not-yet
-C_ItemUpgrade.GetItemUpgradeCurrentLevel # not-yet
-C_ItemUpgrade.GetItemUpgradeEffect # not-yet
-C_ItemUpgrade.GetItemUpgradeItemInfo # not-yet
-C_ItemUpgrade.GetItemUpgradePvpItemLevelDeltaValues # not-yet
-C_ItemUpgrade.GetNumItemUpgradeEffects # not-yet
 C_ItemUpgrade.IsItemBound # not-yet
 C_ItemUpgrade.SetItemUpgradeFromCursorItem # not-yet
 C_ItemUpgrade.UpgradeItem # not-yet
@@ -757,7 +744,6 @@ C_LFGInfo.AreCrossFactionGroupQueuesAllowed # not-yet
 C_LFGInfo.CanPlayerUseScenarioFinder # not-yet
 C_LFGInfo.DoesActivePartyMeetPremadeLaunchCount # not-yet
 C_LFGInfo.DoesCrossFactionQueueRequireFullPremade # not-yet
-C_LFGInfo.GetRoleCheckDifficultyDetails # not-yet
 C_LFGInfo.IsLFREnabled # not-yet
 C_LFGList.AcceptInvite # not-yet
 C_LFGList.ClearApplicationTextFields # not-yet
@@ -778,7 +764,6 @@ C_LFGList.GetKeystoneForActivity # not-yet
 C_LFGList.GetNumInvitedApplicantMembers # not-yet
 C_LFGList.GetNumPendingApplicantMembers # not-yet
 C_LFGList.GetOwnedKeystoneActivityAndGroupAndLevel # not-yet
-C_LFGList.GetRoleCheckInfo # not-yet
 C_LFGList.GetSearchResultFriends # not-yet
 C_LFGList.GetSearchResultLeaderInfo # not-yet
 C_LFGList.GetSearchResultPlayerInfo # not-yet
@@ -861,20 +846,14 @@ C_PartyPose.GetPartyPoseInfoByMapID # not-yet
 C_PartyPose.HasExtraAction # not-yet
 C_PerksProgram.ClearFrozenPerksVendorItem # not-yet
 C_PerksProgram.CloseInteraction # not-yet
-C_PerksProgram.GetDraggedPerksVendorItem # not-yet
-C_PerksProgram.GetFrozenPerksVendorItemInfo # not-yet
-C_PerksProgram.GetPerksProgramItemDisplayInfo # not-yet
 C_PerksProgram.GetTimeRemaining # not-yet
 C_PerksProgram.GetVendorItemInfoRefundTimeLeft # not-yet
 C_PerksProgram.IsAttackAnimToggleEnabled # not-yet
-C_PerksProgram.IsFrozenPerksVendorItem # not-yet
 C_PerksProgram.IsMountSpecialAnimToggleEnabled # not-yet
 C_PerksProgram.ItemSelectedTelemetry # not-yet
-C_PerksProgram.PickupPerksVendorItem # not-yet
 C_PerksProgram.RequestCartCheckout # not-yet
 C_PerksProgram.RequestPurchase # not-yet
 C_PerksProgram.RequestRefund # not-yet
-C_PerksProgram.ResetHeldItemDragAndDrop # not-yet
 C_PerksProgram.SetFrozenPerksVendorItem # not-yet
 C_PetBattles.GetAbilityEffectInfo # not-yet
 C_PetBattles.GetAbilityProcTurnIndex # not-yet
@@ -1502,14 +1481,12 @@ GetLFGDungeonRewardCapBarInfo # not-yet
 GetLFGDungeonRewardLink # not-yet
 GetLFGDungeonShortageRewardInfo # not-yet
 GetLFGDungeonShortageRewardLink # not-yet
-GetLFGInviteRoleAvailability # not-yet
 GetLFGInviteRoleRestrictions # not-yet
 GetLFGReadyCheckUpdate # not-yet: temporary Lua workaround
 GetLFGReadyCheckUpdateBattlegroundInfo # not-yet
 GetLFGRoleShortageRewards # not-yet: temporary Lua workaround
 GetLFGRoleUpdateBattlegroundInfo # not-yet
 GetLFGRoleUpdateMember # not-yet
-GetLFGRoleUpdateSlot # not-yet
 GetLFGSuspendedPlayers # not-yet
 GetLFRChoiceOrder # not-yet
 GetLatestCompletedComparisonAchievements # not-yet
@@ -1537,7 +1514,6 @@ GetNumDeclensionSets # not-yet
 GetNumDungeonForRandomSlot # not-yet
 GetNumFlexRaidDungeons # not-yet
 GetNumFlyouts # not-yet
-GetNumGroupChannels # not-yet
 GetNumGuildRewards # not-yet
 GetNumGuildTradeSkill # not-yet
 GetNumModifiedClickActions # not-yet
@@ -1570,7 +1546,6 @@ GetQuestLogPortraitTurnIn # not-yet
 GetQuestLogQuestType # not-yet
 GetQuestLogRewardFactionInfo # not-yet
 GetQuestPOILeaderBoard # not-yet
-GetQuestPortraitGiver # not-yet
 GetQuestResetTime # not-yet: temporary Lua workaround
 GetRaidProfileFlattenedOptions # not-yet
 GetRaidProfileName # not-yet
@@ -1601,7 +1576,6 @@ GetSpecializationSpells # not-yet
 GetSpecsForSpell # not-yet
 GetSpellBaseCooldown # not-yet
 GetSpellsForCharacterUpgradeTier # not-yet
-GetTabardCreationCost # not-yet
 GetTabardInfo # not-yet
 GetTalentInfoByID # not-yet
 GetTalentInfoBySpecialization # not-yet: temporary Lua workaround
@@ -1706,7 +1680,6 @@ MouselookStart # intentionally-unsupported: 3D camera/model
 MouselookStop # intentionally-unsupported: 3D camera/model
 MoveAndSteerStart # not-yet
 MoveAndSteerStop # not-yet
-MultiSampleAntiAliasingSupported # not-yet
 MuteSoundFile # not-yet: temporary Lua workaround
 NeutralPlayerSelectFaction # not-yet
 NextView # intentionally-unsupported: 3D camera/model
@@ -1743,11 +1716,8 @@ ProcessExceptionClient # not-yet
 ProcessQuestLogRewardFactions # not-yet
 QuestChooseRewardError # not-yet
 QuestFlagsPVP # not-yet
-QuestGetAutoAccept # not-yet
 QuestGetAutoLaunched # not-yet
 QuestIsDaily # not-yet
-QuestIsFromAdventureMap # not-yet
-QuestIsFromAreaTrigger # not-yet
 QuestIsWeekly # not-yet
 QuestLogPushQuest # not-yet
 QuestLogRewardHasTreasurePicker # not-yet
@@ -1837,7 +1807,6 @@ SetSelectedScreenResolutionIndex # not-yet
 SetSelectedWarGameType # not-yet
 SetSpellbookPetAction # not-yet
 SetTaxiBenchmarkMode # not-yet
-SetTaxiMap # not-yet
 SetTurnEnabled # not-yet
 SetUnitCursorTexture # not-yet
 SetupFullscreenScale # not-yet

@@ -473,6 +473,8 @@ macro_rules! build_empty_sim_state {
             perks_activities: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             perks_program: Default::default(),
+            #[cfg(feature = "client-retail")]
+            islands_queue: Default::default(),
             faction_paragon: HashMap::new(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             active_brawl: None,
@@ -814,6 +816,8 @@ macro_rules! build_empty_sim_state {
             cursor_storage: Default::default(),
             container_actions: Default::default(),
             item_upgrade_eligibility: Default::default(),
+            #[cfg(feature = "client-retail")]
+            item_upgrade_previews: Default::default(),
             r88s_inventory_inputs: Default::default(),
             loading_addon_index: $runtime.loading_addon_index,
             loading_addon_stack: $runtime.loading_addon_stack,
@@ -1009,6 +1013,8 @@ macro_rules! build_empty_sim_state {
             merchant_repair_capable: false,
             merchant_sell_all_junk_feature_enabled: false,
             tabard_frame_open: false,
+            #[cfg(feature = "client-retail")]
+            tabard_vendor: Default::default(),
             trainer_frame_open: false,
             socket_frame_open: false,
             loot_frame_open: false,

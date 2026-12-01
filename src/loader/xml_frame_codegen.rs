@@ -85,9 +85,14 @@ fn orphan_parentless_xml(
 ) -> &'static str {
     // INFERRED R88h118: the parentless top-level scale template is designed
     // to match UIParent's scale without inheriting its visibility.
-    let independent_root = inherits
-        .split(',')
-        .any(|name| name.trim() == "TopLevelParentScaleFrameTemplate");
+    // INFERRED R88h128: the parentless DefaultScaleFrame fullscreen root
+    // is shown after UIParent is hidden by the original panel manager.
+    let independent_root = inherits.split(',').any(|name| {
+        matches!(
+            name.trim(),
+            "TopLevelParentScaleFrameTemplate" | "DefaultScaleFrame"
+        )
+    });
     let keep_implicit_parent =
         !independent_root && (frame.set_all_points == Some(true) || frame.toplevel == Some(true));
     if parent.is_none() && !keep_implicit_parent {

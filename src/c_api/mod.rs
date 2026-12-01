@@ -278,6 +278,8 @@ pub mod c_housing_bundles;
 pub mod c_input_interface_style;
 pub mod c_instance_encounter;
 pub mod c_intl;
+#[cfg(feature = "client-retail")]
+pub(crate) mod c_islands_queue;
 pub mod c_item_interaction;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub(crate) mod c_key_bindings;
@@ -393,6 +395,7 @@ pub(crate) mod guild_achievements;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod guild_trade_skills;
 pub(crate) mod level_link;
+pub(crate) mod lfg_role_check;
 mod lfr_availability;
 pub mod perks_activities;
 pub(crate) mod pet_orders;
@@ -623,6 +626,8 @@ pub mod item_spell;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub(crate) mod item_stats;
 pub mod item_upgrade_eligibility;
+#[cfg(feature = "client-retail")]
+pub(crate) mod item_upgrade_preview;
 pub(crate) mod new_items;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub use item_stats::ItemStatsState;

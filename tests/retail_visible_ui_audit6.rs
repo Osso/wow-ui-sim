@@ -1,0 +1,236 @@
+#![cfg(feature = "client-retail")]
+
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+const TRADING_POST: &str = r#"
+A_Admin.SetManualClock(100)
+A_Admin.SetPerksProgramClientAvailable(true)
+A_Admin.SetPerksProgramFeatureEnabled(true)
+A_Admin.SetPerksProgramVendorItems([==[[
+    {"name":"Probe item one","perksVendorCategoryID":1,"description":"First item","timeRemaining":0,"purchased":false,"refundable":false,"subItemsLoaded":true,"isPurchasePending":false,"doesNotExpire":true,"price":100,"originalPrice":null,"showSaleBanner":false,"perksVendorItemID":101,"itemID":1001,"iconTexture":"Interface/Icons/INV_Misc_QuestionMark","mountID":0,"mountTypeName":"","speciesID":0,"transmogSetID":0,"itemModifiedAppearanceID":0,"subItems":[],"uiGroupInfo":null,"invType":"","quality":1},
+    {"name":"Probe item two","perksVendorCategoryID":1,"description":"Second item","timeRemaining":0,"purchased":false,"refundable":false,"subItemsLoaded":true,"isPurchasePending":false,"doesNotExpire":true,"price":200,"originalPrice":null,"showSaleBanner":false,"perksVendorItemID":202,"itemID":1002,"iconTexture":"Interface/Icons/INV_Misc_QuestionMark","mountID":0,"mountTypeName":"","speciesID":0,"transmogSetID":0,"itemModifiedAppearanceID":0,"subItems":[],"uiGroupInfo":null,"invType":"","quality":1}
+]]==])
+for _, tender in ipairs({777, 1234}) do
+    A_Admin.SetPerksProgramCurrencyAmount(tender)
+    A_Admin.FireEvent('PERKS_PROGRAM_OPEN')
+    A_Admin.AdvanceTime(2)
+    local f = PerksProgramFrame
+    assert(f:IsVisible() and f.ProductsFrame:IsVisible(), 'Trading Post must be visible')
+    assert(not UIParent:IsShown(), 'the fullscreen panel owns the screen')
+    assert(f.ProductsFrame.PerksProgramCurrencyFrame.currencyAmount == tender)
+    assert(f.vendorItemIDs[1] == 101 and f.vendorItemIDs[2] == 202)
+    C_PerksProgram.PickupPerksVendorItem(tender == 777 and 101 or 202)
+    assert(C_PerksProgram.GetDraggedPerksVendorItem() ~= 0)
+    if tender == 777 then f.FooterFrame.LeaveButton:Click()
+    else A_Admin.FireEvent("PERKS_PROGRAM_CLOSE") end
+    assert(C_PerksProgram.GetDraggedPerksVendorItem() == 0)
+    assert(UIParent:IsVisible() and not f:IsShown(), 'leaving restores the HUD')
+end
+"#;
+
+prefork_full_ui_case! {
+fn trading_post_panel_visible_without_hud(env: &WowLuaEnv) {
+    env.exec(TRADING_POST).expect("original Trading Post must own the visible viewport");
+}
+}
+
+const QUEST_ROW: &str = r#"
+local function choose(title, id)
+    for button in QuestFrameGreetingPanel.titleButtonPool:EnumerateActive() do
+        if button:GetText():find(title, 1, true) and button:IsVisible() then
+            button:Click()
+            assert(QuestFrameDetailPanel:IsVisible() and not QuestFrameGreetingPanel:IsShown(), 'offer must replace greeting')
+            assert(GetQuestID() == id and QuestInfoTitleHeader:GetText() == title, 'selected offer details')
+            return
+        end
+    end
+    error('missing offer row '..title)
+end
+A_Admin.OpenMultiQuestNpc()
+choose('Supply Run', 80002)
+assert(QuestFrameDeclineButton:IsShown())
+A_Admin.SetQuestOfferClassification(81002, '{"autoAccept":true}')
+A_Admin.OpenMultiQuestNpc(81002, 'Second supply offer')
+choose('Second supply offer', 81002)
+assert(not QuestFrameDeclineButton:IsShown())
+"#;
+
+prefork_full_ui_case! {
+fn quest_greeting_click_replaces_greeting_with_offer(env: &WowLuaEnv) {
+    env.exec(QUEST_ROW).expect("original quest greeting buttons must open distinct offers");
+}
+}
+
+const ROLE_CHECK: &str = r#"
+A_Admin.SetLFGRoleCheck(LE_LFG_CATEGORY_LFD, 1, 5, 5, false)
+A_Admin.FireEvent('LFG_ROLE_CHECK_SHOW', false)
+assert(LFDRoleCheckPopup:IsVisible(), 'dungeon role check popup must be visible')
+assert(LFDRoleCheckPopup.Text:GetText() == CONFIRM_YOUR_ROLE)
+assert(LFDRoleCheckPopupDescriptionText:GetText():find(MULTIPLE_DUNGEONS, 1, true))
+A_Admin.FireEvent('LFG_ROLE_CHECK_HIDE')
+assert(not LFDRoleCheckPopup:IsShown())
+A_Admin.SetLFGRoleCheck(LE_LFG_CATEGORY_LFD, 2, 4, 4, false, 1195, 20, true)
+A_Admin.SetLFGRoleCheckAvailability(6, 4)
+A_Admin.FireEvent('LFG_ROLE_CHECK_SHOW', true)
+assert(LFDRoleCheckPopup:IsVisible() and LFDRoleCheckPopup.Text:GetText() == REQUEUE_CONFIRM_YOUR_ROLE)
+local name = C_LFGList.GetActivityFullName(1195)
+assert(name and LFDRoleCheckPopupDescriptionText:GetText():find(name, 1, true))
+assert(LFDRoleCheckPopupDescription.SubText:IsShown())
+assert(LFDRoleCheckPopupRoleButtonTank.lockedIndicator:IsShown())
+assert(LFDRoleCheckPopupRoleButtonDPS.alert:IsShown())
+"#;
+
+prefork_full_ui_case! {
+fn lfd_role_check_popup_shows_initial_and_requeue(env: &WowLuaEnv) {
+    env.exec(ROLE_CHECK).expect("original dungeon role dialog must open on role-check event");
+}
+}
+
+const CHANNEL_ROWS: &str = r#"
+JoinChannelByName('Audit Alpha')
+ToggleChannelFrame()
+"#;
+
+prefork_full_ui_case! {
+fn channel_list_renders_joined_channels(env: &WowLuaEnv) {
+    env.exec(CHANNEL_ROWS).expect("open original ChannelFrame");
+    env.fire_on_update(0.016).expect("update channel rows");
+    assert!(env.eval::<bool>(r#"for _,b in ipairs(ChannelFrame.ChannelList.buttons or {}) do
+        if b:IsVisible() and b:GetChannelName() == 'Audit Alpha' then return true end end return false"#).unwrap());
+    env.exec("JoinChannelByName('Audit Beta'); A_Admin.SetChatChannelGroup('Audit Beta', Enum.ChatChannelType.PublicParty); A_Admin.FireEvent('CHANNEL_UI_UPDATE')").unwrap();
+    env.fire_on_update(0.016).expect("update changed channel rows");
+    assert!(env.eval::<bool>(r#"for _,b in ipairs(ChannelFrame.ChannelList.buttons or {}) do
+        if b:IsVisible() and b:GetChannelName() == 'Audit Beta' then return b:GetCategory() == 'CHANNEL_CATEGORY_GROUP' end end return false"#).unwrap());
+}
+}
+
+const TAXI_ROUTE: &str = r#"
+local function node(mapID, slot, name, x, y, kind, routes)
+    return {mapID=mapID,nodeID=901+slot,name=name,atlasName='TaxiNode',textureKit='',faction=0,
+        x=x,y=y,state=kind,slotIndex=slot,isUndiscovered=false,useSpecialIcon=false,
+        isMapLayerTransition=false,cost=15,routes=routes}
+end
+for _, row in ipairs({{14,.4,137028},{1,.6,137029}}) do
+    local mapID, x, texture = unpack(row)
+    A_Admin.SetTaxiMapID(mapID)
+    A_Admin.SetTaxiMapNodes({node(mapID,1,'Alpha',.2,.3,Enum.FlightPathState.Current),
+        node(mapID,2,'Beta',x,.5,Enum.FlightPathState.Reachable,{{sourceSlot=1,destinationSlot=2}})})
+    A_Admin.OpenTaxiMap(Enum.UIMapSystem.Taxi)
+    assert(TaxiFrame:IsVisible() and TaxiButton2 and TaxiButton2:IsVisible(), 'reachable destination rendered')
+    assert(TaxiFrame.InsetBg:GetTexture() == texture, "continent art follows map assignment")
+    local _, _, _, px, py = TaxiButton2:GetPoint(1)
+    assert(math.abs(px-580*x) < 1 and math.abs(py-290) < 1, 'destination uses supplied coordinates')
+    CloseTaxiMap()
+end
+"#;
+
+prefork_full_ui_case! {
+fn legacy_taxi_map_draws_supplied_destinations(env: &WowLuaEnv) {
+    env.exec(TAXI_ROUTE).expect("original TaxiFrame draws different coordinates");
+}
+}
+
+const CONVERSION: &str = r#"
+A_Admin.AddBagItem(0,1,6948,1)
+A_Admin.AddBagItem(0,2,158923,1)
+for _, accepted in ipairs({6948,158923}) do
+    local title = 'Convert '..accepted
+    A_Admin.SetItemInteractionScenario(Enum.UIItemInteractionType.ItemConversion,{accepted},1,901,
+        '{"titleText":"'..title..'","buttonText":"Convert","description":"Choose a supplied item"}')
+    A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.ItemInteraction)
+    local f=ItemInteractionFrame
+    assert(f:IsVisible() and f:GetTitleText():GetText() == title, 'interaction title from supplied descriptor')
+    assert(f.ButtonFrame.ActionButton:GetText() == 'Convert')
+    for slot,id in ipairs({6948,158923}) do
+        local loc=ItemLocation:CreateFromBagAndSlot(0,slot)
+        local match=ItemButtonUtil.GetItemContextMatchResultForItem(loc)
+        assert(match == (id == accepted and ItemButtonUtil.ItemContextMatchResult.Match or ItemButtonUtil.ItemContextMatchResult.Mismatch))
+    end
+    HideUIPanel(f)
+end
+"#;
+
+prefork_full_ui_case! {
+fn item_conversion_filter_and_title_follow_supplied_interaction(env: &WowLuaEnv) {
+    env.exec(CONVERSION).expect("original conversion panel and bag context must use scenario data");
+}
+}
+
+const TABARD: &str = r#"
+A_Admin.SetTabardVendorScenario(true, 10000, false, 134400, 134414, 134414, 134400)
+A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.GuildTabardVendor)
+assert(TabardFrame:IsVisible() and TabardFrameCostFrame:IsShown(), 'guild vendor must show controls and cost')
+assert(TabardFrameEmblemTopLeft:GetTexture() == 134400)
+assert(TabardFrameEmblemBottomLeft:GetTexture() == 134414)
+TabardFrameCustomization1RightButton:Click()
+assert(TabardFrameEmblemTopLeft:GetTexture() == 134414 and TabardFrameEmblemBottomLeft:GetTexture() == 134400)
+HideUIPanel(TabardFrame)
+A_Admin.SetTabardVendorScenario(false, 0, false, 134414, 134400)
+A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.PersonalTabardVendor)
+assert(TabardFrame:IsVisible() and not TabardFrameCostFrame:IsShown(), 'personal vendor hides guild cost')
+assert(TabardFrameEmblemTopLeft:GetTexture() == 134414)
+assert(TabardFrameEmblemBottomLeft:GetTexture() == 134400)
+"#;
+
+prefork_full_ui_case! {
+fn tabard_vendor_opens_supplied_variant_controls(env: &WowLuaEnv) {
+    env.exec(TABARD).expect("original guild and personal tabard vendors must show their controls");
+}
+}
+
+const ISLANDS: &str = r#"
+A_Admin.SetPartySize(2)
+for _, maxSize in ipairs({GetNumGroupMembers(), GetNumGroupMembers()+1}) do
+    local text = maxSize == GetNumGroupMembers() and 'Dread Chain' or 'Skittering Hollow'
+    local atlas = maxSize == GetNumGroupMembers() and 'islands-queue-card-dreadchain' or 'islands-queue-card-skitteringhollow'
+    A_Admin.SetIslandsQueueScenario(maxSize, nil, nil,
+        '[{"widgetId":9101,"text":"'..text..'","frameTextureKit":"'..atlas..'","textureKit":""}]')
+    A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.IslandQueue)
+    local f=IslandsQueueFrame
+    assert(f:IsVisible())
+    local label=maxSize == GetNumGroupMembers() and ISLANDS_QUEUE_SET_SAIL or ISLANDS_QUEUE_FIND_CREW
+    assert(f.DifficultySelectorFrame.QueueButton:GetText() == label, 'group capacity controls queue label')
+    local card = f.IslandCardsFrame.widgetFrames[9101]
+    assert(card and card:IsVisible() and card.Text:GetText() == text, 'supplied scouting card text')
+    assert(card.Background:GetAtlas() == atlas, 'supplied scouting card art')
+    HideUIPanel(f)
+end
+"#;
+
+prefork_full_ui_case! {
+fn islands_queue_label_tracks_supplied_group_capacity(env: &WowLuaEnv) {
+    env.exec(ISLANDS).expect("original island queue label must reflect supplied capacity");
+}
+}
+
+const EMPTY_UPGRADE: &str = r#"
+A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.ItemUpgrade)
+local f=ItemUpgradeFrame
+assert(f:IsVisible() and f.ItemInfo.MissingItemText:IsShown())
+assert(not f.ItemInfo.Dropdown:IsShown() and not f.ItemInfo.UpgradeTo:IsShown(), 'empty selector must not cover instruction')
+assert(not f.UpgradeButton:IsEnabled())
+A_Admin.AddBagItem(0,1,6948,1)
+A_Admin.FireEvent('BAG_UPDATE',0)
+assert(f.ItemInfo.MissingItemText:IsShown() and not f.ItemInfo.Dropdown:IsShown())
+A_Admin.AddBagItem(0,2,19019,1)
+A_Admin.SetItemUpgradePreview(19019,[==[{
+    "currentItemLevel":200,"isPvpItemLevel":false,
+    "info":{"iconID":135349,"name":"Supplied upgrade item","itemUpgradeable":true,
+    "displayQuality":4,"highWatermarkSlot":0,"currUpgrade":1,"maxUpgrade":2,
+    "minItemLevel":200,"maxItemLevel":204,"upgradeCostTypesForSeason":[],
+    "upgradeLevelInfos":[
+        {"upgradeLevel":1,"displayQuality":4,"itemLevelIncrement":0,"levelStats":[],"currencyCostsToUpgrade":[],"itemCostsToUpgrade":[]},
+        {"upgradeLevel":2,"displayQuality":4,"itemLevelIncrement":4,"levelStats":[],"currencyCostsToUpgrade":[],"itemCostsToUpgrade":[]}
+    ]}}]==])
+C_ItemUpgrade.SetItemUpgradeFromLocation(ItemLocation:CreateFromBagAndSlot(0,2))
+assert(not f.ItemInfo.MissingItemText:IsShown() and f.ItemInfo.Dropdown:IsShown(), 'supplied selection replaces instruction')
+assert(f.ItemInfo.ItemName:GetText():find('Supplied upgrade item',1,true))
+C_ItemUpgrade.ClearItemUpgrade()
+assert(f.ItemInfo.MissingItemText:IsShown() and not f.ItemInfo.Dropdown:IsShown())
+"#;
+
+prefork_full_ui_case! {
+fn item_upgrade_empty_instruction_excludes_selector(env: &WowLuaEnv) {
+    env.exec(EMPTY_UPGRADE).expect("original empty item upgrade view must hide selector");
+}
+}

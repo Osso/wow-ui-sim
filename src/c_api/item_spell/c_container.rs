@@ -24,6 +24,11 @@ pub(crate) fn register_c_item_upgrade(state: &mut LuaState) -> LuaResult<()> {
         c_item_upgrade_set_location,
     )?;
     table_set_rust_fn_static(state, table_ref, "ClearItemUpgrade", c_item_upgrade_clear)?;
+    #[cfg(feature = "client-retail")]
+    {
+        crate::c_api::item_upgrade_preview::register(state)?;
+        table_set_rust_fn_static(state, table_ref, "CloseItemUpgrade", c_item_upgrade_close)?;
+    }
     Ok(())
 }
 
@@ -31,12 +36,36 @@ fn c_item_upgrade_set_location(state: &mut LuaState) -> LuaResult<u32> {
     let location = stack_val(state, 1);
     let storage = global_table(state, "__item_upgrade_state");
     table_set_static(state, storage, "location", location);
-    Ok(0)
+    notify_item_upgrade_selection(state)
 }
 
 fn c_item_upgrade_clear(state: &mut LuaState) -> LuaResult<u32> {
+    clear_upgrade_selection(state);
+    notify_item_upgrade_selection(state)
+}
+
+fn clear_upgrade_selection(state: &mut LuaState) {
     let storage = global_table(state, "__item_upgrade_state");
     table_set_static(state, storage, "location", Val::Nil);
+}
+
+fn notify_item_upgrade_selection(state: &mut LuaState) -> LuaResult<u32> {
+    // INFERRED: ItemUpgradeDocumentation.lua declares the synchronous event;
+    // the original ItemUpgradeMixin OnEvent refreshes the selected preview.
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+            state,
+            "ITEM_UPGRADE_MASTER_SET_ITEM",
+            &[],
+        )?;
+    }
+    Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+fn c_item_upgrade_close(state: &mut LuaState) -> LuaResult<u32> {
+    clear_upgrade_selection(state);
+    crate::c_api::c_player_interaction_manager::clear_interaction_type(state, 53)?;
     Ok(0)
 }
 

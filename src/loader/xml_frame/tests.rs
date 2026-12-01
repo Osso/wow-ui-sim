@@ -177,7 +177,7 @@ fn cinematic_model_preserves_its_frame_type() {
     );
     assert_eq!(
         resolve(&FrameElement::TabardModel(f.clone())),
-        Some(("PlayerModel", None))
+        Some(("TabardModel", None))
     );
     assert_eq!(
         resolve(&FrameElement::DressUpModel(f.clone())),

@@ -505,6 +505,9 @@ pub fn widget_type_for_tag(tag: &str) -> Option<(&'static str, Option<&'static s
     if tag == "CinematicModel" {
         return Some(("CinematicModel", None));
     }
+    if tag == "TabardModel" {
+        return Some(("TabardModel", None));
+    }
     if let Some(widget_type) = preserved_frame_alias_type(tag).or_else(|| {
         if is_player_model_family_tag(tag) {
             Some("PlayerModel")

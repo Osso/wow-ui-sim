@@ -3,10 +3,9 @@
 //! INFERRED R88ep: response event names and order are unknown; eligible
 //! simulator requests emit the consumer refresh events.
 
+use super::helpers::allocate_lua_value_from_json;
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, create_table, table_set,
-};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -22,6 +21,8 @@ pub(crate) struct PerksProgramState {
     pending_chest_rewards: Vec<serde_json::Value>,
     feature_enabled: bool,
     client_available: bool,
+    frozen_item: Option<u32>,
+    dragged_item: Option<u32>,
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
@@ -47,7 +48,110 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         namespace,
         "RequestPendingChestRewards",
         request_pending_chest_rewards,
-    )
+    )?;
+    register_frozen_item_queries(state, namespace)
+}
+
+fn register_frozen_item_queries(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    if ACTIVE != ClientProfile::Retail {
+        return Ok(());
+    }
+    // PerksProgramDocumentation.lua:61–79,205–241; native held-state lifecycle UNKNOWN.
+    for (name, handler) in [
+        (
+            "GetFrozenPerksVendorItemInfo",
+            frozen_item_info as rilua::RustFn,
+        ),
+        ("GetDraggedPerksVendorItem", dragged_item),
+        ("IsFrozenPerksVendorItem", is_frozen_item),
+        ("GetPerksProgramItemDisplayInfo", vendor_display_info),
+        ("PickupPerksVendorItem", pickup_vendor_item),
+        ("ResetHeldItemDragAndDrop", reset_held_item),
+    ] {
+        table_set_rust_fn_static(state, namespace, name, handler)?;
+    }
+    Ok(())
+}
+
+fn frozen_item_info(state: &mut LuaState) -> LuaResult<u32> {
+    let info = {
+        let sim = borrow_state(state)?;
+        let model = &sim.perks_program;
+        model
+            .frozen_item
+            .and_then(|id| {
+                model
+                    .vendor_items
+                    .iter()
+                    .find(|item| vendor_item_id(item) == Some(id))
+            })
+            .cloned()
+    };
+    let Some(info) = info else { return Ok(0) };
+    let value = allocate_lua_value_from_json(state, &info);
+    state.push(value);
+    Ok(1)
+}
+
+fn is_frozen_item(state: &mut LuaState) -> LuaResult<u32> {
+    let id = u32::from_stack(state, 1)?;
+    let frozen = borrow_state(state)?.perks_program.frozen_item == Some(id);
+    state.push(Val::Bool(frozen));
+    Ok(1)
+}
+
+// All four display fields are optional in the pinned Retail documentation.
+fn vendor_display_info(state: &mut LuaState) -> LuaResult<u32> {
+    let id = u32::from_stack(state, 1)?;
+    let info = borrow_state(state)?
+        .perks_program
+        .vendor_items
+        .iter()
+        .find(|item| vendor_item_id(item) == Some(id))
+        .and_then(|item| item.get("displayInfo"))
+        .cloned();
+    let value = match info {
+        Some(info) => allocate_lua_value_from_json(state, &info),
+        None => create_table(state),
+    };
+    state.push(value);
+    Ok(1)
+}
+
+fn vendor_item_id(item: &serde_json::Value) -> Option<u32> {
+    u32::try_from(item.get("perksVendorItemID")?.as_u64()?).ok()
+}
+
+fn dragged_item(state: &mut LuaState) -> LuaResult<u32> {
+    let id = borrow_state(state)?.perks_program.dragged_item.unwrap_or(0);
+    state.push(Val::Num(f64::from(id)));
+    Ok(1)
+}
+
+fn pickup_vendor_item(state: &mut LuaState) -> LuaResult<u32> {
+    let id = u32::from_stack(state, 1)?;
+    let mut sim = borrow_state_mut(state)?;
+    let model = &mut sim.perks_program;
+    model.dragged_item = model
+        .vendor_items
+        .iter()
+        .any(|item| vendor_item_id(item) == Some(id))
+        .then_some(id);
+    Ok(0)
+}
+
+fn reset_held_item(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?.perks_program.dragged_item = None;
+    Ok(0)
+}
+
+fn set_frozen_item(state: &mut LuaState) -> LuaResult<u32> {
+    let id = Option::<u32>::from_stack(state, 1)?;
+    borrow_state_mut(state)?.perks_program.frozen_item = id;
+    Ok(0)
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -56,6 +160,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("SetPerksProgramCurrencyAmount", set_currency_amount)?
         .set_function("SetPerksProgramFeatureEnabled", set_feature_enabled)?
         .set_function("SetPerksProgramClientAvailable", set_client_available)?
+        .set_function("SetPerksProgramFrozenItem", set_frozen_item)?
         .set_function(
             "SetPerksProgramPendingChestRewards",
             set_pending_chest_rewards,
@@ -220,43 +325,4 @@ fn push_json_sequence(state: &mut LuaState, values: &[serde_json::Value]) -> Lua
     }
     state.push(sequence);
     Ok(1)
-}
-
-fn allocate_lua_value_from_json(state: &mut LuaState, value: &serde_json::Value) -> Val {
-    match value {
-        serde_json::Value::Null => Val::Nil,
-        serde_json::Value::Bool(value) => Val::Bool(*value),
-        serde_json::Value::Number(value) => Val::Num(
-            value
-                .as_f64()
-                .expect("serde_json numbers must convert to Lua numbers"),
-        ),
-        serde_json::Value::String(value) => create_string(state, value),
-        serde_json::Value::Array(values) => allocate_lua_table_from_json_array(state, values),
-        serde_json::Value::Object(values) => allocate_lua_table_from_json_object(state, values),
-    }
-}
-
-fn allocate_lua_table_from_json_array(state: &mut LuaState, values: &[serde_json::Value]) -> Val {
-    let table = create_table(state);
-    let Val::Table(reference) = table else {
-        unreachable!("new Lua table must be a table")
-    };
-    for (index, value) in values.iter().enumerate() {
-        let value = allocate_lua_value_from_json(state, value);
-        crate::lua_api::methods::table_set_num(state, reference, (index + 1) as f64, value);
-    }
-    table
-}
-
-fn allocate_lua_table_from_json_object(
-    state: &mut LuaState,
-    values: &serde_json::Map<String, serde_json::Value>,
-) -> Val {
-    let table = create_table(state);
-    for (key, value) in values {
-        let value = allocate_lua_value_from_json(state, value);
-        table_set(state, table, key.as_str(), value);
-    }
-    table
 }

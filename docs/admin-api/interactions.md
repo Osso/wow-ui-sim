@@ -4,9 +4,9 @@
 
 Supplies Retail ItemLocation bounds. `inventoryCount` is a signed integer or nil, `inventoryModeActive` is a Boolean or nil, and `availableEquipmentSlots` is an array of signed equipment-slot integers. Missing values remain unknown and reject locations that require them.
 
-### A_Admin.SetItemInteractionScenario(interactionType, acceptedItemIDs, selectionID, recordID)
+### A_Admin.SetItemInteractionScenario(interactionType, acceptedItemIDs, selectionID, recordID, descriptorJSON?)
 
-Supplies a Retail item-interaction scenario. `interactionType` and `selectionID` are signed integers; `recordID` and every `acceptedItemIDs` entry are unsigned integers. The setter replaces the current interaction record, explicit pending-item acceptance observations, and bookkeeping IDs. It does not model native acceptance predicates.
+Supplies a Retail item-interaction scenario. `interactionType` and `selectionID` are signed integers; `recordID` and every `acceptedItemIDs` entry are unsigned integers. The setter replaces the current interaction record, explicit pending-item acceptance observations, and bookkeeping IDs. Optional `descriptorJSON` supplies the `GetItemInteractionInfo` fields (for example `titleText`, `buttonText`, `description`, `textureKit`, and `flags`). Omitted fields retain the empty scenario values. **INFERRED R88h128:** the original conversion filter (`ItemUtil.lua:124`) and pending-item acceptance read the same supplied item IDs. Native eligibility and NPC descriptions are UNKNOWN.
 
 ### A_Admin.SetChromieTimeCampaigns(campaigns)
 
