@@ -2,13 +2,27 @@ use crate::lua_api::WowLuaEnv;
 
 #[test]
 fn profession_specialization_text_is_keyed_by_path_perk_and_config() {
-    WowLuaEnv::new().unwrap().exec(PROFESSION_TEXT).unwrap();
+    let env = WowLuaEnv::new().unwrap();
+    if cfg!(feature = "client-retail") {
+        env.exec(RETAIL_PROFESSION_TEXT).unwrap();
+    }
+    env.exec(PROFESSION_TEXT).unwrap();
 }
 
 #[test]
 fn profession_specialization_reminder_observes_live_points_for_the_requested_line() {
     WowLuaEnv::new().unwrap().exec(PROFESSION_POINTS).unwrap();
 }
+
+const RETAIL_PROFESSION_TEXT: &str = r#"
+    local api = C_ProfSpecs
+    assert(api.GetDescriptionForPath(23721):find("axe, picks, and polearms", 1, true))
+    assert(api.GetDescriptionForPath(23722):find("maces and hammers", 1, true))
+    assert(api.GetDescriptionForPerk(19481) == "Non-combat potions last longer.")
+    assert(api.GetDescriptionForPerk(19451) == "Gain 5% Breakthrough chance with Potion Experimentation.")
+    assert(api.GetDescriptionForPath(19481) == "")
+    assert(api.GetDescriptionForPerk(23721) == "")
+"#;
 
 const PROFESSION_TEXT: &str = r#"
     local api = C_ProfSpecs
@@ -31,10 +45,14 @@ const PROFESSION_TEXT: &str = r#"
     assert(api.GetSourceTextForPath(51001, 101) == "Learn the parent path")
     assert(api.GetSourceTextForPath(51002, 100) == "Spend 5 points")
     assert(api.GetSourceTextForPath(51002, 101) == "")
+    assert(not pcall(api.GetDescriptionForPath, nil))
+    assert(not pcall(api.GetDescriptionForPerk, nil))
+    assert(not pcall(api.GetSourceTextForPath, 51001, nil))
 "#;
 
 const PROFESSION_POINTS: &str = r#"
     local show = C_ProfSpecs.ShouldShowPointsReminderForSkillLine
+    assert(not pcall(show, nil))
     local function supply(quantity)
         A_Admin.SetCurrencyQuantityObservation('{"currencyId":2786,"quantity":' .. quantity ..
             ',"maxQuantity":0,"quantityEarnedThisWeek":0,"maxWeeklyQuantity":0,"totalEarned":0,"useTotalEarnedForMaxQty":false}')

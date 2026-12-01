@@ -928,10 +928,6 @@ C_PlayerMentorship.IsActivePlayerConsideredNewcomer # not-yet
 C_PlayerMentorship.IsMentorRestricted # not-yet
 C_ProfSpecs.CanRefundPath # not-yet
 C_ProfSpecs.CanUnlockTab # not-yet
-C_ProfSpecs.GetDescriptionForPath # not-yet
-C_ProfSpecs.GetDescriptionForPerk # not-yet
-C_ProfSpecs.GetSourceTextForPath # not-yet
-C_ProfSpecs.ShouldShowPointsReminderForSkillLine # not-yet
 C_PrototypeDialog.EnsureRemoved # not-yet: temporary Lua workaround
 C_PrototypeDialog.SelectOption # not-yet: temporary Lua workaround
 C_PvP.ArePvpTalentsUnlocked # not-yet

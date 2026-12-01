@@ -358,6 +358,8 @@ pub mod c_prey;
 pub(crate) mod c_prof_specs_get_children_for_path;
 #[cfg(feature = "profession-spec-paths")]
 pub(crate) mod c_prof_specs_path_queries;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+mod c_prof_specs_presentation;
 pub(crate) mod c_prof_specs_reminders;
 pub(crate) mod c_prof_specs_skill_lines;
 pub(crate) mod c_prof_specs_tab_state;

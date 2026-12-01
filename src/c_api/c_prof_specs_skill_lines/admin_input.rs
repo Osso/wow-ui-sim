@@ -14,7 +14,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
             set_profession_spec_skill_lines,
         )?
         .set_function("SetProfessionSpecTabInfo", set_profession_spec_tab_info)?;
-    Ok(builder)
+    super::super::c_prof_specs_presentation::register_admin(builder)
 }
 
 fn set_profession_spec_skill_lines(state: &mut LuaState) -> LuaResult<u32> {
