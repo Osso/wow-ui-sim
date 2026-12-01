@@ -1165,6 +1165,9 @@ pub struct SimState {
     /// Host-supplied LFG tooltip reward cache; empty and not ready by default.
     pub lfg_tooltip_rewards_ready: bool,
     pub lfg_tooltip_reward_groups: Vec<LfgTooltipRewardGroup>,
+    #[cfg(feature = "client-retail")]
+    pub(crate) lfd_shortage_offers:
+        HashMap<(i32, u8), crate::lua_api::globals::real::lfd_role_shortage::Offer>,
     pub lfd_enabled_dungeons: std::collections::HashMap<i32, bool>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) active_client_scenes: HashSet<crate::c_api::c_client_scene::SceneType>,

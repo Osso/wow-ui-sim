@@ -1471,7 +1471,6 @@ GetLFGDungeonShortageRewardLink # not-yet
 GetLFGInviteRoleRestrictions # not-yet
 GetLFGReadyCheckUpdate # not-yet: temporary Lua workaround
 GetLFGReadyCheckUpdateBattlegroundInfo # not-yet
-GetLFGRoleShortageRewards # not-yet: temporary Lua workaround
 GetLFGRoleUpdateBattlegroundInfo # not-yet
 GetLFGRoleUpdateMember # not-yet
 GetLFGSuspendedPlayers # not-yet

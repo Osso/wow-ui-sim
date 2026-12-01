@@ -87,11 +87,8 @@ if GetIconForRoleEnum == nil then
     end
 end
 
-if GetLFGRoleShortageRewards == nil then
-    function GetLFGRoleShortageRewards(_lfgID, _shortageIndex)
-        return false, false, false, false, 0, 0, 0
-    end
-end
+GetLFGRoleShortageRewards = GetLFGRoleShortageRewards or
+    function() return false, false, false, false, 0, 0, 0 end
 
 if rawget(C_LFGInfo or {}, "GetDungeonInfo") == nil then
     C_LFGInfo = C_LFGInfo or __wow_namespace()
@@ -267,11 +264,11 @@ mod tests {
                     return "restrictions"
                 end
 
-                local eligible, forTank, forHealer, forDamage, itemID, money, xp = GetLFGRoleShortageRewards(1, 1)
+                local eligible, forTank, forHealer, forDamage, itemCount, money, xp = GetLFGRoleShortageRewards(2748, 1)
                 if eligible ~= false or forTank ~= false or forHealer ~= false or forDamage ~= false then
                     return "reward_flags"
                 end
-                if itemID ~= 0 or money ~= 0 or xp ~= 0 then
+                if itemCount ~= 0 or money ~= 0 or xp ~= 0 then
                     return "reward_values"
                 end
 

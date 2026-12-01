@@ -819,6 +819,8 @@ fn register_guild_details_and_rules(b: TableBuilder) -> LuaResult<TableBuilder> 
 fn register_services(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = register_housing_and_pet_battles(b)?;
     let b = register_lfg_services(b)?;
+    #[cfg(feature = "client-retail")]
+    let b = super::real::lfd_role_shortage::register_admin(b)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let b = crate::c_api::c_client_scene::register_admin(b)?;
     register_photo_sharing(b)
