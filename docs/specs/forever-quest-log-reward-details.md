@@ -4,7 +4,7 @@ The original Camelot quest log uses the Mainline reward panel. The reward panel 
 
 ## What it must do
 
-- [ ] Clicking a quest with a supplied item reward opens its details and displays that quest's item and quantity.
+- [ ] Clicking a quest with a supplied item reward opens its details and displays that quest's item and quantity. Without a quest ID, `GetNumQuestLogRewards` and `GetQuestLogRewardInfo` use the selected Forever quest. The original reward item callback reads the item ID in the sixth result (`Mainline/QuestInfo.lua:522–554,632`).
 - [ ] INFERRED (R88h145): `ProcessQuestLogRewardFactions()` takes no arguments and returns no values. It replaces the prepared list with the selected quest's supplied faction rewards, or clears the list when there are none.
 
 ## How it works
@@ -15,6 +15,7 @@ The original Camelot quest log uses the Mainline reward panel. The reward panel 
 ## Implementation inventory
 
 - `src/lua_api/globals/quest_surface/reward_factions.rs` prepares the selected quest's faction rewards.
+- `src/lua_api/globals/quest_surface/handlers.rs` selects the Forever quest for legacy reward item reads.
 
 ## Tests asserting this spec
 

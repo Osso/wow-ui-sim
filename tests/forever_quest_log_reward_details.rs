@@ -42,13 +42,14 @@ fn check_quest_detail(env: &WowLuaEnv, quest: i32, count: i32) {
     env.exec(&format!(
         r#"
         local row = assert(QuestLogQuests_GetQuestButton({quest}))
-        assert(row:IsVisible())
+        assert(row:IsVisible(), 'quest row not visible')
         row:GetScript('OnClick')(row, 'LeftButton')
         local detail = QuestMapFrame.DetailsFrame
-        assert(detail:IsVisible() and detail.questID == {quest})
-        local reward = QuestInfoFrame.rewardsFrame.RewardButtons[1]
-        assert(reward:IsVisible() and reward.Name:GetText() == 'Copper Bar')
-        assert(reward.Count:GetText() == '{count}')
+        assert(detail:IsVisible() and detail.questID == {quest}, 'wrong quest details')
+        local reward = detail.RewardsFrameContainer.RewardsFrame.RewardButtons[1]
+        assert(reward:IsVisible(), 'reward button not visible')
+        assert(reward.Name:GetText() == 'Copper Bar', 'reward name missing')
+        assert(tonumber(reward.Count:GetText()) == {count}, 'wrong reward quantity')
         QuestMapFrame_ReturnFromQuestDetails()
         "#
     ))
