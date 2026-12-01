@@ -41,7 +41,7 @@ fn set_player_leaver(state: &mut LuaState) -> LuaResult<u32> {
             state,
             "INSTANCE_LEAVER_STATUS_CHANGED",
             &[Val::Bool(flagged)],
-        )?;
+        );
     }
     Ok(0)
 }

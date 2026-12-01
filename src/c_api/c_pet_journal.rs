@@ -73,7 +73,7 @@ pub(crate) fn set_search_filter(state: &mut LuaState) -> LuaResult<u32> {
         }
         sim.pet_journal_search = search;
     }
-    fire_named_event_state(state, "PET_JOURNAL_LIST_UPDATE", &[])?;
+    fire_named_event_state(state, "PET_JOURNAL_LIST_UPDATE", &[]);
     Ok(0)
 }
 
