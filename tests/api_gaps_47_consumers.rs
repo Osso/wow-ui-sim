@@ -104,6 +104,45 @@ const PERFORMANCE: &str = r#"
     end
 "#;
 
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_performance_tooltip_bounds_addon_cpu_shares() {
+    let roots = ["Blizzard_MicroMenu", "Blizzard_PerformanceBar", "Blizzard_AddOnList"];
+    let env = selected_game_ui::load_selected_game_ui("", &roots);
+    env.exec(&format!("local expectSample = false\n{PERFORMANCE_CPU}")).unwrap();
+    for elapsed in [0.000_001, 0.016] {
+        env.fire_on_update(elapsed).unwrap();
+        env.exec(&format!("local expectSample = true\n{PERFORMANCE_CPU}")).unwrap();
+    }
+}
+
+#[cfg(feature = "client-retail")]
+const PERFORMANCE_CPU: &str = r#"
+    SetCVar('addonPerformanceMsgWarning', '0')
+    local button = MainMenuMicroButton
+    button:GetScript('OnEnter')(button)
+    button:GetScript('OnUpdate')(button, 0.016)
+    local function readPercentage(formatString)
+        local prefix = formatString:format('')
+        for i = 1, GameTooltip:NumLines() do
+            local row = _G['GameTooltipTextLeft' .. i]
+            local text = row and row:GetText()
+            if text and text:sub(1, #prefix) == prefix then
+                return tonumber(text:sub(#prefix + 1):match('^(%d+%.?%d*)%%$'))
+            end
+        end
+    end
+    for _,label in ipairs({ADDON_LIST_PERFORMANCE_AVERAGE_CPU, ADDON_LIST_PERFORMANCE_PEAK_CPU}) do
+        local pct = readPercentage(label)
+        if expectSample then
+            assert(pct and pct > 0 and pct <= 100, 'wrong visible CPU share: ' .. tostring(pct))
+        else
+            assert(not pct, 'no CPU share before the first profiler sample')
+        end
+    end
+    button:GetScript('OnLeave')(button)
+"#;
+
 fn toast_env() -> WowLuaEnv {
     selected_game_ui::load_selected_game_ui("", &["Blizzard_FrameXML", "Blizzard_UIPanels_Game"])
 }

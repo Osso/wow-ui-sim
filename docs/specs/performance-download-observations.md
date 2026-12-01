@@ -10,6 +10,7 @@ Both pinned clients declare `GetFrameCPUUsage` (`PerformanceDocumentation.lua:50
 - [ ] `A_Admin.SetFrameCPUUsage(frame, includeChildren, callTime, callCount)` supplies explicit observations for an actual frame and scope. Time is finite/nonnegative; count is an exact nonnegative integer. Unobserved keys remain 0, 0, and omission of includeChildren in the query means false.
 - [ ] `A_Admin.SetPerformanceProtocolTypes(home, world)` supplies two codes (0 unknown, 1 TCP, 2 UDP). Unsupplied values are both 0, a simulator absence policy supported by the original consumer; native Forever initial values are unknown.
 - [ ] `GetNetIpTypes` uses an independent endpoint snapshot (`A_Admin.SetPerformanceIpTypes(home, world)`). Both pins declare stride results in `ConnectionDocumentation.lua:31`; the selected `Blizzard_PerformanceBar/PerformanceBar.lua:69–77` displays home then world, 1 for IPv4 and 2 for IPv6. **INFERRED (R88h146):** A supplied pair retains both positions (0 displays unknown); no supplied snapshot emits zero values. Native missing-endpoint arity is unknown. The simulator does not inspect or negotiate a host network connection.
+- [ ] **INFERRED (Retail, visible UI audit 8 rank 10):** `C_AddOnProfiler` compares addon and application work over the same wall-time samples. Idle samples count as zero addon time. When a measured callback runs within another measured callback, its time counts only once. The overall peak is the largest aggregate within one sample, not the sum of unrelated per-addon peaks. The stock `Blizzard_PerformanceBar/PerformanceBar.lua:126–136` uses `AddonList.lua:725–735` to display the ratios without a cap. Native clock and attribution policy remain unknown.
 - [ ] Forever publishes the declared profiling cardinalities already used by Retail (event/function two numbers, script one number). Native timing and attribution are not inferred.
 
 ## Implementation inventory
@@ -20,7 +21,7 @@ Both pinned clients declare `GetFrameCPUUsage` (`PerformanceDocumentation.lua:50
 
 ## Tests asserting this spec
 
-- `tests/api_gaps_47_consumers.rs` — original Game Menu tooltip displays the two endpoint families and their reverse order.
+- `tests/api_gaps_47_consumers.rs` — original Game Menu tooltip distinguishes endpoint families and shows no CPU share before sampling, then positive shares bounded by measured application work.
 - `tests/net_stats.rs` — original selected movie sequence utility and distinct live inputs.
 
 ## Known gaps (current cycle)

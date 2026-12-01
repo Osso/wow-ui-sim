@@ -1,6 +1,6 @@
 ## [2026-12-01] investigation | Invasion, toast, binding and performance consumers
 
-[Original consumer selection](investigations/consumer-selection-and-red-proof.md#retail-and-forever-invasion-toast-and-performance-observations) distinguishes the two invasion providers, the separate toast lists and the Retail-only RPE dialog (R88h146).
+[Original consumer selection](investigations/consumer-selection-and-red-proof.md#retail-and-forever-invasion-toast-and-performance-observations) distinguishes the two invasion providers, the separate toast lists, and the Retail-only RPE dialog (R88h146). It records the Retail profiler sample mismatch from visible UI audit 8.
 
 ## [2026-12-01] implementation | Quest and transmog control producers
 

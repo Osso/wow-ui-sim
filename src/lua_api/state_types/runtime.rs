@@ -76,7 +76,7 @@ pub struct AddonRuntimeMetrics {
     pub peak_ms: f64,
     /// Session total time (ms) across all frames.
     pub session_total_ms: f64,
-    /// Number of frames where this addon had handlers fire.
+    /// Number of samples included in the session average (including Retail idle frames).
     pub session_frame_count: u64,
     /// Threshold counters: frames where addon time exceeded N ms.
     pub count_over_1ms: u32,
@@ -114,8 +114,10 @@ impl Default for AddonRuntimeMetrics {
 /// Application-level frame timing for profiler (total frame time, not just addon time).
 #[derive(Debug, Clone, Default)]
 pub struct AppFrameMetrics {
-    /// Real wall-time sample start for Forever's headless profiler ticks.
+    /// Real wall-time sample start for Retail and Forever profiler ticks.
     pub profile_sample_started: Option<std::time::Instant>,
+    /// Disjoint Retail callback intervals already charged during this sample.
+    pub(crate) attributed_spans: Vec<(std::time::Instant, std::time::Instant)>,
     /// Peak aggregate addon cost from one sample, not the sum of separate peaks.
     pub overall_addon_peak_ms: f64,
     /// INFERRED (R88fg, native evidence pending): optional host-supplied already-smoothed FPS; absent input uses 60.
