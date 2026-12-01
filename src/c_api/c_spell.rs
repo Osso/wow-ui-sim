@@ -108,31 +108,17 @@ mod auto_repeat;
 
 pub(crate) fn register_c_spell_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_Spell")?;
+    register_optional_spell_queries(state, ns)?;
     register_spell_methods(state, ns, SPELL_QUERY_METHODS)?;
     register_spell_methods(state, ns, SPELL_BOOLEAN_METHODS)?;
-    register_profile_spell_queries(state, ns)?;
+    register_ranged_attack_and_visibility(state, ns)?;
     #[cfg(feature = "spell-classification-queries")]
     super::c_spell_classification::register(state)?;
     register_legacy_spell_queries(state)
 }
 
-fn register_profile_spell_queries(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
-    register_optional_spell_queries(state, ns)?;
-    register_ranged_attack_and_visibility(state, ns)
-}
-
 fn register_optional_spell_queries(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
-    // Retail SpellDocumentation.lua:879-892; Forever :948-961.
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
-        table_set_rust_fn_static(state, ns, "IsSpellInRange", is_spell_in_range)?;
-        autocast::register(state, ns)?;
-        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-        table_set_rust_fn_static(state, ns, "RequestLoadSpellData", request_load_spell_data)?;
-    }
+    register_spell_range_and_load_queries(state, ns)?;
     if item_cooldown_api_enabled() {
         table_set_rust_fn_static(state, ns, "GetItemCooldown", get_item_cooldown)?;
     }
@@ -152,6 +138,21 @@ fn register_optional_spell_queries(state: &mut LuaState, ns: GcRef<Table>) -> Lu
         "GetSpellLossOfControlCooldownDuration",
         get_spell_loss_of_control_duration,
     )?;
+    Ok(())
+}
+
+fn register_spell_range_and_load_queries(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    // Retail SpellDocumentation.lua:879-892; Forever :948-961.
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever,
+    ) {
+        table_set_rust_fn_static(state, ns, "IsSpellInRange", is_spell_in_range)?;
+        autocast::register(state, ns)?;
+        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        table_set_rust_fn_static(state, ns, "RequestLoadSpellData", request_load_spell_data)?;
+    }
     Ok(())
 }
 

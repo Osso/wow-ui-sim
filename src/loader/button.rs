@@ -161,11 +161,22 @@ fn generate_button_texture_code(
         method,
         texture,
     ));
-    code.push_str(&generate_texture_parent_key_snippet(
+    code.push_str(&generate_texture_names(
+        button_name,
         button_ref_name,
         method,
         texture,
     ));
+    code
+}
+
+fn generate_texture_names(
+    button_name: &str,
+    button_ref_name: &str,
+    method: &str,
+    texture: &crate::xml::TextureXml,
+) -> String {
+    let mut code = generate_texture_parent_key_snippet(button_ref_name, method, texture);
     code.push_str(&generate_texture_global_snippet(
         button_name,
         button_ref_name,
