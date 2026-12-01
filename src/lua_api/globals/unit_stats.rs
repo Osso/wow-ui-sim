@@ -296,7 +296,25 @@ fn unit_hp_per_stamina_value(stats: UnitStats) -> f64 {
     if stats.stamina <= 0.0 {
         return 0.0;
     }
-    baseline_hp_per_stamina(stats.level)
+    let nominal = baseline_hp_per_stamina(stats.level);
+    #[cfg(feature = "client-wowforever")]
+    return fit_camelot_stamina_to_health(stats, nominal);
+    #[cfg(not(feature = "client-wowforever"))]
+    nominal
+}
+
+#[cfg(feature = "client-wowforever")]
+fn fit_camelot_stamina_to_health(stats: UnitStats, nominal: f64) -> f64 {
+    // Camelot PaperDollFrameConstants.lua:24 and PaperDollFrameStats.lua:287–291.
+    const STAMINA_AT_ONE_HP: f64 = 20.0;
+    let excess = stats.stamina - STAMINA_AT_ONE_HP;
+    if excess <= 0.0 {
+        return nominal;
+    }
+    // INFERRED (R88h145): supplied max health is authoritative. Keep the
+    // nominal estimate only as far as the modeled health pool supports it.
+    let available = (f64::from(stats.health_max) - STAMINA_AT_ONE_HP).max(0.0);
+    nominal.min(available / excess)
 }
 
 fn unit_max_health_modifier_value(stats: UnitStats) -> f64 {

@@ -118,7 +118,15 @@ fn notify_inspect(state: &mut LuaState) -> LuaResult<u32> {
         }
         inspect_guid_for_unit(&st, &unit)
     };
-    borrow_state_mut(state)?.events.push(Event {
+    if guid.is_empty() {
+        return Ok(0);
+    }
+    let mut sim = borrow_state_mut(state)?;
+    #[cfg(feature = "client-wowforever")]
+    {
+        sim.inspect_honor.selected_guid = Some(guid.clone());
+    }
+    sim.events.push(Event {
         name: "INSPECT_READY".to_string(),
         args: vec![EventArg::String(guid)],
     });
@@ -141,6 +149,7 @@ fn can_inspect_unit(st: &SimState, unit: &str) -> bool {
     }
 }
 
+#[cfg(not(feature = "client-wowforever"))]
 fn inspect_guid_for_unit(st: &SimState, unit: &str) -> String {
     match unit {
         "player" | "pet" | "vehicle" => "Player-0000-00000001".to_string(),
@@ -158,6 +167,11 @@ fn inspect_guid_for_unit(st: &SimState, unit: &str) -> String {
             .map(|idx| format!("Player-0000-000000{:02}", idx + 2))
             .unwrap_or_else(|| "Creature-0000-00000000".to_string()),
     }
+}
+
+#[cfg(feature = "client-wowforever")]
+fn inspect_guid_for_unit(st: &SimState, unit: &str) -> String {
+    super::unit_misc::existing_guid_for_unit(st, unit).unwrap_or_default()
 }
 
 pub(super) fn player_equipped_item_id(state: &mut LuaState, unit: &str, slot: i32) -> Option<u32> {
@@ -370,6 +384,13 @@ fn get_inventory_item_count(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+fn register_inspect(lua: &mut rilua::Lua) -> crate::Result<()> {
+    LuaApiMut::register_function(lua, "NotifyInspect", notify_inspect)?;
+    #[cfg(feature = "client-wowforever")]
+    super::real::inspect_honor::register(lua)?;
+    Ok(())
+}
+
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "IsInventoryItemLocked", is_inventory_item_locked)?;
     if crate::client_profile::ACTIVE.has_legacy_item_globals() {
@@ -379,7 +400,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "CanLootUnit", can_loot_unit)?;
     LuaApiMut::register_function(lua, "CanMerchant", can_merchant)?;
     LuaApiMut::register_function(lua, "CanInspect", can_inspect)?;
-    LuaApiMut::register_function(lua, "NotifyInspect", notify_inspect)?;
+    register_inspect(lua)?;
     LuaApiMut::register_function(lua, "GetInventoryItemID", get_inventory_item_id)?;
     LuaApiMut::register_function(lua, "GetInventoryItemTexture", get_inventory_item_texture)?;
     LuaApiMut::register_function(lua, "GetInventoryItemLink", get_inventory_item_link)?;

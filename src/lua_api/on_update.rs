@@ -71,19 +71,7 @@ fn publish_host_deadlines(state: &mut LuaState) -> crate::Result<()> {
 fn begin_tick(state: &mut LuaState, elapsed: f64) -> crate::Result<()> {
     crate::c_api::c_trade_skill_favorites::drain_pending(state)?;
     process_quest_special_item_cache_updates(state)?;
-    let pending = std::mem::take(
-        &mut borrow_state_mut(state)?
-            .crafting
-            .recipe_filter_update_pending,
-    );
-    if pending {
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-            // VERIFIED (simulator): filter notifications clear before dispatch and do not rebuild rows.
-            // INFERRED: mapping this trigger/tick to the native rebuild clear is a model assumption.
-            borrow_state_mut(state)?.recipe_rank_tooltip_cache.clear();
-        }
-        super::script_helpers::fire_named_event_state(state, "TRADE_SKILL_LIST_UPDATE", &[]);
-    }
+    publish_recipe_list_update(state)?;
     super::globals::real::loot_specialization::apply_pending(state)?;
     #[cfg(feature = "player-cast-durations")]
     super::channeling::tick(state)?;
@@ -94,8 +82,27 @@ fn begin_tick(state: &mut LuaState, elapsed: f64) -> crate::Result<()> {
         super::message_frame::update_wrath_message_frames(&mut sim, elapsed);
     }
     super::editbox_update::flush_state(state)?;
+    super::frame::methods::widgets::tick_scroll_range_updates(state)?;
     super::script_helpers::reconcile_on_update_runtime_cache_if_dirty(state);
     Ok(())
+}
+
+fn publish_recipe_list_update(state: &mut LuaState) -> crate::Result<()> {
+    if take_recipe_list_update(state)? {
+        super::script_helpers::fire_named_event_state(state, "TRADE_SKILL_LIST_UPDATE", &[]);
+    }
+    Ok(())
+}
+
+fn take_recipe_list_update(state: &LuaState) -> crate::Result<bool> {
+    let mut sim = borrow_state_mut(state)?;
+    let filter = std::mem::take(&mut sim.crafting.recipe_filter_update_pending);
+    let bag = std::mem::take(&mut sim.crafting.recipe_bag_update_pending);
+    // Only the existing Retail filter notification clears the rank tooltip cache.
+    if filter && crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        sim.recipe_rank_tooltip_cache.clear();
+    }
+    Ok(filter || bag)
 }
 
 fn process_quest_special_item_cache_updates(state: &mut LuaState) -> crate::Result<()> {

@@ -19,7 +19,10 @@ mod inline_emit;
 mod text_emit;
 pub use inline_emit::{InlineTextRequest, InlineTextRun, emit_inline_markup_quads};
 pub use text_emit::emit_text_quads;
-pub(crate) use text_emit::{PreparedBufferTextRequest, emit_prepared_buffer_text_quads};
+pub(crate) use text_emit::{
+    PreparedBufferTextRequest, StyledTextRequest, TextLayoutCacheRequest, TextStyle,
+    emit_prepared_buffer_text_quads, emit_styled_text_quads,
+};
 
 /// Size of the glyph atlas texture in pixels.
 const GLYPH_ATLAS_SIZE: u32 = 2048;
@@ -569,6 +572,7 @@ pub(super) struct GlyphCacheEmitRequest<'a> {
     y_offset: f32,
     justify_h: TextJustify,
     glyph_color: [f32; 4],
+    inline_colors: &'a [sim_render::wow_markup::InlineColorChange],
     offset: (f32, f32),
     glyph_tex_index: i32,
     alpha_gradient: Option<crate::widget::AlphaGradient>,
@@ -622,10 +626,7 @@ fn emit_cached_glyph(
         return;
     };
 
-    let mut color = request.glyph_color;
-    if let Some(gradient) = request.alpha_gradient {
-        color[3] *= gradient.alpha_at(glyph.scalar_position);
-    }
+    let color = cached_glyph_color(request, glyph.scalar_position);
     batch.push_quad(
         cached_glyph_bounds(
             request,
@@ -640,6 +641,29 @@ fn emit_cached_glyph(
         request.glyph_tex_index,
         BlendMode::Alpha,
     );
+}
+
+fn cached_glyph_color(request: &GlyphCacheEmitRequest<'_>, position: usize) -> [f32; 4] {
+    let mut color = request.glyph_color;
+    let end = request
+        .inline_colors
+        .partition_point(|change| change.scalar_position <= position);
+    if let Some([r, g, b, a]) = request.inline_colors[..end]
+        .last()
+        .and_then(|change| change.rgba)
+    {
+        let scale = 1.0 / f32::from(u8::MAX);
+        color = [
+            f32::from(r) * scale,
+            f32::from(g) * scale,
+            f32::from(b) * scale,
+            color[3] * f32::from(a) * scale,
+        ];
+    }
+    if let Some(gradient) = request.alpha_gradient {
+        color[3] *= gradient.alpha_at(position);
+    }
+    color
 }
 
 fn cached_glyph_bounds(

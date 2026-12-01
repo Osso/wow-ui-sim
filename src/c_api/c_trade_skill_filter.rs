@@ -16,6 +16,22 @@ use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
+/// INFERRED (R88h145 and Retail audit 8): a completed bag batch queues an
+/// independent recipe-list refresh in the original Retail and Forever panels.
+pub(crate) fn schedule_after_bag_update(state: &LuaState, event: &str) -> LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if event != "BAG_UPDATE_DELAYED"
+        || !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    {
+        return Ok(());
+    }
+    let mut sim = borrow_state_mut(state)?;
+    if sim.crafting.active_base_profession_id.is_some() {
+        sim.crafting.recipe_bag_update_pending = true;
+    }
+    Ok(())
+}
+
 // INFERRED — the helper result and Forever SpellEffect input are not supplied,
 // so this native predicate's verified success chain cannot be established.
 fn can_trade_skill_show_crafting_ui(state: &mut LuaState) -> LuaResult<u32> {

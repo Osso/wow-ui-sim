@@ -36,6 +36,9 @@ pub(crate) fn flush(env: &WowLuaEnv) -> crate::Result<()> {
             .and_then(|data| data.font_system.clone())
     };
     flush_updates(env.state(), fonts.as_ref(), |id, name, args| {
+        if name == "OnCursorChanged" {
+            publish_pending_scroll_ranges(env.rilua_mut().state_mut())?;
+        }
         env.dispatch_script_handler(id, name, args).map(|_| ())
     })
 }
@@ -123,8 +126,18 @@ pub(crate) fn flush_state(state: &mut LuaState) -> crate::Result<()> {
         (Rc::clone(&data.sim_state), data.font_system.clone())
     };
     flush_updates(&sim, fonts.as_ref(), |id, name, args| {
+        if name == "OnCursorChanged" {
+            publish_pending_scroll_ranges(state)?;
+        }
         super::env_events::fire_script_handler_state(state, id, name, args)
     })
+}
+
+fn publish_pending_scroll_ranges(state: &mut LuaState) -> crate::Result<()> {
+    // The original cursor and text callbacks clamp against the current range.
+    // Publish layout-driven range changes before either can consume the update.
+    super::frame::methods::widgets::tick_scroll_range_updates(state)?;
+    Ok(())
 }
 
 fn flush_updates(
@@ -199,8 +212,10 @@ fn refresh_editbox(
     match read_layout_refresh(sim, id) {
         LayoutRefresh::Unavailable => take_text_change(sim, id),
         LayoutRefresh::Unchanged => take_text_change(sim, id),
-        LayoutRefresh::Changed(input) => {
-            let layout = prepare_layout(fonts, &input);
+        LayoutRefresh::Changed(mut input) => {
+            let scroll = multiline_scroll_parent(&sim.borrow(), id);
+            let layout = prepare_layout(fonts, &input, scroll.is_some());
+            update_scroll_content_height(sim, id, scroll, &mut input, layout.as_ref());
             commit_presentation(sim, id, input, layout)
         }
     }
@@ -209,12 +224,65 @@ fn refresh_editbox(
 fn prepare_layout(
     fonts: Option<&FontSystem>,
     input: &EditBoxLayoutInput,
+    grow_scroll_content: bool,
 ) -> Option<PreparedEditBoxLayout> {
     let scale = input.settings.scale;
     if !scale.is_finite() || scale <= 0.0 {
         return None;
     }
-    prepare_editbox_layout(&mut fonts?.borrow_mut(), &layout_request(input))
+    prepare_editbox_layout(
+        &mut fonts?.borrow_mut(),
+        layout_request(input),
+        grow_scroll_content,
+    )
+}
+
+fn multiline_scroll_parent(sim: &SimState, id: u64) -> Option<u64> {
+    let editor = sim.widgets.get(id)?;
+    if !editor.editbox_multi_line {
+        return None;
+    }
+    let mut child = id;
+    let mut parent = editor.parent_id;
+    while let Some(id) = parent {
+        let frame = sim.widgets.get(id)?;
+        if frame.scroll_child_id == Some(child) {
+            return Some(id);
+        }
+        child = id;
+        parent = frame.parent_id;
+    }
+    None
+}
+
+fn update_scroll_content_height(
+    sim: &Rc<RefCell<SimState>>,
+    id: u64,
+    scroll: Option<u64>,
+    input: &mut EditBoxLayoutInput,
+    layout: Option<&PreparedEditBoxLayout>,
+) {
+    let height = layout
+        .and_then(|layout| layout.scroll_text_height)
+        .map(|height| {
+            let (_, _, top, bottom) = input.settings.insets;
+            let full = height + top + bottom;
+            input.settings.height = input.settings.height.max(full);
+            full / input.settings.scale
+        });
+    let mut sim = sim.borrow_mut();
+    let Some(frame) = sim.widgets.get_mut(id) else {
+        return;
+    };
+    let presentation = frame.editbox_presentation_mut();
+    if presentation.scroll_content_height == height {
+        return;
+    }
+    presentation.scroll_content_height = height;
+    sim.invalidate_layout(id);
+    if let Some(scroll) = scroll {
+        sim.pending_scroll_range_updates.insert(scroll);
+    }
 }
 
 fn layout_request(input: &EditBoxLayoutInput) -> EditBoxLayoutRequest<'_> {

@@ -118,6 +118,8 @@ pub(crate) mod heal_prediction;
     feature = "client-wowforever"
 ))]
 pub mod input_interface;
+#[cfg(feature = "client-wowforever")]
+pub(crate) mod inspect_honor;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod instance_legacy;
 #[cfg(all(
@@ -257,6 +259,8 @@ pub mod spell_tabs;
 pub mod string_extensions;
 pub mod table_extensions;
 pub mod table_freeze;
+#[cfg(feature = "client-wowforever")]
+pub(crate) mod talent_wipe;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod taxi_map;
 pub mod template_queries;

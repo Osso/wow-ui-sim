@@ -134,6 +134,25 @@ pub(crate) fn swap_with_cursor(sim: &mut SimState, slot: ItemSlot) {
         displaced.map(|observation| (slot.cursor_origin(), observation));
 }
 
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn move_bag_observations(sim: &mut SimState, moves: &[((i32, i32), (i32, i32))]) {
+    let moved = moves
+        .iter()
+        .map(|&((old_bag, old_slot), (bag, slot))| {
+            let observation = take_location_observation(sim, ItemSlot::Bag(old_bag, old_slot));
+            (ItemSlot::Bag(bag, slot), observation)
+        })
+        .collect::<Vec<_>>();
+    let locations = &mut sim.item_upgrade_eligibility.locations;
+    for (slot, observation) in moved {
+        if let Some(observation) = observation {
+            locations.insert(slot, observation);
+        } else {
+            locations.remove(&slot);
+        }
+    }
+}
+
 pub(crate) fn discard_location(sim: &mut SimState, slot: ItemSlot) {
     sim.item_upgrade_eligibility.locations.remove(&slot);
 }

@@ -390,10 +390,44 @@ fn check_has_currency(node_id: u32, state: &crate::lua_api::SimState) -> bool {
     max_points == 0 || spent < max_points
 }
 
-fn push_node_active_entry(state: &mut LuaState, info: Val, lookup_node_id: Option<u32>) {
+fn node_rank_for_config(state: &LuaState, config: i32, node: Option<u32>) -> u32 {
+    let Some(node) = node else {
+        return 0;
+    };
+    let Ok(sim) = borrow_state(state) else {
+        return 0;
+    };
+    let ranks = match inactive_camelot_config(&sim.talents, config) {
+        Some(loadout) => &loadout.node_ranks,
+        None => &sim.talents.node_ranks,
+    };
+    ranks.get(&node).copied().unwrap_or(0)
+}
+
+fn inactive_camelot_config(
+    talents: &talent_state::TalentState,
+    config: i32,
+) -> Option<&talent_state::TalentLoadoutState> {
+    if cfg!(feature = "client-wowforever") && !talents.is_active_config(config) {
+        talents.working_loadout_state(config)
+    } else {
+        None
+    }
+}
+
+fn push_node_active_entry(
+    state: &mut LuaState,
+    info: Val,
+    lookup_node_id: Option<u32>,
+    config: i32,
+) {
     let entry_id = borrow_state(state).ok().and_then(|sim| {
+        let selections = match inactive_camelot_config(&sim.talents, config) {
+            Some(loadout) => &loadout.node_selections,
+            None => &sim.talents.node_selections,
+        };
         lookup_node_id
-            .and_then(|id| sim.talents.node_selections.get(&id).copied())
+            .and_then(|id| selections.get(&id).copied())
             .or_else(|| {
                 lookup_node_id
                     .and_then(|id| TRAIT_NODE_DB.get(&id))
@@ -406,20 +440,19 @@ fn push_node_active_entry(state: &mut LuaState, info: Val, lookup_node_id: Optio
     };
 
     let active_entry = create_table_with_capacity(state, ACTIVE_ENTRY_HASH_FIELDS);
-    let rank = borrow_state(state)
-        .ok()
-        .and_then(|sim| lookup_node_id.and_then(|id| sim.talents.node_ranks.get(&id).copied()))
-        .unwrap_or(0);
+    let rank = node_rank_for_config(state, config, lookup_node_id);
     table_set(state, active_entry, "entryID", Val::Num(entry_id as f64));
     table_set(state, active_entry, "rank", Val::Num(rank as f64));
     table_set(state, info, "activeEntry", active_entry);
 }
 
-fn push_node_rank_fields(state: &mut LuaState, info: Val, lookup_node_id: Option<u32>) {
-    let ranks_purchased = borrow_state(state)
-        .ok()
-        .and_then(|sim| lookup_node_id.and_then(|id| sim.talents.node_ranks.get(&id).copied()))
-        .unwrap_or(0);
+fn push_node_rank_fields(
+    state: &mut LuaState,
+    info: Val,
+    lookup_node_id: Option<u32>,
+    config: i32,
+) {
+    let ranks_purchased = node_rank_for_config(state, config, lookup_node_id);
     let rank_val = Val::Num(ranks_purchased as f64);
     table_set(state, info, "ranksPurchased", rank_val);
     table_set(state, info, "currentRank", rank_val);
@@ -702,8 +735,8 @@ fn push_node_info(state: &mut LuaState, config_id: i32, node_id: i32) -> Val {
     table_set(state, info, "ID", Val::Num(node_id as f64));
     table_set(state, info, "id", Val::Num(node_id as f64));
     let lookup_node_id = u32::try_from(node_id).ok();
-    push_node_active_entry(state, info, lookup_node_id);
-    push_node_rank_fields(state, info, lookup_node_id);
+    push_node_active_entry(state, info, lookup_node_id, config_id);
+    push_node_rank_fields(state, info, lookup_node_id, config_id);
     push_node_db_fields(state, info, config_id, lookup_node_id);
     info
 }
@@ -724,9 +757,14 @@ fn trait_tree_id_for_config(state: &LuaState, config_id: i32) -> Option<u32> {
         .and_then(class_talent_tree_for_spec)
         .or_else(|| {
             borrow_state(state).ok().and_then(|sim| {
-                sim.talents
-                    .is_active_config(config_id)
-                    .then(|| class_talent_tree_for_spec(sim.talents.active_spec_id))
+                let talents = &sim.talents;
+                let loaded_group = talents
+                    .forever
+                    .loaded_configs
+                    .iter()
+                    .any(|row| row.is_combat && row.id == config_id);
+                (talents.is_active_config(config_id) || loaded_group)
+                    .then(|| class_talent_tree_for_spec(talents.active_spec_id))
                     .flatten()
             })
         })

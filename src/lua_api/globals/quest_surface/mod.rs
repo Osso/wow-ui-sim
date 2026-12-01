@@ -12,6 +12,8 @@ mod legacy_globals;
 #[cfg(feature = "client-retail")]
 pub(crate) use legacy_globals::legacy_quest_green_range;
 mod register;
+#[cfg(any(feature = "client-wrath", feature = "client-wowforever"))]
+mod reward_factions;
 mod task_quest;
 #[cfg(feature = "client-wrath")]
 mod wrath_gossip;

@@ -25,18 +25,33 @@ pub(crate) struct PreparedEditBoxLayout {
     pub buffer: Buffer,
     /// Content-relative x/top/height pixels, before viewport clipping.
     pub cursor: Option<(f32, f32, f32)>,
+    pub scroll_text_height: Option<f32>,
 }
 
 /// Prepare one authoritative full-content layout for caret and glyph consumers.
 pub(crate) fn prepare_editbox_layout(
     fonts: &mut WowFontSystem,
-    request: &EditBoxLayoutRequest<'_>,
+    mut request: EditBoxLayoutRequest<'_>,
+    grow_scroll_content: bool,
 ) -> Option<PreparedEditBoxLayout> {
-    let line_height = valid_line_height(fonts, request)?;
+    let line_height = valid_line_height(fonts, &request)?;
     let visible = super::strip_wow_markup(request.text);
-    let mut buffer = shape_content(fonts, request, &visible, line_height);
-    let cursor = read_cursor_geometry(&mut buffer, request, &visible, line_height);
-    Some(PreparedEditBoxLayout { buffer, cursor })
+    let mut buffer = shape_content(fonts, &request, &visible, line_height);
+    let scroll_text_height = if grow_scroll_content {
+        let runs: Vec<_> = buffer.layout_runs().collect();
+        glyph_total_height(&runs, line_height, request.line_spacing)
+    } else {
+        None
+    };
+    if let Some(height) = scroll_text_height {
+        request.content_height = request.content_height.max(height);
+    }
+    let cursor = read_cursor_geometry(&mut buffer, &request, &visible, line_height);
+    Some(PreparedEditBoxLayout {
+        buffer,
+        cursor,
+        scroll_text_height,
+    })
 }
 
 fn read_cursor_geometry(

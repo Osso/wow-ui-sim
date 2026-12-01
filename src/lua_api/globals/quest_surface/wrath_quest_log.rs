@@ -1,6 +1,6 @@
 //! Wrath legacy reads over supplied flat rich rows, without synthetic headers.
 
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_api::state::{QuestLogEntry, SimState};
 use crate::lua_bridge::FromStack;
 use rilua::{LuaResult, Val, vm::state::LuaState};
@@ -35,7 +35,7 @@ pub(super) const LEGACY_READS: &[(&str, super::SurfaceFn)] = &[
     ("GetQuestLogRewardTalents", get_quest_log_reward_talents),
     (
         "ProcessQuestLogRewardFactions",
-        process_quest_log_reward_factions,
+        super::reward_factions::prepare_selected_reward_factions,
     ),
     (
         "GetNumQuestLogRewardFactions",
@@ -198,13 +198,6 @@ pub(super) fn get_quest_log_reward_talents(state: &mut LuaState) -> LuaResult<u3
     let talents = selected_entry(&*borrow_state(state)?).map_or(0, |row| row.reward_talents);
     state.push(Val::Num(talents as f64));
     Ok(1)
-}
-
-pub(super) fn process_quest_log_reward_factions(state: &mut LuaState) -> LuaResult<u32> {
-    let mut sim = borrow_state_mut(state)?;
-    let selected = sim.selected_quest_log_id;
-    sim.quest_log_entries.process_reward_factions(selected);
-    Ok(0)
 }
 
 pub(super) fn get_num_quest_log_reward_factions(state: &mut LuaState) -> LuaResult<u32> {

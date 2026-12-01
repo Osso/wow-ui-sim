@@ -53,13 +53,18 @@ pub(crate) fn craft_recipe(state: &mut LuaState, recipe_id: i32, count: i32) -> 
 
     start_crafting_cast(state, &plan);
 
-    for bag_id in &affected_bags {
-        fire_named_event_state(state, "BAG_UPDATE", &[Val::Num(*bag_id as f64)]);
-    }
-    fire_named_event_state(state, "BAG_UPDATE_DELAYED", &[]);
-
+    publish_bag_changes(state, &affected_bags)?;
     publish_crafting_result(state, &plan, &output_guid);
     Ok(true)
+}
+
+fn publish_bag_changes(state: &mut LuaState, bags: &BTreeSet<i32>) -> LuaResult<()> {
+    for bag_id in bags {
+        fire_named_event_state(state, "BAG_UPDATE", &[Val::Num(f64::from(*bag_id))]);
+    }
+    super::c_trade_skill_filter::schedule_after_bag_update(state, "BAG_UPDATE_DELAYED")?;
+    fire_named_event_state(state, "BAG_UPDATE_DELAYED", &[]);
+    Ok(())
 }
 
 fn commit_inventory(

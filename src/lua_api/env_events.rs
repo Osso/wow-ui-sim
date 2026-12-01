@@ -359,6 +359,10 @@ impl WowLuaEnv {
             self.lua.borrow_mut().state_mut(),
             event,
         )?;
+        crate::c_api::c_trade_skill_filter::schedule_after_bag_update(
+            self.lua.borrow_mut().state_mut(),
+            event,
+        )?;
         #[cfg(feature = "retail-12-0-5")]
         crate::c_api::aura_entry::apply_entry_event(self.lua.borrow_mut().state_mut(), event)?;
         #[cfg(feature = "retail-12-0-0")]

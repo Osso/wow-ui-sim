@@ -35,9 +35,17 @@ fn apply_declared_editbox_attributes(widget: &mut Frame, frame: &FrameXml) {
     {
         widget.editbox_secure_reference_key = Some(reference.clone());
     }
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
-        return;
+    if widget.widget_type == WidgetType::EditBox
+        && let Some(value) = frame.multi_line
+    {
+        widget.editbox_multi_line = value;
     }
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+        apply_wrath_editbox_attributes(widget, frame);
+    }
+}
+
+fn apply_wrath_editbox_attributes(widget: &mut Frame, frame: &FrameXml) {
     if let Some(value) = frame.password.as_deref() {
         widget.editbox_password = value == "1";
     }

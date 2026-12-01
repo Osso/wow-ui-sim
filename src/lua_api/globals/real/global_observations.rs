@@ -40,7 +40,7 @@ pub(crate) struct GlobalObservations {
     special_splash_screen: bool,
     splash_frame_allowed: bool,
     cpu_bound: Option<bool>,
-    talent_master_in_range: bool,
+    pub(super) talent_master_in_range: bool,
     pvp_gear_stat_rules: bool,
     show_islands_weekly_poi: bool,
     player_difficulty_change: Option<(bool, bool)>,

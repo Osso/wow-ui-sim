@@ -15,6 +15,11 @@ use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_st
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
+#[cfg(feature = "client-wowforever")]
+mod scoreboard;
+#[cfg(feature = "client-wowforever")]
+pub(crate) use scoreboard::Scoreboard;
+
 #[derive(Debug, Default, Clone, Copy)]
 pub struct PvpMatchFlags {
     pub brawl: bool,
@@ -41,6 +46,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     for (name, query) in queries {
         table_set_rust_fn_static(state, namespace, name, query)?;
     }
+    #[cfg(feature = "client-wowforever")]
+    scoreboard::register(state, namespace)?;
     Ok(())
 }
 
@@ -64,6 +71,8 @@ fn on_pvp_map(sim: &SimState) -> bool {
 
 /// `A_Admin.SetPvPMatch({brawl=, soloShuffle=, factional=})`.
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(feature = "client-wowforever")]
+    let builder = scoreboard::register_admin(builder)?;
     builder
         .set_function("SetBattlefieldWinner", set_battlefield_winner)?
         .set_function("SetPvPMatch", |state| {

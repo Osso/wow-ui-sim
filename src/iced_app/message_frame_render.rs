@@ -5,8 +5,10 @@ use iced::Rectangle;
 use crate::lua_api::message_frame::MessageFrameData;
 use crate::render::QuadBatch;
 use crate::render::font::WowFontSystem;
-use crate::render::glyph::{GlyphAtlas, emit_text_quads, measure_text_height};
-use crate::render::shader::GLYPH_ATLAS_TEX_INDEX;
+use crate::render::glyph::{
+    GlyphAtlas, StyledTextRequest, TextLayoutCacheRequest, TextStyle, emit_styled_text_quads,
+    measure_text_height,
+};
 use crate::widget::TextJustify;
 
 /// Render stored messages for a MessageFrame, bottom-aligned within bounds.
@@ -159,31 +161,35 @@ fn render_message(
         width: line.bounds.width,
         height: line.height,
     };
-    let color = [line.msg.r, line.msg.g, line.msg.b, line.msg.a * line.alpha];
-    let shadow = Some([0.0, 0.0, 0.0, line.alpha]);
+    let shape = TextLayoutCacheRequest {
+        text: &line.msg.text,
+        bounds: line_bounds,
+        font_path: f.font.as_deref(),
+        font_size: f.font_size,
+        word_wrap: true,
+        max_lines: 0,
+        spacing: 0.0,
+        smooth_scaling: false,
+    };
+    let style = render_message_style(f, &line);
+    let request = StyledTextRequest {
+        shape,
+        style,
+        pre_stripped: None,
+    };
+    emit_styled_text_quads(render.batch, render.font_sys, render.glyph_atlas, request);
+}
 
-    emit_text_quads(
-        render.batch,
-        render.font_sys,
-        render.glyph_atlas,
-        &line.msg.text,
-        line_bounds,
-        f.font.as_deref(),
-        f.font_size,
-        color,
-        TextJustify::Left,
-        TextJustify::Left, // top-aligned within slot
-        GLYPH_ATLAS_TEX_INDEX,
-        shadow,
-        (1.0, 1.0),
-        f.font_outline,
-        true,
-        0, // word_wrap=true, no line limit
-        0.0,
-        false,
-        None, // message frames don't pre-strip
-        None, // FontString-only alpha gradient
-    );
+fn render_message_style(f: &crate::widget::Frame, line: &MessageLine<'_>) -> TextStyle {
+    TextStyle {
+        color: [line.msg.r, line.msg.g, line.msg.b, line.msg.a * line.alpha],
+        shadow: Some([0.0, 0.0, 0.0, line.alpha]),
+        shadow_offset: (1.0, 1.0),
+        outline: f.font_outline,
+        justify_h: TextJustify::Left,
+        justify_v: TextJustify::Left,
+        alpha_gradient: None,
+    }
 }
 
 struct MessageLine<'a> {

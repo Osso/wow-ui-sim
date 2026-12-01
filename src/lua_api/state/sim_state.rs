@@ -889,6 +889,10 @@ pub struct SimState {
     /// Brawl / solo-shuffle / factional flags of the current PvP match.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub pvp_match: crate::c_api::pvp_match_type::PvpMatchFlags,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) scoreboard: crate::c_api::pvp_match_type::Scoreboard,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) pending_talent_wipe: Option<crate::lua_api::globals::real::talent_wipe::Offer>,
     /// Host vehicle seats and seat-indicator layouts (`A_Admin.EnterVehicle`).
     #[cfg(feature = "vehicle-seats")]
     pub vehicle_seats: crate::lua_api::globals::real::vehicle_seats::VehicleSeatState,
@@ -1143,6 +1147,8 @@ pub struct SimState {
     pub lfg_expand_prompt: Option<(u64, Vec<u8>)>,
     /// Host-supplied inspect response identity and specialization ID.
     pub inspect_specialization_cache: Option<(String, u32)>,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) inspect_honor: crate::lua_api::globals::real::inspect_honor::InspectHonor,
     pub lfg_queue_pop_delay_seconds: f64,
     pub lfg_queue_pop_due_at: Option<Instant>,
     pub lfg_active_proposal: Option<LfgProposalState>,

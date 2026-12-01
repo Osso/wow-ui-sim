@@ -1,0 +1,100 @@
+//! INFERRED (R88h145): stable item-ID order within each carried bag.
+
+use std::collections::HashMap;
+
+use crate::c_api::c_challenge_mode::KeystoneLocation;
+use crate::c_api::item_location::ItemSlot;
+use crate::lua_api::SimState;
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::methods::borrow_state_mut;
+use rilua::{LuaResult, Val, vm::state::LuaState};
+
+use super::{BAG_SLOT_FLAG_DISABLE_AUTO_SORT, bag_slot_flag_is_set};
+
+type Slot = (i32, i32);
+
+pub(super) fn sort_bags(state: &mut LuaState) -> LuaResult<u32> {
+    // BagIndex.Backpack through BagIndex.ReagentBag.
+    let bags = (0..=5)
+        .filter(|&bag| !bag_slot_flag_is_set(state, bag, BAG_SLOT_FLAG_DISABLE_AUTO_SORT))
+        .collect::<Vec<_>>();
+    let changed = sort_carried_bags(&mut *borrow_state_mut(state)?, bags);
+    for bag in &changed {
+        dispatch_event_now(state, "BAG_UPDATE", &[Val::Num((*bag).into())])?;
+    }
+    if !changed.is_empty() {
+        dispatch_event_now(state, "BAG_UPDATE_DELAYED", &[])?;
+    }
+    Ok(0)
+}
+
+fn sort_carried_bags(sim: &mut SimState, bags: Vec<i32>) -> Vec<i32> {
+    let mut changed = Vec::new();
+    for bag in bags {
+        let moves = plan_bag_sort(sim, bag);
+        if !moves.is_empty() {
+            move_bag_items(sim, &moves);
+            changed.push(bag);
+        }
+    }
+    changed
+}
+
+fn plan_bag_sort(sim: &SimState, bag: i32) -> Vec<(Slot, Slot)> {
+    let mut slots: Vec<_> = (1..=sim.bag_num_slots(bag))
+        .map(|slot| (bag, slot))
+        .filter(|&slot| can_sort_slot(sim, slot))
+        .collect();
+    if sim.container_preferences.sort_bags_right_to_left {
+        slots.reverse();
+    }
+    let mut items: Vec<_> = slots
+        .iter()
+        .copied()
+        .filter_map(|slot| sim.bag_items.get(&slot).map(|item| (item.item_id, slot)))
+        .collect();
+    items.sort_by_key(|&(item_id, _)| item_id);
+    items
+        .into_iter()
+        .map(|(_, old)| old)
+        .zip(slots)
+        .filter(|(old, new)| old != new)
+        .collect()
+}
+
+fn can_sort_slot(sim: &SimState, (bag, slot): Slot) -> bool {
+    let keystone = KeystoneLocation::Bag(bag, slot);
+    !super::super::item_equip::is_locked_at(sim, ItemSlot::Bag(bag, slot))
+        && sim.keystone.selected_location != Some(keystone)
+        && !sim.keystone.item_modifiers.contains_key(&keystone)
+}
+
+fn move_bag_items(sim: &mut SimState, moves: &[(Slot, Slot)]) {
+    crate::c_api::item_upgrade_eligibility::move_bag_observations(sim, moves);
+    move_slot_values(&mut sim.bag_items, moves);
+    move_slot_values(&mut sim.item_tooltip_socket_projections, moves);
+    move_slot_values(&mut sim.bag_item_tooltip_sell_price_statuses, moves);
+    move_slot_values(&mut sim.bag_item_repair_costs, moves);
+    let new = moves
+        .iter()
+        .filter_map(|(old, new)| sim.new_bag_items.remove(old).then_some(*new))
+        .collect::<Vec<_>>();
+    sim.new_bag_items.extend(new);
+}
+
+fn move_slot_values<T>(values: &mut HashMap<Slot, T>, moves: &[(Slot, Slot)]) {
+    let moved = moves
+        .iter()
+        .map(|(old, new)| (*new, values.remove(old)))
+        .collect::<Vec<_>>();
+    for (new, value) in moved {
+        match value {
+            Some(value) => {
+                values.insert(new, value);
+            }
+            None => {
+                values.remove(&new);
+            }
+        }
+    }
+}

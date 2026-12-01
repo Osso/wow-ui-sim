@@ -2,6 +2,7 @@
 pub use sim_texture::{self as texture_data, logging};
 pub mod font;
 pub mod inline_markup;
+pub mod wow_markup;
 pub use crate as render;
 #[cfg(feature = "gui")]
 pub use shader::{QuadBatch, QuadVertex, TextureRequest};
@@ -15,20 +16,7 @@ pub mod texture;
 /// colors (`|cXXXXXXXX`/`|r`), and hyperlinks (`|H...|h`/`|h`).
 /// Preserves plain text content visible to the player.
 pub fn strip_wow_markup(text: &str) -> String {
-    let mut result = String::with_capacity(text.len());
-    let mut chars = text.chars().peekable();
-
-    while let Some(c) = chars.next() {
-        if c == '|'
-            && (consume_plural_escape(&mut chars, &mut result)
-                || consume_escape(&mut chars, &mut result))
-        {
-            continue;
-        }
-        result.push(c);
-    }
-
-    result
+    wow_markup::strip_markup(text, None)
 }
 
 /// Select English singular/plural grammar after `|` using the preceding visible number.

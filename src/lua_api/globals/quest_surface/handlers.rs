@@ -666,34 +666,59 @@ pub fn get_quest_reward_currencies(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn get_quest_log_reward_info(state: &mut LuaState) -> LuaResult<u32> {
     let item_index = i32::from_stack(state, 1)?;
-    let quest_id = i32::from_stack(state, 2)?;
+    let quest_id = if cfg!(feature = "client-wowforever") {
+        log_reward_quest(state, 2)?
+    } else {
+        i32::from_stack(state, 2)?
+    };
     if item_index < 1 {
         return Ok(0);
     }
-    let item = {
-        let sim = borrow_state(state)?;
-        sim.quest_log_entries
-            .entries
-            .iter()
-            .find(|entry| entry.quest_id == quest_id)
-            .and_then(|entry| entry.reward_items.get((item_index - 1) as usize).cloned())
-    };
+    let item = log_reward_item(state, quest_id, (item_index - 1) as usize)?;
     let item_id = item.as_ref().and_then(|item| item.item_id);
     let count = push_quest_reward_item(state, item)?;
-    // Retail consumers read itemID sixth (WorldMapFrame.lua:52,
-    // QuestUtils.lua:1011); an unsupplied ID publishes nil.
-    if count == 0 || crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if count == 0 || !has_reward_item_ids() {
         return Ok(count);
     }
+    // Forever Mainline/QuestInfo.lua:522–542 reads itemID as the sixth return.
     state.push(item_id.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
     Ok(count + 1)
 }
 
-/// Retail `GetNumQuestLogRewards(questID)`: item rewards supplied for that
-/// quest. Other profiles that share this registration keep reporting zero.
+fn log_reward_item(
+    state: &LuaState,
+    quest_id: i32,
+    index: usize,
+) -> LuaResult<Option<crate::lua_api::state::QuestRewardItem>> {
+    let sim = borrow_state(state)?;
+    Ok(sim
+        .quest_log_entries
+        .entries
+        .iter()
+        .find(|entry| entry.quest_id == quest_id)
+        .and_then(|entry| entry.reward_items.get(index).cloned()))
+}
+
+fn has_reward_item_ids() -> bool {
+    cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    ))
+}
+
+fn log_reward_quest(state: &LuaState, argument: i32) -> LuaResult<i32> {
+    if let Some(quest_id) = Option::<i32>::from_stack(state, argument)? {
+        return Ok(quest_id);
+    }
+    if cfg!(feature = "client-wowforever") {
+        return Ok(borrow_state(state)?.selected_quest_log_id.unwrap_or(0) as i32);
+    }
+    Ok(0)
+}
+
 pub fn get_num_quest_log_rewards(state: &mut LuaState) -> LuaResult<u32> {
-    let quest_id = Option::<f64>::from_stack(state, 1)?.map_or(0, |id| id as i32);
-    let count = if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    let quest_id = log_reward_quest(state, 1)?;
+    let count = if has_reward_item_ids() {
         reward_items_for_quest(state, quest_id)?.len()
     } else {
         0
