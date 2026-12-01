@@ -209,6 +209,8 @@ pub struct LfgQueueEntry {
     pub category_id: i32,
     pub entry_id: i32,
     pub hide_name: bool,
+    #[cfg(feature = "client-retail")]
+    pub premade_launch_count: Option<usize>,
 }
 
 /// A supplied LFD lock row consumed by the Group Finder frame.
