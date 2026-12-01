@@ -209,6 +209,27 @@ fn original_retail_frame_manager_applies_visibility_on_registration_and_refresh(
 
 #[cfg(feature = "client-retail")]
 #[test]
+fn original_interrupt_tutorial_refreshes_from_supplied_frame_visibility() {
+    let env = consumer_env_after(&["Blizzard_Tutorials"]);
+    env.exec(r#"
+        local panel = assert(RPETutorialInterrupt_Frame, 'original tutorial frame did not load')
+        assert(UIFrameManager.registeredFrames[panel], 'original manager did not register the frame')
+        assert(not panel:IsShown(), 'unsupplied tutorial remains hidden')
+    "#).unwrap();
+    for (scenario, expected) in [("true", true), ("false", false)] {
+        env.exec(&format!(
+            "A_Admin.SetManagedFrameVisibility(Enum.UIFrameType.InterruptTutorial, {scenario})"
+        ))
+        .unwrap();
+        env.fire_event("FRAME_MANAGER_UPDATE_ALL").unwrap();
+        let shown: bool = env.eval("return RPETutorialInterrupt_Frame:IsShown()").unwrap();
+        assert_eq!(shown, expected, "original manager refresh with {scenario}");
+    }
+    assert_no_errors(&env);
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
 fn original_retail_lfd_update_reaches_role_warning_not_lobby_block() {
     let env = consumer_env_after(&["Blizzard_StaticPopup_Game"]);
     load_original(&env, "Blizzard_GroupFinder/Shared/LFGFrame.lua");

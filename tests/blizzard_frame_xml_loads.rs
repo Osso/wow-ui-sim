@@ -190,6 +190,39 @@ fn blizzard_ui_errors_frame_consumes_game_error_number(env: &WowLuaEnv) {
 }
 }
 
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_ui_error_requests_race_specific_vocal_sound_kits() {
+    use crate::common::blizzard_addon_harness::{
+        blizzard_ui_dir, build_blizzard_addon_closure_env,
+    };
+    use rilua::Val;
+
+    let (env, loaded) =
+        build_blizzard_addon_closure_env(&blizzard_ui_dir(), &["Blizzard_UIErrorsFrame"], &[]);
+    assert!(loaded.iter().any(|name| name == "Blizzard_UIErrorsFrame"));
+    env.exec(VOCAL_ERROR_FIXTURE).unwrap();
+    let message = env.eval::<i32>("return LE_GAME_ERR_INV_FULL").unwrap();
+    for (race, kit) in [(1, 1875), (3, 1581)] {
+        env.exec(&format!("A_Admin.SetPlayerRace({race}); UIErrorsFrame:Clear()"))
+            .unwrap();
+        let text = env.eval::<Val>("return ERR_INV_FULL").unwrap();
+        env.fire_event_with_args("UI_ERROR_MESSAGE", &[Val::Num(f64::from(message)), text])
+            .unwrap();
+        assert_eq!(env.state().borrow().last_sound_kit_requested, Some(kit), "race {race}");
+    }
+}
+
+#[cfg(feature = "client-retail")]
+const VOCAL_ERROR_FIXTURE: &str = r#"
+    SetCVar('Sound_EnableAllSound', '1')
+    SetCVar('Sound_EnableDialog', '1')
+    SetCVar('Sound_EnableErrorSpeech', '1')
+    A_Admin.SetPlayerClass(1)
+    A_Admin.SetPlayerSex(2)
+    A_Admin.SetGameMessageInfo(LE_GAME_ERR_INV_FULL, 'ERR_INV_FULL', nil, 0)
+"#;
+
 prefork_full_ui_case! {
 fn blizzard_frame_xml_is_addon_loaded_returns_true_after_full_game_ui_load(env: &WowLuaEnv) {
 
