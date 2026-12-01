@@ -207,7 +207,7 @@ pub(crate) fn expire_ready_check(state: &mut LuaState) -> LuaResult<()> {
         sim.ready_check.response = None;
     }
     // INFERRED (R88h141): let the original finish handlers paint unanswered icons.
-    dispatch_event_now(state, "READY_CHECK_FINISHED", &[])
+    dispatch_event_now(state, "READY_CHECK_FINISHED", &[rilua::Val::Bool(false)])
 }
 
 fn get_ready_check_status(state: &mut LuaState) -> LuaResult<u32> {
