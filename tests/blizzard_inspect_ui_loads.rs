@@ -12,6 +12,39 @@ fn blizzard_ui_dir() -> PathBuf {
     )))
 }
 
+const INSPECT_PARTY_GUILD: &str = r#"
+    InspectUnit('party1')
+    A_Admin.FireEvent('INSPECT_READY', UnitGUID('party1'))
+    assert(InspectFrame.unit == 'party1' and InspectFrame:IsVisible())
+"#;
+
+const VERIFY_INSPECT_GUILD: &str = r#"
+    InspectFrameTab3:Click()
+    local frame = InspectGuildFrame
+    assert(frame:IsVisible(), 'the original guild tab must be visible')
+    assert(frame.guildName:GetText() == '%NAME%')
+    assert(frame.guildRealmName:GetText() == INSPECT_GUILD_REALM:format('%REALM%'))
+    assert(frame.guildNumMembers:GetText() == INSPECT_GUILD_NUM_MEMBERS:format(%MEMBERS%))
+"#;
+
+prefork_full_ui_case! {
+fn original_inspect_guild_formats_distinct_rosters_and_no_guild(env: &WowLuaEnv) {
+    let error_start = env.state().borrow().lua_error_records.len();
+    env.exec(INSPECT_PARTY_GUILD).unwrap();
+    assert_eq!(env.state().borrow().lua_error_records.len(), error_start,
+        "{:?}", env.state().borrow().lua_errors);
+    env.exec("assert(not InspectFrameTab3:IsEnabled())").unwrap();
+    for (name, realm, members) in [("Stone Lantern", "Moon Guard", 7), ("Silver Oak", "Proudmoore", 43)] {
+        env.exec(&format!("A_Admin.SetInspectGuildInfo('party1', 10, {members}, '{name}', '{realm}')")).unwrap();
+        env.exec("A_Admin.FireEvent('INSPECT_READY', UnitGUID('party1'))").unwrap();
+        env.exec(&VERIFY_INSPECT_GUILD.replace("%NAME%", name).replace("%REALM%", realm)
+            .replace("%MEMBERS%", &members.to_string())).unwrap();
+    }
+    assert_eq!(env.state().borrow().lua_error_records.len(), error_start,
+        "{:?}", env.state().borrow().lua_errors);
+}
+}
+
 fn inspect_ui_dir() -> PathBuf {
     blizzard_ui_dir().join("Blizzard_InspectUI")
 }
