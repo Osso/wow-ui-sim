@@ -335,6 +335,19 @@ impl TalentState {
         self.persist_active_loadout_state();
     }
 
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) fn wipe_active_loadout(&mut self) {
+        let empty = TalentLoadoutState::default();
+        self.apply_loadout_state(&empty);
+        self.persist_active_loadout_state();
+        self.committed_config_states
+            .insert(self.active_config_id, empty);
+        if let Some(group) = self.forever.groups.get_mut(self.forever.current_group) {
+            group.selected_ids.clear();
+            group.tier_mask = 0;
+        }
+    }
+
     /// Clear all purchased ranks and cached spent totals.
     pub fn clear_ranks(&mut self) {
         self.node_ranks.clear();

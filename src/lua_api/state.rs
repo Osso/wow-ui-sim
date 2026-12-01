@@ -1249,6 +1249,8 @@ macro_rules! build_empty_sim_state {
             pvp_match: Default::default(),
             #[cfg(feature = "client-wowforever")]
             scoreboard: Default::default(),
+            #[cfg(feature = "client-wowforever")]
+            pending_talent_wipe: None,
             #[cfg(feature = "vehicle-seats")]
             vehicle_seats: Default::default(),
             chat_bubbles: Vec::new(),

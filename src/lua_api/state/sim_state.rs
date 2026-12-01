@@ -890,6 +890,8 @@ pub struct SimState {
     pub pvp_match: crate::c_api::pvp_match_type::PvpMatchFlags,
     #[cfg(feature = "client-wowforever")]
     pub(crate) scoreboard: crate::c_api::pvp_match_type::Scoreboard,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) pending_talent_wipe: Option<crate::lua_api::globals::real::talent_wipe::Offer>,
     /// Host vehicle seats and seat-indicator layouts (`A_Admin.EnterVehicle`).
     #[cfg(feature = "vehicle-seats")]
     pub vehicle_seats: crate::lua_api::globals::real::vehicle_seats::VehicleSeatState,

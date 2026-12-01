@@ -54,6 +54,9 @@ const LEGACY_SPECIALIZATION_GLOBALS: &[(&str, RustLuaFn)] = &[
     ("GetLFGStringFromEnum", get_lfg_string_from_enum),
     ("SetSpecialization", set_specialization),
     ("AreTalentsLocked", are_talents_locked),
+    // Forever PlayerScriptDocumentation.lua:143–145.
+    #[cfg(feature = "client-wowforever")]
+    ("ConfirmTalentWipe", super::talent_wipe::confirm_wipe),
 ];
 
 pub(crate) fn register_legacy_specialization_globals(state: &mut LuaState) -> LuaResult<()> {

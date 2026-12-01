@@ -22,6 +22,10 @@ pub(super) fn fire_event_admin(state: &mut LuaState) -> LuaResult<u32> {
     for i in 2..=nargs {
         event_args.push(stack_val(state, i));
     }
+    #[cfg(feature = "client-wowforever")]
+    if event_name == "CONFIRM_TALENT_WIPE" {
+        super::real::talent_wipe::stage_offer(state, &event_args)?;
+    }
     if event_name == "COMBAT_TEXT_UPDATE" {
         crate::c_api::c_combat_text::dispatch_supplied_event(state, &event_args)?;
     } else {
