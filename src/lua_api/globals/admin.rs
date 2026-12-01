@@ -615,7 +615,12 @@ fn register_player_progression(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("UnequipItem", unequip_item)?
         .set_function("SetEquippedItemDurability", set_equipped_item_durability)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    let b = b.set_function("SetEquippedItemGUID", set_equipped_item_guid)?;
+    let b = b
+        .set_function("SetEquippedItemGUID", set_equipped_item_guid)?
+        .set_function(
+            "SetPlayerBlockChance",
+            admin_equipment::set_player_block_chance,
+        )?;
     #[cfg(feature = "client-wowforever")]
     let b = b
         .set_function(

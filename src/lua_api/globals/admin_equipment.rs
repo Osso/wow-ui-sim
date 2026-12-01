@@ -35,6 +35,18 @@ pub(super) fn set_equipped_item_durability(state: &mut LuaState) -> LuaResult<u3
     Ok(0)
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(super) fn set_player_block_chance(state: &mut LuaState) -> LuaResult<u32> {
+    let percent = f64::from_stack(state, 1)?;
+    if !percent.is_finite() || percent < 0.0 {
+        return Err(runtime_error(
+            "SetPlayerBlockChance: expected a finite non-negative percentage",
+        ));
+    }
+    borrow_state_mut(state)?.player.stats.block_chance = percent;
+    Ok(0)
+}
+
 pub(super) fn equip_item(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
     let item_id = u32::from_stack(state, 2)?;
