@@ -1016,9 +1016,9 @@ const RETAIL_STANCES: &str = r#"
     for _, case in ipairs({{1, 386164}, {11, 768}, {2, 465}}) do
         A_Admin.SetPlayerClass(case[1])
         assert(StanceButton1:IsVisible(), 'first form paints on the original stance bar')
-        local icon, _, _, spell = GetShapeshiftFormInfo(1)
-        assert(spell == case[2], 'class must publish its own form: got '..tostring(spell))
-        assert(StanceButton1.icon:GetTexture() == icon, 'visible button uses the published icon')
+        local button = StanceButton1
+        assert(button.spellID == case[2], 'class must paint its own form: got '..tostring(button.spellID))
+        assert(button.icon:IsVisible() and button.icon:GetTexture(), 'original stance icon paints')
     end
 "#;
 

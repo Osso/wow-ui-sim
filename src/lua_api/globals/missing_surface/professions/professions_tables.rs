@@ -235,7 +235,7 @@ fn populate_recipe_info_table(
     set_bool_field(state, table, "learned", recipe.learned);
     set_bool_field(state, table, "craftable", recipe.craftable);
     if cfg!(any(
-        feature = "profile-retail",
+        feature = "retail-12-1-5",
         feature = "client-wowforever"
     )) {
         // R88h142: schema default for catalog recipes without an overriding capability.
