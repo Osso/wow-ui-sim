@@ -126,13 +126,14 @@ const SELL_DRAGS: &str = r#"
     A_Admin.AddBagItem(0,2,2840,8)
     ShowAuctionHouseFrame()
     AuctionHouseFrameSellTab:Click()
-    local display = AuctionHouseFrame.ItemSellFrame.ItemDisplay
+    local sell = AuctionHouseFrame.ItemSellFrame
+    local drag = assert(sell.Overlay:GetScript('OnReceiveDrag'), 'original sell basket drag script')
     for slot, item in ipairs({1728,2840}) do
         C_Container.PickupContainerItem(0,slot)
-        local receive = display.Overlay:GetScript('OnReceiveDrag')
-        assert(receive, 'original auction item display drag script')(display.Overlay)
+        drag(sell.Overlay)
         local current = assert(AuctionHouseFrame.ItemSellFrame:GetItem(), 'the sell pane takes the bag item')
         assert(C_Item.GetItemID(current) == item)
+        assert(C_Container.GetContainerItemID(0,slot) == item, 'sell reserve does not remove item')
         ClearCursor()
     end
 "#;
@@ -275,7 +276,45 @@ fn original_browse_rows_choose_one_role_display_and_named_leader() {
     startup().exec(LFG_ROWS).unwrap();
 }
 
+#[test]
+fn gamepad_spellbook_positions_the_original_cursor_at_the_selected_entry() {
+    startup().exec(GAMEPAD_SPELLBOOK).unwrap();
+}
+
+const GAMEPAD_SPELLBOOK: &str = r#"
+    C_CVar.SetCVar('GamePadEnable','1')
+    A_Admin.SetUsingGamepad(true)
+    ToggleSpellBook()
+    assert(PlayerSpellsFrame:IsVisible())
+    local selected = assert(SmartNavigation.currentButton, 'spellbook selects a button')
+    assert(selected:IsVisible() and selected:GetParent().spellBookItemInfo)
+    local _, anchor = SmartNavigation:GetPoint(1)
+    assert(anchor == selected, 'cursor is positioned on the spell entry')
+    ToggleSpellBook()
+    assert(not PlayerSpellsFrame:IsVisible())
+    assert(SmartNavigation.currentButton ~= selected, 'closed book does not retain selection')
+"#;
+
+#[test]
+fn guild_bank_uses_an_additive_overlay_for_both_checked_tabs() {
+    startup().exec(GUILD_BANK_TABS).unwrap();
+}
+
+const GUILD_BANK_TABS: &str = r#"
+    A_Admin.SetGuildInfo('Vault Keepers','Banker',12)
+    A_Admin.AddGuildBankTab('General','Interface\\Icons\\INV_Misc_Bag_10',true,true,-1,-1,false)
+    A_Admin.AddGuildBankTab('Supplies','Interface\\Icons\\INV_Misc_Bag_10',true,true,-1,-1,false)
+    A_Admin.OpenGuildBank()
+    for tab, frame in ipairs({GuildBankTab1,GuildBankTab2}) do
+        frame.Button:Click()
+        assert(GetCurrentGuildBankTab() == tab and frame.Button:GetChecked())
+        local overlay = frame.Button:GetCheckedTexture()
+        assert(overlay:IsVisible() and overlay:GetBlendMode() == 'ADD', 'selection adds light to the icon')
+    end
+"#;
+
 const LFG_ROWS: &str = r#"
+    A_Admin.SetManualClock(100)
     A_Admin.ClearPremadeListings()
     local function listing(name, role, otherRole)
         local id = A_Admin.AddPremadeListing('Audit Deadmines','Looking for members',799,2,5)
@@ -291,6 +330,7 @@ const LFG_ROWS: &str = r#"
     LFGVanilla_ShowFrame(2)
     LFGBrowseFrame.CategoryDropdown:SetValue(2)
     LFGBrowseCategoryButton_OnClick()
+    A_Admin.AdvanceTime(.2)
     local function find(frame, id)
         if frame.resultID == id and frame:IsVisible() and frame.Name and frame.ActivityName then return frame end
         for _, child in ipairs({frame:GetChildren()}) do
