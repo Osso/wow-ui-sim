@@ -1328,6 +1328,7 @@ pub struct SimState {
     pub mount_item_relations: HashMap<i32, i32>,
     pub equipment_manager: EquipmentManagerState,
     pub maps: HashMap<i32, MapData>,
+    pub(crate) map_highlights: HashMap<i32, Vec<crate::c_api::c_map::highlights::Region>>,
     pub soulbind_view: crate::c_api::c_soulbind_tree::SoulbindView,
     pub runeforge_availability: crate::c_api::c_legendary_crafting::RuneforgeAvailability,
     pub pending_obliterate_item: Option<(u32, String)>,

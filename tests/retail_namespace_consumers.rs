@@ -50,51 +50,68 @@ fn original_dungeon_finder_shows_dungeon_specific_shortage_icons(env: &WowLuaEnv
 
 #[cfg(feature = "client-retail")]
 const MAP_HIGHLIGHT_SETUP: &str = r#"
+    local function region(left, top, right, bottom, file)
+        return { left = left, right = right, top = top, bottom = bottom, fileDataID = file,
+            texturePercentageX = 1, texturePercentageY = 1, textureX = right - left,
+            textureY = bottom - top, scrollChildX = left, scrollChildY = top }
+    end
     ToggleWorldMap()
-    WorldMapFrame:SetMapID(947)
     assert(WorldMapFrame:IsVisible(), 'original world map is visible')
-    A_Admin.SetMapHighlights(947, {
-        { left = .15, right = .35, top = .2, bottom = .8, fileDataID = 4556093,
-          texturePercentageX = 1, texturePercentageY = 1, textureX = .2, textureY = .6,
-          scrollChildX = .15, scrollChildY = .2 },
-        { left = .65, right = .85, top = .2, bottom = .8, fileDataID = 4741460,
-          texturePercentageX = 1, texturePercentageY = 1, textureX = .2, textureY = .6,
-          scrollChildX = .65, scrollChildY = .2 },
+    -- Retail 70783 UiMapLink rows 4 and 5, unphased UiMapArt rows 199 and 179.
+    A_Admin.SetMapHighlights(948, {
+        region(.18552899361, .56886202097, .54480999708, .92814397812, 462279),
+        region(.02485029958, .3982039988, .27435100079, .64770501852, 462280),
+    })
+    -- UiMapLink rows 129 and 133 have identical bounds and the same file override.
+    A_Admin.SetMapHighlights(1550, {
+        region(.0700000003, .01999999955, .37999999523, .30000001192, 3847734),
+        region(.0700000003, .01999999955, .37999999523, .30000001192, 3847734),
     })
 "#;
 
 #[cfg(feature = "client-retail")]
-fn point_at_world_map(env: &WowLuaEnv, x: f64) {
+fn point_at_world_map(env: &WowLuaEnv, x: f64, y: f64) {
     env.exec(&format!(r#"
         local scroll = WorldMapFrame.ScrollContainer
         local child = scroll.Child
         local scale = WorldMapFrame:GetEffectiveScale() * scroll:GetCanvasScale()
         local cursorX = (child:GetLeft() + child:GetWidth() * {x}) * scale
-        local cursorY = (child:GetTop() - child:GetHeight() * .5) * scale
+        local cursorY = (child:GetTop() - child:GetHeight() * {y}) * scale
         A_Admin.SetMousePosition(cursorX, select(2, GetPhysicalScreenSize()) - cursorY)
         local normalizedX, normalizedY = WorldMapFrame:GetNormalizedCursorPosition()
-        assert(math.abs(normalizedX - {x}) < .01 and math.abs(normalizedY - .5) < .01,
+        assert(math.abs(normalizedX - {x}) < .01 and math.abs(normalizedY - {y}) < .01,
             'pointer is inside the expected map region')
     "#)).unwrap();
     env.fire_on_update(0.016).unwrap();
 }
 
 #[cfg(feature = "client-retail")]
+fn assert_world_map_highlight(env: &WowLuaEnv, file: u32) {
+    env.exec(&format!(r#"
+        local pin = assert(WorldMapFrame:EnumeratePinsByTemplate('MapHighlightPinTemplate')())
+        local texture = pin.HighlightTexture
+        if {file} == 0 then
+            assert(not texture:IsShown(), 'no highlight outside the supplied regions')
+        else
+            assert(texture:IsVisible() and texture:GetTexture() == {file},
+                'original pin shows region file {file}; got ' .. tostring(texture:GetTexture()))
+        end
+    "#)).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
 prefork_full_ui_case! {
 fn original_world_map_highlight_changes_with_pointer_region(env: &WowLuaEnv) {
     env.exec(MAP_HIGHLIGHT_SETUP).unwrap();
-    for (x, file) in [(0.25, 4556093), (0.75, 4741460), (0.5, 0)] {
-        point_at_world_map(env, x);
-        env.exec(&format!(r#"
-            local pin = assert(WorldMapFrame:EnumeratePinsByTemplate('MapHighlightPinTemplate')())
-            local texture = pin.HighlightTexture
-            if {file} == 0 then
-                assert(not texture:IsShown(), 'no highlight outside the supplied regions')
-            else
-                assert(texture:IsVisible() and texture:GetTexture() == {file}, 'original pin shows the region artwork')
-            end
-        "#)).unwrap();
+    env.exec("WorldMapFrame:SetMapID(948)").unwrap();
+    for (x, y, file) in [(0.23, 0.6, 462280), (0.4, 0.75, 462279), (0.7, 0.5, 0)] {
+        point_at_world_map(env, x, y);
+        assert_world_map_highlight(env, file);
     }
+    env.exec("assert(select('#', C_Map.GetMapHighlightInfoAtPosition(948, .7, .5)) == 0)").unwrap();
+    env.exec("WorldMapFrame:SetMapID(1550)").unwrap();
+    point_at_world_map(env, 0.23, 0.20);
+    assert_world_map_highlight(env, 3847734);
 }
 }
 
