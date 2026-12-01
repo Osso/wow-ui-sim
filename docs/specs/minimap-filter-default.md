@@ -18,9 +18,15 @@ Dynamic tracking spell effects, persistence triggers and notification timing rem
 
 `MinimapDocumentation.lua:127` in both the Retail and Forever pins declares `GetViewRadius`. Both `Blizzard_HybridMinimap.toc:5` select the XML, which includes `Blizzard_HybridMinimap.lua` at line 3. The original `HybridMinimapMixin:UpdateZoom` at lines 99–105 treats the value as a radius in world yards. A positive finite host observation sets this input without changing tracking bits or the map's art data. The simulator preserves its existing 200-yard initial scenario; native zoom/radius mapping and native default remain unknown.
 
+## Hidden quest offers
+
+Both pins declare `C_Minimap.IsTrackingHiddenQuests` in `MinimapDocumentation.lua:193`. The selected original `QuestOfferDataProvider.lua:95` hides a hidden offer when this returns false. **VERIFIED for native Retail 70688 and Forever 70707 (R88h139):** the live mask's Trivial Quests bit is 1024, off by default; no player context stages false. Using the same rule in Retail 70783 is **INFERRED**. This query reads the live tracking mask after initialization, including mutations via `C_Minimap.SetTracking`, not a separate CVar.
+
 ## Tests
 
 `blizzard_world_map_loads::world_map_tracking_filters_default_to_visible` builds the original Blizzard filter table, reads two filters through `Get`, and checks invalid input.
+
+`api_gaps_47_consumers::original_quest_offer_tracks_hidden_quest_mask` enables and disables the tracking row and observes the original World Map pin.
 
 ## Known gaps
 
