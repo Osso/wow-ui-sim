@@ -1,0 +1,52 @@
+#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+#[test]
+fn original_recipe_row_refreshes_after_two_stock_changes() {
+    let env = game_env();
+    env.exec("A_Admin.SetManualClock(100); A_Admin.ClearBags(); A_Admin.AddBagItem(0, 4, 2840, 28)").unwrap();
+    if cfg!(feature = "client-retail") {
+        env.exec("ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click()").unwrap();
+    } else {
+        env.exec("OpenProfessionUIToSkillLine(164)").unwrap();
+    }
+    env.exec(CRAFTING).unwrap();
+}
+
+fn game_env() -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    env.set_screen_size(1600.0, 1200.0);
+    crate::common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
+    env
+}
+
+const CRAFTING: &str = r#"
+    A_Admin.AdvanceTime(0.5)
+    local page = ProfessionsFrame.CraftingPage
+    assert(page:IsVisible() and page.SchematicForm:GetRecipeInfo().recipeID == 2662, 'Copper Chain Pants not selected')
+    local function assertCount(count)
+        local expected = ('[%d]'):format(count)
+        assert(C_TradeSkillUI.GetCraftableCount(2662) == count)
+        assert(page.CreateAllButton:IsVisible() and page.CreateAllButton:GetText():find(expected, 1, true), 'bulk control expected '..expected)
+        for _, row in ipairs(page.RecipeList.ScrollBox:GetFrames()) do
+            if row:IsVisible() and row.Label and row.Label:GetText() == 'Copper Chain Pants' then
+                assert(row.Count:IsVisible() and row.Count:GetText():find(expected, 1, true),
+                    'recipe row expected '..expected..', got '..tostring(row.Count:GetText()))
+                return
+            end
+        end
+        error('visible Copper Chain Pants row missing')
+    end
+    assertCount(7)
+    for _, sample in ipairs({{4, 1}, {20, 5}}) do
+        A_Admin.ClearBags()
+        A_Admin.AddBagItem(0, 4, 2840, sample[1])
+        A_Admin.FireEvent('BAG_UPDATE_DELAYED')
+        A_Admin.AdvanceTime(0.1)
+        assertCount(sample[2])
+    end
+"#;

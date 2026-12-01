@@ -11,11 +11,11 @@ The Forever 1.60.1.70707 audit ranked twelve visible failures and rechecked the 
 | Original mail, Inspect and PaperDoll | [Mail extent](../../specs/mail-multiline-scroll-range.md), [guild reply](../../specs/inspect-guild-info.md), [honor reply](../../specs/forever-inspect-honor.md), and [stamina contribution](../../specs/forever-character-stat-contributions.md). |
 | Shared paint and legacy crafting | [Inline message colors](../../specs/message-frame-inline-colors.md) and [deferred recipe list update](../../specs/recipe-list-craftable-count.md). |
 
-**VERIFIED (pre-fix simulator replay):** a local guild incorrectly exposed the Camelot Inspect Guild tab; the PvP panel stopped before it published a neutral rank. **VERIFIED (pre-fix simulator replay):** a bag batch updated Create All but the visible recipe row stayed at `[1]` when `[5]` was expected. The separate list notification and the host timing in its spec are **INFERRED**.
+**VERIFIED (pre-fix simulator replay):** a local guild incorrectly exposed the Camelot Inspect Guild tab; the PvP panel stopped before it published a neutral rank. **VERIFIED (pre-fix simulator replay):** a bag batch updated Create All but the visible recipe row stayed at `[1]` when `[5]` was expected. **VERIFIED (Retail audit 8):** the reverse change left the row at `[7]` with Create All at `[1]`. The shared list notification and host timing in the spec are **INFERRED**.
 
 ## Sources
 
-- [Original Inspect tests](../../../tests/forever_inspect_guild_and_honor.rs), [guild bank paint test](../../../tests/guild_bank_message_colors.rs), and [original bag-to-recipe test](../../../tests/forever_craftable_bag_refresh.rs) — original consumer selectors and concrete inputs.
+- [Original Inspect tests](../../../tests/forever_inspect_guild_and_honor.rs), [guild bank paint test](../../../tests/guild_bank_message_colors.rs), and [original bag-to-recipe test](../../../tests/recipe_craftable_bag_refresh.rs) — original consumer selectors and concrete inputs.
 - R88h145 — Forever 70707 native and UI evidence; native comparison scope is Retail 70688, not Retail UI build 70783.
 
 ## See Also

@@ -359,7 +359,6 @@ impl WowLuaEnv {
             self.lua.borrow_mut().state_mut(),
             event,
         )?;
-        #[cfg(feature = "client-wowforever")]
         crate::c_api::c_trade_skill_filter::schedule_after_bag_update(
             self.lua.borrow_mut().state_mut(),
             event,
