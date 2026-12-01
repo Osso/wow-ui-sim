@@ -27,12 +27,14 @@ const GOSSIP_OFFERS: &str = r#"
             if row then return row end
         end
     end
+    SetCVar('instantQuestText','1')
     for _, offer in ipairs({{80002, 'Supply Run'}, {81142, 'Collect the records'}}) do
         A_Admin.OpenQuestNpc(offer[1], offer[2])
         assert(not QuestFrame:IsVisible())
         assert(find(GossipFrame, offer[1]), 'original available quest row'):Click()
         assert(QuestFrameDetailPanel:IsVisible(), 'selected offer must open quest details')
         assert(QuestInfoTitleHeader:GetText() == offer[2], 'details must show the selected title')
+        assert(QuestFrameAcceptButton:IsVisible() and QuestFrameAcceptButton:IsEnabled())
         HideUIPanel(QuestFrame)
     end
     A_Admin.SetQuestOfferClassification(81143, '{"fromAdventureMap":true}')
@@ -126,12 +128,13 @@ const SELL_DRAGS: &str = r#"
     A_Admin.AddBagItem(0,2,2840,8)
     ShowAuctionHouseFrame()
     AuctionHouseFrameSellTab:Click()
-    local sell = AuctionHouseFrame.ItemSellFrame
-    local drag = assert(sell.Overlay:GetScript('OnReceiveDrag'), 'original sell basket drag script')
     for slot, item in ipairs({1728,2840}) do
+        local source = AuctionHouseFrame.ItemSellFrame
         C_Container.PickupContainerItem(0,slot)
-        drag(sell.Overlay)
-        local current = assert(AuctionHouseFrame.ItemSellFrame:GetItem(), 'the sell pane takes the bag item')
+        local drag = assert(source.Overlay:GetScript('OnReceiveDrag'), 'original sell basket drag script')
+        drag(source.Overlay)
+        local listing = slot == 1 and source or AuctionHouseFrame.CommoditiesSellFrame
+        local current = assert(listing:GetItem(), 'the matching sell pane takes the bag item')
         assert(C_Item.GetItemID(current) == item)
         assert(C_Container.GetContainerItemID(0,slot) == item, 'sell reserve does not remove item')
         ClearCursor()
@@ -226,13 +229,13 @@ const PET_SUMMON: &str = r#"
     local guid, species, owned = C_PetJournal.GetPetInfoByIndex(1)
     assert(owned and species == 39)
     local button = PetJournal.SummonButton
-    assert(button:IsEnabled() and button:GetText() == SUMMON)
+    assert(button:IsEnabled() and button:GetText() == BATTLE_PET_SUMMON)
     button:Click()
     assert(C_PetJournal.GetSummonedPetGUID() == guid)
-    assert(button:GetText() == DISMISS)
+    assert(button:GetText() == PET_DISMISS)
     button:Click()
     assert(C_PetJournal.GetSummonedPetGUID() == nil)
-    assert(button:GetText() == SUMMON)
+    assert(button:GetText() == BATTLE_PET_SUMMON)
 "#;
 
 #[test]
@@ -272,8 +275,27 @@ const AUCTION_FAVORITES: &str = r#"
 "#;
 
 #[test]
-fn original_browse_rows_choose_one_role_display_and_named_leader() {
-    startup().exec(LFG_ROWS).unwrap();
+fn original_browse_rows_choose_the_activity_role_display() {
+    for (activity, maximum, panel) in [(799, 5, "Enumerate"), (837, 10, "RoleCount")] {
+        let setup = format!("local activity = {activity}; local leader = 'Brakka'; local role = 'TANK'");
+        let check = format!("assert(C_LFGList.GetActivityInfoTable(activity).maxNumPlayers == {maximum}); \
+            local variants = {{row.DataDisplay.Solo, row.DataDisplay.RoleCount, row.DataDisplay.Enumerate, \
+            row.DataDisplay.PlayerCount, row.DataDisplay.Comment}}; \
+            for _, variant in ipairs(variants) do \
+                assert(variant:IsVisible() == (variant == row.DataDisplay.{panel})) end");
+        startup().exec(&format!("{setup}\n{LFG_ROWS}\n{check}")).unwrap();
+    }
+}
+
+#[test]
+fn original_browse_rows_show_supplied_leaders_and_assigned_roles() {
+    for (leader, role, tanks, damage) in [("Brakka", "TANK", 1, 0), ("Edda", "DAMAGER", 0, 1)] {
+        let setup = format!("local activity = 799; local leader = '{leader}'; local role = '{role}'");
+        let check = format!("assert(row.Name:GetText() == leader); \
+            local counts = C_LFGList.GetSearchResultMemberCounts(result); \
+            assert(counts.TANK == {tanks} and counts.HEALER == 1 and counts.DAMAGER == {damage})");
+        startup().exec(&format!("{setup}\n{LFG_ROWS}\n{check}")).unwrap();
+    }
 }
 
 #[test]
@@ -296,6 +318,32 @@ const GAMEPAD_SPELLBOOK: &str = r#"
 "#;
 
 #[test]
+fn gamepad_spellbook_applies_distinct_xbox_glyphs_to_original_prompts() {
+    startup().exec(SPELLBOOK_GLYPHS).unwrap();
+}
+
+const SPELLBOOK_GLYPHS: &str = r#"
+    C_CVar.SetCVar('GamePadEnable','1')
+    A_Admin.SetUsingGamepad(true)
+    ToggleSpellBook()
+    local legend = PlayerSpellsFrame.SpellsFrameFooterinputLegend.promptContainerFrame
+    local found = {}
+    for _, prompt in ipairs({legend:GetChildren()}) do
+        local icon = prompt.InputIcon1 and prompt.InputIcon1.NormalTexture
+        if icon and icon:IsVisible() then
+            local atlas = icon:GetAtlas()
+            if atlas == 'gamepad-xbox1-buttonb-normal' or atlas == 'gamepad-xbox1-dpadall-normal' then
+                assert(icon:GetTexture(), 'original glyph has a backing texture: ' .. atlas)
+                found[atlas] = C_Texture.GetAtlasInfo(atlas).leftTexCoord
+            end
+        end
+    end
+    local back = assert(found['gamepad-xbox1-buttonb-normal'], 'Back prompt glyph')
+    local navigate = assert(found['gamepad-xbox1-dpadall-normal'], 'Navigate prompt glyph')
+    assert(back ~= navigate, 'prompt glyphs select distinct UVs')
+"#;
+
+#[test]
 fn guild_bank_uses_an_additive_overlay_for_both_checked_tabs() {
     startup().exec(GUILD_BANK_TABS).unwrap();
 }
@@ -314,23 +362,17 @@ const GUILD_BANK_TABS: &str = r#"
 "#;
 
 const LFG_ROWS: &str = r#"
-    A_Admin.SetManualClock(100)
     A_Admin.ClearPremadeListings()
-    local function listing(name, role, otherRole)
-        local id = A_Admin.AddPremadeListing('Audit Deadmines','Looking for members',799,2,5)
-        A_Admin.SetPremadeListingMembers(id,{
-            {name=name,level=20,className='Warrior',classFilename='WARRIOR',assignedRole=role,lfgRoles={tank=true,healer=false,dps=true},isLeader=true},
-            {name='Selwyn',level=19,className='Priest',classFilename='PRIEST',assignedRole=otherRole,lfgRoles={tank=false,healer=true,dps=false},isLeader=false},
-        })
-        return id
-    end
-    local first = listing('Brakka','TANK','HEALER')
-    local second = listing('Edda','DAMAGER','HEALER')
+    local result = A_Admin.AddPremadeListing('Audit group','Looking for members',activity,2,5)
+    A_Admin.SetPremadeListingMembers(result,{
+        {name=leader,level=20,className='Warrior',classFilename='WARRIOR',assignedRole=role,lfgRoles={tank=true,healer=false,dps=true},isLeader=true},
+        {name='Selwyn',level=19,className='Priest',classFilename='PRIEST',assignedRole='HEALER',lfgRoles={tank=false,healer=true,dps=false},isLeader=false},
+    })
     ToggleGroupFinderFrame()
     LFGVanilla_ShowFrame(2)
+    SetCVar('disableSuggestedLevelActivityFilter','1')
     LFGBrowseFrame.CategoryDropdown:SetValue(2)
     LFGBrowseCategoryButton_OnClick()
-    A_Admin.AdvanceTime(.2)
     local function find(frame, id)
         if frame.resultID == id and frame:IsVisible() and frame.Name and frame.ActivityName then return frame end
         for _, child in ipairs({frame:GetChildren()}) do
@@ -338,16 +380,5 @@ const LFG_ROWS: &str = r#"
             if found then return found end
         end
     end
-    for _, check in ipairs({{first,'Brakka',1,0},{second,'Edda',0,1}}) do
-        local row = assert(find(LFGBrowseFrame, check[1]), 'original LFG browse row')
-        assert(row.Name:GetText() == check[2], 'row displays the supplied leader')
-        local info = C_LFGList.GetSearchResultMemberCounts(check[1])
-        assert(info.TANK == check[3] and info.HEALER == 1 and info.DAMAGER == check[4])
-        local panel = row.DataDisplay
-        local visible = 0
-        for _, control in ipairs({panel.Solo,panel.RoleCount,panel.Enumerate,panel.PlayerCount,panel.Comment}) do
-            if control:IsVisible() then visible = visible + 1 end
-        end
-        assert(visible == 1, 'role displays must not overlap')
-    end
+    local row = assert(find(LFGBrowseFrame, result), 'original LFG browse row')
 "#;
