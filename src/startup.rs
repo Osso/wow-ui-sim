@@ -361,17 +361,7 @@ fn fire_login_sequence(env: &WowLuaEnv, skip_is_logged_in: bool) {
     env.set_logged_in(false);
     let fire = |name| fire_simple_event(env, name);
 
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
-        if let Err(error) = env.register_account_variables_callback() {
-            log_with_timestamp(env, &format!("Error firing VARIABLES_LOADED: {error}"));
-        }
-    } else {
-        log_with_timestamp(env, "[Startup] Firing ADDON_LOADED");
-        if let Err(e) = env.fire_event_with_args("ADDON_LOADED", &[env.lua_string("WoWUISim")]) {
-            log_with_timestamp(env, &format!("Error firing ADDON_LOADED: {e}"));
-        }
-        fire("VARIABLES_LOADED");
-    }
+    fire_loaded_events(env);
 
     // Retail fires the display/scale pair before PLAYER_LOGIN (live probe:
     // docs/wiki/investigations/display-size-ui-scale-events.md). The first
@@ -387,6 +377,26 @@ fn fire_login_sequence(env: &WowLuaEnv, skip_is_logged_in: bool) {
     }
 
     fire("PLAYER_LOGIN");
+}
+
+fn fire_loaded_events(env: &WowLuaEnv) {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+
+    if ACTIVE == ClientProfile::Wrath {
+        if let Err(error) = env.register_account_variables_callback() {
+            log_with_timestamp(env, &format!("Error firing VARIABLES_LOADED: {error}"));
+        }
+        return;
+    }
+    log_with_timestamp(env, "[Startup] Firing ADDON_LOADED");
+    if let Err(error) = env.fire_event_with_args("ADDON_LOADED", &[env.lua_string("WoWUISim")]) {
+        log_with_timestamp(env, &format!("Error firing ADDON_LOADED: {error}"));
+    }
+    fire_simple_event(env, "VARIABLES_LOADED");
+    // INFERRED order: the working map is ready before world entry.
+    if ACTIVE == ClientProfile::Retail {
+        fire_simple_event(env, "BINDINGS_LOADED");
+    }
 }
 
 fn fire_glue_startup_events(env: &WowLuaEnv, screen: ScreenKind) {

@@ -728,9 +728,6 @@ C_ItemUpgrade.GetItemHyperlink # not-yet
 C_ItemUpgrade.IsItemBound # not-yet
 C_ItemUpgrade.SetItemUpgradeFromCursorItem # not-yet
 C_ItemUpgrade.UpgradeItem # not-yet
-C_KeyBindings.GetTurnStrafeStyle # not-yet
-C_KeyBindings.SetTurnStrafeStyle # not-yet
-C_KeyBindings.UpdateTurnStrafeBindingsForCharacter # not-yet
 C_LFGList.AcceptInvite # not-yet
 C_LFGList.ClearApplicationTextFields # not-yet
 C_LFGList.CreateScenarioListing # not-yet
