@@ -286,6 +286,7 @@ pub mod c_housing;
 pub mod c_housing_bundles;
 pub mod c_input_interface_style;
 pub mod c_instance_encounter;
+pub(crate) mod c_instance_leaver;
 pub mod c_intl;
 #[cfg(feature = "client-retail")]
 pub(crate) mod c_islands_queue;
@@ -912,6 +913,7 @@ fn register_glue_and_display_tables(state: &mut LuaState) -> LuaResult<()> {
     c_client_scene::register(state)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     c_quest_session::register(state)?;
+    c_instance_leaver::register(state)?;
     permanent_shims::c_ui::register_c_ui(state)
 }
 

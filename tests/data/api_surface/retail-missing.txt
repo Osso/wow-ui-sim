@@ -694,7 +694,6 @@ C_HousingNeighborhood.IsNeighborhoodOwner # not-yet: temporary Lua workaround
 C_HousingNeighborhood.IsPlotAvailableForPurchase # not-yet: temporary Lua workaround
 C_HousingNeighborhood.IsPlotOwnedByPlayer # not-yet: temporary Lua workaround
 C_HousingNeighborhood.OnCornerstoneClosed # not-yet: temporary Lua workaround
-C_InstanceLeaver.IsPlayerLeaver # not-yet
 C_InterfaceFileManifest.GetInterfaceArtFiles # not-yet
 C_InvasionInfo.GetInvasionInfo # not-yet
 C_InvasionInfo.GetInvasionTimeLeft # not-yet
@@ -737,7 +736,6 @@ C_KeyBindings.GetTurnStrafeStyle # not-yet
 C_KeyBindings.SetTurnStrafeStyle # not-yet
 C_KeyBindings.UpdateTurnStrafeBindingsForCharacter # not-yet
 C_LFGList.AcceptInvite # not-yet
-C_LFGList.ClearApplicationTextFields # not-yet
 C_LFGList.CreateScenarioListing # not-yet
 C_LFGList.DeclineApplicant # not-yet
 C_LFGList.DeclineInvite # not-yet

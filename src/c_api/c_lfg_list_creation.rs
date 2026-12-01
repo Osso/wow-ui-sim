@@ -63,6 +63,15 @@ pub(crate) fn clear_creation_text_fields(state: &mut LuaState) -> LuaResult<u32>
     Ok(0)
 }
 
+/// Retail 70783 and Forever 70707: LFGListInfoDocumentation.lua:50.
+/// INFERRED: clear the registered application note, not the listing draft.
+pub(crate) fn clear_application_text_fields(state: &mut LuaState) -> LuaResult<u32> {
+    if let Some(id) = registered_edit_box(state, "LFGListApplicationDescription")? {
+        set_frame_text_value(state, id, Some(String::new()), false)?;
+    }
+    Ok(0)
+}
+
 /// Without an active listing the fields keep their text.
 pub(crate) fn copy_active_entry_info_to_creation_fields(state: &mut LuaState) -> LuaResult<u32> {
     let text = borrow_state(state)?

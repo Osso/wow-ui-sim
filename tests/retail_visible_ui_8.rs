@@ -48,7 +48,11 @@ fn premade_selection_recomputes_leaver_badge(env: &WowLuaEnv) {
     env.exec(&format!("{PREMADE_SEARCH}{}", r#"
         selectListing(first)
         assert(not panel.LeaverBadge:IsShown())
+        A_Admin.SetMythicPlusLeaver(true)
         selectListing(second)
+        assert(panel.LeaverBadge:IsShown())
+        A_Admin.SetMythicPlusLeaver(false)
+        selectListing(first)
         assert(not panel.LeaverBadge:IsShown())
     "#)).unwrap();
     let sim = env.state().borrow();

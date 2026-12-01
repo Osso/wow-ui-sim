@@ -844,6 +844,10 @@ fn register_creation_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> L
         table_ref,
         &[
             (
+                "ClearApplicationTextFields",
+                creation::clear_application_text_fields,
+            ),
+            (
                 "ClearCreationTextFields",
                 creation::clear_creation_text_fields,
             ),
