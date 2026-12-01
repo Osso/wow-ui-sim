@@ -80,7 +80,6 @@ C_ChatInfo.PerformEmote # not-yet: temporary Lua workaround
 C_ChatInfo.RequestCanLocalWhisperTarget # not-yet
 C_ChatInfo.ResetDefaultZoneChannels # not-yet
 C_ChatInfo.SwapChatChannelsByChannelIndex # not-yet
-C_ClassTalents.CommitConfig # not-yet
 C_ClassTalents.DeleteConfig # not-yet
 C_ClassTalents.ImportLoadout # not-yet
 C_ClassTalents.IsConfigPopulated # not-yet
@@ -268,7 +267,6 @@ C_Container.GetContainerItemPurchaseItem # not-yet
 C_Container.ShowContainerSellCursor # not-yet
 C_Container.SocketContainerItem # not-yet
 C_Container.SortAccountBankBags # not-yet
-C_Container.SortBags # not-yet
 C_Container.SortBank # not-yet
 C_Container.SortBankBags # not-yet
 C_Container.UseHearthstone # not-yet
@@ -303,7 +301,6 @@ C_CurrencyInfo.GetFactionGrantedByCurrency # not-yet
 C_CurrencyInfo.GetPlayerCurrencyCategoryInfo # not-yet
 C_CurrencyInfo.IsCurrencyTransferTransactionDataReady # not-yet
 C_CurrencyInfo.PickupCurrency # not-yet
-C_CurrencyInfo.RequestCurrencyFromAccountCharacter # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet
 C_DateAndTime.AdjustTimeByMonths # not-yet
 C_DeathInfo.GetDeathReleasePosition # not-yet
@@ -729,11 +726,8 @@ C_PlayerInteractionManager.ShardTransferConfirm # not-yet
 C_ProfSpecs.CanRefundPath # not-yet
 C_ProfSpecs.CanUnlockTab # not-yet
 C_PvP.ArePvpTalentsUnlocked # not-yet
-C_PvP.CanDisplayDeaths # not-yet
-C_PvP.CanDisplayHonorableKills # not-yet
 C_PvP.CanToggleWarMode # not-yet
 C_PvP.CanToggleWarModeInArea # not-yet
-C_PvP.DoesMatchOutcomeAffectRating # not-yet
 C_PvP.GetActiveMatchWinner # not-yet
 C_PvP.GetArenaOpponentSpec # not-yet
 C_PvP.GetArenaRewards # not-yet
@@ -743,7 +737,6 @@ C_PvP.GetBattlefieldVehicleInfo # not-yet
 C_PvP.GetBattlefieldVehicles # not-yet
 C_PvP.GetGlobalPvpScalingInfoForSpecID # not-yet
 C_PvP.GetMatchPVPStatColumn # not-yet
-C_PvP.GetMatchPVPStatColumns # not-yet
 C_PvP.GetPVPActiveMatchPersonalRatedInfo # not-yet
 C_PvP.GetPVPActiveRatedMatchDeserterPenalty # not-yet
 C_PvP.GetPersonalRatedBGBlitzSpecStats # not-yet
@@ -752,12 +745,8 @@ C_PvP.GetPostMatchCurrencyRewards # not-yet
 C_PvP.GetPostMatchItemRewards # not-yet
 C_PvP.GetRandomTrainingGroundArenaRewards # not-yet
 C_PvP.GetRandomTrainingGroundBGRewards # not-yet
-C_PvP.GetScoreInfo # not-yet
 C_PvP.GetScoreInfoByPlayerGuid # not-yet
 C_PvP.GetSkirmishInfo # not-yet
-C_PvP.GetTeamInfo # not-yet
-C_PvP.IsBrawlSoloRBG # not-yet
-C_PvP.IsBrawlSoloShuffle # not-yet
 C_PvP.IsInRatedMatchWithDeserterPenalty # not-yet
 C_PvP.IsWarModeActive # not-yet
 C_PvP.JoinBrawl # not-yet
@@ -893,7 +882,6 @@ C_Sound.PlayItemSound # not-yet: temporary Lua workaround
 C_Sound.PlaySoundWithOptions # not-yet
 C_Sound.PlayVocalErrorSound # not-yet: temporary Lua workaround
 C_SpecializationInfo.MatchesCurrentSpecSet # not-yet
-C_SpecializationInfo.SetActiveSpecGroup # not-yet
 C_SpecializationInfo.SetPetSpecialization # not-yet
 C_Spell.CancelAutoRepeatSpell # not-yet
 C_Spell.CancelItemTempEnchantment # not-yet
@@ -1075,7 +1063,6 @@ ClearOutage # not-yet
 ClearPendingBindConversionItem # not-yet
 ClosestGameObjectPosition # not-yet
 ClosestUnitPosition # not-yet
-ConfirmTalentWipe # not-yet
 ConsoleEcho # not-yet
 ConsoleExec # not-yet
 ConsoleGetColorFromType # not-yet: temporary Lua workaround
