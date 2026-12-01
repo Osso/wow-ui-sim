@@ -32,4 +32,4 @@ Current Retail/PTR simulator default Enter dispatch must open the unchanged Bliz
 
 ## Out of scope
 
-Native account-keymap parity, network chat delivery, all-key/gameplay support, vendor changes, original WTF mutation, and treating GetBindingAction's current omission of simulator convenience defaults as proof that dispatch has no default. Earlier-profile/native acceptance remains separate.
+Native account-keymap parity, network chat delivery, all-key/gameplay support, vendor changes, and original WTF mutation. See [working keybindings](keybinding-working-map.md) for the simulator's default and lookup contract. Earlier-profile/native acceptance remains separate.

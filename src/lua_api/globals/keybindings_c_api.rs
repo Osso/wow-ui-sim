@@ -1,11 +1,11 @@
-use crate::lua_api::methods::{borrow_state, create_string, create_table};
+use crate::lua_api::methods::{borrow_state, create_table};
 use crate::lua_bridge::{FromStack, IntoStack, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaApiMut, LuaResult, Val};
 
-use super::{binding_row_actions, default_action_for_key};
+use super::{binding_row_actions, get_binding_action};
 
 fn ensure_namespace_table(state: &mut LuaState, namespace: &'static str) -> GcRef<Table> {
     let key = state.gc.intern_string_static(namespace.as_bytes());
@@ -62,20 +62,6 @@ fn get_search_tags_for_action(state: &mut LuaState) -> LuaResult<u32> {
     create_table(state).into_stack(state)
 }
 
-fn get_binding_by_key(state: &mut LuaState) -> LuaResult<u32> {
-    let key = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    let action = {
-        let sim = borrow_state(state)?;
-        sim.keybindings.action_for_key(&key)
-    };
-    if action.is_empty() {
-        if let Some(default_action) = default_action_for_key(&key) {
-            return create_string(state, default_action).into_stack(state);
-        }
-    }
-    create_string(state, &action).into_stack(state)
-}
-
 pub(super) fn register_c_keybindings_namespace(lua: &mut rilua::Lua) -> LuaResult<()> {
     let ns = ensure_namespace_table(lua.state_mut(), "C_KeyBindings");
     table_set_rust_fn_static(lua.state_mut(), ns, "GetBindingIndex", get_binding_index)?;
@@ -97,6 +83,6 @@ pub(super) fn register_c_keybindings_namespace(lua: &mut rilua::Lua) -> LuaResul
         "GetSearchTagsForAction",
         get_search_tags_for_action,
     )?;
-    table_set_rust_fn_static(lua.state_mut(), ns, "GetBindingByKey", get_binding_by_key)?;
+    table_set_rust_fn_static(lua.state_mut(), ns, "GetBindingByKey", get_binding_action)?;
     Ok(())
 }
