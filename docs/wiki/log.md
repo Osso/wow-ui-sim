@@ -1,3 +1,7 @@
+## [2026-12-01] investigation | Quest map observations
+
+Added [Retail and Forever quest map consumer selection](investigations/consumer-selection-and-red-proof.md#retail-and-forever-quest-map-observations), compared the RED failure boundaries, and linked the supplied-input contract.
+
 ## [2026-12-01] investigation | Camelot visible UI audit 6
 
 Recorded the [Camelot producer boundaries](investigations/forever-visible-ui-audit6.md) and linked the existing Paladin stance note to the profile-specific roster.

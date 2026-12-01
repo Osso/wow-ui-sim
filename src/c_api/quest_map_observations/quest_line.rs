@@ -15,6 +15,7 @@ use super::{ids_table, valid_position};
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct QuestLine {
+    #[serde(rename = "questIDs")]
     quest_ids: Vec<i32>,
     #[serde(default)]
     name: String,
@@ -25,8 +26,11 @@ pub(super) struct QuestLine {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct QuestLineOffer {
+    #[serde(rename = "mapID")]
     map_id: i32,
+    #[serde(rename = "questID")]
     quest_id: i32,
+    #[serde(rename = "questLineID")]
     quest_line_id: i32,
     quest_name: String,
     x: f64,

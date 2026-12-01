@@ -1,3 +1,7 @@
+## [2026-12-01] investigation | Quest map observations
+
+[Quest map consumers](investigations/consumer-selection-and-red-proof.md#retail-and-forever-quest-map-observations) records selection of the original overlay, race, and offer providers and which RED selectors are coupled.
+
 ## [2026-12-01] investigation | Camelot visible UI audit 6
 
 [Camelot visible UI audit 6](investigations/forever-visible-ui-audit6.md) links the original-consumer failures to their producers and records the scope of R88h141 native evidence.
