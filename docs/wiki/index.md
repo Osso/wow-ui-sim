@@ -1,3 +1,7 @@
+## [2026-11-30] investigation | Retail callback data
+
+[Retail callback data on build 70783](investigations/retail-callback-inputs.md) traces the verified missing Covenant reservoir sound and Inspect Guild realm inputs to their producers.
+
 ## [2026-11-30] investigation | Forever starter class spellbooks
 
 [Forever Camelot catalog isolation](investigations/forever-camelot-catalogs.md#starter-class-spellbook-and-action-fixture) records the exact 70707 automatic class-ability rows and inferred starting-fixture membership and action assignment. Native trained-spell progression is UNKNOWN.

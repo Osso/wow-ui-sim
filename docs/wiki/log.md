@@ -1,3 +1,7 @@
+## [2026-11-30] investigation | Retail callback data
+
+Recorded the [Covenant Sanctum and Inspect Guild failures](investigations/retail-callback-inputs.md). The callback input failures are VERIFIED; native no-guild return values and timing remain UNKNOWN.
+
 ## [2026-11-30] investigation | Forever starter class spellbooks
 
 Updated [Forever Camelot catalog isolation](investigations/forever-camelot-catalogs.md#starter-class-spellbook-and-action-fixture) with exact 70707 class ability and icon records, the inferred starting-fixture policy, and R88h121 limitations.
