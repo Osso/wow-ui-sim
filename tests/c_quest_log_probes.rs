@@ -484,7 +484,7 @@ fn suggested_group_size_apis_return_number_not_nil() {
 #[test]
 fn quest_reward_globals_are_present_and_numeric_safe() {
     let env = env();
-    let (total_xp, base_xp, offer_ok): (u32, Option<u32>, bool) = env
+    let (total_xp, base_xp, offer_ok): (i32, Option<i32>, bool) = env
         .eval(QUEST_REWARD_GLOBALS_PROBE).unwrap();
     assert_eq!(total_xp, 0);
     // Mainline QuestUtils.lua:771–772 compares the second XP value numerically.
