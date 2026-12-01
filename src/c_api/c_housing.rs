@@ -22,6 +22,10 @@ pub mod editor;
 pub mod exterior;
 #[cfg(feature = "housing-inspect-mode")]
 pub mod inspect_mode;
+#[cfg(feature = "housing-room-queries")]
+pub(crate) mod layout;
+#[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
+mod layout_tests;
 #[cfg(feature = "housing-host-state")]
 pub mod location;
 mod market;
@@ -137,6 +141,8 @@ fn register_profile_service_methods(state: &mut LuaState) -> LuaResult<()> {
 
 fn register_profile_widget_methods(state: &mut LuaState) -> LuaResult<()> {
     exterior::register(state)?;
+    #[cfg(feature = "housing-room-queries")]
+    layout::register(state)?;
     basic_mode::register_pending(state)?;
     // Forever HousingBasicModeUIDocumentation.lua declares the same free-place pair.
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]

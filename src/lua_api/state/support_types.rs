@@ -425,6 +425,10 @@ pub struct HousingState {
     pub editor: crate::c_api::c_housing::editor::EditorState,
     #[cfg(feature = "housing-host-state")]
     pub location: crate::c_api::c_housing::location::LocationState,
+    #[cfg(feature = "housing-room-queries")]
+    pub layout: crate::c_api::c_housing::layout::LayoutState,
+    #[cfg(feature = "housing-room-queries")]
+    pub precision: crate::c_api::c_housing::layout::PrecisionState,
     pub active_house_editor_mode: i32,
     pub house_editor_player_type: Option<i32>,
     pub selected_decor_pet_guid: Option<String>,

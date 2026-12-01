@@ -487,8 +487,6 @@ C_HousingDecor.SetPlacedDecorEntrySelected # not-yet: temporary Lua workaround
 C_HousingExpertMode.CommitDecorMovement # not-yet
 C_HousingExpertMode.CommitHouseExteriorPosition # not-yet
 C_HousingExpertMode.GetHoveredDecorInfo # not-yet
-C_HousingExpertMode.GetPrecisionSubmode # not-yet: temporary Lua workaround
-C_HousingExpertMode.GetPrecisionSubmodeRestriction # not-yet: temporary Lua workaround
 C_HousingExpertMode.GetSelectedDecorInfo # not-yet: temporary Lua workaround
 C_HousingExpertMode.IsDecorSelected # not-yet: temporary Lua workaround
 C_HousingExpertMode.IsHouseExteriorSelected # not-yet: temporary Lua workaround
@@ -497,16 +495,7 @@ C_HousingExpertMode.SelectNextRotationAxis # not-yet
 C_HousingExpertMode.SetPrecisionIncrementingActive # not-yet
 C_HousingLayout.ConfirmStairChoice # not-yet
 C_HousingLayout.DeselectRoomOrDoor # not-yet
-C_HousingLayout.GetSelectedDoor # not-yet: temporary Lua workaround
-C_HousingLayout.GetSelectedFloorplan # not-yet: temporary Lua workaround
-C_HousingLayout.HasAnySelections # not-yet: temporary Lua workaround
-C_HousingLayout.HasRoomPlacementBudget # not-yet: temporary Lua workaround
-C_HousingLayout.HasSelectedDoor # not-yet
-C_HousingLayout.HasSelectedFloorplan # not-yet
-C_HousingLayout.HasSelectedRoom # not-yet
-C_HousingLayout.HasValidConnection # not-yet: temporary Lua workaround
 C_HousingLayout.IsBaseRoom # not-yet: temporary Lua workaround
-C_HousingLayout.IsDraggingRoom # not-yet: temporary Lua workaround
 C_HousingLayout.MoveDraggedRoom # not-yet
 C_HousingLayout.MoveLayoutCamera # intentionally-unsupported: 3D camera/model
 C_HousingLayout.RotateFocusedRoom # not-yet
