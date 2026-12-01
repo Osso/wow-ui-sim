@@ -184,23 +184,48 @@ fn mount_parent_survives_markup_color_collection() {
 #[test]
 fn markup_segments_and_shapeshift_parent_survive_color_collection() {
     let env = WowLuaEnv::new().unwrap();
-    env.state().borrow_mut().shapeshift_forms[0].name = "Plain |cffff0000Red|r End".into();
-    collect_in_colors(&env);
-    env.exec(r#"
-        local tip = C_TooltipInfo.GetShapeshift(1)
-        CheckTip(tip, D56 and 'Plain |cffff0000Red|r End' or 'Plain Red End')
-        assert(tip.id == 465)
-        local segments = tip.lines[1].leftColorSegments
-        if D56 then
-            assert(segments == nil, 'D56 copies markup, no common segment array')
-            assert(tip.lines[1].leftColor.a == nil)
-            assert(colorCalls == 1, 'collect in the supplied side color factory')
-        else
-            assert(#segments == 3)
-            assert(segments[1].text == 'Plain ' and segments[2].text == 'Red' and segments[3].text == ' End')
-            local r,g,b = segments[2].color:GetRGB()
-            assert(r == 1 and g == 0 and b == 0)
-            assert(colorCalls == 3)
-        end
-    "#).unwrap();
+    env.replace_shapeshift_forms(vec![
+        markup_form(465, "Plain |cffff0000Red|r End"),
+        markup_form(32223, "Plain |cff00ff00Green|r End"),
+    ]);
+    let modern = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr);
+    env.exec(&format!("local modern = {modern}\n{SHAPESHIFT_GC_PROBE}"))
+        .unwrap();
 }
+
+fn markup_form(spell_id: u32, name: &str) -> wow_ui_sim::lua_api::state::ShapeshiftForm {
+    wow_ui_sim::lua_api::state::ShapeshiftForm {
+        name: name.into(),
+        texture: String::new(),
+        spell_id,
+        is_active: false,
+        is_castable: true,
+    }
+}
+
+const SHAPESHIFT_GC_PROBE: &str = r#"
+    local cases = {{465, 'Red', 'ffff0000', 1, 0}, {32223, 'Green', 'ff00ff00', 0, 1}}
+    local calls = 0
+    hooksecurefunc('CreateColor', function()
+        calls = calls + 1
+        collectgarbage('collect')
+    end)
+    for slot, case in ipairs(cases) do
+        calls = 0
+        local tip = C_TooltipInfo.GetShapeshift(slot)
+        assert(tip.id == case[1], 'shapeshift tooltip identity')
+        local line = tip.lines[1]
+        local segments = line.leftColorSegments
+        if modern then
+            assert(line.leftText == 'Plain |c' .. case[3] .. case[2] .. '|r End', 'retained markup')
+            assert(segments == nil and line.leftColor.a == nil, 'modern color representation')
+            assert(calls == 1, 'collection at the side color factory')
+        else
+            assert(line.leftText == 'Plain ' .. case[2] .. ' End', 'stripped markup')
+            assert(#segments == 3 and calls == 3, 'collection for each markup segment')
+            assert(segments[1].text == 'Plain ' and segments[2].text == case[2] and segments[3].text == ' End')
+            local r, g, b = segments[2].color:GetRGB()
+            assert(r == case[4] and g == case[5] and b == 0, 'markup color')
+        end
+    end
+"#;

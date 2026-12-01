@@ -612,36 +612,30 @@ fn test_is_mouse_over_false_when_mouse_position_unknown() {
 }
 
 #[test]
-fn test_is_mouse_over_requires_mouse_enabled() {
-    let (t, _) = load_test_lua(
-        "test-is-mouse-over-disabled",
-        r#"
-        local f = CreateFrame("Frame", "MouseOverDisabledFrame", UIParent)
-        f:SetSize(100, 100)
-        f:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 100, -100)
-        f:GetRect()
-    "#,
-    );
-
-    t.env.state().borrow_mut().mouse_position = Some((150.0, 150.0));
-
-    let initially_disabled: bool = t
-        .env
-        .eval("return MouseOverDisabledFrame:IsMouseOver()")
-        .unwrap();
-    assert!(
-        !initially_disabled,
-        "IsMouseOver should be false when mouse is not enabled on the frame",
-    );
-
-    t.env
-        .eval::<()>("MouseOverDisabledFrame:EnableMouse(true)")
-        .unwrap();
-    t.assert_lua_true(
-        "return MouseOverDisabledFrame:IsMouseOver()",
-        "enabling mouse should allow IsMouseOver to return true inside the frame",
-    );
+fn test_is_mouse_over_uses_geometry_independent_of_mouse_enabled() {
+    let env = WowLuaEnv::new().unwrap();
+    let geometry_only = cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    ));
+    env.exec(&format!(
+        "local geometryOnly = {geometry_only}\n{MOUSE_OVER_BOUNDS}"
+    ))
+    .unwrap();
 }
+
+const MOUSE_OVER_BOUNDS: &str = r#"
+    local frame = MinimapCluster
+    frame:Show()
+    frame:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 100, -100)
+    for _, mouseEnabled in ipairs({false, true}) do
+        frame:EnableMouse(mouseEnabled)
+        A_Admin.SetMousePosition(150, 150)
+        assert(frame:IsMouseOver() == (geometryOnly or mouseEnabled), 'inside bounds')
+        A_Admin.SetMousePosition(-1, -1)
+        assert(not frame:IsMouseOver(), 'outside bounds')
+    end
+"#;
 
 #[test]
 fn test_is_mouse_over_clean_layout_does_not_require_mutable_state_borrow() {

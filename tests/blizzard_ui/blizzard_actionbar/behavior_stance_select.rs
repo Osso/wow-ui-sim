@@ -134,6 +134,15 @@ use wow_ui_sim::lua_api::state::ShapeshiftForm;
 const ROOT: &str = "Blizzard_ActionBarController";
 const TARGET_INDEX: i32 = 2;
 
+// The original stance bar refreshes on UPDATE_SHAPESHIFT_FORMS.
+ timerunning_util_panel_or_wrath_fixture! {
+const PALADIN_STANCE_BUTTONS: &str = r#"
+    return StanceBar.numForms, StanceBar:IsShown(),
+        StanceButton1.spellID, StanceButton2.spellID, StanceButton3.spellID,
+        StanceButton4:IsShown()
+"#;
+}
+
 // `with_blizzard_addon_startup_shape` loads `panel_fixtures::PANEL_ADDONS`,
 // which requires `Blizzard_TimerunningUtil` (tests/common/panel_fixtures.rs:119-133).
 // Its pinned TOC declares `## AllowLoadGameType: mainline`
@@ -147,38 +156,16 @@ fn seeded_paladin_aura_forms_populate_stance_bar_buttons() {
 
     test_timeout! {
     with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
-        env.exec("StanceBar:Update()")
-            .expect("seeded Paladin StanceBar update must run cleanly");
-
-        let (num_forms, shown, first_spell, second_spell, third_spell, fourth_visible): (
-            i32,
-            bool,
-            i32,
-            i32,
-            i32,
-            bool,
-        ) = env
-            .eval(
-                r#"
-                return StanceBar.numForms,
-                    StanceBar:IsShown() and true or false,
-                    StanceButton1.spellID or 0,
-                    StanceButton2.spellID or 0,
-                    StanceButton3.spellID or 0,
-                    StanceButton4:IsShown() and true or false
-                "#,
-            )
-            .expect("seeded Paladin StanceBar button probe must run cleanly");
-
-        assert_eq!(num_forms, 3);
-        assert!(shown, "StanceBar should show when the player has Paladin aura forms");
-        assert_eq!(first_spell, 465);
-        assert_eq!(second_spell, 32223);
-        assert_eq!(third_spell, 183435);
-        assert!(
-            !fourth_visible,
-            "Only the three seeded Paladin aura buttons should be visible"
-        );
+        env.exec("A_Admin.SetPlayerClass(8); A_Admin.SetPlayerLevel(22)").unwrap();
+        assert!(!env.eval::<bool>("return StanceBar:IsShown()").unwrap());
+        env.exec("A_Admin.SetPlayerClass(2)").unwrap();
+        let result = env.eval::<(i32, bool, i32, i32, i32, bool)>(PALADIN_STANCE_BUTTONS).unwrap();
+        let spells = if cfg!(feature = "client-wowforever") {
+            (643, 7294, 19746)
+        } else {
+            (465, 32223, 183435)
+        };
+        assert_eq!(result, (3, true, spells.0, spells.1, spells.2, false));
     });
     }
 }

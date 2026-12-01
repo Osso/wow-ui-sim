@@ -585,26 +585,30 @@ pub(super) fn set_shrink_to_fit_wrapped(state: &mut LuaState) -> LuaResult<u32> 
 
 pub(super) fn get_spell(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    let spell_id = {
-        let sim = borrow_state(state)?;
-        sim.tooltips.get(&id).and_then(|td| td.spell_id)
-    };
-    match spell_id {
-        Some(id) => {
-            let name = crate::spells::get_spell(id)
-                .map(|s| s.name.to_string())
-                .unwrap_or_else(|| format!("Spell {}", id));
-            let name_val = create_string(state, &name);
-            name_val.into_stack(state)?;
-            (id as f64).into_stack(state)?;
-            Ok(2)
-        }
-        None => {
-            state.push(Val::Nil);
-            state.push(Val::Nil);
-            Ok(2)
-        }
+    let spell_id = borrow_state(state)?
+        .tooltips
+        .get(&id)
+        .and_then(|td| td.spell_id);
+    if let Some(spell_id) = spell_id {
+        let name = resolve_tooltip_spell_name(spell_id);
+        let name = create_string(state, &name);
+        state.push(name);
+        state.push(Val::Num(f64::from(spell_id)));
+    } else {
+        state.push(Val::Nil);
+        state.push(Val::Nil);
     }
+    Ok(2)
+}
+
+fn resolve_tooltip_spell_name(spell_id: u32) -> String {
+    #[cfg(feature = "client-wowforever")]
+    if let Some(name) = crate::lua_api::state::forever_stances::spell_name(spell_id) {
+        return name.to_string();
+    }
+    crate::spells::get_spell(spell_id)
+        .map(|spell| spell.name.to_string())
+        .unwrap_or_else(|| format!("Spell {spell_id}"))
 }
 
 pub(super) fn get_unit(state: &mut LuaState) -> LuaResult<u32> {

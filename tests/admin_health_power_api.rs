@@ -78,11 +78,13 @@ fn unit_vitals_do_not_expose_targeting_only_seed() {
 const ACTIVE_PARTY_VITALS: &str = r#"
     A_Admin.SetPlayerHealth(710, 1000)
     A_Admin.SetPartySize(1)
-    A_Admin.SetPartyMember(1, "Member", 1, 60)
+    local mageClassID = 8
+    A_Admin.SetPartyMember(1, "Member", mageClassID, 60)
     A_Admin.SetPartyMemberHealth(1, 123, 456)
     assert(UnitExists("party1"), "party exists")
     assert(UnitHealth("party1") == 123, "party health")
     assert(UnitHealthMax("party1") == 456, "party health max")
+    assert(UnitPowerType("party1") == Enum.PowerType.Mana, "party resource type")
     assert(UnitPower("party1") == 80000, "party power")
     assert(UnitPowerMax("party1") == 80000, "party power max")
     assert(not UnitExists("raid1"), "raid token absent in party")

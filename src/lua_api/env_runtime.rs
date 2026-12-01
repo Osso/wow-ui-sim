@@ -301,6 +301,13 @@ impl WowLuaEnv {
         self.state.borrow_mut().is_logged_in = is_logged_in;
     }
 
+    /// Supply a form roster independently of the active class's default catalog.
+    pub fn replace_shapeshift_forms(&self, forms: Vec<super::state::ShapeshiftForm>) {
+        let mut state = self.state.borrow_mut();
+        state.shapeshift_forms = forms;
+        state.shapeshift_cooldowns.clear();
+    }
+
     /// Register an addon in the addon list.
     pub fn register_addon(&self, info: AddonInfo) {
         self.state.borrow_mut().addons.push(info);
