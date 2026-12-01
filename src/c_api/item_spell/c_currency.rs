@@ -12,7 +12,16 @@ use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+#[cfg(feature = "client-wowforever")]
+mod transfer;
+
 const CURRENCY_INFO_METHODS: &[(&str, rilua::RustFn)] = &[
+    // Forever CurrencyInfoDocumentation.lua:520–530.
+    #[cfg(feature = "client-wowforever")]
+    (
+        "RequestCurrencyFromAccountCharacter",
+        transfer::request_transfer,
+    ),
     // Retail/Forever CurrencyInfoDocumentation.lua:234-246.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     ("GetCurrencyIDFromLink", get_currency_id_from_link),
@@ -532,11 +541,16 @@ fn get_cost_to_transfer_currency(state: &mut LuaState) -> LuaResult<u32> {
         COST_TO_TRANSFER_CURRENCY_USAGE,
     )?;
     let quantity = u32::from_stack(state, 2)?;
-    // INFERRED (R88es): gross quantity is ceil((100 / kept share) * requested amount) in f32.
-    let cost = transfer_percentage(currency_id)
-        .map(|percentage| ((100.0_f32 / percentage) * quantity as f32).ceil() as u32);
+    let cost = currency_transfer_cost(currency_id, quantity);
     state.push(cost.map_or(Val::Nil, |value| Val::Num(f64::from(value))));
     Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn currency_transfer_cost(currency_id: i32, quantity: u32) -> Option<u32> {
+    // INFERRED (R88es): gross quantity is ceil((100 / kept share) * requested amount) in f32.
+    transfer_percentage(currency_id)
+        .map(|percentage| ((100.0_f32 / percentage) * quantity as f32).ceil() as u32)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
