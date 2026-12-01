@@ -4,7 +4,8 @@ use iced::{Point, Rectangle, Size};
 
 use crate::render::font::WowFontSystem;
 use crate::render::glyph::{
-    GlyphAtlas, InlineTextRequest, InlineTextRun, emit_inline_markup_quads, emit_text_quads,
+    GlyphAtlas, InlineTextRequest, InlineTextRun, StyledTextRequest, TextLayoutCacheRequest,
+    TextStyle, emit_inline_markup_quads, emit_styled_text_quads, emit_text_quads,
 };
 use crate::render::shader::GLYPH_ATLAS_TEX_INDEX;
 use crate::render::{BlendMode, QuadBatch};
@@ -206,37 +207,56 @@ pub(super) fn emit_widget_text_quads(
     let vert_before = text_renderer.batch.vertices.len();
     if widget_text_has_inline_icons(f, layout.text) {
         emit_widget_inline_text_quads(text_renderer, f, &layout, color, shadow);
-        clip_recent_quads(text_renderer.batch, vert_before, clip_bounds);
-        return;
-    }
-    if !f.text_segments.is_empty() {
+    } else if !f.text_segments.is_empty() {
         emit_widget_text_segment_quads(text_renderer, f, layout, shadow);
-        clip_recent_quads(text_renderer.batch, vert_before, clip_bounds);
-        return;
+    } else {
+        emit_plain_widget_text(text_renderer, f, &layout, color, shadow);
     }
-    emit_text_quads(
-        text_renderer.batch,
-        text_renderer.font_sys,
-        text_renderer.glyph_atlas,
-        layout.text,
-        layout.bounds,
-        f.font.as_deref(),
-        f.font_size * f.effective_scale,
-        color,
-        layout.justify_h,
-        layout.justify_v,
-        GLYPH_ATLAS_TEX_INDEX,
-        shadow,
-        screen_shadow_offset(f),
-        f.font_outline,
-        layout.word_wrap,
-        layout.max_lines,
-        f.text_line_spacing * f.effective_scale,
-        f.font_string_smooth_scaling,
-        f.text_stripped.as_deref(),
-        fontstring_alpha_gradient(f),
-    );
     clip_recent_quads(text_renderer.batch, vert_before, clip_bounds);
+}
+
+fn emit_plain_widget_text(
+    renderer: &mut WidgetTextRenderer<'_>,
+    frame: &crate::widget::Frame,
+    layout: &WidgetTextLayout<'_>,
+    color: [f32; 4],
+    shadow: Option<[f32; 4]>,
+) {
+    let request = StyledTextRequest {
+        shape: widget_text_shape(frame, layout),
+        style: TextStyle {
+            color,
+            shadow,
+            shadow_offset: screen_shadow_offset(frame),
+            outline: frame.font_outline,
+            justify_h: layout.justify_h,
+            justify_v: layout.justify_v,
+            alpha_gradient: fontstring_alpha_gradient(frame),
+        },
+        pre_stripped: frame.text_stripped.as_deref(),
+    };
+    emit_styled_text_quads(
+        renderer.batch,
+        renderer.font_sys,
+        renderer.glyph_atlas,
+        request,
+    );
+}
+
+fn widget_text_shape<'a>(
+    frame: &'a crate::widget::Frame,
+    layout: &WidgetTextLayout<'a>,
+) -> TextLayoutCacheRequest<'a> {
+    TextLayoutCacheRequest {
+        text: layout.text,
+        bounds: layout.bounds,
+        font_path: frame.font.as_deref(),
+        font_size: frame.font_size * frame.effective_scale,
+        word_wrap: layout.word_wrap,
+        max_lines: layout.max_lines,
+        spacing: frame.text_line_spacing * frame.effective_scale,
+        smooth_scaling: frame.font_string_smooth_scaling,
+    }
 }
 
 fn widget_text_has_inline_icons(f: &crate::widget::Frame, text: &str) -> bool {

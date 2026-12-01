@@ -1,6 +1,6 @@
 # Message frame inline colors
 
-The shared message-frame renderer applies hexadecimal WoW color escapes to visible glyphs. The original Forever Guild Bank uses these escapes in its item and money logs (`Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua:750–805`).
+The shared glyph renderer applies hexadecimal WoW color escapes to visible glyphs. The original Forever and Retail Guild Bank logs use these escapes (`Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua:750–805`). **VERIFIED (original consumer):** `Blizzard_SharedXML/ScrollingMessageFrame.lua:630–656` sets marked-up text on pooled `FontString` lines. A fix to the native-style MessageFrame draw path alone does not color these lines.
 
 ## What it must do
 
@@ -16,7 +16,8 @@ The shared message-frame renderer applies hexadecimal WoW color escapes to visib
 
 - `crates/sim-render/src/wow_markup.rs` — visible text and color changes from one markup scan.
 - `src/render/glyph/text_emit.rs` — cached shaping and colored glyph emission.
-- `src/iced_app/message_frame_render.rs` — line color and fade for the shared renderer.
+- `src/iced_app/quad_builders.rs` — shared text paint for original scrolling-message FontStrings.
+- `src/iced_app/message_frame_render.rs` — the same paint for native-style message frames.
 
 ## Tests asserting this spec
 

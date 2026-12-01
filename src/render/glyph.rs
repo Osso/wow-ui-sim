@@ -20,8 +20,8 @@ mod text_emit;
 pub use inline_emit::{InlineTextRequest, InlineTextRun, emit_inline_markup_quads};
 pub use text_emit::emit_text_quads;
 pub(crate) use text_emit::{
-    MessageTextRequest, PreparedBufferTextRequest, emit_message_text_quads,
-    emit_prepared_buffer_text_quads,
+    PreparedBufferTextRequest, StyledTextRequest, TextLayoutCacheRequest, TextStyle,
+    emit_prepared_buffer_text_quads, emit_styled_text_quads,
 };
 
 /// Size of the glyph atlas texture in pixels.

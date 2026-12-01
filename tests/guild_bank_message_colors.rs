@@ -14,6 +14,7 @@ fn original_guild_bank_item_and_money_logs_render_inline_colors() {
     env.exec(LOGS).unwrap();
     for (tab, actor, withdrawal) in [(2, "Cara", true), (3, "Bob", false)] {
         env.exec(&format!("GuildBankFrameTab{tab}:Click(); assert(GuildBankMessageFrame:IsVisible()); assert(GuildBankMessageFrame:GetMessageInfo(1):find('{actor}', 1, true))")).unwrap();
+        env.exec(RESOLVE_LOG_LINES).unwrap();
         let colors = log_glyph_colors(&env);
         assert!(
             colors
@@ -50,12 +51,13 @@ fn guild_bank_env() -> WowLuaEnv {
 fn log_glyph_colors(env: &WowLuaEnv) -> Vec<[f32; 4]> {
     let mut fonts = WowFontSystem::new();
     let mut glyphs = GlyphAtlas::new();
-    let mut sim = env.state().borrow_mut();
-    sim.ensure_layout_rects();
-    let buckets = sim.get_strata_buckets().unwrap().clone();
+    let sim = env.state().borrow();
+    let log = sim.widgets.get_id_by_name("GuildBankMessageFrame").unwrap();
+    let log = sim.widgets.get(log).unwrap();
+    let container = sim.widgets.get(log.children_keys["FontStringContainer"]).unwrap();
+    let buckets = [container.children.clone()];
     let params = RegistryQuadBatchParams::new(&sim.widgets, (1600.0, 1200.0), &buckets)
         .root_name(Some("GuildBankMessageFrame"))
-        .message_frames(Some(&sim.message_frames))
         .text_ctx(Some((&mut fonts, &mut glyphs)));
     build_quad_batch_for_registry(params)
         .vertices
@@ -64,6 +66,20 @@ fn log_glyph_colors(env: &WowLuaEnv) -> Vec<[f32; 4]> {
         .map(|vertex| vertex.color)
         .collect()
 }
+
+const RESOLVE_LOG_LINES: &str = r#"
+    A_Admin.AdvanceTime(0.1)
+    local regions = {GuildBankMessageFrame.FontStringContainer:GetRegions()}
+    local visible = 0
+    for _, line in ipairs(regions) do
+        if line:IsVisible() then
+            local x, y, width, height = line:GetRect()
+            assert(x and y and width > 0 and height > 0)
+            visible = visible + 1
+        end
+    end
+    assert(visible > 0, 'the original message frame did not create a visible line')
+"#;
 
 const LOGS: &str = r#"
     A_Admin.SetManualClock(100)

@@ -6,8 +6,10 @@ use crate::lua_api::message_frame::MessageFrameData;
 use crate::render::QuadBatch;
 use crate::render::font::WowFontSystem;
 use crate::render::glyph::{
-    GlyphAtlas, MessageTextRequest, emit_message_text_quads, measure_text_height,
+    GlyphAtlas, StyledTextRequest, TextLayoutCacheRequest, TextStyle, emit_styled_text_quads,
+    measure_text_height,
 };
+use crate::widget::TextJustify;
 
 /// Render stored messages for a MessageFrame, bottom-aligned within bounds.
 ///
@@ -159,21 +161,35 @@ fn render_message(
         width: line.bounds.width,
         height: line.height,
     };
-    let color = [line.msg.r, line.msg.g, line.msg.b, line.msg.a * line.alpha];
-    emit_message_text_quads(
-        render.batch,
-        render.font_sys,
-        render.glyph_atlas,
-        MessageTextRequest {
-            text: &line.msg.text,
-            bounds: line_bounds,
-            font_path: f.font.as_deref(),
-            font_size: f.font_size,
-            color,
-            shadow: [0.0, 0.0, 0.0, line.alpha],
-            outline: f.font_outline,
-        },
-    );
+    let shape = TextLayoutCacheRequest {
+        text: &line.msg.text,
+        bounds: line_bounds,
+        font_path: f.font.as_deref(),
+        font_size: f.font_size,
+        word_wrap: true,
+        max_lines: 0,
+        spacing: 0.0,
+        smooth_scaling: false,
+    };
+    let style = render_message_style(f, &line);
+    let request = StyledTextRequest {
+        shape,
+        style,
+        pre_stripped: None,
+    };
+    emit_styled_text_quads(render.batch, render.font_sys, render.glyph_atlas, request);
+}
+
+fn render_message_style(f: &crate::widget::Frame, line: &MessageLine<'_>) -> TextStyle {
+    TextStyle {
+        color: [line.msg.r, line.msg.g, line.msg.b, line.msg.a * line.alpha],
+        shadow: Some([0.0, 0.0, 0.0, line.alpha]),
+        shadow_offset: (1.0, 1.0),
+        outline: f.font_outline,
+        justify_h: TextJustify::Left,
+        justify_v: TextJustify::Left,
+        alpha_gradient: None,
+    }
 }
 
 struct MessageLine<'a> {
