@@ -155,17 +155,18 @@ const KEYBIND_ROWS: &str = r#"
 "#;
 
 const CRAFT_COUNT: &str = r#"
-    local function recipeCount(recipe)
+    local function recipeCount(name)
         local list = ProfessionsFrame.CraftingPage.RecipeList
         for _, row in ipairs(list.ScrollBox:GetFrames()) do
-            local data = row:GetElementData()
-            if data and data.recipeInfo and data.recipeInfo.recipeID == recipe then return row.Count end
+            if row.Count and row.Label and row.Label:GetText() == name and row:IsVisible() then
+                return row.Count
+            end
         end
     end
     for _, case in ipairs({{4,1}, {20,5}}) do
         A_Admin.AddBagItem(0,5,2840,case[1])
         OpenProfessionUIToSkillLine(164)
-        local label = assert(recipeCount(2662), 'Copper Chain Pants recipe row missing')
+        local label = assert(recipeCount('Copper Chain Pants'), 'Copper Chain Pants recipe row missing')
         assert(label:IsVisible() and label:GetText():find('['..case[2]..']',1,true), 'visible recipe count '..case[2])
         HideUIPanel(ProfessionsFrame)
     end
