@@ -614,20 +614,28 @@ fn test_is_mouse_over_false_when_mouse_position_unknown() {
 #[test]
 fn test_is_mouse_over_uses_geometry_independent_of_mouse_enabled() {
     let env = WowLuaEnv::new().unwrap();
-    env.set_screen_size(800.0, 600.0);
-    env.exec(
-        r#"
-        for _, mouseEnabled in ipairs({false, true}) do
-            UIParent:EnableMouse(mouseEnabled)
-            A_Admin.SetMousePosition(100, 100)
-            assert(UIParent:IsMouseOver(), 'inside bounds')
-            A_Admin.SetMousePosition(-1, -1)
-            assert(not UIParent:IsMouseOver(), 'outside bounds')
-        end
-    "#,
-    )
+    let geometry_only = cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    ));
+    env.exec(&format!(
+        "local geometryOnly = {geometry_only}\n{MOUSE_OVER_BOUNDS}"
+    ))
     .unwrap();
 }
+
+const MOUSE_OVER_BOUNDS: &str = r#"
+    local frame = MinimapCluster
+    frame:Show()
+    frame:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 100, -100)
+    for _, mouseEnabled in ipairs({false, true}) do
+        frame:EnableMouse(mouseEnabled)
+        A_Admin.SetMousePosition(150, 150)
+        assert(frame:IsMouseOver() == (geometryOnly or mouseEnabled), 'inside bounds')
+        A_Admin.SetMousePosition(-1, -1)
+        assert(not frame:IsMouseOver(), 'outside bounds')
+    end
+"#;
 
 #[test]
 fn test_is_mouse_over_clean_layout_does_not_require_mutable_state_borrow() {

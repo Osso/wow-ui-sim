@@ -205,18 +205,14 @@ fn markup_form(spell_id: u32, name: &str) -> wow_ui_sim::lua_api::state::Shapesh
 
 const SHAPESHIFT_GC_PROBE: &str = r#"
     local cases = {{465, 'Red', 'ffff0000', 1, 0}, {32223, 'Green', 'ff00ff00', 0, 1}}
+    local calls = 0
+    hooksecurefunc('CreateColor', function()
+        calls = calls + 1
+        collectgarbage('collect')
+    end)
     for slot, case in ipairs(cases) do
-        local calls = 0
-        debug.sethook(function()
-            -- Collect during the four-channel color factory call without replacing it.
-            local arg, alpha = debug.getlocal(2, 4)
-            if arg == 'a' and alpha == 1 then
-                calls = calls + 1
-                collectgarbage('collect')
-            end
-        end, 'c')
+        calls = 0
         local tip = C_TooltipInfo.GetShapeshift(slot)
-        debug.sethook()
         assert(tip.id == case[1], 'shapeshift tooltip identity')
         local line = tip.lines[1]
         local segments = line.leftColorSegments
