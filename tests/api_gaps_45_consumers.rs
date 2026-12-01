@@ -44,11 +44,13 @@ fn hybrid_minimap_restores_rotation_policy_when_hidden() {
 }
 
 const HYBRID_ROTATION: &str = r#"
+    local rotatePreference = GetCVar('rotateMinimap')
     HybridMinimap:Hide()
     HybridMinimap:Show()
     assert(C_Minimap.IsRotateMinimapIgnored(), 'shown hybrid minimap ignores rotation')
     HybridMinimap:Hide()
     assert(not C_Minimap.IsRotateMinimapIgnored(), 'hidden hybrid minimap restores rotation policy')
+    assert(GetCVar('rotateMinimap') == rotatePreference, 'rotation override does not replace the preference')
 "#;
 
 const HYBRID_SIZE: &str = r#"
