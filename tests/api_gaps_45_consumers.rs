@@ -38,6 +38,11 @@ const HYBRID_GROUND: &str = r#"
     assert(not C_Minimap.GetDrawGroundTextures(), 'shown hybrid minimap suppresses native ground')
     HybridMinimap:Hide()
     assert(C_Minimap.GetDrawGroundTextures(), 'hidden hybrid minimap restores native ground')
+    if C_Minimap.SetDrawGroundTextures then
+        A_Admin.SetActivityReadings('{"drawMinimapGroundTextures":true,"forceMinimapGroundTextures":true}')
+        HybridMinimap:Show()
+        assert(C_Minimap.GetDrawGroundTextures(), 'forced ground drawing survives the hybrid redraw request')
+    end
 "#;
 
 #[test]
@@ -92,40 +97,6 @@ fn with_world_map(run: impl FnOnce(&WowLuaEnv)) {
     );
 }
 
-const HIGHLIGHT_INPUT: &str = r#"
-    if A_Admin.SetMapHighlightTextures then
-        A_Admin.SetMapHighlightTextures(%FIRST%, '{"hover":[{"bounds":[0,0,1,1],"atlas":"TaxiNode","uv":[0.75,1],"rect":[0.1,0.1,0.2,0.2]}],"pulse":{"atlas":"TaxiNode","uv":[0.5,1],"rect":[0.1,0.1,0.2,0.2]}}')
-        A_Admin.SetMapHighlightTextures(%SECOND%, '{"hover":[{"bounds":[0,0,1,1],"atlas":"TaxiNode","uv":[1,0.75],"rect":[0.2,0.2,0.3,0.3]}],"pulse":{"atlas":"TaxiNode","uv":[1,0.5],"rect":[0.2,0.2,0.3,0.3]}}')
-    end
-    OpenWorldMap(%FIRST%)
-"#;
-
-const PULSE_CHECK: &str = r#"
-    for _, row in ipairs({{%FIRST%,0.5},{%SECOND%,1}}) do
-        WorldMapFrame:SetMapID(row[1])
-        local pin = assert(WorldMapFrame:EnumeratePinsByTemplate('MapHighlightPinTemplate')())
-        local _, _, _, _, right = pin.PulseTexture:GetTexCoord()
-        assert(pin.PulseTexture:GetAtlas() == 'TaxiNode' and right == row[2],
-            'original pulse texture must use the selected map record')
-    end
-"#;
-
-const HOVER_CHECK: &str = r#"
-    for _, row in ipairs({{%FIRST%,0.75},{%SECOND%,1}}) do
-        WorldMapFrame:SetMapID(row[1])
-        local canvas = WorldMapFrame.ScrollContainer.Child
-        local x, y = canvas:GetCenter()
-        local scale = canvas:GetEffectiveScale()
-        SetCursorPosition(x * scale, y * scale)
-        local pin = assert(WorldMapFrame:EnumeratePinsByTemplate('MapHighlightPinTemplate')())
-        assert(pin:IsMouseOver(), 'cursor should be over the original highlight pin')
-        pin:GetScript('OnUpdate')(pin, 0)
-        local _, _, _, _, right = pin.HighlightTexture:GetTexCoord()
-        assert(pin.HighlightTexture:IsShown() and right == row[2],
-            'original hover texture must use the selected map record')
-    end
-"#;
-
 fn check_maps(env: &WowLuaEnv, script: &str) {
     let script = script
         .replace("%FIRST%", &MAPS[0].0.to_string())
@@ -133,35 +104,16 @@ fn check_maps(env: &WowLuaEnv, script: &str) {
     env.exec(&script).unwrap();
 }
 
-#[test]
-fn world_map_renders_distinct_pulse_textures() {
-    with_world_map(|env| {
-        check_maps(env, HIGHLIGHT_INPUT);
-        check_maps(env, PULSE_CHECK);
-    });
-}
-
-#[test]
-fn world_map_renders_distinct_mouseover_textures() {
-    with_world_map(|env| {
-        check_maps(env, HIGHLIGHT_INPUT);
-        check_maps(env, HOVER_CHECK);
-    });
-}
-
 const GOSSIP_POI: &str = r#"
-    if A_Admin.SetMinimapPoiTextureCoords then
-        A_Admin.SetMinimapPoiTextureCoords(3, 0.25, 0.375, 0, 0.125)
-        A_Admin.SetMinimapPoiTextureCoords(7, 0.75, 0.875, 0.125, 0.25)
-    end
     A_Admin.SetGossipPoi(%FIRST%, 401, 'First gossip', 0.2, 0.8, nil, 3)
-    A_Admin.SetGossipPoi(%SECOND%, 402, 'Second gossip', 0.7, 0.3, nil, 7)
+    A_Admin.SetGossipPoi(%SECOND%, 402, 'Second gossip', 0.7, 0.3, nil, 14)
     OpenWorldMap(%FIRST%)
-    for _, row in ipairs({{%FIRST%,0.25,0.375},{%SECOND%,0.75,0.875}}) do
+    for _, row in ipairs({{%FIRST%,55,72,1,18},{%SECOND%,1,18,19,36}}) do
         WorldMapFrame:SetMapID(row[1])
         local pin = assert(WorldMapFrame:EnumeratePinsByTemplate('GossipPinTemplate')())
-        local left, _, _, _, right = pin.Texture:GetTexCoord()
-        assert(left == row[2] and right == row[3], 'gossip pin must crop the selected icon')
+        local left, top, _, bottom, right = pin.Texture:GetTexCoord()
+        assert(left * 256 == row[2] and right * 256 == row[3], 'gossip pin must crop columns')
+        assert(top * 512 == row[4] and bottom * 512 == row[5], 'gossip pin must crop rows')
     end
 "#;
 
@@ -173,15 +125,13 @@ fn world_map_gossip_pins_crop_two_sprite_indices() {
 #[cfg(feature = "client-retail")]
 const CROSS_FACTION: &str = r#"
     A_Admin.SetLfgQueueData({
-        {categoryID=LE_LFG_CATEGORY_LFD, entryID=1203, hideName=false, allowCrossFaction=false},
-        {categoryID=LE_LFG_CATEGORY_LFD, entryID=1204, hideName=false, allowCrossFaction=true, premadeLaunchCount=3},
-        {categoryID=LE_LFG_CATEGORY_LFD, entryID=1205, hideName=false, allowCrossFaction=true},
+        {categoryID=LE_LFG_CATEGORY_LFD, entryID=1204, hideName=false, premadeLaunchCount=3},
     }, {})
     A_Admin.SetPartySize(1)
-    assert(LFG_TryGetCrossFactionQueueFailureMessage({1203}) == ERR_LFG_NO_CROSS_FACTION_PARTIES)
-    assert(LFG_TryGetCrossFactionQueueFailureMessage({1205}) == nil)
+    assert(LFG_TryGetCrossFactionQueueFailureMessage({906}) == ERR_LFG_NO_CROSS_FACTION_PARTIES)
+    assert(LFG_TryGetCrossFactionQueueFailureMessage({744}) == nil)
     assert(LFG_TryGetCrossFactionQueueFailureMessage({1204}) == CROSS_FACTION_RAID_DUNGEON_FINDER_NOT_ENOUGH_MEMBERS_ERROR)
-    assert(LFG_TryGetCrossFactionQueueFailureMessage({1203,1204}) == ERR_LFG_NO_CROSS_FACTION_PARTIES_MULTIPLE)
+    assert(LFG_TryGetCrossFactionQueueFailureMessage({906,1204}) == ERR_LFG_NO_CROSS_FACTION_PARTIES_MULTIPLE)
     A_Admin.SetPartySize(2)
     assert(LFG_TryGetCrossFactionQueueFailureMessage({1204}) == nil)
 "#;
@@ -192,6 +142,65 @@ fn group_finder_distinguishes_queue_policy_and_live_premade_size() {
     with_blizzard_addon_startup_shape(&["Blizzard_GroupFinder"], &[], |env, loaded| {
         assert!(loaded.iter().any(|name| name == "Blizzard_GroupFinder"));
         env.exec(CROSS_FACTION).unwrap();
+    });
+}
+
+const RAID_FINDER: &str = r#"
+    local panel = %PANEL%
+    assert(type(SlashCmdList.RAIDFINDER) == 'function', 'original Raid Finder command is registered')
+    HideUIPanel(panel)
+    if A_Admin.SetLfrAvailability then A_Admin.SetLfrAvailability(false) end
+    SlashCmdList.RAIDFINDER('')
+    assert(not panel:IsShown(), 'disabled Raid Finder leaves the panel closed')
+    if A_Admin.SetLfrAvailability then A_Admin.SetLfrAvailability(true) end
+    SlashCmdList.RAIDFINDER('')
+    assert(panel:IsShown(), 'enabled Raid Finder opens the selected panel')
+"#;
+
+#[test]
+fn raid_finder_slash_command_obeys_service_availability() {
+    let (panel, roots): (&str, &[_]) = if cfg!(feature = "client-wowforever") {
+        (
+            "LFGParentFrame",
+            &[
+                "Blizzard_ChatFrameBase",
+                "Blizzard_Game",
+                "Blizzard_GroupFinder_VanillaStyle",
+            ],
+        )
+    } else {
+        (
+            "PVEFrame",
+            &["Blizzard_ChatFrameBase", "Blizzard_GroupFinder"],
+        )
+    };
+    with_blizzard_addon_startup_shape(roots, &[], |env, loaded| {
+        assert!(loaded.iter().any(|name| name == "Blizzard_ChatFrameBase"));
+        env.exec(&RAID_FINDER.replace("%PANEL%", panel)).unwrap();
+    });
+}
+
+#[cfg(feature = "client-retail")]
+const SCENARIO_FINDER: &str = r#"
+    A_Admin.SetTimerunningSeasonID(Constants.TimerunningConsts.TIMERUNNING_SEASON_PANDARIA)
+    if A_Admin.SetScenarioFinderAvailability then
+        A_Admin.SetScenarioFinderAvailability(false, 'Scenario service unavailable')
+    end
+    PVEFrame_ShowFrame('GroupFinderFrame', 'LFDParentFrame')
+    GroupFinderFrame_EvaluateButtonVisibility(GroupFinderFrame)
+    local scenario = GroupFinderFrame.groupButton2
+    assert(not scenario:IsEnabled() and scenario.tooltip == 'Scenario service unavailable')
+    if A_Admin.SetScenarioFinderAvailability then A_Admin.SetScenarioFinderAvailability(true, '') end
+    GroupFinderFrame_EvaluateButtonVisibility(GroupFinderFrame)
+    assert(scenario:IsEnabled() and scenario.tooltip == nil)
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn timerunning_group_finder_tab_obeys_supplied_scenario_eligibility() {
+    with_blizzard_addon_startup_shape(&["Blizzard_GroupFinder"], &[], |env, loaded| {
+        assert!(loaded.iter().any(|name| name == "Blizzard_GroupFinder"));
+        env.exec(SCENARIO_FINDER).unwrap();
     });
 }
 

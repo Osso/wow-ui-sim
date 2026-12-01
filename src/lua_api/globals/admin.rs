@@ -619,7 +619,7 @@ fn register_player_progression(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("SetEquippedItemGUID", set_equipped_item_guid)?
         .set_function(
             "SetPlayerBlockChance",
-            admin_equipment::set_player_block_chance,
+            super::admin_equipment::set_player_block_chance,
         )?;
     #[cfg(feature = "client-wowforever")]
     let b = b
