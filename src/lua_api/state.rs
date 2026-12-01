@@ -1069,7 +1069,11 @@ macro_rules! build_empty_sim_state {
             torghast: TorghastState::default(),
             titles: Vec::new(),
             current_title: -1,
-            shapeshift_forms: default_paladin_aura_forms(),
+            shapeshift_forms: if cfg!(feature = "client-wowforever") {
+                Vec::new()
+            } else {
+                default_paladin_aura_forms()
+            },
             shapeshift_cooldowns: ::std::collections::HashMap::new(),
             pet_actions: vec![PetActionSlot::default(); 10],
             glyph: GlyphState::default(),
@@ -1452,6 +1456,8 @@ pub use super::frame_substates::{
 };
 mod cursor_tooltips;
 mod defaults;
+#[cfg(feature = "client-wowforever")]
+mod forever_stances;
 mod shipped_scenario;
 mod sim_state;
 mod support_types;
@@ -1765,6 +1771,8 @@ impl SimState {
         self.player.power = 50_000;
         self.player.power_max = 100_000;
         self.player.buffs = default_player_buffs();
+        #[cfg(feature = "client-wowforever")]
+        self.update_class_stances();
         self.titles = vec![
             "the Patient".to_string(),
             "the Explorer".to_string(),

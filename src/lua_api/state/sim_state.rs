@@ -1709,6 +1709,10 @@ impl SimState {
             self.reseed_class_action_fixture(class_index);
         }
         self.player.class_index = class_index;
+        #[cfg(feature = "client-wowforever")]
+        if changed {
+            self.update_class_stances();
+        }
         if cfg!(feature = "client-wowforever") {
             self.player.active_spec_index = 1;
             if let Some(spec) = crate::specializations::specs_for_class(class_index as u32).next() {
@@ -1716,6 +1720,13 @@ impl SimState {
             }
         }
         changed
+    }
+
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) fn update_class_stances(&mut self) {
+        self.shapeshift_forms =
+            super::forever_stances::forms_for_character(self.player.class_index, self.player.level);
+        self.shapeshift_cooldowns.clear();
     }
 
     #[cfg(feature = "client-wowforever")]

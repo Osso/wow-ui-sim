@@ -190,6 +190,10 @@ fn recap_event_table(state: &mut LuaState, event: &DeathRecapEventInfo) -> Val {
     table_set(state, item, "currentHP", Val::Num(event.current_hp as f64));
     if let Some(amount) = event.amount {
         table_set(state, item, "amount", Val::Num(amount as f64));
+        // INFERRED (R88h141): the thin host damage record supplies no spell.
+        // The original consumer gives a swing its localized action label.
+        let action = create_string(state, "SWING_DAMAGE");
+        table_set(state, item, "event", action);
     }
     if let Some(timestamp) = event.timestamp {
         table_set(state, item, "timestamp", Val::Num(timestamp));

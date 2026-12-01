@@ -28,13 +28,6 @@ struct DefaultKey {
     action: &'static str,
 }
 
-fn default_action_for_key(key: &str) -> Option<&'static str> {
-    DEFAULT_KEYS
-        .iter()
-        .find(|entry| entry.key == key)
-        .map(|entry| entry.action)
-}
-
 fn parse_noarg_function_path(lua_code: &str) -> Option<Vec<&str>> {
     let path = lua_code.strip_suffix("()")?;
     let segments = path.split('.').collect::<Vec<_>>();
@@ -312,16 +305,7 @@ fn effective_binding_keys(
     state: &mut LuaState,
     action: &str,
 ) -> LuaResult<(Option<String>, Option<String>)> {
-    let sim = borrow_state(state)?;
-    let keys = sim.keybindings.keys_for_action(action);
-    if keys.0.is_some() {
-        return Ok(keys);
-    }
-    let mut defaults = DEFAULT_KEYS
-        .iter()
-        .filter(|entry| entry.action == action && !sim.keybindings.shadows_default_key(entry.key))
-        .map(|entry| entry.key.to_string());
-    Ok((defaults.next(), defaults.next()))
+    Ok(borrow_state(state)?.keybindings.keys_for_action(action))
 }
 
 fn push_binding_row(state: &mut LuaState, action: &str) -> LuaResult<u32> {
@@ -491,42 +475,29 @@ const DEFAULT_KEYS: &[DefaultKey] = &[
     },
 ];
 
-/// Keep user bindings empty; default key dispatch reads `DEFAULT_KEYS` directly.
 pub fn init_keybindings(state: &mut crate::lua_api::SimState) {
-    state.keybindings.base.clear();
-    state.keybindings.unbound.clear();
+    reset_working_bindings(&mut state.keybindings);
     state.keybindings.overrides.clear();
     state.keybindings.pending_releases.clear();
 }
 
-/// Look up `key` in the binding registry and execute the bound Lua code.
-///
-/// Lookup priority:
-/// 1. `SimState.keybindings` — user-set bindings (via `SetBinding`), which
-///    also holds overrides. Shadows the defaults for the matched key.
-/// 2. `DEFAULT_KEYS` — simulator defaults; NOT stored in `SimState` so they
-///    do not inflate `GetNumBindings`.
-///
-/// Returns `true` if a binding was found and executed, `false` otherwise.
+fn reset_working_bindings(bindings: &mut crate::lua_api::sim_substates::Keybindings) {
+    bindings.base = DEFAULT_KEYS
+        .iter()
+        .map(|entry| (entry.key.to_string(), entry.action.to_string()))
+        .collect();
+    bindings.unbound.clear();
+}
+
+/// Look up `key` in the working keymap, preferring overrides, and execute it.
 pub fn dispatch_key_binding(
     lua: &mut rilua::Lua,
     key: &str,
     release_key: &str,
 ) -> crate::Result<bool> {
-    let (user_action, shadows_default) = {
-        let sim = borrow_state(lua.state_mut())?;
-        let user_action = sim.keybindings.action_for_key(key);
-        (user_action, sim.keybindings.shadows_default_key(key))
-    };
-    let action = if !user_action.is_empty() {
-        user_action
-    } else if shadows_default {
-        String::new()
-    } else {
-        default_action_for_key(key)
-            .map(str::to_string)
-            .unwrap_or_default()
-    };
+    let action = borrow_state(lua.state_mut())?
+        .keybindings
+        .action_for_key(key);
     if action.is_empty() {
         return Ok(false);
     }
@@ -545,6 +516,10 @@ pub fn dispatch_key_binding(
         execute_binding_body(lua.state_mut(), &body, "down");
         return Ok(true);
     }
+    dispatch_builtin_binding(lua, key, &action)
+}
+
+fn dispatch_builtin_binding(lua: &mut rilua::Lua, key: &str, action: &str) -> crate::Result<bool> {
     let Some(ba) = BINDING_ACTIONS.iter().find(|b| b.action == action) else {
         return Ok(false);
     };
@@ -668,7 +643,12 @@ pub fn set_binding(state: &mut LuaState) -> LuaResult<u32> {
     if key.is_empty() {
         return false.into_stack(state);
     }
-    borrow_state_mut(state)?.keybindings.set(&key, &action);
+    update_working_binding(state, &key, &action)
+}
+
+fn update_working_binding(state: &mut LuaState, key: &str, action: &str) -> LuaResult<u32> {
+    borrow_state_mut(state)?.keybindings.set(key, action);
+    crate::lua_api::script_helpers::fire_named_event_state(state, "UPDATE_BINDINGS", &[]);
     true.into_stack(state)
 }
 
@@ -678,9 +658,7 @@ pub fn set_binding_click(state: &mut LuaState) -> LuaResult<u32> {
     if key.is_empty() || button_name.is_empty() {
         return false.into_stack(state);
     }
-    let action = format!("CLICK {button_name}:LeftButton");
-    borrow_state_mut(state)?.keybindings.set(&key, &action);
-    true.into_stack(state)
+    update_working_binding(state, &key, &format!("CLICK {button_name}:LeftButton"))
 }
 
 pub fn set_binding_spell(state: &mut LuaState) -> LuaResult<u32> {
@@ -689,9 +667,7 @@ pub fn set_binding_spell(state: &mut LuaState) -> LuaResult<u32> {
     if key.is_empty() || spell.is_empty() {
         return false.into_stack(state);
     }
-    let action = format!("SPELL {spell}");
-    borrow_state_mut(state)?.keybindings.set(&key, &action);
-    true.into_stack(state)
+    update_working_binding(state, &key, &format!("SPELL {spell}"))
 }
 
 pub fn set_binding_item(state: &mut LuaState) -> LuaResult<u32> {
@@ -700,9 +676,7 @@ pub fn set_binding_item(state: &mut LuaState) -> LuaResult<u32> {
     if key.is_empty() || item.is_empty() {
         return false.into_stack(state);
     }
-    let action = format!("ITEM {item}");
-    borrow_state_mut(state)?.keybindings.set(&key, &action);
-    true.into_stack(state)
+    update_working_binding(state, &key, &format!("ITEM {item}"))
 }
 
 pub fn set_binding_macro(state: &mut LuaState) -> LuaResult<u32> {
@@ -711,9 +685,7 @@ pub fn set_binding_macro(state: &mut LuaState) -> LuaResult<u32> {
     if key.is_empty() || macro_name.is_empty() {
         return false.into_stack(state);
     }
-    let action = format!("MACRO {macro_name}");
-    borrow_state_mut(state)?.keybindings.set(&key, &action);
-    true.into_stack(state)
+    update_working_binding(state, &key, &format!("MACRO {macro_name}"))
 }
 
 pub fn set_override_binding(state: &mut LuaState) -> LuaResult<u32> {
@@ -779,7 +751,12 @@ pub fn save_bindings(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-pub fn load_bindings(_state: &mut LuaState) -> LuaResult<u32> {
+pub fn load_bindings(state: &mut LuaState) -> LuaResult<u32> {
+    const DEFAULT_BINDING_SET: i32 = 0; // KeyBindingsDocumentation.lua:211
+    if Option::<i32>::from_stack(state, 1)? == Some(DEFAULT_BINDING_SET) {
+        reset_working_bindings(&mut borrow_state_mut(state)?.keybindings);
+        crate::lua_api::script_helpers::fire_named_event_state(state, "UPDATE_BINDINGS", &[]);
+    }
     Ok(0)
 }
 

@@ -37,6 +37,7 @@ pub(crate) fn fire_state(
 ) -> crate::Result<OnUpdateStageTimings> {
     #[cfg(feature = "retail-12-0-7")]
     crate::c_api::c_party_info::solo_1207::tick(state)?;
+    super::globals::group_verbs::expire_ready_check(state)?;
     let total_started = Instant::now();
     LuaApiMut::gc_stop(state);
     begin_tick(state, elapsed)?;

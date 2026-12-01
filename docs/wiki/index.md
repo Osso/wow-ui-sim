@@ -1,3 +1,7 @@
+## [2026-12-01] investigation | Camelot visible UI audit 6
+
+[Camelot visible UI audit 6](investigations/forever-visible-ui-audit6.md) links the original-consumer failures to their producers and records the scope of R88h141 native evidence.
+
 ## [2026-11-30] investigation | Retail visibility, color and error audio
 
 [Original consumer proof](investigations/consumer-selection-and-red-proof.md#retail-visibility-color-and-error-audio) links the verified 70783 tutorial, combat-log color, and UI error consumers to the INFERRED visibility and audio policies and the older native combat object predicate.

@@ -6,7 +6,8 @@ Retail `C_DeathRecap.GetRecapEvents` publishes host-supplied recap events to the
 
 - [ ] A missing or nil ID selects the newest host-marked eligible recap among the last 60. An explicit ID selects a matching recap, including an ineligible one.
 - [ ] A missing recap returns zero values. A found recap returns one array with at most ten events.
-- [ ] Each event exposes supplied `currentHP` and, when supplied, `amount`, `timestamp` and `sourceGUID`. No missing event field is invented.
+- [ ] Each event exposes supplied `currentHP` and, when supplied, `amount`, `timestamp` and `sourceGUID`.
+- [ ] **INFERRED** thin-input policy (R88h141): a host damage record with no spell input represents `SWING_DAMAGE`. The original row draws the supplied damage and its own localized `ACTION_SWING` label; `COMBATLOG_UNKNOWN_UNIT` is a separate caster label. Do not supply a fake spell name or caster.
 - [ ] Ordinary nonnumeric values select ID zero; numeric inputs convert to signed integers and overflow reports an error.
 
 ## Has recap events
@@ -43,6 +44,7 @@ For `GetRecapLink`, `DeathRecapDocumentation.lua:26` declares the optional numbe
 - `tests/publication_deprecated_alias.rs` checks two supplied states through the loaded Blizzard events alias.
 - `tests/death_recap_has_events.rs` checks supplied recap presence and argument handling through the loaded Blizzard presence alias.
 - `tests/death_recap_link.rs` checks localized output and argument handling through the loaded Blizzard link alias.
+- `tests/forever_audit6_consumers.rs` checks the visible damage and localized action label for two host damage amounts through the original Death popup's Recap button.
 
 ## Known gaps (current cycle)
 

@@ -9,6 +9,8 @@ Retail, PTR and Forever publish these getters; the original tooltip handler disp
 - [x] `GetLootItem` resolves a one-based slot in supplied loot state.
 - [x] `GetBuybackItem` resolves a one-based slot in supplied buyback state.
 - [x] The original tooltip handler displays the selected item's data.
+- [ ] `GetLootRollItem` accepts a stored raw item string or rendered hyperlink with display markup. The original Group Loot hover displays the selected item. The link query retains the original link, and removed rolls return no tooltip data. See `tests/forever_audit6_consumers.rs`.
+- `TooltipInfoDocumentation.lua:570` declares the getter in Forever 70707 and Retail 70783. The native result for a still-stored expired record is **UNKNOWN** (R88h141).
 - [ ] Missing slot behavior is **EMULATED** as no returned values. The native
       result count is stored as 1 only on success (**VERIFIED**), and the publication tail that
       runs with a count of 0 is **UNKNOWN**; "returns nothing" is therefore **INFERRED**, and no

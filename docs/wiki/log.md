@@ -1,3 +1,7 @@
+## [2026-12-01] investigation | Camelot visible UI audit 6
+
+Recorded the [Camelot producer boundaries](investigations/forever-visible-ui-audit6.md) and linked the existing Paladin stance note to the profile-specific roster.
+
 ## [2026-11-30] investigation | Retail visibility, color and error audio
 
 Added [Retail consumer selection and evidence limits](investigations/consumer-selection-and-red-proof.md#retail-visibility-color-and-error-audio) for frame visibility, combat-log colors (R88h138) and vocal error sounds (R88h135).

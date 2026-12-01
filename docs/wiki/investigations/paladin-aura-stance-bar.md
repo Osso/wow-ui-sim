@@ -19,7 +19,9 @@ Broken output reported zero forms. Fixed output reports three forms and populate
 
 ## Fix
 
-Default `SimState` now seeds three Paladin aura forms:
+The historical Retail fix seeds three Paladin aura forms. Forever uses the [Camelot class roster](../../specs/forever-class-stances.md) instead; the Retail three-form fixture is not a Camelot class or learning rule.
+
+Retail fixture spells:
 
 - Devotion Aura (`465`)
 - Crusader Aura (`32223`)

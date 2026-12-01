@@ -117,20 +117,48 @@ fn subtract_resource_returns(
     }
     Ok(returns)
 }
+/// INFERRED (R88h141): the list uses the model's default required allocations,
+/// not a selected transaction, optional finishers, or bank inventory.
+fn listed_craft_count(sim: &SimState, recipe_id: i32) -> LuaResult<i64> {
+    let Some(slots) = sim.crafting.reagents.recipe_slots.get(&recipe_id) else {
+        return Ok(0);
+    };
+    let totals = sum_allocations(&default_allocations(slots), 1)?;
+    let count = totals
+        .into_iter()
+        .filter(|(_, needed)| *needed > 0)
+        .map(|(reagent, needed)| available_quantity(sim, reagent) / i64::from(needed))
+        .min()
+        .unwrap_or(0);
+    Ok(count.max(0))
+}
+
+pub(crate) fn get_craftable_count(state: &mut rilua::vm::state::LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let recipe_id = i32::from_stack(state, 1)?;
+    let count = listed_craft_count(&*crate::lua_api::methods::borrow_state(state)?, recipe_id)?;
+    state.push(rilua::Val::Num(count as f64));
+    Ok(1)
+}
+
 pub(crate) fn has_resources(sim: &SimState, deltas: &ReagentDeltas) -> bool {
-    deltas.required.iter().all(|entry| {
-        let available = match entry.reagent {
-            CraftingReagent::Item(id) => sim
-                .bag_items
-                .values()
-                .filter(|slot| slot.item_id == id)
-                .map(|slot| i64::from(slot.stack_count))
-                .sum(),
-            CraftingReagent::Currency(id) => sim
-                .currency_info
-                .get(&(id as i32))
-                .map_or(0, |info| i64::from(info.quantity)),
-        };
-        available >= i64::from(entry.quantity)
-    })
+    deltas
+        .required
+        .iter()
+        .all(|entry| available_quantity(sim, entry.reagent) >= i64::from(entry.quantity))
+}
+
+fn available_quantity(sim: &SimState, reagent: CraftingReagent) -> i64 {
+    match reagent {
+        CraftingReagent::Item(id) => sim
+            .bag_items
+            .values()
+            .filter(|slot| slot.item_id == id)
+            .map(|slot| i64::from(slot.stack_count))
+            .sum(),
+        CraftingReagent::Currency(id) => sim
+            .currency_info
+            .get(&(id as i32))
+            .map_or(0, |info| i64::from(info.quantity)),
+    }
 }

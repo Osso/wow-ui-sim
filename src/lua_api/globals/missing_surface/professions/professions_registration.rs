@@ -62,7 +62,10 @@ const TRADE_SKILL_METHODS: &[NamespaceMethod] = &[
         "GetDependentReagents",
         c_trade_skill_ui_get_dependent_reagents,
     ),
-    ("GetCraftableCount", stub_zero),
+    (
+        "GetCraftableCount",
+        crate::c_api::crafting_plan::get_craftable_count,
+    ),
     ("GetRecraftRemovalWarnings", stub_empty_table),
     ("GetRemainingRecasts", stub_zero),
     ("IsRecraftItemEquipped", stub_false),
