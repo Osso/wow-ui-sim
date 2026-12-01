@@ -122,7 +122,8 @@ fn register_c_specialization_info_profile_methods(
     register_c_specialization_info_talent_info(state, t_ref)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     register_c_specialization_info_pvp_selection_methods(state, t_ref)?;
-    register_c_specialization_info_retail_methods(state, t_ref)?;
+    #[cfg(feature = "client-retail")]
+    register_c_specialization_info_retail_pvp_methods(state, t_ref)?;
     register_c_specialization_info_inspect_method(state, t_ref)?;
     register_c_specialization_info_class_ids(state, t_ref)?;
     register_c_specialization_info_pvp_availability_methods(state, t_ref)?;
@@ -206,17 +207,6 @@ fn register_forever_pvp_methods(state: &mut LuaState, t_ref: GcRef<Table>) -> Lu
     )?;
     table_set_rust_fn_static(state, t_ref, "IsPvpTalentLocked", is_pvp_talent_locked)?;
     table_set_rust_fn_static(state, t_ref, "SetPvpTalentLocked", set_pvp_talent_locked)
-}
-
-fn register_c_specialization_info_retail_methods(
-    state: &mut LuaState,
-    t_ref: GcRef<Table>,
-) -> LuaResult<()> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-        #[cfg(feature = "client-retail")]
-        register_c_specialization_info_retail_pvp_methods(state, t_ref)?;
-    }
-    Ok(())
 }
 
 #[cfg(feature = "client-retail")]
