@@ -4,6 +4,7 @@ The original Send Mail body uses a multiline EditBox inside a scroll child. The 
 
 ## What it must do
 
+- [ ] Apply the EditBox `multiLine` declaration before lifecycle scripts. The original Send Mail EditBox is multiline without a Lua setter.
 - [ ] Measure wrapped and explicit lines with the same shaping used for the caret and text. The editable extent is at least its supplied layout height and can grow with the text; it must shrink when the draft becomes shorter.
 - [ ] After a draft change, the original cursor handler can scroll the last line into the viewport without changing Blizzard Lua or XML.
 
@@ -14,6 +15,7 @@ The original Send Mail body uses a multiline EditBox inside a scroll child. The 
 
 ## Implementation inventory
 
+- `crates/sim-xml/src/types.rs` and `src/lua_api/globals/template/direct/editbox.rs` carry the XML `multiLine` value into the editor.
 - `src/render/editbox_layout.rs` measures shaped multiline content.
 - `src/lua_api/editbox_update.rs` publishes an intrinsic extent and invalidates scroll and layout caches.
 - `src/layout.rs` uses the larger of the declared height and the intrinsic extent for the EditBox.

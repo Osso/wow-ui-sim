@@ -17,6 +17,7 @@ const MAIL_BODY: &str = r#"
     local editor = SendMailBodyEditBox
     local scroll = SendMailScrollFrame
     assert(editor:IsVisible() and scroll:IsVisible())
+    assert(editor:IsMultiLine(), 'the original XML declares a multiline editor')
     editor:SetFocus()
     local priorRange = scroll:GetVerticalScrollRange()
     for _, count in ipairs({24, 32}) do
