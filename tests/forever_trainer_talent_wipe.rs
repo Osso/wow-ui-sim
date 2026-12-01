@@ -9,6 +9,7 @@ fn original_trainer_confirmation_charges_two_quotes_and_resets_ranks() {
 
 const ACCEPT_WIPES: &str = r#"
     A_Admin.SetManualClock(100)
+    A_Admin.SetPlayerClass(2)
     A_Admin.SetPlayerLevel(60)
     A_Admin.SetMoney(100000)
     A_Admin.SetGlobalObservations([[{"talentMasterInRange":true}]])

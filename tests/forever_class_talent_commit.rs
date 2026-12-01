@@ -9,6 +9,7 @@ fn original_apply_commits_two_distinct_talent_purchases() {
 
 const APPLY_TALENTS: &str = r#"
     A_Admin.SetManualClock(100)
+    A_Admin.SetPlayerClass(2)
     A_Admin.SetPlayerLevel(60)
     PlayerSpellsUtil.OpenToClassTalentsTab()
     local frame = PlayerSpellsFrame.TalentsFrame
