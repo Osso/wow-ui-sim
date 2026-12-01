@@ -756,6 +756,12 @@ impl Frame {
         self.accepts_mouse() || self.mouse_wheel_enabled
     }
 
+    pub(crate) fn fits_simple_html_contents(&self) -> bool {
+        self.simple_html
+            .as_ref()
+            .is_some_and(|html| html.resize_to_fit_contents)
+    }
+
     /// Opposing horizontal edges override even a previously measured text width.
     pub(crate) fn has_pinned_horizontal_span(&self) -> bool {
         self.anchors

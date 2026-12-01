@@ -175,6 +175,8 @@ pub struct FrameXml {
     pub set_all_points: Option<bool>,
     #[serde(rename = "@clipChildren")]
     pub clip_children: Option<bool>,
+    #[serde(rename = "@resizeToFitContents")]
+    pub resize_to_fit_contents: Option<bool>,
     #[serde(rename = "@enableMouse")]
     pub enable_mouse: Option<bool>,
     #[serde(rename = "@motionScriptsWhileDisabled")]

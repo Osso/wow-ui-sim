@@ -176,6 +176,28 @@ fn update_sizing_runs_only_on_active_state_transitions() {
     });
 }
 
+const RESIZE_ORIGINAL_HTML: &str = r#"
+    local panel = AccountSaveFrame
+    local text = panel.Text
+    local initialWidth = panel:GetWidth()
+    text:SetText('<html><body><p>' .. string.rep('Content wraps at the available width. ', 8) .. '</p></body></html>')
+    local wide = text:GetHeight()
+    assert(wide > 0 and math.abs(wide - text:GetContentHeight()) < 1)
+    panel:SetHeight(panel:GetHeight() + 50)
+    assert(text:GetHeight() == wide, 'parent height must not change intrinsic text height')
+    panel:SetWidth(initialWidth / 2)
+    local narrow = text:GetHeight()
+    assert(narrow > wide and math.abs(narrow - text:GetContentHeight()) < 1)
+"#;
+
+#[test]
+fn account_save_html_height_follows_content_width_not_parent_height() {
+    with_blizzard_addon_glue_smoke_shape(&[ROOT], &[], |env, _loaded| {
+        env.exec(RESIZE_ORIGINAL_HTML)
+            .expect("original AccountSave SimpleHTML must resize to its text content");
+    });
+}
+
 #[test]
 fn update_sizing_panel_height_includes_lock_edit_box_only_when_shown() {
     with_blizzard_addon_glue_smoke_shape(&[ROOT], &[], |env, _loaded| {

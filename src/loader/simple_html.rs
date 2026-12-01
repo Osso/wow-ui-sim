@@ -9,13 +9,7 @@ pub(super) fn apply_simple_html_fonts(
     id: u64,
     name: &str,
 ) -> Result<(), LoadError> {
-    let is_html = env
-        .state()
-        .borrow()
-        .widgets
-        .get(id)
-        .is_some_and(|frame| frame.widget_type == crate::widget::WidgetType::SimpleHTML);
-    if !is_html {
+    if !configure_simple_html(env, id, xml.resize_to_fit_contents) {
         return Ok(());
     }
     for child in &xml.children {
@@ -29,6 +23,21 @@ pub(super) fn apply_simple_html_fonts(
         apply_font_role(env, id, name, role, font)?;
     }
     Ok(())
+}
+
+fn configure_simple_html(env: &LoaderEnv<'_>, id: u64, resize_to_fit: Option<bool>) -> bool {
+    let mut sim = env.state().borrow_mut();
+    let Some(frame) = sim.widgets.get_mut(id) else {
+        return false;
+    };
+    if frame.widget_type != crate::widget::WidgetType::SimpleHTML {
+        return false;
+    }
+    if let Some(resize_to_fit) = resize_to_fit {
+        let html = frame.simple_html.get_or_insert_with(Default::default);
+        html.resize_to_fit_contents = resize_to_fit;
+    }
+    true
 }
 
 fn apply_font_role(

@@ -8,6 +8,7 @@ Bounded simulator contract for paragraph/header geometry and HTML anchor callbac
 
 - [ ] Lay out p/h1/h2/h3 as separate ordered blocks, honoring their configured font sizes/colors and line spacing; retain plain-text GetText behavior separately from document presentation.
 - [ ] Render and measure the same wrapping/block geometry; GetContentHeight includes all blocks and changes with resolved width.
+- [ ] For original AccountSave XML with `resizeToFitContents="true"`, the SimpleHTML height follows the measured text and its resolved width. Changing only the panel height must not change that content height.
 - [ ] Retain HTML anchor targets and labels; glyph hit regions include wrapped continuation lines, not the whole paragraph rectangle.
 - [ ] A left-button press/release within a link dispatches OnHyperlinkClick(self, target, label, "LeftButton"); blank/header clicks, disabled links and replaced content do not dispatch stale targets.
 - [ ] Execute original cached Wrath ItemTextFrame ITEM_TEXT_READY content producer and Retail GlueDialog SimpleHTML callback in isolated dependency fixtures. URL sink is capture-only, never an OS launch.
@@ -27,6 +28,7 @@ Bounded simulator contract for paragraph/header geometry and HTML anchor callbac
 
 - `src/iced_app/simple_html_tests.rs`: original cached consumer regions/functions; emitted geometry and pointer-to-callback assertions.
 - `tests/simple_html.rs`: existing public text/style/width contracts remain preservation tests.
+- `tests/blizzard_ui/blizzard_accountsaveui/behavior_update_sizing.rs`: original glue widget text height and the locked/unlocked panel height.
 
 ## Known gaps (current cycle)
 
