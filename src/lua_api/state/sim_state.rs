@@ -1431,10 +1431,8 @@ pub struct SimState {
     pub auction_commodity_searches: ::std::collections::HashMap<i32, CommoditySearchResults>,
     pub auction_sell_search_results: ::std::collections::HashMap<ItemSearchKey, ItemSearchResults>,
     pub auction_last_browse_query: Option<BrowseQuery>,
-    #[cfg(feature = "client-wowforever")]
-    pub auction_favorites: HashSet<ItemSearchKey>,
     pub auction_queued_browse_query: Option<BrowseQuery>,
-    pub auction_favorites: Vec<ItemSearchKey>,
+    pub auction_favorites: HashSet<ItemSearchKey>,
     pub auction_sell_quote: Option<AuctionSellQuote>,
     pub auction_sell_item: Option<BagItem>,
     pub selected_auction_list: i32,
