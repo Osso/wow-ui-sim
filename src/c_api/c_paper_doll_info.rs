@@ -36,6 +36,8 @@ fn register_stats(
     table_set_rust_fn_static(state, ns, "GetStaggerPercentage", get_stagger_percentage)?;
     #[cfg(not(feature = "client-wrath"))]
     table_set_rust_fn_static(state, ns, "OffhandHasWeapon", offhand_has_weapon)?;
+    #[cfg(feature = "client-retail")]
+    use super::scenario_observations::inspect_guild::query as get_inspect_guild_info;
     table_set_rust_fn_static(state, ns, "GetInspectGuildInfo", get_inspect_guild_info)
 }
 
@@ -268,6 +270,7 @@ fn is_inventory_slot_enabled(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(not(feature = "client-retail"))]
 fn get_inspect_guild_info(state: &mut LuaState) -> LuaResult<u32> {
     let guild = {
         let sim = borrow_state(state)?;

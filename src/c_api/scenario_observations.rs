@@ -29,6 +29,8 @@ mod gamepad_configuration;
 mod gamepad_raw;
 mod group_activity;
 mod housing_observation;
+#[cfg(feature = "client-retail")]
+pub(crate) mod inspect_guild;
 mod interaction_catalog;
 mod layout_catalog;
 mod minimap_presentation;
@@ -54,6 +56,8 @@ pub(crate) struct Observations {
     client_catalog: client_catalog::ClientCatalog,
     console_catalog: console_catalog::ConsoleCatalog,
     interaction_catalog: interaction_catalog::InteractionCatalog,
+    #[cfg(feature = "client-retail")]
+    inspect_guilds: std::collections::BTreeMap<String, inspect_guild::InspectGuild>,
     layout_catalog: layout_catalog::LayoutCatalog,
     quest_observation: quest_observation::QuestObservation,
     activity_readings: activity_readings::ActivityReadings,
@@ -133,10 +137,16 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     let builder = chat_decoration::register_admin(builder)?;
     #[cfg(feature = "client-retail")]
-    let builder = anima_display::register_admin(builder)?;
+    let builder = register_retail_admin(builder)?;
     let builder = modeled_reads::register_admin(builder)?;
     let builder = model_projections::register_admin(builder)?;
     register_catalog_admin(builder)
+}
+
+#[cfg(feature = "client-retail")]
+fn register_retail_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    let builder = anima_display::register_admin(builder)?;
+    inspect_guild::register_admin(builder)
 }
 
 fn register_catalog_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
