@@ -1247,6 +1247,8 @@ macro_rules! build_empty_sim_state {
             guild_achievements_enabled: true,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             pvp_match: Default::default(),
+            #[cfg(feature = "client-wowforever")]
+            scoreboard: Default::default(),
             #[cfg(feature = "vehicle-seats")]
             vehicle_seats: Default::default(),
             chat_bubbles: Vec::new(),
