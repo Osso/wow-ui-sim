@@ -2,6 +2,95 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_client_scene_events_filter_the_target_frame(env: &WowLuaEnv) {
+    env.exec(r#"
+        A_Admin.SetTarget('Scene observer', 80, 1, false)
+        local baseline = TargetFrame:IsVisible()
+        assert(baseline, 'original target frame is visible before the scene')
+        A_Admin.SetActiveClientScene(Enum.ClientSceneType.DefaultSceneType)
+        assert(TargetFrame:IsVisible(), 'default scene leaves unit frames visible')
+        A_Admin.SetActiveClientScene(Enum.ClientSceneType.MinigameSceneType)
+        assert(not TargetFrame:IsVisible(), 'minigame scene hides the original target frame')
+        A_Admin.SetActiveClientScene(nil)
+        assert(TargetFrame:IsVisible(), 'scene close restores the original target frame')
+    "#).unwrap();
+}
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_dungeon_finder_shows_dungeon_specific_shortage_icons(env: &WowLuaEnv) {
+    env.exec(r#"
+        A_Admin.SetPlayerLevel(90)
+        PVEFrame_ToggleFrame()
+        assert(LFDQueueFrame:IsVisible(), 'original dungeon finder is visible')
+        local tank = LFDQueueFrameRoleButtonTank.incentiveIcon
+        local healer = LFDQueueFrameRoleButtonHealer.incentiveIcon
+        local dps = LFDQueueFrameRoleButtonDPS.incentiveIcon
+        LFDQueueFrame_SetType(2748)
+        assert(not tank:IsShown() and not healer:IsShown() and not dps:IsShown(), 'no unsupplied incentives')
+        A_Admin.SetLfgRoleShortage(2748, LFG_ROLE_SHORTAGE_RARE, true, true, false, false, 0, 250000, 0)
+        A_Admin.SetLfgRoleShortage(2516, LFG_ROLE_SHORTAGE_PLENTIFUL, true, false, true, false, 0, 100000, 0)
+        LFDQueueFrame_SetType(2748)
+        assert(tank:IsVisible() and not healer:IsShown() and not dps:IsShown(), 'Midnight heroic tank incentive')
+        LFDQueueFrame_SetType(2516)
+        assert(not tank:IsShown() and healer:IsVisible() and not dps:IsShown(), 'War Within healer incentive')
+    "#).unwrap();
+}
+}
+
+#[cfg(feature = "client-retail")]
+const MAP_HIGHLIGHT_SETUP: &str = r#"
+    ToggleWorldMap()
+    WorldMapFrame:SetMapID(947)
+    assert(WorldMapFrame:IsVisible(), 'original world map is visible')
+    A_Admin.SetMapHighlights(947, {
+        { left = .15, right = .35, top = .2, bottom = .8, fileDataID = 4556093,
+          texturePercentageX = 1, texturePercentageY = 1, textureX = .2, textureY = .6,
+          scrollChildX = .15, scrollChildY = .2 },
+        { left = .65, right = .85, top = .2, bottom = .8, fileDataID = 4741460,
+          texturePercentageX = 1, texturePercentageY = 1, textureX = .2, textureY = .6,
+          scrollChildX = .65, scrollChildY = .2 },
+    })
+"#;
+
+#[cfg(feature = "client-retail")]
+fn point_at_world_map(env: &WowLuaEnv, x: f64) {
+    env.exec(&format!(r#"
+        local scroll = WorldMapFrame.ScrollContainer
+        local child = scroll.Child
+        local scale = WorldMapFrame:GetEffectiveScale() * scroll:GetCanvasScale()
+        local cursorX = (child:GetLeft() + child:GetWidth() * {x}) * scale
+        local cursorY = (child:GetTop() - child:GetHeight() * .5) * scale
+        A_Admin.SetMousePosition(cursorX, select(2, GetPhysicalScreenSize()) - cursorY)
+        local normalizedX, normalizedY = WorldMapFrame:GetNormalizedCursorPosition()
+        assert(math.abs(normalizedX - {x}) < .01 and math.abs(normalizedY - .5) < .01,
+            'pointer is inside the expected map region')
+    "#)).unwrap();
+    env.fire_on_update(0.016).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_world_map_highlight_changes_with_pointer_region(env: &WowLuaEnv) {
+    env.exec(MAP_HIGHLIGHT_SETUP).unwrap();
+    for (x, file) in [(0.25, 4556093), (0.75, 4741460), (0.5, 0)] {
+        point_at_world_map(env, x);
+        env.exec(&format!(r#"
+            local pin = assert(WorldMapFrame:EnumeratePinsByTemplate('MapHighlightPinTemplate')())
+            local texture = pin.HighlightTexture
+            if {file} == 0 then
+                assert(not texture:IsShown(), 'no highlight outside the supplied regions')
+            else
+                assert(texture:IsVisible() and texture:GetTexture() == {file}, 'original pin shows the region artwork')
+            end
+        "#)).unwrap();
+    }
+}
+}
+
+#[cfg(feature = "client-retail")]
 fn load_original(env: &WowLuaEnv, name: &str) {
     use sha2::{Digest, Sha256};
     let path = wow_ui_sim::client_profile::blizzard_ui_addons_dir().join(name);
