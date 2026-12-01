@@ -138,6 +138,8 @@ fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::guild_achievements::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::pvp_match_type::register_admin(builder)?;
+    #[cfg(feature = "client-wowforever")]
+    let builder = crate::c_api::c_spec::forever_groups::register_admin(builder)?;
     let builder = crate::c_api::c_death_recap::register_admin(builder)?;
     let builder = crate::c_api::c_death_info::register_admin(builder)?;
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]

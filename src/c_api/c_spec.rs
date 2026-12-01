@@ -118,6 +118,7 @@ fn register_c_specialization_info_profile_methods(
     state: &mut LuaState,
     t_ref: GcRef<Table>,
 ) -> LuaResult<()> {
+    #[cfg(feature = "client-wowforever")]
     register_c_specialization_info_forever_methods(state, t_ref)?;
     register_c_specialization_info_talent_info(state, t_ref)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -132,20 +133,22 @@ fn register_c_specialization_info_profile_methods(
     Ok(())
 }
 
+#[cfg(feature = "client-wowforever")]
+pub(crate) mod forever_groups;
+
+#[cfg(feature = "client-wowforever")]
 fn register_c_specialization_info_forever_methods(
     state: &mut LuaState,
     t_ref: GcRef<Table>,
 ) -> LuaResult<()> {
-    // Forever 70707 SpecializationInfoDocumentation.lua:90-103; WM99.
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        table_set_rust_fn_static(
-            state,
-            t_ref,
-            "GetCombatConfigIDForSpecGroup",
-            combat_config_for_spec_group,
-        )?;
-    }
-    Ok(())
+    // Forever SpecializationInfoDocumentation.lua:90–103,394–404.
+    table_set_rust_fn_static(
+        state,
+        t_ref,
+        "GetCombatConfigIDForSpecGroup",
+        combat_config_for_spec_group,
+    )?;
+    forever_groups::register(state, t_ref)
 }
 
 fn register_c_specialization_info_talent_info(
@@ -1024,6 +1027,7 @@ fn c_spec_can_player_use_talent_ui(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
+#[cfg(feature = "client-wowforever")]
 fn combat_config_for_spec_group(state: &mut LuaState) -> LuaResult<u32> {
     let group = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     if matches!(group, Val::Nil) {
@@ -1033,14 +1037,10 @@ fn combat_config_for_spec_group(state: &mut LuaState) -> LuaResult<u32> {
     }
     let group = crate::lua_bridge::val_to_i32(group, 1)?;
     // WM99: every accepted index other than 1 searches the secondary flag.
-    let flag = if group == 1 { 1 } else { 8 };
     let config_id = borrow_state(state)?
         .talents
         .forever
-        .loaded_configs
-        .iter()
-        .find(|config| config.is_combat && config.combat_flags & flag != 0)
-        .map(|config| config.id);
+        .combat_config_id_for_group(group);
     state.push(config_id.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
     Ok(1)
 }

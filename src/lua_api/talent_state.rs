@@ -293,7 +293,7 @@ impl TalentState {
             .insert(self.active_config_id, self.active_loadout_state());
     }
 
-    fn ensure_config_state(&mut self, config_id: i32) {
+    pub(crate) fn ensure_config_state(&mut self, config_id: i32) {
         if self.config_states.contains_key(&config_id) {
             return;
         }
@@ -483,6 +483,7 @@ impl TalentState {
         self.switch_to_spec(spec_id);
         self.forever = forever_state;
         self.forever.loaded_configs.clear();
+        self.forever.current_group = 0;
         self.seed_camelot_primary_config();
         for (node, rank) in legacy_ranks {
             self.set_node_rank(node, rank);
