@@ -107,17 +107,14 @@ pub(crate) fn pickup_container_item(state: &mut LuaState) -> LuaResult<u32> {
     else {
         return Ok(0);
     };
-    let (dropping, displaced) = {
-        let mut sim = borrow_state_mut(state)?;
-        let held = read_cursor_bag_item(&sim);
-        let dropping = held.is_some();
-        item_upgrade_eligibility::swap_with_cursor(&mut sim, ItemSlot::Bag(bag, slot));
-        let displaced = match held {
-            Some(item) => sim.insert_new_bag_item((bag, slot), item),
-            None => sim.remove_bag_item((bag, slot)),
-        };
-        (dropping, displaced)
-    };
+    #[cfg(feature = "client-wowforever")]
+    if super::item_spell::item_equip::is_locked_at(
+        &*crate::lua_api::methods::borrow_state(state)?,
+        ItemSlot::Bag(bag, slot),
+    ) {
+        return Ok(0);
+    }
+    let (dropping, displaced) = swap_bag_slot_and_cursor(&mut *borrow_state_mut(state)?, bag, slot);
     if dropping || displaced.is_some() {
         let next = displaced.map(|item| CursorInfo::Item {
             owned_identity: item.owned_identity,
@@ -129,6 +126,28 @@ pub(crate) fn pickup_container_item(state: &mut LuaState) -> LuaResult<u32> {
         apply_cursor(state, next)?;
     }
     Ok(0)
+}
+
+fn swap_bag_slot_and_cursor(sim: &mut SimState, bag: i32, slot: i32) -> (bool, Option<BagItem>) {
+    let held = read_cursor_bag_item(sim);
+    let dropping = held.is_some();
+    item_upgrade_eligibility::swap_with_cursor(sim, ItemSlot::Bag(bag, slot));
+    let displaced = match held {
+        Some(item) => sim.insert_new_bag_item((bag, slot), item),
+        None => sim.remove_bag_item((bag, slot)),
+    };
+    (dropping, displaced)
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn bag_item_on_cursor_at(sim: &SimState, bag: i32, slot: i32) -> Option<BagItem> {
+    let CursorInfo::Item { origin, .. } = sim.cursor_item.as_ref()? else {
+        return None;
+    };
+    if *origin != (CursorItemOrigin::Bag { bag, slot }) {
+        return None;
+    }
+    read_cursor_bag_item(sim)
 }
 
 /// Apply a transfer's resulting cursor through the shared clear/place model.

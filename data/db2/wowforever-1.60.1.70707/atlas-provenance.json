@@ -12,12 +12,12 @@
     "UiTextureAtlasMember.csv": "4160c1741d4792c3172f686abb55b93d589779cdf6e44e1f1aaa280c7a2f753c",
     "UiTextureAtlasElement.csv": "db419be1b9e6da1a9fafe3a52e1960931f1432e776a618acae7a7f60f34b86ad",
     "UiTextureAtlasElementSliceData.csv": "bb1965fb2446d7b7fe9a705d103496f0d107d9c5afb174521232c28bf189b49c",
-    "listfile.csv": "bc61ff261282ef09b00f9b61843c2859e8541300493292bf648250ce1f7e8f4a"
+    "listfile.csv": "f16c61e255317bd9c5f642cd8d924e2fbde72e0d761a9b7f22590e9fcc1a9cd4"
   },
   "generated": {
-    "atlas_entries": 19742,
+    "atlas_entries": 19907,
     "element_mappings": 20816,
-    "skipped": 2076,
+    "skipped": 1911,
     "unmapped_fdids": [
       "5193786",
       "7929539",
@@ -29,7 +29,6 @@
       "8203433",
       "8216674",
       "8216846",
-      "8268365",
       "8268367",
       "8268369",
       "8281847",
@@ -44,5 +43,20 @@
       "8472668",
       "8532526"
     ]
+  },
+  "numeric_asset_mappings": {
+    "8268365": {
+      "atlas_id": 4199,
+      "virtual_path": "filedataid/8268365.blp",
+      "build_key": "7feb61f3c994bcb168526b8db521514a",
+      "content_key": "b389bce0875870e17ecd4810315a0e70",
+      "encoding_key": "d5ad18f3229498a99529ca98dc7c3287",
+      "archive_key": "94946ba5eeb62fb4c844d7bd324a0ad3",
+      "archive_offset": 98913421,
+      "encoded_size": 635381,
+      "decoded_sha256": "0b384b3fe52e81211890a260e32112b846b7fbfceb3d7491a179d1a161deb774",
+      "absent_in_listfile_release": "202611291806",
+      "listfile_release_sha256": "e434bf4141c522badd49adb286770b4fa15b0d9ac56360e1457352aa4a6449db"
+    }
   }
 }

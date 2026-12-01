@@ -94,6 +94,10 @@ fn get_item_location(state: &mut LuaState) -> LuaResult<u32> {
 fn set_script_lock(state: &mut LuaState, slot: ItemSlot, locked: bool) -> LuaResult<u32> {
     let changed = {
         let mut sim = borrow_state_mut(state)?;
+        #[cfg(feature = "client-wowforever")]
+        if locked {
+            reserve_cursor_item(&mut sim, slot);
+        }
         if slot.item_id(&sim).is_none() {
             return Ok(0);
         }
@@ -106,6 +110,23 @@ fn set_script_lock(state: &mut LuaState, slot: ItemSlot, locked: bool) -> LuaRes
         dispatch_lock_transition(state, slot, locked)?;
     }
     Ok(0)
+}
+
+// INFERRED from the original auction sell switch (R88h132): the item stays
+// owned in its source slot once reserved. The next ClearCursor drops the drag,
+// not the reserved item; pickup of the locked slot is rejected.
+#[cfg(feature = "client-wowforever")]
+fn reserve_cursor_item(sim: &mut SimState, item_slot: ItemSlot) {
+    let ItemSlot::Bag(bag, slot) = item_slot else {
+        return;
+    };
+    if item_slot.item_id(sim).is_some() {
+        return;
+    }
+    if let Some(item) = crate::c_api::container_inventory::bag_item_on_cursor_at(sim, bag, slot) {
+        sim.cursor_item = None;
+        sim.insert_new_bag_item((bag, slot), item);
+    }
 }
 
 fn location_slot(state: &mut LuaState, api: &str) -> LuaResult<ItemSlot> {

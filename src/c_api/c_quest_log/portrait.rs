@@ -93,9 +93,29 @@ fn get_portrait(state: &mut LuaState) -> LuaResult<u32> {
         )?)
     };
     let portrait = lookup(&*borrow_state(state)?, index).cloned();
-    let Some(portrait) = portrait else {
-        return Ok(0);
+    Ok(portrait.map_or(0, |portrait| push_portrait(state, portrait)))
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn get_offer_portrait(state: &mut LuaState) -> LuaResult<u32> {
+    let portrait = {
+        let sim = borrow_state(state)?;
+        sim.pending_quest_offer.as_ref().and_then(|offer| {
+            sim.quest_log_entries
+                .portrait_givers
+                .get(&offer.quest_id)
+                .cloned()
+        })
     };
+    if let Some(portrait) = portrait {
+        return Ok(push_portrait(state, portrait));
+    }
+    // Mainline/QuestFrame.lua:585–591 uses zero to omit the portrait.
+    state.push(Val::Num(0.0));
+    Ok(1)
+}
+
+fn push_portrait(state: &mut LuaState, portrait: QuestLogPortrait) -> u32 {
     state.push(Val::Num(f64::from(portrait.display_id)));
     let text = create_string(state, &portrait.text);
     state.push(text);
@@ -107,7 +127,7 @@ fn get_portrait(state: &mut LuaState) -> LuaResult<u32> {
             .model_scene_id
             .map_or(Val::Nil, |id| Val::Num(f64::from(id))),
     );
-    Ok(5)
+    5
 }
 
 // QuestMapFrame.lua:1008 (Retail), :1059 (Forever). No generated

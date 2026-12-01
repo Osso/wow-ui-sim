@@ -311,22 +311,83 @@ fn c_auction_house_get_browse_results(state: &mut LuaState) -> LuaResult<u32> {
 // INFERRED: the supplied market rows are the catalog; browse search text
 // selects its case-insensitive item-name matches without destroying the catalog.
 fn matching_browse_results(sim: &crate::lua_api::SimState) -> Vec<AuctionBrowseResult> {
-    let term = sim.auction_last_browse_query.as_ref()
+    let term = sim
+        .auction_last_browse_query
+        .as_ref()
         .map(|query| query.search_string.to_lowercase())
         .unwrap_or_default();
-    sim.auction_browse_results.iter()
+    let rows = sim
+        .auction_browse_results
+        .iter()
         .filter(|row| term.is_empty() || browse_item_matches(row, &term))
         .cloned()
-        .collect()
+        .collect();
+    #[cfg(feature = "client-wowforever")]
+    return apply_browse_selection(sim, rows);
+    #[cfg(not(feature = "client-wowforever"))]
+    rows
+}
+
+#[cfg(feature = "client-wowforever")]
+fn apply_browse_selection(
+    sim: &crate::lua_api::SimState,
+    mut rows: Vec<AuctionBrowseResult>,
+) -> Vec<AuctionBrowseResult> {
+    let Some(query) = &sim.auction_last_browse_query else {
+        return rows;
+    };
+    if query.favorites_only {
+        rows.retain(|row| {
+            sim.auction_favorites
+                .contains(&(row.item_id, row.item_level, 0, 0))
+        });
+    }
+    rows.sort_by(|left, right| compare_browse_rows(left, right, &query.sorts));
+    rows
+}
+
+// Forever 70707 AuctionHouseEnumsDocumentation.lua:122–135. For browse
+// records, only Price, Name and Level have values. Equal keys retain input order.
+#[cfg(feature = "client-wowforever")]
+fn compare_browse_rows(
+    left: &AuctionBrowseResult,
+    right: &AuctionBrowseResult,
+    sorts: &[AuctionSortSpec],
+) -> std::cmp::Ordering {
+    use std::cmp::Ordering;
+    for sort in sorts {
+        let order = match sort.sort_order {
+            0 => left.min_price.cmp(&right.min_price),
+            1 => browse_item_name(left).cmp(browse_item_name(right)),
+            2 => left.item_level.cmp(&right.item_level),
+            _ => Ordering::Equal,
+        };
+        if !order.is_eq() {
+            return if sort.reverse_sort {
+                order.reverse()
+            } else {
+                order
+            };
+        }
+    }
+    Ordering::Equal
+}
+
+#[cfg(feature = "client-wowforever")]
+fn browse_item_name(row: &AuctionBrowseResult) -> &str {
+    items::get_item(row.item_id as u32).map_or("", |item| item.name)
 }
 
 fn browse_item_matches(row: &AuctionBrowseResult, term: &str) -> bool {
-    items::get_item(row.item_id as u32)
-        .is_some_and(|item| item.name.to_lowercase().contains(term))
+    items::get_item(row.item_id as u32).is_some_and(|item| item.name.to_lowercase().contains(term))
 }
 
 fn c_auction_house_has_favorites(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
+    #[cfg(feature = "client-wowforever")]
+    let has_favorites = !borrow_state(state)?.auction_favorites.is_empty();
+    #[cfg(not(feature = "client-wowforever"))]
+    let has_favorites = false;
+    state.push(Val::Bool(has_favorites));
     Ok(1)
 }
 
@@ -389,11 +450,43 @@ fn c_auction_house_has_max_favorites(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_auction_house_is_favorite_item(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(false));
+    #[cfg(feature = "client-wowforever")]
+    let favorite = {
+        let key = extract_item_search_key(state, Val::from_stack(state, 1)?);
+        key.is_some_and(|key| {
+            borrow_state(state).is_ok_and(|sim| sim.auction_favorites.contains(&key))
+        })
+    };
+    #[cfg(not(feature = "client-wowforever"))]
+    let favorite = false;
+    state.push(Val::Bool(favorite));
     Ok(1)
 }
 
+#[cfg(not(feature = "client-wowforever"))]
 fn c_auction_house_set_favorite_item(_state: &mut LuaState) -> LuaResult<u32> {
+    Ok(0)
+}
+
+// Forever 70707 AuctionHouseDocumentation.lua:1169–1174 (R88h132).
+// INFERRED: membership persists in the simulation session; native cap unknown.
+#[cfg(feature = "client-wowforever")]
+fn c_auction_house_set_favorite_item(state: &mut LuaState) -> LuaResult<u32> {
+    let Some(key) = extract_item_search_key(state, Val::from_stack(state, 1)?) else {
+        return Ok(0);
+    };
+    let favorite = bool::from_stack(state, 2)?;
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        if favorite {
+            sim.auction_favorites.insert(key)
+        } else {
+            sim.auction_favorites.remove(&key)
+        }
+    };
+    if changed {
+        dispatch_event_now(state, "AUCTION_HOUSE_FAVORITES_UPDATED", &[])?;
+    }
     Ok(0)
 }
 

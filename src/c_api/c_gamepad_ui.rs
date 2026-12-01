@@ -14,6 +14,11 @@ const FIRST_PLAYER_ACTION_SLOT: i32 = 4096;
 const PLAYER_ACTION_SLOT_COUNT: i32 = 84;
 const POSSESS_ACTION_SLOT_COUNT: i32 = 8;
 
+pub(super) fn is_player_storage_slot(slot: u32) -> bool {
+    (FIRST_PLAYER_ACTION_SLOT as u32..(FIRST_PLAYER_ACTION_SLOT + PLAYER_ACTION_SLOT_COUNT) as u32)
+        .contains(&slot)
+}
+
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let table = super::helpers::ensure_namespace(state, "C_GamepadUI")?;
     table_set_rust_fn_static(

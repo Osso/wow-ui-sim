@@ -63,20 +63,25 @@ fn add_death_recap(state: &mut LuaState) -> LuaResult<u32> {
     let recap_id = u32::from_stack(state, 1)?;
     let default_eligible = bool::from_stack(state, 2)?;
     let max_health = u64::from(u32::from_stack(state, 3)?);
-    let event = Option::<u32>::from_stack(state, 4)?.map(|current_hp| DeathRecapEventInfo {
-        current_hp: u64::from(current_hp),
-        amount: None,
-        timestamp: None,
-        source_guid: None,
-    });
+    let current_hp = Option::<u32>::from_stack(state, 4)?;
     let amount = Option::<i64>::from_stack(state, 5)?;
-    borrow_state_mut(state)?.death_recaps.push(DeathRecapEntry {
+    let mut sim = borrow_state_mut(state)?;
+    // R88h132: Mainline/Blizzard_DeathRecap.lua:339 needs seconds. The
+    // simulator dates this single event at the host observation, not a native epoch.
+    let timestamp = sim.clock_elapsed().as_secs_f64();
+    let events = current_hp
+        .into_iter()
+        .map(|hp| DeathRecapEventInfo {
+            current_hp: u64::from(hp),
+            amount,
+            timestamp: Some(timestamp),
+            source_guid: None,
+        })
+        .collect();
+    sim.death_recaps.push(DeathRecapEntry {
         recap_id,
         default_eligible,
-        events: event
-            .map(|e| DeathRecapEventInfo { amount, ..e })
-            .into_iter()
-            .collect(),
+        events,
         max_health,
         zone_name: String::new(),
         killing_blows: Vec::new(),
@@ -173,22 +178,27 @@ fn get_recap_events(state: &mut LuaState) -> LuaResult<u32> {
     };
     let array = create_table(state);
     for (index, event) in events.iter().enumerate() {
-        let item = create_table(state);
-        table_set(state, item, "currentHP", Val::Num(event.current_hp as f64));
-        if let Some(amount) = event.amount {
-            table_set(state, item, "amount", Val::Num(amount as f64));
-        }
-        if let Some(timestamp) = event.timestamp {
-            table_set(state, item, "timestamp", Val::Num(timestamp));
-        }
-        if let Some(source_guid) = &event.source_guid {
-            let value = create_string(state, source_guid);
-            table_set(state, item, "sourceGUID", value);
-        }
+        let item = recap_event_table(state, event);
         set_table_array(state, array, index as i64 + 1, item);
     }
     state.push(array);
     Ok(1)
+}
+
+fn recap_event_table(state: &mut LuaState, event: &DeathRecapEventInfo) -> Val {
+    let item = create_table(state);
+    table_set(state, item, "currentHP", Val::Num(event.current_hp as f64));
+    if let Some(amount) = event.amount {
+        table_set(state, item, "amount", Val::Num(amount as f64));
+    }
+    if let Some(timestamp) = event.timestamp {
+        table_set(state, item, "timestamp", Val::Num(timestamp));
+    }
+    if let Some(source_guid) = &event.source_guid {
+        let value = create_string(state, source_guid);
+        table_set(state, item, "sourceGUID", value);
+    }
+    item
 }
 
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]

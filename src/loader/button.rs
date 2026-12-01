@@ -156,16 +156,27 @@ fn generate_button_texture_code(
         method,
         texture,
     ));
-    code.push_str(&generate_texture_scale_snippet(
+    code.push_str(&generate_texture_presentation(
         button_ref_name,
         method,
         texture,
     ));
-    code.push_str(&generate_texture_parent_key_snippet(
+    code.push_str(&generate_texture_names(
+        button_name,
         button_ref_name,
         method,
         texture,
     ));
+    code
+}
+
+fn generate_texture_names(
+    button_name: &str,
+    button_ref_name: &str,
+    method: &str,
+    texture: &crate::xml::TextureXml,
+) -> String {
+    let mut code = generate_texture_parent_key_snippet(button_ref_name, method, texture);
     code.push_str(&generate_texture_global_snippet(
         button_name,
         button_ref_name,
@@ -175,17 +186,25 @@ fn generate_button_texture_code(
     code
 }
 
-fn generate_texture_scale_snippet(
+fn generate_texture_presentation(
     button_ref_name: &str,
     method: &str,
     texture: &crate::xml::TextureXml,
 ) -> String {
-    let Some(scale) = texture.scale else {
-        return String::new();
-    };
+    let mut commands = String::new();
+    if let Some(scale) = texture.scale {
+        commands.push_str(&format!("t:SetScale({scale}); "));
+    }
+    if let Some(blend) = texture.effective_blend_mode() {
+        let blend = escape_lua_string(blend);
+        commands.push_str(&format!("t:SetBlendMode(\"{blend}\"); "));
+    }
+    if commands.is_empty() {
+        return commands;
+    }
     let getter = method.replace("Set", "Get");
     let button = lua_global_ref(button_ref_name);
-    format!("do local t = {button}:{getter}() if t then t:SetScale({scale}) end end\n")
+    format!("do local t = {button}:{getter}() if t then {commands} end end\n")
 }
 
 /// Apply button textures (NormalTexture, PushedTexture, etc.) from a FrameXml to a button.

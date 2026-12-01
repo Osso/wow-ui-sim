@@ -157,6 +157,8 @@ macro_rules! build_empty_sim_state {
                 crate::c_api::c_nameplate_manager::NamePlateHitTestInsets::default(),
             input_interface_style:
                 crate::c_api::c_input_interface_style::InputInterfaceStyle::default(),
+            #[cfg(feature = "client-wowforever")]
+            swing_range: Default::default(),
             #[cfg(any(
                 feature = "client-retail",
                 feature = "client-ptr",
@@ -1175,7 +1177,7 @@ macro_rules! build_empty_sim_state {
             auction_sell_search_results: ::std::collections::HashMap::new(),
             auction_last_browse_query: None,
             auction_queued_browse_query: None,
-            auction_favorites: Vec::new(),
+            auction_favorites: HashSet::new(),
             auction_sell_quote: None,
             auction_sell_item: None,
             selected_auction_list: 0,

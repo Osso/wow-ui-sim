@@ -9,8 +9,12 @@
 - Clearing results empties the set and cancels pending search deliveries without deleting the catalog.
 - SetSearchToActivity and SetSearchToQuestID replace the pending search-text filter. Search applies it to listing activity IDs or supplied quest IDs. ClearSearchTextFields clears the pending filter; it does not itself clear results.
 
+- Forever VanillaStyle browse can sort two or more group results. The role counts include numeric `TANK_REMAINING`, `HEALER_REMAINING`, and `DAMAGER_REMAINING` values bounded by the activity's unfilled capacity. Five-player dungeon groups use the original UI's 1 tank, 1 healer and 3 damager expectations. Other activities use open capacity for each role; this is simulator policy, not a server rule.
+
 ## Best-guess basis
 
 **Best-guess, native UNKNOWN.** The pinned GroupFinder consumer calls ClearSearchResults and Search at Retail `Mainline/LFGList.lua:2778,2817`, PTR and Forever `Mainline/LFGList.lua:2765,2804`, and Mists, Era and Anniversary `Classic/LFGList.lua:2090,2125`. Retail `LFGList.lua:215,2395–2410` registers and handles individual result updates; `:2845–2862` deselects a delisted listing. Retail `LFGListInfoDocumentation.lua:965–983` declares `isDelisted` on `LfgSearchResultData`. Era and Anniversary's Vanilla TOCs do not select the Classic LFGList file; publication on those profiles is explicitly requested despite that limitation. No generated declaration for ClearSearchResults was identified. Retail/PTR/Forever `LFGListInfoDocumentation.lua:58,603–622` and Mists/Era/Anniversary `:42,462–480` declare ClearSearchTextFields, SetSearchToActivity and SetSearchToQuestID. Retail `LFGList.lua:2778–2779,3032,3087` uses these controls. Result membership, update delivery, delisting retention, search-filter matching and cancellation timing are inferred; native behavior is unverified.
+
+Forever 70707 `Blizzard_GroupFinder_VanillaStyle/Blizzard_LFGVanilla_Browse.lua:27–29,1326–1334,1420–1450` gives the five-player expectations and compares numeric remaining counts when it sorts groups. The remaining-count formula is **INFERRED**, not a measured native return. `tests/forever_audit5_consumers.rs` supplies two groups in the original browse, drives its deferred search, and checks the visible rows and presentation.
 
 Retail GroupFinder `Mainline/LFGList.lua:4536–4541` consumes a nil or array of defeated encounter names. The pinned generated API documentation does not declare `GetSearchResultEncounterInfo`; nil for the empty case is **best-guess, native UNKNOWN**.

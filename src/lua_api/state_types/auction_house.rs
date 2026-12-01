@@ -153,6 +153,8 @@ pub struct AuctionItemClassFilter {
 /// most-recent query exactly the way the addon submitted it.
 #[derive(Debug, Clone, Default)]
 pub struct BrowseQuery {
+    #[cfg(feature = "client-wowforever")]
+    pub favorites_only: bool,
     pub search_string: String,
     pub sorts: Vec<AuctionSortSpec>,
     pub min_level: Option<i32>,

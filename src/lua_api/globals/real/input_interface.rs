@@ -74,31 +74,42 @@ fn get_gamepad_cursor_control_enabled(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(feature = "client-retail")]
 fn set_using_gamepad_admin(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = bool::from_stack(state, 1)?;
     let mut sim = borrow_state_mut(state)?;
-    #[cfg(feature = "client-retail")]
-    {
-        let timestamp = sim.cached_clock_ms().wrapping_sub(1);
-        sim.last_gamepad_input_timestamp = Some(if timestamp == 0 { u32::MAX } else { timestamp });
-        if !enabled {
-            sim.last_gamepad_input_timestamp = None;
-        }
-    }
-    #[cfg(feature = "client-wowforever")]
-    {
-        sim.set_input_interface_style(if enabled {
-            InputInterfaceStyle::Gamepad
-        } else {
-            InputInterfaceStyle::Mkb
-        });
+    let timestamp = sim.cached_clock_ms().wrapping_sub(1);
+    sim.last_gamepad_input_timestamp = if !enabled {
+        None
+    } else {
+        Some(if timestamp == 0 { u32::MAX } else { timestamp })
+    };
+    Ok(0)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn set_using_gamepad_admin(state: &mut LuaState) -> LuaResult<u32> {
+    let style = if bool::from_stack(state, 1)? {
+        InputInterfaceStyle::Gamepad
+    } else {
+        InputInterfaceStyle::Mkb
+    };
+    let previous = borrow_state_mut(state)?.replace_input_interface_style(style);
+    if let Some(old) = previous {
+        // Forever 70707 InputDocumentation.lua:340–350 declares synchronous delivery.
+        super::super::state_backed_queries::dispatch_event_now(
+            state,
+            "INPUT_DEVICE_INTERFACE_TRANSITION",
+            &[Val::Num(style as u8 as f64), Val::Num(old as u8 as f64)],
+        )?;
     }
     Ok(0)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(feature = "client-wowforever")]
+    let builder = crate::c_api::c_swing_timer::register_admin(builder)?;
     builder
         .set_function("SetUsingGamepad", set_using_gamepad_admin)?
         .set_function(

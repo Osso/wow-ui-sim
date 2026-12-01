@@ -68,13 +68,29 @@ fn find_spell_action_buttons(state: &mut LuaState) -> LuaResult<u32> {
         }
         None => Vec::new(),
     };
-    // One empty table on miss is an inferred direct-query policy.
+    #[cfg(feature = "client-wowforever")]
+    let slots = restrict_gamepad_spell_slots(state, slots);
+    #[cfg(feature = "client-wowforever")]
+    let Some(slots) = slots else { return Ok(0) };
+    // The existing default search returns one empty table on miss.
     let table = create_table(state);
     state.push(table);
     for (index, slot) in slots.into_iter().enumerate() {
         super::helpers::set_table_array(state, table, (index + 1) as i64, Val::Num(slot as f64));
     }
     Ok(1)
+}
+
+// Forever 70707 ActionBarFrameDocumentation.lua:74–89,1131–1141.
+// ActionButtonUtil.lua:418–424 distinguishes no results from a list with a first slot.
+#[cfg(feature = "client-wowforever")]
+fn restrict_gamepad_spell_slots(state: &LuaState, mut slots: Vec<u32>) -> Option<Vec<u32>> {
+    const GAMEPAD_SET: f64 = 2.0;
+    if crate::lua_bridge::stack_val(state, 2) != Val::Num(GAMEPAD_SET) {
+        return Some(slots);
+    }
+    slots.retain(|&slot| super::c_gamepad_ui::is_player_storage_slot(slot));
+    (!slots.is_empty()).then_some(slots)
 }
 
 fn collect_sorted_spell_slots(sim: &SimState, spell_id: u32) -> Vec<u32> {

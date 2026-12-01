@@ -28,6 +28,8 @@ use rilua::vm::state::LuaState;
 
 #[cfg(feature = "client-retail")]
 mod abilities;
+#[cfg(feature = "client-wowforever")]
+mod summon;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
@@ -50,6 +52,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         abilities::register(state)?;
         table_set_rust_fn_static(state, namespace, "PetCanBeReleased", pet_can_be_released)?;
     }
+    #[cfg(feature = "client-wowforever")]
+    summon::register(state, namespace)?;
     Ok(())
 }
 

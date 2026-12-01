@@ -1,0 +1,66 @@
+//! Pinned PetJournalInfoDocumentation.lua and Classic/Blizzard_PetCollection.lua
+//! (R88h132). INFERRED: supplied ownership permits the local summon; additional
+//! native restrictions are unknown.
+
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
+use rilua::{LuaResult, Val};
+
+pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(state, namespace, "PetIsSummonable", is_summonable)?;
+    table_set_rust_fn_static(state, namespace, "GetSummonedPetGUID", summoned_guid)?;
+    table_set_rust_fn_static(state, namespace, "SummonPetByGUID", summon_pet)?;
+    table_set_rust_fn_static(state, namespace, "DismissSummonedPet", dismiss_pet)
+}
+
+fn owns_pet(state: &LuaState, guid: &str) -> bool {
+    super::find_pet_by_pet_id(state, guid).is_some_and(|pet| pet.is_collected)
+}
+
+fn is_summonable(state: &mut LuaState) -> LuaResult<u32> {
+    let guid = String::from_stack(state, 1)?;
+    let available = owns_pet(state, &guid);
+    state.push(Val::Bool(available));
+    Ok(1)
+}
+
+fn summoned_guid(state: &mut LuaState) -> LuaResult<u32> {
+    let guid = borrow_state(state)?.pet.summoned_battle_pet_guid.clone();
+    let value = guid
+        .as_deref()
+        .map_or(Val::Nil, |guid| create_string(state, guid));
+    state.push(value);
+    Ok(1)
+}
+
+fn summon_pet(state: &mut LuaState) -> LuaResult<u32> {
+    let guid = String::from_stack(state, 1)?;
+    if owns_pet(state, &guid) {
+        change_pet(state, Some(guid))?;
+    }
+    Ok(0)
+}
+
+fn dismiss_pet(state: &mut LuaState) -> LuaResult<u32> {
+    let guid = Option::<String>::from_stack(state, 1)?;
+    let active = borrow_state(state)?.pet.summoned_battle_pet_guid.clone();
+    if guid.is_none() || guid == active {
+        change_pet(state, None)?;
+    }
+    Ok(0)
+}
+
+fn change_pet(state: &mut LuaState, next: Option<String>) -> LuaResult<()> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let active = &mut sim.pet.summoned_battle_pet_guid;
+        if *active == next {
+            return Ok(());
+        }
+        *active = next;
+    }
+    let companion_type = create_string(state, "CRITTER");
+    dispatch_event_now(state, "COMPANION_UPDATE", &[companion_type])
+}

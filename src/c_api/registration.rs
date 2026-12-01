@@ -61,6 +61,8 @@ fn register_gamepad_tables(state: &mut LuaState) -> LuaResult<()> {
 pub(crate) fn register_spell_and_widget_tables(state: &mut LuaState) -> LuaResult<()> {
     register_profile_spell_tables(state)?;
     #[cfg(feature = "client-wowforever")]
+    super::c_swing_timer::register(state)?;
+    #[cfg(feature = "client-wowforever")]
     super::c_flyout::register(state)?;
     c_spell::register_c_spell_surface(state)?;
     super::target_spell::register(state)?;
