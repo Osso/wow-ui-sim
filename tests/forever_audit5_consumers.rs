@@ -27,6 +27,7 @@ const GOSSIP_OFFERS: &str = r#"
             if row then return row end
         end
     end
+    A_Admin.SetManualClock(100)
     SetCVar('instantQuestText','1')
     for _, offer in ipairs({{80002, 'Supply Run'}, {81142, 'Collect the records'}}) do
         A_Admin.OpenQuestNpc(offer[1], offer[2])
@@ -34,7 +35,8 @@ const GOSSIP_OFFERS: &str = r#"
         assert(find(GossipFrame, offer[1]), 'original available quest row'):Click()
         assert(QuestFrameDetailPanel:IsVisible(), 'selected offer must open quest details')
         assert(QuestInfoTitleHeader:GetText() == offer[2], 'details must show the selected title')
-        assert(QuestFrameAcceptButton:IsVisible() and QuestFrameAcceptButton:IsEnabled())
+        A_Admin.AdvanceTime(.1)
+        assert(QuestFrameAcceptButton:IsVisible() and QuestFrameAcceptButton:IsEnabled(), 'accept after quest text update')
         HideUIPanel(QuestFrame)
     end
     A_Admin.SetQuestOfferClassification(81143, '{"fromAdventureMap":true}')
@@ -362,8 +364,10 @@ const GUILD_BANK_TABS: &str = r#"
 "#;
 
 const LFG_ROWS: &str = r#"
+    A_Admin.SetManualClock(100)
     A_Admin.ClearPremadeListings()
     local result = A_Admin.AddPremadeListing('Audit group','Looking for members',activity,2,5)
+    local other = A_Admin.AddPremadeListing('Other group','Also looking',activity,3,5)
     A_Admin.SetPremadeListingMembers(result,{
         {name=leader,level=20,className='Warrior',classFilename='WARRIOR',assignedRole=role,lfgRoles={tank=true,healer=false,dps=true},isLeader=true},
         {name='Selwyn',level=19,className='Priest',classFilename='PRIEST',assignedRole='HEALER',lfgRoles={tank=false,healer=true,dps=false},isLeader=false},
@@ -373,6 +377,7 @@ const LFG_ROWS: &str = r#"
     SetCVar('disableSuggestedLevelActivityFilter','1')
     LFGBrowseFrame.CategoryDropdown:SetValue(2)
     LFGBrowseCategoryButton_OnClick()
+    A_Admin.AdvanceTime(.1)
     local function find(frame, id)
         if frame.resultID == id and frame:IsVisible() and frame.Name and frame.ActivityName then return frame end
         for _, child in ipairs({frame:GetChildren()}) do
@@ -380,5 +385,6 @@ const LFG_ROWS: &str = r#"
             if found then return found end
         end
     end
+    assert(find(LFGBrowseFrame, other), 'original competing LFG browse row')
     local row = assert(find(LFGBrowseFrame, result), 'original LFG browse row')
 "#;

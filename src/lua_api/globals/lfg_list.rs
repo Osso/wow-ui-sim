@@ -280,6 +280,8 @@ fn get_search_result_member_counts(state: &mut LuaState) -> LuaResult<u32> {
     };
     let display = create_table(state);
     set_search_result_role_counts(state, display, &listing);
+    #[cfg(feature = "client-wowforever")]
+    set_vanilla_search_role_availability(state, display, &listing)?;
     let classes_by_role = classes_by_role_table(state, &listing.classes_by_role);
     table_set(state, display, "classesByRole", classes_by_role);
     let leavers = create_table(state);
@@ -293,6 +295,39 @@ fn set_search_result_role_counts(state: &mut LuaState, display: Val, listing: &P
     table_set(state, display, "HEALER", Val::Num(listing.healers as f64));
     table_set(state, display, "DAMAGER", Val::Num(listing.damagers as f64));
     table_set(state, display, "NOROLE", Val::Num(listing.no_role as f64));
+}
+
+#[cfg(feature = "client-wowforever")]
+fn set_vanilla_search_role_availability(
+    state: &mut LuaState,
+    display: Val,
+    listing: &PremadeListing,
+) -> LuaResult<()> {
+    let (capacity, dungeon) = borrow_state(state)?
+        .lfg_activities
+        .iter()
+        .find(|activity| activity.activity_id == listing.activity_id)
+        .map_or((0, false), |a| {
+            (a.max_players, a.category_id == 2 && a.max_players == 5)
+        });
+    let open = (capacity - listing.num_members).max(0);
+    // INFERRED: apply the original VanillaStyle 1/1/3 expectations to five-player
+    // dungeon groups. Other activities use open capacity, not assumed role quotas.
+    let remaining = |expected: i32, assigned: i32| {
+        if dungeon {
+            open.min((expected - assigned).max(0))
+        } else {
+            open
+        }
+    };
+    for (key, count) in [
+        ("TANK_REMAINING", remaining(1, listing.tanks)),
+        ("HEALER_REMAINING", remaining(1, listing.healers)),
+        ("DAMAGER_REMAINING", remaining(3, listing.damagers)),
+    ] {
+        table_set(state, display, key, Val::Num(f64::from(count)));
+    }
+    Ok(())
 }
 
 fn classes_by_role_table(
