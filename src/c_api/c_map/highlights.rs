@@ -1,7 +1,6 @@
 //! Host-selected map highlight geometry and artwork (R88h140).
 
 use crate::lua_api::methods::{borrow_state, create_string};
-use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
