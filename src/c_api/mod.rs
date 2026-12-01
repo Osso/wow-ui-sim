@@ -217,6 +217,8 @@ pub(crate) mod c_class_trial;
 pub(crate) mod c_click_bindings;
 #[cfg(feature = "retail-12-0-5")]
 pub(crate) mod c_click_bindings_spell;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod c_client_scene;
 pub mod c_club;
 pub(crate) mod c_club_finder;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
@@ -900,6 +902,8 @@ fn register_glue_and_display_tables(state: &mut LuaState) -> LuaResult<()> {
     c_character_creation_naming::register(state)?;
     c_character_creation_trial_boost::register(state)?;
     c_ui::register(state)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    c_client_scene::register(state)?;
     permanent_shims::c_ui::register_c_ui(state)
 }
 

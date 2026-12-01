@@ -8,12 +8,18 @@ fn original_client_scene_events_filter_the_target_frame(env: &WowLuaEnv) {
         A_Admin.SetTarget('Scene observer', 80, 1, false)
         local baseline = TargetFrame:IsVisible()
         assert(baseline, 'original target frame is visible before the scene')
-        A_Admin.SetActiveClientScene(Enum.ClientSceneType.DefaultSceneType)
+        local default, minigame = Enum.ClientSceneType.DefaultSceneType, Enum.ClientSceneType.MinigameSceneType
+        assert(not C_ClientScene.IsSceneTypeActive())
+        A_Admin.SetClientSceneActive(default, true)
+        assert(C_ClientScene.IsSceneTypeActive(nil) and not C_ClientScene.IsSceneTypeActive(minigame))
         assert(TargetFrame:IsVisible(), 'default scene leaves unit frames visible')
-        A_Admin.SetActiveClientScene(Enum.ClientSceneType.MinigameSceneType)
+        A_Admin.SetClientSceneActive(minigame, true)
+        assert(C_ClientScene.IsSceneTypeActive(default) and C_ClientScene.IsSceneTypeActive(minigame))
         assert(not TargetFrame:IsVisible(), 'minigame scene hides the original target frame')
-        A_Admin.SetActiveClientScene(nil)
+        A_Admin.SetClientSceneActive(minigame, false)
         assert(TargetFrame:IsVisible(), 'scene close restores the original target frame')
+        A_Admin.SetClientSceneActive(default, false)
+        assert(not C_ClientScene.IsSceneTypeActive())
     "#).unwrap();
 }
 }

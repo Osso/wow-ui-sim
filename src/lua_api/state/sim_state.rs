@@ -1166,6 +1166,8 @@ pub struct SimState {
     pub lfg_tooltip_rewards_ready: bool,
     pub lfg_tooltip_reward_groups: Vec<LfgTooltipRewardGroup>,
     pub lfd_enabled_dungeons: std::collections::HashMap<i32, bool>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) active_client_scenes: HashSet<crate::c_api::c_client_scene::SceneType>,
     pub photo_sharing_authorized: bool,
     pub photo_sharing_enabled: bool,
     pub tutorial_flags: HashSet<u32>,
