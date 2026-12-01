@@ -35,6 +35,10 @@ const GOSSIP_OFFERS: &str = r#"
         assert(QuestInfoTitleHeader:GetText() == offer[2], 'details must show the selected title')
         HideUIPanel(QuestFrame)
     end
+    A_Admin.SetQuestOfferClassification(81143, '{"fromAdventureMap":true}')
+    A_Admin.OpenQuestNpc(81143,'Map assignment')
+    assert(find(GossipFrame, 81143), 'original map-assigned quest row'):Click()
+    assert(not QuestFrameDetailPanel:IsVisible(), 'map offers use the alternate path')
 "#;
 
 #[test]
@@ -81,9 +85,11 @@ fn direct_trade_title_shows_each_targets_name() {
             for _, name in ipairs({'Audit Trader', 'Second Trader'}) do
                 A_Admin.SetTarget(name,20,1,false)
                 InitiateTrade('target')
+                A_Admin.FireEvent('TRADE_SHOW')
                 assert(TradeFrame:IsVisible())
                 assert(TradeFrameRecipientNameText:GetText() == name, 'trade recipient name')
                 TradeFrameCancelButton:Click()
+                A_Admin.FireEvent('TRADE_CLOSED')
             end
             "#,
         )
