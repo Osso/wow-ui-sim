@@ -4,6 +4,8 @@
 
 ## What it must do
 
+- [ ] XML `AnimationGroup` instances bind an inherited `parentKey` on the owning region when the instance supplies no key. An explicit instance key takes precedence. This is separate from publishing a virtual template's name.
+
 - [x] Omitted/nil type and name create distinct generic animations with order one and duration zero; explicit type/name and group ownership are retained.
 - [x] Named instances advance on the owner's ordered timeline and deliver their own completion callback once.
 - [x] Register top-level virtual animation definitions, including typed animation tags, without creating runtime objects or publishing template names as globals.
