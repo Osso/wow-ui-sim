@@ -410,6 +410,8 @@ fn register_admin_inventory_catalogs(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::c_transmog_sets::register_admin(builder)?;
     #[cfg(feature = "client-wowforever")]
     let builder = crate::c_api::c_transmog_outfit_info::register_admin(builder)?;
+    #[cfg(feature = "retail-12-0-5")]
+    let builder = crate::c_api::c_transmog_outfit_info::register_sheathe_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_major_factions::register_admin(builder)?;
     let builder = crate::c_api::c_major_factions::register_renown_admin(builder)?;
@@ -834,6 +836,9 @@ fn register_services(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = super::real::lfd_role_shortage::register_admin(b)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let b = crate::c_api::c_client_scene::register_admin(b)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let b = crate::c_api::c_quest_session::register_admin(b)?;
+    let b = crate::c_api::c_quest_log::campaign_headers::register_admin(b)?;
     register_photo_sharing(b)
 }
 

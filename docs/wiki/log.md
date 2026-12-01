@@ -2,6 +2,10 @@
 
 Recorded the [original Camelot routes and producer contracts](investigations/forever-visible-ui-audit7.md).
 
+## [2026-12-01] implementation | Quest and transmog control producers
+
+Replaced the selected Retail [quest-session controls](systems/quest-session-controls.md), [campaign-header refresh](systems/campaign-data.md) and [weapon sheathe choices](systems/transmog-outfits.md#weapon-sheathe-choices) defaults with host-backed models. Documented unknown client rules separately from R88h138/R88h144 findings.
+
 ## [2026-12-01] investigation | Retail visible UI audit 7
 
 Recorded [the base replay and original-consumer producer boundaries](investigations/retail-visible-ui-audit7.md), with native evidence limits from R88h142.

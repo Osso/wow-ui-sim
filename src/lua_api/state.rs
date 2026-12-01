@@ -973,6 +973,8 @@ macro_rules! build_empty_sim_state {
             lfd_enabled_dungeons: ::std::collections::HashMap::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             active_client_scenes: HashSet::new(),
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            quest_session: Default::default(),
             photo_sharing_authorized: false,
             photo_sharing_enabled: false,
             tutorial_flags: $collections.tutorial_flags,
