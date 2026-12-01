@@ -6,7 +6,7 @@ The original Send Mail body uses a multiline EditBox inside a scroll child. The 
 
 - [ ] Apply the EditBox `multiLine` declaration before lifecycle scripts. The original Send Mail EditBox is multiline without a Lua setter.
 - [ ] Measure wrapped and explicit lines with the same shaping used for the caret and text. The editable extent is at least its supplied layout height and can grow with the text; it must shrink when the draft becomes shorter.
-- [ ] After a draft change, the original cursor handler can scroll the last line into the viewport without changing Blizzard Lua or XML.
+- [ ] After a draft change, the original cursor handler receives the current range and can scroll the last line into the viewport without changing Blizzard Lua or XML. **VERIFIED (simulator replay):** if this callback runs before the new range is published, the original handler consumes its pending update at the old limit and does not retry.
 
 ## How it works
 

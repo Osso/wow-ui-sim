@@ -30,8 +30,10 @@ const MAIL_BODY: &str = r#"
         A_Admin.AdvanceTime(0.1)
         local range = scroll:GetVerticalScrollRange()
         assert(range > priorRange, ('%d lines: scroll range did not grow'):format(count))
-        assert(editor:GetCursorPosition() == #draft)
-        assert(-editor.cursorOffset + editor.cursorHeight <= scroll:GetVerticalScroll() + scroll:GetHeight() + 1)
+        assert(editor:GetCursorPosition() == #draft, 'cursor is not at the end of the draft')
+        local caretBottom = -editor.cursorOffset + editor.cursorHeight
+        local viewportBottom = scroll:GetVerticalScroll() + scroll:GetHeight()
+        assert(caretBottom <= viewportBottom + 1, ('%d lines: caret %s below viewport %s'):format(count, caretBottom, viewportBottom))
         priorRange = range
     end
     editor:SetText('Small draft')

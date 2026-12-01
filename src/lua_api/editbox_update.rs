@@ -36,6 +36,9 @@ pub(crate) fn flush(env: &WowLuaEnv) -> crate::Result<()> {
             .and_then(|data| data.font_system.clone())
     };
     flush_updates(env.state(), fonts.as_ref(), |id, name, args| {
+        if name == "OnCursorChanged" {
+            publish_pending_scroll_ranges(env.rilua_mut().state_mut())?;
+        }
         env.dispatch_script_handler(id, name, args).map(|_| ())
     })
 }
@@ -123,8 +126,18 @@ pub(crate) fn flush_state(state: &mut LuaState) -> crate::Result<()> {
         (Rc::clone(&data.sim_state), data.font_system.clone())
     };
     flush_updates(&sim, fonts.as_ref(), |id, name, args| {
+        if name == "OnCursorChanged" {
+            publish_pending_scroll_ranges(state)?;
+        }
         super::env_events::fire_script_handler_state(state, id, name, args)
     })
+}
+
+fn publish_pending_scroll_ranges(state: &mut LuaState) -> crate::Result<()> {
+    // The original cursor and text callbacks clamp against the current range.
+    // Publish layout-driven range changes before either can consume the update.
+    super::frame::methods::widgets::tick_scroll_range_updates(state)?;
+    Ok(())
 }
 
 fn flush_updates(
