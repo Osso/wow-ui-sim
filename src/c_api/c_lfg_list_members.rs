@@ -101,8 +101,44 @@ fn admin_set_members(state: &mut LuaState) -> LuaResult<u32> {
         .iter_mut()
         .find(|listing| listing.search_result_id == result_id)
         .ok_or_else(|| runtime_error(format!("{ADMIN}: unknown search result {result_id}")))?;
-    listing.members = members;
+    update_listing_members(listing, members);
     Ok(0)
+}
+
+fn update_listing_members(
+    listing: &mut crate::lua_api::state_types::PremadeListing,
+    members: Vec<LfgSearchMember>,
+) {
+    // INFERRED: a supplied roster replaces the synthetic summary, including
+    // assigned roles rather than the roles each member can play (R88h132).
+    if let Some(name) = members
+        .iter()
+        .find(|member| member.is_leader)
+        .and_then(|member| member.name.as_ref())
+    {
+        listing.leader_name.clone_from(name);
+    }
+    listing.tanks = 0;
+    listing.healers = 0;
+    listing.damagers = 0;
+    listing.no_role = 0;
+    listing.classes_by_role.clear();
+    for member in &members {
+        *listing
+            .classes_by_role
+            .entry(member.assigned_role.clone())
+            .or_default()
+            .entry(member.class_filename.clone())
+            .or_default() += 1;
+        match member.assigned_role.as_str() {
+            "TANK" => listing.tanks += 1,
+            "HEALER" => listing.healers += 1,
+            "DAMAGER" => listing.damagers += 1,
+            _ => listing.no_role += 1,
+        }
+    }
+    listing.num_members = members.len() as i32;
+    listing.members = members;
 }
 
 fn read_array(state: &LuaState, value: Val) -> LuaResult<Vec<Val>> {
