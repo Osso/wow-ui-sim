@@ -51,6 +51,20 @@ fn assignments() -> &'static [Assignment] {
     })
 }
 
+pub(super) fn assignment_sizes(ui_map: i32) -> impl Iterator<Item = Point> {
+    assignments()
+        .iter()
+        .filter(move |row| row.ui_map == ui_map)
+        .map(|row| {
+            let ui_span = (row.ui_max.0 - row.ui_min.0, row.ui_max.1 - row.ui_min.1);
+            let world_span = (
+                row.region_max.0 - row.region_min.0,
+                row.region_max.1 - row.region_min.1,
+            );
+            super::world_size::calculate_size(ui_span, world_span)
+        })
+}
+
 fn fraction(value: f64, start: f64, end: f64) -> Option<f64> {
     let fraction = (value - start) / (end - start);
     (0.0..=1.0).contains(&fraction).then_some(fraction)

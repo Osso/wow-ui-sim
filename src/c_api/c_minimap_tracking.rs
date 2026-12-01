@@ -12,6 +12,8 @@ use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_st
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
+mod poi_texture_coords;
+
 const FOREVER_FILTER_MASK: i32 = 0x1ff_ffff;
 const RETAIL_FILTER_MASK: i32 = 0x7f_ffff;
 /// Retail build 70688 initialized tracking-default mask.
@@ -219,6 +221,13 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         // Forever MinimapDocumentation.lua:28, 61, 88, 103, 136, 234.
         table_set_rust_fn_static(state, namespace, "GetDefaultTrackingValue", query_default)?;
         table_set_rust_fn_static(state, namespace, "IsFilteredOut", is_filtered_out)?;
+        // Retail and Forever MinimapDocumentation.lua:70–85.
+        table_set_rust_fn_static(
+            state,
+            namespace,
+            "GetPOITextureCoords",
+            poi_texture_coords::query,
+        )?;
     }
     table_set_rust_fn_static(state, namespace, "GetViewRadius", get_view_radius)?;
     table_set_rust_fn_static(state, namespace, "GetNumTrackingTypes", |state| {

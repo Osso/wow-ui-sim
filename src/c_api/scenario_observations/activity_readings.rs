@@ -1,4 +1,5 @@
 //! Host-supplied activity readings; no unsupplied native policy is inferred.
+use super::minimap_presentation::{read_display_flag, supports_minimap_display_controls};
 use super::{borrow_state_mut, project, read_input, register_methods};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -12,7 +13,8 @@ pub(super) struct ActivityReadings {
     pvp_match_bracket: f64,
     pvp_match_duration: f64,
     guild_reputation_expiration: Option<f64>,
-    draw_minimap_ground_textures: bool,
+    draw_minimap_ground_textures: Option<bool>,
+    force_minimap_ground_textures: bool,
     at_stable_master: bool,
 }
 
@@ -100,7 +102,16 @@ fn register_minimap(state: &mut LuaState) -> LuaResult<()> {
             // Retail MinimapDocumentation.lua:42; Forever MinimapDocumentation.lua:42.
             ("GetDrawGroundTextures", draw_minimap_ground_textures),
         ],
-    )
+    )?;
+    if supports_minimap_display_controls() {
+        // Retail and Forever MinimapDocumentation.lua:202–211.
+        register_methods(
+            state,
+            "C_Minimap",
+            &[("SetDrawGroundTextures", set_draw_ground_textures)],
+        )?;
+    }
+    Ok(())
 }
 
 fn register_stableinfo(state: &mut LuaState) -> LuaResult<()> {
@@ -148,8 +159,23 @@ fn guild_reputation_expiration(state: &mut LuaState) -> LuaResult<u32> {
 
 fn draw_minimap_ground_textures(state: &mut LuaState) -> LuaResult<u32> {
     project(state, |o| {
-        Val::Bool(o.activity_readings.draw_minimap_ground_textures)
+        let readings = &o.activity_readings;
+        let requested = readings
+            .draw_minimap_ground_textures
+            .unwrap_or_else(supports_minimap_display_controls);
+        let force_draw =
+            supports_minimap_display_controls() && readings.force_minimap_ground_textures;
+        Val::Bool(requested || force_draw)
     })
+}
+
+fn set_draw_ground_textures(state: &mut LuaState) -> LuaResult<u32> {
+    let draw = read_display_flag(state)?;
+    borrow_state_mut(state)?
+        .scenario_observations
+        .activity_readings
+        .draw_minimap_ground_textures = Some(draw);
+    Ok(0)
 }
 
 fn at_stable_master(state: &mut LuaState) -> LuaResult<u32> {

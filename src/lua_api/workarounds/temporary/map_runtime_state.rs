@@ -140,15 +140,15 @@ if retainUiMapPointFallback then
   end
 end
 
-C_Map.GetMapWorldSize = function(mapID)
-  local layerWidth, layerHeight = __wow_map_layer_dimensions(mapID)
-  if layerWidth == nil or layerHeight == nil then
-    return nil
-  end
-  return layerWidth, layerHeight
-end
-
 if not modeledMapArt then
+  C_Map.GetMapWorldSize = function(mapID)
+    local layerWidth, layerHeight = __wow_map_layer_dimensions(mapID)
+    if layerWidth == nil or layerHeight == nil then
+      return nil
+    end
+    return layerWidth, layerHeight
+  end
+
   C_Map.MapHasArt = function(mapID)
     if mapID == nil then
       return false

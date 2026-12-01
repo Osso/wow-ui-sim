@@ -249,7 +249,7 @@ fn test_get_map_children_info() {
 #[test]
 fn test_get_map_world_size() {
     let env = env();
-    let (w, h): (f64, f64) = env.eval("return C_Map.GetMapWorldSize(1)").unwrap();
+    let (w, h): (f64, f64) = env.eval("return C_Map.GetMapWorldSize(FIXTURE_DUN_MOROGH)").unwrap();
     assert!(w > 0.0);
     assert!(h > 0.0);
 }

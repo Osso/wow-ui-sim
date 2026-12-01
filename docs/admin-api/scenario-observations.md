@@ -143,7 +143,7 @@ These are observed host data rather than native eligibility calculations. The em
 
 ### ActivityReadings
 
-`A_Admin.SetActivityReadings(json)` replaces these supplied fields; omitted keys clear their previous values. `arenaCurrencyLimit` (f64), `barberPreviewCost` (f64), `challengeStartTime` (f64), `pvpMatchBracket` (f64), `pvpMatchDuration` (f64), `guildReputationExpiration` (Option<f64>), `drawMinimapGroundTextures` (bool), `atStableMaster` (bool).
+`A_Admin.SetActivityReadings(json)` replaces these supplied fields; omitted keys clear their previous values. `arenaCurrencyLimit` (f64), `barberPreviewCost` (f64), `challengeStartTime` (f64), `pvpMatchBracket` (f64), `pvpMatchDuration` (f64), `guildReputationExpiration` (Option<f64>), `drawMinimapGroundTextures` (bool), `atStableMaster` (bool). On Retail and Forever, omission restores the draw request to true. `forceMinimapGroundTextures` (bool, default false) supplies the independent override; `SetDrawGroundTextures` does not change it.
 
 ### AdvancementReadings
 
