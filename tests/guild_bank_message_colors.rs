@@ -1,0 +1,65 @@
+#![cfg(all(feature = "client-wowforever", feature = "gui"))]
+
+use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::render::shader::GLYPH_ATLAS_TEX_INDEX;
+use wow_ui_sim::render::{GlyphAtlas, WowFontSystem};
+
+#[test]
+fn original_guild_bank_item_and_money_logs_render_inline_colors() {
+    let env = crate::common::forever_game_env();
+    env.set_screen_size(1600.0, 1200.0);
+    env.exec(LOGS).unwrap();
+    for (tab, actor, withdrawal) in [(2, "Cara", true), (3, "Bob", false)] {
+        env.exec(&format!("GuildBankFrameTab{tab}:Click(); assert(GuildBankMessageFrame:IsVisible()); assert(GuildBankMessageFrame:GetMessageInfo(1):find('{actor}', 1, true))")).unwrap();
+        let colors = log_glyph_colors(&env);
+        assert!(
+            colors
+                .iter()
+                .any(|&[r, g, b, _]| r > g && g > 0.4 && b < 0.01),
+            "gold actor missing from tab {tab}"
+        );
+        assert!(
+            colors
+                .iter()
+                .any(|&[r, g, b, _]| r < 0.01 && g > 0.15 && (g - b).abs() < 0.01),
+            "teal age missing from tab {tab}"
+        );
+        assert_eq!(
+            colors
+                .iter()
+                .any(|&[r, g, b, _]| r > 0.8 && g < 0.2 && b < 0.2),
+            withdrawal,
+            "withdrawal color on tab {tab}"
+        );
+    }
+}
+
+fn log_glyph_colors(env: &WowLuaEnv) -> Vec<[f32; 4]> {
+    let mut fonts = WowFontSystem::new();
+    let mut glyphs = GlyphAtlas::new();
+    let mut sim = env.state().borrow_mut();
+    sim.ensure_layout_rects();
+    let buckets = sim.get_strata_buckets().unwrap().clone();
+    let params = RegistryQuadBatchParams::new(&sim.widgets, (1600.0, 1200.0), &buckets)
+        .root_name(Some("GuildBankMessageFrame"))
+        .message_frames(Some(&sim.message_frames))
+        .text_ctx(Some((&mut fonts, &mut glyphs)));
+    build_quad_batch_for_registry(params)
+        .vertices
+        .into_iter()
+        .filter(|vertex| vertex.tex_index == GLYPH_ATLAS_TEX_INDEX)
+        .map(|vertex| vertex.color)
+        .collect()
+}
+
+const LOGS: &str = r#"
+    A_Admin.SetManualClock(100)
+    A_Admin.SetGuildInfo('Vault Keepers', 'Banker', 12)
+    A_Admin.AddGuildBankTab('General', 'Interface/Icons/INV_Misc_Bag_10', true, true, -1, -1, false)
+    A_Admin.SetGuildBankLogs([=[{
+        "items":{"1":[{"action":"withdraw","name":"Cara","itemLink":"|Hitem:2840|h[Copper Bar]|h","count":3,"elapsed":[0,0,0,1]}]},
+        "money":[{"action":"deposit","name":"Bob","amount":12345,"elapsed":[0,0,0,2]}]
+    }]=])
+    A_Admin.OpenGuildBank()
+"#;
