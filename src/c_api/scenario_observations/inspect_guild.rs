@@ -1,4 +1,4 @@
-//! Retail inspect replies. R88h133: PaperDollInfoDocumentation.lua:95–110.
+//! Retail and Forever inspect replies. PaperDollInfoDocumentation.lua:95–110 (Retail), 104–119 (Forever).
 use super::{FromStack, TableBuilder, borrow_state, borrow_state_mut, create_string};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
