@@ -14,6 +14,32 @@ fn blizzard_ui_dir() -> PathBuf {
     )))
 }
 
+const OPEN_FULL_SANCTUM: &str = r#"
+    A_Admin.SetCovenantRenown(%ID%, 1, {{level=1,locked=false,isMilestone=false,isCapstone=false}}, false, false)
+    A_Admin.SetAnimaInfo(1813, 0)
+    A_Admin.SetWorldContentAvailability('{"reservoirAccessible":true,"sanctumType":1}')
+    A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.CovenantSanctum)
+    assert(CovenantSanctumFrame:IsVisible(), 'the original Sanctum must be visible')
+    assert(CovenantSanctumFrame.UpgradesTab.ReservoirUpgrade.FullElements.StaticGlow:IsShown())
+"#;
+
+prefork_full_ui_case! {
+fn original_full_reservoir_requests_its_covenant_sound(env: &WowLuaEnv) {
+    for (id, sound_kit) in [(1, 170886), (2, 175057)] {
+        let error_start = env.state().borrow().lua_error_records.len();
+        env.exec(&OPEN_FULL_SANCTUM.replace("%ID%", &id.to_string()))
+            .unwrap();
+        env.exec("local tab = CovenantSanctumFrame.UpgradesTab; tab:Hide(); tab:Show()")
+            .unwrap();
+        let sim = env.state().borrow();
+        assert!(sim.lua_error_records.len() == error_start, "{:?}", sim.lua_errors);
+        assert_eq!(sim.last_sound_kit_requested, Some(sound_kit));
+        drop(sim);
+        env.exec("HideUIPanel(CovenantSanctumFrame)").unwrap();
+    }
+}
+}
+
 fn covenant_sanctum_toc() -> PathBuf {
     blizzard_ui_dir().join("Blizzard_CovenantSanctum/Blizzard_CovenantSanctum.toc")
 }

@@ -1,0 +1,35 @@
+{
+  "build": "12.1.5.70783",
+  "locale": "enUS",
+  "sources": {
+    "Covenant": {
+      "url": "https://wago.tools/db2/Covenant/csv?build=12.1.5.70783",
+      "sha256": "557d7efd3c97c127a644be73600b634a9985e4f9afdc9d9f29ecf75da47faa44",
+      "rows": 35
+    },
+    "UiCovenantDisplayInfo": {
+      "url": "https://wago.tools/db2/UiCovenantDisplayInfo/csv?build=12.1.5.70783",
+      "sha256": "86bef797855e7ef8af764445fe39db2bad63f9efd03d025c3499fb3653692aaf",
+      "rows": 34
+    },
+    "UiTextureKit": {
+      "url": "https://wago.tools/db2/UiTextureKit/csv?build=12.1.5.70783",
+      "sha256": "2a04d0fed57c1638083bf740b9b2731e966df8df2ef9d2202e46552d1fbc67d2",
+      "rows": 868
+    }
+  },
+  "sound_columns": [
+    "CelebrationSoundKitID",
+    "AnimaChannelSelectSoundKitID",
+    "AnimaChannelActiveSoundKitID",
+    "AnimaGemsFullSoundKitID",
+    "AnimaNewGemSoundKitID",
+    "AnimaReinforceSelectSoundKitID",
+    "UpgradeTabSelectSoundKitID",
+    "ReservoirFullSoundKitID",
+    "BeginResearchSoundKitID",
+    "RenownFanfareSoundKitID"
+  ],
+  "release_dataset": "covenant-display.json",
+  "release_sha256": "928736b72914236c9623175c2548ddfdb1b74b8c6183ed4f9eb578c419a09a57"
+}

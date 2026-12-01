@@ -1,8 +1,8 @@
 //! Temporary `C_CharacterServices` service/display defaults.
 //!
 //! Active boost, class-trial, and queued-upgrade presence probes are state-backed
-//! in Rust. Service entitlement, VAS distribution, display metadata, and assignment
-//! state are not modeled yet, so these functions preserve the inert startup-compatible shape.
+//! in Rust. These functions preserve the inert startup shape for remaining
+//! service entitlement, VAS distribution and assignment gaps.
 
 const CHARACTER_SERVICES_DEFAULTS_LUA: &str = r#"
 C_CharacterServices = C_CharacterServices or __wow_namespace()
@@ -16,12 +16,6 @@ end
 if rawget(C_CharacterServices, "HasRequiredBoostForClassTrial") == nil then
     function C_CharacterServices.HasRequiredBoostForClassTrial()
         return false
-    end
-end
-
-if rawget(C_CharacterServices, "GetCharacterServiceDisplayInfo") == nil then
-    function C_CharacterServices.GetCharacterServiceDisplayInfo()
-        return {}
     end
 end
 
@@ -69,8 +63,19 @@ for _, name in ipairs({
 end
 "#;
 
+#[cfg(not(feature = "client-retail"))]
+const SERVICE_DISPLAY_DEFAULT_LUA: &str = r#"
+if rawget(C_CharacterServices, "GetCharacterServiceDisplayInfo") == nil then
+    function C_CharacterServices.GetCharacterServiceDisplayInfo()
+        return {}
+    end
+end
+"#;
+
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(CHARACTER_SERVICES_DEFAULTS_LUA)?;
+    #[cfg(not(feature = "client-retail"))]
+    lua.exec(SERVICE_DISPLAY_DEFAULT_LUA)?;
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr

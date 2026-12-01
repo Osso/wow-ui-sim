@@ -15,6 +15,8 @@ mod anima_display;
 #[cfg(feature = "client-retail")]
 mod bulletin;
 mod catalog_readings;
+#[cfg(feature = "client-retail")]
+mod character_service_display;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 mod chat_decoration;
 mod client_catalog;
@@ -31,11 +33,15 @@ mod gamepad_configuration;
 mod gamepad_raw;
 mod group_activity;
 mod housing_observation;
+#[cfg(feature = "client-retail")]
+pub(crate) mod inspect_guild;
 mod interaction_catalog;
 mod layout_catalog;
 mod minimap_presentation;
 mod model_projections;
 mod modeled_reads;
+#[cfg(feature = "client-retail")]
+pub(crate) mod mount_equipment;
 mod pet_displays;
 mod player_features;
 mod pvp_progress;
@@ -55,9 +61,13 @@ pub(crate) struct Observations {
     anima_display: anima_display::AnimaDisplay,
     upgrades: upgrades::Upgrades,
     service_catalog: service_catalog::ServiceCatalog,
+    #[cfg(feature = "client-retail")]
+    character_service_display: Vec<character_service_display::ServiceDisplayRow>,
     client_catalog: client_catalog::ClientCatalog,
     console_catalog: console_catalog::ConsoleCatalog,
     interaction_catalog: interaction_catalog::InteractionCatalog,
+    #[cfg(feature = "client-retail")]
+    inspect_guilds: std::collections::BTreeMap<String, inspect_guild::InspectGuild>,
     layout_catalog: layout_catalog::LayoutCatalog,
     quest_observation: quest_observation::QuestObservation,
     activity_readings: activity_readings::ActivityReadings,
@@ -71,6 +81,8 @@ pub(crate) struct Observations {
     content_availability: content_availability::ContentAvailability,
     covenant_renown: covenant_renown::CovenantRenown,
     minimap_presentation: minimap_presentation::MinimapPresentation,
+    #[cfg(feature = "client-retail")]
+    mount_equipment: mount_equipment::MountEquipment,
     housing_observation: housing_observation::HousingObservation,
     collection_observation: collection_observation::CollectionObservation,
     gamepad_bindings: gamepad_bindings::GamepadBindings,
@@ -116,8 +128,14 @@ fn register_activity_observations(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     chat_decoration::register(state)?;
     #[cfg(feature = "client-retail")]
-    anima_display::register(state)?;
+    register_retail_activity_observations(state)?;
     Ok(())
+}
+
+#[cfg(feature = "client-retail")]
+fn register_retail_activity_observations(state: &mut LuaState) -> LuaResult<()> {
+    anima_display::register(state)?;
+    character_service_display::register(state)
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -139,12 +157,19 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     let builder = chat_decoration::register_admin(builder)?;
     #[cfg(feature = "client-retail")]
-    let builder = anima_display::register_admin(builder)?;
-    #[cfg(feature = "client-retail")]
-    let builder = builder.set_function("SetNeighborhoodBulletinReply", bulletin::supply)?;
+    let builder = register_retail_admin(builder)?;
     let builder = modeled_reads::register_admin(builder)?;
     let builder = model_projections::register_admin(builder)?;
     register_catalog_admin(builder)
+}
+
+#[cfg(feature = "client-retail")]
+fn register_retail_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    let builder = anima_display::register_admin(builder)?;
+    let builder = inspect_guild::register_admin(builder)?;
+    let builder = mount_equipment::register_admin(builder)?;
+    let builder = builder.set_function("SetNeighborhoodBulletinReply", bulletin::supply)?;
+    character_service_display::register_admin(builder)
 }
 
 fn register_catalog_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {

@@ -33,10 +33,6 @@ if type(C_MountJournal) == "table" then
             return nil
         end
     end
-    if rawget(C_MountJournal, "ApplyMountEquipment") == nil then
-        function C_MountJournal.ApplyMountEquipment(_mountID)
-        end
-    end
 end
 
 if type(C_PetJournal) == "table" then
@@ -79,6 +75,9 @@ pub(crate) fn patch(env: &LoaderEnv<'_>) {
             r#"
             if type(C_MountJournal) == "table" and rawget(C_MountJournal, "Pickup") == nil then
                 function C_MountJournal.Pickup(_mountID) end
+            end
+            if type(C_MountJournal) == "table" and rawget(C_MountJournal, "ApplyMountEquipment") == nil then
+                function C_MountJournal.ApplyMountEquipment(_itemLocation) end
             end
         "#,
         );
@@ -154,12 +153,11 @@ mod tests {
             .expect("journal namespaces should install");
         patch(&LoaderEnv::new(&env));
         #[cfg(not(feature = "client-retail"))]
-        env.exec("assert(C_MountJournal.Pickup(1) == nil)").unwrap();
+        env.exec("assert(C_MountJournal.Pickup(1) == nil); assert(C_MountJournal.ApplyMountEquipment(1) == nil)").unwrap();
         env.exec(
             r#"
             assert(C_MountJournal.IsUsingDefaultFilters == nil)
             assert(C_MountJournal.GetDisplayedMountID(1) == nil)
-            assert(C_MountJournal.ApplyMountEquipment(1) == nil)
             assert(C_PetJournal.IsUsingDefaultFilters())
         "#,
         )

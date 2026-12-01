@@ -228,11 +228,15 @@ fn register_mount_equipment_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("AreMountEquipmentEffectsSuppressed", |state| {
             false.into_stack(state)
         })?
-        .set_function("GetAppliedMountEquipmentID", |_state| Ok(0))?
         .set_function(
             "GetMountEquipmentUnlockLevel",
             crate::c_api::collections_availability::mount_equipment_unlock_level,
-        )?
+        )?;
+    #[cfg(feature = "client-retail")]
+    let tb = crate::c_api::scenario_observations::mount_equipment::register(tb)?;
+    #[cfg(not(feature = "client-retail"))]
+    let tb = tb
+        .set_function("GetAppliedMountEquipmentID", |_state| Ok(0))?
         .set_function("IsItemMountEquipment", |state| false.into_stack(state))?
         .set_function("IsMountEquipmentApplied", |state| false.into_stack(state))?;
     crate::c_api::collections_availability::register_mount_equipment_available(tb)

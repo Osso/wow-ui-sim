@@ -364,6 +364,8 @@ fn c_covenants_get_covenant_data(state: &mut LuaState) -> LuaResult<u32> {
     table_set(state, covenant, "name", name);
     table_set(state, covenant, "textureKit", texture_kit);
     table_set(state, covenant, "soulbindIDs", soulbinds);
+    #[cfg(feature = "client-retail")]
+    crate::c_api::covenant_display::publish(state, covenant, id);
     state.push(covenant);
     Ok(1)
 }

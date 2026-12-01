@@ -560,3 +560,30 @@ fn original_mount_journal_picks_up_two_displayed_mounts(env: &WowLuaEnv) {
     "#).unwrap();
 }
 }
+
+#[cfg(feature = "client-retail")]
+const APPLY_BAG_MOUNT_EQUIPMENT: &str = r#"
+    A_Admin.AddBagItem(0, 1, %ITEM%, 2)
+    local location = ItemLocation:CreateFromBagAndSlot(0, 1)
+    MountJournal_ApplyEquipmentFromContainerClick(MountJournal, location)
+"#;
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_mount_equipment_slot_tracks_supplied_apply_outcomes(env: &WowLuaEnv) {
+    env.exec("A_Admin.SetPlayerLevel(60); ToggleCollectionsJournal(1); assert(MountJournal.SlotButton:IsVisible())").unwrap();
+    for (item, succeeds) in [(168416, false), (168417, true)] {
+        env.exec(&APPLY_BAG_MOUNT_EQUIPMENT.replace("%ITEM%", &item.to_string())).unwrap();
+        env.exec("assert(not MountJournal.SlotButton:IsEnabled(), 'original slot must wait for the server reply'); assert(C_Container.GetContainerItemInfo(0, 1).stackCount == 2)").unwrap();
+        env.exec(&format!("A_Admin.CompleteMountEquipment({succeeds})")).unwrap();
+        let expected = if succeeds { item.to_string() } else { "nil".into() };
+        let count = if succeeds { 1 } else { 2 };
+        env.exec(&format!(r#"
+            assert(MountJournal.SlotButton:IsEnabled())
+            local displayed = MountJournal.currentItem
+            assert((displayed and displayed:GetItemID()) == {expected})
+            assert(C_Container.GetContainerItemInfo(0, 1).stackCount == {count})
+        "#)).unwrap();
+    }
+}
+}

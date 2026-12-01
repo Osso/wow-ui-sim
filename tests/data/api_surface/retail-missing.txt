@@ -84,7 +84,6 @@ C_CharacterServices.AssignUpgradeDistribution # not-yet: temporary Lua workaroun
 C_CharacterServices.CapitalizeCharName # not-yet
 C_CharacterServices.GetCharacterServiceDisplayData # not-yet: temporary Lua workaround
 C_CharacterServices.GetCharacterServiceDisplayDataByVASType # not-yet
-C_CharacterServices.GetCharacterServiceDisplayInfo # not-yet: temporary Lua workaround
 C_CharacterServices.GetVASDistributions # not-yet: temporary Lua workaround
 C_CharacterServices.HasRequiredBoostForClassTrial # not-yet: temporary Lua workaround
 C_CharacterServices.HasRequiredBoostForUnrevoke # not-yet
@@ -820,7 +819,6 @@ C_Minimap.SetDrawGroundTextures # not-yet
 C_Minimap.SetIgnoreRotateMinimap # not-yet
 C_Minimap.SetMinimapInsetInfo # not-yet
 C_ModifiedInstance.GetModifiedInstanceInfoFromMapID # not-yet
-C_MountJournal.ApplyMountEquipment # not-yet
 C_MountJournal.GetAllCreatureDisplayIDsForMountID # not-yet
 C_MountJournal.GetCollectedDragonridingMounts # not-yet
 C_MountJournal.GetDisplayedMountAllCreatureDisplayInfo # not-yet

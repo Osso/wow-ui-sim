@@ -4,6 +4,9 @@
 ## [2026-11-30] investigation | Retail visible UI audit 6
 
 [Retail visible UI audit 6](investigations/retail-visible-ui-audit6.md) records missing model producers in the original panel consumers, the fullscreen parent fix, and the unresolved opaque Covenant center (R88h128, R88h130).
+## [2026-11-30] investigation | Retail callback data
+
+[Retail callback data on build 70783](investigations/retail-callback-inputs.md) traces the verified missing Covenant reservoir sound and Inspect Guild realm inputs to their producers.
 
 ## [2026-11-30] investigation | Forever starter class spellbooks
 
