@@ -56,6 +56,7 @@ struct TooltipLineValues {
 }
 
 struct AutoTextHeightState {
+    fits_html: bool,
     is_fontstring: bool,
     has_text: bool,
     height_is_text_auto: bool,
@@ -332,6 +333,11 @@ fn update_auto_text_height(state: &mut LuaState, id: u64) {
     let Some(current) = read_auto_text_height_state(state, id) else {
         return;
     };
+    if current.fits_html {
+        let height = simple_html::measure_document_height(state, id);
+        apply_auto_text_height(state, id, height);
+        return;
+    }
     if !should_update_auto_text_height(&current) {
         return;
     }
@@ -339,6 +345,10 @@ fn update_auto_text_height(state: &mut LuaState, id: u64) {
         return;
     };
     let height = measure_text_height(state, id, wrap_width) as f32;
+    apply_auto_text_height(state, id, height);
+}
+
+fn apply_auto_text_height(state: &mut LuaState, id: u64, height: f32) {
     let Ok(mut sim) = borrow_state_mut(state) else {
         return;
     };
@@ -359,6 +369,7 @@ fn update_auto_text_height(state: &mut LuaState, id: u64) {
 fn read_auto_text_height_state(state: &LuaState, id: u64) -> Option<AutoTextHeightState> {
     let sim = borrow_state(state).ok()?;
     sim.widgets.get(id).map(|frame| AutoTextHeightState {
+        fits_html: frame.fits_simple_html_contents(),
         is_fontstring: frame.widget_type == WidgetType::FontString,
         has_text: frame.text.as_ref().is_some_and(|text| !text.is_empty()),
         height_is_text_auto: frame.height_is_text_auto,
@@ -373,7 +384,7 @@ fn should_update_auto_text_height(current: &AutoTextHeightState) -> bool {
 }
 
 pub(crate) fn refresh_auto_text_height_after_width_change(state: &mut LuaState, id: u64) {
-    refresh_own_auto_text_height(state, id);
+    update_auto_text_height(state, id);
     for dependent in constrained_text_dependents(state, id) {
         update_auto_text_height(state, dependent);
     }
@@ -395,11 +406,10 @@ fn constrained_text_dependents(state: &LuaState, id: u64) -> Vec<u64> {
         if next == id || !visited.insert(next) {
             continue;
         }
-        if sim
-            .widgets
-            .get(next)
-            .is_some_and(|frame| frame.height_is_text_auto && frame.has_pinned_horizontal_span())
-        {
+        if sim.widgets.get(next).is_some_and(|frame| {
+            let auto_height = frame.height_is_text_auto || frame.fits_simple_html_contents();
+            auto_height && frame.has_pinned_horizontal_span()
+        }) {
             text.push(next);
         }
         if let Some(dependents) = sim.widgets.get_anchor_dependents(next) {
@@ -407,23 +417,6 @@ fn constrained_text_dependents(state: &LuaState, id: u64) -> Vec<u64> {
         }
     }
     text
-}
-
-fn refresh_own_auto_text_height(state: &mut LuaState, id: u64) {
-    let should_refresh = {
-        let Ok(sim) = borrow_state(state) else {
-            return;
-        };
-        sim.widgets.get(id).is_some_and(|frame| {
-            frame.widget_type == WidgetType::FontString
-                && (frame.height_is_text_auto
-                    || (frame.height.abs() <= f32::EPSILON
-                        && frame.text.as_ref().is_some_and(|text| !text.is_empty())))
-        })
-    };
-    if should_refresh {
-        update_auto_text_height(state, id);
-    }
 }
 
 pub(crate) fn update_auto_text_width(state: &mut LuaState, id: u64) {

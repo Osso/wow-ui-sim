@@ -306,7 +306,7 @@ fn compute_rect_from_edges(
         edges.left_x,
         edges.right_x,
         edges.center_x,
-        registry.round_layout_dimension(frame, frame.width),
+        positive_size(registry.round_layout_dimension(frame, frame.width)),
         scale,
         parent_rect.x,
         parent_rect.width,
@@ -315,13 +315,25 @@ fn compute_rect_from_edges(
         edges.top_y,
         edges.bottom_y,
         edges.center_y,
-        registry.round_layout_dimension(frame, frame.height),
+        vertical_layout_size(registry, frame),
         scale,
         parent_rect.y,
         parent_rect.height,
     );
 
     rect_from_axis_layouts(horizontal, vertical)
+}
+
+fn positive_size(size: f32) -> Option<f32> {
+    (size > 0.0).then_some(size)
+}
+
+fn vertical_layout_size(registry: &WidgetRegistry, frame: &crate::widget::Frame) -> Option<f32> {
+    let height = registry.round_layout_dimension(frame, frame.height);
+    if frame.fits_simple_html_contents() {
+        return Some(height);
+    }
+    positive_size(height)
 }
 
 fn rect_from_axis_layouts(horizontal: AxisLayout, vertical: AxisLayout) -> LayoutRect {
@@ -342,14 +354,18 @@ fn resolve_axis_layout(
     start: Option<f32>,
     end: Option<f32>,
     center: Option<f32>,
-    explicit_size: f32,
+    explicit_size: Option<f32>,
     scale: f32,
     parent_start: f32,
     parent_size: f32,
 ) -> AxisLayout {
-    let (start, end) = complete_axis_bounds(start, end, center, explicit_size);
+    let (start, end) = if explicit_size.is_none() {
+        complete_axis_bounds(start, end, center)
+    } else {
+        (start, end)
+    };
     let (start, end) = normalize_bounds(start, end);
-    let size = resolve_axis_size(start, end, explicit_size, scale);
+    let size = resolve_axis_size(start, end, explicit_size.unwrap_or_default(), scale);
     let position = resolve_axis_position(start, end, center, size, parent_start, parent_size);
     AxisLayout { position, size }
 }
@@ -360,15 +376,10 @@ fn complete_axis_bounds(
     start: Option<f32>,
     end: Option<f32>,
     center: Option<f32>,
-    explicit_size: f32,
 ) -> (Option<f32>, Option<f32>) {
     match (start, end, center) {
-        (Some(left), None, Some(mid)) if explicit_size <= 0.0 && mid >= left => {
-            (Some(left), Some(2.0 * mid - left))
-        }
-        (None, Some(right), Some(mid)) if explicit_size <= 0.0 && mid <= right => {
-            (Some(2.0 * mid - right), Some(right))
-        }
+        (Some(left), None, Some(mid)) if mid >= left => (Some(left), Some(2.0 * mid - left)),
+        (None, Some(right), Some(mid)) if mid <= right => (Some(2.0 * mid - right), Some(right)),
         _ => (start, end),
     }
 }
