@@ -12,6 +12,8 @@ mod activity_readings;
 mod advancement_readings;
 #[cfg(feature = "client-retail")]
 mod anima_display;
+#[cfg(feature = "client-retail")]
+mod bulletin;
 mod catalog_readings;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 mod chat_decoration;
@@ -45,6 +47,8 @@ mod weekly_reward_status;
 #[derive(Debug, Default)]
 pub(crate) struct Observations {
     activity_catalog: activity_catalog::ActivityCatalog,
+    #[cfg(feature = "client-retail")]
+    bulletin: Option<bulletin::Bulletin>,
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     chat_timerunning_players: std::collections::HashSet<String>,
     #[cfg(feature = "client-retail")]
@@ -130,10 +134,14 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = builder.set_function("SetCommentatorReadings", commentator_readings::supply)?;
     let builder = register_more_observations(builder)?;
     let builder = covenant_renown::register_admin(builder)?;
+    #[cfg(feature = "client-retail")]
+    let builder = advancement_readings::register_inspect_admin(builder)?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     let builder = chat_decoration::register_admin(builder)?;
     #[cfg(feature = "client-retail")]
     let builder = anima_display::register_admin(builder)?;
+    #[cfg(feature = "client-retail")]
+    let builder = builder.set_function("SetNeighborhoodBulletinReply", bulletin::supply)?;
     let builder = modeled_reads::register_admin(builder)?;
     let builder = model_projections::register_admin(builder)?;
     register_catalog_admin(builder)

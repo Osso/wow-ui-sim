@@ -686,7 +686,6 @@ C_HousingNeighborhood.CanReturnAfterVisitingHouse # not-yet: temporary Lua worka
 C_HousingNeighborhood.GetCornerstoneHouseInfo # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetCornerstoneNeighborhoodInfo # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetCornerstonePurchaseMode # not-yet: temporary Lua workaround
-C_HousingNeighborhood.GetCurrentNeighborhoodTextureSuffix # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetDiscountedMovePrice # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetMoveCooldownTime # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetNeighborhoodMapData # not-yet: temporary Lua workaround
@@ -796,17 +795,12 @@ C_LegendaryCrafting.GetRuneforgeItemPreviewInfo # not-yet
 C_LegendaryCrafting.GetRuneforgeLegendaryComponentInfo # not-yet
 C_LegendaryCrafting.GetRuneforgeLegendaryCost # not-yet
 C_LegendaryCrafting.GetRuneforgeLegendaryCraftSpellID # not-yet
-C_LegendaryCrafting.GetRuneforgeLegendaryCurrencies # not-yet
 C_LegendaryCrafting.GetRuneforgeLegendaryUpgradeCost # not-yet
 C_LegendaryCrafting.GetRuneforgeModifierInfo # not-yet
-C_LegendaryCrafting.GetRuneforgeModifiers # not-yet
 C_LegendaryCrafting.GetRuneforgePowerInfo # not-yet
 C_LegendaryCrafting.GetRuneforgePowerSlots # not-yet
 C_LegendaryCrafting.GetRuneforgePowers # not-yet
-C_LegendaryCrafting.IsRuneforgeLegendary # not-yet
-C_LegendaryCrafting.IsRuneforgeLegendaryMaxLevel # not-yet
 C_LegendaryCrafting.IsUpgradeItemValidForRuneforgeLegendary # not-yet
-C_LegendaryCrafting.IsValidRuneforgeBaseItem # not-yet
 C_LegendaryCrafting.MakeRuneforgeCraftDescription # not-yet
 C_LegendaryCrafting.UpgradeRuneforgeLegendary # not-yet
 C_LevelSquish.ConvertFollowerLevel # not-yet
@@ -1061,17 +1055,13 @@ C_SharedCharacterServices.SetCharacterUpgradePopupSeen # not-yet
 C_SharedCharacterServices.SetExpansionTrialPopupSeen # not-yet
 C_SocialRestrictions.CanSendChat # not-yet
 C_Soulbinds.ActivateSoulbind # not-yet
-C_Soulbinds.CanActivateSoulbind # not-yet
-C_Soulbinds.CanModifySoulbind # not-yet
 C_Soulbinds.CanResetConduitsInSoulbind # not-yet
 C_Soulbinds.CanSwitchActiveSoulbindTreeBranch # not-yet
-C_Soulbinds.CloseUI # not-yet
 C_Soulbinds.CommitPendingConduitsInSoulbind # not-yet
 C_Soulbinds.FindNodeIDActuallyInstalled # not-yet
 C_Soulbinds.FindNodeIDAppearingInstalled # not-yet
 C_Soulbinds.FindNodeIDPendingInstall # not-yet
 C_Soulbinds.FindNodeIDPendingUninstall # not-yet
-C_Soulbinds.GetConduitCollectionCount # not-yet
 C_Soulbinds.GetConduitCollectionDataAtCursor # not-yet
 C_Soulbinds.GetConduitCollectionDataByVirtualID # not-yet
 C_Soulbinds.GetConduitDisplayed # not-yet
@@ -1082,10 +1072,6 @@ C_Soulbinds.GetConduitRank # not-yet
 C_Soulbinds.GetConduitSpellID # not-yet
 C_Soulbinds.GetInstalledConduitID # not-yet
 C_Soulbinds.GetNode # not-yet
-C_Soulbinds.GetSpecsAssignedToSoulbind # not-yet
-C_Soulbinds.GetTree # not-yet
-C_Soulbinds.HasAnyPendingConduits # not-yet
-C_Soulbinds.HasPendingConduitsInSoulbind # not-yet
 C_Soulbinds.IsConduitInstalledInSoulbind # not-yet
 C_Soulbinds.IsNodePendingModify # not-yet
 C_Soulbinds.IsUnselectedConduitPendingInSoulbind # not-yet
@@ -1193,8 +1179,6 @@ C_ToyBox.SetFilterString # not-yet
 C_TradeSkillUI.CanObliterateCursorItem # not-yet
 C_TradeSkillUI.CancelProfessionRespec # not-yet
 C_TradeSkillUI.CheckRespecNPC # not-yet
-C_TradeSkillUI.ClearPendingObliterateItem # not-yet
-C_TradeSkillUI.CloseObliterumForge # not-yet
 C_TradeSkillUI.ConfirmProfessionRespec # not-yet
 C_TradeSkillUI.CraftEnchant # not-yet
 C_TradeSkillUI.CraftSalvage # not-yet
@@ -1209,8 +1193,6 @@ C_TradeSkillUI.GetGatheringOperationInfo # not-yet
 C_TradeSkillUI.GetHideUnownedFlags # not-yet
 C_TradeSkillUI.GetObliterateSpellID # not-yet
 C_TradeSkillUI.GetOriginalCraftRecipeID # not-yet
-C_TradeSkillUI.GetPendingObliterateItemID # not-yet
-C_TradeSkillUI.GetPendingObliterateItemLink # not-yet
 C_TradeSkillUI.GetProfessionForCursorItem # not-yet
 C_TradeSkillUI.GetProfessionNameForSkillLineAbility # not-yet
 C_TradeSkillUI.GetReagentDifficultyText # not-yet
@@ -1243,7 +1225,6 @@ C_Traits.GenerateInspectImportString # not-yet
 C_Traits.GetConfigsByType # not-yet
 C_Traits.GetIncreasedTraitData # not-yet
 C_Traits.GetTraitSystemWidgetSetID # not-yet
-C_Traits.HasValidInspectData # not-yet
 C_Traits.IsReadyForCommit # not-yet
 C_Traits.PurchaseAllRanks # not-yet
 C_Traits.RefundAllRanks # not-yet

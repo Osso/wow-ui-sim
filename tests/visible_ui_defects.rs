@@ -566,3 +566,269 @@ fn dungeon_finder_selects_level_appropriate_random_dungeon_names() {
         }
     });
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn contribution_active_record_requires_supplied_appearance() {
+    let env = retail_visible_ui_env(true);
+    env.exec(CONTRIBUTION_APPEARANCE_ROWS).unwrap();
+    assert!(
+        env.exec("A_Admin.SetContributionCollectors(contributionProbe)")
+            .is_err()
+    );
+    env.exec(r#"
+        A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.ContributionCollector)
+        assert(ContributionCollectionFrame:IsVisible())
+        for id, name in pairs({[501]='First',[502]='Second'}) do
+            local entry=ContributionCollectionFrame:FindContribution(id)
+            assert(entry:IsVisible() and entry.State.Text:GetText()==name)
+        end
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const CONTRIBUTION_APPEARANCE_ROWS: &str = r#"
+        local function row(id, name, color)
+            return {contributionID=id, name=name, state=1, amount=0.5, startTime=100,
+                description=name, result=Enum.ContributionResult.Success, orderIndex=id,
+                rewardQuestID=0, active=true, appearance={stateName=name,
+                    stateColor=color, tooltipLine='', tooltipUseTimeRemaining=false,
+                    statusBarAtlas='', borderAtlas='', bannerAtlas=''}}
+        end
+        contributionProbe={{mapID=2248, areaPoiID=901, collectorCreatureID=301,
+            name='Collector', atlasName='', x=0.2, y=0.3, contributions={
+                row(501,'First',{r=1,g=0,b=0}), row(502,'Second',{r=0,g=1,b=0})}}}
+        A_Admin.SetContributionCollectors(contributionProbe)
+        contributionProbe[1].contributions[2].appearance=nil
+    "#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn guild_control_discord_labels_fit_original_link_controls() {
+    let env = retail_visible_ui_env(true);
+    env.exec(r#"
+        A_Admin.SetGuildInfo('Audit Guild','Champion',42)
+        A_Admin.SetGuildRanks({{name='Leader',flags=65535},{name='Officer',flags=7},{name='Member',flags=1}})
+        A_Admin.SetDiscordServers({{name='North',channels={{name='general'}}},
+            {name='South',channels={{name='raids'}}}})
+        SetCVar('discordClientEnabled','1')
+        GuildControlUI_Show()
+        assert(DiscordUnlinkFrame:IsVisible())
+        local b=DiscordUnlinkFrame.button
+        assert(b:GetText()=='Setup OAuth' and b.Text:GetStringWidth() <= b:GetWidth())
+        assert(DiscordUnlinkFrame.unlinkedTitle:GetText():find('authenticate',1,true))
+        b:Click()
+        for i, names in ipairs({{'North','general'},{'South','raids'}}) do
+            C_Discord.GuildLink(i,1)
+            A_Admin.FireEvent('DISCORD_LINK_UPDATE')
+            assert(DiscordLinkFrame:IsVisible())
+            assert(DiscordLinkFrame.linkedTitle:GetText()=='Discord Linked')
+            assert(DiscordLinkFrame.linkedServer:GetText()=='Server: '..names[1])
+            assert(DiscordLinkFrame.linkedChannel:GetText()=='Channel: '..names[2])
+            local button=DiscordLinkFrame.SeparateStream.Button
+            button:Click()
+            assert(C_Discord.IsGuildSettingSet(Enum.DiscordGuildSettings.SeparateStream)==button:GetChecked())
+        end
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const SUPPLIED_CAMPAIGNS: &str = r#"
+    A_Admin.SetPlayerLevel(20)
+    A_Admin.SetPlayerEffectiveLevel(20)
+    A_Admin.SetPlayerChromieEligibility(true)
+    A_Admin.SetChromieTimeCampaigns({
+        {id=111,name='First Campaign',description='First Description',mapAtlas='ChromieTime-Portrait-Chrome',previewAtlas='ChromieTime-Button-Frame',completed=false,alreadyOn=false,recommended=false,sortPriority=10},
+        {id=222,name='Second Campaign',description='Second Description',mapAtlas='ChromieTime-Portrait-Chrome',previewAtlas='ChromieTime-Button-Frame',completed=false,alreadyOn=false,recommended=true,sortPriority=20},
+    })
+    A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.ChromieTime)
+    assert(ChromieTimeFrame:IsVisible())
+    local buttons = {}
+    for b in ChromieTimeFrame.ExpansionOptionsPool:EnumerateActive() do buttons[b.buttonInfo.id]=b end
+    assert(buttons[111]:IsVisible() and buttons[222]:IsVisible())
+    assert(buttons[222]:GetLeft()<buttons[111]:GetLeft())
+    assert(not ChromieTimeFrame.SelectButton:IsEnabled())
+    for _, c in ipairs({{111,'First Campaign','First Description'},{222,'Second Campaign','Second Description'}}) do
+        buttons[c[1]]:Click()
+        assert(ChromieTimeFrame.SelectButton:IsEnabled())
+        local info=ChromieTimeFrame.CurrentlySelectedExpansionInfoFrame
+        assert(info.Name:GetText()==c[2] and info.Description:GetText()==c[3])
+        ChromieTimeFrame.SelectButton:Click()
+        assert(C_ChromieTime.GetChromieTimeExpansionOption(c[1]).alreadyOn)
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn chromie_time_buttons_sort_and_select_supplied_campaigns() {
+    let env = retail_visible_ui_env(true);
+    env.exec(SUPPLIED_CAMPAIGNS).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn chromie_time_heading_uses_center_and_edge_constraints() {
+    let env = retail_visible_ui_env(true);
+    env.exec(r#"
+        A_Admin.SetPlayerLevel(20)
+        A_Admin.SetPlayerEffectiveLevel(20)
+        A_Admin.SetPlayerChromieEligibility(true)
+        A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.ChromieTime)
+        local frame=ChromieTimeFrame
+        for _, width in ipairs({1200,1400}) do
+            frame:SetWidth(width)
+            local title=frame.Title
+            local left,right=title:GetLeft(),title:GetRight()
+            local detail=table.concat({width,frame:GetLeft(),frame:GetRight(),left,right,title:GetWidth(),title.Text:GetLeft(),title.Text:GetRight()},',')
+            assert(math.abs(left-frame:GetLeft()-30)<1,detail)
+            assert(math.abs(frame:GetRight()-right-30)<1,detail)
+            assert(math.abs(title:GetWidth()-(width-60))<1,detail)
+            assert(math.abs((title.Text:GetLeft()+title.Text:GetRight())/2-(left+right)/2)<1,detail)
+            assert(title.Text:GetLeft()>=frame:GetLeft() and title.Text:GetRight()<=frame:GetRight(),detail)
+        end
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn obliterum_action_tracks_supplied_pending_item() {
+    let env = retail_visible_ui_env(true);
+    env.exec(r#"
+        A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.ObliterumForge)
+        local f=ObliterumForgeFrame
+        assert(f:IsVisible() and not f.ObliterateButton:IsEnabled())
+        for _, id in ipairs({6948, 117}) do
+            local _,link=C_Item.GetItemInfo(id)
+            assert(link)
+            A_Admin.SetPendingObliterateItem(id,link)
+            assert(f.ObliterateButton:IsEnabled())
+            assert(C_TradeSkillUI.GetPendingObliterateItemID()==id)
+            C_TradeSkillUI.ClearPendingObliterateItem()
+            assert(not f.ObliterateButton:IsEnabled())
+        end
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const BULLETIN_REPLY: &str = r#"
+    A_Admin.SetNeighborhoodBulletinReply([[{"info":{"neighborhoodType":0,"neighborhoodOwnerType":0,
+        "neighborhoodName":"Oak Grove","neighborhoodGUID":"Neighborhood-1","ownerGUID":"Player-1-00000001"},
+        "textureSuffix":"dawnmeadow","members":[
+        {"playerGUID":"Player-1-00000002","residentName":"Ada","residentType":0,"isOnline":true,"plotID":2},
+        {"playerGUID":"Player-1-00000003","residentName":"Bran","residentType":0,"isOnline":false,"plotID":11}]}]])
+    A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.HousingBulletinBoard)
+    local board=HousingBulletinBoardFrame
+    local tab=board.ResidentsTab
+    assert(board:IsVisible() and not tab.LoadingSpinner:IsShown())
+    assert(tab.NeighborhoodNameText:GetText()=='Oak Grove')
+    local rows={}
+    tab.ScrollBox:ForEachFrame(function(row) rows[row.NameFrame.Name:GetText()]=row end)
+    assert(rows.Ada and rows.Bran)
+    assert(rows.Ada.Status:GetText()==NEIGHBORHOOD_ROSTER_COLUMN_STATUS_ONLINE)
+    assert(rows.Bran.Status:GetText()==NEIGHBORHOOD_ROSTER_COLUMN_STATUS_OFFLINE)
+    assert(rows.Ada.Plot:GetText()==NEIGHBORHOOD_ROSTER_COLUMN_PLOT_FORMAT:format(2))
+    assert(rows.Bran.Plot:GetText()==NEIGHBORHOOD_ROSTER_COLUMN_PLOT_FORMAT:format(11))
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn bulletin_board_request_displays_supplied_roster() {
+    let env = retail_visible_ui_env(true);
+    env.exec(BULLETIN_REPLY).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn runeforge_modes_initialize_currency_and_missing_items() {
+    let env = retail_visible_ui_env(true);
+    env.exec(r#"
+        for _,c in ipairs({{false,'{"currencies":[2032]}',1,RUNEFORGE_LEGENDARY_ERROR_NO_BASE_ITEM_AVAILABLE},
+            {true,'{"currencies":[2032,2245]}',2,RUNEFORGE_LEGENDARY_ERROR_NO_LEGENDARY_AVAILABLE}}) do
+            A_Admin.SetRuneforgeAvailability(c[2])
+            A_Admin.FireEvent('RUNEFORGE_LEGENDARY_CRAFTING_OPENED',c[1])
+            local f=RuneforgeFrame
+            local b=f.CreateFrame.CraftItemButton
+            assert(f:IsVisible() and not b:IsEnabled())
+            assert(b.errorString==c[4])
+            local count=0
+            for row in f.CurrencyDisplay.currencyFramePool:EnumerateActive() do
+                assert(row:IsVisible())
+                count=count+1
+            end
+            assert(count==c[3])
+            HideUIPanel(f)
+        end
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn inspect_talents_button_follows_supplied_valid_reply() {
+    let env = retail_visible_ui_env(true);
+    env.exec(
+        r#"
+        InspectUnit('party1')
+        A_Admin.FireEvent('INSPECT_READY',UnitGUID('party1'))
+        local b=InspectPaperDollItemsFrame.InspectTalents
+        assert(b:IsVisible() and not b:IsEnabled())
+        A_Admin.SetValidInspectTalentData('party1',65)
+        A_Admin.FireEvent('INSPECT_READY',UnitGUID('party1'))
+        assert(b:IsEnabled())
+        b:Click()
+        assert(PlayerSpellsFrame and PlayerSpellsFrame:IsVisible())
+        assert(PlayerSpellsFrame:GetInspectUnit()=='party1')
+        HideUIPanel(PlayerSpellsFrame)
+        InspectUnit('party1')
+        A_Admin.FireEvent('INSPECT_READY',UnitGUID('party1'))
+        assert(b:IsVisible() and not b:IsEnabled())
+    "#,
+    )
+    .unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const SOULBIND_VIEW: &str = r#"
+    A_Admin.SetCovenantRenown(1,1,{{level=1,locked=false,isMilestone=false,isCapstone=false}},false,false)
+    A_Admin.SetSoulbindView([[{"activeId":1,"trees":{"1":{"editable":false,"nodes":[
+        {"ID":501,"row":0,"column":0,"spellID":35395,"icon":135891,"state":0,"conduitID":0,"conduitRank":0,"parentNodeIDs":[]},
+        {"ID":502,"row":0,"column":2,"spellID":20271,"icon":135959,"state":0,"conduitID":0,"conduitRank":0,"parentNodeIDs":[]}
+    ]}}}]])
+    A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.Soulbind)
+    assert(SoulbindViewer:IsVisible())
+    local a=SoulbindViewer.Tree.nodeFrames[501]
+    local b=SoulbindViewer.Tree.nodeFrames[502]
+    assert(a:IsVisible() and b:IsVisible() and a:GetLeft()<b:GetLeft())
+    assert(a.Icon:GetTexture()~=b.Icon:GetTexture())
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn soulbind_viewer_constructs_supplied_tree_nodes() {
+    let env = retail_visible_ui_env(true);
+    env.exec(SOULBIND_VIEW).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const RUNEFORGE_CLASSIFICATION_ROUTES: &str = r#"
+    A_Admin.SetRuneforgeAvailability([[{"currencies":[2032],"baseItems":[2840],"modifierItems":[2840,2835]}]])
+    A_Admin.FireEvent('RUNEFORGE_LEGENDARY_CRAFTING_OPENED',false)
+    local f=RuneforgeFrame
+    local b=f.CreateFrame.CraftItemButton
+    assert(f:IsVisible() and not b:IsEnabled())
+    assert(b.errorString==RUNEFORGE_LEGENDARY_ERROR_NO_POWER)
+    local modifiers=f.CraftingFrame.ModifierFrame
+    assert(not modifiers.FirstSlot.ErrorTexture:IsShown())
+    assert(not modifiers.SecondSlot.ErrorTexture:IsShown())
+    HideUIPanel(f)
+    A_Admin.SetRuneforgeAvailability([[{"currencies":[2032],"legendaryItems":[2840],"maxLevelItems":[2840]}]])
+    A_Admin.FireEvent('RUNEFORGE_LEGENDARY_CRAFTING_OPENED',true)
+    assert(f:IsVisible() and not b:IsEnabled())
+    assert(b.errorString==RUNEFORGE_LEGENDARY_ERROR_ALL_MAX_LEVEL)
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn runeforge_item_and_modifier_filters_follow_supplied_inventory_classification() {
+    let env = retail_visible_ui_env(true);
+    env.exec(RUNEFORGE_CLASSIFICATION_ROUTES).unwrap();
+}

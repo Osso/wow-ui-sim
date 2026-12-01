@@ -256,6 +256,12 @@ fn read_contribution(state: &mut LuaState, value: Val) -> LuaResult<(u32, Contri
     let appearance_value = field(state, table, "appearance");
     let appearance = read_appearance(state, appearance_value)?;
     let details = read_contribution_details(state, table)?;
+    // The active panel unconditionally reads the appearance fields.
+    if details.active && appearance.is_none() {
+        return Err(invalid_field(
+            "appearance (required for active contributions)",
+        ));
+    }
     let contribution = Contribution {
         name: read_string(state, table, "name")?,
         state: read_integer(state, table, "state")? as i32,

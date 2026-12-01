@@ -8,6 +8,10 @@ Supplies Retail ItemLocation bounds. `inventoryCount` is a signed integer or nil
 
 Supplies a Retail item-interaction scenario. `interactionType` and `selectionID` are signed integers; `recordID` and every `acceptedItemIDs` entry are unsigned integers. The setter replaces the current interaction record, explicit pending-item acceptance observations, and bookkeeping IDs. It does not model native acceptance predicates.
 
+### A_Admin.SetChromieTimeCampaigns(campaigns)
+
+Replaces the supplied Chromie Time campaign list. Each record requires `id`, `name`, `description`, `mapAtlas`, `previewAtlas`, `completed`, `alreadyOn`, `recommended`, and `sortPriority` (R88h129, `ChromieTimeUIDocumentation.lua:54–66`). The local selection updates `alreadyOn` for a selectable record when the host marks the player eligible. This behavior is INFERRED. No native campaign catalog, quest, or world transition is implied.
+
 ### A_Admin.SetPossessionObject(object)
 
 Sets or clears the Retail possession object. The object requires unsigned `identityFirst` and `identitySecond` plus a `candidates` array. Each candidate supplies `spellID`, `tested`, `effects`, `identityTypePresent`, `comparedIdentityFirst`, `comparedIdentitySecond`, and optional `classificationField`. These are host observations, not native object or effect catalogs.
@@ -64,3 +68,19 @@ Supplies four booleans for the player, in the order returned by
 permits an unavailable role when `soft` is true, without marking it recommended.
 Retail's role poll enforces availability. The unsupplied scenario preserves the
 prior all-available model; the strict/soft native default is unknown (R-ag10-19).
+
+### A_Admin.SetPendingObliterateItem(itemID, itemLink)
+
+Supplies the observed Retail Obliterum Forge pending item and notifies its original UI. Pass nil to clear. The ID and link are supplied, not derived from an inferred eligibility rule. Cursor transfer and destruction are not modeled (R88h129, native behavior UNKNOWN).
+
+### A_Admin.SetRuneforgeAvailability(json)
+
+Supplies Retail Runeforge currency IDs, modifier item IDs, and item classification. The JSON has optional arrays `currencies`, `modifierItems`, `baseItems`, `legendaryItems`, and `maxLevelItems`. No unsupplied item is classified as eligible. Native eligibility/cost and crafting are UNKNOWN (R88h129).
+
+### A_Admin.SetValidInspectTalentData(unit, specID)
+
+Supplies a host-observed valid Retail inspect specialization reply for the unit identity. Pass nil to clear it. `HasValidInspectData` reflects the cached reply; a new inspect request clears the cache. This is INFERRED, not native validity policy or a complete remote talent-tree model (R88h129).
+
+### A_Admin.SetSoulbindView(json)
+
+Supplies the Retail read-only Soulbind viewer snapshot (R88h129): `activeId`, `trees` keyed by soulbind ID with `editable` and authored `nodes`, `specAssignments` keyed by soulbind ID with spec ID arrays, `canModify`, `activatableIds`, `pendingSoulbindIds`, and `conduitCollectionCount`. Node records use `ID`, `row`, `column`, `spellID`, `icon`, `state`, `conduitID`, `conduitRank`, and `parentNodeIDs`. This is INFERRED view state; no activation, conduit collection contents, editing or model-scene content is implied.

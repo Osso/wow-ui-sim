@@ -1314,6 +1314,10 @@ pub struct SimState {
     pub mount_item_relations: HashMap<i32, i32>,
     pub equipment_manager: EquipmentManagerState,
     pub maps: HashMap<i32, MapData>,
+    pub soulbind_view: crate::c_api::c_soulbind_tree::SoulbindView,
+    pub runeforge_availability: crate::c_api::c_legendary_crafting::RuneforgeAvailability,
+    pub pending_obliterate_item: Option<(u32, String)>,
+    pub chromie_campaigns: Vec<crate::c_api::c_chromie_time::ChromieCampaign>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub contribution_collectors: crate::c_api::c_contribution_collector::ContributionCollectorState,
     pub vignettes: crate::c_api::vignette_info::VignetteState,

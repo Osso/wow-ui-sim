@@ -84,3 +84,7 @@ The example is a synthetic scenario, not native catalog evidence. `itemID` is op
 - `A_Admin.SetHousingPrecision(json)` replaces the active nullable submode `active` and the `restrictions` map from submode enum number to restriction enum number. An absent restriction has the documented `None` value. Use `{}` to clear the snapshot.
 
 These are INFERRED scenario observations, not a native placement solver. See [layout selection and precision contract](../specs/housing-layout-selection.md).
+
+### A_Admin.SetNeighborhoodBulletinReply(json)
+
+Supplies or clears (JSON `null`) the Retail bulletin-board response. The record has `info` (the documented `NeighborhoodInfo`), `textureSuffix`, and `members` (array of `NeighborhoodRosterMemberInfo`). The original request methods deliver `NEIGHBORHOOD_INFO_UPDATED` and `UPDATE_BULLETIN_BOARD_ROSTER` only when data is supplied. Delivery is synchronous in the simulator (INFERRED); native timing and no-data behavior are UNKNOWN (R88h129).

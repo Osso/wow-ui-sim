@@ -1,3 +1,7 @@
+## [2026-11-30] investigation | Chromie Time title geometry and supplied service panels
+
+[Center and edge constraints](systems/layout-system.md#center-and-edge-constraints-on-an-unset-axis) records the verified zero-width Chromie Time title and INFERRED solver rule (R88h129). [Interaction input contracts](../admin-api/interactions.md) and [housing bulletin inputs](../admin-api/housing.md) distinguish supplied service state from unknown native policy. Macro title draw ordering remains UNKNOWN (R88h130); no NineSlice policy change.
+
 ## [2026-11-30] investigation | Forever starter class spellbooks
 
 Updated [Forever Camelot catalog isolation](investigations/forever-camelot-catalogs.md#starter-class-spellbook-and-action-fixture) with exact 70707 class ability and icon records, the inferred starting-fixture policy, and R88h121 limitations.

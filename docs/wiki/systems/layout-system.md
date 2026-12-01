@@ -37,6 +37,10 @@ Layout branches on `anchors.len()` (`src/iced_app/layout.rs`):
 
 **2+ anchors** (`resolve_multi_anchor_edges`) — each anchor maps to named edges in an `AnchorEdges` struct (`left_x`, `right_x`, `top_y`, `bottom_y`, `center_x`, `center_y`). `compute_rect_from_edges()` then derives position and dimensions: if both opposite edges are set, size equals their difference and explicit size is ignored. Position priority: left > right > center > parent center (horizontal); top > bottom > center > parent center (vertical). Inverted bounds (left > right) are swapped automatically.
 
+### Center and edge constraints on an unset axis
+
+VERIFIED (Retail audit-6 rank 11): the pinned `Blizzard_ChromieTimeUI.xml:75–108` Title has width zero and TOP plus LEFT anchors. The earlier rectangle solver used the left edge for position and returned width zero despite having its center target. The Middle atlas then crossed the zero-width parent and its centered FontString ran outside the screen. INFERRED (R88h129): if an axis has no explicit size and has a center plus exactly one consistent edge, derive the other edge by reflection about the center. Two opposite edges and positive authored sizes retain precedence. Native 70783 anchor initialization remains UNKNOWN.
+
 ## Intrinsic region sizes and wrapped text
 
 **VERIFIED (simulator RED and GREEN, Retail visible-UI lane):** XML applies FontString text before the authored Size. An authored `(0, 20)` previously erased the measured width of both Achievement summary titles. `SetSize` now refreshes the existing auto-width producer at zero width, just as `SetWidth(0)` does. Opposing-edge spans still take precedence, including a valid zero span. R88h2 separately verifies per-axis native effective dimensions; this change does not establish full native rectangle validity for every plain Frame.

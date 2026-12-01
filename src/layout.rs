@@ -347,10 +347,30 @@ fn resolve_axis_layout(
     parent_start: f32,
     parent_size: f32,
 ) -> AxisLayout {
+    let (start, end) = complete_axis_bounds(start, end, center, explicit_size);
     let (start, end) = normalize_bounds(start, end);
     let size = resolve_axis_size(start, end, explicit_size, scale);
     let position = resolve_axis_position(start, end, center, size, parent_start, parent_size);
     AxisLayout { position, size }
+}
+
+// An unset dimension can be constrained by an edge and the center as well
+// as by two opposite edges (e.g. ChromieTimeFrame.Title: LEFT and TOP).
+fn complete_axis_bounds(
+    start: Option<f32>,
+    end: Option<f32>,
+    center: Option<f32>,
+    explicit_size: f32,
+) -> (Option<f32>, Option<f32>) {
+    match (start, end, center) {
+        (Some(left), None, Some(mid)) if explicit_size <= 0.0 && mid >= left => {
+            (Some(left), Some(2.0 * mid - left))
+        }
+        (None, Some(right), Some(mid)) if explicit_size <= 0.0 && mid <= right => {
+            (Some(2.0 * mid - right), Some(right))
+        }
+        _ => (start, end),
+    }
 }
 
 fn normalize_bounds(start: Option<f32>, end: Option<f32>) -> (Option<f32>, Option<f32>) {

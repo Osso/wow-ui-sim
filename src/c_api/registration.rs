@@ -197,6 +197,8 @@ fn register_interaction_crafting(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_trade_skill_tables(state: &mut LuaState) -> LuaResult<()> {
+    #[cfg(feature = "client-retail")]
+    super::c_obliterum::register(state)?;
     super::c_trade_skill_cooldown::register(state)?;
     super::c_trade_skill_crafting_ui::register(state)?;
     super::c_trade_skill_favorites::register(state)?;

@@ -583,7 +583,7 @@ const DISCORD_STATE_SURFACE: &str = r#"
     C_Discord.Authorize()
     C_Discord.GuildLink(1, 1)
     C_Discord.RefreshAuth()
-    C_Discord.SetGuildSetting("raid", true)
+    C_Discord.SetGuildSetting(1, true)
     C_Discord.UpdateDiscordServers()
     C_Discord.UpdateGuildLobby()
     local linkable = C_Discord.GetServerLinkableChannels(1)
@@ -598,7 +598,7 @@ const DISCORD_STATE_SURFACE: &str = r#"
     if linkable[1] ~= "raid-chat" then return "linkable" end
     if C_Discord.IsUserOAuthed() ~= true then return "oauth" end
     if C_Discord.IsGuildChannelLinked() ~= true then return "linked" end
-    if C_Discord.IsGuildSettingSet("raid") ~= true then return "setting" end
+    if C_Discord.IsGuildSettingSet(1) ~= true then return "setting" end
     C_Discord.GuildUnlink()
     if C_Discord.IsGuildChannelLinked() ~= false then return "unlinked" end
     return "ok"
@@ -972,7 +972,7 @@ fn test_patch_12_1_discord_mutation_and_query_bridges() {
             C_Discord.GuildLink(1, 1)
             C_Discord.GuildUnlink()
             C_Discord.RefreshAuth()
-            C_Discord.SetGuildSetting("setting", true)
+            C_Discord.SetGuildSetting(1, true)
             C_Discord.UpdateDiscordServers()
             C_Discord.UpdateGuildLobby()
             if C_Discord.GetDiscordChannelName(1, 1) ~= "" then return "discord-channel-name" end
@@ -981,7 +981,7 @@ fn test_patch_12_1_discord_mutation_and_query_bridges() {
             if C_Discord.GetGuildLinkStatus() ~= false then return "discord-guild-status" end
             if C_Discord.GetServerName(1) ~= nil then return "discord-server-name" end
             if C_Discord.IsGuildChannelLinked(1) ~= false then return "discord-linked" end
-            if C_Discord.IsGuildSettingSet("setting") ~= true then return "discord-setting" end
+            if C_Discord.IsGuildSettingSet(1) ~= true then return "discord-setting" end
             return "ok"
         "#,
     );

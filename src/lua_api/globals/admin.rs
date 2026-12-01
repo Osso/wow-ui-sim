@@ -311,8 +311,7 @@ fn register_admin_world_collections(mut builder: TableBuilder) -> LuaResult<Tabl
     let builder = crate::c_api::c_encounter_journal_map::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_gossip_info_poi::register_admin(builder)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    let builder = crate::c_api::c_contribution_collector::register_admin(builder)?;
+    let builder = register_admin_legacy_panel_inputs(builder)?;
     let builder = register_admin_garrison_services(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_event_scheduler::register_admin(builder)?;
@@ -324,6 +323,30 @@ fn register_admin_world_collections(mut builder: TableBuilder) -> LuaResult<Tabl
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_map::register_admin(builder)?;
     let builder = crate::c_api::c_auto_complete::register_admin(builder)?;
+    Ok(builder)
+}
+
+fn register_admin_legacy_panel_inputs(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(feature = "client-retail")]
+    let builder = crate::c_api::c_obliterum::register_admin(builder)?;
+    let builder = if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        crate::c_api::c_chromie_time::register_admin(builder)?
+    } else {
+        builder
+    };
+    let builder = if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        let builder = crate::c_api::c_legendary_crafting::register_admin(builder)?;
+        crate::c_api::c_soulbind_tree::register_admin(builder)?
+    } else {
+        builder
+    };
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let builder = crate::c_api::c_contribution_collector::register_admin(builder)?;
     Ok(builder)
 }
 

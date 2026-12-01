@@ -1,2 +1,15 @@
 ID,BaseTag,TagText_lang,Flags
+53562,DISCORD_CHANNEL_LINK_PROMPT,Link,1
+53536,DISCORD_GUILD_LINKED_CHANNEL,Channel: %s,1
+53535,DISCORD_GUILD_LINKED_SERVER,Server: %s,1
+53538,DISCORD_GUILD_NEED_TO_OAUTH,In order to link this guild to Discord you need to authenticate with your character,1
+53533,DISCORD_GUILD_SERVER_CHANNEL_LINKED,Discord Linked,1
+59827,DISCORD_GUILD_SETTING_CHANNEL_LIST_EMPTY,No valid channels to link.  Make sure your user has Manage Channels permission on the Discord server.,1
+54727,DISCORD_GUILD_SETTING_SEPARATE_STREAM,Separate Discord chat from Guild chat,1
+53564,DISCORD_SELECT_CHANNEL,Discord Channel:,1
+53563,DISCORD_SELECT_SERVER,Discord Server:,1
+53534,DISCORD_SERVER_UNLINK_PROMPT,Unlink,1
+53531,DISCORD_SETUP_OAUTH,Setup OAuth,1
+53565,DISCORD_VALID_SERVER_CHANNEL_LIST,Channels for server %s:,1
+53513,GUILDCONTROL_DISCORD_SETTINGS,%s Discord Settings,1
 53671,GUILD_DISCORD_CHAT,Guild Discord Chat,1

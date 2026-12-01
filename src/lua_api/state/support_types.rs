@@ -316,7 +316,7 @@ pub struct DiscordState {
     pub auth_refresh_requested: bool,
     /// Linked `(server name, channel name)` recorded by `C_Discord.GuildLink`.
     pub guild_link: Option<(String, String)>,
-    pub guild_settings: HashMap<String, bool>,
+    pub guild_settings: HashMap<i32, bool>,
     pub server_update_requested: bool,
     pub guild_lobby_update_requested: bool,
     pub user_id: Option<String>,

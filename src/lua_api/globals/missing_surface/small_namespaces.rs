@@ -39,6 +39,7 @@ pub(super) fn register_small_namespaces(state: &mut LuaState) -> LuaResult<()> {
     register_flat_namespace(state, "C_Console", C_CONSOLE_METHODS)?;
     register_flat_namespace(state, "C_Covenants", C_COVENANTS_METHODS)?;
     register_flat_namespace(state, "C_Soulbinds", C_SOULBINDS_METHODS)?;
+    crate::c_api::c_soulbind_tree::register(state)?;
     crate::c_api::level_link::register(state)?;
     register_flat_namespace(state, "C_EventUtils", C_EVENT_UTILS_METHODS)?;
     Ok(())
@@ -391,7 +392,8 @@ fn c_covenants_get_covenant_ids(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_soulbinds_get_active_soulbind_id(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
+    let id = crate::c_api::c_soulbind_tree::active_id(state)?;
+    state.push(Val::Num(f64::from(id)));
     Ok(1)
 }
 
@@ -405,8 +407,8 @@ fn c_soulbinds_get_soulbind_data(state: &mut LuaState) -> LuaResult<u32> {
     let name = create_string(state, name);
     let description = create_string(state, "");
     let texture_kit = create_string(state, texture_kit);
-    let tree = create_table(state);
-    let model_scene_data = create_table(state);
+    let tree = crate::c_api::c_soulbind_tree::project_tree(state, id)?;
+    let model_scene_data = empty_soulbind_model_scene(state);
     table_set(state, soulbind, "ID", Val::Num(id as f64));
     table_set(state, soulbind, "name", name);
     table_set(state, soulbind, "description", description);
@@ -419,6 +421,19 @@ fn c_soulbinds_get_soulbind_data(state: &mut LuaState) -> LuaResult<u32> {
     table_set(state, soulbind, "activationSoundKitID", Val::Num(0.0));
     state.push(soulbind);
     Ok(1)
+}
+
+// 3D presentation is outside the simulator. These IDs describe no actor.
+fn empty_soulbind_model_scene(state: &mut LuaState) -> Val {
+    let model_scene_data = create_table(state);
+    table_set(state, model_scene_data, "modelSceneActorID", Val::Num(0.0));
+    table_set(
+        state,
+        model_scene_data,
+        "creatureDisplayInfoID",
+        Val::Num(0.0),
+    );
+    model_scene_data
 }
 
 fn covenant_info(covenant_id: i32) -> (i32, &'static str, &'static str, &'static [i32]) {

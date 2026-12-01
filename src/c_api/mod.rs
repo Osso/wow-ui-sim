@@ -327,6 +327,8 @@ pub(crate) mod c_nameplate_manager;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod c_navigation;
 pub mod c_neighborhood_initiative;
+#[cfg(feature = "client-retail")]
+pub(crate) mod c_obliterum;
 pub mod c_paper_doll_info;
 pub mod c_party_info;
 pub(crate) mod c_perks_categories;
@@ -367,6 +369,7 @@ pub(crate) mod c_quest_log_watches;
 pub mod c_quest_offer;
 mod c_scrapping_machine;
 pub mod c_shared_character_services;
+pub(crate) mod c_soulbind_tree;
 pub mod c_super_track;
 #[cfg(feature = "client-retail")]
 pub mod c_talking_head;
