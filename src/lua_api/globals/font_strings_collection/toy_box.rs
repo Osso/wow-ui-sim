@@ -40,11 +40,13 @@ fn toy_get_num_toys(state: &mut LuaState) -> LuaResult<u32> {
     count.into_stack(state)
 }
 
+#[cfg(not(feature = "client-retail"))]
 fn toy_get_num_filtered(state: &mut LuaState) -> LuaResult<u32> {
     let count = borrow_state(state)?.world.toys.len() as i32;
     count.into_stack(state)
 }
 
+#[cfg(not(feature = "client-retail"))]
 fn toy_get_from_index(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let item_id = {
@@ -146,11 +148,13 @@ fn toy_get_link(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn register_toy_queries(b: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(not(feature = "client-retail"))]
+    let b = b
+        .set_function("GetNumFilteredToys", toy_get_num_filtered)?
+        .set_function("GetToyFromIndex", toy_get_from_index)?;
     b.set_function("GetNumTotalDisplayedToys", toy_get_total_displayed)?
         .set_function("GetNumLearnedDisplayedToys", toy_get_learned_displayed)?
         .set_function("GetNumToys", toy_get_num_toys)?
-        .set_function("GetNumFilteredToys", toy_get_num_filtered)?
-        .set_function("GetToyFromIndex", toy_get_from_index)?
         .set_function("GetToyInfo", toy_get_info)?
         .set_function("IsToyUsable", toy_is_usable)?
         .set_function("GetToyLink", toy_get_link)
@@ -183,8 +187,11 @@ fn register_toy_favorites(b: TableBuilder) -> LuaResult<TableBuilder> {
     })
 }
 
-fn register_toy_filter_stubs(b: TableBuilder) -> LuaResult<TableBuilder> {
+fn register_toy_filters(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = register_toy_visibility_filter_stubs(b)?;
+    #[cfg(feature = "client-retail")]
+    return crate::c_api::c_toy_box_filters::register(b);
+    #[cfg(not(feature = "client-retail"))]
     register_toy_type_filter_stubs(b)
 }
 
@@ -198,6 +205,7 @@ fn register_toy_visibility_filter_stubs(b: TableBuilder) -> LuaResult<TableBuild
         .set_function("ForceToyRefilter", |_state| Ok(0))
 }
 
+#[cfg(not(feature = "client-retail"))]
 fn register_toy_type_filter_stubs(b: TableBuilder) -> LuaResult<TableBuilder> {
     b.set_function("IsExpansionTypeFilterChecked", |state| {
         let _filter_index = i32::from_stack(state, 1)?;
@@ -212,13 +220,16 @@ fn register_toy_type_filter_stubs(b: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_toy_box_info(lua: &mut rilua::Lua) -> LuaResult<()> {
-    let table = TableBuilder::new(lua.state_mut())
+    let table = TableBuilder::new(lua.state_mut()).set_function("IsToySourceValid", |state| {
+        let source_index = i32::from_stack(state, 1)?;
+        (source_index > 0).into_stack(state)
+    })?;
+    #[cfg(feature = "client-retail")]
+    let table = crate::c_api::c_toy_box_filters::register_info(table)?;
+    #[cfg(not(feature = "client-retail"))]
+    let table = table
         .set_function("IsUsingDefaultFilters", |state| true.into_stack(state))?
-        .set_function("SetDefaultFilters", |_state| Ok(0))?
-        .set_function("IsToySourceValid", |state| {
-            let source_index = i32::from_stack(state, 1)?;
-            (source_index > 0).into_stack(state)
-        })?;
+        .set_function("SetDefaultFilters", |_state| Ok(0))?;
     let table = crate::c_api::c_toy_box_info::register_fanfare(table)?;
     let table = crate::c_api::journal_collected::register_has_any_toy(table)?;
     let table = table.build();
@@ -230,7 +241,7 @@ pub fn register_rilua_toy_box(lua: &mut rilua::Lua) -> LuaResult<()> {
     let b = TableBuilder::new(lua.state_mut());
     let b = register_toy_queries(b)?;
     let b = register_toy_favorites(b)?;
-    let t = register_toy_filter_stubs(b)?.build();
+    let t = register_toy_filters(b)?.build();
     set_global_val(lua.state_mut(), "C_ToyBox", t);
     register_toy_box_info(lua)?;
     LuaApiMut::register_function(lua, "PlayerHasToy", player_has_toy)?;

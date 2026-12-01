@@ -593,6 +593,10 @@ pub struct WorldState {
     pub collected_toys: HashSet<i32>,
     pub toys: Vec<ToyData>,
     pub toy_fanfare: crate::c_api::c_toy_box_info::ToyFanfare,
+    #[cfg(feature = "client-retail")]
+    pub(crate) toy_box_filters: crate::c_api::c_toy_box_filters::ToyBoxFilters,
+    #[cfg(feature = "client-retail")]
+    pub(crate) mentorship: crate::c_api::c_player_mentorship::Mentorship,
     pub warband_scenes: Vec<WarbandSceneData>,
     pub favorite_toys: HashSet<u32>,
     pub heirlooms: Vec<HeirloomData>,

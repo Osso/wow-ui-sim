@@ -32,6 +32,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
     // ProfessionSpecUIDocumentation.lua:142 and :344 in Retail.
     let namespace = super::ensure_namespace(state, "C_ProfSpecs")?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    super::c_prof_specs_presentation::register(state, namespace)?;
     table_set_rust_fn_static(
         state,
         namespace,
@@ -75,13 +77,19 @@ fn new_spec_reminder_name(sim: &SimState) -> Option<&'static str> {
 /// WM55-Q2: only an enabled, eligible candidate reads its currency, and a
 /// low quantity ends that candidate alone.
 fn points_reminder(sim: &SimState) -> bool {
-    let inputs = &sim.profession_spec_inputs;
-    candidates(sim).into_iter().any(|skill| {
-        inputs.enabled_skill_lines.contains(&skill)
-            && has_points_eligibility(sim, skill)
-            && point_currency_quantity(sim, skill)
-                .is_some_and(|quantity| quantity >= POINTS_REMINDER_THRESHOLD)
-    })
+    candidates(sim)
+        .into_iter()
+        .any(|skill| points_reminder_for(sim, skill))
+}
+
+/// Reusing these gates for the explicit skill-line query is INFERRED (R88h136).
+pub(super) fn points_reminder_for(sim: &SimState, skill: u32) -> bool {
+    sim.profession_spec_inputs
+        .enabled_skill_lines
+        .contains(&skill)
+        && has_points_eligibility(sim, skill)
+        && point_currency_quantity(sim, skill)
+            .is_some_and(|quantity| quantity >= POINTS_REMINDER_THRESHOLD)
 }
 
 /// The two stored professions, then the first SkillLine of `Enum.Profession` 10 and 5.

@@ -142,6 +142,8 @@ pub mod action_spell_range;
 pub mod action_usability;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 mod addon_messages;
+#[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
+mod api_gaps_44_tests;
 pub(crate) mod applied_item_transmog;
 #[cfg(feature = "aura-instance-enumeration")]
 pub mod aura_duration;
@@ -354,12 +356,16 @@ pub(crate) mod c_player_info_name_policy;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_player_info_travelers_log;
 pub mod c_player_interaction_manager;
+#[cfg(feature = "client-retail")]
+pub(crate) mod c_player_mentorship;
 #[cfg(feature = "retail-12-0-0")]
 pub mod c_prey;
 #[cfg(feature = "profession-spec-paths")]
 pub(crate) mod c_prof_specs_get_children_for_path;
 #[cfg(feature = "profession-spec-paths")]
 pub(crate) mod c_prof_specs_path_queries;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+mod c_prof_specs_presentation;
 pub(crate) mod c_prof_specs_reminders;
 pub(crate) mod c_prof_specs_skill_lines;
 pub(crate) mod c_prof_specs_tab_state;
@@ -573,6 +579,8 @@ pub mod c_social_contract_glue;
 #[cfg(feature = "maw-power-model")]
 pub mod c_spell_maw_powers;
 pub(crate) mod c_timerunning_ui;
+#[cfg(feature = "client-retail")]
+pub(crate) mod c_toy_box_filters;
 pub mod c_toy_box_info;
 #[cfg(any(
     feature = "retail-12-0-0",

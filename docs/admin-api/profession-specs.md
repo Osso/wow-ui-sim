@@ -38,4 +38,14 @@ Supplies one `ProfTabInfo` record. `info` has `rootNodeID`, `name`, `description
 
 **INFERRED (R88ez, native evidence pending):** `GetTabInfo(tabTreeID)` returns the supplied record or nil when the ID is not supplied.
 
+## A_Admin.SetProfessionSpecPresentation(json)
+
+Replaces the scenario's localized presentation snapshot. `pathDescriptions` and `perkDescriptions` map node IDs to resolved text. `sources` is an array of `{pathId, configId, text}` records. Repeated `(pathId, configId)` pairs are invalid. All three fields may be omitted.
+
+**VERIFIED (R88h136):** Retail and WoW Forever document `GetDescriptionForPath`, `GetDescriptionForPerk`, and `GetSourceTextForPath` in `ProfessionSpecUIDocumentation.lua:97,112,181`. The original specialization templates use both IDs for source text. Older Retail 70688 selects the node's entry type 7 for path descriptions and type 8 for perk descriptions. **INFERRED:** Without supplied text, read token-free text overrides from the Retail trait catalog. Forever 70707 has no corresponding base profession-trait rows in the checked tables. With a scenario snapshot, read only that snapshot. Unknown IDs, unresolved tokens and missing source text yield `""`; native formatting and missing-record behavior in the pinned builds are UNKNOWN.
+
+## A_Admin.SetProfessionSpecReminderInputs(skillLineID, enabled, eligible)
+
+Supplies the enabled and points-eligibility observations separately. See [profession specialization reminders](../specs/profession-spec-reminders.md#explicit-skill-line-query) for the skill-line predicate.
+
 The query shapes are declared in Retail and WoW Forever's pinned `Blizzard_APIDocumentationGenerated/ProfessionSpecUIDocumentation.lua` (`GetConfigIDForSkillLine`: 58, `GetCurrencyInfoForSkillLine`: 73, `GetDefaultSpecSkillLine`: 88, `GetSpecTabIDsForSkillLine`: 197, `GetSpecTabInfo`: 212, `GetTabInfo`: 299, `ShouldShowSpecTab`: 368, `SkillLineHasSpecialization`: 377). Their structures are in `ProfessionSpecConstantsDocumentation.lua` (`ProfTabInfo`: 65–75, `SpecializationCurrencyInfo`: 86–93, `SpecializationTabInfo`: 95–102).
