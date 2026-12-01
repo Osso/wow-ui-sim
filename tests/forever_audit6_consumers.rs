@@ -95,9 +95,9 @@ const READY_DEADLINE: &str = r#"
 "#;
 
 const ROLL_HOVERS: &str = r#"
-    for index, case in ipairs({{81,2840,'Copper Bar'}, {82,19019,'Thunderfury, Blessed Blade of the Windseeker'}}) do
-        local roll, item, title = unpack(case)
-        local _, link = C_Item.GetItemInfo(item)
+    for index, item in ipairs({2840, 1728}) do
+        local roll = 80 + index
+        local title, link = C_Item.GetItemInfo(item)
         assert(link and GetLootRollItemLink(roll) == nil)
         A_Admin.StartLootRoll(roll, 60000, title, '', 1, 1, link)
         assert(GetLootRollItemLink(roll) == link)
@@ -105,7 +105,9 @@ const ROLL_HOVERS: &str = r#"
         assert(icon:IsVisible())
         A_Admin.SetMouseOverFrame(icon)
         icon:GetScript('OnEnter')(icon, true)
-        assert(GameTooltip:IsVisible() and GameTooltipTextLeft1:GetText() == title, 'roll hover needs '..title)
+        local data = GameTooltip:GetPrimaryTooltipData()
+        assert(data and data.id == item and GameTooltip:IsVisible(), 'roll hover needs '..title)
+        assert(GameTooltipTextLeft1:GetText() == title, 'visible tooltip title for '..title)
         icon:GetScript('OnLeave')(icon)
         A_Admin.EndLootRoll(roll)
         assert(GetLootRollItemLink(roll) == nil and not C_TooltipInfo.GetLootRollItem(roll))
@@ -153,6 +155,9 @@ const KEYBIND_ROWS: &str = r#"
         assert(character.Button1:GetText() == GetBindingText(key), 'character row must show '..key)
         assert(bags.Button1:GetText() ~= GetBindingText(first), 'old bag row must clear the displaced key')
     end
+    LoadBindings(Enum.BindingSet.Default)
+    assert(bags.Button1:GetText() == GetBindingText(first) and GetBindingAction(first) == 'OPENALLBAGS')
+    assert(character.Button1:GetText() == GetBindingText(original))
 "#;
 
 const CRAFT_COUNT: &str = r#"
@@ -164,13 +169,16 @@ const CRAFT_COUNT: &str = r#"
             end
         end
     end
-    for _, case in ipairs({{4,1}, {20,5}}) do
-        A_Admin.AddBagItem(0,5,2840,case[1])
-        OpenProfessionUIToSkillLine(164)
+    A_Admin.AddBagItem(0,5,2840,4)
+    OpenProfessionUIToSkillLine(164)
+    local function assertCount(count)
         local label = assert(recipeCount('Copper Chain Pants'), 'Copper Chain Pants recipe row missing')
-        assert(label:IsVisible() and label:GetText():find('['..case[2]..']',1,true), 'visible recipe count '..case[2])
-        HideUIPanel(ProfessionsFrame)
+        assert(label:IsVisible() and label:GetText():find('['..count..']',1,true), 'visible recipe count '..count)
     end
+    assertCount(1)
+    A_Admin.AddBagItem(0,5,2840,20)
+    A_Admin.FireEvent('TRADE_SKILL_LIST_UPDATE')
+    assertCount(5)
 "#;
 
 const RECAP_ROWS: &str = r#"

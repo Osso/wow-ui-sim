@@ -4,9 +4,9 @@
 
 ## What it must do
 
-- [ ] For a learned modeled recipe, sum each required reagent across its default allocations, then return the smallest whole craft quantity allowed by the bags or modeled currency. The count does not depend on the selected transaction.
+- [ ] For a modeled recipe, sum each required reagent across its default allocations, then return the smallest whole craft quantity allowed by the bags or modeled currency. The count does not depend on the selected transaction.
 - [ ] A zero amount hides the count. Distinct reagent supplies display distinct counts when the original recipe list rebuilds.
-- **INFERRED** (R88h141): the list uses the simulator's default required allocations. Native handling of bank inventory, alternative quality grades, cooldowns and the optional recipe level is **UNKNOWN** and not modeled by this contract.
+- **INFERRED** (R88h141): the list uses the simulator's default required allocations. Native handling of bank inventory, alternative quality grades, learning restrictions, cooldowns and the optional recipe level is **UNKNOWN** and not modeled by this contract.
 
 ## Tests asserting this spec
 
