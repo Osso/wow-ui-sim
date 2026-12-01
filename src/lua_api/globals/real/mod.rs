@@ -118,6 +118,8 @@ pub(crate) mod heal_prediction;
     feature = "client-wowforever"
 ))]
 pub mod input_interface;
+#[cfg(feature = "client-wowforever")]
+pub(crate) mod inspect_honor;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod instance_legacy;
 #[cfg(all(

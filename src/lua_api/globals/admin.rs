@@ -378,6 +378,8 @@ fn register_admin_garrison_services(builder: TableBuilder) -> LuaResult<TableBui
 
 fn register_admin_inventory(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = register_admin_inventory_items(builder)?;
+    #[cfg(feature = "client-wowforever")]
+    let builder = super::real::inspect_honor::register_admin(builder)?;
     register_admin_social_names(builder)
 }
 
