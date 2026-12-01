@@ -100,10 +100,14 @@ const PURCHASE_LISTENER: &str = r#"
     local succeeded_count, purchased_count = 0, 0
     local price_listener = CreateFrame("Frame")
     price_listener:RegisterEvent("COMMODITY_PRICE_UPDATED")
-    price_listener:SetScript("OnEvent", function() price_count = price_count + 1 end)
-    local unavailable_listener = CreateFrame("Frame")
-    unavailable_listener:RegisterEvent("COMMODITY_PRICE_UNAVAILABLE")
-    unavailable_listener:SetScript("OnEvent", function() unavailable_count = unavailable_count + 1 end)
+    price_listener:RegisterEvent("COMMODITY_PRICE_UNAVAILABLE")
+    price_listener:SetScript("OnEvent", function(_, event)
+        if event == "COMMODITY_PRICE_UPDATED" then
+            price_count = price_count + 1
+        else
+            unavailable_count = unavailable_count + 1
+        end
+    end)
     local succeeded_listener = CreateFrame("Frame")
     succeeded_listener:RegisterEvent("COMMODITY_PURCHASE_SUCCEEDED")
     succeeded_listener:SetScript("OnEvent", function() succeeded_count = succeeded_count + 1 end)
@@ -288,7 +292,10 @@ fn start_commodities_purchase_with_empty_listings_reports_unavailable() {
     );
     let (price_count, unavailable_count): (i32, i32) = env.eval(&script).unwrap();
     assert_eq!((price_count, unavailable_count), (0, 1));
-    assert!(env.state().borrow().commodity_purchase_quote.is_none());
+    let remaining: i32 = env
+        .eval("return C_AuctionHouse.GetQuoteDurationRemaining()")
+        .unwrap();
+    assert_eq!(remaining, 0);
 }
 
 #[test]

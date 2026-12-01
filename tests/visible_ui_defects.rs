@@ -856,24 +856,26 @@ const RETAIL_COMMODITY_BUY: &str = r#"
     local buy = auction.CommoditiesBuyFrame.BuyDisplay
     assert(buy:IsVisible() and buy:GetItemID() == 210934, 'Aqirite buy panel')
     assert(buy.UnitPrice:GetAmount() == 100 and buy.TotalPrice:GetAmount() == 100, 'initial one-unit price')
-    local edit = buy.QuantityInput.InputBox
+    local lots = auction.CommoditiesBuyFrame.ItemList.ScrollBox
     local dialog = auction.BuyDialog
     local quote
     dialog:HookScript('OnEvent', function(_, event, ...)
         if event == 'COMMODITY_PRICE_UPDATED' then quote = {n = select('#', ...), ...} end
     end)
-    for _, case in ipairs({{5, 700}, {2, 400}}) do
-        local quantity, total = unpack(case)
-        edit:SetNumber(quantity)
-        edit:GetScript('OnTextChanged')(edit, true)
-        assert(buy.UnitPrice:GetAmount() == total / quantity and buy.TotalPrice:GetAmount() == total,
+    for _, case in ipairs({{2, 8, 1300}, {1, 2, 600}}) do
+        local rowIndex, quantity, total = unpack(case)
+        local lot = assert(lots:FindFrameByPredicate(function(_, index) return index == rowIndex end), 'commodity lot')
+        lot:Click('LeftButton')
+        local unitPrice = math.ceil(total / quantity)
+        assert(buy:GetQuantitySelected() == quantity, 'lot click picks the cumulative quantity')
+        assert(buy.UnitPrice:GetAmount() == unitPrice and buy.TotalPrice:GetAmount() == total,
             ('preview for %d units'):format(quantity))
         quote = nil
         buy.BuyButton:Click()
         A_Admin.AdvanceTime(0.5)
         assert(dialog.BuyNowButton:IsVisible() and dialog.BuyNowButton:IsEnabled(), 'quote enables Buy Now')
         assert(dialog.PriceFrame:GetAmount() == total, 'quoted total')
-        assert(quote and quote.n == 2 and quote[1] == total / quantity and quote[2] == total, 'price event amounts')
+        assert(quote and quote.n == 2 and quote[1] == unitPrice and quote[2] == total, 'price event amounts')
         local money = GetMoney()
         local stock = C_AuctionHouse.GetCommoditySearchResultsQuantity(210934)
         dialog.BuyNowButton:Click()
