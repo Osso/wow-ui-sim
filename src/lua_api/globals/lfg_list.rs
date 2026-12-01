@@ -297,6 +297,7 @@ fn set_search_result_role_counts(state: &mut LuaState, display: Val, listing: &P
     table_set(state, display, "NOROLE", Val::Num(listing.no_role as f64));
 }
 
+// INFERRED: only five-player dungeons use the original VanillaStyle 1/1/3 expectations.
 #[cfg(feature = "client-wowforever")]
 fn set_vanilla_search_role_availability(
     state: &mut LuaState,
@@ -311,8 +312,6 @@ fn set_vanilla_search_role_availability(
             (a.max_players, a.category_id == 2 && a.max_players == 5)
         });
     let open = (capacity - listing.num_members).max(0);
-    // INFERRED: apply the original VanillaStyle 1/1/3 expectations to five-player
-    // dungeon groups. Other activities use open capacity, not assumed role quotas.
     let remaining = |expected: i32, assigned: i32| {
         if dungeon {
             open.min((expected - assigned).max(0))
