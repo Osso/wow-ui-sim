@@ -16,7 +16,17 @@ Slot locations use `Enum.TransmogOutfitSlot`, which differs from zero-based inve
 
 Native prices/caps, artifact/spec restrictions, binding/race/form eligibility, automatic situation metadata, and native hyperlink interoperability are not verified. Simulator choices are marked `INFERRED` at their implementation sites.
 
+## Weapon sheathe choices
+
+**VERIFIED (70783):** `Blizzard_Transmog/Blizzard_Transmog.toc:7–9` selects the wardrobe Lua and XML. `Blizzard_Transmog.lua:2056–2101` uses the selected weapon's appearance ID for the choices and its slot and option for a pending change. `TransmogOutfitInfoDocumentation.lua:141–154,744–753` declares both calls.
+
+**VERIFIED (70688, R88h138/R88h144):** native begins with an ItemModifiedAppearance lookup and tests candidate categories; appearance and illusion revert keys are distinct. The exact 70783 eligibility relation and save-completion timing are **UNKNOWN**.
+
+**INFERRED:** host rows carry the choices, including localized labels; the slot writer uses the existing appearance pending record. The current simulator commit/revert/clear behavior applies. No fabricated per-appearance list remains on the Retail API epoch.
+
 ## Sources
+
+- [Weapon sheathe contract](../../specs/outfit-weapon-sheathe.md)
 
 - [Outfit implementation](../../../src/c_api/c_transmog_outfit_info.rs)
 - [Behavioral tests](../../../tests/transmog_outfit_lifecycle.rs)

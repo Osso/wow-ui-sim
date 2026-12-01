@@ -111,6 +111,7 @@ pub struct QuestBounty {
 /// Backing state for `C_QuestLog.*` probes.
 #[derive(Debug, Clone, Default)]
 pub struct QuestLogState {
+    pub(crate) campaign_headers: crate::c_api::c_quest_log::campaign_headers::CampaignHeaders,
     /// Supplied quest-to-campaign associations, including completed quests.
     pub campaign_ids: HashMap<i32, i32>,
     /// Supplied chapter IDs in campaign order.

@@ -1,6 +1,6 @@
 //! Explicit empty-state queries exposed after removal of C_* synthesis.
 //!
-//! Missing systems: quest sessions, frame visibility, lobby matchmaking,
+//! Missing systems: quest-session invitations, frame visibility, lobby matchmaking,
 //! covenant calling snapshots and character services popups.
 //! Retire each namespace's defaults when that backing system supplies queries
 //! (and calling request completion) through c_api. Ordinary quest/LFG/widget
@@ -24,14 +24,10 @@ if rawget(_G, "C_QuestSession") == nil then C_QuestSession = {} end
 if rawget(_G, "C_ClientScene") == nil then C_ClientScene = {} end
 if rawget(_G, "C_LobbyMatchmakerInfo") == nil then C_LobbyMatchmakerInfo = {} end
 
-install(C_QuestSession, "CanStart", function() return false end)
-install(C_QuestSession, "CanStop", function() return false end)
-install(C_QuestSession, "Exists", function() return false end)
-install(C_QuestSession, "HasJoined", function() return false end)
-install(C_QuestSession, "HasPendingCommand", function() return false end)
--- QuestSessionConstantsDocumentation.lua:13: QuestSessionCommand.None = 0.
-install(C_QuestSession, "GetPendingCommand", function() return 0 end)
-install(C_QuestSession, "GetAvailableSessionCommand", function() return 0 end)
+if rawget(C_QuestSession, "GetAvailableSessionCommand") == nil then
+    for _, name in ipairs({"CanStart", "CanStop", "Exists", "HasJoined", "HasPendingCommand"}) do install(C_QuestSession, name, function() return false end) end
+    for _, name in ipairs({"GetPendingCommand", "GetAvailableSessionCommand"}) do install(C_QuestSession, name, function() return 0 end) end
+end
 install(C_QuestSession, "GetProposedMaxLevelForSession", function() return 0 end)
 install(C_QuestSession, "GetSessionBeginDetails", function() return nil end)
 install(C_QuestSession, "GetSuperTrackedQuest", function() return nil end)

@@ -439,13 +439,16 @@ fn original_quest_session_panel_switches_commands(env: &WowLuaEnv) {
         local controls = QuestMapFrame.QuestSessionManagement
         assert(not controls:IsShown(), 'empty quest session hides the controls')
         A_Admin.SetQuestSession('eligible')
+        A_Admin.FireEvent('GROUP_ROSTER_UPDATE')
         assert(controls:IsVisible() and controls.ExecuteSessionCommand:IsVisible(), 'eligible party can start')
         assert(controls.CommandText:GetText() == QUEST_SESSION_START_SESSION)
         A_Admin.SetQuestSession('member')
+        A_Admin.FireEvent('QUEST_SESSION_JOINED')
         assert(controls:IsVisible() and controls.SessionActiveFrame:IsVisible(), 'joined member sees active session')
         assert(not controls.ExecuteSessionCommand:IsShown())
         assert(controls.CommandText:GetText() == QUEST_SESSION_SESSION_ACTIVE)
         A_Admin.SetQuestSession('none')
+        A_Admin.FireEvent('QUEST_SESSION_LEFT')
         assert(not controls:IsShown(), 'leaving session removes the controls')
     "#).unwrap();
 }
@@ -461,16 +464,16 @@ fn original_quest_log_rebuilds_supplied_campaign_headers(env: &WowLuaEnv) {
             end
             return false
         end
-        A_Admin.SetQuestCampaignHeaders({{id = 91001, name = 'Lantern Road'}})
+        A_Admin.SetQuestCampaignHeaders('[{"id":91001,"name":"Lantern Road"}]')
         SetCVar('questLogOpen', 1)
         C_Map.OpenWorldMap(2248)
         assert(QuestMapFrame:IsVisible(), 'original quest log is visible')
         assert(shownTitle('Lantern Road'), 'first OnShow projects the supplied campaign')
-        A_Admin.SetQuestCampaignHeaders({{id = 91002, name = 'Harbor Watch'}})
+        A_Admin.SetQuestCampaignHeaders('[{"id":91002,"name":"Harbor Watch"}]')
         assert(not shownTitle('Harbor Watch'), 'staging does not publish a header')
         C_QuestLog.UpdateCampaignHeaders()
         assert(shownTitle('Harbor Watch') and not shownTitle('Lantern Road'), 'refresh replaces the visible header')
-        A_Admin.SetQuestCampaignHeaders({})
+        A_Admin.SetQuestCampaignHeaders('[]')
         C_QuestLog.UpdateCampaignHeaders()
         assert(not shownTitle('Harbor Watch'), 'empty snapshot removes the old header')
     "#).unwrap();
@@ -490,8 +493,9 @@ const SHEATHE_DROPDOWN: &str = r#"
     local assigned = Enum.TransmogOutfitDisplayType.Assigned
     local category = Enum.TransmogOutfitSlotOptionSheatheCategory
     for _, item in ipairs({{id = 910101, other = category.Back}, {id = 910102, other = category.Side}}) do
-        A_Admin.SetTransmogSheatheCategories(item.id, {{sheatheCategory = category.Default, categoryName = 'Default'},
-            {sheatheCategory = item.other, categoryName = 'Alternate'}})
+        local json = ('[{"sheatheCategory":%d,"categoryName":"Default"},{"sheatheCategory":%d,"categoryName":"Alternate"}]')
+            :format(category.Default, item.other)
+        A_Admin.SetTransmogSheatheCategories(item.id, json)
     end
     for _, slot in ipairs({preview.BottomSlots:GetChildren()}) do
         local data = slot.slotData
@@ -503,6 +507,7 @@ const SHEATHE_DROPDOWN: &str = r#"
     local function check(id, choice)
         C_TransmogOutfitInfo.SetPendingTransmog(mainHand, appearance, option, id, assigned)
         assert(dropdown:IsVisible(), 'distinct catalog choices show the weapon dropdown: '..id)
+        assert(C_TransmogOutfitInfo.GetAllTransmogOutfitOptionSheatheCategoryInfo(id)[2].sheatheCategory == choice)
         C_TransmogOutfitInfo.SetPendingTransmogSheatheCategory(mainHand, option, choice)
         C_TransmogOutfitInfo.RevertPendingTransmog(mainHand, illusion, option)
         assert(C_TransmogOutfitInfo.GetViewedOutfitSlotInfo(mainHand, appearance, option).sheatheCategory == choice)

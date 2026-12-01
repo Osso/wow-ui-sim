@@ -1178,6 +1178,8 @@ pub struct SimState {
     pub lfd_enabled_dungeons: std::collections::HashMap<i32, bool>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) active_client_scenes: HashSet<crate::c_api::c_client_scene::SceneType>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) quest_session: crate::c_api::c_quest_session::QuestSession,
     pub photo_sharing_authorized: bool,
     pub photo_sharing_enabled: bool,
     pub tutorial_flags: HashSet<u32>,
