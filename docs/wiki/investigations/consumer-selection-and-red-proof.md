@@ -345,3 +345,8 @@ resolver test; this is not runtime Azerite consumer proof. The resolved
 **VERIFIED (StoreGlue workaround retirement):** commit `78a9bbb23` removed the expected missing-Disconnect error boundary from `tests/glue_character_select.rs`. Its exact replacement test, `shared_boolean_writers_drive_original_glue_update`, passes against the synced cache in `handoff/c-login/storeglue/SELECTED_RUNS.json`; no fallback was added.
 
 **INFERRED (R88aa, Retail 12.1.5.70688; cached Lua build equivalence UNKNOWN):** the current cache's original `CharacterSelect_OnVASCharacterQueueStatusUpdate` calls `IsCharacterListUpdatePending` at line 697, and `CharacterSelect_UpdateIfUpdateIsNotPending` calls it at line 689. These cache callers do not prove that the cache is byte-matched to native build 70688. The task's line 720 is not the line number in this local 70783 cache.
+
+
+## Retail and Forever invasion, toast, and performance observations
+
+The original World Map includes an invasion detail provider as well as its independent overlay. The main toast frame advances through its XML animation completion, while the side display reads a separate level-up link list. Retail Standard selects the turn/strafe dialog; Forever Camelot does not. The pinned sources and simulator contracts are listed in [invasion details](../../specs/invasion-pin-observations.md), [event toasts](../../specs/event-toast-observations.md), [working bindings](../../specs/keybinding-working-map.md), and [performance observations](../../specs/performance-download-observations.md). R88h139 distinguishes the live hidden-quest tracking bit from the CVar seed; see [minimap filters](../../specs/minimap-filter-default.md#hidden-quest-offers).

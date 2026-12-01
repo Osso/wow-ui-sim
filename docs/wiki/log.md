@@ -1,3 +1,7 @@
+## [2026-12-01] investigation | Invasion, toast, binding and performance consumers
+
+[Original consumer selection](investigations/consumer-selection-and-red-proof.md#retail-and-forever-invasion-toast-and-performance-observations) distinguishes the two invasion providers, the separate toast lists and the Retail-only RPE dialog (R88h146).
+
 ## [2026-12-01] investigation | Retail visible UI audit 7
 
 Recorded [the base replay and original-consumer producer boundaries](investigations/retail-visible-ui-audit7.md), with native evidence limits from R88h142.

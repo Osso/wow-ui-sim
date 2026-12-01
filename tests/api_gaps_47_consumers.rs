@@ -39,8 +39,8 @@ fn invasion_pin_displays_supplied_position_title_and_minutes() {
 
 const INVASION: &str = r#"
     A_Admin.SetQuestMapSnapshot(([[{"invasions":{"%d":741,"%d":742},"invasionDetails":{
-        "741":{"name":"Crossroads pressure","x":0.21,"y":0.45,"atlasName":"racing","timeLeftMinutes":12},
-        "742":{"name":"Forest breach","x":0.62,"y":0.55,"atlasName":"racing","timeLeftMinutes":33}}}]]):format(a,b))
+        "741":{"name":"Crossroads pressure","x":0.21,"y":0.45,"atlasName":"racing","secondsLeft":747},
+        "742":{"name":"Forest breach","x":0.62,"y":0.55,"atlasName":"racing","secondsLeft":2013}}}]]):format(a,b))
     ToggleWorldMap()
     for _,row in ipairs({{a,0.21,"Crossroads pressure",12}, {b,0.62,"Forest breach",33}}) do
         WorldMapFrame:SetMapID(row[1])
@@ -70,9 +70,16 @@ const HIDDEN_QUEST: &str = r#"
         end
         return false
     end
-    SetCVar('minimapTrackedInfov4', Enum.MinimapTrackingFilter.AccountCompletedQuests)
-    assert(not showsOffer(), 'the unrelated tracking bit must not reveal this offer')
-    SetCVar('minimapTrackedInfov4', Enum.MinimapTrackingFilter.TrivialQuests)
+    local trivial
+    for index = 1,C_Minimap.GetNumTrackingTypes() do
+        if C_Minimap.GetTrackingFilter(index).filterID == Enum.MinimapTrackingFilter.TrivialQuests then
+            trivial = index
+        end
+    end
+    assert(trivial, 'the selected catalog must expose Trivial Quests')
+    C_Minimap.SetTracking(trivial, false)
+    assert(not showsOffer(), 'the disabled tracking bit must hide this offer')
+    C_Minimap.SetTracking(trivial, true)
     assert(showsOffer(), 'enabling Trivial Quests must reveal this offer')
 "#;
 
@@ -151,16 +158,14 @@ const LEVEL_LINKS: &str = r#"
 #[test]
 fn original_turn_strafe_dialog_switches_both_styles() {
     let env = selected_game_ui::load_selected_game_ui(TURN_STRAFE_INPUTS, &["Blizzard_RPE_TurnStrafe"]);
-    env.fire_event("BINDINGS_LOADED").unwrap();
     env.exec(TURN_STRAFE_DIALOG).unwrap();
 }
 
 #[cfg(feature = "client-retail")]
 const TURN_STRAFE_INPUTS: &str = r#"
     SetCVar('accountNeedsTurnStrafeDialog', 1)
-    SetCVar('characterNeedsTurnStrafeDialog', 1)
-    SetBinding('A','TURNLEFT'); SetBinding('D','TURNRIGHT')
-    SetBinding('Q','STRAFELEFT'); SetBinding('E','STRAFERIGHT')
+    SetCVar('characterNeedsTurnStrafeDialog', 0)
+    SetBinding('A','STRAFELEFT'); SetBinding('D','STRAFERIGHT')
 "#;
 
 #[cfg(feature = "client-retail")]
@@ -170,9 +175,10 @@ const TURN_STRAFE_DIALOG: &str = r#"
         frame = EnumerateFrames(frame)
     end
     assert(frame, 'login did not show the selected turn/strafe dialog')
-    for _,row in ipairs({{frame.ModernFrame,frame.LegacyFrame,'STRAFELEFT','STRAFERIGHT'},
-        {frame.LegacyFrame,frame.ModernFrame,'TURNLEFT','TURNRIGHT'}}) do
-        if not row[1].ActivateButton:IsShown() then row[2].ActivateButton:Click() end
+    assert(frame.ModernFrame.ActiveLabel:IsShown(), 'startup must classify the working Modern pair')
+    for _,row in ipairs({{frame.LegacyFrame,frame.ModernFrame,'TURNLEFT','TURNRIGHT'},
+        {frame.ModernFrame,frame.LegacyFrame,'STRAFELEFT','STRAFERIGHT'}}) do
+        assert(row[1].ActivateButton:IsShown(), 'the other preset must be available')
         row[1].ActivateButton:Click()
         assert(row[1].ActiveLabel:IsShown() and not row[2].ActiveLabel:IsShown(), 'wrong active style label')
         assert(GetBindingAction('A') == row[3] and GetBindingAction('D') == row[4], 'movement bindings did not change')

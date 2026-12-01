@@ -1,3 +1,7 @@
+## [2026-12-01] investigation | Invasion, toast, binding and performance consumers
+
+[Original consumer selection](investigations/consumer-selection-and-red-proof.md#retail-and-forever-invasion-toast-and-performance-observations) distinguishes the two invasion providers, the separate toast lists and the Retail-only RPE dialog (R88h146).
+
 ## [2026-12-01] investigation | Retail visible UI audit 7
 
 [Retail audit-7 producers](investigations/retail-visible-ui-audit7.md) separates base fixes from the Retail residuals and links the quote, rune, totem, stance, aura and crafting contracts.
