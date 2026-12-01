@@ -135,11 +135,17 @@ fn c_auction_house_send_browse_query(state: &mut LuaState) -> LuaResult<u32> {
     if dispatch_throttled_browse_query(state, query.clone())? {
         return Ok(0);
     }
+    publish_browse_query(state, query)
+}
+
+fn publish_browse_query(state: &mut LuaState, query: BrowseQuery) -> LuaResult<u32> {
     borrow_state_mut(state)?.auction_last_browse_query = Some(query);
     // INFERRED server reply timing: the original AuctionHouseFrame fires
     // BrowseSearchStarted after SendBrowseQuery returns, clearing prior results.
     crate::lua_api::timer_layout::defer_rust_event(
-        state, dispatch_browse_results, "C_AuctionHouse.BrowseResultsReady",
+        state,
+        dispatch_browse_results,
+        "C_AuctionHouse.BrowseResultsReady",
     )?;
     Ok(0)
 }
@@ -159,12 +165,31 @@ fn c_auction_house_send_sell_search_query(state: &mut LuaState) -> LuaResult<u32
     dispatch_search_query_event(state, item_key_arg, SearchSide::Seller)
 }
 
+#[cfg(not(feature = "client-wowforever"))]
 fn c_auction_house_search_for_favorites(state: &mut LuaState) -> LuaResult<u32> {
     if dispatch_throttle_if_pending(state)? {
         return Ok(0);
     }
     dispatch_event_now(state, AUCTION_HOUSE_BROWSE_RESULTS_UPDATED, &[])?;
     Ok(0)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn c_auction_house_search_for_favorites(state: &mut LuaState) -> LuaResult<u32> {
+    let keys = intern_browse_query_keys(state);
+    let sorts = match Val::from_stack(state, 1)? {
+        Val::Table(array) => read_sort_array(state, array, &keys),
+        _ => Vec::new(),
+    };
+    let query = BrowseQuery {
+        sorts,
+        favorites_only: true,
+        ..Default::default()
+    };
+    if dispatch_throttled_browse_query(state, query.clone())? {
+        return Ok(0);
+    }
+    publish_browse_query(state, query)
 }
 
 /// Common dispatch for `SendSearchQuery` / `SendSellSearchQuery`. Fires
@@ -285,6 +310,8 @@ fn parse_browse_query(state: &mut LuaState, arg: Val) -> BrowseQuery {
         return BrowseQuery::default();
     };
     BrowseQuery {
+        #[cfg(feature = "client-wowforever")]
+        favorites_only: false,
         search_string: fields.search_string,
         sorts: fields
             .sorts_ref

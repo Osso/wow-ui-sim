@@ -1166,6 +1166,8 @@ macro_rules! build_empty_sim_state {
             auction_commodity_searches: ::std::collections::HashMap::new(),
             auction_sell_search_results: ::std::collections::HashMap::new(),
             auction_last_browse_query: None,
+            #[cfg(feature = "client-wowforever")]
+            auction_favorites: HashSet::new(),
             auction_queued_browse_query: None,
             auction_favorites: Vec::new(),
             auction_sell_quote: None,
