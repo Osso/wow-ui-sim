@@ -203,7 +203,7 @@ fn keybind_s_loads_blizzard_player_spells_and_shows_spellbook() {
     }
 }
 
-fn assert_spellbook_keybind_has_no_errors(env: &WowLuaEnv) {
+fn assert_spellbook_keybind_has_no_errors(env: &wow_ui_sim::lua_api::WowLuaEnv) {
     let recorded_errors = recorded_lua_errors(env);
     let handler_errors = common::drain_string_table(env, "__spellbook_keybind_errors");
     assert!(
