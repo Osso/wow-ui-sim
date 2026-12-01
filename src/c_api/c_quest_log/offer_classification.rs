@@ -16,6 +16,10 @@ pub struct QuestOfferClassification {
     display_time_remaining: bool,
     #[cfg(feature = "client-wowforever")]
     pub(crate) from_adventure_map: bool,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) from_area_trigger: bool,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) auto_accept: bool,
 }
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {

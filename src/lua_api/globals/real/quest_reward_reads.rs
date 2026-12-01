@@ -13,6 +13,7 @@ use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
+#[cfg(feature = "client-retail")]
 fn selected_quest(state: &LuaState) -> LuaResult<Option<i32>> {
     Ok(borrow_state(state)?
         .selected_quest_log_id
@@ -94,32 +95,48 @@ fn get_quest_log_item_link(state: &mut LuaState) -> LuaResult<u32> {
     item_link(state, query_quest(state, 3)?)
 }
 
-// R88h132: the registered handler reads a stored flag. The simulator supplies
-// this flag with the selected offer; Mainline/QuestFrame.lua:42 reads it.
+// R88h132: native adventure map classification is a flag. INFERRED:
+// Mainline/QuestFrame.lua:55 also reads two flags for automatic area offers.
 #[cfg(feature = "client-wowforever")]
-fn quest_is_from_adventure_map(state: &mut LuaState) -> LuaResult<u32> {
-    let from_map = if let Some(id) = selected_quest(state)? {
+fn selected_offer_flag(
+    state: &mut LuaState,
+    flag: impl FnOnce(
+        &crate::c_api::c_quest_log::offer_classification::QuestOfferClassification,
+    ) -> bool,
+) -> LuaResult<u32> {
+    let present = {
         let sim = borrow_state(state)?;
         sim.pending_quest_offer
             .as_ref()
-            .is_some_and(|offer| offer.quest_id == id)
-            && sim
-                .quest_log_entries
-                .offer_classifications
-                .get(&id)
-                .is_some_and(|row| row.from_adventure_map)
-    } else {
-        false
+            .and_then(|offer| {
+                sim.quest_log_entries
+                    .offer_classifications
+                    .get(&offer.quest_id)
+            })
+            .is_some_and(flag)
     };
-    state.push(Val::Bool(from_map));
+    state.push(Val::Bool(present));
     Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn register_quest_offer_flags(lua: &mut rilua::Lua) -> LuaResult<()> {
+    LuaApiMut::register_function(lua, "QuestIsFromAdventureMap", |state| {
+        selected_offer_flag(state, |row| row.from_adventure_map)
+    })?;
+    LuaApiMut::register_function(lua, "QuestGetAutoAccept", |state| {
+        selected_offer_flag(state, |row| row.auto_accept)
+    })?;
+    LuaApiMut::register_function(lua, "QuestIsFromAreaTrigger", |state| {
+        selected_offer_flag(state, |row| row.from_area_trigger)
+    })
 }
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     // Forever: selected Mainline/QuestInfo.lua:526 passes the reward ordinal.
     LuaApiMut::register_function(lua, "GetQuestItemLink", get_quest_item_link)?;
     #[cfg(feature = "client-wowforever")]
-    LuaApiMut::register_function(lua, "QuestIsFromAdventureMap", quest_is_from_adventure_map)?;
+    register_quest_offer_flags(lua)?;
     #[cfg(feature = "client-retail")]
     register_quest_log_reward_reads(lua)?;
     Ok(())
