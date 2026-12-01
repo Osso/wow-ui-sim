@@ -850,7 +850,7 @@ const RETAIL_COMMODITY_BUY: &str = r#"
     auction.SearchBar.SearchButton:Click()
     A_Admin.AdvanceTime(0.5)
     local scroll = auction.BrowseResultsFrame.ItemList.ScrollBox
-    local row = assert(scroll:FindFrameByPredicate(function(index) return index == 1 end))
+    local row = assert(scroll:FindFrameByPredicate(function(_, index) return index == 1 end), 'Aqirite browse row')
     row:Click()
     A_Admin.AdvanceTime(0.5)
     local buy = auction.CommoditiesBuyFrame.BuyDisplay
