@@ -583,7 +583,6 @@ C_LFGInfo.CanPlayerUseScenarioFinder # not-yet
 C_LFGInfo.DoesActivePartyMeetPremadeLaunchCount # not-yet
 C_LFGInfo.DoesCrossFactionQueueRequireFullPremade # not-yet
 C_LFGInfo.GetRoleCheckDifficultyDetails # not-yet
-C_LFGInfo.IsLFREnabled # not-yet
 C_LFGList.ClearApplicationTextFields # not-yet
 C_LFGList.ConfirmCensoredActiveEntry # not-yet
 C_LFGList.CreateScenarioListing # not-yet
@@ -642,15 +641,11 @@ C_MajorFactions.IsWeeklyRenownCapped # not-yet
 C_Map.GetAreaInfo # not-yet: temporary Lua workaround
 C_Map.GetMapHighlightInfoAtPosition # not-yet
 C_Map.GetMapHighlightPulseInfo # not-yet
-C_Map.GetMapWorldSize # not-yet: temporary Lua workaround
 C_MerchantFrame.SellAllJunkItems # not-yet
 C_Minimap.ClearMinimapInsetInfo # not-yet
-C_Minimap.GetPOITextureCoords # not-yet
 C_Minimap.GetUiMapID # not-yet
 C_Minimap.IsTrackingAccountCompletedQuests # not-yet
 C_Minimap.IsTrackingHiddenQuests # not-yet
-C_Minimap.SetDrawGroundTextures # not-yet
-C_Minimap.SetIgnoreRotateMinimap # not-yet
 C_Minimap.SetMinimapInsetInfo # not-yet
 C_ModifiedInstance.GetModifiedInstanceInfoFromMapID # not-yet
 C_MountJournal.ApplyMountEquipment # not-yet
@@ -669,7 +664,6 @@ C_PaperDollInfo.GetInspectAzeriteItemEmpoweredChoices # not-yet
 C_PaperDollInfo.GetInspectRatedBGBlitzData # not-yet
 C_PaperDollInfo.GetInspectRatedBGData # not-yet
 C_PaperDollInfo.GetInspectRatedSoloShuffleData # not-yet
-C_PaperDollInfo.OffhandHasShield # not-yet
 C_PartyInfo.ConfirmInviteTravelPass # not-yet
 C_PartyInfo.ConfirmInviteUnit # not-yet
 C_PartyInfo.ConfirmRequestInviteFromUnit # not-yet
