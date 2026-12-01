@@ -11,6 +11,11 @@ const DATA: &str = include_str!("../../../data/db2/retail-12.1.5.70783/VocalUISo
 const ANY_CLASS: u32 = 0;
 const MALE_UNIT_SEX: i32 = 2;
 const FEMALE_UNIT_SEX: i32 = 3;
+const SPEECH_GATES: [&str; 3] = [
+    "Sound_EnableAllSound",
+    "Sound_EnableDialog",
+    "Sound_EnableErrorSpeech",
+];
 type VoiceKey = (u32, u32, u32);
 static CATALOG: LazyLock<HashMap<VoiceKey, [u32; 2]>> = LazyLock::new(load_catalog);
 
@@ -41,11 +46,8 @@ fn play_error(state: &mut LuaState) -> LuaResult<u32> {
     let voice = u32::from_stack(state, 1)?;
     let kit = {
         let sim = borrow_state(state)?;
-        let cvars = &sim.cvars;
-        if !(cvars.get_bool("Sound_EnableAllSound")
-            && cvars.get_bool("Sound_EnableDialog")
-            && cvars.get_bool("Sound_EnableErrorSpeech"))
-        {
+        let speech_enabled = SPEECH_GATES.iter().all(|name| sim.cvars.get_bool(name));
+        if !speech_enabled {
             return Ok(0);
         }
         let player = &sim.player;

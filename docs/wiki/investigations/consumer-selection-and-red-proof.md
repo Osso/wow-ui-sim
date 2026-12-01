@@ -14,6 +14,12 @@ Lessons learned on 2026-10-23: cached Blizzard source is not proof of a runtime-
 
 The upgrade/store audit found the same trap: cached Mainline upgrade calls were not selected on Mists/Era/Anniversary, and cached shared secure-store source was absent from the selected Retail/PTR/Forever TOC.
 
+## Retail visibility, color and error audio
+
+- **VERIFIED (70783):** `Blizzard_UIFrameManager.toc:1–4` loads its Lua and XML in the game. `Blizzard_Tutorials.toc:4–5,18–19` selects the manager dependency and the original interrupt tutorial. The manager reads `GetFrameVisibilityState` at registration and during `FRAME_MANAGER_UPDATE_ALL` (`Blizzard_UIFrameManager.lua:11–19,29–54`). Its query now reads a [supplied decision](../../specs/managed-frame-visibility.md), not widget state. **INFERRED (R88h138, older native evidence):** unsupplied types are hidden.
+- **VERIFIED (70783):** `Blizzard_CombatLogBase.toc:3–10` selects `CombatLogUtil.lua`, whose color lookup at lines 20–27 uses `DoesObjectMatchFilter`. The old any-overlap producer selected the player color for a pet with shared affiliation, reaction and control. **INFERRED (R88h138):** the [group predicate](../../specs/combat-log-event-filters.md#retail-object-classification) from 70688 also applies to 70783. This does not change whole-event matching.
+- **VERIFIED (70783):** `Blizzard_UIErrorsFrame.toc:2–4` selects Mainline `UIErrorsFrame.lua`; its event handler (lines 3–23) reaches `TryDisplayMessage` (lines 146–157) before checking metadata and requesting a vocal sound. The [vocal error contract](../../specs/vocal-ui-errors.md) separates the exact build catalog (R88h135) from host-supplied message metadata and INFERRED lookup rules. Native error-to-voice associations and audio routing are UNKNOWN.
+
 ## GameTooltip minimum-width consumer
 
 **VERIFIED (Retail 12.1.5 cache and selected TOCs):** `Blizzard_SharedXML.toc:154` selects `SharedTooltipTemplates.lua`; the original `GameTooltip_InsertFrame` is defined there at line 197. Its line 213 comparison reads `tooltipFrame:GetMinimumWidth()` as one scalar value and may then call `SetMinimumWidth(frameWidth)`. `Blizzard_GameTooltip/Blizzard_GameTooltip_Mainline.toc:5,8` selects `Mainline/GameTooltip.lua`, whose original bodies call the helper at lines 568 and 605.

@@ -6,7 +6,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 #[derive(Clone, Debug)]
-pub struct GameMessageInfo {
+pub(crate) struct GameMessageInfo {
     error_name: String,
     sound_kit: Option<u32>,
     vocal_error: Option<u32>,

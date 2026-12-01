@@ -20,7 +20,7 @@ Retail's original `UIErrorsFrame` selects a vocal error or ordinary sound kit fr
 
 ## Tests asserting this spec
 
-- `tests/blizzard_frame_xml_loads.rs`: an original `UI_ERROR_MESSAGE` for a supplied voice selector requests distinct catalog kits for Human and Dwarf.
+- `tests/blizzard_frame_xml_loads.rs`: an original `UI_ERROR_MESSAGE` for a supplied voice selector requests distinct catalog kits for Human and Dwarf, then for Night Elf Warrior and Demon Hunter. With error speech disabled, the original message still displays without a new request.
 
 ## Out of scope
 

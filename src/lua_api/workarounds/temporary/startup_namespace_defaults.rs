@@ -134,7 +134,7 @@ fn apply_modern_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
             r#"
             C_FrameManager = C_FrameManager or {}
             if rawget(C_FrameManager, "GetFrameVisibilityState") == nil then
-                function C_FrameManager.GetFrameVisibilityState(_frameType) return false end
+                rawset(C_FrameManager, "GetFrameVisibilityState", function(_frameType) return false end)
             end
         "#,
         )?;
