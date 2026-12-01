@@ -1695,6 +1695,35 @@ fn default_paladin_aura_forms() -> Vec<ShapeshiftForm> {
         .collect()
 }
 
+#[cfg(feature = "client-retail")]
+fn retail_class_forms(class_id: i32) -> Vec<ShapeshiftForm> {
+    // INFERRED scenario membership and order. Spell IDs and icons are catalog data.
+    let spells: &[u32] = match class_id {
+        1 => &[386164, 386208, 386196],
+        2 => return default_paladin_aura_forms(),
+        4 => &[1784],
+        11 => &[768, 5487, 783],
+        _ => &[],
+    };
+    spells
+        .iter()
+        .copied()
+        .filter_map(retail_class_form)
+        .collect()
+}
+
+#[cfg(feature = "client-retail")]
+fn retail_class_form(spell_id: u32) -> Option<ShapeshiftForm> {
+    let spell = crate::spells::get_spell(spell_id)?;
+    Some(ShapeshiftForm {
+        name: spell.name.to_owned(),
+        texture: spell_texture_path(spell_id),
+        spell_id,
+        is_active: false,
+        is_castable: true,
+    })
+}
+
 fn spell_name_or_fallback<'a>(spell_id: u32, fallback: &'a str) -> &'a str {
     crate::spells::get_spell(spell_id)
         .map(|spell| spell.name)

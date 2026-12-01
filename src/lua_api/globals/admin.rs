@@ -1157,11 +1157,8 @@ fn set_player_class(state: &mut LuaState) -> LuaResult<u32> {
         feature = "client-wowforever"
     )) && changed
     {
-        // INFERRED host notification: the original SpellBookFrame refreshes
-        // its visible catalogue on SPELLS_CHANGED.
+        // INFERRED host notifications: refresh the original spellbook and stance bar.
         super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])?;
-    }
-    if cfg!(feature = "client-wowforever") && changed {
         publish_class_bar_updates(state)?;
     }
     Ok(0)
@@ -1169,7 +1166,9 @@ fn set_player_class(state: &mut LuaState) -> LuaResult<u32> {
 
 fn publish_class_bar_updates(state: &mut LuaState) -> LuaResult<()> {
     use super::state_backed_queries::dispatch_event_now;
-    dispatch_event_now(state, "ACTIONBAR_SLOT_CHANGED", &[Val::Num(0.0)])?;
+    if cfg!(feature = "client-wowforever") {
+        dispatch_event_now(state, "ACTIONBAR_SLOT_CHANGED", &[Val::Num(0.0)])?;
+    }
     dispatch_event_now(state, "UPDATE_SHAPESHIFT_FORMS", &[])
 }
 
