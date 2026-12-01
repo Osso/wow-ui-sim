@@ -17,7 +17,9 @@ Source exports and a relevant community-listfile subset live in `data/db2/wowfor
 wow-cli generate atlas --csv-dir data/db2/wowforever-1.60.1.70707 --listfile data/db2/wowforever-1.60.1.70707/listfile.csv --output crates/sim-data-profile/data/atlas_wowforever.rs --elements-output crates/sim-data-profile/data/atlas_elements_wowforever.rs
 ```
 
-Generation emits 19,742 atlas entries and 20,816 element mappings; 2,076 entries are skipped. Twenty-four distinct atlas FDIDs lack mappings in the pinned listfile subset. No geometry is fabricated for unresolved files; this is not complete asset coverage.
+Generation emits 19,907 atlas entries and 20,816 element mappings; 1,911 entries are skipped. Twenty-three distinct atlas FDIDs lack mappings. No geometry is fabricated for unresolved files; this is not complete asset coverage.
+
+VERIFIED: Atlas 4199 (FDID 8268365) supplies the Xbox glyphs used by the Camelot Spellbook footer. The community release `202611291806` has no path for this FDID. The generator input uses the simulator's numeric `filedataid/8268365.blp` address, not a claimed Blizzard path. The decoded 1024×1024 BLP from the archived build and local `wowf` CASC has the same content key and SHA-256; see `atlas-provenance.json`.
 
 ## Proof
 
