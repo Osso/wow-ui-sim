@@ -346,8 +346,14 @@ fn register_core_surfaces(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::real::achievement_eligibility::register(lua)?;
     super::real::achievement_ui_access::register(lua)?;
     crate::c_api::encoding_util::register(lua.state_mut())?;
+    register_quest_surfaces(lua)?;
+    super::lua_duration_object::register_lua_duration_object(lua)?;
+    Ok(())
+}
+
+fn register_quest_surfaces(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::quest_surface::register_all(lua)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::real::quest_reward_reads::register_all(lua)?;
     #[cfg(any(
         feature = "client-retail",
@@ -360,7 +366,6 @@ fn register_core_surfaces(lua: &mut rilua::Lua) -> crate::Result<()> {
     crate::c_api::quest_reward_spells::register(lua.state_mut())?;
     super::missing_surface::register_quest_log_overrides(lua)?;
     crate::c_api::c_quest_log::register_info_queries(lua.state_mut())?;
-    super::lua_duration_object::register_lua_duration_object(lua)?;
     Ok(())
 }
 

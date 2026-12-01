@@ -208,7 +208,7 @@ pub(crate) mod quest_faction_group;
 pub(crate) mod quest_giver_requests;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod quest_objective_info;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod quest_reward_reads;
 pub(crate) mod quest_spell_target;
 #[cfg(feature = "raid-target-removal")]

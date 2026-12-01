@@ -14,6 +14,8 @@ pub struct QuestOfferClassification {
     ignores_account_completed_filtering: bool,
     contains_first_time_rep_bonus: bool,
     display_time_remaining: bool,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) from_adventure_map: bool,
 }
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
