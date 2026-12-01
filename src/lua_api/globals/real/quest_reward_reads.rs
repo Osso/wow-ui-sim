@@ -12,8 +12,10 @@ use crate::lua_api::methods::create_string;
 #[cfg(feature = "client-retail")]
 use crate::lua_api::state::QuestRewardItem;
 use crate::lua_bridge::FromStack;
+#[cfg(feature = "client-retail")]
+use rilua::Val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val};
+use rilua::{LuaApiMut, LuaResult};
 
 #[cfg(feature = "client-retail")]
 fn selected_quest(state: &LuaState) -> LuaResult<Option<i32>> {
