@@ -938,7 +938,6 @@ C_Spell.GetItemModifiedAppearancesApplied # not-yet
 C_Spell.GetSpellDescriptionForItemLocation # not-yet
 C_Spell.GetSpellSkillLineAbilityRank # not-yet
 C_Spell.IsActiveSpell # not-yet
-C_Spell.IsAutoRepeatSpell # not-yet
 C_Spell.IsClassTalentSpell # not-yet
 C_Spell.IsPvPTalentSpell # not-yet
 C_Spell.IsSpellDisabled # not-yet

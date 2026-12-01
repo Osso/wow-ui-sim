@@ -103,8 +103,25 @@ fn item_cooldown_api_enabled() -> bool {
     )
 }
 
+#[cfg(feature = "client-wowforever")]
+mod auto_repeat;
+
 pub(crate) fn register_c_spell_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_Spell")?;
+    register_spell_methods(state, ns, SPELL_QUERY_METHODS)?;
+    register_spell_methods(state, ns, SPELL_BOOLEAN_METHODS)?;
+    register_profile_spell_queries(state, ns)?;
+    #[cfg(feature = "spell-classification-queries")]
+    super::c_spell_classification::register(state)?;
+    register_legacy_spell_queries(state)
+}
+
+fn register_profile_spell_queries(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    register_optional_spell_queries(state, ns)?;
+    register_ranged_attack_and_visibility(state, ns)
+}
+
+fn register_optional_spell_queries(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     // Retail SpellDocumentation.lua:879-892; Forever :948-961.
     if matches!(
         crate::client_profile::ACTIVE,
@@ -135,8 +152,10 @@ pub(crate) fn register_c_spell_surface(state: &mut LuaState) -> LuaResult<()> {
         "GetSpellLossOfControlCooldownDuration",
         get_spell_loss_of_control_duration,
     )?;
-    register_spell_methods(state, ns, SPELL_QUERY_METHODS)?;
-    register_spell_methods(state, ns, SPELL_BOOLEAN_METHODS)?;
+    Ok(())
+}
+
+fn register_ranged_attack_and_visibility(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
     if matches!(
         crate::client_profile::ACTIVE,
@@ -163,8 +182,10 @@ pub(crate) fn register_c_spell_surface(state: &mut LuaState) -> LuaResult<()> {
         // SpellDocumentation.lua declare this query. Sharing inputs is INFERRED.
         table_set_rust_fn_static(state, ns, "GetVisibilityInfo", get_visibility_info)?;
     }
-    #[cfg(feature = "spell-classification-queries")]
-    super::c_spell_classification::register(state)?;
+    Ok(())
+}
+
+fn register_legacy_spell_queries(state: &mut LuaState) -> LuaResult<()> {
     if cfg!(feature = "client-mists") {
         register_legacy_spell_globals(state)?;
     }
@@ -237,6 +258,8 @@ const SPELL_QUERY_METHODS: &[(&str, SpellScriptFn)] = &[
 ];
 
 const SPELL_BOOLEAN_METHODS: &[(&str, SpellScriptFn)] = &[
+    #[cfg(feature = "client-wowforever")]
+    ("IsAutoRepeatSpell", auto_repeat::is_auto_repeat_spell),
     ("DoesSpellExist", does_spell_exist),
     ("IsSpellDataCached", is_spell_data_cached),
     #[cfg(any(
