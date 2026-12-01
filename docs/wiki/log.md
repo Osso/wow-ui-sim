@@ -1,3 +1,7 @@
+## [2026-12-01] investigation | Camelot visible UI audit 7
+
+Recorded the [original Camelot routes and producer contracts](investigations/forever-visible-ui-audit7.md).
+
 ## [2026-12-01] investigation | Retail visible UI audit 7
 
 Recorded [the base replay and original-consumer producer boundaries](investigations/retail-visible-ui-audit7.md), with native evidence limits from R88h142.

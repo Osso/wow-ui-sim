@@ -1,3 +1,7 @@
+## [2026-12-01] investigation | Camelot visible UI audit 7
+
+[Camelot audit-7 producer boundaries](investigations/forever-visible-ui-audit7.md) links the original routes and R88h145 contract limits.
+
 ## [2026-12-01] investigation | Retail visible UI audit 7
 
 [Retail audit-7 producers](investigations/retail-visible-ui-audit7.md) separates base fixes from the Retail residuals and links the quote, rune, totem, stance, aura and crafting contracts.
