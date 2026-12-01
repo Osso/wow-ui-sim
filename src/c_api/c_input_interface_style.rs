@@ -35,17 +35,22 @@ impl SimState {
     /// Queue the source-documented new/old payload after updating model state.
     /// Re-selecting the current style is a simulator no-transition policy.
     pub fn set_input_interface_style(&mut self, style: InputInterfaceStyle) {
-        let old = self.input_interface_style;
-        if old == style {
-            return;
+        if let Some(old) = self.replace_input_interface_style(style) {
+            self.events.push(Event {
+                name: "INPUT_DEVICE_INTERFACE_TRANSITION".to_owned(),
+                args: vec![
+                    EventArg::Number(style as u8 as f64),
+                    EventArg::Number(old as u8 as f64),
+                ],
+            });
         }
-        self.input_interface_style = style;
-        self.events.push(Event {
-            name: "INPUT_DEVICE_INTERFACE_TRANSITION".to_owned(),
-            args: vec![
-                EventArg::Number(style as u8 as f64),
-                EventArg::Number(old as u8 as f64),
-            ],
-        });
+    }
+
+    pub(crate) fn replace_input_interface_style(
+        &mut self,
+        style: InputInterfaceStyle,
+    ) -> Option<InputInterfaceStyle> {
+        let old = std::mem::replace(&mut self.input_interface_style, style);
+        (old != style).then_some(old)
     }
 }
