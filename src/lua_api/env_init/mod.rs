@@ -175,6 +175,8 @@ fn register_runtime_api_functions(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn register_runtime_client_services(lua: &mut rilua::Lua) -> crate::Result<()> {
+    #[cfg(feature = "client-retail")]
+    crate::c_api::c_frame_manager::register(lua.state_mut())?;
     crate::c_api::kiosk::register(lua.state_mut())?;
     super::globals::real::dangerous_scripts::register(lua)?;
     super::globals::real::battle_net_account::register(lua)?;

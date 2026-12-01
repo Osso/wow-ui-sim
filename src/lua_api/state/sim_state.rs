@@ -905,6 +905,9 @@ pub struct SimState {
     /// UNKNOWN runtime data; empty by default.
     #[cfg(feature = "client-mists")]
     pub mists_combat_audio_voice_count: usize,
+    /// Host-supplied visibility by `UIFrameType`; false when unset.
+    #[cfg(feature = "client-retail")]
+    pub(crate) managed_frame_visibility: [bool; 2],
     pub last_sound_kit_requested: Option<u32>,
     /// Last formatted Wrath UI error requested by the modeled quest feedback path.
     #[cfg(feature = "client-wrath")]
