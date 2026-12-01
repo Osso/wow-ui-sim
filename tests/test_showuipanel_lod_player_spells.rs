@@ -310,7 +310,7 @@ const TALENTS_KEYBIND_AFTER: &str = r#"
     assert(PlayerSpellsFrame:IsFrameTabActive(talentsTab), 'talents tab not active')
 "#;
 
-fn assert_no_talents_keybind_errors(env: &WowLuaEnv) {
+fn assert_no_talents_keybind_errors(env: &wow_ui_sim::lua_api::WowLuaEnv) {
     let recorded = recorded_lua_errors(env);
     let handlers = common::drain_string_table(env, "__talents_keybind_errors");
     assert!(
