@@ -812,7 +812,9 @@ pub struct GuildLogo {
 pub struct LootRollInfo {
     /// Unique roll identifier.
     pub roll_id: i32,
-    /// Duration in seconds for the roll timer.
+    /// Start on the simulation's scheduling clock.
+    pub started_at: std::time::Instant,
+    /// Duration in milliseconds supplied with START_LOOT_ROLL.
     pub roll_time: f64,
     /// Item texture path/ID.
     pub texture: String,

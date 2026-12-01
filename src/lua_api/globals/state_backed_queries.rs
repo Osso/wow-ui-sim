@@ -168,16 +168,17 @@ fn get_loot_roll_item_link(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_loot_roll_time_left(state: &mut LuaState) -> LuaResult<u32> {
     let roll_id = i32::from_stack(state, 1)?;
-    let Some(time_left) = borrow_state(state)?
-        .world
-        .loot_rolls
-        .get(&roll_id)
-        .map(|info| info.roll_time)
-    else {
-        state.push(Val::Nil);
-        return Ok(1);
+    let remaining = {
+        let sim = borrow_state(state)?;
+        sim.world.loot_rolls.get(&roll_id).map(|roll| {
+            let elapsed_ms = sim
+                .clock_now()
+                .saturating_duration_since(roll.started_at)
+                .as_millis();
+            (roll.roll_time - elapsed_ms as f64).max(0.0)
+        })
     };
-    state.push(Val::Num(time_left));
+    state.push(remaining.map_or(Val::Nil, Val::Num));
     Ok(1)
 }
 

@@ -58,10 +58,12 @@ fn dispatch_encounter_end(state: &mut LuaState, payload: &[Val]) -> LuaResult<()
 pub(super) fn start_loot_roll(state: &mut LuaState) -> LuaResult<u32> {
     let roll_id = i32::from_stack(state, 1)?;
     let roll_time = f64::from_stack(state, 2)?;
-    let info = build_loot_roll_info(state, roll_id, roll_time);
-    let mut st = borrow_state_mut(state)?;
-    st.world.loot_rolls.insert(roll_id, info);
-    drop(st);
+    let started_at = crate::lua_api::methods::borrow_state(state)?.clock_now();
+    let info = build_loot_roll_info(state, roll_id, roll_time, started_at);
+    borrow_state_mut(state)?
+        .world
+        .loot_rolls
+        .insert(roll_id, info);
     dispatch_event_now(
         state,
         "START_LOOT_ROLL",
@@ -74,21 +76,16 @@ fn build_loot_roll_info(
     state: &LuaState,
     roll_id: i32,
     roll_time: f64,
+    started_at: std::time::Instant,
 ) -> crate::lua_api::state::LootRollInfo {
-    use crate::lua_bridge::stack_val;
-    let item_quality = match stack_val(state, 5) {
-        Val::Num(n) => n as i32,
-        _ => 4,
-    };
-    let item_level = match stack_val(state, 6) {
-        Val::Num(n) => n as i32,
-        _ => 0,
-    };
+    let item_quality = roll_number(state, 5, 4);
+    let item_level = roll_number(state, 6, 0);
     let item_link = opt_string_stack(state, 7, "");
     let descriptor =
         crate::c_api::item_descriptor::parse_item_link(&item_link).map(|parsed| parsed.descriptor);
     crate::lua_api::state::LootRollInfo {
         roll_id,
+        started_at,
         roll_time,
         texture: opt_string_stack(state, 4, ""),
         name: opt_string_stack(state, 3, ""),
@@ -102,6 +99,13 @@ fn build_loot_roll_info(
         item_level,
         item_link,
         descriptor,
+    }
+}
+
+fn roll_number(state: &LuaState, slot: i32, default: i32) -> i32 {
+    match crate::lua_bridge::stack_val(state, slot) {
+        Val::Num(number) => number as i32,
+        _ => default,
     }
 }
 
