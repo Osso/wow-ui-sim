@@ -416,6 +416,7 @@ pub(crate) mod pet_orders;
 pub mod profession_spec_inputs;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod pvp_match_type;
+pub(crate) mod quest_map_observations;
 pub mod ranged_slot;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod startup_service_observations;

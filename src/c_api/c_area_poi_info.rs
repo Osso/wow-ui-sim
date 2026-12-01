@@ -109,7 +109,11 @@ fn c_area_poi_info_get_area_poi_info(state: &mut LuaState) -> LuaResult<u32> {
 
     let poi = {
         let sim = borrow_state(state)?;
-        let Some(poi) = sim.area_pois.get(&area_poi_id).cloned() else {
+        let supplied_race = sim
+            .quest_log_entries
+            .map_observations
+            .race_poi(ui_map_id, area_poi_id);
+        let Some(poi) = supplied_race.or_else(|| sim.area_pois.get(&area_poi_id).cloned()) else {
             return Ok(0);
         };
         if let (Some(requested), Some(owned)) = (ui_map_id, poi.ui_map_id)

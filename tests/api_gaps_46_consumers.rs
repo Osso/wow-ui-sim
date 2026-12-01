@@ -30,7 +30,7 @@ fn run_map(script: &str) {
 
 const MAP_HELPERS: &str = r#"
     local function supply(snapshot)
-        if A_Admin.SetQuestMapSnapshot then A_Admin.SetQuestMapSnapshot(snapshot) end
+        A_Admin.SetQuestMapSnapshot(snapshot)
     end
     local function open(map)
         if not WorldMapFrame:IsShown() then ToggleWorldMap() end
@@ -137,7 +137,7 @@ fn campaign_chapters_distinguish_future_started_and_completed() {
 }
 
 const CHAPTERS: &str = r#"
-    supply([[{"lines":{"71":{"questIDs":[80101]},"72":{"questIDs":[80102]},"73":{"questIDs":[80103]}}}]])
+    supply([[{"lines":{"71":{"questIDs":[80101]},"72":{"questIDs":[80102]},"73":{"questIDs":[80103],"complete":true}}}]])
     assert(CampaignUtil.GetSingleChapterText(71, 0, true) ~= nil, 'started chapter shown')
     assert(CampaignUtil.GetSingleChapterText(72, 0, true) == nil, 'future chapter hidden')
     local complete = CampaignUtil.GetSingleChapterText(73, 0, true)
