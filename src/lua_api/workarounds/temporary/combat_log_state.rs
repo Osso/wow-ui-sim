@@ -90,19 +90,6 @@ local function StoreMessage(currentState, message, red, green, blue, order)
     end
 end
 
-local function ObjectMatchesFilter(objectType, mask)
-    local object = math.max(0, tonumber(objectType) or 0)
-    local filter = math.max(0, tonumber(mask) or 0)
-    while object > 0 and filter > 0 do
-        if object % 2 == 1 and filter % 2 == 1 then
-            return true
-        end
-        object = math.floor(object / 2)
-        filter = math.floor(filter / 2)
-    end
-    return false
-end
-
 C_CombatLog._state = CombatLogState()
 C_CombatLogSecure._state = C_CombatLog._state
 
@@ -123,9 +110,18 @@ end
 
 end
 
-if rawget(C_CombatLog, "DoesObjectMatchFilter") == nil then
+if publishLegacyObjectMatch and rawget(C_CombatLog, "DoesObjectMatchFilter") == nil then
     function C_CombatLog.DoesObjectMatchFilter(objectType, mask)
-        return ObjectMatchesFilter(objectType, mask)
+        local object = math.max(0, tonumber(objectType) or 0)
+        local filter = math.max(0, tonumber(mask) or 0)
+        while object > 0 and filter > 0 do
+            if object % 2 == 1 and filter % 2 == 1 then
+                return true
+            end
+            object = math.floor(object / 2)
+            filter = math.floor(filter / 2)
+        end
+        return false
     end
 end
 
@@ -385,37 +381,20 @@ end -- publishLegacyGlobals
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    let model_combat_log_history = matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    );
-    let publish_legacy = !cfg!(feature = "client-wowforever");
-    let publish_globals = !cfg!(any(
-        feature = "client-retail",
-        feature = "client-wowforever"
-    ));
-    let classic_empty_history = matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Era
-            | crate::client_profile::ClientProfile::Anniversary
-            | crate::client_profile::ClientProfile::Wrath
-    );
-    let publish_legacy_filters = !matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
-    );
-    let original_inbound_owner_selected = matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    );
+    use crate::client_profile::{ACTIVE, ClientProfile::*};
+
+    let model_combat_log_history = matches!(ACTIVE, Retail | WowForever);
+    let publish_legacy = ACTIVE != WowForever;
+    let publish_globals = !model_combat_log_history;
+    let classic_empty_history = matches!(ACTIVE, Era | Anniversary | Wrath);
+    let legacy_object_match = ACTIVE != Retail;
+    let publish_legacy_filters = !matches!(ACTIVE, Retail | Ptr);
+    let original_inbound_owner_selected = matches!(ACTIVE, Retail | Ptr | WowForever);
     if !original_inbound_owner_selected {
         lua.exec(COMBAT_LOG_INBOUND_PROFILE_FALLBACK_LUA)?;
     }
     let source = format!(
-        "local modelCombatLogHistory = {model_combat_log_history}\nlocal publishLegacyCurrentEvent = {publish_legacy}\nlocal publishLegacyGlobals = {publish_globals}\nlocal publishClassicEmptyHistory = {classic_empty_history}\nlocal publishLegacyFilters = {publish_legacy_filters}\n{COMBAT_LOG_STATE_LUA}"
+        "local modelCombatLogHistory = {model_combat_log_history}\nlocal publishLegacyCurrentEvent = {publish_legacy}\nlocal publishLegacyObjectMatch = {legacy_object_match}\nlocal publishLegacyGlobals = {publish_globals}\nlocal publishClassicEmptyHistory = {classic_empty_history}\nlocal publishLegacyFilters = {publish_legacy_filters}\n{COMBAT_LOG_STATE_LUA}"
     );
     lua.exec(&source)?;
     Ok(())

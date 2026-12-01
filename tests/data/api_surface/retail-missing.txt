@@ -151,7 +151,6 @@ C_CombatLog.AddEventFilter # not-yet: temporary Lua workaround
 C_CombatLog.ApplyFilterSettings # not-yet: temporary Lua workaround
 C_CombatLog.ClearEntries # not-yet: temporary Lua workaround
 C_CombatLog.ClearEventFilters # not-yet: temporary Lua workaround
-C_CombatLog.DoesObjectMatchFilter # not-yet: temporary Lua workaround
 C_CombatLog.RefilterEntries # not-yet: temporary Lua workaround
 C_CombatLog.SeekToNewestEntry # not-yet
 C_CombatLog.SeekToPreviousEntry # not-yet
@@ -1050,7 +1049,6 @@ C_Soulbinds.UnmodifyNode # not-yet
 C_Sound.GetSoundScaledVolume # not-yet: temporary Lua workaround
 C_Sound.IsPlaying # not-yet: temporary Lua workaround
 C_Sound.PlayItemSound # not-yet: temporary Lua workaround
-C_Sound.PlayVocalErrorSound # not-yet: temporary Lua workaround
 C_SpecializationInfo.MatchesCurrentSpecSet # not-yet
 C_SpecializationInfo.SetPetSpecialization # not-yet
 C_SpectatingUI.GetSpectateTargetInfo # not-yet
@@ -1437,7 +1435,6 @@ GetFollowerTypeIDFromSpell # not-yet
 GetForbiddenObjectTable # intentionally-unsupported: SecureOnly, native secure environment only
 GetFramesRegisteredForEvent # not-yet
 GetGMTicket # not-yet
-GetGameMessageInfo # not-yet
 GetGraphicsCVarValueForQualityLevel # not-yet
 GetGuildBankBonusDepositMoney # not-yet
 GetGuildBankTabPermissions # not-yet

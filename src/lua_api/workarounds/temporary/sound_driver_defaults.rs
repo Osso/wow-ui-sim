@@ -39,9 +39,6 @@ end
 if rawget(C_Sound, "PlaySoundFile") == nil then
     function C_Sound.PlaySoundFile() end
 end
-if rawget(C_Sound, "PlayVocalErrorSound") == nil then
-    function C_Sound.PlayVocalErrorSound() end
-end
 if Sound_GameSystem_GetNumOutputDrivers == nil then
     function Sound_GameSystem_GetNumOutputDrivers() return 1 end
 end
@@ -109,6 +106,14 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(SOUND_DRIVER_DEFAULTS_BEFORE_SPEAK_TEXT_LUA)?;
     lua.exec(COMBAT_AUDIO_SPEAK_TEXT_DEFAULT_LUA)?;
     lua.exec(SOUND_DRIVER_DEFAULTS_AFTER_SPEAK_TEXT_LUA)?;
+    #[cfg(not(feature = "client-retail"))]
+    lua.exec(
+        r#"
+if rawget(C_Sound, "PlayVocalErrorSound") == nil then
+    function C_Sound.PlayVocalErrorSound() end
+end
+"#,
+    )?;
     Ok(())
 }
 
@@ -151,19 +156,37 @@ mod tests {
         assert_eq!(result, "ok");
     }
 
-    #[test]
-    fn preserves_existing_sound_driver_members() {
-        let env = WowLuaEnv::new().expect("lua env should initialize");
-        env.exec(
-            r#"
+    const EXISTING_SOUND_MEMBERS: &str = r#"
             C_CombatAudioAlert = { Existing = true }
-            C_Sound = { Existing = true, IsPlaying = function() return true end }
+            C_Sound = {
+                Existing = true,
+                IsPlaying = function() return true end,
+                PlayVocalErrorSound = function() return "existing vocal" end,
+            }
             function MuteSoundFile() return "muted" end
             function Sound_GameSystem_GetNumOutputDrivers() return 4 end
             function Sound_ChatSystem_GetOutputDriverNameByIndex() return "Existing Voice" end
-            "#,
-        )
-        .expect("fixture should install existing sound members");
+            "#;
+
+    const ASSERT_EXISTING_SOUND_MEMBERS: &str = r#"
+                if Sound_GameSystem_GetNumOutputDrivers() ~= 4 then return "overwrote_count" end
+                if C_CombatAudioAlert.Existing ~= true then return "overwrote_combat_audio" end
+                if C_Sound.Existing ~= true then return "overwrote_sound_namespace" end
+                if C_Sound.IsPlaying() ~= true then return "overwrote_sound_method" end
+                if MuteSoundFile(1) ~= "muted" then return "overwrote_mute" end
+                if UnmuteSoundFile(1) ~= true then return "missing_unmute" end
+                if C_Sound.PlayVocalErrorSound() ~= "existing vocal" then return "overwrote_vocal_error" end
+                if Sound_ChatSystem_GetOutputDriverNameByIndex(0) ~= "Existing Voice" then return "overwrote_name" end
+                if type(Sound_GameSystem_GetInputDriverNameByIndex) ~= "function" then return "missing_game_input" end
+                if type(Sound_GameSystem_RestartSoundSystem) ~= "function" then return "missing_restart" end
+                return "ok"
+                "#;
+
+    #[test]
+    fn preserves_existing_sound_driver_members() {
+        let env = WowLuaEnv::new().expect("lua env should initialize");
+        env.exec(EXISTING_SOUND_MEMBERS)
+            .expect("fixture should install existing sound members");
 
         {
             let mut lua = env.lua.borrow_mut();
@@ -171,21 +194,7 @@ mod tests {
         }
 
         let result: String = env
-            .eval(
-                r#"
-                if Sound_GameSystem_GetNumOutputDrivers() ~= 4 then return "overwrote_count" end
-                if C_CombatAudioAlert.Existing ~= true then return "overwrote_combat_audio" end
-                if C_Sound.Existing ~= true then return "overwrote_sound_namespace" end
-                if C_Sound.IsPlaying() ~= true then return "overwrote_sound_method" end
-                if MuteSoundFile(1) ~= "muted" then return "overwrote_mute" end
-                if UnmuteSoundFile(1) ~= true then return "missing_unmute" end
-                if type(C_Sound.PlayVocalErrorSound) ~= "function" then return "missing_vocal_error" end
-                if Sound_ChatSystem_GetOutputDriverNameByIndex(0) ~= "Existing Voice" then return "overwrote_name" end
-                if type(Sound_GameSystem_GetInputDriverNameByIndex) ~= "function" then return "missing_game_input" end
-                if type(Sound_GameSystem_RestartSoundSystem) ~= "function" then return "missing_restart" end
-                return "ok"
-                "#,
-            )
+            .eval(ASSERT_EXISTING_SOUND_MEMBERS)
             .expect("sound preservation probe should run");
 
         assert_eq!(result, "ok");

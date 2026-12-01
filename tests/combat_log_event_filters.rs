@@ -5,6 +5,32 @@
     feature = "client-wowforever"
 ))]
 
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_combat_log_colors_require_a_match_in_each_flag_group() {
+    use crate::common::blizzard_addon_harness::{
+        blizzard_ui_dir, build_blizzard_addon_closure_env,
+    };
+
+    let (env, loaded) =
+        build_blizzard_addon_closure_env(&blizzard_ui_dir(), &["Blizzard_CombatLogBase"], &[]);
+    assert!(loaded.iter().any(|name| name == "Blizzard_CombatLogBase"));
+    env.exec(r#"
+        local flags = Enum.CombatLogObject
+        local mask = bit.bor(flags.AffiliationMine, flags.AffiliationParty,
+            flags.ReactionFriendly, flags.ControlPlayer, flags.TypePlayer)
+        local settings = { colors = { unitColoring = { [mask] = CreateColor(1, 0, 0, 1) } } }
+        local player = bit.bor(flags.AffiliationParty, flags.ReactionFriendly,
+            flags.ControlPlayer, flags.TypePlayer)
+        local pet = bit.bor(flags.AffiliationParty, flags.ReactionFriendly,
+            flags.ControlPlayer, flags.TypePet)
+        local friendly = CombatLogUtil.GetColorByUnitType(player, settings)
+        local other = CombatLogUtil.GetColorByUnitType(pet, settings)
+        assert(friendly.r == 1 and friendly.g == 0, 'matching party player gets the configured red')
+        assert(other.r == 0.5 and other.g == 0.5, 'party pet does not match the player type group')
+    "#).expect("original color selection must distinguish overlapping object flags");
+}
+
 #[test]
 fn original_processor_replaces_and_clears_filter_records() {
     use crate::common::blizzard_addon_harness::blizzard_ui_dir;

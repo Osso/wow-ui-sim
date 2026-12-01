@@ -261,6 +261,8 @@ pub(crate) mod c_encounter_timeline;
 pub(crate) mod c_encounter_warnings;
 mod c_engraving;
 pub(crate) mod c_event_scheduler;
+#[cfg(feature = "client-retail")]
+pub(crate) mod c_frame_manager;
 pub(crate) mod c_friend_list;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_friend_list_edit;

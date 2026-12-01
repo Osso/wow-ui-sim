@@ -1,0 +1,8 @@
+{
+  "source": "https://wago.tools/db2/VocalUISounds/csv?build=12.1.5.70783",
+  "build": "12.1.5.70783",
+  "file_data_id": 1267067,
+  "sha256": "45790058e07e36309986a5159e24ce21e369cfc3c3ef7f36d7f80735f9266fd1",
+  "rows": 1918,
+  "comparison": "R88h135 verified the native build 70783 base payload"
+}

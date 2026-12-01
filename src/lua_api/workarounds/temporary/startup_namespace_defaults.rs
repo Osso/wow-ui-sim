@@ -1,6 +1,6 @@
 //! Explicit empty-state queries exposed after removal of C_* synthesis.
 //!
-//! Missing systems: quest-session coordination, client scenes, frame-manager
+//! Missing systems: quest-session coordination, client scenes, legacy frame
 //! visibility policy, lobby matchmaking, covenant calling service snapshots,
 //! and character boost/services popup state.
 //! Retire each namespace's defaults when that backing system supplies queries
@@ -51,9 +51,6 @@ install(C_ClientScene, "IsSceneTypeActive", function(desiredSceneType) return fa
 install(C_LobbyMatchmakerInfo, "GetQueueFromMainlineEnabled", function() return false end)
 -- Queued-detail queries are not needed on the disabled/no-queue startup path.
 -- Do not invent a non-nil PartyPlaylistEntry or silently accept queue commands.
-if rawget(_G, "C_FrameManager") == nil then C_FrameManager = {} end
-install(C_FrameManager, "GetFrameVisibilityState", function(frameType) return false end)
-
 if rawget(_G, "C_CovenantCallings") == nil then C_CovenantCallings = {} end
 install(C_CovenantCallings, "RequestCallings", function()
     -- Complete the documented request with an empty BountyInfo array. FireEvent
@@ -131,6 +128,16 @@ fn apply_modern_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
     ) {
         lua.exec(MODERN_DEFAULTS)?;
+    }
+    if matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
+        lua.exec(
+            r#"
+            C_FrameManager = C_FrameManager or {}
+            if rawget(C_FrameManager, "GetFrameVisibilityState") == nil then
+                rawset(C_FrameManager, "GetFrameVisibilityState", function(_frameType) return false end)
+            end
+        "#,
+        )?;
     }
     if ACTIVE == ClientProfile::Ptr {
         lua.exec(
