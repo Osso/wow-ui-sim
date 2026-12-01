@@ -42,7 +42,10 @@ fn form_index_to_zero_based(index: i32) -> Option<usize> {
 const WRATH_INFO: bool = cfg!(feature = "client-wrath");
 
 fn push_form_info(state: &mut LuaState, form: &ShapeshiftForm) -> u32 {
-    let texture = create_string(state, &form.texture);
+    let texture = match form.texture.parse::<u32>() {
+        Ok(icon) => Val::Num(f64::from(icon)),
+        Err(_) => create_string(state, &form.texture),
+    };
     state.push(texture);
     if WRATH_INFO {
         let name = create_string(state, &form.name);

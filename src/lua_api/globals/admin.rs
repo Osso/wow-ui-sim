@@ -1162,13 +1162,15 @@ fn set_player_class(state: &mut LuaState) -> LuaResult<u32> {
         super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])?;
     }
     if cfg!(feature = "client-wowforever") && changed {
-        super::state_backed_queries::dispatch_event_now(
-            state,
-            "ACTIONBAR_SLOT_CHANGED",
-            &[Val::Num(0.0)],
-        )?;
+        publish_class_bar_updates(state)?;
     }
     Ok(0)
+}
+
+fn publish_class_bar_updates(state: &mut LuaState) -> LuaResult<()> {
+    use super::state_backed_queries::dispatch_event_now;
+    dispatch_event_now(state, "ACTIONBAR_SLOT_CHANGED", &[Val::Num(0.0)])?;
+    dispatch_event_now(state, "UPDATE_SHAPESHIFT_FORMS", &[])
 }
 
 fn set_player_race(state: &mut LuaState) -> LuaResult<u32> {
@@ -1207,7 +1209,14 @@ fn set_tutorials_enabled(state: &mut LuaState) -> LuaResult<u32> {
 
 fn set_player_level(state: &mut LuaState) -> LuaResult<u32> {
     let level = i32::from_stack(state, 1)?;
-    borrow_state_mut(state)?.player.level = level;
+    {
+        let mut sim = borrow_state_mut(state)?;
+        sim.player.level = level;
+        #[cfg(feature = "client-wowforever")]
+        sim.update_class_stances();
+    }
+    #[cfg(feature = "client-wowforever")]
+    super::state_backed_queries::dispatch_event_now(state, "UPDATE_SHAPESHIFT_FORMS", &[])?;
     Ok(0)
 }
 

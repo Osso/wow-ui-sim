@@ -46,6 +46,7 @@ impl SimState {
         let level = 20; // Authored Westfall leveling scenario, not native default.
         self.player.level = level;
         self.player.effective_level = level;
+        self.update_class_stances();
         self.player.item_level = 20.0;
         self.player.equipped_items = crate::lua_api::state_defaults::forever_equipment();
         self.player.stats = crate::lua_api::state_types::CharacterStats::compute(
