@@ -738,6 +738,8 @@ fn register_zone_and_economy(b: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_modifier_keys(b: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(feature = "client-retail")]
+    let b = b.set_function("SpendRune", super::real::runes::spend_rune)?;
     b.set_function("SetShiftKeyDown", set_shift_key_down)?
         .set_function("SetControlKeyDown", set_control_key_down)?
         .set_function("SetAltKeyDown", set_alt_key_down)?
