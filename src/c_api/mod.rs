@@ -368,6 +368,8 @@ pub mod c_quest_offer;
 mod c_scrapping_machine;
 pub mod c_shared_character_services;
 pub mod c_super_track;
+#[cfg(feature = "client-wowforever")]
+pub(crate) mod c_swing_timer;
 #[cfg(feature = "client-retail")]
 pub mod c_talking_head;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

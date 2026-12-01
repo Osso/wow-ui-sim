@@ -959,8 +959,6 @@ C_StableInfo.PickupStablePet # not-yet
 C_StableInfo.SetPetSlot # not-yet
 C_SuperTrack.SetSuperTrackedMapPin # not-yet
 C_SuperTrack.SetSuperTrackedVignette # not-yet
-C_SwingTimer.EnableRangeCheck # not-yet
-C_SwingTimer.IsTargetWithinSwingRange # not-yet
 C_SystemVisibilityManager.IsSystemVisible # not-yet
 C_TTSSettings.GetSetting # not-yet: temporary Lua workaround
 C_TTSSettings.ShouldOverrideMessage # not-yet

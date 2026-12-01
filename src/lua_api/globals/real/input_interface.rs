@@ -108,6 +108,8 @@ fn set_using_gamepad_admin(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(feature = "client-wowforever")]
+    let builder = crate::c_api::c_swing_timer::register_admin(builder)?;
     builder
         .set_function("SetUsingGamepad", set_using_gamepad_admin)?
         .set_function(

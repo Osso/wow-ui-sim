@@ -99,6 +99,8 @@ pub struct SimState {
     #[cfg(feature = "nameplate-hit-test-insets")]
     pub(crate) nameplate_hit_test_insets: crate::c_api::c_nameplate_manager::NamePlateHitTestInsets,
     pub(crate) input_interface_style: crate::c_api::c_input_interface_style::InputInterfaceStyle,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) swing_range: crate::c_api::c_swing_timer::SwingRangeState,
     #[cfg(any(
         feature = "client-retail",
         feature = "client-ptr",

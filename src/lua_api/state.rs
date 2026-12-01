@@ -157,6 +157,8 @@ macro_rules! build_empty_sim_state {
                 crate::c_api::c_nameplate_manager::NamePlateHitTestInsets::default(),
             input_interface_style:
                 crate::c_api::c_input_interface_style::InputInterfaceStyle::default(),
+            #[cfg(feature = "client-wowforever")]
+            swing_range: Default::default(),
             #[cfg(any(
                 feature = "client-retail",
                 feature = "client-ptr",
