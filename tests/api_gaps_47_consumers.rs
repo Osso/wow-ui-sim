@@ -50,7 +50,7 @@ const INVASION: &str = r#"
         assert(not pin:IsMouseClickEnabled(), 'hover must not enable mouse clicks')
         local enter = assert(pin:GetScript('OnEnter'), 'MapCanvas must install the inherited hover handler')
         enter(pin)
-        assert(hasLine(row[4]), 'the invasion title did not follow the selected map')
+        assert(GameTooltip:IsShown() and GameTooltip:GetText() == row[4], 'wrong visible invasion title')
         assert(hasLine(BONUS_OBJECTIVE_TIME_LEFT:format(SecondsToTime(row[5]*60))), 'wrong remaining time')
         pin:GetScript('OnLeave')(pin)
     end
