@@ -61,6 +61,8 @@ pub(crate) fn fire_state(
 fn publish_host_deadlines(state: &mut LuaState) -> crate::Result<()> {
     super::globals::group_verbs::expire_ready_check(state)?;
     super::globals::real::totems::expire_totems(state)?;
+    #[cfg(feature = "client-retail")]
+    super::globals::admin_encounter::expire_loot_rolls(state)?;
     Ok(())
 }
 
