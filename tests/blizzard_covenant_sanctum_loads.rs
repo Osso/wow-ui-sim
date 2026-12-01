@@ -29,6 +29,8 @@ fn original_full_reservoir_requests_its_covenant_sound(env: &WowLuaEnv) {
         let error_start = env.state().borrow().lua_error_records.len();
         env.exec(&OPEN_FULL_SANCTUM.replace("%ID%", &id.to_string()))
             .unwrap();
+        env.exec("local tab = CovenantSanctumFrame.UpgradesTab; tab:Hide(); tab:Show()")
+            .unwrap();
         let sim = env.state().borrow();
         assert!(sim.lua_error_records.len() == error_start, "{:?}", sim.lua_errors);
         assert_eq!(sim.last_sound_kit_requested, Some(sound_kit));

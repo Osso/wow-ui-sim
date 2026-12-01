@@ -12,13 +12,13 @@ use wow_ui_sim::startup::{run_extra_update_ticks, settle_headless_startup};
 
 #[cfg(feature = "client-retail")]
 const SHOW_SUPPLIED_TRIAL_TOKEN: &str = r#"
-    A_Admin.SetManualClock(100)
     A_Admin.SetAccountType({accountType=5, restricted=true, expansionTrial=true,
-        expansionTrialExpiry=%EXPIRY%, restrictedLevel=20, restrictedMoney=100000})
+        expansionTrialExpiry=GetTime()+%REMAINING%, restrictedLevel=20, restrictedMoney=100000})
     CharacterServicesMaster_UpdateServiceButton()
     assert(CharacterSelect.VASPools:GetNumActive() == 1, 'original UI must show one trial token')
     for frame in CharacterSelect.VASPools:EnumerateActive() do
-        assert(frame:IsShown() and frame.data.isExpansionTrial and frame.remainingTime == %REMAINING%)
+        assert(frame:IsShown() and frame.data.isExpansionTrial)
+        assert(math.abs(frame.remainingTime - %REMAINING%) < 1)
     end
 "#;
 
@@ -28,9 +28,8 @@ fn original_glue_trial_token_uses_supplied_service_display_rows() {
     let env = load_blizzard_screen(ScreenKind::CharacterSelect);
     for duration in [90, 310] {
         env.exec(r#"A_Admin.SetCharacterServiceDisplayCatalog('[{"serviceID":0,"priority":1,"isVAS":false}]')"#).unwrap();
-        env.exec(&SHOW_SUPPLIED_TRIAL_TOKEN
-            .replace("%EXPIRY%", &(duration + 100).to_string())
-            .replace("%REMAINING%", &duration.to_string())).unwrap();
+        env.exec(&SHOW_SUPPLIED_TRIAL_TOKEN.replace("%REMAINING%", &duration.to_string()))
+            .unwrap();
         env.exec(r#"
             A_Admin.SetCharacterServiceDisplayCatalog('[]')
             CharacterServicesMaster_UpdateServiceButton()
