@@ -9,6 +9,7 @@ Both pinned clients declare `GetFrameCPUUsage` (`PerformanceDocumentation.lua:50
 - [ ] Retail and Forever expose host-supplied file-streaming and background-loading status from `PerformanceInputs`, defaulting to zero for the existing fully cached scenario. INFERRED: the statuses are independent observations, not a host download service. Both pins declare the numeric queries in `StreamingDocumentation.lua:19,37`. The selected `Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.lua` (Retail:1795–1825; Forever:1985–2015) uses file status first, then nonzero background status when file status is zero. Test the original button with idle, file download, background download, and overlapping input.
 - [ ] `A_Admin.SetFrameCPUUsage(frame, includeChildren, callTime, callCount)` supplies explicit observations for an actual frame and scope. Time is finite/nonnegative; count is an exact nonnegative integer. Unobserved keys remain 0, 0, and omission of includeChildren in the query means false.
 - [ ] `A_Admin.SetPerformanceProtocolTypes(home, world)` supplies two codes (0 unknown, 1 TCP, 2 UDP). Unsupplied values are both 0, a simulator absence policy supported by the original consumer; native Forever initial values are unknown.
+- [ ] `GetNetIpTypes` uses an independent endpoint snapshot (`A_Admin.SetPerformanceIpTypes(home, world)`). Both pins declare stride results in `ConnectionDocumentation.lua:31`; the selected `Blizzard_PerformanceBar/PerformanceBar.lua:69–77` displays home then world, 1 for IPv4 and 2 for IPv6. **INFERRED (R88h146):** A supplied pair retains both positions (0 displays unknown); no supplied snapshot emits zero values. Native missing-endpoint arity is unknown. The simulator does not inspect or negotiate a host network connection.
 - [ ] Forever publishes the declared profiling cardinalities already used by Retail (event/function two numbers, script one number). Native timing and attribution are not inferred.
 
 ## Implementation inventory
@@ -19,6 +20,7 @@ Both pinned clients declare `GetFrameCPUUsage` (`PerformanceDocumentation.lua:50
 
 ## Tests asserting this spec
 
+- `tests/api_gaps_47_consumers.rs` — original Game Menu tooltip displays the two endpoint families and their reverse order.
 - `tests/net_stats.rs` — original selected movie sequence utility and distinct live inputs.
 
 ## Known gaps (current cycle)

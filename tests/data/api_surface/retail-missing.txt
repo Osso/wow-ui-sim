@@ -1463,7 +1463,6 @@ GetMaximumExpansionLevel # not-yet
 GetModifiedClickAction # not-yet
 GetMonitorAspectRatio # not-yet
 GetMouseButtonName # not-yet
-GetNetIpTypes # not-yet
 GetNumBattlefieldScores # not-yet
 GetNumBattlefieldVehicles # not-yet
 GetNumCompanions # not-yet

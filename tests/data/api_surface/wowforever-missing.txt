@@ -1101,7 +1101,6 @@ GetGlancingBlowChance # not-yet
 GetGlancingBlowPenalty # not-yet
 GetMaximumExpansionLevel # not-yet
 GetMouseButtonName # not-yet
-GetNetIpTypes # not-yet
 GetNumDeclensionSets # not-yet
 GetRealmID # not-yet: temporary Lua workaround
 GetRuneCooldown # not-yet

@@ -36,6 +36,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetAvailableBandwidth",
         available_bandwidth,
     )?;
+    table_set_rust_fn_static(state, state.global, "GetNetIpTypes", ip_types)?;
     table_set_rust_fn_static(state, state.global, "GetProtocolTypes", protocol_types)
 }
 
@@ -59,6 +60,16 @@ fn set_protocol_types(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?.performance_bar_protocol_types =
         Some(PerformanceProtocolTypes { home, world });
     Ok(0)
+}
+
+// INFERRED: a supplied snapshot retains both endpoint positions; no snapshot has no results.
+fn ip_types(state: &mut LuaState) -> LuaResult<u32> {
+    let Some(types) = borrow_state(state)?.performance_inputs.ip_types else {
+        return Ok(0);
+    };
+    state.push(Val::Num(f64::from(types.home.value())));
+    state.push(Val::Num(f64::from(types.world.value())));
+    Ok(2)
 }
 
 fn read_protocol_code(value: Val) -> LuaResult<ProtocolCode> {
