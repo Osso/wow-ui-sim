@@ -15,7 +15,7 @@ fn blizzard_ui_dir() -> PathBuf {
 }
 
 const OPEN_FULL_SANCTUM: &str = r#"
-    A_Admin.SetCovenantRenown(%ID%, 3, {}, false, false)
+    A_Admin.SetCovenantRenown(%ID%, 1, {{level=1,locked=false,isMilestone=false,isCapstone=false}}, false, false)
     A_Admin.SetAnimaInfo(1813, 0)
     A_Admin.SetWorldContentAvailability('{"reservoirAccessible":true,"sanctumType":1}')
     A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.CovenantSanctum)

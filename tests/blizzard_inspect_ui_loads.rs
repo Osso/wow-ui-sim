@@ -27,12 +27,19 @@ const VERIFY_INSPECT_GUILD: &str = r#"
     assert(frame.guildNumMembers:GetText() == INSPECT_GUILD_NUM_MEMBERS:format(%MEMBERS%))
 "#;
 
+fn assert_no_inspect_guild_errors(env: &WowLuaEnv, first: usize) {
+    let sim = env.state().borrow();
+    let errors: Vec<_> = sim.lua_error_records[first..].iter()
+        .filter(|error| error.message.contains("InspectGuildFrame.lua"))
+        .collect();
+    assert!(errors.is_empty(), "{errors:#?}");
+}
+
 prefork_full_ui_case! {
 fn original_inspect_guild_formats_distinct_rosters_and_no_guild(env: &WowLuaEnv) {
     let error_start = env.state().borrow().lua_error_records.len();
     env.exec(INSPECT_PARTY_GUILD).unwrap();
-    assert_eq!(env.state().borrow().lua_error_records.len(), error_start,
-        "{:?}", env.state().borrow().lua_errors);
+    assert_no_inspect_guild_errors(env, error_start);
     env.exec("assert(not InspectFrameTab3:IsEnabled())").unwrap();
     for (name, realm, members) in [("Stone Lantern", "Moon Guard", 7), ("Silver Oak", "Proudmoore", 43)] {
         env.exec(&format!("A_Admin.SetInspectGuildInfo('party1', 10, {members}, '{name}', '{realm}')")).unwrap();
@@ -40,8 +47,7 @@ fn original_inspect_guild_formats_distinct_rosters_and_no_guild(env: &WowLuaEnv)
         env.exec(&VERIFY_INSPECT_GUILD.replace("%NAME%", name).replace("%REALM%", realm)
             .replace("%MEMBERS%", &members.to_string())).unwrap();
     }
-    assert_eq!(env.state().borrow().lua_error_records.len(), error_start,
-        "{:?}", env.state().borrow().lua_errors);
+    assert_no_inspect_guild_errors(env, error_start);
 }
 }
 

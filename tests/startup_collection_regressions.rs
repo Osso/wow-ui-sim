@@ -560,3 +560,32 @@ fn original_mount_journal_picks_up_two_displayed_mounts(env: &WowLuaEnv) {
     "#).unwrap();
 }
 }
+
+#[cfg(feature = "client-retail")]
+const PICK_UP_MOUNT_EQUIPMENT: &str = r#"
+    A_Admin.AddBagItem(0, 1, %ITEM%, 2)
+    C_Container.PickupContainerItem(0, 1)
+    assert(C_Cursor.GetCursorItem(), 'bag item must be on the cursor')
+    MountJournal.SlotButton:Click()
+"#;
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_mount_equipment_slot_tracks_supplied_apply_outcomes(env: &WowLuaEnv) {
+    env.exec("A_Admin.SetPlayerLevel(60); ToggleCollectionsJournal(1); assert(MountJournal.SlotButton:IsVisible())").unwrap();
+    for (item, succeeds) in [(168416, false), (168417, true)] {
+        env.exec(&PICK_UP_MOUNT_EQUIPMENT.replace("%ITEM%", &item.to_string())).unwrap();
+        env.exec("assert(not MountJournal.SlotButton:IsEnabled(), 'original slot must wait for the server reply'); assert(not GetCursorInfo())").unwrap();
+        env.exec(&format!("A_Admin.CompleteMountEquipment({succeeds})")).unwrap();
+        let expected = if succeeds { item.to_string() } else { "nil".into() };
+        let count = if succeeds { 1 } else { 2 };
+        let label = if succeeds { "'Inflatable Mount Shoes'" } else { "MOUNT_EQUIPMENT_NOTICE" };
+        env.exec(&format!(r#"
+            assert(MountJournal.SlotButton:IsEnabled())
+            assert(C_MountJournal.GetAppliedMountEquipmentID() == {expected})
+            assert(C_Container.GetContainerItemInfo(0, 1).stackCount == {count})
+            assert(MountJournal.SlotLabel:GetText() == {label}, MountJournal.SlotLabel:GetText())
+        "#)).unwrap();
+    }
+}
+}
