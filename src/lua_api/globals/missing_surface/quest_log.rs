@@ -264,10 +264,10 @@ fn get_quest_id_for_log_index(state: &mut LuaState) -> LuaResult<u32> {
     let log_index = i32::from_stack(state, 1)?;
     let kind = {
         let sim = borrow_state(state)?;
-        classify_quest_log_index(sim.quest_log_entries.entries.len(), log_index)
+        classify_quest_log_index(&sim.quest_log_entries, log_index)
     };
     match kind {
-        Some(QuestLogIndexKind::Header) => {
+        Some(QuestLogIndexKind::Header | QuestLogIndexKind::Campaign(_)) => {
             state.push(Val::Num(0.0));
             Ok(1)
         }
@@ -287,25 +287,17 @@ fn get_quest_id_for_log_index(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_log_index_for_quest_id(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = i32::from_stack(state, 1)?;
-    let idx = borrow_state(state)?
-        .quest_log_entries
-        .entries
-        .iter()
-        .enumerate()
-        .find_map(|(i, e)| {
-            if e.quest_id == quest_id {
-                Some(i as i32 + 2)
-            } else {
-                None
-            }
-        });
-    match idx {
-        Some(i) => {
-            state.push(Val::Num(i as f64));
-            Ok(1)
-        }
-        None => Ok(0),
-    }
+    let index = {
+        let sim = borrow_state(state)?;
+        let log = &sim.quest_log_entries;
+        log.entries
+            .iter()
+            .position(|row| row.quest_id == quest_id)
+            .map(|index| index + log.campaign_headers.visible_count() + 2)
+    };
+    let Some(index) = index else { return Ok(0) };
+    state.push(Val::Num(index as f64));
+    Ok(1)
 }
 
 fn get_max_num_quests_can_accept(state: &mut LuaState) -> LuaResult<u32> {
@@ -314,14 +306,17 @@ fn get_max_num_quests_can_accept(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_num_quest_log_entries(state: &mut LuaState) -> LuaResult<u32> {
-    let quest_count = borrow_state(state)?.quest_log_entries.entries.len() as f64;
-    let total_entries = if quest_count > 0.0 {
-        quest_count + 1.0
-    } else {
-        0.0
+    let (total, quests) = {
+        let sim = borrow_state(state)?;
+        let log = &sim.quest_log_entries;
+        let quests = log.entries.len();
+        (
+            log.campaign_headers.visible_count() + quests + usize::from(quests > 0),
+            quests,
+        )
     };
-    state.push(Val::Num(total_entries));
-    state.push(Val::Num(quest_count));
+    state.push(Val::Num(total as f64));
+    state.push(Val::Num(quests as f64));
     Ok(2)
 }
 

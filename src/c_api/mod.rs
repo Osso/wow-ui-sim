@@ -385,6 +385,8 @@ pub mod c_quest_info_system;
 pub mod c_quest_log;
 pub(crate) mod c_quest_log_watches;
 pub mod c_quest_offer;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod c_quest_session;
 mod c_scrapping_machine;
 pub mod c_shared_character_services;
 pub(crate) mod c_soulbind_tree;
@@ -911,6 +913,8 @@ fn register_glue_and_display_tables(state: &mut LuaState) -> LuaResult<()> {
     c_ui::register(state)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     c_client_scene::register(state)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    c_quest_session::register(state)?;
     permanent_shims::c_ui::register_c_ui(state)
 }
 

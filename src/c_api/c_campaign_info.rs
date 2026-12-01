@@ -73,9 +73,17 @@ fn get_campaign_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_campaign_info(state: &mut LuaState) -> LuaResult<u32> {
-    let _campaign_id = i32::from_stack(state, 1)?;
-    // Quest associations do not establish a Campaign metadata record.
-    state.push(Val::Nil);
+    use super::c_quest_log::campaign_headers::build_campaign_info;
+
+    let campaign_id = i32::from_stack(state, 1)?;
+    // Associations alone do not establish a metadata record.
+    let row = borrow_state(state)?
+        .quest_log_entries
+        .campaign_headers
+        .find(campaign_id)
+        .cloned();
+    let info = row.map_or(Val::Nil, |row| build_campaign_info(state, &row));
+    state.push(info);
     Ok(1)
 }
 

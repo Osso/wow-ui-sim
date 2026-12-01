@@ -24,6 +24,10 @@ pub use model::{OutfitContents, OutfitState, SituationCategory, SituationGroup};
 mod imports;
 mod lifecycle;
 mod pending;
+#[cfg(feature = "retail-12-0-5")]
+mod sheathe;
+#[cfg(feature = "retail-12-0-5")]
+pub(crate) use sheathe::register_admin as register_sheathe_admin;
 mod situation_catalog;
 mod situations;
 mod slots;
@@ -56,6 +60,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     pending_cost::register(state, namespace)?;
     lifecycle::register(state, namespace)?;
     pending::register(state, namespace)?;
+    #[cfg(feature = "retail-12-0-5")]
+    sheathe::register(state, namespace)?;
     situations::register(state, namespace)?;
     slots::register(state, namespace)?;
     imports::register(state, namespace)?;

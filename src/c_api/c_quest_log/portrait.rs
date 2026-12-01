@@ -68,9 +68,9 @@ fn read_portrait(state: &LuaState, display_id: i32) -> LuaResult<QuestLogPortrai
 fn lookup(sim: &SimState, log_index: Option<i32>) -> Option<&QuestLogPortrait> {
     let log = &sim.quest_log_entries;
     let id = match log_index {
-        Some(index) => match classify_quest_log_index(log.entries.len(), index)? {
+        Some(index) => match classify_quest_log_index(log, index)? {
             QuestLogIndexKind::Quest(index) => log.entries[index].quest_id,
-            QuestLogIndexKind::Header => return None,
+            QuestLogIndexKind::Header | QuestLogIndexKind::Campaign(_) => return None,
         },
         None => i32::try_from(sim.selected_quest_log_id?).ok()?,
     };

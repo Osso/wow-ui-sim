@@ -1180,8 +1180,6 @@ C_TransmogCollection.GetPairedArtifactAppearance # not-yet
 C_TransmogCollection.GetSourceRequiredHoliday # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
 C_TransmogCollection.UpdateUsableAppearances # not-yet
-C_TransmogOutfitInfo.GetAllTransmogOutfitOptionSheatheCategoryInfo # not-yet: temporary Lua workaround
-C_TransmogOutfitInfo.SetPendingTransmogSheatheCategory # not-yet: temporary Lua workaround
 C_Trophy.MonumentChangeAppearanceToTrophyID # not-yet
 C_Trophy.MonumentCloseMonumentUI # not-yet
 C_Trophy.MonumentGetCount # not-yet

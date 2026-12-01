@@ -117,6 +117,7 @@ pub struct QuestLogState {
     /// Supplied quest reward XP as (total, before bonuses).
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) reward_xp: HashMap<i32, (u32, u32)>,
+    pub(crate) campaign_headers: crate::c_api::c_quest_log::campaign_headers::CampaignHeaders,
     /// Supplied quest-to-campaign associations, including completed quests.
     pub campaign_ids: HashMap<i32, i32>,
     /// Supplied chapter IDs in campaign order.
