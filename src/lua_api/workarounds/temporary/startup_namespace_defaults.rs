@@ -98,8 +98,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
             | ClientProfile::Anniversary
             | ClientProfile::WowForever
     ) {
-        // Missing combat-text event payload stream. Retire when c_api owns event
-        // payload routing. These four cached docs declare an empty Returns list.
+        // Retire when c_api models combat-text event payload routing.
         lua.exec(
             r#"
             if rawget(C_CombatText, "GetCurrentEventInfo") == nil then
