@@ -21,7 +21,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 #[cfg(feature = "client-retail")]
-mod abilities;
+pub(super) mod abilities;
 #[cfg(feature = "client-wowforever")]
 mod summon;
 

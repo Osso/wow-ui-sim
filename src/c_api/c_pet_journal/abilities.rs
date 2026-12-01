@@ -11,7 +11,20 @@ use super::super::helpers::set_table_array;
 #[derive(serde::Deserialize)]
 struct Catalog {
     species: HashMap<u32, Vec<(u32, u32)>>,
-    abilities: HashMap<u32, (String, u32, i32)>,
+    abilities: HashMap<u32, CatalogAbility>,
+}
+
+#[derive(serde::Deserialize)]
+pub(in crate::c_api) struct CatalogAbility {
+    pub name: String,
+    pub icon: u32,
+    pub pet_type: i32,
+    pub cooldown: i32,
+    pub description: String,
+}
+
+pub(in crate::c_api) fn catalog_ability(id: u32) -> Option<&'static CatalogAbility> {
+    catalog().abilities.get(&id)
 }
 
 fn catalog() -> &'static Catalog {
@@ -104,12 +117,12 @@ fn get_ability_list_table(state: &mut LuaState) -> LuaResult<u32> {
 // PetJournalInfoDocumentation.lua:116; pet type is the one-based journal index.
 fn get_ability_info(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
-    let Some((name, icon, kind)) = catalog().abilities.get(&id) else {
+    let Some(ability) = catalog_ability(id) else {
         return Ok(0);
     };
-    let name = create_string(state, name);
+    let name = create_string(state, &ability.name);
     state.push(name);
-    state.push(Val::Num(f64::from(*icon)));
-    state.push(Val::Num(f64::from(*kind)));
+    state.push(Val::Num(f64::from(ability.icon)));
+    state.push(Val::Num(f64::from(ability.pet_type)));
     Ok(3)
 }

@@ -188,17 +188,16 @@ fn pet_journal_ability_hover_shows_metadata_for_two_ability_icons(env: &WowLuaEn
         row:Click()
         local first, second = PetJournalPetCardSpell1, PetJournalPetCardSpell2
         assert(first.abilityID == 384 and second.abilityID ~= first.abilityID)
-        local names = {}
+        local names = {'Metal Fist', 'Overtune'}
         for index, icon in ipairs({first, second}) do
             assert(icon:IsVisible())
             icon:GetScript('OnEnter')(icon)
             local tooltip = PetJournalPrimaryAbilityTooltip
             assert(tooltip:IsVisible(), 'no tooltip for '..icon.abilityID)
-            names[index] = tooltip.Name:GetText()
-            assert(names[index] and names[index] ~= '')
+            assert(tooltip.Name:GetText() == names[index])
+            assert(tooltip.Description:GetText() ~= '')
             icon:GetScript('OnLeave')(icon)
         end
-        assert(names[1] ~= names[2], 'two distinct abilities showed the same name')
     "#).unwrap();
 }
 }
