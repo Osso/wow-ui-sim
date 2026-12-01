@@ -36,7 +36,6 @@
   "wt-global-api-C_Minimap.GetNumQuestPOIWorldEffects-299",
   "wt-global-api-C_Minimap.GetPOITextureCoords-302",
   "wt-global-api-C_Minimap.IsTrackingBattlePets-306",
-  "wt-global-api-C_Minimap.IsTrackingHiddenQuests-307",
   "wt-global-api-C_MountJournal.GetCollectedDragonridingMounts-309",
   "wt-global-api-C_MythicPlus.GetCurrentUIDisplaySeason-312",
   "wt-global-api-C_PaperDollInfo.GetInspectRatedSoloShuffleData-313",

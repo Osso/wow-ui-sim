@@ -6,6 +6,10 @@ Traced [seven ranked failures](investigations/retail-visible-ui-audit8.md) to AP
 
 Recorded the [original Camelot routes and producer contracts](investigations/forever-visible-ui-audit7.md).
 
+## [2026-12-01] investigation | Invasion, toast, binding and performance consumers
+
+[Original consumer selection](investigations/consumer-selection-and-red-proof.md#retail-and-forever-invasion-toast-and-performance-observations) distinguishes the two invasion providers, the separate toast lists, and the Retail-only RPE dialog (R88h146). It records the Retail profiler sample mismatch from visible UI audit 8.
+
 ## [2026-12-01] implementation | Quest and transmog control producers
 
 Replaced the selected Retail [quest-session controls](systems/quest-session-controls.md), [campaign-header refresh](systems/campaign-data.md) and [weapon sheathe choices](systems/transmog-outfits.md#weapon-sheathe-choices) defaults with host-backed models. Documented unknown client rules separately from R88h138/R88h144 findings.

@@ -8,8 +8,13 @@ The original Settings panel displays the working keys. `Blizzard_Settings_Shared
 - [ ] Rebinding a key in Settings updates both affected rows. **INFERRED** notification policy (R88h141): publish `UPDATE_BINDINGS` after storing an accepted edit, including explicit unbinding.
 - [ ] `LoadBindings(Enum.BindingSet.Default)` restores the simulator working defaults and renews Settings rows. The defaults are not a claim about the native default key map.
 
+- [ ] Retail publishes `C_KeyBindings.GetTurnStrafeStyle`, `SetTurnStrafeStyle`, and `UpdateTurnStrafeBindingsForCharacter` from `KeyBindingsDocumentation.lua:109,133,144`. The selected `Blizzard_RPE_TurnStrafe.toc:3` is Standard-only and its Lua uses the methods at `:67,72,92,103`. Forever Camelot does not select this consumer.
+- [ ] **INFERRED (R88h146):** The working A/D bindings identify Modern (strafe), Legacy (turn), or Custom (neither pair). Applying either preset updates the working map before `UPDATE_BINDINGS` and does not act on transient overrides. Custom is not a settable preset.
+- [ ] **INFERRED (R88h146):** With an active working account binding set, the update consumes `accountNeedsTurnStrafeDialog` and signals `NOTIFY_TURN_STRAFE_CHANGE` for Modern or Custom. The original dialog waits for `PLAYER_ENTERING_WORLD`, `VARIABLES_LOADED`, and `BINDINGS_LOADED`. The simulator issues the binding readiness event after variables and before login. Exact native alternate-key matching, the independent character set, and callback timing remain unknown.
+
 ## Tests asserting this spec
 
+- `tests/api_gaps_47_consumers.rs`: activate both original dialog buttons and observe labels plus A/D commands.
 - `tests/forever_audit6_consumers.rs`: `settings_rows_follow_two_key_reassignments`.
 
 ## Out of scope

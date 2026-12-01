@@ -316,9 +316,6 @@ C_EncounterJournal.GetEncounterJournalLink # not-yet
 C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
 C_EncounterJournal.SetPreviewPvpTier # not-yet
 C_EndOfMatchUI.GetEndOfMatchDetails # not-yet
-C_EventToastManager.GetLevelUpDisplayToastsFromLevel # not-yet
-C_EventToastManager.GetNextToastToDisplay # not-yet
-C_EventToastManager.RemoveCurrentToast # not-yet
 C_ExpansionTrial.OnTrialLevelUpDialogClicked # not-yet
 C_ExpansionTrial.OnTrialLevelUpDialogShown # not-yet
 C_ExternalEventURL.LaunchURL # not-yet
@@ -514,8 +511,6 @@ C_HousingNeighborhood.IsPlotAvailableForPurchase # not-yet: temporary Lua workar
 C_HousingNeighborhood.IsPlotOwnedByPlayer # not-yet: temporary Lua workaround
 C_HousingNeighborhood.OnCornerstoneClosed # not-yet: temporary Lua workaround
 C_InterfaceFileManifest.GetInterfaceArtFiles # not-yet
-C_InvasionInfo.GetInvasionInfo # not-yet
-C_InvasionInfo.GetInvasionTimeLeft # not-yet
 C_IslandsQueue.CloseIslandsQueueScreen # not-yet
 C_IslandsQueue.GetIslandDifficultyInfo # not-yet
 C_IslandsQueue.GetIslandsMaxGroupSize # not-yet
@@ -636,7 +631,6 @@ C_Map.GetMapHighlightPulseInfo # not-yet
 C_MerchantFrame.SellAllJunkItems # not-yet
 C_Minimap.ClearMinimapInsetInfo # not-yet
 C_Minimap.GetUiMapID # not-yet
-C_Minimap.IsTrackingHiddenQuests # not-yet
 C_Minimap.SetMinimapInsetInfo # not-yet
 C_ModifiedInstance.GetModifiedInstanceInfoFromMapID # not-yet
 C_MountJournal.ApplyMountEquipment # not-yet
@@ -1088,7 +1082,6 @@ GetGlancingBlowChance # not-yet
 GetGlancingBlowPenalty # not-yet
 GetMaximumExpansionLevel # not-yet
 GetMouseButtonName # not-yet
-GetNetIpTypes # not-yet
 GetNumDeclensionSets # not-yet
 GetRealmID # not-yet: temporary Lua workaround
 GetRuneCooldown # not-yet

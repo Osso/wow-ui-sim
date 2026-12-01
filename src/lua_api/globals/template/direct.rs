@@ -517,6 +517,28 @@ pub fn apply_xml_enable_mouse(
     }
 }
 
+/// Apply the motion-only input attribute without changing mouse click input.
+pub(crate) fn apply_xml_enable_mouse_motion(
+    state: &Rc<RefCell<SimState>>,
+    frame_id: u64,
+    frame: &FrameXml,
+    inherits: &str,
+) {
+    let enabled = frame.enable_mouse_motion.or_else(|| {
+        if inherits.is_empty() {
+            return None;
+        }
+        crate::xml::get_template_chain(inherits)
+            .iter()
+            .rev()
+            .find_map(|entry| entry.frame.enable_mouse_motion)
+    });
+    let Some(enabled) = enabled else { return };
+    if let Some(frame) = state.borrow_mut().widgets.get_mut(frame_id) {
+        frame.mouse_motion_enabled = enabled;
+    }
+}
+
 /// An XML wheel script enables wheel input by default. Explicit opt-out leaves
 /// the input flag alone, including when a template already enabled it.
 pub(crate) fn apply_xml_mouse_wheel_script(

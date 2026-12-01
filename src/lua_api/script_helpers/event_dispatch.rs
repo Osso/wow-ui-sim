@@ -493,8 +493,5 @@ fn record_frame_timing(state: &LuaState, owner_addon: Option<u16>, start: &Insta
     let Ok(mut sim) = app.sim_state.try_borrow_mut() else {
         return;
     };
-    let Some(addon) = sim.addons.get_mut(addon_idx as usize) else {
-        return;
-    };
-    addon.runtime.current_frame_ms += start.elapsed().as_secs_f64() * 1000.0;
+    crate::lua_api::env_init::record_addon_span(&mut sim, addon_idx, *start);
 }

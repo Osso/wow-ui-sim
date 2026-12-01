@@ -179,6 +179,8 @@ pub struct FrameXml {
     pub resize_to_fit_contents: Option<bool>,
     #[serde(rename = "@enableMouse")]
     pub enable_mouse: Option<bool>,
+    #[serde(rename = "@enableMouseMotion")]
+    pub enable_mouse_motion: Option<bool>,
     #[serde(rename = "@motionScriptsWhileDisabled")]
     pub motion_scripts_while_disabled: Option<bool>,
     /// Comma-separated button click registrations observed in Blizzard XML.

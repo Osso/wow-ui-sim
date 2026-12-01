@@ -84,5 +84,5 @@ pub(super) fn register_c_keybindings_namespace(lua: &mut rilua::Lua) -> LuaResul
         get_search_tags_for_action,
     )?;
     table_set_rust_fn_static(lua.state_mut(), ns, "GetBindingByKey", get_binding_action)?;
-    Ok(())
+    crate::c_api::turn_strafe::register(lua.state_mut(), ns)
 }

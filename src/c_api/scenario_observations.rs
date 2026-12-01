@@ -52,6 +52,7 @@ mod weekly_reward_status;
 
 #[derive(Debug, Default)]
 pub(crate) struct Observations {
+    pub(super) event_toasts: super::event_toasts::ToastSnapshot,
     activity_catalog: activity_catalog::ActivityCatalog,
     #[cfg(feature = "client-retail")]
     bulletin: Option<bulletin::Bulletin>,

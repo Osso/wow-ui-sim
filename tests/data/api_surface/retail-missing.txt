@@ -342,9 +342,6 @@ C_EncounterJournal.GetEncounterJournalLink # not-yet
 C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
 C_EncounterJournal.SetPreviewPvpTier # not-yet
 C_EndOfMatchUI.GetEndOfMatchDetails # not-yet
-C_EventToastManager.GetLevelUpDisplayToastsFromLevel # not-yet
-C_EventToastManager.GetNextToastToDisplay # not-yet
-C_EventToastManager.RemoveCurrentToast # not-yet
 C_ExpansionTrial.OnTrialLevelUpDialogClicked # not-yet
 C_ExpansionTrial.OnTrialLevelUpDialogShown # not-yet
 C_FriendList.IsIgnoredByGuid # not-yet
@@ -694,8 +691,6 @@ C_HousingNeighborhood.IsPlotAvailableForPurchase # not-yet: temporary Lua workar
 C_HousingNeighborhood.IsPlotOwnedByPlayer # not-yet: temporary Lua workaround
 C_HousingNeighborhood.OnCornerstoneClosed # not-yet: temporary Lua workaround
 C_InterfaceFileManifest.GetInterfaceArtFiles # not-yet
-C_InvasionInfo.GetInvasionInfo # not-yet
-C_InvasionInfo.GetInvasionTimeLeft # not-yet
 C_IslandsQueue.QueueForIsland # not-yet
 C_Item.ActionBindsItem # not-yet
 C_Item.BindEnchant # not-yet
@@ -731,9 +726,6 @@ C_ItemUpgrade.GetItemHyperlink # not-yet
 C_ItemUpgrade.IsItemBound # not-yet
 C_ItemUpgrade.SetItemUpgradeFromCursorItem # not-yet
 C_ItemUpgrade.UpgradeItem # not-yet
-C_KeyBindings.GetTurnStrafeStyle # not-yet
-C_KeyBindings.SetTurnStrafeStyle # not-yet
-C_KeyBindings.UpdateTurnStrafeBindingsForCharacter # not-yet
 C_LFGList.AcceptInvite # not-yet
 C_LFGList.CreateScenarioListing # not-yet
 C_LFGList.DeclineApplicant # not-yet
@@ -799,7 +791,6 @@ C_Map.GetMapHighlightPulseInfo # not-yet
 C_MerchantFrame.SellAllJunkItems # not-yet
 C_Minimap.ClearMinimapInsetInfo # not-yet
 C_Minimap.GetUiMapID # not-yet
-C_Minimap.IsTrackingHiddenQuests # not-yet
 C_Minimap.SetMinimapInsetInfo # not-yet
 C_ModifiedInstance.GetModifiedInstanceInfoFromMapID # not-yet
 C_MountJournal.GetAllCreatureDisplayIDsForMountID # not-yet
@@ -1459,7 +1450,6 @@ GetMaximumExpansionLevel # not-yet
 GetModifiedClickAction # not-yet
 GetMonitorAspectRatio # not-yet
 GetMouseButtonName # not-yet
-GetNetIpTypes # not-yet
 GetNumBattlefieldScores # not-yet
 GetNumBattlefieldVehicles # not-yet
 GetNumCompanions # not-yet

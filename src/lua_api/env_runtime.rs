@@ -720,15 +720,20 @@ pub(crate) fn finalize_frame_metrics_state(
     state: &mut rilua::vm::state::LuaState,
     frame_elapsed_ms: f64,
 ) {
-    drain_addon_timing(state);
+    let retail = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail;
+    if !retail {
+        drain_addon_timing(state);
+    }
     let mut state = crate::lua_api::methods::borrow_state_mut(state)
         .expect("frame metrics require simulator state");
-    if cfg!(feature = "client-wowforever") {
-        record_forever_profiler_sample(&mut state);
+    if crate::c_api::c_addon_profiler::uses_wall_clock_samples() {
+        record_wall_profiler_sample(&mut state);
     } else {
         update_app_frame_metrics(&mut state.app_frame_metrics, frame_elapsed_ms);
     }
-    update_addon_frame_metrics(&mut state.addons);
+    let app = &state.app_frame_metrics;
+    let retail_counts = retail.then_some((app.recent_frame_ms.len(), app.session_frame_count));
+    update_addon_frame_metrics(&mut state.addons, retail_counts);
 }
 
 fn update_screen_dimensions(state: &mut SimState, canvas: (f32, f32), physical: (f32, f32)) {
@@ -907,9 +912,9 @@ fn process_timer_queue(
     (fired, requeue)
 }
 
-// INFERRED R88h121: measure the same actual wall-time interval as the addon
-// timers, including work before the first tick. Simulation elapsed is not CPU time.
-fn record_forever_profiler_sample(state: &mut SimState) {
+// INFERRED (R88h121 and Retail visible UI audit 8): measure the same wall-time
+// interval as the addon timers. Simulation elapsed is not measured work.
+fn record_wall_profiler_sample(state: &mut SimState) {
     let now = std::time::Instant::now();
     let elapsed = state
         .app_frame_metrics
@@ -926,6 +931,7 @@ fn record_forever_profiler_sample(state: &mut SimState) {
         .sum::<f64>();
     let metrics = &mut state.app_frame_metrics;
     metrics.overall_addon_peak_ms = metrics.overall_addon_peak_ms.max(total_addon_ms);
+    metrics.attributed_spans.clear();
     update_app_frame_metrics(metrics, elapsed);
 }
 
@@ -941,23 +947,33 @@ fn update_app_frame_metrics(metrics: &mut AppFrameMetrics, frame_elapsed_ms: f64
     metrics.session_frame_count += 1;
 }
 
-fn update_addon_frame_metrics(addons: &mut [AddonInfo]) {
+fn update_addon_frame_metrics(addons: &mut [AddonInfo], retail_counts: Option<(usize, u64)>) {
+    let include_idle = crate::c_api::c_addon_profiler::uses_wall_clock_samples();
     for addon in addons {
-        let ms = addon.runtime.current_frame_ms;
-        if ms > 0.0 || cfg!(feature = "client-wowforever") {
-            addon.runtime.recent_frames.push_back(ms);
-            if addon.runtime.recent_frames.len() > RECENT_FRAME_WINDOW_SIZE {
-                addon.runtime.recent_frames.pop_front();
+        let runtime = &mut addon.runtime;
+        let ms = std::mem::take(&mut runtime.current_frame_ms);
+        if let Some((recent, session)) = retail_counts {
+            // A newly loaded addon contributed zero to earlier app samples.
+            while runtime.recent_frames.len() < recent - 1 {
+                runtime.recent_frames.push_front(0.0);
             }
-            if ms > addon.runtime.peak_ms {
-                addon.runtime.peak_ms = ms;
-            }
-            addon.runtime.session_total_ms += ms;
-            addon.runtime.session_frame_count += 1;
-            update_threshold_counters(&mut addon.runtime, ms);
+            runtime.session_frame_count = session - 1;
         }
-        addon.runtime.current_frame_ms = 0.0;
+        if ms > 0.0 || include_idle {
+            record_addon_sample(runtime, ms);
+        }
     }
+}
+
+fn record_addon_sample(runtime: &mut super::state::AddonRuntimeMetrics, ms: f64) {
+    runtime.recent_frames.push_back(ms);
+    if runtime.recent_frames.len() > RECENT_FRAME_WINDOW_SIZE {
+        runtime.recent_frames.pop_front();
+    }
+    runtime.peak_ms = runtime.peak_ms.max(ms);
+    runtime.session_total_ms += ms;
+    runtime.session_frame_count += 1;
+    update_threshold_counters(runtime, ms);
 }
 
 fn build_edit_mode_layouts_info(env: &WowLuaEnv) -> Result<Option<Val>> {

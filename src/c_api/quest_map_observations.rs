@@ -1,5 +1,6 @@
 //! Host observations for the original World Map providers and task tooltip.
 
+mod invasion;
 mod quest_line;
 
 use std::collections::{HashMap, HashSet};
@@ -22,6 +23,7 @@ pub(crate) struct QuestMapSnapshot {
     races: HashMap<i32, Vec<RacePoi>>,
     threat_maps: Vec<i32>,
     invasions: HashMap<i32, i32>,
+    invasion_details: HashMap<i32, invasion::InvasionDetails>,
     bounty_criteria: HashMap<i32, HashSet<i32>>,
     #[serde(skip)]
     loaded_offer_maps: HashSet<i32>,
@@ -46,9 +48,9 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         return Ok(());
     }
     quest_line::register(state)?;
+    invasion::register(state)?;
     let methods: &[(&str, &str, rilua::RustFn)] = &[
         ("C_AreaPoiInfo", "GetDragonridingRacesForMap", races_for_map),
-        ("C_InvasionInfo", "GetInvasionForUiMapID", invasion_for_map),
         (
             "C_Minimap",
             "IsTrackingAccountCompletedQuests",
@@ -85,9 +87,13 @@ fn set_snapshot(state: &mut LuaState) -> LuaResult<u32> {
         .iter()
         .all(quest_line::QuestLineOffer::valid)
         || !snapshot.races.values().flatten().all(RacePoi::valid)
+        || !snapshot
+            .invasion_details
+            .values()
+            .all(invasion::InvasionDetails::valid)
     {
         return Err(runtime_error(
-            "SetQuestMapSnapshot: invalid offer or race POI",
+            "SetQuestMapSnapshot: invalid offer, race POI or invasion",
         ));
     }
     borrow_state_mut(state)?.quest_log_entries.map_observations = snapshot;
@@ -164,18 +170,6 @@ impl RacePoi {
 
 fn valid_position(x: f64, y: f64) -> bool {
     (0.0..=1.0).contains(&x) && (0.0..=1.0).contains(&y)
-}
-
-fn invasion_for_map(state: &mut LuaState) -> LuaResult<u32> {
-    let map = i32::from_stack(state, 1)?;
-    let id = borrow_state(state)?
-        .quest_log_entries
-        .map_observations
-        .invasions
-        .get(&map)
-        .copied();
-    state.push(id.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
-    Ok(1)
 }
 
 fn active_threat_maps(state: &mut LuaState) -> LuaResult<u32> {

@@ -20,6 +20,11 @@ pub struct PerformanceInputs {
     pub background_loading_status: u32,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub movie_downloads: std::collections::HashMap<i32, MovieDownloadProgress>,
+    #[cfg(any(
+        all(feature = "client-retail", feature = "retail-12-1-5"),
+        feature = "client-wowforever"
+    ))]
+    pub(crate) ip_types: Option<crate::c_api::performance_bar::PerformanceProtocolTypes>,
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

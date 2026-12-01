@@ -135,8 +135,13 @@ fn read_cvar_fraction(sim: &crate::lua_api::SimState, name: &str) -> Option<f64>
     }
 }
 
+pub(crate) fn uses_wall_clock_samples() -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+}
+
 fn overall_metric_value(state: &crate::lua_api::SimState, metric: i32) -> f64 {
-    if cfg!(feature = "client-wowforever") && metric == 4 {
+    if uses_wall_clock_samples() && metric == 4 {
         return state.app_frame_metrics.overall_addon_peak_ms;
     }
     state

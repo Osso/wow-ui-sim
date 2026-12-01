@@ -240,6 +240,12 @@ fn register_modern_queries(
     // Forever MinimapDocumentation.lua:28, 61, 88, 103, 136, 234.
     table_set_rust_fn_static(state, namespace, "GetDefaultTrackingValue", query_default)?;
     table_set_rust_fn_static(state, namespace, "IsFilteredOut", is_filtered_out)?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "IsTrackingHiddenQuests",
+        tracks_hidden_quests,
+    )?;
     // Retail and Forever MinimapDocumentation.lua:70–85.
     table_set_rust_fn_static(
         state,
@@ -392,6 +398,15 @@ fn is_filtered_out(state: &mut LuaState) -> LuaResult<u32> {
     let filter = filter as u32;
     let mask = tracking_mask(state)?;
     state.push(Val::Bool(filter != 0 && filter & mask == 0));
+    Ok(1)
+}
+
+fn tracks_hidden_quests(state: &mut LuaState) -> LuaResult<u32> {
+    // R88h139 and MinimapConstantsDocumentation.lua: MinimapTrackingFilter.TrivialQuests.
+    const TRIVIAL_QUESTS: u32 = 1024;
+    let present = borrow_state(state)?.player.present;
+    let tracks = present && tracking_mask(state)? & TRIVIAL_QUESTS != 0;
+    state.push(Val::Bool(tracks));
     Ok(1)
 }
 
