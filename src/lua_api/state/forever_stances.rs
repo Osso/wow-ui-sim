@@ -73,15 +73,26 @@ pub(super) fn forms_for_character(class_id: i32, level: i32) -> Vec<ShapeshiftFo
         .collect()
 }
 
-fn learned_form(form: &Stance, level: i32) -> Option<ShapeshiftForm> {
-    let &(_, spell_id) = form.ranks.iter().rfind(|(minimum, _)| level >= *minimum)?;
-    let name = if spell_id == 9634 {
+pub(crate) fn spell_name(spell_id: u32) -> Option<&'static str> {
+    [WARRIOR, PALADIN, ROGUE, DRUID]
+        .into_iter()
+        .flatten()
+        .find(|form| form.ranks.iter().any(|&(_, id)| id == spell_id))
+        .map(|form| rank_name(form, spell_id))
+}
+
+fn rank_name(form: &Stance, spell_id: u32) -> &'static str {
+    if spell_id == 9634 {
         "Dire Bear Form"
     } else {
         form.name
-    };
+    }
+}
+
+fn learned_form(form: &Stance, level: i32) -> Option<ShapeshiftForm> {
+    let &(_, spell_id) = form.ranks.iter().rfind(|(minimum, _)| level >= *minimum)?;
     Some(ShapeshiftForm {
-        name: name.to_string(),
+        name: rank_name(form, spell_id).to_string(),
         texture: form.icon.to_string(),
         spell_id,
         is_active: false,
