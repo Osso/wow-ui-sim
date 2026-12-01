@@ -4,47 +4,21 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 prefork_full_ui_case! {
 fn blizzard_chat_frame_base_top_level_frames_are_defined(env: &WowLuaEnv) {
-
-    let frames_present: bool = env
-        .eval(
-            "return _G.GeneralDockManager ~= nil \
-                and _G.FloatingChatFrameManager ~= nil \
-                and _G.ChatFrame1 ~= nil",
-        )
-        .expect("frame query should succeed");
-    assert!(
-        frames_present,
-        "GeneralDockManager, FloatingChatFrameManager, ChatFrame1 should be defined after load"
-    );
-
-    let mixins_present: bool = env
-        .eval(
-            "return type(ChatFrameMixin) == 'table' \
-                and type(ChatAlertFrameMixin) == 'table' \
-                and type(ChannelFrameButtonMixin) == 'table' \
-                and type(MessageFrameScrollButtonMixin) == 'table' \
-                and type(ChatFrameEditBoxBaseMixin) == 'table' \
-                and type(ChatFrameEditBoxMixin) == 'table' \
-                and type(FloatingChatFrameMixin) == 'table' \
-                and type(PrimaryChatFrameMixin) == 'table' \
-                and type(ChatFrameMenuButtonMixin) == 'table'",
-        )
-        .expect("mixin query should succeed");
-    assert!(
-        mixins_present,
-        "Blizzard_ChatFrameBase mixins should be defined after load"
-    );
-
-    let constants_present: bool = env
-        .eval(
-            "return type(SlashCmdList) == 'table' \
-                and type(ChatTypeInfo) == 'table' \
-                and type(DEFAULT_CHAT_FRAME) ~= 'nil'",
-        )
-        .expect("constants query should succeed");
-    assert!(
-        constants_present,
-        "Chat globals (SlashCmdList, ChatTypeInfo, DEFAULT_CHAT_FRAME) should be populated"
+    crate::common::assert_ui_globals(env,
+        &["GeneralDockManager", "FloatingChatFrameManager", "ChatFrame1", "DEFAULT_CHAT_FRAME"],
+        &[
+            "ChatFrameMixin",
+            "ChatAlertFrameMixin",
+            "ChannelFrameButtonMixin",
+            "MessageFrameScrollButtonMixin",
+            "ChatFrameEditBoxBaseMixin",
+            "ChatFrameEditBoxMixin",
+            "FloatingChatFrameMixin",
+            "PrimaryChatFrameMixin",
+            "ChatFrameMenuButtonMixin",
+            "SlashCmdList",
+            "ChatTypeInfo",
+        ],
     );
 }
 }

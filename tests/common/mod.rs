@@ -230,6 +230,18 @@ pub fn try_create_gpu_device() -> Option<TestGpuDevice> {
     })
 }
 
+#[cfg(feature = "client-retail")]
+pub fn assert_ui_globals(env: &WowLuaEnv, present: &[&str], tables: &[&str]) {
+    for name in present {
+        let exists: bool = env.eval(&format!("return _G.{name} ~= nil")).unwrap();
+        assert!(exists, "missing UI global: {name}");
+    }
+    for name in tables {
+        let kind: String = env.eval(&format!("return type(_G.{name})")).unwrap();
+        assert_eq!(kind, "table", "UI global: {name}");
+    }
+}
+
 /// Active profile's `AddOns` directory, resolved by production code.
 pub fn blizzard_ui_dir() -> PathBuf {
     wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
