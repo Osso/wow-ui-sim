@@ -204,7 +204,11 @@ fn original_ui_error_requests_race_specific_vocal_sound_kits() {
     // A_Admin takes a zero-based race index. Kits come from rows 9, 170, 434 and 1357.
     let cases = [(0, 1, 2, 1875), (2, 1, 2, 1581), (3, 1, 3, 2229), (3, 12, 3, 56103)];
     for (race_index, class_id, sex, kit) in cases {
-        env.exec(&format!("A_Admin.SetPlayerRace({race_index}); A_Admin.SetPlayerClass({class_id}); A_Admin.SetPlayerSex({sex})")).unwrap();
+        env.exec(&format!(
+            "A_Admin.SetPlayerRace({race_index}); \
+             A_Admin.SetPlayerClass({class_id}); A_Admin.SetPlayerSex({sex})"
+        ))
+        .unwrap();
         fire_inventory_full(&env);
         assert_eq!(env.state().borrow().last_sound_kit_requested, Some(kit));
     }

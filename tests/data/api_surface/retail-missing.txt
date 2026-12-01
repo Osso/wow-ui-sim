@@ -1446,7 +1446,6 @@ GetFollowerTypeIDFromSpell # not-yet
 GetForbiddenObjectTable # intentionally-unsupported: SecureOnly, native secure environment only
 GetFramesRegisteredForEvent # not-yet
 GetGMTicket # not-yet
-GetGameMessageInfo # not-yet
 GetGraphicsCVarValueForQualityLevel # not-yet
 GetGuildBankBonusDepositMoney # not-yet
 GetGuildBankTabPermissions # not-yet

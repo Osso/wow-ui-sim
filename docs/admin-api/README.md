@@ -23,6 +23,7 @@ The `A_Admin` namespace provides administrative functions for controlling simula
 - [Beta script policy](beta-script-policy.md) — SetScriptsDisallowedForBeta
 - [Combat](combat.md) — SetInCombat, SetCasting, StopCasting, SetGCD, SetSpellCooldown, SetCombatLogEntries
 - [Camera and tutorials](camera-tutorials.md) — SetCameraFOV, SetTutorialFlag, SetTutorialsEnabled, SetPlayerNPERestricted
+- Retail: [SetManagedFrameVisibility](../specs/managed-frame-visibility.md) supplies a frame-type decision; [SetGameMessageInfo](../specs/vocal-ui-errors.md) supplies one game-error metadata row.
 - [Gamepad input](gamepad.md) — SetUsingGamepad, GetGamePadCursorControlEnabled
 - [Loot Journal](loot-journal.md) — SetLootJournalItemSets
 - [Raid locks](raid-locks.md) — SetCompletedEncounters
