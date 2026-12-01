@@ -802,6 +802,8 @@ fn register_lfd_choice_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
 }
 
 fn register_lfg_reward_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
+    #[cfg(feature = "client-retail")]
+    super::real::lfd_role_shortage::register(lua)?;
     LuaApiMut::register_function(lua, "GetLFGDungeonRewards", get_lfg_dungeon_rewards)?;
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
         LuaApiMut::register_function(lua, "GetLFGDungeonRewardInfo", get_lfg_dungeon_reward_info)?;

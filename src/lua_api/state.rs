@@ -965,8 +965,12 @@ macro_rules! build_empty_sim_state {
             lfg_role_check: None,
             lfd_dungeons: default_lfd_dungeons(),
             lfg_tooltip_rewards_ready: false,
+            #[cfg(feature = "client-retail")]
+            lfd_shortage_offers: HashMap::new(),
             lfg_tooltip_reward_groups: Vec::new(),
             lfd_enabled_dungeons: ::std::collections::HashMap::new(),
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            active_client_scenes: HashSet::new(),
             photo_sharing_authorized: false,
             photo_sharing_enabled: false,
             tutorial_flags: $collections.tutorial_flags,
@@ -1092,6 +1096,7 @@ macro_rules! build_empty_sim_state {
             mount_item_relations: HashMap::new(),
             equipment_manager: EquipmentManagerState::new(),
             maps: default_maps(),
+            map_highlights: HashMap::new(),
             pending_obliterate_item: None,
             runeforge_availability: Default::default(),
             soulbind_view: Default::default(),

@@ -1172,7 +1172,12 @@ pub struct SimState {
     /// Host-supplied LFG tooltip reward cache; empty and not ready by default.
     pub lfg_tooltip_rewards_ready: bool,
     pub lfg_tooltip_reward_groups: Vec<LfgTooltipRewardGroup>,
+    #[cfg(feature = "client-retail")]
+    pub(crate) lfd_shortage_offers:
+        HashMap<(i32, u8), crate::lua_api::globals::real::lfd_role_shortage::Offer>,
     pub lfd_enabled_dungeons: std::collections::HashMap<i32, bool>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) active_client_scenes: HashSet<crate::c_api::c_client_scene::SceneType>,
     pub photo_sharing_authorized: bool,
     pub photo_sharing_enabled: bool,
     pub tutorial_flags: HashSet<u32>,
@@ -1330,6 +1335,7 @@ pub struct SimState {
     pub mount_item_relations: HashMap<i32, i32>,
     pub equipment_manager: EquipmentManagerState,
     pub maps: HashMap<i32, MapData>,
+    pub(crate) map_highlights: HashMap<i32, Vec<crate::c_api::c_map::highlights::Region>>,
     pub soulbind_view: crate::c_api::c_soulbind_tree::SoulbindView,
     pub runeforge_availability: crate::c_api::c_legendary_crafting::RuneforgeAvailability,
     pub pending_obliterate_item: Option<(u32, String)>,

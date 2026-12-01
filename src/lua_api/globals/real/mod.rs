@@ -143,6 +143,8 @@ pub(crate) mod legacy_sound;
 pub(crate) mod lfd_deserter;
 #[cfg(feature = "client-retail")]
 pub mod lfd_lock_requests;
+#[cfg(feature = "client-retail")]
+pub(crate) mod lfd_role_shortage;
 pub mod lfg_role_check;
 pub mod locale_info;
 pub mod loot_method;

@@ -1,8 +1,7 @@
 //! Explicit empty-state queries exposed after removal of C_* synthesis.
 //!
-//! Missing systems: quest-session coordination, client scenes, legacy frame
-//! visibility policy, lobby matchmaking, covenant calling service snapshots,
-//! and character boost/services popup state.
+//! Missing systems: quest sessions, frame visibility, lobby matchmaking,
+//! covenant calling snapshots and character services popups.
 //! Retire each namespace's defaults when that backing system supplies queries
 //! (and calling request completion) through c_api. Ordinary quest/LFG/widget
 //! state does not model these separate service contracts.
@@ -47,7 +46,6 @@ local function install(namespace, name, fn)
 end
 
 -- These functions/namespaces are declared only in Retail, PTR, and Forever.
-install(C_ClientScene, "IsSceneTypeActive", function(desiredSceneType) return false end)
 install(C_LobbyMatchmakerInfo, "GetQueueFromMainlineEnabled", function() return false end)
 -- Queued-detail queries are not needed on the disabled/no-queue startup path.
 -- Do not invent a non-nil PartyPlaylistEntry or silently accept queue commands.
@@ -142,6 +140,7 @@ fn apply_modern_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     if ACTIVE == ClientProfile::Ptr {
         lua.exec(
             r#"
+            C_ClientScene.IsSceneTypeActive = C_ClientScene.IsSceneTypeActive or function() return false end
             if rawget(C_CovenantCallings, "AreCallingsUnlocked") == nil then
                 function C_CovenantCallings.AreCallingsUnlocked() return false end
             end

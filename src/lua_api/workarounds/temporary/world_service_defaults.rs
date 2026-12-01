@@ -29,14 +29,8 @@ end
 "#;
 
 const CLASSIC: &str = r#"
-C_Map = C_Map or {}
 C_PvP = C_PvP or {}
 C_QuestInfoSystem = C_QuestInfoSystem or {}
--- VERIFIED: the Retail C_Map member census lists this API; Mists behavior remains unknown.
--- No map-highlight geometry is supplied, so the compatibility result has no fake DTO.
-if rawget(C_Map, "GetMapHighlightInfoAtPosition") == nil then
-    function C_Map.GetMapHighlightInfoAtPosition(uiMapID, x, y) end
-end
 -- VERIFIED: this exact name is absent from the incomplete Retail C_PvP census.
 -- Mists behavior is unknown; no estimated wait is supplied.
 if rawget(C_PvP, "GetWorldPvPWaitTime") == nil then

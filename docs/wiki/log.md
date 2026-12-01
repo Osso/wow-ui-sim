@@ -5,6 +5,9 @@ Recorded the [Camelot producer boundaries](investigations/forever-visible-ui-aud
 ## [2026-11-30] investigation | Retail visibility, color and error audio
 
 Added [Retail consumer selection and evidence limits](investigations/consumer-selection-and-red-proof.md#retail-visibility-color-and-error-audio) for frame visibility, combat-log colors (R88h138) and vocal error sounds (R88h135).
+## [2026-11-30] investigation | Retail map highlights, LFG incentives and client scenes
+
+[Retail map and service observations](investigations/retail-map-and-service-observations.md) ties three original UI outcomes to Rust model inputs and records the scope of R88h140.
 
 ## [2026-11-30] investigation | Chromie Time title geometry and supplied service panels
 

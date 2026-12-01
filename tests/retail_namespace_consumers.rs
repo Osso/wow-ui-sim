@@ -1,5 +1,127 @@
-//! Cached consumer regressions. Staged only: no runtime or native proof.
+//! Original Blizzard consumer regressions and namespace profile checks.
 use wow_ui_sim::lua_api::WowLuaEnv;
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_client_scene_events_filter_the_target_frame(env: &WowLuaEnv) {
+    env.exec(r#"
+        A_Admin.SetTarget('Scene observer', 80, 1, false)
+        local baseline = TargetFrame:IsVisible()
+        assert(baseline, 'original target frame is visible before the scene')
+        local default, minigame = Enum.ClientSceneType.DefaultSceneType, Enum.ClientSceneType.MinigameSceneType
+        assert(not C_ClientScene.IsSceneTypeActive())
+        A_Admin.SetClientSceneActive(default, true)
+        assert(C_ClientScene.IsSceneTypeActive(nil) and not C_ClientScene.IsSceneTypeActive(minigame))
+        assert(TargetFrame:IsVisible(), 'default scene leaves unit frames visible')
+        A_Admin.SetClientSceneActive(minigame, true)
+        assert(C_ClientScene.IsSceneTypeActive(default) and C_ClientScene.IsSceneTypeActive(minigame))
+        assert(not TargetFrame:IsVisible(), 'minigame scene hides the original target frame')
+        A_Admin.SetClientSceneActive(minigame, false)
+        assert(TargetFrame:IsVisible(), 'scene close restores the original target frame')
+        A_Admin.SetClientSceneActive(default, false)
+        assert(not C_ClientScene.IsSceneTypeActive())
+    "#).unwrap();
+}
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_dungeon_finder_shows_dungeon_specific_shortage_icons(env: &WowLuaEnv) {
+    env.exec(r#"
+        A_Admin.SetPlayerLevel(90)
+        A_Admin.SetPartySize(0)
+        assert(not IsInGroup(LE_PARTY_CATEGORY_HOME), 'original role incentives require a solo player')
+        PVEFrame_ToggleFrame()
+        assert(LFDQueueFrame:IsVisible(), 'original dungeon finder is visible')
+        local tank = LFDQueueFrameRoleButtonTank.incentiveIcon
+        local healer = LFDQueueFrameRoleButtonHealer.incentiveIcon
+        local dps = LFDQueueFrameRoleButtonDPS.incentiveIcon
+        LFDQueueFrame_SetType(2748)
+        assert(not tank:IsShown() and not healer:IsShown() and not dps:IsShown(), 'no unsupplied incentives')
+        assert(select('#', GetLFGRoleShortageRewards(2748, LFG_ROLE_SHORTAGE_RARE)) == 8)
+        assert(select('#', GetLFGRoleShortageRewards(0, LFG_ROLE_SHORTAGE_RARE)) == 0)
+        A_Admin.SetLfgRoleShortage(2748, LFG_ROLE_SHORTAGE_RARE, true, true, false, false, 0, 250000, 0)
+        A_Admin.SetLfgRoleShortage(2516, LFG_ROLE_SHORTAGE_PLENTIFUL, true, false, true, false, 0, 100000, 0)
+        LFDQueueFrame_SetType(2748)
+        assert(tank:IsVisible() and not healer:IsShown() and not dps:IsShown(), 'Midnight heroic tank incentive')
+        LFDQueueFrame_SetType(2516)
+        assert(not tank:IsShown() and healer:IsVisible() and not dps:IsShown(), 'War Within healer incentive')
+        A_Admin.SetPartySize(1)
+        LFDQueueFrame_SetType(2516)
+        assert(not healer:IsShown(), 'the original grouped path hides the offered incentive')
+    "#).unwrap();
+}
+}
+
+#[cfg(feature = "client-retail")]
+const MAP_HIGHLIGHT_SETUP: &str = r#"
+    local function region(left, top, right, bottom, file)
+        return { left = left, right = right, top = top, bottom = bottom, fileDataID = file,
+            texturePercentageX = 1, texturePercentageY = 1, textureX = right - left,
+            textureY = bottom - top, scrollChildX = left, scrollChildY = top }
+    end
+    ToggleWorldMap()
+    assert(WorldMapFrame:IsVisible(), 'original world map is visible')
+    -- Retail 70783 UiMapLink rows 4 and 5, unphased UiMapArt rows 199 and 179.
+    A_Admin.SetMapHighlights(948, {
+        region(.18552899361, .56886202097, .54480999708, .92814397812, 462279),
+        region(.02485029958, .3982039988, .27435100079, .64770501852, 462280),
+    })
+    -- UiMapLink rows 129 and 133 have identical bounds and the same file override.
+    A_Admin.SetMapHighlights(1550, {
+        region(.0700000003, .01999999955, .37999999523, .30000001192, 3847734),
+        region(.0700000003, .01999999955, .37999999523, .30000001192, 3847734),
+    })
+"#;
+
+#[cfg(feature = "client-retail")]
+fn point_at_world_map(env: &WowLuaEnv, x: f64, y: f64) {
+    env.exec(&format!(r#"
+        local scroll = WorldMapFrame.ScrollContainer
+        local child = scroll.Child
+        local scale = WorldMapFrame:GetEffectiveScale() * scroll:GetCanvasScale()
+        local cursorX = (child:GetLeft() + child:GetWidth() * {x}) * scale
+        local cursorY = (child:GetTop() - child:GetHeight() * {y}) * scale
+        A_Admin.SetMousePosition(cursorX, select(2, GetPhysicalScreenSize()) - cursorY)
+        local normalizedX, normalizedY = WorldMapFrame:GetNormalizedCursorPosition()
+        assert(math.abs(normalizedX - {x}) < .01 and math.abs(normalizedY - {y}) < .01,
+            'pointer is inside the expected map region')
+    "#)).unwrap();
+    env.fire_on_update(0.016).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+fn assert_world_map_highlight(env: &WowLuaEnv, file: u32) {
+    env.exec(&format!(r#"
+        local pin = assert(WorldMapFrame:EnumeratePinsByTemplate('MapHighlightPinTemplate')())
+        local texture = pin.HighlightTexture
+        if {file} == 0 then
+            assert(not texture:IsShown(), 'no highlight outside the supplied regions')
+        else
+            assert(texture:IsVisible() and texture:GetTexture() == {file},
+                'original pin shows region file {file}; got ' .. tostring(texture:GetTexture()))
+        end
+    "#)).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_world_map_highlight_changes_with_pointer_region(env: &WowLuaEnv) {
+    env.exec(MAP_HIGHLIGHT_SETUP).unwrap();
+    env.exec("C_Map.OpenWorldMap(948); assert(WorldMapFrame:GetMapID() == 948)").unwrap();
+    for (x, y, file) in [(0.23, 0.6, 462280), (0.4, 0.75, 462279), (0.7, 0.5, 0)] {
+        point_at_world_map(env, x, y);
+        assert_world_map_highlight(env, file);
+    }
+    env.exec("assert(select('#', C_Map.GetMapHighlightInfoAtPosition(948, .7, .5)) == 0)").unwrap();
+    env.exec("C_Map.OpenWorldMap(1550); assert(WorldMapFrame:GetMapID() == 1550)").unwrap();
+    point_at_world_map(env, 0.23, 0.20);
+    assert_world_map_highlight(env, 3847734);
+    env.exec("A_Admin.SetMousePosition(0, 0)").unwrap();
+    env.fire_on_update(0.016).unwrap();
+    assert_world_map_highlight(env, 0);
+}
+}
 
 #[cfg(feature = "client-retail")]
 fn load_original(env: &WowLuaEnv, name: &str) {

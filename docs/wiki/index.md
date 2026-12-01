@@ -4892,6 +4892,7 @@ The sixteen retail 12.0.0 `Enum.EditModeDamageMeterSetting.*` and `Enum.EditMode
 | [[hit-testing]] | HitGrid ordering, event-specific targets, and Forever scroll controls |
 | [[journeys-midnight-empty]] | Journeys tab was empty because current expansion was Midnight but default major-faction data only seeded War Within rows |
 | [[keybinding-system]] | Two Lua tables, key press pipeline, default bindings, Lua API |
+| [[retail-map-and-service-observations]] | Original World Map highlights, Dungeon Finder role incentives, and client scene unit-frame filtering |
 | [[lfd-dungeon-list-empty]] | Dungeons & Raids panel showed empty Specific list: missing `GetLFGLockList` etc., never-fired `LFG_UPDATE_RANDOM_INFO`, header marked `is_random` |
 | [[lfd-role-icon-slowness]] | LFD role icons use small button atlas crops from a 2048x2048 shared LFG prompt BLP; persistent crop caching avoids re-decoding the full source texture for repeated crop requests |
 | [[mask-texture]] | UV computation, flipped coordinate clamping, useAtlasSize default, SmallActionButtonMixin override |

@@ -23,3 +23,11 @@ Tests use two distinguishable updates and an empty update through the host write
 ## Proof boundary
 
 Coordinator comment 1266 approves a test-only, uncommitted missing-route RED adapter on the base with no writer. GREEN replaces only the adapter with the production import; fixture, input, listener and assertion body hashes are identical. This is a missing-writer proof, not evidence that an existing producer failed. Per-invocation compiler executable and actual loaded dylib hashes are checked before and after both RED and GREEN. Original GroupFinder closure diagnostics are retained; the test proves event/data/hover outcomes, not that every unrelated GroupFinder feature is error-free. Stock Retail startup is checked independently.
+
+## Dungeon Finder role incentives
+
+`GetLFGRoleShortageRewards(dungeonID, shortageIndex)` reads a supplied offer keyed by dungeon and shortage tier. Retail 70783 has no declaration in the pinned generated API files; `Blizzard_GroupFinder/Mainline/LFDFrame.lua:165–180` and `Shared/LFGFrame.lua:874–885` show the consumed positions. R88h140 verifies the full eight-slot result in 70688. Invalid numeric types use the usage-error path. A rejected tier or unknown dungeon returns nothing. A known dungeon and tier with no offer return four false flags and four zero numbers.
+
+`A_Admin.SetLfgRoleShortage(dungeonID, tier, eligible, tank, healer, damage, itemCount, money, experience, opaqueRewardValue?)` replaces one Retail offer. `itemCount` is the number of entries, not an item's stack size. The eighth result stays unnamed in the public contract; the host may supply its numeric value (default zero). The host owns offer selection. Native configured/default lookup inputs and caller-specific eligibility policy are not reconstructed. The tier offer does not populate the separate tooltip reward-entry cache.
+
+`tests/retail_namespace_consumers.rs` changes the selected dungeon through the original Dungeon Finder and observes different role incentive icons while solo. The original panel hides the supplied incentive after the player joins a group. See the [investigation](../wiki/investigations/retail-map-and-service-observations.md#dungeon-finder-role-incentives).
