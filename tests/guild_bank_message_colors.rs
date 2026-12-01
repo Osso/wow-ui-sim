@@ -1,4 +1,7 @@
-#![cfg(all(feature = "client-wowforever", feature = "gui"))]
+#![cfg(all(
+    any(feature = "client-wowforever", feature = "client-retail"),
+    feature = "gui"
+))]
 
 use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
 use wow_ui_sim::lua_api::WowLuaEnv;
@@ -7,8 +10,7 @@ use wow_ui_sim::render::{GlyphAtlas, WowFontSystem};
 
 #[test]
 fn original_guild_bank_item_and_money_logs_render_inline_colors() {
-    let env = crate::common::forever_game_env();
-    env.set_screen_size(1600.0, 1200.0);
+    let env = guild_bank_env();
     env.exec(LOGS).unwrap();
     for (tab, actor, withdrawal) in [(2, "Cara", true), (3, "Bob", false)] {
         env.exec(&format!("GuildBankFrameTab{tab}:Click(); assert(GuildBankMessageFrame:IsVisible()); assert(GuildBankMessageFrame:GetMessageInfo(1):find('{actor}', 1, true))")).unwrap();
@@ -33,6 +35,16 @@ fn original_guild_bank_item_and_money_logs_render_inline_colors() {
             "withdrawal color on tab {tab}"
         );
     }
+}
+
+fn guild_bank_env() -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    crate::common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
+    env.set_screen_size(1600.0, 1200.0);
+    env
 }
 
 fn log_glyph_colors(env: &WowLuaEnv) -> Vec<[f32; 4]> {
