@@ -172,30 +172,16 @@ fn get_num_classes_returns_thirteen() {
 #[test]
 fn get_num_shapeshift_forms_reports_sim_state_len() {
     let env = env();
-    let before: i32 = env.eval("return GetNumShapeshiftForms()").unwrap();
-    assert_eq!(before, 3, "seeded Paladin exposes its three aura forms");
+    env.exec("A_Admin.SetPlayerLevel(22); A_Admin.SetPlayerClass(2)").unwrap();
+    let count = || env.eval::<i32>("return GetNumShapeshiftForms()").unwrap();
+    assert_eq!(count(), 3, "seeded Paladin exposes three aura forms");
 
-    {
-        use wow_ui_sim::lua_api::state::ShapeshiftForm;
-        let mut state = env.state().borrow_mut();
-        state.shapeshift_forms.push(ShapeshiftForm {
-            name: "Bear Form".to_string(),
-            texture: "Interface/Icons/Ability_Racial_BearForm".to_string(),
-            spell_id: 5487,
-            is_active: false,
-            is_castable: true,
-        });
-        state.shapeshift_forms.push(ShapeshiftForm {
-            name: "Cat Form".to_string(),
-            texture: "Interface/Icons/Ability_Druid_CatForm".to_string(),
-            spell_id: 768,
-            is_active: false,
-            is_castable: true,
-        });
+    if cfg!(any(feature = "client-retail", feature = "client-wowforever")) {
+        env.exec("A_Admin.SetPlayerClass(8)").unwrap();
+    } else {
+        env.replace_shapeshift_forms(Vec::new());
     }
-
-    let after: i32 = env.eval("return GetNumShapeshiftForms()").unwrap();
-    assert_eq!(after, 5);
+    assert_eq!(count(), 0, "the previous roster must not remain visible");
 }
 
 #[test]

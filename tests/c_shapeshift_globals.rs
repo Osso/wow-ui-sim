@@ -38,38 +38,36 @@ fn env_with_druid_forms() -> WowLuaEnv {
 #[test]
 fn seeded_paladin_exposes_three_aura_forms() {
     let env = WowLuaEnv::new().expect("WowLuaEnv init");
-
-    let (count, first_name, second_name, third_name): (
-        i32,
-        Option<String>,
-        Option<String>,
-        Option<String>,
-    ) = env
-        .eval(if WRATH_INFO {
-            r#"
-                local _, first = GetShapeshiftFormInfo(1)
-                local _, second = GetShapeshiftFormInfo(2)
-                local _, third = GetShapeshiftFormInfo(3)
-                return GetNumShapeshiftForms(), first, second, third
-            "#
-        } else {
-            r#"
-            local names = {}
-            for i = 1, GetNumShapeshiftForms() do
-                local _texture, _active, _castable, spellID = GetShapeshiftFormInfo(i)
-                local info = C_Spell.GetSpellInfo(spellID)
-                names[i] = info and info.name or nil
-            end
-            return GetNumShapeshiftForms(), names[1], names[2], names[3]
-            "#
-        })
-        .expect("seeded Paladin shapeshift aura probe");
-
+    env.exec("A_Admin.SetPlayerLevel(22); A_Admin.SetPlayerClass(2)").unwrap();
+    let expected = if cfg!(feature = "client-wowforever") {
+        "Devotion Aura,Retribution Aura,Concentration Aura"
+    } else {
+        "Devotion Aura,Crusader Aura,Retribution Aura"
+    };
+    let (count, names): (i32, String) = env.eval(PALADIN_AURA_NAMES).unwrap();
     assert_eq!(count, 3);
-    assert_eq!(first_name.as_deref(), Some("Devotion Aura"));
-    assert_eq!(second_name.as_deref(), Some("Crusader Aura"));
-    assert_eq!(third_name.as_deref(), Some("Retribution Aura"));
+    assert_eq!(names, expected);
 }
+
+const PALADIN_AURA_NAMES: &str = if WRATH_INFO {
+    r#"
+        local _, first = GetShapeshiftFormInfo(1)
+        local _, second = GetShapeshiftFormInfo(2)
+        local _, third = GetShapeshiftFormInfo(3)
+        return GetNumShapeshiftForms(), table.concat({first, second, third}, ',')
+    "#
+} else {
+    r#"
+        local names = {}
+        for i = 1, GetNumShapeshiftForms() do
+            local texture, _, _, spellID = GetShapeshiftFormInfo(i)
+            local data = C_TooltipInfo.GetShapeshift(i)
+            assert(texture and spellID > 0 and data.id == spellID, 'form identity')
+            names[i] = data.lines[1].leftText
+        end
+        return GetNumShapeshiftForms(), table.concat(names, ',')
+    "#
+};
 
 #[test]
 fn get_shapeshift_form_cooldown_invalid_index_returns_zero_state() {
