@@ -84,6 +84,8 @@ impl EditBoxLayoutInput {
 pub struct EditBoxPresentation {
     pub(crate) input: Option<EditBoxLayoutInput>,
     pub(crate) shaped_text: Option<cosmic_text::Buffer>,
+    /// Intrinsic multiline extent in unscaled frame units, only in a scroll subtree.
+    pub(crate) scroll_content_height: Option<f32>,
     /// Frame-local x/y/width/height; y is negative below the frame's top edge.
     pub(crate) cursor_geometry: Option<(f32, f32, f32, f32)>,
     text_changed: bool,

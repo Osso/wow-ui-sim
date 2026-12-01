@@ -328,8 +328,16 @@ fn positive_size(size: f32) -> Option<f32> {
     (size > 0.0).then_some(size)
 }
 
+fn intrinsic_layout_height(frame: &crate::widget::Frame) -> f32 {
+    let scroll_height = frame
+        .editbox_presentation
+        .as_ref()
+        .and_then(|presentation| presentation.scroll_content_height);
+    frame.height.max(scroll_height.unwrap_or(0.0))
+}
+
 fn vertical_layout_size(registry: &WidgetRegistry, frame: &crate::widget::Frame) -> Option<f32> {
-    let height = registry.round_layout_dimension(frame, frame.height);
+    let height = registry.round_layout_dimension(frame, intrinsic_layout_height(frame));
     if frame.fits_simple_html_contents() {
         return Some(height);
     }
@@ -424,7 +432,7 @@ fn resolve_single_anchor(
 ) -> LayoutRect {
     let anchor = &frame.anchors[0];
     let width = registry.round_layout_dimension(frame, frame.width) * eff_scale;
-    let height = registry.round_layout_dimension(frame, frame.height) * eff_scale;
+    let height = registry.round_layout_dimension(frame, intrinsic_layout_height(frame)) * eff_scale;
 
     let relative_rect = anchor.relative_to_id.map_or(parent_rect, |rel_id| {
         compute_frame_rect_cached(registry, rel_id as u64, screen_width, screen_height, cache).rect
@@ -714,7 +722,7 @@ fn anchorless_rect(
         return rect;
     }
     let width = registry.round_layout_dimension(frame, frame.width) * scale;
-    let height = registry.round_layout_dimension(frame, frame.height) * scale;
+    let height = registry.round_layout_dimension(frame, intrinsic_layout_height(frame)) * scale;
     if width == 0.0 && height == 0.0 && is_statusbar_bar_child(registry, frame) {
         return parent_rect;
     }
