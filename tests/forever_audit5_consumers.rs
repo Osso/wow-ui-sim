@@ -115,3 +115,199 @@ fn gamepad_action_bar_follows_both_admin_input_transitions() {
         )
         .unwrap();
 }
+
+#[test]
+fn auction_sell_accepts_items_dragged_from_distinct_bag_slots() {
+    startup().exec(SELL_DRAGS).unwrap();
+}
+
+const SELL_DRAGS: &str = r#"
+    A_Admin.AddBagItem(0,1,1728,1)
+    A_Admin.AddBagItem(0,2,2840,8)
+    ShowAuctionHouseFrame()
+    AuctionHouseFrameSellTab:Click()
+    local display = AuctionHouseFrame.ItemSellFrame.ItemDisplay
+    for slot, item in ipairs({1728,2840}) do
+        C_Container.PickupContainerItem(0,slot)
+        local receive = display.Overlay:GetScript('OnReceiveDrag')
+        assert(receive, 'original auction item display drag script')(display.Overlay)
+        local current = assert(AuctionHouseFrame.ItemSellFrame:GetItem(), 'the sell pane takes the bag item')
+        assert(C_Item.GetItemID(current) == item)
+        ClearCursor()
+    end
+"#;
+
+#[test]
+fn recap_button_opens_a_damage_entry_for_each_recap() {
+    startup().exec(RECAP_ROWS).unwrap();
+}
+
+const RECAP_ROWS: &str = r#"
+    A_Admin.SetPlayerHealth(0,100)
+    A_Admin.SetReleaseTimeRemaining(90)
+    for sequence, damage in ipairs({75,96}) do
+        A_Admin.AddDeathRecap(100+sequence,true,100,5,damage)
+        A_Admin.FireEvent('PLAYER_DEAD')
+        local popup = assert(StaticPopup_FindVisible('DEATH'))
+        popup:GetButton4():Click()
+        assert(DeathRecapFrame:IsVisible())
+        local rows = DeathRecapFrame.ScrollBox:GetFrames()
+        assert(#rows == 1 and rows[1]:IsVisible(), 'recap has one visible event')
+        assert(rows[1]:GetElementData().amount == damage)
+        HideUIPanel(DeathRecapFrame)
+    end
+"#;
+
+#[test]
+fn original_price_header_sorts_both_directions() {
+    startup().exec(AUCTION_PRICE).unwrap();
+}
+
+const AUCTION_PRICE: &str = r#"
+    A_Admin.SetManualClock(100)
+    A_Admin.ClearAuctionBrowseResults()
+    A_Admin.AddAuctionBrowseResult(6948,1,2500,4,false,7001)
+    A_Admin.AddAuctionBrowseResult(1728,1,9000000,1,true,7002)
+    A_Admin.AddAuctionBrowseResult(2840,1,12500,12,false,7003)
+    ShowAuctionHouseFrame()
+    AuctionHouseFrame.SearchBar.SearchButton:Click()
+    A_Admin.AdvanceTime(.1)
+    local function find(frame)
+        if frame.sortOrder == Enum.AuctionHouseSortOrder.Price and frame.Click and frame:IsVisible() then return frame end
+        for _, child in ipairs({frame:GetChildren()}) do
+            local found = find(child)
+            if found then return found end
+        end
+    end
+    local header = assert(find(AuctionHouseFrame), 'original price header')
+    local function order()
+        local results = C_AuctionHouse.GetBrowseResults()
+        return results[1].minPrice, results[2].minPrice, results[3].minPrice
+    end
+    header:Click()
+    A_Admin.AdvanceTime(.1)
+    local first, middle, last = order()
+    assert(middle == 12500 and first ~= last, 'price header sorts all three results')
+    header:Click()
+    A_Admin.AdvanceTime(.1)
+    local newFirst, newMiddle, newLast = order()
+    assert(newFirst == last and newMiddle == middle and newLast == first, 'price reverses')
+"#;
+
+#[test]
+fn original_swing_timer_updates_for_distinct_swing_durations() {
+    startup().exec(SWING_TIMER).unwrap();
+}
+
+const SWING_TIMER: &str = r#"
+    A_Admin.SetManualClock(50)
+    C_CVar.SetCVar('showSwingTimer','1')
+    A_Admin.SetInCombat(true)
+    A_Admin.FireEvent('PLAYER_IN_COMBAT_CHANGED')
+    assert(SwingTimerManagerFrame:IsEventRegistered('PLAYER_SWING'))
+    local bar = SwingTimerMainHandFrame.StatusBar
+    for _, seconds in ipairs({3,5}) do
+        A_Admin.FireEvent('PLAYER_SWING',seconds,Enum.PlayerSwingType.MainHand)
+        A_Admin.AdvanceTime(.5)
+        assert(SwingTimerMainHandFrame:IsVisible())
+        assert(math.abs(bar:GetValue() - .5 / seconds) < .001)
+    end
+"#;
+
+#[test]
+fn pet_journal_summon_button_toggles_an_owned_pet() {
+    startup().exec(PET_SUMMON).unwrap();
+}
+
+const PET_SUMMON: &str = r#"
+    A_Admin.SetPetCollected(39,true)
+    ToggleCollectionsJournal(2)
+    local guid, species, owned = C_PetJournal.GetPetInfoByIndex(1)
+    assert(owned and species == 39)
+    local button = PetJournal.SummonButton
+    assert(button:IsEnabled() and button:GetText() == SUMMON)
+    button:Click()
+    assert(C_PetJournal.GetSummonedPetGUID() == guid)
+    assert(button:GetText() == DISMISS)
+    button:Click()
+    assert(C_PetJournal.GetSummonedPetGUID() == nil)
+    assert(button:GetText() == SUMMON)
+"#;
+
+#[test]
+fn favorites_search_tracks_the_stars_clicked_in_original_rows() {
+    startup().exec(AUCTION_FAVORITES).unwrap();
+}
+
+const AUCTION_FAVORITES: &str = r#"
+    A_Admin.SetManualClock(100)
+    A_Admin.ClearAuctionBrowseResults()
+    A_Admin.AddAuctionBrowseResult(6948,1,2500,4,false,7001)
+    A_Admin.AddAuctionBrowseResult(2840,1,12500,12,false,7003)
+    ShowAuctionHouseFrame()
+    local search = AuctionHouseFrame.SearchBar.SearchButton
+    local favorites = AuctionHouseFrame.SearchBar.FavoritesSearchButton
+    local function find(frame, item)
+        if frame.itemKey and frame.itemKey.itemID == item and frame.IsFavorite and frame:IsVisible() then return frame end
+        for _, child in ipairs({frame:GetChildren()}) do
+            local found = find(child, item)
+            if found then return found end
+        end
+    end
+    for _, item in ipairs({6948,2840}) do
+        search:Click()
+        A_Admin.AdvanceTime(.1)
+        local star = assert(find(AuctionHouseFrame, item), 'original auction favorite star')
+        assert(not star:IsFavorite() and not favorites:IsEnabled())
+        star:Click()
+        assert(star:IsFavorite() and favorites:IsEnabled())
+        favorites:Click()
+        A_Admin.AdvanceTime(.1)
+        local results = C_AuctionHouse.GetBrowseResults()
+        assert(#results == 1 and results[1].itemKey.itemID == item)
+        assert(find(AuctionHouseFrame, item), 'favorite row remains visible'):Click()
+        assert(not favorites:IsEnabled())
+    end
+"#;
+
+#[test]
+fn original_browse_rows_choose_one_role_display_and_named_leader() {
+    startup().exec(LFG_ROWS).unwrap();
+}
+
+const LFG_ROWS: &str = r#"
+    A_Admin.ClearPremadeListings()
+    local function listing(name, role, otherRole)
+        local id = A_Admin.AddPremadeListing('Audit Deadmines','Looking for members',799,2,5)
+        A_Admin.SetPremadeListingMembers(id,{
+            {name=name,level=20,className='Warrior',classFilename='WARRIOR',assignedRole=role,lfgRoles={tank=true,healer=false,dps=true},isLeader=true},
+            {name='Selwyn',level=19,className='Priest',classFilename='PRIEST',assignedRole=otherRole,lfgRoles={tank=false,healer=true,dps=false},isLeader=false},
+        })
+        return id
+    end
+    local first = listing('Brakka','TANK','HEALER')
+    local second = listing('Edda','DAMAGER','HEALER')
+    ToggleGroupFinderFrame()
+    LFGVanilla_ShowFrame(2)
+    LFGBrowseFrame.CategoryDropdown:SetValue(2)
+    LFGBrowseCategoryButton_OnClick()
+    local function find(frame, id)
+        if frame.resultID == id and frame:IsVisible() and frame.Name and frame.ActivityName then return frame end
+        for _, child in ipairs({frame:GetChildren()}) do
+            local found = find(child, id)
+            if found then return found end
+        end
+    end
+    for _, check in ipairs({{first,'Brakka',1,0},{second,'Edda',0,1}}) do
+        local row = assert(find(LFGBrowseFrame, check[1]), 'original LFG browse row')
+        assert(row.Name:GetText() == check[2], 'row displays the supplied leader')
+        local info = C_LFGList.GetSearchResultMemberCounts(check[1])
+        assert(info.TANK == check[3] and info.HEALER == 1 and info.DAMAGER == check[4])
+        local panel = row.DataDisplay
+        local visible = 0
+        for _, control in ipairs({panel.Solo,panel.RoleCount,panel.Enumerate,panel.PlayerCount,panel.Comment}) do
+            if control:IsVisible() then visible = visible + 1 end
+        end
+        assert(visible == 1, 'role displays must not overlap')
+    end
+"#;
