@@ -143,11 +143,8 @@ fn extract_item_id_from_location(state: &mut LuaState, value: Val) -> Option<u32
     if let Some(item_id) = extract_item_key_id(state, value) {
         return Some(item_id);
     }
-    let (bag, slot) = extract_bag_slot_location(state, value)?;
-    borrow_state(state)
-        .ok()?
-        .get_bag_item(bag, slot)
-        .map(|item| item.0)
+    extract_bag_slot_location(state, value)?;
+    crate::c_api::item_spell::location_item(state, value).map(|item| item.0)
 }
 
 fn extract_bag_slot_location(state: &mut LuaState, value: Val) -> Option<(i32, i32)> {

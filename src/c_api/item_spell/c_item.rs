@@ -788,11 +788,15 @@ pub(crate) fn location_item(state: &mut LuaState, location: Val) -> Option<(u32,
         Val::Num(number) => number as i32,
         _ => 0,
     };
-    borrow_state(state)
-        .ok()?
-        .bag_items
-        .get(&(bag, slot))
-        .map(|item| (item.item_id, item.hyperlink.clone()))
+    let sim = borrow_state(state).ok()?;
+    if let Some(item) = sim.bag_items.get(&(bag, slot)) {
+        return Some((item.item_id, item.hyperlink.clone()));
+    }
+    #[cfg(feature = "client-wowforever")]
+    if let Some(item) = crate::c_api::container_inventory::bag_item_on_cursor_at(&sim, bag, slot) {
+        return Some((item.item_id, item.hyperlink));
+    }
+    None
 }
 
 fn resolve_equipped_location_item(sim: &SimState, slot: i32) -> Option<(u32, Option<String>)> {
