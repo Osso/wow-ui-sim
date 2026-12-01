@@ -70,7 +70,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = builder.set_function("SetTaxiMapNodes", set_taxi_map_nodes)?;
-    if ACTIVE == ClientProfile::Retail {
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         builder
             .set_function("SetTaxiMapID", set_taxi_map_id)?
             .set_function("OpenTaxiMap", open_taxi_map)
