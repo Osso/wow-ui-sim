@@ -60,6 +60,26 @@ fn secure_target_action_fills_ordinary_trade_slots_in_order(env: &WowLuaEnv) {
 }
 
 prefork_full_ui_case! {
+fn drop_follows_the_trade_partner_after_retargeting(env: &WowLuaEnv) {
+    env.state().borrow_mut().bag_items.insert((0, 1), owned(6948, 301));
+    env.exec(r#"
+        A_Admin.SetTarget('Original Trader', 80, 1, false)
+        FocusUnit('target')
+        InitiateTrade('target')
+        A_Admin.SetTarget('Other Trader', 80, 1, false)
+        assert(not UnitIsUnit('target', 'focus'), 'two distinct units')
+        C_Container.PickupContainerItem(0, 1)
+        C_Item.DropItemOnUnit('target')
+        assert(CursorHasItem(), 'new target must not receive the item')
+        assert(not GetTradePlayerItemLink(1), 'trade slot must stay empty')
+        C_Item.DropItemOnUnit('focus')
+        assert(not CursorHasItem(), 'original trade partner takes the item')
+        assert(GetTradePlayerItemLink(1):find('item:6948:', 1, true), 'traded item link')
+    "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
 fn drop_requires_an_owned_item_and_the_trade_target(env: &WowLuaEnv) {
     {
         let mut sim = env.state().borrow_mut();
