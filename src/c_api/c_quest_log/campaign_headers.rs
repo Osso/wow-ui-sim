@@ -2,6 +2,7 @@
 
 use std::collections::HashSet;
 
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state_mut, create_string, create_table, table_set};
 use crate::lua_bridge::{FromStack, TableBuilder};
@@ -40,7 +41,13 @@ pub(crate) struct CampaignHeaders {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder.set_function("SetQuestCampaignHeaders", stage_headers)
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::WowForever | ClientProfile::Ptr
+    ) {
+        return builder.set_function("SetQuestCampaignHeaders", stage_headers);
+    }
+    Ok(builder)
 }
 
 fn stage_headers(state: &mut LuaState) -> LuaResult<u32> {
