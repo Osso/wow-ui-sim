@@ -38,7 +38,7 @@ fn emit_anim_group_references(
     anim_group: &crate::xml::AnimationGroupXml,
     frame_ref: &str,
 ) {
-    if let Some(parent_key) = &anim_group.parent_key {
+    if let Some(parent_key) = animation_group_parent_key(anim_group) {
         code.push_str(&format!(
             "\n        {frame_ref}.{parent_key} = __ag\n        "
         ));
@@ -50,6 +50,17 @@ fn emit_anim_group_references(
              table.insert({frame_ref}[\"{parent_array}\"], __ag)\n        ",
         ));
     }
+}
+
+/// The use site can override the key; a virtual template's name is not an instance name.
+fn animation_group_parent_key(anim_group: &crate::xml::AnimationGroupXml) -> Option<String> {
+    anim_group.parent_key.clone().or_else(|| {
+        anim_group
+            .inherits
+            .as_deref()?
+            .rsplit(',')
+            .find_map(|name| crate::xml::get_anim_group_template(name.trim())?.parent_key)
+    })
 }
 
 fn emit_anim_group_props(code: &mut String, anim_group: &crate::xml::AnimationGroupXml) {

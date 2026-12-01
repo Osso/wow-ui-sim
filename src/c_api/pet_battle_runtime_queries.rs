@@ -94,18 +94,51 @@ fn get_ability_info_by_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn push_ability(state: &mut LuaState, id: Option<i32>) -> LuaResult<u32> {
-    let ability = {
-        let sim = borrow_state(state)?;
-        id.and_then(|id| sim.pet_battles.runtime.abilities.get(&id).cloned())
+    let Some(id) = id else {
+        return push_absent_ability(state);
     };
-    match (id, ability) {
-        (Some(id), Some(ability)) => push_ability_fields(state, id, ability),
-        _ => {
-            // INFERRED: retain the compatibility nil result for absent metadata.
-            state.push(Val::Nil);
-            Ok(1)
-        }
+    let supplied = borrow_state(state)?
+        .pet_battles
+        .runtime
+        .abilities
+        .get(&id)
+        .cloned();
+    if let Some(ability) = supplied {
+        return push_ability_fields(state, id, ability);
     }
+    #[cfg(feature = "client-retail")]
+    if let Some(ability) = u32::try_from(id)
+        .ok()
+        .and_then(super::c_pet_journal::abilities::catalog_ability)
+    {
+        return push_catalog_ability(state, id, ability);
+    }
+    push_absent_ability(state)
+}
+
+fn push_absent_ability(state: &mut LuaState) -> LuaResult<u32> {
+    // INFERRED: retain the compatibility nil result for absent metadata.
+    state.push(Val::Nil);
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn push_catalog_ability(
+    state: &mut LuaState,
+    id: i32,
+    ability: &super::c_pet_journal::abilities::CatalogAbility,
+) -> LuaResult<u32> {
+    state.push(Val::Num(f64::from(id)));
+    let name = create_string(state, &ability.name);
+    state.push(name);
+    state.push(Val::Num(f64::from(ability.icon)));
+    state.push(Val::Num(f64::from(ability.cooldown)));
+    let description = create_string(state, &ability.description);
+    state.push(description);
+    // No pinned turn or strong/weak hint projection. Do not synthesize them.
+    state.push(Val::Nil);
+    state.push(Val::Num(f64::from(ability.pet_type)));
+    Ok(7)
 }
 
 fn push_ability_fields(state: &mut LuaState, id: i32, ability: PetBattleAbility) -> LuaResult<u32> {

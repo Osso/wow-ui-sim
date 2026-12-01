@@ -375,20 +375,22 @@ fn displayed_heirloom_ids(host: &SimState) -> impl Iterator<Item = u32> + '_ {
     host.world
         .heirlooms
         .iter()
-        .map(|row| row.item_id)
-        .filter(|id| {
+        .filter(|row| {
             if !crate::c_api::c_heirloom::filters::applies() {
                 return true;
             }
-            host.heirloom_filters
-                .displays(*id, heirloom_is_collected(host, *id))
+            let id = row.item_id;
+            let filters = &host.heirloom_filters;
+            filters.matches_name(&row.name)
+                && filters.displays(id, heirloom_is_collected(host, id))
                 && crate::c_api::item_spell::item_spec::matches_collection_filter(
                     host,
-                    *id,
+                    id,
                     host.heirloom_class_filter,
                     host.heirloom_spec_filter,
                 )
         })
+        .map(|row| row.item_id)
 }
 
 fn c_heirloom_player_has_heirloom(state: &mut LuaState) -> LuaResult<u32> {

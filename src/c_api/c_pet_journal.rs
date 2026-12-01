@@ -1,15 +1,15 @@
 //! State-backed C_PetJournal queries used by legacy pet-journal consumers.
 // C_PetJournal.GetOwnedPetIDs: PetJournalInfoDocumentation.lua:107.
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-use crate::lua_api::methods::val_to_string;
-use crate::lua_api::methods::{borrow_state, create_string};
+use super::collection_name_search::CollectionNameSearch;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 use crate::lua_api::methods::{create_string_static, create_table, table_set};
+use crate::lua_api::script_helpers::fire_named_event_state;
+use crate::lua_api::state::SimState;
 use crate::lua_api::state_types::PetData;
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 use crate::lua_bridge::FromStack;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use crate::lua_bridge::stack_val;
 #[cfg(any(
     feature = "client-retail",
@@ -17,17 +17,11 @@ use crate::lua_bridge::stack_val;
     feature = "client-wowforever"
 ))]
 use crate::lua_bridge::table_set_rust_fn_static;
-#[cfg(any(
-    feature = "client-retail",
-    feature = "retail-12-1-0",
-    feature = "client-wowforever"
-))]
-use rilua::LuaResult;
-use rilua::Val;
 use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val};
 
 #[cfg(feature = "client-retail")]
-mod abilities;
+pub(super) mod abilities;
 #[cfg(feature = "client-wowforever")]
 mod summon;
 
@@ -55,6 +49,32 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "client-wowforever")]
     summon::register(state, namespace)?;
     Ok(())
+}
+
+pub(crate) fn displayed_pets(sim: &SimState) -> impl Iterator<Item = &PetData> {
+    sim.world
+        .pets
+        .iter()
+        .filter(|pet| sim.pet_journal_search.matches(&pet.name))
+}
+
+// VERIFIED: PetJournalInfoDocumentation.lua:305–312,391–393 declares the
+// setter and list update; the original journal redraws on that event.
+// INFERRED (R88h147): changing the normalized term dispatches the list update.
+pub(crate) fn set_search_filter(state: &mut LuaState) -> LuaResult<u32> {
+    let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
+    let term = val_to_string(state, value)
+        .ok_or_else(|| rilua::runtime_error("SetSearchFilter: expected a search string"))?;
+    let search = CollectionNameSearch::new(&term);
+    {
+        let mut sim = borrow_state_mut(state)?;
+        if sim.pet_journal_search == search {
+            return Ok(0);
+        }
+        sim.pet_journal_search = search;
+    }
+    fire_named_event_state(state, "PET_JOURNAL_LIST_UPDATE", &[]);
+    Ok(0)
 }
 
 // R88h116: original Retail PetCollection.lua:940 uses the result for menu membership.

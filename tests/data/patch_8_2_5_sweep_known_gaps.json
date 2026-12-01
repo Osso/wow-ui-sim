@@ -31,7 +31,6 @@
   "wt-global-api-C_QuestLog.GetQuestDifficultyLevel-84",
   "wt-global-api-C_QuestLog.IsQuestReplayedRecently-88",
   "wt-global-api-C_QuestLog.IsQuestTrivial-89",
-  "wt-global-api-C_QuestSession.RequestSessionStart-101",
   "wt-global-api-C_QuestSession.RequestSessionStop-102",
   "wt-global-api-C_QuestSession.SendSessionBeginResponse-103",
   "wt-global-api-C_QuestSession.SetQuestIsSuperTracked-104",

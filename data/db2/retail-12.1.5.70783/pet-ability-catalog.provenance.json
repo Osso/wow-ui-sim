@@ -16,5 +16,5 @@
     "species": 2884
   },
   "generator": "tools/gen_pet_ability_catalog.py",
-  "output_sha256": "b3ea125b1792c4d0dfd8dd5c82b77e5187ccfef157cc86a55b185d9b966fd273"
+  "output_sha256": "d9a33660983c9fe0779c8a02b846cf9fed8aef2d586e40b6acb1c14ee8a64027"
 }

@@ -1,4 +1,5 @@
 //! Retail and Forever heirloom filter state shared across both namespaces.
+use crate::c_api::collection_name_search::CollectionNameSearch;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
@@ -12,6 +13,7 @@ pub struct Filters {
     uncollected: bool,
     blocked_sources: BTreeSet<i32>,
     item_sources: BTreeMap<u32, i32>,
+    search: CollectionNameSearch,
 }
 
 impl Default for Filters {
@@ -21,6 +23,7 @@ impl Default for Filters {
             uncollected: true,
             blocked_sources: BTreeSet::new(),
             item_sources: BTreeMap::new(),
+            search: CollectionNameSearch::default(),
         }
     }
 }
@@ -38,6 +41,10 @@ impl Filters {
                 .get(&item)
                 .is_none_or(|source| !self.blocked_sources.contains(source))
     }
+    pub(crate) fn matches_name(&self, name: &str) -> bool {
+        self.search.matches(name)
+    }
+
     fn all_collections(&self) -> bool {
         self.collected && self.uncollected
     }
@@ -68,10 +75,19 @@ pub(crate) fn register_legacy(state: &mut LuaState, ns: GcRef<Table>) -> LuaResu
         ("SetUncollectedHeirloomFilter", set_uncollected),
         ("GetHeirloomSourceFilter", get_source),
         ("SetHeirloomSourceFilter", set_source),
+        ("SetSearch", set_search),
     ] {
         table_set_rust_fn_static(state, ns, name, f)?;
     }
     Ok(())
+}
+
+// Undeclared legacy API consumed by the pinned Mainline Heirloom Collection
+// at line 718 on Retail and Forever; the callback refreshes its own layout.
+fn set_search(state: &mut LuaState) -> LuaResult<u32> {
+    let term = String::from_stack(state, 1)?;
+    borrow_state_mut(state)?.heirloom_filters.search = CollectionNameSearch::new(&term);
+    Ok(0)
 }
 
 pub(crate) fn register_info(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {

@@ -40,8 +40,25 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
             invite_role_availability,
         )?;
         LuaApiMut::register_function(lua, "GetLFGRoleUpdateSlot", get_role_update_slot)?;
+        LuaApiMut::register_function(lua, "CompleteLFGRoleCheck", complete_lfg_role_check)?;
     }
     crate::c_api::lfg_role_check::register(lua.state_mut())
+}
+
+// INFERRED (R88h147): the local reply consumes an active check once. It does
+// not create a queue result or imply that the server accepted the selected roles.
+fn complete_lfg_role_check(state: &mut LuaState) -> LuaResult<u32> {
+    let accepted = bool::from_stack(state, 1)?;
+    let completed = {
+        let mut sim = borrow_state_mut(state)?;
+        let active = sim.lfg_role_check.take().is_some();
+        if active {
+            sim.lfg_role_check_response = Some(accepted);
+        }
+        active
+    };
+    state.push(Val::Bool(completed));
+    Ok(1)
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {

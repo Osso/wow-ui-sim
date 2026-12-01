@@ -285,6 +285,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "client-retail")]
             pending_house_finder_replies: VecDeque::new(),
             pet_journal_hover: crate::c_api::c_pet_journal_hover::PetJournalHoverState::default(),
+            pet_journal_search: Default::default(),
             anima_diversion: AnimaDiversionState::default(),
             garrison_talents: GarrisonTalentState::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -963,6 +964,8 @@ macro_rules! build_empty_sim_state {
             release_timer: None,
             no_release_aura: None,
             lfg_role_check: None,
+            lfg_role_check_response: None,
+            mythic_plus_leaver: false,
             lfd_dungeons: default_lfd_dungeons(),
             lfg_tooltip_rewards_ready: false,
             #[cfg(feature = "client-retail")]
