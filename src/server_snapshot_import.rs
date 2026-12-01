@@ -313,53 +313,43 @@ mod tests {
     #[test]
     fn apply_loaded_snapshot_ignores_binding_rows_for_key_actions() {
         let env = WowLuaEnv::new().expect("env");
-        env.exec(
-            r#"
-            ServerSnapshotDB = {
-                lastCharacterKey = "Realm/Character",
-                characters = {
-                    ["Realm/Character"] = {
-                        capturedAt = 1,
-                        keybindings = {
-                            keys = {
-                                C = "TOGGLECHARACTER0",
-                            },
-                            entries = {
-                                {
-                                    action = "HOUSING_TOGGLEDECORSNAPMODE",
-                                    keys = { "C" },
-                                },
-                                {
-                                    action = "TOGGLEWORLDMAP",
-                                    keys = { "CTRL-M" },
-                                },
-                                {
-                                    action = "HOUSING_LAYOUTCAMERA_DOWN",
-                                    keys = { "S" },
-                                },
-                            },
-                        },
-                        actionBars = { slots = {} },
-                    },
-                },
-            }
-            "#,
-        )
-        .expect("seed snapshot");
+        env.exec(BINDING_ROWS_SNAPSHOT).expect("seed snapshot");
+        let original_c: String = env.eval(r#"return GetBindingAction("C")"#).unwrap();
+        assert_eq!(original_c, "TOGGLECHARACTER0");
 
         apply_loaded_snapshot(&env).expect("apply snapshot");
         let (c_action, map_action, s_action): (String, String, String) = env
             .eval(r#"return GetBindingAction("C"), GetBindingAction("CTRL-M"), GetBindingAction("S")"#)
             .expect("read bindings");
 
-        assert_eq!(c_action, "TOGGLECHARACTER0");
+        assert_eq!(c_action, "TOGGLEWORLDMAP", "sampled keys are imported");
         assert_eq!(
             map_action, "",
             "binding rows are metadata and must not create unsampled key overrides"
         );
         assert_eq!(
-            s_action, "",
+            s_action, "TOGGLESPELLBOOK",
             "binding rows are metadata and must not let contextual housing actions shadow defaults"
         );
     }
+
+    const BINDING_ROWS_SNAPSHOT: &str = r#"
+        ServerSnapshotDB = {
+            lastCharacterKey = "Realm/Character",
+            characters = {
+                ["Realm/Character"] = {
+                    capturedAt = 1,
+                    keybindings = {
+                        keys = { C = "TOGGLEWORLDMAP" },
+                        entries = {
+                            { action = "HOUSING_TOGGLEDECORSNAPMODE", keys = { "C" } },
+                            { action = "TOGGLEWORLDMAP", keys = { "CTRL-M" } },
+                            { action = "HOUSING_LAYOUTCAMERA_DOWN", keys = { "S" } },
+                        },
+                    },
+                    actionBars = { slots = {} },
+                },
+            },
+        }
+    "#;
 }
