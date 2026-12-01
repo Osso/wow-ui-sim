@@ -151,7 +151,11 @@ fn supply_heirloom_specializations(env: &WowLuaEnv) {
     let mut warrior = warrior;
     warrior.name = "Warrior heirloom".into();
     mage.name = "Mage heirloom".into();
-    let [warrior_spec, mage_spec] = if cfg!(feature = "client-wowforever") { [1491, 1482] } else { [71, 62] };
+    let [warrior_spec, mage_spec] = if cfg!(feature = "client-wowforever") {
+        [1491, 1482]
+    } else {
+        [71, 62]
+    };
     for (id, spec) in [(warrior.item_id, warrior_spec), (mage.item_id, mage_spec)] {
         sim.item_spec_records.insert(
             (id, band),
@@ -372,7 +376,13 @@ const ACHIEVEMENT_PROGRESS_CASE: &str = r#"
 fn achievement_summary_progress_matches_completed_records() {
     use wow_ui_sim::c_api::c_calendar::CivilDateTime;
     with_blizzard_addon_startup_shape(&["Blizzard_AchievementUI"], &[], |env, _| {
-        env.state().borrow_mut().calendar_now = CivilDateTime { year: 2026, month: 3, day: 7, hour: 12, minute: 0 };
+        env.state().borrow_mut().calendar_now = CivilDateTime {
+            year: 2026,
+            month: 3,
+            day: 7,
+            hour: 12,
+            minute: 0,
+        };
         env.exec(ACHIEVEMENT_PROGRESS_CASE).unwrap();
     });
 }
@@ -413,13 +423,18 @@ const DUNGEON_FINDER_BODY: &str = r#"
 #[test]
 fn dungeon_finder_hides_empty_rewards_and_projects_supplied_money_and_xp() {
     with_blizzard_addon_startup_shape(&["Blizzard_GroupFinder"], &[], |env, _| {
-        env.exec("A_Admin.SetPlayerLevel(75); PVEFrame_ToggleFrame()").unwrap();
-        let empty: (bool, bool, Option<String>, bool, Option<String>, bool) = env.eval(DUNGEON_FINDER_BODY).unwrap();
+        env.exec("A_Admin.SetPlayerLevel(75); PVEFrame_ToggleFrame()")
+            .unwrap();
+        let empty: (bool, bool, Option<String>, bool, Option<String>, bool) =
+            env.eval(DUNGEON_FINDER_BODY).unwrap();
         assert!(!empty.0 && !empty.1 && !empty.3 && !empty.5);
         supply_dungeon_reward_summary(env);
-        let populated: (bool, bool, String, bool, String, bool) = env.eval(DUNGEON_FINDER_BODY).unwrap();
+        let populated: (bool, bool, String, bool, String, bool) =
+            env.eval(DUNGEON_FINDER_BODY).unwrap();
         // The original LFGFrame retries only when truncated; both denominations fit here.
-        let (amount, money): (i32, String) = env.eval("return select(2, GetLFGDungeonRewards(1203)), GetMoneyString(123400)").unwrap();
+        let (amount, money): (i32, String) = env
+            .eval("return select(2, GetLFGDungeonRewards(1203)), GetMoneyString(123400)")
+            .unwrap();
         assert_eq!(amount, 123400);
         assert_eq!(populated, (true, true, money, true, "975".into(), true));
     });
@@ -429,13 +444,22 @@ fn dungeon_finder_hides_empty_rewards_and_projects_supplied_money_and_xp() {
 fn supply_dungeon_reward_summary(env: &WowLuaEnv) {
     use wow_ui_sim::lua_api::state::{LfgTooltipReward, LfgTooltipRewardGroup};
     let mut sim = env.state().borrow_mut();
-    let dungeon_type_id = sim.lfd_dungeons.iter().find(|row| row.dungeon_id == 1203).unwrap().type_id;
+    let dungeon_type_id = sim
+        .lfd_dungeons
+        .iter()
+        .find(|row| row.dungeon_id == 1203)
+        .unwrap()
+        .type_id;
     sim.lfg_tooltip_reward_groups = vec![LfgTooltipRewardGroup {
         dungeon_id: 1203,
         dungeon_type_id,
         money_amount: 123400,
         experience_gained: 975,
-        rewards: vec![LfgTooltipReward { reward_id: 6948, quantity: 1, is_currency: false }],
+        rewards: vec![LfgTooltipReward {
+            reward_id: 6948,
+            quantity: 1,
+            is_currency: false,
+        }],
         ..Default::default()
     }];
     sim.lfg_tooltip_rewards_ready = true;
@@ -478,16 +502,27 @@ fn original_bag_headers_remain_drawn_after_column_wrap() {
         env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
         env.exec("ToggleAllBags()").unwrap();
         let (image, rects) = render_original_bag_titles(&env, width, height);
-        assert!(rects[4].x < rects[0].x, "fourth bag must wrap to a new column");
+        assert!(
+            rects[4].x < rects[0].x,
+            "fourth bag must wrap to a new column"
+        );
         for (index, rect) in rects.iter().enumerate() {
-            assert!(gold_title_pixels(&image, rect) > 10, "bag {} has no drawn title at {width}x{height}", index + 1);
+            assert!(
+                gold_title_pixels(&image, rect) > 10,
+                "bag {} has no drawn title at {width}x{height}",
+                index + 1
+            );
         }
         env.exec("CloseAllBags()").unwrap();
     }
 }
 
 #[cfg(feature = "gui")]
-fn render_original_bag_titles(env: &WowLuaEnv, width: u32, height: u32) -> (image::RgbaImage, Vec<wow_ui_sim::LayoutRect>) {
+fn render_original_bag_titles(
+    env: &WowLuaEnv,
+    width: u32,
+    height: u32,
+) -> (image::RgbaImage, Vec<wow_ui_sim::LayoutRect>) {
     use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
     use wow_ui_sim::render::{GlyphAtlas, WowFontSystem, headless::render_to_image};
     use wow_ui_sim::texture::TextureManager;
@@ -496,17 +531,31 @@ fn render_original_bag_titles(env: &WowLuaEnv, width: u32, height: u32) -> (imag
     let mut sim = env.state().borrow_mut();
     sim.ensure_layout_rects();
     let buckets = sim.get_strata_buckets().unwrap().clone();
-    let rects = (1..=5).map(|index| {
-        let id = sim.widgets.get_id_by_name(&format!("ContainerFrame{index}TitleText")).unwrap();
-        assert!(sim.widgets.is_ancestor_visible(id));
-        let title = sim.widgets.get(id).unwrap();
-        assert!(title.layout_rect.is_some());
-        title.layout_rect.unwrap()
-    }).collect();
-    let batch = build_quad_batch_for_registry(RegistryQuadBatchParams::new(&sim.widgets, (width as f32, height as f32), &buckets)
-        .root_name(Some("ContainerFrameContainer")).text_ctx(Some((&mut fonts, &mut glyphs))));
+    let rects = (1..=5)
+        .map(|index| {
+            let id = sim
+                .widgets
+                .get_id_by_name(&format!("ContainerFrame{index}TitleText"))
+                .unwrap();
+            assert!(sim.widgets.is_ancestor_visible(id));
+            let title = sim.widgets.get(id).unwrap();
+            assert!(title.layout_rect.is_some());
+            title.layout_rect.unwrap()
+        })
+        .collect();
+    let batch = build_quad_batch_for_registry(
+        RegistryQuadBatchParams::new(&sim.widgets, (width as f32, height as f32), &buckets)
+            .root_name(Some("ContainerFrameContainer"))
+            .text_ctx(Some((&mut fonts, &mut glyphs))),
+    );
     let (pixels, size, _) = glyphs.texture_data();
-    let image = render_to_image(&batch, &mut TextureManager::new(), width, height, Some((pixels, size)));
+    let image = render_to_image(
+        &batch,
+        &mut TextureManager::new(),
+        width,
+        height,
+        Some((pixels, size)),
+    );
     (image, rects)
 }
 
@@ -516,11 +565,13 @@ fn gold_title_pixels(image: &image::RgbaImage, rect: &wow_ui_sim::LayoutRect) ->
     let top = rect.y.max(0.0) as u32;
     let right = ((rect.x + rect.width).ceil() as u32).min(image.width());
     let bottom = ((rect.y + rect.height).ceil() as u32).min(image.height());
-    (top..bottom).flat_map(|y| (left..right).map(move |x| (x,y)))
-        .filter(|&(x,y)| {
-            let [r,g,b,_] = image.get_pixel(x,y).0;
+    (top..bottom)
+        .flat_map(|y| (left..right).map(move |x| (x, y)))
+        .filter(|&(x, y)| {
+            let [r, g, b, _] = image.get_pixel(x, y).0;
             r > 120 && g > 100 && f32::from(b) < f32::from(g) * 0.6
-        }).count()
+        })
+        .count()
 }
 
 #[test]
@@ -529,7 +580,10 @@ fn edit_mode_grid_stays_below_translucent_dialog_at_two_spacings() {
     env.exec("ShowUIPanel(EditModeManagerFrame)").unwrap();
     let mut counts = Vec::new();
     for spacing in [20, 40] {
-        env.exec(&format!("EditModeManagerFrame.Grid:SetGridSpacing({spacing}); EditModeManagerFrame.Grid:Show()")).unwrap();
+        env.exec(&format!(
+            "EditModeManagerFrame.Grid:SetGridSpacing({spacing}); EditModeManagerFrame.Grid:Show()"
+        ))
+        .unwrap();
         counts.push(assert_grid_before_dialog(&env));
     }
     assert!(counts[0] > counts[1] && counts[1] > 2);
@@ -539,14 +593,24 @@ fn assert_grid_before_dialog(env: &WowLuaEnv) -> usize {
     let mut sim = env.state().borrow_mut();
     let buckets = sim.get_strata_buckets().unwrap().clone();
     let order: Vec<_> = buckets.iter().flatten().copied().collect();
-    let manager = sim.widgets.get(sim.widgets.get_id_by_name("EditModeManagerFrame").unwrap()).unwrap();
+    let manager = sim
+        .widgets
+        .get(sim.widgets.get_id_by_name("EditModeManagerFrame").unwrap())
+        .unwrap();
     let grid = sim.widgets.get(manager.children_keys["Grid"]).unwrap();
     let border = sim.widgets.get(manager.children_keys["Border"]).unwrap();
     let bg = sim.widgets.get(border.children_keys["Bg"]).unwrap();
     assert_eq!(bg.color_texture.unwrap().a, 0.8);
     let background_index = order.iter().position(|&id| id == bg.id).unwrap();
-    let title_index = order.iter().position(|&id| id == manager.children_keys["Title"]).unwrap();
-    let lines: Vec<_> = grid.children.iter().filter(|&&id| sim.widgets.is_ancestor_visible(id)).collect();
+    let title_index = order
+        .iter()
+        .position(|&id| id == manager.children_keys["Title"])
+        .unwrap();
+    let lines: Vec<_> = grid
+        .children
+        .iter()
+        .filter(|&&id| sim.widgets.is_ancestor_visible(id))
+        .collect();
     for &&id in &lines {
         let index = order.iter().position(|&entry| entry == id).unwrap();
         assert!(index < background_index && index < title_index);
@@ -559,9 +623,14 @@ fn assert_grid_before_dialog(env: &WowLuaEnv) -> usize {
 fn dungeon_finder_selects_level_appropriate_random_dungeon_names() {
     with_blizzard_addon_startup_shape(&["Blizzard_GroupFinder"], &[], |env, _| {
         env.exec("PVEFrame_ToggleFrame()").unwrap();
-        for (level, id, name) in [(70, 2516, "Random Dungeon (The War Within)"), (90, 2748, "Random Heroic (Midnight: Season 1)")] {
+        for (level, id, name) in [
+            (70, 2516, "Random Dungeon (The War Within)"),
+            (90, 2748, "Random Heroic (Midnight: Season 1)"),
+        ] {
             env.exec(&format!("A_Admin.SetPlayerLevel({level}); LFDQueueFrame_SetType(GetRandomDungeonBestChoice())")).unwrap();
-            let (actual_id, title): (i32, String) = env.eval("return LFDQueueFrame.type, LFDQueueFrame.TypeDropdown:GetText()").unwrap();
+            let (actual_id, title): (i32, String) = env
+                .eval("return LFDQueueFrame.type, LFDQueueFrame.TypeDropdown:GetText()")
+                .unwrap();
             assert_eq!((actual_id, title.as_str()), (id, name));
         }
     });
@@ -831,4 +900,179 @@ const RUNEFORGE_CLASSIFICATION_ROUTES: &str = r#"
 fn runeforge_item_and_modifier_filters_follow_supplied_inventory_classification() {
     let env = retail_visible_ui_env(true);
     env.exec(RUNEFORGE_CLASSIFICATION_ROUTES).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const RETAIL_COMMODITY_BUY: &str = r#"
+    A_Admin.SetManualClock(100)
+    A_Admin.ClearAuctionBrowseResults()
+    A_Admin.ClearAuctionCommoditySearchResults()
+    A_Admin.ClearBags()
+    A_Admin.SetMoney(1000000)
+    A_Admin.AddAuctionBrowseResult(210934, 0, 100, 10, false)
+    A_Admin.AddAuctionCommoditySearchResult(210934, 2, 300, 301, 'HighSeller')
+    A_Admin.AddAuctionCommoditySearchResult(210934, 3, 100, 302, 'LowSeller')
+    A_Admin.AddAuctionCommoditySearchResult(210934, 5, 200, 303, 'MidSeller')
+    ShowAuctionHouseFrame()
+    local auction = AuctionHouseFrame
+    auction.SearchBar.SearchBox:SetText('Aqirite')
+    auction.SearchBar.SearchButton:Click()
+    A_Admin.AdvanceTime(0.5)
+    local scroll = auction.BrowseResultsFrame.ItemList.ScrollBox
+    local row = assert(scroll:FindFrameByPredicate(function(index) return index == 1 end))
+    row:Click()
+    A_Admin.AdvanceTime(0.5)
+    local buy = auction.CommoditiesBuyFrame.BuyDisplay
+    assert(buy:IsVisible() and buy:GetItemID() == 210934, 'Aqirite buy panel')
+    assert(buy.UnitPrice:GetAmount() == 100 and buy.TotalPrice:GetAmount() == 100, 'initial one-unit price')
+    local edit = buy.QuantityInput.InputBox
+    local dialog = auction.BuyDialog
+    for _, case in ipairs({{5, 700}, {2, 400}}) do
+        local quantity, total = unpack(case)
+        edit:SetNumber(quantity)
+        edit:GetScript('OnTextChanged')(edit, true)
+        assert(buy.TotalPrice:GetAmount() == total, ('preview for %d units'):format(quantity))
+        buy.BuyButton:Click()
+        A_Admin.AdvanceTime(0.5)
+        assert(dialog.BuyNowButton:IsVisible() and dialog.BuyNowButton:IsEnabled(), 'quote enables Buy Now')
+        assert(dialog.PriceFrame:GetAmount() == total, 'quoted total')
+        local money = GetMoney()
+        local stock = C_AuctionHouse.GetCommoditySearchResultsQuantity(210934)
+        dialog.BuyNowButton:Click()
+        A_Admin.AdvanceTime(0.5)
+        assert(not dialog:IsShown(), 'purchase closes the original dialog')
+        assert(GetMoney() == money - total, 'purchase charges the quoted total')
+        assert(C_AuctionHouse.GetCommoditySearchResultsQuantity(210934) == stock - quantity, 'purchase removes stock')
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_commodity_dialog_confirms_two_quantities() {
+    retail_visible_ui_env(true)
+        .exec(RETAIL_COMMODITY_BUY)
+        .unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const RETAIL_RAID_SELF_AURAS: &str = r#"
+    A_Admin.SetManualClock(100)
+    A_Admin.SetPartySize(4)
+    C_PartyInfo.ConvertToRaid()
+    A_Admin.FireEvent('GROUP_ROSTER_UPDATE')
+    local member = CompactRaidGroup1Member1
+    assert(member:IsVisible() and UnitIsUnit('player', member.unit), 'original raid row is the player')
+    for _, spell in ipairs({589, 172}) do
+        A_Admin.AddDebuff(spell, 'Audit Debuff', 136207, 30, 1, 'Magic')
+        A_Admin.FireEvent('UNIT_AURA', member.unit, {isFullUpdate = true})
+        for _, token in ipairs({member.unit, member.unit:upper()}) do
+            local seen = false
+            AuraUtil.ForEachAura(token, 'HARMFUL', nil, function(aura)
+                if aura.spellId == spell then seen = true end
+            end, true)
+            assert(seen, ('raid row %s is missing spell %d'):format(token, spell))
+        end
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_compact_raid_self_alias_enumerates_player_auras() {
+    retail_visible_ui_env(true)
+        .exec(RETAIL_RAID_SELF_AURAS)
+        .unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const RETAIL_BULK_CRAFT: &str = r#"
+    A_Admin.SetManualClock(100)
+    A_Admin.ClearBags()
+    A_Admin.AddBagItem(0, 4, 2840, 4)
+    ToggleProfessionsBook()
+    PrimaryProfession1SpellButtonBottom:Click()
+    A_Admin.AdvanceTime(0.5)
+    local page = ProfessionsFrame.CraftingPage
+    assert(page:IsVisible() and page.SchematicForm:GetRecipeInfo().recipeID == 2662, 'Copper Chain Pants')
+    for _, case in ipairs({{4, 1}, {28, 7}}) do
+        A_Admin.AddBagItem(0, 4, 2840, case[1])
+        A_Admin.FireEvent('BAG_UPDATE_DELAYED')
+        A_Admin.AdvanceTime(0.5)
+        assert(page.CreateAllButton:IsVisible() and page.CreateMultipleInputBox:IsVisible(), 'bulk controls hidden')
+        local text = page.CreateAllButton:GetText()
+        assert(text:find('[' .. case[2] .. ']', 1, true), text)
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_professions_show_bulk_controls_for_two_reagent_counts() {
+    retail_visible_ui_env(true).exec(RETAIL_BULK_CRAFT).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const RETAIL_RUNES: &str = r#"
+    A_Admin.SetManualClock(100)
+    assert(RuneFrame:IsVisible() and #RuneFrame.Runes == 6, 'original Death Knight rune bar')
+    assert(type(GetRuneCooldown) == 'function', 'GetRuneCooldown is missing')
+    local states = RuneButtonMixin.VisualState
+    for _, rune in ipairs(RuneFrame.Runes) do assert(rune.visualState == states.Ready) end
+    A_Admin.SpendRune(1, 4)
+    A_Admin.SpendRune(2, 7)
+    assert(RuneFrame.Runes[1].visualState ~= states.Ready and RuneFrame.Runes[2].visualState ~= states.Ready, 'spend dims two runes')
+    A_Admin.AdvanceTime(4)
+    assert(RuneFrame.Runes[1].visualState == states.Ready and RuneFrame.Runes[2].visualState ~= states.Ready, 'first rune recovers')
+    A_Admin.AdvanceTime(3)
+    assert(RuneFrame.Runes[2].visualState == states.Ready, 'second rune recovers')
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_rune_frame_follows_two_recharge_deadlines() {
+    let env = crate::common::blizzard_addon_harness::new_blizzard_addon_env(
+        &crate::common::blizzard_ui_dir(),
+    );
+    env.exec("A_Admin.SetPlayerClass(6)").unwrap();
+    crate::common::load_game_startup_inventory(&env);
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
+    env.exec(RETAIL_RUNES).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const RETAIL_LOOT_ROLL_CLOSE: &str = r#"
+    A_Admin.SetManualClock(100)
+    A_Admin.StartLootRoll(71, 30000, 'First', 'Interface\\Icons\\INV_Misc_Rune_01', 1, 1)
+    A_Admin.StartLootRoll(72, 40000, 'Second', 'Interface\\Icons\\INV_Misc_Rune_01', 1, 1)
+    A_Admin.AdvanceTime(1)
+    assert(GroupLootFrame1:IsVisible() and GroupLootFrame2:IsVisible(), 'both original rolls are open')
+    assert(GroupLootFrame1.Timer:GetValue() == 29000 and GroupLootFrame2.Timer:GetValue() == 39000)
+    A_Admin.EndLootRoll(72)
+    assert(GroupLootFrame1:IsVisible() and not GroupLootFrame2:IsShown(), 'explicit end closes only its roll')
+    A_Admin.AdvanceTime(29)
+    assert(not GroupLootFrame1:IsShown(), 'deadline closes its original roll frame')
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_loot_roll_dialog_closes_on_end_and_expiry() {
+    retail_visible_ui_env(true)
+        .exec(RETAIL_LOOT_ROLL_CLOSE)
+        .unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const RETAIL_STANCES: &str = r#"
+    for _, case in ipairs({{1, 386164}, {11, 768}, {2, 465}}) do
+        A_Admin.SetPlayerClass(case[1])
+        assert(StanceButton1:IsVisible(), 'first form paints on the original stance bar')
+        local icon, _, _, spell = GetShapeshiftFormInfo(1)
+        assert(spell == case[2], 'class must publish its own form: got '..tostring(spell))
+        assert(StanceButton1.icon:GetTexture() == icon, 'visible button uses the published icon')
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_stance_bar_selects_class_forms() {
+    retail_visible_ui_env(true).exec(RETAIL_STANCES).unwrap();
 }
