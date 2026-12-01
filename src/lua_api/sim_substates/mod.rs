@@ -714,6 +714,8 @@ impl Default for LootMethodState {
 pub struct TradeState {
     /// Opponent's display name.
     pub target: String,
+    /// Opponent's identity when a unit resolved at trade start.
+    pub target_guid: Option<String>,
     /// Item ids in the 7 player trade slots (retail has 7 including the
     /// non-tradable slot). `0` means empty.
     pub player_slots: [u32; 7],

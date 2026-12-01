@@ -32,11 +32,11 @@ pub(super) fn drop_item_on_unit(state: &mut LuaState) -> LuaResult<u32> {
 fn place_in_trade_slot(sim: &mut SimState, unit: &str) -> Option<usize> {
     let (item_id, _) = cursor_owned_item(sim)?;
     let unit_guid = existing_guid_for_unit(sim, unit)?;
-    let trade_target = sim.active_trade.as_ref()?.target.clone();
-    if existing_guid_for_unit(sim, &trade_target)? != unit_guid {
+    let trade = sim.active_trade.as_mut()?;
+    if trade.target_guid.as_ref()? != &unit_guid {
         return None;
     }
-    let slots = &mut sim.active_trade.as_mut()?.player_slots;
+    let slots = &mut trade.player_slots;
     let index = slots[..ORDINARY_TRADE_SLOTS]
         .iter()
         .position(|&slot_item| slot_item == 0)?;
