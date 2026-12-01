@@ -180,62 +180,41 @@ fn keybind_s_loads_blizzard_player_spells_and_shows_spellbook() {
         let env = setup_env();
         common::install_error_collector(&env, "__spellbook_keybind_errors");
         clear_recorded_lua_errors(&env);
-
-        let result: String = env.eval(r#"
-            local loadedBefore = C_AddOns.IsAddOnLoaded("Blizzard_PlayerSpells")
-            if loadedBefore then
-                return "addon_preloaded"
-            end
-
-            if not PlayerSpellsUtil or type(PlayerSpellsUtil.ToggleSpellBookFrame) ~= "function" then
-                return "missing_toggle_spellbook_frame"
-            end
-
-            if GetBindingAction("S") ~= "" then
-                return "unexpected_binding_store_seed"
-            end
-
-            return "ok"
+        let (loaded, has_toggle, action): (bool, bool, String) = env.eval(r#"
+            return C_AddOns.IsAddOnLoaded("Blizzard_PlayerSpells"),
+                PlayerSpellsUtil ~= nil and type(PlayerSpellsUtil.ToggleSpellBookFrame) == "function",
+                GetBindingAction("S")
         "#).unwrap();
-        assert_eq!(
-            result,
-            "ok",
-            "Test harness should start with Blizzard_PlayerSpells unloaded and the keybinding store unseeded: {result}"
-        );
+        assert!(!loaded, "Blizzard_PlayerSpells must start unloaded");
+        assert!(has_toggle, "the spellbook demand-load entry point must exist");
+        assert_eq!(action, "TOGGLESPELLBOOK", "S must have its working default");
 
         env.send_key_press("S", None).expect("S keybind failed");
-
-        let recorded_errors = recorded_lua_errors(&env);
-        let handler_errors = common::drain_string_table(&env, "__spellbook_keybind_errors");
-        assert!(
-            recorded_errors.is_empty(),
-            "Opening spellbook through S produced {} recorded Lua error(s):\n{:#?}\nhandler_errors:\n{}\n{}",
-            recorded_errors.len(),
-            recorded_errors,
-            handler_errors.join("\n"),
-            player_spells_panel_debug_snapshot(&env),
-        );
-
-        assert!(handler_errors.is_empty(), "Opening spellbook through S produced {} Lua error(s):\n{}", handler_errors.len(), handler_errors.join("\n"));
-
-        let result: String = env.eval(r#"
-            if not C_AddOns.IsAddOnLoaded("Blizzard_PlayerSpells") then
-                return "addon_not_loaded"
-            end
-            if not PlayerSpellsFrame or not PlayerSpellsFrame:IsShown() then
-                return "player_spells_not_shown"
-            end
-            if not PlayerSpellsFrame.SpellBookFrame or not PlayerSpellsFrame.SpellBookFrame:IsShown() then
-                return "spellbook_tab_not_shown"
-            end
-            return "ok"
+        assert_spellbook_keybind_has_no_errors(&env);
+        let (loaded, panel, tab): (bool, bool, bool) = env.eval(r#"
+            return C_AddOns.IsAddOnLoaded("Blizzard_PlayerSpells"),
+                PlayerSpellsFrame ~= nil and PlayerSpellsFrame:IsShown(),
+                PlayerSpellsFrame ~= nil and PlayerSpellsFrame.SpellBookFrame ~= nil
+                    and PlayerSpellsFrame.SpellBookFrame:IsShown()
         "#).unwrap();
-        assert_eq!(
-            result,
-            "ok",
-            "Pressing S should demand-load Blizzard_PlayerSpells and show the SpellBook tab: {result}"
-        );
+        assert!(loaded, "pressing S must load Blizzard_PlayerSpells");
+        assert!(panel, "pressing S must show PlayerSpellsFrame");
+        assert!(tab, "pressing S must show the SpellBook tab");
     }
+}
+
+fn assert_spellbook_keybind_has_no_errors(env: &wow_ui_sim::lua_api::WowLuaEnv) {
+    let recorded_errors = recorded_lua_errors(env);
+    let handler_errors = common::drain_string_table(env, "__spellbook_keybind_errors");
+    assert!(
+        recorded_errors.is_empty(),
+        "Opening spellbook through S produced {} recorded Lua error(s):\n{:#?}\nhandler_errors:\n{}\n{}",
+        recorded_errors.len(),
+        recorded_errors,
+        handler_errors.join("\n"),
+        player_spells_panel_debug_snapshot(env),
+    );
+    assert!(handler_errors.is_empty(), "Opening spellbook through S produced {} Lua error(s):\n{}", handler_errors.len(), handler_errors.join("\n"));
 }
 }
 

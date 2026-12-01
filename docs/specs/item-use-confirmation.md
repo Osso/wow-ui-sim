@@ -18,7 +18,7 @@ The ordinary path tests four prompts in this order: `USE_BIND_CONFIRM`, `CONFIRM
 
 ## DropItemOnUnit
 
-The argument is a unit token. Only an owned-item cursor (mode 1) supplies the item, and the unit must resolve. When it is the current trade target, the item goes into the first free ordinary trade slot, 1–6 (INFERRED order). Then `TRADE_PLAYER_ITEM_CHANGED` fires with one argument, the one-based slot, and the shared cursor clear runs. When all six slots are full, the cursor is retained and no event fires. VERIFIED (WM68). Staging a new trade target, the special slot 7, duplicate detection and the give branch are not modeled.
+The argument is a unit token. Only an owned-item cursor (mode 1) supplies the item, and the unit must resolve. When it identifies the trade partner captured at `InitiateTrade`, the item goes into the first free ordinary trade slot, 1–6 (INFERRED order). The simulator compares unit identity, not the trade window's recipient name or the original token's current selection. Then `TRADE_PLAYER_ITEM_CHANGED` fires with one argument, the one-based slot, and the shared cursor clear runs. When all six slots are full, the cursor is retained and no event fires. VERIFIED (WM68). Staging a new trade target, the special slot 7, duplicate detection and the give branch are not modeled.
 
 ## Unpublished members
 

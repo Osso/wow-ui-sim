@@ -22,6 +22,7 @@
 use crate::c_api::ensure_namespace;
 use crate::event::{Event, EventArg};
 use crate::items;
+use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::TradeState;
 use crate::lua_api::state_types::CursorInfo;
@@ -65,34 +66,35 @@ fn initiate_trade(state: &mut LuaState) -> LuaResult<u32> {
     let Some(unit) = required_string(state, 1) else {
         return Ok(0);
     };
-    let target = resolve_trade_partner_name(state, unit)?;
-    let opened = {
+    let token = unit.to_ascii_lowercase();
+    let target = resolve_trade_partner_name(state, &token, unit)?;
+    {
         let mut st = borrow_state_mut(state)?;
         if st.active_trade.is_some() {
-            false
-        } else {
-            st.active_trade = Some(TradeState {
-                target,
-                ..TradeState::default()
-            });
-            true
+            return Ok(0);
         }
-    };
-    if opened {
-        push_event(state, "TRADE_SHOW")?;
+        st.active_trade = Some(TradeState {
+            target,
+            target_guid: existing_guid_for_unit(&st, &token),
+            ..TradeState::default()
+        });
     }
+    push_event(state, "TRADE_SHOW")?;
     Ok(0)
 }
 
 // INFERRED (R88h132): bind the NPC alias to the initiating unit's name
 // when the request starts, not to the current selection at render time.
-fn resolve_trade_partner_name(state: &mut LuaState, supplied: String) -> LuaResult<String> {
-    let token = supplied.to_ascii_lowercase();
-    if token == "npc" || !super::group_queries::unit_exists_in_state(&*borrow_state(state)?, &token)
+fn resolve_trade_partner_name(
+    state: &mut LuaState,
+    token: &str,
+    supplied: String,
+) -> LuaResult<String> {
+    if token == "npc" || !super::group_queries::unit_exists_in_state(&*borrow_state(state)?, token)
     {
         return Ok(supplied);
     }
-    super::group_queries::unit_name_for(state, &token)
+    super::group_queries::unit_name_for(state, token)
 }
 
 /// `AcceptTrade()` — flag player-accepted. Fires `TRADE_ACCEPT_UPDATE`;
