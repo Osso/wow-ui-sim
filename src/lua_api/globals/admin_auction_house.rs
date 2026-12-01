@@ -135,26 +135,35 @@ pub(super) fn add_auction_commodity_search_result(state: &mut LuaState) -> LuaRe
     let auction_id = i64::from_stack(state, 4)?;
     let owner = val_to_string(state, Val::from_stack(state, 5)?).unwrap_or_default();
 
-    borrow_state_mut(state)?
+    let lot = CommoditySearchResultInfo {
+        item_id,
+        quantity,
+        unit_price,
+        auction_id,
+        owners: vec![owner],
+        time_left_seconds: 4 * 60 * 60,
+        num_owner_items: 0,
+        contains_owner_item: false,
+        contains_account_item: false,
+    };
+    insert_commodity_lot(state, lot)?;
+    Ok(0)
+}
+
+fn insert_commodity_lot(state: &LuaState, lot: CommoditySearchResultInfo) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    let bucket = sim
         .auction_commodity_searches
-        .entry(item_id)
+        .entry(lot.item_id)
         .or_insert_with(|| CommoditySearchResults {
             entries: Vec::new(),
             has_full_results: true,
-        })
-        .entries
-        .push(CommoditySearchResultInfo {
-            item_id,
-            quantity,
-            unit_price,
-            auction_id,
-            owners: vec![owner],
-            time_left_seconds: 4 * 60 * 60,
-            num_owner_items: 0,
-            contains_owner_item: false,
-            contains_account_item: false,
         });
-    Ok(0)
+    let index = bucket
+        .entries
+        .partition_point(|row| row.unit_price <= lot.unit_price);
+    bucket.entries.insert(index, lot);
+    Ok(())
 }
 
 pub(super) fn clear_auction_commodity_search_results(state: &mut LuaState) -> LuaResult<u32> {

@@ -1195,6 +1195,7 @@ macro_rules! build_empty_sim_state {
             selected_auction_owner: 0,
             auction_index: ::std::collections::HashMap::new(),
             commodity_purchase_quote: None,
+            auction_commodity_reply_queued: false,
             auction_throttle_ready: true,
             auction_should_auto_populate_price: true,
             wow_token: WowTokenState::default(),

@@ -858,15 +858,22 @@ const RETAIL_COMMODITY_BUY: &str = r#"
     assert(buy.UnitPrice:GetAmount() == 100 and buy.TotalPrice:GetAmount() == 100, 'initial one-unit price')
     local edit = buy.QuantityInput.InputBox
     local dialog = auction.BuyDialog
+    local quote
+    dialog:HookScript('OnEvent', function(_, event, ...)
+        if event == 'COMMODITY_PRICE_UPDATED' then quote = {n = select('#', ...), ...} end
+    end)
     for _, case in ipairs({{5, 700}, {2, 400}}) do
         local quantity, total = unpack(case)
         edit:SetNumber(quantity)
         edit:GetScript('OnTextChanged')(edit, true)
-        assert(buy.TotalPrice:GetAmount() == total, ('preview for %d units'):format(quantity))
+        assert(buy.UnitPrice:GetAmount() == total / quantity and buy.TotalPrice:GetAmount() == total,
+            ('preview for %d units'):format(quantity))
+        quote = nil
         buy.BuyButton:Click()
         A_Admin.AdvanceTime(0.5)
         assert(dialog.BuyNowButton:IsVisible() and dialog.BuyNowButton:IsEnabled(), 'quote enables Buy Now')
         assert(dialog.PriceFrame:GetAmount() == total, 'quoted total')
+        assert(quote and quote.n == 2 and quote[1] == total / quantity and quote[2] == total, 'price event amounts')
         local money = GetMoney()
         local stock = C_AuctionHouse.GetCommoditySearchResultsQuantity(210934)
         dialog.BuyNowButton:Click()
@@ -947,13 +954,26 @@ const RETAIL_RUNES: &str = r#"
     assert(type(GetRuneCooldown) == 'function', 'GetRuneCooldown is missing')
     local states = RuneButtonMixin.VisualState
     for _, rune in ipairs(RuneFrame.Runes) do assert(rune.visualState == states.Ready) end
+    local events = {}
+    RuneFrame:HookScript('OnEvent', function(_, event, slot, added)
+        if event == 'RUNE_POWER_UPDATE' then events[#events + 1] = {slot, added} end
+    end)
     A_Admin.SpendRune(1, 4)
     A_Admin.SpendRune(2, 7)
-    assert(RuneFrame.Runes[1].visualState ~= states.Ready and RuneFrame.Runes[2].visualState ~= states.Ready, 'spend dims two runes')
-    A_Admin.AdvanceTime(4)
+    A_Admin.SpendRune(3, 7)
+    A_Admin.SpendRune(4, 7)
+    local start, duration = GetRuneCooldown(1)
+    local waitingStart, _, waitingReady = GetRuneCooldown(4)
+    assert(math.abs(duration - 4 / (1 + GetHaste() / 100)) < 0.001, 'recharge uses supplied base and haste')
+    assert(not waitingReady and waitingStart == start + duration, 'fourth rune waits for the first lane')
+    assert(RuneFrame.Runes[1].visualState ~= states.Ready and RuneFrame.Runes[2].visualState ~= states.Ready, 'spend dims runes')
+    assert(events[1][1] == 1 and events[1][2] == false and events[4][1] == 4, 'spend event payload')
+    A_Admin.AdvanceTime(duration + 0.01)
     assert(RuneFrame.Runes[1].visualState == states.Ready and RuneFrame.Runes[2].visualState ~= states.Ready, 'first rune recovers')
-    A_Admin.AdvanceTime(3)
-    assert(RuneFrame.Runes[2].visualState == states.Ready, 'second rune recovers')
+    assert(events[5][1] == 1 and events[5][2] == true, 'ready event payload')
+    A_Admin.AdvanceTime(7)
+    assert(RuneFrame.Runes[2].visualState == states.Ready and RuneFrame.Runes[4].visualState == states.Ready,
+        'parallel and queued runes recover')
 "#;
 
 #[cfg(feature = "client-retail")]

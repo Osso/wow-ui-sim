@@ -1460,6 +1460,7 @@ pub struct SimState {
     pub selected_auction_owner: i32,
     pub auction_index: HashMap<i64, AuctionRowInfo>,
     pub commodity_purchase_quote: Option<CommodityPurchaseQuote>,
+    pub(crate) auction_commodity_reply_queued: bool,
     pub auction_throttle_ready: bool,
     pub auction_should_auto_populate_price: bool,
     pub wow_token: WowTokenState,

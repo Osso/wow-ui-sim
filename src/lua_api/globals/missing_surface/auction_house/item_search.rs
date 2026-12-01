@@ -121,11 +121,6 @@ fn c_auction_house_get_item_commodity_status(state: &mut LuaState) -> LuaResult<
     Ok(1)
 }
 
-fn c_auction_house_get_quote_duration_remaining(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
-    Ok(1)
-}
-
 /// Read an optional positive integer from the Lua stack, defaulting to
 /// 0 when the slot is nil or non-numeric. Matches the retail
 /// `MakeItemKey` contract where `itemLevel`/`itemSuffix` are optional.
@@ -320,8 +315,16 @@ fn c_auction_house_request_more_item_search_results(state: &mut LuaState) -> Lua
 
 fn c_auction_house_has_search_results(state: &mut LuaState) -> LuaResult<u32> {
     let arg = Val::from_stack(state, 1)?;
-    let has =
-        with_item_search_bucket(state, arg, |bucket| !bucket.entries.is_empty())?.unwrap_or(false);
+    let has = if let Some(key) = extract_item_search_key(state, arg) {
+        let sim = borrow_state(state)?;
+        sim.auction_commodity_searches.contains_key(&key.0)
+            || sim
+                .auction_item_searches
+                .get(&key)
+                .is_some_and(|bucket| !bucket.entries.is_empty())
+    } else {
+        false
+    };
     state.push(Val::Bool(has));
     Ok(1)
 }
