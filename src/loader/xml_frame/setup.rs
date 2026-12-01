@@ -53,13 +53,28 @@ pub(super) fn setup_frame(
     };
     timing.frame_exec_lua_time += exec_start.elapsed();
     let props_start = Instant::now();
-    ensure_parent_refs_registered(env, &setup, frame_id)?;
-    apply_xml_properties_direct(env, frame_id, setup.frame, setup.inherits, setup.parent)?;
-    apply_intrinsic_property(env, setup.intrinsic_base, frame_id);
+    apply_xml_setup_properties(env, &setup, frame_id)?;
     timing.frame_apply_props_time += props_start.elapsed();
     timing.xml_frame_setup_time += setup_start.elapsed();
     timing.frame_count += 1;
     Ok(frame_id)
+}
+
+fn apply_xml_setup_properties(
+    env: &LoaderEnv<'_>,
+    setup: &SetupFrame<'_>,
+    frame_id: u64,
+) -> Result<(), LoadError> {
+    ensure_parent_refs_registered(env, setup, frame_id)?;
+    apply_xml_properties_direct(env, frame_id, setup.frame, setup.inherits, setup.parent)?;
+    crate::lua_api::globals::template::direct::apply_xml_enable_mouse_motion(
+        env.state(),
+        frame_id,
+        setup.frame,
+        setup.inherits,
+    );
+    apply_intrinsic_property(env, setup.intrinsic_base, frame_id);
+    Ok(())
 }
 
 fn ensure_parent_refs_registered(

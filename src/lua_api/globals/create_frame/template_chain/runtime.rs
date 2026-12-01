@@ -554,9 +554,7 @@ pub(super) fn apply_runtime_template_direct_properties(
     frame_name: &str,
 ) {
     let frame = crate::xml::FrameXml::default();
-    apply_runtime_child_direct_properties_with_inherits(
-        state, frame_id, &frame, inherits, frame_name,
-    );
+    apply_runtime_xml_properties(state, frame_id, &frame, inherits, frame_name);
 }
 
 fn apply_runtime_child_direct_properties(
@@ -566,8 +564,21 @@ fn apply_runtime_child_direct_properties(
     frame_name: &str,
 ) {
     let inherits = frame.inherits.as_deref().unwrap_or("");
+    apply_runtime_xml_properties(state, frame_id, frame, inherits, frame_name);
+}
+
+fn apply_runtime_xml_properties(
+    state: &Rc<RefCell<crate::lua_api::SimState>>,
+    frame_id: u64,
+    frame: &crate::xml::FrameXml,
+    inherits: &str,
+    frame_name: &str,
+) {
     apply_runtime_child_direct_properties_with_inherits(
         state, frame_id, frame, inherits, frame_name,
+    );
+    crate::lua_api::globals::template::direct::apply_xml_enable_mouse_motion(
+        state, frame_id, frame, inherits,
     );
 }
 

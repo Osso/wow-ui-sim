@@ -42,13 +42,16 @@ const INVASION: &str = r#"
         "741":{"name":"Crossroads pressure","x":0.21,"y":0.45,"atlasName":"racing","secondsLeft":747},
         "742":{"name":"Forest breach","x":0.62,"y":0.55,"atlasName":"racing","secondsLeft":2013}}}]]):format(a,b))
     ToggleWorldMap()
-    for _,row in ipairs({{a,0.21,"Crossroads pressure",12}, {b,0.62,"Forest breach",33}}) do
+    for _,row in ipairs({{a,0.21,0.45,"Crossroads pressure",12}, {b,0.62,0.55,"Forest breach",33}}) do
         WorldMapFrame:SetMapID(row[1])
-        local pin = WorldMapFrame:EnumeratePinsByTemplate('InvasionPinTemplate')()
-        assert(pin and math.abs(pin:GetPosition()-row[2]) < 0.001, 'no matching invasion pin')
-        pin:GetScript('OnEnter')(pin)
-        assert(hasLine(row[3]), 'the invasion title did not follow the selected map')
-        assert(hasLine(BONUS_OBJECTIVE_TIME_LEFT:format(SecondsToTime(row[4]*60))), 'wrong remaining time')
+        local pin = assert(WorldMapFrame:EnumeratePinsByTemplate('InvasionPinTemplate')(), 'missing invasion pin')
+        local x,y = pin:GetPosition()
+        assert(math.abs(x-row[2]) < 0.001 and math.abs(y-row[3]) < 0.001, 'wrong invasion position')
+        assert(not pin:IsMouseClickEnabled(), 'hover must not enable mouse clicks')
+        local enter = assert(pin:GetScript('OnEnter'), 'MapCanvas must install the inherited hover handler')
+        enter(pin)
+        assert(hasLine(row[4]), 'the invasion title did not follow the selected map')
+        assert(hasLine(BONUS_OBJECTIVE_TIME_LEFT:format(SecondsToTime(row[5]*60))), 'wrong remaining time')
         pin:GetScript('OnLeave')(pin)
     end
 "#;
