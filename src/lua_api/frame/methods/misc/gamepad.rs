@@ -31,7 +31,28 @@ pub fn register(state: &mut LuaState, mt: GcRef<Table>) -> LuaResult<()> {
         "ShouldButtonPassThrough",
         should_button_pass_through,
     )?;
+    #[cfg(feature = "client-wowforever")]
+    register_navigation_focus(state, mt)?;
     Ok(())
+}
+
+// Forever SmartNavigation.lua:740–749. INFERRED: these methods replay the
+// frame scripts without moving the real pointer or transferring keyboard focus.
+#[cfg(feature = "client-wowforever")]
+fn register_navigation_focus(state: &mut LuaState, mt: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(state, mt, "FocusEnter", |state| {
+        replay_focus_script(state, "OnEnter")
+    })?;
+    table_set_rust_fn_static(state, mt, "FocusExit", |state| {
+        replay_focus_script(state, "OnLeave")
+    })
+}
+
+#[cfg(feature = "client-wowforever")]
+fn replay_focus_script(state: &mut LuaState, handler: &str) -> LuaResult<u32> {
+    let id = frame_id_from_stack(state, 1)?;
+    crate::lua_api::script_helpers::dispatch_script_state(state, id, handler, &[Val::Bool(false)])?;
+    Ok(0)
 }
 
 pub fn enable_game_pad_button(state: &mut LuaState) -> LuaResult<u32> {
