@@ -1,5 +1,6 @@
 //! Host observations for the original World Map providers and task tooltip.
 
+mod invasion;
 mod quest_line;
 
 use std::collections::{HashMap, HashSet};
@@ -22,7 +23,7 @@ pub(crate) struct QuestMapSnapshot {
     races: HashMap<i32, Vec<RacePoi>>,
     threat_maps: Vec<i32>,
     invasions: HashMap<i32, i32>,
-    invasion_details: HashMap<i32, InvasionDetails>,
+    invasion_details: HashMap<i32, invasion::InvasionDetails>,
     bounty_criteria: HashMap<i32, HashSet<i32>>,
     #[serde(skip)]
     loaded_offer_maps: HashSet<i32>,
@@ -38,28 +39,6 @@ struct RacePoi {
     atlas: String,
 }
 
-#[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct InvasionDetails {
-    name: String,
-    x: f64,
-    y: f64,
-    atlas_name: String,
-    #[serde(rename = "rewardQuestID")]
-    reward_quest_id: Option<i32>,
-    time_left_minutes: Option<f64>,
-}
-
-impl InvasionDetails {
-    fn valid(&self) -> bool {
-        valid_position(self.x, self.y)
-            && !self.name.is_empty()
-            && !self.atlas_name.is_empty()
-            && self.reward_quest_id.is_none_or(|id| id > 0)
-            && self.time_left_minutes.is_none_or(|minutes| minutes >= 0.0)
-    }
-}
-
 fn enabled() -> bool {
     matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
 }
@@ -69,9 +48,9 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         return Ok(());
     }
     quest_line::register(state)?;
+    invasion::register(state)?;
     let methods: &[(&str, &str, rilua::RustFn)] = &[
         ("C_AreaPoiInfo", "GetDragonridingRacesForMap", races_for_map),
-        ("C_InvasionInfo", "GetInvasionForUiMapID", invasion_for_map),
         (
             "C_Minimap",
             "IsTrackingAccountCompletedQuests",
@@ -111,7 +90,7 @@ fn set_snapshot(state: &mut LuaState) -> LuaResult<u32> {
         || !snapshot
             .invasion_details
             .values()
-            .all(InvasionDetails::valid)
+            .all(invasion::InvasionDetails::valid)
     {
         return Err(runtime_error(
             "SetQuestMapSnapshot: invalid offer, race POI or invasion",
@@ -191,18 +170,6 @@ impl RacePoi {
 
 fn valid_position(x: f64, y: f64) -> bool {
     (0.0..=1.0).contains(&x) && (0.0..=1.0).contains(&y)
-}
-
-fn invasion_for_map(state: &mut LuaState) -> LuaResult<u32> {
-    let map = i32::from_stack(state, 1)?;
-    let id = borrow_state(state)?
-        .quest_log_entries
-        .map_observations
-        .invasions
-        .get(&map)
-        .copied();
-    state.push(id.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
-    Ok(1)
 }
 
 fn active_threat_maps(state: &mut LuaState) -> LuaResult<u32> {

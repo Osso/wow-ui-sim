@@ -696,8 +696,6 @@ C_HousingNeighborhood.IsPlotOwnedByPlayer # not-yet: temporary Lua workaround
 C_HousingNeighborhood.OnCornerstoneClosed # not-yet: temporary Lua workaround
 C_InstanceLeaver.IsPlayerLeaver # not-yet
 C_InterfaceFileManifest.GetInterfaceArtFiles # not-yet
-C_InvasionInfo.GetInvasionInfo # not-yet
-C_InvasionInfo.GetInvasionTimeLeft # not-yet
 C_IslandsQueue.QueueForIsland # not-yet
 C_Item.ActionBindsItem # not-yet
 C_Item.BindEnchant # not-yet

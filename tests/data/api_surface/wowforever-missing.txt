@@ -518,8 +518,6 @@ C_HousingNeighborhood.IsPlotOwnedByPlayer # not-yet: temporary Lua workaround
 C_HousingNeighborhood.OnCornerstoneClosed # not-yet: temporary Lua workaround
 C_InstanceLeaver.IsPlayerLeaver # not-yet
 C_InterfaceFileManifest.GetInterfaceArtFiles # not-yet
-C_InvasionInfo.GetInvasionInfo # not-yet
-C_InvasionInfo.GetInvasionTimeLeft # not-yet
 C_IslandsQueue.CloseIslandsQueueScreen # not-yet
 C_IslandsQueue.GetIslandDifficultyInfo # not-yet
 C_IslandsQueue.GetIslandsMaxGroupSize # not-yet
