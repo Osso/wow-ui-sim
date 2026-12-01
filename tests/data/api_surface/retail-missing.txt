@@ -1165,9 +1165,6 @@ C_Texture.IsTitleIconTextureReady # not-yet
 C_Texture.SetURLTexture # not-yet
 C_TooltipInfo.GetUnitPrivateAura # not-yet
 C_ToyBox.PickupToyBoxItem # not-yet
-C_ToyBox.SetAllExpansionTypeFilters # not-yet
-C_ToyBox.SetAllSourceTypeFilters # not-yet
-C_ToyBox.SetFilterString # not-yet
 C_TradeSkillUI.CanObliterateCursorItem # not-yet
 C_TradeSkillUI.CancelProfessionRespec # not-yet
 C_TradeSkillUI.CheckRespecNPC # not-yet
