@@ -315,22 +315,43 @@ fn collect_unit_auras(state: &mut LuaState, unit: &str, filter: AuraFilter) -> V
     let Ok(sim) = borrow_state(state) else {
         return Vec::new();
     };
+    let token = super::unit_misc::normalize_unit_token(unit);
+    let unit = token.as_ref();
     if !super::group_queries::unit_exists_in_state(&sim, unit) {
         return Vec::new();
     }
-    use crate::lua_api::globals::unit_api::parse_party_index;
-    let auras = if let Some(idx) = parse_party_index(unit) {
-        party_member_auras(&sim, idx, filter)
-    } else if unit == "player" {
-        matching_auras(&sim.player.buffs, filter)
-    } else if unit == "target" {
-        target_unit_auras(&sim, filter)
-    } else {
-        return Vec::new();
-    };
+    let auras = collect_existing_unit_auras(&sim, unit, filter);
     #[cfg(feature = "retail-12-0-7")]
     let auras = classify_vehicle_auras(auras, &sim.player_controlled_vehicle_sources);
     auras
+}
+
+fn collect_existing_unit_auras(
+    sim: &crate::lua_api::state::SimState,
+    unit: &str,
+    filter: AuraFilter,
+) -> Vec<AuraInfo> {
+    use super::unit_api::{parse_party_index, parse_raid_index};
+    let party_index = parse_party_index(unit);
+    let is_roster_token = party_index.is_some() || parse_raid_index(unit).is_some();
+    if unit == "player" || (is_roster_token && roster_token_is_player(sim, unit)) {
+        return matching_auras(&sim.player.buffs, filter);
+    }
+    if let Some(index) = party_index {
+        return party_member_auras(sim, index, filter);
+    }
+    if unit == "target" {
+        return target_unit_auras(sim, filter);
+    }
+    Vec::new()
+}
+
+fn roster_token_is_player(sim: &crate::lua_api::state::SimState, unit: &str) -> bool {
+    use super::unit_misc::existing_guid_for_unit;
+    let Some(guid) = existing_guid_for_unit(sim, unit) else {
+        return false;
+    };
+    existing_guid_for_unit(sim, "player").as_deref() == Some(guid.as_str())
 }
 
 fn matching_auras(auras: &[AuraInfo], filter: AuraFilter) -> Vec<AuraInfo> {

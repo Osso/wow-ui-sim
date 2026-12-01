@@ -17,7 +17,8 @@ Bounded Retail 12.0.5 contract for `C_UnitAuras.IsAuraFilteredOutByInstanceID`. 
 - [x] Resolve stored instances without public enumeration's blocked-ID exclusion. Blocked instances remain retrievable and obey the same polarity/source predicate as unblocked records.
 - [x] Preserve existing modeled HELPFUL/HARMFUL polarity and PLAYER combinations, case-insensitivity and recognized token order. PLAYER uses the existing `is_from_player_or_player_pet` field, including concretely seeded pet sources, not merely the literal `sourceUnit` token.
 - [x] Preserve existing MAW/EXTERNAL_DEFENSIVE match-none behavior for modeled records. Do not expand native vocabulary, negation or RAID rules in this slice.
-- [x] Read concrete helpful/harmful records from player and existing seeded party stores without fabricating production data, adding state fields/maps or changing shared helpers.
+- [x] Read concrete helpful/harmful records from player and existing seeded party stores without fabricating production data or adding state fields/maps.
+- [ ] Normalize the token with the shared case helper. INFERRED (R88h142): Public aura queries through a party or raid token that resolves to the player's identity read the same player aura list as `player`. Other roster members do not inherit the player's auras.
 - [x] Leave aura fields/order, block list and provider selection unchanged on successful/missing/error queries. Separate environments retain independent records.
 
 ### Secret inputs
