@@ -34,7 +34,50 @@ pub(crate) fn register_publication(state: &mut LuaState) -> LuaResult<()> {
 pub(crate) fn register_filters(lua: &mut rilua::Lua) -> LuaResult<()> {
     super::ensure_namespace(lua.state_mut(), "C_CombatLog")?;
     super::ensure_namespace(lua.state_mut(), "C_CombatLogSecure")?;
+    #[cfg(feature = "client-retail")]
+    register_object_match(lua.state_mut())?;
     lua.exec(FILTER_RECORDS_LUA)
+}
+
+// R88h138: VERIFIED 70688 arithmetic, INFERRED for 70783. The masks
+// match Retail CombatLogConstantsDocumentation.lua:68–72.
+#[cfg(feature = "client-retail")]
+const OBJECT_GROUPS: [u32; 4] = [0x000f, 0x00f0, 0x0300, 0xfc00];
+#[cfg(feature = "client-retail")]
+const SPECIAL_OBJECT_GROUP: u32 = 0xffff_0000;
+
+#[cfg(feature = "client-retail")]
+fn does_object_match_filter(state: &mut LuaState) -> LuaResult<u32> {
+    let mask = read_flag_word(state, 1)?;
+    let flags = read_flag_word(state, 2)?;
+    let shared = mask & flags;
+    let matches =
+        shared & SPECIAL_OBJECT_GROUP != 0 || OBJECT_GROUPS.iter().all(|group| shared & group != 0);
+    state.push(Val::Bool(matches));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn read_flag_word(state: &LuaState, index: i32) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+
+    // Lua bit.* produces signed 32-bit values; enum constants may be unsigned.
+    let word = i64::from_stack(state, index)?;
+    u32::try_from(word)
+        .or_else(|_| i32::try_from(word).map(|signed| signed as u32))
+        .map_err(|_| {
+            rilua::runtime_error(format!("expected a CombatLogObject at argument {index}"))
+        })
+}
+
+#[cfg(feature = "client-retail")]
+fn register_object_match(state: &mut LuaState) -> LuaResult<()> {
+    super::register_namespace_function_from_r88y(
+        state,
+        "C_CombatLog",
+        "DoesObjectMatchFilter",
+        does_object_match_filter,
+    )
 }
 
 const FILTER_RECORDS_LUA: &str = r##"
