@@ -7,7 +7,7 @@
 - [ ] Use each roll's own start time and `START_LOOT_ROLL` duration in milliseconds.
 - [ ] Show elapsed simulation time in the original timer, including overlapping rolls with different start times and durations.
 - [ ] Clamp the remaining time to zero. **INFERRED:** The deadline does not cancel or remove the roll; explicit roll completion still owns that transition (R88h141).
-- [ ] Return nil for an unknown roll ID, as before.
+- [ ] Return one number, zero, for an unknown roll ID (**VERIFIED** native 70707 and 70688, R88h141). The simulator clamps an expired stored roll instead of copying the verified native unsigned wrap if a late record is still present.
 
 ## Tests asserting this spec
 

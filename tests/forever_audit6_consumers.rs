@@ -62,6 +62,7 @@ const ROLL_DEADLINES: &str = r#"
     assert(GroupLootFrame1.Timer:GetValue() == 25000 and GroupLootFrame2.Timer:GetValue() == 0)
     A_Admin.AdvanceTime(30)
     assert(GroupLootFrame1.Timer:GetValue() == 0)
+    assert(GetLootRollTimeLeft(997) == 0)
 "#;
 
 const READY_DEADLINE: &str = r#"

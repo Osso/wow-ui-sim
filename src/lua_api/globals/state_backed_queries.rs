@@ -178,7 +178,7 @@ fn get_loot_roll_time_left(state: &mut LuaState) -> LuaResult<u32> {
             (roll.roll_time - elapsed_ms as f64).max(0.0)
         })
     };
-    state.push(remaining.map_or(Val::Nil, Val::Num));
+    state.push(Val::Num(remaining.unwrap_or(0.0)));
     Ok(1)
 }
 
