@@ -12,11 +12,13 @@ const PAPER_DOLL: &str = r#"
     ToggleCharacter('PaperDollFrame')
     A_Admin.AdvanceTime(0.1)
     local function findRow(name)
-        for row in EnumerateFrames do
+        local row = EnumerateFrames()
+        while row do
             if row:IsVisible() and row.Label and row.Label.GetText
                 and row.Label:GetText() and row.Label:GetText():find(name, 1, true) then
                 return row
             end
+            row = EnumerateFrames(row)
         end
     end
     local function contribution()

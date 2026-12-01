@@ -10,6 +10,8 @@ Forever Camelot PaperDoll consumes primary-stat contribution globals backed by p
 - [ ] Forever alone exposes `GetHealthRegenFromSpirit()`, `GetManaRegenFromSpirit()`, and `GetHealthRegen()` with two numeric returns each. Spirit contributes 0.2 health and 0.1 mana per second per point; the second (combat) contribution is zero. There is no other modeled health regeneration, so total health regen equals spirit health regen.
 - [ ] Existing `GetManaRegen()` intellect baseline remains intact; Forever adds spirit mana regen to its first (total) return, leaving its second (casting baseline) unchanged. Other profiles retain both original returns. Separate environments do not share spirit inputs.
 
+- [ ] Forever's `UnitHPPerStamina` returns a multiplier for Stamina above the original Camelot threshold (`PaperDollFrameConstants.lua:24`, `PaperDollFrameStats.lua:287–291`; API signature `UnitDocumentation.lua:1350`). **INFERRED** (R88h145): limit the nominal excess contribution to the supplied maximum health less the first 20 HP. This preserves supplied health; it does not infer native base health or alter Retail.
+
 These coefficients and class selection are **simulator guesses**, not native-verified semantics. The cached `PlayerScriptDocumentation.lua` establishes signatures/return counts; `Camelot/PaperDollFrameStats.lua` multiplies the crit fraction by 100 and displays spirit rates over five seconds. No native Forever probe is available.
 
 ## How it works
@@ -28,6 +30,7 @@ These coefficients and class selection are **simulator guesses**, not native-ver
 ## Tests asserting this spec
 
 - `tests/forever_character_stat_contributions.rs` — grouped behavioral tests for passed-input scaling, class/stat selection, return counts, spirit isolation, and baseline coherence. Execution deferred to main's batched Cargo verification; boxes remain unchecked until GREEN proof.
+- `tests/forever_stamina_health.rs` — original Health row and Stamina tooltip with two supplied health totals.
 - Main-owned `tests/wowforever_character_panel.rs` — one open/close/reopen full-panel acceptance passed at `72d6d8b45`; a later release-binary smoke repeated the lifecycle in the isolated 69977 fixture. Neither validates these stat-contribution formulas.
 
 ## Known gaps (current cycle)
