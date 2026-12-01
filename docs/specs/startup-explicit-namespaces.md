@@ -134,7 +134,7 @@ native behavior or defaults established by API documentation.
 
 | Namespace | Empty behavior | Profiles with cached declaration |
 |---|---|---|
-| C_QuestSession | Start/stop unavailable; no session, join, pending command, begin details, or supertracked session quest; command None (0); proposed level 0 | Retail, PTR, Mists, Era, Anniversary, Forever |
+| C_QuestSession | Retail and Forever use [supplied session controls](quest-session-controls.md); missing invitations and other profiles retain the existing empty results. | Retail, PTR, Mists, Era, Anniversary, Forever |
 | C_ClientScene | No active scene | IsSceneTypeActive: Retail, PTR, Forever; namespace-only declaration in Mists/Era/Anniversary |
 | C_FrameManager | Managed feature frames hidden until event says otherwise; query refresh returns empty-policy false | Retail, PTR, Forever |
 | C_LobbyMatchmakerInfo | Not queued; mainline queue disabled | IsInQueue: all except Wrath; GetQueueFromMainlineEnabled: Retail, PTR, Forever |

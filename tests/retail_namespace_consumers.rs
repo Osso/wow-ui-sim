@@ -486,16 +486,29 @@ fn original_quest_log_rebuilds_supplied_campaign_headers(env: &WowLuaEnv) {
 #[cfg(feature = "client-retail")]
 const SHEATHE_DROPDOWN: &str = r#"
     A_Admin.SetTransmogAvailability(true)
+    local api = C_TransmogOutfitInfo
+    local outfitName = 'Sheathe Test Outfit'
+    api.AddNewOutfit(outfitName, 135771)
+    api.ChangeViewedOutfit(assert(api.GetOutfitInfoByName(outfitName)).outfitID)
+    local slots = Enum.TransmogOutfitSlot
+    local mainHand = slots.WeaponMainHand
+    local appearance, illusion = Enum.TransmogType.Appearance, Enum.TransmogType.Illusion
+    local equipped, assigned = Enum.TransmogOutfitDisplayType.Equipped, Enum.TransmogOutfitDisplayType.Assigned
+    for _, slot in ipairs({slots.WeaponMainHand, slots.WeaponOffHand, slots.WeaponRanged}) do
+        for _, option in ipairs(api.GetWeaponOptionsForSlot(slot)) do
+            for _, kind in ipairs({appearance, illusion}) do
+                api.SetPendingTransmog(slot, kind, option.weaponOption, Constants.Transmog.NoTransmogID, equipped)
+            end
+        end
+    end
+    api.CommitAndApplyAllPending(false)
     A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.Transmogrifier)
     assert(TransmogFrame:IsVisible(), 'original transmogrifier is visible')
     local preview = TransmogFrame.CharacterPreview
-    local wardrobe = TransmogFrame.WardrobeCollection
-    local dropdown = wardrobe.TabContent.ItemsFrame.WeaponSheatheDropdown
-    local mainHand = Enum.TransmogOutfitSlot.WeaponMainHand
-    local appearance, illusion = Enum.TransmogType.Appearance, Enum.TransmogType.Illusion
-    local assigned = Enum.TransmogOutfitDisplayType.Assigned
+    local dropdown = TransmogFrame.WardrobeCollection.TabContent.ItemsFrame.WeaponSheatheDropdown
     local category = Enum.TransmogOutfitSlotOptionSheatheCategory
     for _, item in ipairs({{id = 910101, other = category.Back}, {id = 910102, other = category.Side}}) do
+        A_Admin.AddTransmogAppearance(item.id, Enum.TransmogCollectionType.TwoHAxe, 49623)
         local json = ('[{"sheatheCategory":%d,"categoryName":"Default"},{"sheatheCategory":%d,"categoryName":"Alternate"}]')
             :format(category.Default, item.other)
         A_Admin.SetTransmogSheatheCategories(item.id, json)
@@ -504,8 +517,9 @@ const SHEATHE_DROPDOWN: &str = r#"
         local data = slot.slotData
         if data and data.transmogLocation:GetSlot() == mainHand and data.transmogLocation:IsAppearance() then slot:Click() end
     end
-    local option = assert(preview.selectedSlotData.currentWeaponOptionInfo).weaponOption
-    assert(preview.selectedSlotData.transmogLocation:GetSlot() == mainHand, 'weapon slot is selected')
+    local data = assert(preview.selectedSlotData, 'weapon slot is selected')
+    assert(data.transmogLocation:GetSlot() == mainHand)
+    local option = data.currentWeaponOptionInfo.weaponOption
     assert(not dropdown:IsShown(), 'no host appearance options yet')
     local function check(id, choice)
         C_TransmogOutfitInfo.SetPendingTransmog(mainHand, appearance, option, id, assigned)

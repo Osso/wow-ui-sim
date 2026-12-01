@@ -24,7 +24,7 @@ if rawget(_G, "C_QuestSession") == nil then C_QuestSession = {} end
 if rawget(_G, "C_ClientScene") == nil then C_ClientScene = {} end
 if rawget(_G, "C_LobbyMatchmakerInfo") == nil then C_LobbyMatchmakerInfo = {} end
 
-if rawget(C_QuestSession, "GetAvailableSessionCommand") == nil then
+if not modeledQuestSession then
     for _, name in ipairs({"CanStart", "CanStop", "Exists", "HasJoined", "HasPendingCommand"}) do install(C_QuestSession, name, function() return false end) end
     for _, name in ipairs({"GetPendingCommand", "GetAvailableSessionCommand"}) do install(C_QuestSession, name, function() return 0 end) end
 end
@@ -108,7 +108,10 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         "#,
         )?;
     }
-    lua.exec(SESSION_AND_QUEUE_DEFAULTS)?;
+    let modeled = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
+    lua.exec(&format!(
+        "local modeledQuestSession = {modeled}\n{SESSION_AND_QUEUE_DEFAULTS}"
+    ))?;
     apply_modern_defaults(lua)?;
     if ACTIVE == ClientProfile::WowForever {
         lua.exec(FOREVER_DEFAULTS)?;

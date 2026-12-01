@@ -7,7 +7,7 @@ Retail and Forever project the host's Quest Session control snapshot through `C_
 - [ ] **INFERRED:** `A_Admin.SetQuestSession(phase[, pendingCommand])` replaces the control state. `phase` is `none`, `eligible`, `waiting`, `member` or `owner`. The optional command is `None`, `Start` or `Stop` from `Enum.QuestSessionCommand`; omission clears it.
 - [ ] **INFERRED:** `CanStart` requires `eligible` and no pending command. `CanStop` requires `owner` and no pending command. A `waiting` session exists but is not joined; a `member` or `owner` session exists and is joined.
 - [ ] **INFERRED:** The available command selects `Start`, then `Stop`, then `SessionActiveNoCommand` for a joined session, otherwise `None`. The pending query reads the separate pending command. The host replays events separately; the snapshot alone does not invent a native event sequence.
-- [ ] The original Retail quest log hides absent controls, shows an execute button for Start, and shows active status without the execute button for an active member.
+- [x] The original Retail quest log hides absent controls, shows an execute button for Start, displays waiting help for a pending Start, and shows active status without the execute button for an active member.
 
 ## How it works
 

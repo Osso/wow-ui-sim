@@ -6,7 +6,7 @@ The simulator projects host-supplied weapon sheathe choices by appearance ID. Th
 
 - [ ] **INFERRED:** `A_Admin.SetTransmogSheatheCategories(imaID, rowsJson)` replaces the ordered choices for one positive item modified appearance ID. Each row supplies a distinct `sheatheCategory` enum and a nonempty `categoryName`. An empty array removes the entry. No catalog match returns no values.
 - [ ] **INFERRED:** `SetPendingTransmogSheatheCategory(slot, option, category)` edits the viewed appearance record for that slot and option only when the catalog offers the category. A changed choice is visible on the next slot read and is part of the existing pending edit. Reverting the same illusion slot does not clear the appearance edit.
-- [ ] The original Retail wardrobe shows the dropdown when the viewed weapon offers multiple choices, and hides it when the pending appearance is removed and no choices remain.
+- [x] The original Retail wardrobe shows the dropdown when the viewed weapon offers multiple choices, and hides it when the pending appearance is removed and no choices remain.
 
 ## How it works
 

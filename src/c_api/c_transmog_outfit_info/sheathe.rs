@@ -13,7 +13,7 @@ use serde::Deserialize;
 
 // TransmogSharedDocumentation.lua:113. R88h138 distinguishes this key from type 1.
 const APPEARANCE: i32 = 0;
-// TransmogOutfitConstantsDocumentation.lua:212–215 (Default through Hide).
+// TransmogOutfitConstantsDocumentation.lua:209–212 (Default through Hide).
 const CATEGORIES: std::ops::RangeInclusive<i32> = 0..=3;
 const CATEGORY_ERROR: &str = "expected a valid TransmogOutfitSlotOptionSheatheCategory";
 

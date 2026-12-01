@@ -11,6 +11,9 @@
 
 - [x] Retail and Forever: `GetCampaignChapterInfo`, `GetCurrentChapterID`, and `GetFailureReason` project supplied chapter metadata, current chapter associations, and stalled-campaign reasons respectively. Unknown records return nil. INFERRED from both profiles' `WarCampaignDocumentation.lua:20,80,95` and Retail `Blizzard_ObjectAPI/Mainline/CampaignChapter.lua:3–5` and `Campaign.lua:25–48`.
 
+- [x] **INFERRED:** `A_Admin.SetQuestCampaignHeaders(rowsJson)` stages a list of distinct positive `id` values and nonempty `name` values. `C_QuestLog.UpdateCampaignHeaders()` publishes the staged snapshot. The original quest log replaces previously visible standalone headers with those supplied by the host.
+- [ ] Optional `CampaignInfo` fields default to empty strings or false. Published campaign headers lead the numbered log. The update returns no values and emits one simulator `QUEST_LOG_UPDATE` only on a change.
+
 ## How it works
 
 - [C API boundary](../wiki/index.md)
@@ -18,7 +21,7 @@
 
 ## Implementation inventory
 
-- `src/c_api/c_campaign_info.rs` — projects supplied quest and chapter associations; returns the verified missing-row result for metadata and state queries.
+- `src/c_api/c_campaign_info.rs` — projects supplied quest/chapter associations and published campaign metadata; keeps the existing missing-row result.
 - `src/lua_api/sim_substates/quest_log.rs` — stores simulator-supplied campaign associations and chapter IDs.
 - `src/c_api/c_quest_log/campaign_headers.rs` — stages and publishes standalone header and metadata records.
 
@@ -31,7 +34,7 @@
 
 ## Known gaps (current cycle)
 
-- [ ] **INFERRED:** `A_Admin.SetQuestCampaignHeaders(rowsJson)` stages a list of distinct positive `id` values and nonempty `name` values. Optional `CampaignInfo` fields default to empty strings or false. `C_QuestLog.UpdateCampaignHeaders()` publishes that ordered list, returns no values, and dispatches a simulator `QUEST_LOG_UPDATE` only if the snapshot changed. The original quest log displays the supplied standalone headers before ordinary rows.
+- [ ] Native campaign-header selection, order, and notification timing remain unknown.
 - [ ] No native current-chapter selector, completion-condition evaluator, or stalled-condition evaluator exists. State for present Campaign rows is unmodeled.
 - [ ] The chapter-ID input does not encode whether its Campaign row exists separately from its chapter relation list.
 
