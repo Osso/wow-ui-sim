@@ -92,7 +92,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "RequestSessionStart", request_start)
 }
 
-// INFERRED (R88h147): use the lowest modeled party level; no level bracket.
+// INFERRED simulator policy: use the lowest modeled party level. R88h147
+// verifies that the native 70688 query also uses tuning inputs we do not model.
 fn proposed_level(state: &mut LuaState) -> LuaResult<u32> {
     let level = {
         let sim = borrow_state(state)?;

@@ -4,7 +4,8 @@ The original Collections search boxes limit their respective displayed lists. Se
 
 ## What it must do
 
-- [ ] **INFERRED (R88h147):** Search uses a case-insensitive literal substring of the catalog name. An empty term restores normal results. Displayed indexes remain dense and in catalog order.
+- [ ] **INFERRED (R88h147):** Pet search uses a case-insensitive literal substring of the catalog name. An empty term restores normal results. Displayed indexes remain dense and in catalog order.
+- [ ] **VERIFIED (R88h147, native 70688, enUS):** Heirloom name search matches a substring without ASCII case sensitivity, and an empty term removes the text criterion. Other locale behavior is UNKNOWN.
 - [ ] **INFERRED:** Changing the Pet Journal term dispatches `PET_JOURNAL_LIST_UPDATE` and projects the same filtered list through the displayed count and index lookup. The collection's total owned count is not reduced by search.
 - [ ] **INFERRED:** Heirloom search combines with the existing collection, source, class and spec filters. The original callback rebuilds the layout after changing the term.
 
