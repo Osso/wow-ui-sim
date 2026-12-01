@@ -5,6 +5,7 @@ use crate::c_api::collections_availability::mount_equipment_eligible;
 use crate::c_api::item_location::{ItemSlot, read_numeric_item_slot};
 use crate::c_api::item_spell::item_equip::ensure_identity;
 use crate::lua_api::SimState;
+use crate::lua_api::globals::real::protected_globals::protected_call_refused;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_bridge::{IntoStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -68,6 +69,9 @@ fn is_equipment(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn apply(state: &mut LuaState) -> LuaResult<u32> {
+    if protected_call_refused(state, "C_MountJournal.ApplyMountEquipment", false)? {
+        return Ok(0);
+    }
     let origin = read_bag(state);
     let pending = {
         let mut sim = borrow_state_mut(state)?;

@@ -22,6 +22,7 @@ const PROTECTED: &[&str] = &[
     "C_CharacterServices.GetAutomaticBoostCharacter",
     "C_CharacterServices.GetCharacterServiceDisplayData",
     "C_CharacterServices.GetCharacterServiceDisplayDataByVASType",
+    #[cfg(not(feature = "client-retail"))]
     "C_CharacterServices.GetCharacterServiceDisplayInfo",
     "C_CharacterServices.GetVASDistributions",
     "C_CharacterServices.HasRequiredBoostForClassTrial",
@@ -48,6 +49,7 @@ const PROTECTED: &[&str] = &[
     "C_Item.ConfirmNoRefundOnUse",
     "C_Item.UseItemByName",
     "C_ItemUpgrade.UpgradeItem",
+    #[cfg(not(feature = "client-retail"))]
     "C_MountJournal.ApplyMountEquipment",
     "C_Ping.SendMacroPing",
     "C_Ping.TogglePingListener",

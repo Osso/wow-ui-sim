@@ -3,6 +3,7 @@ use super::{
     TableBuilder, borrow_state, borrow_state_mut, create_table, read_input, register_methods,
     set_table_array,
 };
+use crate::lua_api::globals::real::protected_globals::protected_call_refused;
 use crate::lua_api::methods::create_table_with_fields;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -31,6 +32,13 @@ pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn query(state: &mut LuaState) -> LuaResult<u32> {
+    if protected_call_refused(
+        state,
+        "C_CharacterServices.GetCharacterServiceDisplayInfo",
+        false,
+    )? {
+        return Ok(0);
+    }
     let rows = borrow_state(state)?
         .scenario_observations
         .character_service_display
