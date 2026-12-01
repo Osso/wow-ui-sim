@@ -36,6 +36,8 @@ mod layout_catalog;
 mod minimap_presentation;
 mod model_projections;
 mod modeled_reads;
+#[cfg(feature = "client-retail")]
+pub(crate) mod mount_equipment;
 mod pet_displays;
 mod player_features;
 mod pvp_progress;
@@ -71,6 +73,8 @@ pub(crate) struct Observations {
     content_availability: content_availability::ContentAvailability,
     covenant_renown: covenant_renown::CovenantRenown,
     minimap_presentation: minimap_presentation::MinimapPresentation,
+    #[cfg(feature = "client-retail")]
+    mount_equipment: mount_equipment::MountEquipment,
     housing_observation: housing_observation::HousingObservation,
     collection_observation: collection_observation::CollectionObservation,
     gamepad_bindings: gamepad_bindings::GamepadBindings,
@@ -146,7 +150,8 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 #[cfg(feature = "client-retail")]
 fn register_retail_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = anima_display::register_admin(builder)?;
-    inspect_guild::register_admin(builder)
+    let builder = inspect_guild::register_admin(builder)?;
+    mount_equipment::register_admin(builder)
 }
 
 fn register_catalog_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {

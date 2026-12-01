@@ -131,11 +131,12 @@ pub(crate) fn mount_equipment_unlock_level(state: &mut LuaState) -> LuaResult<u3
 }
 
 pub(crate) fn can_player_use_mount_equipment(state: &mut LuaState) -> LuaResult<u32> {
-    let eligible = {
-        let sim = borrow_state(state)?;
-        cfg!(feature = "client-retail")
-            && sim.world.collections_availability.mount_equipment
-            && sim.player.level >= RETAIL_MOUNT_EQUIPMENT_UNLOCK_LEVEL
-    };
+    let eligible = mount_equipment_eligible(&*borrow_state(state)?);
     eligible.into_stack(state)
+}
+
+pub(crate) fn mount_equipment_eligible(sim: &crate::lua_api::SimState) -> bool {
+    cfg!(feature = "client-retail")
+        && sim.world.collections_availability.mount_equipment
+        && sim.player.level >= RETAIL_MOUNT_EQUIPMENT_UNLOCK_LEVEL
 }

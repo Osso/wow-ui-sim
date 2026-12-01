@@ -57,5 +57,4 @@ is tracked in the wiki.
 
 ## Out of scope
 
-- Mount-equipment mutation APIs (`ApplyMountEquipment`, applied item ID, effects
-  suppression): existing stubs, unchanged by this spec.
+- [Retail mount-equipment requests](mount-equipment-apply.md) have a separate contract. Equipment effect suppression is not modeled here.

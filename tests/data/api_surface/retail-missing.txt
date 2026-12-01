@@ -841,7 +841,6 @@ C_Minimap.SetDrawGroundTextures # not-yet
 C_Minimap.SetIgnoreRotateMinimap # not-yet
 C_Minimap.SetMinimapInsetInfo # not-yet
 C_ModifiedInstance.GetModifiedInstanceInfoFromMapID # not-yet
-C_MountJournal.ApplyMountEquipment # not-yet
 C_MountJournal.GetAllCreatureDisplayIDsForMountID # not-yet
 C_MountJournal.GetCollectedDragonridingMounts # not-yet
 C_MountJournal.GetDisplayedMountAllCreatureDisplayInfo # not-yet
