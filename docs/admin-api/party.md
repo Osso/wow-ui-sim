@@ -134,6 +134,8 @@ Starts an LFG role check. Retail and PTR only.
 
 Ends the role check. `GetLFGRoleUpdate()` then returns `false, 0, 0, 0, 0, false` (INFERRED R88g9, native evidence pending: the tuple the simulator reported before this model).
 
+**INFERRED (R88h147):** On Retail, `CompleteLFGRoleCheck(accepted)` records a local answer and ends the active check. It returns false when no check is active. This operation does not send a server reply or change queue state. Retail `Blizzard_GroupFinder/Mainline/LFDFrame.lua:887–908` supplies the Boolean and closes the Accept dialog on success. The Retail generated API tables do not declare this legacy global; native service timing is UNKNOWN.
+
 ### A_Admin.ShowLfgExpandSearchPrompt(key, data)
 
 Supplies the server's expand-search prompt (Retail and WoW Forever). `key` is a non-negative integer; `data` is an opaque string. It stores the prompt and fires `SHOW_LFG_EXPAND_SEARCH_PROMPT`, so the original `LFGEventFrame` shows the `LFG_QUEUE_EXPAND` popup.

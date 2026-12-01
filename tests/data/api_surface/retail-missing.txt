@@ -1317,7 +1317,6 @@ ClosestUnitPosition # not-yet
 CollapseGuildTradeSkillHeader # not-yet
 CollapseWarGameHeader # not-yet
 CompleteLFGReadyCheck # not-yet
-CompleteLFGRoleCheck # not-yet
 ConfirmBNRequestInviteFriend # not-yet
 ConfirmLootSlot # not-yet
 ConfirmTalentWipe # not-yet

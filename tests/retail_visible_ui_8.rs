@@ -62,9 +62,15 @@ fn premade_selection_recomputes_leaver_badge(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn dungeon_finder_accept_and_decline_complete_active_role_checks(env: &WowLuaEnv) {
-    env.exec(r#"
-        for _, accept in ipairs({true, false}) do
-            local members = accept and 5 or 3
+    for (accept, members) in [(true, 5), (false, 3)] {
+        env.exec(&format!("local accept, members = {accept}, {members}\n{ROLE_CHECK}"))
+            .unwrap();
+        assert_eq!(env.state().borrow().lfg_role_check_response, Some(accept));
+    }
+}
+}
+
+const ROLE_CHECK: &str = r#"
             A_Admin.SetLFGRoleCheck(LE_LFG_CATEGORY_LFD, 1, 5, members, false)
             A_Admin.FireEvent('LFG_ROLE_CHECK_SHOW')
             local active, _, actualMembers = GetLFGRoleUpdate()
@@ -75,10 +81,7 @@ fn dungeon_finder_accept_and_decline_complete_active_role_checks(env: &WowLuaEnv
             button:Click()
             assert(not LFDRoleCheckPopup:IsShown(), 'role-check dialog still open')
             assert(not GetLFGRoleUpdate(), 'role check still active')
-        end
-    "#).unwrap();
-}
-}
+"#;
 
 const QUEST_SESSION: &str = r#"
     A_Admin.SetPlayerLevel(90)

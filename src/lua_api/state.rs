@@ -963,6 +963,7 @@ macro_rules! build_empty_sim_state {
             release_timer: None,
             no_release_aura: None,
             lfg_role_check: None,
+            lfg_role_check_response: None,
             mythic_plus_leaver: false,
             lfd_dungeons: default_lfd_dungeons(),
             lfg_tooltip_rewards_ready: false,

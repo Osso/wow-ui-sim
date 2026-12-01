@@ -1168,6 +1168,8 @@ pub struct SimState {
     pub no_release_aura: Option<crate::lua_api::globals::real::release_timer::ReleaseTimer>,
     /// LFG role check in progress read by `GetLFGRoleUpdate`; `None` when idle.
     pub lfg_role_check: Option<crate::lua_api::globals::real::lfg_role_check::LfgRoleCheck>,
+    /// Most recent local role-check response, not a queue acknowledgement.
+    pub lfg_role_check_response: Option<bool>,
     pub(crate) mythic_plus_leaver: bool,
     pub lfd_dungeons: Vec<LfdDungeonInfo>,
     /// Host-supplied LFG tooltip reward cache; empty and not ready by default.
