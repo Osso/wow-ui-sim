@@ -71,7 +71,38 @@ fn store_totem(state: &mut LuaState, slot: usize, totem: Option<(Totem, bool)>) 
             sim.totem_cannot_dismiss.remove(&slot);
         }
     }
+    dispatch_slot_update(state, slot)
+}
+
+fn dispatch_slot_update(state: &mut LuaState, slot: usize) -> LuaResult<()> {
     dispatch_event_now(state, "PLAYER_TOTEM_UPDATE", &[Val::Num(slot as f64)])
+}
+
+pub(crate) fn expire_totems(state: &mut LuaState) -> LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        return Ok(());
+    }
+    // INFERRED (R88h142): publish slot updates after removing all due totems.
+    let expired = {
+        let mut sim = borrow_state_mut(state)?;
+        let now = sim.clock_elapsed().as_secs_f64();
+        let mut expired = Vec::new();
+        for (index, slot) in sim.totem_slots.iter_mut().enumerate() {
+            if slot.as_ref().is_some_and(|totem| !totem.is_active_at(now)) {
+                *slot = None;
+                expired.push(index + 1);
+            }
+        }
+        for slot in &expired {
+            sim.totem_cannot_dismiss.remove(slot);
+        }
+        expired
+    };
+    for slot in expired {
+        dispatch_slot_update(state, slot)?;
+    }
+    Ok(())
 }
 
 /// `A_Admin.SetTotem(slot, info|nil)`: supplies or clears one host totem slot.
