@@ -138,41 +138,6 @@ if rawget(C_TransmogOutfitInfo, "GetAllSlotLocationInfo") == nil then
 end
 "#;
 
-#[cfg(feature = "retail-12-0-5")]
-const TRANSMOG_OUTFIT_SLOT_DEFAULTS_LUA: &str = r#"
-local function enumValue(enumName, key, fallback)
-    local values = Enum and Enum[enumName]
-    return values and values[key] or fallback
-end
-
-if rawget(C_TransmogOutfitInfo, "GetAllTransmogOutfitOptionSheatheCategoryInfo") == nil then
-    function C_TransmogOutfitInfo.GetAllTransmogOutfitOptionSheatheCategoryInfo(imaID)
-        if tonumber(imaID) ~= 190001 then return nil end
-        return {
-            { sheatheCategory = enumValue("TransmogOutfitSlotOptionSheatheCategory", "Default", 0), categoryName = "Default" },
-            { sheatheCategory = enumValue("TransmogOutfitSlotOptionSheatheCategory", "Back", 1), categoryName = "Back" },
-            { sheatheCategory = enumValue("TransmogOutfitSlotOptionSheatheCategory", "Side", 2), categoryName = "Side" },
-            { sheatheCategory = enumValue("TransmogOutfitSlotOptionSheatheCategory", "Hide", 3), categoryName = "Hide" },
-        }
-    end
-end
-
-if rawget(C_TransmogOutfitInfo, "SetPendingTransmogSheatheCategory") == nil then
-    function C_TransmogOutfitInfo.SetPendingTransmogSheatheCategory(slot, option, category)
-        local pending = rawget(C_TransmogOutfitInfo, "__pendingSheatheCategories")
-        if not pending then
-            pending = {}
-            C_TransmogOutfitInfo.__pendingSheatheCategories = pending
-        end
-        local function key(value)
-            if type(value) == "number" and value % 1 == 0 then return string.format("%d", value) end
-            return tostring(value)
-        end
-        pending[key(slot) .. ":" .. key(option)] = category
-    end
-end
-"#;
-
 // Earlier patch epochs retain their existing compatibility surface. This chunk
 // is not compiled into Retail 12.0.5; it is not a fallback for the modeled APIs.
 #[cfg(not(feature = "retail-12-0-5"))]
@@ -230,10 +195,11 @@ end
 
 "#;
 
-pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    lua.exec(TRANSMOG_OUTFIT_SLOT_DEFAULTS_LUA)?;
+pub(crate) fn apply_bootstrap(_lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(feature = "retail-12-0-5"))]
-    lua.exec(LEGACY_OUTFIT_SELECTION_LUA)?;
+    _lua.exec(TRANSMOG_OUTFIT_SLOT_DEFAULTS_LUA)?;
+    #[cfg(not(feature = "retail-12-0-5"))]
+    _lua.exec(LEGACY_OUTFIT_SELECTION_LUA)?;
     Ok(())
 }
 

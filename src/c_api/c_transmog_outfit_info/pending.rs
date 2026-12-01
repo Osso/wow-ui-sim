@@ -25,11 +25,14 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
 }
 
 pub(super) fn read_slot_key(state: &LuaState) -> LuaResult<SlotKey> {
-    let key = (
+    validate_slot_key((
         i32::from_stack(state, 1)?,
         i32::from_stack(state, 2)?,
         i32::from_stack(state, 3)?,
-    );
+    ))
+}
+
+pub(super) fn validate_slot_key(key: SlotKey) -> LuaResult<SlotKey> {
     if !(0..=14).contains(&key.0)
         || !(0..=1).contains(&key.1)
         || !(0..=super::slots::max_slot_option()).contains(&key.2)

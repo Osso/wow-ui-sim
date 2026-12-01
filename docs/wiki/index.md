@@ -1,3 +1,7 @@
+## [2026-12-01] implementation | Quest Session, campaign headers, and weapon sheathing
+
+[Quest Session controls](systems/quest-session-controls.md), [campaign headers](systems/campaign-data.md), and [weapon sheathe choices](systems/transmog-outfits.md#weapon-sheathe-choices) record the host inputs and the limits of R88h138/R88h144 native evidence.
+
 ## [2026-12-01] investigation | Retail visible UI audit 7
 
 [Retail audit-7 producers](investigations/retail-visible-ui-audit7.md) separates base fixes from the Retail residuals and links the quote, rune, totem, stance, aura and crafting contracts.

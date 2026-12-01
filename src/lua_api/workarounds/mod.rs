@@ -8,7 +8,6 @@ pub(crate) use temporary::legacy_talent_skill_defaults::get_legacy_talent_info;
 pub(crate) use temporary::lfg_encounters::get_search_result_encounter_info;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) use temporary::pvp_talent_defaults::pvp_slot_default;
-pub(crate) use temporary::quest_campaign_header_default::update_campaign_headers;
 pub(crate) use temporary::secure_env_global_snapshot::{
     copy_globals_into_secureenv_without_publication_evidence,
     refresh_missing_globals_for_secure_addon,

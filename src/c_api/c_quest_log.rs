@@ -13,8 +13,7 @@ use crate::lua_api::methods::create_table_with_capacity;
 use crate::lua_api::methods::{
     borrow_state, create_string, create_table, table_set, val_to_string,
 };
-use crate::lua_api::sim_substates::QuestLogEntry;
-use crate::lua_api::workarounds::update_campaign_headers;
+use crate::lua_api::sim_substates::{QuestLogEntry, QuestLogState};
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use crate::lua_bridge::TableBuilder;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
@@ -26,6 +25,7 @@ use rilua::{LuaResult, Val};
 use std::time::Duration;
 
 pub mod actions;
+pub(crate) mod campaign_headers;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod offer_classification;
 pub mod portrait;
@@ -325,83 +325,106 @@ fn is_quest_bounty(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_info(state: &mut LuaState) -> LuaResult<u32> {
     let log_index = i32::from_stack(state, 1)?;
-    // Native absent Lua return is UNKNOWN; keep the existing zero-return policy.
-    if log_index < 1 {
-        return Ok(0);
-    }
-    let kind = {
-        let sim = borrow_state(state)?;
-        classify_quest_log_index(sim.quest_log_entries.entries.len(), log_index)
-    };
+    let kind = classify_quest_log_index(&borrow_state(state)?.quest_log_entries, log_index);
     let Some(kind) = kind else { return Ok(0) };
-
-    let t = create_table(state);
+    let table = create_table(state);
     match kind {
+        QuestLogIndexKind::Campaign(index) => {
+            write_campaign_header(state, table, index, log_index)?
+        }
         QuestLogIndexKind::Header => {
-            write_header_identity_fields(state, t, log_index);
-            write_header_constant_fields(state, t);
+            write_header_identity_fields(state, table, log_index);
+            write_header_constant_fields(state, table);
         }
-        QuestLogIndexKind::Quest(quest_entry_index) => {
-            let entry = borrow_state(state)?
-                .quest_log_entries
-                .entries
-                .get(quest_entry_index)
-                .cloned();
-            let Some(entry) = entry else { return Ok(0) };
-            write_quest_identity_fields(state, t, &entry, log_index);
-            let (campaign, flags, auto_complete) = {
-                let sim = borrow_state(state)?;
-                let quests = &sim.quest_log_entries;
-                let campaign = quests
-                    .campaign_ids
-                    .get(&entry.quest_id)
-                    .copied()
-                    .unwrap_or(0);
-                let flags = info_entry_flags(&entry);
-                let prior_flag = crate::c_api::quest_objectives::ENABLED
-                    && quests.readiness.auto_complete.contains(&entry.quest_id);
-                let auto_complete = if ACTIVE == ClientProfile::Retail {
-                    quests
-                        .info_record_autocomplete
-                        .get(&entry.quest_id)
-                        .copied()
-                        .unwrap_or(prior_flag)
-                } else {
-                    prior_flag
-                };
-                (campaign, flags, auto_complete)
-            };
-            write_quest_classification_flags(state, t, &entry);
-            write_quest_constant_stub_fields(state, t, false);
-            table_set(state, t, "isTask", Val::Bool(flags.is_task));
-            table_set(state, t, "isBounty", Val::Bool(flags.is_bounty));
-            table_set(state, t, "campaignID", Val::Num(f64::from(campaign)));
-            table_set(state, t, "isAutoComplete", Val::Bool(auto_complete));
-        }
+        QuestLogIndexKind::Quest(index) => write_quest_row(state, table, index, log_index)?,
     }
-
-    state.push(t);
+    state.push(table);
     Ok(1)
+}
+
+fn write_campaign_header(
+    state: &mut LuaState,
+    table: Val,
+    index: usize,
+    log_index: i32,
+) -> LuaResult<()> {
+    let row = borrow_state(state)?
+        .quest_log_entries
+        .campaign_headers
+        .visible[index]
+        .clone();
+    write_header_identity_fields(state, table, log_index);
+    write_header_constant_fields(state, table);
+    campaign_headers::write_log_fields(state, table, &row);
+    Ok(())
+}
+
+fn write_quest_row(
+    state: &mut LuaState,
+    table: Val,
+    index: usize,
+    log_index: i32,
+) -> LuaResult<()> {
+    let (entry, campaign, auto_complete) = {
+        let sim = borrow_state(state)?;
+        let log = &sim.quest_log_entries;
+        let entry = &log.entries[index];
+        let campaign = log.campaign_ids.get(&entry.quest_id).copied().unwrap_or(0);
+        (
+            entry.clone(),
+            campaign,
+            quest_info_autocomplete(log, entry.quest_id),
+        )
+    };
+    let flags = info_entry_flags(&entry);
+    write_quest_identity_fields(state, table, &entry, log_index);
+    write_quest_classification_flags(state, table, &entry);
+    write_quest_constant_stub_fields(state, table, false);
+    table_set(state, table, "isTask", Val::Bool(flags.is_task));
+    table_set(state, table, "isBounty", Val::Bool(flags.is_bounty));
+    table_set(state, table, "campaignID", Val::Num(f64::from(campaign)));
+    table_set(state, table, "isAutoComplete", Val::Bool(auto_complete));
+    Ok(())
+}
+
+fn quest_info_autocomplete(log: &QuestLogState, quest_id: i32) -> bool {
+    let prior_flag =
+        crate::c_api::quest_objectives::ENABLED && log.readiness.auto_complete.contains(&quest_id);
+    if ACTIVE == ClientProfile::Retail {
+        return log
+            .info_record_autocomplete
+            .get(&quest_id)
+            .copied()
+            .unwrap_or(prior_flag);
+    }
+    prior_flag
 }
 
 #[derive(Clone, Copy)]
 pub(crate) enum QuestLogIndexKind {
+    Campaign(usize),
     Header,
     Quest(usize),
 }
 
 pub(crate) fn classify_quest_log_index(
-    entry_count: usize,
+    log: &QuestLogState,
     log_index: i32,
 ) -> Option<QuestLogIndexKind> {
-    if entry_count == 0 || log_index < 1 {
+    let zero_based = usize::try_from(log_index.checked_sub(1)?).ok()?;
+    let campaign_count = log.campaign_headers.visible.len();
+    if zero_based < campaign_count {
+        return Some(QuestLogIndexKind::Campaign(zero_based));
+    }
+    if log.entries.is_empty() {
         return None;
     }
-    if log_index == 1 {
+    let regular_index = zero_based - campaign_count;
+    if regular_index == 0 {
         return Some(QuestLogIndexKind::Header);
     }
-    let quest_index = (log_index - 2) as usize;
-    (quest_index < entry_count).then_some(QuestLogIndexKind::Quest(quest_index))
+    let quest_index = regular_index - 1;
+    (quest_index < log.entries.len()).then_some(QuestLogIndexKind::Quest(quest_index))
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -414,10 +437,13 @@ fn title_for_log_index(state: &mut LuaState) -> LuaResult<u32> {
     )?;
     let title = {
         let sim = borrow_state(state)?;
-        let entries = &sim.quest_log_entries.entries;
-        match classify_quest_log_index(entries.len(), index) {
+        let log = &sim.quest_log_entries;
+        match classify_quest_log_index(log, index) {
+            Some(QuestLogIndexKind::Campaign(index)) => {
+                Some(log.campaign_headers.visible[index].name.clone())
+            }
             Some(QuestLogIndexKind::Header) => Some(QUEST_LOG_HEADER_TITLE.to_owned()),
-            Some(QuestLogIndexKind::Quest(index)) => Some(entries[index].title.clone()),
+            Some(QuestLogIndexKind::Quest(index)) => Some(log.entries[index].title.clone()),
             None => None,
         }
     };
@@ -597,7 +623,7 @@ fn register_mainline_log_queries(state: &mut LuaState, namespace: LogNamespace) 
         for (name, method) in [
             (
                 "UpdateCampaignHeaders",
-                update_campaign_headers as rilua::RustFn,
+                campaign_headers::update_campaign_headers as rilua::RustFn,
             ),
             ("IsUnitOnQuest", is_unit_on_quest),
             ("GetQuestDifficultyLevel", get_quest_difficulty_level),

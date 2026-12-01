@@ -1,6 +1,6 @@
 # Campaign metadata and state
 
-`C_CampaignInfo` reads campaign, chapter, quest-association and progression data. The simulator currently supplies quest-to-campaign and chapter-ID associations, but it does not model Campaign metadata rows or campaign condition state. See [Campaign data model](../wiki/systems/campaign-data.md) for implementation details.
+`C_CampaignInfo` reads campaign, chapter, quest-association and progression data. The simulator currently supplies quest-to-campaign and chapter-ID associations, and accepts campaign-header metadata. It does not derive campaign condition state. See [Campaign data model](../wiki/systems/campaign-data.md) for implementation details.
 
 ## What it must do
 
@@ -11,6 +11,9 @@
 
 - [x] Retail and Forever: `GetCampaignChapterInfo`, `GetCurrentChapterID`, and `GetFailureReason` project supplied chapter metadata, current chapter associations, and stalled-campaign reasons respectively. Unknown records return nil. INFERRED from both profiles' `WarCampaignDocumentation.lua:20,80,95` and Retail `Blizzard_ObjectAPI/Mainline/CampaignChapter.lua:3–5` and `Campaign.lua:25–48`.
 
+- [x] **INFERRED:** `A_Admin.SetQuestCampaignHeaders(rowsJson)` stages a list of distinct positive `id` values and nonempty `name` values. `C_QuestLog.UpdateCampaignHeaders()` publishes the staged snapshot. The original quest log replaces previously visible standalone headers with those supplied by the host.
+- [ ] Optional `CampaignInfo` fields default to empty strings or false. Published campaign headers lead the numbered log. The update returns no values and emits one simulator `QUEST_LOG_UPDATE` only on a change.
+
 ## How it works
 
 - [C API boundary](../wiki/index.md)
@@ -18,18 +21,20 @@
 
 ## Implementation inventory
 
-- `src/c_api/c_campaign_info.rs` — projects supplied quest and chapter associations; returns the verified missing-row result for metadata and state queries.
-- `src/lua_api/state_types/quest_log.rs` — stores simulator-supplied campaign associations and chapter IDs.
+- `src/c_api/c_campaign_info.rs` — projects supplied quest/chapter associations and published campaign metadata; keeps the existing missing-row result.
+- `src/lua_api/sim_substates/quest_log.rs` — stores simulator-supplied campaign associations and chapter IDs.
+- `src/c_api/c_quest_log/campaign_headers.rs` — stages and publishes standalone header and metadata records.
 
 ## Tests asserting this spec
 
 - `tests/campaign_info.rs::campaign_metadata_and_state_are_not_inferred_from_quest_progress`
 - `tests/campaign_info.rs::campaign_chapters_project_supplied_ids`
 - `tests/campaign_state_consumer.rs::campaign_header_does_not_infer_progress_from_quest_associations`
+- `tests/retail_namespace_consumers.rs::original_quest_log_rebuilds_supplied_campaign_headers`
 
 ## Known gaps (current cycle)
 
-- [ ] No Campaign metadata catalog exists. Populated metadata and all eight fields remain unmodeled.
+- [ ] Native campaign-header selection, order, and notification timing remain unknown.
 - [ ] No native current-chapter selector, completion-condition evaluator, or stalled-condition evaluator exists. State for present Campaign rows is unmodeled.
 - [ ] The chapter-ID input does not encode whether its Campaign row exists separately from its chapter relation list.
 
