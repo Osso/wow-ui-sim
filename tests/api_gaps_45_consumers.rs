@@ -1,5 +1,6 @@
 #![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
+use crate::blizzard_minimap_hybrid_state::load_hybrid_minimap_addon;
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -13,18 +14,12 @@ const MAPS: [(i32, f64, f64); 2] = [
 ];
 
 fn with_hybrid(run: impl FnOnce(&WowLuaEnv)) {
-    with_blizzard_addon_startup_shape(
-        &[
-            "Blizzard_Minimap",
-            "Blizzard_SharedMapDataProviders",
-            "Blizzard_HybridMinimap",
-        ],
-        &[],
-        |env, loaded| {
-            assert!(loaded.iter().any(|name| name == "Blizzard_HybridMinimap"));
-            run(env);
-        },
-    );
+    with_blizzard_addon_startup_shape(&["Blizzard_Minimap"], &[], |env, loaded| {
+        assert!(loaded.iter().any(|name| name == "Blizzard_Minimap"));
+        load_hybrid_minimap_addon(env);
+        env.exec("assert(C_AddOns.IsAddOnLoaded('Blizzard_HybridMinimap'))").unwrap();
+        run(env);
+    });
 }
 
 #[test]
@@ -38,11 +33,9 @@ const HYBRID_GROUND: &str = r#"
     assert(not C_Minimap.GetDrawGroundTextures(), 'shown hybrid minimap suppresses native ground')
     HybridMinimap:Hide()
     assert(C_Minimap.GetDrawGroundTextures(), 'hidden hybrid minimap restores native ground')
-    if C_Minimap.SetDrawGroundTextures then
-        A_Admin.SetActivityReadings('{"drawMinimapGroundTextures":true,"forceMinimapGroundTextures":true}')
-        HybridMinimap:Show()
-        assert(C_Minimap.GetDrawGroundTextures(), 'forced ground drawing survives the hybrid redraw request')
-    end
+    A_Admin.SetActivityReadings('{"drawMinimapGroundTextures":true,"forceMinimapGroundTextures":true}')
+    HybridMinimap:Show()
+    assert(C_Minimap.GetDrawGroundTextures(), 'forced ground drawing survives the hybrid redraw request')
 "#;
 
 #[test]
@@ -62,8 +55,7 @@ const HYBRID_SIZE: &str = r#"
     local width, height = C_Map.GetMapWorldSize(%MAP%)
     assert(math.abs(width - %WIDTH%) < 0.003 and math.abs(height - %HEIGHT%) < 0.003,
         'map dimensions must be world yards, not art pixels')
-    A_Admin.SetMinimapViewRadius(250)
-    assert(HybridMinimap:SetMapID(%MAP%))
+    assert(HybridMinimap:IsShown() and HybridMinimap:GetMapID() == %MAP%, 'original hybrid map selected the supplied map')
     local actual = HybridMinimap.MapCanvas:GetWidth()
     local expected = Minimap:GetWidth() * %WIDTH% / 500
     assert(math.abs(actual - expected) < 0.01, 'hybrid canvas width follows world extent')
@@ -72,7 +64,10 @@ const HYBRID_SIZE: &str = r#"
 #[test]
 fn hybrid_minimap_scales_two_maps_in_world_yards() {
     with_hybrid(|env| {
+        env.exec("A_Admin.SetMinimapViewRadius(250); A_Admin.SetShouldUseHybridMinimap(true)").unwrap();
         for (map, width, height) in MAPS {
+            env.exec(&format!("C_Map.SetMapForQuestLog({map})")).unwrap();
+            env.fire_event("PLAYER_ENTERING_WORLD").unwrap();
             let script = HYBRID_SIZE
                 .replace("%MAP%", &map.to_string())
                 .replace("%WIDTH%", &width.to_string())
@@ -107,9 +102,8 @@ fn check_maps(env: &WowLuaEnv, script: &str) {
 const GOSSIP_POI: &str = r#"
     A_Admin.SetGossipPoi(%FIRST%, 401, 'First gossip', 0.2, 0.8, nil, 3)
     A_Admin.SetGossipPoi(%SECOND%, 402, 'Second gossip', 0.7, 0.3, nil, 14)
-    OpenWorldMap(%FIRST%)
     for _, row in ipairs({{%FIRST%,55,72,1,18},{%SECOND%,1,18,19,36}}) do
-        WorldMapFrame:SetMapID(row[1])
+        OpenWorldMap(row[1])
         local pin = assert(WorldMapFrame:EnumeratePinsByTemplate('GossipPinTemplate')())
         local left, top, _, bottom, right = pin.Texture:GetTexCoord()
         assert(left * 256 == row[2] and right * 256 == row[3], 'gossip pin must crop columns')
@@ -149,10 +143,10 @@ const RAID_FINDER: &str = r#"
     local panel = %PANEL%
     assert(type(SlashCmdList.RAIDFINDER) == 'function', 'original Raid Finder command is registered')
     HideUIPanel(panel)
-    if A_Admin.SetLfrAvailability then A_Admin.SetLfrAvailability(false) end
+    A_Admin.SetLfrAvailability(false)
     SlashCmdList.RAIDFINDER('')
     assert(not panel:IsShown(), 'disabled Raid Finder leaves the panel closed')
-    if A_Admin.SetLfrAvailability then A_Admin.SetLfrAvailability(true) end
+    A_Admin.SetLfrAvailability(true)
     SlashCmdList.RAIDFINDER('')
     assert(panel:IsShown(), 'enabled Raid Finder opens the selected panel')
 "#;
@@ -183,14 +177,12 @@ fn raid_finder_slash_command_obeys_service_availability() {
 #[cfg(feature = "client-retail")]
 const SCENARIO_FINDER: &str = r#"
     A_Admin.SetTimerunningSeasonID(Constants.TimerunningConsts.TIMERUNNING_SEASON_PANDARIA)
-    if A_Admin.SetScenarioFinderAvailability then
-        A_Admin.SetScenarioFinderAvailability(false, 'Scenario service unavailable')
-    end
+    A_Admin.SetScenarioFinderAvailability(false, 'Scenario service unavailable')
     PVEFrame_ShowFrame('GroupFinderFrame', 'LFDParentFrame')
     GroupFinderFrame_EvaluateButtonVisibility(GroupFinderFrame)
     local scenario = GroupFinderFrame.groupButton2
     assert(not scenario:IsEnabled() and scenario.tooltip == 'Scenario service unavailable')
-    if A_Admin.SetScenarioFinderAvailability then A_Admin.SetScenarioFinderAvailability(true, '') end
+    A_Admin.SetScenarioFinderAvailability(true, '')
     GroupFinderFrame_EvaluateButtonVisibility(GroupFinderFrame)
     assert(scenario:IsEnabled() and scenario.tooltip == nil)
 "#;
