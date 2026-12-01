@@ -499,13 +499,11 @@ fn get_num_group_channels(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(feature = "client-retail")]
 pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
-    #[cfg(feature = "client-retail")]
-    return builder.set_function("SetChatChannelGroup", set_chat_channel_group);
-    #[cfg(not(feature = "client-retail"))]
-    Ok(builder)
+    builder.set_function("SetChatChannelGroup", set_chat_channel_group)
 }
 
 #[cfg(feature = "client-retail")]
