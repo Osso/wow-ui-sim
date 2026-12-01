@@ -612,35 +612,21 @@ fn test_is_mouse_over_false_when_mouse_position_unknown() {
 }
 
 #[test]
-fn test_is_mouse_over_requires_mouse_enabled() {
-    let (t, _) = load_test_lua(
-        "test-is-mouse-over-disabled",
+fn test_is_mouse_over_uses_geometry_independent_of_mouse_enabled() {
+    let env = WowLuaEnv::new().unwrap();
+    env.set_screen_size(800.0, 600.0);
+    env.exec(
         r#"
-        local f = CreateFrame("Frame", "MouseOverDisabledFrame", UIParent)
-        f:SetSize(100, 100)
-        f:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 100, -100)
-        f:GetRect()
+        for _, mouseEnabled in ipairs({false, true}) do
+            UIParent:EnableMouse(mouseEnabled)
+            A_Admin.SetMousePosition(100, 100)
+            assert(UIParent:IsMouseOver(), 'inside bounds')
+            A_Admin.SetMousePosition(-1, -1)
+            assert(not UIParent:IsMouseOver(), 'outside bounds')
+        end
     "#,
-    );
-
-    t.env.state().borrow_mut().mouse_position = Some((150.0, 150.0));
-
-    let initially_disabled: bool = t
-        .env
-        .eval("return MouseOverDisabledFrame:IsMouseOver()")
-        .unwrap();
-    assert!(
-        !initially_disabled,
-        "IsMouseOver should be false when mouse is not enabled on the frame",
-    );
-
-    t.env
-        .eval::<()>("MouseOverDisabledFrame:EnableMouse(true)")
-        .unwrap();
-    t.assert_lua_true(
-        "return MouseOverDisabledFrame:IsMouseOver()",
-        "enabling mouse should allow IsMouseOver to return true inside the frame",
-    );
+    )
+    .unwrap();
 }
 
 #[test]
