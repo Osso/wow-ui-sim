@@ -61,6 +61,7 @@ pub(super) fn register_quests(b: TableBuilder) -> LuaResult<TableBuilder> {
 
 fn register_quest_state_inputs(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = crate::c_api::quest_map_observations::register_admin(b)?;
+    let b = crate::c_api::c_quest_info_system::register_favor_admin(b)?;
     let b = b.set_function("SetQuestLogEntry", set_quest_log_entry)?;
     #[cfg(any(feature = "profile-retail", feature = "client-wowforever"))]
     let b = b.set_function("SetQuestLogRewardItems", set_quest_log_reward_items)?;

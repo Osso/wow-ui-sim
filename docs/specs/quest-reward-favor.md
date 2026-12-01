@@ -28,7 +28,7 @@
 ## Implementation inventory
 
 - `src/c_api/c_quest_info_system.rs` — explicit `QuestFavorState` / `QuestRewardFavor`, argument authentication and state-backed namespace query.
-- Wired in `src/c_api/mod.rs`, `src/lua_api/state/sim_state.rs`, `src/lua_api/state.rs`, `src/lua_api/globals/register.rs`, all under `retail-12-0-5`.
+- `src/c_api/c_quest_info_system/favor.rs` — shared projection for `retail-12-0-5` and Forever. Forever's pinned `QuestInfoSystemDocumentation.lua:42` declares the query, and `Blizzard_GameTooltip/Mainline/GameTooltip.lua:198` and `Blizzard_FrameXMLUtil/Mainline/QuestUtils.lua:786` consume it.
 
 ## Tests asserting this spec
 
@@ -44,12 +44,12 @@ Main accepts an independent GPT-6.1-sol source review (no test rerun): **ACCEPT 
 
 ## Known gaps (current cycle)
 
-- [ ] Cached reward-tooltip callers were inspected, not executed with loaded UI.
+- The original task tooltip consumer is covered in `tests/api_gaps_46_consumers.rs` with two supplied amounts on Retail and Forever.
 - [ ] Obtain native evidence for nil selection, clamp defaults, cap semantics, unknown-quest behavior, numeric domain, malformed/extra arguments and output secrecy. Do not close audit row 293 based solely on inferred simulator tests or registration.
 
 ## Out of scope
 
 - Native favor acquisition, currency/cycle-cap calculation, quest selection synchronization and production reward catalogs: host supplies inputs explicitly.
 - Additional `C_QuestInfoSystem` APIs, legacy globals, unrelated quest reward paths, events and vendor/cache edits.
-- Older API epochs: model/state/registration and tests gated to `retail-12-0-5`; no compatibility fallback.
+- Older API epochs, other than the pinned Forever declaration: no compatibility fallback.
 - Native error wording or full native parity: declaration does not establish either.

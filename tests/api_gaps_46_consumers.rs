@@ -178,13 +178,23 @@ const TASK_PROGRESS: &str = r#"
     local rows = {{text='Survey the island', type='progressbar', finished=false, numFulfilled=1, numRequired=4}}
     A_Admin.SetQuestObjectives(80101, rows, 23)
     A_Admin.SetQuestObjectives(80104, rows, 68)
-    for _, case in ipairs({{a, 80101, 23}, {b, 80104, 68}}) do
+    local function shownFavor(amount)
+        local expected = BONUS_OBJECTIVE_HOUSING_FAVOR_FORMAT:format(amount, HOUSING_DASHBOARD_REWARD_ESTATE_XP)
+        for i = 1, GameTooltip:NumLines() do
+            local line = _G['GameTooltipTextLeft' .. i]
+            if line and line:GetText() == expected then return true end
+        end
+        return false
+    end
+    for _, case in ipairs({{a, 80101, 23, 17}, {b, 80104, 68, 59}}) do
+        A_Admin.SetQuestRewardFavor(case[2], case[4], case[4])
         open(case[1])
         local task = pin('WorldMap_WorldQuestPinTemplate')
         assert(task and task.questID == case[2], 'original map shows the task')
         task:GetScript('OnEnter')(task)
         local p = GameTooltip.progressBarPool and GameTooltip.progressBarPool:EnumerateActive()()
         assert(p and p.Bar:GetValue() == case[3], 'original tooltip shows the task percentage')
+        assert(shownFavor(case[4]), 'original tooltip shows the supplied favor reward')
         task:GetScript('OnLeave')(task)
     end
 "#;
