@@ -92,8 +92,10 @@ fn toy_box_search_and_bulk_filters_update_the_same_displayed_catalog() {
 #[cfg(feature = "client-retail")]
 const TOY_FILTERS: &str = r#"
     local api = C_ToyBox
-    A_Admin.SetToyBoxCategories(166779, Enum.BattlePetSources.PetStore, 8)
-    A_Admin.SetToyBoxCategories(13379, Enum.BattlePetSources.Drop, 1)
+    local storeFilter = Enum.BattlePetSources.PetStore + 1
+    local dropFilter = Enum.BattlePetSources.Drop + 1
+    A_Admin.SetToyBoxCategories(166779, storeFilter, 8)
+    A_Admin.SetToyBoxCategories(13379, dropFilter, 1)
     local function expect_only(itemID)
         assert(api.GetNumFilteredToys() == 1)
         assert(api.GetToyFromIndex(1) == itemID and api.GetToyFromIndex(2) == -1)
@@ -103,7 +105,7 @@ const TOY_FILTERS: &str = r#"
     api.SetFilterString("flaming fire")
     expect_only(13379)
     api.SetAllSourceTypeFilters(false)
-    assert(api.GetNumFilteredToys() == 0 and not api.IsSourceTypeFilterChecked(Enum.BattlePetSources.Drop))
+    assert(api.GetNumFilteredToys() == 0 and not api.IsSourceTypeFilterChecked(dropFilter))
     api.SetAllSourceTypeFilters(true)
     expect_only(13379)
     api.SetAllExpansionTypeFilters(false)
@@ -114,7 +116,7 @@ const TOY_FILTERS: &str = r#"
     assert(api.GetNumFilteredToys() == 0)
     api.SetFilterString("bEaCoN")
     expect_only(166779)
-    api.SetSourceTypeFilter(Enum.BattlePetSources.PetStore, false)
+    api.SetSourceTypeFilter(storeFilter, false)
     assert(api.GetNumFilteredToys() == 0)
     api.SetAllSourceTypeFilters(true)
     expect_only(166779)
