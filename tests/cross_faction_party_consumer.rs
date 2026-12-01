@@ -37,14 +37,7 @@ fn retail_groupfinder_raidfinder_reports_cross_faction_party() {
     );
 }
 
-#[test]
-fn retail_unitframe_pvp_consumer_reads_supplied_party_factions() {
-    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
-        &["Blizzard_UnitFrame"],
-        &[],
-        |env, _loaded| {
-            env.exec(
-                r#"
+const UNITFRAME_PARTY_FACTIONS: &str = r#"
                 assert(type(UnitFrameUtil.GetUnitPvPIndicatorDisplayInfo) == "function", "Retail UnitFrame PvP consumer is loaded")
                 A_Admin.SetPlayerRace(0)
                 A_Admin.SetPartySize(6)
@@ -54,7 +47,9 @@ fn retail_unitframe_pvp_consumer_reads_supplied_party_factions() {
                 A_Admin.SetPartyMemberFaction(1, "Alliance")
                 A_Admin.SetPartyMemberFaction(2, "Horde")
                 assert(not UnitIsPVP("party1"), "unsupplied party PvP must default false")
-                assert(not UnitIsPVP("raid2"), "unsupplied raid PvP must default false")
+                local raidPeer = "raid" .. UnitInRaid("party2")
+                assert(UnitIsUnit(raidPeer, "party2"), "raid token must refer to the same peer")
+                assert(not UnitIsPVP(raidPeer), "unsupplied raid PvP must default false")
                 A_Admin.SetPartyMemberPvP(1, true)
                 A_Admin.SetPartyMemberPvP(2, true)
 
@@ -66,13 +61,23 @@ fn retail_unitframe_pvp_consumer_reads_supplied_party_factions() {
                 assert(hordeDisplay.pvpIconTexture == "UI-HUD-UnitFrame-Player-PVP-HordeIcon", "PvP consumer must return the Horde atlas")
 
                 local partyFaction = UnitFactionGroup("party1")
-                local raidFaction = UnitFactionGroup("raid2")
+                local raidFaction = UnitFactionGroup(raidPeer)
                 assert(partyFaction == "Alliance", "party faction must use supplied member state")
                 assert(raidFaction == "Horde", "raid faction must use supplied member state")
+                local raidPlayer = "raid" .. UnitInRaid("player")
+                assert(UnitFactionGroup(raidPlayer) == UnitFactionGroup("player"),
+                    "player raid alias must use the local player's faction")
                 assert(C_PartyInfo.IsCrossFactionParty(LE_PARTY_CATEGORY_HOME), "party faction inputs must agree with cross-faction party state")
-                "#,
-            )
-            .expect("original UnitFrame PvP consumer must read supplied party factions");
+"#;
+
+#[test]
+fn retail_unitframe_pvp_consumer_reads_supplied_party_factions() {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
+        &["Blizzard_UnitFrame"],
+        &[],
+        |env, _loaded| {
+            env.exec(UNITFRAME_PARTY_FACTIONS)
+                .expect("original UnitFrame PvP consumer must read supplied party factions");
         },
     );
 }

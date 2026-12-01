@@ -280,7 +280,7 @@ fn faction_group_for_unit(
     unit: &str,
     player_faction: &str,
 ) -> Option<String> {
-    match unit {
+    match canonical_raid_player(st, unit) {
         "player" | "pet" | "vehicle" => Some(player_faction.to_owned()),
         "target" => st
             .current_target
