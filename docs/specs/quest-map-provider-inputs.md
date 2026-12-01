@@ -11,6 +11,8 @@ Retail 12.1.5.70783 and Forever 1.60.1.70707 use these queries in the original w
 - [ ] `GetDragonridingRacesForMap` returns race POI IDs in supply order for the exact map, and `GetAreaPOIInfo` can resolve the matching positions. `GetInvasionForUiMapID` returns the active invasion ID supplied for the exact map, or nil. `GetActiveThreatMaps` returns the active map IDs in supply order, or no values when there are none. **INFERRED** (R88h143).
 - [ ] `IsQuestCriteriaForBounty` checks the exact supplied bounty-to-quest relation. `GetQuestProgressBarInfo` returns the supplied percentage for a progress-bar objective, or no values without that objective type or percentage. **INFERRED** (R88h143).
 
+- [ ] Retail and Forever reward tooltips read `{totalXP, baseXP}` from the host's quest record. The selected `Blizzard_FrameXMLUtil/Mainline/QuestUtils.lua:771–772` takes both return values from `GetQuestLogRewardXP` and compares `baseXP` numerically before displaying it. **INFERRED:** nil uses the current selected quest; a missing record returns `(0, 0)`.
+
 ## How it works
 
 - [Consumer selection and RED proof](../wiki/investigations/consumer-selection-and-red-proof.md)
