@@ -8,6 +8,12 @@
 - [ ] A zero amount hides the count. Distinct reagent supplies display distinct counts when the original recipe list rebuilds.
 - **INFERRED** (R88h141): the list uses the simulator's default required allocations. Native handling of bank inventory, alternative quality grades, learning restrictions, cooldowns and the optional recipe level is **UNKNOWN** and not modeled by this contract.
 
+## Selected recipe bulk controls
+
+- [ ] Publish `canCreateMultiple` as a Boolean on known recipe info (Retail, PTR and Forever `TradeSkillUITypesDocumentation.lua:425`). INFERRED (R88h142): Use the declared default `true` for modeled recipes without an overriding capability; do not derive it from bag contents. The original crafting page independently sets the quantity range and Create All text from the selected transaction's count (`Blizzard_ProfessionsCrafting.lua:631–671`).
+
 ## Tests asserting this spec
+
+- `tests/visible_ui_defects.rs`: `retail_professions_show_bulk_controls_for_two_reagent_counts`.
 
 - `tests/forever_audit6_consumers.rs`: `recipe_list_displays_two_bag_limited_counts`.

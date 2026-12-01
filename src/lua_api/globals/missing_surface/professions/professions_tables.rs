@@ -234,6 +234,13 @@ fn populate_recipe_info_table(
     set_string_field(state, table, "name", recipe.name);
     set_bool_field(state, table, "learned", recipe.learned);
     set_bool_field(state, table, "craftable", recipe.craftable);
+    if cfg!(any(
+        feature = "profile-retail",
+        feature = "client-wowforever"
+    )) {
+        // R88h142: schema default for catalog recipes without an overriding capability.
+        set_bool_field(state, table, "canCreateMultiple", true);
+    }
     set_number_field(state, table, "difficulty", recipe.difficulty as f64);
     set_number_field(state, table, "categoryID", recipe.category_id as f64);
     set_number_field(state, table, "itemLevel", recipe.item_level as f64);
