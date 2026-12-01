@@ -203,25 +203,45 @@ const SHIELD: &str = r#"
         A_Admin.EquipItem(17, item)
         A_Admin.SetPlayerBlockChance(12.5)
         PaperDollFrame_UpdateStats()
-        for row in CharacterStatsPane.statsFramePool:EnumerateActive() do
-            if row.Label:GetText() == STAT_FORMAT:format(STAT_BLOCK) then return true end
-        end
+        %CHECK_ROWS%
         return false
     end
     ToggleCharacter('PaperDollFrame')
     assert(hasBlockRow(%SHIELD%), 'shield should show the block row')
-    assert(not hasBlockRow(25), 'a weapon in the offhand should hide the block row')
+    assert(not hasBlockRow(%WEAPON%), 'a weapon in the offhand should hide the block row')
 "#;
+
+#[cfg(feature = "client-retail")]
+const BLOCK_ROWS: &str = r#"
+    for row in CharacterStatsPane.statsFramePool:EnumerateActive() do
+        if row.Label:GetText() == STAT_FORMAT:format(STAT_BLOCK) then return true end
+    end
+"#;
+
+#[cfg(feature = "client-wowforever")]
+const BLOCK_ROWS: &str = r#"
+    local pane = CharacterFrame:GetStatsPane()
+    assert(pane:IsVisible())
+    for _, row in ipairs(pane.elementData) do
+        if not row.isHeader and row.name == 'BLOCK' then return true end
+    end
+"#;
+
+fn check_paper_doll_shield(env: &WowLuaEnv, shield: i32, weapon: i32) {
+    let checks = SHIELD
+        .replace("%CHECK_ROWS%", BLOCK_ROWS)
+        .replace("%SHIELD%", &shield.to_string())
+        .replace("%WEAPON%", &weapon.to_string());
+    env.exec(&checks).unwrap();
+}
 
 #[test]
 fn paper_doll_displays_block_for_shield_but_not_weapon() {
+    #[cfg(feature = "client-retail")]
     with_blizzard_addon_startup_shape(&["Blizzard_UIPanels_Game"], &[], |env, loaded| {
         assert!(loaded.iter().any(|name| name == "Blizzard_UIPanels_Game"));
-        let shield_id = if cfg!(feature = "client-retail") {
-            "249921"
-        } else {
-            "2217"
-        };
-        env.exec(&SHIELD.replace("%SHIELD%", shield_id)).unwrap();
+        check_paper_doll_shield(env, 249921, 193756);
     });
+    #[cfg(feature = "client-wowforever")]
+    check_paper_doll_shield(&crate::common::forever_game_env(), 2217, 2848);
 }
