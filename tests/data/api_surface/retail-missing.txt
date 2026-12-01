@@ -922,10 +922,6 @@ C_PlayerInteractionManager.ConfirmationInteraction # not-yet
 C_PlayerInteractionManager.InteractUnit # not-yet
 C_PlayerInteractionManager.IsValidNPCInteraction # not-yet
 C_PlayerInteractionManager.ReopenInteraction # not-yet
-C_PlayerMentorship.GetMentorLevelRequirement # not-yet
-C_PlayerMentorship.GetMentorRequirements # not-yet
-C_PlayerMentorship.IsActivePlayerConsideredNewcomer # not-yet
-C_PlayerMentorship.IsMentorRestricted # not-yet
 C_ProfSpecs.CanRefundPath # not-yet
 C_ProfSpecs.CanUnlockTab # not-yet
 C_PrototypeDialog.EnsureRemoved # not-yet: temporary Lua workaround

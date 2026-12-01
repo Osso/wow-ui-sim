@@ -352,6 +352,8 @@ pub(crate) mod c_player_info_name_policy;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_player_info_travelers_log;
 pub mod c_player_interaction_manager;
+#[cfg(feature = "client-retail")]
+pub(crate) mod c_player_mentorship;
 #[cfg(feature = "retail-12-0-0")]
 pub mod c_prey;
 #[cfg(feature = "profession-spec-paths")]
