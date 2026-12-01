@@ -3,7 +3,6 @@
 
 use crate::c_api::c_player_interaction_manager::TAXI_NODE_INTERACTION;
 use crate::c_api::helpers::{ensure_namespace, set_table_array};
-use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table_with_capacity, table_get,
     table_set_static, val_to_string,
@@ -62,21 +61,15 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "ShouldMapShowTaxiNodes",
         should_map_show_nodes,
     )?;
-    if ACTIVE == ClientProfile::Retail {
-        table_set_rust_fn_static(state, state.global, "CloseTaxiMap", close_taxi_map)?;
-    }
-    Ok(())
+    // INFERRED on Camelot: the selected TaxiFrame and FlightMap close on TAXIMAP_CLOSED.
+    table_set_rust_fn_static(state, state.global, "CloseTaxiMap", close_taxi_map)
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    let builder = builder.set_function("SetTaxiMapNodes", set_taxi_map_nodes)?;
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
-        builder
-            .set_function("SetTaxiMapID", set_taxi_map_id)?
-            .set_function("OpenTaxiMap", open_taxi_map)
-    } else {
-        Ok(builder)
-    }
+    builder
+        .set_function("SetTaxiMapNodes", set_taxi_map_nodes)?
+        .set_function("SetTaxiMapID", set_taxi_map_id)?
+        .set_function("OpenTaxiMap", open_taxi_map)
 }
 
 fn get_all_taxi_nodes(state: &mut LuaState) -> LuaResult<u32> {

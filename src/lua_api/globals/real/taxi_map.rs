@@ -1,4 +1,5 @@
-//! INFERRED (R88fx; native evidence pending): `GetTaxiMapID` reads the supplied taxi-map ID.
+//! VERIFIED (R88h137, Forever native): `GetTaxiMapID` reads the stored taxi-map ID
+//! and returns no values for zero. The simulator receives this ID from the host.
 //!
 //! Legacy slot globals (`retail-12-1-5-70688.csv` `_G` rows) read the nodes that
 //! `A_Admin.SetTaxiMapNodes` supplies to `C_TaxiMap`, addressed by `slotIndex`.
@@ -8,6 +9,8 @@
 //! slot to `"NONE"`; a direct flight is a route with one hop; hop coordinates
 //! are the supplied node positions.
 
+#[cfg(feature = "client-wowforever")]
+use crate::c_api::c_map::first_assigned_world_map_id;
 use crate::c_api::c_taxi_map::TaxiMapNode;
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_bridge::FromStack;
@@ -16,7 +19,6 @@ use rilua::{LuaApiMut, LuaResult, Val};
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetTaxiMapID", get_taxi_map_id)?;
-    #[cfg(feature = "client-retail")]
     LuaApiMut::register_function(lua, "SetTaxiMap", set_taxi_map_texture)?;
     for (name, handler) in [
         ("NumTaxiNodes", num_taxi_nodes as rilua::vm::closure::RustFn),
@@ -37,7 +39,6 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     Ok(())
 }
 
-#[cfg(feature = "client-retail")]
 fn set_taxi_map_texture(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::call_function_state;
     use crate::lua_bridge::stack_val;
@@ -50,16 +51,19 @@ fn set_taxi_map_texture(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
 fn taxi_map_file_id(ui_map_id: i32) -> Option<u32> {
-    // INFERRED R88h128: TaxiFrame.lua:51 assigns an entire map texture.
-    // The shipped TaxiMap<map ID> files and UiMapAssignment records relate
-    // that continent artwork to the supplied UI map; native lookup is unknown.
+    // INFERRED (R88h128, R88h137): the first profile UiMapAssignment relates
+    // the supplied UI map to the shipped TaxiMap<world map ID> artwork.
+    let map_id = first_assigned_world_map_id(ui_map_id)?;
+    crate::limited_listfile::lookup_path(&format!("interface/taxiframe/taximap{map_id}.blp"))
+}
+
+#[cfg(feature = "client-retail")]
+fn first_assigned_world_map_id(ui_map_id: i32) -> Option<i32> {
     let assignments = sim_data_profile::ui_map_assignments::get_ui_map_assignments(
         u32::try_from(ui_map_id).ok()?,
     )?;
-    let map_id = assignments.first()?.map_id;
-    crate::limited_listfile::lookup_path(&format!("interface/taxiframe/taximap{map_id}.blp"))
+    Some(assignments.first()?.map_id)
 }
 
 fn get_taxi_map_id(state: &mut LuaState) -> LuaResult<u32> {

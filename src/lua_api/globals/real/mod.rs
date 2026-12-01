@@ -251,7 +251,7 @@ pub mod spell_tabs;
 pub mod string_extensions;
 pub mod table_extensions;
 pub mod table_freeze;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod taxi_map;
 pub mod template_queries;
 pub mod timerunning;

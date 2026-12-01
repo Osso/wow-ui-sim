@@ -67,6 +67,8 @@ use std::collections::HashSet;
 mod forever_position;
 #[cfg(feature = "client-wowforever")]
 pub use forever_position::PlayerWorldPosition;
+#[cfg(feature = "client-wowforever")]
+pub(crate) use forever_position::first_assigned_world_map_id;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod levels;
 mod quest_log_selection;
