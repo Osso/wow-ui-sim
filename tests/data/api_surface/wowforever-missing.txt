@@ -319,9 +319,6 @@ C_EncounterJournal.GetEncounterJournalLink # not-yet
 C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
 C_EncounterJournal.SetPreviewPvpTier # not-yet
 C_EndOfMatchUI.GetEndOfMatchDetails # not-yet
-C_EventToastManager.GetLevelUpDisplayToastsFromLevel # not-yet
-C_EventToastManager.GetNextToastToDisplay # not-yet
-C_EventToastManager.RemoveCurrentToast # not-yet
 C_ExpansionTrial.OnTrialLevelUpDialogClicked # not-yet
 C_ExpansionTrial.OnTrialLevelUpDialogShown # not-yet
 C_ExternalEventURL.LaunchURL # not-yet

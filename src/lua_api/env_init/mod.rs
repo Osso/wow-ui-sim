@@ -183,6 +183,7 @@ fn register_runtime_client_services(lua: &mut rilua::Lua) -> crate::Result<()> {
         super::globals::real::game_message_info::register(lua)?;
     }
     crate::c_api::kiosk::register(lua.state_mut())?;
+    crate::c_api::event_toasts::register(lua.state_mut())?;
     super::globals::real::dangerous_scripts::register(lua)?;
     super::globals::real::battle_net_account::register(lua)?;
     super::globals::real::battle_net_friends::register(lua)?;
