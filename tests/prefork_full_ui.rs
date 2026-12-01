@@ -1304,7 +1304,7 @@ fn generated_registry_lists_post_start_generic_batch(state: &ConformanceState) {
         ("blizzard_guild_bank_ui_loads::", 7),
         ("blizzard_guild_control_ui_loads::", 7),
         ("blizzard_hybrid_minimap_loads::", 7),
-        ("blizzard_inspect_ui_loads::", 11),
+        ("blizzard_inspect_ui_loads::", 12),
         ("blizzard_islands_party_pose_ui_loads::", 9),
         ("blizzard_islands_queue_ui_loads::", 8),
         ("blizzard_item_interaction_ui_loads::", 12),
@@ -1319,8 +1319,13 @@ fn generated_registry_lists_post_start_generic_batch(state: &ConformanceState) {
         ("blizzard_move_pad_loads::", 7),
     ];
 
+    assert_eq!(count_listed_module_cases(state, MODULE_COUNTS), 160);
+}
+
+#[cfg(feature = "client-retail")]
+fn count_listed_module_cases(state: &ConformanceState, module_counts: &[(&str, usize)]) -> usize {
     let mut total = 0;
-    for (module_filter, expected_count) in MODULE_COUNTS {
+    for (module_filter, expected_count) in module_counts {
         let output = Command::new(&state.executable)
             .args(["--list", module_filter])
             .env_remove(CONFORMANCE_MODE_ENV)
@@ -1328,7 +1333,6 @@ fn generated_registry_lists_post_start_generic_batch(state: &ConformanceState) {
             .env_remove(TREE_CHILD_MODE_ENV)
             .output()
             .expect("list generated post-start generic prefork cases");
-
         assert_success(&output);
         let listed = stdout(&output);
         let actual_count = listed
@@ -1345,7 +1349,7 @@ fn generated_registry_lists_post_start_generic_batch(state: &ConformanceState) {
         );
         total += actual_count;
     }
-    assert_eq!(total, 159);
+    total
 }
 
 #[cfg(feature = "client-retail")]
