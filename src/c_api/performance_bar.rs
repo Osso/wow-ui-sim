@@ -40,7 +40,17 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder.set_function("SetPerformanceProtocolTypes", set_protocol_types)
+    builder
+        .set_function("SetPerformanceProtocolTypes", set_protocol_types)?
+        .set_function("SetPerformanceIpTypes", set_ip_types)
+}
+
+fn set_ip_types(state: &mut LuaState) -> LuaResult<u32> {
+    let home = read_protocol_code(stack_val(state, 1))?;
+    let world = read_protocol_code(stack_val(state, 2))?;
+    borrow_state_mut(state)?.performance_inputs.ip_types =
+        Some(PerformanceProtocolTypes { home, world });
+    Ok(0)
 }
 
 fn set_protocol_types(state: &mut LuaState) -> LuaResult<u32> {
@@ -56,9 +66,7 @@ fn read_protocol_code(value: Val) -> LuaResult<ProtocolCode> {
         Val::Num(0.0) => Ok(ProtocolCode::Unsupported),
         Val::Num(1.0) => Ok(ProtocolCode::One),
         Val::Num(2.0) => Ok(ProtocolCode::Two),
-        _ => Err(rilua::runtime_error(
-            "A_Admin.SetPerformanceProtocolTypes: expected code 0, 1 or 2",
-        )),
+        _ => Err(rilua::runtime_error("expected endpoint code 0, 1 or 2")),
     }
 }
 

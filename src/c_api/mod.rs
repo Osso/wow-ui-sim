@@ -48,6 +48,8 @@ pub(crate) mod c_tooltip_info_loot;
 pub(crate) mod c_tooltip_info_merchant_cost;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod color_conversions;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod event_toasts;
 pub(crate) mod experience_preset;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod kiosk;

@@ -1,0 +1,180 @@
+#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+
+#[path = "common/selected_game_ui.rs"]
+mod selected_game_ui;
+
+use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+#[cfg(feature = "client-retail")]
+const MAPS: (i32, i32) = (1, 37);
+#[cfg(feature = "client-wowforever")]
+const MAPS: (i32, i32) = (1411, 1429);
+
+const TOOLTIP_LINES: &str = r#"
+    local function hasLine(expected)
+        for i = 1, GameTooltip:NumLines() do
+            local line = _G['GameTooltipTextLeft' .. i]
+            if line and line:GetText() == expected then return true end
+        end
+        return false
+    end
+"#;
+
+fn run_map(script: &str) {
+    let roots = ["Blizzard_WorldMap", "Blizzard_FrameXML", "Blizzard_UIParentPanelManager"];
+    with_blizzard_addon_startup_shape(&roots, &[], |env, loaded| {
+        for root in roots {
+            assert!(loaded.iter().any(|name| name == root), "{root} must be selected");
+        }
+        env.exec(&format!("local a,b = {},{}\n{TOOLTIP_LINES}\n{script}", MAPS.0, MAPS.1))
+            .unwrap();
+    });
+}
+
+#[test]
+fn invasion_pin_displays_supplied_position_title_and_minutes() {
+    run_map(INVASION);
+}
+
+const INVASION: &str = r#"
+    A_Admin.SetQuestMapSnapshot(([[{"invasions":{"%d":741,"%d":742},"invasionDetails":{
+        "741":{"name":"Crossroads pressure","x":0.21,"y":0.45,"atlasName":"racing","timeLeftMinutes":12},
+        "742":{"name":"Forest breach","x":0.62,"y":0.55,"atlasName":"racing","timeLeftMinutes":33}}}]]):format(a,b))
+    ToggleWorldMap()
+    for _,row in ipairs({{a,0.21,"Crossroads pressure",12}, {b,0.62,"Forest breach",33}}) do
+        WorldMapFrame:SetMapID(row[1])
+        local pin = WorldMapFrame:EnumeratePinsByTemplate('InvasionPinTemplate')()
+        assert(pin and math.abs(pin:GetPosition()-row[2]) < 0.001, 'no matching invasion pin')
+        pin:GetScript('OnEnter')(pin)
+        assert(hasLine(row[3]), 'the invasion title did not follow the selected map')
+        assert(hasLine(BONUS_OBJECTIVE_TIME_LEFT:format(SecondsToTime(row[4]*60))), 'wrong remaining time')
+        pin:GetScript('OnLeave')(pin)
+    end
+"#;
+
+#[test]
+fn original_quest_offer_tracks_hidden_quest_mask() {
+    run_map(HIDDEN_QUEST);
+}
+
+const HIDDEN_QUEST: &str = r#"
+    A_Admin.SetQuestMapSnapshot(([[{"offers":[{"mapID":%d,"questID":80319,"questLineID":95,
+      "questName":"An old trail","x":0.27,"y":0.44,"forceVisible":true,"presentation":{"hidden":true}}]}]]):format(a))
+    ToggleWorldMap()
+    local function showsOffer()
+        WorldMapFrame:SetMapID(b)
+        WorldMapFrame:SetMapID(a)
+        for pin in WorldMapFrame:EnumeratePinsByTemplate('QuestOfferPinTemplate') do
+            if pin.questID == 80319 then return true end
+        end
+        return false
+    end
+    SetCVar('minimapTrackedInfov4', Enum.MinimapTrackingFilter.AccountCompletedQuests)
+    assert(not showsOffer(), 'the unrelated tracking bit must not reveal this offer')
+    SetCVar('minimapTrackedInfov4', Enum.MinimapTrackingFilter.TrivialQuests)
+    assert(showsOffer(), 'enabling Trivial Quests must reveal this offer')
+"#;
+
+#[test]
+fn original_performance_tooltip_distinguishes_endpoint_ip_families() {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_MicroMenu", "Blizzard_PerformanceBar"]);
+    env.exec(&format!("{TOOLTIP_LINES}\n{PERFORMANCE}")).unwrap();
+}
+
+const PERFORMANCE: &str = r#"
+    SetCVar('useIPv6', 1)
+    local button = MainMenuMicroButton
+    for _,row in ipairs({{1,2,'IPv4','IPv6'}, {2,1,'IPv6','IPv4'}}) do
+        A_Admin.SetPerformanceIpTypes(row[1],row[2])
+        button:GetScript('OnEnter')(button)
+        button:GetScript('OnUpdate')(button, 0.016)
+        assert(hasLine(MAINMENUBAR_PROTOCOLS_LABEL:format(row[3],row[4])), 'wrong home/world IP families')
+        button:GetScript('OnLeave')(button)
+    end
+"#;
+
+fn toast_env() -> WowLuaEnv {
+    selected_game_ui::load_selected_game_ui("", &["Blizzard_FrameXML", "Blizzard_UIPanels_Game"])
+}
+
+const TOAST_INPUTS: &str = r#"
+    local function toast(id, title)
+        return ([[{"eventToastID":%d,"title":"%s","subtitle":"","instructionText":"","iconFileID":134400,
+            "link":"","eventType":%d,"displayType":%d,"uiTextureKit":"","sortOrder":0,"flags":0}]]):format(
+                id,title,Enum.EventToastEventType.LevelUp,Enum.EventToastDisplayType.NormalSingleLine)
+    end
+"#;
+
+#[test]
+fn event_toast_advances_to_second_notice_after_original_animation() {
+    let env = toast_env();
+    env.exec(&format!("{TOAST_INPUTS}\n{QUEUE_INPUTS}")).unwrap();
+    env.fire_event("DISPLAY_EVENT_TOASTS").unwrap();
+    env.exec(QUEUE_ASSERTIONS).unwrap();
+}
+
+const QUEUE_INPUTS: &str = r#"
+    A_Admin.SetEventToastSnapshot(('{"queue":[%s,%s]}'):format(toast(501,'First arrival'),toast(502,'Second arrival')))
+"#;
+
+const QUEUE_ASSERTIONS: &str = r#"
+    local manager = EventToastManagerFrame
+    local function expectTitle(title)
+        local toast = manager.currentDisplayingToast
+        assert(manager:IsShown() and toast and toast.Title:GetText() == title, 'expected visible toast: ' .. title)
+    end
+    expectTitle('First arrival')
+    manager.hideAnim:GetScript('OnFinished')(manager.hideAnim)
+    expectTitle('Second arrival')
+    manager.hideAnim:GetScript('OnFinished')(manager.hideAnim)
+    assert(not manager:IsShown(), 'manager must hide when queue is empty')
+"#;
+
+#[test]
+fn original_level_link_displays_the_corresponding_notice() {
+    let env = toast_env();
+    env.exec(&format!("{TOAST_INPUTS}\n{LEVEL_LINKS}")).unwrap();
+}
+
+const LEVEL_LINKS: &str = r#"
+    A_Admin.SetEventToastSnapshot(('{"levels":{"17":[%s],"24":[%s]}}'):format(toast(511,'Level seventeen'),toast(512,'Level twenty-four')))
+    for _,row in ipairs({{17,'Level seventeen'},{24,'Level twenty-four'}}) do
+        LinkUtil.ProcessLink(('levelup:%d:0:0'):format(row[1]), '', {})
+        local side = EventToastManagerSideDisplay
+        assert(side:IsShown() and side.lastToastFrame and side.lastToastFrame.Title:GetText() == row[2],
+            'level link displayed the wrong notice: ' .. row[1])
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_turn_strafe_dialog_switches_both_styles() {
+    let env = selected_game_ui::load_selected_game_ui(TURN_STRAFE_INPUTS, &["Blizzard_RPE_TurnStrafe"]);
+    env.fire_event("BINDINGS_LOADED").unwrap();
+    env.exec(TURN_STRAFE_DIALOG).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const TURN_STRAFE_INPUTS: &str = r#"
+    SetCVar('accountNeedsTurnStrafeDialog', 1)
+    SetCVar('characterNeedsTurnStrafeDialog', 1)
+    SetBinding('A','TURNLEFT'); SetBinding('D','TURNRIGHT')
+    SetBinding('Q','STRAFELEFT'); SetBinding('E','STRAFERIGHT')
+"#;
+
+#[cfg(feature = "client-retail")]
+const TURN_STRAFE_DIALOG: &str = r#"
+    local frame = EnumerateFrames()
+    while frame and not (frame:IsShown() and frame.LegacyFrame and frame.ModernFrame) do
+        frame = EnumerateFrames(frame)
+    end
+    assert(frame, 'login did not show the selected turn/strafe dialog')
+    for _,row in ipairs({{frame.ModernFrame,frame.LegacyFrame,'STRAFELEFT','STRAFERIGHT'},
+        {frame.LegacyFrame,frame.ModernFrame,'TURNLEFT','TURNRIGHT'}}) do
+        if not row[1].ActivateButton:IsShown() then row[2].ActivateButton:Click() end
+        row[1].ActivateButton:Click()
+        assert(row[1].ActiveLabel:IsShown() and not row[2].ActiveLabel:IsShown(), 'wrong active style label')
+        assert(GetBindingAction('A') == row[3] and GetBindingAction('D') == row[4], 'movement bindings did not change')
+    end
+"#;
