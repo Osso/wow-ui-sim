@@ -90,21 +90,29 @@ const WORLD_FLIGHT_MAP: &str = r#"
 
 const CHANNEL_LIST: &str = r#"
     local function buttonFor(name)
-        for _, button in ipairs(ChannelFrame.ChannelList.buttons) do
-            if button:IsVisible() and button:GetChannelName() == name then return button end
+        for index, button in ipairs(ChannelFrame.ChannelList.buttons) do
+            if button:IsVisible() and button:GetChannelName() == name then return button, index end
         end
     end
     A_Admin.SetManualClock(100)
+    A_Admin.SetGuildInfo('Audit Guild', 'Member', 1)
     JoinChannelByName('Audit Expedition')
     ToggleChannelFrame()
     A_Admin.AdvanceTime(.1)
     assert(ChannelFrame:IsVisible(), 'channel panel did not open')
-    assert(buttonFor('Audit Expedition'), 'first joined channel missing')
+    local custom, customIndex = buttonFor('Audit Expedition')
+    local guild, guildIndex = buttonFor('Audit Guild')
+    assert(custom and custom:GetChannelType() == Enum.ChatChannelType.Custom, 'first joined channel missing or mistyped')
+    assert(guild and guildIndex < customIndex, 'custom channel should follow community rows')
     LeaveChannelByName('Audit Expedition')
     JoinChannelByName('Audit Outriders')
+    A_Admin.SetChatChannelGroup('Audit Outriders', Enum.ChatChannelType.PublicParty)
     A_Admin.FireEvent('CHANNEL_UI_UPDATE')
     A_Admin.AdvanceTime(.1)
-    assert(buttonFor('Audit Outriders'), 'replacement joined channel missing')
+    local group, groupIndex = buttonFor('Audit Outriders')
+    local _, refreshedGuildIndex = buttonFor('Audit Guild')
+    assert(group and group:GetChannelType() == Enum.ChatChannelType.PublicParty, 'replacement group channel missing or mistyped')
+    assert(refreshedGuildIndex and groupIndex < refreshedGuildIndex, 'group channel should precede community rows')
     assert(not buttonFor('Audit Expedition'), 'departed channel remains visible')
 "#;
 

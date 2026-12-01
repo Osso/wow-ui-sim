@@ -487,9 +487,10 @@ fn get_num_display_channels(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn get_num_group_channels(state: &mut LuaState) -> LuaResult<u32> {
-    // INFERRED R88h128: ChannelList.lua:89–95 consumes the group section first.
+    // INFERRED (R88h128, R88h137): the group section is the supplied prefix
+    // of the display rows, not the length of the joined-channel tuple list.
     let count = borrow_state(state)?
         .chat_channels
         .iter()
@@ -499,14 +500,14 @@ fn get_num_group_channels(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
     builder.set_function("SetChatChannelGroup", set_chat_channel_group)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn set_chat_channel_group(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
     let kind = Option::<i32>::from_stack(state, 2)?;
@@ -559,13 +560,11 @@ fn push_channel_display_info(state: &mut LuaState, index: i32, channel: &ChatCha
     state.push(Val::Num((channel.members.len() + 1) as f64));
     state.push(Val::Bool(true));
     state.push(category);
-    let display_type = if cfg!(feature = "client-retail") {
-        // PermanentChatChannelType and ChatChannelType are distinct enums.
-        f64::from(channel.display_group_type.unwrap_or(1))
-    } else {
-        channel_type(&channel.name)
-    };
-    state.push(Val::Num(display_type));
+    // ChatConstantsDocumentation.lua:48: display rows use ChatChannelType.Custom,
+    // not PermanentChatChannelType.Custom. Camelot remaps party voice rows in Lua.
+    const DISPLAY_TYPE_CUSTOM: i32 = 1;
+    let display_type = channel.display_group_type.unwrap_or(DISPLAY_TYPE_CUSTOM);
+    state.push(Val::Num(f64::from(display_type)));
 }
 
 fn register_channel_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
@@ -583,7 +582,7 @@ fn register_channel_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "SwapChatChannelLinks", swap_chat_channel_links)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     LuaApiMut::register_function(lua, "GetNumDisplayChannels", get_num_display_channels)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     LuaApiMut::register_function(lua, "GetNumGroupChannels", get_num_group_channels)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     LuaApiMut::register_function(lua, "GetChannelDisplayInfo", get_channel_display_info)?;
