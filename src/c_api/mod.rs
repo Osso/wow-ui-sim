@@ -396,6 +396,7 @@ pub mod c_talking_head;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_taxi_map;
 pub(crate) mod challenge_run;
+pub(crate) mod collection_name_search;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub mod combat_log_history;
 pub(crate) mod container_item_queries;

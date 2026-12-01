@@ -285,6 +285,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "client-retail")]
             pending_house_finder_replies: VecDeque::new(),
             pet_journal_hover: crate::c_api::c_pet_journal_hover::PetJournalHoverState::default(),
+            pet_journal_search: Default::default(),
             anima_diversion: AnimaDiversionState::default(),
             garrison_talents: GarrisonTalentState::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

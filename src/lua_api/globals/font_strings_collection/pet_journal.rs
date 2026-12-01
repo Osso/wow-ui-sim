@@ -1,7 +1,8 @@
 //! C_PetJournal namespace.
 
 use crate::c_api::c_pet_journal::{
-    PET_MAX_XP, PET_XP, custom_name_val, find_pet_by_pet_id, find_pet_by_species_id,
+    PET_MAX_XP, PET_XP, custom_name_val, displayed_pets, find_pet_by_pet_id,
+    find_pet_by_species_id, set_search_filter,
 };
 use crate::lua_api::methods::{
     borrow_state, create_string, create_string_static, create_table, table_set, table_set_num,
@@ -26,7 +27,7 @@ const DEFAULT_PET_CARD_MODEL_SCENE_ID: i32 = 596;
 const DEFAULT_PET_LOADOUT_MODEL_SCENE_ID: i32 = 596;
 fn pet_get_num_pets(state: &mut LuaState) -> LuaResult<u32> {
     let st = borrow_state(state)?;
-    let total = st.world.pets.len() as i32;
+    let total = displayed_pets(&st).count() as i32;
     let owned = st.world.pets.iter().filter(|p| p.is_collected).count() as i32;
     drop(st);
     (total, owned).into_stack(state)
@@ -110,8 +111,8 @@ fn push_pet_info_by_species_id(state: &mut LuaState, pet: &PetData) -> u32 {
 
 fn find_pet_by_index(state: &LuaState, index: i32) -> Option<PetData> {
     let st = borrow_state(state).ok()?;
-    let pet_index = (index - 1) as usize;
-    st.world.pets.get(pet_index).cloned()
+    let pet_index = usize::try_from(index.checked_sub(1)?).ok()?;
+    displayed_pets(&st).nth(pet_index).cloned()
 }
 
 fn pet_get_info_by_index(state: &mut LuaState) -> LuaResult<u32> {
@@ -320,7 +321,7 @@ fn register_pet_type_source_filter_stubs(tb: TableBuilder) -> LuaResult<TableBui
 fn register_pet_misc_filter_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
     tb.set_function("IsFilterChecked", |state| false.into_stack(state))?
         .set_function("SetFilterChecked", |_state| Ok(0))?
-        .set_function("SetSearchFilter", |_state| Ok(0))
+        .set_function("SetSearchFilter", set_search_filter)
 }
 
 fn register_pet_count_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
