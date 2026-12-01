@@ -14,6 +14,109 @@ fn startup() -> WowLuaEnv {
 }
 
 #[test]
+fn camelot_taxi_frame_renders_continent_art_and_destination() {
+    startup()
+        .exec(&format!("{TAXI_INPUTS}{LEGACY_TAXI}"))
+        .unwrap();
+}
+
+#[test]
+fn camelot_flight_map_renders_continent_tiles_and_pins() {
+    startup()
+        .exec(&format!("{TAXI_INPUTS}{WORLD_FLIGHT_MAP}"))
+        .unwrap();
+}
+
+#[test]
+fn camelot_channel_list_updates_joined_rows() {
+    startup().exec(CHANNEL_LIST).unwrap();
+}
+
+const TAXI_INPUTS: &str = r#"
+    local function node(map, slot, name, x, y, state, routes)
+        return {mapID=map, nodeID=900+slot, name=name, atlasName='TaxiNode', textureKit='',
+            faction=0, x=x, y=y, state=state, slotIndex=slot, isUndiscovered=false,
+            useSpecialIcon=false, isMapLayerTransition=false, cost=15, routes=routes}
+    end
+    local function supply(map, destination, x)
+        A_Admin.SetTaxiMapID(map)
+        A_Admin.SetTaxiMapNodes({node(map,1,'Origin',.2,.3,Enum.FlightPathState.Current),
+            node(map,2,destination,x,.6,Enum.FlightPathState.Reachable,
+                {{sourceSlot=1,destinationSlot=2}})})
+    end
+"#;
+
+const LEGACY_TAXI: &str = r#"
+    for _, row in ipairs({{1415,'Stormwind',.7,137028}, {1414,'Thunder Bluff',.4,137029}}) do
+        local map, destination, x, texture = unpack(row)
+        supply(map, destination, x)
+        A_Admin.OpenTaxiMap(Enum.UIMapSystem.Taxi)
+        assert(TaxiFrame:IsVisible(), 'legacy taxi panel did not open')
+        assert(TaxiFrame.InsetBg:GetTexture() == texture, 'legacy taxi continent art missing')
+        assert(TaxiButton2 and TaxiButton2:IsVisible(), 'legacy taxi destination missing')
+        local _, _, _, px, py = TaxiButton2:GetPoint(1)
+        assert(px == math.floor(580*x+.5) and py == 232, 'legacy taxi destination has wrong position')
+        CloseTaxiMap()
+        assert(not TaxiFrame:IsShown(), 'legacy taxi panel did not close')
+    end
+"#;
+
+const WORLD_FLIGHT_MAP: &str = r#"
+    A_Admin.SetManualClock(100)
+    for _, row in ipairs({{1415,'Stormwind',.7,8023297,8023301}, {1414,'Thunder Bluff',.4,8025526,8025566}}) do
+        local map, destination, x, first, second = unpack(row)
+        supply(map, destination, x)
+        A_Admin.OpenTaxiMap(Enum.UIMapSystem.World)
+        A_Admin.AdvanceTime(.1)
+        local frame = FlightMapFrame
+        assert(frame:IsVisible() and frame:GetMapID() == map, 'world flight map did not select supplied map')
+        local tiles = {}
+        for layer in frame.detailLayerPool:EnumerateActive() do
+            for tile in layer.detailTilePool:EnumerateActive() do
+                if tile:IsVisible() then tiles[tile:GetTexture()] = true end
+            end
+        end
+        assert(tiles[first] and tiles[second], 'world flight map did not create both supplied continent tiles')
+        local current, reachable
+        for pin in frame:EnumeratePinsByTemplate('FlightMap_FlightPointPinTemplate') do
+            if pin:IsVisible() and pin.taxiNodeData.name == 'Origin' then current = pin end
+            if pin:IsVisible() and pin.taxiNodeData.name == destination then reachable = pin end
+        end
+        assert(current and reachable and current.linkedPins[reachable], 'world flight map did not draw the supplied route')
+        CloseTaxiMap()
+        assert(not frame:IsShown(), 'world flight map did not close')
+    end
+"#;
+
+const CHANNEL_LIST: &str = r#"
+    local function buttonFor(name)
+        for index, button in ipairs(ChannelFrame.ChannelList.buttons) do
+            if button:IsVisible() and button:GetChannelName() == name then return button, index end
+        end
+    end
+    A_Admin.SetManualClock(100)
+    A_Admin.SetGuildInfo('Audit Guild', 'Member', 1)
+    JoinChannelByName('Audit Expedition')
+    ToggleChannelFrame()
+    A_Admin.AdvanceTime(.1)
+    assert(ChannelFrame:IsVisible(), 'channel panel did not open')
+    local custom, customIndex = buttonFor('Audit Expedition')
+    local guild, guildIndex = buttonFor('Audit Guild')
+    assert(custom and custom:GetChannelType() == Enum.ChatChannelType.Custom, 'first joined channel missing or mistyped')
+    assert(guild and guildIndex < customIndex, 'custom channel should follow community rows')
+    LeaveChannelByName('Audit Expedition')
+    JoinChannelByName('Audit Outriders')
+    A_Admin.SetChatChannelGroup('Audit Outriders', Enum.ChatChannelType.PublicParty)
+    A_Admin.FireEvent('CHANNEL_UI_UPDATE')
+    A_Admin.AdvanceTime(.1)
+    local group, groupIndex = buttonFor('Audit Outriders')
+    local _, refreshedGuildIndex = buttonFor('Audit Guild')
+    assert(group and group:GetChannelType() == Enum.ChatChannelType.PublicParty, 'replacement group channel missing or mistyped')
+    assert(refreshedGuildIndex and groupIndex < refreshedGuildIndex, 'group channel should precede community rows')
+    assert(not buttonFor('Audit Expedition'), 'departed channel remains visible')
+"#;
+
+#[test]
 fn gossip_rows_open_quest_details_for_distinct_offers() {
     startup().exec(GOSSIP_OFFERS).unwrap();
 }
@@ -279,24 +382,34 @@ const AUCTION_FAVORITES: &str = r#"
 #[test]
 fn original_browse_rows_choose_the_activity_role_display() {
     for (activity, maximum, panel) in [(799, 5, "Enumerate"), (837, 10, "RoleCount")] {
-        let setup = format!("local activity = {activity}; local leader = 'Brakka'; local role = 'TANK'");
-        let check = format!("assert(C_LFGList.GetActivityInfoTable(activity).maxNumPlayers == {maximum}); \
+        let setup =
+            format!("local activity = {activity}; local leader = 'Brakka'; local role = 'TANK'");
+        let check = format!(
+            "assert(C_LFGList.GetActivityInfoTable(activity).maxNumPlayers == {maximum}); \
             local variants = {{row.DataDisplay.Solo, row.DataDisplay.RoleCount, row.DataDisplay.Enumerate, \
             row.DataDisplay.PlayerCount, row.DataDisplay.Comment}}; \
             for _, variant in ipairs(variants) do \
-                assert(variant:IsVisible() == (variant == row.DataDisplay.{panel})) end");
-        startup().exec(&format!("{setup}\n{LFG_ROWS}\n{check}")).unwrap();
+                assert(variant:IsVisible() == (variant == row.DataDisplay.{panel})) end"
+        );
+        startup()
+            .exec(&format!("{setup}\n{LFG_ROWS}\n{check}"))
+            .unwrap();
     }
 }
 
 #[test]
 fn original_browse_rows_show_supplied_leaders_and_assigned_roles() {
     for (leader, role, tanks, damage) in [("Brakka", "TANK", 1, 0), ("Edda", "DAMAGER", 0, 1)] {
-        let setup = format!("local activity = 799; local leader = '{leader}'; local role = '{role}'");
-        let check = format!("assert(row.Name:GetText() == leader); \
+        let setup =
+            format!("local activity = 799; local leader = '{leader}'; local role = '{role}'");
+        let check = format!(
+            "assert(row.Name:GetText() == leader); \
             local counts = C_LFGList.GetSearchResultMemberCounts(result); \
-            assert(counts.TANK == {tanks} and counts.HEALER == 1 and counts.DAMAGER == {damage})");
-        startup().exec(&format!("{setup}\n{LFG_ROWS}\n{check}")).unwrap();
+            assert(counts.TANK == {tanks} and counts.HEALER == 1 and counts.DAMAGER == {damage})"
+        );
+        startup()
+            .exec(&format!("{setup}\n{LFG_ROWS}\n{check}"))
+            .unwrap();
     }
 }
 

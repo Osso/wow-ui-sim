@@ -1,6 +1,10 @@
 ## [2026-11-30] investigation | Chromie Time title geometry and supplied service panels
 
 [Center and edge constraints](systems/layout-system.md#center-and-edge-constraints-on-an-unset-axis) records the verified zero-width Chromie Time title and INFERRED solver rule (R88h129). [Interaction input contracts](../admin-api/interactions.md) and [housing bulletin inputs](../admin-api/housing.md) distinguish supplied service state from unknown native policy. Macro title draw ordering remains UNKNOWN (R88h130); no NineSlice policy change.
+## [2026-11-30] investigation | Camelot taxi maps and Chat Channels
+
+Added the [Camelot follow-up](investigations/retail-visible-ui-audit6.md#camelot-follow-up-taxi-maps-and-chat-channels) for the original panel routes and native evidence R88h137.
+
 ## [2026-11-30] investigation | Retail visible UI audit 6
 
 Added [Retail visible UI audit 6](investigations/retail-visible-ui-audit6.md) with the original-consumer root causes, inferred host-input contracts, and Covenant drawing-order residual.

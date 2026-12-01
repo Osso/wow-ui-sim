@@ -2,7 +2,7 @@
 
 `A_Admin.SetTaxiMapNodes(nodes)` supplies the flight-master nodes that `C_TaxiMap` and the legacy taxi slot globals read. Each node table requires `mapID`, `nodeID`, `name`, `atlasName`, `textureKit`, `faction` (0–2), `x`, `y`, `state` (`Enum.FlightPathState`, 0–2), `slotIndex`, `isUndiscovered`, `useSpecialIcon` and `isMapLayerTransition`. `specialIconCostString` is optional.
 
-Two optional fields feed the Retail legacy globals:
+Two optional fields feed the Retail and Forever legacy globals:
 
 - `cost`: a nonnegative integer copper cost read by `TaxiNodeCost`. A node without `cost` reports 0.
 - `routes`: an array of hops `{ sourceSlot = n, destinationSlot = m }` from the current node to this node. `GetNumRoutes`, `TaxiGetNodeSlot`, `TaxiIsDirectFlight` and `TaxiGetSrcX`/`Y`, `TaxiGetDestX`/`Y` read it. A node without `routes` has no hops.
@@ -19,7 +19,7 @@ A_Admin.SetTaxiMapNodes({
 })
 ```
 
-Retail also has `A_Admin.SetTaxiMapID(uiMapID)` and `A_Admin.OpenTaxiMap(uiMapSystem)`, which fire `PLAYER_INTERACTION_MANAGER_FRAME_SHOW` and `TAXIMAP_OPENED`.
+Retail and Forever support `A_Admin.SetTaxiMapID(uiMapID)` and `A_Admin.OpenTaxiMap(uiMapSystem)`. Set the map ID and nodes before opening the panel. Opening fires `PLAYER_INTERACTION_MANAGER_FRAME_SHOW` and `TAXIMAP_OPENED`. The event argument selects the panel, not the map ID. The map ID selects the original FlightMap canvas; the original legacy TaxiFrame uses the assigned world map's texture (INFERRED lookup, R88h128 and R88h137).
 
 ## INFERRED R88g9 (native evidence pending)
 

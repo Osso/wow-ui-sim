@@ -51,6 +51,13 @@ fn assignments() -> &'static [Assignment] {
     })
 }
 
+pub(crate) fn first_assigned_world_map_id(ui_map_id: i32) -> Option<i32> {
+    assignments()
+        .iter()
+        .find(|row| row.ui_map == ui_map_id)
+        .map(|row| row.continent)
+}
+
 fn fraction(value: f64, start: f64, end: f64) -> Option<f64> {
     let fraction = (value - start) / (end - start);
     (0.0..=1.0).contains(&fraction).then_some(fraction)

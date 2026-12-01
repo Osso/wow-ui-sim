@@ -17,6 +17,13 @@ Several apparently visual Retail failures were missing model inputs or runtime A
 | Item Upgrade | The original empty-state update called missing selected preview API. | Read a supplied selected bag-item preview; notify on select and clear. Native price calculation and upgrade transactions remain unsupported. |
 | Graphics | Two global antialiasing queries were registered only for Forever. | Publish the shared capability model on Retail; the Forever-only graphics setting query stays profile-specific. |
 
+## Camelot follow-up: taxi maps and Chat Channels
+
+- **VERIFIED (simulator):** The Retail changes did not register the legacy taxi globals or `GetNumGroupChannels` on Forever. The original `TaxiFrame.lua:51`, `Blizzard_FlightMap.lua:87`, and `ChannelList.lua:116` aborted on their first missing call.
+- **VERIFIED (70707 native getter, R88h137):** `GetTaxiMapID` reads stored state and returns no values for zero. `TAXIMAP_OPENED` carries the panel selector, not a map ID. **UNKNOWN:** What sets or clears the native stored map ID.
+- **INFERRED (R88h128, R88h137):** Use the supplied taxi-map ID and slot state in both panels. The legacy panel resolves its texture through the pinned `UiMapAssignment` rows; the world-style FlightMap reads the existing map-art catalog. The stock World Map is a separate consumer: it queries `GetTaxiNodesForMap` for its own canvas ID.
+- **INFERRED (R88h137):** The supplied group count marks the prefix of display rows before community rows. `GetChannelList` triples and permanent-channel types remain separate. **VERIFIED (70707 Lua):** Camelot's original `ChannelList` remaps private-party rows to Discord-party rows when Discord is active.
+
 ## Covenant residual
 
 VERIFIED: FDID 3550882 (`uiframekyrianbackground.blp`) has alpha 255 for every texel of the measured 256×256 mip. The original `NineSlicePanelTemplate` has explicit frame level 500. Simulator captures show an opaque center across the content; R88h130 does not establish the native settled draw keys or final opacity for these instances. No general lowering or hiding of NineSlice centers is justified. This remains a residual, not a rendering fix.
@@ -24,6 +31,8 @@ VERIFIED: FDID 3550882 (`uiframekyrianbackground.blp`) has alpha 255 for every t
 ## Sources
 
 - [Original-consumer coverage](../../../tests/retail_visible_ui_audit6.rs) — supplied inputs and observable UI state.
+- [Forever consumer coverage](../../../tests/forever_audit5_consumers.rs) — original taxi, FlightMap, and ChannelFrame routes.
+- [Taxi scenario inputs](../../admin-api/taxi-map.md) — explicit panel and map IDs.
 - [Graphics consumer coverage](../../../tests/blizzard_settings_shared_loads.rs) — alternate capability inputs.
 - [Item interaction inputs](../../admin-api/interactions.md) and [video capabilities](../../admin-api/video-capabilities.md) — host contracts.
 
