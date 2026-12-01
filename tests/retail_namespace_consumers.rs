@@ -181,8 +181,15 @@ fn namespace_documented_profile_surface() {
         ACTIVE,
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
     );
-    let source = format!(
-        r#"
+    let modeled_quest = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
+    let source = PROFILE_SURFACE
+        .replace("{session}", &session.to_string())
+        .replace("{modern}", &modern.to_string())
+        .replace("{modeled_quest}", &modeled_quest.to_string());
+    env.exec(&source).unwrap();
+}
+
+const PROFILE_SURFACE: &str = r#"
         assert((rawget(_G, 'C_QuestSession') ~= nil) == {session})
         assert((rawget(_G, 'C_LobbyMatchmakerInfo') ~= nil) == {session})
         assert((rawget(_G, 'C_FrameManager') ~= nil) == {modern})
@@ -209,16 +216,14 @@ fn namespace_documented_profile_surface() {
             assert(C_QuestSession.GetSuperTrackedQuest() == nil)
             assert(C_QuestSession.GetPendingCommand() == 0)
             assert(C_QuestSession.GetAvailableSessionCommand() == 0)
-            assert(C_QuestSession.GetProposedMaxLevelForSession() == 0)
-            assert(C_QuestSession.RequestSessionStart == nil)
+            local level = {modeled_quest} and UnitLevel('player') or 0
+            assert(C_QuestSession.GetProposedMaxLevelForSession() == level)
+            assert((C_QuestSession.RequestSessionStart ~= nil) == {modeled_quest})
             assert(C_QuestSession.SendSessionBeginResponse == nil)
             assert(C_QuestSession.SetQuestIsSuperTracked == nil)
         end
         assert(rawget(_G, 'C_KEY_TEXT') == nil)
-        "#
-    );
-    env.exec(&source).unwrap();
-}
+"#;
 
 // Consumer-inferred popup signature; user-approved temporary unavailable policy.
 // No cached API declaration establishes native popup behavior.

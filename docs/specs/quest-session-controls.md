@@ -4,8 +4,10 @@ Retail and Forever project the host's Quest Session control snapshot through `C_
 
 ## What it must do
 
-- [ ] **INFERRED:** `A_Admin.SetQuestSession(phase[, pendingCommand])` replaces the control state. `phase` is `none`, `eligible`, `waiting`, `member` or `owner`. The optional command is `None`, `Start` or `Stop` from `Enum.QuestSessionCommand`; omission clears it.
-- [ ] **INFERRED:** `CanStart` requires `eligible` and no pending command. `CanStop` requires `owner` and no pending command. A `waiting` session exists but is not joined; a `member` or `owner` session exists and is joined.
+- [x] **INFERRED:** `A_Admin.SetQuestSession(phase[, pendingCommand[, enabled]])` replaces the control state. `phase` is `none`, `eligible`, `waiting`, `member` or `owner`. The optional command is `None`, `Start` or `Stop` from `Enum.QuestSessionCommand`; omission clears it. The snapshot defaults to enabled when supplied and disabled before the host supplies it.
+- [x] **INFERRED (R88h144):** `CanStart` requires an enabled manager, `eligible` and no pending command. `CanStop` requires an enabled manager, `owner` and no pending command. A `waiting` session exists but is not joined; a `member` or `owner` session exists and is joined.
+- [x] **INFERRED (R88h147):** The proposed maximum is the lowest modeled level in the active party, including the player. With no active party, it is the player's level. The native level or bracket rule is UNKNOWN.
+- [x] **INFERRED (R88h144):** `RequestSessionStart` records pending `Start` only if the start guard succeeds. It does not create a session, join it, or dispatch lifecycle events. Both pinned profiles declare the cap query and Start request at `QuestSessionDocumentation.lua:56,101`.
 - [ ] **INFERRED:** The available command selects `Start`, then `Stop`, then `SessionActiveNoCommand` for a joined session, otherwise `None`. The pending query reads the separate pending command. The host replays events separately; the snapshot alone does not invent a native event sequence.
 - [x] The original Retail quest log hides absent controls, shows an execute button for Start, displays waiting help for a pending Start, and shows active status without the execute button for an active member.
 
@@ -24,7 +26,7 @@ Retail and Forever project the host's Quest Session control snapshot through `C_
 
 ## Known gaps (current cycle)
 
-- [ ] **UNKNOWN:** Full native eligibility, command submission, server confirmations, and native event order.
+- [ ] **UNKNOWN:** Full native eligibility, server submission and confirmations, and native event order.
 
 ## Out of scope
 

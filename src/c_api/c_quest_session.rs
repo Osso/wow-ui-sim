@@ -29,6 +29,7 @@ enum Phase {
 pub(crate) struct QuestSession {
     phase: Phase,
     pending: Command,
+    enabled: bool,
 }
 
 impl QuestSession {
@@ -41,15 +42,18 @@ impl QuestSession {
     }
 
     fn can_start(self) -> bool {
-        self.phase == Phase::Eligible && self.pending == Command::None
+        self.enabled && self.phase == Phase::Eligible && self.pending == Command::None
     }
 
     fn can_stop(self) -> bool {
-        self.phase == Phase::Owner && self.pending == Command::None
+        self.enabled && self.phase == Phase::Owner && self.pending == Command::None
     }
 
     // INFERRED (R88h144): the native offer tests Start, then Stop, then joined.
     fn available(self) -> Command {
+        if !self.enabled {
+            return Command::None;
+        }
         if self.can_start() {
             Command::Start
         } else if self.can_stop() {
@@ -63,27 +67,58 @@ impl QuestSession {
 }
 
 // QuestSessionDocumentation.lua:10–100, Retail 70783 and Forever 70707.
+const QUERIES: [(&str, rilua::RustFn); 7] = [
+    ("CanStart", |s| push_read(s, |q| Val::Bool(q.can_start()))),
+    ("CanStop", |s| push_read(s, |q| Val::Bool(q.can_stop()))),
+    ("Exists", |s| push_read(s, |q| Val::Bool(q.exists()))),
+    ("HasJoined", |s| push_read(s, |q| Val::Bool(q.joined()))),
+    ("HasPendingCommand", |s| {
+        push_read(s, |q| Val::Bool(q.pending != Command::None))
+    }),
+    ("GetPendingCommand", |s| {
+        push_read(s, |q| Val::Num(q.pending as u8 as f64))
+    }),
+    ("GetAvailableSessionCommand", |s| {
+        push_read(s, |q| Val::Num(q.available() as u8 as f64))
+    }),
+];
+
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let ns = super::ensure_namespace(state, "C_QuestSession")?;
-    let queries: [(&str, rilua::RustFn); 7] = [
-        ("CanStart", |s| push_read(s, |q| Val::Bool(q.can_start()))),
-        ("CanStop", |s| push_read(s, |q| Val::Bool(q.can_stop()))),
-        ("Exists", |s| push_read(s, |q| Val::Bool(q.exists()))),
-        ("HasJoined", |s| push_read(s, |q| Val::Bool(q.joined()))),
-        ("HasPendingCommand", |s| {
-            push_read(s, |q| Val::Bool(q.pending != Command::None))
-        }),
-        ("GetPendingCommand", |s| {
-            push_read(s, |q| Val::Num(q.pending as u8 as f64))
-        }),
-        ("GetAvailableSessionCommand", |s| {
-            push_read(s, |q| Val::Num(q.available() as u8 as f64))
-        }),
-    ];
-    for (name, query) in queries {
+    for (name, query) in QUERIES {
         table_set_rust_fn_static(state, ns, name, query)?;
     }
-    Ok(())
+    table_set_rust_fn_static(state, ns, "GetProposedMaxLevelForSession", proposed_level)?;
+    table_set_rust_fn_static(state, ns, "RequestSessionStart", request_start)
+}
+
+// INFERRED (R88h147): use the lowest modeled party level; no level bracket.
+fn proposed_level(state: &mut LuaState) -> LuaResult<u32> {
+    let level = {
+        let sim = borrow_state(state)?;
+        let player = sim.player.level;
+        if sim.party_group_active {
+            sim.party_members
+                .iter()
+                .map(|member| member.level)
+                .fold(player, i32::min)
+        } else {
+            player
+        }
+    };
+    state.push(Val::Num(f64::from(level)));
+    Ok(1)
+}
+
+// INFERRED (R88h144): an eligible request records Start, not a created session.
+// The host still supplies session lifecycle changes and events separately.
+fn request_start(state: &mut LuaState) -> LuaResult<u32> {
+    let mut sim = borrow_state_mut(state)?;
+    let session = &mut sim.quest_session;
+    if session.can_start() {
+        session.pending = Command::Start;
+    }
+    Ok(0)
 }
 
 fn push_read(state: &mut LuaState, read: fn(QuestSession) -> Val) -> LuaResult<u32> {
@@ -115,6 +150,11 @@ fn set_session(state: &mut LuaState) -> LuaResult<u32> {
             ));
         }
     };
-    borrow_state_mut(state)?.quest_session = QuestSession { phase, pending };
+    let enabled = Option::<bool>::from_stack(state, 3)?.unwrap_or(true);
+    borrow_state_mut(state)?.quest_session = QuestSession {
+        phase,
+        pending,
+        enabled,
+    };
     Ok(0)
 }

@@ -86,6 +86,7 @@ const ROLE_CHECK: &str = r#"
 const QUEST_SESSION: &str = r#"
     A_Admin.SetPlayerLevel(90)
     A_Admin.SetPartySize(2)
+    A_Admin.SetPartyMember(2, 'Higher Party Member', 5, 81)
     SetCVar('questLogOpen',1)
     ToggleWorldMap()
     WorldMapFrame:SetMapID(2248)
@@ -103,6 +104,17 @@ const QUEST_SESSION: &str = r#"
         assert(not dialog:IsShown(), 'start confirmation was not submitted')
         assert(C_QuestSession.GetPendingCommand() == Enum.QuestSessionCommand.Start)
         assert(not C_QuestSession.Exists() and not C_QuestSession.HasJoined())
+    end
+    local command = Enum.QuestSessionCommand
+    for _, guard in ipairs({{'eligible', command.None, false},
+                            {'eligible', command.Stop, true}, {'none', command.None, true}}) do
+        A_Admin.SetQuestSession('eligible')
+        A_Admin.FireEvent('GROUP_ROSTER_UPDATE')
+        controls.ExecuteSessionCommand:Click()
+        assert(dialog:IsVisible())
+        A_Admin.SetQuestSession(unpack(guard))
+        dialog.ButtonContainer.Confirm:Click()
+        assert(C_QuestSession.GetPendingCommand() == guard[2], 'start bypassed a request guard')
     end
 "#;
 
