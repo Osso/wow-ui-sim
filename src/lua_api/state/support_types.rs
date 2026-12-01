@@ -304,10 +304,33 @@ pub struct ExtraActionButtonState {
 /// out-of-range lookups (including the `level + 1` next-threshold probe past
 /// the cap) return `0`, which is the sentinel the mixin checks to skip
 /// `SetBarValues`.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct ReadyCheckState {
     pub active: bool,
     pub response: Option<bool>,
+    pub started_at: std::time::Instant,
+    pub duration: std::time::Duration,
+}
+
+impl Default for ReadyCheckState {
+    fn default() -> Self {
+        Self {
+            active: false,
+            response: None,
+            started_at: std::time::Instant::now(),
+            duration: std::time::Duration::from_secs(30),
+        }
+    }
+}
+
+impl ReadyCheckState {
+    pub(crate) fn remaining(&self, now: std::time::Instant) -> std::time::Duration {
+        if !self.active {
+            return std::time::Duration::ZERO;
+        }
+        self.duration
+            .saturating_sub(now.saturating_duration_since(self.started_at))
+    }
 }
 
 #[derive(Clone, Debug, Default)]

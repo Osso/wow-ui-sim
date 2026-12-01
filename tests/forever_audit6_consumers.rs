@@ -85,8 +85,10 @@ const READY_DEADLINE: &str = r#"
         local icons = partyIcons()
         assert(icons[1]:IsVisible() and icons[1].state == 'waiting')
         assert(GetReadyCheckTimeLeft() == duration-elapsed, 'ready timer must count down')
-        A_Admin.AdvanceTime(duration-elapsed)
-        assert(GetReadyCheckTimeLeft() == 0 and GetReadyCheckStatus('party1') ~= 'waiting')
+        A_Admin.AdvanceTime(duration-elapsed-.5)
+        assert(GetReadyCheckTimeLeft() == 0 and GetReadyCheckStatus('party1') == 'waiting')
+        A_Admin.AdvanceTime(.5)
+        assert(GetReadyCheckTimeLeft() == 0 and select('#', GetReadyCheckStatus('party1')) == 0)
         for _, icon in ipairs(icons) do assert(icon.state == 'afk', 'finish event must update portrait') end
     end
 "#;

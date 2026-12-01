@@ -173,6 +173,7 @@ pub(crate) fn start_ready_check(state: &mut LuaState) -> LuaResult<()> {
     crate::c_api::c_chat_info::reject_chat_messaging_lockdown(state, "Start ready check")?;
     {
         let mut sim = borrow_state_mut(state)?;
+        sim.ready_check.started_at = sim.clock_now();
         sim.ready_check.active = true;
         sim.ready_check.response = None;
     }
@@ -196,34 +197,40 @@ pub(crate) fn confirm_ready_check(state: &mut LuaState, is_ready: bool) -> LuaRe
     dispatch_event_now(state, "READY_CHECK_FINISHED", &[])
 }
 
-fn get_ready_check_status(state: &mut LuaState) -> LuaResult<u32> {
-    let (active, response) = {
-        let sim = borrow_state(state)?;
-        (sim.ready_check.active, sim.ready_check.response)
-    };
-    let status = match response {
-        Some(true) => Some("ready"),
-        Some(false) => Some("notready"),
-        None if active => Some("waiting"),
-        None => None,
-    };
-    match status {
-        Some(value) => {
-            let value = create_string(state, value);
-            state.push(value);
+pub(crate) fn expire_ready_check(state: &mut LuaState) -> LuaResult<()> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        if !sim.ready_check.active || !sim.ready_check.remaining(sim.clock_now()).is_zero() {
+            return Ok(());
         }
-        None => state.push(rilua::Val::Nil),
+        sim.ready_check.active = false;
+        sim.ready_check.response = None;
     }
+    // INFERRED (R88h141): let the original finish handlers paint unanswered icons.
+    dispatch_event_now(state, "READY_CHECK_FINISHED", &[])
+}
+
+fn get_ready_check_status(state: &mut LuaState) -> LuaResult<u32> {
+    let status = {
+        let sim = borrow_state(state)?;
+        match sim.ready_check.response {
+            Some(true) => "ready",
+            Some(false) => "notready",
+            None if !sim.ready_check.remaining(sim.clock_now()).is_zero() => "waiting",
+            None => return Ok(0),
+        }
+    };
+    let value = create_string(state, status);
+    state.push(value);
     Ok(1)
 }
 
 fn get_ready_check_time_left(state: &mut LuaState) -> LuaResult<u32> {
-    let time_left = if borrow_state(state)?.ready_check.active {
-        30.0
-    } else {
-        0.0
+    let seconds = {
+        let sim = borrow_state(state)?;
+        sim.ready_check.remaining(sim.clock_now()).as_secs()
     };
-    state.push(rilua::Val::Num(time_left));
+    state.push(rilua::Val::Num(seconds as f64));
     Ok(1)
 }
 
