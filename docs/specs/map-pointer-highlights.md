@@ -4,7 +4,7 @@
 
 ## What it must do
 
-- [x] Query one supplied map. The original Retail world-map pin shows different artwork at two different hit positions and hides it on a miss.
+- [x] The original Retail world-map pin shows different artwork at two hit positions and hides it at a non-matching position or when the pointer leaves the pin. Its geometry query does not require mouse input eligibility.
 - [x] INFERRED: use normalized hit rectangles supplied separately from artwork placement. An unsupplied map or unmatched point returns zero results. Compare squared distances to the centers of matching rectangles.
 - [ ] INFERRED: equal distances retain the first supplied match.
 - [ ] An atlas, a file ID, or both can identify the artwork. The original Lua prefers an atlas. Crop percentages, dimensions and offsets are supplied; they are not derived from the hit region.

@@ -112,6 +112,9 @@ fn original_world_map_highlight_changes_with_pointer_region(env: &WowLuaEnv) {
     env.exec("WorldMapFrame:SetMapID(1550)").unwrap();
     point_at_world_map(env, 0.23, 0.20);
     assert_world_map_highlight(env, 3847734);
+    env.exec("A_Admin.SetMousePosition(0, 0)").unwrap();
+    env.fire_on_update(0.016).unwrap();
+    assert_world_map_highlight(env, 0);
 }
 }
 

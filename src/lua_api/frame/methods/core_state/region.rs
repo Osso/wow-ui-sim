@@ -67,7 +67,7 @@ fn is_mouse_over_bounds(
     let Some(frame) = state.widgets.get(id) else {
         return false;
     };
-    if !frame.visible || !frame.accepts_mouse() {
+    if !frame.visible || !can_query_pointer_geometry(frame) {
         return false;
     }
     let Some(rect) = frame.layout_rect else {
@@ -78,6 +78,12 @@ fn is_mouse_over_bounds(
         && mouse_x <= rect.x + rect.width + right
         && mouse_y >= rect.y - top
         && mouse_y <= rect.y + rect.height + bottom
+}
+
+fn can_query_pointer_geometry(frame: &crate::widget::Frame) -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    // INFERRED: ScriptRegions and the unmodified highlight pin need geometry without input flags.
+    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) || frame.accepts_mouse()
 }
 
 pub fn stop_animating(state: &mut LuaState) -> LuaResult<u32> {
