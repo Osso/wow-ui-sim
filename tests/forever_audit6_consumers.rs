@@ -92,13 +92,13 @@ const READY_DEADLINE: &str = r#"
 "#;
 
 const ROLL_HOVERS: &str = r#"
-    for _, case in ipairs({{81,2840,'Copper Bar'}, {82,19019,'Thunderfury, Blessed Blade of the Windseeker'}}) do
+    for index, case in ipairs({{81,2840,'Copper Bar'}, {82,19019,'Thunderfury, Blessed Blade of the Windseeker'}}) do
         local roll, item, title = unpack(case)
         local _, link = C_Item.GetItemInfo(item)
         assert(link and GetLootRollItemLink(roll) == nil)
         A_Admin.StartLootRoll(roll, 60000, title, '', 1, 1, link)
         assert(GetLootRollItemLink(roll) == link)
-        local icon = GroupLootFrame1.IconFrame
+        local icon = _G['GroupLootFrame'..index].IconFrame
         assert(icon:IsVisible())
         A_Admin.SetMouseOverFrame(icon)
         icon:GetScript('OnEnter')(icon, true)

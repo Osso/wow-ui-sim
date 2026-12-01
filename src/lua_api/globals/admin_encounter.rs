@@ -81,8 +81,8 @@ fn build_loot_roll_info(
     let item_quality = roll_number(state, 5, 4);
     let item_level = roll_number(state, 6, 0);
     let item_link = opt_string_stack(state, 7, "");
-    let descriptor =
-        crate::c_api::item_descriptor::parse_item_link(&item_link).map(|parsed| parsed.descriptor);
+    let descriptor = crate::c_api::item_descriptor::parse_bounded_item_link(&item_link)
+        .map(|parsed| parsed.descriptor);
     crate::lua_api::state::LootRollInfo {
         roll_id,
         started_at,
