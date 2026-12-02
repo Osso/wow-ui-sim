@@ -177,14 +177,15 @@ fn get_talent_unlock_world_quest_returns_nil_when_absent() {
 }
 
 #[test]
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn cost_string_joins_seeded_rows_with_color_code() {
     let env = env();
-    seed_two_talents(&env);
     let formatted: String = env
         .eval(
             r#"
-            local info = C_Garrison.GetTalentInfo(202)
+            local info = {researchCurrencyCosts = {
+                {currencyType = 1820, currencyQuantity = 1500},
+                {currencyType = 1822, currencyQuantity = 25},
+            }}
             return GetGarrisonTalentCostString(info, false, "|cFFFFFFFF")
             "#,
         )
@@ -196,14 +197,12 @@ fn cost_string_joins_seeded_rows_with_color_code() {
 }
 
 #[test]
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn cost_string_omits_color_when_unset() {
     let env = env();
-    seed_two_talents(&env);
     let formatted: String = env
         .eval(
             r#"
-            local info = C_Garrison.GetTalentInfo(201)
+            local info = {researchCurrencyCosts = {{currencyType = 1820, currencyQuantity = 500}}}
             return GetGarrisonTalentCostString(info, false)
             "#,
         )
@@ -215,14 +214,15 @@ fn cost_string_omits_color_when_unset() {
 }
 
 #[test]
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn cost_string_abbreviates_when_requested() {
     let env = env();
-    seed_two_talents(&env);
     let formatted: String = env
         .eval(
             r#"
-            local info = C_Garrison.GetTalentInfo(202)
+            local info = {researchCurrencyCosts = {
+                {currencyType = 1820, currencyQuantity = 1500},
+                {currencyType = 1822, currencyQuantity = 25},
+            }}
             return GetGarrisonTalentCostString(info, true)
             "#,
         )
