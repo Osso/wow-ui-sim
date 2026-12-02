@@ -219,7 +219,7 @@ fn get_who_race_filters(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_num_who_results(state: &mut LuaState) -> LuaResult<u32> {
-    let who_count = FRIEND_LIST_ROWS.len() as f64;
+    let who_count = who_rows(&*borrow_state(state)?).count() as f64;
     state.push(Val::Num(who_count));
     state.push(Val::Num(who_count));
     Ok(2)
@@ -235,17 +235,56 @@ fn set_who_to_ui(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Who rows in the order set by the last `C_FriendList.SortWho`.
 fn who_row_by_index(state: &LuaState, index: i32) -> LuaResult<Option<&'static FriendListRow>> {
-    let Some(zero_based) = usize::try_from(index - 1).ok() else {
+    let Some(zero_based) = index.checked_sub(1).and_then(|i| usize::try_from(i).ok()) else {
         return Ok(None);
     };
-    let mut rows: Vec<&'static FriendListRow> = FRIEND_LIST_ROWS.iter().collect();
-    if let Some(sort) = borrow_state(state)?.who_routing.sort.as_ref() {
+    let sim = borrow_state(state)?;
+    let mut rows: Vec<_> = who_rows(&sim).collect();
+    if let Some(sort) = sim.who_routing.sort.as_ref() {
         rows.sort_by(|a, b| who_sort_key(a, &sort.key).cmp(&who_sort_key(b, &sort.key)));
         if !sort.ascending {
             rows.reverse();
         }
     }
     Ok(rows.get(zero_based).copied())
+}
+
+fn who_rows(sim: &crate::lua_api::SimState) -> impl Iterator<Item = &'static FriendListRow> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    let query = (ACTIVE == ClientProfile::WowForever).then(|| {
+        sim.who_routing
+            .ui_query
+            .as_deref()
+            .unwrap_or("")
+            .trim()
+            .to_lowercase()
+    });
+    FRIEND_LIST_ROWS.iter().filter(move |row| {
+        query
+            .as_deref()
+            .is_none_or(|query| who_row_matches(row, query))
+    })
+}
+
+// INFERRED local projection (R88h156); native server matching is UNKNOWN.
+fn who_row_matches(row: &FriendListRow, query: &str) -> bool {
+    if let Some((zone, levels)) = query
+        .strip_prefix("z-\"")
+        .and_then(|tag| tag.split_once('"'))
+    {
+        return row.area.eq_ignore_ascii_case(zone) && who_level_matches(row.level, levels.trim());
+    }
+    row.name.to_lowercase().contains(query)
+}
+
+fn who_level_matches(level: i32, levels: &str) -> bool {
+    let Some((low, high)) = levels.split_once('-') else {
+        return false;
+    };
+    let (Ok(low), Ok(high)) = (low.parse::<i32>(), high.parse::<i32>()) else {
+        return false;
+    };
+    (low..=high).contains(&level)
 }
 
 /// Sort keys of the Who list consumers (`WhoList.lua:9-11`, `FriendsFrame`
