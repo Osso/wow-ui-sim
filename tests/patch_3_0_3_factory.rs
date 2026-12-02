@@ -1,5 +1,8 @@
 //! Supported retail bare factory only; no historical native or synchronization proof.
 #![cfg(feature = "client-retail")]
+#[cfg(target_os = "linux")]
+extern crate wow_ui_sim_dylib;
+
 #[path = "common/publication_sweep_core.rs"]
 mod publication_sweep;
 

@@ -1,5 +1,8 @@
 //! Patch 12.1.7 TOC regression consumers; original fixture provenance lives beside the bytes.
 
+#[cfg(target_os = "linux")]
+extern crate wow_ui_sim_dylib;
+
 use std::path::{Path, PathBuf};
 use wow_ui_sim::client_profile::{ACTIVE, ACTIVE_INTERFACE_VERSION, ClientProfile};
 use wow_ui_sim::loader::{find_toc_file, load_addon};

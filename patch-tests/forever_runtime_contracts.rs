@@ -1,5 +1,8 @@
 #![cfg(feature = "client-wowforever")]
 
+#[cfg(target_os = "linux")]
+extern crate wow_ui_sim_dylib;
+
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 type ChatRecord = (String, String, String, String, String);

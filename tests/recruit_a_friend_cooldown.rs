@@ -1,5 +1,8 @@
 //! Supplied RAF cooldown snapshots; zero/false defaults are simulator policy.
 
+#[cfg(target_os = "linux")]
+extern crate wow_ui_sim_dylib;
+
 #[cfg(feature = "client-retail")]
 use sha2::{Digest, Sha256};
 

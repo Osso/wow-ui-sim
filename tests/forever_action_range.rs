@@ -1,5 +1,8 @@
 #![cfg(feature = "client-wowforever")]
 
+#[cfg(target_os = "linux")]
+extern crate wow_ui_sim_dylib;
+
 use std::path::PathBuf;
 use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
