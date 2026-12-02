@@ -26,7 +26,8 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, frame_ref,
 };
 use crate::lua_api::script_helpers::{get_event_listeners, get_scripts_for_dispatch};
-use crate::lua_api::state_types::{CursorInfo, MailAttachment, MailMessage};
+use crate::lua_api::state::SimState;
+use crate::lua_api::state_types::{BagItem, CursorInfo, MailAttachment};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -183,23 +184,12 @@ fn take_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
     else {
         return Ok(0);
     };
-    let changed = {
-        let mut st = borrow_state_mut(state)?;
-        let Some(mail_index) = inbox_index(mail_index) else {
-            return Ok(0);
-        };
-        let Some(attachment_index) = inbox_index(attachment_index) else {
-            return Ok(0);
-        };
-        let Some(mail) = st.player.inbox.get_mut(mail_index) else {
-            return Ok(0);
-        };
-        if attachment_index >= mail.items.len() {
-            return Ok(0);
-        }
-        mail.items.remove(attachment_index);
-        true
+    let (Some(mail_index), Some(attachment_index)) =
+        (inbox_index(mail_index), inbox_index(attachment_index))
+    else {
+        return Ok(0);
     };
+    let changed = claim_attachment(&mut *borrow_state_mut(state)?, mail_index, attachment_index);
     if changed {
         push_event(state, "MAIL_INBOX_UPDATE")?;
     }
@@ -237,16 +227,42 @@ fn clear_inbox_mail_payload(
     let Some(mail) = st.player.inbox.get_mut(mail_index) else {
         return Ok(false);
     };
-    Ok(clear_mail_payload(mail, include_items))
+    let money = std::mem::take(&mut mail.money);
+    st.player.money += money as i64;
+    if money > 0 {
+        st.events.push_simple("PLAYER_MONEY");
+    }
+    let mut changed = money > 0;
+    if include_items {
+        while claim_attachment(&mut st, mail_index, 0) {
+            changed = true;
+        }
+    }
+    Ok(changed)
 }
 
-fn clear_mail_payload(mail: &mut MailMessage, include_items: bool) -> bool {
-    let changed = mail.money > 0 || (include_items && !mail.items.is_empty());
-    mail.money = 0;
-    if include_items {
-        mail.items.clear();
+fn claim_attachment(sim: &mut SimState, mail_index: usize, attachment_index: usize) -> bool {
+    let Some(attachment) = sim
+        .player
+        .inbox
+        .get(mail_index)
+        .and_then(|mail| mail.items.get(attachment_index))
+    else {
+        return false;
+    };
+    let item = BagItem {
+        item_id: attachment.item_id,
+        stack_count: attachment.count,
+        hyperlink: None,
+        durability: None,
+        applied_transmog: None,
+        owned_identity: None,
+    };
+    if !sim.receive_bag_item(item) {
+        return false;
     }
-    changed
+    sim.player.inbox[mail_index].items.remove(attachment_index);
+    true
 }
 
 fn delete_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
