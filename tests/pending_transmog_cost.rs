@@ -67,10 +67,11 @@ fn pending_transmog_cost_preserves_full_u32_flags_and_unknown_bits() {
     }
 }
 
-#[test]
-fn pending_transmog_cost_repeated_reads_do_not_derive_or_mutate_owned_state() {
-    let env = WowLuaEnv::new().unwrap();
-    let slot = ViewedOutfitSlotInfo {
+// Retail TransmogOutfitConstantsDocumentation.lua:123 and TransmogSharedDocumentation.lua:113.
+const WEAPON_APPEARANCE: (i32, i32, i32) = (12, 0, 2);
+
+fn cost_fixture_slot() -> ViewedOutfitSlotInfo {
+    ViewedOutfitSlotInfo {
         transmog_id: 190_001,
         display_type: 1,
         is_transmogrified: true,
@@ -82,52 +83,70 @@ fn pending_transmog_cost_repeated_reads_do_not_derive_or_mutate_owned_state() {
         error: 0,
         error_text: String::new(),
         texture: Some(135_771),
-        sheathe_category: 2,
-    };
-    {
-        let mut state = env.state().borrow_mut();
-        state.transmog_outfit_catalog.entries.push(OutfitEntry {
-            outfit_id: 91,
-            name: "Fixture outfit".into(),
-            situation_categories: vec!["Raid".into()],
-            icon: 135_771,
-            is_event_outfit: false,
-            is_disabled: true,
-            player_facing_outfit_index: 7,
-        });
-        state.transmog_outfit_locks.insert(91);
-        state.equipped_outfit_locked = true;
-        state.outfit_situations_enabled = true;
-        state.viewed_outfit_slots.insert((16, 1, 0), slot.clone());
+        sheathe_category: 0,
     }
-    env.exec(
-        r#"
+}
+
+fn seed_cost_neighbors(env: &WowLuaEnv, slot: &ViewedOutfitSlotInfo) {
+    let mut state = env.state().borrow_mut();
+    state.transmog_outfit_catalog.entries.push(OutfitEntry {
+        outfit_id: 91,
+        name: "Fixture outfit".into(),
+        situation_categories: vec!["Raid".into()],
+        icon: 135_771,
+        is_event_outfit: false,
+        is_disabled: true,
+        player_facing_outfit_index: 7,
+    });
+    state.transmog_outfit_locks.insert(91);
+    state.equipped_outfit_locked = true;
+    state.outfit_situations_enabled = true;
+    state.viewed_outfit_slots.insert(WEAPON_APPEARANCE, slot.clone());
+}
+
+const CHANGE_COST_NEIGHBORS: &str = r#"
         C_TransmogOutfitInfo.ChangeToOutfit(7, false)
         assert(C_TransmogOutfitInfo.GetActiveOutfitID() == 91, 'catalog index 7 should select outfit 91')
         assert(C_TransmogOutfitInfo.GetCurrentlyViewedOutfitID() == 0, 'selection should not set viewed metadata')
         C_TransmogOutfitInfo.ChangeViewedOutfit(91)
-        C_TransmogOutfitInfo.SetPendingTransmogSheatheCategory(16, 2, 2)
-        "#,
-    )
-    .unwrap();
-    // Adjacent inputs do not create a cost snapshot.
+        A_Admin.SetTransmogSheatheCategories(190001, '[{"sheatheCategory":0,"categoryName":"Default"},{"sheatheCategory":2,"categoryName":"Side"}]')
+"#;
+
+const STAGE_COST_NEIGHBOR_SHEATHE: &str = r#"
+        C_TransmogOutfitInfo.SetPendingTransmogSheatheCategory(Enum.TransmogOutfitSlot.WeaponMainHand, 2, 2)
+"#;
+
+const ASSERT_COST_NEIGHBORS: &str = r#"
+        assert(C_TransmogOutfitInfo.GetActiveOutfitID() == 91, 'cost reads should preserve active selection')
+        assert(C_TransmogOutfitInfo.GetCurrentlyViewedOutfitID() == 91, 'cost reads should preserve API-selected viewed outfit')
+        local pending = C_TransmogOutfitInfo.GetViewedOutfitSlotInfo(Enum.TransmogOutfitSlot.WeaponMainHand, Enum.TransmogType.Appearance, 2)
+        assert(pending.transmogID == 190001 and pending.hasPending and pending.sheatheCategory == 2, 'cost reads should preserve pending appearance and sheathe category')
+"#;
+
+#[test]
+fn pending_transmog_cost_repeated_reads_do_not_derive_or_mutate_owned_state() {
+    let env = WowLuaEnv::new().unwrap();
+    let slot = cost_fixture_slot();
+    seed_cost_neighbors(&env, &slot);
+    env.exec(CHANGE_COST_NEIGHBORS).unwrap();
     assert_absent(&env);
+    env.exec(STAGE_COST_NEIGHBOR_SHEATHE).unwrap();
+    env.exec(ASSERT_COST_NEIGHBORS).unwrap();
+    // Only a staged slot uses the explicitly supplied slot price. A read does
+    // not write a price snapshot, and an explicit snapshot takes precedence.
+    let slot_cost = 725;
+    env.state().borrow_mut().transmog_outfits.slot_cost = slot_cost;
+    assert_pair(&env, slot_cost, 0);
+    assert_eq!(env.state().borrow().pending_transmog_cost, None);
     set_snapshot(&env, 123_450, 14);
     for _ in 0..3 {
         assert_pair(&env, 123_450, 14);
     }
-    env.exec(
-        r#"
-        assert(C_TransmogOutfitInfo.GetActiveOutfitID() == 91, 'cost reads should preserve active selection')
-        assert(C_TransmogOutfitInfo.GetCurrentlyViewedOutfitID() == 91, 'cost reads should preserve API-selected viewed outfit')
-        local pending = rawget(C_TransmogOutfitInfo, '__pendingSheatheCategories')
-        assert(pending['16:2'] == 2, 'cost reads should preserve pending sheathe category')
-        local count = 0
-        for _ in pairs(pending) do count = count + 1 end
-        assert(count == 1, 'cost reads should preserve pending sheathe entry count')
-        "#,
-    )
-    .unwrap();
+    env.exec(ASSERT_COST_NEIGHBORS).unwrap();
+    assert_cost_neighbors_preserved(&env, &slot);
+}
+
+fn assert_cost_neighbors_preserved(env: &WowLuaEnv, slot: &ViewedOutfitSlotInfo) {
     let state = env.state().borrow();
     assert_eq!(
         state.pending_transmog_cost,
@@ -137,7 +156,11 @@ fn pending_transmog_cost_repeated_reads_do_not_derive_or_mutate_owned_state() {
         })
     );
     assert_eq!(state.viewed_outfit_slots.len(), 1);
-    assert_eq!(state.viewed_outfit_slots.get(&(16, 1, 0)), Some(&slot));
+    assert_eq!(state.viewed_outfit_slots.get(&WEAPON_APPEARANCE), Some(slot));
+    let mut pending = slot.clone();
+    pending.sheathe_category = 2;
+    assert_eq!(state.transmog_outfits.pending_slots.len(), 1);
+    assert_eq!(state.transmog_outfits.pending_slots.get(&WEAPON_APPEARANCE), Some(&pending));
     assert_eq!(state.transmog_outfit_locks.len(), 1);
     assert!(state.transmog_outfit_locks.contains(&91));
     assert!(state.equipped_outfit_locked && state.outfit_situations_enabled);

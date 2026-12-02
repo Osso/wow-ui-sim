@@ -938,9 +938,23 @@ fn create_frame_onload_error_reports_and_preserves_partial_template() {
     assert_eq!(result, "ok");
 }
 
+#[cfg(feature = "client-retail")]
+fn settle_turn_strafe_startup_dialog(env: &WowLuaEnv) {
+    env.exec(r#"
+        if StaticPopup1:IsShown() then
+            assert(StaticPopup1.which == 'RPE_TURNSTRAFE_CHANGED')
+            assert(C_KeyBindings.GetTurnStrafeStyle() == Enum.TurnStrafeStyle.Custom)
+            assert(not C_CVar.GetCVarBool('accountNeedsTurnStrafeDialog'))
+            StaticPopup_Hide('RPE_TURNSTRAFE_CHANGED')
+        end
+    "#).expect("only the turn/strafe migration may occupy the first startup slot");
+}
+
 prefork_full_ui_case! {
 fn four_named_dialog_slots_materialize_as_hidden_dialogs(env: &WowLuaEnv) {
-
+    // Login can consume the account's one-shot turn/strafe migration.
+    #[cfg(feature = "client-retail")]
+    settle_turn_strafe_startup_dialog(env);
     for name in NAMED_DIALOG_SLOTS {
         let hidden: bool = env.eval(&format!("return {name} ~= nil and not {name}:IsShown()")).expect("popup visibility");
         assert!(hidden, "{name} should start hidden");
