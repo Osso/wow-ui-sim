@@ -24,7 +24,8 @@ const APPLY_TALENTS: &str = r#"
         for button in frame:EnumerateAllTalentButtons() do
             -- The active pool also contains selection buttons, which do not spend on click.
             if button:IsVisible() and button:GetNodeID() ~= priorNode
-                and button.CanPurchaseRank and button:CanPurchaseRank() then
+                and button:GetNodeInfo().type ~= Enum.TraitNodeType.Selection
+                and button:CanPurchaseRank() then
                 candidate = button
                 break
             end
