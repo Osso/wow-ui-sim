@@ -11,6 +11,7 @@ fn fixture() -> WowLuaEnv {
         state.merchant_repair_capable = true;
         state.player.money = 100;
         state.merchant_buyback_items = vec![BuybackItem {
+            owned_item: None,
             item_id: 6948,
             quantity: 1,
             price: 50,

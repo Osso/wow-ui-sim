@@ -79,6 +79,10 @@ pub(crate) fn use_container_item(state: &mut LuaState) -> LuaResult<u32> {
     };
     #[cfg(feature = "client-retail")]
     {
+        use crate::lua_api::globals::real::merchant_purchases::sell_player_bag_slot;
+        if sell_player_bag_slot(state, (bag, slot))? {
+            return Ok(0);
+        }
         let bank = read_integer_argument(state, 4);
         if super::forever_startup::bank_access::use_container_slot(state, (bag, slot), bank)? {
             return Ok(0);

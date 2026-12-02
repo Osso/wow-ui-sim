@@ -17,6 +17,7 @@ const EMPTY_READS: &str = r#"
 fn populate(env: &WowLuaEnv) {
     env.state().borrow_mut().merchant_buyback_items = vec![
         BuybackItem {
+            owned_item: None,
             item_id: 2840,
             quantity: 3,
             price: 30,
@@ -25,6 +26,7 @@ fn populate(env: &WowLuaEnv) {
             is_bound: false,
         },
         BuybackItem {
+            owned_item: None,
             item_id: 2852,
             quantity: 1,
             price: 79,

@@ -712,6 +712,7 @@ fn retail_original_merchant_consumes_item_button_display_helpers() {
     fire_startup_events_for_screen(&env, ScreenKind::Game);
     env.state().borrow_mut().merchant_buyback_items = vec![
         BuybackItem {
+            owned_item: None,
             item_id: 2840,
             quantity: 7,
             price: 20,
@@ -720,6 +721,7 @@ fn retail_original_merchant_consumes_item_button_display_helpers() {
             is_bound: false,
         },
         BuybackItem {
+            owned_item: None,
             item_id: 6948,
             quantity: 3,
             price: 30,
