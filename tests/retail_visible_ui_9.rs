@@ -96,7 +96,7 @@ fn original_keystone_activate_starts_two_supplied_runs(env: &WowLuaEnv) {
 
 const START_KEYSTONES: &str = r#"
     A_Admin.SetManualClock(100)
-    for _, key in ipairs({{2, 960, 17, 'Keystone Map Alpha'}, {3, 961, 12, 'Keystone Map Beta'}}) do
+    for _, key in ipairs({{2, 960, 17, 'Keystone Map Alpha'}, {56, 961, 12, 'Keystone Map Beta'}}) do
         local id, map, level, name = unpack(key)
         A_Admin.AddBagItem(0,3,180653,1)
         A_Admin.SetChallengeModeMapInfo(id, {name=name,id=id,timeLimit=1800,texture=0,backgroundTexture=0,mapID=map})

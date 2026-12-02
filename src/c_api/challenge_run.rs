@@ -102,6 +102,9 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     scenario::register(state)
 }
 
+#[cfg(feature = "client-retail")]
+pub(super) use inputs::activate_run;
+
 pub(crate) fn register_maps(
     state: &mut LuaState,
     ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
