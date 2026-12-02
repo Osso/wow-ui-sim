@@ -156,23 +156,39 @@ fn original_action_tooltip_resolves_two_distinct_spell_amounts(env: &WowLuaEnv) 
 
 const SPELL_TOOLTIPS: &str = r#"
     A_Admin.SetManualClock(100)
-    A_Admin.SetPlayerClass(13)
-    for _, row in ipairs({{356995, '%d[%d,]* Spellfrost damage'}, {364343, '%d+%% of normal healing'}}) do
-        A_Admin.SetActionSlot(1, row[1])
+    local function hoverSpellText(id)
+        A_Admin.SetActionSlot(1, id)
         A_Admin.AdvanceTime(.2)
         local button = ActionButton1
         A_Admin.SetMouseOverFrame(button)
         button:GetScript('OnEnter')(button)
         assert(GameTooltip:IsVisible())
-        assert(GameTooltipTextLeft1:GetText() == C_Spell.GetSpellName(row[1]))
-        local found = false
+        assert(GameTooltipTextLeft1:GetText() == C_Spell.GetSpellName(id))
+        local text = {}
         for i = 1, GameTooltip:NumLines() do
-            local line = _G['GameTooltipTextLeft'..i]:GetText()
-            found = found or line and line:match(row[2])
+            text[#text + 1] = _G['GameTooltipTextLeft'..i]:GetText() or ''
         end
-        assert(found, 'unresolved tooltip amount for '..row[1])
         button:GetScript('OnLeave')(button)
+        return table.concat(text, ' ')
     end
+    A_Admin.SetPlayerClass(13)
+    local disintegrate = hoverSpellText(356995)
+    assert(disintegrate:match('inflicting [%d,.]+ Spellfrost damage'), disintegrate)
+    assert(disintegrate:match('by 50%%'), disintegrate)
+    local echo = hoverSpellText(364343)
+    assert(echo:match('70%% of normal healing'), echo)
+    A_Admin.SetPlayerClass(12)
+    local brand = hoverSpellText(204021)
+    assert(brand:match('by 40%% and instantly dealing [%d,.]+ Fire damage'), brand)
+    A_Admin.SetPlayerClass(6)
+    A_Admin.UnequipItem(17)
+    local single = hoverSpellText(49143)
+    assert(single:match('your weapon with icy power.-dealing [%d,.]+ Frost damage'), single)
+    assert(not single:find('weapons with icy power', 1, true), single)
+    A_Admin.EquipItem(17, 1728)
+    local dual = hoverSpellText(49143)
+    assert(dual:match('your weapons with icy power.-dealing a total of [%d,.]+ Frost damage'), dual)
+    assert(not dual:find('your weapon with icy power', 1, true), dual)
 "#;
 
 prefork_full_ui_case! {
