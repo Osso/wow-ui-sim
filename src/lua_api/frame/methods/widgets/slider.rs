@@ -759,6 +759,16 @@ pub(crate) fn tick_scroll_range_updates(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
+pub(crate) fn tick_editor_scroll_range(state: &mut LuaState, scroll: u64) -> LuaResult<()> {
+    let pending = borrow_state_mut(state)?
+        .pending_scroll_range_updates
+        .remove(&scroll);
+    if pending {
+        refresh_scroll_child_rect(state, scroll)?;
+    }
+    Ok(())
+}
+
 fn refresh_scroll_child_rect(state: &mut LuaState, id: u64) -> LuaResult<()> {
     let (old_ranges, new_size, own_width, own_height) = {
         let sim = borrow_state(state)?;

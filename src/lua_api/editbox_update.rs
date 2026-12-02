@@ -37,7 +37,7 @@ pub(crate) fn flush(env: &WowLuaEnv) -> crate::Result<()> {
     };
     flush_updates(env.state(), fonts.as_ref(), |id, name, args| {
         if name == "OnCursorChanged" {
-            publish_pending_scroll_ranges(env.rilua_mut().state_mut())?;
+            publish_editor_scroll_range(env.rilua_mut().state_mut(), id)?;
         }
         env.dispatch_script_handler(id, name, args).map(|_| ())
     })
@@ -127,16 +127,19 @@ pub(crate) fn flush_state(state: &mut LuaState) -> crate::Result<()> {
     };
     flush_updates(&sim, fonts.as_ref(), |id, name, args| {
         if name == "OnCursorChanged" {
-            publish_pending_scroll_ranges(state)?;
+            publish_editor_scroll_range(state, id)?;
         }
         super::env_events::fire_script_handler_state(state, id, name, args)
     })
 }
 
-fn publish_pending_scroll_ranges(state: &mut LuaState) -> crate::Result<()> {
-    // The original cursor and text callbacks clamp against the current range.
-    // Publish layout-driven range changes before either can consume the update.
-    super::frame::methods::widgets::tick_scroll_range_updates(state)?;
+fn publish_editor_scroll_range(state: &mut LuaState, editor: u64) -> crate::Result<()> {
+    let scroll = multiline_scroll_parent(&*super::methods::borrow_state(state)?, editor);
+    // The cursor callback clamps to its own viewport. Leave other requests
+    // queued for the normal post-OnUpdate and animation range pass.
+    if let Some(scroll) = scroll {
+        super::frame::methods::widgets::tick_editor_scroll_range(state, scroll)?;
+    }
     Ok(())
 }
 
