@@ -41,8 +41,10 @@ fn original_processor_respects_distinct_message_limits() {
             assert_eq!(running, tick < limit);
         }
     }
-    let messages: String = env.eval("local m = C_CombatLog._state.createdMessages; return m[1].message .. ',' .. m[2].message .. ',' .. m[3].message").unwrap();
-    assert_eq!(messages, "COMBATLOG_TEST_THIRD,COMBATLOG_TEST_THIRD,COMBATLOG_TEST_SECOND");
+    let sim = env.state().borrow();
+    let messages: Vec<_> = sim.combat_log_history.created_messages.iter().map(|m| m.text.as_str()).collect();
+    assert_eq!(messages, ["COMBATLOG_TEST_THIRD", "COMBATLOG_TEST_THIRD", "COMBATLOG_TEST_SECOND"]);
+    assert!(sim.combat_log_history.created_messages.iter().all(|m| m.color == [1.0; 3] && !m.newest));
 }
 
 fn assert_processor_is_runtime_selected() {
@@ -120,12 +122,11 @@ fn assert_empty_api_results(env: &WowLuaEnv) {
 fn assert_empty_refilter_completed(env: &WowLuaEnv) {
     env.exec(
         r#"
-        local state = tostring(__combatLogHistoryTestProcessor:IsRefiltering())
-            .. ":" .. tostring(#C_CombatLog._state.createdMessages)
-        assert(state == "false:0", "empty-history output was " .. state)
+        assert(not __combatLogHistoryTestProcessor:IsRefiltering())
         "#,
     )
     .expect("empty history should finish without output");
+    assert!(env.state().borrow().combat_log_history.created_messages.is_empty());
 }
 
 fn assert_filter_settings_are_rust_backed(env: &WowLuaEnv) {
@@ -170,21 +171,14 @@ fn supply_host_history_and_refilter(env: &WowLuaEnv) {
 }
 
 fn assert_distinct_history_was_replayed(env: &WowLuaEnv) {
-    let result: bool = env
-        .eval(
-            r#"
-            local messages = C_CombatLog._state.createdMessages
-            return #messages == 2
-                and messages[1].message == "COMBATLOG_TEST_SECOND"
-                and messages[2].message == "COMBATLOG_TEST_FIRST"
-                and __combatLogHistoryTestProcessor:IsRefiltering()
-            "#,
-        )
-        .expect("processor history output should be readable");
-    assert!(
-        result,
-        "two distinct host events must traverse newest-to-oldest through Blizzard's processor"
-    );
+    {
+        let sim = env.state().borrow();
+        let messages = &sim.combat_log_history.created_messages;
+        assert_eq!(messages.len(), 2);
+        assert_eq!(messages[0].text, "COMBATLOG_TEST_SECOND");
+        assert_eq!(messages[1].text, "COMBATLOG_TEST_FIRST");
+    }
+    assert!(env.eval::<bool>("return __combatLogHistoryTestProcessor:IsRefiltering()").unwrap());
     env.exec("__combatLogHistoryTestProcessor:StopRefiltering()")
         .expect("test processor ticker should stop after two observed entries");
 }

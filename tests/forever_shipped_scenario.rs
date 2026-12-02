@@ -37,3 +37,29 @@ const SCENARIO_PANELS: &str = r#"
     assert(GetInventoryItemID('player', CharacterLegsSlot:GetID()) == 2865)
     assert(CharacterChestSlot.icon:GetTexture() and CharacterLegsSlot.icon:GetTexture())
 "#;
+
+#[test]
+fn original_map_area_label_displays_two_explored_areas() {
+    let env = WowLuaEnv::new().unwrap();
+    crate::common::load_game_startup_inventory(&env);
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events(&env);
+    env.exec(r#"
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_SharedMapDataProviders'))
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_FrameXMLUtil'))
+        local label = CreateFrame('Frame', nil, UIParent, 'AreaLabelFrameTemplate')
+        local x, y
+        local pointer = {
+            IsCanvasMouseFocus = function() return true end,
+            GetMapID = function() return 1436 end,
+            GetNormalizedCursorPosition = function() return x, y end,
+        }
+        label.dataProvider = { GetMap = function() return pointer end }
+        x, y = 382.5/1002, 350/668
+        label:OnUpdate()
+        assert(label.Name:GetText() == 'Alexston Farmstead', tostring(label.Name:GetText()))
+        x, y = 635/1002, 485/668
+        label:OnUpdate()
+        assert(label.Name:GetText() == 'The Dust Plains', tostring(label.Name:GetText()))
+    "#).unwrap();
+}

@@ -1314,6 +1314,7 @@ macro_rules! build_empty_sim_state {
             secure_transfer: None,
             open_panels: ::std::collections::HashSet::new(),
             is_party_lfg: false,
+            party_lfg_slot: None,
             everyone_assistant: false,
             #[cfg(feature = "retail-12-0-7")]
             party_assistants: HashSet::new(),

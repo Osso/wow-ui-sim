@@ -24,6 +24,13 @@ pub struct CombatLogEntry {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+pub struct CombatLogMessage {
+    pub text: String,
+    pub color: [f64; 3],
+    pub newest: bool,
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub struct CombatLogHistory {
     pub entries: Vec<CombatLogEntry>,
     pub current_index: Option<usize>,
@@ -32,6 +39,7 @@ pub struct CombatLogHistory {
     pub filtered_events_enabled: bool,
     pub filter_settings: Option<Val>,
     pub message_limit: i64,
+    pub created_messages: Vec<CombatLogMessage>,
 }
 
 impl Default for CombatLogHistory {
@@ -44,6 +52,7 @@ impl Default for CombatLogHistory {
             filtered_events_enabled: false,
             filter_settings: None,
             message_limit: 300,
+            created_messages: Vec::new(),
         }
     }
 }
