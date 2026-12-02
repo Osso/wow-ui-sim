@@ -1208,6 +1208,7 @@ macro_rules! build_empty_sim_state {
             auction_index: ::std::collections::HashMap::new(),
             commodity_purchase_quote: None,
             auction_commodity_reply_queued: false,
+            auction_item_purchase_replies: Vec::new(),
             auction_throttle_ready: true,
             auction_should_auto_populate_price: true,
             wow_token: WowTokenState::default(),

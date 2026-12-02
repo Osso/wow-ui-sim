@@ -3,7 +3,7 @@ use super::{
 };
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
-use crate::lua_api::state::{AuctionRowInfo, BidAuction};
+use crate::lua_api::state::{AuctionRowInfo, BidAuction, ItemSearchKey, MailAttachment, SimState};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -82,12 +82,109 @@ pub(super) fn c_auction_house_place_bid(state: &mut LuaState) -> LuaResult<u32> 
         state.push(Val::Bool(false));
         return Ok(1);
     };
+    if buyout_amount > 0 && bid_amount >= buyout_amount {
+        let key = settle_item_buyout(state, auction_id, buyout_amount)?;
+        state.push(Val::Bool(key));
+        return Ok(1);
+    }
     append_bid_record(state, auction_id, bid_amount, buyout_amount)?;
     deduct_player_money(state, bid_amount)?;
     dispatch_bid_added(state, auction_id)?;
     dispatch_bids_updated(state)?;
     state.push(Val::Bool(true));
     Ok(1)
+}
+
+// INFERRED R88h149: purchase settlement is local and mail delivery is immediate.
+// Queue the completion reply so the original popup can install its event handler.
+fn settle_item_buyout(state: &mut LuaState, auction_id: i64, price: i64) -> LuaResult<bool> {
+    let key = {
+        let mut sim = borrow_state_mut(state)?;
+        complete_item_buyout(&mut sim, auction_id, price)
+    };
+    let Some(key) = key else { return Ok(false) };
+    borrow_state_mut(state)?
+        .auction_item_purchase_replies
+        .push((auction_id, key));
+    crate::lua_api::timer_layout::defer_rust_event(
+        state,
+        publish_item_purchase_replies,
+        "C_AuctionHouse.ItemPurchaseCompleted",
+    )?;
+    Ok(true)
+}
+
+fn publish_item_purchase_replies(state: &mut LuaState) -> LuaResult<u32> {
+    let replies = std::mem::take(&mut borrow_state_mut(state)?.auction_item_purchase_replies);
+    for (auction_id, key) in replies {
+        let item_key = super::push_item_key_table_from_search_key(state, key);
+        dispatch_event_now(state, "ITEM_SEARCH_RESULTS_UPDATED", &[item_key])?;
+        dispatch_event_now(state, "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", &[])?;
+        dispatch_event_now(state, "PLAYER_MONEY", &[])?;
+        dispatch_event_now(state, "MAIL_INBOX_UPDATE", &[])?;
+        dispatch_event_now(
+            state,
+            "AUCTION_HOUSE_PURCHASE_COMPLETED",
+            &[Val::Num(auction_id as f64)],
+        )?;
+    }
+    Ok(0)
+}
+
+fn complete_item_buyout(sim: &mut SimState, auction_id: i64, price: i64) -> Option<ItemSearchKey> {
+    if sim.player.money < price {
+        return None;
+    }
+    let (key, position) = sim.auction_item_searches.iter().find_map(|(key, bucket)| {
+        let index = bucket
+            .entries
+            .iter()
+            .position(|entry| entry.auction_id == auction_id)?;
+        Some((*key, index))
+    })?;
+    let bucket = sim.auction_item_searches.get_mut(&key)?;
+    let listing = bucket.entries.remove(position);
+    sim.player.money -= price;
+    sim.auction_index.remove(&auction_id);
+    sim.auction_bids
+        .retain(|row| i64::from(row.auction_id) != auction_id);
+    update_browse_after_buyout(sim, key);
+    deliver_purchase_mail(sim, key.0 as u32, listing.quantity);
+    Some(key)
+}
+
+fn update_browse_after_buyout(sim: &mut SimState, key: ItemSearchKey) {
+    let entries = &sim.auction_item_searches[&key].entries;
+    let quantity = entries.iter().map(|entry| entry.quantity).sum();
+    let minimum = entries.iter().map(|entry| entry.buyout_amount).min();
+    sim.auction_browse_results.retain_mut(|row| {
+        if (row.item_id, row.item_level) != (key.0, key.1) {
+            return true;
+        }
+        let Some(minimum) = minimum else { return false };
+        row.total_quantity = quantity;
+        row.min_price = minimum;
+        true
+    });
+}
+
+fn deliver_purchase_mail(sim: &mut SimState, item_id: u32, count: i32) {
+    let id = sim.player.next_mail_id;
+    sim.player.next_mail_id = id.saturating_add(1);
+    let quality = crate::items::get_item(item_id).map_or(0, |item| item.quality as i32);
+    let mail = crate::lua_api::globals::admin::build_mail(
+        id,
+        "Auction House".into(),
+        "Auction won".into(),
+        String::new(),
+        0,
+        vec![MailAttachment {
+            item_id,
+            count,
+            quality,
+        }],
+    );
+    sim.player.inbox.push(mail);
 }
 
 pub(super) fn c_auction_house_get_auction_info_by_id(state: &mut LuaState) -> LuaResult<u32> {
