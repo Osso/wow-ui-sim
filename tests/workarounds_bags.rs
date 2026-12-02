@@ -1,5 +1,4 @@
 use std::path::PathBuf;
-use std::time::Duration;
 
 #[cfg(not(feature = "client-wrath"))]
 #[path = "common/token_ui_fixtures.rs"]
@@ -91,12 +90,7 @@ fn settle_env_after_edit_mode_init(env: &WowLuaEnv) {
     fire_one_on_update_tick(env);
     let _ = wow_ui_sim::lua_api::globals::global_frames::hide_runtime_hidden_frames(&*env.rilua());
 
-    std::thread::sleep(Duration::from_secs(2));
-    for _ in 0..3 {
-        env.state().borrow_mut().ensure_layout_rects();
-        fire_one_on_update_tick(env);
-        process_pending_timers(env);
-    }
+    wow_ui_sim::startup::run_extra_update_ticks(env, 3);
 }
 
 #[cfg(not(feature = "client-wrath"))]

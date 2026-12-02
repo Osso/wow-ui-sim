@@ -1,12 +1,6 @@
 //! Behavior probes for generated APIDocumentation system-scoped search.
 
-use crate::common::blizzard_addon_harness::load_blizzard_addon_closure_into_env;
-use crate::common::blizzard_addon_harness::new_blizzard_addon_env;
-use crate::common::panel_fixtures::{
-    blizzard_ui_dir, clear_recorded_lua_errors, load_panel_addons, recorded_lua_errors,
-};
-
-const ROOT: &str = "Blizzard_APIDocumentationGenerated";
+use crate::common::api_documentation::load_generated_api_documentation;
 
 #[test]
 fn system_search_slash_command_dispatches_to_generated_map_system() {
@@ -68,26 +62,4 @@ fn system_search_slash_command_dispatches_to_generated_map_system() {
         function_details_have_returns,
         "C_Map.GetMapInfo detailed output must include its generated Returns section"
     );
-}
-
-fn load_generated_api_documentation() -> wow_ui_sim::lua_api::WowLuaEnv {
-    let ui_dir = blizzard_ui_dir();
-    let env = new_blizzard_addon_env(&ui_dir);
-    load_panel_addons(&env);
-    clear_recorded_lua_errors(&env);
-
-    let loaded = load_blizzard_addon_closure_into_env(&env, &ui_dir, &[ROOT], &[]);
-    assert!(
-        loaded.iter().any(|addon| addon == ROOT),
-        "{ROOT} must be included in the loaded addon closure; loaded={loaded:?}"
-    );
-
-    let errors = recorded_lua_errors(&env);
-    assert!(
-        errors.is_empty(),
-        "{ROOT} must load without recorded Lua errors:\n  {}",
-        errors.join("\n  ")
-    );
-
-    env
 }

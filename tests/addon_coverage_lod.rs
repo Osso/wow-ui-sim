@@ -6,14 +6,14 @@ use std::collections::{BTreeMap, HashSet};
 use std::panic::{self, AssertUnwindSafe};
 use std::path::PathBuf;
 use wow_ui_sim::loader::{
-    discover_all_blizzard_addons, discover_blizzard_addon_closure_for_screen,
-    discover_blizzard_addons, load_addon,
+    discover_all_blizzard_addons, discover_all_blizzard_addons_with_tocs,
+    discover_blizzard_addon_closure_with_tocs, discover_blizzard_addons, load_addon,
 };
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_errors::grouped_errors_by_addon;
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::startup::settle_headless_startup;
-use wow_ui_sim::toc::TocFile;
+use wow_ui_sim::toc::TocCache;
 use wow_ui_sim::xml::{
     FrameXml, clear_templates, get_template, register_intrinsic_templates, register_template,
 };
@@ -171,30 +171,34 @@ fn classify_error_count_increases_from_baseline(
         .collect()
 }
 
-fn discover_blizzard_lod_addon_tocs() -> Vec<(String, TocFile)> {
-    discover_all_blizzard_addons(&blizzard_ui_dir())
+fn discover_blizzard_lod_addon_roots(tocs: &TocCache, ui: &std::path::Path) -> Vec<String> {
+    discover_all_blizzard_addons_with_tocs(tocs, ui)
         .into_iter()
         .filter_map(|(name, toc_path)| {
-            let toc = TocFile::from_file(&toc_path).ok()?;
+            let toc = tocs.get(&toc_path).ok()?;
             (toc.is_load_on_demand()
                 && toc.allows_screen(ScreenKind::Game)
                 && !toc.is_ptr_only()
                 && !toc.is_game_type_restricted())
-            .then_some((name, toc))
+            .then_some(name)
         })
         .collect()
 }
 
-fn discover_blizzard_lod_addon_closures() -> Vec<LoadOnDemandAddonClosure> {
+fn discover_blizzard_lod_addon_closures(tocs: &TocCache) -> Vec<LoadOnDemandAddonClosure> {
     let ui = blizzard_ui_dir();
-    discover_blizzard_lod_addon_tocs()
+    discover_blizzard_lod_addon_roots(tocs, &ui)
         .into_iter()
-        .map(|(root, _)| {
-            let addons =
-                discover_blizzard_addon_closure_for_screen(&ui, ScreenKind::Game, &[root.as_str()])
-                    .into_iter()
-                    .map(|(name, _)| name)
-                    .collect();
+        .map(|root| {
+            let addons = discover_blizzard_addon_closure_with_tocs(
+                tocs,
+                &ui,
+                ScreenKind::Game,
+                &[root.as_str()],
+            )
+            .into_iter()
+            .map(|(name, _)| name)
+            .collect();
 
             LoadOnDemandAddonClosure { root, addons }
         })
@@ -460,7 +464,7 @@ fn run_load_on_demand_blizzard_addon_shard_body(shard_index: usize, shard_count:
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
     let startup_addons = load_startup_blizzard_ui(&env);
     let known_runtime_counts = known_load_on_demand_runtime_error_counts();
-    let lod_closures = discover_blizzard_lod_addon_closures();
+    let lod_closures = discover_blizzard_lod_addon_closures(&env.toc_cache());
     let shards =
         shard_load_on_demand_addon_closures(&lod_closures, shard_count, &known_runtime_counts);
     let mut closure_failures = Vec::new();
