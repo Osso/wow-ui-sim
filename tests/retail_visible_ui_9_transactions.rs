@@ -91,11 +91,10 @@ fn mail_send_and_claim_conserve_two_copper_amounts(env: &WowLuaEnv) {
 const MAIL: &str = r#"
     A_Admin.ClearInbox()
     A_Admin.OpenMailbox()
-    for _, amount in ipairs({12345,23456}) do
+    for i, amount in ipairs({12345,23456}) do
         MailFrameTab2:Click()
         SendMailNameEditBox:SetText('Auditreceiver')
         SendMailSubjectEditBox:SetText('Audit cash')
-        SendMailBodyEditBox:SetText('Retail mail audit')
         MoneyInputFrame_SetCopper(SendMailMoney,amount)
         SendMailSendMoneyButton:SetChecked(true); tick()
         local before, postage = GetMoney(), GetSendMailPrice()
@@ -103,7 +102,8 @@ const MAIL: &str = r#"
         SendMailMailButton:Click(); tick()
         assert(GetMoney() == before-amount-postage, 'sender not debited')
         MailFrameTab1:Click()
-        MailItem1Button:Click()
+        assert(GetInboxNumItems() == i)
+        _G['MailItem'..i..'Button']:Click()
         assert(OpenMailMoneyButton:IsVisible())
         OpenMailMoneyButton:Click(); tick()
         assert(GetMoney() == before-postage, 'claim did not restore sent copper')
