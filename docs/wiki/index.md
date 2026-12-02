@@ -8,7 +8,7 @@
 
 ## [2026-12-02] implementation | Garrison talent and tree reads
 
-[Garrison talent reads](systems/garrison-talent-reads.md) records the static catalog, host progress and original Sanctum list (R88h152).
+[Garrison talent reads](systems/garrison-talent-reads.md) records the static catalog, host progress and original Sanctum and Order Hall rows (R88h152, R88h155).
 
 ## [2026-12-01] investigation | Camelot visible UI audit 8
 

@@ -7,6 +7,8 @@ use super::helpers::{
 };
 use super::xml_lua_args::XmlLuaArgs;
 use crate::lua_api::LoaderEnv;
+use crate::xml::{FontStringXml, get_font_string_template};
+use std::collections::HashSet;
 
 /// Resolve a text key through the global strings table.
 pub(super) fn resolve_fontstring_text(text_key: Option<&str>) -> Option<String> {
@@ -104,8 +106,8 @@ fn generate_fontstring_parent_code(fs: &crate::xml::FontStringXml) -> String {
         code.push_str(&format!("\n        {parent_field} = fs\n        "));
     }
 
-    if let Some(parent_array) = &fs.parent_array {
-        let array_ref = lua_table_field_ref("parent", parent_array);
+    if let Some(parent_array) = resolve_parent_array(fs, &mut HashSet::new()) {
+        let array_ref = lua_table_field_ref("parent", &parent_array);
         code.push_str(&format!(
             "\n        {array_ref} = {array_ref} or {{}}\n        \
              table.insert({array_ref}, fs)\n        ",
@@ -113,6 +115,21 @@ fn generate_fontstring_parent_code(fs: &crate::xml::FontStringXml) -> String {
     }
 
     code
+}
+
+/// A FontString instance overrides its template's parentArray when supplied.
+fn resolve_parent_array(fs: &FontStringXml, visited: &mut HashSet<String>) -> Option<String> {
+    if let Some(array) = &fs.parent_array {
+        return Some(array.clone());
+    }
+    let inherits = fs.inherits.as_deref()?;
+    inherits.rsplit(',').map(str::trim).find_map(|name| {
+        if !visited.insert(name.to_owned()) {
+            return None;
+        }
+        let template = get_font_string_template(name)?;
+        resolve_parent_array(&template, visited)
+    })
 }
 
 /// Sync fontstring text directly in Rust widget state.
