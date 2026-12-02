@@ -47,7 +47,6 @@ C_AuthChallenge.OnTabPressed # not-yet
 C_AuthChallenge.SetFrame # not-yet
 C_AuthChallenge.Submit # not-yet
 C_AzeriteItem.IsAzeriteItemByID # not-yet
-C_Bank.AutoDepositItemsIntoBank # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
 C_BattleNet.BNCheckBattleTagInviteToRecentAlly # not-yet
 C_BattleNet.GetGameAccountInfoByID # not-yet
@@ -685,7 +684,6 @@ C_InterfaceFileManifest.GetInterfaceArtFiles # not-yet
 C_IslandsQueue.QueueForIsland # not-yet
 C_Item.ActionBindsItem # not-yet
 C_Item.BindEnchant # not-yet
-C_Item.CanBeRefunded # not-yet
 C_Item.CanScrapItem # not-yet
 C_Item.CanViewItemPowers # not-yet
 C_Item.DoesItemMatchBonusTreeReplacement # not-yet

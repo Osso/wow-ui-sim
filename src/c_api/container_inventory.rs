@@ -1,6 +1,6 @@
 //! Shared bag/cursor/equipment transfers for C_Container and legacy globals.
 //!
-//! Hyperlinks, enchants, and gems do not survive cursor transfer in this model.
+//! Bag payloads retain links and durability. Equipment enchants and gems are outside this transfer model.
 
 use crate::c_api::container_actions::ContainerUseRequest;
 use crate::c_api::item_location::ItemSlot;
@@ -43,34 +43,32 @@ pub(crate) fn split_container_item(state: &mut LuaState) -> LuaResult<u32> {
     ) else {
         return Ok(0);
     };
-    let cursor = {
-        let mut sim = borrow_state_mut(state)?;
-        if sim.cursor_item.is_some() {
-            return Ok(0);
-        }
-        let Some(item) = sim.bag_items.get_mut(&(bag, slot)) else {
-            return Ok(0);
-        };
-        if amount <= 0 || amount >= item.stack_count {
-            return Ok(0);
-        }
-        item.stack_count -= amount;
-        let cursor = CursorInfo::Item {
-            owned_identity: None,
-            item_id: item.item_id,
-            stack_count: amount,
-            origin: CursorItemOrigin::Bag { bag, slot },
-            applied_transmog: item.applied_transmog,
-        };
-        item_upgrade_eligibility::discard_cursor(&mut sim);
-        cursor
-    };
-    cursor_model::place(state, cursor)?;
+    let item = split_bag_stack(&mut *borrow_state_mut(state)?, (bag, slot), amount);
+    if let Some(item) = item {
+        cursor_model::place_bag_item(state, item, bag, slot)?;
+    }
     Ok(0)
 }
 
-// Accepted request is the only modeled use effect. No native eligibility,
-// consumption, cast, cooldown, bank transfer, or event lifecycle is inferred.
+fn split_bag_stack(sim: &mut SimState, source: (i32, i32), amount: i32) -> Option<BagItem> {
+    if sim.cursor_item.is_some() {
+        return None;
+    }
+    let item = sim.bag_items.get_mut(&source)?;
+    if amount <= 0 || amount >= item.stack_count {
+        return None;
+    }
+    item.stack_count -= amount;
+    let split = BagItem {
+        owned_identity: None,
+        stack_count: amount,
+        ..item.clone()
+    };
+    item_upgrade_eligibility::discard_cursor(sim);
+    Some(split)
+}
+
+// An ordinary use records a request; a Retail service can instead settle a transfer.
 pub(crate) fn use_container_item(state: &mut LuaState) -> LuaResult<u32> {
     let (Some(bag), Some(slot)) = (
         read_integer_argument(state, 1),
@@ -78,6 +76,17 @@ pub(crate) fn use_container_item(state: &mut LuaState) -> LuaResult<u32> {
     ) else {
         return Ok(0);
     };
+    #[cfg(feature = "client-retail")]
+    {
+        use crate::lua_api::globals::real::merchant_purchases::sell_player_bag_slot;
+        if sell_player_bag_slot(state, (bag, slot))? {
+            return Ok(0);
+        }
+        let bank = read_integer_argument(state, 4);
+        if super::forever_startup::bank_access::use_container_slot(state, (bag, slot), bank)? {
+            return Ok(0);
+        }
+    }
     submit_container_use(&mut *borrow_state_mut(state)?, bag, slot);
     Ok(0)
 }
@@ -115,15 +124,10 @@ pub(crate) fn pickup_container_item(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     let (dropping, displaced) = swap_bag_slot_and_cursor(&mut *borrow_state_mut(state)?, bag, slot);
-    if dropping || displaced.is_some() {
-        let next = displaced.map(|item| CursorInfo::Item {
-            owned_identity: item.owned_identity,
-            item_id: item.item_id,
-            stack_count: item.stack_count,
-            origin: CursorItemOrigin::Bag { bag, slot },
-            applied_transmog: item.applied_transmog,
-        });
-        apply_cursor(state, next)?;
+    if let Some(item) = displaced {
+        cursor_model::place_bag_item(state, item, bag, slot)?;
+    } else if dropping {
+        cursor_model::clear(state)?;
     }
     Ok(0)
 }
@@ -159,23 +163,29 @@ fn apply_cursor(state: &mut LuaState, next: Option<CursorInfo>) -> LuaResult<()>
 }
 
 pub(crate) fn read_cursor_bag_item(sim: &SimState) -> Option<BagItem> {
-    match &sim.cursor_item {
-        Some(CursorInfo::Item {
-            item_id,
-            stack_count,
-            applied_transmog,
-            owned_identity,
-            ..
-        }) => Some(BagItem {
-            item_id: *item_id,
-            stack_count: *stack_count,
-            hyperlink: None,
-            durability: None,
-            applied_transmog: *applied_transmog,
-            owned_identity: *owned_identity,
-        }),
-        _ => None,
-    }
+    let CursorInfo::Item {
+        item_id,
+        stack_count,
+        applied_transmog,
+        owned_identity,
+        origin,
+    } = sim.cursor_item.as_ref()?
+    else {
+        return None;
+    };
+    let details = sim
+        .cursor_storage
+        .bag_details
+        .as_ref()
+        .filter(|details| details.origin == *origin && details.item_id == *item_id);
+    Some(BagItem {
+        item_id: *item_id,
+        stack_count: *stack_count,
+        hyperlink: details.and_then(|details| details.hyperlink.clone()),
+        durability: details.and_then(|details| details.durability),
+        applied_transmog: *applied_transmog,
+        owned_identity: *owned_identity,
+    })
 }
 
 pub(crate) fn pickup_inventory_item(state: &mut LuaState) -> LuaResult<u32> {

@@ -27,6 +27,7 @@ fn fixture() -> wow_ui_sim::lua_api::WowLuaEnv {
         state.merchant_frame_open = true;
         state.player.money = 100;
         state.merchant_buyback_items = vec![BuybackItem {
+            owned_item: None,
             item_id: 6948,
             quantity: 1,
             price: 50,

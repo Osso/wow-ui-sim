@@ -4,6 +4,9 @@ use crate::common;
 
 use common::auction_fixtures::{load_ui_for_model, with_model};
 use common::panel_fixtures::{clear_recorded_lua_errors, recorded_lua_errors};
+use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+use wow_ui_sim::lua_api::WowLuaEnv;
+use wow_ui_sim::screen::ScreenKind;
 
 const ROOT: &str = "Blizzard_AuctionHouseUI";
 const POST_ITEM_PROBE_LUA: &str = r#"
@@ -35,24 +38,21 @@ local createdCount = 0
 local createdAuctionID = nil
 local ownedUpdatedCount = 0
 
-local listener = CreateFrame("Frame")
-listener:RegisterEvent("AUCTION_HOUSE_AUCTION_CREATED")
-listener:RegisterEvent("OWNED_AUCTIONS_UPDATED")
-listener:SetScript("OnEvent", function(_, eventName, auctionID)
-    if eventName == "AUCTION_HOUSE_AUCTION_CREATED" then
-        createdCount = createdCount + 1
-        createdAuctionID = auctionID
-    elseif eventName == "OWNED_AUCTIONS_UPDATED" then
-        ownedUpdatedCount = ownedUpdatedCount + 1
-    end
+EventRegistry:RegisterFrameEventAndCallback("AUCTION_HOUSE_AUCTION_CREATED", function(_, auctionID)
+    createdCount = createdCount + 1
+    createdAuctionID = auctionID
+end)
+EventRegistry:RegisterFrameEventAndCallback("OWNED_AUCTIONS_UPDATED", function()
+    ownedUpdatedCount = ownedUpdatedCount + 1
 end)
 
-local ok = C_AuctionHouse.PostItem(itemLocation, duration, quantity, bid, buyout)
+local needsConfirmation = C_AuctionHouse.PostItem(itemLocation, duration, quantity, bid, buyout)
 local afterOwned = C_AuctionHouse.GetNumOwnedAuctions()
 local afterMoney = GetMoney()
 local row = C_AuctionHouse.GetOwnedAuctionInfo(afterOwned)
 
-expect(ok == true, "PostItem return " .. tostring(ok))
+expect(needsConfirmation == false, "PostItem must not request confirmation for this fixture")
+expect(not C_Container.GetContainerItemID(0, 1), "escrowed item remains in source slot")
 expect(afterOwned == beforeOwned + 1, "owned count " .. tostring(afterOwned))
 expect(createdCount == 1, "created event count " .. tostring(createdCount))
 expect(ownedUpdatedCount == 1, "owned updated event count " .. tostring(ownedUpdatedCount))
@@ -73,27 +73,32 @@ return table.concat(failures, "\n")
 
 #[test]
 fn auction_house_post_item_adds_owned_row_fires_events_and_deducts_deposit() {
-    common::with_perf_lock(|| {
-        common::with_timeout(240, || {
+    common::with_perf_lock(|| common::with_timeout(90, || {
+        if ACTIVE == ClientProfile::Retail {
+            check_post_item(&open_original_auction_house());
+        } else {
             with_model(|env| {
-                clear_recorded_lua_errors(env);
                 load_ui_for_model(env);
-
-                let failures: String = env
-                    .eval(POST_ITEM_PROBE_LUA)
-                    .expect("AuctionHouse post-item probe should run");
-                assert!(
-                    failures.is_empty(),
-                    "`{ROOT}` post-item failures:\n{failures}"
-                );
-
-                let errors = recorded_lua_errors(env);
-                assert!(
-                    errors.is_empty(),
-                    "`{ROOT}` post-item probe emitted Lua errors:\n{}",
-                    errors.join("\n")
-                );
+                check_post_item(env);
             });
-        });
-    });
+        }
+    }));
+}
+
+fn open_original_auction_house() -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, ScreenKind::Game);
+    env.exec("ShowAuctionHouseFrame(); assert(AuctionHouseFrame:IsVisible())").unwrap();
+    env
+}
+
+fn check_post_item(env: &WowLuaEnv) {
+    clear_recorded_lua_errors(env);
+    let failures: String = env.eval(POST_ITEM_PROBE_LUA).unwrap();
+    assert!(failures.is_empty(), "`{ROOT}` post-item failures:\n{failures}");
+    let errors = recorded_lua_errors(env);
+    assert!(errors.is_empty(), "`{ROOT}` post-item Lua errors:\n{}", errors.join("\n"));
 }

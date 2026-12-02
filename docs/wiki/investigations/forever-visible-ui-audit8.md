@@ -23,5 +23,6 @@ The first exact loot replay exposed the original scroll-box row identity mismatc
 
 ## See Also
 
+- [[retail-visible-ui-audit9]]
 - [[forever-visible-ui-audit7]]
 - [[consumer-selection-and-red-proof]]

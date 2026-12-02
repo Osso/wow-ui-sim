@@ -24,11 +24,13 @@ use crate::event::{Event, EventArg};
 use crate::items;
 use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
-use crate::lua_api::state::TradeState;
+use crate::lua_api::sim_substates::TradeBagOffer;
+use crate::lua_api::state::{BagItem, CursorItemOrigin, SimState, TradeState};
 use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
+use std::collections::{BTreeMap, BTreeSet};
 
 const TRADE_SLOTS: usize = 7;
 
@@ -134,18 +136,87 @@ fn push_accept_update(state: &mut LuaState, player: bool, target: bool) -> LuaRe
 fn cancel_trade(state: &mut LuaState) -> LuaResult<u32> {
     #[cfg(feature = "player-requests")]
     {
-        // Declining the TRADE popup cancels the pending request too.
         borrow_state_mut(state)?.player_requests.trade_request = None;
     }
-    let had_trade = borrow_state_mut(state)?.active_trade.take().is_some();
-    if had_trade {
+    let rollback = rollback_trade(&mut *borrow_state_mut(state)?);
+    if let Some(bags) = rollback {
+        for bag in bags {
+            crate::c_api::new_items::publish_bag_receipt(state, bag)?;
+        }
         push_event(state, "TRADE_CLOSED")?;
     }
     Ok(0)
 }
 
+/// Plan all returns first: prefer original slots, then vacant general bag slots.
+fn rollback_trade(sim: &mut SimState) -> Option<BTreeSet<i32>> {
+    let trade = sim.active_trade.as_ref()?;
+    let plan = plan_trade_returns(sim, trade)?;
+    let mut bags = BTreeSet::new();
+    for (destination, item) in plan {
+        sim.insert_new_bag_item(destination, item);
+        bags.insert(destination.0);
+    }
+    sim.active_trade = None;
+    Some(bags)
+}
+
+fn plan_trade_returns(sim: &SimState, trade: &TradeState) -> Option<BTreeMap<(i32, i32), BagItem>> {
+    let mut plan = BTreeMap::<_, BagItem>::new();
+    let mut displaced = Vec::new();
+    for offer in trade.bag_offers.iter().flatten() {
+        let source = offer.source;
+        let previous = plan.get(&source).or_else(|| sim.bag_items.get(&source));
+        match previous {
+            None => {
+                plan.insert(source, offer.item.clone());
+            }
+            Some(previous) => {
+                if let Some(restored) = rejoin_split_stack(previous, &offer.item) {
+                    plan.insert(source, restored);
+                } else {
+                    displaced.push(offer.item.clone());
+                }
+            }
+        }
+    }
+    let free: Vec<_> = sim
+        .free_general_bag_slots()
+        .filter(|slot| !plan.contains_key(slot))
+        .take(displaced.len())
+        .collect();
+    if free.len() != displaced.len() {
+        return None;
+    }
+    plan.extend(free.into_iter().zip(displaced));
+    Some(plan)
+}
+
+fn rejoin_split_stack(original: &BagItem, offered: &BagItem) -> Option<BagItem> {
+    if offered.owned_identity.is_some()
+        || original.item_id != offered.item_id
+        || original.hyperlink != offered.hyperlink
+        || original.applied_transmog != offered.applied_transmog
+        || original.durability != offered.durability
+    {
+        return None;
+    }
+    let count = original.stack_count.checked_add(offered.stack_count)?;
+    let maximum = items::get_item(original.item_id)?.stackable;
+    if u32::try_from(count).ok()? > maximum {
+        return None;
+    }
+    Some(BagItem {
+        stack_count: count,
+        ..original.clone()
+    })
+}
+
 fn close_trade(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.active_trade = None;
+    let rollback = rollback_trade(&mut *borrow_state_mut(state)?);
+    for bag in rollback.into_iter().flatten() {
+        crate::c_api::new_items::publish_bag_receipt(state, bag)?;
+    }
     Ok(0)
 }
 
@@ -224,9 +295,10 @@ fn get_trade_target_item_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_trade_item_info(state: &mut LuaState, owner: TradeItemOwner) -> LuaResult<u32> {
-    let item_id = trade_slot_item_id(state, &owner);
-    match item_id {
-        Some(id) => push_trade_item_info(state, id, &owner),
+    let item = trade_slot_item(state, &owner);
+    let item_id = item.map(|(id, _)| id);
+    match item {
+        Some((id, count)) => push_trade_item_info(state, id, count, &owner),
         None => push_empty_trade_item_info(state, &owner),
     }
     if crate::client_profile::ACTIVE.shares_retail_12_api()
@@ -244,18 +316,20 @@ fn get_trade_item_info(state: &mut LuaState, owner: TradeItemOwner) -> LuaResult
     Ok(6)
 }
 
-fn trade_slot_item_id(state: &mut LuaState, owner: &TradeItemOwner) -> Option<u32> {
-    let slot = stack_i32(state, 1)?;
-    let slot_index = usize::try_from(slot.saturating_sub(1)).ok()?;
-    if slot_index >= TRADE_SLOTS {
-        return None;
-    }
-    let trade = borrow_state(state).ok()?.active_trade.clone()?;
-    let item_id = match owner {
-        TradeItemOwner::Player => trade.player_slots[slot_index],
-        TradeItemOwner::Target => trade.target_slots[slot_index],
+fn trade_slot_item(state: &mut LuaState, owner: &TradeItemOwner) -> Option<(u32, i32)> {
+    let index = slot_index(stack_i32(state, 1)?)?;
+    let sim = borrow_state(state).ok()?;
+    let trade = sim.active_trade.as_ref()?;
+    let (item_id, quantity) = match owner {
+        TradeItemOwner::Player => (
+            trade.player_slots[index],
+            trade.bag_offers[index]
+                .as_ref()
+                .map_or(1, |offer| offer.item.stack_count),
+        ),
+        TradeItemOwner::Target => (trade.target_slots[index], 1),
     };
-    (item_id != 0).then_some(item_id)
+    (item_id != 0).then_some((item_id, quantity))
 }
 
 fn push_empty_trade_item_info(state: &mut LuaState, owner: &TradeItemOwner) {
@@ -275,7 +349,7 @@ fn push_empty_trade_item_info(state: &mut LuaState, owner: &TradeItemOwner) {
     }
 }
 
-fn push_trade_item_info(state: &mut LuaState, item_id: u32, owner: &TradeItemOwner) {
+fn push_trade_item_info(state: &mut LuaState, item_id: u32, count: i32, owner: &TradeItemOwner) {
     let item = items::get_item(item_id);
     let name = item.map(|item| item.name).unwrap_or("Unknown Item");
     let texture = item_icon_file_id(item);
@@ -284,7 +358,7 @@ fn push_trade_item_info(state: &mut LuaState, item_id: u32, owner: &TradeItemOwn
     let name = create_string(state, name);
     state.push(name);
     state.push(Val::Num(texture as f64));
-    state.push(Val::Num(1.0));
+    state.push(Val::Num(f64::from(count)));
     state.push(Val::Num(quality as f64));
     match owner {
         TradeItemOwner::Player => {
@@ -313,8 +387,8 @@ fn get_trade_target_item_link(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_trade_item_link(state: &mut LuaState, owner: TradeItemOwner) -> LuaResult<u32> {
-    let link =
-        trade_slot_item_id(state, &owner).and_then(crate::c_api::item_spell::item_link_for_id);
+    let link = trade_slot_item(state, &owner)
+        .and_then(|(id, _)| crate::c_api::item_spell::item_link_for_id(id));
     match link {
         Some(link) => {
             let link = create_string(state, &link);
@@ -333,25 +407,45 @@ fn click_trade_button(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn move_cursor_item_to_trade_slot(state: &mut LuaState, slot: i32) -> LuaResult<u32> {
-    let Some(zero_based) = slot_index(slot) else {
+    let Some(index) = slot_index(slot) else {
         return Ok(0);
     };
-    let mut st = borrow_state_mut(state)?;
-    let Some(CursorInfo::Item { item_id, .. }) = st.cursor_item.clone() else {
+    if !stage_cursor_offer(&mut *borrow_state_mut(state)?, index) {
         return Ok(0);
-    };
-    let Some(trade) = st.active_trade.as_mut() else {
-        return Ok(0);
-    };
-    trade.player_slots[zero_based] = item_id;
-    st.cursor_item = None;
-    drop(st);
+    }
+    super::real::cursor_model::clear(state)?;
     super::state_backed_queries::dispatch_event_now(
         state,
         "TRADE_PLAYER_ITEM_CHANGED",
         &[Val::Num(slot as f64)],
     )?;
     Ok(0)
+}
+
+pub(crate) fn stage_cursor_offer(sim: &mut SimState, index: usize) -> bool {
+    let Some(CursorInfo::Item { origin, .. }) = sim.cursor_item.as_ref() else {
+        return false;
+    };
+    let Some(item) = crate::c_api::container_inventory::read_cursor_bag_item(sim) else {
+        return false;
+    };
+    let offer = match *origin {
+        CursorItemOrigin::Bag { bag, slot } => Some(TradeBagOffer {
+            source: (bag, slot),
+            item: item.clone(),
+        }),
+        CursorItemOrigin::Unknown => None,
+        _ => return false,
+    };
+    let Some(trade) = sim.active_trade.as_mut() else {
+        return false;
+    };
+    if trade.player_slots[index] != 0 {
+        return false;
+    }
+    trade.player_slots[index] = item.item_id;
+    trade.bag_offers[index] = offer;
+    true
 }
 
 fn click_target_trade_button(_state: &mut LuaState) -> LuaResult<u32> {

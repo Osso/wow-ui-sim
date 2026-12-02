@@ -712,6 +712,8 @@ impl Default for LootMethodState {
 /// Active trade window state. `None` means no trade in progress.
 #[derive(Debug, Default, Clone)]
 pub struct TradeState {
+    /// Owned bag payloads reserved until the trade settles or rolls back.
+    pub bag_offers: [Option<TradeBagOffer>; 7],
     /// Opponent's display name.
     pub target: String,
     /// Opponent's identity when a unit resolved at trade start.
@@ -729,6 +731,12 @@ pub struct TradeState {
     pub player_accepted: bool,
     /// Whether the opponent has pressed Accept.
     pub target_accepted: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct TradeBagOffer {
+    pub source: (i32, i32),
+    pub item: crate::lua_api::state::BagItem,
 }
 
 /// A chat window's presentation + subscription state. Keyed by the

@@ -9,6 +9,11 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 use std::collections::HashSet;
 
+#[cfg(feature = "client-retail")]
+mod item_moves;
+#[cfg(feature = "client-retail")]
+pub(crate) use item_moves::use_container_slot;
+
 #[derive(Debug, Default, serde::Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct BankAccess {
@@ -35,6 +40,8 @@ pub(super) fn register(
     state: &mut LuaState,
     ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
+    #[cfg(feature = "client-retail")]
+    item_moves::register(state, ns)?;
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
         table_set_rust_fn_static(state, ns, "FetchMaxNumBankTabs", fetch_max_tabs)?;
     }
@@ -378,15 +385,17 @@ fn item_allowed(state: &mut LuaState) -> LuaResult<u32> {
     let allowed = {
         let host = borrow_state(state)?;
         let id = slot.and_then(|slot| slot.item_id(&host));
-        id.is_some_and(|id| {
-            host.forever_startup
-                .bank_access
-                .get(&bank)
-                .is_some_and(|access| !access.disallowed_item_ids.contains(&id))
-        })
+        id.is_some_and(|id| item_allowed_in_bank(&host, bank, id))
     };
     state.push(Val::Bool(allowed));
     Ok(1)
+}
+
+fn item_allowed_in_bank(host: &SimState, bank: i32, id: u32) -> bool {
+    host.forever_startup
+        .bank_access
+        .get(&bank)
+        .is_some_and(|access| !access.disallowed_item_ids.contains(&id))
 }
 
 #[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]

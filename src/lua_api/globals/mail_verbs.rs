@@ -71,6 +71,9 @@ fn inbox_index(index: i32) -> Option<usize> {
         .and_then(|value| usize::try_from(value).ok())
 }
 
+// Existing simulator postage quote; live server postage policy is unknown.
+const MAIL_POSTAGE: i64 = 30;
+
 /// `SendMail(recipient, subject, body)` — delivers a copy to the player's
 /// inbox (single-account sim), attaches pending `send_mail_*` items / money,
 /// then clears the pending-send slots.
@@ -80,22 +83,42 @@ fn send_mail(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     let body = opt_string(state, 3).unwrap_or_default();
-
-    {
-        let mut st = borrow_state_mut(state)?;
-        let items = drain_send_mail_items(&mut st.player.send_mail_items);
-        let money = std::mem::take(&mut st.player.send_mail_money);
-        let cod = std::mem::take(&mut st.player.send_mail_cod);
-
-        let id = st.player.next_mail_id;
-        st.player.next_mail_id = st.player.next_mail_id.saturating_add(1);
-        let mut mail = build_mail(id, recipient, subject, body, money, items);
-        mail.cod_amount = cod;
-        st.player.inbox.push(mail);
+    let sent = settle_outgoing_mail(&mut *borrow_state_mut(state)?, recipient, subject, body);
+    if !sent {
+        push_event(state, "MAIL_FAILED")?;
+        return Ok(0);
     }
+    push_event(state, "PLAYER_MONEY")?;
     push_event(state, "MAIL_SEND_SUCCESS")?;
     push_event(state, "MAIL_INBOX_UPDATE")?;
     Ok(0)
+}
+
+fn settle_outgoing_mail(
+    sim: &mut SimState,
+    recipient: String,
+    subject: String,
+    body: String,
+) -> bool {
+    let player = &mut sim.player;
+    if player.send_mail_money > 0 && player.send_mail_cod > 0 {
+        return false;
+    }
+    let debit = i64::try_from(player.send_mail_money)
+        .ok()
+        .and_then(|cash| cash.checked_add(MAIL_POSTAGE));
+    let Some(debit) = debit.filter(|&debit| player.money >= debit) else {
+        return false;
+    };
+    player.money -= debit;
+    let items = drain_send_mail_items(&mut player.send_mail_items);
+    let money = std::mem::take(&mut player.send_mail_money);
+    let id = player.next_mail_id;
+    player.next_mail_id = id.saturating_add(1);
+    let mut mail = build_mail(id, recipient, subject, body, money, items);
+    mail.cod_amount = std::mem::take(&mut player.send_mail_cod);
+    player.inbox.push(mail);
+    true
 }
 
 fn drain_send_mail_items(slots: &mut [Option<MailAttachment>; 12]) -> Vec<MailAttachment> {
@@ -302,7 +325,7 @@ fn get_send_mail_cod(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_send_mail_price(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(30.0));
+    state.push(Val::Num(MAIL_POSTAGE as f64));
     Ok(1)
 }
 

@@ -12,6 +12,7 @@ fn fixture() -> wow_ui_sim::lua_api::WowLuaEnv {
     let env = tooltip_full_env_helpers::setup_full_env();
     env.state().borrow_mut().merchant_buyback_items = vec![
         BuybackItem {
+            owned_item: None,
             item_id: 6948,
             quantity: 1,
             price: 10,
@@ -20,6 +21,7 @@ fn fixture() -> wow_ui_sim::lua_api::WowLuaEnv {
             is_bound: false,
         },
         BuybackItem {
+            owned_item: None,
             item_id: 2840,
             quantity: 2,
             price: 20,

@@ -30,4 +30,4 @@ Warcraft Wiki: https://warcraft.wiki.gg/wiki/Warband_Bank (Warband money and ite
 
 ## Out of scope
 
-Automatic placement of inventory items and authoritative live bank restrictions.
+Retail item movement is covered by [Retail inventory transactions](retail-inventory-transactions.md). Native placement priority and authoritative live bank restrictions are out of scope here.

@@ -11,13 +11,16 @@ use rilua::{LuaResult, Val};
 impl SimState {
     /// INFERRED receipt policy: store a supplied stack in an empty general bag slot.
     pub(crate) fn receive_bag_item(&mut self, item: BagItem) -> Option<i32> {
-        let destination = (0..=5)
-            .filter(|bag| self.bag_info.get(bag).is_some_and(|info| info.family == 0))
-            .flat_map(|bag| (1..=self.bag_num_slots(bag)).map(move |slot| (bag, slot)))
-            .find(|slot| !self.bag_items.contains_key(slot));
-        let destination = destination?;
+        let destination = self.free_general_bag_slots().next()?;
         self.insert_new_bag_item(destination, item);
         Some(destination.0)
+    }
+
+    pub(crate) fn free_general_bag_slots(&self) -> impl Iterator<Item = (i32, i32)> + '_ {
+        (0..=5)
+            .filter(|bag| self.bag_info.get(bag).is_some_and(|info| info.family == 0))
+            .flat_map(|bag| (1..=self.bag_num_slots(bag)).map(move |slot| (bag, slot)))
+            .filter(|slot| !self.bag_items.contains_key(slot))
     }
 
     pub(crate) fn insert_new_bag_item(

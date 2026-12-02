@@ -35,6 +35,7 @@ pub(super) fn open_guild_rename(state: &mut LuaState) -> LuaResult<u32> {
 /// `Blizzard_GuildBankUI_Bootstrap.lua:22-31` (`GuildBanker`).
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(super) fn open_guild_bank(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?.guild_bank_frame_open = true;
     show_player_interaction(state, "GuildBanker")
 }
 

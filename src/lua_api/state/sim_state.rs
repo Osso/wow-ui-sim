@@ -1469,6 +1469,8 @@ pub struct SimState {
     pub auction_browse_results: Vec<AuctionBrowseResult>,
     pub auction_replicate_items: Vec<AuctionReplicateItem>,
     pub auction_owned: Vec<OwnedAuction>,
+    /// Items moved from player inventory for locally posted auctions.
+    pub auction_posted_items: HashMap<i32, BagItem>,
     pub auction_bids: Vec<BidAuction>,
     pub auction_item_searches: ::std::collections::HashMap<ItemSearchKey, ItemSearchResults>,
     pub auction_commodity_searches: ::std::collections::HashMap<i32, CommoditySearchResults>,

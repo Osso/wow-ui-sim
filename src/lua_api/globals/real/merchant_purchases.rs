@@ -235,15 +235,75 @@ fn buy_merchant_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+pub(crate) fn sell_player_bag_slot(state: &mut LuaState, slot: (i32, i32)) -> LuaResult<bool> {
+    let mut sim = borrow_state_mut(state)?;
+    if !sim.merchant_frame_open || !(0..=5).contains(&slot.0) {
+        return Ok(false);
+    }
+    let sold = sell_stack(&mut sim, slot).is_some();
+    drop(sim);
+    if sold {
+        fire_purchase(state, slot.0, false)?;
+    }
+    Ok(true)
+}
+
+fn sell_stack(sim: &mut SimState, slot: (i32, i32)) -> Option<()> {
+    use super::merchant_buyback::BuybackItem;
+    let item = sim.bag_items.get(&slot)?;
+    let info = sim.item_info(item.item_id)?;
+    let quantity = u32::try_from(item.stack_count)
+        .ok()
+        .filter(|&count| count > 0)?;
+    let price = u64::from(info.sell_price)
+        .checked_mul(u64::from(quantity))
+        .filter(|&price| price > 0)?;
+    let balance = sim.player.money.checked_add(i64::try_from(price).ok()?)?;
+    let item = sim.remove_bag_item(slot)?;
+    sim.player.money = balance;
+    append_sale(
+        sim,
+        BuybackItem {
+            item_id: item.item_id,
+            quantity,
+            price,
+            num_available: -1,
+            is_usable: true,
+            is_bound: false,
+            owned_item: Some(item),
+        },
+    );
+    Some(())
+}
+
+fn append_sale(sim: &mut SimState, entry: super::merchant_buyback::BuybackItem) {
+    // MerchantFrame.lua displays 12 buyback positions.
+    const BUYBACK_SLOTS: usize = 12;
+    if sim.merchant_buyback_items.len() >= BUYBACK_SLOTS {
+        sim.merchant_buyback_items.remove(0);
+    }
+    sim.merchant_buyback_items.push(entry);
+}
+
 fn buy_back(sim: &mut SimState, index: i64) -> Option<i32> {
     let slot = usize::try_from(index.checked_sub(1)?).ok()?;
     let entry = sim.merchant_buyback_items.get(slot)?.clone();
     let money = u64::try_from(sim.player.money).unwrap_or(0);
-    let location = free_backpack_slot(sim).filter(|_| money >= entry.price)?;
+    if money < entry.price {
+        return None;
+    }
+    let item = entry.owned_item.unwrap_or(BagItem {
+        item_id: entry.item_id,
+        stack_count: entry.quantity as i32,
+        hyperlink: None,
+        durability: None,
+        applied_transmog: None,
+        owned_identity: None,
+    });
+    let bag = sim.receive_bag_item(item)?;
     sim.player.money -= entry.price as i64;
     sim.merchant_buyback_items.remove(slot);
-    place_item(sim, location, entry.item_id, entry.quantity as i32);
-    Some(location.0)
+    Some(bag)
 }
 
 fn buyback_item(state: &mut LuaState) -> LuaResult<u32> {

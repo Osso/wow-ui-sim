@@ -92,13 +92,19 @@ fn c_auction_house_is_sell_item_valid(state: &mut LuaState) -> LuaResult<u32> {
 
 fn c_auction_house_get_cancel_cost(state: &mut LuaState) -> LuaResult<u32> {
     let auction_id = i32::from_stack(state, 1)?;
-    let buyout = borrow_state(state)?
-        .auction_owned
+    let sim = borrow_state(state)?;
+    if sim.auction_posted_items.contains_key(&auction_id) {
+        drop(sim);
+        state.push(Val::Num(0.0));
+        return Ok(1);
+    }
+    let buyout = sim.auction_owned
         .iter()
         .find(|row| row.auction_id == auction_id)
         .map(|row| row.buyout_amount)
         .unwrap_or(0);
     let cost = cancel_cost_for_buyout(buyout);
+    drop(sim);
     state.push(Val::Num(cost as f64));
     Ok(1)
 }
