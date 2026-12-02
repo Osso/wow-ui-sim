@@ -280,7 +280,18 @@ pub(super) fn add_owned_auction(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn clear_owned_auctions(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.auction_owned.clear();
+    let mut sim = borrow_state_mut(state)?;
+    let posted = std::mem::take(&mut sim.auction_posted_items);
+    for (id, item) in posted {
+        if sim.receive_bag_item(item.clone()).is_some() {
+            sim.auction_index.remove(&i64::from(id));
+        } else {
+            sim.auction_posted_items.insert(id, item);
+        }
+    }
+    let retained: std::collections::HashSet<_> = sim.auction_posted_items.keys().copied().collect();
+    sim.auction_owned
+        .retain(|row| retained.contains(&row.auction_id));
     Ok(0)
 }
 

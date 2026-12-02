@@ -47,12 +47,13 @@ listener:SetScript("OnEvent", function(_, eventName, auctionID)
     end
 end)
 
-local ok = C_AuctionHouse.PostItem(itemLocation, duration, quantity, bid, buyout)
+local needsConfirmation = C_AuctionHouse.PostItem(itemLocation, duration, quantity, bid, buyout)
 local afterOwned = C_AuctionHouse.GetNumOwnedAuctions()
 local afterMoney = GetMoney()
 local row = C_AuctionHouse.GetOwnedAuctionInfo(afterOwned)
 
-expect(ok == true, "PostItem return " .. tostring(ok))
+expect(needsConfirmation == false, "PostItem must not request confirmation for this fixture")
+expect(not C_Container.GetContainerItemID(0, 1), "escrowed item remains in source slot")
 expect(afterOwned == beforeOwned + 1, "owned count " .. tostring(afterOwned))
 expect(createdCount == 1, "created event count " .. tostring(createdCount))
 expect(ownedUpdatedCount == 1, "owned updated event count " .. tostring(ownedUpdatedCount))

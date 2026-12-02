@@ -1196,6 +1196,7 @@ macro_rules! build_empty_sim_state {
             auction_browse_results: default_auction_browse_results(),
             auction_replicate_items: default_auction_replicate_items(),
             auction_owned: Vec::new(),
+            auction_posted_items: HashMap::new(),
             auction_bids: Vec::new(),
             auction_item_searches: ::std::collections::HashMap::new(),
             auction_commodity_searches: ::std::collections::HashMap::new(),
