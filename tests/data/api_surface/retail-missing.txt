@@ -1407,7 +1407,6 @@ GetGuildNewsMemberName # not-yet
 GetGuildNewsSort # not-yet
 GetGuildRecipeInfoPostQuery # not-yet
 GetGuildRecipeMember # not-yet
-GetGuildRenameRequired # not-yet: temporary Lua workaround
 GetGuildRewardInfo # not-yet
 GetGuildRosterLargestAchievementPoints # not-yet
 GetGuildRosterLastOnline # not-yet

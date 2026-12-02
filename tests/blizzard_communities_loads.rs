@@ -222,24 +222,6 @@ fn wrong_guild_faction_group_producers_fail_guild_news_assertions(env: &WowLuaEn
 }
 
 prefork_full_ui_case! {
-fn original_communities_rename_alert_uses_supplied_requirement(env: &WowLuaEnv) {
-    env.exec(r#"
-        A_Admin.SetGuildInfo('Rename Guild', 'Guild Master', 1)
-        A_Admin.SetGuildRoster(string.format([[ [{"name":"%s","guid":"%s","rankIndex":1,"online":true}] ]], UnitName('player'), UnitGUID('player')))
-        assert(IsGuildLeader(), 'guild fixture')
-        for _, required in ipairs({false, true, false}) do
-            CommunitiesFrame:Hide()
-            A_Admin.SetGlobalObservations(string.format('{"guildRenameRequired":%s}', tostring(required)))
-            CommunitiesFrame:Show()
-            CommunitiesFrame:SelectClub(C_Club.GetGuildClubId())
-            assert(CommunitiesFrame:GetNeedsGuildNameChange() == required, 'rename requirement')
-            assert(CommunitiesFrame.GuildNameAlertFrame:IsShown() == required, 'guild rename alert')
-        end
-    "#).unwrap();
-}
-}
-
-prefork_full_ui_case! {
 fn blizzard_communities_loads_without_errors(env: &WowLuaEnv) {
 
     let addon_errors: Vec<String> = env

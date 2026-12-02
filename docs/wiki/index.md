@@ -1,3 +1,7 @@
+## [2026-12-01] implementation | Required guild rename
+
+[Guild rename requirement](systems/guild-rename-requirement.md) records the VERIFIED local bit and INFERRED host input (R88h151).
+
 ## [2026-12-01] investigation | Retail visible UI audit 8
 
 [Retail audit-8 producers](investigations/retail-visible-ui-audit8.md) records original Group Finder, Party Sync, collection and Battle.net toast failures and the limits of R88h147 native evidence.

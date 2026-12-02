@@ -12,6 +12,24 @@ fn load_full_game_ui() -> WowLuaEnv {
 }
 
 #[test]
+fn original_communities_rename_alert_uses_supplied_requirement() {
+    let env = load_full_game_ui();
+    env.exec(r#"
+        A_Admin.SetGuildInfo('Rename Guild', 'Guild Master', 1)
+        A_Admin.SetGuildRoster(string.format([[ [{"name":"%s","guid":"%s","rankIndex":1,"online":true}] ]], UnitName('player'), UnitGUID('player')))
+        assert(IsGuildLeader(), 'guild fixture')
+        for _, required in ipairs({false, true, false}) do
+            CommunitiesFrame:Hide()
+            A_Admin.SetGlobalObservations(string.format('{"guildRenameRequired":%s}', tostring(required)))
+            CommunitiesFrame:Show()
+            CommunitiesFrame:SelectClub(C_Club.GetGuildClubId())
+            assert(CommunitiesFrame:GetNeedsGuildNameChange() == required, 'rename requirement')
+            assert(CommunitiesFrame.GuildNameAlertFrame:IsShown() == required, 'guild rename alert')
+        end
+    "#).unwrap();
+}
+
+#[test]
 fn original_guild_roster_menu_follows_trade_skill_capability() {
     let env = load_full_game_ui();
     env.exec(r#"

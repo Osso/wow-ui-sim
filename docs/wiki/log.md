@@ -1,3 +1,7 @@
+## [2026-12-01] implementation | Required guild rename
+
+Added the [required rename flag](systems/guild-rename-requirement.md) from R88h151 and the original Communities alert test.
+
 ## [2026-12-01] investigation | Retail visible UI audit 8
 
 Traced [seven ranked failures](investigations/retail-visible-ui-audit8.md) to API/model or XML producers and reconciled R88h144 and R88h147.

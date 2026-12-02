@@ -92,6 +92,9 @@ const QUERIES: &[(&str, RustFn)] = &[
     ("GetJailersTowerLevel", jailers_tower_level),
     // Retail ConnectionDocumentation.lua:22; Forever ConnectionDocumentation.lua:22.
     ("GetNativeRealmID", native_realm_id),
+    // R88h151: client-held guild rename bit, read by both Communities frames.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    ("GetGuildRenameRequired", guild_rename_required),
     // Retail LocaleDocumentation.lua:58; Forever LocaleDocumentation.lua:58.
     ("GetOSLocale", os_locale),
     // Retail ParentalControlsDocumentation.lua:10; Forever ParentalControlsDocumentation.lua:10.
@@ -307,6 +310,15 @@ fn jailers_tower_level(state: &mut LuaState) -> LuaResult<u32> {
         borrow_state(state)?.global_observations.jailers_tower_level,
     ));
     state.push(value);
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn guild_rename_required(state: &mut LuaState) -> LuaResult<u32> {
+    let required = borrow_state(state)?
+        .global_observations
+        .guild_rename_required;
+    state.push(Val::Bool(required));
     Ok(1)
 }
 
