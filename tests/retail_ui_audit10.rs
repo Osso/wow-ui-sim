@@ -61,6 +61,7 @@ const STABLE: &str = r#"
     local a,b = pet(1,'Audit Active'),pet(7,'Audit Stabled')
     A_Admin.SetActivePetList({a})
     A_Admin.SetStablePetInfo(1,a); A_Admin.SetStablePetInfo(7,b); A_Admin.SetStablePetInfo(8,nil)
+    for slot=2,6 do A_Admin.SetStablePetInfo(slot,nil) end
     A_Admin.FireEvent('PET_STABLE_SHOW'); A_Admin.AdvanceTime(.4)
     local toggle = StableFrame.StableTogglePetButton
     assert(toggle:IsVisible() and toggle:IsEnabled())
@@ -197,21 +198,28 @@ fn original_backpack_checkbox_toggles_catalog_currency(env: &WowLuaEnv) {
 }
 const CURRENCY: &str = r#"
     ToggleCharacter('TokenFrame'); A_Admin.AdvanceTime(.2)
-    local function watched()
-        for i=1,GetNumWatchedTokens() do
+    local function watched(id)
+        for i=1,20 do
             local v = C_CurrencyInfo.GetBackpackCurrencyInfo(i)
-            if v and v.currencyID==1792 then return true end
+            if not v then return false end
+            if v.currencyTypesID==id then return true end
         end
-        return false
+        error('unexpected backpack size')
     end
-    for _, value in ipairs({false,true}) do
-        local row=TokenFrame.ScrollBox:FindFrameByPredicate(function(_,d) return d.currencyID==1792 end)
-        assert(row); if not TokenFramePopup:IsVisible() then row:Click() end
+    local function findRow(id)
+        return assert(TokenFrame.ScrollBox:FindFrameByPredicate(function(_,d) return d.currencyID==id end))
+    end
+    for _, id in ipairs({1792,2245}) do
+        findRow(id):Click()
         local checkbox=TokenFramePopup.BackpackCheckbox
-        assert(checkbox:IsVisible() and checkbox:IsEnabled() and checkbox:GetChecked()~=value)
-        checkbox:Click(); A_Admin.AdvanceTime(.3)
-        assert(watched()==value, 'backpack watch did not change')
-        assert(checkbox:GetChecked()==value)
+        for _, value in ipairs({false,true}) do
+            assert(checkbox:IsVisible() and checkbox:IsEnabled() and checkbox:GetChecked()~=value)
+            assert(watched(id)~=value and findRow(id).Content.WatchedCurrencyCheck:IsShown()~=value)
+            checkbox:Click(); A_Admin.AdvanceTime(.3)
+            assert(watched(id)==value and checkbox:GetChecked()==value)
+            assert(findRow(id).Content.WatchedCurrencyCheck:IsShown()==value)
+            assert(C_CurrencyInfo.GetCurrencyInfo(id).isShowInBackpack==value)
+        end
     end
 "#;
 
