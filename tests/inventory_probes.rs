@@ -1,5 +1,6 @@
 //! Integration tests for `src/lua_api/globals/inventory_probes.rs`.
 
+use wow_ui_sim::event::EventArg;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::{CursorInfo, CursorItemOrigin};
 
@@ -166,20 +167,23 @@ fn can_inspect_false_for_empty_target() {
 #[test]
 fn notify_inspect_queues_inspect_ready_for_player_guid() {
     let env = env();
+    let player_guid: String = if cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    )) {
+        env.eval(r#"return UnitGUID("player")"#).unwrap()
+    } else {
+        // The other profiles still use the legacy inspect GUID.
+        "Player-0000-00000001".into()
+    };
     env.exec(r#"NotifyInspect("player")"#).unwrap();
 
     let has_event = env.state().borrow().events.pending().iter().any(|event| {
         event.name == "INSPECT_READY"
-            && event.args.iter().any(|arg| {
-                matches!(
-                    arg,
-                    wow_ui_sim::event::EventArg::String(guid)
-                        if guid == "Player-0000-00000001"
-                )
-            })
+            && matches!(event.args.as_slice(), [EventArg::String(guid)] if guid == &player_guid)
     });
 
-    assert!(has_event);
+    assert!(has_event, "missing INSPECT_READY with GUID {player_guid}");
 }
 
 #[test]
