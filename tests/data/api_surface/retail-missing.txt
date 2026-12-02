@@ -1287,7 +1287,6 @@ ClosestGameObjectPosition # not-yet
 ClosestUnitPosition # not-yet
 CollapseGuildTradeSkillHeader # not-yet
 CollapseWarGameHeader # not-yet
-CompleteLFGReadyCheck # not-yet
 ConfirmBNRequestInviteFriend # not-yet
 ConfirmLootSlot # not-yet
 ConfirmTalentWipe # not-yet
@@ -1407,8 +1406,6 @@ GetLFGDungeonRewardLink # not-yet
 GetLFGDungeonShortageRewardInfo # not-yet
 GetLFGDungeonShortageRewardLink # not-yet
 GetLFGInviteRoleRestrictions # not-yet
-GetLFGReadyCheckUpdate # not-yet: temporary Lua workaround
-GetLFGReadyCheckUpdateBattlegroundInfo # not-yet
 GetLFGRoleUpdateBattlegroundInfo # not-yet
 GetLFGRoleUpdateMember # not-yet
 GetLFGSuspendedPlayers # not-yet

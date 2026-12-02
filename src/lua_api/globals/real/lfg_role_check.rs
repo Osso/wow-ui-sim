@@ -41,6 +41,8 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
         )?;
         LuaApiMut::register_function(lua, "GetLFGRoleUpdateSlot", get_role_update_slot)?;
         LuaApiMut::register_function(lua, "CompleteLFGRoleCheck", complete_lfg_role_check)?;
+        #[cfg(feature = "client-retail")]
+        super::lfg_ready_check::register(lua)?;
     }
     crate::c_api::lfg_role_check::register(lua.state_mut())
 }

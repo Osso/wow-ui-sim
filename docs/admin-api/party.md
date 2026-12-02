@@ -14,6 +14,10 @@ VERIFIED declarations: both profiles `PartyInfoDocumentation.lua:11–24,466–4
 
 Retail and Forever: supply the eligibility of the instance-abandon request. The original unit-popup option reads `CanStartInstanceAbandonVote()`. The setter clears the previous request observation. `StartInstanceAbandonVote()` records a request only when eligible; `A_Admin.IsInstanceAbandonVoteStartRequested()` reads that observation. The host supplies the server's vote state and events separately. INFERRED (R88h41): the native eligibility policy and server timing remain unknown.
 
+### A_Admin.SetLFGReadyCheck(active, battlegroundNamesJSON)
+
+Retail: replace the active flag and the ordered array of resolved battleground names. Use `[]` for no battlegrounds and JSON `null` for an unresolved name. This clears the previous local reply. Supply `LFG_READY_CHECK_SHOW` or `LFG_READY_CHECK_HIDE` separately. See [LFG ready checks](../specs/lfg-ready-check.md).
+
 ### A_Admin.SetPartySize(n)
 
 Sets the number of active party members, resizing the party array.

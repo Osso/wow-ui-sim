@@ -1,3 +1,7 @@
+## [2026-12-02] implementation | LFG ready-check observations
+
+[LFG ready checks](systems/lfg-ready-check.md) records the original Retail prompt and independent queue observations (R88h155).
+
 ## [2026-12-02] implementation | Garrison talent and tree reads
 
 [Garrison talent reads](systems/garrison-talent-reads.md) records the static catalog, host progress and original Sanctum list (R88h152).

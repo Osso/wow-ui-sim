@@ -1,3 +1,7 @@
+## [2026-12-02] implementation | LFG ready-check observations
+
+[LFG ready checks](systems/lfg-ready-check.md) records the original Retail prompt, independent battleground list and local reply boundary (R88h155).
+
 ## [2026-12-02] implementation | Garrison talent and tree reads
 
 Linked [Garrison talent reads](systems/garrison-talent-reads.md) to the Sanctum feature selector, the pinned Retail data and the host progress input.
