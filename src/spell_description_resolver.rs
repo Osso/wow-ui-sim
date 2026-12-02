@@ -550,7 +550,6 @@ fn replace_spell_conditionals(sim: &SimState, text: &str) -> String {
             rest = &token[digits..];
             continue;
         };
-
         if sim.known_spells.contains(&spell_id) || spellbook_data::is_spell_known(spell_id) {
             out.push_str(true_branch);
         } else {

@@ -38,6 +38,8 @@ The Blizzard talents UI loaded from `Interface/BlizzardUI/Blizzard_PlayerSpells/
 
 ## How it works
 
+- [Retail audit-9 producer boundaries](../wiki/investigations/retail-visible-ui-audit9.md)
+
 - → `docs/wiki/systems/` — system pages (talent panel page TBD)
 - → `docs/layout-system.md` — anchor resolution used by tier track templates
 - → `docs/lua-api.md` — `C_ClassTalents` namespace status

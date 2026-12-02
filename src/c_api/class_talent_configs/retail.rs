@@ -133,7 +133,7 @@ pub(crate) fn saved_config_info(state: &mut LuaState, id: i32) -> LuaResult<Opti
     table_set_static(state, info, "id", Val::Num(id.into()));
     table_set_static(state, info, "type", Val::Num(COMBAT_CONFIG));
     table_set_static(state, info, "name", name);
-    table_set_static(state, info, "treeIDs", Val::Table(tree_ids));
+    table_set_static(state, info, "treeIDs", tree_ids);
     table_set_static(state, info, "usesSharedActionBars", Val::Bool(true));
-    Ok(Some(Val::Table(info)))
+    Ok(Some(info))
 }

@@ -364,9 +364,7 @@ fn load_talent_config(state: &mut LuaState, config_id: i32) -> LuaResult<f64> {
         return Ok(RESULT_ERROR);
     };
     #[cfg(feature = "client-retail")]
-    if talents.saved_loadouts.spec_for_id(config_id).is_some()
-        && talents.working_loadout_state(active) == talents.committed_loadout_state(config_id)
-    {
+    if named_loadout_matches_active(talents, config_id) {
         return Ok(RESULT_NO_CHANGES);
     }
     talents.switch_to_loadout(spec_id, config_id);
@@ -381,6 +379,13 @@ fn load_talent_config(state: &mut LuaState, config_id: i32) -> LuaResult<f64> {
     } else {
         RESULT_READY
     })
+}
+
+#[cfg(feature = "client-retail")]
+fn named_loadout_matches_active(talents: &talent_state::TalentState, config_id: i32) -> bool {
+    talents.saved_loadouts.spec_for_id(config_id).is_some()
+        && talents.working_loadout_state(talents.active_config_id)
+            == talents.committed_loadout_state(config_id)
 }
 
 fn c_class_talents_can_change_talents(state: &mut LuaState) -> LuaResult<u32> {
