@@ -220,7 +220,7 @@ const QUEST_SHARE: &str = r#"
         local row = assert(QuestLogQuests_GetQuestButton(id))
         assert(row:IsVisible())
         assert(row:GetScript('OnClick'))(row,'LeftButton')
-        assert(detail:IsVisible() and detail.questID == id)
+        assert(detail:IsVisible() and detail.questID == id, 'wrong displayed quest: '..id)
     end
     for _, grouped in ipairs({false,true}) do
         A_Admin.SetPartySize(grouped and 1 or 0)
@@ -231,8 +231,10 @@ const QUEST_SHARE: &str = r#"
             detail.ShareButton:Click(); tick()
             assert(A_Admin.GetLastQuestShareRequest() == 88001, 'wrong selected quest was submitted')
         end
+        detail.BackFrame.BackButton:Click(); tick()
         selectQuest(88002)
         assert(not detail.ShareButton:IsEnabled(), 'quest without share flag is pushable')
+        detail.BackFrame.BackButton:Click(); tick()
     end
 "#;
 
@@ -278,6 +280,8 @@ const BARE_WHO: &str = r#"
         tick()
         assert(LFGWhoListFrame:IsVisible(), 'bare /who did not show the Who List')
         assert(WhoFrameEditBox:GetText():find('"'..row[1]..'"',1,true), 'wrong area in default query')
+        ToggleGroupFinderFrame(); tick()
+        assert(not LFGParentFrame:IsShown(), 'group finder did not close before the next replay')
     end
 "#;
 
@@ -290,7 +294,7 @@ const WHO_SEARCH: &str = r#"
     ToggleGroupFinderFrame(); tick()
     local tab = LFGParentFrame.WhoListingTab
     assert(tab:IsVisible())
-    local click = tab:GetScript('OnMouseUp') or tab.OnMouseUp
+    local click = assert(tab:GetScript('OnMouseUp'), 'original Who tab has no mouse handler')
     click(tab,'LeftButton',true); tick()
     local frame = LFGWhoListFrame
     for _, fixture in ipairs({{'alYt','Alyth'},{'Brennor','Brennor'},{'ZzzAuditNobody',false}}) do
@@ -341,15 +345,19 @@ fn original_action_tooltip_width_includes_wrapped_text() {
 }
 
 const TOOLTIP_WIDTH: &str = r#"
-    local widths = {}
-    for i, id in ipairs({133,19750}) do
+    for _, id in ipairs({133,19750}) do
         hover(id)
         local width = GameTooltip:GetWidth()
         local line = GameTooltipTextLeft2
         assert(width > GameTooltipTextLeft1:GetUnboundedStringWidth()*1.5 and width < 400, 'wrong tooltip width: '..width)
         assert(line:GetStringHeight() > 0 and GameTooltip:GetHeight() < 150, 'description wrap is not readable')
-        widths[i] = width
     end
+    hover(133)
+    local initialWidth = GameTooltip:GetWidth()
+    GameTooltip:SetCustomWordWrapMinWidth(320)
+    hover(133)
+    local wider = GameTooltip:GetWidth()
+    assert(wider > initialWidth and wider >= 320, 'explicit wrap width was not applied')
 "#;
 
 #[test]

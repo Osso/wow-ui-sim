@@ -22,6 +22,7 @@ pub struct WhoSort {
     pub ascending: bool,
 }
 
+#[cfg(feature = "client-wrath")]
 pub(crate) fn send_who(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
     if route_who_response(state)? {
         borrow_state_mut(state)?
