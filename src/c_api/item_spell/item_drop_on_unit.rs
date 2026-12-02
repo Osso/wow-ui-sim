@@ -30,16 +30,15 @@ pub(super) fn drop_item_on_unit(state: &mut LuaState) -> LuaResult<u32> {
 /// Store the owned cursor item in the first free ordinary slot (INFERRED order)
 /// and return its one-based slot. A full trade retains the cursor.
 fn place_in_trade_slot(sim: &mut SimState, unit: &str) -> Option<usize> {
-    let (item_id, _) = cursor_owned_item(sim)?;
+    cursor_owned_item(sim)?;
     let unit_guid = existing_guid_for_unit(sim, unit)?;
-    let trade = sim.active_trade.as_mut()?;
+    let trade = sim.active_trade.as_ref()?;
     if trade.target_guid.as_ref()? != &unit_guid {
         return None;
     }
-    let slots = &mut trade.player_slots;
+    let slots = &trade.player_slots;
     let index = slots[..ORDINARY_TRADE_SLOTS]
         .iter()
         .position(|&slot_item| slot_item == 0)?;
-    slots[index] = item_id;
-    Some(index + 1)
+    crate::lua_api::globals::trade_verbs::stage_cursor_offer(sim, index).then_some(index + 1)
 }
