@@ -32,9 +32,13 @@ const WAR_MODE: &str = r#"
     A_Admin.SetWarModeObservation(false, false, false)
     hover()
     assert(not hasLine(PVP_TALENT_SLOT_LOCKED:format(C_PvP.GetPvpTalentsUnlockedLevel())))
+    local locationLine = UnitFactionGroup('player') == PLAYER_FACTION_GROUP[0] and PVP_WAR_MODE_NOT_NOW_HORDE or PVP_WAR_MODE_NOT_NOW_ALLIANCE
+    assert(hasLine(locationLine))
     button:Click()
     assert(not C_PvP.IsWarModeDesired())
     A_Admin.SetWarModeObservation(true, false, false)
+    hover()
+    assert(not hasLine(locationLine))
     A_Admin.SetInCombat(true)
     button:Click()
     assert(not C_PvP.IsWarModeDesired())
@@ -69,9 +73,15 @@ const INSPECT: &str = r#"
     assert(InspectPVPFrame:IsVisible())
     for _,n in ipairs({1300, 1900}) do
         A_Admin.SetInspectHonorData('party1', 3, n+1, 7, 0, 0)
-        A_Admin.SetInspectRatings('party1', ('{"ratedBG":{"rating":%d,"played":25,"won":12},"shuffle":{"rating":%d,"roundsPlayed":30,"roundsWon":18},"blitz":{"rating":%d,"gamesPlayed":20,"gamesWon":14},"arena":[{"rating":%d,"played":15,"won":9},{"rating":%d,"played":10,"won":4}]}'):format(n,n+1,n+2,n+3,n+4))
+        A_Admin.SetInspectRatings('party1', ('{"4":{"rating":%d,"played":25,"won":12},"7":{"rating":%d,"played":5,"won":3,"roundsPlayed":30,"roundsWon":18},"9":{"rating":%d,"played":20,"won":14},"1":{"rating":%d,"played":15,"won":9},"2":{"rating":%d,"played":10,"won":4}}'):format(n,n+1,n+2,n+3,n+4))
         A_Admin.FireEvent('INSPECT_HONOR_UPDATE')
         assert(InspectPVPFrame.HKs:GetText() == INSPECT_HONORABLE_KILLS:format(n+1))
+        assert(select('#', GetInspectHonorData()) == 7)
+        for _,r in ipairs({{4,n},{7,n+1},{9,n+2}}) do
+            assert(select('#', GetInspectArenaData(r[1])) == 5)
+            assert(GetInspectArenaData(r[1]) == r[2])
+        end
+        assert(select('#', GetInspectArenaData(0)) == 0 and select('#', GetInspectArenaData(10)) == 0)
         for _,r in ipairs({{'RatedBG',n,12,13},{'RatedSoloShuffle',n+1,18,12},{'RatedBGBlitz',n+2,14,6},{'Arena2v2',n+3,9,6},{'Arena3v3',n+4,4,6}}) do
             local row = InspectPVPFrame[r[1]]
             assert(row:IsVisible() and row.Rating:GetText() == tostring(r[2]))

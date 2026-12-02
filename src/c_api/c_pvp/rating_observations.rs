@@ -10,7 +10,7 @@ use serde::Deserialize;
 
 #[derive(Debug, Default)]
 pub(crate) struct RatingObservations {
-    inspected: HashMap<String, InspectRatings>,
+    inspected: HashMap<String, HashMap<u32, GameRecord>>,
     shuffle: Option<SpecStats>,
     blitz: Option<SpecStats>,
 }
@@ -23,26 +23,14 @@ pub(crate) struct GameRecord {
     pub won: u32,
     pub weekly_played: u32,
     pub weekly_won: u32,
+    pub rounds_played: u32,
+    pub rounds_won: u32,
 }
 
-#[derive(Clone, Copy, Debug, Default, Deserialize)]
-#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-struct MatchRecord {
-    rating: u32,
-    games_played: u32,
-    games_won: u32,
-    rounds_played: u32,
-    rounds_won: u32,
-}
-
-#[derive(Clone, Debug, Default, Deserialize)]
-#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-struct InspectRatings {
-    rated_bg: GameRecord,
-    shuffle: MatchRecord,
-    blitz: MatchRecord,
-    arena: Vec<GameRecord>,
-}
+// R88h150 verified these indices in the Retail 70688 shared bracket store.
+const RATED_BG: u32 = 4;
+const SOLO_SHUFFLE: u32 = 7;
+const BG_BLITZ: u32 = 9;
 
 #[derive(Clone, Copy, Debug)]
 struct SpecStats {
@@ -90,8 +78,11 @@ fn supply_inspected(state: &mut LuaState) -> LuaResult<u32> {
     let guid = existing_guid_for_unit(&*borrow_state(state)?, &unit)
         .ok_or_else(|| runtime_error("SetInspectRatings: expected an existing unit"))?;
     let json = String::from_stack(state, 2)?;
-    let record = serde_json::from_str(&json)
+    let record: HashMap<u32, GameRecord> = serde_json::from_str(&json)
         .map_err(|error| runtime_error(format!("SetInspectRatings: {error}")))?;
+    if record.keys().any(|index| !valid_bracket(*index)) {
+        return Err(runtime_error("SetInspectRatings: bracket must be 1–9"));
+    }
     borrow_state_mut(state)?
         .pvp_ratings
         .inspected
@@ -120,28 +111,24 @@ fn read_stats(state: &mut LuaState, index: i32) -> LuaResult<Option<SpecStats>> 
     }))
 }
 
-fn selected_record(state: &mut LuaState) -> LuaResult<InspectRatings> {
+pub(crate) fn valid_bracket(bracket: u32) -> bool {
+    (1..=BG_BLITZ).contains(&bracket)
+}
+
+pub(crate) fn arena_record(state: &mut LuaState, bracket: u32) -> LuaResult<GameRecord> {
     let sim = borrow_state(state)?;
     Ok(sim
         .inspect_honor
         .selected_guid
         .as_ref()
         .and_then(|guid| sim.pvp_ratings.inspected.get(guid))
-        .cloned()
-        .unwrap_or_default())
-}
-
-pub(crate) fn arena_record(state: &mut LuaState, bracket: u32) -> LuaResult<GameRecord> {
-    let record = selected_record(state)?;
-    Ok(bracket
-        .checked_sub(1)
-        .and_then(|index| record.arena.get(index as usize))
+        .and_then(|ratings| ratings.get(&bracket))
         .copied()
         .unwrap_or_default())
 }
 
 fn rated_bg(state: &mut LuaState) -> LuaResult<u32> {
-    let row = selected_record(state)?.rated_bg;
+    let row = arena_record(state, RATED_BG)?;
     push_numbers(
         state,
         &[
@@ -153,22 +140,22 @@ fn rated_bg(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn inspected_shuffle(state: &mut LuaState) -> LuaResult<u32> {
-    let row = selected_record(state)?.shuffle;
+    let row = arena_record(state, SOLO_SHUFFLE)?;
     push_match(state, row)
 }
 
 fn inspected_blitz(state: &mut LuaState) -> LuaResult<u32> {
-    let row = selected_record(state)?.blitz;
+    let row = arena_record(state, BG_BLITZ)?;
     push_match(state, row)
 }
 
-fn push_match(state: &mut LuaState, row: MatchRecord) -> LuaResult<u32> {
+fn push_match(state: &mut LuaState, row: GameRecord) -> LuaResult<u32> {
     push_numbers(
         state,
         &[
             ("rating", row.rating),
-            ("gamesPlayed", row.games_played),
-            ("gamesWon", row.games_won),
+            ("gamesPlayed", row.played),
+            ("gamesWon", row.won),
             ("roundsPlayed", row.rounds_played),
             ("roundsWon", row.rounds_won),
         ],
