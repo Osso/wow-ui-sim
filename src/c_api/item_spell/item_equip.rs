@@ -505,22 +505,10 @@ fn confirmation_for_item(
     inputs: &OwnedItemEquipInputs,
     bonding: u8,
 ) -> rilua::LuaResult<Option<EquipConfirmation>> {
-    const BINDING_ENCHANT_EXCLUDED: u32 = 8192;
-    const SPECIES_BOUND: u32 = 16;
-    let binding_enchantment =
-        inputs.binding_enchantment && inputs.owned_data_flags & BINDING_ENCHANT_EXCLUDED == 0;
-    let bound = inputs.bound_marker == 1
-        || binding_enchantment
-        || inputs.species_flags & SPECIES_BOUND != 0;
     if is_refundable(inputs) {
         return Ok(Some(EquipConfirmation::Refundable));
     }
-    let tradeable = bound
-        && inputs.trade_flags & 256 != 0
-        && !binding_enchantment
-        && inputs
-            .trade_timer_delta
-            .is_some_and(|delta| delta.saturating_add(14400) > 0);
+    let tradeable = is_tradeable_bound_item(inputs);
     if bonding != 2 && !tradeable {
         return Ok(None);
     }
@@ -532,6 +520,20 @@ fn confirmation_for_item(
     } else {
         EquipConfirmation::Bind
     }))
+}
+
+fn is_tradeable_bound_item(inputs: &OwnedItemEquipInputs) -> bool {
+    const BINDING_ENCHANT_EXCLUDED: u32 = 8192;
+    const SPECIES_BOUND: u32 = 16;
+    let binding_enchantment =
+        inputs.binding_enchantment && inputs.owned_data_flags & BINDING_ENCHANT_EXCLUDED == 0;
+    let bound = inputs.bound_marker == 1 || inputs.species_flags & SPECIES_BOUND != 0;
+    bound
+        && !binding_enchantment
+        && inputs.trade_flags & 256 != 0
+        && inputs
+            .trade_timer_delta
+            .is_some_and(|delta| delta.saturating_add(14400) > 0)
 }
 
 pub(crate) fn is_refundable(inputs: &OwnedItemEquipInputs) -> bool {
