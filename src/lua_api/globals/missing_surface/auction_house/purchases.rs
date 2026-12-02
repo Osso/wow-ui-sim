@@ -3,7 +3,8 @@ use super::{
 };
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
-use crate::lua_api::state::{AuctionRowInfo, BidAuction, ItemSearchKey, MailAttachment, SimState};
+use crate::lua_api::state::{AuctionRowInfo, BidAuction, ItemSearchKey, SimState};
+use crate::lua_api::state_types::MailAttachment;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
