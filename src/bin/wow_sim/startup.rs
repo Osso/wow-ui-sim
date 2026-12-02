@@ -263,6 +263,37 @@ mod tests {
         env.exec(script).unwrap();
     }
 
+    #[cfg(feature = "client-wowforever")]
+    #[test]
+    fn shipped_scenario_uses_selected_class_power() {
+        assert_shipped_class_power("Warrior", "RAGE", 0);
+        assert_shipped_class_power("Rogue", "ENERGY", 100);
+    }
+
+    #[cfg(feature = "client-wowforever")]
+    fn assert_shipped_class_power(class: &str, token: &str, current: i32) {
+        let session = tempfile::tempdir().unwrap();
+        let args = Args::try_parse_from([
+            "wow-sim",
+            "--no-addons",
+            "--no-saved-vars",
+            "--class",
+            class,
+        ])
+        .unwrap();
+        let (env, _, _) =
+            init_and_load(&args, ScreenKind::Game, session.path().to_path_buf()).unwrap();
+        wow_ui_sim::startup::fire_startup_events(&env);
+        let (power_token, power, max, bar_value, bar_max): (String, i32, i32, i32, i32) = env.eval(
+            "local _,token=UnitPowerType('player'); local _,barMax=PlayerFrame.manabar:GetMinMaxValues(); \
+             return token,UnitPower('player'),UnitPowerMax('player'),PlayerFrame.manabar:GetValue(),barMax"
+        ).unwrap();
+        assert_eq!(
+            (power_token.as_str(), power, max, bar_value, bar_max),
+            (token, current, 100, current, 100)
+        );
+    }
+
     #[cfg(feature = "gui")]
     #[test]
     fn window_size_seeds_the_gui_before_addon_loading() {

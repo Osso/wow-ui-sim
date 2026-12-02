@@ -206,12 +206,16 @@ fn get_loot_slot_info(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     };
-    let Some(slot) = borrow_state(state)?.loot_slots.get(index).cloned() else {
+    let Some(slot) = borrow_state(state)?.loot_slot_at(index).cloned() else {
         state.push(Val::Nil);
         return Ok(1);
     };
 
-    let item = match &slot {
+    push_loot_slot_info(state, &slot)
+}
+
+fn push_loot_slot_info(state: &mut LuaState, slot: &LootSlot) -> LuaResult<u32> {
+    let item = match slot {
         LootSlot::Item(item) => items::get_item(item.item_id),
         // GetLootSlotInfo's currency projection is not modelled in this lane;
         // only GetLootSlotType routes the original loot consumer.
@@ -223,7 +227,7 @@ fn get_loot_slot_info(state: &mut LuaState) -> LuaResult<u32> {
         .unwrap_or(134400);
     let name = item.map(|item| item.name).unwrap_or("Unknown Item");
     let quality = item.map(|item| item.quality).unwrap_or(1);
-    let quantity = match &slot {
+    let quantity = match slot {
         LootSlot::Item(item) => item.stack_count.max(1),
         LootSlot::Currency { quantity, .. } => *quantity,
     };
@@ -244,8 +248,7 @@ fn get_loot_slot_link(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(1);
     };
     let link = borrow_state(state)?
-        .loot_slots
-        .get(index)
+        .loot_slot_at(index)
         .and_then(|slot| match slot {
             LootSlot::Item(item) => item
                 .hyperlink
@@ -268,7 +271,7 @@ fn get_loot_slot_type(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Num(0.0));
         return Ok(1);
     };
-    let slot_type = match borrow_state(state)?.loot_slots.get(index) {
+    let slot_type = match borrow_state(state)?.loot_slot_at(index) {
         Some(LootSlot::Item(_)) => 1.0,
         Some(LootSlot::Currency { .. }) => 3.0,
         None => 0.0,
@@ -279,7 +282,7 @@ fn get_loot_slot_type(state: &mut LuaState) -> LuaResult<u32> {
 
 fn loot_slot_has_item(state: &mut LuaState) -> LuaResult<u32> {
     let has_item = loot_slot_index(state)?.is_some_and(|index| {
-        borrow_state(state).is_ok_and(|sim| sim.loot_slots.get(index).is_some())
+        borrow_state(state).is_ok_and(|sim| sim.loot_slot_at(index).is_some())
     });
     state.push(Val::Bool(has_item));
     Ok(1)
@@ -289,27 +292,35 @@ fn loot_slot(state: &mut LuaState) -> LuaResult<u32> {
     let Some(index) = loot_slot_index(state)? else {
         return Ok(0);
     };
-    let removed = {
+    let bag = {
         let mut sim = borrow_state_mut(state)?;
-        if index < sim.loot_slots.len() {
-            sim.loot_slots.remove(index);
-            sim.loot_frame_open = !sim.loot_slots.is_empty();
-            true
+        let Some(slot) = sim.loot_slot_at(index).cloned() else {
+            return Ok(0);
+        };
+        let bag = if let LootSlot::Item(item) = slot {
+            let Some(bag) = sim.receive_bag_item(item) else {
+                return Ok(0);
+            };
+            Some(bag)
         } else {
-            false
-        }
+            None
+        };
+        sim.clear_loot_slot(index);
+        bag
     };
-    if removed {
-        dispatch_event_now(state, "LOOT_SLOT_CLEARED", &[Val::Num((index + 1) as f64)])?;
+    dispatch_event_now(state, "LOOT_SLOT_CLEARED", &[Val::Num((index + 1) as f64)])?;
+    if let Some(bag) = bag {
+        crate::c_api::new_items::publish_bag_receipt(state, bag)?;
     }
     Ok(0)
 }
 
 fn is_fishing_loot(state: &mut LuaState) -> LuaResult<u32> {
-    let is_fishing = borrow_state(state)?
-        .loot_slots
-        .iter()
-        .any(|slot| matches!(slot, LootSlot::Item(item) if item.item_id == 6358));
+    let sim = borrow_state(state)?;
+    let is_fishing = (0..sim.loot_slots.len()).any(|index| {
+        matches!(sim.loot_slot_at(index), Some(LootSlot::Item(item)) if item.item_id == 6358)
+    });
+    drop(sim);
     state.push(Val::Bool(is_fishing));
     Ok(1)
 }

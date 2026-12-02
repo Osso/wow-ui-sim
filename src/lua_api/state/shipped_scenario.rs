@@ -55,8 +55,7 @@ impl SimState {
         );
         self.player.health = 650;
         self.player.health_max = 650;
-        self.player.power = 500;
-        self.player.power_max = 500;
+        self.seed_forever_mana_pool();
         self.player.xp = 4_800;
         self.player.xp_max = 23_200;
         self.world.zone_name = "Westfall".into();
@@ -65,6 +64,20 @@ impl SimState {
         self.quest_log_selected_map_id = Some(1436.0); // 70707 UiMap.csv
         self.talents.seed_camelot_primary_config();
         crate::c_api::c_major_factions::legacy_track::set_progress(self, 1);
+    }
+
+    #[cfg(feature = "client-wowforever")]
+    fn seed_forever_mana_pool(&mut self) {
+        let mana = SecondaryPowerState {
+            current: 500,
+            max: 500,
+        };
+        if self.player.power_type == 0 {
+            self.player.power = mana.current;
+            self.player.power_max = mana.max;
+        } else {
+            self.player.secondary_powers.insert(0, mana);
+        }
     }
 
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

@@ -1190,7 +1190,9 @@ fn publish_class_bar_updates(state: &mut LuaState) -> LuaResult<()> {
     if cfg!(feature = "client-wowforever") {
         dispatch_event_now(state, "ACTIONBAR_SLOT_CHANGED", &[Val::Num(0.0)])?;
     }
-    dispatch_event_now(state, "UPDATE_SHAPESHIFT_FORMS", &[])
+    dispatch_event_now(state, "UPDATE_SHAPESHIFT_FORMS", &[])?;
+    let player_unit = Val::Str(state.gc.intern_string(b"player"));
+    dispatch_event_now(state, "UNIT_DISPLAYPOWER", &[player_unit])
 }
 
 fn set_player_race(state: &mut LuaState) -> LuaResult<u32> {

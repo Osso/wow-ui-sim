@@ -41,7 +41,11 @@ fn register_bank_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
 /// `Blizzard_APIDocumentationGenerated` trees document none of them.
 pub fn register_guild_bank_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     // Retail Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua:709.
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         LuaApiMut::register_function(
             lua,
             "AutoStoreGuildBankItem",

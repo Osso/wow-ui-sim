@@ -165,10 +165,13 @@ fn cast_shapeshift_form(state: &mut LuaState) -> LuaResult<u32> {
             form.is_active = false;
         }
         sim.shapeshift_forms[zero_based].is_active = !was_active;
+        sim.select_form_power();
         true
     };
     if updated {
         fire_named_event_state(state, "UPDATE_SHAPESHIFT_FORM", &[]);
+        let player = crate::lua_api::methods::create_string(state, "player");
+        fire_named_event_state(state, "UNIT_DISPLAYPOWER", &[player]);
     }
     Ok(0)
 }

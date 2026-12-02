@@ -340,10 +340,17 @@ fn move_cursor_item_to_trade_slot(state: &mut LuaState, slot: i32) -> LuaResult<
     let Some(CursorInfo::Item { item_id, .. }) = st.cursor_item.clone() else {
         return Ok(0);
     };
-    if let Some(trade) = st.active_trade.as_mut() {
-        trade.player_slots[zero_based] = item_id;
-    }
+    let Some(trade) = st.active_trade.as_mut() else {
+        return Ok(0);
+    };
+    trade.player_slots[zero_based] = item_id;
     st.cursor_item = None;
+    drop(st);
+    super::state_backed_queries::dispatch_event_now(
+        state,
+        "TRADE_PLAYER_ITEM_CHANGED",
+        &[Val::Num(slot as f64)],
+    )?;
     Ok(0)
 }
 

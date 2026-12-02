@@ -1066,6 +1066,7 @@ macro_rules! build_empty_sim_state {
             // Explicit empty buyback scenario; not a native account-state default.
             merchant_buyback_items: Vec::new(),
             loot_slots: Vec::new(),
+            loot_claimed_slots: HashSet::new(),
             last_loot_roll_choice: None,
             auction_browse_items: Vec::new(),
             #[cfg(feature = "client-wrath")]
@@ -1210,6 +1211,7 @@ macro_rules! build_empty_sim_state {
             auction_index: ::std::collections::HashMap::new(),
             commodity_purchase_quote: None,
             auction_commodity_reply_queued: false,
+            auction_item_purchase_replies: Vec::new(),
             auction_throttle_ready: true,
             auction_should_auto_populate_price: true,
             wow_token: WowTokenState::default(),

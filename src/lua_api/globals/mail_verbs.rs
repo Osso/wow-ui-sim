@@ -26,7 +26,8 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, frame_ref,
 };
 use crate::lua_api::script_helpers::{get_event_listeners, get_scripts_for_dispatch};
-use crate::lua_api::state_types::{CursorInfo, MailAttachment, MailMessage};
+use crate::lua_api::state::SimState;
+use crate::lua_api::state_types::{BagItem, CursorInfo, MailAttachment};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -183,25 +184,15 @@ fn take_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
     else {
         return Ok(0);
     };
-    let changed = {
-        let mut st = borrow_state_mut(state)?;
-        let Some(mail_index) = inbox_index(mail_index) else {
-            return Ok(0);
-        };
-        let Some(attachment_index) = inbox_index(attachment_index) else {
-            return Ok(0);
-        };
-        let Some(mail) = st.player.inbox.get_mut(mail_index) else {
-            return Ok(0);
-        };
-        if attachment_index >= mail.items.len() {
-            return Ok(0);
-        }
-        mail.items.remove(attachment_index);
-        true
+    let (Some(mail_index), Some(attachment_index)) =
+        (inbox_index(mail_index), inbox_index(attachment_index))
+    else {
+        return Ok(0);
     };
-    if changed {
+    let bag = claim_attachment(&mut *borrow_state_mut(state)?, mail_index, attachment_index);
+    if let Some(bag) = bag {
         push_event(state, "MAIL_INBOX_UPDATE")?;
+        crate::c_api::new_items::publish_bag_receipt(state, bag)?;
     }
     Ok(0)
 }
@@ -218,9 +209,15 @@ fn clear_inbox_payload_from_stack(state: &mut LuaState, include_items: bool) -> 
     let Some(mail_index) = stack_i32(state, 1) else {
         return Ok(0);
     };
-    let changed = clear_inbox_mail_payload(state, mail_index, include_items)?;
-    if changed {
+    let (money, bags) = clear_inbox_mail_payload(state, mail_index, include_items)?;
+    if money || !bags.is_empty() {
         push_event(state, "MAIL_INBOX_UPDATE")?;
+    }
+    if money {
+        super::state_backed_queries::dispatch_event_now(state, "PLAYER_MONEY", &[])?;
+    }
+    for bag in bags {
+        crate::c_api::new_items::publish_bag_receipt(state, bag)?;
     }
     Ok(0)
 }
@@ -229,24 +226,43 @@ fn clear_inbox_mail_payload(
     state: &mut LuaState,
     mail_index: i32,
     include_items: bool,
-) -> LuaResult<bool> {
+) -> LuaResult<(bool, std::collections::BTreeSet<i32>)> {
     let mut st = borrow_state_mut(state)?;
+    let mut bags = std::collections::BTreeSet::new();
     let Some(mail_index) = inbox_index(mail_index) else {
-        return Ok(false);
+        return Ok((false, bags));
     };
     let Some(mail) = st.player.inbox.get_mut(mail_index) else {
-        return Ok(false);
+        return Ok((false, bags));
     };
-    Ok(clear_mail_payload(mail, include_items))
+    let money = std::mem::take(&mut mail.money);
+    st.player.money += money as i64;
+    if include_items {
+        while let Some(bag) = claim_attachment(&mut st, mail_index, 0) {
+            bags.insert(bag);
+        }
+    }
+    Ok((money > 0, bags))
 }
 
-fn clear_mail_payload(mail: &mut MailMessage, include_items: bool) -> bool {
-    let changed = mail.money > 0 || (include_items && !mail.items.is_empty());
-    mail.money = 0;
-    if include_items {
-        mail.items.clear();
-    }
-    changed
+fn claim_attachment(sim: &mut SimState, mail_index: usize, attachment_index: usize) -> Option<i32> {
+    let attachment = sim
+        .player
+        .inbox
+        .get(mail_index)?
+        .items
+        .get(attachment_index)?;
+    let item = BagItem {
+        item_id: attachment.item_id,
+        stack_count: attachment.count,
+        hyperlink: None,
+        durability: None,
+        applied_transmog: None,
+        owned_identity: None,
+    };
+    let bag = sim.receive_bag_item(item)?;
+    sim.player.inbox[mail_index].items.remove(attachment_index);
+    Some(bag)
 }
 
 fn delete_inbox_item(state: &mut LuaState) -> LuaResult<u32> {

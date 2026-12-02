@@ -467,6 +467,16 @@ pub const XP_LEVELS: &[(&'static str, f64)] = &[
     ("100%", 1.0),
 ];
 
+/// Existing simulated non-mana class pools, shared by local and party units.
+pub(crate) fn non_mana_class_power(class_index: i32) -> Option<(i32, &'static str, i32)> {
+    match class_index {
+        1 => Some((1, "RAGE", 100)),
+        3 => Some((2, "FOCUS", 100)),
+        4 => Some((3, "ENERGY", 100)),
+        _ => None,
+    }
+}
+
 /// Default party member definitions: (name, class_index, health_max, power, power_max, power_type, power_type_name).
 const DEFAULT_PARTY_MEMBERS: &[(&'static str, i32, i32, i32, i32, i32, &str)] = &[
     ("Thrynn", 2, 120_000, 80_000, 80_000, 0, "MANA"), // Paladin

@@ -1311,6 +1311,7 @@ pub struct SimState {
     pub merchant_currencies: Vec<i32>,
     pub merchant_buyback_items: Vec<crate::lua_api::globals::real::merchant_buyback::BuybackItem>,
     pub loot_slots: Vec<LootSlot>,
+    pub(crate) loot_claimed_slots: HashSet<usize>,
     pub last_loot_roll_choice: Option<i32>,
     pub auction_browse_items: Vec<u32>,
     pub loot_method: LootMethodState,
@@ -1481,6 +1482,7 @@ pub struct SimState {
     pub auction_index: HashMap<i64, AuctionRowInfo>,
     pub commodity_purchase_quote: Option<CommodityPurchaseQuote>,
     pub(crate) auction_commodity_reply_queued: bool,
+    pub(crate) auction_item_purchase_replies: Vec<(i64, ItemSearchKey)>,
     pub auction_throttle_ready: bool,
     pub auction_should_auto_populate_price: bool,
     pub wow_token: WowTokenState,
@@ -1724,6 +1726,36 @@ pub struct SimState {
 }
 
 impl SimState {
+    pub(crate) fn loot_slot_at(&self, index: usize) -> Option<&LootSlot> {
+        if self.loot_claimed_slots.contains(&index) {
+            return None;
+        }
+        self.loot_slots.get(index)
+    }
+
+    pub(crate) fn remaining_loot_count(&self) -> usize {
+        self.loot_slots
+            .len()
+            .saturating_sub(self.loot_claimed_slots.len())
+    }
+
+    pub(crate) fn clear_loot_slot(&mut self, index: usize) {
+        if matches!(
+            crate::client_profile::ACTIVE,
+            crate::client_profile::ClientProfile::Retail
+                | crate::client_profile::ClientProfile::WowForever
+        ) {
+            self.loot_claimed_slots.insert(index);
+        } else {
+            self.loot_slots.remove(index);
+        }
+        self.loot_frame_open = self.remaining_loot_count() > 0;
+        if !self.loot_frame_open {
+            self.loot_slots.clear();
+            self.loot_claimed_slots.clear();
+        }
+    }
+
     /// Change class and update its forms and Camelot talent configuration.
     pub fn select_player_class(&mut self, class_index: i32) -> bool {
         let changed = self.player.class_index != class_index;
@@ -1732,6 +1764,9 @@ impl SimState {
             self.reseed_class_action_fixture(class_index);
         }
         self.player.class_index = class_index;
+        if changed {
+            self.select_primary_power_for_class(class_index);
+        }
         #[cfg(feature = "client-retail")]
         if changed {
             self.runes = Default::default();
@@ -1747,6 +1782,46 @@ impl SimState {
             }
         }
         changed
+    }
+
+    // INFERRED: retain previously supplied pools when switching display resources.
+    pub(crate) fn select_primary_power_for_class(&mut self, class_index: i32) {
+        let resource = crate::lua_api::game_data::non_mana_class_power(class_index);
+        let (kind, _, maximum) = resource.unwrap_or((0, "MANA", self.player.power_max));
+        if self.player.power_type == kind {
+            return;
+        }
+        let old = SecondaryPowerState {
+            current: self.player.power,
+            max: self.player.power_max,
+        };
+        self.player
+            .secondary_powers
+            .insert(self.player.power_type, old);
+        let pool = self
+            .player
+            .secondary_powers
+            .remove(&kind)
+            .unwrap_or(SecondaryPowerState {
+                current: if kind == 1 { 0 } else { maximum },
+                max: maximum,
+            });
+        self.player.power_type = kind;
+        self.player.power = pool.current;
+        self.player.power_max = pool.max;
+    }
+
+    pub(crate) fn select_form_power(&mut self) {
+        if self.player.class_index != 11 {
+            return;
+        }
+        let active = self.shapeshift_forms.iter().find(|form| form.is_active);
+        let resource_class = match active.map(|form| form.spell_id) {
+            Some(5487 | 9634) => 1,
+            Some(768) => 4,
+            _ => 11,
+        };
+        self.select_primary_power_for_class(resource_class);
     }
 
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

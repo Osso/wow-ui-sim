@@ -28,7 +28,7 @@ fn get_container_num_free_slots(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_num_loot_items(state: &mut LuaState) -> LuaResult<u32> {
-    let n = borrow_state(state)?.loot_slots.len() as f64;
+    let n = borrow_state(state)?.remaining_loot_count() as f64;
     state.push(Val::Num(n));
     Ok(1)
 }

@@ -1,3 +1,7 @@
+## [2026-12-01] investigation | Camelot visible UI audit 8
+
+Recorded [seven Camelot original-consumer producer boundaries](investigations/forever-visible-ui-audit8.md) and R88h149 evidence limits.
+
 ## [2026-12-01] investigation | Retail visible UI audit 8
 
 Traced [seven ranked failures](investigations/retail-visible-ui-audit8.md) to API/model or XML producers and reconciled R88h144 and R88h147.

@@ -13,33 +13,30 @@ pub(crate) fn auto_store_guild_bank_item(state: &mut LuaState) -> LuaResult<u32>
     let Some(index) = usize::try_from(tab).ok().and_then(|tab| tab.checked_sub(1)) else {
         return Ok(0);
     };
+    let bag = withdraw_item(&mut sim, index, (tab, slot));
+    drop(sim);
+    if let Some(bag) = bag {
+        use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+        dispatch_event_now(state, "GUILDBANKBAGSLOTS_CHANGED", &[])?;
+        crate::c_api::new_items::publish_bag_receipt(state, bag)?;
+    }
+    Ok(0)
+}
+
+fn withdraw_item(sim: &mut SimState, index: usize, source: (i32, i32)) -> Option<i32> {
     let permitted = sim
         .guild_bank_tabs
         .get(index)
         .is_some_and(|tab| tab.is_viewable && tab.remaining_withdrawals != 0);
-    if !permitted || !sim.guild_bank_items.contains_key(&(tab, slot)) {
-        return Ok(0);
+    if !permitted {
+        return None;
     }
-    let Some(destination) = first_available_slot(&sim) else {
-        return Ok(0);
-    };
-    let item = sim
-        .guild_bank_items
-        .remove(&(tab, slot))
-        .expect("checked source");
-    sim.insert_new_bag_item(destination, item);
+    let item = sim.guild_bank_items.get(&source)?.clone();
+    let bag = sim.receive_bag_item(item)?;
+    sim.guild_bank_items.remove(&source);
     let tab_info = &mut sim.guild_bank_tabs[index];
     if tab_info.remaining_withdrawals > 0 {
         tab_info.remaining_withdrawals -= 1;
     }
-    sim.events.push_simple("GUILDBANKBAGSLOTS_CHANGED");
-    sim.events.push_simple("BAG_UPDATE_DELAYED");
-    Ok(0)
-}
-
-fn first_available_slot(sim: &SimState) -> Option<(i32, i32)> {
-    (0..=5)
-        .filter(|bag| sim.bag_info.get(bag).is_some_and(|info| info.family == 0))
-        .flat_map(|bag| (1..=sim.bag_num_slots(bag)).map(move |slot| (bag, slot)))
-        .find(|slot| !sim.bag_items.contains_key(slot))
+    Some(bag)
 }

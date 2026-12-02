@@ -63,7 +63,7 @@ fn get_loot_item(state: &mut LuaState) -> LuaResult<u32> {
     )?;
     let item_id = {
         let model = borrow_state(state)?;
-        index.and_then(|index| match model.loot_slots.get(index) {
+        index.and_then(|index| match model.loot_slot_at(index) {
             Some(LootSlot::Item(item)) => Some(item.item_id),
             Some(LootSlot::Currency { .. }) | None => None,
         })
@@ -82,17 +82,14 @@ fn get_loot_currency(state: &mut LuaState) -> LuaResult<u32> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
         return crate::c_api::c_tooltip_info_currency::get_loot_currency(state);
     }
-    // Round 6-B §1(a): the non-Retail loot getters share the one-based index reader.
     let index = one_based_index(
         state,
         1,
         "Usage: local data = C_TooltipInfo.GetLootCurrency(slot)",
     )?;
-    // Round 6-B §1(b): the loot-currency reader requires a non-zero kind byte
-    // and a currency row that resolves; both failures share the miss arm.
     let currency = {
         let model = borrow_state(state)?;
-        index.and_then(|index| match model.loot_slots.get(index) {
+        index.and_then(|index| match model.loot_slot_at(index) {
             Some(LootSlot::Currency {
                 currency_id,
                 quantity,
@@ -103,10 +100,7 @@ fn get_loot_currency(state: &mut LuaState) -> LuaResult<u32> {
     let Some((currency, quantity)) = currency else {
         return crate::c_api::tooltip_data::unknown_getter_failure();
     };
-    // Round 6-B §1(c): identity type 5 and the currency ID, built by the shared
-    // currency producer. The simulator model carries the tooltip quantity
-    // directly; the native amount/100 hundredths conversion has no supplied
-    // row flag in this model.
+    // The simulator supplies the tooltip quantity directly (R6-B §1(c)).
     let tooltip = tooltip_for_currency(state, currency, Some(quantity));
     state.push(tooltip);
     Ok(1)
