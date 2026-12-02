@@ -3,9 +3,19 @@
 #[path = "common/selected_game_ui.rs"]
 mod selected_game_ui;
 
+use crate::common::blizzard_addon_harness::{blizzard_ui_dir, load_blizzard_addon_closure_into_env};
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+fn load_panel(addon: &str) -> WowLuaEnv {
+    let env = selected_game_ui::load_selected_game_ui("", &[]);
+    let loaded = load_blizzard_addon_closure_into_env(&env, &blizzard_ui_dir(), &[addon], &[]);
+    assert!(loaded.iter().any(|name| name == addon), "{addon} must be selected");
+    env
+}
+
 #[test]
 fn original_war_mode_button_enforces_eligibility_and_changes_desire() {
-    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_PlayerSpells"]);
+    let env = load_panel("Blizzard_PlayerSpells");
     env.exec(WAR_MODE).unwrap();
 }
 
@@ -59,7 +69,7 @@ const WAR_MODE: &str = r#"
 
 #[test]
 fn original_inspect_pvp_tab_displays_independent_rating_records() {
-    let env = selected_game_ui::load_selected_game_ui("", &[]);
+    let env = load_panel("Blizzard_InspectUI");
     env.exec(INSPECT).unwrap();
 }
 
@@ -92,12 +102,11 @@ const INSPECT: &str = r#"
 
 #[test]
 fn original_rated_pvp_tooltips_display_separate_spec_statistics() {
-    let env = selected_game_ui::load_selected_game_ui("", &[]);
+    let env = load_panel("Blizzard_PVPUI");
     env.exec(RATED_STATS).unwrap();
 }
 
 const RATED_STATS: &str = r#"
-    PVPUI_LoadUI()
     local initial = ConquestFrame.RatedSoloShuffle
     initial:GetScript('OnEnter')(initial)
     assert(not ConquestTooltip.WeeklyMostPlayedSpec:IsShown())
