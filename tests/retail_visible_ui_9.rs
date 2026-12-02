@@ -37,7 +37,9 @@ const APPLY_TALENTS: &str = r#"
         A_Admin.AdvanceTime(.5)
         assert(not C_Traits.ConfigHasStagedChanges(config), 'Apply left the rank staged')
         assert(not frame:IsCommitInProgress() and not frame.ApplyButton:IsEnabled())
-        assert(candidate:GetNodeInfo().ranksPurchased == old + 1, 'tree did not keep the rank')
+        local rebuilt = assert(frame:GetTalentButtonByNodeID(node), 'committed node not in tree')
+        assert(rebuilt:IsVisible() and rebuilt:GetNodeInfo().ranksPurchased == old + 1,
+            'rebuilt tree did not keep the rank')
         priorNode = node
     end
 "#;
@@ -114,7 +116,8 @@ const START_KEYSTONES: &str = r#"
         assert(C_ChallengeMode.IsChallengeModeActive(), 'Activate did not start the run')
         assert(not frame:IsVisible() and not C_ChallengeMode.HasSlottedKeystone())
         assert(C_ChallengeMode.GetActiveChallengeMapID() == id)
-        assert(C_ChallengeMode.GetActiveKeystoneInfo() == level)
+        local actualLevel, affixes = C_ChallengeMode.GetActiveKeystoneInfo()
+        assert(actualLevel == level and affixes[1] == 6 and affixes[2] == 9)
         A_Admin.ClearChallengeRun()
     end
 "#;

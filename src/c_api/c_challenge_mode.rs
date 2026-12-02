@@ -302,16 +302,16 @@ fn run_from_slotted_keystone(
 
 #[cfg(feature = "client-retail")]
 fn valid_start_selection(sim: &crate::lua_api::SimState) -> bool {
-    let Some(KeystoneLocation::Bag(bag, slot)) = sim.keystone.selected_location else {
+    let Some(location @ KeystoneLocation::Bag(..)) = sim.keystone.selected_location else {
         return false;
     };
-    let Some(item) = sim.bag_items.get(&(bag, slot)) else {
+    let Some(item_id) = sim.keystone.selected_item_id else {
         return false;
     };
-    let location = KeystoneLocation::Bag(bag, slot);
+    // C_Container pickup removed the bag row before SlotKeystone took the cursor.
     keystone_context_available(sim)
-        && sim.keystone.selected_item_id == Some(item.item_id)
-        && keystone_matches_current_map(sim, location, item.item_id)
+        && sim.keystone.reason_one_locks.contains(&location)
+        && keystone_matches_current_map(sim, location, item_id)
 }
 
 #[cfg(feature = "client-retail")]
