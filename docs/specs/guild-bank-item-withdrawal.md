@@ -4,7 +4,7 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 
 ## What it must do
 
-- [ ] Right-click withdrawal must transfer the supplied stack into player bags, consume one permitted stack withdrawal, and retain the source if storage is unavailable.
+- [x] Right-click withdrawal must transfer the supplied stack into player bags, consume one permitted stack withdrawal, and retain the source if storage is unavailable.
 
 ## How it works
 
@@ -20,7 +20,7 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 
 ## Known gaps (current cycle)
 
-- [ ] Exact consumer proof pending.
+None identified by the first Forever exact test run; final profile proof is recorded in the lane handoff.
 
 ## Out of scope
 

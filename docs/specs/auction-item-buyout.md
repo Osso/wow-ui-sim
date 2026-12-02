@@ -4,7 +4,7 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 
 ## What it must do
 
-- [ ] A successful buyout must debit the buyout price, remove the purchased item search record, deliver its item/count by mail, and publish the matching numeric auction ID after the original confirmation registers for completion.
+- [x] A successful buyout must debit the buyout price, remove the purchased item search record, deliver its item/count by mail, and publish the matching numeric auction ID after the original confirmation registers for completion.
 
 ## How it works
 
@@ -20,7 +20,7 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 
 ## Known gaps (current cycle)
 
-- [ ] Exact consumer proof pending.
+None identified by the first Forever exact test run; final profile proof is recorded in the lane handoff.
 
 ## Out of scope
 

@@ -4,7 +4,7 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 
 ## What it must do
 
-- [ ] Warrior and Bear display Rage; Rogue and Cat display Energy. Druid outside those forms displays Mana. The simulated prior pools are retained when the displayed resource changes.
+- [x] Warrior and Bear display Rage; Rogue and Cat display Energy. Druid outside those forms displays Mana. The simulated prior pools are retained when the displayed resource changes.
 
 ## How it works
 
@@ -20,7 +20,7 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 
 ## Known gaps (current cycle)
 
-- [ ] Exact consumer proof pending.
+None identified by the first Forever exact test run; final profile proof is recorded in the lane handoff.
 
 ## Out of scope
 

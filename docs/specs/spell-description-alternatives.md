@@ -4,7 +4,7 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 
 ## What it must do
 
-- [ ] The compound alternatives in spell 19750 must render exactly one of the two numeric expressions, never their concatenation.
+- [x] The compound alternatives in spell 19750 must render exactly one of the two numeric expressions, never their concatenation.
 
 ## How it works
 
@@ -20,7 +20,7 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 
 ## Known gaps (current cycle)
 
-- [ ] Exact consumer proof pending.
+None identified by the first Forever exact test run; final profile proof is recorded in the lane handoff.
 
 ## Out of scope
 

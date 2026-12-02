@@ -4,7 +4,7 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 
 ## What it must do
 
-- [ ] A successful player item placement must publish TRADE_PLAYER_ITEM_CHANGED with the one-based slot after the model changes.
+- [x] A successful player item placement must publish TRADE_PLAYER_ITEM_CHANGED with the one-based slot after the model changes.
 
 ## How it works
 
@@ -20,7 +20,7 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 
 ## Known gaps (current cycle)
 
-- [ ] Exact consumer proof pending.
+None identified by the first Forever exact test run; final profile proof is recorded in the lane handoff.
 
 ## Out of scope
 
