@@ -107,6 +107,8 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         let builder = builder.set_function("SetChatDisabled", set_chat_disabled)?;
         let builder = builder.set_function("SetCanReceiveChat", set_can_receive_chat)?;
+        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        let builder = builder.set_function("SetSocialSilenced", set_social_silenced)?;
         #[cfg(feature = "client-wowforever")]
         let builder = builder.set_function("SetSocialSquelched", set_social_squelched)?;
         Ok(builder)
@@ -184,5 +186,12 @@ fn is_friends_disabled(state: &mut LuaState) -> LuaResult<u32> {
 fn set_social_squelched(state: &mut LuaState) -> LuaResult<u32> {
     let squelched = bool::from_stack(state, 1)?;
     borrow_state_mut(state)?.social_restrictions.is_squelched = squelched;
+    Ok(0)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn set_social_silenced(state: &mut LuaState) -> LuaResult<u32> {
+    let silenced = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?.social_restrictions.is_silenced = silenced;
     Ok(0)
 }

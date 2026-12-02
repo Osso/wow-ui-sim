@@ -1167,6 +1167,8 @@ macro_rules! build_empty_sim_state {
             bnet_custom_message: String::new(),
             social_friends: default_social_friends(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            legacy_friend_system_enabled: false,
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             social_ignores: Vec::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             bnet_blocked_entries: Vec::new(),

@@ -15,6 +15,7 @@ pub(crate) struct Mentorship {
     optional_completion_count: u32,
     newcomer: bool,
     restricted: bool,
+    status: u32,
 }
 
 impl Default for Mentorship {
@@ -26,6 +27,7 @@ impl Default for Mentorship {
             optional_completion_count: 0,
             newcomer: false,
             restricted: true,
+            status: 0,
         }
     }
 }
@@ -56,6 +58,9 @@ fn supply_mentorship(state: &mut LuaState) -> LuaResult<u32> {
     let json = String::from_stack(state, 1)?;
     let input: Mentorship = serde_json::from_str(&json)
         .map_err(|error| runtime_error(format!("invalid mentorship observation: {error}")))?;
+    if input.status > 2 {
+        return Err(runtime_error("invalid PlayerMentorshipStatus"));
+    }
     if input.optional_completion_count as usize > input.optional_achievements.len() {
         return Err(runtime_error(
             "optional mentor completion count exceeds the list length",

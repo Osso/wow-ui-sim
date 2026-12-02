@@ -67,3 +67,23 @@ fn original_lfg_listing_controls_follow_supplied_squelch_transitions() {
             .unwrap();
     }
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_lfg_listing_controls_follow_supplied_silence() {
+    let ui = blizzard_ui_dir();
+    let env = new_blizzard_addon_env(&ui);
+    load_blizzard_addon_closure_into_env(&env, &ui, &["Blizzard_GroupFinder"], &[]);
+    env.exec(r#"
+        local panel = LFGListFrame.CategorySelection
+        panel.selectedCategory = 2
+        for _, silenced in ipairs({false, true, false}) do
+            A_Admin.SetSocialSilenced(silenced)
+            LFGListCategorySelection_UpdateNavButtons(panel)
+            assert(panel.FindGroupButton:IsEnabled() == not silenced, "find group silence")
+            assert(panel.StartGroupButton:IsEnabled() == not silenced, "start group silence")
+            local expected = silenced and RED_FONT_COLOR:WrapTextInColorCode(ERR_ACCOUNT_SILENCED) or nil
+            assert(panel.FindGroupButton.tooltip == expected, "silence tooltip")
+        end
+    "#).unwrap();
+}

@@ -414,3 +414,18 @@ fn blizzard_npe_guide_registers_uipanelwindows_entry(env: &WowLuaEnv) {
     );
 }
 }
+
+prefork_full_ui_case! {
+fn original_guide_button_uses_supplied_mentor_status(env: &WowLuaEnv) {
+    load_new_player_experience_guide_after_fork(env);
+    env.exec(r#"
+        A_Admin.SetPlayerMentorship([[{"status":2,"level":9999,"requiredAchievements":[6]}]])
+        GuideFrame:Show()
+        assert(GuideFrame.ScrollFrame.ConfirmationButton:GetText() == NPEV2_CHAT_GUIDE_FRAME_BUTTON_STOP_GUIDING, "mentor can stop guiding")
+        GuideFrame:Hide()
+        A_Admin.SetPlayerMentorship([[{"status":0,"level":9999,"requiredAchievements":[6]}]])
+        GuideFrame:Show()
+        assert(GuideFrame.ScrollFrame.ConfirmationButton:GetText() == NPEV2_CHAT_GUIDE_FRAME_BUTTON_APPLY, "nonmentor can apply")
+    "#).unwrap();
+}
+}

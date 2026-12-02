@@ -1430,6 +1430,8 @@ pub struct SimState {
     #[cfg(feature = "bnet-chat")]
     pub bnet_custom_message: String,
     pub social_friends: Vec<SocialFriend>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub legacy_friend_system_enabled: bool,
     /// INFERRED host-supplied ignore rows for Retail/Forever FriendsFrame.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub social_ignores: Vec<String>,

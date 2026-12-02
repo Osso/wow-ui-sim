@@ -303,3 +303,10 @@ pub(crate) fn build_friend_info_table(state: &mut LuaState, friend: &SocialFrien
     table_set_static(state, table, "fullGuildName", full_guild_name);
     table
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) fn set_legacy_friend_system_enabled(state: &mut LuaState) -> rilua::LuaResult<u32> {
+    let enabled = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?.legacy_friend_system_enabled = enabled;
+    Ok(0)
+}
