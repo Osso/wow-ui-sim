@@ -1,3 +1,7 @@
+## [2026-12-02] investigation | Retail visible UI audit 10
+
+[Retail audit-10 producers](investigations/retail-visible-ui-audit10.md) records the eight producer defects and the qualified currency preservation.
+
 ## [2026-12-02] implementation | Guild rewards list
 
 [Guild rewards](systems/guild-rewards-list.md) records the original Communities list and its independent host refresh notifications (R88h155).

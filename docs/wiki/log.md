@@ -1,3 +1,7 @@
+## [2026-12-02] investigation | Retail visible UI audit 10
+
+Recorded [Retail audit-10 causes](investigations/retail-visible-ui-audit10.md), event boundaries, and the correction to the currency observation.
+
 ## [2026-12-02] implementation | Guild rewards list
 
 [Guild rewards](systems/guild-rewards-list.md) records the original Guild Benefits list, item metadata join and separate request and notification boundaries (R88h155).

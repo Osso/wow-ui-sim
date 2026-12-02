@@ -15,9 +15,24 @@ The original Retail Pet Collection consumes owned-pet GUIDs and state from `C_Pe
 
 **INFERRED:** ownership eligibility, initial visibility, local event timing, and loadout exchange behavior. The original UI chooses the lower three abilities from the catalog when no ability is selected; no synthetic ability IDs are used. Native rename validation and favorite sort order remain unknown.
 
+## How it works
+
+- [Retail visible UI audit 10](../wiki/investigations/retail-visible-ui-audit10.md)
+
+## Implementation inventory
+
+- `src/c_api/c_pet_journal/mutations.rs` — owned-pet mutations, loadout and filter selections.
+- `src/c_api/c_pet_journal/abilities.rs` — catalog abilities for new loadout assignments.
+- `src/c_api/c_pet_journal.rs` — shared filtered journal projection.
+- `src/lua_api/globals/real/cursor_model.rs` — battle-pet cursor mode and clear notification.
+
 ## Tests asserting this spec
 
 - `tests/retail_ui_audit10.rs`: original pet drag fills two slots, original Rename dialog accepts two names, favorite menu toggles both values, and collected filter changes the displayed count and toggles back.
+
+## Known gaps (current cycle)
+
+- [ ] Native rename validation, favorite ordering, initial checkbox state, loadout lock/eligibility and event order remain unknown.
 
 ## Out of scope
 
