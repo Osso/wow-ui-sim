@@ -1066,6 +1066,7 @@ macro_rules! build_empty_sim_state {
             // Explicit empty buyback scenario; not a native account-state default.
             merchant_buyback_items: Vec::new(),
             loot_slots: Vec::new(),
+            loot_claimed_slots: HashSet::new(),
             last_loot_roll_choice: None,
             auction_browse_items: Vec::new(),
             #[cfg(feature = "client-wrath")]

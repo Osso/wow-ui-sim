@@ -56,7 +56,20 @@ define_close_verb!(close_merchant, merchant_frame_open, "MERCHANT_CLOSED");
 define_close_verb!(close_tabard_creation, tabard_frame_open, "TABARD_CANCELED");
 define_close_verb!(close_trainer_frame, trainer_frame_open, "TRAINER_CLOSED");
 define_close_verb!(close_socket_info, socket_frame_open, "SOCKET_INFO_CLOSE");
-define_close_verb!(close_loot, loot_frame_open, "LOOT_CLOSED");
+fn close_loot(state: &mut LuaState) -> LuaResult<u32> {
+    let mut sim = borrow_state_mut(state)?;
+    let claimed = std::mem::take(&mut sim.loot_claimed_slots);
+    let mut index = 0;
+    sim.loot_slots.retain(|_| {
+        let keep = !claimed.contains(&index);
+        index += 1;
+        keep
+    });
+    sim.loot_frame_open = false;
+    drop(sim);
+    push_event(state, "LOOT_CLOSED")?;
+    Ok(0)
+}
 define_close_verb!(
     close_guild_registrar,
     guild_registrar_open,

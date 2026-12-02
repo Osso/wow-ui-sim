@@ -10,21 +10,14 @@ use rilua::{LuaResult, Val};
 
 impl SimState {
     /// INFERRED receipt policy: store a supplied stack in an empty general bag slot.
-    pub(crate) fn receive_bag_item(&mut self, item: BagItem) -> bool {
+    pub(crate) fn receive_bag_item(&mut self, item: BagItem) -> Option<i32> {
         let destination = (0..=5)
             .filter(|bag| self.bag_info.get(bag).is_some_and(|info| info.family == 0))
             .flat_map(|bag| (1..=self.bag_num_slots(bag)).map(move |slot| (bag, slot)))
             .find(|slot| !self.bag_items.contains_key(slot));
-        let Some(destination) = destination else {
-            return false;
-        };
+        let destination = destination?;
         self.insert_new_bag_item(destination, item);
-        self.events.push(crate::event::Event {
-            name: "BAG_UPDATE".into(),
-            args: vec![crate::event::EventArg::Number(f64::from(destination.0))],
-        });
-        self.events.push_simple("BAG_UPDATE_DELAYED");
-        true
+        Some(destination.0)
     }
 
     pub(crate) fn insert_new_bag_item(
@@ -40,6 +33,13 @@ impl SimState {
         self.new_bag_items.remove(&slot);
         self.bag_items.remove(&slot)
     }
+}
+
+pub(crate) fn publish_bag_receipt(state: &mut LuaState, bag: i32) -> LuaResult<()> {
+    use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+    dispatch_event_now(state, "BAG_UPDATE", &[Val::Num(f64::from(bag))])?;
+    super::c_trade_skill_filter::schedule_after_bag_update(state, "BAG_UPDATE_DELAYED")?;
+    dispatch_event_now(state, "BAG_UPDATE_DELAYED", &[])
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {

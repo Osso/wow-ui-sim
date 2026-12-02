@@ -6,6 +6,8 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 
 - [ ] An item claim must transfer the supplied stack into an available player bag before clearing its original loot slot.
 
+- [ ] The original Retail and Forever loot rows retain their slot indices until the loot window closes or is exhausted; a second row must remain claimable after the first row disappears.
+
 ## How it works
 
 - [Original producer boundaries](../wiki/investigations/forever-visible-ui-audit8.md)

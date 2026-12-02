@@ -22,10 +22,10 @@ A_Admin.AddLootItem(1728, 1)
 A_Admin.AddLootItem(2840, 8)
 A_Admin.FireEvent('LOOT_OPENED', false)
 OpenBackpack()
-local function clickFirst()
+local function clickSlot(slot)
     local f = EnumerateFrames()
     while f do
-        if f:IsVisible() and f.GetSlotIndex and f.Item and f:GetSlotIndex()==1 then
+        if f:IsVisible() and f.GetSlotIndex and f.Item and f:GetSlotIndex()==slot then
             f.Item:Click(); return
         end
         f = EnumerateFrames(f)
@@ -33,9 +33,10 @@ local function clickFirst()
     error('original loot row missing')
 end
 assert(C_Item.GetItemCount(1728)==0 and C_Item.GetItemCount(2840)==0)
-clickFirst()
+clickSlot(1)
 assert(GetNumLootItems()==1 and C_Item.GetItemCount(1728)==1)
-clickFirst()
+assert(GetLootSlotLink(1)==nil and GetLootSlotLink(2)~=nil)
+clickSlot(2)
 assert(GetNumLootItems()==0 and C_Item.GetItemCount(2840)==8)
 "#;
 

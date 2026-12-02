@@ -239,7 +239,7 @@ pub(crate) fn get_loot_currency(state: &mut LuaState) -> LuaResult<u32> {
     )?;
     let currency = {
         let model = borrow_state(state)?;
-        index.and_then(|index| match model.loot_slots.get(index) {
+        index.and_then(|index| match model.loot_slot_at(index) {
             Some(LootSlot::Currency {
                 currency_id,
                 quantity,

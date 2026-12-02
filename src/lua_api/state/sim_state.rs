@@ -1311,6 +1311,7 @@ pub struct SimState {
     pub merchant_currencies: Vec<i32>,
     pub merchant_buyback_items: Vec<crate::lua_api::globals::real::merchant_buyback::BuybackItem>,
     pub loot_slots: Vec<LootSlot>,
+    pub(crate) loot_claimed_slots: HashSet<usize>,
     pub last_loot_roll_choice: Option<i32>,
     pub auction_browse_items: Vec<u32>,
     pub loot_method: LootMethodState,
@@ -1723,6 +1724,36 @@ pub struct SimState {
 }
 
 impl SimState {
+    pub(crate) fn loot_slot_at(&self, index: usize) -> Option<&LootSlot> {
+        if self.loot_claimed_slots.contains(&index) {
+            return None;
+        }
+        self.loot_slots.get(index)
+    }
+
+    pub(crate) fn remaining_loot_count(&self) -> usize {
+        self.loot_slots
+            .len()
+            .saturating_sub(self.loot_claimed_slots.len())
+    }
+
+    pub(crate) fn clear_loot_slot(&mut self, index: usize) {
+        if matches!(
+            crate::client_profile::ACTIVE,
+            crate::client_profile::ClientProfile::Retail
+                | crate::client_profile::ClientProfile::WowForever
+        ) {
+            self.loot_claimed_slots.insert(index);
+        } else {
+            self.loot_slots.remove(index);
+        }
+        self.loot_frame_open = self.remaining_loot_count() > 0;
+        if !self.loot_frame_open {
+            self.loot_slots.clear();
+            self.loot_claimed_slots.clear();
+        }
+    }
+
     /// Change class and update its forms and Camelot talent configuration.
     pub fn select_player_class(&mut self, class_index: i32) -> bool {
         let changed = self.player.class_index != class_index;

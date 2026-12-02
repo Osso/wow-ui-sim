@@ -167,6 +167,7 @@ pub(super) fn add_loot_item(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn clear_loot(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     sim.loot_slots.clear();
+    sim.loot_claimed_slots.clear();
     sim.loot_frame_open = false;
     Ok(0)
 }
