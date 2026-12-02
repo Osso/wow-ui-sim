@@ -215,7 +215,9 @@ fn post_item_populates_auction_index_with_bid_buyout_deposit() {
     let auction_id: i32 = env
         .eval(
             r#"
-            C_AuctionHouse.PostItem({ itemID = 210934 }, 1, 1, 100, 500)
+            A_Admin.AddBagItem(0, 1, 210934, 1)
+            local location = ItemLocation:CreateFromBagAndSlot(0, 1)
+            C_AuctionHouse.PostItem(location, 1, 1, 100, 500)
             return C_AuctionHouse.GetNumOwnedAuctions() > 0 and 1 or 0
             "#,
         )
