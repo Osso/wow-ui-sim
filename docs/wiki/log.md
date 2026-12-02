@@ -10,6 +10,10 @@
 
 Recorded [original Camelot consumers and their producers](investigations/forever-visible-ui-audit9.md), with separate evidence for pinned behavior and simulator rules.
 
+## [2026-12-02] investigation | Aggregate test targets
+
+Recorded the [folded target names and matched compile measurements](investigations/compile-bin-lockwatch.md#aggregate-test-targets), including the opposite results of the two Forever blocks.
+
 ## [2026-12-02] implementation | Garrison talent and tree reads
 
 Linked [Garrison talent reads](systems/garrison-talent-reads.md) to the Sanctum feature selector, the pinned Retail data and the host progress input. Recorded the Order Hall currency and tier reads, completion boundary, and inherited XML FontString `parentArray` defect.

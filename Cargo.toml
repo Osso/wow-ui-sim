@@ -335,10 +335,6 @@ name = "integration"
 path = "tests/integration.rs"
 
 [[test]]
-name = "encoding_util_binary"
-path = "tests/encoding_util_binary.rs"
-
-[[test]]
 name = "run_tests_cli"
 path = "tests/cli/run_tests.rs"
 
@@ -383,39 +379,13 @@ path = "patch-tests/patch_1_15_1_alias.rs"
 required-features = ["client-era"]
 
 [[test]]
-name = "patch_1_60_1_source_model"
-path = "patch-tests/patch_1_60_1_source_model.rs"
-required-features = ["client-wowforever"]
-
-[[test]]
-name = "forever_runtime_contracts"
-path = "patch-tests/forever_runtime_contracts.rs"
-required-features = ["client-wowforever"]
-
-[[test]]
 name = "patch_12_1_audit"
 path = "patch-tests/patch_12_1.rs"
 required-features = ["client-ptr"]
 
 [[test]]
-name = "fast_handler_late_bind"
-path = "tests/fast_handler_late_bind.rs"
-
-[[test]]
-name = "frame_edit_mode_methods"
-path = "tests/frame_edit_mode_methods.rs"
-
-[[test]]
-name = "c_autocomplete"
-path = "tests/c_autocomplete.rs"
-
-[[test]]
 name = "enum_diff_coverage"
 path = "tests/enum_diff_coverage.rs"
-
-[[test]]
-name = "scoped_modifier_addon_smoke"
-path = "tests/scoped_modifier_addon_smoke.rs"
 
 [[test]]
 name = "pandaria_installed_addons"
@@ -468,10 +438,6 @@ path = "tests/mists_class_colors.rs"
 required-features = ["client-mists"]
 
 [[test]]
-name = "classic_r10r14"
-path = "tests/classic_r10r14.rs"
-
-[[test]]
 name = "wrath_residual_b"
 path = "tests/wrath_residual_b.rs"
 required-features = ["client-wrath"]
@@ -510,14 +476,6 @@ required-features = ["client-wrath"]
 name = "wrath_loot_initial"
 path = "tests/wrath_loot_initial.rs"
 required-features = ["client-wrath"]
-
-[[test]]
-name = "recruit_a_friend_cooldown"
-path = "tests/recruit_a_friend_cooldown.rs"
-
-[[test]]
-name = "classic_guild_roster_selection"
-path = "tests/classic_guild_roster_selection.rs"
 
 [[test]]
 name = "patch_3_0_3_factory"
@@ -575,18 +533,5 @@ path = "tests/patch_2_4_2_factory.rs"
 required-features = ["client-retail"]
 
 [[test]]
-name = "classic_r20_health"
-path = "tests/classic_startup_b.rs"
-
-[[test]]
-name = "should_know_unit_health"
-path = "tests/should_know_unit_health.rs"
-
-[[test]]
 name = "runtime_persistence_paths"
 path = "tests/runtime_persistence_paths.rs"
-
-[[test]]
-name = "forever_action_range"
-path = "tests/forever_action_range.rs"
-required-features = ["client-wowforever"]

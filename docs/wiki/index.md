@@ -1206,7 +1206,7 @@ Historical utility-command replay requires `--features tools`; see the [replay n
 
 ## [2026-10-25] investigation | Compile binary selection
 
-[Source findings](investigations/compile-bin-lockwatch.md) and [contract](../specs/integration-bin-selection.md): opt-in utility bins preserve wow-sim test consumers and operational builders. Static-only; no slot/build/CPU proof.
+[Source findings](investigations/compile-bin-lockwatch.md) and [contract](../specs/integration-bin-selection.md): opt-in utility bin selection (static investigation) and measured Retail/Forever aggregate test target selection.
 
 ## [2026-10-25] design | Core crate boundaries
 

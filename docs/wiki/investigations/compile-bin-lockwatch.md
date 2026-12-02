@@ -21,6 +21,12 @@ commands now need `--features tools`; default `cargo build` no longer builds
 utilities. Docker still requests only headless `wow-sim`. `deploy.sh` only
 installs the full-suite Python controller and does not compile simulator bins.
 
+## Aggregate test targets
+
+The generated integration harness already includes `c_autocomplete`, `classic_guild_roster_selection`, `classic_r10r14`, `classic_startup_b` (standalone name `classic_r20_health`), `encoding_util_binary`, `fast_handler_late_bind`, `forever_action_range`, `frame_edit_mode_methods`, `recruit_a_friend_cooldown`, `scoped_modifier_addon_smoke`, and `should_know_unit_health`. Separate Cargo targets compiled them again. `integration.rs` now also includes `forever_runtime_contracts` and `patch_1_60_1_source_model` under `client-wowforever`. Test bodies are unchanged. Keep `runtime_persistence_paths` separate: its subprocesses select unqualified names with `--exact`.
+
+VERIFIED (Linux, base `159877ef63`, `-j1`, slot 0): after a one-line library edit, median `cargo test --lib --tests --no-run` wall / worker CPU seconds changed from **90.0 / 102.31 to 62.0 / 87.50** on Retail (3 samples per arm), and from **85.0 / 117.71 to 79.5 / 91.97** on Forever (6 per arm). Forever blocks moved in opposite directions: wall medians **58.2 → 86** and **106 → 70**. These shared-host measurements are not a stable percentage prediction. The prior focused-loop slowdown did not reproduce consistently in a dynamic/static/dynamic comparison. No dependency features were removed. Raw samples: private `handoff/dots/build-speed-2/`.
+
 ## Lockfile after the data-crate merge
 
 Master already includes Cargo normalization in `91a4e437e`. Two offline
