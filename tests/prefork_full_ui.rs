@@ -1,3 +1,6 @@
+#[cfg(target_os = "linux")]
+extern crate wow_ui_sim_dylib;
+
 #[cfg(not(target_os = "linux"))]
 compile_error!("prefork_full_ui is Linux-only");
 #[cfg(not(any(feature = "client-retail", feature = "client-mists")))]

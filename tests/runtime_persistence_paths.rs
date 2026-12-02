@@ -1,5 +1,8 @@
 //! Exercise explicit session paths with isolated import and legacy environments.
 
+#[cfg(target_os = "linux")]
+extern crate wow_ui_sim_dylib;
+
 use std::path::{Path, PathBuf};
 use wow_ui_sim::lua_api::{AddonInfo, WowLuaEnv};
 use wow_ui_sim::saved_variables::{SavedVariablesManager, WtfConfig};

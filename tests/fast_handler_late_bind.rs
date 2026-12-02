@@ -1,4 +1,7 @@
 //! XML handlers must observe globals when invoked, not when installed.
+#[cfg(target_os = "linux")]
+extern crate wow_ui_sim_dylib;
+
 #[cfg(any(feature = "client-retail", feature = "client-wrath"))]
 use original_scripts::original_on_click;
 #[cfg(feature = "client-retail")]

@@ -1,3 +1,6 @@
+#[cfg(target_os = "linux")]
+extern crate wow_ui_sim_dylib;
+
 #[cfg(feature = "optional-tests")]
 use std::collections::BTreeSet;
 #[cfg(feature = "optional-tests")]

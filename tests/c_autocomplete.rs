@@ -1,3 +1,6 @@
+#[cfg(target_os = "linux")]
+extern crate wow_ui_sim_dylib;
+
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use std::path::Path;
 

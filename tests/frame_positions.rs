@@ -9,6 +9,9 @@
 //! Uses `harness = false` with a custom main to load the Blizzard UI once and
 //! run all position checks against the shared environment.
 
+#[cfg(target_os = "linux")]
+extern crate wow_ui_sim_dylib;
+
 use std::path::PathBuf;
 use wow_ui_sim::loader::{discover_blizzard_addons, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;

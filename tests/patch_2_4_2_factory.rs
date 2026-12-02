@@ -1,6 +1,9 @@
 //! Current retail factory publication only, not cached Game/native historical parity.
 #![cfg(feature = "client-retail")]
 
+#[cfg(target_os = "linux")]
+extern crate wow_ui_sim_dylib;
+
 #[path = "common/publication_sweep.rs"]
 mod sweep;
 

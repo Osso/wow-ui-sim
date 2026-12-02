@@ -1,3 +1,6 @@
+#[cfg(target_os = "linux")]
+extern crate wow_ui_sim_dylib;
+
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 

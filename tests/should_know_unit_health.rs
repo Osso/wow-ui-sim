@@ -1,3 +1,6 @@
+#[cfg(target_os = "linux")]
+extern crate wow_ui_sim_dylib;
+
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[cfg(any(feature = "client-era", feature = "client-anniversary"))]
