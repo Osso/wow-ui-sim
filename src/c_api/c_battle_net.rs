@@ -225,7 +225,48 @@ fn register_account_feature_methods(
     for (name, method) in methods {
         table_set_rust_fn_static(state, table_ref, name, method)?;
     }
+    #[cfg(feature = "client-wowforever")]
+    register_invite_text_features(state, table_ref)?;
     Ok(())
+}
+
+#[cfg(feature = "client-wowforever")]
+fn register_invite_text_features(state: &mut LuaState, table: BattleNetTable) -> LuaResult<()> {
+    // 70707 BattleNetDocumentation.lua:29,179.
+    table_set_rust_fn_static(
+        state,
+        table,
+        "AreRealIDFriendsEnabled",
+        are_real_id_friends_enabled,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        table,
+        "GetFriendLevelFromInviteText",
+        friend_level_from_text,
+    )
+}
+
+#[cfg(feature = "client-wowforever")]
+fn are_real_id_friends_enabled(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?.player_bnet_info.is_real_id_enabled;
+    state.push(Val::Bool(enabled));
+    Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn friend_level_from_text(state: &mut LuaState) -> LuaResult<u32> {
+    let text = String::from_stack(state, 1)?;
+    // INFERRED precedence (R88h156); 70707 BattleNetSharedDocumentation.lua:13–15.
+    let level = if text.contains('@') {
+        2
+    } else if text.contains('#') {
+        1
+    } else {
+        3
+    };
+    state.push(Val::Num(f64::from(level)));
+    Ok(1)
 }
 
 /// PTR keeps its pre-model constant-true registrations (unchanged PTR surface).

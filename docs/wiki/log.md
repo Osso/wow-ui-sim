@@ -6,6 +6,10 @@
 
 [LFG ready checks](systems/lfg-ready-check.md) records the original Retail prompt, independent battleground list and local reply boundary (R88h155).
 
+## [2026-12-02] investigation | Camelot visible UI audit 9
+
+Recorded [original Camelot consumers and their producers](investigations/forever-visible-ui-audit9.md), with separate evidence for pinned behavior and simulator rules.
+
 ## [2026-12-02] implementation | Garrison talent and tree reads
 
 Linked [Garrison talent reads](systems/garrison-talent-reads.md) to the Sanctum feature selector, the pinned Retail data and the host progress input. Recorded the Order Hall currency and tier reads, completion boundary, and inherited XML FontString `parentArray` defect.

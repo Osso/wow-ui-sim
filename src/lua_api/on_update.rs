@@ -59,6 +59,8 @@ pub(crate) fn fire_state(
 }
 
 fn publish_host_deadlines(state: &mut LuaState) -> crate::Result<()> {
+    #[cfg(feature = "client-wowforever")]
+    super::globals::auras::expire_player_auras(state)?;
     super::globals::group_verbs::expire_ready_check(state)?;
     super::globals::real::totems::expire_totems(state)?;
     #[cfg(feature = "client-retail")]

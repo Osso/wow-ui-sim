@@ -420,7 +420,9 @@ fn estimated_line_side_width(line: &TooltipLine, font_size: f32, right: bool) ->
 
 fn wrapped_min_width(td: &TooltipData) -> f32 {
     if td.lines.iter().any(|line| line.wrap) {
-        td.custom_word_wrap_min_width.unwrap_or(0.0)
+        td.custom_word_wrap_min_width
+            .or(td.data_word_wrap_min_width)
+            .unwrap_or(0.0)
     } else {
         0.0
     }
@@ -437,6 +439,32 @@ fn estimated_line_width(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
     );
+    let (left, right) = estimated_visible_widths(td, line, font_size, widgets, index, native);
+    let gap = if right == 0.0 || (native && left == 0.0) {
+        0.0
+    } else {
+        td.double_column_reservation(line)
+    };
+    let text_width = left + right + gap;
+    let text_width = match td.data_word_wrap_min_width.filter(|_| line.wrap) {
+        Some(width) => text_width.min(td.custom_word_wrap_min_width.unwrap_or(width)),
+        None => text_width,
+    };
+    if has_texture_row(line) {
+        text_width.max(TEXTURE_LINE_SIZE)
+    } else {
+        text_width
+    }
+}
+
+fn estimated_visible_widths(
+    td: &TooltipData,
+    line: &TooltipLine,
+    font_size: f32,
+    widgets: &crate::widget::WidgetRegistry,
+    index: usize,
+    native: bool,
+) -> (f32, f32) {
     let left = if native && td.left_line_is_hidden(widgets, index) {
         0.0
     } else {
@@ -447,24 +475,9 @@ fn estimated_line_width(
     } else {
         line.right_text
             .as_deref()
-            .map(|text| estimated_text_width(text, font_size))
-            .unwrap_or(0.0)
+            .map_or(0.0, |text| estimated_text_width(text, font_size))
     };
-    let text_width = if right > 0.0 {
-        left + right
-            + if native && left == 0.0 {
-                0.0
-            } else {
-                td.double_column_reservation(line)
-            }
-    } else {
-        left
-    };
-    if has_texture_row(line) {
-        text_width.max(TEXTURE_LINE_SIZE)
-    } else {
-        text_width
-    }
+    (left, right)
 }
 
 fn estimated_text_width(text: &str, font_size: f32) -> f32 {

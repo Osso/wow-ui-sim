@@ -1119,7 +1119,7 @@ fn register_inventory_misc(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = super::real::player_requests::register_admin(b)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let b = super::real::merchant_offer_cost::register_admin(b)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let b = super::real::merchant_purchases::register_admin(b)?;
     let b = super::admin_quests::register_quests(b)?
         .set_function("SimulateBossKill", simulate_boss_kill)?
@@ -1579,8 +1579,18 @@ pub(super) fn build_admin_aura(
         can_apply_aura: is_helpful,
         is_from_player_or_player_pet: is_helpful,
         dispel_type,
-        aura_instance_id: (st.player.buffs.len() + 1) as i32,
+        aura_instance_id: next_admin_aura_instance_id(st),
     }
+}
+
+fn next_admin_aura_instance_id(st: &crate::lua_api::state::SimState) -> i32 {
+    st.player
+        .buffs
+        .iter()
+        .map(|aura| aura.aura_instance_id)
+        .max()
+        .unwrap_or(0)
+        + 1
 }
 
 /// Build a MailMessage for admin inbox functions.

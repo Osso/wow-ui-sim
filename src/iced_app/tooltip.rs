@@ -562,7 +562,9 @@ fn measure_tooltip_content_width(
 }
 
 fn tooltip_wrapped_min_width(td: &crate::lua_api::tooltip::TooltipData) -> f32 {
-    td.custom_word_wrap_min_width.unwrap_or(0.0)
+    td.custom_word_wrap_min_width
+        .or(td.data_word_wrap_min_width)
+        .unwrap_or(0.0)
 }
 
 fn tooltip_has_wrapped_lines(td: &crate::lua_api::tooltip::TooltipData) -> bool {

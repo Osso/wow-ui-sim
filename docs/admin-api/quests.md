@@ -18,6 +18,10 @@ Retail, PTR and Forever: `A_Admin.SetMinimapQuestBlobInside(questID, inside)` su
 
 `WowLuaEnv::supply_quest_scenario(QuestScenario)` replaces ordered rich log rows, the independent acceptance-ID list, map-task rows, completion history, cached descriptions and objective progress before addon loading. It initializes ordinary watch membership from the supplied rich rows. IDs must be positive and unique within each list; acceptance IDs must identify rich rows. An explicitly empty map-task list has no map tasks. The caller supplies synthetic or observed state explicitly; it does not change the profile's shipped defaults.
 
+## Quest sharing
+
+Forever only: `A_Admin.SetQuestShareFlags(questID, flags)` supplies the quest flags for an existing log entry. `A_Admin.GetLastQuestShareRequest()` returns the last locally submitted quest ID, or `nil` before a submission. See the [Quest Details contract](../specs/forever-audit9-controls.md#social-and-quest-controls).
+
 ## SetQuestLogEntry
 
 `A_Admin.SetQuestLogEntry(questID, title, isComplete)` adds a clean ordinary quest row or updates the title and completion flag of an existing row. It does not add a watch or fire an event. Use `C_QuestLog.AddQuestWatch` and the relevant client event to drive the original tracker.

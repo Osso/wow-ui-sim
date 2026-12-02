@@ -18,6 +18,10 @@ pub fn get_spell(id: u32) -> Option<&'static SpellInfo> {
         return Some(&MINING_JOURNAL);
     }
     #[cfg(feature = "client-wowforever")]
+    if let Some(spell) = crate::forever_starter_spells::spell(id) {
+        return Some(spell);
+    }
+    #[cfg(feature = "client-wowforever")]
     if let Some(spell) = crate::c_api::forever_talents::spell_catalog::SPELLS.get(&id) {
         return Some(spell);
     }

@@ -267,10 +267,54 @@ fn append_fontstring_key_values_code(code: &mut String, fontstring: &crate::xml:
 }
 
 fn append_fontstring_scripts_code(code: &mut String, fontstring: &crate::xml::FontStringXml) {
-    if let Some(scripts) = &fontstring.scripts {
+    #[cfg(feature = "client-wowforever")]
+    let inherited_load = append_inherited_fontstring_onload(code, fontstring.inherits.as_deref());
+    #[cfg(not(feature = "client-wowforever"))]
+    let inherited_load = false;
+    let direct_load = if let Some(scripts) = &fontstring.scripts {
         code.push_str(&generate_scripts_code_for_target("fs", scripts));
-        if fontstring_onload_should_fire_immediately(scripts) {
-            code.push_str(IMMEDIATE_FONTSTRING_ONLOAD_LUA);
+        fontstring_onload_should_fire_immediately(scripts)
+    } else {
+        false
+    };
+    if direct_load || inherited_load {
+        code.push_str(IMMEDIATE_FONTSTRING_ONLOAD_LUA);
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+fn append_inherited_fontstring_onload(code: &mut String, inherits: Option<&str>) -> bool {
+    let mut seen = std::collections::HashSet::new();
+    let mut handlers = Vec::new();
+    collect_fontstring_onload(inherits, &mut seen, &mut handlers);
+    for handler in &handlers {
+        code.push_str(&super::helpers::apply_script_handlers(
+            "fs",
+            &[("OnLoad", Some(handler))],
+        ));
+    }
+    !handlers.is_empty()
+}
+
+#[cfg(feature = "client-wowforever")]
+fn collect_fontstring_onload(
+    inherits: Option<&str>,
+    seen: &mut std::collections::HashSet<String>,
+    handlers: &mut Vec<crate::xml::ScriptBodyXml>,
+) {
+    for name in inherits.unwrap_or_default().split(',').map(str::trim) {
+        if !seen.insert(name.to_owned()) {
+            continue;
+        }
+        let Some(template) = crate::xml::get_font_string_template(name) else {
+            continue;
+        };
+        collect_fontstring_onload(template.inherits.as_deref(), seen, handlers);
+        if let Some(handler) = template
+            .scripts
+            .and_then(|mut scripts| scripts.on_load.pop())
+        {
+            handlers.push(handler);
         }
     }
 }

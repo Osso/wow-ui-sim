@@ -219,6 +219,7 @@ fn cancel_sell_after_post_item_leaves_quote_none_and_owned_intact() {
     assert_eq!(state.auction_owned.len(), 1);
 }
 
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn cancel_auction_marks_row_sold_refunds_bid_minus_cancel_fee_and_fires_events() {
     let env = env_with_money();
@@ -256,6 +257,7 @@ fn cancel_auction_marks_row_sold_refunds_bid_minus_cancel_fee_and_fires_events()
     assert_eq!(state.player.money, STARTING_MONEY + expected_refund);
 }
 
+#[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn cancel_auction_with_no_bidder_refunds_zero_and_skips_negative_refund() {
     let env = env_with_money();

@@ -130,6 +130,9 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     let state = lua.state_mut();
     let g = state.global;
     table_set_rust_fn_static(state, g, "GetZoneText", get_zone_text)?;
+    // Camelot ZoneScriptDocumentation.lua:10; INFERRED enclosing-area projection.
+    #[cfg(feature = "client-wowforever")]
+    table_set_rust_fn_static(state, g, "GetAreaText", get_zone_text)?;
     table_set_rust_fn_static(state, g, "GetSubZoneText", get_sub_zone_text)?;
     table_set_rust_fn_static(state, g, "GetMinimapZoneText", get_minimap_zone_text)?;
     table_set_rust_fn_static(state, g, "GetBindLocation", get_bind_location)?;

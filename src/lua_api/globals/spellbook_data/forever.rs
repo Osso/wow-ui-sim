@@ -135,22 +135,14 @@ pub(super) fn class_catalogue(class_id: i32) -> Option<&'static [SkillLineData]>
 
 pub(super) fn metadata(spell_id: u32) -> Option<(&'static str, u32)> {
     match spell_id {
-        75 => Some(("Auto Shot", 132369)),
-        78 => Some(("Heroic Strike", 132282)),
-        133 => Some(("Fireball", 135812)),
         168 => Some(("Frost Armor", 135843)),
-        331 => Some(("Healing Wave", 136052)),
         403 => Some(("Lightning Bolt", 136048)),
-        585 => Some(("Smite", 135924)),
         635 => Some(("Holy Light", 135920)),
-        686 => Some(("Shadow Bolt", 136197)),
         687 => Some(("Demon Skin", 136185)),
-        1752 => Some(("Sinister Strike", 136189)),
         2050 => Some(("Lesser Heal", 135929)),
         2098 => Some(("Eviscerate", 132292)),
         2457 => Some(("Battle Stance", 132349)),
         2973 => Some(("Raptor Strike", 132223)),
-        5176 => Some(("Wrath", 136006)),
         5185 => Some(("Healing Touch", 136041)),
         5502 => Some(("Sense Undead", 135974)),
         20154 => Some(("Seal of Righteousness", 132325)),
