@@ -194,6 +194,8 @@ pub struct TooltipData {
     pub anchor_x_offset: f32,
     pub anchor_y_offset: f32,
     pub custom_word_wrap_min_width: Option<f32>,
+    /// Width supplied with the currently processed tooltip data, not a method override.
+    pub data_word_wrap_min_width: Option<f32>,
     pub min_width: f32,
     pub force_min_width: bool,
     /// FontString widget IDs supplied to `GameTooltip:AddFontStrings`.
@@ -377,6 +379,7 @@ impl Default for TooltipData {
             anchor_x_offset: 0.0,
             anchor_y_offset: 0.0,
             custom_word_wrap_min_width: None,
+            data_word_wrap_min_width: None,
             min_width: 0.0,
             force_min_width: false,
             font_string_pairs: Vec::new(),
