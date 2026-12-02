@@ -183,7 +183,7 @@ fn original_hud_removes_auras_at_two_deadlines() {
 
 const AURA_EXPIRY: &str = r#"
     local function visibleAura(frame, id)
-        for _, button in ipairs(frame.AuraContainer.activeAuraFrames) do
+        for _, button in ipairs({frame.AuraContainer:GetChildren()}) do
             if button:IsVisible() and button.buttonInfo and button.buttonInfo.auraInstanceID == id then return true end
         end
         return false
@@ -209,10 +209,10 @@ fn original_quest_details_checks_share_flag_and_party() {
 const QUEST_SHARE: &str = r#"
     A_Admin.SetQuestLogEntry(88001,'Audit: Gather Supplies',false)
     A_Admin.SetQuestLogEntry(88002,'Audit: Signal the Watch',false)
-    if A_Admin.SetQuestPushable then
-        A_Admin.SetQuestPushable(88001,true)
-        A_Admin.SetQuestPushable(88002,false)
-    end
+    A_Admin.SetQuestShareFlags(88001,8)
+    A_Admin.SetQuestShareFlags(88002,0)
+    C_QuestLog.AddQuestWatch(88001)
+    C_QuestLog.AddQuestWatch(88002)
     A_Admin.FireEvent('QUEST_LOG_UPDATE'); tick()
     ToggleQuestLog()
     local detail = QuestMapFrame.DetailsFrame
@@ -223,11 +223,14 @@ const QUEST_SHARE: &str = r#"
         assert(detail:IsVisible() and detail.questID == id)
     end
     for _, grouped in ipairs({false,true}) do
-        A_Admin.SetPartySize(grouped and 2 or 1)
+        A_Admin.SetPartySize(grouped and 1 or 0)
         if grouped then A_Admin.SetPartyMember(1,'Audit Partner',1,30) end
         selectQuest(88001)
         assert(detail.ShareButton:IsEnabled() == grouped, 'share did not follow party membership')
-        if grouped then detail.ShareButton:Click(); tick() end
+        if grouped then
+            detail.ShareButton:Click(); tick()
+            assert(A_Admin.GetLastQuestShareRequest() == 88001, 'wrong selected quest was submitted')
+        end
         selectQuest(88002)
         assert(not detail.ShareButton:IsEnabled(), 'quest without share flag is pushable')
     end
@@ -295,7 +298,8 @@ const WHO_SEARCH: &str = r#"
         frame.EditBox:SetText(query)
         frame.WhoSearch:Click(); tick()
         local count = name and 1 or 0
-        assert(frame.WhoFrameTotals:GetText():find(format(WHO_FRAME_TOTAL_TEMPLATE,count),1,true), 'wrong visible result total for '..query)
+        local totals = frame.WhoFrameTotals:GetText() or ''
+        assert(totals:find(format(WHO_FRAME_TOTAL_TEMPLATE,count),1,true), 'wrong visible result total for '..query..': '..totals)
         local row = frame.ScrollBox:FindFrameByPredicate(function(_, data)
             return data.info and data.info.fullName == name
         end)
@@ -323,7 +327,7 @@ const AUCTION_CANCEL: &str = r#"
         local row = panel.AllAuctionsList.ScrollBox:FindFrameByPredicate(hasAuction)
         assert(row and row:IsVisible(), 'owned auction has no visible row: '..id)
         row:Click('LeftButton'); tick()
-        assert(panel.CancelAuctionButton:IsEnabled())
+        assert(panel.CancelAuctionButton:IsEnabled(), 'row click did not enable Cancel Auction')
         panel.CancelAuctionButton:Click(); tick()
         assert(StaticPopup_FindVisible('CANCEL_AUCTION')):GetButton1():Click(); tick()
         assert(C_AuctionHouse.GetNumOwnedAuctions() == 2-i)
