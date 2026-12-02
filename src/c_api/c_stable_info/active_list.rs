@@ -51,6 +51,16 @@ impl PetInfo {
             .map_or(0, |(_, value)| *value as u32)
     }
 
+    pub(super) fn set_slot(&mut self, slot: u32) {
+        if let Some((_, value)) = self
+            .numeric_fields
+            .iter_mut()
+            .find(|(name, _)| *name == "slotID")
+        {
+            *value = f64::from(slot);
+        }
+    }
+
     pub(super) fn favorite(&self) -> bool {
         self.is_favorite
     }

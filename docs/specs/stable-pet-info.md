@@ -43,6 +43,12 @@ Merged runtime proof uses GREEN6f1f29349 and producer-only RED2c66b42ec: six ori
 
 All seven canonical all-target checks pass with zero Cargo JSON/plain compiler warnings. Retail/PTR/Forever/Wrath use6f1f29349; Mists/Era/Anniversary use3af7fab2a after the approved Mists-only fixture field repair. That test-only change does not invalidate other profiles or runtime proof. Formatting/readability pass. Only excluded-profile runtime publication coverage remains deferred above.
 
+## Retail slot transfer
+
+- [ ] `C_StableInfo.SetPetSlot(origin, destination)` moves an explicitly observed occupied slot into an explicitly observed destination. For an occupied destination, exchange the two records; set each record's `slotID` to its destination. The active list and stable list reflect the same transfer without replacing unrelated observations. Unobserved slots do not manufacture pets.
+- [ ] The original Put in Stable / Make Active button must redraw the transfer when `PET_STABLE_UPDATE` is delivered. **VERIFIED:** `StableInfoDocumentation.lua:144–152,183–187` declares the setter and event. `Blizzard_StableUI/Blizzard_StableUI.lua:278–292,318–330,391–401` calls the setter and records the selection after it returns. **INFERRED:** the local acknowledgement is deferred to the next timer-processing boundary so the original selection refresh sees the new slot. Native acknowledgement timing and summoned pet policy remain unknown.
+- [ ] `tests/retail_ui_audit10.rs::stable_toggle_moves_active_pet_and_returns_it` exercises both directions through the selected button.
+
 ## Out of scope
 
-Native ownership/defaults/acquisition, swaps/events, active-list synchronization, full stable-window lifecycle, specialization catalog, classic legacy globals, Forever producer changes and 3D pet rendering are separate contracts.
+Native ownership/defaults/acquisition, native timing/selection, full stable-window lifecycle, specialization catalog, classic legacy globals, Forever producer changes and 3D pet rendering are separate contracts.
