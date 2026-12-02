@@ -546,5 +546,11 @@ fn original_quick_join_friend_count_uses_legacy_friend_mode() {
             FriendsList_Update(true)
             assert(tonumber(QuickJoinToastButton.FriendCount:GetText()) == bnet + (enabled and wow or 0), "legacy friend count")
         end
+        SetCVar("legacyFriendSystemEnabledClient", "2")
+        FriendsList_Update(true)
+        assert(tonumber(QuickJoinToastButton.FriendCount:GetText()) == bnet + wow, "nonzero CVar")
+        SetCVar("legacyFriendSystemEnabledClient", "0")
+        A_Admin.SetFriendListManagerAvailable(false)
+        assert(select("#", C_FriendList.IsLegacyFriendSystemEnabled()) == 0, "missing manager arity")
     "#).unwrap();
 }

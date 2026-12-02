@@ -356,11 +356,10 @@ fn insert_social_ui_cvar(
     ) {
         return;
     }
-    defaults.insert("socialuienabledclient".into(), "0".into());
-    original_names.insert(
-        "socialuienabledclient".into(),
-        "socialUIEnabledClient".into(),
-    );
+    for name in ["socialUIEnabledClient", "legacyFriendSystemEnabledClient"] {
+        defaults.insert(name.to_lowercase(), "0".into());
+        original_names.insert(name.to_lowercase(), name.into());
+    }
 }
 
 fn parse_default_cvars() -> (HashMap<String, String>, HashMap<String, String>) {

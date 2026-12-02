@@ -45,8 +45,6 @@ install(C_ChatInfo, "CanPlayerSpeakLanguage", function(languageID)
     end
     return false
 end)
--- Missing game-type legacy-friend mode policy.
-install(C_FriendList, "IsLegacyFriendSystemEnabled", function() return false end)
 "#;
 
 // Missing Battle.net friend-tag/game-type capability policy. Only the Forever
@@ -58,28 +56,37 @@ if rawget(C_BattleNet, "IsFriendTagSupportedForCurrentGameType") == nil then
 end
 "#;
 
+const LEGACY_RESTRICTIONS: &str = r#"
+if rawget(C_SocialRestrictions, "IsSilenced") == nil then
+    function C_SocialRestrictions.IsSilenced() return false end
+end
+if rawget(C_SocialRestrictions, "CanReceiveChat") == nil then
+    function C_SocialRestrictions.CanReceiveChat() return true end
+end
+"#;
+
+const PTR: &str = r#"
+if rawget(C_FriendList, "IsLegacyFriendSystemEnabled") == nil then
+    function C_FriendList.IsLegacyFriendSystemEnabled() return false end
+end
+"#;
+
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     if ACTIVE == ClientProfile::Wrath {
         return Ok(());
     }
     lua.exec(SHARED)?;
     if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
-        lua.exec(
-            r#"
-            if rawget(C_SocialRestrictions, "IsSilenced") == nil then
-                function C_SocialRestrictions.IsSilenced() return false end
-            end
-            if rawget(C_SocialRestrictions, "CanReceiveChat") == nil then
-                function C_SocialRestrictions.CanReceiveChat() return true end
-            end
-        "#,
-        )?;
+        lua.exec(LEGACY_RESTRICTIONS)?;
     }
     if matches!(
         ACTIVE,
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
     ) {
         lua.exec(MODERN)?;
+    }
+    if ACTIVE == ClientProfile::Ptr {
+        lua.exec(PTR)?;
     }
     if ACTIVE == ClientProfile::WowForever {
         lua.exec(FOREVER)?;

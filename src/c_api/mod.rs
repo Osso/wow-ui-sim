@@ -819,6 +819,7 @@ fn register_core_utility_tables(state: &mut LuaState) -> LuaResult<()> {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn register_observation_query_tables(state: &mut LuaState) -> LuaResult<()> {
+    c_friend_list::register_legacy_mode(state)?;
     scenario_observations::register(state)?;
     auction_result_reads::register(state)?;
     color_conversions::register(state)?;

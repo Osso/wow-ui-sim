@@ -1066,3 +1066,7 @@ nil/empty assertion is included. Native category data remains unmodeled.
 ## Social restriction observations
 
 **VERIFIED (R88h148):** the Retail 70688 and Forever 70707 social-silence predicates are separate from mute and squelch. **INFERRED:** the simulator supplies an independent flag through `A_Admin.SetSocialSilenced`; the Group Finder reads it before squelch. Do not emit a voice-silence event for a social-state observation. See the [M3 social contract](../../specs/c-factory-m3-social-inputs.md).
+
+## Legacy friend mode
+
+**VERIFIED (R88h148):** both native builds read the `legacyFriendSystemEnabledClient` CVar, default false, and produce zero results if the friend-list manager is absent. FriendsFrame and QuickJoin project the setting into legacy friend rows and the friend count. See the [M3 social contract](../../specs/c-factory-m3-social-inputs.md).

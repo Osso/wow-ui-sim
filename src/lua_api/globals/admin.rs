@@ -490,10 +490,7 @@ fn register_admin_maps_tooltips(mut builder: TableBuilder) -> LuaResult<TableBui
 
 fn register_admin_social(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    let builder = builder.set_function(
-        "SetLegacyFriendSystemEnabled",
-        crate::c_api::c_friend_list::set_legacy_friend_system_enabled,
-    )?;
+    let builder = crate::c_api::c_friend_list::register_admin_legacy_mode(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_lfg_info::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

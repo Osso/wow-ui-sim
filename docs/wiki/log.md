@@ -4447,3 +4447,7 @@ Added the [Covenant Renown model](systems/covenant-renown-rewards.md) and update
 ## [2026-12-01] implementation | Social silence observation
 
 Updated the [M3 social contract](../specs/c-factory-m3-social-inputs.md) and [Lua API system](systems/lua-api.md#social-restriction-observations) with R88h148 and a separate social-silence observation.
+
+## [2026-12-01] implementation | Legacy friend mode
+
+Updated the [M3 social contract](../specs/c-factory-m3-social-inputs.md) and [Lua API system](systems/lua-api.md#legacy-friend-mode) with the R88h148 CVar and manager-presence behavior.
