@@ -260,6 +260,8 @@ pub struct SimState {
     /// INFERRED R88fq (native evidence pending): supplied guild datacenter-change capability.
     pub guild_can_change_datacenter_locality: bool,
     pub guild_request_inputs: crate::c_api::c_guild_info::GuildRequestInputs,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub guild_rewards: Vec<crate::lua_api::globals::real::guild_rewards::GuildReward>,
     pub guild_rename_status: Option<crate::c_api::c_guild_info::GuildRenameStatus>,
     pub pending_guild_rename_status:
         std::collections::VecDeque<crate::c_api::c_guild_info::GuildRenameStatus>,
@@ -1179,6 +1181,8 @@ pub struct SimState {
     pub lfg_role_check: Option<crate::lua_api::globals::real::lfg_role_check::LfgRoleCheck>,
     /// Most recent local role-check response, not a queue acknowledgement.
     pub lfg_role_check_response: Option<bool>,
+    #[cfg(feature = "client-retail")]
+    pub lfg_ready_check: crate::lua_api::globals::real::lfg_ready_check::LfgReadyCheck,
     pub(crate) mythic_plus_leaver: bool,
     pub lfd_dungeons: Vec<LfdDungeonInfo>,
     /// Host-supplied LFG tooltip reward cache; empty and not ready by default.

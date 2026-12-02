@@ -26,11 +26,13 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "UnitIsInMyGuild", unit_is_in_my_guild)?;
     LuaApiMut::register_function(lua, "IsPlayerInGuildFromGUID", is_player_in_guild_from_guid)?;
     LuaApiMut::register_function(lua, "AcceptGuild", accept_guild)?;
-    LuaApiMut::register_function(lua, "DeclineGuild", decline_guild)
+    LuaApiMut::register_function(lua, "DeclineGuild", decline_guild)?;
+    super::guild_rewards::register(lua)
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder.set_function("OfferGuildInvite", offer_guild_invite)
+    let builder = builder.set_function("OfferGuildInvite", offer_guild_invite)?;
+    super::guild_rewards::register_admin(builder)
 }
 
 /// `A_Admin.OfferGuildInvite({inviter=, guildName=, guildAchievementPoints=,

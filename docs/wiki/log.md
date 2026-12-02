@@ -1,6 +1,14 @@
+## [2026-12-02] implementation | Guild rewards list
+
+[Guild rewards](systems/guild-rewards-list.md) records the original Guild Benefits list, item metadata join and separate request and notification boundaries (R88h155).
+
+## [2026-12-02] implementation | LFG ready-check observations
+
+[LFG ready checks](systems/lfg-ready-check.md) records the original Retail prompt, independent battleground list and local reply boundary (R88h155).
+
 ## [2026-12-02] implementation | Garrison talent and tree reads
 
-Linked [Garrison talent reads](systems/garrison-talent-reads.md) to the Sanctum feature selector, the pinned Retail data and the host progress input.
+Linked [Garrison talent reads](systems/garrison-talent-reads.md) to the Sanctum feature selector, the pinned Retail data and the host progress input. Recorded the Order Hall currency and tier reads, completion boundary, and inherited XML FontString `parentArray` defect.
 
 ## [2026-12-02] investigation | Retail visible UI audit 9
 

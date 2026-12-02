@@ -10,6 +10,12 @@
 - [x] INFERRED: active research reports the supplied start and duration and uses elapsed simulator time since the observation to reduce time remaining. Expiry clears `isBeingResearched`, `startTime`, and `timeRemaining` without awarding a rank.
 - [x] VERIFIED (original UI): the Sanctum reads the same data for the travel tile, list and intro. The unactivated tree shows its first row; an activated tree shows all rows in tier order and identifies the researching row and cooldown.
 
+### Tree currency and Order Hall layout
+
+- [x] INFERRED (R88h155): `GetGarrisonTalentTreeCurrencyTypes(treeID)` publishes one number from `GarrTalentTree.CurrencyID`, or one nil when the tree is absent or has currency zero. The original Retail panel then uses the garrison type's currency only when the tree has none.
+- [x] INFERRED (R88h155): `GetGarrisonTalentTreeType(treeID)` uses the catalog type; an unknown numeric tree returns zero. R88h155 verifies that nil is an argument error, not an unknown ID.
+- [ ] INFERRED (R88h155, original Order Hall): Retail `GetCompleteTalent(garrisonType)` reads the matching completion ID from the existing completion settings, or zero on mismatch or absence. `ClearCompleteTalent(garrisonType)` acknowledges a matching ID; it does not change research rank. The source and timing of native completion assignment are UNKNOWN.
+
 ### Record fields
 
 VERIFIED (declarations): the tree fields are `treeID`, `title`, `textureKit`, `talents`, `isClassAgnostic`, `isThemed`, `featureType`, and `featureSubtype`. The talent fields are:
@@ -40,7 +46,7 @@ INFERRED (original Sanctum): an unassigned tile passes nil to the tree getter an
 ## Tests asserting this spec
 
 - `tests/garrison_talent_reads.rs` — numeric misses, Class Hall data, and shared clock-driven progress.
-- `tests/covenant_deposit_consumer.rs` — original Sanctum rows and research state.
+- `tests/covenant_deposit_consumer.rs` — original Sanctum rows and research state, and Retail Order Hall rows and both currency paths.
 
 ## Known gaps (current cycle)
 
@@ -50,4 +56,4 @@ INFERRED (original Sanctum): an unassigned tile passes nil to the tree getter an
 
 ## Out of scope
 
-- Research commands, garrison transitions, and the other missing Order Hall and Garrison Landing Page producers.
+- Research commands, garrison transitions, automatic completion assignment, and other Garrison Landing Page producers.

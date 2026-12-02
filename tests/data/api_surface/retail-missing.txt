@@ -369,7 +369,6 @@ C_Garrison.CastItemSpellOnFollowerAbility # not-yet
 C_Garrison.CastSpellOnFollower # not-yet
 C_Garrison.CastSpellOnFollowerAbility # not-yet
 C_Garrison.CastSpellOnMission # not-yet
-C_Garrison.ClearCompleteTalent # not-yet
 C_Garrison.CloseArchitect # not-yet
 C_Garrison.CloseRecruitmentNPC # not-yet
 C_Garrison.CloseTalentNPC # not-yet
@@ -391,7 +390,6 @@ C_Garrison.GetBuildingTooltip # not-yet
 C_Garrison.GetBuildingUpgradeInfo # not-yet
 C_Garrison.GetBuildingsForPlot # not-yet
 C_Garrison.GetClassSpecCategoryInfo # not-yet
-C_Garrison.GetCompleteTalent # not-yet
 C_Garrison.GetCurrentCypherEquipmentLevel # not-yet
 C_Garrison.GetCyphersToNextEquipmentLevel # not-yet
 C_Garrison.GetFollowerAbilities # not-yet
@@ -447,8 +445,6 @@ C_Garrison.GetFollowerZoneSupportAbilities # not-yet
 C_Garrison.GetFollowers # not-yet
 C_Garrison.GetFollowersSpellsForMission # not-yet
 C_Garrison.GetFollowersTraitsForMission # not-yet
-C_Garrison.GetGarrisonTalentTreeCurrencyTypes # not-yet
-C_Garrison.GetGarrisonTalentTreeType # not-yet
 C_Garrison.GetLandingPageShipmentCount # not-yet
 C_Garrison.GetLandingPageShipmentInfo # not-yet
 C_Garrison.GetLandingPageShipmentInfoByContainerID # not-yet
@@ -1284,7 +1280,6 @@ ClosestGameObjectPosition # not-yet
 ClosestUnitPosition # not-yet
 CollapseGuildTradeSkillHeader # not-yet
 CollapseWarGameHeader # not-yet
-CompleteLFGReadyCheck # not-yet
 ConfirmBNRequestInviteFriend # not-yet
 ConfirmLootSlot # not-yet
 ConfirmTalentWipe # not-yet
@@ -1386,7 +1381,6 @@ GetGuildNewsMemberName # not-yet
 GetGuildNewsSort # not-yet
 GetGuildRecipeInfoPostQuery # not-yet
 GetGuildRecipeMember # not-yet
-GetGuildRewardInfo # not-yet
 GetGuildRosterLargestAchievementPoints # not-yet
 GetGuildRosterLastOnline # not-yet
 GetGuildRosterSelection # not-yet
@@ -1404,8 +1398,6 @@ GetLFGDungeonRewardLink # not-yet
 GetLFGDungeonShortageRewardInfo # not-yet
 GetLFGDungeonShortageRewardLink # not-yet
 GetLFGInviteRoleRestrictions # not-yet
-GetLFGReadyCheckUpdate # not-yet: temporary Lua workaround
-GetLFGReadyCheckUpdateBattlegroundInfo # not-yet
 GetLFGRoleUpdateBattlegroundInfo # not-yet
 GetLFGRoleUpdateMember # not-yet
 GetLFGSuspendedPlayers # not-yet
@@ -1434,7 +1426,6 @@ GetNumDeclensionSets # not-yet
 GetNumDungeonForRandomSlot # not-yet
 GetNumFlexRaidDungeons # not-yet
 GetNumFlyouts # not-yet
-GetNumGuildRewards # not-yet
 GetNumGuildTradeSkill # not-yet
 GetNumModifiedClickActions # not-yet
 GetNumQuestItemDrops # not-yet
@@ -1655,7 +1646,6 @@ ReportPlayerIsPVPAFK # not-yet
 ReportSuggestion # not-yet
 RequestBattlefieldScoreData # not-yet
 RequestBottomLeftActionBar # not-yet
-RequestGuildRewards # not-yet: temporary Lua workaround
 RequeueSkirmish # not-yet
 ResetChatColors # not-yet
 ResetChatWindows # not-yet

@@ -113,18 +113,18 @@ if GetLFGRoleUpdate == nil then
         return false, 0, 0, 0, 0, false
     end
 end
-if GetLFGReadyCheckUpdate == nil then
-    function GetLFGReadyCheckUpdate()
-        return false, false
-    end
-end
 if GetPartyLFGID == nil then
     function GetPartyLFGID() return 0 end
 end
 "#;
 
 #[cfg(not(feature = "client-retail"))]
-const LFG_DESERTER_DEFAULT_LUA: &str = r#"
+const LFG_QUEUE_OBSERVATION_DEFAULTS_LUA: &str = r#"
+if GetLFGReadyCheckUpdate == nil then
+    function GetLFGReadyCheckUpdate()
+        return false, false
+    end
+end
 if GetLFGDeserterExpiration == nil then
     function GetLFGDeserterExpiration() return 0 end
 end
@@ -183,7 +183,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     }
     lua.exec(LFG_LEGACY_DEFAULTS_LUA)?;
     #[cfg(not(feature = "client-retail"))]
-    lua.exec(LFG_DESERTER_DEFAULT_LUA)?;
+    lua.exec(LFG_QUEUE_OBSERVATION_DEFAULTS_LUA)?;
     #[cfg(not(feature = "client-retail"))]
     lua.exec(LFG_ROLE_RESTRICTIONS_LUA)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]

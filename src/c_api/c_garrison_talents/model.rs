@@ -39,6 +39,10 @@ pub(super) struct Tree {
     pub is_themed: bool,
     pub feature_type: i64,
     pub feature_subtype: i64,
+    #[serde(rename = "currencyID")]
+    pub currency_id: Option<i64>,
+    #[serde(default)]
+    pub tree_type: i64,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]

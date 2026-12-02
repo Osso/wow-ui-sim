@@ -9,8 +9,6 @@
   "wt-global-api-C_AzeriteEssence.GetNumUsableEssences-14",
   "wt-global-api-C_Calendar.IsEventOpen-105",
   "wt-global-api-C_ClubFinder.GetPostingIDFromClubFinderGUID-106",
-  "wt-global-api-C_Garrison.GetGarrisonTalentTreeCurrencyTypes-107",
-  "wt-global-api-C_Garrison.GetGarrisonTalentTreeType-108",
   "wt-global-api-C_Garrison.GetTalentPointsSpentInTalentTree-109",
   "wt-global-api-C_Garrison.GetTalentTreeTalentPointResearchInfo-110",
   "wt-global-api-C_Item.IsItemCorrupted-113",

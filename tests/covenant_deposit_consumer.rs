@@ -179,6 +179,38 @@ fn supply_forever_travel_catalog(env: &wow_ui_sim::lua_api::WowLuaEnv) {
         .unwrap();
 }
 
+#[cfg(feature = "client-retail")]
+const ORDER_HALL_ROWS: &str = r#"
+    A_Admin.SetCurrentGarrisonTalentTree(tree)
+    OpenOrderHallTalentUI(garrison, tree)
+    local panel = OrderHallTalentFrame
+    assert(panel:IsVisible(), 'original talent panel must open')
+    local texture = panel.Currency.Icon:GetTexture()
+    assert(texture == icon, ('expected currency icon %s, got %s'):format(icon, tostring(texture)))
+    local found = false
+    for row in panel.buttonPool:EnumerateActive() do
+        if row:IsVisible() and row.talent.name == name then found = true end
+    end
+    assert(found, 'original panel did not show ' .. name)
+"#;
+
+#[test]
+#[cfg(feature = "client-retail")]
+fn original_order_hall_panel_renders_rows_and_tree_currency() {
+    for (garrison, tree, icon, name) in [
+        (3, 119, 1397630, "Light's Favor"),
+        (9, 271, 646678, "Orb Operation Manual"),
+    ] {
+        let env = prefork_full_ui_preload::load_full_game_ui().unwrap();
+        let start = env.state().borrow().lua_errors.len();
+        let locals = format!("local garrison, tree, icon, name = {garrison}, {tree}, {icon}, {name:?}");
+        let result = env.exec(&format!("{locals}\n{ORDER_HALL_ROWS}"));
+        let state = env.state().borrow();
+        assert!(state.lua_errors[start..].is_empty(), "{:?}", &state.lua_errors[start..]);
+        result.unwrap();
+    }
+}
+
 #[test]
 #[cfg(feature = "client-retail")]
 fn covenant_original_currency_display_reads_supplied_anima_info() {

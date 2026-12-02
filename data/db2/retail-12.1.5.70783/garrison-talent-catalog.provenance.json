@@ -1,7 +1,7 @@
 {
   "build": "12.1.5.70783",
   "locale": "enUS",
-  "projection_sha256": "4e55cdc7859e99d21a52e922bc1a6bf5d94f808424eaa984ae26b645621ab78d",
+  "projection_sha256": "5b6498de5c7faac4c536599dd3b99f252a49e06b5b83fe88b0b30a59fa4855e0",
   "sources": {
     "GarrTalentTree": {
       "url": "https://wago.tools/db2/GarrTalentTree/csv?build=12.1.5.70783",

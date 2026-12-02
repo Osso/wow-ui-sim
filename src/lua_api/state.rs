@@ -207,6 +207,8 @@ macro_rules! build_empty_sim_state {
             guild_can_change_locale: false,
             guild_can_change_datacenter_locality: false,
             guild_request_inputs: Default::default(),
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            guild_rewards: Vec::new(),
             guild_rename_status: None,
             pending_guild_rename_status: Default::default(),
             runeforge_interaction: Default::default(),
@@ -969,6 +971,8 @@ macro_rules! build_empty_sim_state {
             no_release_aura: None,
             lfg_role_check: None,
             lfg_role_check_response: None,
+            #[cfg(feature = "client-retail")]
+            lfg_ready_check: Default::default(),
             mythic_plus_leaver: false,
             lfd_dungeons: default_lfd_dungeons(),
             lfg_tooltip_rewards_ready: false,

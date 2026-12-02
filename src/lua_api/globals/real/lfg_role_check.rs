@@ -41,6 +41,8 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
         )?;
         LuaApiMut::register_function(lua, "GetLFGRoleUpdateSlot", get_role_update_slot)?;
         LuaApiMut::register_function(lua, "CompleteLFGRoleCheck", complete_lfg_role_check)?;
+        #[cfg(feature = "client-retail")]
+        super::lfg_ready_check::register(lua)?;
     }
     crate::c_api::lfg_role_check::register(lua.state_mut())
 }
@@ -62,6 +64,8 @@ fn complete_lfg_role_check(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(feature = "client-retail")]
+    let builder = super::lfg_ready_check::register_admin(builder)?;
     builder
         .set_function("SetLFGRoleCheck", set_lfg_role_check)?
         .set_function("SetLFGRoleCheckAvailability", set_role_availability)?
