@@ -348,8 +348,6 @@ C_Garrison.GetCyphersToNextEquipmentLevel # not-yet
 C_Garrison.GetFollowerAutoCombatSpells # not-yet
 C_Garrison.GetFollowerAutoCombatStats # not-yet
 C_Garrison.GetFollowerMissionCompleteInfo # not-yet
-C_Garrison.GetGarrisonTalentTreeCurrencyTypes # not-yet
-C_Garrison.GetGarrisonTalentTreeType # not-yet
 C_Garrison.GetMaxCypherEquipmentLevel # not-yet
 C_Garrison.GetMissionCompleteEncounters # not-yet
 C_Garrison.GetMissionDeploymentInfo # not-yet

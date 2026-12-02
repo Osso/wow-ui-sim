@@ -375,7 +375,6 @@ C_Garrison.CastItemSpellOnFollowerAbility # not-yet
 C_Garrison.CastSpellOnFollower # not-yet
 C_Garrison.CastSpellOnFollowerAbility # not-yet
 C_Garrison.CastSpellOnMission # not-yet
-C_Garrison.ClearCompleteTalent # not-yet
 C_Garrison.CloseArchitect # not-yet
 C_Garrison.CloseRecruitmentNPC # not-yet
 C_Garrison.CloseTalentNPC # not-yet
@@ -397,7 +396,6 @@ C_Garrison.GetBuildingTooltip # not-yet
 C_Garrison.GetBuildingUpgradeInfo # not-yet
 C_Garrison.GetBuildingsForPlot # not-yet
 C_Garrison.GetClassSpecCategoryInfo # not-yet
-C_Garrison.GetCompleteTalent # not-yet
 C_Garrison.GetCurrentCypherEquipmentLevel # not-yet
 C_Garrison.GetCyphersToNextEquipmentLevel # not-yet
 C_Garrison.GetFollowerAbilities # not-yet
@@ -453,8 +451,6 @@ C_Garrison.GetFollowerZoneSupportAbilities # not-yet
 C_Garrison.GetFollowers # not-yet
 C_Garrison.GetFollowersSpellsForMission # not-yet
 C_Garrison.GetFollowersTraitsForMission # not-yet
-C_Garrison.GetGarrisonTalentTreeCurrencyTypes # not-yet
-C_Garrison.GetGarrisonTalentTreeType # not-yet
 C_Garrison.GetLandingPageShipmentCount # not-yet
 C_Garrison.GetLandingPageShipmentInfo # not-yet
 C_Garrison.GetLandingPageShipmentInfoByContainerID # not-yet

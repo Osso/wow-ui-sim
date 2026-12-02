@@ -1,5 +1,7 @@
 //! Retail 70783 and Forever 70707 GarrisonInfoDocumentation.lua:313–327,360–374.
 //! See docs/specs/garrison-talent-reads.md for R88h152 evidence and limits.
+#[cfg(feature = "client-retail")]
+mod completion;
 mod marshal;
 mod model;
 
@@ -20,7 +22,45 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_Garrison")?;
     table_set_rust_fn_static(state, namespace, "GetTalentTreeInfo", read_tree)?;
     table_set_rust_fn_static(state, namespace, "GetTalentInfo", read_talent)?;
-    table_set_rust_fn_static(state, namespace, "IsTalentConditionMet", read_condition)
+    table_set_rust_fn_static(state, namespace, "IsTalentConditionMet", read_condition)?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetGarrisonTalentTreeCurrencyTypes",
+        read_currency,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetGarrisonTalentTreeType",
+        read_tree_type,
+    )?;
+    #[cfg(feature = "client-retail")]
+    completion::register(state, namespace)?;
+    Ok(())
+}
+
+fn read_currency(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i64::from_stack(state, 1)?;
+    let currency = {
+        let sim = borrow_state(state)?;
+        catalog(&sim)
+            .tree(id)
+            .and_then(|(row, _)| row.currency_id)
+            .filter(|&currency| currency != 0)
+    };
+    state.push(currency.map_or(Val::Nil, |id| Val::Num(id as f64)));
+    Ok(1)
+}
+
+fn read_tree_type(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i64::from_stack(state, 1)?;
+    let tree_type = {
+        let sim = borrow_state(state)?;
+        catalog(&sim).tree(id).map_or(0, |(row, _)| row.tree_type)
+    };
+    state.push(Val::Num(tree_type as f64));
+    Ok(1)
 }
 
 pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
