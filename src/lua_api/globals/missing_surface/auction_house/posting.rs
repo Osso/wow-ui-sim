@@ -11,9 +11,7 @@ const OWNED_AUCTIONS_UPDATED: &str = "OWNED_AUCTIONS_UPDATED";
 const DEPOSIT_PERCENT: i64 = 15;
 const SECONDS_24_HOURS: i64 = 24 * 60 * 60;
 
-/// `Enum.AuctionStatus` values used by `OwnedAuction.status`. The sim
-/// flips a canceled row to `Sold` so the Auctions tab repaints with the
-/// "no longer active" treatment.
+/// `Enum.AuctionStatus.Active`: the owned row is eligible for cancellation.
 const AUCTION_STATUS_ACTIVE: i32 = 0;
 const AUCTION_STATUS_SOLD: i32 = 1;
 
@@ -59,11 +57,6 @@ fn next_auction_id(state: &mut LuaState) -> LuaResult<i32> {
 
 fn deduct_player_money(state: &mut LuaState, amount: i64) -> LuaResult<()> {
     borrow_state_mut(state)?.player.money -= amount;
-    Ok(())
-}
-
-fn refund_player_money(state: &mut LuaState, amount: i64) -> LuaResult<()> {
-    borrow_state_mut(state)?.player.money += amount;
     Ok(())
 }
 
@@ -238,27 +231,31 @@ fn post_without_confirmation(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// Flip an `Active` row to `Sold` and return its `(bid, buyout)` so the
-/// caller can compute the cancel refund. `None` when the auction id is
-/// unknown or already inactive — matches the live client treating
-/// `CancelAuction` on a stale id as a silent no-op.
-fn mark_owned_auction_canceled(
-    state: &mut LuaState,
-    auction_id: i32,
-) -> LuaResult<Option<(i64, i64)>> {
+/// INFERRED local settlement of a supplied row. It has no local escrow payload.
+/// R88h156: the original view has no canceled row status; `Sold` is a sale.
+fn cancel_supplied_auction(state: &LuaState, auction_id: i32) -> LuaResult<bool> {
     let mut sim = borrow_state_mut(state)?;
-    let Some(row) = sim
+    let Some(index) = sim
         .auction_owned
-        .iter_mut()
-        .find(|r| r.auction_id == auction_id)
+        .iter()
+        .position(|row| row.auction_id == auction_id && row.status == AUCTION_STATUS_ACTIVE)
     else {
-        return Ok(None);
+        return Ok(false);
     };
-    if row.status != AUCTION_STATUS_ACTIVE {
-        return Ok(None);
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        sim.auction_owned.remove(index);
+        sim.auction_index.remove(&i64::from(auction_id));
+    } else {
+        preserve_legacy_cancel_settlement(&mut sim, index);
     }
+    Ok(true)
+}
+
+fn preserve_legacy_cancel_settlement(sim: &mut SimState, index: usize) {
+    let row = &mut sim.auction_owned[index];
     row.status = AUCTION_STATUS_SOLD;
-    Ok(Some((row.bid_amount, row.buyout_amount)))
+    let fee = cancel_cost_for_buyout(row.buyout_amount);
+    sim.player.money += (row.bid_amount - fee).max(0);
 }
 
 fn c_auction_house_calculate_item_deposit(state: &mut LuaState) -> LuaResult<u32> {
@@ -317,11 +314,8 @@ fn c_auction_house_cancel_auction(state: &mut LuaState) -> LuaResult<u32> {
         .contains_key(&auction_id)
     {
         return Ok(0);
-    } else {
-        let Some((bid, buyout)) = mark_owned_auction_canceled(state, auction_id)? else {
-            return Ok(0);
-        };
-        refund_player_money(state, (bid - cancel_cost_for_buyout(buyout)).max(0))?;
+    } else if !cancel_supplied_auction(state, auction_id)? {
+        return Ok(0);
     }
     dispatch_auction_canceled(state, auction_id)?;
     dispatch_owned_auctions_updated(state)?;

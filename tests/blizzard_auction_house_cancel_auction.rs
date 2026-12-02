@@ -1,4 +1,6 @@
-//! Cancel-auction coverage for `Blizzard_AuctionHouseUI`.
+//! Other profiles retain the legacy supplied-row policy. The original Camelot
+//! Cancel Auction control is covered by `forever_visible_ui_9`.
+#![cfg(not(feature = "client-wowforever"))]
 
 use crate::common;
 
