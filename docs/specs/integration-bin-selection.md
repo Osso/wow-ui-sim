@@ -16,6 +16,10 @@ See the [source investigation](../wiki/investigations/compile-bin-lockwatch.md).
 - [Source investigation and proof boundary](../wiki/investigations/compile-bin-lockwatch.md)
 - [Native and full-suite workflow](../remote-builds.md)
 
+## Folded test targets
+
+For folded libtest targets, use `--test integration -- --exact MODULE::CASE` in place of `--test TARGET -- --exact CASE`. `MODULE` has the old target name except for `classic_r20_health`, which maps to `classic_startup_b`. Preserve the original client feature gates. The two Forever modules from `patch-tests/` must be available without `optional-tests`. See the [target list and measurements](../wiki/investigations/compile-bin-lockwatch.md#aggregate-test-targets).
+
 ## Retail screen-clamp q3
 
 `autotests = false` disables Cargo's implicit test targets, not the
