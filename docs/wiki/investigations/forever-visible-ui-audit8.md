@@ -14,6 +14,8 @@ Seven producer defects from the original 70707 UI. R88h149 verifies the selected
 
 INFERRED: local inventory receipt uses an empty general bag slot, auction mail is immediate, and class/form resource pools retain their previous supplied values. The compound description selects one branch; R88h149 establishes neither native predicate meanings nor live heal scaling.
 
+The first exact loot replay exposed the original scroll-box row identity mismatch: clearing slot 1 must not renumber the visible slot 2. The local backlog retains cleared slot indices until close/exhaustion. The first corrected CLI power captures then exposed the shipped scenario incorrectly overwriting the selected resource capacity with the authored Mana fixture; that fixture now fills only the Mana pool.
+
 ## Sources
 
 - Pinned Forever 70707 original UI: LootFrame, MailFrame, AuctionHouseFrame, UnitFrame, TradeFrame, GuildBankUI and ActionButton.

@@ -4,9 +4,9 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 
 ## What it must do
 
-- [ ] An item claim must transfer the supplied stack into an available player bag before clearing its original loot slot.
+- [x] An item claim must transfer the supplied stack into an available player bag before clearing its original loot slot.
 
-- [ ] The original Retail and Forever loot rows retain their slot indices until the loot window closes or is exhausted; a second row must remain claimable after the first row disappears.
+- [x] The original Retail and Forever loot rows retain their slot indices until the loot window closes or is exhausted; a second row must remain claimable after the first row disappears.
 
 ## How it works
 
@@ -22,7 +22,7 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 
 ## Known gaps (current cycle)
 
-- [ ] Exact consumer proof pending.
+None identified by the Forever exact test.
 
 ## Out of scope
 
