@@ -407,8 +407,8 @@ fn config_loadout(
     sim: &crate::lua_api::SimState,
     config: i32,
 ) -> Option<&talent_state::TalentLoadoutState> {
-    if inspect_talents::is_inspect_config(config) {
-        return Some(&sim.scenario_observations.inspect_talent_loadout);
+    if let Some(loadout) = inspect_talents::loadout_for_config(sim, config) {
+        return Some(loadout);
     }
     let talents = &sim.talents;
     if cfg!(feature = "client-wowforever") && !talents.is_active_config(config) {
@@ -418,12 +418,8 @@ fn config_loadout(
 }
 
 fn config_hero_subtree(sim: &crate::lua_api::SimState, config: i32) -> Option<u32> {
-    if inspect_talents::is_inspect_config(config) {
-        let selection = &sim
-            .scenario_observations
-            .inspect_talent_loadout
-            .node_selections;
-        return talent_state::detect_active_hero_subtree(selection);
+    if let Some(loadout) = inspect_talents::loadout_for_config(sim, config) {
+        return talent_state::detect_active_hero_subtree(&loadout.node_selections);
     }
     sim.talents.active_hero_subtree()
 }
@@ -553,8 +549,8 @@ fn node_db_runtime_fields(
         };
     };
     let spec = spec_id_for_config_query(config_id, &sim);
-    if inspect_talents::is_inspect_config(config_id) {
-        return inspect_node_runtime_fields(&sim, config_id, lookup_node_id, node);
+    if let Some(loadout) = inspect_talents::loadout_for_config(&sim, config_id) {
+        return inspect_node_runtime_fields(&sim, config_id, lookup_node_id, node, loadout);
     }
     NodeDbRuntimeFields {
         ranks_purchased: rank_at(&sim.talents.node_ranks, lookup_node_id),
@@ -574,8 +570,8 @@ fn inspect_node_runtime_fields(
     config: i32,
     id: Option<u32>,
     node: &crate::traits::TraitNodeInfo,
+    loadout: &talent_state::TalentLoadoutState,
 ) -> NodeDbRuntimeFields {
-    let loadout = &sim.scenario_observations.inspect_talent_loadout;
     let spec = inspect_talents::inspected_spec(sim);
     NodeDbRuntimeFields {
         ranks_purchased: rank_at(&loadout.node_ranks, id),

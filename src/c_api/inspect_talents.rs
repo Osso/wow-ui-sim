@@ -6,7 +6,6 @@ use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 #[cfg(feature = "client-retail")]
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::methods::{borrow_state, create_string_static, create_table, table_set};
-#[cfg(feature = "client-retail")]
 use crate::lua_api::talent_state::TalentLoadoutState;
 #[cfg(feature = "client-retail")]
 use crate::{
@@ -32,6 +31,22 @@ struct Purchase {
 
 pub(crate) fn is_inspect_config(config: i32) -> bool {
     ACTIVE == ClientProfile::Retail && config == INSPECT_CONFIG
+}
+
+#[cfg(feature = "client-retail")]
+pub(crate) fn loadout_for_config(
+    sim: &crate::lua_api::SimState,
+    config: i32,
+) -> Option<&TalentLoadoutState> {
+    is_inspect_config(config).then_some(&sim.scenario_observations.inspect_talent_loadout)
+}
+
+#[cfg(not(feature = "client-retail"))]
+pub(crate) fn loadout_for_config(
+    _sim: &crate::lua_api::SimState,
+    _config: i32,
+) -> Option<&TalentLoadoutState> {
+    None
 }
 
 pub(crate) fn config_info(state: &mut LuaState, config: i32) -> LuaResult<u32> {

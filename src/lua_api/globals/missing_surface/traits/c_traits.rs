@@ -432,8 +432,7 @@ fn c_traits_get_tree_currency_info(state: &mut LuaState) -> LuaResult<u32> {
 
 fn spent_by_currency(state: &LuaState, config: i32) -> LuaResult<HashMap<u32, u32>> {
     let sim = borrow_state(state)?;
-    if inspect_talents::is_inspect_config(config) {
-        let loadout = &sim.scenario_observations.inspect_talent_loadout;
+    if let Some(loadout) = inspect_talents::loadout_for_config(&sim, config) {
         return Ok(talent_state::tally_currency_spent(
             &loadout.node_ranks,
             &sim.talents.node_currency_map,
