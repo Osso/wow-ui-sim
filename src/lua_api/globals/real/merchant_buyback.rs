@@ -71,6 +71,9 @@ fn get_buyback_item_link(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
+    // The original Camelot MerchantFrame.lua:674–710,790–798 uses these globals.
+    #[cfg(feature = "client-wowforever")]
+    super::merchant_purchases::register_all(lua)?;
     LuaApiMut::register_function(lua, "GetNumBuybackItems", get_num_buyback_items)?;
     LuaApiMut::register_function(lua, "GetBuybackItemInfo", get_buyback_item_info)?;
     LuaApiMut::register_function(lua, "GetBuybackItemLink", get_buyback_item_link)

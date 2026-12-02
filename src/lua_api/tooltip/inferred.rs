@@ -25,6 +25,7 @@ pub(crate) fn inferred_clear_lines_preserving_font_string_state(
     tooltip.lines.clear();
     tooltip.anchored_left_lines = 0;
     tooltip.extra_inset = 0.0;
+    tooltip.data_word_wrap_min_width = None;
     if is_wrath {
         tooltip.min_width = 0.0;
         tooltip.wrath_texture_rows.clear();

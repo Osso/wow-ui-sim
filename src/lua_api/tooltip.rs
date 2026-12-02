@@ -194,6 +194,8 @@ pub struct TooltipData {
     pub anchor_x_offset: f32,
     pub anchor_y_offset: f32,
     pub custom_word_wrap_min_width: Option<f32>,
+    /// Width supplied with the currently processed tooltip data, not a method override.
+    pub data_word_wrap_min_width: Option<f32>,
     pub min_width: f32,
     pub force_min_width: bool,
     /// FontString widget IDs supplied to `GameTooltip:AddFontStrings`.
@@ -365,37 +367,43 @@ impl TooltipData {
     }
 }
 
+const EMPTY_TOOLTIP_DATA: TooltipData = TooltipData {
+    lines: Vec::new(),
+    owner_id: None,
+    anchor_type: String::new(),
+    allow_show_with_no_lines: false,
+    frame_stack_index: 0,
+    shrink_to_fit_wrapped: true,
+    anchor_x_offset: 0.0,
+    anchor_y_offset: 0.0,
+    custom_word_wrap_min_width: None,
+    data_word_wrap_min_width: None,
+    min_width: 0.0,
+    force_min_width: false,
+    font_string_pairs: Vec::new(),
+    font_string_line_states: Vec::new(),
+    font_string_numeric_slots: Vec::new(),
+    font_string_layout_progress: 0,
+    padding: [0.0; 4],
+    anchored_left_lines: 0,
+    spell_id: None,
+    unit_token: None,
+    unit_name: None,
+    unit_guid: None,
+    line_spacing: None,
+    left_line_ids: Vec::new(),
+    right_line_ids: Vec::new(),
+    wrath_texture_rows: Vec::new(),
+    extra_inset: 0.0,
+    attachment_texture_ids: Vec::new(),
+    row_reservations: Vec::new(),
+};
+
 impl Default for TooltipData {
     fn default() -> Self {
         Self {
-            lines: Vec::new(),
-            owner_id: None,
             anchor_type: "ANCHOR_NONE".to_string(),
-            allow_show_with_no_lines: false,
-            frame_stack_index: 0,
-            shrink_to_fit_wrapped: true,
-            anchor_x_offset: 0.0,
-            anchor_y_offset: 0.0,
-            custom_word_wrap_min_width: None,
-            min_width: 0.0,
-            force_min_width: false,
-            font_string_pairs: Vec::new(),
-            font_string_line_states: Vec::new(),
-            font_string_numeric_slots: Vec::new(),
-            font_string_layout_progress: 0,
-            padding: [0.0; 4],
-            anchored_left_lines: 0,
-            spell_id: None,
-            unit_token: None,
-            unit_name: None,
-            unit_guid: None,
-            line_spacing: None,
-            left_line_ids: Vec::new(),
-            right_line_ids: Vec::new(),
-            wrath_texture_rows: Vec::new(),
-            extra_inset: 0.0,
-            attachment_texture_ids: Vec::new(),
-            row_reservations: Vec::new(),
+            ..EMPTY_TOOLTIP_DATA
         }
     }
 }

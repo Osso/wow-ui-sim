@@ -1,5 +1,5 @@
 //! Who query routing shared by the legacy and C_FriendList adapters.
-//! Explicit response input, not a server, query parser, or native timing model.
+//! Explicit response input and the current local Who-list query; no server.
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -11,6 +11,7 @@ pub struct WhoRouting {
     pub last_query: Option<String>,
     pub pending: Vec<String>,
     pub ui_results: Vec<String>,
+    pub ui_query: Option<String>,
     /// Last `C_FriendList.SortWho` order; `None` keeps the response order.
     pub sort: Option<WhoSort>,
 }
@@ -21,18 +22,29 @@ pub struct WhoSort {
     pub ascending: bool,
 }
 
+#[cfg(feature = "client-wrath")]
 pub(crate) fn send_who(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
+    if route_who_response(state)? {
+        borrow_state_mut(state)?
+            .events
+            .push_simple("WHO_LIST_UPDATE");
+    }
+    Ok(0)
+}
+
+fn route_who_response(state: &LuaState) -> LuaResult<bool> {
     let query = String::from_stack(state, 1)?;
     let mut sim = borrow_state_mut(state)?;
-    sim.who_routing.last_query = Some(query);
+    sim.who_routing.last_query = Some(query.clone());
     let response = sim.who_routing.pending.clone();
-    if sim.who_routing.to_ui {
+    let to_ui = sim.who_routing.to_ui;
+    if to_ui {
+        sim.who_routing.ui_query = Some(query);
         sim.who_routing.ui_results = response;
-        sim.events.push_simple("WHO_LIST_UPDATE");
     } else {
         sim.system_chat_log.extend(response);
     }
-    Ok(0)
+    Ok(to_ui)
 }
 
 pub(crate) fn register_c_friend_list(
@@ -60,7 +72,14 @@ fn c_send_who(state: &mut LuaState) -> LuaResult<u32> {
             "C_FriendList.SendWho: filters must be a SendWhoFilters table",
         ));
     }
-    send_who(state)
+    if route_who_response(state)? {
+        crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+            state,
+            "WHO_LIST_UPDATE",
+            &[],
+        )?;
+    }
+    Ok(0)
 }
 
 /// `C_FriendList.SortWho(sorting, ascending?)` reorders the current results

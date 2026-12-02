@@ -11,10 +11,12 @@ use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+mod additions;
+
 // VERIFIED: Retail and Forever generated docs declare Account=1 in EditModeLayoutType.
 const ACCOUNT_LAYOUT_TYPE: f64 = 1.0;
-// Retail EditModeManagerConstantsDocumentation.lua:490; R88h154.
-#[cfg(feature = "client-retail")]
+// EditModeManagerConstantsDocumentation.lua: Retail 490, Forever 518.
 const PRESET_LAYOUT_TYPE: f64 = 0.0;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -84,9 +86,8 @@ fn register_cache_methods(
     table_set_rust_fn_static(state, namespace, "GetAccountSettings", get_account_settings)?;
     table_set_rust_fn_static(state, namespace, "GetLayouts", get_layouts)?;
     table_set_rust_fn_static(state, namespace, "SaveLayouts", save_layouts)?;
-    #[cfg(feature = "client-retail")]
-    // EditModeManagerDocumentation.lua:79–89.
-    table_set_rust_fn_static(state, namespace, "OnLayoutAdded", on_layout_added)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    additions::register(state, namespace)?;
     table_set_rust_fn_static(state, namespace, "SetActiveLayout", set_active_layout)?;
     table_set_rust_fn_static(state, namespace, "SetAccountSetting", set_account_setting)?;
     table_set_rust_fn_static(state, namespace, "__LoadCache", load_cache)?;
@@ -141,49 +142,6 @@ fn save_layouts(state: &mut LuaState) -> LuaResult<u32> {
     let input = copy_lua_value(state, input)?;
     borrow_state_mut(state)?.edit_mode_cache.save_layouts(input);
     Ok(0)
-}
-
-#[cfg(feature = "client-retail")]
-fn on_layout_added(state: &mut LuaState) -> LuaResult<u32> {
-    const NAME: &str = "OnLayoutAdded";
-    const USAGE: &str =
-        "Usage: C_EditMode.OnLayoutAdded(addedLayoutIndex, activateNewLayout, isLayoutImported)";
-    let added = super::helpers::read_untainted_signed32_argument(state, 1, NAME, USAGE)?;
-    let activate = super::helpers::read_untainted_truthy_argument(state, 2, NAME, USAGE)?;
-    let _imported = super::helpers::read_untainted_truthy_argument(state, 3, NAME, USAGE)?;
-    let presets = enum_field_number(state, "EditModePresetLayoutsMeta", "NumValues")
-        .ok_or_else(|| rilua::runtime_error("Edit Mode preset count is not registered"))?;
-    if !accept_added_layout(state, f64::from(added), presets, activate)? {
-        return Ok(0);
-    }
-    let layout_info = build_layout_info(state)?;
-    // INFERRED local notification; no reconcile with native persisted settings.
-    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
-        state,
-        "EDIT_MODE_LAYOUTS_UPDATED",
-        &[layout_info, Val::Bool(false)],
-    )?;
-    Ok(0)
-}
-
-#[cfg(feature = "client-retail")]
-fn accept_added_layout(
-    state: &LuaState,
-    added: f64,
-    presets: f64,
-    activate: bool,
-) -> LuaResult<bool> {
-    let mut sim = borrow_state_mut(state)?;
-    let cache = &mut sim.edit_mode_cache;
-    let first = presets + 1.0;
-    let end = presets + cache.layouts.len() as f64;
-    if !(first..=end).contains(&added) {
-        return Ok(false);
-    }
-    if activate {
-        cache.active_layout = EditModeValue::Number(added);
-    }
-    Ok(true)
 }
 
 fn set_active_layout(state: &mut LuaState) -> LuaResult<u32> {
@@ -491,7 +449,6 @@ impl EditModeCacheState {
         let layouts = EditModeValue::from_table_field(&save_info, "layouts")
             .and_then(EditModeValue::table_values)
             .unwrap_or_default();
-        #[cfg(feature = "client-retail")]
         let layouts = layouts
             .into_iter()
             .filter(|row| {

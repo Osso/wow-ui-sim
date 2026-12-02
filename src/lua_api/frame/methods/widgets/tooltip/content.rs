@@ -119,7 +119,7 @@ fn apply_tooltip_lines(
     sim.set_frame_visible(tooltip_id, visible);
 }
 
-fn tooltip_word_wrap_min_width(state: &mut LuaState, tooltip: Val) -> Option<f32> {
+pub(super) fn tooltip_word_wrap_min_width(state: &mut LuaState, tooltip: Val) -> Option<f32> {
     match table_get(state, tooltip, "wordWrapMinWidth") {
         Val::Num(width) => Some(width as f32),
         _ => None,

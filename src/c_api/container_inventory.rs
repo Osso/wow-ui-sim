@@ -68,7 +68,7 @@ fn split_bag_stack(sim: &mut SimState, source: (i32, i32), amount: i32) -> Optio
     Some(split)
 }
 
-// An ordinary use records a request; a Retail service can instead settle a transfer.
+// An ordinary use records a request; a merchant or bank can instead settle a transfer.
 pub(crate) fn use_container_item(state: &mut LuaState) -> LuaResult<u32> {
     let (Some(bag), Some(slot)) = (
         read_integer_argument(state, 1),
@@ -76,12 +76,15 @@ pub(crate) fn use_container_item(state: &mut LuaState) -> LuaResult<u32> {
     ) else {
         return Ok(0);
     };
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     {
         use crate::lua_api::globals::real::merchant_purchases::sell_player_bag_slot;
         if sell_player_bag_slot(state, (bag, slot))? {
             return Ok(0);
         }
+    }
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    {
         let bank = read_integer_argument(state, 4);
         if super::forever_startup::bank_access::use_container_slot(state, (bag, slot), bank)? {
             return Ok(0);

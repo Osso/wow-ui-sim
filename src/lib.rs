@@ -31,6 +31,8 @@ pub mod dungeon_score_rarity_runtime;
 pub mod forever_db2;
 pub mod forever_spell_data;
 mod forever_spell_runtime;
+#[cfg(feature = "client-wowforever")]
+mod forever_starter_spells;
 mod fs_atomic;
 pub use sim_data::currencies;
 pub mod cvars;
