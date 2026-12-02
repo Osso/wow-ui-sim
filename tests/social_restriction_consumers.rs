@@ -40,9 +40,16 @@ const GUILD_REWARDS_ROWS: &str = r#"
     A_Admin.SetGuildInfo('Rewards Guild', 'Member', 1)
     A_Admin.SetGuildReputationEnabled(true)
     A_Admin.SetGuildRequestTransportAvailable(true)
+    A_Admin.SetPlayerBattleNetInfo('Rewards#1234', 42, nil, nil, nil, nil, nil, true, true)
+    ToggleGuildFrame()
     local frame = CommunitiesFrame
-    frame:Show()
-    frame:SelectClub(assert(C_Club.GetGuildClubId()))
+    local guild = assert(C_Club.GetGuildClubId())
+    for _, button in ipairs(frame.CommunitiesList.ScrollBox:GetFrames()) do
+        if button.clubId == guild then
+            button:Click('LeftButton')
+            break
+        end
+    end
     assert(frame.GuildBenefitsTab:IsVisible(), 'original Guild Benefits tab not available')
     frame.GuildBenefitsTab:Click()
     local rewards = frame.GuildBenefitsFrame.Rewards
@@ -62,9 +69,15 @@ const GUILD_REWARDS_ROWS: &str = r#"
 #[test]
 fn original_guild_benefits_updates_supplied_reward_rows() {
     let env = load_full_game_ui();
-    let before = env.state().borrow().guild_request_inputs.submitted.len();
-    env.exec(GUILD_REWARDS_ROWS).unwrap();
-    let after = env.state().borrow().guild_request_inputs.submitted.len();
+    let (before, errors) = {
+        let sim = env.state().borrow();
+        (sim.guild_request_inputs.submitted.len(), sim.lua_errors.len())
+    };
+    let result = env.exec(GUILD_REWARDS_ROWS);
+    let sim = env.state().borrow();
+    assert!(sim.lua_errors[errors..].is_empty(), "{:?}", &sim.lua_errors[errors..]);
+    result.unwrap();
+    let after = sim.guild_request_inputs.submitted.len();
     assert!(after > before, "opening the original rewards frame must submit a refresh");
 }
 
