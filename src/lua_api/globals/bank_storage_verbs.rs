@@ -256,7 +256,11 @@ fn get_guild_bank_item_link(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn pickup_guild_bank_item(_state: &mut LuaState) -> LuaResult<u32> {
+fn pickup_guild_bank_item(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(feature = "client-retail")]
+    crate::lua_api::globals::real::guild_bank_withdrawal::deposit_cursor_item(state)?;
+    #[cfg(not(feature = "client-retail"))]
+    let _ = state;
     Ok(0)
 }
 
