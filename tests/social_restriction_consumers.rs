@@ -22,9 +22,13 @@ fn original_communities_rename_alert_uses_supplied_requirement() {
             CommunitiesFrame:Hide()
             A_Admin.SetGlobalObservations(string.format('{"guildRenameRequired":%s}', tostring(required)))
             CommunitiesFrame:Show()
-            CommunitiesFrame:SelectClub(C_Club.GetGuildClubId())
+            CommunitiesFrame:SelectClub(nil)
+            local guildID = C_Club.GetGuildClubId()
+            CommunitiesFrame:SelectClub(guildID)
+            assert(C_Club.GetClubInfo(guildID).clubType == Enum.ClubType.Guild, 'selected guild fixture')
             assert(CommunitiesFrame:GetNeedsGuildNameChange() == required, 'rename requirement')
-            assert(CommunitiesFrame.GuildNameAlertFrame:IsShown() == required, 'guild rename alert')
+            assert(CommunitiesFrame.GuildNameAlertFrame:IsShown() == required, 'guild rename alert: '..tostring(required))
+            assert(select('#', GetGuildRenameRequired()) == 1 and GetGuildRenameRequired() == required, 'one rename Boolean')
         end
     "#).unwrap();
 }

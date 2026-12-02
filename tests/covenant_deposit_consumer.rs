@@ -80,6 +80,8 @@ const SANCTUM_FEATURE_SCRIPT: &str = r#"
     assert(rows[1].uiOrder == 5 and rows[2].uiOrder == 1 and rows[2].featureType == travel, 'feature metadata')
 "#;
 
+// Selection is committed before the separate, unmodeled GetTalentTreeInfo
+// query. This test proves selection and catalog projection, not talent rendering.
 #[test]
 fn original_sanctum_travel_selection_follows_supplied_feature() {
     for tree in [123, 456] {

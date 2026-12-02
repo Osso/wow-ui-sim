@@ -4,8 +4,8 @@ The Retail and Forever Sanctum UI reads the currency types associated with the c
 
 ## What it must do
 
-- [ ] VERIFIED (R88h151, Retail 70688 and Forever 70707): `C_CovenantSanctumUI.GetSoulCurrencies()` returns one array of distinct currency IDs from matching `GarrTalentCost` rows of the ordered Sanctum tree list. Skip IDs 0 and 1813 and quantities less than or equal to zero; return one empty table when there are no qualifying costs.
-- [ ] INFERRED: `A_Admin.SetSanctumCatalog(json)` supplies the list and `costs` (tree ID keyed object of `{currencyID,quantity}` arrays). It shares `treeIDs` with the feature query. The original tab displays the supplied qualifying currency rows and its separate anima row.
+- [x] VERIFIED (R88h151, Retail 70688 and Forever 70707): `C_CovenantSanctumUI.GetSoulCurrencies()` returns one array of distinct currency IDs from matching `GarrTalentCost` rows of the ordered Sanctum tree list. Skip IDs 0 and 1813 and quantities less than or equal to zero; return one empty table when there are no qualifying costs.
+- [x] INFERRED: `A_Admin.SetSanctumCatalog(json)` supplies the list and `costs` (tree ID keyed object of `{currencyID,quantity}` arrays). It shares `treeIDs` with the feature query. The original tab displays the supplied qualifying currency rows and its separate anima row.
 
 ## How it works
 
