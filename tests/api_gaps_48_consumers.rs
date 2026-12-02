@@ -11,6 +11,7 @@ fn original_war_mode_button_enforces_eligibility_and_changes_desire() {
 
 const WAR_MODE: &str = r#"
     A_Admin.SetPlayerLevel(10)
+    A_Admin.SetPvpProgressState('{"warModeEnabled":true}')
     PlayerSpellsUtil.ToggleClassTalentFrame()
     local button = PlayerSpellsFrame.TalentsFrame.WarmodeButton
     assert(button:IsVisible())
@@ -34,6 +35,10 @@ const WAR_MODE: &str = r#"
     button:Click()
     assert(not C_PvP.IsWarModeDesired())
     A_Admin.SetWarModeObservation(true, false, false)
+    A_Admin.SetInCombat(true)
+    button:Click()
+    assert(not C_PvP.IsWarModeDesired())
+    A_Admin.SetInCombat(false)
     button:Click()
     assert(C_PvP.IsWarModeDesired())
     assert(button.Swords:GetAtlas() == 'pvptalents-warmode-swords')
@@ -57,7 +62,7 @@ fn original_inspect_pvp_tab_displays_independent_rating_records() {
 const INSPECT: &str = r#"
     A_Admin.SetPartySize(1)
     A_Admin.SetPartyMember(1, 'Jaina', 8, 80)
-    A_Admin.SetPvpTalentAlertStatus(true, '', false)
+    A_Admin.SetPvpTalentUiAvailability(true, '')
     InspectUnit('party1')
     A_Admin.FireEvent('INSPECT_READY', UnitGUID('party1'))
     InspectFrameTab2:Click()

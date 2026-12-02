@@ -59,6 +59,8 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
     if !ACTIVE.shares_retail_12_api() {
         return Ok(());
     }
+    #[cfg(feature = "client-retail")]
+    super::rating_observations::register_personal(state, ns)?;
     table_set_rust_fn_static(state, ns, "GetHonorRewardInfo", get_honor_reward_info)?;
     table_set_rust_fn_static(state, ns, "GetNextHonorLevelForReward", next_honor_reward)?;
     table_set_rust_fn_static(state, ns, "CanPlayerUseRatedPVPUI", rated_eligible)?;
@@ -77,6 +79,9 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    let builder = super::war_mode::register_admin(builder)?;
+    #[cfg(feature = "client-retail")]
+    let builder = super::rating_observations::register_admin(builder)?;
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         let builder = if matches!(
             crate::client_profile::ACTIVE,

@@ -1,4 +1,4 @@
-//! The current Forever Inspect honor reply (R88h145).
+//! The current Inspect honor reply (R88h145: Forever; Retail inferred).
 
 use std::collections::HashMap;
 
@@ -25,11 +25,30 @@ struct HonorReply {
 pub(in crate::lua_api) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetInspectHonorData", query)?;
     LuaApiMut::register_function(lua, "ClearInspectPlayer", clear)?;
+    #[cfg(feature = "client-retail")]
+    LuaApiMut::register_function(lua, "GetInspectArenaData", query_arena)?;
     Ok(())
 }
 
 pub(in crate::lua_api) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetInspectHonorData", supply)
+}
+
+#[cfg(feature = "client-retail")]
+fn query_arena(state: &mut LuaState) -> LuaResult<u32> {
+    let bracket = u32::from_stack(state, 1)?;
+    let reply = crate::c_api::c_pvp::rating_observations::arena_record(state, bracket)?;
+    let values = [
+        reply.rating,
+        reply.played,
+        reply.won,
+        reply.weekly_played,
+        reply.weekly_won,
+    ];
+    for value in values {
+        state.push(Val::Num(value.into()));
+    }
+    Ok(values.len() as u32)
 }
 
 fn query(state: &mut LuaState) -> LuaResult<u32> {

@@ -575,6 +575,10 @@ pub(crate) fn register_admin(
     let builder = builder
         .set_function("SetPvpTalentInfo", admin_set_pvp_talent_info)?
         .set_function("SetPvpTalentAlertStatus", admin_set_pvp_talent_alert_status)?
+        .set_function(
+            "SetPvpTalentUiAvailability",
+            admin_set_pvp_talent_ui_availability,
+        )?
         .set_function("SetSelectedPvpTalentIDs", admin_set_selected_pvp_talent_ids)?
         .set_function(
             "SetInspectSelectedPvpTalent",
@@ -603,6 +607,17 @@ fn register_forever_pvp_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
     Ok(builder)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn admin_set_pvp_talent_ui_availability(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let can_use = bool::from_stack(state, 1)?;
+    let failure_reason = String::from_stack(state, 2)?;
+    let mut sim = borrow_state_mut(state)?;
+    sim.pvp_talents.can_use = can_use;
+    sim.pvp_talents.failure_reason = failure_reason;
+    Ok(0)
 }
 
 // VERIFIED fields; row inputs are simulator host data. R88eq eq1.

@@ -15,6 +15,8 @@ const HIGH_LEVEL_ARMOR_FORMULA_MIN_LEVEL: f64 = 60.0;
 pub(crate) fn register_c_paper_doll_info_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_PaperDollInfo")?;
     register_stats(state, ns)?;
+    #[cfg(feature = "client-retail")]
+    super::c_pvp::rating_observations::register_inspected(state, ns)?;
     register_inventory_queries(state, ns)?;
     if matches!(
         crate::client_profile::ACTIVE,

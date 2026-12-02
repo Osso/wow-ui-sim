@@ -17,7 +17,6 @@
   "wt-global-api-C_PerksProgram.SetFrozenPerksVendorItem-52",
   "wt-global-api-C_PlayerInfo.CanUseItem-53",
   "wt-global-api-C_PlayerInfo.GetPlayerCharacterData-56",
-  "wt-global-api-C_PvP.ArePvpTalentsUnlocked-59",
   "wt-global-api-C_PvP.GetPVPActiveRatedMatchDeserterPenalty-60",
   "wt-global-api-C_PvP.IsInRatedMatchWithDeserterPenalty-62",
   "wt-global-api-C_Traits.GenerateInspectImportString-65",

@@ -122,7 +122,7 @@ fn notify_inspect(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     let mut sim = borrow_state_mut(state)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     {
         sim.inspect_honor.selected_guid = Some(guid.clone());
     }
@@ -149,7 +149,7 @@ fn can_inspect_unit(st: &SimState, unit: &str) -> bool {
     }
 }
 
-#[cfg(not(feature = "client-wowforever"))]
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn inspect_guid_for_unit(st: &SimState, unit: &str) -> String {
     match unit {
         "player" | "pet" | "vehicle" => "Player-0000-00000001".to_string(),
@@ -169,7 +169,7 @@ fn inspect_guid_for_unit(st: &SimState, unit: &str) -> String {
     }
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn inspect_guid_for_unit(st: &SimState, unit: &str) -> String {
     super::unit_misc::existing_guid_for_unit(st, unit).unwrap_or_default()
 }
@@ -386,7 +386,7 @@ fn get_inventory_item_count(state: &mut LuaState) -> LuaResult<u32> {
 
 fn register_inspect(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "NotifyInspect", notify_inspect)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::real::inspect_honor::register(lua)?;
     Ok(())
 }

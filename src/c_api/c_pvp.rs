@@ -10,6 +10,8 @@ mod battleground_enlistment;
 mod outdoor_wait_state;
 mod rated_rewards;
 mod rated_season;
+#[cfg(feature = "client-retail")]
+pub(crate) mod rating_observations;
 pub mod reward_cache;
 pub mod war_mode;
 pub use outdoor_wait_state::OutdoorPvpWorldState;

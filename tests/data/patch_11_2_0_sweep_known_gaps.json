@@ -11,7 +11,6 @@
   "wt-global-api-C_Container.SortBank-51",
   "wt-global-api-C_Garrison.GetTalentTreeTalentPointResearchInfo-144",
   "wt-global-api-C_LFGInfo.GetLevelUpInstances-53",
-  "wt-global-api-C_PaperDollInfo.GetInspectRatedBGData-55",
   "wt-global-api-C_PartyInfo.ChallengeModeRestrictionsActive-58",
   "wt-global-api-C_PartyInfo.GetInstanceAbandonVoteRequirements-61",
   "wt-global-api-C_PartyInfo.IsChallengeModeActive-66",

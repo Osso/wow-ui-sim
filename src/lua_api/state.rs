@@ -938,8 +938,10 @@ macro_rules! build_empty_sim_state {
             lfg_queued_dungeons: ::std::collections::HashMap::new(),
             lfg_expand_prompt: None,
             inspect_specialization_cache: None,
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             inspect_honor: Default::default(),
+            #[cfg(feature = "client-retail")]
+            pvp_ratings: Default::default(),
             lfg_queue_pop_delay_seconds: DEFAULT_LFG_QUEUE_POP_DELAY_SECONDS,
             lfg_queue_pop_due_at: None,
             lfg_active_proposal: None,
