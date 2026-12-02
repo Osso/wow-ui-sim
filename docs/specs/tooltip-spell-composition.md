@@ -4,6 +4,8 @@ The shared spell tooltip producer uses R81 Retail 12.1.5.70688 evidence for its 
 
 ## What it must do
 
+- [x] Resolve the Retail action-button descriptions for Disintegrate, Fiery Brand, Echo and Frost Strike using the 70783 effect, duration and variable rows listed in R88h154. Disintegrate uses periodic total; Echo evaluates `$ceil`; Fiery Brand reads its two separate effect slots; Frost Strike selects one weapon branch and expands the variables from `SpellDescriptionVariables` row 609. The off-hand predicate, preview formulas and rounding are INFERRED; these are not measured native per-character amounts. The original action-button test covers both weapon states.
+
 - [x] VERIFIED R81 Q1: GetSpellByID resolves an effective spell with override resolution enabled. A spell hyperlink keeps the parsed ID and passes a link context without suppressing cost or range.
 - [x] VERIFIED R81 Q1: ordinary detail rows follow replacement, Azerite annotation, cost/range, cast/recast order. Replacement requires a nonzero override, a resolved name and no suppression; it is left-only, type 0, normal color, without wrapText.
 - [x] VERIFIED R81 Q1/Q2: cost/range rows are highlighted type 0; first range may share cost's right side, remaining ranges go left. Empty buffers add nothing.

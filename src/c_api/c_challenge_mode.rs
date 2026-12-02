@@ -128,6 +128,9 @@ fn register_keystone_handlers(
     )?;
     table_set_rust_fn_static(state, namespace, "CloseKeystoneFrame", close_keystone_frame)?;
     table_set_rust_fn_static(state, namespace, "ClearKeystone", clear_keystone)?;
+    // Retail ChallengeModeInfoDocumentation.lua:318–325.
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(state, namespace, "StartChallengeMode", start_challenge_mode)?;
     table_set_rust_fn_static(
         state,
         namespace,
@@ -269,6 +272,73 @@ fn set_keystone_item_info(state: &mut LuaState) -> LuaResult<u32> {
         .item_modifiers
         .insert(KeystoneLocation::Bag(bag, slot), (item_id, modifiers));
     Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+fn start_challenge_mode(state: &mut LuaState) -> LuaResult<u32> {
+    let run = run_from_slotted_keystone(state)?;
+    let started = run.is_some();
+    if let Some(run) = run {
+        // INFERRED simulator settlement; R88h154 does not establish consumption.
+        super::challenge_run::activate_run(state, run)?;
+    }
+    state.push(Val::Bool(started));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn run_from_slotted_keystone(
+    state: &LuaState,
+) -> LuaResult<Option<super::challenge_run::ActiveRun>> {
+    let sim = borrow_state(state)?;
+    if sim.challenge_run.active.is_some() || !valid_start_selection(&sim) {
+        return Ok(None);
+    }
+    let Some(modifiers) = read_selected_keystone_modifiers(state)? else {
+        return Ok(None);
+    };
+    Ok(decode_slotted_run(&sim, &modifiers))
+}
+
+#[cfg(feature = "client-retail")]
+fn valid_start_selection(sim: &crate::lua_api::SimState) -> bool {
+    let Some(location @ KeystoneLocation::Bag(..)) = sim.keystone.selected_location else {
+        return false;
+    };
+    let Some(item_id) = sim.keystone.selected_item_id else {
+        return false;
+    };
+    // C_Container pickup removed the bag row before SlotKeystone took the cursor.
+    keystone_context_available(sim)
+        && sim.keystone.reason_one_locks.contains(&location)
+        && keystone_matches_current_map(sim, location, item_id)
+}
+
+#[cfg(feature = "client-retail")]
+fn decode_slotted_run(
+    sim: &crate::lua_api::SimState,
+    modifiers: &[(u32, u32)],
+) -> Option<super::challenge_run::ActiveRun> {
+    let map_id = keystone_modifier_value(modifiers, CHALLENGE_MAP_ITEM_MODIFIER_ID)? as i32;
+    let map = sim.challenge_run.maps.get(&map_id)?;
+    let level = keystone_modifier_value(modifiers, KEYSTONE_LEVEL_ITEM_MODIFIER_ID)? as i32;
+    if level <= 0 {
+        return None;
+    }
+    let affixes = (FIRST_KEYSTONE_AFFIX_ITEM_MODIFIER_ID..=LAST_KEYSTONE_AFFIX_ITEM_MODIFIER_ID)
+        .filter_map(|kind| keystone_modifier_value(modifiers, kind))
+        .filter(|id| *id != 0)
+        .map(|id| id as i32)
+        .collect();
+    Some(super::challenge_run::ActiveRun {
+        map_id,
+        event_map_id: map.map_id,
+        level,
+        affixes,
+        charged: false,
+        deaths: 0,
+        time_lost: 0.0,
+    })
 }
 
 fn get_slotted_keystone_info(state: &mut LuaState) -> LuaResult<u32> {

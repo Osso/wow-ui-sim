@@ -158,8 +158,10 @@ pub(super) fn register_c_class_talents(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_ClassTalents")?;
     register_c_class_talents_query_fns(state, table_ref)?;
     register_c_class_talents_action_fns(state, table_ref)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     crate::c_api::class_talent_commit::register(state, table_ref)?;
+    #[cfg(feature = "client-retail")]
+    crate::c_api::class_talent_configs::register(state, table_ref)?;
     Ok(())
 }
 fn hero_specs_for_spec(spec_id: u32) -> &'static [u32] {
@@ -213,7 +215,15 @@ fn c_class_talents_initialize_view_loadout(state: &mut LuaState) -> LuaResult<u3
 
 fn c_class_talents_get_config_ids_by_spec_id(state: &mut LuaState) -> LuaResult<u32> {
     let spec_id = u32::from_stack(state, 1)?;
-    let config_ids = push_i32_array(state, config_ids_for_spec_id(spec_id));
+    let ids = config_ids_for_spec_id(spec_id);
+    #[cfg(feature = "client-retail")]
+    let ids = {
+        let sim = borrow_state(state)?;
+        ids.into_iter()
+            .chain(sim.talents.saved_loadouts.ids_for_spec(spec_id))
+            .collect::<Vec<_>>()
+    };
+    let config_ids = push_i32_array(state, ids);
     state.push(config_ids);
     Ok(1)
 }
@@ -332,39 +342,50 @@ fn c_class_talents_get_trait_tree_for_spec(state: &mut LuaState) -> LuaResult<u3
 }
 
 fn c_class_talents_load_config(state: &mut LuaState) -> LuaResult<u32> {
-    const RESULT_ERROR: f64 = 0.0;
-    const RESULT_NO_CHANGES: f64 = 1.0;
-    const RESULT_READY: f64 = 3.0;
-
     let config_id = i32::from_stack(state, 1)?;
-    let Some(spec_id) = config_spec_id(config_id) else {
-        state.push(Val::Num(RESULT_ERROR));
-        state.push(Val::Nil);
-        state.push(Val::Nil);
-        return Ok(3);
-    };
-
-    let active_config_id = borrow_state(state)?.talents.active_config_id;
-    let load_result = if config_id == active_config_id {
-        RESULT_NO_CHANGES
-    } else {
-        RESULT_READY
-    };
-
-    borrow_state_mut(state)?
-        .talents
-        .switch_to_loadout(spec_id, config_id);
-
-    fire_named_event_with_arg(
-        state,
-        "ACTIVE_COMBAT_CONFIG_CHANGED",
-        Val::Num(config_id as f64),
-    );
-
+    let load_result = load_talent_config(state, config_id)?;
     state.push(Val::Num(load_result));
     state.push(Val::Nil);
     state.push(Val::Nil);
     Ok(3)
+}
+
+fn load_talent_config(state: &mut LuaState, config_id: i32) -> LuaResult<f64> {
+    const RESULT_ERROR: f64 = 0.0;
+    const RESULT_NO_CHANGES: f64 = 1.0;
+    const RESULT_READY: f64 = 3.0;
+    let mut sim = borrow_state_mut(state)?;
+    let talents = &mut sim.talents;
+    let active = talents.active_config_id;
+    let spec_id = config_spec_id(config_id);
+    #[cfg(feature = "client-retail")]
+    let spec_id = spec_id.or_else(|| talents.saved_loadouts.spec_for_id(config_id));
+    let Some(spec_id) = spec_id else {
+        return Ok(RESULT_ERROR);
+    };
+    #[cfg(feature = "client-retail")]
+    if named_loadout_matches_active(talents, config_id) {
+        return Ok(RESULT_NO_CHANGES);
+    }
+    talents.switch_to_loadout(spec_id, config_id);
+    drop(sim);
+    fire_named_event_with_arg(
+        state,
+        "ACTIVE_COMBAT_CONFIG_CHANGED",
+        Val::Num(config_id.into()),
+    );
+    Ok(if active == config_id {
+        RESULT_NO_CHANGES
+    } else {
+        RESULT_READY
+    })
+}
+
+#[cfg(feature = "client-retail")]
+fn named_loadout_matches_active(talents: &talent_state::TalentState, config_id: i32) -> bool {
+    talents.saved_loadouts.spec_for_id(config_id).is_some()
+        && talents.working_loadout_state(talents.active_config_id)
+            == talents.committed_loadout_state(config_id)
 }
 
 fn c_class_talents_can_change_talents(state: &mut LuaState) -> LuaResult<u32> {

@@ -95,6 +95,11 @@ pub(super) fn start_run(state: &mut LuaState) -> LuaResult<u32> {
         deaths: field(state, row, "numDeaths")?,
         time_lost: nonnegative(field(state, row, "timeLost")?)?,
     };
+    activate_run(state, run)?;
+    Ok(0)
+}
+
+pub(crate) fn activate_run(state: &mut LuaState, run: ActiveRun) -> LuaResult<()> {
     let event_id = run.event_map_id;
     let keystone = ActiveKeystone::applied(run.level, &run.affixes, run.charged);
     {
@@ -107,8 +112,7 @@ pub(super) fn start_run(state: &mut LuaState) -> LuaResult<u32> {
         state,
         "CHALLENGE_MODE_START",
         &[Val::Num(f64::from(event_id))],
-    )?;
-    Ok(0)
+    )
 }
 
 fn remove_run(state: &mut LuaState) -> LuaResult<Option<i32>> {

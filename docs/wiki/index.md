@@ -2,6 +2,10 @@
 
 [Garrison talent reads](systems/garrison-talent-reads.md) records the static catalog, host progress and original Sanctum list (R88h152).
 
+## [2026-12-02] investigation | Retail visible UI audit 9
+
+[Retail audit-9 producers](investigations/retail-visible-ui-audit9.md) records the selected talent, keystone, Essence, spell-tooltip and layout failures and the R88h154 evidence limits.
+
 ## [2026-12-01] investigation | Camelot visible UI audit 8
 
 [Camelot audit-8 producer boundaries](investigations/forever-visible-ui-audit8.md) records seven transaction, resource and tooltip defects and R88h149 evidence limits.

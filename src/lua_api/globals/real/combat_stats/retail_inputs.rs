@@ -48,12 +48,15 @@ fn get_sturdiness(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn push_power_regen(state: &mut LuaState, power_type: i32) -> LuaResult<u32> {
-    let regen = borrow_state(state)?
-        .player
-        .power_regen
-        .get(&power_type)
-        .copied()
-        .unwrap_or_default();
+    let regen = {
+        let sim = borrow_state(state)?;
+        let player = &sim.player;
+        let supplied = player.power_regen.get(&power_type).copied();
+        #[cfg(feature = "client-retail")]
+        let supplied =
+            supplied.or_else(|| Some(super::super::essence::default_regen(player, power_type)));
+        supplied.unwrap_or_default()
+    };
     push_stat_number(state, regen.base)?;
     push_stat_number(state, regen.casting)?;
     Ok(2)
@@ -102,6 +105,12 @@ pub(super) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     // Forever registers its own conversion/penetration handlers (combat_stats.rs).
     #[cfg(feature = "client-retail")]
     register_retail_conversions(lua)?;
+    #[cfg(feature = "client-retail")]
+    LuaApiMut::register_function(
+        lua,
+        "UnitPartialPower",
+        super::super::essence::partial_power,
+    )?;
     LuaApiMut::register_function(lua, "GetSturdiness", get_sturdiness)?;
     LuaApiMut::register_function(lua, "GetPowerRegen", get_power_regen)?;
     LuaApiMut::register_function(

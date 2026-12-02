@@ -4,6 +4,9 @@ Current Retail/PTR startup must preserve the active-layout index supplied by the
 
 ## What it must do
 
+- [x] Retail Save accepts the original combined layout table without storing its preset entries as custom layouts. `OnLayoutAdded` activates the added combined-list index only if the original manager requests activation; a pending different selection stays active. A local `EDIT_MODE_LAYOUTS_UPDATED` publishes the custom list and the active index to the unchanged manager. The event's simulator timing and reconcile flag are INFERRED (R88h154). See `EditModeManagerDocumentation.lua:79–109,135–146` and `EditModeManagerConstantsDocumentation.lua:490`.
+- The original dropdown regression test is `tests/retail_visible_ui_9.rs::original_edit_mode_save_activates_each_new_layout`.
+
 - [x] Import provided account/character cache files before whole unchanged Game UI startup; preserve the character's active index through preset insertion. Native cache index2 selects Classic with horizontal Micro Menu geometry, even when the second custom layout is vertical Widescreen.
 - [x] Preserve saved layout content, names/identifiers and existing named environment/snapshot override selection and precedence. Resolve an explicit saved-layout name to the combined selection space; do not reinterpret native character indices as custom-list positions.
 - [x] Derive combined-list test expectations from the selected original preset manager, not a Retail-only count. PTR `Blizzard_EditMode/Mainline/EditModePresetLayouts.lua:1267–1285` supplies Gamepad; `Shared/EditModePresetLayoutsManager.lua:5–32` inserts all three maps; `Shared/EditModeManager.lua:1018–1020` prepends that list to saved layouts. The pinned Retail manager inserts only Modern/Classic at lines5–21.

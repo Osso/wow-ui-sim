@@ -7,7 +7,7 @@ pub struct SeededTalentConfig {
     pub id: i32,
 }
 
-#[derive(Clone, Default)]
+#[derive(Clone, Default, PartialEq, Eq)]
 pub struct TalentLoadoutState {
     pub node_ranks: HashMap<u32, u32>,
     pub node_selections: HashMap<u32, u32>,
@@ -228,6 +228,8 @@ pub struct TalentState {
     pub config_states: HashMap<i32, TalentLoadoutState>,
     /// Committed loadout state per config ID.
     pub committed_config_states: HashMap<i32, TalentLoadoutState>,
+    #[cfg(feature = "client-retail")]
+    pub(crate) saved_loadouts: crate::c_api::class_talent_configs::SavedLoadouts,
 }
 
 impl TalentState {
@@ -246,24 +248,32 @@ impl TalentState {
     pub fn for_spec_id(active_spec_id: u32) -> Self {
         let (group_currency_map, node_currency_map) = build_currency_maps();
         let (node_ranks, node_selections) = seed_hero_spec_nodes(active_spec_id);
-        let currency_spent = tally_currency_spent(&node_ranks, &node_currency_map);
-        let active_hero_subtree_id = detect_active_hero_subtree(&node_selections);
+        let mut talents = Self::empty_for_spec(active_spec_id);
+        talents.currency_spent = tally_currency_spent(&node_ranks, &node_currency_map);
+        talents.active_hero_subtree_id = detect_active_hero_subtree(&node_selections);
+        talents.node_ranks = node_ranks;
+        talents.node_selections = node_selections;
+        talents.group_currency_map = group_currency_map;
+        talents.node_currency_map = node_currency_map;
+        talents
+    }
+
+    fn empty_for_spec(active_spec_id: u32) -> Self {
         let (last_selected_config_id_by_spec_id, active_config_id) =
             initial_config_selection(active_spec_id);
         let config_states = default_loadout_states_for_spec(active_spec_id);
-
         Self {
             forever: crate::c_api::forever_talents::ForeverTalentState::default(),
             has_earned_talent_point: false,
             spec_selection_enabled: !cfg!(feature = "client-wowforever"),
             active_spec_id,
             view_spec_id: None,
-            node_ranks,
-            node_selections,
-            group_currency_map,
-            node_currency_map,
-            currency_spent,
-            active_hero_subtree_id,
+            node_ranks: HashMap::new(),
+            node_selections: HashMap::new(),
+            group_currency_map: HashMap::new(),
+            node_currency_map: HashMap::new(),
+            currency_spent: HashMap::new(),
+            active_hero_subtree_id: None,
             active_config_id,
             last_selected_config_id_by_spec_id,
             can_change_talents: true,
@@ -271,6 +281,8 @@ impl TalentState {
             is_starter_build_active: false,
             config_states: config_states.clone(),
             committed_config_states: config_states,
+            #[cfg(feature = "client-retail")]
+            saved_loadouts: Default::default(),
         }
     }
 
@@ -497,7 +509,7 @@ impl TalentState {
         let has_starter = self.has_starter_build;
         let config_states = self.config_states.clone();
         let committed_config_states = self.committed_config_states.clone();
-        *self = Self::for_spec_id(spec_id);
+        self.reseed_for_spec(spec_id);
         self.config_states.extend(config_states);
         self.committed_config_states.extend(committed_config_states);
         self.last_selected_config_id_by_spec_id
@@ -515,6 +527,16 @@ impl TalentState {
         self.ensure_config_state(self.active_config_id);
         self.can_change_talents = can_change;
         self.has_starter_build = has_starter;
+    }
+
+    fn reseed_for_spec(&mut self, spec_id: u32) {
+        #[cfg(feature = "client-retail")]
+        let saved = std::mem::take(&mut self.saved_loadouts);
+        *self = Self::for_spec_id(spec_id);
+        #[cfg(feature = "client-retail")]
+        {
+            self.saved_loadouts = saved;
+        }
     }
 
     pub fn initialize_view_loadout(&mut self, spec_id: u32) {

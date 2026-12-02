@@ -550,7 +550,7 @@ mod c_voice_chat_volume;
 pub mod chat_expressions;
 #[cfg(feature = "retail-12-0-5")]
 pub(crate) mod class_talent_commands;
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod class_talent_commit;
 pub(crate) mod class_talent_configs;
 mod club_inputs;

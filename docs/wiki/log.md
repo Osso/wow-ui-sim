@@ -2,6 +2,10 @@
 
 Linked [Garrison talent reads](systems/garrison-talent-reads.md) to the Sanctum feature selector, the pinned Retail data and the host progress input.
 
+## [2026-12-02] investigation | Retail visible UI audit 9
+
+Recorded [six producer fixes and their original consumers](investigations/retail-visible-ui-audit9.md) with the known limits of the R88h154 request and spell-data evidence.
+
 ## [2026-12-01] investigation | Camelot visible UI audit 8
 
 Recorded [seven Camelot original-consumer producer boundaries](investigations/forever-visible-ui-audit8.md) and R88h149 evidence limits.
