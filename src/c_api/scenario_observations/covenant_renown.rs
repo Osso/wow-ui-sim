@@ -36,6 +36,15 @@ pub(super) struct CovenantRenown {
     active_id: u32,
     progress: BTreeMap<u32, Progress>,
     rewards: BTreeMap<(u32, u32), Vec<Reward>>,
+    soul_currencies: Vec<u32>,
+    features: Vec<SanctumFeature>,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct SanctumFeature {
+    tree_id: u32,
+    feature_type: u32,
+    ui_order: u32,
 }
 
 impl Default for CovenantRenown {
@@ -59,6 +68,8 @@ impl Default for CovenantRenown {
             active_id: 0,
             progress: BTreeMap::new(),
             rewards,
+            soul_currencies: Vec::new(),
+            features: Vec::new(),
         }
     }
 }
@@ -93,7 +104,44 @@ pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     }
     builder
         .set_function("SetCovenantRenown", supply_progress)?
-        .set_function("SetCovenantRenownRewards", supply_rewards)
+        .set_function("SetCovenantRenownRewards", supply_rewards)?
+        .set_function("SetSanctumSoulCurrencies", supply_soul_currencies)?
+        .set_function("SetSanctumFeatures", supply_features)
+}
+
+fn supply_soul_currencies(state: &mut LuaState) -> LuaResult<u32> {
+    let rows = read_rows(state, 1)?
+        .into_iter()
+        .map(|row| number(row, "currencyID"))
+        .collect::<LuaResult<Vec<_>>>()?;
+    borrow_state_mut(state)?
+        .scenario_observations
+        .covenant_renown
+        .soul_currencies = rows;
+    Ok(0)
+}
+
+fn supply_features(state: &mut LuaState) -> LuaResult<u32> {
+    let rows = read_rows(state, 1)?
+        .into_iter()
+        .map(|row| read_feature(state, row))
+        .collect::<LuaResult<Vec<_>>>()?;
+    borrow_state_mut(state)?
+        .scenario_observations
+        .covenant_renown
+        .features = rows;
+    Ok(0)
+}
+
+fn read_feature(state: &mut LuaState, row: Val) -> LuaResult<SanctumFeature> {
+    Ok(SanctumFeature {
+        tree_id: number(
+            table_get(state, row, "garrTalentTreeID"),
+            "garrTalentTreeID",
+        )?,
+        feature_type: number(table_get(state, row, "featureType"), "featureType")?,
+        ui_order: number(table_get(state, row, "uiOrder"), "uiOrder")?,
+    })
 }
 
 impl CovenantRenown {

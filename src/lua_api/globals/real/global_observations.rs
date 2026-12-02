@@ -27,6 +27,8 @@ pub(crate) struct GlobalObservations {
     console_active: bool,
     jailers_tower_level: u32,
     native_realm_id: u32,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    guild_rename_required: bool,
     os_locale: String,
     parental_kick_seconds: Option<f64>,
     taxi_benchmark_mode: bool,
