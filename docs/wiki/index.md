@@ -1,3 +1,7 @@
+## [2026-12-02] investigation | Camelot visible UI audit 9
+
+[Camelot audit-9 producers](investigations/forever-visible-ui-audit9.md) records the twelve ranked UI failures, shared models, pinned spell rows, and R88h156 evidence limits.
+
 ## [2026-12-02] implementation | Garrison talent and tree reads
 
 [Garrison talent reads](systems/garrison-talent-reads.md) records the static catalog, host progress and original Sanctum list (R88h152).
