@@ -8,7 +8,13 @@ const TRANSMOG_OUTFIT_INFO_SCRIPT: &str = r#"
         return "wrong_initial_outfit_state"
     end
 
-    local categoryInfo = C_TransmogOutfitInfo.GetAllTransmogOutfitOptionSheatheCategoryInfo(190001)
+    local api = C_TransmogOutfitInfo
+    local slot, appearance, option = Enum.TransmogOutfitSlot.WeaponMainHand, Enum.TransmogType.Appearance, 2
+    local category = Enum.TransmogOutfitSlotOptionSheatheCategory
+    A_Admin.SetTransmogAvailability(true)
+    assert(select('#', api.GetAllTransmogOutfitOptionSheatheCategoryInfo(190001)) == 0)
+    A_Admin.SetTransmogSheatheCategories(190001, '[{"sheatheCategory":0,"categoryName":"Default"},{"sheatheCategory":1,"categoryName":"Back"},{"sheatheCategory":2,"categoryName":"Side"},{"sheatheCategory":3,"categoryName":"Hide"}]')
+    local categoryInfo = api.GetAllTransmogOutfitOptionSheatheCategoryInfo(190001)
     if not categoryInfo or #categoryInfo ~= 4 then
         return "wrong_category_count"
     end
@@ -33,21 +39,22 @@ const TRANSMOG_OUTFIT_INFO_SCRIPT: &str = r#"
     C_TransmogOutfitInfo.ChangeViewedOutfit(7)
     assert(C_TransmogOutfitInfo.GetCurrentlyViewedOutfitID() == 7, "viewed metadata fixture should be queryable")
 
-    C_TransmogOutfitInfo.SetPendingTransmogSheatheCategory(16, 2, Enum.TransmogOutfitSlotOptionSheatheCategory.Side)
-    local pendingSheatheCategories = rawget(C_TransmogOutfitInfo, "__pendingSheatheCategories")
-    if not pendingSheatheCategories or pendingSheatheCategories["16:2"] ~= Enum.TransmogOutfitSlotOptionSheatheCategory.Side then
-        return "pending_sheathe_not_recorded"
+    A_Admin.AddTransmogAppearance(190001, Enum.TransmogCollectionType.TwoHAxe, 49623)
+    api.SetPendingTransmog(slot, appearance, option, 190001, Enum.TransmogOutfitDisplayType.Assigned)
+    local function pendingCategory(expected)
+        local row = assert(api.GetViewedOutfitSlotInfo(slot, appearance, option))
+        assert(row.transmogID == 190001 and row.hasPending and row.sheatheCategory == expected)
     end
+    pendingCategory(category.Default)
+    api.SetPendingTransmogSheatheCategory(slot, option, category.Side)
+    pendingCategory(category.Side)
 
     C_TransmogOutfitInfo.ChangeToOutfit(1, true)
     if C_TransmogOutfitInfo.GetActiveOutfitID() ~= 0 or C_TransmogOutfitInfo.GetCurrentlyViewedOutfitID() ~= 7 then
         return "toggle_clear_failed"
     end
 
-    local retainedPending = rawget(C_TransmogOutfitInfo, "__pendingSheatheCategories")
-    if retainedPending ~= pendingSheatheCategories or retainedPending["16:2"] ~= Enum.TransmogOutfitSlotOptionSheatheCategory.Side then
-        return "pending_sheathe_not_preserved"
-    end
+    pendingCategory(category.Side)
 
     C_TransmogOutfitInfo.ChangeToOutfit(2, false)
     assert(C_TransmogOutfitInfo.GetActiveOutfitID() == 9, "second catalog index should select outfit 9 before clearing")
@@ -55,9 +62,9 @@ const TRANSMOG_OUTFIT_INFO_SCRIPT: &str = r#"
     if C_TransmogOutfitInfo.GetActiveOutfitID() ~= 0 or C_TransmogOutfitInfo.GetCurrentlyViewedOutfitID() ~= 7 then
         return "clear_outfit_failed"
     end
-    retainedPending = rawget(C_TransmogOutfitInfo, "__pendingSheatheCategories")
-    assert(retainedPending == pendingSheatheCategories and retainedPending["16:2"] == Enum.TransmogOutfitSlotOptionSheatheCategory.Side,
-        "ClearOutfit should preserve pending sheathe metadata")
+    pendingCategory(category.Side)
+    api.SetPendingTransmogSheatheCategory(slot, option, category.Back)
+    pendingCategory(category.Back)
 
     return "ok"
 "#;

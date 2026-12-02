@@ -66,19 +66,22 @@ fn viewed_outfit_reads_host_state_not_writable_lua_storage_and_is_isolated() {
     assert_eq!(second.state().borrow().viewed_transmog_outfit_id, None);
 }
 
-#[test]
-fn viewed_outfit_id_transition_is_synchronous_and_preserves_active_and_pending() {
-    let env = seeded_env();
-    env.state().borrow_mut().pending_transmog_cost = Some(PendingTransmogCost {
-        cost: 123_450,
-        modifier_flags: 14,
-    });
-    env.exec(
-        r#"
+const VIEWED_OUTFIT_TRANSITION: &str = r#"
         local api = C_TransmogOutfitInfo
         api.ChangeToOutfit(7, false)
-        api.SetPendingTransmogSheatheCategory(16, 2, 2)
-        local pending = rawget(api, '__pendingSheatheCategories')
+        local slot, appearance, option = Enum.TransmogOutfitSlot.WeaponMainHand, Enum.TransmogType.Appearance, 2
+        A_Admin.SetTransmogAvailability(true)
+        A_Admin.AddTransmogAppearance(190001, Enum.TransmogCollectionType.TwoHAxe, 49623)
+        A_Admin.SetTransmogSheatheCategories(190001, '[{"sheatheCategory":0,"categoryName":"Default"},{"sheatheCategory":2,"categoryName":"Side"}]')
+        api.SetPendingTransmog(slot, appearance, option, 190001, Enum.TransmogOutfitDisplayType.Assigned)
+        assert(api.GetViewedOutfitSlotInfo(slot, appearance, option).sheatheCategory == 0)
+        api.SetPendingTransmogSheatheCategory(slot, option, 2)
+        local function assertPending()
+            local pending = assert(api.GetViewedOutfitSlotInfo(slot, appearance, option))
+            assert(pending.transmogID == 190001 and pending.hasPending and pending.sheatheCategory == 2)
+            assert(api.HasPendingOutfitTransmogs())
+        end
+        assertPending()
         local events = {}
         local listener = CreateFrame('Frame')
         listener:RegisterEvent('VIEWED_TRANSMOG_OUTFIT_CHANGED')
@@ -93,9 +96,10 @@ fn viewed_outfit_id_transition_is_synchronous_and_preserves_active_and_pending()
         assert(api.GetCurrentlyViewedOutfitID() == 91)
         assert(#events == 1 and events[1] == 91)
         assert(api.GetActiveOutfitID() == 305)
-        assert(rawget(api, '__pendingSheatheCategories') == pending and pending['16:2'] == 2)
+        assertPending()
         assert(select('#', api.ChangeViewedOutfit(305)) == 0)
         assert(#events == 2 and events[2] == 305)
+        assertPending()
         -- INFERRED: valid repeated requests refresh, including initial UI selection.
         api.ChangeViewedOutfit(305)
         assert(#events == 3 and events[3] == 305)
@@ -110,11 +114,18 @@ fn viewed_outfit_id_transition_is_synchronous_and_preserves_active_and_pending()
         assert(not pcall(api.ChangeViewedOutfit))
         api.ClearOutfit()
         assert(api.GetActiveOutfitID() == 0 and api.GetCurrentlyViewedOutfitID() == 305)
-        assert(rawget(api, '__pendingSheatheCategories') == pending)
+        assertPending()
         assert(#events == 3)
-        "#,
-    )
-    .unwrap();
+"#;
+
+#[test]
+fn viewed_outfit_id_transition_is_synchronous_and_preserves_active_and_pending() {
+    let env = seeded_env();
+    env.state().borrow_mut().pending_transmog_cost = Some(PendingTransmogCost {
+        cost: 123_450,
+        modifier_flags: 14,
+    });
+    env.exec(VIEWED_OUTFIT_TRANSITION).unwrap();
     assert_eq!(env.state().borrow().viewed_transmog_outfit_id, Some(305));
     assert_eq!(
         env.state().borrow().pending_transmog_cost,
