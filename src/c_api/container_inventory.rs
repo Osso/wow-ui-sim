@@ -83,7 +83,7 @@ pub(crate) fn use_container_item(state: &mut LuaState) -> LuaResult<u32> {
             return Ok(0);
         }
     }
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     {
         let bank = read_integer_argument(state, 4);
         if super::forever_startup::bank_access::use_container_slot(state, (bag, slot), bank)? {

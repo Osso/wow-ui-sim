@@ -9,9 +9,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 use std::collections::HashSet;
 
-#[cfg(feature = "client-retail")]
 mod item_moves;
-#[cfg(feature = "client-retail")]
 pub(crate) use item_moves::use_container_slot;
 
 #[derive(Debug, Default, serde::Deserialize)]
