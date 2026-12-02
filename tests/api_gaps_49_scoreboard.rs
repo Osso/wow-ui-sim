@@ -77,11 +77,11 @@ fn original_match_rating_frame_resolves_player_guid_and_personal_tier() {
 #[cfg(feature = "client-retail")]
 const RATING: &str = r#"
     A_Admin.SetInstanceInfo('Warsong Gulch','pvp',1,10)
-    A_Admin.SetRatedPvpSeason([[{"tiers":{"51":{"bracket":1,"name":"Tier A","descendRating":100,"ascendRating":200,"descendTier":0,"ascendTier":52,"pvpTierEnum":3,"tierIconID":131},"52":{"bracket":1,"name":"Tier B","descendRating":200,"ascendRating":300,"descendTier":51,"ascendTier":0,"pvpTierEnum":4,"tierIconID":132}}}]])
+    A_Admin.SetRatedPvpSeason([[{"tiers":{"51":{"bracket":1,"name":"Tier A","descendRating":100,"ascendRating":200,"descendTier":0,"ascendTier":52,"pvpTierEnum":3,"tierIconId":131},"52":{"bracket":1,"name":"Tier B","descendRating":200,"ascendRating":300,"descendTier":51,"ascendTier":0,"pvpTierEnum":4,"tierIconId":132}}}]])
     local result = PVPMatchResults
     local guid = GetPlayerGuid()
     local function setup(rating, delta, tier, name, faction)
-        local json = ('{"stage":5,"arenaFaction":%d,"teams":[{"ratingMMR":1400},{"ratingMMR":1700}],"scores":[{"guid":"Player-0-00000001","rating":1234},{"guid":"%s","rating":%d,"ratingChange":%d}],"personalRatedInfo":{"tier":%d,"personalRating":%d}}'):format(faction,guid,rating,delta,tier,rating+delta)
+        local json = ('{"stage":5,"arenaFaction":%d,"teams":[{"ratingMMR":1400},{"ratingMMR":1700}],"scores":[{"guid":"Player-0-ABCDEF12","rating":1234},{"guid":"%s","rating":%d,"ratingChange":%d}],"personalRatedInfo":{"tier":%d,"personalRating":%d}}'):format(faction,guid,rating,delta,tier,rating+delta)
         A_Admin.SetBattlefieldScoreboard(json)
         result:InitRatingFrame()
         assert(result.ratingFrame:IsShown())
@@ -91,10 +91,16 @@ const RATING: &str = r#"
     end
     setup(1500, 27, 51, 'Tier A', 0)
     setup(1850, -19, 52, 'Tier B', 1)
-    assert(C_PvP.GetScoreInfoByPlayerGuid('Player-0-00000001').rating == 1234)
+    assert(C_PvP.GetScoreInfoByPlayerGuid('Player-0-ABCDEF12').rating == 1234)
     assert(C_PvP.GetScoreInfoByPlayerGuid('Player-0-FFFFFFFF') == nil)
     A_Admin.SetBattlefieldScoreboard([[{"stage":5,"teams":[{},{}]}]])
     assert(C_PvP.GetPVPActiveMatchPersonalRatedInfo() == nil)
+    A_Admin.SetBattlefieldScoreboard(([[{"stage":3,"scores":[{"guid":"%s","name":"Player","faction":1,"honorLevel":17,"rating":1900,"stats":[{"pvpStatID":123,"pvpStatValue":9,"name":"Flags"}]}]}]]):format(guid))
+    local score = C_PvP.GetScoreInfo(1)
+    assert(not issecretvalue(score.name) and not issecretvalue(score.faction))
+    assert(issecretvalue(score.guid) and issecretvalue(score.rating) and issecretvalue(score.honorLevel))
+    assert(not issecretvalue(score.stats[1].pvpStatID) and issecretvalue(score.stats[1].pvpStatValue))
+    assert(issecretvalue(C_PvP.GetScoreInfoByPlayerGuid(guid).rating))
 "#;
 
 #[cfg(feature = "client-wowforever")]

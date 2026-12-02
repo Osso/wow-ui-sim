@@ -856,9 +856,6 @@ C_ProfSpecs.CanRefundPath # not-yet
 C_ProfSpecs.CanUnlockTab # not-yet
 C_PrototypeDialog.EnsureRemoved # not-yet: temporary Lua workaround
 C_PrototypeDialog.SelectOption # not-yet: temporary Lua workaround
-C_PvP.CanDisplayDeaths # not-yet
-C_PvP.CanDisplayHonorableKills # not-yet
-C_PvP.DoesMatchOutcomeAffectRating # not-yet
 C_PvP.GetActiveMatchWinner # not-yet
 C_PvP.GetArenaOpponentSpec # not-yet
 C_PvP.GetArenaRewards # not-yet
@@ -868,19 +865,12 @@ C_PvP.GetBattlefieldVehicleInfo # not-yet
 C_PvP.GetBattlefieldVehicles # not-yet
 C_PvP.GetGlobalPvpScalingInfoForSpecID # not-yet
 C_PvP.GetMatchPVPStatColumn # not-yet
-C_PvP.GetMatchPVPStatColumns # not-yet
-C_PvP.GetPVPActiveMatchPersonalRatedInfo # not-yet
 C_PvP.GetPVPActiveRatedMatchDeserterPenalty # not-yet
 C_PvP.GetPostMatchCurrencyRewards # not-yet
 C_PvP.GetPostMatchItemRewards # not-yet
 C_PvP.GetRandomTrainingGroundArenaRewards # not-yet
 C_PvP.GetRandomTrainingGroundBGRewards # not-yet
-C_PvP.GetScoreInfo # not-yet
-C_PvP.GetScoreInfoByPlayerGuid # not-yet
 C_PvP.GetSkirmishInfo # not-yet
-C_PvP.GetTeamInfo # not-yet
-C_PvP.IsBrawlSoloRBG # not-yet
-C_PvP.IsBrawlSoloShuffle # not-yet
 C_PvP.IsInRatedMatchWithDeserterPenalty # not-yet
 C_PvP.JoinBrawl # not-yet
 C_PvP.JoinRandomTrainingGroundBG # not-yet
@@ -1333,7 +1323,6 @@ GetArchaeologyRaceInfoByID # not-yet
 GetAreaText # not-yet
 GetAvailableLevel # not-yet
 GetAvailableLocales # not-yet
-GetBattlefieldArenaFaction # not-yet
 GetBattlefieldEstimatedWaitTime # not-yet
 GetBattlefieldInstanceExpiration # not-yet
 GetBattlefieldMapIconScale # not-yet
@@ -1416,7 +1405,6 @@ GetMaximumExpansionLevel # not-yet
 GetModifiedClickAction # not-yet
 GetMonitorAspectRatio # not-yet
 GetMouseButtonName # not-yet
-GetNumBattlefieldScores # not-yet
 GetNumBattlefieldVehicles # not-yet
 GetNumCompanions # not-yet
 GetNumComparisonCompletedAchievements # not-yet
@@ -1515,7 +1503,6 @@ HearthAndResurrectFromArea # not-yet
 InGuildParty # not-yet
 Is64BitClient # not-yet
 IsAllowedToUserTeleport # not-yet
-IsArenaSkirmish # not-yet
 IsAvailableQuestTrivial # not-yet
 IsBNLogin # not-yet
 IsBreadcrumbQuest # not-yet
@@ -1642,7 +1629,6 @@ ReplaceGuildMaster # not-yet
 ReportBug # not-yet
 ReportPlayerIsPVPAFK # not-yet
 ReportSuggestion # not-yet
-RequestBattlefieldScoreData # not-yet
 RequestBottomLeftActionBar # not-yet
 RequeueSkirmish # not-yet
 ResetChatColors # not-yet
@@ -1671,7 +1657,6 @@ SellCursorItem # not-yet
 SendSubscriptionInterstitialResponse # not-yet
 SendSystemMessage # not-yet
 SetBarSlotFromIntro # not-yet
-SetBattlefieldScoreFaction # not-yet
 SetChatColorNameByClass # not-yet
 SetConsoleKey # not-yet
 SetCurrentGraphicsSetting # not-yet

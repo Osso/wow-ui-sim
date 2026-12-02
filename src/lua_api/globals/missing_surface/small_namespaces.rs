@@ -257,15 +257,15 @@ fn c_pvp_is_active_battlefield(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_pvp_get_active_match_state(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(feature = "client-wowforever")]
-    let stage = crate::lua_api::methods::borrow_state(state)?
-        .scoreboard
-        .stage
-        .into();
-    #[cfg(not(feature = "client-wowforever"))]
-    let stage = 0.0;
-    state.push(Val::Num(stage));
-    Ok(1)
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    {
+        crate::c_api::pvp_match_type::active_match_state(state)
+    }
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    {
+        state.push(Val::Num(0.0));
+        Ok(1)
+    }
 }
 
 fn c_pvp_get_custom_victory_stat_id(state: &mut LuaState) -> LuaResult<u32> {

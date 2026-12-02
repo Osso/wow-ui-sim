@@ -27,7 +27,6 @@
   "wt-global-api-C_PartyInfo.ConvertToRaid-76",
   "wt-global-api-C_PartyInfo.InviteUnit-77",
   "wt-global-api-C_PartyInfo.RequestInviteFromUnit-80",
-  "wt-global-api-C_PvP.GetMatchPVPStatColumns-81",
   "wt-global-api-C_QuestLog.GetQuestDifficultyLevel-84",
   "wt-global-api-C_QuestLog.IsQuestReplayedRecently-88",
   "wt-global-api-C_QuestLog.IsQuestTrivial-89",
