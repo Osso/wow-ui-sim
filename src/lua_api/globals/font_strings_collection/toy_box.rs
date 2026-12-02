@@ -188,13 +188,13 @@ fn register_toy_favorites(b: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_toy_filters(b: TableBuilder) -> LuaResult<TableBuilder> {
-    let b = register_toy_visibility_filter_stubs(b)?;
     #[cfg(feature = "client-retail")]
     return crate::c_api::c_toy_box_filters::register(b);
     #[cfg(not(feature = "client-retail"))]
-    register_toy_type_filter_stubs(b)
+    register_toy_type_filter_stubs(register_toy_visibility_filter_stubs(b)?)
 }
 
+#[cfg(not(feature = "client-retail"))]
 fn register_toy_visibility_filter_stubs(b: TableBuilder) -> LuaResult<TableBuilder> {
     b.set_function("GetCollectedShown", |state| true.into_stack(state))?
         .set_function("GetUncollectedShown", |state| true.into_stack(state))?

@@ -11,9 +11,38 @@ use rilua::{LuaResult, runtime_error};
 #[derive(Debug, Default, Clone)]
 pub(crate) struct ToyBoxFilters {
     search: String,
+    visibility: ToyVisibility,
     sources: CategorySelection,
     expansions: CategorySelection,
     categories: HashMap<u32, ToyCategories>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct ToyVisibility {
+    collected: bool,
+    uncollected: bool,
+    unusable: bool,
+}
+
+impl Default for ToyVisibility {
+    fn default() -> Self {
+        Self {
+            collected: true,
+            uncollected: true,
+            unusable: true,
+        }
+    }
+}
+
+impl ToyVisibility {
+    fn includes(&self, toy: &crate::lua_api::state_types::ToyData) -> bool {
+        let collection_shown = if toy.is_collected {
+            self.collected
+        } else {
+            self.uncollected
+        };
+        collection_shown && (toy.is_usable || self.unusable)
+    }
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -77,6 +106,7 @@ pub(crate) fn register(builder: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("GetNumFilteredToys", filtered_toy_count)?
         .set_function("GetToyFromIndex", filtered_toy_id)?
         .set_function("SetFilterString", set_search_text)?;
+    let builder = register_visibility_filters(builder)?;
     register_category_filters(builder)
 }
 
@@ -154,7 +184,9 @@ fn displayed_toys(world: &WorldState) -> impl Iterator<Item = u32> {
     world
         .toys
         .iter()
-        .filter(move |toy| filters.includes(toy.item_id, &toy.name))
+        .filter(move |toy| {
+            filters.includes(toy.item_id, &toy.name) && filters.visibility.includes(toy)
+        })
         .map(|toy| toy.item_id)
 }
 
@@ -196,14 +228,66 @@ fn uses_default_category_filters(state: &mut LuaState) -> LuaResult<u32> {
     let is_default = {
         let world = &borrow_state(state)?.world;
         let filters = &world.toy_box_filters;
-        filters.sources.all_selected() && filters.expansions.all_selected()
+        filters.sources.all_selected()
+            && filters.expansions.all_selected()
+            && filters.visibility == ToyVisibility::default()
     };
     is_default.into_stack(state)
 }
 
 fn reset_category_filters(state: &mut LuaState) -> LuaResult<u32> {
-    let filters = &mut borrow_state_mut(state)?.world.toy_box_filters;
-    filters.sources.set_all(true);
-    filters.expansions.set_all(true);
+    {
+        let filters = &mut borrow_state_mut(state)?.world.toy_box_filters;
+        filters.sources.set_all(true);
+        filters.expansions.set_all(true);
+        filters.visibility = ToyVisibility::default();
+    }
+    publish_toy_update(state)
+}
+
+// Mainline Blizzard_ToyBox.lua:109-119,143-158,178. Changes redraw the
+// provider through TOYS_UPDATED; no new item or fanfare is implied.
+fn register_visibility_filters(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    builder
+        .set_function("GetCollectedShown", |s| visibility(s, |v| v.collected))?
+        .set_function("GetUncollectedShown", |s| visibility(s, |v| v.uncollected))?
+        .set_function("GetUnusableShown", |s| visibility(s, |v| v.unusable))?
+        .set_function("SetCollectedShown", |s| {
+            set_visibility(s, |v| &mut v.collected)
+        })?
+        .set_function("SetUncollectedShown", |s| {
+            set_visibility(s, |v| &mut v.uncollected)
+        })?
+        .set_function("SetUnusableShown", |s| {
+            set_visibility(s, |v| &mut v.unusable)
+        })?
+        .set_function("ForceToyRefilter", publish_toy_update)
+}
+
+fn visibility(state: &mut LuaState, get: impl FnOnce(&ToyVisibility) -> bool) -> LuaResult<u32> {
+    let shown = get(&borrow_state(state)?.world.toy_box_filters.visibility);
+    shown.into_stack(state)
+}
+
+fn set_visibility(
+    state: &mut LuaState,
+    select: impl FnOnce(&mut ToyVisibility) -> &mut bool,
+) -> LuaResult<u32> {
+    let requested = bool::from_stack(state, 1)?;
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        let flag = select(&mut sim.world.toy_box_filters.visibility);
+        let changed = *flag != requested;
+        *flag = requested;
+        changed
+    };
+    if changed {
+        return publish_toy_update(state);
+    }
+    Ok(0)
+}
+
+fn publish_toy_update(state: &mut LuaState) -> LuaResult<u32> {
+    crate::lua_api::script_helpers::fire_named_event_state(state, "TOYS_UPDATED", &[]);
     Ok(0)
 }

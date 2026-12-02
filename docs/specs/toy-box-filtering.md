@@ -9,6 +9,8 @@ The original Retail Toy Box uses `C_ToyBox` to select source and expansion categ
 
 **VERIFIED:** Retail `Blizzard_Collections/Mainline/Blizzard_ToyBox.lua:61–89,121–139,451–461` calls these APIs and refreshes the displayed list; `data/secure-publication/retail-12-1-5-70688.csv:4062–4066` records the three Game publications. **VERIFIED (Forever 70707 native filters, R88h136):** bulk and single setters share a per-family selection, with separate source and expansion state.
 
+- [ ] Collected, uncollected, and unusable visibility setters and getters use per-environment state. These controls compose with existing category and search filters; displayed counts and indices come from the filtered rows. Reset restores the visibility defaults (all shown). **VERIFIED:** `Blizzard_ToyBox.lua:109–119` binds the checkboxes and `:143–158` refreshes pages on `TOYS_UPDATED` (declared in `ToyBoxInfoDocumentation.lua:78–88`). **INFERRED:** a visibility change and explicit refilter dispatch that event without a new-toy or fanfare payload. `tests/retail_ui_audit10.rs::original_toy_collected_checkbox_changes_list` exercises both values.
+
 ## How it works
 
 **INFERRED for Retail:** Search matches a lowercase name substring; source, expansion and text filters all apply. `A_Admin.SetToyBoxCategories(itemID, sourceFilterIndex, expansionFilterIndex)` supplies the one-based indices for a known toy. Unclassified toys follow each family's bulk setting. Category reset retains search. The native normalization and matching fields are UNKNOWN.
@@ -27,4 +29,4 @@ The original Retail Toy Box uses `C_ToyBox` to select source and expansion categ
 
 ## Out of scope
 
-Toy pickup and cursor payload, collection progress, and the existing collected/uncollected/usable controls do not change.
+Toy pickup and cursor payload, collection progress, and native default policy are outside this contract.
