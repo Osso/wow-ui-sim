@@ -44,6 +44,7 @@ const TRADE: &str = r#"
     assert(StaticPopup_FindVisible('TRADE')):GetButton1():Click()
     for i, fixture in ipairs({{1728,1},{2840,8}}) do
         A_Admin.AddBagItem(0, i+4, fixture[1], fixture[2])
+        if i == 1 then A_Admin.SetBagItemDurability(0,i+4,25,100) end
         C_Container.PickupContainerItem(0, i+4)
         _G['TradePlayerItem'..i..'ItemButton']:Click()
         assert(_G['TradePlayerItem'..i..'Name']:GetText() == C_Item.GetItemNameByID(fixture[1]))
@@ -53,6 +54,7 @@ const TRADE: &str = r#"
     assert(not TradeFrame:IsVisible() and not GetCursorInfo())
     stack(0,5,1728,1)
     stack(0,6,2840,8)
+    assert(C_Container.GetContainerItemDurability(0,5) == 25)
 "#;
 
 prefork_full_ui_case! {
