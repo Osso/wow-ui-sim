@@ -1,3 +1,7 @@
+## [2026-12-02] investigation | Retail pet tooltips and Inspect talents
+
+[Pet tooltip parser inputs](investigations/retail-visible-ui-audit8.md) records the pinned effects and the closure-environment failure. [Inspect reply contract](../specs/inspect-specialization-cache.md) records the isolated remote tree projection.
+
 ## [2026-12-02] implementation | Guild rewards list
 
 [Guild rewards](systems/guild-rewards-list.md) records the original Communities list and its independent host refresh notifications (R88h155).

@@ -1,5 +1,6 @@
 use super::{ensure_namespace, set_table_array};
 use crate::c_api::forever_talents::{currency_budget, legacy_tree};
+use crate::c_api::inspect_talents;
 use crate::lua_api::globals::hero_talents;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, create_table,
@@ -16,7 +17,7 @@ use crate::traits::{
 };
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 mod c_traits;
 mod class_talents;
@@ -397,22 +398,30 @@ fn node_rank_for_config(state: &LuaState, config: i32, node: Option<u32>) -> u32
     let Ok(sim) = borrow_state(state) else {
         return 0;
     };
-    let ranks = match inactive_camelot_config(&sim.talents, config) {
-        Some(loadout) => &loadout.node_ranks,
-        None => &sim.talents.node_ranks,
-    };
+    let ranks =
+        config_loadout(&sim, config).map_or(&sim.talents.node_ranks, |loadout| &loadout.node_ranks);
     ranks.get(&node).copied().unwrap_or(0)
 }
 
-fn inactive_camelot_config(
-    talents: &talent_state::TalentState,
+fn config_loadout(
+    sim: &crate::lua_api::SimState,
     config: i32,
 ) -> Option<&talent_state::TalentLoadoutState> {
-    if cfg!(feature = "client-wowforever") && !talents.is_active_config(config) {
-        talents.working_loadout_state(config)
-    } else {
-        None
+    if let Some(loadout) = inspect_talents::loadout_for_config(sim, config) {
+        return Some(loadout);
     }
+    let talents = &sim.talents;
+    if cfg!(feature = "client-wowforever") && !talents.is_active_config(config) {
+        return talents.working_loadout_state(config);
+    }
+    None
+}
+
+fn config_hero_subtree(sim: &crate::lua_api::SimState, config: i32) -> Option<u32> {
+    if let Some(loadout) = inspect_talents::loadout_for_config(sim, config) {
+        return talent_state::detect_active_hero_subtree(&loadout.node_selections);
+    }
+    sim.talents.active_hero_subtree()
 }
 
 fn push_node_active_entry(
@@ -422,10 +431,10 @@ fn push_node_active_entry(
     config: i32,
 ) {
     let entry_id = borrow_state(state).ok().and_then(|sim| {
-        let selections = match inactive_camelot_config(&sim.talents, config) {
-            Some(loadout) => &loadout.node_selections,
-            None => &sim.talents.node_selections,
-        };
+        let selections = config_loadout(&sim, config)
+            .map_or(&sim.talents.node_selections, |loadout| {
+                &loadout.node_selections
+            });
         lookup_node_id
             .and_then(|id| selections.get(&id).copied())
             .or_else(|| {
@@ -507,6 +516,7 @@ fn push_node_visible_edges(
     table_set(state, info, "visibleEdges", visible_edges);
 }
 
+#[derive(Default)]
 struct NodeDbRuntimeFields {
     ranks_purchased: u32,
     active_entry_id: Option<u32>,
@@ -519,6 +529,9 @@ struct NodeDbRuntimeFields {
 }
 
 fn spec_id_for_config_query(config_id: i32, sim: &crate::lua_api::SimState) -> Option<u32> {
+    if inspect_talents::is_inspect_config(config_id) {
+        return inspect_talents::inspected_spec(sim);
+    }
     config_spec_id(config_id).or_else(|| current_spec_id_from_sim(sim))
 }
 
@@ -528,40 +541,55 @@ fn node_db_runtime_fields(
     node: &crate::traits::TraitNodeInfo,
     config_id: i32,
 ) -> NodeDbRuntimeFields {
-    match borrow_state(state).ok() {
-        Some(sim) => {
-            let spec_id = spec_id_for_config_query(config_id, &sim);
-            NodeDbRuntimeFields {
-                ranks_purchased: lookup_node_id
-                    .and_then(|id| sim.talents.node_ranks.get(&id).copied())
-                    .unwrap_or(0),
-                active_entry_id: lookup_node_id
-                    .and_then(|id| sim.talents.node_selections.get(&id).copied()),
-                active_hero_subtree: sim.talents.active_hero_subtree(),
-                is_spec_visible: check_spec_conditions_met_for_spec(node, spec_id),
-                is_available: check_node_available(node, &sim),
-                meets_edge_requirements: check_edge_requirements(node, &sim),
-                has_currency: lookup_node_id
-                    .is_none_or(|node_id| check_has_currency(node_id, &sim)),
-                active_source_nodes: ranked_node_ids(&sim),
-            }
-        }
-        None => NodeDbRuntimeFields {
-            ranks_purchased: 0,
-            active_entry_id: None,
-            active_hero_subtree: None,
+    let Ok(sim) = borrow_state(state) else {
+        return NodeDbRuntimeFields {
             is_spec_visible: true,
-            is_available: false,
-            meets_edge_requirements: false,
             has_currency: true,
-            active_source_nodes: Vec::new(),
-        },
+            ..Default::default()
+        };
+    };
+    let spec = spec_id_for_config_query(config_id, &sim);
+    if let Some(loadout) = inspect_talents::loadout_for_config(&sim, config_id) {
+        return inspect_node_runtime_fields(&sim, config_id, lookup_node_id, node, loadout);
+    }
+    NodeDbRuntimeFields {
+        ranks_purchased: rank_at(&sim.talents.node_ranks, lookup_node_id),
+        active_entry_id: lookup_node_id
+            .and_then(|id| sim.talents.node_selections.get(&id).copied()),
+        active_hero_subtree: sim.talents.active_hero_subtree(),
+        is_spec_visible: check_spec_conditions_met_for_spec(node, spec),
+        is_available: check_node_available(node, &sim),
+        meets_edge_requirements: check_edge_requirements(node, &sim),
+        has_currency: lookup_node_id.is_none_or(|id| check_has_currency(id, &sim)),
+        active_source_nodes: ranked_node_ids(&sim.talents.node_ranks),
     }
 }
 
-fn ranked_node_ids(sim: &crate::lua_api::SimState) -> Vec<u32> {
-    sim.talents
-        .node_ranks
+fn inspect_node_runtime_fields(
+    sim: &crate::lua_api::SimState,
+    config: i32,
+    id: Option<u32>,
+    node: &crate::traits::TraitNodeInfo,
+    loadout: &talent_state::TalentLoadoutState,
+) -> NodeDbRuntimeFields {
+    let spec = inspect_talents::inspected_spec(sim);
+    NodeDbRuntimeFields {
+        ranks_purchased: rank_at(&loadout.node_ranks, id),
+        active_entry_id: id.and_then(|id| loadout.node_selections.get(&id).copied()),
+        active_hero_subtree: config_hero_subtree(sim, config),
+        is_spec_visible: check_spec_conditions_met_for_spec(node, spec),
+        active_source_nodes: ranked_node_ids(&loadout.node_ranks),
+        ..Default::default()
+    }
+}
+
+fn rank_at(ranks: &HashMap<u32, u32>, id: Option<u32>) -> u32 {
+    id.and_then(|id| ranks.get(&id).copied())
+        .unwrap_or_default()
+}
+
+fn ranked_node_ids(ranks: &HashMap<u32, u32>) -> Vec<u32> {
+    ranks
         .iter()
         .filter_map(|(&node_id, &rank)| (rank > 0).then_some(node_id))
         .collect()

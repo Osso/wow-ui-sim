@@ -42,6 +42,9 @@ fn c_traits_get_config_id_by_tree_id(state: &mut LuaState) -> LuaResult<u32> {
 
 fn c_traits_get_config_info(state: &mut LuaState) -> LuaResult<u32> {
     let config_id = i32::from_stack(state, 1)?;
+    if inspect_talents::is_inspect_config(config_id) {
+        return inspect_talents::config_info(state, config_id);
+    }
     #[cfg(feature = "client-retail")]
     if let Some(info) = crate::c_api::class_talent_configs::saved_config_info(state, config_id)? {
         state.push(info);
@@ -348,14 +351,19 @@ fn hero_currency_ids(currency_ids: &'static [u32], subtree_count: usize) -> Opti
     currency_ids.get(start..start + subtree_count)
 }
 
-fn active_hero_currency_id(state: &LuaState) -> Option<u32> {
+fn active_hero_currency_id(state: &LuaState, config: i32) -> Option<u32> {
     borrow_state(state)
         .ok()
-        .and_then(|sim| sim.talents.active_hero_subtree())
+        .and_then(|sim| config_hero_subtree(&sim, config))
         .and_then(subtree_trait_currency_id)
 }
 
-fn tree_currency_budget(state: &LuaState, index: usize, currency_id: u32) -> Option<u32> {
+fn tree_currency_budget(
+    state: &LuaState,
+    config: i32,
+    index: usize,
+    currency_id: u32,
+) -> Option<u32> {
     if let Some(budget) = borrow_state(state)
         .ok()
         .and_then(|sim| currency_budget(&sim, currency_id))
@@ -365,7 +373,9 @@ fn tree_currency_budget(state: &LuaState, index: usize, currency_id: u32) -> Opt
     match index {
         0 => Some(31),
         1 => Some(30),
-        _ if active_hero_currency_id(state) == Some(currency_id) => Some(HERO_TALENT_POINT_BUDGET),
+        _ if active_hero_currency_id(state, config) == Some(currency_id) => {
+            Some(HERO_TALENT_POINT_BUDGET)
+        }
         _ => None,
     }
 }
@@ -394,7 +404,7 @@ fn push_tree_currency_info(
 }
 
 fn c_traits_get_tree_currency_info(state: &mut LuaState) -> LuaResult<u32> {
-    let _config_id = i32::from_stack(state, 1)?;
+    let config_id = i32::from_stack(state, 1)?;
     let tree_id = u32::from_stack(state, 2)?;
     let _exclude_staged_changes = bool::from_stack(state, 3)?;
     let currencies = create_table(state);
@@ -403,14 +413,11 @@ fn c_traits_get_tree_currency_info(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(1);
     };
 
-    let spent_by_currency = borrow_state(state)
-        .ok()
-        .map(|sim| sim.talents.currency_spent.clone())
-        .unwrap_or_default();
+    let spent_by_currency = spent_by_currency(state, config_id)?;
 
     for (index, &currency_id) in tree.currency_ids.iter().enumerate() {
         let spent = spent_by_currency.get(&currency_id).copied().unwrap_or(0);
-        let budget = tree_currency_budget(state, index, currency_id);
+        let budget = tree_currency_budget(state, config_id, index, currency_id);
         let quantity = budget.unwrap_or(0).saturating_sub(spent);
         let info = push_tree_currency_info(state, currency_id, quantity, budget, spent);
         if cfg!(feature = "client-wowforever") {
@@ -421,6 +428,17 @@ fn c_traits_get_tree_currency_info(state: &mut LuaState) -> LuaResult<u32> {
 
     state.push(currencies);
     Ok(1)
+}
+
+fn spent_by_currency(state: &LuaState, config: i32) -> LuaResult<HashMap<u32, u32>> {
+    let sim = borrow_state(state)?;
+    if let Some(loadout) = inspect_talents::loadout_for_config(&sim, config) {
+        return Ok(talent_state::tally_currency_spent(
+            &loadout.node_ranks,
+            &sim.talents.node_currency_map,
+        ));
+    }
+    Ok(sim.talents.currency_spent.clone())
 }
 
 fn set_spent_in_tree(
@@ -734,7 +752,7 @@ fn push_subtree_base_fields(
     );
 }
 
-fn push_subtree_hero_fields(state: &mut LuaState, info: Val, subtree_id: u32) {
+fn push_subtree_hero_fields(state: &mut LuaState, info: Val, config: i32, subtree_id: u32) {
     let selection_node_ids = push_u32_array(
         state,
         hero_talents::selection_node_ids_for_subtree(subtree_id),
@@ -745,7 +763,7 @@ fn push_subtree_hero_fields(state: &mut LuaState, info: Val, subtree_id: u32) {
     table_set(state, info, "posY", Val::Num(pos_y as f64));
     let is_active = borrow_state(state)
         .ok()
-        .and_then(|sim| sim.talents.active_hero_subtree())
+        .and_then(|sim| config_hero_subtree(&sim, config))
         == Some(subtree_id);
     table_set(state, info, "isActive", Val::Bool(is_active));
     if let Some(currency_id) = subtree_trait_currency_id(subtree_id) {
@@ -754,7 +772,7 @@ fn push_subtree_hero_fields(state: &mut LuaState, info: Val, subtree_id: u32) {
 }
 
 fn c_traits_get_subtree_info(state: &mut LuaState) -> LuaResult<u32> {
-    let _config_id = i32::from_stack(state, 1)?;
+    let config = i32::from_stack(state, 1)?;
     let subtree_id = u32::from_stack(state, 2)?;
     let Some(subtree) = TRAIT_SUBTREE_DB.get(&subtree_id) else {
         state.push(Val::Nil);
@@ -762,7 +780,7 @@ fn c_traits_get_subtree_info(state: &mut LuaState) -> LuaResult<u32> {
     };
     let info = create_table(state);
     push_subtree_base_fields(state, info, subtree);
-    push_subtree_hero_fields(state, info, subtree_id);
+    push_subtree_hero_fields(state, info, config, subtree_id);
     state.push(info);
     Ok(1)
 }

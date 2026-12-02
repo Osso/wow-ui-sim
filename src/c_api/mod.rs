@@ -94,6 +94,7 @@ pub mod game_mode_display;
 pub(crate) mod game_rules_personal_resource;
 pub(crate) mod game_rules_strata;
 pub(crate) mod game_rules_visibility;
+pub(crate) mod inspect_talents;
 pub mod item_descriptor;
 pub mod item_overlay;
 pub(crate) mod item_quality_color;
@@ -956,6 +957,8 @@ pub mod lfg_reward_writer;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod pet_battle_runtime_model;
 
+#[cfg(feature = "client-retail")]
+mod pet_battle_effects;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod pet_battle_runtime;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

@@ -27,8 +27,6 @@ use rilua::{LuaResult, Val, runtime_error};
 
 const ORIGINAL_LOADSTRING_KEY: &str = "__original_loadstring";
 const LOADSTRING_TAINT_MARKER: &str = "*** ForceTaint_Strong ***";
-const LOADSTRING_SOURCE_TAINT_PREAMBLE: &[u8] =
-    b"debug.setstacktaint(\"*** ForceTaint_Strong ***\")\n";
 const DISABLE_GLOBAL_SLOTS_ENV: &str = "WOW_SIM_DISABLE_GLOBAL_SLOTS";
 
 // Re-export public-within-crate symbols that env.rs and globals/ import.
@@ -385,31 +383,17 @@ fn publish_unknown_bootstrap_globals(lua: &mut rilua::Lua) -> crate::Result<()> 
 }
 
 fn tainting_loadstring(state: &mut LuaState) -> LuaResult<u32> {
-    let original = match registry_get(state, ORIGINAL_LOADSTRING_KEY) {
-        Val::Function(_) => registry_get(state, ORIGINAL_LOADSTRING_KEY),
-        _ => {
-            return Err(runtime_error(
-                "loadstring wrapper missing original implementation",
-            ));
-        }
-    };
-    let nargs = state.top.saturating_sub(state.base);
-    let mut args = (0..nargs)
-        .map(|index| state.stack_get(state.base + index))
-        .collect::<Vec<_>>();
-    if let Some(source) = args.first_mut()
-        && let Some(stripped) = strip_utf8_bom(state, *source)
-    {
-        *source = stripped;
+    let original = registry_get(state, ORIGINAL_LOADSTRING_KEY);
+    if !matches!(original, Val::Function(_)) {
+        return Err(runtime_error(
+            "loadstring wrapper missing original implementation",
+        ));
     }
+    let args = loadstring_args(state);
     let should_taint = !rilua::api::state_is_secure(state);
-    if should_taint && let Some(source) = args.first_mut() {
-        if let Some(wrapped_source) = wrap_loadstring_source(state, *source) {
-            *source = wrapped_source;
-        }
-    }
     let results = protected_lua_pcall_state(state, original, &args)
         .map_err(|error| runtime_error(format!("loadstring wrapper failed: {error}")))?;
+    // Taint belongs to the compiled closure, not code in its replaceable environment.
     if should_taint && let Some(Val::Function(func_ref)) = results.first().copied() {
         let func = rilua::Function::from_gc_ref(func_ref);
         stamp_addon_taint_state(state, &func, LOADSTRING_TAINT_MARKER)?;
@@ -419,6 +403,18 @@ fn tainting_loadstring(state: &mut LuaState) -> LuaResult<u32> {
         state.push(value);
     }
     Ok(count)
+}
+
+fn loadstring_args(state: &mut LuaState) -> Vec<Val> {
+    let mut args: Vec<_> = (state.base..state.top)
+        .map(|index| state.stack_get(index))
+        .collect();
+    if let Some(source) = args.first_mut()
+        && let Some(stripped) = strip_utf8_bom(state, *source)
+    {
+        *source = stripped;
+    }
+    args
 }
 
 /// WoW's luaL_loadbuffer skips a leading UTF-8 BOM (3.3.5a lauxlib; Retail
@@ -435,16 +431,6 @@ fn strip_utf8_bom(state: &mut LuaState, source: Val) -> Option<Val> {
         .strip_prefix(b"\xEF\xBB\xBF")?
         .to_vec();
     Some(Val::Str(state.gc.intern_string(&rest)))
-}
-
-fn wrap_loadstring_source(state: &mut LuaState, source: Val) -> Option<Val> {
-    let Val::Str(source_ref) = source else {
-        return None;
-    };
-    let source = state.gc.string_arena.get(source_ref)?;
-    let mut wrapped_source = LOADSTRING_SOURCE_TAINT_PREAMBLE.to_vec();
-    wrapped_source.extend_from_slice(source.data());
-    Some(Val::Str(state.gc.intern_string(&wrapped_source)))
 }
 
 /// WM105 §7: `forceinsecure()` installs the literal `*** TaintForced ***`

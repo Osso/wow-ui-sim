@@ -199,16 +199,72 @@ fn pet_journal_ability_hover_shows_metadata_for_two_ability_icons(env: &WowLuaEn
         local first, second = PetJournalPetCardSpell1, PetJournalPetCardSpell2
         assert(first.abilityID == 384 and second.abilityID ~= first.abilityID)
         local names = {'Metal Fist', 'Overtune'}
-        local descriptions = {'Punches the target', 'central power core'}
+        local phrases = {'dealing 83 Mechanical damage', 'dealing 41 Mechanical damage'}
         for index, icon in ipairs({first, second}) do
             assert(icon:IsVisible())
             icon:GetScript('OnEnter')(icon)
             local tooltip = PetJournalPrimaryAbilityTooltip
             assert(tooltip:IsVisible(), 'no tooltip for '..icon.abilityID)
             assert(tooltip.Name:GetText() == names[index])
-            assert(tooltip.Description:GetText():find(descriptions[index], 1, true))
+            local text = tooltip.Description:GetText()
+            assert(text:find('100%', 1, true) and text:find(phrases[index], 1, true), text)
+            assert(not text:find('DATA ERROR', 1, true), text)
+            if index == 2 then assert(text:find('speed by 100% for 2', 1, true), text) end
             icon:GetScript('OnLeave')(icon)
         end
     "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn floating_pet_ability_uses_the_link_power(env: &WowLuaEnv) {
+    env.exec(r#"
+        for _, sample in ipairs({{0, '20'}, {40, '60'}}) do
+            FloatingPetBattleAbility_Show(384, 100, sample[1], 0)
+            local tip = FloatingPetBattleAbilityTooltip
+            local text = tip.Description:GetText()
+            assert(tip:IsVisible() and tip.Name:GetText() == 'Metal Fist')
+            assert(text:find('dealing '..sample[2]..' Mechanical damage', 1, true), text)
+        end
+    "#).unwrap();
+}
+}
+
+const OPEN_INSPECT_TALENTS: &str = r#"
+    A_Admin.SetPartySize(2)
+    A_Admin.SetPartyMember(1, 'Pellar', 2, 80)
+    A_Admin.SetPartyMember(2, 'Vela', 5, 80)
+    local function open(unit, spec, reply)
+        InspectUnit(unit)
+        A_Admin.FireEvent('INSPECT_READY', UnitGUID(unit))
+        local link = InspectPaperDollItemsFrame.InspectTalents
+        assert(not link:IsEnabled(), 'previous talent reply must clear')
+        A_Admin.SetValidInspectTalentData(unit, spec, reply)
+        A_Admin.FireEvent('INSPECT_READY', UnitGUID(unit))
+        assert(link:IsEnabled(), 'the reply must enable the Inspect Talents button')
+        link:Click()
+        assert(PlayerSpellsFrame:IsVisible() and PlayerSpellsFrame:GetInspectUnit() == unit, unit)
+        return PlayerSpellsFrame.TalentsFrame
+    end
+    local paladin = open('party1', 65, '{"93010":{"entryID":102623,"rank":1}}')
+    assert(paladin:GetTalentTreeID() == 790, 'missing inspected Paladin tree')
+    local button = assert(paladin:GetTalentButtonByNodeID(93010), 'missing Paladin node')
+    assert(button:IsVisible() and button:GetNodeInfo().currentRank == 1, 'remote Paladin purchase')
+    local localConfig = C_ClassTalents.GetActiveConfigID()
+    assert(C_Traits.GetNodeInfo(localConfig, 93010).currentRank == 0, 'local purchase must not change')
+    HideUIPanel(PlayerSpellsFrame)
+    local priest = open('party2', 256, '{}')
+    assert(priest:GetTalentTreeID() == 720, 'missing inspected Priest tree')
+    button = assert(priest:GetTalentButtonByNodeID(109862), 'missing Priest node')
+    assert(button:IsVisible() and button:GetNodeInfo().currentRank == 0, 'unsupplied Priest purchase')
+    assert(not priest:GetTalentButtonByNodeID(93010), 'previous tree must not remain')
+"#;
+
+prefork_full_ui_case! {
+fn original_inspect_talents_renders_distinct_remote_loadouts(env: &WowLuaEnv) {
+    let error_start = env.state().borrow().lua_error_records.len();
+    env.exec(OPEN_INSPECT_TALENTS).unwrap();
+    let sim = env.state().borrow();
+    assert!(sim.lua_error_records.len() == error_start, "{:?}", sim.lua_errors);
 }
 }

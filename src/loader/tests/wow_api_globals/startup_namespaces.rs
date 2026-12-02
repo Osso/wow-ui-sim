@@ -239,38 +239,7 @@ fn test_startup_service_namespaces_exist() {
     assert_eq!(token_count, 2);
 }
 }
-#[test]
-fn test_startup_runtime_method_and_namespace_gaps_exist() {
-    let env = WowLuaEnv::new().unwrap();
-    let (
-        same_group,
-        group_text,
-        group_order,
-        group_categories_ty,
-        groups_ty,
-        item_button_scale_ty,
-        count_scale,
-        calculate_action_ty,
-        action_slot,
-        force_update_calls,
-        private_warning_ty,
-        pet_effects_count,
-    ): (
-        bool,
-        String,
-        i64,
-        String,
-        String,
-        String,
-        f64,
-        String,
-        i64,
-        i64,
-        String,
-        i64,
-    ) = env
-        .eval(
-            r#"
+const STARTUP_METHODS: &str = r#"
             local panel = CreateFrame("Frame")
             local firstGroup = panel:GetOrCreateGroup("advanced", 7)
             local secondGroup = panel:GetOrCreateGroup("advanced", 3)
@@ -291,32 +260,27 @@ fn test_startup_runtime_method_and_namespace_gaps_exist() {
             }
             timerContainer:ForceUpdateTimers()
 
-            return firstGroup == secondGroup,
-                firstGroup.groupText,
-                firstGroup.order,
-                type(firstGroup.categories),
-                type(panel.groups),
-                type(itemButton.SetItemButtonScale),
-                count:GetScale(),
-                type(actionButton.CalculateAction),
-                actionButton:CalculateAction(),
-                calls,
-                type(C_UnitAuras.SetPrivateWarningTextAnchor),
-                #{C_PetBattles.GetAllEffectNames()}
-            "#,
-        )
-        .unwrap();
+            assert(firstGroup == secondGroup)
+            assert(firstGroup.groupText == "advanced" and firstGroup.order == 7)
+            assert(type(firstGroup.categories) == "table" and type(panel.groups) == "table")
+            assert(type(itemButton.SetItemButtonScale) == "function" and count:GetScale() == 1.25)
+            assert(type(actionButton.CalculateAction) == "function" and actionButton:CalculateAction() == 3)
+            assert(calls == 2 and type(C_UnitAuras.SetPrivateWarningTextAnchor) == "function")
+"#;
 
-    assert!(same_group);
-    assert_eq!(group_text, "advanced");
-    assert_eq!(group_order, 7);
-    assert_eq!(group_categories_ty, "table");
-    assert_eq!(groups_ty, "table");
-    assert_eq!(item_button_scale_ty, "function");
-    assert_eq!(count_scale, 1.25);
-    assert_eq!(calculate_action_ty, "function");
-    assert_eq!(action_slot, 3);
-    assert_eq!(force_update_calls, 2);
-    assert_eq!(private_warning_ty, "function");
-    assert_eq!(pet_effects_count, 0);
+#[test]
+fn test_startup_runtime_method_and_namespace_gaps_exist() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(STARTUP_METHODS).unwrap();
+    let names: String = env
+        .eval("return table.concat({C_PetBattles.GetAllEffectNames()}, ',')")
+        .unwrap();
+    if cfg!(feature = "client-retail") {
+        let labels: Vec<_> = names.split(',').collect();
+        for name in ["accuracy", "duration", "points"] {
+            assert!(labels.contains(&name), "missing pet effect {name}");
+        }
+    } else {
+        assert!(names.is_empty());
+    }
 }

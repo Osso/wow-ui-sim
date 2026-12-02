@@ -108,8 +108,11 @@ fn can_inspect(state: &mut LuaState) -> LuaResult<u32> {
 
 fn notify_inspect(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-        borrow_state_mut(state)?.inspect_specialization_cache = None;
+    #[cfg(feature = "client-retail")]
+    {
+        let mut sim = borrow_state_mut(state)?;
+        sim.inspect_specialization_cache = None;
+        sim.scenario_observations.inspect_talent_loadout = Default::default();
     }
     let guid = {
         let st = borrow_state(state)?;

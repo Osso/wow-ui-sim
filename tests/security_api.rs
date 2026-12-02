@@ -1,8 +1,8 @@
 //! Tests for security API functions (security_api.rs) and Elune taint tracking.
 
+use wow_ui_sim::lua_api::WowLuaEnv;
 #[cfg(feature = "client-retail")]
 use wow_ui_sim::lua_api::state::PowerRegen;
-use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
@@ -776,6 +776,25 @@ fn test_loadstring_taints() {
 }
 
 #[test]
+fn insecure_loadstring_uses_a_replacement_environment_and_keeps_taint() {
+    let env = env();
+    env.exec(
+        r#"
+        local function compile()
+            forceinsecure()
+            local fn = assert(loadstring('return value + 1, issecure()'))
+            setfenv(fn, {value = 8, issecure = issecure})
+            return fn
+        end
+        local fn = compile()
+        local value, secure = fn()
+        assert(value == 9 and secure == false)
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
 fn test_issecurevariable_detects_taint() {
     let env = env();
     let result: bool = env
@@ -854,8 +873,20 @@ fn secure_map_secret_input_env() -> WowLuaEnv {
     {
         let mut sim = env.state().borrow_mut();
         sim.unit_stats_restricted = true;
-        sim.player.power_regen.insert(0, PowerRegen { base: 11.0, casting: 7.0 });
-        sim.player.power_regen.insert(3, PowerRegen { base: 19.0, casting: 13.0 });
+        sim.player.power_regen.insert(
+            0,
+            PowerRegen {
+                base: 11.0,
+                casting: 7.0,
+            },
+        );
+        sim.player.power_regen.insert(
+            3,
+            PowerRegen {
+                base: 19.0,
+                casting: 13.0,
+            },
+        );
     }
     env
 }
@@ -986,13 +1017,15 @@ fn create_explicit_secret_party_env() -> WowLuaEnv {
 // Retail fixtures above explicitly supply restricted identity GUIDs.
 fn party_fixture_is_secret() -> bool {
     let profile = wow_ui_sim::client_profile::ACTIVE;
-    profile.uses_secret_values()
-        && profile != wow_ui_sim::client_profile::ClientProfile::WowForever
+    profile.uses_secret_values() && profile != wow_ui_sim::client_profile::ClientProfile::WowForever
 }
 
 // UNKNOWN (pre-12.0.5 Retail): party identity secrecy unverified; pending decomp R88bi
 fn party_identity_secrecy_is_verified() -> bool {
-    !cfg!(all(feature = "profile-retail", not(feature = "retail-12-0-5")))
+    !cfg!(all(
+        feature = "profile-retail",
+        not(feature = "retail-12-0-5")
+    ))
 }
 
 #[test]
@@ -1127,6 +1160,36 @@ fn test_issecretvalue_without_argument_ignores_stale_stack_slots() {
 }
 }
 
+#[cfg(feature = "client-wowforever")]
+const PARTY_NAME_CONSUMER_ASSERTIONS: &str = r#"
+    A_Admin.SetPartySize(4)
+    local holder = CreateFrame('Frame')
+    local text = holder:CreateFontString(nil, 'OVERLAY')
+    local frame = {
+        name = text, optionTable = {},
+        ShouldShowName = function() return true end,
+    }
+    local previous
+    for _, combat in ipairs({false, true}) do
+        A_Admin.SetInCombat(combat)
+        for _, token in ipairs({'party1', 'party2', 'party4'}) do
+            frame.unit = token
+            frame.displayedUnit = token
+            CompactUnitFrame_UpdateName(frame)
+            local name = UnitName(token)
+            local fullName = UnitFullName(token)
+            assert(type(name) == 'string' and name ~= 'Unknown')
+            assert(name ~= previous, 'distinct party fixtures')
+            previous = name
+            assert(text:GetText() == name and text:IsShown(), 'rendered party name')
+            assert(fullName == name, 'full-name first result')
+            assert(not issecretvalue(name) and canaccessvalue(name), 'public party name')
+            assert(not issecretvalue(fullName) and canaccessvalue(fullName), 'public full name')
+            assert(canaccesstable({name = name}), 'nested public identity')
+        end
+    end
+"#;
+
 // WM91: exercise the unchanged, TOC-selected Shared name consumer. Distinct
 // party fixtures reject constant/no-op identity producers; taint is not secrecy.
 #[cfg(feature = "client-wowforever")]
@@ -1145,41 +1208,15 @@ fn forever_party_name_consumer_keeps_public_identity_accessible() {
         let end = tail.find("\nend").unwrap() + "\nend".len();
         env.exec(&tail[..end]).unwrap();
     }
-    env.exec(r#"
-        A_Admin.SetPartySize(4)
-        local holder = CreateFrame('Frame')
-        local text = holder:CreateFontString(nil, 'OVERLAY')
-        local frame = {
-            name = text, optionTable = {},
-            ShouldShowName = function() return true end,
-        }
-        local previous
-        for _, combat in ipairs({false, true}) do
-            A_Admin.SetInCombat(combat)
-            for _, token in ipairs({'party1', 'party2', 'party4'}) do
-                frame.unit = token
-                frame.displayedUnit = token
-                CompactUnitFrame_UpdateName(frame)
-                local name = UnitName(token)
-                local fullName = UnitFullName(token)
-                assert(type(name) == 'string' and name ~= 'Unknown')
-                assert(name ~= previous, 'distinct party fixtures')
-                previous = name
-                assert(text:GetText() == name and text:IsShown(), 'rendered party name')
-                assert(fullName == name, 'full-name first result')
-                assert(not issecretvalue(name) and canaccessvalue(name), 'public party name')
-                assert(not issecretvalue(fullName) and canaccessvalue(fullName), 'public full name')
-                assert(canaccesstable({name = name}), 'nested public identity')
-            end
-        end
-    "#).unwrap();
+    env.exec(PARTY_NAME_CONSUMER_ASSERTIONS).unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_loadstring_literals_are_public_but_secret_results_stay_secret() {
     let env = env();
-    env.exec(r#"
+    env.exec(
+        r#"
         local wrapped = secretwrap('private')
         forceinsecure()
         local f = loadstring("return 17, 'public', issecure()")
@@ -1194,7 +1231,9 @@ fn forever_loadstring_literals_are_public_but_secret_results_stay_secret() {
         assert(issecretvalue(returned), 'loadstring does not declassify secret results')
         assert(not canaccessvalue(returned) and not canaccessallvalues(text, returned))
         assert(not canaccesstable({nested = {returned}}), 'nested secret remains inaccessible')
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -1205,7 +1244,8 @@ fn forever_original_secure_map_rejects_vm_secret_keys_and_values() {
         .unwrap()
         .join("Blizzard_SharedXMLBase/SecureTypes.lua");
     env.exec(&std::fs::read_to_string(path).unwrap()).unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         local map = SecureTypes.CreateSecureMap()
         local secret = secretwrap('private')
         local ok, reason = pcall(function() map:SetValue(secret, 'public') end)
@@ -1214,7 +1254,9 @@ fn forever_original_secure_map_rejects_vm_secret_keys_and_values() {
         assert(not ok and reason:find('attempted to store a secret value in a SecureMap', 1, true))
         map:SetValue('public', 19)
         assert(map:GetValue('public') == 19)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 // R88ae.4: execution taint is not the value-slot secret marker.

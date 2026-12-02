@@ -1,3 +1,7 @@
+## [2026-12-02] investigation | Retail pet tooltips and Inspect talents
+
+Updated [[retail-visible-ui-audit8]] with the original parser failure and the 70783 effect catalog. Added the read-only remote tree to the [Inspect reply contract](../specs/inspect-specialization-cache.md).
+
 ## [2026-12-02] implementation | Guild rewards list
 
 [Guild rewards](systems/guild-rewards-list.md) records the original Guild Benefits list, item metadata join and separate request and notification boundaries (R88h155).

@@ -29,7 +29,8 @@ const VERIFY_INSPECT_GUILD: &str = r#"
 
 fn assert_no_inspect_guild_errors(env: &WowLuaEnv, first: usize) {
     let sim = env.state().borrow();
-    let errors: Vec<_> = sim.lua_error_records[first..].iter()
+    let errors: Vec<_> = sim.lua_error_records[first..]
+        .iter()
         .filter(|error| error.message.contains("InspectGuildFrame.lua"))
         .collect();
     assert!(errors.is_empty(), "{errors:#?}");

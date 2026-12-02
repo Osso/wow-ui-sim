@@ -135,8 +135,7 @@ fn push_catalog_ability(
     state.push(Val::Num(f64::from(ability.cooldown)));
     let description = create_string(state, &ability.description);
     state.push(description);
-    // No pinned turn or strong/weak hint projection. Do not synthesize them.
-    state.push(Val::Nil);
+    state.push(super::pet_battle_effects::turn_count(id));
     state.push(Val::Num(f64::from(ability.pet_type)));
     Ok(7)
 }
@@ -307,16 +306,19 @@ fn get_all_states(state: &mut LuaState) -> LuaResult<u32> {
         .runtime
         .parser_states
         .clone();
+    #[cfg(feature = "client-retail")]
+    for (name, &id) in super::pet_battle_effects::state_ids() {
+        publish_parser_state(state, target, name, f64::from(id));
+    }
     for (name, value) in entries {
-        table_set(
-            state,
-            target,
-            &format!("STATE_{name}"),
-            Val::Num(f64::from(value)),
-        );
+        publish_parser_state(state, target, &name, f64::from(value));
     }
     // INFERRED existing mutation-only contract; R88f.D.62 return tail UNKNOWN.
     Ok(0)
+}
+
+fn publish_parser_state(state: &mut LuaState, target: Val, name: &str, value: f64) {
+    table_set(state, target, &format!("STATE_{name}"), Val::Num(value));
 }
 
 fn get_selected_action(state: &mut LuaState) -> LuaResult<u32> {

@@ -77,9 +77,9 @@ Supplies the observed Retail Obliterum Forge pending item and notifies its origi
 
 Supplies Retail Runeforge currency IDs, modifier item IDs, and item classification. The JSON has optional arrays `currencies`, `modifierItems`, `baseItems`, `legendaryItems`, and `maxLevelItems`. No unsupplied item is classified as eligible. Native eligibility/cost and crafting are UNKNOWN (R88h129).
 
-### A_Admin.SetValidInspectTalentData(unit, specID)
+### A_Admin.SetValidInspectTalentData(unit, specID[, purchasesJson])
 
-Supplies a host-observed valid Retail inspect specialization reply for the unit identity. Pass nil to clear it. `HasValidInspectData` reflects the cached reply; a new inspect request clears the cache. This is INFERRED, not native validity policy or a complete remote talent-tree model (R88h129).
+INFERRED: Supplies the Retail inspect reply for the unit identity. `purchasesJson` maps node IDs to records such as `{"93010":{"entryID":102623,"rank":1}}`. If omitted, the tree has no supplied purchases. Pass nil to clear the reply and its purchases. A new inspect request also clears both. Dispatch `INSPECT_READY` separately to update the original frame. Native validity and reply timing are UNKNOWN (R88h129, R88h157).
 
 ### A_Admin.SetSoulbindView(json)
 
