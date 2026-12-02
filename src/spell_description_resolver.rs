@@ -4,6 +4,10 @@ use crate::lua_api::game_data;
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::state::SimState;
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+mod effect;
+#[cfg(feature = "client-wowforever")]
+mod forever_effects;
 #[cfg(feature = "client-retail")]
 mod retail_effects;
 
@@ -194,20 +198,16 @@ fn replace_angle_tokens(sim: &SimState, spell_id: u32, text: &str) -> String {
 fn replace_dollar_tokens(sim: &SimState, spell_id: u32, text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut chars = text.char_indices().peekable();
+    let mut last_value = 0.0;
     while let Some((index, ch)) = chars.next() {
         if ch != '$' {
             out.push(ch);
             continue;
         }
-
         let tail = &text[index + 1..];
-        if tail.starts_with('?') {
-            out.push_str("$?");
-            chars.next();
-            continue;
-        }
-        if let Some((value, consumed)) = parse_value_token(sim, spell_id, tail) {
-            out.push_str(&format_tooltip_value(value));
+        if let Some((display, consumed)) = display_value_token(sim, spell_id, tail, &mut last_value)
+        {
+            out.push_str(&display);
             while chars.peek().is_some_and(|(i, _)| *i < index + 1 + consumed) {
                 chars.next();
             }
@@ -217,6 +217,33 @@ fn replace_dollar_tokens(sim: &SimState, spell_id: u32, text: &str) -> String {
         out.push('$');
     }
     out
+}
+
+fn display_value_token(
+    sim: &SimState,
+    spell_id: u32,
+    token: &str,
+    last: &mut f64,
+) -> Option<(String, usize)> {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+        && let Some((choices, rest)) = token
+            .strip_prefix('l')
+            .and_then(|tail| tail.split_once(';'))
+    {
+        let (singular, plural) = choices.split_once(':')?;
+        let selected = if *last == 1.0 { singular } else { plural };
+        return Some((selected.to_owned(), token.len() - rest.len()));
+    }
+    let (value, consumed) = parse_value_token(sim, spell_id, token)?;
+    *last = value;
+    let display = format_tooltip_value(value);
+    #[cfg(feature = "client-wowforever")]
+    let display = if token.starts_with('d') && forever_effects::duration(spell_id).is_some() {
+        format!("{display} sec")
+    } else {
+        display
+    };
+    Some((display, consumed))
 }
 
 fn parse_value_token(sim: &SimState, current_spell_id: u32, token: &str) -> Option<(f64, usize)> {
@@ -248,6 +275,8 @@ fn effect_value(sim: &SimState, spell_id: u32, index: u32, kind: char) -> Option
         'S' => retail_effects::amount(sim, spell_id, index)?,
         #[cfg(feature = "client-retail")]
         'o' => retail_effects::periodic_total(sim, spell_id, index)?,
+        #[cfg(feature = "client-wowforever")]
+        'o' => forever_effects::periodic_total(sim, spell_id, index)?,
         _ => return None,
     })
 }
@@ -290,6 +319,14 @@ fn spell_amount(sim: &SimState, spell_id: u32, effect_index: u32) -> f64 {
     if let Some(value) = retail_effects::amount(sim, spell_id, effect_index) {
         return value;
     }
+    #[cfg(feature = "client-wowforever")]
+    if let Some(value) = forever_effects::amount(sim, spell_id, effect_index) {
+        return value;
+    }
+    existing_spell_amount(sim, spell_id, effect_index)
+}
+
+fn existing_spell_amount(sim: &SimState, spell_id: u32, effect_index: u32) -> f64 {
     match (spell_id, effect_index) {
         (184662, 2) => 30.0,
         (633, 2) => 100.0,
@@ -331,6 +368,14 @@ fn spell_duration(spell_id: u32) -> f64 {
     if let Some(seconds) = retail_effects::duration(spell_id) {
         return seconds;
     }
+    #[cfg(feature = "client-wowforever")]
+    if let Some(seconds) = forever_effects::duration(spell_id) {
+        return seconds;
+    }
+    existing_spell_duration(spell_id)
+}
+
+fn existing_spell_duration(spell_id: u32) -> f64 {
     match spell_id {
         642 => 8.0,
         853 => 6.0,
