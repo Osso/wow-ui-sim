@@ -112,8 +112,14 @@ const MAP: &str = r#"
     assert(button and provider)
     for _, pos in ipairs({{.25,.75},{.65,.35}}) do
         assert(button:IsEnabled()); button:Click()
-        A_Admin.SetMouseOverFrame(f.ScrollContainer)
-        provider:OnCanvasClickHandler('LeftButton',pos[1],pos[2]); A_Admin.AdvanceTime(.3)
+        local scroll = f.ScrollContainer
+        A_Admin.SetMouseOverFrame(scroll)
+        local scale = f:GetEffectiveScale()*scroll:GetCanvasScale()
+        local x = (scroll.Child:GetLeft()+scroll.Child:GetWidth()*pos[1])*scale
+        local y = (scroll.Child:GetTop()-scroll.Child:GetHeight()*pos[2])*scale
+        A_Admin.SetMousePosition(x,select(2,GetPhysicalScreenSize())-y)
+        assert(provider:OnCanvasClickHandler('LeftButton',pos[1],pos[2]))
+        A_Admin.AdvanceTime(.3)
         local count = 0
         for pin in f:EnumeratePinsByTemplate('WaypointLocationPinTemplate') do
             local x,y = pin:GetPosition(); count = count+1
@@ -169,6 +175,7 @@ const PET_RENAME: &str = r#"
         A_Admin.AdvanceTime(.3)
         local _, actual = C_PetJournal.GetPetInfoByPetID(id)
         assert(actual==name, 'rename did not persist')
+        assert(PetJournalPetCard.PetInfo.name:GetText()==name)
     end
 "#;
 
@@ -188,6 +195,7 @@ const PET_FAVORITE: &str = r#"
         end
         assert(row); petMenu(row,value and BATTLE_PET_FAVORITE or BATTLE_PET_UNFAVORITE)
         assert(C_PetJournal.PetIsFavorite(id)==value, 'favorite did not change')
+        assert(PetJournalPetCard.PetInfo.favorite:IsShown()==value)
     end
 "#;
 
@@ -199,7 +207,7 @@ fn original_backpack_checkbox_toggles_catalog_currency(env: &WowLuaEnv) {
 const CURRENCY: &str = r#"
     ToggleCharacter('TokenFrame'); A_Admin.AdvanceTime(.2)
     local function watched(id)
-        for i=1,20 do
+        for i=1,C_CurrencyInfo.GetCurrencyListSize() do
             local v = C_CurrencyInfo.GetBackpackCurrencyInfo(i)
             if not v then return false end
             if v.currencyTypesID==id then return true end
@@ -236,7 +244,9 @@ const PET_FILTER: &str = r#"
         PetJournal.FilterDropdown:OpenMenu(); A_Admin.AdvanceTime(.2); clickText(COLLECTED)
         A_Admin.AdvanceTime(.3)
         assert(PetJournalFilterDropdown_GetCollectedFilter()==value, 'collected filter did not change')
-        assert(C_PetJournal.GetNumPets()==(value and total or total-owned))
+        local expected = value and total or total-owned
+        assert(C_PetJournal.GetNumPets()==expected)
+        assert(PetJournal.ScrollBox:GetDataProvider():GetSize()==expected)
         local menu=Menu.GetManager():GetOpenMenu(); if menu then Menu.GetManager():CloseMenu(menu) end
     end
 "#;

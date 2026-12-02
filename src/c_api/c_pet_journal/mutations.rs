@@ -9,7 +9,7 @@ use crate::lua_bridge::{FromStack, IntoStack, stack_val, table_set_rust_fn_stati
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
-// Blizzard_PetCollection.lua:527 uses MAX_ACTIVE_PETS from PetBattle constants.
+// Blizzard_PetCollection.lua:2 declares MAX_ACTIVE_PETS = 3.
 const LOADOUT_SIZE: usize = 3;
 
 #[derive(Debug, Clone, Default)]
