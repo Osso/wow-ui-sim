@@ -6,6 +6,7 @@ use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
 #[cfg(feature = "client-retail")]
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::methods::{borrow_state, create_string_static, create_table, table_set};
+#[cfg(feature = "client-retail")]
 use crate::lua_api::talent_state::TalentLoadoutState;
 #[cfg(feature = "client-retail")]
 use crate::{

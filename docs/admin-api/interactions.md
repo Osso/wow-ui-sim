@@ -79,7 +79,7 @@ Supplies Retail Runeforge currency IDs, modifier item IDs, and item classificati
 
 ### A_Admin.SetValidInspectTalentData(unit, specID[, purchasesJson])
 
-INFERRED: Supplies the Retail inspect reply for the unit identity. `purchasesJson` maps node IDs to records such as `{"81470":{"entryID":102432,"rank":1}}`. If omitted, the tree has no supplied purchases. Pass nil to clear the reply and its purchases. A new inspect request also clears both. Dispatch `INSPECT_READY` separately to update the original frame. Native validity and reply timing are UNKNOWN (R88h129, R88h157).
+INFERRED: Supplies the Retail inspect reply for the unit identity. `purchasesJson` maps node IDs to records such as `{"93010":{"entryID":102623,"rank":1}}`. If omitted, the tree has no supplied purchases. Pass nil to clear the reply and its purchases. A new inspect request also clears both. Dispatch `INSPECT_READY` separately to update the original frame. Native validity and reply timing are UNKNOWN (R88h129, R88h157).
 
 ### A_Admin.SetSoulbindView(json)
 

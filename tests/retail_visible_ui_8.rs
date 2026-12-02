@@ -241,21 +241,23 @@ const OPEN_INSPECT_TALENTS: &str = r#"
         assert(not link:IsEnabled(), 'previous talent reply must clear')
         A_Admin.SetValidInspectTalentData(unit, spec, reply)
         A_Admin.FireEvent('INSPECT_READY', UnitGUID(unit))
-        assert(link:IsEnabled())
+        assert(link:IsEnabled(), 'the reply must enable the Inspect Talents button')
         link:Click()
-        assert(PlayerSpellsFrame:IsVisible() and PlayerSpellsFrame:GetInspectUnit() == unit)
+        assert(PlayerSpellsFrame:IsVisible() and PlayerSpellsFrame:GetInspectUnit() == unit, unit)
         return PlayerSpellsFrame.TalentsFrame
     end
-    local paladin = open('party1', 65, '{"81470":{"entryID":102432,"rank":1}}')
+    local paladin = open('party1', 65, '{"93010":{"entryID":102623,"rank":1}}')
     assert(paladin:GetTalentTreeID() == 790, 'missing inspected Paladin tree')
-    local button = assert(paladin:GetTalentButtonByNodeID(81470))
-    assert(button:IsVisible() and button:GetNodeInfo().currentRank == 1)
+    local button = assert(paladin:GetTalentButtonByNodeID(93010), 'missing Paladin node')
+    assert(button:IsVisible() and button:GetNodeInfo().currentRank == 1, 'remote Paladin purchase')
+    local localConfig = C_ClassTalents.GetActiveConfigID()
+    assert(C_Traits.GetNodeInfo(localConfig, 93010).currentRank == 0, 'local purchase must not change')
     HideUIPanel(PlayerSpellsFrame)
     local priest = open('party2', 256, '{}')
     assert(priest:GetTalentTreeID() == 720, 'missing inspected Priest tree')
-    button = assert(priest:GetTalentButtonByNodeID(71917))
-    assert(button:IsVisible() and button:GetNodeInfo().currentRank == 0)
-    assert(not priest:GetTalentButtonByNodeID(81470))
+    button = assert(priest:GetTalentButtonByNodeID(109862), 'missing Priest node')
+    assert(button:IsVisible() and button:GetNodeInfo().currentRank == 0, 'unsupplied Priest purchase')
+    assert(not priest:GetTalentButtonByNodeID(93010), 'previous tree must not remain')
 "#;
 
 prefork_full_ui_case! {
