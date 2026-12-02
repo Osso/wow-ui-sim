@@ -27,7 +27,7 @@ The Blizzard talents UI loaded from `Interface/BlizzardUI/Blizzard_PlayerSpells/
 - [ ] Talent flag queries used by the UI return without error (covered by `tests/class_talents_flags.rs`)
 - [ ] Spec change via admin API updates the active config (covered by `tests/admin_spec_talent_api.rs`)
 - [ ] Retail Apply commits the active working ranks and refreshes the original tree without leaving staged changes. The same combat commit is callable through `C_Traits.CommitConfig(activeConfigID)`; profession IDs keep their own commit path.
-- [ ] Saving a named Retail loadout publishes a distinct row with that name in the original dropdown for the current specialization. The simulated reply is delivered on the next UI tick; the original creation listener selects the row. `ClassTalentsDocumentation.lua:238–249,287–300` and `SharedTraitsDocumentation.lua:781–791,940–951` declare the query, request and event payload. Taking the working rank snapshot at request time is INFERRED (R88h154).
+- [x] Saving a named Retail loadout publishes a distinct row with that name in the original dropdown for the current specialization. The simulated reply is delivered on the next UI tick; the original creation listener selects the row. `ClassTalentsDocumentation.lua:238–249,287–300` and `SharedTraitsDocumentation.lua:781–791,940–951` declare the query, request and event payload. Taking the working rank snapshot at request time is INFERRED (R88h154).
 - INFERRED: accepted local commits update stored ranks before `TRAIT_CONFIG_UPDATED`. Retail `Blizzard_APIDocumentationGenerated/ClassTalentsDocumentation.lua:43–55` and `SharedTraitsDocumentation.lua:92–104` declare the arguments and result, not settlement timing.
 
 ### Rendering
