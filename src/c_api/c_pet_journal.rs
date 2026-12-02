@@ -22,6 +22,8 @@ use rilua::{LuaResult, Val};
 
 #[cfg(feature = "client-retail")]
 pub(super) mod abilities;
+#[cfg(feature = "client-retail")]
+pub(crate) mod mutations;
 #[cfg(feature = "client-wowforever")]
 mod summon;
 
@@ -44,6 +46,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "client-retail")]
     {
         abilities::register(state)?;
+        mutations::register(state, namespace)?;
         table_set_rust_fn_static(state, namespace, "PetCanBeReleased", pet_can_be_released)?;
     }
     #[cfg(feature = "client-wowforever")]
@@ -56,6 +59,7 @@ pub(crate) fn displayed_pets(sim: &SimState) -> impl Iterator<Item = &PetData> {
         .pets
         .iter()
         .filter(|pet| sim.pet_journal_search.matches(&pet.name))
+        .filter(|pet| matches_collection_filters(sim, pet))
 }
 
 // VERIFIED: PetJournalInfoDocumentation.lua:305–312,391–393 declares the
@@ -314,4 +318,14 @@ pub(crate) fn register_pet_table_queries(state: &mut LuaState) -> LuaResult<()> 
         "GetPetInfoTableByPetID",
         pet_get_info_table_by_pet_id,
     )
+}
+
+fn matches_collection_filters(sim: &SimState, pet: &PetData) -> bool {
+    #[cfg(feature = "client-retail")]
+    return sim.world.pet_journal_state.filters.includes(pet);
+    #[cfg(not(feature = "client-retail"))]
+    {
+        let _ = (sim, pet);
+        true
+    }
 }

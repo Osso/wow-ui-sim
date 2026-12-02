@@ -327,8 +327,9 @@ fn create_ui_map_point(state: &mut LuaState, waypoint: UserWaypoint) -> LuaResul
     call_function_state(state, constructor, &arguments)
 }
 
-/// The callback is present in the native path, but its identity and event are
-/// UNKNOWN. Keep one hook and dispatch nothing until that evidence is known.
-fn call_optional_waypoint_change_callback(_state: &mut LuaState) -> LuaResult<()> {
+// MapDocumentation.lua:635 and WaypointLocationDataProvider.lua:33,57.
+// INFERRED: publish the change immediately after the modeled state transition.
+fn call_optional_waypoint_change_callback(state: &mut LuaState) -> LuaResult<()> {
+    crate::lua_api::script_helpers::fire_named_event_state(state, "USER_WAYPOINT_UPDATED", &[]);
     Ok(())
 }

@@ -41,6 +41,7 @@ fn register_stabled_list(
         ("GetStabledPetList", get_stabled_list),
         ("IsPetFavorite", is_favorite),
         ("SetPetFavorite", set_favorite),
+        ("SetPetSlot", set_pet_slot),
     ] {
         table_set_rust_fn_static(state, namespace, name, function)?;
     }
@@ -168,4 +169,66 @@ fn read_slot(state: &LuaState) -> LuaResult<u32> {
             "stable slot must be a positive integral luaIndex",
         )),
     }
+}
+
+// StableInfoDocumentation.lua:144,183; the original swap callback records the
+// selection after issuing this call, so acknowledge at the next timer boundary.
+fn set_pet_slot(state: &mut LuaState) -> LuaResult<u32> {
+    let origin = read_slot(state)?;
+    let destination = u32::from_stack(state, 2)?;
+    let changed = swap_pet_slots(&mut *borrow_state_mut(state)?, origin, destination);
+    if changed {
+        crate::lua_api::timer_layout::defer_rust_event(state, stable_update, "PET_STABLE_UPDATE")?;
+    }
+    Ok(0)
+}
+
+fn stable_update(state: &mut LuaState) -> LuaResult<u32> {
+    crate::lua_api::script_helpers::fire_named_event_state(state, "PET_STABLE_UPDATE", &[]);
+    Ok(0)
+}
+
+fn swap_pet_slots(
+    sim: &mut crate::lua_api::state::SimState,
+    source: u32,
+    destination: u32,
+) -> bool {
+    if source == destination || destination == 0 {
+        return false;
+    }
+    let Some(Some(mut pet)) = sim.stable_pet_slots.get(&source).cloned() else {
+        return false;
+    };
+    let Some(mut other) = sim.stable_pet_slots.get(&destination).cloned() else {
+        return false;
+    };
+    pet.set_slot(destination);
+    if let Some(other) = &mut other {
+        other.set_slot(source);
+    }
+    update_active_slots(sim, source, destination, &pet, other.as_ref());
+    sim.stable_pet_slots.insert(source, other);
+    sim.stable_pet_slots.insert(destination, Some(pet));
+    true
+}
+
+fn update_active_slots(
+    sim: &mut crate::lua_api::state::SimState,
+    source: u32,
+    destination: u32,
+    pet: &super::active_list::PetInfo,
+    other: Option<&super::active_list::PetInfo>,
+) {
+    let Some(active) = &mut sim.stable_active_pets else {
+        return;
+    };
+    active.retain(|p| p.slot() != source && p.slot() != destination);
+    active.extend(
+        [Some(pet), other]
+            .into_iter()
+            .flatten()
+            .filter(|p| p.slot() <= RETAIL_ACTIVE_SLOTS)
+            .cloned(),
+    );
+    active.sort_by_key(|pet| pet.slot());
 }

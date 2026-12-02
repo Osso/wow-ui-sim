@@ -121,19 +121,7 @@ fn craft_plan(state: &mut LuaState, recipe_id: i32, count: i32) -> LuaResult<Opt
     let Some(recipe) = profession_data::get_recipe(recipe_id) else {
         return Ok(None);
     };
-    let provided = stack_val(state, 3);
-    let allocations = if matches!(provided, Val::Nil) {
-        let sim = borrow_state(state)?;
-        let slots = sim
-            .crafting
-            .reagents
-            .recipe_slots
-            .get(&recipe_id)
-            .expect("catalog schematic installed");
-        crafting_plan::default_allocations(slots)
-    } else {
-        crafting_input::read_allocations(state, provided)?
-    };
+    let allocations = read_craft_allocations(state, recipe_id)?;
     let sim = borrow_state(state)?;
     let reagents =
         crafting_plan::plan_deltas(&sim.crafting.reagents, recipe_id, &allocations, count)?;
@@ -284,4 +272,28 @@ fn free_bag0_slot(sim: &crate::lua_api::state::SimState) -> Option<(i32, i32)> {
     (1..=sim.bag_num_slots(0))
         .map(|slot| (0, slot))
         .find(|slot| !sim.bag_items.contains_key(slot))
+}
+
+fn read_craft_allocations(
+    state: &mut LuaState,
+    recipe_id: i32,
+) -> LuaResult<Vec<super::crafting_reagents::CraftingReagentInfo>> {
+    let provided = stack_val(state, 3);
+    let mut allocations = if matches!(provided, Val::Nil) {
+        Vec::new()
+    } else {
+        crafting_input::read_allocations(state, provided)?
+    };
+    let sim = borrow_state(state)?;
+    let slots = sim
+        .crafting
+        .reagents
+        .recipe_slots
+        .get(&recipe_id)
+        .ok_or_else(|| rilua::runtime_error("recipe reagent slots unavailable"))?;
+    if matches!(provided, Val::Nil) {
+        return Ok(crafting_plan::default_allocations(slots));
+    }
+    crafting_plan::include_regular_allocations(slots, &mut allocations);
+    Ok(allocations)
 }

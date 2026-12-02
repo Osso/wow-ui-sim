@@ -34,3 +34,7 @@ Observed RED after instantiating the original BackpackTokenFrameTemplate: suppli
 ## Out of scope
 
 No transfer, filtering, persistence or new catalog. This intentionally supersedes static watch status/membership clauses of [field projection](currency-list-field-projection.md) for Retail public watch mutators only; non-Retail/static and missing-row preservation tests remain applicable. Independent of the unused sub-slice; unused classification does not implicitly watch/unwatch.
+
+## Audit-10 preservation (Retail 12.1.5.70783)
+
+**VERIFIED:** the original checkbox toggles both IDs 1792 and 2245, including the matching row icon, direct currency flag and backpack membership. `GetBackpackCurrencyInfo` returns `currencyTypesID`; index 1 is not necessarily the selected currency. The audit-10 observation incorrectly compared the first watched Valorstones entry (2245) with the selected Honor row (1792). `tests/retail_ui_audit10.rs::original_backpack_checkbox_toggles_catalog_currency` scans membership by ID and tests both checkbox states for both rows. No producer change is necessary for these catalog rows.

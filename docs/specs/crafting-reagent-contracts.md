@@ -12,6 +12,9 @@
 - [x] Reject invalid identities, quantities, unknown slots/abilities and old-only flattened inputs without partial mutation.
 - [x] Preserve VM table-access policy and AllowedWhenUntainted input authentication, including nested identities; reject secret inputs from tainted callers without changing state/taint.
 
+- [ ] A non-nil transaction allocation table can omit regular reagent/currency slots. **VERIFIED:** Retail `Blizzard_ProfessionsTemplates/Blizzard_ProfessionsTransaction.lua:303–309,352–355,816–858` constructs a modified-reagent/finishing table rather than all regular reagent rows; `TradeSkillUITypesDocumentation.lua:105–107` identifies the three data slot types. **INFERRED:** supply the configured required regular reagent allocation for each omitted regular slot, then validate the complete plan and preflight inventory as before. A supplied partial or invalid slot does not bypass validation.
+- [ ] The original Create button for recipe 2662 consumes the configured four Copper Bars and produces one output for each valid cast. `tests/retail_ui_audit10.rs::create_button_conserves_reagents_and_creates_pants` drives two casts.
+
 ## How it works
 
 - [Crafting reagent state and boundaries](../wiki/systems/crafting-reagents.md).
