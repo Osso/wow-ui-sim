@@ -50,6 +50,8 @@ const WAR_MODE: &str = r#"
     hover()
     assert(not hasLine(locationLine))
     A_Admin.SetInCombat(true)
+    hover()
+    assert(hasLine(SPELL_FAILED_AFFECTING_COMBAT) and not hasLine(locationLine))
     button:Click()
     assert(not C_PvP.IsWarModeDesired())
     A_Admin.SetInCombat(false)
@@ -116,7 +118,7 @@ const RATED_STATS: &str = r#"
         for _,row in ipairs({{ConquestFrame.RatedSoloShuffle,65,n,70,n+1},{ConquestFrame.RatedBGBlitz,66,n+2,70,n+3}}) do
             local button = row[1]
             button:GetScript('OnEnter')(button)
-            assert(ConquestTooltip.WeeklyMostPlayedSpec:IsShown())
+            assert(ConquestTooltip:IsShown() and ConquestTooltip.WeeklyMostPlayedSpec:IsShown())
             assert(ConquestTooltip.WeeklyMostPlayedSpec:GetText() == PVP_MOST_PLAYED_SPEC:format(PlayerUtil.GetSpecNameBySpecID(row[2]),row[3]))
             assert(ConquestTooltip.SeasonMostPlayedSpec:GetText() == PVP_MOST_PLAYED_SPEC:format(PlayerUtil.GetSpecNameBySpecID(row[4]),row[5]))
             button:GetScript('OnLeave')(button)
