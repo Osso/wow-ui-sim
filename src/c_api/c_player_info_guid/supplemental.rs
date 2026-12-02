@@ -107,6 +107,10 @@ struct ResolvedLocation {
     guid: Option<String>,
 }
 
+pub(crate) fn player_location_guid(state: &mut LuaState) -> LuaResult<Option<String>> {
+    Ok(read_location(state)?.guid)
+}
+
 fn read_location(state: &mut LuaState) -> LuaResult<ResolvedLocation> {
     let location = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     if matches!(location, Val::Nil) {

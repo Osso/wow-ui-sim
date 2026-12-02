@@ -595,7 +595,7 @@ pub struct WorldState {
     pub toy_fanfare: crate::c_api::c_toy_box_info::ToyFanfare,
     #[cfg(feature = "client-retail")]
     pub(crate) toy_box_filters: crate::c_api::c_toy_box_filters::ToyBoxFilters,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) mentorship: crate::c_api::c_player_mentorship::Mentorship,
     pub warband_scenes: Vec<WarbandSceneData>,
     pub favorite_toys: HashSet<u32>,

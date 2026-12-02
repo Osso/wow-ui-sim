@@ -218,7 +218,7 @@ fn register_admin_modeled_services(builder: TableBuilder) -> LuaResult<TableBuil
     #[cfg(feature = "client-wowforever")]
     let builder = crate::c_api::experience_preset::register_admin(builder)?;
     let builder = crate::c_api::c_prof_specs_skill_lines::register_admin(builder)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_player_mentorship::register_admin(builder)?;
     let builder = crate::c_api::guild_trade_skills::register_admin(builder)?;
     let builder = crate::c_api::register_ping_defaults_admin(builder)?;

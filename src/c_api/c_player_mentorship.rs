@@ -1,4 +1,4 @@
-//! Retail mentorship criteria and player observations (R88h136).
+//! Retail mentorship criteria and player-status observations (R88h136, R88h148).
 
 use super::helpers::set_table_array;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
@@ -16,6 +16,7 @@ pub(crate) struct Mentorship {
     newcomer: bool,
     restricted: bool,
     status: u32,
+    remote_statuses: std::collections::BTreeMap<String, u32>,
 }
 
 impl Default for Mentorship {
@@ -28,12 +29,18 @@ impl Default for Mentorship {
             newcomer: false,
             restricted: true,
             status: 0,
+            remote_statuses: Default::default(),
         }
     }
 }
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_PlayerMentorship")?;
+    // Both pins: PlayerMentorshipDocumentation.lua:31–43.
+    table_set_rust_fn_static(state, namespace, "GetMentorshipStatus", mentorship_status)?;
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+        return Ok(());
+    }
     table_set_rust_fn_static(state, namespace, "GetMentorLevelRequirement", mentor_level)?;
     table_set_rust_fn_static(
         state,
@@ -58,7 +65,12 @@ fn supply_mentorship(state: &mut LuaState) -> LuaResult<u32> {
     let json = String::from_stack(state, 1)?;
     let input: Mentorship = serde_json::from_str(&json)
         .map_err(|error| runtime_error(format!("invalid mentorship observation: {error}")))?;
-    if input.status > 2 {
+    if input.status > 2
+        || input
+            .remote_statuses
+            .iter()
+            .any(|(guid, status)| !guid.starts_with("Player-") || *status > 2)
+    {
         return Err(runtime_error("invalid PlayerMentorshipStatus"));
     }
     if input.optional_completion_count as usize > input.optional_achievements.len() {
@@ -99,4 +111,24 @@ fn is_newcomer(state: &mut LuaState) -> LuaResult<u32> {
 fn is_restricted(state: &mut LuaState) -> LuaResult<u32> {
     let restricted = borrow_state(state)?.world.mentorship.restricted;
     restricted.into_stack(state)
+}
+
+// R88h148: resolve the addressed player; a normal missing identity selects None.
+fn mentorship_status(state: &mut LuaState) -> LuaResult<u32> {
+    if !matches!(crate::lua_bridge::stack_val(state, 1), Val::Table(_)) {
+        return Err(runtime_error("expected PlayerLocation table"));
+    }
+    let guid = super::c_player_info_guid::supplemental::player_location_guid(state)?;
+    let status = {
+        let sim = borrow_state(state)?;
+        let model = &sim.world.mentorship;
+        match guid.as_deref() {
+            Some(crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID) if sim.player.present => {
+                model.status
+            }
+            Some(guid) => model.remote_statuses.get(guid).copied().unwrap_or(0),
+            None => 0,
+        }
+    };
+    status.into_stack(state)
 }

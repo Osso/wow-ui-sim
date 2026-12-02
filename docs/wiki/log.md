@@ -4451,3 +4451,7 @@ Updated the [M3 social contract](../specs/c-factory-m3-social-inputs.md) and [Lu
 ## [2026-12-01] implementation | Legacy friend mode
 
 Updated the [M3 social contract](../specs/c-factory-m3-social-inputs.md) and [Lua API system](systems/lua-api.md#legacy-friend-mode) with the R88h148 CVar and manager-presence behavior.
+
+## [2026-12-01] implementation | Player mentorship status
+
+Updated the [mentorship requirements](../specs/mentorship-requirements.md) and [Lua API system](systems/lua-api.md#player-mentorship-status) using the resolved-player status evidence in R88h148.

@@ -34,8 +34,6 @@ end
 C_PlayerMentorship = C_PlayerMentorship or {}
 C_ChatInfo = C_ChatInfo or {}
 C_FriendList = C_FriendList or {}
--- Missing mentor membership/eligibility service. Documented status None = 0.
-install(C_PlayerMentorship, "GetMentorshipStatus", function(playerLocation) return 0 end)
 -- Missing learned-language capability model. Use only the explicit legacy
 -- language list until that model replaces both the legacy and C_* queries.
 install(C_ChatInfo, "CanPlayerSpeakLanguage", function(languageID)
@@ -66,6 +64,9 @@ end
 "#;
 
 const PTR: &str = r#"
+if rawget(C_PlayerMentorship, "GetMentorshipStatus") == nil then
+    function C_PlayerMentorship.GetMentorshipStatus(playerLocation) return 0 end
+end
 if rawget(C_FriendList, "IsLegacyFriendSystemEnabled") == nil then
     function C_FriendList.IsLegacyFriendSystemEnabled() return false end
 end

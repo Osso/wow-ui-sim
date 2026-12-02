@@ -426,6 +426,10 @@ fn original_guide_button_uses_supplied_mentor_status(env: &WowLuaEnv) {
         A_Admin.SetPlayerMentorship([[{"status":0,"level":9999,"requiredAchievements":[6]}]])
         GuideFrame:Show()
         assert(GuideFrame.ScrollFrame.ConfirmationButton:GetText() == NPEV2_CHAT_GUIDE_FRAME_BUTTON_APPLY, "nonmentor can apply")
+        A_Admin.SetPlayerMentorship([[{"status":1,"remoteStatuses":{"Player-999-1234":2}}]])
+        assert(C_PlayerMentorship.GetMentorshipStatus(PlayerLocation:CreateFromUnit("player")) == Enum.PlayerMentorshipStatus.Newcomer)
+        assert(C_PlayerMentorship.GetMentorshipStatus(PlayerLocation:CreateFromGUID("Player-999-1234")) == Enum.PlayerMentorshipStatus.Mentor)
+        assert(C_PlayerMentorship.GetMentorshipStatus(PlayerLocation:CreateFromGUID("Player-999-4321")) == Enum.PlayerMentorshipStatus.None)
     "#).unwrap();
 }
 }
