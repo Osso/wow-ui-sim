@@ -111,6 +111,8 @@ pub mod guild_invites;
 pub mod guild_logo;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod guild_membership;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub mod guild_rewards;
 pub(crate) mod heal_prediction;
 #[cfg(any(
     feature = "client-retail",
@@ -147,6 +149,8 @@ pub(crate) mod lfd_deserter;
 pub mod lfd_lock_requests;
 #[cfg(feature = "client-retail")]
 pub(crate) mod lfd_role_shortage;
+#[cfg(feature = "client-retail")]
+pub mod lfg_ready_check;
 pub mod lfg_role_check;
 pub mod locale_info;
 pub mod loot_method;

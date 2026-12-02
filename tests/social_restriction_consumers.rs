@@ -12,6 +12,63 @@ fn load_full_game_ui() -> WowLuaEnv {
 }
 
 #[test]
+#[cfg(feature = "client-retail")]
+fn original_lfg_ready_check_names_the_supplied_battleground() {
+    let env = load_full_game_ui();
+    env.exec(LFG_READY_CHECK_PROMPT).unwrap();
+    assert_eq!(env.state().borrow().lfg_ready_check.response, Some(true));
+}
+
+#[cfg(feature = "client-retail")]
+const LFG_READY_CHECK_PROMPT: &str = r#"
+    local popup = assert(LFGReadyCheckPopup, 'original ready-check popup not loaded')
+    for _, name in ipairs({'Warsong Gulch', 'Arathi Basin'}) do
+        A_Admin.SetLFGReadyCheck(true, ('["%s","Alterac Valley"]'):format(name))
+        A_Admin.FireEvent('LFG_READY_CHECK_SHOW', false)
+        assert(popup:IsVisible(), 'ready-check popup did not open')
+        assert(popup.Text:GetText() == CONFIRM_YOU_ARE_READY:format(name),
+            'ready-check prompt omitted '..name..': '..popup.Text:GetText())
+        A_Admin.FireEvent('LFG_READY_CHECK_HIDE')
+        assert(not popup:IsShown(), 'server hide must close the popup')
+    end
+    A_Admin.FireEvent('LFG_READY_CHECK_SHOW', false)
+    popup.YesButton:Click()
+    assert(not popup:IsShown(), 'the real Ready button closes the prompt')
+"#;
+
+const GUILD_REWARDS_ROWS: &str = r#"
+    A_Admin.SetGuildInfo('Rewards Guild', 'Member', 1)
+    A_Admin.SetGuildReputationEnabled(true)
+    A_Admin.SetGuildRequestTransportAvailable(true)
+    local frame = CommunitiesFrame
+    frame:Show()
+    frame:SelectClub(assert(C_Club.GetGuildClubId()))
+    assert(frame.GuildBenefitsTab:IsVisible(), 'original Guild Benefits tab not available')
+    frame.GuildBenefitsTab:Click()
+    local rewards = frame.GuildBenefitsFrame.Rewards
+    assert(rewards:IsVisible(), 'Guild Rewards did not open')
+    for index, row in ipairs({{65274, 461815, 0, 'GUILD_REWARDS_LIST'},
+                               {65360, 461812, 1250000, 'GUILD_REWARDS_LIST_UPDATE'}}) do
+        local item, icon, price, event = unpack(row)
+        A_Admin.SetGuildRewards(('[{"itemID":%d,"reputationRank":3,"price":%d}]'):format(item, price))
+        A_Admin.FireEvent(event)
+        local button = assert(rewards.ScrollBox:GetFrames()[1], 'the server list did not display a guild reward')
+        assert(button:IsVisible() and button.Name:GetText() == 'Cloak of Coordination', 'wrong guild reward name')
+        assert(button.Icon:GetTexture() == icon, 'wrong guild reward icon')
+        assert(button.Money:IsShown() == (index == 2), 'price visibility did not follow the reward')
+    end
+"#;
+
+#[test]
+fn original_guild_benefits_updates_supplied_reward_rows() {
+    let env = load_full_game_ui();
+    let before = env.state().borrow().guild_request_inputs.submitted.len();
+    env.exec(GUILD_REWARDS_ROWS).unwrap();
+    let after = env.state().borrow().guild_request_inputs.submitted.len();
+    assert!(after > before, "opening the original rewards frame must submit a refresh");
+}
+
+#[test]
 fn original_communities_rename_alert_uses_supplied_requirement() {
     let env = load_full_game_ui();
     env.exec(r#"

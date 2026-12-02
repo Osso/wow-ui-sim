@@ -30,7 +30,8 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder.set_function("OfferGuildInvite", offer_guild_invite)
+    let builder = builder.set_function("OfferGuildInvite", offer_guild_invite)?;
+    super::guild_rewards::register_admin(builder)
 }
 
 /// `A_Admin.OfferGuildInvite({inviter=, guildName=, guildAchievementPoints=,

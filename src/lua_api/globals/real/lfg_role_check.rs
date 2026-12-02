@@ -62,6 +62,8 @@ fn complete_lfg_role_check(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(feature = "client-retail")]
+    let builder = super::lfg_ready_check::register_admin(builder)?;
     builder
         .set_function("SetLFGRoleCheck", set_lfg_role_check)?
         .set_function("SetLFGRoleCheckAvailability", set_role_availability)?
