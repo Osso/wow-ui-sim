@@ -10,7 +10,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::OwnedAuction;
 
 const AQIRITE_ID: i32 = 210934;
-const AQIRITE_BAG_LOCATION: &str = "ItemLocation:CreateFromBagAndSlot(0, 1)";
+const AQIRITE_BAG_LOCATION: &str = "{ bagID = 0, slotIndex = 1 }";
 const AQIRITE_SELL_PRICE: i64 = 1500;
 const AQIRITE_ITEM_LEVEL: i32 = 70;
 const ACTIVE_STATUS: i32 = 0;
