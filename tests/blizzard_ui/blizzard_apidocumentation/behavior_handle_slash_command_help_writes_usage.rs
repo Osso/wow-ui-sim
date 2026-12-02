@@ -1,13 +1,7 @@
 //! Behavior probes for APIDocumentation slash-command help output.
 
-use crate::common::blizzard_addon_harness::{
-    load_blizzard_addon_closure_into_env, with_blizzard_addon_startup_shape,
-};
-use crate::common::panel_fixtures::{
-    blizzard_ui_dir, clear_recorded_lua_errors, recorded_lua_errors,
-};
-
-const ROOT: &str = "Blizzard_APIDocumentation";
+use crate::common::api_documentation::load_api_documentation;
+use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
 
 // APIDocumentation vendor handlers/templates do not ship in Wrath; modeled API probes stay enabled.
 post_wrath_ui_fixture! {
@@ -53,22 +47,4 @@ fn help_slash_commands_write_usage_to_default_chat_frame() {
         );
     });
 }
-}
-
-fn load_api_documentation(env: &wow_ui_sim::lua_api::WowLuaEnv) {
-    clear_recorded_lua_errors(env);
-    let ui_dir = blizzard_ui_dir();
-    let loaded = load_blizzard_addon_closure_into_env(env, &ui_dir, &[ROOT], &[]);
-
-    assert!(
-        loaded.iter().any(|addon| addon == ROOT),
-        "{ROOT} must be included in the loaded addon closure; loaded={loaded:?}"
-    );
-
-    let errors = recorded_lua_errors(env);
-    assert!(
-        errors.is_empty(),
-        "{ROOT} must settle without recorded Lua errors:\n  {}",
-        errors.join("\n  ")
-    );
 }
