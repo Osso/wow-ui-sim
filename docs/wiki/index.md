@@ -2,6 +2,10 @@
 
 [Camelot audit-8 producer boundaries](investigations/forever-visible-ui-audit8.md) records seven transaction, resource and tooltip defects and R88h149 evidence limits.
 
+## [2026-12-01] implementation | Retail War Mode and rated PvP observations
+
+[War Mode and ratings](systems/pvp-war-mode-and-ratings.md) records the original button, Inspect tab and Conquest tooltip producer boundaries.
+
 ## [2026-12-01] investigation | Retail visible UI audit 8
 
 [Retail audit-8 producers](investigations/retail-visible-ui-audit8.md) records original Group Finder, Party Sync, collection and Battle.net toast failures and the limits of R88h147 native evidence.

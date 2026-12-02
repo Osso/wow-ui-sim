@@ -304,7 +304,9 @@ fn c_pvp_is_solo_rbg(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_pvp_get_pvp_talents_unlocked_level(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(20.0));
+    state.push(Val::Num(
+        crate::c_api::c_pvp::war_mode::TALENT_UNLOCK_LEVEL.into(),
+    ));
     Ok(1)
 }
 

@@ -800,9 +800,6 @@ C_MountJournal.GetDisplayedMountInfoExtra # not-yet
 C_MythicPlus.GetRewardLevelFromKeystoneLevel # not-yet
 C_MythicPlus.GetSeasonBestMythicRatingFromThisExpansion # not-yet
 C_PaperDollInfo.GetInspectAzeriteItemEmpoweredChoices # not-yet
-C_PaperDollInfo.GetInspectRatedBGBlitzData # not-yet
-C_PaperDollInfo.GetInspectRatedBGData # not-yet
-C_PaperDollInfo.GetInspectRatedSoloShuffleData # not-yet
 C_PartyInfo.ConfirmInviteTravelPass # not-yet
 C_PartyInfo.ConfirmInviteUnit # not-yet
 C_PartyInfo.ConfirmRequestInviteFromUnit # not-yet
@@ -876,11 +873,8 @@ C_ProfSpecs.CanRefundPath # not-yet
 C_ProfSpecs.CanUnlockTab # not-yet
 C_PrototypeDialog.EnsureRemoved # not-yet: temporary Lua workaround
 C_PrototypeDialog.SelectOption # not-yet: temporary Lua workaround
-C_PvP.ArePvpTalentsUnlocked # not-yet
 C_PvP.CanDisplayDeaths # not-yet
 C_PvP.CanDisplayHonorableKills # not-yet
-C_PvP.CanToggleWarMode # not-yet
-C_PvP.CanToggleWarModeInArea # not-yet
 C_PvP.DoesMatchOutcomeAffectRating # not-yet
 C_PvP.GetActiveMatchWinner # not-yet
 C_PvP.GetArenaOpponentSpec # not-yet
@@ -894,8 +888,6 @@ C_PvP.GetMatchPVPStatColumn # not-yet
 C_PvP.GetMatchPVPStatColumns # not-yet
 C_PvP.GetPVPActiveMatchPersonalRatedInfo # not-yet
 C_PvP.GetPVPActiveRatedMatchDeserterPenalty # not-yet
-C_PvP.GetPersonalRatedBGBlitzSpecStats # not-yet
-C_PvP.GetPersonalRatedSoloShuffleSpecStats # not-yet
 C_PvP.GetPostMatchCurrencyRewards # not-yet
 C_PvP.GetPostMatchItemRewards # not-yet
 C_PvP.GetRandomTrainingGroundArenaRewards # not-yet
@@ -907,14 +899,12 @@ C_PvP.GetTeamInfo # not-yet
 C_PvP.IsBrawlSoloRBG # not-yet
 C_PvP.IsBrawlSoloShuffle # not-yet
 C_PvP.IsInRatedMatchWithDeserterPenalty # not-yet
-C_PvP.IsWarModeActive # not-yet
 C_PvP.JoinBrawl # not-yet
 C_PvP.JoinRandomTrainingGroundBG # not-yet
 C_PvP.JoinRatedBGBlitz # not-yet
 C_PvP.SetWarModeDesired # not-yet
 C_PvP.StartSoloRBGWarGameByName # not-yet
 C_PvP.StartSpectatorSoloRBGWarGame # not-yet
-C_PvP.ToggleWarMode # not-yet
 C_QuestInfoSystem.GetQuestShouldToastCompletion # not-yet
 C_QuestItemUse.CanUseQuestItemOnObject # not-yet
 C_QuestLog.AddWorldQuestWatch # not-yet
@@ -1414,8 +1404,6 @@ GetGuildRosterLastOnline # not-yet
 GetGuildRosterSelection # not-yet
 GetGuildTradeSkillInfo # not-yet
 GetHomePartyInfo # not-yet
-GetInspectArenaData # not-yet
-GetInspectHonorData # not-yet
 GetInspectTalent # not-yet
 GetJournalInfoForSpellConfirmation # not-yet
 GetLFGBootProposal # not-yet
