@@ -1,3 +1,7 @@
+## [2026-12-02] investigation | Retail visible UI audit 9
+
+[Retail audit-9 transactions](investigations/retail-visible-ui-audit9.md) records eight producer failures and the limits of R88h153.
+
 ## [2026-12-01] investigation | Camelot visible UI audit 8
 
 [Camelot audit-8 producer boundaries](investigations/forever-visible-ui-audit8.md) records seven transaction, resource and tooltip defects and R88h149 evidence limits.

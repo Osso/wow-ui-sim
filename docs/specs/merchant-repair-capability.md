@@ -31,8 +31,8 @@ Cached Forever `Blizzard_UIPanels_Game/Mainline/MerchantFrame.lua:988` consumes 
 
 - [x] Combined family verification reuses 11/11 focused tests, passes formatting/default offline checking and changed-Rust readability, and verifies the frozen artifact: `/tmp/forever-addon-audit/verify-merchant-read-family-ledger.json`.
 - [x] The unchanged generic-TOC BagMeter replay and no-addons `BAG_UPDATE` control complete with empty Lua-error JSON after the required buyback and junk reads are added.
-- [ ] A repairing merchant UI remains unproven: the default capability is false and no fixture exercises a configured repair-capable merchant through its other unmodeled UI calls.
+- [ ] A repairing merchant UI remains unproven on Forever: the default capability is false and no fixture exercises a configured repair-capable merchant through its other unmodeled UI calls.
 
 ## Out of scope
 
-Repair actions, costs, durability, guild-bank repair APIs, events beyond existing close behavior, other-profile publication, native conformance, and full repairing-merchant UI. True capability is tested only as a query because other APIs needed by that UI remain unmodeled.
+Repair actions, costs, durability, guild-bank repair APIs, events beyond existing close behavior, other-profile publication, native conformance, and full repairing-merchant UI. True capability is tested only as a query on Forever. See [Retail inventory transactions](retail-inventory-transactions.md) for the Retail repair action and quote.

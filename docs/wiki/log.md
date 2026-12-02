@@ -1,3 +1,7 @@
+## [2026-12-02] investigation | Retail visible UI audit 9
+
+Recorded [Retail audit-9 original-consumer boundaries](investigations/retail-visible-ui-audit9.md) and separated observed request results from inferred simulator settlement.
+
 ## [2026-12-01] investigation | Camelot visible UI audit 8
 
 Recorded [seven Camelot original-consumer producer boundaries](investigations/forever-visible-ui-audit8.md) and R88h149 evidence limits.
