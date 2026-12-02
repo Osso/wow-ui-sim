@@ -9,7 +9,9 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 use std::collections::HashSet;
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod item_moves;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) use item_moves::use_container_slot;
 
 #[derive(Debug, Default, serde::Deserialize)]
