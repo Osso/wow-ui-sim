@@ -101,6 +101,9 @@ fn settle_outgoing_mail(
     body: String,
 ) -> bool {
     let player = &mut sim.player;
+    if player.send_mail_money > 0 && player.send_mail_cod > 0 {
+        return false;
+    }
     let debit = i64::try_from(player.send_mail_money)
         .ok()
         .and_then(|cash| cash.checked_add(MAIL_POSTAGE));

@@ -35,16 +35,12 @@ local createdCount = 0
 local createdAuctionID = nil
 local ownedUpdatedCount = 0
 
-local listener = CreateFrame("Frame")
-listener:RegisterEvent("AUCTION_HOUSE_AUCTION_CREATED")
-listener:RegisterEvent("OWNED_AUCTIONS_UPDATED")
-listener:SetScript("OnEvent", function(_, eventName, auctionID)
-    if eventName == "AUCTION_HOUSE_AUCTION_CREATED" then
-        createdCount = createdCount + 1
-        createdAuctionID = auctionID
-    elseif eventName == "OWNED_AUCTIONS_UPDATED" then
-        ownedUpdatedCount = ownedUpdatedCount + 1
-    end
+EventRegistry:RegisterFrameEventAndCallback("AUCTION_HOUSE_AUCTION_CREATED", function(_, auctionID)
+    createdCount = createdCount + 1
+    createdAuctionID = auctionID
+end)
+EventRegistry:RegisterFrameEventAndCallback("OWNED_AUCTIONS_UPDATED", function()
+    ownedUpdatedCount = ownedUpdatedCount + 1
 end)
 
 local needsConfirmation = C_AuctionHouse.PostItem(itemLocation, duration, quantity, bid, buyout)
