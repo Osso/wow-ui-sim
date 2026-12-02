@@ -66,7 +66,7 @@ const AUCTION: &str = r#"
     local panel = AuctionHouseFrame
     panel.SellTab:Click(); OpenBackpack(); tick()
     local total = C_AuctionHouse.GetNumOwnedAuctions()
-    for i, id in ipairs({1728,19019}) do
+    for i, id in ipairs({1728,2852}) do
         local slot = i + 4
         A_Admin.AddBagItem(0,slot,id,1); tick()
         bagButton(0,slot):Click('RightButton'); tick()
@@ -160,7 +160,7 @@ fn warband_button_deposits_reagents_only_when_included(env: &WowLuaEnv) {
 
 const WARBAND: &str = r#"
     A_Admin.AddBagItem(0,5,2840,8)
-    A_Admin.AddBagItem(0,6,2841,13)
+    A_Admin.AddBagItem(0,6,2835,13)
     A_Admin.AddBagItem(0,7,117,4)
     openBank()
     BankFrame:GetTabButton(BankFrame.accountBankTabID):Click(); tick()
@@ -168,12 +168,12 @@ const WARBAND: &str = r#"
     assert(frame.DepositButton:IsEnabled() and frame.IncludeReagentsCheckbox:IsEnabled())
     if frame.IncludeReagentsCheckbox:GetChecked() then frame.IncludeReagentsCheckbox:Click() end
     frame.DepositButton:Click(); tick()
-    stack(0,5,2840,8); stack(0,6,2841,13)
+    stack(0,5,2840,8); stack(0,6,2835,13)
     frame.IncludeReagentsCheckbox:Click()
     assert(frame.IncludeReagentsCheckbox:GetChecked())
     frame.DepositButton:Click(); tick()
     empty(0,5); empty(0,6)
-    stack(accountBag,1,2840,8); stack(accountBag,2,2841,13)
+    stack(accountBag,1,2840,8); stack(accountBag,2,2835,13)
     stack(0,7,117,4)
 "#;
 
@@ -211,7 +211,7 @@ const MERCHANT: &str = r#"
     A_Admin.SetMerchantItems({159,2840})
     A_Admin.SetMerchantOfferCost(1,25,{},{})
     A_Admin.OpenMerchant(true); OpenBackpack(); tick()
-    for i, fixture in ipairs({{2840,8},{2841,13}}) do
+    for i, fixture in ipairs({{2840,8},{2835,13}}) do
         local id, count = unpack(fixture)
         local before, price = GetMoney(), select(11,C_Item.GetItemInfo(id))*count
         assert(price > 0)
