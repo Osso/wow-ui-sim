@@ -537,7 +537,7 @@ fn original_quick_join_friend_count_uses_legacy_friend_mode() {
     let (env, _) = crate::common::blizzard_addon_harness::build_blizzard_addon_closure_env(
         &ui, &["Blizzard_AuraContainer", "Blizzard_CompactRaidFrames", "Blizzard_QuickJoin", "Blizzard_RaidUI"], &[],
     );
-    env.exec(r#"
+    env.exec(r##"
         local _, bnet = BNGetNumFriends()
         local wow = C_FriendList.GetNumOnlineFriends()
         assert(wow > 0, "fixture has online character friends")
@@ -552,5 +552,5 @@ fn original_quick_join_friend_count_uses_legacy_friend_mode() {
         SetCVar("legacyFriendSystemEnabledClient", "0")
         A_Admin.SetFriendListManagerAvailable(false)
         assert(select("#", C_FriendList.IsLegacyFriendSystemEnabled()) == 0, "missing manager arity")
-    "#).unwrap();
+    "##).unwrap();
 }
