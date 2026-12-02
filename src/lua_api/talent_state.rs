@@ -7,7 +7,7 @@ pub struct SeededTalentConfig {
     pub id: i32,
 }
 
-#[derive(Clone, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TalentLoadoutState {
     pub node_ranks: HashMap<u32, u32>,
     pub node_selections: HashMap<u32, u32>,
@@ -132,7 +132,7 @@ fn seed_hero_spec_nodes(active_spec_id: u32) -> (HashMap<u32, u32>, HashMap<u32,
     (node_ranks, node_selections)
 }
 
-fn tally_currency_spent(
+pub(crate) fn tally_currency_spent(
     node_ranks: &HashMap<u32, u32>,
     node_currency_map: &HashMap<u32, u32>,
 ) -> HashMap<u32, u32> {
@@ -145,7 +145,7 @@ fn tally_currency_spent(
     spent
 }
 
-fn detect_active_hero_subtree(node_selections: &HashMap<u32, u32>) -> Option<u32> {
+pub(crate) fn detect_active_hero_subtree(node_selections: &HashMap<u32, u32>) -> Option<u32> {
     node_selections.values().find_map(|entry_id| {
         crate::traits::TRAIT_ENTRY_DB
             .get(entry_id)

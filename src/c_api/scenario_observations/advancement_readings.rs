@@ -237,29 +237,10 @@ fn illusion_eligible_appearance_ids(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(feature = "client-retail")]
 pub(super) fn register_inspect_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder.set_function("SetValidInspectTalentData", set_inspect_talent_data)
-}
-
-#[cfg(feature = "client-retail")]
-fn set_inspect_talent_data(state: &mut LuaState) -> LuaResult<u32> {
-    let unit = Option::<String>::from_stack(state, 1)?;
-    let spec = Option::<u32>::from_stack(state, 2)?;
-    let cache = match (unit, spec) {
-        (None, None) => None,
-        (Some(unit), Some(spec)) if spec > 0 => {
-            let sim = super::borrow_state(state)?;
-            let guid = crate::lua_api::globals::unit_misc::existing_guid_for_unit(&sim, &unit)
-                .ok_or_else(|| rilua::runtime_error("No inspect unit identity"))?;
-            Some((guid, spec))
-        }
-        _ => {
-            return Err(rilua::runtime_error(
-                "Expected inspect unit and specialization, or nil",
-            ));
-        }
-    };
-    borrow_state_mut(state)?.inspect_specialization_cache = cache;
-    Ok(0)
+    builder.set_function(
+        "SetValidInspectTalentData",
+        crate::c_api::inspect_talents::supply,
+    )
 }
 
 #[cfg(feature = "client-retail")]

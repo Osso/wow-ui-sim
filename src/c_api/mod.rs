@@ -94,6 +94,7 @@ pub mod game_mode_display;
 pub(crate) mod game_rules_personal_resource;
 pub(crate) mod game_rules_strata;
 pub(crate) mod game_rules_visibility;
+pub(crate) mod inspect_talents;
 pub mod item_descriptor;
 pub mod item_overlay;
 pub(crate) mod item_quality_color;

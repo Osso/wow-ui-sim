@@ -236,6 +236,7 @@ const OPEN_INSPECT_TALENTS: &str = r#"
     A_Admin.SetPartyMember(2, 'Vela', 5, 80)
     local function open(unit, spec, reply)
         InspectUnit(unit)
+        A_Admin.FireEvent('INSPECT_READY', UnitGUID(unit))
         local link = InspectPaperDollItemsFrame.InspectTalents
         assert(not link:IsEnabled(), 'previous talent reply must clear')
         A_Admin.SetValidInspectTalentData(unit, spec, reply)
