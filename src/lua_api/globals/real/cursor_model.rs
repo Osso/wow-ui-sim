@@ -20,6 +20,7 @@ pub(crate) const MODE_ACTION_BAR: u8 = 6;
 pub(crate) const MODE_MACRO: u8 = 7;
 pub(crate) const MODE_EQUIPMENT_SET: u8 = 12;
 pub(crate) const MODE_CURRENCY: u8 = 13;
+pub(crate) const MODE_BATTLE_PET: u8 = 16;
 pub(crate) const MODE_MOUNT: u8 = 17;
 pub(crate) const MODE_OUTFIT: u8 = 21;
 
@@ -110,6 +111,7 @@ pub(crate) fn native_mode(cursor: &CursorInfo) -> Option<u8> {
         CursorInfo::Macro { .. } => Some(MODE_MACRO),
         CursorInfo::EquipmentSet { .. } => Some(MODE_EQUIPMENT_SET),
         CursorInfo::Currency { .. } => Some(MODE_CURRENCY),
+        CursorInfo::BattlePet { .. } => Some(MODE_BATTLE_PET),
         CursorInfo::Mount { .. } => Some(MODE_MOUNT),
         CursorInfo::TransmogOutfit { .. } => Some(MODE_OUTFIT),
         CursorInfo::Talent { .. } => None,
@@ -404,7 +406,11 @@ fn notify(state: &mut LuaState, previous_mode: u8, stored_id: u32) -> LuaResult<
         (cursor.is_none(), cursor.and_then(native_mode).unwrap_or(0))
     };
     let payload = changed_payload(empty, mode, previous_mode, stored_id);
-    dispatch_event_now(state, "CURSOR_CHANGED", &payload)
+    dispatch_event_now(state, "CURSOR_CHANGED", &payload)?;
+    if empty && previous_mode == MODE_BATTLE_PET {
+        dispatch_event_now(state, "BATTLE_PET_CURSOR_CLEAR", &[])?;
+    }
+    Ok(())
 }
 
 /// The simulator's argument-less CURSOR_CHANGED, kept for unmodelled profiles.

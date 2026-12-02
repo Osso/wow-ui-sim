@@ -825,7 +825,6 @@ C_PetJournal.GetSummonRandomFavoritePetGUID # not-yet
 C_PetJournal.IsJournalReadOnly # not-yet
 C_PetJournal.PetIsCapturable # not-yet
 C_PetJournal.PetIsUsable # not-yet
-C_PetJournal.SetPetLoadOutInfo # not-yet
 C_Ping.SendMacroPing # not-yet: temporary Lua workaround
 C_Ping.TogglePingListener # not-yet
 C_PingSecure.ClearHitTestPingInfo # intentionally-unsupported: SecureOnly, native secure environment only
@@ -1015,7 +1014,6 @@ C_SplashScreen.SendSplashScreenActionLaunchedTelem # not-yet
 C_SplashScreen.SendSplashScreenCloseTelem # not-yet
 C_StableInfo.GetStablePetFoodTypes # not-yet
 C_StableInfo.PickupStablePet # not-yet
-C_StableInfo.SetPetSlot # not-yet
 C_StoreSecure.AckFailure # not-yet
 C_StoreSecure.ClearPreGeneratedExternalTransactionID # not-yet
 C_StoreSecure.GetBnetTransferInfo # not-yet

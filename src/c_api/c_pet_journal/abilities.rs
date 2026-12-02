@@ -126,3 +126,12 @@ fn get_ability_info(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(f64::from(ability.pet_type)));
     Ok(3)
 }
+
+// The original loadout uses the first three catalog entries as its baseline
+// (Blizzard_PetCollection.lua:612-623). Never synthesize missing ability IDs.
+pub(super) fn default_loadout_abilities(species_id: u32) -> [u32; 3] {
+    let Some(abilities) = catalog().species.get(&species_id) else {
+        return [0; 3];
+    };
+    std::array::from_fn(|index| abilities.get(index).map_or(0, |entry| entry.0))
+}

@@ -487,6 +487,7 @@ fn push_shared_projection(state: &mut LuaState, cursor: CursorInfo) -> LuaResult
         }
         // Retail-only producers, projected above.
         CursorInfo::EquipmentSet { .. } | CursorInfo::Currency { .. } => Ok(0),
+        CursorInfo::BattlePet { pet_id } => push_battle_pet_cursor(state, &pet_id),
         CursorInfo::Mount {
             mount_id,
             display_index,
@@ -899,4 +900,13 @@ fn register_cursor_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "DropCursorMoney", drop_cursor_money)?;
     LuaApiMut::register_function(lua, "GetCursorMoney", get_cursor_money)?;
     Ok(())
+}
+
+// Blizzard_PetCollection.xml:592-600 reads the kind and GUID from the cursor.
+fn push_battle_pet_cursor(state: &mut LuaState, pet_id: &str) -> LuaResult<u32> {
+    let kind = create_string(state, "battlepet");
+    let id = create_string(state, pet_id);
+    state.push(kind);
+    state.push(id);
+    Ok(2)
 }

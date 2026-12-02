@@ -206,6 +206,8 @@ pub struct SimState {
         VecDeque<crate::c_api::c_housing::house_finder::HouseFinderReply>,
     pub pet_journal_hover: crate::c_api::c_pet_journal_hover::PetJournalHoverState,
     pub(crate) pet_journal_search: crate::c_api::collection_name_search::CollectionNameSearch,
+    #[cfg(feature = "client-retail")]
+    pub(crate) pet_journal_state: crate::c_api::c_pet_journal::mutations::PetJournalState,
     pub anima_diversion: AnimaDiversionState,
     pub garrison_talents: GarrisonTalentState,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
