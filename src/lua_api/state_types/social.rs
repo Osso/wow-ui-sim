@@ -23,6 +23,8 @@ pub struct SocialRestrictionsState {
     pub friends_disabled_byte: u8,
     /// The simulator seeds an unrestricted local player; callers can supply either value.
     pub is_squelched: bool,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub is_silenced: bool,
 }
 
 /// Seeded local character identity used by in-game player APIs and glue

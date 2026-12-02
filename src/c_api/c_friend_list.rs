@@ -303,3 +303,62 @@ pub(crate) fn build_friend_info_table(state: &mut LuaState, friend: &SocialFrien
     table_set_static(state, table, "fullGuildName", full_guild_name);
     table
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) fn register_legacy_mode(state: &mut LuaState) -> rilua::LuaResult<()> {
+    let namespace = super::ensure_namespace(state, "C_FriendList")?;
+    crate::lua_bridge::table_set_rust_fn_static(
+        state,
+        namespace,
+        "IsLegacyFriendSystemEnabled",
+        legacy_mode,
+    )
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) fn register_admin_legacy_mode(
+    builder: crate::lua_bridge::TableBuilder,
+) -> rilua::LuaResult<crate::lua_bridge::TableBuilder> {
+    builder
+        .set_function(
+            "SetLegacyFriendSystemEnabled",
+            set_legacy_friend_system_enabled,
+        )?
+        .set_function(
+            "SetFriendListManagerAvailable",
+            set_friend_list_manager_available,
+        )
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn set_legacy_friend_system_enabled(state: &mut LuaState) -> rilua::LuaResult<u32> {
+    let enabled = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?.cvars.set_imported(
+        "legacyFriendSystemEnabledClient",
+        if enabled { "1" } else { "0" },
+    );
+    Ok(0)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn set_friend_list_manager_available(state: &mut LuaState) -> rilua::LuaResult<u32> {
+    let available = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?.friend_list_manager_available = available;
+    Ok(0)
+}
+
+// R88h148 (70688/70707): manager absence has zero results; cached integer nonzero enables the mode.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn legacy_mode(state: &mut LuaState) -> rilua::LuaResult<u32> {
+    let enabled = {
+        let sim = crate::lua_api::methods::borrow_state(state)?;
+        if !sim.friend_list_manager_available {
+            return Ok(0);
+        }
+        sim.cvars
+            .cached_integer_nonzero("legacyFriendSystemEnabledClient")
+            .unwrap_or(false)
+    };
+    state.push(Val::Bool(enabled));
+    Ok(1)
+}

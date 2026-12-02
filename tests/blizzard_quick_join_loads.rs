@@ -529,3 +529,28 @@ fn blizzard_quickjoin_toc_is_absent_from_classic_caches() {
     assert!(wow_ui_sim::loader::find_toc_file(&dir).is_none());
 }
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_quick_join_friend_count_uses_legacy_friend_mode() {
+    let ui = crate::common::blizzard_addon_harness::blizzard_ui_dir();
+    let (env, _) = crate::common::blizzard_addon_harness::build_blizzard_addon_closure_env(
+        &ui, &["Blizzard_AuraContainer", "Blizzard_CompactRaidFrames", "Blizzard_QuickJoin", "Blizzard_RaidUI"], &[],
+    );
+    env.exec(r##"
+        local _, bnet = BNGetNumFriends()
+        local wow = C_FriendList.GetNumOnlineFriends()
+        assert(wow > 0, "fixture has online character friends")
+        for _, enabled in ipairs({false, true, false}) do
+            A_Admin.SetLegacyFriendSystemEnabled(enabled)
+            FriendsList_Update(true)
+            assert(tonumber(QuickJoinToastButton.FriendCount:GetText()) == bnet + (enabled and wow or 0), "legacy friend count")
+        end
+        SetCVar("legacyFriendSystemEnabledClient", "2")
+        FriendsList_Update(true)
+        assert(tonumber(QuickJoinToastButton.FriendCount:GetText()) == bnet + wow, "nonzero CVar")
+        SetCVar("legacyFriendSystemEnabledClient", "0")
+        A_Admin.SetFriendListManagerAvailable(false)
+        assert(select("#", C_FriendList.IsLegacyFriendSystemEnabled()) == 0, "missing manager arity")
+    "##).unwrap();
+}

@@ -18,9 +18,6 @@ C_GuildBank = C_GuildBank or {}
 -- Missing per-member faction/category roster. Existing party members have no
 -- faction field; their legacy faction query inherits the player's faction.
 install(C_PartyInfo, "IsCrossFactionParty", function(category) return false end)
--- Missing authoritative account silence/reception policy. Match the existing
--- unrestricted IsChatDisabled default, not a claim about live account status.
-install(C_SocialRestrictions, "IsSilenced", function() return false end)
 -- Missing LFD service availability and LFG account authentication.
 -- Existing dungeon/listing data does not establish either service capability.
 install(C_LFGInfo, "IsLFDEnabled", function() return false end)
@@ -37,8 +34,6 @@ end
 C_PlayerMentorship = C_PlayerMentorship or {}
 C_ChatInfo = C_ChatInfo or {}
 C_FriendList = C_FriendList or {}
--- Missing mentor membership/eligibility service. Documented status None = 0.
-install(C_PlayerMentorship, "GetMentorshipStatus", function(playerLocation) return 0 end)
 -- Missing learned-language capability model. Use only the explicit legacy
 -- language list until that model replaces both the legacy and C_* queries.
 install(C_ChatInfo, "CanPlayerSpeakLanguage", function(languageID)
@@ -48,8 +43,6 @@ install(C_ChatInfo, "CanPlayerSpeakLanguage", function(languageID)
     end
     return false
 end)
--- Missing game-type legacy-friend mode policy.
-install(C_FriendList, "IsLegacyFriendSystemEnabled", function() return false end)
 "#;
 
 // Missing Battle.net friend-tag/game-type capability policy. Only the Forever
@@ -61,25 +54,40 @@ if rawget(C_BattleNet, "IsFriendTagSupportedForCurrentGameType") == nil then
 end
 "#;
 
+const LEGACY_RESTRICTIONS: &str = r#"
+if rawget(C_SocialRestrictions, "IsSilenced") == nil then
+    function C_SocialRestrictions.IsSilenced() return false end
+end
+if rawget(C_SocialRestrictions, "CanReceiveChat") == nil then
+    function C_SocialRestrictions.CanReceiveChat() return true end
+end
+"#;
+
+const PTR: &str = r#"
+if rawget(C_PlayerMentorship, "GetMentorshipStatus") == nil then
+    function C_PlayerMentorship.GetMentorshipStatus(playerLocation) return 0 end
+end
+if rawget(C_FriendList, "IsLegacyFriendSystemEnabled") == nil then
+    function C_FriendList.IsLegacyFriendSystemEnabled() return false end
+end
+"#;
+
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     if ACTIVE == ClientProfile::Wrath {
         return Ok(());
     }
     lua.exec(SHARED)?;
     if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
-        lua.exec(
-            r#"
-            if rawget(C_SocialRestrictions, "CanReceiveChat") == nil then
-                function C_SocialRestrictions.CanReceiveChat() return true end
-            end
-        "#,
-        )?;
+        lua.exec(LEGACY_RESTRICTIONS)?;
     }
     if matches!(
         ACTIVE,
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
     ) {
         lua.exec(MODERN)?;
+    }
+    if ACTIVE == ClientProfile::Ptr {
+        lua.exec(PTR)?;
     }
     if ACTIVE == ClientProfile::WowForever {
         lua.exec(FOREVER)?;

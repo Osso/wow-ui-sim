@@ -263,8 +263,6 @@ fn register_interaction_social_log(state: &mut LuaState) -> LuaResult<()> {
     super::c_scenario_info::register(state)?;
     #[cfg(feature = "client-retail")]
     super::c_scenario_bonus::register(state)?;
-    #[cfg(feature = "client-retail")]
-    super::c_player_mentorship::register(state)?;
     Ok(())
 }
 

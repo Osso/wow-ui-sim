@@ -4451,3 +4451,15 @@ Updated [Camelot catalog evidence](investigations/forever-camelot-catalogs.md) a
 ## [2026-11-29] implementation | Retail and Forever collection and Covenant Renown
 
 Added the [Covenant Renown model](systems/covenant-renown-rewards.md) and updated the [wardrobe investigation](investigations/appearances-wardrobe-api.md#retail-and-forever-source-queries) with INFERRED host-backed query and mutation behavior.
+
+## [2026-12-01] implementation | Social silence observation
+
+Updated the [M3 social contract](../specs/c-factory-m3-social-inputs.md) and [Lua API system](systems/lua-api.md#social-restriction-observations) with R88h148 and a separate social-silence observation.
+
+## [2026-12-01] implementation | Legacy friend mode
+
+Updated the [M3 social contract](../specs/c-factory-m3-social-inputs.md) and [Lua API system](systems/lua-api.md#legacy-friend-mode) with the R88h148 CVar and manager-presence behavior.
+
+## [2026-12-01] implementation | Player mentorship status
+
+Updated the [mentorship requirements](../specs/mentorship-requirements.md) and [Lua API system](systems/lua-api.md#player-mentorship-status) using the resolved-player status evidence in R88h148.

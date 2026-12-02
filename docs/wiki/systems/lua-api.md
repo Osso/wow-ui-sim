@@ -1062,3 +1062,15 @@ clamp; default coverage uses original customize-entry and category-selection
 methods (#712), stopping short of the unrelated zone-choice API gap. See the [R83d contract](../../specs/character-creation-submit.md#r83d-mandatory-host-category-camera-zoom-679690701).
 No DB2 adapter, PTR category publisher, unseeded category change, or pre-choice
 nil/empty assertion is included. Native category data remains unmodeled.
+
+## Social restriction observations
+
+**VERIFIED (R88h148):** the Retail 70688 and Forever 70707 social-silence predicates are separate from mute and squelch. **INFERRED:** the simulator supplies an independent flag through `A_Admin.SetSocialSilenced`; the Group Finder reads it before squelch. Do not emit a voice-silence event for a social-state observation. See the [M3 social contract](../../specs/c-factory-m3-social-inputs.md).
+
+## Legacy friend mode
+
+**VERIFIED (R88h148):** both native builds read the `legacyFriendSystemEnabledClient` CVar, default false, and produce zero results if the friend-list manager is absent. FriendsFrame and QuickJoin project the setting into legacy friend rows and the friend count. See the [M3 social contract](../../specs/c-factory-m3-social-inputs.md).
+
+## Player mentorship status
+
+**VERIFIED (R88h148):** Retail and Forever resolve the addressed player and read its status flags; Mentor has priority over Newcomer. **INFERRED:** the simulator accepts local and remote effective enum statuses and resolves unit/GUID identity through its existing player-location model. Unlike the newcomer and restriction policy, status belongs to the addressed player. The Guide UI reads it to select its Stop Guiding button. See the [mentorship contract](../../specs/mentorship-requirements.md).

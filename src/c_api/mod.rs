@@ -365,7 +365,7 @@ pub(crate) mod c_player_info_name_policy;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_player_info_travelers_log;
 pub mod c_player_interaction_manager;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_player_mentorship;
 #[cfg(feature = "retail-12-0-0")]
 pub mod c_prey;
@@ -824,6 +824,8 @@ fn register_core_utility_tables(state: &mut LuaState) -> LuaResult<()> {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn register_observation_query_tables(state: &mut LuaState) -> LuaResult<()> {
+    c_friend_list::register_legacy_mode(state)?;
+    c_player_mentorship::register(state)?;
     scenario_observations::register(state)?;
     auction_result_reads::register(state)?;
     color_conversions::register(state)?;
