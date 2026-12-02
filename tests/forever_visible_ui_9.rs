@@ -143,3 +143,223 @@ const EDIT_MODE: &str = r#"
         assert(frame.LayoutDropdown:GetText() == name and not dialog:IsVisible())
     end
 "#;
+
+const HOVER: &str = r#"
+    local function hover(id)
+        GameTooltip:Hide()
+        A_Admin.SetActionSlot(1,id)
+        local button = ActionButton1
+        assert(button:IsVisible() and select(2,GetActionInfo(1)) == id)
+        A_Admin.SetMousePosition(button:GetCenter())
+        assert(button:GetScript('OnEnter'))(button,true)
+        assert(GameTooltip:IsVisible())
+        local lines = {}
+        for i=1,GameTooltip:NumLines() do
+            lines[i] = _G['GameTooltipTextLeft'..i]:GetText() or ''
+        end
+        return lines[1], table.concat(lines,'\n')
+    end
+"#;
+
+#[test]
+fn original_action_hover_reads_seven_starter_spells() {
+    replay(&format!("{HOVER}{STARTER_SPELLS}"));
+}
+
+const STARTER_SPELLS: &str = r#"
+    for _, row in ipairs({{78,'Heroic Strike','amount of threat'},{585,'Smite','Holy damage'},
+        {1752,'Sinister Strike','combo point'},{331,'Healing Wave','friendly target'},
+        {686,'Shadow Bolt','Shadow damage'},{5176,'Wrath','Nature damage'},
+        {75,'Auto Shot','until cancelled'}}) do
+        local title, text = hover(row[1])
+        assert(title == row[2] and text:find(row[3],1,true), ('wrong tooltip for %d: %s'):format(row[1],text))
+    end
+"#;
+
+#[test]
+fn original_hud_removes_auras_at_two_deadlines() {
+    replay(AURA_EXPIRY);
+}
+
+const AURA_EXPIRY: &str = r#"
+    local function visibleAura(frame, id)
+        for _, button in ipairs(frame.AuraContainer.activeAuraFrames) do
+            if button:IsVisible() and button.buttonInfo and button.buttonInfo.auraInstanceID == id then return true end
+        end
+        return false
+    end
+    A_Admin.ClearBuffs()
+    A_Admin.AddBuff(1459,'Arcane Intellect',135932,20,1,'player')
+    A_Admin.AddDebuff(1714,'Curse of Tongues',136139,7,2,'Curse')
+    local buff = C_UnitAuras.GetAuraDataByIndex('player',1,'HELPFUL').auraInstanceID
+    local debuff = C_UnitAuras.GetAuraDataByIndex('player',1,'HARMFUL').auraInstanceID
+    tick(6)
+    assert(visibleAura(BuffFrame,buff) and visibleAura(DebuffFrame,debuff), 'timed auras missing before expiry')
+    tick(1)
+    assert(not visibleAura(DebuffFrame,debuff) and visibleAura(BuffFrame,buff), 'first aura deadline did not update the HUD')
+    tick(13)
+    assert(not visibleAura(BuffFrame,buff), 'second aura deadline did not update the HUD')
+"#;
+
+#[test]
+fn original_quest_details_checks_share_flag_and_party() {
+    replay(QUEST_SHARE);
+}
+
+const QUEST_SHARE: &str = r#"
+    A_Admin.SetQuestLogEntry(88001,'Audit: Gather Supplies',false)
+    A_Admin.SetQuestLogEntry(88002,'Audit: Signal the Watch',false)
+    if A_Admin.SetQuestPushable then
+        A_Admin.SetQuestPushable(88001,true)
+        A_Admin.SetQuestPushable(88002,false)
+    end
+    A_Admin.FireEvent('QUEST_LOG_UPDATE'); tick()
+    ToggleQuestLog()
+    local detail = QuestMapFrame.DetailsFrame
+    local function selectQuest(id)
+        local row = assert(QuestLogQuests_GetQuestButton(id))
+        assert(row:IsVisible())
+        assert(row:GetScript('OnClick'))(row,'LeftButton')
+        assert(detail:IsVisible() and detail.questID == id)
+    end
+    for _, grouped in ipairs({false,true}) do
+        A_Admin.SetPartySize(grouped and 2 or 1)
+        if grouped then A_Admin.SetPartyMember(1,'Audit Partner',1,30) end
+        selectQuest(88001)
+        assert(detail.ShareButton:IsEnabled() == grouped, 'share did not follow party membership')
+        if grouped then detail.ShareButton:Click(); tick() end
+        selectQuest(88002)
+        assert(not detail.ShareButton:IsEnabled(), 'quest without share flag is pushable')
+    end
+"#;
+
+#[test]
+fn original_add_friend_continue_is_on_screen() {
+    replay(ADD_FRIEND);
+}
+
+const ADD_FRIEND: &str = r#"
+    ToggleFriendsPanel(); tick()
+    assert(FriendsFrameAddFriendButton:IsVisible())
+    for _, realID in ipairs({false,true}) do
+        SetCVar('addFriendInfoShown',0)
+        A_Admin.SetPlayerBattleNetInfo('Audit#1234',12,nil,false,false,realID,false,true)
+        FriendsFrameAddFriendButton:Click(); tick()
+        local info = AddFriendInfoFrame
+        local title = info.InfoContainer.LeftTextContainer.Title
+        assert(title:GetText() == (realID and BATTLETAG_OR_REAL_ID_LABEL or BATTLETAG_LABEL))
+        local okay = info.OkayButton
+        assert(okay:IsVisible() and okay:GetBottom() >= 0 and okay:GetTop() <= UIParent:GetHeight(), 'Continue is off screen')
+        okay:Click(); tick()
+        assert(AddFriendNameEditBox:IsVisible() and not info:IsVisible())
+        AddFriendNameEditBox:SetText('example@example.com'); tick()
+        assert(AddFriendEntryFrameAcceptButton:IsEnabled() == realID)
+        AddFriendNameEditBox:SetText('Audit#3210'); tick()
+        assert(AddFriendEntryFrameAcceptButton:IsEnabled())
+        AddFriendFrame.CloseButton:Click(); tick()
+    end
+"#;
+
+#[test]
+fn original_bare_who_uses_current_area() {
+    replay(BARE_WHO);
+}
+
+const BARE_WHO: &str = r#"
+    for _, row in ipairs({{'Stormwind City',84},{'Duskwood',47}}) do
+        A_Admin.SetZone(row[1],row[2])
+        ChatFrameUtil.OpenChat('/who')
+        local edit = ChatFrameUtil.ChooseBoxForSend()
+        edit:SetText('/who')
+        assert(edit:GetScript('OnEnterPressed'))(edit)
+        tick()
+        assert(LFGWhoListFrame:IsVisible(), 'bare /who did not show the Who List')
+        assert(WhoFrameEditBox:GetText():find('"'..row[1]..'"',1,true), 'wrong area in default query')
+    end
+"#;
+
+#[test]
+fn original_who_search_changes_displayed_names() {
+    replay(WHO_SEARCH);
+}
+
+const WHO_SEARCH: &str = r#"
+    ToggleGroupFinderFrame(); tick()
+    local tab = LFGParentFrame.WhoListingTab
+    assert(tab:IsVisible())
+    local click = tab:GetScript('OnMouseUp') or tab.OnMouseUp
+    click(tab,'LeftButton',true); tick()
+    local frame = LFGWhoListFrame
+    for _, fixture in ipairs({{'alYt','Alyth'},{'Brennor','Brennor'},{'ZzzAuditNobody',false}}) do
+        local query, name = unpack(fixture)
+        frame.EditBox:SetText(query)
+        frame.WhoSearch:Click(); tick()
+        local count = name and 1 or 0
+        assert(frame.WhoFrameTotals:GetText():find(format(WHO_FRAME_TOTAL_TEMPLATE,count),1,true), 'wrong visible result total for '..query)
+        local row = frame.ScrollBox:FindFrameByPredicate(function(_, data)
+            return data.info and data.info.fullName == name
+        end)
+        assert((row and row:IsVisible() or false) == not not name, 'wrong visible Who row for '..query)
+    end
+"#;
+
+#[test]
+fn original_auction_cancel_removes_two_supplied_rows() {
+    replay(AUCTION_CANCEL);
+}
+
+const AUCTION_CANCEL: &str = r#"
+    A_Admin.ClearOwnedAuctions()
+    A_Admin.AddOwnedAuction(901,1728,29,1,0,2500,0,2,1800)
+    A_Admin.AddOwnedAuction(902,2852,5,1,0,5000,0,2,2400)
+    ShowAuctionHouseFrame(); tick()
+    AuctionHouseFrame.AuctionsTab:Click(); tick()
+    local panel = AuctionHouseFrame.AuctionsFrame
+    for i, id in ipairs({901,902}) do
+        local function hasAuction(_, index)
+            local info = C_AuctionHouse.GetOwnedAuctionInfo(index)
+            return info and info.auctionID == id
+        end
+        local row = panel.AllAuctionsList.ScrollBox:FindFrameByPredicate(hasAuction)
+        assert(row and row:IsVisible(), 'owned auction has no visible row: '..id)
+        row:Click('LeftButton'); tick()
+        assert(panel.CancelAuctionButton:IsEnabled())
+        panel.CancelAuctionButton:Click(); tick()
+        assert(StaticPopup_FindVisible('CANCEL_AUCTION')):GetButton1():Click(); tick()
+        assert(C_AuctionHouse.GetNumOwnedAuctions() == 2-i)
+        assert(not panel.AllAuctionsList.ScrollBox:FindFrameByPredicate(hasAuction), 'canceled row still visible: '..id)
+    end
+"#;
+
+#[test]
+fn original_action_tooltip_width_includes_wrapped_text() {
+    replay(&format!("{HOVER}{TOOLTIP_WIDTH}"));
+}
+
+const TOOLTIP_WIDTH: &str = r#"
+    local widths = {}
+    for i, id in ipairs({133,19750}) do
+        hover(id)
+        local width = GameTooltip:GetWidth()
+        local line = GameTooltipTextLeft2
+        assert(width > GameTooltipTextLeft1:GetUnboundedStringWidth()*1.5 and width < 400, 'wrong tooltip width: '..width)
+        assert(line:GetStringHeight() > 0 and GameTooltip:GetHeight() < 150, 'description wrap is not readable')
+        widths[i] = width
+    end
+"#;
+
+#[test]
+fn original_fireball_uses_camelot_spell_effects() {
+    replay(&format!("{HOVER}{FIREBALL_EFFECTS}"));
+}
+
+const FIREBALL_EFFECTS: &str = r#"
+    local _, fireball = hover(133)
+    local _, power = UnitStat('player',4)
+    local direct = math.floor(18 + power*0.429 + .5)
+    assert(fireball:find(direct..' Fire damage and an additional 2 Fire damage over 4 sec',1,true),fireball)
+    assert(not fireball:find('critical strike chance',1,true),fireball)
+    local _, smite = hover(585)
+    local holy = math.floor(15 + power*0.429 + .5)
+    assert(smite:find(holy..' Holy damage',1,true),smite)
+"#;
