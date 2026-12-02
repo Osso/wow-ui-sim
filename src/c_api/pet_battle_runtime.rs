@@ -16,6 +16,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
         register_queue_cancellations(state, ns)?;
     }
+    #[cfg(feature = "client-retail")]
+    super::pet_battle_effects::register(state, ns)?;
     Ok(())
 }
 
@@ -48,16 +50,25 @@ fn register_core_commands(
 
 /// INFERRED R88g9 (native evidence pending): consumer at SharedPetBattleTemplates.lua:381 expects string returns.
 fn get_all_effect_names(state: &mut LuaState) -> LuaResult<u32> {
-    let names = borrow_state(state)?
+    let supplied = borrow_state(state)?
         .pet_battles
         .runtime
         .effect_names
         .clone();
-    for name in &names {
+    let names = effect_names(&supplied);
+    for name in names {
         let value = create_string(state, name);
         state.push(value);
     }
     Ok(names.len() as u32)
+}
+
+fn effect_names(supplied: &[String]) -> &[String] {
+    #[cfg(feature = "client-retail")]
+    if supplied.is_empty() {
+        return super::pet_battle_effects::effect_names();
+    }
+    supplied
 }
 
 /// INFERRED R88f.D.44, R88g9 (native evidence pending): evaluate supplied trap inputs.

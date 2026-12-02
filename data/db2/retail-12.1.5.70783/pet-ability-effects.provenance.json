@@ -1,0 +1,32 @@
+{
+  "build": "12.1.5.70783",
+  "sources": {
+    "BattlePetAbilityEffect.csv": {
+      "url": "https://wago.tools/db2/BattlePetAbilityEffect/csv?build=12.1.5.70783",
+      "sha256": "601d623c8b65bbd1b54fd72bc74a1c5ba17dd036781e7aca7e071b1a79feb3f5",
+      "rows": 2829
+    },
+    "BattlePetAbilityState.csv": {
+      "url": "https://wago.tools/db2/BattlePetAbilityState/csv?build=12.1.5.70783",
+      "sha256": "0df629441d0902ad59182394c5b9d0608298df0c356cf37611f6bf3a9ca0a5e9",
+      "rows": 460
+    },
+    "BattlePetAbilityTurn.csv": {
+      "url": "https://wago.tools/db2/BattlePetAbilityTurn/csv?build=12.1.5.70783",
+      "sha256": "b787bed039c29548215210f6dbb522418bcf1e4d169dee2c299b8e037a3e92f0",
+      "rows": 1650
+    },
+    "BattlePetEffectProperties.csv": {
+      "url": "https://wago.tools/db2/BattlePetEffectProperties/csv?build=12.1.5.70783",
+      "sha256": "5dade37cc6cad17dacff6e74f03b1884698a86b7992df8dad3497fce80df5895",
+      "rows": 136
+    },
+    "BattlePetState.csv": {
+      "url": "https://wago.tools/db2/BattlePetState/csv?build=12.1.5.70783",
+      "sha256": "a236c65b9112e8ef0e53c66011e99ee4d011a688226c3b106c834b28b11bd080",
+      "rows": 123
+    }
+  },
+  "generator": "tools/gen_pet_ability_effects.py",
+  "output_sha256": "d46ca4989d60e7b18a7020924117c44c4f1ce475b7ca38b2e7660495406880e2"
+}
