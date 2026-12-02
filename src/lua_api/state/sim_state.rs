@@ -1731,6 +1731,9 @@ impl SimState {
             self.reseed_class_action_fixture(class_index);
         }
         self.player.class_index = class_index;
+        if changed {
+            self.select_primary_power_for_class(class_index);
+        }
         #[cfg(feature = "client-retail")]
         if changed {
             self.runes = Default::default();
@@ -1746,6 +1749,46 @@ impl SimState {
             }
         }
         changed
+    }
+
+    // INFERRED: retain previously supplied pools when switching display resources.
+    pub(crate) fn select_primary_power_for_class(&mut self, class_index: i32) {
+        let resource = crate::lua_api::game_data::non_mana_class_power(class_index);
+        let (kind, _, maximum) = resource.unwrap_or((0, "MANA", self.player.power_max));
+        if self.player.power_type == kind {
+            return;
+        }
+        let old = SecondaryPowerState {
+            current: self.player.power,
+            max: self.player.power_max,
+        };
+        self.player
+            .secondary_powers
+            .insert(self.player.power_type, old);
+        let pool = self
+            .player
+            .secondary_powers
+            .remove(&kind)
+            .unwrap_or(SecondaryPowerState {
+                current: if kind == 1 { 0 } else { maximum },
+                max: maximum,
+            });
+        self.player.power_type = kind;
+        self.player.power = pool.current;
+        self.player.power_max = pool.max;
+    }
+
+    pub(crate) fn select_form_power(&mut self) {
+        if self.player.class_index != 11 {
+            return;
+        }
+        let active = self.shapeshift_forms.iter().find(|form| form.is_active);
+        let resource_class = match active.map(|form| form.spell_id) {
+            Some(5487 | 9634) => 1,
+            Some(768) => 4,
+            _ => 11,
+        };
+        self.select_primary_power_for_class(resource_class);
     }
 
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

@@ -258,12 +258,8 @@ pub(super) fn set_party_leader(state: &mut LuaState) -> LuaResult<u32> {
 // INFERRED R88h121: class changes reseed the simulated class's primary resource.
 // Preserve the existing scenario's mana capacity rather than inventing native levels.
 fn reset_party_member_power(member: &mut PartyMember, class_index: i32) {
-    let (power_type, token, maximum) = match class_index {
-        1 => (1, "RAGE", 100),
-        3 => (2, "FOCUS", 100),
-        4 => (3, "ENERGY", 100),
-        _ => (0, "MANA", 80_000),
-    };
+    let (power_type, token, maximum) =
+        crate::lua_api::game_data::non_mana_class_power(class_index).unwrap_or((0, "MANA", 80_000));
     member.power_type = power_type;
     member.power_type_name = token.to_string();
     member.power_max = maximum;
