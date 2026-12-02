@@ -203,7 +203,7 @@ const SAVE_LAYOUTS: &str = r#"
     local frame, dialog = EditModeManagerFrame, EditModeLayoutDialog
     A_Admin.AdvanceTime(.2)
     for _, name in ipairs({'Audit Raid Layout', 'Audit Dungeon Layout'}) do
-        local old = C_EditMode.GetLayouts().activeLayout
+        local before = C_EditMode.GetLayouts()
         frame.LayoutDropdown:OpenMenu()
         A_Admin.AdvanceTime(.3)
         local text = EditModeLayoutManagerUtil.GetNewLayoutText(false)
@@ -214,7 +214,9 @@ const SAVE_LAYOUTS: &str = r#"
         assert(dialog.AcceptButton:IsEnabled())
         dialog.AcceptButton:Click()
         A_Admin.AdvanceTime(.4)
-        assert(C_EditMode.GetLayouts().activeLayout ~= old, 'saved layout did not activate')
+        local saved = C_EditMode.GetLayouts()
+        assert(saved.activeLayout ~= before.activeLayout, 'saved layout did not activate')
+        assert(#saved.layouts == #before.layouts + 1, 'presets were duplicated in saved layouts')
         assert(frame:GetActiveLayoutInfo().layoutName == name)
         assert(frame.LayoutDropdown:GetText() == name, 'dropdown did not show the new layout')
     end
