@@ -21,7 +21,7 @@ This contract defines the session-scoped user waypoint consumed by Blizzard's Re
 - [x] `HasUserWaypoint` reports whether the stored point is valid. `ClearUserWaypoint` removes the stored point.
 - [ ] **INFERRED:** `CanSetUserWaypointOnMap` returns true for a nonzero signed map ID and false for zero. Native map categories and allowed-ID rules are UNKNOWN.
 - [ ] **INFERRED:** `SetUserWaypoint` returns one Boolean named `wasSet`; exact native return publication is UNKNOWN in R88h.1.
-- [ ] **UNKNOWN:** The exact `z` conversion predicate and waypoint-change callback identity/event are not established. The simulator accepts finite numeric z values and dispatches no event.
+- [ ] **UNKNOWN:** The exact `z` conversion predicate and waypoint-change callback identity/event are not established. The simulator accepts finite numeric z values. **VERIFIED:** Retail `MapDocumentation.lua:635` declares `USER_WAYPOINT_UPDATED` and the selected `WaypointLocationDataProvider.lua:33,57,64–100` uses it to refresh the visible pin. **INFERRED:** a successful set or state-changing clear dispatches this event after updating the stored point.
 - [x] **VERIFIED (Retail 12.1.5.70688; optional original-consumer test):** the original provider click passes `C_SuperTrack.SetSuperTrackedUserWaypoint(false)` at line 101. The original pin consumer reads `IsSuperTrackingUserWaypoint()` at line 134 and selects the tracked atlas after a true transition. The setter's state changes and neutral return/event seams are specified in [SuperTrack state](super-track-state.md).
 
 ### Profile boundary
@@ -48,7 +48,7 @@ This contract defines the session-scoped user waypoint consumed by Blizzard's Re
 
 ## Known gaps (current cycle)
 
-- [ ] Native account/character ownership, persistence and waypoint-change callback/event remain UNKNOWN.
+- [ ] Native account/character ownership, persistence and exact callback identity/ordering remain UNKNOWN.
 - [ ] Cross-map projection and native map-category eligibility remain UNKNOWN; the simulator uses the labeled nonzero-ID policy.
 - [ ] PTR and Forever behavior is not separately asserted. Mists and Wrath receive compile-only receipts.
 - [ ] **UNKNOWN:** exact setter/getter return arity and the native named-event effect remain open; see [SuperTrack state](super-track-state.md#known-gaps-current-cycle).
@@ -57,3 +57,5 @@ This contract defines the session-scoped user waypoint consumed by Blizzard's Re
 
 - Cross-map coordinate projection, persisted waypoint state, `USER_WAYPOINT_UPDATED`, and other waypoint APIs such as hyperlink parsing.
 - Mists publication, because the pinned Mists API documentation does not declare these six methods.
+
+Retail regression: `tests/retail_ui_audit10.rs::original_map_pin_toggle_places_two_waypoints` drives the original tracking-pin button and canvas click with two locations.
