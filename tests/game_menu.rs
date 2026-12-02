@@ -788,12 +788,13 @@ const INACTIVE_GAMEPAD_GAME_MENU_CASE: &str = r#"
 #[test]
 fn gamepad_cursor_control_tracks_game_menu_lifecycle() {
     test_timeout! {
-        let active_env = setup_game_menu_env();
-        active_env.exec("SetCVar('GamePadOverlapMouseMs', '60000')").unwrap();
-        active_env.exec(ACTIVE_GAMEPAD_GAME_MENU_CASE).unwrap();
-        let inactive_env = setup_game_menu_env();
-        let inactive: (bool, bool) = inactive_env.eval(INACTIVE_GAMEPAD_GAME_MENU_CASE).unwrap();
+        let env = setup_game_menu_env();
+        let inactive: (bool, bool) = env.eval(INACTIVE_GAMEPAD_GAME_MENU_CASE).unwrap();
         assert_eq!(inactive, (false, true));
+        env.exec("HideUIPanel(GameMenuFrame); assert(not GameMenuFrame:IsShown())").unwrap();
+
+        env.exec("SetCVar('GamePadOverlapMouseMs', '60000')").unwrap();
+        env.exec(ACTIVE_GAMEPAD_GAME_MENU_CASE).unwrap();
     }
 }
 
