@@ -110,6 +110,9 @@ const CHANGE_COST_NEIGHBORS: &str = r#"
         assert(C_TransmogOutfitInfo.GetCurrentlyViewedOutfitID() == 0, 'selection should not set viewed metadata')
         C_TransmogOutfitInfo.ChangeViewedOutfit(91)
         A_Admin.SetTransmogSheatheCategories(190001, '[{"sheatheCategory":0,"categoryName":"Default"},{"sheatheCategory":2,"categoryName":"Side"}]')
+"#;
+
+const STAGE_COST_NEIGHBOR_SHEATHE: &str = r#"
         C_TransmogOutfitInfo.SetPendingTransmogSheatheCategory(Enum.TransmogOutfitSlot.WeaponMainHand, 2, 2)
 "#;
 
@@ -126,8 +129,15 @@ fn pending_transmog_cost_repeated_reads_do_not_derive_or_mutate_owned_state() {
     let slot = cost_fixture_slot();
     seed_cost_neighbors(&env, &slot);
     env.exec(CHANGE_COST_NEIGHBORS).unwrap();
-    env.exec(ASSERT_COST_NEIGHBORS).unwrap();
     assert_absent(&env);
+    env.exec(STAGE_COST_NEIGHBOR_SHEATHE).unwrap();
+    env.exec(ASSERT_COST_NEIGHBORS).unwrap();
+    // Only a staged slot uses the explicitly supplied slot price. A read does
+    // not write a price snapshot, and an explicit snapshot takes precedence.
+    let slot_cost = 725;
+    env.state().borrow_mut().transmog_outfits.slot_cost = slot_cost;
+    assert_pair(&env, slot_cost, 0);
+    assert_eq!(env.state().borrow().pending_transmog_cost, None);
     set_snapshot(&env, 123_450, 14);
     for _ in 0..3 {
         assert_pair(&env, 123_450, 14);
