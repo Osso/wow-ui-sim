@@ -24,6 +24,7 @@ fn send_mail_appends_to_inbox_and_fires_send_success() {
     let env = env();
     env.exec(
         r#"A_Admin.ClearInbox()
+           A_Admin.SetMoney(GetSendMailPrice())
            SendMail("Recipient", "Hello", "Body text")"#,
     )
     .unwrap();
@@ -54,16 +55,26 @@ fn send_mail_with_empty_recipient_is_noop() {
 #[test]
 fn send_mail_clears_pending_attachments_and_money() {
     let env = env();
-    {
-        let mut st = env.state().borrow_mut();
-        st.player.send_mail_money = 5000;
-        st.player.send_mail_cod = 100;
-    }
-    env.exec(r#"SendMail("Recipient", "Subj", "")"#).unwrap();
+    env.exec(
+        r#"
+        A_Admin.SetMoney(5000 + GetSendMailPrice())
+        A_Admin.AddBagItem(0, 1, 117, 2)
+        C_Container.PickupContainerItem(0, 1)
+        ClickSendMailItemButton(1)
+        SetSendMailMoney(5000)
+        SendMail("Recipient", "Subj", "")
+        "#,
+    )
+    .unwrap();
     let st = env.state().borrow();
     assert_eq!(st.player.send_mail_money, 0);
     assert_eq!(st.player.send_mail_cod, 0);
     assert_eq!(st.player.inbox.last().map(|m| m.money), Some(5000));
+    assert!(st.player.send_mail_items.iter().all(Option::is_none));
+    let attachments = &st.player.inbox.last().unwrap().items;
+    assert_eq!(attachments.len(), 1);
+    assert_eq!((attachments[0].item_id, attachments[0].count), (117, 2));
+    assert_eq!(st.player.money, 0);
 }
 
 // ── DeleteMail ────────────────────────────────────────────────────────────────
