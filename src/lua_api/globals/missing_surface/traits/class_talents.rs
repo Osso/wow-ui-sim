@@ -158,7 +158,7 @@ pub(super) fn register_c_class_talents(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_ClassTalents")?;
     register_c_class_talents_query_fns(state, table_ref)?;
     register_c_class_talents_action_fns(state, table_ref)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     crate::c_api::class_talent_commit::register(state, table_ref)?;
     Ok(())
 }

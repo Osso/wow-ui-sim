@@ -1,4 +1,4 @@
-//! Forever's staged class talent config, committed by the original Apply button.
+//! Staged class talent config, committed by the original Apply button.
 
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::borrow_state_mut;
@@ -8,11 +8,21 @@ use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
 pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    // Retail and Forever ClassTalentsDocumentation.lua:43–55.
     table_set_rust_fn_static(state, ns, "CommitConfig", commit_config)
 }
 
 fn commit_config(state: &mut LuaState) -> LuaResult<u32> {
     let saved = Option::<i32>::from_stack(state, 1)?;
+    finish_commit(state, saved)
+}
+
+#[cfg(feature = "client-retail")]
+pub(crate) fn commit_active_trait_config(state: &mut LuaState) -> LuaResult<u32> {
+    finish_commit(state, None)
+}
+
+fn finish_commit(state: &mut LuaState, saved: Option<i32>) -> LuaResult<u32> {
     let committed = commit_working_config(&mut borrow_state_mut(state)?.talents, saved);
     if let Some(config) = committed {
         dispatch_event_now(state, "TRAIT_CONFIG_UPDATED", &[Val::Num(config.into())])?;

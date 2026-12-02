@@ -92,6 +92,14 @@ fn finish_edit(
     Ok(1)
 }
 fn commit(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(feature = "client-retail")]
+    {
+        let config_id = i32::from_stack(state, 1)?;
+        let combat_config = borrow_state_mut(state)?.talents.is_active_config(config_id);
+        if combat_config {
+            return crate::c_api::class_talent_commit::commit_active_trait_config(state);
+        }
+    }
     finish_edit(state, ProfessionSpecInputs::commit)
 }
 fn rollback(state: &mut LuaState) -> LuaResult<u32> {
