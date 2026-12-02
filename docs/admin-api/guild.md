@@ -18,6 +18,12 @@ Sets the Boolean returned by `C_GuildInfo.IsGuildReputationEnabled()` on Retail 
 
 This default is INFERRED R88fq (native evidence pending).
 
+### A_Admin.SetGuildRewards(json)
+
+Retail and WoW Forever: replace the ordered array of eligible rows. Each row has `itemID`, optional `achievementID` (zero if absent), `reputationRank` (zero-based), and `price` in copper. Item name and icon come from the item catalog, not the reward row. Use `[]` to clear the list. To refresh the original panel, deliver `GUILD_REWARDS_LIST` or `GUILD_REWARDS_LIST_UPDATE` after supplying the new observations.
+
+`A_Admin.SetGuildRequestTransportAvailable(available)` supplies the guild request transport flag. A reward refresh records an outgoing request when the player and transport exist. It does not synthesize a notification. See [Guild rewards list](../specs/guild-rewards-list.md).
+
 ### A_Admin.SetGuildRenameStatus(status)
 
 Supplies the status record returned asynchronously by `C_GuildInfo.RequestRenameStatus()` on Retail and WoW Forever. The next request emits `GUILD_RENAME_STATUS_UPDATE` on a later timer tick. If no status is supplied, the request emits no reply.

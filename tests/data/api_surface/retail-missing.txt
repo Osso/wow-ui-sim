@@ -1388,7 +1388,6 @@ GetGuildNewsMemberName # not-yet
 GetGuildNewsSort # not-yet
 GetGuildRecipeInfoPostQuery # not-yet
 GetGuildRecipeMember # not-yet
-GetGuildRewardInfo # not-yet
 GetGuildRosterLargestAchievementPoints # not-yet
 GetGuildRosterLastOnline # not-yet
 GetGuildRosterSelection # not-yet
@@ -1434,7 +1433,6 @@ GetNumDeclensionSets # not-yet
 GetNumDungeonForRandomSlot # not-yet
 GetNumFlexRaidDungeons # not-yet
 GetNumFlyouts # not-yet
-GetNumGuildRewards # not-yet
 GetNumGuildTradeSkill # not-yet
 GetNumModifiedClickActions # not-yet
 GetNumQuestItemDrops # not-yet
@@ -1655,7 +1653,6 @@ ReportPlayerIsPVPAFK # not-yet
 ReportSuggestion # not-yet
 RequestBattlefieldScoreData # not-yet
 RequestBottomLeftActionBar # not-yet
-RequestGuildRewards # not-yet: temporary Lua workaround
 RequeueSkirmish # not-yet
 ResetChatColors # not-yet
 ResetChatWindows # not-yet

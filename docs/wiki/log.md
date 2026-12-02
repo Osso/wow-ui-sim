@@ -1,3 +1,7 @@
+## [2026-12-02] implementation | Guild rewards list
+
+[Guild rewards](systems/guild-rewards-list.md) records the original Guild Benefits list, item metadata join and separate request and notification boundaries (R88h155).
+
 ## [2026-12-02] implementation | LFG ready-check observations
 
 [LFG ready checks](systems/lfg-ready-check.md) records the original Retail prompt, independent battleground list and local reply boundary (R88h155).

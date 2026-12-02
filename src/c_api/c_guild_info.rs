@@ -27,6 +27,8 @@ pub enum GuildRequest {
         is_public: bool,
     },
     RemoveMember(String),
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    RefreshRewards,
 }
 
 #[derive(Debug, Default)]
