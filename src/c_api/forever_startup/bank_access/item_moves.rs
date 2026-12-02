@@ -2,7 +2,7 @@
 
 use super::{item_allowed_in_bank, read_bank_type, usable};
 use crate::c_api::bag_info::{ACCOUNT_BANK_TYPE, CHARACTER_BANK_TYPE};
-use crate::c_api::item_location::{ItemSlot, read_numeric_item_slot};
+use crate::c_api::item_location::read_numeric_item_slot;
 use crate::c_api::item_spell::item_equip::{identity_at, is_refundable};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::SimState;

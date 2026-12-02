@@ -58,6 +58,11 @@ fn next_auction_id(state: &mut LuaState) -> LuaResult<i32> {
 
 
 
+fn deduct_player_money(state: &mut LuaState, amount: i64) -> LuaResult<()> {
+    borrow_state_mut(state)?.player.money -= amount;
+    Ok(())
+}
+
 fn refund_player_money(state: &mut LuaState, amount: i64) -> LuaResult<()> {
     borrow_state_mut(state)?.player.money += amount;
     Ok(())
