@@ -1058,36 +1058,6 @@ fn test_party_full_name_marks_name_and_realm_secret() {
     }
     let expected_secret = party_fixture_is_secret();
     assert_eq!(name_secret, expected_secret, "party full-name secrecy");
-    #[cfg(feature = "client-wowforever")]
-    const PARTY_NAME_CONSUMER_ASSERTIONS: &str = r#"
-        A_Admin.SetPartySize(4)
-        local holder = CreateFrame('Frame')
-        local text = holder:CreateFontString(nil, 'OVERLAY')
-        local frame = {
-            name = text, optionTable = {},
-            ShouldShowName = function() return true end,
-        }
-        local previous
-        for _, combat in ipairs({false, true}) do
-            A_Admin.SetInCombat(combat)
-            for _, token in ipairs({'party1', 'party2', 'party4'}) do
-                frame.unit = token
-                frame.displayedUnit = token
-                CompactUnitFrame_UpdateName(frame)
-                local name = UnitName(token)
-                local fullName = UnitFullName(token)
-                assert(type(name) == 'string' and name ~= 'Unknown')
-                assert(name ~= previous, 'distinct party fixtures')
-                previous = name
-                assert(text:GetText() == name and text:IsShown(), 'rendered party name')
-                assert(fullName == name, 'full-name first result')
-                assert(not issecretvalue(name) and canaccessvalue(name), 'public party name')
-                assert(not issecretvalue(fullName) and canaccessvalue(fullName), 'public full name')
-                assert(canaccesstable({name = name}), 'nested public identity')
-            end
-        end
-    "#;
-
     // WM91: the same-realm Forever payload is UNKNOWN; do not choose nil or text here.
     if wow_ui_sim::client_profile::ACTIVE != wow_ui_sim::client_profile::ClientProfile::WowForever {
         assert_eq!(realm_secret, expected_secret, "party realm secrecy");
@@ -1189,6 +1159,36 @@ fn test_issecretvalue_without_argument_ignores_stale_stack_slots() {
     assert!(accessible, "canaccessvalue() with no argument returns true");
 }
 }
+
+#[cfg(feature = "client-wowforever")]
+const PARTY_NAME_CONSUMER_ASSERTIONS: &str = r#"
+    A_Admin.SetPartySize(4)
+    local holder = CreateFrame('Frame')
+    local text = holder:CreateFontString(nil, 'OVERLAY')
+    local frame = {
+        name = text, optionTable = {},
+        ShouldShowName = function() return true end,
+    }
+    local previous
+    for _, combat in ipairs({false, true}) do
+        A_Admin.SetInCombat(combat)
+        for _, token in ipairs({'party1', 'party2', 'party4'}) do
+            frame.unit = token
+            frame.displayedUnit = token
+            CompactUnitFrame_UpdateName(frame)
+            local name = UnitName(token)
+            local fullName = UnitFullName(token)
+            assert(type(name) == 'string' and name ~= 'Unknown')
+            assert(name ~= previous, 'distinct party fixtures')
+            previous = name
+            assert(text:GetText() == name and text:IsShown(), 'rendered party name')
+            assert(fullName == name, 'full-name first result')
+            assert(not issecretvalue(name) and canaccessvalue(name), 'public party name')
+            assert(not issecretvalue(fullName) and canaccessvalue(fullName), 'public full name')
+            assert(canaccesstable({name = name}), 'nested public identity')
+        end
+    end
+"#;
 
 // WM91: exercise the unchanged, TOC-selected Shared name consumer. Distinct
 // party fixtures reject constant/no-op identity producers; taint is not secrecy.
