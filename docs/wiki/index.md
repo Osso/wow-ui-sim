@@ -1,6 +1,6 @@
 ## [2026-12-01] implementation | Covenant Sanctum catalog
 
-[Sanctum catalog](systems/covenant-sanctum-catalog.md) records the VERIFIED ordered tree lookup and INFERRED host inputs (R88h151).
+[Sanctum catalog](systems/covenant-sanctum-catalog.md) records the VERIFIED ordered tree lookup, distinct qualifying cost currencies and INFERRED host inputs (R88h151).
 
 ## [2026-12-01] implementation | Required guild rename
 

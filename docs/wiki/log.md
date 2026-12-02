@@ -1,6 +1,6 @@
 ## [2026-12-01] implementation | Covenant Sanctum catalog
 
-Added the [Sanctum feature catalog](systems/covenant-sanctum-catalog.md) from R88h151.
+Added the [Sanctum feature catalog and cost-derived currency types](systems/covenant-sanctum-catalog.md) from R88h151.
 
 ## [2026-12-01] implementation | Required guild rename
 

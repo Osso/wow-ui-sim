@@ -24,31 +24,45 @@ fn covenant_upgrade_button_reads_supplied_deposit_eligibility() {
     .unwrap();
 }
 
+const SANCTUM_CURRENCY_SCRIPT: &str = r#"
+    assert(select('#', C_CovenantSanctumUI.GetSoulCurrencies()) == 1)
+    assert(#C_CovenantSanctumUI.GetSoulCurrencies() == 0, 'empty initial catalog')
+    A_Admin.SetSanctumCatalog(string.format([[
+        {"treeIDs":[%s],"costs":{
+            "123":[{"currencyID":2245,"quantity":2},{"currencyID":1813,"quantity":10},
+                   {"currencyID":0,"quantity":1},{"currencyID":3089,"quantity":0},
+                   {"currencyID":3089,"quantity":-2}],
+            "456":[{"currencyID":3089,"quantity":3},{"currencyID":2245,"quantity":1}],
+            "999":[{"currencyID":2003,"quantity":5}]}}
+    ]], treeIDs))
+    assert(C_AddOns.LoadAddOn('Blizzard_CovenantSanctum'))
+    local animaID = C_CovenantSanctumUI.GetAnimaInfo()
+    local expected = {[animaID]=true}
+    for _, id in ipairs(soulIDs) do expected[id] = true end
+    local group = CovenantSanctumFrame.UpgradesTab.CurrencyDisplayGroup
+    local actual = {}
+    for frame in group.currencyFramePool:EnumerateActive() do
+        assert(not actual[frame.currencyID], 'duplicate currency row')
+        actual[frame.currencyID] = true
+        assert(expected[frame.currencyID], 'unexpected currency row')
+    end
+    for id in pairs(expected) do
+        assert(actual[id], 'missing currency row: '..id)
+    end
+    assert(#C_CovenantSanctumUI.GetSoulCurrencies() == #soulIDs, 'unique currency IDs')
+"#;
+
 #[test]
 fn original_sanctum_currency_rows_follow_supplied_soul_currencies() {
-    for ids in ["2245", "2245,3089"] {
+    for (trees, ids) in [("123", "2245"), ("123,456", "2245,3089")] {
         let env = prefork_full_ui_preload::load_full_game_ui().unwrap();
-        env.exec(&format!("A_Admin.SetSanctumSoulCurrencies({{{ids}}})"))
+        env.exec(&format!("local treeIDs = '{trees}'\nlocal soulIDs = {{{ids}}}\n{SANCTUM_CURRENCY_SCRIPT}"))
             .unwrap();
-        env.exec("assert(C_AddOns.LoadAddOn('Blizzard_CovenantSanctum'))")
-            .unwrap();
-        env.exec(&format!(r#"
-            local expected = {{[1813]=true}}
-            for _, id in ipairs({{{ids}}}) do expected[id] = true end
-            local group = CovenantSanctumFrame.UpgradesTab.CurrencyDisplayGroup
-            local actual = {{}}
-            for frame in group.currencyFramePool:EnumerateActive() do
-                actual[frame.currencyID] = true
-                assert(expected[frame.currencyID], 'unexpected currency row')
-            end
-            for id in pairs(expected) do
-                assert(actual[id], 'missing currency row: '..id)
-            end
-        "#)).unwrap();
     }
 }
 
 const SANCTUM_FEATURE_SCRIPT: &str = r#"
+    assert(select('#', C_CovenantSanctumUI.GetFeatures()) == 1 and #C_CovenantSanctumUI.GetFeatures() == 0, 'empty initial features')
     A_Admin.SetCovenantRenown(1, 1, {{level=1,locked=false,isMilestone=false,isCapstone=false}}, false, false)
     local travel = Enum.GarrTalentFeatureType.TravelPortals
     A_Admin.SetSanctumCatalog(string.format([[

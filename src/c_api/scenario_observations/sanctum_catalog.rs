@@ -7,11 +7,15 @@ use super::{
 use crate::lua_api::methods::{create_table, table_set};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+
+// VERIFIED R88h151: this cost currency is excluded independently of balances.
+const ANIMA_CURRENCY_ID: u32 = 1813;
 
 #[derive(Debug, Default, serde::Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct SanctumCatalog {
+    #[serde(rename = "treeIDs")]
     tree_ids: Vec<u32>,
     trees: BTreeMap<u32, TreeMetadata>,
     costs: BTreeMap<u32, Vec<TalentCost>>,
@@ -27,12 +31,20 @@ struct TreeMetadata {
 #[derive(Debug, Clone, Copy, serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct TalentCost {
+    #[serde(rename = "currencyID")]
     currency_id: u32,
     quantity: i64,
 }
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    register_methods(state, "C_CovenantSanctumUI", &[("GetFeatures", features)])
+    register_methods(
+        state,
+        "C_CovenantSanctumUI",
+        &[
+            ("GetFeatures", features),
+            ("GetSoulCurrencies", soul_currencies),
+        ],
+    )
 }
 
 pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -56,6 +68,35 @@ impl SanctumCatalog {
             .filter_map(|id| self.trees.get(id).map(|row| (*id, *row)))
             .collect()
     }
+
+    fn soul_currency_ids(&self) -> BTreeSet<u32> {
+        self.tree_ids
+            .iter()
+            .filter_map(|id| self.costs.get(id))
+            .flatten()
+            .filter(|cost| cost.qualifies_as_soul_currency())
+            .map(|cost| cost.currency_id)
+            .collect()
+    }
+}
+
+impl TalentCost {
+    fn qualifies_as_soul_currency(&self) -> bool {
+        self.quantity > 0 && !matches!(self.currency_id, 0 | ANIMA_CURRENCY_ID)
+    }
+}
+
+fn soul_currencies(state: &mut LuaState) -> LuaResult<u32> {
+    let ids = borrow_state(state)?
+        .scenario_observations
+        .sanctum_catalog
+        .soul_currency_ids();
+    let array = create_table(state);
+    for (index, id) in ids.into_iter().enumerate() {
+        set_table_array(state, array, (index + 1) as i64, Val::Num(id.into()));
+    }
+    state.push(array);
+    Ok(1)
 }
 
 fn features(state: &mut LuaState) -> LuaResult<u32> {
