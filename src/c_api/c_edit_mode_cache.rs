@@ -13,8 +13,7 @@ use rilua::{LuaResult, Val};
 
 // VERIFIED: Retail and Forever generated docs declare Account=1 in EditModeLayoutType.
 const ACCOUNT_LAYOUT_TYPE: f64 = 1.0;
-// Retail EditModeManagerConstantsDocumentation.lua:490; R88h154.
-#[cfg(feature = "client-retail")]
+// EditModeManagerConstantsDocumentation.lua: Retail 490, Forever 518.
 const PRESET_LAYOUT_TYPE: f64 = 0.0;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -84,8 +83,7 @@ fn register_cache_methods(
     table_set_rust_fn_static(state, namespace, "GetAccountSettings", get_account_settings)?;
     table_set_rust_fn_static(state, namespace, "GetLayouts", get_layouts)?;
     table_set_rust_fn_static(state, namespace, "SaveLayouts", save_layouts)?;
-    #[cfg(feature = "client-retail")]
-    // EditModeManagerDocumentation.lua:79–89.
+    // EditModeManagerDocumentation.lua: Retail 79, Forever 88.
     table_set_rust_fn_static(state, namespace, "OnLayoutAdded", on_layout_added)?;
     table_set_rust_fn_static(state, namespace, "SetActiveLayout", set_active_layout)?;
     table_set_rust_fn_static(state, namespace, "SetAccountSetting", set_account_setting)?;
@@ -143,7 +141,6 @@ fn save_layouts(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
 fn on_layout_added(state: &mut LuaState) -> LuaResult<u32> {
     const NAME: &str = "OnLayoutAdded";
     const USAGE: &str =
@@ -166,7 +163,6 @@ fn on_layout_added(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
 fn accept_added_layout(
     state: &LuaState,
     added: f64,
@@ -491,7 +487,6 @@ impl EditModeCacheState {
         let layouts = EditModeValue::from_table_field(&save_info, "layouts")
             .and_then(EditModeValue::table_values)
             .unwrap_or_default();
-        #[cfg(feature = "client-retail")]
         let layouts = layouts
             .into_iter()
             .filter(|row| {
