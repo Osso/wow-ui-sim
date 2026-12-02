@@ -9,6 +9,24 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 impl SimState {
+    /// INFERRED receipt policy: store a supplied stack in an empty general bag slot.
+    pub(crate) fn receive_bag_item(&mut self, item: BagItem) -> bool {
+        let destination = (0..=5)
+            .filter(|bag| self.bag_info.get(bag).is_some_and(|info| info.family == 0))
+            .flat_map(|bag| (1..=self.bag_num_slots(bag)).map(move |slot| (bag, slot)))
+            .find(|slot| !self.bag_items.contains_key(slot));
+        let Some(destination) = destination else {
+            return false;
+        };
+        self.insert_new_bag_item(destination, item);
+        self.events.push(crate::event::Event {
+            name: "BAG_UPDATE".into(),
+            args: vec![crate::event::EventArg::Number(f64::from(destination.0))],
+        });
+        self.events.push_simple("BAG_UPDATE_DELAYED");
+        true
+    }
+
     pub(crate) fn insert_new_bag_item(
         &mut self,
         slot: (i32, i32),

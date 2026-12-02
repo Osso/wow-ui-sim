@@ -291,13 +291,17 @@ fn loot_slot(state: &mut LuaState) -> LuaResult<u32> {
     };
     let removed = {
         let mut sim = borrow_state_mut(state)?;
-        if index < sim.loot_slots.len() {
-            sim.loot_slots.remove(index);
-            sim.loot_frame_open = !sim.loot_slots.is_empty();
-            true
-        } else {
-            false
+        let Some(slot) = sim.loot_slots.get(index).cloned() else {
+            return Ok(0);
+        };
+        if let LootSlot::Item(item) = slot {
+            if !sim.receive_bag_item(item) {
+                return Ok(0);
+            }
         }
+        sim.loot_slots.remove(index);
+        sim.loot_frame_open = !sim.loot_slots.is_empty();
+        true
     };
     if removed {
         dispatch_event_now(state, "LOOT_SLOT_CLEARED", &[Val::Num((index + 1) as f64)])?;
