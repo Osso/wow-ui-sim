@@ -23,7 +23,8 @@ fn resolve_text(sim: &SimState, spell_id: u32, text: &str, depth: usize) -> Stri
         return cleanup_control_tokens(text);
     }
 
-    let expanded = expand_named_references(sim, text, depth);
+    let selected = select_compound_alternatives(sim, text);
+    let expanded = expand_named_references(sim, &selected, depth);
     let expanded = replace_expressions(sim, spell_id, &expanded);
     let expanded = replace_angle_tokens(sim, spell_id, &expanded);
     let expanded = replace_dollar_tokens(sim, spell_id, &expanded);
@@ -417,6 +418,54 @@ fn parse_number_token(expression: &str, index: &mut usize) -> Option<f64> {
             }
             expression[start..*index].parse().ok()
         }
+        _ => None,
+    }
+}
+
+// Compound `$?$c1&$?a134735[yes][no]` alternatives in raw DB2 text.
+// INFERRED R88h149: class and active-aura predicates use the local player.
+fn select_compound_alternatives(sim: &SimState, text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find("$?$") {
+        out.push_str(&rest[..start]);
+        let conditional = &rest[start + 2..];
+        let Some((branch, consumed)) = select_compound_branch(sim, conditional) else {
+            out.push_str("$?");
+            rest = conditional;
+            continue;
+        };
+        out.push_str(branch);
+        rest = &conditional[consumed..];
+    }
+    out.push_str(rest);
+    out
+}
+
+fn select_compound_branch<'a>(sim: &SimState, text: &'a str) -> Option<(&'a str, usize)> {
+    let end = text.find('[')?;
+    let condition = &text[..end];
+    let (yes, no, consumed) = parse_two_branch_conditional(&text[end..])?;
+    let mut matched = true;
+    for token in condition.split('&') {
+        matched &= evaluate_description_predicate(sim, token)?;
+    }
+    Some((if matched { yes } else { no.unwrap_or("") }, end + consumed))
+}
+
+fn evaluate_description_predicate(sim: &SimState, token: &str) -> Option<bool> {
+    let token = token.trim().trim_start_matches('$').trim_start_matches('?');
+    let (kind, id) = token.split_at_checked(1)?;
+    let id = id.parse::<u32>().ok()?;
+    match kind {
+        "c" => Some(sim.player.class_index as u32 == id),
+        "a" => Some(
+            sim.player
+                .buffs
+                .iter()
+                .any(|aura| aura.spell_id as u32 == id),
+        ),
+        "s" => Some(sim.known_spells.contains(&id) || spellbook_data::is_spell_known(id)),
         _ => None,
     }
 }
