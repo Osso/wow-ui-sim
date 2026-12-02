@@ -60,7 +60,6 @@
   "wt-global-api-C_ProfSpecs.GetUnlockRankForPerk-343",
   "wt-global-api-C_PvP.GetRatedSoloShuffleMinItemLevel-348",
   "wt-global-api-C_PvP.GetRatedSoloShuffleRewards-349",
-  "wt-global-api-C_PvP.IsBrawlSoloShuffle-350",
   "wt-global-api-C_QuestItemUse.CanUseQuestItemOnObject-352",
   "wt-global-api-C_QuestLog.GetQuestLogMajorFactionReputationRewards-353",
   "wt-global-api-C_QuestLog.UnitIsRelatedToActiveQuest-354",

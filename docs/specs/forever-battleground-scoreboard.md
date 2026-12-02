@@ -1,6 +1,6 @@
 # Forever battleground scoreboard
 
-The Camelot scoreboard shows the supplied battleground snapshot, not a fabricated roster.
+The Camelot scoreboard shows the supplied battleground snapshot, not a fabricated roster. The same snapshot supports the [Retail scoreboard and personal rating](retail-pvp-match-scoreboard.md).
 
 ## What it must do
 
@@ -22,4 +22,4 @@ The Camelot scoreboard shows the supplied battleground snapshot, not a fabricate
 
 ## Out of scope
 
-- Live network requests, rated arena results, and scoreboard column sorting.
+- Live network requests, displaying rated arena results in Camelot, and scoreboard column sorting.

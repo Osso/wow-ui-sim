@@ -1,10 +1,15 @@
-//! Supplied Camelot match snapshot and change notification for the scoreboard.
+//! Host-supplied match snapshot and change notification for the scoreboard.
 
-use crate::c_api::helpers::allocate_lua_value_from_json;
+use crate::c_api::helpers::{
+    allocate_lua_value_from_json, read_untainted_signed32_argument, read_untainted_value,
+};
 use crate::lua_api::SimState;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, table_get, table_set, val_to_string,
+};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
+use rilua::table_security::{wrap_host_secret_number, wrap_host_secret_string};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
 use serde::{Deserialize, Serialize};
@@ -46,7 +51,52 @@ struct Score {
     talent_spec: String,
     honor_level: u32,
     role_assigned: u32,
-    stats: Vec<serde_json::Value>,
+    stats: Vec<Stat>,
+}
+
+#[derive(Default, Deserialize, Serialize)]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
+struct Stat {
+    #[serde(rename = "pvpStatID")]
+    pvp_stat_id: u32,
+    pvp_stat_value: f64,
+    order_index: u32,
+    name: String,
+    tooltip: String,
+    icon_name: String,
+}
+
+#[derive(Default, Deserialize, Serialize)]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
+struct StatColumn {
+    #[serde(rename = "pvpStatID")]
+    pvp_stat_id: u32,
+    #[serde(rename = "columnHeaderID")]
+    column_header_id: u32,
+    order_index: u32,
+    name: String,
+    tooltip_title: String,
+    tooltip: String,
+}
+
+#[derive(Default, Deserialize, Serialize)]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
+struct PersonalRatedInfo {
+    personal_rating: u32,
+    best_season_rating: u32,
+    best_weekly_rating: u32,
+    season_played: u32,
+    season_won: u32,
+    weekly_played: u32,
+    weekly_won: u32,
+    last_weeks_best_rating: u32,
+    has_won_bracket_today: bool,
+    tier: u32,
+    ranking: Option<u32>,
+    rounds_season_played: u32,
+    rounds_season_won: u32,
+    rounds_weekly_played: u32,
+    rounds_weekly_won: u32,
 }
 
 #[derive(Default, Deserialize)]
@@ -55,11 +105,14 @@ pub(crate) struct Scoreboard {
     pub stage: u32,
     teams: [Team; 2],
     scores: Vec<Score>,
-    stat_columns: Vec<serde_json::Value>,
+    stat_columns: Vec<StatColumn>,
     show_honorable_kills: bool,
     show_deaths: bool,
     affects_rating: bool,
     solo_rbg: bool,
+    arena_skirmish: bool,
+    arena_faction: Option<u32>,
+    personal_rated_info: Option<PersonalRatedInfo>,
     #[serde(skip)]
     faction: Option<u32>,
     #[serde(skip)]
@@ -70,6 +123,10 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
     for (name, function) in QUERIES {
         table_set_rust_fn_static(state, ns, name, *function)?;
     }
+    register_legacy(state)
+}
+
+fn register_legacy(state: &mut LuaState) -> LuaResult<()> {
     let global = state.global;
     table_set_rust_fn_static(state, global, "GetNumBattlefieldScores", count_scores)?;
     table_set_rust_fn_static(state, global, "RequestBattlefieldScoreData", request_scores)?;
@@ -78,12 +135,19 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
         global,
         "SetBattlefieldScoreFaction",
         set_score_faction,
-    )
+    )?;
+    if cfg!(feature = "client-retail") {
+        table_set_rust_fn_static(state, global, "GetBattlefieldArenaFaction", arena_faction)?;
+        table_set_rust_fn_static(state, global, "IsArenaSkirmish", arena_skirmish)?;
+    }
+    Ok(())
 }
 
 const QUERIES: &[(&str, rilua::RustFn)] = &[
     ("GetTeamInfo", team_info),
     ("GetScoreInfo", score_info),
+    ("GetScoreInfoByPlayerGuid", score_info_by_guid),
+    ("GetPVPActiveMatchPersonalRatedInfo", personal_rated_info),
     ("GetMatchPVPStatColumns", stat_columns),
     ("CanDisplayHonorableKills", |s| {
         push_policy(s, |m| m.scoreboard.show_honorable_kills)
@@ -108,19 +172,35 @@ pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 
 fn supply_scoreboard(state: &mut LuaState) -> LuaResult<u32> {
     let input = String::from_stack(state, 1)?;
-    let mut scoreboard: Scoreboard = serde_json::from_str(&input)
+    let scoreboard: Scoreboard = serde_json::from_str(&input)
         .map_err(|error| runtime_error(format!("SetBattlefieldScoreboard: {error}")))?;
-    if scoreboard.stage > 5 || scoreboard.scores.iter().any(|row| row.faction > 1) {
+    validate_snapshot(&scoreboard)?;
+    let mut sim = borrow_state_mut(state)?;
+    replace_snapshot(&mut sim, scoreboard);
+    Ok(0)
+}
+
+fn validate_snapshot(scoreboard: &Scoreboard) -> LuaResult<()> {
+    let invalid_faction = scoreboard.arena_faction.is_some_and(|faction| faction > 1)
+        || scoreboard.scores.iter().any(|row| row.faction > 1);
+    if scoreboard.stage > 5 || invalid_faction {
         return Err(runtime_error(
             "SetBattlefieldScoreboard: invalid PvPMatchState or faction index",
         ));
     }
-    let mut sim = borrow_state_mut(state)?;
+    Ok(())
+}
+
+fn replace_snapshot(sim: &mut SimState, mut scoreboard: Scoreboard) {
     scoreboard.dirty = true;
     scoreboard.faction = sim.scoreboard.faction;
+    // PvPMatchState Waiting through PostRound are active; Complete is not.
     sim.pvp_match_active = (1..5).contains(&scoreboard.stage);
+    #[cfg(feature = "client-retail")]
+    {
+        sim.pvp_catalog.match_completed = scoreboard.stage == 5;
+    }
     sim.scoreboard = scoreboard;
-    Ok(0)
 }
 
 fn push_policy(state: &mut LuaState, predicate: fn(&SimState) -> bool) -> LuaResult<u32> {
@@ -129,29 +209,79 @@ fn push_policy(state: &mut LuaState, predicate: fn(&SimState) -> bool) -> LuaRes
     Ok(1)
 }
 
+fn arena_skirmish(state: &mut LuaState) -> LuaResult<u32> {
+    push_policy(state, |sim| sim.scoreboard.arena_skirmish)
+}
+
+fn arena_faction(state: &mut LuaState) -> LuaResult<u32> {
+    let faction = {
+        let sim = borrow_state(state)?;
+        sim.scoreboard
+            .arena_faction
+            .unwrap_or_else(|| player_faction(&sim))
+    };
+    state.push(Val::Num(faction.into()));
+    Ok(1)
+}
+
+fn player_faction(sim: &SimState) -> u32 {
+    let race = crate::lua_api::game_data::RACE_DATA.get(sim.player.race_index);
+    // Original scoreboard indexes Horde at 0 and Alliance at 1.
+    u32::from(!race.is_some_and(|(_, _, faction)| *faction == "Horde"))
+}
+
+pub(crate) fn active_match_state(state: &mut LuaState) -> LuaResult<u32> {
+    let stage = borrow_state(state)?.scoreboard.stage;
+    state.push(Val::Num(stage.into()));
+    Ok(1)
+}
+
 fn team_info(state: &mut LuaState) -> LuaResult<u32> {
-    let index = u32::from_stack(state, 1)? as usize;
+    let index =
+        read_untainted_signed32_argument(state, 1, "GetTeamInfo", "faction index")? as usize;
     let value = {
         let sim = borrow_state(state)?;
-        if !super::on_pvp_map(&sim) {
-            return Ok(0);
-        }
-        encode_row(sim.scoreboard.teams.get(index))?
+        let team = super::on_pvp_map(&sim)
+            .then(|| sim.scoreboard.teams.get(index))
+            .flatten();
+        encode_row(team)?
     };
     push_record(state, &value)
 }
 
 fn score_info(state: &mut LuaState) -> LuaResult<u32> {
-    let index = (u32::from_stack(state, 1)? as usize).wrapping_sub(1);
-    let value = {
+    let index = read_untainted_signed32_argument(state, 1, "GetScoreInfo", "score index")?;
+    let index = (index as usize).wrapping_sub(1);
+    let (value, active) = {
         let sim = borrow_state(state)?;
-        encode_row(sim.scoreboard.visible_scores().nth(index))?
+        let row = sim.scoreboard.visible_scores().nth(index);
+        (encode_row(row)?, sim.pvp_match_active)
     };
+    push_score(state, value, active)
+}
+
+fn score_info_by_guid(state: &mut LuaState) -> LuaResult<u32> {
+    let (guid, _) = read_untainted_value(state, 1, "GetScoreInfoByPlayerGuid", "WOWGUID")?;
+    let Val::Str(_) = guid else {
+        return Err(runtime_error("GetScoreInfoByPlayerGuid: expected WOWGUID"));
+    };
+    let guid = val_to_string(state, guid)
+        .ok_or_else(|| runtime_error("GetScoreInfoByPlayerGuid: expected WOWGUID"))?;
+    let (value, active) = {
+        let sim = borrow_state(state)?;
+        let row = sim.scoreboard.scores.iter().find(|row| row.guid == guid);
+        (encode_row(row)?, sim.pvp_match_active)
+    };
+    push_score(state, value, active)
+}
+
+fn personal_rated_info(state: &mut LuaState) -> LuaResult<u32> {
+    let value = encode_row(borrow_state(state)?.scoreboard.personal_rated_info.as_ref())?;
     push_record(state, &value)
 }
 
 fn stat_columns(state: &mut LuaState) -> LuaResult<u32> {
-    let value = serde_json::Value::Array(borrow_state(state)?.scoreboard.stat_columns.clone());
+    let value = encode_row(Some(&borrow_state(state)?.scoreboard.stat_columns))?;
     push_record(state, &value)
 }
 
@@ -164,6 +294,77 @@ fn push_record(state: &mut LuaState, value: &serde_json::Value) -> LuaResult<u32
     let value = allocate_lua_value_from_json(state, value);
     state.push(value);
     Ok(1)
+}
+
+fn push_score(state: &mut LuaState, mut value: serde_json::Value, active: bool) -> LuaResult<u32> {
+    if cfg!(feature = "client-retail") {
+        if let Some(row) = value.as_object_mut() {
+            row.remove("gender");
+        }
+    }
+    let row = allocate_lua_value_from_json(state, &value);
+    state.push(row);
+    if active && matches!(row, Val::Table(_)) {
+        mark_score_fields(state, row);
+    }
+    Ok(1)
+}
+
+// Retail PvpInfoDocumentation.lua:1846-1868 distinguishes NeverSecret fields.
+fn mark_score_fields(state: &mut LuaState, row: Val) {
+    for field in [
+        "guid",
+        "killingBlows",
+        "honorableKills",
+        "deaths",
+        "honorGained",
+        "damageDone",
+        "healingDone",
+        "rating",
+        "ratingChange",
+        "prematchMMR",
+        "mmrChange",
+        "postmatchMMR",
+        "talentSpec",
+        "roleAssigned",
+    ] {
+        mark_field(state, row, field);
+    }
+    if cfg!(feature = "client-retail") {
+        mark_field(state, row, "honorLevel");
+    }
+    let stats = table_get(state, row, "stats");
+    mark_stat_values(state, stats);
+}
+
+fn mark_stat_values(state: &mut LuaState, stats: Val) {
+    let Val::Table(reference) = stats else {
+        return;
+    };
+    let Some(table) = state.gc.tables.get(reference) else {
+        return;
+    };
+    let count = table.len(&state.gc.string_arena);
+    for index in 1..=count {
+        let Some(table) = state.gc.tables.get(reference) else {
+            return;
+        };
+        let row = table.get_int(index as i64);
+        mark_field(state, row, "pvpStatValue");
+    }
+}
+
+fn mark_field(state: &mut LuaState, row: Val, field: &str) {
+    let value = table_get(state, row, field);
+    let secret = match value {
+        Val::Num(number) => wrap_host_secret_number(state, number),
+        Val::Str(_) => {
+            let text = val_to_string(state, value).expect("score field is a string");
+            wrap_host_secret_string(state, &text)
+        }
+        _ => return,
+    };
+    table_set(state, row, field, secret);
 }
 
 impl Scoreboard {

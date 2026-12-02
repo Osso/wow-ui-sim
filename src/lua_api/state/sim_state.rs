@@ -891,7 +891,7 @@ pub struct SimState {
     /// Brawl / solo-shuffle / factional flags of the current PvP match.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub pvp_match: crate::c_api::pvp_match_type::PvpMatchFlags,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) scoreboard: crate::c_api::pvp_match_type::Scoreboard,
     #[cfg(feature = "client-wowforever")]
     pub(crate) pending_talent_wipe: Option<crate::lua_api::globals::real::talent_wipe::Offer>,
