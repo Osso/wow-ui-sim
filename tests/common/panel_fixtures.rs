@@ -66,6 +66,9 @@ pub const PANEL_ADDONS: &[&str] = &[
     "Blizzard_AuraContainer",
     "Blizzard_UnitFrame",
     "Blizzard_TokenUI",
+    // The eager secure token UI publishes the dialog query used by the LoD auction frame.
+    #[cfg(feature = "client-wowforever")]
+    "Blizzard_WowTokenUI",
     "Blizzard_Minimap",
     // Forever EditModeSystemTemplates.lua:2467 reaches QueueStatusButton
     // during action-bar transitions; QueueStatusFrame.toc is an eager root.
