@@ -49,6 +49,8 @@ pub(crate) mod difficulty_info;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod display_channels;
 pub(crate) mod display_scale;
+#[cfg(feature = "client-retail")]
+pub(crate) mod essence;
 #[cfg(any(
     feature = "client-retail",
     feature = "client-wowforever",

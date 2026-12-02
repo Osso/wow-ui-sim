@@ -134,14 +134,17 @@ const ESSENCE_PIPS: &str = r#"
     assert(bar:IsVisible())
     for _, points in ipairs({1, 3}) do
         A_Admin.SetPlayerPower(points, 5, power)
-        A_Admin.FireEvent('UNIT_POWER_UPDATE', 'player', 'ESSENCE')
-        A_Admin.AdvanceTime(.2)
+        A_Admin.AdvanceTime(.5)
         local filling = bar.classResourceButtonTable[points + 1].EssenceFilling.FillingAnim
         assert(filling:IsPlaying(), 'next pip did not start filling at '..points)
         local progress = filling:GetProgress()
-        A_Admin.AdvanceTime(.8)
+        A_Admin.AdvanceTime(2)
         assert(filling:GetProgress() > progress, 'next pip did not advance')
-        assert(UnitPartialPower('player', power) > 0)
+        assert(UnitPartialPower('player', power) == 500, 'half pip should be 500 raw units')
+        assert(GetPowerRegenForPowerType(power) == .2)
+        A_Admin.AdvanceTime(2.5)
+        assert(UnitPower('player', power) == points + 1)
+        assert(bar.classResourceButtonTable[points + 2].EssenceFilling.FillingAnim:IsPlaying())
     end
 "#;
 

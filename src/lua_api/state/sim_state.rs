@@ -1764,6 +1764,8 @@ impl SimState {
             self.reseed_class_action_fixture(class_index);
         }
         self.player.class_index = class_index;
+        #[cfg(feature = "client-retail")]
+        crate::lua_api::globals::real::essence::seed_class_pool(&mut self.player);
         if changed {
             self.select_primary_power_for_class(class_index);
         }
