@@ -22,9 +22,9 @@ use crate::lua_api::methods::{
     table_set_static,
 };
 use crate::lua_api::state::{
-    AuctionBrowseResult, AuctionItemClassFilter, AuctionRowInfo, AuctionSellQuote,
-    AuctionSellQuoteKind, AuctionSortSpec, BidAuction, BrowseQuery, CommoditySearchResultInfo,
-    CommoditySearchResults, ItemSearchKey, ItemSearchResultInfo, ItemSearchResults, OwnedAuction,
+    AuctionBrowseResult, AuctionItemClassFilter, AuctionRowInfo, AuctionSellQuoteKind,
+    AuctionSortSpec, BidAuction, BrowseQuery, CommoditySearchResultInfo, CommoditySearchResults,
+    ItemSearchKey, ItemSearchResultInfo, ItemSearchResults, OwnedAuction,
 };
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
