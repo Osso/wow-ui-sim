@@ -2,7 +2,6 @@
 
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
 use wow_ui_sim::loader::BlizzardAddonOverride;
-use wow_ui_sim::lua_api::state::{GarrisonTalentCurrencyCostInfo, GarrisonTalentInfo};
 
 const ROOT: &str = "Blizzard_AnimaDiversionUI";
 const IMPLICIT_DEPS: &[&str] = &["Blizzard_MapCanvas", "Blizzard_SharedMapDataProviders"];
@@ -10,19 +9,23 @@ const CLOSURE_OVERRIDES: &[BlizzardAddonOverride<'_>] = &[BlizzardAddonOverride 
     addon: ROOT,
     extra_roots: IMPLICIT_DEPS,
 }];
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const TOOLTIP_INPUTS: &str = "local fixtureTalentID, animaCurrency, insufficientAnima, sufficientAnima = 1237, 1813, 15, 30";
+#[cfg(any(feature = "client-ptr", feature = "client-mists", feature = "client-wrath", feature = "client-era", feature = "client-anniversary"))]
+const TOOLTIP_INPUTS: &str = "local fixtureTalentID, animaCurrency, insufficientAnima, sufficientAnima = 9001, 1820, 300, 800";
 const TOOLTIP_PROBE: &str = r#"
 local nodeState = Enum.AnimaDiversionNodeState
 local originalGetAnimaInfo = C_CovenantSanctumUI.GetAnimaInfo
 local originalGetCurrencyInfo = C_CurrencyInfo.GetCurrencyInfo
 local originalHaveQuestRewardData = HaveQuestRewardData
 local originalAddQuestRewards = GameTooltip_AddQuestRewardsToTooltip
-local currencyQuantity = 300
+local currencyQuantity = insufficientAnima
 local canReinforce = false
 local rewardCallCount = 0
 local rewardQuestID = nil
 
 C_CovenantSanctumUI.GetAnimaInfo = function()
-    return 1820, 1000
+    return animaCurrency, 1000
 end
 C_CurrencyInfo.GetCurrencyInfo = function(currencyID)
     return { quantity = currencyQuantity, iconFileID = currencyID }
@@ -86,7 +89,7 @@ refresh({
     name = "Dormant Mirror",
     description = "Unavailable branch",
     state = nodeState.Unavailable,
-    talentID = 9001,
+    talentID = fixtureTalentID,
 })
 local unavailableLine = findLine(ANIMA_DIVERSION_NODE_UNAVAILABLE)
 local unavailableMatches = lineMatchesColor(unavailableLine, RED_FONT_COLOR)
@@ -96,7 +99,7 @@ refresh({
     name = "Cooling Mirror",
     description = "Cooldown branch",
     state = nodeState.Cooldown,
-    talentID = 9001,
+    talentID = fixtureTalentID,
 })
 local cooldownLine = findLine(ANIMA_DIVERSION_NODE_COOLDOWN)
 local cooldownMatches = lineMatchesColor(cooldownLine, RED_FONT_COLOR)
@@ -105,27 +108,27 @@ refresh({
     name = "Reinforced Mirror",
     description = "Permanent branch",
     state = nodeState.SelectedPermanent,
-    talentID = 9001,
+    talentID = fixtureTalentID,
 })
 local reinforcedLine = findLine(ANIMA_DIVERSION_POI_REINFORCED)
 local reinforcedMatches = lineMatchesColor(reinforcedLine, GREEN_FONT_COLOR)
 
-currencyQuantity = 300
+currencyQuantity = 15
 refresh({
     name = "Hungry Mirror",
     description = "Insufficient branch",
     state = nodeState.Available,
-    talentID = 9001,
+    talentID = fixtureTalentID,
 })
 local insufficientLine = findLine(ANIMA_DIVERSION_NOT_ENOUGH_CURRENCY)
 local insufficientMatches = lineMatchesColor(insufficientLine, RED_FONT_COLOR)
 
-currencyQuantity = 800
+currencyQuantity = sufficientAnima
 local rewardPin = refresh({
     name = "Ready Mirror",
     description = "Sufficient branch",
     state = nodeState.Available,
-    talentID = 9001,
+    talentID = fixtureTalentID,
 })
 local sufficientLine = findLine(ANIMA_DIVERSION_CLICK_CHANNEL)
 local sufficientMatches = lineMatchesColor(sufficientLine, GREEN_FONT_COLOR)
@@ -152,8 +155,9 @@ fn pin_refresh_tooltip_branches_on_state_currency_and_quest_rewards() {
     with_blizzard_addon_startup_shape(&[ROOT], CLOSURE_OVERRIDES, |env, _loaded| {
         seed_tooltip_talent(env);
 
+        let script = format!("{TOOLTIP_INPUTS}\n{TOOLTIP_PROBE}");
         let state: TooltipBranchState = env
-            .eval(TOOLTIP_PROBE)
+            .eval(&script)
             .expect("pin tooltip probe must run cleanly");
 
         assert_tooltip_branch_state(state);
@@ -163,7 +167,32 @@ fn pin_refresh_tooltip_branches_on_state_currency_and_quest_rewards() {
 
 type TooltipBranchState = (bool, bool, bool, bool, bool, bool, i64, i64, bool);
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn seed_tooltip_talent(env: &wow_ui_sim::lua_api::WowLuaEnv) {
+    #[cfg(feature = "client-wowforever")]
+    supply_forever_anima_catalog(env);
+    env.exec(r#"A_Admin.SetGarrisonTalentProgress([[{"observedAt":0,"talents":{},"unlockWorldQuests":{"1237":4242}}]])"#)
+        .unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+fn supply_forever_anima_catalog(env: &wow_ui_sim::lua_api::WowLuaEnv) {
+    let catalog: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../data/db2/retail-12.1.5.70783/garrison-talent-catalog.json"
+    ))
+    .unwrap();
+    let scenario = serde_json::json!({
+        "trees": {"345": catalog["trees"]["345"]},
+        "talents": {"1237": catalog["talents"]["1237"]},
+    });
+    env.exec(&format!("A_Admin.SetGarrisonTalentCatalog([==[{scenario}]==])"))
+        .unwrap();
+}
+
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+fn seed_tooltip_talent(env: &wow_ui_sim::lua_api::WowLuaEnv) {
+    use wow_ui_sim::lua_api::state::{GarrisonTalentCurrencyCostInfo, GarrisonTalentInfo};
+
     let mut state = env.state().borrow_mut();
     state.garrison_talents.talents.insert(
         9001,

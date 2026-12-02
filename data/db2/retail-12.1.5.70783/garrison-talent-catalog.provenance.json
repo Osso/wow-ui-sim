@@ -1,0 +1,57 @@
+{
+  "build": "12.1.5.70783",
+  "locale": "enUS",
+  "projection_sha256": "4e55cdc7859e99d21a52e922bc1a6bf5d94f808424eaa984ae26b645621ab78d",
+  "sources": {
+    "GarrTalentTree": {
+      "url": "https://wago.tools/db2/GarrTalentTree/csv?build=12.1.5.70783",
+      "sha256": "a9acc107593f58f3b72a689a33c1382e86fa8c06c5ed85c2710fe33737ec9e77",
+      "rows": 91
+    },
+    "GarrTalent": {
+      "url": "https://wago.tools/db2/GarrTalent/csv?build=12.1.5.70783",
+      "sha256": "b0e175735bc1be450b523014d2e99a2366ce61d7275048301ce4c43462856e59",
+      "rows": 951
+    },
+    "GarrTalentRank": {
+      "url": "https://wago.tools/db2/GarrTalentRank/csv?build=12.1.5.70783",
+      "sha256": "879ed1b2b1aecb5a2dcade2bca8e8afb328e08cd851d1e844c8e62aa8028f5e3",
+      "rows": 1034
+    },
+    "GarrTalentCost": {
+      "url": "https://wago.tools/db2/GarrTalentCost/csv?build=12.1.5.70783",
+      "sha256": "c00db56f243254d0dae4a93c9f70e93a0d594497a5d196619abbe6163bb7c22f",
+      "rows": 2782
+    },
+    "UiTextureKit": {
+      "url": "https://wago.tools/db2/UiTextureKit/csv?build=12.1.5.70783",
+      "sha256": "2a04d0fed57c1638083bf740b9b2731e966df8df2ef9d2202e46552d1fbc67d2",
+      "rows": 868
+    },
+    "GarrAbility": {
+      "url": "https://wago.tools/db2/GarrAbility/csv?build=12.1.5.70783",
+      "sha256": "9c1954863e2bf4165ca75febfafa933802ae1ae6bc227985103c966c5b9c5d1c",
+      "rows": 833
+    },
+    "GarrAbilityCategory": {
+      "url": "https://wago.tools/db2/GarrAbilityCategory/csv?build=12.1.5.70783",
+      "sha256": "c262620af535ce276abb7500e7ed9c18edc3f830d8f69e2a09c244caad4185c2",
+      "rows": 11
+    },
+    "GarrAbilityEffect": {
+      "url": "https://wago.tools/db2/GarrAbilityEffect/csv?build=12.1.5.70783",
+      "sha256": "44de2ad7108d4a0531b2f5014a2d1c659c3588a6cbac165071a4a151844b356c",
+      "rows": 1035
+    },
+    "GarrMechanicType": {
+      "url": "https://wago.tools/db2/GarrMechanicType/csv?build=12.1.5.70783",
+      "sha256": "29707adc14a2952fdf8b78a9cef6ae27b3a054d347db8c95edeb59f18b370087",
+      "rows": 89
+    },
+    "GarrTalentSocketProperties": {
+      "url": "https://wago.tools/db2/GarrTalentSocketProperties/csv?build=12.1.5.70783",
+      "sha256": "417f3abed1676b5cdb958edbb47b1b83d85f9d45c724371874ec840cb6026b0e",
+      "rows": 3
+    }
+  }
+}

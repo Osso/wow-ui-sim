@@ -10,6 +10,7 @@
 //! (`GetGarrisonTalentCostString`).
 
 use wow_ui_sim::lua_api::WowLuaEnv;
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 use wow_ui_sim::lua_api::state::{GarrisonTalentCurrencyCostInfo, GarrisonTalentInfo};
 
 fn env() -> WowLuaEnv {
@@ -17,16 +18,18 @@ fn env() -> WowLuaEnv {
 }
 
 fn seed_two_talents(env: &WowLuaEnv) {
-    let mut sim = env.state().borrow_mut();
-    sim.garrison_talents
-        .talents
-        .insert(201, bolster_bastion_talent());
-    sim.garrison_talents
-        .talents
-        .insert(202, ascendant_echo_talent());
-    sim.garrison_talents.unlock_world_quests.insert(202, 67890);
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.garrison_talents.talents.insert(201, bolster_bastion_talent());
+        sim.garrison_talents.talents.insert(202, ascendant_echo_talent());
+        sim.garrison_talents.unlock_world_quests.insert(202, 67890);
+    }
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    env.exec(r#"A_Admin.SetGarrisonTalentProgress([[{"observedAt":0,"talents":{},"unlockWorldQuests":{"202":67890}}]])"#).unwrap();
 }
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn bolster_bastion_talent() -> GarrisonTalentInfo {
     GarrisonTalentInfo {
         id: 201,
@@ -50,6 +53,7 @@ fn bolster_bastion_talent() -> GarrisonTalentInfo {
     }
 }
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn ascendant_echo_talent() -> GarrisonTalentInfo {
     GarrisonTalentInfo {
         id: 202,
@@ -73,6 +77,7 @@ fn ascendant_echo_talent() -> GarrisonTalentInfo {
     }
 }
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn currency_cost(currency_type: i64, currency_quantity: i64) -> GarrisonTalentCurrencyCostInfo {
     GarrisonTalentCurrencyCostInfo {
         currency_type,
@@ -81,6 +86,7 @@ fn currency_cost(currency_type: i64, currency_quantity: i64) -> GarrisonTalentCu
 }
 
 #[test]
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn get_talent_info_returns_seeded_shape() {
     let env = env();
     seed_two_talents(&env);
@@ -131,6 +137,7 @@ fn get_talent_info_returns_seeded_shape() {
 }
 
 #[test]
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn get_talent_info_returns_nil_when_unknown() {
     let env = env();
     seed_two_talents(&env);
@@ -172,11 +179,13 @@ fn get_talent_unlock_world_quest_returns_nil_when_absent() {
 #[test]
 fn cost_string_joins_seeded_rows_with_color_code() {
     let env = env();
-    seed_two_talents(&env);
     let formatted: String = env
         .eval(
             r#"
-            local info = C_Garrison.GetTalentInfo(202)
+            local info = {researchCurrencyCosts = {
+                {currencyType = 1820, currencyQuantity = 1500},
+                {currencyType = 1822, currencyQuantity = 25},
+            }}
             return GetGarrisonTalentCostString(info, false, "|cFFFFFFFF")
             "#,
         )
@@ -190,11 +199,10 @@ fn cost_string_joins_seeded_rows_with_color_code() {
 #[test]
 fn cost_string_omits_color_when_unset() {
     let env = env();
-    seed_two_talents(&env);
     let formatted: String = env
         .eval(
             r#"
-            local info = C_Garrison.GetTalentInfo(201)
+            local info = {researchCurrencyCosts = {{currencyType = 1820, currencyQuantity = 500}}}
             return GetGarrisonTalentCostString(info, false)
             "#,
         )
@@ -208,11 +216,13 @@ fn cost_string_omits_color_when_unset() {
 #[test]
 fn cost_string_abbreviates_when_requested() {
     let env = env();
-    seed_two_talents(&env);
     let formatted: String = env
         .eval(
             r#"
-            local info = C_Garrison.GetTalentInfo(202)
+            local info = {researchCurrencyCosts = {
+                {currencyType = 1820, currencyQuantity = 1500},
+                {currencyType = 1822, currencyQuantity = 25},
+            }}
             return GetGarrisonTalentCostString(info, true)
             "#,
         )

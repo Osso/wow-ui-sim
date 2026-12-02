@@ -66,7 +66,6 @@
   "wt-global-api-C_Garrison.GetFollowerAutoCombatStats-292",
   "wt-global-api-C_Garrison.GetMissionDeploymentInfo-293",
   "wt-global-api-C_Garrison.GetMissionEncounterIconInfo-294",
-  "wt-global-api-C_Garrison.GetTalentTreeInfo-296",
   "wt-global-api-C_Garrison.GetTalentTreeResetInfo-297",
   "wt-global-api-C_Garrison.IsTalentConditionMet-298",
   "wt-global-api-C_Garrison.RegenerateCombatLog-299",

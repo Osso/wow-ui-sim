@@ -1,3 +1,7 @@
+## [2026-12-02] implementation | Garrison talent and tree reads
+
+Linked [Garrison talent reads](systems/garrison-talent-reads.md) to the Sanctum feature selector, the pinned Retail data and the host progress input.
+
 ## [2026-12-01] investigation | Camelot visible UI audit 8
 
 Recorded [seven Camelot original-consumer producer boundaries](investigations/forever-visible-ui-audit8.md) and R88h149 evidence limits.

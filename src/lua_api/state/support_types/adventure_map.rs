@@ -358,8 +358,13 @@ pub struct GarrisonTalentInfo {
 /// the "click to channel" branch and feed `HaveQuestRewardData`.
 #[derive(Clone, Debug, Default)]
 pub struct GarrisonTalentState {
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     pub talents: HashMap<i64, GarrisonTalentInfo>,
     pub unlock_world_quests: HashMap<i64, i64>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) progress: crate::c_api::c_garrison_talents::ProgressSnapshot,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) catalog: crate::c_api::c_garrison_talents::Catalog,
 }
 
 /// OS clipboard state backing the `CopyToClipboard(text, removeMarkup?)`

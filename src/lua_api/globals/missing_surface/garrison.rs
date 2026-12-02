@@ -13,10 +13,13 @@
 //! — which formats the per-currency cost row that
 //! `AnimaDiversionDataProvider.lua:330` renders into the pin tooltip.
 
-use super::{ensure_namespace, set_table_array};
-use crate::lua_api::methods::{
-    borrow_state, create_string, create_table, table_get, table_set_static,
-};
+use super::ensure_namespace;
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+use super::set_table_array;
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+use crate::lua_api::methods::table_set_static;
+use crate::lua_api::methods::{borrow_state, create_string, create_table, table_get};
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 use crate::lua_api::state::GarrisonTalentInfo;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -24,6 +27,7 @@ use rilua::{LuaResult, Val};
 
 pub(super) fn register_garrison_talent_surface(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_Garrison")?;
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     table_set_rust_fn_static(state, namespace, "GetTalentInfo", get_talent_info)?;
     table_set_rust_fn_static(
         state,
@@ -53,6 +57,7 @@ fn get_all_encounter_threats(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn get_talent_info(state: &mut LuaState) -> LuaResult<u32> {
     let talent_id = i64::from_stack(state, 1)?;
     let talent = borrow_state(state)?
@@ -83,6 +88,7 @@ fn get_talent_unlock_world_quest(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn build_talent_info_table(state: &mut LuaState, info: &GarrisonTalentInfo) -> Val {
     let entry = create_table(state);
     set_identity_fields(state, entry, info);
@@ -93,6 +99,7 @@ fn build_talent_info_table(state: &mut LuaState, info: &GarrisonTalentInfo) -> V
     entry
 }
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn set_identity_fields(state: &mut LuaState, entry: Val, info: &GarrisonTalentInfo) {
     let name = create_string(state, &info.name);
     let description = create_string(state, &info.description);
@@ -104,6 +111,7 @@ fn set_identity_fields(state: &mut LuaState, entry: Val, info: &GarrisonTalentIn
     table_set_static(state, entry, "uiOrder", Val::Num(info.ui_order as f64));
 }
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn set_progression_fields(state: &mut LuaState, entry: Val, info: &GarrisonTalentInfo) {
     table_set_static(
         state,
@@ -127,6 +135,7 @@ fn set_progression_fields(state: &mut LuaState, entry: Val, info: &GarrisonTalen
     table_set_static(state, entry, "selected", Val::Bool(info.selected));
 }
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn set_research_fields(state: &mut LuaState, entry: Val, info: &GarrisonTalentInfo) {
     table_set_static(
         state,
@@ -143,6 +152,7 @@ fn set_research_fields(state: &mut LuaState, entry: Val, info: &GarrisonTalentIn
     set_research_timing_fields(state, entry, info);
 }
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn set_research_timing_fields(state: &mut LuaState, entry: Val, info: &GarrisonTalentInfo) {
     table_set_static(
         state,
@@ -165,6 +175,7 @@ fn set_research_timing_fields(state: &mut LuaState, entry: Val, info: &GarrisonT
     );
 }
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn build_currency_costs_table(state: &mut LuaState, info: &GarrisonTalentInfo) -> Val {
     let costs = create_table(state);
     for (cost_index, cost) in info.research_currency_costs.iter().enumerate() {

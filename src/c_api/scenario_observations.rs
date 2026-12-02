@@ -131,7 +131,10 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 fn register_activity_observations(state: &mut LuaState) -> LuaResult<()> {
     activity_readings::register(state)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    sanctum_catalog::register(state)?;
+    {
+        sanctum_catalog::register(state)?;
+        super::c_garrison_talents::register(state)?;
+    }
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     chat_decoration::register(state)?;
     #[cfg(feature = "client-retail")]

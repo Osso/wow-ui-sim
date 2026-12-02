@@ -494,7 +494,6 @@ C_Garrison.GetShipmentReagentCurrencyInfo # not-yet
 C_Garrison.GetShipmentReagentInfo # not-yet
 C_Garrison.GetShipmentReagentItemLink # not-yet
 C_Garrison.GetTabForPlot # not-yet
-C_Garrison.GetTalentTreeInfo # not-yet
 C_Garrison.HasAdventures # not-yet
 C_Garrison.HasGarrison # not-yet
 C_Garrison.IsAboveFollowerSoftCap # not-yet
@@ -506,7 +505,6 @@ C_Garrison.IsOnGarrisonMap # not-yet
 C_Garrison.IsOnShipmentQuestForNPC # not-yet
 C_Garrison.IsOnShipyardMap # not-yet
 C_Garrison.IsPlayerInGarrison # not-yet
-C_Garrison.IsTalentConditionMet # not-yet
 C_Garrison.IsUsingPartyGarrison # not-yet
 C_Garrison.IsVisitGarrisonAvailable # not-yet
 C_Garrison.MarkMissionComplete # not-yet
