@@ -2,7 +2,6 @@
 
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
 use wow_ui_sim::loader::BlizzardAddonOverride;
-use wow_ui_sim::lua_api::state::{GarrisonTalentCurrencyCostInfo, GarrisonTalentInfo};
 
 const ROOT: &str = "Blizzard_AnimaDiversionUI";
 const IMPLICIT_DEPS: &[&str] = &["Blizzard_MapCanvas", "Blizzard_SharedMapDataProviders"];
@@ -16,13 +15,13 @@ local originalGetAnimaInfo = C_CovenantSanctumUI.GetAnimaInfo
 local originalGetCurrencyInfo = C_CurrencyInfo.GetCurrencyInfo
 local originalHaveQuestRewardData = HaveQuestRewardData
 local originalAddQuestRewards = GameTooltip_AddQuestRewardsToTooltip
-local currencyQuantity = 300
+local currencyQuantity = 15
 local canReinforce = false
 local rewardCallCount = 0
 local rewardQuestID = nil
 
 C_CovenantSanctumUI.GetAnimaInfo = function()
-    return 1820, 1000
+    return 1813, 1000
 end
 C_CurrencyInfo.GetCurrencyInfo = function(currencyID)
     return { quantity = currencyQuantity, iconFileID = currencyID }
@@ -86,7 +85,7 @@ refresh({
     name = "Dormant Mirror",
     description = "Unavailable branch",
     state = nodeState.Unavailable,
-    talentID = 9001,
+    talentID = 1237,
 })
 local unavailableLine = findLine(ANIMA_DIVERSION_NODE_UNAVAILABLE)
 local unavailableMatches = lineMatchesColor(unavailableLine, RED_FONT_COLOR)
@@ -96,7 +95,7 @@ refresh({
     name = "Cooling Mirror",
     description = "Cooldown branch",
     state = nodeState.Cooldown,
-    talentID = 9001,
+    talentID = 1237,
 })
 local cooldownLine = findLine(ANIMA_DIVERSION_NODE_COOLDOWN)
 local cooldownMatches = lineMatchesColor(cooldownLine, RED_FONT_COLOR)
@@ -105,27 +104,27 @@ refresh({
     name = "Reinforced Mirror",
     description = "Permanent branch",
     state = nodeState.SelectedPermanent,
-    talentID = 9001,
+    talentID = 1237,
 })
 local reinforcedLine = findLine(ANIMA_DIVERSION_POI_REINFORCED)
 local reinforcedMatches = lineMatchesColor(reinforcedLine, GREEN_FONT_COLOR)
 
-currencyQuantity = 300
+currencyQuantity = 15
 refresh({
     name = "Hungry Mirror",
     description = "Insufficient branch",
     state = nodeState.Available,
-    talentID = 9001,
+    talentID = 1237,
 })
 local insufficientLine = findLine(ANIMA_DIVERSION_NOT_ENOUGH_CURRENCY)
 local insufficientMatches = lineMatchesColor(insufficientLine, RED_FONT_COLOR)
 
-currencyQuantity = 800
+currencyQuantity = 30
 local rewardPin = refresh({
     name = "Ready Mirror",
     description = "Sufficient branch",
     state = nodeState.Available,
-    talentID = 9001,
+    talentID = 1237,
 })
 local sufficientLine = findLine(ANIMA_DIVERSION_CLICK_CHANNEL)
 local sufficientMatches = lineMatchesColor(sufficientLine, GREEN_FONT_COLOR)
@@ -164,24 +163,8 @@ fn pin_refresh_tooltip_branches_on_state_currency_and_quest_rewards() {
 type TooltipBranchState = (bool, bool, bool, bool, bool, bool, i64, i64, bool);
 
 fn seed_tooltip_talent(env: &wow_ui_sim::lua_api::WowLuaEnv) {
-    let mut state = env.state().borrow_mut();
-    state.garrison_talents.talents.insert(
-        9001,
-        GarrisonTalentInfo {
-            id: 9001,
-            name: "Tooltip Probe Talent".into(),
-            description: "Tooltip probe description".into(),
-            research_currency_costs: vec![GarrisonTalentCurrencyCostInfo {
-                currency_type: 1820,
-                currency_quantity: 500,
-            }],
-            ..Default::default()
-        },
-    );
-    state
-        .garrison_talents
-        .unlock_world_quests
-        .insert(9001, 4242);
+    env.exec(r#"A_Admin.SetGarrisonTalentProgress([[{"observedAt":0,"talents":{},"unlockWorldQuests":{"1237":4242}}]])"#)
+        .unwrap();
 }
 
 fn assert_tooltip_branch_state(state: TooltipBranchState) {

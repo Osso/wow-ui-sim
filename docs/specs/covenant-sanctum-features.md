@@ -23,8 +23,7 @@ Retail and Forever use an ordered client-held list of sanctum talent-tree IDs, w
 ## Known gaps (current cycle)
 
 - [ ] UNKNOWN (R88h151): native list population and reset on close.
-- [ ] VERIFIED (Retail 70783 original consumer): selection reaches the supplied travel tree, then `Blizzard_CovenantSanctumUpgrades.lua:739` requests the unmodeled `C_Garrison.GetTalentTreeInfo`. The test proves selection, not talent rendering.
 
 ## Out of scope
 
-- Talent-tree progression and research, which have separate APIs.
+- [Talent-tree contents and supplied research progress](garrison-talent-reads.md), which have separate APIs.

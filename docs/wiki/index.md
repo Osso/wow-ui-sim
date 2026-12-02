@@ -1,3 +1,7 @@
+## [2026-12-02] implementation | Garrison talent and tree reads
+
+[Garrison talent reads](systems/garrison-talent-reads.md) records the static catalog, host progress and original Sanctum list (R88h152).
+
 ## [2026-12-01] investigation | Camelot visible UI audit 8
 
 [Camelot audit-8 producer boundaries](investigations/forever-visible-ui-audit8.md) records seven transaction, resource and tooltip defects and R88h149 evidence limits.

@@ -20,3 +20,4 @@ VERIFIED (R88h151): the same tree list selects `GarrTalentCost` rows. Positive q
 ## See Also
 
 - [[covenant-renown-rewards]] — separate progression and reward inputs.
+- [[garrison-talent-reads]] — selected tree contents and player research state.

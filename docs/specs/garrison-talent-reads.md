@@ -1,0 +1,53 @@
+# Garrison talent and tree reads
+
+`C_Garrison.GetTalentTreeInfo` and `GetTalentInfo` expose the static talent catalog and supplied player progress on Retail and Forever. The evidence is R88h152, Retail native 70688, and the selected generated declarations (`GarrisonInfoDocumentation.lua:313–327,360–374`, `GarrisonSharedDocumentation.lua:5–100` in Retail 70783 and Forever 70707).
+
+## What it must do
+
+- [x] VERIFIED: a catalog tree selects all its talent rows. The standalone lookup returns the same talent fields for the same ID. A talent without a progress row stays in the catalog. Native sort order is UNKNOWN.
+- [x] VERIFIED: a numeric catalog miss initializes IDs, tier, UI order, type, rank, max rank and times to zero; title, name and description to empty strings; and research and selection flags to false. The missing tree has no talents and the missing talent has no costs. INFERRED: both misses publish one record. UNKNOWN: miss availability; the simulator does not publish it.
+- [x] INFERRED: without progress, rank is zero and max rank is the associated rank-row count. With progress, completion compares the observed rank with that count. Selection is independent. Availability is supplied explicitly, not synthesized, and is absent when unobserved.
+- [x] INFERRED: active research reports the supplied start and duration and uses elapsed simulator time since the observation to reduce time remaining. Expiry clears `isBeingResearched`, `startTime`, and `timeRemaining` without awarding a rank.
+- [x] VERIFIED (original UI): the Sanctum reads the same data for the travel tile, list and intro. The unactivated tree shows its first row; an activated tree shows all rows in tier order and identifies the researching row and cooldown.
+
+### Record fields
+
+VERIFIED (declarations): the tree fields are `treeID`, `title`, `textureKit`, `talents`, `isClassAgnostic`, `isThemed`, `featureType`, and `featureSubtype`. The talent fields are:
+
+| Type | Fields |
+|---|---|
+| Number | `id`, `treeID`, `icon`, `tier`, `uiOrder`, `type`, `researchGoldCost`, `talentRank`, `talentMaxRank`, `perkSpellID`; optional `prerequisiteTalentID` |
+| Boolean | `selected`, `researched`, `ignoreTalent`, `isBeingResearched` |
+| Time | `researchDuration`, `startTime`, `timeRemaining` |
+| String | `name`, `description`; optional `researchDescription`, `playerConditionReason` |
+| Enum or record | `talentAvailability`, `ability`, `researchCurrencyCosts`, `socketInfo` |
+
+VERIFIED (declarations): `ability` has `id`, `name`, `description`, `icon`, `isTrait`, `isSpecialization`, `temporary`, optional `category`, `counters`, and `isEmptySlot`. Counters have `name`, `description`, `icon`, and `factor`; currency costs have `currencyType` and `currencyQuantity`; sockets have `socketType`, `socketSubtype`, `misc0`, and `misc1`.
+
+INFERRED (original Sanctum): an unassigned tile passes nil to the tree getter and expects no record. This is distinct from a numeric catalog miss. A disabled talent row uses `IsTalentConditionMet` (`GarrisonInfoDocumentation.lua:492–505`) with the host's independent condition observation; no observation does not authorize research. `hasInstantResearch` is not part of the record.
+
+## How it works
+
+- [Garrison talent model](../wiki/systems/garrison-talent-reads.md)
+- [Host inputs](../admin-api/scenario-observations.md#garrison-talent-catalog-and-progress)
+
+## Implementation inventory
+
+- `src/c_api/c_garrison_talents/` — catalog lookup, progress projection and Lua records.
+- `tools/gen_garrison_talent_catalog.py` — deterministic Retail CSV joins.
+- `data/db2/retail-12.1.5.70783/garrison-talent-catalog.provenance.json` — source URLs, build, row counts and SHA-256 hashes.
+
+## Tests asserting this spec
+
+- `tests/garrison_talent_reads.rs` — numeric misses, Class Hall data, and shared clock-driven progress.
+- `tests/covenant_deposit_consumer.rs` — original Sanctum rows and research state.
+
+## Known gaps (current cycle)
+
+- [ ] UNKNOWN: native availability rules and the source, lifetime and reset of live progress snapshots.
+- [ ] UNKNOWN: the complete exact-build Forever catalog; supply rows on Forever.
+- [ ] UNKNOWN: all alternate research duration/cost conditions and the publication mapping of all ability and socket metadata. Stock data uses the primary rank duration and costs; the simulator does not infer conditions, specialization/temporary flags or socket misc fields that are not in the export.
+
+## Out of scope
+
+- Research commands, garrison transitions, and the other missing Order Hall and Garrison Landing Page producers.

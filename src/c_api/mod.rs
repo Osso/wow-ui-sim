@@ -281,11 +281,11 @@ pub(crate) mod c_garrison_landing_page;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_garrison_mission_lists;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod c_garrison_talents;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod c_garrison_trade_skill;
 #[cfg(feature = "garrison-host-inputs")]
 pub mod c_garrison_trees;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-pub(crate) mod c_garrison_talents;
 pub mod c_glue;
 pub mod c_housing;
 pub mod c_housing_bundles;

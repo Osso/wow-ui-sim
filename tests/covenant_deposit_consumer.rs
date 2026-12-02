@@ -84,7 +84,7 @@ const SANCTUM_FEATURE_SCRIPT: &str = r#"
 
 #[test]
 fn original_sanctum_travel_selection_follows_supplied_feature() {
-    for tree in [123, 456] {
+    for tree in [308, 309] {
         let env = prefork_full_ui_preload::load_full_game_ui().unwrap();
         env.exec(&format!(
             "local selectedTree = {tree}\n{SANCTUM_FEATURE_SCRIPT}"
@@ -145,6 +145,8 @@ const TRAVEL_ASSERTIONS: &str = r#"
 #[test]
 fn original_sanctum_travel_rows_follow_research_progress() {
     let env = prefork_full_ui_preload::load_full_game_ui().unwrap();
+    #[cfg(feature = "client-wowforever")]
+    supply_forever_travel_catalog(&env);
     let start = env.state().borrow().lua_errors.len();
     let result = env.exec(&format!("{TRAVEL_SETUP}\n{TRAVEL_ASSERTIONS}"));
     let sim = env.state().borrow();
@@ -154,6 +156,27 @@ fn original_sanctum_travel_rows_follow_research_progress() {
         &sim.lua_errors[start..]
     );
     result.unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+fn supply_forever_travel_catalog(env: &wow_ui_sim::lua_api::WowLuaEnv) {
+    let catalog: serde_json::Value = serde_json::from_str(include_str!(
+        "../data/db2/retail-12.1.5.70783/garrison-talent-catalog.json"
+    ))
+    .unwrap();
+    let scenario = serde_json::json!({
+        "trees": {"308": catalog["trees"]["308"], "309": catalog["trees"]["309"]},
+        "talents": {
+            "1047": catalog["talents"]["1047"],
+            "1048": catalog["talents"]["1048"],
+            "1049": catalog["talents"]["1049"],
+            "1056": catalog["talents"]["1056"],
+            "1057": catalog["talents"]["1057"],
+            "1058": catalog["talents"]["1058"],
+        },
+    });
+    env.exec(&format!("A_Admin.SetGarrisonTalentCatalog([==[{scenario}]==])"))
+        .unwrap();
 }
 
 #[test]
