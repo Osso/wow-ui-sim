@@ -77,7 +77,6 @@ fn query(state: &mut LuaState) -> LuaResult<u32> {
         reply.sixth,
         reply.rank,
     ];
-    // Only five positions are consumed by Camelot InspectPVPFrame.lua:110.
     #[cfg(feature = "client-wowforever")]
     let values = [
         reply.today_kills,
