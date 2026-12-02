@@ -322,7 +322,7 @@ pub(crate) fn register_pet_table_queries(state: &mut LuaState) -> LuaResult<()> 
 
 fn matches_collection_filters(sim: &SimState, pet: &PetData) -> bool {
     #[cfg(feature = "client-retail")]
-    return sim.pet_journal_state.filters.includes(pet);
+    return sim.world.pet_journal_state.filters.includes(pet);
     #[cfg(not(feature = "client-retail"))]
     {
         let _ = (sim, pet);

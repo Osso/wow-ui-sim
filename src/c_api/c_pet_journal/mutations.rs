@@ -169,7 +169,7 @@ fn set_loadout(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     let mut sim = borrow_state_mut(state)?;
-    let loadout = &mut sim.pet_journal_state.loadout;
+    let loadout = &mut sim.world.pet_journal_state.loadout;
     if let Some(previous) = loadout
         .iter()
         .position(|p| p.as_ref().is_some_and(|p| p.id == id))
@@ -190,7 +190,7 @@ fn set_loadout(state: &mut LuaState) -> LuaResult<u32> {
 fn get_loadout(state: &mut LuaState) -> LuaResult<u32> {
     let pet = {
         let sim = borrow_state(state)?;
-        loadout_slot(state)?.and_then(|slot| sim.pet_journal_state.loadout[slot].clone())
+        loadout_slot(state)?.and_then(|slot| sim.world.pet_journal_state.loadout[slot].clone())
     };
     let (id, abilities) = match pet {
         Some(pet) => (create_string(state, &pet.id), pet.abilities),
@@ -207,6 +207,7 @@ fn get_loadout(state: &mut LuaState) -> LuaResult<u32> {
 fn is_slotted(state: &mut LuaState) -> LuaResult<u32> {
     let id = String::from_stack(state, 1)?;
     let slotted = borrow_state(state)?
+        .world
         .pet_journal_state
         .loadout
         .iter()
@@ -222,7 +223,7 @@ fn filter_slot(state: &LuaState) -> LuaResult<Option<usize>> {
 
 fn is_filter_checked(state: &mut LuaState) -> LuaResult<u32> {
     let sim = borrow_state(state)?;
-    let selected = filter_slot(state)?.is_some_and(|i| sim.pet_journal_state.filters.0[i]);
+    let selected = filter_slot(state)?.is_some_and(|i| sim.world.pet_journal_state.filters.0[i]);
     drop(sim);
     selected.into_stack(state)
 }
@@ -234,7 +235,7 @@ fn set_filter(state: &mut LuaState) -> LuaResult<u32> {
     let selected = bool::from_stack(state, 2)?;
     let changed = {
         let mut sim = borrow_state_mut(state)?;
-        let flags = &mut sim.pet_journal_state.filters.0;
+        let flags = &mut sim.world.pet_journal_state.filters.0;
         let changed = flags[index] != selected;
         flags[index] = selected;
         changed
@@ -246,12 +247,12 @@ fn set_filter(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn reset_filters(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.pet_journal_state.filters = PetFilters::default();
+    borrow_state_mut(state)?.world.pet_journal_state.filters = PetFilters::default();
     publish_list_update(state);
     Ok(0)
 }
 
 fn uses_default_filters(state: &mut LuaState) -> LuaResult<u32> {
-    let default = borrow_state(state)?.pet_journal_state.filters == PetFilters::default();
+    let default = borrow_state(state)?.world.pet_journal_state.filters == PetFilters::default();
     default.into_stack(state)
 }
