@@ -29,7 +29,8 @@ const VERIFY_INSPECT_GUILD: &str = r#"
 
 fn assert_no_inspect_guild_errors(env: &WowLuaEnv, first: usize) {
     let sim = env.state().borrow();
-    let errors: Vec<_> = sim.lua_error_records[first..].iter()
+    let errors: Vec<_> = sim.lua_error_records[first..]
+        .iter()
         .filter(|error| error.message.contains("InspectGuildFrame.lua"))
         .collect();
     assert!(errors.is_empty(), "{errors:#?}");
@@ -48,6 +49,42 @@ fn original_inspect_guild_formats_distinct_rosters_and_no_guild(env: &WowLuaEnv)
             .replace("%MEMBERS%", &members.to_string())).unwrap();
     }
     assert_no_inspect_guild_errors(env, error_start);
+}
+}
+
+const OPEN_INSPECT_TALENTS: &str = r#"
+    A_Admin.SetPartySize(2)
+    A_Admin.SetPartyMember(1, 'Pellar', 2, 80)
+    A_Admin.SetPartyMember(2, 'Vela', 5, 80)
+    local function open(unit, spec, reply)
+        InspectUnit(unit)
+        local link = InspectPaperDollItemsFrame.InspectTalents
+        assert(not link:IsEnabled(), 'previous talent reply must clear')
+        A_Admin.SetValidInspectTalentData(unit, spec, reply)
+        A_Admin.FireEvent('INSPECT_READY', UnitGUID(unit))
+        assert(link:IsEnabled())
+        link:Click()
+        assert(PlayerSpellsFrame:IsVisible() and PlayerSpellsFrame:GetInspectUnit() == unit)
+        return PlayerSpellsFrame.TalentsFrame
+    end
+    local paladin = open('party1', 65, '{"81470":{"entryID":102432,"rank":1}}')
+    assert(paladin:GetTalentTreeID() == 790, 'missing inspected Paladin tree')
+    local button = assert(paladin:GetTalentButtonByNodeID(81470))
+    assert(button:IsVisible() and button:GetNodeInfo().currentRank == 1)
+    HideUIPanel(PlayerSpellsFrame)
+    local priest = open('party2', 256, '{}')
+    assert(priest:GetTalentTreeID() == 720, 'missing inspected Priest tree')
+    button = assert(priest:GetTalentButtonByNodeID(71917))
+    assert(button:IsVisible() and button:GetNodeInfo().currentRank == 0)
+    assert(not priest:GetTalentButtonByNodeID(81470))
+"#;
+
+prefork_full_ui_case! {
+fn original_inspect_talents_renders_distinct_remote_loadouts(env: &WowLuaEnv) {
+    let error_start = env.state().borrow().lua_error_records.len();
+    env.exec(OPEN_INSPECT_TALENTS).unwrap();
+    let sim = env.state().borrow();
+    assert!(sim.lua_error_records.len() == error_start, "{:?}", sim.lua_errors);
 }
 }
 

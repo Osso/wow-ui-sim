@@ -199,15 +199,32 @@ fn pet_journal_ability_hover_shows_metadata_for_two_ability_icons(env: &WowLuaEn
         local first, second = PetJournalPetCardSpell1, PetJournalPetCardSpell2
         assert(first.abilityID == 384 and second.abilityID ~= first.abilityID)
         local names = {'Metal Fist', 'Overtune'}
-        local descriptions = {'Punches the target', 'central power core'}
+        local phrases = {'dealing 83 Mechanical damage', 'dealing 41 Mechanical damage'}
         for index, icon in ipairs({first, second}) do
             assert(icon:IsVisible())
             icon:GetScript('OnEnter')(icon)
             local tooltip = PetJournalPrimaryAbilityTooltip
             assert(tooltip:IsVisible(), 'no tooltip for '..icon.abilityID)
             assert(tooltip.Name:GetText() == names[index])
-            assert(tooltip.Description:GetText():find(descriptions[index], 1, true))
+            local text = tooltip.Description:GetText()
+            assert(text:find('100%', 1, true) and text:find(phrases[index], 1, true), text)
+            assert(not text:find('DATA ERROR', 1, true), text)
+            if index == 2 then assert(text:find('speed by 100% for 2', 1, true), text) end
             icon:GetScript('OnLeave')(icon)
+        end
+    "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn floating_pet_ability_uses_the_link_power(env: &WowLuaEnv) {
+    env.exec(r#"
+        for _, sample in ipairs({{0, '20'}, {40, '60'}}) do
+            FloatingPetBattleAbility_Show(384, 100, sample[1], 0)
+            local tip = FloatingPetBattleAbilityTooltip
+            local text = tip.Description:GetText()
+            assert(tip:IsVisible() and tip.Name:GetText() == 'Metal Fist')
+            assert(text:find('dealing '..sample[2]..' Mechanical damage', 1, true), text)
         end
     "#).unwrap();
 }
