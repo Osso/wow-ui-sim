@@ -7,12 +7,6 @@ const CAMPAIGN_COVENANT_DEFAULTS_LUA: &str = r#"
 C_CampaignInfo = C_CampaignInfo or __wow_namespace()
 C_CovenantSanctumUI = C_CovenantSanctumUI or __wow_namespace()
 
-if rawget(C_CovenantSanctumUI, "GetSoulCurrencies") == nil then
-    function C_CovenantSanctumUI.GetSoulCurrencies()
-        return {}
-    end
-end
-
 if rawget(C_CovenantSanctumUI, "DepositAnima") == nil then
     function C_CovenantSanctumUI.DepositAnima()
     end
@@ -20,12 +14,6 @@ end
 
 if rawget(C_CovenantSanctumUI, "EndInteraction") == nil then
     function C_CovenantSanctumUI.EndInteraction()
-    end
-end
-
-if rawget(C_CovenantSanctumUI, "GetFeatures") == nil then
-    function C_CovenantSanctumUI.GetFeatures()
-        return {}
     end
 end
 
@@ -52,7 +40,17 @@ end
 "#;
 
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-const RENOWN_REWARD_DEFAULTS_LUA: &str = r#"
+const LEGACY_SANCTUM_DEFAULTS_LUA: &str = r#"
+if rawget(C_CovenantSanctumUI, "GetSoulCurrencies") == nil then
+    function C_CovenantSanctumUI.GetSoulCurrencies()
+        return {}
+    end
+end
+if rawget(C_CovenantSanctumUI, "GetFeatures") == nil then
+    function C_CovenantSanctumUI.GetFeatures()
+        return {}
+    end
+end
 if rawget(C_CovenantSanctumUI, "GetRenownRewardsForLevel") == nil then
     function C_CovenantSanctumUI.GetRenownRewardsForLevel(covenantID, renownLevel)
         if tonumber(covenantID) == 1 and tonumber(renownLevel) == 5 then
@@ -76,7 +74,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(feature = "client-retail"))]
     lua.exec(ANIMA_INFO_DEFAULTS_LUA)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    lua.exec(RENOWN_REWARD_DEFAULTS_LUA)?;
+    lua.exec(LEGACY_SANCTUM_DEFAULTS_LUA)?;
     Ok(())
 }
 

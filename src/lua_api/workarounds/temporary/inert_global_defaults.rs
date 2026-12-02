@@ -142,15 +142,15 @@ if RequestGuildRewards == nil then
         return nil
     end
 end
+"#;
+
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+const NATIVE_REGISTERED_GLOBAL_DEFAULTS_LUA: &str = r#"
 if GetGuildRenameRequired == nil then
     function GetGuildRenameRequired()
         return false
     end
 end
-"#;
-
-#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-const NATIVE_REGISTERED_GLOBAL_DEFAULTS_LUA: &str = r#"
 if WorldLootObjectExists == nil then
     function WorldLootObjectExists(_unit)
         return false

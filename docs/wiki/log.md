@@ -6,6 +6,14 @@ Recorded [seven Camelot original-consumer producer boundaries](investigations/fo
 
 Added [War Mode and ratings](systems/pvp-war-mode-and-ratings.md), including the selected original consumer contracts and pending R88h150.
 
+## [2026-12-01] implementation | Covenant Sanctum catalog
+
+Added the [Sanctum feature catalog and cost-derived currency types](systems/covenant-sanctum-catalog.md) from R88h151.
+
+## [2026-12-01] implementation | Required guild rename
+
+Added the [required rename flag](systems/guild-rename-requirement.md) from R88h151 and the original Communities alert test.
+
 ## [2026-12-01] investigation | Retail visible UI audit 8
 
 Traced [seven ranked failures](investigations/retail-visible-ui-audit8.md) to API/model or XML producers and reconciled R88h144 and R88h147.

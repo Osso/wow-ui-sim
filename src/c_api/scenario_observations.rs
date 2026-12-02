@@ -46,6 +46,8 @@ mod pet_displays;
 mod player_features;
 mod pvp_progress;
 mod quest_observation;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+mod sanctum_catalog;
 mod service_catalog;
 mod upgrades;
 mod weekly_reward_status;
@@ -81,6 +83,8 @@ pub(crate) struct Observations {
     weekly_reward_status: weekly_reward_status::WeeklyRewardStatus,
     content_availability: content_availability::ContentAvailability,
     covenant_renown: covenant_renown::CovenantRenown,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    sanctum_catalog: sanctum_catalog::SanctumCatalog,
     minimap_presentation: minimap_presentation::MinimapPresentation,
     #[cfg(feature = "client-retail")]
     mount_equipment: mount_equipment::MountEquipment,
@@ -126,6 +130,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 
 fn register_activity_observations(state: &mut LuaState) -> LuaResult<()> {
     activity_readings::register(state)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    sanctum_catalog::register(state)?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     chat_decoration::register(state)?;
     #[cfg(feature = "client-retail")]
@@ -153,6 +159,8 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = builder.set_function("SetCommentatorReadings", commentator_readings::supply)?;
     let builder = register_more_observations(builder)?;
     let builder = covenant_renown::register_admin(builder)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let builder = sanctum_catalog::register_admin(builder)?;
     #[cfg(feature = "client-retail")]
     let builder = advancement_readings::register_inspect_admin(builder)?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
