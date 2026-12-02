@@ -23,12 +23,6 @@ if rawget(C_CovenantSanctumUI, "EndInteraction") == nil then
     end
 end
 
-if rawget(C_CovenantSanctumUI, "GetFeatures") == nil then
-    function C_CovenantSanctumUI.GetFeatures()
-        return {}
-    end
-end
-
 if rawget(C_CovenantSanctumUI, "GetCurrentTalentTreeID") == nil then
     function C_CovenantSanctumUI.GetCurrentTalentTreeID()
         return 0
@@ -53,6 +47,11 @@ end
 
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const RENOWN_REWARD_DEFAULTS_LUA: &str = r#"
+if rawget(C_CovenantSanctumUI, "GetFeatures") == nil then
+    function C_CovenantSanctumUI.GetFeatures()
+        return {}
+    end
+end
 if rawget(C_CovenantSanctumUI, "GetRenownRewardsForLevel") == nil then
     function C_CovenantSanctumUI.GetRenownRewardsForLevel(covenantID, renownLevel)
         if tonumber(covenantID) == 1 and tonumber(renownLevel) == 5 then

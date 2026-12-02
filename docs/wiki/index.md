@@ -1,3 +1,7 @@
+## [2026-12-01] implementation | Covenant Sanctum catalog
+
+[Sanctum catalog](systems/covenant-sanctum-catalog.md) records the VERIFIED ordered tree lookup and INFERRED host inputs (R88h151).
+
 ## [2026-12-01] implementation | Required guild rename
 
 [Guild rename requirement](systems/guild-rename-requirement.md) records the VERIFIED local bit and INFERRED host input (R88h151).

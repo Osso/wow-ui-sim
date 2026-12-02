@@ -1,3 +1,7 @@
+## [2026-12-01] implementation | Covenant Sanctum catalog
+
+Added the [Sanctum feature catalog](systems/covenant-sanctum-catalog.md) from R88h151.
+
 ## [2026-12-01] implementation | Required guild rename
 
 Added the [required rename flag](systems/guild-rename-requirement.md) from R88h151 and the original Communities alert test.

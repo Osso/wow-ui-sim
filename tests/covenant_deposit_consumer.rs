@@ -1,10 +1,11 @@
-//! The selected Retail sanctum upgrades tab projects supplied sanctum observations.
-#![cfg(feature = "client-retail")]
+//! The original sanctum upgrades tab projects supplied sanctum observations.
+#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
 #[path = "common/prefork_full_ui_preload.rs"]
 mod prefork_full_ui_preload;
 
 #[test]
+#[cfg(feature = "client-retail")]
 fn covenant_upgrade_button_reads_supplied_deposit_eligibility() {
     let env = prefork_full_ui_preload::load_full_game_ui().expect("full game UI should load");
     env.exec("assert(C_AddOns.LoadAddOn('Blizzard_CovenantSanctum'))")
@@ -47,22 +48,35 @@ fn original_sanctum_currency_rows_follow_supplied_soul_currencies() {
     }
 }
 
+const SANCTUM_FEATURE_SCRIPT: &str = r#"
+    A_Admin.SetCovenantRenown(1, 1, {{level=1,locked=false,isMilestone=false,isCapstone=false}}, false, false)
+    local travel = Enum.GarrTalentFeatureType.TravelPortals
+    A_Admin.SetSanctumCatalog(string.format([[
+        {"treeIDs":[789,999,%d],"trees":{
+            "789":{"featureType":%d,"uiOrder":5},
+            "%d":{"featureType":%d,"uiOrder":1},
+            "321":{"featureType":%d,"uiOrder":0}}}
+    ]], selectedTree, travel, selectedTree, travel, travel))
+    A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.CovenantSanctum)
+    local panel = CovenantSanctumFrame
+    assert(panel:IsShown(), 'original sanctum panel not shown')
+    assert(panel.UpgradesTab:GetSelectedTree() == selectedTree, 'travel tree selection')
+    local rows = C_CovenantSanctumUI.GetFeatures()
+    assert(#rows == 2 and rows[1].garrTalentTreeID == 789 and rows[2].garrTalentTreeID == selectedTree, 'ordered tree lookup')
+    assert(rows[1].uiOrder == 5 and rows[2].uiOrder == 1 and rows[2].featureType == travel, 'feature metadata')
+"#;
+
 #[test]
 fn original_sanctum_travel_selection_follows_supplied_feature() {
     for tree in [123, 456] {
         let env = prefork_full_ui_preload::load_full_game_ui().unwrap();
-        env.exec(&format!(r#"
-            A_Admin.SetCovenantRenown(1, 1, {{{{level=1,locked=false,isMilestone=false,isCapstone=false}}}}, false, false)
-            A_Admin.SetSanctumFeatures({{{{garrTalentTreeID={tree},featureType=Enum.GarrTalentFeatureType.TravelPortals,uiOrder=1}}}})
-            A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.CovenantSanctum)
-            local panel = CovenantSanctumFrame
-            assert(panel:IsShown(), 'original sanctum panel not shown')
-            assert(panel.UpgradesTab:GetSelectedTree() == {tree}, 'travel tree selection')
-        "#)).unwrap();
+        env.exec(&format!("local selectedTree = {tree}\n{SANCTUM_FEATURE_SCRIPT}"))
+            .unwrap();
     }
 }
 
 #[test]
+#[cfg(feature = "client-retail")]
 fn covenant_original_currency_display_reads_supplied_anima_info() {
     for (id, limit) in [(2245, 2000), (3089, 4000)] {
         let env = prefork_full_ui_preload::load_full_game_ui().unwrap();
