@@ -26,7 +26,15 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(feature = "client-wowforever")]
     let builder = builder.set_function("SetGarrisonTalentCatalog", supply_catalog)?;
-    builder.set_function("SetGarrisonTalentProgress", supply_progress)
+    builder
+        .set_function("SetCurrentGarrisonTalentTree", supply_current_tree)?
+        .set_function("SetGarrisonTalentProgress", supply_progress)
+}
+
+fn supply_current_tree(state: &mut LuaState) -> LuaResult<u32> {
+    let tree_id = Option::<i64>::from_stack(state, 1)?;
+    borrow_state_mut(state)?.garrison_trees.current_tree_id = tree_id;
+    Ok(0)
 }
 
 #[cfg(feature = "client-retail")]
