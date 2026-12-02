@@ -8,12 +8,14 @@ use crate::lua_api::state::SimState;
 // INFERRED (R88h73): Retail character bank uses fixed-size purchased tabs.
 // Blizzard Ghosts of K'aresh content update notes, 11.2.0, Character Bank Updates.
 const CHARACTER_BANK_TAB_IDS: std::ops::RangeInclusive<i32> = 6..=11;
-const CHARACTER_BANK_TYPE: i32 = 0;
-const CHARACTER_BANK_TAB_CAPACITY: i32 = 98;
+pub(crate) const CHARACTER_BANK_TYPE: i32 = 0;
+const BANK_TAB_CAPACITY: i32 = 98;
+// Enum.BagIndex.AccountBankTab_1 through AccountBankTab_5 (Retail).
+const RETAIL_ACCOUNT_TABS: std::ops::RangeInclusive<i32> = 12..=16;
 // Forever BagIndex IDs, published by forever_finite_constants.rs.
 const FOREVER_CHARACTER_TABS: std::ops::RangeInclusive<i32> = 6..=14;
 const FOREVER_ACCOUNT_TABS: std::ops::RangeInclusive<i32> = 15..=23;
-const ACCOUNT_BANK_TYPE: i32 = 2;
+pub(crate) const ACCOUNT_BANK_TYPE: i32 = 2;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BagInfo {
@@ -63,6 +65,9 @@ impl SimState {
         if ACTIVE == ClientProfile::Retail && CHARACTER_BANK_TAB_IDS.contains(&bag) {
             return self.fixed_bank_tab_capacity(CHARACTER_BANK_TYPE, bag);
         }
+        if ACTIVE == ClientProfile::Retail && RETAIL_ACCOUNT_TABS.contains(&bag) {
+            return self.fixed_bank_tab_capacity(ACCOUNT_BANK_TYPE, bag);
+        }
         if ACTIVE == ClientProfile::WowForever {
             if let Some(bank) = self.forever_fixed_bank_type(bag) {
                 return self.fixed_bank_tab_capacity(bank, bag);
@@ -92,11 +97,7 @@ impl SimState {
             .purchased_bank_tabs
             .get(&bank)
             .is_some_and(|tabs| tabs.iter().any(|tab| tab.id == bag as u32));
-        if purchased {
-            CHARACTER_BANK_TAB_CAPACITY
-        } else {
-            0
-        }
+        if purchased { BANK_TAB_CAPACITY } else { 0 }
     }
 
     pub fn bag_free_slots(&self, bag: i32) -> i32 {

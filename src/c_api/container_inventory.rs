@@ -69,8 +69,7 @@ pub(crate) fn split_container_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-// Accepted request is the only modeled use effect. No native eligibility,
-// consumption, cast, cooldown, bank transfer, or event lifecycle is inferred.
+// An ordinary use records a request; a Retail service can instead settle a transfer.
 pub(crate) fn use_container_item(state: &mut LuaState) -> LuaResult<u32> {
     let (Some(bag), Some(slot)) = (
         read_integer_argument(state, 1),
@@ -78,6 +77,13 @@ pub(crate) fn use_container_item(state: &mut LuaState) -> LuaResult<u32> {
     ) else {
         return Ok(0);
     };
+    #[cfg(feature = "client-retail")]
+    {
+        let bank = read_integer_argument(state, 4);
+        if super::forever_startup::bank_access::use_container_slot(state, (bag, slot), bank)? {
+            return Ok(0);
+        }
+    }
     submit_container_use(&mut *borrow_state_mut(state)?, bag, slot);
     Ok(0)
 }

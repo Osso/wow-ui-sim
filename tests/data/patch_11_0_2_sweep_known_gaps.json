@@ -1,7 +1,6 @@
 [
   "wt-global-api-C_EditMode.IsValidLayoutName-36",
   "wt-global-api-C_GuildInfo.AreGuildEventsEnabled-40",
-  "wt-global-api-C_Item.CanBeRefunded-41",
   "wt-global-api-C_Item.GetDelvePreviewItemLink-42",
   "wt-global-api-C_Map.GetMapArtZoneTextPosition-44",
   "wt-global-api-C_Minimap.ClearMinimapInsetInfo-45",
