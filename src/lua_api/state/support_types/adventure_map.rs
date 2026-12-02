@@ -360,6 +360,8 @@ pub struct GarrisonTalentInfo {
 pub struct GarrisonTalentState {
     pub talents: HashMap<i64, GarrisonTalentInfo>,
     pub unlock_world_quests: HashMap<i64, i64>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) progress: crate::c_api::c_garrison_talents::ProgressSnapshot,
 }
 
 /// OS clipboard state backing the `CopyToClipboard(text, removeMarkup?)`

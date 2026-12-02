@@ -48,7 +48,9 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder.set_function("SetSanctumCatalog", supply_catalog)
+    builder
+        .set_function("SetSanctumCatalog", supply_catalog)?
+        .set_function("SetGarrisonTalentProgress", super::super::c_garrison_talents::supply_progress)
 }
 
 fn supply_catalog(state: &mut LuaState) -> LuaResult<u32> {

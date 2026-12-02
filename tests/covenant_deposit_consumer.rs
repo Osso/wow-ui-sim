@@ -56,8 +56,10 @@ const SANCTUM_CURRENCY_SCRIPT: &str = r#"
 fn original_sanctum_currency_rows_follow_supplied_soul_currencies() {
     for (trees, ids) in [("123", "2245"), ("123,456", "2245,3089")] {
         let env = prefork_full_ui_preload::load_full_game_ui().unwrap();
-        env.exec(&format!("local treeIDs = '{trees}'\nlocal soulIDs = {{{ids}}}\n{SANCTUM_CURRENCY_SCRIPT}"))
-            .unwrap();
+        env.exec(&format!(
+            "local treeIDs = '{trees}'\nlocal soulIDs = {{{ids}}}\n{SANCTUM_CURRENCY_SCRIPT}"
+        ))
+        .unwrap();
     }
 }
 
@@ -80,15 +82,78 @@ const SANCTUM_FEATURE_SCRIPT: &str = r#"
     assert(rows[1].uiOrder == 5 and rows[2].uiOrder == 1 and rows[2].featureType == travel, 'feature metadata')
 "#;
 
-// Selection is committed before the separate, unmodeled GetTalentTreeInfo
-// query. This test proves selection and catalog projection, not talent rendering.
 #[test]
 fn original_sanctum_travel_selection_follows_supplied_feature() {
     for tree in [123, 456] {
         let env = prefork_full_ui_preload::load_full_game_ui().unwrap();
-        env.exec(&format!("local selectedTree = {tree}\n{SANCTUM_FEATURE_SCRIPT}"))
-            .unwrap();
+        env.exec(&format!(
+            "local selectedTree = {tree}\n{SANCTUM_FEATURE_SCRIPT}"
+        ))
+        .unwrap();
     }
+}
+
+const TRAVEL_SETUP: &str = r#"
+    A_Admin.SetCovenantRenown(1, 1, {{level=1,locked=false,isMilestone=false,isCapstone=false}}, false, false)
+    local travel = Enum.GarrTalentFeatureType.TravelPortals
+    A_Admin.SetSanctumCatalog(([[{
+        "treeIDs":[308],"trees":{"308":{"featureType":%d,"uiOrder":0}}
+    }]]):format(travel))
+    A_Admin.SetManualClock(100)
+    local availability = Enum.GarrisonTalentAvailability
+    local function supply(first, second, research)
+        A_Admin.SetGarrisonTalentProgress(([[{"observedAt":1700000300,"talents":{
+            "1056":{"rank":%d,"selected":false,"availability":%d},
+            "1057":{"rank":0,"selected":false,"availability":%d%s},
+            "1058":{"rank":0,"selected":false,"availability":%d}}}]])
+            :format(first == availability.UnavailableAlreadyHave and 1 or 0, first, second, research, availability.Available))
+    end
+    supply(availability.Available, availability.Available, '')
+    A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.CovenantSanctum)
+    local panel = CovenantSanctumFrame
+    assert(panel:IsShown(), 'original sanctum panel not shown')
+    local tab = panel.UpgradesTab
+    local list = tab.TalentsList
+    local function visibleRows()
+        local rows = {}
+        for row in list.talentPool:EnumerateActive() do
+            if row:IsVisible() then rows[row.Name:GetText()] = row end
+        end
+        return rows
+    end
+"#;
+
+const TRAVEL_ASSERTIONS: &str = r#"
+    local intro = visibleRows()
+    assert(intro['Step of Faith'] and not intro['Leap of Power'] and not intro['Eternal Paths'], 'intro shows only Step of Faith')
+    assert(list.Title:GetText() == 'Transport Network' and list.IntroBox:IsVisible(), 'transport intro')
+    assert(list.IntroBox.StatusText:GetText() == COVENANT_SANCTUM_CLICK_ACTIVATE, 'standalone getter drives intro CTA')
+    supply(availability.UnavailableAlreadyHave, availability.UnavailableAnotherIsResearching,
+        ',"activeResearch":{"startTime":1700000000,"duration":900}')
+    A_Admin.FireEvent('GARRISON_TALENT_UPDATE')
+    local rows = visibleRows()
+    local completed, researching, next = rows['Step of Faith'], rows['Leap of Power'], rows['Eternal Paths']
+    assert(completed and researching and next, 'activated tree shows all three travel rows')
+    assert(not list.IntroBox:IsShown(), 'activated tree hides intro')
+    assert(completed.InfoText:GetText() == COVENANT_SANCTUM_UPGRADE_ACTIVE, 'first talent completed')
+    assert(researching.InfoText:GetText() == COVENANT_SANCTUM_UPGRADE_ACTIVATING, 'second talent researching')
+    assert(researching.Cooldown:IsVisible() and not completed.Cooldown:IsShown(), 'only active talent shows cooldown')
+    assert(list.Tier:GetText() == COVENANT_SANCTUM_TIER:format(1), 'displayed tier follows researched row')
+    assert(next:GetPoint(1) == 'TOP' and select(2, next:GetPoint(1)) == researching, 'rows follow tier order')
+"#;
+
+#[test]
+fn original_sanctum_travel_rows_follow_research_progress() {
+    let env = prefork_full_ui_preload::load_full_game_ui().unwrap();
+    let start = env.state().borrow().lua_errors.len();
+    let result = env.exec(&format!("{TRAVEL_SETUP}\n{TRAVEL_ASSERTIONS}"));
+    let sim = env.state().borrow();
+    assert!(
+        sim.lua_errors[start..].is_empty(),
+        "{:?}",
+        &sim.lua_errors[start..]
+    );
+    result.unwrap();
 }
 
 #[test]
@@ -100,7 +165,8 @@ fn covenant_original_currency_display_reads_supplied_anima_info() {
             .unwrap();
         env.exec("assert(C_AddOns.LoadAddOn('Blizzard_CovenantSanctum'))")
             .unwrap();
-        env.exec(&format!(r#"
+        env.exec(&format!(
+            r#"
             local tab = CovenantSanctumFrame.UpgradesTab
             local _, limit = C_CovenantSanctumUI.GetAnimaInfo()
             assert(limit == {limit}, "display limit must round-trip")
@@ -111,6 +177,8 @@ fn covenant_original_currency_display_reads_supplied_anima_info() {
                 assert(frame.Text:GetText() == GetCurrencyString({id}, nil, nil, false))
             end
             assert(count == 1, 'original tab must display the supplied anima currency')
-        "#)).unwrap();
+        "#
+        ))
+        .unwrap();
     }
 }
