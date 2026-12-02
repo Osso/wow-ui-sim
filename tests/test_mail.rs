@@ -586,14 +586,20 @@ fn send_mail_clears_state() {
     let result: String = env
         .eval(
             r#"
+            local function sendAndCheckDraft()
+                SendMail("Target", "Subject", "Body")
+                local m = GetSendMailMoney()
+                local c = GetSendMailCOD()
+                if m ~= 0 then return "money=" .. tostring(m) end
+                if c ~= 0 then return "cod=" .. tostring(c) end
+                return "ok"
+            end
+            A_Admin.SetMoney(5000 + 2 * GetSendMailPrice())
             SetSendMailMoney(5000)
+            local cashResult = sendAndCheckDraft()
+            if cashResult ~= "ok" then return cashResult end
             SetSendMailCOD(200)
-            SendMail("Target", "Subject", "Body")
-            local m = GetSendMailMoney()
-            local c = GetSendMailCOD()
-            if m ~= 0 then return "money=" .. tostring(m) end
-            if c ~= 0 then return "cod=" .. tostring(c) end
-            return "ok"
+            return sendAndCheckDraft()
             "#,
         )
         .unwrap();
