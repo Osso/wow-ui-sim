@@ -42,6 +42,16 @@ fn c_traits_get_config_id_by_tree_id(state: &mut LuaState) -> LuaResult<u32> {
 
 fn c_traits_get_config_info(state: &mut LuaState) -> LuaResult<u32> {
     let config_id = i32::from_stack(state, 1)?;
+    #[cfg(feature = "client-retail")]
+    if let Some(info) = crate::c_api::class_talent_configs::saved_config_info(state, config_id)? {
+        state.push(info);
+        return Ok(1);
+    }
+    push_legacy_config_info(state, config_id);
+    Ok(1)
+}
+
+fn push_legacy_config_info(state: &mut LuaState, config_id: i32) {
     let info = create_table_with_capacity(state, CONFIG_INFO_HASH_FIELDS);
     table_set(state, info, "ID", Val::Num(config_id as f64));
     table_set(state, info, "id", Val::Num(config_id as f64));
@@ -59,7 +69,6 @@ fn c_traits_get_config_info(state: &mut LuaState) -> LuaResult<u32> {
     };
     table_set(state, info, "treeIDs", tree_ids);
     state.push(info);
-    Ok(1)
 }
 
 fn c_traits_get_node_info(state: &mut LuaState) -> LuaResult<u32> {
