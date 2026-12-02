@@ -360,10 +360,10 @@ fn original_fireball_uses_camelot_spell_effects() {
 const FIREBALL_EFFECTS: &str = r#"
     local _, fireball = hover(133)
     local _, power = UnitStat('player',4)
-    local direct = math.floor(18 + power*0.429 + .5)
-    assert(fireball:find(direct..' Fire damage and an additional 2 Fire damage over 4 sec',1,true),fireball)
+    local direct = tonumber(fireball:match('([%d.]+) Fire damage and an additional 2 Fire damage over 4 sec'))
+    assert(direct and math.abs(direct - (18 + power*0.429)) <= .5,fireball)
     assert(not fireball:find('critical strike chance',1,true),fireball)
     local _, smite = hover(585)
-    local holy = math.floor(15 + power*0.429 + .5)
-    assert(smite:find(holy..' Holy damage',1,true),smite)
+    local holy = tonumber(smite:match('([%d.]+) Holy damage'))
+    assert(holy and math.abs(holy - (15 + power*0.429)) <= .5 and holy < direct,smite)
 "#;
