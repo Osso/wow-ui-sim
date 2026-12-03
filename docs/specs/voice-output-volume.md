@@ -4,8 +4,8 @@ INFERRED: Forever voice output volume uses a normalized host volume and the orig
 
 ## What it must do
 
-- [ ] A setting change to either 27 or 83 reports the corresponding slider value via the original `PROXY_VOICE_OUTPUT_VOLUME` proxy.
-- [ ] A supplied voice settings readiness value permits the original five-second poll to initialize the setting.
+- [x] A setting change to either 27 or 83 reports the corresponding slider value via the original `PROXY_VOICE_OUTPUT_VOLUME` proxy.
+- [x] A supplied voice settings readiness value permits the original five-second poll to initialize the setting.
 
 VERIFIED declaration: Forever 1.60.1.70707 `Blizzard_APIDocumentationGenerated/VoiceChatDocumentation.lua:802` (`SetOutputVolume(number)`). `Blizzard_SettingsDefinitions_Shared/Blizzard_SettingsDefinitions_Shared.toc` selects `Audio.xml`; `Audio.lua:319–332` registers the output-volume proxy and slider.
 
