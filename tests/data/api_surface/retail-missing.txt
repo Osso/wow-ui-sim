@@ -697,7 +697,6 @@ C_LFGList.AcceptInvite # not-yet
 C_LFGList.CreateScenarioListing # not-yet
 C_LFGList.DeclineInvite # not-yet
 C_LFGList.GetActivityIDForQuestID # not-yet
-C_LFGList.GetOwnedKeystoneActivityAndGroupAndLevel # not-yet
 C_LFGList.GetSearchResultFriends # not-yet
 C_LFGList.GetSearchResultLeaderInfo # not-yet
 C_LFGList.GetSearchResultPlayerInfo # not-yet

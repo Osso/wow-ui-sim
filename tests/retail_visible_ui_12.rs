@@ -15,6 +15,12 @@ const SETUP: &str = r#"
 
 prefork_full_ui_case! {
 fn lfg_listing_editor_opens_two_categories(env: &WowLuaEnv) {
+    use wow_ui_sim::lua_api::state_types::OwnedKeystone;
+    let state = env.state();
+    let mut sim = state.borrow_mut();
+    sim.lfg_activities.iter_mut().find(|row| row.activity_id == 1190).unwrap().challenge_map_id = Some(9001);
+    sim.mythic_plus.owned_keystone = Some(OwnedKeystone { level: 7, challenge_map_id: 9001 });
+    drop(sim);
     route(env, LFG_LISTING_EDITOR_OPENS_TWO_CATEGORIES);
 }
 }
@@ -33,6 +39,7 @@ const LFG_LISTING_EDITOR_OPENS_TWO_CATEGORIES: &str = r#"
         assert(e.selectedCategory==category and e.selectedActivity)
         assert(C_LFGList.GetActivityInfoTable(e.selectedActivity).categoryID==category)
         assert(e.Label:GetText()==C_LFGList.GetLfgCategoryInfo(category).name)
+        if category==2 then assert(e.selectedActivity==1190) end
     end
 "#;
 

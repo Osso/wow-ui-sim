@@ -135,6 +135,10 @@ pub(crate) fn register_editor_methods(state: &mut LuaState) -> LuaResult<()> {
             activity_in_current_area as rilua::RustFn,
         ),
         ("GetKeystoneForActivity", keystone_for_activity),
+        (
+            "GetOwnedKeystoneActivityAndGroupAndLevel",
+            owned_keystone_activity,
+        ),
         ("SetEntryTitle", set_entry_title),
         ("DoesEntryTitleMatchPrebuiltTitle", matches_entry_title),
     ] {
@@ -210,4 +214,29 @@ fn matches_entry_title(state: &mut LuaState) -> LuaResult<u32> {
     let actual = read_creation_text(state)?.name;
     state.push(Val::Bool(title.is_some_and(|title| title == actual)));
     Ok(1)
+}
+
+/// Retail LFGListInfoDocumentation.lua:350. The regular owned key is supplied
+/// by the Mythic+ model; no Timewalking key is currently supplied.
+fn owned_keystone_activity(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    if Option::<bool>::from_stack(state, 1)?.unwrap_or(false) {
+        return Ok(0);
+    }
+    let owned = {
+        let sim = borrow_state(state)?;
+        sim.mythic_plus.owned_keystone.and_then(|key| {
+            sim.lfg_activities
+                .iter()
+                .find(|activity| activity.challenge_map_id == Some(key.challenge_map_id))
+                .map(|activity| (activity.activity_id, activity.group_id, key.level))
+        })
+    };
+    let Some((activity, group, level)) = owned else {
+        return Ok(0);
+    };
+    for value in [f64::from(activity), f64::from(group), f64::from(level)] {
+        state.push(Val::Num(value));
+    }
+    Ok(3)
 }
