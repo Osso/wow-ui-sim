@@ -143,6 +143,24 @@ fn test_get_action_info_returns_nil_for_empty_slot() {
     assert!(is_nil);
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn test_get_action_info_outfit_shadows_macro_and_spell() {
+    let env = env();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.action_bars.insert(101, 7001);
+        sim.action_macros.insert(101, 78);
+        sim.action_outfits.insert(101, 900);
+    }
+    let info = || env.eval::<(String, i64)>("return GetActionInfo(101)").unwrap();
+    assert_eq!(info(), ("outfit".into(), 900));
+    env.state().borrow_mut().action_outfits.remove(&101);
+    assert_eq!(info(), ("macro".into(), 78));
+    env.state().borrow_mut().action_macros.remove(&101);
+    assert_eq!(info(), ("spell".into(), 7001));
+}
+
 // Retail and Forever publish the legacy global from the original
 // Blizzard_DeprecatedActionBar addon (86dc74b163 retired the forwarding
 // fallback there).

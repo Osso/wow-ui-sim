@@ -654,10 +654,10 @@ fn action_cursor(sim: &SimState, slot: u32) -> Option<CursorInfo> {
     if let Some(action) = sim.action_collections.get(&slot) {
         return Some(action.cursor());
     }
-    if let Some(&macro_index) = sim.action_macros.get(&slot) {
-        Some(CursorInfo::Macro { macro_index })
-    } else if let Some(&outfit_id) = sim.action_outfits.get(&slot) {
+    if let Some(&outfit_id) = sim.action_outfits.get(&slot) {
         Some(CursorInfo::TransmogOutfit { outfit_id })
+    } else if let Some(&macro_index) = sim.action_macros.get(&slot) {
+        Some(CursorInfo::Macro { macro_index })
     } else {
         sim.action_bars
             .get(&slot)
