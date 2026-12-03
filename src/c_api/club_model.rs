@@ -143,6 +143,11 @@ impl Club {
             | "canEditOwnMessage"
             | "canGetInvitation"
             | "canRevokeOwnInvitation" => true,
+            "canCreateStream"
+            | "canDestroyStream"
+            | "canSetStreamName"
+            | "canSetStreamSubject"
+            | "canSetStreamAccess" => super::club_changes::supports_profile() && role <= LEADER,
             "canSendInvitation"
             | "canSetOtherMemberNote"
             | "canSetOtherMemberAttribute"
@@ -176,11 +181,19 @@ impl Club {
     }
 }
 
+#[derive(Clone, Debug, Default)]
+pub(super) struct ClubMetadata {
+    pub broadcast: String,
+    pub favorite_time: Option<u64>,
+    pub social_queueing: Option<bool>,
+}
+
 #[derive(Clone, Debug)]
 pub struct ClubState {
     /// Supplied incoming invitations for the active player; no rows by default.
     pub self_invitations: Vec<super::club_self_invitations::SelfInvitation>,
     pub clubs: BTreeMap<String, Club>,
+    pub(super) metadata: BTreeMap<String, ClubMetadata>,
     /// INFERRED host inputs for RequiresClubsInitialized / HasRestrictions.
     /// Restrictions deny mutations without events; queries remain available.
     pub initialized: bool,
@@ -209,6 +222,7 @@ impl Default for ClubState {
         Self {
             self_invitations: Vec::new(),
             clubs: BTreeMap::new(),
+            metadata: BTreeMap::new(),
             initialized: true,
             restriction_reason: 0,
             account_muted_club_ids: BTreeSet::new(),
@@ -233,6 +247,15 @@ impl ClubState {
     pub fn allocate_id(&mut self, kind: &str) -> String {
         self.next_id += 1;
         format!("{kind}-{:016x}", self.next_id)
+    }
+
+    pub(super) fn allocate_stream_id(&mut self, club: &Club) -> u64 {
+        loop {
+            self.next_id += 1;
+            if club.streams.iter().all(|stream| stream.id != self.next_id) {
+                return self.next_id;
+            }
+        }
     }
 
     pub fn can_mutate(&self) -> bool {

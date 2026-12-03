@@ -554,6 +554,7 @@ pub(crate) mod class_talent_commands;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod class_talent_commit;
 pub(crate) mod class_talent_configs;
+mod club_changes;
 mod club_inputs;
 mod club_members;
 pub mod club_model;
