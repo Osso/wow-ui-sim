@@ -83,6 +83,16 @@ Library, prefork and the remaining certified targets run in one overlapping thre
 
 Per-name records are written beside the attempt result and merged into `tools/integration-costs.json` by `tools/refresh_integration_costs.py` in a separate data commit. The first passing run of this runner (`production-dynamic-queue4`, source `fa035750e629797a35f6b0511e6bf36800ee6366`) completed in 979.09 s: 56.62 s warm build, 861.8 s integration over 10 lanes plus 6 overlapping tail threads, 60.7 s runner overhead, 8,889.1 test CPU-seconds, 13.7 GiB kernel peak, and 11,963 per-case records (441 isolated). That is 167.6 s faster than the 1,146.6 s fixed-partition proof, and the gain is the overlapped 376 s of tail work rather than a cheaper integration phase. The old fixed partitions balanced saved weights almost exactly but left six lanes idle for hundreds of seconds; the new queue reuses that capacity.
 
+## Grouped fixtures did not run in production — 2026-12-03
+
+Three defects kept the [grouped fixture](../../../tests/common/grouped_fixture.rs) from saving time or from being usable by most families.
+
+- **Allowlist never reached a batch.** VERIFIED in the recorded batch command of Retail attempt `20f5bec0dffd`: it names 26 `--setenv` variables, and `WOW_SIM_GROUPED_FIXTURE_FAMILIES` is not one of them. `systemd-run` forwards only the variables that `--setenv` names, so every allowlisted family built one fixture per case. The runner now names the variable on each batch command.
+- **Cost isolation defeated the shared fixture.** VERIFIED in the same attempt: 46 of 49 `protected_method_coverage` cases ran alone because their saved cost is at least 5 seconds. A saved cost includes a fixture build, so the isolation kept itself in force. A verified family is no longer isolated or split by saved cost.
+- **Thread-local template registries.** VERIFIED in source: `crates/sim-xml` keeps the frame, texture and animation template registries in `thread_local!` storage, and libtest runs each test on a new thread. A child forked from a later test thread found the registry of that thread. A templated `CreateFrame` then returned a frame without its template children, which is how `ArdenwealdGardening.Create` lost `Background`. INFERRED: this is the cause of the earlier "fails only in grouped mode, after another case" reports for `actionbar`, `achievementui` and `animadiversionui`. Each fixture now lives on its own thread, which also forks its children, and a second fixture no longer clears the registry of the first.
+
+A failing child used to lose its panic text, because libtest captures output per test thread. The fixture thread now redirects stdout and stderr to a file for the build and the child, and the failing test reports that text.
+
 ## Sources
 
 - [Scheduling contract](../../specs/necessary-suite-runtime.md) — warm-run target and unchanged coverage requirements
@@ -93,6 +103,7 @@ Per-name records are written beside the attempt result and merged into `tools/in
 - [SharedMapDataProviders test](../../../tests/blizzard_shared_map_data_providers_loads.rs) — commit `e1f9b210b1790258a6f865cc3df0e85f6364e8e0`, implicit dependency override, and retained assertions
 - [Blizzard addon closure harness](../../../tests/common/blizzard_addon_harness.rs) — fresh environments and dependency-ordered closure loading
 - [Blizzard addon override type](../../../src/loader/mod.rs) — ordered implicit dependency contract
+- [Grouped fixture regression test](../../../tests/grouped_fixture_threads.rs) — two fixture shapes reused from later test threads
 - [timeout re-exec implementation](../../../tests/common/timeout_reexec.rs) — exact child launch, polling, output drains, handshake, and cleanup
 - [timeout re-exec tests](../../../tests/timeout_reexec.rs) — panic, timeout, sibling, descendant, and nested-guard proofs
 - [prefork runner](../../../tests/common/prefork.rs) — bounded workers and isolated child execution

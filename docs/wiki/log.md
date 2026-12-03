@@ -1,3 +1,7 @@
+## [2026-12-03] investigation | Grouped fixtures in production
+
+Recorded in [test runtime optimization](investigations/test-runtime-optimization.md#grouped-fixtures-did-not-run-in-production--2026-12-03) why the grouped-fixture allowlist never reached a batch, why cost isolation defeated it, and why thread-local template registries failed most families.
+
 ## [2026-12-03] implementation | Forever outfit models
 
 Extended the shared [outfit model](systems/transmog-outfits.md) to Forever applied/viewed selection, sheathe choices and linked-slot topology; documented native evidence limits.
