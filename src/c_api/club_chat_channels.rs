@@ -1,13 +1,12 @@
 //! Community stream channels in the shared chat-channel list.
 use super::club_changes::stream_id_arg;
-use super::club_members::{read_club, string_arg};
-use super::helpers::set_table_array;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
+use super::club_members::read_club;
+use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::state::ChatChannel;
+use rilua::LuaResult;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
 
-fn channel_prefix(club_id: &str) -> String {
+pub(super) fn channel_prefix(club_id: &str) -> String {
     format!("Community:{club_id}:")
 }
 
@@ -29,23 +28,7 @@ pub(super) fn add_channel(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-pub(super) fn stream_ids(state: &mut LuaState) -> LuaResult<u32> {
-    let club_id = string_arg(state, 1)?;
-    let prefix = channel_prefix(&club_id);
-    let ids: Vec<u64> = borrow_state(state)?
-        .chat_channels
-        .iter()
-        .filter_map(|channel| stream_id_for_channel(&channel.name, &prefix))
-        .collect();
-    let table = create_table(state);
-    for (index, id) in ids.into_iter().enumerate() {
-        set_table_array(state, table, index as i64 + 1, Val::Num(id as f64));
-    }
-    state.push(table);
-    Ok(1)
-}
-
-fn stream_id_for_channel(channel: &str, prefix: &str) -> Option<u64> {
+pub(super) fn stream_id_for_channel(channel: &str, prefix: &str) -> Option<u64> {
     channel.strip_prefix(prefix)?.parse().ok()
 }
 
