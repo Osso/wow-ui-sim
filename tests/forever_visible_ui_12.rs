@@ -311,3 +311,32 @@ for _,frame in ipairs({GroupLootFrame1,GroupLootFrame2}) do
 end
 assert(seen[77]==60000 and seen[78]==35000);
 "#;
+
+#[test]
+fn original_self_popup_displays_distinct_party_loot_choices() {
+    replay(PARTY_POPUP);
+}
+
+const PARTY_POPUP: &str = r#"
+A_Admin.SetManualClock(100);
+A_Admin.SetPartySize(2);
+A_Admin.SetPartyMember(1,'Audit One',2,20);
+A_Admin.SetPartyMember(2,'Audit Two',8,20);
+A_Admin.SetPartyLeader(0);
+A_Admin.AdvanceTime(.6);
+local function menuRow(label)
+    for _,row in ipairs({Menu.GetManager():GetOpenMenu():GetChildren()}) do
+        if row:IsVisible() and row.fontString and row.fontString:GetText()==label then return row end
+    end
+end
+local function check(method, threshold, label, quality)
+    assert(C_PartyInfo.SetLootMethod(method));
+    SetLootThreshold(threshold);
+    UnitPopup_OpenMenu('SELF',{fromPlayerFrame=true,ownerFrame=PlayerFrame,unit='player'});
+    A_Admin.AdvanceTime(.6);
+    assert(menuRow(label) and menuRow(quality), 'expected visible loot menu rows');
+    Menu.GetManager():CloseMenus();
+end
+check(Enum.LootMethod.Group,2,LOOT_GROUP_LOOT,ITEM_QUALITY2_DESC);
+check(Enum.LootMethod.Freeforall,4,LOOT_FREE_FOR_ALL,ITEM_QUALITY4_DESC);
+"#;
