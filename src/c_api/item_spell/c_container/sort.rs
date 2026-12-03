@@ -7,6 +7,7 @@ use crate::c_api::item_location::ItemSlot;
 use crate::lua_api::SimState;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::borrow_state_mut;
+use crate::lua_bridge::FromStack;
 use rilua::{LuaResult, Val, vm::state::LuaState};
 
 use super::{BAG_SLOT_FLAG_DISABLE_AUTO_SORT, bag_slot_flag_is_set};
@@ -18,7 +19,33 @@ pub(super) fn sort_bags(state: &mut LuaState) -> LuaResult<u32> {
     let bags = (0..=5)
         .filter(|&bag| !bag_slot_flag_is_set(state, bag, BAG_SLOT_FLAG_DISABLE_AUTO_SORT))
         .collect::<Vec<_>>();
-    let changed = sort_carried_bags(&mut *borrow_state_mut(state)?, bags);
+    sort_and_notify(state, bags)
+}
+
+pub(super) fn sort_bank(state: &mut LuaState) -> LuaResult<u32> {
+    let bank = i32::from_stack(state, 1)?;
+    let bags = purchased_bank_bags(&*crate::lua_api::methods::borrow_state(state)?, bank);
+    sort_and_notify(state, bags)
+}
+
+fn purchased_bank_bags(sim: &SimState, bank: i32) -> Vec<i32> {
+    let model = &sim.forever_startup;
+    if !model.viewable_bank_types.contains(&bank)
+        || model.bank_locked_reasons.get(&bank).copied().unwrap_or(0) != 0
+    {
+        return Vec::new();
+    }
+    model
+        .purchased_bank_tabs
+        .get(&bank)
+        .into_iter()
+        .flatten()
+        .map(|tab| tab.id as i32)
+        .collect()
+}
+
+fn sort_and_notify(state: &mut LuaState, bags: Vec<i32>) -> LuaResult<u32> {
+    let changed = sort_selected_bags(&mut *borrow_state_mut(state)?, bags);
     for bag in &changed {
         dispatch_event_now(state, "BAG_UPDATE", &[Val::Num((*bag).into())])?;
     }
@@ -28,7 +55,7 @@ pub(super) fn sort_bags(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn sort_carried_bags(sim: &mut SimState, bags: Vec<i32>) -> Vec<i32> {
+fn sort_selected_bags(sim: &mut SimState, bags: Vec<i32>) -> Vec<i32> {
     let mut changed = Vec::new();
     for bag in bags {
         let moves = plan_bag_sort(sim, bag);

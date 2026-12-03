@@ -18,15 +18,74 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         in_chat_messaging_lockdown,
     )?;
     register_window_queries(state, namespace)?;
-    if super::club_changes::supports_profile() {
-        table_set_rust_fn_static(state, namespace, "GetClubStreamIDs", community_stream_ids)?;
-    }
+    register_channel_queries(state, namespace)?;
     #[cfg(feature = "client-retail")]
     table_set_rust_fn_static(state, namespace, "IsLoggingChat", is_logging_chat)?;
     // Forever 70707 ChatInfoDocumentation.lua:485 declares the same expression arguments.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     super::chat_expressions::register(state)?;
     Ok(())
+}
+
+fn register_channel_queries(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    #[cfg(feature = "client-wowforever")]
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetChannelRosterInfo",
+        channel_roster_info,
+    )?;
+    if super::club_changes::supports_profile() {
+        table_set_rust_fn_static(state, namespace, "GetClubStreamIDs", community_stream_ids)?;
+    }
+    Ok(())
+}
+
+// INFERRED: the existing channel model includes the local player followed
+// by sorted invited members; only return GUIDs supplied by known identity state.
+#[cfg(feature = "client-wowforever")]
+fn channel_roster_info(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::methods::create_string;
+    use crate::lua_bridge::FromStack;
+    let channel = u32::from_stack(state, 1)?;
+    let row = u32::from_stack(state, 2)?;
+    let Some((name, owner, moderator, guid)) =
+        channel_roster_row(&*borrow_state(state)?, channel, row)
+    else {
+        return Ok(0);
+    };
+    let name = create_string(state, &name);
+    let guid = guid.map_or(Val::Nil, |guid| create_string(state, &guid));
+    state.push(name);
+    state.push(Val::Bool(owner));
+    state.push(Val::Bool(moderator));
+    state.push(guid);
+    Ok(4)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn channel_roster_row(
+    sim: &crate::lua_api::SimState,
+    channel: u32,
+    row: u32,
+) -> Option<(String, bool, bool, Option<String>)> {
+    let channel = sim.chat_channels.get(channel.checked_sub(1)? as usize)?;
+    let name = if row == 1 {
+        &sim.player.name
+    } else {
+        channel.members.iter().nth(row.checked_sub(2)? as usize)?
+    };
+    let owner = channel.owner.as_ref() == Some(name);
+    let moderator = owner || channel.moderators.contains(name);
+    let guid = if row == 1 {
+        crate::lua_api::globals::unit_misc::existing_guid_for_unit(sim, "player")
+    } else {
+        None
+    };
+    Some((name.clone(), owner, moderator, guid))
 }
 
 #[cfg(feature = "client-wowforever")]

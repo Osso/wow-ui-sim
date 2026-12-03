@@ -206,3 +206,97 @@ const RECAP_ROWS: &str = r#"
         HideUIPanel(DeathRecapFrame)
     end
 "#;
+
+#[test]
+fn taxi_destination_click_debits_two_fares_and_signals_departure() {
+    let env = forever_game_env();
+    env.exec("A_Admin.SetManualClock(100)").unwrap();
+    for fare in [150, 275] {
+        env.state().borrow_mut().player.on_taxi = false;
+        env.exec(&format!("TaxiFare = {fare}")).unwrap();
+        env.exec(TAXI_DEPARTURE).unwrap();
+    }
+}
+
+const TAXI_DEPARTURE: &str = r#"
+    A_Admin.SetMoney(100000)
+    local map = 1415
+    local function node(slot, name, x, y, kind, routes)
+        return {mapID=map,nodeID=900+slot,name=name,atlasName='TaxiNode',textureKit='',faction=0,x=x,y=y,state=kind,slotIndex=slot,isUndiscovered=false,useSpecialIcon=false,isMapLayerTransition=false,cost=TaxiFare,routes=routes}
+    end
+    A_Admin.SetTaxiMapID(map)
+    A_Admin.SetTaxiMapNodes({node(1,'Origin',.2,.3,Enum.FlightPathState.Current),node(2,'Stormwind',.7,.6,Enum.FlightPathState.Reachable,{{sourceSlot=1,destinationSlot=2}})})
+    local events = {}
+    local listener = CreateFrame('Frame')
+    for _, event in ipairs({'PLAYER_MONEY','TAXIMAP_CLOSED','PLAYER_CONTROL_LOST'}) do listener:RegisterEvent(event) end
+    listener:SetScript('OnEvent',function(_, event) events[event]=(events[event] or 0)+1 end)
+    A_Admin.OpenTaxiMap(Enum.UIMapSystem.Taxi); A_Admin.AdvanceTime(.4)
+    assert(TaxiFrame:IsVisible() and TaxiButton2:IsVisible() and TaxiButton2:IsEnabled())
+    assert(TaxiNodeCost(2)==TaxiFare and not UnitOnTaxi('player'))
+    TaxiButton2:Click(); A_Admin.AdvanceTime(.4)
+    assert(not TaxiFrame:IsVisible() and UnitOnTaxi('player'))
+    assert(GetMoney()==100000-TaxiFare)
+    assert(events.PLAYER_MONEY==1 and events.TAXIMAP_CLOSED==1 and events.PLAYER_CONTROL_LOST==1)
+    listener:UnregisterAllEvents()
+"#;
+
+#[test]
+fn bank_cleanup_accept_sorts_two_distinct_slot_fixtures() {
+    forever_game_env().exec(BANK_CLEANUP).unwrap();
+}
+const BANK_CLEANUP: &str = r#"
+    A_Admin.SetManualClock(100)
+    local t, bag = Enum.BankType.Character, Enum.BagIndex.CharacterBankTab_1
+    A_Admin.SetBankViewableTypes({t})
+    A_Admin.SetPurchasedBankTabData(t,{{ID=bag,name='Character',icon=134400,depositFlags=0,tabCleanupConfirmation='Clean',tabNameEditBoxHeader='Rename'}})
+    A_Admin.SetBankAccess(t,'{"maximumTabs":3}')
+    for _, slots in ipairs({{2,5,8},{9,4,7}}) do
+        A_Admin.ClearBags()
+        SetCVar('bankConfirmTabCleanUp','1')
+        A_Admin.AddBagItem(bag,slots[1],1728,1)
+        A_Admin.AddBagItem(bag,slots[2],2840,8)
+        A_Admin.AddBagItem(bag,slots[3],2840,3)
+        A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.Banker)
+        A_Admin.AdvanceTime(.5)
+        local button=BankFrame.BankPanel.AutoSortButton
+        assert(BankFrame:IsVisible() and button:IsVisible() and button:IsEnabled())
+        button:Click(); A_Admin.AdvanceTime(.5)
+        local popup=BankCleanUpConfirmationPopup
+        assert(popup:IsVisible()); popup.AcceptButton:Click(); A_Admin.AdvanceTime(.5)
+        assert(not popup:IsVisible())
+        local first, second, third = C_Container.GetContainerItemInfo(bag,1), C_Container.GetContainerItemInfo(bag,2), C_Container.GetContainerItemInfo(bag,3)
+        assert(first.itemID==1728 and first.stackCount==1)
+        assert(second.itemID==2840 and third.itemID==2840 and second.stackCount+third.stackCount==11)
+        for i=4,9 do assert(not C_Container.GetContainerItemInfo(bag,i)) end
+    end
+"#;
+
+#[test]
+fn custom_channel_click_replaces_roster_rows_for_two_channels() {
+    forever_game_env().exec(CHANNEL_ROSTER).unwrap();
+}
+const CHANNEL_ROSTER: &str = r#"
+    A_Admin.SetManualClock(100)
+    JoinChannelByName('Audit Expedition'); JoinChannelByName('Audit Outriders')
+    ChannelInvite('Audit Expedition','Selwyn'); ChannelInvite('Audit Outriders','Brakka'); ChannelInvite('Audit Outriders','Neth')
+    ToggleChannelFrame(); A_Admin.AdvanceTime(.5)
+    for _, case in ipairs({{'Audit Expedition',{'Selwyn'}},{'Audit Outriders',{'Brakka','Neth'}}}) do
+        local button
+        for _, b in ipairs(ChannelFrame.ChannelList.buttons) do
+            if b:IsVisible() and b:GetChannelName()==case[1] then button=b end
+        end
+        assert(button and button:IsEnabled()); button:Click(); A_Admin.AdvanceTime(.5)
+        assert(GetSelectedDisplayChannel()==button:GetChannelID() and GetNumChannelMembers()==#case[2]+1)
+        local expected = {[UnitName('player')]=true}
+        for _, name in ipairs(case[2]) do expected[name]=true end
+        local count=0
+        ChannelFrame.ChannelRoster.ScrollBox:ForEachFrame(function(row)
+            if row:IsVisible() then
+                local name=row:GetMemberName()
+                assert(expected[name], 'unexpected row '..tostring(name)); expected[name]=nil; count=count+1
+                assert(row.Name:GetText()==name)
+            end
+        end)
+        assert(count==#case[2]+1 and next(expected)==nil)
+    end
+"#;

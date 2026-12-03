@@ -357,3 +357,54 @@ fn currency_and_statistics_headers_fill_original_button_rows() {
         end
     "#).unwrap();
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn diagonal_taxi_route_pixels_follow_two_destination_slopes() {
+    let env = panel_env();
+    env.exec("A_Admin.SetManualClock(100)").unwrap();
+    for y in [0.6, 0.15] {
+        env.exec(&format!("TaxiDestinationY={y}")).unwrap();
+        env.exec(TAXI_ROUTE).unwrap();
+        let from: ScreenRect = env.eval("return TaxiButton1:GetScaledRect()").unwrap();
+        let to: ScreenRect = env.eval("return TaxiButton2:GetScaledRect()").unwrap();
+        let shown = render_panel(&env, "TaxiFrame");
+        env.exec("TaxiRoute1:Hide()").unwrap();
+        let hidden = render_panel(&env, "TaxiFrame");
+        assert_route_pixels(&shown, &hidden, from, to);
+        env.exec("CloseTaxiMap()").unwrap();
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+fn assert_route_pixels(shown: &RgbaImage, hidden: &RgbaImage, from: ScreenRect, to: ScreenRect) {
+    let center = |(x,y,w,h): ScreenRect| (x+w/2.0, HEIGHT as f32-y-h/2.0);
+    let (x1,y1)=center(from);
+    let (x2,y2)=center(to);
+    let slope=(y2-y1)/(x2-x1);
+    let mut near=0;
+    let mut far=0;
+    for x in (x1+20.0) as u32..(x2-20.0) as u32 {
+        for y in (y1.min(y2)-20.0) as u32..(y1.max(y2)+20.0) as u32 {
+            if shown.get_pixel(x,y)!=hidden.get_pixel(x,y) {
+                if (y as f32-y1-(x as f32-x1)*slope).abs()<20.0 { near+=1; } else { far+=1; }
+            }
+        }
+    }
+    assert!(near>100, "route pixels must connect the nodes: near={near}, far={far}");
+    assert!(far<near/5, "route must not repeat stripes: near={near}, far={far}");
+}
+
+#[cfg(feature = "client-wowforever")]
+const TAXI_ROUTE: &str = r#"
+    A_Admin.SetMoney(100000)
+    local map=1415
+    local function node(slot,name,x,y,kind,routes)
+        return {mapID=map,nodeID=900+slot,name=name,atlasName='TaxiNode',textureKit='',faction=0,x=x,y=y,state=kind,slotIndex=slot,isUndiscovered=false,useSpecialIcon=false,isMapLayerTransition=false,cost=150,routes=routes}
+    end
+    A_Admin.SetTaxiMapID(map)
+    A_Admin.SetTaxiMapNodes({node(1,'Origin',.2,.3,Enum.FlightPathState.Current),node(2,'Stormwind',.7,TaxiDestinationY,Enum.FlightPathState.Reachable,{{sourceSlot=1,destinationSlot=2}})})
+    A_Admin.OpenTaxiMap(Enum.UIMapSystem.Taxi); A_Admin.AdvanceTime(.4)
+    A_Admin.SetMouseOverFrame(TaxiButton2); TaxiButton2:GetScript('OnEnter')(TaxiButton2,true)
+    A_Admin.AdvanceTime(.4); assert(TaxiRoute1:IsVisible())
+"#;

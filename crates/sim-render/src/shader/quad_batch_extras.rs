@@ -38,6 +38,57 @@ struct ThreeSliceLayout {
     right_uv_start: f32,
 }
 
+#[derive(Clone, Copy, Debug)]
+struct UvCorner {
+    position: [f32; 2],
+    uv: [f32; 2],
+}
+
+fn clip_uv_triangle(triangle: [UvCorner; 3]) -> Vec<UvCorner> {
+    let mut polygon = triangle.to_vec();
+    for axis in 0..2 {
+        polygon = clip_uv_edge(&polygon, axis, 0.0, true);
+        polygon = clip_uv_edge(&polygon, axis, 1.0, false);
+    }
+    polygon
+}
+
+fn clip_uv_edge(polygon: &[UvCorner], axis: usize, edge: f32, lower: bool) -> Vec<UvCorner> {
+    let inside = |corner: UvCorner| {
+        if lower {
+            corner.uv[axis] >= edge
+        } else {
+            corner.uv[axis] <= edge
+        }
+    };
+    let mut result = Vec::new();
+    let Some(&last) = polygon.last() else {
+        return result;
+    };
+    let mut previous = last;
+    for &current in polygon {
+        if inside(previous) != inside(current) {
+            result.push(intersect_uv_edge(previous, current, axis, edge));
+        }
+        if inside(current) {
+            result.push(current);
+        }
+        previous = current;
+    }
+    result
+}
+
+fn intersect_uv_edge(a: UvCorner, b: UvCorner, axis: usize, edge: f32) -> UvCorner {
+    let t = (edge - a.uv[axis]) / (b.uv[axis] - a.uv[axis]);
+    let interpolate = |a: [f32; 2], b: [f32; 2]| std::array::from_fn(|i| a[i] + (b[i] - a[i]) * t);
+    let mut uv = interpolate(a.uv, b.uv);
+    uv[axis] = edge;
+    UvCorner {
+        position: interpolate(a.position, b.position),
+        uv,
+    }
+}
+
 impl QuadBatch {
     /// Push a textured quad by path with explicit per-vertex UV coordinates.
     /// Used for rotated UV mappings (e.g., BackdropTemplateMixin edge textures).
@@ -50,26 +101,66 @@ impl QuadBatch {
         color: [f32; 4],
         blend_mode: BlendMode,
     ) {
-        let vertex_start = self.vertices.len() as u32;
-        let base_index = self.vertices.len() as u32;
         let positions = quad_positions(bounds);
-        let flags = blend_mode as u32;
+        let corners = std::array::from_fn(|i| UvCorner {
+            position: positions[i],
+            uv: uvs[i],
+        });
+        if uvs.iter().flatten().any(|&v| !(0.0..=1.0).contains(&v)) {
+            self.push_clipped_uv_quad(&corners, path, color, blend_mode);
+        } else {
+            self.push_uv_corners(corners, path, color, blend_mode);
+        }
+    }
 
-        for i in 0..4 {
+    // Clip each source triangle against the unit texture square, retaining
+    // interpolation of position and UV. Pad triangles to four vertices for
+    // consumers that process the batch in quads (e.g. masking).
+    fn push_clipped_uv_quad(
+        &mut self,
+        corners: &[UvCorner],
+        path: &str,
+        color: [f32; 4],
+        blend: BlendMode,
+    ) {
+        for triangle in [
+            [corners[0], corners[1], corners[2]],
+            [corners[0], corners[2], corners[3]],
+        ] {
+            let clipped = clip_uv_triangle(triangle);
+            for i in 1..clipped.len().saturating_sub(1) {
+                self.push_uv_corners(
+                    [clipped[0], clipped[i], clipped[i + 1], clipped[i + 1]],
+                    path,
+                    color,
+                    blend,
+                );
+            }
+        }
+    }
+
+    fn push_uv_corners(
+        &mut self,
+        corners: [UvCorner; 4],
+        path: &str,
+        color: [f32; 4],
+        blend: BlendMode,
+    ) {
+        let start = self.vertices.len() as u32;
+        for corner in corners {
             self.vertices.push(QuadVertex {
-                position: positions[i],
-                tex_coords: uvs[i],
+                position: corner.position,
+                tex_coords: corner.uv,
                 color,
                 tex_index: -2,
-                flags,
-                local_uv: uvs[i],
+                flags: blend as u32,
+                local_uv: corner.uv,
                 mask_tex_index: -1,
                 mask_tex_coords: [0.0, 0.0],
             });
         }
-
-        self.push_quad_indices(base_index);
-        self.push_texture_request(path, vertex_start, 4);
+        self.push_quad_indices(start);
+        self.push_texture_request(path, start, 4);
     }
 
     /// Push a horizontal 3-slice texture with custom blend mode.

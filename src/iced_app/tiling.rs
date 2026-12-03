@@ -227,8 +227,13 @@ pub(super) fn emit_tiled_texture(
 }
 
 pub(super) fn has_uv_repeat(f: &crate::widget::Frame) -> bool {
-    f.tex_coords_quad
-        .is_some_and(|raw| raw.iter().any(|&value| value > 1.0))
+    f.tex_coords_quad.is_some_and(|raw| {
+        let axis_aligned =
+            raw[0] == raw[2] && raw[4] == raw[6] && raw[1] == raw[5] && raw[3] == raw[7];
+        let quarter_turn =
+            raw[0] == raw[4] && raw[2] == raw[6] && raw[1] == raw[3] && raw[5] == raw[7];
+        (axis_aligned || quarter_turn) && raw.iter().any(|&value| value > 1.0)
+    })
 }
 
 fn emit_uv_repeat_if_needed(

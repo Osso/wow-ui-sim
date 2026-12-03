@@ -61,6 +61,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "ShouldMapShowTaxiNodes",
         should_map_show_nodes,
     )?;
+    #[cfg(feature = "client-wowforever")]
+    table_set_rust_fn_static(state, state.global, "TakeTaxiNode", take_taxi_node)?;
     // INFERRED on Camelot: the selected TaxiFrame and FlightMap close on TAXIMAP_CLOSED.
     table_set_rust_fn_static(state, state.global, "CloseTaxiMap", close_taxi_map)
 }
@@ -149,6 +151,47 @@ fn close_taxi_map(state: &mut LuaState) -> LuaResult<u32> {
         TAXI_NODE_INTERACTION,
     )?;
     Ok(0)
+}
+
+// INFERRED from the selected Forever TaxiFrame.xml click and player control events.
+#[cfg(feature = "client-wowforever")]
+fn take_taxi_node(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = u32::from_stack(state, 1)?;
+    if !begin_taxi_flight(&mut *borrow_state_mut(state)?, slot) {
+        return Ok(0);
+    }
+    fire_named_event_state(state, "PLAYER_MONEY", &[]);
+    close_taxi_map(state)?;
+    fire_named_event_state(state, "PLAYER_CONTROL_LOST", &[]);
+    Ok(0)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn begin_taxi_flight(sim: &mut crate::lua_api::SimState, slot: u32) -> bool {
+    if sim.player.on_taxi
+        || !sim
+            .active_player_interactions
+            .contains(&TAXI_NODE_INTERACTION)
+    {
+        return false;
+    }
+    let Some(node) = sim
+        .taxi_map
+        .nodes
+        .iter()
+        .find(|node| node.slot_index == slot && node.state == 1)
+    else {
+        return false;
+    };
+    let Ok(cost) = i64::try_from(node.cost) else {
+        return false;
+    };
+    if sim.player.money < cost {
+        return false;
+    }
+    sim.player.money -= cost;
+    sim.player.on_taxi = true;
+    true
 }
 
 fn read_taxi_map_nodes(state: &mut LuaState, value: Val) -> LuaResult<Vec<TaxiMapNode>> {
