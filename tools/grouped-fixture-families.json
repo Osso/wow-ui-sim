@@ -1,5 +1,5 @@
 {
-  "comment": "Families whose cases fork from one shared fixture per process. Each listed family showed identical per-name outcomes grouped and ungrouped on Retail, and a measured CPU saving (handoff GROUPED-FIXTURES.md for the first four; handoff dots/test-simplify-3/REPORT.md for the rest). A family whose cases run under test_timeout! gains nothing: the runner gives each guarded case its own process.",
+  "comment": "Families whose cases fork from one shared fixture per process. Each listed family showed identical per-name outcomes grouped and ungrouped on Retail, and a lower median CPU and case wall time grouped than ungrouped over three runs (handoff dots/test-simplify-3/REPORT.md). A family whose cases each build a different fixture, or run under test_timeout!, gains nothing: the first rebuilds per case and the runner gives each guarded case its own process.",
   "families": [
     "protected_method_coverage",
     "blizzard_ui_blizzard_accountstore",
@@ -14,7 +14,6 @@
     "blizzard_ui_blizzard_addonperformance",
     "blizzard_ui_blizzard_arrow_callout_frame",
     "blizzard_ui_blizzard_artifact_ui",
-    "api_gaps_47_consumers",
     "blizzard_ui_blizzard_ardenweald_gardening",
     "blizzard_ui_blizzard_async_request",
     "api_gaps_45_consumers",
@@ -22,12 +21,8 @@
     "blizzard_ui_blizzard_accessibilitytemplates",
     "cross_faction_party_consumer",
     "professions_spellbook",
-    "player_actions_consumers",
     "unit_threat_consumer",
-    "trade_skill_catalog_projections",
-    "target_spell_item_context",
     "voice_login_consumer",
-    "party_info_instance_abandon",
     "ui_fix_7_panels",
     "social_restriction_consumers"
   ]
