@@ -335,12 +335,17 @@ def family_queues(names, costs, grouped_families=()):
     return deque(queues)
 
 
-def take_batch(families, costs, single=False):
-    """Take a small cost-bounded batch from the head family."""
+def take_batch(families, costs, single=False, shared_fixture=False):
+    """Take a small cost-bounded batch from the head family.
+
+    A shared-fixture family builds its fixture once per process. Its saved
+    per-name costs each include a fixture build, so they do not bound the batch.
+    """
     family = families[0]
     batch = [family.popleft()]
     load = costs.get(batch[0], 1)
-    while not single and family and len(batch) < BATCH_MAX_NAMES and load < BATCH_TARGET_SECONDS:
+    while (not single and family and len(batch) < BATCH_MAX_NAMES
+           and (shared_fixture or load < BATCH_TARGET_SECONDS)):
         name = family.popleft()
         batch.append(name)
         load += costs.get(name, 1)
@@ -365,6 +370,7 @@ def run_dynamic_suite(command, checkout, log, env, costs, budget, timeout_tests,
     guarded = [name for name in names if name not in reserved and name in timeout_tests]
     ordinary = [name for name in names if name not in reserved and name not in timeout_tests]
     pending = family_queues(ordinary, costs, grouped_families)
+    shared_fixture_families = set(grouped_families)
     guards = family_queues(guarded, costs)
     lanes, tail_threads = lane_plan(budget, bool(tail_jobs))
     # Guarded cases may wait on the global permit semaphore; keep running room
@@ -393,19 +399,22 @@ def run_dynamic_suite(command, checkout, log, env, costs, budget, timeout_tests,
                     lock.wait(0.2)
                     continue
                 head = families[0][0]
+                # Isolating a shared-fixture case by cost would rebuild the fixture
+                # for every name, which is the cost the family exists to remove.
+                shared_fixture = kind == "ordinary" and family_of(head) in shared_fixture_families
                 # A guarded case may block on the global permit semaphore. Holding
                 # several of them in one lane would stall that lane for every name
                 # in the batch, so each guarded batch carries exactly one case.
                 single = (kind == "guarded"
-                          or costs.get(head, 0) >= ISOLATE_SECONDS
-                          or head in memory_costs["peak_bytes"])
+                          or head in memory_costs["peak_bytes"]
+                          or (not shared_fixture and costs.get(head, 0) >= ISOLATE_SECONDS))
                 # Families are ordered heaviest-first, so the head name bounds the
                 # batch's admission; check before taking so nothing must be requeued.
                 admission = admission_bytes([head], memory_costs)
                 if state["admitted"] + admission > budget.memory_bytes:
                     lock.wait(0.2)
                     continue
-                batch = take_batch(families, costs, single)
+                batch = take_batch(families, costs, single, shared_fixture)
                 admission = admission_bytes(batch, memory_costs)
                 state["admitted"] += admission
                 if kind == "guarded":
@@ -437,11 +446,14 @@ def run_dynamic_suite(command, checkout, log, env, costs, budget, timeout_tests,
         try:
             batch_env = dict(env, RUST_TEST_THREADS="1",
                              WOW_SIM_TIMEOUT_CHILD_SLOTS=str(budget.timeout_slots))
+            launch = batch_command[:-1]
             if grouped_families:
                 batch_env["WOW_SIM_GROUPED_FIXTURE_FAMILIES"] = ",".join(grouped_families)
+                # systemd-run forwards only the variables that --setenv names.
+                launch.insert(launch.index("--"), "--setenv=WOW_SIM_GROUPED_FIXTURE_FAMILIES")
             step, output = run_step(
                 f"integration:{index}",
-                batch_command[:-1] + [sys.executable, str(WORKER), str(manifest)],
+                launch + [sys.executable, str(WORKER), str(manifest)],
                 checkout, io.StringIO(), batch_env)
             batch_records = json.loads(result_path.read_text()).get("records", []) if result_path.exists() else []
             with lock:

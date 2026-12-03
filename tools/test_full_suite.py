@@ -382,21 +382,59 @@ class IntegrationShardingTests(unittest.TestCase):
         self.assertLessEqual(len(lines), 2, f'{len(lines)} launches for 60 one-second tests')
         self.assertGreaterEqual(max(len(line.split(',')) for line in lines), 30)
 
+    def run_grouped_suite(self, body, costs, grouped):
+        """Run through a launcher that, like systemd-run, forwards only --setenv names."""
+        import io
+        launcher = self.root / 'filtering-systemd-run'
+        write_executable(launcher,
+            "import os, subprocess, sys\n"
+            "args = sys.argv[1:]\n"
+            "names = [arg.split('=', 1)[1] for arg in args[:args.index('--')]\n"
+            "         if arg.startswith('--setenv=')]\n"
+            "env = {name: os.environ[name] for name in names if name in os.environ}\n"
+            "sys.exit(subprocess.call(args[args.index('--') + 1:], env=env))\n")
+        binary = self.root / 'test-binary'
+        write_executable(binary, body)
+        return self.runner.run_dynamic_suite(
+            [str(launcher), '--unit=fixture', '-p', 'MemoryMax=9G', '--setenv=PATH', '--',
+             str(binary)],
+            self.root, io.StringIO(), dict(os.environ), costs, self.runner.TestBudget(2, 24), (),
+            self.memory_costs, (), None, grouped)
+
     def test_verified_grouped_families_reach_each_batch_environment(self):
         names = ['fam::a']
         body = selection_script(names,
             "(root / 'grouped-env').write_text(os.environ.get("
             "'WOW_SIM_GROUPED_FIXTURE_FAMILIES', '<unset>'))")
         body = "import os\n" + body
-        import io
-        binary = self.root / 'test-binary'
-        write_executable(binary, body)
-        step, _, _ = self.runner.run_dynamic_suite(
-            [str(self.launcher), '--unit=fixture', '-p', 'MemoryMax=9G', '--', str(binary)],
-            self.root, io.StringIO(), dict(os.environ), {}, self.runner.TestBudget(2, 24), (),
-            self.memory_costs, (), None, ('fam',))
+        step, _, _ = self.run_grouped_suite(body, {}, ('fam',))
         self.assertEqual(step['exit'], 0)
         self.assertEqual((self.root / 'grouped-env').read_text(), 'fam')
+
+    def test_verified_grouped_family_shares_one_process_despite_per_name_costs(self):
+        shared = [f'fam::case{index}' for index in range(12)]
+        loose = ['loose::a', 'loose::b']
+        names = shared + loose
+        body = (
+            "import pathlib, sys\n"
+            "root = pathlib.Path(__file__).parent\n"
+            "if '--list' in sys.argv:\n"
+            "    print('\\n'.join(name + ': test' for name in " + repr(names) + "))\n"
+            "    sys.exit(0)\n"
+            "selected = sys.argv[sys.argv.index('--exact') + 1:]\n"
+            "with (root / 'launches').open('a') as log:\n"
+            "    log.write(','.join(selected) + '\\n')\n"
+            "for name in selected:\n"
+            "    print('test ' + name + ' ... ok', flush=True)\n")
+        # Every saved cost includes a fixture build and exceeds the isolation threshold.
+        step, _, _ = self.run_grouped_suite(body, {name: 9.0 for name in names}, ('fam',))
+        self.assertEqual(step['exit'], 0)
+        launches = [sorted(line.split(','))
+                    for line in (self.root / 'launches').read_text().splitlines()]
+        self.assertIn(sorted(shared), launches)
+        self.assertIn(['loose::a'], launches)
+        self.assertIn(['loose::b'], launches)
+        self.assertEqual(len(launches), 3)
 
     def test_tail_steps_run_concurrently_with_integration(self):
         tail_binary = self.root / 'tail-binary'
