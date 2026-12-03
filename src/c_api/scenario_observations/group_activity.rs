@@ -2,6 +2,7 @@ use super::project;
 use super::{borrow_state_mut, read_input, register_methods};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
+use std::collections::BTreeMap;
 
 #[derive(Debug, Default, serde::Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
@@ -10,6 +11,7 @@ pub(super) struct GroupActivity {
     delve_complete: bool,
     delve_in_progress: bool,
     abandon_vote_cooldown: Option<VoteCooldown>,
+    nearby_creatures: BTreeMap<u32, Vec<CreaturePosition>>,
 }
 
 #[derive(Debug, serde::Deserialize)]
@@ -17,6 +19,14 @@ pub(super) struct GroupActivity {
 struct VoteCooldown {
     duration_seconds: f64,
     time_left_seconds: f64,
+}
+
+#[derive(Debug, Clone, Copy, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct CreaturePosition {
+    x: f64,
+    y: f64,
+    distance: f64,
 }
 
 pub(super) fn supply(state: &mut LuaState) -> LuaResult<u32> {
@@ -51,6 +61,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
                 ("GetInstanceAbandonVoteCooldownTime", abandon_vote_cooldown),
             ],
         )?;
+        crate::lua_api::globals::real::closest_unit_position::register(state)?;
     }
     Ok(())
 }
@@ -82,4 +93,19 @@ fn abandon_vote_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(duration));
     state.push(Val::Num(remaining));
     Ok(2)
+}
+
+pub(crate) fn closest_creature_position(state: &LuaState, id: u32) -> LuaResult<Option<[f64; 3]>> {
+    let sim = super::borrow_state(state)?;
+    let closest = sim
+        .scenario_observations
+        .group_activity
+        .nearby_creatures
+        .get(&id)
+        .and_then(|positions| {
+            positions
+                .iter()
+                .min_by(|a, b| a.distance.total_cmp(&b.distance))
+        });
+    Ok(closest.map(|position| [position.x, position.y, position.distance]))
 }

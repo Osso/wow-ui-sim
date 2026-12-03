@@ -1239,7 +1239,6 @@ ClearTutorials # not-yet
 ClickWorldMapActionButton # not-yet
 CloseGuildRoster # not-yet
 ClosestGameObjectPosition # not-yet
-ClosestUnitPosition # not-yet
 CollapseGuildTradeSkillHeader # not-yet
 CollapseWarGameHeader # not-yet
 ConfirmBNRequestInviteFriend # not-yet

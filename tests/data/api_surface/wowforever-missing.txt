@@ -1007,7 +1007,6 @@ ClearCursorHoveredItem # not-yet: temporary Lua workaround
 ClearOutage # not-yet
 ClearPendingBindConversionItem # not-yet
 ClosestGameObjectPosition # not-yet
-ClosestUnitPosition # not-yet
 ConsoleEcho # not-yet
 ConsoleExec # not-yet
 ConsoleGetColorFromType # not-yet: temporary Lua workaround

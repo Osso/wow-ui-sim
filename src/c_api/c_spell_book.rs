@@ -1046,7 +1046,11 @@ fn set_spell_trade_skill_link(state: &mut LuaState) -> LuaResult<u32> {
     let id =
         read_untainted_u32_argument(state, 1, "A_Admin.SetSpellTradeSkillLink", "spellID, link")?;
     let link = Option::<String>::from_stack(state, 2)?;
-    if spells::get_spell(id).is_none() {
+    let known_recipe = i32::try_from(id)
+        .ok()
+        .and_then(crate::lua_api::globals::profession_data::get_recipe)
+        .is_some();
+    if spells::get_spell(id).is_none() && !known_recipe {
         return Err(rilua::runtime_error("unknown spell in trade skill link"));
     }
     let mut sim = borrow_state_mut(state)?;

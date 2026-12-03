@@ -70,7 +70,6 @@ pub(super) fn supply(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    register_recipe_queries(state)?;
     // Retail and Forever ArtifactUIDocumentation.lua:332.
     register_methods(
         state,
@@ -97,8 +96,13 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         "C_TradeSkillUI",
         &[("GetProfessionSpells", profession_spells)],
     )?;
+    register_gamepad_and_recipes(state)
+}
+
+fn register_gamepad_and_recipes(state: &mut LuaState) -> LuaResult<()> {
     // Retail GamePadDocumentation.lua:198; Forever:207.
-    register_methods(state, "C_GamePad", &[("GetPowerLevel", gamepad_power)])
+    register_methods(state, "C_GamePad", &[("GetPowerLevel", gamepad_power)])?;
+    register_recipe_queries(state)
 }
 
 fn equipped_relic_slots(state: &mut LuaState) -> LuaResult<u32> {
