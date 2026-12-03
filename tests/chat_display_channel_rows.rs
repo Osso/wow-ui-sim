@@ -63,9 +63,11 @@ const DISPLAY_ROWS: &str = r#"
         end
         error('missing original channel row '..name)
     end
-    assert(button('Audit Group Header'):GetChannelID()==1)
+    local groupHeader=button('Audit Group Header')
+    assert(groupHeader:GetCategory()=='CHANNEL_CATEGORY_GROUP' and groupHeader:GetChannelID()==nil)
     assert(button('Audit Beta'):GetChannelNumber()==2)
-    assert(button('Audit Custom Header'):GetChannelID()==3)
+    local customHeader=button('Audit Custom Header')
+    assert(customHeader:GetCategory()=='CHANNEL_CATEGORY_CUSTOM' and customHeader:GetChannelID()==nil)
     assert(button('Audit Alpha'):GetChannelNumber()==1)
     SetSelectedDisplayChannel(4)
     assert(GetSelectedDisplayChannel()==4)
