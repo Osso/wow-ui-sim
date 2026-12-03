@@ -7,7 +7,9 @@
 
 use crate::c_api::helpers::ensure_namespace;
 use crate::lua_api::globals::create_frame::helpers_shared::create_frame_instance;
-use crate::lua_api::globals::real::protected_globals::refuse_tainted_caller;
+use crate::lua_api::globals::real::protected_globals::{
+    protected_call_refused, refuse_tainted_caller,
+};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_table, frame_ref, table_get,
@@ -50,6 +52,7 @@ pub(crate) fn register_c_ping_secure_surface(state: &mut LuaState) -> LuaResult<
     register_global_callback_accessors(state)?;
     register_callback_setters(state, table_ref)?;
     if is_retail_12_1_5() {
+        register_macro_ping(state)?;
         sends::register(state, table_ref)?;
         targeting::register(state, table_ref)?;
         // PingManagerSecureDocumentation.lua:21-30; the clear member is not declared.
@@ -329,6 +332,31 @@ fn set_ping_pin_frame_screen_clamp_state_updated_callback(state: &mut LuaState) 
 
 fn set_ping_radial_wheel_created_callback(state: &mut LuaState) -> LuaResult<u32> {
     set_namespace_callback(state, "pingRadialWheelCreated")
+}
+
+fn register_macro_ping(state: &mut LuaState) -> LuaResult<()> {
+    let namespace = ensure_namespace(state, "C_Ping")?;
+    table_set_rust_fn_static(state, namespace, "SendMacroPing", send_macro_ping)
+}
+
+// INFERRED: the ordinary macro command submits its payload to the registered
+// secure PingManager callback, which selects the target and sends the ping.
+fn send_macro_ping(state: &mut LuaState) -> LuaResult<u32> {
+    if protected_call_refused(state, "C_Ping.SendMacroPing", false)? {
+        return Ok(0);
+    }
+    let info = unwrap_secret(state, stack_val(state, 1))?;
+    if !matches!(info, Val::Table(_)) {
+        return Err(runtime_error("C_Ping.SendMacroPing requires PingMacroInfo"));
+    }
+    let callbacks = callback_table(state);
+    let callback = table_get(state, callbacks, "sendMacroPing");
+    if matches!(callback, Val::Function(_)) {
+        if let Err(error) = call_function_state(state, callback, &[info]) {
+            call_error_handler_state(state, &error.to_string());
+        }
+    }
+    Ok(0)
 }
 
 fn set_send_macro_ping_callback(state: &mut LuaState) -> LuaResult<u32> {

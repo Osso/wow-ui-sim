@@ -17,11 +17,6 @@ if rawget(C_CovenantSanctumUI, "EndInteraction") == nil then
     end
 end
 
-if rawget(C_CovenantSanctumUI, "GetCurrentTalentTreeID") == nil then
-    function C_CovenantSanctumUI.GetCurrentTalentTreeID()
-        return 0
-    end
-end
 "#;
 
 // Keep the prior non-Retail simulator scenario; it is not native-parity evidence.
@@ -41,6 +36,11 @@ end
 
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const LEGACY_SANCTUM_DEFAULTS_LUA: &str = r#"
+if rawget(C_CovenantSanctumUI, "GetCurrentTalentTreeID") == nil then
+    function C_CovenantSanctumUI.GetCurrentTalentTreeID()
+        return 0
+    end
+end
 if rawget(C_CovenantSanctumUI, "GetSoulCurrencies") == nil then
     function C_CovenantSanctumUI.GetSoulCurrencies()
         return {}

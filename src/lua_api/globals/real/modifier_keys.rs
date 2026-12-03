@@ -27,6 +27,28 @@ fn make_modifiers(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+// INFERRED: use the existing MakeModifiers mask and localized key names.
+fn modifier_string(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::methods::{create_string, table_get_static, val_to_string};
+    let modifiers = u32::from_stack(state, 1)?;
+    let mut names = Vec::new();
+    for (mask, key) in [
+        (1, "SHIFT_KEY_TEXT"),
+        (2, "CTRL_KEY_TEXT"),
+        (4, "ALT_KEY_TEXT"),
+    ] {
+        if modifiers & mask != 0 {
+            let value = table_get_static(state, Val::Table(state.global), key);
+            let name = val_to_string(state, value)
+                .ok_or_else(|| rilua::runtime_error(format!("missing modifier label {key}")))?;
+            names.push(name);
+        }
+    }
+    let value = create_string(state, &names.join("-"));
+    state.push(value);
+    Ok(1)
+}
+
 pub fn is_key_down(state: &mut LuaState) -> LuaResult<u32> {
     let key = String::from_stack(state, 1)?;
     let key = crate::lua_api::key_dispatch::normalized_key_name(&key);
@@ -296,5 +318,6 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     table_set_rust_fn_static(state, g, "IsMetaKeyDown", is_meta_key_down)?;
     table_set_rust_fn_static(state, g, "IsModifierKeyDown", is_modifier_key_down)?;
     table_set_rust_fn_static(state, g, "IsModifiedClick", is_modified_click)?;
+    table_set_rust_fn_static(state, g, "GetStringFromModifiers", modifier_string)?;
     Ok(())
 }

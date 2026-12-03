@@ -41,6 +41,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         state,
         "C_CovenantSanctumUI",
         &[
+            ("GetCurrentTalentTreeID", current_talent_tree),
             ("GetFeatures", features),
             ("GetSoulCurrencies", soul_currencies),
         ],
@@ -85,6 +86,13 @@ impl TalentCost {
     fn qualifies_as_soul_currency(&self) -> bool {
         self.quantity > 0 && !matches!(self.currency_id, 0 | ANIMA_CURRENCY_ID)
     }
+}
+
+// INFERRED: the active sanctum interaction reads the same supplied tree ID.
+fn current_talent_tree(state: &mut LuaState) -> LuaResult<u32> {
+    let id = borrow_state(state)?.garrison_trees.current_tree_id;
+    state.push(id.map_or(Val::Nil, |id| Val::Num(id as f64)));
+    Ok(1)
 }
 
 fn soul_currencies(state: &mut LuaState) -> LuaResult<u32> {

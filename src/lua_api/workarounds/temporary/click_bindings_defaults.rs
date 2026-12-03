@@ -25,16 +25,7 @@ if rawget(C_ClickBindings, "ExecuteBinding") == nil then
     end
 end
 
--- Real WoW ownership: the GLOBAL is the live API and C_ClickBindings.* is the
--- deprecated forwarder (Blizzard_Deprecated/Deprecated_12_0_7.lua rewrites the
--- C_ClickBindings entries to call the globals). Define the globals as the real
--- impls so those forwarders resolve instead of recursing / calling nil.
-if rawget(_G, "GetStringFromModifiers") == nil then
-    function GetStringFromModifiers(_modifiers)
-        return ""
-    end
-end
-
+-- Legacy namespace forwards to the Rust-owned global.
 if publishLegacyNative and rawget(C_ClickBindings, "GetStringFromModifiers") == nil then
     function C_ClickBindings.GetStringFromModifiers(modifiers)
         return GetStringFromModifiers(modifiers)

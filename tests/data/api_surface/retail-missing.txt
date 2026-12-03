@@ -283,7 +283,6 @@ C_CovenantPreview.CloseFromUI # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CovenantSanctumUI.DepositAnima # not-yet: temporary Lua workaround
 C_CovenantSanctumUI.EndInteraction # not-yet: temporary Lua workaround
-C_CovenantSanctumUI.GetCurrentTalentTreeID # not-yet: temporary Lua workaround
 C_CraftingOrders.CalculateCraftingOrderPostingFee # not-yet
 C_CraftingOrders.ClaimOrder # not-yet
 C_CraftingOrders.FulfillOrder # not-yet
@@ -777,7 +776,6 @@ C_PetJournal.GetSummonRandomFavoritePetGUID # not-yet
 C_PetJournal.IsJournalReadOnly # not-yet
 C_PetJournal.PetIsCapturable # not-yet
 C_PetJournal.PetIsUsable # not-yet
-C_Ping.SendMacroPing # not-yet: temporary Lua workaround
 C_Ping.TogglePingListener # not-yet
 C_PingSecure.ClearHitTestPingInfo # intentionally-unsupported: SecureOnly, native secure environment only
 C_PingSecure.CreateFrame # intentionally-unsupported: SecureOnly, native secure environment only

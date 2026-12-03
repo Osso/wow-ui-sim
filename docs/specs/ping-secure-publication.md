@@ -74,3 +74,9 @@ Basis: Retail 12.1.5 build 70688 WM38, WM38F restriction reporting, WM38F-B Crea
 - The point sender's distance check against the player position after eligibility (WM51-F7). The simulator has no player world position, so this raises a "not modeled" error.
 - Past the zero-ID check, these raise a "not modeled" error: item toy ownership and use predicates (WM47 Q5), the spell effect-aura predicate and spell metadata (WM47 Q3, Q6), and accepted spell categories, which need the category cooldown query (WM47 Q3).
 - In receiver selection: the rendering-priority flag, raised frame levels, parent-group comparisons, and the script-binding, access and execution-permission checks (WM47 Q8).
+
+## Macro ping routing
+
+**VERIFIED (Retail 70783):** `PingManagerDocumentation.lua:53–62` declares ordinary `C_Ping.SendMacroPing(PingMacroInfo)`, with restrictions and no declared return. `Blizzard_PingUI.toc:3–9` selects the secure PingManager and the global PingUtil. `Blizzard_PingUI.lua:66–74` initializes the manager; `Blizzard_PingManager.lua:50,204–246` registers the callback and chooses the target. The selected `Blizzard_ChatFrameBase/Mainline/SlashCommandsOverrides.lua:55–119` sends macro payloads.
+
+**INFERRED:** reject restricted callers, read the macro table, and synchronously deliver it to the existing secure manager callback. The manager's existing targeting and send model determines visible outcomes; absent callback gives no send, not a fabricated `PingResult`. Callback errors are reported through the simulator Lua error handler. Native argument copying, restriction details and unregistered-callback behavior remain UNKNOWN. Other epochs retain their previous macro sender.

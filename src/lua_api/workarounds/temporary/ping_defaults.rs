@@ -12,6 +12,10 @@ if rawget(C_Ping, "GetDefaultPingOptions") == nil then
     end
 end
 
+"#;
+
+#[cfg(not(feature = "client-retail"))]
+const LEGACY_MACRO_PING_LUA: &str = r#"
 if rawget(C_Ping, "SendMacroPing") == nil then
     function C_Ping.SendMacroPing()
         if Enum and Enum.PingResult and Enum.PingResult.FailedSilent then
@@ -24,6 +28,8 @@ end
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(PING_DEFAULTS_LUA)?;
+    #[cfg(not(feature = "client-retail"))]
+    lua.exec(LEGACY_MACRO_PING_LUA)?;
     Ok(())
 }
 
