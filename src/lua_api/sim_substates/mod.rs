@@ -832,6 +832,14 @@ pub struct ChatChannel {
     pub announcements: bool,
     /// Optional host-supplied `Enum.ChatChannelType` for a group display row.
     pub display_group_type: Option<i32>,
+    /// R88h137: the joined triple is disabled only when this state equals 1.
+    pub joined_state: i32,
+    /// Explicit display-count observation: Some(None) is nil, Some(Some(0)) is zero.
+    pub display_count_override: Option<Option<u32>>,
+    /// Full-width member-count observation; separate from the display-row count.
+    pub roster_count_override: Option<u64>,
+    /// Host-supplied aliases for the native name lookup.
+    pub name_aliases: Vec<String>,
 }
 
 /// Battlefield / arena / LFG queue state. A single slot models the

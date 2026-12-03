@@ -277,6 +277,13 @@ assert(GetChannelName('Audit Expedition')==1 and GetChannelName('Audit Outriders
 assert(GetSelectedDisplayChannel()==1);
 assert(CHAT_CONFIG_CHANNEL_LIST[1].channelName=='Audit Expedition');
 assert(CHAT_CONFIG_CHANNEL_LIST[2].channelName=='Audit Outriders');
-assert(C_ChatInfo.GetColorForChatType('CHANNEL1').r==1 and C_ChatInfo.GetColorForChatType('CHANNEL2').g==1)
+assert(C_ChatInfo.GetColorForChatType('CHANNEL1').r==1 and C_ChatInfo.GetColorForChatType('CHANNEL2').g==1);
+A_Admin.SetChatChannelGroup('Audit Outriders',Enum.ChatChannelType.PublicParty);
+assert(GetNumGroupChannels()==1 and GetNumDisplayChannels()==2);
+assert(GetChannelName('Audit Expedition')==1 and GetSelectedDisplayChannel()==2);
+assert(select(4,GetChannelDisplayInfo(1))==2 and select(4,GetChannelDisplayInfo(2))==1);
+ChatConfigChannelSettings_MoveChannelDown(1);
+A_Admin.AdvanceTime(.5);
+assert(GetChannelName('Audit Expedition')==2 and GetSelectedDisplayChannel()==2);
+assert(GetNumGroupChannels()==1 and select(4,GetChannelDisplayInfo(1))==1 and select(4,GetChannelDisplayInfo(2))==2)
 "#;
-

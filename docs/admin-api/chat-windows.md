@@ -14,3 +14,13 @@ The chat-window APIs store names, visibility, docking, and saved dimensions and 
 A_Admin.SetChatWindowState(1, "General", true, 1)
 A_Admin.SetChatWindowState(2, "Combat Log", true, 2)
 ```
+
+## Display-channel observations (Retail and Forever)
+
+The header inputs describe the separate display-index projection; they do not join channels. R88h137 §3 verifies the distinction and the local push contracts. Native population and final arity remain UNKNOWN.
+
+- `A_Admin.SetChatChannelGroup(name, kind)` sets the joined channel's group section (nil clears it), not its slash-channel index.
+- `A_Admin.SetChatDisplayHeaders(json)` replaces the supplied header array. Each row has `name`, `category` (original key), `group`, `collapsed`, optional `count`, `active`, and `channelType`.
+- `A_Admin.SetChatChannelDisplayState(name, state, count)` supplies the joined state (1 disables the flat triple) and display count (nil or numeric zero are distinct).
+- `A_Admin.SetChatChannelRosterCount(name, decimalString)` supplies an exact unsigned full-width count; nil restores the membership-derived count.
+- `A_Admin.SetChatChannelAliases(name, json)` supplies a JSON array of name aliases for lookup; results still publish the channel's displayed name.

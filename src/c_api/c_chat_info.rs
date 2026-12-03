@@ -74,7 +74,10 @@ fn channel_roster_row(
     channel: u32,
     row: u32,
 ) -> Option<(String, bool, bool, Option<String>)> {
-    let channel = sim.chat_channels.get(channel.checked_sub(1)? as usize)?;
+    let channel = crate::lua_api::globals::real::display_channels::display_channel_at(
+        sim,
+        channel.checked_sub(1)? as usize,
+    )?;
     let name = if row == 1 {
         &sim.player.name
     } else {
