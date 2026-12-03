@@ -684,7 +684,6 @@ pub struct LootMethodState {
     pub raid_master_index: i32,
     pub threshold: i32,
     /// Explicit loot opt-out selection; unsupplied means not opted out.
-    #[cfg(any(feature = "client-wrath", feature = "client-retail"))]
     pub opt_out: bool,
 }
 
@@ -695,6 +694,7 @@ impl Default for LootMethodState {
             // Other profiles retain their existing initial state.
             method: match crate::client_profile::ACTIVE {
                 crate::client_profile::ClientProfile::Wrath => "freeforall",
+                crate::client_profile::ClientProfile::WowForever => "group",
                 _ => "personalloot",
             }
             .into(),
@@ -703,7 +703,6 @@ impl Default for LootMethodState {
             // Wrath: approved temporary Uncommon fixture, not native parity.
             // Retire this fixture when native group loot threshold state is modeled.
             threshold: 2,
-            #[cfg(any(feature = "client-wrath", feature = "client-retail"))]
             opt_out: false,
         }
     }

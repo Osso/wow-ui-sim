@@ -616,7 +616,6 @@ C_PartyInfo.GetMinItemLevel # not-yet
 C_PartyInfo.IsRaidListEnabled # not-yet
 C_PartyInfo.IsRaidListSupported # not-yet
 C_PartyInfo.RequestInviteFromUnit # not-yet
-C_PartyInfo.SetLootMethod # not-yet
 C_PartyPose.ExtraAction # not-yet
 C_PartyPose.GetPartyPoseInfoByID # not-yet
 C_PartyPose.GetPartyPoseInfoByMapID # not-yet
