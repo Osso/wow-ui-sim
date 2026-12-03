@@ -44,6 +44,8 @@ pub struct TaxiMapNode {
 pub struct TaxiMapState {
     pub ui_map_id: i32,
     pub nodes: Vec<TaxiMapNode>,
+    pub selected_slot: Option<u32>,
+    pub pending_fare: Option<i64>,
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
@@ -61,7 +63,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "ShouldMapShowTaxiNodes",
         should_map_show_nodes,
     )?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, state.global, "TakeTaxiNode", take_taxi_node)?;
     // INFERRED on Camelot: the selected TaxiFrame and FlightMap close on TAXIMAP_CLOSED.
     table_set_rust_fn_static(state, state.global, "CloseTaxiMap", close_taxi_map)
@@ -153,22 +155,24 @@ fn close_taxi_map(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-// INFERRED from the selected Forever TaxiFrame.xml click and player control events.
-#[cfg(feature = "client-wowforever")]
+// R88h159: selection checks the fare but does not itself debit it.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn take_taxi_node(state: &mut LuaState) -> LuaResult<u32> {
     let slot = u32::from_stack(state, 1)?;
-    if !begin_taxi_flight(&mut *borrow_state_mut(state)?, slot) {
-        return Ok(0);
+    if request_taxi_flight(&mut *borrow_state_mut(state)?, slot) {
+        crate::lua_api::timer_layout::defer_rust_event(
+            state,
+            complete_departure,
+            "taxi departure",
+        )?;
     }
-    fire_named_event_state(state, "PLAYER_MONEY", &[]);
-    close_taxi_map(state)?;
-    fire_named_event_state(state, "PLAYER_CONTROL_LOST", &[]);
     Ok(0)
 }
 
-#[cfg(feature = "client-wowforever")]
-fn begin_taxi_flight(sim: &mut crate::lua_api::SimState, slot: u32) -> bool {
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn request_taxi_flight(sim: &mut crate::lua_api::SimState, slot: u32) -> bool {
     if sim.player.on_taxi
+        || sim.taxi_map.pending_fare.is_some()
         || !sim
             .active_player_interactions
             .contains(&TAXI_NODE_INTERACTION)
@@ -179,7 +183,7 @@ fn begin_taxi_flight(sim: &mut crate::lua_api::SimState, slot: u32) -> bool {
         .taxi_map
         .nodes
         .iter()
-        .find(|node| node.slot_index == slot && node.state == 1)
+        .find(|node| node.slot_index == slot && node.state == 1 && !node.routes.is_empty())
     else {
         return false;
     };
@@ -189,9 +193,33 @@ fn begin_taxi_flight(sim: &mut crate::lua_api::SimState, slot: u32) -> bool {
     if sim.player.money < cost {
         return false;
     }
-    sim.player.money -= cost;
-    sim.player.on_taxi = true;
+    sim.taxi_map.selected_slot = Some(slot);
+    sim.taxi_map.pending_fare = Some(cost);
     true
+}
+
+// INFERRED: complete the local departure at the next timer boundary.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn complete_departure(state: &mut LuaState) -> LuaResult<u32> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let Some(cost) = sim.taxi_map.pending_fare.take() else {
+            return Ok(0);
+        };
+        if sim.player.money < cost
+            || !sim
+                .active_player_interactions
+                .contains(&TAXI_NODE_INTERACTION)
+        {
+            return Ok(0);
+        }
+        sim.player.money -= cost;
+        sim.player.on_taxi = true;
+    }
+    fire_named_event_state(state, "PLAYER_MONEY", &[]);
+    close_taxi_map(state)?;
+    fire_named_event_state(state, "PLAYER_CONTROL_LOST", &[]);
+    Ok(0)
 }
 
 fn read_taxi_map_nodes(state: &mut LuaState, value: Val) -> LuaResult<Vec<TaxiMapNode>> {

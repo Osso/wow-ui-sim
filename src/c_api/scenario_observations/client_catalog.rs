@@ -12,6 +12,7 @@ pub(super) struct ClientCatalog {
     relic_item_level_increases: BTreeMap<u32, u32>,
     top_right_notch_region: NotchRegion,
     profession_spells: BTreeMap<u32, ProfessionSpells>,
+    ranked_recipe_spells: BTreeMap<u32, u32>,
     gamepad_power: BTreeMap<u32, PowerLevel>,
     current_gamepad_power: PowerLevel,
 }
@@ -95,8 +96,13 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         "C_TradeSkillUI",
         &[("GetProfessionSpells", profession_spells)],
     )?;
+    register_gamepad_and_recipes(state)
+}
+
+fn register_gamepad_and_recipes(state: &mut LuaState) -> LuaResult<()> {
     // Retail GamePadDocumentation.lua:198; Forever:207.
-    register_methods(state, "C_GamePad", &[("GetPowerLevel", gamepad_power)])
+    register_methods(state, "C_GamePad", &[("GetPowerLevel", gamepad_power)])?;
+    register_recipe_queries(state)
 }
 
 fn equipped_relic_slots(state: &mut LuaState) -> LuaResult<u32> {
@@ -260,4 +266,78 @@ fn gamepad_power_queries_distinguish_device_and_current_observations() {
         assert(C_GamePad.GetPowerLevel() == Enum.GamePadPowerLevel.Unknown)
         assert(C_GamePad.GetPowerLevel(1) == Enum.GamePadPowerLevel.Unknown)
     "#).unwrap();
+}
+
+fn register_recipe_queries(state: &mut LuaState) -> LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::WowForever | ClientProfile::Ptr
+    ) {
+        register_methods(
+            state,
+            "C_Spell",
+            &[("GetSpellSkillLineAbilityRank", recipe_rank)],
+        )?;
+    }
+    if ACTIVE == ClientProfile::Retail {
+        register_methods(
+            state,
+            "C_TradeSkillUI",
+            &[
+                ("GetRecipeLink", recipe_link),
+                ("GetTradeSkillLineForRecipe", recipe_skill_line),
+            ],
+        )?;
+    }
+    Ok(())
+}
+
+fn recipe_rank(state: &mut LuaState) -> LuaResult<u32> {
+    let id = super::super::c_spell::read_public_spell_identifier_at(
+        state,
+        1,
+        "C_Spell.GetSpellSkillLineAbilityRank",
+    )?;
+    let Some(id) = id else {
+        return Ok(0);
+    };
+    let rank = borrow_state(state)?
+        .scenario_observations
+        .client_catalog
+        .ranked_recipe_spells
+        .get(&id)
+        .copied();
+    let Some(rank) = rank else {
+        return Ok(0);
+    };
+    state.push(Val::Num(f64::from(rank)));
+    Ok(1)
+}
+
+fn recipe_link(state: &mut LuaState) -> LuaResult<u32> {
+    let id = u32::from_stack(state, 1)?;
+    let link = borrow_state(state)?
+        .spell_trade_skill_links
+        .get(&id)
+        .cloned();
+    let Some(link) = link else {
+        return Ok(0);
+    };
+    let value = create_string(state, &link);
+    state.push(value);
+    Ok(1)
+}
+
+fn recipe_skill_line(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let Some(profession) = crate::lua_api::globals::profession_data::get_profession_for_recipe(id)
+    else {
+        return Ok(0);
+    };
+    let name = create_string(state, profession.name);
+    state.push(Val::Num(f64::from(profession.skill_line_id)));
+    state.push(name);
+    state.push(Val::Nil);
+    Ok(3)
 }

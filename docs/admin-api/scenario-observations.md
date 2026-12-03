@@ -27,6 +27,9 @@ Example: `A_Admin.SetPlayerFeatureState('{"areaLootAllowed":true,"accountInvento
 |---|---|---|
 | `invitationsAllowed` | boolean | `C_PartyInfo.CanInvite` |
 | `delveComplete` | boolean | `C_PartyInfo.IsDelveComplete` |
+| `delveInProgress` | boolean | `C_PartyInfo.IsDelveInProgress` (false if complete) |
+| `abandonVoteCooldown` | optional `{durationSeconds,timeLeftSeconds}` | `C_PartyInfo.GetInstanceAbandonVoteCooldownTime` |
+| `nearbyCreatures` | creature ID to array of `{x,y,distance}` | `ClosestUnitPosition` (nearest matching row) |
 
 Example: `A_Admin.SetGroupActivityState('{"invitationsAllowed":true,"delveComplete":false}')`.
 
@@ -263,3 +266,5 @@ On Retail and Forever, `SetGlobalObservations` also accepts `accountSecured` (bo
 On Retail and Forever, `A_Admin.SetGarrisonTalentProgress(json)` replaces the snapshot. Pass `observedAt` (Unix seconds) and `talents` (object keyed by talent ID). Each row has `rank`, `selected`, optional `availability` (a `GarrisonTalentAvailability` enum value), and optional `activeResearch` (`{startTime,duration}`, seconds). Optional `conditionMet` and `playerConditionReason` drive the original disabled-row condition read. `researchDescription` is optional. A separate `unlockWorldQuests` object, if supplied, replaces the talent-to-quest ID mapping used by Anima Diversion. Supplying an empty `talents` object clears progress. Research expires against the simulation clock; a new observation is required to award rank or change availability. The setter does not fire events.
 
 Forever also accepts `A_Admin.SetGarrisonTalentCatalog(json)` to replace `trees` and `talents` (objects keyed by IDs). Use the record schema in the [Retail projection](../../data/db2/retail-12.1.5.70783/garrison-talent-catalog.json) for the input format, not as Forever data. Tree membership comes from each talent's `treeID`; talent `ranks` contain the zero-based `index`, `duration`, `perkSpellID`, `goldCost`, and `costs` array. `ability` and `socketInfo` can be nil when unlinked. Supply matching rows for each selected Sanctum feature. The catalog is empty until supplied on Forever. Retail uses its pinned catalog, not the Forever input.
+
+The [collection, recipe and party read projections spec](../specs/collection-recipe-party-read-projections.md) documents `wardrobeAcquisition` in `SetCollectionObservation` and `rankedRecipeSpells` in `SetClientCatalog`.

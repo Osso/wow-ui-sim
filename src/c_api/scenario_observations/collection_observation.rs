@@ -1,3 +1,5 @@
+#[path = "wardrobe_acquisition.rs"]
+mod wardrobe_acquisition;
 // C_TransmogCollection.HasFavorites: Retail TransmogItemsDocumentation.lua:690; Forever TransmogItemsDocumentation.lua:700.
 // C_ArtifactUI.DoesEquippedArtifactHaveAnyRelicsSlotted: ArtifactUIDocumentation.lua:120.
 use super::{borrow_state, borrow_state_mut, project, read_input, register_methods};
@@ -15,6 +17,7 @@ pub(super) struct CollectionObservation {
     pub(super) appearance_details: BTreeMap<i64, super::collection_source::AppearanceDetails>,
     pub(super) illusion_strings: BTreeMap<i64, super::collection_illusion::IllusionStrings>,
     pet_creatures: BTreeMap<u32, PetCreature>,
+    wardrobe_acquisition: wardrobe_acquisition::WardrobeAcquisition,
 }
 
 #[derive(Debug, serde::Deserialize)]
@@ -41,6 +44,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     register_favorites(state)?;
     register_source_queries(state)?;
     register_illusion_queries(state)?;
+    wardrobe_acquisition::register(state)?;
     // Retail and Forever PetJournalInfoDocumentation.lua:91.
     register_methods(
         state,

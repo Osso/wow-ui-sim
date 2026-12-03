@@ -10,10 +10,12 @@ use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_bridge::FromStack;
 use rilua::{LuaResult, Val, vm::state::LuaState};
 
+#[cfg(feature = "client-wowforever")]
 use super::{BAG_SLOT_FLAG_DISABLE_AUTO_SORT, bag_slot_flag_is_set};
 
 type Slot = (i32, i32);
 
+#[cfg(feature = "client-wowforever")]
 pub(super) fn sort_bags(state: &mut LuaState) -> LuaResult<u32> {
     // BagIndex.Backpack through BagIndex.ReagentBag.
     let bags = (0..=5)
@@ -24,7 +26,38 @@ pub(super) fn sort_bags(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn sort_bank(state: &mut LuaState) -> LuaResult<u32> {
     let bank = i32::from_stack(state, 1)?;
-    let bags = purchased_bank_bags(&*crate::lua_api::methods::borrow_state(state)?, bank);
+    let schedule = {
+        let mut sim = borrow_state_mut(state)?;
+        if purchased_bank_bags(&sim, bank).is_empty()
+            || sim.forever_startup.pending_bank_sorts.contains(&bank)
+        {
+            return Ok(0);
+        }
+        let pending = &mut sim.forever_startup.pending_bank_sorts;
+        let schedule = pending.is_empty();
+        pending.push(bank);
+        schedule
+    };
+    if schedule {
+        crate::lua_api::timer_layout::defer_rust_event(
+            state,
+            complete_bank_sorts,
+            "bank sort completion",
+        )?;
+    }
+    Ok(0)
+}
+
+// INFERRED: a later timer boundary applies the local ordering without merging stacks.
+fn complete_bank_sorts(state: &mut LuaState) -> LuaResult<u32> {
+    let bags = {
+        let mut sim = borrow_state_mut(state)?;
+        let banks = std::mem::take(&mut sim.forever_startup.pending_bank_sorts);
+        banks
+            .into_iter()
+            .flat_map(|bank| purchased_bank_bags(&sim, bank))
+            .collect()
+    };
     sort_and_notify(state, bags)
 }
 

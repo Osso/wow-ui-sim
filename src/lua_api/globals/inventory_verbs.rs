@@ -261,6 +261,9 @@ fn get_action_info(state: &mut LuaState) -> LuaResult<u32> {
         }
         Some(CursorInfo::Action { spell_id, .. }) => push_cursor_kind_id(state, "spell", spell_id)?,
         Some(CursorInfo::ActionBar { item_id }) => push_cursor_kind_id(state, "item", item_id)?,
+        Some(CursorInfo::Mount { mount_id, .. }) => {
+            push_cursor_kind_id(state, "summonmount", mount_id)?
+        }
         Some(CursorInfo::BattlePet { pet_id }) => return push_pet_action_info(state, &pet_id),
         _ => {
             state.push(Val::Nil);
@@ -543,8 +546,18 @@ fn push_legacy_item_cursor(state: &mut LuaState, item_id: u32, stack_count: i32)
 }
 
 fn push_mount_cursor(state: &mut LuaState, mount_id: u32, display_index: i32) -> LuaResult<u32> {
+    let index = if ACTIVE == ClientProfile::Retail {
+        borrow_state(state)?
+            .world
+            .mounts
+            .iter()
+            .position(|mount| mount.mount_id == mount_id)
+            .map_or(0, |index| index + 1) as f64
+    } else {
+        f64::from(display_index)
+    };
     push_cursor_kind_id(state, "mount", mount_id)?;
-    state.push(Val::Num(f64::from(display_index)));
+    state.push(Val::Num(index));
     Ok(3)
 }
 
@@ -654,10 +667,10 @@ fn action_cursor(sim: &SimState, slot: u32) -> Option<CursorInfo> {
     if let Some(action) = sim.action_collections.get(&slot) {
         return Some(action.cursor());
     }
-    if let Some(&macro_index) = sim.action_macros.get(&slot) {
-        Some(CursorInfo::Macro { macro_index })
-    } else if let Some(&outfit_id) = sim.action_outfits.get(&slot) {
+    if let Some(&outfit_id) = sim.action_outfits.get(&slot) {
         Some(CursorInfo::TransmogOutfit { outfit_id })
+    } else if let Some(&macro_index) = sim.action_macros.get(&slot) {
+        Some(CursorInfo::Macro { macro_index })
     } else {
         sim.action_bars
             .get(&slot)
@@ -694,30 +707,45 @@ fn assign_action_to_slot(sim: &mut SimState, slot: u32, cursor: &CursorInfo) -> 
 }
 
 fn assign_collection_action(sim: &mut SimState, slot: u32, cursor: &CursorInfo) -> LuaResult<bool> {
-    if ACTIVE != ClientProfile::WowForever {
+    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         return Ok(false);
     }
-    let action = match cursor {
-        CursorInfo::Mount { spell_id, .. } => {
-            crate::c_api::action_macros::clear_slot(sim, slot);
-            sim.action_bars.insert(slot, *spell_id);
-            return Ok(true);
-        }
-        CursorInfo::ActionBar { item_id }
-            if sim
-                .world
-                .toys
-                .iter()
-                .any(|toy| toy.item_id == *item_id && toy.is_collected) =>
-        {
-            CollectionAction::Toy(*item_id)
-        }
-        CursorInfo::BattlePet { pet_id } => CollectionAction::BattlePet(pet_id.clone()),
-        _ => return Ok(false),
+    if let CursorInfo::Mount { spell_id, .. } = cursor
+        && ACTIVE == ClientProfile::WowForever
+    {
+        crate::c_api::action_macros::clear_slot(sim, slot);
+        sim.action_bars.insert(slot, *spell_id);
+        return Ok(true);
+    }
+    let Some(action) = collection_action(sim, cursor) else {
+        return Ok(false);
     };
     crate::c_api::action_macros::clear_slot(sim, slot);
     sim.action_collections.insert(slot, action);
     Ok(true)
+}
+
+fn collection_action(sim: &SimState, cursor: &CursorInfo) -> Option<CollectionAction> {
+    match cursor {
+        CursorInfo::Mount {
+            mount_id, spell_id, ..
+        } => Some(CollectionAction::Mount {
+            mount_id: *mount_id,
+            spell_id: *spell_id,
+        }),
+        CursorInfo::ActionBar { item_id }
+            if ACTIVE == ClientProfile::WowForever
+                && sim
+                    .world
+                    .toys
+                    .iter()
+                    .any(|toy| toy.item_id == *item_id && toy.is_collected) =>
+        {
+            Some(CollectionAction::Toy(*item_id))
+        }
+        CursorInfo::BattlePet { pet_id } => Some(CollectionAction::BattlePet(pet_id.clone())),
+        _ => None,
+    }
 }
 
 fn cursor_spell_id(cursor: &CursorInfo) -> Option<u32> {

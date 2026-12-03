@@ -69,3 +69,64 @@ fn recipe_profession_membership_tracks_unlearn_and_relearn() {
         assert(trade.IsRecipeProfessionLearned(2662))
     "#).unwrap();
 }
+
+#[test]
+fn ranked_recipe_spells_distinguish_supplied_ranks() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        A_Admin.SetClientCatalog('{"rankedRecipeSpells":{"2660":1,"2662":2}}')
+        assert(C_Spell.GetSpellSkillLineAbilityRank(2660) == 1)
+        assert(C_Spell.GetSpellSkillLineAbilityRank(2662) == 2)
+        assert(C_Spell.GetSpellSkillLineAbilityRank(25) == nil)
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_recipe_alert_projects_profession_and_rank() {
+    let env = crate::common::panel_fixtures::setup_env();
+    env.exec(r#"
+        A_Admin.SetClientCatalog('{"rankedRecipeSpells":{"2660":1,"2662":2}}')
+        local alert = CreateFrame('Frame')
+        alert.Title = alert:CreateFontString()
+        alert.Name = alert:CreateFontString()
+        alert.Icon = alert:CreateTexture()
+        assert(NewRecipeLearnedAlertFrame_SetUp(alert,2660))
+        assert(alert.Title:GetText() == NEW_RECIPE_LEARNED_TITLE and alert.skillLineID == 164)
+        assert(alert.Name:GetText():find(C_Spell.GetSpellName(2660),1,true))
+        assert(NewRecipeLearnedAlertFrame_SetUp(alert,2662))
+        assert(alert.Title:GetText() == UPGRADED_RECIPE_LEARNED_TITLE and alert.tradeSkillID == 164)
+        assert(alert.Name:GetText():find(C_Spell.GetSpellName(2662),1,true))
+        assert(not NewRecipeLearnedAlertFrame_SetUp(alert,999999))
+        local id, name = C_TradeSkillUI.GetTradeSkillLineForRecipe(2660)
+        assert(id == 164 and name == 'Blacksmithing')
+        A_Admin.SetSpellTradeSkillLink(2660,'|Henchant:2660|h[Stone]|h')
+        A_Admin.SetSpellTradeSkillLink(2662,'|Henchant:2662|h[Pants]|h')
+        assert(C_TradeSkillUI.GetRecipeLink(2660) == '|Henchant:2660|h[Stone]|h')
+        assert(C_TradeSkillUI.GetRecipeLink(2662) == '|Henchant:2662|h[Pants]|h')
+        assert(C_TradeSkillUI.GetRecipeLink(999999) == nil)
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_tracked_recipe_click_inserts_link() {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(&["Blizzard_ObjectiveTracker"], &[], |env, loaded| {
+        assert!(loaded.iter().any(|name| name == "Blizzard_ObjectiveTracker"));
+        env.exec(r#"
+            local edit = CreateFrame('EditBox', nil, UIParent)
+            ACTIVE_CHAT_EDIT_BOX = edit
+            SetModifiedClick('CHATLINK','SHIFT')
+            A_Admin.SetShiftKeyDown(true)
+            local links = {{2660,'|Henchant:2660|h[Stone]|h'}, {2662,'|Henchant:2662|h[Pants]|h'}}
+            for _, row in ipairs(links) do
+                A_Admin.SetSpellTradeSkillLink(row[1],row[2])
+                edit:SetText('')
+                ProfessionsRecipeTrackerMixin:OnBlockHeaderClick({id=row[1]},'LeftButton')
+                assert(edit:GetText() == row[2],edit:GetText())
+            end
+            ACTIVE_CHAT_EDIT_BOX = nil
+            A_Admin.SetShiftKeyDown(false)
+        "#).unwrap();
+    });
+}

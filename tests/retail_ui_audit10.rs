@@ -62,7 +62,19 @@ const STABLE: &str = r#"
     A_Admin.SetActivePetList({a})
     A_Admin.SetStablePetInfo(1,a); A_Admin.SetStablePetInfo(7,b); A_Admin.SetStablePetInfo(8,nil)
     for slot=2,6 do A_Admin.SetStablePetInfo(slot,nil) end
-    A_Admin.FireEvent('PET_STABLE_SHOW'); A_Admin.AdvanceTime(.4)
+    local updates=0
+    local observer=CreateFrame('Frame')
+    observer:RegisterEvent('PET_STABLE_UPDATE')
+    observer:SetScript('OnEvent',function() updates=updates+1 end)
+    A_Admin.FireEvent('PET_STABLE_SHOW')
+    assert(StableFrame:IsVisible() and updates==0)
+    assert(StableFrame.ActivePetList.pets[1].name==a.name)
+    assert(StableFrame.StabledPetList.pets[1].name==b.name)
+    assert(StableFrame.StabledPetList.ListCounter.Count:GetText()==STABLE_PET_COUNTER:format(2,Constants.PetConsts_PostCata.NUM_PET_SLOTS_HUNTER))
+    assert(not StableFrame.PurchaseButton)
+    A_Admin.AdvanceTime(.4)
+    assert(updates==0)
+    observer:UnregisterAllEvents()
     local toggle = StableFrame.StableTogglePetButton
     assert(toggle:IsVisible() and toggle:IsEnabled())
     toggle:Click(); A_Admin.AdvanceTime(2)
@@ -153,6 +165,30 @@ const PET_DRAG: &str = r#"
         A_Admin.AdvanceTime(.3)
         assert(C_PetJournal.GetPetLoadOutInfo(slot) == id and plate.petID == id)
         assert(GetCursorInfo() == nil)
+    end
+"#;
+
+prefork_full_ui_case! {
+fn original_pet_drag_places_two_summonpet_actions(env: &WowLuaEnv) {
+    run_route(env, PET_ACTION_DRAG);
+}
+}
+const PET_ACTION_DRAG: &str = r#"
+    ToggleCollectionsJournal(2); A_Admin.AdvanceTime(.3)
+    local first, second = ownedPet(1), ownedPet(2)
+    assert(first.petID ~= second.petID)
+    local dest = ActionButton3
+    assert(dest:IsVisible() and dest.action)
+    for _, row in ipairs({first, second}) do
+        A_Admin.ClearActionBars()
+        row:GetScript('OnDragStart')(row)
+        local kind,id = GetCursorInfo()
+        assert(kind == 'battlepet' and id == row.petID and select('#', GetCursorInfo()) == 2)
+        dest:GetScript('OnReceiveDrag')(dest); A_Admin.AdvanceTime(.3)
+        assert(GetCursorInfo() == nil and HasAction(dest.action))
+        local actionKind, actionID = GetActionInfo(dest.action)
+        assert(actionKind == 'summonpet' and actionID == id)
+        assert(C_ActionBar.GetActionTexture(dest.action) and dest.icon:GetTexture())
     end
 "#;
 

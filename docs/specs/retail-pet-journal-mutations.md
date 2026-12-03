@@ -13,6 +13,8 @@ The original Retail Pet Collection consumes owned-pet GUIDs and state from `C_Pe
 
 **VERIFIED:** selected Retail `Blizzard_Collections/Shared/Blizzard_PetCollection.lua:20–32,172–173,262–270,527–529,612–623,930–934,1001–1002,1050–1059,1481–1509` and `Blizzard_PetCollection.xml:571–603` call these producers and refresh the list and loadout. `PetJournalInfoDocumentation.lua:182–198,228–233,389–395` declares the loadout query, favorite aggregate and journal event. `CursorConstDocumentation.lua:142` defines BattlePet cursor mode 16; `CursorDocumentation.lua:25` declares the clear event. The other legacy calls are present in the selected consumer and Retail secure-publication data.
 
+**VERIFIED (R88h159, Retail 70688):** a successful battle-pet journal pickup publishes exactly `"battlepet", petGUID`; placing it on an action slot reads back `"summonpet", petGUID`. The stable-pet cursor is distinct. The original ActionButton pet-icon update checks `summonpet`.
+
 **INFERRED:** ownership eligibility, initial visibility, local event timing, and loadout exchange behavior. The original UI chooses the lower three abilities from the catalog when no ability is selected; no synthetic ability IDs are used. Native rename validation and favorite sort order remain unknown.
 
 ## How it works

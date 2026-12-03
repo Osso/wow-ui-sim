@@ -134,7 +134,7 @@ pub(crate) fn swap_with_cursor(sim: &mut SimState, slot: ItemSlot) {
         displaced.map(|observation| (slot.cursor_origin(), observation));
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn move_bag_observations(sim: &mut SimState, moves: &[((i32, i32), (i32, i32))]) {
     let moved = moves
         .iter()

@@ -131,6 +131,33 @@ const BANK: &str = r#"
 "#;
 
 prefork_full_ui_case! {
+fn original_bank_sort_completes_two_distinct_requests(env: &WowLuaEnv) {
+    replay(env, &format!("{BANK}{BANK_SORT}"));
+}
+}
+
+const BANK_SORT: &str = r#"
+    openBank()
+    SetCVar('bankConfirmTabCleanUp','0')
+    for _, slots in ipairs({{2,5,8},{9,4,7}}) do
+        A_Admin.ClearBags()
+        A_Admin.AddBagItem(charBag,slots[1],1728,1)
+        A_Admin.AddBagItem(charBag,slots[2],2840,8)
+        A_Admin.AddBagItem(charBag,slots[3],2840,3)
+        tick()
+        local button=BankFrame.BankPanel.AutoSortButton
+        assert(button:IsVisible() and button:IsEnabled())
+        button:Click()
+        stack(charBag,slots[1],1728,1); empty(charBag,1)
+        tick()
+        stack(charBag,1,1728,1)
+        local second,third = C_Container.GetContainerItemInfo(charBag,2),C_Container.GetContainerItemInfo(charBag,3)
+        assert(second.itemID == 2840 and third.itemID == 2840 and second.stackCount+third.stackCount == 11)
+        for i=4,9 do empty(charBag,i) end
+    end
+"#;
+
+prefork_full_ui_case! {
 fn character_bank_right_click_moves_two_stacks_both_ways(env: &WowLuaEnv) {
     replay(env, &format!("{BANK}{CHARACTER_BANK}"));
 }
