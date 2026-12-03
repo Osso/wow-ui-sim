@@ -14,6 +14,7 @@ The Forever World Map shows the first named explored area under the pointer when
 
 ## How it works
 
+- [System model](../wiki/systems/forever-map-area-labels.md)
 - [Map art data](map-art-data.md)
 
 ## Implementation inventory

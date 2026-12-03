@@ -15,6 +15,7 @@ The Retail Queue Status menu uses the active LFG party slot to identify the asso
 
 ## How it works
 
+- [System model](../wiki/systems/lfg-party-slot.md)
 - [Queue availability](group-finder-queue-availability.md)
 
 ## Implementation inventory
