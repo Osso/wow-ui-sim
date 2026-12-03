@@ -102,12 +102,6 @@ if string.K_AddDefaultValueText == nil then
   end
 end
 
-if ConsoleGetColorFromType == nil then
-  function ConsoleGetColorFromType(_colorType)
-    return CreateColor(1, 1, 1)
-  end
-end
-
 "##;
 
 /// Retail 12.0.5+ and Forever register the Rust abbreviation globals instead.

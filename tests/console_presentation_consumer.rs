@@ -29,3 +29,33 @@ fn original_console_updates_both_fonts_after_height_change() {
         end
     "#).unwrap();
 }
+
+#[test]
+fn original_console_displays_distinct_supplied_message_colors() {
+    let env = open_console();
+    env.exec(r#"
+        local frame = DeveloperConsole.MessageFrame
+        A_Admin.FireEvent('CONSOLE_CLEAR')
+        local first = Enum.ConsoleColorType.DefaultColor
+        local second = Enum.ConsoleColorType.ErrorColor
+        A_Admin.SetConsoleColor(first, 0.25, 0.5, 0.75)
+        A_Admin.SetConsoleColor(second, 0.75, 0.25, 0.5)
+        A_Admin.FireEvent('CONSOLE_MESSAGE', 'First observation', first)
+        A_Admin.FireEvent('CONSOLE_MESSAGE', 'Second observation', second)
+        local function check(text, red, green, blue)
+            for index = 1, frame:GetNumMessages() do
+                local line, r, g, b = frame:GetMessageInfo(index)
+                if line == text then
+                    assert(r == red and g == green and b == blue, text)
+                    return
+                end
+            end
+            error('Missing message: '..text)
+        end
+        check('First observation', 0.25, 0.5, 0.75)
+        check('Second observation', 0.75, 0.25, 0.5)
+        A_Admin.SetConsoleColor(first, 0.5, 0.75, 0.25)
+        check('First observation', 0.5, 0.75, 0.25)
+        check('Second observation', 0.75, 0.25, 0.5)
+    "#).unwrap();
+}

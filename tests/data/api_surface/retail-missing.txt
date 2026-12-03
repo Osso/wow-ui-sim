@@ -1201,7 +1201,6 @@ ConfirmLootSlot # not-yet
 ConfirmTalentWipe # not-yet
 ConsoleEcho # not-yet
 ConsoleExec # not-yet
-ConsoleGetColorFromType # not-yet: temporary Lua workaround
 ConsolePrintAllMatchingCommands # not-yet
 ConvertItemToBindToAccount # not-yet
 CreateAbbreviateConfig # not-yet: temporary Lua workaround
