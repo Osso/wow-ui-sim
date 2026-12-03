@@ -4,7 +4,7 @@ Retail and Forever accept host-supplied guild information for the unit being ins
 
 ## What it must do
 
-- [ ] Return `(achievementPoints, numMembers, guildName, realmName)` in that order. The four non-nil result types are VERIFIED in `Blizzard_APIDocumentationGenerated/PaperDollInfoDocumentation.lua:95–110` for Retail (R88h133) and `:104–119` for Forever (R88h145).
+- [ ] Return `(achievementPoints, numMembers, guildName, realmName)` in that order. The four declared non-nil result types are VERIFIED in `Blizzard_APIDocumentationGenerated/PaperDollInfoDocumentation.lua:95–110` for Retail (R88h133) and `:104–119` for Forever (R88h145). UNKNOWN (70688 native, R88h157): the actual fourth slot for an absent or local realm and return arity for an absent guild. Native result-builder initialization of an empty realm string does not prove Lua publication.
 - [ ] A matching `INSPECT_READY` updates the original Guild tab. The native empty reply is UNKNOWN; the simulator supplies `(0, 0, "", "")` so the original event handler can format the realm even when the tab is disabled.
 - [ ] `A_Admin.SetInspectGuildInfo(unit, points, members, name, realm)` supplies one reply for a nonempty unit token; `A_Admin.SetInspectGuildInfo(unit, nil)` removes it. The host dispatches the normal inspect reply event separately. Native reply timing is UNKNOWN.
 

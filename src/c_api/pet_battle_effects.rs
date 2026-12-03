@@ -53,16 +53,19 @@ pub(super) fn turn_count(id: i32) -> Val {
 
 fn ability_effect_info(state: &mut LuaState) -> LuaResult<u32> {
     let ability = u32::from_stack(state, 1)?;
-    let turn = u32::from_stack(state, 2)?;
-    let effect = u32::from_stack(state, 3)?;
+    let turn = i32::from_stack(state, 2)?;
+    let effect = i32::from_stack(state, 3)?;
     let label = String::from_stack(state, 4)?;
-    // INFERRED: normal turns and effects use DB2 OrderIndex. A named zero
-    // parameter is distinct from an absent parameter (e.g. variance).
+    // VERIFIED (R88h157): one-based indices and signed parameter values.
+    if turn <= 0 || effect <= 0 {
+        return Ok(0);
+    }
+    // INFERRED: normal turns use DB2 OrderIndex; a missing parameter returns nil.
     let parameters = CATALOG
         .effects
         .get(&ability)
-        .and_then(|turns| turns.get(&turn))
-        .and_then(|effects| effects.get(&effect));
+        .and_then(|turns| turns.get(&(turn as u32)))
+        .and_then(|effects| effects.get(&(effect as u32)));
     let value = parameters.and_then(|params| params.get(&label));
     state.push(value.map_or(Val::Nil, |&number| Val::Num(number.into())));
     Ok(1)
@@ -73,7 +76,7 @@ fn ability_state_modification(state: &mut LuaState) -> LuaResult<u32> {
     let stat = u32::from_stack(state, 2)?;
     let mods = CATALOG.state_modifications.get(&ability);
     let value = mods.and_then(|mods| mods.get(&stat)).copied();
-    // INFERRED: no authored modification means no change.
+    // VERIFIED (R88h157): a missing state modification publishes numeric zero.
     state.push(Val::Num(value.unwrap_or_default().into()));
     Ok(1)
 }
