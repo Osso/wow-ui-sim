@@ -1350,6 +1350,8 @@ macro_rules! build_empty_sim_state {
             party_leader_index: None,
             ready_check: ReadyCheckState::default(),
             voice_chat: VoiceChatState::default(),
+            #[cfg(feature = "client-retail")]
+            voice_active_guids: Default::default(),
             #[cfg(feature = "client-wrath")]
             legacy_unit_voice: HashMap::new(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]

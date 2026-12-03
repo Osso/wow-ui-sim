@@ -32,13 +32,21 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         is_channel_join_pending,
     )?;
     #[cfg(feature = "client-retail")]
+    register_voice_membership(state, namespace)?;
+    super::c_voice_chat_remote_voices::register(state, namespace)
+}
+
+#[cfg(feature = "client-retail")]
+fn register_voice_membership(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
         namespace,
         "IsPlayerUsingVoice",
         is_player_using_voice,
-    )?;
-    super::c_voice_chat_remote_voices::register(state, namespace)
+    )
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -200,9 +208,9 @@ fn set_logged_in(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(feature = "client-retail")]
 fn is_player_using_voice(state: &mut LuaState) -> LuaResult<u32> {
     let guid = super::c_player_info_guid::supplemental::player_location_guid(state)?;
-    let active = guid.is_some_and(|guid| {
-        borrow_state(state).is_ok_and(|sim| sim.voice_chat.voice_active_guids.contains(&guid))
-    });
+    let sim = borrow_state(state)?;
+    let active = guid.is_some_and(|guid| sim.voice_active_guids.contains(&guid));
+    drop(sim);
     state.push(Val::Bool(active));
     Ok(1)
 }
@@ -213,9 +221,9 @@ fn set_player_using_voice(state: &mut LuaState) -> LuaResult<u32> {
     let active = bool::from_stack(state, 2)?;
     let mut sim = borrow_state_mut(state)?;
     if active {
-        sim.voice_chat.voice_active_guids.insert(guid);
+        sim.voice_active_guids.insert(guid);
     } else {
-        sim.voice_chat.voice_active_guids.remove(&guid);
+        sim.voice_active_guids.remove(&guid);
     }
     Ok(0)
 }

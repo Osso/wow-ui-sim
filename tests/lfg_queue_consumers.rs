@@ -5,7 +5,12 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 prefork_full_ui_case! {
 fn raid_finder_button_queues_selected_wing(env: &WowLuaEnv) {
     env.set_screen_size(1600.0, 1200.0);
-    env.exec(r#"
+    env.exec(RAID_FINDER_QUEUE_CASE).unwrap();
+}
+}
+
+#[cfg(feature = "client-retail")]
+const RAID_FINDER_QUEUE_CASE: &str = r#"
         assert(C_AddOns.IsAddOnLoaded('Blizzard_GroupFinder'))
         A_Admin.SetManualClock(100)
         -- Prefork uses default catalog seeds, not the CLI's shipped scenario.
@@ -48,9 +53,7 @@ fn raid_finder_button_queues_selected_wing(env: &WowLuaEnv) {
             assert(GetLFGMode(LE_LFG_CATEGORY_RF,wing[1]) ~= 'queued')
             assert(button:GetText() ~= LEAVE_QUEUE and not GetLFGQueuedList(LE_LFG_CATEGORY_RF)[wing[1]])
         end
-    "#).unwrap();
-}
-}
+    "#;
 
 #[cfg(feature = "client-retail")]
 prefork_full_ui_case! {

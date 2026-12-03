@@ -1640,6 +1640,8 @@ pub struct SimState {
     pub party_leader_index: Option<usize>,
     pub ready_check: ReadyCheckState,
     pub voice_chat: VoiceChatState,
+    #[cfg(feature = "client-retail")]
+    pub(crate) voice_active_guids: std::collections::HashSet<String>,
     /// Explicit (unit token, channel mode) legacy presentation inputs.
     #[cfg(feature = "client-wrath")]
     pub legacy_unit_voice:

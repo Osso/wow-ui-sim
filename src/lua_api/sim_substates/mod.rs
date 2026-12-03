@@ -476,7 +476,6 @@ pub struct VoiceChatState {
     pub is_parental_disabled: bool,
     /// INFERRED R88fv (native evidence pending): supplied permission for voice-chat UI access.
     pub can_use_voice_chat: bool,
-    pub voice_active_guids: std::collections::HashSet<String>,
     /// INFERRED R88fv (native evidence pending): supplied per-club join error reasons.
     pub join_club_voice_channel_errors: HashMap<String, i32>,
     /// INFERRED R88fv (native evidence pending): community voice joins in progress.
@@ -532,7 +531,6 @@ impl Default for VoiceChatState {
             master_volume_scale: 1.0,
             is_parental_disabled: false,
             can_use_voice_chat: true,
-            voice_active_guids: Default::default(),
             join_club_voice_channel_errors: HashMap::new(),
             pending_channel_joins: HashSet::new(),
             remote_tts_voices: Vec::new(),
