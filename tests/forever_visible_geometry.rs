@@ -362,6 +362,7 @@ fn currency_and_statistics_headers_fill_original_button_rows() {
 #[test]
 fn diagonal_taxi_route_pixels_follow_two_destination_slopes() {
     let env = panel_env();
+    env.exec("A_Admin.SetManualClock(100)").unwrap();
     for y in [0.6, 0.15] {
         env.exec(&format!("TaxiDestinationY={y}")).unwrap();
         env.exec(TAXI_ROUTE).unwrap();
@@ -396,7 +397,6 @@ fn assert_route_pixels(shown: &RgbaImage, hidden: &RgbaImage, from: ScreenRect, 
 
 #[cfg(feature = "client-wowforever")]
 const TAXI_ROUTE: &str = r#"
-    A_Admin.SetManualClock(100)
     A_Admin.SetMoney(100000)
     local map=1415
     local function node(slot,name,x,y,kind,routes)

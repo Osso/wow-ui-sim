@@ -210,6 +210,7 @@ const RECAP_ROWS: &str = r#"
 #[test]
 fn taxi_destination_click_debits_two_fares_and_signals_departure() {
     let env = forever_game_env();
+    env.exec("A_Admin.SetManualClock(100)").unwrap();
     for fare in [150, 275] {
         env.state().borrow_mut().player.on_taxi = false;
         env.exec(&format!("TaxiFare = {fare}")).unwrap();
@@ -218,7 +219,6 @@ fn taxi_destination_click_debits_two_fares_and_signals_departure() {
 }
 
 const TAXI_DEPARTURE: &str = r#"
-    A_Admin.SetManualClock(100)
     A_Admin.SetMoney(100000)
     local map = 1415
     local function node(slot, name, x, y, kind, routes)
