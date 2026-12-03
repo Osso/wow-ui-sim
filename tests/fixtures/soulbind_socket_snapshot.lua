@@ -1,0 +1,15 @@
+function SupplySocketSnapshot(cursor, unselected)
+    local suffix = cursor and (',"cursorConduitId":' .. cursor .. '}') or '}'
+    local snapshot = [[{"activeId":1,"canModify":true,"trees":{"1":{"editable":true,"nodes":[
+        {"ID":501,"row":0,"column":0,"spellID":35395,"icon":135891,"state":3,"conduitID":61,"conduitRank":1,"conduitType":1,"parentNodeIDs":[]},
+        {"ID":502,"row":0,"column":2,"spellID":20271,"icon":135959,"state":3,"conduitID":62,"conduitRank":2,"conduitType":1,"parentNodeIDs":[]}
+    ]}},"conduits":{
+        "61":{"rank":1,"spellIds":{"1":35395},"hyperlinks":{"1":"|Hspell:35395|h[Crusader Strike]|h"},"itemLevel":145,"conduitType":1,"itemId":184587,"specSetId":1,"specIds":[70]},
+        "62":{"rank":2,"spellIds":{"2":20271},"hyperlinks":{"2":"|Hspell:20271|h[Judgment]|h"},"itemLevel":158,"conduitType":1,"itemId":184588,"specSetId":1,"specIds":[70]}
+    }]] .. suffix
+    if unselected then
+        snapshot = snapshot:gsub('"state":3,"conduitID":62', '"state":1,"conduitID":62')
+    end
+    A_Admin.SetSoulbindView(snapshot)
+end
+SupplySocketSnapshot(nil)

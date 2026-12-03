@@ -792,30 +792,18 @@ C_Soulbinds.CanSwitchActiveSoulbindTreeBranch # not-yet
 C_Soulbinds.CloseUI # not-yet
 C_Soulbinds.CommitPendingConduitsInSoulbind # not-yet
 C_Soulbinds.FindNodeIDActuallyInstalled # not-yet
-C_Soulbinds.FindNodeIDAppearingInstalled # not-yet
 C_Soulbinds.FindNodeIDPendingInstall # not-yet
 C_Soulbinds.FindNodeIDPendingUninstall # not-yet
 C_Soulbinds.GetConduitCollectionCount # not-yet
-C_Soulbinds.GetConduitCollectionDataAtCursor # not-yet
 C_Soulbinds.GetConduitCollectionDataByVirtualID # not-yet
-C_Soulbinds.GetConduitDisplayed # not-yet
-C_Soulbinds.GetConduitHyperlink # not-yet
 C_Soulbinds.GetConduitIDPendingInstall # not-yet
 C_Soulbinds.GetConduitQuality # not-yet
-C_Soulbinds.GetConduitRank # not-yet
-C_Soulbinds.GetConduitSpellID # not-yet
-C_Soulbinds.GetInstalledConduitID # not-yet
-C_Soulbinds.GetNode # not-yet
 C_Soulbinds.GetSpecsAssignedToSoulbind # not-yet
 C_Soulbinds.GetTree # not-yet
 C_Soulbinds.HasAnyPendingConduits # not-yet
 C_Soulbinds.HasPendingConduitsInSoulbind # not-yet
 C_Soulbinds.IsConduitInstalledInSoulbind # not-yet
-C_Soulbinds.IsNodePendingModify # not-yet
-C_Soulbinds.IsUnselectedConduitPendingInSoulbind # not-yet
-C_Soulbinds.ModifyNode # not-yet
 C_Soulbinds.SelectNode # not-yet
-C_Soulbinds.UnmodifyNode # not-yet
 C_Sound.GetSoundScaledVolume # not-yet: temporary Lua workaround
 C_Sound.IsPlaying # not-yet: temporary Lua workaround
 C_Sound.PlayItemSound # not-yet: temporary Lua workaround

@@ -1,5 +1,7 @@
-//! Read-only, host-supplied Soulbind tree view (R88h129).
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table, table_set_static};
+//! Host-supplied Soulbind tree view and staged conduit transactions (R88h129).
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, create_string, create_table, table_set_static,
+};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -15,6 +17,9 @@ pub struct SoulbindView {
     can_modify: bool,
     activatable_ids: Vec<i32>,
     conduit_collection_count: u32,
+    conduits: BTreeMap<i32, Conduit>,
+    pending_conduits: BTreeMap<i32, i32>,
+    cursor_conduit_id: Option<i32>,
 }
 
 #[derive(Clone, Debug, Default, serde::Deserialize)]
@@ -40,6 +45,23 @@ struct Node {
     conduit_rank: i32,
     #[serde(rename = "parentNodeIDs")]
     parent_node_ids: Vec<u32>,
+    #[serde(default)]
+    conduit_type: Option<i32>,
+    #[serde(default)]
+    socket_enhanced: Option<bool>,
+}
+
+#[derive(Clone, Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Conduit {
+    rank: i32,
+    spell_ids: BTreeMap<i32, i32>,
+    hyperlinks: BTreeMap<i32, String>,
+    item_level: u32,
+    conduit_type: i32,
+    item_id: u32,
+    spec_set_id: u32,
+    spec_ids: Vec<u32>,
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -55,6 +77,17 @@ fn supply(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    ) {
+        register_conduits(state)?;
+    }
+    register_tree(state)
+}
+
+fn register_tree(state: &mut LuaState) -> LuaResult<()> {
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
         return Ok(());
     }
@@ -111,9 +144,19 @@ fn node_table(state: &mut LuaState, node: &Node) -> Val {
         table_set_static(state, table, key, Val::Num(f64::from(n)));
     }
     table_set_static(state, table, "icon", Val::Num(f64::from(node.icon)));
+    write_socket_fields(state, table, node);
     let parents = ids_table(state, &node.parent_node_ids);
     table_set_static(state, table, "parentNodeIDs", parents);
     table
+}
+
+fn write_socket_fields(state: &mut LuaState, table: Val, node: &Node) {
+    if let Some(kind) = node.conduit_type {
+        table_set_static(state, table, "conduitType", Val::Num(f64::from(kind)));
+    }
+    if let Some(enhanced) = node.socket_enhanced {
+        table_set_static(state, table, "socketEnhanced", Val::Bool(enhanced));
+    }
 }
 
 fn ids_table(state: &mut LuaState, ids: &[u32]) -> Val {
@@ -162,20 +205,25 @@ fn can_activate(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn any_pending(state: &mut LuaState) -> LuaResult<u32> {
-    let pending = !borrow_state(state)?
-        .soulbind_view
-        .pending_soulbind_ids
-        .is_empty();
+    let sim = borrow_state(state)?;
+    let view = &sim.soulbind_view;
+    let pending = !view.pending_soulbind_ids.is_empty() || !view.pending_conduits.is_empty();
+    drop(sim);
     state.push(Val::Bool(pending));
     Ok(1)
 }
 
 fn has_pending(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
-    let pending = borrow_state(state)?
-        .soulbind_view
-        .pending_soulbind_ids
-        .contains(&id);
+    let sim = borrow_state(state)?;
+    let view = &sim.soulbind_view;
+    let pending = view.pending_soulbind_ids.contains(&id)
+        || view.trees.get(&id).is_some_and(|tree| {
+            tree.nodes
+                .iter()
+                .any(|node| view.pending_conduits.contains_key(&node.id))
+        });
+    drop(sim);
     state.push(Val::Bool(pending));
     Ok(1)
 }
@@ -189,4 +237,244 @@ fn conduit_count(state: &mut LuaState) -> LuaResult<u32> {
 fn close_ui(state: &mut LuaState) -> LuaResult<u32> {
     super::c_player_interaction_manager::clear_interaction_type(state, 50)?;
     Ok(0)
+}
+
+fn register_conduits(state: &mut LuaState) -> LuaResult<()> {
+    let ns = super::ensure_namespace(state, "C_Soulbinds")?;
+    for (name, handler) in [
+        ("GetNode", get_node as rilua::RustFn),
+        ("GetConduitDisplayed", get_displayed),
+        ("GetInstalledConduitID", get_installed),
+        ("GetConduitRank", get_rank),
+        ("GetConduitSpellID", get_spell),
+        ("GetConduitHyperlink", get_hyperlink),
+        ("IsNodePendingModify", is_pending),
+        ("ModifyNode", modify),
+        ("UnmodifyNode", unmodify),
+        ("FindNodeIDAppearingInstalled", find_displayed),
+        ("GetConduitCollectionDataAtCursor", cursor_conduit),
+        ("IsUnselectedConduitPendingInSoulbind", unselected_pending),
+    ] {
+        table_set_rust_fn_static(state, ns, name, handler)?;
+    }
+    Ok(())
+}
+
+impl SoulbindView {
+    fn node(&self, id: i32) -> Option<&Node> {
+        self.trees
+            .values()
+            .flat_map(|tree| &tree.nodes)
+            .find(|node| node.id == id)
+    }
+
+    fn displayed(&self, node: &Node) -> i32 {
+        self.pending_conduits
+            .get(&node.id)
+            .copied()
+            .unwrap_or(node.conduit_id)
+    }
+}
+
+fn get_node(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let node = borrow_state(state)?.soulbind_view.node(id).cloned();
+    let Some(node) = node else { return Ok(0) };
+    let table = node_table(state, &node);
+    state.push(table);
+    Ok(1)
+}
+
+fn push_id(state: &mut LuaState, id: i32) -> LuaResult<u32> {
+    state.push(Val::Num(f64::from(id)));
+    Ok(1)
+}
+
+fn get_displayed(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let sim = borrow_state(state)?;
+    let view = &sim.soulbind_view;
+    let result = view.node(id).map_or(0, |node| view.displayed(node));
+    drop(sim);
+    push_id(state, result)
+}
+
+fn get_installed(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let result = borrow_state(state)?
+        .soulbind_view
+        .node(id)
+        .map_or(0, |node| node.conduit_id);
+    push_id(state, result)
+}
+
+fn get_rank(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let result = borrow_state(state)?
+        .soulbind_view
+        .conduits
+        .get(&id)
+        .map_or(0, |c| c.rank);
+    push_id(state, result)
+}
+
+fn get_spell(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let rank = i32::from_stack(state, 2)?;
+    let result = borrow_state(state)?
+        .soulbind_view
+        .conduits
+        .get(&id)
+        .and_then(|c| c.spell_ids.get(&rank))
+        .copied()
+        .unwrap_or(0);
+    push_id(state, result)
+}
+
+fn get_hyperlink(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let rank = i32::from_stack(state, 2)?;
+    let link = borrow_state(state)?
+        .soulbind_view
+        .conduits
+        .get(&id)
+        .and_then(|c| c.hyperlinks.get(&rank))
+        .cloned()
+        .unwrap_or_default();
+    let value = create_string(state, &link);
+    state.push(value);
+    Ok(1)
+}
+
+fn is_pending(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let pending = borrow_state(state)?
+        .soulbind_view
+        .pending_conduits
+        .contains_key(&id);
+    state.push(Val::Bool(pending));
+    Ok(1)
+}
+
+fn find_displayed(state: &mut LuaState) -> LuaResult<u32> {
+    let soulbind = i32::from_stack(state, 1)?;
+    let conduit = i32::from_stack(state, 2)?;
+    let sim = borrow_state(state)?;
+    let view = &sim.soulbind_view;
+    let node = view
+        .trees
+        .get(&soulbind)
+        .and_then(|tree| {
+            tree.nodes
+                .iter()
+                .find(|node| conduit > 0 && view.displayed(node) == conduit)
+        })
+        .map_or(0, |node| node.id);
+    drop(sim);
+    push_id(state, node)
+}
+
+fn modify(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let conduit = i32::from_stack(state, 2)?;
+    let transaction = i32::from_stack(state, 3)?;
+    let mut sim = borrow_state_mut(state)?;
+    let view = &mut sim.soulbind_view;
+    let Some(node) = view.node(id) else {
+        return Ok(0);
+    };
+    if !view.can_modify || node.conduit_type.is_none() {
+        return Ok(0);
+    }
+    let Some(result) = transaction_result(view, node, conduit, transaction) else {
+        return Ok(0);
+    };
+    if result == node.conduit_id {
+        view.pending_conduits.remove(&id);
+    } else {
+        view.pending_conduits.insert(id, result);
+    }
+    drop(sim);
+    notify_pending(state, id, result)
+}
+
+fn transaction_result(
+    view: &SoulbindView,
+    node: &Node,
+    conduit: i32,
+    transaction: i32,
+) -> Option<i32> {
+    // Enum.SoulbindConduitTransactionType: Install=0, Uninstall=1.
+    match transaction {
+        0 if view
+            .conduits
+            .get(&conduit)
+            .is_some_and(|data| Some(data.conduit_type) == node.conduit_type) =>
+        {
+            Some(conduit)
+        }
+        1 if node.conduit_id == conduit && conduit > 0 => Some(0),
+        _ => None,
+    }
+}
+
+fn unmodify(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let mut sim = borrow_state_mut(state)?;
+    let view = &mut sim.soulbind_view;
+    if !view.can_modify || view.pending_conduits.remove(&id).is_none() {
+        return Ok(0);
+    }
+    let result = view.node(id).map_or(0, |node| node.conduit_id);
+    drop(sim);
+    notify_pending(state, id, result)
+}
+
+fn notify_pending(state: &mut LuaState, node: i32, conduit: i32) -> LuaResult<u32> {
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+        state,
+        "SOULBIND_PENDING_CONDUIT_CHANGED",
+        &[Val::Num(f64::from(node)), Val::Num(f64::from(conduit))],
+    )?;
+    Ok(0)
+}
+
+fn cursor_conduit(state: &mut LuaState) -> LuaResult<u32> {
+    let sim = borrow_state(state)?;
+    let view = &sim.soulbind_view;
+    let data = view
+        .cursor_conduit_id
+        .and_then(|id| view.conduits.get(&id).map(|c| (id, c.clone())));
+    drop(sim);
+    let Some((id, data)) = data else { return Ok(0) };
+    let row = create_table(state);
+    for (key, value) in [
+        ("conduitID", f64::from(id)),
+        ("conduitRank", f64::from(data.rank)),
+        ("conduitItemLevel", f64::from(data.item_level)),
+        ("conduitType", f64::from(data.conduit_type)),
+        ("conduitSpecSetID", f64::from(data.spec_set_id)),
+        ("conduitItemID", f64::from(data.item_id)),
+    ] {
+        table_set_static(state, row, key, Val::Num(value));
+    }
+    let specs = ids_table(state, &data.spec_ids);
+    table_set_static(state, row, "conduitSpecIDs", specs);
+    state.push(row);
+    Ok(1)
+}
+
+fn unselected_pending(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let sim = borrow_state(state)?;
+    let view = &sim.soulbind_view;
+    // Enum.SoulbindNodeState.Unselected = 1.
+    let pending = view.trees.get(&id).is_some_and(|tree| {
+        tree.nodes
+            .iter()
+            .any(|node| node.state == 1 && view.pending_conduits.contains_key(&node.id))
+    });
+    drop(sim);
+    state.push(Val::Bool(pending));
+    Ok(1)
 }
