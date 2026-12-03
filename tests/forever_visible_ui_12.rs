@@ -340,3 +340,23 @@ end
 check(Enum.LootMethod.Group,2,LOOT_GROUP_LOOT,ITEM_QUALITY2_DESC);
 check(Enum.LootMethod.Freeforall,4,LOOT_FREE_FOR_ALL,ITEM_QUALITY4_DESC);
 "#;
+
+#[test]
+fn original_open_all_mail_claims_money_and_distinct_stacks() {
+    replay(MAIL_OPEN_ALL);
+}
+
+const MAIL_OPEN_ALL: &str = r#"
+A_Admin.SetManualClock(100);
+A_Admin.ClearBags(); A_Admin.SetMoney(100000); A_Admin.ClearInbox();
+A_Admin.AddMail('Audit Sender','Audit supplies','Audit body',12345,{{item_id=1728,count=1},{item_id=2840,count=8}},12);
+A_Admin.AddMail('Second Sender','More supplies','Audit body',400,{{item_id=2840,count=3}},12);
+A_Admin.OpenMailbox(); A_Admin.AdvanceTime(.6);
+assert(OpenAllMail:IsVisible() and OpenAllMail:IsEnabled());
+OpenAllMail:Click();
+assert(not OpenAllMail:IsEnabled() and OpenAllMail:GetText()==OPEN_ALL_MAIL_BUTTON_OPENING);
+for i=1,8 do A_Admin.AdvanceTime(1) end;
+assert(GetMoney()==112745 and C_Item.GetItemCount(1728)==1 and C_Item.GetItemCount(2840)==11);
+assert(OpenAllMail:IsEnabled() and OpenAllMail:GetText()==OPEN_ALL_MAIL_BUTTON);
+assert(not C_Mail.IsCommandPending());
+"#;
