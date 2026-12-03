@@ -131,8 +131,10 @@ fn taxi_node_position(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn taxi_node_cost(state: &mut LuaState) -> LuaResult<u32> {
-    let cost = slot_node(state)?.map_or(0, |node| node.cost);
-    state.push(Val::Num(cost as f64));
+    let node = slot_node(state)?
+        .filter(|node| node.slot_index != 0)
+        .ok_or_else(|| rilua::runtime_error("TaxiNodeCost: invalid slot"))?;
+    state.push(Val::Num(node.cost as f64));
     Ok(1)
 }
 

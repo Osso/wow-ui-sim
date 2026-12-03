@@ -400,7 +400,6 @@ pub mod c_super_track;
 pub(crate) mod c_swing_timer;
 #[cfg(feature = "client-retail")]
 pub mod c_talking_head;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_taxi_map;
 pub(crate) mod challenge_run;
 #[cfg(feature = "client-wowforever")]
