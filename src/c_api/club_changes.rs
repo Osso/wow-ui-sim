@@ -31,6 +31,10 @@ pub(super) fn register(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<(
         ("EditStream", edit_stream),
         ("DestroyStream", destroy_stream),
         (
+            "AddClubStreamChatChannel",
+            super::club_chat_channels::add_channel,
+        ),
+        (
             "SetClubStreamNotificationSettings",
             set_stream_notification_settings,
         ),
@@ -61,7 +65,7 @@ fn read_stream_timestamp() -> u64 {
         .as_micros() as u64
 }
 
-fn stream_id_arg(state: &mut LuaState) -> LuaResult<u64> {
+pub(super) fn stream_id_arg(state: &mut LuaState) -> LuaResult<u64> {
     let id = f64::from_stack(state, 2)?;
     if !id.is_finite() || id < 0.0 || id.fract() != 0.0 {
         return Err(runtime_error("stream ID must be a nonnegative integer"));
@@ -174,23 +178,28 @@ fn destroy_stream(state: &mut LuaState) -> LuaResult<u32> {
     {
         return Ok(0);
     }
-    {
-        let mut sim = borrow_state_mut(state)?;
-        sim.clubs
-            .clubs
-            .get_mut(&club.id)
-            .unwrap()
-            .streams
-            .retain(|stream| stream.id != id);
-        let key = (club.id.clone(), id);
-        sim.clubs.focused_streams.remove(&key);
-        sim.clubs.unsubscribed_streams.remove(&key);
-        if sim.clubs.auto_advance_stream.as_ref() == Some(&key) {
-            sim.clubs.auto_advance_stream = None;
-        }
-    }
+    remove_stream(state, &club.id, id)?;
     stream_event(state, "CLUB_STREAM_REMOVED", &club.id, id);
+    super::club_chat_channels::remove_channels(state, &club.id, Some(id))?;
     Ok(0)
+}
+
+fn remove_stream(state: &LuaState, club_id: &str, id: u64) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    let clubs = &mut sim.clubs;
+    clubs
+        .clubs
+        .get_mut(club_id)
+        .unwrap()
+        .streams
+        .retain(|stream| stream.id != id);
+    let key = (club_id.to_string(), id);
+    clubs.focused_streams.remove(&key);
+    clubs.unsubscribed_streams.remove(&key);
+    if clubs.auto_advance_stream.as_ref() == Some(&key) {
+        clubs.auto_advance_stream = None;
+    }
+    Ok(())
 }
 
 fn read_notification_settings(state: &mut LuaState) -> LuaResult<BTreeMap<u64, u8>> {
@@ -429,5 +438,6 @@ fn remove_club(state: &mut LuaState, id: &str) -> LuaResult<()> {
         }
     }
     fire_club_event(state, "CLUB_REMOVED", id);
-    Ok(())
+    // Original ChatFrame cleanup queries channel IDs during CLUB_REMOVED.
+    super::club_chat_channels::remove_channels(state, id, None)
 }

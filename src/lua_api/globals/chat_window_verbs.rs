@@ -146,13 +146,21 @@ fn add_chat_window_channel(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     let mut st = window_entry(state, index)?;
+    let zone_channel = st
+        .chat_channels
+        .iter()
+        .position(|entry| entry.name == channel)
+        .map(|offset| super::channel_verbs::zone_channel_id(&channel, offset + 1));
     if let Some(w) = st.chat_windows.get_mut(&index) {
         let is_new_channel = w.channel_names.insert(channel.clone());
         if is_new_channel {
             w.channels.push(channel);
         }
     }
-    Ok(0)
+    drop(st);
+    // The original ChatFrame:AddChannel stores this return in zoneChannelList.
+    state.push(zone_channel.map(Val::Num).unwrap_or(Val::Nil));
+    Ok(1)
 }
 
 /// `AddChatWindowMessages(index, group)` — subscribe window to message group.

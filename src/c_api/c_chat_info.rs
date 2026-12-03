@@ -17,6 +17,14 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         in_chat_messaging_lockdown,
     )?;
     register_window_queries(state, namespace)?;
+    if super::club_changes::supports_profile() {
+        table_set_rust_fn_static(
+            state,
+            namespace,
+            "GetClubStreamIDs",
+            super::club_chat_channels::stream_ids,
+        )?;
+    }
     #[cfg(feature = "client-retail")]
     table_set_rust_fn_static(state, namespace, "IsLoggingChat", is_logging_chat)?;
     // Forever 70707 ChatInfoDocumentation.lua:485 declares the same expression arguments.
