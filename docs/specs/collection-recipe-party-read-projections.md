@@ -1,5 +1,7 @@
 # Collection, recipe and party read projections
 
+The modeled observation producer is compiled for Retail and WoW Forever. PTR declarations are cited for source accounting; PTR remains compile-check only.
+
 ## Collection acquisition
 
 VERIFIED declarations: Retail/Forever `TransmogItemsDocumentation.lua:180,230,407/408,582/583,646/647`; PTR has the Forever positions. Retail original `Blizzard_FrameXMLUtil/CollectionsUtil.lua:146,227,367` displays artifact names, drops and holiday restrictions; `Blizzard_TransmogShared/Blizzard_TransmogShared.lua:120,489` selects a fallback and validates paired weapons.
