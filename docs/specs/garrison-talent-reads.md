@@ -57,3 +57,9 @@ INFERRED (original Sanctum): an unassigned tile passes nil to the tree getter an
 ## Out of scope
 
 - Research commands, garrison transitions, automatic completion assignment, and other Garrison Landing Page producers.
+
+## Current Sanctum tree
+
+**VERIFIED (Retail 70783 and Forever 70707):** `CovenantSanctumDocumentation.lua:47–53` declares a nilable numeric tree ID. The selected `Blizzard_CovenantSanctum` XML binds the talent row's `OnEnter`; `Blizzard_CovenantSanctumUpgrades.lua:665–731` uses the current tree type to determine whether to show research costs and instructions.
+
+**INFERRED:** the Sanctum getter reads the existing current-tree host observation (`A_Admin.SetCurrentGarrisonTalentTree`). Clearing it returns nil, distinct from an unknown numeric tree. The tree-type query accepts that nil as no current tree. No client selection or research mutation is inferred. The native relationship between the current interaction and the highlighted feature, and the native nil argument policy of the tree-type query, are UNKNOWN.
