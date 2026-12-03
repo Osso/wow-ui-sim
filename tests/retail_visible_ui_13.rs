@@ -116,16 +116,17 @@ const EDIT_IMPORT: &str = r#"
     frame.LayoutDropdown:OpenMenu(); A_Admin.AdvanceTime(.2)
     menuRow(HUD_EDIT_MODE_IMPORT_LAYOUT):Click(); A_Admin.AdvanceTime(.2)
     assert(dialog:IsVisible())
-    dialog.ImportBox.EditBox:SetText('not a layout')
-    assert(dialog:GetLayoutInfo()==nil and not dialog.LayoutNameEditBox:IsEnabled())
-    dialog.ImportBox.EditBox:SetText(text)
+    local box=dialog.ImportBox.EditBox
+    box:SetText('not a layout'); box:GetScript('OnTextChanged')(box,true)
+    assert(dialog:GetLayoutInfo()==nil and not dialog.LayoutNameEditBox:IsEnabled(),'invalid text enabled name')
+    box:SetText(text); box:GetScript('OnTextChanged')(box,true)
     local function equal(a,b)
         if type(a)~='table' or type(b)~='table' then return a==b end
         for k,v in pairs(a) do if not equal(v,b[k]) then return false end end
         for k in pairs(b) do if a[k]==nil then return false end end
         return true
     end
-    local imported=assert(dialog:GetLayoutInfo())
+    local imported=assert(dialog:GetLayoutInfo(),'no layout returned from paste')
     assert(equal(imported,frame:GetActiveLayoutInfo()),'import failed to restore complete layout')
     assert(dialog.LayoutNameEditBox:IsEnabled())
     dialog.CancelButton:Click(); A_Admin.AdvanceTime(.2)
@@ -156,6 +157,6 @@ const WHO_SEARCH: &str = r#"
         assert(WhoFrameColumnHeader1:IsVisible() and WhoFrameColumnHeader1:IsEnabled())
         WhoFrameColumnHeader1:Click(); A_Admin.AdvanceTime(.2)
         rows=WhoFrame.ScrollBox:GetDataProvider()
-        assert(rows:GetSize()==2 and rows:Find(1).info.fullName==expected)
+        assert(rows:GetSize()==2 and rows:Find(1).info.fullName==expected,'column did not refresh row order')
     end
 "#;

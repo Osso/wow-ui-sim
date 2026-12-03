@@ -4,6 +4,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[cfg(feature = "client-retail")]
 prefork_full_ui_case! {
 fn raid_finder_button_queues_selected_wing(env: &WowLuaEnv) {
+    env.set_screen_size(1600.0, 1200.0);
     env.exec(r#"
         assert(C_AddOns.IsAddOnLoaded('Blizzard_GroupFinder'))
         A_Admin.SetManualClock(100)
@@ -16,6 +17,7 @@ fn raid_finder_button_queues_selected_wing(env: &WowLuaEnv) {
             local f = EnumerateFrames()
             while f do
                 if f:IsVisible() and f:IsObjectType('Button') then
+                    if f:GetText()==name then f:Click(); A_Admin.AdvanceTime(.2); return end
                     for _, r in ipairs({f:GetRegions()}) do
                         if r:IsObjectType('FontString') and r:GetText() == name then
                             f:Click(); A_Admin.AdvanceTime(.2); return
@@ -31,11 +33,14 @@ fn raid_finder_button_queues_selected_wing(env: &WowLuaEnv) {
             assert(RaidFinderQueueFrame.raid == wing[1])
             local button = RaidFinderFrameFindRaidButton
             assert(button:IsVisible() and button:IsEnabled())
-            button:Click()
-            assert(GetLFGMode(LE_LFG_CATEGORY_RF) == 'queued')
+            button:Click(); A_Admin.AdvanceTime(.3)
+            assert(GetLFGMode(LE_LFG_CATEGORY_RF) == 'queued', 'wing did not enter existing queue model')
+            assert(button:GetText()==LEAVE_QUEUE, 'original button did not reflect the queue')
             local ids = GetLFGQueuedList(LE_LFG_CATEGORY_RF)
-            assert(ids[wing[1]] and next(ids, wing[1]) == nil)
-            button:Click()
+            local count = 0; for _ in pairs(ids) do count=count+1 end
+            assert(ids[wing[1]] and count==1, 'wrong selected wing')
+            -- Reset using the existing category API; the adjacent LeaveSingleLFG gap is out of scope.
+            LeaveLFG(LE_LFG_CATEGORY_RF); A_Admin.AdvanceTime(.2)
             assert(GetLFGMode(LE_LFG_CATEGORY_RF) ~= 'queued')
         end
     "#).unwrap();

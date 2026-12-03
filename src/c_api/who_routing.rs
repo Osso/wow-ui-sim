@@ -180,6 +180,11 @@ fn sort_who(state: &mut LuaState) -> LuaResult<u32> {
         || !matches!(&routing.sort, Some(sort) if sort.key == key && sort.ascending),
     );
     routing.sort = Some(WhoSort { key, ascending });
-    sim.events.push_simple("WHO_LIST_UPDATE");
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        drop(sim);
+        notify_who_update(state)?;
+    } else {
+        sim.events.push_simple("WHO_LIST_UPDATE");
+    }
     Ok(0)
 }

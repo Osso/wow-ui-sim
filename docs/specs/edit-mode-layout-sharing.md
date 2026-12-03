@@ -21,7 +21,7 @@ Retail `EditModeManagerDocumentation.lua:11–39,163–208` declares the two lay
 
 ## Known gaps (current cycle)
 
-- Native export wire format is UNKNOWN pending R88h160; the simulator-local codec is not advertised as Blizzard-compatible.
+- VERIFIED (R88h160): export takes a non-nil table and returns a string; import takes a non-nil string and may return no values. INFERRED native fragment: the importer reads a space-delimited version. Complete native grammar remains UNKNOWN; the versioned simulator-local codec is not advertised as Blizzard-compatible.
 
 ## Out of scope
 

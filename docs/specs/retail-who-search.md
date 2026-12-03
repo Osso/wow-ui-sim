@@ -22,7 +22,7 @@ Retail `FriendListDocumentation.lua:320–330,400–408` declares `C_FriendList.
 
 ## Known gaps (current cycle)
 
-- Server throttling, matching grammar, response counts and asynchronous timing are UNKNOWN pending R88h160.
+- VERIFIED (R88h160): both methods return no documented values, require a friend manager, and accept the optional documented parameters. `WHO_LIST_UPDATE` is synchronous when dispatched, not proof of arrival timing. INFERRED: a later local timer boundary refreshes the rows. Native throttling, matching grammar, restriction predicate, response counts and timing remain UNKNOWN.
 
 ## Out of scope
 

@@ -4,7 +4,8 @@ Retail `ContainerDocumentation.lua:554–556` declares `C_Container.SortBags`; `
 
 ## What it must do
 
-- [ ] INFERRED: Cleanup compacts carried-bag items in stable item-ID order, preserving stack sizes. Respect the existing right-to-left and excluded-bag preferences and locked items.
+- [x] INFERRED: Cleanup compacts carried-bag items in stable item-ID order, preserving stack sizes.
+- [ ] Respect the existing right-to-left and excluded-bag preferences and locked items.
 - [ ] Changed bags emit `BAG_UPDATE` and the batch emits `BAG_UPDATE_DELAYED`.
 
 ## How it works
@@ -21,7 +22,7 @@ Retail `ContainerDocumentation.lua:554–556` declares `C_Container.SortBags`; `
 
 ## Known gaps (current cycle)
 
-- Native ordering, stack merging and completion timing are UNKNOWN pending R88h160.
+- VERIFIED (R88h160): no arguments, no return values; original button ignores the result. Native restrictions, ordering, merges, reagent routing and completion timing remain UNKNOWN. The shared carried-sort plan is a simulator policy, not a copy of native bank-sort semantics.
 
 ## Out of scope
 

@@ -1,3 +1,7 @@
+## [2026-12-03] investigation | Retail visible UI audit 13
+
+Documented five producer registration gaps and the model and native evidence limits in [[retail-visible-ui-audit13]].
+
 ## [2026-12-03] implementation | Forever outfit models
 
 Extended the shared [outfit model](systems/transmog-outfits.md) to Forever applied/viewed selection, sheathe choices and linked-slot topology; documented native evidence limits.

@@ -4,8 +4,8 @@ Retail `Blizzard_AddFriend/AddFriendTemplates.lua:204–216` calls `BNSendFriend
 
 ## What it must do
 
-- [ ] INFERRED: The connected Add Friend dialog submits the entered BattleTag or an enabled Real ID recipient, then closes. Record the distinct recipient and message in pending outgoing state, without adding incoming invites or accepted friends.
-- [ ] INFERRED: A repeated recipient is not duplicated; disconnected or unsupported identity modes do not submit a request.
+- [x] INFERRED: The connected Add Friend dialog submits the entered BattleTag, then closes. Record the distinct recipient and message in pending outgoing state, without adding incoming invites or accepted friends.
+- [ ] INFERRED: An enabled Real ID recipient can also submit; a repeated recipient is not duplicated; disconnected or unsupported identity modes do not submit a request.
 
 ## How it works
 
@@ -22,7 +22,7 @@ Retail `Blizzard_AddFriend/AddFriendTemplates.lua:204–216` calls `BNSendFriend
 
 ## Known gaps (current cycle)
 
-- Native validation, server acknowledgement and pending request representation UNKNOWN (R88h160).
+- VERIFIED (R88h160): the native usage string accepts `battletag/email`; the original connected dialog routes by the local Real ID/BattleTag capabilities and `@`/`#`. Native recipient validation, note semantics, return and outgoing list/events remain UNKNOWN. The pending vector is a simulator observation, not a native list claim.
 
 ## Out of scope
 
