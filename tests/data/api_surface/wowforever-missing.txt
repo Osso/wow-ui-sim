@@ -244,7 +244,6 @@ C_Container.GetContainerItemPurchaseCurrency # not-yet
 C_Container.GetContainerItemPurchaseInfo # not-yet: temporary Lua workaround
 C_Container.GetContainerItemPurchaseItem # not-yet
 C_Container.ShowContainerSellCursor # not-yet
-C_Container.SocketContainerItem # not-yet
 C_Container.SortAccountBankBags # not-yet
 C_Container.SortBankBags # not-yet
 C_Container.UseHearthstone # not-yet
@@ -580,13 +579,11 @@ C_LobbyMatchmakerInfo.GetQueueStartTime # not-yet
 C_LobbyMatchmakerInfo.RespondToQueuePop # not-yet
 C_Log.LogMessageWithPriority # not-yet
 C_Log.LogWarningMessage # not-yet
-C_Loot.GetLootRollDuration # not-yet
 C_Loot.IsLegacyLootModeEnabled # not-yet
 C_LootFrame.TryAutoLoot # not-yet
 C_LoreText.RequestLoreTextForCampaignID # not-yet
 C_Macro.SetMacroExecuteLineCallback # not-yet
 C_Mail.GetCraftingOrderMailInfo # not-yet
-C_Mail.IsCommandPending # not-yet
 C_MajorFactions.IsWeeklyRenownCapped # not-yet
 C_Map.GetMapHighlightPulseInfo # not-yet
 C_MerchantFrame.SellAllJunkItems # not-yet
@@ -616,7 +613,6 @@ C_PartyInfo.GetMinItemLevel # not-yet
 C_PartyInfo.IsRaidListEnabled # not-yet
 C_PartyInfo.IsRaidListSupported # not-yet
 C_PartyInfo.RequestInviteFromUnit # not-yet
-C_PartyInfo.SetLootMethod # not-yet
 C_PartyPose.ExtraAction # not-yet
 C_PartyPose.GetPartyPoseInfoByID # not-yet
 C_PartyPose.GetPartyPoseInfoByMapID # not-yet
@@ -694,7 +690,6 @@ C_PvP.GetPostMatchItemRewards # not-yet
 C_PvP.GetRandomTrainingGroundArenaRewards # not-yet
 C_PvP.GetRandomTrainingGroundBGRewards # not-yet
 C_PvP.IsInRatedMatchWithDeserterPenalty # not-yet
-C_PvP.IsWarModeActive # not-yet
 C_PvP.JoinBrawl # not-yet
 C_PvP.JoinRandomTrainingGroundBG # not-yet
 C_PvP.JoinRatedBGBlitz # not-yet
@@ -888,7 +883,6 @@ C_TradeSkillUI.GetReagentSlotStatus # not-yet
 C_TradeSkillUI.GetRecipeInfoForSkillLineAbility # not-yet
 C_TradeSkillUI.GetRecraftItems # not-yet
 C_TradeSkillUI.GetSalvagableItemIDs # not-yet
-C_TradeSkillUI.GetSkillLineForGear # not-yet
 C_TradeSkillUI.HasFavoriteOrderRecipes # not-yet
 C_TradeSkillUI.IsEnchantTargetValid # not-yet
 C_TradeSkillUI.IsNearProfessionSpellFocus # not-yet

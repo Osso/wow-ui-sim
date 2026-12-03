@@ -256,8 +256,23 @@ fn initialize_runtime_frame(
         template_initializer,
         initial_flags,
     )?;
-    if initial_flags.is_some() {
+    dispatch_runtime_initial_show(state, frame_id, initial_flags.is_some(), fire_on_load)
+}
+
+fn dispatch_runtime_initial_show(
+    state: &mut LuaState,
+    frame_id: u64,
+    has_options: bool,
+    public_creation: bool,
+) -> LuaResult<()> {
+    if has_options {
         fire_options_initial_on_show(state, frame_id)?;
+    } else if public_creation
+        && crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+    {
+        crate::lua_api::frame::methods::core_state::visibility::dispatch_initial_visibility(
+            state, frame_id,
+        )?;
     }
     Ok(())
 }

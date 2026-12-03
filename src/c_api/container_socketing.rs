@@ -1,4 +1,4 @@
-//! Retail container socket selection, driven by supplied owned-item socket rows.
+//! Container socket selection, driven by supplied owned-item socket rows.
 use super::item_tooltip::ItemSocketProjectionRow;
 use crate::lua_api::globals::missing_surface::item_socket_info::ensure_socket_state_table;
 use crate::lua_api::methods::{
@@ -9,10 +9,14 @@ use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
 pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if !matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         return Ok(());
     }
-    // Retail ContainerDocumentation.lua:534–547.
+    // Retail and Forever ContainerDocumentation.lua:534–547.
     table_set_rust_fn_static(state, ns, "SocketContainerItem", socket_container_item)
 }
 

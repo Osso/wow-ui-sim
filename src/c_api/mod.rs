@@ -314,12 +314,14 @@ pub mod c_lfg_list_search;
 mod c_limited_input;
 pub(crate) mod c_log;
 pub mod c_login;
+mod c_loot;
 pub mod c_loot_history;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod c_loot_journal;
 pub(crate) mod c_mac_options;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_macro;
+pub(crate) mod c_mail;
 pub mod c_major_factions;
 pub mod c_map;
 pub(crate) mod c_map_bounties;
@@ -809,6 +811,8 @@ fn register_core_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     c_social_restrictions::register(state)?;
     c_social_ui::register(state)?;
     restricted_actions::register(state)?;
+    c_loot::register(state)?;
+    c_mail::register(state)?;
     c_loot_history::register_c_loot_history(state)?;
     c_date_and_time::register(state)?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]

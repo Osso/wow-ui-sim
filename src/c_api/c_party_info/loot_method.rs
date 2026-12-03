@@ -23,6 +23,7 @@ const TOKENS: [&str; 6] = [
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetLootMethod", get_loot_method)?;
+    // Forever PartyInfoDocumentation.lua:562–576.
     table_set_rust_fn_static(state, namespace, "SetLootMethod", set_loot_method)?;
     table_set_rust_fn_static(
         state,

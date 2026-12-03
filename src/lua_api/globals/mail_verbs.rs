@@ -193,6 +193,12 @@ fn forward_mail(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `CloseInbox()` — fire `MAIL_CLOSED`. The inbox itself is not cleared.
 fn close_inbox(state: &mut LuaState) -> LuaResult<u32> {
+    let opening = borrow_state(state)?.player.opening_all_mail;
+    if opening && crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+    {
+        borrow_state_mut(state)?.player.opening_all_mail = false;
+        super::state_backed_queries::dispatch_event_now(state, "MAIL_OPEN_ALL_CANCELED", &[])?;
+    }
     push_event(state, "MAIL_CLOSED")?;
     Ok(0)
 }
@@ -203,6 +209,10 @@ fn check_inbox(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn take_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
+    crate::c_api::c_mail::execute_retrieval(state, settle_inbox_item)
+}
+
+fn settle_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
     let (Some(mail_index), Some(attachment_index)) = (stack_i32(state, 1), stack_i32(state, 2))
     else {
         return Ok(0);
@@ -221,11 +231,15 @@ fn take_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn auto_loot_mail_item(state: &mut LuaState) -> LuaResult<u32> {
-    clear_inbox_payload_from_stack(state, true)
+    crate::c_api::c_mail::execute_retrieval(state, |state| {
+        clear_inbox_payload_from_stack(state, true)
+    })
 }
 
 fn take_inbox_money(state: &mut LuaState) -> LuaResult<u32> {
-    clear_inbox_payload_from_stack(state, false)
+    crate::c_api::c_mail::execute_retrieval(state, |state| {
+        clear_inbox_payload_from_stack(state, false)
+    })
 }
 
 fn clear_inbox_payload_from_stack(state: &mut LuaState, include_items: bool) -> LuaResult<u32> {

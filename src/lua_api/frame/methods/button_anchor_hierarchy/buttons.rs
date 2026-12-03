@@ -318,14 +318,33 @@ fn dispatch_click_scripts(state: &mut LuaState, id: u64) -> LuaResult<()> {
     let button = create_string(state, &button_name);
     let down = bool::from_stack(state, 3).unwrap_or(false);
     let args = [self_ref, button, Val::Bool(down)];
+    let click_button =
+        crate::lua_api::globals::real::modifier_keys::click_button_number(&button_name);
+    let previous = if let Some(button) = click_button {
+        Some(
+            borrow_state_mut(state)?
+                .mouse_buttons
+                .script_button
+                .replace(button),
+        )
+    } else {
+        None
+    };
+    dispatch_button_handlers(state, id, &args);
+    if let Some(previous) = previous {
+        borrow_state_mut(state)?.mouse_buttons.script_button = previous;
+    }
+    Ok(())
+}
+
+fn dispatch_button_handlers(state: &mut LuaState, id: u64, args: &[Val]) {
     for script in ["PreClick", "OnClick", "PostClick"] {
         for handler in get_scripts_for_dispatch(state, id, script) {
-            if let Err(error) = call_function_state(state, handler, &args) {
+            if let Err(error) = call_function_state(state, handler, args) {
                 call_error_handler_state(state, &error.to_string());
             }
         }
     }
-    Ok(())
 }
 
 fn begin_click(state: &mut LuaState, id: u64) -> LuaResult<bool> {

@@ -42,7 +42,6 @@ fn get_master_looter_threshold(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// Loot opt-out selection; unsupplied state is false (not opted out).
-#[cfg(any(feature = "client-wrath", feature = "client-retail"))]
 fn get_opt_out_of_loot(state: &mut LuaState) -> LuaResult<u32> {
     let opt_out = borrow_state(state)?.loot_method.opt_out;
     state.push(Val::Bool(opt_out));
@@ -63,7 +62,6 @@ fn request_party_loot_method(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `SetOptOutOfLoot(optOut)` — the Retail unit popup passes `1` or `nil`.
 /// INFERRED (R-ag10-16): no event fires; the popup re-reads `GetOptOutOfLoot`.
-#[cfg(feature = "client-retail")]
 fn set_opt_out_of_loot(state: &mut LuaState) -> LuaResult<u32> {
     let opt_out = !matches!(
         crate::lua_bridge::stack_val(state, 1),
@@ -77,7 +75,6 @@ fn set_opt_out_of_loot(state: &mut LuaState) -> LuaResult<u32> {
 /// quality threshold (the Retail popup offers 2 Uncommon .. 4 Epic).
 /// INFERRED (R-ag10-16): ungrouped players, non-leaders and other qualities
 /// change nothing; a change fires `PARTY_LOOT_METHOD_CHANGED`.
-#[cfg(feature = "client-retail")]
 fn set_loot_threshold(state: &mut LuaState) -> LuaResult<u32> {
     let quality = match crate::lua_bridge::stack_val(state, 1) {
         Val::Num(n) if matches!(n, 2.0 | 3.0 | 4.0) => n as i32,
@@ -106,14 +103,23 @@ fn set_loot_threshold(state: &mut LuaState) -> LuaResult<u32> {
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetLootMethod", get_loot_method)?;
     LuaApiMut::register_function(lua, "GetMasterLooterThreshold", get_master_looter_threshold)?;
-    #[cfg(any(feature = "client-wrath", feature = "client-retail"))]
-    LuaApiMut::register_function(lua, "GetLootThreshold", get_master_looter_threshold)?;
-    #[cfg(any(feature = "client-wrath", feature = "client-retail"))]
-    LuaApiMut::register_function(lua, "GetOptOutOfLoot", get_opt_out_of_loot)?;
-    #[cfg(feature = "client-retail")]
-    LuaApiMut::register_function(lua, "SetOptOutOfLoot", set_opt_out_of_loot)?;
-    #[cfg(feature = "client-retail")]
-    LuaApiMut::register_function(lua, "SetLootThreshold", set_loot_threshold)?;
+    register_loot_selection_globals(lua)?;
     LuaApiMut::register_function(lua, "RequestPartyLootMethod", request_party_loot_method)?;
+    Ok(())
+}
+
+fn register_loot_selection_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if matches!(
+        ACTIVE,
+        ClientProfile::Wrath | ClientProfile::Retail | ClientProfile::WowForever
+    ) {
+        LuaApiMut::register_function(lua, "GetLootThreshold", get_master_looter_threshold)?;
+        LuaApiMut::register_function(lua, "GetOptOutOfLoot", get_opt_out_of_loot)?;
+    }
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        LuaApiMut::register_function(lua, "SetOptOutOfLoot", set_opt_out_of_loot)?;
+        LuaApiMut::register_function(lua, "SetLootThreshold", set_loot_threshold)?;
+    }
     Ok(())
 }

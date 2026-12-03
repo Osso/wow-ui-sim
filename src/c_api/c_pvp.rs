@@ -139,6 +139,15 @@ fn register_supplied_pvp_inputs(state: &mut LuaState, ns: GcRef<Table>) -> LuaRe
     }
     crate::lua_bridge::table_set_rust_fn_static(state, ns, "SetPVP", set_pvp)?;
     crate::lua_bridge::table_set_rust_fn_static(state, ns, "TogglePVP", toggle_pvp)?;
+    if ACTIVE == ClientProfile::WowForever {
+        // Forever PvpInfoDocumentation.lua:1125–1131.
+        crate::lua_bridge::table_set_rust_fn_static(
+            state,
+            ns,
+            "IsWarModeActive",
+            war_mode::active,
+        )?;
+    }
     let poi = area_poi::is_subzone_pvp_poi;
     crate::lua_bridge::table_set_rust_fn_static(state, ns, "IsSubZonePVPPOI", poi)?;
     battleground_enlistment::register(state, ns)?;
