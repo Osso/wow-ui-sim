@@ -215,20 +215,147 @@ fn forever_original_voice_ducking_slider() {
 }
 
 #[cfg(feature = "client-wowforever")]
-#[test]
-fn forever_original_voice_output_slider() {
+fn ready_voice_settings_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
-    env.exec("A_Admin.SetManualClock(0); A_Admin.SetVoiceSettingsAccess(true)").unwrap();
+    env.exec("A_Admin.SetManualClock(0); A_Admin.SetVoiceSettingsAccess(true)")
+        .unwrap();
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
+    env.exec("A_Admin.AdvanceTime(5)").unwrap();
+    env
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_voice_output_slider() {
+    let env = ready_voice_settings_env();
     env.exec(r#"
-        A_Admin.AdvanceTime(5)
         local setting = assert(Settings.GetSetting('PROXY_VOICE_OUTPUT_VOLUME'))
         setting:SetValue(27, true)
         assert(setting:GetValue() == 27)
         setting:SetValue(83, true)
         assert(setting:GetValue() == 83)
     "#).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_push_to_talk_binding_manager() {
+    let env = ready_voice_settings_env();
+    env.exec(r#"
+        local manager = assert(CustomBindingManager)
+        local kind = Enum.CustomBindingType.VoicePushToTalk
+        manager:MutateValue(kind, {'F8'})
+        assert(manager:GetBindingText(kind) == GetBindingText('F8'))
+        manager:MutateValue(kind, {'CTRL', 'F9'})
+        assert(manager:GetBindingText(kind) == GetBindingText('CTRL-F9'))
+        manager:MutateValue(kind, {})
+        assert(manager:GetBindingText(kind) == nil)
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+const VOICE_CHANNELS: &str = r#"
+    A_Admin.SetVoiceChannel(31, Enum.ChatChannelType.PrivateParty, 'Party fixture')
+    A_Admin.SetVoiceChannel(72, Enum.ChatChannelType.PublicParty, 'Instance fixture')
+    A_Admin.SetVoiceChatEnabled(true)
+    A_Admin.SetVoiceChatLoggedIn(true)
+    local slash = assert(SlashCmdList[SLASH_COMMAND.VOICECHAT])
+    slash(PARTY)
+    assert(C_VoiceChat.GetActiveChannelID() == 31)
+    slash(INSTANCE)
+    assert(C_VoiceChat.GetActiveChannelID() == 72)
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_voice_slash_channel_selection_and_leave() {
+    let env = ready_voice_settings_env();
+    env.exec(VOICE_CHANNELS).unwrap();
+    env.exec(r#"
+        local slash = assert(SlashCmdList[SLASH_COMMAND.VOICECHAT])
+        slash(VOICE_LEAVE_COMMAND)
+        assert(C_VoiceChat.GetActiveChannelID() == nil)
+        slash(PARTY)
+        assert(C_VoiceChat.GetActiveChannelID() == 31)
+        slash(VOICE_LEAVE_COMMAND)
+        assert(C_VoiceChat.GetActiveChannelID() == nil)
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_voice_login_queues_channel_request() {
+    let env = ready_voice_settings_env();
+    env.exec(r#"
+        A_Admin.SetVoiceChannel(31, Enum.ChatChannelType.PrivateParty, 'Party fixture')
+        A_Admin.SetVoiceChannel(72, Enum.ChatChannelType.PublicParty, 'Instance fixture')
+        local slash = assert(SlashCmdList[SLASH_COMMAND.VOICECHAT])
+        A_Admin.SetVoiceChatEnabled(false)
+        A_Admin.SetVoiceChatLoggedIn(false)
+        slash(PARTY)
+        assert(#ChannelFrame.queuedVoiceChannelCommands == 0)
+        A_Admin.SetVoiceChatEnabled(true)
+        slash(INSTANCE)
+        assert(#ChannelFrame.queuedVoiceChannelCommands == 1)
+        A_Admin.SetVoiceChatLoggedIn(true)
+        A_Admin.FireEvent('VOICE_CHAT_LOGIN', Enum.VoiceChatStatusCode.Success)
+        assert(C_VoiceChat.GetActiveChannelID() == 72)
+        assert(ChannelFrame.queuedVoiceChannelCommands == nil)
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_voice_discovery_consumes_host_flag() {
+    let env = ready_voice_settings_env();
+    env.exec(r#"
+        A_Admin.SetVoiceDiscoveryPending(false)
+        assert(not C_VoiceChat.ShouldDiscoverChannels())
+        ChannelFrame:CheckDiscoverChannels()
+        assert(not C_VoiceChat.ShouldDiscoverChannels())
+        A_Admin.SetVoiceDiscoveryPending(true)
+        assert(C_VoiceChat.ShouldDiscoverChannels())
+        ChannelFrame:CheckDiscoverChannels()
+        assert(not C_VoiceChat.ShouldDiscoverChannels())
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_microphone_test_restores_two_channels() {
+    let env = ready_voice_settings_env();
+    env.exec(VOICE_CHANNELS).unwrap();
+    for (command, expected) in [("INSTANCE", 72), ("PARTY", 31)] {
+        begin_mic_test(&env, command);
+        assert_eq!(env.state().borrow().voice_chat.forever_session.capture_listens_to_local_user, Some(true));
+        end_mic_test(&env, expected);
+        assert_eq!(env.state().borrow().voice_chat.forever_session.capture_listens_to_local_user, None);
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+fn begin_mic_test(env: &WowLuaEnv, command: &str) {
+    env.exec(&format!(r#"
+        SlashCmdList[SLASH_COMMAND.VOICECHAT]({command})
+        Settings.OpenToCategory(Settings.AUDIO_CATEGORY_ID)
+        local list = SettingsPanel:GetSettingsList()
+        list:ScrollToElementByName(VOICE_CHAT_TEST_MIC_DEVICE)
+        local row = assert(list.ScrollBox:FindFrameByPredicate(function(frame) return frame.ToggleTest and frame.VUMeter end))
+        row.ToggleTest:Click()
+        assert(C_VoiceChat.GetActiveChannelID() == nil)
+        assert(row.data.isTesting)
+    "#)).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+fn end_mic_test(env: &WowLuaEnv, expected: i32) {
+    env.exec(&format!(r#"
+        local row = assert(SettingsPanel:GetSettingsList().ScrollBox:FindFrameByPredicate(function(frame) return frame.ToggleTest and frame.VUMeter end))
+        row.ToggleTest:Click()
+        assert(not row.data.isTesting)
+        assert(C_VoiceChat.GetActiveChannelID() == {expected})
+    "#)).unwrap();
 }

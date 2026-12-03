@@ -8,6 +8,8 @@ use rilua::vm::state::LuaState;
 use rilua::vm::{gc::arena::GcRef, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
 
+pub(super) mod forever;
+
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if ACTIVE == ClientProfile::Wrath {
         return Ok(());
@@ -16,6 +18,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "CanAccessSettings", query_settings_access)?;
     if ACTIVE == ClientProfile::WowForever {
         table_set_rust_fn_static(state, namespace, "SetOutputVolume", set_output_volume)?;
+        forever::register(state, namespace)?;
     }
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         register_control_settings(state, namespace)?;
