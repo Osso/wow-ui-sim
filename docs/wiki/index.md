@@ -1,3 +1,7 @@
+## [2026-12-03] investigation | Forever visible UI audit 13
+
+[Five original consumer boundaries](investigations/forever-visible-ui-audit13.md) record mailbox pending state, modified-click context, loot refresh, template visibility and the party menu, with native evidence limits.
+
 ## [2026-12-02] implementation | LFG party, map labels and combat messages
 
 [LFG party slot](systems/lfg-party-slot.md), [Forever explored-area labels](systems/forever-map-area-labels.md), and [combat-log history](systems/combat-log-history.md#generated-message-output) describe the three model boundaries and native evidence limits.
