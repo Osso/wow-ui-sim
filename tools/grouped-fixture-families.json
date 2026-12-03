@@ -1,9 +1,34 @@
 {
-  "comment": "Families whose shared-forked fixture showed identical per-name outcomes, forward/reversed/ungrouped, with measured CPU savings (see handoff GROUPED-FIXTURES.md).",
+  "comment": "Families whose cases fork from one shared fixture per process. Each listed family showed identical per-name outcomes grouped and ungrouped on Retail, and a measured CPU saving (handoff GROUPED-FIXTURES.md for the first four; handoff dots/test-simplify-3/REPORT.md for the rest). A family whose cases run under test_timeout! gains nothing: the runner gives each guarded case its own process.",
   "families": [
     "protected_method_coverage",
     "blizzard_ui_blizzard_accountstore",
     "blizzard_ui_blizzard_archaeology_ui",
-    "blizzard_ui_blizzard_apidocumentation"
+    "blizzard_ui_blizzard_apidocumentation",
+    "visible_ui_defects",
+    "blizzard_ui_blizzard_animadiversionui",
+    "blizzard_ui_blizzard_addonlist",
+    "blizzard_ui_blizzard_achievementui",
+    "blizzard_ui_blizzard_adventuremap",
+    "blizzard_ui_blizzard_actionstatus",
+    "blizzard_ui_blizzard_addonperformance",
+    "blizzard_ui_blizzard_arrow_callout_frame",
+    "blizzard_ui_blizzard_artifact_ui",
+    "api_gaps_47_consumers",
+    "blizzard_ui_blizzard_ardenweald_gardening",
+    "blizzard_ui_blizzard_async_request",
+    "api_gaps_45_consumers",
+    "api_gaps_46_consumers",
+    "blizzard_ui_blizzard_accessibilitytemplates",
+    "cross_faction_party_consumer",
+    "professions_spellbook",
+    "player_actions_consumers",
+    "unit_threat_consumer",
+    "trade_skill_catalog_projections",
+    "target_spell_item_context",
+    "voice_login_consumer",
+    "party_info_instance_abandon",
+    "ui_fix_7_panels",
+    "social_restriction_consumers"
   ]
 }
