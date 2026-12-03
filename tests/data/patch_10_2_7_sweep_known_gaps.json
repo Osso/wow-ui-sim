@@ -10,7 +10,6 @@
   "wt-global-api-C_Item.GetItemNumSockets-59",
   "wt-global-api-C_LFGInfo.CanPlayerUseScenarioFinder-60",
   "wt-global-api-C_LFGList.CreateScenarioListing-62",
-  "wt-global-api-C_LFGList.GetApplicantBestDungeonScore-64",
   "wt-global-api-C_LFGList.SetSearchToScenarioID-66",
   "wt-global-api-C_PerksProgram.IsAttackAnimToggleEnabled-67",
   "wt-global-api-C_PerksProgram.IsMountSpecialAnimToggleEnabled-68",

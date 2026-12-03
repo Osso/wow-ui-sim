@@ -302,6 +302,7 @@ pub(crate) mod c_key_bindings;
 pub mod c_legendary_crafting;
 pub mod c_lfg_info;
 pub(crate) mod c_lfg_list_active_entry;
+pub mod c_lfg_list_applicants;
 pub mod c_lfg_list_creation;
 pub(crate) mod c_lfg_list_filter;
 pub mod c_lfg_list_members;

@@ -7,7 +7,6 @@
   "wt-global-api-C_Item.GetBaseItemTransmogInfo-40",
   "wt-global-api-C_ItemUpgrade.GetItemUpgradeEffect-43",
   "wt-global-api-C_ItemUpgrade.GetNumItemUpgradeEffects-44",
-  "wt-global-api-C_LFGList.GetApplicantDungeonScoreForListing-47",
   "wt-global-api-C_PlayerInfo.GetInstancesUnlockedAtLevel-57",
   "wt-global-api-C_QuestLog.GetQuestLogPortraitGiver-59",
   "wt-global-api-C_QuestLog.GetQuestType-60",
