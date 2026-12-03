@@ -391,3 +391,32 @@ second:Click('LeftButton');
 A_Admin.SetShiftKeyDown(false);
 assert(not StackSplitFrame:IsVisible() and ChatFrame1EditBox:GetText():find('item:2840',1,true));
 "#;
+
+#[test]
+fn original_world_map_zone_dropdown_selects_distinct_zones() {
+    replay(WORLD_MAP_ZONE);
+}
+
+const WORLD_MAP_ZONE: &str = r#"
+A_Admin.SetManualClock(100);
+ToggleWorldMap(); A_Admin.AdvanceTime(.6);
+assert(WorldMapFrame:IsVisible() and WorldMapFrame:GetMapID()==1436);
+local function selectZone(current, destination, mapID)
+    local zone;
+    for _,f in ipairs({WorldMapFrame.navBar:GetChildren()}) do
+        if f:IsVisible() and f.MenuArrowButton and f:GetText()==current then zone=f end
+    end
+    assert(zone and zone.MenuArrowButton:IsVisible());
+    zone.MenuArrowButton:Click(); A_Admin.AdvanceTime(.6);
+    local menu=assert(Menu.GetManager():GetOpenMenu(),'zone dropdown has no menu');
+    for _,row in ipairs({menu:GetChildren()}) do
+        if row:IsVisible() and row.fontString and row.fontString:GetText()==destination then
+            row:Click(); A_Admin.AdvanceTime(.6);
+            assert(WorldMapFrame:GetMapID()==mapID); return;
+        end
+    end
+    error('missing zone row '..destination);
+end
+selectZone('Westfall','Elwynn Forest',1429);
+selectZone('Elwynn Forest','Duskwood',1431);
+"#;
