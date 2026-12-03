@@ -10,6 +10,7 @@ fn replay(script: &str) {
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
     env.set_screen_size(1600.0, 1200.0);
     env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
+    env.exec("local p=StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED'); if p then p:GetButton2():Click() end").unwrap();
     env.exec(script).unwrap();
 }
 
@@ -54,16 +55,16 @@ local function menuRow(label)
         if row:IsVisible() and row.fontString and row.fontString:GetText()==label then return row end
     end
 end
-local function check(method, threshold, label, quality)
-    assert(C_PartyInfo.SetLootMethod(method));
-    SetLootThreshold(threshold);
+local function check(label, quality)
     UnitPopup_OpenMenu('SELF',{fromPlayerFrame=true,ownerFrame=PlayerFrame,unit='player'});
     A_Admin.AdvanceTime(.6);
     assert(menuRow(label) and menuRow(quality), 'expected visible loot menu rows');
     Menu.GetManager():CloseMenus();
 end
-check(Enum.LootMethod.Group,2,LOOT_GROUP_LOOT,ITEM_QUALITY2_DESC);
-check(Enum.LootMethod.Freeforall,4,LOOT_FREE_FOR_ALL,ITEM_QUALITY4_DESC);
+check(LOOT_GROUP_LOOT,ITEM_QUALITY2_DESC);
+assert(C_PartyInfo.SetLootMethod(Enum.LootMethod.Freeforall));
+SetLootThreshold(4);
+check(LOOT_FREE_FOR_ALL,ITEM_QUALITY4_DESC);
 "#;
 
 #[test]
@@ -106,7 +107,13 @@ local first,second=assert(bagButton(5)),assert(bagButton(6));
 A_Admin.SetShiftKeyDown(true);
 first:Click('LeftButton');
 assert(StackSplitFrame:IsVisible() and StackSplitFrame.maxStack==8);
-StackSplitFrame:Hide();
+A_Admin.SetShiftKeyDown(false);
+StackSplitFrame.RightButton:Click(); StackSplitFrame.RightButton:Click();
+StackSplitFrame.OkayButton:Click();
+assert(C_Container.GetContainerItemInfo(0,5).stackCount==5 and GetCursorInfo()=='item');
+assert(bagButton(7)):Click('LeftButton');
+assert(C_Container.GetContainerItemInfo(0,7).stackCount==3);
+A_Admin.SetShiftKeyDown(true);
 second:Click('RightButton');
 assert(StackSplitFrame:IsVisible() and StackSplitFrame.maxStack==5);
 StackSplitFrame:Hide();
