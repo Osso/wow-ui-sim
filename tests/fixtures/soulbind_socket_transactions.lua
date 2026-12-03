@@ -38,3 +38,18 @@ for _, entry in ipairs({{a,61,35395},{b,62,20271}}) do
     assert(node.node.ID==node:GetID() and node.conduit.spellID==spell)
 end
 Soulbinds.ClearPreviewConduit()
+
+-- With an unselected socket and a pending removal the original path permits pickup animations there.
+SupplySocketSnapshot(nil,true)
+A_Admin.FireEvent('SOULBIND_PATH_CHANGED')
+b=SoulbindViewer.Tree.nodeFrames[502]
+Soulbinds.SetPreviewConduit(Enum.SoulbindConduitType.Potency,62)
+A_Admin.FireEvent('CURSOR_CHANGED',true,Enum.UICursorType.Default,Enum.UICursorType.ConduitCollectionItem,0)
+assert(not b.PickupAnimTextures[1]:IsShown())
+b:Click('RightButton')
+A_Admin.FireEvent('CURSOR_CHANGED',true,Enum.UICursorType.Default,Enum.UICursorType.ConduitCollectionItem,0)
+assert(b.PickupAnimTextures[1]:IsShown())
+b:Click('RightButton')
+A_Admin.FireEvent('CURSOR_CHANGED',true,Enum.UICursorType.Default,Enum.UICursorType.ConduitCollectionItem,0)
+assert(not b.PickupAnimTextures[1]:IsShown())
+Soulbinds.ClearPreviewConduit()

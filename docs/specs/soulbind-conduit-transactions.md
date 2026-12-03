@@ -6,11 +6,12 @@ The supplied Soulbind tree distinguishes installed conduits from staged socket c
 
 - [ ] INFERRED: `GetNode`, `GetInstalledConduitID` and `GetConduitDisplayed` distinguish committed and staged sockets. A staged removal displays zero, without changing the installed ID.
 - [ ] INFERRED: `IsNodePendingModify`, `ModifyNode`, and `UnmodifyNode` stage and cancel a matching socket change when the view permits edits. A change publishes `SOULBIND_PENDING_CONDUIT_CHANGED` with node ID and displayed conduit ID.
+- [ ] INFERRED: `IsUnselectedConduitPendingInSoulbind` observes pending socket changes on unselected nodes and permits the original pickup animation.
 - [ ] INFERRED: `FindNodeIDAppearingInstalled` finds the matching displayed conduit in the requested tree; zero if absent.
 - [ ] INFERRED: `GetConduitRank`, `GetConduitSpellID`, and `GetConduitHyperlink` resolve the supplied catalog and requested rank.
 - [ ] INFERRED: `GetConduitCollectionDataAtCursor` projects the supplied cursor conduit, or no result when absent.
 
-VERIFIED: `Blizzard_APIDocumentationGenerated/SoulbindsDocumentation.lua` has all 11 declarations at lines 101, 196, 221, 236, 283, 298, 314, 329, 474, 504, 526 on all three profiles. `Blizzard_Soulbinds/Blizzard_Soulbinds.toc` selects the original load-on-demand viewer and conduit templates. Its node, tree, conduit and utility sources consume these endpoints (Node.lua:299–306, 328–383, 432, 481; Tree.lua:155–173; Conduit.lua:6–28; Util.lua:16–17). Native response and missing-ID boundaries remain UNKNOWN.
+VERIFIED: `Blizzard_APIDocumentationGenerated/SoulbindsDocumentation.lua` has all 12 declarations at lines 101, 196, 221, 236, 283, 298, 314, 329, 474, 489, 504, 526 on all three profiles. `Blizzard_Soulbinds/Blizzard_Soulbinds.toc` selects the original load-on-demand viewer and conduit templates. Its node, tree, conduit and utility sources consume these endpoints (Node.lua:299–306, 328–383, 432, 481; Tree.lua:155–173, 263; Conduit.lua:6–28; Util.lua:16–17). Native response and missing-ID boundaries remain UNKNOWN.
 
 ## How it works
 
@@ -31,4 +32,4 @@ The existing supplied Soulbind tree and catalog are independent from the staged 
 
 ## Out of scope
 
-Server commit, branch selection, and voice-of-game transport; 3D presentation.
+Server commit, branch selection, and 3D presentation.

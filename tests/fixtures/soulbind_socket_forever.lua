@@ -18,3 +18,10 @@ for _, id in ipairs({501,502}) do
         assert(C_Soulbinds.GetConduitCollectionDataAtCursor().conduitID==61)
         SupplySocketSnapshot(62)
         assert(C_Soulbinds.GetConduitCollectionDataAtCursor().conduitID==62)
+
+SupplySocketSnapshot(nil,true)
+assert(not C_Soulbinds.IsUnselectedConduitPendingInSoulbind(1))
+C_Soulbinds.ModifyNode(502,62,Enum.SoulbindConduitTransactionType.Uninstall)
+assert(C_Soulbinds.IsUnselectedConduitPendingInSoulbind(1))
+C_Soulbinds.UnmodifyNode(502)
+assert(not C_Soulbinds.IsUnselectedConduitPendingInSoulbind(1))

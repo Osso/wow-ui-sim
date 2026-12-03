@@ -912,7 +912,6 @@ C_Soulbinds.GetConduitCollectionDataByVirtualID # not-yet
 C_Soulbinds.GetConduitIDPendingInstall # not-yet
 C_Soulbinds.GetConduitQuality # not-yet
 C_Soulbinds.IsConduitInstalledInSoulbind # not-yet
-C_Soulbinds.IsUnselectedConduitPendingInSoulbind # not-yet
 C_Soulbinds.SelectNode # not-yet
 C_Sound.GetSoundScaledVolume # not-yet: temporary Lua workaround
 C_Sound.IsPlaying # not-yet: temporary Lua workaround

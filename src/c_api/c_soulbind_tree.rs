@@ -253,6 +253,7 @@ fn register_conduits(state: &mut LuaState) -> LuaResult<()> {
         ("UnmodifyNode", unmodify),
         ("FindNodeIDAppearingInstalled", find_displayed),
         ("GetConduitCollectionDataAtCursor", cursor_conduit),
+        ("IsUnselectedConduitPendingInSoulbind", unselected_pending),
     ] {
         table_set_rust_fn_static(state, ns, name, handler)?;
     }
@@ -460,5 +461,20 @@ fn cursor_conduit(state: &mut LuaState) -> LuaResult<u32> {
     let specs = ids_table(state, &data.spec_ids);
     table_set_static(state, row, "conduitSpecIDs", specs);
     state.push(row);
+    Ok(1)
+}
+
+fn unselected_pending(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let sim = borrow_state(state)?;
+    let view = &sim.soulbind_view;
+    // Enum.SoulbindNodeState.Unselected = 1.
+    let pending = view.trees.get(&id).is_some_and(|tree| {
+        tree.nodes
+            .iter()
+            .any(|node| node.state == 1 && view.pending_conduits.contains_key(&node.id))
+    });
+    drop(sim);
+    state.push(Val::Bool(pending));
     Ok(1)
 }

@@ -808,7 +808,6 @@ C_Soulbinds.GetTree # not-yet
 C_Soulbinds.HasAnyPendingConduits # not-yet
 C_Soulbinds.HasPendingConduitsInSoulbind # not-yet
 C_Soulbinds.IsConduitInstalledInSoulbind # not-yet
-C_Soulbinds.IsUnselectedConduitPendingInSoulbind # not-yet
 C_Soulbinds.SelectNode # not-yet
 C_Sound.GetSoundScaledVolume # not-yet: temporary Lua workaround
 C_Sound.IsPlaying # not-yet: temporary Lua workaround
