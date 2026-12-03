@@ -1,12 +1,10 @@
 //! Temporary `C_TransmogOutfitInfo` slot/outfit defaults.
 //!
 //! Outfit locks are state-backed in `lua_api::globals::transmog_outfit_info`.
-//! Retail slot topology and outfit contents belong to the C API model. Only
-//! sheathe compatibility remains on modern retail; retire it when per-outfit
-//! sheathe choices and source eligibility are modeled. Older epochs retain their
-//! preexisting stand-ins, not a fallback path for modern modeled APIs.
+//! Retail and Forever slot topology, selection and sheathe choices belong to
+//! the C API model. Other epochs retain their preexisting compatibility only.
 
-#[cfg(not(feature = "retail-12-0-5"))]
+#[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
 const TRANSMOG_OUTFIT_SLOT_DEFAULTS_LUA: &str = r#"
 C_TransmogOutfitInfo = C_TransmogOutfitInfo or __wow_namespace()
 local PENDING_SHEATHE_CATEGORIES_KEY = "__pendingSheatheCategories"
@@ -139,8 +137,8 @@ end
 "#;
 
 // Earlier patch epochs retain their existing compatibility surface. This chunk
-// is not compiled into Retail 12.0.5; it is not a fallback for the modeled APIs.
-#[cfg(not(feature = "retail-12-0-5"))]
+// is not compiled into Retail 12.0.5 or Forever; modeled APIs have no fallback.
+#[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
 const LEGACY_OUTFIT_SELECTION_LUA: &str = r#"
 local CURRENTLY_VIEWED_OUTFIT_ID_KEY = "__currentlyViewedOutfitID"
 local PENDING_SHEATHE_CATEGORIES_KEY = "__pendingSheatheCategories"
@@ -196,9 +194,9 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(_lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(feature = "retail-12-0-5"))]
+    #[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
     _lua.exec(TRANSMOG_OUTFIT_SLOT_DEFAULTS_LUA)?;
-    #[cfg(not(feature = "retail-12-0-5"))]
+    #[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
     _lua.exec(LEGACY_OUTFIT_SELECTION_LUA)?;
     Ok(())
 }
@@ -222,6 +220,7 @@ mod tests {
 
         #[cfg(any(
             feature = "retail-12-0-5",
+            feature = "client-wowforever",
             feature = "client-mists",
             feature = "client-era",
             feature = "client-anniversary"
@@ -229,6 +228,7 @@ mod tests {
         assert_eq!(result, (13, true, true));
         #[cfg(not(any(
             feature = "retail-12-0-5",
+            feature = "client-wowforever",
             feature = "client-mists",
             feature = "client-era",
             feature = "client-anniversary"
@@ -282,6 +282,7 @@ mod tests {
     #[test]
     #[cfg(not(any(
         feature = "retail-12-0-5",
+        feature = "client-wowforever",
         feature = "client-mists",
         feature = "client-era",
         feature = "client-anniversary"

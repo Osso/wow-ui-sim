@@ -24,7 +24,7 @@ pub(super) struct SheatheChoice {
     category_name: String,
 }
 
-// Retail/PTR TransmogOutfitInfoDocumentation.lua:141–154,744–753.
+// Retail/PTR/Forever TransmogOutfitInfoDocumentation.lua:141–154,744–753.
 pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,

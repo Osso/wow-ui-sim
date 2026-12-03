@@ -967,14 +967,6 @@ C_TransmogCollection.GetSourceRequiredHoliday # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
 C_TransmogCollection.IsSpellItemEnchantmentHiddenVisual # not-yet
 C_TransmogCollection.UpdateUsableAppearances # not-yet
-C_TransmogOutfitInfo.ChangeToOutfit # not-yet: temporary Lua workaround
-C_TransmogOutfitInfo.ClearOutfit # not-yet: temporary Lua workaround
-C_TransmogOutfitInfo.GetActiveOutfitID # not-yet: temporary Lua workaround
-C_TransmogOutfitInfo.GetAllTransmogOutfitOptionSheatheCategoryInfo # not-yet: temporary Lua workaround
-C_TransmogOutfitInfo.GetCurrentlyViewedOutfitID # not-yet: temporary Lua workaround
-C_TransmogOutfitInfo.GetLinkedSlotInfo # not-yet: temporary Lua workaround
-C_TransmogOutfitInfo.GetTransmogOutfitSlotFromInventorySlot # not-yet: temporary Lua workaround
-C_TransmogOutfitInfo.SetPendingTransmogSheatheCategory # not-yet: temporary Lua workaround
 C_Tutorial.SendTutorialStartButtonTelem # not-yet
 C_UIColor.GetColors # not-yet: temporary Lua workaround
 C_UIWidgetManager.GetPreyHuntProgressWidgetVisualizationInfo # not-yet

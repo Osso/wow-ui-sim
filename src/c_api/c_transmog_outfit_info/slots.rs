@@ -124,12 +124,6 @@ const MEMBERS: [(&str, Handler); 15] = [
     ("GetUnassignedDisplayAtlasForSlot", unassigned_display_atlas),
 ];
 
-/// Members whose pinned temporary Lua fallback stays authoritative on Forever.
-const FOREVER_FALLBACK_MEMBERS: [&str; 2] = [
-    "GetLinkedSlotInfo",
-    "GetTransmogOutfitSlotFromInventorySlot",
-];
-
 fn is_forever() -> bool {
     ACTIVE == ClientProfile::WowForever
 }
@@ -141,9 +135,7 @@ pub(super) fn max_slot_option() -> i32 {
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     for (name, handler) in MEMBERS {
-        if !(is_forever() && FOREVER_FALLBACK_MEMBERS.contains(&name)) {
-            table_set_rust_fn_static(state, namespace, name, handler)?;
-        }
+        table_set_rust_fn_static(state, namespace, name, handler)?;
     }
     // Forever TransmogOutfitInfoDocumentation.lua renames the weapon-option pair.
     let (set_name, get_name) = if is_forever() {

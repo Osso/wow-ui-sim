@@ -24,9 +24,9 @@ pub use model::{OutfitContents, OutfitState, SituationCategory, SituationGroup};
 mod imports;
 mod lifecycle;
 mod pending;
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 mod sheathe;
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) use sheathe::register_admin as register_sheathe_admin;
 mod situation_catalog;
 mod situations;
@@ -49,27 +49,22 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     lifecycle::register_admin(builder)
 }
 
-/// Forever (TransmogOutfitInfoDocumentation.lua) declares the Retail members
-/// with `GetOptionsForSlot`/`SetViewedOptionForSlot` in place of the weapon
-/// option pair. Its pinned temporary Lua fallback still owns the applied and
-/// viewed-ID getters and the slot-location helpers (their lib tests pin that
-/// behaviour), so Forever skips those members here.
+/// Forever declares the same selection and slot APIs; only the weapon-option
+/// pair has profile-specific names (registered in `slots`).
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_TransmogOutfitInfo")?;
     register_event_flags(state, namespace)?;
     pending_cost::register(state, namespace)?;
     lifecycle::register(state, namespace)?;
     pending::register(state, namespace)?;
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     sheathe::register(state, namespace)?;
     situations::register(state, namespace)?;
     slots::register(state, namespace)?;
     imports::register(state, namespace)?;
     visuals::register(state)?;
     catalog::register(state, namespace)?;
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
-        actions::register(state, namespace)?;
-    }
+    actions::register(state, namespace)?;
     viewed::register(state, namespace)?;
     viewed_slots::register(state, namespace)?;
     register_settings(state, namespace)

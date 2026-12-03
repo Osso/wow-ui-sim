@@ -2,6 +2,8 @@
 
 Retail 12.0.5 outfit selection uses the existing [outfit catalog](outfit-catalog-lookups.md). Source prose rows `prose-2026-03-25-111`/`prose-2026-03-31-165` announce the secure action; `prose-2026-03-25-122`/`prose-2026-03-31-179` describe the conditional-command error fix in `data/patch-api/sources/12.0.5-api-changes.txt`. Cached retail `SecureTemplates.lua:653–671`, `SlashCommands.lua:1708–1731`, and `TransmogOutfitInfoDocumentation.lua:51–61` establish dispatch attributes, numeric player-facing indices, toggle/bang/empty-command behavior, and secret-argument policy. These are bounded simulator contracts, not native-client verification.
 
+Forever declares the same active and viewed ID APIs and the catalog-index action in `Blizzard_APIDocumentationGenerated/TransmogOutfitInfoDocumentation.lua:51–61,91–94,121–128,175–182`. **INFERRED:** the shared selection model applies to Forever, without an independent Lua-owned ID store.
+
 ## What it must do
 
 - [ ] Keep per-environment host-owned applied selection independent of catalog, viewed and pending metadata. `GetActiveOutfitID()` observes that selection, not writable Lua namespace fields. **INFERRED:** initial absence and numeric zero for absent selection.
@@ -12,6 +14,8 @@ Retail 12.0.5 outfit selection uses the existing [outfit catalog](outfit-catalog
 - [ ] Reuse the unchanged vendor `SecureActionButton_OnClick` outfit dispatch: `outfit-index`, `action=change/toggle/clear`, and default toggle. No simulator reimplementation of vendor action selection.
 - [ ] Apply existing VM `AllowedWhenUntainted` validation to both ChangeToOutfit arguments before mutation. Ordinary addon arguments remain permitted and must not cleanse caller taint. **INFERRED:** strict number/bool argument types; missing catalog index preserves selection; duplicate indices choose first catalog entry, matching lookup policy.
 - [ ] Route `C_Macro.RunMacroText` `/outfit` through the existing condition selector and the same selection transition. False conditions do nothing without errors; true conditions execute; semicolon branches honor current host conditions. Plain indices toggle, `!index` does not toggle off, and an empty command clears. Unsupported/malformed inputs do not fabricate selections. **INFERRED:** Rust decimal-number syntax, not all Lua `tonumber` syntax.
+
+- [ ] The original Forever outfit card shows the applied overlay and viewed selection independently for two different outfits, using `Blizzard_TransmogTemplates.lua:78,115–121` (TOC selects `Blizzard_TransmogTemplates.xml:3`).
 
 ## How it works
 
@@ -41,6 +45,8 @@ Commit `a4cce2db1`. RED: 0 PASS / 7 FAIL. GREEN: 7/7 inside a 404/404 run with c
 Main accepts an independent GPT-6.1-sol source review (no test rerun): **ACCEPT WITH QUALIFICATIONS**, [report](https://github.com/Osso/wow-ui-sim/blob/183edc381/data/patch-api/evidence/12.0.5-session-2026-10-03/b98-verify-outfit-formatter.md) SHA256 `b4386140882065dcdb77c094ae3f83ef204f4f74d76aee06633e0f01d657b870`. Vendor handler is called directly, not through the simulator click pipeline; duplicate-index policy and ClearOutfit arity untested. Requirement checkboxes are left as authored; the report lists which are earned and to what bound. Bounded simulator proof, not native parity.
 
 [Page accounting](../../data/patch-api/sources/12.0.5-page-coverage.json): prose-2026-03-25-111 bounded-coverage, prose-2026-03-25-122 bounded-coverage, prose-2026-03-31-165 bounded-coverage, prose-2026-03-31-179 bounded-coverage under capability `outfit-action-command`; **119 capabilities/362 IDs; 42 pending /262 bounded /23 partial /35 metadata**.
+
+Forever: `tests/forever_shipped_scenario.rs::original_outfit_card_reads_distinct_applied_and_viewed_outfits`; `tests/transmog_outfit_info.rs::transmog_outfit_info_methods_track_outfit_and_sheathe_state` (distinct catalog IDs and indices).
 
 ## Known gaps (current cycle)
 
