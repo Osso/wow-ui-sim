@@ -31,7 +31,7 @@ mod gamepad_bindings;
 mod gamepad_configuration;
 #[cfg(feature = "client-wowforever")]
 mod gamepad_raw;
-mod group_activity;
+pub(crate) mod group_activity;
 mod housing_observation;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod inspect_guild;

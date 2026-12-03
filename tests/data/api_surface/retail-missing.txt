@@ -762,9 +762,7 @@ C_PartyInfo.ConfirmInviteTravelPass # not-yet
 C_PartyInfo.ConfirmInviteUnit # not-yet
 C_PartyInfo.ConfirmRequestInviteFromUnit # not-yet
 C_PartyInfo.DelveTeleportOut # not-yet
-C_PartyInfo.GetInstanceAbandonVoteCooldownTime # not-yet
 C_PartyInfo.GetMinItemLevel # not-yet
-C_PartyInfo.IsDelveInProgress # not-yet
 C_PartyInfo.RequestInviteFromUnit # not-yet
 C_PartyPose.ExtraAction # not-yet
 C_PartyPose.GetPartyPoseInfoByID # not-yet
@@ -961,7 +959,6 @@ C_Spell.EnableSpellRangeCheck # not-yet
 C_Spell.GetAuraStatChanges # not-yet
 C_Spell.GetDeadlyDebuffInfo # not-yet
 C_Spell.GetItemModifiedAppearancesApplied # not-yet
-C_Spell.GetSpellSkillLineAbilityRank # not-yet
 C_Spell.IsAutoRepeatSpell # not-yet
 C_Spell.IsClassTalentSpell # not-yet
 C_Spell.IsPvPTalentSpell # not-yet
@@ -1061,12 +1058,10 @@ C_TradeSkillUI.GetReagentDifficultyText # not-yet
 C_TradeSkillUI.GetReagentSlotStatus # not-yet
 C_TradeSkillUI.GetRecipeInfoForSkillLineAbility # not-yet
 C_TradeSkillUI.GetRecipeItemLevelFilter # not-yet
-C_TradeSkillUI.GetRecipeLink # not-yet
 C_TradeSkillUI.GetRecraftItems # not-yet
 C_TradeSkillUI.GetSalvagableItemIDs # not-yet
 C_TradeSkillUI.GetSkillLineForGear # not-yet
 C_TradeSkillUI.GetSubCategories # not-yet
-C_TradeSkillUI.GetTradeSkillLineForRecipe # not-yet
 C_TradeSkillUI.IsEnchantTargetValid # not-yet
 C_TradeSkillUI.IsNearProfessionSpellFocus # not-yet
 C_TradeSkillUI.IsRecipeRepeating # not-yet
@@ -1099,14 +1094,9 @@ C_Traits.TryRefundToNode # not-yet
 C_Transmog.CanHaveSecondaryAppearanceForSlotID # not-yet
 C_Transmog.ExtractTransmogIDList # not-yet
 C_TransmogCollection.GetAppearanceCameraIDBySource # intentionally-unsupported: 3D camera/model
-C_TransmogCollection.GetAppearanceSourceDrops # not-yet
-C_TransmogCollection.GetArtifactAppearanceStrings # not-yet
 C_TransmogCollection.GetCategoryCollectedCount # not-yet
 C_TransmogCollection.GetCategoryTotal # not-yet
-C_TransmogCollection.GetFallbackWeaponAppearance # not-yet
 C_TransmogCollection.GetInspectItemTransmogInfoList # not-yet
-C_TransmogCollection.GetPairedArtifactAppearance # not-yet
-C_TransmogCollection.GetSourceRequiredHoliday # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
 C_TransmogCollection.UpdateUsableAppearances # not-yet
 C_Trophy.MonumentChangeAppearanceToTrophyID # not-yet
@@ -1235,7 +1225,6 @@ ClearTutorials # not-yet
 ClickWorldMapActionButton # not-yet
 CloseGuildRoster # not-yet
 ClosestGameObjectPosition # not-yet
-ClosestUnitPosition # not-yet
 CollapseGuildTradeSkillHeader # not-yet
 CollapseWarGameHeader # not-yet
 ConfirmBNRequestInviteFriend # not-yet

@@ -361,3 +361,6 @@ pub(crate) mod set_role_button;
 pub(crate) mod tabard_vendor;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod world_presence;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod closest_unit_position;
