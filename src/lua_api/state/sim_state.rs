@@ -1443,6 +1443,9 @@ pub struct SimState {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub bnet_account_features: crate::lua_api::state_types::BattleNetAccountFeatures,
     pub bnet_friend_invites: Vec<BnetFriendInvite>,
+    /// Pending outgoing requests (recipient, optional request text), not incoming invites.
+    #[cfg(feature = "client-retail")]
+    pub bnet_outgoing_friend_requests: Vec<(String, String)>,
     pub bnet_appear_offline: bool,
     /// INFERRED local broadcast input; no network service or persistence.
     #[cfg(feature = "bnet-chat")]

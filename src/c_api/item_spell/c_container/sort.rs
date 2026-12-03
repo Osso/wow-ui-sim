@@ -10,12 +10,10 @@ use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_bridge::FromStack;
 use rilua::{LuaResult, Val, vm::state::LuaState};
 
-#[cfg(feature = "client-wowforever")]
 use super::{BAG_SLOT_FLAG_DISABLE_AUTO_SORT, bag_slot_flag_is_set};
 
 type Slot = (i32, i32);
 
-#[cfg(feature = "client-wowforever")]
 pub(super) fn sort_bags(state: &mut LuaState) -> LuaResult<u32> {
     // BagIndex.Backpack through BagIndex.ReagentBag.
     let bags = (0..=5)

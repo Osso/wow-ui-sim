@@ -251,7 +251,7 @@ fn who_row_by_index(state: &LuaState, index: i32) -> LuaResult<Option<&'static F
 
 fn who_rows(sim: &crate::lua_api::SimState) -> impl Iterator<Item = &'static FriendListRow> {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    let query = (ACTIVE == ClientProfile::WowForever).then(|| {
+    let query = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever).then(|| {
         sim.who_routing
             .ui_query
             .as_deref()
@@ -260,31 +260,10 @@ fn who_rows(sim: &crate::lua_api::SimState) -> impl Iterator<Item = &'static Fri
             .to_lowercase()
     });
     FRIEND_LIST_ROWS.iter().filter(move |row| {
-        query
-            .as_deref()
-            .is_none_or(|query| who_row_matches(row, query))
+        query.as_deref().is_none_or(|query| {
+            crate::c_api::who_routing::matches_local_row(row.name, row.area, row.level, query)
+        })
     })
-}
-
-// INFERRED local projection (R88h156); native server matching is UNKNOWN.
-fn who_row_matches(row: &FriendListRow, query: &str) -> bool {
-    if let Some((zone, levels)) = query
-        .strip_prefix("z-\"")
-        .and_then(|tag| tag.split_once('"'))
-    {
-        return row.area.eq_ignore_ascii_case(zone) && who_level_matches(row.level, levels.trim());
-    }
-    row.name.to_lowercase().contains(query)
-}
-
-fn who_level_matches(level: i32, levels: &str) -> bool {
-    let Some((low, high)) = levels.split_once('-') else {
-        return false;
-    };
-    let (Ok(low), Ok(high)) = (low.parse::<i32>(), high.parse::<i32>()) else {
-        return false;
-    };
-    (low..=high).contains(&level)
 }
 
 /// Sort keys of the Who list consumers (`WhoList.lua:9-11`, `FriendsFrame`
