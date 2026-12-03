@@ -43,6 +43,10 @@ Merged runtime proof uses GREEN6f1f29349 and producer-only RED2c66b42ec: six ori
 
 All seven canonical all-target checks pass with zero Cargo JSON/plain compiler warnings. Retail/PTR/Forever/Wrath use6f1f29349; Mists/Era/Anniversary use3af7fab2a after the approved Mists-only fixture field repair. That test-only change does not invalidate other profiles or runtime proof. Formatting/readability pass. Only excluded-profile runtime publication coverage remains deferred above.
 
+## Retail opening
+
+VERIFIED (R88h159, Retail 70783): `Blizzard_StableUI.lua:294–297,318–357` refreshes both lists and the counter immediately in `OnShow`. No synthetic `PET_STABLE_UPDATE` is needed to open this panel. The pinned Retail StableUI Lua/XML has no Purchase button; its counter is not a purchase-visibility gate. A later update can refresh the panel; native open/update notification order remains UNKNOWN.
+
 ## Retail slot transfer
 
 - [ ] `C_StableInfo.SetPetSlot(origin, destination)` moves an explicitly observed occupied slot into an explicitly observed destination. For an occupied destination, exchange the two records; set each record's `slotID` to its destination. The active list and stable list reflect the same transfer without replacing unrelated observations. Unobserved slots do not manufacture pets.

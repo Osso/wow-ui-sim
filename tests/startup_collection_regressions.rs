@@ -545,17 +545,29 @@ fn original_mount_journal_picks_up_two_displayed_mounts(env: &WowLuaEnv) {
         ToggleCollectionsJournal(1)
         assert(MountJournal:IsShown(), "mount journal visible")
         MountJournal_UpdateMountList()
-        local first, second = C_MountJournal.GetDisplayedMountID(1), C_MountJournal.GetDisplayedMountID(2)
-        assert(first and second and first ~= second, "two distinct displayed mount IDs")
-        for index, mountID in ipairs({first, second}) do
-            local row = MountJournal.ScrollBox:FindFrameByPredicate(function(frame)
-                return frame.index == index
-            end)
-            assert(row and row.DragButton, "expected displayed original mount row")
-            row.DragButton:Click("LeftButton")
-            local kind, id, displayIndex = GetCursorInfo()
-            assert(kind == "mount" and id == mountID and displayIndex == index, "cursor identity")
-            ClearCursor()
+        A_Admin.SetManualClock(100)
+        local list = C_MountJournal.GetMountIDs()
+        local dest = ActionButton3
+        assert(dest:IsVisible() and dest.action)
+        for _, name in ipairs({'Brown Horse', 'Swift Palomino'}) do
+            A_Admin.ClearActionBars()
+            MountJournalSearchBox:SetText(name); A_Admin.AdvanceTime(.3)
+            assert(C_MountJournal.GetNumDisplayedMounts() == 1)
+            local mountID = C_MountJournal.GetDisplayedMountID(1)
+            local row = assert(MountJournal.ScrollBox:FindFrameByPredicate(function(frame)
+                return frame.index == 1
+            end))
+            row.DragButton:Click('LeftButton')
+            local kind, id, listIndex = GetCursorInfo()
+            local expected = 0
+            for i, value in ipairs(list) do if value == mountID then expected=i; break end end
+            assert(expected > 0 and kind == 'mount' and id == mountID and listIndex == expected)
+            assert(select('#', GetCursorInfo()) == 3)
+            dest:GetScript('OnReceiveDrag')(dest); A_Admin.AdvanceTime(.3)
+            assert(GetCursorInfo() == nil and HasAction(dest.action))
+            local actionKind, actionID = GetActionInfo(dest.action)
+            assert(actionKind == 'summonmount' and actionID == mountID)
+            assert(C_ActionBar.GetActionTexture(dest.action) and dest.icon:GetTexture())
         end
     "#).unwrap();
 }

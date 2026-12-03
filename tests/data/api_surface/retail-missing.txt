@@ -278,7 +278,6 @@ C_Container.ShowContainerSellCursor # not-yet
 C_Container.SocketContainerItem # not-yet
 C_Container.SortAccountBankBags # not-yet
 C_Container.SortBags # not-yet
-C_Container.SortBank # not-yet
 C_Container.SortBankBags # not-yet
 C_Container.UseHearthstone # not-yet
 C_ContributionCollector.Contribute # not-yet
@@ -1689,7 +1688,6 @@ SummonRandomCritter # not-yet
 SurrenderArena # not-yet
 SwapRaidSubgroup # not-yet
 TakeInboxTextItem # not-yet
-TakeTaxiNode # not-yet
 TargetDirectionEnemy # not-yet
 TargetDirectionFinished # not-yet
 TargetDirectionFriend # not-yet

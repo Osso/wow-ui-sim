@@ -35,6 +35,7 @@ pub struct StartupInputs {
     pub should_use_player_bags_in_bank: bool,
     pub viewable_bank_types: Vec<i32>,
     pub purchased_bank_tabs: HashMap<i32, Vec<BankTabData>>,
+    pub pending_bank_sorts: Vec<i32>,
     pub bank_access: HashMap<i32, bank_access::BankAccess>,
     pub match_complete: bool,
     pub pvp_season_end_elapsed: Option<f64>,

@@ -74,10 +74,9 @@ pub(crate) fn register_c_container(state: &mut LuaState) -> LuaResult<()> {
     register_container_query_methods(state, table_ref)?;
     register_cleanup_and_search_methods(state, table_ref)?;
     #[cfg(feature = "client-wowforever")]
-    {
-        table_set_rust_fn_static(state, table_ref, "SortBags", sort::sort_bags)?;
-        table_set_rust_fn_static(state, table_ref, "SortBank", sort::sort_bank)?;
-    }
+    table_set_rust_fn_static(state, table_ref, "SortBags", sort::sort_bags)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    table_set_rust_fn_static(state, table_ref, "SortBank", sort::sort_bank)?;
     crate::c_api::container_quest::register(state)?;
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
         crate::c_api::container_purchase::register(state)?;
@@ -110,7 +109,7 @@ pub(crate) fn has_modern_container_queries() -> bool {
     )
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod sort;
 
 type ContainerScriptFn = fn(&mut LuaState) -> LuaResult<u32>;
