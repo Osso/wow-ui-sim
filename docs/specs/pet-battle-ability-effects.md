@@ -6,7 +6,9 @@ The original Pet Journal and floating battle-pet ability tooltip parse the same 
 
 - [ ] Provide authored accuracy, damage points, effect-duration and ability-state values to the original tooltips. Metal Fist and Overtune must show distinct damage; Overtune must also show its speed change and duration.
 - [ ] Keep the original tooltip's power scaling and pet-school name selection; the same floating ability at two supplied power values must show different damage.
-- [ ] INFERRED: Normal turn and effect lookup follows the authored indices. Return no value for an absent parameter rather than treating it as an authored zero.
+- [ ] VERIFIED (70688 native, R88h157): `GetAbilityEffectInfo` uses one-based turn and effect indices; nonpositive indices bypass lookup. A matching parameter publishes its signed value, including zero. The simulator returns no values for nonpositive indices and INFERRED nil for an absent parameter.
+- [ ] VERIFIED (70688 native, R88h157): `GetAbilityStateModification(abilityID, stateID)` publishes the matched row value, or numeric zero when no row matches.
+- [ ] VERIFIED (70783 UI, R88h157): `Blizzard_Collections/Shared/Blizzard_PetCollection.lua:1537–1578,1623–1630` uses health and max health 100, power and speed 0 without a pet ID (including Metal Fist and Overtune). With a pet ID it reads the pet's stats. These inputs are not ability stats.
 
 ## How it works
 
@@ -23,7 +25,8 @@ The original Pet Journal and floating battle-pet ability tooltip parse the same 
 
 ## Known gaps (current cycle)
 
-- [ ] Procedural event-to-turn index rules and missing-value native parity are UNKNOWN (R88h157).
+- [ ] INFERRED: normal turns and effects use DB2 `OrderIndex`. Procedural event-to-turn index rules are UNKNOWN.
+- [ ] UNKNOWN (70688 native, R88h157): missing-parameter return arity and return arity after the unmatched-state zero push. VERIFIED (70783 UI): the parser rejects a missing attribute and accepts numeric zero.
 
 ## Out of scope
 

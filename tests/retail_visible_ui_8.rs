@@ -230,6 +230,33 @@ fn floating_pet_ability_uses_the_link_power(env: &WowLuaEnv) {
 }
 }
 
+prefork_full_ui_case! {
+fn original_pet_ability_parser_distinguishes_signed_zero_and_missing_values(env: &WowLuaEnv) {
+    env.exec(r#"
+        local query = C_PetBattles.GetAbilityEffectInfo
+        local parse = SharedPetAbilityTooltip_ParseText
+        local info = SharedPetBattleAbilityTooltip_GetInfoTable()
+        for _, row in ipairs({{384, 1, 1, 'points', 20}, {389, 1, 1, 'points', 10},
+                             {384, 1, 1, 'isperiodic', 0}, {82, 1, 1, 'duration', -1}}) do
+            local ability, turn, effect, label, value = unpack(row)
+            assert(query(ability, turn, effect, label) == value)
+            local text = ('[%s(%d,%d,%d)]'):format(label, turn, effect, ability)
+            assert(parse(info, text) == tostring(value), text)
+        end
+        for _, indices in ipairs({{0, 1}, {-1, 1}, {1, 0}, {1, -1}}) do
+            local turn, effect = unpack(indices)
+            assert(select('#', query(384, turn, effect, 'points')) == 0)
+            local text = ('[points(%d,%d,384)]'):format(turn, effect)
+            assert(parse(info, text):find('DATA ERROR', 1, true), text)
+        end
+        assert(query(384, 1, 1, 'duration') == nil)
+        assert(parse(info, '[duration(1,1,384)]'):find('DATA ERROR', 1, true))
+        assert(parse(info, '[abilityStateMod(25,544)]') == '100')
+        assert(parse(info, '[abilityStateMod(25,384)]') == '0')
+    "#).unwrap();
+}
+}
+
 const OPEN_INSPECT_TALENTS: &str = r#"
     A_Admin.SetPartySize(2)
     A_Admin.SetPartyMember(1, 'Pellar', 2, 80)
