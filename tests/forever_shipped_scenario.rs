@@ -66,3 +66,116 @@ fn original_map_area_label_displays_two_explored_areas() {
         assert(label.Name:GetText() == 'Dust Plains observed name')
     "#).unwrap();
 }
+
+fn original_transmog_env() -> WowLuaEnv {
+    use crate::common::blizzard_addon_harness::{
+        blizzard_ui_dir, load_blizzard_addon_closure_into_env, new_blizzard_addon_env,
+    };
+    let ui = blizzard_ui_dir();
+    let env = new_blizzard_addon_env(&ui);
+    let loaded = load_blizzard_addon_closure_into_env(&env, &ui, &["Blizzard_Transmog"], &[]);
+    assert!(loaded.iter().any(|name| name == "Blizzard_Transmog"));
+    env
+}
+
+#[test]
+fn original_outfit_card_reads_distinct_applied_and_viewed_outfits() {
+    let env = original_transmog_env();
+    env.exec(r#"
+        local api = C_TransmogOutfitInfo
+        api.AddNewOutfit('First look', 135771)
+        api.AddNewOutfit('Second look', 132489)
+        local first = api.GetOutfitInfoByName('First look')
+        local second = api.GetOutfitInfoByName('Second look')
+        local card = CreateFrame('Frame', nil, UIParent, 'TransmogOutfitEntryTemplate')
+        local function check(applied, viewed)
+            api.ChangeDisplayedOutfit(applied.outfitID, Enum.TransmogSituationTrigger.Manual, false, false)
+            api.ChangeViewedOutfit(viewed.outfitID)
+            card:Init(applied)
+            assert(card.OutfitIcon.OverlayActive:IsShown(), 'applied icon must show')
+            assert(not card.OutfitButton.Selected:IsShown(), 'applied is not viewed')
+            card:Init(viewed)
+            assert(not card.OutfitIcon.OverlayActive:IsShown(), 'viewed is not applied')
+            assert(card.OutfitButton.Selected:IsShown(), 'viewed selection must show')
+        end
+        check(first, second)
+        check(second, first)
+        api.ChangeToOutfit(first.playerFacingOutfitIndex, false)
+        card:Init(first)
+        assert(card.OutfitIcon.OverlayActive:IsShown() and card.OutfitButton.Selected:IsShown())
+        api.ClearOutfit()
+        card:Init(first)
+        assert(not card.OutfitIcon.OverlayActive:IsShown() and card.OutfitButton.Selected:IsShown())
+    "#).unwrap();
+}
+
+#[test]
+fn original_sheathe_dropdown_reads_distinct_appearance_choices() {
+    let env = original_transmog_env();
+    env.exec(r#"
+        local api = C_TransmogOutfitInfo
+        local category = Enum.TransmogOutfitSlotOptionSheatheCategory
+        local location = TransmogUtil.GetTransmogLocation('MAINHANDSLOT', Enum.TransmogType.Appearance, false)
+        local option = Enum.TransmogOutfitSlotOption.WeaponTwoHand
+        local items = CreateFromMixins(TransmogWardrobeItemsMixin)
+        items.wardrobeCollection = {GetSelectedSlotCallback = function()
+            return {transmogLocation = location, currentOptionInfo = {type = option}}
+        end}
+        items.WeaponSheatheDropdown = CreateFrame('Frame', nil, UIParent)
+        local choices = {}
+        items.WeaponSheatheDropdown.SetupMenu = function(_, setup)
+            choices = {}
+            setup(nil, {SetTag = function() end, CreateRadio = function(_, name, selected, select, id)
+                choices[id] = {name = name, selected = selected, select = select}
+            end})
+        end
+        A_Admin.SetTransmogAvailability(true)
+        local function stage(id)
+            api.SetPendingTransmog(location:GetSlot(), location:GetType(), option, id, Enum.TransmogOutfitDisplayType.Assigned)
+            items:RefreshWeaponSheatheDropdown()
+        end
+        stage(190001)
+        assert(not items.WeaponSheatheDropdown:IsShown(), 'unsupplied catalog must hide dropdown')
+        for _, entry in ipairs({{190001, category.Back, 'Back'}, {190002, category.Side, 'Side'}}) do
+            A_Admin.SetTransmogSheatheCategories(entry[1], ('[{"sheatheCategory":0,"categoryName":"Default"},{"sheatheCategory":%d,"categoryName":"%s"}]'):format(entry[2], entry[3]))
+            stage(entry[1])
+            assert(items.WeaponSheatheDropdown:IsShown())
+            assert(choices[entry[2]].name == entry[3])
+            choices[entry[2]].select(entry[2])
+            items:RefreshWeaponSheatheDropdown()
+            assert(choices[entry[2]].selected(entry[2]), 'selection must survive refresh')
+            assert(api.GetViewedOutfitSlotInfo(location:GetSlot(), location:GetType(), option).sheatheCategory == entry[2])
+        end
+    "#).unwrap();
+}
+
+#[test]
+fn original_custom_set_card_matches_primary_and_secondary_shoulders() {
+    let env = original_transmog_env();
+    env.exec(r#"
+        local api = C_TransmogOutfitInfo
+        local slots = Enum.TransmogOutfitSlot
+        local collection = CreateFromMixins(TransmogWardrobeCustomSetsMixin)
+        local function item(primary, secondary)
+            return {appearanceID = primary, secondaryAppearanceID = secondary, illusionID = 0}
+        end
+        local first = C_TransmogCollection.NewCustomSet('First shoulders', 135771, {item(0,0), item(0,0), item(190001,190002)})
+        local second = C_TransmogCollection.NewCustomSet('Second shoulders', 135771, {item(0,0), item(0,0), item(190003,190004)})
+        local card = CreateFrame('DressUpModel', nil, UIParent, 'TransmogCustomSetModelTemplate')
+        card.elementData = {customSetID = first, collectionFrame = collection, isCollected = true}
+        A_Admin.SetTransmogAvailability(true)
+        local function stage(slot, id)
+            api.SetPendingTransmog(slot, Enum.TransmogType.Appearance, Enum.TransmogOutfitSlotOption.None, id, Enum.TransmogOutfitDisplayType.Assigned)
+        end
+        local function check(primary, secondary, expected)
+            stage(slots.Shoulder, primary)
+            stage(slots.ShoulderSecondary, secondary)
+            assert(collection:GetFirstMatchingCustomSetID() == expected, 'original custom-set match')
+            card:UpdateSet()
+            assert(card.TransmogStateTexture:IsShown() == (expected == first))
+        end
+        check(190001, 190002, first)
+        check(190003, 190004, second)
+        check(190001, 190004, nil)
+    "#).unwrap();
+}
