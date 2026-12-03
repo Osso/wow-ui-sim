@@ -162,3 +162,32 @@ fn available_quantity(sim: &SimState, reagent: CraftingReagent) -> i64 {
             .map_or(0, |info| i64::from(info.quantity)),
     }
 }
+
+// ProfessionsTransaction.lua:303-309,352-355,831-858: transaction tables omit
+// regular item/currency slots. The model still validates every completed slot.
+// TradeSkillUITypesDocumentation.lua:105-107 declares these slot types.
+pub(crate) fn include_regular_allocations(
+    slots: &[ReagentSlotSchematic],
+    allocations: &mut Vec<CraftingReagentInfo>,
+) {
+    const REGULAR_ITEM: i32 = 1;
+    const REGULAR_CURRENCY: i32 = 3;
+    for slot in slots {
+        let regular = matches!(slot.data_slot_type, REGULAR_ITEM | REGULAR_CURRENCY);
+        if !slot.required
+            || !regular
+            || allocations
+                .iter()
+                .any(|entry| entry.data_slot_index == slot.data_slot_index)
+        {
+            continue;
+        }
+        if let Some(&reagent) = slot.reagents.first() {
+            allocations.push(CraftingReagentInfo {
+                reagent,
+                quantity: slot.quantity_for(reagent),
+                data_slot_index: slot.data_slot_index,
+            });
+        }
+    }
+}

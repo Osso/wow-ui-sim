@@ -592,6 +592,8 @@ pub struct WorldState {
     pub collections_availability: crate::c_api::collections_availability::CollectionsAvailability,
     pub collected_pets: HashSet<i32>,
     pub pets: Vec<PetData>,
+    #[cfg(feature = "client-retail")]
+    pub(crate) pet_journal_state: crate::c_api::c_pet_journal::mutations::PetJournalState,
     pub collected_toys: HashSet<i32>,
     pub toys: Vec<ToyData>,
     pub toy_fanfare: crate::c_api::c_toy_box_info::ToyFanfare,

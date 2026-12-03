@@ -443,6 +443,7 @@ fn cursor_spell_icon_id(
         | CursorInfo::Money { .. }
         | CursorInfo::EquipmentSet { .. }
         | CursorInfo::Currency { .. }
+        | CursorInfo::BattlePet { .. }
         | CursorInfo::TransmogOutfit { .. } => None,
     }
 }
