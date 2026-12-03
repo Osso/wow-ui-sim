@@ -1,3 +1,7 @@
+## [2026-12-03] implementation | Forever outfit models
+
+Extended the shared [outfit model](systems/transmog-outfits.md) to Forever applied/viewed selection, sheathe choices and linked-slot topology; documented native evidence limits.
+
 ## [2026-12-02] implementation | LFG party, map labels and combat messages
 
 Documented the original Retail Queue Status association, Forever area label, and Retail/Forever combat-log message publication and storage in their system pages and linked contracts.
