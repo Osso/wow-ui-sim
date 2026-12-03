@@ -41,3 +41,8 @@
 ## Out of scope
 
 - Spell, macro, and pet-action execution; full click-casting UI; persistence and native default-profile conformance.
+
+## Modifier labels
+
+- **VERIFIED (Retail 70783 and Forever 70707):** `InputDocumentation.lua` declares `GetStringFromModifiers`; the Click Binding UI TOC selects `Blizzard_ClickBindingUI.xml`, which loads `Blizzard_ClickBindingUI.lua`. The binding row at lines 214–242 formats the returned modifier label with the mouse button.
+- **INFERRED:** the existing Shift, Control, and Alt mask bits (1, 2, 4) select the corresponding localized key names, in that order, joined with a hyphen. No active bit gives an empty string. The exact native combined ordering and handling of unknown bits are UNKNOWN.

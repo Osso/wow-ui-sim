@@ -96,3 +96,25 @@ fn click_binding_frame_show_and_hide_run_without_errors(env: &WowLuaEnv) {
     );
 }
 }
+
+const MODIFIER_LABELS: &str = r#"
+    assert(C_AddOns.LoadAddOn('Blizzard_ClickBindingUI'))
+    local interaction = Enum.ClickBindingType.Interaction
+    C_ClickBindings.SetProfileByInfo({
+        {type=interaction, actionID=Enum.ClickBindingInteraction.Target, button='LeftButton', modifiers=1},
+        {type=interaction, actionID=Enum.ClickBindingInteraction.OpenContextMenu, button='RightButton', modifiers=4},
+    })
+    ClickBindingFrame:Show()
+    local displayed = {}
+    ClickBindingFrame.ScrollBox:ForEachFrame(function(row)
+        if row.BindingText and row:IsShown() then displayed[row.BindingText:GetText()] = true end
+    end)
+    assert(displayed[CLICK_BINDINGS_BINDING_TEXT_FORMAT:format(SHIFT_KEY_TEXT, LEFT_BUTTON_STRING)], 'Shift target binding missing')
+    assert(displayed[CLICK_BINDINGS_BINDING_TEXT_FORMAT:format(ALT_KEY_TEXT, RIGHT_BUTTON_STRING)], 'Alt menu binding missing')
+"#;
+
+prefork_full_ui_case! {
+fn original_click_binding_rows_display_distinct_modifiers(env: &WowLuaEnv) {
+    env.exec(MODIFIER_LABELS).unwrap();
+}
+}
