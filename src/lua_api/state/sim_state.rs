@@ -259,6 +259,8 @@ pub struct SimState {
     pub guild_can_change_locale: bool,
     /// INFERRED R88fq (native evidence pending): supplied guild datacenter-change capability.
     pub guild_can_change_datacenter_locality: bool,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) guild_preferred_play: crate::c_api::c_guild_info::preferred_play::PreferredPlay,
     pub guild_request_inputs: crate::c_api::c_guild_info::GuildRequestInputs,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub guild_rewards: Vec<crate::lua_api::globals::real::guild_rewards::GuildReward>,

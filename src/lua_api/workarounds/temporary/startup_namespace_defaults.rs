@@ -92,10 +92,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     }
     if matches!(
         ACTIVE,
-        ClientProfile::Mists
-            | ClientProfile::Era
-            | ClientProfile::Anniversary
-            | ClientProfile::WowForever
+        ClientProfile::Mists | ClientProfile::Era | ClientProfile::Anniversary
     ) {
         // Retire when c_api models combat-text event payload routing.
         lua.exec(

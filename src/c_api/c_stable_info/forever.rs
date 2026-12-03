@@ -68,7 +68,73 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     // INFERRED: Forever StableInfoDocumentation.lua:103,130,155.
     table_set_rust_fn_static(state, namespace, "GetStabledPetList", get_stabled_pet_list)?;
     table_set_rust_fn_static(state, namespace, "IsPetFavorite", is_pet_favorite)?;
-    table_set_rust_fn_static(state, namespace, "SetPetFavorite", set_pet_favorite)
+    table_set_rust_fn_static(state, namespace, "SetPetFavorite", set_pet_favorite)?;
+    table_set_rust_fn_static(state, namespace, "BuyStableSlot", buy_stable_slot)?;
+    table_set_rust_fn_static(state, namespace, "SetPetSlot", set_pet_slot)
+}
+
+// Forever PetConstantsDocumentation.lua:51,54; one current pet plus two stable slots.
+const MAX_STABLE_SLOTS: u8 = 2;
+const CURRENT_PET_SLOT: u32 = 1;
+const STABLED_RECORD_FLAG: u8 = 2;
+
+// INFERRED: confirmed purchases debit the modeled wallet and unlock the next slot.
+fn buy_stable_slot(state: &mut LuaState) -> LuaResult<u32> {
+    let mut sim = borrow_state_mut(state)?;
+    let owned = sim.stable_reads.owned_slots;
+    if !sim.pet_stables_open || owned >= MAX_STABLE_SLOTS {
+        return Ok(0);
+    }
+    let Some(cost) = sim.stable_reads.slot_costs.get(&(u32::from(owned) + 1)) else {
+        return Ok(0);
+    };
+    let Ok(cost) = i64::try_from(*cost) else {
+        return Ok(0);
+    };
+    if sim.player.money < cost {
+        return Ok(0);
+    }
+    sim.player.money -= cost;
+    sim.stable_reads.owned_slots += 1;
+    drop(sim);
+    crate::lua_api::script_helpers::fire_named_event_state(state, "PLAYER_MONEY", &[]);
+    crate::lua_api::script_helpers::fire_named_event_state(state, "PET_STABLE_UPDATE", &[]);
+    Ok(0)
+}
+
+fn set_pet_slot(state: &mut LuaState) -> LuaResult<u32> {
+    let origin = u32::from_stack(state, 1)?;
+    let destination = u32::from_stack(state, 2)?;
+    let mut sim = borrow_state_mut(state)?;
+    let max = u32::from(sim.stable_reads.owned_slots.min(MAX_STABLE_SLOTS)) + CURRENT_PET_SLOT;
+    if !sim.pet_stables_open || origin == destination || origin == 0 || destination == 0 {
+        return Ok(0);
+    }
+    if origin > max || destination > max {
+        return Ok(0);
+    }
+    let pets = &mut sim.stable_reads.pets;
+    let Some(pet) = pets.remove(&origin) else {
+        return Ok(0);
+    };
+    let other = pets.remove(&destination);
+    pets.insert(destination, move_pet(pet, destination));
+    if let Some(other) = other {
+        pets.insert(origin, move_pet(other, origin));
+    }
+    drop(sim);
+    crate::lua_api::script_helpers::fire_named_event_state(state, "PET_STABLE_UPDATE", &[]);
+    Ok(0)
+}
+
+// INFERRED: the existing count/list producers classify stabled records by bit 2.
+fn move_pet(mut pet: PetInfo, slot: u32) -> PetInfo {
+    if slot == CURRENT_PET_SLOT {
+        pet.native_flags &= !STABLED_RECORD_FLAG;
+    } else {
+        pet.native_flags |= STABLED_RECORD_FLAG;
+    }
+    pet
 }
 
 fn get_num_stable_slots(state: &mut LuaState) -> LuaResult<u32> {

@@ -96,13 +96,15 @@ fn register_cursor_queries(
             "CanAutoEquipCursorItem",
             crate::c_api::item_spell::cursor_slot_compatibility::can_auto_equip_cursor_item,
         )?;
-    }
-    // Retail PaperDollInfoDocumentation.lua:20.
-    if ACTIVE == ClientProfile::Retail {
+        // Retail PaperDollInfoDocumentation.lua:20; Forever:41.
         table_set_rust_fn_static(
             state,
             ns,
-            "CanCursorCanGoInSlot",
+            if ACTIVE == ClientProfile::WowForever {
+                "CursorCanGoInSlot"
+            } else {
+                "CanCursorCanGoInSlot"
+            },
             crate::c_api::item_spell::cursor_slot_compatibility::can_cursor_go_in_slot,
         )?;
     }
