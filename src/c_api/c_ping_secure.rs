@@ -7,7 +7,9 @@
 
 use crate::c_api::helpers::ensure_namespace;
 use crate::lua_api::globals::create_frame::helpers_shared::create_frame_instance;
-use crate::lua_api::globals::real::protected_globals::refuse_tainted_caller;
+use crate::lua_api::globals::real::protected_globals::{
+    protected_call_refused, refuse_tainted_caller,
+};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_table, frame_ref, table_get,
@@ -340,7 +342,7 @@ fn register_macro_ping(state: &mut LuaState) -> LuaResult<()> {
 // INFERRED: the ordinary macro command submits its payload to the registered
 // secure PingManager callback, which selects the target and sends the ping.
 fn send_macro_ping(state: &mut LuaState) -> LuaResult<u32> {
-    if refuse_tainted_caller(state)? {
+    if protected_call_refused(state, "C_Ping.SendMacroPing", false)? {
         return Ok(0);
     }
     let info = unwrap_secret(state, stack_val(state, 1))?;

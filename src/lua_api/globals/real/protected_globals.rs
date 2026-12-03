@@ -51,6 +51,7 @@ const PROTECTED: &[&str] = &[
     "C_ItemUpgrade.UpgradeItem",
     #[cfg(not(feature = "client-retail"))]
     "C_MountJournal.ApplyMountEquipment",
+    #[cfg(not(feature = "client-retail"))]
     "C_Ping.SendMacroPing",
     "C_Ping.TogglePingListener",
     "C_ReportSystem.SendReport",
