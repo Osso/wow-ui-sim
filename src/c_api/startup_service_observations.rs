@@ -18,6 +18,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetActiveVoiceProviderID",
         active_voice_provider,
     )?;
+    table_set_rust_fn_static(state, voice, "SetActiveVoiceProvider", select_provider)?;
+    table_set_rust_fn_static(state, voice, "RestoreActiveVoiceProvider", restore_provider)?;
     let discord = super::helpers::ensure_namespace(state, "C_Discord")?;
     // Forever DiscordDocumentation.lua:197.
     table_set_rust_fn_static(state, discord, "IsVoiceEnabled", discord_voice_enabled)
@@ -27,6 +29,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder
         .set_function("SetPreferredLocales", set_preferred_locales)?
         .set_function("SetActiveVoiceProviderID", set_active_voice_provider)?
+        .set_function("SetVoiceProviderPreferences", supply_provider_preferences)?
         .set_function("SetDiscordVoiceEnabled", set_discord_voice_enabled)
 }
 
@@ -125,4 +128,64 @@ fn set_discord_voice_enabled(state: &mut LuaState) -> LuaResult<u32> {
         .forever_startup
         .discord_voice_enabled = enabled;
     Ok(0)
+}
+
+// VoiceChatDocumentation.lua:1483–1484.
+fn provider_id(state: &LuaState, index: i32) -> LuaResult<u8> {
+    match stack_val(state, index) {
+        Val::Num(0.0) => Ok(0),
+        Val::Num(1.0) => Ok(1),
+        _ => Err(runtime_error("expected Legacy or Discord voice provider")),
+    }
+}
+
+fn supply_provider_preferences(state: &mut LuaState) -> LuaResult<u32> {
+    let preferred = provider_id(state, 1)?;
+    let party = if matches!(stack_val(state, 2), Val::Nil) {
+        None
+    } else {
+        Some(provider_id(state, 2)?)
+    };
+    let mut sim = borrow_state_mut(state)?;
+    sim.forever_startup.preferred_voice_provider_id = preferred;
+    sim.forever_startup.party_voice_provider_id = party;
+    Ok(0)
+}
+
+fn select_provider(state: &mut LuaState) -> LuaResult<u32> {
+    let id = provider_id(state, 1)?;
+    change_provider(state, id)?;
+    state.push(Val::Bool(true));
+    Ok(1)
+}
+
+fn restore_provider(state: &mut LuaState) -> LuaResult<u32> {
+    let id = {
+        let sim = borrow_state(state)?;
+        let preferences = &sim.forever_startup;
+        preferences
+            .party_voice_provider_id
+            .unwrap_or(preferences.preferred_voice_provider_id)
+    };
+    let changed = change_provider(state, id)?;
+    state.push(Val::Bool(changed));
+    Ok(1)
+}
+
+fn change_provider(state: &mut LuaState, id: u8) -> LuaResult<bool> {
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        let provider = &mut sim.forever_startup.active_voice_provider_id;
+        let changed = *provider != id;
+        *provider = id;
+        changed
+    };
+    if changed {
+        crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+            state,
+            "VOICE_CHAT_ACTIVE_VOICE_PROVIDER_CHANGED",
+            &[Val::Num(f64::from(id))],
+        )?;
+    }
+    Ok(changed)
 }

@@ -261,6 +261,7 @@ const VOICE_CHANNELS: &str = r#"
     A_Admin.SetVoiceChannel(31, Enum.ChatChannelType.PrivateParty, 'Party fixture')
     A_Admin.SetVoiceChannel(72, Enum.ChatChannelType.PublicParty, 'Instance fixture')
     A_Admin.SetVoiceChatEnabled(true)
+    A_Admin.SetVoiceProviderPreferences(Enum.VoiceProviderID.Legacy)
     A_Admin.SetVoiceChatLoggedIn(true)
     local slash = assert(SlashCmdList[SLASH_COMMAND.VOICECHAT])
     slash(PARTY)
@@ -296,13 +297,13 @@ fn forever_original_voice_login_queues_channel_request() {
         A_Admin.SetVoiceChatEnabled(false)
         A_Admin.SetVoiceChatLoggedIn(false)
         slash(PARTY)
-        assert(#ChannelFrame.queuedVoiceChannelCommands == 0)
+        assert(ChannelFrame.queuedVoiceChannelCommands == nil)
         A_Admin.SetVoiceChatEnabled(true)
-        slash(INSTANCE)
+        slash(PARTY)
         assert(#ChannelFrame.queuedVoiceChannelCommands == 1)
         A_Admin.SetVoiceChatLoggedIn(true)
         A_Admin.FireEvent('VOICE_CHAT_LOGIN', Enum.VoiceChatStatusCode.Success)
-        assert(C_VoiceChat.GetActiveChannelID() == 72)
+        assert(C_VoiceChat.GetActiveChannelID() == 31)
         assert(ChannelFrame.queuedVoiceChannelCommands == nil)
     "#).unwrap();
 }
@@ -358,4 +359,28 @@ fn end_mic_test(env: &WowLuaEnv, expected: i32) {
         assert(not row.data.isTesting)
         assert(C_VoiceChat.GetActiveChannelID() == {expected})
     "#)).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_voice_restores_preferred_and_party_provider() {
+    let env = ready_voice_settings_env();
+    env.exec(VOICE_CHANNELS).unwrap();
+    env.exec(r#"
+        local slash = SlashCmdList[SLASH_COMMAND.VOICECHAT]
+        local legacy, discord = Enum.VoiceProviderID.Legacy, Enum.VoiceProviderID.Discord
+        A_Admin.SetVoiceChannel(93, Enum.ChatChannelType.DiscordParty, 'Discord fixture')
+        A_Admin.SetVoiceProviderPreferences(discord)
+        slash(PARTY); assert(C_VoiceChat.GetActiveVoiceProviderID() == discord)
+        assert(C_VoiceChat.GetActiveChannelID() == 93)
+        slash(INSTANCE); assert(C_VoiceChat.GetActiveVoiceProviderID() == legacy)
+        assert(C_VoiceChat.GetActiveChannelID() == 72)
+        A_Admin.SetVoiceProviderPreferences(discord, legacy)
+        slash(PARTY); assert(C_VoiceChat.GetActiveVoiceProviderID() == legacy)
+        assert(C_VoiceChat.GetActiveChannelID() == 31)
+        A_Admin.SetVoiceProviderPreferences(legacy, discord)
+        slash(INSTANCE); slash(PARTY)
+        assert(C_VoiceChat.GetActiveVoiceProviderID() == discord)
+        assert(C_VoiceChat.GetActiveChannelID() == 93)
+    "#).unwrap();
 }

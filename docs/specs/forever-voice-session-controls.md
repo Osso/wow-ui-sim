@@ -7,12 +7,13 @@ INFERRED: Forever voice settings, channel commands and channel discovery use sup
 - [ ] Push-to-talk binding reads and writes the selected chord through the original `CustomBindingManager`; an empty binding clears it.
 - [ ] `/voicechat party` and `/voicechat instance` activate the corresponding supplied joined channels. The original leave command deactivates the current channel.
 - [ ] A disabled login does not queue a channel command; an enabled pending login queues it until the supplied successful login event.
+- [ ] Party selection restores the supplied party provider or preferred provider, while instance selection switches to Legacy.
 - [ ] The original microphone-test button starts and stops local capture and restores the former active channel, including when testing from two different channels.
 - [ ] The original channel-discovery method consumes a supplied pending-discovery flag once, leaving it false.
 
 ## Pinned declarations and consumers
 
-VERIFIED: Forever 1.60.1.70707 `Blizzard_APIDocumentationGenerated/VoiceChatDocumentation.lua` contains the following declarations. The listed consumers are from the pinned UI, not copied implementations. `Blizzard_FrameXML.toc` selects `CustomBindingManager.lua`; `Blizzard_ChatFrameBase.toc` selects `Shared/SlashCommands.lua`; `Blizzard_Channels.toc` selects `[Family]/ChannelFrame.xml`, which loads `Classic/ChannelFrame.lua`; `Blizzard_SettingsDefinitions_Shared.toc` selects `Audio.xml`, which loads `Audio.lua`.
+VERIFIED: Forever 1.60.1.70707 `Blizzard_APIDocumentationGenerated/VoiceChatDocumentation.lua` contains the following declarations. The listed consumers are from the pinned UI, not copied implementations. `Blizzard_FrameXML.toc` selects `CustomBindingManager.lua`; `Blizzard_ChatFrameBase.toc` selects `Shared/SlashCommands.lua`; `Blizzard_Channels.toc` selects `[Family]/ChannelFrame.xml`, which loads `Mainline/ChannelFrame.lua`; `Blizzard_SettingsDefinitions_Shared.toc` selects `Audio.xml`, which loads `Audio.lua`.
 
 | C_VoiceChat member | Declaration line | Original consumer |
 | --- | ---: | --- |
@@ -20,12 +21,14 @@ VERIFIED: Forever 1.60.1.70707 `Blizzard_APIDocumentationGenerated/VoiceChatDocu
 | SetPushToTalkBinding | 824 | Blizzard_FrameXML/CustomBindingManager.lua:153, 131–139 |
 | ActivateChannel | 11 | Blizzard_SettingsDefinitions_Shared/Audio.lua:34 |
 | DeactivateChannel | 74 | Blizzard_ChatFrameBase/Shared/SlashCommands.lua:1583 |
-| RequestJoinChannelByChannelType | 672 | Blizzard_Channels/Classic/ChannelFrame.lua:258 |
-| Login | 632 | Blizzard_Channels/Classic/ChannelFrame.lua:307 |
+| RequestJoinChannelByChannelType | 672 | Blizzard_Channels/Mainline/ChannelFrame.lua:510, 522 |
+| Login | 632 | Blizzard_Channels/Mainline/ChannelFrame.lua:574 |
 | BeginLocalCapture | 31 | Blizzard_SettingsDefinitions_Shared/Audio.lua:44 |
 | EndLocalCapture | 94 | Blizzard_SettingsDefinitions_Shared/Audio.lua:51 |
-| ShouldDiscoverChannels | 844 | Blizzard_Channels/Classic/ChannelFrame.lua:461 |
-| MarkChannelsDiscovered | 656 | Blizzard_Channels/Classic/ChannelFrame.lua:469 |
+| ShouldDiscoverChannels | 844 | Blizzard_Channels/Mainline/ChannelFrame.lua:778 |
+| MarkChannelsDiscovered | 656 | Blizzard_Channels/Mainline/ChannelFrame.lua:786 |
+| RestoreActiveVoiceProvider | 683 | Blizzard_Channels/Mainline/ChannelFrame.lua:516 |
+| SetActiveVoiceProvider | 693 | Blizzard_Channels/Mainline/ChannelFrame.lua:509, 532 |
 
 VERIFIED: VoiceChatStatusCode enum values for OperationPending, ClientAlreadyLoggedIn and Disabled are 1, 6 and 18 in the same generated file (lines 1448, 1453, 1465). Synchronous events and payloads are declared at lines 936–969.
 
@@ -56,3 +59,5 @@ INFERRED: key chords use the hyphen-separated default CVar; the native key encod
 
 - Remote voice authentication, devices, audio transport and service discovery.
 - Community membership changes and voice-member moderation.
+
+INFERRED prerequisite: the undeclared Forever `IsChatChannelRaid` global is needed by the selected `Mainline/VoiceChatPrompt.lua:36`; it reads the existing home-group raid model for private and Discord party channels. This is not counted as a documented gap closure.

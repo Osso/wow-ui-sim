@@ -936,8 +936,6 @@ C_VoiceChat.IsSpeakForMeAllowed # not-yet
 C_VoiceChat.LeaveChannel # not-yet
 C_VoiceChat.Logout # not-yet
 C_VoiceChat.RequestJoinAndActivateCommunityStreamChannel # not-yet
-C_VoiceChat.RestoreActiveVoiceProvider # not-yet
-C_VoiceChat.SetActiveVoiceProvider # not-yet
 C_VoiceChat.SetMemberMuted # not-yet
 C_VoiceChat.SetMemberVolume # not-yet
 C_VoiceChat.SetPortraitTexture # not-yet
