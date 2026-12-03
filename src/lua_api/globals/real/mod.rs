@@ -35,6 +35,7 @@ pub mod combat_stats;
 pub mod combo_points;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod configuration_warnings;
+pub(crate) mod console_presentation;
 pub mod container_legacy;
 pub mod cursor_model;
 pub(crate) mod cursor_presentation;

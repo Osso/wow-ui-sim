@@ -236,6 +236,7 @@ macro_rules! build_empty_sim_state {
             who_routing: Default::default(),
             lfg_list_roles: Default::default(),
             console_output: $collections.console_output,
+            console_font_height: crate::lua_api::globals::real::console_presentation::INITIAL_FONT_HEIGHT,
             tutorial_requests: ::std::vec::Vec::new(),
             passed_time_events: [121, 248].into_iter().collect(),
             engraving: crate::c_api::engraving_inputs::EngravingInputs::default(),
