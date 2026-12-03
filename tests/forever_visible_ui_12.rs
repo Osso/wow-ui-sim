@@ -287,3 +287,27 @@ A_Admin.AdvanceTime(.5);
 assert(GetChannelName('Audit Expedition')==2 and GetSelectedDisplayChannel()==2);
 assert(GetNumGroupChannels()==1 and select(4,GetChannelDisplayInfo(1))==1 and select(4,GetChannelDisplayInfo(2))==2)
 "#;
+
+#[test]
+fn original_loot_roll_transition_restores_distinct_cards() {
+    replay(LOOT_TRANSITION);
+}
+
+const LOOT_TRANSITION: &str = r#"
+A_Admin.SetManualClock(100);
+A_Admin.SetPartySize(4);
+A_Admin.StartLootRoll(77,60000,'Thunderfury','Interface\\Icons\\INV_Sword_39',4,200,'|Hitem:19019|h[Thunderfury]|h');
+A_Admin.StartLootRoll(78,35000,'Copper Bar','Interface\\Icons\\INV_Ingot_02',1,1,'|Hitem:2840|h[Copper Bar]|h');
+A_Admin.AdvanceTime(.6);
+assert(GroupLootFrame1:IsVisible() and GroupLootFrame2:IsVisible());
+A_Admin.FireEvent('INPUT_DEVICE_INTERFACE_TRANSITION',Enum.InputDeviceInterfaceType.Mkb,Enum.InputDeviceInterfaceType.Gamepad);
+A_Admin.AdvanceTime(.6);
+assert(GroupLootFrame1:IsVisible() and GroupLootFrame2:IsVisible());
+local seen={};
+for _,frame in ipairs({GroupLootFrame1,GroupLootFrame2}) do
+    local low,high=frame.Timer:GetMinMaxValues();
+    assert(low==0 and frame.rollTime==high);
+    seen[frame.rollID]=high;
+end
+assert(seen[77]==60000 and seen[78]==35000);
+"#;
