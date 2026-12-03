@@ -1121,6 +1121,7 @@ pub struct SimState {
     pub pet_battles: PetBattleState,
     pub pet: PetState,
     pub lfg_list_counts: LfgListCounts,
+    pub lfg_applicants: Vec<crate::c_api::c_lfg_list_applicants::Applicant>,
     pub lfg_active_entry: Option<crate::lua_api::state_types::LfgActiveEntry>,
     pub can_use_premade_group: bool,
     /// Supplied premade group finder style, from the documented enum.

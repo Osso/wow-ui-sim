@@ -17,7 +17,6 @@
   "wt-global-api-C_ItemUpgrade.GetItemUpgradePvpItemLevelDeltaValues-47",
   "wt-global-api-C_ItemUpgrade.SetItemUpgradeFromCursorItem-48",
   "wt-global-api-C_ItemUpgrade.UpgradeItem-50",
-  "wt-global-api-C_LFGList.GetApplicantPvpRatingInfoForListing-53",
   "wt-global-api-C_LFGList.GetKeystoneForActivity-54",
   "wt-global-api-C_LFGList.GetOwnedKeystoneActivityAndGroupAndLevel-56",
   "wt-global-api-C_LFGList.SetEntryTitle-59",

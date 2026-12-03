@@ -831,7 +831,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
         register_forever_methods(state, table_ref)?;
     }
-    Ok(())
+    crate::c_api::c_lfg_list_applicants::register(state)
 }
 
 /// Forever 70707 `LFGListInfoDocumentation.lua:54-68,411-443`; the

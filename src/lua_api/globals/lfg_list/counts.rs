@@ -46,6 +46,7 @@ pub fn admin_set_applicant_counts(state: &mut LuaState) -> LuaResult<u32> {
     let total = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
     let viewed = Option::<f64>::from_stack(state, 2)?.unwrap_or(0.0) as i32;
     let mut st = borrow_state_mut(state)?;
+    st.lfg_applicants.clear();
     st.lfg_list_counts.applicants_total = total.max(0);
     st.lfg_list_counts.applicants_viewed = viewed.max(0);
     Ok(0)

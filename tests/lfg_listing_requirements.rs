@@ -96,6 +96,7 @@ const APPLICANT_VIEWER: &str = r#"
     assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder'))
     LFGListPVEStub_OnShow(LFGListPVEStub)
     local lfg = C_LFGList
+    assert(#lfg.GetApplicants() == 0)
     assert(lfg.CreateListing({activityIDs={1195}}))
     A_Admin.SetLfgApplicants([[
         [{"applicantID":41,"applicationStatus":"applied","isNew":true,"comment":"First","displayOrderID":2,
@@ -113,7 +114,7 @@ const APPLICANT_VIEWER: &str = r#"
     LFGListApplicationViewer_UpdateApplicant(a, 41)
     LFGListApplicationViewer_UpdateApplicant(b, 82)
     assert(a.Members[1].Name:GetText() == 'Aster' and b.Members[1].Name:GetText() == 'Beryl')
-    assert(a.Members[1].ItemLevel:GetText() == '201' and b.Members[1].ItemLevel:GetText() == '234')
+    assert(tonumber(a.Members[1].ItemLevel:GetText()) == 201 and tonumber(b.Members[1].ItemLevel:GetText()) == 234)
     local role = a.Members[1].RoleIcon2
     role:GetScript('OnClick')(role)
     LFGListApplicationViewer_UpdateApplicant(a, 41)

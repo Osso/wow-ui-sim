@@ -921,6 +921,7 @@ macro_rules! build_empty_sim_state {
             pet_battles: PetBattleState::default(),
             pet: PetState::default(),
             lfg_list_counts: LfgListCounts::default(),
+            lfg_applicants: Vec::new(),
             lfg_active_entry: None,
             can_use_premade_group: true,
             premade_group_finder_style: Default::default(),

@@ -551,10 +551,6 @@ C_LFGList.ConfirmCensoredActiveEntry # not-yet
 C_LFGList.CreateScenarioListing # not-yet
 C_LFGList.DoesCensoredTextMatch # not-yet
 C_LFGList.DoesEntryTitleMatchPrebuiltTitle # not-yet
-C_LFGList.GetApplicantBestDungeonScore # not-yet
-C_LFGList.GetApplicantDungeonScoreForListing # not-yet
-C_LFGList.GetApplicantInfo # not-yet
-C_LFGList.GetApplicantPvpRatingInfoForListing # not-yet
 C_LFGList.GetKeystoneForActivity # not-yet
 C_LFGList.GetOwnedKeystoneActivityAndGroupAndLevel # not-yet
 C_LFGList.IsCensoredActiveEntryUnresolved # not-yet

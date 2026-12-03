@@ -156,7 +156,8 @@ impl SearchTextFilter {
     }
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct DungeonScore {
     pub map_score: f64,
     pub map_name: String,
@@ -166,7 +167,8 @@ pub struct DungeonScore {
     pub best_level_increment: i32,
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PvpRating {
     pub bracket: i32,
     pub rating: i32,
@@ -198,7 +200,7 @@ fn publish_dungeon_scores(state: &mut LuaState, info: Val, scores: &[DungeonScor
     }
 }
 
-fn set_dungeon_score(state: &mut LuaState, row: Val, score: &DungeonScore) {
+pub(crate) fn set_dungeon_score(state: &mut LuaState, row: Val, score: &DungeonScore) {
     for (key, value) in [
         ("mapScore", score.map_score),
         ("bestRunLevel", f64::from(score.best_run_level)),
@@ -223,14 +225,18 @@ fn publish_pvp_ratings(state: &mut LuaState, info: Val, ratings_info: &[PvpRatin
     for (index, rating) in ratings_info.iter().enumerate() {
         let row = create_table(state);
         super::helpers::set_table_array(state, ratings, index as i64 + 1, row);
-        for (key, value) in [
-            ("bracket", rating.bracket),
-            ("rating", rating.rating),
-            ("tier", rating.tier),
-        ] {
-            table_set(state, row, key, Val::Num(f64::from(value)));
-        }
-        let name = create_string(state, &rating.activity_name);
-        table_set(state, row, "activityName", name);
+        set_pvp_rating(state, row, rating);
     }
+}
+
+pub(crate) fn set_pvp_rating(state: &mut LuaState, row: Val, rating: &PvpRating) {
+    for (key, value) in [
+        ("bracket", rating.bracket),
+        ("rating", rating.rating),
+        ("tier", rating.tier),
+    ] {
+        table_set(state, row, key, Val::Num(f64::from(value)));
+    }
+    let name = create_string(state, &rating.activity_name);
+    table_set(state, row, "activityName", name);
 }

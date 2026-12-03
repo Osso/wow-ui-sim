@@ -131,7 +131,15 @@ pub(crate) fn update_listing(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn remove_listing(state: &mut LuaState) -> LuaResult<u32> {
-    let removed = borrow_state_mut(state)?.lfg_active_entry.take().is_some();
+    let removed = {
+        let mut sim = borrow_state_mut(state)?;
+        let removed = sim.lfg_active_entry.take().is_some();
+        if removed && !sim.lfg_applicants.is_empty() {
+            sim.lfg_applicants.clear();
+            super::c_lfg_list_applicants::update_counts(&mut sim);
+        }
+        removed
+    };
     if removed {
         defer_lfg_event(state, dispatch_removed, "C_LFGList.ActiveEntryRemoved")?;
     }
