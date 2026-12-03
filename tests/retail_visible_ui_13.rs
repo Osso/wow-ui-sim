@@ -130,3 +130,32 @@ const EDIT_IMPORT: &str = r#"
     assert(dialog.LayoutNameEditBox:IsEnabled())
     dialog.CancelButton:Click(); A_Admin.AdvanceTime(.2)
 "#;
+
+prefork_full_ui_case! {
+fn who_refresh_and_column_sort_update_original_rows(env: &WowLuaEnv) {
+    route(env, WHO_SEARCH);
+}
+}
+const WHO_SEARCH: &str = r#"
+    assert(C_AddOns.IsAddOnLoaded('Blizzard_FriendsFrame'))
+    ShowWhoPanel(); A_Admin.AdvanceTime(.2)
+    local function refresh(query)
+        WhoFrameEditBox:SetText(query); WhoFrameEditBox:SetFocus()
+        assert(WhoFrameWhoButton:IsVisible() and WhoFrameWhoButton:IsEnabled())
+        WhoFrameWhoButton:Click(); A_Admin.AdvanceTime(.3)
+        assert(not WhoFrameEditBox:HasFocus())
+        return WhoFrame.ScrollBox:GetDataProvider()
+    end
+    for _, fixture in ipairs({{'n-Alyth','Alyth'},{'z-Duskwood','Brennor'}}) do
+        local rows=refresh(fixture[1])
+        assert(rows:GetSize()==1 and rows:Find(1).info.fullName==fixture[2])
+    end
+    local rows=refresh('')
+    assert(rows:GetSize()==2)
+    for _, expected in ipairs({'Alyth','Brennor'}) do
+        assert(WhoFrameColumnHeader1:IsVisible() and WhoFrameColumnHeader1:IsEnabled())
+        WhoFrameColumnHeader1:Click(); A_Admin.AdvanceTime(.2)
+        rows=WhoFrame.ScrollBox:GetDataProvider()
+        assert(rows:GetSize()==2 and rows:Find(1).info.fullName==expected)
+    end
+"#;

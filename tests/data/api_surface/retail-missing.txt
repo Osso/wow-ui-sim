@@ -317,8 +317,6 @@ C_EndOfMatchUI.GetEndOfMatchDetails # not-yet
 C_ExpansionTrial.OnTrialLevelUpDialogClicked # not-yet
 C_ExpansionTrial.OnTrialLevelUpDialogShown # not-yet
 C_FriendList.IsIgnoredByGuid # not-yet
-C_FriendList.SendWho # not-yet
-C_FriendList.SortWho # not-yet
 C_FunctionContainers.CreateCallback # not-yet: temporary Lua workaround
 C_GamePad.AddSDLMapping # not-yet
 C_GamePad.ApplyConfigs # not-yet
