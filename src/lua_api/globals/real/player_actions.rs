@@ -80,17 +80,8 @@ fn push_bool(state: &mut LuaState, read: fn(&SimState) -> bool) -> LuaResult<u32
     Ok(1)
 }
 
-/// INFERRED: leaving the mount changes the mount display the action bars watch.
 fn dismount(state: &mut LuaState) -> LuaResult<u32> {
-    {
-        let mut sim = borrow_state_mut(state)?;
-        if !sim.player.movement.mounted {
-            return Ok(0);
-        }
-        sim.player.movement.mounted = false;
-    }
-    dispatch_event_now(state, "PLAYER_MOUNT_DISPLAY_CHANGED", &[])?;
-    Ok(0)
+    crate::lua_api::globals::font_strings_collection::mount_journal::mount_dismiss(state)
 }
 
 fn get_sheath_state(state: &mut LuaState) -> LuaResult<u32> {

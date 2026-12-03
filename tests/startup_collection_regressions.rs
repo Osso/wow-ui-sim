@@ -669,15 +669,31 @@ fn original_mount_button_tracks_summon_and_dismiss(env: &WowLuaEnv) {
 prefork_full_ui_case! {
 fn original_mount_favorite_star_tracks_two_values(env: &WowLuaEnv) {
     env.exec(r#"
+        A_Admin.SetManualClock(100)
         ToggleCollectionsJournal(1)
+        A_Admin.AdvanceTime(.3)
         local j=MountJournal
         local row=assert(j.ScrollBox:FindFrameByPredicate(function(f,d)
             return d.mountID and select(11,C_MountJournal.GetMountInfoByID(d.mountID))
         end))
         local id=C_MountJournal.GetDisplayedMountID(row.index)
         for _,favorite in ipairs({true,false}) do
-            C_MountJournal.SetIsFavorite(row.index,favorite)
-            MountJournal_UpdateMountList()
+            row:Click('RightButton')
+            A_Admin.AdvanceTime(.3)
+            local menuText=favorite and BATTLE_PET_FAVORITE or BATTLE_PET_UNFAVORITE
+            local f=EnumerateFrames()
+            while f do
+                if f:IsVisible() and f:IsObjectType('Button') then
+                    local matches=f:GetText()==menuText
+                    for _,region in ipairs({f:GetRegions()}) do
+                        if region:IsObjectType('FontString') and region:GetText()==menuText then matches=true end
+                    end
+                    if matches then f:Click('LeftButton'); break end
+                end
+                f=EnumerateFrames(f)
+            end
+            assert(f, "favorite menu row found")
+            A_Admin.AdvanceTime(.5)
             row=assert(j.ScrollBox:FindFrameByPredicate(function(f,d) return d.mountID==id end))
             assert(C_MountJournal.GetIsFavorite(row.index)==favorite)
             assert(select(7,C_MountJournal.GetDisplayedMountInfo(row.index))==favorite)

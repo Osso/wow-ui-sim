@@ -1,5 +1,6 @@
 //! C_MountJournal namespace.
 
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static, create_table,
 };
@@ -51,7 +52,7 @@ fn push_mount_info(state: &mut LuaState, info: &MountInfoSnapshot) -> u32 {
     state.push(Val::Bool(info.is_active));
     state.push(Val::Bool(info.is_usable));
     state.push(Val::Num(info.source_type));
-    state.push(Val::Bool(false));
+    state.push(Val::Bool(info.is_favorite));
     state.push(Val::Bool(false));
     state.push(Val::Nil);
     state.push(Val::Bool(false));
@@ -90,6 +91,7 @@ struct MountInfoSnapshot {
     spell_id: f64,
     icon: f64,
     is_active: bool,
+    is_favorite: bool,
     is_usable: bool,
     is_collected: bool,
     source_type: f64,
@@ -106,6 +108,7 @@ impl MountInfoSnapshot {
             spell_id: m.spell_id as f64,
             icon: m.icon as f64,
             is_active: st.world.active_mount_id == Some(m.mount_id),
+            is_favorite: st.world.favorite_mounts.contains(&m.mount_id),
             is_usable: m.is_usable,
             is_collected: m.is_collected,
             source_type: m.source_type as f64,
@@ -440,45 +443,74 @@ fn mount_get_is_favorite(state: &mut LuaState) -> LuaResult<u32> {
 fn mount_set_is_favorite(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let is_favorite = bool::from_stack(state, 2)?;
-    let mut st = borrow_state_mut(state)?;
-    let Some(mount_id) = mount_id_from_display_index(&st, index) else {
-        return Ok(0);
+    let changed = {
+        let mut st = borrow_state_mut(state)?;
+        let Some(mount_id) = mount_id_from_display_index(&st, index) else {
+            return Ok(0);
+        };
+        if is_favorite {
+            st.world.favorite_mounts.insert(mount_id)
+        } else {
+            st.world.favorite_mounts.remove(&mount_id)
+        }
     };
-
-    if is_favorite {
-        st.world.favorite_mounts.insert(mount_id);
-    } else {
-        st.world.favorite_mounts.remove(&mount_id);
+    if changed {
+        dispatch_event_now(state, "MOUNT_JOURNAL_SEARCH_UPDATED", &[])?;
     }
     Ok(0)
 }
 
 fn mount_summon_by_id(state: &mut LuaState) -> LuaResult<u32> {
-    let mount_id = u32::from_stack(state, 1)?;
-    let mut st = borrow_state_mut(state)?;
-    let can_summon_random_favorite = mount_id == 0 && !st.world.favorite_mounts.is_empty();
-    let target_mount_id = if can_summon_random_favorite {
-        st.world.favorite_mounts.iter().copied().min()
-    } else {
-        Some(mount_id)
+    let requested_id = u32::from_stack(state, 1)?;
+    let target = {
+        let sim = borrow_state(state)?;
+        sim.world
+            .mounts
+            .iter()
+            .filter(|mount| {
+                mount.is_collected
+                    && mount.is_usable
+                    && if requested_id == 0 {
+                        sim.world.favorite_mounts.contains(&mount.mount_id)
+                    } else {
+                        mount.mount_id == requested_id
+                    }
+            })
+            .map(|mount| mount.mount_id)
+            .min()
     };
-
-    let Some(target_mount_id) = target_mount_id else {
-        return Ok(0);
-    };
-    let is_usable =
-        st.world.mounts.iter().any(|mount| {
-            mount.mount_id == target_mount_id && mount.is_collected && mount.is_usable
-        });
-    if is_usable {
-        st.world.active_mount_id = Some(target_mount_id);
+    if let Some(target) = target {
+        set_player_mount(state, Some(target))?;
     }
     Ok(0)
 }
 
-fn mount_dismiss(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.world.active_mount_id = None;
+pub(crate) fn mount_dismiss(state: &mut LuaState) -> LuaResult<u32> {
+    set_player_mount(state, None)?;
     Ok(0)
+}
+
+fn set_player_mount(state: &mut LuaState, mount_id: Option<u32>) -> LuaResult<()> {
+    let journal_changed = {
+        let mut sim = borrow_state_mut(state)?;
+        let mounted = mount_id.is_some();
+        let journal_changed = sim.world.active_mount_id != mount_id;
+        if !journal_changed && sim.player.movement.mounted == mounted {
+            return Ok(());
+        }
+        sim.world.active_mount_id = mount_id;
+        sim.player.movement.mounted = mounted;
+        journal_changed
+    };
+    dispatch_event_now(state, "PLAYER_MOUNT_DISPLAY_CHANGED", &[])?;
+    if journal_changed {
+        let companion_type = create_string(state, "MOUNT");
+        dispatch_event_now(state, "COMPANION_UPDATE", &[companion_type])?;
+        // INFERRED: the pinned Journal refreshes only equipment for the player
+        // display event; its model-scene observer also refreshes the button.
+        dispatch_event_now(state, "UI_MODEL_SCENE_INFO_UPDATED", &[])?;
+    }
+    Ok(())
 }
 
 fn mount_set_search(state: &mut LuaState) -> LuaResult<u32> {
