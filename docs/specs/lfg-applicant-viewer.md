@@ -4,15 +4,17 @@ The Retail group finder reads the applicants for the active listing, their membe
 
 ## What it must do
 
-- [ ] Return the supplied applicant IDs and `LfgApplicantData` by identity; missing IDs return no result. Preserve comment, new flag, display order, status, pending status and member count.
-- [ ] Publish the original Mainline member tuple in the order consumed by the applicant row and display the correct name, role, item level and rating. Return the supplied statistic map and best dungeon/PvP ratings by member and activity, not a fabricated score.
-- [ ] INFERRED (R88h158): count invited members and members with a pending invitation separately; a waiting application alone does not reserve a seat.
-- [ ] INFERRED (R88h158): clicking invite or decline changes the selected applied row, emits the applicant-update event after the change, and preserves unrelated applicants. Acknowledging a row removes it and emits the list-update event. Refresh publishes the current list; changing an available role updates the chosen member only.
+- [x] VERIFIED (R88h158): Return no applicant array without a listing manager. With a manager, return applicant IDs in supplied order, excluding rows with zero display order unless the optional argument is truthy. `GetNumApplicants` uses the same filter and reports total and primary-applied records.
+- [x] VERIFIED (R88h158 and pinned declaration): Publish `LfgApplicantData` by identity with status, pending status, new flag, member count, display order and comment. Missing IDs yield no result.
+- [x] VERIFIED (R88h158): Member indices are one-based. Publish the 17 positional member values with absent identity, `NONE` unassigned role, numeric dungeon score/race/spec and supplied statistics. A missing member returns zero results; a present member without statistics returns an empty table. Ratings follow documented activity/member identity.
+- [x] VERIFIED (R88h158): Count the members of rows with primary or pending status `invited` exactly once. INFERRED: the separate pending count reports pending invitations not yet confirmed; native pending-count semantics remain unknown.
+- [x] VERIFIED (R88h158): Remove only non-applied, non-invited rows. Refresh retains applied and invited rows, clears `isNew`, and removes all other rows. INFERRED: list notifications use the documented list-update event.
+- [x] INFERRED (R88h158): Invite and decline submit pending transitions; the host snapshot supplies the acknowledged primary status. Available role changes update the selected member. Transition and event timing remain unknown.
 - [ ] INFERRED: `A_Admin.SetLfgApplicants(json)` replaces the server snapshot. The existing aggregate count setter supersedes the snapshot when explicitly used; removing an active listing clears its applicant snapshot.
 
 ## Evidence
 
-VERIFIED declarations in pinned Retail and Forever `Blizzard_APIDocumentationGenerated/LFGListInfoDocumentation.lua:211,228,246,263,705,716,895,1020`; the Mainline controls omitted from generated documentation have the original runtime-selected call sites in `Blizzard_GroupFinder/Mainline/LFGList.lua:295,1635,1660,1842,1863,1913,1923,2036,2087,2174,2189,2213-2216,2315` and `LFGList.xml:225,243,345-364`. Retail `Blizzard_GroupFinder_Mainline.toc:6-7,18-19` selects those files. Exact timing, transition restrictions, statistic absence, and legacy tuple semantics are INFERRED pending R88h158.
+VERIFIED declarations in pinned Retail and Forever `Blizzard_APIDocumentationGenerated/LFGListInfoDocumentation.lua:211,228,246,263,705,716,895,1020`; the Mainline controls omitted from generated documentation have the original runtime-selected call sites in `Blizzard_GroupFinder/Mainline/LFGList.lua:295,1635,1660,1842,1863,1913,1923,2036,2087,2174,2189,2213-2216,2315` and `LFGList.xml:225,243,345-364`. Retail `Blizzard_GroupFinder_Mainline.toc:6-7,18-19` selects those files. R88h158 (Retail 12.1.5.70688 native; pinned UI 70783) verifies the read semantics, count filter, status strings, removal restrictions, and refresh; pending-count semantics, invite/decline acknowledgement, event bindings/timing and role mutation timing remain INFERRED.
 
 ## How it works
 

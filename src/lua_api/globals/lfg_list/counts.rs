@@ -19,10 +19,16 @@ pub(super) fn get_num_applications(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn get_num_applicants(state: &mut LuaState) -> LuaResult<u32> {
     let (total, viewed) = {
         let sim = borrow_state(state)?;
-        (
-            sim.lfg_list_counts.applicants_total,
-            sim.lfg_list_counts.applicants_viewed,
-        )
+        if !sim.lfg_applicants.is_empty()
+            && crate::c_api::c_lfg_list_applicants::include_hidden(state)
+        {
+            crate::c_api::c_lfg_list_applicants::applicant_counts(&sim.lfg_applicants, true)
+        } else {
+            (
+                sim.lfg_list_counts.applicants_total,
+                sim.lfg_list_counts.applicants_viewed,
+            )
+        }
     };
     state.push(Val::Num(total as f64));
     state.push(Val::Num(viewed as f64));

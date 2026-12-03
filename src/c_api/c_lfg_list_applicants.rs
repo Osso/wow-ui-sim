@@ -1,11 +1,11 @@
-//! Applicant snapshots for the player's premade listing. R88h158: native timing pending.
+//! Applicant snapshots for the player's premade listing. Read and refresh contracts: R88h158.
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::lfg_list::catalog::u32_array_table;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
 };
-use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::closure::RustFn;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
@@ -32,8 +32,8 @@ pub struct Applicant {
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct ApplicantMember {
     pub name: Option<String>,
-    pub class: String,
-    pub localized_class: String,
+    pub class: Option<String>,
+    pub localized_class: Option<String>,
     pub level: u32,
     pub item_level: f64,
     pub honor_level: u32,
@@ -42,13 +42,13 @@ pub struct ApplicantMember {
     pub damage: bool,
     pub assigned_role: String,
     pub relationship: Option<String>,
-    pub dungeon_score: Option<f64>,
+    pub dungeon_score: f64,
     pub pvp_item_level: f64,
     pub faction_group: Option<u32>,
     #[serde(rename = "raceID")]
-    pub race_id: Option<u32>,
+    pub race_id: u32,
     #[serde(rename = "specID")]
-    pub spec_id: Option<u32>,
+    pub spec_id: u32,
     pub is_leaver: bool,
     pub stats: BTreeMap<u32, f64>,
     pub best_dungeon_score: Option<DungeonScore>,
@@ -140,10 +140,29 @@ fn supply_applicants(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+pub(crate) fn applicant_counts(rows: &[Applicant], include_hidden: bool) -> (i32, i32) {
+    let visible = rows
+        .iter()
+        .filter(|row| include_hidden || row.display_order_id != 0);
+    let total = visible.clone().count() as i32;
+    let active = visible
+        .filter(|row| row.application_status == "applied")
+        .count() as i32;
+    (total, active)
+}
+
 pub(crate) fn update_counts(sim: &mut crate::lua_api::SimState) {
-    sim.lfg_list_counts.applicants_total = sim.lfg_applicants.len() as i32;
-    sim.lfg_list_counts.applicants_viewed =
-        sim.lfg_applicants.iter().filter(|row| !row.is_new).count() as i32;
+    let (total, active) = applicant_counts(&sim.lfg_applicants, false);
+    sim.lfg_list_counts.applicants_total = total;
+    sim.lfg_list_counts.applicants_viewed = active;
+}
+
+pub(crate) fn include_hidden(state: &LuaState) -> bool {
+    !matches!(stack_val(state, 1), Val::Nil | Val::Bool(false))
+}
+
+fn has_manager(sim: &crate::lua_api::SimState) -> bool {
+    sim.lfg_active_entry.is_some() || !sim.lfg_applicants.is_empty()
 }
 
 fn notify_list(state: &mut LuaState, new_entry: bool) -> LuaResult<()> {
@@ -159,11 +178,18 @@ fn notify_applicant(state: &mut LuaState, id: u32) -> LuaResult<()> {
 }
 
 fn applicants(state: &mut LuaState) -> LuaResult<u32> {
-    let ids: Vec<_> = borrow_state(state)?
-        .lfg_applicants
-        .iter()
-        .map(|row| row.applicant_id)
-        .collect();
+    let include_hidden = include_hidden(state);
+    let ids: Vec<_> = {
+        let sim = borrow_state(state)?;
+        if !has_manager(&sim) {
+            return Ok(0);
+        }
+        sim.lfg_applicants
+            .iter()
+            .filter(|row| include_hidden || row.display_order_id != 0)
+            .map(|row| row.applicant_id)
+            .collect()
+    };
     let table = u32_array_table(state, &ids);
     state.push(table);
     Ok(1)
@@ -240,33 +266,51 @@ fn member_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(member) = read_member(state)? else {
         return Ok(0);
     };
-    push_text(state, member.name.as_deref());
-    push_text(state, Some(&member.class));
-    push_text(state, Some(&member.localized_class));
+    push_identity(state, &member);
     state.push(Val::Num(member.level.into()));
     state.push(Val::Num(member.item_level));
     state.push(Val::Num(member.honor_level.into()));
     for role in [member.tank, member.healer, member.damage] {
         state.push(Val::Bool(role));
     }
-    push_text(state, Some(&member.assigned_role));
+    let role = if member.assigned_role.is_empty() {
+        "NONE"
+    } else {
+        &member.assigned_role
+    };
+    push_text(state, Some(role));
     push_text(state, member.relationship.as_deref());
-    state.push(member.dungeon_score.map_or(Val::Nil, Val::Num));
+    state.push(Val::Num(member.dungeon_score));
     state.push(Val::Num(member.pvp_item_level));
-    for id in [member.faction_group, member.race_id, member.spec_id] {
-        push_number(state, id);
-    }
+    push_number(state, member.faction_group);
+    state.push(Val::Num(member.race_id.into()));
+    state.push(Val::Num(member.spec_id.into()));
     state.push(Val::Bool(member.is_leaver));
     Ok(17)
 }
 
+fn push_identity(state: &mut LuaState, member: &ApplicantMember) {
+    let identity = if member.name.is_some() {
+        [
+            member.name.as_deref(),
+            member.class.as_deref(),
+            member.localized_class.as_deref(),
+        ]
+    } else {
+        [None; 3]
+    };
+    for value in identity {
+        push_text(state, value);
+    }
+}
+
 fn member_stats(state: &mut LuaState) -> LuaResult<u32> {
-    let member = read_member(state)?;
+    let Some(member) = read_member(state)? else {
+        return Ok(0);
+    };
     let table = create_table(state);
-    if let Some(member) = member {
-        for (id, value) in member.stats {
-            super::helpers::set_table_array(state, table, id as i64, Val::Num(value));
-        }
+    for (id, value) in member.stats {
+        super::helpers::set_table_array(state, table, id as i64, Val::Num(value));
     }
     state.push(table);
     Ok(1)
@@ -330,7 +374,10 @@ fn count_members(state: &mut LuaState, matches: impl Fn(&Applicant) -> bool) -> 
 }
 
 fn invited_count(state: &mut LuaState) -> LuaResult<u32> {
-    count_members(state, |row| row.application_status == "invited")
+    count_members(state, |row| {
+        row.application_status == "invited"
+            || row.pending_application_status.as_deref() == Some("invited")
+    })
 }
 
 // INFERRED: reserve members whose invite is in flight, not every waiting applicant.
@@ -362,9 +409,8 @@ fn transition(state: &mut LuaState, target: &str) -> LuaResult<u32> {
         if row.application_status != "applied" || row.pending_application_status.is_some() {
             return Ok(0);
         }
-        row.application_status = target.to_owned();
-        row.is_new = false;
-        update_counts(&mut sim);
+        // INFERRED: submit a pending transition; the host snapshot acknowledges it.
+        row.pending_application_status = Some(target.to_owned());
     }
     notify_applicant(state, id)?;
     Ok(0)
@@ -375,7 +421,8 @@ fn remove(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
         let previous = sim.lfg_applicants.len();
-        sim.lfg_applicants.retain(|row| row.applicant_id != id);
+        sim.lfg_applicants
+            .retain(|row| row.applicant_id != id || keep_applicant(row));
         if previous == sim.lfg_applicants.len() {
             return Ok(0);
         }
@@ -385,7 +432,22 @@ fn remove(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+fn keep_applicant(row: &Applicant) -> bool {
+    matches!(row.application_status.as_str(), "applied" | "invited")
+}
+
 fn refresh(state: &mut LuaState) -> LuaResult<u32> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        if !has_manager(&sim) {
+            return Ok(0);
+        }
+        sim.lfg_applicants.retain(keep_applicant);
+        for row in &mut sim.lfg_applicants {
+            row.is_new = false;
+        }
+        update_counts(&mut sim);
+    }
     notify_list(state, false)?;
     Ok(0)
 }

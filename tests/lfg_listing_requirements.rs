@@ -96,18 +96,30 @@ const APPLICANT_VIEWER: &str = r#"
     assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder'))
     LFGListPVEStub_OnShow(LFGListPVEStub)
     local lfg = C_LFGList
-    assert(#lfg.GetApplicants() == 0)
+    assert(select("#", lfg.GetApplicants()) == 0)
     assert(lfg.CreateListing({activityIDs={1195}}))
-    A_Admin.SetLfgApplicants([[
+    assert(#lfg.GetApplicants() == 0)
+    local snapshot = [[
         [{"applicantID":41,"applicationStatus":"applied","isNew":true,"comment":"First","displayOrderID":2,
           "members":[{"name":"Aster","class":"PALADIN","localizedClass":"Paladin","level":90,"itemLevel":201,"honorLevel":10,"tank":true,"healer":true,"assignedRole":"TANK","pvpItemLevel":202,"stats":{"23690":1},"bestDungeonScore":{"mapName":"First Run","mapScore":160,"bestRunLevel":5,"finishedSuccess":true,"bestRunDurationMs":100000,"bestLevelIncrement":1},"pvpRatings":{"1195":{"bracket":1,"rating":1350,"activityName":"First Activity","tier":2}}}]},
          {"applicantID":82,"applicationStatus":"applied","isNew":false,"comment":"Second","displayOrderID":1,
-          "members":[{"name":"Beryl","class":"PRIEST","localizedClass":"Priest","level":90,"itemLevel":234,"honorLevel":20,"healer":true,"damage":true,"assignedRole":"HEALER","pvpItemLevel":235,"stats":{"23691":2},"dungeonScores":{"1195":{"mapName":"Second Run","mapScore":240,"bestRunLevel":7,"finishedSuccess":true,"bestRunDurationMs":120000,"bestLevelIncrement":2}},"pvpRatings":{"1195":{"bracket":1,"rating":1850,"activityName":"Second Activity","tier":3}}}]}]
-    ]])
+          "members":[{"name":"Beryl","class":"PRIEST","localizedClass":"Priest","level":90,"itemLevel":234,"honorLevel":20,"healer":true,"damage":true,"assignedRole":"HEALER","pvpItemLevel":235,"stats":{"23691":2},"dungeonScores":{"1195":{"mapName":"Second Run","mapScore":240,"bestRunLevel":7,"finishedSuccess":true,"bestRunDurationMs":120000,"bestLevelIncrement":2}},"pvpRatings":{"1195":{"bracket":1,"rating":1850,"activityName":"Second Activity","tier":3}}}]},
+         {"applicantID":99,"applicationStatus":"failed","displayOrderID":0,"members":[{"level":50,"itemLevel":100,"dungeonScore":43,"raceID":10,"specID":71,"stats":{"23690":0}}]}]
+    ]]
+    A_Admin.SetLfgApplicants(snapshot)
     local ids = lfg.GetApplicants()
     LFGListUtil_SortApplicants(ids)
     assert(#ids == 2 and ids[1] == 82 and ids[2] == 41)
-    assert(lfg.GetNumApplicants() == 2 and lfg.GetApplicantInfo(41).comment == 'First')
+    local total, active = lfg.GetNumApplicants()
+    assert(total == 2 and active == 2 and lfg.GetApplicantInfo(41).comment == 'First')
+    total, active = lfg.GetNumApplicants(true)
+    assert(total == 3 and active == 2 and #lfg.GetApplicants(true) == 3)
+    assert(select('#', lfg.GetApplicantMemberStats(99,2)) == 0)
+    assert(next(lfg.GetApplicantMemberStats(99,1)) and lfg.GetApplicantMemberStats(99,1)[23690] == 0)
+    local name, class, localized, level, _, _, _, _, _, role, _, score, _, _, race, spec = lfg.GetApplicantMemberInfo(99,1)
+    assert(name == nil and class == nil and localized == nil and level == 50 and role == 'NONE' and score == 43 and race == 10 and spec == 71)
+    lfg.RemoveApplicant(41)
+    assert(lfg.GetApplicantInfo(41).applicationStatus == 'applied')
     local a = CreateFrame('Button', nil, UIParent, 'LFGListApplicantTemplate')
     local b = CreateFrame('Button', nil, UIParent, 'LFGListApplicantTemplate')
     a.applicantID, b.applicantID = 41, 82
@@ -126,21 +138,31 @@ const APPLICANT_VIEWER: &str = r#"
     assert(not lfg.GetApplicantPvpRatingInfoForListing(82,1,999))
     assert(lfg.GetNumInvitedApplicantMembers() == 0 and lfg.GetNumPendingApplicantMembers() == 0)
     a.InviteButton:GetScript('OnClick')(a.InviteButton)
+    assert(lfg.GetApplicantInfo(41).pendingApplicationStatus == 'invited' and lfg.GetApplicantInfo(41).applicationStatus == 'applied')
+    assert(lfg.GetNumInvitedApplicantMembers() == 1)
+    snapshot = snapshot:gsub('"applicantID":41,"applicationStatus":"applied"','"applicantID":41,"applicationStatus":"invited"')
+    A_Admin.SetLfgApplicants(snapshot)
     LFGListApplicationViewer_UpdateApplicant(a,41)
     assert(a.Status:GetText() == LFG_LIST_APP_INVITED and lfg.GetNumInvitedApplicantMembers() == 1)
+    lfg.RemoveApplicant(41)
+    assert(lfg.GetApplicantInfo(41).applicationStatus == 'invited')
     b.DeclineButton:GetScript('OnClick')(b.DeclineButton)
+    assert(lfg.GetApplicantInfo(82).pendingApplicationStatus == 'declined' and lfg.GetApplicantInfo(82).applicationStatus == 'applied')
+    snapshot = snapshot:gsub('"applicantID":82,"applicationStatus":"applied"','"applicantID":82,"applicationStatus":"declined"')
+    A_Admin.SetLfgApplicants(snapshot)
     LFGListApplicationViewer_UpdateApplicant(b,82)
     assert(b.Status:GetText() == LFG_LIST_APP_DECLINED and b.DeclineButton.isAck)
     b.DeclineButton:GetScript('OnClick')(b.DeclineButton)
-    assert(not lfg.GetApplicantInfo(82) and #lfg.GetApplicants() == 1 and lfg.GetNumApplicants() == 1)
+    total, active = lfg.GetNumApplicants()
+    assert(not lfg.GetApplicantInfo(82) and #lfg.GetApplicants() == 1 and total == 1 and active == 0)
     local count = 0
     local listener = CreateFrame('Frame')
     listener:RegisterEvent('LFG_LIST_APPLICANT_LIST_UPDATED')
     listener:SetScript('OnEvent', function() count = count + 1 end)
     lfg.RefreshApplicants()
-    assert(count == 1)
-    A_Admin.SetLfgApplicants([[ [{"applicantID":90,"applicationStatus":"applied","pendingApplicationStatus":"invited","members":[{},{}]},{"applicantID":91,"applicationStatus":"invited","members":[{}]}] ]])
-    assert(lfg.GetNumPendingApplicantMembers() == 2 and lfg.GetNumInvitedApplicantMembers() == 1)
+    assert(count == 1 and not lfg.GetApplicantInfo(41).isNew and lfg.GetApplicantInfo(99) == nil)
+    A_Admin.SetLfgApplicants([[ [{"applicantID":90,"applicationStatus":"applied","pendingApplicationStatus":"invited","members":[{},{}]},{"applicantID":91,"applicationStatus":"invited","pendingApplicationStatus":"invited","members":[{}]}] ]])
+    assert(lfg.GetNumPendingApplicantMembers() == 2 and lfg.GetNumInvitedApplicantMembers() == 3)
 "#;
 
 #[cfg(feature = "client-retail")]
