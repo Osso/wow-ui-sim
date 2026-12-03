@@ -354,13 +354,13 @@ fn register_admin_legacy_panel_inputs(builder: TableBuilder) -> LuaResult<TableB
             | crate::client_profile::ClientProfile::Ptr
             | crate::client_profile::ClientProfile::WowForever
     ) {
-        crate::c_api::c_chromie_time::register_admin(builder)?
+        let builder = crate::c_api::c_chromie_time::register_admin(builder)?;
+        crate::c_api::c_soulbind_tree::register_admin(builder)?
     } else {
         builder
     };
     let builder = if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-        let builder = crate::c_api::c_legendary_crafting::register_admin(builder)?;
-        crate::c_api::c_soulbind_tree::register_admin(builder)?
+        crate::c_api::c_legendary_crafting::register_admin(builder)?
     } else {
         builder
     };
