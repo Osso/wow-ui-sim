@@ -17,6 +17,16 @@ pub(crate) fn retail_visible_ui_env(shipped: bool) -> WowLuaEnv {
     env
 }
 
+/// Run `body` on a fresh copy of the shipped-scenario Retail UI.
+#[cfg(feature = "client-retail")]
+fn with_shipped_retail_ui(body: impl FnOnce(&WowLuaEnv)) {
+    crate::common::grouped_fixture::with_env(
+        "visible_ui_defects::shipped",
+        || retail_visible_ui_env(true),
+        body,
+    );
+}
+
 fn supply_friends(env: &WowLuaEnv) {
     let project: i32 = env.eval("return WOW_PROJECT_ID").unwrap();
     let mut sim = env.state().borrow_mut();
@@ -570,13 +580,13 @@ fn dungeon_finder_selects_level_appropriate_random_dungeon_names() {
 #[cfg(feature = "client-retail")]
 #[test]
 fn contribution_active_record_requires_supplied_appearance() {
-    let env = retail_visible_ui_env(true);
-    env.exec(CONTRIBUTION_APPEARANCE_ROWS).unwrap();
-    assert!(
-        env.exec("A_Admin.SetContributionCollectors(contributionProbe)")
-            .is_err()
-    );
-    env.exec(r#"
+    with_shipped_retail_ui(|env| {
+        env.exec(CONTRIBUTION_APPEARANCE_ROWS).unwrap();
+        assert!(
+            env.exec("A_Admin.SetContributionCollectors(contributionProbe)")
+                .is_err()
+        );
+        env.exec(r#"
         A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.ContributionCollector)
         assert(ContributionCollectionFrame:IsVisible())
         for id, name in pairs({[501]='First',[502]='Second'}) do
@@ -584,6 +594,7 @@ fn contribution_active_record_requires_supplied_appearance() {
             assert(entry:IsVisible() and entry.State.Text:GetText()==name)
         end
     "#).unwrap();
+    });
 }
 
 #[cfg(feature = "client-retail")]
@@ -605,8 +616,8 @@ const CONTRIBUTION_APPEARANCE_ROWS: &str = r#"
 #[cfg(feature = "client-retail")]
 #[test]
 fn guild_control_discord_labels_fit_original_link_controls() {
-    let env = retail_visible_ui_env(true);
-    env.exec(r#"
+    with_shipped_retail_ui(|env| {
+        env.exec(r#"
         A_Admin.SetGuildInfo('Audit Guild','Champion',42)
         A_Admin.SetGuildRanks({{name='Leader',flags=65535},{name='Officer',flags=7},{name='Member',flags=1}})
         A_Admin.SetDiscordServers({{name='North',channels={{name='general'}}},
@@ -630,6 +641,7 @@ fn guild_control_discord_labels_fit_original_link_controls() {
             assert(C_Discord.IsGuildSettingSet(Enum.DiscordGuildSettings.SeparateStream)==button:GetChecked())
         end
     "#).unwrap();
+    });
 }
 
 #[cfg(feature = "client-retail")]
@@ -661,15 +673,16 @@ const SUPPLIED_CAMPAIGNS: &str = r#"
 #[cfg(feature = "client-retail")]
 #[test]
 fn chromie_time_buttons_sort_and_select_supplied_campaigns() {
-    let env = retail_visible_ui_env(true);
-    env.exec(SUPPLIED_CAMPAIGNS).unwrap();
+    with_shipped_retail_ui(|env| {
+        env.exec(SUPPLIED_CAMPAIGNS).unwrap();
+    });
 }
 
 #[cfg(feature = "client-retail")]
 #[test]
 fn chromie_time_heading_uses_center_and_edge_constraints() {
-    let env = retail_visible_ui_env(true);
-    env.exec(r#"
+    with_shipped_retail_ui(|env| {
+        env.exec(r#"
         A_Admin.SetPlayerLevel(20)
         A_Admin.SetPlayerEffectiveLevel(20)
         A_Admin.SetPlayerChromieEligibility(true)
@@ -687,13 +700,14 @@ fn chromie_time_heading_uses_center_and_edge_constraints() {
             assert(title.Text:GetLeft()>=frame:GetLeft() and title.Text:GetRight()<=frame:GetRight(),detail)
         end
     "#).unwrap();
+    });
 }
 
 #[cfg(feature = "client-retail")]
 #[test]
 fn obliterum_action_tracks_supplied_pending_item() {
-    let env = retail_visible_ui_env(true);
-    env.exec(r#"
+    with_shipped_retail_ui(|env| {
+        env.exec(r#"
         A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.ObliterumForge)
         local f=ObliterumForgeFrame
         assert(f:IsVisible() and not f.ObliterateButton:IsEnabled())
@@ -707,6 +721,7 @@ fn obliterum_action_tracks_supplied_pending_item() {
             assert(not f.ObliterateButton:IsEnabled())
         end
     "#).unwrap();
+    });
 }
 
 #[cfg(feature = "client-retail")]
@@ -733,15 +748,16 @@ const BULLETIN_REPLY: &str = r#"
 #[cfg(feature = "client-retail")]
 #[test]
 fn bulletin_board_request_displays_supplied_roster() {
-    let env = retail_visible_ui_env(true);
-    env.exec(BULLETIN_REPLY).unwrap();
+    with_shipped_retail_ui(|env| {
+        env.exec(BULLETIN_REPLY).unwrap();
+    });
 }
 
 #[cfg(feature = "client-retail")]
 #[test]
 fn runeforge_modes_initialize_currency_and_missing_items() {
-    let env = retail_visible_ui_env(true);
-    env.exec(r#"
+    with_shipped_retail_ui(|env| {
+        env.exec(r#"
         for _,c in ipairs({{false,'{"currencies":[2032]}',1,RUNEFORGE_LEGENDARY_ERROR_NO_BASE_ITEM_AVAILABLE},
             {true,'{"currencies":[2032,2245]}',2,RUNEFORGE_LEGENDARY_ERROR_NO_LEGENDARY_AVAILABLE}}) do
             A_Admin.SetRuneforgeAvailability(c[2])
@@ -759,14 +775,15 @@ fn runeforge_modes_initialize_currency_and_missing_items() {
             HideUIPanel(f)
         end
     "#).unwrap();
+    });
 }
 
 #[cfg(feature = "client-retail")]
 #[test]
 fn inspect_talents_button_follows_supplied_valid_reply() {
-    let env = retail_visible_ui_env(true);
-    env.exec(
-        r#"
+    with_shipped_retail_ui(|env| {
+        env.exec(
+            r#"
         InspectUnit('party1')
         A_Admin.FireEvent('INSPECT_READY',UnitGUID('party1'))
         local b=InspectPaperDollItemsFrame.InspectTalents
@@ -782,8 +799,9 @@ fn inspect_talents_button_follows_supplied_valid_reply() {
         A_Admin.FireEvent('INSPECT_READY',UnitGUID('party1'))
         assert(b:IsVisible() and not b:IsEnabled())
     "#,
-    )
-    .unwrap();
+        )
+        .unwrap();
+    });
 }
 
 #[cfg(feature = "client-retail")]
@@ -804,8 +822,9 @@ const SOULBIND_VIEW: &str = r#"
 #[cfg(feature = "client-retail")]
 #[test]
 fn soulbind_viewer_constructs_supplied_tree_nodes() {
-    let env = retail_visible_ui_env(true);
-    env.exec(SOULBIND_VIEW).unwrap();
+    with_shipped_retail_ui(|env| {
+        env.exec(SOULBIND_VIEW).unwrap();
+    });
 }
 
 #[cfg(feature = "client-retail")]
@@ -829,8 +848,9 @@ const RUNEFORGE_CLASSIFICATION_ROUTES: &str = r#"
 #[cfg(feature = "client-retail")]
 #[test]
 fn runeforge_item_and_modifier_filters_follow_supplied_inventory_classification() {
-    let env = retail_visible_ui_env(true);
-    env.exec(RUNEFORGE_CLASSIFICATION_ROUTES).unwrap();
+    with_shipped_retail_ui(|env| {
+        env.exec(RUNEFORGE_CLASSIFICATION_ROUTES).unwrap();
+    });
 }
 
 const COMMODITY_BUY: &str = r#"
@@ -896,7 +916,9 @@ const COMMODITY_BUY: &str = r#"
 #[cfg(feature = "client-retail")]
 #[test]
 fn retail_commodity_dialog_confirms_two_quantities() {
-    retail_visible_ui_env(true).exec(COMMODITY_BUY).unwrap();
+    with_shipped_retail_ui(|env| {
+        env.exec(COMMODITY_BUY).unwrap();
+    });
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -934,7 +956,9 @@ const RAID_SELF_AURAS: &str = r#"
 #[cfg(feature = "client-retail")]
 #[test]
 fn retail_compact_raid_self_alias_paints_player_auras() {
-    retail_visible_ui_env(true).exec(RAID_SELF_AURAS).unwrap();
+    with_shipped_retail_ui(|env| {
+        env.exec(RAID_SELF_AURAS).unwrap();
+    });
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -966,7 +990,9 @@ const RETAIL_BULK_CRAFT: &str = r#"
 #[cfg(feature = "client-retail")]
 #[test]
 fn retail_professions_show_bulk_controls_for_two_reagent_counts() {
-    retail_visible_ui_env(true).exec(RETAIL_BULK_CRAFT).unwrap();
+    with_shipped_retail_ui(|env| {
+        env.exec(RETAIL_BULK_CRAFT).unwrap();
+    });
 }
 
 #[cfg(feature = "client-retail")]
@@ -1040,9 +1066,9 @@ const RETAIL_LOOT_ROLL_CLOSE: &str = r#"
 #[cfg(feature = "client-retail")]
 #[test]
 fn retail_loot_roll_dialog_closes_on_end_and_expiry() {
-    retail_visible_ui_env(true)
-        .exec(RETAIL_LOOT_ROLL_CLOSE)
-        .unwrap();
+    with_shipped_retail_ui(|env| {
+        env.exec(RETAIL_LOOT_ROLL_CLOSE).unwrap();
+    });
 }
 
 #[cfg(feature = "client-retail")]
@@ -1059,7 +1085,9 @@ const RETAIL_STANCES: &str = r#"
 #[cfg(feature = "client-retail")]
 #[test]
 fn retail_stance_bar_selects_class_forms() {
-    retail_visible_ui_env(true).exec(RETAIL_STANCES).unwrap();
+    with_shipped_retail_ui(|env| {
+        env.exec(RETAIL_STANCES).unwrap();
+    });
 }
 
 #[cfg(feature = "client-retail")]
@@ -1083,9 +1111,9 @@ const RETAIL_READY_CHECK: &str = r#"
 #[cfg(feature = "client-retail")]
 #[test]
 fn retail_ready_check_prompt_closes_at_the_deadline() {
-    retail_visible_ui_env(true)
-        .exec(RETAIL_READY_CHECK)
-        .unwrap();
+    with_shipped_retail_ui(|env| {
+        env.exec(RETAIL_READY_CHECK).unwrap();
+    });
 }
 
 #[cfg(feature = "client-retail")]
@@ -1128,7 +1156,7 @@ const RETAIL_KEYBIND_ROW: &str = r#"
 #[cfg(feature = "client-retail")]
 #[test]
 fn retail_settings_binding_row_refreshes_twice() {
-    retail_visible_ui_env(true)
-        .exec(RETAIL_KEYBIND_ROW)
-        .unwrap();
+    with_shipped_retail_ui(|env| {
+        env.exec(RETAIL_KEYBIND_ROW).unwrap();
+    });
 }
