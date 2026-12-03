@@ -259,7 +259,7 @@ fn load_taxi_map_addon_closure() -> (WowLuaEnv, Vec<String>) {
     let loaded = load_blizzard_addon_closure_into_env(
         &env,
         &ui,
-        &["Blizzard_FlightMap", "Blizzard_WorldMap"],
+        &["Blizzard_GameTooltip", "Blizzard_FlightMap", "Blizzard_WorldMap"],
         TAXI_MAP_ADDON_OVERRIDES,
     );
     env.apply_post_load_workarounds();
@@ -285,9 +285,9 @@ local function node(slot, x, y)
         useSpecialIcon=false,isMapLayerTransition=false}
 end
 for _, delta in ipairs({.0625, .125}) do
-    local a,b,c = node(1,.25,.75),node(2,.75,.25),node(3,.5,.5)
+    local a,b,c = node(1,.25,.75),node(2,.75,.25),node(3,.9375,.0625)
     a.isUndiscovered=true; a.useSpecialIcon=true
-    b.useSpecialIcon=true
+    b.useSpecialIcon=true; b.textureKit="FlightMaster_VindicaarArgus"
     c.faction=UnitFactionGroup('player')=='Horde' and 1 or 2
     for _, n in ipairs({a,b,c}) do n.worldMapXOffset=delta; n.worldMapYOffset=delta end
     local d,e,f,g = node(4,.2,.2),node(5,.2,.2),node(6,.2,.2),node(7,.2,.2)
@@ -311,6 +311,7 @@ for _, delta in ipairs({.0625, .125}) do
         assert(pin.poiInfo.atlasName==atlas and pin.poiInfo.isUndiscovered==(i==1))
         assert(x==n.x+delta and y==n.y-delta)
     end
+    assert(pins[902].Texture:GetAtlas()=="FlightMaster_VindicaarArgus-TaxiNode_Special")
     local flight=C_TaxiMap.GetAllTaxiNodes(map)
     assert(#flight==7 and flight[1].position.x==a.x and flight[2].position.y==b.y)
     assert(TaxiNodePosition(1)==a.x and select(2,TaxiNodePosition(2))==b.y)
@@ -341,7 +342,7 @@ local function node(slot,cost)
         useSpecialIcon=false,isMapLayerTransition=false,cost=cost,routes={{sourceSlot=1,destinationSlot=slot}}}
 end
 SetCVar('colorblindMode','0')
-for _, row in ipairs({{4.5,ExpectedHalf},{16777217,ExpectedPrecision},{0,0}}) do
+for _, row in ipairs({{4.5,ExpectedHalf},{16777217,ExpectedPrecision},{0,0},{nil,0}}) do
     A_Admin.SetTaxiMapNodes({node(1,0),node(2,row[1])}); provider:RefreshAllData()
     local target
     for pin in FlightMapFrame:EnumeratePinsByTemplate('FlightMap_FlightPointPinTemplate') do

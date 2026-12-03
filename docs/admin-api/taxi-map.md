@@ -2,9 +2,16 @@
 
 `A_Admin.SetTaxiMapNodes(nodes)` supplies the flight-master nodes that `C_TaxiMap` and the legacy taxi slot globals read. Each node table requires `mapID`, `nodeID`, `name`, `atlasName`, `textureKit`, `faction` (0–2), `x`, `y`, `state` (`Enum.FlightPathState`, 0–2), `slotIndex`, `isUndiscovered`, `useSpecialIcon` and `isMapLayerTransition`. `specialIconCostString` is optional.
 
+Optional fields for World Map projection (Retail and Forever, R88h137):
+
+- `worldMapNodeFlag`, `worldMapConditionMet`: the supplied outcomes of the node flag and applicable condition checks. Default to `true` for supplied eligible nodes.
+- `projectionMapID`, `projectionStatus`: the supplied projection result map (defaults to `mapID`) and status (defaults to 0). Zero result map or status 1 rejects the pin. `mapID` selects the canvas.
+- `worldMapXOffset`, `worldMapYOffset`: display offsets, default 0. The World Map adds X and subtracts Y without clamping. The flight-master APIs keep `x` and `y` unchanged.
+- `isUndiscovered` and `useSpecialIcon` supply the discovery failure and special condition outcomes. Modern World Map art is selected from these and `faction`, not from the input `atlasName`. Historical map shapes still use the supplied atlas name. `textureKit` is the host-resolved kit; native kit record lookup is not simulated.
+
 Two optional fields feed the Retail and Forever legacy globals:
 
-- `cost`: a nonnegative integer copper cost read by `TaxiNodeCost`. A node without `cost` reports 0.
+- `cost`: the supplied nonnegative adjusted copper fare before rounding. Retail rounds the single-precision amount to nearest-even (INFERRED rounding mode), Forever rounds the double-precision amount with half ties away from zero (VERIFIED R88h159). A valid node without `cost` reports 0. Invalid slots raise an error. The same rounded fare is used for deferred settlement.
 - `routes`: an array of hops `{ sourceSlot = n, destinationSlot = m }` from the current node to this node. `GetNumRoutes`, `TaxiGetNodeSlot`, `TaxiIsDirectFlight` and `TaxiGetSrcX`/`Y`, `TaxiGetDestX`/`Y` read it. A node without `routes` has no hops.
 
 ```lua
