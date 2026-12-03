@@ -79,12 +79,22 @@ A_Admin.AddMail('Audit Sender','Audit supplies','Audit body',12345,{{item_id=172
 A_Admin.AddMail('Second Sender','More supplies','Audit body',400,{{item_id=2840,count=3}},12);
 A_Admin.OpenMailbox(); A_Admin.AdvanceTime(.6);
 assert(OpenAllMail:IsVisible() and OpenAllMail:IsEnabled());
+local sawPending=false;
+OpenAllMail:HookScript('OnEvent',function(_,event)
+    if event=='MAIL_INBOX_UPDATE' and C_Mail.IsCommandPending() then sawPending=true end
+end);
 OpenAllMail:Click();
 assert(not OpenAllMail:IsEnabled() and OpenAllMail:GetText()==OPEN_ALL_MAIL_BUTTON_OPENING);
 for i=1,8 do A_Admin.AdvanceTime(1) end;
 assert(GetMoney()==112745 and C_Item.GetItemCount(1728)==1 and C_Item.GetItemCount(2840)==11);
 assert(OpenAllMail:IsEnabled() and OpenAllMail:GetText()==OPEN_ALL_MAIL_BUTTON);
-assert(not C_Mail.IsCommandPending());
+assert(sawPending and not C_Mail.IsCommandPending());
+A_Admin.AddMail('Third sender','Cancel retrieval','Audit body',200,{{item_id=2840,count=4}},12);
+OpenAllMail:Click();
+assert(not OpenAllMail:IsEnabled() and GetMoney()==112945);
+A_Admin.FireEvent('MAIL_OPEN_ALL_CANCELED');
+A_Admin.AdvanceTime(1);
+assert(OpenAllMail:IsEnabled() and C_Item.GetItemCount(2840)==11);
 "#;
 
 #[test]
@@ -113,12 +123,12 @@ StackSplitFrame.OkayButton:Click();
 assert(C_Container.GetContainerItemInfo(0,5).stackCount==5 and GetCursorInfo()=='item');
 assert(bagButton(7)):Click('LeftButton');
 assert(C_Container.GetContainerItemInfo(0,7).stackCount==3);
-A_Admin.SetShiftKeyDown(true);
-second:Click('RightButton');
-assert(StackSplitFrame:IsVisible() and StackSplitFrame.maxStack==5);
-StackSplitFrame:Hide();
 ChatFrameUtil.ActivateChat(ChatFrame1EditBox);
 ChatFrame1EditBox:SetText('');
+A_Admin.SetShiftKeyDown(true);
+second:Click('RightButton');
+assert(StackSplitFrame:IsVisible() and StackSplitFrame.maxStack==5 and ChatFrame1EditBox:GetText()=='');
+StackSplitFrame:Hide();
 second:Click('LeftButton');
 A_Admin.SetShiftKeyDown(false);
 assert(not StackSplitFrame:IsVisible() and ChatFrame1EditBox:GetText():find('item:2840',1,true));
