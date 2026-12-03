@@ -5,7 +5,7 @@
 
 use crate::lua_api::state::MacroInfo;
 
-pub(super) fn is_occupied(row: &MacroInfo) -> bool {
+pub(crate) fn is_occupied(row: &MacroInfo) -> bool {
     // Existing writers create/clear holes with default rows. The adapter
     // cannot distinguish those from an explicitly supplied all-empty record.
     !(row.name.is_empty() && row.icon.is_empty() && row.body.is_empty())

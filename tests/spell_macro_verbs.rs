@@ -23,10 +23,10 @@ fn macro_name_lookup_tracks_create_rename_delete_and_slot_reuse() {
         assert(GetMacroIndexByName("DrinkBot Water") == first)
         DeleteMacro("DrinkBot Water")
         assert(GetMacroIndexByName("DrinkBot Water") == 0)
-        assert(GetMacroIndexByName("SnackBot") == second)
+        assert(GetMacroIndexByName("SnackBot") == first)
         assert(GetMacroIndexByName("") == 0)
-        assert(CreateMacro("RefillBot", "icon", "/use water") == first)
-        assert(GetMacroIndexByName("RefillBot") == first)
+        assert(CreateMacro("RefillBot", "icon", "/use water") == second)
+        assert(GetMacroIndexByName("RefillBot") == second)
         assert(GetMacroIndexByName("MissingBot") == 0)
         "#,
     )

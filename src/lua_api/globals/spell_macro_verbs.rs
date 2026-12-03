@@ -19,6 +19,7 @@
 //!
 //! Registered from `register_tail_globals` after `missing_surface`.
 
+use crate::lua_api::globals::real::macro_getters::{ACCOUNT_SLOTS, CHARACTER_SLOTS, is_occupied};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, create_table,
 };
@@ -285,40 +286,33 @@ fn call_named_global(state: &mut LuaState, name: &str, argument: &str) -> LuaRes
 /// in-place. Passing an index beyond current length grows the macro table
 /// with empty entries until the slot exists.
 fn edit_macro(state: &mut LuaState) -> LuaResult<u32> {
-    let macros = borrow_state_mut(state)?.macros.clone();
-    let slot = match stack_val(state, 1) {
-        Val::Num(n) if n >= 1.0 => Some(n as usize - 1),
-        Val::Str(_) => {
-            let Some(name) = stack_string(state, 1) else {
-                return Ok(0);
-            };
-            macros.iter().position(|m| m.name == name)
-        }
-        _ => None,
-    };
-    let Some(slot) = slot else {
+    let macros = borrow_state(state)?.macros.clone();
+    let Some(slot) = resolve_macro_slot(state, 1, &macros) else {
         return Ok(0);
     };
-
     let new_name = stack_string(state, 2);
-    let new_icon = stack_string(state, 3);
+    let new_icon = match stack_val(state, 3) {
+        Val::Nil => None,
+        _ => Some(macro_icon_argument(state, 3)?),
+    };
     let new_body = stack_string(state, 4);
-
-    let mut st = borrow_state_mut(state)?;
-    while st.macros.len() <= slot {
-        st.macros.push(MacroInfo::default());
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let length = sim.macros.len().max(slot + 1);
+        sim.macros.resize_with(length, MacroInfo::default);
+        let entry = &mut sim.macros[slot];
+        if let Some(name) = new_name {
+            entry.name = name;
+        }
+        if let Some(icon) = new_icon {
+            entry.icon = icon;
+        }
+        if let Some(body) = new_body {
+            entry.body = body;
+        }
     }
-    let entry = &mut st.macros[slot];
-    if let Some(name) = new_name {
-        entry.name = name;
-    }
-    if let Some(icon) = new_icon {
-        entry.icon = icon;
-    }
-    if let Some(body) = new_body {
-        entry.body = body;
-    }
-    Ok(0)
+    state.push(Val::Num((slot + 1) as f64));
+    Ok(1)
 }
 
 /// Look up an occupied macro slot using the same exact names as EditMacro.
@@ -373,24 +367,56 @@ fn create_macro(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// Keep IDs stable; deletion clears associations rather than renumbering slots.
+/// Compact the affected tab and preserve references to surviving macros.
 fn delete_macro(state: &mut LuaState) -> LuaResult<u32> {
-    let macros = borrow_state_mut(state)?.macros.clone();
+    let macros = borrow_state(state)?.macros.clone();
     let Some(slot) = resolve_macro_slot(state, 1, &macros).filter(|&slot| slot < macros.len())
     else {
         return Ok(0);
     };
-    let id = (slot + 1) as u32;
     let mut sim = borrow_state_mut(state)?;
-    sim.macros[slot] = MacroInfo::default();
-    sim.action_macros.retain(|_, value| *value != id);
-    if sim.running_macro == Some(id) {
-        sim.running_macro = None;
+    if !is_occupied(&sim.macros[slot]) {
+        return Ok(0);
     }
-    if matches!(sim.cursor_item, Some(CursorInfo::Macro { macro_index }) if macro_index == id) {
-        sim.cursor_item = None;
-    }
+    let end = macro_partition_end(slot).min(sim.macros.len());
+    sim.macros[slot..end].rotate_left(1);
+    sim.macros[end - 1] = MacroInfo::default();
+    remap_macro_references(&mut sim, (slot + 1) as u32, end as u32);
     Ok(0)
+}
+
+fn macro_partition_end(slot: usize) -> usize {
+    let character_end = ACCOUNT_SLOTS + CHARACTER_SLOTS;
+    if slot < ACCOUNT_SLOTS {
+        ACCOUNT_SLOTS
+    } else if slot < character_end {
+        character_end
+    } else {
+        usize::MAX
+    }
+}
+
+fn remap_macro_references(sim: &mut crate::lua_api::SimState, deleted: u32, end: u32) {
+    let remap = |id| {
+        if id == deleted {
+            None
+        } else if id > deleted && id <= end {
+            Some(id - 1)
+        } else {
+            Some(id)
+        }
+    };
+    sim.action_macros.retain(|_, id| {
+        let Some(new_id) = remap(*id) else {
+            return false;
+        };
+        *id = new_id;
+        true
+    });
+    sim.running_macro = sim.running_macro.and_then(remap);
+    if let Some(CursorInfo::Macro { macro_index }) = sim.cursor_item {
+        sim.cursor_item = remap(macro_index).map(|macro_index| CursorInfo::Macro { macro_index });
+    }
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
