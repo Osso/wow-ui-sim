@@ -41,8 +41,17 @@ pub(in crate::lua_api::state) fn default_lfg_activity_groups() -> Vec<LfgActivit
     ]
 }
 
-const LFG_FILTER_PVE: u32 = 1;
-const LFG_FILTER_PVP: u32 = 2;
+// Retail LFGConstantsDocumentation.lua:58–61; preserve legacy profile seeds.
+const LFG_FILTER_PVE: u32 = if cfg!(feature = "client-retail") {
+    4
+} else {
+    1
+};
+const LFG_FILTER_PVP: u32 = if cfg!(feature = "client-retail") {
+    8
+} else {
+    2
+};
 const LFG_MIN_LEVEL_TWW: i32 = 80;
 const LFG_MIN_LEVEL_PVP: i32 = 70;
 
@@ -82,6 +91,8 @@ impl From<LfgActivitySeed> for LfgActivityInfo {
             difficulty_id: seed.difficulty_id,
             allow_cross_faction: seed.allow_cross_faction,
             is_current_raid_activity: seed.is_current_raid_activity,
+            is_current_area: false,
+            challenge_map_id: None,
         }
     }
 }

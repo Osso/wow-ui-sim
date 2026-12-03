@@ -202,6 +202,8 @@ pub struct ClubState {
     pub account_muted_club_ids: BTreeSet<String>,
     /// INFERRED R88fq: club types the client allows in community flows.
     pub allowed_club_types: BTreeSet<i32>,
+    /// Downloaded avatar ID to file ID mappings, indexed by club type.
+    pub avatars: BTreeMap<i32, BTreeMap<u32, u32>>,
     /// Club streams currently focused by Communities.
     pub focused_streams: BTreeSet<(String, u64)>,
     /// INFERRED: transport subscriptions suspended by UnfocusAllStreams(true).
@@ -227,6 +229,7 @@ impl Default for ClubState {
             restriction_reason: 0,
             account_muted_club_ids: BTreeSet::new(),
             allowed_club_types: default_allowed_club_types(),
+            avatars: BTreeMap::new(),
             focused_streams: BTreeSet::new(),
             unsubscribed_streams: BTreeSet::new(),
             auto_advance_stream: None,

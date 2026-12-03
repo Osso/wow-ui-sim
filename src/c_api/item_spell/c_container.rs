@@ -78,12 +78,18 @@ pub(crate) fn register_c_container(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, table_ref, "SortBank", sort::sort_bank)?;
     crate::c_api::container_quest::register(state)?;
+    crate::c_api::container_socketing::register(state, table_ref)?;
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
         crate::c_api::container_purchase::register(state)?;
     }
     if has_modern_container_queries() {
         crate::c_api::container_item_queries::register(state)?;
     }
+    register_battle_pay(state, table_ref)?;
+    crate::c_api::container_inventory::register(state)
+}
+
+fn register_battle_pay(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
@@ -96,7 +102,7 @@ pub(crate) fn register_c_container(state: &mut LuaState) -> LuaResult<()> {
             crate::c_api::container_purchase::is_battle_pay_item,
         )?;
     }
-    crate::c_api::container_inventory::register(state)
+    Ok(())
 }
 
 /// Retail/PTR and Forever ContainerDocumentation.lua declare the item queries

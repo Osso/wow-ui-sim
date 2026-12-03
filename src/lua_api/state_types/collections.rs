@@ -175,7 +175,7 @@ pub struct LfgActivityGroupInfo {
     pub category_id: i32,
     pub name: String,
     pub order_index: i32,
-    /// Bitmask matching Enum.LFGListFilter values (PvE=1, PvP=2, etc.).
+    /// Bitmask matching the selected profile’s Enum.LFGListFilter values.
     pub filters: u32,
 }
 
@@ -200,6 +200,9 @@ pub struct LfgActivityInfo {
     pub difficulty_id: i32,
     pub allow_cross_faction: bool,
     pub is_current_raid_activity: bool,
+    /// Host-supplied current area and challenge-map association for listing selection.
+    pub is_current_area: bool,
+    pub challenge_map_id: Option<i32>,
 }
 
 /// A supplied queue entry for a legacy LFG category.

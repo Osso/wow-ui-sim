@@ -88,7 +88,7 @@ fn socket_item_id_from_bucket(state: &mut LuaState, bucket: &str, index: i32) ->
     item_id_from_val(state, item_id).or_else(|| item_id_from_val(state, link))
 }
 
-fn ensure_socket_state_table(state: &mut LuaState) -> Val {
+pub(crate) fn ensure_socket_state_table(state: &mut LuaState) -> Val {
     let namespace = Val::Table(
         ensure_namespace(state, SOCKET_NAMESPACE).expect("C_ItemSocketInfo namespace should exist"),
     );

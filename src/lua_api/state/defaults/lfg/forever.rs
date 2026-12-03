@@ -206,5 +206,7 @@ fn activity_info(row: &ActivityRow) -> LfgActivityInfo {
         difficulty_id: row.difficulty,
         allow_cross_faction: false,
         is_current_raid_activity: false,
+        is_current_area: false,
+        challenge_map_id: None,
     }
 }

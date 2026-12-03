@@ -124,3 +124,119 @@ fn registered_edit_box(state: &mut LuaState, reference: &str) -> LuaResult<Optio
         .is_some_and(|frame| frame.widget_type == WidgetType::EditBox);
     Ok(is_edit_box.then_some(id))
 }
+
+/// Retail LFGListInfoDocumentation.lua:318,589; Mainline/LFGList.lua:3990
+/// consumes the undeclared expensive current-area query as a Boolean.
+pub(crate) fn register_editor_methods(state: &mut LuaState) -> LuaResult<()> {
+    let ns = super::ensure_namespace(state, "C_LFGList")?;
+    for (name, handler) in [
+        (
+            "GetActivityInfoExpensive",
+            activity_in_current_area as rilua::RustFn,
+        ),
+        ("GetKeystoneForActivity", keystone_for_activity),
+        (
+            "GetOwnedKeystoneActivityAndGroupAndLevel",
+            owned_keystone_activity,
+        ),
+        ("SetEntryTitle", set_entry_title),
+        ("DoesEntryTitleMatchPrebuiltTitle", matches_entry_title),
+    ] {
+        crate::lua_bridge::table_set_rust_fn_static(state, ns, name, handler)?;
+    }
+    Ok(())
+}
+
+fn activity_in_current_area(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let id = u32::from_stack(state, 1)?;
+    let current = borrow_state(state)?
+        .lfg_activities
+        .iter()
+        .any(|activity| activity.activity_id == id && activity.is_current_area);
+    state.push(Val::Bool(current));
+    Ok(1)
+}
+
+fn keystone_level(sim: &crate::lua_api::state::SimState, id: u32) -> Option<i32> {
+    let activity = sim
+        .lfg_activities
+        .iter()
+        .find(|activity| activity.activity_id == id)?;
+    let key = sim.mythic_plus.owned_keystone?;
+    (activity.challenge_map_id == Some(key.challenge_map_id)).then_some(key.level)
+}
+
+fn keystone_for_activity(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let id = u32::from_stack(state, 1)?;
+    let level = {
+        let sim = borrow_state(state)?;
+        keystone_level(&sim, id)
+    };
+    if let Some(level) = level {
+        state.push(Val::Num(f64::from(level)));
+        return Ok(1);
+    }
+    Ok(0)
+}
+
+// INFERRED: the activity name is the draft title when no native template is supplied.
+fn prebuilt_title(state: &mut LuaState) -> LuaResult<Option<String>> {
+    use crate::lua_bridge::FromStack;
+    let id = u32::from_stack(state, 1)?;
+    let sim = borrow_state(state)?;
+    let Some(activity) = sim
+        .lfg_activities
+        .iter()
+        .find(|activity| activity.activity_id == id)
+    else {
+        return Ok(None);
+    };
+    let title = match keystone_level(&sim, id) {
+        Some(level) => format!("{} +{}", activity.short_name, level),
+        None => activity.full_name.clone(),
+    };
+    Ok(Some(title))
+}
+
+fn set_entry_title(state: &mut LuaState) -> LuaResult<u32> {
+    if let Some(title) = prebuilt_title(state)? {
+        if let Some(id) = registered_edit_box(state, "LFGListCreationName")? {
+            set_frame_text_value(state, id, Some(title), false)?;
+        }
+    }
+    Ok(0)
+}
+
+fn matches_entry_title(state: &mut LuaState) -> LuaResult<u32> {
+    let title = prebuilt_title(state)?;
+    let actual = read_creation_text(state)?.name;
+    state.push(Val::Bool(title.is_some_and(|title| title == actual)));
+    Ok(1)
+}
+
+/// Retail LFGListInfoDocumentation.lua:350. The regular owned key is supplied
+/// by the Mythic+ model; no Timewalking key is currently supplied.
+fn owned_keystone_activity(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    if Option::<bool>::from_stack(state, 1)?.unwrap_or(false) {
+        return Ok(0);
+    }
+    let owned = {
+        let sim = borrow_state(state)?;
+        sim.mythic_plus.owned_keystone.and_then(|key| {
+            sim.lfg_activities
+                .iter()
+                .find(|activity| activity.challenge_map_id == Some(key.challenge_map_id))
+                .map(|activity| (activity.activity_id, activity.group_id, key.level))
+        })
+    };
+    let Some((activity, group, level)) = owned else {
+        return Ok(0);
+    };
+    for value in [f64::from(activity), f64::from(group), f64::from(level)] {
+        state.push(Val::Num(value));
+    }
+    Ok(3)
+}
