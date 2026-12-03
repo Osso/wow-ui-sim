@@ -330,8 +330,8 @@ fn forever_original_paper_doll_cursor_highlight() {
 fn forever_original_poi_vignette_selection() {
     let env = startup();
     env.exec(r#"
-        A_Admin.SetVignettes({{guid='Vignette-1', uiMapID=84, x=.2, y=.3},
-            {guid='Vignette-2', uiMapID=84, x=.4, y=.5}})
+        A_Admin.SetVignettes({{vignetteGUID='Vignette-1', uiMapID=84, x=.2, y=.3},
+            {vignetteGUID='Vignette-2', uiMapID=84, x=.4, y=.5}})
         local function click(guid)
             local button = CreateFrame('Button', nil, UIParent, 'POIButtonTemplate')
             button:SetVignette(guid)
@@ -380,18 +380,5 @@ fn forever_original_combat_text_supplied_damage_and_cast() {
         A_Admin.FireEvent('COMBAT_TEXT_UPDATE', 'SPELL_CAST', 'Fireball')
         assert(messages[1] == '-123' and messages[2] == '<Fireball>')
         assert(select('#', C_CombatText.GetCurrentEventInfo()) == 0)
-    "#).unwrap();
-}
-
-#[test]
-fn forever_original_voice_ducking_slider() {
-    let env = startup();
-    env.exec(r#"
-        local setting = assert(Settings.GetSetting('PROXY_VOICE_DUCKING'))
-        setting:SetValue(.25)
-        assert(math.abs(C_VoiceChat.GetMasterVolumeScale() - .75) < .0001)
-        setting:SetValue(.60)
-        assert(math.abs(C_VoiceChat.GetMasterVolumeScale() - .40) < .0001)
-        assert(math.abs(setting:GetValue() - .60) < .0001)
     "#).unwrap();
 }

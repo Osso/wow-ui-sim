@@ -274,7 +274,7 @@ fn stabled_list_and_favorites_follow_supplied_camelot_records() {
 #[test]
 fn forever_original_stable_purchase_and_swap() {
     use crate::common::blizzard_addon_harness::with_blizzard_addon_closure;
-    with_blizzard_addon_closure(&["Blizzard_StableUI", "Blizzard_StaticPopup_Game", "Blizzard_ItemButton"], &[], |env, _| {
+    with_blizzard_addon_closure(&["Blizzard_StableUI", "Blizzard_StaticPopup_Game", "Blizzard_ItemButton", "Blizzard_FrameXML"], &[], |env, _| {
         env.state().borrow_mut().stable_reads = StableReadState {
             owned_slots: 0, slot_costs: [(1, 100), (2, 200)].into(), pets: [(1, wolf())].into(),
         };
