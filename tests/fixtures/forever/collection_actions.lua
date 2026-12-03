@@ -38,9 +38,10 @@ local function searchToy(text)
     tick()
 end
 local function findPet(name)
-    PetJournal.searchBox:SetText(name)
-    tick()
-    return findFrame(function(f) return f.owned and f.petID and f.dragButton and f:GetScript("OnDragStart") end)
+    return findFrame(function(f)
+        return f.owned and f.petID and f.dragButton and f:GetScript("OnDragStart")
+            and select(8, C_PetJournal.GetPetInfoByPetID(f.petID)) == name
+    end)
 end
 local function toyIDs()
     local ids = {}
@@ -54,10 +55,10 @@ if FOREVER_CASE == "mount_search" then
     open(1)
     assert(MountJournal.ScrollBox:GetDataProvider():GetSize() > 1)
     searchMount("Brown Horse")
-    assert(MountJournal.ScrollBox:GetDataProvider():GetSize() == 1)
+    assert(MountJournal.ScrollBox:GetDataProvider():GetSize() == 1, "known mount search left stale rows")
     assert(C_MountJournal.GetDisplayedMountID(1) == 6)
     searchMount("ZzzAuditNobody")
-    assert(MountJournal.ScrollBox:GetDataProvider():GetSize() == 0)
+    assert(MountJournal.ScrollBox:GetDataProvider():GetSize() == 0, "no-match mount search left stale rows")
 elseif FOREVER_CASE == "toy_search" then
     open(3)
     assert(#toyIDs() > 1)
@@ -69,9 +70,10 @@ elseif FOREVER_CASE == "toy_search" then
 elseif FOREVER_CASE == "mount_drag" then
     open(1)
     for _, value in ipairs({{"Brown Horse", 458}, {"Swift Palomino", 23227}}) do
-        searchMount(value[1])
         local button = findFrame(function(f)
-            return f.GetScript and f:GetScript("OnDragStart") and f:GetParent() and f:GetParent().DragButton == f and f:IsEnabled() and f:GetParent().index
+            local parent = f:GetParent()
+            return f.GetScript and f:GetScript("OnDragStart") and parent and parent.DragButton == f and f:IsEnabled() and parent.index
+                and C_MountJournal.GetDisplayedMountInfo(parent.index) == value[1]
         end)
         local name, spell = C_MountJournal.GetDisplayedMountInfo(button:GetParent().index)
         assert(name == value[1] and spell == value[2])
@@ -80,7 +82,6 @@ elseif FOREVER_CASE == "mount_drag" then
 elseif FOREVER_CASE == "toy_drag" then
     open(3)
     for _, value in ipairs({{"Piccolo", 13379}, {"Transmorpher Beacon", 166779}}) do
-        searchToy(value[1])
         local button
         for _, f in ipairs({ToyBox.iconsFrame:GetChildren()}) do
             if f:IsVisible() and f.itemID == value[2] and PlayerHasToy(f.itemID) then button = f end

@@ -625,22 +625,7 @@ fn push_currency_cursor(state: &mut LuaState, currency_id: i32) -> LuaResult<u32
 /// WM44-A mode 6 (ActionBar): `("item", itemID, link)` rebuilt from the ID when item
 /// metadata is present, otherwise zero values.
 fn push_item_id_cursor(state: &mut LuaState, item_id: u32) -> LuaResult<u32> {
-    let link = if ACTIVE == ClientProfile::WowForever {
-        borrow_state(state)?
-            .world
-            .toys
-            .iter()
-            .find(|toy| toy.item_id == item_id)
-            .map(|toy| {
-                format!(
-                    "|cff0070dd|Hitem:{}::::::::1:0|h[{}]|h|r",
-                    toy.item_id, toy.name
-                )
-            })
-    } else {
-        None
-    };
-    let Some(link) = link.or_else(|| crate::c_api::item_spell::item_link_for_id(item_id)) else {
+    let Some(link) = crate::c_api::item_spell::item_link_for_id(item_id) else {
         return Ok(0);
     };
     push_cursor_kind_id(state, "item", item_id)?;
