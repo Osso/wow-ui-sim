@@ -62,7 +62,6 @@ local function check(label, quality, pvpEnabled)
     assert(assert(menuRow(PVP_FLAG)):IsEnabled()==pvpEnabled);
     Menu.GetManager():CloseMenus();
 end
-A_Admin.SetWarModeObservation(false,false,false);
 check(LOOT_GROUP_LOOT,ITEM_QUALITY2_DESC,true);
 assert(C_PartyInfo.SetLootMethod(Enum.LootMethod.Freeforall));
 SetLootThreshold(4);
@@ -117,8 +116,6 @@ local function bagButton(slot)
     end
 end
 local first,second=assert(bagButton(5)),assert(bagButton(6));
-assert(C_TradeSkillUI.GetSkillLineForGear(C_Container.GetContainerItemLink(0,5))==nil);
-assert(C_TradeSkillUI.GetSkillLineForGear(7005)==393);
 A_Admin.SetShiftKeyDown(true);
 first:Click('LeftButton');
 assert(StackSplitFrame:IsVisible() and StackSplitFrame.maxStack==8);
@@ -140,6 +137,8 @@ ChatFrameUtil.ActivateChat(ChatFrame1EditBox);
 second:Click('LeftButton');
 A_Admin.SetShiftKeyDown(false);
 assert(not StackSplitFrame:IsVisible() and ChatFrame1EditBox:GetText():find('item:2840',1,true));
+assert(C_TradeSkillUI.GetSkillLineForGear(C_Container.GetContainerItemLink(0,5))==nil);
+assert(C_TradeSkillUI.GetSkillLineForGear(7005)==393);
 "#;
 
 #[test]
