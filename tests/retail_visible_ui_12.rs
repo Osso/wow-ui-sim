@@ -15,7 +15,7 @@ const SETUP: &str = r#"
 
 prefork_full_ui_case! {
 fn lfg_listing_editor_opens_two_categories(env: &WowLuaEnv) {
-    use wow_ui_sim::lua_api::state_types::OwnedKeystone;
+    use wow_ui_sim::lua_api::state::OwnedKeystone;
     let state = env.state();
     let mut sim = state.borrow_mut();
     sim.lfg_activities.iter_mut().find(|row| row.activity_id == 1190).unwrap().challenge_map_id = Some(9001);
