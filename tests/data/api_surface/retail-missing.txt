@@ -13,7 +13,6 @@ BNGetFOFInfo # not-yet
 BNGetNumFOF # not-yet
 BNRequestFOFInfo # not-yet
 BNRequestInviteFriend # not-yet
-BNSendFriendInvite # not-yet
 BNSendFriendInviteByID # not-yet
 BNSummonFriendByIndex # not-yet
 BNTokenFindName # not-yet

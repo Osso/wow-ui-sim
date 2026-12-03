@@ -38,3 +38,33 @@ const CLEANUP_BAGS: &str = r#"
         assert(C_Container.GetContainerItemID(0,fixture[2])==nil)
     end
 "#;
+
+prefork_full_ui_case! {
+fn add_friend_dialog_submits_distinct_outgoing_tags(env: &WowLuaEnv) {
+    route(env, ADD_FRIEND);
+    let state = env.state();
+    let sim = state.borrow();
+    assert_eq!(sim.bnet_outgoing_friend_requests, [
+        ("AuditFriend#1234".into(), String::new()),
+        ("AnotherFriend#5678".into(), String::new()),
+    ]);
+}
+}
+const ADD_FRIEND: &str = r#"
+    A_Admin.SetPlayerBattleNetInfo('AuditPlayer#1234',42,nil,nil,nil,nil,nil,true,true)
+    SetCVar('addFriendInfoShown',1)
+    assert(BNFeaturesEnabledAndConnected())
+    ToggleFriendsFrame()
+    local incoming=BNGetNumFriendInvites()
+    local friends=BNGetNumFriends()
+    for _, tag in ipairs({'AuditFriend#1234','AnotherFriend#5678'}) do
+        FriendsFrameAddFriendButton:Click()
+        assert(AddFriendFrame:IsVisible())
+        AddFriendNameEditBox:SetText(tag)
+        AddFriendNameEditBox:GetScript('OnTextChanged')(AddFriendNameEditBox,true)
+        assert(AddFriendEntryFrameAcceptButton:IsVisible() and AddFriendEntryFrameAcceptButton:IsEnabled())
+        AddFriendEntryFrameAcceptButton:Click()
+        assert(not AddFriendFrame:IsVisible())
+        assert(BNGetNumFriendInvites()==incoming and BNGetNumFriends()==friends)
+    end
+"#;
