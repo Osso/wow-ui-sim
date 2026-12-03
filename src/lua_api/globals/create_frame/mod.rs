@@ -258,6 +258,12 @@ fn initialize_runtime_frame(
     )?;
     if initial_flags.is_some() {
         fire_options_initial_on_show(state, frame_id)?;
+    } else if fire_on_load
+        && crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+    {
+        crate::lua_api::frame::methods::core_state::visibility::dispatch_initial_visibility(
+            state, frame_id,
+        )?;
     }
     Ok(())
 }
