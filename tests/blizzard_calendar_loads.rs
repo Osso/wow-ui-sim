@@ -1634,3 +1634,34 @@ fn future_day_menu_respects_guild_announcement_permission(env: &WowLuaEnv) {
     assert!(env.eval::<bool>("return AuditGuildDayMenu()").unwrap());
 }
 }
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_calendar_description_grows_with_text(env: &WowLuaEnv) {
+    env.exec(r#"
+        A_Admin.SetManualClock(100)
+        ToggleCalendar()
+        CalendarNextMonthButton:Click()
+        CalendarDayButton15:Click('RightButton')
+        A_Admin.AdvanceTime(.2)
+        local f=EnumerateFrames()
+        while f do
+            if f:IsVisible() and f:IsObjectType('Button') and f:GetText()==CALENDAR_CREATE_EVENT then
+                f:Click('LeftButton'); break
+            end
+            f=EnumerateFrames(f)
+        end
+        assert(f and CalendarCreateEventFrame:IsVisible())
+        local box=CalendarCreateEventDescriptionContainer.ScrollingEditBox
+        local edit=box:GetEditBox()
+        box:SetFocus()
+        box:SetText('Raid at seven.')
+        A_Admin.AdvanceTime(.5)
+        local first=edit:GetTextHeight()
+        assert(first>0 and edit:GetHeight()>0)
+        box:SetText('Raid at seven.\nBring food.\nMeet outside.')
+        A_Admin.AdvanceTime(.5)
+        assert(edit:GetTextHeight()>first and edit:GetHeight()>first)
+    "#).unwrap();
+}
+}

@@ -103,3 +103,53 @@ fn player_frame_timer_consumer_reads_timer_state() {
     )
     .expect("original PlayerFrame consumer must read supplied timer state");
 }
+
+#[cfg(feature = "client-retail")]
+fn open_quick_match(env: &WowLuaEnv) {
+    env.exec(r#"
+        A_Admin.SetManualClock(100)
+        A_Admin.SetPartySize(0)
+        TogglePVPUI()
+        A_Admin.AdvanceTime(.3)
+        assert(HonorFrame:IsVisible())
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_skirmish_queue_button_submits_and_clears(env: &WowLuaEnv) {
+    open_quick_match(env);
+    env.exec(r#"
+        local h=HonorFrame
+        h.BonusFrame.Arena1Button:Click()
+        A_Admin.AdvanceTime(.3)
+        assert(h.QueueButton:IsEnabled())
+        h.QueueButton:Click()
+        A_Admin.AdvanceTime(.5)
+        assert(GetBattlefieldStatus(1)=="queued" and QueueStatusButton:IsVisible())
+        LeaveBattlefield()
+        A_Admin.AdvanceTime(.5)
+        assert(GetBattlefieldStatus(1)=="none" and not QueueStatusButton:IsVisible())
+    "#).unwrap();
+}
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_random_battleground_queue_uses_visible_slot(env: &WowLuaEnv) {
+    open_quick_match(env);
+    env.exec(r#"
+        local h=HonorFrame
+        h.BonusFrame.RandomBGButton:Click()
+        A_Admin.AdvanceTime(.3)
+        assert(h.QueueButton:IsEnabled())
+        h.QueueButton:Click()
+        A_Admin.AdvanceTime(.5)
+        assert(GetBattlefieldStatus(1)=="queued" and QueueStatusButton:IsVisible())
+        assert(GetBattlefieldStatus(0)=="none")
+        LeaveBattlefield()
+        A_Admin.AdvanceTime(.5)
+        assert(GetBattlefieldStatus(1)=="none" and not QueueStatusButton:IsVisible())
+    "#).unwrap();
+}
+}
