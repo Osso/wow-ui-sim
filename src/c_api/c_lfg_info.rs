@@ -49,7 +49,7 @@ pub(crate) fn select_single_queue(state: &LuaState) -> LuaResult<bool> {
         return Ok(false);
     }
     sim.lfg_queued_dungeons
-        .insert(category, HashSet::from([id]));
+        .insert(category, std::collections::BTreeSet::from([id]));
     Ok(true)
 }
 
