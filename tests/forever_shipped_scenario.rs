@@ -171,6 +171,10 @@ const ORIGINAL_CUSTOM_SET_CARD_MATCHES_PRIMARY_AND_SECONDARY_SHOULDERS: &str = r
         local second = C_TransmogCollection.NewCustomSet('Second shoulders', 135771, {item(0,0), item(0,0), item(190003,190004)})
         local card = CreateFrame('DressUpModel', nil, UIParent, 'TransmogCustomSetModelTemplate')
         card.elementData = {customSetID = first, collectionFrame = collection, isCollected = true}
+        -- DressUpModel has no 3D rendering in the simulator. Capture its input
+        -- separately, leaving the original UpdateSet and actual FX regions intact.
+        local modelInputs = {}
+        card.SetItemTransmogInfo = function(_, info, slotID) modelInputs[slotID] = info end
         A_Admin.SetTransmogAvailability(true)
         local function stage(slot, id)
             api.SetPendingTransmog(slot, Enum.TransmogType.Appearance, Enum.TransmogOutfitSlotOption.None, id, Enum.TransmogOutfitDisplayType.Assigned)
@@ -180,7 +184,9 @@ const ORIGINAL_CUSTOM_SET_CARD_MATCHES_PRIMARY_AND_SECONDARY_SHOULDERS: &str = r
             stage(slots.ShoulderLeft, secondary)
             assert(collection:GetFirstMatchingCustomSetID() == expected, 'original custom-set match')
             card:UpdateSet()
+            assert(modelInputs[3].appearanceID == 190001 and modelInputs[3].secondaryAppearanceID == 190002)
             assert(card.TransmogStateTexture:IsShown() == (expected == first))
+            assert(card.PendingFrame:IsShown() == (expected == first))
         end
         check(190001, 190002, first)
         check(190003, 190004, second)
