@@ -44,9 +44,9 @@ fn raid_finder_button_queues_selected_wing(env: &WowLuaEnv) {
             local ids = GetLFGQueuedList(LE_LFG_CATEGORY_RF)
             local count = 0; for _ in pairs(ids) do count=count+1 end
             assert(ids[wing[1]] and count==1, 'wrong selected wing')
-            -- Reset using the existing category API; the adjacent LeaveSingleLFG gap is out of scope.
-            LeaveLFG(LE_LFG_CATEGORY_RF); A_Admin.AdvanceTime(.2)
-            assert(GetLFGMode(LE_LFG_CATEGORY_RF) ~= 'queued')
+            button:Click(); A_Admin.AdvanceTime(.2)
+            assert(GetLFGMode(LE_LFG_CATEGORY_RF,wing[1]) ~= 'queued')
+            assert(button:GetText() ~= LEAVE_QUEUE and not GetLFGQueuedList(LE_LFG_CATEGORY_RF)[wing[1]])
         end
     "#).unwrap();
 }

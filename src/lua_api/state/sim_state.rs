@@ -135,6 +135,7 @@ pub struct SimState {
     pub refer_a_friend_linked_guids: HashSet<String>,
     pub summon_friend_cooldown: crate::c_api::c_recruit_a_friend::SummonFriendCooldown,
     pub raf_versions: Vec<crate::c_api::c_recruit_a_friend::RafVersionInfo>,
+    pub(crate) raf_linked_guids: std::collections::HashSet<String>,
     /// Explicit account/service availability, independent of the version catalog.
     pub raf_system_enabled: bool,
     pub raf_system_supported: bool,
@@ -647,6 +648,11 @@ pub struct SimState {
         feature = "client-wowforever"
     ))]
     pub transmog_custom_sets: crate::c_api::c_transmog_collection::CustomSets,
+    #[cfg(feature = "client-retail")]
+    pub(crate) inspect_transmog: std::collections::BTreeMap<
+        String,
+        Vec<crate::c_api::c_transmog_collection::ItemTransmogInfo>,
+    >,
     pub equipped_outfit_locked: bool,
     pub locked_action_slots: HashSet<i32>,
     /// Explicit spell-lock input; no inferred level progression.

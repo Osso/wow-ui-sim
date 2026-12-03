@@ -939,6 +939,11 @@ fn register_photo_sharing(b: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_query_catalog_inputs(b: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(feature = "client-retail")]
+    let b = b.set_function(
+        "SetInspectTransmog",
+        crate::c_api::c_transmog_collection::set_inspect_transmog,
+    )?;
     b.set_function("AddGuildBankTab", add_guild_bank_tab)?
         .set_function("ClearGuildBankTabs", clear_guild_bank_tabs)?
         .set_function("SetGuildBankTabCost", set_guild_bank_tab_cost)?
@@ -949,6 +954,10 @@ fn register_query_catalog_inputs(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function(
             "AddRAFVersion",
             crate::c_api::c_recruit_a_friend::add_version_input,
+        )?
+        .set_function(
+            "SetRAFLinkedGUID",
+            crate::c_api::c_recruit_a_friend::set_linked_guid,
         )?
         .set_function(
             "ClearRAFVersions",

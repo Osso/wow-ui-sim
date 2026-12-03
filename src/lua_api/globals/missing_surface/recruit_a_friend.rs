@@ -18,6 +18,17 @@ pub(super) fn register_recruit_a_friend_surface(state: &mut LuaState) -> LuaResu
         "GetSummonFriendCooldown",
         get_summon_friend_cooldown,
     )?;
+    register_profile_queries(state, ns)?;
+    table_set_rust_fn_static(state, ns, "IsRecruitingEnabled", is_recruiting_enabled)?;
+    table_set_rust_fn_static(state, ns, "CanSummonFriend", can_summon_friend)?;
+    table_set_rust_fn_static(state, ns, "SummonFriend", summon_friend)?;
+    Ok(())
+}
+
+fn register_profile_queries(
+    state: &mut LuaState,
+    ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
     #[cfg(not(feature = "retail-12-1-0"))]
     table_set_rust_fn_static(state, ns, "IsEnabled", is_enabled)?;
     #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
@@ -34,9 +45,14 @@ pub(super) fn register_recruit_a_friend_surface(state: &mut LuaState) -> LuaResu
         "IsSystemSupported",
         crate::c_api::c_recruit_a_friend::is_system_supported,
     )?;
-    table_set_rust_fn_static(state, ns, "IsRecruitingEnabled", is_recruiting_enabled)?;
-    table_set_rust_fn_static(state, ns, "CanSummonFriend", can_summon_friend)?;
-    table_set_rust_fn_static(state, ns, "SummonFriend", summon_friend)?;
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        table_set_rust_fn_static(
+            state,
+            ns,
+            "IsRecruitAFriendLinked",
+            crate::c_api::c_recruit_a_friend::is_recruit_a_friend_linked,
+        )?;
+    }
     Ok(())
 }
 

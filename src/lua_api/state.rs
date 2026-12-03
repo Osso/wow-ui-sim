@@ -575,6 +575,8 @@ macro_rules! build_empty_sim_state {
                 feature = "client-wowforever"
             ))]
             transmog_custom_sets: crate::c_api::c_transmog_collection::CustomSets::default(),
+            #[cfg(feature = "client-retail")]
+            inspect_transmog: Default::default(),
             equipped_outfit_locked: false,
             locked_action_slots: HashSet::new(),
             level_link_locked_spells: HashSet::new(),
@@ -1083,6 +1085,7 @@ macro_rules! build_empty_sim_state {
             refer_a_friend_linked_guids: HashSet::new(),
             summon_friend_cooldown: Default::default(),
             raf_versions: Vec::new(),
+            raf_linked_guids: Default::default(),
             raf_system_enabled: false,
             raf_system_supported: false,
             loot_method: LootMethodState::default(),

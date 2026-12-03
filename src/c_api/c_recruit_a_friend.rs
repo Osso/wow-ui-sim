@@ -111,3 +111,23 @@ pub(crate) fn is_system_supported(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(supported));
     Ok(1)
 }
+
+/// Retail RecruitAFriendDocumentation.lua:126; INFERRED supplied relationships.
+pub(crate) fn is_recruit_a_friend_linked(state: &mut LuaState) -> LuaResult<u32> {
+    let guid = String::from_stack(state, 1)?;
+    let linked = borrow_state(state)?.raf_linked_guids.contains(&guid);
+    state.push(Val::Bool(linked));
+    Ok(1)
+}
+
+pub(crate) fn set_linked_guid(state: &mut LuaState) -> LuaResult<u32> {
+    let guid = String::from_stack(state, 1)?;
+    let linked = bool::from_stack(state, 2)?;
+    let mut sim = borrow_state_mut(state)?;
+    if linked {
+        sim.raf_linked_guids.insert(guid);
+    } else {
+        sim.raf_linked_guids.remove(&guid);
+    }
+    Ok(0)
+}

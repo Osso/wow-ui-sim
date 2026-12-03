@@ -69,7 +69,41 @@ pub(crate) fn register(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<(
     appearance_sources::register(state, table)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, table, "PlayerCanCollectSource", can_collect_source)?;
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(
+        state,
+        table,
+        "GetInspectItemTransmogInfoList",
+        get_inspect_transmog,
+    )?;
     register_custom_set_queries(state, table)
+}
+
+// Retail TransmogItemsDocumentation.lua:495; INFERRED per inspected GUID.
+#[cfg(feature = "client-retail")]
+fn get_inspect_transmog(state: &mut LuaState) -> LuaResult<u32> {
+    let items = {
+        let sim = borrow_state(state)?;
+        sim.inspect_honor
+            .selected_guid
+            .as_ref()
+            .and_then(|guid| sim.inspect_transmog.get(guid))
+            .cloned()
+    };
+    let Some(items) = items else { return Ok(0) };
+    let list = build_items(state, &items);
+    state.push(list);
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+pub(crate) fn set_inspect_transmog(state: &mut LuaState) -> LuaResult<u32> {
+    let guid = String::from_stack(state, 1)?;
+    let items = read_items(state, 2)?;
+    borrow_state_mut(state)?
+        .inspect_transmog
+        .insert(guid, items);
+    Ok(0)
 }
 
 fn register_custom_set_queries(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {

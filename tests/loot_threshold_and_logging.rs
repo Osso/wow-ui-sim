@@ -15,10 +15,8 @@ fn load_game_ui() -> WowLuaEnv {
     env
 }
 
-/// The original consumer is the player unit popup (`UnitPopupMenuSelf`), but
-/// that menu cannot open on Retail while `HasLootSpecializations` stays
-/// unavailable (docs/specs/loot-specialization.md), so the globals are called
-/// directly.
+/// Exercise the legacy thresholds directly; the original player popup is
+/// exercised separately in the Retail visible UI consumer cases.
 const LOOT_THRESHOLD_CASES: &str = r#"
 local changes = 0
 EventRegistry:RegisterFrameEventAndCallback("PARTY_LOOT_METHOD_CHANGED", function() changes = changes + 1 end)
