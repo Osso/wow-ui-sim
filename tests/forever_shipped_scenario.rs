@@ -61,5 +61,8 @@ fn original_map_area_label_displays_two_explored_areas() {
         x, y = 635/1002, 485/668
         label:OnUpdate()
         assert(label.Name:GetText() == 'The Dust Plains', tostring(label.Name:GetText()))
+        A_Admin.SetMapAreaName(922, 'Dust Plains observed name')
+        label:OnUpdate()
+        assert(label.Name:GetText() == 'Dust Plains observed name')
     "#).unwrap();
 }

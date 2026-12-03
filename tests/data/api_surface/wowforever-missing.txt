@@ -616,7 +616,6 @@ C_Macro.SetMacroExecuteLineCallback # not-yet
 C_Mail.GetCraftingOrderMailInfo # not-yet
 C_Mail.IsCommandPending # not-yet
 C_MajorFactions.IsWeeklyRenownCapped # not-yet
-C_Map.GetAreaInfo # not-yet: temporary Lua workaround
 C_Map.GetMapHighlightPulseInfo # not-yet
 C_MerchantFrame.SellAllJunkItems # not-yet
 C_Minimap.ClearMinimapInsetInfo # not-yet
