@@ -709,6 +709,10 @@ fn original_calendar_create_keeps_pending_separate_from_day_rows(env: &WowLuaEnv
     calendar_submit_fixture(env);
     env.state().borrow_mut().calendar_displayed_month = wow_ui_sim::c_api::c_calendar::DisplayedMonth { year: 2026, month: 4 };
     env.exec(r#"
+        local pendingObserver = CreateFrame('Frame')
+        local observed
+        pendingObserver:RegisterEvent('CALENDAR_ACTION_PENDING')
+        pendingObserver:SetScript('OnEvent',function(_,_,pending) observed = C_Calendar.IsActionPending() == pending end)
         for _, day in ipairs({19, 23}) do
             local count = C_Calendar.GetNumDayEvents(0, day)
             C_Calendar.CreatePlayerEvent()
@@ -717,12 +721,15 @@ fn original_calendar_create_keeps_pending_separate_from_day_rows(env: &WowLuaEnv
             C_Calendar.EventSetTitle('Draft '..day)
             assert(C_Calendar.GetNumDayEvents(0, day) == count)
             CalendarSubmitAccepted('create')
+            assert(observed and C_Calendar.IsActionPending())
             assert(C_Calendar.GetNumDayEvents(0, day) == count)
             assert(CalendarSubmit('create') == 0, 'pending must reject repeat submit')
             -- An explicit error completion clears pending; success timing is unknown.
             A_Admin.AdvanceTime(5)
             C_Calendar.EventSetDate(4, 32, 2026)
+            assert(not C_Calendar.IsActionPending())
         end
+        pendingObserver:UnregisterAllEvents()
     "#).unwrap();
 }
 }
