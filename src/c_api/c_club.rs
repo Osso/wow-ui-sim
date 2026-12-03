@@ -24,6 +24,11 @@ const DEFAULT_COMMUNITY_AVATAR_FILE_ID: f64 = 134400.0;
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        let builder = if ACTIVE == ClientProfile::Retail {
+            builder.set_function("SetClubAvatar", set_club_avatar)?
+        } else {
+            builder
+        };
         builder
             .set_function("SetAccountMutedClub", set_account_muted_club)?
             .set_function("SetClubTypeAllowed", set_club_type_allowed)
@@ -78,6 +83,9 @@ fn register_club_profile_methods(state: &mut LuaState, table_ref: GcRef<Table>) 
     register_friend_request_methods(state, table_ref)?;
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         super::club_changes::register(state, table_ref)?;
+        if ACTIVE == ClientProfile::Retail {
+            table_set_rust_fn_static(state, table_ref, "GetAvatarIdList", get_avatar_ids)?;
+        }
         table_set_rust_fn_static(state, table_ref, "SetAvatarTexture", set_avatar_texture)?;
         // ClubDocumentation.lua:106 on Retail and Forever.
         table_set_rust_fn_static(
@@ -116,13 +124,23 @@ fn register_friend_request_methods(state: &mut LuaState, table_ref: GcRef<Table>
 /// INFERRED R88fq (native evidence pending): no avatar file mapping is supplied, so use the default community icon.
 fn set_avatar_texture(state: &mut LuaState) -> LuaResult<u32> {
     let texture = stack_val(state, 1);
-    let _avatar_id = f64::from_stack(state, 2)?;
-    let _club_type = i32::from_stack(state, 3)?;
+    let avatar_id = u32::from_stack(state, 2)?;
+    let club_type = i32::from_stack(state, 3)?;
+    let file_id = borrow_state(state)?
+        .clubs
+        .avatars
+        .get(&club_type)
+        .and_then(|catalog| catalog.get(&avatar_id))
+        .copied();
     call_method(
         state,
         texture,
         "SetTexture",
-        Val::Num(DEFAULT_COMMUNITY_AVATAR_FILE_ID),
+        Val::Num(
+            file_id
+                .map(f64::from)
+                .unwrap_or(DEFAULT_COMMUNITY_AVATAR_FILE_ID),
+        ),
     )?;
     Ok(0)
 }
@@ -769,4 +787,37 @@ fn build_message_author_table(state: &mut LuaState, member_id: &str) -> LuaResul
             ))
         })?;
     Ok(super::club_members::build_member_info(state, &member, 2))
+}
+
+// ClubDocumentation.lua:373. A nil table denotes a catalog not yet supplied.
+fn get_avatar_ids(state: &mut LuaState) -> LuaResult<u32> {
+    let club_type = i32::from_stack(state, 1)?;
+    let ids = borrow_state(state)?
+        .clubs
+        .avatars
+        .get(&club_type)
+        .map(|catalog| catalog.keys().copied().collect::<Vec<_>>());
+    let Some(ids) = ids.filter(|ids| !ids.is_empty()) else {
+        state.push(Val::Nil);
+        return Ok(1);
+    };
+    let list = create_table(state);
+    for (index, id) in ids.into_iter().enumerate() {
+        set_table_array(state, list, index as i64 + 1, Val::Num(f64::from(id)));
+    }
+    state.push(list);
+    Ok(1)
+}
+
+fn set_club_avatar(state: &mut LuaState) -> LuaResult<u32> {
+    let club_type = i32::from_stack(state, 1)?;
+    let id = u32::from_stack(state, 2)?;
+    let file_id = u32::from_stack(state, 3)?;
+    borrow_state_mut(state)?
+        .clubs
+        .avatars
+        .entry(club_type)
+        .or_default()
+        .insert(id, file_id);
+    Ok(0)
 }

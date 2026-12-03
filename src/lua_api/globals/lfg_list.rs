@@ -767,6 +767,9 @@ fn register_capability_methods(state: &mut LuaState, table_ref: GcRef<Table>) ->
 }
 
 fn register_activity_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
+    if cfg!(feature = "client-retail") {
+        crate::c_api::c_lfg_list_creation::register_editor_methods(state)?;
+    }
     register_lfg_list_methods(
         state,
         table_ref,

@@ -16,7 +16,7 @@ mod friend_list;
 mod garrison;
 mod gossip_info;
 mod heirloom;
-mod item_socket_info;
+pub(crate) mod item_socket_info;
 mod item_spell;
 mod pet_battles;
 mod player_info;

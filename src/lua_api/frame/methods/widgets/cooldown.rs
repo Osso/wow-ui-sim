@@ -183,6 +183,11 @@ fn apply_cooldown(state: &mut LuaState, id: u64) -> LuaResult<u32> {
         f.secret_timing = secret_timing;
         apply_cooldown_state(f, start, duration, mod_rate);
     }
+    drop(sim);
+    if cfg!(feature = "client-retail") && duration > 0.0 {
+        // INFERRED: positive SetCooldown activates a cooldown hidden by its consumer.
+        crate::lua_api::frame::methods::core_state::show(state)?;
+    }
     Ok(0)
 }
 

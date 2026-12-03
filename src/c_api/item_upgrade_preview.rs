@@ -1,4 +1,4 @@
-//! Supplied bag-item upgrade previews. No native cost/eligibility or upgrade transaction inference.
+//! Supplied bag-item upgrade previews and free preview transitions.
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::{LuaResult, RustFn, Val, runtime_error, vm::state::LuaState};
@@ -11,6 +11,8 @@ pub(crate) struct UpgradePreview {
     current_item_level: u32,
     is_pvp_item_level: bool,
     #[serde(default)]
+    is_bound: bool,
+    #[serde(default)]
     effects: Vec<(String, Option<String>)>,
     #[serde(default)]
     pvp_levels: Option<(u32, u32)>,
@@ -21,6 +23,9 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     // ItemUpgradeDocumentation.lua:94–157; records are supplied, not derived.
     for (name, handler) in [
         ("GetItemUpgradeItemInfo", item_info as RustFn),
+        ("GetItemHyperlink", hyperlink),
+        ("IsItemBound", is_bound),
+        ("UpgradeItem", upgrade),
         ("GetItemUpgradeCurrentLevel", current_level),
         ("GetNumItemUpgradeEffects", effect_count),
         ("GetItemUpgradeEffect", effect),
@@ -107,4 +112,105 @@ fn pvp_levels(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(f64::from(current)));
     state.push(Val::Num(f64::from(upgraded)));
     Ok(2)
+}
+
+fn hyperlink(state: &mut LuaState) -> LuaResult<u32> {
+    let Some((bag, slot)) = super::item_spell::current_item_upgrade_location(state) else {
+        return Ok(0);
+    };
+    let link = borrow_state(state)?
+        .bag_items
+        .get(&(bag, slot))
+        .and_then(|item| {
+            item.hyperlink
+                .clone()
+                .or_else(|| super::item_spell::item_link_for_id(item.item_id))
+        });
+    let Some(link) = link else { return Ok(0) };
+    let value = create_string(state, &link);
+    state.push(value);
+    Ok(1)
+}
+
+fn is_bound(state: &mut LuaState) -> LuaResult<u32> {
+    let bound = selected_preview(state)?.is_some_and(|preview| preview.is_bound);
+    state.push(Val::Bool(bound));
+    Ok(1)
+}
+
+// INFERRED: a supplied, free and eligible transition advances the preview.
+// A paid or unknown-cost request fails without mutating the host item.
+fn upgrade(state: &mut LuaState) -> LuaResult<u32> {
+    let count = Option::<u32>::from_stack(state, 1)?.unwrap_or(1);
+    let location = super::item_spell::current_item_upgrade_location(state);
+    let completed = if let Some((bag, slot)) = location {
+        let mut sim = borrow_state_mut(state)?;
+        let id = super::item_location::ItemSlot::Bag(bag, slot).item_id(&sim);
+        id.and_then(|id| sim.item_upgrade_previews.get_mut(&id))
+            .is_some_and(|preview| advance_free_preview(preview, count))
+    } else {
+        false
+    };
+    use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+    if completed {
+        dispatch_event_now(state, "ITEM_UPGRADE_MASTER_UPDATE", &[])?;
+        let bag = location.expect("completed bag upgrade").0;
+        dispatch_event_now(state, "BAG_UPDATE", &[Val::Num(f64::from(bag))])?;
+    } else {
+        dispatch_event_now(state, "ITEM_UPGRADE_FAILED", &[])?;
+    }
+    Ok(0)
+}
+
+fn free_rank(row: &serde_json::Value) -> bool {
+    row.get("failureMessage")
+        .is_none_or(serde_json::Value::is_null)
+        && ["currencyCostsToUpgrade", "itemCostsToUpgrade"]
+            .iter()
+            .all(|key| {
+                row.get(key)
+                    .and_then(serde_json::Value::as_array)
+                    .is_some_and(Vec::is_empty)
+            })
+}
+
+fn next_level(preview: &UpgradePreview, count: usize) -> Option<(u64, u32)> {
+    let info = &preview.info;
+    let rank = info["currUpgrade"].as_u64()?;
+    let target = rank.checked_add(count as u64)?;
+    if count == 0
+        || target > info["maxUpgrade"].as_u64()?
+        || info["itemUpgradeable"].as_bool() != Some(true)
+    {
+        return None;
+    }
+    let rows = info["upgradeLevelInfos"].as_array()?;
+    if !rows.get(1..=count)?.iter().all(free_rank) {
+        return None;
+    }
+    let increment = u32::try_from(rows[count]["itemLevelIncrement"].as_u64()?).ok()?;
+    Some((target, increment))
+}
+
+fn advance_free_preview(preview: &mut UpgradePreview, count: u32) -> bool {
+    let Some((target, increment)) = next_level(preview, count as usize) else {
+        return false;
+    };
+    let Some(level) = preview.current_item_level.checked_add(increment) else {
+        return false;
+    };
+    preview.current_item_level = level;
+    preview.is_bound = true;
+    preview.info["currUpgrade"] = serde_json::json!(target);
+    let rows = preview.info["upgradeLevelInfos"]
+        .as_array_mut()
+        .expect("validated rows");
+    rows.drain(..count as usize);
+    for row in rows {
+        if let Some(delta) = row["itemLevelIncrement"].as_u64() {
+            row["itemLevelIncrement"] =
+                serde_json::json!(delta.saturating_sub(u64::from(increment)));
+        }
+    }
+    true
 }

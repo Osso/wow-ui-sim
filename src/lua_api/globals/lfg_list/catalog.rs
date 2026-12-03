@@ -45,7 +45,7 @@ fn set_activity_group_fields(state: &mut LuaState, info: Val, act: &LfgActivityI
     let maximum = Val::Num(act.max_players as f64);
     table_set(state, info, "maxPlayers", maximum);
     // Forever 70707 LFGListInfoDocumentation.lua: GroupFinderActivityInfo.
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-wowforever", feature = "client-retail"))]
     table_set(state, info, "maxNumPlayers", maximum);
     set_activity_level_fields(state, info, act);
 }
