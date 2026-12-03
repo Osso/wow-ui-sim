@@ -358,7 +358,7 @@ fn matches_parent_visibility(
 /// Initial visibility of a publicly created, already-shown template instance.
 pub(crate) fn dispatch_initial_visibility(state: &mut LuaState, frame_id: u64) -> LuaResult<()> {
     if borrow_state(state)?.widgets.is_ancestor_visible(frame_id) {
-        fire_visibility_bindings(state, frame_id, "OnShow")?;
+        run_visibility_handlers(state, frame_id, "OnShow")?;
     }
     Ok(())
 }

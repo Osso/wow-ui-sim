@@ -16,7 +16,7 @@ VERIFIED declaration: `MailInfoDocumentation.lua:51–57,118–121`; original co
 
 ## Tests asserting this spec
 
-- `tests/forever_visible_ui_12.rs`: `original_open_all_mail_claims_money_and_distinct_stacks`.
+- `tests/forever_visible_ui_13.rs`: `original_open_all_mail_claims_money_and_distinct_stacks`.
 
 ## Out of scope
 

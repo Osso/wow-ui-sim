@@ -16,7 +16,7 @@ VERIFIED declaration: Forever `ContainerDocumentation.lua:534–547`; consumer `
 
 ## Tests asserting this spec
 
-- `tests/forever_visible_ui_12.rs`: `original_bag_modified_click_splits_or_links_stack`.
+- `tests/forever_visible_ui_13.rs`: `original_bag_modified_click_splits_or_links_stack`.
 
 ## Out of scope
 

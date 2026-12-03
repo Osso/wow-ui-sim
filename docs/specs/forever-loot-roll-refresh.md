@@ -13,7 +13,7 @@ VERIFIED declaration: Forever `LootDocumentation.lua:11–23`.
 
 ## Tests asserting this spec
 
-- `tests/forever_visible_ui_12.rs`: `original_loot_roll_transition_restores_distinct_cards`.
+- `tests/forever_visible_ui_13.rs`: `original_loot_roll_transition_restores_distinct_cards`.
 
 ## Out of scope
 

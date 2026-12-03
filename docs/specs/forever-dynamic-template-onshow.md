@@ -14,7 +14,7 @@ VERIFIED: the original `Mainline/NavigationBar.xml:207` installs `NavButtonTempl
 
 ## Tests asserting this spec
 
-- `tests/forever_visible_ui_12.rs`: `original_world_map_zone_dropdown_selects_distinct_zones`.
+- `tests/forever_visible_ui_13.rs`: `original_world_map_zone_dropdown_selects_distinct_zones`.
 
 ## Out of scope
 

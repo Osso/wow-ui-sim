@@ -14,7 +14,7 @@ VERIFIED declaration: Forever `PartyInfoDocumentation.lua:562–576`. VERIFIED l
 
 ## Tests asserting this spec
 
-- `tests/forever_visible_ui_12.rs`: `original_self_popup_displays_distinct_party_loot_choices`.
+- `tests/forever_visible_ui_13.rs`: `original_self_popup_displays_distinct_party_loot_choices`.
 
 ## Out of scope
 
