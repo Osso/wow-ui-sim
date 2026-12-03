@@ -87,11 +87,23 @@ fn supplied_party_slot_selects_original_queue_menu(env: &WowLuaEnv) {
             assert(IsLFGModeActive({category}) and GetPartyLFGID() == {slot})
         "#)).unwrap();
     }
+    assert_party_menu_observations(env);
+}
+}
+
+#[cfg(feature = "client-retail")]
+fn assert_party_menu_observations(env: &WowLuaEnv) {
     env.exec(r#"
-        A_Admin.SetLfgPartySlot(1203, LE_LFG_CATEGORY_LAIR)
+        A_Admin.SetLfgPartySlot(1203, LE_LFG_CATEGORY_LAIR, true, false, true)
         assert(IsLFGModeActive(LE_LFG_CATEGORY_LAIR))
+        local mode, submode = GetLFGMode(LE_LFG_CATEGORY_LAIR)
+        assert(mode == 'lfgparty' and submode == 'teleport')
+        assert(IsServerControlledBackfill() and not IsInLFDBattlefield())
+        A_Admin.SetLfgPartySlot(1203, LE_LFG_CATEGORY_LAIR, false, true, false)
+        mode, submode = GetLFGMode(LE_LFG_CATEGORY_LAIR)
+        assert(mode == 'lfgparty' and submode == 'complete')
+        assert(not IsServerControlledBackfill())
         A_Admin.SetLfgPartySlot(nil)
         assert(not IsLFGModeActive(LE_LFG_CATEGORY_LAIR))
     "#).unwrap();
-}
 }

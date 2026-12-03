@@ -1510,7 +1510,6 @@ HasWandEquipped # not-yet
 HearthAndResurrectFromArea # not-yet
 InGuildParty # not-yet
 Is64BitClient # not-yet
-IsAllowedToUserTeleport # not-yet
 IsArenaSkirmish # not-yet
 IsAvailableQuestTrivial # not-yet
 IsBNLogin # not-yet
@@ -1531,7 +1530,6 @@ IsInScenarioGroup # not-yet
 IsInsane # not-yet
 IsItemPreferredArmorType # not-yet
 IsJailersTowerLayerTimeLocked # not-yet
-IsLFGComplete # not-yet
 IsLinuxClient # not-yet
 IsMasterLooter # not-yet
 IsMouselooking # intentionally-unsupported: 3D camera/model
@@ -1545,7 +1543,6 @@ IsPetAttackActive # not-yet
 IsPlayerNeutral # not-yet
 IsQuestIDValidSpellTarget # not-yet
 IsQuestLogSpecialItemInRange # not-yet
-IsServerControlledBackfill # not-yet
 IsSpecializationActivateSpell # not-yet
 IsSpellClassOrSpec # not-yet
 IsStoryQuest # not-yet

@@ -1596,6 +1596,8 @@ pub struct SimState {
     pub is_party_lfg: bool,
     /// Host-supplied LFG party slot and its category, independent of current instance.
     pub party_lfg_slot: Option<(i32, i32)>,
+    #[cfg(feature = "client-retail")]
+    pub party_lfg_observations: crate::c_api::c_lfg_info::LfgPartyObservations,
     pub everyone_assistant: bool,
     /// INFERRED explicit per-member roles; empty by default, names match roster identity.
     #[cfg(feature = "retail-12-0-7")]

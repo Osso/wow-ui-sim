@@ -1317,6 +1317,8 @@ macro_rules! build_empty_sim_state {
             open_panels: ::std::collections::HashSet::new(),
             is_party_lfg: false,
             party_lfg_slot: None,
+            #[cfg(feature = "client-retail")]
+            party_lfg_observations: Default::default(),
             everyone_assistant: false,
             #[cfg(feature = "retail-12-0-7")]
             party_assistants: HashSet::new(),

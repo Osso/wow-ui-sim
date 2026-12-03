@@ -105,6 +105,10 @@ pub(crate) fn clear_party_roster(state: &mut LuaState) -> LuaResult<()> {
     st.party_leader_index = None;
     st.is_party_lfg = false;
     st.party_lfg_slot = None;
+    #[cfg(feature = "client-retail")]
+    {
+        st.party_lfg_observations = Default::default();
+    }
     st.everyone_assistant = false;
     #[cfg(feature = "retail-12-0-7")]
     {

@@ -358,7 +358,11 @@ pub(crate) fn register_admin(
 pub(crate) fn register_party_slot_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
     use rilua::LuaApiMut;
     LuaApiMut::register_function(lua, "GetPartyLFGID", party_slot_id)?;
-    LuaApiMut::register_function(lua, "GetLFGCategoryForID", category_for_slot)
+    LuaApiMut::register_function(lua, "GetLFGCategoryForID", category_for_slot)?;
+    LuaApiMut::register_function(lua, "IsAllowedToUserTeleport", party_teleport_allowed)?;
+    LuaApiMut::register_function(lua, "IsLFGComplete", party_lfg_complete)?;
+    LuaApiMut::register_function(lua, "IsServerControlledBackfill", party_backfill_controlled)?;
+    LuaApiMut::register_function(lua, "IsInLFDBattlefield", party_lfg_battlefield)
 }
 
 #[cfg(feature = "client-retail")]
@@ -403,24 +407,95 @@ fn unique_queue_category(
         .then_some(first)
 }
 
+/// Independent host observations read by the active-party Queue Status path.
+#[cfg(feature = "client-retail")]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct LfgPartyObservations {
+    teleport_allowed: bool,
+    complete: bool,
+    server_backfill: bool,
+}
+
+#[cfg(feature = "client-retail")]
+fn active_party_observations(state: &LuaState) -> LuaResult<LfgPartyObservations> {
+    let sim = borrow_state(state)?;
+    if sim.is_party_lfg && sim.party_lfg_slot.is_some() {
+        Ok(sim.party_lfg_observations)
+    } else {
+        Ok(LfgPartyObservations::default())
+    }
+}
+
+#[cfg(feature = "client-retail")]
+fn party_teleport_allowed(state: &mut LuaState) -> LuaResult<u32> {
+    let flag = active_party_observations(state)?.teleport_allowed;
+    state.push(Val::Bool(flag));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn party_lfg_complete(state: &mut LuaState) -> LuaResult<u32> {
+    let flag = active_party_observations(state)?.complete;
+    state.push(Val::Bool(flag));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn party_backfill_controlled(state: &mut LuaState) -> LuaResult<u32> {
+    let flag = active_party_observations(state)?.server_backfill;
+    state.push(Val::Bool(flag));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn party_lfg_battlefield(state: &mut LuaState) -> LuaResult<u32> {
+    // LE_LFG_CATEGORY_BATTLEFIELD in globals/strings/string_data/more_strings.rs.
+    const BATTLEFIELD_CATEGORY: i32 = 7;
+    let sim = borrow_state(state)?;
+    let flag = sim.is_party_lfg
+        && sim
+            .party_lfg_slot
+            .is_some_and(|(_, category)| category == BATTLEFIELD_CATEGORY);
+    drop(sim);
+    state.push(Val::Bool(flag));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn read_party_slot(state: &LuaState) -> LuaResult<Option<(i32, i32)>> {
+    let Some(id) = Option::<i32>::from_stack(state, 1)? else {
+        return Ok(None);
+    };
+    let category = i32::from_stack(state, 2)?;
+    if id <= 0 || category <= 0 {
+        return Err(rilua::runtime_error(
+            "SetLfgPartySlot: positive slot and category required",
+        ));
+    }
+    Ok(Some((id, category)))
+}
+
+#[cfg(feature = "client-retail")]
+fn read_party_observations(state: &LuaState) -> LuaResult<LfgPartyObservations> {
+    Ok(LfgPartyObservations {
+        teleport_allowed: Option::<bool>::from_stack(state, 3)?.unwrap_or(false),
+        complete: Option::<bool>::from_stack(state, 4)?.unwrap_or(false),
+        server_backfill: Option::<bool>::from_stack(state, 5)?.unwrap_or(false),
+    })
+}
+
 #[cfg(feature = "client-retail")]
 fn supply_party_slot(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = Option::<i32>::from_stack(state, 1)?;
-    let supplied = match slot {
-        Some(id) => {
-            let category = i32::from_stack(state, 2)?;
-            if id <= 0 || category <= 0 {
-                return Err(rilua::runtime_error(
-                    "SetLfgPartySlot: positive slot and category required",
-                ));
-            }
-            Some((id, category))
-        }
-        None => None,
+    let supplied = read_party_slot(state)?;
+    let observations = if supplied.is_some() {
+        read_party_observations(state)?
+    } else {
+        LfgPartyObservations::default()
     };
     let mut sim = borrow_state_mut(state)?;
     sim.is_party_lfg = supplied.is_some();
     sim.party_lfg_slot = supplied;
+    sim.party_lfg_observations = observations;
     Ok(0)
 }
 
