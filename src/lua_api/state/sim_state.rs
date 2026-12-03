@@ -769,6 +769,7 @@ pub struct SimState {
     pub(crate) challenge_run: crate::c_api::challenge_run::ChallengeState,
     pub(crate) manual_clock: Option<crate::lua_api::manual_clock::ManualClock>,
     pub spell_loss_of_control: HashMap<u32, LossOfControlInfo>,
+    pub(crate) player_has_full_control: bool,
     pub active_loss_of_control:
         HashMap<String, Vec<crate::c_api::c_loss_of_control::ActiveLossOfControlData>>,
     pub spell_flyouts: HashMap<u32, SpellFlyoutInfo>,

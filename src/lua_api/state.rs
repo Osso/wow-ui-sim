@@ -648,6 +648,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "base-spell-relationships")]
             base_spell_relationships: Default::default(),
             spell_loss_of_control: HashMap::new(),
+            player_has_full_control: true,
             active_loss_of_control: HashMap::new(),
             spell_flyouts: HashMap::new(),
             #[cfg(feature = "client-wowforever")]

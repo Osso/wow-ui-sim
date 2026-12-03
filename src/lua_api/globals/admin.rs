@@ -395,6 +395,10 @@ fn register_admin_inventory_items(builder: TableBuilder) -> LuaResult<TableBuild
             crate::c_api::c_loss_of_control::add_supplied_entry,
         )?
         .set_function(
+            "SetPlayerFullControl",
+            crate::c_api::c_loss_of_control::set_full_control,
+        )?
+        .set_function(
             "ClearLossOfControl",
             crate::c_api::c_loss_of_control::clear_supplied_entries,
         )?;

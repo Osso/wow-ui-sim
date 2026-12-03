@@ -165,3 +165,19 @@ fn read_field<T: FromStack>(state: &mut LuaState, row: Val, key: &str) -> LuaRes
     state.top = top;
     result
 }
+
+// Retail PlayerScriptDocumentation.lua:988–995. INFERRED: control observation
+// and taxi travel are independent of spell-school lockouts.
+pub(crate) fn has_full_control(state: &mut LuaState) -> LuaResult<u32> {
+    let control = {
+        let sim = borrow_state(state)?;
+        sim.player_has_full_control && !sim.player.on_taxi
+    };
+    state.push(Val::Bool(control));
+    Ok(1)
+}
+
+pub(crate) fn set_full_control(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?.player_has_full_control = bool::from_stack(state, 1)?;
+    Ok(0)
+}

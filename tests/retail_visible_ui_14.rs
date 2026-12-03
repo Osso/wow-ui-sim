@@ -57,17 +57,19 @@ fn original_party_menu_projects_linked_guid(env: &WowLuaEnv) {
         A_Admin.SetRAFLinkedGUID(UnitGUID('party1'),true);
         A_Admin.SetPetBattleDuelEligibility(UnitGUID('player'),UnitGUID('party1'),true);
         for _,unit in ipairs({'party1','party2'}) do
+            A_Admin.SetPlayerFullControl(unit=='party1');
             UnitPopup_OpenMenu('PARTY',{unit=unit}); A_Admin.AdvanceTime(.3);
             local menu=assert(Menu.GetManager():GetOpenMenu());
-            local found, duel=false,false;
+            local found, duel, trade=false,false,nil;
             for _,row in ipairs({menu:GetChildren()}) do
                 if row:IsVisible() and row.fontString then
                     local text=row.fontString:GetText();
-                    if text==RAF_SUMMON then found=true end; if text==PET_BATTLE_PVP_DUEL then duel=true end;
+                    if text==RAF_SUMMON then found=true end; if text==PET_BATTLE_PVP_DUEL then duel=true end; if text==TRADE then trade=row end;
                 end
             end
             assert(found==(unit=='party1'), 'RAF menu row differs from supplied relationship');
             assert(duel==(unit=='party1'), 'pet duel row differs from supplied eligibility');
+            assert(trade and trade:IsEnabled()==(unit=='party1'), 'trade row must reflect player control');
             Menu.GetManager():CloseMenus();
         end
     "#);
