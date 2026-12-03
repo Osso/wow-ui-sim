@@ -318,6 +318,8 @@ pub struct PlayerState {
     pub send_mail_showing: bool,
     /// True while the Open All Mail helper is processing inbox contents.
     pub opening_all_mail: bool,
+    /// True while a synchronous retrieval and its notifications are in flight.
+    pub mail_command_pending: bool,
     /// Counter for generating unique mail IDs.
     pub next_mail_id: u64,
     /// Current experience within the player's level. Drives `UnitXP("player")`.
