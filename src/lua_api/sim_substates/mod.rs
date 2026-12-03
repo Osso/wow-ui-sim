@@ -87,6 +87,8 @@ pub struct MouseButtons {
     pub middle: bool,
     pub button4: bool,
     pub button5: bool,
+    /// Current click-script button number, independent of physical down state.
+    pub script_button: Option<u8>,
 }
 
 impl MouseButtons {
