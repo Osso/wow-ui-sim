@@ -20,6 +20,7 @@
 //! Registered from `register_tail_globals` after `missing_surface`.
 
 use crate::event::Event;
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::BattlefieldStatus;
 use crate::lua_bridge::stack_val;
@@ -85,7 +86,7 @@ pub(crate) fn queue_battlefield(state: &mut LuaState, index: i32, name: String) 
         st.battlefield_queue.index = index;
         st.battlefield_queue.name = name;
     }
-    push_event(state, "UPDATE_BATTLEFIELD_STATUS")
+    dispatch_event_now(state, "UPDATE_BATTLEFIELD_STATUS", &[])
 }
 
 /// `AcceptBattlefieldPort(index, accept)` — accept/decline the port
@@ -105,7 +106,7 @@ fn accept_battlefield_port(state: &mut LuaState) -> LuaResult<u32> {
             st.battlefield_queue.name.clear();
         }
     }
-    push_event(state, "UPDATE_BATTLEFIELD_STATUS")?;
+    dispatch_event_now(state, "UPDATE_BATTLEFIELD_STATUS", &[])?;
     Ok(0)
 }
 
@@ -119,7 +120,7 @@ fn leave_battlefield(state: &mut LuaState) -> LuaResult<u32> {
         st.battlefield_queue.index = 0;
         st.battlefield_queue.name.clear();
     }
-    push_event(state, "UPDATE_BATTLEFIELD_STATUS")?;
+    dispatch_event_now(state, "UPDATE_BATTLEFIELD_STATUS", &[])?;
     Ok(0)
 }
 
@@ -132,7 +133,7 @@ fn queue_for_lfg(state: &mut LuaState) -> LuaResult<u32> {
         st.battlefield_queue.index = 1;
         st.battlefield_queue.name = format!("LFG Dungeon {dungeon}");
     }
-    push_event(state, "UPDATE_BATTLEFIELD_STATUS")?;
+    dispatch_event_now(state, "UPDATE_BATTLEFIELD_STATUS", &[])?;
     Ok(0)
 }
 

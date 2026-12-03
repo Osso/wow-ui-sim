@@ -5,7 +5,7 @@ The original PvP panel submits arena and battleground requests to the battlefiel
 ## What it must do
 
 - [ ] Arena Skirmish selection and Join Battle enter a visible queue slot; leaving clears it.
-- [ ] Random Battlegrounds requests with ID zero enter a visible slot, not slot zero. QueueStatusFrame observes both join and leave.
+- [ ] Random Battlegrounds requests with ID zero enter a visible slot, not slot zero. QueueStatusFrame observes both join and leave. INFERRED: publish the status change synchronously after updating the model, consistent with other simulator UI-facing mutations.
 - [ ] INFERRED: a supplied skirmish catalog record projects all documented `BattlemasterListInfo` fields; absent records return no values. The original button declares bracket 4, which can submit when no catalog record is supplied. Native group eligibility and slot allocation are unknown.
 - [ ] INFERRED: retain existing single-queue slot behavior for IDs in range; requests outside that range use slot 1.
 

@@ -16,18 +16,28 @@ fn fired(env: &WowLuaEnv, name: &str) -> bool {
         .any(|e| e.name == name)
 }
 
+fn watch_queue_status(env: &WowLuaEnv) {
+    env.exec(r#"
+        QueueUpdates=0
+        local listener=CreateFrame('Frame')
+        listener:RegisterEvent('UPDATE_BATTLEFIELD_STATUS')
+        listener:SetScript('OnEvent',function() QueueUpdates=QueueUpdates+1 end)
+    "#).unwrap();
+}
+
 // ── JoinBattlefield ───────────────────────────────────────────────────────────
 
 #[test]
 fn join_battlefield_queues_player_and_fires_status() {
     let env = env();
+    watch_queue_status(&env);
     env.exec("C_PvP.JoinBattlefield(3)").unwrap();
     let st = env.state().borrow();
     assert_eq!(st.battlefield_queue.status, BattlefieldStatus::Queued);
     assert_eq!(st.battlefield_queue.index, 3);
     assert!(st.battlefield_queue.name.contains('3'));
     drop(st);
-    assert!(fired(&env, "UPDATE_BATTLEFIELD_STATUS"));
+    assert_eq!(env.eval::<i32>("return QueueUpdates").unwrap(), 1);
 }
 
 #[test]
@@ -64,6 +74,7 @@ fn accept_battlefield_port_false_clears_queue() {
 #[test]
 fn leave_battlefield_clears_and_fires_status() {
     let env = env();
+    watch_queue_status(&env);
     env.exec(
         "C_PvP.JoinBattlefield(5)
                LeaveBattlefield()",
@@ -73,7 +84,7 @@ fn leave_battlefield_clears_and_fires_status() {
     assert_eq!(st.battlefield_queue.status, BattlefieldStatus::None);
     assert_eq!(st.battlefield_queue.index, 0);
     drop(st);
-    assert!(fired(&env, "UPDATE_BATTLEFIELD_STATUS"));
+    assert_eq!(env.eval::<i32>("return QueueUpdates").unwrap(), 2);
 }
 
 // ── QueueForLFG ───────────────────────────────────────────────────────────────
