@@ -929,9 +929,7 @@ C_VoiceChat.IsMemberLocalPlayer # not-yet
 C_VoiceChat.IsMemberMuted # not-yet
 C_VoiceChat.IsMemberMutedForAll # not-yet
 C_VoiceChat.IsMemberSilenced # not-yet
-C_VoiceChat.IsParentalMuted # not-yet
 C_VoiceChat.IsPlayerUsingVoice # not-yet
-C_VoiceChat.IsSilenced # not-yet
 C_VoiceChat.IsSpeakForMeAllowed # not-yet
 C_VoiceChat.LeaveChannel # not-yet
 C_VoiceChat.Logout # not-yet

@@ -14,6 +14,8 @@ use rilua::{LuaResult, Val, runtime_error};
 pub struct VoiceSession {
     pub capture_listens_to_local_user: Option<bool>,
     pub discovery_pending: bool,
+    pub silenced: bool,
+    pub parental_muted: bool,
 }
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
@@ -28,6 +30,8 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
         ("EndLocalCapture", end_capture),
         ("ShouldDiscoverChannels", should_discover),
         ("MarkChannelsDiscovered", mark_discovered),
+        ("IsSilenced", is_silenced),
+        ("IsParentalMuted", is_parental_muted),
     ] {
         table_set_rust_fn_static(state, namespace, name, function)?;
     }
@@ -40,7 +44,8 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     }
     builder
         .set_function("SetVoiceChannel", supply_channel)?
-        .set_function("SetVoiceDiscoveryPending", supply_discovery)
+        .set_function("SetVoiceDiscoveryPending", supply_discovery)?
+        .set_function("SetVoiceMuteRestrictions", supply_mute_restrictions)
 }
 
 fn get_binding(state: &mut LuaState) -> LuaResult<u32> {
@@ -305,4 +310,28 @@ fn project_member(state: &mut LuaState, entry: Val, member: &crate::lua_api::sta
         "isSpeaking",
         Val::Bool(member.is_active_speaker),
     );
+}
+
+fn supply_mute_restrictions(state: &mut LuaState) -> LuaResult<u32> {
+    let silenced = bool::from_stack(state, 1)?;
+    let parental_muted = bool::from_stack(state, 2)?;
+    let mut sim = borrow_state_mut(state)?;
+    sim.voice_chat.forever_session.silenced = silenced;
+    sim.voice_chat.forever_session.parental_muted = parental_muted;
+    Ok(0)
+}
+
+fn is_silenced(state: &mut LuaState) -> LuaResult<u32> {
+    let silenced = borrow_state(state)?.voice_chat.forever_session.silenced;
+    state.push(Val::Bool(silenced));
+    Ok(1)
+}
+
+fn is_parental_muted(state: &mut LuaState) -> LuaResult<u32> {
+    let muted = borrow_state(state)?
+        .voice_chat
+        .forever_session
+        .parental_muted;
+    state.push(Val::Bool(muted));
+    Ok(1)
 }

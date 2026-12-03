@@ -384,3 +384,26 @@ fn forever_original_voice_restores_preferred_and_party_provider() {
         assert(C_VoiceChat.GetActiveChannelID() == 93)
     "#).unwrap();
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_voice_mute_icon_tracks_restrictions() {
+    let env = ready_voice_settings_env();
+    env.exec(r#"
+        A_Admin.SetVoiceChatEnabled(true)
+        A_Admin.SetVoiceChatLoggedIn(true)
+        A_Admin.FireEvent('VOICE_CHAT_LOGIN', Enum.VoiceChatStatusCode.Success)
+        local button = assert(ChatFrameToggleVoiceMuteButton)
+        assert(button:IsShown())
+        local function check(silenced, parentalMuted, atlas)
+            A_Admin.SetVoiceMuteRestrictions(silenced, parentalMuted)
+            A_Admin.FireEvent('VOICE_CHAT_SILENCED_CHANGED', silenced)
+            assert(button.Icon:GetAtlas() == atlas, tostring(button.Icon:GetAtlas()))
+        end
+        check(false, false, 'chatframe-button-icon-mic-on')
+        check(true, false, 'chatframe-button-icon-mic-silenced')
+        check(false, true, 'voicechat-icon-mic-silenced')
+        check(false, false, 'chatframe-button-icon-mic-on')
+    "#).unwrap();
+    assert!(env.state().borrow().lua_errors.is_empty());
+}

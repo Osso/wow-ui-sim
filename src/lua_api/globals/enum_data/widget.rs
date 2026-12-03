@@ -47,6 +47,13 @@ pub const CHAT_CHANNEL_TYPE: EnumDef = (
         ("PrivateParty", 2),
         ("PublicParty", 3),
         ("Communities", 4),
+        // Forever ChatConstantsDocumentation.lua:52–54.
+        #[cfg(feature = "client-wowforever")]
+        ("DiscordParty", 5),
+        #[cfg(feature = "client-wowforever")]
+        ("DiscordGuild", 6),
+        #[cfg(feature = "client-wowforever")]
+        ("DiscordSolo", 7),
     ],
 );
 

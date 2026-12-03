@@ -4,12 +4,13 @@ INFERRED: Forever voice settings, channel commands and channel discovery use sup
 
 ## What it must do
 
-- [ ] Push-to-talk binding reads and writes the selected chord through the original `CustomBindingManager`; an empty binding clears it.
-- [ ] `/voicechat party` and `/voicechat instance` activate the corresponding supplied joined channels. The original leave command deactivates the current channel.
-- [ ] A disabled login does not queue a channel command; an enabled pending login queues it until the supplied successful login event.
+- [x] Push-to-talk binding reads and writes the selected chord through the original `CustomBindingManager`; an empty binding clears it.
+- [x] `/voicechat party` and `/voicechat instance` activate the corresponding supplied joined channels. The original leave command deactivates the current channel.
+- [x] A disabled login does not queue a channel command; an enabled pending login queues it until the supplied successful login event.
+- [ ] The original mute button displays independent public silence and parental mute restrictions.
 - [ ] Party selection restores the supplied party provider or preferred provider, while instance selection switches to Legacy.
-- [ ] The original microphone-test button starts and stops local capture and restores the former active channel, including when testing from two different channels.
-- [ ] The original channel-discovery method consumes a supplied pending-discovery flag once, leaving it false.
+- [x] The original microphone-test button starts and stops local capture and restores the former active channel, including when testing from two different channels.
+- [x] The original channel-discovery method consumes a supplied pending-discovery flag once, leaving it false.
 
 ## Pinned declarations and consumers
 
@@ -29,6 +30,8 @@ VERIFIED: Forever 1.60.1.70707 `Blizzard_APIDocumentationGenerated/VoiceChatDocu
 | MarkChannelsDiscovered | 656 | Blizzard_Channels/Mainline/ChannelFrame.lua:786 |
 | RestoreActiveVoiceProvider | 683 | Blizzard_Channels/Mainline/ChannelFrame.lua:516 |
 | SetActiveVoiceProvider | 693 | Blizzard_Channels/Mainline/ChannelFrame.lua:509, 532 |
+| IsSilenced | 568 | Blizzard_VoiceToggleButton/VoiceToggleButton.lua:77 |
+| IsParentalMuted | 544 | Blizzard_VoiceToggleButton/VoiceToggleButton.lua:78 |
 
 VERIFIED: VoiceChatStatusCode enum values for OperationPending, ClientAlreadyLoggedIn and Disabled are 1, 6 and 18 in the same generated file (lines 1448, 1453, 1465). Synchronous events and payloads are declared at lines 936–969.
 
@@ -61,3 +64,5 @@ INFERRED: key chords use the hyphen-separated default CVar; the native key encod
 - Community membership changes and voice-member moderation.
 
 INFERRED prerequisite: the undeclared Forever `IsChatChannelRaid` global is needed by the selected `Mainline/VoiceChatPrompt.lua:36`; it reads the existing home-group raid model for private and Discord party channels. This is not counted as a documented gap closure.
+
+VERIFIED: Forever `ChatConstantsDocumentation.lua:52–54` declares the three Discord channel types (5–7). The original `Blizzard_ChatFrame/Mainline/FloatingChatFrameVoiceChat.xml:29` creates the mute control; the selected `Blizzard_VoiceToggleButton` addon supplies its behavior.
