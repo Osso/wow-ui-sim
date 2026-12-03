@@ -40,7 +40,7 @@ pub(super) fn get_invitations_for_self(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn build_invitation(state: &mut LuaState, invitation: &SelfInvitation) -> Val {
+pub(super) fn build_invitation(state: &mut LuaState, invitation: &SelfInvitation) -> Val {
     let row = create_table(state);
     let id = create_string(state, &invitation.id);
     table_set(state, row, "invitationId", id);
