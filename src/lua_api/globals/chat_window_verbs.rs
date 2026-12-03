@@ -11,7 +11,7 @@
 //! - `AddChatWindowMessages(index, group)`    — subscribe window to group
 //! - `RemoveChatWindowMessages(index, group)` — unsubscribe window from group
 //! - `ChangeChatColor(channel, r, g, b)`      — per-chat-type color override
-//! - `GetChatWindowChannels(index)`           — returns a flat list
+//! - `GetChatWindowChannels(index)`           — returns (name, zoneChannelID) pairs
 //! - `GetChatWindowMessages(index)`           — returns message-group varargs
 //! - `GetChatWindowInfo(index)`               — reads the modeled window record
 //! - `SetChatWindowName/Shown/Docked(index, value)` — update layout state
@@ -22,7 +22,7 @@
 //!
 //! Registered from `register_tail_globals` after `missing_surface`.
 
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, create_table};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::ChatWindow;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
@@ -146,13 +146,17 @@ fn add_chat_window_channel(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     let mut st = window_entry(state, index)?;
+    let zone_channel = window_channel_zone_id(&st, &channel);
     if let Some(w) = st.chat_windows.get_mut(&index) {
         let is_new_channel = w.channel_names.insert(channel.clone());
         if is_new_channel {
             w.channels.push(channel);
         }
     }
-    Ok(0)
+    drop(st);
+    // The original ChatFrame:AddChannel stores this return in zoneChannelList.
+    state.push(zone_channel.map(Val::Num).unwrap_or(Val::Nil));
+    Ok(1)
 }
 
 /// `AddChatWindowMessages(index, group)` — subscribe window to message group.
@@ -339,37 +343,44 @@ fn get_chat_window_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(10)
 }
 
-fn push_string_list(state: &mut LuaState, items: Vec<String>) -> LuaResult<u32> {
-    let table = create_table(state);
-    let Val::Table(table_ref) = table else {
-        return Ok(0);
-    };
-    for (i, s) in items.into_iter().enumerate() {
-        let value = create_string(state, &s);
-        if let Some(t) = state.gc.tables.get_mut(table_ref) {
-            let _ = t.raw_set(Val::Num((i + 1) as f64), value, &state.gc.string_arena);
-        }
-    }
-    state.gc.barrier_back(table_ref);
-    state.push(table);
-    Ok(1)
-}
-
-/// `GetChatWindowChannels(index)` — return a flat list of channel names.
+/// Original ChatFrame:RegisterForChannels consumes alternating channel names and zone IDs.
 fn get_chat_window_channels(state: &mut LuaState) -> LuaResult<u32> {
     let Some(index) = stack_i32(state, 1) else {
-        let empty = create_table(state);
-        state.push(empty);
-        return Ok(1);
+        return Ok(0);
     };
     let channels = {
-        let st = borrow_state_mut(state)?;
-        st.chat_windows
-            .get(&index)
-            .map(|w| w.channels.clone())
-            .unwrap_or_default()
+        let sim = borrow_state(state)?;
+        chat_window_channel_rows(&sim, index)
     };
-    push_string_list(state, channels)
+    let count = 2 * channels.len();
+    state.ensure_stack(state.top + count);
+    for (name, zone_id) in channels {
+        let name = create_string(state, &name);
+        state.push(name);
+        state.push(Val::Num(zone_id));
+    }
+    Ok(count as u32)
+}
+
+fn chat_window_channel_rows(sim: &crate::lua_api::SimState, index: i32) -> Vec<(String, f64)> {
+    let Some(window) = sim.chat_windows.get(&index) else {
+        return Vec::new();
+    };
+    window
+        .channels
+        .iter()
+        .map(|name| {
+            let zone_id = window_channel_zone_id(sim, name).unwrap_or(0.0);
+            (name.clone(), zone_id)
+        })
+        .collect()
+}
+
+fn window_channel_zone_id(sim: &crate::lua_api::SimState, name: &str) -> Option<f64> {
+    sim.chat_channels
+        .iter()
+        .position(|entry| entry.name == name)
+        .map(|offset| super::channel_verbs::zone_channel_id(name, offset + 1))
 }
 
 /// INFERRED: selected Blizzard ChatFrameOverrides.lua passes all results to

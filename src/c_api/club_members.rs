@@ -47,6 +47,11 @@ pub(super) fn sync_guild(state: &LuaState) -> LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
     let name = sim.world.guild_name.clone();
     let roster = sim.world.guild_members.clone();
+    let guild_id = super::club_model::GUILD_ID;
+    let old_name = sim.clubs.clubs.get(guild_id).map(|club| club.name.as_str());
+    if old_name != name.as_deref() {
+        sim.clubs.metadata.remove(guild_id);
+    }
     sim.clubs.sync_guild(name.as_deref(), &roster);
     if supports_member_display_fields() {
         sync_guild_display_fields(&mut sim);
@@ -132,7 +137,7 @@ pub(super) fn compare_display_names(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn authorize_mutation(state: &mut LuaState) -> LuaResult<bool> {
+pub(super) fn authorize_mutation(state: &mut LuaState) -> LuaResult<bool> {
     for index in 1..=(state.top - state.base) as i32 {
         unwrap_secret(state, stack_val(state, index))?;
     }
@@ -191,7 +196,21 @@ fn publish_member_display_fields(state: &mut LuaState, table: Val, member: &Memb
     }
 }
 
-fn build_club_info(state: &mut LuaState, club: &Club) -> Val {
+fn build_club_info(state: &mut LuaState, club: &Club) -> LuaResult<Val> {
+    let metadata = borrow_state(state)?
+        .clubs
+        .metadata
+        .get(&club.id)
+        .cloned()
+        .unwrap_or_default();
+    Ok(project_club_info(state, club, &metadata))
+}
+
+fn project_club_info(
+    state: &mut LuaState,
+    club: &Club,
+    metadata: &super::club_model::ClubMetadata,
+) -> Val {
     let table = create_table(state);
     for (field, text) in [
         ("clubId", &club.id),
@@ -201,7 +220,7 @@ fn build_club_info(state: &mut LuaState, club: &Club) -> Val {
         let value = create_string(state, text);
         table_set(state, table, field, value);
     }
-    let broadcast = create_string(state, "");
+    let broadcast = create_string(state, metadata.broadcast.as_str());
     table_set(state, table, "broadcast", broadcast);
     table_set(state, table, "clubType", Val::Num(club.club_type as f64));
     table_set(state, table, "avatarId", Val::Num(club.avatar_id as f64));
@@ -211,7 +230,21 @@ fn build_club_info(state: &mut LuaState, club: &Club) -> Val {
         "memberCount",
         Val::Num(club.members.len() as f64),
     );
+    publish_club_preferences(state, table, metadata);
     table
+}
+
+fn publish_club_preferences(
+    state: &mut LuaState,
+    table: Val,
+    metadata: &super::club_model::ClubMetadata,
+) {
+    if let Some(time) = metadata.favorite_time {
+        table_set(state, table, "favoriteTimeStamp", Val::Num(time as f64));
+    }
+    if let Some(enabled) = metadata.social_queueing {
+        table_set(state, table, "socialQueueingEnabled", Val::Bool(enabled));
+    }
 }
 
 fn subscribed(state: &mut LuaState) -> LuaResult<u32> {
@@ -220,7 +253,7 @@ fn subscribed(state: &mut LuaState) -> LuaResult<u32> {
     let table = create_table(state);
     if borrow_state(state)?.clubs.initialized {
         for (index, club) in clubs.iter().enumerate() {
-            let value = build_club_info(state, club);
+            let value = build_club_info(state, club)?;
             set_table_array(state, table, index as i64 + 1, value);
         }
     }
@@ -233,6 +266,7 @@ fn club_info(state: &mut LuaState) -> LuaResult<u32> {
     let value = club
         .as_ref()
         .map(|club| build_club_info(state, club))
+        .transpose()?
         .unwrap_or(Val::Nil);
     state.push(value);
     Ok(1)
@@ -370,7 +404,7 @@ pub(super) fn fire_member_event(
     fire_named_event_state(state, event, &args);
 }
 
-fn fire_club_event(state: &mut LuaState, event: &str, club_id: &str) {
+pub(super) fn fire_club_event(state: &mut LuaState, event: &str, club_id: &str) {
     let club = create_string(state, club_id);
     fire_named_event_state(state, event, &[club]);
 }
