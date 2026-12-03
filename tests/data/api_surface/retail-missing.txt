@@ -869,7 +869,6 @@ C_PvP.GetPostMatchCurrencyRewards # not-yet
 C_PvP.GetPostMatchItemRewards # not-yet
 C_PvP.GetRandomTrainingGroundArenaRewards # not-yet
 C_PvP.GetRandomTrainingGroundBGRewards # not-yet
-C_PvP.GetSkirmishInfo # not-yet
 C_PvP.IsInRatedMatchWithDeserterPenalty # not-yet
 C_PvP.JoinBrawl # not-yet
 C_PvP.JoinRandomTrainingGroundBG # not-yet
@@ -1544,7 +1543,6 @@ JoinArena # not-yet
 JoinRatedBattlefield # not-yet
 JoinRatedSoloShuffle # not-yet
 JoinSingleLFG # not-yet
-JoinSkirmish # not-yet
 Kiosk.EnableGodMode # not-yet
 Kiosk.GetCharacterTemplateSetIndex # not-yet
 Kiosk.IsExpired # not-yet

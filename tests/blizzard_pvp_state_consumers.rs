@@ -119,6 +119,17 @@ fn open_quick_match(env: &WowLuaEnv) {
 prefork_full_ui_case! {
 fn original_skirmish_queue_button_submits_and_clears(env: &WowLuaEnv) {
     open_quick_match(env);
+    assert_eq!(env.eval::<bool>("return C_PvP.GetSkirmishInfo(4)==nil").unwrap(), true);
+    use wow_ui_sim::c_api::c_pvp::catalog::SkirmishInfo;
+    for (name, max_players) in [("Solo Test", 1), ("Group Test", 3)] {
+        env.state().borrow_mut().pvp_catalog.skirmishes.insert(4, SkirmishInfo {
+            name: name.into(), matchmaking_type: 0, min_players: 0, max_players,
+            icon: 1, long_description: "Long".into(), short_description: "Short".into(),
+        });
+        let observed: (String, u32) = env.eval("local i=C_PvP.GetSkirmishInfo(4); return i.name,i.maxPlayers").unwrap();
+        assert_eq!(observed, (name.into(), max_players));
+    }
+    env.state().borrow_mut().pvp_catalog.skirmishes.clear();
     env.exec(r#"
         local h=HonorFrame
         h.BonusFrame.Arena1Button:Click()
