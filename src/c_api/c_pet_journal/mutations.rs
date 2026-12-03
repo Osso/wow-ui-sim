@@ -1,7 +1,9 @@
 //! Retail Pet Journal collection and loadout mutations from the original consumer.
 
 use crate::lua_api::globals::real::cursor_model;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+#[cfg(feature = "client-retail")]
+use crate::lua_api::methods::create_string;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::state::{CursorInfo, SimState};
 use crate::lua_api::state_types::PetData;
@@ -10,15 +12,18 @@ use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
 // Blizzard_PetCollection.lua:2 declares MAX_ACTIVE_PETS = 3.
+#[cfg(feature = "client-retail")]
 const LOADOUT_SIZE: usize = 3;
 
 #[derive(Debug, Clone, Default)]
+#[cfg(feature = "client-retail")]
 pub(crate) struct PetJournalState {
     pub(super) filters: PetFilters,
     loadout: [Option<LoadoutPet>; LOADOUT_SIZE],
 }
 
 #[derive(Debug, Clone)]
+#[cfg(feature = "client-retail")]
 struct LoadoutPet {
     id: String,
     abilities: [u32; 3],
@@ -27,14 +32,17 @@ struct LoadoutPet {
 // LE_PET_JOURNAL_FILTER_* from enum_data/missing_constants.lua:1312–1315.
 // The default exposes the complete stock journal; the native defaults are unknown.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg(feature = "client-retail")]
 pub(super) struct PetFilters([bool; 4]);
 
+#[cfg(feature = "client-retail")]
 impl Default for PetFilters {
     fn default() -> Self {
         Self([true; 4])
     }
 }
 
+#[cfg(feature = "client-retail")]
 impl PetFilters {
     pub(super) fn includes(&self, pet: &PetData) -> bool {
         let collection_filter = if pet.is_collected { 0 } else { 1 };
@@ -43,13 +51,22 @@ impl PetFilters {
     }
 }
 
-pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+pub(super) fn register_collection(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     for (name, function) in [
-        ("SetCustomName", set_custom_name as rilua::RustFn),
-        ("SetFavorite", set_favorite),
+        ("SetFavorite", set_favorite as rilua::RustFn),
         ("PetIsFavorite", is_favorite),
         ("HasFavoritePets", has_favorites),
         ("PickupPet", pickup_pet),
+    ] {
+        table_set_rust_fn_static(state, ns, name, function)?;
+    }
+    Ok(())
+}
+
+#[cfg(feature = "client-retail")]
+pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    for (name, function) in [
+        ("SetCustomName", set_custom_name as rilua::RustFn),
         ("SetPetLoadOutInfo", set_loadout),
         ("GetPetLoadOutInfo", get_loadout),
         ("PetIsSlotted", is_slotted),
@@ -75,6 +92,7 @@ fn owned_pet_mut<'a>(sim: &'a mut SimState, id: &str) -> Option<&'a mut PetData>
 }
 
 // Blizzard_PetCollection.lua:20-32 passes the name or empty string to reset it.
+#[cfg(feature = "client-retail")]
 fn set_custom_name(state: &mut LuaState) -> LuaResult<u32> {
     let id = String::from_stack(state, 1)?;
     let name = String::from_stack(state, 2)?;
@@ -97,16 +115,7 @@ fn set_custom_name(state: &mut LuaState) -> LuaResult<u32> {
 // Blizzard_PetCollection.lua:930-934 sends numeric 0/1, not Lua truthiness.
 fn set_favorite(state: &mut LuaState) -> LuaResult<u32> {
     let id = String::from_stack(state, 1)?;
-    let favorite = match stack_val(state, 2) {
-        Val::Num(0.0) => false,
-        Val::Num(1.0) => true,
-        Val::Bool(value) => value,
-        _ => {
-            return Err(rilua::runtime_error(
-                "SetFavorite expects 0, 1 or a boolean",
-            ));
-        }
-    };
+    let favorite = favorite_flag(state)?;
     let changed = {
         let mut sim = borrow_state_mut(state)?;
         let Some(pet) = owned_pet_mut(&mut sim, &id) else {
@@ -120,6 +129,17 @@ fn set_favorite(state: &mut LuaState) -> LuaResult<u32> {
         publish_list_update(state);
     }
     Ok(0)
+}
+
+fn favorite_flag(state: &LuaState) -> LuaResult<bool> {
+    match stack_val(state, 2) {
+        Val::Num(0.0) => Ok(false),
+        Val::Num(1.0) => Ok(true),
+        Val::Bool(value) => Ok(value),
+        _ => Err(rilua::runtime_error(
+            "SetFavorite expects 0, 1 or a boolean",
+        )),
+    }
 }
 
 fn is_favorite(state: &mut LuaState) -> LuaResult<u32> {
@@ -147,16 +167,19 @@ fn pickup_pet(state: &mut LuaState) -> LuaResult<u32> {
     let id = String::from_stack(state, 1)?;
     if owned_pet(state, &id).is_some() {
         cursor_model::place(state, CursorInfo::BattlePet { pet_id: id })?;
+        cursor_model::legacy_changed(state);
     }
     Ok(0)
 }
 
+#[cfg(feature = "client-retail")]
 fn loadout_slot(state: &LuaState) -> LuaResult<Option<usize>> {
     let slot = u32::from_stack(state, 1)? as usize;
     Ok(slot.checked_sub(1).filter(|&slot| slot < LOADOUT_SIZE))
 }
 
 // Blizzard_PetCollection.xml:571-603 consumes the cursor GUID and puts it in a one-based slot.
+#[cfg(feature = "client-retail")]
 fn set_loadout(state: &mut LuaState) -> LuaResult<u32> {
     let Some(slot) = loadout_slot(state)? else {
         return Ok(0);
@@ -187,6 +210,7 @@ fn set_loadout(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // PetJournalInfoDocumentation.lua:182-198 provides the five-result shape.
+#[cfg(feature = "client-retail")]
 fn get_loadout(state: &mut LuaState) -> LuaResult<u32> {
     let pet = {
         let sim = borrow_state(state)?;
@@ -204,6 +228,7 @@ fn get_loadout(state: &mut LuaState) -> LuaResult<u32> {
     Ok(5)
 }
 
+#[cfg(feature = "client-retail")]
 fn is_slotted(state: &mut LuaState) -> LuaResult<u32> {
     let id = String::from_stack(state, 1)?;
     let slotted = borrow_state(state)?
@@ -216,11 +241,13 @@ fn is_slotted(state: &mut LuaState) -> LuaResult<u32> {
     slotted.into_stack(state)
 }
 
+#[cfg(feature = "client-retail")]
 fn filter_slot(state: &LuaState) -> LuaResult<Option<usize>> {
     let index = u32::from_stack(state, 1)? as usize;
     Ok(index.checked_sub(1).filter(|&index| index < 4))
 }
 
+#[cfg(feature = "client-retail")]
 fn is_filter_checked(state: &mut LuaState) -> LuaResult<u32> {
     let sim = borrow_state(state)?;
     let selected = filter_slot(state)?.is_some_and(|i| sim.world.pet_journal_state.filters.0[i]);
@@ -228,6 +255,7 @@ fn is_filter_checked(state: &mut LuaState) -> LuaResult<u32> {
     selected.into_stack(state)
 }
 
+#[cfg(feature = "client-retail")]
 fn set_filter(state: &mut LuaState) -> LuaResult<u32> {
     let Some(index) = filter_slot(state)? else {
         return Ok(0);
@@ -246,12 +274,14 @@ fn set_filter(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(feature = "client-retail")]
 fn reset_filters(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?.world.pet_journal_state.filters = PetFilters::default();
     publish_list_update(state);
     Ok(0)
 }
 
+#[cfg(feature = "client-retail")]
 fn uses_default_filters(state: &mut LuaState) -> LuaResult<u32> {
     let default = borrow_state(state)?.world.pet_journal_state.filters == PetFilters::default();
     default.into_stack(state)

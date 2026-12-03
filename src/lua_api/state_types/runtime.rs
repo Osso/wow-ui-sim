@@ -52,6 +52,24 @@ pub enum CursorInfo {
     BattlePet { pet_id: String },
 }
 
+/// Nonspell collection action bindings; independent of bag ownership.
+#[derive(Debug, Clone)]
+pub enum CollectionAction {
+    Toy(u32),
+    BattlePet(String),
+}
+
+impl CollectionAction {
+    pub fn cursor(&self) -> CursorInfo {
+        match self {
+            Self::Toy(item_id) => CursorInfo::ActionBar { item_id: *item_id },
+            Self::BattlePet(pet_id) => CursorInfo::BattlePet {
+                pet_id: pet_id.clone(),
+            },
+        }
+    }
+}
+
 /// Where a cursor-carried item came from — used to route drops back.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CursorItemOrigin {

@@ -319,8 +319,31 @@ fn show_legacy(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-// These methods had no stateful behavior in the temporary fixture. The
-// request/preload and native war-toggle lifecycle are outside this model.
+// INFERRED: toggle only eligible supplied faction rows and notify observers.
+fn toggle_faction_at_war(state: &mut LuaState) -> LuaResult<u32> {
+    let index = read_faction_sort_index(
+        state,
+        "Usage: C_Reputation.ToggleFactionAtWar(factionSortIndex)",
+    )?;
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        let model = &mut sim.reputation;
+        if let Some(i) = index.and_then(|i| model.position(i))
+            && model.factions[i].can_toggle_at_war
+        {
+            model.factions[i].at_war = !model.factions[i].at_war;
+            true
+        } else {
+            false
+        }
+    };
+    if changed {
+        crate::lua_api::script_helpers::fire_named_event_state(state, "UPDATE_FACTION", &[]);
+    }
+    Ok(0)
+}
+
+// Reward preloading is outside this model.
 fn request_reward(_state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
@@ -341,7 +364,7 @@ const METHODS: &[(&str, fn(&mut LuaState) -> LuaResult<u32>)] = &[
     ("ExpandAllFactionHeaders", expand_all),
     ("GetReputationSortType", sort_type),
     ("AreLegacyReputationsShown", show_legacy),
-    ("ToggleFactionAtWar", request_reward),
+    ("ToggleFactionAtWar", toggle_faction_at_war),
     ("SetLegacyReputationsShown", set_legacy_reputations_shown),
     ("SetReputationSortType", set_reputation_sort_type),
     ("IsAccountWideReputation", is_account_wide_reputation),

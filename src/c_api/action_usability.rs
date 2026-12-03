@@ -23,7 +23,10 @@ fn classify_action(sim: &SimState, slot: u32) -> ActionUsability {
             .copied()
             .unwrap_or_default();
     }
-    if sim.action_outfits.contains_key(&slot) || sim.action_macros.contains_key(&slot) {
+    if sim.action_outfits.contains_key(&slot)
+        || sim.action_macros.contains_key(&slot)
+        || sim.action_collections.contains_key(&slot)
+    {
         return ActionUsability::Usable;
     }
     ActionUsability::Unusable

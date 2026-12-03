@@ -29,7 +29,7 @@ use crate::lua_api::methods::{
 };
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::state::SimState;
-use crate::lua_api::state_types::{CursorInfo, CursorItemOrigin};
+use crate::lua_api::state_types::{CollectionAction, CursorInfo, CursorItemOrigin};
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -193,16 +193,14 @@ fn pickup_action(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     let ignore_removal = matches!(stack_val(state, 2), Val::Bool(true));
+    pickup_action_slot(state, slot, ignore_removal)
+}
+
+fn pickup_action_slot(state: &mut LuaState, slot: u32, ignore_removal: bool) -> LuaResult<u32> {
     let Ok(mut st) = borrow_state_mut(state) else {
         return Ok(0);
     };
-    let cursor = if let Some(&macro_index) = st.action_macros.get(&slot) {
-        CursorInfo::Macro { macro_index }
-    } else if let Some(&outfit_id) = st.action_outfits.get(&slot) {
-        CursorInfo::TransmogOutfit { outfit_id }
-    } else if let Some(&spell_id) = st.action_bars.get(&slot) {
-        CursorInfo::Action { slot, spell_id }
-    } else {
+    let Some(cursor) = action_cursor(&st, slot) else {
         return Ok(0);
     };
     if !ignore_removal {
@@ -227,7 +225,9 @@ fn has_action(state: &mut LuaState) -> LuaResult<u32> {
     let has = stack_u32(state, 1).is_some_and(|slot| {
         action_spell_id(state, slot).is_some()
             || action_outfit_id(state, slot).is_some()
-            || borrow_state(state).is_ok_and(|sim| sim.action_macros.contains_key(&slot))
+            || borrow_state(state).is_ok_and(|sim| {
+                sim.action_macros.contains_key(&slot) || sim.action_collections.contains_key(&slot)
+            })
     });
     state.push(Val::Bool(has));
     Ok(1)
@@ -251,31 +251,32 @@ fn get_action_texture(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_action_info(state: &mut LuaState) -> LuaResult<u32> {
     let slot = stack_u32(state, 1);
-    if let Some(outfit_id) = slot.and_then(|slot| action_outfit_id(state, slot)) {
-        let kind = create_string(state, "outfit");
-        state.push(kind);
-        state.push(Val::Num(outfit_id as f64));
-        state.push(Val::Nil);
-        return Ok(3);
-    }
-    let macro_id =
-        slot.and_then(|slot| borrow_state(state).ok()?.action_macros.get(&slot).copied());
-    if let Some(id) = macro_id {
-        let kind = create_string(state, "macro");
-        state.push(kind);
-        state.push(Val::Num(id as f64));
-        state.push(Val::Nil);
-        return Ok(3);
-    }
-    if let Some(spell_id) = slot.and_then(|slot| action_spell_id(state, slot)) {
-        let kind = create_string(state, "spell");
-        state.push(kind);
-        state.push(Val::Num(spell_id as f64));
-        state.push(Val::Nil);
-        return Ok(3);
-    }
+    let action = slot.and_then(|slot| action_cursor_at_slot(state, slot));
+    match action {
+        Some(CursorInfo::TransmogOutfit { outfit_id }) => {
+            push_cursor_kind_number(state, "outfit", outfit_id as f64)?
+        }
+        Some(CursorInfo::Macro { macro_index }) => {
+            push_cursor_kind_id(state, "macro", macro_index)?
+        }
+        Some(CursorInfo::Action { spell_id, .. }) => push_cursor_kind_id(state, "spell", spell_id)?,
+        Some(CursorInfo::ActionBar { item_id }) => push_cursor_kind_id(state, "item", item_id)?,
+        Some(CursorInfo::BattlePet { pet_id }) => return push_pet_action_info(state, &pet_id),
+        _ => {
+            state.push(Val::Nil);
+            state.push(Val::Nil);
+            2
+        }
+    };
     state.push(Val::Nil);
-    state.push(Val::Nil);
+    Ok(3)
+}
+
+fn push_pet_action_info(state: &mut LuaState, id: &str) -> LuaResult<u32> {
+    let kind = create_string(state, "summonpet");
+    let id = create_string(state, id);
+    state.push(kind);
+    state.push(id);
     state.push(Val::Nil);
     Ok(3)
 }
@@ -646,6 +647,13 @@ fn push_cursor_kind_number(state: &mut LuaState, kind: &str, number: f64) -> Lua
 
 fn action_cursor_at_slot(state: &LuaState, slot: u32) -> Option<CursorInfo> {
     let sim = borrow_state(state).ok()?;
+    action_cursor(&sim, slot)
+}
+
+fn action_cursor(sim: &SimState, slot: u32) -> Option<CursorInfo> {
+    if let Some(action) = sim.action_collections.get(&slot) {
+        return Some(action.cursor());
+    }
     if let Some(&macro_index) = sim.action_macros.get(&slot) {
         Some(CursorInfo::Macro { macro_index })
     } else if let Some(&outfit_id) = sim.action_outfits.get(&slot) {
@@ -680,9 +688,35 @@ fn assign_action_to_slot(sim: &mut SimState, slot: u32, cursor: &CursorInfo) -> 
                 sim.equipped_gear_outfit_action_slots.insert(slot);
             }
         }
-        // Other payloads (including mount) do not have modeled action slots.
-        _ => return Ok(false),
+        _ => return assign_collection_action(sim, slot, cursor),
     }
+    Ok(true)
+}
+
+fn assign_collection_action(sim: &mut SimState, slot: u32, cursor: &CursorInfo) -> LuaResult<bool> {
+    if ACTIVE != ClientProfile::WowForever {
+        return Ok(false);
+    }
+    let action = match cursor {
+        CursorInfo::Mount { spell_id, .. } => {
+            crate::c_api::action_macros::clear_slot(sim, slot);
+            sim.action_bars.insert(slot, *spell_id);
+            return Ok(true);
+        }
+        CursorInfo::ActionBar { item_id }
+            if sim
+                .world
+                .toys
+                .iter()
+                .any(|toy| toy.item_id == *item_id && toy.is_collected) =>
+        {
+            CollectionAction::Toy(*item_id)
+        }
+        CursorInfo::BattlePet { pet_id } => CollectionAction::BattlePet(pet_id.clone()),
+        _ => return Ok(false),
+    };
+    crate::c_api::action_macros::clear_slot(sim, slot);
+    sim.action_collections.insert(slot, action);
     Ok(true)
 }
 

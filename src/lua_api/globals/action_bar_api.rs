@@ -403,6 +403,7 @@ fn has_action(state: &mut LuaState) -> LuaResult<u32> {
             sim.action_bars.contains_key(&slot)
                 || sim.action_outfits.contains_key(&slot)
                 || sim.action_macros.contains_key(&slot)
+                || sim.action_collections.contains_key(&slot)
         })
     };
     state.push(Val::Bool(has_action));
@@ -485,6 +486,23 @@ fn transfer_action_between_slots(
     source: u32,
     target: u32,
 ) -> LuaResult<bool> {
+    if transfer_collection_action(state, source, target)? {
+        return Ok(true);
+    }
+    transfer_legacy_action(state, source, target)
+}
+
+fn transfer_collection_action(state: &mut LuaState, source: u32, target: u32) -> LuaResult<bool> {
+    let mut sim = borrow_state_mut(state)?;
+    let Some(action) = sim.action_collections.remove(&source) else {
+        return Ok(false);
+    };
+    crate::c_api::action_macros::clear_slot(&mut sim, target);
+    sim.action_collections.insert(target, action);
+    Ok(true)
+}
+
+fn transfer_legacy_action(state: &mut LuaState, source: u32, target: u32) -> LuaResult<bool> {
     let moved_spell = {
         let mut sim = borrow_state_mut(state)?;
         sim.action_bars.remove(&source)

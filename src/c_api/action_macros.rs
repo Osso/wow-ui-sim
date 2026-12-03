@@ -7,6 +7,7 @@ use rilua::{LuaResult, Val, runtime_error};
 
 pub fn clear_slot(sim: &mut SimState, slot: u32) {
     sim.action_bars.remove(&slot);
+    sim.action_collections.remove(&slot);
     sim.action_outfits.remove(&slot);
     sim.action_macros.remove(&slot);
     sim.equipped_gear_outfit_action_slots.remove(&slot);

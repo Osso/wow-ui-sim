@@ -486,13 +486,23 @@ fn mount_set_search(state: &mut LuaState) -> LuaResult<u32> {
         .unwrap_or_default()
         .trim()
         .to_lowercase();
+    use crate::client_profile::{ACTIVE, ClientProfile};
     let mut sim = borrow_state_mut(state)?;
     let before = displayed_mount_ids(&sim);
     sim.world.mount_search_text = search_text;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
-        && before != displayed_mount_ids(&sim)
-    {
+    if before == displayed_mount_ids(&sim) {
+        return Ok(0);
+    }
+    if ACTIVE == ClientProfile::Retail {
         sim.events.push_simple("MOUNT_JOURNAL_SEARCH_UPDATED");
+    }
+    drop(sim);
+    if ACTIVE == ClientProfile::WowForever {
+        crate::lua_api::script_helpers::fire_named_event_state(
+            state,
+            "MOUNT_JOURNAL_SEARCH_UPDATED",
+            &[],
+        );
     }
     Ok(0)
 }
@@ -502,7 +512,7 @@ pub fn register_rilua_mount_journal(lua: &mut rilua::Lua) -> LuaResult<()> {
     let tb = register_mount_counts(tb)?;
     let tb = register_mount_info(tb)?;
     let tb = register_mount_stubs(tb)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let tb = crate::c_api::mount_pickup::register(tb)?;
     let t = tb.build();
     set_global_val(lua.state_mut(), "C_MountJournal", t);
