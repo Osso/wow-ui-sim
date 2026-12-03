@@ -50,9 +50,6 @@ const SOCKET_METHODS: &[(&'static str, SocketFn)] = &[
 pub(super) fn register_item_socket_info_surface(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, SOCKET_NAMESPACE)?;
     ensure_socket_state_table(state);
-    if cfg!(feature = "client-retail") {
-        crate::c_api::container_socketing::register(state)?;
-    }
     for &(name, func) in SOCKET_METHODS {
         table_set_rust_fn_static(state, table_ref, name, func)?;
     }

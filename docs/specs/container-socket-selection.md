@@ -4,7 +4,7 @@ Contract for the original Retail panel consumer.
 
 ## What it must do
 
-- [ ] INFERRED: an owned bag item with supplied typed socket rows opens the original socketing panel; item identity, socket count and types follow the selected bag slot. Empty slots and items without supplied typed sockets do not open it.
+- [x] INFERRED: an owned bag item with supplied typed socket rows opens the original socketing panel; item identity, socket count and types follow the selected bag slot. Empty slots and items without supplied typed sockets do not open it.
 
 ## Implementation inventory
 

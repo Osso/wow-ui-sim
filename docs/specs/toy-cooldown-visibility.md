@@ -4,7 +4,7 @@ Contract for the original Retail panel consumer.
 
 ## What it must do
 
-- [ ] INFERRED: a positive `SetCooldown` activates an explicitly hidden Cooldown widget in Retail. Original Toy Box cooldown updates show the supplied timing and hide inactive cooldowns.
+- [x] INFERRED: a positive `SetCooldown` activates an explicitly hidden Cooldown widget in Retail. Original Toy Box cooldown updates show the supplied timing and hide inactive cooldowns.
 
 ## Implementation inventory
 

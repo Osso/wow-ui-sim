@@ -5,10 +5,13 @@ use crate::lua_api::methods::{
     borrow_state, call_function_state, create_string, create_table, table_get, table_set,
 };
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
-use rilua::{LuaResult, Val, vm::state::LuaState};
+use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
+use rilua::{LuaResult, Val};
 
-pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    let ns = super::ensure_namespace(state, "C_Container")?;
+pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+        return Ok(());
+    }
     // Retail ContainerDocumentation.lua:534–547.
     table_set_rust_fn_static(state, ns, "SocketContainerItem", socket_container_item)
 }

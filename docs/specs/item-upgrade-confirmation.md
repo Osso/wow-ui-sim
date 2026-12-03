@@ -4,7 +4,8 @@ Contract for the original Retail panel consumer.
 
 ## What it must do
 
-- [ ] With a selected owned bag item and supplied preview, Upgrade opens a confirmation with that item link and supplied binding state.
+- [x] With a selected owned bag item and supplied preview, Upgrade opens a confirmation with that item link.
+- [ ] The confirmation reads the binding flag supplied with the preview.
 - [ ] INFERRED: confirmation of a cost-free eligible transition advances the supplied rank and level, then emits `ITEM_UPGRADE_MASTER_UPDATE` and `BAG_UPDATE`; failed or unsupported transitions emit `ITEM_UPGRADE_FAILED` without mutation.
 
 ## Implementation inventory

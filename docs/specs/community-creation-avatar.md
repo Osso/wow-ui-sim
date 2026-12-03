@@ -4,8 +4,9 @@ Contract for the original Retail panel consumer.
 
 ## What it must do
 
-- [ ] The original Add Community controls open creation forms for Character and BattleNet club types.
-- [ ] A host-supplied avatar catalog projects only the selected type’s IDs and maps the selected ID to its file ID. An unavailable list returns nil.
+- [x] The original Add Community controls open creation forms for Character and BattleNet club types.
+- [x] A host-supplied avatar catalog projects only the selected type’s IDs and maps the selected ID to its file ID.
+- [ ] An unavailable list returns nil.
 
 ## Implementation inventory
 
