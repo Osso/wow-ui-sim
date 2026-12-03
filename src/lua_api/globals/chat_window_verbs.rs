@@ -404,6 +404,31 @@ fn get_chat_window_messages(state: &mut LuaState) -> LuaResult<u32> {
     Ok(count)
 }
 
+// INFERRED from Forever FloatingChatFrame.lua:1862–1902: the original
+// caller resets the visible tabs and passes the current default font size.
+#[cfg(feature = "client-wowforever")]
+fn reset_chat_windows(state: &mut LuaState) -> LuaResult<u32> {
+    let size = f32::from_stack(state, 1)?;
+    let names = ["GENERAL", "COMBAT_LOG"].map(|key| {
+        let value = crate::c_api::global_val(state, key);
+        crate::lua_api::methods::val_to_string(state, value).unwrap_or_default()
+    });
+    {
+        let mut sim = borrow_state_mut(state)?;
+        sim.chat_windows.clear();
+        for (offset, name) in names.into_iter().enumerate() {
+            let index = offset as i32 + 1;
+            let mut window = ChatWindow::for_index(index);
+            window.name = name;
+            window.font_size = size;
+            sim.chat_windows.insert(index, window);
+        }
+        sim.chat_type_colors.clear();
+    }
+    crate::lua_api::script_helpers::fire_named_event_state(state, "UPDATE_CHAT_WINDOWS", &[]);
+    Ok(0)
+}
+
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "SetChatWindowAlpha", set_chat_window_alpha)?;
     LuaApiMut::register_function(lua, "SetChatWindowSize", set_chat_window_size)?;
@@ -422,6 +447,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetChatWindowMessages", get_chat_window_messages)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     register_chat_window_layout_verbs(lua)?;
+    #[cfg(feature = "client-wowforever")]
+    LuaApiMut::register_function(lua, "ResetChatWindows", reset_chat_windows)?;
     Ok(())
 }
 

@@ -100,8 +100,26 @@ fn commit(state: &mut LuaState) -> LuaResult<u32> {
             return crate::c_api::class_talent_commit::commit_active_trait_config(state);
         }
     }
+    #[cfg(feature = "client-wowforever")]
+    if let Some(result) = finish_legacy(state, false)? {
+        return Ok(result);
+    }
     finish_edit(state, ProfessionSpecInputs::commit)
 }
 fn rollback(state: &mut LuaState) -> LuaResult<u32> {
+    #[cfg(feature = "client-wowforever")]
+    if let Some(result) = finish_legacy(state, true)? {
+        return Ok(result);
+    }
     finish_edit(state, ProfessionSpecInputs::rollback)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn finish_legacy(state: &mut LuaState, rollback: bool) -> LuaResult<Option<u32>> {
+    let config = i32::from_stack(state, 1)?;
+    if crate::c_api::forever_talents::legacy_tree(config as u32) {
+        return crate::c_api::forever_talents::legacy_reset::finish(state, config, rollback)
+            .map(Some);
+    }
+    Ok(None)
 }

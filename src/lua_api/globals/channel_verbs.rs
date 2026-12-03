@@ -275,7 +275,7 @@ pub(crate) fn notify_channel_notice(
     fire_named_event_state(state, event, &payload);
 }
 
-pub(super) fn zone_channel_id(name: &str, local_id: usize) -> f64 {
+pub(crate) fn zone_channel_id(name: &str, local_id: usize) -> f64 {
     if channel_type(name) == CHANNEL_TYPE_ZONE {
         local_id as f64
     } else {

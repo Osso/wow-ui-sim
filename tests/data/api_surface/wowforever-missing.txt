@@ -23,7 +23,6 @@ C_ArtifactUI.GetRespecArtifactInfo # not-yet
 C_ArtifactUI.GetRespecCost # not-yet
 C_ArtifactUI.IsArtifactItem # not-yet
 C_ArtifactUI.SetForgeCamera # intentionally-unsupported: 3D camera/model
-C_AuctionHouse.GetItemKeySampleLink # not-yet
 C_AuctionHouse.ReplicateItems # not-yet
 C_AuctionHouse.SearchForItemKeys # not-yet
 C_AuraContainerUtil.ProcessCustomAuraButtonCasterNameOptions # not-yet
@@ -74,8 +73,6 @@ C_ChatInfo.IsLoggingCombat # not-yet
 C_ChatInfo.IsValidCombatFilterName # not-yet
 C_ChatInfo.PerformEmote # not-yet: temporary Lua workaround
 C_ChatInfo.RequestCanLocalWhisperTarget # not-yet
-C_ChatInfo.ResetDefaultZoneChannels # not-yet
-C_ChatInfo.SwapChatChannelsByChannelIndex # not-yet
 C_ClassTalents.DeleteConfig # not-yet
 C_ClassTalents.ImportLoadout # not-yet
 C_ClassTalents.IsConfigPopulated # not-yet
@@ -536,7 +533,6 @@ C_ItemUpgrade.IsItemBound # not-yet
 C_ItemUpgrade.SetItemUpgradeFromCursorItem # not-yet
 C_ItemUpgrade.UpgradeItem # not-yet
 C_KeyBindings.GetTurnStrafeStyle # not-yet
-C_KeyBindings.SetTurnStrafeStyle # not-yet
 C_KeyBindings.UpdateTurnStrafeBindingsForCharacter # not-yet
 C_LFGInfo.AreCrossFactionGroupQueuesAllowed # not-yet
 C_LFGInfo.CanPlayerUseScenarioFinder # not-yet
@@ -918,7 +914,6 @@ C_Traits.HasValidInspectData # not-yet
 C_Traits.IsReadyForCommit # not-yet
 C_Traits.PurchaseAllRanks # not-yet
 C_Traits.RefundAllRanks # not-yet
-C_Traits.ResetTree # not-yet
 C_Traits.ResetTreeByCurrency # not-yet
 C_Traits.TalentTestUnlearnSpells # not-yet
 C_Traits.TryPurchaseAllRanks # not-yet

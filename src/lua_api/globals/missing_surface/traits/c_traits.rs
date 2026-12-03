@@ -815,6 +815,8 @@ fn c_traits_set_selection(state: &mut LuaState) -> LuaResult<u32> {
         sim.talents.set_node_selection(node_id, entry_id);
         sim.talents
             .set_node_rank(node_id, u32::from(entry_id.is_some()));
+        #[cfg(feature = "client-wowforever")]
+        crate::c_api::forever_talents::legacy_reset::sync_working(&mut sim.talents, _config_id);
     }
     fire_trait_node_changed_with_dependents(state, node_id);
     fire_trait_tree_currency_info_updated_for_node(state, node_id);
@@ -846,6 +848,8 @@ fn change_trait_rank(state: &mut LuaState, change: TraitRankChange) -> LuaResult
             TraitRankChange::Refund => 0,
         };
         sim.talents.set_node_rank(node_id, next_rank);
+        #[cfg(feature = "client-wowforever")]
+        crate::c_api::forever_talents::legacy_reset::sync_working(&mut sim.talents, _config_id);
     }
     fire_trait_node_changed_with_dependents(state, node_id);
     fire_trait_tree_currency_info_updated_for_node(state, node_id);
