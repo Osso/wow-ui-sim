@@ -723,6 +723,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
 fn register_lfg_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     register_lfd_info_globals(lua)?;
     register_lfd_state_globals(lua)?;
+    #[cfg(feature = "client-retail")]
+    crate::c_api::c_lfg_info::register_party_slot_globals(lua)?;
     Ok(())
 }
 

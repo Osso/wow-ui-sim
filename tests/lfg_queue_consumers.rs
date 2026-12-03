@@ -87,5 +87,11 @@ fn supplied_party_slot_selects_original_queue_menu(env: &WowLuaEnv) {
             assert(IsLFGModeActive({category}) and GetPartyLFGID() == {slot})
         "#)).unwrap();
     }
+    env.exec(r#"
+        A_Admin.SetLfgPartySlot(1203, LE_LFG_CATEGORY_LAIR)
+        assert(IsLFGModeActive(LE_LFG_CATEGORY_LAIR))
+        A_Admin.SetLfgPartySlot(nil)
+        assert(not IsLFGModeActive(LE_LFG_CATEGORY_LAIR))
+    "#).unwrap();
 }
 }

@@ -1387,7 +1387,6 @@ GetHomePartyInfo # not-yet
 GetInspectTalent # not-yet
 GetJournalInfoForSpellConfirmation # not-yet
 GetLFGBootProposal # not-yet
-GetLFGCategoryForID # not-yet: temporary Lua workaround
 GetLFGCompletionReward # not-yet
 GetLFGCompletionRewardItem # not-yet
 GetLFGCompletionRewardItemLink # not-yet
@@ -1436,7 +1435,6 @@ GetNumUnspentPvpTalents # not-yet
 GetNumUnspentTalents # not-yet
 GetNumWarGameTypes # not-yet
 GetPartyLFGBackfillInfo # not-yet
-GetPartyLFGID # not-yet: temporary Lua workaround
 GetPendingInviteConfirmations # not-yet
 GetPetActionsUsable # not-yet
 GetPetFoodTypes # not-yet

@@ -36,7 +36,7 @@ end
 "#;
 
 const LFG_LEGACY_DEFAULTS_LUA: &str = r#"
-if GetLFGCategoryForID == nil then
+if not modeledPartySlot and GetLFGCategoryForID == nil then
     function GetLFGCategoryForID() return 0 end
 end
 
@@ -113,7 +113,7 @@ if GetLFGRoleUpdate == nil then
         return false, 0, 0, 0, 0, false
     end
 end
-if GetPartyLFGID == nil then
+if not modeledPartySlot and GetPartyLFGID == nil then
     function GetPartyLFGID() return 0 end
 end
 "#;
@@ -181,7 +181,11 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
         lua.exec(LFG_LIST_FRAME_DEFAULTS_LUA)?;
     }
-    lua.exec(LFG_LEGACY_DEFAULTS_LUA)?;
+    let modeled_party_slot =
+        crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail;
+    lua.exec(&format!(
+        "local modeledPartySlot = {modeled_party_slot}\n{LFG_LEGACY_DEFAULTS_LUA}"
+    ))?;
     #[cfg(not(feature = "client-retail"))]
     lua.exec(LFG_QUEUE_OBSERVATION_DEFAULTS_LUA)?;
     #[cfg(not(feature = "client-retail"))]

@@ -345,11 +345,83 @@ pub(crate) fn register_admin(
         .set_function("ShowLfgExpandSearchPrompt", show_expand_search_prompt)?
         .set_function("SetLfrAvailability", super::lfr_availability::supply)?;
     #[cfg(feature = "client-retail")]
+    let builder = builder.set_function("SetLfgPartySlot", supply_party_slot)?;
+    #[cfg(feature = "client-retail")]
     let builder = builder.set_function(
         "SetScenarioFinderAvailability",
         super::scenario_finder_availability::supply,
     )?;
     Ok(builder)
+}
+
+#[cfg(feature = "client-retail")]
+pub(crate) fn register_party_slot_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
+    use rilua::LuaApiMut;
+    LuaApiMut::register_function(lua, "GetPartyLFGID", party_slot_id)?;
+    LuaApiMut::register_function(lua, "GetLFGCategoryForID", category_for_slot)
+}
+
+#[cfg(feature = "client-retail")]
+fn party_slot_id(state: &mut LuaState) -> LuaResult<u32> {
+    let sim = borrow_state(state)?;
+    let slot = if sim.is_party_lfg {
+        sim.party_lfg_slot
+    } else {
+        None
+    };
+    drop(sim);
+    state.push(Val::Num(slot.map_or(0, |(id, _)| id) as f64));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn category_for_slot(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = i32::from_stack(state, 1)?;
+    let sim = borrow_state(state)?;
+    let category = sim
+        .party_lfg_slot
+        .filter(|(id, _)| sim.is_party_lfg && *id == slot)
+        .map(|(_, category)| category)
+        .or_else(|| unique_queue_category(&sim.lfg_queue_entries, slot));
+    drop(sim);
+    state.push(Val::Num(category.unwrap_or(0) as f64));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn unique_queue_category(
+    entries: &[crate::lua_api::state_types::collections::LfgQueueEntry],
+    slot: i32,
+) -> Option<i32> {
+    let mut categories = entries
+        .iter()
+        .filter(|entry| entry.entry_id == slot)
+        .map(|entry| entry.category_id);
+    let first = categories.next()?;
+    categories
+        .all(|category| category == first)
+        .then_some(first)
+}
+
+#[cfg(feature = "client-retail")]
+fn supply_party_slot(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = Option::<i32>::from_stack(state, 1)?;
+    let supplied = match slot {
+        Some(id) => {
+            let category = i32::from_stack(state, 2)?;
+            if id <= 0 || category <= 0 {
+                return Err(rilua::runtime_error(
+                    "SetLfgPartySlot: positive slot and category required",
+                ));
+            }
+            Some((id, category))
+        }
+        None => None,
+    };
+    let mut sim = borrow_state_mut(state)?;
+    sim.is_party_lfg = supplied.is_some();
+    sim.party_lfg_slot = supplied;
+    Ok(0)
 }
 
 /// `A_Admin.ShowLfgExpandSearchPrompt(key, data)`: stores the server prompt
