@@ -126,8 +126,8 @@ fn original_skirmish_queue_button_submits_and_clears(env: &WowLuaEnv) {
             name: name.into(), matchmaking_type: 0, min_players: 0, max_players,
             icon: 1, long_description: "Long".into(), short_description: "Short".into(),
         });
-        let observed: (String, u32) = env.eval("local i=C_PvP.GetSkirmishInfo(4); return i.name,i.maxPlayers").unwrap();
-        assert_eq!(observed, (name.into(), max_players));
+        let observed: (String, i32) = env.eval("local i=C_PvP.GetSkirmishInfo(4); return i.name,i.maxPlayers").unwrap();
+        assert_eq!(observed, (name.into(), max_players as i32));
     }
     env.state().borrow_mut().pvp_catalog.skirmishes.clear();
     env.exec(r#"
