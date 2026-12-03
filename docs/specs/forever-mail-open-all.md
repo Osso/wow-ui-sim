@@ -4,8 +4,8 @@ VERIFIED declaration: `MailInfoDocumentation.lua:51–57,118–121`; original co
 
 ## What it must do
 
-- [ ] INFERRED: `C_Mail.IsCommandPending` is true during synchronous retrieval and its notifications; it is false once that command returns.
-- [ ] The Open All button claims the supplied money and item stacks and returns to its enabled label.
+- [x] INFERRED: `C_Mail.IsCommandPending` is true during synchronous retrieval and its notifications; it is false once that command returns.
+- [x] The Open All button claims the supplied money and item stacks and returns to its enabled label.
 - [ ] INFERRED: closing an active mailbox cancels the bulk operation via `MAIL_OPEN_ALL_CANCELED`.
 
 ## Implementation inventory

@@ -5,7 +5,7 @@ VERIFIED declaration: Forever `LootDocumentation.lua:11–23`.
 ## What it must do
 
 - [ ] INFERRED: `C_Loot.GetLootRollDuration(id)` reads the supplied roll duration in milliseconds, or nil for an absent ID.
-- [ ] Original GroupLootContainer interface transition restores both cards with their distinct original timer maxima.
+- [x] Original GroupLootContainer interface transition restores both cards with their distinct original timer maxima.
 
 ## Implementation inventory
 

@@ -5,9 +5,9 @@ VERIFIED declaration: Forever `ContainerDocumentation.lua:534–547`; consumer `
 ## What it must do
 
 - [ ] INFERRED: during a click callback the binding's mouse-button component must match that callback, including on release; every modifier component must match. Queries outside clicks retain the existing modifier-only state convention.
-- [ ] Shift-left on a stack without an active chat window opens the original split dialog; an active chat window consumes the link first.
-- [ ] Shift-right can query socket eligibility; a nonsocketed, non-profession stack proceeds to the split action.
-- [ ] INFERRED: the gear query returns the skill line from the item’s named profession subclass and the Profession catalog, or nil for other items.
+- [x] Shift-left on a stack without an active chat window opens the original split dialog; an active chat window consumes the link first.
+- [x] Shift-right can query socket eligibility; a nonsocketed, non-profession stack proceeds to the split action.
+- [x] INFERRED: the gear query returns the skill line from the item’s named profession subclass and the Profession catalog, or nil for other items.
 
 ## Implementation inventory
 

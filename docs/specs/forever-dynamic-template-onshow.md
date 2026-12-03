@@ -5,7 +5,7 @@ VERIFIED: the original `Mainline/NavigationBar.xml:207` installs `NavButtonTempl
 ## What it must do
 
 - [ ] INFERRED: when public `CreateFrame` completes a visible template instance, it runs initial OnShow after template children and OnLoad are installed. Loader-owned XML finalization retains its own lifecycle dispatch.
-- [ ] The original zone dropdown presents and selects distinct available map rows without re-running the setup callback.
+- [x] The original zone dropdown presents and selects distinct available map rows without re-running the setup callback.
 
 ## Implementation inventory
 
