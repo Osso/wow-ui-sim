@@ -81,7 +81,10 @@ fn original_transmog_env() -> WowLuaEnv {
 #[test]
 fn original_outfit_card_reads_distinct_applied_and_viewed_outfits() {
     let env = original_transmog_env();
-    env.exec(r#"
+    env.exec(ORIGINAL_OUTFIT_CARD_READS_DISTINCT_APPLIED_AND_VIEWED_OUTFITS).unwrap();
+}
+
+const ORIGINAL_OUTFIT_CARD_READS_DISTINCT_APPLIED_AND_VIEWED_OUTFITS: &str = r#"
         local api = C_TransmogOutfitInfo
         api.AddNewOutfit('First look', 135771)
         api.AddNewOutfit('Second look', 132489)
@@ -106,16 +109,19 @@ fn original_outfit_card_reads_distinct_applied_and_viewed_outfits() {
         api.ClearOutfit()
         card:Init(first)
         assert(not card.OutfitIcon.OverlayActive:IsShown() and card.OutfitButton.Selected:IsShown())
-    "#).unwrap();
-}
+    "#;
 
 #[test]
 fn original_sheathe_dropdown_reads_distinct_appearance_choices() {
     let env = original_transmog_env();
-    env.exec(r#"
+    env.exec(ORIGINAL_SHEATHE_DROPDOWN_READS_DISTINCT_APPEARANCE_CHOICES).unwrap();
+}
+
+const ORIGINAL_SHEATHE_DROPDOWN_READS_DISTINCT_APPEARANCE_CHOICES: &str = r#"
         local api = C_TransmogOutfitInfo
         local category = Enum.TransmogOutfitSlotOptionSheatheCategory
-        local location = TransmogUtil.GetTransmogLocation('MAINHANDSLOT', Enum.TransmogType.Appearance, false)
+        local location = CreateFromMixins(TransmogLocationMixin)
+        location:Set({slot = Enum.TransmogOutfitSlot.WeaponMainHand, slotID = GetInventorySlotInfo('MAINHANDSLOT'), transmogType = Enum.TransmogType.Appearance, isSecondary = false})
         local option = Enum.TransmogOutfitSlotOption.TwoHandedWeapon
         local items = CreateFromMixins(TransmogWardrobeItemsMixin)
         items.wardrobeCollection = {GetSelectedSlotCallback = function()
@@ -146,13 +152,15 @@ fn original_sheathe_dropdown_reads_distinct_appearance_choices() {
             assert(choices[entry[2]].selected(entry[2]), 'selection must survive refresh')
             assert(api.GetViewedOutfitSlotInfo(location:GetSlot(), location:GetType(), option).sheatheCategory == entry[2])
         end
-    "#).unwrap();
-}
+    "#;
 
 #[test]
 fn original_custom_set_card_matches_primary_and_secondary_shoulders() {
     let env = original_transmog_env();
-    env.exec(r#"
+    env.exec(ORIGINAL_CUSTOM_SET_CARD_MATCHES_PRIMARY_AND_SECONDARY_SHOULDERS).unwrap();
+}
+
+const ORIGINAL_CUSTOM_SET_CARD_MATCHES_PRIMARY_AND_SECONDARY_SHOULDERS: &str = r#"
         local api = C_TransmogOutfitInfo
         local slots = Enum.TransmogOutfitSlot
         local collection = CreateFromMixins(TransmogWardrobeCustomSetsMixin)
@@ -177,5 +185,4 @@ fn original_custom_set_card_matches_primary_and_secondary_shoulders() {
         check(190001, 190002, first)
         check(190003, 190004, second)
         check(190001, 190004, nil)
-    "#).unwrap();
-}
+    "#;
