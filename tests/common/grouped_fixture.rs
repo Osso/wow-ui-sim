@@ -311,11 +311,32 @@ where
     match outcome {
         Ok(Ok(())) => Ok(()),
         Ok(Err(failure)) => Err(format!("{failure}\n{output}")),
-        Err(_) => Err(format!(
-            "grouped fixture: building fixture {} panicked for test `{}`\n{output}",
-            test.key, test.name
+        Err(payload) => Err(format!(
+            "grouped fixture: building fixture {} panicked for test `{}`: {}\n{output}",
+            test.key,
+            test.name,
+            panic_text(payload.as_ref())
         )),
     }
+}
+
+/// Message of a caught panic.
+#[cfg(target_os = "linux")]
+fn panic_text(payload: &(dyn std::any::Any + Send)) -> &str {
+    payload
+        .downcast_ref::<&str>()
+        .copied()
+        .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
+        .unwrap_or("<panic payload is not text>")
+}
+
+/// Panic hook of a forked child. The fixture thread inherits a libtest capture
+/// buffer that dies with the child, so the report goes to the stderr descriptor.
+#[cfg(target_os = "linux")]
+fn report_child_panic(info: &panic::PanicHookInfo<'_>) {
+    let text = format!("{info}\n");
+    // SAFETY: writing a live buffer to this process's own stderr descriptor.
+    unsafe { libc::write(2, text.as_ptr().cast(), text.len()) };
 }
 
 /// `fork_available` rejects every non-Linux process, so `with_fixture` builds the
@@ -341,8 +362,9 @@ fn flush_std_streams() {
 
 /// Sends this process's stdout and stderr to a file while a fixture job runs.
 ///
-/// libtest captures output per test thread only, so the output of a fixture
-/// thread and of its child would reach the terminal even for a passing test.
+/// libtest captures output per test thread only, so descriptor-level output of
+/// a child would reach the terminal even for a passing test, and a failing
+/// test would not show the panic report of its child.
 #[cfg(target_os = "linux")]
 struct OutputCapture {
     file: std::fs::File,
@@ -403,6 +425,7 @@ fn run_in_child(test: &TestRun<'_>, body: impl FnOnce()) -> Result<(), String> {
     let pid = unsafe { libc::fork() };
     if pid == 0 {
         wow_ui_sim::loader::enter_bytecode_cache_read_only_mode();
+        panic::set_hook(Box::new(report_child_panic));
         let outcome = panic::catch_unwind(AssertUnwindSafe(body));
         flush_std_streams();
         // SAFETY: skip atexit handlers and parent-owned buffers in the child.

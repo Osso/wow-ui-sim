@@ -3,7 +3,8 @@
 //! libtest runs each test on a new thread, and the template registries are
 //! thread-local. The `shapes` cases pass in-process on their own; the driver
 //! reruns them as one verified grouped family, where each case forks from a
-//! fixture that another test thread built.
+//! fixture that another test thread built. A second driver checks that a
+//! failing case still shows the assertion text of its forked child.
 
 use std::process::Command;
 
@@ -11,6 +12,8 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::xml::{XmlElement, parse_xml, register_template};
 
 const FAMILY: &str = "grouped_fixture_threads";
+const FAIL_ENV: &str = "GROUPED_FIXTURE_THREADS_FAIL";
+const FAILURE_TEXT: &str = "grouped fixture probe failed on request";
 
 /// Simulator-owned fixture templates, not Blizzard templates.
 const TEMPLATES_XML: &str = r#"
@@ -91,17 +94,44 @@ mod shapes {
     }
 }
 
+/// Passes unless the driver asks for a failure, which must then carry this text.
+mod probe {
+    #[test]
+    fn assertion_text_reaches_the_report() {
+        crate::common::grouped_fixture::with_env(
+            "grouped_fixture_threads_first",
+            || super::env_with_template(0),
+            |_env| {
+                assert!(
+                    std::env::var_os(super::FAIL_ENV).is_none(),
+                    "{}",
+                    super::FAILURE_TEXT
+                )
+            },
+        );
+    }
+}
+
+/// Rerun this module's cases matching `filter` as one verified grouped family.
+#[cfg(target_os = "linux")]
+fn grouped_family(filter: &str, report: &std::path::Path) -> Command {
+    let filter = format!("{FAMILY}::{filter}");
+    let mut command = Command::new(std::env::current_exe().expect("integration test binary"));
+    command
+        .args([filter.as_str(), "--test-threads=1"])
+        .env("RUST_TEST_THREADS", "1")
+        .env("WOW_SIM_GROUPED_FIXTURE_FAMILIES", FAMILY)
+        .env("WOW_SIM_GROUPED_FIXTURE_REPORT", report)
+        .env_remove("WOW_SIM_GROUPED_FIXTURE")
+        .env_remove(FAIL_ENV);
+    command
+}
+
 #[cfg(target_os = "linux")]
 #[test]
 fn verified_grouped_family_keeps_fixture_templates_for_every_case() {
     let report = tempfile::NamedTempFile::new().expect("create fallback report");
-    let filter = format!("{FAMILY}::shapes::");
-    let output = Command::new(std::env::current_exe().expect("integration test binary"))
-        .args([filter.as_str(), "--test-threads=1"])
-        .env("RUST_TEST_THREADS", "1")
-        .env("WOW_SIM_GROUPED_FIXTURE_FAMILIES", FAMILY)
-        .env("WOW_SIM_GROUPED_FIXTURE_REPORT", report.path())
-        .env_remove("WOW_SIM_GROUPED_FIXTURE")
+    let output = grouped_family("shapes::", report.path())
         .output()
         .expect("run the grouped family");
     let stdout = String::from_utf8_lossy(&output.stdout);
@@ -112,4 +142,22 @@ fn verified_grouped_family_keeps_fixture_templates_for_every_case() {
     );
     let fallbacks = std::fs::read_to_string(report.path()).expect("read fallback report");
     assert_eq!(fallbacks, "", "every case must fork from a shared fixture");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn failed_grouped_case_reports_the_assertion_text_of_its_child() {
+    let report = tempfile::NamedTempFile::new().expect("create fallback report");
+    let output = grouped_family("probe::", report.path())
+        .env(FAIL_ENV, "1")
+        .output()
+        .expect("run the failing grouped case");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(!output.status.success(), "the probe must fail:\n{stdout}");
+    assert!(
+        stdout.contains(FAILURE_TEXT),
+        "the failed case must show the assertion text of its child:\n{stdout}"
+    );
+    let fallbacks = std::fs::read_to_string(report.path()).expect("read fallback report");
+    assert_eq!(fallbacks, "", "the probe must fork from a shared fixture");
 }
