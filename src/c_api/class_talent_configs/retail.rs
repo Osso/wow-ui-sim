@@ -3,10 +3,10 @@ use super::MAX_COMBAT_TRAIT_CONFIGS;
 use crate::lua_api::globals::hero_talents::class_tree_for_spec;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, create_table, table_set_static,
+    borrow_state, borrow_state_mut, create_string, create_table, table_get, table_set_static,
 };
-use crate::lua_api::talent_state::{TalentState, seeded_class_talent_configs};
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use crate::lua_api::talent_state::{TalentLoadoutState, TalentState, seeded_class_talent_configs};
+use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 use std::collections::BTreeMap;
@@ -37,6 +37,8 @@ impl SavedLoadouts {
 pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     // ClassTalentsDocumentation.lua:238–249,287–300.
     table_set_rust_fn_static(state, ns, "RequestNewConfig", request_new_config)?;
+    // Retail ClassTalentsDocumentation.lua:207–224.
+    table_set_rust_fn_static(state, ns, "ImportLoadout", import_loadout)?;
     table_set_rust_fn_static(state, ns, "IsConfigPopulated", is_config_populated)
 }
 
@@ -48,6 +50,17 @@ fn request_new_config(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn stage_new_loadout(talents: &mut TalentState, name: String) -> Option<i32> {
+    let working = talents
+        .working_loadout_state(talents.active_config_id)?
+        .clone();
+    stage_loadout(talents, name, working)
+}
+
+fn stage_loadout(
+    talents: &mut TalentState,
+    name: String,
+    working: TalentLoadoutState,
+) -> Option<i32> {
     if name.trim().is_empty() || talents.saved_loadouts.pending_reply.is_some() {
         return None;
     }
@@ -56,10 +69,6 @@ fn stage_new_loadout(talents: &mut TalentState, name: String) -> Option<i32> {
     }
     let id = allocate_loadout_id(talents)?;
     let spec_id = talents.active_spec_id;
-    // INFERRED: capture the whole local working configuration at request time.
-    let working = talents
-        .working_loadout_state(talents.active_config_id)?
-        .clone();
     talents.config_states.insert(id, working.clone());
     talents.committed_config_states.insert(id, working);
     talents
@@ -136,4 +145,74 @@ pub(crate) fn saved_config_info(state: &mut LuaState, id: i32) -> LuaResult<Opti
     table_set_static(state, info, "treeIDs", tree_ids);
     table_set_static(state, info, "usesSharedActionBars", Val::Bool(true));
     Ok(Some(info))
+}
+
+// INFERRED: the original Lua decoder supplies the selected node entries; use
+// the existing config-created response and saved-loadout lifecycle.
+fn import_loadout(state: &mut LuaState) -> LuaResult<u32> {
+    let source = i32::from_stack(state, 1)?;
+    let entries = decode_entries(state)?;
+    let name = String::from_stack(state, 3)?;
+    let accepted = {
+        let mut sim = borrow_state_mut(state)?;
+        source == sim.talents.active_config_id
+            && stage_loadout(&mut sim.talents, name, entries).is_some()
+    };
+    let message = if accepted {
+        ""
+    } else {
+        "Unable to import loadout"
+    };
+    let error = create_string(state, message);
+    state.push(Val::Bool(accepted));
+    state.push(error);
+    Ok(2)
+}
+
+fn decode_entries(state: &mut LuaState) -> LuaResult<TalentLoadoutState> {
+    let Val::Table(list) = stack_val(state, 2) else {
+        return Err(rilua::runtime_error("import entries require a table"));
+    };
+    let table = state
+        .gc
+        .tables
+        .get(list)
+        .ok_or_else(|| rilua::runtime_error("invalid import entries"))?;
+    let rows: Vec<_> = (1..=table.len(&state.gc.string_arena))
+        .map(|index| table.get_int(index as i64))
+        .collect();
+    let mut loadout = TalentLoadoutState::default();
+    for row in rows {
+        add_import_entry(state, row, &mut loadout)?;
+    }
+    Ok(loadout)
+}
+
+fn entry_number(state: &mut LuaState, row: Val, key: &str) -> LuaResult<u32> {
+    match table_get(state, row, key) {
+        Val::Num(n) if n >= 0.0 && n <= u32::MAX as f64 && n.fract() == 0.0 => Ok(n as u32),
+        _ => Err(rilua::runtime_error(format!("invalid import entry {key}"))),
+    }
+}
+
+fn add_import_entry(
+    state: &mut LuaState,
+    row: Val,
+    loadout: &mut TalentLoadoutState,
+) -> LuaResult<()> {
+    let id = entry_number(state, row, "nodeID")?;
+    let ranks = entry_number(state, row, "ranksPurchased")?;
+    let granted = entry_number(state, row, "ranksGranted")?;
+    let entry = entry_number(state, row, "selectionEntryID")?;
+    // Granted ranks are part of the trait catalog, not spent currency.
+    if ranks > 0 {
+        let total = loadout.node_ranks.entry(id).or_default();
+        *total = total
+            .checked_add(ranks)
+            .ok_or_else(|| rilua::runtime_error("import rank overflow"))?;
+    }
+    if ranks > 0 || granted > 0 {
+        loadout.node_selections.insert(id, entry);
+    }
+    Ok(())
 }

@@ -302,7 +302,11 @@ fn binding_part_matches(
 
 // INFERRED: a click callback carries a button even on the release edge.
 pub(crate) fn click_button_number(name: &str) -> Option<u8> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
+    if !matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         return None;
     }
     match name {

@@ -30,6 +30,18 @@ pub(super) fn register_small_namespaces(state: &mut LuaState) -> LuaResult<()> {
         crate::client_profile::ClientProfile::Wrath => {}
         _ => register_flat_namespace(state, "C_LossOfControl", C_LOSS_OF_CONTROL_METHODS)?,
     }
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        table_set_rust_fn_static(
+            state,
+            state.global,
+            "HasFullControl",
+            crate::c_api::c_loss_of_control::has_full_control,
+        )?;
+    }
+    register_other_small_namespaces(state)
+}
+
+fn register_other_small_namespaces(state: &mut LuaState) -> LuaResult<()> {
     register_flat_namespace(state, "C_Bank", C_BANK_METHODS)?;
     crate::c_api::new_items::register(state)?;
     if !crate::client_profile::ACTIVE.uses_vignette_info_model() {

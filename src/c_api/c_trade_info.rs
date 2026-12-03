@@ -6,7 +6,7 @@ use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
-#[cfg(feature = "client-ptr")]
+#[cfg(any(feature = "client-ptr", feature = "client-retail"))]
 use rilua::Val;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -164,4 +164,36 @@ fn set_trade_money_cursor(state: &mut LuaState, amount: u64) -> LuaResult<()> {
         return Ok(());
     }
     cursor_model::place(state, CursorInfo::Money { copper: amount })
+}
+
+#[cfg(feature = "client-retail")]
+pub(crate) fn cancel_trade_accept(state: &mut LuaState) -> LuaResult<u32> {
+    let target = {
+        let mut sim = borrow_state_mut(state)?;
+        let Some(trade) = sim.active_trade.as_mut() else {
+            return Ok(0);
+        };
+        if !trade.player_accepted {
+            return Ok(0);
+        }
+        trade.player_accepted = false;
+        let target = trade.target_accepted;
+        remove_pending_accept_updates(&mut sim.events);
+        target
+    };
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+        state,
+        "TRADE_ACCEPT_UPDATE",
+        &[Val::Num(0.0), Val::Num(f64::from(u8::from(target)))],
+    )?;
+    Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+fn remove_pending_accept_updates(events: &mut crate::event::EventQueue) {
+    for event in events.drain() {
+        if event.name != "TRADE_ACCEPT_UPDATE" {
+            events.push(event);
+        }
+    }
 }

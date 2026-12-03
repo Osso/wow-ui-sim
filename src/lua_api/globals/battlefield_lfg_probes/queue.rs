@@ -74,6 +74,19 @@ pub(super) fn join_single_lfg(state: &mut LuaState) -> LuaResult<u32> {
     join_lfg(state)
 }
 
+#[cfg(feature = "client-retail")]
+pub(super) fn leave_single_lfg(state: &mut LuaState) -> LuaResult<u32> {
+    let (removed, proposal) = crate::c_api::c_lfg_info::leave_single_queue(state)?;
+    if proposal {
+        dispatch_event_now(state, "LFG_PROPOSAL_DONE", &[])?;
+    }
+    if removed || proposal {
+        dispatch_event_now(state, "LFG_UPDATE", &[])?;
+        dispatch_event_now(state, "LFG_QUEUE_STATUS_UPDATE", &[])?;
+    }
+    Ok(0)
+}
+
 /// `JoinLFG(category)` marks the category as queued. Proposal/server matching
 /// state is out of scope for now, but Blizzard panels can observe the queued
 /// mode through `GetLFGMode`.
@@ -208,12 +221,26 @@ fn first_queued_lfg_id(state: &LuaState, category: i32) -> LuaResult<Option<i32>
         .and_then(|ids| ids.iter().next().copied()))
 }
 
+#[cfg(feature = "client-retail")]
+fn selected_wing_is_queued(state: &LuaState, category: i32) -> LuaResult<bool> {
+    let Some(id) = stack_i32(state, 2) else {
+        return Ok(true);
+    };
+    let sim = borrow_state(state)?;
+    Ok(sim
+        .lfg_queued_dungeons
+        .get(&category)
+        .is_some_and(|ids| ids.contains(&id)))
+}
+
 /// `GetLFGInfoServer(category[, lfgID])` feeds Blizzard's Lua `GetLFGMode`.
 /// The simulator models only "queued for this category" and leaves server
 /// proposal/listing details inert.
 pub(super) fn get_lfg_info_server(state: &mut LuaState) -> LuaResult<u32> {
     let category = stack_i32(state, 1).unwrap_or(0);
     let queued = is_category_queued(state, category)?;
+    #[cfg(feature = "client-retail")]
+    let queued = queued && selected_wing_is_queued(state, category)?;
     let roles = borrow_state(state)?.lfg_roles.clone();
     state.push(Val::Bool(false)); // inParty
     state.push(Val::Bool(false)); // joined

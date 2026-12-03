@@ -26,7 +26,7 @@
 ## Known gaps (current cycle)
 
 - [ ] Retail request submission, send availability, rate limiting, server acceptance, and replicated update producer are not modeled.
-- [ ] Retail `HasLootSpecializations` remains unavailable because the ordinary `true` result is INFERRED; the original menu's `CanShow` path cannot be verified.
+- [ ] UNKNOWN: native `HasLootSpecializations` eligibility outside ordinary specialized classes. INFERRED: the simulator uses the active class catalog.
 - [ ] Exact rate-limit reset semantics, request-send availability, and repeated-value response behavior remain unknown.
 - [ ] Non-Retail behavior remains the pre-existing simulator model; R44-Q3 does not establish its native parity.
 

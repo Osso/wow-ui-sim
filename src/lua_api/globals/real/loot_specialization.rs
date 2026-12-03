@@ -12,10 +12,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
     table_set_rust_fn_static(state, state.global, "GetLootSpecialization", get)?;
     table_set_rust_fn_static(state, state.global, "SetLootSpecialization", set)?;
-    if ACTIVE != ClientProfile::Retail {
-        table_set_rust_fn_static(state, state.global, "HasLootSpecializations", has)?;
-    }
-    Ok(())
+    // Retail SpecializationSharedDocumentation.lua:84.
+    table_set_rust_fn_static(state, state.global, "HasLootSpecializations", has)
 }
 
 fn get(state: &mut LuaState) -> LuaResult<u32> {

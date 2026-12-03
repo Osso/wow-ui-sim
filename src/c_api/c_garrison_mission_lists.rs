@@ -22,6 +22,8 @@ pub struct GarrisonMissionLists {
     pub follower_quality_tables: HashMap<u32, Vec<(u32, f64)>>,
     /// INFERRED (R88do, native evidence pending): supplied NPC interaction state.
     pub at_garrison_mission_npc: bool,
+    pub visit_available: bool,
+    pub using_party_garrison: bool,
     /// INFERRED (R88dr, native evidence pending): explicit map-tab visibility state.
     pub should_show_map_tab: Option<bool>,
 }
@@ -117,7 +119,47 @@ fn register_mission_npc(state: &mut LuaState, namespace: GcRef<Table>) -> LuaRes
         "GetLandingPageItems",
         get_landing_page_items,
     )?;
+    register_visit_queries(state, namespace)?;
     register_mission_tooltip(state, namespace)
+}
+
+fn register_visit_queries(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "IsVisitGarrisonAvailable",
+        visit_available,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "IsUsingPartyGarrison",
+        using_party_garrison,
+    )
+}
+
+fn visit_available(state: &mut LuaState) -> LuaResult<u32> {
+    let value = borrow_state(state)?.garrison_mission_lists.visit_available;
+    state.push(Val::Bool(value));
+    Ok(1)
+}
+
+fn using_party_garrison(state: &mut LuaState) -> LuaResult<u32> {
+    let value = borrow_state(state)?
+        .garrison_mission_lists
+        .using_party_garrison;
+    state.push(Val::Bool(value));
+    Ok(1)
+}
+
+fn set_visit_observation(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let available = bool::from_stack(state, 1)?;
+    let using_party = bool::from_stack(state, 2)?;
+    let mut sim = borrow_state_mut(state)?;
+    sim.garrison_mission_lists.visit_available = available;
+    sim.garrison_mission_lists.using_party_garrison = using_party;
+    Ok(0)
 }
 
 // INFERRED legacy Retail publication: FloatingGarrisonFollowerTooltip.lua:635-649.
@@ -204,10 +246,12 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     }
     let builder = builder.set_function("SetAtGarrisonMissionNPC", set_at_garrison_mission_npc)?;
     if ACTIVE == ClientProfile::Retail {
-        builder.set_function(
-            "SetShouldShowGarrisonMissionMapTab",
-            set_should_show_map_tab,
-        )
+        builder
+            .set_function("SetGarrisonVisitObservation", set_visit_observation)?
+            .set_function(
+                "SetShouldShowGarrisonMissionMapTab",
+                set_should_show_map_tab,
+            )
     } else {
         Ok(builder)
     }

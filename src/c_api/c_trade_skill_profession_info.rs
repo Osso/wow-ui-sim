@@ -31,11 +31,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "IsRecipeProfessionLearned",
         profession_learned_for_recipe,
     )?;
-    if ACTIVE == ClientProfile::WowForever {
-        // Forever TradeSkillUIDocumentation.lua:858–870.
-        table_set_rust_fn_static(state, namespace, "GetSkillLineForGear", skill_line_for_gear)?;
-    }
-    Ok(())
+    // Retail TradeSkillUIDocumentation.lua:843; Forever:858–870.
+    table_set_rust_fn_static(state, namespace, "GetSkillLineForGear", skill_line_for_gear)
 }
 
 fn profession_info_by_skill_line_id(state: &mut LuaState) -> LuaResult<u32> {
