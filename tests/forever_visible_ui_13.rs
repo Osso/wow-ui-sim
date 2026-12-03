@@ -55,16 +55,19 @@ local function menuRow(label)
         if row:IsVisible() and row.fontString and row.fontString:GetText()==label then return row end
     end
 end
-local function check(label, quality)
+local function check(label, quality, pvpEnabled)
     UnitPopup_OpenMenu('SELF',{fromPlayerFrame=true,ownerFrame=PlayerFrame,unit='player'});
     A_Admin.AdvanceTime(.6);
     assert(menuRow(label) and menuRow(quality), 'expected visible loot menu rows');
+    assert(assert(menuRow(PVP_FLAG)):IsEnabled()==pvpEnabled);
     Menu.GetManager():CloseMenus();
 end
-check(LOOT_GROUP_LOOT,ITEM_QUALITY2_DESC);
+A_Admin.SetWarModeObservation(false,false,false);
+check(LOOT_GROUP_LOOT,ITEM_QUALITY2_DESC,true);
 assert(C_PartyInfo.SetLootMethod(Enum.LootMethod.Freeforall));
 SetLootThreshold(4);
-check(LOOT_FREE_FOR_ALL,ITEM_QUALITY4_DESC);
+A_Admin.SetWarModeObservation(false,true,false);
+check(LOOT_FREE_FOR_ALL,ITEM_QUALITY4_DESC,false);
 "#;
 
 #[test]
@@ -114,6 +117,8 @@ local function bagButton(slot)
     end
 end
 local first,second=assert(bagButton(5)),assert(bagButton(6));
+assert(C_TradeSkillUI.GetSkillLineForGear(C_Container.GetContainerItemLink(0,5))==nil);
+assert(C_TradeSkillUI.GetSkillLineForGear(7005)==393);
 A_Admin.SetShiftKeyDown(true);
 first:Click('LeftButton');
 assert(StackSplitFrame:IsVisible() and StackSplitFrame.maxStack==8);
@@ -152,7 +157,7 @@ local function selectZone(current, destination, mapID)
         if f:IsVisible() and f.MenuArrowButton and f:GetText()==current then zone=f end
     end
     assert(zone and zone.MenuArrowButton:IsVisible());
-    zone.MenuArrowButton:Click(); A_Admin.AdvanceTime(.6);
+    zone.MenuArrowButton:OpenMenu(); A_Admin.AdvanceTime(.6);
     local menu=assert(Menu.GetManager():GetOpenMenu(),'zone dropdown has no menu');
     for _,row in ipairs({menu:GetChildren()}) do
         if row:IsVisible() and row.fontString and row.fontString:GetText()==destination then
