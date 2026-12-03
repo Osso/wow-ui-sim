@@ -136,10 +136,10 @@ const APPLICANT_VIEWER: &str = r#"
     assert(not lfg.GetApplicantDungeonScoreForListing(41,1,1195) and lfg.GetApplicantDungeonScoreForListing(82,1,1195).bestRunLevel == 7)
     assert(lfg.GetApplicantPvpRatingInfoForListing(41,1,1195).rating == 1350 and lfg.GetApplicantPvpRatingInfoForListing(82,1,1195).rating == 1850)
     assert(not lfg.GetApplicantPvpRatingInfoForListing(82,1,999))
-    assert(lfg.GetNumInvitedApplicantMembers() == 0 and lfg.GetNumPendingApplicantMembers() == 0)
+    assert(lfg.GetNumInvitedApplicantMembers() == 0 and lfg.GetNumPendingApplicantMembers() == 2)
     a.InviteButton:GetScript('OnClick')(a.InviteButton)
     assert(lfg.GetApplicantInfo(41).pendingApplicationStatus == 'invited' and lfg.GetApplicantInfo(41).applicationStatus == 'applied')
-    assert(lfg.GetNumInvitedApplicantMembers() == 1)
+    assert(lfg.GetNumInvitedApplicantMembers() == 1 and lfg.GetNumPendingApplicantMembers() == 1)
     snapshot = snapshot:gsub('"applicantID":41,"applicationStatus":"applied"','"applicantID":41,"applicationStatus":"invited"')
     A_Admin.SetLfgApplicants(snapshot)
     LFGListApplicationViewer_UpdateApplicant(a,41)
@@ -161,8 +161,8 @@ const APPLICANT_VIEWER: &str = r#"
     listener:SetScript('OnEvent', function() count = count + 1 end)
     lfg.RefreshApplicants()
     assert(count == 1 and not lfg.GetApplicantInfo(41).isNew and lfg.GetApplicantInfo(99) == nil)
-    A_Admin.SetLfgApplicants([[ [{"applicantID":90,"applicationStatus":"applied","pendingApplicationStatus":"invited","members":[{},{}]},{"applicantID":91,"applicationStatus":"invited","pendingApplicationStatus":"invited","members":[{}]}] ]])
-    assert(lfg.GetNumPendingApplicantMembers() == 2 and lfg.GetNumInvitedApplicantMembers() == 3)
+    A_Admin.SetLfgApplicants([[ [{"applicantID":90,"applicationStatus":"applied","pendingApplicationStatus":"invited","members":[{},{}]},{"applicantID":91,"applicationStatus":"invited","pendingApplicationStatus":"invited","members":[{}]},{"applicantID":92,"applicationStatus":"applied","members":[{},{},{},{}]}] ]])
+    assert(lfg.GetNumPendingApplicantMembers() == 4 and lfg.GetNumInvitedApplicantMembers() == 3)
 "#;
 
 #[cfg(feature = "client-retail")]

@@ -373,18 +373,22 @@ fn count_members(state: &mut LuaState, matches: impl Fn(&Applicant) -> bool) -> 
     Ok(1)
 }
 
-fn invited_count(state: &mut LuaState) -> LuaResult<u32> {
-    count_members(state, |row| {
-        row.application_status == "invited"
-            || row.pending_application_status.as_deref() == Some("invited")
-    })
+fn has_invitation(row: &Applicant) -> bool {
+    row.application_status == "invited"
+        || row.pending_application_status.as_deref() == Some("invited")
 }
 
-// INFERRED: reserve members whose invite is in flight, not every waiting applicant.
+fn invited_count(state: &mut LuaState) -> LuaResult<u32> {
+    count_members(state, has_invitation)
+}
+
+// INFERRED: the auto-accept consumer adds pending and invited member counts.
+// Waiting applicants without an outstanding invitation are pending candidates.
 fn pending_count(state: &mut LuaState) -> LuaResult<u32> {
     count_members(state, |row| {
-        row.application_status != "invited"
-            && row.pending_application_status.as_deref() == Some("invited")
+        row.application_status == "applied"
+            && !has_invitation(row)
+            && row.pending_application_status.is_none()
     })
 }
 
