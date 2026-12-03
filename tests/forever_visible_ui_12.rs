@@ -360,3 +360,34 @@ assert(GetMoney()==112745 and C_Item.GetItemCount(1728)==1 and C_Item.GetItemCou
 assert(OpenAllMail:IsEnabled() and OpenAllMail:GetText()==OPEN_ALL_MAIL_BUTTON);
 assert(not C_Mail.IsCommandPending());
 "#;
+
+#[test]
+fn original_bag_modified_click_splits_or_links_stack() {
+    replay(BAG_MODIFIED_CLICK);
+}
+
+const BAG_MODIFIED_CLICK: &str = r#"
+A_Admin.SetManualClock(100);
+A_Admin.ClearBags(); A_Admin.AddBagItem(0,5,2840,8); A_Admin.AddBagItem(0,6,2840,5);
+OpenBackpack(); A_Admin.AdvanceTime(.6);
+local function bagButton(slot)
+    local b=EnumerateFrames();
+    while b do
+        if b:IsVisible() and b.GetItemLocation and b.GetBagID and b:GetBagID()==0 and b:GetID()==slot then return b end
+        b=EnumerateFrames(b);
+    end
+end
+local first,second=assert(bagButton(5)),assert(bagButton(6));
+A_Admin.SetShiftKeyDown(true);
+first:Click('LeftButton');
+assert(StackSplitFrame:IsVisible() and StackSplitFrame.maxStack==8);
+StackSplitFrame:Hide();
+second:Click('RightButton');
+assert(StackSplitFrame:IsVisible() and StackSplitFrame.maxStack==5);
+StackSplitFrame:Hide();
+ChatFrameUtil.ActivateChat(ChatFrame1EditBox);
+ChatFrame1EditBox:SetText('');
+second:Click('LeftButton');
+A_Admin.SetShiftKeyDown(false);
+assert(not StackSplitFrame:IsVisible() and ChatFrame1EditBox:GetText():find('item:2840',1,true));
+"#;
