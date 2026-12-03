@@ -96,7 +96,7 @@ const APPLICANT_VIEWER: &str = r#"
     assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder'))
     LFGListPVEStub_OnShow(LFGListPVEStub)
     local lfg = C_LFGList
-    assert(select("#", lfg.GetApplicants()) == 0)
+    assert(select('#', lfg.GetApplicants()) == 0)
     assert(lfg.CreateListing({activityIDs={1195}}))
     assert(#lfg.GetApplicants() == 0)
     local snapshot = [[
