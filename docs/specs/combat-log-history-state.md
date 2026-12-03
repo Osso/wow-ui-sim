@@ -12,6 +12,12 @@ Retail and WoW Forever expose a shared Rust-backed history model in `src/c_api/c
 - [x] Run the selected original Blizzard_CombatLogProcessor against empty history and at least two distinct host records on Retail and Forever.
 - [x] Keep other profiles on their existing compatibility shims.
 
+### Generated messages
+
+- [x] The selected original Retail and Forever processors replay distinct host entries in newest-to-oldest traversal, appending each backfill line with its text and RGB color intact.
+- [ ] **INFERRED:** `C_CombatLogSecure.CreateCombatLogMessage` stores newest lines at the front and oldest lines at the back of the Rust message output, and dispatches `COMBAT_LOG_MESSAGE` with the documented argument values. The notification drives the original chat view; the output does not create or change combat history entries.
+- **VERIFIED declarations (both pins):** `CombatLogSecureDocumentation.lua:21–33` declares the five arguments and no returns; `CombatLogSharedDocumentation.lua:13–14` declares Newest and Oldest. `Blizzard_CombatLogProcessor.toc:3–8` selects `Blizzard_CombatLogProcessor.lua:103–119`, which sends processed events and backfill lines. `Blizzard_CombatLog.toc:3–8` selects `Mainline/Blizzard_CombatLog.lua:1673–1701`, which selects append or backfill on the original chat view.
+
 ## How it works
 
 - [Combat-log history system](../wiki/systems/combat-log-history.md)
@@ -27,7 +33,7 @@ Retail and WoW Forever expose a shared Rust-backed history model in `src/c_api/c
 
 ## Tests asserting this spec
 
-`tests/combat_log_history.rs::original_processor_refilters_empty_and_host_supplied_history` covers empty result shapes, filter-settings identity in the Rust model, and two distinct host records through the selected original processor's refilter path. Exact Retail and Forever results are recorded in the lane report.
+`tests/combat_log_history.rs::original_processor_refilters_empty_and_host_supplied_history` covers empty result shapes, filter-settings identity in the Rust model, and two distinct host records through the selected original processor's refilter path. `original_processor_respects_distinct_message_limits` also verifies the emitted text, color and order. Exact Retail and Forever results are recorded in the lane report.
 
 ## Known gaps (current cycle)
 

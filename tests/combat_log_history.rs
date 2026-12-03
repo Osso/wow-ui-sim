@@ -26,6 +26,7 @@ fn original_processor_respects_distinct_message_limits() {
     assert_processor_is_runtime_selected();
     let env = load_combat_log_processor();
     install_test_message_formatter(&env);
+    install_message_event_observer(&env);
     env.state().borrow_mut().combat_log_history.entries = vec![
         entry(1.0, "COMBATLOG_TEST_FIRST"),
         entry(2.0, "COMBATLOG_TEST_SECOND"),
@@ -41,10 +42,30 @@ fn original_processor_respects_distinct_message_limits() {
             assert_eq!(running, tick < limit);
         }
     }
+    assert_observed_backfill_lines(&env);
+}
+
+fn install_message_event_observer(env: &WowLuaEnv) {
+    env.exec(r#"
+        __combatLogMessageEvents = {}
+        local frame = CreateFrame('Frame')
+        frame:RegisterEvent('COMBAT_LOG_MESSAGE')
+        frame:SetScript('OnEvent', function(_, _, text, r, g, b, order)
+            assert(r == 1 and g == 1 and b == 1 and order == Enum.CombatLogMessageOrder.Oldest)
+            table.insert(__combatLogMessageEvents, text)
+        end)
+    "#).unwrap();
+}
+
+fn assert_observed_backfill_lines(env: &WowLuaEnv) {
+    let expected = ["COMBATLOG_TEST_THIRD", "COMBATLOG_TEST_THIRD", "COMBATLOG_TEST_SECOND"];
     let sim = env.state().borrow();
     let messages: Vec<_> = sim.combat_log_history.created_messages.iter().map(|m| m.text.as_str()).collect();
-    assert_eq!(messages, ["COMBATLOG_TEST_THIRD", "COMBATLOG_TEST_THIRD", "COMBATLOG_TEST_SECOND"]);
+    assert_eq!(messages, expected);
     assert!(sim.combat_log_history.created_messages.iter().all(|m| m.color == [1.0; 3] && !m.newest));
+    drop(sim);
+    let emitted: String = env.eval("return table.concat(__combatLogMessageEvents, ',')").unwrap();
+    assert_eq!(emitted, expected.join(","));
 }
 
 fn assert_processor_is_runtime_selected() {

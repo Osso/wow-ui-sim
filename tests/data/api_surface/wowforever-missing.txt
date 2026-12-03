@@ -130,7 +130,6 @@ C_CombatLog.DoesObjectMatchFilter # not-yet: temporary Lua workaround
 C_CombatLog.RefilterEntries # not-yet: temporary Lua workaround
 C_CombatLogSecure.AddEventFilter # not-yet: temporary Lua workaround
 C_CombatLogSecure.ClearEventFilters # not-yet: temporary Lua workaround
-C_CombatLogSecure.CreateCombatLogMessage # not-yet: temporary Lua workaround
 C_CombatText.GetCurrentEventInfo # not-yet: temporary Lua workaround
 C_Commentator.AddPlayerOverrideName # not-yet
 C_Commentator.AddTrackedDefensiveAuras # not-yet
