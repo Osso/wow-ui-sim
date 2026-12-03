@@ -1,0 +1,26 @@
+# Mount journal lifecycle
+
+The mount journal and player movement state describe the same summon/dismiss transition.
+
+## What it must do
+
+- [ ] Summoning a collected usable mount updates `IsMounted` and the active mount tuple; dismissing clears both. The original button displays Mount or Dismount.
+- [ ] `SetIsFavorite` changes the favorite projection of the same mount ID and refreshes the original star. Clearing reverses the projection.
+- [ ] INFERRED: publish `PLAYER_MOUNT_DISPLAY_CHANGED`, `COMPANION_UPDATE` and a model-scene refresh when the mounted presentation changes; publish a journal search refresh after a favorite change. Native acknowledgment and notification order are unknown.
+
+## Implementation inventory
+
+- `src/lua_api/globals/font_strings_collection/mount_journal.rs` — journal projections and mutations.
+- `src/lua_api/globals/real/player_actions.rs` — legacy dismount.
+
+## Evidence
+
+VERIFIED: Retail Collections Mainline `Blizzard_MountCollection.lua:298–305,329,396–400,414–426,799–807,868–889` reads the favorite and active projections and refreshes the displayed mount on the model-scene event.
+
+## Tests asserting this spec
+
+- `tests/startup_collection_regressions.rs`
+
+## Out of scope
+
+3D mount preview rendering and server spell acknowledgments.

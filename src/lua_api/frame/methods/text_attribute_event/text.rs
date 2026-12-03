@@ -58,6 +58,7 @@ struct TooltipLineValues {
 struct AutoTextHeightState {
     fits_html: bool,
     is_fontstring: bool,
+    multiline_editbox: bool,
     has_text: bool,
     height_is_text_auto: bool,
     height: f32,
@@ -371,6 +372,7 @@ fn read_auto_text_height_state(state: &LuaState, id: u64) -> Option<AutoTextHeig
     sim.widgets.get(id).map(|frame| AutoTextHeightState {
         fits_html: frame.fits_simple_html_contents(),
         is_fontstring: frame.widget_type == WidgetType::FontString,
+        multiline_editbox: frame.widget_type == WidgetType::EditBox && frame.editbox_multi_line,
         has_text: frame.text.as_ref().is_some_and(|text| !text.is_empty()),
         height_is_text_auto: frame.height_is_text_auto,
         height: frame.height,
@@ -378,8 +380,7 @@ fn read_auto_text_height_state(state: &LuaState, id: u64) -> Option<AutoTextHeig
 }
 
 fn should_update_auto_text_height(current: &AutoTextHeightState) -> bool {
-    current.is_fontstring
-        && current.has_text
+    (current.multiline_editbox || (current.is_fontstring && current.has_text))
         && (current.height.abs() <= f32::EPSILON || current.height_is_text_auto)
 }
 
@@ -667,17 +668,27 @@ fn frame_text_measurement(state: &LuaState, id: u64) -> (String, Option<String>,
     let Some(frame) = sim.widgets.get(id) else {
         return (String::new(), None, 12.0);
     };
-    let measurement_frame = frame
-        .children_keys
-        .get("Text")
-        .and_then(|&child_id| sim.widgets.get(child_id))
-        .unwrap_or(frame);
+    let measurement_frame = text_measurement_frame(&sim, frame);
     let text = frame_text_value(&sim, measurement_frame, true).unwrap_or_default();
     (
         text,
         measurement_frame.font.clone(),
         measurement_frame.font_size,
     )
+}
+
+fn text_measurement_frame<'a>(
+    sim: &'a SimState,
+    frame: &'a crate::widget::Frame,
+) -> &'a crate::widget::Frame {
+    if frame.widget_type == WidgetType::EditBox {
+        return frame;
+    }
+    frame
+        .children_keys
+        .get("Text")
+        .and_then(|&id| sim.widgets.get(id))
+        .unwrap_or(frame)
 }
 
 fn frame_text_scale_value(state: &LuaState, id: u64) -> f64 {
@@ -715,11 +726,7 @@ pub(super) fn measure_text_width(state: &LuaState, id: u64) -> f64 {
 fn frame_inline_icon_markup(state: &LuaState, id: u64) -> Option<String> {
     let sim = borrow_state(state).expect("sim state should exist");
     let frame = sim.widgets.get(id)?;
-    let measurement_frame = frame
-        .children_keys
-        .get("Text")
-        .and_then(|&child_id| sim.widgets.get(child_id))
-        .unwrap_or(frame);
+    let measurement_frame = text_measurement_frame(&sim, frame);
     frame_text_value(&sim, measurement_frame, false)
         .filter(|text| crate::render::inline_markup::has_inline_icons(text))
 }

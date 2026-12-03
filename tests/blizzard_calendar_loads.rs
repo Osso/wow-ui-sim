@@ -1634,3 +1634,38 @@ fn future_day_menu_respects_guild_announcement_permission(env: &WowLuaEnv) {
     assert!(env.eval::<bool>("return AuditGuildDayMenu()").unwrap());
 }
 }
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_calendar_description_grows_with_text(env: &WowLuaEnv) {
+    env.exec(r#"
+        A_Admin.SetManualClock(100)
+        ToggleCalendar()
+        CalendarNextMonthButton:Click()
+        CalendarDayButton15:Click('RightButton')
+        A_Admin.AdvanceTime(.2)
+        local f=EnumerateFrames()
+        while f do
+            if f:IsVisible() and f:IsObjectType('Button') then
+                local matches=f:GetText()==CALENDAR_CREATE_EVENT
+                for _,region in ipairs({f:GetRegions()}) do
+                    if region:IsObjectType('FontString') and region:GetText()==CALENDAR_CREATE_EVENT then matches=true end
+                end
+                if matches then f:Click('LeftButton'); break end
+            end
+            f=EnumerateFrames(f)
+        end
+        assert(f and CalendarCreateEventFrame:IsVisible(), "original Create Event opens")
+        local box=CalendarCreateEventDescriptionContainer.ScrollingEditBox
+        local edit=box:GetEditBox()
+        box:SetFocus()
+        box:SetText('Raid at seven.')
+        A_Admin.AdvanceTime(.5)
+        local first=edit:GetTextHeight()
+        assert(first>0 and edit:GetHeight()>0, "description has positive extent")
+        box:SetText('Raid at seven.\nBring food.\nMeet outside.')
+        A_Admin.AdvanceTime(.5)
+        assert(edit:GetTextHeight()>first and edit:GetHeight()>first, "description grows across lines")
+    "#).unwrap();
+}
+}

@@ -20,7 +20,8 @@
 //! Registered from `register_tail_globals` after `missing_surface`.
 
 use crate::event::Event;
-use crate::lua_api::methods::borrow_state_mut;
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::BattlefieldStatus;
 use crate::lua_bridge::stack_val;
 use rilua::vm::state::LuaState;
@@ -50,12 +51,30 @@ fn stack_truthy(state: &mut LuaState, index: i32) -> bool {
     }
 }
 
-/// `JoinBattlefield(index, joinAs)` — enter the queue at `index`
-/// (defaults to 1). `joinAs` is accepted but ignored (retail uses it to
-/// distinguish party/group join flavour; sim has one queue slot).
+/// `JoinBattlefield(id, joinAs)` — enter the single modeled queue.
+/// INFERRED: request IDs outside the visible slot range use slot 1.
 pub(super) fn join_battlefield(state: &mut LuaState) -> LuaResult<u32> {
-    let index = stack_i32(state, 1).unwrap_or(1);
-    queue_battlefield(state, index, format!("Battleground {index}"))?;
+    let request_id = stack_i32(state, 1).unwrap_or(1);
+    let (slot, name) = {
+        let sim = borrow_state(state)?;
+        if sim.max_battlefield_id < 1 {
+            return Ok(0);
+        }
+        let slot = if (1..=sim.max_battlefield_id).contains(&request_id) {
+            request_id
+        } else {
+            1
+        };
+        let name = sim
+            .world
+            .random_bg_info
+            .as_ref()
+            .filter(|info| info.bg_id == request_id)
+            .map(|info| info.name.clone())
+            .unwrap_or_else(|| format!("Battleground {request_id}"));
+        (slot, name)
+    };
+    queue_battlefield(state, slot, name)?;
     Ok(0)
 }
 
@@ -67,7 +86,7 @@ pub(crate) fn queue_battlefield(state: &mut LuaState, index: i32, name: String) 
         st.battlefield_queue.index = index;
         st.battlefield_queue.name = name;
     }
-    push_event(state, "UPDATE_BATTLEFIELD_STATUS")
+    dispatch_event_now(state, "UPDATE_BATTLEFIELD_STATUS", &[])
 }
 
 /// `AcceptBattlefieldPort(index, accept)` — accept/decline the port
@@ -87,7 +106,7 @@ fn accept_battlefield_port(state: &mut LuaState) -> LuaResult<u32> {
             st.battlefield_queue.name.clear();
         }
     }
-    push_event(state, "UPDATE_BATTLEFIELD_STATUS")?;
+    dispatch_event_now(state, "UPDATE_BATTLEFIELD_STATUS", &[])?;
     Ok(0)
 }
 
@@ -101,7 +120,7 @@ fn leave_battlefield(state: &mut LuaState) -> LuaResult<u32> {
         st.battlefield_queue.index = 0;
         st.battlefield_queue.name.clear();
     }
-    push_event(state, "UPDATE_BATTLEFIELD_STATUS")?;
+    dispatch_event_now(state, "UPDATE_BATTLEFIELD_STATUS", &[])?;
     Ok(0)
 }
 
@@ -114,7 +133,7 @@ fn queue_for_lfg(state: &mut LuaState) -> LuaResult<u32> {
         st.battlefield_queue.index = 1;
         st.battlefield_queue.name = format!("LFG Dungeon {dungeon}");
     }
-    push_event(state, "UPDATE_BATTLEFIELD_STATUS")?;
+    dispatch_event_now(state, "UPDATE_BATTLEFIELD_STATUS", &[])?;
     Ok(0)
 }
 
@@ -137,6 +156,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     // C_PvP.JoinBattlefield retains this queue producer; classic keeps the global.
     #[cfg(not(feature = "retail-12-0-0"))]
     LuaApiMut::register_function(lua, "JoinBattlefield", join_battlefield)?;
+    #[cfg(feature = "client-retail")]
+    LuaApiMut::register_function(lua, "JoinSkirmish", crate::c_api::c_pvp::skirmish::join)?;
     LuaApiMut::register_function(lua, "AcceptBattlefieldPort", accept_battlefield_port)?;
     LuaApiMut::register_function(lua, "LeaveBattlefield", leave_battlefield)?;
     LuaApiMut::register_function(lua, "QueueForLFG", queue_for_lfg)?;

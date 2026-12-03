@@ -1,4 +1,5 @@
 //! Explicit PvP catalog/eligibility snapshots; queue requests use the existing queue.
+pub use super::skirmish::SkirmishInfo;
 use std::collections::BTreeMap;
 
 use crate::lua_api::methods::{
@@ -41,6 +42,7 @@ pub struct PvpCatalog {
     /// Host-supplied reward rows keyed by honor level; empty by default.
     pub honor_rewards: BTreeMap<i32, HonorRewardInfo>,
     pub battlegrounds: Vec<BattlegroundInfo>,
+    pub skirmishes: BTreeMap<i32, SkirmishInfo>,
     pub training_enabled: bool,
     pub training_eligible: bool,
     pub training_failure_reason: String,
@@ -61,6 +63,7 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
     }
     #[cfg(feature = "client-retail")]
     super::rating_observations::register_personal(state, ns)?;
+    super::skirmish::register(state, ns)?;
     table_set_rust_fn_static(state, ns, "GetHonorRewardInfo", get_honor_reward_info)?;
     table_set_rust_fn_static(state, ns, "GetNextHonorLevelForReward", next_honor_reward)?;
     table_set_rust_fn_static(state, ns, "CanPlayerUseRatedPVPUI", rated_eligible)?;

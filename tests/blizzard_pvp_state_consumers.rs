@@ -103,3 +103,64 @@ fn player_frame_timer_consumer_reads_timer_state() {
     )
     .expect("original PlayerFrame consumer must read supplied timer state");
 }
+
+#[cfg(feature = "client-retail")]
+fn open_quick_match(env: &WowLuaEnv) {
+    env.exec(r#"
+        A_Admin.SetManualClock(100)
+        A_Admin.SetPartySize(0)
+        TogglePVPUI()
+        A_Admin.AdvanceTime(.3)
+        assert(HonorFrame:IsVisible())
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_skirmish_queue_button_submits_and_clears(env: &WowLuaEnv) {
+    open_quick_match(env);
+    assert_eq!(env.eval::<bool>("return C_PvP.GetSkirmishInfo(4)==nil").unwrap(), true);
+    use wow_ui_sim::c_api::c_pvp::catalog::SkirmishInfo;
+    for (name, max_players) in [("Solo Test", 1), ("Group Test", 3)] {
+        env.state().borrow_mut().pvp_catalog.skirmishes.insert(4, SkirmishInfo {
+            name: name.into(), matchmaking_type: 0, min_players: 0, max_players,
+            icon: 1, long_description: "Long".into(), short_description: "Short".into(),
+        });
+        let observed: (String, i32) = env.eval("local i=C_PvP.GetSkirmishInfo(4); return i.name,i.maxPlayers").unwrap();
+        assert_eq!(observed, (name.into(), max_players as i32));
+    }
+    env.state().borrow_mut().pvp_catalog.skirmishes.clear();
+    env.exec(r#"
+        local h=HonorFrame
+        h.BonusFrame.Arena1Button:Click()
+        A_Admin.AdvanceTime(.3)
+        assert(h.QueueButton:IsEnabled())
+        h.QueueButton:Click()
+        A_Admin.AdvanceTime(.5)
+        assert(GetBattlefieldStatus(1)=="queued" and QueueStatusButton:IsVisible())
+        LeaveBattlefield()
+        A_Admin.AdvanceTime(.5)
+        assert(GetBattlefieldStatus(1)=="none" and not QueueStatusButton:IsVisible())
+    "#).unwrap();
+}
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_random_battleground_queue_uses_visible_slot(env: &WowLuaEnv) {
+    open_quick_match(env);
+    env.exec(r#"
+        local h=HonorFrame
+        h.BonusFrame.RandomBGButton:Click()
+        A_Admin.AdvanceTime(.3)
+        assert(h.QueueButton:IsEnabled())
+        h.QueueButton:Click()
+        A_Admin.AdvanceTime(.5)
+        assert(GetBattlefieldStatus(1)=="queued" and QueueStatusButton:IsVisible())
+        assert(GetBattlefieldStatus(0)=="none")
+        LeaveBattlefield()
+        A_Admin.AdvanceTime(.5)
+        assert(GetBattlefieldStatus(1)=="none" and not QueueStatusButton:IsVisible())
+    "#).unwrap();
+}
+}

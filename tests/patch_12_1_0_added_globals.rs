@@ -426,6 +426,10 @@ fn random_training_ground_joins_queue_battlefield() {
     eval_ok(
         &env,
         r#"
+        QueueUpdates=0
+        local listener=CreateFrame('Frame')
+        listener:RegisterEvent('UPDATE_BATTLEFIELD_STATUS')
+        listener:SetScript('OnEvent',function() QueueUpdates=QueueUpdates+1 end)
         C_PvP.JoinRandomTrainingGroundBattleground()
         local status, name = GetBattlefieldStatus(1)
         if status ~= "queued" or name ~= "Random Training Ground" then return "bg:" .. tostring(name) end
@@ -435,15 +439,7 @@ fn random_training_ground_joins_queue_battlefield() {
         return "ok"
         "#,
     );
-    let queued_updates = env
-        .state()
-        .borrow()
-        .events
-        .pending()
-        .iter()
-        .filter(|event| event.name == "UPDATE_BATTLEFIELD_STATUS")
-        .count();
-    assert_eq!(queued_updates, 2);
+    assert_eq!(env.eval::<i32>("return QueueUpdates").unwrap(), 2);
 }
 
 #[cfg(feature = "fullscreen-browser-close")]
