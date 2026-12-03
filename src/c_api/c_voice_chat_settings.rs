@@ -8,12 +8,18 @@ use rilua::vm::state::LuaState;
 use rilua::vm::{gc::arena::GcRef, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
 
+pub(super) mod forever;
+
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if ACTIVE == ClientProfile::Wrath {
         return Ok(());
     }
     let namespace = super::ensure_namespace(state, "C_VoiceChat")?;
     table_set_rust_fn_static(state, namespace, "CanAccessSettings", query_settings_access)?;
+    if ACTIVE == ClientProfile::WowForever {
+        table_set_rust_fn_static(state, namespace, "SetOutputVolume", set_output_volume)?;
+        forever::register(state, namespace)?;
+    }
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         register_control_settings(state, namespace)?;
         register_mute_controls(state, namespace)?;
@@ -165,4 +171,12 @@ fn toggle_muted(state: &mut LuaState) -> LuaResult<u32> {
 fn toggle_deafened(state: &mut LuaState) -> LuaResult<u32> {
     let deafened = borrow_state(state)?.voice_chat.deafened;
     apply_deafened(state, !deafened)
+}
+
+fn set_output_volume(state: &mut LuaState) -> LuaResult<u32> {
+    let volume = read_slider_value(state)?;
+    let mut sim = borrow_state_mut(state)?;
+    sim.voice_chat.output_volume = (volume / VOICE_MAX_VALUE) as f32;
+    sim.cvars.set("VoiceOutputVolume", &volume.to_string());
+    Ok(0)
 }

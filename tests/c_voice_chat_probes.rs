@@ -251,7 +251,8 @@ fn get_microphone_volume_returns_seeded_value() {
 fn get_output_volume_returns_seeded_value() {
     let env = env();
     let vol: f64 = env.eval("return C_VoiceChat.GetOutputVolume()").unwrap();
-    assert!((vol - 1.0).abs() < 1e-6);
+    let expected = if cfg!(feature = "client-wowforever") { 100.0 } else { 1.0 };
+    assert!((vol - expected).abs() < 1e-6);
 }
 
 #[test]

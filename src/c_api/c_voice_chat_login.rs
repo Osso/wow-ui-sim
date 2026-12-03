@@ -42,6 +42,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("SetVoiceChatLoggedIn", set_logged_in)?
         .set_function("SetVoiceChatEnabled", set_enabled)?
         .set_function("SetVoiceChatConnected", set_connected)?
+        .set_function("SetVoiceSettingsAccess", set_settings_access)?
         .set_function("SetCanPlayerUseVoiceChat", set_can_use_voice_chat)?
         .set_function(
             "SetJoinClubVoiceChannelError",
@@ -49,6 +50,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         )?
         .set_function("SetChannelJoinPending", set_channel_join_pending)
         .and_then(super::c_voice_chat_remote_voices::register_admin)
+        .and_then(super::c_voice_chat_settings::forever::register_admin)
 }
 
 fn publishes_login_state() -> bool {
@@ -183,6 +185,16 @@ fn set_logged_in(state: &mut LuaState) -> LuaResult<u32> {
             "A_Admin.SetVoiceChatLoggedIn: expected boolean",
         ));
     };
-    borrow_state_mut(state)?.voice_chat.logged_in = logged_in;
+    let mut sim = borrow_state_mut(state)?;
+    sim.voice_chat.logged_in = logged_in;
+    if ACTIVE == ClientProfile::WowForever {
+        sim.voice_chat.connecting = false;
+    }
+    Ok(0)
+}
+
+fn set_settings_access(state: &mut LuaState) -> LuaResult<u32> {
+    let access = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?.voice_chat.can_access_settings = Some(access);
     Ok(0)
 }

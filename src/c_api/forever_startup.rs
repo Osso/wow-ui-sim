@@ -49,6 +49,10 @@ pub struct StartupInputs {
     #[cfg(feature = "client-wowforever")]
     pub active_voice_provider_id: u8,
     #[cfg(feature = "client-wowforever")]
+    pub preferred_voice_provider_id: u8,
+    #[cfg(feature = "client-wowforever")]
+    pub party_voice_provider_id: Option<u8>,
+    #[cfg(feature = "client-wowforever")]
     pub discord_voice_enabled: bool,
 }
 
