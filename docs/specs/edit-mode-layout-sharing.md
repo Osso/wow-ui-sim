@@ -4,8 +4,8 @@ Retail `EditModeManagerDocumentation.lua:11–39,163–208` declares the two lay
 
 ## What it must do
 
-- [ ] INFERRED: Copy To Clipboard exports the current complete layout, including its name, systems, anchors, and settings; distinct layouts export distinct strings.
-- [ ] INFERRED: Pasting an exported string in the original Import dialog restores the layout data. Invalid text returns no layout.
+- [x] INFERRED: Copy To Clipboard exports the current complete layout, including its name, systems, anchors, and settings; distinct layouts export distinct strings.
+- [x] INFERRED: Pasting an exported string in the original Import dialog restores the layout data. Invalid text returns no layout.
 
 ## How it works
 

@@ -4,8 +4,8 @@ Retail `FriendListDocumentation.lua:320–330,400–408` declares `C_FriendList.
 
 ## What it must do
 
-- [ ] INFERRED: The Social-origin search submits the entered filter, updates the local Who-list projection, dispatches `WHO_LIST_UPDATE`, and clears the original search box focus. Distinct names or zones produce distinct results.
-- [ ] INFERRED: Clicking a column header sorts the current results; consecutive clicks reverse the same key's ordering.
+- [x] INFERRED: The Social-origin search submits the entered filter, updates the local Who-list projection, dispatches `WHO_LIST_UPDATE`, and clears the original search box focus. Distinct names or zones produce distinct results.
+- [x] INFERRED: Clicking a column header sorts the current results; consecutive clicks reverse the same key's ordering.
 
 ## How it works
 
