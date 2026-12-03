@@ -15,15 +15,23 @@ fn replay(script: &str) {
 
 #[test]
 fn original_legacy_reset_refunds_two_purchased_nodes() {
-    replay(LEGACY_ROOT);
-    replay(LEGACY_OTHER);
+    replay_legacy(LEGACY_ROOT);
+    replay_legacy(LEGACY_OTHER);
+}
+
+fn replay_legacy(script: &str) {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
+        &["Blizzard_LegacySystem"],
+        &[],
+        |env, _| env.exec(script).unwrap(),
+    );
 }
 
 const LEGACY_ROOT: &str = r#"
 A_Admin.SetManualClock(100);
 A_Admin.SetTalentRank(110289,1);
-ToggleAchievementFrame();
 LegacySystemFrame:SelectPage(3);
+ShowUIPanel(LegacySystemFrame);
 A_Admin.AdvanceTime(.5);
 local p=LegacySystemFrame.TreePage.LegacyTreeTraitPanel;
 EventRegistry:TriggerEvent('Legacy.SelectTree',1);
@@ -51,8 +59,8 @@ assert(C_Traits.GetNodeInfo(id,nodeID).ranksPurchased==1)
 const LEGACY_OTHER: &str = r#"
 A_Admin.SetManualClock(100);
 A_Admin.SetTalentRank(110284,1);
-ToggleAchievementFrame();
 LegacySystemFrame:SelectPage(3);
+ShowUIPanel(LegacySystemFrame);
 A_Admin.AdvanceTime(.5);
 local p=LegacySystemFrame.TreePage.LegacyTreeTraitPanel;
 EventRegistry:TriggerEvent('Legacy.SelectTree',1);
@@ -204,7 +212,7 @@ A_Admin.SetManualClock(100);
 JoinChannelByName('Audit Expedition');
 JoinChannelByName('Audit Outriders');
 SetChatWindowName(1,'Audit General');
-SetChatWindowSize(1,18);
+SetChatWindowSize(1,14);
 SetChatWindowName(2,'Audit Combat');
 SetChatWindowSize(2,20);
 ShowUIPanel(ChatConfigFrame);
