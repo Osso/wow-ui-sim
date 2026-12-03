@@ -213,3 +213,22 @@ fn forever_original_voice_ducking_slider() {
         assert(math.abs(setting:GetValue() - .60) < .0001)
     "#).unwrap();
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_voice_output_slider() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec("A_Admin.SetManualClock(0); A_Admin.SetVoiceSettingsAccess(true)").unwrap();
+    crate::common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
+    env.exec(r#"
+        A_Admin.AdvanceTime(5)
+        local setting = assert(Settings.GetSetting('PROXY_VOICE_OUTPUT_VOLUME'))
+        setting:SetValue(27, true)
+        assert(setting:GetValue() == 27)
+        setting:SetValue(83, true)
+        assert(setting:GetValue() == 83)
+    "#).unwrap();
+}

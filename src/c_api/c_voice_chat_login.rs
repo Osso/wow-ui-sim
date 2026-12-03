@@ -42,6 +42,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("SetVoiceChatLoggedIn", set_logged_in)?
         .set_function("SetVoiceChatEnabled", set_enabled)?
         .set_function("SetVoiceChatConnected", set_connected)?
+        .set_function("SetVoiceSettingsAccess", set_settings_access)?
         .set_function("SetCanPlayerUseVoiceChat", set_can_use_voice_chat)?
         .set_function(
             "SetJoinClubVoiceChannelError",
@@ -184,5 +185,11 @@ fn set_logged_in(state: &mut LuaState) -> LuaResult<u32> {
         ));
     };
     borrow_state_mut(state)?.voice_chat.logged_in = logged_in;
+    Ok(0)
+}
+
+fn set_settings_access(state: &mut LuaState) -> LuaResult<u32> {
+    let access = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?.voice_chat.can_access_settings = Some(access);
     Ok(0)
 }
