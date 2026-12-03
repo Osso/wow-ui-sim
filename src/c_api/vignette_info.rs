@@ -18,6 +18,12 @@ pub struct VignetteState {
     records: BTreeMap<String, VignetteRecord>,
 }
 
+impl VignetteState {
+    pub(super) fn contains(&self, guid: &str) -> bool {
+        self.records.contains_key(guid)
+    }
+}
+
 #[derive(Clone, Debug)]
 struct VignetteRecord {
     fields: BTreeMap<String, Val>,

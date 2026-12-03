@@ -217,7 +217,7 @@ fn apply_legacy_identity_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const LEGACY_TIME_PLAYED_DEFAULT: &str = r#"
 if RequestTimePlayed == nil then
   function RequestTimePlayed() end
@@ -227,7 +227,7 @@ end
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     apply_legacy_identity_defaults(lua)?;
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(LEGACY_TIME_PLAYED_DEFAULT)?;
     lua.exec(CLIENT_INFO_DEFAULTS_LUA)?;
     Ok(())

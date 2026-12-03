@@ -769,6 +769,8 @@ fn register_modifier_keys(b: TableBuilder) -> LuaResult<TableBuilder> {
 
 fn register_guild_and_game_rules(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = register_guild_basics(b)?;
+    #[cfg(feature = "client-wowforever")]
+    let b = crate::c_api::c_guild_info::preferred_play::register_admin(b)?;
     register_guild_details_and_rules(b)
 }
 

@@ -279,3 +279,106 @@ fn forever_original_item_context_uses_supplied_target_spell() {
     env.exec("assert(C_Spell.GetTargetSpellID() == nil)")
         .unwrap();
 }
+
+#[test]
+fn forever_original_guild_preference_actions() {
+    let env = startup();
+    env.exec(r#"
+        local frame = CommunitiesFrame.GuildPreferredPlaySettingsFrame
+        A_Admin.SetGuildInfo('Preference Guild', 'Guild Master', 1)
+        A_Admin.SetGuildRoster(string.format([[ [{"name":"%s","guid":"%s","rankIndex":1,"online":true}] ]], UnitName('player'), UnitGUID('player')))
+        A_Admin.SetGuildPreferredPlaySettingsFeatures(true, true)
+        frame:RefreshState()
+        assert(not frame.state.loaded)
+        A_Admin.SetGuildPreferredPlaySettings(11, 21, 0, 0, 0, 7)
+        frame:OnShow()
+        assert(frame.state.loaded and frame.state.preferredLocaleID == 11)
+        assert(frame.state.preferredDatacenterLocalityID == 21)
+        frame.stagedLocaleID = 12
+        frame:ApplyLocaleSelection()
+        frame:RefreshState()
+        assert(frame.state.preferredLocaleID == 12 and frame.state.preferredDatacenterLocalityID == 21)
+        frame.stagedDatacenterLocalityID = 22
+        frame:ApplyDatacenterLocalitySelection()
+        frame:RefreshState()
+        assert(frame.state.preferredLocaleID == 12 and frame.state.preferredDatacenterLocalityID == 22)
+    "#).unwrap();
+}
+
+#[test]
+fn forever_original_paper_doll_cursor_highlight() {
+    let env = startup();
+    let mut sim = env.state().borrow_mut();
+    sim.bag_items.insert((0, 1), wow_ui_sim::lua_api::state::BagItem {
+        owned_identity: None, item_id: 25, stack_count: 1, hyperlink: None,
+        durability: None, applied_transmog: None,
+    });
+    drop(sim);
+    env.exec(r#"
+        C_Container.PickupContainerItem(0, 1)
+        PaperDollItemSlotButton_OnEvent(CharacterMainHandSlot, 'CURSOR_CHANGED')
+        PaperDollItemSlotButton_OnEvent(CharacterHeadSlot, 'CURSOR_CHANGED')
+        assert(CharacterMainHandSlot:IsHighlightLocked())
+        assert(not CharacterHeadSlot:IsHighlightLocked())
+        ClearCursor()
+        PaperDollItemSlotButton_OnEvent(CharacterMainHandSlot, 'CURSOR_CHANGED')
+        assert(not CharacterMainHandSlot:IsHighlightLocked())
+    "#).unwrap();
+}
+
+#[test]
+fn forever_original_poi_vignette_selection() {
+    let env = startup();
+    env.exec(r#"
+        A_Admin.SetVignettes({{vignetteGUID='Vignette-1', uiMapID=84, x=.2, y=.3},
+            {vignetteGUID='Vignette-2', uiMapID=84, x=.4, y=.5}})
+        local function click(guid)
+            local button = CreateFrame('Button', nil, UIParent, 'POIButtonTemplate')
+            button:SetVignette(guid)
+            button:GetScript('OnClick')(button, 'LeftButton')
+        end
+        click('Vignette-1')
+        assert(C_SuperTrack.GetSuperTrackedVignette() == 'Vignette-1')
+        click('Vignette-2')
+        assert(C_SuperTrack.GetSuperTrackedVignette() == 'Vignette-2')
+    "#).unwrap();
+}
+
+#[test]
+fn forever_original_poi_map_selection() {
+    let env = startup();
+    let ids: Vec<_> = env.state().borrow().area_pois.keys().copied().take(2).collect();
+    assert_eq!(ids.len(), 2);
+    env.exec(&format!(r#"
+        local function click(id)
+            local b = CreateFrame('Button', nil, UIParent, 'POIButtonTemplate')
+            b:SetAreaPOIID(id)
+            b:GetScript('OnClick')(b, 'LeftButton')
+            local kind, selected = C_SuperTrack.GetSuperTrackedMapPin()
+            assert(kind == Enum.SuperTrackingMapPinType.AreaPOI and selected == id)
+        end
+        click({}); click({})
+    "#, ids[0], ids[1])).unwrap();
+}
+
+#[test]
+fn forever_original_combat_text_supplied_damage_and_cast() {
+    let env = startup();
+    env.exec(r#"
+        assert(C_AddOns.LoadAddOn('Blizzard_CombatText'))
+        CombatTextTypeInfo.DAMAGE.show = 1
+        CombatTextTypeInfo.SPELL_CAST.show = 1
+        local messages = {}
+        local consumer = {IsVisible=function() return true end,
+            AddMessage=function(_, message) messages[#messages+1] = message end}
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('COMBAT_TEXT_UPDATE')
+        listener:SetScript('OnEvent', function(_, event, name)
+            CombatTextMixin.OnEvent(consumer, event, name)
+        end)
+        A_Admin.FireEvent('COMBAT_TEXT_UPDATE', 'DAMAGE', 123)
+        A_Admin.FireEvent('COMBAT_TEXT_UPDATE', 'SPELL_CAST', 'Fireball')
+        assert(messages[1] == '-123' and messages[2] == '<Fireball>')
+        assert(select('#', C_CombatText.GetCurrentEventInfo()) == 0)
+    "#).unwrap();
+}

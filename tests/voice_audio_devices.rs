@@ -199,3 +199,17 @@ fn original_voice_settings_round_trip() {
     let env = initialized_audio_env(Some(output), Some(input));
     env.exec(VOICE_SETTINGS_ROUND_TRIP).unwrap();
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_voice_ducking_slider() {
+    let env = initialized_audio_env(None, None);
+    env.exec(r#"
+        local setting = assert(Settings.GetSetting('PROXY_VOICE_DUCKING'))
+        setting:SetValue(.25, true)
+        assert(math.abs(C_VoiceChat.GetMasterVolumeScale() - .75) < .0001)
+        setting:SetValue(.60, true)
+        assert(math.abs(C_VoiceChat.GetMasterVolumeScale() - .40) < .0001)
+        assert(math.abs(setting:GetValue() - .60) < .0001)
+    "#).unwrap();
+}

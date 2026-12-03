@@ -116,7 +116,6 @@ C_CombatLog.DoesObjectMatchFilter # not-yet: temporary Lua workaround
 C_CombatLog.RefilterEntries # not-yet: temporary Lua workaround
 C_CombatLogSecure.AddEventFilter # not-yet: temporary Lua workaround
 C_CombatLogSecure.ClearEventFilters # not-yet: temporary Lua workaround
-C_CombatText.GetCurrentEventInfo # not-yet: temporary Lua workaround
 C_Commentator.AddPlayerOverrideName # not-yet
 C_Commentator.AddTrackedDefensiveAuras # not-yet
 C_Commentator.AddTrackedOffensiveAuras # not-yet
@@ -346,16 +345,13 @@ C_GossipInfo.RefreshOptions # not-yet
 C_GossipInfo.SelectOption # not-yet
 C_GossipInfo.SelectOptionByIndex # not-yet
 C_GuildInfo.GetGuildRankOrder # not-yet
-C_GuildInfo.GetPreferredPlaySettings # not-yet
 C_GuildInfo.IsEncounterGuildNewsEnabled # not-yet
 C_GuildInfo.MemberExistsByName # not-yet
 C_GuildInfo.QueryGuildMemberRecipes # not-yet
 C_GuildInfo.QueryGuildMembersForRecipe # not-yet
 C_GuildInfo.RequestGuildRename # not-yet
 C_GuildInfo.RequestGuildRenameRefund # not-yet
-C_GuildInfo.RequestPreferredPlaySettings # not-yet
 C_GuildInfo.RequestRenameNameCheck # not-yet
-C_GuildInfo.SetPreferredPlaySettings # not-yet
 C_HouseExterior.GetCoreFixtureOptionsInfo # not-yet: temporary Lua workaround
 C_HouseExterior.HasHoveredFixture # not-yet: temporary Lua workaround
 C_HouseExterior.IsAnyDecorAttachedToCoreFixture # not-yet: temporary Lua workaround
@@ -617,7 +613,6 @@ C_MythicPlus.GetRewardLevelFromKeystoneLevel # not-yet
 C_MythicPlus.GetSeasonBestForMap # not-yet
 C_MythicPlus.GetSeasonBestMythicRatingFromThisExpansion # not-yet
 C_NameUtil.ReplaceSurnameSeparatorWithLinkSeparator # not-yet
-C_PaperDollInfo.CursorCanGoInSlot # not-yet
 C_PaperDollInfo.GetInspectAzeriteItemEmpoweredChoices # not-yet
 C_PaperDollInfo.GetInspectRatedBGBlitzData # not-yet
 C_PaperDollInfo.GetInspectRatedBGData # not-yet
@@ -866,14 +861,10 @@ C_SplashScreen.CanViewSplashScreen # not-yet
 C_SplashScreen.RequestLatestSplashScreen # not-yet
 C_SplashScreen.SendSplashScreenActionLaunchedTelem # not-yet
 C_SplashScreen.SendSplashScreenCloseTelem # not-yet
-C_StableInfo.BuyStableSlot # not-yet
 C_StableInfo.GetActivePetList # not-yet
 C_StableInfo.GetNumActivePets # not-yet
 C_StableInfo.GetStablePetFoodTypes # not-yet
 C_StableInfo.PickupStablePet # not-yet
-C_StableInfo.SetPetSlot # not-yet
-C_SuperTrack.SetSuperTrackedMapPin # not-yet
-C_SuperTrack.SetSuperTrackedVignette # not-yet
 C_SystemVisibilityManager.IsSystemVisible # not-yet
 C_TTSSettings.GetSetting # not-yet: temporary Lua workaround
 C_TTSSettings.ShouldOverrideMessage # not-yet
@@ -991,7 +982,6 @@ C_VoiceChat.RequestJoinAndActivateCommunityStreamChannel # not-yet
 C_VoiceChat.RequestJoinChannelByChannelType # not-yet
 C_VoiceChat.RestoreActiveVoiceProvider # not-yet
 C_VoiceChat.SetActiveVoiceProvider # not-yet
-C_VoiceChat.SetMasterVolumeScale # not-yet
 C_VoiceChat.SetMemberMuted # not-yet
 C_VoiceChat.SetMemberVolume # not-yet
 C_VoiceChat.SetOutputVolume # not-yet
@@ -1078,7 +1068,6 @@ RandomRoll # not-yet
 ReportBug # not-yet
 ReportPlayerIsPVPAFK # not-yet
 ReportSuggestion # not-yet
-RequestTimePlayed # not-yet: temporary Lua workaround
 ResetInstances # not-yet
 ResistancePercent # not-yet
 RespondInstanceLock # not-yet

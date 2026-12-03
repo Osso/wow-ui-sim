@@ -270,3 +270,27 @@ fn stabled_list_and_favorites_follow_supplied_camelot_records() {
         assert(not pets[1].isFavorite and pets[2].isFavorite)
     "#).unwrap();
 }
+
+#[test]
+fn forever_original_stable_purchase_and_swap() {
+    use crate::common::blizzard_addon_harness::with_blizzard_addon_closure;
+    with_blizzard_addon_closure(&["Blizzard_StableUI", "Blizzard_StaticPopup_Game", "Blizzard_ItemButton", "Blizzard_FrameXML"], &[], |env, _| {
+        env.state().borrow_mut().stable_reads = StableReadState {
+            owned_slots: 0, slot_costs: [(1, 100), (2, 200)].into(), pets: [(1, wolf())].into(),
+        };
+        env.state().borrow_mut().pet_stables_open = true;
+        env.exec(r#"
+            A_Admin.SetMoney(500)
+            local buy = StaticPopupDialogs.CONFIRM_BUY_STABLE_SLOT.OnAccept
+            buy(); assert(C_StableInfo.GetNumStableSlots() == 1 and GetMoney() == 400)
+            buy(); assert(C_StableInfo.GetNumStableSlots() == 2 and GetMoney() == 200)
+            buy(); assert(C_StableInfo.GetNumStableSlots() == 2 and GetMoney() == 200)
+            PetStableFrame:OnPetSwapRequested(1, 2)
+            assert(C_StableInfo.GetStablePetInfo(1) == nil)
+            assert(C_StableInfo.GetStablePetInfo(2).name == 'Fang')
+            PetStableFrame:OnPetSwapRequested(2, 3)
+            assert(C_StableInfo.GetStablePetInfo(2) == nil)
+            assert(C_StableInfo.GetStablePetInfo(3).name == 'Fang')
+        "#).unwrap();
+    });
+}

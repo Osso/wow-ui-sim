@@ -3,6 +3,9 @@
 //! Filename-to-fileID/style conversion is not inferred. Until the host supplies
 //! both numeric fields, the documented optional query result is unavailable.
 
+#[cfg(feature = "client-wowforever")]
+pub(crate) mod preferred_play;
+
 use crate::c_api::{ensure_namespace, global_val};
 use crate::client_profile::{ACTIVE, ClientProfile};
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -75,6 +78,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
     // Forever GuildInfoDocumentation.lua declares Demote/SetLeader/Disband
     // byte-identically to Retail 12.1.5.
+    #[cfg(feature = "client-wowforever")]
+    preferred_play::register(state, namespace)?;
     let retail_1215 = ACTIVE == ClientProfile::Retail && cfg!(feature = "retail-12-1-5");
     if retail_1215 || ACTIVE == ClientProfile::WowForever {
         register_retail_1215_methods(state, namespace)?;

@@ -37,7 +37,7 @@ pub(crate) struct GlobalObservations {
     account_secured: Option<bool>,
     play_time_status: PlayTimeStatus,
     billing_time_rested: u32,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     played_seconds: Option<(u32, u32)>,
     special_splash_screen: bool,
     splash_frame_allowed: bool,
@@ -59,7 +59,7 @@ pub(crate) struct GlobalObservations {
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = builder.set_function("SetGlobalObservations", supply)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = builder.set_function("SetTimePlayed", set_time_played)?;
     Ok(builder)
 }
@@ -76,7 +76,7 @@ const QUERIES: &[(&str, RustFn)] = &[
     // Retail PlayerScriptDocumentation.lua:46; Forever PlayerScriptDocumentation.lua:46.
     ("CanDualWield", dual_wield_allowed),
     // Retail PlayerScriptDocumentation.lua:1398, SystemDocumentation.lua:178.
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     ("RequestTimePlayed", request_time_played),
     // Retail PlayerScriptDocumentation.lua:979; Forever PlayerScriptDocumentation.lua:1186.
     ("HasDualWieldPenalty", dual_wield_penalty),
@@ -593,7 +593,7 @@ fn player_difficulty_permission_preserves_independent_flags() {
 
 // INFERRED R88h123: the offline host completes a supplied request synchronously.
 // No response is manufactured before the host supplies played-time observations.
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn request_time_played(state: &mut LuaState) -> LuaResult<u32> {
     let played = borrow_state(state)?.global_observations.played_seconds;
     if let Some((total, level)) = played {
@@ -606,7 +606,7 @@ fn request_time_played(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn set_time_played(state: &mut LuaState) -> LuaResult<u32> {
     let total = u32::from_stack(state, 1)?;
     let level = u32::from_stack(state, 2)?;

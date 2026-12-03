@@ -206,6 +206,8 @@ macro_rules! build_empty_sim_state {
             guild_reputation_enabled: false,
             guild_can_change_locale: false,
             guild_can_change_datacenter_locality: false,
+            #[cfg(feature = "client-wowforever")]
+            guild_preferred_play: Default::default(),
             guild_request_inputs: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             guild_rewards: Vec::new(),

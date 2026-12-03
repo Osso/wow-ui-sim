@@ -87,7 +87,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     for &(name, function) in METHODS {
         table_set_rust_fn_static(state, namespace, name, function)?;
     }
-    if ACTIVE == ClientProfile::Retail {
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         table_set_rust_fn_static(state, namespace, "SetSuperTrackedMapPin", set_map_pin)?;
         table_set_rust_fn_static(state, namespace, "SetSuperTrackedVignette", set_vignette)?;
     }
@@ -315,6 +315,10 @@ fn set_map_pin(state: &mut LuaState) -> LuaResult<u32> {
     tracked.content_tracking = false;
     tracked.vignette = None;
     tracked.vignette_tracking = false;
+    drop(sim);
+    if ACTIVE == ClientProfile::WowForever {
+        return publish_change(state);
+    }
     finish_setter_without_native_bridge()
 }
 
@@ -352,6 +356,13 @@ fn set_vignette(state: &mut LuaState) -> LuaResult<u32> {
         },
         _ => return Err(setter_argument_error(state, 1, VIGNETTE_USAGE)),
     };
+    if ACTIVE == ClientProfile::WowForever {
+        return set_forever_vignette(state, text);
+    }
+    clear_retail_vignette(state, text)
+}
+
+fn clear_retail_vignette(state: &mut LuaState, text: String) -> LuaResult<u32> {
     // Only the unambiguous empty representation is known here. Full GUID
     // grammar/opaque aliases and the nonzero object and record route are UNKNOWN.
     if !text.is_empty() {
@@ -365,6 +376,30 @@ fn set_vignette(state: &mut LuaState) -> LuaResult<u32> {
     tracked.vignette = Some(text);
     tracked.vignette_tracking = false;
     finish_setter_without_native_bridge()
+}
+
+// INFERRED for Camelot: selection requires a current supplied vignette record.
+fn set_forever_vignette(state: &mut LuaState, guid: String) -> LuaResult<u32> {
+    let mut sim = borrow_state_mut(state)?;
+    if !guid.is_empty() && !sim.vignettes.contains(&guid) {
+        return Ok(0);
+    }
+    let tracked = &mut sim.super_track;
+    if guid.is_empty() {
+        tracked.vignette = None;
+        tracked.vignette_tracking = false;
+    } else {
+        tracked.vignette = Some(guid);
+        tracked.vignette_tracking = true;
+        tracked.quest_id = None;
+        tracked.quest_tracking = false;
+        tracked.content = None;
+        tracked.content_tracking = false;
+        tracked.map_pin = None;
+        tracked.map_pin_tracking = false;
+    }
+    drop(sim);
+    publish_change(state)
 }
 
 // R88j.8 calls a tracking-change helper after a committed change. Its native
