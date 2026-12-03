@@ -116,7 +116,7 @@ fn original_sheathe_dropdown_reads_distinct_appearance_choices() {
         local api = C_TransmogOutfitInfo
         local category = Enum.TransmogOutfitSlotOptionSheatheCategory
         local location = TransmogUtil.GetTransmogLocation('MAINHANDSLOT', Enum.TransmogType.Appearance, false)
-        local option = Enum.TransmogOutfitSlotOption.WeaponTwoHand
+        local option = Enum.TransmogOutfitSlotOption.TwoHandedWeapon
         local items = CreateFromMixins(TransmogWardrobeItemsMixin)
         items.wardrobeCollection = {GetSelectedSlotCallback = function()
             return {transmogLocation = location, currentOptionInfo = {type = option}}
@@ -168,8 +168,8 @@ fn original_custom_set_card_matches_primary_and_secondary_shoulders() {
             api.SetPendingTransmog(slot, Enum.TransmogType.Appearance, Enum.TransmogOutfitSlotOption.None, id, Enum.TransmogOutfitDisplayType.Assigned)
         end
         local function check(primary, secondary, expected)
-            stage(slots.Shoulder, primary)
-            stage(slots.ShoulderSecondary, secondary)
+            stage(slots.ShoulderRight, primary)
+            stage(slots.ShoulderLeft, secondary)
             assert(collection:GetFirstMatchingCustomSetID() == expected, 'original custom-set match')
             card:UpdateSet()
             assert(card.TransmogStateTexture:IsShown() == (expected == first))
