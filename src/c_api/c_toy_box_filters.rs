@@ -5,8 +5,10 @@ use std::collections::{HashMap, HashSet};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::WorldState;
 use crate::lua_bridge::{FromStack, IntoStack, TableBuilder};
+use rilua::LuaResult;
+#[cfg(feature = "client-retail")]
+use rilua::runtime_error;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, runtime_error};
 
 #[derive(Debug, Default, Clone)]
 pub(crate) struct ToyBoxFilters {
@@ -107,6 +109,8 @@ pub(crate) fn register(builder: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("GetToyFromIndex", filtered_toy_id)?
         .set_function("SetFilterString", set_search_text)?;
     let builder = register_visibility_filters(builder)?;
+    #[cfg(feature = "client-wowforever")]
+    let builder = builder.set_function("PickupToyBoxItem", pickup_toy)?;
     register_category_filters(builder)
 }
 
@@ -138,10 +142,12 @@ pub(crate) fn register_info(builder: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("SetDefaultFilters", reset_category_filters)
 }
 
+#[cfg(feature = "client-retail")]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetToyBoxCategories", supply_categories)
 }
 
+#[cfg(feature = "client-retail")]
 fn supply_categories(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
     let source = u32::from_stack(state, 2)?;
@@ -289,5 +295,23 @@ fn set_visibility(
 
 fn publish_toy_update(state: &mut LuaState) -> LuaResult<u32> {
     crate::lua_api::script_helpers::fire_named_event_state(state, "TOYS_UPDATED", &[]);
+    Ok(0)
+}
+
+// Forever Mainline/Blizzard_ToyBox.lua:307 forwards the owned item ID.
+#[cfg(feature = "client-wowforever")]
+fn pickup_toy(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::globals::real::cursor_model;
+    use crate::lua_api::state::CursorInfo;
+    let item_id = u32::from_stack(state, 1)?;
+    let owned = borrow_state(state)?
+        .world
+        .toys
+        .iter()
+        .any(|toy| toy.item_id == item_id && toy.is_collected);
+    if owned {
+        cursor_model::place(state, CursorInfo::ActionBar { item_id })?;
+        cursor_model::legacy_changed(state);
+    }
     Ok(0)
 }

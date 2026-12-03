@@ -101,7 +101,7 @@ pub(crate) mod item_quality_color;
 pub mod item_tooltip;
 pub(crate) mod journal_collected;
 pub mod mount_filters;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod mount_pickup;
 pub(crate) mod ptr_i4_game_rules;
 #[cfg(feature = "client-ptr")]
@@ -597,7 +597,7 @@ pub mod c_social_contract_glue;
 #[cfg(feature = "maw-power-model")]
 pub mod c_spell_maw_powers;
 pub(crate) mod c_timerunning_ui;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_toy_box_filters;
 pub mod c_toy_box_info;
 #[cfg(any(

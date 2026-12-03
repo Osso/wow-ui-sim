@@ -27,6 +27,7 @@ fn pickup(state: &mut LuaState) -> LuaResult<u32> {
     };
     if let Some(cursor) = cursor {
         cursor_model::place(state, cursor)?;
+        cursor_model::legacy_changed(state);
     }
     Ok(0)
 }

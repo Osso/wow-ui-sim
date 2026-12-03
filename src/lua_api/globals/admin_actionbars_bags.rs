@@ -103,6 +103,7 @@ pub(super) fn clear_action_bars(state: &mut LuaState) -> LuaResult<u32> {
     let mut state = borrow_state_mut(state)?;
     state.action_macros.clear();
     state.action_bars.clear();
+    state.action_collections.clear();
     state.action_outfits.clear();
     state.equipped_gear_outfit_action_slots.clear();
     Ok(0)

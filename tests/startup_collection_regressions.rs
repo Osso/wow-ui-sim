@@ -587,3 +587,56 @@ fn original_mount_equipment_slot_tracks_supplied_apply_outcomes(env: &WowLuaEnv)
     }
 }
 }
+
+#[cfg(feature = "client-wowforever")]
+fn forever_original_consumer(case: &str, script: &str) {
+    let env = WowLuaEnv::new().unwrap();
+    common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events(&env);
+    env.exec(&format!("FOREVER_CASE = {case:?}")).unwrap();
+    env.exec(script).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_mount_search() {
+    forever_original_consumer("mount_search", include_str!("fixtures/forever/collection_actions.lua"));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_toy_search() {
+    forever_original_consumer("toy_search", include_str!("fixtures/forever/collection_actions.lua"));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_mount_drag() {
+    forever_original_consumer("mount_drag", include_str!("fixtures/forever/collection_actions.lua"));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_toy_drag() {
+    forever_original_consumer("toy_drag", include_str!("fixtures/forever/collection_actions.lua"));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_pet_drag() {
+    forever_original_consumer("pet_drag", include_str!("fixtures/forever/collection_actions.lua"));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_favorite() {
+    forever_original_consumer("favorite", include_str!("fixtures/forever/collection_actions.lua"));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_reputation_at_war() {
+    forever_original_consumer("reputation_at_war", include_str!("fixtures/forever/reputation_at_war.lua"));
+}

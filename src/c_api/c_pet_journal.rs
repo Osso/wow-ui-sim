@@ -22,7 +22,7 @@ use rilua::{LuaResult, Val};
 
 #[cfg(feature = "client-retail")]
 pub(super) mod abilities;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod mutations;
 #[cfg(feature = "client-wowforever")]
 mod summon;
@@ -43,6 +43,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "IsCurrentlySummoned",
         is_currently_summoned,
     )?;
+    mutations::register_collection(state, namespace)?;
     #[cfg(feature = "client-retail")]
     {
         abilities::register(state)?;

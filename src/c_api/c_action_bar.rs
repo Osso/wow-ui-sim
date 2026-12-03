@@ -152,13 +152,39 @@ pub(crate) fn action_texture_path(sim: &crate::lua_api::SimState, slot: u32) -> 
             .filter(|icon| !icon.is_empty())
             .cloned();
     }
+    if let Some(action) = sim.action_collections.get(&slot) {
+        return collection_action_texture(sim, action);
+    }
     let spell_id = sim.action_bars.get(&slot)?;
+    #[cfg(feature = "client-wowforever")]
+    if let Some(mount) = sim
+        .world
+        .mounts
+        .iter()
+        .find(|mount| mount.spell_id == *spell_id)
+    {
+        return crate::manifest_interface_data::get_texture_path(mount.icon).map(str::to_string);
+    }
     #[cfg(feature = "client-wowforever")]
     if let Some((_, _, icon)) = crate::lua_api::globals::spellbook_data::spell_metadata(*spell_id) {
         return crate::manifest_interface_data::get_texture_path(icon).map(str::to_string);
     }
     let spell = crate::spells::get_spell(*spell_id)?;
     crate::manifest_interface_data::get_texture_path(spell.icon_file_data_id).map(str::to_string)
+}
+
+fn collection_action_texture(
+    sim: &crate::lua_api::SimState,
+    action: &crate::lua_api::state_types::CollectionAction,
+) -> Option<String> {
+    use crate::lua_api::state_types::CollectionAction;
+    let icon = match action {
+        CollectionAction::Toy(id) => sim.world.toys.iter().find(|toy| toy.item_id == *id)?.icon,
+        CollectionAction::BattlePet(id) => {
+            sim.world.pets.iter().find(|pet| pet.pet_id == *id)?.icon
+        }
+    };
+    crate::manifest_interface_data::get_texture_path(icon).map(str::to_string)
 }
 
 pub(crate) fn get_action_cooldown(state: &mut LuaState) -> LuaResult<u32> {
