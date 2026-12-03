@@ -625,7 +625,7 @@ fn original_chat_config_guild_discord_label_survives_reception_changes() {
     "#).unwrap();
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_played_command_displays_supplied_played_seconds() {
     let env = load_full_game_ui();
