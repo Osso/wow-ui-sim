@@ -87,6 +87,8 @@ pub struct MouseButtons {
     pub middle: bool,
     pub button4: bool,
     pub button5: bool,
+    /// Current click-script button number, independent of physical down state.
+    pub script_button: Option<u8>,
 }
 
 impl MouseButtons {
@@ -684,7 +686,6 @@ pub struct LootMethodState {
     pub raid_master_index: i32,
     pub threshold: i32,
     /// Explicit loot opt-out selection; unsupplied means not opted out.
-    #[cfg(any(feature = "client-wrath", feature = "client-retail"))]
     pub opt_out: bool,
 }
 
@@ -695,6 +696,7 @@ impl Default for LootMethodState {
             // Other profiles retain their existing initial state.
             method: match crate::client_profile::ACTIVE {
                 crate::client_profile::ClientProfile::Wrath => "freeforall",
+                crate::client_profile::ClientProfile::WowForever => "group",
                 _ => "personalloot",
             }
             .into(),
@@ -703,7 +705,6 @@ impl Default for LootMethodState {
             // Wrath: approved temporary Uncommon fixture, not native parity.
             // Retire this fixture when native group loot threshold state is modeled.
             threshold: 2,
-            #[cfg(any(feature = "client-wrath", feature = "client-retail"))]
             opt_out: false,
         }
     }
@@ -832,6 +833,14 @@ pub struct ChatChannel {
     pub announcements: bool,
     /// Optional host-supplied `Enum.ChatChannelType` for a group display row.
     pub display_group_type: Option<i32>,
+    /// R88h137: the joined triple is disabled only when this state equals 1.
+    pub joined_state: i32,
+    /// Explicit display-count observation: Some(None) is nil, Some(Some(0)) is zero.
+    pub display_count_override: Option<Option<u32>>,
+    /// Full-width member-count observation; separate from the display-row count.
+    pub roster_count_override: Option<u64>,
+    /// Host-supplied aliases for the native name lookup.
+    pub name_aliases: Vec<String>,
 }
 
 /// Battlefield / arena / LFG queue state. A single slot models the

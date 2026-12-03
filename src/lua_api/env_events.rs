@@ -481,6 +481,7 @@ impl WowLuaEnv {
         handler: Val,
         call_args: &[Val],
     ) {
+        let previous = self.enter_click_context(lua, handler_name, call_args);
         call_widget_handler_state(
             lua.state_mut(),
             &self.state,
@@ -490,6 +491,29 @@ impl WowLuaEnv {
             handler,
             call_args,
         );
+        if let Some(previous) = previous {
+            self.state.borrow_mut().mouse_buttons.script_button = previous;
+        }
+    }
+
+    fn enter_click_context(
+        &self,
+        lua: &mut rilua::Lua,
+        handler_name: &str,
+        call_args: &[Val],
+    ) -> Option<Option<u8>> {
+        let button = super::globals::real::modifier_keys::click_script_button(
+            lua.state_mut(),
+            handler_name,
+            call_args,
+        );
+        button.map(|button| {
+            self.state
+                .borrow_mut()
+                .mouse_buttons
+                .script_button
+                .replace(button)
+        })
     }
 
     fn event_trace_label(&self, widget_id: u64, event: &str) -> Option<EventTraceLabel> {

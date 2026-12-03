@@ -74,7 +74,7 @@ fn can_toggle_in_area(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn active(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn active(state: &mut LuaState) -> LuaResult<u32> {
     let value = borrow_state(state)?.war_mode.active;
     state.push(Val::Bool(value));
     Ok(1)
@@ -107,7 +107,11 @@ fn notify(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         return builder.set_function("SetWarModeObservation", supply);
     }
     Ok(builder)

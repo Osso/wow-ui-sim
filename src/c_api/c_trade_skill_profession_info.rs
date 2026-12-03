@@ -30,7 +30,12 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         namespace,
         "IsRecipeProfessionLearned",
         profession_learned_for_recipe,
-    )
+    )?;
+    if ACTIVE == ClientProfile::WowForever {
+        // Forever TradeSkillUIDocumentation.lua:858–870.
+        table_set_rust_fn_static(state, namespace, "GetSkillLineForGear", skill_line_for_gear)?;
+    }
+    Ok(())
 }
 
 fn profession_info_by_skill_line_id(state: &mut LuaState) -> LuaResult<u32> {
@@ -53,4 +58,27 @@ fn profession_learned_for_recipe(state: &mut LuaState) -> LuaResult<u32> {
     };
     state.push(Val::Bool(learned));
     Ok(1)
+}
+
+fn skill_line_for_gear(state: &mut LuaState) -> LuaResult<u32> {
+    let value = crate::lua_bridge::stack_val(state, 1);
+    let skill_line = super::item_spell::parse_item_id_key(state, value)
+        .and_then(crate::items::get_item)
+        .and_then(profession_gear_skill_line);
+    state.push(skill_line.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
+    Ok(1)
+}
+
+fn profession_gear_skill_line(item: &crate::items::ItemInfo) -> Option<u32> {
+    const PROFESSION_ITEM_CLASS: u8 = 19;
+    if item.item_class != Some(PROFESSION_ITEM_CLASS) {
+        return None;
+    }
+    // INFERRED: the 14 named gear subclasses match the Profession rows
+    // beginning at row 2 (Blacksmithing); row 1 is First Aid.
+    let row_id = u32::from(item.item_subclass?) + 2;
+    sim_data::profession_rows::PROFESSION_ROWS
+        .iter()
+        .find(|row| row.0 == row_id)
+        .map(|row| row.1)
 }

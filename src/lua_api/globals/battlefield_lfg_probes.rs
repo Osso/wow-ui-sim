@@ -858,6 +858,8 @@ fn register_lfg_queue_state_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "ClearAllLFGDungeons", queue::clear_all_lfg_dungeons)?;
     LuaApiMut::register_function(lua, "SetLFGDungeon", queue::set_lfg_dungeon)?;
     LuaApiMut::register_function(lua, "JoinLFG", queue::join_lfg)?;
+    #[cfg(feature = "client-retail")]
+    LuaApiMut::register_function(lua, "JoinSingleLFG", queue::join_single_lfg)?;
     LuaApiMut::register_function(lua, "LeaveLFG", queue::leave_lfg)?;
     LuaApiMut::register_function(lua, "GetLFGInfoServer", queue::get_lfg_info_server)?;
     LuaApiMut::register_function(lua, "GetLFGQueuedList", queue::get_lfg_queued_list)?;

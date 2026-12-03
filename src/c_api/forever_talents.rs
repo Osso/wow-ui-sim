@@ -14,6 +14,8 @@ pub mod specializations;
 #[cfg(feature = "client-wowforever")]
 #[rustfmt::skip]
 pub(crate) mod spell_catalog;
+#[cfg(feature = "client-wowforever")]
+pub(crate) mod legacy_reset;
 mod query;
 pub(crate) use query::get_talent_info;
 

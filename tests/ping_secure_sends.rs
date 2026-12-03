@@ -435,3 +435,25 @@ fn ping_manager_targets_pingable_ui_frames(env: &WowLuaEnv) {
     .expect("PingManager targets pingable UI frames");
 }
 }
+
+const ORIGINAL_MACRO_PINGS: &str = r#"
+    A_Admin.SetManualClock(10)
+    local messages = {}
+    hooksecurefunc(UIErrorsFrame, 'AddMessage', function(_, text) table.insert(messages, text) end)
+    local function send(command, expected)
+        local before = #messages
+        ChatFrame1EditBox:SetText(command)
+        ChatEdit_SendText(ChatFrame1EditBox, false)
+        assert(#messages == before + 1 and messages[#messages] == expected, command .. ': ' .. tostring(messages[#messages]))
+    end
+    SetCVar('enablePings', '1')
+    send(SLASH_PING_SPELL1 .. ' 0', PING_FAILED_UNSPECIFIED)
+    SetCVar('enablePings', '0')
+    send(SLASH_PING_SPELL1 .. ' 19750', PING_FAILED_DISABLED_BY_SETTINGS)
+"#;
+
+prefork_full_ui_case! {
+fn original_ping_slash_commands_reach_ping_manager(env: &WowLuaEnv) {
+    env.exec(ORIGINAL_MACRO_PINGS).unwrap();
+}
+}

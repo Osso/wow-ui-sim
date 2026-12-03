@@ -66,6 +66,14 @@ pub(super) fn set_lfg_dungeon(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(feature = "client-retail")]
+pub(super) fn join_single_lfg(state: &mut LuaState) -> LuaResult<u32> {
+    if !crate::c_api::c_lfg_info::select_single_queue(state)? {
+        return Ok(0);
+    }
+    join_lfg(state)
+}
+
 /// `JoinLFG(category)` marks the category as queued. Proposal/server matching
 /// state is out of scope for now, but Blizzard panels can observe the queued
 /// mode through `GetLFGMode`.

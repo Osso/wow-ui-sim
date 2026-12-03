@@ -237,3 +237,44 @@ fn covenant_original_currency_display_reads_supplied_anima_info() {
         .unwrap();
     }
 }
+
+#[cfg(feature = "client-retail")]
+const SANCTUM_CURRENT_TREE_TOOLTIP: &str = r#"
+    local tierTree, classicTree = 309, 324
+    local travel, unique = Enum.GarrTalentFeatureType.TravelPortals, Enum.GarrTalentFeatureType.SanctumUnique
+    A_Admin.SetCovenantRenown(Enum.CovenantType.Venthyr, 1, {{level=1,locked=false,isMilestone=false,isCapstone=false}}, false, false)
+    A_Admin.SetSanctumCatalog(([[{"treeIDs":[309,324],"trees":{"309":{"featureType":%d,"uiOrder":0},"324":{"featureType":%d,"uiOrder":1}}}]]):format(travel, unique))
+    local available = Enum.GarrisonTalentAvailability.Available
+    A_Admin.SetGarrisonTalentProgress(([[{"observedAt":1700000300,"talents":{"1047":{"rank":0,"selected":true,"availability":%d},"1111":{"rank":0,"selected":true,"availability":%d}}}]]):format(available, available))
+    A_Admin.SetCurrentGarrisonTalentTree(tierTree)
+    A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.CovenantSanctum)
+    local tab = CovenantSanctumFrame.UpgradesTab
+    local function checkTooltip(id, expected)
+        local row
+        for candidate in tab.TalentsList.talentPool:EnumerateActive() do
+            if candidate.talentID == id then row = candidate; break end
+        end
+        assert(row and row:IsVisible(), 'original talent row missing')
+        row:GetScript('OnEnter')(row)
+        local found = false
+        for i=1,GameTooltip:NumLines() do
+            local text = _G['GameTooltipTextLeft'..i]:GetText()
+            if text and text:find(COVENANT_SANCTUM_TALENT_RESEARCH, 1, true) then found = true end
+        end
+        assert(found == expected, 'research instruction differs for talent '..id)
+        GameTooltip:Hide()
+    end
+    checkTooltip(1047, false)
+    A_Admin.SetCurrentGarrisonTalentTree(classicTree)
+    local tile = tab.UniqueUpgrade
+    tile:GetScript('OnMouseDown')(tile, 'LeftButton')
+    assert(tab:GetSelectedTree() == classicTree)
+    checkTooltip(1111, true)
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_sanctum_tooltip_observes_current_tree_type() {
+    let env = prefork_full_ui_preload::load_full_game_ui().unwrap();
+    env.exec(SANCTUM_CURRENT_TREE_TOOLTIP).unwrap();
+}

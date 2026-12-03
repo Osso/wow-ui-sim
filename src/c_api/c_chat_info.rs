@@ -19,6 +19,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     )?;
     register_window_queries(state, namespace)?;
     register_channel_queries(state, namespace)?;
+    #[cfg(feature = "client-wowforever")]
+    super::chat_channel_settings::register(state, namespace)?;
     #[cfg(feature = "client-retail")]
     table_set_rust_fn_static(state, namespace, "IsLoggingChat", is_logging_chat)?;
     // Forever 70707 ChatInfoDocumentation.lua:485 declares the same expression arguments.
@@ -72,7 +74,10 @@ fn channel_roster_row(
     channel: u32,
     row: u32,
 ) -> Option<(String, bool, bool, Option<String>)> {
-    let channel = sim.chat_channels.get(channel.checked_sub(1)? as usize)?;
+    let channel = crate::lua_api::globals::real::display_channels::display_channel_at(
+        sim,
+        channel.checked_sub(1)? as usize,
+    )?;
     let name = if row == 1 {
         &sim.player.name
     } else {

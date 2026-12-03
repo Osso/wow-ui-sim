@@ -1,0 +1,27 @@
+for _, id in ipairs({501,502}) do
+            local node=C_Soulbinds.GetNode(id)
+            local conduit=node.conduitID
+            assert(C_Soulbinds.GetConduitDisplayed(id)==conduit)
+            assert(C_Soulbinds.GetInstalledConduitID(id)==conduit)
+            assert(C_Soulbinds.GetConduitRank(conduit)==node.conduitRank)
+            assert(C_Soulbinds.GetConduitSpellID(conduit,node.conduitRank)==node.spellID)
+            assert(C_Soulbinds.GetConduitHyperlink(conduit,node.conduitRank):find(tostring(node.spellID)))
+            assert(C_Soulbinds.FindNodeIDAppearingInstalled(1,conduit)==id)
+            C_Soulbinds.ModifyNode(id,conduit,Enum.SoulbindConduitTransactionType.Uninstall)
+            assert(C_Soulbinds.IsNodePendingModify(id) and C_Soulbinds.GetConduitDisplayed(id)==0)
+            assert(C_Soulbinds.FindNodeIDAppearingInstalled(1,conduit)==0)
+            C_Soulbinds.UnmodifyNode(id)
+            assert(not C_Soulbinds.IsNodePendingModify(id) and C_Soulbinds.GetConduitDisplayed(id)==conduit)
+        end
+        assert(C_Soulbinds.GetConduitCollectionDataAtCursor()==nil)
+        SupplySocketSnapshot(61)
+        assert(C_Soulbinds.GetConduitCollectionDataAtCursor().conduitID==61)
+        SupplySocketSnapshot(62)
+        assert(C_Soulbinds.GetConduitCollectionDataAtCursor().conduitID==62)
+
+SupplySocketSnapshot(nil,true)
+assert(not C_Soulbinds.IsUnselectedConduitPendingInSoulbind(1))
+C_Soulbinds.ModifyNode(502,62,Enum.SoulbindConduitTransactionType.Uninstall)
+assert(C_Soulbinds.IsUnselectedConduitPendingInSoulbind(1))
+C_Soulbinds.UnmodifyNode(502)
+assert(not C_Soulbinds.IsUnselectedConduitPendingInSoulbind(1))

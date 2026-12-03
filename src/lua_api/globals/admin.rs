@@ -338,7 +338,6 @@ fn register_admin_world_collections(mut builder: TableBuilder) -> LuaResult<Tabl
     let builder = crate::c_api::forever_startup::register_admin(builder)?;
     #[cfg(feature = "client-wowforever")]
     let builder = crate::c_api::startup_service_observations::register_admin(builder)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_taxi_map::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_map::register_admin(builder)?;
@@ -355,13 +354,13 @@ fn register_admin_legacy_panel_inputs(builder: TableBuilder) -> LuaResult<TableB
             | crate::client_profile::ClientProfile::Ptr
             | crate::client_profile::ClientProfile::WowForever
     ) {
-        crate::c_api::c_chromie_time::register_admin(builder)?
+        let builder = crate::c_api::c_chromie_time::register_admin(builder)?;
+        crate::c_api::c_soulbind_tree::register_admin(builder)?
     } else {
         builder
     };
     let builder = if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-        let builder = crate::c_api::c_legendary_crafting::register_admin(builder)?;
-        crate::c_api::c_soulbind_tree::register_admin(builder)?
+        crate::c_api::c_legendary_crafting::register_admin(builder)?
     } else {
         builder
     };

@@ -1,4 +1,4 @@
-//! Retail's turn/strafe presets operate on the working account bindings.
+//! Turn/strafe presets operate on the working account bindings.
 
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::{state::LuaState, table::Table};
@@ -26,6 +26,10 @@ const PRIMARY_KEYS: [&str; 2] = ["A", "D"];
 const NEEDS_DIALOG: &str = "accountNeedsTurnStrafeDialog";
 
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    // Forever 70707 KeyBindingsDocumentation.lua:133–142 and 230–241.
+    if ACTIVE == ClientProfile::WowForever {
+        return table_set_rust_fn_static(state, namespace, "SetTurnStrafeStyle", set_style);
+    }
     if ACTIVE != ClientProfile::Retail {
         return Ok(());
     }

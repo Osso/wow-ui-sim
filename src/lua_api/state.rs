@@ -1126,7 +1126,6 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             contribution_collectors: Default::default(),
             vignettes: crate::c_api::vignette_info::VignetteState::default(),
-            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             taxi_map: Default::default(),
             quest_log_selected_map_id: None,
             user_waypoint: None,
@@ -1177,6 +1176,8 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             bnet_account_features: Default::default(),
             bnet_friend_invites: Vec::new(),
+            #[cfg(feature = "client-retail")]
+            bnet_outgoing_friend_requests: Vec::new(),
             bnet_appear_offline: false,
             #[cfg(feature = "bnet-chat")]
             bnet_custom_message: String::new(),

@@ -13,7 +13,6 @@ BNGetFOFInfo # not-yet
 BNGetNumFOF # not-yet
 BNRequestFOFInfo # not-yet
 BNRequestInviteFriend # not-yet
-BNSendFriendInvite # not-yet
 BNSendFriendInviteByID # not-yet
 BNSummonFriendByIndex # not-yet
 BNTokenFindName # not-yet
@@ -275,7 +274,6 @@ C_Container.GetContainerItemPurchaseCurrency # not-yet
 C_Container.GetContainerItemPurchaseItem # not-yet
 C_Container.ShowContainerSellCursor # not-yet
 C_Container.SortAccountBankBags # not-yet
-C_Container.SortBags # not-yet
 C_Container.SortBankBags # not-yet
 C_Container.UseHearthstone # not-yet
 C_ContributionCollector.Contribute # not-yet
@@ -285,7 +283,6 @@ C_CovenantPreview.CloseFromUI # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CovenantSanctumUI.DepositAnima # not-yet: temporary Lua workaround
 C_CovenantSanctumUI.EndInteraction # not-yet: temporary Lua workaround
-C_CovenantSanctumUI.GetCurrentTalentTreeID # not-yet: temporary Lua workaround
 C_CraftingOrders.CalculateCraftingOrderPostingFee # not-yet
 C_CraftingOrders.ClaimOrder # not-yet
 C_CraftingOrders.FulfillOrder # not-yet
@@ -310,8 +307,6 @@ C_Debug.ToggleDebugCharInfo # not-yet
 C_Debug.ToggleWindDebugMenu # not-yet
 C_DelvesUI.GetLockedTextForCompanion # not-yet
 C_DelvesUI.IsTraitTreeForCompanion # not-yet
-C_EditMode.ConvertLayoutInfoToString # not-yet
-C_EditMode.ConvertStringToLayoutInfo # not-yet
 C_EditMode.OnEditModeExit # not-yet
 C_EditMode.OnLayoutDeleted # not-yet
 C_EncounterJournal.GetEncounterJournalLink # not-yet
@@ -321,8 +316,6 @@ C_EndOfMatchUI.GetEndOfMatchDetails # not-yet
 C_ExpansionTrial.OnTrialLevelUpDialogClicked # not-yet
 C_ExpansionTrial.OnTrialLevelUpDialogShown # not-yet
 C_FriendList.IsIgnoredByGuid # not-yet
-C_FriendList.SendWho # not-yet
-C_FriendList.SortWho # not-yet
 C_FunctionContainers.CreateCallback # not-yet: temporary Lua workaround
 C_GamePad.AddSDLMapping # not-yet
 C_GamePad.ApplyConfigs # not-yet
@@ -783,7 +776,6 @@ C_PetJournal.GetSummonRandomFavoritePetGUID # not-yet
 C_PetJournal.IsJournalReadOnly # not-yet
 C_PetJournal.PetIsCapturable # not-yet
 C_PetJournal.PetIsUsable # not-yet
-C_Ping.SendMacroPing # not-yet: temporary Lua workaround
 C_Ping.TogglePingListener # not-yet
 C_PingSecure.ClearHitTestPingInfo # intentionally-unsupported: SecureOnly, native secure environment only
 C_PingSecure.CreateFrame # intentionally-unsupported: SecureOnly, native secure environment only
@@ -914,25 +906,13 @@ C_Soulbinds.CanResetConduitsInSoulbind # not-yet
 C_Soulbinds.CanSwitchActiveSoulbindTreeBranch # not-yet
 C_Soulbinds.CommitPendingConduitsInSoulbind # not-yet
 C_Soulbinds.FindNodeIDActuallyInstalled # not-yet
-C_Soulbinds.FindNodeIDAppearingInstalled # not-yet
 C_Soulbinds.FindNodeIDPendingInstall # not-yet
 C_Soulbinds.FindNodeIDPendingUninstall # not-yet
-C_Soulbinds.GetConduitCollectionDataAtCursor # not-yet
 C_Soulbinds.GetConduitCollectionDataByVirtualID # not-yet
-C_Soulbinds.GetConduitDisplayed # not-yet
-C_Soulbinds.GetConduitHyperlink # not-yet
 C_Soulbinds.GetConduitIDPendingInstall # not-yet
 C_Soulbinds.GetConduitQuality # not-yet
-C_Soulbinds.GetConduitRank # not-yet
-C_Soulbinds.GetConduitSpellID # not-yet
-C_Soulbinds.GetInstalledConduitID # not-yet
-C_Soulbinds.GetNode # not-yet
 C_Soulbinds.IsConduitInstalledInSoulbind # not-yet
-C_Soulbinds.IsNodePendingModify # not-yet
-C_Soulbinds.IsUnselectedConduitPendingInSoulbind # not-yet
-C_Soulbinds.ModifyNode # not-yet
 C_Soulbinds.SelectNode # not-yet
-C_Soulbinds.UnmodifyNode # not-yet
 C_Sound.GetSoundScaledVolume # not-yet: temporary Lua workaround
 C_Sound.IsPlaying # not-yet: temporary Lua workaround
 C_Sound.PlayItemSound # not-yet: temporary Lua workaround
@@ -1493,7 +1473,6 @@ ItemCanTargetGarrisonFollowerAbility # not-yet
 JoinArena # not-yet
 JoinRatedBattlefield # not-yet
 JoinRatedSoloShuffle # not-yet
-JoinSingleLFG # not-yet
 Kiosk.EnableGodMode # not-yet
 Kiosk.GetCharacterTemplateSetIndex # not-yet
 Kiosk.IsExpired # not-yet

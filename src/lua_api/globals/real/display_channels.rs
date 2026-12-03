@@ -7,6 +7,12 @@ use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, RustFn, Val};
 
+mod rows;
+pub(crate) use rows::{
+    ChatDisplayHeader, display_channel_at, get_channel_display_info, get_num_display_channels,
+    get_num_group_channels, register_admin,
+};
+
 const QUERIES: &[(&str, RustFn)] = &[
     ("JoinPermanentChannel", join_permanent_channel),
     ("LeaveChannelByName", leave_by_name),
@@ -35,11 +41,14 @@ fn channel_index(sim: &SimState, name: &str) -> Option<usize> {
 }
 
 fn selected_index(sim: &SimState) -> Option<usize> {
-    channel_index(sim, sim.selected_display_channel.as_deref()?)
+    rows::display_index_for_name(sim, sim.selected_display_channel.as_deref()?)
 }
 
 fn selected_channel(sim: &SimState) -> Option<&ChatChannel> {
-    sim.chat_channels.get(selected_index(sim)?)
+    sim.chat_channels.get(channel_index(
+        sim,
+        sim.selected_display_channel.as_deref()?,
+    )?)
 }
 
 fn select_channel(state: &mut LuaState) -> LuaResult<u32> {
@@ -47,7 +56,7 @@ fn select_channel(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     sim.selected_display_channel = id
         .checked_sub(1)
-        .and_then(|index| sim.chat_channels.get(index as usize))
+        .and_then(|index| display_channel_at(&sim, index as usize))
         .map(|channel| channel.name.clone());
     let count = selected_channel(&sim).map(|channel| channel.members.len() + 1);
     drop(sim);
@@ -65,9 +74,18 @@ fn selected_channel_id(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn member_count(state: &mut LuaState) -> LuaResult<u32> {
-    let count =
-        selected_channel(&*borrow_state(state)?).map_or(0, |channel| channel.members.len() + 1);
-    state.push(Val::Num(count as f64));
+    let count = selected_channel(&*borrow_state(state)?).map_or(0, |channel| {
+        channel
+            .roster_count_override
+            .unwrap_or(channel.members.len() as u64 + 1)
+    });
+    // R88h137: full-width presence check, then signed low-word publication.
+    let result = if count == 0 {
+        Val::Nil
+    } else {
+        Val::Num((count as i32).into())
+    };
+    state.push(result);
     Ok(1)
 }
 

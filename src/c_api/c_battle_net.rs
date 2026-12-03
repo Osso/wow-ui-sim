@@ -411,6 +411,29 @@ fn c_bnet_get_friend_invite_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+/// INFERRED outgoing legacy request: do not manufacture an incoming invite
+/// or an accepted friend. AddFriendTemplates.lua:204–216 ignores the return.
+#[cfg(feature = "client-retail")]
+pub(crate) fn send_friend_request(state: &mut LuaState) -> LuaResult<u32> {
+    let recipient = String::from_stack(state, 1)?;
+    let message = Option::<String>::from_stack(state, 2)?.unwrap_or_default();
+    let mut sim = borrow_state_mut(state)?;
+    let account = &sim.player_bnet_info;
+    let valid = (account.is_real_id_enabled && recipient.contains('@'))
+        || (account.battle_tag.is_some() && recipient.contains('#'));
+    if !valid || !sim.bnet_connection.features_enabled || !sim.bnet_connection.connected {
+        return Ok(0);
+    }
+    if !sim
+        .bnet_outgoing_friend_requests
+        .iter()
+        .any(|(name, _)| name.eq_ignore_ascii_case(&recipient))
+    {
+        sim.bnet_outgoing_friend_requests.push((recipient, message));
+    }
+    Ok(0)
+}
+
 #[cfg(feature = "bnet-friend-social")]
 fn c_bnet_send_verified_battle_net_friend_invite(state: &mut LuaState) -> LuaResult<u32> {
     let Some(raw_name) = Option::<String>::from_stack(state, 1)? else {

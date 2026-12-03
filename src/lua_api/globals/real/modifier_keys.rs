@@ -27,6 +27,28 @@ fn make_modifiers(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+// INFERRED: use the existing MakeModifiers mask and localized key names.
+fn modifier_string(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::methods::{create_string, table_get_static, val_to_string};
+    let modifiers = u32::from_stack(state, 1)?;
+    let mut names = Vec::new();
+    for (mask, key) in [
+        (1, "SHIFT_KEY_TEXT"),
+        (2, "CTRL_KEY_TEXT"),
+        (4, "ALT_KEY_TEXT"),
+    ] {
+        if modifiers & mask != 0 {
+            let value = table_get_static(state, Val::Table(state.global), key);
+            let name = val_to_string(state, value)
+                .ok_or_else(|| rilua::runtime_error(format!("missing modifier label {key}")))?;
+            names.push(name);
+        }
+    }
+    let value = create_string(state, &names.join("-"));
+    state.push(value);
+    Ok(1)
+}
+
 pub fn is_key_down(state: &mut LuaState) -> LuaResult<u32> {
     let key = String::from_stack(state, 1)?;
     let key = crate::lua_api::key_dispatch::normalized_key_name(&key);
@@ -250,14 +272,58 @@ fn matches_modified_click(
             .split('-')
             .all(|part| modifier_down(part) == Some(true)));
     }
-    // The current mouse-script button is not tracked; an unset button passes.
+    let button = borrow_state(state)?.mouse_buttons.script_button;
     Ok(
         modified_click_binding(state, action)?.is_some_and(|binding| {
+            if let Some(button) = button {
+                return binding
+                    .split('-')
+                    .all(|part| binding_part_matches(part, button, &modifier_down));
+            }
             binding
                 .split('-')
                 .any(|part| modifier_down(part) == Some(true))
         }),
     )
+}
+
+fn binding_part_matches(
+    part: &str,
+    button: u8,
+    modifier_down: &impl Fn(&str) -> Option<bool>,
+) -> bool {
+    if let Some(down) = modifier_down(part) {
+        return down;
+    }
+    part.strip_prefix("BUTTON")
+        .and_then(|n| n.parse::<u8>().ok())
+        == Some(button)
+}
+
+// INFERRED: a click callback carries a button even on the release edge.
+pub(crate) fn click_button_number(name: &str) -> Option<u8> {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
+        return None;
+    }
+    match name {
+        "LeftButton" => Some(1),
+        "RightButton" => Some(2),
+        "MiddleButton" => Some(3),
+        "Button4" => Some(4),
+        "Button5" => Some(5),
+        _ => None,
+    }
+}
+
+pub(crate) fn click_script_button(state: &LuaState, script: &str, args: &[Val]) -> Option<u8> {
+    if !matches!(
+        script,
+        "PreClick" | "OnClick" | "PostClick" | "OnDoubleClick"
+    ) {
+        return None;
+    }
+    let name = crate::lua_api::methods::val_to_string(state, *args.get(1)?)?;
+    click_button_number(&name)
 }
 
 fn register_modern_modifiers(lua: &mut rilua::Lua) -> LuaResult<()> {
@@ -296,5 +362,6 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     table_set_rust_fn_static(state, g, "IsMetaKeyDown", is_meta_key_down)?;
     table_set_rust_fn_static(state, g, "IsModifierKeyDown", is_modifier_key_down)?;
     table_set_rust_fn_static(state, g, "IsModifiedClick", is_modified_click)?;
+    table_set_rust_fn_static(state, g, "GetStringFromModifiers", modifier_string)?;
     Ok(())
 }

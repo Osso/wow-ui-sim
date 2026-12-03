@@ -1889,7 +1889,7 @@ fn test_taxi_map_queries_return_supplied_nodes_by_map() {
             1,
             1,
             "Unknown Node".into(),
-            "OtherTaxiNode".into(),
+            "TaxiNode_Undiscovered".into(),
             1,
             true,
             0

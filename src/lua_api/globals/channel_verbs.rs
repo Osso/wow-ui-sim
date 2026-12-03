@@ -114,9 +114,19 @@ fn find_channel(channels: &[ChatChannel], identifier: &str) -> Option<(usize, Ch
         return channels.get(local_id - 1).cloned().map(|ch| (local_id, ch));
     }
 
+    find_channel_by_name(channels, identifier)
+}
+
+fn find_channel_by_name(channels: &[ChatChannel], name: &str) -> Option<(usize, ChatChannel)> {
     channels
         .iter()
-        .position(|ch| ch.name == identifier)
+        .position(|channel| {
+            channel.name.eq_ignore_ascii_case(name)
+                || channel
+                    .name_aliases
+                    .iter()
+                    .any(|alias| alias.eq_ignore_ascii_case(name))
+        })
         .map(|index| (index + 1, channels[index].clone()))
 }
 
@@ -275,7 +285,7 @@ pub(crate) fn notify_channel_notice(
     fire_named_event_state(state, event, &payload);
 }
 
-pub(super) fn zone_channel_id(name: &str, local_id: usize) -> f64 {
+pub(crate) fn zone_channel_id(name: &str, local_id: usize) -> f64 {
     if channel_type(name) == CHANNEL_TYPE_ZONE {
         local_id as f64
     } else {
@@ -292,21 +302,24 @@ fn get_channel_list(state: &mut LuaState) -> LuaResult<u32> {
         let name = create_string(state, &channel.name);
         state.push(Val::Num(channel_id as f64));
         state.push(name);
-        state.push(Val::Bool(false));
+        state.push(Val::Bool(channel.joined_state == 1));
     }
     Ok(value_count as u32)
 }
 
 fn get_channel_name(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(identifier) = channel_identifier(state, 1) else {
-        state.push(Val::Num(0.0));
-        state.push(Val::Nil);
-        state.push(Val::Num(0.0));
-        state.push(Val::Bool(false));
-        return Ok(4);
-    };
+    let identifier = stack_val(state, 1);
     let channels = borrow_state(state)?.chat_channels.clone();
-    match find_channel(&channels, &identifier) {
+    let found = match identifier {
+        Val::Num(number) => (number as usize).checked_sub(1).and_then(|index| {
+            channels
+                .get(index)
+                .cloned()
+                .map(|channel| (index + 1, channel))
+        }),
+        _ => required_string(state, 1).and_then(|name| find_channel(&channels, &name)),
+    };
+    match found {
         Some((local_id, channel)) => {
             let name = create_string(state, &channel.name);
             state.push(Val::Num(local_id as f64));
@@ -480,30 +493,11 @@ fn swap_chat_channel_links(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-fn get_num_display_channels(state: &mut LuaState) -> LuaResult<u32> {
-    let count = borrow_state(state)?.chat_channels.len();
-    state.push(Val::Num(count as f64));
-    Ok(1)
-}
-
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-fn get_num_group_channels(state: &mut LuaState) -> LuaResult<u32> {
-    // INFERRED (R88h128, R88h137): the group section is the supplied prefix
-    // of the display rows, not the length of the joined-channel tuple list.
-    let count = borrow_state(state)?
-        .chat_channels
-        .iter()
-        .take_while(|channel| channel.display_group_type.is_some())
-        .count();
-    state.push(Val::Num(count as f64));
-    Ok(1)
-}
-
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
-    builder.set_function("SetChatChannelGroup", set_chat_channel_group)
+    let builder = builder.set_function("SetChatChannelGroup", set_chat_channel_group)?;
+    super::real::display_channels::register_admin(builder)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -520,50 +514,25 @@ fn set_chat_channel_group(state: &mut LuaState) -> LuaResult<u32> {
     let row = ensure_channel(&mut sim.chat_channels, &name)
         .ok_or_else(|| rilua::runtime_error("unknown joined channel"))?;
     row.display_group_type = kind;
-    sim.chat_channels
-        .sort_by_key(|row| row.display_group_type.is_none());
     Ok(0)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-fn get_channel_display_info(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(index) = stack_i32(state, 1).filter(|index| *index > 0) else {
-        return Ok(0);
-    };
-    let channel = borrow_state(state)?
-        .chat_channels
-        .get(index as usize - 1)
-        .cloned();
-    let Some(channel) = channel else {
-        return Ok(0);
-    };
-    push_channel_display_info(state, index, &channel);
-    Ok(8)
-}
-
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-fn push_channel_display_info(state: &mut LuaState, index: i32, channel: &ChatChannel) {
-    // INFERRED "R88g9 (native evidence pending)": joined channels are active, ungrouped rows;
-    // `ChatChannel` stores names and members, while the displayed ID is its 1-based position.
-    let name = create_string(state, &channel.name);
-    let category_name = if channel.display_group_type.is_some() {
-        "CHANNEL_CATEGORY_GROUP"
-    } else {
-        ""
-    };
-    let category = create_string(state, category_name);
-    state.push(name);
-    state.push(Val::Bool(false));
-    state.push(Val::Bool(false));
-    state.push(Val::Num(f64::from(index)));
-    state.push(Val::Num((channel.members.len() + 1) as f64));
-    state.push(Val::Bool(true));
-    state.push(category);
-    // ChatConstantsDocumentation.lua:48: display rows use ChatChannelType.Custom,
-    // not PermanentChatChannelType.Custom. Camelot remaps party voice rows in Lua.
-    const DISPLAY_TYPE_CUSTOM: i32 = 1;
-    let display_type = channel.display_group_type.unwrap_or(DISPLAY_TYPE_CUSTOM);
-    state.push(Val::Num(f64::from(display_type)));
+fn register_display_channel_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
+    use super::real::display_channels as display;
+    LuaApiMut::register_function(
+        lua,
+        "GetNumDisplayChannels",
+        display::get_num_display_channels,
+    )?;
+    LuaApiMut::register_function(lua, "GetNumGroupChannels", display::get_num_group_channels)?;
+    LuaApiMut::register_function(
+        lua,
+        "GetChannelDisplayInfo",
+        display::get_channel_display_info,
+    )?;
+    display::register_all(lua)?;
+    Ok(())
 }
 
 fn register_channel_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
@@ -580,13 +549,7 @@ fn register_channel_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "ChannelUnmoderator", channel_unmoderator)?;
     LuaApiMut::register_function(lua, "SwapChatChannelLinks", swap_chat_channel_links)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    LuaApiMut::register_function(lua, "GetNumDisplayChannels", get_num_display_channels)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    LuaApiMut::register_function(lua, "GetNumGroupChannels", get_num_group_channels)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    LuaApiMut::register_function(lua, "GetChannelDisplayInfo", get_channel_display_info)?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    super::real::display_channels::register_all(lua)?;
+    register_display_channel_queries(lua)?;
     Ok(())
 }
 

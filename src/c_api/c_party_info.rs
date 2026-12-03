@@ -31,7 +31,7 @@ use rilua::{LuaResult, Val};
 
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 pub(crate) mod countdown;
-#[cfg(feature = "retail-12-0-5")]
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 mod loot_method;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod pending_invites;
@@ -595,28 +595,16 @@ fn register_loot_method_probes(state: &mut LuaState, table_ref: GcRef<Table>) ->
         "IsLootMethodAvailable",
         c_party_info_is_loot_method_available,
     )?;
-    #[cfg(not(feature = "retail-12-0-5"))]
+    #[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
     table_set_rust_fn_static(
         state,
         table_ref,
         "GetLootMethod",
         c_party_info_get_loot_method,
     )?;
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     loot_method::register(state, table_ref)?;
-    #[cfg(feature = "client-wowforever")]
-    register_forever_loot_style(state, table_ref)?;
     Ok(())
-}
-
-#[cfg(feature = "client-wowforever")]
-fn register_forever_loot_style(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
-    table_set_rust_fn_static(
-        state,
-        table_ref,
-        "GetLootMethodStyle",
-        get_loot_method_style,
-    )
 }
 
 // Forever 70707 PartyInfoDocumentation.lua:297; LootConstantsDocumentation.lua:22.
@@ -894,7 +882,7 @@ fn c_party_info_is_loot_method_available(state: &mut LuaState) -> LuaResult<u32>
     Ok(1)
 }
 
-#[cfg(not(feature = "retail-12-0-5"))]
+#[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
 fn c_party_info_get_loot_method(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(3.0));
     state.push(Val::Nil);

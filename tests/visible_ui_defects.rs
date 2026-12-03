@@ -1160,3 +1160,20 @@ fn retail_settings_binding_row_refreshes_twice() {
         env.exec(RETAIL_KEYBIND_ROW).unwrap();
     });
 }
+
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_soulbind_socket_transactions_and_links() {
+    let env = retail_visible_ui_env(true);
+    env.exec(include_str!("fixtures/soulbind_socket_snapshot.lua")).unwrap();
+    env.exec(include_str!("fixtures/soulbind_socket_transactions.lua")).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_soulbind_socket_transactions_and_links() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(include_str!("fixtures/soulbind_socket_snapshot.lua")).unwrap();
+    env.exec(include_str!("fixtures/soulbind_socket_forever.lua")).unwrap();
+}

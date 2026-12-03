@@ -24,7 +24,7 @@ pub struct WhoSort {
 
 #[cfg(feature = "client-wrath")]
 pub(crate) fn send_who(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
-    if route_who_response(state)? {
+    if route_who_response(state, None)? {
         borrow_state_mut(state)?
             .events
             .push_simple("WHO_LIST_UPDATE");
@@ -32,12 +32,12 @@ pub(crate) fn send_who(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResu
     Ok(0)
 }
 
-fn route_who_response(state: &LuaState) -> LuaResult<bool> {
+fn route_who_response(state: &LuaState, destination: Option<bool>) -> LuaResult<bool> {
     let query = String::from_stack(state, 1)?;
     let mut sim = borrow_state_mut(state)?;
     sim.who_routing.last_query = Some(query.clone());
     let response = sim.who_routing.pending.clone();
-    let to_ui = sim.who_routing.to_ui;
+    let to_ui = destination.unwrap_or(sim.who_routing.to_ui);
     if to_ui {
         sim.who_routing.ui_query = Some(query);
         sim.who_routing.ui_results = response;
@@ -51,10 +51,12 @@ pub(crate) fn register_c_friend_list(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         return Ok(());
     }
-    // Forever 70707 FriendListDocumentation.lua:330-343 and :411-421.
+    // Retail FriendListDocumentation.lua:320–330, 400–408;
+    // Forever 70707 FriendListDocumentation.lua:330–343, 411–421.
     crate::lua_bridge::table_set_rust_fn_static(state, namespace, "SendWho", c_send_who)?;
     crate::lua_bridge::table_set_rust_fn_static(state, namespace, "SortWho", sort_who)
 }
@@ -72,14 +74,85 @@ fn c_send_who(state: &mut LuaState) -> LuaResult<u32> {
             "C_FriendList.SendWho: filters must be a SendWhoFilters table",
         ));
     }
-    if route_who_response(state)? {
-        crate::lua_api::globals::state_backed_queries::dispatch_event_now(
-            state,
-            "WHO_LIST_UPDATE",
-            &[],
-        )?;
+    if !friend_list_available(state)? {
+        return Ok(0);
+    }
+    if route_who_response(state, retail_origin_destination(state))? {
+        notify_who_update(state)?;
     }
     Ok(0)
+}
+
+fn friend_list_available(state: &LuaState) -> LuaResult<bool> {
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    return Ok(crate::lua_api::methods::borrow_state(state)?.friend_list_manager_available);
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    {
+        let _ = state;
+        Ok(true)
+    }
+}
+
+fn notify_who_update(state: &mut LuaState) -> LuaResult<()> {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        // INFERRED local response on next timer boundary; not native timing evidence (R88h160).
+        crate::lua_api::timer_layout::defer_rust_event(
+            state,
+            dispatch_who_update,
+            "who list response",
+        )?;
+    } else {
+        dispatch_who_update(state)?;
+    }
+    Ok(())
+}
+
+fn dispatch_who_update(state: &mut LuaState) -> LuaResult<u32> {
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+        state,
+        "WHO_LIST_UPDATE",
+        &[],
+    )?;
+    Ok(0)
+}
+
+/// INFERRED: Retail's explicit Social origin targets the results panel;
+/// Chat targets chat. Values from SocialConstantsDocumentation.lua:13–16.
+fn retail_origin_destination(state: &LuaState) -> Option<bool> {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+        return None;
+    }
+    match stack_val(state, 2) {
+        Val::Num(1.0) => Some(true),
+        Val::Num(2.0) => Some(false),
+        _ => None,
+    }
+}
+
+/// INFERRED local stock roster projection, not server search grammar.
+pub(crate) fn matches_local_row(name: &str, area: &str, level: i32, query: &str) -> bool {
+    if let Some((zone, levels)) = query
+        .strip_prefix("z-\"")
+        .and_then(|tag| tag.split_once('"'))
+    {
+        return area.eq_ignore_ascii_case(zone)
+            && (levels.trim().is_empty() || level_matches(level, levels.trim()));
+    }
+    if let Some(zone) = query.strip_prefix("z-") {
+        return area.to_lowercase().contains(zone);
+    }
+    let name_filter = query.strip_prefix("n-").unwrap_or(query).trim_matches('"');
+    name.to_lowercase().contains(name_filter)
+}
+
+fn level_matches(level: i32, levels: &str) -> bool {
+    let Some((low, high)) = levels.split_once('-') else {
+        return false;
+    };
+    let (Ok(low), Ok(high)) = (low.parse::<i32>(), high.parse::<i32>()) else {
+        return false;
+    };
+    (low..=high).contains(&level)
 }
 
 /// `C_FriendList.SortWho(sorting, ascending?)` reorders the current results
@@ -98,12 +171,20 @@ fn sort_who(state: &mut LuaState) -> LuaResult<u32> {
             ));
         }
     };
+    if !friend_list_available(state)? {
+        return Ok(0);
+    }
     let mut sim = borrow_state_mut(state)?;
     let routing = &mut sim.who_routing;
     let ascending = ascending.unwrap_or_else(
         || !matches!(&routing.sort, Some(sort) if sort.key == key && sort.ascending),
     );
     routing.sort = Some(WhoSort { key, ascending });
-    sim.events.push_simple("WHO_LIST_UPDATE");
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        drop(sim);
+        notify_who_update(state)?;
+    } else {
+        sim.events.push_simple("WHO_LIST_UPDATE");
+    }
     Ok(0)
 }

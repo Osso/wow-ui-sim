@@ -259,12 +259,107 @@ fn load_taxi_map_addon_closure() -> (WowLuaEnv, Vec<String>) {
     let loaded = load_blizzard_addon_closure_into_env(
         &env,
         &ui,
-        &["Blizzard_FlightMap", "Blizzard_WorldMap"],
+        &["Blizzard_GameTooltip", "Blizzard_FlightMap", "Blizzard_WorldMap"],
         TAXI_MAP_ADDON_OVERRIDES,
     );
     env.apply_post_load_workarounds();
     (env, loaded)
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn world_map_taxi_pins_apply_projection_and_art_priority() {
+    let (env, _) = load_taxi_map_addon_closure();
+    env.exec(WORLD_TAXI_PROJECTION).unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const WORLD_TAXI_PROJECTION: &str = r#"
+local map = TEST_TAXI_MAP
+WorldMapFrame:SetMapID(map)
+local provider = CreateFromMixins(FlightPointDataProviderMixin)
+WorldMapFrame:AddDataProvider(provider)
+local function node(slot, x, y)
+    return {mapID=map,nodeID=900+slot,name='Node '..slot,atlasName='Ignored',textureKit='',
+        faction=0,x=x,y=y,state=2,slotIndex=slot,isUndiscovered=false,
+        useSpecialIcon=false,isMapLayerTransition=false}
+end
+for _, delta in ipairs({.0625, .125}) do
+    local a,b,c = node(1,.25,.75),node(2,.75,.25),node(3,.9375,.0625)
+    a.isUndiscovered=true; a.useSpecialIcon=true
+    b.useSpecialIcon=true; b.textureKit="FlightMaster_VindicaarArgus"
+    c.faction=UnitFactionGroup('player')=='Horde' and 1 or 2
+    for _, n in ipairs({a,b,c}) do n.worldMapXOffset=delta; n.worldMapYOffset=delta end
+    local d,e,f,g = node(4,.2,.2),node(5,.2,.2),node(6,.2,.2),node(7,.2,.2)
+    d.worldMapNodeFlag=false; e.worldMapConditionMet=false
+    f.projectionMapID=0; g.projectionStatus=1
+    A_Admin.SetTaxiMapNodes({a,b,c,d,e,f,g})
+    local data = C_TaxiMap.GetTaxiNodesForMap(map)
+    assert(#data==3, 'world projection must reject four independent candidates')
+    local fields={nodeID=true,position=true,name=true,atlasName=true,faction=true,textureKit=true,isUndiscovered=true}
+    for _, n in ipairs(data) do
+        local count=0; for k in pairs(n) do assert(fields[k], k); count=count+1 end
+        assert(count==7)
+    end
+    provider:RefreshAllData()
+    local pins={}
+    for pin in WorldMapFrame:EnumeratePinsByTemplate('FlightPointPinTemplate') do pins[pin.poiInfo.nodeID]=pin end
+    assert(WorldMapFrame:GetNumActivePinsByTemplate('FlightPointPinTemplate')==3)
+    local factionAtlas=c.faction==1 and 'TaxiNode_Horde' or 'TaxiNode_Alliance'
+    for i, atlas in ipairs({'TaxiNode_Undiscovered','TaxiNode_Special',factionAtlas}) do
+        local pin=assert(pins[900+i]); local n=({a,b,c})[i]; local x,y=pin:GetPosition()
+        assert(pin.poiInfo.atlasName==atlas and pin.poiInfo.isUndiscovered==(i==1))
+        assert(x==n.x+delta and y==n.y-delta)
+    end
+    assert(pins[902].Texture:GetAtlas()=="FlightMaster_VindicaarArgus-TaxiNode_Special")
+    local flight=C_TaxiMap.GetAllTaxiNodes(map)
+    assert(#flight==7 and flight[1].position.x==a.x and flight[2].position.y==b.y)
+    assert(TaxiNodePosition(1)==a.x and select(2,TaxiNodePosition(2))==b.y)
+end
+A_Admin.SetTaxiMapNodes({}); provider:RefreshAllData()
+assert(type(C_TaxiMap.GetTaxiNodesForMap(map))=='table' and #C_TaxiMap.GetTaxiNodesForMap(map)==0)
+assert(WorldMapFrame:GetNumActivePinsByTemplate('FlightPointPinTemplate')==0)
+"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn flight_map_hover_displays_profile_rounded_fares() {
+    let (env, _) = load_taxi_map_addon_closure();
+    let expected = if cfg!(feature="client-wowforever") { (5, 16777217) } else { (4, 16777216) };
+    env.exec(&format!("ExpectedHalf={}; ExpectedPrecision={}", expected.0, expected.1)).unwrap();
+    env.exec(FLIGHT_MAP_FARES).unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const FLIGHT_MAP_FARES: &str = r#"
+local map=TEST_TAXI_MAP
+FlightMapFrame:SetMapID(map)
+local provider=CreateFromMixins(FlightMap_FlightPathDataProviderMixin)
+FlightMapFrame:AddDataProvider(provider)
+local function node(slot,cost)
+    return {mapID=map,nodeID=900+slot,name='Node '..slot,atlasName='TaxiNode',textureKit='',
+        faction=0,x=.125*slot,y=.25,state=slot==1 and 0 or 1,slotIndex=slot,isUndiscovered=false,
+        useSpecialIcon=false,isMapLayerTransition=false,cost=cost,routes={{sourceSlot=1,destinationSlot=slot}}}
+end
+SetCVar('colorblindMode','0')
+for _, row in ipairs({{4.5,ExpectedHalf},{16777217,ExpectedPrecision},{0,0},{nil,0}}) do
+    A_Admin.SetTaxiMapNodes({node(1,0),node(2,row[1])}); provider:RefreshAllData()
+    local target
+    for pin in FlightMapFrame:EnumeratePinsByTemplate('FlightMap_FlightPointPinTemplate') do
+        if pin.taxiNodeData.slotIndex==2 then target=pin end
+    end
+    assert(target and select('#',TaxiNodeCost(2))==1 and TaxiNodeCost(2)==row[2])
+    target:OnMouseEnter()
+    assert(GameTooltipTextLeft1:GetText()=='Node 2')
+    if row[2]>0 then
+        assert(GameTooltip:NumLines()==2 and GameTooltipTextLeft2:GetText()==MoneyFormatterUtil.FormatMoney(row[2], GameTooltipMoneyFormat))
+    else assert(GameTooltip:NumLines()==1) end
+    target:OnMouseLeave()
+    A_Admin.SetTaxiMapNodes({node(1,0)})
+    assert(not pcall(TaxiNodeCost,2) and not pcall(TaxiNodeCost,0))
+    assert(not pcall(target.OnMouseEnter,target), 'stale consumer slot must reject')
+end
+"#;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const GOSSIP_MAP_OVERRIDES: &[BlizzardAddonOverride<'static>] = &[BlizzardAddonOverride {

@@ -54,7 +54,11 @@ fn read_currency(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn read_tree_type(state: &mut LuaState) -> LuaResult<u32> {
-    let id = i64::from_stack(state, 1)?;
+    // INFERRED: Sanctum may have no current tree; that is not a numeric miss.
+    let Some(id) = Option::<i64>::from_stack(state, 1)? else {
+        state.push(Val::Nil);
+        return Ok(1);
+    };
     let tree_type = {
         let sim = borrow_state(state)?;
         catalog(&sim).tree(id).map_or(0, |(row, _)| row.tree_type)

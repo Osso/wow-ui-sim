@@ -8,6 +8,13 @@ use rilua::{LuaApiMut, LuaResult, Val};
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     let state = lua.state_mut();
     table_set_rust_fn_static(state, state.global, "BNGetNumFriends", get_num_friends)?;
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(
+        state,
+        state.global,
+        "BNSendFriendInvite",
+        crate::c_api::c_battle_net::send_friend_request,
+    )?;
     table_set_rust_fn_static(
         state,
         state.global,
