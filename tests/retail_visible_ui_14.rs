@@ -55,14 +55,19 @@ fn original_party_menu_projects_linked_guid(env: &WowLuaEnv) {
         A_Admin.SetPartySize(2); A_Admin.SetPartyMember(1,'Audit One',2,80); A_Admin.SetPartyMember(2,'Audit Two',8,80);
         A_Admin.SetPartyLeader(0); A_Admin.AdvanceTime(.6);
         A_Admin.SetRAFLinkedGUID(UnitGUID('party1'),true);
+        A_Admin.SetPetBattleDuelEligibility(UnitGUID('player'),UnitGUID('party1'),true);
         for _,unit in ipairs({'party1','party2'}) do
             UnitPopup_OpenMenu('PARTY',{unit=unit}); A_Admin.AdvanceTime(.3);
             local menu=assert(Menu.GetManager():GetOpenMenu());
-            local found=false;
+            local found, duel=false,false;
             for _,row in ipairs({menu:GetChildren()}) do
-                if row:IsVisible() and row.fontString and row.fontString:GetText()==RAF_SUMMON then found=true end
+                if row:IsVisible() and row.fontString then
+                    local text=row.fontString:GetText();
+                    if text==RAF_SUMMON then found=true end; if text==PET_BATTLE_PVP_DUEL then duel=true end;
+                end
             end
             assert(found==(unit=='party1'), 'RAF menu row differs from supplied relationship');
+            assert(duel==(unit=='party1'), 'pet duel row differs from supplied eligibility');
             Menu.GetManager():CloseMenus();
         end
     "#);
@@ -74,14 +79,17 @@ fn original_self_menu_projects_specialization_for_two_classes(env: &WowLuaEnv) {
     replay(env,r#"
         A_Admin.SetPartySize(2); A_Admin.SetPartyLeader(0);
         for _,cls in ipairs({2,8}) do
-            A_Admin.SetPlayerClass(cls); A_Admin.AdvanceTime(.6);
+            A_Admin.SetPlayerClass(cls); A_Admin.SetGarrisonVisitObservation(cls==2,false); A_Admin.AdvanceTime(.6);
             UnitPopup_OpenMenu('SELF',{fromPlayerFrame=true,ownerFrame=PlayerFrame,unit='player'}); A_Admin.AdvanceTime(.3);
             local menu=assert(Menu.GetManager():GetOpenMenu());
-            local found=false;
+            local found,visit=false,false;
             for _,row in ipairs({menu:GetChildren()}) do
-                if row:IsVisible() and row.fontString and row.fontString:GetText()==SELECT_LOOT_SPECIALIZATION then found=true end
+                if row:IsVisible() and row.fontString then
+                    local text=row.fontString:GetText(); if text==SELECT_LOOT_SPECIALIZATION then found=true end; if text==GARRISON_VISIT_LEADER then visit=true end;
+                end
             end
             assert(found,'missing loot specialization row for class '..cls);
+            assert(visit==(cls==2));
             Menu.GetManager():CloseMenus();
         end
     "#);

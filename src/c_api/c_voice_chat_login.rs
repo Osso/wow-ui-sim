@@ -31,6 +31,13 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "IsChannelJoinPending",
         is_channel_join_pending,
     )?;
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "IsPlayerUsingVoice",
+        is_player_using_voice,
+    )?;
     super::c_voice_chat_remote_voices::register(state, namespace)
 }
 
@@ -38,6 +45,8 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if !publishes_login_state() {
         return Ok(builder);
     }
+    #[cfg(feature = "client-retail")]
+    let builder = builder.set_function("SetPlayerUsingVoice", set_player_using_voice)?;
     builder
         .set_function("SetVoiceChatLoggedIn", set_logged_in)?
         .set_function("SetVoiceChatEnabled", set_enabled)?
@@ -184,5 +193,29 @@ fn set_logged_in(state: &mut LuaState) -> LuaResult<u32> {
         ));
     };
     borrow_state_mut(state)?.voice_chat.logged_in = logged_in;
+    Ok(0)
+}
+
+// Retail VoiceChatDocumentation.lua:544–557; INFERRED explicit GUID observation.
+#[cfg(feature = "client-retail")]
+fn is_player_using_voice(state: &mut LuaState) -> LuaResult<u32> {
+    let guid = super::c_player_info_guid::supplemental::player_location_guid(state)?;
+    let active = guid.is_some_and(|guid| {
+        borrow_state(state).is_ok_and(|sim| sim.voice_chat.voice_active_guids.contains(&guid))
+    });
+    state.push(Val::Bool(active));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn set_player_using_voice(state: &mut LuaState) -> LuaResult<u32> {
+    let guid = String::from_stack(state, 1)?;
+    let active = bool::from_stack(state, 2)?;
+    let mut sim = borrow_state_mut(state)?;
+    if active {
+        sim.voice_chat.voice_active_guids.insert(guid);
+    } else {
+        sim.voice_chat.voice_active_guids.remove(&guid);
+    }
     Ok(0)
 }

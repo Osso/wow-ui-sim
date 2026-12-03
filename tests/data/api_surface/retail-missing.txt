@@ -471,8 +471,6 @@ C_Garrison.IsOnGarrisonMap # not-yet
 C_Garrison.IsOnShipmentQuestForNPC # not-yet
 C_Garrison.IsOnShipyardMap # not-yet
 C_Garrison.IsPlayerInGarrison # not-yet
-C_Garrison.IsUsingPartyGarrison # not-yet
-C_Garrison.IsVisitGarrisonAvailable # not-yet
 C_Garrison.MarkMissionComplete # not-yet
 C_Garrison.MissionBonusRoll # not-yet
 C_Garrison.PlaceBuilding # not-yet
@@ -1109,7 +1107,6 @@ C_VoiceChat.IsMemberMuted # not-yet
 C_VoiceChat.IsMemberMutedForAll # not-yet
 C_VoiceChat.IsMemberSilenced # not-yet
 C_VoiceChat.IsParentalMuted # not-yet
-C_VoiceChat.IsPlayerUsingVoice # not-yet
 C_VoiceChat.IsSilenced # not-yet
 C_VoiceChat.IsSpeakForMeAllowed # not-yet
 C_VoiceChat.LeaveChannel # not-yet
@@ -1679,10 +1676,8 @@ TurnInGuildCharter # not-yet
 TurnOrActionStart # not-yet
 TurnOrActionStop # not-yet
 UnitBattlePetSpeciesID # not-yet
-UnitCanPetBattle # not-yet
 UnitHasRelicSlot # not-yet
 UnitInAnyGroup # not-yet
-UnitIsSameServer # not-yet
 UnitOwnerGUID # not-yet
 UnitSelectionType # not-yet
 UnlearnSpecialization # not-yet

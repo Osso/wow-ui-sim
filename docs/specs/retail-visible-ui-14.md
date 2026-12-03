@@ -13,6 +13,8 @@ VERIFIED: the selected Retail UI consumes the eight operations below. INFERRED: 
 - [ ] INFERRED: canceling acceptance leaves the trade open and preserves the offer; the original acceptance highlight clears (TradeFrame.lua:225–231).
 - [ ] INFERRED: View in Dressing Room reads the supplied appearance list of the selected inspected GUID; no observation returns no values (TransmogItemsDocumentation.lua:495).
 
+- [ ] INFERRED: the same original popups read per-GUID pet duel and voice observations, local server identity, and supplied Garrison visit state (UnitDocumentation.lua:784,2261; VoiceChatDocumentation.lua:544; UnitPopupSharedButtonMixins.lua:2826 and Standard/UnitPopupButtons.lua:566).
+
 ## How it works
 
 - [Runtime surface and systems](../wiki/index.md).
