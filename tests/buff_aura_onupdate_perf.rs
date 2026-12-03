@@ -1,4 +1,5 @@
 use crate::common;
+use crate::common::blizzard_ui_dir;
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -128,12 +129,6 @@ const AURA_ONUPDATE_HARNESS_LUA: &str = r#"
             end
         end
         "#;
-
-fn blizzard_ui_dir() -> PathBuf {
-    wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
-    )))
-}
 
 fn load_aura_perf_env() -> WowLuaEnv {
     let env = new_aura_perf_env();

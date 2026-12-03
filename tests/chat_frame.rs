@@ -7,6 +7,7 @@
 //! C_ChatInfo.SendChatMessage.
 
 use crate::common;
+use crate::common::blizzard_ui_dir;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
@@ -48,7 +49,6 @@ pub(crate) mod scrollbar;
 
 #[cfg(feature = "gui")]
 use std::cell::RefCell;
-use std::path::PathBuf;
 #[cfg(feature = "gui")]
 use std::rc::Rc;
 #[cfg(feature = "gui")]
@@ -119,12 +119,6 @@ local frameShown = ChatFrame2 and ChatFrame2:IsShown() or false
 local tabShown = ChatFrame2Tab and ChatFrame2Tab:IsShown() or false
 return shown, frameShown, tabShown
 "#;
-
-fn blizzard_ui_dir() -> PathBuf {
-    wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
-    )))
-}
 
 /// Create a fully loaded environment with all Blizzard addons and startup events.
 pub(crate) fn setup_env() -> WowLuaEnv {

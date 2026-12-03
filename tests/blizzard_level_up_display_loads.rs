@@ -1,15 +1,10 @@
 #![cfg(feature = "client-retail")]
+use crate::common::blizzard_ui_dir;
 use std::path::PathBuf;
 
 use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, find_toc_file};
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::toc::TocFile;
-
-fn blizzard_ui_dir() -> PathBuf {
-    wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
-    )))
-}
 
 fn level_up_display_dir() -> PathBuf {
     blizzard_ui_dir().join("Blizzard_LevelUpDisplay")

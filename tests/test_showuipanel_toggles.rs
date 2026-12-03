@@ -3,17 +3,11 @@
 //! Tests panel displacement, coexistence, and toggling via Blizzard global functions.
 
 use crate::common;
+use crate::common::blizzard_ui_dir;
 
-use std::path::PathBuf;
 use wow_ui_sim::loader::{discover_blizzard_addon_closure_for_screen, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
-
-fn blizzard_ui_dir() -> PathBuf {
-    wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
-    )))
-}
 
 /// Load PlayerSpells through the runtime API so declared dependencies and
 /// `ADDON_LOADED` behavior match the client.

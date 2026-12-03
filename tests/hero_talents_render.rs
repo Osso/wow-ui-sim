@@ -1,19 +1,12 @@
 #![cfg(all(feature = "gui", any(feature = "client-retail", feature = "client-ptr")))]
 
 use crate::common;
-
-use std::path::PathBuf;
+use crate::common::blizzard_ui_dir;
 
 use wow_ui_sim::atlas::get_atlas_info;
 use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
 use wow_ui_sim::loader::{discover_blizzard_addons, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
-
-fn blizzard_ui_dir() -> PathBuf {
-    wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
-    )))
-}
 
 fn setup_full_ui() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");

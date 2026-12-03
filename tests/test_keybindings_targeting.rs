@@ -5,22 +5,16 @@
 //! Covers TargetFrame visibility, F1–F6 party/enemy targeting keybinds.
 
 use crate::common;
+use crate::common::blizzard_ui_dir;
 #[path = "render_order_support.rs"]
 mod render_order_support;
 
 #[cfg(not(feature = "client-wrath"))]
 use image::RgbaImage;
-use std::path::PathBuf;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::globals::global_frames;
 #[cfg(not(feature = "client-wrath"))]
 use wow_ui_sim::render::headless::render_to_image;
-
-fn blizzard_ui_dir() -> PathBuf {
-    wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
-    )))
-}
 
 fn fire_startup_events(env: &WowLuaEnv) {
     common::fire_addon_loaded(env, "WoWUISim");

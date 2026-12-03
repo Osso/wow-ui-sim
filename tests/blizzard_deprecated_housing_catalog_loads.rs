@@ -1,5 +1,5 @@
 #![cfg(feature = "client-retail")]
-use std::path::PathBuf;
+use crate::common::blizzard_ui_dir;
 
 use wow_ui_sim::loader::discover_blizzard_addons_for_screen;
 use wow_ui_sim::c_api::c_housing::catalog::{
@@ -8,12 +8,6 @@ use wow_ui_sim::c_api::c_housing::catalog::{
 };
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
-
-fn blizzard_ui_dir() -> PathBuf {
-    wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
-    )))
-}
 
 #[test]
 fn blizzard_deprecated_housing_catalog_is_absent_from_retail_source() {

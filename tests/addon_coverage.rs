@@ -4,6 +4,7 @@
 //! addons and their startup sequence have loaded.
 
 use crate::common;
+use crate::common::blizzard_ui_dir;
 #[path = "addon_coverage/panel_open.rs"]
 mod panel_open;
 
@@ -92,12 +93,6 @@ static FULL_UI_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 fn lock_full_ui() -> std::sync::MutexGuard<'static, ()> {
     FULL_UI_LOCK.lock().unwrap_or_else(|error| error.into_inner())
-}
-
-fn blizzard_ui_dir() -> PathBuf {
-    wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
-    )))
 }
 
 fn panel_coverage_roots() -> Vec<&'static str> {

@@ -1,4 +1,5 @@
 #![cfg(feature = "client-retail")]
+use crate::common::blizzard_ui_dir;
 use std::path::PathBuf;
 
 use wow_ui_sim::loader::discover_blizzard_addons_for_screen;
@@ -6,12 +7,6 @@ use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::toc::TocFile;
-
-fn blizzard_ui_dir() -> PathBuf {
-    wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
-    )))
-}
 
 const OPEN_FULL_SANCTUM: &str = r#"
     A_Admin.SetCovenantRenown(%ID%, 1, {{level=1,locked=false,isMilestone=false,isCapstone=false}}, false, false)
