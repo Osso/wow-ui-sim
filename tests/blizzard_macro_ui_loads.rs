@@ -112,20 +112,6 @@ fn fresh_game_env() -> WowLuaEnv {
     env
 }
 
-fn load_full_game_ui() -> WowLuaEnv {
-    let env = fresh_game_env();
-    let ui = blizzard_ui_dir();
-    let addons = discover_blizzard_addons_for_screen(&ui, ScreenKind::Game);
-    for (name, toc_path) in &addons {
-        load_addon(&env.loader_env(), toc_path)
-            .unwrap_or_else(|err| panic!("[load {name}] FAILED: {err}"));
-    }
-
-    env.apply_post_load_workarounds();
-    fire_startup_events_for_screen(&env, ScreenKind::Game);
-    env
-}
-
 fn load_macro_ui(env: &WowLuaEnv) {
     load_addon(&env.loader_env(), &macro_ui_toc())
         .expect("Blizzard_MacroUI should load via explicit Rust loader call");
