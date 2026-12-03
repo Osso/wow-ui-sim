@@ -1,3 +1,7 @@
+## [2026-12-02] implementation | LFG party, map labels and combat messages
+
+[LFG party slot](systems/lfg-party-slot.md), [Forever explored-area labels](systems/forever-map-area-labels.md), and [combat-log history](systems/combat-log-history.md#generated-message-output) describe the three model boundaries and native evidence limits.
+
 ## [2026-12-02] investigation | Retail pet tooltips and Inspect talents
 
 [Pet tooltip parser inputs](investigations/retail-visible-ui-audit8.md) records the pinned effects and the closure-environment failure. [Inspect reply contract](../specs/inspect-specialization-cache.md) records the isolated remote tree projection.

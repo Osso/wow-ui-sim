@@ -1374,7 +1374,6 @@ GetHomePartyInfo # not-yet
 GetInspectTalent # not-yet
 GetJournalInfoForSpellConfirmation # not-yet
 GetLFGBootProposal # not-yet
-GetLFGCategoryForID # not-yet: temporary Lua workaround
 GetLFGCompletionReward # not-yet
 GetLFGCompletionRewardItem # not-yet
 GetLFGCompletionRewardItemLink # not-yet
@@ -1422,7 +1421,6 @@ GetNumUnspentPvpTalents # not-yet
 GetNumUnspentTalents # not-yet
 GetNumWarGameTypes # not-yet
 GetPartyLFGBackfillInfo # not-yet
-GetPartyLFGID # not-yet: temporary Lua workaround
 GetPendingInviteConfirmations # not-yet
 GetPetActionsUsable # not-yet
 GetPetFoodTypes # not-yet
@@ -1500,7 +1498,6 @@ HasWandEquipped # not-yet
 HearthAndResurrectFromArea # not-yet
 InGuildParty # not-yet
 Is64BitClient # not-yet
-IsAllowedToUserTeleport # not-yet
 IsAvailableQuestTrivial # not-yet
 IsBNLogin # not-yet
 IsBreadcrumbQuest # not-yet
@@ -1520,7 +1517,6 @@ IsInScenarioGroup # not-yet
 IsInsane # not-yet
 IsItemPreferredArmorType # not-yet
 IsJailersTowerLayerTimeLocked # not-yet
-IsLFGComplete # not-yet
 IsLinuxClient # not-yet
 IsMasterLooter # not-yet
 IsMouselooking # intentionally-unsupported: 3D camera/model
@@ -1534,7 +1530,6 @@ IsPetAttackActive # not-yet
 IsPlayerNeutral # not-yet
 IsQuestIDValidSpellTarget # not-yet
 IsQuestLogSpecialItemInRange # not-yet
-IsServerControlledBackfill # not-yet
 IsSpecializationActivateSpell # not-yet
 IsSpellClassOrSpec # not-yet
 IsStoryQuest # not-yet

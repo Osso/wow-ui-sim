@@ -24,6 +24,13 @@ pub struct CombatLogEntry {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+pub struct CombatLogMessage {
+    pub text: String,
+    pub color: [f64; 3],
+    pub newest: bool,
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub struct CombatLogHistory {
     pub entries: Vec<CombatLogEntry>,
     pub current_index: Option<usize>,
@@ -32,6 +39,7 @@ pub struct CombatLogHistory {
     pub filtered_events_enabled: bool,
     pub filter_settings: Option<Val>,
     pub message_limit: i64,
+    pub created_messages: std::collections::VecDeque<CombatLogMessage>,
 }
 
 impl Default for CombatLogHistory {
@@ -44,6 +52,7 @@ impl Default for CombatLogHistory {
             filtered_events_enabled: false,
             filter_settings: None,
             message_limit: 300,
+            created_messages: std::collections::VecDeque::new(),
         }
     }
 }
@@ -167,6 +176,12 @@ fn register_secure_namespace(state: &mut LuaState) -> LuaResult<()> {
         should_show_current_entry,
     )?;
     table_set_rust_fn_static(state, namespace, "SeekToNewestEntry", seek_newest)?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "CreateCombatLogMessage",
+        create_combat_log_message,
+    )?;
     table_set_rust_fn_static(state, namespace, "SeekToPreviousEntry", seek_previous)
 }
 
@@ -317,6 +332,48 @@ fn set_message_limit(state: &mut LuaState) -> LuaResult<u32> {
         &[Val::Num(value as f64)],
     )?;
     Ok(0)
+}
+
+fn create_combat_log_message(state: &mut LuaState) -> LuaResult<u32> {
+    let order = i32::from_stack(state, 5)?;
+    let message = read_combat_log_message(state, order)?;
+    let mut sim = borrow_state_mut(state)?;
+    let messages = &mut sim.combat_log_history.created_messages;
+    if message.newest {
+        messages.push_front(message);
+    } else {
+        messages.push_back(message);
+    }
+    drop(sim);
+    let args = [1, 2, 3, 4, 5].map(|index| crate::lua_bridge::stack_val(state, index));
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+        state,
+        "COMBAT_LOG_MESSAGE",
+        &args,
+    )?;
+    Ok(0)
+}
+
+fn read_combat_log_message(state: &LuaState, order: i32) -> LuaResult<CombatLogMessage> {
+    // CombatLogSharedDocumentation.lua:13–14 (both pinned profiles).
+    let newest = match order {
+        0 => true,
+        1 => false,
+        _ => {
+            return Err(runtime_error(
+                "CreateCombatLogMessage: invalid message order",
+            ));
+        }
+    };
+    Ok(CombatLogMessage {
+        text: String::from_stack(state, 1)?,
+        color: [
+            f64::from_stack(state, 2)?,
+            f64::from_stack(state, 3)?,
+            f64::from_stack(state, 4)?,
+        ],
+        newest,
+    })
 }
 
 fn set_filter_settings(state: &mut LuaState) -> LuaResult<u32> {

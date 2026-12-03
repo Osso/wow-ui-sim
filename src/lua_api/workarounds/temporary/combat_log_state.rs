@@ -22,10 +22,10 @@ end
 local state = rawget(_G, "__wow_combat_log_state")
 if type(state) ~= "table" then
     state = {
-        createdMessages = {},
         filterSettings = nil,
     }
     if not modelCombatLogHistory then
+        state.createdMessages = {}
         state.retentionTime = 300
         state.filteredEventsEnabled = false
         state.messageLimit = 300
@@ -41,7 +41,7 @@ local function CombatLogState()
     if not modelCombatLogHistory and type(state.entries) ~= "table" then
         state.entries = {}
     end
-    if type(state.createdMessages) ~= "table" then
+    if not modelCombatLogHistory and type(state.createdMessages) ~= "table" then
         state.createdMessages = {}
     end
     return state
@@ -303,7 +303,7 @@ if rawget(C_CombatLogSecure, "SeekToPreviousEntry") == nil then
     end
 end
 
-if rawget(C_CombatLogSecure, "CreateCombatLogMessage") == nil then
+if not modelCombatLogHistory and rawget(C_CombatLogSecure, "CreateCombatLogMessage") == nil then
     function C_CombatLogSecure.CreateCombatLogMessage(message, red, green, blue, order)
         StoreMessage(CombatLogState(), message, red, green, blue, order)
         FireEvent("COMBAT_LOG_MESSAGE", message, red, green, blue, order)

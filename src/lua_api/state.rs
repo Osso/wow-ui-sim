@@ -1112,6 +1112,8 @@ macro_rules! build_empty_sim_state {
             mount_item_relations: HashMap::new(),
             equipment_manager: EquipmentManagerState::new(),
             maps: default_maps(),
+            #[cfg(feature = "client-wowforever")]
+            map_area_names: crate::c_api::c_map::default_forever_area_names(),
             map_highlights: HashMap::new(),
             pending_obliterate_item: None,
             runeforge_availability: Default::default(),
@@ -1314,6 +1316,9 @@ macro_rules! build_empty_sim_state {
             secure_transfer: None,
             open_panels: ::std::collections::HashSet::new(),
             is_party_lfg: false,
+            party_lfg_slot: None,
+            #[cfg(feature = "client-retail")]
+            party_lfg_observations: Default::default(),
             everyone_assistant: false,
             #[cfg(feature = "retail-12-0-7")]
             party_assistants: HashSet::new(),

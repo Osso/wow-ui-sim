@@ -1356,6 +1356,8 @@ pub struct SimState {
     pub mount_item_relations: HashMap<i32, i32>,
     pub equipment_manager: EquipmentManagerState,
     pub maps: HashMap<i32, MapData>,
+    #[cfg(feature = "client-wowforever")]
+    pub map_area_names: HashMap<i32, String>,
     pub(crate) map_highlights: HashMap<i32, Vec<crate::c_api::c_map::highlights::Region>>,
     pub soulbind_view: crate::c_api::c_soulbind_tree::SoulbindView,
     pub runeforge_availability: crate::c_api::c_legendary_crafting::RuneforgeAvailability,
@@ -1592,6 +1594,10 @@ pub struct SimState {
     pub secure_transfer: Option<crate::c_api::secure_transfer::SecureTransferInputs>,
     pub open_panels: ::std::collections::HashSet<String>,
     pub is_party_lfg: bool,
+    /// Host-supplied LFG party slot and its category, independent of current instance.
+    pub party_lfg_slot: Option<(i32, i32)>,
+    #[cfg(feature = "client-retail")]
+    pub party_lfg_observations: crate::c_api::c_lfg_info::LfgPartyObservations,
     pub everyone_assistant: bool,
     /// INFERRED explicit per-member roles; empty by default, names match roster identity.
     #[cfg(feature = "retail-12-0-7")]

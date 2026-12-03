@@ -65,3 +65,45 @@ fn supplied_locks_reach_selected_group_finder_frame(env: &WowLuaEnv) {
     .expect("the selected GroupFinder frame must consume both supplied lock rows");
 }
 }
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn supplied_party_slot_selects_original_queue_menu(env: &WowLuaEnv) {
+    env.exec("A_Admin.SetPartySize(2)").unwrap();
+    for (slot, category) in [(1203, 8), (1204, 4)] {
+        {
+            let mut sim = env.state().borrow_mut();
+            sim.is_party_lfg = true;
+            sim.party_lfg_slot = Some((slot, category));
+        }
+        env.exec(&format!(r#"
+            assert(C_AddOns.IsAddOnLoaded('Blizzard_QueueStatusFrame'))
+            assert(C_AddOns.IsAddOnLoaded('Blizzard_LFGUtil'))
+            local description = MenuUtil.CreateRootMenuDescription(MenuVariants.GetDefaultContextMenuMixin())
+            QueueStatusDropdown_AddLFGButtons(description, {category})
+            local title
+            for _, row in description:EnumerateElementDescriptions() do title = row; break end
+            assert(title and MenuUtil.GetElementText(title):find('|cff19ff19', 1, true), 'active party title must be green')
+            assert(IsLFGModeActive({category}) and GetPartyLFGID() == {slot})
+        "#)).unwrap();
+    }
+    assert_party_menu_observations(env);
+}
+}
+
+#[cfg(feature = "client-retail")]
+fn assert_party_menu_observations(env: &WowLuaEnv) {
+    env.exec(r#"
+        A_Admin.SetLfgPartySlot(1203, LE_LFG_CATEGORY_LAIR, true, false, true)
+        assert(IsLFGModeActive(LE_LFG_CATEGORY_LAIR))
+        local mode, submode = GetLFGMode(LE_LFG_CATEGORY_LAIR)
+        assert(mode == 'lfgparty' and submode == 'teleport')
+        assert(IsServerControlledBackfill() and not IsInLFDBattlefield())
+        A_Admin.SetLfgPartySlot(1203, LE_LFG_CATEGORY_LAIR, false, true, false)
+        mode, submode = GetLFGMode(LE_LFG_CATEGORY_LAIR)
+        assert(mode == 'lfgparty' and submode == 'complete')
+        assert(not IsServerControlledBackfill())
+        A_Admin.SetLfgPartySlot(nil)
+        assert(not IsLFGModeActive(LE_LFG_CATEGORY_LAIR))
+    "#).unwrap();
+}

@@ -131,6 +131,8 @@ const C_MAP_METHODS: &[(&str, RustLuaFn)] = &[
     ("GetMapDisplayInfo", c_map_get_map_display_info),
     #[cfg(feature = "profile-retail")]
     ("GetAreaInfo", c_map_get_area_info),
+    #[cfg(feature = "client-wowforever")]
+    ("GetAreaInfo", forever_area_info),
     ("GetMapInfo", c_map_get_map_info),
     ("GetMapInfoAtPosition", c_map_get_map_info_at_position),
     ("GetMapRectOnMap", c_map_get_map_rect_on_map),
@@ -217,6 +219,8 @@ fn register_world_map_actions(state: &mut LuaState, table_ref: LuaTableRef) -> L
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(feature = "client-wowforever")]
+    let builder = builder.set_function("SetMapAreaName", supply_forever_area_name)?;
     let builder = levels::register_admin(builder)?;
     let builder = highlights::register_admin(builder)?;
     let builder = builder.set_function("SetMapGroupMember", set_map_group_member)?;
@@ -299,6 +303,45 @@ fn c_map_get_map_art_background_atlas(state: &mut LuaState) -> LuaResult<u32> {
     let atlas = create_string(state, DEFAULT_MAP_ART_BACKGROUND_ATLAS);
     state.push(atlas);
     Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn forever_area_info(state: &mut LuaState) -> LuaResult<u32> {
+    let id = Option::<i32>::from_stack(state, 1)?;
+    let name = {
+        let sim = borrow_state(state)?;
+        id.and_then(|id| sim.map_area_names.get(&id).cloned())
+    };
+    let value = name.map_or(Val::Nil, |name| create_string(state, &name));
+    state.push(value);
+    Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn supply_forever_area_name(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let name = Option::<String>::from_stack(state, 2)?;
+    let mut sim = borrow_state_mut(state)?;
+    if let Some(name) = name {
+        sim.map_area_names.insert(id, name);
+    } else {
+        sim.map_area_names.remove(&id);
+    }
+    Ok(0)
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn default_forever_area_names() -> std::collections::HashMap<i32, String> {
+    // INFERRED for Forever: classic IDs 1, 219 and 922 match the verified
+    // Retail 70783 AreaTable names; the latter two occur in Forever Westfall art.
+    [
+        (1, "Dun Morogh"),
+        (219, "Alexston Farmstead"),
+        (922, "The Dust Plains"),
+    ]
+    .into_iter()
+    .map(|(id, name)| (id, name.to_owned()))
+    .collect()
 }
 
 #[cfg(feature = "profile-retail")]

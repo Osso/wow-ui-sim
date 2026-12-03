@@ -12,6 +12,12 @@ This page records the Retail/Forever simulator history model. The public contrac
 - **INFERRED (fixture parity):** a query with records returns the current record's values in order. An unset or invalid cursor selects the newest record. A previous seek moves toward older records; a seek at the oldest returns `false` and keeps that cursor.
 - **INFERRED (consumer test setup):** the original Blizzard_CombatLogProcessor consumes the supplied values newest-to-oldest. The test replaces only its message formatter so the record traversal does not depend on unrelated spell/text catalogs.
 
+## Generated message output
+
+- **VERIFIED (simulator source):** the Rust history model owns a per-environment deque of processed lines. The documented secure creation method records text, RGB, and order and dispatches the existing `COMBAT_LOG_MESSAGE` notification. The old Lua `createdMessages` list is not installed on Retail or Forever.
+- **INFERRED (fixture parity):** newest lines enter the front; oldest backfill lines enter the back. This output is not combat-event history and does not change the history cursor.
+- **VERIFIED (pinned original consumers):** `Blizzard_CombatLogProcessor` chooses the order; `CombatLogDriverMixin:OnCombatLogMessage` uses that value to select `AddMessage` or `BackFillMessage` on the original chat view. Native message-creation validation and timing remain unknown.
+
 ## Profile scope
 
 - **VERIFIED (pinned TOCs):** Retail and Forever select `Blizzard_CombatLogProcessor` for `mainline`; the addon is non-LoadOnDemand and is in Game-screen discovery.

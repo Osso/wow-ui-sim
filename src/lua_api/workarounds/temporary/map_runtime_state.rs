@@ -131,7 +131,7 @@ if type(C_MapExplorationInfo.GetExploredMapTextures) ~= "function" then
   end
 end
 
-if retainUiMapPointFallback then
+if not modeledMapArt then
   C_Map.GetAreaInfo = function(areaID)
     if areaID == nil then
       return nil

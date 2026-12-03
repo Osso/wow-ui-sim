@@ -1,3 +1,7 @@
+## [2026-12-02] implementation | LFG party, map labels and combat messages
+
+Documented the original Retail Queue Status association, Forever area label, and Retail/Forever combat-log message publication and storage in their system pages and linked contracts.
+
 ## [2026-12-02] investigation | Retail pet tooltips and Inspect talents
 
 Updated [[retail-visible-ui-audit8]] with the original parser failure and the 70783 effect catalog. Added the read-only remote tree to the [Inspect reply contract](../specs/inspect-specialization-cache.md).
