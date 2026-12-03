@@ -69,3 +69,41 @@ fn recipe_profession_membership_tracks_unlearn_and_relearn() {
         assert(trade.IsRecipeProfessionLearned(2662))
     "#).unwrap();
 }
+
+#[test]
+fn ranked_recipe_spells_distinguish_supplied_ranks() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        A_Admin.SetClientCatalog('{"rankedRecipeSpells":{"2660":1,"2662":2}}')
+        assert(C_Spell.GetSpellSkillLineAbilityRank(2660) == 1)
+        assert(C_Spell.GetSpellSkillLineAbilityRank(2662) == 2)
+        assert(C_Spell.GetSpellSkillLineAbilityRank(25) == nil)
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_recipe_alert_projects_profession_and_rank() {
+    let env = crate::common::panel_fixtures::setup_env();
+    env.exec(r#"
+        A_Admin.SetClientCatalog('{"rankedRecipeSpells":{"2660":1,"2662":2}}')
+        local alert = CreateFrame('Frame')
+        alert.Title = alert:CreateFontString()
+        alert.Name = alert:CreateFontString()
+        alert.Icon = alert:CreateTexture()
+        assert(NewRecipeLearnedAlertFrame_SetUp(alert,2660))
+        assert(alert.Title:GetText() == NEW_RECIPE_LEARNED_TITLE and alert.skillLineID == 164)
+        assert(alert.Name:GetText():find(C_Spell.GetSpellName(2660),1,true))
+        assert(NewRecipeLearnedAlertFrame_SetUp(alert,2662))
+        assert(alert.Title:GetText() == UPGRADED_RECIPE_LEARNED_TITLE and alert.tradeSkillID == 164)
+        assert(alert.Name:GetText():find(C_Spell.GetSpellName(2662),1,true))
+        assert(not NewRecipeLearnedAlertFrame_SetUp(alert,999999))
+        local id, name = C_TradeSkillUI.GetTradeSkillLineForRecipe(2660)
+        assert(id == 164 and name == 'Blacksmithing')
+        A_Admin.SetSpellTradeSkillLink(2660,'|Henchant:2660|h[Stone]|h')
+        A_Admin.SetSpellTradeSkillLink(2662,'|Henchant:2662|h[Pants]|h')
+        assert(C_TradeSkillUI.GetRecipeLink(2660) == '|Henchant:2660|h[Stone]|h')
+        assert(C_TradeSkillUI.GetRecipeLink(2662) == '|Henchant:2662|h[Pants]|h')
+        assert(C_TradeSkillUI.GetRecipeLink(999999) == nil)
+    "#).unwrap();
+}

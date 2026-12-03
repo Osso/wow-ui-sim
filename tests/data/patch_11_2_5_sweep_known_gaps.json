@@ -6,7 +6,6 @@
   "wt-global-api-C_CooldownViewer.GetLayoutData-50",
   "wt-global-api-C_CooldownViewer.SetLayoutData-51",
   "wt-global-api-C_LFGList.ReportGroupAsAdvertisement-71",
-  "wt-global-api-C_PartyInfo.GetInstanceAbandonVoteCooldownTime-72",
   "wt-global-api-C_PlayerInfo.IsPlayerInTimerunningHeroicWorldTier-75",
   "wt-global-api-C_RaidLocks.IsRaidLockExtendFeatureEnabled-76",
   "wt-global-api-C_RecentAllies.CanSetRecentAllyNote-77",

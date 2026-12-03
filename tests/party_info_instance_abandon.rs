@@ -85,3 +85,42 @@ fn read_vote_frame_state(env: &WowLuaEnv) -> VoteFrameState {
     )
     .expect("vote frame state should be observable")
 }
+
+#[test]
+fn original_abandon_vote_cooldown_tooltip() {
+    with_blizzard_addon_startup_shape(&["Blizzard_UnitPopupShared"], &[], |env, loaded| {
+        assert!(loaded.iter().any(|name| name == "Blizzard_UnitPopupShared"));
+        env.exec(r#"
+            local option = UnitPopupPartyInstanceAbandonButtonMixin
+            local function tooltip(duration, remaining)
+                A_Admin.SetGroupActivityState('{"abandonVoteCooldown":{"durationSeconds":'..duration..',"timeLeftSeconds":'..remaining..'}}')
+                local full, left = C_PartyInfo.GetInstanceAbandonVoteCooldownTime()
+                assert(full == duration and left == remaining)
+                return option:GetTooltipText()
+            end
+            local formatter = CreateFromMixins(SecondsFormatterMixin)
+            formatter:Init(0, SecondsFormatter.Abbreviation.None, false, true)
+            assert(tooltip(60,15) == VOTE_TO_ABANDON_ON_COOLDOWN:format(formatter:Format(15)))
+            assert(tooltip(120,45) == VOTE_TO_ABANDON_ON_COOLDOWN:format(formatter:Format(45)))
+            A_Admin.SetGroupActivityState('{}')
+            assert(select('#', C_PartyInfo.GetInstanceAbandonVoteCooldownTime()) == 0)
+        "#).unwrap();
+    });
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_delve_companion_slot_tracks_delve_progress() {
+    with_blizzard_addon_startup_shape(&["Blizzard_DelvesCompanionConfiguration"], &[], |env, loaded| {
+        assert!(loaded.iter().any(|name| name == "Blizzard_DelvesCompanionConfiguration"));
+        env.exec(r#"
+            local slot = CreateFromMixins(CompanionConfigSlotTemplateMixin)
+            A_Admin.SetGroupActivityState('{"delveInProgress":true}')
+            slot:CheckToggleAllowed()
+            assert(slot.toggleNotAllowed and slot.tooltipError == DELVES_ERR_MUST_USE_SUPPLIES)
+            A_Admin.SetGroupActivityState('{"delveInProgress":true,"delveComplete":true}')
+            slot:CheckToggleAllowed()
+            assert(not slot.toggleNotAllowed and not C_PartyInfo.IsDelveInProgress())
+        "#).unwrap();
+    });
+}
