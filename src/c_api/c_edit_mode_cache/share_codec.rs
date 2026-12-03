@@ -48,11 +48,16 @@ fn encode(layout: &EditModeValue) -> std::io::Result<String> {
     let mut writer = ZlibEncoder::new(Vec::new(), Compression::best());
     serde_json::to_writer(&mut writer, layout)?;
     writer.flush()?;
-    Ok(STANDARD.encode(writer.finish()?))
+    // Local version for this codec; not a claim about the native grammar.
+    Ok(format!("1 {}", STANDARD.encode(writer.finish()?)))
 }
 
 fn decode(encoded: &str) -> Option<EditModeValue> {
-    let bytes = STANDARD.decode(encoded).ok()?;
+    let (version, payload) = encoded.split_once(' ')?;
+    if version != "1" {
+        return None;
+    }
+    let bytes = STANDARD.decode(payload).ok()?;
     // Bound decompression of externally pasted text to one MiB of layout data.
     let mut reader = ZlibDecoder::new(bytes.as_slice()).take(1_048_577);
     let mut json = Vec::new();

@@ -74,13 +74,45 @@ fn c_send_who(state: &mut LuaState) -> LuaResult<u32> {
             "C_FriendList.SendWho: filters must be a SendWhoFilters table",
         ));
     }
-    if route_who_response(state, retail_origin_destination(state))? {
-        crate::lua_api::globals::state_backed_queries::dispatch_event_now(
-            state,
-            "WHO_LIST_UPDATE",
-            &[],
-        )?;
+    if !friend_list_available(state)? {
+        return Ok(0);
     }
+    if route_who_response(state, retail_origin_destination(state))? {
+        notify_who_update(state)?;
+    }
+    Ok(0)
+}
+
+fn friend_list_available(state: &LuaState) -> LuaResult<bool> {
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    return Ok(crate::lua_api::methods::borrow_state(state)?.friend_list_manager_available);
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    {
+        let _ = state;
+        Ok(true)
+    }
+}
+
+fn notify_who_update(state: &mut LuaState) -> LuaResult<()> {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        // INFERRED local response on next timer boundary; not native timing evidence (R88h160).
+        crate::lua_api::timer_layout::defer_rust_event(
+            state,
+            dispatch_who_update,
+            "who list response",
+        )?;
+    } else {
+        dispatch_who_update(state)?;
+    }
+    Ok(())
+}
+
+fn dispatch_who_update(state: &mut LuaState) -> LuaResult<u32> {
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+        state,
+        "WHO_LIST_UPDATE",
+        &[],
+    )?;
     Ok(0)
 }
 
@@ -139,21 +171,15 @@ fn sort_who(state: &mut LuaState) -> LuaResult<u32> {
             ));
         }
     };
+    if !friend_list_available(state)? {
+        return Ok(0);
+    }
     let mut sim = borrow_state_mut(state)?;
     let routing = &mut sim.who_routing;
     let ascending = ascending.unwrap_or_else(
         || !matches!(&routing.sort, Some(sort) if sort.key == key && sort.ascending),
     );
     routing.sort = Some(WhoSort { key, ascending });
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-        drop(sim);
-        crate::lua_api::globals::state_backed_queries::dispatch_event_now(
-            state,
-            "WHO_LIST_UPDATE",
-            &[],
-        )?;
-    } else {
-        sim.events.push_simple("WHO_LIST_UPDATE");
-    }
+    sim.events.push_simple("WHO_LIST_UPDATE");
     Ok(0)
 }
