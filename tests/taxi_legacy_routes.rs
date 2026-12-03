@@ -59,6 +59,33 @@ fn open_flight_map(env: &WowLuaEnv, nodes: &str) -> String {
 type SlotQueries = (i32, String, String, String, String, i32, i32, String, f64, f64);
 
 prefork_full_ui_case! {
+fn flight_map_click_requests_two_distinct_fares(env: &WowLuaEnv) {
+    env.exec("A_Admin.SetManualClock(100)").unwrap();
+    for fare in [40, 75] {
+        env.state().borrow_mut().player.on_taxi = false;
+        env.exec(&nodes_lua("{ hop(1, 3) }", fare)).unwrap();
+        env.exec(&format!("TaxiFare = {fare}")).unwrap();
+        env.exec(TAXI_REQUEST).unwrap();
+    }
+}
+}
+
+const TAXI_REQUEST: &str = r#"
+    A_Admin.SetMoney(1000)
+    A_Admin.SetTaxiMapID(14); A_Admin.OpenTaxiMap(Enum.UIMapSystem.World)
+    assert(FlightMapFrame:IsShown())
+    local target
+    for pin in FlightMapFrame:EnumeratePinsByTemplate('FlightMap_FlightPointPinTemplate') do
+        if pin.taxiNodeData.slotIndex == 3 then target=pin end
+    end
+    assert(target and target:IsVisible() and TaxiNodeCost(3) == TaxiFare)
+    target:OnClick('LeftButton')
+    assert(FlightMapFrame:IsShown() and GetMoney() == 1000 and not UnitOnTaxi('player'))
+    A_Admin.AdvanceTime(.4)
+    assert(not FlightMapFrame:IsShown() and GetMoney() == 1000-TaxiFare and UnitOnTaxi('player'))
+"#;
+
+prefork_full_ui_case! {
 fn flight_map_background_routes_follow_supplied_taxi_hops(env: &WowLuaEnv) {
     let direct = open_flight_map(env, &nodes_lua("{ hop(1, 3) }", 40));
     assert_eq!(direct, "Alpha:Beta,Gamma|Beta:Alpha|Gamma:Alpha");

@@ -180,6 +180,13 @@ fn collection_action_texture(
     use crate::lua_api::state_types::CollectionAction;
     let icon = match action {
         CollectionAction::Toy(id) => sim.world.toys.iter().find(|toy| toy.item_id == *id)?.icon,
+        CollectionAction::Mount { mount_id, .. } => {
+            sim.world
+                .mounts
+                .iter()
+                .find(|mount| mount.mount_id == *mount_id)?
+                .icon
+        }
         CollectionAction::BattlePet(id) => {
             sim.world.pets.iter().find(|pet| pet.pet_id == *id)?.icon
         }

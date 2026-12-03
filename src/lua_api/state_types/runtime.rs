@@ -39,7 +39,7 @@ pub enum CursorInfo {
     /// Native mode 12 (WM46): an equipment-set key from
     /// `C_EquipmentSet.PickupEquipmentSet`. Retail only.
     EquipmentSet { set_id: i32 },
-    /// Native UICursorType.Mount (17); INFERRED displayed-index pickup payload.
+    /// Native UICursorType.Mount (17); Retail publishes the mount-list index (R88h159).
     Mount {
         mount_id: u32,
         display_index: i32,
@@ -56,6 +56,7 @@ pub enum CursorInfo {
 #[derive(Debug, Clone)]
 pub enum CollectionAction {
     Toy(u32),
+    Mount { mount_id: u32, spell_id: u32 },
     BattlePet(String),
 }
 
@@ -63,6 +64,11 @@ impl CollectionAction {
     pub fn cursor(&self) -> CursorInfo {
         match self {
             Self::Toy(item_id) => CursorInfo::ActionBar { item_id: *item_id },
+            Self::Mount { mount_id, spell_id } => CursorInfo::Mount {
+                mount_id: *mount_id,
+                spell_id: *spell_id,
+                display_index: 0,
+            },
             Self::BattlePet(pet_id) => CursorInfo::BattlePet {
                 pet_id: pet_id.clone(),
             },
