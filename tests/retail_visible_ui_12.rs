@@ -69,6 +69,8 @@ fn community_create_opens_both_types(env: &WowLuaEnv) {
 }
 }
 const COMMUNITY_CREATE_OPENS_BOTH_TYPES: &str = r#"
+    A_Admin.SetPlayerBattleNetInfo('Uther#1234', 42, nil, nil, nil, nil, nil, true, true)
+    assert(BNConnected())
     ToggleGuildFrame(); A_Admin.AdvanceTime(.4)
     local v=EnumerateFrames(); local row
     while v do
