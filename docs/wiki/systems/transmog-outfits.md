@@ -1,6 +1,6 @@
 # Transmog outfits
 
-Retail outfit editing and Forever outfit queries share catalog metadata in simulator state. Forever returns zero values for an empty catalog (INFERRED from its `MayReturnNothing` declaration and guarded consumers) and one array for populated catalogs. Saved contents and a pending overlay remain separate state. The [publication closure contract](../../specs/patch-12-0-0-publication-sweep.md#transmog-outfit-closure-contract) owns required behavior and proof boundaries.
+Retail and Forever outfit editing and queries share catalog metadata in simulator state. Forever returns zero values for an empty catalog (INFERRED from its `MayReturnNothing` declaration and guarded consumers) and one array for populated catalogs. Saved contents and a pending overlay remain separate state. The [publication closure contract](../../specs/patch-12-0-0-publication-sweep.md#transmog-outfit-closure-contract) owns required behavior and proof boundaries.
 
 ## State and API
 
@@ -22,7 +22,9 @@ Native prices/caps, artifact/spec restrictions, binding/race/form eligibility, a
 
 **VERIFIED (70688, R88h138/R88h144):** native begins with an ItemModifiedAppearance lookup and tests candidate categories; appearance and illusion revert keys are distinct. The exact 70783 eligibility relation and save-completion timing are **UNKNOWN**.
 
-**INFERRED:** host rows carry the choices, including localized labels; the slot writer uses the existing appearance pending record. The current simulator commit/revert/clear behavior applies. No fabricated per-appearance list remains on the Retail API epoch.
+**INFERRED:** host rows carry the choices, including localized labels; the slot writer uses the existing appearance pending record. The current simulator commit/revert/clear behavior applies. No fabricated per-appearance list remains on the Retail API epoch or Forever.
+
+**VERIFIED (Forever pinned UI):** `Blizzard_TransmogTemplates.lua:78,115` renders independent applied and viewed selection; `Blizzard_Transmog.lua:2379–2424` builds the weapon sheathe menu, and `:3267–3320` compares inventory-indexed custom sets against linked outfit slots. **INFERRED:** these paths use the existing shared Rust model, not separate Lua namespace stores. See the [Forever topology contract](../../specs/forever-outfit-slot-topology.md).
 
 ## Sources
 
