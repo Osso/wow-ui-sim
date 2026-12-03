@@ -66,7 +66,6 @@ C_ChallengeMode.GetSpecificDungeonScoreRarityColor # not-yet
 C_ChallengeMode.IsChallengeModeResettable # not-yet
 C_ChallengeMode.Reset # not-yet
 C_ChallengeMode.StartChallengeMode # not-yet
-C_ChatInfo.GetChannelRosterInfo # not-yet
 C_ChatInfo.GetChatLineSenderGUID # not-yet
 C_ChatInfo.GetChatLineSenderName # not-yet
 C_ChatInfo.GetClubStreamIDs # not-yet
@@ -264,7 +263,6 @@ C_Container.GetContainerItemPurchaseItem # not-yet
 C_Container.ShowContainerSellCursor # not-yet
 C_Container.SocketContainerItem # not-yet
 C_Container.SortAccountBankBags # not-yet
-C_Container.SortBank # not-yet
 C_Container.SortBankBags # not-yet
 C_Container.UseHearthstone # not-yet
 C_ContributionCollector.Contribute # not-yet

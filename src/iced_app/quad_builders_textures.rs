@@ -414,10 +414,10 @@ fn emit_explicit_texture_slice_mode(
 /// including axis-aligned crops and mirrors. Texture wrap flags do not add
 /// repeats to a crop inside [0, 1]; BackdropTemplate corners rely on this
 /// when their rendered size differs from their stored size due to UI scale.
-/// UV-repeat tiling (any value > 1.0) is handled separately.
+/// Axis-aligned UV repeats are handled separately; rotated UVs retain their mapping.
 fn explicit_quad_uvs(f: &crate::widget::Frame) -> Option<[[f32; 2]; 4]> {
     let raw = f.tex_coords_quad?;
-    if raw.iter().any(|&v| v > 1.0) {
+    if has_uv_repeat(f) {
         return None;
     }
     let tl = [raw[0], raw[1]];
@@ -441,7 +441,7 @@ fn single_quad_uvs(f: &crate::widget::Frame) -> Option<[[f32; 2]; 4]> {
 
 /// Returns the 4 corner UVs (TL, TR, BR, BL) when the frame has an 8-arg
 /// SetTexCoord that can't be represented as an axis-aligned rect. Excludes
-/// UV-repeat tiling (any value > 1.0) which is handled separately.
+/// axis-aligned UV-repeat tiling, which is handled separately.
 fn rotated_quad_uvs(f: &crate::widget::Frame) -> Option<[[f32; 2]; 4]> {
     let [tl, tr, br, bl] = explicit_quad_uvs(f)?;
     let axis_aligned = (tl[0] - bl[0]).abs() < f32::EPSILON
