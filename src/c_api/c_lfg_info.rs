@@ -34,6 +34,25 @@ use std::collections::HashSet;
 #[cfg(feature = "client-retail")]
 mod cross_faction_queue;
 
+/// INFERRED: select exactly the requested eligible wing before joining the
+/// existing queue lifecycle. RaidFinder.lua:318 submits category and wing ID.
+#[cfg(feature = "client-retail")]
+pub(crate) fn select_single_queue(state: &LuaState) -> LuaResult<bool> {
+    let category = i32::from_stack(state, 1)?;
+    let id = i32::from_stack(state, 2)?;
+    let mut sim = borrow_state_mut(state)?;
+    let eligible = sim.lfd_dungeons.iter().any(|dungeon| {
+        dungeon.dungeon_id == id
+            && (dungeon.min_level..=dungeon.max_level).contains(&sim.player.level)
+    });
+    if !eligible || category <= 0 || id <= 0 {
+        return Ok(false);
+    }
+    sim.lfg_queued_dungeons
+        .insert(category, HashSet::from([id]));
+    Ok(true)
+}
+
 // Enum values: Forever 70707 LFGConstantsDocumentation.lua:126–135.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[repr(u8)]

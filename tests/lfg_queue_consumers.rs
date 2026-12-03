@@ -3,6 +3,47 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[cfg(feature = "client-retail")]
 prefork_full_ui_case! {
+fn raid_finder_button_queues_selected_wing(env: &WowLuaEnv) {
+    env.exec(r#"
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_GroupFinder'))
+        A_Admin.SetManualClock(100)
+        local pop = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
+        if pop then pop:GetButton2():Click() end
+        PVEFrame_ToggleFrame('GroupFinderFrame', RaidFinderFrame)
+        local function selectWing(name)
+            RaidFinderQueueFrame.SelectionDropdown:OpenMenu()
+            A_Admin.AdvanceTime(.2)
+            local f = EnumerateFrames()
+            while f do
+                if f:IsVisible() and f:IsObjectType('Button') then
+                    for _, r in ipairs({f:GetRegions()}) do
+                        if r:IsObjectType('FontString') and r:GetText() == name then
+                            f:Click(); A_Admin.AdvanceTime(.2); return
+                        end
+                    end
+                end
+                f = EnumerateFrames(f)
+            end
+            error('missing wing menu row: '..name)
+        end
+        for _, wing in ipairs({{3316, 'The Soulcoilers'}, {3317, 'The Essence of Venom'}}) do
+            selectWing(wing[2])
+            assert(RaidFinderQueueFrame.raid == wing[1])
+            local button = RaidFinderFrameFindRaidButton
+            assert(button:IsVisible() and button:IsEnabled())
+            button:Click()
+            assert(GetLFGMode(LE_LFG_CATEGORY_RF) == 'queued')
+            local ids = GetLFGQueuedList(LE_LFG_CATEGORY_RF)
+            assert(ids[wing[1]] and next(ids, wing[1]) == nil)
+            button:Click()
+            assert(GetLFGMode(LE_LFG_CATEGORY_RF) ~= 'queued')
+        end
+    "#).unwrap();
+}
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
 fn supplied_entries_reach_selected_queue_status_rows(env: &WowLuaEnv) {
     env.exec(
         r#"
