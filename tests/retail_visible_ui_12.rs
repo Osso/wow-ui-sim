@@ -19,6 +19,7 @@ fn lfg_listing_editor_opens_two_categories(env: &WowLuaEnv) {
     let state = env.state();
     let mut sim = state.borrow_mut();
     sim.lfg_activities.iter_mut().find(|row| row.activity_id == 1190).unwrap().challenge_map_id = Some(9001);
+    sim.lfg_activities.iter_mut().find(|row| row.activity_id == 1295).unwrap().is_current_area = true;
     sim.mythic_plus.owned_keystone = Some(OwnedKeystone { level: 7, challenge_map_id: 9001 });
     drop(sim);
     route(env, LFG_LISTING_EDITOR_OPENS_TWO_CATEGORIES);
@@ -39,7 +40,7 @@ const LFG_LISTING_EDITOR_OPENS_TWO_CATEGORIES: &str = r#"
         assert(e.selectedCategory==category and e.selectedActivity)
         assert(C_LFGList.GetActivityInfoTable(e.selectedActivity).categoryID==category)
         assert(e.Label:GetText()==C_LFGList.GetLfgCategoryInfo(category).name)
-        if category==2 then assert(e.selectedActivity==1190) end
+        assert(e.selectedActivity==(category==2 and 1190 or 1295))
     end
 "#;
 
@@ -50,10 +51,10 @@ fn upgrade_confirmation_uses_selected_preview(env: &WowLuaEnv) {
 }
 const UPGRADE_CONFIRMATION_USES_SELECTED_PREVIEW: &str = r#"
     A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.ItemUpgrade)
-    for _, data in ipairs({{19019,200,4},{17182,210,6}}) do
-        local id,level,increment=unpack(data)
+    for _, data in ipairs({{211993,200,4,false},{221125,210,6,true}}) do
+        local id,level,increment,bound=unpack(data)
         A_Admin.AddBagItem(0,2,id,1)
-        local preview = ([[{"currentItemLevel":%d,"isPvpItemLevel":false,"info":{"iconID":135349,"name":"Supplied upgrade item","itemUpgradeable":true,"displayQuality":4,"highWatermarkSlot":0,"currUpgrade":1,"maxUpgrade":2,"minItemLevel":%d,"maxItemLevel":%d,"upgradeCostTypesForSeason":[],"upgradeLevelInfos":[{"upgradeLevel":1,"displayQuality":4,"itemLevelIncrement":0,"levelStats":[],"currencyCostsToUpgrade":[],"itemCostsToUpgrade":[]},{"upgradeLevel":2,"displayQuality":4,"itemLevelIncrement":%d,"levelStats":[],"currencyCostsToUpgrade":[],"itemCostsToUpgrade":[]}]}}]]):format(level,level,level+increment,increment)
+        local preview = ([[{"currentItemLevel":%d,"isPvpItemLevel":false,"isBound":%s,"info":{"iconID":135349,"name":"Supplied upgrade item","itemUpgradeable":true,"displayQuality":4,"highWatermarkSlot":0,"currUpgrade":1,"maxUpgrade":2,"minItemLevel":%d,"maxItemLevel":%d,"upgradeCostTypesForSeason":[],"upgradeLevelInfos":[{"upgradeLevel":1,"displayQuality":4,"itemLevelIncrement":0,"levelStats":[],"currencyCostsToUpgrade":[],"itemCostsToUpgrade":[]},{"upgradeLevel":2,"displayQuality":4,"itemLevelIncrement":%d,"levelStats":[],"currencyCostsToUpgrade":[],"itemCostsToUpgrade":[]}]}}]]):format(level,tostring(bound),level,level+increment,increment)
         A_Admin.SetItemUpgradePreview(id,preview)
         C_ItemUpgrade.SetItemUpgradeFromLocation(ItemLocation:CreateFromBagAndSlot(0,2))
         A_Admin.AdvanceTime(.4)
@@ -61,7 +62,9 @@ const UPGRADE_CONFIRMATION_USES_SELECTED_PREVIEW: &str = r#"
         assert(f:IsVisible() and f.UpgradeButton:IsEnabled())
         f.UpgradeButton:Click(); A_Admin.AdvanceTime(.3)
         local p=assert(StaticPopup_FindVisible('CONFIRM_UPGRADE_ITEM'),'upgrade confirmation absent')
-        assert(p:GetButton1():IsEnabled() and p.data.link==C_Container.GetContainerItemLink(0,2))
+        local link=assert(C_Container.GetContainerItemLink(0,2))
+        assert(p:GetButton1():IsEnabled() and p.data.link==link)
+        assert(p.data.isItemBound==bound)
         p:GetButton1():Click(); A_Admin.AdvanceTime(2)
         assert(C_ItemUpgrade.GetItemUpgradeCurrentLevel()==level+increment)
         assert(not f.UpgradeButton:IsEnabled())
@@ -105,7 +108,7 @@ fn backpack_expand_opens_selected_socket_types(env: &WowLuaEnv) {
 }
 }
 const BACKPACK_EXPAND_OPENS_SELECTED_SOCKET_TYPES: &str = r#"
-    A_Admin.AddBagItem(0,2,19019,1); A_Admin.AddBagItem(0,3,17182,1)
+    A_Admin.AddBagItem(0,2,211993,1); A_Admin.AddBagItem(0,3,221125,1)
     A_Admin.SetItemTooltipSocketProjection(0,2,{{socketType='Red'}})
     A_Admin.SetItemTooltipSocketProjection(0,3,{{socketType='Blue'},{socketType='Yellow'}})
     OpenBackpack(); A_Admin.AdvanceTime(.3)
@@ -119,6 +122,11 @@ const BACKPACK_EXPAND_OPENS_SELECTED_SOCKET_TYPES: &str = r#"
         button:Click('RightButton'); A_Admin.SetShiftKeyDown(false); A_Admin.AdvanceTime(.4)
         assert(ItemSocketingFrame and ItemSocketingFrame:IsVisible(),'socket panel did not open')
         assert(C_ItemSocketInfo.GetNumSockets()==slot-1)
+        local shown=0
+        for _, socket in ipairs(ItemSocketingFrame.SocketingContainer.SocketFrames) do
+            if socket:IsVisible() then shown=shown+1 end
+        end
+        assert(shown==slot-1)
         assert(C_ItemSocketInfo.GetSocketTypes(1)==(slot==2 and 'Red' or 'Blue'))
         if slot==3 then assert(C_ItemSocketInfo.GetSocketTypes(2)=='Yellow') end
         HideUIPanel(ItemSocketingFrame); A_Admin.AdvanceTime(.3)
