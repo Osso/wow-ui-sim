@@ -172,29 +172,23 @@ fn change_chat_color_stores_uppercase_channel_key() {
 // ── GetChatWindowChannels ─────────────────────────────────────────────────────
 
 #[test]
-fn get_chat_window_channels_returns_flat_list() {
+fn get_chat_window_channels_returns_alternating_pairs() {
     let env = env();
     env.exec(
-        r#"AddChatWindowChannel(1, "Trade")
-           AddChatWindowChannel(1, "General")"#,
+        r#"JoinChannelByName('Trade'); JoinChannelByName('General');
+           assert(AddChatWindowChannel(1, 'Trade') == 1)
+           assert(AddChatWindowChannel(1, 'General') == 2)
+           assert(select('#', GetChatWindowChannels(1)) == 4)"#,
     )
     .unwrap();
-    let (a, b): (String, String) = env
-        .eval(
-            r#"
-            local t = GetChatWindowChannels(1)
-            return t[1], t[2]
-            "#,
-        )
-        .unwrap();
-    assert_eq!(a, "Trade");
-    assert_eq!(b, "General");
+    let pairs: (String, f64, String, f64) = env.eval("return GetChatWindowChannels(1)").unwrap();
+    assert_eq!(pairs, ("Trade".into(), 1.0, "General".into(), 2.0));
 }
 
 #[test]
 fn get_chat_window_channels_empty_for_unknown_window() {
     let env = env();
-    let count: i64 = env.eval("return #GetChatWindowChannels(99)").unwrap();
+    let count: i64 = env.eval("return select('#', GetChatWindowChannels(99))").unwrap();
     assert_eq!(count, 0);
 }
 

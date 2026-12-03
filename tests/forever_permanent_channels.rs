@@ -3,11 +3,7 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-#[test]
-fn forever_permanent_channel_returns_kind_and_committed_membership() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
+const JOIN_AND_QUERY: &str = r#"
         assert(type(rawget(_G, 'JoinPermanentChannel')) == 'function')
         assert(GetChannelName('SimulatorFriends') == 0)
         local kind, name = JoinPermanentChannel('SimulatorFriends', 'local-password', 2, 1)
@@ -20,10 +16,10 @@ fn forever_permanent_channel_returns_kind_and_committed_membership() {
         assert(select('#', JoinPermanentChannel(name)) == 2)
         local list = {GetChannelList()}
         assert(#list == 3 and list[1] == id and list[2] == name)
-        local displayed = GetChatWindowChannels(2)
-        assert(#displayed == 1 and displayed[1] == name)
+        local displayed = {GetChatWindowChannels(2)}
+        assert(#displayed == 2 and displayed[1] == name and displayed[2] == 0)
         JoinPermanentChannel(name, nil, 2)
-        assert(#GetChatWindowChannels(2) == 1)
+        assert(select('#', GetChatWindowChannels(2)) == 2)
         local zoneKind, zoneName = JoinPermanentChannel('General')
         assert(zoneKind == Enum.PermanentChatChannelType.Zone and zoneKind == 1)
         assert(zoneName == 'General' and GetChannelName(zoneName) ~= id)
@@ -34,20 +30,19 @@ fn forever_permanent_channel_returns_kind_and_committed_membership() {
         assert(GetChannelName(name) == 0)
         JoinPermanentChannel(name)
         assert(GetChannelName(name) > 0)
-        "#,
-    )
-    .unwrap();
+        "#;
+
+#[test]
+fn forever_permanent_channel_returns_kind_and_committed_membership() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(JOIN_AND_QUERY).unwrap();
     let other = WowLuaEnv::new().unwrap();
     other
         .exec("assert(GetChannelName('SimulatorFriends') == 0)")
         .expect("joined channels must remain local to their environment");
 }
 
-#[test]
-fn forever_permanent_channel_notifies_once_after_membership_and_routing_commit() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
+const JOIN_NOTICES: &str = r#"
         ChannelJoinNotices, ChannelJoinUpdates = 0, 0
         local listener = CreateFrame('Frame')
         listener:RegisterEvent('CHAT_MSG_CHANNEL_NOTICE')
@@ -55,7 +50,8 @@ fn forever_permanent_channel_notifies_once_after_membership_and_routing_commit()
         listener:SetScript('OnEvent', function(_, event, ...)
             local id, name = GetChannelName('SimulatorFriends')
             assert(id > 0 and name == 'SimulatorFriends')
-            assert(GetChatWindowChannels(3)[1] == name)
+            local channel, zoneID = GetChatWindowChannels(3)
+            assert(channel == name and zoneID == 0)
             if event == 'CHAT_MSG_CHANNEL_NOTICE' then
                 ChannelJoinNotices = ChannelJoinNotices + 1
                 assert(select('#', ...) == 18)
@@ -75,25 +71,65 @@ fn forever_permanent_channel_notifies_once_after_membership_and_routing_commit()
         JoinPermanentChannel('SimulatorFriends', nil, 3)
         JoinPermanentChannel('')
         assert(ChannelJoinNotices == 1 and ChannelJoinUpdates == 1)
-        "#,
-    )
-    .unwrap();
-    assert!(env.state().borrow().lua_errors.is_empty());
-    env.apply_post_load_workarounds();
-    env.exec(
-        r#"
+        "#;
+
+const REJOIN_NOTICE: &str = r#"
         assert(type(rawget(_G, 'JoinPermanentChannel')) == 'function')
         ChannelLeave('SimulatorFriends')
         JoinPermanentChannel('SimulatorFriends', nil, 3)
         assert(ChannelJoinNotices == 2 and ChannelJoinUpdates == 2)
-        "#,
-    )
-    .expect("cleanup must preserve joining and transition notifications");
+        "#;
+
+#[test]
+fn forever_permanent_channel_notifies_once_after_membership_and_routing_commit() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(JOIN_NOTICES).unwrap();
+    assert!(env.state().borrow().lua_errors.is_empty());
+    env.apply_post_load_workarounds();
+    env.exec(REJOIN_NOTICE)
+        .expect("cleanup must preserve joining and transition notifications");
     assert!(env.state().borrow().lua_errors.is_empty());
 }
 
-#[test]
-fn forever_permanent_channel_selected_lockintools_consumer_confirms_real_membership() {
+const LOCKINTOOLS_SCAFFOLD: &str = r#"
+        LockInChannelConsumer = {
+            ready = true,
+            chatState = {wanted = true, attempts = 0},
+            GetGroupChannelName = function() return 'SimulatorLockInTools' end,
+            GetGroupChannelPassword = function() return 'local-password' end,
+            IsGroupSwitching = function() return false end,
+            Notify = function() end,
+            Print = function(_, message) error(message) end,
+        }
+        -- Outer addon and chat-frame scaffolding only; no query/join API changes.
+        DEFAULT_CHAT_FRAME = {
+            channelList = {},
+            GetID = function() return 1 end,
+            AddChannel = function(self, name)
+                self.channelList[#self.channelList + 1] = name
+            end,
+        }
+        "#;
+
+const LOCKINTOOLS_CHECKS: &str = r#"
+        local consumer = LockInChannelConsumer
+        local name = consumer:GetGroupChannelName()
+        assert(consumer:ConfirmChatMembership() == false)
+        assert(consumer:JoinChatChannel(false) == true)
+        assert(GetChannelName(name) > 0, 'reject constant success/no-op producer')
+        assert(consumer.chatState.phase == 'joined' and consumer.chatState.pending == false)
+        assert(consumer.chatState.attempts == 0)
+        assert(DEFAULT_CHAT_FRAME.channelList[1] == name)
+        local channel, zoneID = GetChatWindowChannels(1)
+        assert(channel == name and zoneID == 0)
+        ChannelLeave(name)
+        assert(consumer:ConfirmChatMembership() == false, 'reject constant membership')
+        consumer.chatState.wanted = true
+        assert(consumer:JoinChatChannel(false) == true)
+        assert(consumer.chatState.phase == 'joined')
+        "#;
+
+fn selected_lockintools_source() -> Option<String> {
     use std::path::{Path, PathBuf};
     use wow_ui_sim::screen::ScreenKind;
     use wow_ui_sim::toc::TocFile;
@@ -102,7 +138,7 @@ fn forever_permanent_channel_selected_lockintools_consumer_confirms_real_members
         eprintln!(
             "skipping installed LockInTools consumer: set LOCKINTOOLS_UI_PATH to its addon directory"
         );
-        return;
+        return None;
     };
     let toc_path = wow_ui_sim::loader::find_toc_file(&addon_dir)
         .expect("installed LockInTools must have a selected TOC");
@@ -121,30 +157,17 @@ fn forever_permanent_channel_selected_lockintools_consumer_confirms_real_members
     assert!(toc.file_allows_screen(index, ScreenKind::Game));
     let source = std::fs::read_to_string(addon_dir.join(&toc.files[index])).unwrap();
     assert!(source.contains("JoinPermanentChannel(name,"));
+    Some(source)
+}
+
+#[test]
+fn forever_permanent_channel_selected_lockintools_consumer_confirms_real_membership() {
+    let Some(source) = selected_lockintools_source() else {
+        return;
+    };
 
     let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
-        LockInChannelConsumer = {
-            ready = true,
-            chatState = {wanted = true, attempts = 0},
-            GetGroupChannelName = function() return 'SimulatorLockInTools' end,
-            GetGroupChannelPassword = function() return 'local-password' end,
-            IsGroupSwitching = function() return false end,
-            Notify = function() end,
-            Print = function(_, message) error(message) end,
-        }
-        -- Outer addon and chat-frame scaffolding only; no query/join API changes.
-        DEFAULT_CHAT_FRAME = {
-            channelList = {},
-            GetID = function() return 1 end,
-            AddChannel = function(self, name)
-                self.channelList[#self.channelList + 1] = name
-            end,
-        }
-        "#,
-    )
-    .unwrap();
+    env.exec(LOCKINTOOLS_SCAFFOLD).unwrap();
     let mut separator = String::from("=");
     while source.contains(&format!("]{separator}]")) {
         separator.push('=');
@@ -153,24 +176,7 @@ fn forever_permanent_channel_selected_lockintools_consumer_confirms_real_members
         "assert(loadstring([{separator}[{source}]{separator}], '@LockInTools/Chat.lua'))('LockInTools', LockInChannelConsumer)"
     ))
     .expect("load entire unchanged selected Chat.lua");
-    env.exec(
-        r#"
-        local consumer = LockInChannelConsumer
-        local name = consumer:GetGroupChannelName()
-        assert(consumer:ConfirmChatMembership() == false)
-        assert(consumer:JoinChatChannel(false) == true)
-        assert(GetChannelName(name) > 0, 'reject constant success/no-op producer')
-        assert(consumer.chatState.phase == 'joined' and consumer.chatState.pending == false)
-        assert(consumer.chatState.attempts == 0)
-        assert(DEFAULT_CHAT_FRAME.channelList[1] == name)
-        assert(GetChatWindowChannels(1)[1] == name)
-        ChannelLeave(name)
-        assert(consumer:ConfirmChatMembership() == false, 'reject constant membership')
-        consumer.chatState.wanted = true
-        assert(consumer:JoinChatChannel(false) == true)
-        assert(consumer.chatState.phase == 'joined')
-        "#,
-    )
-    .expect("original LockInTools join and confirmation consume actual channel state");
+    env.exec(LOCKINTOOLS_CHECKS)
+        .expect("original LockInTools join and confirmation consume actual channel state");
     assert!(env.state().borrow().lua_errors.is_empty());
 }
