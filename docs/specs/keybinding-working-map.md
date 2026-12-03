@@ -12,9 +12,12 @@ The original Settings panel displays the working keys. `Blizzard_Settings_Shared
 - [ ] **INFERRED (R88h146):** The working A/D bindings identify Modern (strafe), Legacy (turn), or Custom (neither pair). Applying either preset updates the working map before `UPDATE_BINDINGS` and does not act on transient overrides. Custom is not a settable preset.
 - [ ] **INFERRED (R88h146):** With an active working account binding set, the update consumes `accountNeedsTurnStrafeDialog` and signals `NOTIFY_TURN_STRAFE_CHANGE` for Modern or Custom. The original dialog waits for `PLAYER_ENTERING_WORLD`, `VARIABLES_LOADED`, and `BINDINGS_LOADED`. The simulator issues the binding readiness event after variables and before login. Exact native alternate-key matching, the independent character set, and callback timing remain unknown.
 
+- [ ] Forever publishes `C_KeyBindings.SetTurnStrafeStyle` (70707 `KeyBindingsDocumentation.lua:133–142,230–241`): the selected Camelot `Blizzard_SettingsDefinitions_Shared.toc:3,8` and `Preset.lua:170–185` apply Legacy and Modern to the working A/D pair before SaveBindings. **INFERRED:** shares the existing Retail binding mutation and notification; additional native alternate keys are UNKNOWN.
+
 ## Tests asserting this spec
 
 - `tests/api_gaps_47_consumers.rs`: activate both original dialog buttons and observe labels plus A/D commands.
+- `tests/forever_visible_ui_12.rs`: both original preset buttons with opposing A/D inputs.
 - `tests/forever_audit6_consumers.rs`: `settings_rows_follow_two_key_reassignments`.
 
 ## Out of scope

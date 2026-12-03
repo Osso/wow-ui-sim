@@ -234,6 +234,8 @@ fn register_auction_house_methods(state: &mut LuaState, table_ref: GcRef<Table>)
     for &(name, func) in AUCTION_HOUSE_METHODS {
         table_set_rust_fn_static(state, table_ref, name, func)?;
     }
+    #[cfg(feature = "client-wowforever")]
+    table_set_rust_fn_static(state, table_ref, "GetItemKeySampleLink", sample_item_link)?;
     Ok(())
 }
 

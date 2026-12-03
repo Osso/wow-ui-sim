@@ -38,7 +38,8 @@ const CASE: &str = r#"
     assert(GetSelectedDisplayChannel()==beta)
     LeaveChannelByLocalID(beta)
     assert(GetChannelName('SimulationBeta')==0 and GetSelectedDisplayChannel()==nil)
-    assert(GetNumChannelMembers()==0 and not IsDisplayChannelOwner() and not IsDisplayChannelModerator())
+    -- R88h137: no selected row has no nonzero member-count source.
+    assert(GetNumChannelMembers()==nil and not IsDisplayChannelOwner() and not IsDisplayChannelModerator())
 "#;
 
 #[test]

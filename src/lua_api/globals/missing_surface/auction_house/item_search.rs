@@ -236,6 +236,34 @@ fn push_browse_result_table(state: &mut LuaState, row: &AuctionBrowseResult) -> 
 
 const ITEM_SEARCH_RESULTS_UPDATED: &str = "ITEM_SEARCH_RESULTS_UPDATED";
 
+// Forever 70707 AuctionHouseDocumentation.lua:358–370. INFERRED sample
+// selection: first listing for the complete key, with player enchants/gems cleared.
+#[cfg(feature = "client-wowforever")]
+fn sample_item_link(state: &mut LuaState) -> LuaResult<u32> {
+    let arg = Val::from_stack(state, 1)?;
+    let link = with_item_search_bucket(state, arg, |bucket| {
+        bucket.entries.first().and_then(|row| clean_sample_link(&row.item_link))
+    })?.flatten();
+    let result = link.map_or(Val::Nil, |link| create_string(state, &link));
+    state.push(result);
+    Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn clean_sample_link(link: &str) -> Option<String> {
+    let (_, payload) = link.split_once("item:")?;
+    let payload = payload.split('|').next()?;
+    let mut parts: Vec<_> = payload.split(':').collect();
+    let item_id = parts.first()?.parse::<u32>().ok()?;
+    let item = items::get_item(item_id)?;
+    // Item payload fields 2–6 are enchant and gem IDs (item_descriptor/link.rs).
+    for field in parts.iter_mut().skip(1).take(5) {
+        *field = "";
+    }
+    let payload = parts.join(":");
+    Some(format!("|cnIQ{}:|Hitem:{payload}|h[{}]|h|r", item.quality, item.name))
+}
+
 fn c_auction_house_get_num_item_search_results(state: &mut LuaState) -> LuaResult<u32> {
     let arg = Val::from_stack(state, 1)?;
     let count = with_item_search_bucket(state, arg, |bucket| bucket.entries.len())?.unwrap_or(0);
