@@ -1342,7 +1342,6 @@ pub struct SimState {
     pub auction_browse_items: Vec<u32>,
     pub loot_method: LootMethodState,
     pub loot_history: LootHistoryState,
-    pub(crate) scrap_queue: crate::c_api::c_scrapping_machine::ScrapQueue,
     pub gossip: GossipState,
     pub torghast: TorghastState,
     pub titles: Vec<String>,

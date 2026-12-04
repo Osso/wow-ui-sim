@@ -238,34 +238,6 @@ fn item_upgrade_empty_instruction_excludes_selector(env: &WowLuaEnv) {
 
 
 prefork_full_ui_case! {
-fn original_scrapping_panel_follows_pending_owned_items(env: &WowLuaEnv) {
-    env.exec(r#"
-        A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.ScrappingMachine)
-        local panel = ScrappingMachineFrame
-        assert(panel and panel:IsVisible(), 'original scrapping panel did not load')
-        local first
-        for button in panel.ItemSlots.scrapButtons:EnumerateActive() do
-            if button.SlotNumber == 0 then first = button end
-        end
-        assert(first and not panel.ScrapButton:IsEnabled(), 'empty queue enables Scrap')
-        A_Admin.ClearBags()
-        A_Admin.AddBagItem(0, 1, 6948, 1)
-        A_Admin.AddBagItem(0, 2, 19019, 1)
-        for _, bagSlot in ipairs({1, 2}) do
-            A_Admin.SetPendingScrapItem(0, ItemLocation:CreateFromBagAndSlot(0, bagSlot))
-            assert(panel.ScrapButton:IsEnabled(), 'pending owned item did not enable Scrap')
-            assert(first.itemLocation and first.itemLocation:HasAnyLocation(), 'pending slot is empty')
-            local bag, slot = first.itemLocation:GetBagAndSlot()
-            assert(bag == 0 and slot == bagSlot, 'visible row did not track the supplied item')
-        end
-        A_Admin.SetPendingScrapItem(0, nil)
-        assert(not panel.ScrapButton:IsEnabled() and not first.itemLocation, 'cleared queue stayed visible')
-    "#).unwrap();
-}
-}
-
-
-prefork_full_ui_case! {
 fn original_bag_filter_matches_pending_spell_and_owned_identity(env: &WowLuaEnv) {
     env.exec(r#"
         assert(C_AddOns.IsAddOnLoaded('Blizzard_FrameXMLUtil'))
