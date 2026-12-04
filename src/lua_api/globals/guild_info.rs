@@ -269,6 +269,10 @@ fn register_guild_permission_methods(
         "CanEditOfficerNote",
         can_edit_officer_note,
     )?;
+    register_guild_rank_methods(state, table_ref)
+}
+
+fn register_guild_rank_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
         table_ref,
