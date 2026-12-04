@@ -203,6 +203,8 @@ macro_rules! build_empty_sim_state {
             legacy_gamma: 0.0,
             guild_roster_selection: 0,
             guild_events_enabled: false,
+            guild_news_filters: [true; crate::c_api::c_guild_info::NEWS_FILTER_COUNT],
+            guild_encounter_news_enabled: true,
             guild_reputation_enabled: false,
             guild_can_change_locale: false,
             guild_can_change_datacenter_locality: false,
@@ -742,6 +744,7 @@ macro_rules! build_empty_sim_state {
             last_sound_name_requested: None,
             cooldown_viewer_cooldowns: Default::default(),
             cooldown_viewer_group_buffs: Vec::new(),
+            cooldown_viewer_layout_data: String::new(),
             cooldown_viewer_availability: Default::default(),
             #[cfg(feature = "spell-classification-queries")]
             spell_classifications: Default::default(),

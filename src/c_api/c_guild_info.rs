@@ -17,7 +17,7 @@ use crate::lua_api::methods::{
 use crate::lua_api::state_types::GuildLogo;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GuildRequest {
@@ -75,6 +75,9 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     )?;
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         register_retail_forever_methods(state, namespace)?;
+    }
+    if ACTIVE == ClientProfile::Retail {
+        register_news_filters(state, namespace)?;
     }
     // Forever GuildInfoDocumentation.lua declares Demote/SetLeader/Disband
     // byte-identically to Retail 12.1.5.
@@ -515,4 +518,50 @@ fn set_note(state: &mut LuaState) -> LuaResult<u32> {
 fn remove_from_guild(state: &mut LuaState) -> LuaResult<u32> {
     let guid = String::from_stack(state, 1)?;
     submit_member_request(state, &guid, GuildRequest::RemoveMember(guid.clone()))
+}
+
+// GuildNews.xml uses the ordered, one-based filter IDs through 9.
+pub(crate) const NEWS_FILTER_COUNT: usize = 9;
+
+fn register_news_filters(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    LuaApiMut::register_function(state, "GetGuildNewsFilters", query_news_filters)?;
+    LuaApiMut::register_function(state, "SetGuildNewsFilter", update_news_filter)?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "IsEncounterGuildNewsEnabled",
+        encounter_news_enabled,
+    )
+}
+
+fn query_news_filters(state: &mut LuaState) -> LuaResult<u32> {
+    let filters = borrow_state(state)?.guild_news_filters;
+    for selected in filters {
+        state.push(Val::Bool(selected));
+    }
+    Ok(NEWS_FILTER_COUNT as u32)
+}
+
+fn update_news_filter(state: &mut LuaState) -> LuaResult<u32> {
+    let id = u32::from_stack(state, 1)? as usize;
+    let selected = u32::from_stack(state, 2)?;
+    if !(1..=NEWS_FILTER_COUNT).contains(&id) || selected > 1 {
+        return Err(runtime_error(
+            "SetGuildNewsFilter: invalid filter ID or setting",
+        ));
+    }
+    borrow_state_mut(state)?.guild_news_filters[id - 1] = selected == 1;
+    crate::lua_api::script_helpers::fire_named_event_state(state, "GUILD_NEWS_UPDATE", &[]);
+    Ok(0)
+}
+
+fn encounter_news_enabled(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?.guild_encounter_news_enabled;
+    state.push(Val::Bool(enabled));
+    Ok(1)
+}
+
+pub(crate) fn admin_set_encounter_news_enabled(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?.guild_encounter_news_enabled = bool::from_stack(state, 1)?;
+    Ok(0)
 }

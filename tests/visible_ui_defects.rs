@@ -1177,3 +1177,42 @@ fn forever_soulbind_socket_transactions_and_links() {
     env.exec(include_str!("fixtures/soulbind_socket_snapshot.lua")).unwrap();
     env.exec(include_str!("fixtures/soulbind_socket_forever.lua")).unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_ui32_cooldown() {
+    let env = retail_visible_ui_env(true);
+    env.exec(include_str!("fixtures/ui32_cooldown.lua")).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_ui32_soulbind() {
+    let env = retail_visible_ui_env(true);
+    env.exec(include_str!("fixtures/soulbind_socket_snapshot.lua")).unwrap();
+    env.exec(include_str!("fixtures/ui32_soulbind.lua")).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_ui32_toy() {
+    let env = retail_visible_ui_env(true);
+    env.exec(include_str!("fixtures/ui32_toy.lua")).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_ui32_achievement() {
+    for id in [948, 1017] {
+        let env = retail_visible_ui_env(true);
+        let route = include_str!("fixtures/ui32_achievement.lua");
+        env.exec(&format!("local id = {id}\n{route}")).unwrap();
+    }
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_ui32_guild() {
+    let env = retail_visible_ui_env(true);
+    env.exec(include_str!("fixtures/ui32_guild.lua")).unwrap();
+}

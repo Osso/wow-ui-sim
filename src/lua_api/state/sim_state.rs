@@ -256,6 +256,8 @@ pub struct SimState {
     pub guild_roster_selection: usize,
     /// INFERRED R88fq (native evidence pending): supplied guild-calendar capability; false by default.
     pub guild_events_enabled: bool,
+    pub(crate) guild_news_filters: [bool; crate::c_api::c_guild_info::NEWS_FILTER_COUNT],
+    pub(crate) guild_encounter_news_enabled: bool,
     /// INFERRED R88fq (native evidence pending): supplied guild-reputation capability; false by default.
     pub guild_reputation_enabled: bool,
     /// INFERRED R88fq (native evidence pending): supplied guild locale-change capability.
@@ -945,6 +947,7 @@ pub struct SimState {
         std::collections::BTreeMap<i32, crate::c_api::c_cooldown_viewer::CooldownViewerCooldown>,
     /// EMULATED: no group-buff catalog until supplied by the host.
     pub cooldown_viewer_group_buffs: Vec<crate::c_api::c_cooldown_viewer::GroupBuffItem>,
+    pub cooldown_viewer_layout_data: String,
     /// Explicit supplied availability; independent of cooldown catalog and UI settings.
     pub cooldown_viewer_availability: crate::c_api::c_cooldown_viewer::CooldownViewerAvailability,
     #[cfg(feature = "retail-12-1-0")]
