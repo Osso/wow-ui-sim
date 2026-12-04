@@ -8,6 +8,9 @@ use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+mod emotes;
+
 // Forever 70707 ChatInfoDocumentation.lua:292.
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_ChatInfo")?;
@@ -20,7 +23,10 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     register_window_queries(state, namespace)?;
     register_channel_queries(state, namespace)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    super::chat_channel_settings::register(state, namespace)?;
+    {
+        super::chat_channel_settings::register(state, namespace)?;
+        emotes::register(state, namespace)?;
+    }
     #[cfg(feature = "client-retail")]
     table_set_rust_fn_static(state, namespace, "IsLoggingChat", is_logging_chat)?;
     // Forever 70707 ChatInfoDocumentation.lua:485 declares the same expression arguments.
