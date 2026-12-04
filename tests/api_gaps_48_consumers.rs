@@ -125,3 +125,45 @@ const RATED_STATS: &str = r#"
         end
     end
 "#;
+
+#[test]
+fn original_store_microbutton_tracks_new_product_notices() {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_MicroMenu"]);
+    env.exec("A_Admin.SetCatalogShopNewProducts({2003, 20031})").unwrap();
+    env.fire_event("STORE_STATUS_CHANGED").unwrap();
+    assert!(env.eval::<bool>("return StoreMicroButton.NotificationOverlay:IsShown()").unwrap());
+    env.exec("A_Admin.SetCatalogShopNewProducts({})").unwrap();
+    env.fire_event("STORE_STATUS_CHANGED").unwrap();
+    assert!(!env.eval::<bool>("return StoreMicroButton.NotificationOverlay:IsShown()").unwrap());
+}
+
+#[test]
+fn original_storage_limit_tooltip_reads_supplied_counts() {
+    let env = load_panel("Blizzard_HouseEditor");
+    env.exec(r#"
+        local label = HouseEditorFrame.StoragePanel.OptionsContainer.CategoryTotal
+        for _, row in ipairs({{34, 4, 50}, {82, 2, 60}}) do
+            A_Admin.SetHousingStorageCounts(row[1], row[2], row[3])
+            label:GetScript('OnEnter')(label)
+            local format = row[1]-row[2] > row[3] and HOUSING_CATALOG_STORAGE_LIMIT_TOOLTIP_TITLE_OVER_LIMIT or HOUSING_CATALOG_STORAGE_LIMIT_TOOLTIP_TITLE
+            local expected = format:format(row[1]-row[2], row[3])
+            assert(GameTooltipTextLeft1:GetText() == expected, 'storage limit tooltip mismatch: '..tostring(GameTooltipTextLeft1:GetText()))
+            assert(GameTooltipTextLeft3:GetText() == HOUSING_CATALOG_STORAGE_LIMIT_TOOLTIP_TOTALOWNED:format(row[1]))
+            label:GetScript('OnLeave')(label)
+        end
+    "#).unwrap();
+}
+
+#[test]
+fn original_neighborhood_rename_dialog_reads_current_name() {
+    let env = load_panel("Blizzard_HousingBulletinBoard");
+    env.exec(r#"
+        local dialog = NeighborhoodChangeNameDialog
+        for _, name in ipairs({'Pine Creek', 'Silver Grove'}) do
+            A_Admin.SetCurrentNeighborhoodName(name)
+            dialog:Show()
+            assert(dialog.NameText:GetText() == name, 'current neighborhood name: '..tostring(dialog.NameText:GetText()))
+            dialog:Hide()
+        end
+    "#).unwrap();
+}

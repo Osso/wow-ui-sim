@@ -563,21 +563,3 @@ fn blizzard_house_editor_house_editor_mode_enum_publishes_six_modes(env: &WowLua
     }
 }
 }
-
-#[test]
-fn original_storage_limit_tooltip_reads_supplied_counts() {
-    let env = crate::common::selected_game_ui::load_selected_game_ui("", &[]);
-    load_house_editor(&env);
-    env.exec(r#"
-        local label = HouseEditorFrame.StoragePanel.OptionsContainer.CategoryTotal
-        for _, row in ipairs({{34, 4, 50}, {82, 2, 60}}) do
-            A_Admin.SetHousingStorageCounts(row[1], row[2], row[3])
-            label:GetScript('OnEnter')(label)
-            local format = row[1]-row[2] > row[3] and HOUSING_CATALOG_STORAGE_LIMIT_TOOLTIP_TITLE_OVER_LIMIT or HOUSING_CATALOG_STORAGE_LIMIT_TOOLTIP_TITLE
-            local expected = format:format(row[1]-row[2], row[3])
-            assert(GameTooltipTextLeft1:GetText() == expected, 'storage limit tooltip mismatch: '..tostring(GameTooltipTextLeft1:GetText()))
-            assert(GameTooltipTextLeft3:GetText() == HOUSING_CATALOG_STORAGE_LIMIT_TOOLTIP_TOTALOWNED:format(row[1]))
-            label:GetScript('OnLeave')(label)
-        end
-    "#).unwrap();
-}

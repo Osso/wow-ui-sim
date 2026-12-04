@@ -467,15 +467,3 @@ fn catalog_shop_details_apply_price_and_notice_state() {
         "#, discount = discount && !pending)).unwrap();
     }
 }
-
-#[cfg(feature = "client-retail")]
-#[test]
-fn original_store_microbutton_tracks_new_product_notices() {
-    let env = crate::common::selected_game_ui::load_selected_game_ui("", &["Blizzard_MicroMenu"]);
-    env.exec("A_Admin.SetCatalogShopNewProducts({2003, 20031})").unwrap();
-    env.fire_event("STORE_STATUS_CHANGED").unwrap();
-    assert!(env.eval::<bool>("return StoreMicroButton.NotificationOverlay:IsShown()").unwrap());
-    env.exec("A_Admin.SetCatalogShopNewProducts({})").unwrap();
-    env.fire_event("STORE_STATUS_CHANGED").unwrap();
-    assert!(!env.eval::<bool>("return StoreMicroButton.NotificationOverlay:IsShown()").unwrap());
-}
