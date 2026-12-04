@@ -512,6 +512,13 @@ class CertifiedSuiteTests(unittest.TestCase):
         self.bin.mkdir()
         self.repo = self.home / 'Projects/wow/wow-ui-sim'
         self.repo.mkdir(parents=True)
+        tools = self.repo / 'tools'
+        tools.mkdir()
+        (tools / 'integration-costs.json').write_text('{}')
+        (tools / 'grouped-fixture-families.json').write_text('{"families": []}')
+        (tools / 'integration-timeout-tests.json').write_text('[]')
+        (tools / 'integration-memory-peaks.json').write_text(
+            '{"peak_bytes": {"fixture": 1}, "headroom_percent": 0}')
         self.slot = self.home / '.cache/wow-ui-sim-targets/slot-3'
         self.slot.mkdir(parents=True)
         capacity = self.home / '.worktrees/logs/capacity.sh'
