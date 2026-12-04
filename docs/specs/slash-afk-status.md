@@ -12,7 +12,7 @@ VERIFIED: Retail and Forever `PvpInfoDocumentation.lua:969–977` declare `C_PvP
 
 ## Implementation inventory
 
-- `src/c_api/pvp_match_type.rs` projects the active match and supplied `ratedDeserterPenalty` property.
+- `src/c_api/pvp_match_type.rs` projects the supplied `ratedDeserterPenalty` flag. VERIFIED (R88h174): the native predicate reads the flag directly and native completion clears it.
 - `src/lua_api/globals/message_verbs.rs` settles the local AFK status.
 - `src/lua_api/globals/unit_misc.rs` returns the local AFK flag.
 

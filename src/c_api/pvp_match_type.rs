@@ -65,13 +65,18 @@ fn register_match_projections(state: &mut LuaState, namespace: GcRef<Table>) -> 
 }
 
 fn deserter_penalty(state: &mut LuaState) -> LuaResult<u32> {
-    push(state, |sim| {
-        on_pvp_map(sim) && sim.pvp_match_active && sim.scoreboard.rated_deserter_penalty
-    })
+    // VERIFIED (R88h174): the native query reads the stored flag, not match stage.
+    push(state, |sim| sim.scoreboard.rated_deserter_penalty)
 }
 
 fn active_match_winner(state: &mut LuaState) -> LuaResult<u32> {
-    let winner = borrow_state(state)?.pvp_match_winner;
+    let sim = borrow_state(state)?;
+    let winner = sim
+        .scoreboard
+        .is_complete()
+        .then_some(sim.pvp_match_winner)
+        .flatten();
+    drop(sim);
     state.push(winner.map_or(Val::Nil, |winner| Val::Num(winner.into())));
     Ok(1)
 }

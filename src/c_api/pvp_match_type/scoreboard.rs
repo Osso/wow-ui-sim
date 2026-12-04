@@ -34,6 +34,8 @@ struct Score {
     honorable_kills: u32,
     deaths: u32,
     honor_gained: u32,
+    #[serde(skip_serializing)]
+    contribution_points: u32,
     faction: u32,
     race_name: String,
     gender: u32,
@@ -119,7 +121,7 @@ pub(crate) struct Scoreboard {
     #[serde(skip)]
     dirty: bool,
     #[serde(skip)]
-    sort: Option<(String, bool)>,
+    sort: Vec<(String, bool)>,
 }
 
 pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
@@ -202,9 +204,12 @@ fn replace_snapshot(sim: &mut SimState, mut scoreboard: Scoreboard) {
     scoreboard.faction = sim.scoreboard.faction;
     // PvPMatchState Waiting through PostRound are active; Complete is not.
     sim.pvp_match_active = (1..5).contains(&scoreboard.stage);
+    if scoreboard.is_complete() {
+        scoreboard.rated_deserter_penalty = false;
+    }
     #[cfg(feature = "client-retail")]
     {
-        sim.pvp_catalog.match_completed = scoreboard.stage == 5;
+        sim.pvp_catalog.match_completed = scoreboard.is_complete();
     }
     sim.scoreboard = scoreboard;
 }
@@ -374,6 +379,10 @@ fn mark_field(state: &mut LuaState, row: Val, field: &str) {
 }
 
 impl Scoreboard {
+    pub(super) fn is_complete(&self) -> bool {
+        self.stage == 5 // PvPMatchState.Complete (R88h174)
+    }
+
     fn visible_scores(&self) -> impl Iterator<Item = &Score> {
         self.scores
             .iter()
@@ -391,18 +400,46 @@ fn sort_scores(state: &mut LuaState) -> LuaResult<u32> {
             return Ok(0);
         }
         let board = &mut sim.scoreboard;
-        let ascending = board
-            .sort
-            .as_ref()
-            .is_some_and(|(old, asc)| old == &key && !asc);
-        board.scores.sort_by(|a, b| {
-            let order = compare_scores(a, b, &key);
-            if ascending { order } else { order.reverse() }
-        });
-        board.sort = Some((key, ascending));
+        promote_sort_key(&mut board.sort, key);
+        board
+            .scores
+            .sort_by(|a, b| compare_priorities(a, b, &board.sort));
     }
     dispatch_event_now(state, "UPDATE_BATTLEFIELD_SCORE", &[])?;
     Ok(0)
+}
+
+fn promote_sort_key(priorities: &mut Vec<(String, bool)>, key: String) {
+    if priorities.is_empty() {
+        // VERIFIED (R88h174): these are the tie priorities after selecting damage from reset.
+        priorities.extend(
+            [
+                ("kills", false),
+                ("deaths", false),
+                ("cp", false),
+                ("name", true),
+            ]
+            .map(|(column, ascending)| (column.to_owned(), ascending)),
+        );
+    }
+    let position = priorities.iter().position(|(column, _)| *column == key);
+    let ascending = match position {
+        Some(0) => !priorities.remove(0).1,
+        Some(index) => priorities.remove(index).1,
+        None => matches!(key.as_str(), "name" | "team"),
+    };
+    priorities.insert(0, (key, ascending));
+}
+
+fn compare_priorities(a: &Score, b: &Score, priorities: &[(String, bool)]) -> std::cmp::Ordering {
+    priorities
+        .iter()
+        .map(|(key, ascending)| {
+            let order = compare_scores(a, b, key);
+            if *ascending { order } else { order.reverse() }
+        })
+        .find(|order| !order.is_eq())
+        .unwrap_or(std::cmp::Ordering::Equal)
 }
 
 fn compare_scores(a: &Score, b: &Score, key: &str) -> std::cmp::Ordering {
@@ -413,6 +450,8 @@ fn compare_scores(a: &Score, b: &Score, key: &str) -> std::cmp::Ordering {
         "kills" => a.killing_blows.cmp(&b.killing_blows),
         "hk" => a.honorable_kills.cmp(&b.honorable_kills),
         "deaths" => a.deaths.cmp(&b.deaths),
+        "cp" => a.contribution_points.cmp(&b.contribution_points),
+        "team" => a.faction.cmp(&b.faction),
         "damage" => a.damage_done.cmp(&b.damage_done),
         "healing" => a.healing_done.cmp(&b.healing_done),
         "mmrPre" => a.prematch_mmr.cmp(&b.prematch_mmr),

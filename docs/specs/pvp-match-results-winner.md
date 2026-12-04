@@ -4,7 +4,7 @@ VERIFIED: Retail and Forever `PvpInfoDocumentation.lua:145–153` declare `C_PvP
 
 ## What it must do
 
-- [ ] INFERRED: After the host supplies a winner and signals completion, the live scoreboard closes and the original results panel shows the supplied outcome and the Leave button. The winner query reads the same supplied value as `GetBattlefieldWinner`.
+- [ ] INFERRED: After the host supplies a winner and signals completion, the live scoreboard closes and the original results panel shows the supplied outcome and the Leave button. The modern winner query reads the supplied result after the scoreboard reaches Complete. VERIFIED (R88h174): the native legacy `GetBattlefieldWinner` returns nil outside Complete; the original results frame instead reads the modern query.
 - [ ] INFERRED: The Forever results panel reads its remaining shutdown time from the same battlefield queue deadline as Retail.
 
 ## How it works

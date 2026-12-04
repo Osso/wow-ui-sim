@@ -11,7 +11,7 @@ The selected Retail scoreboard and results panel display the supplied match rost
 - [ ] Retail active-match score fields are secret except fields annotated `NeverSecret` in the generated declaration; the nested stat value is secret, its identifier and label are not. Forever retains the declared public `gender` and `honorLevel` fields. Completed match records are ordinary values.
 - [ ] INFERRED: `RequestBattlefieldScoreData` sends `UPDATE_BATTLEFIELD_SCORE` once per supplied snapshot, and `GetBattlefieldArenaFaction` uses the supplied match faction; before it is supplied, it derives the faction from the player's race.
 
-- [ ] INFERRED: Clicking the Damage Done header changes the original row order to descending, then ascending. Forever allows the active scoreboard to sort; Retail keeps its existing live-sort restriction. VERIFIED: Both selected `Blizzard_PVPMatch/PVPMatchTable.lua:35–41` consumers forward the sort key.
+- [ ] INFERRED: Clicking the Damage Done header changes the original row order to descending, then ascending. Forever allows the active scoreboard to sort; Retail keeps its existing live-sort restriction. VERIFIED: Both selected `Blizzard_PVPMatch/PVPMatchTable.lua:35–41` consumers forward the sort key. VERIFIED (R88h174): after selecting damage from reset, ties follow kills, deaths, contribution points, and name. A second click reverses the primary key, not the tie keys.
 
 ## How it works
 

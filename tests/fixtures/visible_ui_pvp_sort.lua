@@ -20,3 +20,11 @@ for _, expected in ipairs({{'Audit High', 'Audit Middle', 'Audit Low'}, {'Audit 
         assert(C_PvP.GetScoreInfo(i).name == name)
     end
 end
+A_Admin.SetBattlefieldScoreboard(([[{"stage":%d,"scores":[{"name":"Tied Lower Kills","faction":0,"classToken":"WARRIOR","killingBlows":1,"damageDone":125},{"name":"Tied Higher Kills","faction":0,"classToken":"WARRIOR","killingBlows":4,"damageDone":125}]}]]):format(stage))
+A_Admin.AdvanceTime(.3)
+header:Click()
+A_Admin.AdvanceTime(.3)
+assert(C_PvP.GetScoreInfo(1).name == 'Tied Higher Kills')
+header:Click()
+A_Admin.AdvanceTime(.3)
+assert(C_PvP.GetScoreInfo(1).name == 'Tied Higher Kills')
