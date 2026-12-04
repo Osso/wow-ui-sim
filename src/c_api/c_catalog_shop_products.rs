@@ -150,6 +150,13 @@ pub(crate) fn register_c_catalog_shop_products(state: &mut LuaState) -> LuaResul
         }
         Ok(1)
     })?;
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        table_set_rust_fn_static(state, namespace, "HasNewProducts", has_new_products)?;
+    }
     categories::register(state, namespace)?;
     layout::register(state, namespace)?;
     table_set_rust_fn_static(state, namespace, "GetProductInfo", product_info)?;
@@ -180,6 +187,17 @@ fn set_new_products(state: &mut LuaState) -> LuaResult<u32> {
         .catalog_shop_products
         .new_product_ids = ids;
     Ok(0)
+}
+
+fn has_new_products(state: &mut LuaState) -> LuaResult<u32> {
+    // VERIFIED R88h161 (Retail 70688, Forever 70707): same count as GetNewProducts.
+    // INFERRED: identical relation in Retail 70783.
+    let has_new = !borrow_state(state)?
+        .catalog_shop_products
+        .new_product_ids
+        .is_empty();
+    state.push(Val::Bool(has_new));
+    Ok(1)
 }
 
 fn read_product_id(state: &mut LuaState) -> LuaResult<i32> {

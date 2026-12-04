@@ -49,7 +49,6 @@ C_CatalogShop.GetProductSortOrder # not-yet: temporary Lua workaround
 C_CatalogShop.GetRefundableDecors # not-yet: temporary Lua workaround
 C_CatalogShop.GetSpellVisualInfoForMount # not-yet: temporary Lua workaround
 C_CatalogShop.GetVirtualCurrencyBalance # not-yet: temporary Lua workaround
-C_CatalogShop.HasNewProducts # not-yet: temporary Lua workaround
 C_CatalogShop.IsProductIncludedInAnyBundle # not-yet: temporary Lua workaround
 C_CatalogShop.OpenCatalogShopInteractionFromHouse # not-yet: temporary Lua workaround
 C_CatalogShop.OpenCatalogShopInteractionFromShop # not-yet: temporary Lua workaround

@@ -519,7 +519,7 @@ C_CatalogShop = __wow_merge_namespace(C_CatalogShop, {
   -- PTR/Retail register the R38 server-backed query before this workaround.
   IsShop2Enabled = (C_CatalogShop and rawget(C_CatalogShop, "IsShop2Enabled"))
     or function() return false end,
-  HasNewProducts = function() return false end,
+  HasNewProducts = legacy and function() return false end or nil,
   GetAvailableCategoryIDs = function() return { __wow_housing_all_category_id, 101 } end,
   GetProductIDsForCategory = function(categoryID)
     if categoryID == __wow_housing_all_category_id then

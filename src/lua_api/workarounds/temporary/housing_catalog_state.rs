@@ -13,8 +13,13 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     } else {
         "install()"
     };
+    let legacy = !matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    );
     let source = format!(
-        "local install = (function()\n{HOUSING_CATALOG_STATE_LUA}\nend)()\n{install_legacy}"
+        "local install = (function(legacy)\n{HOUSING_CATALOG_STATE_LUA}\nend)({legacy})\n{install_legacy}"
     );
     lua.exec(&source)?;
     Ok(())
