@@ -870,7 +870,6 @@ C_SpectatingUI.GetSpectatingPlayerSpellItemQuality # not-yet
 C_SpectatingUI.LeaveSpectateMode # not-yet
 C_SpectatingUI.SpectateChange # not-yet
 C_SpectatingUI.StartSpectating # not-yet
-C_Spell.CancelSpellByID # not-yet
 C_Spell.EnableSpellRangeCheck # not-yet
 C_Spell.GetAuraStatChanges # not-yet
 C_Spell.GetDeadlyDebuffInfo # not-yet
@@ -1104,8 +1103,6 @@ CancelPendingEquip # not-yet
 CancelPreloadingMovie # not-yet
 CancelScene # not-yet
 CancelShapeshiftForm # not-yet
-CancelSpellByName # not-yet
-CancelUnitBuff # not-yet
 CannotBeResurrected # not-yet
 CaseAccentInsensitiveParse # not-yet
 CenterCamera # intentionally-unsupported: 3D camera/model

@@ -15,6 +15,9 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 use std::cmp::Ordering;
 
+#[cfg(feature = "aura-instance-cancel")]
+mod cancellation;
+
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let public = super::ensure_namespace(state, "C_UnitAuras")?;
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
@@ -43,12 +46,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         get_unit_aura_instance_ids,
     )?;
     #[cfg(feature = "aura-instance-cancel")]
-    table_set_rust_fn_static(
-        state,
-        public,
-        "CancelAuraByInstanceID",
-        cancel_aura_by_instance_id,
-    )?;
+    cancellation::register(state, public)?;
     if cfg!(feature = "client-retail") || cfg!(feature = "client-wowforever") {
         register_private_data(state)?;
     }
@@ -510,37 +508,6 @@ fn read_caster_instance(state: &LuaState) -> LuaResult<(i32, bool)> {
         f64::from_stack(state, 2)? as i32
     };
     Ok((instance_id, secret_selector))
-}
-
-/// Removes one of the player's own helpful auras and reports it through an
-/// incremental `UNIT_AURA` payload. INFERRED: like `CancelUnitBuff`, debuffs
-/// and other units' auras cannot be cancelled.
-#[cfg(feature = "aura-instance-cancel")]
-fn cancel_aura_by_instance_id(state: &mut LuaState) -> LuaResult<u32> {
-    super::unit_aura_access::require_unit_aura_access(state, "C_UnitAuras.CancelAuraByInstanceID")?;
-    let unit = String::from_stack(state, 1)?;
-    let instance_id = f64::from_stack(state, 2)? as i32;
-    if unit != "player" {
-        return Ok(0);
-    }
-    let removed = {
-        let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
-        let before = sim.player.buffs.len();
-        sim.player
-            .buffs
-            .retain(|aura| !(aura.is_helpful && aura.aura_instance_id == instance_id));
-        sim.player.buffs.len() != before
-    };
-    if removed {
-        let update_info = super::unit_aura_access::removal_payload(state, &[instance_id])?;
-        let unit = crate::lua_api::methods::create_string(state, "player");
-        crate::lua_api::script_helpers::fire_named_event_state(
-            state,
-            "UNIT_AURA",
-            &[unit, update_info],
-        );
-    }
-    Ok(0)
 }
 
 fn get_unit_aura_instance_ids(state: &mut LuaState) -> LuaResult<u32> {
