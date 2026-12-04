@@ -98,7 +98,7 @@ fn replace_graveyards(state: &mut LuaState) -> LuaResult<u32> {
         maps.insert(map, graveyards);
     }
     drop(sim);
-    dispatch_event_now(state, "REQUEST_CEMETERY_LIST_RESPONSE", &[])?;
+    dispatch_event_now(state, "REQUEST_CEMETERY_LIST_RESPONSE", &[Val::Bool(false)])?;
     Ok(0)
 }
 
