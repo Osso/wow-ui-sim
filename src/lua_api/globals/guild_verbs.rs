@@ -160,6 +160,12 @@ fn request_guild_challenge_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
+    if cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    )) {
+        crate::c_api::guild_charter::register(lua.state_mut())?;
+    }
     LuaApiMut::register_function(lua, "GuildInvite", guild_invite)?;
     LuaApiMut::register_function(lua, "GuildUninvite", guild_uninvite)?;
     LuaApiMut::register_function(lua, "GuildKick", guild_kick)?;

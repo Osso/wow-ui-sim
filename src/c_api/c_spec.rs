@@ -218,6 +218,7 @@ fn register_c_specialization_info_retail_pvp_methods(
     t_ref: GcRef<Table>,
 ) -> LuaResult<()> {
     super::c_tooltip_info_pvp_talent::register_slot_info(state, t_ref)?;
+    table_set_rust_fn_static(state, state.global, "LearnPvpTalent", learn_pvp_talent)?;
     table_set_rust_fn_static(
         state,
         t_ref,
@@ -239,6 +240,57 @@ fn register_c_specialization_info_retail_pvp_methods(
     table_set_rust_fn_static(state, t_ref, "IsPvpTalentLocked", is_pvp_talent_locked)?;
     table_set_rust_fn_static(state, t_ref, "SetPvpTalentLocked", set_pvp_talent_locked)?;
     Ok(())
+}
+
+#[cfg(feature = "client-retail")]
+fn learn_pvp_talent(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let id = i32::from_stack(state, 1)?;
+    let slot = u32::from_stack(state, 2)? as usize;
+    let accepted = {
+        let mut sim = borrow_state_mut(state)?;
+        select_retail_pvp_talent(&mut sim, id, slot)
+    };
+    if accepted {
+        dispatch_pvp_talent_update(state)?;
+    }
+    state.push(Val::Bool(accepted));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn select_retail_pvp_talent(sim: &mut crate::lua_api::SimState, id: i32, slot: usize) -> bool {
+    let pvp = &mut sim.pvp_talents;
+    let inputs = &mut sim.pvp_talent_tooltip;
+    let eligible = pvp.can_use && pvp.info_by_id.get(&id).is_some_and(pvp_talent_eligible);
+    if !eligible
+        || !inputs
+            .slots
+            .get(&slot)
+            .is_some_and(|row| row.enabled && row.available_talent_ids.contains(&id))
+    {
+        return false;
+    }
+    let group = inputs.groups.entry(inputs.active_group_index).or_default();
+    let Some(index) = slot.checked_sub(1).filter(|index| *index < group.len()) else {
+        return false;
+    };
+    for selected in group.iter_mut() {
+        if *selected == Some(id) {
+            *selected = None;
+        }
+    }
+    group[index] = Some(id);
+    pvp.selected_talent_ids = group.iter().flatten().copied().collect();
+    for row in pvp.info_by_id.values_mut() {
+        row.selected = pvp.selected_talent_ids.contains(&row.talent_id);
+    }
+    true
+}
+
+#[cfg(feature = "client-retail")]
+fn pvp_talent_eligible(row: &PvpTalentInfoRecord) -> bool {
+    row.available && row.unlocked == Some(true) && !row.dependencies_unmet
 }
 
 fn register_c_specialization_info_inspect_method(

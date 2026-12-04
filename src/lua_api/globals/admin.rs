@@ -213,6 +213,7 @@ fn register_admin_modeled_services(builder: TableBuilder) -> LuaResult<TableBuil
     #[cfg(feature = "client-retail")]
     let builder = super::real::glue_state::undelete::register_admin(builder)?;
     let builder = super::admin_chat_windows::register_admin(builder)?;
+    let builder = crate::c_api::c_chat_info::register_censorship_admin(builder)?;
     let builder = super::channel_verbs::register_admin(builder)?;
     let builder = crate::c_api::c_behavioral_messaging::register_admin(builder)?;
     let builder = crate::c_api::c_catalog_shop_products::register_notice_admin(builder)?;
@@ -414,6 +415,7 @@ fn register_admin_inventory_items(builder: TableBuilder) -> LuaResult<TableBuild
     let builder = crate::c_api::item_overlay::register_admin(builder)?;
     #[cfg(feature = "client-retail")]
     let builder = crate::c_api::item_spell::spell_item_condition::register_admin(builder)?;
+    let builder = crate::c_api::c_scrapping_machine::register_admin(builder)?;
     crate::c_api::c_item_interaction::register_admin(builder)
 }
 

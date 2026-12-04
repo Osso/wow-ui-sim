@@ -319,6 +319,8 @@ macro_rules! build_empty_sim_state {
             unsupported_unit_tokens: HashSet::new(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             chat_messaging_lockdown: false,
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            censored_chat_lines: HashSet::new(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             chat_expression_inputs: crate::c_api::chat_expressions::ChatExpressionInputs::default(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
@@ -460,6 +462,8 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             available_brawl: None,
             azerite_item: None,
+            scrapping_machine_name: String::new(),
+            owned_item_context: Default::default(),
             item_overlay_flags: HashSet::new(),
             azerite_essence: AzeriteEssenceState::default(),
             azerite_empowered: AzeriteEmpoweredItemState::default(),
@@ -1314,7 +1318,7 @@ macro_rules! build_empty_sim_state {
             macros: Vec::new(),
             macro_icons: MacroIconInputs::default(),
             running_macro: None,
-            chat_windows: ::std::collections::HashMap::new(),
+            chat_windows: crate::lua_api::globals::chat_window_verbs::initial_windows(),
             chat_reserved_windows: 0,
             chat_type_colors: ::std::collections::HashMap::new(),
             pending_duel: None,

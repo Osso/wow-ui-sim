@@ -1,4 +1,6 @@
 //! Scenario-supplied classifications used by the item overlay.
+pub(crate) mod owned_context;
+
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
@@ -42,13 +44,14 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     ] {
         table_set_rust_fn_static(state, item, name, func)?;
     }
+    owned_context::register(state, item)?;
     let soulbinds = super::ensure_namespace(state, "C_Soulbinds")?;
     table_set_rust_fn_static(state, soulbinds, "IsItemConduitByItemInfo", conduit)
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if supports_overlay() {
-        builder.set_function("SetItemOverlayFlag", set_flag)
+        owned_context::register_admin(builder.set_function("SetItemOverlayFlag", set_flag)?)
     } else {
         Ok(builder)
     }

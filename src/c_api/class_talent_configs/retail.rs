@@ -20,6 +20,7 @@ pub(crate) struct SavedLoadouts {
 struct SavedLoadout {
     name: String,
     spec_id: u32,
+    uses_shared_action_bars: bool,
 }
 
 impl SavedLoadouts {
@@ -39,7 +40,10 @@ pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
     table_set_rust_fn_static(state, ns, "RequestNewConfig", request_new_config)?;
     // Retail ClassTalentsDocumentation.lua:207–224.
     table_set_rust_fn_static(state, ns, "ImportLoadout", import_loadout)?;
-    table_set_rust_fn_static(state, ns, "IsConfigPopulated", is_config_populated)
+    table_set_rust_fn_static(state, ns, "IsConfigPopulated", is_config_populated)?;
+    table_set_rust_fn_static(state, ns, "DeleteConfig", delete_config)?;
+    table_set_rust_fn_static(state, ns, "RenameConfig", rename_config)?;
+    table_set_rust_fn_static(state, ns, "SetUsesSharedActionBars", set_shared_action_bars)
 }
 
 fn request_new_config(state: &mut LuaState) -> LuaResult<u32> {
@@ -71,10 +75,14 @@ fn stage_loadout(
     let spec_id = talents.active_spec_id;
     talents.config_states.insert(id, working.clone());
     talents.committed_config_states.insert(id, working);
-    talents
-        .saved_loadouts
-        .rows
-        .insert(id, SavedLoadout { name, spec_id });
+    talents.saved_loadouts.rows.insert(
+        id,
+        SavedLoadout {
+            name,
+            spec_id,
+            uses_shared_action_bars: true,
+        },
+    );
     talents.saved_loadouts.pending_reply = Some(id);
     Some(id)
 }
@@ -117,6 +125,76 @@ pub(crate) fn publish_created_loadout(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
+// INFERRED: edit the published saved record and refresh the original menu.
+fn rename_config(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let name = String::from_stack(state, 2)?;
+    let changed = !name.trim().is_empty() && edit_saved_loadout(state, id, |row| row.name = name)?;
+    state.push(Val::Bool(changed));
+    Ok(1)
+}
+
+fn set_shared_action_bars(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let shared = bool::from_stack(state, 2)?;
+    edit_saved_loadout(state, id, |row| row.uses_shared_action_bars = shared)?;
+    Ok(0)
+}
+
+fn edit_saved_loadout(
+    state: &mut LuaState,
+    id: i32,
+    edit: impl FnOnce(&mut SavedLoadout),
+) -> LuaResult<bool> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let saved = &mut sim.talents.saved_loadouts;
+        if saved.pending_reply == Some(id) {
+            return Ok(false);
+        }
+        let Some(row) = saved.rows.get_mut(&id) else {
+            return Ok(false);
+        };
+        edit(row);
+    }
+    dispatch_event_now(state, "TRAIT_CONFIG_LIST_UPDATED", &[])?;
+    Ok(true)
+}
+
+fn delete_config(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let removed = remove_saved_loadout(&mut borrow_state_mut(state)?.talents, id);
+    if removed {
+        dispatch_event_now(state, "TRAIT_CONFIG_DELETED", &[Val::Num(id.into())])?;
+    }
+    state.push(Val::Bool(removed));
+    Ok(1)
+}
+
+fn remove_saved_loadout(talents: &mut TalentState, id: i32) -> bool {
+    let saved = &mut talents.saved_loadouts;
+    if saved.pending_reply == Some(id) {
+        return false;
+    }
+    let Some(row) = saved.rows.remove(&id) else {
+        return false;
+    };
+    if talents.active_config_id == id {
+        // ClassTalentsFrame:OnTraitConfigDeleted falls back to the base spec.
+        if let Some(base) =
+            crate::lua_api::talent_state::default_class_talent_config_id(row.spec_id)
+        {
+            talents.switch_to_loadout(row.spec_id, base);
+        }
+    }
+    talents
+        .last_selected_config_id_by_spec_id
+        .retain(|_, selected| *selected != id);
+    talents.config_states.remove(&id);
+    talents.committed_config_states.remove(&id);
+    true
+}
+
 pub(crate) fn saved_config_info(state: &mut LuaState, id: i32) -> LuaResult<Option<Val>> {
     let fields = {
         let sim = borrow_state(state)?;
@@ -125,9 +203,9 @@ pub(crate) fn saved_config_info(state: &mut LuaState, id: i32) -> LuaResult<Opti
             .rows
             .get(&id)
             .filter(|_| saved.pending_reply != Some(id))
-            .map(|row| (row.name.clone(), row.spec_id))
+            .map(|row| (row.name.clone(), row.spec_id, row.uses_shared_action_bars))
     };
-    let Some((label, spec_id)) = fields else {
+    let Some((label, spec_id, shared)) = fields else {
         return Ok(None);
     };
     let info = create_table(state);
@@ -143,7 +221,7 @@ pub(crate) fn saved_config_info(state: &mut LuaState, id: i32) -> LuaResult<Opti
     table_set_static(state, info, "type", Val::Num(COMBAT_CONFIG));
     table_set_static(state, info, "name", name);
     table_set_static(state, info, "treeIDs", tree_ids);
-    table_set_static(state, info, "usesSharedActionBars", Val::Bool(true));
+    table_set_static(state, info, "usesSharedActionBars", Val::Bool(shared));
     Ok(Some(info))
 }
 

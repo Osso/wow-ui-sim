@@ -25,6 +25,8 @@ pub(super) fn register_guid_queries(state: &mut LuaState, table: GcRef<Table>) -
     table_set_rust_fn_static(state, table, "GetItemIDByGUID", get_item_id_by_guid)?;
     table_set_rust_fn_static(state, table, "GetItemLinkByGUID", get_item_link_by_guid)?;
     table_set_rust_fn_static(state, table, "GetItemLocation", get_item_location)?;
+    #[cfg(feature = "client-wowforever")]
+    table_set_rust_fn_static(state, table, "DeleteItem", delete_item)?;
     table_set_rust_fn_static(state, table, "IsItemGUIDInInventory", is_guid_in_inventory)
 }
 
@@ -78,6 +80,23 @@ fn is_guid_in_inventory(state: &mut LuaState) -> LuaResult<u32> {
     let found = resolved_guid(state)?.is_some();
     state.push(Val::Bool(found));
     Ok(1)
+}
+
+// Forever 70707 ItemDocumentation.lua:103. INFERRED local owned-stack removal.
+#[cfg(feature = "client-wowforever")]
+fn delete_item(state: &mut LuaState) -> LuaResult<u32> {
+    let Some((bag, slot, _)) = resolved_guid(state)? else {
+        return Ok(0);
+    };
+    {
+        let mut sim = borrow_state_mut(state)?;
+        if super::item_equip::is_locked_at(&sim, ItemSlot::Bag(bag, slot)) {
+            return Ok(0);
+        }
+        sim.remove_bag_item((bag, slot));
+    }
+    crate::c_api::new_items::publish_bag_receipt(state, bag)?;
+    Ok(0)
 }
 
 fn get_item_location(state: &mut LuaState) -> LuaResult<u32> {

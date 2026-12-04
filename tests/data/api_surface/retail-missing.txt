@@ -20,8 +20,6 @@ BattlefieldMgrEntryInviteResponse # not-yet
 BattlefieldMgrExitRequest # not-yet
 BattlefieldMgrQueueInviteResponse # not-yet
 BattlefieldMgrQueueRequest # not-yet
-BuyGuildBankTab # not-yet
-BuyGuildCharter # not-yet
 C_ActionBar.HasPetActionButtons # not-yet
 C_ActionBar.HasPetActionPetBarIndices # not-yet
 C_ActionBar.IsInterruptAction # not-yet
@@ -83,15 +81,11 @@ C_CharacterServices.HasRequiredBoostForClassTrial # not-yet: temporary Lua worka
 C_CharacterServices.HasRequiredBoostForUnrevoke # not-yet
 C_ChatInfo.GetChatLineSenderGUID # not-yet
 C_ChatInfo.GetChatLineSenderName # not-yet
-C_ChatInfo.IsChatLineCensored # not-yet
 C_ChatInfo.IsLoggingCombat # not-yet
 C_ChatInfo.PerformEmote # not-yet: temporary Lua workaround
 C_ChatInfo.RequestCanLocalWhisperTarget # not-yet
 C_ChatInfo.SendAddonMessageLogged # not-yet
-C_ClassTalents.DeleteConfig # not-yet
-C_ClassTalents.RenameConfig # not-yet
 C_ClassTalents.SaveConfig # not-yet
-C_ClassTalents.SetUsesSharedActionBars # not-yet
 C_ClassTalents.ViewLoadout # not-yet
 C_ClickBindings.GetBindingType # not-yet: temporary Lua workaround
 C_Club.CanResolvePlayerLocationFromClubMessageData # not-yet
@@ -625,26 +619,16 @@ C_InterfaceFileManifest.GetInterfaceArtFiles # not-yet
 C_IslandsQueue.QueueForIsland # not-yet
 C_Item.ActionBindsItem # not-yet
 C_Item.BindEnchant # not-yet
-C_Item.CanScrapItem # not-yet
-C_Item.CanViewItemPowers # not-yet
-C_Item.DoesItemMatchBonusTreeReplacement # not-yet
-C_Item.DoesItemMatchTargetEnchantingSpell # not-yet
-C_Item.DoesItemMatchTrackJump # not-yet
 C_Item.EndRefund # not-yet
 C_Item.GetBaseItemTransmogInfo # not-yet
 C_Item.GetCurrentItemTransmogInfo # not-yet
 C_Item.GetDelvePreviewItemLink # not-yet
 C_Item.GetFirstTriggeredSpellForItem # not-yet
-C_Item.GetItemConversionOutputIcon # not-yet
 C_Item.GetItemLearnTransmogSet # not-yet
 C_Item.GetItemNumAddedSockets # not-yet
 C_Item.GetItemUniquenessByID # not-yet
 C_Item.GetItemUpgradeInfo # not-yet
 C_Item.GetLimitedCurrencyItemInfo # not-yet
-C_Item.IsItemCorrupted # not-yet
-C_Item.IsItemCorruptionRelated # not-yet
-C_Item.IsItemCorruptionResistant # not-yet
-C_Item.IsItemSpecificToPlayerClass # not-yet
 C_Item.ReplaceEnchant # not-yet
 C_Item.ReplaceTradeEnchant # not-yet
 C_Item.ReplaceTradeskillEnchant # not-yet
@@ -802,7 +786,6 @@ C_QuestLog.GetDistanceSqToQuest # not-yet
 C_QuestLog.GetQuestRewardCurrencyInfo # not-yet
 C_QuestLog.RemoveWorldQuestWatch # not-yet
 C_QuestOffer.GetQuestRewardCurrencyInfo # not-yet
-C_QuestSession.RequestSessionStop # not-yet
 C_QuestSession.SendSessionBeginResponse # not-yet
 C_QuestSession.SetQuestIsSuperTracked # not-yet
 C_RaidLocks.GetRedirectedDifficultyID # not-yet
@@ -844,7 +827,6 @@ C_Scenario.TreatScenarioAsDungeon # not-yet
 C_ScenarioInfo.GetScenarioIconInfo # not-yet
 C_ScrappingMachineUI.DropPendingScrapItemFromCursor # not-yet
 C_ScrappingMachineUI.GetScrapSpellID # not-yet
-C_ScrappingMachineUI.GetScrappingMachineName # not-yet
 C_ScrappingMachineUI.RemoveCurrentScrappingItem # not-yet
 C_ScrappingMachineUI.RemoveItemToScrap # not-yet
 C_ScrappingMachineUI.ScrapItems # not-yet
@@ -1194,7 +1176,6 @@ GetActiveLevel # not-yet
 GetArchaeologyRaceInfoByID # not-yet
 GetAreaText # not-yet
 GetAvailableLevel # not-yet
-GetAvailableLocales # not-yet
 GetBattlefieldEstimatedWaitTime # not-yet
 GetBattlefieldMapIconScale # not-yet
 GetBattlefieldPortExpiration # not-yet
@@ -1231,7 +1212,6 @@ GetGMTicket # not-yet
 GetGraphicsCVarValueForQualityLevel # not-yet
 GetGuildBankBonusDepositMoney # not-yet
 GetGuildBankTabPermissions # not-yet
-GetGuildCharterCost # not-yet
 GetGuildMemberRecipes # not-yet
 GetGuildNewsMemberName # not-yet
 GetGuildNewsSort # not-yet
@@ -1420,12 +1400,9 @@ Kiosk.RequestHousingReset # not-yet
 Kiosk.ShutdownSession # not-yet
 Kiosk.StartSession # not-yet
 LFGTeleport # not-yet
-LearnPvpTalent # not-yet
 LearnPvpTalents # not-yet
 LearnTalent # not-yet
 LearnTalents # not-yet
-ListChannelByName # not-yet
-ListChannels # not-yet
 LoadURLIndex # not-yet
 LootMoneyNotify # not-yet
 MouseOverrideCinematicDisable # not-yet
@@ -1476,7 +1453,6 @@ QuestLogPushQuest # not-yet
 QuestLogRewardHasTreasurePicker # not-yet
 RaidProfileExists # not-yet
 RaidProfileHasUnsavedChanges # not-yet
-RandomRoll # not-yet
 RefreshLFGList # not-yet
 ReleaseAction # not-yet
 RemovePvpTalent # not-yet
@@ -1491,7 +1467,6 @@ RequeueSkirmish # not-yet
 ResetInstances # not-yet
 ResetView # intentionally-unsupported: 3D camera/model
 ResistancePercent # not-yet
-RespondInstanceLock # not-yet
 RespondMailLockSendItem # not-yet
 RestartGx # not-yet
 RestoreRaidProfileFromCopy # not-yet
@@ -1523,7 +1498,6 @@ SetDungeonDifficultyID # not-yet
 SetErrorCallstackHeight # not-yet: temporary Lua workaround
 SetEuropeanNumbers # not-yet
 SetGamePadFreeLook # not-yet
-SetGuildBankTabInfo # not-yet
 SetGuildBankTabItemWithdraw # not-yet
 SetGuildBankTabPermissions # not-yet
 SetGuildMemberRank # not-yet
@@ -1563,7 +1537,6 @@ SignPetition # not-yet
 SitStandOrDescendStart # not-yet
 SocketInventoryItem # not-yet
 SortBGList # not-yet
-SortBattlefieldScoreData # not-yet
 SortGuildRoster # not-yet
 SortGuildTradeSkill # not-yet
 Sound_GameSystem_RestartSoundSystem # not-yet: temporary Lua workaround

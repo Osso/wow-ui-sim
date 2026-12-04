@@ -1,0 +1,167 @@
+#![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+fn startup() -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    crate::common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
+    env.set_screen_size(1600.0, 1200.0);
+    env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
+    env.exec("local p=StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED'); if p then p:GetButton2():Click() end; A_Admin.SetManualClock(100)").unwrap();
+    env
+}
+
+#[test]
+fn original_general_formats_distinct_incoming_chat_lines() {
+    startup().exec(CHAT).unwrap();
+}
+
+const CHAT: &str = r#"
+-- The native popout-only setting deliberately suppresses whispers in General.
+SetCVar('whisperMode','inline'); assert(GetCVar('whisperMode')=='inline')
+local f=ChatFrame1
+assert(f:ContainsMessageGroup('SAY') and f:ContainsMessageGroup('WHISPER'), 'General routing')
+assert(f:IsEventRegistered('CHAT_MSG_SAY') and f:IsEventRegistered('CHAT_MSG_WHISPER'), 'General event routing')
+assert(not ChatFrame2:ContainsMessageGroup('SAY') and not ChatFrame2:ContainsMessageGroup('WHISPER'), 'Combat Log routing')
+A_Admin.SetPartySize(1); A_Admin.SetPartyMember(1,'Thrynn',1,20); A_Admin.AdvanceTime(.6)
+local name,guid=UnitName('party1'),UnitGUID('party1')
+assert(name=='Thrynn' and guid, 'supplied sender identity')
+local function receive(event, text, id)
+    local before=f:GetNumMessages()
+    A_Admin.FireEvent(event,text,name,'','','','',0,0,'',0,id,guid,0,false,false,false,false,{userID=0})
+    A_Admin.AdvanceTime(.6)
+    assert(f:GetNumMessages()==before+1, 'incoming line '..id..' count '..before..' -> '..f:GetNumMessages())
+    return f:GetMessageInfo(before+1)
+end
+local text='Audit message from party member'
+local message=receive('CHAT_MSG_SAY',text,321)
+assert(message~=text and message:find(text,1,true) and message:find(name,1,true),message)
+local whisper='Audit whisper from party member'
+message=receive('CHAT_MSG_WHISPER',whisper,322)
+assert(message~=whisper and message:find(whisper,1,true) and message:find(name,1,true),message)
+A_Admin.SetChatLineCensored(323,true)
+assert(receive('CHAT_MSG_SAY','[censored]',323)=='[censored]', 'censored line is unformatted')
+A_Admin.SetChatLineCensored(323,false)
+assert(receive('CHAT_MSG_SAY','Approved',323):find(name,1,true), 'approved line is formatted')
+"#;
+
+#[test]
+fn original_instance_lock_buttons_record_distinct_responses() {
+    let env = startup();
+    for (button, accept) in [(1, true), (2, false)] {
+        env.exec(&format!("local button={button}\n{LOCK}")).unwrap();
+        assert_eq!(env.state().borrow().interaction_dialogs.timers.instance_lock_response, Some(accept));
+    }
+}
+
+const LOCK: &str = r#"
+A_Admin.SetInstanceInfo('Molten Core','raid',9,40)
+A_Admin.SetInInstance(true)
+A_Admin.SetInstanceLock(60,false,true,{{name='Lucifron',killed=true},{name='Magmadar',killed=false},{name='Gehennas',killed=true}})
+A_Admin.AdvanceTime(.6)
+local q=StaticPopup_FindVisible('INSTANCE_LOCK')
+assert(q and q:IsVisible() and q:GetButton1():IsEnabled() and q:GetButton2():IsEnabled())
+assert(q.data.encountersComplete==2 and q.data.encountersTotal==3)
+q:GetButton(button):Click(); A_Admin.AdvanceTime(.6)
+assert(not StaticPopup_FindVisible('INSTANCE_LOCK'))
+assert(GetInstanceLockTimeRemaining()==0 and select(3,GetInstanceLockTimeRemaining())==0)
+"#;
+
+#[test]
+fn original_guild_bank_purchases_tabs_from_guild_funds() {
+    let env=startup();
+    env.exec(BANK).unwrap();
+    env.exec(BUY).unwrap();
+}
+
+const BANK: &str = r#"
+A_Admin.SetGuildInfo('Vault Keepers','Guild Master',4)
+A_Admin.SetGuildRoster(string.format([[ [{"name":"%s","guid":"%s","rankIndex":1,"online":true}] ]],UnitName('player'),UnitGUID('player')))
+A_Admin.SetGuildBankRankPermissions(1,-1,{7,7,7,7,7,7},{10,10,10,10,10,10},true)
+A_Admin.AddGuildBankTab('General','Interface\\Icons\\INV_Misc_Bag_10',true,true,-1,-1,false)
+A_Admin.AddGuildBankTab('Supplies','Interface\\Icons\\INV_Misc_Bag_10',true,true,-1,-1,false)
+A_Admin.SetMoney(1000000)
+A_Admin.SetGuildBankMoney(100000)
+A_Admin.OpenGuildBank(); A_Admin.AdvanceTime(.6)
+assert(GuildBankFrame:IsVisible() and IsGuildLeader())
+"#;
+
+const BUY: &str = r#"
+local f=GuildBankFrame
+for _,cost in ipairs({25000,40000}) do
+    local count,funds=GetNumGuildBankTabs(),GetGuildBankMoney()
+    A_Admin.SetGuildBankTabCost(cost)
+    local t=f.BankTabs[count+1].Button
+    assert(t:IsVisible() and t:IsEnabled()); t:Click()
+    local b=f.BuyInfo.PurchaseButton
+    assert(b:IsVisible() and b:IsEnabled()); b:Click()
+    local q=StaticPopup_FindVisible('CONFIRM_BUY_GUILDBANK_TAB')
+    assert(q and q:IsVisible()); q:GetButton2():Click()
+    assert(GetNumGuildBankTabs()==count and GetGuildBankMoney()==funds)
+    b:Click(); q=StaticPopup_FindVisible('CONFIRM_BUY_GUILDBANK_TAB'); assert(q)
+    q:GetButton1():Click(); A_Admin.AdvanceTime(.6)
+    assert(not StaticPopup_FindVisible('CONFIRM_BUY_GUILDBANK_TAB'))
+    assert(GetNumGuildBankTabs()==count+1 and GetGuildBankMoney()==funds-cost and GetMoney()==1000000)
+    assert(f.BankTabs[count+1].Button:IsVisible() and f.BankTabs[count+2].Button:IsVisible())
+end
+f.BankTabs[GetNumGuildBankTabs()+1].Button:Click()
+assert(not f.BuyInfo.PurchaseButton:IsEnabled())
+"#;
+
+#[test]
+fn original_guild_bank_edits_two_distinct_tabs() {
+    let env=startup();
+    env.exec(BANK).unwrap();
+    env.exec(RENAME).unwrap();
+}
+
+const RENAME: &str = r#"
+local f=GuildBankFrame
+for i,name in ipairs({'Audit Supplies','Audit Armor'}) do
+    local t=f.BankTabs[i].Button
+    assert(t:IsVisible()); t:Click('RightButton'); A_Admin.AdvanceTime(.6)
+    local popup=GuildBankPopupFrame
+    assert(popup:IsVisible())
+    local b=popup.BorderBox
+    assert(b.IconSelectorEditBox:GetText()==GetGuildBankTabInfo(i))
+    b.IconSelectorEditBox:SetText(name)
+    assert(b.OkayButton:IsVisible() and b.OkayButton:IsEnabled())
+    b.OkayButton:Click(); A_Admin.AdvanceTime(.6)
+    assert(not popup:IsVisible() and GetGuildBankTabInfo(i)==name)
+    assert(f.TabTitle:IsVisible() and f.TabTitle:GetText():find(name,1,true))
+end
+assert(GetGuildBankTabInfo(1)=='Audit Supplies' and GetGuildBankTabInfo(2)=='Audit Armor')
+"#;
+
+#[test]
+#[cfg(feature = "client-wowforever")]
+fn original_gamepad_delete_removes_only_selected_owned_stack() {
+    startup().exec(DELETE).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+const DELETE: &str = r#"
+A_Admin.ClearBags(); A_Admin.AddBagItem(0,5,2840,3); A_Admin.AddBagItem(0,6,2840,5)
+A_Admin.SetUsingGamepad(true); A_Admin.AdvanceTime(.6)
+OpenBackpack(); A_Admin.AdvanceTime(.6)
+assert(InputUtil.IsGamepadUIEnabled())
+for _,slot in ipairs({5,6}) do
+    local guid=C_Item.GetItemGUID({bagID=0,slotIndex=slot})
+    local count=C_Container.GetContainerItemInfo(0,slot).stackCount
+    assert(count==(slot==5 and 3 or 5) and C_Item.IsItemGUIDInInventory(guid))
+    A_Admin.FireEvent('DELETE_ITEM_CONFIRM','Copper Bar',1,count,0,guid)
+    A_Admin.AdvanceTime(.6)
+    local d=StaticPopup_FindVisible('DELETE_ITEM'); assert(d and d:IsVisible())
+    d:GetButton2():Click(); assert(C_Item.IsItemGUIDInInventory(guid))
+    A_Admin.FireEvent('DELETE_ITEM_CONFIRM','Copper Bar',1,count,0,guid)
+    A_Admin.AdvanceTime(.6)
+    d=StaticPopup_FindVisible('DELETE_ITEM'); assert(d and d:IsVisible())
+    d:GetButton1():Click(); A_Admin.AdvanceTime(.6)
+    assert(not StaticPopup_FindVisible('DELETE_ITEM'))
+    assert(not C_Item.IsItemGUIDInInventory(guid) and not C_Container.GetContainerItemID(0,slot))
+    if slot==5 then assert(C_Container.GetContainerItemInfo(0,6).stackCount==5) end
+end
+"#;

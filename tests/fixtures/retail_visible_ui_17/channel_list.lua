@@ -1,0 +1,22 @@
+local pop = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
+if pop then pop:GetButton2():Click() end
+A_Admin.SetManualClock(100)
+local f, e = ChatFrame1, ChatFrame1EditBox
+local function submit(text)
+    local previous = f:GetNumMessages()
+    ChatFrameUtil.OpenChat('', f)
+    assert(e:IsVisible())
+    e:SetText(text)
+    assert(e:GetScript('OnEnterPressed'))(e)
+    A_Admin.AdvanceTime(.3)
+    assert(f:GetNumMessages() > previous)
+    return f:GetMessageInfo(f:GetNumMessages())
+end
+JoinChannelByName('AuditExpedition')
+JoinChannelByName('AuditOutriders')
+local text = submit('/chatlist')
+assert(text:find('AuditExpedition', 1, true) and text:find('AuditOutriders', 1, true))
+text = submit('/chatlist AuditExpedition')
+assert(text:find('AuditExpedition', 1, true) and text:find(UnitName('player'), 1, true))
+text = submit('/chatlist AuditOutriders')
+assert(text:find('AuditOutriders', 1, true) and text:find(UnitName('player'), 1, true))

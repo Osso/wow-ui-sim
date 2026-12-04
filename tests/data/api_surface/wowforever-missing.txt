@@ -66,7 +66,6 @@ C_ChallengeMode.Reset # not-yet
 C_ChallengeMode.StartChallengeMode # not-yet
 C_ChatInfo.GetChatLineSenderGUID # not-yet
 C_ChatInfo.GetChatLineSenderName # not-yet
-C_ChatInfo.IsChatLineCensored # not-yet
 C_ChatInfo.IsLoggingChat # not-yet
 C_ChatInfo.IsLoggingCombat # not-yet
 C_ChatInfo.PerformEmote # not-yet: temporary Lua workaround
@@ -462,20 +461,13 @@ C_IslandsQueue.RequestPreloadRewardData # not-yet
 C_Item.ActionBindsItem # not-yet
 C_Item.BindEnchant # not-yet
 C_Item.CanBeRefunded # not-yet
-C_Item.CanScrapItem # not-yet
-C_Item.CanViewItemPowers # not-yet
 C_Item.ConfirmDeleteItem # not-yet
-C_Item.DeleteItem # not-yet
-C_Item.DoesItemMatchBonusTreeReplacement # not-yet
 C_Item.DoesItemMatchSpellItemCondition # not-yet
-C_Item.DoesItemMatchTargetEnchantingSpell # not-yet
-C_Item.DoesItemMatchTrackJump # not-yet
 C_Item.EndRefund # not-yet
 C_Item.GetBaseItemTransmogInfo # not-yet
 C_Item.GetCurrentItemTransmogInfo # not-yet
 C_Item.GetDelvePreviewItemLink # not-yet
 C_Item.GetFirstTriggeredSpellForItem # not-yet
-C_Item.GetItemConversionOutputIcon # not-yet
 C_Item.GetItemLearnTransmogSet # not-yet
 C_Item.GetItemNumAddedSockets # not-yet
 C_Item.GetItemUniqueness # not-yet
@@ -485,10 +477,6 @@ C_Item.GetLimitedCurrencyItemInfo # not-yet
 C_Item.IsAnimaItemByID # not-yet
 C_Item.IsArtifactPowerItem # not-yet
 C_Item.IsItemConvertibleAndValidForPlayer # not-yet
-C_Item.IsItemCorrupted # not-yet
-C_Item.IsItemCorruptionRelated # not-yet
-C_Item.IsItemCorruptionResistant # not-yet
-C_Item.IsItemSpecificToPlayerClass # not-yet
 C_Item.ReplaceEnchant # not-yet
 C_Item.ReplaceTradeEnchant # not-yet
 C_Item.ReplaceTradeskillEnchant # not-yet
@@ -681,7 +669,6 @@ C_QuestLog.GetDistanceSqToQuest # not-yet
 C_QuestLog.GetQuestRewardCurrencyInfo # not-yet
 C_QuestLog.RemoveWorldQuestWatch # not-yet
 C_QuestOffer.GetQuestRewardCurrencyInfo # not-yet
-C_QuestSession.RequestSessionStop # not-yet
 C_QuestSession.SendSessionBeginResponse # not-yet
 C_QuestSession.SetQuestIsSuperTracked # not-yet
 C_RecentAllies.SetRecentAllyPinned # not-yet
@@ -716,7 +703,6 @@ C_RestrictedActions.InCombatLockdown # not-yet
 C_ScenarioInfo.GetScenarioIconInfo # not-yet
 C_ScrappingMachineUI.DropPendingScrapItemFromCursor # not-yet
 C_ScrappingMachineUI.GetScrapSpellID # not-yet
-C_ScrappingMachineUI.GetScrappingMachineName # not-yet
 C_ScrappingMachineUI.RemoveCurrentScrappingItem # not-yet
 C_ScrappingMachineUI.RemoveItemToScrap # not-yet
 C_ScrappingMachineUI.ScrapItems # not-yet
@@ -940,7 +926,6 @@ DeclineName # not-yet
 DoesCurrentLocaleSellExpansionLevels # not-yet
 EquipPendingItem # not-yet
 GetAvailableBandwidth # not-yet: temporary Lua workaround
-GetAvailableLocales # not-yet
 GetCurrentEventID # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetErrorCallstackHeight # not-yet: temporary Lua workaround
@@ -984,13 +969,11 @@ OutageDetected # not-yet
 PlayerIsSpellTarget # not-yet
 PortGraveyard # not-yet
 PreloadMovie # not-yet
-RandomRoll # not-yet
 ReportBug # not-yet
 ReportPlayerIsPVPAFK # not-yet
 ReportSuggestion # not-yet
 ResetInstances # not-yet
 ResistancePercent # not-yet
-RespondInstanceLock # not-yet
 RestartGx # not-yet
 RunScript # not-yet: temporary Lua workaround
 Screenshot # not-yet

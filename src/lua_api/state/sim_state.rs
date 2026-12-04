@@ -232,6 +232,9 @@ pub struct SimState {
     /// Explicit chat restriction input; false default is simulator policy, not a native producer.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub chat_messaging_lockdown: bool,
+    /// INFERRED host censorship observations keyed by the original chat line ID.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) censored_chat_lines: HashSet<i64>,
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub chat_expression_inputs: crate::c_api::chat_expressions::ChatExpressionInputs,
     /// C_PartyInfo restriction enum input; None (0) is an inferred simulator default.
@@ -1719,6 +1722,9 @@ pub struct SimState {
     pub item_use_power_bar_id: Option<u32>,
     /// Owned identity of the item awaiting a use confirmation (WM44-C).
     pub pending_item_use: Option<u64>,
+    pub scrapping_machine_name: String,
+    pub owned_item_context:
+        HashMap<u64, crate::c_api::item_overlay::owned_context::OwnedItemContext>,
     pub item_overlay_flags: HashSet<(u32, crate::c_api::item_overlay::ItemOverlayFlag)>,
     pub equippable_items: ::std::collections::HashSet<u32>,
     pub consumable_items: ::std::collections::HashSet<u32>,

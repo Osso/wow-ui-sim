@@ -1,0 +1,64 @@
+//! Local registrar quote and receipt of a named, owned charter.
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::methods::{borrow_state_mut, val_to_string};
+use crate::lua_api::state::{BagItem, SimState};
+use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val};
+
+// INFERRED for both current profiles from the Blizzard game manuals:
+// Retail Game Manual p.140, Classic Game Manual p.147. Current native quote UNKNOWN.
+const CHARTER_COST_COPPER: i64 = 1000;
+// INFERRED for the pinned profiles from the historical Guild Charter item 5863.
+// See docs/specs/retail-visible-ui-17.md for evidence and limits.
+const CHARTER_ITEM_ID: u32 = 5863;
+
+pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
+    table_set_rust_fn_static(state, state.global, "GetGuildCharterCost", quote)?;
+    table_set_rust_fn_static(state, state.global, "BuyGuildCharter", purchase)
+}
+
+fn quote(state: &mut LuaState) -> LuaResult<u32> {
+    state.push(Val::Num(CHARTER_COST_COPPER as f64));
+    Ok(1)
+}
+
+fn purchase(state: &mut LuaState) -> LuaResult<u32> {
+    let name = String::from_stack(state, 1)?;
+    let label = super::global_val(state, "GUILD_CHARTER");
+    let label = val_to_string(state, label)
+        .ok_or_else(|| rilua::runtime_error("BuyGuildCharter: guild charter label unavailable"))?;
+    let bag = receive_charter(&mut *borrow_state_mut(state)?, name, label);
+    if let Some(bag) = bag {
+        super::new_items::publish_bag_receipt(state, bag)?;
+        dispatch_event_now(state, "PLAYER_MONEY", &[])?;
+    }
+    Ok(0)
+}
+
+fn receive_charter(sim: &mut SimState, name: String, label: String) -> Option<i32> {
+    if name.trim().is_empty() || sim.world.guild_name.is_some() {
+        return None;
+    }
+    if sim.player.money < CHARTER_COST_COPPER || owns_charter(sim) {
+        return None;
+    }
+    let receipt = BagItem {
+        owned_identity: None,
+        item_id: CHARTER_ITEM_ID,
+        stack_count: 1,
+        hyperlink: Some(format!("|Hitem:{CHARTER_ITEM_ID}|h[{label}]|h")),
+        durability: None,
+        applied_transmog: None,
+    };
+    let bag = sim.receive_bag_item(receipt)?;
+    sim.player.money -= CHARTER_COST_COPPER;
+    sim.world.guild_charter_name = Some(name);
+    Some(bag)
+}
+
+fn owns_charter(sim: &SimState) -> bool {
+    sim.bag_items
+        .values()
+        .any(|item| item.item_id == CHARTER_ITEM_ID)
+}

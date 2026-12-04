@@ -51,6 +51,7 @@ mod color_conversions;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod event_toasts;
 pub(crate) mod experience_preset;
+pub(crate) mod guild_charter;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod kiosk;
 #[cfg(any(
@@ -394,7 +395,7 @@ pub(crate) mod c_quest_log_watches;
 pub mod c_quest_offer;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_quest_session;
-mod c_scrapping_machine;
+pub(crate) mod c_scrapping_machine;
 pub mod c_shared_character_services;
 pub(crate) mod c_soulbind_tree;
 pub mod c_super_track;
