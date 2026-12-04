@@ -1,21 +1,30 @@
 #![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
-use wow_ui_sim::lua_api::{WowLuaEnv, state::QuestRewardCurrency};
+use wow_ui_sim::lua_api::{
+    WowLuaEnv,
+    state::{QuestLogEntry, QuestRewardCurrency, QuestScenario},
+};
 
 const FIRST: i32 = 90001;
 const SECOND: i32 = 90002;
 
 fn supply_rows(env: &WowLuaEnv) {
-    let mut sim = env.state().borrow_mut();
-    let mut task = sim.quest_log_entries.entries[0].clone();
+    let entries = env.state().borrow().quest_log_entries.entries.clone();
+    let map_tasks = vec![task(FIRST, 2248), task(SECOND, 2214)];
+    env.supply_quest_scenario(QuestScenario {
+        entries,
+        map_tasks,
+        ..Default::default()
+    })
+    .unwrap();
+}
+
+fn task(id: i32, map_id: i32) -> QuestLogEntry {
+    let mut task = QuestLogEntry::new_supplied(id, format!("Task {id}"), false);
     task.is_world_quest = true;
     task.waypoint = Some((0.4, 0.6));
-    task.quest_id = FIRST;
-    task.map_id = Some(2248);
-    let mut another = task.clone();
-    another.quest_id = SECOND;
-    another.map_id = Some(2214);
-    sim.quest_log_entries.map_tasks = Some(vec![task, another]);
+    task.map_id = Some(map_id);
+    task
 }
 
 fn supply_currencies(env: &WowLuaEnv) -> i32 {

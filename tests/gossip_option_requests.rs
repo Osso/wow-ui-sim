@@ -75,8 +75,8 @@ fn original_torghast_picker_refreshes_option_rows(env: &WowLuaEnv) {
     env.exec("assert(C_AddOns.LoadAddOn('Blizzard_TorghastLevelPicker')); TorghastLevelPickerFrame:Show()").unwrap();
     for (id, name) in [(234, "Upper reaches"), (678, "Coldheart")]{
         env.state().borrow_mut().gossip.option_actions.refresh_reply = Some(vec![option(id, 1, name)]);
-        let row: (u32, String) = env.eval(PICKER_REFRESH).unwrap();
-        assert_eq!(row, (id, name.to_owned()));
+        let row: (i32, String) = env.eval(PICKER_REFRESH).unwrap();
+        assert_eq!(row, (id as i32, name.to_owned()));
     }
     assert_eq!(env.state().borrow().gossip.option_actions.requests.len(), 2);
 }
