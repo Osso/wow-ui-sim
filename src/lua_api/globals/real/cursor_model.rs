@@ -260,7 +260,14 @@ pub(crate) fn place_bag_item(
     bag: i32,
     slot: i32,
 ) -> LuaResult<()> {
-    let origin = CursorItemOrigin::Bag { bag, slot };
+    place_owned_item(state, item, CursorItemOrigin::Bag { bag, slot })
+}
+
+pub(crate) fn place_owned_item(
+    state: &mut LuaState,
+    item: BagItem,
+    origin: CursorItemOrigin,
+) -> LuaResult<()> {
     let cursor = CursorInfo::Item {
         owned_identity: item.owned_identity,
         item_id: item.item_id,

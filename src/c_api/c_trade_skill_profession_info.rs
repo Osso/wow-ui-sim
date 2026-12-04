@@ -32,7 +32,11 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         profession_learned_for_recipe,
     )?;
     // Retail TradeSkillUIDocumentation.lua:843; Forever:858–870.
-    table_set_rust_fn_static(state, namespace, "GetSkillLineForGear", skill_line_for_gear)
+    table_set_rust_fn_static(state, namespace, "GetSkillLineForGear", skill_line_for_gear)?;
+    if ACTIVE == ClientProfile::Retail {
+        table_set_rust_fn_static(state, namespace, "OpenRecipe", open_recipe)?;
+    }
+    Ok(())
 }
 
 fn profession_info_by_skill_line_id(state: &mut LuaState) -> LuaResult<u32> {
@@ -55,6 +59,34 @@ fn profession_learned_for_recipe(state: &mut LuaState) -> LuaResult<u32> {
     };
     state.push(Val::Bool(learned));
     Ok(1)
+}
+
+// Retail TradeSkillUIDocumentation.lua:1073,1242: the original frame listens
+// for the recipe response and selects its own schematic.
+fn open_recipe(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::globals::missing_surface::professions::open_trade_skill_for_skill_line;
+    use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+    let id = i32::from_stack(state, 1)?;
+    let Some(profession) = profession_data::get_profession_for_recipe(id) else {
+        return Ok(0);
+    };
+    let skill_line = profession.skill_line_id;
+    if borrow_state(state)?
+        .crafting
+        .unlearned_profession_ids
+        .contains(&skill_line)
+    {
+        return Ok(0);
+    }
+    if open_trade_skill_for_skill_line(state, skill_line)? {
+        let line = Val::Num(f64::from(skill_line));
+        dispatch_event_now(
+            state,
+            "OPEN_RECIPE_RESPONSE",
+            &[Val::Num(f64::from(id)), line, line],
+        )?;
+    }
+    Ok(0)
 }
 
 fn skill_line_for_gear(state: &mut LuaState) -> LuaResult<u32> {

@@ -112,6 +112,13 @@ pub struct QuestBounty {
 #[derive(Debug, Clone, Default)]
 pub struct QuestLogState {
     pub(crate) map_observations: crate::c_api::quest_map_observations::QuestMapSnapshot,
+    pub(crate) world_quest_watches: Vec<(i32, crate::c_api::QuestWatchType)>,
+    /// Host-observed squared distance as published and same-continent flag.
+    pub quest_distances: HashMap<i32, (u32, bool)>,
+    /// Known task rewards that the host makes available on preload.
+    pub pending_task_rewards: HashSet<i32>,
+    /// Currency choices keyed by quest ID and one-based choice index.
+    pub currency_reward_choices: HashMap<(i32, u32), QuestRewardCurrency>,
     #[cfg(feature = "client-wowforever")]
     pub(crate) quest_favor: crate::c_api::c_quest_info_system::QuestFavorState,
     /// Supplied quest reward XP as (total, before bonuses).

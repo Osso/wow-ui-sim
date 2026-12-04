@@ -13,7 +13,7 @@ use rilua::{LuaResult, Val};
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod additions;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod share_codec;
 
 // VERIFIED: Retail and Forever generated docs declare Account=1 in EditModeLayoutType.
@@ -23,7 +23,7 @@ const PRESET_LAYOUT_TYPE: f64 = 0.0;
 
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(
-    feature = "client-retail",
+    any(feature = "client-retail", feature = "client-wowforever"),
     derive(serde::Serialize, serde::Deserialize)
 )]
 enum EditModeKey {
@@ -33,7 +33,7 @@ enum EditModeKey {
 
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(
-    feature = "client-retail",
+    any(feature = "client-retail", feature = "client-wowforever"),
     derive(serde::Serialize, serde::Deserialize)
 )]
 enum EditModeValue {
@@ -98,7 +98,7 @@ fn register_cache_methods(
     table_set_rust_fn_static(state, namespace, "SaveLayouts", save_layouts)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     additions::register(state, namespace)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     share_codec::register(state, namespace)?;
     table_set_rust_fn_static(state, namespace, "SetActiveLayout", set_active_layout)?;
     table_set_rust_fn_static(state, namespace, "SetAccountSetting", set_account_setting)?;

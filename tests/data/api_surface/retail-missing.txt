@@ -82,7 +82,6 @@ C_CharacterServices.HasRequiredBoostForUnrevoke # not-yet
 C_ChatInfo.GetChatLineSenderGUID # not-yet
 C_ChatInfo.GetChatLineSenderName # not-yet
 C_ChatInfo.IsLoggingCombat # not-yet
-C_ChatInfo.PerformEmote # not-yet: temporary Lua workaround
 C_ChatInfo.RequestCanLocalWhisperTarget # not-yet
 C_ChatInfo.SendAddonMessageLogged # not-yet
 C_ClassTalents.SaveConfig # not-yet
@@ -472,16 +471,11 @@ C_Garrison.UpgradeBuilding # not-yet
 C_Garrison.UpgradeGarrison # not-yet
 C_GenericWidgetDisplay.Acknowledge # not-yet
 C_GenericWidgetDisplay.Close # not-yet
-C_GossipInfo.RefreshOptions # not-yet
-C_GossipInfo.SelectOption # not-yet
-C_GossipInfo.SelectOptionByIndex # not-yet
 C_GuildInfo.GetGuildRankOrder # not-yet
 C_GuildInfo.MemberExistsByName # not-yet
 C_GuildInfo.QueryGuildMemberRecipes # not-yet
 C_GuildInfo.QueryGuildMembersForRecipe # not-yet
-C_GuildInfo.RequestGuildRename # not-yet
 C_GuildInfo.RequestGuildRenameRefund # not-yet
-C_GuildInfo.RequestRenameNameCheck # not-yet
 C_Heirloom.GetHeirloomItemIDs # not-yet
 C_Heirloom.ShouldShowHeirloomHelp # not-yet
 C_HouseExterior.GetCoreFixtureOptionsInfo # not-yet: temporary Lua workaround
@@ -631,7 +625,6 @@ C_ItemInteraction.GetChargeInfo # not-yet
 C_ItemInteraction.GetItemConversionCurrencyCost # not-yet
 C_ItemInteraction.GetItemInteractionSpellId # not-yet
 C_ItemInteraction.PerformItemInteraction # not-yet
-C_ItemUpgrade.SetItemUpgradeFromCursorItem # not-yet
 C_LFGList.AcceptInvite # not-yet
 C_LFGList.CreateScenarioListing # not-yet
 C_LFGList.DeclineInvite # not-yet
@@ -708,8 +701,6 @@ C_PerksProgram.RequestRefund # not-yet
 C_PerksProgram.SetFrozenPerksVendorItem # not-yet
 C_PetBattles.GetAbilityProcTurnIndex # not-yet
 C_PetBattles.GetDisplayID # not-yet
-C_PetInfo.PetAbandon # not-yet
-C_PetInfo.PetRename # not-yet
 C_PetJournal.ClearSearchFilter # not-yet
 C_PetJournal.DismissSummonedPet # not-yet
 C_PetJournal.FindPetIDByName # not-yet
@@ -775,10 +766,6 @@ C_PvP.StartSoloRBGWarGameByName # not-yet
 C_PvP.StartSpectatorSoloRBGWarGame # not-yet
 C_QuestInfoSystem.GetQuestShouldToastCompletion # not-yet
 C_QuestItemUse.CanUseQuestItemOnObject # not-yet
-C_QuestLog.AddWorldQuestWatch # not-yet
-C_QuestLog.GetDistanceSqToQuest # not-yet
-C_QuestLog.GetQuestRewardCurrencyInfo # not-yet
-C_QuestLog.RemoveWorldQuestWatch # not-yet
 C_QuestOffer.GetQuestRewardCurrencyInfo # not-yet
 C_QuestSession.SendSessionBeginResponse # not-yet
 C_QuestSession.SetQuestIsSuperTracked # not-yet
@@ -858,13 +845,11 @@ C_Sound.GetSoundScaledVolume # not-yet: temporary Lua workaround
 C_Sound.IsPlaying # not-yet: temporary Lua workaround
 C_Sound.PlayItemSound # not-yet: temporary Lua workaround
 C_SpecializationInfo.MatchesCurrentSpecSet # not-yet
-C_SpecializationInfo.SetPetSpecialization # not-yet
 C_SpectatingUI.GetSpectateTargetInfo # not-yet
 C_SpectatingUI.GetSpectatingPlayerSpellItemQuality # not-yet
 C_SpectatingUI.LeaveSpectateMode # not-yet
 C_SpectatingUI.SpectateChange # not-yet
 C_SpectatingUI.StartSpectating # not-yet
-C_Spell.CancelSpellByID # not-yet
 C_Spell.EnableSpellRangeCheck # not-yet
 C_Spell.GetAuraStatChanges # not-yet
 C_Spell.GetDeadlyDebuffInfo # not-yet
@@ -879,7 +864,6 @@ C_SplashScreen.CanViewSplashScreen # not-yet
 C_SplashScreen.RequestLatestSplashScreen # not-yet
 C_SplashScreen.SendSplashScreenActionLaunchedTelem # not-yet
 C_SplashScreen.SendSplashScreenCloseTelem # not-yet
-C_StableInfo.GetStablePetFoodTypes # not-yet
 C_StableInfo.PickupStablePet # not-yet
 C_StoreSecure.AckFailure # not-yet
 C_StoreSecure.ClearPreGeneratedExternalTransactionID # not-yet
@@ -932,9 +916,6 @@ C_StoreSecure.ValidateBnetTransfer # not-yet
 C_SystemVisibilityManager.IsSystemVisible # not-yet
 C_TTSSettings.GetSetting # not-yet: temporary Lua workaround
 C_TTSSettings.ShouldOverrideMessage # not-yet
-C_TaskQuest.GetQuestZoneID # not-yet
-C_TaskQuest.GetThreatQuests # not-yet
-C_TaskQuest.RequestPreloadRewardData # not-yet
 C_Texture.ClearTitleIconTexture # not-yet
 C_Texture.GetAtlasElementID # not-yet
 C_Texture.GetAtlasElements # not-yet
@@ -976,7 +957,6 @@ C_TradeSkillUI.IsRecipeRepeating # not-yet
 C_TradeSkillUI.IsRecipeSearchInProgress # not-yet
 C_TradeSkillUI.IsRecraftReagentValid # not-yet
 C_TradeSkillUI.ObliterateItem # not-yet
-C_TradeSkillUI.OpenRecipe # not-yet
 C_TradeSkillUI.RecraftRecipe # not-yet
 C_TradeSkillUI.RecraftRecipeForOrder # not-yet
 C_TradeSkillUI.SetOnlyShowAvailableForOrders # not-yet
@@ -1098,8 +1078,6 @@ CancelPendingEquip # not-yet
 CancelPreloadingMovie # not-yet
 CancelScene # not-yet
 CancelShapeshiftForm # not-yet
-CancelSpellByName # not-yet
-CancelUnitBuff # not-yet
 CannotBeResurrected # not-yet
 CaseAccentInsensitiveParse # not-yet
 CenterCamera # intentionally-unsupported: 3D camera/model
@@ -1205,7 +1183,6 @@ GetFramesRegisteredForEvent # not-yet
 GetGMTicket # not-yet
 GetGraphicsCVarValueForQualityLevel # not-yet
 GetGuildBankBonusDepositMoney # not-yet
-GetGuildBankTabPermissions # not-yet
 GetGuildMemberRecipes # not-yet
 GetGuildNewsMemberName # not-yet
 GetGuildNewsSort # not-yet
@@ -1232,7 +1209,6 @@ GetLFGRoleUpdateMember # not-yet
 GetLFGSuspendedPlayers # not-yet
 GetLFRChoiceOrder # not-yet
 GetLatestCompletedComparisonAchievements # not-yet
-GetLatestThreeSenders # not-yet
 GetLatestUpdatedComparisonStats # not-yet
 GetLatestUpdatedStats # not-yet
 GetLootInfo # not-yet
@@ -1275,7 +1251,6 @@ GetPreviousArenaSeason # not-yet
 GetPrimarySpecialization # not-yet
 GetPromotionRank # not-yet
 GetPvpTalentInfoBySpecialization # not-yet
-GetPvpTalentLink # not-yet
 GetQuestCurrencyID # not-yet
 GetQuestExpansion # not-yet
 GetQuestLogChoiceInfoLootType # not-yet
@@ -1540,10 +1515,8 @@ SpellCanTargetGarrisonMission # not-yet
 SpellCanTargetUnit # not-yet
 SpellCancelQueuedSpell # not-yet
 SpellTargetItem # not-yet
-SplitGuildBankItem # not-yet
 StartAttack # not-yet
 StartAutoRun # not-yet
-StartDuel # not-yet
 StartSoloShuffleWarGameByName # not-yet
 StartSpectatorSoloShuffleWarGame # not-yet
 StartSpectatorWarGame # not-yet
@@ -1559,12 +1532,10 @@ TakeInboxTextItem # not-yet
 TargetDirectionEnemy # not-yet
 TargetDirectionFinished # not-yet
 TargetDirectionFriend # not-yet
-TargetLastEnemy # not-yet
 TargetLastFriend # not-yet
 TargetNearest # not-yet
 TargetNearestEnemyPlayer # not-yet
 TargetNearestFriendPlayer # not-yet
-TargetNearestPartyMember # not-yet
 TargetNearestRaidMember # not-yet
 TargetPriorityHighlightEnd # not-yet
 TargetPriorityHighlightStart # not-yet
@@ -1594,8 +1565,6 @@ UnlearnSpecialization # not-yet
 UnmuteSoundFile # not-yet: temporary Lua workaround
 UpdateInventoryAlertStatus # not-yet
 UpdateWarGamesList # not-yet
-UpdateWindow # not-yet
-UseQuestLogSpecialItem # not-yet
 UseToyByName # not-yet
 UseWorldMapActionButtonSpellOnQuest # not-yet
 VehicleAimDecrement # not-yet

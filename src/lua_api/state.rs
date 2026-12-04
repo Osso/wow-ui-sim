@@ -214,6 +214,8 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             guild_rewards: Vec::new(),
             guild_rename_status: None,
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            guild_rename_checked_name: None,
             pending_guild_rename_status: Default::default(),
             runeforge_interaction: Default::default(),
             restriction_report_active: false,
@@ -723,6 +725,7 @@ macro_rules! build_empty_sim_state {
             unit_guid_overrides: HashMap::new(),
             player_owned_or_controlled_unit_guids: HashSet::new(),
             previous_target: None,
+            previous_hostile_guid: None,
             current_focus: $runtime.current_focus,
             #[cfg(feature = "retail-12-0-5")]
             npc_follower_guids: HashSet::new(),
@@ -1436,6 +1439,7 @@ macro_rules! build_empty_sim_state {
             debug_borders: false,
             debug_anchors: false,
             simulator_exit_requested: false,
+            pending_window_mode: None,
         }
     }};
 }

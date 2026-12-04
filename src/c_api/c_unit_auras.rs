@@ -15,20 +15,15 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 use std::cmp::Ordering;
 
+#[cfg(feature = "aura-instance-cancel")]
+mod cancellation;
+
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let public = super::ensure_namespace(state, "C_UnitAuras")?;
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, public, "ClearBlockedAuras", clear_blocked_auras)?;
     }
-    // Forever 1.60.1.70707 declares this query and its selected aura source
-    // calls it. Share the existing aura/GUID model without enabling a Retail epoch.
-    if cfg!(feature = "retail-12-1-5") || cfg!(feature = "client-wowforever") {
-        table_set_rust_fn_static(state, public, "GetAuraCasterGUID", get_aura_caster_guid)?;
-    } else if cfg!(feature = "retail-12-1-0") {
-        let removed = create_table(state);
-        table_set(state, removed, "GetAuraCasterGUID", Val::Bool(true));
-        table_set(state, Val::Table(public), "__wow_removed_keys", removed);
-    }
+    register_caster_guid(state, public)?;
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
@@ -43,17 +38,27 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         get_unit_aura_instance_ids,
     )?;
     #[cfg(feature = "aura-instance-cancel")]
-    table_set_rust_fn_static(
-        state,
-        public,
-        "CancelAuraByInstanceID",
-        cancel_aura_by_instance_id,
-    )?;
+    cancellation::register(state, public)?;
     if cfg!(feature = "client-retail") || cfg!(feature = "client-wowforever") {
         register_private_data(state)?;
     }
     #[cfg(feature = "aura-containers")]
     register_private_enumeration(state)?;
+    Ok(())
+}
+
+// Forever declares the same caster query without enabling a Retail epoch.
+fn register_caster_guid(
+    state: &mut LuaState,
+    public: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    if cfg!(feature = "retail-12-1-5") || cfg!(feature = "client-wowforever") {
+        table_set_rust_fn_static(state, public, "GetAuraCasterGUID", get_aura_caster_guid)?;
+    } else if cfg!(feature = "retail-12-1-0") {
+        let removed = create_table(state);
+        table_set(state, removed, "GetAuraCasterGUID", Val::Bool(true));
+        table_set(state, Val::Table(public), "__wow_removed_keys", removed);
+    }
     Ok(())
 }
 
@@ -510,37 +515,6 @@ fn read_caster_instance(state: &LuaState) -> LuaResult<(i32, bool)> {
         f64::from_stack(state, 2)? as i32
     };
     Ok((instance_id, secret_selector))
-}
-
-/// Removes one of the player's own helpful auras and reports it through an
-/// incremental `UNIT_AURA` payload. INFERRED: like `CancelUnitBuff`, debuffs
-/// and other units' auras cannot be cancelled.
-#[cfg(feature = "aura-instance-cancel")]
-fn cancel_aura_by_instance_id(state: &mut LuaState) -> LuaResult<u32> {
-    super::unit_aura_access::require_unit_aura_access(state, "C_UnitAuras.CancelAuraByInstanceID")?;
-    let unit = String::from_stack(state, 1)?;
-    let instance_id = f64::from_stack(state, 2)? as i32;
-    if unit != "player" {
-        return Ok(0);
-    }
-    let removed = {
-        let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
-        let before = sim.player.buffs.len();
-        sim.player
-            .buffs
-            .retain(|aura| !(aura.is_helpful && aura.aura_instance_id == instance_id));
-        sim.player.buffs.len() != before
-    };
-    if removed {
-        let update_info = super::unit_aura_access::removal_payload(state, &[instance_id])?;
-        let unit = crate::lua_api::methods::create_string(state, "player");
-        crate::lua_api::script_helpers::fire_named_event_state(
-            state,
-            "UNIT_AURA",
-            &[unit, update_info],
-        );
-    }
-    Ok(0)
 }
 
 fn get_unit_aura_instance_ids(state: &mut LuaState) -> LuaResult<u32> {

@@ -159,6 +159,26 @@ pub fn get_quest_log_special_item_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(4)
 }
 
+#[cfg(feature = "client-retail")]
+pub fn use_quest_log_special_item(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::c_api::c_quest_log::{QuestLogIndexKind, classify_quest_log_index};
+    use crate::c_api::quest_special_item::QuestItemUseRequest;
+    let index = i32::from_stack(state, 1)?;
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    let log = &mut sim.quest_log_entries;
+    let Some(QuestLogIndexKind::Quest(entry)) = classify_quest_log_index(log, index) else {
+        return Ok(0);
+    };
+    let inputs = &mut log.quest_special_item_inputs;
+    if let Some(&item_id) = inputs.special_item_ids_by_log_index.get(&index) {
+        let quest_id = log.entries[entry].quest_id;
+        inputs
+            .use_requests
+            .push(QuestItemUseRequest { quest_id, item_id });
+    }
+    Ok(0)
+}
+
 pub fn get_reward_skill_points_nil_triplet(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Nil);
     state.push(Val::Nil);

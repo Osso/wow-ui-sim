@@ -23,10 +23,13 @@ pub const QUEST_LOG_METHODS: &[(&str, SurfaceFn)] = &[
         "GetQuestIDForQuestWatchIndex",
         get_quest_id_for_quest_watch_index,
     ),
-    ("GetNumWorldQuestWatches", get_num_world_quest_watches),
+    (
+        "GetNumWorldQuestWatches",
+        crate::c_api::c_quest_log_watches::world_watch_count,
+    ),
     (
         "GetQuestIDForWorldQuestWatchIndex",
-        get_quest_id_for_world_quest_watch_index,
+        crate::c_api::c_quest_log_watches::world_watch_id_at_index,
     ),
     #[cfg(not(feature = "client-wowforever"))]
     ("AddQuestWatch", noop),
@@ -184,7 +187,10 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     ("GetSuggestedGroupSize", get_suggested_group_size),
     ("GetQuestPOIBlobCount", get_quest_poi_blob_count),
     ("HaveQuestData", have_quest_data),
-    ("HaveQuestRewardData", have_quest_data),
+    (
+        "HaveQuestRewardData",
+        crate::c_api::task_quest::have_reward_data,
+    ),
     ("IsCurrentQuestFailed", is_current_quest_failed),
     ("IsQuestComplete", is_quest_complete),
     #[cfg(not(feature = "client-wowforever"))]
@@ -210,6 +216,8 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
         "GetQuestLogSpecialItemInfo",
         get_quest_log_special_item_info,
     ),
+    #[cfg(feature = "client-retail")]
+    ("UseQuestLogSpecialItem", use_quest_log_special_item),
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     (
         "GetQuestLogSpecialItemCooldown",

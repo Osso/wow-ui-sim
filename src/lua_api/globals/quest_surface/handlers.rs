@@ -48,7 +48,7 @@ pub fn quest_exists(quest_id: i32) -> bool {
     find_quest_by_id(quest_id).is_some()
 }
 
-pub(super) fn has_quest_data(state: &LuaState, quest_id: i32) -> LuaResult<bool> {
+pub(crate) fn has_quest_data(state: &LuaState, quest_id: i32) -> LuaResult<bool> {
     if quest_exists(quest_id) || is_world_quest(quest_id) {
         return Ok(true);
     }
@@ -582,15 +582,6 @@ pub fn is_unit_on_quest(state: &mut LuaState) -> LuaResult<u32> {
     let on_quest = matches!(entry_at(index), Some(QuestLogEntry::Quest { .. }));
     state.push(Val::Bool(on_quest));
     Ok(1)
-}
-
-pub fn get_num_world_quest_watches(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
-    Ok(1)
-}
-
-pub fn get_quest_id_for_world_quest_watch_index(_state: &mut LuaState) -> LuaResult<u32> {
-    Ok(0)
 }
 
 pub fn noop(_state: &mut LuaState) -> LuaResult<u32> {

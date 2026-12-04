@@ -252,7 +252,9 @@ fn add_target_health_setter(
 
 fn set_target_slot(state: &mut SimState, slot: TargetSlot, target: Option<TargetInfo>) {
     match slot {
-        TargetSlot::Target => state.current_target = target,
+        TargetSlot::Target => {
+            crate::lua_api::globals::targeting_verbs::replace_target(state, target);
+        }
         TargetSlot::Focus => state.current_focus = target,
     }
 }

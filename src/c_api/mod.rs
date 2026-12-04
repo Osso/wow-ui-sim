@@ -121,6 +121,7 @@ pub(crate) mod reincarnation;
 pub(crate) mod scripted_animations;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod specialization_system;
+pub(crate) mod task_quest;
 pub(crate) mod tooltip_data;
 pub(crate) mod tooltip_power_catalog_data;
 pub mod trainer_service;
@@ -315,7 +316,7 @@ pub mod c_lfg_list_search;
 mod c_limited_input;
 pub(crate) mod c_log;
 pub mod c_login;
-mod c_loot;
+pub(crate) mod c_loot;
 pub mod c_loot_history;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod c_loot_journal;
@@ -424,6 +425,8 @@ mod forever_outfits;
 pub mod forever_startup;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod guild_achievements;
+#[cfg(feature = "client-retail")]
+pub(crate) mod guild_bank_capability;
 pub(crate) mod guild_rank_order;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod guild_trade_skills;

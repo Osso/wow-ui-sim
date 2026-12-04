@@ -49,15 +49,41 @@ fn can_upgrade_item(state: &mut LuaState) -> LuaResult<u32> {
     // not upgradable, as for most items and for empty locations.
     let eligible = {
         let sim = borrow_state(state)?;
-        let item_id = slot.item_id(&sim);
-        sim.item_upgrade_eligibility
-            .locations
-            .get(&slot)
-            .filter(|observation| Some(observation.item_id) == item_id)
-            .is_some_and(|observation| observation.eligible)
+        location_eligibility(&sim, slot)
     };
     state.push(Val::Bool(eligible));
     Ok(1)
+}
+
+fn location_eligibility(sim: &SimState, slot: ItemSlot) -> bool {
+    if let Some(item_id) = slot.item_id(sim) {
+        return sim
+            .item_upgrade_eligibility
+            .locations
+            .get(&slot)
+            .is_some_and(|row| row.eligible && row.item_id == item_id);
+    }
+    ACTIVE == ClientProfile::Retail && eligible_cursor_slot(sim) == Some(slot)
+}
+
+pub(crate) fn eligible_cursor_slot(sim: &SimState) -> Option<ItemSlot> {
+    let (origin, observation) = sim.item_upgrade_eligibility.cursor?;
+    let Some(CursorInfo::Item {
+        item_id,
+        origin: current,
+        ..
+    }) = sim.cursor_item.as_ref()
+    else {
+        return None;
+    };
+    if !observation.eligible || origin != *current || observation.item_id != *item_id {
+        return None;
+    }
+    let CursorItemOrigin::Bag { bag, slot } = origin else {
+        return None;
+    };
+    let slot = ItemSlot::Bag(bag, slot);
+    slot.item_id(sim).is_none().then_some(slot)
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {

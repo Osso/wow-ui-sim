@@ -185,7 +185,7 @@ fn deliver_purchase_mail(sim: &mut SimState, item_id: u32, count: i32) {
             quality,
         }],
     );
-    sim.player.inbox.push(mail);
+    sim.player.deliver_mail(mail);
 }
 
 pub(super) fn c_auction_house_get_auction_info_by_id(state: &mut LuaState) -> LuaResult<u32> {

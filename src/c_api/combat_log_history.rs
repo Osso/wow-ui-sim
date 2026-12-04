@@ -10,6 +10,9 @@ use rilua::api::LuaApiMut;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
+mod filters;
+use filters::EventFilter;
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum CombatLogValue {
     Nil,
@@ -63,36 +66,16 @@ impl CombatLogHistory {
     }
 
     fn current_entry_values(&self) -> Option<&[CombatLogValue]> {
-        let newest = self.entries.len().checked_sub(1)?;
-        let index = self
-            .current_index
-            .filter(|index| *index <= newest)
-            .unwrap_or(newest);
-        Some(&self.entries[index].values)
+        self.entries
+            .get(self.current_index?)
+            .map(|entry| entry.values.as_slice())
     }
 
-    fn seek_newest(&mut self) -> bool {
-        let Some(index) = self.entries.len().checked_sub(1) else {
-            self.current_index = None;
-            return false;
-        };
-        self.current_index = Some(index);
-        true
-    }
-
-    fn seek_previous(&mut self) -> bool {
-        let Some(newest) = self.entries.len().checked_sub(1) else {
-            return false;
-        };
-        let index = self
-            .current_index
-            .filter(|index| *index <= newest)
-            .unwrap_or(newest);
-        let Some(previous) = index.checked_sub(1) else {
-            return false;
-        };
-        self.current_index = Some(previous);
-        true
+    fn seek_before(&mut self, end: usize, filters: &[EventFilter]) -> bool {
+        self.current_index = self.entries[..end]
+            .iter()
+            .rposition(|entry| filters::matches_entry(filters, &entry.values));
+        self.current_index.is_some()
     }
 
     fn clear(&mut self) {
@@ -159,21 +142,27 @@ fn register_settings_writers(
     )
 }
 
-fn register_secure_namespace(state: &mut LuaState) -> LuaResult<()> {
+fn secure_namespace(
+    state: &mut LuaState,
+) -> LuaResult<rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>> {
     // Retail publishes SecureOnly methods inside __secureenv; Forever uses its global namespace.
-    let namespace = if crate::client_profile::is_active_retail_12_1_5() {
-        super::ensure_secure_namespace(state, "C_CombatLogSecure")?
+    if crate::client_profile::is_active_retail_12_1_5() {
+        super::ensure_secure_namespace(state, "C_CombatLogSecure")
     } else {
-        super::ensure_namespace(state, "C_CombatLogSecure")?
-    };
+        super::ensure_namespace(state, "C_CombatLogSecure")
+    }
+}
+
+fn register_secure_namespace(state: &mut LuaState) -> LuaResult<()> {
+    let namespace = secure_namespace(state)?;
     table_set_rust_fn_static(state, namespace, "GetEntryCount", entry_count)?;
-    table_set_rust_fn_static(state, namespace, "GetCurrentEntryInfo", current_event_info)?;
+    table_set_rust_fn_static(state, namespace, "GetCurrentEntryInfo", current_entry_info)?;
     table_set_rust_fn_static(state, namespace, "GetCurrentEventInfo", current_event_info)?;
     table_set_rust_fn_static(
         state,
         namespace,
         "ShouldShowCurrentEntry",
-        should_show_current_entry,
+        should_show_secure_entry,
     )?;
     table_set_rust_fn_static(state, namespace, "SeekToNewestEntry", seek_newest)?;
     table_set_rust_fn_static(
@@ -221,6 +210,20 @@ fn current_entry_index(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+fn current_entry_info(state: &mut LuaState) -> LuaResult<u32> {
+    // R88h169: Retail returns no values when the current entry pointer is absent.
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        let has_entry = borrow_state(state)?
+            .combat_log_history
+            .current_entry_values()
+            .is_some();
+        if !has_entry {
+            return Ok(0);
+        }
+    }
+    current_event_info(state)
+}
+
 fn current_event_info(state: &mut LuaState) -> LuaResult<u32> {
     let values = borrow_state(state)?
         .combat_log_history
@@ -248,19 +251,50 @@ fn push_value(state: &mut LuaState, value: CombatLogValue) {
 }
 
 fn should_show_current_entry(state: &mut LuaState) -> LuaResult<u32> {
-    let visible = borrow_state(state)?.combat_log_history.entry_count() > 0;
+    let namespace = super::ensure_namespace(state, "C_CombatLog")?;
+    let filters = filters::read_filters(state, namespace)?;
+    push_entry_visibility(state, &filters)
+}
+
+fn should_show_secure_entry(state: &mut LuaState) -> LuaResult<u32> {
+    let namespace = secure_namespace(state)?;
+    let filters = filters::read_filters(state, namespace)?;
+    push_entry_visibility(state, &filters)
+}
+
+fn push_entry_visibility(state: &mut LuaState, filters: &[EventFilter]) -> LuaResult<u32> {
+    let visible = borrow_state(state)?
+        .combat_log_history
+        .current_entry_values()
+        .is_some_and(|entry| filters::matches_entry(filters, entry));
     state.push(Val::Bool(visible));
     Ok(1)
 }
 
 fn seek_newest(state: &mut LuaState) -> LuaResult<u32> {
-    let success = borrow_state_mut(state)?.combat_log_history.seek_newest();
-    state.push(Val::Bool(success));
-    Ok(1)
+    let end = borrow_state(state)?.combat_log_history.entry_count();
+    seek_before(state, end)
 }
 
 fn seek_previous(state: &mut LuaState) -> LuaResult<u32> {
-    let success = borrow_state_mut(state)?.combat_log_history.seek_previous();
+    let end = borrow_state(state)?
+        .combat_log_history
+        .current_index
+        .unwrap_or(0);
+    seek_before(state, end)
+}
+
+fn seek_before(state: &mut LuaState, end: usize) -> LuaResult<u32> {
+    let ignore_filter = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
+    let filters = if ignore_filter {
+        Vec::new()
+    } else {
+        let namespace = secure_namespace(state)?;
+        filters::read_filters(state, namespace)?
+    };
+    let success = borrow_state_mut(state)?
+        .combat_log_history
+        .seek_before(end, &filters);
     state.push(Val::Bool(success));
     Ok(1)
 }
@@ -401,8 +435,8 @@ fn set_combat_log_entries(state: &mut LuaState) -> LuaResult<u32> {
         entries.push(CombatLogEntry { values });
     }
     let mut sim = borrow_state_mut(state)?;
+    sim.combat_log_history.current_index = entries.len().checked_sub(1);
     sim.combat_log_history.entries = entries;
-    sim.combat_log_history.current_index = None;
     Ok(0)
 }
 

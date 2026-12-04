@@ -582,6 +582,7 @@ fn write_header_constant_fields(state: &mut LuaState, t: Val) {
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     super::quest_map_observations::register(state)?;
     super::c_map_bounties::register_quest_queries(state)?;
+    super::task_quest::register(state)?;
     actions::register(state)?;
     let namespace = ensure_namespace(state, "C_QuestLog")?;
     register_mainline_log_queries(state, namespace)?;

@@ -8,8 +8,8 @@ This page records the Retail/Forever simulator history model. The public contrac
 - **INFERRED (simulator mapping):** each environment starts with empty history, retention time `300`, message limit `300`, filtered events disabled and current-entry index `0`.
 - **INFERRED (host input):** the host supplies an ordered vector of primitive event values. The simulator does not synthesize combat events.
 - **INFERRED (fixture parity):** `ApplyFilterSettings` retains the supplied table value by identity in the compatibility state and Rust model. It does not prove native settings semantics.
-- **INFERRED (fixture parity):** an empty secure current-entry/current-event query returns one `nil`; empty newest/previous seeks return `false`; `ShouldShowCurrentEntry` returns `false` when no records exist.
-- **INFERRED (fixture parity):** a query with records returns the current record's values in order. An unset or invalid cursor selects the newest record. A previous seek moves toward older records; a seek at the oldest returns `false` and keeps that cursor.
+- **INFERRED (fixture parity):** a Forever empty secure current-entry or either profile’s empty current-event query returns one `nil`; VERIFIED (R88h169), Retail secure current-entry returns zero values when there is no current entry; empty newest/previous seeks return `false`; `ShouldShowCurrentEntry` returns `false` when no records exist.
+- **INFERRED (fixture parity):** a query with records returns the current record's values in order. host replacement selects the newest record. Default seeks scan matching rows, and `ignoreFilter` scans all rows. Exhaustion clears the current index and returns `false`; the original replay no longer emits the last row repeatedly. Native backward exhaustion is UNKNOWN.
 - **INFERRED (consumer test setup):** the original Blizzard_CombatLogProcessor consumes the supplied values newest-to-oldest. The test replaces only its message formatter so the record traversal does not depend on unrelated spell/text catalogs.
 
 ## Generated message output

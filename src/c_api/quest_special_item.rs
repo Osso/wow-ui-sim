@@ -16,6 +16,8 @@ pub struct QuestSpecialItemInputs {
     pub quest_ids_by_log_index: HashMap<i32, i32>,
     /// Host-supplied legacy quest-log item IDs, keyed by one-based log index.
     pub special_item_ids_by_log_index: HashMap<i32, u32>,
+    #[cfg(feature = "client-retail")]
+    pub(crate) use_requests: Vec<QuestItemUseRequest>,
     /// Special-item fields copied from the resolved quest-cache records.
     pub cached_quest_records: HashMap<i32, QuestSpecialItemCacheRecord>,
     /// Existing inventory item objects selected by the native item predicates.
@@ -30,6 +32,13 @@ pub struct QuestSpecialItemInputs {
     pub pending_callbacks: HashMap<i32, Vec<QuestSpecialItemPendingCallback>>,
     /// INFERRED host condition for the conditional QUEST_AUTOCOMPLETE callback.
     pub autocomplete_notification_quest_ids: HashSet<i32>,
+}
+
+#[cfg(feature = "client-retail")]
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct QuestItemUseRequest {
+    pub(crate) quest_id: i32,
+    pub(crate) item_id: u32,
 }
 
 impl QuestSpecialItemInputs {

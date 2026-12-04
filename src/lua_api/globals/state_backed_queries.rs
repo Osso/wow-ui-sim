@@ -292,26 +292,7 @@ fn loot_slot(state: &mut LuaState) -> LuaResult<u32> {
     let Some(index) = loot_slot_index(state)? else {
         return Ok(0);
     };
-    let bag = {
-        let mut sim = borrow_state_mut(state)?;
-        let Some(slot) = sim.loot_slot_at(index).cloned() else {
-            return Ok(0);
-        };
-        let bag = if let LootSlot::Item(item) = slot {
-            let Some(bag) = sim.receive_bag_item(item) else {
-                return Ok(0);
-            };
-            Some(bag)
-        } else {
-            None
-        };
-        sim.clear_loot_slot(index);
-        bag
-    };
-    dispatch_event_now(state, "LOOT_SLOT_CLEARED", &[Val::Num((index + 1) as f64)])?;
-    if let Some(bag) = bag {
-        crate::c_api::new_items::publish_bag_receipt(state, bag)?;
-    }
+    crate::c_api::c_loot::claim_slot(state, index)?;
     Ok(0)
 }
 

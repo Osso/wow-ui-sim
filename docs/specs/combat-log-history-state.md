@@ -5,9 +5,9 @@ Retail and WoW Forever expose a shared Rust-backed history model in `src/c_api/c
 ## What it must do
 
 - [x] Start with no history. Do not create combat events automatically; accept records only through explicit host input.
-- [x] Preserve the prior fixture's empty results: count `0`, one `nil` from secure current-entry/current-event queries, `false` from empty seeks, and `false` from `ShouldShowCurrentEntry`.
+- [x] Preserve the prior fixture's empty results: count `0`, one `nil` from secure current-event queries and Forever current-entry queries; zero values from Retail secure current-entry when absent (VERIFIED, R88h169), `false` from empty seeks, and `false` from `ShouldShowCurrentEntry`.
 - [x] Return each supplied record's values in order. Start traversal at the newest record and move to the previous record when the secure processor requests it.
-- [x] Preserve the prior fixture's behavior when a previous seek reaches the oldest record: return `false` and leave the cursor on that record.
+- [ ] INFERRED: Past the oldest matching record, return `false` and expose no current entry, so the original processor cannot emit it again. Default seeks apply the selected event filters. `ignoreFilter` traverses all records.
 - [x] Keep retention time, message limit, filtered-event enablement, current-entry state and the filter-settings value isolated per simulator environment. Preserve filter-settings table identity through `ApplyFilterSettings`. Defaults `300`, `300`, `false` and `0` are **INFERRED** from the previous fixture.
 - [x] Run the selected original Blizzard_CombatLogProcessor against empty history and at least two distinct host records on Retail and Forever.
 - [x] Keep other profiles on their existing compatibility shims.
@@ -35,11 +35,13 @@ Retail and WoW Forever expose a shared Rust-backed history model in `src/c_api/c
 
 `tests/combat_log_history.rs::original_processor_refilters_empty_and_host_supplied_history` covers empty result shapes, filter-settings identity in the Rust model, and two distinct host records through the selected original processor's refilter path. `original_processor_respects_distinct_message_limits` also verifies the emitted text, color and order. Exact Retail and Forever results are recorded in the lane report.
 
+- `tests/visible_ui_17_combat_log.rs`: Original My Actions and What Happened to Me controls show different rows exactly once.
+
 ## Known gaps (current cycle)
 
-- [ ] Native empty-query arity, cursor boundary behavior and filter matching remain unproved; the implemented contract is fixture parity only.
+- [ ] UNKNOWN: Native backward exhaustion and whole-event matching; the implemented traversal is an inferred simulator policy.
 - [ ] Native event ingestion is not modeled. The simulator uses explicit host-supplied records.
-- [ ] Retention pruning, message-limit enforcement, event-filter matching, restrictions, taint and secret-value behavior are not modeled by this history slice.
+- [ ] Retention pruning, restrictions, taint and secret-value behavior are not modeled by this history slice.
 
 ## Out of scope
 

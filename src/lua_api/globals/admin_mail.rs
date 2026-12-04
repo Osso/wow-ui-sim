@@ -146,12 +146,14 @@ pub(super) fn add_mail(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(days) = expiry {
         mail.days_left = days;
     }
-    st.player.inbox.push(mail);
+    st.player.deliver_mail(mail);
     Ok(0)
 }
 
 pub(super) fn clear_inbox(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.player.inbox.clear();
+    let mut sim = borrow_state_mut(state)?;
+    sim.player.inbox.clear();
+    sim.player.refresh_pending_mail_senders();
     Ok(0)
 }
 
@@ -166,8 +168,8 @@ pub(super) fn set_inbox_count(state: &mut LuaState) -> LuaResult<u32> {
         let subject = format!("Test Mail #{}", i + 1);
         let body = format!("This is test mail message {}.", i + 1);
         st.player
-            .inbox
-            .push(build_mail(id, sender, subject, body, 0, Vec::new()));
+            .deliver_mail(build_mail(id, sender, subject, body, 0, Vec::new()));
     }
+    st.player.refresh_pending_mail_senders();
     Ok(0)
 }

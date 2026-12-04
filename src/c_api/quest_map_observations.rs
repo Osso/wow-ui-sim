@@ -22,11 +22,22 @@ pub(crate) struct QuestMapSnapshot {
     lines: HashMap<i32, quest_line::QuestLine>,
     races: HashMap<i32, Vec<RacePoi>>,
     threat_maps: Vec<i32>,
+    pub(super) threat_quests: Vec<i32>,
+    bounty_displays: HashMap<i32, BountyDisplay>,
     invasions: HashMap<i32, i32>,
     invasion_details: HashMap<i32, invasion::InvasionDetails>,
     bounty_criteria: HashMap<i32, HashSet<i32>>,
     #[serde(skip)]
     loaded_offer_maps: HashSet<i32>,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct BountyDisplay {
+    location: i32,
+    lock_quest_id: i32,
+    set_id: i32,
+    is_activity_set: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -49,26 +60,47 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
     quest_line::register(state)?;
     invasion::register(state)?;
-    let methods: &[(&str, &str, rilua::RustFn)] = &[
-        ("C_AreaPoiInfo", "GetDragonridingRacesForMap", races_for_map),
-        (
-            "C_Minimap",
-            "IsTrackingAccountCompletedQuests",
-            tracks_account_completed,
-        ),
-        ("C_QuestLog", "GetActiveThreatMaps", active_threat_maps),
-        (
-            "C_QuestLog",
-            "IsQuestCriteriaForBounty",
-            is_bounty_criterion,
-        ),
-        ("C_TaskQuest", "GetQuestProgressBarInfo", task_percentage),
-    ];
-    for &(namespace, name, method) in methods {
+    for &(namespace, name, method) in METHODS {
         let table = ensure_namespace(state, namespace)?;
         table_set_rust_fn_static(state, table, name, method)?;
     }
     Ok(())
+}
+
+const METHODS: &[(&str, &str, rilua::RustFn)] = &[
+    ("C_AreaPoiInfo", "GetDragonridingRacesForMap", races_for_map),
+    (
+        "C_Minimap",
+        "IsTrackingAccountCompletedQuests",
+        tracks_account_completed,
+    ),
+    ("C_QuestLog", "GetActiveThreatMaps", active_threat_maps),
+    (
+        "C_QuestLog",
+        "IsQuestCriteriaForBounty",
+        is_bounty_criterion,
+    ),
+    ("C_TaskQuest", "GetQuestProgressBarInfo", task_percentage),
+];
+
+pub(crate) fn bounty_display(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::c_api::helpers::read_untainted_signed32_argument;
+    let map = read_untainted_signed32_argument(state, 1, "GetBountySetInfoForMapID", "uiMapID")?;
+    let display = borrow_state(state)?
+        .quest_log_entries
+        .map_observations
+        .bounty_displays
+        .get(&map)
+        .copied();
+    let Some(display) = display else {
+        state.push(Val::Nil);
+        return Ok(1);
+    };
+    for number in [display.location, display.lock_quest_id, display.set_id] {
+        state.push(Val::Num(f64::from(number)));
+    }
+    state.push(Val::Bool(display.is_activity_set));
+    Ok(4)
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {

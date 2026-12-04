@@ -8,6 +8,9 @@ use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+mod option_actions;
+pub use option_actions::{GossipOptionActions, GossipOptionConfirmation, GossipOptionRequest};
+
 #[derive(Debug, Clone, Default)]
 pub struct GossipPresentation {
     pub force: bool,
@@ -39,7 +42,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         completed_description,
     )?;
     table_set_rust_fn_static(state, ns, "GetNumActiveQuests", active_count)?;
-    table_set_rust_fn_static(state, ns, "GetNumAvailableQuests", available_count)
+    table_set_rust_fn_static(state, ns, "GetNumAvailableQuests", available_count)?;
+    option_actions::register(state, ns)
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
