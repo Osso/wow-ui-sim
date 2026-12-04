@@ -69,6 +69,11 @@ fn register_quest_state_inputs(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = b.set_function("SetQuestLogRewardItems", set_quest_log_reward_items)?;
     #[cfg(feature = "quest-giver-requests")]
     let b = b.set_function("SetQuestRewardChoices", set_quest_reward_choices)?;
+    #[cfg(feature = "client-retail")]
+    let b = b.set_function(
+        "GetLastQuestSpecialItemUseRequest",
+        last_special_item_use_request,
+    )?;
     b.set_function("SetQuestGroupCreatable", set_quest_group_creatable)?
         .set_function("SetQuestLogSpecialItem", set_quest_log_special_item)
 }
@@ -256,6 +261,20 @@ fn set_quest_group_creatable(state: &mut LuaState) -> LuaResult<u32> {
         .group_creation_by_quest
         .insert(quest_id, can_create);
     Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+fn last_special_item_use_request(state: &mut LuaState) -> LuaResult<u32> {
+    let request = crate::lua_api::methods::borrow_state(state)?
+        .quest_log_entries
+        .quest_special_item_inputs
+        .use_requests
+        .last()
+        .copied();
+    let Some(request) = request else { return Ok(0) };
+    state.push(Val::Num(f64::from(request.quest_id)));
+    state.push(Val::Num(f64::from(request.item_id)));
+    Ok(2)
 }
 
 fn set_quest_log_special_item(state: &mut LuaState) -> LuaResult<u32> {

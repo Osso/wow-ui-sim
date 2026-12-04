@@ -183,7 +183,7 @@ fn set_pet_slot(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn stable_update(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn stable_update(state: &mut LuaState) -> LuaResult<u32> {
     crate::lua_api::script_helpers::fire_named_event_state(state, "PET_STABLE_UPDATE", &[]);
     Ok(0)
 }

@@ -625,7 +625,6 @@ C_ItemInteraction.GetChargeInfo # not-yet
 C_ItemInteraction.GetItemConversionCurrencyCost # not-yet
 C_ItemInteraction.GetItemInteractionSpellId # not-yet
 C_ItemInteraction.PerformItemInteraction # not-yet
-C_ItemUpgrade.SetItemUpgradeFromCursorItem # not-yet
 C_LFGList.AcceptInvite # not-yet
 C_LFGList.CreateScenarioListing # not-yet
 C_LFGList.DeclineInvite # not-yet
@@ -702,8 +701,6 @@ C_PerksProgram.RequestRefund # not-yet
 C_PerksProgram.SetFrozenPerksVendorItem # not-yet
 C_PetBattles.GetAbilityProcTurnIndex # not-yet
 C_PetBattles.GetDisplayID # not-yet
-C_PetInfo.PetAbandon # not-yet
-C_PetInfo.PetRename # not-yet
 C_PetJournal.ClearSearchFilter # not-yet
 C_PetJournal.DismissSummonedPet # not-yet
 C_PetJournal.FindPetIDByName # not-yet
@@ -848,7 +845,6 @@ C_Sound.GetSoundScaledVolume # not-yet: temporary Lua workaround
 C_Sound.IsPlaying # not-yet: temporary Lua workaround
 C_Sound.PlayItemSound # not-yet: temporary Lua workaround
 C_SpecializationInfo.MatchesCurrentSpecSet # not-yet
-C_SpecializationInfo.SetPetSpecialization # not-yet
 C_SpectatingUI.GetSpectateTargetInfo # not-yet
 C_SpectatingUI.GetSpectatingPlayerSpellItemQuality # not-yet
 C_SpectatingUI.LeaveSpectateMode # not-yet
@@ -868,7 +864,6 @@ C_SplashScreen.CanViewSplashScreen # not-yet
 C_SplashScreen.RequestLatestSplashScreen # not-yet
 C_SplashScreen.SendSplashScreenActionLaunchedTelem # not-yet
 C_SplashScreen.SendSplashScreenCloseTelem # not-yet
-C_StableInfo.GetStablePetFoodTypes # not-yet
 C_StableInfo.PickupStablePet # not-yet
 C_StoreSecure.AckFailure # not-yet
 C_StoreSecure.ClearPreGeneratedExternalTransactionID # not-yet
@@ -962,7 +957,6 @@ C_TradeSkillUI.IsRecipeRepeating # not-yet
 C_TradeSkillUI.IsRecipeSearchInProgress # not-yet
 C_TradeSkillUI.IsRecraftReagentValid # not-yet
 C_TradeSkillUI.ObliterateItem # not-yet
-C_TradeSkillUI.OpenRecipe # not-yet
 C_TradeSkillUI.RecraftRecipe # not-yet
 C_TradeSkillUI.RecraftRecipeForOrder # not-yet
 C_TradeSkillUI.SetOnlyShowAvailableForOrders # not-yet
@@ -1189,7 +1183,6 @@ GetFramesRegisteredForEvent # not-yet
 GetGMTicket # not-yet
 GetGraphicsCVarValueForQualityLevel # not-yet
 GetGuildBankBonusDepositMoney # not-yet
-GetGuildBankTabPermissions # not-yet
 GetGuildMemberRecipes # not-yet
 GetGuildNewsMemberName # not-yet
 GetGuildNewsSort # not-yet
@@ -1216,7 +1209,6 @@ GetLFGRoleUpdateMember # not-yet
 GetLFGSuspendedPlayers # not-yet
 GetLFRChoiceOrder # not-yet
 GetLatestCompletedComparisonAchievements # not-yet
-GetLatestThreeSenders # not-yet
 GetLatestUpdatedComparisonStats # not-yet
 GetLatestUpdatedStats # not-yet
 GetLootInfo # not-yet
@@ -1259,7 +1251,6 @@ GetPreviousArenaSeason # not-yet
 GetPrimarySpecialization # not-yet
 GetPromotionRank # not-yet
 GetPvpTalentInfoBySpecialization # not-yet
-GetPvpTalentLink # not-yet
 GetQuestCurrencyID # not-yet
 GetQuestExpansion # not-yet
 GetQuestLogChoiceInfoLootType # not-yet
@@ -1524,7 +1515,6 @@ SpellCanTargetGarrisonMission # not-yet
 SpellCanTargetUnit # not-yet
 SpellCancelQueuedSpell # not-yet
 SpellTargetItem # not-yet
-SplitGuildBankItem # not-yet
 StartAttack # not-yet
 StartAutoRun # not-yet
 StartSoloShuffleWarGameByName # not-yet
@@ -1575,8 +1565,6 @@ UnlearnSpecialization # not-yet
 UnmuteSoundFile # not-yet: temporary Lua workaround
 UpdateInventoryAlertStatus # not-yet
 UpdateWarGamesList # not-yet
-UpdateWindow # not-yet
-UseQuestLogSpecialItem # not-yet
 UseToyByName # not-yet
 UseWorldMapActionButtonSpellOnQuest # not-yet
 VehicleAimDecrement # not-yet

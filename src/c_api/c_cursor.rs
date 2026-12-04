@@ -53,13 +53,12 @@ pub(crate) fn item_location_val(state: &mut LuaState, origin: CursorItemOrigin) 
 /// have a stable `ItemLocation`-style identity.
 fn locatable_cursor_origin(state: &mut LuaState) -> LuaResult<Option<CursorItemOrigin>> {
     let sim = borrow_state(state)?;
-    let origin = match sim.cursor_item.as_ref() {
-        Some(CursorInfo::Item { origin, .. }) => *origin,
-        _ => return Ok(None),
-    };
-    Ok(match origin {
-        CursorItemOrigin::Bag { .. } | CursorItemOrigin::Equipped { .. } => Some(origin),
-        CursorItemOrigin::Merchant { .. } | CursorItemOrigin::Unknown => None,
+    Ok(match sim.cursor_item.as_ref() {
+        Some(CursorInfo::Item {
+            origin: origin @ (CursorItemOrigin::Bag { .. } | CursorItemOrigin::Equipped { .. }),
+            ..
+        }) => Some(*origin),
+        _ => None,
     })
 }
 
@@ -75,7 +74,9 @@ fn build_location_table(state: &mut LuaState, origin: CursorItemOrigin) -> Val {
         CursorItemOrigin::Equipped { slot } => {
             create_table_with_fields(state, &[("equipmentSlotIndex", Val::Num(slot as f64))])
         }
-        CursorItemOrigin::Merchant { .. } | CursorItemOrigin::Unknown => {
+        CursorItemOrigin::Merchant { .. }
+        | CursorItemOrigin::GuildBank { .. }
+        | CursorItemOrigin::Unknown => {
             unreachable!("filtered by locatable_cursor_origin")
         }
     }

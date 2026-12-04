@@ -425,6 +425,8 @@ mod forever_outfits;
 pub mod forever_startup;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod guild_achievements;
+#[cfg(feature = "client-retail")]
+pub(crate) mod guild_bank_capability;
 pub(crate) mod guild_rank_order;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod guild_trade_skills;

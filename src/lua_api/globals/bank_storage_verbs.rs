@@ -60,6 +60,8 @@ fn register_modern_guild_bank_globals(lua: &mut rilua::Lua) -> crate::Result<()>
         "AutoStoreGuildBankItem",
         crate::lua_api::globals::real::guild_bank_withdrawal::auto_store_guild_bank_item,
     )?;
+    #[cfg(feature = "client-retail")]
+    register_retail_guild_bank_globals(lua)?;
     LuaApiMut::register_function(lua, "BuyGuildBankTab", buy_guild_bank_tab)?;
     LuaApiMut::register_function(lua, "SetGuildBankTabInfo", set_guild_bank_tab_info)?;
     Ok(())
@@ -95,6 +97,49 @@ const GUILD_BANK_GLOBALS: &[(&str, RustFn)] = &[
     ("CanWithdrawGuildBankMoney", can_withdraw_guild_bank_money),
     ("CanEditGuildBankTabInfo", can_edit_guild_bank_tab_info),
 ];
+
+#[cfg(feature = "client-retail")]
+fn register_retail_guild_bank_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
+    use crate::lua_api::globals::real::guild_bank_withdrawal;
+    LuaApiMut::register_function(
+        lua,
+        "SplitGuildBankItem",
+        guild_bank_withdrawal::split_guild_bank_item,
+    )?;
+    LuaApiMut::register_function(
+        lua,
+        "GetGuildBankTabPermissions",
+        guild_bank_tab_permissions,
+    )?;
+    crate::c_api::guild_bank_capability::register(lua.state_mut())
+}
+
+#[cfg(feature = "client-retail")]
+fn guild_bank_tab_permissions(state: &mut LuaState) -> LuaResult<u32> {
+    let tab = i32::from_stack(state, 1)?;
+    let sim = borrow_state(state)?;
+    let row = sim
+        .world
+        .guild_selected_rank
+        .checked_sub(1)
+        .and_then(|rank| sim.world.guild_bank_rank_permissions.get(&(rank as usize)));
+    let tab = usize::try_from(tab).ok().and_then(|tab| tab.checked_sub(1));
+    let (rights, stacks) = row
+        .zip(tab)
+        .and_then(|(row, index)| {
+            Some((
+                *row.tab_rights.get(index)?,
+                *row.tab_stacks_per_day.get(index)?,
+            ))
+        })
+        .unwrap_or_default();
+    drop(sim);
+    for mask in [0x1, 0x2, 0x4] {
+        state.push(Val::Bool(rights & mask != 0));
+    }
+    state.push(Val::Num(f64::from(stacks)));
+    Ok(4)
+}
 
 fn register_c_guild_bank(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_GuildBank")?;

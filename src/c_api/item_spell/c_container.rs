@@ -26,17 +26,51 @@ pub(crate) fn register_c_item_upgrade(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, table_ref, "ClearItemUpgrade", c_item_upgrade_clear)?;
     #[cfg(feature = "client-retail")]
     {
-        crate::c_api::item_upgrade_preview::register(state)?;
-        table_set_rust_fn_static(state, table_ref, "CloseItemUpgrade", c_item_upgrade_close)?;
+        register_retail_item_upgrade(state, table_ref)?;
     }
     Ok(())
 }
 
+#[cfg(feature = "client-retail")]
+fn register_retail_item_upgrade(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    crate::c_api::item_upgrade_preview::register(state)?;
+    table_set_rust_fn_static(state, ns, "CloseItemUpgrade", c_item_upgrade_close)?;
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "SetItemUpgradeFromCursorItem",
+        select_cursor_item,
+    )
+}
+
+#[cfg(feature = "client-retail")]
+fn select_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::c_api::{c_cursor, item_location::ItemSlot, item_upgrade_eligibility};
+    let slot = item_upgrade_eligibility::eligible_cursor_slot(&*borrow_state(state)?);
+    let Some(slot @ ItemSlot::Bag(bag, index)) = slot else {
+        return Ok(0);
+    };
+    if !crate::c_api::container_inventory::restore_cursor_to_empty_bag_slot(state, bag, index)? {
+        return Ok(0);
+    }
+    let location = c_cursor::item_location_val(state, slot.cursor_origin());
+    store_upgrade_location(state, location);
+    crate::lua_api::globals::real::cursor_model::clear(state)?;
+    notify_item_upgrade_selection(state)
+}
+
 fn c_item_upgrade_set_location(state: &mut LuaState) -> LuaResult<u32> {
-    let location = stack_val(state, 1);
+    select_upgrade_location(state, stack_val(state, 1))
+}
+
+fn select_upgrade_location(state: &mut LuaState, location: Val) -> LuaResult<u32> {
+    store_upgrade_location(state, location);
+    notify_item_upgrade_selection(state)
+}
+
+fn store_upgrade_location(state: &mut LuaState, location: Val) {
     let storage = global_table(state, "__item_upgrade_state");
     table_set_static(state, storage, "location", location);
-    notify_item_upgrade_selection(state)
 }
 
 fn c_item_upgrade_clear(state: &mut LuaState) -> LuaResult<u32> {

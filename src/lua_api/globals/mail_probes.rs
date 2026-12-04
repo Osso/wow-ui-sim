@@ -85,6 +85,27 @@ fn has_new_mail(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+// VERIFIED R88h171: the native getter projects three sender slots in their
+// existing order, rather than deriving a new list from the inbox on demand.
+fn latest_three_senders(state: &mut LuaState) -> LuaResult<u32> {
+    let senders = borrow_state(state)?.player.pending_mail_senders.clone();
+    let mut count = 0;
+    for sender in senders.into_iter().flatten() {
+        let value = create_string(state, &sender);
+        state.push(value);
+        count += 1;
+    }
+    Ok(count)
+}
+
+fn register_unread_senders(lua: &mut rilua::Lua) -> crate::Result<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        LuaApiMut::register_function(lua, "GetLatestThreeSenders", latest_three_senders)?;
+    }
+    Ok(())
+}
+
 fn mailbox_index(raw_index: f64) -> Option<usize> {
     let index = raw_index as i32;
     index
@@ -377,6 +398,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
             get_selected_stationery_texture,
         )?;
     }
+    register_unread_senders(lua)?;
     LuaApiMut::register_function(lua, "HasNewMail", has_new_mail)?;
     LuaApiMut::register_function(lua, "GetInboxNumItems", get_inbox_num_items)?;
     LuaApiMut::register_function(lua, "GetInboxHeaderInfo", get_inbox_header_info)?;
@@ -389,7 +411,11 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetSendMailItem", get_send_mail_item)?;
     LuaApiMut::register_function(lua, "GetSendMailItemLink", get_send_mail_item_link)?;
     LuaApiMut::register_function(lua, "InboxItemCanDelete", inbox_item_can_delete)?;
-    let state = lua.state_mut();
+    register_mail_namespace(lua.state_mut())?;
+    Ok(())
+}
+
+fn register_mail_namespace(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_c_mail_table(state);
     table_set_rust_fn_static(state, table_ref, "HasNewMail", has_new_mail)?;
     table_set_rust_fn_static(state, table_ref, "CanCheckInbox", can_check_inbox)?;

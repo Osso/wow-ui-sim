@@ -63,6 +63,38 @@ fn push_pvp_talent_info_by_id_result(
     }
 }
 
+fn pvp_talent_link(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)
+        .map_err(|_| rilua::runtime_error("Usage: GetTalentLink(talentID)"))?;
+    let spell = borrow_state(state)?
+        .pvp_talents
+        .info_by_id
+        .get(&id)
+        .and_then(|row| u32::try_from(row.spell_id).ok());
+    let Some((spell, name)) =
+        spell.and_then(|spell| Some((spell, crate::spell_lookup::get_spell_name(spell)?)))
+    else {
+        return Ok(0);
+    };
+    let color = pvp_link_argb(state);
+    let link = format!("|c{color:08x}|Hpvptal:{id}|h[{name}]|h|r");
+    let link = crate::lua_api::methods::create_string(state, &link);
+    state.push(link);
+    state.push(Val::Num(f64::from(spell)));
+    Ok(2)
+}
+
+fn pvp_link_argb(state: &mut LuaState) -> u32 {
+    // VERIFIED R88h171: named color and the native formatter's fallback.
+    const FALLBACK: u32 = 0xffff00ff;
+    let Some((r, g, b, a)) =
+        crate::lua_api::global_colors::global_color_rgba(state, "TALENT_LINK_COLOR")
+    else {
+        return FALLBACK;
+    };
+    u32::from_be_bytes([a, r, g, b].map(|c| (c * 255.0).round() as u8))
+}
+
 pub fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     use rilua::LuaApiMut;
     let state = lua.state_mut();
@@ -72,5 +104,8 @@ pub fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
         PVP_TALENT_INFO_BY_ID,
         publish_pvp_talent_info_by_id,
     )?;
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        table_set_rust_fn_static(state, state.global, "GetPvpTalentLink", pvp_talent_link)?;
+    }
     Ok(())
 }

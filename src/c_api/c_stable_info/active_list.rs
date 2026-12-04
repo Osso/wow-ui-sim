@@ -61,6 +61,51 @@ impl PetInfo {
         }
     }
 
+    #[cfg(feature = "client-retail")]
+    pub(super) fn number(&self) -> u32 {
+        self.numeric_fields
+            .iter()
+            .find(|(key, _)| *key == "petNumber")
+            .map_or(0, |(_, number)| *number as u32)
+    }
+
+    #[cfg(feature = "client-retail")]
+    pub(super) fn family(&self) -> &str {
+        self.text_fields
+            .iter()
+            .find(|(key, _)| *key == "familyName")
+            .map_or("", |(_, family)| family.as_str())
+    }
+
+    #[cfg(feature = "client-retail")]
+    pub(super) fn rename(&mut self, name: &str) {
+        self.set_text("name", name);
+    }
+
+    #[cfg(feature = "client-retail")]
+    fn set_text(&mut self, field: &str, text: &str) {
+        if let Some((_, value)) = self.text_fields.iter_mut().find(|(key, _)| *key == field) {
+            *value = text.to_owned();
+        }
+    }
+
+    #[cfg(feature = "client-retail")]
+    pub(super) fn apply_spec(&mut self, spec: &super::pet_spec_infos::PetSpecInfo) {
+        let Some((_, id)) = self
+            .numeric_fields
+            .iter_mut()
+            .find(|(key, _)| *key == "specID")
+        else {
+            return;
+        };
+        if *id == spec.spec_id {
+            return;
+        }
+        *id = spec.spec_id;
+        self.set_text("specialization", &spec.specialization_name);
+        self.abilities[1] = super::pet_spec_infos::spec_abilities(spec.spec_id);
+    }
+
     pub(super) fn favorite(&self) -> bool {
         self.is_favorite
     }

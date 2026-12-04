@@ -54,6 +54,28 @@ fn get_list(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(feature = "client-retail")]
+pub(super) fn find_spec(sim: &crate::lua_api::state::SimState, index: u32) -> Option<PetSpecInfo> {
+    sim.stable_pet_spec_infos
+        .as_deref()?
+        .iter()
+        .find(|row| row.spec_index == index)
+        .cloned()
+}
+
+#[cfg(feature = "client-retail")]
+pub(super) fn spec_abilities(id: f64) -> Vec<f64> {
+    // INFERRED pair assignments; IDs are in the Retail spellbook and
+    // ChrSpecialization pet catalogs. Do not reuse the prior spec's spells.
+    let spells: &[u32] = match id as u32 {
+        74 | 535 => &[264663, 264667],
+        79 | 536 => &[264656, 53271],
+        81 | 537 => &[264662, 388035],
+        _ => &[],
+    };
+    spells.iter().copied().map(f64::from).collect()
+}
+
 fn default_catalog() -> Vec<PetSpecInfo> {
     if ACTIVE == ClientProfile::WowForever {
         Vec::new()

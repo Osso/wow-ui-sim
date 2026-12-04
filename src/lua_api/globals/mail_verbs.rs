@@ -117,7 +117,7 @@ fn settle_outgoing_mail(
     player.next_mail_id = id.saturating_add(1);
     let mut mail = build_mail(id, recipient, subject, body, money, items);
     mail.cod_amount = std::mem::take(&mut player.send_mail_cod);
-    player.inbox.push(mail);
+    player.deliver_mail(mail);
     true
 }
 
@@ -146,6 +146,7 @@ fn delete_mail(state: &mut LuaState) -> LuaResult<u32> {
             return Ok(0);
         }
         st.player.inbox.remove(zero_based);
+        st.player.refresh_pending_mail_senders();
         true
     };
     if removed {
@@ -162,33 +163,43 @@ fn forward_mail(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     let new_subject = opt_string(state, 3);
-
-    let changed = {
-        let mut st = borrow_state_mut(state)?;
-        let Some(zero_based) = index.checked_sub(1).and_then(|n| usize::try_from(n).ok()) else {
-            return Ok(0);
-        };
-        if zero_based >= st.player.inbox.len() {
-            return Ok(0);
-        }
-        let original = st.player.inbox.remove(zero_based);
-        let subject = new_subject.unwrap_or_else(|| format!("Fwd: {}", original.subject));
-        let id = st.player.next_mail_id;
-        st.player.next_mail_id = st.player.next_mail_id.saturating_add(1);
-        st.player.inbox.push(build_mail(
-            id,
-            recipient,
-            subject,
-            original.body.clone(),
-            original.money,
-            original.items.clone(),
-        ));
-        true
-    };
-    if changed {
+    if forward_inbox_entry(
+        &mut *borrow_state_mut(state)?,
+        index,
+        recipient,
+        new_subject,
+    ) {
         push_event(state, "MAIL_INBOX_UPDATE")?;
     }
     Ok(0)
+}
+
+fn forward_inbox_entry(
+    sim: &mut SimState,
+    index: i32,
+    recipient: String,
+    subject: Option<String>,
+) -> bool {
+    let Some(index) = inbox_index(index) else {
+        return false;
+    };
+    let player = &mut sim.player;
+    if index >= player.inbox.len() {
+        return false;
+    }
+    let original = player.inbox.remove(index);
+    let subject = subject.unwrap_or_else(|| format!("Fwd: {}", original.subject));
+    let id = player.next_mail_id;
+    player.next_mail_id = id.saturating_add(1);
+    player.deliver_mail(build_mail(
+        id,
+        recipient,
+        subject,
+        original.body,
+        0,
+        original.items,
+    ));
+    true
 }
 
 /// `CloseInbox()` — fire `MAIL_CLOSED`. The inbox itself is not cleared.

@@ -366,6 +366,7 @@ impl SimState {
             scenario_mail(2, "Sylvara", "Spare supplies", 159, 10, 12.0),
             scenario_mail(3, "Jaina", "A gift from Northrend", 36916, 15, 26.0),
         ];
+        self.player.refresh_pending_mail_senders();
         self.player.next_mail_id = 4;
     }
 

@@ -82,6 +82,7 @@ pub enum CursorItemOrigin {
     Bag { bag: i32, slot: i32 },
     Equipped { slot: i32 },
     Merchant { index: u32 },
+    GuildBank { tab: i32, slot: i32 },
     Unknown,
 }
 

@@ -1750,6 +1750,7 @@ pub struct SimState {
     pub debug_borders: bool,
     pub debug_anchors: bool,
     pub simulator_exit_requested: bool,
+    pub pending_window_mode: Option<crate::lua_api::globals::real::window_mode::WindowMode>,
     pub ui_reload_requested: bool,
     pub(crate) session_lifecycle: super::super::env_lifecycle::SessionLifecycle,
     pub(crate) addon_initialization_failures: HashMap<String, String>,

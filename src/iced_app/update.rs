@@ -45,7 +45,15 @@ impl App {
         if !self.env.borrow().is_ui_environment_usable() && !matches!(message, Message::ReloadUI) {
             return ipc_task;
         }
-        let task = match message {
+        let task = self.dispatch_ui_message(message);
+        self.service_pending_reload();
+        let exit_task = self.take_simulator_exit_task();
+        let window = self.apply_pending_window_mode();
+        Task::batch([exit_task, task, ipc_task, window])
+    }
+
+    fn dispatch_ui_message(&mut self, message: Message) -> Task<Message> {
+        match message {
             Message::InitialWindowSized => {
                 self.initial_window_size_pending = false;
                 request_redraw_task()
@@ -53,10 +61,25 @@ impl App {
             Message::CanvasEvent(cm) => self.handle_canvas_event(cm),
             Message::ProcessTimers(captured_at) => self.handle_process_timers(captured_at),
             msg => self.dispatch_simple_message(msg),
+        }
+    }
+
+    fn apply_pending_window_mode(&self) -> Task<Message> {
+        use crate::lua_api::globals::real::window_mode::WindowMode;
+        use iced::window;
+        let requested = self
+            .env
+            .borrow()
+            .state()
+            .borrow_mut()
+            .pending_window_mode
+            .take();
+        let mode = match requested {
+            Some(WindowMode::Windowed) => window::Mode::Windowed,
+            Some(WindowMode::BorderlessFullscreen) => window::Mode::Fullscreen,
+            None => return Task::none(),
         };
-        self.service_pending_reload();
-        let exit_task = self.take_simulator_exit_task();
-        Task::batch([exit_task, task, ipc_task])
+        window::oldest().and_then(move |id| window::set_mode(id, mode))
     }
 
     fn dispatch_simple_message(&mut self, message: Message) -> Task<Message> {

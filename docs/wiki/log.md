@@ -2,6 +2,9 @@
 
 Recorded the original mixed-choice currency ordinal, gossip option addressing and request/reply boundaries in [[consumer-selection-and-red-proof]].
 
+## [2026-12-04] investigation | Retail visible UI audit 18
+
+Recorded the twelve original consumer routes and the R88h171 evidence boundaries in [[retail-visible-ui-audit18]].
 ## [2026-12-04] implementation | Bank and merchant inventory producers
 
 [Bank and merchant inventory](systems/bank-and-merchant-inventory.md) records the R88h168 bank-slot evidence, selected consumers, and the limits of simulated settlement.

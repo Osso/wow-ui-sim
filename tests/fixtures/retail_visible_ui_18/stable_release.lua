@@ -1,0 +1,17 @@
+local function release(slot, remaining)
+    selectPet(slot)
+    local button = panel.ReleasePetButton
+    assert(button:IsVisible() and button:IsEnabled())
+    button:Click()
+    tick()
+    local popup = assert(StaticPopup_FindVisible('RELEASE_PET'))
+    assert(popup:GetButton1():IsEnabled())
+    popup:GetButton1():Click()
+    tick()
+    assert(not StaticPopup_FindVisible('RELEASE_PET'))
+    assert(C_StableInfo.GetStablePetInfo(slot) == nil and C_StableInfo.GetNumActivePets() == remaining)
+    assert(not panel.ActivePetList.PetButtons[slot].petData)
+end
+release(1, 1)
+assert(C_StableInfo.GetStablePetInfo(2).name == 'Audit Wolf')
+release(2, 0)

@@ -305,6 +305,7 @@ pub struct PlayerState {
     pub pending_spec_change: Option<i32>,
     /// Mail inbox.
     pub inbox: Vec<MailMessage>,
+    pub(crate) pending_mail_senders: [Option<String>; 3],
     /// Supplied stationery catalog; empty by simulator scenario default.
     pub stationery_catalog: Vec<MailStationery>,
     /// Selected zero-based catalog index for this session.
@@ -366,6 +367,23 @@ pub struct PlayerState {
 }
 
 impl PlayerState {
+    pub(crate) fn deliver_mail(&mut self, mail: MailMessage) {
+        self.inbox.push(mail);
+        self.refresh_pending_mail_senders();
+    }
+
+    pub(crate) fn refresh_pending_mail_senders(&mut self) {
+        // INFERRED simulator producer: newest unread arrivals first. Do not
+        // deduplicate in the getter or infer native producer policy from this.
+        let mut senders = self
+            .inbox
+            .iter()
+            .rev()
+            .filter(|mail| !mail.was_read && !mail.sender.is_empty());
+        self.pending_mail_senders =
+            std::array::from_fn(|_| senders.next().map(|mail| mail.sender.clone()));
+    }
+
     /// Seeded "level 70 paladin" preset used to bootstrap a fresh `Sim`.
     /// All other fields keep their `Default`-derived zero/empty values.
     pub fn seeded() -> Self {
