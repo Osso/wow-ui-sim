@@ -484,6 +484,7 @@ fn register_admin_maps_tooltips(mut builder: TableBuilder) -> LuaResult<TableBui
     let builder = crate::c_api::c_tooltip_info_weekly::register_admin(builder)?;
     let builder = crate::c_api::c_weekly_rewards::vault::register_admin(builder)?;
     let builder = crate::c_api::c_pvp::catalog::register_admin(builder)?;
+    let builder = crate::c_api::c_pvp::register_admin(builder)?;
     let builder = crate::c_api::c_trade_skill_quality::register_admin(builder)?;
     let builder = crate::c_api::c_store_glue::register_admin(builder)?;
     let builder = crate::c_api::store_public_eligibility::register_admin(builder)?;

@@ -277,7 +277,27 @@ fn join_random_training_ground_battleground(state: &mut LuaState) -> LuaResult<u
 }
 
 fn can_surrender_arena(state: &mut LuaState) -> LuaResult<u32> {
-    // The simulator does not model active rated-arena matches.
-    state.push(Val::Bool(false));
+    let sim = crate::lua_api::methods::borrow_state(state)?;
+    let allowed = sim.world.battlefield_arena && sim.world.arena_surrender_allowed;
+    drop(sim);
+    state.push(Val::Bool(allowed));
     Ok(1)
+}
+
+pub(crate) fn register_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
+        return Ok(builder);
+    }
+    builder.set_function("SetArenaSurrenderAllowed", supply_arena_surrender_allowed)
+}
+
+fn supply_arena_surrender_allowed(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let allowed = bool::from_stack(state, 1)?;
+    crate::lua_api::methods::borrow_state_mut(state)?
+        .world
+        .arena_surrender_allowed = allowed;
+    Ok(0)
 }

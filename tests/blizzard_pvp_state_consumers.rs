@@ -164,3 +164,24 @@ fn original_random_battleground_queue_uses_visible_slot(env: &WowLuaEnv) {
     "#).unwrap();
 }
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_arena_dropdown_tracks_supplied_surrender_permission() {
+    let env = load_game_ui();
+    env.exec(r#"
+        A_Admin.SetBattlefieldQueue(1, true)
+        AcceptBattlefieldPort(1, true)
+        A_Admin.SetBattlefieldArena(true, true)
+        for _, allowed in ipairs({true, false}) do
+            A_Admin.SetArenaSurrenderAllowed(allowed)
+            local description = MenuUtil.CreateRootMenuDescription(MenuVariants.GetDefaultContextMenuMixin())
+            QueueStatusDropdown_AddBattlefieldButtons(description, 1)
+            local button
+            for _, row in description:EnumerateElementDescriptions() do
+                if MenuUtil.GetElementText(row) == SURRENDER_ARENA then button = row end
+            end
+            assert(button and button:IsEnabled() == allowed, 'arena surrender menu permission')
+        end
+    "#).unwrap();
+}
