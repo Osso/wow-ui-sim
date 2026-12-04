@@ -42,3 +42,39 @@ fn original_tracker_uses_quest_item(env: &WowLuaEnv) {
     replay(env, include_str!("fixtures/retail_visible_ui_18/quest_item.lua"));
 }
 }
+
+prefork_full_ui_case! {
+fn original_stable_spec(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_18/stable_setup.lua"),
+        include_str!("fixtures/retail_visible_ui_18/stable_spec.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_stable_rename(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_18/stable_setup.lua"),
+        include_str!("fixtures/retail_visible_ui_18/stable_rename.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_stable_release(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_18/stable_setup.lua"),
+        include_str!("fixtures/retail_visible_ui_18/stable_release.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_stable_diet(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_18/stable_setup.lua"),
+        include_str!("fixtures/retail_visible_ui_18/stable_diet.lua"),
+    ));
+}
+}

@@ -1,6 +1,10 @@
 //! State-backed stable APIs; Camelot read data is isolated from other profiles.
 
 pub mod active_list;
+#[cfg(feature = "client-retail")]
+mod commands;
+#[cfg(feature = "client-retail")]
+mod diet;
 #[cfg(feature = "client-wowforever")]
 pub mod forever;
 pub mod pet_info;
@@ -19,6 +23,18 @@ pub(crate) fn register_c_stable_info_surface(state: &mut LuaState) -> LuaResult<
     active_list::register(state)?;
     pet_info::register(state)?;
     pet_spec_infos::register(state)?;
+    #[cfg(feature = "client-retail")]
+    register_retail_commands(state)?;
+    register_stable_core(state)
+}
+
+#[cfg(feature = "client-retail")]
+fn register_retail_commands(state: &mut LuaState) -> LuaResult<()> {
+    commands::register(state)?;
+    diet::register(state)
+}
+
+fn register_stable_core(state: &mut LuaState) -> LuaResult<()> {
     let stable_info = ensure_namespace(state, "C_StableInfo")?;
     table_set_rust_fn_static(
         state,
