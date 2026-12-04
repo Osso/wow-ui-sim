@@ -103,6 +103,10 @@ impl WowLuaEnv {
         let mut sim = self.state.borrow_mut();
         sim.quest_log = scenario.accepted_quest_ids;
         sim.quest_watch_types = crate::c_api::seed_quest_watch_types(&scenario.entries);
+        sim.quest_log_entries.world_quest_watches.clear();
+        sim.quest_log_entries.quest_distances.clear();
+        sim.quest_log_entries.pending_task_rewards.clear();
+        sim.quest_log_entries.currency_reward_choices.clear();
         sim.quest_log_entries.entries = scenario.entries;
         sim.quest_log_entries.map_tasks = Some(scenario.map_tasks);
         sim.quest_log_entries.completed_quest_ids = scenario.completed;

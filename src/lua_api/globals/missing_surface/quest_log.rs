@@ -2,7 +2,7 @@
 //!
 //! Migrates 18 entries off the namespace stub tables:
 //!
-//! - `GetBountySetInfoForMapID(mapID)` — nil (no bounty board data).
+//! - `GetBountySetInfoForMapID(mapID)` — supplied map display or nil.
 //! - `GetNextWaypoint(questID)` — returns (x, y) or nothing.
 //! - `GetQuestDetailsTheme(questID)` — returns theme string or nil.
 //! - `GetQuestTagInfo(questID)` — returns QuestTagInfo table or nil.
@@ -55,7 +55,10 @@ pub(super) fn register_quest_log_surface(state: &mut LuaState) -> LuaResult<()> 
 }
 
 const C_QUEST_LOG_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
-    ("GetBountySetInfoForMapID", get_bounty_set_info_for_map_id),
+    (
+        "GetBountySetInfoForMapID",
+        crate::c_api::quest_map_observations::bounty_display,
+    ),
     ("GetMapForQuestPOIs", get_map_for_quest_pois),
     ("GetMaxNumQuests", get_max_num_quests),
     ("GetMaxNumQuestsCanAccept", get_max_num_quests),
@@ -82,13 +85,6 @@ const C_QUEST_LOG_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("IsWorldQuest", is_world_quest),
     ("SetMapForQuestPOIs", set_map_for_quest_pois),
 ];
-
-fn get_bounty_set_info_for_map_id(state: &mut LuaState) -> LuaResult<u32> {
-    let _map_id = i32::from_stack(state, 1)?;
-    // No bounty board data in the sim.
-    state.push(Val::Nil);
-    Ok(1)
-}
 
 fn get_next_waypoint(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = i32::from_stack(state, 1)?;

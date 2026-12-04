@@ -772,10 +772,6 @@ C_PvP.StartSoloRBGWarGameByName # not-yet
 C_PvP.StartSpectatorSoloRBGWarGame # not-yet
 C_QuestInfoSystem.GetQuestShouldToastCompletion # not-yet
 C_QuestItemUse.CanUseQuestItemOnObject # not-yet
-C_QuestLog.AddWorldQuestWatch # not-yet
-C_QuestLog.GetDistanceSqToQuest # not-yet
-C_QuestLog.GetQuestRewardCurrencyInfo # not-yet
-C_QuestLog.RemoveWorldQuestWatch # not-yet
 C_QuestOffer.GetQuestRewardCurrencyInfo # not-yet
 C_QuestSession.SendSessionBeginResponse # not-yet
 C_QuestSession.SetQuestIsSuperTracked # not-yet
@@ -929,9 +925,6 @@ C_StoreSecure.ValidateBnetTransfer # not-yet
 C_SystemVisibilityManager.IsSystemVisible # not-yet
 C_TTSSettings.GetSetting # not-yet: temporary Lua workaround
 C_TTSSettings.ShouldOverrideMessage # not-yet
-C_TaskQuest.GetQuestZoneID # not-yet
-C_TaskQuest.GetThreatQuests # not-yet
-C_TaskQuest.RequestPreloadRewardData # not-yet
 C_Texture.ClearTitleIconTexture # not-yet
 C_Texture.GetAtlasElementID # not-yet
 C_Texture.GetAtlasElements # not-yet
