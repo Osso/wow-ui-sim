@@ -141,8 +141,9 @@ fn register_legacy(state: &mut LuaState) -> LuaResult<()> {
     )?;
     #[cfg(feature = "client-retail")]
     table_set_rust_fn_static(state, global, "SortBattlefieldScoreData", sort_scores)?;
+    // VERIFIED: Retail PVPMatchResults.lua:115; Forever Camelot/PVPMatchResults.lua:67.
+    table_set_rust_fn_static(state, global, "GetBattlefieldArenaFaction", arena_faction)?;
     if cfg!(feature = "client-retail") {
-        table_set_rust_fn_static(state, global, "GetBattlefieldArenaFaction", arena_faction)?;
         table_set_rust_fn_static(state, global, "IsArenaSkirmish", arena_skirmish)?;
     }
     Ok(())

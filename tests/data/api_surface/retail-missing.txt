@@ -742,7 +742,6 @@ C_ProfSpecs.CanRefundPath # not-yet
 C_ProfSpecs.CanUnlockTab # not-yet
 C_PrototypeDialog.EnsureRemoved # not-yet: temporary Lua workaround
 C_PrototypeDialog.SelectOption # not-yet: temporary Lua workaround
-C_PvP.GetActiveMatchWinner # not-yet
 C_PvP.GetArenaOpponentSpec # not-yet
 C_PvP.GetArenaRewards # not-yet
 C_PvP.GetAssignedSpecForBattlefieldQueue # not-yet

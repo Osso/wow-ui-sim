@@ -617,7 +617,6 @@ C_ProfSpecs.CanUnlockTab # not-yet
 C_PvP.ArePvpTalentsUnlocked # not-yet
 C_PvP.CanToggleWarMode # not-yet
 C_PvP.CanToggleWarModeInArea # not-yet
-C_PvP.GetActiveMatchWinner # not-yet
 C_PvP.GetArenaOpponentSpec # not-yet
 C_PvP.GetArenaRewards # not-yet
 C_PvP.GetAssignedSpecForBattlefieldQueue # not-yet

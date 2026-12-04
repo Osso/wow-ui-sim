@@ -752,13 +752,12 @@ fn register_battlefield_queue_globals(lua: &mut rilua::Lua) -> crate::Result<()>
     ) {
         LuaApiMut::register_function(lua, "GetMaxBattlefieldID", get_max_battlefield_id)?;
         LuaApiMut::register_function(lua, "GetBattlefieldWinner", get_battlefield_winner)?;
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-            LuaApiMut::register_function(
-                lua,
-                "GetBattlefieldInstanceExpiration",
-                get_battlefield_instance_expiration,
-            )?;
-        }
+        // VERIFIED: Both selected results panels read the remaining milliseconds.
+        LuaApiMut::register_function(
+            lua,
+            "GetBattlefieldInstanceExpiration",
+            get_battlefield_instance_expiration,
+        )?;
     }
     LuaApiMut::register_function(lua, "GetBattlefieldStatus", get_battlefield_status)?;
     LuaApiMut::register_function(
