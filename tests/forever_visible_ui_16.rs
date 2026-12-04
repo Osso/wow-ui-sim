@@ -20,6 +20,8 @@ fn original_general_formats_distinct_incoming_chat_lines() {
 }
 
 const CHAT: &str = r#"
+-- The native popout-only setting deliberately suppresses whispers in General.
+SetCVar('whisperMode','inline'); assert(GetCVar('whisperMode')=='inline')
 local f=ChatFrame1
 assert(f:ContainsMessageGroup('SAY') and f:ContainsMessageGroup('WHISPER'), 'General routing')
 assert(f:IsEventRegistered('CHAT_MSG_SAY') and f:IsEventRegistered('CHAT_MSG_WHISPER'), 'General event routing')
