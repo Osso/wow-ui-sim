@@ -16,7 +16,8 @@ fn replay(script: &str) {
 
 #[test]
 fn original_guild_news_filters_reopen_with_distinct_choices() {
-    replay(NEWS);
+    let supports_reshow = cfg!(feature = "client-wowforever");
+    replay(&format!("local supportsReshow = {supports_reshow}\n{NEWS}"));
 }
 
 const NEWS: &str = r#"
@@ -28,7 +29,8 @@ CommunitiesFrame.GuildInfoTab:Click(); A_Admin.AdvanceTime(.3)
 local b = CommunitiesFrame.GuildDetailsFrame.News.SetFiltersButton
 local f = CommunitiesGuildNewsFiltersFrame
 assert(b:IsVisible() and b:IsEnabled())
-b:Click(); assert(f:IsVisible())
+A_Admin.SetEncounterGuildNewsEnabled(true)
+b:Click(); assert(f:IsVisible() and f.DungeonEncounter:IsShown())
 local a, c = f.EpicItemLooted, f.LegendaryItemLooted
 assert(a:IsVisible() and c:IsVisible() and a:GetChecked() and c:GetChecked())
 a:Click(); f.CloseButton:Click(); b:Click()
@@ -38,7 +40,9 @@ assert(a:GetChecked() and not c:GetChecked())
 A_Admin.SetEncounterGuildNewsEnabled(false); f.CloseButton:Click(); b:Click()
 assert(not f.DungeonEncounter:IsShown())
 A_Admin.SetEncounterGuildNewsEnabled(true); f.CloseButton:Click(); b:Click()
-assert(f.DungeonEncounter:IsShown())
+assert(C_GuildInfo.IsEncounterGuildNewsEnabled())
+-- Retail only hides invalid rows, while Forever sets visibility on every open.
+assert(f.DungeonEncounter:IsShown() == supportsReshow)
 "#;
 
 #[test]

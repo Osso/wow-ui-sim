@@ -4,7 +4,7 @@ VERIFIED: Forever `GuildNews.lua:296–333` reads the ordered filters and writes
 
 ## What it must do
 
-- [ ] INFERRED: the shared Retail/Forever nine-filter model initializes the pane, independently retains changes during the session, and shows the encounter row only when the supplied capability permits it.
+- [ ] INFERRED: the shared Retail/Forever nine-filter model initializes the pane, independently retains changes during the session, and initially shows the encounter row only when the supplied capability permits it. VERIFIED: Retail `GuildNews.lua:322–334` hides an invalid row without re-showing it; Forever `GuildNews.lua:322–339` updates visibility on every open.
 
 ## How it works
 
