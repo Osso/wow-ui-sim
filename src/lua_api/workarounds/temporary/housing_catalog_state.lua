@@ -837,8 +837,8 @@ C_HousingCatalog = __wow_merge_namespace(C_HousingCatalog, {
   GetAllFilterTagGroups = function() return {} end,
   GetCartSizeLimit = function() return 20 end,
   GetCatalogEntryRefundTimeStampByRecordID = function() return nil end,
-  GetDecorMaxOwnedCount = function() return 99 end,
-  GetDecorTotalOwnedCount = function() return 2, 0 end,
+  GetDecorMaxOwnedCount = legacy and function() return 99 end or nil,
+  GetDecorTotalOwnedCount = legacy and function() return 2, 0 end or nil,
   GetFeaturedSmallProducts = function()
     return __wow_housing_copy_featured_small_products()
   end,

@@ -109,6 +109,8 @@ pub(crate) fn register_c_housing_surface(state: &mut LuaState) -> LuaResult<()> 
 
 fn register_profile_surface(state: &mut LuaState) -> LuaResult<()> {
     catalog::register(state)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    catalog::register_limits(state)?;
     register_profile_service_methods(state)?;
     register_profile_widget_methods(state)
 }

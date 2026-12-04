@@ -15,6 +15,8 @@ mod storage;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub use limits::StorageCounts;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(super) use limits::register as register_limits;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) use limits::register_admin as register_limits_admin;
 
 pub(super) use queries::register;
