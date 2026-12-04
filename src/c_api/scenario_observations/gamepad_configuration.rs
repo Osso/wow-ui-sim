@@ -6,13 +6,15 @@ use crate::lua_api::methods::create_table_with_fields;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-#[derive(Debug, Clone, Default, serde::Deserialize)]
+#[derive(
+    Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, serde::Deserialize, serde::Serialize,
+)]
 #[serde(default, deny_unknown_fields)]
 pub(super) struct ConfigId {
     #[serde(rename = "vendorID")]
-    vendor_id: Option<u32>,
+    pub(super) vendor_id: Option<u32>,
     #[serde(rename = "productID")]
-    product_id: Option<u32>,
+    pub(super) product_id: Option<u32>,
 }
 
 pub(super) fn supply(state: &mut LuaState) -> LuaResult<u32> {
@@ -24,6 +26,8 @@ pub(super) fn supply(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    super::gamepad_runtime::register(state)?;
     register_methods(
         state,
         "C_GamePad",
