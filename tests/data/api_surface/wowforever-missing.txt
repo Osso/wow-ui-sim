@@ -288,16 +288,6 @@ C_ExpansionTrial.OnTrialLevelUpDialogShown # not-yet
 C_ExternalEventURL.LaunchURL # not-yet
 C_FriendList.IsIgnoredByGuid # not-yet
 C_GamePad.AddSDLMapping # not-yet
-C_GamePad.ApplyConfigs # not-yet
-C_GamePad.ClearLedColor # not-yet
-C_GamePad.DeleteConfig # not-yet
-C_GamePad.GetActiveDeviceID # not-yet
-C_GamePad.GetConfig # not-yet
-C_GamePad.GetLedColor # not-yet
-C_GamePad.SetConfig # not-yet
-C_GamePad.SetLedColor # not-yet
-C_GamePad.SetVibration # not-yet
-C_GamePad.StopVibration # not-yet
 C_GameRules.AutoConnectToGameModeRealm # not-yet
 C_GameRules.GetGameModePromoGlobalString # not-yet
 C_GameRules.IsCharacterlessLoginActive # not-yet
