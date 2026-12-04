@@ -371,6 +371,8 @@ fn register_admin_legacy_panel_inputs(builder: TableBuilder) -> LuaResult<TableB
     };
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_contribution_collector::register_admin(builder)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let builder = builder.set_function("OpenChromieTime", open_chromie_time)?;
     Ok(builder)
 }
 
@@ -998,8 +1000,7 @@ fn register_action_bars_and_bags(b: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("OpenGuildRename", open_guild_rename)?
         .set_function("OpenGuildBank", open_guild_bank)?
         .set_function("OpenWorldMapInteraction", open_world_map_interaction)?
-        .set_function("OpenContributionCollector", open_contribution_collector)?
-        .set_function("OpenChromieTime", open_chromie_time)?;
+        .set_function("OpenContributionCollector", open_contribution_collector)?;
     b.set_function("SetPossessBarVisible", set_possess_bar_visible)?
         .set_function("SetActionSlot", set_action_slot)?
         .set_function(
