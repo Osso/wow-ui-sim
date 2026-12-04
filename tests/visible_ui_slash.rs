@@ -15,6 +15,11 @@ fn run_slash_case(input: &str, commands: &str) {
 }
 
 #[test]
+fn original_startattack_selects_the_requested_enemy() {
+    run_slash_case("", include_str!("fixtures/visible_ui_startattack.lua"));
+}
+
+#[test]
 fn original_cast_submits_spell_name_and_numeric_text() {
     run_slash_case(
         "A_Admin.SetPlayerClass(2)",
