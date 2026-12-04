@@ -33,9 +33,9 @@ fn slash_targetlastenemy_restores_distinct_hostiles() {
 fn slash_targetparty_cycles_distinct_members() {
     run(r#"
     ClearTarget()
-    select('/targetparty false', 'party1')
     select('/targetparty false', 'party2')
-    select('/targetparty true', 'party1')
+    select('/targetparty false', 'party1')
+    select('/targetparty true', 'party2')
     "#);
 }
 
@@ -44,23 +44,31 @@ fn run(body: &str) {
 }
 
 const SETUP: &str = r#"
-local p=StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED'); if p then p:GetButton2():Click() end
 assert(C_AddOns.IsAddOnLoaded('Blizzard_ChatFrameBase'))
-A_Admin.SetManualClock(100)
 A_Admin.SetPartySize(2)
 A_Admin.SetPartyMember(1,'Thrynn',1,20)
 A_Admin.SetPartyMember(2,'Alyth',2,21)
-local function enemies()
-    A_Admin.SetEnemyPool({name='Audit Ogre'},{name='Audit Gnoll'},{name='Audit Wolf'})
-    assert(UnitGUID('enemy1')~=UnitGUID('enemy2') and UnitGUID('enemy2')~=UnitGUID('enemy3'))
-end
-local function select(command, token)
+local enemyGUIDs={}
+local function submit(command)
     ChatFrameUtil.OpenChat(command,ChatFrame1)
+    A_Admin.AdvanceTime(.6)
     local edit=assert(ChatFrameUtil.GetActiveWindow())
     assert(edit:IsVisible() and edit:GetText()==command)
     edit:GetScript('OnEnterPressed')(edit)
     A_Admin.AdvanceTime(.6)
-    assert(UnitGUID('target')==assert(UnitGUID(token)),command..' failed to select '..token)
+end
+local function enemies()
+    A_Admin.SetEnemyPool({name='Audit Ogre'},{name='Audit Gnoll'},{name='Audit Wolf'})
+    for _, token in ipairs({'enemy1','enemy2','enemy3'}) do
+        submit('/targetexact '..token)
+        enemyGUIDs[token]=assert(UnitGUID('target'))
+    end
+    assert(enemyGUIDs.enemy1~=enemyGUIDs.enemy2 and enemyGUIDs.enemy2~=enemyGUIDs.enemy3)
+end
+local function select(command, token)
+    submit(command)
+    local expected=enemyGUIDs[token] or assert(UnitGUID(token))
+    assert(UnitGUID('target')==expected,command..' failed to select '..token)
     assert(TargetFrame:IsVisible(), command..' did not show the target frame')
 end
 "#;

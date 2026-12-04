@@ -425,7 +425,7 @@ pub(crate) fn replace_target(sim: &mut SimState, target: Option<TargetInfo>) -> 
     if let Some(hostile) = previous.as_ref().filter(|unit| unit.is_enemy) {
         let current_guid = sim.current_target.as_ref().map(|unit| &unit.guid);
         if Some(&hostile.guid) != current_guid {
-            sim.previous_hostile_target = Some(hostile.clone());
+            sim.previous_hostile_guid = Some(hostile.guid.clone());
         }
     }
     let had_target = previous.is_some();
@@ -447,8 +447,18 @@ fn select_candidate(state: &mut LuaState, candidate: Option<TargetInfo>) -> LuaR
 }
 
 fn target_last_enemy(state: &mut LuaState) -> LuaResult<u32> {
-    let candidate = borrow_state(state)?.previous_hostile_target.clone();
+    let candidate = last_hostile_candidate(&*borrow_state(state)?);
     select_candidate(state, candidate)
+}
+
+fn last_hostile_candidate(sim: &SimState) -> Option<TargetInfo> {
+    let guid = sim.previous_hostile_guid.as_deref()?;
+    sim.enemy_pool
+        .iter()
+        .chain(sim.current_focus.iter())
+        .chain(sim.previous_target.iter())
+        .find(|unit| unit.guid == guid && unit.is_enemy)
+        .cloned()
 }
 
 fn cycle_candidate<'a>(
@@ -481,12 +491,24 @@ fn target_nearest_party_member(state: &mut LuaState) -> LuaResult<u32> {
         if !sim.party_group_active {
             return Ok(0);
         }
-        let candidates: Vec<_> = (1..=sim.party_members.len())
-            .filter_map(|index| resolve_party_token(&sim, &format!("party{index}")))
-            .collect();
+        let candidates = eligible_party_candidates(&sim);
         cycle_candidate(&candidates, sim.current_target.as_ref(), reverse).cloned()
     };
     select_candidate(state, candidate)
+}
+
+// INFERRED stable name order for connected modeled candidates with no supplied
+// threat or distance order. Party indices identify members, not priority.
+fn eligible_party_candidates(sim: &SimState) -> Vec<TargetInfo> {
+    let mut candidates: Vec<_> = sim
+        .party_members
+        .iter()
+        .enumerate()
+        .filter(|(_, member)| member.connected)
+        .filter_map(|(index, _)| resolve_party_token(sim, &format!("party{}", index + 1)))
+        .collect();
+    candidates.sort_by(|left, right| left.name.cmp(&right.name));
+    candidates
 }
 
 /// `TargetNearestFriend()` — pick first party member. No-op when party is empty.

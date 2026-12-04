@@ -4,7 +4,7 @@ VERIFIED: Retail and Forever `TargetScriptDocumentation.lua` declare `TargetLast
 
 ## What it must do
 
-- [ ] INFERRED: Advance through supplied enemies or present party members by GUID. The explicit reverse option reverses traversal. An empty pool leaves the target unchanged.
+- [ ] INFERRED: Advance by GUID through supplied enemy order or connected party members in a stable simulator order, not party-slot rotation. The explicit reverse option reverses traversal. An empty pool leaves the target unchanged.
 - [ ] INFERRED: Restore the previous hostile target after selecting a friendly target. Subsequent friendly selections do not replace hostile history.
 - [ ] INFERRED: Publish the selected GUID through ordinary target queries and update the original target frame.
 
@@ -22,7 +22,8 @@ VERIFIED: Retail and Forever `TargetScriptDocumentation.lua` declare `TargetLast
 
 ## Known gaps (current cycle)
 
-- UNKNOWN: Native range/order, hostile storage lifetime and last-target Boolean policy.
+- VERIFIED (R88h169): Native last-enemy resolves a saved identity before targeting; neither declaration lists a Boolean argument. The model retains a GUID and restores it only if it still resolves in modeled state.
+- UNKNOWN: Native range and candidate ordering, hostile storage lifetime, and the meaning of the unchanged slash argument.
 
 ## Out of scope
 
