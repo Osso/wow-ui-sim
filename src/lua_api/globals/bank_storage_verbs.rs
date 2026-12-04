@@ -46,15 +46,22 @@ pub fn register_guild_bank_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
         crate::client_profile::ClientProfile::Retail
             | crate::client_profile::ClientProfile::WowForever
     ) {
-        LuaApiMut::register_function(
-            lua,
-            "AutoStoreGuildBankItem",
-            crate::lua_api::globals::real::guild_bank_withdrawal::auto_store_guild_bank_item,
-        )?;
+        register_modern_guild_bank_globals(lua)?;
     }
     for (name, function) in GUILD_BANK_GLOBALS {
         LuaApiMut::register_function(lua, name, *function)?;
     }
+    Ok(())
+}
+
+fn register_modern_guild_bank_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
+    LuaApiMut::register_function(
+        lua,
+        "AutoStoreGuildBankItem",
+        crate::lua_api::globals::real::guild_bank_withdrawal::auto_store_guild_bank_item,
+    )?;
+    LuaApiMut::register_function(lua, "BuyGuildBankTab", buy_guild_bank_tab)?;
+    LuaApiMut::register_function(lua, "SetGuildBankTabInfo", set_guild_bank_tab_info)?;
     Ok(())
 }
 
@@ -166,7 +173,10 @@ fn get_guild_bank_tab_info(state: &mut LuaState) -> LuaResult<u32> {
     let entry = borrow_state(state)?.guild_bank_tabs.get(index).cloned();
     let Some(entry) = entry else { return Ok(0) };
     let name = create_string(state, &entry.name);
-    let icon = create_string(state, &entry.icon);
+    let icon = match entry.icon.parse::<u32>() {
+        Ok(id) => Val::Num(f64::from(id)),
+        Err(_) => create_string(state, &entry.icon),
+    };
     state.push(name);
     state.push(icon);
     state.push(Val::Bool(entry.is_viewable));
@@ -181,6 +191,86 @@ fn get_guild_bank_tab_cost(state: &mut LuaState) -> LuaResult<u32> {
     let cost = borrow_state(state)?.guild_bank_tab_cost;
     state.push(Val::Num(cost as f64));
     Ok(1)
+}
+
+// Original Mainline GuildBankUI.lua:253-325 and GameDialogDefs.lua:613-619.
+fn buy_guild_bank_tab(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+    let leader = super::guild_probes::self_rank_index(state)? == Some(1);
+    let max = guild_bank_purchase_cap(state);
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let cost = sim.guild_bank_tab_cost;
+        let index = sim.guild_bank_tabs.len();
+        if !leader || !sim.guild_bank_frame_open || index >= max || sim.guild_bank_money < cost {
+            return Ok(0);
+        }
+        sim.guild_bank_money -= cost;
+        let tab = new_guild_bank_tab(&sim, index);
+        sim.guild_bank_tabs.push(tab);
+    }
+    dispatch_event_now(state, "GUILDBANK_UPDATE_TABS", &[])?;
+    dispatch_event_now(state, "GUILDBANK_UPDATE_MONEY", &[])?;
+    Ok(0)
+}
+
+fn guild_bank_purchase_cap(state: &mut LuaState) -> usize {
+    use crate::lua_api::methods::table_get_static;
+    match table_get_static(state, Val::Table(state.global), "MAX_BUY_GUILDBANK_TABS") {
+        Val::Num(count) => count as usize,
+        _ => 0,
+    }
+}
+
+fn new_guild_bank_tab(
+    sim: &crate::lua_api::SimState,
+    index: usize,
+) -> crate::lua_api::state::GuildBankTab {
+    use crate::lua_api::state::GuildBankTab;
+    let rank = sim.world.guild_bank_rank_permissions.get(&0);
+    let limit = rank
+        .and_then(|p| p.tab_stacks_per_day.get(index))
+        .copied()
+        .unwrap_or(0);
+    GuildBankTab {
+        name: String::new(), // Original UI uses localized GUILDBANK_TAB_NUMBER for an unnamed tab.
+        icon: "Interface\\Icons\\INV_Misc_QuestionMark".into(),
+        is_viewable: true,
+        can_deposit: true,
+        withdrawal_limit: limit,
+        remaining_withdrawals: limit,
+        is_filtered: false,
+    }
+}
+
+// Original Mainline GuildBankUI.lua:890-904.
+fn set_guild_bank_tab_info(state: &mut LuaState) -> LuaResult<u32> {
+    let tab = i32::from_stack(state, 1)?;
+    let name = String::from_stack(state, 2)?;
+    let icon = match crate::lua_bridge::stack_val(state, 3) {
+        Val::Num(id) => id.to_string(),
+        _ => String::from_stack(state, 3)?,
+    };
+    let Some(index) = tab.checked_sub(1).and_then(|i| usize::try_from(i).ok()) else {
+        return Ok(0);
+    };
+    {
+        let mut sim = borrow_state_mut(state)?;
+        if !sim.guild_bank_frame_open || !can_edit_tab(&sim, index) {
+            return Ok(0);
+        }
+        let Some(entry) = sim.guild_bank_tabs.get_mut(index) else {
+            return Ok(0);
+        };
+        entry.name = name;
+        entry.icon = icon;
+    }
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+        state,
+        "GUILDBANK_UPDATE_TABS",
+        &[],
+    )?;
+    Ok(0)
 }
 
 fn get_guild_bank_text(state: &mut LuaState) -> LuaResult<u32> {
@@ -385,21 +475,21 @@ fn can_edit_guild_tab(state: &mut LuaState, tab: i32) -> LuaResult<u32> {
     #[cfg(not(feature = "client-mists"))]
     let allowed = {
         let sim = borrow_state(state)?;
-        let selected = sim.world.guild_selected_rank.checked_sub(1);
-        let index = selected.and_then(|rank| usize::try_from(rank).ok());
-        let tab = usize::try_from(tab.saturating_sub(1)).ok();
-        index
-            .and_then(|index| sim.world.guild_bank_rank_permissions.get(&index))
-            .zip(tab)
-            .is_some_and(|(permissions, tab)| {
-                permissions
-                    .tab_rights
-                    .get(tab)
-                    .is_some_and(|rights| rights & 0x4 != 0)
-            })
+        usize::try_from(tab.saturating_sub(1))
+            .ok()
+            .is_some_and(|index| can_edit_tab(&sim, index))
     };
     state.push(Val::Bool(allowed));
     Ok(1)
+}
+
+fn can_edit_tab(sim: &crate::lua_api::SimState, tab: usize) -> bool {
+    let selected = sim.world.guild_selected_rank.checked_sub(1);
+    let index = selected.and_then(|rank| usize::try_from(rank).ok());
+    index
+        .and_then(|index| sim.world.guild_bank_rank_permissions.get(&index))
+        .and_then(|permissions| permissions.tab_rights.get(tab))
+        .is_some_and(|rights| rights & 0x4 != 0)
 }
 
 fn get_guild_tabard_files(state: &mut LuaState) -> LuaResult<u32> {

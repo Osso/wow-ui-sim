@@ -317,6 +317,8 @@ macro_rules! build_empty_sim_state {
             unsupported_unit_tokens: HashSet::new(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             chat_messaging_lockdown: false,
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            censored_chat_lines: HashSet::new(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             chat_expression_inputs: crate::c_api::chat_expressions::ChatExpressionInputs::default(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]

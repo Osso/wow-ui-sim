@@ -140,7 +140,7 @@ fn can_edit_guild_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn self_rank_index(state: &mut LuaState) -> LuaResult<Option<i32>> {
+pub(super) fn self_rank_index(state: &mut LuaState) -> LuaResult<Option<i32>> {
     let world = &borrow_state(state)?.world;
     if world.guild_name.is_none() {
         return Ok(None);
