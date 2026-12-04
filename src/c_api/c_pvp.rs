@@ -277,9 +277,10 @@ fn join_random_training_ground_battleground(state: &mut LuaState) -> LuaResult<u
 }
 
 fn can_surrender_arena(state: &mut LuaState) -> LuaResult<u32> {
-    let sim = crate::lua_api::methods::borrow_state(state)?;
-    let allowed = sim.world.battlefield_arena && sim.world.arena_surrender_allowed;
-    drop(sim);
+    // R88h164: the native wrapper publishes the current decision independently.
+    let allowed = crate::lua_api::methods::borrow_state(state)?
+        .world
+        .arena_surrender_allowed;
     state.push(Val::Bool(allowed));
     Ok(1)
 }

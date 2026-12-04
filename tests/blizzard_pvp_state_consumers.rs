@@ -173,15 +173,18 @@ fn original_arena_dropdown_tracks_supplied_surrender_permission() {
         A_Admin.SetBattlefieldQueue(1, true)
         AcceptBattlefieldPort(1, true)
         A_Admin.SetBattlefieldArena(true, true)
-        for _, allowed in ipairs({true, false}) do
+        for _, case in ipairs({{true, false, true}, {false, false, false}, {true, true, false}}) do
+            local allowed, shuffle, enabled = unpack(case)
             A_Admin.SetArenaSurrenderAllowed(allowed)
+            A_Admin.SetPvPMatch({brawl=false, soloShuffle=shuffle, factional=false})
             local description = MenuUtil.CreateRootMenuDescription(MenuVariants.GetDefaultContextMenuMixin())
             QueueStatusDropdown_AddBattlefieldButtons(description, 1)
             local button
             for _, row in description:EnumerateElementDescriptions() do
                 if MenuUtil.GetElementText(row) == SURRENDER_ARENA then button = row end
             end
-            assert(button and button:IsEnabled() == allowed, 'arena surrender menu permission')
+            assert(button and button:IsEnabled() == enabled, 'arena surrender menu permission')
+            assert(C_PvP.CanSurrenderArena() == allowed)
         end
     "#).unwrap();
 }
