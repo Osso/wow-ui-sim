@@ -1545,7 +1545,6 @@ SpellTargetItem # not-yet
 SplitGuildBankItem # not-yet
 StartAttack # not-yet
 StartAutoRun # not-yet
-StartDuel # not-yet
 StartSoloShuffleWarGameByName # not-yet
 StartSpectatorSoloShuffleWarGame # not-yet
 StartSpectatorWarGame # not-yet

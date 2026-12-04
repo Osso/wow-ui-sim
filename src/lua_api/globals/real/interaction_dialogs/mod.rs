@@ -27,6 +27,7 @@ pub struct DialogState {
     pub item_text: Option<ItemText>,
     pub petition: Option<Petition>,
     pub timers: SessionTimers,
+    pub outgoing_duel_guids: Vec<String>,
 }
 
 /// One event payload value; strings are interned and rooted at dispatch.
@@ -71,6 +72,8 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
         petition::register_all(lua)?;
         duel::register_all(lua)?;
     }
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    duel::register_outgoing(lua)?;
     session_timers::register_all(lua)
 }
 
