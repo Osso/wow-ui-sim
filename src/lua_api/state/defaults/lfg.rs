@@ -32,7 +32,7 @@ pub(in crate::lua_api::state) fn default_lfg_activity_groups() -> Vec<LfgActivit
         return forever::groups();
     }
     vec![
-        lfg_activity_group(295, 2, "The War Within Mythic+", 1, LFG_FILTER_PVE),
+        lfg_activity_group(295, 2, "The War Within Mythic+", 1, LFG_MYTHIC_PLUS_FILTERS),
         lfg_activity_group(296, 2, "The War Within Heroic Dungeons", 2, LFG_FILTER_PVE),
         lfg_activity_group(320, 3, "The War Within Raids", 1, LFG_FILTER_PVE),
         lfg_activity_group(350, 4, "Arenas", 1, LFG_FILTER_PVP),
@@ -51,6 +51,14 @@ const LFG_FILTER_PVP: u32 = if cfg!(feature = "client-retail") {
     8
 } else {
     2
+};
+// Retail Mainline/LFGList.lua:177–181 requests Recommended for dungeon search.
+// The shipped scenario presents these Mythic+ activities as recommended.
+const LFG_FILTER_RECOMMENDED: u32 = 1; // Retail LFGConstantsDocumentation.lua:58
+const LFG_MYTHIC_PLUS_FILTERS: u32 = if cfg!(feature = "client-retail") {
+    LFG_FILTER_PVE | LFG_FILTER_RECOMMENDED
+} else {
+    LFG_FILTER_PVE
 };
 const LFG_MIN_LEVEL_TWW: i32 = 80;
 const LFG_MIN_LEVEL_PVP: i32 = 70;
@@ -140,6 +148,10 @@ fn mythic_plus_activity_seeds() -> [LfgActivitySeed; 3] {
             3,
         ),
     ]
+    .map(|seed| LfgActivitySeed {
+        filters: LFG_MYTHIC_PLUS_FILTERS,
+        ..seed
+    })
 }
 
 fn raid_activity_seeds() -> [LfgActivitySeed; 2] {
