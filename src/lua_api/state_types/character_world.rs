@@ -287,6 +287,7 @@ pub struct PlayerState {
     /// Wrath/Forever target owning the last combo input; unused on player-pool profiles.
     pub combo_points_target_guid: Option<String>,
     pub in_combat: bool,
+    pub afk_message: Option<String>,
     pub is_resting: bool,
     pub money: i64,
     pub item_level: f32,

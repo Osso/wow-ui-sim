@@ -103,6 +103,7 @@ struct PersonalRatedInfo {
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct Scoreboard {
     pub stage: u32,
+    pub rated_deserter_penalty: bool,
     teams: [Team; 2],
     scores: Vec<Score>,
     stat_columns: Vec<StatColumn>,

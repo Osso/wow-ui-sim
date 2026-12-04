@@ -425,8 +425,10 @@ fn unit_player_controlled(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn unit_is_afk(state: &mut LuaState) -> LuaResult<u32> {
-    let _ = Option::<String>::from_stack(state, 1)?;
-    state.push(Val::Bool(false));
+    let unit = Option::<String>::from_stack(state, 1)?;
+    let local_player = unit.is_some_and(|unit| unit.eq_ignore_ascii_case("player"));
+    let afk = local_player && borrow_state(state)?.player.afk_message.is_some();
+    state.push(Val::Bool(afk));
     Ok(1)
 }
 

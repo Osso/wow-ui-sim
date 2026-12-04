@@ -44,18 +44,30 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     for &(name, query) in queries {
         table_set_rust_fn_static(state, namespace, name, query)?;
     }
-    register_match_outcome(state, namespace)?;
+    register_match_projections(state, namespace)?;
     scoreboard::register(state, namespace)
 }
 
-fn register_match_outcome(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    // VERIFIED: Retail and Forever PvpInfoDocumentation.lua:145.
+fn register_match_projections(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    // VERIFIED: Retail and Forever PvpInfoDocumentation.lua:145,969.
     table_set_rust_fn_static(
         state,
         namespace,
         "GetActiveMatchWinner",
         active_match_winner,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "IsInRatedMatchWithDeserterPenalty",
+        deserter_penalty,
     )
+}
+
+fn deserter_penalty(state: &mut LuaState) -> LuaResult<u32> {
+    push(state, |sim| {
+        on_pvp_map(sim) && sim.pvp_match_active && sim.scoreboard.rated_deserter_penalty
+    })
 }
 
 fn active_match_winner(state: &mut LuaState) -> LuaResult<u32> {
