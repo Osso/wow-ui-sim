@@ -235,3 +235,136 @@ fn item_upgrade_empty_instruction_excludes_selector(env: &WowLuaEnv) {
     env.exec(EMPTY_UPGRADE).expect("original empty item upgrade view must hide selector");
 }
 }
+
+const OWNED_CONTEXT_MATCHES: &str = r#"
+A_Admin.ClearBags()
+A_Admin.AddBagItem(0,1,6948,1)
+A_Admin.AddBagItem(0,2,6948,1)
+local first=ItemLocation:CreateFromBagAndSlot(0,1)
+local second=ItemLocation:CreateFromBagAndSlot(0,2)
+local match=ItemButtonUtil.ItemContextMatchResult
+local function check(selected, other)
+    assert(ItemButtonUtil.GetItemContextMatchResultForItem(selected)==match.Match)
+    assert(ItemButtonUtil.GetItemContextMatchResultForItem(other)==match.Mismatch)
+end
+local function supply(selected, other)
+    A_Admin.SetOwnedItemContext(other,'{}')
+    A_Admin.SetOwnedItemContext(selected,[[{"canScrap":true,"corrupted":true,"targetSpellId":12345,"matchesEnchanting":true,"matchesTrackJump":true,"matchesBonusTree":true}]])
+end
+for _,pair in ipairs({{first,second},{second,first}}) do
+    local selected,other=unpack(pair)
+    supply(selected,other)
+    for _,flags in ipairs({{true,false,false},{false,true,false},{false,false,true}}) do
+        A_Admin.SetPendingTargetSpell(12345,unpack(flags))
+        check(selected,other)
+        A_Admin.SetPendingTargetSpell(54321,unpack(flags))
+        assert(ItemButtonUtil.GetItemContextMatchResultForItem(selected)==match.Mismatch)
+    end
+    A_Admin.SetPendingTargetSpell(12345,false,false,false)
+    A_Admin.SetItemInteractionScenario(Enum.UIItemInteractionType.CleanseCorruption,{6948},1,901,
+        '{"titleText":"Cleanse","buttonText":"Cleanse","description":"Choose an item"}')
+    A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.ItemInteraction)
+    assert(ItemInteractionFrame:IsShown())
+    check(selected,other)
+    HideUIPanel(ItemInteractionFrame)
+end
+C_AddOns.LoadAddOn('Blizzard_ScrappingMachineUI')
+for i,pair in ipairs({{first,second},{second,first}}) do
+    local selected,other=unpack(pair)
+    supply(selected,other)
+    local name='Scrapper '..i
+    A_Admin.SetScrappingMachineName(name)
+    ShowUIPanel(ScrappingMachineFrame)
+    assert(ScrappingMachineFrame:IsShown() and ScrappingMachineFrame:GetTitleText():GetText()==name)
+    check(selected,other)
+    HideUIPanel(ScrappingMachineFrame)
+end
+"#;
+
+prefork_full_ui_case! {
+fn owned_item_context_original_bag_filter(env: &WowLuaEnv) {
+    env.exec(OWNED_CONTEXT_MATCHES).expect("original bag filter follows item identity and spell");
+}
+}
+
+const CONVERSION_ICON: &str = r#"
+A_Admin.ClearBags()
+A_Admin.SetItemLocationInputs(105,false,{})
+A_Admin.AddBagItem(0,1,6948,1)
+local loc=ItemLocation:CreateFromBagAndSlot(0,1)
+A_Admin.SetItemInteractionScenario(Enum.UIItemInteractionType.ItemConversion,{6948},1,901,
+    '{"titleText":"Convert","buttonText":"Convert","description":"Choose an item"}')
+A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.ItemInteraction)
+local frame=ItemInteractionFrame
+local output=frame.ItemConversionFrame.ItemConversionOutputSlot
+for _,icon in ipairs({134400,134414}) do
+    A_Admin.SetOwnedItemContext(loc,'{"conversionOutputIcon":'..icon..'}')
+    assert(C_ItemInteraction.SetPendingItem(loc))
+    output:RefreshIcon()
+    assert(GetItemButtonIconTexture(output):GetTexture()==icon)
+    C_ItemInteraction.ClearPendingItem()
+end
+HideUIPanel(frame)
+"#;
+
+prefork_full_ui_case! {
+fn owned_item_context_original_conversion_icon(env: &WowLuaEnv) {
+    env.exec(CONVERSION_ICON).expect("original conversion icon follows supplied output");
+}
+}
+
+const OWNED_CORRUPTION_GLOW: &str = r#"
+A_Admin.EquipItem(1,221125)
+local loc=ItemLocation:CreateFromEquipmentSlot(1)
+for _,flag in ipairs({true,false}) do
+    A_Admin.SetOwnedItemContext(loc,'{"corruptionRelated":'..tostring(flag)..'}')
+    CharacterHeadSlot:UpdateCorruptedGlow(loc,true)
+    assert(CharacterHeadSlot.CorruptedHighlightTexture:IsShown()==flag)
+end
+"#;
+
+prefork_full_ui_case! {
+fn owned_item_context_original_corruption_glow(env: &WowLuaEnv) {
+    env.exec(OWNED_CORRUPTION_GLOW).expect("original paper doll glow follows supplied corruption state");
+}
+}
+
+const CLASS_SET_REWARD: &str = r#"
+C_AddOns.LoadAddOn('Blizzard_WeeklyRewards')
+for _,class in ipairs({2,1}) do
+    A_Admin.SetPlayerClass(class)
+    local activity={type=Enum.WeeklyRewardChestThresholdType.Activities,rewards={{type=Enum.CachedRewardType.Item,id=211993}}}
+    assert(select(16,C_Item.GetItemInfo(211993)))
+    local found=WeeklyRewardsFrame:FindFirstNonRaidActivityWithClassSetReward({activity})
+    assert((found==activity.type)==(class==2))
+end
+"#;
+
+prefork_full_ui_case! {
+fn owned_item_context_original_class_set_reward(env: &WowLuaEnv) {
+    env.exec(CLASS_SET_REWARD).expect("original Great Vault class set check follows player class");
+}
+}
+
+const AZERITE_VIEW_POWERS: &str = r#"
+A_Admin.EquipItem(1,221125)
+local class=select(3,UnitClass('player'))
+A_Admin.SetAzeriteEmpoweredCatalog(string.format('{"heartEquipped":true,"heartPowerLevel":15,"powers":{"10":{"spellID":853,"specs":[]},"20":{"spellID":100,"specs":[]},"30":{"spellID":116,"specs":[]}},"items":{"221125":{"%d":[{"azeritePowerIDs":[10],"unlockLevel":5},{"azeritePowerIDs":[20],"unlockLevel":10},{"azeritePowerIDs":[30],"unlockLevel":15}]}}}',class))
+local loc=ItemLocation:CreateFromEquipmentSlot(1)
+assert(C_AzeriteEmpoweredItem.IsAzeriteEmpoweredItem(loc))
+SetModifiedClick('EXPANDITEM','SHIFT')
+assert(IsModifiedClick('EXPANDITEM'))
+A_Admin.SetOwnedItemContext(loc,'{"canViewPowers":false}')
+PaperDollItemSlotButton_OnModifiedClick(CharacterHeadSlot,'RightButton')
+assert(not AzeriteEmpoweredItemUI or not AzeriteEmpoweredItemUI:IsShown())
+A_Admin.SetOwnedItemContext(loc,'{"canViewPowers":true}')
+PaperDollItemSlotButton_OnModifiedClick(CharacterHeadSlot,'RightButton')
+assert(AzeriteEmpoweredItemUI:IsShown())
+"#;
+
+prefork_full_ui_case! {
+fn owned_item_context_original_azerite_view(env: &WowLuaEnv) {
+    env.state().borrow_mut().modifier_keys.shift=true;
+    env.exec(AZERITE_VIEW_POWERS).expect("original paper doll gates Azerite preview");
+}
+}
