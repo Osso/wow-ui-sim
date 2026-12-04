@@ -383,6 +383,7 @@ fn register_admin_garrison_services(builder: TableBuilder) -> LuaResult<TableBui
 
 fn register_admin_inventory(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = register_admin_inventory_items(builder)?;
+    let builder = crate::c_api::c_paper_doll_info::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = super::real::inspect_honor::register_admin(builder)?;
     register_admin_social_names(builder)

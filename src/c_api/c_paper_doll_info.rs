@@ -1,7 +1,7 @@
 use crate::c_api::helpers::ensure_namespace;
 use crate::lua_api::globals::inventory_slot;
-use crate::lua_api::methods::borrow_state;
-use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -111,10 +111,29 @@ fn register_cursor_queries(
     Ok(())
 }
 
-// Best guess: no display floor applies when level scaling is not modeled.
+// INFERRED: the host supplies the display floor during level scaling.
 fn get_min_item_level(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Nil);
+    let floor = borrow_state(state)?.player.minimum_item_level;
+    state.push(floor.map_or(Val::Nil, Val::Num));
     Ok(1)
+}
+
+pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+        return Ok(builder);
+    }
+    builder.set_function("SetMinimumItemLevel", supply_minimum_item_level)
+}
+
+fn supply_minimum_item_level(state: &mut LuaState) -> LuaResult<u32> {
+    let floor = Option::<f64>::from_stack(state, 1)?;
+    if floor.is_some_and(|value| !value.is_finite() || value < 0.0) {
+        return Err(rilua::runtime_error(
+            "minimum item level must be finite and nonnegative",
+        ));
+    }
+    borrow_state_mut(state)?.player.minimum_item_level = floor;
+    Ok(0)
 }
 
 /// Weapon enchant index for the main-hand (16), off-hand (17), or ranged (18)

@@ -290,6 +290,7 @@ pub struct PlayerState {
     pub is_resting: bool,
     pub money: i64,
     pub item_level: f32,
+    pub minimum_item_level: Option<f64>,
     pub equipped_items: HashMap<i32, EquippedItem>,
     pub stats: CharacterStats,
     pub pvp_enabled: bool,
@@ -380,6 +381,7 @@ impl PlayerState {
             power: 100,
             power_max: 100,
             item_level: 615.0,
+            minimum_item_level: None,
             equipped_items,
             stats,
             active_spec_index: if cfg!(feature = "client-wowforever") {
