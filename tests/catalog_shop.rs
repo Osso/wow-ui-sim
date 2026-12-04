@@ -467,3 +467,15 @@ fn catalog_shop_details_apply_price_and_notice_state() {
         "#, discount = discount && !pending)).unwrap();
     }
 }
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_store_microbutton_tracks_new_product_notices(env: &WowLuaEnv) {
+    env.exec("A_Admin.SetCatalogShopNewProducts({2003, 20031})").unwrap();
+    env.fire_event("STORE_STATUS_CHANGED").unwrap();
+    assert!(env.eval::<bool>("return StoreMicroButton.NotificationOverlay:IsShown()").unwrap());
+    env.exec("A_Admin.SetCatalogShopNewProducts({})").unwrap();
+    env.fire_event("STORE_STATUS_CHANGED").unwrap();
+    assert!(!env.eval::<bool>("return StoreMicroButton.NotificationOverlay:IsShown()").unwrap());
+}
+}

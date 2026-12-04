@@ -161,6 +161,27 @@ pub(crate) fn register_c_catalog_shop_products(state: &mut LuaState) -> LuaResul
     )
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) fn register_notice_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function("SetCatalogShopNewProducts", set_new_products)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn set_new_products(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::c_api::crafting_input::{integer, read_array};
+    let values = read_array(state, Val::from_stack(state, 1)?)?;
+    let ids = values
+        .into_iter()
+        .map(|value| integer(value, "product ID", 1))
+        .collect::<LuaResult<Vec<_>>>()?;
+    crate::lua_api::methods::borrow_state_mut(state)?
+        .catalog_shop_products
+        .new_product_ids = ids;
+    Ok(0)
+}
+
 fn read_product_id(state: &mut LuaState) -> LuaResult<i32> {
     read_public_id(state, 1)
 }
