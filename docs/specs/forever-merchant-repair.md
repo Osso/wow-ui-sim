@@ -1,6 +1,6 @@
 # Merchant repair
 
-VERIFIED: the Forever and Retail original MerchantFrame repair-all refresh calls `GetRepairAllCost` before enabling the repair button; the original click calls `RepairAllItems`.
+VERIFIED: Forever `Mainline/MerchantFrame.lua:961,977` and `MerchantFrame.xml:268` and Retail `Mainline/MerchantFrame.lua:911,923` and `MerchantFrame.xml:255` query `GetRepairAllCost` and call `RepairAllItems`. Both pinned `ContainerDocumentation.lua:420` declare `PickupContainerItem`; the original `ContainerFrame.lua:1523,1536` (Forever) and `1355,1368` (Retail) call it. The original hammer toggles repair mode at Forever `MerchantFrame.lua:1137–1157` and Retail `MerchantFrame.xml:280–311`. The legacy repair globals have no matching declarations in the two pinned generated documentation inventories.
 
 ## What it must do
 

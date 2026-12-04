@@ -8,7 +8,7 @@ VERIFIED: `Blizzard_UIPanels_Game/Mainline/TabardFrame.lua:21–58` opens the pa
 
 ## How it works
 
-- [Retail visible UI audit 6](retail-visible-ui-6.md)
+- [Original tabard interaction tests](../../tests/retail_visible_ui_audit6.rs)
 
 ## Implementation inventory
 

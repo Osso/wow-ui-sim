@@ -1,6 +1,6 @@
 # Forever Guild News filters
 
-VERIFIED: Forever `GuildNews.lua:296–333` reads the ordered filters and writes each changed checkbox; `GuildInfoDocumentation.lua:189` declares the encounter capability.
+VERIFIED: Forever `GuildNews.lua:296–333` reads the ordered filters and writes each changed checkbox; `GuildInfoDocumentation.lua:189` declares the encounter capability (Retail line 165). The legacy filter globals are not in either pinned generated documentation inventory.
 
 ## What it must do
 

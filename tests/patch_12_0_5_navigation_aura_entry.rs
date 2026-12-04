@@ -274,16 +274,7 @@ fn aura_party_fixture() -> wow_ui_sim::lua_api::state::PartyMember {
     }
 }
 
-#[test]
-fn aura_entry_rekeys_party_helpful_and_harmful_stores_without_changing_members() {
-    let env = aura_env();
-    env.state().borrow_mut().party_members = vec![aura_party_fixture()];
-    env.state().borrow_mut().party_group_active = true;
-    queue_ids(&env, &[907, 301, 802, 603]);
-    env.fire_event("ENCOUNTER_START").unwrap();
-    assert_player_aura_queries(&env, &[41, 72], &[907, 301]);
-    env.exec(
-        r#"
+const PARTY_REKEY_QUERIES: &str = r#"
         assert(C_UnitAuras.GetAuraDataByAuraInstanceID('party1', 83) == nil)
         assert(C_UnitAuras.GetAuraDataByAuraInstanceID('party1', 94) == nil)
         -- ENCOUNTER_START activates the Encounter restriction, so AuraData
@@ -298,9 +289,17 @@ fn aura_entry_rekeys_party_helpful_and_harmful_stores_without_changing_members()
         assert(plain(debuff.name) == 'Corruption' and plain(debuff.applications) == 3)
         assert(plain(C_UnitAuras.GetAuraDataByIndex('party1', 1, 'HELPFUL').auraInstanceID) == 802)
         assert(plain(C_UnitAuras.GetAuraDataByIndex('party1', 1, 'HARMFUL').auraInstanceID) == 603)
-        "#,
-    )
-    .unwrap();
+        "#;
+
+#[test]
+fn aura_entry_rekeys_party_helpful_and_harmful_stores_without_changing_members() {
+    let env = aura_env();
+    env.state().borrow_mut().party_members = vec![aura_party_fixture()];
+    env.state().borrow_mut().party_group_active = true;
+    queue_ids(&env, &[907, 301, 802, 603]);
+    env.fire_event("ENCOUNTER_START").unwrap();
+    assert_player_aura_queries(&env, &[41, 72], &[907, 301]);
+    env.exec(PARTY_REKEY_QUERIES).unwrap();
     let sim = env.state().borrow();
     assert_eq!(sim.party_members[0].name, "Thrynn");
     assert_eq!(sim.party_members[0].health, 700);

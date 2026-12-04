@@ -1,6 +1,6 @@
 # Raid subgroup changes
 
-VERIFIED: Forever and Retail Mainline Raid UI use `SetRaidSubgroup` when a member is dropped on an empty subgroup and `SwapRaidSubgroup` when dropped on a member in a different subgroup.
+VERIFIED: selected Forever `Blizzard_RaidUI.toc:2,5–7` and Retail `Blizzard_RaidUI_Mainline.toc:2–6` select Mainline Raid UI. Their `Mainline/Blizzard_RaidUI.lua:601,607` and `600,606` call `SwapRaidSubgroup` and `SetRaidSubgroup`, respectively. Neither legacy name occurs in either pinned generated documentation inventory. Forever `Blizzard_FrameXMLBase/Shared/Constants.lua:2–3` defines eight subgroups with five members each.
 
 ## What it must do
 
