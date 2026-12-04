@@ -50,7 +50,8 @@ fn register_expansion_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
         "GetMaxLevelForPlayerExpansion",
         get_max_level_for_player_expansion,
     )?;
-    LuaApiMut::register_function(lua, "GetExpansionForLevel", get_expansion_for_level)
+    LuaApiMut::register_function(lua, "GetExpansionForLevel", get_expansion_for_level)?;
+    Ok(())
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
