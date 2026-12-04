@@ -89,7 +89,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         table_set_rust_fn_static(state, ns, name, query)?;
     }
     table_set_rust_fn_static(state, ns, "GetProposedMaxLevelForSession", proposed_level)?;
-    table_set_rust_fn_static(state, ns, "RequestSessionStart", request_start)
+    table_set_rust_fn_static(state, ns, "RequestSessionStart", request_start)?;
+    table_set_rust_fn_static(state, ns, "RequestSessionStop", request_stop)
 }
 
 // INFERRED simulator policy: use the lowest modeled party level. R88h147
@@ -118,6 +119,16 @@ fn request_start(state: &mut LuaState) -> LuaResult<u32> {
     let session = &mut sim.quest_session;
     if session.can_start() {
         session.pending = Command::Start;
+    }
+    Ok(0)
+}
+
+// INFERRED: stopping, like starting, waits for a host lifecycle response.
+fn request_stop(state: &mut LuaState) -> LuaResult<u32> {
+    let mut sim = borrow_state_mut(state)?;
+    let session = &mut sim.quest_session;
+    if session.can_stop() {
+        session.pending = Command::Stop;
     }
     Ok(0)
 }

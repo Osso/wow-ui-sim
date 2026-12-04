@@ -1,6 +1,9 @@
 ## [2026-12-04] implementation | Virtual gamepad runtime
 
 [Virtual gamepad runtime](systems/virtual-gamepad-runtime.md) records the modeled catalog and the INFERRED selection and output contract.
+## [2026-12-04] investigation | Retail visible UI audit 17
+
+Recorded the ranked producer boundaries and the verified initial chat routing failure in [[retail-visible-ui-audit17]].
 
 ## [2026-12-03] investigation | Grouped fixtures in production
 

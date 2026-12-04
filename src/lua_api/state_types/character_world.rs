@@ -566,6 +566,8 @@ pub struct WorldState {
     /// Zero-based active-player rank into the existing guild_ranks rights cache.
     pub guild_player_rank: usize,
     pub guild_name: Option<String>,
+    /// Proposed name of the locally purchased guild charter.
+    pub guild_charter_name: Option<String>,
     pub guild_rank: Option<String>,
     pub guild_num_members: i32,
     pub guild_perks: Vec<GuildPerk>,

@@ -225,11 +225,9 @@ fn join_and_route_channel(
     Ok((index + 1, existing.is_none()))
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn empty_discord_notice(state: &mut LuaState, empty: Val) -> Val {
     let discord = create_table(state);
     for field in [
-        "userID",
         "globalName",
         "lastOnlineGUID",
         "lastOnlineName",
@@ -237,6 +235,8 @@ fn empty_discord_notice(state: &mut LuaState, empty: Val) -> Val {
     ] {
         table_set(state, discord, field, empty);
     }
+    // ChatFrameUtil.GetDecoratedSenderName treats zero as no Discord sender.
+    table_set(state, discord, "userID", Val::Num(0.0));
     table_set(state, discord, "type", Val::Num(0.0));
     for field in [
         "hasAttachment",
@@ -291,6 +291,67 @@ pub(crate) fn zone_channel_id(name: &str, local_id: usize) -> f64 {
     } else {
         0.0
     }
+}
+
+pub(crate) fn publish_chat_list_message(
+    state: &mut LuaState,
+    event: &str,
+    message: Val,
+    local_id: usize,
+    name: &str,
+) -> LuaResult<()> {
+    let empty = create_string(state, "");
+    let mut payload = [empty; 18];
+    payload[0] = message;
+    payload[3] = create_string(state, name);
+    payload[8] = payload[3];
+    payload[6] = Val::Num(zone_channel_id(name, local_id));
+    payload[7] = Val::Num(local_id as f64);
+    for index in [9, 10, 12] {
+        payload[index] = Val::Num(0.0);
+    }
+    payload[13..17].fill(Val::Bool(false));
+    payload[17] = empty_discord_notice(state, empty);
+    super::state_backed_queries::dispatch_event_now(state, event, &payload)
+}
+
+// INFERRED: joined channel listings are local snapshot responses.
+fn list_channels(state: &mut LuaState) -> LuaResult<u32> {
+    let lines: Vec<_> = borrow_state(state)?
+        .chat_channels
+        .iter()
+        .enumerate()
+        .map(|(index, row)| format!("{}. {}", index + 1, row.name))
+        .collect();
+    let message = create_string(state, &lines.join(", "));
+    publish_chat_list_message(state, "CHAT_MSG_CHANNEL_LIST", message, 0, "")?;
+    Ok(0)
+}
+
+fn list_channel_by_name(state: &mut LuaState) -> LuaResult<u32> {
+    let name = String::from_stack(state, 1)?;
+    let (found, player) = {
+        let sim = borrow_state(state)?;
+        (
+            find_channel(&sim.chat_channels, &name),
+            sim.player.name.clone(),
+        )
+    };
+    if let Some((index, channel)) = found {
+        let mut members: Vec<_> = channel.members.into_iter().collect();
+        members.sort();
+        members.retain(|member| member != &player);
+        members.insert(0, player);
+        let message = create_string(state, &members.join(", "));
+        publish_chat_list_message(
+            state,
+            "CHAT_MSG_CHANNEL_LIST",
+            message,
+            index,
+            &channel.name,
+        )?;
+    }
+    Ok(0)
 }
 
 fn get_channel_list(state: &mut LuaState) -> LuaResult<u32> {
@@ -537,6 +598,10 @@ fn register_display_channel_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 fn register_channel_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetChannelList", get_channel_list)?;
+    if cfg!(feature = "client-retail") {
+        LuaApiMut::register_function(lua, "ListChannels", list_channels)?;
+        LuaApiMut::register_function(lua, "ListChannelByName", list_channel_by_name)?;
+    }
     LuaApiMut::register_function(lua, "GetChannelName", get_channel_name)?;
     LuaApiMut::register_function(lua, "EnumerateServerChannels", enumerate_server_channels)?;
     LuaApiMut::register_function(lua, "JoinChannelByName", join_channel_by_name)?;

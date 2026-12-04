@@ -141,6 +141,17 @@ pub fn get_available_locale_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+// INFERRED: the simulator's shipped locale catalog has no regional restriction.
+fn get_available_locales(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let _ignore_restrictions = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
+    for locale in LOCALES {
+        let name = create_string(state, locale.locale_name);
+        state.push(name);
+    }
+    Ok(LOCALES.len() as u32)
+}
+
 pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     use rilua::LuaApiMut;
     let state = lua.state_mut();
@@ -150,6 +161,17 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
         "GetAvailableLocaleInfo",
         get_available_locale_info,
     )?;
+    if cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    )) {
+        table_set_rust_fn_static(
+            state,
+            state.global,
+            "GetAvailableLocales",
+            get_available_locales,
+        )?;
+    }
     Ok(())
 }
 

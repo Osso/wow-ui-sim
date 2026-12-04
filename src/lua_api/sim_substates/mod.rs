@@ -769,6 +769,24 @@ pub struct ChatWindow {
 }
 
 impl ChatWindow {
+    /// INFERRED: the General window receives system responses and channel notices.
+    /// Retail ChatTypeInfoConstantsOverride.lua:4–5 and ChatTypeInfoConstants.lua:257–263.
+    pub(crate) fn initial_message_groups(index: i32) -> Vec<String> {
+        if index == 1
+            && cfg!(any(
+                feature = "client-retail",
+                feature = "client-wowforever"
+            ))
+        {
+            ["SYSTEM", "CHANNEL"]
+                .into_iter()
+                .map(str::to_owned)
+                .collect()
+        } else {
+            Vec::new()
+        }
+    }
+
     /// INFERRED R88g4 (native evidence pending): first-login General and Combat Log windows are shown and docked.
     pub fn for_index(index: i32) -> Self {
         let (alpha, r, g, b) = match crate::client_profile::ACTIVE {

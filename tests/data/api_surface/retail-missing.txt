@@ -21,7 +21,6 @@ BattlefieldMgrExitRequest # not-yet
 BattlefieldMgrQueueInviteResponse # not-yet
 BattlefieldMgrQueueRequest # not-yet
 BuyGuildBankTab # not-yet
-BuyGuildCharter # not-yet
 C_ActionBar.HasPetActionButtons # not-yet
 C_ActionBar.HasPetActionPetBarIndices # not-yet
 C_ActionBar.IsInterruptAction # not-yet
@@ -88,10 +87,7 @@ C_ChatInfo.IsLoggingCombat # not-yet
 C_ChatInfo.PerformEmote # not-yet: temporary Lua workaround
 C_ChatInfo.RequestCanLocalWhisperTarget # not-yet
 C_ChatInfo.SendAddonMessageLogged # not-yet
-C_ClassTalents.DeleteConfig # not-yet
-C_ClassTalents.RenameConfig # not-yet
 C_ClassTalents.SaveConfig # not-yet
-C_ClassTalents.SetUsesSharedActionBars # not-yet
 C_ClassTalents.ViewLoadout # not-yet
 C_ClickBindings.GetBindingType # not-yet: temporary Lua workaround
 C_Club.CanResolvePlayerLocationFromClubMessageData # not-yet
@@ -802,7 +798,6 @@ C_QuestLog.GetDistanceSqToQuest # not-yet
 C_QuestLog.GetQuestRewardCurrencyInfo # not-yet
 C_QuestLog.RemoveWorldQuestWatch # not-yet
 C_QuestOffer.GetQuestRewardCurrencyInfo # not-yet
-C_QuestSession.RequestSessionStop # not-yet
 C_QuestSession.SendSessionBeginResponse # not-yet
 C_QuestSession.SetQuestIsSuperTracked # not-yet
 C_RaidLocks.GetRedirectedDifficultyID # not-yet
@@ -1194,7 +1189,6 @@ GetActiveLevel # not-yet
 GetArchaeologyRaceInfoByID # not-yet
 GetAreaText # not-yet
 GetAvailableLevel # not-yet
-GetAvailableLocales # not-yet
 GetBattlefieldEstimatedWaitTime # not-yet
 GetBattlefieldMapIconScale # not-yet
 GetBattlefieldPortExpiration # not-yet
@@ -1231,7 +1225,6 @@ GetGMTicket # not-yet
 GetGraphicsCVarValueForQualityLevel # not-yet
 GetGuildBankBonusDepositMoney # not-yet
 GetGuildBankTabPermissions # not-yet
-GetGuildCharterCost # not-yet
 GetGuildMemberRecipes # not-yet
 GetGuildNewsMemberName # not-yet
 GetGuildNewsSort # not-yet
@@ -1420,12 +1413,9 @@ Kiosk.RequestHousingReset # not-yet
 Kiosk.ShutdownSession # not-yet
 Kiosk.StartSession # not-yet
 LFGTeleport # not-yet
-LearnPvpTalent # not-yet
 LearnPvpTalents # not-yet
 LearnTalent # not-yet
 LearnTalents # not-yet
-ListChannelByName # not-yet
-ListChannels # not-yet
 LoadURLIndex # not-yet
 LootMoneyNotify # not-yet
 MouseOverrideCinematicDisable # not-yet
@@ -1476,7 +1466,6 @@ QuestLogPushQuest # not-yet
 QuestLogRewardHasTreasurePicker # not-yet
 RaidProfileExists # not-yet
 RaidProfileHasUnsavedChanges # not-yet
-RandomRoll # not-yet
 RefreshLFGList # not-yet
 ReleaseAction # not-yet
 RemovePvpTalent # not-yet
@@ -1563,7 +1552,6 @@ SignPetition # not-yet
 SitStandOrDescendStart # not-yet
 SocketInventoryItem # not-yet
 SortBGList # not-yet
-SortBattlefieldScoreData # not-yet
 SortGuildRoster # not-yet
 SortGuildTradeSkill # not-yet
 Sound_GameSystem_RestartSoundSystem # not-yet: temporary Lua workaround

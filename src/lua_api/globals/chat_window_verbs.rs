@@ -458,6 +458,7 @@ fn restore_window_records(sim: &mut crate::lua_api::SimState, names: Vec<String>
     for (offset, name) in names.into_iter().enumerate() {
         let index = offset as i32 + 1;
         let mut window = ChatWindow::for_index(index);
+        window.messages = ChatWindow::initial_message_groups(index);
         window.name = name;
         window.font_size = size;
         window.shown = true;
