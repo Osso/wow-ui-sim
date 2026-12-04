@@ -72,7 +72,7 @@ fn pvp_talent_link(state: &mut LuaState) -> LuaResult<u32> {
         .get(&id)
         .and_then(|row| u32::try_from(row.spell_id).ok());
     let Some((spell, name)) =
-        spell.and_then(|spell| Some((spell, crate::spells::get_spell_name(spell)?)))
+        spell.and_then(|spell| Some((spell, crate::spell_lookup::get_spell_name(spell)?)))
     else {
         return Ok(0);
     };

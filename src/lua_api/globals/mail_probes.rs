@@ -411,7 +411,11 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetSendMailItem", get_send_mail_item)?;
     LuaApiMut::register_function(lua, "GetSendMailItemLink", get_send_mail_item_link)?;
     LuaApiMut::register_function(lua, "InboxItemCanDelete", inbox_item_can_delete)?;
-    let state = lua.state_mut();
+    register_mail_namespace(lua.state_mut())?;
+    Ok(())
+}
+
+fn register_mail_namespace(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_c_mail_table(state);
     table_set_rust_fn_static(state, table_ref, "HasNewMail", has_new_mail)?;
     table_set_rust_fn_static(state, table_ref, "CanCheckInbox", can_check_inbox)?;
