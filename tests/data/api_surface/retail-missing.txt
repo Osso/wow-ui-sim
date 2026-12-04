@@ -1073,7 +1073,6 @@ C_UserFeedback.SubmitBug # not-yet
 C_UserFeedback.SubmitSuggestion # not-yet
 C_VoiceChat.ActivateChannelTranscription # not-yet
 C_VoiceChat.CreateChannel # not-yet
-C_VoiceChat.DeactivateChannel # not-yet
 C_VoiceChat.DeactivateChannelTranscription # not-yet
 C_VoiceChat.GetLocalPlayerActiveChannelMemberInfo # not-yet
 C_VoiceChat.GetLocalPlayerMemberID # not-yet
@@ -1084,25 +1083,17 @@ C_VoiceChat.GetMemberName # not-yet
 C_VoiceChat.GetMemberVolume # not-yet
 C_VoiceChat.GetPTTButtonPressedState # not-yet
 C_VoiceChat.GetProcesses # not-yet
-C_VoiceChat.GetPushToTalkBinding # not-yet
 C_VoiceChat.IsMemberLocalPlayer # not-yet
 C_VoiceChat.IsMemberMuted # not-yet
 C_VoiceChat.IsMemberMutedForAll # not-yet
 C_VoiceChat.IsMemberSilenced # not-yet
-C_VoiceChat.IsParentalMuted # not-yet
-C_VoiceChat.IsSilenced # not-yet
 C_VoiceChat.IsSpeakForMeAllowed # not-yet
 C_VoiceChat.LeaveChannel # not-yet
-C_VoiceChat.Login # not-yet
 C_VoiceChat.Logout # not-yet
-C_VoiceChat.MarkChannelsDiscovered # not-yet
 C_VoiceChat.RequestJoinAndActivateCommunityStreamChannel # not-yet
-C_VoiceChat.RequestJoinChannelByChannelType # not-yet
 C_VoiceChat.SetMemberMuted # not-yet
 C_VoiceChat.SetMemberVolume # not-yet
 C_VoiceChat.SetPortraitTexture # not-yet
-C_VoiceChat.SetPushToTalkBinding # not-yet
-C_VoiceChat.ShouldDiscoverChannels # not-yet
 C_VoiceChat.SpeakRemoteTextSample # not-yet
 C_VoiceChat.ToggleMemberMuted # not-yet
 C_WeeklyRewards.ClaimReward # not-yet
@@ -1246,7 +1237,6 @@ GetEquipmentNameFromSpell # not-yet
 GetErrorCallstackHeight # not-yet: temporary Lua workaround
 GetEventTime # not-yet
 GetExpansionDisplayInfo # not-yet: temporary Lua workaround
-GetExpansionForLevel # not-yet
 GetFailedPVPTalentIDs # not-yet
 GetFailedTalentIDs # not-yet
 GetFileIDFromPath # not-yet
@@ -1400,7 +1390,6 @@ IsBNLogin # not-yet
 IsBreadcrumbQuest # not-yet
 IsCastingGlyph # not-yet
 IsChatAFK # not-yet
-IsChatChannelRaid # not-yet
 IsChatDND # not-yet
 IsDebugBuild # not-yet
 IsDemonHunterAvailable # not-yet

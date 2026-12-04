@@ -16,6 +16,20 @@ use rilua::{LuaApiMut, LuaResult, Val};
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetBuildInfo", get_build_info)?;
+    register_expansion_queries(lua)?;
+    LuaApiMut::register_function(lua, "GetLocale", get_locale)?;
+    LuaApiMut::register_function(lua, "IsMacClient", is_mac_client)?;
+    LuaApiMut::register_function(lua, "IsWindowsClient", is_windows_client)?;
+    super::global_observations::register_all(lua)?;
+    super::unit_observations::register_all(lua)?;
+    super::unit_power_bars::register_all(lua)?;
+    super::sound_drivers::register_all(lua)?;
+    super::guild_bank_logs::register_all(lua)?;
+    Ok(())
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn register_expansion_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetExpansionLevel", get_expansion_level)?;
     #[cfg(feature = "client-retail")]
     LuaApiMut::register_function(lua, "GetServerExpansionLevel", get_server_expansion_level)?;
@@ -36,15 +50,24 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         "GetMaxLevelForPlayerExpansion",
         get_max_level_for_player_expansion,
     )?;
-    LuaApiMut::register_function(lua, "GetLocale", get_locale)?;
-    LuaApiMut::register_function(lua, "IsMacClient", is_mac_client)?;
-    LuaApiMut::register_function(lua, "IsWindowsClient", is_windows_client)?;
-    super::global_observations::register_all(lua)?;
-    super::unit_observations::register_all(lua)?;
-    super::unit_power_bars::register_all(lua)?;
-    super::sound_drivers::register_all(lua)?;
-    super::guild_bank_logs::register_all(lua)?;
+    LuaApiMut::register_function(lua, "GetExpansionForLevel", get_expansion_for_level)?;
     Ok(())
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn get_expansion_for_level(state: &mut LuaState) -> LuaResult<u32> {
+    // INFERRED: select the smallest known cap covering the level; ties prefer newer expansions.
+    let level = i32::from_stack(state, 1)?;
+    let result = crate::client_profile::EXPANSION_LEVEL_CAPS
+        .iter()
+        .filter(|(_, cap)| level > 0 && level <= *cap)
+        .min_by_key(|(expansion, cap)| (*cap, -*expansion));
+    if let Some((expansion, _)) = result {
+        state.push(Val::Num(f64::from(*expansion)));
+        Ok(1)
+    } else {
+        Ok(0)
+    }
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

@@ -75,7 +75,11 @@ fn build_channel_table(state: &mut LuaState, channel_id: i32) -> Option<Val> {
     };
     table_set(state, tbl, "channelName", name_val);
     table_set(state, tbl, "numMembers", Val::Num(ch.members.len() as f64));
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         crate::c_api::project_forever_voice_channel(state, tbl, ch, vc.active_channel_id);
     }
     Some(tbl)

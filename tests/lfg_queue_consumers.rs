@@ -161,3 +161,17 @@ fn assert_party_menu_observations(env: &WowLuaEnv) {
         assert(not IsLFGModeActive(LE_LFG_CATEGORY_LAIR))
     "#).unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn retail_original_lfg_current_expansion_follows_level(env: &WowLuaEnv) {
+    env.exec(r#"
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_GroupFinder'))
+        A_Admin.SetPlayerLevel(75)
+        assert(LFGListUtil_GetCurrentExpansion() == LE_EXPANSION_WAR_WITHIN)
+        A_Admin.SetPlayerLevel(89)
+        assert(LFGListUtil_GetCurrentExpansion() == LE_EXPANSION_LEVEL_CURRENT)
+        assert(select('#', GetExpansionForLevel(0)) == 0)
+    "#).unwrap();
+}
+}

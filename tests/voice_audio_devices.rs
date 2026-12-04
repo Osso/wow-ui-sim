@@ -423,3 +423,104 @@ fn retail_ui32_voice_mic() {
     env.exec("A_Admin.AdvanceTime(1); Settings.OpenToCategory(Settings.AUDIO_CATEGORY_ID); A_Admin.AdvanceTime(.3)").unwrap();
     env.exec(include_str!("fixtures/ui32_voice_mic.lua")).unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_original_voice_binding_manager() {
+    let env = ready_voice_settings_env();
+    env.exec(r#"
+        local manager = assert(CustomBindingManager)
+        local kind = Enum.CustomBindingType.VoicePushToTalk
+        manager:MutateValue(kind, {'F8'})
+        assert(manager:GetBindingText(kind) == GetBindingText('F8'))
+        manager:MutateValue(kind, {'CTRL', 'F9'})
+        assert(manager:GetBindingText(kind) == GetBindingText('CTRL-F9'))
+        manager:MutateValue(kind, {})
+        assert(manager:GetBindingText(kind) == nil)
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const RETAIL_CHANNEL_SETUP: &str = r#"
+    assert(C_AddOns.IsAddOnLoaded('Blizzard_Channels'))
+    A_Admin.SetVoiceChannel(31, Enum.ChatChannelType.PrivateParty, 'Party fixture')
+    A_Admin.SetVoiceChannel(72, Enum.ChatChannelType.PublicParty, 'Instance fixture')
+    A_Admin.SetVoiceChatEnabled(true)
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_original_voice_slash_channel_selection_and_leave() {
+    let env = ready_voice_settings_env();
+    env.exec(RETAIL_CHANNEL_SETUP).unwrap();
+    env.exec(r#"
+        A_Admin.SetVoiceChatLoggedIn(true)
+        local slash = assert(SlashCmdList[SLASH_COMMAND.VOICECHAT])
+        for _, row in ipairs({{PARTY, 31}, {INSTANCE, 72}}) do
+            slash(row[1]); assert(C_VoiceChat.GetActiveChannelID() == row[2])
+            assert(C_VoiceChat.GetChannel(row[2]).isActive)
+            slash(VOICE_LEAVE_COMMAND); assert(C_VoiceChat.GetActiveChannelID() == nil)
+            assert(not C_VoiceChat.GetChannel(row[2]).isActive)
+        end
+    "#).unwrap();
+    assert!(env.state().borrow().lua_errors.is_empty());
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_original_voice_login_queues_channel_request() {
+    let env = ready_voice_settings_env();
+    env.exec(RETAIL_CHANNEL_SETUP).unwrap();
+    env.exec(r#"
+        A_Admin.SetVoiceChatLoggedIn(false)
+        local slash = assert(SlashCmdList[SLASH_COMMAND.VOICECHAT])
+        A_Admin.SetVoiceChatEnabled(false)
+        slash(PARTY)
+        assert(not ChannelFrame.queuedVoiceChannelCommands or #ChannelFrame.queuedVoiceChannelCommands == 0)
+        A_Admin.SetVoiceChatEnabled(true)
+        slash(PARTY)
+        assert(#ChannelFrame.queuedVoiceChannelCommands == 1)
+        A_Admin.SetVoiceChatLoggedIn(true)
+        A_Admin.FireEvent('VOICE_CHAT_LOGIN', Enum.VoiceChatStatusCode.Success)
+        assert(C_VoiceChat.GetActiveChannelID() == 31)
+        assert(ChannelFrame.queuedVoiceChannelCommands == nil)
+    "#).unwrap();
+    assert!(env.state().borrow().lua_errors.is_empty());
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_original_voice_discovery_consumes_host_flag() {
+    let env = ready_voice_settings_env();
+    env.exec(r#"
+        for _, pending in ipairs({false, true}) do
+            A_Admin.SetVoiceDiscoveryPending(pending)
+            assert(C_VoiceChat.ShouldDiscoverChannels() == pending)
+            ChannelFrame:CheckDiscoverChannels()
+            assert(not C_VoiceChat.ShouldDiscoverChannels())
+        end
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_original_voice_mute_icon_tracks_restrictions() {
+    let env = ready_voice_settings_env();
+    env.exec(r#"
+        A_Admin.SetVoiceChatEnabled(true)
+        C_VoiceChat.SetMuted(false)
+        A_Admin.SetVoiceChatLoggedIn(true)
+        A_Admin.FireEvent('VOICE_CHAT_LOGIN', Enum.VoiceChatStatusCode.Success)
+        local button = assert(ChatFrameToggleVoiceMuteButton)
+        assert(button:IsShown())
+        local function check(silenced, parentalMuted, atlas)
+            A_Admin.SetVoiceMuteRestrictions(silenced, parentalMuted)
+            A_Admin.FireEvent('VOICE_CHAT_SILENCED_CHANGED', silenced)
+            assert(button.Icon:GetAtlas() == atlas, tostring(button.Icon:GetAtlas()))
+        end
+        check(false, false, 'chatframe-button-icon-mic-on')
+        check(true, false, 'chatframe-button-icon-mic-silenced')
+        check(false, true, 'voicechat-icon-mic-silenced')
+        check(false, false, 'chatframe-button-icon-mic-on')
+    "#).unwrap();
+}

@@ -57,7 +57,11 @@ fn register_group_status(state: &mut LuaState) {
     set_global(state, "GetRaidRosterInfo", get_raid_roster_info);
     set_global(state, "IsInGroup", is_in_group);
     set_global(state, "IsInRaid", is_in_raid);
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         set_global(state, "IsChatChannelRaid", is_chat_channel_raid);
     }
     set_global(state, "IsPartyLFG", is_party_lfg);
@@ -902,12 +906,14 @@ fn always_false(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-// INFERRED: Forever Mainline VoiceUtils.lua:20 and VoiceChatPrompt.lua:36.
+// INFERRED: Retail and Forever Mainline VoiceUtils.lua; home group only.
 // The group model supports home membership, not independent instance rosters.
 fn is_chat_channel_raid(state: &mut LuaState) -> LuaResult<u32> {
     let kind = i32::from_stack(state, 1)?;
     // Forever ChatConstantsDocumentation.lua:49-52: PrivateParty=2, DiscordParty=5.
-    let home = matches!(kind, 2 | 5);
+    let home = kind == 2
+        || (kind == 5
+            && crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever);
     let raid = home && is_raid_group(&*borrow_state(state)?);
     state.push(Val::Bool(raid));
     Ok(1)
