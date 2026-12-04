@@ -47,6 +47,7 @@ for _, pair in ipairs({{'1459',1459,21562},{'Power Word: Fortitude',21562}}) do
     assert(C_UnitAuras.GetPlayerAuraBySpellID(pair[2]))
     local command='/cancelaura '..pair[1]
     ChatFrameUtil.OpenChat(command,ChatFrame1)
+    A_Admin.AdvanceTime(.6)
     local edit=assert(ChatFrameUtil.GetActiveWindow())
     assert(edit:IsVisible() and edit:GetText()==command)
     edit:GetScript('OnEnterPressed')(edit)

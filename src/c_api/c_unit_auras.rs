@@ -23,15 +23,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         table_set_rust_fn_static(state, public, "ClearBlockedAuras", clear_blocked_auras)?;
     }
-    // Forever 1.60.1.70707 declares this query and its selected aura source
-    // calls it. Share the existing aura/GUID model without enabling a Retail epoch.
-    if cfg!(feature = "retail-12-1-5") || cfg!(feature = "client-wowforever") {
-        table_set_rust_fn_static(state, public, "GetAuraCasterGUID", get_aura_caster_guid)?;
-    } else if cfg!(feature = "retail-12-1-0") {
-        let removed = create_table(state);
-        table_set(state, removed, "GetAuraCasterGUID", Val::Bool(true));
-        table_set(state, Val::Table(public), "__wow_removed_keys", removed);
-    }
+    register_caster_guid(state, public)?;
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
@@ -52,6 +44,21 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
     #[cfg(feature = "aura-containers")]
     register_private_enumeration(state)?;
+    Ok(())
+}
+
+// Forever declares the same caster query without enabling a Retail epoch.
+fn register_caster_guid(
+    state: &mut LuaState,
+    public: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    if cfg!(feature = "retail-12-1-5") || cfg!(feature = "client-wowforever") {
+        table_set_rust_fn_static(state, public, "GetAuraCasterGUID", get_aura_caster_guid)?;
+    } else if cfg!(feature = "retail-12-1-0") {
+        let removed = create_table(state);
+        table_set(state, removed, "GetAuraCasterGUID", Val::Bool(true));
+        table_set(state, Val::Table(public), "__wow_removed_keys", removed);
+    }
     Ok(())
 }
 

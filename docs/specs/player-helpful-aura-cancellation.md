@@ -21,6 +21,7 @@ VERIFIED: Selected Retail and Forever `BuffFrame.lua` calls `CancelUnitBuff` (87
 
 ## Known gaps (current cycle)
 
+- VERIFIED (R88h169): The native numeric path subtracts one before reading the supplied filter. The three calls do not establish a shared native eligibility or notification policy.
 - UNKNOWN: Duplicate-name selection and native eligibility beyond modeled ownership and aura polarity.
 
 ## Out of scope

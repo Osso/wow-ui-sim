@@ -26,7 +26,7 @@ fn cancel_by_instance(state: &mut LuaState) -> LuaResult<u32> {
 
     require_unit_aura_access(state, "C_UnitAuras.CancelAuraByInstanceID")?;
     let unit = String::from_stack(state, 1)?;
-    let instance = i32::from_stack(state, 2)?;
+    let instance = f64::from_stack(state, 2)? as i32;
     if unit != "player" {
         return Ok(0);
     }
