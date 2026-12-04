@@ -113,6 +113,22 @@ fn get_battlefield_status(state: &mut LuaState) -> LuaResult<u32> {
     Ok(9)
 }
 
+// INFERRED: original PVPHelper.lua:42 converts the remaining milliseconds to seconds.
+fn get_battlefield_instance_expiration(state: &mut LuaState) -> LuaResult<u32> {
+    let sim = borrow_state(state)?;
+    let queue = &sim.battlefield_queue;
+    let remaining_ms = if queue.status == BattlefieldStatus::Active {
+        queue.expiration_deadline.map_or(0, |deadline| {
+            deadline.saturating_sub(sim.clock_elapsed()).as_millis()
+        })
+    } else {
+        0
+    };
+    drop(sim);
+    state.push(Val::Num(remaining_ms as f64));
+    Ok(1)
+}
+
 /// `GetBattlefieldInstanceRunTime()` — retail returns ms since the
 /// player entered a battleground instance. The sim doesn't track that,
 /// so always 0.
@@ -736,6 +752,13 @@ fn register_battlefield_queue_globals(lua: &mut rilua::Lua) -> crate::Result<()>
     ) {
         LuaApiMut::register_function(lua, "GetMaxBattlefieldID", get_max_battlefield_id)?;
         LuaApiMut::register_function(lua, "GetBattlefieldWinner", get_battlefield_winner)?;
+        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+            LuaApiMut::register_function(
+                lua,
+                "GetBattlefieldInstanceExpiration",
+                get_battlefield_instance_expiration,
+            )?;
+        }
     }
     LuaApiMut::register_function(lua, "GetBattlefieldStatus", get_battlefield_status)?;
     LuaApiMut::register_function(

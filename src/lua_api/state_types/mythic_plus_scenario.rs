@@ -85,6 +85,7 @@ pub struct MythicPlusLastWeeklyChest {
 pub struct MythicPlusState {
     /// INFERRED pending R88cc: cached last-weekly-chest map and level.
     pub last_weekly_chest: Option<MythicPlusLastWeeklyChest>,
+    pub leaver_warning_deadline: u32,
     /// Active affixes for the current weekly rotation.
     pub current_affixes: Vec<MythicPlusAffix>,
     /// Current M+ season id (e.g. 14 = Dragonflight Season 4).
@@ -121,6 +122,7 @@ impl Default for MythicPlusState {
     fn default() -> Self {
         Self {
             last_weekly_chest: None,
+            leaver_warning_deadline: 0,
             current_affixes: vec![MythicPlusAffix {
                 id: 9,
                 season_id: 14,

@@ -383,6 +383,7 @@ fn register_admin_garrison_services(builder: TableBuilder) -> LuaResult<TableBui
 
 fn register_admin_inventory(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = register_admin_inventory_items(builder)?;
+    let builder = crate::c_api::c_paper_doll_info::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = super::real::inspect_honor::register_admin(builder)?;
     register_admin_social_names(builder)
@@ -483,6 +484,7 @@ fn register_admin_maps_tooltips(mut builder: TableBuilder) -> LuaResult<TableBui
     let builder = crate::c_api::c_tooltip_info_weekly::register_admin(builder)?;
     let builder = crate::c_api::c_weekly_rewards::vault::register_admin(builder)?;
     let builder = crate::c_api::c_pvp::catalog::register_admin(builder)?;
+    let builder = crate::c_api::c_pvp::register_admin(builder)?;
     let builder = crate::c_api::c_trade_skill_quality::register_admin(builder)?;
     let builder = crate::c_api::c_store_glue::register_admin(builder)?;
     let builder = crate::c_api::store_public_eligibility::register_admin(builder)?;

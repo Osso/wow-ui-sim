@@ -21,7 +21,9 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if applies() {
-        return builder.set_function("SetMythicPlusLeaver", set_player_leaver);
+        return builder
+            .set_function("SetMythicPlusLeaver", set_player_leaver)?
+            .set_function("SetLeaverWarningTimeLeft", supply_warning_time);
     }
     Ok(builder)
 }
@@ -43,5 +45,29 @@ fn set_player_leaver(state: &mut LuaState) -> LuaResult<u32> {
             &[Val::Bool(flagged)],
         );
     }
+    Ok(0)
+}
+
+// VERIFIED R88h164: an integral duration updates the tick deadline before notification.
+fn supply_warning_time(state: &mut LuaState) -> LuaResult<u32> {
+    let seconds = i32::from_stack(state, 1)?;
+    let duration_ms = (seconds as f32 * 1000.0).round_ties_even();
+    if duration_ms < 0.0 || duration_ms >= i32::MAX as f32 {
+        return Err(rilua::runtime_error(
+            "leaver warning duration must fit signed milliseconds",
+        ));
+    }
+    let duration_ms = duration_ms as u32;
+    let event = if duration_ms == 0 {
+        "CHALLENGE_MODE_LEAVER_TIMER_ENDED"
+    } else {
+        "CHALLENGE_MODE_LEAVER_TIMER_STARTED"
+    };
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let deadline = sim.cached_clock_ms().wrapping_add(duration_ms);
+        sim.mythic_plus.leaver_warning_deadline = if deadline == 0 { 1 } else { deadline };
+    }
+    fire_named_event_state(state, event, &[]);
     Ok(0)
 }

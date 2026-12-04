@@ -78,6 +78,7 @@ pub(super) fn set_battlefield_queue(state: &mut LuaState) -> LuaResult<u32> {
     let index = i32::from_stack(state, 1)?;
     let queued = bool::from_stack(state, 2)?;
     let mut sim = borrow_state_mut(state)?;
+    sim.battlefield_queue.expiration_deadline = None;
     sim.battlefield_queue.status = if queued {
         BattlefieldStatus::Queued
     } else {

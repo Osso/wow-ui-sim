@@ -146,7 +146,6 @@ C_Commentator.GetIndirectSpellID # not-yet
 C_Commentator.GetInstanceInfo # not-yet
 C_Commentator.GetMapInfo # not-yet
 C_Commentator.GetMatchDuration # not-yet
-C_Commentator.GetMode # not-yet
 C_Commentator.GetNumPlayers # not-yet
 C_Commentator.GetOrCreateSeries # not-yet
 C_Commentator.GetPlayerAuraInfo # not-yet

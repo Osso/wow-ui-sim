@@ -290,6 +290,7 @@ pub struct PlayerState {
     pub is_resting: bool,
     pub money: i64,
     pub item_level: f32,
+    pub minimum_item_level: i32,
     pub equipped_items: HashMap<i32, EquippedItem>,
     pub stats: CharacterStats,
     pub pvp_enabled: bool,
@@ -380,6 +381,7 @@ impl PlayerState {
             power: 100,
             power_max: 100,
             item_level: 615.0,
+            minimum_item_level: 0,
             equipped_items,
             stats,
             active_spec_index: if cfg!(feature = "client-wowforever") {
@@ -558,6 +560,7 @@ pub struct WorldState {
     pub battlefield_arena: bool,
     /// R88ei: whether the current arena record exists.
     pub current_arena_record_flag: bool,
+    pub arena_surrender_allowed: bool,
     /// Numeric active-player guild identity; zero means no guild.
     pub guild_id: u64,
     /// Zero-based active-player rank into the existing guild_ranks rights cache.

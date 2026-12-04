@@ -164,3 +164,33 @@ fn original_random_battleground_queue_uses_visible_slot(env: &WowLuaEnv) {
     "#).unwrap();
 }
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_arena_dropdown_tracks_supplied_surrender_permission() {
+    let env = load_game_ui();
+    env.exec(r#"
+        A_Admin.SetManualClock(100)
+        A_Admin.SetBattlefieldArena(true, true)
+        A_Admin.SetBattlefieldWinner(nil)
+        for _, case in ipairs({{true, false, true, 0, 12000}, {false, false, false, 1, 8000}, {true, true, false, 0, 0}}) do
+            local allowed, shuffle, enabled, mode, remainingMs = unpack(case)
+            A_Admin.SetBattlefieldActiveQueue(1, "Nagrand Arena", remainingMs)
+            A_Admin.SetCommentatorReadings(('{"mode":%d}'):format(mode))
+            PVP_UpdateStatus()
+            assert(BATTLEFIELD_SHUTDOWN_TIMER == remainingMs / 1000)
+            A_Admin.SetArenaSurrenderAllowed(allowed)
+            A_Admin.SetPvPMatch({brawl=false, soloShuffle=shuffle, factional=false})
+            local description = MenuUtil.CreateRootMenuDescription(MenuVariants.GetDefaultContextMenuMixin())
+            QueueStatusDropdown_AddBattlefieldButtons(description, 1)
+            local button, scoreboard
+            for _, row in description:EnumerateElementDescriptions() do
+                if MenuUtil.GetElementText(row) == SURRENDER_ARENA then button = row end
+                if MenuUtil.GetElementText(row) == TOGGLE_SCOREBOARD then scoreboard = row end
+            end
+            assert(button and button:IsEnabled() == enabled, 'arena surrender menu permission')
+            assert((scoreboard ~= nil) == (mode > 0), 'commentator scoreboard permission')
+            assert(C_PvP.CanSurrenderArena() == allowed)
+        end
+    "#).unwrap();
+}

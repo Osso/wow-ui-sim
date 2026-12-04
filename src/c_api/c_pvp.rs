@@ -277,7 +277,52 @@ fn join_random_training_ground_battleground(state: &mut LuaState) -> LuaResult<u
 }
 
 fn can_surrender_arena(state: &mut LuaState) -> LuaResult<u32> {
-    // The simulator does not model active rated-arena matches.
-    state.push(Val::Bool(false));
+    // R88h164: the native wrapper publishes the current decision independently.
+    let allowed = crate::lua_api::methods::borrow_state(state)?
+        .world
+        .arena_surrender_allowed;
+    state.push(Val::Bool(allowed));
     Ok(1)
+}
+
+pub(crate) fn register_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    if !crate::client_profile::ACTIVE.shares_retail_12_api() {
+        return Ok(builder);
+    }
+    builder
+        .set_function("SetArenaSurrenderAllowed", supply_arena_surrender_allowed)?
+        .set_function("SetBattlefieldActiveQueue", supply_active_battlefield_queue)
+}
+
+fn supply_arena_surrender_allowed(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let allowed = bool::from_stack(state, 1)?;
+    crate::lua_api::methods::borrow_state_mut(state)?
+        .world
+        .arena_surrender_allowed = allowed;
+    Ok(0)
+}
+
+// Supply the existing queue record independently of accepting a battlefield port.
+fn supply_active_battlefield_queue(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::state::{BattlefieldQueue, BattlefieldStatus};
+    use crate::lua_bridge::FromStack;
+    let index = i32::from_stack(state, 1)?;
+    let name = String::from_stack(state, 2)?;
+    let remaining_ms = u32::from_stack(state, 3)?;
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    let duration = std::time::Duration::from_millis(u64::from(remaining_ms));
+    let expiration_deadline = sim
+        .clock_elapsed()
+        .checked_add(duration)
+        .ok_or_else(|| rilua::runtime_error("battlefield expiration deadline overflow"))?;
+    sim.battlefield_queue = BattlefieldQueue {
+        index,
+        name,
+        status: BattlefieldStatus::Active,
+        expiration_deadline: Some(expiration_deadline),
+    };
+    Ok(0)
 }

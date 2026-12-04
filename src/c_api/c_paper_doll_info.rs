@@ -1,7 +1,7 @@
 use crate::c_api::helpers::ensure_namespace;
 use crate::lua_api::globals::inventory_slot;
-use crate::lua_api::methods::borrow_state;
-use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -111,10 +111,32 @@ fn register_cursor_queries(
     Ok(())
 }
 
-// Best guess: no display floor applies when level scaling is not modeled.
+// VERIFIED R88h164: the current player's signed integer field is absent at zero.
 fn get_min_item_level(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Nil);
+    let (present, floor) = {
+        let sim = borrow_state(state)?;
+        (sim.player.present, sim.player.minimum_item_level)
+    };
+    let value = if present && floor != 0 {
+        Val::Num(f64::from(floor))
+    } else {
+        Val::Nil
+    };
+    state.push(value);
     Ok(1)
+}
+
+pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+        return Ok(builder);
+    }
+    builder.set_function("SetMinimumItemLevel", supply_minimum_item_level)
+}
+
+fn supply_minimum_item_level(state: &mut LuaState) -> LuaResult<u32> {
+    let floor = Option::<i32>::from_stack(state, 1)?.unwrap_or(0);
+    borrow_state_mut(state)?.player.minimum_item_level = floor;
+    Ok(0)
 }
 
 /// Weapon enchant index for the main-hand (16), off-hand (17), or ranged (18)
