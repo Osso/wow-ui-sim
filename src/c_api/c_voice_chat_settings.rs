@@ -17,10 +17,11 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_VoiceChat")?;
     table_set_rust_fn_static(state, namespace, "CanAccessSettings", query_settings_access)?;
     if ACTIVE == ClientProfile::WowForever {
-        table_set_rust_fn_static(state, namespace, "SetOutputVolume", set_output_volume)?;
         forever::register(state, namespace)?;
     }
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        table_set_rust_fn_static(state, namespace, "SetOutputVolume", set_output_volume)?;
+        forever::register_capture(state, namespace)?;
         register_control_settings(state, namespace)?;
         register_mute_controls(state, namespace)?;
     }

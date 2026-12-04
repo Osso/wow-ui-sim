@@ -785,28 +785,34 @@ fn register_guild_basics(b: TableBuilder) -> LuaResult<TableBuilder> {
             "SetGuildTabardMetadata",
             crate::c_api::c_guild_info::admin_set_tabard_metadata,
         )?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let b = b.set_function(
-        "SetGuildRenameStatus",
-        crate::c_api::c_guild_info::admin_set_guild_rename_status,
+        "SetEncounterGuildNewsEnabled",
+        crate::c_api::c_guild_info::admin_set_encounter_news_enabled,
     )?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    let b = b.set_function(
-        "SetGuildEventsEnabled",
-        crate::c_api::c_guild_info::admin_set_guild_events_enabled,
-    )?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    let b = b.set_function(
-        "SetGuildReputationEnabled",
-        crate::c_api::c_guild_info::admin_set_guild_reputation_enabled,
-    )?;
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    let b = b.set_function(
-        "SetGuildPreferredPlaySettingsFeatures",
-        crate::c_api::c_guild_info::admin_set_guild_preferred_play_settings_features,
-    )?;
+    let b = register_modern_guild_basics(b)?;
     b.set_function("SetGuildRanks", set_guild_ranks)?
         .set_function("SetGuildRoster", set_guild_roster)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn register_modern_guild_basics(b: TableBuilder) -> LuaResult<TableBuilder> {
+    b.set_function(
+        "SetGuildRenameStatus",
+        crate::c_api::c_guild_info::admin_set_guild_rename_status,
+    )?
+    .set_function(
+        "SetGuildEventsEnabled",
+        crate::c_api::c_guild_info::admin_set_guild_events_enabled,
+    )?
+    .set_function(
+        "SetGuildReputationEnabled",
+        crate::c_api::c_guild_info::admin_set_guild_reputation_enabled,
+    )?
+    .set_function(
+        "SetGuildPreferredPlaySettingsFeatures",
+        crate::c_api::c_guild_info::admin_set_guild_preferred_play_settings_features,
+    )
 }
 
 fn register_guild_details_and_rules(b: TableBuilder) -> LuaResult<TableBuilder> {

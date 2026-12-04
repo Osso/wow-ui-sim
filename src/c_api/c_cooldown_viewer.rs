@@ -94,6 +94,7 @@ fn register_viewer_members(state: &mut LuaState, namespace: GcRef<Table>) -> Lua
     ) {
         table_set_rust_fn_static(state, namespace, "GetGroupBuffItems", get_group_buff_items)?;
         register_group_buff_flags(state)?;
+        register_layout_data(state, namespace)?;
     }
     Ok(())
 }
@@ -387,4 +388,22 @@ fn publish_cooldown(state: &mut LuaState, cooldown: &CooldownViewerCooldown) -> 
     }
     state.pop();
     table
+}
+
+fn register_layout_data(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(state, namespace, "GetLayoutData", query_layout_data)?;
+    table_set_rust_fn_static(state, namespace, "SetLayoutData", store_layout_data)
+}
+
+fn query_layout_data(state: &mut LuaState) -> LuaResult<u32> {
+    let data = borrow_state(state)?.cooldown_viewer_layout_data.clone();
+    let value = crate::lua_api::methods::create_string(state, &data);
+    state.push(value);
+    Ok(1)
+}
+
+fn store_layout_data(state: &mut LuaState) -> LuaResult<u32> {
+    let data = String::from_stack(state, 1)?;
+    crate::lua_api::methods::borrow_state_mut(state)?.cooldown_viewer_layout_data = data;
+    Ok(0)
 }
