@@ -6,10 +6,18 @@ use std::collections::HashMap;
 mod categories;
 mod category_search;
 mod input;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+mod limits;
 mod preview_cart;
 mod queries;
 mod snapshot;
 mod storage;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub use limits::StorageCounts;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(super) use limits::register as register_limits;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) use limits::register_admin as register_limits_admin;
 
 pub(super) use queries::register;
 pub(super) use storage::publish_storage_update;
@@ -230,6 +238,8 @@ pub struct HousingCatalogState {
     pub variants: HashMap<HousingCatalogEntryVariantID, HousingCatalogVariantRecord>,
     /// Per-GUID visibility of local cart preview objects, not purchased ownership.
     pub shown_preview_guids: std::collections::HashSet<String>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub storage_counts: StorageCounts,
 }
 
 impl HousingCatalogState {

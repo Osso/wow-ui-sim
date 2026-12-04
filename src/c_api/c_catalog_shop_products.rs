@@ -138,18 +138,14 @@ pub struct DecorQuantity {
 pub(crate) fn register_c_catalog_shop_products(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_CatalogShop")?;
     #[cfg(feature = "rest-policy-flags")]
-    table_set_rust_fn_static(state, namespace, "GetNewProducts", |s| {
-        let ids = borrow_state(s)?
-            .catalog_shop_products
-            .new_product_ids
-            .clone();
-        let result = create_table(s);
-        s.push(result);
-        for (index, id) in ids.iter().enumerate() {
-            set_table_array(s, result, index as i64 + 1, Val::Num(f64::from(*id)));
-        }
-        Ok(1)
-    })?;
+    table_set_rust_fn_static(state, namespace, "GetNewProducts", new_products)?;
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        table_set_rust_fn_static(state, namespace, "HasNewProducts", has_new_products)?;
+    }
     categories::register(state, namespace)?;
     layout::register(state, namespace)?;
     table_set_rust_fn_static(state, namespace, "GetProductInfo", product_info)?;
@@ -159,6 +155,52 @@ pub(crate) fn register_c_catalog_shop_products(state: &mut LuaState) -> LuaResul
         "GetCatalogShopProductDisplayInfo",
         product_display_info,
     )
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) fn register_notice_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function("SetCatalogShopNewProducts", set_new_products)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn set_new_products(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::c_api::crafting_input::{integer, read_array};
+    let values = read_array(state, Val::from_stack(state, 1)?)?;
+    let ids = values
+        .into_iter()
+        .map(|value| integer(value, "product ID", 1))
+        .collect::<LuaResult<Vec<_>>>()?;
+    crate::lua_api::methods::borrow_state_mut(state)?
+        .catalog_shop_products
+        .new_product_ids = ids;
+    Ok(0)
+}
+
+#[cfg(feature = "rest-policy-flags")]
+fn new_products(state: &mut LuaState) -> LuaResult<u32> {
+    let ids = borrow_state(state)?
+        .catalog_shop_products
+        .new_product_ids
+        .clone();
+    let result = create_table(state);
+    state.push(result);
+    for (index, id) in ids.into_iter().enumerate() {
+        set_table_array(state, result, index as i64 + 1, Val::Num(f64::from(id)));
+    }
+    Ok(1)
+}
+
+fn has_new_products(state: &mut LuaState) -> LuaResult<u32> {
+    // VERIFIED R88h161 (Retail 70688, Forever 70707): same count as GetNewProducts.
+    // INFERRED: identical relation in Retail 70783.
+    let has_new = !borrow_state(state)?
+        .catalog_shop_products
+        .new_product_ids
+        .is_empty();
+    state.push(Val::Bool(has_new));
+    Ok(1)
 }
 
 fn read_product_id(state: &mut LuaState) -> LuaResult<i32> {

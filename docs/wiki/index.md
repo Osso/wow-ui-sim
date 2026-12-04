@@ -6,6 +6,10 @@
 
 [Console presentation](systems/console-presentation.md) records the shared font and color observations.
 
+## [2026-12-03] investigation | Store notices and housing observations
+
+[Observation boundaries](investigations/store-and-housing-observations.md) record three original Retail consumers and the R88h161 native evidence limits.
+
 ## [2026-12-03] investigation | Retail visible UI audit 13
 
 [Retail audit-13 producers](investigations/retail-visible-ui-audit13.md) records the five original consumers and R88h160 native evidence limits.

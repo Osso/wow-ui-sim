@@ -60,7 +60,6 @@ C_CatalogShop.GetProductSortOrder # not-yet: temporary Lua workaround
 C_CatalogShop.GetRefundableDecors # not-yet: temporary Lua workaround
 C_CatalogShop.GetSpellVisualInfoForMount # not-yet: temporary Lua workaround
 C_CatalogShop.GetVirtualCurrencyBalance # not-yet: temporary Lua workaround
-C_CatalogShop.HasNewProducts # not-yet: temporary Lua workaround
 C_CatalogShop.IsProductIncludedInAnyBundle # not-yet: temporary Lua workaround
 C_CatalogShop.OpenCatalogShopInteractionFromHouse # not-yet: temporary Lua workaround
 C_CatalogShop.OpenCatalogShopInteractionFromShop # not-yet: temporary Lua workaround
@@ -566,8 +565,6 @@ C_HousingCatalog.GetAllFilterTagGroups # not-yet: temporary Lua workaround
 C_HousingCatalog.GetCartSizeLimit # not-yet: temporary Lua workaround
 C_HousingCatalog.GetCatalogEntryDebugInfoForID # not-yet
 C_HousingCatalog.GetCatalogEntryRefundTimeStampByRecordID # not-yet: temporary Lua workaround
-C_HousingCatalog.GetDecorMaxOwnedCount # not-yet: temporary Lua workaround
-C_HousingCatalog.GetDecorTotalOwnedCount # not-yet: temporary Lua workaround
 C_HousingCatalog.GetFeaturedSmallProducts # not-yet: temporary Lua workaround
 C_HousingCatalog.GetMarketInfoForDecor # not-yet: temporary Lua workaround
 C_HousingCatalog.HasFeaturedEntries # not-yet: temporary Lua workaround
@@ -641,7 +638,6 @@ C_HousingNeighborhood.GetCornerstonePurchaseMode # not-yet: temporary Lua workar
 C_HousingNeighborhood.GetDiscountedMovePrice # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetMoveCooldownTime # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetNeighborhoodMapData # not-yet: temporary Lua workaround
-C_HousingNeighborhood.GetNeighborhoodName # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetNeighborhoodPlotName # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetPreviousHouseIdentifier # not-yet: temporary Lua workaround
 C_HousingNeighborhood.HasPermissionToPurchase # not-yet: temporary Lua workaround
