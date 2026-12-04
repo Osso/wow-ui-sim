@@ -1263,6 +1263,8 @@ pub struct SimState {
     pub wrath_trainer_filters: [bool; 3],
     /// INFERRED R88cn: pending target-spell metadata supplied by the simulator host.
     pub(crate) pending_target_spell: crate::c_api::target_spell::PendingTargetSpell,
+    #[cfg(feature = "retail-12-1-0")]
+    pub(crate) spell_item_conditions: std::collections::HashSet<(i32, u64)>,
     /// Host inputs for Forever 70532; other profiles do not publish these probes.
     pub forever_startup: crate::c_api::forever_startup::StartupInputs,
     /// Host-supplied promotion state for the declared `C_ExternalEventURL` namespace.

@@ -263,3 +263,28 @@ fn original_scrapping_panel_follows_pending_owned_items(env: &WowLuaEnv) {
     "#).unwrap();
 }
 }
+
+
+prefork_full_ui_case! {
+fn original_bag_filter_matches_pending_spell_and_owned_identity(env: &WowLuaEnv) {
+    env.exec(r#"
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_FrameXMLUtil'))
+        A_Admin.ClearBags()
+        A_Admin.SetItemLocationInputs(200, true, {})
+        A_Admin.AddBagItem(0, 1, 6948, 1)
+        A_Admin.AddBagItem(0, 2, 6948, 1)
+        local a = ItemLocation:CreateFromBagAndSlot(0, 1)
+        local b = ItemLocation:CreateFromBagAndSlot(0, 2)
+        A_Admin.SetSpellItemConditionMatch(1719, a, true)
+        A_Admin.SetSpellItemConditionMatch(20154, b, true)
+        local result = ItemButtonUtil.ItemContextMatchResult
+        for _, scenario in ipairs({{1719, a, b}, {20154, b, a}}) do
+            A_Admin.SetPendingTargetSpell(scenario[1], false, false, false, true)
+            assert(ItemButtonUtil.GetItemContextMatchResultForItem(scenario[2]) == result.Match,
+                'eligible owned copy did not match pending spell')
+            assert(ItemButtonUtil.GetItemContextMatchResultForItem(scenario[3]) == result.Mismatch,
+                'same item ID inherited eligibility')
+        end
+    "#).unwrap();
+}
+}
