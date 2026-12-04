@@ -490,6 +490,7 @@ fn register_plain_host_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
     let modern_plain_globals = ACTIVE.shares_retail_12_api();
     let classic_markers = matches!(ACTIVE, ClientProfile::Era | ClientProfile::Anniversary);
+    super::real::window_mode::register(lua)?;
     if modern_plain_globals || classic_markers {
         super::real::publication_12_0_0::register_raid_marker_capability(lua)?;
     }

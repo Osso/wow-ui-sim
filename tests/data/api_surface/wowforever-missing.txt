@@ -1033,5 +1033,4 @@ UnitOwnerGUID # not-yet
 UnitPartialPower # not-yet
 UnitSelectionType # not-yet
 UnitSpellTargetName # not-yet
-UpdateWindow # not-yet
 secretunwrap # not-yet

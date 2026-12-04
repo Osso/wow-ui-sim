@@ -78,3 +78,9 @@ fn original_stable_diet(env: &WowLuaEnv) {
     ));
 }
 }
+
+prefork_full_ui_case! {
+fn original_graphics_display_confirmation(env: &WowLuaEnv) {
+    replay(env, include_str!("fixtures/retail_visible_ui_18/graphics.lua"));
+}
+}
