@@ -137,20 +137,21 @@ observe(84)
 observe(85, 0.625, 0.375, "Take the zeppelin")
 "#;
 
-#[cfg(feature = "client-retail")]
-prefork_full_ui_case! {
-fn original_map_pins_use_supplied_navigation_waypoints(env: &WowLuaEnv) {
-    env.exec(WAYPOINT_PINS).expect("original super-tracked waypoint pins");
-}
+fn run_world_map_consumer(probe: &str) {
+    crate::common::with_timeout(120, || {
+        let env = WowLuaEnv::new().expect("create game environment");
+        crate::common::load_game_startup_inventory(&env);
+        env.sync_addon_names_to_lua();
+        env.apply_post_load_workarounds();
+        let game = wow_ui_sim::screen::ScreenKind::Game;
+        wow_ui_sim::startup::fire_startup_events_for_screen(&env, game);
+        env.exec(probe).expect("original world-map pins");
+    });
 }
 
-#[cfg(feature = "client-wowforever")]
 #[test]
-fn forever_original_map_pins_use_supplied_navigation_waypoints() {
-    crate::common::with_timeout(120, || {
-        crate::common::forever_game_env().exec(WAYPOINT_PINS)
-            .expect("original super-tracked waypoint pins");
-    });
+fn original_map_pins_use_supplied_navigation_waypoints() {
+    run_world_map_consumer(WAYPOINT_PINS);
 }
 
 const GRAVEYARD_PINS: &str = r#"
@@ -184,18 +185,7 @@ OpenWorldMap(84)
 observe(71, 0.125, 0.5, "West cemetery", true)
 "#;
 
-#[cfg(feature = "client-retail")]
-prefork_full_ui_case! {
-fn original_map_pins_use_supplied_graveyard_list(env: &WowLuaEnv) {
-    env.exec(GRAVEYARD_PINS).expect("original selectable graveyard pins");
-}
-}
-
-#[cfg(feature = "client-wowforever")]
 #[test]
-fn forever_original_map_pins_use_supplied_graveyard_list() {
-    crate::common::with_timeout(120, || {
-        crate::common::forever_game_env().exec(GRAVEYARD_PINS)
-            .expect("original selectable graveyard pins");
-    });
+fn original_map_pins_use_supplied_graveyard_list() {
+    run_world_map_consumer(GRAVEYARD_PINS);
 }
