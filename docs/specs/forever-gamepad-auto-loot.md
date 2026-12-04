@@ -21,7 +21,7 @@ VERIFIED: Forever `LootFrameDocumentation.lua:11` declares `C_LootFrame.TryAutoL
 
 ## Known gaps (current cycle)
 
-- UNKNOWN: Native failure/notification order for full bags, roll/bind restrictions and currency settlement.
+- VERIFIED (R88h169): the UI calls TryAutoLoot once and has independent slot-clear, slot-change, bind-confirm, inventory-full and close handlers. UNKNOWN: Native traversal order, failure policy, bind/roll behavior and the native close boundary.
 
 ## Out of scope
 

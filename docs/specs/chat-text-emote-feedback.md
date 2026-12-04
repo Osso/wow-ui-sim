@@ -1,6 +1,6 @@
 # Local chat text emote feedback
 
-VERIFIED: Retail and Forever `ChatInfoDocumentation.lua:451` declares `C_ChatInfo.PerformEmote`. Selected `Shared/ChatFrameEditBox.lua` passes the `Mainline/ChatEmoteConstants.lua` token and the text after the command. The edit box treats a true return as restricted.
+VERIFIED: Retail and Forever `ChatInfoDocumentation.lua:451` declares `C_ChatInfo.PerformEmote`. Selected `Shared/ChatFrameEditBox.lua` passes the `Mainline/ChatEmoteConstants.lua` token and the text after the command. The edit box treats a true return as restricted. VERIFIED (R88h169): the trailing text is in the target-name slot, not a custom-text field; exact native Boolean outcomes or event contents are UNKNOWN.
 
 ## What it must do
 

@@ -1,3 +1,7 @@
+## [2026-12-04] investigation | Forever visible UI audit 17
+
+[Combat Log history](systems/combat-log-history.md), [hostile target selection](../specs/target-selection-history.md), and [Edit Mode layout sharing](../specs/edit-mode-layout-sharing.md) record the simulator model changes and the R88h169 native evidence boundaries.
+
 ## [2026-12-04] implementation | Virtual gamepad runtime
 
 [Virtual gamepad runtime](systems/virtual-gamepad-runtime.md) records the modeled catalog and the INFERRED selection and output contract.

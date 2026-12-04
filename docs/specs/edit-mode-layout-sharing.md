@@ -21,7 +21,7 @@ VERIFIED: Retail and Forever `EditModeManagerDocumentation.lua:11–39` declare 
 
 ## Known gaps (current cycle)
 
-- VERIFIED (R88h160): export takes a non-nil table and returns a string; import takes a non-nil string and may return no values. INFERRED native fragment: the importer reads a space-delimited version. Complete native grammar remains UNKNOWN; the versioned simulator-local codec is not advertised as Blizzard-compatible.
+- VERIFIED (R88h160): export takes a non-nil table and returns a string; import takes a non-nil string and may return no values. VERIFIED (R88h169): Retail 70688 writes native prefix `2 <systemCount>`; Forever 70707 writes `5 <style> <systemCount>` and declares a nullable `interfaceStyle`. The remaining settings codec and escape grammar are UNKNOWN. The versioned simulator-local codec is not either native format.
 
 ## Out of scope
 

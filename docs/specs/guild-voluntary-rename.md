@@ -21,7 +21,7 @@ VERIFIED: Retail/Forever `GuildInfoDocumentation.lua:277/301` and `:293/326` dec
 
 ## Known gaps (current cycle)
 
-- UNKNOWN: Server-wide name reservation, availability, refund, persistence and event order.
+- VERIFIED (R88h169): the status request returns a Boolean; the check and purchase requests declare no success return. The voluntary result event is separate from the required-rename event. UNKNOWN: Server-wide reservation, availability, cost settlement, refund, persistence and reply order.
 
 ## Out of scope
 
