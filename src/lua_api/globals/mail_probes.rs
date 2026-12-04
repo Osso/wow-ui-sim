@@ -85,6 +85,38 @@ fn has_new_mail(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+// INFERRED: the simulator appends new inbox messages. Read the newest three
+// distinct unread senders for the original minimap tooltip.
+fn latest_three_senders(state: &mut LuaState) -> LuaResult<u32> {
+    let senders = {
+        let sim = borrow_state(state)?;
+        let mut seen = std::collections::HashSet::new();
+        sim.player
+            .inbox
+            .iter()
+            .rev()
+            .filter(|mail| !mail.was_read && !mail.sender.is_empty())
+            .map(|mail| mail.sender.as_str())
+            .filter(|sender| seen.insert(*sender))
+            .take(3)
+            .map(str::to_owned)
+            .collect::<Vec<_>>()
+    };
+    for sender in &senders {
+        let value = create_string(state, sender);
+        state.push(value);
+    }
+    Ok(senders.len() as u32)
+}
+
+fn register_unread_senders(lua: &mut rilua::Lua) -> crate::Result<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        LuaApiMut::register_function(lua, "GetLatestThreeSenders", latest_three_senders)?;
+    }
+    Ok(())
+}
+
 fn mailbox_index(raw_index: f64) -> Option<usize> {
     let index = raw_index as i32;
     index
@@ -377,6 +409,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
             get_selected_stationery_texture,
         )?;
     }
+    register_unread_senders(lua)?;
     LuaApiMut::register_function(lua, "HasNewMail", has_new_mail)?;
     LuaApiMut::register_function(lua, "GetInboxNumItems", get_inbox_num_items)?;
     LuaApiMut::register_function(lua, "GetInboxHeaderInfo", get_inbox_header_info)?;

@@ -1238,7 +1238,6 @@ GetLFGRoleUpdateMember # not-yet
 GetLFGSuspendedPlayers # not-yet
 GetLFRChoiceOrder # not-yet
 GetLatestCompletedComparisonAchievements # not-yet
-GetLatestThreeSenders # not-yet
 GetLatestUpdatedComparisonStats # not-yet
 GetLatestUpdatedStats # not-yet
 GetLootInfo # not-yet

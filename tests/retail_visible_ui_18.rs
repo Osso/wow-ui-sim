@@ -1,0 +1,14 @@
+#![cfg(feature = "client-retail")]
+
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+fn replay(env: &WowLuaEnv, route: &str) {
+    env.set_screen_size(1600.0, 1200.0);
+    env.exec(route).unwrap();
+}
+
+prefork_full_ui_case! {
+fn original_minimap_mail_senders(env: &WowLuaEnv) {
+    replay(env, include_str!("fixtures/retail_visible_ui_18/mail.lua"));
+}
+}
