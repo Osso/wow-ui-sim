@@ -15,6 +15,7 @@ assert(frame:IsEventRegistered('CHAT_MSG_TEXT_EMOTE'))
 local count=frame:GetNumMessages()
 for _, case in ipairs({{'/wave','You wave.'},{'/cheer','You cheer!'}}) do
     ChatFrameUtil.OpenChat(case[1],frame)
+    A_Admin.AdvanceTime(.6)
     local edit=assert(ChatFrameUtil.GetActiveWindow())
     assert(edit:IsVisible() and edit:GetText()==case[1])
     edit:GetScript('OnEnterPressed')(edit)
