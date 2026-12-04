@@ -15,6 +15,11 @@ fn run_slash_case(input: &str, commands: &str) {
 }
 
 #[test]
+fn original_afk_toggles_outside_a_rated_deserter_match() {
+    run_slash_case("", include_str!("fixtures/visible_ui_afk.lua"));
+}
+
+#[test]
 fn original_startattack_selects_the_requested_enemy() {
     run_slash_case("", include_str!("fixtures/visible_ui_startattack.lua"));
 }
