@@ -1159,6 +1159,8 @@ pub struct SimState {
     pub lfg_queue_entries: Vec<crate::lua_api::state_types::collections::LfgQueueEntry>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub lfg_lock_states: Vec<crate::lua_api::state_types::collections::LfgLockState>,
+    pub(crate) group_finder_denial: Option<String>,
+    pub(crate) dungeon_finder_denial: Option<String>,
     pub lfg_active_categories: std::collections::HashSet<i32>,
     pub lfg_queued_dungeons: std::collections::HashMap<i32, std::collections::BTreeSet<i32>>,
     /// Host-supplied expand-search prompt key and opaque data.
