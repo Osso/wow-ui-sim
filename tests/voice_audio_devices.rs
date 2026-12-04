@@ -214,7 +214,7 @@ fn forever_original_voice_ducking_slider() {
     "#).unwrap();
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn ready_voice_settings_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     env.exec("A_Admin.SetManualClock(0); A_Admin.SetVoiceSettingsAccess(true)")
@@ -406,4 +406,20 @@ fn forever_original_voice_mute_icon_tracks_restrictions() {
         check(false, false, 'chatframe-button-icon-mic-on')
     "#).unwrap();
     assert!(env.state().borrow().lua_errors.is_empty());
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_ui32_voice_volume() {
+    let env = ready_voice_settings_env();
+    env.exec("A_Admin.AdvanceTime(1); Settings.OpenToCategory(Settings.AUDIO_CATEGORY_ID); A_Admin.AdvanceTime(.3)").unwrap();
+    env.exec(include_str!("fixtures/ui32_voice_volume.lua")).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_ui32_voice_mic() {
+    let env = ready_voice_settings_env();
+    env.exec("A_Admin.AdvanceTime(1); Settings.OpenToCategory(Settings.AUDIO_CATEGORY_ID); A_Admin.AdvanceTime(.3)").unwrap();
+    env.exec(include_str!("fixtures/ui32_voice_mic.lua")).unwrap();
 }

@@ -163,8 +163,11 @@ fn get_microphone_volume(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_output_volume(state: &mut LuaState) -> LuaResult<u32> {
     let vol = f64::from(borrow_state(state)?.voice_chat.output_volume);
-    let value = if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
-    {
+    let value = if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         (vol * 100.0).round()
     } else {
         vol

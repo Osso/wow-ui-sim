@@ -102,6 +102,7 @@ fn register_tree(state: &mut LuaState) -> LuaResult<()> {
         ("GetTree", get_tree),
         ("HasAnyPendingConduits", any_pending),
         ("HasPendingConduitsInSoulbind", has_pending),
+        ("CommitPendingConduitsInSoulbind", commit_pending),
     ] {
         table_set_rust_fn_static(state, ns, name, handler)?;
     }
@@ -477,4 +478,80 @@ fn unselected_pending(state: &mut LuaState) -> LuaResult<u32> {
     drop(sim);
     state.push(Val::Bool(pending));
     Ok(1)
+}
+
+#[derive(Clone, Copy)]
+struct CommittedSocket {
+    node: i32,
+    before: (i32, i32),
+    after: (i32, i32),
+}
+
+impl SoulbindView {
+    fn commit(&mut self, id: i32) -> Vec<CommittedSocket> {
+        if !self.can_modify {
+            return Vec::new();
+        }
+        let Some(tree) = self.trees.get_mut(&id).filter(|tree| tree.editable) else {
+            return Vec::new();
+        };
+        let changes = tree
+            .nodes
+            .iter_mut()
+            .filter_map(|node| {
+                let conduit = self.pending_conduits.remove(&node.id)?;
+                let before = (node.conduit_id, node.conduit_rank);
+                let rank = self.conduits.get(&conduit).map_or(0, |data| data.rank);
+                node.conduit_id = conduit;
+                node.conduit_rank = rank;
+                Some(CommittedSocket {
+                    node: node.id,
+                    before,
+                    after: (conduit, rank),
+                })
+            })
+            .collect();
+        self.pending_soulbind_ids.retain(|pending| *pending != id);
+        changes
+    }
+}
+
+fn commit_pending(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let changes = borrow_state_mut(state)?.soulbind_view.commit(id);
+    for change in changes {
+        if change.before.0 != 0 {
+            notify_committed(
+                state,
+                "SOULBIND_CONDUIT_UNINSTALLED",
+                change.node,
+                change.before,
+            )?;
+        }
+        if change.after.0 != 0 {
+            notify_committed(
+                state,
+                "SOULBIND_CONDUIT_INSTALLED",
+                change.node,
+                change.after,
+            )?;
+        }
+    }
+    Ok(0)
+}
+
+fn notify_committed(
+    state: &mut LuaState,
+    event: &str,
+    node: i32,
+    conduit: (i32, i32),
+) -> LuaResult<()> {
+    let data = create_table(state);
+    table_set_static(state, data, "conduitID", Val::Num(f64::from(conduit.0)));
+    table_set_static(state, data, "conduitRank", Val::Num(f64::from(conduit.1)));
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+        state,
+        event,
+        &[Val::Num(f64::from(node)), data],
+    )
 }

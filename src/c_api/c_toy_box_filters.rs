@@ -109,7 +109,7 @@ pub(crate) fn register(builder: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("GetToyFromIndex", filtered_toy_id)?
         .set_function("SetFilterString", set_search_text)?;
     let builder = register_visibility_filters(builder)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = builder.set_function("PickupToyBoxItem", pickup_toy)?;
     register_category_filters(builder)
 }
@@ -298,8 +298,8 @@ fn publish_toy_update(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-// Forever Mainline/Blizzard_ToyBox.lua:307 forwards the owned item ID.
-#[cfg(feature = "client-wowforever")]
+// Retail and Forever Mainline/Blizzard_ToyBox.lua forward the owned item ID.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn pickup_toy(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::real::cursor_model;
     use crate::lua_api::state::CursorInfo;
