@@ -831,12 +831,16 @@ fn is_weekly_reward_available(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_leaver_penalty_warning_time_left(state: &mut LuaState) -> LuaResult<u32> {
     let sim = borrow_state(state)?;
-    let now = sim.clock_elapsed().as_secs_f64();
-    let seconds = sim
-        .mythic_plus
-        .leaver_warning_deadline
-        .map_or(0.0, |end| (end - now).max(0.0));
+    let deadline = sim.mythic_plus.leaver_warning_deadline;
+    let now = sim.cached_clock_ms();
+    let remaining_ms = if deadline == 0 {
+        0
+    } else {
+        deadline.wrapping_sub(now) as i32
+    };
+    // VERIFIED R88h164: scale the positive signed difference in single precision.
+    let seconds = remaining_ms.max(0) as f32 * 0.001;
     drop(sim);
-    state.push(Val::Num(seconds));
+    state.push(Val::Num(f64::from(seconds)));
     Ok(1)
 }

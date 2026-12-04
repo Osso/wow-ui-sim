@@ -48,23 +48,25 @@ fn set_player_leaver(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-// INFERRED: the host observes a remaining duration or an explicit timer end.
+// VERIFIED R88h164: an integral duration updates the tick deadline before notification.
 fn supply_warning_time(state: &mut LuaState) -> LuaResult<u32> {
-    let seconds = f64::from_stack(state, 1)?;
-    if !seconds.is_finite() || seconds < 0.0 {
+    let seconds = i32::from_stack(state, 1)?;
+    let duration_ms = (seconds as f32 * 1000.0).round_ties_even();
+    if duration_ms < 0.0 || duration_ms >= i32::MAX as f32 {
         return Err(rilua::runtime_error(
-            "leaver warning duration must be finite and nonnegative",
+            "leaver warning duration must fit signed milliseconds",
         ));
     }
-    let event = if seconds > 0.0 {
-        "CHALLENGE_MODE_LEAVER_TIMER_STARTED"
-    } else {
+    let duration_ms = duration_ms as u32;
+    let event = if duration_ms == 0 {
         "CHALLENGE_MODE_LEAVER_TIMER_ENDED"
+    } else {
+        "CHALLENGE_MODE_LEAVER_TIMER_STARTED"
     };
     {
         let mut sim = borrow_state_mut(state)?;
-        let now = sim.clock_elapsed().as_secs_f64();
-        sim.mythic_plus.leaver_warning_deadline = (seconds > 0.0).then_some(now + seconds);
+        let deadline = sim.cached_clock_ms().wrapping_add(duration_ms);
+        sim.mythic_plus.leaver_warning_deadline = if deadline == 0 { 1 } else { deadline };
     }
     fire_named_event_state(state, event, &[]);
     Ok(0)
