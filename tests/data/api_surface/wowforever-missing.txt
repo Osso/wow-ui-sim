@@ -348,8 +348,6 @@ C_HouseExterior.GetCoreFixtureOptionsInfo # not-yet: temporary Lua workaround
 C_HouseExterior.HasHoveredFixture # not-yet: temporary Lua workaround
 C_HouseExterior.IsAnyDecorAttachedToCoreFixture # not-yet: temporary Lua workaround
 C_HouseExterior.IsAnyDecorAttachedToDoor # not-yet: temporary Lua workaround
-C_HouseExterior.IsExteriorDecorHidden # not-yet: temporary Lua workaround
-C_HouseExterior.SetExteriorDecorHidden # not-yet: temporary Lua workaround
 C_Housing.AcceptNeighborhoodOwnership # not-yet
 C_Housing.CanTakeReportScreenshot # not-yet
 C_Housing.CreateGuildNeighborhood # not-yet
@@ -393,7 +391,6 @@ C_HousingCatalog.GetCartSizeLimit # not-yet: temporary Lua workaround
 C_HousingCatalog.GetCatalogEntryRefundTimeStampByRecordID # not-yet: temporary Lua workaround
 C_HousingCatalog.GetFeaturedSmallProducts # not-yet: temporary Lua workaround
 C_HousingCatalog.GetMarketInfoForDecor # not-yet: temporary Lua workaround
-C_HousingCatalog.HasFeaturedEntries # not-yet: temporary Lua workaround
 C_HousingCatalog.HousingMarketActionAddToCart # not-yet: temporary Lua workaround
 C_HousingCatalog.HousingMarketActionClearCart # not-yet: temporary Lua workaround
 C_HousingCatalog.HousingMarketActionRemoveFromCart # not-yet: temporary Lua workaround
@@ -465,7 +462,6 @@ C_HousingNeighborhood.GetNeighborhoodMapData # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetNeighborhoodPlotName # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetPreviousHouseIdentifier # not-yet: temporary Lua workaround
 C_HousingNeighborhood.HasPermissionToPurchase # not-yet: temporary Lua workaround
-C_HousingNeighborhood.IsNeighborhoodManager # not-yet: temporary Lua workaround
 C_HousingNeighborhood.IsNeighborhoodOwner # not-yet: temporary Lua workaround
 C_HousingNeighborhood.IsPlotAvailableForPurchase # not-yet: temporary Lua workaround
 C_HousingNeighborhood.IsPlotOwnedByPlayer # not-yet: temporary Lua workaround

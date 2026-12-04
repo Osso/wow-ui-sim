@@ -22,6 +22,16 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         "local install = (function(legacy)\n{HOUSING_CATALOG_STATE_LUA}\nend)({legacy})\n{install_legacy}"
     );
     lua.exec(&source)?;
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    lua.exec(
+        r#"
+        function C_HousingNeighborhood.IsNeighborhoodManager() return false end
+        function C_HousingCatalog.HasFeaturedEntries() return true end
+        local decorHidden = false
+        function C_HouseExterior.IsExteriorDecorHidden() return decorHidden end
+        function C_HouseExterior.SetExteriorDecorHidden(value) decorHidden = not not value end
+    "#,
+    )?;
     Ok(())
 }
 
