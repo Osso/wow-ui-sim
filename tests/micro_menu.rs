@@ -96,6 +96,10 @@ fn setup_env() -> WowLuaEnv {
     env
 }
 
+fn with_grouped_micro_menu(assertions: impl FnOnce(&WowLuaEnv)) {
+    common::grouped_fixture::with_env("micro_menu", setup_env, assertions);
+}
+
 fn install_professions_book_bootstrap(env: &WowLuaEnv, ui: &Path) {
     let bootstrap_path = ui.join("Blizzard_ProfessionsBook/Blizzard_ProfessionsBook_Bootstrap.lua");
     let source = std::fs::read_to_string(&bootstrap_path).unwrap_or_else(|error| {
@@ -324,37 +328,39 @@ fn micro_menu_game_menu_button_opens_game_menu(env: &WowLuaEnv) {
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn main_menu_microbutton_click_toggles_game_menu() {
-    let env = setup_env();
-    env.exec("A_Admin.SetMouseOverFrame(MainMenuMicroButton)")
-        .expect("mouse-over fixture should select MainMenuMicroButton");
-    env.exec("MainMenuMicroButton:Click()")
-        .expect("MainMenuMicroButton first click failed");
-    assert!(frame_is_shown(&env, "GameMenuFrame"));
-    env.exec("MainMenuMicroButton:Click()")
-        .expect("MainMenuMicroButton second click failed");
-    assert!(!frame_is_shown(&env, "GameMenuFrame"));
+    with_grouped_micro_menu(|env| {
+        env.exec("A_Admin.SetMouseOverFrame(MainMenuMicroButton)")
+            .expect("mouse-over fixture should select MainMenuMicroButton");
+        env.exec("MainMenuMicroButton:Click()")
+            .expect("MainMenuMicroButton first click failed");
+        assert!(frame_is_shown(env, "GameMenuFrame"));
+        env.exec("MainMenuMicroButton:Click()")
+            .expect("MainMenuMicroButton second click failed");
+        assert!(!frame_is_shown(env, "GameMenuFrame"));
+    });
 }
 
 #[cfg(any(feature = "client-wowforever", feature = "client-retail"))]
 #[test]
 fn friends_frame_starts_hidden_and_close_all_windows_hides_it() {
-    let env = setup_env();
-    assert!(
-        !frame_is_shown(&env, "FriendsFrame"),
-        "FriendsFrame should start hidden after startup"
-    );
-    env.exec("ShowUIPanel(FriendsFrame)")
-        .expect("FriendsFrame should open through the original panel manager");
-    assert!(
-        frame_is_shown(&env, "FriendsFrame"),
-        "ShowUIPanel should show FriendsFrame"
-    );
-    env.exec("CloseAllWindows()")
-        .expect("CloseAllWindows should run through the original panel manager");
-    assert!(
-        !frame_is_shown(&env, "FriendsFrame"),
-        "CloseAllWindows should hide FriendsFrame"
-    );
+    with_grouped_micro_menu(|env| {
+        assert!(
+            !frame_is_shown(env, "FriendsFrame"),
+            "FriendsFrame should start hidden after startup"
+        );
+        env.exec("ShowUIPanel(FriendsFrame)")
+            .expect("FriendsFrame should open through the original panel manager");
+        assert!(
+            frame_is_shown(env, "FriendsFrame"),
+            "ShowUIPanel should show FriendsFrame"
+        );
+        env.exec("CloseAllWindows()")
+            .expect("CloseAllWindows should run through the original panel manager");
+        assert!(
+            !frame_is_shown(env, "FriendsFrame"),
+            "CloseAllWindows should hide FriendsFrame"
+        );
+    });
 }
 
 #[cfg(all(feature = "client-retail", feature = "optional-tests"))]
@@ -507,16 +513,16 @@ end
 
 #[test]
 fn micro_menu_layout_stays_locked() {
-    let env = setup_env();
-    if cfg!(feature = "client-wrath") {
-        env.exec(include_str!("micro_menu/wrath_layout.lua"))
-            .unwrap();
-        return;
-    }
-    let result: String = env
-        .eval(&format!(
-            "{MICRO_MENU_PLACEMENT_LUA}{}",
-            r#"
+    with_grouped_micro_menu(|env| {
+        if cfg!(feature = "client-wrath") {
+            env.exec(include_str!("micro_menu/wrath_layout.lua"))
+                .unwrap();
+            return;
+        }
+        let result: String = env
+            .eval(&format!(
+                "{MICRO_MENU_PLACEMENT_LUA}{}",
+                r#"
             local EPS = 0.75
 
             local function approx(actual, expected, eps)
@@ -621,38 +627,40 @@ fn micro_menu_layout_stays_locked() {
 
             return "ok"
             "#,
-        ))
-        .unwrap();
-    assert_eq!(
-        result, "ok",
-        "Micro menu layout should remain locked: {result}"
-    );
+            ))
+            .unwrap();
+        assert_eq!(
+            result, "ok",
+            "Micro menu layout should remain locked: {result}"
+        );
+    });
 }
 
 post_wrath_ui_fixture! {
 #[test]
 fn micro_menu_professions_button_loads_and_opens_panel() {
-    let env = setup_env();
-    let book = professions_book_frame_expr();
-    assert!(
-        !frame_exists(&env, book),
-        "{book} should not exist before click"
-    );
-    click_button(&env, "ProfessionMicroButton").expect("ProfessionMicroButton click failed");
-    assert!(
-        frame_is_shown(&env, book),
-        "{book} should be shown after clicking ProfessionMicroButton"
-    );
-    if cfg!(feature = "client-wowforever") {
+    with_grouped_micro_menu(|env| {
+        let book = professions_book_frame_expr();
         assert!(
-            frame_is_shown(&env, "ProfessionsFrame.BookPage")
-                && !frame_is_shown(&env, "ProfessionsFrame.CraftingPage"),
-            "Forever ProfessionMicroButton should select the ProfessionsFrame book page"
+            !frame_exists(env, book),
+            "{book} should not exist before click"
         );
-    }
+        click_button(env, "ProfessionMicroButton").expect("ProfessionMicroButton click failed");
+        assert!(
+            frame_is_shown(env, book),
+            "{book} should be shown after clicking ProfessionMicroButton"
+        );
+        if cfg!(feature = "client-wowforever") {
+            assert!(
+                frame_is_shown(env, "ProfessionsFrame.BookPage")
+                    && !frame_is_shown(env, "ProfessionsFrame.CraftingPage"),
+                "Forever ProfessionMicroButton should select the ProfessionsFrame book page"
+            );
+        }
 
-    assert_primary_profession_actions(&env);
-    assert_primary_profession_parchment(&env);
+        assert_primary_profession_actions(env);
+        assert_primary_profession_parchment(env);
+    });
 }
 }
 
@@ -687,38 +695,40 @@ fn assert_primary_profession_parchment(env: &WowLuaEnv) {
 
 #[test]
 fn micro_menu_player_spells_button_loads_and_opens_panel() {
-    let env = setup_env();
-    if cfg!(feature = "client-wrath") {
-        assert!(!frame_is_shown(&env, "SpellBookFrame"));
-        click_button(&env, "SpellbookMicroButton").expect("native spellbook click");
-        assert!(frame_is_shown(&env, "SpellBookFrame"));
-        return;
-    }
-    assert!(
-        !frame_exists(&env, "PlayerSpellsFrame"),
-        "PlayerSpellsFrame should not exist before click"
-    );
-    click_button(&env, "PlayerSpellsMicroButton").expect("PlayerSpellsMicroButton click failed");
-    assert!(
-        frame_is_shown(&env, "PlayerSpellsFrame"),
-        "PlayerSpellsFrame should be shown after clicking PlayerSpellsMicroButton"
-    );
+    with_grouped_micro_menu(|env| {
+        if cfg!(feature = "client-wrath") {
+            assert!(!frame_is_shown(env, "SpellBookFrame"));
+            click_button(env, "SpellbookMicroButton").expect("native spellbook click");
+            assert!(frame_is_shown(env, "SpellBookFrame"));
+            return;
+        }
+        assert!(
+            !frame_exists(env, "PlayerSpellsFrame"),
+            "PlayerSpellsFrame should not exist before click"
+        );
+        click_button(env, "PlayerSpellsMicroButton").expect("PlayerSpellsMicroButton click failed");
+        assert!(
+            frame_is_shown(env, "PlayerSpellsFrame"),
+            "PlayerSpellsFrame should be shown after clicking PlayerSpellsMicroButton"
+        );
+    });
 }
 
 poi_button_panel_fixture! {
 post_wrath_ui_fixture! {
 #[test]
 fn micro_menu_collections_button_loads_and_opens_panel() {
-    let env = setup_env();
-    assert!(
-        !frame_exists(&env, "CollectionsJournal"),
-        "CollectionsJournal should not exist before click"
-    );
-    click_button(&env, "CollectionsMicroButton").expect("CollectionsMicroButton click failed");
-    assert!(
-        frame_is_shown(&env, "CollectionsJournal"),
-        "CollectionsJournal should be shown after clicking CollectionsMicroButton"
-    );
+    with_grouped_micro_menu(|env| {
+        assert!(
+            !frame_exists(env, "CollectionsJournal"),
+            "CollectionsJournal should not exist before click"
+        );
+        click_button(env, "CollectionsMicroButton").expect("CollectionsMicroButton click failed");
+        assert!(
+            frame_is_shown(env, "CollectionsJournal"),
+            "CollectionsJournal should be shown after clicking CollectionsMicroButton"
+        );
+    });
 }
 }
 }
@@ -730,16 +740,17 @@ post_wrath_ui_fixture! {
 #[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn micro_menu_housing_button_loads_and_opens_panel() {
-    let env = setup_env();
-    assert!(
-        !frame_exists(&env, "HousingDashboardFrame"),
-        "HousingDashboardFrame should not exist before click"
-    );
-    click_button(&env, "HousingMicroButton").expect("HousingMicroButton click failed");
-    assert!(
-        frame_is_shown(&env, "HousingDashboardFrame"),
-        "HousingDashboardFrame should be shown after clicking HousingMicroButton"
-    );
+    with_grouped_micro_menu(|env| {
+        assert!(
+            !frame_exists(env, "HousingDashboardFrame"),
+            "HousingDashboardFrame should not exist before click"
+        );
+        click_button(env, "HousingMicroButton").expect("HousingMicroButton click failed");
+        assert!(
+            frame_is_shown(env, "HousingDashboardFrame"),
+            "HousingDashboardFrame should be shown after clicking HousingMicroButton"
+        );
+    });
 }
 }
 
@@ -750,52 +761,53 @@ fn micro_menu_housing_button_loads_and_opens_panel() {
 #[cfg(not(feature = "client-wowforever"))]
 #[test]
 fn micro_menu_achievement_button_loads_and_opens_panel() {
-    let env = setup_env();
-    assert!(
-        !frame_exists(&env, "AchievementFrame"),
-        "AchievementFrame should not exist before click"
-    );
-    // Click may error in post-show setup; we only care that the frame is shown
-    let _ = click_button(&env, "AchievementMicroButton");
-    assert!(
-        frame_exists(&env, "AchievementFrame"),
-        "AchievementFrame should exist after clicking AchievementMicroButton"
-    );
-    assert!(
-        frame_is_shown(&env, "AchievementFrame"),
-        "AchievementFrame should be shown after clicking AchievementMicroButton"
-    );
-
-    if !cfg!(feature = "client-wrath") {
-        let background_atlas: String = env
-            .eval("return AchievementFrame.Background:GetAtlas() or ''")
-            .expect("AchievementFrame background atlas should be readable");
-        assert_eq!(
-            background_atlas, "UI-Background-Rock-Brown",
-            "AchievementFrame background should use its current atlas"
+    with_grouped_micro_menu(|env| {
+        assert!(
+            !frame_exists(env, "AchievementFrame"),
+            "AchievementFrame should not exist before click"
         );
-    }
-    let categories_bg = texture_path(&env, "AchievementFrameCategoriesBG");
-    let expected_categories_bg = if cfg!(feature = "client-wrath") {
-        r"Interface\AchievementFrame\UI-Achievement-AchievementBackground"
-    } else {
-        r"Interface\AchievementFrame\UI-Achievement-Parchment"
-    };
-    assert_eq!(
-        categories_bg, expected_categories_bg,
-        "Achievement categories texture should match its native runtime skin"
-    );
+        // Click may error in post-show setup; we only care that the frame is shown
+        let _ = click_button(env, "AchievementMicroButton");
+        assert!(
+            frame_exists(env, "AchievementFrame"),
+            "AchievementFrame should exist after clicking AchievementMicroButton"
+        );
+        assert!(
+            frame_is_shown(env, "AchievementFrame"),
+            "AchievementFrame should be shown after clicking AchievementMicroButton"
+        );
 
-    let header = if cfg!(feature = "client-wrath") {
-        "AchievementFrameHeaderLeft"
-    } else {
-        "AchievementFrame.Header.Left"
-    };
-    let header_left = texture_path(&env, header);
-    assert_eq!(
-        header_left, r"Interface\AchievementFrame\UI-Achievement-Header",
-        "Achievement header texture should be assigned"
-    );
+        if !cfg!(feature = "client-wrath") {
+            let background_atlas: String = env
+                .eval("return AchievementFrame.Background:GetAtlas() or ''")
+                .expect("AchievementFrame background atlas should be readable");
+            assert_eq!(
+                background_atlas, "UI-Background-Rock-Brown",
+                "AchievementFrame background should use its current atlas"
+            );
+        }
+        let categories_bg = texture_path(env, "AchievementFrameCategoriesBG");
+        let expected_categories_bg = if cfg!(feature = "client-wrath") {
+            r"Interface\AchievementFrame\UI-Achievement-AchievementBackground"
+        } else {
+            r"Interface\AchievementFrame\UI-Achievement-Parchment"
+        };
+        assert_eq!(
+            categories_bg, expected_categories_bg,
+            "Achievement categories texture should match its native runtime skin"
+        );
+
+        let header = if cfg!(feature = "client-wrath") {
+            "AchievementFrameHeaderLeft"
+        } else {
+            "AchievementFrame.Header.Left"
+        };
+        let header_left = texture_path(env, header);
+        assert_eq!(
+            header_left, r"Interface\AchievementFrame\UI-Achievement-Header",
+            "Achievement header texture should be assigned"
+        );
+    });
 }
 
 #[cfg(feature = "retail-12-1-0")]
@@ -902,41 +914,42 @@ fn game_menu_buttons_display_text(env: &WowLuaEnv) {
 
 #[test]
 fn micro_menu_guild_button_loads_and_opens_panel() {
-    let env = setup_env();
-    if cfg!(feature = "client-wrath") {
-        click_button(&env, "SocialsMicroButton").expect("native social panel click");
-        env.exec("FriendsFrameTab3:Click()")
-            .expect("native guild tab click");
-        assert!(frame_is_shown(&env, "GuildFrame"));
-        return;
-    }
-    // Click may error in post-show setup; we only care that the frame exists
-    let _ = click_button(&env, "GuildMicroButton");
-    assert!(
-        frame_exists(&env, "CommunitiesFrame"),
-        "CommunitiesFrame should exist after clicking GuildMicroButton"
-    );
+    with_grouped_micro_menu(|env| {
+        if cfg!(feature = "client-wrath") {
+            click_button(env, "SocialsMicroButton").expect("native social panel click");
+            env.exec("FriendsFrameTab3:Click()")
+                .expect("native guild tab click");
+            assert!(frame_is_shown(env, "GuildFrame"));
+            return;
+        }
+        // Click may error in post-show setup; we only care that the frame exists
+        let _ = click_button(env, "GuildMicroButton");
+        assert!(
+            frame_exists(env, "CommunitiesFrame"),
+            "CommunitiesFrame should exist after clicking GuildMicroButton"
+        );
+    });
 }
 
 #[test]
 fn main_menu_performance_bar_uses_seeded_network_stats() {
-    let env = setup_env();
-    if cfg!(feature = "client-wrath") {
-        env.exec(
-            r#"
+    with_grouped_micro_menu(|env| {
+        if cfg!(feature = "client-wrath") {
+            env.exec(
+                r#"
             MainMenuMicroButton.updateInterval = 0
             local onUpdate = assert(MainMenuMicroButton:GetScript("OnUpdate"))
             onUpdate(MainMenuMicroButton, 0)
             local r, g, b = MainMenuBarPerformanceBar:GetVertexColor()
             assert(r == 0 and g == 1 and b == 0, "native latency bar must stay green")
         "#,
-        )
-        .unwrap();
-        return;
-    }
-    let result: String = env
-        .eval(
-            r#"
+            )
+            .unwrap();
+            return;
+        }
+        let result: String = env
+            .eval(
+                r#"
             local loaded, reason = C_AddOns.LoadAddOn("Blizzard_PerformanceBar")
             if not loaded then
                 return "load_failed:" .. tostring(reason)
@@ -958,12 +971,13 @@ fn main_menu_performance_bar_uses_seeded_network_stats() {
 
             return "ok"
             "#,
-        )
-        .unwrap();
-    assert_eq!(
-        result, "ok",
-        "Main menu performance bar should use seeded latency values and stay green for low latency: {result}"
-    );
+            )
+            .unwrap();
+        assert_eq!(
+            result, "ok",
+            "Main menu performance bar should use seeded latency values and stay green for low latency: {result}"
+        );
+    });
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1002,13 +1016,13 @@ fn performance_bar_fallbacks_preserve_other_profile_values() {
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn performance_bar_tooltip_displays_supplied_metrics() {
-    let env = setup_env();
-    let default_fps: f64 = env.eval("return GetFramerate()").expect("GetFramerate");
-    assert_eq!(default_fps, 60.0);
-    load_performance_bar_tooltip(&env);
-    let shown: bool = env
-        .eval(
-            r#"
+    with_grouped_micro_menu(|env| {
+        let default_fps: f64 = env.eval("return GetFramerate()").expect("GetFramerate");
+        assert_eq!(default_fps, 60.0);
+        load_performance_bar_tooltip(env);
+        let shown: bool = env
+            .eval(
+                r#"
             local ok, message = pcall(A_Admin.SetAddOnUsage, "MissingPerformanceAddon", 1, 2)
             assert(not ok and tostring(message):find("MissingPerformanceAddon", 1, true),
                 "unknown addon usage input must fail with its addon name")
@@ -1028,12 +1042,13 @@ fn performance_bar_tooltip_displays_supplied_metrics() {
             end
             return fpsFound and first and second and first < second
         "#,
-        )
-        .expect("original PerformanceBar tooltip should display supplied metrics");
-    assert!(
-        shown,
-        "original PerformanceBar tooltip must use both supplied values"
-    );
+            )
+            .expect("original PerformanceBar tooltip should display supplied metrics");
+        assert!(
+            shown,
+            "original PerformanceBar tooltip must use both supplied values"
+        );
+    });
 }
 
 #[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
@@ -1122,25 +1137,26 @@ fn check_performance_bar_tooltip(env: &WowLuaEnv, input: Option<PerformanceProto
 #[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
 #[test]
 fn performance_bar_tooltip_uses_supplied_protocols_and_zero_bandwidth() {
-    let env = setup_env();
-    let default_fps: f64 = env.eval("return GetFramerate()").expect("GetFramerate");
-    assert_eq!(default_fps, 60.0);
-    load_performance_bar_tooltip(&env);
-    check_performance_bar_tooltip(
-        &env,
-        Some(PerformanceProtocolTypes {
-            home: ProtocolCode::One,
-            world: ProtocolCode::Two,
-        }),
-    );
-    check_performance_bar_tooltip(
-        &env,
-        Some(PerformanceProtocolTypes {
-            home: ProtocolCode::Two,
-            world: ProtocolCode::One,
-        }),
-    );
-    check_performance_bar_tooltip(&env, None);
+    with_grouped_micro_menu(|env| {
+        let default_fps: f64 = env.eval("return GetFramerate()").expect("GetFramerate");
+        assert_eq!(default_fps, 60.0);
+        load_performance_bar_tooltip(env);
+        check_performance_bar_tooltip(
+            env,
+            Some(PerformanceProtocolTypes {
+                home: ProtocolCode::One,
+                world: ProtocolCode::Two,
+            }),
+        );
+        check_performance_bar_tooltip(
+            env,
+            Some(PerformanceProtocolTypes {
+                home: ProtocolCode::Two,
+                world: ProtocolCode::One,
+            }),
+        );
+        check_performance_bar_tooltip(env, None);
+    });
 }
 
 fn load_micro_menu_fixture_addons(env: &WowLuaEnv) {
@@ -1164,57 +1180,59 @@ fn load_micro_menu_fixture_addons(env: &WowLuaEnv) {
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn micro_menu_legacy_button_opens_legacy_system_with_supplied_renown() {
-    let env = setup_env();
-    let locked: (bool, bool) = env
-        .eval("return LegacyMicroButton:IsEnabled(), LegacySystemFrame ~= nil")
-        .unwrap();
-    assert_eq!(
-        locked,
-        (false, false),
-        "no Legacy renown: button disabled, UI not loaded"
-    );
-    env.exec("A_Admin.SetMajorFactionRenown(Constants.LegacyConsts.LEGACY_REWARD_TRACK_FACTION_ID, 2, 10)")
-        .expect("supply Legacy renown");
-    assert!(
-        env.eval::<bool>("return LegacyMicroButton:IsEnabled()")
-            .unwrap(),
-        "renown change event should enable LegacyMicroButton"
-    );
-    click_button(&env, "LegacyMicroButton").expect("LegacyMicroButton click failed");
-    assert!(
-        frame_is_shown(&env, "LegacySystemFrame"),
-        "LegacySystemFrame should be shown after clicking LegacyMicroButton"
-    );
+    with_grouped_micro_menu(|env| {
+        let locked: (bool, bool) = env
+            .eval("return LegacyMicroButton:IsEnabled(), LegacySystemFrame ~= nil")
+            .unwrap();
+        assert_eq!(
+            locked,
+            (false, false),
+            "no Legacy renown: button disabled, UI not loaded"
+        );
+        env.exec("A_Admin.SetMajorFactionRenown(Constants.LegacyConsts.LEGACY_REWARD_TRACK_FACTION_ID, 2, 10)")
+            .expect("supply Legacy renown");
+        assert!(
+            env.eval::<bool>("return LegacyMicroButton:IsEnabled()")
+                .unwrap(),
+            "renown change event should enable LegacyMicroButton"
+        );
+        click_button(env, "LegacyMicroButton").expect("LegacyMicroButton click failed");
+        assert!(
+            frame_is_shown(env, "LegacySystemFrame"),
+            "LegacySystemFrame should be shown after clicking LegacyMicroButton"
+        );
+    });
 }
 
 #[cfg(all(feature = "client-retail", feature = "casc"))]
 #[test]
 fn professions_book_parchment_draws_above_inset_marble() {
-    let env = setup_env();
-    click_button(&env, "ProfessionMicroButton").expect("open original professions book");
-    assert!(frame_is_shown(&env, "ProfessionsBookFrame"));
-    let mut state = env.state().borrow_mut();
-    let widgets = &state.widgets;
-    let book = widgets.get_id_by_name("ProfessionsBookFrame").unwrap();
-    let inset = widgets.get_id_by_name("ProfessionsBookFrameInset").unwrap();
-    assert_eq!(widgets.get(book).unwrap().frame_level, widgets.get(inset).unwrap().frame_level);
-    let marble = widgets.get(inset).unwrap().children_keys["Bg"];
-    let pages = ["ProfessionsBookPage1", "ProfessionsBookPage2"]
-        .map(|name| widgets.get_id_by_name(name).unwrap());
-    let buckets = state.get_strata_buckets().unwrap();
-    let position = |id| buckets.iter().flatten().position(|&entry| entry == id).unwrap();
-    for page in pages {
-        assert!(position(marble) < position(page), "marble must draw below parchment page {page}");
-    }
+    with_grouped_micro_menu(|env| {
+        click_button(env, "ProfessionMicroButton").expect("open original professions book");
+        assert!(frame_is_shown(env, "ProfessionsBookFrame"));
+        let mut state = env.state().borrow_mut();
+        let widgets = &state.widgets;
+        let book = widgets.get_id_by_name("ProfessionsBookFrame").unwrap();
+        let inset = widgets.get_id_by_name("ProfessionsBookFrameInset").unwrap();
+        assert_eq!(widgets.get(book).unwrap().frame_level, widgets.get(inset).unwrap().frame_level);
+        let marble = widgets.get(inset).unwrap().children_keys["Bg"];
+        let pages = ["ProfessionsBookPage1", "ProfessionsBookPage2"]
+            .map(|name| widgets.get_id_by_name(name).unwrap());
+        let buckets = state.get_strata_buckets().unwrap();
+        let position = |id| buckets.iter().flatten().position(|&entry| entry == id).unwrap();
+        for page in pages {
+            assert!(position(marble) < position(page), "marble must draw below parchment page {page}");
+        }
+    });
 }
 
 #[cfg(all(feature = "client-retail", feature = "casc"))]
 #[test]
 fn professions_book_pages_take_intrinsic_file_dimensions() {
-    let env = setup_env();
-    click_button(&env, "ProfessionMicroButton").expect("open original professions book");
-    env.exec(
-        r#"
+    with_grouped_micro_menu(|env| {
+        click_button(env, "ProfessionMicroButton").expect("open original professions book");
+        env.exec(
+            r#"
         assert(ProfessionsBookFrame:IsShown())
         local left, right = ProfessionsBookPage1, ProfessionsBookPage2
         for _, sample in ipairs({{left, 512}, {right, 32}}) do
@@ -1226,6 +1244,7 @@ fn professions_book_pages_take_intrinsic_file_dimensions() {
         end
         assert(math.abs(right:GetLeft() - left:GetRight()) < 0.1, "pages must meet at seam")
     "#,
-    )
-    .unwrap();
+        )
+        .unwrap();
+    });
 }
