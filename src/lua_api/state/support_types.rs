@@ -407,8 +407,6 @@ pub struct HousingState {
     pub market_enabled: bool,
     /// INFERRED: explicit host feature policy, disabled until configured.
     pub market_shop_enabled: bool,
-    /// INFERRED host observation: featured market entries are available.
-    pub featured_entries_available: bool,
     /// Host market-cart removal capability; INFERRED unconfigured false.
     pub market_cart_full_remove_enabled: bool,
     /// Last plot selected in the house finder; no purchase/teleport implied.

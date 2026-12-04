@@ -780,10 +780,11 @@ fn housing_market_shop_tracks_supplied_featured_availability() {
         env.exec(r#"
             assert(C_AddOns.IsAddOnLoaded('Blizzard_HousingEventHandler'))
             A_Admin.SetHousingMarketShopEnabled(true)
-            for _, available in ipairs({true, false, true}) do
-                A_Admin.SetHousingFeaturedEntriesAvailable(available)
-                assert(HousingFramesUtil.IsHousingMarketShopAvailable() == available,
-                       'market shop gate must reflect featured availability')
+            for _, case in ipairs({{'[5001]', true, 1}, {'[]', false, 0}, {'[77001]', true, 0}}) do
+                A_Admin.SetHousingFeaturedBundleIDs(case[1])
+                assert(#C_HousingCatalog.GetFeaturedBundles() == case[3])
+                assert(HousingFramesUtil.IsHousingMarketShopAvailable() == case[2],
+                       'market shop gate must reflect raw featured collection')
             end
             A_Admin.SetHousingMarketShopEnabled(false)
             assert(not HousingFramesUtil.IsHousingMarketShopAvailable())

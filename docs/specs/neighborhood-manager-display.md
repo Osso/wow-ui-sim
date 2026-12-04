@@ -4,7 +4,7 @@
 
 ## What it must do
 
-- [ ] INFERRED: return one Boolean from the current observation; false before supply.
+- [ ] INFERRED: return one Boolean from the current observation; false before supply. VERIFIED (R88h162, Retail 70688 and Forever 70707): the native getter can return false when an internal lookup has no object.
 - [ ] INFERRED: `A_Admin.SetHousingNeighborhoodManager` replaces the observation without changing the current neighborhood or granting server authority.
 - [ ] The selected charter roster displays or hides its invite button when its original neighborhood-information event arrives with the respective observation.
 

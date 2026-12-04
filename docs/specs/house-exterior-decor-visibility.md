@@ -1,6 +1,6 @@
 # House exterior decor visibility
 
-`C_HouseExterior.IsExteriorDecorHidden` and `SetExteriorDecorHidden` expose the exterior editor's visibility state. VERIFIED: Retail and Forever `HouseExteriorUIDocumentation.lua:141–147,182–189,217–225` declare the query, setter and synchronous `HOUSE_EXTERIOR_DECOR_HIDDEN_CHANGED` Boolean event. The selected Retail HouseEditor TOC loads ExteriorCustomizationMode Lua/XML; the original `OnShow`, event handler and checkbox callback read and write the state (`Blizzard_HouseEditorExteriorCustomizationMode.lua:75–102,178–184`).
+`C_HouseExterior.IsExteriorDecorHidden` and `SetExteriorDecorHidden` expose the exterior editor's visibility state. VERIFIED: Retail and Forever `HouseExteriorUIDocumentation.lua:141–147,182–189,217–225` declare the query, setter and synchronous `HOUSE_EXTERIOR_DECOR_HIDDEN_CHANGED` Boolean event. VERIFIED (R88h162, Retail 70688 and Forever 70707): the native getter reads an available setting or separate default byte; the setter parses the Boolean and writes when the setting is available. The selected Retail HouseEditor TOC loads ExteriorCustomizationMode Lua/XML; the original `OnShow`, event handler and checkbox callback read and write the state (`Blizzard_HouseEditorExteriorCustomizationMode.lua:75–102,178–184`).
 
 ## What it must do
 
@@ -23,7 +23,7 @@
 
 ## Known gaps (current cycle)
 
-- [ ] UNKNOWN: exact native initial state, reset lifetime, same-value write and secret-argument policy.
+- [ ] UNKNOWN: exact native default byte, setting availability, reset and persistence lifetime, setter-to-event timing, same-value write and argument/secret policy.
 
 ## Out of scope
 

@@ -196,6 +196,8 @@ pub(crate) fn register_admin(
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
     #[cfg(feature = "housing-room-queries")]
     let builder = super::layout::register_admin(builder)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let builder = super::presentation::register_admin(builder)?;
     builder
         .set_function("SetHouseEditorStatus", admin_set_status)?
         .set_function(

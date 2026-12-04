@@ -1,12 +1,12 @@
 # Housing featured-market availability
 
-`C_HousingCatalog.HasFeaturedEntries` reads the current host's featured-market availability observation. VERIFIED: Retail and Forever `HousingCatalogUIDocumentation.lua:287` declare the Boolean query. Retail `Blizzard_HousingEventHandler.toc:3–5` selects `Blizzard_HousingEventHandler.lua:10–12`; its original `HousingFramesUtil.IsHousingMarketShopAvailable` combines the feature, public-store and featured-entry gates. `Blizzard_HouseEditorStorageFrame.lua:215–223` uses that helper for cart visibility.
+`C_HousingCatalog.HasFeaturedEntries` tests the unfiltered featured-bundle collection. VERIFIED (R88h162, Retail 70688 and Forever 70707): the native predicate tests the raw count used by `GetFeaturedBundles`, not the count after filtering rows. INFERRED: the existing Rust featured bundle ID vector represents that collection. VERIFIED: Retail and Forever `HousingCatalogUIDocumentation.lua:287` declare the Boolean query. Retail `Blizzard_HousingEventHandler.toc:3–5` selects `Blizzard_HousingEventHandler.lua:10–12`; its original `HousingFramesUtil.IsHousingMarketShopAvailable` combines the feature, public-store and featured-entry gates. `Blizzard_HouseEditorStorageFrame.lua:215–223` uses that helper for cart visibility.
 
 ## What it must do
 
-- [ ] INFERRED: return the supplied Boolean observation, with false before supply.
-- [ ] INFERRED: allow the host to replace the observation using `A_Admin.SetHousingFeaturedEntriesAvailable`; keep the separate market-shop policy independent.
-- [ ] The original market-shop gate distinguishes available from unavailable featured entries when the other policies permit the shop.
+- [ ] Return false for an empty featured ID vector and true for a nonempty vector, including references that the filtered bundle getter omits.
+- [ ] INFERRED: `A_Admin.SetHousingFeaturedBundleIDs` replaces the vector with a supplied JSON array of integer IDs; the separate market-shop policy remains independent.
+- [ ] The original market-shop gate distinguishes the raw count from the filtered bundle result when the other policies permit the shop.
 
 ## How it works
 
@@ -14,8 +14,8 @@
 
 ## Implementation inventory
 
-- `src/c_api/c_housing/presentation.rs` — query and host observation setters.
-- `src/lua_api/state/support_types.rs` — the observation and independent shop policy.
+- `src/c_api/c_housing_bundles.rs` — shared featured collection, predicate and host replacement.
+- `src/c_api/c_housing/presentation.rs` — host policy registration.
 
 ## Tests asserting this spec
 
@@ -23,7 +23,7 @@
 
 ## Known gaps (current cycle)
 
-- [ ] UNKNOWN: native featured-entry eligibility and catalog-fetch lifecycle. The supplied observation does not synthesize a list of products or bundles.
+- [ ] UNKNOWN: native collection acquisition, row filter details and update timing relative to catalog-fetch and market refresh events.
 
 ## Out of scope
 
