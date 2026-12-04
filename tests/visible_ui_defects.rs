@@ -774,6 +774,25 @@ fn bulletin_board_invite_button_tracks_neighborhood_manager() {
 
 #[cfg(feature = "client-retail")]
 #[test]
+fn housing_market_shop_tracks_supplied_featured_availability() {
+    with_shipped_retail_ui(|env| {
+        env.set_server_mirrored_cvar("bpayStoreEnable", "1").unwrap();
+        env.exec(r#"
+            assert(C_AddOns.IsAddOnLoaded('Blizzard_HousingEventHandler'))
+            A_Admin.SetHousingMarketShopEnabled(true)
+            for _, available in ipairs({true, false, true}) do
+                A_Admin.SetHousingFeaturedEntriesAvailable(available)
+                assert(HousingFramesUtil.IsHousingMarketShopAvailable() == available,
+                       'market shop gate must reflect featured availability')
+            end
+            A_Admin.SetHousingMarketShopEnabled(false)
+            assert(not HousingFramesUtil.IsHousingMarketShopAvailable())
+        "#).unwrap();
+    });
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
 fn runeforge_modes_initialize_currency_and_missing_items() {
     with_shipped_retail_ui(|env| {
         env.exec(r#"

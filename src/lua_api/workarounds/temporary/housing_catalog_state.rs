@@ -18,7 +18,12 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     );
     lua.exec(&source)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    lua.exec("function C_HousingNeighborhood.IsNeighborhoodManager() return false end")?;
+    lua.exec(
+        r#"
+        function C_HousingNeighborhood.IsNeighborhoodManager() return false end
+        function C_HousingCatalog.HasFeaturedEntries() return true end
+    "#,
+    )?;
     Ok(())
 }
 

@@ -566,7 +566,6 @@ C_HousingCatalog.GetDecorMaxOwnedCount # not-yet: temporary Lua workaround
 C_HousingCatalog.GetDecorTotalOwnedCount # not-yet: temporary Lua workaround
 C_HousingCatalog.GetFeaturedSmallProducts # not-yet: temporary Lua workaround
 C_HousingCatalog.GetMarketInfoForDecor # not-yet: temporary Lua workaround
-C_HousingCatalog.HasFeaturedEntries # not-yet: temporary Lua workaround
 C_HousingCatalog.HousingMarketActionAddToCart # not-yet: temporary Lua workaround
 C_HousingCatalog.HousingMarketActionClearCart # not-yet: temporary Lua workaround
 C_HousingCatalog.HousingMarketActionRemoveFromCart # not-yet: temporary Lua workaround

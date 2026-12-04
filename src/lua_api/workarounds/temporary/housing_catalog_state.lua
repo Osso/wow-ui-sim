@@ -844,7 +844,6 @@ C_HousingCatalog = __wow_merge_namespace(C_HousingCatalog, {
   GetMarketInfoForDecor = function(decorID)
     return __wow_housing_copy_market_info(decorID)
   end,
-  HasFeaturedEntries = function() return true end,
   HousingMarketActionAddToCart = function(productID)
     local market = __wow_housing_seeded_market_state[productID]
     if not market then
