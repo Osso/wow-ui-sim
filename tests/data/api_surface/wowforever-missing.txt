@@ -311,9 +311,6 @@ C_Garrison.RushHealFollower # not-yet
 C_Garrison.SetAutoCombatSpellFastForward # not-yet
 C_GenericWidgetDisplay.Acknowledge # not-yet
 C_GenericWidgetDisplay.Close # not-yet
-C_GossipInfo.RefreshOptions # not-yet
-C_GossipInfo.SelectOption # not-yet
-C_GossipInfo.SelectOptionByIndex # not-yet
 C_GuildInfo.GetGuildRankOrder # not-yet
 C_GuildInfo.MemberExistsByName # not-yet
 C_GuildInfo.QueryGuildMemberRecipes # not-yet

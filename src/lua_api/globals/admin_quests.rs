@@ -286,6 +286,7 @@ pub(super) fn open_quest_npc(state: &mut LuaState) -> LuaResult<u32> {
         let mut sim = borrow_state_mut(state)?;
         sim.gossip.active = true;
         sim.gossip.presentation = Default::default();
+        sim.gossip.option_actions.reset_dialog();
         sim.gossip.text = QUEST_GREETING_TEXT.to_string();
         sim.gossip.options.clear();
         sim.gossip.active_quests.clear();
@@ -320,6 +321,7 @@ pub(super) fn open_multi_quest_npc(state: &mut LuaState) -> LuaResult<u32> {
         let mut sim = borrow_state_mut(state)?;
         sim.gossip.active = true;
         sim.gossip.presentation = Default::default();
+        sim.gossip.option_actions.reset_dialog();
         sim.gossip.text = QUEST_GREETING_TEXT.to_string();
         sim.gossip.options.clear();
         #[cfg(feature = "client-wowforever")]
@@ -348,6 +350,7 @@ pub(super) fn close_quest_npc(state: &mut LuaState) -> LuaResult<u32> {
         let mut sim = borrow_state_mut(state)?;
         sim.gossip.active = false;
         sim.gossip.presentation = Default::default();
+        sim.gossip.option_actions.reset_dialog();
         sim.quest_log_entries.readiness.dialog = None;
         sim.gossip.text.clear();
         sim.gossip.options.clear();
