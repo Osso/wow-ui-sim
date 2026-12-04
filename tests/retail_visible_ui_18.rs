@@ -90,3 +90,102 @@ fn original_pvp_talent_chat_link(env: &WowLuaEnv) {
     replay(env, include_str!("fixtures/retail_visible_ui_18/pvp_link.lua"));
 }
 }
+
+prefork_full_ui_case! {
+fn original_visible_19_cancel_form(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_19/common.lua"),
+        include_str!("fixtures/retail_visible_ui_19/cancel_form.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_19_dungeon(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_19/common.lua"),
+        include_str!("fixtures/retail_visible_ui_19/dungeon.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_19_raid(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_19/common.lua"),
+        include_str!("fixtures/retail_visible_ui_19/raid.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_19_legacy(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_19/common.lua"),
+        include_str!("fixtures/retail_visible_ui_19/legacy.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_19_reset(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_19/common.lua"),
+        include_str!("fixtures/retail_visible_ui_19/reset.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_19_petition_sign(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_19/common.lua"),
+        include_str!("fixtures/retail_visible_ui_19/petition_sign.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_19_petition_rename(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_19/common.lua"),
+        include_str!("fixtures/retail_visible_ui_19/petition_rename.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_19_pet_summon(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_19/common.lua"),
+        include_str!("fixtures/retail_visible_ui_19/pet_summon.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_19_guild_info(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_19/common.lua"),
+        include_str!("fixtures/retail_visible_ui_19/guild_info.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_19_channel_owner(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_19/common.lua"),
+        include_str!("fixtures/retail_visible_ui_19/channel_owner.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_19_currency_log(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_19/common.lua"),
+        include_str!("fixtures/retail_visible_ui_19/currency_log.lua"),
+    ));
+}
+}

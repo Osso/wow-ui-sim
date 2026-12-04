@@ -1,0 +1,10 @@
+A_Admin.SetAccountCurrencyTransferEnabled(true)
+ToggleCharacter('TokenFrame'); tick()
+local button=TokenFrame.CurrencyTransferLogToggleButton
+assert(button:IsVisible() and button:IsEnabled())
+A_Admin.SetCurrencyTransferHistory(false,{})
+button:Click(); tick()
+assert(CurrencyTransferLog:IsVisible() and CurrencyTransferLog.LoadingSpinner:IsVisible())
+A_Admin.SetCurrencyTransferHistory(true,{})
+tick()
+assert(not CurrencyTransferLog.LoadingSpinner:IsVisible() and CurrencyTransferLog.EmptyLogMessage:IsVisible())
