@@ -9,8 +9,6 @@ fn gamepad_loot_all_claims_distinct_items() {
 }
 
 const LOOT_ALL: &str = r#"
-local p=StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED'); if p then p:GetButton2():Click() end
-A_Admin.SetManualClock(100)
 A_Admin.SetUsingGamepad(true)
 A_Admin.AdvanceTime(.6)
 A_Admin.ClearLoot()
@@ -23,8 +21,10 @@ assert(C_AddOns.IsAddOnLoaded('Blizzard_UIPanels_Game'))
 assert(LootFrame:IsVisible() and InputUtil.IsGamepadUIEnabled() and GetNumLootItems()==2)
 local prompt=assert(LootFrame.gamepadFooter:GetPromptedBindingToDisplayForKey(GAMEPAD_FACE_LEFT))
 assert(prompt:GetFooterBindingLabel()==FRAME_ACTION_LOOT_ALL)
-prompt:TriggerBinding(1,true)
-prompt:TriggerBinding(1,false)
+local action=GetBindingAction(GAMEPAD_FACE_LEFT,true)
+local button=assert(_G[assert(action:match('^CLICK ([^:]+):LeftButton$'),action)])
+button:Click('LeftButton',true)
+button:Click('LeftButton',false)
 A_Admin.AdvanceTime(.8)
 assert(GetNumLootItems()==0 and not LootFrame:IsVisible(),'loot window remained open')
 assert(C_Item.GetItemCount(1728)==beforeSword+1,'sword not received')

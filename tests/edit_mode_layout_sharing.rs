@@ -31,6 +31,7 @@ fn edit_mode_share_and_import_distinct_layouts() {
 #[cfg(feature = "client-retail")]
 prefork_full_ui_case! {
 fn edit_mode_share_and_import_distinct_layouts(env: &WowLuaEnv) {
+    env.exec("local p=StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED'); if p then p:GetButton2():Click() end; A_Admin.SetManualClock(100)").unwrap();
     assert_layout_exchange(env);
 }
 }
@@ -56,7 +57,7 @@ const EDIT_COPY: &str = r#"
     assert(dialog.AcceptButton:IsEnabled()); dialog.AcceptButton:Click(); A_Admin.AdvanceTime(.3)
     assert(frame:GetActiveLayoutInfo().layoutName==name)
     frame.LayoutDropdown:OpenMenu(); A_Admin.AdvanceTime(.2)
-    menuRow(HUD_EDIT_MODE_SHARE_LAYOUT):GetElementDescription():ForceOpenSubmenu(); A_Admin.AdvanceTime(.2)
+    local share=menuRow(HUD_EDIT_MODE_SHARE_LAYOUT); share:GetScript("OnMouseDown")(share,"LeftButton"); A_Admin.AdvanceTime(.2)
     local copy=menuRow(HUD_EDIT_MODE_COPY_TO_CLIPBOARD)
     assert(copy:IsEnabled()); copy:Click(); A_Admin.AdvanceTime(.2)
 "#;
@@ -82,8 +83,6 @@ const EDIT_IMPORT: &str = r#"
 "#;
 
 const OPEN_EDIT_MODE: &str = r#"
-local p=StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED'); if p then p:GetButton2():Click() end
-A_Admin.SetManualClock(100)
 ShowUIPanel(EditModeManagerFrame)
 A_Admin.AdvanceTime(.2)
 assert(EditModeManagerFrame:IsVisible())
