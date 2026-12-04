@@ -965,7 +965,6 @@ GetErrorCallstackHeight # not-yet: temporary Lua workaround
 GetEventTime # not-yet
 GetEvictionTimeRemaining # not-yet
 GetExpansionDisplayInfo # not-yet: temporary Lua workaround
-GetExpansionForLevel # not-yet
 GetFileIDFromPath # not-yet
 GetGameMessageInfo # not-yet
 GetGlancingBlowChance # not-yet
