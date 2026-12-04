@@ -48,7 +48,6 @@ fn start_duel(state: &mut LuaState) -> LuaResult<u32> {
         .interaction_dialogs
         .outgoing_duel_guids
         .push(guid);
-    notify_duel_requested(state)?;
     Ok(0)
 }
 
@@ -71,16 +70,6 @@ fn find_duel_opponent(sim: &crate::lua_api::state::SimState, name: &str) -> Opti
         .iter()
         .position(|member| member.connected && member.name.eq_ignore_ascii_case(name))?;
     Some(guid_for_unit(sim, &format!("party{}", index + 1)))
-}
-
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-fn notify_duel_requested(state: &mut LuaState) -> LuaResult<()> {
-    use crate::c_api::global_val;
-    use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-
-    let message_type = global_val(state, "LE_GAME_ERR_DUEL_REQUESTED");
-    let text = global_val(state, "ERR_DUEL_REQUESTED");
-    dispatch_event_now(state, "UI_INFO_MESSAGE", &[message_type, text])
 }
 
 pub(super) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {

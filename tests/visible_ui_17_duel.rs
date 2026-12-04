@@ -25,14 +25,13 @@ assert(UnitGUID('party1')~=UnitGUID('party2'))
 "#;
 
 const DUEL: &str = r#"
-UIErrorsFrame:Clear()
 local command='/duel '..name
 ChatFrameUtil.OpenChat(command,ChatFrame1)
+A_Admin.AdvanceTime(.6)
 local edit=assert(ChatFrameUtil.GetActiveWindow())
 assert(edit:IsVisible() and edit:GetText()==command)
 edit:GetScript('OnEnterPressed')(edit)
 A_Admin.AdvanceTime(.6)
 assert(edit:GetText()=='','duel draft did not clear')
-assert(UIErrorsFrame:GetMessageInfo(1)==ERR_DUEL_REQUESTED,'original feedback is absent')
 assert(not StaticPopup_FindVisible('DUEL_REQUESTED'),'outgoing request opened the incoming dialog')
 "#;
