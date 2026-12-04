@@ -31,3 +31,26 @@ assert(not f.DungeonEncounter:IsShown())
 A_Admin.SetEncounterGuildNewsEnabled(true); b:Click(); b:Click()
 assert(f.DungeonEncounter:IsShown())
 "#;
+
+prefork_full_ui_case! {
+fn original_tabard_vendor_opens_and_cycles_supplied_emblems(env: &WowLuaEnv) {
+    replay(env, TABARD);
+}
+}
+
+const TABARD: &str = r#"
+A_Admin.SetMoney(100000)
+A_Admin.SetGuildInfo('Audit Guild','Guild Master',3)
+A_Admin.SetTarget('Tabard Designer',20,1,false)
+A_Admin.SetTabardVendorScenario(true, 10000, false, 134400, 134414, 134414, 134400)
+A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.GuildTabardVendor)
+assert(TabardFrame:IsVisible() and TabardFrameCostFrame:IsShown())
+assert(TabardFrameEmblemTopLeft:GetTexture() == 134400)
+assert(TabardFrameEmblemBottomLeft:GetTexture() == 134414)
+TabardFrameCustomization1RightButton:Click()
+assert(TabardFrameEmblemTopLeft:GetTexture() == 134414)
+assert(TabardFrameEmblemBottomLeft:GetTexture() == 134400)
+TabardFrameCustomization1LeftButton:Click()
+assert(TabardFrameEmblemTopLeft:GetTexture() == 134400)
+assert(TabardFrameEmblemBottomLeft:GetTexture() == 134414)
+"#;

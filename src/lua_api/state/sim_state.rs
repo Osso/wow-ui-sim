@@ -1279,7 +1279,7 @@ pub struct SimState {
     /// INFERRED R88dx host input; false is the sell-all-junk feature default.
     pub merchant_sell_all_junk_feature_enabled: bool,
     pub tabard_frame_open: bool,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) tabard_vendor: crate::lua_api::globals::real::tabard_vendor::TabardVendorState,
     pub trainer_frame_open: bool,
     pub socket_frame_open: bool,

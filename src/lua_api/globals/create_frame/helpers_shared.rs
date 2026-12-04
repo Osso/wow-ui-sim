@@ -40,7 +40,7 @@ fn initialize_created_frame(
 ) -> LuaResult<()> {
     install_default_children(state, widget_type, frame_id)?;
     mark_loading_forbidden_object_table_scope(state, frame_id)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     crate::lua_api::globals::real::tabard_vendor::install_for_tabard_model(state, frame_id)?;
     if widget_type == WidgetType::MessageFrame {
         crate::lua_api::frame::methods::widgets::message_frame::install_message_frame_fields(
