@@ -111,3 +111,44 @@ fn forever_closing_the_world_map_ends_the_map_interaction() {
         assert_closing_the_map_ends_the_interaction(&env);
     });
 }
+
+const WAYPOINT_PINS: &str = r#"
+A_Admin.SetMapNavigationWaypoint(84, 0.25, 0.75, "Take the tram")
+A_Admin.SetMapNavigationWaypoint(85, 0.625, 0.375, "Take the zeppelin")
+local template = "SuperTrackWaypointPinTemplate"
+local function observe(mapID, expectedX, expectedY, expectedText)
+    OpenWorldMap(mapID)
+    assert(WorldMapFrame:GetMapID() == mapID, "wrong world-map page")
+    local pin = WorldMapFrame:EnumeratePinsByTemplate(template)()
+    if not expectedText then
+        assert(not pin, "cleared map still has a waypoint pin")
+        return
+    end
+    assert(pin, "supplied route did not appear on the original map")
+    assert(WorldMapFrame:GetNumActivePinsByTemplate(template) == 1)
+    local x, y = pin:GetPosition()
+    assert(x == expectedX and y == expectedY and pin.waypointText == expectedText,
+        "waypoint pin must use the selected map's coordinates and description")
+end
+observe(84, 0.25, 0.75, "Take the tram")
+observe(85, 0.625, 0.375, "Take the zeppelin")
+A_Admin.SetMapNavigationWaypoint(84, nil)
+observe(84)
+observe(85, 0.625, 0.375, "Take the zeppelin")
+"#;
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_map_pins_use_supplied_navigation_waypoints(env: &WowLuaEnv) {
+    env.exec(WAYPOINT_PINS).expect("original super-tracked waypoint pins");
+}
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_map_pins_use_supplied_navigation_waypoints() {
+    crate::common::with_timeout(120, || {
+        crate::common::forever_game_env().exec(WAYPOINT_PINS)
+            .expect("original super-tracked waypoint pins");
+    });
+}
