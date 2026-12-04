@@ -24,16 +24,9 @@ fn retail_missing_anima_record_returns_currency_id_and_zero_limit() {
 #[test]
 fn non_retail_covenant_sanctum_scenario_keeps_previous_reward() {
     let env = env();
-    // CovenantSanctumDocumentation.lua:47–53 permits nil on Forever.
-    // The modeled getter has no supplied current tree by default.
-    let expected_tree = if cfg!(feature = "client-wowforever") {
-        "nil"
-    } else {
-        "0"
-    };
     let result: String = env
         .eval(
-            &format!(r#"
+            r#"
             local rewards = C_CovenantSanctumUI.GetRenownRewardsForLevel(1, 5)
             if #rewards ~= 1 or rewards[1].name ~= "Path of Ascension" then return "reward" end
             if #C_CovenantSanctumUI.GetRenownRewardsForLevel(1, 6) ~= 0 then return "other-rewards" end
@@ -44,12 +37,22 @@ fn non_retail_covenant_sanctum_scenario_keeps_previous_reward() {
             if C_CovenantSanctumUI.DepositAnima() ~= nil then return "deposit-call" end
             if C_CovenantSanctumUI.EndInteraction() ~= nil then return "end" end
             if #C_CovenantSanctumUI.GetFeatures() ~= 0 then return "features" end
-            if select('#', C_CovenantSanctumUI.GetCurrentTalentTreeID()) ~= 1
-                or C_CovenantSanctumUI.GetCurrentTalentTreeID() ~= {expected_tree} then return "tree" end
             return "ok"
-            "#),
+            "#,
         )
         .expect("covenant sanctum defaults should be callable");
 
     assert_eq!(result, "ok");
+    assert_current_tree_default(&env);
+}
+
+#[cfg(not(feature = "client-retail"))]
+fn assert_current_tree_default(env: &WowLuaEnv) {
+    // CovenantSanctumDocumentation.lua:47–53 permits nil on Forever.
+    // The modeled getter has no supplied current tree by default.
+    let (count, tree): (i32, Option<i32>) = env
+        .eval("return select('#', C_CovenantSanctumUI.GetCurrentTalentTreeID()), C_CovenantSanctumUI.GetCurrentTalentTreeID()")
+        .unwrap();
+    assert_eq!(count, 1);
+    assert_eq!(tree, if cfg!(feature = "client-wowforever") { None } else { Some(0) });
 }
