@@ -1596,7 +1596,6 @@ UnmuteSoundFile # not-yet: temporary Lua workaround
 UpdateInventoryAlertStatus # not-yet
 UpdateWarGamesList # not-yet
 UpdateWindow # not-yet
-UseQuestLogSpecialItem # not-yet
 UseToyByName # not-yet
 UseWorldMapActionButtonSpellOnQuest # not-yet
 VehicleAimDecrement # not-yet

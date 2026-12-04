@@ -36,3 +36,9 @@ fn original_tracked_recipe_reopens(env: &WowLuaEnv) {
     replay(env, include_str!("fixtures/retail_visible_ui_18/recipe.lua"));
 }
 }
+
+prefork_full_ui_case! {
+fn original_tracker_uses_quest_item(env: &WowLuaEnv) {
+    replay(env, include_str!("fixtures/retail_visible_ui_18/quest_item.lua"));
+}
+}
