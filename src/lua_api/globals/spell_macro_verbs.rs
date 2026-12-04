@@ -19,9 +19,10 @@
 //!
 //! Registered from `register_tail_globals` after `missing_surface`.
 
+#[cfg(not(feature = "retail-12-0-7"))]
+use crate::lua_api::globals::real::macro_mutations::stack_string;
 use crate::lua_api::globals::real::macro_mutations::{
     create_macro, delete_macro, edit_macro, get_macro_index_by_name, resolve_macro_slot,
-    stack_string,
 };
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, create_table,
