@@ -4,7 +4,7 @@ VERIFIED declaration: Forever `PartyInfoDocumentation.lua:562–576`; `PvpInfoDo
 
 ## What it must do
 
-- [ ] INFERRED: the existing group loot state controls the method, quality threshold, and opt-out. The initial Forever method is Group Loot, preserving the existing scenario presentation.
+- [ ] INFERRED: the existing group loot state controls the method, quality threshold, and opt-out. The initial Forever method remains Personal Loot, preserving the pre-model shared-state default. Tests supply Group Loot explicitly; the native initial method is UNKNOWN.
 - [x] The original SELF menu shows distinct supplied loot methods and threshold quality labels.
 - [x] The original PvP entry is disabled when supplied active War Mode is true and enabled otherwise.
 

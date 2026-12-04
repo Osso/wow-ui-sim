@@ -37,11 +37,22 @@ fn non_retail_covenant_sanctum_scenario_keeps_previous_reward() {
             if C_CovenantSanctumUI.DepositAnima() ~= nil then return "deposit-call" end
             if C_CovenantSanctumUI.EndInteraction() ~= nil then return "end" end
             if #C_CovenantSanctumUI.GetFeatures() ~= 0 then return "features" end
-            if C_CovenantSanctumUI.GetCurrentTalentTreeID() ~= 0 then return "tree" end
             return "ok"
             "#,
         )
         .expect("covenant sanctum defaults should be callable");
 
     assert_eq!(result, "ok");
+    assert_current_tree_default(&env);
+}
+
+#[cfg(not(feature = "client-retail"))]
+fn assert_current_tree_default(env: &WowLuaEnv) {
+    // CovenantSanctumDocumentation.lua:47–53 permits nil on Forever.
+    // The modeled getter has no supplied current tree by default.
+    let (count, tree): (i32, Option<i32>) = env
+        .eval("return select('#', C_CovenantSanctumUI.GetCurrentTalentTreeID()), C_CovenantSanctumUI.GetCurrentTalentTreeID()")
+        .unwrap();
+    assert_eq!(count, 1);
+    assert_eq!(tree, if cfg!(feature = "client-wowforever") { None } else { Some(0) });
 }

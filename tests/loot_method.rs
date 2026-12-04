@@ -41,6 +41,13 @@ fn get_loot_method_defaults_to_personal_loot() {
     assert_eq!(method, "personalloot");
     assert_eq!(party_idx, 0);
     assert_eq!(raid_idx, 0);
+    #[cfg(feature = "client-wowforever")]
+    {
+        let matches: bool = env
+            .eval("return C_PartyInfo.GetLootMethod() == Enum.LootMethod.Personal")
+            .unwrap();
+        assert!(matches, "legacy and shared getters must agree");
+    }
 }
 
 #[test]
