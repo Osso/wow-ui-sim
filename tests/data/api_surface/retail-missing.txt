@@ -1512,7 +1512,6 @@ SpellCanTargetGarrisonMission # not-yet
 SpellCanTargetUnit # not-yet
 SpellCancelQueuedSpell # not-yet
 SpellTargetItem # not-yet
-StartAttack # not-yet
 StartAutoRun # not-yet
 StartSoloShuffleWarGameByName # not-yet
 StartSpectatorSoloShuffleWarGame # not-yet

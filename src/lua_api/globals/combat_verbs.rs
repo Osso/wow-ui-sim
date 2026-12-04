@@ -124,6 +124,49 @@ fn attack_target(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// VERIFIED: StartAttack is declared in Retail PlayerScriptDocumentation.lua:1583
+/// and Forever :1817. INFERRED: resolve a live hostile before engaging the marker.
+fn start_attack(state: &mut LuaState) -> LuaResult<u32> {
+    let target = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let exact = Option::<bool>::from_stack(state, 2)?.unwrap_or(false);
+    let candidate = {
+        let sim = borrow_state(state)?;
+        let token = if target.is_empty() { "target" } else { &target };
+        super::targeting_verbs::resolve_unit_snapshot(&sim, token)
+            .or_else(|| find_enemy_by_attack_name(&sim, &target, exact))
+            .filter(|unit| unit.is_enemy && unit.health > 0)
+    };
+    let Some(candidate) = candidate else {
+        return Ok(0);
+    };
+    let changed = borrow_state(state)?
+        .current_target
+        .as_ref()
+        .is_none_or(|unit| unit.guid != candidate.guid);
+    if changed {
+        super::targeting_verbs::select_candidate(state, Some(candidate))?;
+    }
+    attack_target(state)
+}
+
+fn find_enemy_by_attack_name(
+    sim: &crate::lua_api::SimState,
+    name: &str,
+    exact: bool,
+) -> Option<crate::lua_api::game_data::TargetInfo> {
+    if name.is_empty() {
+        return None;
+    }
+    let name = name.to_ascii_lowercase();
+    sim.enemy_pool
+        .iter()
+        .find(|unit| {
+            let candidate = unit.name.to_ascii_lowercase();
+            candidate == name || (!exact && candidate.starts_with(&name))
+        })
+        .cloned()
+}
+
 /// `StopAttack()` — drop the auto-attack marker if present.
 fn stop_attack(state: &mut LuaState) -> LuaResult<u32> {
     clear_cast_if_named(state, AUTO_ATTACK_NAME);
@@ -629,8 +672,7 @@ fn extra_action_button_key(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    LuaApiMut::register_function(lua, "AttackTarget", attack_target)?;
-    LuaApiMut::register_function(lua, "StopAttack", stop_attack)?;
+    register_attack_commands(lua)?;
     LuaApiMut::register_function(lua, "CastSpell", cast_spell)?;
     LuaApiMut::register_function(lua, "CastSpellByID", cast_spell_by_id)?;
     LuaApiMut::register_function(lua, "CastSpellByName", cast_spell_by_name)?;
@@ -644,20 +686,35 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "ClickSpecialAbility", click_special_ability)?;
     LuaApiMut::register_function(lua, "SpellTargetUnit", spell_target_unit)?;
     LuaApiMut::register_function(lua, "SpellIsTargeting", spell_is_targeting)?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
+    register_spell_target_queries(lua)?;
+    LuaApiMut::register_function(lua, "SpellCanTargetItem", spell_can_target_item)?;
+    LuaApiMut::register_function(lua, "SpellCanTargetItemID", spell_can_target_item_id)?;
+    LuaApiMut::register_function(lua, "SpellStopCasting", spell_stop_casting)?;
+    LuaApiMut::register_function(lua, "SpellStopTargeting", spell_stop_targeting)?;
+    Ok(())
+}
+
+fn register_attack_commands(lua: &mut rilua::Lua) -> crate::Result<()> {
+    LuaApiMut::register_function(lua, "AttackTarget", attack_target)?;
+    LuaApiMut::register_function(lua, "StopAttack", stop_attack)?;
+    if has_mainline_combat_commands() {
+        LuaApiMut::register_function(lua, "StartAttack", start_attack)?;
+    }
+    Ok(())
+}
+
+fn register_spell_target_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
+    if has_mainline_combat_commands() {
         LuaApiMut::register_function(
             lua,
             "SpellCanTargetQuest",
             crate::lua_api::globals::real::quest_spell_target::can_target_quest,
         )?;
     }
-    LuaApiMut::register_function(lua, "SpellCanTargetItem", spell_can_target_item)?;
-    LuaApiMut::register_function(lua, "SpellCanTargetItemID", spell_can_target_item_id)?;
-    LuaApiMut::register_function(lua, "SpellStopCasting", spell_stop_casting)?;
-    LuaApiMut::register_function(lua, "SpellStopTargeting", spell_stop_targeting)?;
     Ok(())
+}
+
+fn has_mainline_combat_commands() -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
 }

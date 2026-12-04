@@ -439,7 +439,10 @@ fn select_target(state: &mut LuaState, candidate: Option<TargetInfo>) -> LuaResu
     Ok(0)
 }
 
-fn select_candidate(state: &mut LuaState, candidate: Option<TargetInfo>) -> LuaResult<u32> {
+pub(crate) fn select_candidate(
+    state: &mut LuaState,
+    candidate: Option<TargetInfo>,
+) -> LuaResult<u32> {
     match candidate {
         Some(candidate) => select_target(state, Some(candidate)),
         None => Ok(0),
