@@ -302,6 +302,8 @@ fn register_admin_spell_services(builder: TableBuilder) -> LuaResult<TableBuilde
     let builder = super::real::spell_flyout_legacy::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_spell::register_ui_flags_admin(builder)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let builder = crate::c_api::c_spell_diminish::register_admin(builder)?;
     Ok(builder)
 }
 

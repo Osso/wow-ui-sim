@@ -630,6 +630,8 @@ pub struct WorldState {
     /// first value. Canonical WoW tokens: `"contested"`, `"sanctuary"`,
     /// `"arena"`, `"friendly"`, `"hostile"`, `"combat"`. Default `"contested"`.
     pub pvp_type: String,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) spell_diminish_supported: Option<bool>,
     /// Whether the current sub-zone applies its own PvP rules (e.g. a PvP
     /// district inside a contested zone). Returned as the second value.
     pub is_sub_zone_pvp: bool,
