@@ -15,7 +15,7 @@ for _,name in ipairs({'Audit Raid Layout','Audit Second Layout'}) do
  assert(f:GetActiveLayoutInfo().layoutName==name and #C_EditMode.GetLayouts().layouts==count+1);
  f.LayoutDropdown:OpenMenu(); A_Admin.AdvanceTime(.3); local option=row(name); local cancel;
  for _,child in ipairs({option:GetChildren()}) do
-  if child.Texture and child.Texture:GetTexture()==MenuVariants.CancelButtonTexture then cancel=child end
+  if child.Texture and child.Texture:GetTexture()==130775 then cancel=child end
  end;
  assert(cancel and cancel:GetScript('OnClick'),'original delete utility');
  cancel:GetScript('OnClick')(cancel,'LeftButton',false); A_Admin.AdvanceTime(.3);
