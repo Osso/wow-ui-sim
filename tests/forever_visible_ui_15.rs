@@ -38,7 +38,14 @@ assert(not a:GetChecked() and c:GetChecked())
 a:Click(); c:Click(); f.CloseButton:Click(); b:Click()
 assert(a:GetChecked() and not c:GetChecked())
 -- Native numeric nonzero selects a bit; the original pane reads it on reopen.
+local updates = 0
+CommunitiesFrame.GuildDetailsFrame.News:HookScript('OnEvent', function(_, event)
+    if event == 'GUILD_NEWS_UPDATE' then updates = updates + 1 end
+end)
 SetGuildNewsFilter(c:GetID(), -2)
+assert(updates == 1)
+SetGuildNewsFilter(c:GetID(), 2)
+assert(updates == 1)
 f.CloseButton:Click(); b:Click()
 assert(a:GetChecked() and c:GetChecked())
 SetGuildNewsFilter(a:GetID(), 0)

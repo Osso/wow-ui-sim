@@ -136,7 +136,7 @@ fn can_save(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn read_cost(state: &mut LuaState) -> LuaResult<u32> {
-    // VERIFIED R88h163: both native builders return 100,000 copper.
+    // VERIFIED R88h163: both native builds return 100,000 copper.
     state.push(Val::Num(100_000.0));
     Ok(1)
 }
