@@ -1,3 +1,7 @@
+## [2026-12-04] investigation | Forever visible UI audit 18
+
+Recorded the original producer boundaries and R88h174 evidence in [[forever-visible-ui-audit18]].
+
 ## [2026-12-04] implementation | Retail task and gossip option inputs
 
 Recorded the original mixed-choice currency ordinal, gossip option addressing and request/reply boundaries in [[consumer-selection-and-red-proof]].
