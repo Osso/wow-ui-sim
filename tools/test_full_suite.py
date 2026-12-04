@@ -320,7 +320,7 @@ class IntegrationShardingTests(unittest.TestCase):
         names = ['alpha::case']
         binary = self.root / 'test-binary'
         write_executable(binary, selection_script(
-            names, "pass\n    print('test result: ok. 1 passed; 0 failed; 0 ignored', flush=True)"))
+            names, "print('test result: ok. 1 passed; 0 failed; 0 ignored', flush=True)"))
         config = self.root / 'tools'
         config.mkdir()
         (config / 'integration-costs.json').write_text('{}')
