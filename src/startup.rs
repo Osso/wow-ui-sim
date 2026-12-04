@@ -597,29 +597,9 @@ fn fire_post_login_events(env: &WowLuaEnv) {
     fire("PLAYER_CAN_GLIDE_CHANGED");
     fire("PLAYER_IS_GLIDING_CHANGED");
     fire("UPDATE_BINDINGS");
-    publish_initial_chat_windows(env);
+    // The original chat window event registers the model's supplied message groups.
+    fire("UPDATE_CHAT_WINDOWS");
     finish_post_login_events(env);
-}
-
-fn publish_initial_chat_windows(env: &WowLuaEnv) {
-    {
-        let mut sim = env.state().borrow_mut();
-        use crate::lua_api::state::ChatWindow;
-        let groups = ChatWindow::initial_message_groups(1);
-        if !sim.ui_reloaded && !groups.is_empty() {
-            let window = sim
-                .chat_windows
-                .entry(1)
-                .or_insert_with(|| ChatWindow::for_index(1));
-            for group in groups {
-                if !window.messages.contains(&group) {
-                    window.messages.push(group);
-                }
-            }
-        }
-    }
-    // The original chat window event registers the supplied message groups.
-    fire_simple_event(env, "UPDATE_CHAT_WINDOWS");
 }
 
 fn finish_post_login_events(env: &WowLuaEnv) {

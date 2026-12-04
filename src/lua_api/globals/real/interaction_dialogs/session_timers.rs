@@ -34,6 +34,8 @@ pub struct InstanceLock {
 pub struct SessionTimers {
     pub instance_boot_at: Option<f64>,
     pub instance_lock: Option<InstanceLock>,
+    /// INFERRED local response; server settlement remains separate.
+    pub instance_lock_response: Option<bool>,
 }
 
 const LOCK_USAGE: &str =
@@ -129,10 +131,11 @@ fn set_instance_lock(state: &mut LuaState) -> LuaResult<u32> {
         encounters: read_encounters(state, 4)?,
     };
     let enforce = bool::from_stack(state, 3)?;
-    borrow_state_mut(state)?
-        .interaction_dialogs
-        .timers
-        .instance_lock = Some(lock);
+    {
+        let mut sim = borrow_state_mut(state)?;
+        sim.interaction_dialogs.timers.instance_lock = Some(lock);
+        sim.interaction_dialogs.timers.instance_lock_response = None;
+    }
     let event = if enforce {
         "INSTANCE_LOCK_START"
     } else {
@@ -192,6 +195,27 @@ fn get_instance_lock_time_remaining_encounter(state: &mut LuaState) -> LuaResult
     Ok(4)
 }
 
+// PlayerScriptDocumentation.lua:1402 (Retail), :1618 (Forever).
+fn respond_instance_lock(state: &mut LuaState) -> LuaResult<u32> {
+    let accept = bool::from_stack(state, 1)?;
+    let current = now(state)?;
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let timers = &mut sim.interaction_dialogs.timers;
+        if timers
+            .instance_lock
+            .as_ref()
+            .is_none_or(|lock| lock.expires_at <= current)
+        {
+            return Ok(0);
+        }
+        timers.instance_lock = None;
+        timers.instance_lock_response = Some(accept);
+    }
+    fire(state, "INSTANCE_LOCK_STOP", Vec::new())?;
+    Ok(0)
+}
+
 type Global = (&'static str, fn(&mut LuaState) -> LuaResult<u32>);
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
@@ -209,6 +233,13 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
             get_instance_lock_time_remaining_encounter,
         ),
     ];
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        LuaApiMut::register_function(lua, "RespondInstanceLock", respond_instance_lock)?;
+    }
     for (name, function) in functions {
         LuaApiMut::register_function(lua, name, *function)?;
     }

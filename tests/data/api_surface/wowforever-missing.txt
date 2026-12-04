@@ -66,7 +66,6 @@ C_ChallengeMode.Reset # not-yet
 C_ChallengeMode.StartChallengeMode # not-yet
 C_ChatInfo.GetChatLineSenderGUID # not-yet
 C_ChatInfo.GetChatLineSenderName # not-yet
-C_ChatInfo.IsChatLineCensored # not-yet
 C_ChatInfo.IsLoggingChat # not-yet
 C_ChatInfo.IsLoggingCombat # not-yet
 C_ChatInfo.PerformEmote # not-yet: temporary Lua workaround
@@ -465,7 +464,6 @@ C_Item.CanBeRefunded # not-yet
 C_Item.CanScrapItem # not-yet
 C_Item.CanViewItemPowers # not-yet
 C_Item.ConfirmDeleteItem # not-yet
-C_Item.DeleteItem # not-yet
 C_Item.DoesItemMatchBonusTreeReplacement # not-yet
 C_Item.DoesItemMatchSpellItemCondition # not-yet
 C_Item.DoesItemMatchTargetEnchantingSpell # not-yet
@@ -987,7 +985,6 @@ ReportPlayerIsPVPAFK # not-yet
 ReportSuggestion # not-yet
 ResetInstances # not-yet
 ResistancePercent # not-yet
-RespondInstanceLock # not-yet
 RestartGx # not-yet
 RunScript # not-yet: temporary Lua workaround
 Screenshot # not-yet

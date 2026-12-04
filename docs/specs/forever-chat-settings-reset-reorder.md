@@ -4,7 +4,7 @@ VERIFIED: Camelot 70707 `ChatInfoDocumentation.lua:512,579–587` declares `Rese
 
 ## What it must do
 
-- [ ] **INFERRED:** Accepting Chat Defaults restores modeled default window presentation/layout and clears custom subscriptions/colors. It routes available supplied zone memberships to General, without inventing regional memberships or leaving custom joined channels.
+- [ ] **INFERRED:** Accepting Chat Defaults restores modeled default window presentation/layout and replaces custom message subscriptions with the shared Retail R88h165 routing defaults. Custom colors are cleared. It routes available supplied zone memberships to General, without inventing regional memberships or leaving custom joined channels.
 - [ ] **INFERRED:** Swap actual joined-channel records at two valid one-based joined indices, preserve selected identity and channel-specific palette, and publish updated channel/window observations. Invalid or identical indices do not change state. The separate group/header display projection follows [R88h137-backed display-channel contract](local-display-channels.md), not the joined-channel order.
 
 ## Implementation inventory
