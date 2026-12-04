@@ -409,6 +409,7 @@ fn register_admin_inventory_items(builder: TableBuilder) -> LuaResult<TableBuild
         )?;
     let builder = crate::c_api::equipment_set_locks::register_admin(builder)?;
     let builder = crate::c_api::item_overlay::register_admin(builder)?;
+    let builder = crate::c_api::c_scrapping_machine::register_admin(builder)?;
     crate::c_api::c_item_interaction::register_admin(builder)
 }
 
