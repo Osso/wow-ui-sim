@@ -289,12 +289,14 @@ fn clear_inbox_mail_payload(
     };
     let money = std::mem::take(&mut mail.money);
     st.player.money += money as i64;
-    if include_items && mail.cod_amount == 0 {
-        while let Some(bag) = claim_attachment(&mut st, mail_index, 0) {
+    let mut balance_changed = money > 0;
+    if include_items {
+        while let Some((bag, price)) = settle_priced_attachment(&mut st, mail_index, 0) {
             bags.insert(bag);
+            balance_changed |= price > 0;
         }
     }
-    Ok((money > 0, bags))
+    Ok((balance_changed, bags))
 }
 
 fn settle_priced_attachment(
