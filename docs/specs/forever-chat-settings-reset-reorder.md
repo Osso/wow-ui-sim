@@ -18,4 +18,4 @@ VERIFIED: Camelot 70707 `ChatInfoDocumentation.lua:512,579–587` declares `Rese
 
 ## Out of scope
 
-Exact native default group memberships, zone availability, and notification order remain UNKNOWN. The defaults use the existing simulator scenario model.
+VERIFIED (R88h165 §§5–7): both original UIs swap indexed colors before requesting the joined-channel swap, and full reset requests General 1, Combat Log 2 and conditional Voice 3. The Forever 70707 image contains the same 72 named RGB triples as Retail 70688; whether the Forever reset applies them and the Forever routing masks remain UNKNOWN. Zone availability, swap durability and notification order remain UNKNOWN. The existing Forever scenario defaults remain INFERRED.

@@ -28,6 +28,9 @@ use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
+#[cfg(feature = "client-retail")]
+mod retail_defaults;
+
 fn stack_i32(state: &mut LuaState, index: i32) -> Option<i32> {
     match stack_val(state, index) {
         Val::Num(n) => Some(n as i32),
@@ -409,24 +412,58 @@ fn get_chat_window_messages(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn reset_chat_windows(state: &mut LuaState) -> LuaResult<u32> {
     let size = f32::from_stack(state, 1)?;
-    let names = ["GENERAL", "COMBAT_LOG"].map(|key| {
-        let value = crate::c_api::global_val(state, key);
-        crate::lua_api::methods::val_to_string(state, value).unwrap_or_default()
-    });
+    let names = reset_window_names(state)?;
     {
         let mut sim = borrow_state_mut(state)?;
-        sim.chat_windows.clear();
-        for (offset, name) in names.into_iter().enumerate() {
-            let index = offset as i32 + 1;
-            let mut window = ChatWindow::for_index(index);
-            window.name = name;
-            window.font_size = size;
-            sim.chat_windows.insert(index, window);
+        restore_window_records(&mut sim, names, size);
+        #[cfg(feature = "client-retail")]
+        {
+            retail_defaults::restore_routing(&mut sim);
+            retail_defaults::restore_palette(&mut sim);
         }
+        #[cfg(feature = "client-wowforever")]
         sim.chat_type_colors.clear();
     }
     crate::lua_api::script_helpers::fire_named_event_state(state, "UPDATE_CHAT_WINDOWS", &[]);
     Ok(0)
+}
+
+// R88h165 §7: both original reset callers request Voice only when enabled.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn reset_window_names(state: &mut LuaState) -> LuaResult<Vec<String>> {
+    let speech_enabled = crate::c_api::forever_startup::read_current_cvar(state, "speechToText")?
+        .as_deref()
+        == Some("1");
+    let voice_enabled = {
+        let sim = borrow_state(state)?;
+        (speech_enabled && sim.voice_chat.is_transcribing) || sim.voice_chat.is_speak_for_me_active
+    };
+    let keys = if voice_enabled {
+        &["GENERAL", "COMBAT_LOG", "VOICE"][..]
+    } else {
+        &["GENERAL", "COMBAT_LOG"][..]
+    };
+    Ok(keys
+        .iter()
+        .map(|key| {
+            let value = crate::c_api::global_val(state, key);
+            crate::lua_api::methods::val_to_string(state, value).unwrap_or_default()
+        })
+        .collect())
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn restore_window_records(sim: &mut crate::lua_api::SimState, names: Vec<String>, size: f32) {
+    sim.chat_windows.clear();
+    for (offset, name) in names.into_iter().enumerate() {
+        let index = offset as i32 + 1;
+        let mut window = ChatWindow::for_index(index);
+        window.name = name;
+        window.font_size = size;
+        window.shown = true;
+        window.docked_index = Some(index);
+        sim.chat_windows.insert(index, window);
+    }
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
@@ -484,21 +521,21 @@ fn register_chat_window_layout_verbs(lua: &mut rilua::Lua) -> crate::Result<()> 
     Ok(())
 }
 
-// INFERRED: preserve visible window contents and order by window index.
+// VERIFIED R88h165 §7 (Retail 70688): enabled slots keep their own numeric order.
 #[cfg(feature = "client-retail")]
 fn redock_chat_windows(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
-        let mut indices: Vec<_> = sim
+        let main = sim
             .chat_windows
-            .iter()
-            .filter(|(_, window)| window.shown)
-            .map(|(index, _)| *index)
-            .collect();
-        indices.sort_unstable();
-        for (offset, index) in indices.into_iter().enumerate() {
-            if let Some(window) = sim.chat_windows.get_mut(&index) {
-                window.docked_index = Some(offset as i32 + 1);
+            .entry(1)
+            .or_insert_with(|| ChatWindow::for_index(1));
+        main.docked_index = Some(1);
+        main.saved_width = Some(430.0);
+        main.saved_height = Some(120.0);
+        for (&index, window) in &mut sim.chat_windows {
+            if (2..=10).contains(&index) && window.shown {
+                window.docked_index = Some(index);
             }
         }
     }
@@ -508,7 +545,7 @@ fn redock_chat_windows(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(feature = "client-retail")]
 fn reset_chat_colors(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.chat_type_colors.clear();
+    retail_defaults::restore_palette(&mut *borrow_state_mut(state)?);
     crate::lua_api::script_helpers::fire_named_event_state(state, "UPDATE_CHAT_WINDOWS", &[]);
     Ok(0)
 }
