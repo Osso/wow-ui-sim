@@ -224,15 +224,19 @@ fn take_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn settle_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
-    let (Some(mail_index), Some(attachment_index)) = (stack_i32(state, 1), stack_i32(state, 2))
-    else {
+    let mail_index = stack_i32(state, 1).ok_or_else(|| {
+        rilua::runtime_error("Usage: TakeInboxItem(messageIndex[, attachmentIndex])")
+    })?;
+    // VERIFIED (R88h174): nil, nonnumeric and zero select the first occupied slot.
+    // The simulator stores only occupied slots; its first slot is always index 0.
+    let attachment = stack_i32(state, 2).unwrap_or(0);
+    if !(0..=16).contains(&attachment) {
+        return Ok(0);
+    }
+    let Some(mail_index) = inbox_index(mail_index) else {
         return Ok(0);
     };
-    let (Some(mail_index), Some(attachment_index)) =
-        (inbox_index(mail_index), inbox_index(attachment_index))
-    else {
-        return Ok(0);
-    };
+    let attachment_index = (attachment.max(1) - 1) as usize;
     let receipt =
         settle_priced_attachment(&mut *borrow_state_mut(state)?, mail_index, attachment_index);
     if let Some((bag, price)) = receipt {

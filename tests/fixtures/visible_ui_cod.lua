@@ -25,7 +25,7 @@ local function quote(price)
     tick()
     assert(OpenMailFrame:IsVisible() and OpenMailFrame.cod == price)
     local a = OpenMailFrame.OpenMailAttachments and OpenMailFrame.OpenMailAttachments[1] or OpenMailAttachment1
-    assert(a:IsVisible() and a:IsEnabled())
+    assert(a:IsVisible() and a:IsEnabled(), 'priced attachment not selectable')
     return a
 end
 local function prompt(a)
@@ -35,16 +35,25 @@ local function prompt(a)
 end
 for _, price in ipairs({12345, 8765}) do
     local a = quote(price)
+    if price == 8765 then
+        A_Admin.SetMoney(price - 1)
+        a:Click()
+        tick()
+        assert(StaticPopup_FindVisible('COD_ALERT'), 'unaffordable COD alert missing')
+        assert(GetMoney() == price - 1 and C_Item.GetItemCount(2840) == 0)
+        StaticPopup_Hide('COD_ALERT')
+        A_Admin.SetMoney(price)
+    end
     local before = GetMoney()
     prompt(a):GetButton2():Click()
     tick()
     assert(GetMoney() == before and C_Item.GetItemCount(2840) == 0)
     prompt(a):GetButton1():Click()
     tick()
-    assert(GetMoney() == before - price and C_Item.GetItemCount(2840) == 8)
+    assert(GetMoney() == before - price and C_Item.GetItemCount(2840) == 8, 'wallet and bag did not settle')
     local _, _, _, _, _, cod, _, count = GetInboxHeaderInfo(1)
     assert(cod == 0 and (count or 0) == 0)
     assert(not a:IsShown())
-    CloseMail()
+    A_Admin.CloseMailbox()
     tick()
 end
