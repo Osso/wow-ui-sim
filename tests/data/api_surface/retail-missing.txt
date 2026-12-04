@@ -88,10 +88,7 @@ C_ChatInfo.IsLoggingCombat # not-yet
 C_ChatInfo.PerformEmote # not-yet: temporary Lua workaround
 C_ChatInfo.RequestCanLocalWhisperTarget # not-yet
 C_ChatInfo.SendAddonMessageLogged # not-yet
-C_ClassTalents.DeleteConfig # not-yet
-C_ClassTalents.RenameConfig # not-yet
 C_ClassTalents.SaveConfig # not-yet
-C_ClassTalents.SetUsesSharedActionBars # not-yet
 C_ClassTalents.ViewLoadout # not-yet
 C_ClickBindings.GetBindingType # not-yet: temporary Lua workaround
 C_Club.CanResolvePlayerLocationFromClubMessageData # not-yet
