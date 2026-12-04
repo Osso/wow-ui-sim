@@ -543,7 +543,7 @@ fn query_news_filters(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn update_news_filter(state: &mut LuaState) -> LuaResult<u32> {
-    let id = usize::from_stack(state, 1)?;
+    let id = u32::from_stack(state, 1)? as usize;
     let selected = u32::from_stack(state, 2)?;
     if !(1..=NEWS_FILTER_COUNT).contains(&id) || selected > 1 {
         return Err(runtime_error(
