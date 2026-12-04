@@ -354,6 +354,34 @@ def take_batch(families, costs, single=False, shared_fixture=False):
     return batch
 
 
+WOWFOREVER_GROUPED_FAMILIES = frozenset({
+    "protected_method_coverage",
+    "blizzard_ui_blizzard_achievementui",
+    "blizzard_ui_blizzard_addonlist",
+    "blizzard_ui_blizzard_animadiversionui",
+    "blizzard_ui_blizzard_adventuremap",
+    "blizzard_ui_blizzard_addonperformance",
+    "blizzard_ui_blizzard_archaeology_ui",
+    "blizzard_ui_blizzard_actionstatus",
+})
+
+
+def grouped_families_for_profile(profile, families):
+    if profile != "wowforever":
+        return []
+    return [family for family in families if family in WOWFOREVER_GROUPED_FAMILIES]
+
+
+def run_profile_integration(profile, plan, checkout, log, env, budget, timeout_tests,
+                            memory_costs, timing_path, grouped_families):
+    costs = json.loads((checkout / "tools/integration-costs.json").read_text())
+    grouped_families = grouped_families_for_profile(profile, grouped_families)
+    step, _, output = run_dynamic_suite(
+        plan["command"], checkout, log, env, costs, budget, timeout_tests,
+        memory_costs, timing_path=timing_path, grouped_families=grouped_families)
+    return step, output
+
+
 def run_dynamic_suite(command, checkout, log, env, costs, budget, timeout_tests,
                       memory_costs, tail_jobs=(), timing_path=None, grouped_families=()):
     """One shared queue: lanes pull small batches; tail steps overlap where they fit."""
@@ -733,6 +761,10 @@ def run(ref, build_jobs, target_dir, profile="retail", optional=False,
                                 if step["exit"]:
                                     result["steps"][name]["status"] = "FAILED"
                         else:
+                            timeout_tests = json.loads(
+                                (checkout / "tools/integration-timeout-tests.json").read_text())
+                            memory_costs = json.loads(
+                                (checkout / "tools/integration-memory-peaks.json").read_text())
                             for name, artifact, kind in targets:
                                 if name == "prefork" and profile not in ("retail", "mists"):
                                     result["steps"][name] = {"status": "not_applicable", "reason": "prefork_full_ui supports only Retail/Mists"}
@@ -740,9 +772,19 @@ def run(ref, build_jobs, target_dir, profile="retail", optional=False,
                                 plan = build_plan(name, artifact, kind, receipt, env, budget,
                                                   test_slice, sha, profile, checkout, target_dir)
                                 phase = name
+                                timings = RESULTS / f"{attempt}-timings.json" if name == "integration" else None
                                 try:
-                                    result["steps"][name], output = run_step(
-                                        name, plan["command"], checkout, log, plan["env"])
+                                    if name == "integration":
+                                        grouped = json.loads(
+                                            (checkout / "tools/grouped-fixture-families.json").read_text())["families"]
+                                        result["grouped_fixture_families"] = grouped
+                                        result["steps"][name], output = run_profile_integration(
+                                            profile, plan, checkout, log, plan["env"], budget,
+                                            timeout_tests, memory_costs, timings, grouped)
+                                        result["timings"] = str(timings)
+                                    else:
+                                        result["steps"][name], output = run_step(
+                                            name, plan["command"], checkout, log, plan["env"])
                                 finally:
                                     confirm_terminated(plan["unit"], target_dir.name.removeprefix("slot-"))
                                 if result["steps"][name]["exit"]:

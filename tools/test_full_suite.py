@@ -205,6 +205,12 @@ class IntegrationShardingTests(unittest.TestCase):
             budget or self.runner.TestBudget(2, 24), guards,
             memory_costs or self.memory_costs, tail, timings)
 
+    def test_profile_grouping_uses_only_measured_forever_families(self):
+        families = ['protected_method_coverage', 'blizzard_ui_blizzard_apidocumentation']
+        self.assertEqual(self.runner.grouped_families_for_profile('wowforever', families),
+                         ['protected_method_coverage'])
+        self.assertEqual(self.runner.grouped_families_for_profile('mists', families), [])
+
     def test_family_batches_keep_families_whole_and_heaviest_first(self):
         costs = {'alpha::slow': 100, 'alpha::cheap': 1, 'beta::a': 4}
         families = self.runner.family_queues(['alpha::cheap', 'beta::a', 'alpha::slow'], costs,
@@ -315,6 +321,26 @@ class IntegrationShardingTests(unittest.TestCase):
         self.assertEqual(step['exit'], 0)
         self.assertEqual((self.root / 'large-cap').read_text(), str(6 * gib))
         self.assertEqual((self.root / 'small-cap').read_text(), str(5 * gib))
+
+    def test_nonretail_profile_integration_writes_per_name_timings(self):
+        names = ['alpha::case']
+        binary = self.root / 'test-binary'
+        write_executable(binary, selection_script(
+            names, "print('test result: ok. 1 passed; 0 failed; 0 ignored', flush=True)"))
+        config = self.root / 'tools'
+        config.mkdir()
+        (config / 'integration-costs.json').write_text('{}')
+        (config / 'grouped-fixture-families.json').write_text('{"families": []}')
+        timings = self.root / 'forever-timings.json'
+        import io
+        step, output = self.runner.run_profile_integration(
+            'wowforever', {'command': [str(self.launcher), '--unit=fixture', '-p', 'MemoryMax=9G',
+                                      '--', str(binary)]}, self.root, io.StringIO(), dict(os.environ),
+            self.runner.TestBudget(2, 24), (), self.memory_costs, timings, [])
+        self.assertEqual(step['exit'], 0, output)
+        records = json.loads(timings.read_text())
+        self.assertEqual(records['alpha::case']['status'], 'passed')
+        self.assertGreater(records['alpha::case']['seconds'], 0)
 
     def test_exact_names_failures_and_per_name_metrics_are_recorded(self):
         timings = self.root / 'timings.json'
@@ -493,6 +519,13 @@ class CertifiedSuiteTests(unittest.TestCase):
         self.bin.mkdir()
         self.repo = self.home / 'Projects/wow/wow-ui-sim'
         self.repo.mkdir(parents=True)
+        tools = self.repo / 'tools'
+        tools.mkdir()
+        (tools / 'integration-costs.json').write_text('{}')
+        (tools / 'grouped-fixture-families.json').write_text('{"families": []}')
+        (tools / 'integration-timeout-tests.json').write_text('[]')
+        (tools / 'integration-memory-peaks.json').write_text(
+            '{"peak_bytes": {"fixture": 1}, "headroom_percent": 0}')
         self.slot = self.home / '.cache/wow-ui-sim-targets/slot-3'
         self.slot.mkdir(parents=True)
         capacity = self.home / '.worktrees/logs/capacity.sh'
@@ -511,7 +544,7 @@ class CertifiedSuiteTests(unittest.TestCase):
         git('config', 'user.name', 'Test')
         git('config', 'user.email', 'test@example.invalid')
         (self.repo / 'source').write_text('frozen source\n')
-        git('add', 'source')
+        git('add', '-A')
         git('commit', '-qm', 'fixture')
         self.sha = git('rev-parse', 'HEAD')
         git('remote', 'add', 'origin', str(self.repo))
@@ -1036,7 +1069,11 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
         binary = self.slot / 'budget-test'
         write_executable(binary,
             "import os, sys\n"
-            "if os.environ.get('WOW_SIM_TIMEOUT_CHILD_SLOTS') != '2': sys.exit('incorrect configured permit count')\n")
+            "if '--list' in sys.argv:\n"
+            "    print('budget::case: test')\n"
+            "    sys.exit(0)\n"
+            "if os.environ.get('WOW_SIM_TIMEOUT_CHILD_SLOTS') != '2': sys.exit('incorrect configured permit count')\n"
+            "print('test budget::case ... ok')\n")
         write_executable(self.bin / 'slot-build.py',
             "import json, os, pathlib, sys\n"
             "slot = pathlib.Path(os.environ['HOME']) / '.cache/wow-ui-sim-targets/slot-3'\n"
@@ -1072,10 +1109,14 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
         for name in ('integration-tests', 'lib-tests', 'wow-sim-tests'):
             write_executable(self.slot / name,
                 "import os, pathlib, sys\n"
+                "if '--list' in sys.argv:\n"
+                "    print('sample::case: test')\n"
+                "    sys.exit(0)\n"
                 "name = pathlib.Path(__file__).name\n"
                 "threads = int(os.environ['RUST_TEST_THREADS'])\n"
                 "(pathlib.Path(os.environ['HOME']) / (name + '-threads')).write_text(str(threads))\n"
-                "if name == 'wow-sim-tests' and threads > 3: sys.exit('full-UI bin tests exceed the 9G budget')\n")
+                "if name == 'wow-sim-tests' and threads > 3: sys.exit('full-UI bin tests exceed the 9G budget')\n"
+                "print('test sample::case ... ok')\n")
         write_executable(self.bin / 'slot-build.py',
             "import json, os, pathlib, sys\n"
             "slot = pathlib.Path(os.environ['HOME']) / '.cache/wow-ui-sim-targets/slot-3'\n"
@@ -1099,12 +1140,16 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
     def test_result_waits_for_certified_build_and_test_execution(self):
         test_binary = self.slot / 'integration-test'
         write_executable(test_binary,
-                         "import os, pathlib, time\n"
+                         "import os, pathlib, sys, time\n"
+                         "if '--list' in sys.argv:\n"
+                         "    print('sample::case: test')\n"
+                         "    sys.exit(0)\n"
                          "root = pathlib.Path(os.environ['HOME'])\n"
                          "(root / 'test-started').touch()\n"
                          "(root / 'test-ld-path').write_text(os.environ.get('LD_LIBRARY_PATH', ''))\n"
                          "with (root / 'test-thread-counts').open('a') as log: log.write(os.environ['RUST_TEST_THREADS'] + '\\n')\n"
-                         "while not (root / 'test-release').exists(): time.sleep(.01)\n")
+                         "while not (root / 'test-release').exists(): time.sleep(.01)\n"
+                         "print('test sample::case ... ok')\n")
         write_executable(self.bin / 'slot-build.py',
                          "import json, os, pathlib, sys, time\n"
                          "root = pathlib.Path(os.environ['HOME'])\n"
@@ -1158,7 +1203,7 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
         self.assertIn(f'--working-directory={mount}', unit)
         self.assertEqual((self.home / 'test-ld-path').read_text(), str(self.slot))
         self.assertEqual((self.home / 'test-thread-counts').read_text().splitlines(),
-                         [self.env.get('FULL_SUITE_INTEGRATION_JOBS', '3'),
+                         ['1',
                           self.env.get('FULL_SUITE_JOBS', '16'),
                           self.env.get('FULL_SUITE_JOBS', '16')])
         self.assertTrue(all(step.get('exit', 0) == 0
@@ -1172,7 +1217,12 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
     def test_test_failures_preserve_phase_records_and_continue(self):
         binary = self.slot / 'test-binary'
         write_executable(binary,
-                         "import sys\nprint('test sample::fails ... FAILED')\nsys.exit(7)\n")
+                         "import sys\n"
+                         "if '--list' in sys.argv:\n"
+                         "    print('sample::fails: test')\n"
+                         "    sys.exit(0)\n"
+                         "print('test sample::fails ... FAILED')\n"
+                         "sys.exit(7)\n")
         write_executable(self.bin / 'slot-build.py',
                          "import json, os, pathlib, sys\n"
                          "root = pathlib.Path(os.environ['HOME'])\n"
@@ -1209,7 +1259,8 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
                                env=self.env, capture_output=True, text=True, timeout=10)
         self.assertNotEqual(rerun.returncode, 0, rerun.stderr)
         self.assertEqual(canonical.read_text(), passed)
-        attempts = list(results.glob(f'{self.sha}-ptr-attempt-*.json'))
+        attempts = [path for path in results.glob(f'{self.sha}-ptr-attempt-*.json')
+                    if not path.name.endswith('-timings.json')]
         self.assertEqual(len(attempts), 2)
         self.assertEqual(json.loads(self.latest_attempt().read_text())['steps']['integration']['exit'], 7)
 
