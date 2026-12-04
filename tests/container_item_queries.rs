@@ -5,6 +5,7 @@
 #![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
 use crate::common;
+use wow_ui_sim::c_api::container_purchase::{PurchaseComponent, PurchaseDetails, PurchaseRecord};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const HEARTHSTONE: &str = r#"
@@ -70,6 +71,80 @@ fn player_hearthstone_follows_the_bag_contents() {
     let env = WowLuaEnv::new().expect("Lua environment");
     env.exec(HEARTHSTONE).expect("hearthstone follows the bags");
 }
+
+#[test]
+fn use_hearthstone_submits_only_eligible_carried_slots() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec("A_Admin.ClearBags(); A_Admin.AddBagItem(-1, 1, 6948, 1)").unwrap();
+    assert!(!env.eval::<bool>("return C_Container.UseHearthstone()").unwrap());
+    env.exec("A_Admin.AddBagItem(2, 5, 6948, 1)").unwrap();
+    assert!(!env.eval::<bool>("return C_Container.UseHearthstone()").unwrap());
+    env.state().borrow_mut().container_actions.usable_items.insert(6948);
+    assert!(env.eval::<bool>("return C_Container.UseHearthstone()").unwrap());
+    env.exec("A_Admin.RemoveBagItem(2, 5); A_Admin.AddBagItem(0, 3, 6948, 1)").unwrap();
+    assert!(env.eval::<bool>("return C_Container.UseHearthstone()").unwrap());
+    let sim = env.state().borrow();
+    let accepted: Vec<_> = sim.container_actions.use_requests.iter()
+        .map(|r| (r.bag, r.slot, r.item_id)).collect();
+    assert_eq!(accepted, [(2, 5, 6948), (0, 3, 6948)]);
+}
+
+#[test]
+fn original_refund_popup_displays_distinct_cost_components() {
+    let env = WowLuaEnv::new().unwrap();
+    common::load_game_startup_inventory(&env);
+    supply_refund_prices(&env);
+    env.exec(REFUND_POPUP).unwrap();
+}
+
+fn supply_refund_prices(env: &WowLuaEnv) {
+    let mut sim = env.state().borrow_mut();
+    sim.player.present = true;
+    let input = &mut sim.purchase_inputs;
+    input.inventory_count = 40;
+    input.carried_count = 2;
+    for (slot, money, count, currency, item_id) in [
+        (35, 12345, 7, "Copper Coupon", 2840),
+        (36, 67890, 3, "Silver Coupon", 159),
+    ] {
+        let id = slot as u64;
+        input.inventory.insert(slot, id);
+        input.records.insert(id, PurchaseRecord {
+            money, item_quantities: [0, count, 0, 0, 0], currency_quantities: [0, 0, count + 1, 0, 0],
+            ..Default::default()
+        });
+        input.details.insert(id, refund_details(item_id, currency));
+    }
+}
+
+fn refund_details(item_id: u32, currency: &str) -> PurchaseDetails {
+    let mut details = PurchaseDetails::default();
+    details.items[1] = Some(PurchaseComponent {icon_file_id: None, text: format!("item:{item_id}")});
+    details.currencies[2] = Some(PurchaseComponent {icon_file_id: Some(134400), text: currency.into()});
+    details
+}
+
+const REFUND_POPUP: &str = r#"
+    local observed
+    hooksecurefunc('StaticPopup_Show', function(dialog, text)
+        if dialog == 'CONFIRM_REFUND_TOKEN_ITEM' then observed = text end
+    end)
+    A_Admin.ClearBags()
+    local button = ContainerFrame1:AcquireNewItemButton()
+    for slot, row in ipairs({{12345, 7, 'item:2840', 'Copper Coupon'}, {67890, 3, 'item:159', 'Silver Coupon'}}) do
+        local money, count, hyperlink, name = unpack(row)
+        A_Admin.AddBagItem(0, slot, 6948, 1)
+        button:SetID(slot); button:SetBagID(0)
+        observed = nil
+        assert(ContainerFrame_GetExtendedPriceString(button, false))
+        assert(observed:find(GetMoneyString(money), 1, true), observed)
+        assert(observed:find(ITEM_QUANTITY_TEMPLATE:format(count, hyperlink), 1, true), observed)
+        assert(observed:find(CURRENCY_QUANTITY_TEMPLATE:format(count + 1, name), 1, true), observed)
+        assert(select('#', C_Container.GetContainerItemPurchaseItem(0, slot, 2, false)) == 0)
+        assert(select('#', C_Container.GetContainerItemPurchaseCurrency(0, slot, 2, false)) == 0)
+        StaticPopup_Hide('CONFIRM_REFUND_TOKEN_ITEM')
+    end
+"#;
 
 #[test]
 fn container_item_set_info_follows_the_saved_sets() {

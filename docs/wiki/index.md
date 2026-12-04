@@ -1,3 +1,7 @@
+## [2026-12-04] implementation | Bank and merchant inventory producers
+
+[Bank and merchant inventory](systems/bank-and-merchant-inventory.md) records the selected consumers and the supplied inventory mutations and projections.
+
 ## [2026-12-04] implementation | Virtual gamepad runtime
 
 [Virtual controller configuration and output](systems/virtual-gamepad-runtime.md) records selection, configuration, LED and vibration state.

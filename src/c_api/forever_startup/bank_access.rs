@@ -40,10 +40,10 @@ pub(super) fn register(
     state: &mut LuaState,
     ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     item_moves::register(state, ns)?;
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        table_set_rust_fn_static(state, ns, "FetchMaxNumBankTabs", fetch_max_tabs)?;
+        register_forever_tab_queries(state, ns)?;
     }
     for (name, method) in [
         ("CanUseBank", can_use as fn(&mut LuaState) -> LuaResult<u32>),
@@ -62,6 +62,36 @@ pub(super) fn register(
         table_set_rust_fn_static(state, ns, name, method)?;
     }
     Ok(())
+}
+
+fn register_forever_tab_queries(
+    state: &mut LuaState,
+    ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    table_set_rust_fn_static(state, ns, "FetchMaxNumBankTabs", fetch_max_tabs)?;
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "BankBagTypeAndIDToInvSlot",
+        bank_bag_inventory_slot,
+    )
+}
+
+fn bank_bag_inventory_slot(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::c_api::bag_info::{ACCOUNT_BANK_TYPE, CHARACTER_BANK_TYPE};
+    // VERIFIED (R88h168, 70707): the API publishes the native offsets. The UI adds one.
+    const CHARACTER_START: f64 = 63.0;
+    const ACCOUNT_START: f64 = 103.0;
+    let bank = read_bank_type(stack_val(state, 1))?;
+    let ordinal = u32::from_stack(state, 2)?;
+    let index = f64::from(ordinal) - 1.0;
+    let result = match bank {
+        CHARACTER_BANK_TYPE => Val::Num(CHARACTER_START + index),
+        ACCOUNT_BANK_TYPE => Val::Num(ACCOUNT_START + index),
+        _ => Val::Nil,
+    };
+    state.push(result);
+    Ok(1)
 }
 
 pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {

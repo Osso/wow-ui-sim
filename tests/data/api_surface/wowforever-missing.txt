@@ -28,8 +28,6 @@ C_AuctionHouse.SearchForItemKeys # not-yet
 C_AuraContainerUtil.ProcessCustomAuraButtonCasterNameOptions # not-yet
 C_AutoLoot.SetUseAutoLootToggle # not-yet
 C_AzeriteItem.IsAzeriteItemByID # not-yet
-C_Bank.AutoDepositItemsIntoBank # not-yet
-C_Bank.BankBagTypeAndIDToInvSlot # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
 C_BattleNet.BNCheckBattleTagInviteToRecentAlly # not-yet
 C_BattleNet.GetGameAccountInfoByID # not-yet
@@ -236,13 +234,7 @@ C_Commentator.ZoomOut # intentionally-unsupported: 3D camera/model
 C_Commentator.ZoomOut_Position # intentionally-unsupported: 3D camera/model
 C_ConsoleScriptCollection.GetScriptData # not-yet
 C_Container.ContainerRefundItemPurchase # not-yet
-C_Container.GetContainerItemPurchaseCurrency # not-yet
-C_Container.GetContainerItemPurchaseInfo # not-yet: temporary Lua workaround
-C_Container.GetContainerItemPurchaseItem # not-yet
 C_Container.ShowContainerSellCursor # not-yet
-C_Container.SortAccountBankBags # not-yet
-C_Container.SortBankBags # not-yet
-C_Container.UseHearthstone # not-yet
 C_ContributionCollector.Contribute # not-yet
 C_CovenantPreview.CloseFromUI # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
@@ -460,7 +452,6 @@ C_IslandsQueue.QueueForIsland # not-yet
 C_IslandsQueue.RequestPreloadRewardData # not-yet
 C_Item.ActionBindsItem # not-yet
 C_Item.BindEnchant # not-yet
-C_Item.CanBeRefunded # not-yet
 C_Item.ConfirmDeleteItem # not-yet
 C_Item.DoesItemMatchSpellItemCondition # not-yet
 C_Item.EndRefund # not-yet
@@ -550,7 +541,6 @@ C_Macro.SetMacroExecuteLineCallback # not-yet
 C_Mail.GetCraftingOrderMailInfo # not-yet
 C_MajorFactions.IsWeeklyRenownCapped # not-yet
 C_Map.GetMapHighlightPulseInfo # not-yet
-C_MerchantFrame.SellAllJunkItems # not-yet
 C_Minimap.ClearMinimapInsetInfo # not-yet
 C_Minimap.GetUiMapID # not-yet
 C_Minimap.SetMinimapInsetInfo # not-yet

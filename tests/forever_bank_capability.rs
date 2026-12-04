@@ -1,6 +1,105 @@
 #![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_bank_bag_button_adds_one_to_native_slot() {
+    with_blizzard_addon_startup_shape(&["Blizzard_UIPanels_Game"], &[], |env, _| {
+        env.exec(BANK_INVENTORY_SLOTS).unwrap();
+    });
+}
+
+#[cfg(feature = "client-wowforever")]
+const BANK_INVENTORY_SLOTS: &str = r#"
+    for _, bank in ipairs({{Enum.BankType.Character, 63}, {Enum.BankType.Account, 103}}) do
+        for _, page in ipairs({1, 2}) do
+            local kind, first = unpack(bank)
+            assert(C_Bank.BankBagTypeAndIDToInvSlot(kind, page) == first + page - 1)
+            local receiver = {bankType = kind, bagSlotID = page}
+            assert(BankItemButtonBagMixin.BagInventorySlot(receiver) == first + page)
+        end
+    end
+    assert(C_Bank.BankBagTypeAndIDToInvSlot(Enum.BankType.Character, 0) == 62)
+    assert(C_Bank.BankBagTypeAndIDToInvSlot(Enum.BankType.Account, 11) == 113)
+    assert(select('#', C_Bank.BankBagTypeAndIDToInvSlot(Enum.BankType.Guild, 1)) == 1)
+    assert(C_Bank.BankBagTypeAndIDToInvSlot(Enum.BankType.Guild, 1) == nil)
+"#;
+
+#[test]
+fn legacy_bank_sorts_target_distinct_bank_types() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(LEGACY_BANK_SORTS).unwrap();
+}
+
+const LEGACY_BANK_SORTS: &str = r#"
+    A_Admin.SetManualClock(100)
+    local character, account = Enum.BankType.Character, Enum.BankType.Account
+    local characterBag, accountBag = Enum.BagIndex.CharacterBankTab_1, Enum.BagIndex.AccountBankTab_1
+    A_Admin.SetBankViewableTypes({character, account})
+    local function prepare(bank, bag, item, count)
+        A_Admin.SetPurchasedBankTabData(bank, {{ID=bag,name='Bank',icon=134400,depositFlags=0,tabCleanupConfirmation='Clean',tabNameEditBoxHeader='Rename'}})
+        A_Admin.AddBagItem(bag, 8, item, count)
+    end
+    prepare(character, characterBag, 2840, 5)
+    prepare(account, accountBag, 2835, 12)
+    assert(select('#', C_Container.SortBankBags()) == 0)
+    assert(C_Container.GetContainerItemID(characterBag, 8) == 2840)
+    A_Admin.AdvanceTime(0.1)
+    assert(C_Container.GetContainerItemInfo(characterBag, 1).stackCount == 5)
+    assert(C_Container.GetContainerItemID(accountBag, 8) == 2835)
+    assert(select('#', C_Container.SortAccountBankBags()) == 0)
+    A_Admin.AdvanceTime(0.1)
+    assert(C_Container.GetContainerItemInfo(accountBag, 1).stackCount == 12)
+    assert(C_Container.GetContainerItemID(characterBag, 1) == 2840)
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_account_bank_confirmation_uses_refundability_and_deposits() {
+    let env = crate::common::forever_game_env();
+    env.exec(DEPOSIT_SETUP).unwrap();
+    let mut sim = env.state().borrow_mut();
+    for (slot, id, delta) in [(1, 101, -300), (2, 102, -7200)] {
+        sim.bag_items.get_mut(&(0, slot)).unwrap().owned_identity = Some(id);
+        sim.item_equip.inputs.entry(id).or_default().refund_timer_delta = Some(delta);
+    }
+    drop(sim);
+    env.exec(DEPOSIT_CONFIRM).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+const DEPOSIT_SETUP: &str = r#"
+    local bank, bag = Enum.BankType.Account, Enum.BagIndex.AccountBankTab_1
+    A_Admin.ClearBags()
+    A_Admin.AddBagItem(0, 1, 2840, 7)
+    A_Admin.AddBagItem(0, 2, 2835, 13)
+    A_Admin.SetBankViewableTypes({bank})
+    A_Admin.SetPurchasedBankTabData(bank, {{ID=bag,name='Materials',icon=134400,depositFlags=0,tabCleanupConfirmation='Clean',tabNameEditBoxHeader='Rename'}})
+    A_Admin.SetBankAccess(bank, '{"autoDeposit":true}')
+    A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.Banker)
+    BankFrame.BankPanel:SetBankType(bank)
+    assert(BankFrame:GetActiveBankType() == bank, 'original account bank is not selected')
+    assert(bag == 15 and C_Container.GetContainerNumSlots(bag) > 0, 'Forever account-tab enum no longer addresses its purchased bag')
+"#;
+
+#[cfg(feature = "client-wowforever")]
+const DEPOSIT_CONFIRM: &str = r#"
+    local bag = Enum.BagIndex.AccountBankTab_1
+    local deposit = StaticPopupDialogs.ACCOUNT_BANK_DEPOSIT_ALL_NO_REFUND_CONFIRM.OnAccept
+    assert(BankUtil_IsAccountBankDepositRefundable(ItemLocation:CreateFromBagAndSlot(0, 1)), 'original warning missed live refund')
+    assert(not BankUtil_IsAccountBankDepositRefundable(ItemLocation:CreateFromBagAndSlot(0, 2)), 'original warning accepted expired refund')
+    SetCVar('bankAutoDepositReagents', '0')
+    deposit()
+    assert(C_Container.GetContainerItemID(0, 1) == 2840 and C_Container.GetContainerItemID(0, 2) == 2835)
+    SetCVar('bankAutoDepositReagents', '1')
+    deposit()
+    assert(C_Container.GetContainerItemID(0, 1) == nil and C_Container.GetContainerItemID(0, 2) == nil, 'confirmation did not move both stacks')
+    assert(C_Container.GetContainerItemInfo(bag, 1).stackCount == 7)
+    assert(C_Container.GetContainerItemInfo(bag, 2).stackCount == 13)
+    assert(not C_Item.CanBeRefunded(ItemLocation:CreateFromBagAndSlot(bag, 1)))
+"#;
 
 #[cfg(feature = "client-wowforever")]
 #[test]

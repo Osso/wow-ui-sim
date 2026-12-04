@@ -1,3 +1,7 @@
+## [2026-12-04] implementation | Bank and merchant inventory producers
+
+[Bank and merchant inventory](systems/bank-and-merchant-inventory.md) records the R88h168 bank-slot evidence, selected consumers, and the limits of simulated settlement.
+
 ## [2026-12-04] implementation | Virtual gamepad runtime
 
 [Virtual gamepad runtime](systems/virtual-gamepad-runtime.md) records the modeled catalog and the INFERRED selection and output contract.
