@@ -86,14 +86,14 @@ pub(super) fn default_party_member() -> PartyMember {
 
 pub(super) fn set_target(state: &mut LuaState) -> LuaResult<u32> {
     set_selected_unit(state, "target", |st, unit| {
-        st.current_target = Some(unit);
+        super::targeting_verbs::replace_target(st, Some(unit));
     })?;
     super::state_backed_queries::dispatch_event_now(state, "PLAYER_TARGET_CHANGED", &[])?;
     Ok(0)
 }
 
 pub(super) fn clear_target(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.current_target = None;
+    super::targeting_verbs::replace_target(&mut *borrow_state_mut(state)?, None);
     super::state_backed_queries::dispatch_event_now(state, "PLAYER_TARGET_CHANGED", &[])?;
     Ok(0)
 }

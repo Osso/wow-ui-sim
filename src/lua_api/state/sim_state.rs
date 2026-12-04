@@ -856,6 +856,7 @@ pub struct SimState {
     /// Host-supplied GUIDs owned or controlled by the player.
     pub player_owned_or_controlled_unit_guids: HashSet<String>,
     pub previous_target: Option<TargetInfo>,
+    pub(crate) previous_hostile_target: Option<TargetInfo>,
     pub current_focus: Option<TargetInfo>,
     /// Explicit host NPC-follower identities for player-style display.
     /// INFERRED: no followers until host input; does not change human identity.
