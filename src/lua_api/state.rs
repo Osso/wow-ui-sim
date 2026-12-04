@@ -214,6 +214,8 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             guild_rewards: Vec::new(),
             guild_rename_status: None,
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            guild_rename_checked_name: None,
             pending_guild_rename_status: Default::default(),
             runeforge_interaction: Default::default(),
             restriction_report_active: false,

@@ -323,9 +323,7 @@ C_GuildInfo.GetGuildRankOrder # not-yet
 C_GuildInfo.MemberExistsByName # not-yet
 C_GuildInfo.QueryGuildMemberRecipes # not-yet
 C_GuildInfo.QueryGuildMembersForRecipe # not-yet
-C_GuildInfo.RequestGuildRename # not-yet
 C_GuildInfo.RequestGuildRenameRefund # not-yet
-C_GuildInfo.RequestRenameNameCheck # not-yet
 C_HouseExterior.GetCoreFixtureOptionsInfo # not-yet: temporary Lua workaround
 C_HouseExterior.HasHoveredFixture # not-yet: temporary Lua workaround
 C_HouseExterior.IsAnyDecorAttachedToCoreFixture # not-yet: temporary Lua workaround

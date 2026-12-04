@@ -273,6 +273,8 @@ pub struct SimState {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub guild_rewards: Vec<crate::lua_api::globals::real::guild_rewards::GuildReward>,
     pub guild_rename_status: Option<crate::c_api::c_guild_info::GuildRenameStatus>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) guild_rename_checked_name: Option<String>,
     pub pending_guild_rename_status:
         std::collections::VecDeque<crate::c_api::c_guild_info::GuildRenameStatus>,
     pub runeforge_interaction: crate::c_api::c_legendary_crafting::RuneforgeInteraction,

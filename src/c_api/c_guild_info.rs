@@ -6,6 +6,9 @@
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod preferred_play;
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+mod rename;
+
 use crate::c_api::{ensure_namespace, global_val};
 use crate::client_profile::{ACTIVE, ClientProfile};
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -114,7 +117,10 @@ fn register_retail_forever_methods(state: &mut LuaState, namespace: GcRef<Table>
         namespace,
         "RequestRenameStatus",
         request_rename_status,
-    )
+    )?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    rename::register(state, namespace)?;
+    Ok(())
 }
 
 fn register_retail_1215_methods(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
@@ -313,6 +319,7 @@ pub(crate) fn admin_set_guild_rename_status(state: &mut LuaState) -> LuaResult<u
     let status = read_guild_rename_status(state)?;
     let mut sim = borrow_state_mut(state)?;
     sim.guild_rename_status = Some(status);
+    sim.guild_rename_checked_name = None;
     Ok(0)
 }
 
