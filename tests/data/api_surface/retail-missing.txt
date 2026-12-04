@@ -1210,7 +1210,6 @@ GetFramesRegisteredForEvent # not-yet
 GetGMTicket # not-yet
 GetGraphicsCVarValueForQualityLevel # not-yet
 GetGuildBankBonusDepositMoney # not-yet
-GetGuildBankTabPermissions # not-yet
 GetGuildMemberRecipes # not-yet
 GetGuildNewsMemberName # not-yet
 GetGuildNewsSort # not-yet
@@ -1544,7 +1543,6 @@ SpellCanTargetGarrisonMission # not-yet
 SpellCanTargetUnit # not-yet
 SpellCancelQueuedSpell # not-yet
 SpellTargetItem # not-yet
-SplitGuildBankItem # not-yet
 StartAttack # not-yet
 StartAutoRun # not-yet
 StartDuel # not-yet

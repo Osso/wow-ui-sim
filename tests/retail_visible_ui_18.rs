@@ -18,3 +18,15 @@ fn original_upgrade_cursor_selection(env: &WowLuaEnv) {
     replay(env, include_str!("fixtures/retail_visible_ui_18/upgrade.lua"));
 }
 }
+
+prefork_full_ui_case! {
+fn original_guild_split(env: &WowLuaEnv) {
+    replay(env, include_str!("fixtures/retail_visible_ui_18/guild_split.lua"));
+}
+}
+
+prefork_full_ui_case! {
+fn original_guild_permissions(env: &WowLuaEnv) {
+    replay(env, include_str!("fixtures/retail_visible_ui_18/guild_permissions.lua"));
+}
+}
