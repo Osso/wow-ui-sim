@@ -1,6 +1,9 @@
 ## [2026-12-04] implementation | Virtual gamepad runtime
 
 [Virtual controller configuration and output](systems/virtual-gamepad-runtime.md) records selection, configuration, LED and vibration state.
+## [2026-12-04] investigation | Retail visible UI audit 17
+
+[Original producer boundaries](investigations/retail-visible-ui-audit17.md) describe the ten ranked failures and the chat subscription/payload findings.
 
 ## [2026-12-03] investigation | Forever visible UI audit 14
 

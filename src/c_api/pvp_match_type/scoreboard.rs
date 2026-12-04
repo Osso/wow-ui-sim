@@ -117,6 +117,9 @@ pub(crate) struct Scoreboard {
     faction: Option<u32>,
     #[serde(skip)]
     dirty: bool,
+    #[cfg(feature = "client-retail")]
+    #[serde(skip)]
+    sort: Option<(String, bool)>,
 }
 
 pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
@@ -136,6 +139,8 @@ fn register_legacy(state: &mut LuaState) -> LuaResult<()> {
         "SetBattlefieldScoreFaction",
         set_score_faction,
     )?;
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(state, global, "SortBattlefieldScoreData", sort_scores)?;
     if cfg!(feature = "client-retail") {
         table_set_rust_fn_static(state, global, "GetBattlefieldArenaFaction", arena_faction)?;
         table_set_rust_fn_static(state, global, "IsArenaSkirmish", arena_skirmish)?;
@@ -372,6 +377,49 @@ impl Scoreboard {
         self.scores
             .iter()
             .filter(|row| self.faction.is_none_or(|team| team == row.faction))
+    }
+}
+
+#[cfg(feature = "client-retail")]
+fn sort_scores(state: &mut LuaState) -> LuaResult<u32> {
+    let key = String::from_stack(state, 1)?;
+    {
+        let mut sim = borrow_state_mut(state)?;
+        if sim.pvp_match_active {
+            return Ok(0);
+        }
+        let board = &mut sim.scoreboard;
+        let ascending = board
+            .sort
+            .as_ref()
+            .is_some_and(|(old, asc)| old == &key && !asc);
+        board.scores.sort_by(|a, b| {
+            let order = compare_scores(a, b, &key);
+            if ascending { order } else { order.reverse() }
+        });
+        board.sort = Some((key, ascending));
+    }
+    dispatch_event_now(state, "UPDATE_BATTLEFIELD_SCORE", &[])?;
+    Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+fn compare_scores(a: &Score, b: &Score, key: &str) -> std::cmp::Ordering {
+    match key {
+        "name" => a.name.cmp(&b.name),
+        "class" => a.class_token.cmp(&b.class_token),
+        "honorLevel" => a.honor_level.cmp(&b.honor_level),
+        "kills" => a.killing_blows.cmp(&b.killing_blows),
+        "hk" => a.honorable_kills.cmp(&b.honorable_kills),
+        "deaths" => a.deaths.cmp(&b.deaths),
+        "damage" => a.damage_done.cmp(&b.damage_done),
+        "healing" => a.healing_done.cmp(&b.healing_done),
+        "mmrPre" => a.prematch_mmr.cmp(&b.prematch_mmr),
+        "bgratingPre" => a.rating.cmp(&b.rating),
+        "bgratingPost" => (a.rating as i64 + a.rating_change as i64)
+            .cmp(&(b.rating as i64 + b.rating_change as i64)),
+        "bgratingChange" => a.rating_change.cmp(&b.rating_change),
+        _ => std::cmp::Ordering::Equal,
     }
 }
 

@@ -597,11 +597,12 @@ fn fire_post_login_events(env: &WowLuaEnv) {
     fire("PLAYER_CAN_GLIDE_CHANGED");
     fire("PLAYER_IS_GLIDING_CHANGED");
     fire("UPDATE_BINDINGS");
-    // Retail does not fire DISPLAY_SIZE_CHANGED / UI_SCALE_CHANGED after
-    // PLAYER_LOGIN at startup — both pairs fire pre-login (see
-    // docs/wiki/investigations/display-size-ui-scale-events.md). The pair is
-    // fired in fire_login_sequence and by set_screen_size instead.
+    // The original chat window event registers the model's supplied message groups.
     fire("UPDATE_CHAT_WINDOWS");
+    finish_post_login_events(env);
+}
+
+fn finish_post_login_events(env: &WowLuaEnv) {
     // Drives LFDQueueFrame_SetType, which shows the Specific/Follower
     // sub-frame whose OnShow=LFDQueueFrame_Update populates the dungeon
     // list. Without this, opening the Dungeons & Raids panel leaves the
@@ -609,7 +610,7 @@ fn fire_post_login_events(env: &WowLuaEnv) {
     //
     // Retail lock observations arrive through the next-tick LFD lock request
     // reply, not through an unconditional startup event.
-    fire("LFG_UPDATE_RANDOM_INFO");
+    fire_simple_event(env, "LFG_UPDATE_RANDOM_INFO");
     seed_buff_durations(env);
 }
 
