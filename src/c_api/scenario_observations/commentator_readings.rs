@@ -6,6 +6,7 @@ use rilua::{LuaResult, Val};
 #[derive(Debug, Default, serde::Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct CommentatorReadings {
+    mode: i32,
     forced_horizontal_convergence_distance: f64,
     forced_horizontal_convergence_ms: f64,
     exclude_distance: f64,
@@ -33,6 +34,8 @@ pub(super) fn supply(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
+    // Retail and Forever CommentatorFrameDocumentation.lua:471.
+    register_methods(state, "C_Commentator", &[("GetMode", commentator_mode)])?;
     register_motion(state)?;
     register_timing(state)?;
     register_directory(state)
@@ -193,4 +196,8 @@ fn register_directory(state: &mut LuaState) -> LuaResult<()> {
             ("GetNumMaps", map_count),
         ],
     )
+}
+
+fn commentator_mode(state: &mut LuaState) -> LuaResult<u32> {
+    project(state, |o| Val::Num(f64::from(o.commentator_readings.mode)))
 }

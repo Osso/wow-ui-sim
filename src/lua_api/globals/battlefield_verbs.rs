@@ -82,6 +82,7 @@ pub(super) fn join_battlefield(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn queue_battlefield(state: &mut LuaState, index: i32, name: String) -> LuaResult<()> {
     {
         let mut st = borrow_state_mut(state)?;
+        st.battlefield_queue.expiration_deadline = None;
         st.battlefield_queue.status = BattlefieldStatus::Queued;
         st.battlefield_queue.index = index;
         st.battlefield_queue.name = name;
@@ -96,6 +97,7 @@ fn accept_battlefield_port(state: &mut LuaState) -> LuaResult<u32> {
     let accept = stack_truthy(state, 2);
     {
         let mut st = borrow_state_mut(state)?;
+        st.battlefield_queue.expiration_deadline = None;
         st.battlefield_queue.status = if accept {
             BattlefieldStatus::Active
         } else {
@@ -116,6 +118,7 @@ fn accept_battlefield_port(state: &mut LuaState) -> LuaResult<u32> {
 fn leave_battlefield(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut st = borrow_state_mut(state)?;
+        st.battlefield_queue.expiration_deadline = None;
         st.battlefield_queue.status = BattlefieldStatus::None;
         st.battlefield_queue.index = 0;
         st.battlefield_queue.name.clear();
@@ -129,6 +132,7 @@ fn queue_for_lfg(state: &mut LuaState) -> LuaResult<u32> {
     let dungeon = stack_i32(state, 1).unwrap_or(0);
     {
         let mut st = borrow_state_mut(state)?;
+        st.battlefield_queue.expiration_deadline = None;
         st.battlefield_queue.status = BattlefieldStatus::Queued;
         st.battlefield_queue.index = 1;
         st.battlefield_queue.name = format!("LFG Dungeon {dungeon}");

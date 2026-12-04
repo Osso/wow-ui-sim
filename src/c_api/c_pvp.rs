@@ -311,10 +311,18 @@ fn supply_active_battlefield_queue(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let index = i32::from_stack(state, 1)?;
     let name = String::from_stack(state, 2)?;
-    crate::lua_api::methods::borrow_state_mut(state)?.battlefield_queue = BattlefieldQueue {
+    let remaining_ms = u32::from_stack(state, 3)?;
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    let duration = std::time::Duration::from_millis(u64::from(remaining_ms));
+    let expiration_deadline = sim
+        .clock_elapsed()
+        .checked_add(duration)
+        .ok_or_else(|| rilua::runtime_error("battlefield expiration deadline overflow"))?;
+    sim.battlefield_queue = BattlefieldQueue {
         index,
         name,
         status: BattlefieldStatus::Active,
+        expiration_deadline: Some(expiration_deadline),
     };
     Ok(0)
 }

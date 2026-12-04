@@ -850,6 +850,7 @@ pub struct BattlefieldQueue {
     pub status: BattlefieldStatus,
     pub index: i32,
     pub name: String,
+    pub expiration_deadline: Option<std::time::Duration>,
 }
 
 /// Battlefield-queue status machine. Mirrors retail's
