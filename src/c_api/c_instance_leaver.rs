@@ -21,7 +21,9 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if applies() {
-        return builder.set_function("SetMythicPlusLeaver", set_player_leaver);
+        return builder
+            .set_function("SetMythicPlusLeaver", set_player_leaver)?
+            .set_function("SetLeaverWarningTimeLeft", supply_warning_time);
     }
     Ok(builder)
 }
@@ -43,5 +45,27 @@ fn set_player_leaver(state: &mut LuaState) -> LuaResult<u32> {
             &[Val::Bool(flagged)],
         );
     }
+    Ok(0)
+}
+
+// INFERRED: the host observes a remaining duration or an explicit timer end.
+fn supply_warning_time(state: &mut LuaState) -> LuaResult<u32> {
+    let seconds = f64::from_stack(state, 1)?;
+    if !seconds.is_finite() || seconds < 0.0 {
+        return Err(rilua::runtime_error(
+            "leaver warning duration must be finite and nonnegative",
+        ));
+    }
+    let event = if seconds > 0.0 {
+        "CHALLENGE_MODE_LEAVER_TIMER_STARTED"
+    } else {
+        "CHALLENGE_MODE_LEAVER_TIMER_ENDED"
+    };
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let now = sim.clock_elapsed().as_secs_f64();
+        sim.mythic_plus.leaver_warning_deadline = (seconds > 0.0).then_some(now + seconds);
+    }
+    fire_named_event_state(state, event, &[]);
     Ok(0)
 }

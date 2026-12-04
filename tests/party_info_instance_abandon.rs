@@ -151,3 +151,24 @@ fn forever_delve_activity_and_closest_positions_use_snapshot() {
         assert(not C_PartyInfo.IsDelveInProgress())
     "#).unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_leaver_popup_tracks_supplied_warning_deadline() {
+    with_blizzard_addon_startup_shape(&["Blizzard_FrameXML"], &[], |env, _| {
+        env.exec(r#"
+            A_Admin.SetManualClock(100)
+            local name = 'WARN_LEAVE_RESTRICTED_CHALLENGE_MODE'
+            A_Admin.SetLeaverWarningTimeLeft(19)
+            assert(StaticPopup_FindVisible(name).timeleft == 19, 'first warning duration')
+            A_Admin.SetLeaverWarningTimeLeft(0)
+            assert(not StaticPopup_FindVisible(name), 'ended warning must hide')
+            A_Admin.SetLeaverWarningTimeLeft(7)
+            assert(StaticPopup_FindVisible(name).timeleft == 7, 'second warning duration')
+            A_Admin.AdvanceTime(2)
+            assert(C_ChallengeMode.GetLeaverPenaltyWarningTimeLeft() == 5)
+            A_Admin.AdvanceTime(5)
+            assert(C_ChallengeMode.GetLeaverPenaltyWarningTimeLeft() == 0)
+        "#).unwrap();
+    });
+}

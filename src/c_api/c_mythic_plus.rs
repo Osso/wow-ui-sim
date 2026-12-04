@@ -830,6 +830,13 @@ fn is_weekly_reward_available(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_leaver_penalty_warning_time_left(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(0.0));
+    let sim = borrow_state(state)?;
+    let now = sim.clock_elapsed().as_secs_f64();
+    let seconds = sim
+        .mythic_plus
+        .leaver_warning_deadline
+        .map_or(0.0, |end| (end - now).max(0.0));
+    drop(sim);
+    state.push(Val::Num(seconds));
     Ok(1)
 }
