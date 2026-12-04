@@ -66,7 +66,6 @@ C_ChatInfo.GetChatLineSenderGUID # not-yet
 C_ChatInfo.GetChatLineSenderName # not-yet
 C_ChatInfo.IsLoggingChat # not-yet
 C_ChatInfo.IsLoggingCombat # not-yet
-C_ChatInfo.PerformEmote # not-yet: temporary Lua workaround
 C_ChatInfo.RequestCanLocalWhisperTarget # not-yet
 C_ClassTalents.DeleteConfig # not-yet
 C_ClassTalents.ImportLoadout # not-yet
@@ -267,8 +266,6 @@ C_DeathInfo.GetDeathReleasePosition # not-yet
 C_DeathInfo.UseSelfResurrectOption # not-yet
 C_DelvesUI.GetLockedTextForCompanion # not-yet
 C_DelvesUI.IsTraitTreeForCompanion # not-yet
-C_EditMode.ConvertLayoutInfoToString # not-yet
-C_EditMode.ConvertStringToLayoutInfo # not-yet
 C_EditMode.OnEditModeExit # not-yet
 C_EncounterJournal.GetEncounterJournalLink # not-yet
 C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
@@ -318,9 +315,7 @@ C_GuildInfo.GetGuildRankOrder # not-yet
 C_GuildInfo.MemberExistsByName # not-yet
 C_GuildInfo.QueryGuildMemberRecipes # not-yet
 C_GuildInfo.QueryGuildMembersForRecipe # not-yet
-C_GuildInfo.RequestGuildRename # not-yet
 C_GuildInfo.RequestGuildRenameRefund # not-yet
-C_GuildInfo.RequestRenameNameCheck # not-yet
 C_HouseExterior.GetCoreFixtureOptionsInfo # not-yet: temporary Lua workaround
 C_HouseExterior.HasHoveredFixture # not-yet: temporary Lua workaround
 C_HouseExterior.IsAnyDecorAttachedToCoreFixture # not-yet: temporary Lua workaround
@@ -535,7 +530,6 @@ C_LobbyMatchmakerInfo.RespondToQueuePop # not-yet
 C_Log.LogMessageWithPriority # not-yet
 C_Log.LogWarningMessage # not-yet
 C_Loot.IsLegacyLootModeEnabled # not-yet
-C_LootFrame.TryAutoLoot # not-yet
 C_LoreText.RequestLoreTextForCampaignID # not-yet
 C_Macro.SetMacroExecuteLineCallback # not-yet
 C_Mail.GetCraftingOrderMailInfo # not-yet
@@ -765,7 +759,6 @@ C_SpecializationInfo.MatchesCurrentSpecSet # not-yet
 C_SpecializationInfo.SetPetSpecialization # not-yet
 C_Spell.CancelAutoRepeatSpell # not-yet
 C_Spell.CancelItemTempEnchantment # not-yet
-C_Spell.CancelSpellByID # not-yet
 C_Spell.EnableSpellRangeCheck # not-yet
 C_Spell.GetAuraStatChanges # not-yet
 C_Spell.GetDeadlyDebuffInfo # not-yet
@@ -992,12 +985,10 @@ Stuck # not-yet
 TargetDirectionEnemy # not-yet
 TargetDirectionFinished # not-yet
 TargetDirectionFriend # not-yet
-TargetLastEnemy # not-yet
 TargetLastFriend # not-yet
 TargetNearest # not-yet
 TargetNearestEnemyPlayer # not-yet
 TargetNearestFriendPlayer # not-yet
-TargetNearestPartyMember # not-yet
 TargetNearestRaidMember # not-yet
 TargetPriorityHighlightEnd # not-yet
 TargetPriorityHighlightStart # not-yet

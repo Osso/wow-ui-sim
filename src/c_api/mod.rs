@@ -315,7 +315,7 @@ pub mod c_lfg_list_search;
 mod c_limited_input;
 pub(crate) mod c_log;
 pub mod c_login;
-mod c_loot;
+pub(crate) mod c_loot;
 pub mod c_loot_history;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod c_loot_journal;

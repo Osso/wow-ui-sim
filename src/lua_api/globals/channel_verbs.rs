@@ -300,19 +300,24 @@ pub(crate) fn publish_chat_list_message(
     local_id: usize,
     name: &str,
 ) -> LuaResult<()> {
-    let empty = create_string(state, "");
-    let mut payload = [empty; 18];
+    let mut payload = local_chat_payload(state);
     payload[0] = message;
     payload[3] = create_string(state, name);
     payload[8] = payload[3];
     payload[6] = Val::Num(zone_channel_id(name, local_id));
     payload[7] = Val::Num(local_id as f64);
-    for index in [9, 10, 12] {
+    super::state_backed_queries::dispatch_event_now(state, event, &payload)
+}
+
+pub(crate) fn local_chat_payload(state: &mut LuaState) -> [Val; 18] {
+    let empty = create_string(state, "");
+    let mut payload = [empty; 18];
+    for index in [6, 7, 9, 10, 12] {
         payload[index] = Val::Num(0.0);
     }
     payload[13..17].fill(Val::Bool(false));
     payload[17] = empty_discord_notice(state, empty);
-    super::state_backed_queries::dispatch_event_now(state, event, &payload)
+    payload
 }
 
 // INFERRED: joined channel listings are local snapshot responses.

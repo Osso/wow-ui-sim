@@ -13,10 +13,6 @@ local function installChatInfoDefault(name, fn)
     end
 end
 
-installChatInfoDefault("PerformEmote", function(_emoteToken)
-    return false
-end)
-
 installChatInfoDefault("CancelEmote", function()
 end)
 
@@ -56,6 +52,14 @@ end)
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(C_CHAT_INFO_DEFAULTS_LUA)?;
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    lua.exec(
+        r#"
+if rawget(C_ChatInfo, "PerformEmote") == nil then
+    function C_ChatInfo.PerformEmote(_emoteToken) return false end
+end
+"#,
+    )?;
     #[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
     lua.exec(
         r#"

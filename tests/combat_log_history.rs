@@ -1,6 +1,5 @@
 #![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
-use wow_ui_sim::c_api::combat_log_history::{CombatLogEntry, CombatLogValue};
 use wow_ui_sim::loader::discover_blizzard_addons_for_screen;
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
@@ -17,8 +16,8 @@ fn original_processor_refilters_empty_and_host_supplied_history() {
     let env = load_combat_log_processor();
     install_test_message_formatter(&env);
     assert_empty_history_contract(&env);
-    assert_filter_settings_are_rust_backed(&env);
     supply_host_history_and_refilter(&env);
+    assert_filter_settings_are_rust_backed(&env);
 }
 
 #[test]
@@ -27,11 +26,7 @@ fn original_processor_respects_distinct_message_limits() {
     let env = load_combat_log_processor();
     install_test_message_formatter(&env);
     install_message_event_observer(&env);
-    env.state().borrow_mut().combat_log_history.entries = vec![
-        entry(1.0, "COMBATLOG_TEST_FIRST"),
-        entry(2.0, "COMBATLOG_TEST_SECOND"),
-        entry(3.0, "COMBATLOG_TEST_THIRD"),
-    ];
+    env.exec("A_Admin.SetCombatLogEntries({{1,'COMBATLOG_TEST_FIRST'},{2,'COMBATLOG_TEST_SECOND'},{3,'COMBATLOG_TEST_THIRD'}})").unwrap();
     for limit in [1, 2] {
         env.exec(&format!("C_CombatLog.SetMessageLimit({limit}); __combatLogHistoryTestProcessor:StartRefiltering()"))
             .unwrap();
@@ -118,6 +113,9 @@ fn assert_empty_history_contract(env: &WowLuaEnv) {
 }
 
 fn assert_empty_api_results(env: &WowLuaEnv) {
+    let expected_entry_count = i32::from(!cfg!(feature = "client-retail"));
+    let probe = "return select('#', __combatLogHistoryTestSecure.GetCurrentEntryInfo())";
+    assert_eq!(env.eval::<i32>(probe).unwrap(), expected_entry_count);
     env.exec(
         r##"
         assert(C_CombatLog.GetEntryCount() == 0)
@@ -126,9 +124,7 @@ fn assert_empty_api_results(env: &WowLuaEnv) {
         assert(C_CombatLog.GetMessageLimit() == 300)
         assert(C_CombatLog.AreFilteredEventsEnabled() == false)
         assert(__combatLogHistoryTestSecure.GetEntryCount() == 0)
-        local entryCount = select("#", __combatLogHistoryTestSecure.GetCurrentEntryInfo())
-        local entry = __combatLogHistoryTestSecure.GetCurrentEntryInfo()
-        assert(entryCount == 1 and entry == nil, "empty current-entry is one nil")
+        assert(__combatLogHistoryTestSecure.GetCurrentEntryInfo() == nil)
         local eventCount = select("#", __combatLogHistoryTestSecure.GetCurrentEventInfo())
         local event = __combatLogHistoryTestSecure.GetCurrentEventInfo()
         assert(eventCount == 1 and event == nil, "empty current-event is one nil")
@@ -176,12 +172,7 @@ fn assert_filter_settings_are_rust_backed(env: &WowLuaEnv) {
 }
 
 fn supply_host_history_and_refilter(env: &WowLuaEnv) {
-    let mut sim = env.state().borrow_mut();
-    sim.combat_log_history.entries = vec![
-        entry(1.0, "COMBATLOG_TEST_FIRST"),
-        entry(2.0, "COMBATLOG_TEST_SECOND"),
-    ];
-    drop(sim);
+    env.exec("A_Admin.SetCombatLogEntries({{1,'COMBATLOG_TEST_FIRST'},{2,'COMBATLOG_TEST_SECOND'}})").unwrap();
     env.exec("__combatLogHistoryTestProcessor:StartRefiltering()")
         .expect("processor should start with supplied history");
     env.process_timers()
@@ -202,13 +193,4 @@ fn assert_distinct_history_was_replayed(env: &WowLuaEnv) {
     assert!(env.eval::<bool>("return __combatLogHistoryTestProcessor:IsRefiltering()").unwrap());
     env.exec("__combatLogHistoryTestProcessor:StopRefiltering()")
         .expect("test processor ticker should stop after two observed entries");
-}
-
-fn entry(timestamp: f64, event: &str) -> CombatLogEntry {
-    CombatLogEntry {
-        values: vec![
-            CombatLogValue::Number(timestamp),
-            CombatLogValue::String(event.to_owned()),
-        ],
-    }
 }

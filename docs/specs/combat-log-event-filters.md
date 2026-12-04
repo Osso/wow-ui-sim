@@ -1,6 +1,6 @@
 # Combat-log event filter records
 
-Stage Retail/PTR/Forever AddEventFilter and sibling ClearEventFilters in `src/c_api/c_combat_log.rs`. This is an opaque filter-record model, not a native event matcher. [Consumer selection and RED discipline](../wiki/investigations/consumer-selection-and-red-proof.md) govern acceptance.
+Stage Retail/PTR/Forever AddEventFilter and sibling ClearEventFilters in `src/c_api/c_combat_log.rs`. The retained records also drive original quick-filter replay through the inferred simulator matcher on Retail and Forever. [Consumer selection and RED discipline](../wiki/investigations/consumer-selection-and-red-proof.md) govern acceptance.
 
 ## What it must do
 
@@ -8,6 +8,8 @@ Stage Retail/PTR/Forever AddEventFilter and sibling ClearEventFilters in `src/c_
 - [ ] Public C_CombatLog and C_CombatLogSecure each retain independent filter records; public clear does not erase secure records. Independence is simulator staging policy, not established native behavior.
 - [ ] Preserve argument order, count, nil positions and values without coercion or inferred defaults. A simulator-only diagnostic returns a fresh packed-record snapshot for the supplied namespace; it is not a WoW API.
 - [ ] Do not reset filtered-event enablement when clearing filter records: these are distinct state domains.
+
+- [ ] INFERRED: Alternatives are ORed. A rule matches when the event name and both supplied endpoint selectors match. Nil omits a selector; an empty event string selects no event. Numeric selectors use the documented object groups; string selectors match GUIDs.
 
 ## How it works
 
@@ -50,4 +52,4 @@ The `original_combat_log_colors_require_a_match_in_each_flag_group` selector loa
 
 Cached `CombatLogSecureDocumentation.lua` declares AddEventFilter and ClearEventFilters with `HasRestrictions = true`, `Environment = SecureOnly`, but **no Arguments, Returns or SecretArguments declarations**. Public `CombatLogDocumentation.lua` does not declare these members. Therefore argument validation/coercion/arity, return values, secret handling and restriction enforcement are **UNKNOWN**, not inferred from the lack of declarations. Accepting opaque arguments and returning no values is staging policy, not native parity. Consumer evidence supplies only nil/string event lists and nil/number/GUID source/destination selectors; no undocumented rejection rules are introduced.
 
-Event matching (including event-list syntax, endpoint-mask combination and whole-event zero/empty semantics), native history ingestion/traversal and public/secure native sharing are **UNKNOWN**. **INFERRED (simulator mapping):** Retail/Forever now use an explicit host-supplied Rust history model that preserves the previous fixture's traversal; it does not synthesize events or wire filter records into matching. See the [history contract](combat-log-history-state.md). Retail/PTR/Forever select this mainline processor for filter-record staging. The Forever consumer test proves simulator behavior only, not native filtering parity. Mists/Era/Anniversary reject the mainline-only TOC despite cached files; Wrath rejects mainline and has no cached processor. No vendor changes or decompiled sources are used.
+UNKNOWN: Native whole-event matching, history ingestion/traversal and public/secure native sharing. The [history contract](combat-log-history-state.md) distinguishes simulator matching from native behavior. Mists/Era/Anniversary reject the mainline-only TOC despite cached files; Wrath rejects mainline and has no cached processor.

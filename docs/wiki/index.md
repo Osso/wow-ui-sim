@@ -1,6 +1,9 @@
 ## [2026-12-04] implementation | Bank and merchant inventory producers
 
 [Bank and merchant inventory](systems/bank-and-merchant-inventory.md) records the selected consumers and the supplied inventory mutations and projections.
+## [2026-12-04] investigation | Forever visible UI audit 17
+
+[Combat Log history](systems/combat-log-history.md), [hostile target selection](../specs/target-selection-history.md), and [Edit Mode layout sharing](../specs/edit-mode-layout-sharing.md) record the simulator model changes and the R88h169 native evidence boundaries.
 
 ## [2026-12-04] implementation | Virtual gamepad runtime
 

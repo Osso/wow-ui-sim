@@ -25,10 +25,8 @@
 //! tokens are a silent no-op (matches real WoW: targeting an invalid unit
 //! does nothing).
 //!
-//! `TargetNearestEnemy` / `TargetNearestFriend` pick the first entry of
-//! `enemy_pool` / party members respectively. `enemy1` falls back to a seeded
-//! default enemy when the pool is empty. Empty nearest-pool lookups are silent
-//! no-ops.
+//! Nearest enemy and party selection cycle supplied candidate order. Empty
+//! candidate lists leave selection unchanged.
 
 use crate::event::Event;
 use crate::lua_api::game_data::{PartyMember, TargetInfo};
@@ -36,6 +34,7 @@ use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, fra
 use crate::lua_api::script_helpers::{
     call_error_handler_state, get_dispatch_script, get_event_listeners, protected_lua_pcall_state,
 };
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
@@ -236,14 +235,7 @@ pub fn target_unit(state: &mut LuaState) -> LuaResult<u32> {
         None => return Ok(0),
     };
     let new_target = resolve_token_to_target_info(state, &token)?;
-    {
-        let mut st = borrow_state_mut(state)?;
-        let old = st.current_target.take();
-        st.previous_target = old;
-        st.current_target = new_target;
-    }
-    push_target_changed(state)?;
-    Ok(0)
+    select_target(state, new_target)
 }
 
 /// `FocusUnit(unit)` — resolve token, set `current_focus`.
@@ -281,24 +273,14 @@ pub fn assist_unit(state: &mut LuaState) -> LuaResult<u32> {
     let Some(new_target) = assisted_target_for_unit(state, &token)? else {
         return Ok(0);
     };
-    {
-        let mut st = borrow_state_mut(state)?;
-        let old = st.current_target.take();
-        st.previous_target = old;
-        st.current_target = Some(new_target);
-    }
-    push_target_changed(state)?;
-    Ok(0)
+    select_target(state, Some(new_target))
 }
 
 /// `ClearTarget()` — clear `current_target`, snapshot to `previous_target`.
 pub fn clear_target(state: &mut LuaState) -> LuaResult<u32> {
     let cleared_target = {
         let mut st = borrow_state_mut(state)?;
-        let old = st.current_target.take();
-        let cleared_target = old.is_some();
-        st.previous_target = old;
-        cleared_target
+        replace_target(&mut st, None)
     };
     push_target_changed(state)?;
     state.push(rilua::Val::Bool(cleared_target));
@@ -434,37 +416,99 @@ pub fn set_raid_target(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `TargetLastTarget()` — swap `current_target` ↔ `previous_target`.
 pub fn target_last_target(state: &mut LuaState) -> LuaResult<u32> {
-    let has_previous = borrow_state_mut(state)?.previous_target.is_some();
-    if !has_previous {
-        return Ok(0);
+    let previous = borrow_state(state)?.previous_target.clone();
+    select_candidate(state, previous)
+}
+
+pub(crate) fn replace_target(sim: &mut SimState, target: Option<TargetInfo>) -> bool {
+    let previous = std::mem::replace(&mut sim.current_target, target);
+    if let Some(hostile) = previous.as_ref().filter(|unit| unit.is_enemy) {
+        let current_guid = sim.current_target.as_ref().map(|unit| &unit.guid);
+        if Some(&hostile.guid) != current_guid {
+            sim.previous_hostile_guid = Some(hostile.guid.clone());
+        }
     }
-    {
-        let mut st = borrow_state_mut(state)?;
-        let old_current = st.current_target.take();
-        let previous = st.previous_target.take();
-        st.current_target = previous;
-        st.previous_target = old_current;
-    }
+    let had_target = previous.is_some();
+    sim.previous_target = previous;
+    had_target
+}
+
+fn select_target(state: &mut LuaState, candidate: Option<TargetInfo>) -> LuaResult<u32> {
+    replace_target(&mut *borrow_state_mut(state)?, candidate);
     push_target_changed(state)?;
     Ok(0)
 }
 
-/// `TargetNearestEnemy()` — pick first member of `enemy_pool`. No-op when empty.
-pub fn target_nearest_enemy(state: &mut LuaState) -> LuaResult<u32> {
-    let Some(new_target) = ({
-        let st = borrow_state(state)?;
-        st.enemy_pool.first().cloned()
-    }) else {
-        return Ok(0);
-    };
-    {
-        let mut st = borrow_state_mut(state)?;
-        let old = st.current_target.take();
-        st.previous_target = old;
-        st.current_target = Some(new_target);
+fn select_candidate(state: &mut LuaState, candidate: Option<TargetInfo>) -> LuaResult<u32> {
+    match candidate {
+        Some(candidate) => select_target(state, Some(candidate)),
+        None => Ok(0),
     }
-    push_target_changed(state)?;
-    Ok(0)
+}
+
+fn target_last_enemy(state: &mut LuaState) -> LuaResult<u32> {
+    let candidate = last_hostile_candidate(&*borrow_state(state)?);
+    select_candidate(state, candidate)
+}
+
+fn last_hostile_candidate(sim: &SimState) -> Option<TargetInfo> {
+    let guid = sim.previous_hostile_guid.as_deref()?;
+    sim.enemy_pool
+        .iter()
+        .chain(sim.current_focus.iter())
+        .chain(sim.previous_target.iter())
+        .find(|unit| unit.guid == guid && unit.is_enemy)
+        .cloned()
+}
+
+fn cycle_candidate<'a>(
+    candidates: &'a [TargetInfo],
+    current: Option<&TargetInfo>,
+    reverse: bool,
+) -> Option<&'a TargetInfo> {
+    let current = current.and_then(|unit| candidates.iter().position(|c| c.guid == unit.guid));
+    match (current, reverse) {
+        (Some(index), false) => candidates.get(index + 1).or_else(|| candidates.first()),
+        (Some(index), true) if index > 0 => candidates.get(index - 1),
+        (_, true) => candidates.last(),
+        (None, false) => candidates.first(),
+    }
+}
+
+pub fn target_nearest_enemy(state: &mut LuaState) -> LuaResult<u32> {
+    let reverse = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
+    let candidate = {
+        let sim = borrow_state(state)?;
+        cycle_candidate(&sim.enemy_pool, sim.current_target.as_ref(), reverse).cloned()
+    };
+    select_candidate(state, candidate)
+}
+
+fn target_nearest_party_member(state: &mut LuaState) -> LuaResult<u32> {
+    let reverse = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
+    let candidate = {
+        let sim = borrow_state(state)?;
+        if !sim.party_group_active {
+            return Ok(0);
+        }
+        let candidates = eligible_party_candidates(&sim);
+        cycle_candidate(&candidates, sim.current_target.as_ref(), reverse).cloned()
+    };
+    select_candidate(state, candidate)
+}
+
+// INFERRED stable name order for connected modeled candidates with no supplied
+// threat or distance order. Party indices identify members, not priority.
+fn eligible_party_candidates(sim: &SimState) -> Vec<TargetInfo> {
+    let mut candidates: Vec<_> = sim
+        .party_members
+        .iter()
+        .enumerate()
+        .filter(|(_, member)| member.connected)
+        .filter_map(|(index, _)| resolve_party_token(sim, &format!("party{}", index + 1)))
+        .collect();
+    candidates.sort_by(|left, right| left.name.cmp(&right.name));
+    candidates
 }
 
 /// `TargetNearestFriend()` — pick first party member. No-op when party is empty.
@@ -477,17 +521,7 @@ pub fn target_nearest_friend(state: &mut LuaState) -> LuaResult<u32> {
             None
         }
     };
-    if new_target.is_none() {
-        return Ok(0);
-    }
-    {
-        let mut st = borrow_state_mut(state)?;
-        let old = st.current_target.take();
-        st.previous_target = old;
-        st.current_target = new_target;
-    }
-    push_target_changed(state)?;
-    Ok(0)
+    select_candidate(state, new_target)
 }
 
 // ── Admin setter ──────────────────────────────────────────────────────────────
@@ -563,8 +597,25 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     )?;
     table_set_rust_fn_static(state, g, "SetRaidTarget", set_raid_target)?;
     table_set_rust_fn_static(state, g, "SetRaidTargetIcon", set_raid_target)?;
-    table_set_rust_fn_static(state, g, "TargetLastTarget", target_last_target)?;
-    table_set_rust_fn_static(state, g, "TargetNearestEnemy", target_nearest_enemy)?;
-    table_set_rust_fn_static(state, g, "TargetNearestFriend", target_nearest_friend)?;
+    register_target_history(state, g)
+}
+
+fn register_target_history(
+    state: &mut LuaState,
+    globals: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    table_set_rust_fn_static(state, globals, "TargetLastTarget", target_last_target)?;
+    table_set_rust_fn_static(state, globals, "TargetNearestEnemy", target_nearest_enemy)?;
+    table_set_rust_fn_static(state, globals, "TargetNearestFriend", target_nearest_friend)?;
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        table_set_rust_fn_static(state, globals, "TargetLastEnemy", target_last_enemy)?;
+        table_set_rust_fn_static(
+            state,
+            globals,
+            "TargetNearestPartyMember",
+            target_nearest_party_member,
+        )?;
+    }
     Ok(())
 }

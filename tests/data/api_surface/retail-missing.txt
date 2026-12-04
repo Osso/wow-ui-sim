@@ -82,7 +82,6 @@ C_CharacterServices.HasRequiredBoostForUnrevoke # not-yet
 C_ChatInfo.GetChatLineSenderGUID # not-yet
 C_ChatInfo.GetChatLineSenderName # not-yet
 C_ChatInfo.IsLoggingCombat # not-yet
-C_ChatInfo.PerformEmote # not-yet: temporary Lua workaround
 C_ChatInfo.RequestCanLocalWhisperTarget # not-yet
 C_ChatInfo.SendAddonMessageLogged # not-yet
 C_ClassTalents.SaveConfig # not-yet
@@ -479,9 +478,7 @@ C_GuildInfo.GetGuildRankOrder # not-yet
 C_GuildInfo.MemberExistsByName # not-yet
 C_GuildInfo.QueryGuildMemberRecipes # not-yet
 C_GuildInfo.QueryGuildMembersForRecipe # not-yet
-C_GuildInfo.RequestGuildRename # not-yet
 C_GuildInfo.RequestGuildRenameRefund # not-yet
-C_GuildInfo.RequestRenameNameCheck # not-yet
 C_Heirloom.GetHeirloomItemIDs # not-yet
 C_Heirloom.ShouldShowHeirloomHelp # not-yet
 C_HouseExterior.GetCoreFixtureOptionsInfo # not-yet: temporary Lua workaround
@@ -864,7 +861,6 @@ C_SpectatingUI.GetSpectatingPlayerSpellItemQuality # not-yet
 C_SpectatingUI.LeaveSpectateMode # not-yet
 C_SpectatingUI.SpectateChange # not-yet
 C_SpectatingUI.StartSpectating # not-yet
-C_Spell.CancelSpellByID # not-yet
 C_Spell.EnableSpellRangeCheck # not-yet
 C_Spell.GetAuraStatChanges # not-yet
 C_Spell.GetDeadlyDebuffInfo # not-yet
@@ -1098,8 +1094,6 @@ CancelPendingEquip # not-yet
 CancelPreloadingMovie # not-yet
 CancelScene # not-yet
 CancelShapeshiftForm # not-yet
-CancelSpellByName # not-yet
-CancelUnitBuff # not-yet
 CannotBeResurrected # not-yet
 CaseAccentInsensitiveParse # not-yet
 CenterCamera # intentionally-unsupported: 3D camera/model
@@ -1543,7 +1537,6 @@ SpellTargetItem # not-yet
 SplitGuildBankItem # not-yet
 StartAttack # not-yet
 StartAutoRun # not-yet
-StartDuel # not-yet
 StartSoloShuffleWarGameByName # not-yet
 StartSpectatorSoloShuffleWarGame # not-yet
 StartSpectatorWarGame # not-yet
@@ -1559,12 +1552,10 @@ TakeInboxTextItem # not-yet
 TargetDirectionEnemy # not-yet
 TargetDirectionFinished # not-yet
 TargetDirectionFriend # not-yet
-TargetLastEnemy # not-yet
 TargetLastFriend # not-yet
 TargetNearest # not-yet
 TargetNearestEnemyPlayer # not-yet
 TargetNearestFriendPlayer # not-yet
-TargetNearestPartyMember # not-yet
 TargetNearestRaidMember # not-yet
 TargetPriorityHighlightEnd # not-yet
 TargetPriorityHighlightStart # not-yet

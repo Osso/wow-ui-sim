@@ -1,4 +1,4 @@
-//! Incoming duel requests declined with `CancelDuel`.
+//! Incoming duel offers and outgoing duel requests use independent state.
 //!
 //! Declaration: `DuelInfoDocumentation.lua` `DUEL_REQUESTED(playerName)`.
 //! Consumer: `Blizzard_Game/Shared/EventImplementation.lua` shows the
@@ -29,6 +29,47 @@ fn cancel_duel(state: &mut LuaState) -> LuaResult<u32> {
         fire(state, "DUEL_FINISHED", Vec::new())?;
     }
     Ok(0)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(super) fn register_outgoing(lua: &mut rilua::Lua) -> LuaResult<()> {
+    // Original Retail/Forever Blizzard_ChatFrameBase/Shared/SlashCommands.lua.
+    LuaApiMut::register_function(lua, "StartDuel", start_duel)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn start_duel(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::methods::borrow_state;
+
+    let name = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let candidate = find_duel_opponent(&*borrow_state(state)?, name.trim());
+    let Some(guid) = candidate else { return Ok(0) };
+    borrow_state_mut(state)?
+        .interaction_dialogs
+        .outgoing_duel_guids
+        .push(guid);
+    Ok(0)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn find_duel_opponent(sim: &crate::lua_api::state::SimState, name: &str) -> Option<String> {
+    use crate::lua_api::globals::unit_misc::guid_for_unit;
+
+    let player_guid = guid_for_unit(sim, "player");
+    if let Some(target) = sim.current_target.as_ref() {
+        let matches_name = name.is_empty() || target.name.eq_ignore_ascii_case(name);
+        if matches_name && target.is_player && target.guid != player_guid {
+            return Some(target.guid.clone());
+        }
+    }
+    if !sim.party_group_active || name.is_empty() {
+        return None;
+    }
+    let index = sim
+        .party_members
+        .iter()
+        .position(|member| member.connected && member.name.eq_ignore_ascii_case(name))?;
+    Some(guid_for_unit(sim, &format!("party{}", index + 1)))
 }
 
 pub(super) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {

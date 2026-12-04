@@ -273,6 +273,8 @@ pub struct SimState {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub guild_rewards: Vec<crate::lua_api::globals::real::guild_rewards::GuildReward>,
     pub guild_rename_status: Option<crate::c_api::c_guild_info::GuildRenameStatus>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) guild_rename_checked_name: Option<String>,
     pub pending_guild_rename_status:
         std::collections::VecDeque<crate::c_api::c_guild_info::GuildRenameStatus>,
     pub runeforge_interaction: crate::c_api::c_legendary_crafting::RuneforgeInteraction,
@@ -856,6 +858,7 @@ pub struct SimState {
     /// Host-supplied GUIDs owned or controlled by the player.
     pub player_owned_or_controlled_unit_guids: HashSet<String>,
     pub previous_target: Option<TargetInfo>,
+    pub(crate) previous_hostile_guid: Option<String>,
     pub current_focus: Option<TargetInfo>,
     /// Explicit host NPC-follower identities for player-style display.
     /// INFERRED: no followers until host input; does not change human identity.
