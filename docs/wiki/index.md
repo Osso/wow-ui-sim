@@ -1,3 +1,7 @@
+## [2026-12-04] implementation | Virtual gamepad runtime
+
+[Virtual controller configuration and output](systems/virtual-gamepad-runtime.md) records selection, configuration, LED and vibration state.
+
 ## [2026-12-03] investigation | Forever visible UI audit 14
 
 [Macro producer boundaries](investigations/forever-visible-ui-audit14.md) record both defects and the native evidence limits.

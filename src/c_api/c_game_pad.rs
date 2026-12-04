@@ -95,12 +95,45 @@ fn set_allow_hover_events_with_free_look(state: &mut LuaState) -> LuaResult<u32>
 }
 
 fn get_device_mapped_state(state: &mut LuaState) -> LuaResult<u32> {
-    // Drop the SimState borrow before any Lua allocation.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let identity = match read_mapped_identity(state)? {
+        Ok(identity) => identity,
+        Err(()) => {
+            state.push(Val::Nil);
+            return Ok(1);
+        }
+    };
     let snapshot = borrow_state(state)?.gamepad_mapped_sticks.clone();
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let snapshot = snapshot.or_else(|| identity.as_ref().map(|_| MappedStickSnapshot::default()));
     let Some(snapshot) = snapshot else {
         state.push(Val::Nil);
         return Ok(1);
     };
+    let mapped = encode_mapped_sticks(state, &snapshot);
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    if let Some((name, label)) = identity {
+        super::scenario_observations::gamepad_runtime::encode_identity(
+            state, mapped, &name, &label,
+        );
+    }
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    let _ = mapped;
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn read_mapped_identity(state: &LuaState) -> LuaResult<Result<Option<(String, String)>, ()>> {
+    let requested = stack_val(state, 1);
+    let sim = borrow_state(state)?;
+    let gamepad = &sim.scenario_observations.gamepad_runtime;
+    if !gamepad.request_matches(requested) {
+        return Ok(Err(()));
+    }
+    Ok(Ok(gamepad.mapped_identity()))
+}
+
+fn encode_mapped_sticks(state: &mut LuaState, snapshot: &MappedStickSnapshot) -> Val {
     let mapped = create_table(state);
     state.push(mapped);
     table_set_static(
@@ -113,11 +146,10 @@ fn get_device_mapped_state(state: &mut LuaState) -> LuaResult<u32> {
     table_set_static(state, mapped, "sticks", sticks);
     for (index, stick) in snapshot.sticks.iter().enumerate() {
         let value = create_table(state);
-        // Attach each child to the rooted result before interning field keys.
         super::helpers::set_table_array(state, sticks, (index + 1) as i64, value);
         table_set_static(state, value, "len", Val::Num(stick.x.hypot(stick.y)));
     }
-    Ok(1)
+    mapped
 }
 
 fn stick_index_to_config_name(state: &mut LuaState) -> LuaResult<u32> {

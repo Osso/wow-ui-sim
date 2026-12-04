@@ -70,6 +70,24 @@ fn cached_initializer(mapped: Option<MappedStickSnapshot>) -> WowLuaEnv {
     env
 }
 
+#[test]
+fn original_icon_set_manager_selects_two_virtual_controllers() {
+    let env = cached_initializer(None);
+    env.exec(r#"
+        local manager = InputDeviceIconSetManager
+        assert(debug.getinfo(manager.GetActiveGamepadDeviceIconSet, 'S').source:find('InputDeviceIconSetManager.lua', 1, true))
+        assert(manager:GetActiveGamepadDeviceIconSet() == 'Generic')
+        A_Admin.SetVirtualGamepad('{"id":7,"vendorId":1356,"productId":1476,"name":"PS","labelStyle":"PlayStation","defaultLed":[0.1,0.2,0.3]}')
+        assert(manager:GetActiveGamepadDeviceIconSet() == 'PlayStation')
+        assert(C_GamePad.GetActiveDeviceID() == 7)
+        A_Admin.SetVirtualGamepad('{"id":19,"vendorId":1118,"productId":654,"name":"XB","labelStyle":"Xbox","defaultLed":[0.4,0.6,0.8]}')
+        assert(manager:GetActiveGamepadDeviceIconSet() == 'Xbox')
+        assert(C_GamePad.GetActiveDeviceID() == 19)
+        A_Admin.SetVirtualGamepad('null')
+        assert(manager:GetActiveGamepadDeviceIconSet() == 'Generic')
+    "#).unwrap();
+}
+
 fn known_reveal_setup(requirement: &MissingRequirement) -> bool {
     matches!(
         &requirement.kind,

@@ -4,7 +4,7 @@
 
 ## Backing representation
 
-`c_api::c_game_pad::MappedStickSnapshot` contains an ordered `Vec<MappedStick>`; each entry contains a configuration name and x/y model inputs. `SimState.gamepad_mapped_sticks` is optional, initially None. It is separate from logical input style and widget gamepad-enable flags. No physical device record or full mapped DTO exists.
+`c_api::c_game_pad::MappedStickSnapshot` contains an ordered `Vec<MappedStick>`; each entry contains a configuration name and x/y model inputs. `SimState.gamepad_mapped_sticks` is optional, initially None. It is separate from logical input style and widget gamepad-enable flags. No physical device record or full mapped DTO exists; the [virtual gamepad runtime](virtual-gamepad-runtime.md) supplies a separate device identity and configuration/output state.
 
 The getter clones the optional input and drops the state borrow before Lua allocation. It roots the result on the stack, attaches the stick array, then attaches each child before field-key interning. Selector lookup clones the chosen name before Lua string allocation. Neither path unwraps secrets or changes caller taint.
 
