@@ -15,7 +15,8 @@ The original Blizzard consumers use modeled talent selection, saved loadout reco
 - [ ] **INFERRED:** `/roll` parses its input via the original `SlashCommands.lua:1188–1206` (default 1–100), and the simulator publishes a local `CHAT_MSG_SYSTEM` result in the requested bounds with `RANDOM_ROLL_RESULT`. Native authority and limits remain UNKNOWN.
 - [ ] **INFERRED:** `/chatlist` publishes the local joined channel list in joined order, and `/chatlist <name>` publishes the joined roster with the player first using the existing catalog and `CHAT_MSG_CHANNEL_LIST`. Original `SlashCommands.lua:953–960` dispatches both branches, and `ChatFrameOverrides.lua:436–442` formats the channel list response. Native network and privacy policy are UNKNOWN. The initial General chat-window snapshot includes SYSTEM and CHANNEL groups so the original chat window subscribes to the corresponding events. The no-Discord payload uses user ID zero (`ChatFrameUtil.lua:1085`); these startup defaults are INFERRED.
 
-- [ ] **INFERRED:** The guild registrar quotes 10 silver (1000 copper), without spending money. Source: Blizzard World of Warcraft Game Manual, “Creating a Guild” ([PDF, page 140](https://bnetcmsus-a.akamaihd.net/cms/template_resource/263A8NGR8HLZ1556919642368.pdf#page=140)); the exact pinned Retail native quote remains UNKNOWN.
+- [ ] **INFERRED:** In Retail and Forever the guild registrar quotes 10 silver (1000 copper), without spending money. Retail evidence: Blizzard World of Warcraft Game Manual, “Creating a Guild” ([PDF, page 140](https://bnetcmsus-a.akamaihd.net/cms/template_resource/263A8NGR8HLZ1556919642368.pdf#page=140)). Forever evidence: Blizzard World of Warcraft Classic Game Manual ([PDF, page 147](https://us.media.blizzard.com/manuals/wow/wow-classic-manual-enUS.pdf#page=147)). Both are historical sources; exact pinned-profile native prices remain UNKNOWN.
+- [ ] **INFERRED:** Original registrar purchase submits the name and locally issues one owned charter to a free general bag slot, debits the quote, and publishes bag and money changes. An existing guild, empty name, insufficient money, existing charter, or no free general bag slot prevents the transaction. Item 5863 is the historically documented [Guild Charter](https://www.wowhead.com/item=5863/guild-charter); the pinned Retail item catalog returns Unknown for this ID. The original `Mainline/GuildRegistrarFrame.lua:8–12,23–31` on both profiles consumes the two globals; the Forever APIDocumentationGenerated has no declaration for either. Native eligibility, item identity on current builds, acknowledgement order and petition-signing lifecycle remain UNKNOWN.
 
 ## How it works
 
@@ -29,11 +30,13 @@ The original Blizzard consumers use modeled talent selection, saved loadout reco
 - `src/c_api/pvp_match_type/scoreboard.rs` — match score ordering.
 - `src/lua_api/globals/real/locale_info.rs` — locale catalog.
 - `src/lua_api/globals/message_verbs.rs`, `channel_verbs.rs` — local chat responses.
-- `src/lua_api/globals/guild_verbs.rs` — registrar quote.
+- `src/c_api/guild_charter.rs` — shared registrar quote and owned-item receipt.
+- `src/lua_api/globals/guild_verbs.rs` — publishes both original guild verbs on Retail and Forever.
 
 ## Tests asserting this spec
 
 - `tests/retail_visible_ui_17.rs`
+- `tests/forever_visible_ui_16_shared.rs` — original Forever roll and charter submission.
 
 ## Known gaps (current cycle)
 

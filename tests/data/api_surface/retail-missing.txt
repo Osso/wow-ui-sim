@@ -21,7 +21,6 @@ BattlefieldMgrExitRequest # not-yet
 BattlefieldMgrQueueInviteResponse # not-yet
 BattlefieldMgrQueueRequest # not-yet
 BuyGuildBankTab # not-yet
-BuyGuildCharter # not-yet
 C_ActionBar.HasPetActionButtons # not-yet
 C_ActionBar.HasPetActionPetBarIndices # not-yet
 C_ActionBar.IsInterruptAction # not-yet

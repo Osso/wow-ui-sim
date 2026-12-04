@@ -51,6 +51,7 @@ mod color_conversions;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod event_toasts;
 pub(crate) mod experience_preset;
+pub(crate) mod guild_charter;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod kiosk;
 #[cfg(any(

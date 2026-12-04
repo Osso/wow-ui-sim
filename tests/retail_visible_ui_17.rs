@@ -70,3 +70,11 @@ fn original_registrar(env: &WowLuaEnv) {
     env.exec(include_str!("fixtures/retail_visible_ui_17/registrar.lua")).unwrap();
 }
 }
+
+prefork_full_ui_case! {
+fn original_registrar_purchase(env: &WowLuaEnv) {
+    env.set_screen_size(1600.0, 1200.0);
+    env.exec(include_str!("fixtures/forever_visible_ui_16_shared/registrar.lua")).unwrap();
+    assert_eq!(env.state().borrow().world.guild_charter_name.as_deref(), Some("Audit Guild"));
+}
+}

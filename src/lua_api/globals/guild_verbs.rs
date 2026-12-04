@@ -23,7 +23,7 @@ use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::state_types::GuildMember;
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
-use rilua::{LuaApiMut, LuaResult, Val};
+use rilua::{LuaApiMut, LuaResult};
 
 fn push_event(state: &mut LuaState, name: &str) -> LuaResult<()> {
     borrow_state_mut(state)?.events.push(Event {
@@ -159,16 +159,12 @@ fn request_guild_challenge_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-// INFERRED Retail quote: Blizzard's WoW game manual, Creating a Guild, 10 silver.
-// Current native quote policy is unknown.
-fn guild_charter_cost(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(1000.0));
-    Ok(1)
-}
-
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if cfg!(feature = "client-retail") {
-        LuaApiMut::register_function(lua, "GetGuildCharterCost", guild_charter_cost)?;
+    if cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    )) {
+        crate::c_api::guild_charter::register(lua.state_mut())?;
     }
     LuaApiMut::register_function(lua, "GuildInvite", guild_invite)?;
     LuaApiMut::register_function(lua, "GuildUninvite", guild_uninvite)?;
