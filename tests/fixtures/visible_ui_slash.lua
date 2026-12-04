@@ -5,6 +5,6 @@ local function submit(command)
     ChatFrameUtil.OpenChat(command, ChatFrame1)
     local edit = assert(ChatFrameUtil.GetActiveWindow())
     assert(edit:IsVisible() and edit:GetText() == command)
-    edit:OnEnterPressed()
+    assert(edit:GetScript('OnEnterPressed'))(edit)
     assert(not edit:IsVisible() and edit:GetText() == '')
 end
