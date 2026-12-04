@@ -111,10 +111,18 @@ fn register_cursor_queries(
     Ok(())
 }
 
-// INFERRED: the host supplies the display floor during level scaling.
+// VERIFIED R88h164: the current player's signed integer field is absent at zero.
 fn get_min_item_level(state: &mut LuaState) -> LuaResult<u32> {
-    let floor = borrow_state(state)?.player.minimum_item_level;
-    state.push(floor.map_or(Val::Nil, Val::Num));
+    let (present, floor) = {
+        let sim = borrow_state(state)?;
+        (sim.player.present, sim.player.minimum_item_level)
+    };
+    let value = if present && floor != 0 {
+        Val::Num(f64::from(floor))
+    } else {
+        Val::Nil
+    };
+    state.push(value);
     Ok(1)
 }
 
@@ -126,12 +134,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn supply_minimum_item_level(state: &mut LuaState) -> LuaResult<u32> {
-    let floor = Option::<f64>::from_stack(state, 1)?;
-    if floor.is_some_and(|value| !value.is_finite() || value < 0.0) {
-        return Err(rilua::runtime_error(
-            "minimum item level must be finite and nonnegative",
-        ));
-    }
+    let floor = Option::<i32>::from_stack(state, 1)?.unwrap_or(0);
     borrow_state_mut(state)?.player.minimum_item_level = floor;
     Ok(0)
 }

@@ -16,11 +16,18 @@ fn original_character_stats_display_respects_scaling_floor() {
     let env = prefork_full_ui_preload::load_full_game_ui().unwrap();
     env.exec(r#"
         A_Admin.SetItemLevel(615)
-        for _, case in ipairs({{640, 640}, {580, 615}, {nil, 615}}) do
+        for _, case in ipairs({{640, 640}, {580, 615}, {0, 615}, {nil, 615}}) do
             A_Admin.SetMinimumItemLevel(case[1])
             PaperDollFrame_UpdateStats()
             local actual = CharacterStatsPane.ItemLevelFrame.Value:GetText()
             assert(tonumber(actual) == case[2], 'item-level display: '..tostring(actual))
+            if not case[1] or case[1] == 0 then
+                assert(C_PaperDollInfo.GetMinItemLevel() == nil)
+            end
         end
+        A_Admin.SetMinimumItemLevel(640)
+        A_Admin.SetPlayerPresent(false)
+        assert(select('#', C_PaperDollInfo.GetMinItemLevel()) == 1)
+        assert(C_PaperDollInfo.GetMinItemLevel() == nil)
     "#).unwrap();
 }
