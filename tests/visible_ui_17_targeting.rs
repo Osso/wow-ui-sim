@@ -1,10 +1,11 @@
 #![cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 
-use wow_ui_sim::lua_api::WowLuaEnv;
+#[path = "common/visible_ui_17.rs"]
+mod shared;
 
-prefork_full_ui_case! {
-fn slash_targetenemy_cycles_both_directions(env: &WowLuaEnv) {
-    run(env, r#"
+#[test]
+fn slash_targetenemy_cycles_both_directions() {
+    run(r#"
     enemies()
     ClearTarget()
     select('/targetenemy false', 'enemy1')
@@ -14,11 +15,10 @@ fn slash_targetenemy_cycles_both_directions(env: &WowLuaEnv) {
     select('/targetenemy true', 'enemy1')
     "#);
 }
-}
 
-prefork_full_ui_case! {
-fn slash_targetlastenemy_restores_distinct_hostiles(env: &WowLuaEnv) {
-    run(env, r#"
+#[test]
+fn slash_targetlastenemy_restores_distinct_hostiles() {
+    run(r#"
     enemies()
     for _, hostile in ipairs({'enemy1','enemy2'}) do
         select('/targetexact '..hostile, hostile)
@@ -28,21 +28,19 @@ fn slash_targetlastenemy_restores_distinct_hostiles(env: &WowLuaEnv) {
     end
     "#);
 }
-}
 
-prefork_full_ui_case! {
-fn slash_targetparty_cycles_distinct_members(env: &WowLuaEnv) {
-    run(env, r#"
+#[test]
+fn slash_targetparty_cycles_distinct_members() {
+    run(r#"
     ClearTarget()
     select('/targetparty false', 'party1')
     select('/targetparty false', 'party2')
     select('/targetparty true', 'party1')
     "#);
 }
-}
 
-fn run(env: &WowLuaEnv, body: &str) {
-    env.exec(&format!("{SETUP}\n{body}")).unwrap();
+fn run(body: &str) {
+    shared::startup().exec(&format!("{SETUP}\n{body}")).unwrap();
 }
 
 const SETUP: &str = r#"

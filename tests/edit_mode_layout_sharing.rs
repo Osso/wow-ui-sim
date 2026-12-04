@@ -18,8 +18,24 @@ const MENU_ROW: &str = r#"
     end
 "#;
 
+#[cfg(feature = "client-wowforever")]
+#[path = "common/visible_ui_17.rs"]
+mod shared;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn edit_mode_share_and_import_distinct_layouts() {
+    assert_layout_exchange(&shared::startup());
+}
+
+#[cfg(feature = "client-retail")]
 prefork_full_ui_case! {
 fn edit_mode_share_and_import_distinct_layouts(env: &WowLuaEnv) {
+    assert_layout_exchange(env);
+}
+}
+
+fn assert_layout_exchange(env: &WowLuaEnv) {
     env.set_screen_size(1600.0, 1200.0);
     env.exec(OPEN_EDIT_MODE).unwrap();
     let mut previous = String::new();
@@ -30,7 +46,6 @@ fn edit_mode_share_and_import_distinct_layouts(env: &WowLuaEnv) {
         env.exec(&format!("local text={text:?}\n{MENU_ROW}\n{EDIT_IMPORT}")).unwrap();
         previous = text;
     }
-}
 }
 const EDIT_COPY: &str = r#"
     assert(C_AddOns.IsAddOnLoaded('Blizzard_EditMode'))

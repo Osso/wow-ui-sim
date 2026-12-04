@@ -1,11 +1,11 @@
 #![cfg(feature = "client-wowforever")]
 
-use wow_ui_sim::lua_api::WowLuaEnv;
+#[path = "common/visible_ui_17.rs"]
+mod shared;
 
-prefork_full_ui_case! {
-fn gamepad_loot_all_claims_distinct_items(env: &WowLuaEnv) {
-    env.exec(LOOT_ALL).unwrap();
-}
+#[test]
+fn gamepad_loot_all_claims_distinct_items() {
+    shared::startup().exec(LOOT_ALL).unwrap();
 }
 
 const LOOT_ALL: &str = r#"
