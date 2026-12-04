@@ -11,6 +11,8 @@ pub struct LocationState {
     pub inside_plot: bool,
     pub on_neighborhood_map: bool,
     pub current_neighborhood_guid: Option<String>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub current_neighborhood_name: String,
 }
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
@@ -73,4 +75,21 @@ fn room_count(state: &mut LuaState) -> LuaResult<u32> {
     let count = borrow_state(state)?.housing.base_room_floors.len();
     state.push(Val::Num(count as f64));
     Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) fn register_name_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function("SetCurrentNeighborhoodName", set_current_name)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn set_current_name(state: &mut LuaState) -> LuaResult<u32> {
+    let name = String::from_stack(state, 1)?;
+    borrow_state_mut(state)?
+        .housing
+        .location
+        .current_neighborhood_name = name;
+    Ok(0)
 }

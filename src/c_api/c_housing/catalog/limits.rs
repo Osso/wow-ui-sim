@@ -5,10 +5,10 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, runtime_error};
 
 #[derive(Clone, Debug, Default)]
-pub(super) struct StorageCounts {
-    pub(super) total: u32,
-    pub(super) exempt: u32,
-    pub(super) maximum: u32,
+pub struct StorageCounts {
+    pub total: u32,
+    pub exempt: u32,
+    pub maximum: u32,
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {

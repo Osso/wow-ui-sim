@@ -670,3 +670,18 @@ fn blizzard_housing_bulletin_board_dependency_loads_via_game_screen_pass(env: &W
     );
 }
 }
+
+prefork_full_ui_case! {
+fn original_neighborhood_rename_dialog_reads_current_name(env: &WowLuaEnv) {
+    env.exec(r#"
+        assert(C_AddOns.LoadAddOn('Blizzard_HousingBulletinBoard'))
+        local dialog = NeighborhoodChangeNameDialog
+        for _, name in ipairs({'Pine Creek', 'Silver Grove'}) do
+            A_Admin.SetCurrentNeighborhoodName(name)
+            dialog:Show()
+            assert(dialog.NameText:GetText() == name, 'current neighborhood name: '..tostring(dialog.NameText:GetText()))
+            dialog:Hide()
+        end
+    "#).unwrap();
+}
+}

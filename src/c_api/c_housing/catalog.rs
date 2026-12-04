@@ -13,6 +13,8 @@ mod queries;
 mod snapshot;
 mod storage;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub use limits::StorageCounts;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) use limits::register_admin as register_limits_admin;
 
 pub(super) use queries::register;
@@ -235,7 +237,7 @@ pub struct HousingCatalogState {
     /// Per-GUID visibility of local cart preview objects, not purchased ownership.
     pub shown_preview_guids: std::collections::HashSet<String>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    pub(super) storage_counts: limits::StorageCounts,
+    pub storage_counts: StorageCounts,
 }
 
 impl HousingCatalogState {

@@ -191,6 +191,7 @@ fn register_admin_client_metrics(builder: TableBuilder) -> LuaResult<TableBuilde
     let builder = crate::c_api::event_toasts::register_admin(builder)?;
     let builder = crate::c_api::c_catalog_shop_products::register_notice_admin(builder)?;
     let builder = crate::c_api::c_housing::catalog::register_limits_admin(builder)?;
+    let builder = crate::c_api::c_housing::location::register_name_admin(builder)?;
     let builder = super::real::performance_metrics::register_admin(builder)?;
     let builder = super::real::performance_observations::register_admin(builder)?;
     #[cfg(any(
