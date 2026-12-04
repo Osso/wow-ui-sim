@@ -406,7 +406,7 @@ fn get_chat_window_messages(state: &mut LuaState) -> LuaResult<u32> {
 
 // INFERRED from Forever FloatingChatFrame.lua:1862–1902: the original
 // caller resets the visible tabs and passes the current default font size.
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn reset_chat_windows(state: &mut LuaState) -> LuaResult<u32> {
     let size = f32::from_stack(state, 1)?;
     let names = ["GENERAL", "COMBAT_LOG"].map(|key| {
@@ -447,13 +447,16 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetChatWindowMessages", get_chat_window_messages)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     register_chat_window_layout_verbs(lua)?;
-    #[cfg(feature = "client-wowforever")]
-    LuaApiMut::register_function(lua, "ResetChatWindows", reset_chat_windows)?;
+    #[cfg(feature = "client-retail")]
+    LuaApiMut::register_function(lua, "RedockChatWindows", redock_chat_windows)?;
     Ok(())
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn register_chat_window_layout_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
+    LuaApiMut::register_function(lua, "ResetChatWindows", reset_chat_windows)?;
+    #[cfg(feature = "client-retail")]
+    LuaApiMut::register_function(lua, "ResetChatColors", reset_chat_colors)?;
     LuaApiMut::register_function(lua, "GetChatWindowInfo", get_chat_window_info)?;
     LuaApiMut::register_function(lua, "SetChatWindowName", set_chat_window_name)?;
     LuaApiMut::register_function(lua, "SetChatWindowShown", set_chat_window_shown)?;
@@ -479,4 +482,33 @@ fn register_chat_window_layout_verbs(lua: &mut rilua::Lua) -> crate::Result<()> 
         set_chat_window_saved_position,
     )?;
     Ok(())
+}
+
+// INFERRED: preserve visible window contents and order by window index.
+#[cfg(feature = "client-retail")]
+fn redock_chat_windows(state: &mut LuaState) -> LuaResult<u32> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let mut indices: Vec<_> = sim
+            .chat_windows
+            .iter()
+            .filter(|(_, window)| window.shown)
+            .map(|(index, _)| *index)
+            .collect();
+        indices.sort_unstable();
+        for (offset, index) in indices.into_iter().enumerate() {
+            if let Some(window) = sim.chat_windows.get_mut(&index) {
+                window.docked_index = Some(offset as i32 + 1);
+            }
+        }
+    }
+    crate::lua_api::script_helpers::fire_named_event_state(state, "UPDATE_CHAT_WINDOWS", &[]);
+    Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+fn reset_chat_colors(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?.chat_type_colors.clear();
+    crate::lua_api::script_helpers::fire_named_event_state(state, "UPDATE_CHAT_WINDOWS", &[]);
+    Ok(0)
 }

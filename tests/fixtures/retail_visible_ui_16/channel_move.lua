@@ -1,0 +1,11 @@
+local pop=StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED'); if pop then pop:GetButton2():Click() end; A_Admin.SetManualClock(100);
+JoinChannelByName('Audit Expedition'); JoinChannelByName('Audit Outriders'); JoinChannelByName('General'); AddChatWindowChannel(2,'General'); SetChatWindowName(1,'Audit General'); SetChatWindowSize(1,14); SetChatWindowName(2,'Audit Combat'); SetChatWindowSize(2,20); ShowUIPanel(ChatConfigFrame); ChatConfigFrame.ChatTabManager:UpdateSelection(1); A_Admin.AdvanceTime(.5); ChatConfigCategoryFrameButton3:Click(); A_Admin.AdvanceTime(.5); print('CHANNELS',ChatConfigChannelSettings:IsVisible(),GetChannelList()); assert(ChatConfigChannelSettings:IsVisible()); assert(GetChannelName('Audit Expedition')==1 and GetChannelName('Audit Outriders')==2);
+SetSelectedDisplayChannel(1); ChangeChatColor('CHANNEL1',1,0,0); ChangeChatColor('CHANNEL2',0,1,0);
+ChatConfigChannelSettings_MoveChannelDown(1); A_Admin.AdvanceTime(.5);
+assert(GetChannelName('Audit Expedition')==2 and GetSelectedDisplayChannel()==2);
+assert(CHAT_CONFIG_CHANNEL_LIST[1].channelName=='Audit Outriders' and CHAT_CONFIG_CHANNEL_LIST[2].channelName=='Audit Expedition');
+assert(C_ChatInfo.GetColorForChatType('CHANNEL1').g==1 and C_ChatInfo.GetColorForChatType('CHANNEL2').r==1);
+ChatConfigChannelSettings_MoveChannelUp(2); A_Admin.AdvanceTime(.5);
+assert(GetChannelName('Audit Expedition')==1 and GetSelectedDisplayChannel()==1);
+assert(CHAT_CONFIG_CHANNEL_LIST[1].channelName=='Audit Expedition' and CHAT_CONFIG_CHANNEL_LIST[2].channelName=='Audit Outriders');
+assert(C_ChatInfo.GetColorForChatType('CHANNEL1').r==1 and C_ChatInfo.GetColorForChatType('CHANNEL2').g==1);

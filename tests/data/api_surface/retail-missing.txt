@@ -81,17 +81,13 @@ C_CharacterServices.GetCharacterServiceDisplayDataByVASType # not-yet
 C_CharacterServices.GetVASDistributions # not-yet: temporary Lua workaround
 C_CharacterServices.HasRequiredBoostForClassTrial # not-yet: temporary Lua workaround
 C_CharacterServices.HasRequiredBoostForUnrevoke # not-yet
-C_ChatInfo.GetChannelRosterInfo # not-yet
 C_ChatInfo.GetChatLineSenderGUID # not-yet
 C_ChatInfo.GetChatLineSenderName # not-yet
 C_ChatInfo.IsChatLineCensored # not-yet
 C_ChatInfo.IsLoggingCombat # not-yet
-C_ChatInfo.IsValidCombatFilterName # not-yet
 C_ChatInfo.PerformEmote # not-yet: temporary Lua workaround
 C_ChatInfo.RequestCanLocalWhisperTarget # not-yet
-C_ChatInfo.ResetDefaultZoneChannels # not-yet
 C_ChatInfo.SendAddonMessageLogged # not-yet
-C_ChatInfo.SwapChatChannelsByChannelIndex # not-yet
 C_ClassTalents.DeleteConfig # not-yet
 C_ClassTalents.RenameConfig # not-yet
 C_ClassTalents.SaveConfig # not-yet
@@ -303,7 +299,6 @@ C_Debug.ToggleWindDebugMenu # not-yet
 C_DelvesUI.GetLockedTextForCompanion # not-yet
 C_DelvesUI.IsTraitTreeForCompanion # not-yet
 C_EditMode.OnEditModeExit # not-yet
-C_EditMode.OnLayoutDeleted # not-yet
 C_EncounterJournal.GetEncounterJournalLink # not-yet
 C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
 C_EncounterJournal.SetPreviewPvpTier # not-yet
@@ -1506,7 +1501,6 @@ QuestLogRewardHasTreasurePicker # not-yet
 RaidProfileExists # not-yet
 RaidProfileHasUnsavedChanges # not-yet
 RandomRoll # not-yet
-RedockChatWindows # not-yet
 RefreshLFGList # not-yet
 ReleaseAction # not-yet
 RemovePvpTalent # not-yet
@@ -1518,8 +1512,6 @@ ReportPlayerIsPVPAFK # not-yet
 ReportSuggestion # not-yet
 RequestBottomLeftActionBar # not-yet
 RequeueSkirmish # not-yet
-ResetChatColors # not-yet
-ResetChatWindows # not-yet
 ResetInstances # not-yet
 ResetView # intentionally-unsupported: 3D camera/model
 ResistancePercent # not-yet
