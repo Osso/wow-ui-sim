@@ -1,0 +1,10 @@
+local pop=StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED'); if pop then pop:GetButton2():Click() end; A_Admin.SetManualClock(100);
+local a=assert(FCF_OpenNewWindow('Undocked Audit')); local b=assert(FCF_OpenNewWindow('Other Window'));
+for _,f in ipairs({a,b}) do FCF_UnDockFrame(f); assert(f:IsVisible() and not f.isDocked and not select(9,GetChatWindowInfo(f:GetID()))) end;
+ShowUIPanel(ChatConfigFrame); ChatConfigFrame.ChatTabManager:UpdateSelection(1); A_Admin.AdvanceTime(.5); ChatConfigCategoryFrameButton3:Click(); A_Admin.AdvanceTime(.5);
+local button=ChatConfigFrame.RedockButton; assert(button:IsVisible() and button:IsEnabled()); button:Click(); A_Admin.AdvanceTime(.5);
+local p=assert(StaticPopup_FindVisible('CONFIRM_REDOCK_CHAT')); p:GetButton1():Click(); A_Admin.AdvanceTime(.5);
+assert(not p:IsVisible());
+local ai=select(9,GetChatWindowInfo(a:GetID())); local bi=select(9,GetChatWindowInfo(b:GetID()));
+assert(a.isDocked and b.isDocked and ai and bi and ai~=bi);
+assert(GetChatWindowInfo(a:GetID())=='Undocked Audit' and GetChatWindowInfo(b:GetID())=='Other Window');

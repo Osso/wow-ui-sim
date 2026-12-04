@@ -69,7 +69,6 @@ C_ChatInfo.GetChatLineSenderName # not-yet
 C_ChatInfo.IsChatLineCensored # not-yet
 C_ChatInfo.IsLoggingChat # not-yet
 C_ChatInfo.IsLoggingCombat # not-yet
-C_ChatInfo.IsValidCombatFilterName # not-yet
 C_ChatInfo.PerformEmote # not-yet: temporary Lua workaround
 C_ChatInfo.RequestCanLocalWhisperTarget # not-yet
 C_ClassTalents.DeleteConfig # not-yet
@@ -281,7 +280,6 @@ C_DelvesUI.IsTraitTreeForCompanion # not-yet
 C_EditMode.ConvertLayoutInfoToString # not-yet
 C_EditMode.ConvertStringToLayoutInfo # not-yet
 C_EditMode.OnEditModeExit # not-yet
-C_EditMode.OnLayoutDeleted # not-yet
 C_EncounterJournal.GetEncounterJournalLink # not-yet
 C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
 C_EncounterJournal.SetPreviewPvpTier # not-yet

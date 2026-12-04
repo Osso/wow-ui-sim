@@ -1,4 +1,4 @@
-//! Forever channel settings mutate the joined-channel model, not UI rows.
+//! Retail and Forever channel settings mutate the joined-channel model, not UI rows.
 use crate::lua_api::methods::borrow_state_mut;
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::state::{ChatWindow, SimState};

@@ -8,7 +8,8 @@ use rilua::{LuaResult, Val};
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     // EditModeManagerDocumentation.lua: Retail 79, Forever 88.
-    table_set_rust_fn_static(state, namespace, "OnLayoutAdded", on_layout_added)
+    table_set_rust_fn_static(state, namespace, "OnLayoutAdded", on_layout_added)?;
+    table_set_rust_fn_static(state, namespace, "OnLayoutDeleted", on_layout_deleted)
 }
 
 fn on_layout_added(state: &mut LuaState) -> LuaResult<u32> {
@@ -49,5 +50,44 @@ fn accept_added_layout(
     if activate {
         cache.active_layout = EditModeValue::Number(added);
     }
+    Ok(true)
+}
+
+// INFERRED: deleting the active layout selects the first preset. Deleting an
+// earlier layout preserves active identity by shifting its one-based index.
+fn on_layout_deleted(state: &mut LuaState) -> LuaResult<u32> {
+    const NAME: &str = "OnLayoutDeleted";
+    const USAGE: &str = "Usage: C_EditMode.OnLayoutDeleted(deletedLayoutIndex)";
+    let deleted = read_untainted_signed32_argument(state, 1, NAME, USAGE)?;
+    let presets = enum_field_number(state, "EditModePresetLayoutsMeta", "NumValues")
+        .ok_or_else(|| rilua::runtime_error("Edit Mode preset count is not registered"))?;
+    if !update_deleted_layout(state, f64::from(deleted), presets)? {
+        return Ok(0);
+    }
+    let layout_info = build_layout_info(state)?;
+    dispatch_event_now(
+        state,
+        "EDIT_MODE_LAYOUTS_UPDATED",
+        &[layout_info, Val::Bool(false)],
+    )?;
+    Ok(0)
+}
+
+fn update_deleted_layout(state: &LuaState, deleted: f64, presets: f64) -> LuaResult<bool> {
+    let mut sim = borrow_state_mut(state)?;
+    let cache = &mut sim.edit_mode_cache;
+    let end = presets + cache.layouts.len() as f64;
+    if deleted <= presets || deleted > end + 1.0 {
+        return Ok(false);
+    }
+    let active = cache.initial_active_layout().number().unwrap_or(1.0);
+    let next = if active == deleted {
+        1.0
+    } else if active > deleted {
+        active - 1.0
+    } else {
+        active
+    };
+    cache.active_layout = EditModeValue::Number(next);
     Ok(true)
 }

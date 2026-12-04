@@ -19,7 +19,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     )?;
     register_window_queries(state, namespace)?;
     register_channel_queries(state, namespace)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::chat_channel_settings::register(state, namespace)?;
     #[cfg(feature = "client-retail")]
     table_set_rust_fn_static(state, namespace, "IsLoggingChat", is_logging_chat)?;
@@ -33,13 +33,8 @@ fn register_channel_queries(
     state: &mut LuaState,
     namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    #[cfg(feature = "client-wowforever")]
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "GetChannelRosterInfo",
-        channel_roster_info,
-    )?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    register_chat_channel_roster(state, namespace)?;
     if super::club_changes::supports_profile() {
         table_set_rust_fn_static(state, namespace, "GetClubStreamIDs", community_stream_ids)?;
     }
@@ -48,7 +43,37 @@ fn register_channel_queries(
 
 // INFERRED: the existing channel model includes the local player followed
 // by sorted invited members; only return GUIDs supplied by known identity state.
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn register_chat_channel_roster(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetChannelRosterInfo",
+        channel_roster_info,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "IsValidCombatFilterName",
+        valid_combat_filter_name,
+    )
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn valid_combat_filter_name(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let name = String::from_stack(state, 1)?;
+    // INFERRED: ordinary nonempty single-line labels, no chat markup.
+    let valid =
+        !name.trim().is_empty() && !name.chars().any(char::is_control) && !name.contains('|');
+    state.push(Val::Bool(valid));
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn channel_roster_info(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::create_string;
     use crate::lua_bridge::FromStack;
@@ -68,7 +93,7 @@ fn channel_roster_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(4)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn channel_roster_row(
     sim: &crate::lua_api::SimState,
     channel: u32,

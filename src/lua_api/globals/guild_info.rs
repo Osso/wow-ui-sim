@@ -17,9 +17,7 @@
 //! - `GetGuildNewsInfo(index)` — nil while guild news state is unmodeled.
 //! - `IsGuildRankAssignmentAllowed(guid, rankOrder)` — true. The sim has no
 //!   per-rank authenticator gate, so every rank is freely assignable.
-//! - `SetGuildRankOrder(guid, rankOrder)` — no-op. Wired up so the rank radio
-//!   menu in `CommunitiesGuildMemberDetail` can fire `:SetSelected()` without
-//!   error; per-member rank state isn't yet round-tripped.
+//! - `SetGuildRankOrder(guid, rankOrder)` — update the supplied member rank.
 //!
 //! Admin:
 //! - `A_Admin.SetGuildClubId(id?)` — nil / empty clears.
@@ -122,10 +120,6 @@ pub fn get_guild_news_info(state: &mut LuaState) -> LuaResult<u32> {
 pub fn is_guild_rank_assignment_allowed(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(true));
     Ok(1)
-}
-
-pub fn set_guild_rank_order(_state: &mut LuaState) -> LuaResult<u32> {
-    Ok(0)
 }
 
 pub fn get_motd(state: &mut LuaState) -> LuaResult<u32> {
@@ -275,13 +269,22 @@ fn register_guild_permission_methods(
         "CanEditOfficerNote",
         can_edit_officer_note,
     )?;
+    register_guild_rank_methods(state, table_ref)
+}
+
+fn register_guild_rank_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
         table_ref,
         "IsGuildRankAssignmentAllowed",
         is_guild_rank_assignment_allowed,
     )?;
-    table_set_rust_fn_static(state, table_ref, "SetGuildRankOrder", set_guild_rank_order)?;
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "SetGuildRankOrder",
+        crate::c_api::guild_rank_order::set_guild_rank_order,
+    )?;
     Ok(())
 }
 

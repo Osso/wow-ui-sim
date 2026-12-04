@@ -404,7 +404,7 @@ pub(crate) mod c_swing_timer;
 pub mod c_talking_head;
 pub(crate) mod c_taxi_map;
 pub(crate) mod challenge_run;
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod chat_channel_settings;
 pub(crate) mod collection_name_search;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
@@ -422,6 +422,7 @@ mod forever_outfits;
 pub mod forever_startup;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod guild_achievements;
+pub(crate) mod guild_rank_order;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod guild_trade_skills;
 pub(crate) mod level_link;

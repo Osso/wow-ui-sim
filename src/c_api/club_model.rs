@@ -266,8 +266,8 @@ impl ClubState {
     }
 
     /// Preserve the legacy guild roster producer without exposing its indices.
-    /// INFERRED: full roster name identifies a guild character because GuildMember
-    /// has no GUID. Reordering preserves IDs; removal/rejoin allocates a new ID.
+    /// INFERRED: full roster name preserves projected member IDs across reordering.
+    /// Supplied GUIDs are published; removal/rejoin allocates a new member ID.
     pub fn sync_guild(&mut self, name: Option<&str>, roster: &[GuildMember]) {
         let Some(name) = name else {
             self.clubs.remove(GUILD_ID);
@@ -314,14 +314,10 @@ impl ClubState {
         previous: Option<Member>,
         is_self: bool,
     ) -> Member {
-        let mut member = previous.unwrap_or_else(|| {
-            let id = self.allocate_id("member");
-            let mut member = Member::new(&id, &entry.name, MEMBER, is_self);
-            // INFERRED stable simulator GUID: the legacy roster has no native GUID.
-            // Guild UI needs a distinct GUID field; it must not be a row index.
-            member.guid = Some(format!("Player-0-{:08X}", self.next_id));
-            member
-        });
+        let mut member = previous.unwrap_or_else(|| self.new_guild_member(entry, is_self));
+        if let Some(guid) = &entry.guid {
+            member.guid = Some(guid.clone());
+        }
         // Preserve explicit host Away/Mobile/Busy presence while the legacy
         // roster's online bit remains true.
         member.presence = if !entry.online && member.presence != 0 {
@@ -332,6 +328,14 @@ impl ClubState {
             member.presence
         };
         member.guild_rank = Some(entry.rank_index);
+        member
+    }
+
+    fn new_guild_member(&mut self, entry: &GuildMember, is_self: bool) -> Member {
+        let id = self.allocate_id("member");
+        let mut member = Member::new(&id, &entry.name, MEMBER, is_self);
+        // INFERRED stable simulator identity when no GUID is supplied.
+        member.guid = Some(format!("Player-0-{:08X}", self.next_id));
         member
     }
 
