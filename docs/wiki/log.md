@@ -1,3 +1,7 @@
+## [2026-12-04] investigation | Retail visible UI audit 18
+
+Recorded the twelve original consumer routes and the R88h171 evidence boundaries in [[retail-visible-ui-audit18]].
+
 ## [2026-12-04] implementation | Virtual gamepad runtime
 
 [Virtual gamepad runtime](systems/virtual-gamepad-runtime.md) records the modeled catalog and the INFERRED selection and output contract.

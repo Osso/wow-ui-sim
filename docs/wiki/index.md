@@ -1,3 +1,7 @@
+## [2026-12-04] investigation | Retail visible UI audit 18
+
+[Retail audit 18 producer boundaries](investigations/retail-visible-ui-audit18.md) record the twelve original consumer routes and the R88h171 evidence limits.
+
 ## [2026-12-04] implementation | Virtual gamepad runtime
 
 [Virtual controller configuration and output](systems/virtual-gamepad-runtime.md) records selection, configuration, LED and vibration state.
