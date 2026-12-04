@@ -6,6 +6,7 @@ VERIFIED: the Forever and Retail original MerchantFrame repair-all refresh calls
 
 - [ ] INFERRED: an open repair-capable merchant quotes damaged owned equipment, enables Repair All, and debits the quote and restores durability on a funded repair-all click.
 - [ ] INFERRED: healthy equipment yields no repair cost and disables the button.
+- [ ] INFERRED: an active hammer click repairs only the selected damaged bag item, charges its quote, leaves the item and cursor contents unchanged, and retains repair mode. An ordinary click outside repair mode still picks up the item.
 
 ## How it works
 

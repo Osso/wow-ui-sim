@@ -78,3 +78,40 @@ for _, current in ipairs({25,80}) do
     HideUIPanel(MerchantFrame); A_Admin.AdvanceTime(.6)
 end
 "#;
+
+prefork_full_ui_case! {
+fn original_repair_hammer_repairs_bag_items_without_pickup(env: &WowLuaEnv) {
+    replay(env, REPAIR_ITEM);
+}
+}
+
+const REPAIR_ITEM: &str = r#"
+A_Admin.SetMoney(1000000); A_Admin.ClearBags()
+A_Admin.AddBagItem(0,5,1728,1); A_Admin.AddBagItem(0,6,1728,1)
+A_Admin.SetBagItemDurability(0,5,25,100); A_Admin.SetBagItemDurability(0,6,80,100)
+A_Admin.OpenMerchant(true); OpenBackpack(); A_Admin.AdvanceTime(.6)
+local function button(slot)
+    local b=EnumerateFrames()
+    while b do
+        if b:IsVisible() and b.GetItemLocation and b.GetBagID and b:GetBagID()==0 and b:GetID()==slot then return b end
+        b=EnumerateFrames(b)
+    end
+    error('missing original bag button')
+end
+local b=MerchantRepairItemButton
+assert(b:IsVisible() and b:IsEnabled())
+b:Click(); assert(InRepairMode())
+local previous
+for _, slot in ipairs({5,6}) do
+    local money=GetMoney(); local quote=GetRepairAllCost()
+    button(slot):Click('LeftButton'); A_Admin.AdvanceTime(.6)
+    local cost=money-GetMoney()
+    assert(cost>0 and (not previous or cost<previous)); previous=cost
+    assert(GetRepairAllCost()==quote-cost)
+    assert(C_Container.GetContainerItemDurability(0,slot)==100)
+    assert(C_Container.GetContainerItemInfo(0,slot).itemID==1728 and GetCursorInfo()==nil and InRepairMode())
+end
+b:Click(); assert(not InRepairMode())
+button(5):Click('LeftButton'); assert(GetCursorInfo()=='item')
+button(5):Click('LeftButton'); assert(GetCursorInfo()==nil)
+"#;

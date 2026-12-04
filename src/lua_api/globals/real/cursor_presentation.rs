@@ -15,7 +15,7 @@ use rilua::{LuaApiMut, LuaResult, Val};
 const POINT: u8 = 1;
 const BUY: u8 = 3;
 const INSPECT: u8 = 7;
-const REPAIR: u8 = 17;
+pub(crate) const REPAIR: u8 = 17;
 const UNABLE_BUY: u8 = 49;
 const CUSTOM: u8 = 91;
 
