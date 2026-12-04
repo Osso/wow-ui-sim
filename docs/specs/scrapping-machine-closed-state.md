@@ -8,4 +8,6 @@ Retail, PTR and WoW Forever `Blizzard_APIDocumentationGenerated/ScrappingMachine
 
 ## Known gaps
 
-Opening a machine and the frame's OnShow need machine-identity data and are not covered. `GetScrappingMachineName` and `GetScrapSpellID` remain unavailable. Item insertion, scrapping, and native state transitions are not modeled.
+The closed simulator scenario supplies no machine name. `GetScrappingMachineName` is available and returns an empty string in this scenario; the [owned item context](owned-item-context.md) supplies the machine name for the frame title. The native closed return is unknown.
+
+`GetScrapSpellID`, item insertion, scrapping, and native state transitions are not modeled.
