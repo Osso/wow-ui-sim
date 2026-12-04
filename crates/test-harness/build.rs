@@ -193,6 +193,11 @@ fn insert_prefork_full_ui_source(
 }
 
 fn path_declared_modules(source_path: &Path, source: &str) -> Vec<(PathBuf, String)> {
+    // Parsing every test source took about 4 s of this script's 6 s run. Only a
+    // `#[path]` attribute can declare a module here, so skip the other files.
+    if !mentions_path_attribute(source) {
+        return Vec::new();
+    }
     let file = syn::parse_file(source).unwrap_or_else(|error| {
         panic!(
             "parse candidate prefork full-UI source {}: {error}",
@@ -207,6 +212,16 @@ fn path_declared_modules(source_path: &Path, source: &str) -> Vec<(PathBuf, Stri
             _ => None,
         })
         .collect()
+}
+
+/// Finds `#[path` or `#![path`, with optional whitespace between the tokens.
+fn mentions_path_attribute(source: &str) -> bool {
+    source.match_indices('#').any(|(index, _)| {
+        let rest = source[index + 1..].trim_start();
+        let rest = rest.strip_prefix('!').unwrap_or(rest).trim_start();
+        rest.strip_prefix('[')
+            .is_some_and(|rest| rest.trim_start().starts_with("path"))
+    })
 }
 
 fn path_declared_module(source_path: &Path, item_mod: &ItemMod) -> Option<(PathBuf, String)> {
