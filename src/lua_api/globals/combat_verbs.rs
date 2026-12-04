@@ -131,7 +131,11 @@ fn start_attack(state: &mut LuaState) -> LuaResult<u32> {
     let exact = Option::<bool>::from_stack(state, 2)?.unwrap_or(false);
     let candidate = {
         let sim = borrow_state(state)?;
-        let token = if target.is_empty() { "target" } else { &target };
+        let token = if target.is_empty() || target == "0" {
+            "target"
+        } else {
+            &target
+        };
         super::targeting_verbs::resolve_unit_snapshot(&sim, token)
             .or_else(|| find_enemy_by_attack_name(&sim, &target, exact))
             .filter(|unit| unit.is_enemy && unit.health > 0)
@@ -139,14 +143,27 @@ fn start_attack(state: &mut LuaState) -> LuaResult<u32> {
     let Some(candidate) = candidate else {
         return Ok(0);
     };
-    let changed = borrow_state(state)?
-        .current_target
-        .as_ref()
-        .is_none_or(|unit| unit.guid != candidate.guid);
-    if changed {
-        super::targeting_verbs::select_candidate(state, Some(candidate))?;
+    start_attack_on(state, candidate)
+}
+
+fn start_attack_on(
+    state: &mut LuaState,
+    candidate: crate::lua_api::game_data::TargetInfo,
+) -> LuaResult<u32> {
+    let cast_id = start_cast(state, 0, AUTO_ATTACK_NAME, DEFAULT_ICON, f64::INFINITY);
+    let mut sim = borrow_state_mut(state)?;
+    if let Some(cast) = sim
+        .casting
+        .as_mut()
+        .filter(|cast| Some(cast.cast_id) == cast_id)
+    {
+        cast.target = Some(crate::lua_api::game_data::CastTargetSnapshot {
+            guid: candidate.guid,
+            name: candidate.name,
+            is_player: candidate.is_player,
+        });
     }
-    attack_target(state)
+    Ok(0)
 }
 
 fn find_enemy_by_attack_name(
@@ -442,15 +459,12 @@ pub(crate) fn cast_spell_by_name(state: &mut LuaState) -> LuaResult<u32> {
     let Some(name) = Option::<String>::from_stack(state, 1)? else {
         return Ok(0);
     };
-    if name.is_empty() {
+    // VERIFIED (R88h174, Forever): CastSpellByName does not use the numeric
+    // existence-query route for the original bare action string.
+    if name.is_empty() || name.trim().parse::<f64>().is_ok() {
         return Ok(0);
     }
-    let spell_id = resolve_spell_id_by_name(state, &name).or_else(|| {
-        name.parse::<u32>()
-            .ok()
-            .filter(|id| crate::spells::get_spell(*id).is_some())
-    });
-    if let Some(spell_id) = spell_id {
+    if let Some(spell_id) = resolve_spell_id_by_name(state, &name) {
         let _unit = Option::<String>::from_stack(state, 2)?;
         execute_spell_by_id(state, spell_id)?;
     } else {

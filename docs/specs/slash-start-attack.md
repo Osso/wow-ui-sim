@@ -4,7 +4,7 @@ VERIFIED: `PlayerScriptDocumentation.lua:1583` (Retail) and `:1817` (Forever) de
 
 ## What it must do
 
-- [ ] INFERRED: A live hostile unit token or modeled hostile name selects that unit and starts the same attack state as `AttackTarget`. A self or unresolved target does not start an attack or clear the selection. `/stopattack` clears the attack state.
+- [ ] INFERRED: A live hostile unit token or modeled hostile name starts the same attack marker as `AttackTarget` and records its resolved recipient without changing the selected unit. A self or unresolved target does not start an attack. `/stopattack` clears the marker.
 
 ## How it works
 
@@ -17,11 +17,11 @@ VERIFIED: `PlayerScriptDocumentation.lua:1583` (Retail) and `:1817` (Forever) de
 
 ## Tests asserting this spec
 
-- `tests/visible_ui_slash.rs::original_startattack_selects_the_requested_enemy`
+- `tests/visible_ui_slash.rs::original_startattack_addresses_both_requested_enemies`
 
 ## Known gaps (current cycle)
 
-- [ ] UNKNOWN: Native exact/partial priority, same-target repeats and range rules.
+- [ ] UNKNOWN: Native exact/partial priority, bare `enemy1` resolution, selection change, same-target repeats and range rules (R88h174). `enemy1` is an explicit simulator fixture token, not a native claim.
 
 ## Out of scope
 

@@ -1140,17 +1140,35 @@ fn get_mount_from_spell(state: &mut LuaState) -> LuaResult<u32> {
 
 /// VERIFIED: Retail SpellDocumentation.lua:22 and Forever :46 declare SpellIdentifier.
 fn does_spell_exist(state: &mut LuaState) -> LuaResult<u32> {
-    let exists = read_catalogue_spell_identifier(state, "C_Spell.DoesSpellExist")?
+    let exists = read_spell_existence_id(state)?
         .and_then(spells::get_spell)
         .is_some();
     state.push(Val::Bool(exists));
     Ok(1)
 }
 
-pub(crate) fn read_catalogue_spell_identifier(
-    state: &LuaState,
-    api: &str,
-) -> LuaResult<Option<u32>> {
+fn read_spell_existence_id(state: &LuaState) -> LuaResult<Option<u32>> {
+    let input = stack_val(state, 1);
+    let resolved = read_public_spell_identifier_at(state, 1, "C_Spell.DoesSpellExist")?;
+    // VERIFIED (R88h174, Forever): IDs and links bypass name-based override lookup.
+    if let Val::Num(id) = input {
+        return Ok(Some(id as u32));
+    }
+    let Some(text) = val_to_string(state, input) else {
+        return Ok(resolved);
+    };
+    Ok(parse_spell_number_text(&text)
+        .or_else(|| parse_prefixed_id(&text, "spell"))
+        .or(resolved)
+        .or_else(|| resolve_spell_text(&text)))
+}
+
+fn parse_spell_number_text(text: &str) -> Option<u32> {
+    let number = super::helpers::parse_numeric_string(text.as_bytes())?;
+    (number.is_finite() && number >= 0.0 && number <= u32::MAX as f64).then_some(number as u32)
+}
+
+fn read_catalogue_spell_identifier(state: &LuaState, api: &str) -> LuaResult<Option<u32>> {
     let id = read_public_spell_identifier_at(state, 1, api)?;
     Ok(id.or_else(|| {
         let text = val_to_string(state, stack_val(state, 1))?;

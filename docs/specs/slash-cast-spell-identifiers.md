@@ -4,7 +4,8 @@ VERIFIED: `SpellDocumentation.lua:22` (Retail) and `:46` (Forever) declare `C_Sp
 
 ## What it must do
 
-- [ ] INFERRED: Submit a catalog spell by name or numeric text through `/cast`; an absent spell does not take the spell branch. The existence query does not require the player to have learned the spell.
+- [ ] INFERRED: Submit a catalog spell by name through `/cast`; an absent spell does not take the spell branch.
+- [ ] VERIFIED (R88h174, Forever): Numeric text and numeric IDs use the same existence lookup; `CastSpellByName` does not reparse the original bare numeric text as an ID. The existence query does not require the player to have learned the spell.
 
 ## How it works
 
@@ -17,7 +18,7 @@ VERIFIED: `SpellDocumentation.lua:22` (Retail) and `:46` (Forever) declare `C_Sp
 
 ## Tests asserting this spec
 
-- `tests/visible_ui_slash.rs::original_cast_submits_spell_name_and_numeric_text`
+- `tests/visible_ui_slash.rs::original_cast_submits_two_named_spells`
 
 ## Known gaps (current cycle)
 
