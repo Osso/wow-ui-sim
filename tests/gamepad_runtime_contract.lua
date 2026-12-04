@@ -1,5 +1,6 @@
 -- Shared Retail / Forever documented configuration and virtual output contract.
 local gp = C_GamePad
+assert(gp.GetDeviceMappedState() == nil)
 local function config(vendor, product, label, rawIndex)
     return {
         configID = {vendorID=vendor, productID=product},

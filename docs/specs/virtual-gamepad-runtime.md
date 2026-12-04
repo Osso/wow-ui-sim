@@ -14,6 +14,7 @@ Retail and WoW Forever publish controller selection, configuration, LED and vibr
 | SetLedColor | 252 | 233 |
 | SetVibration | 262 | 243 |
 | StopVibration | 288 | 269 |
+| GetDeviceMappedState (Retail prerequisite) | 168 | 159 |
 
 VERIFIED: Forever `Blizzard_SharedXML/Blizzard_SharedXML.toc:67` selects `Shared/InputIcons/InputDeviceIconSetManager.lua`, whose `GetActiveGamepadDeviceIconSet` uses the active ID and mapped-state label at lines 34–42. The other methods have no direct call in the pinned Forever or Retail Lua cache outside API declarations.
 
@@ -34,7 +35,8 @@ VERIFIED: Forever `Blizzard_SharedXML/Blizzard_SharedXML.toc:67` selects `Shared
 - `src/c_api/scenario_observations/gamepad_runtime.rs`: virtual device and configuration/output state, Lua boundary.
 - `src/c_api/scenario_observations/gamepad_runtime/config.rs`: documented configuration records and argument decoding.
 - `src/c_api/scenario_observations/gamepad_configuration.rs`: configuration ID enumeration.
-- `src/c_api/c_game_pad.rs`: integration with the existing mapped-state projection.
+- `src/c_api/c_game_pad.rs`: integration with the existing Forever mapped-state projection.
+- `src/c_api/c_game_pad_retail.rs`: Retail mapped identity with empty input sample arrays.
 
 ## Tests asserting this spec
 

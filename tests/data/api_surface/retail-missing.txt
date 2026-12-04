@@ -313,7 +313,6 @@ C_ExpansionTrial.OnTrialLevelUpDialogShown # not-yet
 C_FriendList.IsIgnoredByGuid # not-yet
 C_FunctionContainers.CreateCallback # not-yet: temporary Lua workaround
 C_GamePad.AddSDLMapping # not-yet
-C_GamePad.GetDeviceMappedState # not-yet
 C_GamePad.StickIndexToConfigName # not-yet
 C_GameRules.AutoConnectToGameModeRealm # not-yet
 C_GameRules.GetGameModePromoGlobalString # not-yet

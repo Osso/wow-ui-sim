@@ -113,10 +113,9 @@ fn get_device_mapped_state(state: &mut LuaState) -> LuaResult<u32> {
     let mapped = encode_mapped_sticks(state, &snapshot);
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     if let Some((name, label)) = identity {
-        let name = crate::lua_api::methods::create_string(state, &name);
-        table_set_static(state, mapped, "name", name);
-        let label = crate::lua_api::methods::create_string(state, &label);
-        table_set_static(state, mapped, "labelStyle", label);
+        super::scenario_observations::gamepad_runtime::encode_identity(
+            state, mapped, &name, &label,
+        );
     }
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     let _ = mapped;
@@ -128,10 +127,8 @@ fn read_mapped_identity(state: &LuaState) -> LuaResult<Result<Option<(String, St
     let requested = stack_val(state, 1);
     let sim = borrow_state(state)?;
     let gamepad = &sim.scenario_observations.gamepad_runtime;
-    if let Some(active) = gamepad.active_id() {
-        if requested != Val::Nil && requested != Val::Num(f64::from(active)) {
-            return Ok(Err(()));
-        }
+    if !gamepad.request_matches(requested) {
+        return Ok(Err(()));
     }
     Ok(Ok(gamepad.mapped_identity()))
 }

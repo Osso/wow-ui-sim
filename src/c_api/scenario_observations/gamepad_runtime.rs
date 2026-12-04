@@ -36,6 +36,11 @@ impl GamepadRuntime {
         self.device.as_ref().map(|device| device.id)
     }
 
+    pub(crate) fn request_matches(&self, requested: Val) -> bool {
+        self.active_id()
+            .is_none_or(|id| requested == Val::Nil || requested == Val::Num(f64::from(id)))
+    }
+
     pub(crate) fn mapped_identity(&self) -> Option<(String, String)> {
         let device = self.device.as_ref()?;
         let config = self.applied.iter().filter(|(id, _)| id.matches(device));
@@ -63,6 +68,13 @@ impl ConfigId {
     fn specificity(&self) -> usize {
         usize::from(self.vendor_id.is_some()) + usize::from(self.product_id.is_some())
     }
+}
+
+pub(crate) fn encode_identity(state: &mut LuaState, table: Val, name: &str, label: &str) {
+    let name = super::create_string(state, name);
+    table_set_static(state, table, "name", name);
+    let label = super::create_string(state, label);
+    table_set_static(state, table, "labelStyle", label);
 }
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
