@@ -4,7 +4,7 @@
 
 ## What it must do
 
-- [ ] VERIFIED (Retail 70783 declaration and original UI): return a string used as the current-name label each time the rename dialog opens. VERIFIED (Forever 70707 native, R88h161): name resolution uses current world context.
+- [x] VERIFIED (Retail 70783 declaration and original UI): return a string used as the current-name label each time the rename dialog opens. VERIFIED (Forever 70707 native, R88h161): name resolution uses current world context.
 - [ ] INFERRED: the host supplies the current name with `A_Admin.SetCurrentNeighborhoodName(name)`; the simulator returns an empty string before a host observation. An unresolved neighborhood in usable Forever native context can yield an empty string, but a universal native absent-context result is UNKNOWN.
 - [ ] INFERRED: the pending input text and the validation result do not replace the current name. Only a new current-context observation updates the modeled getter.
 

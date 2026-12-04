@@ -5,7 +5,7 @@ The Store notification flag reads the same supplied catalog IDs as `C_CatalogSho
 ## What it must do
 
 - [ ] VERIFIED (R88h161, Forever 70707 and Retail 70688 native): return true precisely when the new-product list is nonempty. INFERRED: the same relationship applies to Retail 70783. Reading either getter does not mutate the supplied list.
-- [ ] INFERRED: the host replaces the current list using `A_Admin.SetCatalogShopNewProducts`. The Store microbutton reads the new flag on `STORE_STATUS_CHANGED`; a host can deliver that notification separately.
+- [x] INFERRED: the host replaces the current list using `A_Admin.SetCatalogShopNewProducts`. The Store microbutton reads the new flag on `STORE_STATUS_CHANGED`; a host can deliver that notification separately.
 
 ## How it works
 

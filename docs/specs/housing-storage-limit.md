@@ -4,7 +4,7 @@ The house chest capacity and owned-item totals are current service observations.
 
 ## What it must do
 
-- [ ] VERIFIED (Retail 70783 documentation and UI, R88h161): `GetDecorTotalOwnedCount()` returns total storage count and exempt storage count; `GetDecorMaxOwnedCount()` returns storage capacity. The original tooltip chooses its over-limit text using total minus exempt and displays the full total separately.
+- [x] VERIFIED (Retail 70783 documentation and UI, R88h161): `GetDecorTotalOwnedCount()` returns total storage count and exempt storage count; `GetDecorMaxOwnedCount()` returns storage capacity. The original tooltip chooses its over-limit text using total minus exempt and displays the full total separately.
 - [ ] INFERRED: `A_Admin.SetHousingStorageCounts(total, exempt, maximum)` replaces one coherent host snapshot. An exempt count greater than the total is invalid. A snapshot may exceed the capacity; zero is the unsupplied simulator capacity. VERIFIED (Forever 70707 native): the maximum reads housing state and missing-state branches prepare zero.
 - [ ] INFERRED: storage totals are supplied independently of variant data and placed items. Do not guess a decrement when a placement or destruction is requested.
 
