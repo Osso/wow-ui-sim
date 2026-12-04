@@ -1201,7 +1201,6 @@ GetActiveLevel # not-yet
 GetArchaeologyRaceInfoByID # not-yet
 GetAreaText # not-yet
 GetAvailableLevel # not-yet
-GetAvailableLocales # not-yet
 GetBattlefieldEstimatedWaitTime # not-yet
 GetBattlefieldMapIconScale # not-yet
 GetBattlefieldPortExpiration # not-yet
@@ -1238,7 +1237,6 @@ GetGMTicket # not-yet
 GetGraphicsCVarValueForQualityLevel # not-yet
 GetGuildBankBonusDepositMoney # not-yet
 GetGuildBankTabPermissions # not-yet
-GetGuildCharterCost # not-yet
 GetGuildMemberRecipes # not-yet
 GetGuildNewsMemberName # not-yet
 GetGuildNewsSort # not-yet
@@ -1430,8 +1428,6 @@ LFGTeleport # not-yet
 LearnPvpTalents # not-yet
 LearnTalent # not-yet
 LearnTalents # not-yet
-ListChannelByName # not-yet
-ListChannels # not-yet
 LoadURLIndex # not-yet
 LootMoneyNotify # not-yet
 MouseOverrideCinematicDisable # not-yet
@@ -1482,7 +1478,6 @@ QuestLogPushQuest # not-yet
 QuestLogRewardHasTreasurePicker # not-yet
 RaidProfileExists # not-yet
 RaidProfileHasUnsavedChanges # not-yet
-RandomRoll # not-yet
 RefreshLFGList # not-yet
 ReleaseAction # not-yet
 RemovePvpTalent # not-yet
@@ -1569,7 +1564,6 @@ SignPetition # not-yet
 SitStandOrDescendStart # not-yet
 SocketInventoryItem # not-yet
 SortBGList # not-yet
-SortBattlefieldScoreData # not-yet
 SortGuildRoster # not-yet
 SortGuildTradeSkill # not-yet
 Sound_GameSystem_RestartSoundSystem # not-yet: temporary Lua workaround

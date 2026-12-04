@@ -154,7 +154,57 @@ fn send_chat_message(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+// INFERRED local roll response using the VM's uniform integer generator.
+fn random_roll(state: &mut LuaState) -> LuaResult<u32> {
+    let min = roll_bound(state, 1)?;
+    let max = roll_bound(state, 2)?;
+    if min > max {
+        return Ok(0);
+    }
+    let math = table_get(state, Val::Table(state.global), "math");
+    let random = table_get(state, math, "random");
+    let result = call_function_state(state, random, &[Val::Num(min.into()), Val::Num(max.into())])?;
+    let name = crate::lua_api::methods::borrow_state(state)?
+        .player
+        .name
+        .clone();
+    let name_val = create_string(state, &name);
+    let formatter = table_get(state, Val::Table(state.global), "format");
+    let template = table_get(state, Val::Table(state.global), "RANDOM_ROLL_RESULT");
+    let message = call_function_state(
+        state,
+        formatter,
+        &[
+            template,
+            name_val,
+            result,
+            Val::Num(min.into()),
+            Val::Num(max.into()),
+        ],
+    )?;
+    super::channel_verbs::publish_chat_list_message(state, "CHAT_MSG_SYSTEM", message, 0, "")?;
+    Ok(0)
+}
+
+fn roll_bound(state: &mut LuaState, index: i32) -> LuaResult<i32> {
+    let value = match stack_val(state, index) {
+        Val::Num(n) if n.fract() == 0.0 && n >= 0.0 && n <= i32::MAX as f64 => Some(n as i32),
+        Val::Str(_) => opt_string(state, index)
+            .parse::<i32>()
+            .ok()
+            .filter(|n| *n >= 0),
+        _ => None,
+    };
+    value.ok_or_else(|| rilua::runtime_error("RandomRoll: invalid bound"))
+}
+
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
+    if cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    )) {
+        LuaApiMut::register_function(lua, "RandomRoll", random_roll)?;
+    }
     LuaApiMut::register_function(lua, "CancelAuction", cancel_auction)?;
     LuaApiMut::register_function(lua, "SendAddonMessage", send_addon_message)?;
     LuaApiMut::register_function(lua, "SendChatMessage", send_chat_message)?;

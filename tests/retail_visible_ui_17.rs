@@ -35,3 +35,38 @@ fn original_pvp_learn(env: &WowLuaEnv) {
     env.exec(include_str!("fixtures/retail_visible_ui_17/pvp_learn.lua")).unwrap();
 }
 }
+
+prefork_full_ui_case! {
+fn original_scoreboard_sort(env: &WowLuaEnv) {
+    env.set_screen_size(1600.0, 1200.0);
+    env.exec(include_str!("fixtures/retail_visible_ui_17/scoreboard_sort.lua")).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn original_languages(env: &WowLuaEnv) {
+    env.set_screen_size(1600.0, 1200.0);
+    env.exec(include_str!("fixtures/retail_visible_ui_17/languages.lua")).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn original_roll(env: &WowLuaEnv) {
+    env.set_screen_size(1600.0, 1200.0);
+    env.exec(include_str!("fixtures/retail_visible_ui_17/roll.lua")).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn original_channel_list(env: &WowLuaEnv) {
+    env.set_screen_size(1600.0, 1200.0);
+    env.exec(include_str!("fixtures/retail_visible_ui_17/channel_list.lua")).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn original_registrar(env: &WowLuaEnv) {
+    env.set_screen_size(1600.0, 1200.0);
+    env.exec(include_str!("fixtures/retail_visible_ui_17/registrar.lua")).unwrap();
+}
+}
