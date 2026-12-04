@@ -20,6 +20,8 @@ fn original_guild_news_filters_reopen_with_distinct_choices() {
 }
 
 const NEWS: &str = r#"
+A_Admin.SetPlayerBattleNetInfo("Uther#1234",42,nil,nil,nil,nil,nil,true,true)
+assert(BNConnected())
 A_Admin.SetGuildInfo("Audit Guild", "Guild Master", 3)
 ToggleGuildFrame(); A_Admin.AdvanceTime(.3)
 CommunitiesFrame.GuildInfoTab:Click(); A_Admin.AdvanceTime(.3)
