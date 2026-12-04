@@ -153,12 +153,17 @@ fn join_channel_by_name(state: &mut LuaState) -> LuaResult<u32> {
     let Some(name) = required_string(state, 1) else {
         return Ok(0);
     };
-    let mut st = borrow_state_mut(state)?;
-    if channel_index(&st.chat_channels, &name).is_none() {
-        st.chat_channels.push(ChatChannel {
-            name,
-            ..ChatChannel::default()
-        });
+    #[cfg(feature = "client-retail")]
+    join_and_route_channel(state, &name, None)?;
+    #[cfg(not(feature = "client-retail"))]
+    {
+        let mut st = borrow_state_mut(state)?;
+        if channel_index(&st.chat_channels, &name).is_none() {
+            st.chat_channels.push(ChatChannel {
+                name,
+                ..ChatChannel::default()
+            });
+        }
     }
     Ok(0)
 }

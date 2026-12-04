@@ -175,6 +175,12 @@ fn original_visible_19_guild_info(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn original_visible_19_channel_owner(env: &WowLuaEnv) {
+    env.exec("JoinChannelByName('AuditLounge'); JoinChannelByName('OtherLounge')").unwrap();
+    for (channel, owner) in [("AuditLounge", "Audit Leader"), ("OtherLounge", "Other Leader")] {
+        let mut sim = env.state().borrow_mut();
+        let entry = sim.chat_channels.iter_mut().find(|entry| entry.name == channel).unwrap();
+        entry.owner = Some(owner.into());
+    }
     replay(env, concat!(
         include_str!("fixtures/retail_visible_ui_19/common.lua"),
         include_str!("fixtures/retail_visible_ui_19/channel_owner.lua"),
@@ -193,14 +199,13 @@ fn original_visible_19_currency_log(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn original_visible_19_toy_use(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_19/common.lua"),
+        include_str!("fixtures/retail_visible_ui_19/toy.lua"),
+    ));
     for id in [166779, 13379] {
-        env.exec(&format!("toy_id={id}")).unwrap();
-        replay(env, concat!(
-            include_str!("fixtures/retail_visible_ui_19/common.lua"),
-            include_str!("fixtures/retail_visible_ui_19/toy.lua"),
-        ));
+        env.exec(&format!("AuditUseToy({id})")).unwrap();
         assert_eq!(env.state().borrow().world.last_toy_use_request, Some(id));
-        env.exec("ToggleCollectionsJournal(3)").unwrap();
     }
 }
 }

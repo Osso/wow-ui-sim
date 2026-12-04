@@ -173,14 +173,29 @@ fn display_channel_owner(state: &mut LuaState) -> LuaResult<u32> {
         };
         (index + 1, channel.name.clone(), owner)
     };
-    notify_channel_notice(
+    publish_owner_reply(state, id, &name, &owner)
+}
+
+#[cfg(feature = "client-retail")]
+fn publish_owner_reply(state: &mut LuaState, id: usize, name: &str, owner: &str) -> LuaResult<u32> {
+    use crate::lua_api::methods::{call_function_state, create_string, table_get};
+    let formatter = table_get(state, Val::Table(state.global), "format");
+    let template = table_get(state, Val::Table(state.global), "CHAT_CHANNEL_OWNER_NOTICE");
+    let channel = create_string(state, &format!("{id}. {name}"));
+    let owner = create_string(state, owner);
+    let message = call_function_state(
         state,
-        "CHAT_MSG_CHANNEL_NOTICE_USER",
-        "CHANNEL_OWNER",
-        id,
-        &name,
-        &owner,
-    );
+        formatter,
+        &[template, Val::Num(id as f64), channel, owner],
+    )?;
+    // INFERRED local reply: independent of a chat window's channel subscriptions.
+    crate::lua_api::globals::channel_verbs::publish_chat_list_message(
+        state,
+        "CHAT_MSG_SYSTEM",
+        message,
+        0,
+        "",
+    )?;
     Ok(0)
 }
 

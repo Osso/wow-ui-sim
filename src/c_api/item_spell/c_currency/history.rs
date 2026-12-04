@@ -7,7 +7,10 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(super) fn ready(state: &mut LuaState) -> LuaResult<u32> {
-    let ready = borrow_state(state)?.currency_list.transfer_history_ready;
+    let ready = borrow_state(state)?
+        .currency_list
+        .transfer_history
+        .is_some();
     state.push(Val::Bool(ready));
     Ok(1)
 }
@@ -61,7 +64,11 @@ fn identity_fields<'a>(
 
 pub(super) fn fetch(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::{create_table, table_set_num};
-    let records = borrow_state(state)?.currency_list.transfer_history.clone();
+    let records = borrow_state(state)?
+        .currency_list
+        .transfer_history
+        .clone()
+        .unwrap_or_default();
     let Val::Table(result) = create_table(state) else {
         return Err(rilua::runtime_error(
             "transfer history table allocation failed",
@@ -82,8 +89,7 @@ pub(crate) fn set_history(state: &mut LuaState) -> LuaResult<u32> {
         .map_err(|error| rilua::runtime_error(format!("invalid transfer history: {error}")))?;
     {
         let mut sim = borrow_state_mut(state)?;
-        sim.currency_list.transfer_history_ready = ready;
-        sim.currency_list.transfer_history = records;
+        sim.currency_list.transfer_history = ready.then_some(records);
     }
     fire_named_event_state(state, "CURRENCY_TRANSFER_LOG_UPDATE", &[]);
     Ok(0)

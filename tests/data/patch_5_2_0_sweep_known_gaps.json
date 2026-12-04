@@ -13,7 +13,6 @@
   "diff-wt-global-api-GetRandomBGInfo-32",
   "diff-wt-global-api-IsAllowedToUserTeleport-35",
   "diff-wt-global-api-IsTradeSkillReady-36",
-  "diff-wt-global-api-SetRaidDifficultyID-41",
   "diff-wt-global-api-UpdateWorldMapArrow-44",
   "diff-wt-global-api-UseVoidItemForTransmogrify-45",
   "diff-wt-framexml-ControlGetActiveCvarValue-88",
