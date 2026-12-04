@@ -130,3 +130,26 @@ fn chromie_time_frame_show_and_hide_run_without_errors(env: &WowLuaEnv) {
     );
 }
 }
+
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_chromie_time_close_button_ends_interaction(env: &WowLuaEnv) {
+    env.exec(r#"
+        local interaction = Enum.PlayerInteractionType.ChromieTime
+        local active = C_PlayerInteractionManager.IsInteractingWithNpcOfType
+        local function closePanel(wasActive)
+            local frame = ChromieTimeFrame
+            assert(frame and frame:IsVisible(), 'original Chromie Time panel did not open')
+            assert(active(interaction) == wasActive, 'incorrect initial interaction state')
+            frame.CloseButton:Click()
+            assert(not frame:IsShown() and not active(interaction), 'Chromie Time interaction stayed active')
+        end
+        A_Admin.SetChromieTimeCampaigns({})
+        A_Admin.OpenChromieTime()
+        closePanel(true)
+        A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', interaction)
+        closePanel(false)
+    "#).unwrap();
+}
+}

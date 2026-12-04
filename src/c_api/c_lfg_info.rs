@@ -3,10 +3,7 @@
 //!
 //! Migrates 4 entries off the namespace stub tables:
 //!
-//! - `C_LFGInfo.CanPlayerUseLFD()` — returns `(true, nil)` matching the
-//!   existing `c_lfg_info_can_player_use` behaviour in `c_model_info.rs`.
-//! - `C_LFGInfo.CanPlayerUseGroupFinder()` — returns `(true, nil)` so the
-//!   LFG micro menu button is available in the default simulator state.
+//! - Group Finder and Dungeon Finder project separate supplied denial reasons.
 //! - `C_LFGInfo.GetLFGCategoryInfo(categoryID)` — returns a table with
 //!   `name` and `order` fields from `lfg_category_info`, or nil for
 //!   unknown categories.
@@ -416,7 +413,8 @@ pub(crate) fn register_admin(
     let builder = builder
         .set_function("SetLfgQueueData", set_lfg_queue_data)?
         .set_function("ShowLfgExpandSearchPrompt", show_expand_search_prompt)?
-        .set_function("SetLfrAvailability", super::lfr_availability::supply)?;
+        .set_function("SetLfrAvailability", super::lfr_availability::supply)?
+        .set_function("SetFinderAccess", set_finder_access)?;
     #[cfg(feature = "client-retail")]
     let builder = builder.set_function("SetLfgPartySlot", supply_party_slot)?;
     #[cfg(feature = "client-retail")]
@@ -734,16 +732,55 @@ fn is_in_matchmade_raid_without_role_requirements(state: &mut LuaState) -> LuaRe
     Ok(1)
 }
 
+// VERIFIED R88h167: the same player service publishes a Boolean and a string
+// per question. The exact native success string is unknown.
+#[derive(Clone)]
+pub(crate) struct FinderAccess {
+    allowed: bool,
+    reason: String,
+}
+
 fn can_player_use_group_finder(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(true));
-    state.push(Val::Nil);
-    Ok(2)
+    let decision = borrow_state(state)?.group_finder_access.clone();
+    push_finder_decision(state, decision)
 }
 
 fn can_player_use_lfd(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(true));
-    state.push(Val::Nil);
+    let decision = borrow_state(state)?.dungeon_finder_access.clone();
+    push_finder_decision(state, decision)
+}
+
+fn push_finder_decision(state: &mut LuaState, decision: Option<FinderAccess>) -> LuaResult<u32> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    let (allowed, reason) = match decision {
+        Some(decision) => (decision.allowed, create_string(state, &decision.reason)),
+        // INFERRED stock success: no denial text. Keep other profiles unchanged.
+        None if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) => {
+            (true, create_string(state, ""))
+        }
+        None => (true, Val::Nil),
+    };
+    state.push(Val::Bool(allowed));
+    state.push(reason);
     Ok(2)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn set_finder_access(state: &mut LuaState) -> LuaResult<u32> {
+    let group_finder = read_finder_access(state, 1)?;
+    let dungeon_finder = read_finder_access(state, 3)?;
+    let mut sim = borrow_state_mut(state)?;
+    sim.group_finder_access = Some(group_finder);
+    sim.dungeon_finder_access = Some(dungeon_finder);
+    Ok(0)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn read_finder_access(state: &LuaState, index: i32) -> LuaResult<FinderAccess> {
+    Ok(FinderAccess {
+        allowed: bool::from_stack(state, index)?,
+        reason: String::from_stack(state, index + 1)?,
+    })
 }
 
 pub(crate) fn can_player_use_premade_group(state: &mut LuaState) -> LuaResult<u32> {

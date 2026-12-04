@@ -28,6 +28,8 @@ mod item_uniqueness;
 mod item_use;
 mod item_use_by_name;
 mod item_use_confirm;
+#[cfg(feature = "retail-12-1-0")]
+pub(crate) mod spell_item_condition;
 
 use super::c_spell;
 use super::c_spell_book;

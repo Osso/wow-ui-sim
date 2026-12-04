@@ -322,7 +322,7 @@ fn register_c_item_existence_queries(
             #[cfg(feature = "retail-12-1-0")]
             (
                 "DoesItemMatchSpellItemCondition",
-                c_item_does_item_match_spell_item_condition,
+                super::spell_item_condition::matches_condition,
             ),
             ("GetItemID", c_item_get_item_id),
             ("IsItemDataCached", c_item_is_item_data_cached),
@@ -751,13 +751,6 @@ pub(crate) fn c_item_is_item_in_range(state: &mut LuaState) -> LuaResult<u32> {
         unit_is_reachable(&sim, &unit)
     };
     state.push(Val::Bool(in_range));
-    Ok(1)
-}
-
-#[cfg(feature = "retail-12-1-0")]
-fn c_item_does_item_match_spell_item_condition(state: &mut LuaState) -> LuaResult<u32> {
-    // Spell-item condition metadata is not modeled; default to no match.
-    state.push(Val::Bool(false));
     Ok(1)
 }
 

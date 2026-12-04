@@ -952,6 +952,8 @@ macro_rules! build_empty_sim_state {
             lfg_queue_entries: Vec::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             lfg_lock_states: Vec::new(),
+            group_finder_access: None,
+            dungeon_finder_access: None,
             lfg_active_categories: ::std::collections::HashSet::new(),
             lfg_queued_dungeons: ::std::collections::HashMap::new(),
             lfg_expand_prompt: None,

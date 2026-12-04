@@ -77,6 +77,11 @@ impl PendingTargetSpell {
         self.spell_id
     }
 
+    #[cfg(feature = "retail-12-1-0")]
+    pub(crate) fn item_condition_spell(self) -> Option<i32> {
+        self.spell_id().filter(|_| self.checks_item_condition)
+    }
+
     pub(crate) fn can_target_quest(self) -> bool {
         self.spell_id.is_some() && self.can_target_quest
     }

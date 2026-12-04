@@ -236,6 +236,41 @@ fn item_upgrade_empty_instruction_excludes_selector(env: &WowLuaEnv) {
 }
 }
 
+const SPELL_ITEM_CONDITION: &str = r#"
+assert(C_AddOns.IsAddOnLoaded('Blizzard_FrameXMLUtil'))
+A_Admin.ClearBags()
+A_Admin.SetItemLocationInputs(200, true, {})
+A_Admin.AddBagItem(0, 1, 6948, 1)
+A_Admin.AddBagItem(0, 2, 6948, 1)
+local a = ItemLocation:CreateFromBagAndSlot(0, 1)
+local b = ItemLocation:CreateFromBagAndSlot(0, 2)
+local result = ItemButtonUtil.ItemContextMatchResult
+local check = ItemButtonUtil.GetItemContextMatchResultForItem
+A_Admin.SetSpellItemConditionMatch(1719, a, true)
+A_Admin.SetOwnedItemContext(a, '{"targetSpellId":1719,"matchesEnchanting":true}')
+A_Admin.SetSpellItemConditionMatch(20154, b, true)
+for _, scenario in ipairs({{1719, a, b}, {20154, b, a}}) do
+    A_Admin.SetPendingTargetSpell(scenario[1], false, false, false, true)
+    assert(check(scenario[2]) == result.Match, 'eligible owned copy did not match pending spell')
+    assert(check(scenario[3]) == result.Mismatch, 'same item ID inherited eligibility')
+end
+SpellStopTargeting()
+assert(not C_Item.DoesItemMatchSpellItemCondition(b), 'canceled spell still matched')
+A_Admin.SetPendingTargetSpell(1719, true, false, false, false)
+assert(check(a) == result.Match, 'original enchanting filter rejected supplied match')
+assert(not C_Item.DoesItemMatchSpellItemCondition(a), 'enchanting flag activated item condition')
+A_Admin.SetSpellItemConditionMatch(1719, a, false)
+assert(check(a) == result.Match, 'clearing item condition removed enchanting match')
+A_Admin.SetPendingTargetSpell(1719, false, false, false, true)
+assert(check(a) == result.Mismatch, 'cleared item condition still matched')
+"#;
+
+prefork_full_ui_case! {
+fn original_bag_filter_matches_pending_spell_and_owned_identity(env: &WowLuaEnv) {
+    env.exec(SPELL_ITEM_CONDITION).expect("original bag filter distinguishes spell item conditions");
+}
+}
+
 const OWNED_CONTEXT_MATCHES: &str = r#"
 A_Admin.ClearBags()
 A_Admin.AddBagItem(0,1,6948,1)
