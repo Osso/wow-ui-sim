@@ -56,7 +56,6 @@ winapi = { version = "0.3", features = ["winuser"], optional = true }
 # Iced GUI (optional, gated behind "gui" feature)
 iced = { version = "0.14.0", optional = true, features = ["advanced", "canvas", "image", "tokio", "wgpu"] }
 iced-dynamic = { path = "iced-dynamic", optional = true }
-iced_wgpu = { version = "0.14", optional = true, path = "iced-wgpu-patched" }
 iced_runtime = { version = "0.14", optional = true }
 iced-layout-inspector = { git = "https://github.com/Osso/iced-layout-inspector.git", tag = "v0.2.0", optional = true }
 
@@ -118,7 +117,6 @@ required-features = ["casc"]
 [dev-dependencies]
 # Keep automatic test discovery out of the production build-script dependency graph.
 wow-ui-sim-test-harness = { path = "crates/test-harness" }
-insta = "1.42"
 pollster = "0.4"
 tempfile = "3"
 
@@ -141,7 +139,7 @@ ellesmere-acceptance = ["client-wowforever"]
 # to produce a fully static binary not tied to a specific rustc version.
 default = ["sound", "gui", "casc", "client-retail"]
 sound = ["rodio", "casc"]
-gui = ["sim-render/gui", "casc", "dep:iced", "dep:iced_wgpu", "dep:iced_runtime", "dep:wgpu", "dep:iced-layout-inspector", "dep:pollster", "dep:bytemuck", "dep:webp", "dep:winapi"]
+gui = ["sim-render/gui", "casc", "dep:iced", "dep:iced_runtime", "dep:wgpu", "dep:iced-layout-inspector", "dep:pollster", "dep:bytemuck", "dep:webp", "dep:winapi"]
 casc = ["dep:asset-resolver", "dep:cascette-client-storage", "dep:cascette-crypto", "dep:cascette-formats", "dep:casc-extract"]
 fast-build = ["gui", "dep:iced-dynamic"]
 rehash-stats = ["rilua/rehash-stats"]
