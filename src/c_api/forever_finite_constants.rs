@@ -23,7 +23,6 @@ fn register_enums(state: &mut LuaState) {
         "WeaponSlotMeta",
         &[("MinValue", 0), ("MaxValue", 2), ("NumValues", 3)],
     );
-    register_bag_indices(state, enums);
     register_item_container_enums(state, enums);
     register_tracking_filters(state, enums);
     register_ping_results(state, enums);
@@ -210,28 +209,26 @@ fn register_quest_and_level_constants(state: &mut LuaState, constants: Val) {
     );
 }
 
-fn register_bag_indices(state: &mut LuaState, enums: Val) {
-    // Forever 1.60.1.69913 BagIndexConstantsDocumentation.lua. Character tabs
-    // 1–6 retain their shared IDs; account tabs shift beyond all nine of them.
-    publish(
-        state,
-        enums,
-        "BagIndex",
-        &[
-            ("CharacterBankTab_7", 12),
-            ("CharacterBankTab_8", 13),
-            ("CharacterBankTab_9", 14),
-            ("AccountBankTab_1", 15),
-            ("AccountBankTab_2", 16),
-            ("AccountBankTab_3", 17),
-            ("AccountBankTab_4", 18),
-            ("AccountBankTab_5", 19),
-            ("AccountBankTab_6", 20),
-            ("AccountBankTab_7", 21),
-            ("AccountBankTab_8", 22),
-            ("AccountBankTab_9", 23),
-        ],
-    );
+// Forever 1.60.1.70707 BagIndexConstantsDocumentation.lua. Character tabs
+// 1–6 retain their shared IDs; account tabs shift beyond all nine of them.
+const FOREVER_BANK_BAG_INDICES: &[(&str, i32)] = &[
+    ("CharacterBankTab_7", 12),
+    ("CharacterBankTab_8", 13),
+    ("CharacterBankTab_9", 14),
+    ("AccountBankTab_1", 15),
+    ("AccountBankTab_2", 16),
+    ("AccountBankTab_3", 17),
+    ("AccountBankTab_4", 18),
+    ("AccountBankTab_5", 19),
+    ("AccountBankTab_6", 20),
+    ("AccountBankTab_7", 21),
+    ("AccountBankTab_8", 22),
+    ("AccountBankTab_9", 23),
+];
+
+pub(crate) fn register_bag_indices(state: &mut LuaState) {
+    let enums = super::helpers::ensure_enum_table(state);
+    publish(state, enums, "BagIndex", FOREVER_BANK_BAG_INDICES);
     publish(
         state,
         enums,

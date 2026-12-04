@@ -10,7 +10,7 @@ use std::collections::{HashMap, HashSet};
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use {
     super::container_purchase_args::{self, PurchaseSlot},
-    crate::lua_api::methods::{create_string, create_table, table_set_static},
+    crate::lua_api::methods::{create_table, table_set_static},
     crate::lua_api::state::SimState,
     crate::lua_bridge::table_set_rust_fn_static,
     rilua::vm::{gc::arena::GcRef, table::Table},

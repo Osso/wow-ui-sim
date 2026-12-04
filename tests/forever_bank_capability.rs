@@ -80,21 +80,22 @@ const DEPOSIT_SETUP: &str = r#"
     A_Admin.SetBankAccess(bank, '{"autoDeposit":true}')
     A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.Banker)
     BankFrame.BankPanel:SetBankType(bank)
-    assert(BankFrame:GetActiveBankType() == bank)
+    assert(BankFrame:GetActiveBankType() == bank, 'original account bank is not selected')
+    assert(bag == 15 and C_Container.GetContainerNumSlots(bag) > 0, 'Forever account-tab enum no longer addresses its purchased bag')
 "#;
 
 #[cfg(feature = "client-wowforever")]
 const DEPOSIT_CONFIRM: &str = r#"
     local bag = Enum.BagIndex.AccountBankTab_1
     local deposit = StaticPopupDialogs.ACCOUNT_BANK_DEPOSIT_ALL_NO_REFUND_CONFIRM.OnAccept
-    assert(BankUtil_IsAccountBankDepositRefundable(ItemLocation:CreateFromBagAndSlot(0, 1)))
-    assert(not BankUtil_IsAccountBankDepositRefundable(ItemLocation:CreateFromBagAndSlot(0, 2)))
+    assert(BankUtil_IsAccountBankDepositRefundable(ItemLocation:CreateFromBagAndSlot(0, 1)), 'original warning missed live refund')
+    assert(not BankUtil_IsAccountBankDepositRefundable(ItemLocation:CreateFromBagAndSlot(0, 2)), 'original warning accepted expired refund')
     SetCVar('bankAutoDepositReagents', '0')
     deposit()
     assert(C_Container.GetContainerItemID(0, 1) == 2840 and C_Container.GetContainerItemID(0, 2) == 2835)
     SetCVar('bankAutoDepositReagents', '1')
     deposit()
-    assert(C_Container.GetContainerItemID(0, 1) == nil and C_Container.GetContainerItemID(0, 2) == nil)
+    assert(C_Container.GetContainerItemID(0, 1) == nil and C_Container.GetContainerItemID(0, 2) == nil, 'confirmation did not move both stacks')
     assert(C_Container.GetContainerItemInfo(bag, 1).stackCount == 7)
     assert(C_Container.GetContainerItemInfo(bag, 2).stackCount == 13)
     assert(not C_Item.CanBeRefunded(ItemLocation:CreateFromBagAndSlot(bag, 1)))

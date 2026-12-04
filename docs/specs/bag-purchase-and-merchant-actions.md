@@ -4,10 +4,10 @@ VERIFIED: Forever 1.60.1.70707 and pinned Retail both declare `GetContainerItemP
 
 ## What it must do
 
-- [ ] INFERRED: Return the supplied, live purchase summary and its item/currency display rows for the same owned identity. Index each row type by its separate one-based positive-cost ordinal. Return no values for an absent, expired or excluded record or a missing detail at that ordinal.
-- [ ] VERIFIED (selected consumer): The original container refund popup reads the summary and displays the item and currency costs. It does not complete a refund on display.
-- [ ] INFERRED: Bulk sale requires an open merchant and enabled junk-sale capability. Use the same known, positively priced poor-quality stack test as the count, including Forever's bag exclusion flag. Settle sales through the existing money and buyback path; notify changed bags. Native acceptance and event ordering are UNKNOWN (R88h168).
-- [ ] INFERRED: `UseHearthstone` returns true only when the carried Hearthstone passes the existing container-use gate and a request is submitted. It must not use bank, empty or invalid slots or claim the player teleported.
+- [x] INFERRED: Return the supplied, live purchase summary and its item/currency display rows for the same owned identity. Index each row type by its separate one-based positive-cost ordinal. Return no values for an absent, expired or excluded record or a missing detail at that ordinal.
+- [x] VERIFIED (selected consumer): The original container refund popup reads the summary and displays the item and currency costs. It does not complete a refund on display.
+- [x] INFERRED: Bulk sale requires an open merchant and enabled junk-sale capability. Use the same known, positively priced poor-quality stack test as the count, including Forever's bag exclusion flag. Settle sales through the existing money and buyback path; notify changed bags. Native acceptance and event ordering are UNKNOWN (R88h168).
+- [x] INFERRED: `UseHearthstone` returns true only when the carried Hearthstone passes the existing container-use gate and a request is submitted. It must not use bank, empty or invalid slots or claim the player teleported.
 
 ## How it works
 
