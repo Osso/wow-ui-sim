@@ -385,6 +385,7 @@ fn seed_party(env: &WowLuaEnv, linked: bool) {
         let mut sim = env.state().borrow_mut();
         sim.party_group_active = true;
         sim.party_members = vec![PartyMember {
+            raid_subgroup: None,
             map_position: None,
             faction_group: None,
             #[cfg(feature = "client-retail")]

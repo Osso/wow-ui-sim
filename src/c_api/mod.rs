@@ -433,6 +433,8 @@ pub mod profession_spec_inputs;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod pvp_match_type;
 pub(crate) mod quest_map_observations;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod raid_subgroups;
 pub mod ranged_slot;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod startup_service_observations;

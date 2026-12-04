@@ -361,6 +361,7 @@ fn group_has_offline_member(state: &mut LuaState) -> LuaResult<u32> {
 
 fn player_as_raid_member(st: &crate::lua_api::state::SimState) -> PartyMember {
     PartyMember {
+        raid_subgroup: st.player_raid_subgroup,
         map_position: None,
         faction_group: None,
         #[cfg(feature = "client-retail")]
@@ -431,7 +432,7 @@ fn push_raid_roster_info(
 ) -> LuaResult<()> {
     let name = read_raid_roster_name(state, index, member)?;
     let rank = if member.is_leader { 2.0 } else { 0.0 };
-    let subgroup = ((index - 1) / 5 + 1) as f64;
+    let subgroup = f64::from(member.raid_subgroup.unwrap_or(((index - 1) / 5 + 1) as u8));
     let (class_name, class_file, _) = class_info(member.class_index);
     let class_name = create_string_static(state, class_name);
     let class_file = create_string_static(state, class_file);

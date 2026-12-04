@@ -1641,6 +1641,7 @@ pub struct SimState {
     pub(crate) unit_roles:
         HashMap<String, Option<crate::lua_api::globals::real::unit_roles_assignment::UnitRole>>,
     pub party_leader_index: Option<usize>,
+    pub player_raid_subgroup: Option<u8>,
     pub ready_check: ReadyCheckState,
     pub voice_chat: VoiceChatState,
     #[cfg(feature = "client-retail")]

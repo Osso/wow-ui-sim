@@ -115,3 +115,42 @@ b:Click(); assert(not InRepairMode())
 button(5):Click('LeftButton'); assert(GetCursorInfo()=='item')
 button(5):Click('LeftButton'); assert(GetCursorInfo()==nil)
 "#;
+
+prefork_full_ui_case! {
+fn original_raid_drag_moves_and_swaps_members_between_groups(env: &WowLuaEnv) {
+    replay(env, RAID);
+}
+}
+
+const RAID: &str = r#"
+A_Admin.SetPartySize(3)
+A_Admin.SetPartyMember(1,'Brakka',1,20)
+A_Admin.SetPartyMember(2,'Jaina',8,20)
+A_Admin.SetPartyMember(3,'Elwyn',5,20)
+C_PartyInfo.ConvertToRaid(); A_Admin.FireEvent('GROUP_ROSTER_UPDATE')
+A_Admin.AdvanceTime(.6); ToggleRaidFrame(); A_Admin.AdvanceTime(.6)
+assert(RaidFrame:IsVisible() and UnitIsGroupLeader('player'))
+local function member(name)
+    for i=1,GetNumGroupMembers() do
+        if GetRaidRosterInfo(i)==name then return _G['RaidGroupButton'..i] end
+    end
+    error('missing raid member '..name)
+end
+local function drag(source, destination)
+    assert(source:IsVisible() and destination:IsVisible())
+    source:GetScript('OnDragStart')(source)
+    A_Admin.SetMouseOverFrame(destination)
+    RaidGroupFrame_OnUpdate(.1)
+    assert(TARGET_RAID_SLOT==destination)
+    source:GetScript('OnDragStop')(source)
+    A_Admin.AdvanceTime(.6)
+end
+local b,j=member('Brakka'),member('Jaina')
+assert(b.subgroup==1 and j.subgroup==1 and not RaidGroup2Slot1.button and not RaidGroup3Slot1.button)
+drag(b,RaidGroup2Slot1)
+assert(select(3,GetRaidRosterInfo(b:GetID()))==2 and b.subgroup==2 and RaidGroup2Slot1.button==b:GetName())
+drag(j,RaidGroup3Slot1)
+assert(select(3,GetRaidRosterInfo(j:GetID()))==3 and j.subgroup==3 and RaidGroup3Slot1.button==j:GetName())
+drag(b,RaidGroup3Slot1)
+assert(b.subgroup==3 and j.subgroup==2 and GetNumGroupMembers()==4)
+"#;

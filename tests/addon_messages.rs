@@ -30,6 +30,7 @@ fn set_group(env: &WowLuaEnv, members: usize) {
     sim.party_group_active = members > 0;
     sim.party_members = (0..members)
         .map(|index| PartyMember {
+            raid_subgroup: None,
             map_position: None,
             faction_group: None,
             #[cfg(feature = "client-retail")]

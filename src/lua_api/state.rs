@@ -1351,6 +1351,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "unit-role-assignment")]
             unit_roles: HashMap::new(),
             party_leader_index: None,
+            player_raid_subgroup: None,
             ready_check: ReadyCheckState::default(),
             voice_chat: VoiceChatState::default(),
             #[cfg(feature = "client-retail")]

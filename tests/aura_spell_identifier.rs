@@ -29,6 +29,7 @@ fn fixture_aura(spell_id: i32, instance_id: i32, helpful: bool) -> AuraInfo {
 
 fn fixture_party() -> PartyMember {
     PartyMember {
+        raid_subgroup: None,
         map_position: None,
         faction_group: None,
         #[cfg(feature = "client-retail")]

@@ -1631,7 +1631,6 @@ Stuck # not-yet
 SubmitRequiredGuildRename # not-yet
 SummonRandomCritter # not-yet
 SurrenderArena # not-yet
-SwapRaidSubgroup # not-yet
 TakeInboxTextItem # not-yet
 TargetDirectionEnemy # not-yet
 TargetDirectionFinished # not-yet

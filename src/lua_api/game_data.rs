@@ -52,6 +52,8 @@ pub struct TargetInfo {
 /// A simulated party member.
 #[derive(Clone)]
 pub struct PartyMember {
+    /// Assigned raid subgroup; absent until a subgroup is explicitly assigned.
+    pub raid_subgroup: Option<u8>,
     /// Explicit normalized map input; absent until supplied by simulator state.
     pub map_position: Option<crate::c_api::c_map::UnitMapPosition>,
     /// Supplied member faction group; absent members inherit the player's group.
@@ -560,6 +562,7 @@ pub fn default_party() -> Vec<PartyMember> {
             )| {
                 let (buffs, debuffs) = default_party_auras(i);
                 PartyMember {
+                    raid_subgroup: None,
                     map_position: None,
                     faction_group: None,
                     #[cfg(feature = "client-retail")]
