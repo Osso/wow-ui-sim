@@ -1,3 +1,7 @@
+## [2026-12-04] investigation | Retail visible UI audit 17
+
+[Original producer boundaries](investigations/retail-visible-ui-audit17.md) describe the ten ranked failures and the chat subscription/payload findings.
+
 ## [2026-12-03] investigation | Forever visible UI audit 14
 
 [Macro producer boundaries](investigations/forever-visible-ui-audit14.md) record both defects and the native evidence limits.

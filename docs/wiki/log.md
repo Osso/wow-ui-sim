@@ -1,3 +1,7 @@
+## [2026-12-04] investigation | Retail visible UI audit 17
+
+Recorded the ranked producer boundaries and the verified initial chat routing failure in [[retail-visible-ui-audit17]].
+
 ## [2026-12-03] investigation | Grouped fixtures in production
 
 Recorded in [test runtime optimization](investigations/test-runtime-optimization.md#grouped-fixtures-did-not-run-in-production--2026-12-03) why the grouped-fixture allowlist never reached a batch, why cost isolation defeated it, and why thread-local template registries failed most families.
