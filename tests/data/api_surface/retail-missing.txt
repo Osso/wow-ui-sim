@@ -256,12 +256,7 @@ C_Commentator.ZoomOut # intentionally-unsupported: 3D camera/model
 C_Commentator.ZoomOut_Position # intentionally-unsupported: 3D camera/model
 C_ConsoleScriptCollection.GetScriptData # not-yet
 C_Container.ContainerRefundItemPurchase # not-yet
-C_Container.GetContainerItemPurchaseCurrency # not-yet
-C_Container.GetContainerItemPurchaseItem # not-yet
 C_Container.ShowContainerSellCursor # not-yet
-C_Container.SortAccountBankBags # not-yet
-C_Container.SortBankBags # not-yet
-C_Container.UseHearthstone # not-yet
 C_ContributionCollector.Contribute # not-yet
 C_CovenantPreview.CloseFromUI # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
@@ -679,7 +674,6 @@ C_Macro.SetMacroExecuteLineCallback # not-yet
 C_Mail.GetCraftingOrderMailInfo # not-yet
 C_MajorFactions.IsWeeklyRenownCapped # not-yet
 C_Map.GetMapHighlightPulseInfo # not-yet
-C_MerchantFrame.SellAllJunkItems # not-yet
 C_Minimap.ClearMinimapInsetInfo # not-yet
 C_Minimap.GetUiMapID # not-yet
 C_Minimap.SetMinimapInsetInfo # not-yet

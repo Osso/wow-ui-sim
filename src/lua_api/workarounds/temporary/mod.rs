@@ -74,6 +74,7 @@ pub(crate) mod color_defaults;
 pub(crate) mod combat_log_state;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod configuration_warnings_defaults;
+#[cfg(not(feature = "client-wowforever"))]
 pub(crate) mod container_default_shapes;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod container_frame_token_tracker;

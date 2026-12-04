@@ -1,8 +1,9 @@
 //! Temporary C_Container no-state defaults.
 //!
 //! Retail and Forever use the modeled filter and supplied battle-pay item classification.
-//! Retail also uses modeled purchase-info; the other profiles retain the existing fallback.
+//! Retail and Forever also use modeled purchase-info.
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const CONTAINER_DEFAULT_SHAPES_LUA: &str = r#"
 C_Container = C_Container or __wow_namespace()
 
@@ -33,13 +34,11 @@ if rawget(C_Container, "IsContainerFiltered") == nil then
 end
 "#;
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(CONTAINER_DEFAULT_SHAPES_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    {
-        lua.exec(LEGACY_BATTLE_PAY_LUA)?;
-        lua.exec(CONTAINER_FILTER_DEFAULT_LUA)?;
-    }
+    lua.exec(LEGACY_BATTLE_PAY_LUA)?;
+    lua.exec(CONTAINER_FILTER_DEFAULT_LUA)?;
     Ok(())
 }
 
@@ -74,6 +73,7 @@ mod tests {
         assert_eq!(result, (true, false, false, true));
     }
 
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     #[test]
     fn preserves_existing_container_provider() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
