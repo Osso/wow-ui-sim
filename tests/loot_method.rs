@@ -34,20 +34,45 @@ fn loot_method_refresh_queues_event_for_lua_listeners() {
 }
 
 #[test]
-fn get_loot_method_defaults_to_personal_loot() {
+fn get_loot_method_defaults_follow_client_profile() {
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
     let env = env();
-    let (method, party_idx, raid_idx): (String, i32, i32) =
-        env.eval("return GetLootMethod()").unwrap();
-    assert_eq!(method, "personalloot");
-    assert_eq!(party_idx, 0);
-    assert_eq!(raid_idx, 0);
-    #[cfg(feature = "client-wowforever")]
-    {
-        let matches: bool = env
-            .eval("return C_PartyInfo.GetLootMethod() == Enum.LootMethod.Personal")
-            .unwrap();
-        assert!(matches, "legacy and shared getters must agree");
-    }
+    let expected_token = match ACTIVE {
+        ClientProfile::WowForever => "group",
+        ClientProfile::Wrath => "freeforall",
+        _ => "personalloot",
+    };
+    assert!(!env.eval::<bool>("return IsInGroup()").unwrap());
+    let legacy: (String, i32, i32) = env.eval("return GetLootMethod()").unwrap();
+    // Preserve the simulator's legacy representation; native binding is UNKNOWN.
+    assert_eq!(legacy, (expected_token.into(), 0, 0));
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    assert_modern_loot_methods(&env, expected_token);
+}
+
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+fn assert_modern_loot_methods(env: &WowLuaEnv, expected_token: &str) {
+    let (symbol, numeric) = if cfg!(feature = "client-wowforever") {
+        ("Group", 3)
+    } else {
+        ("Personal", 5)
+    };
+    env.exec(&format!(
+        r#"
+        local function check(method, token)
+            assert(select('#', C_PartyInfo.GetLootMethod()) == 3)
+            local actual, party, raid = C_PartyInfo.GetLootMethod()
+            assert(actual == method and party == nil and raid == nil)
+            assert(GetLootMethod() == token)
+        end
+        assert(Enum.LootMethod.{symbol} == {numeric})
+        check(Enum.LootMethod.{symbol}, '{expected_token}')
+        A_Admin.SetPartySize(2)
+        assert(C_PartyInfo.SetLootMethod(Enum.LootMethod.Freeforall))
+        check(Enum.LootMethod.Freeforall, 'freeforall')
+        "#,
+    ))
+    .unwrap();
 }
 
 #[test]
