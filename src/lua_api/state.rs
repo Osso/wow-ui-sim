@@ -458,6 +458,8 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             available_brawl: None,
             azerite_item: None,
+            scrapping_machine_name: String::new(),
+            owned_item_context: Default::default(),
             item_overlay_flags: HashSet::new(),
             azerite_essence: AzeriteEssenceState::default(),
             azerite_empowered: AzeriteEmpoweredItemState::default(),

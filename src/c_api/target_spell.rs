@@ -73,6 +73,10 @@ fn set_pending_target_spell(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 impl PendingTargetSpell {
+    pub(crate) fn spell_id(self) -> Option<i32> {
+        self.spell_id
+    }
+
     pub(crate) fn can_target_quest(self) -> bool {
         self.spell_id.is_some() && self.can_target_quest
     }

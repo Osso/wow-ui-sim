@@ -1715,6 +1715,9 @@ pub struct SimState {
     pub item_use_power_bar_id: Option<u32>,
     /// Owned identity of the item awaiting a use confirmation (WM44-C).
     pub pending_item_use: Option<u64>,
+    pub scrapping_machine_name: String,
+    pub owned_item_context:
+        HashMap<u64, crate::c_api::item_overlay::owned_context::OwnedItemContext>,
     pub item_overlay_flags: HashSet<(u32, crate::c_api::item_overlay::ItemOverlayFlag)>,
     pub equippable_items: ::std::collections::HashSet<u32>,
     pub consumable_items: ::std::collections::HashSet<u32>,
