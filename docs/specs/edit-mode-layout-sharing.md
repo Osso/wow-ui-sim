@@ -1,6 +1,6 @@
 # Edit Mode layout sharing
 
-Retail `EditModeManagerDocumentation.lua:11–39,163–208` declares the two layout conversion functions and table shapes. The original `Shared/EditModeManager.lua:1374–1378,1524–1527` copies the exported string, and `Shared/EditModeDialogs.lua:337–359` imports it.
+VERIFIED: Retail and Forever `EditModeManagerDocumentation.lua:11–39` declare the two layout conversion functions and table shapes. The original `Shared/EditModeManager.lua` copies the exported string, and `Shared/EditModeDialogs.lua:337–359` imports it.
 
 ## What it must do
 
@@ -17,7 +17,7 @@ Retail `EditModeManagerDocumentation.lua:11–39,163–208` declares the two lay
 
 ## Tests asserting this spec
 
-- `tests/retail_visible_ui_13.rs`: original Share and Import menu controls.
+- `tests/edit_mode_layout_sharing.rs`: original Share and Import menu controls on Retail and Forever.
 
 ## Known gaps (current cycle)
 

@@ -10,7 +10,7 @@ use rilua::{LuaResult, runtime_error};
 use std::io::{Read, Write};
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    // Retail EditModeManagerDocumentation.lua:11–39.
+    // Retail and Forever EditModeManagerDocumentation.lua:11–39.
     table_set_rust_fn_static(state, namespace, "ConvertLayoutInfoToString", export)?;
     table_set_rust_fn_static(state, namespace, "ConvertStringToLayoutInfo", import)
 }
