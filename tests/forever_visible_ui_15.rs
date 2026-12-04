@@ -2,18 +2,25 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-fn replay(env: &WowLuaEnv, script: &str) {
+fn replay(script: &str) {
+    let env = WowLuaEnv::new().unwrap();
+    crate::common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
+    env.set_screen_size(1600.0, 1200.0);
+    env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
     env.exec("local p=StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED'); if p then p:GetButton2():Click() end; A_Admin.SetManualClock(100)").unwrap();
     env.exec(script).unwrap();
 }
 
-prefork_full_ui_case! {
-fn original_guild_news_filters_reopen_with_distinct_choices(env: &WowLuaEnv) {
-    replay(env, NEWS);
-}
+#[test]
+fn original_guild_news_filters_reopen_with_distinct_choices() {
+    replay(NEWS);
 }
 
 const NEWS: &str = r#"
+A_Admin.SetGuildInfo("Audit Guild", "Guild Master", 3)
 ToggleGuildFrame(); A_Admin.AdvanceTime(.3)
 CommunitiesFrame.GuildInfoTab:Click(); A_Admin.AdvanceTime(.3)
 local b = CommunitiesFrame.GuildDetailsFrame.News.SetFiltersButton
@@ -22,20 +29,19 @@ assert(b:IsVisible() and b:IsEnabled())
 b:Click(); assert(f:IsVisible())
 local a, c = f.EpicItemLooted, f.LegendaryItemLooted
 assert(a:IsVisible() and c:IsVisible() and a:GetChecked() and c:GetChecked())
-a:Click(); b:Click(); b:Click()
+a:Click(); f.CloseButton:Click(); b:Click()
 assert(not a:GetChecked() and c:GetChecked())
-a:Click(); c:Click(); b:Click(); b:Click()
+a:Click(); c:Click(); f.CloseButton:Click(); b:Click()
 assert(a:GetChecked() and not c:GetChecked())
-A_Admin.SetEncounterGuildNewsEnabled(false); b:Click(); b:Click()
+A_Admin.SetEncounterGuildNewsEnabled(false); f.CloseButton:Click(); b:Click()
 assert(not f.DungeonEncounter:IsShown())
-A_Admin.SetEncounterGuildNewsEnabled(true); b:Click(); b:Click()
+A_Admin.SetEncounterGuildNewsEnabled(true); f.CloseButton:Click(); b:Click()
 assert(f.DungeonEncounter:IsShown())
 "#;
 
-prefork_full_ui_case! {
-fn original_tabard_vendor_opens_and_cycles_supplied_emblems(env: &WowLuaEnv) {
-    replay(env, TABARD);
-}
+#[test]
+fn original_tabard_vendor_opens_and_cycles_supplied_emblems() {
+    replay(TABARD);
 }
 
 const TABARD: &str = r#"
@@ -55,10 +61,9 @@ assert(TabardFrameEmblemTopLeft:GetTexture() == 134400)
 assert(TabardFrameEmblemBottomLeft:GetTexture() == 134414)
 "#;
 
-prefork_full_ui_case! {
-fn original_repair_all_enables_and_settles_distinct_damage(env: &WowLuaEnv) {
-    replay(env, REPAIR_ALL);
-}
+#[test]
+fn original_repair_all_enables_and_settles_distinct_damage() {
+    replay(REPAIR_ALL);
 }
 
 const REPAIR_ALL: &str = r#"
@@ -79,10 +84,9 @@ for _, current in ipairs({25,80}) do
 end
 "#;
 
-prefork_full_ui_case! {
-fn original_repair_hammer_repairs_bag_items_without_pickup(env: &WowLuaEnv) {
-    replay(env, REPAIR_ITEM);
-}
+#[test]
+fn original_repair_hammer_repairs_bag_items_without_pickup() {
+    replay(REPAIR_ITEM);
 }
 
 const REPAIR_ITEM: &str = r#"
@@ -116,10 +120,9 @@ button(5):Click('LeftButton'); assert(GetCursorInfo()=='item')
 button(5):Click('LeftButton'); assert(GetCursorInfo()==nil)
 "#;
 
-prefork_full_ui_case! {
-fn original_raid_drag_moves_and_swaps_members_between_groups(env: &WowLuaEnv) {
-    replay(env, RAID);
-}
+#[test]
+fn original_raid_drag_moves_and_swaps_members_between_groups() {
+    replay(RAID);
 }
 
 const RAID: &str = r#"
@@ -140,7 +143,7 @@ local function drag(source, destination)
     assert(source:IsVisible() and destination:IsVisible())
     source:GetScript('OnDragStart')(source)
     A_Admin.SetMouseOverFrame(destination)
-    RaidGroupFrame_OnUpdate(.1)
+    RaidFrame:GetScript("OnUpdate")(.1)
     assert(TARGET_RAID_SLOT==destination)
     source:GetScript('OnDragStop')(source)
     A_Admin.AdvanceTime(.6)
