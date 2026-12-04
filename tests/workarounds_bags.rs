@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use crate::common::blizzard_ui_dir;
 
 #[cfg(not(feature = "client-wrath"))]
 #[path = "common/token_ui_fixtures.rs"]
@@ -30,12 +30,6 @@ struct FrameRectQueries {
     scaled: FrameRectQuery,
     unscaled: FrameRectQuery,
     effective_scale: f32,
-}
-
-fn blizzard_ui_dir() -> PathBuf {
-    wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
-    )))
 }
 
 fn full_game_env_after_edit_mode_init() -> WowLuaEnv {

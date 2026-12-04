@@ -1,3 +1,7 @@
+## [2026-12-03] investigation | Grouped fixtures in production
+
+Recorded in [test runtime optimization](investigations/test-runtime-optimization.md#grouped-fixtures-did-not-run-in-production--2026-12-03) why the grouped-fixture allowlist never reached a batch, why cost isolation defeated it, and why thread-local template registries failed most families.
+
 ## [2026-12-03] investigation | Retail visible UI audit 13
 
 Documented five producer registration gaps and the model and native evidence limits in [[retail-visible-ui-audit13]].

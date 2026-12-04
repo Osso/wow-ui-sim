@@ -1,6 +1,6 @@
 use crate::common;
+use crate::common::blizzard_ui_dir;
 
-use std::path::PathBuf;
 use wow_ui_sim::iced_app::compute_frame_rect;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -17,12 +17,6 @@ const WORLD_MAP_ROOT_ADDONS: &[&str] = &[
     "Blizzard_AddOnList",
     "Blizzard_TimerunningUtil",
 ];
-
-fn blizzard_ui_dir() -> PathBuf {
-    wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
-    )))
-}
 
 fn build_strata_buckets(env: &WowLuaEnv) -> Vec<Vec<u64>> {
     let mut state = env.state().borrow_mut();

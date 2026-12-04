@@ -9,9 +9,9 @@ use wow_ui_sim::lua_api::state::MythicPlusRun;
 #[cfg(feature = "client-retail")]
 #[test]
 fn pet_journal_rows_display_exact_catalog_pet_icons() {
-    let env = game();
-    env.exec(
-        r#"
+    with_game(false, |env| {
+        env.exec(
+            r#"
         ToggleCollectionsJournal(2)
         local function check(speciesID, expectedName, icon)
             local row = PetJournal.ScrollBox:FindFrameByPredicate(function(frame, data)
@@ -24,15 +24,17 @@ fn pet_journal_rows_display_exact_catalog_pet_icons() {
         check(1387, 'Iron Starlette', 892829)
         check(3247, 'Pocopoc', 4327611)
     "#,
-    )
-    .unwrap();
+        )
+        .unwrap();
+    });
 }
 
 #[cfg(feature = "client-retail")]
 #[test]
 fn pet_journal_card_displays_catalog_ability_icons_and_levels() {
-    let env = game();
-    env.exec(PET_ABILITY_CARDS).unwrap();
+    with_game(false, |env| {
+        env.exec(PET_ABILITY_CARDS).unwrap();
+    });
 }
 
 #[cfg(feature = "client-retail")]
@@ -65,13 +67,14 @@ const PET_ABILITY_CARDS: &str = r#"
 #[cfg(feature = "client-retail")]
 #[test]
 fn delve_picker_background_uses_supplied_texture_kit() {
-    let env = game_with_scenario(true);
-    env.exec("A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.TieredEntrance)").unwrap();
-    env.exec(DELVE_BACKGROUND_CHECK).unwrap();
-    env.exec("CheckDelveBackground(1114, 5698, 'delve-entrance-background-fungal-folly')")
-        .unwrap();
-    supply_alternate_delve_background(&env);
-    env.exec("DelvesDifficultyPickerFrame:UpdateWidgets(); CheckDelveBackground(1319, 6053, 'delve-entrance-background-mycomancer-cavern')").unwrap();
+    with_game(true, |env| {
+        env.exec("A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.TieredEntrance)").unwrap();
+        env.exec(DELVE_BACKGROUND_CHECK).unwrap();
+        env.exec("CheckDelveBackground(1114, 5698, 'delve-entrance-background-fungal-folly')")
+            .unwrap();
+        supply_alternate_delve_background(env);
+        env.exec("DelvesDifficultyPickerFrame:UpdateWidgets(); CheckDelveBackground(1319, 6053, 'delve-entrance-background-mycomancer-cavern')").unwrap();
+    });
 }
 
 #[cfg(feature = "client-retail")]
@@ -107,8 +110,14 @@ const DELVE_BACKGROUND_CHECK: &str = r#"
     end
 "#;
 
-fn game() -> WowLuaEnv {
-    game_with_scenario(false)
+/// Run `body` on a fresh copy of the game UI, with or without the shipped scenario.
+fn with_game(shipped: bool, body: impl FnOnce(&WowLuaEnv)) {
+    let shape = if shipped {
+        "ui_fix_7_panels::shipped"
+    } else {
+        "ui_fix_7_panels::default"
+    };
+    crate::common::grouped_fixture::with_env(shape, || game_with_scenario(shipped), body);
 }
 
 fn game_with_scenario(shipped: bool) -> WowLuaEnv {
@@ -147,20 +156,21 @@ const HONOR_PANEL: &str = r#"
 #[cfg(feature = "client-retail")]
 #[test]
 fn honor_panel_displays_successive_catalog_milestones() {
-    let env = game();
-    env.exec("A_Admin.SetHonorLevel(10)").unwrap();
-    for level in [20, 40] {
-        env.state().borrow_mut().pvp_catalog.honor_rewards.insert(
-            level,
-            HonorRewardInfo {
-                honor_level_name: format!("Honor {level}"),
-                badge_file_data_id: 134400,
-                achievement_rewarded_id: 6,
-            },
-        );
-    }
-    env.exec(HONOR_PANEL).unwrap();
-    assert_clean(&env);
+    with_game(false, |env| {
+        env.exec("A_Admin.SetHonorLevel(10)").unwrap();
+        for level in [20, 40] {
+            env.state().borrow_mut().pvp_catalog.honor_rewards.insert(
+                level,
+                HonorRewardInfo {
+                    honor_level_name: format!("Honor {level}"),
+                    badge_file_data_id: 134400,
+                    achievement_rewarded_id: 6,
+                },
+            );
+        }
+        env.exec(HONOR_PANEL).unwrap();
+        assert_clean(env);
+    });
 }
 
 #[cfg(feature = "client-retail")]
@@ -198,13 +208,14 @@ fn assert_mythic_score(env: &WowLuaEnv, score: i32) {
 #[cfg(feature = "client-retail")]
 #[test]
 fn mythic_panel_displays_season_score_from_run_history() {
-    let env = game();
-    env.exec("A_Admin.SetPlayerLevel(GetMaxLevelForPlayerExpansion())")
-        .unwrap();
-    supply_run(&env, 180.0);
-    assert_mythic_score(&env, 180);
-    supply_run(&env, 220.0);
-    assert_mythic_score(&env, 220);
+    with_game(false, |env| {
+        env.exec("A_Admin.SetPlayerLevel(GetMaxLevelForPlayerExpansion())")
+            .unwrap();
+        supply_run(env, 180.0);
+        assert_mythic_score(env, 180);
+        supply_run(env, 220.0);
+        assert_mythic_score(env, 220);
+    });
 }
 
 const VAULT_PANEL: &str = r#"
@@ -227,9 +238,10 @@ const VAULT_PANEL: &str = r#"
 
 #[test]
 fn vault_panel_displays_heroic_and_mythic_tier_labels() {
-    let env = game();
-    env.exec(VAULT_PANEL).unwrap();
-    assert_clean(&env);
+    with_game(false, |env| {
+        env.exec(VAULT_PANEL).unwrap();
+        assert_clean(env);
+    });
 }
 
 const WARDROBE_FILTER: &str = r#"
@@ -256,9 +268,10 @@ const WARDROBE_FILTER: &str = r#"
 
 #[test]
 fn wardrobe_sets_filter_reset_button_tracks_filter_changes() {
-    let env = game();
-    env.exec(WARDROBE_FILTER).unwrap();
-    assert_clean(&env);
+    with_game(false, |env| {
+        env.exec(WARDROBE_FILTER).unwrap();
+        assert_clean(env);
+    });
 }
 
 const QUEST_PORTRAIT: &str = r#"
@@ -282,9 +295,10 @@ const QUEST_PORTRAIT: &str = r#"
 
 #[test]
 fn quest_details_display_supplied_portrait_name() {
-    let env = game();
-    env.exec(QUEST_PORTRAIT).unwrap();
-    assert_clean(&env);
+    with_game(false, |env| {
+        env.exec(QUEST_PORTRAIT).unwrap();
+        assert_clean(env);
+    });
 }
 
 // Forever selects Camelot spellbook; its default page has three known spells
@@ -317,9 +331,10 @@ const SPELLBOOK_LEVEL: &str = r#"
 #[cfg(feature = "client-retail")]
 #[test]
 fn second_spellbook_page_displays_distinct_learn_levels() {
-    let env = game();
-    env.exec(SPELLBOOK_LEVEL).unwrap();
-    assert_clean(&env);
+    with_game(false, |env| {
+        env.exec(SPELLBOOK_LEVEL).unwrap();
+        assert_clean(env);
+    });
 }
 
 // DelvesDifficultyPicker.toc allows only standard, not camelot/mainline Forever.
@@ -359,19 +374,20 @@ fn assert_delve_tier(env: &WowLuaEnv, tier: i32, tree: u32, system: u32) {
 #[cfg(feature = "client-retail")]
 #[test]
 fn delve_entrance_picker_coerces_numeric_dropdown_width() {
-    let env = game();
-    // Test entrance selection before starting a delve. An active delve takes
-    // precedence over the picker CVar in CheckForActiveDelveAndUpdate.
-    assert_delve_tier(&env, 2, 1262, 61);
-    assert_delve_tier(&env, 4, 1141, 30);
+    with_game(false, |env| {
+        // Test entrance selection before starting a delve. An active delve takes
+        // precedence over the picker CVar in CheckForActiveDelveAndUpdate.
+        assert_delve_tier(env, 2, 1262, 61);
+        assert_delve_tier(env, 4, 1141, 30);
+    });
 }
 
 #[cfg(feature = "client-retail")]
 #[test]
 fn shipped_vault_displays_distinct_raid_thresholds() {
-    let env = game_with_scenario(true);
-    env.exec(
-        r#"
+    with_game(true, |env| {
+        env.exec(
+            r#"
         WeeklyRewards_ShowUI()
         local kind = Enum.WeeklyRewardChestThresholdType.Raid
         for index, threshold in ipairs({2, 4, 6}) do
@@ -381,9 +397,10 @@ fn shipped_vault_displays_distinct_raid_thresholds() {
             assert(text:find('Defeat '..threshold..' Midnight Season 2', 1, true), text)
         end
     "#,
-    )
-    .unwrap();
-    assert_clean(&env);
+        )
+        .unwrap();
+        assert_clean(env);
+    });
 }
 
 #[cfg(feature = "client-retail")]
@@ -408,10 +425,10 @@ const WARDROBE_DETAILS: &str = r#"
 #[cfg(feature = "client-retail")]
 #[test]
 fn shipped_wardrobe_displays_collected_and_uncollected_sets() {
-    let env = game_with_scenario(true);
-    env.exec(r#"A_Admin.SetCollectionObservation('{"favoriteAppearanceIds":[92027]}'); A_Admin.AddTransmogAppearance(194811,1,212427)"#).unwrap();
-    env.exec(
-        r#"
+    with_game(true, |env| {
+        env.exec(r#"A_Admin.SetCollectionObservation('{"favoriteAppearanceIds":[92027]}'); A_Admin.AddTransmogAppearance(194811,1,212427)"#).unwrap();
+        env.exec(
+            r#"
         ToggleCollectionsJournal(5)
         WardrobeCollectionFrame.SetsTab:Click()
         local list = WardrobeCollectionFrame.SetsCollectionFrame.ListContainer
@@ -423,25 +440,26 @@ fn shipped_wardrobe_displays_collected_and_uncollected_sets() {
         assert(hasSet(3747, "Entombed Seraph's Radiance"))
         assert(hasSet(5446, "Luminant Verdict's Vestments"))
     "#,
-    )
-    .unwrap();
-    env.exec(WARDROBE_DETAILS).unwrap();
-    env.exec(r#"
+        )
+        .unwrap();
+        env.exec(WARDROBE_DETAILS).unwrap();
+        env.exec(r#"
         C_TransmogSets.SetBaseSetsFilter(LE_TRANSMOG_SET_FILTER_COLLECTED, false)
         local list = WardrobeCollectionFrame.SetsCollectionFrame.ListContainer
         local provider = list.ScrollBox:GetDataProvider()
         assert(provider:GetSize() == 1)
         assert(provider:FindElementDataByPredicate(function(row) return row.setID == 5446 and row.name == "Luminant Verdict's Vestments" end))
     "#).unwrap();
-    assert_clean(&env);
+        assert_clean(env);
+    });
 }
 
 #[cfg(feature = "client-retail")]
 #[test]
 fn shipped_mythic_panel_displays_season_best_map_levels_and_icons() {
-    let env = game_with_scenario(true);
-    env.exec(
-        r#"
+    with_game(true, |env| {
+        env.exec(
+            r#"
         PVEFrame_ShowFrame('ChallengesFrame')
         assert(ChallengesFrame:IsVisible())
         local icons = {}
@@ -460,17 +478,18 @@ fn shipped_mythic_panel_displays_season_best_map_levels_and_icons() {
         assert(GameTooltip:GetText() == 'Temple of Sethraliss')
         assert(GameTooltipTextLeft2:GetText():find('184', 1, true))
     "#,
-    )
-    .unwrap();
-    assert_clean(&env);
+        )
+        .unwrap();
+        assert_clean(env);
+    });
 }
 
 #[cfg(feature = "client-retail")]
 #[test]
 fn shipped_honor_panel_displays_actual_successive_rewards() {
-    let env = game_with_scenario(true);
-    env.exec(
-        r#"
+    with_game(true, |env| {
+        env.exec(
+            r#"
         PVEFrame_ShowFrame('PVPUIFrame')
         local panel = PVPQueueFrame.HonorInset.CasualPanel.HonorLevelDisplay
         assert(panel:IsVisible())
@@ -484,16 +503,17 @@ fn shipped_honor_panel_displays_actual_successive_rewards() {
         panel:Update()
         assert(panel.NextRewardLevel.LevelLabel:GetText() == '')
     "#,
-    )
-    .unwrap();
-    assert_clean(&env);
+        )
+        .unwrap();
+        assert_clean(env);
+    });
 }
 
 #[cfg(feature = "client-retail")]
 #[test]
 fn delve_entrance_uses_the_declared_title_region() {
-    let env = game();
-    env.exec(r#"
+    with_game(false, |env| {
+        env.exec(r#"
         A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.TieredEntrance)
         local frame = DelvesDifficultyPickerFrame
         assert(frame:IsVisible())
@@ -505,5 +525,6 @@ fn delve_entrance_uses_the_declared_title_region() {
             assert(frame.Dropdown:GetTop() < frame.Title:GetBottom())
         end
     "#).unwrap();
-    assert_clean(&env);
+        assert_clean(env);
+    });
 }

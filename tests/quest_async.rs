@@ -1,14 +1,8 @@
 use crate::common;
+use crate::common::blizzard_ui_dir;
 
-use std::path::PathBuf;
 use wow_ui_sim::loader::{find_toc_file, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
-
-fn blizzard_ui_dir() -> PathBuf {
-    wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
-    )))
-}
 
 fn env_with_object_api() -> WowLuaEnv {
     let env = common::env_with_shared_xml();

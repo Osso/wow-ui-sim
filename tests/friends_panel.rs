@@ -1,16 +1,11 @@
 use crate::common;
+use crate::common::blizzard_ui_dir;
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use wow_ui_sim::loader::{discover_blizzard_addons, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::startup::{fire_one_on_update_tick, fire_startup_events, process_pending_timers};
-
-fn blizzard_ui_dir() -> PathBuf {
-    wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
-    )))
-}
 
 fn full_game_env_after_startup() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");

@@ -1,17 +1,11 @@
 #![cfg(feature = "client-retail")]
+use crate::common::blizzard_ui_dir;
 use std::path::PathBuf;
 
 use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, find_toc_file, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::screen::ScreenKind;
-use wow_ui_sim::startup::fire_startup_events_for_screen;
 use wow_ui_sim::toc::TocFile;
-
-fn blizzard_ui_dir() -> PathBuf {
-    wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
-    )))
-}
 
 fn money_receipt_dir() -> PathBuf {
     blizzard_ui_dir().join("Blizzard_MoneyReceipt")
@@ -24,31 +18,6 @@ fn money_receipt_toc() -> PathBuf {
 const MONEY_RECEIPT_TOC_FILES: &[&str] = &["Blizzard_MoneyReceipt.lua"];
 
 const FILE_PRIVATE_LOCALS_THAT_MUST_NOT_LEAK: &[&str] = &["ReceiptMixin", "ReceiptDisplay"];
-
-fn load_full_game_ui() -> WowLuaEnv {
-    let env = WowLuaEnv::new().expect("Failed to create Lua environment");
-    env.set_screen_size(1024.0, 768.0);
-    env.set_screen_mode(ScreenKind::Game);
-
-    {
-        let mut state = env.state().borrow_mut();
-        state.addon_base_paths = vec![blizzard_ui_dir()];
-    }
-
-    wow_ui_sim::xml::register_intrinsic_templates();
-
-    let ui = blizzard_ui_dir();
-    let addons = discover_blizzard_addons_for_screen(&ui, ScreenKind::Game);
-    for (name, toc_path) in &addons {
-        load_addon(&env.loader_env(), toc_path)
-            .unwrap_or_else(|err| panic!("[load {name}] FAILED: {err}"));
-    }
-
-    env.apply_post_load_workarounds();
-    fire_startup_events_for_screen(&env, ScreenKind::Game);
-
-    env
-}
 
 #[test]
 fn blizzard_money_receipt_find_toc_resolves_bare_variant() {

@@ -1,9 +1,9 @@
 #![cfg(all(feature = "gui", any(feature = "client-retail", feature = "client-ptr")))]
 
 use crate::common;
+use crate::common::blizzard_ui_dir;
 
 use std::cell::RefCell;
-use std::path::PathBuf;
 use std::rc::Rc;
 
 use iced::{Point, Rectangle, Size};
@@ -15,12 +15,6 @@ use wow_ui_sim::render::headless::{render_batches_to_images, render_to_image};
 use wow_ui_sim::render::shader::load_texture_or_crop;
 use wow_ui_sim::render::{BlendMode, GlyphAtlas, QuadBatch, WowFontSystem};
 use wow_ui_sim::texture::TextureManager;
-
-fn blizzard_ui_dir() -> PathBuf {
-    wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
-    )))
-}
 
 fn setup_full_ui() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("Failed to create Lua environment");

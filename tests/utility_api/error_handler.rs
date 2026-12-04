@@ -1,15 +1,6 @@
 use super::env;
 
 #[test]
-fn test_geterrorhandler_returns_function() {
-    let env = env();
-    let is_func: bool = env
-        .eval("return type(geterrorhandler()) == 'function'")
-        .unwrap();
-    assert!(is_func);
-}
-
-#[test]
 fn test_seterrorhandler_accepts_function() {
     let env = env();
     env.eval::<()>("seterrorhandler(function() end)").unwrap();

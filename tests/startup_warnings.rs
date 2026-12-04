@@ -1,6 +1,7 @@
 //! Test that loading Blizzard addons and firing startup events produces no warnings.
 
 use crate::common;
+use crate::common::blizzard_ui_dir;
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -35,12 +36,6 @@ const STARTUP_WARNING_GLUE_FOUNDATIONS: &[&str] = &[
     "Blizzard_GlueMenuFrame",
     "Blizzard_GlueXML",
 ];
-
-fn blizzard_ui_dir() -> PathBuf {
-    wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
-    )))
-}
 
 /// Install a Lua error handler that collects errors into `__test_errors`.
 fn install_test_error_handler(env: &WowLuaEnv) {

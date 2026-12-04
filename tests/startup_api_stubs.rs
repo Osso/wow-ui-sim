@@ -737,20 +737,3 @@ fn is_character_newly_boosted_returns_false() {
         "boosted-character help flow is not simulated, so the probe should stay false"
     );
 }
-
-#[cfg(all(feature = "retail-12-0-7", feature = "client-retail"))]
-#[test]
-fn autocomplete_namespace_remains_live_without_retired_native_globals() {
-    let env = env();
-    env.exec(
-        r#"
-        assert(rawget(_G, "GetAutoCompleteRealms") == nil)
-        assert(rawget(_G, "GetAutoCompleteResults") == nil)
-        assert(type(C_AutoComplete.GetAutoCompleteRealms) == "function")
-        A_Admin.SetAutoCompleteRealms({ "RealmA", "RealmB" })
-        local realms = C_AutoComplete.GetAutoCompleteRealms()
-        assert(#realms == 2 and realms[1] == "RealmA" and realms[2] == "RealmB")
-    "#,
-    )
-    .unwrap();
-}

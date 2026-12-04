@@ -6,18 +6,28 @@
 //! is immutable, the bytecode cache is read-only in children, and libtest keeps
 //! one test per process-fork instead of one full fixture build per test.
 //!
-//! Forking is only attempted when the test process is single-threaded. Otherwise
-//! the caller falls back to building the fixture in-process, exactly as before.
-//! Platforms without `fork` always take that in-process fallback.
+//! Each fixture lives on its own long-lived thread, which also forks its
+//! children. libtest runs every test on a new thread, while the XML template
+//! registries that a fixture build fills are thread-local; a child forked from
+//! the test thread would find the registries of that thread, not of its fixture.
+//!
+//! Forking is only attempted when the test process runs one test at a time.
+//! Otherwise the caller falls back to building the fixture in-process, exactly
+//! as before. Platforms without `fork` always take that in-process fallback.
 
 use std::any::TypeId;
-use std::cell::UnsafeCell;
 use std::collections::VecDeque;
 use std::fmt::Write as _;
 use std::io::Write as _;
 #[cfg(target_os = "linux")]
+use std::io::{Read as _, Seek as _};
+#[cfg(target_os = "linux")]
+use std::os::fd::AsRawFd as _;
+#[cfg(target_os = "linux")]
 use std::panic::{self, AssertUnwindSafe};
 use std::path::Path;
+use std::sync::{Mutex, mpsc};
+use std::thread::JoinHandle;
 #[cfg(target_os = "linux")]
 use std::time::{Duration, Instant};
 
@@ -33,20 +43,56 @@ const ENABLE_ENV: &str = "WOW_SIM_GROUPED_FIXTURE";
 const FAMILIES_ENV: &str = "WOW_SIM_GROUPED_FIXTURE_FAMILIES";
 const REPORT_ENV: &str = "WOW_SIM_GROUPED_FIXTURE_REPORT";
 
-struct Parent {
+/// A fixture and its loaded-addon list; `None` until the first test builds it.
+type Fixture = Option<(WowLuaEnv, Vec<String>)>;
+type Job = Box<dyn FnOnce(&mut Fixture) + Send>;
+
+/// The test that a fixture thread is working for.
+struct TestRun<'a> {
+    name: &'a str,
+    key: &'a str,
+}
+
+/// The thread that owns one fixture. Dropping the owner ends the thread and
+/// waits until it has dropped the fixture.
+struct Owner {
     key: String,
-    env: WowLuaEnv,
-    loaded: Vec<String>,
+    jobs: Option<mpsc::Sender<Job>>,
+    thread: Option<JoinHandle<()>>,
 }
 
-/// Process-global fixture cache. libtest may run each test on its own thread, so
-/// a thread-local cache would rebuild the fixture for every case. A family often
-/// alternates between two fixture shapes, so one slot would rebuild each time.
-struct GlobalParents {
-    entries: VecDeque<Parent>,
+impl Owner {
+    fn spawn(key: &str) -> Self {
+        let (jobs, queue) = mpsc::channel::<Job>();
+        let thread = std::thread::Builder::new()
+            .name("grouped-fixture".to_string())
+            .spawn(move || {
+                let mut fixture: Fixture = None;
+                for job in queue {
+                    job(&mut fixture);
+                }
+            })
+            .expect("spawn grouped fixture thread");
+        Self {
+            key: key.to_string(),
+            jobs: Some(jobs),
+            thread: Some(thread),
+        }
+    }
 }
 
-struct GlobalParent(UnsafeCell<GlobalParents>);
+impl Drop for Owner {
+    fn drop(&mut self) {
+        drop(self.jobs.take());
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+    }
+}
+
+/// Live fixture owners, least recently used first. A family often alternates
+/// between two fixture shapes, so one slot would rebuild each time.
+static OWNERS: Mutex<VecDeque<Owner>> = Mutex::new(VecDeque::new());
 
 fn capacity() -> usize {
     std::env::var("WOW_SIM_GROUPED_FIXTURE_CACHE")
@@ -56,43 +102,40 @@ fn capacity() -> usize {
         .unwrap_or(2)
 }
 
-// SAFETY: the fixture is only used when the test process is single-threaded
-// (`fork_enabled` rejects anything else), and every access is serialized by the
-// single running test. Children read it immediately after `fork`.
-unsafe impl Sync for GlobalParent {}
-
-static PARENT: GlobalParent = GlobalParent(UnsafeCell::new(GlobalParents {
-    entries: VecDeque::new(),
-}));
-
-fn parent_slot() -> &'static mut GlobalParents {
-    // SAFETY: see the `Sync` justification above; access is single-threaded.
-    unsafe { &mut *PARENT.0.get() }
+/// Return the job queue of the owner for `key`, starting one when none is live.
+fn owner_queue(key: &str) -> mpsc::Sender<Job> {
+    let mut owners = OWNERS.lock().unwrap_or_else(|error| error.into_inner());
+    let owner = match owners.iter().position(|owner| owner.key == key) {
+        Some(index) => owners.remove(index).expect("cached fixture owner"),
+        None => {
+            while owners.len() >= capacity() {
+                owners.pop_front();
+            }
+            Owner::spawn(key)
+        }
+    };
+    let jobs = owner.jobs.clone().expect("fixture owner accepts jobs");
+    owners.push_back(owner);
+    jobs
 }
 
-impl GlobalParents {
-    /// Return the cached fixture for `key`, or build and cache it.
-    fn get_or_build(&mut self, key: &str, build: impl FnOnce() -> (WowLuaEnv, Vec<String>)) {
-        if let Some(index) = self.entries.iter().position(|parent| parent.key == key) {
-            let parent = self.entries.remove(index).expect("cached fixture present");
-            self.entries.push_back(parent);
-            return;
-        }
-        let (env, loaded) = build();
-        while self.entries.len() >= capacity() {
-            self.entries.pop_front();
-        }
-        self.entries.push_back(Parent {
-            key: key.to_string(),
-            env,
-            loaded,
-        });
-    }
-
-    #[cfg(target_os = "linux")]
-    fn current(&self) -> &Parent {
-        self.entries.back().expect("grouped fixture parent")
-    }
+/// Run `job` on the fixture thread behind `jobs` and wait for its result.
+fn run_on_owner<T>(jobs: &mpsc::Sender<Job>, job: impl FnOnce(&mut Fixture) -> T) -> T {
+    let mut result = None;
+    let (done, finished) = mpsc::channel::<()>();
+    let slot = &mut result;
+    let task: Box<dyn FnOnce(&mut Fixture) + '_> = Box::new(move |fixture: &mut Fixture| {
+        *slot = Some(job(fixture));
+        let _ = done.send(());
+    });
+    // SAFETY: this thread blocks on `finished` until the task has run or has been
+    // dropped, so every borrow inside `task` outlives it. Only the fixture
+    // thread touches the captured values while this thread waits.
+    let task: Job = unsafe { std::mem::transmute(task) };
+    jobs.send(task)
+        .expect("grouped fixture thread accepts jobs");
+    let _ = finished.recv();
+    result.expect("grouped fixture thread ended without a result")
 }
 
 fn fixture_key(
@@ -204,12 +247,27 @@ where
         return assertions(&env, &loaded);
     }
     let key = fixture_key(shape, ui_dir, roots, overrides);
-    let mut build = Some(build);
-    parent_slot().get_or_build(&key, || {
-        (build.take().expect("grouped fixture builds once"))()
-    });
-    drop(build);
-    run_in_child(&key, assertions)
+    if let Err(failure) = run_grouped(&key, build, assertions) {
+        panic!("{failure}");
+    }
+    R::default()
+}
+
+/// Build or reuse the fixture for `key` on its own thread and fork this test from it.
+fn run_grouped<R, B, F>(key: &str, build: B, assertions: F) -> Result<(), String>
+where
+    B: FnOnce() -> (WowLuaEnv, Vec<String>),
+    F: FnOnce(&WowLuaEnv, &[String]) -> R,
+{
+    let current = std::thread::current();
+    let test = TestRun {
+        name: current.name().unwrap_or("<unknown>"),
+        key,
+    };
+    let jobs = owner_queue(key);
+    run_on_owner(&jobs, |fixture| {
+        build_and_fork(fixture, &test, build, assertions)
+    })
 }
 
 /// Run a body against a fixture built once per process, without the `loaded` list.
@@ -229,86 +287,202 @@ where
     )
 }
 
-/// Fork, run `assertions` in the child, and report its status against this test.
+/// Build the fixture on first use, then run `assertions` in a forked child.
+/// Runs on the fixture thread; a failure carries the output of the build and child.
 #[cfg(target_os = "linux")]
-fn run_in_child<R, F>(key: &str, assertions: F) -> R
+fn build_and_fork<R, B, F>(
+    fixture: &mut Fixture,
+    test: &TestRun<'_>,
+    build: B,
+    assertions: F,
+) -> Result<(), String>
 where
-    R: Default,
+    B: FnOnce() -> (WowLuaEnv, Vec<String>),
     F: FnOnce(&WowLuaEnv, &[String]) -> R,
 {
-    let name = std::thread::current()
-        .name()
-        .unwrap_or("<unknown>")
-        .to_string();
+    let capture = OutputCapture::start();
+    let outcome = panic::catch_unwind(AssertUnwindSafe(|| {
+        let (env, loaded) = &*fixture.get_or_insert_with(build);
+        run_in_child(test, || {
+            assertions(env, loaded);
+        })
+    }));
+    let output = capture.map(OutputCapture::finish).unwrap_or_default();
+    match outcome {
+        Ok(Ok(())) => Ok(()),
+        Ok(Err(failure)) => Err(format!("{failure}\n{output}")),
+        Err(payload) => Err(format!(
+            "grouped fixture: building fixture {} panicked for test `{}`: {}\n{output}",
+            test.key,
+            test.name,
+            panic_text(payload.as_ref())
+        )),
+    }
+}
+
+/// Message of a caught panic.
+#[cfg(target_os = "linux")]
+fn panic_text(payload: &(dyn std::any::Any + Send)) -> &str {
+    payload
+        .downcast_ref::<&str>()
+        .copied()
+        .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
+        .unwrap_or("<panic payload is not text>")
+}
+
+/// Panic hook of a forked child. The fixture thread inherits a libtest capture
+/// buffer that dies with the child, so the report goes to the stderr descriptor.
+#[cfg(target_os = "linux")]
+fn report_child_panic(info: &panic::PanicHookInfo<'_>) {
+    let text = format!("{info}\n");
+    // SAFETY: writing a live buffer to this process's own stderr descriptor.
+    unsafe { libc::write(2, text.as_ptr().cast(), text.len()) };
+}
+
+/// `fork_available` rejects every non-Linux process, so `with_fixture` builds the
+/// fixture in-process and never reaches this path.
+#[cfg(not(target_os = "linux"))]
+fn build_and_fork<R, B, F>(
+    _fixture: &mut Fixture,
+    _test: &TestRun<'_>,
+    _build: B,
+    _assertions: F,
+) -> Result<(), String>
+where
+    B: FnOnce() -> (WowLuaEnv, Vec<String>),
+    F: FnOnce(&WowLuaEnv, &[String]) -> R,
+{
+    unreachable!("grouped fixture: fork is unavailable on this platform")
+}
+
+fn flush_std_streams() {
     let _ = std::io::stdout().flush();
     let _ = std::io::stderr().flush();
-    // SAFETY: the caller guarantees a single-threaded test process, so no other
-    // thread can hold a lock at fork time. The child only runs `assertions`.
+}
+
+/// Sends this process's stdout and stderr to a file while a fixture job runs.
+///
+/// libtest captures output per test thread only, so descriptor-level output of
+/// a child would reach the terminal even for a passing test, and a failing
+/// test would not show the panic report of its child.
+#[cfg(target_os = "linux")]
+struct OutputCapture {
+    file: std::fs::File,
+    saved: [libc::c_int; 2],
+}
+
+#[cfg(target_os = "linux")]
+impl OutputCapture {
+    /// Returns `None` when the caller asked libtest to show test output.
+    fn start() -> Option<Self> {
+        let visible = std::env::args().any(|argument| {
+            matches!(
+                argument.as_str(),
+                "--nocapture" | "--no-capture" | "--show-output"
+            )
+        });
+        if visible || std::env::var_os("RUST_TEST_NOCAPTURE").is_some() {
+            return None;
+        }
+        let file = tempfile::tempfile().ok()?;
+        flush_std_streams();
+        // SAFETY: duplicating and replacing this process's own standard descriptors.
+        let saved = unsafe { [libc::dup(1), libc::dup(2)] };
+        // SAFETY: `file` is open, and descriptors 1 and 2 belong to this process.
+        unsafe {
+            libc::dup2(file.as_raw_fd(), 1);
+            libc::dup2(file.as_raw_fd(), 2);
+        }
+        Some(Self { file, saved })
+    }
+
+    /// Restore stdout and stderr and return everything written meanwhile.
+    fn finish(mut self) -> String {
+        flush_std_streams();
+        // SAFETY: restoring and closing the descriptors that `start` saved.
+        unsafe {
+            libc::dup2(self.saved[0], 1);
+            libc::dup2(self.saved[1], 2);
+            libc::close(self.saved[0]);
+            libc::close(self.saved[1]);
+        }
+        let mut bytes = Vec::new();
+        let _ = self
+            .file
+            .rewind()
+            .and_then(|()| self.file.read_to_end(&mut bytes));
+        String::from_utf8_lossy(&bytes).into_owned()
+    }
+}
+
+/// Fork, run `body` in the child, and report how the child ended.
+#[cfg(target_os = "linux")]
+fn run_in_child(test: &TestRun<'_>, body: impl FnOnce()) -> Result<(), String> {
+    flush_std_streams();
+    // SAFETY: libtest runs one test at a time here, and that test waits for this
+    // fixture thread, so every other thread is parked and holds no lock. The
+    // child only runs `body` and exits.
     let pid = unsafe { libc::fork() };
     if pid == 0 {
         wow_ui_sim::loader::enter_bytecode_cache_read_only_mode();
-        let outcome = panic::catch_unwind(AssertUnwindSafe(|| {
-            let parent = parent_slot().current();
-            assertions(&parent.env, &parent.loaded);
-        }));
-        let _ = std::io::stdout().flush();
-        let _ = std::io::stderr().flush();
-        let code = match outcome {
-            Ok(()) => 0,
-            Err(_) => {
-                eprintln!("[grouped fixture] child panic for test `{name}` (fixture {key})");
-                101
-            }
-        };
+        panic::set_hook(Box::new(report_child_panic));
+        let outcome = panic::catch_unwind(AssertUnwindSafe(body));
+        flush_std_streams();
         // SAFETY: skip atexit handlers and parent-owned buffers in the child.
-        unsafe { libc::_exit(code) };
+        unsafe { libc::_exit(if outcome.is_ok() { 0 } else { 101 }) };
     }
     if pid < 0 {
-        record("fork failed");
-        return R::default();
+        return Err(format!(
+            "grouped fixture: fork failed for test `{}`",
+            test.name
+        ));
     }
+    let status = wait_for_child(pid, test)?;
+    child_result(status, test)
+}
+
+/// Wait for the child, killing it when it exceeds the deadline.
+#[cfg(target_os = "linux")]
+fn wait_for_child(pid: libc::pid_t, test: &TestRun<'_>) -> Result<libc::c_int, String> {
     let deadline = Instant::now() + child_deadline();
     let mut status = 0;
     loop {
         // SAFETY: `pid` is our child and `status` is a valid out-parameter.
         let waited = unsafe { libc::waitpid(pid, &mut status, libc::WNOHANG) };
         if waited == pid {
-            break;
+            return Ok(status);
         }
         if waited < 0 {
-            panic!("grouped fixture: waitpid failed for test `{name}`");
+            let name = test.name;
+            return Err(format!("grouped fixture: waitpid failed for test `{name}`"));
         }
         if Instant::now() >= deadline {
-            // SAFETY: killing our own timed-out child before reaping it.
-            unsafe { libc::kill(pid, libc::SIGKILL) };
-            // SAFETY: reaping the child we just killed.
-            unsafe { libc::waitpid(pid, &mut status, 0) };
-            panic!(
-                "grouped fixture: child for test `{name}` exceeded {:?}",
-                child_deadline()
-            );
+            // SAFETY: killing and then reaping our own timed-out child.
+            unsafe {
+                libc::kill(pid, libc::SIGKILL);
+                libc::waitpid(pid, &mut status, 0);
+            }
+            let (name, limit) = (test.name, child_deadline());
+            return Err(format!(
+                "grouped fixture: child for test `{name}` exceeded {limit:?}"
+            ));
         }
         std::thread::sleep(Duration::from_millis(2));
     }
-    let exited_ok = libc::WIFEXITED(status) && libc::WEXITSTATUS(status) == 0;
-    if !exited_ok {
-        let detail = if libc::WIFSIGNALED(status) {
-            format!("signal {}", libc::WTERMSIG(status))
-        } else {
-            format!("exit {}", libc::WEXITSTATUS(status))
-        };
-        panic!("grouped fixture: child for test `{name}` failed ({detail}, fixture {key})");
-    }
-    R::default()
 }
 
-/// `fork_available` rejects every non-Linux process, so `with_fixture` builds the
-/// fixture in-process and never reaches this path.
-#[cfg(not(target_os = "linux"))]
-fn run_in_child<R, F>(_key: &str, _assertions: F) -> R
-where
-    R: Default,
-    F: FnOnce(&WowLuaEnv, &[String]) -> R,
-{
-    unreachable!("grouped fixture: fork is unavailable on this platform")
+#[cfg(target_os = "linux")]
+fn child_result(status: libc::c_int, test: &TestRun<'_>) -> Result<(), String> {
+    if libc::WIFEXITED(status) && libc::WEXITSTATUS(status) == 0 {
+        return Ok(());
+    }
+    let detail = if libc::WIFSIGNALED(status) {
+        format!("signal {}", libc::WTERMSIG(status))
+    } else {
+        format!("exit {}", libc::WEXITSTATUS(status))
+    };
+    Err(format!(
+        "grouped fixture: child for test `{}` failed ({detail}, fixture {})",
+        test.name, test.key
+    ))
 }

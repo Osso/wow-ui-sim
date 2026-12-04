@@ -7,9 +7,9 @@
 //! parentKey must reach the instance.
 
 use crate::common;
+use crate::common::blizzard_ui_dir;
 
 use common::env_with_shared_xml;
-use std::path::PathBuf;
 use wow_ui_sim::loader::load_addon;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -99,12 +99,6 @@ fn button_frame_template_top_tile_streaks_can_be_hidden_in_on_load() {
         .eval("return TestAlliedRacesLike.TopTileStreaks:IsShown() == false")
         .unwrap();
     assert!(hidden, "TopTileStreaks should be hidden after OnLoad runs");
-}
-
-fn blizzard_ui_dir() -> PathBuf {
-    wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
-    )))
 }
 
 fn load_addon_or_panic(env: &WowLuaEnv, addon: &str) {

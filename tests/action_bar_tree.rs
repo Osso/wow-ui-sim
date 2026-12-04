@@ -26,8 +26,7 @@
 //! ```
 
 use crate::common;
-
-use std::path::PathBuf;
+use crate::common::blizzard_ui_dir;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -84,12 +83,6 @@ const ACTION_BAR_ADDONS: &[&str] = &[
     "Blizzard_SpellTypeIconOverlay",
     "Blizzard_ActionBar",
 ];
-
-fn blizzard_ui_dir() -> PathBuf {
-    wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
-    )))
-}
 
 fn action_bar_addons() -> &'static [&'static str] {
     ACTION_BAR_ADDONS

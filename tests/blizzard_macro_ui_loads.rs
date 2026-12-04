@@ -1,4 +1,5 @@
 #![cfg(any(feature = "client-retail", feature = "client-ptr"))]
+use crate::common::blizzard_ui_dir;
 use std::path::PathBuf;
 
 use wow_ui_sim::loader::{discover_blizzard_addons_for_screen, find_toc_file, load_addon};
@@ -9,12 +10,6 @@ use wow_ui_sim::toc::TocFile;
 
 #[path = "common/toc_layout.rs"]
 mod toc_layout;
-
-fn blizzard_ui_dir() -> PathBuf {
-    wow_ui_sim::client_profile::blizzard_ui_addons_dir_under(std::path::Path::new(env!(
-        "CARGO_MANIFEST_DIR"
-    )))
-}
 
 fn macro_ui_dir() -> PathBuf {
     blizzard_ui_dir().join("Blizzard_MacroUI")
@@ -109,20 +104,6 @@ fn fresh_game_env() -> WowLuaEnv {
     env.set_screen_mode(ScreenKind::Game);
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
     wow_ui_sim::xml::register_intrinsic_templates();
-    env
-}
-
-fn load_full_game_ui() -> WowLuaEnv {
-    let env = fresh_game_env();
-    let ui = blizzard_ui_dir();
-    let addons = discover_blizzard_addons_for_screen(&ui, ScreenKind::Game);
-    for (name, toc_path) in &addons {
-        load_addon(&env.loader_env(), toc_path)
-            .unwrap_or_else(|err| panic!("[load {name}] FAILED: {err}"));
-    }
-
-    env.apply_post_load_workarounds();
-    fire_startup_events_for_screen(&env, ScreenKind::Game);
     env
 }
 
