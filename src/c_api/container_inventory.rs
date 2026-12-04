@@ -140,7 +140,7 @@ pub(crate) fn pickup_container_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 #[cfg(feature = "client-retail")]
-pub(crate) fn return_cursor_to_empty_bag_slot(
+pub(crate) fn restore_cursor_to_empty_bag_slot(
     state: &mut LuaState,
     bag: i32,
     slot: i32,
@@ -152,7 +152,6 @@ pub(crate) fn return_cursor_to_empty_bag_slot(
         }
         swap_bag_slot_and_cursor(&mut sim, bag, slot);
     }
-    cursor_model::clear(state)?;
     Ok(true)
 }
 

@@ -64,19 +64,35 @@ fn push_pvp_talent_info_by_id_result(
 }
 
 fn pvp_talent_link(state: &mut LuaState) -> LuaResult<u32> {
-    let talent_id = i32::from_stack(state, 1)?;
-    let info = borrow_state(state)?
+    let id = i32::from_stack(state, 1)
+        .map_err(|_| rilua::runtime_error("Usage: GetTalentLink(talentID)"))?;
+    let spell = borrow_state(state)?
         .pvp_talents
         .info_by_id
-        .get(&talent_id)
-        .cloned();
-    let Some(info) = info else { return Ok(0) };
-    // INFERRED: R82 verified the pvptal marker in the hyperlink parser.
-    // The native producer's color and optional payload fields are unknown.
-    let link = format!("|Hpvptal:{}|h[{}]|h", info.talent_id, info.name);
+        .get(&id)
+        .and_then(|row| u32::try_from(row.spell_id).ok());
+    let Some((spell, name)) =
+        spell.and_then(|spell| Some((spell, crate::spells::get_spell_name(spell)?)))
+    else {
+        return Ok(0);
+    };
+    let color = pvp_link_argb(state);
+    let link = format!("|c{color:08x}|Hpvptal:{id}|h[{name}]|h|r");
     let link = crate::lua_api::methods::create_string(state, &link);
     state.push(link);
-    Ok(1)
+    state.push(Val::Num(f64::from(spell)));
+    Ok(2)
+}
+
+fn pvp_link_argb(state: &mut LuaState) -> u32 {
+    // VERIFIED R88h171: named color and the native formatter's fallback.
+    const FALLBACK: u32 = 0xffff00ff;
+    let Some((r, g, b, a)) =
+        crate::lua_api::global_colors::global_color_rgba(state, "TALENT_LINK_COLOR")
+    else {
+        return FALLBACK;
+    };
+    u32::from_be_bytes([a, r, g, b].map(|c| (c * 255.0).round() as u8))
 }
 
 pub fn register(lua: &mut rilua::Lua) -> LuaResult<()> {

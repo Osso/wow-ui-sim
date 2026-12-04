@@ -135,11 +135,7 @@ fn guild_bank_tab_permissions(state: &mut LuaState) -> LuaResult<u32> {
         .unwrap_or_default();
     drop(sim);
     for mask in [0x1, 0x2, 0x4] {
-        state.push(if rights & mask != 0 {
-            Val::Num(1.0)
-        } else {
-            Val::Nil
-        });
+        state.push(Val::Bool(rights & mask != 0));
     }
     state.push(Val::Num(f64::from(stacks)));
     Ok(4)

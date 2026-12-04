@@ -4,12 +4,12 @@ VERIFIED: `Blizzard_PlayerSpells/PvPTalents/Blizzard_PvPTalentListTemplates.lua:
 
 ## What it must do
 
-- [ ] Shift-click inserts a link naming the original PvP talent into the focused chat draft without learning the talent or closing the flyout.
+- [ ] Shift-click inserts a link naming the original PvP talent’s associated spell into the focused chat draft without learning the talent or closing the flyout.
 - [ ] The link identifies the selected row by talent ID, not spell ID or flyout position.
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/pvp_talent_info.rs` projects the PvP talent row. INFERRED: Use the `pvptal:` marker from the existing R82 hyperlink parser, with the talent ID as the payload.
+- `src/lua_api/globals/real/pvp_talent_info.rs` projects the PvP talent row. VERIFIED (R88h171): the `pvptal:` link uses the talent ID, the associated spell name, and `TALENT_LINK_COLOR`; the second return is the numeric spell ID. Missing talent or spell records return no values.
 
 ## Tests asserting this spec
 
@@ -17,4 +17,4 @@ VERIFIED: `Blizzard_PlayerSpells/PvPTalents/Blizzard_PvPTalentListTemplates.lua:
 
 ## Out of scope
 
-- UNKNOWN: native exact link bytes, optional payload fields, color and restrictions outside the original unlocked row.
+- UNKNOWN: restrictions outside the original unlocked row.

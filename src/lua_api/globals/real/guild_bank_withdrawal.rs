@@ -73,10 +73,18 @@ fn split_stack(
     count: i32,
 ) -> Option<crate::lua_api::state::BagItem> {
     let index = usize::try_from(source.0).ok()?.checked_sub(1)?;
-    if !sim.guild_bank_frame_open || sim.cursor_item.is_some() || !can_withdraw(sim, index) {
+    const MAX_TABS: usize = 8;
+    const LAST_SLOT: i32 = 98;
+    let valid_slot = index < MAX_TABS && (1..=LAST_SLOT).contains(&source.1);
+    if !valid_slot || !sim.guild_bank_frame_open || sim.cursor_item.is_some() {
+        return None;
+    }
+    if !can_withdraw(sim, index) {
         return None;
     }
     let item = sim.guild_bank_items.get_mut(&source)?;
+    // The simulator settles a partial stack. R88h171's native limit comes
+    // from ItemSparse, not from this live stack count.
     if count <= 0 || count >= item.stack_count {
         return None;
     }

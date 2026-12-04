@@ -117,7 +117,7 @@ fn settle_outgoing_mail(
     player.next_mail_id = id.saturating_add(1);
     let mut mail = build_mail(id, recipient, subject, body, money, items);
     mail.cod_amount = std::mem::take(&mut player.send_mail_cod);
-    player.inbox.push(mail);
+    player.deliver_mail(mail);
     true
 }
 
@@ -146,6 +146,7 @@ fn delete_mail(state: &mut LuaState) -> LuaResult<u32> {
             return Ok(0);
         }
         st.player.inbox.remove(zero_based);
+        st.player.refresh_pending_mail_senders();
         true
     };
     if removed {
@@ -175,7 +176,7 @@ fn forward_mail(state: &mut LuaState) -> LuaResult<u32> {
         let subject = new_subject.unwrap_or_else(|| format!("Fwd: {}", original.subject));
         let id = st.player.next_mail_id;
         st.player.next_mail_id = st.player.next_mail_id.saturating_add(1);
-        st.player.inbox.push(build_mail(
+        st.player.deliver_mail(build_mail(
             id,
             recipient,
             subject,

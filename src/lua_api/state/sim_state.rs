@@ -1270,7 +1270,6 @@ pub struct SimState {
     pub external_event_url: crate::c_api::external_event_url::ExternalEventUrlState,
     pub bank_frame_open: bool,
     pub guild_bank_frame_open: bool,
-    pub guild_bank_service_available: bool,
     pub bank_purchased_slots: i32,
     pub guild_bank_money: i64,
     pub guild_bank_can_repair: bool,

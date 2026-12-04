@@ -6,7 +6,7 @@ VERIFIED: Retail `ItemUpgradeDocumentation.lua:168` declares the cursor setter. 
 
 - [ ] An eligible item from a bag can be selected with the original upgrade-slot control, and the preview shows the item that was picked up.
 - [ ] An ineligible or stale cursor does not change the current selection.
-- [ ] INFERRED: A valid selection returns the item to its still-empty bag origin and clears the cursor. The selection is not an upgrade transaction.
+- [ ] VERIFIED (R88h171): selection precedes cursor clear. INFERRED: the simulator restores its displaced bag record to keep the existing selection projection resolvable; this is not a claim of native item movement.
 
 ## Implementation inventory
 

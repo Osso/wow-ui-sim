@@ -5,11 +5,11 @@ The Retail and Forever minimap use `GetLatestThreeSenders()` to populate the ori
 ## What it must do
 
 - [ ] The original tooltip shows the names from the unread inbox records.
-- [ ] INFERRED: Return up to three distinct nonempty unread senders in the simulator's newest-first inbox order, with no values when none qualify.
+- [ ] VERIFIED (R88h171): the getter projects up to three existing sender slots in fixed order and does not deduplicate. INFERRED: the simulator mail producer supplies the three newest nonempty unread senders.
 
 ## Implementation inventory
 
-- `src/lua_api/globals/mail_probes.rs` projects the inbox records.
+- `src/lua_api/globals/mail_probes.rs` projects the cached sender slots.
 - VERIFIED: Retail `Blizzard_Minimap/Mainline/Minimap.lua:515` and Forever `Blizzard_Minimap/Mainline/Minimap.lua:540` consume the result. Neither pinned generated API documentation tree declares the function.
 
 ## Tests asserting this spec

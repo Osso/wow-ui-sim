@@ -85,28 +85,17 @@ fn has_new_mail(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-// INFERRED: the simulator appends new inbox messages. Read the newest three
-// distinct unread senders for the original minimap tooltip.
+// VERIFIED R88h171: the native getter projects three sender slots in their
+// existing order, rather than deriving a new list from the inbox on demand.
 fn latest_three_senders(state: &mut LuaState) -> LuaResult<u32> {
-    let senders = {
-        let sim = borrow_state(state)?;
-        let mut seen = std::collections::HashSet::new();
-        sim.player
-            .inbox
-            .iter()
-            .rev()
-            .filter(|mail| !mail.was_read && !mail.sender.is_empty())
-            .map(|mail| mail.sender.as_str())
-            .filter(|sender| seen.insert(*sender))
-            .take(3)
-            .map(str::to_owned)
-            .collect::<Vec<_>>()
-    };
-    for sender in &senders {
-        let value = create_string(state, sender);
+    let senders = borrow_state(state)?.player.pending_mail_senders.clone();
+    let mut count = 0;
+    for sender in senders.into_iter().flatten() {
+        let value = create_string(state, &sender);
         state.push(value);
+        count += 1;
     }
-    Ok(senders.len() as u32)
+    Ok(count)
 }
 
 fn register_unread_senders(lua: &mut rilua::Lua) -> crate::Result<()> {

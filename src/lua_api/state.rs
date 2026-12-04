@@ -1035,7 +1035,6 @@ macro_rules! build_empty_sim_state {
             wrath_trainer_filters: [true, true, false],
             bank_frame_open: false,
             guild_bank_frame_open: false,
-            guild_bank_service_available: false,
             bank_purchased_slots: 0,
             #[cfg(feature = "client-mists")]
             guild_bank_money: 123_456,

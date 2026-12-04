@@ -44,7 +44,7 @@ fn family_food_mask(family: &str) -> u16 {
 }
 
 fn foods_in_mask(mask: u16) -> impl Iterator<Item = &'static str> {
-    // INFERRED: PetFoodMask bit offsets are ItemPetFood IDs minus one.
+    // VERIFIED R88h171: the builder tests the mask at food ID minus one.
     catalog::FOODS
         .iter()
         .filter_map(move |&(id, name)| (mask & (1 << (id - 1)) != 0).then_some(name))

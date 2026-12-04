@@ -5,13 +5,13 @@ VERIFIED: Retail `Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua:676–6
 ## What it must do
 
 - [ ] An authorized split keeps the remainder in the original bank slot and places the requested count on the cursor without combining or replacing other stacks.
-- [ ] Once the scenario opens a guild bank, the original Guild Control menu offers Bank Tab Permissions for the leader. The original permission panel displays data for the selected rank and bank tabs.
+- [ ] The original Guild Control menu offers Bank Tab Permissions for the leader while the bank is open. VERIFIED (R88h171): the Retail wrapper stages true without reading current interaction or rank. The original permission panel displays data for the selected rank and bank tabs.
 - [ ] INFERRED: A split consumes one finite withdrawal; unlimited allowances remain unchanged.
 
 ## Implementation inventory
 
 - `src/lua_api/globals/real/guild_bank_withdrawal.rs` reuses the bank withdrawal permission and counter model.
-- `src/c_api/guild_bank_capability.rs` publishes the service observation.
+- `src/c_api/guild_bank_capability.rs` publishes the native staged capability.
 
 ## Tests asserting this spec
 
