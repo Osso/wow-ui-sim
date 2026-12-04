@@ -12,7 +12,7 @@ use crate::lua_api::SimState;
 use crate::lua_api::globals::real::admin_fields as fields;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
-use rilua::vm::state::LuaState;
+use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
 
 mod scoreboard;
@@ -27,7 +27,7 @@ pub struct PvpMatchFlags {
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_PvP")?;
-    let queries: [(&str, rilua::vm::closure::RustFn); 6] = [
+    let queries: &[(&str, rilua::vm::closure::RustFn)] = &[
         ("IsArena", |state| push(state, is_arena)),
         ("IsBattleground", |state| push(state, is_battleground)),
         ("IsPVPMap", |state| push(state, on_pvp_map)),
@@ -41,11 +41,44 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
             push(state, |sim| on_pvp_map(sim) && sim.pvp_match.factional)
         }),
     ];
-    for (name, query) in queries {
+    for &(name, query) in queries {
         table_set_rust_fn_static(state, namespace, name, query)?;
     }
-    scoreboard::register(state, namespace)?;
-    Ok(())
+    register_match_projections(state, namespace)?;
+    scoreboard::register(state, namespace)
+}
+
+fn register_match_projections(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    // VERIFIED: Retail and Forever PvpInfoDocumentation.lua:145,969.
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetActiveMatchWinner",
+        active_match_winner,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "IsInRatedMatchWithDeserterPenalty",
+        deserter_penalty,
+    )
+}
+
+fn deserter_penalty(state: &mut LuaState) -> LuaResult<u32> {
+    // VERIFIED (R88h174): the native query reads the stored flag, not match stage.
+    push(state, |sim| sim.scoreboard.rated_deserter_penalty)
+}
+
+fn active_match_winner(state: &mut LuaState) -> LuaResult<u32> {
+    let sim = borrow_state(state)?;
+    let winner = sim
+        .scoreboard
+        .is_complete()
+        .then_some(sim.pvp_match_winner)
+        .flatten();
+    drop(sim);
+    state.push(winner.map_or(Val::Nil, |winner| Val::Num(winner.into())));
+    Ok(1)
 }
 
 fn push(state: &mut LuaState, read: fn(&SimState) -> bool) -> LuaResult<u32> {

@@ -369,6 +369,7 @@ pub struct SimState {
     pub unit_position_frames: HashMap<u64, UnitPositionFrameState>,
     /// Scenario-supplied reporting eligibility; no target or account policy inference.
     pub report_player_eligible: bool,
+    pub report_major_categories: HashMap<u32, Vec<u32>>,
     pub pending_player_reports: HashMap<i64, PendingPlayerReport>,
     pub message_frames: HashMap<u64, MessageFrameData>,
     pub on_update_frames: HashSet<u64>,
@@ -1567,6 +1568,7 @@ pub struct SimState {
     pub death_recaps: Vec<DeathRecapEntry>,
     /// Host-supplied `C_DeathInfo.GetSelfResurrectOptions` records.
     pub self_resurrect_options: Vec<crate::c_api::c_death_info::SelfResurrectOption>,
+    pub resurrection_blocked: bool,
     pub chat_bubbles: Vec<ChatBubble>,
     pub summon_request: SummonRequestState,
     #[cfg(not(feature = "client-wowforever"))]

@@ -879,19 +879,7 @@ fn get_spell_name(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn get_spell_subtext(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id =
-        read_public_spell_identifier_at(state, 1, "C_Spell.GetSpellSubtext")?.or_else(|| {
-            let identifier = val_to_string(state, stack_val(state, 1))?;
-            identifier
-                .parse::<u32>()
-                .ok()
-                .or_else(|| parse_prefixed_id(&identifier, "spell"))
-                .or_else(|| spell_id_by_name(&identifier, None))
-                .or_else(|| {
-                    let (name, subtext) = identifier.strip_suffix(')')?.rsplit_once('(')?;
-                    spell_id_by_name(name.trim_end(), Some(subtext))
-                })
-        });
+    let spell_id = read_catalogue_spell_identifier(state, "C_Spell.GetSpellSubtext")?;
     let Some(spell) = spell_id.and_then(spells::get_spell) else {
         return Ok(0);
     };
@@ -1150,13 +1138,53 @@ fn get_mount_from_spell(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-/// `C_Spell.DoesSpellExist(spellID)` -> `bool`.
-///
-/// Permissive for addon/UI probes: any non-zero spell ID is treated as existing.
+/// VERIFIED: Retail SpellDocumentation.lua:22 and Forever :46 declare SpellIdentifier.
 fn does_spell_exist(state: &mut LuaState) -> LuaResult<u32> {
-    let spell_id = u32::from_stack(state, 1)?;
-    state.push(Val::Bool(spell_id != 0));
+    let exists = read_spell_existence_id(state)?
+        .and_then(spells::get_spell)
+        .is_some();
+    state.push(Val::Bool(exists));
     Ok(1)
+}
+
+fn read_spell_existence_id(state: &LuaState) -> LuaResult<Option<u32>> {
+    let input = stack_val(state, 1);
+    let resolved = read_public_spell_identifier_at(state, 1, "C_Spell.DoesSpellExist")?;
+    // VERIFIED (R88h174, Forever): IDs and links bypass name-based override lookup.
+    if let Val::Num(id) = input {
+        return Ok(Some(id as u32));
+    }
+    let Some(text) = val_to_string(state, input) else {
+        return Ok(resolved);
+    };
+    Ok(parse_spell_number_text(&text)
+        .or_else(|| parse_prefixed_id(&text, "spell"))
+        .or(resolved)
+        .or_else(|| resolve_spell_text(&text)))
+}
+
+fn parse_spell_number_text(text: &str) -> Option<u32> {
+    let number = super::helpers::parse_numeric_string(text.as_bytes())?;
+    (number.is_finite() && number >= 0.0 && number <= u32::MAX as f64).then_some(number as u32)
+}
+
+fn read_catalogue_spell_identifier(state: &LuaState, api: &str) -> LuaResult<Option<u32>> {
+    let id = read_public_spell_identifier_at(state, 1, api)?;
+    Ok(id.or_else(|| {
+        let text = val_to_string(state, stack_val(state, 1))?;
+        resolve_spell_text(&text)
+    }))
+}
+
+fn resolve_spell_text(text: &str) -> Option<u32> {
+    text.parse::<u32>()
+        .ok()
+        .or_else(|| parse_prefixed_id(text, "spell"))
+        .or_else(|| spell_id_by_name(text, None))
+        .or_else(|| {
+            let (name, subtext) = text.strip_suffix(')')?.rsplit_once('(')?;
+            spell_id_by_name(name.trim_end(), Some(subtext))
+        })
 }
 
 /// `C_Spell.IsSpellDataCached(spellID)` -> `true` for non-zero spell IDs.

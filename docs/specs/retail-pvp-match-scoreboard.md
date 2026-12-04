@@ -11,6 +11,8 @@ The selected Retail scoreboard and results panel display the supplied match rost
 - [ ] Retail active-match score fields are secret except fields annotated `NeverSecret` in the generated declaration; the nested stat value is secret, its identifier and label are not. Forever retains the declared public `gender` and `honorLevel` fields. Completed match records are ordinary values.
 - [ ] INFERRED: `RequestBattlefieldScoreData` sends `UPDATE_BATTLEFIELD_SCORE` once per supplied snapshot, and `GetBattlefieldArenaFaction` uses the supplied match faction; before it is supplied, it derives the faction from the player's race.
 
+- [ ] INFERRED: Clicking the Damage Done header changes the original row order to descending, then ascending. Forever allows the active scoreboard to sort; Retail keeps its existing live-sort restriction. VERIFIED: Both selected `Blizzard_PVPMatch/PVPMatchTable.lua:35–41` consumers forward the sort key. VERIFIED (R88h174): after selecting damage from reset, ties follow kills, deaths, contribution points, and name. A second click reverses the primary key, not the tie keys.
+
 ## How it works
 
 - VERIFIED: Retail 70783 `Blizzard_PVPMatch.toc:4–8` selects the standard scoreboard and results XML; `PVPMatchScoreboard.lua:40–88,107–129`, `PVPMatchUtil.lua:25–33,128–149`, `PVPMatchTable.lua:331–475`, and `PVPMatchResults.lua:427–448,510–527` read the exposed match state.
@@ -23,6 +25,8 @@ The selected Retail scoreboard and results panel display the supplied match rost
 - `src/c_api/pvp_match_type.rs` — Retail and Forever registration and existing match flags.
 
 ## Tests asserting this spec
+
+- `tests/visible_ui_pvp_match.rs::original_damage_header_reorders_the_populated_scoreboard` (Retail and Forever)
 
 - `tests/api_gaps_49_scoreboard.rs` — Retail original scoreboard and personal rating panel, plus Forever snapshot and publication checks.
 - `tests/forever_battleground_scoreboard.rs` — original Camelot scoreboard and faction filter preservation.

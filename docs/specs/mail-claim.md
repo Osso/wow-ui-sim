@@ -6,6 +6,9 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 
 - [x] An attachment claim must transfer the supplied item and count into a player bag; a money claim must credit the supplied copper balance before clearing the source. A failed bag insertion retains the attachment.
 
+- [ ] INFERRED: Accepting the original COD prompt debits the supplied quote once per message, transfers the selected attachment, and clears the COD amount. Cancel, insufficient money, and failed bag insertion leave the priced attachment and balance unchanged. The original confirmed auto-loot route uses the same settlement policy.
+- VERIFIED: The pinned Forever `Blizzard_StaticPopup_Game/GameDialogDefs.lua:960–973` calls `TakeInboxItem` only on Accept; the mailbox presents the price before that call.
+
 ## How it works
 
 - [Original producer boundaries](../wiki/investigations/forever-visible-ui-audit8.md)
@@ -17,6 +20,7 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 ## Tests asserting this spec
 
 - `tests/forever_transaction_consumers.rs::inbox_claim_reaches_bag_and_balance`
+- `tests/visible_ui_cod.rs::original_cod_confirmation_settles_bag_and_wallet`
 
 ## Known gaps (current cycle)
 
@@ -24,4 +28,4 @@ None identified by the first Forever exact test run; final profile proof is reco
 
 ## Out of scope
 
-Native server validation and exact event timing.
+UNKNOWN: Native sender remittance, multiple-attachment settlement, server validation, and exact event timing.

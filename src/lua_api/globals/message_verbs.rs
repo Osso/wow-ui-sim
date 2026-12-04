@@ -134,14 +134,16 @@ fn send_addon_message(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-/// `SendChatMessage(message, chatType, language, target)` — log only.
-/// Retail echoes via `CHAT_MSG_SAY` / `CHAT_MSG_PARTY` etc.; the sim
-/// doesn't route outbound chat through inbound events today.
+/// `SendChatMessage(message, chatType, language, target)` — record the message.
+/// AFK also changes the local player's status.
 fn send_chat_message(state: &mut LuaState) -> LuaResult<u32> {
     let message = opt_string(state, 1);
     let chat_type = opt_string(state, 2);
     // arg 3 = language (string, ignored), arg 4 = target.
     let target = opt_string(state, 4);
+    if chat_type == "AFK" {
+        toggle_afk(state, &message)?;
+    }
     append_message(
         state,
         "chat",
@@ -150,8 +152,20 @@ fn send_chat_message(state: &mut LuaState) -> LuaResult<u32> {
         chat_type,
         target,
     )?;
-    append_chat_frame_message(state, message)?;
+    if !message.is_empty() {
+        append_chat_frame_message(state, message)?;
+    }
     Ok(0)
+}
+
+fn toggle_afk(state: &mut LuaState, message: &str) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    let status = &mut sim.player.afk_message;
+    *status = status.is_none().then(|| message.to_owned());
+    drop(sim);
+    let unit = create_string(state, "player");
+    super::state_backed_queries::dispatch_event_now(state, "PLAYER_FLAGS_CHANGED", &[unit])?;
+    Ok(())
 }
 
 // INFERRED local roll response using the VM's uniform integer generator.

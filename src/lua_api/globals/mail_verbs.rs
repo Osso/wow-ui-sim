@@ -224,18 +224,26 @@ fn take_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn settle_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
-    let (Some(mail_index), Some(attachment_index)) = (stack_i32(state, 1), stack_i32(state, 2))
-    else {
+    let mail_index = stack_i32(state, 1).ok_or_else(|| {
+        rilua::runtime_error("Usage: TakeInboxItem(messageIndex[, attachmentIndex])")
+    })?;
+    // VERIFIED (R88h174): nil, nonnumeric and zero select the first occupied slot.
+    // The simulator stores only occupied slots; its first slot is always index 0.
+    let attachment = stack_i32(state, 2).unwrap_or(0);
+    if !(0..=16).contains(&attachment) {
+        return Ok(0);
+    }
+    let Some(mail_index) = inbox_index(mail_index) else {
         return Ok(0);
     };
-    let (Some(mail_index), Some(attachment_index)) =
-        (inbox_index(mail_index), inbox_index(attachment_index))
-    else {
-        return Ok(0);
-    };
-    let bag = claim_attachment(&mut *borrow_state_mut(state)?, mail_index, attachment_index);
-    if let Some(bag) = bag {
+    let attachment_index = (attachment.max(1) - 1) as usize;
+    let receipt =
+        settle_priced_attachment(&mut *borrow_state_mut(state)?, mail_index, attachment_index);
+    if let Some((bag, price)) = receipt {
         push_event(state, "MAIL_INBOX_UPDATE")?;
+        if price > 0 {
+            super::state_backed_queries::dispatch_event_now(state, "PLAYER_MONEY", &[])?;
+        }
         crate::c_api::new_items::publish_bag_receipt(state, bag)?;
     }
     Ok(0)
@@ -285,12 +293,29 @@ fn clear_inbox_mail_payload(
     };
     let money = std::mem::take(&mut mail.money);
     st.player.money += money as i64;
+    let mut balance_changed = money > 0;
     if include_items {
-        while let Some(bag) = claim_attachment(&mut st, mail_index, 0) {
+        while let Some((bag, price)) = settle_priced_attachment(&mut st, mail_index, 0) {
             bags.insert(bag);
+            balance_changed |= price > 0;
         }
     }
-    Ok((money > 0, bags))
+    Ok((balance_changed, bags))
+}
+
+fn settle_priced_attachment(
+    sim: &mut SimState,
+    mail_index: usize,
+    attachment_index: usize,
+) -> Option<(i32, i64)> {
+    let price = i64::try_from(sim.player.inbox.get(mail_index)?.cod_amount).ok()?;
+    if price > 0 && sim.player.money < price {
+        return None;
+    }
+    let bag = claim_attachment(sim, mail_index, attachment_index)?;
+    sim.player.money -= price;
+    sim.player.inbox[mail_index].cod_amount = 0;
+    Some((bag, price))
 }
 
 fn claim_attachment(sim: &mut SimState, mail_index: usize, attachment_index: usize) -> Option<i32> {

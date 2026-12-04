@@ -1,3 +1,7 @@
+## [2026-12-04] investigation | Forever visible UI audit 18
+
+[Original producer boundaries](investigations/forever-visible-ui-audit18.md) record the ranked client routes and R88h174 native limits.
+
 ## [2026-12-04] implementation | Retail task and gossip option inputs
 
 [Original task and gossip consumers](investigations/consumer-selection-and-red-proof.md#retail-task-quests-and-gossip-option-consumers) record the R88h172 evidence and native limits.
