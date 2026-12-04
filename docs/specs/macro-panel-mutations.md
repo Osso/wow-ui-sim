@@ -11,3 +11,11 @@ VERIFIED: audit 14 observed a hole after deletion and a nil arithmetic error aft
 - INFERRED: deleting an occupied row compacts the affected account or character partition without moving entries from another partition into it. Action slots, the cursor and the running macro retain their surviving macro association; references to the deleted macro clear.
 - INFERRED: `EditMacro` returns the edited one-based macro index on success. Omitted fields remain unchanged. The icon accepts a numeric file data ID or a texture path.
 - UNKNOWN: exact native ordering, deletion notifications, reference treatment and invalid edit arguments beyond the observed successful route.
+
+## How it works
+
+- [Model and evidence](../wiki/investigations/forever-visible-ui-audit14.md)
+
+## Tests asserting this spec
+
+- `tests/macro_panel_mutations.rs`

@@ -50,20 +50,24 @@ fn original_delete_confirmation_keeps_surviving_macros_visible() {
 fn original_icon_dialog_refreshes_renamed_macro_details() {
     let env = open_macro_panel();
     env.exec(r#"
-        local function rename(name)
+        local function rename(name, icon)
             assert(MacroEditButton:IsEnabled())
             MacroEditButton:Click()
             assert(MacroPopupFrame:IsVisible())
             MacroPopupFrame.BorderBox.IconSelectorEditBox:SetText(name)
+            for button in MacroPopupFrame.IconSelector:EnumerateButtons() do
+                if tonumber(button:GetIconTexture()) == icon then button:Click(); break end
+            end
+            assert(tonumber(MacroPopupFrame.BorderBox.SelectedIconArea.SelectedIconButton:GetIconTexture()) == icon)
             local okay = MacroPopupFrame.BorderBox.OkayButton or MacroPopupFrame.OkayButton
             assert(okay:IsEnabled())
             okay:Click()
             assert(not MacroPopupFrame:IsShown())
             assert(MacroFrameSelectedMacroName:GetText() == name)
             assert(MacroFrameText:GetText() == '/say ready')
-            assert(tonumber(MacroFrame.SelectedMacroButton.Icon:GetTexture()) == 134400)
+            assert(tonumber(MacroFrame.SelectedMacroButton.Icon:GetTexture()) == icon)
         end
-        rename('RenamedPlan')
-        rename('NextPlan')
+        rename('RenamedPlan', 134331)
+        rename('NextPlan', 134400)
     "#).unwrap();
 }

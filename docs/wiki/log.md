@@ -4531,3 +4531,5 @@ Updated the [M3 social contract](../specs/c-factory-m3-social-inputs.md) and [Lu
 ## [2026-12-01] implementation | Player mentorship status
 
 Updated the [mentorship requirements](../specs/mentorship-requirements.md) and [Lua API system](systems/lua-api.md#player-mentorship-status) using the resolved-player status evidence in R88h148.
+
+- 2026-12-03: Record [Forever macro audit 14](investigations/forever-visible-ui-audit14.md) and [console presentation](systems/console-presentation.md) producer boundaries.

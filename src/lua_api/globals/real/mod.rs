@@ -161,6 +161,7 @@ pub mod loot_specialization;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod lua_time;
 pub(crate) mod macro_getters;
+pub(crate) mod macro_mutations;
 pub mod math_extensions;
 pub(crate) mod merchant_affordability;
 pub mod merchant_buyback;
