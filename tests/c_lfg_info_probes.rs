@@ -14,10 +14,9 @@ fn can_player_use_lfd_returns_true_by_default() {
     let (can_use, failure_reason): (bool, Option<String>) =
         env.eval("return C_LFGInfo.CanPlayerUseLFD()").unwrap();
     assert!(can_use, "CanPlayerUseLFD should return true by default");
-    assert!(
-        failure_reason.is_none(),
-        "failure reason should be nil when allowed"
-    );
+    let expected = cfg!(any(feature = "client-retail", feature = "client-wowforever"))
+        .then_some("");
+    assert_eq!(failure_reason.as_deref(), expected);
 }
 
 #[test]
@@ -30,10 +29,9 @@ fn can_player_use_group_finder_returns_true_by_default() {
         can_use,
         "CanPlayerUseGroupFinder gates the LFG micro menu button"
     );
-    assert!(
-        failure_reason.is_none(),
-        "failure reason should be nil when group finder is allowed"
-    );
+    let expected = cfg!(any(feature = "client-retail", feature = "client-wowforever"))
+        .then_some("");
+    assert_eq!(failure_reason.as_deref(), expected);
 }
 
 #[test]

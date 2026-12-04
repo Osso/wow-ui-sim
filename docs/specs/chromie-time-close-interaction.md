@@ -4,7 +4,7 @@ VERIFIED: `ChromieTimeUIDocumentation.lua:11` declares `CloseUI` and `PlayerInte
 
 ## What it must do
 
-- [ ] INFERRED: Close removes the active Chromie Time interaction and issues the existing manager hide notification. It leaves other interaction types and campaign state unchanged.
+- [ ] INFERRED: Close removes the active Chromie Time interaction without issuing a duplicate manager hide notification. It leaves other interaction types and campaign state unchanged.
 - [ ] INFERRED: Closing an inactive interaction has no effect. `A_Admin.OpenChromieTime()` supplies the start of an active NPC interaction through the original panel.
 
 ## Tests
@@ -13,4 +13,4 @@ VERIFIED: `ChromieTimeUIDocumentation.lua:11` declares `CloseUI` and `PlayerInte
 
 ## Out of scope
 
-- UNKNOWN: The native NPC and server close order is not verified.
+- VERIFIED R88h167: the original hide handler clears the highlighted choice before calling the zero-result API. UNKNOWN: The native call-to-event order and inactive-call side effects.

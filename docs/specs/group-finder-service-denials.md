@@ -4,14 +4,14 @@ VERIFIED: Retail and Forever `LFGInfoDocumentation.lua:26–43` declare separate
 
 ## What it must do
 
-- [ ] INFERRED: Group Finder and Dungeon Finder read independent localized service denials. A supplied reason disables the corresponding service; nil clears the denial.
+- [ ] INFERRED: Group Finder and Dungeon Finder read independent localized service denials. Each response carries a Boolean and a string.
 - [ ] INFERRED: The Dungeon Finder button displays the supplied denial. Changing one service does not change active queues.
 
-INFERRED: `A_Admin.SetGroupFinderDenials(groupFinderReason, dungeonFinderReason)` supplies two independent localized observations. A string denies that service and supplies its reason; nil permits it and clears the reason. Initial state keeps both services available. This input does not change active queues or compute server policy.
+INFERRED: `A_Admin.SetFinderAccess(groupAllowed, groupReason, dungeonAllowed, dungeonReason)` supplies both decisions. Initial Retail and Forever state uses `true, ""` as the simulator stock response, not a native observation. This input does not change active queues or compute server policy.
 
 ## Implementation and tests
 
 - `src/c_api/c_lfg_info.rs` owns the Lua-facing query and simulator input.
 - `tests/lfg_queue_consumers.rs` drives the original Blizzard consumer.
 
-UNKNOWN: Native rule ordering and sources of denial strings.
+VERIFIED R88h167: the native callbacks publish a Boolean and a string after asking the player service separate questions. UNKNOWN: Exact success text, native rule ordering, and sources of denial strings.

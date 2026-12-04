@@ -9,10 +9,8 @@ use crate::lua_api::methods::borrow_state;
 use crate::lua_api::methods::borrow_state_mut;
 #[cfg(feature = "client-retail")]
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val};
-#[cfg(feature = "client-retail")]
-use rilua::runtime_error;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
+use rilua::{LuaResult, Val, runtime_error};
 
 #[cfg(feature = "client-retail")]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -26,12 +24,14 @@ pub(super) fn matches_condition(state: &mut LuaState) -> LuaResult<u32> {
         1,
         "C_Item.DoesItemMatchSpellItemCondition",
     )?;
-    let slot = read_numeric_item_slot(state, location);
+    // INFERRED simulator validation; native malformed-location behavior is unknown.
+    let slot = read_numeric_item_slot(state, location)
+        .ok_or_else(|| runtime_error("DoesItemMatchSpellItemCondition: expected ItemLocation"))?;
     let sim = borrow_state(state)?;
     let key = sim
         .pending_target_spell
         .item_condition_spell()
-        .zip(slot.and_then(|slot| identity_at(&sim, slot)));
+        .zip(identity_at(&sim, slot));
     let matches = key.is_some_and(|key| sim.spell_item_conditions.contains(&key));
     drop(sim);
     state.push(Val::Bool(matches));

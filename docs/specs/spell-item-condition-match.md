@@ -14,4 +14,4 @@ INFERRED: `A_Admin.SetSpellItemConditionMatch(spellID, itemLocation, matches)` s
 - `src/c_api/item_spell/spell_item_condition.rs` owns the Lua-facing query and simulator input.
 - `tests/retail_visible_ui_audit6.rs` drives the original Blizzard consumer.
 
-UNKNOWN: Native condition database and validation behavior for malformed locations.
+VERIFIED R88h167: the consumer checks that the item exists before it calls the predicate. UNKNOWN: Exact native registration at the examined builds, condition database, and direct behavior on malformed or missing locations. INFERRED: The simulator rejects a malformed location as an argument error.
