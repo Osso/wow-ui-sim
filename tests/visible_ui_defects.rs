@@ -1203,7 +1203,7 @@ fn retail_ui32_toy() {
 #[cfg(feature = "client-retail")]
 #[test]
 fn retail_ui32_achievement() {
-    for id in [948, 6] {
+    for id in [948, 1017] {
         let env = retail_visible_ui_env(true);
         let route = include_str!("fixtures/ui32_achievement.lua");
         env.exec(&format!("local id = {id}\n{route}")).unwrap();
