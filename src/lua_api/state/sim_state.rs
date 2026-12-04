@@ -1567,6 +1567,7 @@ pub struct SimState {
     pub death_recaps: Vec<DeathRecapEntry>,
     /// Host-supplied `C_DeathInfo.GetSelfResurrectOptions` records.
     pub self_resurrect_options: Vec<crate::c_api::c_death_info::SelfResurrectOption>,
+    pub resurrection_blocked: bool,
     pub chat_bubbles: Vec<ChatBubble>,
     pub summon_request: SummonRequestState,
     #[cfg(not(feature = "client-wowforever"))]

@@ -274,7 +274,6 @@ C_CurrencyInfo.RequestCurrencyFromAccountCharacter # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet
 C_DateAndTime.AdjustTimeByMonths # not-yet
 C_DeathInfo.GetDeathReleasePosition # not-yet
-C_DeathInfo.UseSelfResurrectOption # not-yet
 C_Debug.DashboardIsEnabled # not-yet
 C_Debug.FrameXMLDebug # not-yet
 C_Debug.GetAllPortLocsForMap # not-yet
@@ -1078,7 +1077,6 @@ CancelPendingEquip # not-yet
 CancelPreloadingMovie # not-yet
 CancelScene # not-yet
 CancelShapeshiftForm # not-yet
-CannotBeResurrected # not-yet
 CaseAccentInsensitiveParse # not-yet
 CenterCamera # intentionally-unsupported: 3D camera/model
 ChannelSetAllSilent # not-yet

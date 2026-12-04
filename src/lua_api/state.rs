@@ -1277,6 +1277,7 @@ macro_rules! build_empty_sim_state {
             scenario: ScenarioState::default(),
             death_recaps: Vec::new(),
             self_resurrect_options: Vec::new(),
+            resurrection_blocked: false,
             // Cached FrameXMLBase/Constants.lua: MAX_TOTEMS = 4.
             totem_slots: vec![None; 4],
             totem_cannot_dismiss: BTreeSet::new(),

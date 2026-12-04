@@ -1,0 +1,27 @@
+# Self-resurrection option use
+
+VERIFIED: Forever and Retail `DeathInfoDocumentation.lua:66–76` declare `C_DeathInfo.UseSelfResurrectOption(optionType, id)`. The original death dialog matches both fields and checks `canUse` (`Blizzard_StaticPopup_Game/GameDialogDefsUtil.lua:22–51`). The same helper calls the undeclared `CannotBeResurrected` predicate before dismissal.
+
+## What it must do
+
+- [ ] INFERRED: A usable supplied option revives a dead, unblocked player, ends the release timer, and emits `PLAYER_ALIVE`. A limited supplied option becomes unavailable after one use. A blocked player stays dead and the dialog remains open.
+
+## How it works
+
+- [Event dispatch](../event-system.md)
+
+## Implementation inventory
+
+- `src/c_api/c_death_info.rs` validates the selected option and settles the local revival.
+
+## Tests asserting this spec
+
+- `tests/visible_ui_self_resurrect.rs::original_reincarnation_button_revives_only_with_a_usable_option`
+
+## Known gaps (current cycle)
+
+- [ ] UNKNOWN: Native health and power formulas, charges, and response ordering.
+
+## Out of scope
+
+Spirit release, graveyard selection, corpse recovery and native server settlement.
