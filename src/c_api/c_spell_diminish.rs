@@ -3,12 +3,6 @@
 use crate::c_api::helpers::{ensure_namespace, set_table_array};
 use crate::lua_api::methods::{create_string, create_table, table_set_static};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-use crate::{
-    lua_api::globals::real::admin_fields,
-    lua_api::methods::{borrow_state, borrow_state_mut},
-    lua_bridge::TableBuilder,
-};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -111,27 +105,11 @@ fn get_spell_diminish_category_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn is_system_supported(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    let supported = borrow_state(state)?
-        .world
-        .spell_diminish_supported
-        .unwrap_or(true);
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    let supported = true;
-    state.push(Val::Bool(supported));
+    use crate::client_profile::{ACTIVE, ClientProfile};
+
+    // R88h173: Retail 70688 reads a read-only 1; Forever 70707 reads 0.
+    state.push(Val::Bool(ACTIVE != ClientProfile::WowForever));
     Ok(1)
-}
-
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder.set_function("SetSpellDiminishSupported", set_support)
-}
-
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-fn set_support(state: &mut LuaState) -> LuaResult<u32> {
-    let enabled = admin_fields::boolean_arg(state, 1, "A_Admin.SetSpellDiminishSupported")?;
-    borrow_state_mut(state)?.world.spell_diminish_supported = Some(enabled);
-    Ok(0)
 }
 
 fn should_track_spell_diminish_category(state: &mut LuaState) -> LuaResult<u32> {
@@ -179,6 +157,6 @@ mod tests {
         assert_eq!(count, 8);
         assert_eq!(first_category, 0);
         assert_eq!(first_name, "Root");
-        assert!(supported);
+        assert_eq!(supported, !cfg!(feature = "client-wowforever"));
     }
 }

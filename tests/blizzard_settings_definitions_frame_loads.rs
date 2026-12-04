@@ -721,10 +721,11 @@ fn ping_target_setting_has_typed_default_and_updates() {
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_advanced_options_follow_spell_diminish_support() {
-    for supported in [false, true] {
+    let supported = ACTIVE == ClientProfile::Retail;
+    for preference in ["0", "1"] {
         let env = load_game_ui_before_startup();
-        env.exec(&format!("A_Admin.SetSpellDiminishSupported({supported})"))
-            .expect("supply client spell-diminish support before settings registration");
+        env.exec(&format!(r#"SetCVar("spellDiminishPVPEnemiesEnabled", "{preference}")"#))
+            .expect("set the PvP display preference before settings registration");
         fire_startup_events_for_screen(&env, ScreenKind::Game);
         let options: (bool, bool) = env.eval(r#"
             return Settings.GetSetting("spellDiminishPVPEnemiesEnabled") ~= nil,

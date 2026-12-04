@@ -1,10 +1,10 @@
 # Next super-tracked waypoint on the world map
 
-VERIFIED: Retail and Forever `InGameNavigationDocumentation.lua:39–53` declare a map ID input and three results on success. The selected World Map provider displays a waypoint pin at those coordinates and retains the accompanying text.
+VERIFIED: Retail and Forever `InGameNavigationDocumentation.lua:39–53` declare a map ID input and three results on success. R88h173 verifies that both native success paths publish both numbers followed by a counted string, including an empty string. The selected World Map provider displays a waypoint pin at those coordinates and retains the accompanying text.
 
 ## What it must do
 
-- [ ] INFERRED (R88h173 pending): `A_Admin.SetMapNavigationWaypoint(uiMapID, x, y, description)` supplies one normalized map projection. The query returns the selected map's coordinates and description, without borrowing data from other maps.
+- [ ] INFERRED (from R88h173): `A_Admin.SetMapNavigationWaypoint(uiMapID, x, y, description)` supplies one normalized map projection. The query returns the selected map's coordinates and description, without borrowing data from other maps.
 - [ ] INFERRED: `A_Admin.SetMapNavigationWaypoint(uiMapID, nil)` removes that projection without changing other maps. A missing projection returns no values (VERIFIED on the Forever failure branch, R88ff).
 - [ ] INFERRED: The host supplies and clears the route projections and publishes `SUPER_TRACKING_PATH_UPDATED` on changes, which marks the original provider dirty.
 
@@ -22,7 +22,7 @@ VERIFIED: Retail and Forever `InGameNavigationDocumentation.lua:39–53` declare
 
 ## Known gaps (current cycle)
 
-- [ ] UNKNOWN: Native route choice, lifetime, map transformations and priority.
+- [ ] UNKNOWN: Native route choice, lifetime, map transformations, priority, and Retail native miss arity.
 
 ## Out of scope
 

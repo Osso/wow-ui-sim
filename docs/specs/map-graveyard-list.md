@@ -1,10 +1,10 @@
 # Graveyards on the world map
 
-VERIFIED: Retail and Forever `DeathInfoDocumentation.lua:41–53,193–203` declare a map ID and a table of graveyard records. The selected World Map provider acquires a graveyard pin for each returned record.
+VERIFIED: Retail and Forever `DeathInfoDocumentation.lua:41–53,193–203` declare a map ID and a table of graveyard records. R88h173 verifies that both native publishers return one table even for zero rows, emit the prepared rows in sequence, and take eligibility from the prepared records. The selected World Map provider acquires a graveyard pin for each returned record.
 
 ## What it must do
 
-- [ ] INFERRED (R88h173 pending): `A_Admin.SetMapGraveyards({mapID, graveyards})` replaces the selected map's observations and announces the cemetery list response. Each row supplies `graveyardID`, `areaPoiID`, `x`, `y`, `name`, `textureIndex` and `isGraveyardSelectable`.
+- [ ] INFERRED (from R88h173): `A_Admin.SetMapGraveyards({mapID, graveyards})` replaces the selected map's observations and announces the cemetery list response. Each row supplies `graveyardID`, `areaPoiID`, `x`, `y`, `name`, `textureIndex` and `isGraveyardSelectable`.
 - [ ] INFERRED: `C_DeathInfo.GetGraveyardsForMap(uiMapID)` returns these rows in supply order with a `Vector2D` position from `x` and `y`. An unsupplied map returns an empty table; an empty replacement clears only that map.
 
 ## How it works
