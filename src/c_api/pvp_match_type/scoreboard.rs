@@ -117,7 +117,6 @@ pub(crate) struct Scoreboard {
     faction: Option<u32>,
     #[serde(skip)]
     dirty: bool,
-    #[cfg(feature = "client-retail")]
     #[serde(skip)]
     sort: Option<(String, bool)>,
 }
@@ -139,7 +138,7 @@ fn register_legacy(state: &mut LuaState) -> LuaResult<()> {
         "SetBattlefieldScoreFaction",
         set_score_faction,
     )?;
-    #[cfg(feature = "client-retail")]
+    // VERIFIED: Both profiles select PVPMatchTable.lua:35–41 for column clicks.
     table_set_rust_fn_static(state, global, "SortBattlefieldScoreData", sort_scores)?;
     // VERIFIED: Retail PVPMatchResults.lua:115; Forever Camelot/PVPMatchResults.lua:67.
     table_set_rust_fn_static(state, global, "GetBattlefieldArenaFaction", arena_faction)?;
@@ -381,12 +380,13 @@ impl Scoreboard {
     }
 }
 
-#[cfg(feature = "client-retail")]
 fn sort_scores(state: &mut LuaState) -> LuaResult<u32> {
     let key = String::from_stack(state, 1)?;
     {
         let mut sim = borrow_state_mut(state)?;
-        if sim.pvp_match_active {
+        // Preserve Retail's existing live-score restriction. Camelot calls the
+        // sorter from its active, original scoreboard.
+        if cfg!(feature = "client-retail") && sim.pvp_match_active {
             return Ok(0);
         }
         let board = &mut sim.scoreboard;
@@ -404,7 +404,6 @@ fn sort_scores(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
 fn compare_scores(a: &Score, b: &Score, key: &str) -> std::cmp::Ordering {
     match key {
         "name" => a.name.cmp(&b.name),
