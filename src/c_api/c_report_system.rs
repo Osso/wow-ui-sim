@@ -65,9 +65,9 @@ const MAJOR_CATEGORY_STRINGS: &[&str] = &[
 ];
 
 fn baseline_categories(report_type: u32) -> &'static [u32] {
-    // INFERRED: support the communication and name categories relevant to a friend invitation.
+    // VERIFIED (R88h174, both builds): Friend lists name before communication.
     if report_type == FRIEND_REPORT {
-        &[INAPPROPRIATE_COMMUNICATION, INAPPROPRIATE_NAME]
+        &[INAPPROPRIATE_NAME, INAPPROPRIATE_COMMUNICATION]
     } else {
         &[]
     }

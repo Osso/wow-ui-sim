@@ -17,15 +17,15 @@ local function menuRow(text)
     end
 end
 local function requestButton()
-    if SocialUIControl and SocialUIFrame then
+    if not isForever then
         SocialUIControl.OpenToTab(SocialUITabType.FriendRequests)
         tick()
         local view = assert(SocialUIFrame.FriendRequestsList)
-        assert(view:IsVisible())
+        assert(view:IsVisible(), 'Retail Friend Requests tab was not shown')
         local row = view.ScrollBox:FindFrameByPredicate(function(_, frame)
             return frame.DeclineButton and frame.DeclineButton:IsVisible()
         end)
-        return assert(row).DeclineButton
+        return assert(row, 'Retail Friend Requests row missing').DeclineButton
     end
     ToggleFriendsFrame(1)
     tick()
@@ -40,7 +40,7 @@ for index, sample in ipairs({
     {'Audit Second', Enum.ReportMajorCategory.InappropriateName, REPORTING_MAJOR_CATEGORY_INAPPROPRIATE_NAME},
 }) do
     A_Admin.SetBattleNetFriendInvite(1, 90 + index, sample[1], 'AuditSender#1234', 1, 1760000091)
-    A_Admin.SetReportMajorCategories(Enum.ReportType.Friend, sample[2])
+    if index == 2 then A_Admin.SetReportMajorCategories(Enum.ReportType.Friend, sample[2]) end
     A_Admin.FireEvent('BN_FRIEND_INVITE_LIST_INITIALIZED')
     tick()
     assert(BNGetNumFriendInvites() == 1)
@@ -57,6 +57,6 @@ for index, sample in ipairs({
     assert(menuRow(sample[3]), sample[3])
     dropdown:CloseMenu()
     ReportFrame:Hide()
-    if not SocialUIFrame then ToggleFriendsFrame(1) end
+    if isForever then ToggleFriendsFrame(1) end
     tick()
 end

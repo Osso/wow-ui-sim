@@ -20,7 +20,7 @@ VERIFIED: Retail and Forever `ReportSystemDocumentation.lua:41–69` declare the
 
 ## Known gaps (current cycle)
 
-- [ ] UNKNOWN: Exact native type-to-category and minor-category masks. The default Friend choices are an INFERRED simulator catalog.
+- VERIFIED (R88h174, both builds): The default Friend major choices are Inappropriate Name (`3`), then Inappropriate Communication (`0`). The native minor category lists are known for Friend but are outside this rank. Other report-type mappings are UNKNOWN.
 
 ## Out of scope
 
