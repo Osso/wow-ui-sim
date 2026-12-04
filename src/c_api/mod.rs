@@ -413,6 +413,7 @@ pub mod combat_log_history;
 pub(crate) mod container_item_queries;
 pub mod container_preferences;
 pub mod container_purchase;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod container_purchase_args;
 pub mod container_quest;
 pub(crate) mod container_socketing;

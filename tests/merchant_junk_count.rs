@@ -100,6 +100,38 @@ fn merchant_junk_count_respects_captured_reagent_capacity_and_absent_bag() {
 }
 
 #[test]
+fn original_sell_all_confirmation_sells_distinct_stacks() {
+    let env = crate::common::forever_game_env();
+    let mut sim = env.state().borrow_mut();
+    sim.merchant_sell_all_junk_feature_enabled = true;
+    sim.item_overrides.insert(2840, poor_item());
+    sim.item_overrides.insert(2835, ItemInfo { sell_price: 11, ..poor_item() });
+    drop(sim);
+    env.exec(SELL_JUNK).unwrap();
+}
+
+const SELL_JUNK: &str = r#"
+    A_Admin.ClearBags()
+    A_Admin.AddBagItem(1, 8, 2840, 6)
+    C_Container.SetBagSlotFlag(1, 64, true)
+    A_Admin.SetMerchantItems({159})
+    for _, row in ipairs({{2840, 3, 21}, {2835, 5, 55}}) do
+        local item, count, copper = unpack(row)
+        A_Admin.AddBagItem(0, 1, item, count)
+        local before, buybacks = GetMoney(), GetNumBuybackItems()
+        assert(C_MerchantFrame.GetNumJunkItems() == count)
+        MerchantFrame_OnSellAllJunkButtonConfirmed()
+        assert(C_Container.GetContainerItemID(0, 1) == item and GetMoney() == before)
+        A_Admin.OpenMerchant()
+        MerchantFrame_OnSellAllJunkButtonConfirmed()
+        assert(C_Container.GetContainerItemID(0, 1) == nil)
+        assert(GetMoney() == before + copper and GetNumBuybackItems() == buybacks + 1)
+        assert(C_Container.GetContainerItemInfo(1, 8).stackCount == 6)
+        CloseMerchant()
+    end
+"#;
+
+#[test]
 fn merchant_junk_count_live_catalog_api_and_bootstrap() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(EMPTY_READS).unwrap();

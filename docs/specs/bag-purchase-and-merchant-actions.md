@@ -1,0 +1,33 @@
+# Bag purchase costs and merchant actions
+
+VERIFIED: Forever 1.60.1.70707 and pinned Retail both declare `GetContainerItemPurchaseCurrency`, `GetContainerItemPurchaseInfo`, `GetContainerItemPurchaseItem`, and `UseHearthstone` in `ContainerDocumentation.lua:225,244,262,598`. Both declare `C_MerchantFrame.SellAllJunkItems` in `MerchantFrameDocumentation.lua:86`.
+
+## What it must do
+
+- [x] INFERRED: Return the supplied, live purchase summary and its item/currency display rows for the same owned identity. Index each row type by its separate one-based positive-cost ordinal. Return no values for an absent, expired or excluded record or a missing detail at that ordinal.
+- [x] VERIFIED (selected consumer): The original container refund popup reads the summary and displays the item and currency costs. It does not complete a refund on display.
+- [x] INFERRED: Bulk sale requires an open merchant and enabled junk-sale capability. Use the same known, positively priced poor-quality stack test as the count, including Forever's bag exclusion flag. Settle sales through the existing money and buyback path; notify changed bags. Native acceptance and event ordering are UNKNOWN (R88h168).
+- [x] INFERRED: `UseHearthstone` returns true only when the carried Hearthstone passes the existing container-use gate and a request is submitted. It must not use bank, empty or invalid slots or claim the player teleported.
+
+## How it works
+
+- [Inventory producer boundaries](../wiki/systems/bank-and-merchant-inventory.md)
+
+## Implementation inventory
+
+- `src/c_api/container_purchase.rs` and `container_purchase/parts.rs`: identity, live cost summary and detail projection.
+- `src/c_api/c_merchant_frame/junk.rs`: shared stack selection and bulk sale.
+- `src/c_api/container_item_queries.rs`: Hearthstone lookup and accepted use request.
+
+## Tests asserting this spec
+
+- `tests/container_item_queries.rs`: original price popup, exact detail misses and Hearthstone request acceptance.
+- `tests/merchant_junk_count.rs`: original Forever junk confirmation, retained excluded stack, two distinct wallet credits and buyback records.
+
+## Known gaps (current cycle)
+
+- [ ] UNKNOWN: Exact detail misses, native source of cost metadata, native junk exclusions, and native Hearthstone selection priority.
+
+## Out of scope
+
+Refund settlement or cancellation, sale cursor presentation, toy Hearthstones, and teleport/cast completion.

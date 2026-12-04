@@ -38,6 +38,7 @@ pub(crate) fn register_c_merchant_frame_surface(state: &mut LuaState) -> LuaResu
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     {
         table_set_rust_fn_static(state, merchant, "GetNumJunkItems", junk::get_num_junk_items)?;
+        table_set_rust_fn_static(state, merchant, "SellAllJunkItems", junk::sell_all_junk)?;
         table_set_rust_fn_static(
             state,
             merchant,

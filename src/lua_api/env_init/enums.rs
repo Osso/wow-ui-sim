@@ -326,6 +326,7 @@ fn register_profile_enum_values(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(feature = "client-wowforever")]
     {
         crate::c_api::forever_edit_mode_enums::register(lua.state_mut());
+        crate::c_api::forever_finite_constants::register_bag_indices(lua.state_mut());
         crate::c_api::forever_finite_constants::register_player_swing_type(lua.state_mut());
     }
     if ACTIVE_RETAIL_API_EPOCH == RetailApiEpoch::Retail12_0_0 {

@@ -248,7 +248,7 @@ pub(crate) fn sell_player_bag_slot(state: &mut LuaState, slot: (i32, i32)) -> Lu
     Ok(true)
 }
 
-fn sell_stack(sim: &mut SimState, slot: (i32, i32)) -> Option<()> {
+pub(crate) fn sell_stack(sim: &mut SimState, slot: (i32, i32)) -> Option<()> {
     use super::merchant_buyback::BuybackItem;
     let item = sim.bag_items.get(&slot)?;
     let info = sim.item_info(item.item_id)?;

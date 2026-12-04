@@ -24,6 +24,18 @@ pub(super) fn sort_bags(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn sort_bank(state: &mut LuaState) -> LuaResult<u32> {
     let bank = i32::from_stack(state, 1)?;
+    queue_bank_sort(state, bank)
+}
+
+pub(super) fn sort_character_bank(state: &mut LuaState) -> LuaResult<u32> {
+    queue_bank_sort(state, crate::c_api::bag_info::CHARACTER_BANK_TYPE)
+}
+
+pub(super) fn sort_account_bank(state: &mut LuaState) -> LuaResult<u32> {
+    queue_bank_sort(state, crate::c_api::bag_info::ACCOUNT_BANK_TYPE)
+}
+
+fn queue_bank_sort(state: &mut LuaState, bank: i32) -> LuaResult<u32> {
     let schedule = {
         let mut sim = borrow_state_mut(state)?;
         if purchased_bank_bags(&sim, bank).is_empty()

@@ -16,6 +16,8 @@ const HEARTHSTONE_ITEM_ID: u32 = 6948;
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_Container")?;
     table_set_rust_fn_static(state, namespace, "PlayerHasHearthstone", has_hearthstone)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    table_set_rust_fn_static(state, namespace, "UseHearthstone", use_hearthstone)?;
     table_set_rust_fn_static(
         state,
         namespace,
@@ -37,6 +39,30 @@ fn has_hearthstone(state: &mut LuaState) -> LuaResult<u32> {
         Val::Nil
     });
     Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn use_hearthstone(state: &mut LuaState) -> LuaResult<u32> {
+    let used = {
+        let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+        carried_hearthstone_slot(&sim).is_some_and(|(bag, slot)| {
+            super::container_inventory::try_submit_container_use(&mut sim, bag, slot)
+        })
+    };
+    state.push(Val::Bool(used));
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn carried_hearthstone_slot(sim: &SimState) -> Option<(i32, i32)> {
+    sim.bag_items
+        .iter()
+        .filter_map(|(&(bag, slot), item)| {
+            let carried = (0..=5).contains(&bag) && (1..=sim.bag_num_slots(bag)).contains(&slot);
+            let hearthstone = item.item_id == HEARTHSTONE_ITEM_ID && item.stack_count > 0;
+            (carried && hearthstone).then_some((bag, slot))
+        })
+        .min()
 }
 
 /// Names of the saved equipment sets that include the item ID in the slot.

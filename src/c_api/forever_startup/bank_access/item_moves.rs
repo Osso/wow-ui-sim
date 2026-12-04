@@ -7,7 +7,6 @@ use crate::lua_api::state::SimState;
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 use std::collections::BTreeSet;
-#[cfg(feature = "client-retail")]
 use {
     super::read_bank_type,
     crate::c_api::item_location::read_numeric_item_slot,
@@ -18,19 +17,16 @@ use {
     rilua::vm::{gc::arena::GcRef, table::Table},
 };
 
-#[cfg(feature = "client-retail")]
 const TRADEGOODS_ITEM_CLASS: u8 = 7; // ItemConstantsDocumentation: Enum.ItemClass.Tradegoods.
 
 type BagSlot = (i32, i32);
 
-#[cfg(feature = "client-retail")]
 pub(super) fn register(state: &mut LuaState, bank: GcRef<Table>) -> LuaResult<()> {
     let item = crate::c_api::ensure_namespace(state, "C_Item")?;
     table_set_rust_fn_static(state, item, "CanBeRefunded", can_be_refunded)?;
     table_set_rust_fn_static(state, bank, "AutoDepositItemsIntoBank", auto_deposit)
 }
 
-#[cfg(feature = "client-retail")]
 fn can_be_refunded(state: &mut LuaState) -> LuaResult<u32> {
     let location = stack_val(state, 1);
     let slot = read_numeric_item_slot(state, location);
@@ -44,7 +40,6 @@ fn can_be_refunded(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
 fn auto_deposit(state: &mut LuaState) -> LuaResult<u32> {
     let bank = read_bank_type(stack_val(state, 1))?;
     let include_reagents =
@@ -137,7 +132,6 @@ fn deposit_stack(sim: &mut SimState, source: BagSlot, bank: i32) -> Option<i32> 
     Some(destination.0)
 }
 
-#[cfg(feature = "client-retail")]
 fn deposit_all(sim: &mut SimState, bank: i32, include_reagents: bool) -> BTreeSet<i32> {
     let mut changed = BTreeSet::new();
     let supported = sim
@@ -164,7 +158,6 @@ fn deposit_all(sim: &mut SimState, bank: i32, include_reagents: bool) -> BTreeSe
     changed
 }
 
-#[cfg(feature = "client-retail")]
 fn bulk_eligible(sim: &SimState, bank: i32, id: u32, include_reagents: bool) -> bool {
     let Some(item) = sim.item_info(id) else {
         return false;
@@ -177,7 +170,6 @@ fn bulk_eligible(sim: &SimState, bank: i32, id: u32, include_reagents: bool) -> 
     bank == CHARACTER_BANK_TYPE
 }
 
-#[cfg(feature = "client-retail")]
 fn recipe_uses_item(id: u32) -> bool {
     use crate::lua_api::globals::profession_data::BLACKSMITHING_RECIPES;
     BLACKSMITHING_RECIPES
