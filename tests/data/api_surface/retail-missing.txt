@@ -1273,7 +1273,6 @@ GetPreviousArenaSeason # not-yet
 GetPrimarySpecialization # not-yet
 GetPromotionRank # not-yet
 GetPvpTalentInfoBySpecialization # not-yet
-GetPvpTalentLink # not-yet
 GetQuestCurrencyID # not-yet
 GetQuestExpansion # not-yet
 GetQuestLogChoiceInfoLootType # not-yet

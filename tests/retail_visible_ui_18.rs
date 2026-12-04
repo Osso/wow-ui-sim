@@ -84,3 +84,9 @@ fn original_graphics_display_confirmation(env: &WowLuaEnv) {
     replay(env, include_str!("fixtures/retail_visible_ui_18/graphics.lua"));
 }
 }
+
+prefork_full_ui_case! {
+fn original_pvp_talent_chat_link(env: &WowLuaEnv) {
+    replay(env, include_str!("fixtures/retail_visible_ui_18/pvp_link.lua"));
+}
+}

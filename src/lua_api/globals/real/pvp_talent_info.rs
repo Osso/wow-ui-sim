@@ -63,6 +63,22 @@ fn push_pvp_talent_info_by_id_result(
     }
 }
 
+fn pvp_talent_link(state: &mut LuaState) -> LuaResult<u32> {
+    let talent_id = i32::from_stack(state, 1)?;
+    let info = borrow_state(state)?
+        .pvp_talents
+        .info_by_id
+        .get(&talent_id)
+        .cloned();
+    let Some(info) = info else { return Ok(0) };
+    // INFERRED: R82 verified the pvptal marker in the hyperlink parser.
+    // The native producer's color and optional payload fields are unknown.
+    let link = format!("|Hpvptal:{}|h[{}]|h", info.talent_id, info.name);
+    let link = crate::lua_api::methods::create_string(state, &link);
+    state.push(link);
+    Ok(1)
+}
+
 pub fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     use rilua::LuaApiMut;
     let state = lua.state_mut();
@@ -72,5 +88,8 @@ pub fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
         PVP_TALENT_INFO_BY_ID,
         publish_pvp_talent_info_by_id,
     )?;
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        table_set_rust_fn_static(state, state.global, "GetPvpTalentLink", pvp_talent_link)?;
+    }
     Ok(())
 }
