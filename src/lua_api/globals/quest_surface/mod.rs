@@ -30,6 +30,7 @@ use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 
+pub(crate) use handlers::has_quest_data;
 pub(super) use handlers::is_world_quest;
 pub use register::register_all;
 

@@ -33,6 +33,8 @@ const METHODS: &[(&str, RustFn)] = &[
     ("GetQuestWatchType", get_quest_watch_type),
     ("GetNumQuestWatches", get_num_quest_watches),
     ("GetQuestIDForQuestWatchIndex", get_quest_id_for_watch_index),
+    ("AddWorldQuestWatch", add_world_quest_watch),
+    ("RemoveWorldQuestWatch", remove_world_quest_watch),
 ];
 const GLOBALS: &[(&str, RustFn)] = &[
     ("GetNumQuestWatches", get_num_quest_watches),
@@ -84,7 +86,8 @@ fn is_ordinary_quest(sim: &SimState, quest_id: i32) -> bool {
 }
 
 fn read_quest_id(state: &LuaState, api: &str) -> LuaResult<i32> {
-    let id = validate_supplied_relation_id(stack_val(state, 1), "questID must be a number")
+    let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
+    let id = validate_supplied_relation_id(value, "questID must be a number")
         .map_err(|error| rilua::runtime_error(format!("{api}: {error}")))?;
     id.ok_or_else(|| rilua::runtime_error(format!("{api}: questID must be a finite i32 integer")))
 }
@@ -110,13 +113,17 @@ fn update_watch_membership(state: &mut LuaState, quest_id: i32, added: bool) -> 
         }
     };
     if changed {
-        dispatch_event_now(
-            state,
-            "QUEST_WATCH_LIST_CHANGED",
-            &[Val::Num(f64::from(quest_id)), Val::Bool(added)],
-        )?;
+        dispatch_watch_change(state, quest_id, added)?;
     }
     Ok(changed)
+}
+
+fn dispatch_watch_change(state: &mut LuaState, quest_id: i32, added: bool) -> LuaResult<()> {
+    dispatch_event_now(
+        state,
+        "QUEST_WATCH_LIST_CHANGED",
+        &[Val::Num(f64::from(quest_id)), Val::Bool(added)],
+    )
 }
 
 fn add_quest_watch(state: &mut LuaState) -> LuaResult<u32> {
@@ -133,6 +140,110 @@ fn remove_quest_watch(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+fn add_world_quest_watch(state: &mut LuaState) -> LuaResult<u32> {
+    let id = read_quest_id(state, "C_QuestLog.AddWorldQuestWatch")?;
+    let kind = read_world_watch_type(state)?;
+    let changed = insert_world_watch(&mut borrow_state_mut(state)?.quest_log_entries, id, kind);
+    if changed {
+        dispatch_watch_change(state, id, true)?;
+    }
+    state.push(Val::Bool(changed));
+    Ok(1)
+}
+
+fn read_world_watch_type(state: &LuaState) -> LuaResult<QuestWatchType> {
+    let value = rilua::table_security::unwrap_secret(state, stack_val(state, 2))?;
+    match value {
+        Val::Nil => Ok(QuestWatchType::Manual),
+        Val::Num(number) if number == QuestWatchType::Automatic as i32 as f64 => {
+            Ok(QuestWatchType::Automatic)
+        }
+        Val::Num(number) if number == QuestWatchType::Manual as i32 as f64 => {
+            Ok(QuestWatchType::Manual)
+        }
+        _ => Err(rilua::runtime_error(
+            "AddWorldQuestWatch: expected a QuestWatchType",
+        )),
+    }
+}
+
+fn insert_world_watch(
+    log: &mut crate::lua_api::sim_substates::QuestLogState,
+    id: i32,
+    kind: QuestWatchType,
+) -> bool {
+    if !super::task_quest::is_world_quest(log, id) || log.completed_quest_ids.contains(&id) {
+        return false;
+    }
+    let watches = &mut log.world_quest_watches;
+    if watches
+        .iter()
+        .filter(|(_, current)| *current == kind)
+        .count()
+        >= world_watch_limit(kind)
+    {
+        return false;
+    }
+    if let Some((_, existing)) = watches.iter_mut().find(|(quest_id, _)| *quest_id == id) {
+        if (*existing, kind) != (QuestWatchType::Automatic, QuestWatchType::Manual) {
+            return false;
+        }
+        *existing = kind;
+    } else {
+        watches.push((id, kind));
+    }
+    true
+}
+
+fn world_watch_limit(kind: QuestWatchType) -> usize {
+    // VERIFIED R88h172, QuestConstantsDocumentation.lua:150–151.
+    // INFERRED: reject at capacity; native eviction policy is unknown.
+    match kind {
+        QuestWatchType::Automatic => 1,
+        QuestWatchType::Manual => 5,
+    }
+}
+
+fn remove_world_quest_watch(state: &mut LuaState) -> LuaResult<u32> {
+    let id = read_quest_id(state, "C_QuestLog.RemoveWorldQuestWatch")?;
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        let watches = &mut sim.quest_log_entries.world_quest_watches;
+        let before = watches.len();
+        watches.retain(|(quest_id, _)| *quest_id != id);
+        before != watches.len()
+    };
+    if changed {
+        dispatch_watch_change(state, id, false)?;
+    }
+    state.push(Val::Bool(changed));
+    Ok(1)
+}
+
+pub(crate) fn world_watch_count(state: &mut LuaState) -> LuaResult<u32> {
+    let count = borrow_state(state)?
+        .quest_log_entries
+        .world_quest_watches
+        .len();
+    state.push(Val::Num(count as f64));
+    Ok(1)
+}
+
+pub(crate) fn world_watch_id_at_index(state: &mut LuaState) -> LuaResult<u32> {
+    let index = read_legacy_index(state)?;
+    if index < 1 {
+        return Ok(0);
+    }
+    let id = borrow_state(state)?
+        .quest_log_entries
+        .world_quest_watches
+        .get((index - 1) as usize)
+        .map(|(id, _)| *id);
+    let Some(id) = id else { return Ok(0) };
+    state.push(Val::Num(f64::from(id)));
+    Ok(1)
+}
+
 fn get_quest_watch_type(state: &mut LuaState) -> LuaResult<u32> {
     let quest_id = read_quest_id(state, "C_QuestLog.GetQuestWatchType")?;
     let watch_type = {
@@ -140,7 +251,10 @@ fn get_quest_watch_type(state: &mut LuaState) -> LuaResult<u32> {
         if is_ordinary_quest(&sim, quest_id) {
             sim.quest_watch_types.get(&quest_id).copied()
         } else {
-            None
+            sim.quest_log_entries
+                .world_quest_watches
+                .iter()
+                .find_map(|(id, kind)| (*id == quest_id).then_some(*kind))
         }
     };
     let value = watch_type

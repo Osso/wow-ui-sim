@@ -1,7 +1,7 @@
 //! Shared rich-state reward currency projection for the two quest namespaces.
 
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
-use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::table_security::unwrap_secret;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -94,6 +94,67 @@ pub(crate) fn push_currency_rewards(state: &mut LuaState, quest_id: i32) -> LuaR
     }
     state.push(list);
     Ok(1)
+}
+
+pub(super) fn indexed_currency_reward(state: &mut LuaState) -> LuaResult<u32> {
+    use super::helpers::read_untainted_signed32_argument;
+    let api = "GetQuestRewardCurrencyInfo";
+    let id = read_untainted_signed32_argument(state, 1, api, "questID")?;
+    let index = read_untainted_signed32_argument(state, 2, api, "currencyIndex")?;
+    let choice = bool::from_stack(state, 3)?;
+    let reward = read_indexed_currency(state, id, index, choice)?;
+    let value = reward.map_or(Val::Nil, |(row, icon, quality)| {
+        build_indexed_currency(state, &row, icon, quality)
+    });
+    state.push(value);
+    Ok(1)
+}
+
+use crate::lua_api::state::QuestRewardCurrency;
+
+fn read_indexed_currency(
+    state: &LuaState,
+    id: i32,
+    index: i32,
+    choice: bool,
+) -> LuaResult<Option<(QuestRewardCurrency, u32, i32)>> {
+    if index < 1 {
+        return Ok(None);
+    }
+    let sim = borrow_state(state)?;
+    let log = &sim.quest_log_entries;
+    let row = if choice {
+        log.currency_reward_choices.get(&(id, index as u32))
+    } else {
+        log.entries
+            .iter()
+            .find(|entry| entry.quest_id == id)
+            .and_then(|entry| entry.currency_rewards.get((index - 1) as usize))
+    };
+    Ok(row.and_then(|row| {
+        let metadata = sim.currency_info.get(&row.currency_id)?;
+        Some((row.clone(), metadata.icon_file_id, metadata.quality))
+    }))
+}
+
+fn build_indexed_currency(
+    state: &mut LuaState,
+    row: &QuestRewardCurrency,
+    icon: u32,
+    quality: i32,
+) -> Val {
+    let table = build_currency_reward_table(state, row);
+    let total = f64::from(row.total_reward_amount);
+    let base = row.base_reward_amount.map_or(total, f64::from);
+    for (field, value) in [
+        ("texture", f64::from(icon)),
+        ("quality", f64::from(quality)),
+        ("baseRewardAmount", base),
+        ("bonusRewardAmount", total - base),
+    ] {
+        table_set(state, table, field, Val::Num(value));
+    }
+    table
 }
 
 fn build_currency_reward_table(

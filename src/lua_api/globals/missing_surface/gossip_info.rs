@@ -178,6 +178,7 @@ fn c_gossip_info_close_gossip(state: &mut LuaState) -> LuaResult<u32> {
         let mut sim = borrow_state_mut(state)?;
         sim.gossip.active = false;
         sim.gossip.presentation = Default::default();
+        sim.gossip.option_actions.reset_dialog();
         sim.quest_log_entries.readiness.dialog = None;
         sim.gossip.options.clear();
         sim.gossip.active_quests.clear();

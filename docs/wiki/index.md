@@ -1,3 +1,7 @@
+## [2026-12-04] implementation | Retail task and gossip option inputs
+
+[Original task and gossip consumers](investigations/consumer-selection-and-red-proof.md#retail-task-quests-and-gossip-option-consumers) record the R88h172 evidence and native limits.
+
 ## [2026-12-04] implementation | Bank and merchant inventory producers
 
 [Bank and merchant inventory](systems/bank-and-merchant-inventory.md) records the selected consumers and the supplied inventory mutations and projections.

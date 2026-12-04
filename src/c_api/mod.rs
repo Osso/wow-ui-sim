@@ -121,6 +121,7 @@ pub(crate) mod reincarnation;
 pub(crate) mod scripted_animations;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod specialization_system;
+pub(crate) mod task_quest;
 pub(crate) mod tooltip_data;
 pub(crate) mod tooltip_power_catalog_data;
 pub mod trainer_service;
