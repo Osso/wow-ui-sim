@@ -54,3 +54,27 @@ TabardFrameCustomization1LeftButton:Click()
 assert(TabardFrameEmblemTopLeft:GetTexture() == 134400)
 assert(TabardFrameEmblemBottomLeft:GetTexture() == 134414)
 "#;
+
+prefork_full_ui_case! {
+fn original_repair_all_enables_and_settles_distinct_damage(env: &WowLuaEnv) {
+    replay(env, REPAIR_ALL);
+}
+}
+
+const REPAIR_ALL: &str = r#"
+A_Admin.ClearBags(); A_Admin.SetMoney(1000000); A_Admin.EquipItem(16,1728)
+local prev
+for _, current in ipairs({25,80}) do
+    A_Admin.SetEquippedItemDurability(16,current,100)
+    A_Admin.OpenMerchant(true); A_Admin.AdvanceTime(.6)
+    local b=MerchantRepairAllButton
+    local cost, canRepair=GetRepairAllCost()
+    local money=GetMoney()
+    assert(b:IsVisible() and b:IsEnabled() and cost>0 and canRepair)
+    assert(not prev or cost<prev); prev=cost
+    b:Click(); A_Admin.AdvanceTime(.6)
+    assert(GetInventoryItemDurability(16)==100 and GetMoney()==money-cost)
+    assert(not b:IsEnabled() and GetRepairAllCost()==0)
+    HideUIPanel(MerchantFrame); A_Admin.AdvanceTime(.6)
+end
+"#;

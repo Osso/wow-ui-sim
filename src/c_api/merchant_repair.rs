@@ -7,7 +7,7 @@ use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
-pub(super) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
+pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetRepairAllCost", quote_repair_all)?;
     LuaApiMut::register_function(lua, "RepairAllItems", repair_all)
 }
