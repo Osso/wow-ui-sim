@@ -1192,10 +1192,7 @@ ConfirmLootSlot # not-yet
 ConfirmTalentWipe # not-yet
 ConsoleEcho # not-yet
 ConsoleExec # not-yet
-ConsoleGetColorFromType # not-yet: temporary Lua workaround
-ConsoleGetFontHeight # not-yet: temporary Lua workaround
 ConsolePrintAllMatchingCommands # not-yet
-ConsoleSetFontHeight # not-yet: temporary Lua workaround
 ConvertItemToBindToAccount # not-yet
 CreateAbbreviateConfig # not-yet: temporary Lua workaround
 CreateForbiddenFrame # not-yet

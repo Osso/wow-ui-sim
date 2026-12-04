@@ -2,7 +2,7 @@
 
 use crate::c_api::helpers::ensure_namespace;
 use crate::lua_api::globals::real::macro_getters::{
-    macro_at_one_based_id, macro_counts, selected_macro_icon,
+    ACCOUNT_SLOTS, CHARACTER_SLOTS, macro_at_one_based_id, macro_counts, selected_macro_icon,
 };
 use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
@@ -51,8 +51,8 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 fn publish_macro_constants(state: &mut LuaState) -> LuaResult<()> {
     let constants = ensure_namespace(state, "Constants")?;
     let macro_constants = TableBuilder::new(state)
-        .set("MAX_ACCOUNT_MACROS", 120_u32)?
-        .set("MAX_CHARACTER_MACROS", 30_u32)?
+        .set("MAX_ACCOUNT_MACROS", ACCOUNT_SLOTS as u32)?
+        .set("MAX_CHARACTER_MACROS", CHARACTER_SLOTS as u32)?
         .build();
     let table = rilua::Table::from_gc_ref(constants);
     let key = create_string(state, "MacroConsts");

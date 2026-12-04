@@ -1,3 +1,11 @@
+## [2026-12-03] investigation | Forever visible UI audit 14
+
+[Macro producer boundaries](investigations/forever-visible-ui-audit14.md) record both defects and the native evidence limits.
+
+## [2026-12-03] implementation | Console presentation
+
+[Console presentation](systems/console-presentation.md) records the shared font and color observations.
+
 ## [2026-12-03] investigation | Retail visible UI audit 13
 
 [Retail audit-13 producers](investigations/retail-visible-ui-audit13.md) records the five original consumers and R88h160 native evidence limits.

@@ -149,6 +149,8 @@ pub struct SimState {
     pub events: EventQueue,
     pub scripts: ScriptRegistry,
     pub console_output: Vec<String>,
+    pub(crate) console_font_height: f64,
+    pub(crate) console_colors: HashMap<u32, [f64; 3]>,
     /// Requested legacy tutorial IDs in call order; no flag, event or display policy.
     pub tutorial_requests: Vec<i32>,
     /// Best-guess default; native passed time-event snapshot producer is unknown.

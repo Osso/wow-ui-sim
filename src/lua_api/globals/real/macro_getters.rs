@@ -11,7 +11,8 @@ use rilua::{LuaApiMut, LuaResult, Val};
 
 mod inferred_selection;
 
-use inferred_selection::{by_name, is_occupied};
+use inferred_selection::by_name;
+pub(crate) use inferred_selection::is_occupied;
 
 // Both registration and the compatibility bootstrap use this publication decision.
 pub(crate) const USE_MODELED_MACRO_GETTERS: bool = matches!(
@@ -24,8 +25,8 @@ const MACRO_INFO_SLOTS: usize = 240;
 // INFERRED R88l.18 ingress: account/character are the tab partitions observed
 // in Retail MacroFrame:SetAccountMacros/SetCharacterMacros, not labels proved
 // by the native getter. Use those documented UI sizes without changing writers.
-const ACCOUNT_SLOTS: usize = 120;
-const CHARACTER_SLOTS: usize = 30;
+pub(crate) const ACCOUNT_SLOTS: usize = 120;
+pub(crate) const CHARACTER_SLOTS: usize = 30;
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     if !USE_MODELED_MACRO_GETTERS {

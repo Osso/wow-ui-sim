@@ -19,12 +19,16 @@
 //!
 //! Registered from `register_tail_globals` after `missing_surface`.
 
+#[cfg(not(feature = "retail-12-0-7"))]
+use crate::lua_api::globals::real::macro_mutations::stack_string;
+use crate::lua_api::globals::real::macro_mutations::{
+    create_macro, delete_macro, edit_macro, get_macro_index_by_name, resolve_macro_slot,
+};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, call_function_state, create_string, create_table,
 };
-use crate::lua_api::state::MacroInfo;
 use crate::lua_api::state_types::CursorInfo;
-use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
@@ -58,23 +62,6 @@ fn ensure_namespace_table(state: &mut LuaState, namespace: &'static str) -> GcRe
 fn stack_u32(state: &mut LuaState, index: i32) -> Option<u32> {
     match stack_val(state, index) {
         Val::Num(n) if n >= 0.0 => Some(n as u32),
-        _ => None,
-    }
-}
-
-fn stack_string(state: &mut LuaState, index: i32) -> Option<String> {
-    Option::<String>::from_stack(state, index).ok().flatten()
-}
-
-/// Resolve a macro reference — numeric = 1-based slot, string = name —
-/// into a 0-based slot index within the macro table.
-fn resolve_macro_slot(state: &mut LuaState, index: i32, macros: &[MacroInfo]) -> Option<usize> {
-    match stack_val(state, index) {
-        Val::Num(n) if n >= 1.0 => Some(n as usize - 1),
-        Val::Str(_) => {
-            let name = stack_string(state, index)?;
-            macros.iter().position(|m| m.name == name)
-        }
         _ => None,
     }
 }
@@ -279,118 +266,6 @@ fn call_named_global(state: &mut LuaState, name: &str, argument: &str) -> LuaRes
     let argument = create_string(state, argument);
     call_function_state(state, function, &[argument])?;
     Ok(())
-}
-
-/// `EditMacro(index_or_name, name?, icon?, body?)` — update a macro slot
-/// in-place. Passing an index beyond current length grows the macro table
-/// with empty entries until the slot exists.
-fn edit_macro(state: &mut LuaState) -> LuaResult<u32> {
-    let macros = borrow_state_mut(state)?.macros.clone();
-    let slot = match stack_val(state, 1) {
-        Val::Num(n) if n >= 1.0 => Some(n as usize - 1),
-        Val::Str(_) => {
-            let Some(name) = stack_string(state, 1) else {
-                return Ok(0);
-            };
-            macros.iter().position(|m| m.name == name)
-        }
-        _ => None,
-    };
-    let Some(slot) = slot else {
-        return Ok(0);
-    };
-
-    let new_name = stack_string(state, 2);
-    let new_icon = stack_string(state, 3);
-    let new_body = stack_string(state, 4);
-
-    let mut st = borrow_state_mut(state)?;
-    while st.macros.len() <= slot {
-        st.macros.push(MacroInfo::default());
-    }
-    let entry = &mut st.macros[slot];
-    if let Some(name) = new_name {
-        entry.name = name;
-    }
-    if let Some(icon) = new_icon {
-        entry.icon = icon;
-    }
-    if let Some(body) = new_body {
-        entry.body = body;
-    }
-    Ok(0)
-}
-
-/// Look up an occupied macro slot using the same exact names as EditMacro.
-fn get_macro_index_by_name(state: &mut LuaState) -> LuaResult<u32> {
-    let name = String::from_stack(state, 1)?;
-    let index = {
-        let sim = borrow_state(state)?;
-        sim.macros
-            .iter()
-            .position(|entry| !entry.name.is_empty() && entry.name == name)
-            .map_or(0, |slot| slot + 1)
-    };
-    state.push(Val::Num(index as f64));
-    Ok(1)
-}
-
-// INFERRED R88h121: the original icon picker supplies a file data ID or path.
-fn macro_icon_argument(state: &mut LuaState, index: i32) -> LuaResult<String> {
-    match stack_val(state, index) {
-        Val::Num(id) if id.is_finite() && id >= 0.0 && id.fract() == 0.0 => Ok(id.to_string()),
-        _ => String::from_stack(state, index),
-    }
-}
-
-/// Allocates the first unused slot in the simulator's account/character range.
-fn create_macro(state: &mut LuaState) -> LuaResult<u32> {
-    let name = String::from_stack(state, 1)?;
-    let icon = macro_icon_argument(state, 2)?;
-    // The selected MacroPopupFrame passes nil before the user edits the body.
-    let body = Option::<String>::from_stack(state, 3)?.unwrap_or_default();
-    let per_character = Option::<bool>::from_stack(state, 4)?.unwrap_or(false);
-    if name.is_empty() {
-        return Err(rilua::runtime_error("macro name must not be empty"));
-    }
-    let range = if per_character { 120..138 } else { 0..120 };
-    let id = {
-        let mut sim = borrow_state_mut(state)?;
-        let slot = range
-            .into_iter()
-            .find(|&slot| {
-                sim.macros
-                    .get(slot)
-                    .is_none_or(|entry| entry.name.is_empty())
-            })
-            .ok_or_else(|| rilua::runtime_error("macro storage is full"))?;
-        let length = sim.macros.len().max(slot + 1);
-        sim.macros.resize_with(length, MacroInfo::default);
-        sim.macros[slot] = MacroInfo { name, icon, body };
-        slot + 1
-    };
-    state.push(Val::Num(id as f64));
-    Ok(1)
-}
-
-/// Keep IDs stable; deletion clears associations rather than renumbering slots.
-fn delete_macro(state: &mut LuaState) -> LuaResult<u32> {
-    let macros = borrow_state_mut(state)?.macros.clone();
-    let Some(slot) = resolve_macro_slot(state, 1, &macros).filter(|&slot| slot < macros.len())
-    else {
-        return Ok(0);
-    };
-    let id = (slot + 1) as u32;
-    let mut sim = borrow_state_mut(state)?;
-    sim.macros[slot] = MacroInfo::default();
-    sim.action_macros.retain(|_, value| *value != id);
-    if sim.running_macro == Some(id) {
-        sim.running_macro = None;
-    }
-    if matches!(sim.cursor_item, Some(CursorInfo::Macro { macro_index }) if macro_index == id) {
-        sim.cursor_item = None;
-    }
-    Ok(0)
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
