@@ -1062,7 +1062,11 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
         binary = self.slot / 'budget-test'
         write_executable(binary,
             "import os, sys\n"
-            "if os.environ.get('WOW_SIM_TIMEOUT_CHILD_SLOTS') != '2': sys.exit('incorrect configured permit count')\n")
+            "if '--list' in sys.argv:\n"
+            "    print('budget::case: test')\n"
+            "    sys.exit(0)\n"
+            "if os.environ.get('WOW_SIM_TIMEOUT_CHILD_SLOTS') != '2': sys.exit('incorrect configured permit count')\n"
+            "print('test budget::case ... ok')\n")
         write_executable(self.bin / 'slot-build.py',
             "import json, os, pathlib, sys\n"
             "slot = pathlib.Path(os.environ['HOME']) / '.cache/wow-ui-sim-targets/slot-3'\n"
@@ -1098,10 +1102,14 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
         for name in ('integration-tests', 'lib-tests', 'wow-sim-tests'):
             write_executable(self.slot / name,
                 "import os, pathlib, sys\n"
+                "if '--list' in sys.argv:\n"
+                "    print('sample::case: test')\n"
+                "    sys.exit(0)\n"
                 "name = pathlib.Path(__file__).name\n"
                 "threads = int(os.environ['RUST_TEST_THREADS'])\n"
                 "(pathlib.Path(os.environ['HOME']) / (name + '-threads')).write_text(str(threads))\n"
-                "if name == 'wow-sim-tests' and threads > 3: sys.exit('full-UI bin tests exceed the 9G budget')\n")
+                "if name == 'wow-sim-tests' and threads > 3: sys.exit('full-UI bin tests exceed the 9G budget')\n"
+                "print('test sample::case ... ok')\n")
         write_executable(self.bin / 'slot-build.py',
             "import json, os, pathlib, sys\n"
             "slot = pathlib.Path(os.environ['HOME']) / '.cache/wow-ui-sim-targets/slot-3'\n"
@@ -1125,12 +1133,16 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
     def test_result_waits_for_certified_build_and_test_execution(self):
         test_binary = self.slot / 'integration-test'
         write_executable(test_binary,
-                         "import os, pathlib, time\n"
+                         "import os, pathlib, sys, time\n"
+                         "if '--list' in sys.argv:\n"
+                         "    print('sample::case: test')\n"
+                         "    sys.exit(0)\n"
                          "root = pathlib.Path(os.environ['HOME'])\n"
                          "(root / 'test-started').touch()\n"
                          "(root / 'test-ld-path').write_text(os.environ.get('LD_LIBRARY_PATH', ''))\n"
                          "with (root / 'test-thread-counts').open('a') as log: log.write(os.environ['RUST_TEST_THREADS'] + '\\n')\n"
-                         "while not (root / 'test-release').exists(): time.sleep(.01)\n")
+                         "while not (root / 'test-release').exists(): time.sleep(.01)\n"
+                         "print('test sample::case ... ok')\n")
         write_executable(self.bin / 'slot-build.py',
                          "import json, os, pathlib, sys, time\n"
                          "root = pathlib.Path(os.environ['HOME'])\n"
@@ -1198,7 +1210,12 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
     def test_test_failures_preserve_phase_records_and_continue(self):
         binary = self.slot / 'test-binary'
         write_executable(binary,
-                         "import sys\nprint('test sample::fails ... FAILED')\nsys.exit(7)\n")
+                         "import sys\n"
+                         "if '--list' in sys.argv:\n"
+                         "    print('sample::fails: test')\n"
+                         "    sys.exit(0)\n"
+                         "print('test sample::fails ... FAILED')\n"
+                         "sys.exit(7)\n")
         write_executable(self.bin / 'slot-build.py',
                          "import json, os, pathlib, sys\n"
                          "root = pathlib.Path(os.environ['HOME'])\n"
