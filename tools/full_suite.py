@@ -741,6 +741,10 @@ def run(ref, build_jobs, target_dir, profile="retail", optional=False,
                                 if step["exit"]:
                                     result["steps"][name]["status"] = "FAILED"
                         else:
+                            timeout_tests = json.loads(
+                                (checkout / "tools/integration-timeout-tests.json").read_text())
+                            memory_costs = json.loads(
+                                (checkout / "tools/integration-memory-peaks.json").read_text())
                             for name, artifact, kind in targets:
                                 if name == "prefork" and profile not in ("retail", "mists"):
                                     result["steps"][name] = {"status": "not_applicable", "reason": "prefork_full_ui supports only Retail/Mists"}
