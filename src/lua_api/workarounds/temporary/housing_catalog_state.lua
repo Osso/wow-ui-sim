@@ -415,7 +415,6 @@ local __wow_housing_neighborhood_state = {
 }
 
 local __wow_housing_exterior_state = {
-  decorHidden = false,
   selectedExteriorType = 1,
   selectedExteriorTypeName = "Sunspire Cottage",
   selectedSize = Enum.HousingFixtureSize and Enum.HousingFixtureSize.Medium or 3,
@@ -756,7 +755,6 @@ C_HousingNeighborhood = __wow_merge_namespace(C_HousingNeighborhood, {
   GetPreviousHouseIdentifier = function() return "Sunspire Retreat" end,
   HasPermissionToPurchase = function() return false end,
   InvitePlayerToNeighborhood = __wow_noop,
-  IsNeighborhoodManager = function() return false end,
   IsNeighborhoodOwner = function() return true end,
   IsPlayerInOtherPlayersPlot = function() return false end,
   IsPlotAvailableForPurchase = function() return false end,
@@ -827,10 +825,6 @@ C_HouseExterior = __wow_merge_namespace(C_HouseExterior, {
     return coreFixtureType == Enum.HousingFixtureType.Base
   end,
   IsAnyDecorAttachedToDoor = function() return true end,
-  IsExteriorDecorHidden = function() return __wow_housing_exterior_state.decorHidden end,
-  SetExteriorDecorHidden = function(decorHidden)
-    __wow_housing_exterior_state.decorHidden = not not decorHidden
-  end,
 })
 C_HousingCatalog = __wow_merge_namespace(C_HousingCatalog, {
   DeletePreviewCartDecor = __wow_noop,
@@ -845,7 +839,6 @@ C_HousingCatalog = __wow_merge_namespace(C_HousingCatalog, {
   GetMarketInfoForDecor = function(decorID)
     return __wow_housing_copy_market_info(decorID)
   end,
-  HasFeaturedEntries = function() return true end,
   HousingMarketActionAddToCart = function(productID)
     local market = __wow_housing_seeded_market_state[productID]
     if not market then

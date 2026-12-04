@@ -755,6 +755,70 @@ fn bulletin_board_request_displays_supplied_roster() {
 
 #[cfg(feature = "client-retail")]
 #[test]
+fn bulletin_board_invite_button_tracks_neighborhood_manager() {
+    with_shipped_retail_ui(|env| {
+        env.exec(BULLETIN_REPLY).unwrap();
+        env.exec(r#"
+            local board = HousingBulletinBoardFrame
+            local info = {neighborhoodOwnerType = Enum.NeighborhoodOwnerType.Charter,
+                          neighborhoodName = 'Oak Grove'}
+            for _, manager in ipairs({false, true, false}) do
+                A_Admin.SetHousingNeighborhoodManager(manager)
+                A_Admin.FireEvent('NEIGHBORHOOD_INFO_UPDATED', info)
+                assert(board.ResidentsTab.InviteResidentButton:IsVisible() == manager,
+                       'invite permission differs from supplied manager status')
+            end
+        "#).unwrap();
+    });
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn housing_market_shop_tracks_supplied_featured_availability() {
+    with_shipped_retail_ui(|env| {
+        env.set_server_mirrored_cvar("bpayStoreEnable", "1").unwrap();
+        env.exec(r#"
+            assert(C_AddOns.IsAddOnLoaded('Blizzard_HousingEventHandler'))
+            A_Admin.SetHousingMarketShopEnabled(true)
+            for _, case in ipairs({{'[5001]', true, 1}, {'[]', false, 0}, {'[77001]', true, 0}}) do
+                A_Admin.SetHousingFeaturedBundleIDs(case[1])
+                assert(#C_HousingCatalog.GetFeaturedBundles() == case[3])
+                assert(HousingFramesUtil.IsHousingMarketShopAvailable() == case[2],
+                       'market shop gate must reflect raw featured collection')
+            end
+            A_Admin.SetHousingMarketShopEnabled(false)
+            assert(not HousingFramesUtil.IsHousingMarketShopAvailable())
+        "#).unwrap();
+    });
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn exterior_hide_decor_checkbox_tracks_visibility_changes() {
+    with_shipped_retail_ui(|env| {
+        env.exec(r#"
+            local mode = Enum.HouseEditorMode.ExteriorCustomization
+            A_Admin.SetHouseEditorStatus(true, Enum.HousingResult.Success, mode)
+            A_Admin.SetHouseEditorModeAvailability(mode, Enum.HousingResult.Success)
+            HousingFramesUtil.ToggleHouseEditor()
+            A_Admin.CompleteHouseEditorModeChange(Enum.HousingResult.Success)
+            local frame = HouseEditorFrame.ExteriorCustomizationModeFrame
+            local button = frame.CoreOptionsPanel.HideDecorButton.Button
+            assert(frame:IsVisible() and button:IsVisible(), 'exterior option unavailable')
+            for _, hidden in ipairs({true, false, true}) do
+                C_HouseExterior.SetExteriorDecorHidden(hidden)
+                assert(button:GetChecked() == hidden, 'visibility event not reflected by checkbox')
+            end
+            button:Click()
+            assert(not C_HouseExterior.IsExteriorDecorHidden())
+            button:Click()
+            assert(C_HouseExterior.IsExteriorDecorHidden())
+        "#).unwrap();
+    });
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
 fn runeforge_modes_initialize_currency_and_missing_items() {
     with_shipped_retail_ui(|env| {
         env.exec(r#"

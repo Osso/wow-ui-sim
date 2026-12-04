@@ -399,6 +399,8 @@ fn one_based_index(index: i32) -> Option<usize> {
 pub struct HousingState {
     /// Host-supplied charter edit capability; false when no component is supplied.
     pub charter_can_edit: bool,
+    /// INFERRED host observation of the current player's neighborhood authority.
+    pub neighborhood_manager: bool,
     pub initiative: crate::c_api::c_neighborhood_initiative::model::NeighborhoodInitiativeState,
     /// INFERRED: explicit host feature policy for the decor market tab,
     /// disabled until configured like the market shop.
@@ -411,6 +413,8 @@ pub struct HousingState {
     pub house_finder_selected_plot: Option<i32>,
     pub catalog: crate::c_api::c_housing::catalog::HousingCatalogState,
     pub exterior: crate::c_api::c_housing::exterior::HouseExteriorState,
+    /// INFERRED: whether the editor is hiding exterior decorations.
+    pub exterior_decor_hidden: bool,
     #[cfg(feature = "housing-inspect-mode")]
     pub inspect_mode: crate::c_api::c_housing::inspect_mode::InspectModeState,
     /// Inferred pending request only; never a selected or placed decor instance.
