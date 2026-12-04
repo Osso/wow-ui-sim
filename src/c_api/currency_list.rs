@@ -26,7 +26,27 @@ pub struct CurrencyTransferRules {
     pub weekly_cap_reached: Option<bool>,
 }
 
+#[cfg(feature = "client-retail")]
+#[derive(Clone, Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CurrencyTransferTransaction {
+    pub source_character_guid: String,
+    pub source_character_name: String,
+    pub full_source_character_name: String,
+    pub destination_character_guid: String,
+    pub destination_character_name: String,
+    pub full_destination_character_name: String,
+    pub currency_type: u32,
+    pub quantity_transferred: u64,
+    pub total_quantity_consumed: u64,
+    pub timestamp: u64,
+}
+
 pub struct CurrencyListState {
+    #[cfg(feature = "client-retail")]
+    pub transfer_history_ready: bool,
+    #[cfg(feature = "client-retail")]
+    pub transfer_history: Vec<CurrencyTransferTransaction>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     collapsed_headers: HashSet<i32>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -63,6 +83,10 @@ impl Default for CurrencyListState {
             unused_currencies: HashSet::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             filter: 1,
+            #[cfg(feature = "client-retail")]
+            transfer_history_ready: true,
+            #[cfg(feature = "client-retail")]
+            transfer_history: Vec::new(),
             server_enabled: false,
             account_context_present: true,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

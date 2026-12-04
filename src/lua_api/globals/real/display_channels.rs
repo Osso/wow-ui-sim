@@ -23,6 +23,8 @@ const QUERIES: &[(&str, RustFn)] = &[
     ("IsDisplayChannelModerator", is_moderator),
     ("IsDisplayChannelOwner", is_owner),
     ("SetChannelOwner", set_owner),
+    #[cfg(feature = "client-retail")]
+    ("DisplayChannelOwner", display_channel_owner),
     ("ChannelUnban", unban),
     ("ChannelToggleAnnouncements", toggle_announcements),
 ];
@@ -154,6 +156,31 @@ fn leave_channel(state: &mut LuaState, index: Option<usize>) -> LuaResult<u32> {
         "",
     );
     fire_named_event_state(state, "CHANNEL_UI_UPDATE", &[]);
+    Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+fn display_channel_owner(state: &mut LuaState) -> LuaResult<u32> {
+    let name = String::from_stack(state, 1)?;
+    let (id, name, owner) = {
+        let sim = borrow_state(state)?;
+        let Some(index) = channel_index(&sim, &name) else {
+            return Ok(0);
+        };
+        let channel = &sim.chat_channels[index];
+        let Some(owner) = channel.owner.clone() else {
+            return Ok(0);
+        };
+        (index + 1, channel.name.clone(), owner)
+    };
+    notify_channel_notice(
+        state,
+        "CHAT_MSG_CHANNEL_NOTICE_USER",
+        "CHANNEL_OWNER",
+        id,
+        &name,
+        &owner,
+    );
     Ok(0)
 }
 

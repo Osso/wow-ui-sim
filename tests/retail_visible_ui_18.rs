@@ -133,6 +133,7 @@ fn original_visible_19_reset(env: &WowLuaEnv) {
         include_str!("fixtures/retail_visible_ui_19/common.lua"),
         include_str!("fixtures/retail_visible_ui_19/reset.lua"),
     ));
+    assert_eq!(env.state().borrow().world.instance_reset_requests, 1);
 }
 }
 
@@ -187,5 +188,19 @@ fn original_visible_19_currency_log(env: &WowLuaEnv) {
         include_str!("fixtures/retail_visible_ui_19/common.lua"),
         include_str!("fixtures/retail_visible_ui_19/currency_log.lua"),
     ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_19_toy_use(env: &WowLuaEnv) {
+    for id in [166779, 13379] {
+        env.exec(&format!("toy_id={id}")).unwrap();
+        replay(env, concat!(
+            include_str!("fixtures/retail_visible_ui_19/common.lua"),
+            include_str!("fixtures/retail_visible_ui_19/toy.lua"),
+        ));
+        assert_eq!(env.state().borrow().world.last_toy_use_request, Some(id));
+        env.exec("ToggleCollectionsJournal(3)").unwrap();
+    }
 }
 }

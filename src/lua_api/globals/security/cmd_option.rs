@@ -26,7 +26,7 @@ pub(super) fn secure_cmd_option_parse(state: &mut LuaState) -> LuaResult<u32> {
     };
     let selected = {
         let sim = borrow_state(state)?;
-        resolve_cmd_option_with_explicit_unit(&text, &sim)
+        resolve_cmd_option_with_explicit_unit(&text, &sim, cfg!(feature = "client-retail"))
             .map(|(value, unit)| (value.to_owned(), unit.map(str::to_owned)))
     };
     Ok(push_cmd_option_results(state, selected))
@@ -61,21 +61,23 @@ pub(crate) fn resolve_cmd_option_with_unit<'a>(
     text: &'a str,
     sim: &crate::lua_api::SimState,
 ) -> Option<(&'a str, &'a str)> {
-    resolve_cmd_option_with_explicit_unit(text, sim)
+    resolve_cmd_option_with_explicit_unit(text, sim, false)
         .map(|(value, unit)| (value, unit.unwrap_or("target")))
 }
 
 fn resolve_cmd_option_with_explicit_unit<'a>(
     text: &'a str,
     sim: &crate::lua_api::SimState,
+    allow_empty: bool,
 ) -> Option<(&'a str, Option<&'a str>)> {
     text.split(';')
-        .find_map(|clause| match_cmd_option_clause(clause, sim))
+        .find_map(|clause| match_cmd_option_clause(clause, sim, allow_empty))
 }
 
 fn match_cmd_option_clause<'a>(
     clause: &'a str,
     sim: &crate::lua_api::SimState,
+    allow_empty: bool,
 ) -> Option<(&'a str, Option<&'a str>)> {
     let clause = clause.trim();
     let mut value = clause;
@@ -90,7 +92,7 @@ fn match_cmd_option_clause<'a>(
         value = rest.trim_start();
     }
 
-    if value.is_empty() {
+    if value.is_empty() && !allow_empty {
         return None;
     }
     if value.len() == clause.len() {

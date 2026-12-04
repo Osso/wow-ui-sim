@@ -12,10 +12,19 @@ use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+#[cfg(feature = "client-retail")]
+mod history;
 #[cfg(feature = "client-wowforever")]
 mod transfer;
+#[cfg(feature = "client-retail")]
+pub(crate) use history::set_history;
 
 const CURRENCY_INFO_METHODS: &[(&str, rilua::RustFn)] = &[
+    // Retail CurrencyInfoDocumentation.lua:79–85,467–473,713–727.
+    #[cfg(feature = "client-retail")]
+    ("FetchCurrencyTransferTransactions", history::fetch),
+    #[cfg(feature = "client-retail")]
+    ("IsCurrencyTransferTransactionDataReady", history::ready),
     // Forever CurrencyInfoDocumentation.lua:520–530.
     #[cfg(feature = "client-wowforever")]
     (

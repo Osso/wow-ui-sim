@@ -9,10 +9,37 @@ use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(state, namespace, "FindPetIDByName", find_pet_id_by_name)?;
     table_set_rust_fn_static(state, namespace, "PetIsSummonable", is_summonable)?;
     table_set_rust_fn_static(state, namespace, "GetSummonedPetGUID", summoned_guid)?;
     table_set_rust_fn_static(state, namespace, "SummonPetByGUID", summon_pet)?;
     table_set_rust_fn_static(state, namespace, "DismissSummonedPet", dismiss_pet)
+}
+
+// INFERRED from Shared/SlashCommands.lua:1628: only the second return is
+// consumed. The first return and exact duplicate-name rules remain UNKNOWN.
+#[cfg(feature = "client-retail")]
+fn find_pet_id_by_name(state: &mut LuaState) -> LuaResult<u32> {
+    let name = String::from_stack(state, 1)?;
+    let id = borrow_state(state)?
+        .world
+        .pets
+        .iter()
+        .filter(|pet| pet.is_collected)
+        .find(|pet| {
+            pet.custom_name
+                .as_deref()
+                .unwrap_or(&pet.name)
+                .eq_ignore_ascii_case(&name)
+        })
+        .map(|pet| pet.pet_id.clone());
+    state.push(Val::Nil);
+    let value = id
+        .as_deref()
+        .map_or(Val::Nil, |guid| create_string(state, guid));
+    state.push(value);
+    Ok(2)
 }
 
 fn owns_pet(state: &LuaState, guid: &str) -> bool {

@@ -267,9 +267,7 @@ C_CraftingOrders.FulfillOrder # not-yet
 C_CraftingOrders.RejectOrder # not-yet
 C_CraftingOrders.ReleaseOrder # not-yet
 C_CraftingOrders.RequestCrafterOrders # not-yet
-C_CurrencyInfo.FetchCurrencyTransferTransactions # not-yet
 C_CurrencyInfo.GetPlayerCurrencyCategoryInfo # not-yet
-C_CurrencyInfo.IsCurrencyTransferTransactionDataReady # not-yet
 C_CurrencyInfo.RequestCurrencyFromAccountCharacter # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet
 C_DateAndTime.AdjustTimeByMonths # not-yet
@@ -702,7 +700,6 @@ C_PetBattles.GetAbilityProcTurnIndex # not-yet
 C_PetBattles.GetDisplayID # not-yet
 C_PetJournal.ClearSearchFilter # not-yet
 C_PetJournal.DismissSummonedPet # not-yet
-C_PetJournal.FindPetIDByName # not-yet
 C_PetJournal.GetNonBattlePetLinkByIndex # not-yet
 C_PetJournal.GetOwnedBattlePetString # not-yet
 C_PetJournal.GetPetTeamAverageLevel # not-yet
@@ -1072,7 +1069,6 @@ CancelMasterLootRoll # not-yet
 CancelPendingEquip # not-yet
 CancelPreloadingMovie # not-yet
 CancelScene # not-yet
-CancelShapeshiftForm # not-yet
 CaseAccentInsensitiveParse # not-yet
 CenterCamera # intentionally-unsupported: 3D camera/model
 ChannelSetAllSilent # not-yet
@@ -1108,7 +1104,6 @@ DeleteRaidProfile # not-yet
 DescendStop # not-yet
 DetectWowMouse # not-yet
 DismissCompanion # not-yet
-DisplayChannelOwner # not-yet
 DoMasterLootRoll # not-yet
 DoesCurrentLocaleSellExpansionLevels # not-yet
 EJ_GetInstanceForMap # not-yet
@@ -1300,7 +1295,6 @@ GetWarGameTypeInfo # not-yet
 GetWebTicket # not-yet: temporary Lua workaround
 GiveMasterLoot # not-yet
 GuildControlGetRank # not-yet
-GuildInfo # not-yet
 GuildMasterAbsent # not-yet
 GuildNewsSetSticky # not-yet
 HandleAtlasMemberCommand # not-yet
@@ -1420,14 +1414,12 @@ RefreshLFGList # not-yet
 ReleaseAction # not-yet
 RemovePvpTalent # not-yet
 RemoveTalent # not-yet
-RenamePetition # not-yet
 ReplaceGuildMaster # not-yet
 ReportBug # not-yet
 ReportPlayerIsPVPAFK # not-yet
 ReportSuggestion # not-yet
 RequestBottomLeftActionBar # not-yet
 RequeueSkirmish # not-yet
-ResetInstances # not-yet
 ResetView # intentionally-unsupported: 3D camera/model
 ResistancePercent # not-yet
 RespondMailLockSendItem # not-yet
@@ -1457,7 +1449,6 @@ SetCursorByMode # not-yet
 SetCursorHoveredItem # not-yet: temporary Lua workaround
 SetCursorHoveredItemTradeItem # not-yet: temporary Lua workaround
 SetCursorVirtualItem # not-yet
-SetDungeonDifficultyID # not-yet
 SetErrorCallstackHeight # not-yet: temporary Lua workaround
 SetEuropeanNumbers # not-yet
 SetGamePadFreeLook # not-yet
@@ -1471,7 +1462,6 @@ SetGuildTradeSkillItemNameFilter # not-yet
 SetLFGBootVote # not-yet
 SetLFGComment # not-yet
 SetLFGHeaderCollapsed # not-yet
-SetLegacyRaidDifficultyID # not-yet
 SetLootPortrait # not-yet
 SetMacroItem # not-yet
 SetMacroSpell # not-yet
@@ -1483,7 +1473,6 @@ SetPOIIconOverlapPushDistance # not-yet
 SetPartyAssignment # not-yet
 SetPortraitTexture # not-yet: temporary Lua workaround
 SetPortraitTextureFromCreatureDisplayID # not-yet: temporary Lua workaround
-SetRaidDifficultyID # not-yet
 SetRaidProfileOption # not-yet
 SetRaidProfileSavedPosition # not-yet
 SetSelectedScreenResolutionIndex # not-yet
@@ -1496,7 +1485,6 @@ SetupFullscreenScale # not-yet
 ShouldShowExpansionUpgradeBanner # not-yet: temporary Lua workaround
 ShowQuestComplete # not-yet
 ShowQuestOffer # not-yet
-SignPetition # not-yet
 SitStandOrDescendStart # not-yet
 SocketInventoryItem # not-yet
 SortBGList # not-yet
@@ -1558,7 +1546,6 @@ UnlearnSpecialization # not-yet
 UnmuteSoundFile # not-yet: temporary Lua workaround
 UpdateInventoryAlertStatus # not-yet
 UpdateWarGamesList # not-yet
-UseToyByName # not-yet
 UseWorldMapActionButtonSpellOnQuest # not-yet
 VehicleAimDecrement # not-yet
 VehicleAimDownStart # not-yet
