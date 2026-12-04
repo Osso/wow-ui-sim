@@ -137,8 +137,8 @@ observe(84)
 observe(85, 0.625, 0.375, "Take the zeppelin")
 "#;
 
-fn run_world_map_consumer(probe: &str) {
-    crate::common::with_timeout(120, || {
+fn run_world_map_consumer(probe: &'static str) {
+    crate::common::with_timeout(120, move || {
         let env = WowLuaEnv::new().expect("create game environment");
         crate::common::load_game_startup_inventory(&env);
         env.sync_addon_names_to_lua();
