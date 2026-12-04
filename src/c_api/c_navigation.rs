@@ -3,6 +3,9 @@
 //! API declarations: Retail and Forever `InGameNavigationDocumentation.lua`.
 //! Behaviour is INFERRED, R88ff (native evidence pending).
 
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+pub(crate) mod map_waypoint;
+
 use crate::c_api::c_super_track::NavigationTarget;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -55,7 +58,7 @@ fn register_target_queries(state: &mut LuaState, namespace: GcRef<Table>) -> Lua
         state,
         namespace,
         "GetNextWaypointForMap",
-        get_next_waypoint_for_map,
+        map_waypoint::query,
     )?;
     Ok(())
 }
@@ -64,7 +67,10 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if !models_navigation_targets() {
         return Ok(builder);
     }
-    builder.set_function("SetNavigationTarget", set_navigation_target)
+    let builder = builder.set_function("SetNavigationTarget", set_navigation_target)?;
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+    let builder = map_waypoint::register_admin(builder)?;
+    Ok(builder)
 }
 
 pub(crate) fn update_navigation_frame(state: &mut LuaState) -> LuaResult<()> {
@@ -165,12 +171,6 @@ fn get_frame(state: &mut LuaState) -> LuaResult<u32> {
     let frame = frame_ref(state, id)?;
     state.push(frame);
     Ok(1)
-}
-
-fn get_next_waypoint_for_map(_state: &mut LuaState) -> LuaResult<u32> {
-    // VERIFIED (Forever 1.60.1.70707; R88ff): the query-failure branch publishes zero values.
-    // UNKNOWN (Retail 12.1.5.70688; R88ff): no-route result. Waypoint routes are not modeled.
-    Ok(0)
 }
 
 fn get_nearest_party_member_token(state: &mut LuaState) -> LuaResult<u32> {

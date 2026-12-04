@@ -273,6 +273,41 @@ def prune_locked_slot(slot, owner, cap_bytes, recent_hours, dry_run, now):
     return result
 
 
+# Shared-host limits requested by world-of-osso after global OOM kills (2026-12-04).
+MAX_CONCURRENT_COMPILES = 2
+MIN_MEM_AVAILABLE_BYTES = 12 * 1024**3
+
+
+def compiling_slots():
+    slots = set()
+    for cmdline in Path("/proc").glob("[0-9]*/cmdline"):
+        try:
+            argv = cmdline.read_bytes().split(b"\0")
+        except OSError:
+            continue
+        if argv and argv[0].endswith(b"rustc"):
+            found = re.search(rb"wow-ui-sim-targets/slot-(\d+)", b" ".join(argv))
+            if found:
+                slots.add(int(found.group(1)))
+    return slots
+
+
+def mem_available_bytes():
+    for line in Path("/proc/meminfo").read_text().splitlines():
+        if line.startswith("MemAvailable:"):
+            return int(line.split()[1]) * 1024
+    raise ValueError("MemAvailable missing from /proc/meminfo")
+
+
+def check_host_memory(slot):
+    others = compiling_slots() - {slot}
+    if len(others) >= MAX_CONCURRENT_COMPILES:
+        raise ValueError(f"capacity refused: {len(others)} slot compiles running {sorted(others)}")
+    available = mem_available_bytes()
+    if available < MIN_MEM_AVAILABLE_BYTES:
+        raise ValueError(f"capacity refused: MemAvailable {available >> 20} MiB < 12 GiB")
+
+
 def check_capacity(capacity_id):
     # Starvation floor: capacity.sh admits one slot build past the CPU cap while none is compiling.
     env = dict(os.environ, CAPACITY_ID=capacity_id,
@@ -1320,6 +1355,7 @@ def main(argv=None):
     worktree = args.worktree.resolve()
     target = TARGET_ROOT / f"slot-{args.slot}"
     check_owner(target, args.owner)
+    check_host_memory(int(args.slot))
     check_capacity(args.capacity_id)
     check_owner(target, args.owner)
     (SOURCE_ROOT / f"slot-{args.slot}").mkdir(parents=True, exist_ok=True)

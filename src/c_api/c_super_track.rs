@@ -40,6 +40,9 @@ pub struct SuperTrackState {
     pub corpse: bool,
     /// Supplied navigation data is usable only while some target is super-tracked.
     pub navigation_target: Option<NavigationTarget>,
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
+    pub(crate) map_waypoints:
+        std::collections::HashMap<i32, super::c_navigation::map_waypoint::MapWaypoint>,
 }
 
 use super::helpers::{
