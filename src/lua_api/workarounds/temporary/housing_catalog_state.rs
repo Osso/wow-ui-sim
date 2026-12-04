@@ -17,6 +17,8 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         "local install = (function()\n{HOUSING_CATALOG_STATE_LUA}\nend)()\n{install_legacy}"
     );
     lua.exec(&source)?;
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    lua.exec("function C_HousingNeighborhood.IsNeighborhoodManager() return false end")?;
     Ok(())
 }
 

@@ -641,7 +641,6 @@ C_HousingNeighborhood.GetNeighborhoodName # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetNeighborhoodPlotName # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetPreviousHouseIdentifier # not-yet: temporary Lua workaround
 C_HousingNeighborhood.HasPermissionToPurchase # not-yet: temporary Lua workaround
-C_HousingNeighborhood.IsNeighborhoodManager # not-yet: temporary Lua workaround
 C_HousingNeighborhood.IsNeighborhoodOwner # not-yet: temporary Lua workaround
 C_HousingNeighborhood.IsPlotAvailableForPurchase # not-yet: temporary Lua workaround
 C_HousingNeighborhood.IsPlotOwnedByPlayer # not-yet: temporary Lua workaround

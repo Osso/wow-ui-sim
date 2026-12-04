@@ -755,6 +755,25 @@ fn bulletin_board_request_displays_supplied_roster() {
 
 #[cfg(feature = "client-retail")]
 #[test]
+fn bulletin_board_invite_button_tracks_neighborhood_manager() {
+    with_shipped_retail_ui(|env| {
+        env.exec(BULLETIN_REPLY).unwrap();
+        env.exec(r#"
+            local board = HousingBulletinBoardFrame
+            local info = {neighborhoodOwnerType = Enum.NeighborhoodOwnerType.Charter,
+                          neighborhoodName = 'Oak Grove'}
+            for _, manager in ipairs({false, true, false}) do
+                A_Admin.SetHousingNeighborhoodManager(manager)
+                A_Admin.FireEvent('NEIGHBORHOOD_INFO_UPDATED', info)
+                assert(board.ResidentsTab.InviteResidentButton:IsVisible() == manager,
+                       'invite permission differs from supplied manager status')
+            end
+        "#).unwrap();
+    });
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
 fn runeforge_modes_initialize_currency_and_missing_items() {
     with_shipped_retail_ui(|env| {
         env.exec(r#"

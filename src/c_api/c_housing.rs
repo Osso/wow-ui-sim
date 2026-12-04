@@ -37,6 +37,8 @@ pub(crate) mod patch_12_0_7;
     feature = "client-wowforever"
 ))]
 mod presence;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+mod presentation;
 
 pub mod current_house;
 #[cfg(feature = "client-retail")]
@@ -86,6 +88,7 @@ pub(crate) fn register_admin(
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
     let builder = owned_houses::register_admin(builder)?;
     let builder = catalog::register_admin(builder)?;
+    let builder = presentation::register_admin(builder)?;
     house_finder::register_admin(builder)
 }
 
@@ -108,6 +111,8 @@ pub(crate) fn register_c_housing_surface(state: &mut LuaState) -> LuaResult<()> 
 }
 
 fn register_profile_surface(state: &mut LuaState) -> LuaResult<()> {
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    presentation::register(state)?;
     catalog::register(state)?;
     register_profile_service_methods(state)?;
     register_profile_widget_methods(state)

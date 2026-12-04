@@ -756,7 +756,6 @@ C_HousingNeighborhood = __wow_merge_namespace(C_HousingNeighborhood, {
   GetPreviousHouseIdentifier = function() return "Sunspire Retreat" end,
   HasPermissionToPurchase = function() return false end,
   InvitePlayerToNeighborhood = __wow_noop,
-  IsNeighborhoodManager = function() return false end,
   IsNeighborhoodOwner = function() return true end,
   IsPlayerInOtherPlayersPlot = function() return false end,
   IsPlotAvailableForPurchase = function() return false end,
