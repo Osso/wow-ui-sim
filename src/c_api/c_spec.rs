@@ -262,10 +262,7 @@ fn learn_pvp_talent(state: &mut LuaState) -> LuaResult<u32> {
 fn select_retail_pvp_talent(sim: &mut crate::lua_api::SimState, id: i32, slot: usize) -> bool {
     let pvp = &mut sim.pvp_talents;
     let inputs = &mut sim.pvp_talent_tooltip;
-    let eligible = pvp.can_use
-        && pvp.info_by_id.get(&id).is_some_and(|row| {
-            row.available && row.unlocked == Some(true) && !row.dependencies_unmet
-        });
+    let eligible = pvp.can_use && pvp.info_by_id.get(&id).is_some_and(pvp_talent_eligible);
     if !eligible
         || !inputs
             .slots
@@ -289,6 +286,11 @@ fn select_retail_pvp_talent(sim: &mut crate::lua_api::SimState, id: i32, slot: u
         row.selected = pvp.selected_talent_ids.contains(&row.talent_id);
     }
     true
+}
+
+#[cfg(feature = "client-retail")]
+fn pvp_talent_eligible(row: &PvpTalentInfoRecord) -> bool {
+    row.available && row.unlocked == Some(true) && !row.dependencies_unmet
 }
 
 fn register_c_specialization_info_inspect_method(

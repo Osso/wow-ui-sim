@@ -15,11 +15,12 @@ local function row(text)
         end
         f = EnumerateFrames(f)
     end
+    return nil
 end
 local function create(name)
     dropdown:OpenMenu()
     A_Admin.AdvanceTime(.3)
-    assert(row(TALENT_FRAME_DROP_DOWN_NEW_LOADOUT)):Click()
+    assert(row(TALENT_FRAME_DROP_DOWN_NEW_LOADOUT), 'new loadout row missing: '..name):Click()
     local d = ClassTalentLoadoutCreateDialog
     assert(d:IsVisible())
     d.NameControl:GetEditBox():SetText(name)
@@ -34,8 +35,8 @@ end
 local function edit(name)
     dropdown:OpenMenu()
     A_Admin.AdvanceTime(.3)
-    local r = assert(row(name))
-    assert(r:GetScript('OnEnter'))(r)
+    local r = assert(row(name), 'edit loadout row missing: '..name)
+    assert(r:GetScript('OnEnter'), 'hover script missing: '..name)(r)
     for _, gear in ipairs({r:GetChildren()}) do
         if gear:IsObjectType('Button') and gear.Texture and gear.Texture:GetTexture() == 311226 and gear:IsVisible() then
             gear:Click('LeftButton')

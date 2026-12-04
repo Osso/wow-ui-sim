@@ -228,7 +228,6 @@ fn join_and_route_channel(
 fn empty_discord_notice(state: &mut LuaState, empty: Val) -> Val {
     let discord = create_table(state);
     for field in [
-        "userID",
         "globalName",
         "lastOnlineGUID",
         "lastOnlineName",
@@ -236,6 +235,8 @@ fn empty_discord_notice(state: &mut LuaState, empty: Val) -> Val {
     ] {
         table_set(state, discord, field, empty);
     }
+    // ChatFrameUtil.GetDecoratedSenderName treats zero as no Discord sender.
+    table_set(state, discord, "userID", Val::Num(0.0));
     table_set(state, discord, "type", Val::Num(0.0));
     for field in [
         "hasAttachment",

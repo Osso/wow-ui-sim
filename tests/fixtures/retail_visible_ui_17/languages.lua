@@ -19,9 +19,13 @@ for _, f in ipairs(SettingsPanel:GetSettingsList().ScrollBox:GetFrames()) do
     if s and s:GetVariable() == 'textLocale' then text = f.Control.Dropdown end
 end
 assert(text:IsVisible())
-text:OpenMenu()
-A_Admin.AdvanceTime(.2)
-assert(text:IsMenuOpen())
+for _, locale in ipairs({'enUS', 'frFR'}) do
+    SetCVar('textLocale', locale)
+    text:OpenMenu()
+    A_Admin.AdvanceTime(.2)
+    assert(text:IsMenuOpen(), 'menu must open for '..locale)
+    text:CloseMenu()
+end
 local locales = {GetAvailableLocales()}
 local seen = {}
 for _, locale in ipairs(locales) do seen[locale] = true end

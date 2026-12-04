@@ -12,8 +12,8 @@ local b = QuestMapFrame.QuestSessionManagement.ExecuteSessionCommand
 assert(b:IsVisible() and b:IsEnabled() and C_QuestSession.CanStop())
 b:Click()
 local d = QuestSessionManager.CheckStopDialog
-assert(d:IsVisible() and d.ButtonContainer.Cancel:IsEnabled())
-d.ButtonContainer.Cancel:Click()
+assert(d:IsVisible() and d.ButtonContainer.Decline:IsEnabled())
+d.ButtonContainer.Decline:Click()
 assert(not d:IsVisible() and C_QuestSession.CanStop())
 assert(C_QuestSession.GetPendingCommand() == Enum.QuestSessionCommand.None)
 b:Click()

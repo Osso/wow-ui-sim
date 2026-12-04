@@ -419,6 +419,7 @@ fn reset_chat_windows(state: &mut LuaState) -> LuaResult<u32> {
         for (offset, name) in names.into_iter().enumerate() {
             let index = offset as i32 + 1;
             let mut window = ChatWindow::for_index(index);
+            window.messages = ChatWindow::initial_message_groups(index);
             window.name = name;
             window.font_size = size;
             sim.chat_windows.insert(index, window);
