@@ -24,13 +24,14 @@ local f=ChatFrame1
 assert(f:ContainsMessageGroup('SAY') and f:ContainsMessageGroup('WHISPER'), 'General routing')
 assert(f:IsEventRegistered('CHAT_MSG_SAY') and f:IsEventRegistered('CHAT_MSG_WHISPER'), 'General event routing')
 assert(not ChatFrame2:ContainsMessageGroup('SAY') and not ChatFrame2:ContainsMessageGroup('WHISPER'), 'Combat Log routing')
+A_Admin.SetPartySize(1); A_Admin.SetPartyMember(1,'Thrynn',1,20); A_Admin.AdvanceTime(.6)
 local name,guid=UnitName('party1'),UnitGUID('party1')
-assert(name and guid)
+assert(name=='Thrynn' and guid, 'supplied sender identity')
 local function receive(event, text, id)
     local before=f:GetNumMessages()
     A_Admin.FireEvent(event,text,name,'','','','',0,0,'',0,id,guid,0,false,false,false,false,{userID=0})
     A_Admin.AdvanceTime(.6)
-    assert(f:GetNumMessages()==before+1)
+    assert(f:GetNumMessages()==before+1, 'incoming line '..id..' count '..before..' -> '..f:GetNumMessages())
     return f:GetMessageInfo(before+1)
 end
 local text='Audit message from party member'
@@ -40,9 +41,9 @@ local whisper='Audit whisper from party member'
 message=receive('CHAT_MSG_WHISPER',whisper,322)
 assert(message~=whisper and message:find(whisper,1,true) and message:find(name,1,true),message)
 A_Admin.SetChatLineCensored(323,true)
-assert(receive('CHAT_MSG_SAY','[censored]',323)=='[censored]')
+assert(receive('CHAT_MSG_SAY','[censored]',323)=='[censored]', 'censored line is unformatted')
 A_Admin.SetChatLineCensored(323,false)
-assert(receive('CHAT_MSG_SAY','Approved',323):find(name,1,true))
+assert(receive('CHAT_MSG_SAY','Approved',323):find(name,1,true), 'approved line is formatted')
 "#;
 
 #[test]
