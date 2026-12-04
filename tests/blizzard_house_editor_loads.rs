@@ -564,10 +564,11 @@ fn blizzard_house_editor_house_editor_mode_enum_publishes_six_modes(env: &WowLua
 }
 }
 
-prefork_full_ui_case! {
-fn original_storage_limit_tooltip_reads_supplied_counts(env: &WowLuaEnv) {
+#[test]
+fn original_storage_limit_tooltip_reads_supplied_counts() {
+    let env = crate::common::selected_game_ui::load_selected_game_ui("", &[]);
+    load_house_editor(&env);
     env.exec(r#"
-        assert(C_AddOns.LoadAddOn('Blizzard_HouseEditor'))
         local label = HouseEditorFrame.StoragePanel.OptionsContainer.CategoryTotal
         for _, row in ipairs({{34, 4, 50}, {82, 2, 60}}) do
             A_Admin.SetHousingStorageCounts(row[1], row[2], row[3])
@@ -579,5 +580,4 @@ fn original_storage_limit_tooltip_reads_supplied_counts(env: &WowLuaEnv) {
             label:GetScript('OnLeave')(label)
         end
     "#).unwrap();
-}
 }

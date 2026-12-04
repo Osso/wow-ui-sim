@@ -671,10 +671,11 @@ fn blizzard_housing_bulletin_board_dependency_loads_via_game_screen_pass(env: &W
 }
 }
 
-prefork_full_ui_case! {
-fn original_neighborhood_rename_dialog_reads_current_name(env: &WowLuaEnv) {
+#[test]
+fn original_neighborhood_rename_dialog_reads_current_name() {
+    let env = crate::common::selected_game_ui::load_selected_game_ui("", &[]);
+    load_housing_bulletin_board(&env);
     env.exec(r#"
-        assert(C_AddOns.LoadAddOn('Blizzard_HousingBulletinBoard'))
         local dialog = NeighborhoodChangeNameDialog
         for _, name in ipairs({'Pine Creek', 'Silver Grove'}) do
             A_Admin.SetCurrentNeighborhoodName(name)
@@ -683,5 +684,4 @@ fn original_neighborhood_rename_dialog_reads_current_name(env: &WowLuaEnv) {
             dialog:Hide()
         end
     "#).unwrap();
-}
 }
