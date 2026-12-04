@@ -693,7 +693,6 @@ impl Default for LootMethodState {
             // Other profiles retain their existing initial state.
             method: match crate::client_profile::ACTIVE {
                 crate::client_profile::ClientProfile::Wrath => "freeforall",
-                crate::client_profile::ClientProfile::WowForever => "group",
                 _ => "personalloot",
             }
             .into(),
