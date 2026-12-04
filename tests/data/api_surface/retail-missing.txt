@@ -981,7 +981,6 @@ C_TradeSkillUI.IsRecipeRepeating # not-yet
 C_TradeSkillUI.IsRecipeSearchInProgress # not-yet
 C_TradeSkillUI.IsRecraftReagentValid # not-yet
 C_TradeSkillUI.ObliterateItem # not-yet
-C_TradeSkillUI.OpenRecipe # not-yet
 C_TradeSkillUI.RecraftRecipe # not-yet
 C_TradeSkillUI.RecraftRecipeForOrder # not-yet
 C_TradeSkillUI.SetOnlyShowAvailableForOrders # not-yet
