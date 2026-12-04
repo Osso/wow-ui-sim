@@ -152,3 +152,50 @@ fn forever_original_map_pins_use_supplied_navigation_waypoints() {
             .expect("original super-tracked waypoint pins");
     });
 }
+
+const GRAVEYARD_PINS: &str = r#"
+A_Admin.SetPlayerHealth(0, 100)
+RepopMe()
+A_Admin.SetCemeterySelectionAvailable(true)
+local template = "SelectableGraveyardPinTemplate"
+local function supply(map, id, x, y, name, selectable)
+    A_Admin.SetMapGraveyards({mapID=map, graveyards={{graveyardID=id,
+        areaPoiID=id, x=x, y=y, name=name, textureIndex=0, isGraveyardSelectable=selectable}}})
+end
+local function observe(id, x, y, name, selectable)
+    local pin = WorldMapFrame:EnumeratePinsByTemplate(template)()
+    assert(pin, "supplied cemetery did not appear on the original map")
+    assert(WorldMapFrame:GetNumActivePinsByTemplate(template) == 1)
+    local actualX, actualY = pin:GetPosition()
+    assert(actualX == x and actualY == y and pin.name == name,
+        "wrong graveyard name or location")
+    assert(pin.graveyardID == id and pin.isGraveyardSelectable == selectable,
+        "wrong graveyard identity or selection state")
+end
+supply(84, 71, 0.125, 0.5, "West cemetery", true)
+supply(85, 93, 0.75, 0.25, "East cemetery", false)
+OpenWorldMap(84)
+observe(71, 0.125, 0.5, "West cemetery", true)
+OpenWorldMap(85)
+observe(93, 0.75, 0.25, "East cemetery", false)
+A_Admin.SetMapGraveyards({mapID=85, graveyards={}})
+assert(WorldMapFrame:GetNumActivePinsByTemplate(template) == 0, "stale cemetery pins")
+OpenWorldMap(84)
+observe(71, 0.125, 0.5, "West cemetery", true)
+"#;
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_map_pins_use_supplied_graveyard_list(env: &WowLuaEnv) {
+    env.exec(GRAVEYARD_PINS).expect("original selectable graveyard pins");
+}
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_map_pins_use_supplied_graveyard_list() {
+    crate::common::with_timeout(120, || {
+        crate::common::forever_game_env().exec(GRAVEYARD_PINS)
+            .expect("original selectable graveyard pins");
+    });
+}
