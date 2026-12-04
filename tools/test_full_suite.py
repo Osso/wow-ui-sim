@@ -537,7 +537,7 @@ class CertifiedSuiteTests(unittest.TestCase):
         git('config', 'user.name', 'Test')
         git('config', 'user.email', 'test@example.invalid')
         (self.repo / 'source').write_text('frozen source\n')
-        git('add', 'source')
+        git('add', '-A')
         git('commit', '-qm', 'fixture')
         self.sha = git('rev-parse', 'HEAD')
         git('remote', 'add', 'origin', str(self.repo))
