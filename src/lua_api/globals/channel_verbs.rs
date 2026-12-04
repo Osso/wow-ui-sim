@@ -333,8 +333,14 @@ fn list_channels(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+// VERIFIED (R88h174): the named form accepts a string or a number as text.
+// INFERRED: publish the simulator's local response, not a synchronous Lua return value.
 fn list_channel_by_name(state: &mut LuaState) -> LuaResult<u32> {
-    let name = String::from_stack(state, 1)?;
+    let name = match stack_val(state, 1) {
+        Val::Num(number) => number.to_string(),
+        Val::Str(_) => String::from_stack(state, 1)?,
+        _ => return Err(rilua::runtime_error("Usage: ListChannelByName(channel)")),
+    };
     let (found, player) = {
         let sim = borrow_state(state)?;
         (
@@ -603,7 +609,12 @@ fn register_display_channel_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 fn register_channel_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetChannelList", get_channel_list)?;
-    if cfg!(feature = "client-retail") {
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        // VERIFIED (R88h174): both builds register these globals.
         LuaApiMut::register_function(lua, "ListChannels", list_channels)?;
         LuaApiMut::register_function(lua, "ListChannelByName", list_channel_by_name)?;
     }
