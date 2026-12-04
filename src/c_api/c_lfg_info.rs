@@ -76,6 +76,37 @@ fn single_queue_category_matches(
         || (category == RAID_FINDER && dungeon.max_players > 5)
 }
 
+/// INFERRED: cancel only the selected queue or matching proposal.
+#[cfg(feature = "client-retail")]
+pub(crate) fn leave_single_queue(state: &mut LuaState) -> LuaResult<(bool, bool)> {
+    let category = i32::from_stack(state, 1)?;
+    let id = i32::from_stack(state, 2)?;
+    let mut sim = borrow_state_mut(state)?;
+    let removed = sim
+        .lfg_queued_dungeons
+        .get_mut(&category)
+        .is_some_and(|ids| ids.remove(&id));
+    if sim
+        .lfg_queued_dungeons
+        .get(&category)
+        .is_some_and(|ids| ids.is_empty())
+    {
+        sim.lfg_queued_dungeons.remove(&category);
+        sim.lfg_active_categories.remove(&category);
+    }
+    if sim.lfg_active_categories.is_empty() {
+        sim.lfg_queue_pop_due_at = None;
+    }
+    let proposal = sim
+        .lfg_active_proposal
+        .as_ref()
+        .is_some_and(|p| p.category == category && p.dungeon_id == id);
+    if proposal {
+        sim.lfg_active_proposal = None;
+    }
+    Ok((removed, proposal))
+}
+
 // Enum values: Forever 70707 LFGConstantsDocumentation.lua:126–135.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[repr(u8)]

@@ -25,6 +25,8 @@ pub struct RemotePlayerIdentity {
 }
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(state, state.global, "UnitIsSameServer", unit_is_same_server)?;
     register_location_queries(state, namespace)?;
     register_character_queries(state, namespace)
 }
@@ -309,5 +311,20 @@ fn is_mirror_image(state: &mut LuaState) -> LuaResult<u32> {
 fn is_returning_character(state: &mut LuaState) -> LuaResult<u32> {
     let flag = borrow_state(state)?.player.returning_character;
     state.push(Val::Bool(flag));
+    Ok(1)
+}
+
+// Retail UnitDocumentation.lua:2261; INFERRED same realm component as PlayerLocation.
+#[cfg(feature = "client-retail")]
+fn unit_is_same_server(state: &mut LuaState) -> LuaResult<u32> {
+    let unit = String::from_stack(state, 1)?;
+    let same = {
+        let sim = borrow_state(state)?;
+        let local = existing_guid_for_unit(&sim, "player");
+        let remote = existing_guid_for_unit(&sim, &unit);
+        let local = local.as_deref().and_then(server_id);
+        local.is_some() && local == remote.as_deref().and_then(server_id)
+    };
+    state.push(Val::Bool(same));
     Ok(1)
 }

@@ -11,9 +11,19 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(crate) fn register_c_pet_battles_surface(state: &mut LuaState) -> LuaResult<()> {
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(state, state.global, "UnitCanPetBattle", unit_can_pet_battle)?;
     let namespace = ensure_namespace(state, "C_PetBattles")?;
     table_set_rust_fn_static(state, namespace, "GetPetSpeciesID", get_pet_species_id)?;
     table_set_rust_fn_static(state, namespace, "GetPetType", get_pet_type)?;
+    register_pet_catalog(state, namespace)?;
+    register_action_queries(state, namespace)
+}
+
+fn register_pet_catalog(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
@@ -27,6 +37,13 @@ pub(crate) fn register_c_pet_battles_surface(state: &mut LuaState) -> LuaResult<
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Mists {
         table_set_rust_fn_static(state, namespace, "GetDisplayID", get_display_id)?;
     }
+    Ok(())
+}
+
+fn register_action_queries(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
@@ -78,7 +95,10 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         crate::client_profile::ClientProfile::Retail
             | crate::client_profile::ClientProfile::WowForever
     ) {
-        builder.set_function("SetPetBattleActionLegality", set_action_legality)
+        let builder = builder.set_function("SetPetBattleActionLegality", set_action_legality)?;
+        #[cfg(feature = "client-retail")]
+        let builder = builder.set_function("SetPetBattleDuelEligibility", set_duel_eligibility)?;
+        Ok(builder)
     } else {
         Ok(builder)
     }
@@ -235,4 +255,36 @@ fn get_pet_species_id(state: &mut LuaState) -> LuaResult<u32> {
 
     state.push(species_id.map_or(Val::Nil, |id| Val::Num(id as f64)));
     Ok(1)
+}
+
+// Retail UnitDocumentation.lua:784–796. INFERRED supplied eligibility by GUID pair.
+#[cfg(feature = "client-retail")]
+fn unit_can_pet_battle(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::globals::unit_misc::existing_guid_for_unit;
+    let unit = String::from_stack(state, 1)?;
+    let target = String::from_stack(state, 2)?;
+    let eligible = {
+        let sim = borrow_state(state)?;
+        existing_guid_for_unit(&sim, &unit)
+            .zip(existing_guid_for_unit(&sim, &target))
+            .is_some_and(|pair| {
+                pair.0 != pair.1 && sim.pet_battles.runtime.duel_eligible_pairs.contains(&pair)
+            })
+    };
+    state.push(Val::Bool(eligible));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn set_duel_eligibility(state: &mut LuaState) -> LuaResult<u32> {
+    let pair = (String::from_stack(state, 1)?, String::from_stack(state, 2)?);
+    let eligible = bool::from_stack(state, 3)?;
+    let mut sim = borrow_state_mut(state)?;
+    let pairs = &mut sim.pet_battles.runtime.duel_eligible_pairs;
+    if eligible {
+        pairs.insert(pair);
+    } else {
+        pairs.remove(&pair);
+    }
+    Ok(0)
 }

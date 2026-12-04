@@ -7,10 +7,10 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if ACTIVE != ClientProfile::WowForever {
+    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         return Ok(());
     }
-    // Forever MailInfoDocumentation.lua:51–57.
+    // Retail and Forever MailInfoDocumentation.lua:51–57.
     let ns = ensure_namespace(state, "C_Mail")?;
     table_set_rust_fn_static(state, ns, "IsCommandPending", is_command_pending)
 }

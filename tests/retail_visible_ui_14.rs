@@ -1,0 +1,167 @@
+#![cfg(feature = "client-retail")]
+
+use wow_ui_sim::lua_api::WowLuaEnv;
+
+fn replay(env: &WowLuaEnv, script: &str) {
+    env.set_screen_size(1600.0, 1200.0);
+    env.exec("local p=StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED'); if p then p:GetButton2():Click() end; A_Admin.SetManualClock(100)").unwrap();
+    env.exec(script).unwrap();
+}
+
+prefork_full_ui_case! {
+fn original_open_all_mail_claims_two_letters(env: &WowLuaEnv) {
+    replay(env, r#"
+        A_Admin.ClearBags(); A_Admin.SetMoney(100000); A_Admin.ClearInbox();
+        A_Admin.AddMail('Audit Sender','Audit supplies','Audit body',12345,{{item_id=1728,count=1},{item_id=2840,count=8}},12);
+        A_Admin.AddMail('Second Sender','More supplies','Audit body',400,{{item_id=2840,count=3}},12);
+        A_Admin.OpenMailbox(); A_Admin.AdvanceTime(.6);
+        assert(OpenAllMail:IsVisible() and OpenAllMail:IsEnabled());
+        OpenAllMail:Click();
+        assert(not OpenAllMail:IsEnabled());
+        for i=1,8 do A_Admin.AdvanceTime(1) end;
+        assert(GetMoney()==112745 and C_Item.GetItemCount(1728)==1 and C_Item.GetItemCount(2840)==11);
+        assert(OpenAllMail:IsEnabled() and OpenAllMail:GetText()==OPEN_ALL_MAIL_BUTTON);
+    "#);
+}
+}
+
+prefork_full_ui_case! {
+fn original_bag_shift_left_splits_two_distinct_stacks(env: &WowLuaEnv) {
+    replay(env,r#"
+        A_Admin.ClearBags(); A_Admin.AddBagItem(0,5,2840,8); A_Admin.AddBagItem(0,6,2840,5);
+        OpenBackpack(); A_Admin.AdvanceTime(.6);
+        local function bagButton(slot)
+            local b=EnumerateFrames();
+            while b do
+                if b:IsVisible() and b.GetItemLocation and b.GetBagID and b:GetBagID()==0 and b:GetID()==slot then return b end
+                b=EnumerateFrames(b);
+            end
+        end
+        for _,v in ipairs({{5,8,7},{6,5,8}}) do
+            A_Admin.SetShiftKeyDown(true); assert(bagButton(v[1])):Click('LeftButton'); A_Admin.SetShiftKeyDown(false);
+            assert(StackSplitFrame:IsVisible() and StackSplitFrame.maxStack==v[2]);
+            StackSplitFrame.RightButton:Click(); StackSplitFrame.RightButton:Click(); StackSplitFrame.OkayButton:Click();
+            A_Admin.AdvanceTime(.2); assert(bagButton(v[3])):Click('LeftButton'); A_Admin.AdvanceTime(.3);
+            assert(C_Container.GetContainerItemInfo(0,v[1]).stackCount==v[2]-3);
+            assert(C_Container.GetContainerItemInfo(0,v[3]).stackCount==3);
+        end
+    "#);
+}
+}
+
+prefork_full_ui_case! {
+fn original_party_menu_projects_linked_guid(env: &WowLuaEnv) {
+    replay(env,r#"
+        A_Admin.SetPartySize(2); A_Admin.SetPartyMember(1,'Audit One',2,80); A_Admin.SetPartyMember(2,'Audit Two',8,80);
+        A_Admin.SetPartyLeader(0); A_Admin.AdvanceTime(.6);
+        A_Admin.SetRAFLinkedGUID(UnitGUID('party1'),true);
+        A_Admin.SetPetBattleDuelEligibility(UnitGUID('player'),UnitGUID('party1'),true);
+        for _,unit in ipairs({'party1','party2'}) do
+            A_Admin.SetPlayerFullControl(unit=='party1');
+            UnitPopup_OpenMenu('PARTY',{unit=unit}); A_Admin.AdvanceTime(.3);
+            local menu=assert(Menu.GetManager():GetOpenMenu());
+            local found, duel, trade=false,false,nil;
+            for _,row in ipairs({menu:GetChildren()}) do
+                if row:IsVisible() and row.fontString then
+                    local text=row.fontString:GetText();
+                    if text==RAF_SUMMON then found=true end; if text==PET_BATTLE_PVP_DUEL then duel=true end; if text==TRADE then trade=row end;
+                end
+            end
+            assert(found==(unit=='party1'), 'RAF menu row differs from supplied relationship');
+            assert(duel==(unit=='party1'), 'pet duel row differs from supplied eligibility');
+            assert(trade and trade:IsEnabled()==(unit=='party1'), 'trade row must reflect player control');
+            Menu.GetManager():CloseMenus();
+        end
+    "#);
+}
+}
+
+prefork_full_ui_case! {
+fn original_self_menu_projects_specialization_for_two_classes(env: &WowLuaEnv) {
+    replay(env,r#"
+        A_Admin.SetPartySize(2); A_Admin.SetPartyLeader(0);
+        for _,cls in ipairs({2,8}) do
+            A_Admin.SetPlayerClass(cls); A_Admin.SetGarrisonVisitObservation(cls==2,false); A_Admin.AdvanceTime(.6);
+            UnitPopup_OpenMenu('SELF',{fromPlayerFrame=true,ownerFrame=PlayerFrame,unit='player'}); A_Admin.AdvanceTime(.3);
+            local menu=assert(Menu.GetManager():GetOpenMenu());
+            local found,visit=false,false;
+            for _,row in ipairs({menu:GetChildren()}) do
+                if row:IsVisible() and row.fontString then
+                    local text=row.fontString:GetText(); if text==SELECT_LOOT_SPECIALIZATION then found=true end; if text==GARRISON_VISIT_LEADER then visit=true end;
+                end
+            end
+            assert(found,'missing loot specialization row for class '..cls);
+            assert(visit==(cls==2));
+            Menu.GetManager():CloseMenus();
+        end
+    "#);
+}
+}
+
+prefork_full_ui_case! {
+fn original_trade_cancel_unaccepts_two_offers(env: &WowLuaEnv) {
+    replay(env,r#"
+        A_Admin.ClearBags(); A_Admin.SetTarget('Audit Partner',20,8,false);
+        for _,item in ipairs({1728,2840}) do
+            A_Admin.RequestTrade('Audit Partner'); assert(StaticPopup_FindVisible('TRADE')):GetButton1():Click();
+            A_Admin.AddBagItem(0,5,item,1); C_Container.PickupContainerItem(0,5); TradePlayerItem1ItemButton:Click();
+            A_Admin.AdvanceTime(.3); local name=GetTradePlayerItemInfo(1); assert(name);
+            TradeFrameTradeButton:Click(); A_Admin.FireEvent('TRADE_ACCEPT_UPDATE',1,0);
+            assert(TradeFrame.acceptState==1 and TradeHighlightPlayer:IsVisible());
+            TradeFrameCancelButton:Click(); A_Admin.AdvanceTime(.3);
+            assert(TradeFrame:IsVisible() and TradeFrame.acceptState==0 and not TradeHighlightPlayer:IsVisible());
+            assert(GetTradePlayerItemInfo(1)==name and TradeFrameTradeButton:IsEnabled());
+            TradeFrameCancelButton:Click(); A_Admin.FireEvent('TRADE_CLOSED'); A_Admin.AdvanceTime(.3);
+        end
+    "#);
+}
+}
+
+prefork_full_ui_case! {
+fn original_inspect_preview_uses_two_guid_appearance_lists(env: &WowLuaEnv) {
+    replay(env,r#"
+        A_Admin.SetPartySize(2); A_Admin.SetPartyMember(1,'Audit One',2,80); A_Admin.SetPartyMember(2,'Audit Two',8,80);
+        for i,unit in ipairs({'party1','party2'}) do
+            local guid=UnitGUID(unit);
+            A_Admin.SetInspectTransmog(guid,{{appearanceID=i*100,secondaryAppearanceID=0,illusionID=0}});
+            InspectUnit(unit); A_Admin.FireEvent('INSPECT_READY',guid); A_Admin.AdvanceTime(.3);
+            assert(InspectFrame:IsVisible() and InspectFrame.unit==unit);
+            assert(InspectPaperDollFrame.ViewButton:IsEnabled()); InspectPaperDollFrame.ViewButton:Click(); A_Admin.AdvanceTime(.3);
+            assert(DressUpFrame:IsVisible());
+            assert(C_TransmogCollection.GetInspectItemTransmogInfoList()[1].appearanceID==i*100);
+            HideUIPanel(DressUpFrame); HideUIPanel(InspectFrame);
+        end
+    "#);
+}
+}
+
+prefork_full_ui_case! {
+fn original_talent_import_dialog_creates_two_named_loadouts(env: &WowLuaEnv) {
+    replay(env,r#"
+        PlayerSpellsUtil.ToggleClassTalentFrame(); A_Admin.AdvanceTime(.3);
+        local f=PlayerSpellsFrame.TalentsFrame;
+        local function row(text)
+            local b=EnumerateFrames(); while b do
+                if b:IsVisible() and b:IsObjectType('Button') then
+                    if b:GetText()==text then return b end
+                    for _,r in ipairs({b:GetRegions()}) do
+                        if r:IsObjectType('FontString') and r:GetText()==text then return b end
+                    end
+                end
+                b=EnumerateFrames(b);
+            end
+            error('missing row '..text);
+        end
+        for _,name in ipairs({'Audit Import A','Audit Import B'}) do
+            local spec=PlayerUtil.GetCurrentSpecID(); local count=#C_ClassTalents.GetConfigIDsBySpecID(spec);
+            local export=f:GetLoadoutExportString(); assert(type(export)=='string' and #export>0);
+            f.LoadSystem:GetDropdown():OpenMenu(); A_Admin.AdvanceTime(.3); row(TALENT_FRAME_DROP_DOWN_IMPORT):Click();
+            local d=ClassTalentLoadoutImportDialog; assert(d:IsVisible());
+            d.NameControl:GetEditBox():SetText(name); d.ImportControl:GetEditBox():SetText(export);
+            assert(d.AcceptButton:IsEnabled()); d.AcceptButton:Click(); A_Admin.AdvanceTime(.3);
+            assert(not d:IsVisible()); local ids=C_ClassTalents.GetConfigIDsBySpecID(spec); assert(#ids==count+1);
+            assert(C_Traits.GetConfigInfo(ids[#ids]).name==name);
+        end
+    "#);
+}
+}

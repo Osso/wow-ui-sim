@@ -95,7 +95,6 @@ C_ChatInfo.ResetDefaultZoneChannels # not-yet
 C_ChatInfo.SendAddonMessageLogged # not-yet
 C_ChatInfo.SwapChatChannelsByChannelIndex # not-yet
 C_ClassTalents.DeleteConfig # not-yet
-C_ClassTalents.ImportLoadout # not-yet
 C_ClassTalents.RenameConfig # not-yet
 C_ClassTalents.SaveConfig # not-yet
 C_ClassTalents.SetUsesSharedActionBars # not-yet
@@ -472,8 +471,6 @@ C_Garrison.IsOnGarrisonMap # not-yet
 C_Garrison.IsOnShipmentQuestForNPC # not-yet
 C_Garrison.IsOnShipyardMap # not-yet
 C_Garrison.IsPlayerInGarrison # not-yet
-C_Garrison.IsUsingPartyGarrison # not-yet
-C_Garrison.IsVisitGarrisonAvailable # not-yet
 C_Garrison.MarkMissionComplete # not-yet
 C_Garrison.MissionBonusRoll # not-yet
 C_Garrison.PlaceBuilding # not-yet
@@ -725,7 +722,6 @@ C_Loot.IsLegacyLootModeEnabled # not-yet
 C_LoreText.RequestLoreTextForCampaignID # not-yet
 C_Macro.SetMacroExecuteLineCallback # not-yet
 C_Mail.GetCraftingOrderMailInfo # not-yet
-C_Mail.IsCommandPending # not-yet
 C_MajorFactions.IsWeeklyRenownCapped # not-yet
 C_Map.GetMapHighlightPulseInfo # not-yet
 C_MerchantFrame.SellAllJunkItems # not-yet
@@ -844,7 +840,6 @@ C_RecruitAFriend.ClaimActivityReward # not-yet
 C_RecruitAFriend.ClaimNextReward # not-yet
 C_RecruitAFriend.GenerateRecruitmentLink # not-yet
 C_RecruitAFriend.GetRecruitActivityRequirementsText # not-yet
-C_RecruitAFriend.IsRecruitAFriendLinked # not-yet
 C_RecruitAFriend.RemoveRAFRecruit # not-yet
 C_RecruitAFriend.RequestUpdatedRecruitmentInfo # not-yet
 C_Reincarnation.GetReincarnatingCharacter # not-yet: temporary Lua workaround
@@ -1029,7 +1024,6 @@ C_TradeSkillUI.GetRecipeInfoForSkillLineAbility # not-yet
 C_TradeSkillUI.GetRecipeItemLevelFilter # not-yet
 C_TradeSkillUI.GetRecraftItems # not-yet
 C_TradeSkillUI.GetSalvagableItemIDs # not-yet
-C_TradeSkillUI.GetSkillLineForGear # not-yet
 C_TradeSkillUI.GetSubCategories # not-yet
 C_TradeSkillUI.IsEnchantTargetValid # not-yet
 C_TradeSkillUI.IsNearProfessionSpellFocus # not-yet
@@ -1065,7 +1059,6 @@ C_Transmog.ExtractTransmogIDList # not-yet
 C_TransmogCollection.GetAppearanceCameraIDBySource # intentionally-unsupported: 3D camera/model
 C_TransmogCollection.GetCategoryCollectedCount # not-yet
 C_TransmogCollection.GetCategoryTotal # not-yet
-C_TransmogCollection.GetInspectItemTransmogInfoList # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
 C_TransmogCollection.UpdateUsableAppearances # not-yet
 C_Trophy.MonumentChangeAppearanceToTrophyID # not-yet
@@ -1114,7 +1107,6 @@ C_VoiceChat.IsMemberMuted # not-yet
 C_VoiceChat.IsMemberMutedForAll # not-yet
 C_VoiceChat.IsMemberSilenced # not-yet
 C_VoiceChat.IsParentalMuted # not-yet
-C_VoiceChat.IsPlayerUsingVoice # not-yet
 C_VoiceChat.IsSilenced # not-yet
 C_VoiceChat.IsSpeakForMeAllowed # not-yet
 C_VoiceChat.LeaveChannel # not-yet
@@ -1175,7 +1167,6 @@ CancelPreloadingMovie # not-yet
 CancelScene # not-yet
 CancelShapeshiftForm # not-yet
 CancelSpellByName # not-yet
-CancelTradeAccept # not-yet
 CancelUnitBuff # not-yet
 CannotBeResurrected # not-yet
 CaseAccentInsensitiveParse # not-yet
@@ -1420,10 +1411,8 @@ GuildInfo # not-yet
 GuildMasterAbsent # not-yet
 GuildNewsSetSticky # not-yet
 HandleAtlasMemberCommand # not-yet
-HasFullControl # not-yet
 HasKey # not-yet
 HasLoadedCUFProfiles # not-yet
-HasLootSpecializations # not-yet
 HasWandEquipped # not-yet
 HearthAndResurrectFromArea # not-yet
 InGuildParty # not-yet
@@ -1486,7 +1475,6 @@ LearnPvpTalent # not-yet
 LearnPvpTalents # not-yet
 LearnTalent # not-yet
 LearnTalents # not-yet
-LeaveSingleLFG # not-yet
 ListChannelByName # not-yet
 ListChannels # not-yet
 LoadURLIndex # not-yet
@@ -1687,10 +1675,8 @@ TurnInGuildCharter # not-yet
 TurnOrActionStart # not-yet
 TurnOrActionStop # not-yet
 UnitBattlePetSpeciesID # not-yet
-UnitCanPetBattle # not-yet
 UnitHasRelicSlot # not-yet
 UnitInAnyGroup # not-yet
-UnitIsSameServer # not-yet
 UnitOwnerGUID # not-yet
 UnitSelectionType # not-yet
 UnlearnSpecialization # not-yet
