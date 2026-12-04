@@ -5,7 +5,7 @@ use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default)]
 pub struct StorageCounts {
     pub total: u32,
     pub exempt: u32,
@@ -36,7 +36,7 @@ pub(in crate::c_api::c_housing) fn register(state: &mut LuaState) -> LuaResult<(
 }
 
 fn total_owned(state: &mut LuaState) -> LuaResult<u32> {
-    let counts = borrow_state(state)?.housing.catalog.storage_counts.clone();
+    let counts = borrow_state(state)?.housing.catalog.storage_counts;
     state.push(Val::Num(f64::from(counts.total)));
     state.push(Val::Num(f64::from(counts.exempt)));
     Ok(2)

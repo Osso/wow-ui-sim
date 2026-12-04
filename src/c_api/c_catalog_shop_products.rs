@@ -138,18 +138,7 @@ pub struct DecorQuantity {
 pub(crate) fn register_c_catalog_shop_products(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_CatalogShop")?;
     #[cfg(feature = "rest-policy-flags")]
-    table_set_rust_fn_static(state, namespace, "GetNewProducts", |s| {
-        let ids = borrow_state(s)?
-            .catalog_shop_products
-            .new_product_ids
-            .clone();
-        let result = create_table(s);
-        s.push(result);
-        for (index, id) in ids.iter().enumerate() {
-            set_table_array(s, result, index as i64 + 1, Val::Num(f64::from(*id)));
-        }
-        Ok(1)
-    })?;
+    table_set_rust_fn_static(state, namespace, "GetNewProducts", new_products)?;
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
@@ -187,6 +176,20 @@ fn set_new_products(state: &mut LuaState) -> LuaResult<u32> {
         .catalog_shop_products
         .new_product_ids = ids;
     Ok(0)
+}
+
+#[cfg(feature = "rest-policy-flags")]
+fn new_products(state: &mut LuaState) -> LuaResult<u32> {
+    let ids = borrow_state(state)?
+        .catalog_shop_products
+        .new_product_ids
+        .clone();
+    let result = create_table(state);
+    state.push(result);
+    for (index, id) in ids.into_iter().enumerate() {
+        set_table_array(state, result, index as i64 + 1, Val::Num(f64::from(id)));
+    }
+    Ok(1)
 }
 
 fn has_new_products(state: &mut LuaState) -> LuaResult<u32> {
