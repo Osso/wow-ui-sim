@@ -4,11 +4,11 @@ The item-context queries expose eligibility and presentation records associated 
 
 ## What it must do
 
-- [ ] INFERRED: `CanScrapItem`, `CanViewItemPowers`, `IsItemCorrupted`, `IsItemCorruptionRelated`, and `IsItemCorruptionResistant` read independent supplied eligibility observations for the occupied location. Two copies of one template can disagree.
-- [ ] INFERRED: `DoesItemMatchBonusTreeReplacement`, `DoesItemMatchTargetEnchantingSpell`, and `DoesItemMatchTrackJump` publish the matching response only for the supplied pending spell and item identity.
-- [ ] INFERRED: `GetItemConversionOutputIcon` returns the supplied output icon, or nil when no output is supplied.
-- [ ] INFERRED: `IsItemSpecificToPlayerClass` checks whether the resident ItemSparse allowable-class mask restricts the item to exactly the current player's class.
-- [ ] INFERRED: `GetScrappingMachineName` returns the supplied interaction name, including a change between scrapping machines.
+- [x] INFERRED: `CanScrapItem`, `CanViewItemPowers`, `IsItemCorrupted`, `IsItemCorruptionRelated`, and `IsItemCorruptionResistant` read independent supplied eligibility observations for the occupied location. Two copies of one template can disagree.
+- [x] INFERRED: `DoesItemMatchBonusTreeReplacement`, `DoesItemMatchTargetEnchantingSpell`, and `DoesItemMatchTrackJump` publish the matching response only for the supplied pending spell and item identity.
+- [x] INFERRED: `GetItemConversionOutputIcon` returns the supplied output icon, or nil when no output is supplied.
+- [x] INFERRED: `IsItemSpecificToPlayerClass` checks whether the resident ItemSparse allowable-class mask restricts the item to exactly the current player's class.
+- [x] INFERRED: `GetScrappingMachineName` returns the supplied interaction name, including a change between scrapping machines.
 
 VERIFIED: Retail `ItemDocumentation.lua:50,65,139,169,184,397,1423,1438,1453,1544` and `ScrappingMachineUIDocumentation.lua:50` declare these functions. Forever/PTR `ItemDocumentation.lua:50,65,161,191,206,419,1460,1475,1490,1581` and `ScrappingMachineUIDocumentation.lua:50` declare the same names.
 

@@ -46,8 +46,8 @@ for _,pair in ipairs({{first,second},{second,first}}) do
     assert(C_Item.GetItemConversionOutputIcon(yes)==134400)
     assert(C_Item.GetItemConversionOutputIcon(no)==134414)
 end
-A_Admin.SetPlayerClass(8)
-assert(C_Item.IsItemSpecificToPlayerClass(200315))
+A_Admin.SetPlayerClass(2)
+assert(C_Item.IsItemSpecificToPlayerClass(211993))
 assert(not C_Item.IsItemSpecificToPlayerClass(6948))
 for _,name in ipairs({'First Scrapper','Second Scrapper'}) do
     A_Admin.SetScrappingMachineName(name)

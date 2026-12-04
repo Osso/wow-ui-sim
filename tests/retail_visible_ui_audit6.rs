@@ -289,6 +289,7 @@ fn owned_item_context_original_bag_filter(env: &WowLuaEnv) {
 
 const CONVERSION_ICON: &str = r#"
 A_Admin.ClearBags()
+A_Admin.SetItemLocationInputs(105,false,{})
 A_Admin.AddBagItem(0,1,6948,1)
 local loc=ItemLocation:CreateFromBagAndSlot(0,1)
 A_Admin.SetItemInteractionScenario(Enum.UIItemInteractionType.ItemConversion,{6948},1,901,
@@ -300,7 +301,7 @@ for _,icon in ipairs({134400,134414}) do
     A_Admin.SetOwnedItemContext(loc,'{"conversionOutputIcon":'..icon..'}')
     assert(C_ItemInteraction.SetPendingItem(loc))
     output:RefreshIcon()
-    assert(output.icon:GetTexture()==icon)
+    assert(GetItemButtonIconTexture(output):GetTexture()==icon)
     C_ItemInteraction.ClearPendingItem()
 end
 HideUIPanel(frame)
@@ -330,12 +331,12 @@ fn owned_item_context_original_corruption_glow(env: &WowLuaEnv) {
 
 const CLASS_SET_REWARD: &str = r#"
 C_AddOns.LoadAddOn('Blizzard_WeeklyRewards')
-for _,class in ipairs({8,5}) do
+for _,class in ipairs({2,1}) do
     A_Admin.SetPlayerClass(class)
-    local activity={type=Enum.WeeklyRewardChestThresholdType.Activities,rewards={{type=Enum.CachedRewardType.Item,id=200315}}}
-    assert(select(16,C_Item.GetItemInfo(200315)))
+    local activity={type=Enum.WeeklyRewardChestThresholdType.Activities,rewards={{type=Enum.CachedRewardType.Item,id=211993}}}
+    assert(select(16,C_Item.GetItemInfo(211993)))
     local found=WeeklyRewardsFrame:FindFirstNonRaidActivityWithClassSetReward({activity})
-    assert((found==activity.type)==(class==8))
+    assert((found==activity.type)==(class==2))
 end
 "#;
 
@@ -348,7 +349,7 @@ fn owned_item_context_original_class_set_reward(env: &WowLuaEnv) {
 const AZERITE_VIEW_POWERS: &str = r#"
 A_Admin.EquipItem(1,221125)
 local class=select(3,UnitClass('player'))
-A_Admin.SetAzeriteEmpoweredCatalog(string.format('{"heartEquipped":true,"heartPowerLevel":15,"items":{"221125":{"%d":[{"azeritePowerIDs":[10],"unlockLevel":5}]}}}',class))
+A_Admin.SetAzeriteEmpoweredCatalog(string.format('{"heartEquipped":true,"heartPowerLevel":15,"powers":{"10":{"spellID":853,"specs":[]},"20":{"spellID":100,"specs":[]},"30":{"spellID":116,"specs":[]}},"items":{"221125":{"%d":[{"azeritePowerIDs":[10],"unlockLevel":5},{"azeritePowerIDs":[20],"unlockLevel":10},{"azeritePowerIDs":[30],"unlockLevel":15}]}}}',class))
 local loc=ItemLocation:CreateFromEquipmentSlot(1)
 assert(C_AzeriteEmpoweredItem.IsAzeriteEmpoweredItem(loc))
 SetModifiedClick('EXPANDITEM','SHIFT')
