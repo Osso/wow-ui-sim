@@ -156,7 +156,7 @@ fn secure_namespace(
 fn register_secure_namespace(state: &mut LuaState) -> LuaResult<()> {
     let namespace = secure_namespace(state)?;
     table_set_rust_fn_static(state, namespace, "GetEntryCount", entry_count)?;
-    table_set_rust_fn_static(state, namespace, "GetCurrentEntryInfo", current_event_info)?;
+    table_set_rust_fn_static(state, namespace, "GetCurrentEntryInfo", current_entry_info)?;
     table_set_rust_fn_static(state, namespace, "GetCurrentEventInfo", current_event_info)?;
     table_set_rust_fn_static(
         state,
@@ -208,6 +208,20 @@ fn current_entry_index(state: &mut LuaState) -> LuaResult<u32> {
     let index = borrow_state(state)?.combat_log_history.current_entry;
     state.push(Val::Num(index as f64));
     Ok(1)
+}
+
+fn current_entry_info(state: &mut LuaState) -> LuaResult<u32> {
+    // R88h169: Retail returns no values when the current entry pointer is absent.
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        let has_entry = borrow_state(state)?
+            .combat_log_history
+            .current_entry_values()
+            .is_some();
+        if !has_entry {
+            return Ok(0);
+        }
+    }
+    current_event_info(state)
 }
 
 fn current_event_info(state: &mut LuaState) -> LuaResult<u32> {

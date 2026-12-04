@@ -5,7 +5,7 @@ Retail and WoW Forever expose a shared Rust-backed history model in `src/c_api/c
 ## What it must do
 
 - [x] Start with no history. Do not create combat events automatically; accept records only through explicit host input.
-- [x] Preserve the prior fixture's empty results: count `0`, one `nil` from secure current-entry/current-event queries, `false` from empty seeks, and `false` from `ShouldShowCurrentEntry`.
+- [x] Preserve the prior fixture's empty results: count `0`, one `nil` from secure current-event queries and Forever current-entry queries; zero values from Retail secure current-entry when absent (VERIFIED, R88h169), `false` from empty seeks, and `false` from `ShouldShowCurrentEntry`.
 - [x] Return each supplied record's values in order. Start traversal at the newest record and move to the previous record when the secure processor requests it.
 - [ ] INFERRED: Past the oldest matching record, return `false` and expose no current entry, so the original processor cannot emit it again. Default seeks apply the selected event filters. `ignoreFilter` traverses all records.
 - [x] Keep retention time, message limit, filtered-event enablement, current-entry state and the filter-settings value isolated per simulator environment. Preserve filter-settings table identity through `ApplyFilterSettings`. Defaults `300`, `300`, `false` and `0` are **INFERRED** from the previous fixture.
@@ -39,7 +39,7 @@ Retail and WoW Forever expose a shared Rust-backed history model in `src/c_api/c
 
 ## Known gaps (current cycle)
 
-- [ ] Native empty-query arity, cursor boundary behavior and filter matching remain unproved; the implemented contract is fixture parity only.
+- [ ] UNKNOWN: Native backward exhaustion and whole-event matching; the implemented traversal is an inferred simulator policy.
 - [ ] Native event ingestion is not modeled. The simulator uses explicit host-supplied records.
 - [ ] Retention pruning, restrictions, taint and secret-value behavior are not modeled by this history slice.
 
