@@ -46,7 +46,7 @@ fn original_startattack_addresses_both_requested_enemies() {
         drop(state);
         submit_slash_commands(
             &env,
-            "submit('/stopattack'); assert(not UnitCastingInfo('player'))",
+            "StopAttack(); assert(not UnitCastingInfo('player'), 'attack reset did not clear the marker')",
         );
     }
     submit_slash_commands(

@@ -1,4 +1,3 @@
-A_Admin.SetManualClock(100)
 local function tick() A_Admin.AdvanceTime(.2) end
 local pop = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
 if pop then pop:GetButton2():Click() end

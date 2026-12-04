@@ -1,4 +1,3 @@
-A_Admin.SetManualClock(100)
 local function tick() A_Admin.AdvanceTime(.6) end
 local function quote(price)
     A_Admin.ClearInbox()
