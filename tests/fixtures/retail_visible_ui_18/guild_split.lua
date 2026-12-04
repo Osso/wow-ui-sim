@@ -2,7 +2,7 @@ local p=StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED'); if p then p:GetButton
 local function tick() A_Admin.AdvanceTime(.4) end
 local function findFrame(pred) local f=EnumerateFrames(); while f do if f:IsVisible() and pred(f) then return f end; f=EnumerateFrames(f) end end
 local function shown(f) return f and f:IsVisible() end
-A_Admin.SetGuildInfo('Vault Keepers','Banker',12); A_Admin.AddGuildBankTab('General','Interface\\Icons\\INV_Misc_Bag_10',true,true,-1,-1,false); A_Admin.AddGuildBankTab('Supplies','Interface\\Icons\\INV_Misc_Bag_10',true,false,3,2,false); A_Admin.AddGuildBankItem(1,1,2840,8); A_Admin.AddGuildBankItem(1,14,19019,2); A_Admin.AddGuildBankItem(2,5,2840,8); A_Admin.SetGuildBankMoney(1234567); A_Admin.OpenGuildBank(); tick(); assert(GuildBankFrame:IsVisible());  
+A_Admin.SetGuildInfo('Vault Keepers','Banker',12); A_Admin.AddGuildBankTab('General','Interface\\Icons\\INV_Misc_Bag_10',true,true,-1,-1,false); A_Admin.AddGuildBankTab('Supplies','Interface\\Icons\\INV_Misc_Bag_10',true,false,3,2,false); A_Admin.AddGuildBankItem(1,1,2840,8); A_Admin.AddGuildBankItem(1,14,19019,2); A_Admin.AddGuildBankItem(2,5,2840,8); A_Admin.SetGuildBankMoney(1234567); A_Admin.OpenGuildBank(); tick(); assert(GuildBankFrame:IsVisible());
 local function split(slot, item, quantity, size)
     local b = assert(findFrame(function(f) return f:GetID() == slot and f.OnClick == GuildBankItemButtonMixin.OnClick end))
     assert(b:IsEnabled())
