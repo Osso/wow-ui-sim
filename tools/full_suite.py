@@ -357,9 +357,10 @@ def take_batch(families, costs, single=False, shared_fixture=False):
 def run_profile_integration(plan, checkout, log, env, budget, timeout_tests,
                             memory_costs, timing_path, grouped_families):
     costs = json.loads((checkout / "tools/integration-costs.json").read_text())
-    return run_dynamic_suite(plan["command"], checkout, log, env, costs, budget,
-                             timeout_tests, memory_costs, timing_path=timing_path,
-                             grouped_families=grouped_families)
+    step, _, output = run_dynamic_suite(
+        plan["command"], checkout, log, env, costs, budget, timeout_tests,
+        memory_costs, timing_path=timing_path, grouped_families=grouped_families)
+    return step, output
 
 
 def run_dynamic_suite(command, checkout, log, env, costs, budget, timeout_tests,

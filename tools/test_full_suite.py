@@ -326,7 +326,7 @@ class IntegrationShardingTests(unittest.TestCase):
         (config / 'grouped-fixture-families.json').write_text('{"families": []}')
         timings = self.root / 'forever-timings.json'
         import io
-        step, _, output = self.runner.run_profile_integration(
+        step, output = self.runner.run_profile_integration(
             {'command': [str(self.launcher), '--unit=fixture', '-p', 'MemoryMax=9G',
                          '--', str(binary)]}, self.root, io.StringIO(), dict(os.environ),
             self.runner.TestBudget(2, 24), (), self.memory_costs, timings, [])
