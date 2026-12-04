@@ -319,7 +319,8 @@ class IntegrationShardingTests(unittest.TestCase):
     def test_nonretail_profile_integration_writes_per_name_timings(self):
         names = ['alpha::case']
         binary = self.root / 'test-binary'
-        write_executable(binary, selection_script(names, 'pass'))
+        write_executable(binary, selection_script(
+            names, "pass\n    print('test result: ok. 1 passed; 0 failed; 0 ignored', flush=True)"))
         config = self.root / 'tools'
         config.mkdir()
         (config / 'integration-costs.json').write_text('{}')
@@ -1196,7 +1197,7 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
         self.assertIn(f'--working-directory={mount}', unit)
         self.assertEqual((self.home / 'test-ld-path').read_text(), str(self.slot))
         self.assertEqual((self.home / 'test-thread-counts').read_text().splitlines(),
-                         [self.env.get('FULL_SUITE_INTEGRATION_JOBS', '3'),
+                         ['1',
                           self.env.get('FULL_SUITE_JOBS', '16'),
                           self.env.get('FULL_SUITE_JOBS', '16')])
         self.assertTrue(all(step.get('exit', 0) == 0
@@ -1252,7 +1253,8 @@ sys.exit(runner.run(sys.argv[2], 1, sys.argv[3], "ptr"))
                                env=self.env, capture_output=True, text=True, timeout=10)
         self.assertNotEqual(rerun.returncode, 0, rerun.stderr)
         self.assertEqual(canonical.read_text(), passed)
-        attempts = list(results.glob(f'{self.sha}-ptr-attempt-*.json'))
+        attempts = [path for path in results.glob(f'{self.sha}-ptr-attempt-*.json')
+                    if not path.name.endswith('-timings.json')]
         self.assertEqual(len(attempts), 2)
         self.assertEqual(json.loads(self.latest_attempt().read_text())['steps']['integration']['exit'], 7)
 
