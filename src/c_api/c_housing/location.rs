@@ -25,6 +25,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     ] {
         table_set_rust_fn_static(state, housing, name, function)?;
     }
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    register_neighborhood_name(state)?;
     let decor = ensure_namespace(state, "C_HousingDecor")?;
     table_set_rust_fn_static(state, decor, "IsHouseExteriorDoorHovered", door_hovered)?;
     let layout = ensure_namespace(state, "C_HousingLayout")?;
@@ -92,4 +94,27 @@ fn set_current_name(state: &mut LuaState) -> LuaResult<u32> {
         .location
         .current_neighborhood_name = name;
     Ok(0)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn register_neighborhood_name(state: &mut LuaState) -> LuaResult<()> {
+    let namespace = ensure_namespace(state, "C_HousingNeighborhood")?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetNeighborhoodName",
+        current_neighborhood_name,
+    )
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn current_neighborhood_name(state: &mut LuaState) -> LuaResult<u32> {
+    let name = borrow_state(state)?
+        .housing
+        .location
+        .current_neighborhood_name
+        .clone();
+    let value = create_string(state, &name);
+    state.push(value);
+    Ok(1)
 }

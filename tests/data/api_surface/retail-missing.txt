@@ -641,7 +641,6 @@ C_HousingNeighborhood.GetCornerstonePurchaseMode # not-yet: temporary Lua workar
 C_HousingNeighborhood.GetDiscountedMovePrice # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetMoveCooldownTime # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetNeighborhoodMapData # not-yet: temporary Lua workaround
-C_HousingNeighborhood.GetNeighborhoodName # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetNeighborhoodPlotName # not-yet: temporary Lua workaround
 C_HousingNeighborhood.GetPreviousHouseIdentifier # not-yet: temporary Lua workaround
 C_HousingNeighborhood.HasPermissionToPurchase # not-yet: temporary Lua workaround
