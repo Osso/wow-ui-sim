@@ -518,8 +518,6 @@ C_HouseExterior.GetHoveredFixtureDebugInfo # not-yet: temporary Lua workaround
 C_HouseExterior.HasHoveredFixture # not-yet: temporary Lua workaround
 C_HouseExterior.IsAnyDecorAttachedToCoreFixture # not-yet: temporary Lua workaround
 C_HouseExterior.IsAnyDecorAttachedToDoor # not-yet: temporary Lua workaround
-C_HouseExterior.IsExteriorDecorHidden # not-yet: temporary Lua workaround
-C_HouseExterior.SetExteriorDecorHidden # not-yet: temporary Lua workaround
 C_Housing.AcceptNeighborhoodOwnership # not-yet
 C_Housing.CanTakeReportScreenshot # not-yet
 C_Housing.CreateGuildNeighborhood # not-yet

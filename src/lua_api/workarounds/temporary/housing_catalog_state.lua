@@ -415,7 +415,6 @@ local __wow_housing_neighborhood_state = {
 }
 
 local __wow_housing_exterior_state = {
-  decorHidden = false,
   selectedExteriorType = 1,
   selectedExteriorTypeName = "Sunspire Cottage",
   selectedSize = Enum.HousingFixtureSize and Enum.HousingFixtureSize.Medium or 3,
@@ -826,10 +825,6 @@ C_HouseExterior = __wow_merge_namespace(C_HouseExterior, {
     return coreFixtureType == Enum.HousingFixtureType.Base
   end,
   IsAnyDecorAttachedToDoor = function() return true end,
-  IsExteriorDecorHidden = function() return __wow_housing_exterior_state.decorHidden end,
-  SetExteriorDecorHidden = function(decorHidden)
-    __wow_housing_exterior_state.decorHidden = not not decorHidden
-  end,
 })
 C_HousingCatalog = __wow_merge_namespace(C_HousingCatalog, {
   DeletePreviewCartDecor = __wow_noop,

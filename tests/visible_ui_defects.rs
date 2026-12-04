@@ -793,6 +793,31 @@ fn housing_market_shop_tracks_supplied_featured_availability() {
 
 #[cfg(feature = "client-retail")]
 #[test]
+fn exterior_hide_decor_checkbox_tracks_visibility_changes() {
+    with_shipped_retail_ui(|env| {
+        env.exec(r#"
+            local mode = Enum.HouseEditorMode.ExteriorCustomization
+            A_Admin.SetHouseEditorStatus(true, Enum.HousingResult.Success, mode)
+            A_Admin.SetHouseEditorModeAvailability(mode, Enum.HousingResult.Success)
+            HousingFramesUtil.ToggleHouseEditor()
+            A_Admin.CompleteHouseEditorModeChange(Enum.HousingResult.Success)
+            local frame = HouseEditorFrame.ExteriorCustomizationModeFrame
+            local button = frame.CoreOptionsPanel.HideDecorButton.Button
+            assert(frame:IsVisible() and button:IsVisible(), 'exterior option unavailable')
+            for _, hidden in ipairs({true, false, true}) do
+                C_HouseExterior.SetExteriorDecorHidden(hidden)
+                assert(button:GetChecked() == hidden, 'visibility event not reflected by checkbox')
+            end
+            button:Click()
+            assert(not C_HouseExterior.IsExteriorDecorHidden())
+            button:Click()
+            assert(C_HouseExterior.IsExteriorDecorHidden())
+        "#).unwrap();
+    });
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
 fn runeforge_modes_initialize_currency_and_missing_items() {
     with_shipped_retail_ui(|env| {
         env.exec(r#"

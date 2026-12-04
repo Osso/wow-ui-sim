@@ -415,6 +415,8 @@ pub struct HousingState {
     pub house_finder_selected_plot: Option<i32>,
     pub catalog: crate::c_api::c_housing::catalog::HousingCatalogState,
     pub exterior: crate::c_api::c_housing::exterior::HouseExteriorState,
+    /// INFERRED: whether the editor is hiding exterior decorations.
+    pub exterior_decor_hidden: bool,
     #[cfg(feature = "housing-inspect-mode")]
     pub inspect_mode: crate::c_api::c_housing::inspect_mode::InspectModeState,
     /// Inferred pending request only; never a selected or placed decor instance.

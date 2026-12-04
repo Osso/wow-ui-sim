@@ -22,6 +22,9 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         r#"
         function C_HousingNeighborhood.IsNeighborhoodManager() return false end
         function C_HousingCatalog.HasFeaturedEntries() return true end
+        local decorHidden = false
+        function C_HouseExterior.IsExteriorDecorHidden() return decorHidden end
+        function C_HouseExterior.SetExteriorDecorHidden(value) decorHidden = not not value end
     "#,
     )?;
     Ok(())
