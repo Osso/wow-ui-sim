@@ -28,9 +28,11 @@ assert(box:IsVisible() and frame.ContextButton:IsVisible())
 local function check(name,passed)
     box:SetText('')
     box:Insert(name)
-    assert(frame.RenameFlow.Spinner:IsShown())
-    A_Admin.AdvanceTime(1.2)
-    A_Admin.AdvanceTime(.1)
+    assert(box:GetText()==name,'name input mismatch')
+    for i=1,5 do A_Admin.AdvanceTime(.4) end
+    local checked,result=frame:GetNameCheckStatus()
+    local expected=passed and Enum.GuildErrorType.Success or Enum.GuildErrorType.NameAlreadyExists
+    assert(checked==name and result==expected,'missing or incorrect check reply for '..name)
     assert(frame:GetNameCheckPassed()==passed and frame.ContextButton:IsEnabled()==passed,name)
     assert(not frame.RenameFlow.Spinner:IsShown(),'name check did not finish')
 end
