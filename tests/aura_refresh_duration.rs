@@ -30,6 +30,7 @@ fn fixture_aura(spell_id: i32, instance_id: i32, helpful: bool, expiration: f64)
 
 fn fixture_party(expiration: f64) -> PartyMember {
     PartyMember {
+        raid_subgroup: None,
         map_position: None,
         faction_group: None,
         #[cfg(feature = "client-retail")]

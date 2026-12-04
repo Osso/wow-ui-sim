@@ -343,6 +343,7 @@ fn seed_group(env: &WowLuaEnv, count: usize, local_leader: bool) {
     state.party_leader_index = if local_leader { None } else { Some(0) };
     state.party_members = (0..count)
         .map(|index| PartyMember {
+            raid_subgroup: None,
             map_position: None,
             faction_group: None,
             #[cfg(feature = "client-retail")]

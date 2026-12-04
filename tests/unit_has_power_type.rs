@@ -92,6 +92,7 @@ mod retail {
 
     fn focus_member() -> PartyMember {
         PartyMember {
+            raid_subgroup: None,
             map_position: None,
             faction_group: None,
             #[cfg(feature = "client-retail")]

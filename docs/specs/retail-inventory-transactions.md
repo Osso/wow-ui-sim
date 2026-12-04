@@ -24,7 +24,7 @@ The original Retail trade, Auction House, mail, bank, and merchant panels settle
 - `src/lua_api/globals/mail_verbs.rs`: draft debit and inbox delivery.
 - `src/lua_api/globals/missing_surface/auction_house/posting.rs`: item/commodity posting and local escrow.
 - `src/c_api/container_inventory.rs`, `src/c_api/forever_startup/bank_access/item_moves.rs`: container-use routing and bank moves.
-- `src/lua_api/globals/real/merchant_purchases.rs`, `src/lua_api/globals/real/merchant_repair/repair_all.rs`: personal sale, buyback, and repair.
+- `src/lua_api/globals/real/merchant_purchases.rs`, `src/c_api/merchant_repair.rs`: personal sale, buyback, and repair.
 - `src/lua_api/globals/real/guild_bank_withdrawal.rs`: deposit uses the existing guild item collection and notification.
 
 ## Tests asserting this spec

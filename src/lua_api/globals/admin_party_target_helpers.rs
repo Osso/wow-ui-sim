@@ -59,6 +59,7 @@ pub(super) fn make_target_info(
 /// party beyond the seeded roster.
 pub(super) fn default_party_member() -> PartyMember {
     PartyMember {
+        raid_subgroup: None,
         map_position: None,
         faction_group: None,
         #[cfg(feature = "client-retail")]
@@ -215,6 +216,9 @@ pub(super) fn set_party_size(state: &mut LuaState) -> LuaResult<u32> {
             st.party_members.push(default_party_member());
         }
         st.party_members.truncate(size);
+        if size == 0 {
+            st.player_raid_subgroup = None;
+        }
         st.party_group_active = size > 0;
         let next_leader = None;
         let leader_changed = st.party_leader_index != next_leader;

@@ -236,3 +236,14 @@ fn nav_bar_dropdown_maps_and_supplied_difficulty_redirects() {
         assert_eq!(row, (true, true, false, false, false, 3, 9, 4));
     });
 }
+
+#[test]
+fn forever_expansion_for_level_reads_pinned_caps() {
+    let env = common::forever_game_env();
+    env.exec(r#"
+        assert(GetExpansionForLevel(20) == LE_EXPANSION_CLASSIC)
+        assert(GetExpansionForLevel(60) == LE_EXPANSION_CLASSIC)
+        assert(GetExpansionForLevel(68) == LE_EXPANSION_BURNING_CRUSADE)
+        assert(select('#', GetExpansionForLevel(0)) == 0)
+    "#).unwrap();
+}

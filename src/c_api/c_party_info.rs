@@ -904,6 +904,10 @@ fn convert_to_party(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
     if sim.party_group_active && sim.party_members.len() < 5 {
         sim.party_is_raid = Some(false);
+        sim.player_raid_subgroup = None;
+        for member in &mut sim.party_members {
+            member.raid_subgroup = None;
+        }
     }
     Ok(0)
 }

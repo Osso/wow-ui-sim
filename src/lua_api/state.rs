@@ -1048,7 +1048,7 @@ macro_rules! build_empty_sim_state {
             merchant_repair_capable: false,
             merchant_sell_all_junk_feature_enabled: false,
             tabard_frame_open: false,
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             tabard_vendor: Default::default(),
             trainer_frame_open: false,
             socket_frame_open: false,
@@ -1353,6 +1353,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "unit-role-assignment")]
             unit_roles: HashMap::new(),
             party_leader_index: None,
+            player_raid_subgroup: None,
             ready_check: ReadyCheckState::default(),
             voice_chat: VoiceChatState::default(),
             #[cfg(feature = "client-retail")]

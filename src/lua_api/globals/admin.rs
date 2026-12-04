@@ -146,7 +146,7 @@ fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::c_housing::editor::register_admin(builder)?;
     let builder = super::real::lfg_role_check::register_admin(builder)?;
     let builder = crate::c_api::c_instance_leaver::register_admin(builder)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = super::real::tabard_vendor::register_admin(builder)?;
     #[cfg(feature = "client-retail")]
     let builder = crate::c_api::c_islands_queue::register_admin(builder)?;
