@@ -402,7 +402,12 @@ pub(crate) fn cast_spell_by_name(state: &mut LuaState) -> LuaResult<u32> {
     if name.is_empty() {
         return Ok(0);
     }
-    if let Some(spell_id) = resolve_spell_id_by_name(state, &name) {
+    let spell_id = resolve_spell_id_by_name(state, &name).or_else(|| {
+        name.parse::<u32>()
+            .ok()
+            .filter(|id| crate::spells::get_spell(*id).is_some())
+    });
+    if let Some(spell_id) = spell_id {
         let _unit = Option::<String>::from_stack(state, 2)?;
         execute_spell_by_id(state, spell_id)?;
     } else {
