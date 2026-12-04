@@ -717,3 +717,20 @@ fn ping_target_setting_has_typed_default_and_updates() {
     let errors = &env.state().borrow().lua_errors;
     assert!(errors.is_empty(), "{errors:?}");
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_advanced_options_follow_spell_diminish_support() {
+    let supported = ACTIVE == ClientProfile::Retail;
+    for preference in ["0", "1"] {
+        let env = load_game_ui_before_startup();
+        env.exec(&format!(r#"SetCVar("spellDiminishPVPEnemiesEnabled", "{preference}")"#))
+            .expect("set the PvP display preference before settings registration");
+        fire_startup_events_for_screen(&env, ScreenKind::Game);
+        let options: (bool, bool) = env.eval(r#"
+            return Settings.GetSetting("spellDiminishPVPEnemiesEnabled") ~= nil,
+                   Settings.GetSetting("spellDiminishPVPOnlyTriggerableByMe") ~= nil
+        "#).expect("read original Advanced Options registrations");
+        assert_eq!(options, (supported, supported), "PvP diminishing returns options");
+    }
+}

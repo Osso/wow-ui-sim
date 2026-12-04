@@ -105,7 +105,10 @@ fn get_spell_diminish_category_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn is_system_supported(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Bool(true));
+    use crate::client_profile::{ACTIVE, ClientProfile};
+
+    // R88h173: Retail 70688 reads a read-only 1; Forever 70707 reads 0.
+    state.push(Val::Bool(ACTIVE != ClientProfile::WowForever));
     Ok(1)
 }
 
@@ -154,6 +157,6 @@ mod tests {
         assert_eq!(count, 8);
         assert_eq!(first_category, 0);
         assert_eq!(first_name, "Root");
-        assert!(supported);
+        assert_eq!(supported, !cfg!(feature = "client-wowforever"));
     }
 }

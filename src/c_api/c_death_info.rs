@@ -14,6 +14,9 @@
 //! the corpse. INFERRED R88g9 (native evidence pending): a supplied position also
 //! marks the corpse as available, the same flag `RetrieveCorpse` clears.
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod graveyards;
+
 use crate::c_api::helpers::set_table_array;
 use crate::c_api::{ensure_namespace, global_val};
 use crate::client_profile::{ACTIVE, ClientProfile};
@@ -52,6 +55,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         return Ok(());
     }
     let namespace = ensure_namespace(state, "C_DeathInfo")?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    graveyards::register(state, namespace)?;
     table_set_rust_fn_static(
         state,
         namespace,
@@ -61,6 +66,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let builder = graveyards::register_admin(builder)?;
     builder
         .set_function("AddSelfResurrectOption", add_option)?
         .set_function("ClearSelfResurrectOptions", |state| {

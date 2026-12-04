@@ -111,3 +111,81 @@ fn forever_closing_the_world_map_ends_the_map_interaction() {
         assert_closing_the_map_ends_the_interaction(&env);
     });
 }
+
+const WAYPOINT_PINS: &str = r#"
+A_Admin.SetMapNavigationWaypoint(84, 0.25, 0.75, "Take the tram")
+A_Admin.SetMapNavigationWaypoint(85, 0.625, 0.375, "Take the zeppelin")
+local template = "SuperTrackWaypointPinTemplate"
+local function observe(mapID, expectedX, expectedY, expectedText)
+    OpenWorldMap(mapID)
+    assert(WorldMapFrame:GetMapID() == mapID, "wrong world-map page")
+    local pin = WorldMapFrame:EnumeratePinsByTemplate(template)()
+    if not expectedText then
+        assert(not pin, "cleared map still has a waypoint pin")
+        return
+    end
+    assert(pin, "supplied route did not appear on the original map")
+    assert(WorldMapFrame:GetNumActivePinsByTemplate(template) == 1)
+    local x, y = pin:GetPosition()
+    assert(x == expectedX and y == expectedY and pin.waypointText == expectedText,
+        "waypoint pin must use the selected map's coordinates and description")
+end
+observe(84, 0.25, 0.75, "Take the tram")
+observe(85, 0.625, 0.375, "Take the zeppelin")
+A_Admin.SetMapNavigationWaypoint(84, nil)
+observe(84)
+observe(85, 0.625, 0.375, "Take the zeppelin")
+"#;
+
+fn run_world_map_consumer(probe: &'static str) {
+    crate::common::with_timeout(120, move || {
+        let env = WowLuaEnv::new().expect("create game environment");
+        crate::common::load_game_startup_inventory(&env);
+        env.sync_addon_names_to_lua();
+        env.apply_post_load_workarounds();
+        let game = wow_ui_sim::screen::ScreenKind::Game;
+        wow_ui_sim::startup::fire_startup_events_for_screen(&env, game);
+        env.exec(probe).expect("original world-map pins");
+    });
+}
+
+#[test]
+fn original_map_pins_use_supplied_navigation_waypoints() {
+    run_world_map_consumer(WAYPOINT_PINS);
+}
+
+const GRAVEYARD_PINS: &str = r#"
+A_Admin.SetPlayerHealth(0, 100)
+RepopMe()
+A_Admin.SetCemeterySelectionAvailable(true)
+local template = "SelectableGraveyardPinTemplate"
+local function supply(map, id, x, y, name, selectable)
+    A_Admin.SetMapGraveyards({mapID=map, graveyards={{graveyardID=id,
+        areaPoiID=id, x=x, y=y, name=name, textureIndex=0, isGraveyardSelectable=selectable}}})
+end
+local function observe(id, x, y, name, selectable)
+    local pin = WorldMapFrame:EnumeratePinsByTemplate(template)()
+    assert(pin, "supplied cemetery did not appear on the original map")
+    assert(WorldMapFrame:GetNumActivePinsByTemplate(template) == 1)
+    local actualX, actualY = pin:GetPosition()
+    assert(actualX == x and actualY == y and pin.name == name,
+        "wrong graveyard name or location")
+    assert(pin.graveyardID == id and pin.isGraveyardSelectable == selectable,
+        "wrong graveyard identity or selection state")
+end
+supply(84, 71, 0.125, 0.5, "West cemetery", true)
+supply(85, 93, 0.75, 0.25, "East cemetery", false)
+OpenWorldMap(84)
+observe(71, 0.125, 0.5, "West cemetery", true)
+OpenWorldMap(85)
+observe(93, 0.75, 0.25, "East cemetery", false)
+A_Admin.SetMapGraveyards({mapID=85, graveyards={}})
+assert(WorldMapFrame:GetNumActivePinsByTemplate(template) == 0, "stale cemetery pins")
+OpenWorldMap(84)
+observe(71, 0.125, 0.5, "West cemetery", true)
+"#;
+
+#[test]
+fn original_map_pins_use_supplied_graveyard_list() {
+    run_world_map_consumer(GRAVEYARD_PINS);
+}
