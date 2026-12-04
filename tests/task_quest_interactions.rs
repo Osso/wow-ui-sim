@@ -22,8 +22,19 @@ fn supply_currencies(env: &WowLuaEnv) -> i32 {
     let mut sim = env.state().borrow_mut();
     let row = &mut sim.quest_log_entries.entries[0];
     let quest = row.quest_id;
-    row.currency_rewards = vec![currency(1166, "Timewarped Badge", 14, 10), currency(1792, "Honor", 29, 23)];
-    sim.quest_log_entries.currency_reward_choices.insert((quest, 1), currency(1792, "Chosen Honor", 9, 9));
+    row.currency_rewards = vec![
+        currency(1166, "Timewarped Badge", 14, 10),
+        currency(1792, "Honor", 29, 23),
+    ];
+    sim.quest_log_entries
+        .currency_reward_choices
+        .insert((quest, 2), currency(1792, "Chosen Honor", 9, 9));
+    for (id, icon) in [(1166, 134400), (1792, 134414)] {
+        let info = sim.currency_info.entry(id).or_default();
+        info.currency_id = id;
+        info.icon_file_id = icon;
+        info.quality = 1;
+    }
     quest
 }
 
@@ -60,7 +71,7 @@ fn original_tutorial_checks_quest_distance(env: &WowLuaEnv) {
     let quest = env.state().borrow().quest_log_entries.entries[0].quest_id;
     env.exec(&format!("TUTORIAL_QUEST_TO_WATCH = {quest}; A_Admin.SetTutorialFlag(10, true)")).unwrap();
     let before = env.state().borrow().tutorial_requests.iter().filter(|&&id| id == 4).count();
-    for (squared, expected) in [(1_000_000.0, before), (25.0, before + 1)] {
+    for (squared, expected) in [(1_000_000, before), (25, before + 1)] {
         env.state().borrow_mut().quest_log_entries.quest_distances.insert(quest, (squared, true));
         env.exec("local frame = EventRegistry.frameEventFrame; frame:GetScript('OnUpdate')(frame, 3)").unwrap();
         let sim = env.state().borrow();
@@ -89,13 +100,17 @@ fn original_world_map_preloads_each_task_reward(env: &WowLuaEnv) {
     supply_rows(env);
     env.state().borrow_mut().quest_log_entries.pending_task_rewards.extend([FIRST, SECOND]);
     env.exec(r#"
+        local notified = false
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('QUEST_DATA_LOAD_RESULT')
+        listener:SetScript('OnEvent', function() notified = true end)
         for _, id in ipairs({90001, 90002}) do
             assert(not HaveQuestRewardData(id))
             assert(not WorldMap_GetWorldQuestRewardType(id))
             assert(HaveQuestRewardData(id))
         end
         assert(not WorldMap_GetWorldQuestRewardType(989898))
-        assert(not HaveQuestRewardData(989898))
+        assert(not HaveQuestRewardData(989898) and not notified)
     "#).unwrap();
 }
 }
@@ -145,8 +160,13 @@ fn task_quest_contract_reads_distinct_records_and_updates_world_watch_membership
     let env = WowLuaEnv::new().unwrap();
     supply_rows(&env);
     let quest = supply_currencies(&env);
-    env.state().borrow_mut().quest_log_entries.quest_distances.extend([(FIRST,(25.0,true)),(SECOND,(6400.0,false))]);
-    env.exec(&QUEST_CONTRACT.replace("QUEST_ID", &quest.to_string())).unwrap();
+    env.state()
+        .borrow_mut()
+        .quest_log_entries
+        .quest_distances
+        .extend([(FIRST, (25, true)), (SECOND, (6400, false))]);
+    env.exec(&QUEST_CONTRACT.replace("QUEST_ID", &quest.to_string()))
+        .unwrap();
 }
 
 const QUEST_CONTRACT: &str = r#"
@@ -159,10 +179,11 @@ const QUEST_CONTRACT: &str = r#"
     local currency = log.GetQuestRewardCurrencyInfo(QUEST_ID, 1, false)
     assert(currency.currencyID == 1166 and currency.bonusRewardAmount == 4 and currency.texture > 0)
     assert(log.GetQuestRewardCurrencyInfo(QUEST_ID, 2, false).currencyID == 1792)
-    local choice = log.GetQuestRewardCurrencyInfo(QUEST_ID, 1, true)
+    assert(log.GetQuestRewardCurrencyInfo(QUEST_ID, 1, true) == nil)
+    local choice = log.GetQuestRewardCurrencyInfo(QUEST_ID, 2, true)
     assert(choice.currencyID == 1792 and choice.name == 'Chosen Honor')
-    assert(log.GetQuestRewardCurrencyInfo(QUEST_ID, 2, true) == nil)
     assert(log.AddWorldQuestWatch(90001, Enum.QuestWatchType.Automatic))
+    assert(not log.AddWorldQuestWatch(90002, Enum.QuestWatchType.Automatic))
     assert(log.AddWorldQuestWatch(90002))
     assert(log.AddWorldQuestWatch(90001, Enum.QuestWatchType.Manual))
     assert(not log.AddWorldQuestWatch(90001, Enum.QuestWatchType.Manual))

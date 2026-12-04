@@ -176,6 +176,14 @@ fn insert_world_watch(
         return false;
     }
     let watches = &mut log.world_quest_watches;
+    if watches
+        .iter()
+        .filter(|(_, current)| *current == kind)
+        .count()
+        >= world_watch_limit(kind)
+    {
+        return false;
+    }
     if let Some((_, existing)) = watches.iter_mut().find(|(quest_id, _)| *quest_id == id) {
         if (*existing, kind) != (QuestWatchType::Automatic, QuestWatchType::Manual) {
             return false;
@@ -185,6 +193,15 @@ fn insert_world_watch(
         watches.push((id, kind));
     }
     true
+}
+
+fn world_watch_limit(kind: QuestWatchType) -> usize {
+    // VERIFIED R88h172, QuestConstantsDocumentation.lua:150–151.
+    // INFERRED: reject at capacity; native eviction policy is unknown.
+    match kind {
+        QuestWatchType::Automatic => 1,
+        QuestWatchType::Manual => 5,
+    }
 }
 
 fn remove_world_quest_watch(state: &mut LuaState) -> LuaResult<u32> {

@@ -34,7 +34,7 @@ pub enum GossipOptionRequest {
     Select {
         option_id: u32,
         text: Option<String>,
-        confirmed: bool,
+        confirmed: Option<bool>,
     },
 }
 
@@ -80,7 +80,7 @@ fn select_option_by_order(state: &mut LuaState) -> LuaResult<u32> {
 fn select_option(state: &mut LuaState, key: fn(&GossipOption) -> u32) -> LuaResult<u32> {
     let input = u32::from_stack(state, 1)?;
     let text = Option::<String>::from_stack(state, 2)?;
-    let confirmed = Option::<bool>::from_stack(state, 3)?.unwrap_or(false);
+    let confirmed = Option::<bool>::from_stack(state, 3)?;
     if let Some((id, prompt)) = submit_selection(state, input, key, text, confirmed)? {
         let text = create_string(state, &prompt.text);
         dispatch_event_now(
@@ -101,7 +101,7 @@ fn submit_selection(
     input: u32,
     key: fn(&GossipOption) -> u32,
     text: Option<String>,
-    confirmed: bool,
+    confirmed: Option<bool>,
 ) -> LuaResult<Option<(u32, GossipOptionConfirmation)>> {
     let mut sim = borrow_state_mut(state)?;
     let dialog = &mut sim.gossip;
@@ -113,7 +113,9 @@ fn submit_selection(
     };
     let option_id = option.gossip_option_id;
     let actions = &mut dialog.option_actions;
-    if !confirmed && let Some(prompt) = actions.confirmations.get(&option_id) {
+    if confirmed != Some(true)
+        && let Some(prompt) = actions.confirmations.get(&option_id)
+    {
         return Ok(Some((option_id, prompt.clone())));
     }
     actions.requests.push(GossipOptionRequest::Select {

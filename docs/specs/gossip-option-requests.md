@@ -5,7 +5,7 @@
 ## What it must do
 
 - [ ] INFERRED: Resolve `SelectOption` by gossip option ID and `SelectOptionByIndex` by the displayed row's `orderIndex`, not the position in the host list. A missing option or a closed dialog must not submit a selection.
-- [ ] INFERRED: If the host supplies a confirmation for a row, send its ID, text and cost to `GOSSIP_CONFIRM` on an unconfirmed selection. A confirmed selection submits the canonical option ID, the optional text, and its confirmed flag as a host request.
+- [ ] INFERRED: If the host supplies a confirmation for a row, send its ID, text and cost to `GOSSIP_CONFIRM` on an unconfirmed selection. A confirmed selection submits the canonical option ID, the optional text, and its optional confirmed flag as a host request.
 - [ ] INFERRED: For the active dialog, record a refresh request. A supplied reply replaces the visible rows before `GOSSIP_OPTIONS_REFRESHED`. No reply must not replace the list or fire the event. Closing or opening another dialog discards any staged reply and confirmation data.
 
 ## How it works

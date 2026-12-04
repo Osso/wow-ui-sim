@@ -1,9 +1,7 @@
 //! Supplied quest distance, task catalog queries and reward-cache readiness.
 
 use super::helpers::{ensure_namespace, read_untainted_signed32_argument, set_table_array};
-use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::quest_surface::{data::WORLD_QUESTS, has_quest_data};
-use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
 use crate::lua_api::sim_substates::QuestLogState;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
@@ -89,7 +87,7 @@ fn distance_squared(state: &mut LuaState) -> LuaResult<u32> {
     let Some((distance, on_continent)) = distance else {
         return Ok(0);
     };
-    state.push(Val::Num(distance));
+    state.push(Val::Num(f64::from(distance)));
     state.push(Val::Bool(on_continent));
     Ok(2)
 }
@@ -111,16 +109,10 @@ fn preload_reward(state: &mut LuaState) -> LuaResult<u32> {
     if !has_quest_data(state, id)? {
         return Ok(0);
     }
-    let loaded = borrow_state_mut(state)?
+    // R88h172: the unrelated RequestLoadQuestByID owns the observed event.
+    borrow_state_mut(state)?
         .quest_log_entries
         .pending_task_rewards
         .remove(&id);
-    if loaded {
-        dispatch_event_now(
-            state,
-            "QUEST_DATA_LOAD_RESULT",
-            &[Val::Num(f64::from(id)), Val::Bool(true)],
-        )?;
-    }
     Ok(0)
 }

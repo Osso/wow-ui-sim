@@ -4,11 +4,11 @@ Retail, PTR and Forever expose the shared quest and task queries in the pinned `
 
 ## What it must do
 
-- [ ] INFERRED: Add an available world quest to the world watch list in insertion order. Omission selects Manual; Automatic can be promoted in place. Reject duplicate/no-op changes and reject ordinary or completed quests. Removal affects only the requested watch. Publish the resulting membership through the existing watch queries and notification.
-- [ ] INFERRED: Return the supplied squared world distance and continent result for the requested quest, or no values when it is not supplied. Return the supplied task map ID independently from the normalized map position.
-- [ ] INFERRED: Project the one-based reward index from the guaranteed list or the separate supplied currency choices. Use resident currency metadata for file ID and quality, and return `nil` for a missing index or metadata.
+- [ ] INFERRED: Add an available world quest in insertion order. Omission selects Manual; Automatic can be promoted in place. Reject duplicates, ordinary or completed quests, and changes that exceed the published caps. Removal affects only the requested watch. VERIFIED (R88h172): the published caps are one automatic and five manual watches; native rejection versus eviction is UNKNOWN.
+- [ ] INFERRED: Return the supplied unsigned squared distance and continent result for the requested quest, or no values when it is not supplied. Return the supplied task map ID independently from the normalized map position.
+- [ ] INFERRED: Project the one-based reward index from the guaranteed list or use the supplied mixed-choice ordinal for currency choices. Use resident currency metadata for file ID and quality, and return `nil` for a missing index or metadata.
 - [ ] INFERRED: Return the ordered supplied threat quest IDs. Keep the nearby map, bounty-display relation and active-state predicates independent.
-- [ ] INFERRED: Preload a deferred, known task reward once. Make it readable by `HaveQuestRewardData`, and notify existing quest-data listeners. Do not create data for an unknown quest.
+- [ ] INFERRED: Preload a deferred, known task reward once. Make it readable by `HaveQuestRewardData`. Do not create data for an unknown quest or emit the unrelated `QUEST_DATA_LOAD_RESULT` event.
 
 ## How it works
 
@@ -28,7 +28,7 @@ Retail, PTR and Forever expose the shared quest and task queries in the pinned `
 
 ## Known gaps (current cycle)
 
-- [ ] UNKNOWN: native list capacity, no-op return and event order, native coordinate selection, choice-index rules and reward-cache scheduling.
+- [ ] UNKNOWN: native eviction policy, no-op return and event order, native coordinate selection, and reward-cache scheduling.
 
 ## Out of scope
 

@@ -18,19 +18,26 @@ fn supply_dialog(env: &WowLuaEnv) {
     sim.gossip.active = true;
     sim.gossip.options = vec![option(82, 9, "Archive"), option(17, 6, "Docks")];
     for id in [82, 17] {
-        sim.gossip.option_actions.confirmations.insert(id, GossipOptionConfirmation {
-            text: format!("Confirm option {id}"), cost: id * 10,
-        });
+        sim.gossip.option_actions.confirmations.insert(
+            id,
+            GossipOptionConfirmation {
+                text: format!("Confirm option {id}"),
+                cost: id * 10,
+            },
+        );
     }
 }
 
 fn assert_selections(env: &WowLuaEnv) {
     let sim = env.state().borrow();
     let requests = sim.gossip.option_actions.requests.as_slice();
-    assert!(matches!(requests, [
-        GossipOptionRequest::Select {option_id: 82, text: Some(first), confirmed: true},
-        GossipOptionRequest::Select {option_id: 17, text: Some(second), confirmed: true},
-    ] if first.is_empty() && second.is_empty()), "{requests:?}");
+    assert!(
+        matches!(requests, [
+        GossipOptionRequest::Select {option_id: 82, text: Some(first), confirmed: Some(true)},
+        GossipOptionRequest::Select {option_id: 17, text: Some(second), confirmed: Some(true)},
+    ] if first.is_empty() && second.is_empty()),
+        "{requests:?}"
+    );
 }
 
 #[cfg(feature = "client-retail")]
@@ -86,20 +93,27 @@ const PICKER_REFRESH: &str = r#"
 fn gossip_selection_and_refresh_distinguish_option_id_order_and_availability() {
     let env = WowLuaEnv::new().unwrap();
     supply_dialog(&env);
-    env.exec(r#"
+    env.exec(
+        r#"
         C_GossipInfo.SelectOptionByIndex(82, '', true)
         C_GossipInfo.SelectOptionByIndex(9, '', true)
         C_GossipInfo.SelectOption(6, '', true)
         C_GossipInfo.SelectOption(17, '', true)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     assert_selections(&env);
-    env.state().borrow_mut().gossip.option_actions.refresh_reply = Some(vec![option(123, 2, "Port")]);
-    env.exec(r#"
+    env.state().borrow_mut().gossip.option_actions.refresh_reply =
+        Some(vec![option(123, 2, "Port")]);
+    env.exec(
+        r#"
         C_GossipInfo.RefreshOptions()
         assert(#C_GossipInfo.GetOptions() == 1 and C_GossipInfo.GetOptions()[1].name == 'Port')
         C_GossipInfo.CloseGossip()
         C_GossipInfo.RefreshOptions()
         assert(#C_GossipInfo.GetOptions() == 0)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     assert_eq!(env.state().borrow().gossip.option_actions.requests.len(), 3);
 }
