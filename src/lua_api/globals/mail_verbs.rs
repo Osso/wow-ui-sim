@@ -233,9 +233,13 @@ fn settle_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
     else {
         return Ok(0);
     };
-    let bag = claim_attachment(&mut *borrow_state_mut(state)?, mail_index, attachment_index);
-    if let Some(bag) = bag {
+    let receipt =
+        settle_priced_attachment(&mut *borrow_state_mut(state)?, mail_index, attachment_index);
+    if let Some((bag, price)) = receipt {
         push_event(state, "MAIL_INBOX_UPDATE")?;
+        if price > 0 {
+            super::state_backed_queries::dispatch_event_now(state, "PLAYER_MONEY", &[])?;
+        }
         crate::c_api::new_items::publish_bag_receipt(state, bag)?;
     }
     Ok(0)
@@ -285,12 +289,27 @@ fn clear_inbox_mail_payload(
     };
     let money = std::mem::take(&mut mail.money);
     st.player.money += money as i64;
-    if include_items {
+    if include_items && mail.cod_amount == 0 {
         while let Some(bag) = claim_attachment(&mut st, mail_index, 0) {
             bags.insert(bag);
         }
     }
     Ok((money > 0, bags))
+}
+
+fn settle_priced_attachment(
+    sim: &mut SimState,
+    mail_index: usize,
+    attachment_index: usize,
+) -> Option<(i32, i64)> {
+    let price = i64::try_from(sim.player.inbox.get(mail_index)?.cod_amount).ok()?;
+    if price > 0 && sim.player.money < price {
+        return None;
+    }
+    let bag = claim_attachment(sim, mail_index, attachment_index)?;
+    sim.player.money -= price;
+    sim.player.inbox[mail_index].cod_amount = 0;
+    Some((bag, price))
 }
 
 fn claim_attachment(sim: &mut SimState, mail_index: usize, attachment_index: usize) -> Option<i32> {
