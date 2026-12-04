@@ -157,15 +157,16 @@ fn item_conversion_filter_and_title_follow_supplied_interaction(env: &WowLuaEnv)
 }
 
 const TABARD: &str = r#"
-A_Admin.SetTabardVendorScenario(true, 10000, false, 134400, 134414, 134414, 134400)
+A_Admin.SetTabardVendorScenario(true, false, 134400, 134414, 134414, 134400)
 A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.GuildTabardVendor)
 assert(TabardFrame:IsVisible() and TabardFrameCostFrame:IsShown(), 'guild vendor must show controls and cost')
+assert(TabardFrameCostMoneyFrame.staticMoney == 100000 and GetTabardCreationCost() == 100000)
 assert(TabardFrameEmblemTopLeft:GetTexture() == 134400)
 assert(TabardFrameEmblemBottomLeft:GetTexture() == 134414)
 TabardFrameCustomization1RightButton:Click()
 assert(TabardFrameEmblemTopLeft:GetTexture() == 134414 and TabardFrameEmblemBottomLeft:GetTexture() == 134400)
 HideUIPanel(TabardFrame)
-A_Admin.SetTabardVendorScenario(false, 0, false, 134414, 134400)
+A_Admin.SetTabardVendorScenario(false, false, 134414, 134400)
 A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW',Enum.PlayerInteractionType.PersonalTabardVendor)
 assert(TabardFrame:IsVisible() and not TabardFrameCostFrame:IsShown(), 'personal vendor hides guild cost')
 assert(TabardFrameEmblemTopLeft:GetTexture() == 134414)

@@ -6,7 +6,6 @@ use rilua::{LuaApiMut, LuaResult, Val, runtime_error, vm::state::LuaState};
 #[derive(Debug)]
 pub(crate) struct TabardVendorState {
     guild: bool,
-    cost: u32,
     can_save: bool,
     emblems: Vec<(u32, u32)>,
     selected: usize,
@@ -14,11 +13,10 @@ pub(crate) struct TabardVendorState {
 
 impl Default for TabardVendorState {
     fn default() -> Self {
-        // INFERRED R88h128: unsupplied guild-vendor demo has no known price,
+        // INFERRED R88h128: unsupplied guild-vendor demo has no known
         // palettes or save permission. This is not a native default claim.
         Self {
             guild: true,
-            cost: 0,
             can_save: false,
             emblems: Vec::new(),
             selected: 0,
@@ -36,20 +34,18 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 
 fn supply(state: &mut LuaState) -> LuaResult<u32> {
     let guild = bool::from_stack(state, 1)?;
-    let cost = u32::from_stack(state, 2)?;
-    let can_save = bool::from_stack(state, 3)?;
-    let upper = u32::from_stack(state, 4)?;
-    let lower = u32::from_stack(state, 5)?;
+    let can_save = bool::from_stack(state, 2)?;
+    let upper = u32::from_stack(state, 3)?;
+    let lower = u32::from_stack(state, 4)?;
     let mut emblems = vec![(upper, lower)];
     if let (Some(upper), Some(lower)) = (
+        Option::<u32>::from_stack(state, 5)?,
         Option::<u32>::from_stack(state, 6)?,
-        Option::<u32>::from_stack(state, 7)?,
     ) {
         emblems.push((upper, lower));
     }
     borrow_state_mut(state)?.tabard_vendor = TabardVendorState {
         guild,
-        cost,
         can_save,
         emblems,
         selected: 0,
@@ -140,7 +136,7 @@ fn can_save(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn read_cost(state: &mut LuaState) -> LuaResult<u32> {
-    let cost = borrow_state(state)?.tabard_vendor.cost;
-    state.push(Val::Num(f64::from(cost)));
+    // VERIFIED R88h163: both native builds return 100,000 copper.
+    state.push(Val::Num(100_000.0));
     Ok(1)
 }

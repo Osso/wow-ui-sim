@@ -194,6 +194,7 @@ fn classification_env() -> WowLuaEnv {
 
 fn classification_party(helpful: AuraInfo, harmful: AuraInfo) -> PartyMember {
     PartyMember {
+        raid_subgroup: None,
         map_position: None,
         faction_group: None,
         #[cfg(feature = "client-retail")]

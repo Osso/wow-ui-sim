@@ -52,6 +52,8 @@ pub struct TargetInfo {
 /// A simulated party member.
 #[derive(Clone)]
 pub struct PartyMember {
+    /// Assigned raid subgroup; absent until a subgroup is explicitly assigned.
+    pub raid_subgroup: Option<u8>,
     /// Explicit normalized map input; absent until supplied by simulator state.
     pub map_position: Option<crate::c_api::c_map::UnitMapPosition>,
     /// Supplied member faction group; absent members inherit the player's group.
@@ -478,7 +480,8 @@ pub(crate) fn non_mana_class_power(class_index: i32) -> Option<(i32, &'static st
 }
 
 /// Default party member definitions: (name, class_index, health_max, power, power_max, power_type, power_type_name).
-const DEFAULT_PARTY_MEMBERS: &[(&'static str, i32, i32, i32, i32, i32, &str)] = &[
+type PartyFixture<'a> = (&'a str, i32, i32, i32, i32, i32, &'a str);
+const DEFAULT_PARTY_MEMBERS: &[PartyFixture<'_>] = &[
     ("Thrynn", 2, 120_000, 80_000, 80_000, 0, "MANA"), // Paladin
     ("Kazzara", 1, 180_000, 0, 100, 1, "RAGE"),        // Warrior
     ("Sylvanas", 3, 100_000, 100, 100, 2, "FOCUS"),    // Hunter
@@ -553,36 +556,39 @@ pub fn default_party() -> Vec<PartyMember> {
     DEFAULT_PARTY_MEMBERS
         .iter()
         .enumerate()
-        .map(
-            |(
-                i,
-                &(name, class_index, health_max, power, power_max, power_type, power_type_name),
-            )| {
-                let (buffs, debuffs) = default_party_auras(i);
-                PartyMember {
-                    map_position: None,
-                    faction_group: None,
-                    #[cfg(feature = "client-retail")]
-                    pvp: None,
-                    name: name.to_string(),
-                    name_cached: true,
-                    connected: true,
-                    class_index,
-                    level: 80,
-                    health: health_max,
-                    health_max,
-                    power,
-                    power_max,
-                    power_type,
-                    power_type_name: power_type_name.to_string(),
-                    is_leader: false,
-                    dead_since: None,
-                    buffs,
-                    debuffs,
-                }
-            },
-        )
+        .map(|(index, &fixture)| make_default_party_member(index, fixture))
         .collect()
+}
+
+fn make_default_party_member(
+    index: usize,
+    (name, class_index, health_max, power, power_max, power_type, power_type_name): PartyFixture<
+        '_,
+    >,
+) -> PartyMember {
+    let (buffs, debuffs) = default_party_auras(index);
+    PartyMember {
+        raid_subgroup: None,
+        map_position: None,
+        faction_group: None,
+        #[cfg(feature = "client-retail")]
+        pvp: None,
+        name: name.to_string(),
+        name_cached: true,
+        connected: true,
+        class_index,
+        level: 80,
+        health: health_max,
+        health_max,
+        power,
+        power_max,
+        power_type,
+        power_type_name: power_type_name.to_string(),
+        is_leader: false,
+        dead_since: None,
+        buffs,
+        debuffs,
+    }
 }
 
 /// Build (buffs, debuffs) for the i-th party member (0-based).

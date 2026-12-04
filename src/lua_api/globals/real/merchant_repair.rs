@@ -1,8 +1,6 @@
 //! INFERRED R88dx: the selected MerchantFrame consumer reads repair capability.
 
 use crate::lua_api::methods::borrow_state;
-#[cfg(feature = "client-retail")]
-mod repair_all;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
@@ -17,7 +15,6 @@ fn can_merchant_repair(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "CanMerchantRepair", can_merchant_repair)?;
-    #[cfg(feature = "client-retail")]
-    repair_all::register(lua)?;
+    crate::c_api::merchant_repair::register(lua)?;
     Ok(())
 }

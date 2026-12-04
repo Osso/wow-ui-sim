@@ -379,32 +379,37 @@ fn register_original_voice_template() {
     wow_ui_sim::xml::register_template("VoiceChatSpeakerTemplate", kind, frame.clone());
 }
 
-fn seed_party(env: &WowLuaEnv, linked: bool) {
+fn loot_friend() -> wow_ui_sim::lua_api::state::PartyMember {
     use wow_ui_sim::lua_api::state::PartyMember;
+    PartyMember {
+        raid_subgroup: None,
+        map_position: None,
+        faction_group: None,
+        #[cfg(feature = "client-retail")]
+        pvp: None,
+        name: "LootFriend".into(),
+        name_cached: true,
+        connected: true,
+        class_index: 2,
+        level: 60,
+        health: 100,
+        health_max: 100,
+        power: 100,
+        power_max: 100,
+        power_type: 0,
+        power_type_name: "MANA".into(),
+        is_leader: false,
+        dead_since: None,
+        buffs: vec![],
+        debuffs: vec![],
+    }
+}
+
+fn seed_party(env: &WowLuaEnv, linked: bool) {
     {
         let mut sim = env.state().borrow_mut();
         sim.party_group_active = true;
-        sim.party_members = vec![PartyMember {
-            map_position: None,
-            faction_group: None,
-            #[cfg(feature = "client-retail")]
-            pvp: None,
-            name: "LootFriend".into(),
-            name_cached: true,
-            connected: true,
-            class_index: 2,
-            level: 60,
-            health: 100,
-            health_max: 100,
-            power: 100,
-            power_max: 100,
-            power_type: 0,
-            power_type_name: "MANA".into(),
-            is_leader: false,
-            dead_since: None,
-            buffs: vec![],
-            debuffs: vec![],
-        }];
+        sim.party_members = vec![loot_friend()];
     }
     if linked {
         let guid: String = env.eval("return UnitGUID('party1')").unwrap();

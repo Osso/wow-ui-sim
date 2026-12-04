@@ -159,7 +159,7 @@ fn register_scene_and_ui_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
         "GetMaxLevelForLatestExpansion",
         get_max_level_for_latest_expansion,
     )?;
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     LuaApiMut::register_function(lua, "GetRepairAllCost", get_repair_all_cost)?;
     LuaApiMut::register_function(lua, "SetActionUIButton", set_action_ui_button)?;
     Ok(())
@@ -432,7 +432,7 @@ fn get_item_info_global(state: &mut LuaState) -> LuaResult<u32> {
     item_spell::push_item_info(state, item_id)
 }
 
-#[cfg(not(feature = "client-retail"))]
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn get_repair_all_cost(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(0.0));
     state.push(Val::Bool(false));

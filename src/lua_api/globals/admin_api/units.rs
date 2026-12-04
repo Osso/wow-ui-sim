@@ -388,6 +388,7 @@ fn resize_party_members(state: &mut SimState, size: usize) {
 
 fn default_party_member() -> PartyMember {
     PartyMember {
+        raid_subgroup: None,
         map_position: None,
         faction_group: None,
         #[cfg(feature = "client-retail")]

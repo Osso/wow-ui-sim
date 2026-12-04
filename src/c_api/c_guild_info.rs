@@ -76,7 +76,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         register_retail_forever_methods(state, namespace)?;
     }
-    if ACTIVE == ClientProfile::Retail {
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         register_news_filters(state, namespace)?;
     }
     // Forever GuildInfoDocumentation.lua declares Demote/SetLeader/Disband
@@ -544,14 +544,20 @@ fn query_news_filters(state: &mut LuaState) -> LuaResult<u32> {
 
 fn update_news_filter(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)? as usize;
-    let selected = u32::from_stack(state, 2)?;
-    if !(1..=NEWS_FILTER_COUNT).contains(&id) || selected > 1 {
-        return Err(runtime_error(
-            "SetGuildNewsFilter: invalid filter ID or setting",
-        ));
+    let selected = f64::from_stack(state, 2)? != 0.0;
+    if !(1..=NEWS_FILTER_COUNT).contains(&id) {
+        return Err(runtime_error("SetGuildNewsFilter: invalid filter ID"));
     }
-    borrow_state_mut(state)?.guild_news_filters[id - 1] = selected == 1;
-    crate::lua_api::script_helpers::fire_named_event_state(state, "GUILD_NEWS_UPDATE", &[]);
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        let setting = &mut sim.guild_news_filters[id - 1];
+        let changed = *setting != selected;
+        *setting = selected;
+        changed
+    };
+    if changed {
+        crate::lua_api::script_helpers::fire_named_event_state(state, "GUILD_NEWS_UPDATE", &[]);
+    }
     Ok(0)
 }
 

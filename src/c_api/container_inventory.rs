@@ -126,6 +126,10 @@ pub(crate) fn pickup_container_item(state: &mut LuaState) -> LuaResult<u32> {
     ) {
         return Ok(0);
     }
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    if super::merchant_repair::repair_bag_click(state, (bag, slot))? {
+        return Ok(0);
+    }
     let (dropping, displaced) = swap_bag_slot_and_cursor(&mut *borrow_state_mut(state)?, bag, slot);
     if let Some(item) = displaced {
         cursor_model::place_bag_item(state, item, bag, slot)?;

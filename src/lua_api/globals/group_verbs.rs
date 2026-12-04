@@ -48,6 +48,7 @@ fn required_string(state: &mut LuaState, index: i32) -> Option<String> {
 
 fn synthesize_party_member(name: String) -> PartyMember {
     PartyMember {
+        raid_subgroup: None,
         map_position: None,
         faction_group: None,
         #[cfg(feature = "client-retail")]
@@ -101,6 +102,7 @@ fn decline_group(_state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn clear_party_roster(state: &mut LuaState) -> LuaResult<()> {
     let mut st = borrow_state_mut(state)?;
     st.party_members.clear();
+    st.player_raid_subgroup = None;
     st.party_group_active = false;
     st.party_leader_index = None;
     st.is_party_lfg = false;
@@ -257,5 +259,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "ReadyCheck", ready_check)?;
     LuaApiMut::register_function(lua, "GetReadyCheckStatus", get_ready_check_status)?;
     LuaApiMut::register_function(lua, "GetReadyCheckTimeLeft", get_ready_check_time_left)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    crate::c_api::raid_subgroups::register(lua)?;
     Ok(())
 }

@@ -7,7 +7,7 @@ use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
-pub(super) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
+pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetRepairAllCost", quote_repair_all)?;
     LuaApiMut::register_function(lua, "RepairAllItems", repair_all)
 }
@@ -85,6 +85,47 @@ fn pay_and_restore(sim: &mut SimState) -> bool {
                 *current = *maximum;
             }
         }
+    }
+    true
+}
+
+/// An active repair cursor consumes the click even if the item cannot be repaired.
+pub(crate) fn repair_bag_click(state: &mut LuaState, slot: (i32, i32)) -> LuaResult<bool> {
+    use crate::lua_api::globals::real::cursor_presentation::REPAIR;
+    let repaired = {
+        let mut sim = borrow_state_mut(state)?;
+        if sim.cursor_storage.presentation_base != REPAIR {
+            return Ok(false);
+        }
+        pay_and_restore_bag_item(&mut sim, slot)
+    };
+    if repaired {
+        dispatch_event_now(state, "BAG_UPDATE", &[Val::Num(f64::from(slot.0))])?;
+        dispatch_event_now(state, "BAG_UPDATE_DELAYED", &[])?;
+        dispatch_event_now(state, "UPDATE_INVENTORY_DURABILITY", &[])?;
+        dispatch_event_now(state, "PLAYER_MONEY", &[])?;
+        dispatch_event_now(state, "MERCHANT_UPDATE", &[])?;
+    }
+    Ok(true)
+}
+
+fn pay_and_restore_bag_item(sim: &mut SimState, slot: (i32, i32)) -> bool {
+    if !sim.merchant_frame_open || !sim.merchant_repair_capable || !(0..=5).contains(&slot.0) {
+        return false;
+    }
+    let Some(item) = sim.bag_items.get(&slot) else {
+        return false;
+    };
+    let Some(durability) = item.durability else {
+        return false;
+    };
+    let cost = price_damage(sim, item.item_id, durability);
+    if cost <= 0 || sim.player.money < cost {
+        return false;
+    }
+    sim.player.money -= cost;
+    if let Some(item) = sim.bag_items.get_mut(&slot) {
+        item.durability = Some((durability.1, durability.1));
     }
     true
 }
