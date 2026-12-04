@@ -963,9 +963,7 @@ fn selected_scrapping_machine_profiles_expose_closed_state() {
 }
 
 #[cfg(feature = "client-retail")]
-#[test]
-fn scrapping_machine_closed_state_loads_and_updates_original_frame() {
-    let _full_ui = lock_full_ui();
+fn load_original_scrapping_machine_frame() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create Lua environment");
     env.state().borrow_mut().addon_base_paths = vec![blizzard_ui_dir()];
     reset_template_state();
@@ -983,9 +981,17 @@ fn scrapping_machine_closed_state_loads_and_updates_original_frame() {
     assert!(found, "ScrappingMachineUI must be eligible for the Game screen");
     let errors = env.state().borrow().lua_errors.clone();
     assert!(errors.is_empty(), "ScrappingMachineUI must load: {errors:?}");
-    let ok: bool = env.eval(r#"
+    env
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn scrapping_machine_closed_state_loads_and_updates_original_frame() {
+    let _full_ui = lock_full_ui();
+    let env = load_original_scrapping_machine_frame();
+    env.exec(r#"
         local frame = ScrappingMachineFrame
-        if frame:IsShown() then return false end
+        assert(not frame:IsShown(), 'the machine starts closed')
         frame:UpdateScrapButtonState()
         frame:OnEvent('BAG_UPDATE')
         frame:OnEvent('UPDATE_TRADESKILL_CAST_STOPPED', true)
@@ -995,14 +1001,14 @@ fn scrapping_machine_closed_state_loads_and_updates_original_frame() {
             count = count + 1
         end
         frame:CloseScrappingMachine()
-        return count == 9 and not frame.ScrapButton:IsEnabled()
-            and not C_ScrappingMachineUI.HasScrappableItems()
-            and C_ScrappingMachineUI.GetCurrentPendingScrapItemLocationByIndex(0) == nil
-            and C_ScrappingMachineUI.GetCurrentPendingScrapItemLocationByIndex(8) == nil
-            and C_ScrappingMachineUI.GetScrappingMachineName == nil
-            and C_ScrappingMachineUI.GetScrapSpellID == nil
+        assert(count == 9, 'the original frame has nine slots')
+        assert(not frame.ScrapButton:IsEnabled(), 'the scrap button is disabled')
+        assert(not C_ScrappingMachineUI.HasScrappableItems(), 'the machine is empty')
+        assert(C_ScrappingMachineUI.GetCurrentPendingScrapItemLocationByIndex(0) == nil)
+        assert(C_ScrappingMachineUI.GetCurrentPendingScrapItemLocationByIndex(8) == nil)
+        assert(C_ScrappingMachineUI.GetScrappingMachineName() == '', 'no name was supplied')
+        assert(C_ScrappingMachineUI.GetScrapSpellID == nil)
     "#).expect("closed machine original frame and slots operate");
-    assert!(ok);
     assert!(env.exec("C_ScrappingMachineUI.GetCurrentPendingScrapItemLocationByIndex('bad')").is_err());
 }
 
