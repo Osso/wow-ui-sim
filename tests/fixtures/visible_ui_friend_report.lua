@@ -16,23 +16,13 @@ local function menuRow(text)
     end
 end
 local function requestButton()
-    if not isForever then
-        SocialUIControl.OpenToTab(SocialUITabType.FriendRequests)
-        tick()
-        local view = assert(SocialUIFrame.FriendRequestsList)
-        assert(view:IsVisible(), 'Retail Friend Requests tab was not shown')
-        local row = view.ScrollBox:FindFrameByPredicate(function(_, frame)
-            return frame.DeclineButton and frame.DeclineButton:IsVisible()
-        end)
-        return assert(row, 'Retail Friend Requests row missing').DeclineButton
-    end
     ToggleFriendsFrame(1)
     tick()
     if GetCVarBool('friendInvitesCollapsed') then FriendsListFrame_ToggleInvites(); tick() end
     local row = FriendsListFrame.ScrollBox:FindFrameByPredicate(function(_, frame)
         return frame.buttonType == FRIENDS_BUTTON_TYPE_INVITE and frame.id == 1
     end)
-    return assert(row).DeclineButton
+    return assert(row, 'pending invite row missing').DeclineButton
 end
 for index, sample in ipairs({
     {'Audit Sender', Enum.ReportMajorCategory.InappropriateCommunication, REPORTING_MAJOR_CATEGORY_INAPPROPRIATE_COMMUNICATION},
@@ -56,6 +46,6 @@ for index, sample in ipairs({
     assert(menuRow(sample[3]), sample[3])
     dropdown:CloseMenu()
     ReportFrame:Hide()
-    if isForever then ToggleFriendsFrame(1) end
+    ToggleFriendsFrame(1)
     tick()
 end

@@ -1,6 +1,6 @@
 # Friend request report categories
 
-VERIFIED: Retail and Forever `ReportSystemDocumentation.lua:41–69` declare the major category list and localization key queries. The selected Forever `Blizzard_FriendsFrame/Camelot/FriendsFrame.lua:729–735` and Retail `Mainline/FriendRequestsListTemplates.lua:527–533` use `Enum.ReportType.Friend`.
+VERIFIED: Retail and Forever `ReportSystemDocumentation.lua:41–69` declare the major category list and localization key queries. The selected Forever `Blizzard_FriendsFrame/Camelot/FriendsFrame.lua:729–735` and Retail `Mainline/FriendsFrame.lua:761–766` use `Enum.ReportType.Friend` for the original pending-invite menu.
 
 ## What it must do
 
