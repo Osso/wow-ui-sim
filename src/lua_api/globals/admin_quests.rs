@@ -284,11 +284,7 @@ pub(super) fn open_quest_npc(state: &mut LuaState) -> LuaResult<u32> {
 
     {
         let mut sim = borrow_state_mut(state)?;
-        sim.gossip.active = true;
-        sim.gossip.presentation = Default::default();
-        sim.gossip.option_actions.reset_dialog();
-        sim.gossip.text = QUEST_GREETING_TEXT.to_string();
-        sim.gossip.options.clear();
+        open_npc_gossip(&mut sim.gossip);
         sim.gossip.active_quests.clear();
         sim.quest_log_entries.readiness.dialog = None;
         sim.gossip.available_quests = vec![GossipQuestRow {
@@ -319,11 +315,7 @@ pub(super) fn open_multi_quest_npc(state: &mut LuaState) -> LuaResult<u32> {
     let available = read_multi_quest_offer(state)?;
     {
         let mut sim = borrow_state_mut(state)?;
-        sim.gossip.active = true;
-        sim.gossip.presentation = Default::default();
-        sim.gossip.option_actions.reset_dialog();
-        sim.gossip.text = QUEST_GREETING_TEXT.to_string();
-        sim.gossip.options.clear();
+        open_npc_gossip(&mut sim.gossip);
         #[cfg(feature = "client-wowforever")]
         supply_multi_quest_npc_rows(&mut sim);
         sim.gossip.active_quests = vec![
@@ -467,6 +459,14 @@ fn quest_row(quest_id: u32, is_complete: bool) -> GossipQuestRow {
         is_complete: Some(is_complete),
         ..Default::default()
     }
+}
+
+fn open_npc_gossip(gossip: &mut GossipState) {
+    gossip.active = true;
+    gossip.presentation = Default::default();
+    gossip.option_actions.reset_dialog();
+    gossip.text = QUEST_GREETING_TEXT.to_string();
+    gossip.options.clear();
 }
 
 fn refresh_gossip_counts(gossip: &mut GossipState) {
