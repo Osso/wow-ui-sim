@@ -115,19 +115,12 @@ class SlotBuildTests(unittest.TestCase):
              "--unit=lane-build", "--slice=agents.slice",
              "--property=MemoryMax=9G", "--property=MemorySwapMax=0",
              "--property=CPUAccounting=yes",
-             "--setenv=CARGO_INCREMENTAL=1", "--setenv=RUSTC_WRAPPER=",
+             "--setenv=CARGO_INCREMENTAL=0", "--setenv=RUSTC_WRAPPER=",
              "--setenv=CARGO_TARGET_DIR=/home/osso/.cache/wow-ui-sim-targets/slot-3",
              "--property=BindPaths=/home/osso/.worktrees/lane:/home/osso/.cache/wow-ui-sim-srcmount/slot-3",
              "--working-directory=/home/osso/.cache/wow-ui-sim-srcmount/slot-3",
              "--", "cargo", "test", "--no-run"],
         )
-
-    def test_slot_four_is_accepted_for_prune_dry_run(self):
-        with patch.object(self.module, "prune_slot") as prune:
-            self.module.main(["--slot", "4", "--prune-dry-run"])
-        self.assertEqual(prune.call_args.args[0],
-                         self.module.TARGET_ROOT / "slot-4")
-        self.assertTrue(prune.call_args.kwargs["dry_run"])
 
     def test_slot_cap_default_bounds_slot_size(self):
         with patch.object(self.module, "prune_slot") as prune:
@@ -141,13 +134,16 @@ class SlotBuildTests(unittest.TestCase):
                               "--slot-cap-gib", "40"])
         self.assertEqual(prune.call_args.args[2], 40 * 1024 ** 3)
 
-    def test_retired_slot_two_is_rejected_before_launch(self):
-        with contextlib.redirect_stderr(io.StringIO()) as stderr, \
-                self.assertRaises(SystemExit) as exit_info:
-            self.module.main(["--slot", "2", "--worktree", str(self.slot),
-                              "--unit", "retired-slot", "--", "cargo", "build"])
-        self.assertEqual(exit_info.exception.code, 2)
-        self.assertRegex(stderr.getvalue(), r"--slot: invalid choice: '?2'?")
+    def test_retired_slots_are_rejected_before_launch(self):
+        for slot in ("2", "4"):
+            with self.subTest(slot=slot), \
+                    contextlib.redirect_stderr(io.StringIO()) as stderr, \
+                    self.assertRaises(SystemExit) as exit_info:
+                self.module.main(["--slot", slot, "--worktree", str(self.slot),
+                                  "--unit", "retired-slot", "--", "cargo", "build"])
+            self.assertEqual(exit_info.exception.code, 2)
+            self.assertRegex(stderr.getvalue(),
+                             rf"--slot: invalid choice: '?{slot}'?")
 
     def test_command_not_starting_with_cargo_is_rejected_before_launch(self):
         with contextlib.redirect_stderr(io.StringIO()) as stderr, \

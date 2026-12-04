@@ -42,7 +42,7 @@ BATCH_MAX_NAMES = 60
 ISOLATE_SECONDS = 5.0
 WORKER = Path(__file__).with_name("full_suite_worker.py")
 PROFILES = ("retail", "ptr", "wrath", "mists", "wowforever", "era", "anniversary")
-# Slot 2 was retired on 2026-10-27 (user decision: three build slots).
+# Slots 2 (2026-10-27) and 4 (2026-12-04) are retired (user decisions).
 SLOTS = (0, 1, 3)
 FAILED = re.compile(r"^test (\S+) \.\.\. FAILED", re.M)
 

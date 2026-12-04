@@ -27,19 +27,18 @@ The Python profile launcher preserves `live`/`retail`, `ptr`, `mists`, and `all`
 ## Local slot builds
 
 Use `scripts/slot-build.py` for shared-slot Cargo builds. Slots 0, 1 and 3 are
-for general use; slot 4 is dedicated to tooltip lanes. Slot 2 was retired on
-2026-10-27 and both `slot-build.py --slot` and
+for general use. Slot 2 was retired on 2026-10-27 and slot 4 on 2026-12-04; both `slot-build.py --slot` and
 `full-suite --target-dir` reject it. The Cargo command must pass
 `--message-format=json` before any `--`. Without it, artifact certification has no
 compiler-artifact records, so `slot-build.py` rejects the request before launch. It bind-mounts the lane
 worktree at `~/.cache/wow-ui-sim-srcmount/slot-N` inside an unprivileged
 user service, paired with target `~/.cache/wow-ui-sim-targets/slot-N` and
-`CARGO_INCREMENTAL=1`. Incremental reuse depends on that fixed BindPaths source
-path per persistent target slot; do not build through changing worktree paths.
-The stable-path experiment
-(`~/.local/state/wow-ui-sim/handoff/compile-throughput-20261025/stablepath-experiment.md`)
-measured lower touch/edit CPU with incremental enabled. Its single-slot cache
-size is not a long-run growth bound.
+`CARGO_INCREMENTAL=0`. Incremental compilation is off for slot builds since
+2026-12-04 (user decision): lanes deleted `debug/incremental` after every
+compile for disk reasons, so the cache cost about 4 GiB per active slot with no
+reuse. Dependencies are never built incrementally, so this affects only
+workspace crates. Keep the fixed BindPaths source path per slot; Cargo
+fingerprints still depend on it.
 
 Coordinate slot ownership before launch. For new claims, the claimant writes
 `slot-N/.owner` with mode `0600`, containing exactly the `--owner` string, without
@@ -147,10 +146,8 @@ Alternatives considered on the same evidence:
   crate and metadata hash, not by worktree. The worktree-switch source refresh
   already forces recompilation, and those old hashes age into the ordinary
   oldest-first eviction.
-- Disabling `CARGO_INCREMENTAL` for test builds would remove the largest
-  directories (`integration-*`, `wow_ui_sim-*`), but every test build would then
-  recompile its dependencies. The cap alone removes only units older than the
-  protection window, so current work keeps its incremental caches.
+- Disabling `CARGO_INCREMENTAL` was adopted on 2026-12-04 (see above). It
+  does not recompile dependencies; only workspace crates lose reuse.
 
 ### Source freshness and receipts
 
