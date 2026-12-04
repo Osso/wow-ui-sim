@@ -170,9 +170,9 @@ fn original_random_battleground_queue_uses_visible_slot(env: &WowLuaEnv) {
 fn original_arena_dropdown_tracks_supplied_surrender_permission() {
     let env = load_game_ui();
     env.exec(r#"
-        A_Admin.SetBattlefieldQueue(1, true)
-        AcceptBattlefieldPort(1, true)
+        A_Admin.SetBattlefieldActiveQueue(1, "Nagrand Arena")
         A_Admin.SetBattlefieldArena(true, true)
+        A_Admin.SetBattlefieldWinner(0)
         for _, case in ipairs({{true, false, true}, {false, false, false}, {true, true, false}}) do
             local allowed, shuffle, enabled = unpack(case)
             A_Admin.SetArenaSurrenderAllowed(allowed)

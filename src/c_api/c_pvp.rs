@@ -291,7 +291,9 @@ pub(crate) fn register_admin(
     if !crate::client_profile::ACTIVE.shares_retail_12_api() {
         return Ok(builder);
     }
-    builder.set_function("SetArenaSurrenderAllowed", supply_arena_surrender_allowed)
+    builder
+        .set_function("SetArenaSurrenderAllowed", supply_arena_surrender_allowed)?
+        .set_function("SetBattlefieldActiveQueue", supply_active_battlefield_queue)
 }
 
 fn supply_arena_surrender_allowed(state: &mut LuaState) -> LuaResult<u32> {
@@ -300,5 +302,19 @@ fn supply_arena_surrender_allowed(state: &mut LuaState) -> LuaResult<u32> {
     crate::lua_api::methods::borrow_state_mut(state)?
         .world
         .arena_surrender_allowed = allowed;
+    Ok(0)
+}
+
+// Supply the existing queue record independently of accepting a battlefield port.
+fn supply_active_battlefield_queue(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::state::{BattlefieldQueue, BattlefieldStatus};
+    use crate::lua_bridge::FromStack;
+    let index = i32::from_stack(state, 1)?;
+    let name = String::from_stack(state, 2)?;
+    crate::lua_api::methods::borrow_state_mut(state)?.battlefield_queue = BattlefieldQueue {
+        index,
+        name,
+        status: BattlefieldStatus::Active,
+    };
     Ok(0)
 }
