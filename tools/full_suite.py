@@ -354,9 +354,28 @@ def take_batch(families, costs, single=False, shared_fixture=False):
     return batch
 
 
-def run_profile_integration(plan, checkout, log, env, budget, timeout_tests,
+WOWFOREVER_GROUPED_FAMILIES = frozenset({
+    "protected_method_coverage",
+    "blizzard_ui_blizzard_achievementui",
+    "blizzard_ui_blizzard_addonlist",
+    "blizzard_ui_blizzard_animadiversionui",
+    "blizzard_ui_blizzard_adventuremap",
+    "blizzard_ui_blizzard_addonperformance",
+    "blizzard_ui_blizzard_archaeology_ui",
+    "blizzard_ui_blizzard_actionstatus",
+})
+
+
+def grouped_families_for_profile(profile, families):
+    if profile != "wowforever":
+        return []
+    return [family for family in families if family in WOWFOREVER_GROUPED_FAMILIES]
+
+
+def run_profile_integration(profile, plan, checkout, log, env, budget, timeout_tests,
                             memory_costs, timing_path, grouped_families):
     costs = json.loads((checkout / "tools/integration-costs.json").read_text())
+    grouped_families = grouped_families_for_profile(profile, grouped_families)
     step, _, output = run_dynamic_suite(
         plan["command"], checkout, log, env, costs, budget, timeout_tests,
         memory_costs, timing_path=timing_path, grouped_families=grouped_families)
@@ -760,8 +779,8 @@ def run(ref, build_jobs, target_dir, profile="retail", optional=False,
                                             (checkout / "tools/grouped-fixture-families.json").read_text())["families"]
                                         result["grouped_fixture_families"] = grouped
                                         result["steps"][name], output = run_profile_integration(
-                                            plan, checkout, log, plan["env"], budget, timeout_tests,
-                                            memory_costs, timings, grouped)
+                                            profile, plan, checkout, log, plan["env"], budget,
+                                            timeout_tests, memory_costs, timings, grouped)
                                         result["timings"] = str(timings)
                                     else:
                                         result["steps"][name], output = run_step(

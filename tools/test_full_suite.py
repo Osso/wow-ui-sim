@@ -205,6 +205,12 @@ class IntegrationShardingTests(unittest.TestCase):
             budget or self.runner.TestBudget(2, 24), guards,
             memory_costs or self.memory_costs, tail, timings)
 
+    def test_profile_grouping_uses_only_measured_forever_families(self):
+        families = ['protected_method_coverage', 'blizzard_ui_blizzard_apidocumentation']
+        self.assertEqual(self.runner.grouped_families_for_profile('wowforever', families),
+                         ['protected_method_coverage'])
+        self.assertEqual(self.runner.grouped_families_for_profile('mists', families), [])
+
     def test_family_batches_keep_families_whole_and_heaviest_first(self):
         costs = {'alpha::slow': 100, 'alpha::cheap': 1, 'beta::a': 4}
         families = self.runner.family_queues(['alpha::cheap', 'beta::a', 'alpha::slow'], costs,
@@ -328,8 +334,8 @@ class IntegrationShardingTests(unittest.TestCase):
         timings = self.root / 'forever-timings.json'
         import io
         step, output = self.runner.run_profile_integration(
-            {'command': [str(self.launcher), '--unit=fixture', '-p', 'MemoryMax=9G',
-                         '--', str(binary)]}, self.root, io.StringIO(), dict(os.environ),
+            'wowforever', {'command': [str(self.launcher), '--unit=fixture', '-p', 'MemoryMax=9G',
+                                      '--', str(binary)]}, self.root, io.StringIO(), dict(os.environ),
             self.runner.TestBudget(2, 24), (), self.memory_costs, timings, [])
         self.assertEqual(step['exit'], 0, output)
         records = json.loads(timings.read_text())
