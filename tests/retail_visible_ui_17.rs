@@ -28,3 +28,10 @@ fn original_loadout_shared(env: &WowLuaEnv) {
     env.exec(concat!(include_str!("fixtures/retail_visible_ui_17/loadout_edit.lua"), include_str!("fixtures/retail_visible_ui_17/loadout_shared.lua"))).unwrap();
 }
 }
+
+prefork_full_ui_case! {
+fn original_pvp_learn(env: &WowLuaEnv) {
+    env.set_screen_size(1600.0, 1200.0);
+    env.exec(include_str!("fixtures/retail_visible_ui_17/pvp_learn.lua")).unwrap();
+}
+}

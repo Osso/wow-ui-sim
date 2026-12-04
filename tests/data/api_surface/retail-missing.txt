@@ -1427,7 +1427,6 @@ Kiosk.RequestHousingReset # not-yet
 Kiosk.ShutdownSession # not-yet
 Kiosk.StartSession # not-yet
 LFGTeleport # not-yet
-LearnPvpTalent # not-yet
 LearnPvpTalents # not-yet
 LearnTalent # not-yet
 LearnTalents # not-yet
