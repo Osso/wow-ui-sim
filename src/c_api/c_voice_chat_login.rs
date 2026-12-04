@@ -204,7 +204,7 @@ fn set_logged_in(state: &mut LuaState) -> LuaResult<u32> {
     };
     let mut sim = borrow_state_mut(state)?;
     sim.voice_chat.logged_in = logged_in;
-    if ACTIVE == ClientProfile::WowForever {
+    if publishes_login_state() {
         sim.voice_chat.connecting = false;
     }
     Ok(0)

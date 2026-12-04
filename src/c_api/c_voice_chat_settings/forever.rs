@@ -1,4 +1,4 @@
-//! INFERRED Forever local voice-session controls; no remote voice transport.
+//! INFERRED local voice-session controls; no remote voice transport.
 use crate::c_api::helpers::set_table_array;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
@@ -42,7 +42,7 @@ pub(super) fn register_capture(state: &mut LuaState, namespace: GcRef<Table>) ->
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if ACTIVE != ClientProfile::WowForever {
+    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         return Ok(builder);
     }
     builder
