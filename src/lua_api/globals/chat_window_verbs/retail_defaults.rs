@@ -2,6 +2,7 @@
 
 use crate::lua_api::SimState;
 
+#[cfg(feature = "client-retail")]
 pub(super) fn restore_palette(sim: &mut SimState) {
     sim.chat_type_colors = NAMED_COLORS
         .iter()
@@ -9,6 +10,7 @@ pub(super) fn restore_palette(sim: &mut SimState) {
         .collect();
 }
 
+#[cfg(feature = "client-retail")]
 fn rgb_components(rgb: u32) -> (f32, f32, f32) {
     let component = |shift: u32| ((rgb >> shift) & 0xff) as f32 / 255.0;
     (component(16), component(8), component(0))
@@ -16,15 +18,23 @@ fn rgb_components(rgb: u32) -> (f32, f32, f32) {
 
 pub(super) fn restore_routing(sim: &mut SimState) {
     for (&index, window) in &mut sim.chat_windows {
-        let mask = 1 << (index - 1);
-        window.messages = MESSAGE_GROUPS
-            .iter()
-            .filter(|(_, destinations)| destinations & mask != 0)
-            .map(|(group, _)| (*group).to_owned())
-            .collect();
+        window.messages = default_message_groups(index);
     }
 }
 
+// INFERRED: also use the Retail masks as the Forever scenario defaults.
+pub(super) fn default_message_groups(index: i32) -> Vec<String> {
+    let mask = 1u32
+        .checked_shl(index.saturating_sub(1) as u32)
+        .unwrap_or(0);
+    MESSAGE_GROUPS
+        .iter()
+        .filter(|(_, destinations)| destinations & mask != 0)
+        .map(|(group, _)| (*group).to_owned())
+        .collect()
+}
+
+#[cfg(feature = "client-retail")]
 const NAMED_COLORS: &[(&str, u32)] = &[
     ("SYSTEM", 0xFFFF00),
     ("MONEY", 0xFFFF00),

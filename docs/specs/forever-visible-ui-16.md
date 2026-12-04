@@ -3,7 +3,7 @@
 ## Incoming chat (Retail and Forever)
 
 - VERIFIED: `Blizzard_ChatFrameBase/Mainline/ChatFrameOverrides.lua:680` (Forever), `:668` (Retail), calls `C_ChatInfo.IsChatLineCensored(lineID)` before adding a message. `ChatInfoDocumentation.lua:348` declares the numeric argument and Boolean result in both profiles.
-- VERIFIED (R88h165): the default Say and Whisper group masks select General, not Combat Log or Voice. Use the existing chat-window model; no second routing table.
+- VERIFIED (R88h165, Retail 70688): the default Say and Whisper group masks select General, not Combat Log or Voice. INFERRED: use the same existing mask table for Forever first-login and reset routing. UNKNOWN: the native Forever mask array.
 - INFERRED: ordinary supplied lines are not censored unless `A_Admin.SetChatLineCensored(lineID, true)` supplies that observation. A false observation clears the bit. The original formatter displays ordinary lines with sender formatting and leaves supplied censored text unformatted. UNKNOWN: native censorship policy, approval lifecycle, and line-ID reuse.
 
 ## Raid lock (Retail and Forever)

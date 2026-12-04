@@ -28,8 +28,22 @@ use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod retail_defaults;
+
+/// Initial persistent window records; additional windows remain lazy.
+pub(crate) fn initial_windows() -> std::collections::HashMap<i32, ChatWindow> {
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    return (1..=2)
+        .map(|index| {
+            let mut window = ChatWindow::for_index(index);
+            window.messages = retail_defaults::default_message_groups(index);
+            (index, window)
+        })
+        .collect();
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    std::collections::HashMap::new()
+}
 
 fn stack_i32(state: &mut LuaState, index: i32) -> Option<i32> {
     match stack_val(state, index) {
@@ -416,11 +430,9 @@ fn reset_chat_windows(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
         restore_window_records(&mut sim, names, size);
+        retail_defaults::restore_routing(&mut sim);
         #[cfg(feature = "client-retail")]
-        {
-            retail_defaults::restore_routing(&mut sim);
-            retail_defaults::restore_palette(&mut sim);
-        }
+        retail_defaults::restore_palette(&mut sim);
         #[cfg(feature = "client-wowforever")]
         sim.chat_type_colors.clear();
     }

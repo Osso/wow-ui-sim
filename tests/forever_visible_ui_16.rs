@@ -21,8 +21,9 @@ fn original_general_formats_distinct_incoming_chat_lines() {
 
 const CHAT: &str = r#"
 local f=ChatFrame1
-assert(f:ContainsMessageGroup('SAY') and f:ContainsMessageGroup('WHISPER'))
-assert(f:IsEventRegistered('CHAT_MSG_SAY') and f:IsEventRegistered('CHAT_MSG_WHISPER'))
+assert(f:ContainsMessageGroup('SAY') and f:ContainsMessageGroup('WHISPER'), 'General routing')
+assert(f:IsEventRegistered('CHAT_MSG_SAY') and f:IsEventRegistered('CHAT_MSG_WHISPER'), 'General event routing')
+assert(not ChatFrame2:ContainsMessageGroup('SAY') and not ChatFrame2:ContainsMessageGroup('WHISPER'), 'Combat Log routing')
 local name,guid=UnitName('party1'),UnitGUID('party1')
 assert(name and guid)
 local function receive(event, text, id)

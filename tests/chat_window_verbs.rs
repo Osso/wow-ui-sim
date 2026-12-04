@@ -117,14 +117,14 @@ fn add_chat_window_channel_appends_unique_channels() {
 fn add_and_remove_chat_window_messages_mutates_unique_groups() {
     let env = env();
     env.exec(
-        r#"AddChatWindowMessages(1, "PET_BATTLE_COMBAT_LOG")
-           AddChatWindowMessages(1, "SAY")
-           AddChatWindowMessages(1, "SAY")
-           RemoveChatWindowMessages(1, "PET_BATTLE_COMBAT_LOG")"#,
+        r#"AddChatWindowMessages(4, "PET_BATTLE_COMBAT_LOG")
+           AddChatWindowMessages(4, "SAY")
+           AddChatWindowMessages(4, "SAY")
+           RemoveChatWindowMessages(4, "PET_BATTLE_COMBAT_LOG")"#,
     )
     .unwrap();
     let st = env.state().borrow();
-    let w = &st.chat_windows[&1];
+    let w = &st.chat_windows[&4];
     assert_eq!(w.messages, vec!["SAY".to_string()]);
 }
 
@@ -198,14 +198,14 @@ fn get_chat_window_channels_empty_for_unknown_window() {
 fn get_chat_window_messages_returns_subscribed_types() {
     let env = env();
     env.exec(r#"
-        AddChatWindowMessages(1, 'SAY')
-        AddChatWindowMessages(1, 'YELL')
-        local a, b = GetChatWindowMessages(1)
+        AddChatWindowMessages(4, 'SAY')
+        AddChatWindowMessages(4, 'YELL')
+        local a, b = GetChatWindowMessages(4)
         assert(a == 'SAY' and b == 'YELL')
-        assert(select('#', GetChatWindowMessages(1)) == 2)
-        RemoveChatWindowMessages(1, 'SAY')
-        assert(GetChatWindowMessages(1) == 'YELL')
-        assert(select('#', GetChatWindowMessages(1)) == 1)
+        assert(select('#', GetChatWindowMessages(4)) == 2)
+        RemoveChatWindowMessages(4, 'SAY')
+        assert(GetChatWindowMessages(4) == 'YELL')
+        assert(select('#', GetChatWindowMessages(4)) == 1)
         assert(select('#', GetChatWindowMessages(99)) == 0)
     "#).unwrap();
 }
