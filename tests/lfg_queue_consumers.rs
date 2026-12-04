@@ -175,3 +175,27 @@ fn retail_original_lfg_current_expansion_follows_level(env: &WowLuaEnv) {
     "#).unwrap();
 }
 }
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_finder_controls_follow_supplied_denials(env: &WowLuaEnv) {
+    env.exec(r#"
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_GroupFinder'))
+        A_Admin.SetFinderAccess(false, 'Group service unavailable', true, '')
+        HideUIPanel(PVEFrame)
+        PVEFrame_ToggleFrame('GroupFinderFrame', LFDParentFrame)
+        assert(not PVEFrame:IsShown(), 'denied Group Finder opened')
+
+        A_Admin.SetFinderAccess(true, '', false, 'Dungeon queue unavailable')
+        PVEFrame_ToggleFrame('GroupFinderFrame', RaidFinderFrame)
+        assert(PVEFrame:IsShown(), 'allowed Group Finder did not open')
+        local button = GroupFinderFrame.groupButton1
+        assert(not button:IsEnabled() and button.tooltip == 'Dungeon queue unavailable',
+            'Dungeon Finder did not display its separate denial')
+
+        A_Admin.SetFinderAccess(true, '', true, '')
+        A_Admin.FireEvent('LFG_UPDATE_RANDOM_INFO')
+        assert(button:IsEnabled() and button.tooltip == nil, 'Dungeon Finder did not recover')
+    "#).unwrap();
+}
+}

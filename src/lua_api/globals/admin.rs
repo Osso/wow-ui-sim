@@ -66,7 +66,8 @@ use super::admin_events::{fire_event_admin, toggle_debug_anchors, toggle_debug_b
 use super::admin_interactions::{close_mailbox, open_mailbox};
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use super::admin_interactions::{
-    open_contribution_collector, open_guild_bank, open_guild_rename, open_world_map_interaction,
+    open_chromie_time, open_contribution_collector, open_guild_bank, open_guild_rename,
+    open_world_map_interaction,
 };
 use super::admin_mail::{add_mail, clear_inbox, set_inbox_count, set_stationery_catalog};
 use super::admin_movement::{set_falling, set_flying, set_mounted, set_moving, set_swimming};
@@ -371,6 +372,8 @@ fn register_admin_legacy_panel_inputs(builder: TableBuilder) -> LuaResult<TableB
     };
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_contribution_collector::register_admin(builder)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let builder = builder.set_function("OpenChromieTime", open_chromie_time)?;
     Ok(builder)
 }
 
@@ -410,6 +413,8 @@ fn register_admin_inventory_items(builder: TableBuilder) -> LuaResult<TableBuild
         )?;
     let builder = crate::c_api::equipment_set_locks::register_admin(builder)?;
     let builder = crate::c_api::item_overlay::register_admin(builder)?;
+    #[cfg(feature = "client-retail")]
+    let builder = crate::c_api::item_spell::spell_item_condition::register_admin(builder)?;
     let builder = crate::c_api::c_scrapping_machine::register_admin(builder)?;
     crate::c_api::c_item_interaction::register_admin(builder)
 }
