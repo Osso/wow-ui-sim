@@ -139,6 +139,23 @@ pub(crate) fn pickup_container_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(feature = "client-retail")]
+pub(crate) fn return_cursor_to_empty_bag_slot(
+    state: &mut LuaState,
+    bag: i32,
+    slot: i32,
+) -> LuaResult<bool> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        if sim.bag_items.contains_key(&(bag, slot)) || read_cursor_bag_item(&sim).is_none() {
+            return Ok(false);
+        }
+        swap_bag_slot_and_cursor(&mut sim, bag, slot);
+    }
+    cursor_model::clear(state)?;
+    Ok(true)
+}
+
 fn swap_bag_slot_and_cursor(sim: &mut SimState, bag: i32, slot: i32) -> (bool, Option<BagItem>) {
     let held = read_cursor_bag_item(sim);
     let dropping = held.is_some();

@@ -12,3 +12,9 @@ fn original_minimap_mail_senders(env: &WowLuaEnv) {
     replay(env, include_str!("fixtures/retail_visible_ui_18/mail.lua"));
 }
 }
+
+prefork_full_ui_case! {
+fn original_upgrade_cursor_selection(env: &WowLuaEnv) {
+    replay(env, include_str!("fixtures/retail_visible_ui_18/upgrade.lua"));
+}
+}
