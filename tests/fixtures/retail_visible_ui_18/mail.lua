@@ -7,7 +7,7 @@ end
 local function mailFrame()
     local frame = EnumerateFrames()
     while frame do
-        if frame.MailIcon and frame.MailIcon:IsVisible() and frame:GetScript('OnEnter') then return frame end
+        if frame.MailIcon and frame.MailIcon:IsVisible() and frame.OnEnter == MiniMapMailFrameMixin.OnEnter then return frame end
         frame = EnumerateFrames(frame)
     end
     error('Original minimap envelope not visible')
@@ -18,7 +18,7 @@ local function tooltipContains(sender)
     enter(frame)
     assert(GameTooltip:IsOwned(frame) and GameTooltip:IsShown())
     for index = 1, GameTooltip:NumLines() do
-        local line = _G['GameTooltipTextLeft' .. index]
+        local line = GameTooltip:GetLeftLine(index)
         if line and (line:GetText() or ''):find(sender, 1, true) then return end
     end
     error('Sender absent from original mail tooltip: ' .. sender)

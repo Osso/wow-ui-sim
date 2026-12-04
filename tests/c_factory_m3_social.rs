@@ -53,7 +53,13 @@ contract!(
     guild_bank_capability_is_explicitly_unavailable,
     "assert(C_GuildBank.IsGuildBankEnabled() == false)"
 );
-#[cfg(any(feature = "client-mists", feature = "client-retail"))]
+#[cfg(feature = "client-mists")]
+contract!(
+    guild_bank_keeps_existing_storage_capability,
+    "assert(C_GuildBank.IsGuildBankEnabled() == true)"
+);
+
+#[cfg(feature = "client-retail")]
 contract!(
     guild_bank_profile_publishes_capability,
     "assert(C_GuildBank.IsGuildBankEnabled() == true)"
