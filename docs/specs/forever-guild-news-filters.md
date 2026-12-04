@@ -1,0 +1,27 @@
+# Forever Guild News filters
+
+VERIFIED: Forever `GuildNews.lua:296–333` reads the ordered filters and writes each changed checkbox; `GuildInfoDocumentation.lua:189` declares the encounter capability.
+
+## What it must do
+
+- [ ] INFERRED: the shared Retail/Forever nine-filter model initializes the pane, independently retains changes during the session, and shows the encounter row only when the supplied capability permits it.
+
+## How it works
+
+- [Retail visible UI audit 15](retail-visible-ui-15.md)
+
+## Implementation inventory
+
+- `src/c_api/c_guild_info.rs`: shared filter and capability model.
+
+## Tests asserting this spec
+
+- `tests/forever_visible_ui_15.rs`: original filter link, checkbox and reopen behavior.
+
+## Known gaps (current cycle)
+
+- [ ] UNKNOWN: native defaults and persistence across sessions.
+
+## Out of scope
+
+Native guild news delivery and filtering of server data.

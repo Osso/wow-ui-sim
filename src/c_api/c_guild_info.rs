@@ -76,7 +76,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         register_retail_forever_methods(state, namespace)?;
     }
-    if ACTIVE == ClientProfile::Retail {
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         register_news_filters(state, namespace)?;
     }
     // Forever GuildInfoDocumentation.lua declares Demote/SetLeader/Disband
