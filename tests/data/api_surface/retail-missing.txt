@@ -787,8 +787,6 @@ C_RemixArtifactUI.GetCurrItemSpecIndex # not-yet
 C_RemixArtifactUI.GetCurrTraitTreeID # not-yet
 C_RemixArtifactUI.ItemInSlotIsRemixArtifact # not-yet
 C_ReportSystem.CanReportPlayerForLanguage # not-yet
-C_ReportSystem.GetMajorCategoriesForReportType # not-yet
-C_ReportSystem.GetMajorCategoryString # not-yet
 C_ReportSystem.GetMinorCategoriesForReportTypeAndMajorCategory # not-yet
 C_ReportSystem.GetMinorCategoryString # not-yet
 C_ReportSystem.ReportServerLag # not-yet
