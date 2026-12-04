@@ -24,6 +24,7 @@
     "unit_threat_consumer",
     "voice_login_consumer",
     "ui_fix_7_panels",
-    "social_restriction_consumers"
+    "social_restriction_consumers",
+    "micro_menu"
   ]
 }
