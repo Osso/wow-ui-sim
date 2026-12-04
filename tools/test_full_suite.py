@@ -316,6 +316,25 @@ class IntegrationShardingTests(unittest.TestCase):
         self.assertEqual((self.root / 'large-cap').read_text(), str(6 * gib))
         self.assertEqual((self.root / 'small-cap').read_text(), str(5 * gib))
 
+    def test_nonretail_profile_integration_writes_per_name_timings(self):
+        names = ['alpha::case']
+        binary = self.root / 'test-binary'
+        write_executable(binary, selection_script(names, 'pass'))
+        config = self.root / 'tools'
+        config.mkdir()
+        (config / 'integration-costs.json').write_text('{}')
+        (config / 'grouped-fixture-families.json').write_text('{"families": []}')
+        timings = self.root / 'forever-timings.json'
+        import io
+        step, _, output = self.runner.run_profile_integration(
+            {'command': [str(self.launcher), '--unit=fixture', '-p', 'MemoryMax=9G',
+                         '--', str(binary)]}, self.root, io.StringIO(), dict(os.environ),
+            self.runner.TestBudget(2, 24), (), self.memory_costs, timings, [])
+        self.assertEqual(step['exit'], 0, output)
+        records = json.loads(timings.read_text())
+        self.assertEqual(records['alpha::case']['status'], 'passed')
+        self.assertGreater(records['alpha::case']['seconds'], 0)
+
     def test_exact_names_failures_and_per_name_metrics_are_recorded(self):
         timings = self.root / 'timings.json'
         names = ['alpha::a', 'alpha::ab', 'beta::bad', 'beta::ignored']

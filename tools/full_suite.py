@@ -354,6 +354,14 @@ def take_batch(families, costs, single=False, shared_fixture=False):
     return batch
 
 
+def run_profile_integration(plan, checkout, log, env, budget, timeout_tests,
+                            memory_costs, timing_path, grouped_families):
+    costs = json.loads((checkout / "tools/integration-costs.json").read_text())
+    return run_dynamic_suite(plan["command"], checkout, log, env, costs, budget,
+                             timeout_tests, memory_costs, timing_path=timing_path,
+                             grouped_families=grouped_families)
+
+
 def run_dynamic_suite(command, checkout, log, env, costs, budget, timeout_tests,
                       memory_costs, tail_jobs=(), timing_path=None, grouped_families=()):
     """One shared queue: lanes pull small batches; tail steps overlap where they fit."""
@@ -740,9 +748,19 @@ def run(ref, build_jobs, target_dir, profile="retail", optional=False,
                                 plan = build_plan(name, artifact, kind, receipt, env, budget,
                                                   test_slice, sha, profile, checkout, target_dir)
                                 phase = name
+                                timings = RESULTS / f"{attempt}-timings.json" if name == "integration" else None
                                 try:
-                                    result["steps"][name], output = run_step(
-                                        name, plan["command"], checkout, log, plan["env"])
+                                    if name == "integration":
+                                        grouped = json.loads(
+                                            (checkout / "tools/grouped-fixture-families.json").read_text())["families"]
+                                        result["grouped_fixture_families"] = grouped
+                                        result["steps"][name], output = run_profile_integration(
+                                            plan, checkout, log, plan["env"], budget, timeout_tests,
+                                            memory_costs, timings, grouped)
+                                        result["timings"] = str(timings)
+                                    else:
+                                        result["steps"][name], output = run_step(
+                                            name, plan["command"], checkout, log, plan["env"])
                                 finally:
                                     confirm_terminated(plan["unit"], target_dir.name.removeprefix("slot-"))
                                 if result["steps"][name]["exit"]:
