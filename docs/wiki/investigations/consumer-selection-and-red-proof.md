@@ -20,6 +20,12 @@ The upgrade/store audit found the same trap: cached Mainline upgrade calls were 
 
 **VERIFIED (Retail RED):** The original chapter, task tooltip, and world-quest highlight consumers call absent APIs. The map offer and filter selectors are coupled: the missing quest-line request or lookup can prevent the filter from seeing any row. The [quest map provider contract](../../specs/quest-map-provider-inputs.md) separates the supported inputs from INFERRED native policies (R88h139 and R88h143).
 
+## Retail task quests and gossip option consumers
+
+**VERIFIED (R88h172, pinned Retail UI):** The quest reward UI walks the mixed list of item and currency choices before it assigns currency-only button IDs. Its currency query uses the mixed choice ordinal, not the button ID. The original map separately checks task activity for each ID returned by `GetThreatQuests`. The [task contract](../../specs/task-quest-interactions.md) records the native limits and the independent map and reward inputs. The preload command does not imply a `QUEST_DATA_LOAD_RESULT` notification; the original quest callback listener pairs that event with `RequestLoadQuestByID`.
+
+**VERIFIED (R88h172, pinned Retail UI):** The original gossip row passes `orderIndex`, while the confirmation popup passes `gossipOptionID`. The Torghast picker requests refresh and handles `GOSSIP_OPTIONS_REFRESHED` on a separate branch. The [gossip contract](../../specs/gossip-option-requests.md) keeps host requests distinct from supplied dialog replies. Native delivery order is UNKNOWN.
+
 ## Retail visibility, color and error audio
 
 - **VERIFIED (70783):** `Blizzard_UIFrameManager.toc:1–4` loads its Lua and XML in the game. `Blizzard_Tutorials.toc:4–5,18–19` selects the manager dependency and the original interrupt tutorial. The manager reads `GetFrameVisibilityState` at registration and during `FRAME_MANAGER_UPDATE_ALL` (`Blizzard_UIFrameManager.lua:11–19,29–54`). Its query now reads a [supplied decision](../../specs/managed-frame-visibility.md), not widget state. **INFERRED (R88h138, older native evidence):** unsupplied types are hidden.

@@ -1,3 +1,7 @@
+## [2026-12-04] implementation | Retail task and gossip option inputs
+
+Recorded the original mixed-choice currency ordinal, gossip option addressing and request/reply boundaries in [[consumer-selection-and-red-proof]].
+
 ## [2026-12-04] implementation | Bank and merchant inventory producers
 
 [Bank and merchant inventory](systems/bank-and-merchant-inventory.md) records the R88h168 bank-slot evidence, selected consumers, and the limits of simulated settlement.

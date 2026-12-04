@@ -10,6 +10,7 @@
 
 ## How it works
 
+- [Original task and gossip consumers](../wiki/investigations/consumer-selection-and-red-proof.md#retail-task-quests-and-gossip-option-consumers)
 - [Gossip dialog presentation](gossip-dialog-presentation.md)
 
 ## Implementation inventory

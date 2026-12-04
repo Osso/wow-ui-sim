@@ -12,6 +12,7 @@ Retail, PTR and Forever expose the shared quest and task queries in the pinned `
 
 ## How it works
 
+- [Original task and gossip consumers](../wiki/investigations/consumer-selection-and-red-proof.md#retail-task-quests-and-gossip-option-consumers)
 - [Quest map provider inputs](quest-map-provider-inputs.md)
 - [Quest reward currency presentation](quest-reward-currency-panel.md)
 
