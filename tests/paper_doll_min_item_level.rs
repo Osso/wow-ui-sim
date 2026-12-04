@@ -7,9 +7,13 @@ fn min_item_level_has_no_floor_without_scaling() {
 }
 
 #[cfg(feature = "client-retail")]
+#[path = "common/prefork_full_ui_preload.rs"]
+mod prefork_full_ui_preload;
+
+#[cfg(feature = "client-retail")]
 #[test]
 fn original_character_stats_display_respects_scaling_floor() {
-    let env = crate::prefork_full_ui_preload::load_full_game_ui().unwrap();
+    let env = prefork_full_ui_preload::load_full_game_ui().unwrap();
     env.exec(r#"
         A_Admin.SetItemLevel(615)
         for _, case in ipairs({{640, 640}, {580, 615}, {nil, 615}}) do
