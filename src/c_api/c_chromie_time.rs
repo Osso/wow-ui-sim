@@ -59,7 +59,10 @@ pub(crate) fn register_c_chromie_time_surface(state: &mut LuaState) -> LuaResult
     )
 }
 
-fn close_ui(_state: &mut LuaState) -> LuaResult<u32> {
+// ChromieTimeUIDocumentation.lua:11 and PlayerInteractionManagerConstantsDocumentation.lua:58.
+fn close_ui(state: &mut LuaState) -> LuaResult<u32> {
+    const CHROMIE_TIME: i32 = 45;
+    super::c_player_interaction_manager::clear_interaction_type(state, CHROMIE_TIME)?;
     Ok(0)
 }
 
