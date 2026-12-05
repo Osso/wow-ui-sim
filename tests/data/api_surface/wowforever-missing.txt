@@ -948,10 +948,8 @@ Stuck # not-yet
 TargetDirectionEnemy # not-yet
 TargetDirectionFinished # not-yet
 TargetDirectionFriend # not-yet
-TargetLastFriend # not-yet
 TargetNearest # not-yet
 TargetNearestEnemyPlayer # not-yet
-TargetNearestFriendPlayer # not-yet
 TargetNearestRaidMember # not-yet
 TargetPriorityHighlightEnd # not-yet
 TargetPriorityHighlightStart # not-yet

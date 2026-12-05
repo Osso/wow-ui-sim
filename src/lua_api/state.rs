@@ -729,6 +729,7 @@ macro_rules! build_empty_sim_state {
             player_owned_or_controlled_unit_guids: HashSet::new(),
             previous_target: None,
             previous_hostile_guid: None,
+            previous_friendly_guid: None,
             current_focus: $runtime.current_focus,
             #[cfg(feature = "retail-12-0-5")]
             npc_follower_guids: HashSet::new(),

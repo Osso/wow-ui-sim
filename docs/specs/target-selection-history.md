@@ -28,3 +28,9 @@ VERIFIED: Retail and Forever `TargetScriptDocumentation.lua` declare `TargetLast
 ## Out of scope
 
 - Physical binding dispatch and spatial targeting.
+
+## Friendly target history and player selection
+
+- VERIFIED (Retail TargetScriptDocumentation.lua:89,137; Forever :100,148): both operations are published. Retail SlashCommands.lua:522,562 submits them via the original chat route.
+- INFERRED: track the most recent distinct friendly target GUID independently of hostile history; `/targetlastfriend` resolves it against modeled friendly candidates. `/targetfriendplayer` cycles connected friendly player party candidates using the requested direction.
+- UNKNOWN: native ordering, range, and history lifetime. No distance ordering or new eligible world units are assumed.
