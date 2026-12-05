@@ -444,6 +444,7 @@ fn cursor_spell_icon_id(
         | CursorInfo::EquipmentSet { .. }
         | CursorInfo::Currency { .. }
         | CursorInfo::BattlePet { .. }
+        | CursorInfo::StablePet { .. }
         | CursorInfo::TransmogOutfit { .. } => None,
     }
 }

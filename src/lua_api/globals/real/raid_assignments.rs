@@ -1,4 +1,4 @@
-//! INFERRED Forever raid assignments for the legacy slash-command consumers.
+//! INFERRED Retail and Forever raid assignments for the legacy slash-command consumers.
 use super::{active_group_member_index, canonical_raid_player, is_raid_group, set_global};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};

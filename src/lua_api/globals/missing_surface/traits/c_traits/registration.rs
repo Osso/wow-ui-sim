@@ -170,6 +170,13 @@ fn register_c_traits_rank_action_fns(
     table_set_rust_fn_static(state, table_ref, "SetSelection", c_traits_set_selection)?;
     table_set_rust_fn_static(state, table_ref, "PurchaseRank", c_traits_purchase_rank)?;
     table_set_rust_fn_static(state, table_ref, "RefundRank", c_traits_refund_rank)?;
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "ResetTreeByCurrency",
+        c_traits_reset_tree_by_currency,
+    )?;
     #[cfg(feature = "client-wowforever")]
     crate::c_api::forever_talents::legacy_reset::register(state, table_ref)?;
     Ok(())

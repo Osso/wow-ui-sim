@@ -155,6 +155,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "JoinBattlefield", join_battlefield)?;
     #[cfg(feature = "client-retail")]
     LuaApiMut::register_function(lua, "JoinSkirmish", crate::c_api::c_pvp::skirmish::join)?;
+    #[cfg(feature = "client-retail")]
+    LuaApiMut::register_function(lua, "SurrenderArena", crate::c_api::c_pvp::surrender_arena)?;
     LuaApiMut::register_function(lua, "AcceptBattlefieldPort", accept_battlefield_port)?;
     LuaApiMut::register_function(lua, "LeaveBattlefield", leave_battlefield)?;
     LuaApiMut::register_function(lua, "QueueForLFG", queue_for_lfg)?;

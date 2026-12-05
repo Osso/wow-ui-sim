@@ -42,6 +42,7 @@ fn register_stabled_list(
         ("IsPetFavorite", is_favorite),
         ("SetPetFavorite", set_favorite),
         ("SetPetSlot", set_pet_slot),
+        ("PickupStablePet", pickup_stable_pet),
     ] {
         table_set_rust_fn_static(state, namespace, name, function)?;
     }
@@ -57,6 +58,21 @@ fn stabled_pets(sim: &crate::lua_api::state::SimState) -> Vec<super::active_list
         .collect();
     pets.sort_by_key(|pet| pet.slot());
     pets
+}
+
+fn pickup_stable_pet(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::globals::real::cursor_model;
+    use crate::lua_api::state::CursorInfo;
+    let slot = read_slot(state)?;
+    let occupied = borrow_state(state)?
+        .stable_pet_slots
+        .get(&slot)
+        .is_some_and(Option::is_some);
+    if occupied {
+        cursor_model::place(state, CursorInfo::StablePet { slot })?;
+        cursor_model::legacy_changed(state);
+    }
+    Ok(0)
 }
 
 fn count_stabled(state: &mut LuaState) -> LuaResult<u32> {

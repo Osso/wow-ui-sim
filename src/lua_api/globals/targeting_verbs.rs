@@ -61,7 +61,7 @@ pub(crate) fn resolve_unit_snapshot(
     } else {
         &token
     };
-    match token {
+    match super::unit_api::canonical_raid_player(st, token) {
         "player" | "self" => Some(player_target_info(&st)),
         "target" => st.current_target.clone(),
         "focus" => st.current_focus.clone(),
@@ -93,7 +93,7 @@ fn player_target_info(st: &crate::lua_api::state::SimState) -> TargetInfo {
 }
 
 fn resolve_party_token(st: &crate::lua_api::state::SimState, token: &str) -> Option<TargetInfo> {
-    let idx = parse_party_slot(token)?;
+    let idx = super::unit_api::active_group_member_index(st, token)?;
     st.party_members.get(idx).map(|member| {
         party_member_to_target_info(member, super::unit_misc::guid_for_unit(st, token))
     })
@@ -130,21 +130,6 @@ fn default_enemy_target_info() -> TargetInfo {
         classification: "normal".to_string(),
         creature_type: "Humanoid".to_string(),
         reaction: 2,
-    }
-}
-
-fn parse_party_slot(token: &str) -> Option<usize> {
-    let b = token.as_bytes();
-    if b.len() == 6 && b[..5].eq_ignore_ascii_case(b"party") {
-        match b[5] {
-            b'1' => Some(0),
-            b'2' => Some(1),
-            b'3' => Some(2),
-            b'4' => Some(3),
-            _ => None,
-        }
-    } else {
-        None
     }
 }
 
@@ -537,6 +522,19 @@ fn target_nearest_party_member(state: &mut LuaState) -> LuaResult<u32> {
     select_candidate(state, candidate)
 }
 
+fn target_nearest_raid_member(state: &mut LuaState) -> LuaResult<u32> {
+    let reverse = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
+    let candidate = {
+        let sim = borrow_state(state)?;
+        if !super::unit_api::is_raid_group(&sim) {
+            return Ok(0);
+        }
+        let candidates = eligible_party_candidates(&sim);
+        cycle_candidate(&candidates, sim.current_target.as_ref(), reverse).cloned()
+    };
+    select_candidate(state, candidate)
+}
+
 // INFERRED stable name order for connected modeled candidates with no supplied
 // threat or distance order. Party indices identify members, not priority.
 fn eligible_party_candidates(sim: &SimState) -> Vec<TargetInfo> {
@@ -637,7 +635,23 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     )?;
     table_set_rust_fn_static(state, g, "SetRaidTarget", set_raid_target)?;
     table_set_rust_fn_static(state, g, "SetRaidTargetIcon", set_raid_target)?;
+    register_raid_cycle(state, g)?;
     register_target_history(state, g)
+}
+
+fn register_raid_cycle(
+    state: &mut LuaState,
+    globals: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        table_set_rust_fn_static(
+            state,
+            globals,
+            "TargetNearestRaidMember",
+            target_nearest_raid_member,
+        )?;
+    }
+    Ok(())
 }
 
 fn register_target_history(

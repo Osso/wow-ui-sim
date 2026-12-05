@@ -18,6 +18,7 @@ pub(crate) const MODE_PET_ACTION: u8 = 4;
 pub(crate) const MODE_MERCHANT: u8 = 5;
 pub(crate) const MODE_ACTION_BAR: u8 = 6;
 pub(crate) const MODE_MACRO: u8 = 7;
+pub(crate) const MODE_STABLE_PET: u8 = 9;
 pub(crate) const MODE_EQUIPMENT_SET: u8 = 12;
 pub(crate) const MODE_CURRENCY: u8 = 13;
 pub(crate) const MODE_BATTLE_PET: u8 = 16;
@@ -112,6 +113,7 @@ pub(crate) fn native_mode(cursor: &CursorInfo) -> Option<u8> {
         CursorInfo::EquipmentSet { .. } => Some(MODE_EQUIPMENT_SET),
         CursorInfo::Currency { .. } => Some(MODE_CURRENCY),
         CursorInfo::BattlePet { .. } => Some(MODE_BATTLE_PET),
+        CursorInfo::StablePet { .. } => Some(MODE_STABLE_PET),
         CursorInfo::Mount { .. } => Some(MODE_MOUNT),
         CursorInfo::TransmogOutfit { .. } => Some(MODE_OUTFIT),
         CursorInfo::Talent { .. } => None,
