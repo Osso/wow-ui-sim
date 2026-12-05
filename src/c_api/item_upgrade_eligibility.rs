@@ -63,7 +63,8 @@ fn location_eligibility(sim: &SimState, slot: ItemSlot) -> bool {
             .get(&slot)
             .is_some_and(|row| row.eligible && row.item_id == item_id);
     }
-    ACTIVE == ClientProfile::Retail && eligible_cursor_slot(sim) == Some(slot)
+    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+        && eligible_cursor_slot(sim) == Some(slot)
 }
 
 pub(crate) fn eligible_cursor_slot(sim: &SimState) -> Option<ItemSlot> {
