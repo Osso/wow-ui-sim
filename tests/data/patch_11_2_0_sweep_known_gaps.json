@@ -14,7 +14,6 @@
   "wt-global-api-C_PartyInfo.GetInstanceAbandonVoteRequirements-61",
   "wt-global-api-C_PartyInfo.IsChallengeModeActive-66",
   "wt-global-api-C_PartyInfo.IsChallengeModeKeystoneOwner-67",
-  "wt-global-api-C_PetJournal.DismissSummonedPet-71",
   "wt-global-api-C_PetJournal.IsCurrentlySummoned-72",
   "wt-global-api-C_PlayerInfo.IsAccountBankEnabled-73",
   "wt-global-api-C_PlayerInfo.IsCharacterBankEnabled-74",
