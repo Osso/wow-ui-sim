@@ -566,8 +566,7 @@ fn original_transmog_dropdown_reads_two_weapon_sheathe_catalogs(env: &WowLuaEnv)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-prefork_full_ui_case! {
-fn original_quest_session_response_buttons_follow_initiator(env: &WowLuaEnv) {
+fn check_session_initiator(env: &WowLuaEnv) {
     env.exec(r#"
         local dialog = CreateFrame('Frame')
         dialog:SetSize(200, 100)
@@ -585,11 +584,24 @@ fn original_quest_session_response_buttons_follow_initiator(env: &WowLuaEnv) {
         assert(button:IsEnabled())
     "#).unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_quest_session_response_buttons_follow_initiator(env: &WowLuaEnv) {
+    check_session_initiator(env);
+}
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_quest_session_response_buttons_follow_initiator() {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(&[], &[], |env, _| {
+        check_session_initiator(env);
+    });
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-prefork_full_ui_case! {
-fn original_chat_language_selection_tracks_observed_eligibility(env: &WowLuaEnv) {
+fn check_language_eligibility(env: &WowLuaEnv) {
     env.exec(r#"
         local editBox = DEFAULT_CHAT_FRAME.editBox
         local name, id = GetDefaultLanguage()
@@ -605,4 +617,18 @@ fn original_chat_language_selection_tracks_observed_eligibility(env: &WowLuaEnv)
         A_Admin.SetChatLanguageEligibility(otherID, nil)
     "#).unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_chat_language_selection_tracks_observed_eligibility(env: &WowLuaEnv) {
+    check_language_eligibility(env);
+}
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_chat_language_selection_tracks_observed_eligibility() {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(&[], &[], |env, _| {
+        check_language_eligibility(env);
+    });
 }
