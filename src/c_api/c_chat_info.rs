@@ -26,6 +26,12 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     {
         super::chat_channel_settings::register(state, namespace)?;
         emotes::register(state, namespace)?;
+        table_set_rust_fn_static(
+            state,
+            namespace,
+            "CanPlayerSpeakLanguage",
+            can_speak_language,
+        )?;
     }
     #[cfg(feature = "client-retail")]
     table_set_rust_fn_static(state, namespace, "IsLoggingChat", is_logging_chat)?;
@@ -297,4 +303,41 @@ fn chat_logging_query_tracks_session_toggle() {
     "#,
         )
         .unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn can_speak_language(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let id = i32::from_stack(state, 1)?;
+    let observed = borrow_state(state)?
+        .chat_language_eligibility
+        .get(&id)
+        .copied();
+    let eligible = match observed {
+        Some(value) => value,
+        None => crate::lua_api::globals::real::player_languages::has_racial_language(state, id)?,
+    };
+    state.push(Val::Bool(eligible));
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) fn register_language_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function("SetChatLanguageEligibility", set_chat_language_eligibility)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn set_chat_language_eligibility(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let id = i32::from_stack(state, 1)?;
+    let eligible = Option::<bool>::from_stack(state, 2)?;
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    if let Some(eligible) = eligible {
+        sim.chat_language_eligibility.insert(id, eligible);
+    } else {
+        sim.chat_language_eligibility.remove(&id);
+    }
+    Ok(0)
 }

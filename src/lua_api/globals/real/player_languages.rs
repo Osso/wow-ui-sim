@@ -99,6 +99,15 @@ fn player_languages(state: &mut LuaState) -> LuaResult<Option<(Language, Option<
     Ok(Some((default, alternative)))
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) fn has_racial_language(state: &mut LuaState, id: i32) -> LuaResult<bool> {
+    Ok(
+        player_languages(state)?.is_some_and(|(default, alternative)| {
+            default.id == id || alternative.is_some_and(|language| language.id == id)
+        }),
+    )
+}
+
 fn push_language(state: &mut LuaState, language: Language) {
     let name = create_string(state, language.name);
     state.push(name);

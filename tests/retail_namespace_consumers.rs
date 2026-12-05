@@ -586,3 +586,23 @@ fn original_quest_session_response_buttons_follow_initiator(env: &WowLuaEnv) {
     "#).unwrap();
 }
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+prefork_full_ui_case! {
+fn original_chat_language_selection_tracks_observed_eligibility(env: &WowLuaEnv) {
+    env.exec(r#"
+        local editBox = DEFAULT_CHAT_FRAME.editBox
+        local name, id = GetDefaultLanguage()
+        local otherName, otherID = 'Orcish', 1
+        if id == otherID then otherName, otherID = 'Common', 7 end
+        A_Admin.SetChatLanguageEligibility(otherID, true)
+        editBox:SetGameLanguage(otherName, otherID)
+        ChatFrameMenuButtonMixin:ValidateSelectedLanguage()
+        assert(editBox.languageID == otherID)
+        A_Admin.SetChatLanguageEligibility(otherID, false)
+        ChatFrameMenuButtonMixin:ValidateSelectedLanguage()
+        assert(editBox.languageID == id and editBox.language == name)
+        A_Admin.SetChatLanguageEligibility(otherID, nil)
+    "#).unwrap();
+}
+}
