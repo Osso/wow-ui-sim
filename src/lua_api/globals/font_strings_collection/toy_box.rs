@@ -1,8 +1,8 @@
 //! C_ToyBox namespace.
 
-use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, create_string_static,
-};
+#[cfg(feature = "client-retail")]
+use crate::lua_api::methods::borrow_state_mut;
+use crate::lua_api::methods::{borrow_state, create_string, create_string_static};
 use crate::lua_bridge::{FromStack, IntoStack, TableBuilder};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -211,17 +211,7 @@ fn register_toy_favorites(b: TableBuilder) -> LuaResult<TableBuilder> {
         drop(st);
         has.into_stack(state)
     })?
-    .set_function("SetIsFavorite", |state| {
-        let item_id = i32::from_stack(state, 1)?;
-        let is_fav = bool::from_stack(state, 2)?;
-        let mut st = borrow_state_mut(state)?;
-        if is_fav {
-            st.world.favorite_toys.insert(item_id as u32);
-        } else {
-            st.world.favorite_toys.remove(&(item_id as u32));
-        }
-        Ok(0)
-    })
+    .set_function("SetIsFavorite", crate::c_api::c_toy_box_info::set_favorite)
 }
 
 fn register_toy_filters(b: TableBuilder) -> LuaResult<TableBuilder> {

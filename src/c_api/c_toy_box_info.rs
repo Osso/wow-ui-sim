@@ -26,6 +26,30 @@ impl ToyFanfare {
     }
 }
 
+// INFERRED: publish an update only when a favorite changes, without a new-toy
+// or fanfare payload (Forever ToyBoxInfoDocumentation.lua:87–99).
+pub(crate) fn set_favorite(state: &mut LuaState) -> LuaResult<u32> {
+    let item_id = i32::from_stack(state, 1)? as u32;
+    let favorite = bool::from_stack(state, 2)?;
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        if favorite {
+            sim.world.favorite_toys.insert(item_id)
+        } else {
+            sim.world.favorite_toys.remove(&item_id)
+        }
+    };
+    if changed
+        && cfg!(any(
+            feature = "client-retail",
+            feature = "client-wowforever"
+        ))
+    {
+        crate::lua_api::script_helpers::fire_named_event_state(state, "TOYS_UPDATED", &[]);
+    }
+    Ok(0)
+}
+
 fn needs_fanfare(state: &mut LuaState) -> LuaResult<u32> {
     let item_id = u32::from_stack(state, 1)?;
     let needs = borrow_state(state)?
