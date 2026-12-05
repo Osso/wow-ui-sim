@@ -228,7 +228,6 @@ C_CovenantPreview.CloseFromUI # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CovenantSanctumUI.CanDepositAnima # not-yet: temporary Lua workaround
 C_CovenantSanctumUI.DepositAnima # not-yet: temporary Lua workaround
-C_CovenantSanctumUI.EndInteraction # not-yet: temporary Lua workaround
 C_CovenantSanctumUI.GetAnimaInfo # not-yet: temporary Lua workaround
 C_CraftingOrders.CalculateCraftingOrderPostingFee # not-yet
 C_CraftingOrders.CancelOrder # not-yet

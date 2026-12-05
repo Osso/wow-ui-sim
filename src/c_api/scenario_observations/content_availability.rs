@@ -73,6 +73,8 @@ fn register_covenantsanctumui(state: &mut LuaState) -> LuaResult<()> {
             // Retail CovenantSanctumDocumentation.lua:20.
             #[cfg(feature = "client-retail")]
             ("CanDepositAnima", anima_deposit_allowed),
+            // CovenantSanctumDocumentation.lua:33
+            ("EndInteraction", end_sanctum_interaction),
             // CovenantSanctumDocumentation.lua:105
             ("GetSanctumType", sanctum_type),
         ],
@@ -175,6 +177,15 @@ fn anima_deposit_allowed(state: &mut LuaState) -> LuaResult<u32> {
     project(state, |o| {
         Val::Bool(o.content_availability.anima_deposit_allowed)
     })
+}
+
+// INFERRED: the interaction-specific subtype is no longer available after closure.
+fn end_sanctum_interaction(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?
+        .scenario_observations
+        .content_availability
+        .sanctum_type = None;
+    Ok(0)
 }
 
 fn sanctum_type(state: &mut LuaState) -> LuaResult<u32> {

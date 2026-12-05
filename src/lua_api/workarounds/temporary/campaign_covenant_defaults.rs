@@ -12,6 +12,10 @@ if rawget(C_CovenantSanctumUI, "DepositAnima") == nil then
     end
 end
 
+"#;
+
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+const LEGACY_INTERACTION_DEFAULT_LUA: &str = r#"
 if rawget(C_CovenantSanctumUI, "EndInteraction") == nil then
     function C_CovenantSanctumUI.EndInteraction()
     end
@@ -71,6 +75,8 @@ end
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(CAMPAIGN_COVENANT_DEFAULTS_LUA)?;
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    lua.exec(LEGACY_INTERACTION_DEFAULT_LUA)?;
     #[cfg(not(feature = "client-retail"))]
     lua.exec(ANIMA_INFO_DEFAULTS_LUA)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
