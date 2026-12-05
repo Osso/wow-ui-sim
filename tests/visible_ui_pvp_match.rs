@@ -58,6 +58,7 @@ fn seed_match_rewards(env: &WowLuaEnv, honor: i64, item: i32, quantity: i64) {
     }];
 }
 
+#[cfg(feature = "client-retail")]
 #[test]
 fn original_match_results_display_supplied_rewards() {
     let env = battlefield();
@@ -185,6 +186,7 @@ fn original_leave_dialog_displays_supplied_deserter_penalty() {
     }
 }
 
+#[cfg(feature = "client-retail")]
 fn load_pvp_ui() -> WowLuaEnv {
     let env = selected_game_ui::load_selected_game_ui("", &[]);
     let ui = wow_ui_sim::paths::default_blizzard_ui_addons_path().unwrap();
@@ -203,6 +205,7 @@ fn load_pvp_ui() -> WowLuaEnv {
     env
 }
 
+#[cfg(feature = "client-retail")]
 #[test]
 fn original_rated_arena_rewards_use_team_size() {
     let env = load_pvp_ui();
@@ -221,6 +224,7 @@ fn original_rated_arena_rewards_use_team_size() {
     "#).unwrap();
 }
 
+#[cfg(feature = "client-retail")]
 #[test]
 fn original_training_ground_rewards_use_independent_offers() {
     let env = load_pvp_ui();
@@ -232,6 +236,32 @@ fn original_training_ground_rewards_use_independent_offers() {
             bg:RefreshRewardDisplay(); arena:RefreshRewardDisplay()
             assert(bg.Reward:IsShown() and bg.Reward.honor == {bg})
             assert(arena.Reward:IsShown() and arena.Reward.honor == {arena})
+        "#)).unwrap();
+    }
+}
+
+// Camelot excludes the Mainline PvP UI and uses a results mixin without reward display.
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_reward_snapshots_preserve_shared_api_contracts() {
+    let env = battlefield();
+    env.exec(r#"
+        assert(debug.getinfo(PVPMatchResults.DisplayRewards, 'S').source:find('Camelot', 1, true))
+        assert(not ConquestFrame and not TrainingGroundsFrame)
+        for _, v in ipairs({14, 38}) do
+            A_Admin.SetRatedPvpRewards(([[{"arena":{"2":{"reward":{"honor":%d}},"3":{"reward":{"honor":%d}}},"trainingGroundBg":{"reward":{"honor":%d}},"trainingGroundArena":{"reward":{"honor":%d}}}]]):format(v, v+1, v+2, v+3))
+            assert(C_PvP.GetArenaRewards(2) == v and C_PvP.GetArenaRewards(3) == v+1)
+            assert(C_PvP.GetRandomTrainingGroundBGRewards() == v+2)
+            assert(C_PvP.GetRandomTrainingGroundArenaRewards() == v+3)
+        end
+    "#).unwrap();
+    for (honor, id, quantity) in [(95, 6948, 2), (47, 117, 4)] {
+        seed_match_rewards(&env, honor, id, quantity);
+        env.exec(&format!(r#"
+            local item, currency = C_PvP.GetPostMatchItemRewards()[1], C_PvP.GetPostMatchCurrencyRewards()[1]
+            assert(item.link:find('item:{id}', 1, true) and item.type == 'item' and item.quantity == {quantity})
+            assert(item.specID == 70 and item.sex == 2 and not item.isUpgraded)
+            assert(currency.currencyType == Constants.CurrencyConsts.HONOR_CURRENCY_ID and currency.quantityChanged == {honor})
         "#)).unwrap();
     }
 }

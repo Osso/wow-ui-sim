@@ -34,3 +34,5 @@ UNKNOWN: native cache lifetimes, refresh events, visibility and secrecy rules, i
 ## Tests
 
 `tests/visible_ui_pvp_match.rs` exercises the selected arena and training reward buttons, results frame, flag and vehicle providers, queue entry, and leave confirmation with distinct supplied values.
+
+VERIFIED (TOC/source): Forever selects `Blizzard_PVPMatch/Camelot/PVPMatchResults.lua`, which has no reward display, and excludes `Blizzard_PVPUI` for Camelot. The shared reward tests on Forever therefore exercise the supplied API contract without claiming original UI coverage. Other selected Forever consumers use the common map, queue, and game-dialog scripts.
