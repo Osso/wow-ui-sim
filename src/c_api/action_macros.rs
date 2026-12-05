@@ -63,8 +63,8 @@ fn is_macro_action_with_showtooltip(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-// Inferred label rule: only an occupied macro action supplies text, regardless
-// of body/directives. Empty names denote unused macro entries in this model.
+// Inferred label rule: an occupied macro or saved equipment set supplies text.
+// Empty names denote unused macro entries in this model.
 fn read_action_text(state: &LuaState) -> LuaResult<Option<String>> {
     let slot = match stack_val(state, 1) {
         Val::Num(number) if number >= 0.0 => number as u32,

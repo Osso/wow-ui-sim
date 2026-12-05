@@ -747,18 +747,18 @@ fn collection_action(sim: &SimState, cursor: &CursorInfo) -> Option<CollectionAc
         {
             Some(CollectionAction::Toy(*item_id))
         }
-        CursorInfo::EquipmentSet { set_id }
-            if sim
-                .equipment_manager
-                .sets
-                .iter()
-                .any(|set| set.id == *set_id) =>
-        {
-            Some(CollectionAction::EquipmentSet(*set_id))
-        }
+        CursorInfo::EquipmentSet { set_id } => equipment_set_action(sim, *set_id),
         CursorInfo::BattlePet { pet_id } => Some(CollectionAction::BattlePet(pet_id.clone())),
         _ => None,
     }
+}
+
+fn equipment_set_action(sim: &SimState, set_id: i32) -> Option<CollectionAction> {
+    sim.equipment_manager
+        .sets
+        .iter()
+        .any(|set| set.id == set_id)
+        .then_some(CollectionAction::EquipmentSet(set_id))
 }
 
 fn cursor_spell_id(cursor: &CursorInfo) -> Option<u32> {

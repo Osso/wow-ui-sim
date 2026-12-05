@@ -102,6 +102,13 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     ] {
         table_set_rust_fn_static(state, orders, name, function)?;
     }
+    register_form_queries(state, orders)
+}
+
+fn register_form_queries(
+    state: &mut LuaState,
+    orders: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
         orders,

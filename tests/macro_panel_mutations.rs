@@ -49,7 +49,10 @@ fn original_delete_confirmation_keeps_surviving_macros_visible() {
 #[test]
 fn original_icon_dialog_refreshes_renamed_macro_details() {
     let env = open_macro_panel();
-    env.exec(r#"
+    env.exec(MACRO_EDIT_ACTION).unwrap();
+}
+
+const MACRO_EDIT_ACTION: &str = r#"
         local selected = MacroFrame.SelectedMacroButton
         selected:GetScript("OnDragStart")(selected)
         local action = ActionButton12
@@ -76,5 +79,4 @@ fn original_icon_dialog_refreshes_renamed_macro_details() {
         end
         rename('RenamedPlan', 134331)
         rename('NextPlan', 134400)
-    "#).unwrap();
-}
+    "#;

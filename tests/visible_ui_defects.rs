@@ -1361,7 +1361,11 @@ fn original_combine_bags_checkbox_changes_container_mode() {
 fn original_customer_recipe_rows_open_order_form() {
     let env = retail_visible_ui_env(true);
     env.state().borrow_mut().crafting.reagents.order_posting_fees.extend([((46625, 0, 2), 12500), ((46644, 0, 2), 64000)]);
-    env.exec(r#"
+    env.exec(CUSTOMER_RECIPE_ROWS).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const CUSTOMER_RECIPE_ROWS: &str = r#"
         local popup = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
         if popup then popup:GetButton2():Click() end
         A_Admin.SetManualClock(100)
@@ -1390,16 +1394,19 @@ fn original_customer_recipe_rows_open_order_form() {
             frame.Form:SetOrderRecipient(Enum.CraftingOrderType.Public)
             frame.Form:SetDuration(Enum.CraftingOrderDuration.Long)
             assert(frame.Form.PaymentContainer.PostingFeeMoneyDisplayFrame:GetAmount() == (spell == 365729 and 12500 or 64000))
-            frame.BrowseTab:Click(); A_Admin.AdvanceTime(.4)
+            frame.Form.BackButton:Click(); A_Admin.AdvanceTime(.4)
         end
-    "#).unwrap();
-}
+    "#;
 
 #[cfg(feature = "client-retail")]
 #[test]
 fn original_equipment_rows_drag_to_action_button() {
     let env = retail_visible_ui_env(true);
-    env.exec(r#"
+    env.exec(EQUIPMENT_ROWS_DRAG).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const EQUIPMENT_ROWS_DRAG: &str = r#"
         local popup = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
         if popup then popup:GetButton2():Click() end
         A_Admin.SetManualClock(100); A_Admin.SetPlayerClass(8)
@@ -1415,7 +1422,11 @@ fn original_equipment_rows_drag_to_action_button() {
             editor.BorderBox.IconSelectorEditBox:SetText(name); A_Admin.AdvanceTime(.4)
             assert(editor.BorderBox.OkayButton:IsEnabled())
             editor.BorderBox.OkayButton:Click(); A_Admin.AdvanceTime(.4)
-            local id = assert(C_EquipmentSet.GetEquipmentSetID(name))
+            assert(not editor:IsVisible(), "equipment editor still visible")
+        end
+        for _, name in ipairs({'Audit Gear','Audit Travel'}) do
+            local id = C_EquipmentSet.GetEquipmentSetID(name)
+            assert(id, "equipment set missing: "..name)
             local row
             for _, f in ipairs({pane.ScrollBox.ScrollTarget:GetChildren()}) do if f:IsVisible() and f.setID == id then row = f end end
             assert(row, "equipment row missing")
@@ -1426,5 +1437,4 @@ fn original_equipment_rows_drag_to_action_button() {
             assert(GetCursorInfo() == nil and a.Name:GetText() == name)
             assert(a.icon:GetTexture() ~= nil)
         end
-    "#).unwrap();
-}
+    "#;
