@@ -274,3 +274,21 @@ fn original_visible_20_nearest_friend_player(env: &WowLuaEnv) {
     ));
 }
 }
+
+prefork_full_ui_case! {
+fn original_visible_20_macro_click(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_20/common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/macro_click.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_20_remote_complete(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_20/common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/remote_complete.lua"),
+    ));
+}
+}
