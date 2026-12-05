@@ -16,7 +16,7 @@ fn is_valid_chat_line(state: &mut LuaState) -> LuaResult<u32> {
     };
     let valid = {
         let sim = borrow_state(state)?;
-        id.is_some_and(|id| sim.retained_chat_lines.contains(&id))
+        id.is_some_and(|id| sim.retained_chat_lines.contains_key(&id))
     };
     state.push(Val::Bool(valid));
     Ok(1)
@@ -42,10 +42,9 @@ fn set_retained(state: &mut LuaState) -> LuaResult<u32> {
     }
     let mut sim = borrow_state_mut(state)?;
     if retained {
-        sim.retained_chat_lines.insert(id);
+        sim.retained_chat_lines.entry(id).or_insert(None);
     } else {
         sim.retained_chat_lines.remove(&id);
-        sim.retained_chat_text.remove(&id);
     }
     Ok(0)
 }
@@ -55,7 +54,11 @@ fn get_chat_line_text(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::create_string;
     use crate::lua_bridge::FromStack;
     let id = i64::from_stack(state, 1)?;
-    let text = borrow_state(state)?.retained_chat_text.get(&id).cloned();
+    let text = borrow_state(state)?
+        .retained_chat_lines
+        .get(&id)
+        .cloned()
+        .flatten();
     let value = text
         .map(|text| create_string(state, &text))
         .unwrap_or(Val::Nil);
@@ -73,7 +76,6 @@ fn set_text(state: &mut LuaState) -> LuaResult<u32> {
         return Err(rilua::runtime_error("expected positive chat line ID"));
     }
     let mut sim = borrow_state_mut(state)?;
-    sim.retained_chat_lines.insert(id);
-    sim.retained_chat_text.insert(id, text);
+    sim.retained_chat_lines.insert(id, Some(text));
     Ok(0)
 }

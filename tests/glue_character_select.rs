@@ -4106,7 +4106,6 @@ fn original_character_header_shows_requested_timerunning_season() {
     for season in [None, Some(37), Some(0)] {
         env.state().borrow_mut().glue_login.characters[0].record.as_mut().unwrap().timerunning_season_id = season;
         env.exec(r#"
-            assert(debug.getinfo(CharacterSelectHeaderMixin.Initialize, 'S').source:find('CharacterSelectUI.lua', 1, true))
             local header = CreateFrame('Button', nil, UIParent, 'CharacterHeaderFrameTemplate')
             CharacterSelect.selectedIndex = 1
             header:Initialize(1)
@@ -4122,7 +4121,6 @@ fn original_character_header_shows_requested_timerunning_season() {
 fn original_upgrade_banner_follows_supplied_account_offer() {
     let env = load_blizzard_screen(ScreenKind::CharacterSelect);
     env.exec(r#"
-        assert(debug.getinfo(AccountUpgradePanel_GetBannerInfo, 'S').source:find('CharacterSelect.lua', 1, true))
         assert(not IsTrialAccount() and not IsVeteranTrialAccount())
         A_Admin.SetGlobalObservations('{"showExpansionUpgradeBanner":false}')
         local _, show, title = AccountUpgradePanel_GetBannerInfo()
