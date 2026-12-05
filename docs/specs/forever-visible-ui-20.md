@@ -15,3 +15,8 @@
 
 - VERIFIED: Forever 70707 `Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua:680–700` opens the existing Stack Split dialog and calls `SplitGuildBankItem` on confirmation. The generated API files do not declare this legacy global.
 - INFERRED: share the Retail partial-stack settlement for an open bank, a viewable tab with remaining withdrawal rights, an empty cursor and a smaller positive quantity. Publish the remainder and picked-up quantity via the bank and cursor models. Native accounting and settlement timing are UNKNOWN.
+
+## Guild bank deposit
+
+- VERIFIED: Forever 70707 `Blizzard_StaticPopup_Game/GameDialogDefs.lua:594–611` calls `DepositGuildBankMoney`. `Blizzard_MoneyFrame/Mainline/MoneyFrame.lua:75–76` refreshes the bank footer on `GUILDBANK_UPDATE_MONEY`.
+- INFERRED: after a positive deposit updates the already-modeled balances, publish the existing bank and wallet refresh events so the confirmation updates the visible balance without reopening the bank. Native event order and server acceptance are UNKNOWN.

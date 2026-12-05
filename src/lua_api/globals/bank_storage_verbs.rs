@@ -469,6 +469,11 @@ fn deposit_guild_bank_money(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     sim.guild_bank_money += amount;
     sim.player.money -= amount;
+    drop(sim);
+    if amount > 0 {
+        dispatch_event_now(state, "GUILDBANK_UPDATE_MONEY", &[])?;
+        dispatch_event_now(state, "PLAYER_MONEY", &[])?;
+    }
     Ok(0)
 }
 

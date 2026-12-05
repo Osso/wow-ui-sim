@@ -205,3 +205,30 @@ fn original_bank_split_moves_two_distinct_partial_stacks() {
     env.exec("SetModifiedClick('EXPANDITEM','ALT'); SetModifiedClick('CHATLINK','CTRL'); SetModifiedClick('SPLITSTACK','SHIFT')").unwrap();
     env.exec(include_str!("fixtures/retail_visible_ui_18/guild_split.lua")).unwrap();
 }
+
+#[test]
+fn original_bank_deposit_refreshes_the_visible_gold_balance() {
+    let env = startup();
+    env.exec(BANK).unwrap();
+    env.exec(r#"
+A_Admin.SetGuildBankMoney(250000); A_Admin.SetMoney(100000)
+local f, gold = GuildBankFrame, GuildBankMoneyFrameGoldButton
+local function confirm(amount, accept)
+    assert(f.DepositButton:IsVisible() and f.DepositButton:IsEnabled())
+    f.DepositButton:Click(); A_Admin.AdvanceTime(.4)
+    local dlg=assert(StaticPopup_FindVisible('GUILDBANK_DEPOSIT'))
+    MoneyInputFrame_SetCopper(dlg.MoneyInputFrame, amount)
+    A_Admin.AdvanceTime(.4)
+    local b=accept and dlg:GetButton1() or dlg:GetButton2()
+    assert(b:IsEnabled()); b:Click(); A_Admin.AdvanceTime(.4)
+    assert(not dlg:IsVisible())
+end
+assert(gold:IsVisible() and tonumber(gold:GetText())==25)
+confirm(10000, false)
+assert(GetMoney()==100000 and GetGuildBankMoney()==250000 and tonumber(gold:GetText())==25)
+confirm(10000, true)
+assert(GetMoney()==90000 and GetGuildBankMoney()==260000 and tonumber(gold:GetText())==26)
+confirm(20000, true)
+assert(GetMoney()==70000 and GetGuildBankMoney()==280000 and tonumber(gold:GetText())==28)
+"#).unwrap();
+}
