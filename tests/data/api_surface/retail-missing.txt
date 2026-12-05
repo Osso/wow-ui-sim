@@ -795,17 +795,7 @@ C_SharedCharacterServices.QueryClassTrialBoostResult # not-yet
 C_SharedCharacterServices.SetCharacterUpgradePopupSeen # not-yet
 C_SharedCharacterServices.SetExpansionTrialPopupSeen # not-yet
 C_SocialRestrictions.CanSendChat # not-yet
-C_Soulbinds.ActivateSoulbind # not-yet
 C_Soulbinds.CanResetConduitsInSoulbind # not-yet
-C_Soulbinds.CanSwitchActiveSoulbindTreeBranch # not-yet
-C_Soulbinds.FindNodeIDActuallyInstalled # not-yet
-C_Soulbinds.FindNodeIDPendingInstall # not-yet
-C_Soulbinds.FindNodeIDPendingUninstall # not-yet
-C_Soulbinds.GetConduitCollectionDataByVirtualID # not-yet
-C_Soulbinds.GetConduitIDPendingInstall # not-yet
-C_Soulbinds.GetConduitQuality # not-yet
-C_Soulbinds.IsConduitInstalledInSoulbind # not-yet
-C_Soulbinds.SelectNode # not-yet
 C_Sound.GetSoundScaledVolume # not-yet: temporary Lua workaround
 C_Sound.IsPlaying # not-yet: temporary Lua workaround
 C_Sound.PlayItemSound # not-yet: temporary Lua workaround

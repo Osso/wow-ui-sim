@@ -1266,6 +1266,30 @@ fn forever_original_soulbind_viewer_uses_supplied_state() {
     }
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn soulbind_selection_env() -> WowLuaEnv {
+    #[cfg(feature = "client-retail")]
+    return retail_visible_ui_env(true);
+    #[cfg(feature = "client-wowforever")]
+    return crate::common::forever_game_env();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_soulbind_activation_and_branch_selection() {
+    let env = soulbind_selection_env();
+    env.exec(include_str!("fixtures/soulbind_selection_snapshot.lua")).unwrap();
+    env.exec(include_str!("fixtures/soulbind_selection_routes.lua")).unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_soulbind_collection_socket_lookup() {
+    let env = soulbind_selection_env();
+    env.exec(include_str!("fixtures/soulbind_selection_snapshot.lua")).unwrap();
+    env.exec(include_str!("fixtures/soulbind_collection_routes.lua")).unwrap();
+}
+
 #[cfg(feature = "client-retail")]
 #[test]
 fn retail_ui32_cooldown() {
