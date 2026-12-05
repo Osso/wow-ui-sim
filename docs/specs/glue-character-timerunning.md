@@ -6,7 +6,7 @@ INFERRED: The requested GUID resolves to the existing host roster record. A nonz
 
 ## What it must do
 
-- [ ] INFERRED: The header icon is shown only for a resolved character with a nonzero supplied season.
+- [x] INFERRED: The header icon is shown only for a resolved character with a nonzero supplied season.
 
 ## Implementation inventory
 

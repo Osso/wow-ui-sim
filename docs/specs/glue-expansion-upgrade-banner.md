@@ -6,7 +6,7 @@ INFERRED: The supplied `A_Admin.SetGlobalObservations` field `showExpansionUpgra
 
 ## What it must do
 
-- [ ] INFERRED: The original paid-account banner follows the supplied offer decision while preserving trial account handling.
+- [x] INFERRED: The original paid-account banner follows the supplied offer decision while preserving trial account handling.
 
 ## Implementation inventory
 
