@@ -279,3 +279,58 @@ fn item_upgrade_unsupplied_locations_default_false_and_invalid_inputs_error() {
         "#).expect("unsupplied locations use the best-guess false default");
     });
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_upgrade_window_uses_distinct_selected_previews() {
+    let env = crate::common::forever_game_env();
+    seed_item_util_inventory_inputs(&env);
+    env.set_screen_size(1600.0, 1200.0);
+    env.exec(FOREVER_UPGRADE_WINDOW).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+const FOREVER_UPGRADE_WINDOW: &str = r#"
+    A_Admin.SetManualClock(100)
+    local function hasLine(tooltip, text)
+        for i = 1, tooltip:NumLines() do
+            local line = _G[tooltip:GetName() .. 'TextLeft' .. i]
+            if line and line:GetText() and line:GetText():find(text, 1, true) then return true end
+        end
+        return false
+    end
+    for _, data in ipairs({{19019,200,4,false,111,122,300},{6948,210,6,true,222,244,400}}) do
+        local id,level,increment,bound,effect,upgraded,pvp=unpack(data)
+        A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.ItemUpgrade)
+        local f = assert(ItemUpgradeFrame)
+        assert(f:IsVisible(), 'original upgrade panel did not open')
+        A_Admin.AddBagItem(0,2,id,1)
+        local preview = ([==[{"currentItemLevel":%d,"isPvpItemLevel":false,"isBound":%s,"effects":[["Increases power by %d","Increases power by %d"]],"pvpLevels":[%d,%d],"info":{"iconID":135349,"name":"Preview %d","itemUpgradeable":true,"displayQuality":4,"highWatermarkSlot":0,"currUpgrade":1,"maxUpgrade":2,"minItemLevel":%d,"maxItemLevel":%d,"upgradeCostTypesForSeason":[],"upgradeLevelInfos":[{"upgradeLevel":1,"displayQuality":4,"itemLevelIncrement":0,"levelStats":[],"currencyCostsToUpgrade":[],"itemCostsToUpgrade":[]},{"upgradeLevel":2,"displayQuality":4,"itemLevelIncrement":%d,"levelStats":[],"currencyCostsToUpgrade":[],"itemCostsToUpgrade":[]}]}}]==]):format(level,tostring(bound),effect,upgraded,pvp,pvp+increment,id,level,level+increment,increment)
+        A_Admin.SetItemUpgradePreview(id,preview)
+        A_Admin.SetItemUpgradeEligibility(ItemLocation:CreateFromBagAndSlot(0,2),true)
+        C_Container.PickupContainerItem(0,2)
+        assert(select(2,GetCursorInfo())==id)
+        f.UpgradeItemButton:Click('LeftButton')
+        assert(not GetCursorInfo() and C_Container.GetContainerItemID(0,2)==id)
+        assert(f.ItemInfo.ItemName:GetText():find('Preview '..id,1,true))
+        local tip=f.LeftItemPreviewFrame
+        assert(tip:IsShown() and hasLine(tip, ITEM_UPGRADE_ITEM_LEVEL_STAT_FORMAT:format(level)))
+        assert(hasLine(tip, 'Increases power by '..effect), 'current effect missing')
+        assert(hasLine(tip, PVP_ITEM_LEVEL_TOOLTIP:format(pvp)), 'current PvP level missing')
+        local nextTip=f.RightItemPreviewFrame
+        assert(hasLine(nextTip, tostring(upgraded)), 'upgraded effect missing')
+        assert(hasLine(nextTip, PVP_ITEM_LEVEL_TOOLTIP:format(pvp+increment)), 'upgraded PvP level missing')
+        assert(f.UpgradeButton:IsEnabled())
+        f.UpgradeButton:Click()
+        local popup=assert(StaticPopup_FindVisible('CONFIRM_UPGRADE_ITEM'))
+        assert(popup.data.link==C_Container.GetContainerItemLink(0,2))
+        assert(popup.data.isItemBound==bound)
+        popup:GetButton1():Click()
+        A_Admin.AdvanceTime(2)
+        assert(C_ItemUpgrade.GetItemUpgradeCurrentLevel()==level+increment)
+        assert(not f.UpgradeButton:IsEnabled())
+        f:Hide()
+        assert(not C_ItemUpgrade.GetItemUpgradeItemInfo(), 'closing panel must clear preview')
+        A_Admin.RemoveBagItem(0,2)
+    end
+"#;

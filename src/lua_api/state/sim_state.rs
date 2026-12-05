@@ -1030,7 +1030,7 @@ pub struct SimState {
     pub cursor_storage: crate::lua_api::globals::real::cursor_model::CursorStorage,
     pub container_actions: crate::c_api::container_actions::ContainerActions,
     pub item_upgrade_eligibility: crate::c_api::item_upgrade_eligibility::ItemUpgradeEligibility,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) item_upgrade_previews:
         std::collections::HashMap<u32, crate::c_api::item_upgrade_preview::UpgradePreview>,
     /// Explicit R88s inventory-bound evidence; missing values remain UNKNOWN.

@@ -1,6 +1,8 @@
 # Item Upgrade cursor selection
 
-VERIFIED: Retail `ItemUpgradeDocumentation.lua:168` declares the cursor setter. `Blizzard_ItemUpgradeUI/Mainline/Blizzard_ItemUpgradeUI.lua:952–974` uses it for both the original click and receive-drag routes.
+VERIFIED: Retail and Forever (70707) `ItemUpgradeDocumentation.lua:168` declares the cursor setter. `Blizzard_ItemUpgradeUI/Mainline/Blizzard_ItemUpgradeUI.lua:952–974` uses it for both the original click and receive-drag routes.
+
+VERIFIED: Forever `Blizzard_ItemUpgradeUI.toc:4–8` selects the Mainline panel through `[Family]`.
 
 ## What it must do
 
@@ -16,6 +18,8 @@ VERIFIED: Retail `ItemUpgradeDocumentation.lua:168` declares the cursor setter. 
 ## Tests asserting this spec
 
 - `tests/retail_visible_ui_18.rs`: original bag pickup and upgrade-slot clicks with two distinct item previews.
+
+- `tests/api_shape_item_upgrade.rs`: Forever original upgrade-slot click with two selected items.
 
 ## Out of scope
 
