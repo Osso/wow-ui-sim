@@ -406,7 +406,7 @@ fn query_expansion_display_info(state: &mut LuaState) -> LuaResult<u32> {
         let sim = borrow_state(state)?;
         select_expansion_display_info(&sim.global_observations, level, release)?
     };
-    let value = crate::c_api::helpers::allocate_lua_value_from_json(state, &record);
+    let value = crate::c_api::allocate_lua_value_from_json(state, &record);
     state.push(value);
     Ok(1)
 }

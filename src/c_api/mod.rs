@@ -755,11 +755,11 @@ pub(crate) mod c_tts_settings;
 mod helpers;
 mod secure_publication;
 mod secure_publication_data;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-pub(crate) use helpers::bad_argument;
 pub(crate) use helpers::parse_numeric_string;
 #[cfg(feature = "client-ptr")]
 pub(crate) use helpers::read_untainted_signed32_argument;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) use helpers::{allocate_lua_value_from_json, bad_argument};
 #[cfg(feature = "client-retail")]
 pub(crate) use helpers::{
     read_untainted_signed32_argument, read_untainted_string_argument,
