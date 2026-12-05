@@ -3,7 +3,7 @@ use crate::c_api::helpers::set_table_array;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, create_table};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
-use rilua::vm::state::LuaState;
+use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
 
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -16,7 +16,7 @@ pub(crate) struct Calling {
     turnin_requirement_text: Option<String>,
 }
 
-pub(super) fn register(state: &mut LuaState, namespace: Val) -> LuaResult<()> {
+pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "RequestCallings", request_callings)
 }
 
