@@ -22,13 +22,15 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn mainline_queue_enabled(state: &mut LuaState) -> LuaResult<u32> {
-    let enabled = borrow_state(state)?.mainline_lobby_queue_enabled;
+    let enabled = borrow_state(state)?.game_rules.mainline_lobby_queue_enabled;
     state.push(Val::Bool(enabled));
     Ok(1)
 }
 
 fn supply_mainline_queue_enabled(state: &mut LuaState) -> LuaResult<u32> {
     let enabled = bool::from_stack(state, 1)?;
-    borrow_state_mut(state)?.mainline_lobby_queue_enabled = enabled;
+    borrow_state_mut(state)?
+        .game_rules
+        .mainline_lobby_queue_enabled = enabled;
     Ok(0)
 }

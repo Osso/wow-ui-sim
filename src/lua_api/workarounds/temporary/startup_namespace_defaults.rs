@@ -129,7 +129,13 @@ fn apply_modern_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
         )?;
     }
     if ACTIVE == ClientProfile::Ptr {
-        lua.exec(
+        apply_ptr_defaults(lua)?;
+    }
+    Ok(())
+}
+
+fn apply_ptr_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
+    lua.exec(
             r#"
             C_CharacterServicesPublic = C_CharacterServicesPublic or {}
             if rawget(C_CharacterServicesPublic, "ShouldSeeControlPopup") == nil then
@@ -140,7 +146,6 @@ fn apply_modern_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
                 function C_CovenantCallings.AreCallingsUnlocked() return false end
             end
         "#,
-        )?;
-    }
+    )?;
     Ok(())
 }

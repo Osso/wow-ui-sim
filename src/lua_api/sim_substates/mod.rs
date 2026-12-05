@@ -158,6 +158,9 @@ pub struct GameRulesState {
     pub sd_toggle_usage_location: Option<i32>,
     /// `Enum.EventRealmQueues` flags; `0 = None` outside event realms.
     pub event_realm_queues: i32,
+    /// Independent host capability for mainline lobby entry.
+    #[cfg(feature = "client-retail")]
+    pub(crate) mainline_lobby_queue_enabled: bool,
     /// R50 observed setter effects; no assumed native initial choice.
     pub experience_preset_changed: bool,
     pub classic_experience_chosen: Option<bool>,
@@ -182,6 +185,8 @@ impl Default for GameRulesState {
             account_has_sd_enabled: false,
             sd_toggle_usage_location: None,
             event_realm_queues: 0,
+            #[cfg(feature = "client-retail")]
+            mainline_lobby_queue_enabled: false,
             experience_preset_changed: false,
             classic_experience_chosen: None,
             #[cfg(feature = "client-wowforever")]

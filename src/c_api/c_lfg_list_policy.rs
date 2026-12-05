@@ -80,10 +80,13 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 
 fn authentication(state: &mut LuaState) -> LuaResult<u32> {
     let category = Option::<u32>::from_stack(state, 1)?;
-    let policy = &borrow_state(state)?.lfg_endgame_policy;
-    let authenticated = category
-        .and_then(|id| policy.category_authentication.get(&id).copied())
-        .unwrap_or(policy.authenticated);
+    let authenticated = {
+        let sim = borrow_state(state)?;
+        let policy = &sim.lfg_endgame_policy;
+        category
+            .and_then(|id| policy.category_authentication.get(&id).copied())
+            .unwrap_or(policy.authenticated)
+    };
     state.push(Val::Bool(authenticated));
     Ok(1)
 }

@@ -1131,8 +1131,6 @@ pub struct SimState {
     pub simulated_mouse_inputs:
         VecDeque<crate::lua_api::globals::real::simulate_mouse::SimulatedMouseInput>,
     pub game_rules: GameRulesState,
-    #[cfg(feature = "client-retail")]
-    pub(crate) mainline_lobby_queue_enabled: bool,
     pub credits: crate::c_api::credits::CreditsState,
     pub discord: DiscordState,
     pub player_choice: PlayerChoiceState,
