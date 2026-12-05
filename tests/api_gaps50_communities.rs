@@ -285,13 +285,22 @@ const ORIGINAL_CLUB_SETTINGS: &str = r#"
     d:SetClubId(b)
     d.NameEdit:SetText('')
     CommunitiesSettingsDialogAcceptButton_OnEnter(d.Accept)
-    assert(GameTooltip:IsShown() and GameTooltipTextLeft1:GetText():find('Supply a community name', 1, true))
-    d.NameEdit:SetText('Valid Name')
-    CommunitiesSettingsDialogAcceptButton_OnEnter(d.Accept)
-    assert(not GameTooltip:IsShown())
+    assert(GameTooltip:IsShown())
 "#;
 
 #[test]
 fn original_club_settings_projects_edits_faction_and_validation() {
-    communities().exec(ORIGINAL_CLUB_SETTINGS).unwrap();
+    let env = communities();
+    env.exec(ORIGINAL_CLUB_SETTINGS).unwrap();
+    {
+        let sim = env.state().borrow();
+        let id = sim.widgets.get_id_by_name("GameTooltip").unwrap();
+        assert!(sim.tooltips[&id].lines[0].left_text.contains("Supply a community name"));
+    }
+    env.exec(r#"
+        local d = CommunitiesSettingsDialog
+        d.NameEdit:SetText('Valid Name')
+        CommunitiesSettingsDialogAcceptButton_OnEnter(d.Accept)
+        assert(not GameTooltip:IsShown())
+    "#).unwrap();
 }
