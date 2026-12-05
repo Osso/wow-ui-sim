@@ -103,10 +103,12 @@ fn update_creation_policy_registration(
     if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         return Ok(());
     }
-    let queries: [(&str, fn(&mut LuaState) -> LuaResult<u32>); 3] = [
+    let queries: [(&str, fn(&mut LuaState) -> LuaResult<u32>); 5] = [
         ("UseBeginnerMode", use_beginner_mode),
         ("IsUsingCharacterTemplate", is_using_character_template),
         ("IsForcingCharacterTemplate", is_forcing_character_template),
+        ("IsNewPlayerRestricted", is_new_player_restricted),
+        ("IsTrialAccountRestricted", is_trial_account_restricted),
     ];
     for (name, query) in queries {
         if is_glue {
@@ -116,6 +118,18 @@ fn update_creation_policy_registration(
         }
     }
     Ok(())
+}
+
+fn is_new_player_restricted(state: &mut LuaState) -> LuaResult<u32> {
+    let restricted = borrow_state(state)?.character_create_new_player_restricted;
+    state.push(Val::Bool(restricted));
+    Ok(1)
+}
+
+fn is_trial_account_restricted(state: &mut LuaState) -> LuaResult<u32> {
+    let restricted = borrow_state(state)?.character_create_trial_account_restricted;
+    state.push(Val::Bool(restricted));
+    Ok(1)
 }
 
 fn is_using_character_template(state: &mut LuaState) -> LuaResult<u32> {

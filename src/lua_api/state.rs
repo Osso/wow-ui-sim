@@ -1268,6 +1268,8 @@ macro_rules! build_empty_sim_state {
             character_create_beginner_mode: false,
             character_create_using_template: false,
             character_create_forcing_template: false,
+            character_create_new_player_restricted: false,
+            character_create_trial_account_restricted: false,
             character_create_altered_form_races: ::std::collections::HashSet::new(),
             character_create_viewing_altered_form: false,
             character_create_blur_enabled: false,

@@ -4171,3 +4171,26 @@ fn original_character_create_faction_tracks_supplied_template_selection() {
         assert_eq!(faction, expected);
     }
 }
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn original_trial_boost_eligibility_tracks_supplied_creation_restrictions() {
+    let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+    // Supply the independent native service decision: the nonzero native service
+    // feature-table path remains unmodeled. Do not replace the consumer or its restriction queries.
+    env.exec(r#"
+        assert(debug.getinfo(CharacterServices_CanTrialBoostCharacter, 'S').source:find('CharacterServices.lua', 1, true))
+        C_CharacterServices.IsTrialBoostEnabled = function() return true end
+        assert(not IsKioskGlueEnabled())
+        assert(not C_GameRules.IsGameRuleActive(Enum.GameRule.FullCharacterCreateDisabled))
+    "#).unwrap();
+    for (new_player, trial, allowed) in [(false, false, true), (true, false, false), (false, true, false)] {
+        {
+            let mut state = env.state().borrow_mut();
+            state.character_create_new_player_restricted = new_player;
+            state.character_create_trial_account_restricted = trial;
+        }
+        let actual: bool = env.eval("return CharacterServices_CanTrialBoostCharacter()").unwrap();
+        assert_eq!(actual, allowed);
+    }
+}

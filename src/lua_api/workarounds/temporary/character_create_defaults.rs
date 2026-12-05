@@ -300,16 +300,6 @@ if rawget(C_CharacterCreation, "IsTimerunningEnabled") == nil then
         return rawget(_G, "__wow_timerunning_season_id") ~= nil
     end
 end
-if rawget(C_CharacterCreation, "IsNewPlayerRestricted") == nil then
-    function C_CharacterCreation.IsNewPlayerRestricted()
-        return false
-    end
-end
-if rawget(C_CharacterCreation, "IsTrialAccountRestricted") == nil then
-    function C_CharacterCreation.IsTrialAccountRestricted()
-        return false
-    end
-end
 if rawget(C_CharacterCreation, "GetCharacterCreateType") == nil then
     function C_CharacterCreation.GetCharacterCreateType()
         return rawget(_G, "__wow_character_create_type") or (Enum ~= nil and Enum.CharacterCreateType ~= nil and Enum.CharacterCreateType.Normal or 0)
@@ -590,6 +580,16 @@ if rawget(C_CharacterCreation, "IsUsingCharacterTemplate") == nil then
 end
 if rawget(C_CharacterCreation, "IsForcingCharacterTemplate") == nil then
     function C_CharacterCreation.IsForcingCharacterTemplate()
+        return false
+    end
+end
+if rawget(C_CharacterCreation, "IsNewPlayerRestricted") == nil then
+    function C_CharacterCreation.IsNewPlayerRestricted()
+        return false
+    end
+end
+if rawget(C_CharacterCreation, "IsTrialAccountRestricted") == nil then
+    function C_CharacterCreation.IsTrialAccountRestricted()
         return false
     end
 end

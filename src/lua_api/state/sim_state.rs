@@ -1553,6 +1553,9 @@ pub struct SimState {
     /// Host-supplied current and mandatory template selections in Glue.
     pub character_create_using_template: bool,
     pub character_create_forcing_template: bool,
+    /// Independent host-supplied creation restrictions for Glue service eligibility.
+    pub character_create_new_player_restricted: bool,
+    pub character_create_trial_account_restricted: bool,
     /// Host-supplied race IDs with an altered character-create model.
     pub character_create_altered_form_races: HashSet<i64>,
     /// Stored Glue character-create altered-form choice.
