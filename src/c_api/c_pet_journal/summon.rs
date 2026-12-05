@@ -9,7 +9,7 @@ use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    #[cfg(feature = "client-retail")]
+    // VERIFIED: Forever Shared/SlashCommands.lua:1682 calls this API.
     table_set_rust_fn_static(state, namespace, "FindPetIDByName", find_pet_id_by_name)?;
     table_set_rust_fn_static(state, namespace, "PetIsSummonable", is_summonable)?;
     table_set_rust_fn_static(state, namespace, "GetSummonedPetGUID", summoned_guid)?;
@@ -18,7 +18,7 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
 }
 
 // R88h175 (Retail 70688): first matching owned entry, followed by the catalog.
-#[cfg(feature = "client-retail")]
+// INFERRED: use that same lookup for the Forever slash consumer.
 fn find_pet_id_by_name(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
     let matched = {
@@ -36,7 +36,6 @@ fn find_pet_id_by_name(state: &mut LuaState) -> LuaResult<u32> {
     Ok(2)
 }
 
-#[cfg(feature = "client-retail")]
 fn match_pet_name(
     pets: &[crate::lua_api::state_types::PetData],
     name: &str,
