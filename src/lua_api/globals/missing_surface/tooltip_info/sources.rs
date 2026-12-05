@@ -260,7 +260,7 @@ pub(super) fn send_mail_attachment_item_id(
         .send_mail_items
         .get(zero_based)
         .and_then(|item| item.as_ref())
-        .map(|item| item.item_id)
+        .map(|draft| draft.item.item_id)
 }
 
 pub(super) fn merchant_item_id(state: &LuaState, slot: i32) -> Option<u32> {

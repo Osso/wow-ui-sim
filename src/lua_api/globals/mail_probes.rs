@@ -143,7 +143,8 @@ fn send_mail_attachment_at(
         .player
         .send_mail_items
         .get(index)?
-        .clone()
+        .as_ref()
+        .map(|draft| draft.projection())
 }
 
 fn icon_for_item(item_id: u32) -> f64 {

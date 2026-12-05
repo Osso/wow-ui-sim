@@ -679,6 +679,24 @@ pub struct MailAttachment {
     pub quality: i32,
 }
 
+/// An outgoing draft owns the held item until it is sent or picked back up.
+#[derive(Debug, Clone)]
+pub struct MailDraftAttachment {
+    pub item: BagItem,
+    pub origin: super::CursorItemOrigin,
+    pub quality: i32,
+}
+
+impl MailDraftAttachment {
+    pub fn projection(&self) -> MailAttachment {
+        MailAttachment {
+            item_id: self.item.item_id,
+            count: self.item.stack_count,
+            quality: self.quality,
+        }
+    }
+}
+
 /// A mail message in the player's inbox.
 #[derive(Debug, Clone)]
 pub struct MailMessage {
