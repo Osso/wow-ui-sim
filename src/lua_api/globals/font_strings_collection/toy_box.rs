@@ -115,37 +115,52 @@ fn player_has_toy(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn use_toy(state: &mut LuaState) -> LuaResult<u32> {
-    let item_id = i32::from_stack(state, 1)?;
-    submit_toy_use(state, item_id as u32)
-}
-
-fn submit_toy_use(state: &mut LuaState, item_id: u32) -> LuaResult<u32> {
-    let can_use = borrow_state(state)?
-        .world
-        .toys
-        .iter()
-        .any(|toy| toy.item_id == item_id && toy.is_collected && toy.is_usable);
+    let item_id = i32::from_stack(state, 1)? as u32;
+    let can_use = {
+        let sim = borrow_state(state)?;
+        sim.world
+            .toys
+            .iter()
+            .any(|toy| toy.item_id == item_id && toy.is_collected && toy.is_usable)
+    };
     #[cfg(feature = "client-retail")]
-    if can_use {
-        borrow_state_mut(state)?.world.last_toy_use_request = Some(item_id);
+    {
+        if can_use && borrow_state(state)?.player.present {
+            submit_toy_use(state, item_id)?;
+        }
+        Ok(0)
     }
+    #[cfg(not(feature = "client-retail"))]
     can_use.into_stack(state)
 }
 
-// INFERRED: match the supplied catalog name and submit through the same route.
+// Both Retail wrappers submit to the same modeled query. No effect or cooldown is inferred.
+#[cfg(feature = "client-retail")]
+fn submit_toy_use(state: &mut LuaState, item_id: u32) -> LuaResult<u32> {
+    borrow_state_mut(state)?.world.last_toy_use_request = Some(item_id);
+    Ok(0)
+}
+
 #[cfg(feature = "client-retail")]
 fn use_toy_by_name(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
-    let id = borrow_state(state)?
+    let id = resolve_toy_name(state, &name)?;
+    submit_toy_use(state, id)
+}
+
+#[cfg(feature = "client-retail")]
+fn resolve_toy_name(state: &LuaState, name: &str) -> LuaResult<u32> {
+    use crate::c_api::item_descriptor::parse_bounded_item_link;
+    if name.contains("|Hitem:") {
+        return Ok(parse_bounded_item_link(name).map_or(0, |link| link.descriptor.item_id));
+    }
+    let sim = borrow_state(state)?;
+    Ok(sim
         .world
         .toys
         .iter()
-        .find(|toy| toy.name.eq_ignore_ascii_case(&name))
-        .map(|toy| toy.item_id);
-    if let Some(id) = id {
-        submit_toy_use(state, id)?;
-    }
-    Ok(0)
+        .find(|toy| toy.name.eq_ignore_ascii_case(name))
+        .map_or(0, |toy| toy.item_id))
 }
 
 fn toy_get_link(state: &mut LuaState) -> LuaResult<u32> {
