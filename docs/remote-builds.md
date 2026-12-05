@@ -52,6 +52,11 @@ under 1 min old, `capacity.sh` admits that caller past the 24/32 agent-CPU cap a
 the FIFO rank. The RAM, disk and memory-pressure limits still apply (user decision
 2026-10-29: other projects held every slot build for hours).
 
+Every lane slot may compile at the same time; there is no concurrent-compile
+count cap (user decision 2026-12-05, replacing the 2026-12-04 cap of two). The
+launcher refuses a launch while `MemAvailable` is below 12 GiB, and it replaces
+any `-j`/`--jobs` before `--` with `-j 4`, so each lane build runs four Cargo jobs.
+
 ```sh
 scripts/slot-build.py --slot 3 --worktree "$HOME/.worktrees/wow-ui-sim-lane" --unit lane-build --owner lane-owner --capacity-id lane-capacity -- /usr/bin/cargo test --test integration --no-run
 scripts/slot-build.py --status lane-build

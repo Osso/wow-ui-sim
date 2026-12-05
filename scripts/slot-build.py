@@ -273,23 +273,25 @@ def prune_locked_slot(slot, owner, cap_bytes, recent_hours, dry_run, now):
     return result
 
 
-# Shared-host limits requested by world-of-osso after global OOM kills (2026-12-04).
-MAX_CONCURRENT_COMPILES = 2
+# Shared-host memory floor requested by world-of-osso after global OOM kills (2026-12-04).
+# User 2026-12-05: every lane slot may compile concurrently (no count cap), each with 4 Cargo jobs;
+# the 9G per-build cgroup, this floor and capacity.sh SHED limits remain the hard protections.
 MIN_MEM_AVAILABLE_BYTES = 12 * 1024**3
+LANE_CARGO_JOBS = "4"
 
 
-def compiling_slots():
-    slots = set()
-    for cmdline in Path("/proc").glob("[0-9]*/cmdline"):
-        try:
-            argv = cmdline.read_bytes().split(b"\0")
-        except OSError:
-            continue
-        if argv and argv[0].endswith(b"rustc"):
-            found = re.search(rb"wow-ui-sim-targets/slot-(\d+)", b" ".join(argv))
-            if found:
-                slots.add(int(found.group(1)))
-    return slots
+def with_lane_jobs(cargo):
+    """Replace any caller -j/--jobs before `--` with the fixed lane job count."""
+    end = cargo.index("--") if "--" in cargo else len(cargo)
+    kept, skip = [], False
+    for arg in cargo[:end]:
+        if skip:
+            skip = False
+        elif arg in ("-j", "--jobs"):
+            skip = True
+        elif not (arg.startswith("--jobs=") or re.fullmatch(r"-j\d+", arg)):
+            kept.append(arg)
+    return kept[:2] + ["-j", LANE_CARGO_JOBS] + kept[2:] + cargo[end:]
 
 
 def mem_available_bytes():
@@ -299,10 +301,7 @@ def mem_available_bytes():
     raise ValueError("MemAvailable missing from /proc/meminfo")
 
 
-def check_host_memory(slot):
-    others = compiling_slots() - {slot}
-    if len(others) >= MAX_CONCURRENT_COMPILES:
-        raise ValueError(f"capacity refused: {len(others)} slot compiles running {sorted(others)}")
+def check_host_memory():
     available = mem_available_bytes()
     if available < MIN_MEM_AVAILABLE_BYTES:
         raise ValueError(f"capacity refused: MemAvailable {available >> 20} MiB < 12 GiB")
@@ -1355,7 +1354,8 @@ def main(argv=None):
     worktree = args.worktree.resolve()
     target = TARGET_ROOT / f"slot-{args.slot}"
     check_owner(target, args.owner)
-    check_host_memory(int(args.slot))
+    cargo = with_lane_jobs(cargo)
+    check_host_memory()
     check_capacity(args.capacity_id)
     check_owner(target, args.owner)
     (SOURCE_ROOT / f"slot-{args.slot}").mkdir(parents=True, exist_ok=True)
