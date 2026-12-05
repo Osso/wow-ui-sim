@@ -2,7 +2,7 @@
 
 use crate::c_api::c_pet_journal::{
     PET_MAX_XP, PET_XP, custom_name_val, displayed_pets, find_pet_by_pet_id,
-    find_pet_by_species_id, set_search_filter,
+    find_pet_by_species_id, pet_stats, set_search_filter,
 };
 use crate::lua_api::methods::{
     borrow_state, create_string, create_string_static, create_table, table_set, table_set_num,
@@ -15,12 +15,6 @@ use rilua::{LuaApiMut, LuaResult, Val};
 
 use super::set_global_val;
 
-const BASE_PET_HEALTH: i32 = 100;
-const PET_HEALTH_PER_LEVEL: i32 = 20;
-const PET_HEALTH_PER_RARITY: i32 = 10;
-const BASE_PET_ATTACK: i32 = 10;
-const PET_ATTACK_PER_LEVEL: i32 = 2;
-const BASE_PET_SPEED: i32 = 10;
 const UNKNOWN_PET_ABILITY_ICON: u32 = 134400;
 const PET_ABILITY_LEVELS: [i32; 3] = [1, 2, 4];
 const DEFAULT_PET_CARD_MODEL_SCENE_ID: i32 = 596;
@@ -202,12 +196,7 @@ fn pet_get_stats(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
 
-    let level = pet.level.max(1);
-    let rarity = pet.quality.max(1);
-    let max_health =
-        BASE_PET_HEALTH + (level * PET_HEALTH_PER_LEVEL) + (rarity * PET_HEALTH_PER_RARITY);
-    let attack = BASE_PET_ATTACK + (level * PET_ATTACK_PER_LEVEL) + rarity;
-    let speed = BASE_PET_SPEED + level + rarity;
+    let (max_health, attack, speed, rarity) = pet_stats(&pet);
     state.push(Val::Num(max_health as f64));
     state.push(Val::Num(max_health as f64));
     state.push(Val::Num(attack as f64));

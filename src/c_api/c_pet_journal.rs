@@ -50,6 +50,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         mutations::register(state, namespace)?;
         table_set_rust_fn_static(state, namespace, "PetCanBeReleased", pet_can_be_released)?;
     }
+    #[cfg(feature = "client-wowforever")]
+    table_set_rust_fn_static(state, namespace, "GetBattlePetLink", battle_pet_link)?;
     summon::register(state, namespace)?;
     Ok(())
 }
@@ -351,4 +353,43 @@ fn matches_collection_filters(sim: &SimState, pet: &PetData) -> bool {
         let _ = (sim, pet);
         true
     }
+}
+
+// Existing simulator stat projection; shared by GetPetStats and companion links.
+const BASE_PET_HEALTH: i32 = 100;
+const PET_HEALTH_PER_LEVEL: i32 = 20;
+const PET_HEALTH_PER_RARITY: i32 = 10;
+const BASE_PET_ATTACK: i32 = 10;
+const PET_ATTACK_PER_LEVEL: i32 = 2;
+const BASE_PET_SPEED: i32 = 10;
+
+pub(crate) fn pet_stats(pet: &PetData) -> (i32, i32, i32, i32) {
+    let level = pet.level.max(1);
+    let rarity = pet.quality.max(1);
+    let max_health =
+        BASE_PET_HEALTH + (level * PET_HEALTH_PER_LEVEL) + (rarity * PET_HEALTH_PER_RARITY);
+    let attack = BASE_PET_ATTACK + (level * PET_ATTACK_PER_LEVEL) + rarity;
+    let speed = BASE_PET_SPEED + level + rarity;
+    (max_health, attack, speed, rarity)
+}
+
+// VERIFIED: Classic/Blizzard_PetCollection.lua:397,433 calls GetBattlePetLink
+// in the selected simulator branch. BattlePetTooltip.lua:3–10 decodes these fields.
+// INFERRED: represent the owned companion with that existing hyperlink format.
+#[cfg(feature = "client-wowforever")]
+fn battle_pet_link(state: &mut LuaState) -> LuaResult<u32> {
+    let id = String::from_stack(state, 1)?;
+    let Some(pet) = find_pet_by_pet_id(state, &id).filter(|pet| pet.is_collected) else {
+        state.push(Val::Nil);
+        return Ok(1);
+    };
+    let (health, power, speed, rarity) = pet_stats(&pet);
+    let name = pet.custom_name.as_deref().unwrap_or(&pet.name);
+    let link = format!(
+        "|Hbattlepet:{}:{}:{rarity}:{health}:{power}:{speed}|h[{name}]|h",
+        pet.species_id, pet.level
+    );
+    let value = create_string(state, &link);
+    state.push(value);
+    Ok(1)
 }
