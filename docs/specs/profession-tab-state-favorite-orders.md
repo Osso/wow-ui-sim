@@ -61,3 +61,5 @@ VERIFIED: PTR 70493 `Blizzard_Professions/Blizzard_ProfessionsSpecializationsTem
 ## Customer order form
 
 VERIFIED: `TradeSkillUIDocumentation.lua:497` (Retail) and `:512` (PTR, Forever) declare `GetProfessionNameForSkillLineAbility`. The original order form formats the returned profession name. INFERRED: look up the supplied ability-to-recipe relation and resolve its profession from the recipe catalog. An unmapped ability reports the missing simulator input; native invalid-ID semantics are UNKNOWN.
+
+VERIFIED: `CraftingOrderUIDocumentation.lua:20` declares `CalculateCraftingOrderPostingFee` on Retail, PTR and Forever. The original form also requires the posting fee. Pinned `CraftingOrder` 12.1.5.70783 (SHA256 `7756fa742a47ec71d07727884fbd01911ceb741946a4974c68b77dbea3f13f75`) associates the six customer recipes with house 1; `data/db2/retail-12.1.5.70783/CraftingOrderHouse.csv` records three equal base deposits of 50000 copper. INFERRED: use the supplied fee per ability/type/duration when present; otherwise project the known house base deposit. Native adjustments are UNKNOWN.

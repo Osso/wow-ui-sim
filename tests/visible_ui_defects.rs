@@ -1360,6 +1360,7 @@ fn original_combine_bags_checkbox_changes_container_mode() {
 #[test]
 fn original_customer_recipe_rows_open_order_form() {
     let env = retail_visible_ui_env(true);
+    env.state().borrow_mut().crafting.reagents.order_posting_fees.extend([((46625, 0, 2), 12500), ((46644, 0, 2), 64000)]);
     env.exec(r#"
         local popup = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
         if popup then popup:GetButton2():Click() end
@@ -1386,6 +1387,9 @@ fn original_customer_recipe_rows_open_order_form() {
             assert(target and target:IsEnabled()); target:Click(); A_Admin.AdvanceTime(.4)
             assert(frame.Form:IsVisible() and not frame.BrowseOrders:IsVisible(), 'order form must open')
             assert(frame.Form.order.spellID == spell and frame.Form.ProfessionText:GetText():find('Blacksmithing',1,true))
+            frame.Form:SetOrderRecipient(Enum.CraftingOrderType.Public)
+            frame.Form:SetDuration(Enum.CraftingOrderDuration.Long)
+            assert(frame.Form.PaymentContainer.PostingFeeMoneyDisplayFrame:GetAmount() == (spell == 365729 and 12500 or 64000))
             frame.BrowseTab:Click(); A_Admin.AdvanceTime(.4)
         end
     "#).unwrap();
@@ -1408,12 +1412,14 @@ fn original_equipment_rows_drag_to_action_button() {
             for _, f in ipairs({pane.ScrollBox.ScrollTarget:GetChildren()}) do if f:IsVisible() and f:IsObjectType('Button') and not f.setID then new = f end end
             assert(new and new:IsEnabled()); new:Click(); A_Admin.AdvanceTime(.4)
             local editor = GearManagerPopupFrame
-            editor.BorderBox.IconSelectorEditBox:SetText(name)
+            editor.BorderBox.IconSelectorEditBox:SetText(name); A_Admin.AdvanceTime(.4)
+            assert(editor.BorderBox.OkayButton:IsEnabled())
             editor.BorderBox.OkayButton:Click(); A_Admin.AdvanceTime(.4)
             local id = assert(C_EquipmentSet.GetEquipmentSetID(name))
             local row
             for _, f in ipairs({pane.ScrollBox.ScrollTarget:GetChildren()}) do if f:IsVisible() and f.setID == id then row = f end end
-            assert(row):GetScript('OnDragStart')(row)
+            assert(row, "equipment row missing")
+            row:GetScript('OnDragStart')(row)
             assert(GetCursorInfo() == 'equipmentset')
             a:GetScript('OnReceiveDrag')(a); A_Admin.AdvanceTime(.4)
             assert(GetActionInfo(a.action) == 'equipmentset' and select(2,GetActionInfo(a.action)) == id)
