@@ -10,7 +10,6 @@ use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
-const DEFAULT_WARBAND_GROUP_COUNT: f64 = 4.0;
 const CHARACTER_SELECT_READY_FLAG: &str = "__wow_character_screen_initialized";
 const IN_CHARACTER_SELECT_FLAG: &str = "__wow_in_character_select";
 
@@ -61,12 +60,6 @@ fn register_character_select_frame_state(state: &mut LuaState) -> LuaResult<()> 
 }
 
 fn register_character_select_character_queries(state: &mut LuaState) -> LuaResult<()> {
-    table_set_rust_fn_static(
-        state,
-        state.global,
-        "GetMaxWarbandGroupCount",
-        get_max_warband_group_count,
-    )?;
     table_set_rust_fn_static(
         state,
         state.global,
@@ -145,11 +138,6 @@ fn set_in_character_select(state: &mut LuaState) -> LuaResult<u32> {
 fn set_global_flag(state: &mut LuaState, key: &str) -> LuaResult<u32> {
     table_set(state, Val::Table(state.global), key, Val::Bool(true));
     Ok(0)
-}
-
-fn get_max_warband_group_count(state: &mut LuaState) -> LuaResult<u32> {
-    state.push(Val::Num(DEFAULT_WARBAND_GROUP_COUNT));
-    Ok(1)
 }
 
 fn get_active_timerunning_season_id(state: &mut LuaState) -> LuaResult<u32> {

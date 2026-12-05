@@ -28,6 +28,11 @@ pub(crate) struct GlobalObservations {
     jailers_tower_level: u32,
     native_realm_id: u32,
     show_expansion_upgrade_banner: bool,
+    max_warband_group_count: Option<u32>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    upgrade_expansion_level: Option<u32>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    expansion_display_records: Option<Vec<ExpansionDisplayRecord>>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     guild_rename_required: bool,
     os_locale: String,
@@ -56,6 +61,40 @@ pub(crate) struct GlobalObservations {
     platform_handheld: bool,
     #[cfg(feature = "client-wowforever")]
     display_raid_roles_in_social_frame: bool,
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ExpansionDisplayRecord {
+    expansion_level: u32,
+    release_type: Option<u32>,
+    info: ExpansionDisplayInfo,
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[derive(Debug, Default, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ExpansionDisplayInfo {
+    logo: u32,
+    banner: String,
+    features: Vec<ExpansionDisplayFeature>,
+    #[serde(rename = "highResBackgroundID")]
+    high_res_background_id: u32,
+    #[serde(rename = "lowResBackgroundID")]
+    low_res_background_id: u32,
+    texture_kit: String,
+    glue_ambiance_sound_kit: Option<u32>,
+    glue_music_sound_kit: Option<u32>,
+    glue_credits_sound_kit: Option<u32>,
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[derive(Debug, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ExpansionDisplayFeature {
+    icon: u32,
+    text: String,
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -93,6 +132,14 @@ const QUERIES: &[(&str, RustFn)] = &[
     ("GetJailersTowerLevel", jailers_tower_level),
     // Retail ConnectionDocumentation.lua:22; Forever ConnectionDocumentation.lua:22.
     ("GetNativeRealmID", native_realm_id),
+    // Undeclared in generated tables; Retail/Forever CharacterSelectList.lua:10/12.
+    ("GetMaxWarbandGroupCount", query_max_warband_group_count),
+    // Retail ExpansionDocumentation.lua:176; Forever:185.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    ("GetUpgradeExpansionLevel", query_upgrade_expansion_level),
+    // Retail ExpansionDocumentation.lua:55–66; Forever:64–75.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    ("GetExpansionDisplayInfo", query_expansion_display_info),
     // Retail ExpansionDocumentation.lua:232; Forever:241.
     (
         "ShouldShowExpansionUpgradeBanner",
@@ -333,6 +380,69 @@ fn native_realm_id(state: &mut LuaState) -> LuaResult<u32> {
         borrow_state(state)?.global_observations.native_realm_id,
     ));
     state.push(value);
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn query_upgrade_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
+    // INFERRED: retain the historical simulator scenario cap until supplied.
+    const UNSUPPLIED_UPGRADE_CAP: u32 = 80;
+    let level = borrow_state(state)?
+        .global_observations
+        .upgrade_expansion_level
+        .unwrap_or(UNSUPPLIED_UPGRADE_CAP);
+    state.push(Val::Num(f64::from(level)));
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn query_expansion_display_info(state: &mut LuaState) -> LuaResult<u32> {
+    let level = u32::from_stack(state, 1)?;
+    let release = match crate::lua_bridge::stack_val(state, 2) {
+        Val::Nil => None,
+        _ => Some(u32::from_stack(state, 2)?),
+    };
+    let record = {
+        let sim = borrow_state(state)?;
+        select_expansion_display_info(&sim.global_observations, level, release)?
+    };
+    let value = crate::c_api::allocate_lua_value_from_json(state, &record);
+    state.push(value);
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn select_expansion_display_info(
+    observations: &GlobalObservations,
+    level: u32,
+    release: Option<u32>,
+) -> LuaResult<serde_json::Value> {
+    // INFERRED: the unsupplied scenario retains the historical empty display.
+    let Some(records) = &observations.expansion_display_records else {
+        return encode_expansion_display(&ExpansionDisplayInfo::default());
+    };
+    match records
+        .iter()
+        .find(|record| record.expansion_level == level && record.release_type == release)
+    {
+        Some(record) => encode_expansion_display(&record.info),
+        None => Ok(serde_json::Value::Null),
+    }
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn encode_expansion_display(info: &ExpansionDisplayInfo) -> LuaResult<serde_json::Value> {
+    serde_json::to_value(info).map_err(|error| runtime_error(format!("expansion display: {error}")))
+}
+
+fn query_max_warband_group_count(state: &mut LuaState) -> LuaResult<u32> {
+    // INFERRED: retain the former simulator's unsupplied group cap.
+    const UNSUPPLIED_MAX_GROUPS: u32 = 4;
+    let count = borrow_state(state)?
+        .global_observations
+        .max_warband_group_count
+        .unwrap_or(UNSUPPLIED_MAX_GROUPS);
+    state.push(Val::Num(f64::from(count)));
     Ok(1)
 }
 

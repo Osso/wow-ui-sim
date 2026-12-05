@@ -21,6 +21,28 @@ pub(crate) const CLASSIC_EXPANSION_LEVEL: f64 = match crate::client_profile::ACT
 
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const LEGACY_OBSERVATION_DEFAULTS_LUA: &str = r#"
+if GetExpansionDisplayInfo == nil then
+  function GetExpansionDisplayInfo(_expansionLevel, _desiredReleaseType)
+    return {
+      logo = 0,
+      banner = "",
+      features = {},
+      highResBackgroundID = 0,
+      lowResBackgroundID = 0,
+      textureKit = "",
+      glueAmbianceSoundKit = nil,
+      glueMusicSoundKit = nil,
+      glueCreditsSoundKit = nil,
+    }
+  end
+end
+
+if GetUpgradeExpansionLevel == nil then
+  function GetUpgradeExpansionLevel()
+    return 80
+  end
+end
+
 if IsAccountSecured == nil then
   function IsAccountSecured()
     return true
@@ -66,12 +88,6 @@ if GetRealmID == nil then
   end
 end
 
-if GetUpgradeExpansionLevel == nil then
-  function GetUpgradeExpansionLevel()
-    return 80
-  end
-end
-
 if GetGraphicsAPIs == nil then
   function GetGraphicsAPIs()
     return "D3D12", "D3D11"
@@ -81,22 +97,6 @@ end
 if GetReleaseTimeRemaining == nil then
   function GetReleaseTimeRemaining()
     return 0
-  end
-end
-
-if GetExpansionDisplayInfo == nil then
-  function GetExpansionDisplayInfo(_expansionLevel, _desiredReleaseType)
-    return {
-      logo = 0,
-      banner = "",
-      features = {},
-      highResBackgroundID = 0,
-      lowResBackgroundID = 0,
-      textureKit = "",
-      glueAmbianceSoundKit = nil,
-      glueMusicSoundKit = nil,
-      glueCreditsSoundKit = nil,
-    }
   end
 end
 

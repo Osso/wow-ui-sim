@@ -857,7 +857,6 @@ GetDefaultAbbreviationBreakpoints # not-yet
 GetErrorCallstackHeight # not-yet: temporary Lua workaround
 GetEventTime # not-yet
 GetEvictionTimeRemaining # not-yet
-GetExpansionDisplayInfo # not-yet: temporary Lua workaround
 GetFileIDFromPath # not-yet
 GetGameMessageInfo # not-yet
 GetGlancingBlowChance # not-yet
@@ -872,7 +871,6 @@ GetScreenDPIScale # not-yet: temporary Lua workaround
 GetScriptBucketThrottleLimits # not-yet
 GetSourceLocation # not-yet
 GetUnitEmpowerMinHoldTime # not-yet
-GetUpgradeExpansionLevel # not-yet: temporary Lua workaround
 HasFullControl # not-yet
 Is64BitClient # not-yet
 IsDebugBuild # not-yet
