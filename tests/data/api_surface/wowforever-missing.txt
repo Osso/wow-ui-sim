@@ -480,7 +480,6 @@ C_LFGList.DoesEntryTitleMatchPrebuiltTitle # not-yet
 C_LFGList.GetKeystoneForActivity # not-yet
 C_LFGList.GetOwnedKeystoneActivityAndGroupAndLevel # not-yet
 C_LFGList.IsCensoredActiveEntryUnresolved # not-yet
-C_LFGList.ReportGroupAsAdvertisement # not-yet
 C_LFGList.RevealCensoredActiveEntry # not-yet
 C_LFGList.RevealCensoredSearchResult # not-yet
 C_LFGList.SetEntryTitle # not-yet

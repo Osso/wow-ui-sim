@@ -625,11 +625,9 @@ C_ItemInteraction.PerformItemInteraction # not-yet
 C_LFGList.AcceptInvite # not-yet
 C_LFGList.CreateScenarioListing # not-yet
 C_LFGList.DeclineInvite # not-yet
-C_LFGList.GetActivityIDForQuestID # not-yet
 C_LFGList.GetSearchResultFriends # not-yet
 C_LFGList.GetSearchResultLeaderInfo # not-yet
 C_LFGList.GetSearchResultPlayerInfo # not-yet
-C_LFGList.ReportGroupAsAdvertisement # not-yet
 C_LFGList.SaveLanguageSearchFilter # not-yet
 C_LFGList.SetSearchToScenarioID # not-yet
 C_LegendaryCrafting.CraftRuneforgeLegendary # not-yet

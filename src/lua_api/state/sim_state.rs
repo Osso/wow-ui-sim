@@ -1190,6 +1190,7 @@ pub struct SimState {
     pub lfg_activities: Vec<LfgActivityInfo>,
     pub lfg_search_text_filter: Option<crate::c_api::c_lfg_list_search::SearchTextFilter>,
     pub lfg_search_result_ids: Vec<u32>,
+    pub lfg_advertisement_reports: Vec<u32>,
     pub lfg_search_timer_ids: Vec<u64>,
     pub lfg_applications: Vec<LfgApplication>,
     pub lfg_next_application_id: u64,

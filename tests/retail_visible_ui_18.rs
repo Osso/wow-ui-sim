@@ -332,3 +332,22 @@ fn original_visible_20_pet_source(env: &WowLuaEnv) {
     ));
 }
 }
+
+prefork_full_ui_case! {
+fn original_visible_20_quest_group(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_20/common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/quest_group.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_20_lfg_ad(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_20/common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/lfg_ad.lua"),
+    ));
+    assert_eq!(env.state().borrow().lfg_advertisement_reports, vec![1, 2]);
+}
+}

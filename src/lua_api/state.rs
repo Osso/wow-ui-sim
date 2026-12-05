@@ -977,6 +977,7 @@ macro_rules! build_empty_sim_state {
             lfg_activities: default_lfg_activities(),
             lfg_search_text_filter: None,
             lfg_search_result_ids: Vec::new(),
+            lfg_advertisement_reports: Vec::new(),
             lfg_search_timer_ids: Vec::new(),
             lfg_applications: Vec::new(),
             lfg_next_application_id: 1,

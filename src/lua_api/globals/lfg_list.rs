@@ -820,6 +820,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     let state = lua.state_mut();
     let table_ref = ensure_c_lfg_list_table(state);
     register_search_methods(state, table_ref)?;
+    register_quest_and_report_methods(state, table_ref)?;
     register_listing_methods(state, table_ref)?;
     register_capability_methods(state, table_ref)?;
     register_activity_methods(state, table_ref)?;
@@ -840,6 +841,32 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
 /// Forever 70707 `LFGListInfoDocumentation.lua:54-68,411-443`; the
 /// undeclared `RequestAvailableActivities` is called by the shipped
 /// `Blizzard_LFGVanilla_ParentFrame.lua:55`.
+fn register_quest_and_report_methods(
+    state: &mut LuaState,
+    table_ref: GcRef<Table>,
+) -> LuaResult<()> {
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "GetActivityIDForQuestID",
+        crate::c_api::c_lfg_list_search::activity_for_quest,
+    )?;
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        table_set_rust_fn_static(
+            state,
+            table_ref,
+            "ReportGroupAsAdvertisement",
+            crate::c_api::c_lfg_list_search::report_advertisement,
+        )?;
+    }
+    Ok(())
+}
+
 fn register_creation_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
     use crate::c_api::c_lfg_list_creation as creation;
     register_lfg_list_methods(

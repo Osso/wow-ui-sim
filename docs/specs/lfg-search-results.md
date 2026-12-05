@@ -20,3 +20,10 @@
 Forever 70707 `Blizzard_GroupFinder_VanillaStyle/Blizzard_LFGVanilla_Browse.lua:27–29,1326–1334,1420–1450` gives the five-player expectations and compares numeric remaining counts when it sorts groups. The remaining-count formula is **INFERRED**, not a measured native return. `tests/forever_audit5_consumers.rs` supplies two groups in the original browse, drives its deferred search, and checks the visible rows and presentation.
 
 Retail GroupFinder `Mainline/LFGList.lua:4536–4541` consumes a nil or array of defeated encounter names. The pinned generated API documentation does not declare `GetSearchResultEncounterInfo`; nil for the empty case is **best-guess, native UNKNOWN**.
+
+## Quest group activity and advertisement requests
+
+- VERIFIED: original Retail `Blizzard_GroupFinder/Mainline/LFGList.lua:526–550,4565–4601` reads quest activity before opening its search. `:4241–4243` submits the advertisement report. Retail and Forever `LFGListInfoDocumentation.lua:537` declare the report operation.
+- INFERRED: host-supplied quest activities associate an ID with an existing catalog activity independently from the group creation capability. Missing association returns nil.
+- INFERRED: reporting a currently supplied search result records its identity, without removing the listing or implying that moderation accepted the request.
+- UNKNOWN: native quest mappings, report acknowledgement, restrictions and deduplication.

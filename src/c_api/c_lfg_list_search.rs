@@ -240,3 +240,54 @@ pub(crate) fn set_pvp_rating(state: &mut LuaState, row: Val, rating: &PvpRating)
     let name = create_string(state, &rating.activity_name);
     table_set(state, row, "activityName", name);
 }
+
+// Retail original LFGList.lua:4573 treats a missing quest association as nil.
+#[cfg(feature = "client-retail")]
+pub(crate) fn activity_for_quest(state: &mut LuaState) -> LuaResult<u32> {
+    let quest = i32::from_stack(state, 1)?;
+    let id = borrow_state(state)?
+        .quest_log_entries
+        .activity_by_quest
+        .get(&quest)
+        .copied();
+    state.push(id.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+pub(crate) fn set_quest_activity(state: &mut LuaState) -> LuaResult<u32> {
+    let quest = i32::from_stack(state, 1)?;
+    let activity = Option::<u32>::from_stack(state, 2)?;
+    let mut sim = borrow_state_mut(state)?;
+    if let Some(activity) = activity {
+        if !sim
+            .lfg_activities
+            .iter()
+            .any(|row| row.activity_id == activity)
+        {
+            return Err(rilua::runtime_error("unknown quest group activity"));
+        }
+        sim.quest_log_entries
+            .activity_by_quest
+            .insert(quest, activity);
+    } else {
+        sim.quest_log_entries.activity_by_quest.remove(&quest);
+    }
+    Ok(0)
+}
+
+// Retail and Forever LFGListInfoDocumentation.lua:537. Request only; no moderation response.
+pub(crate) fn report_advertisement(state: &mut LuaState) -> LuaResult<u32> {
+    let id = u32::from_stack(state, 1)?;
+    let mut sim = borrow_state_mut(state)?;
+    if sim.lfg_search_result_ids.contains(&id)
+        && sim
+            .world
+            .premade_listings
+            .iter()
+            .any(|row| row.search_result_id == id)
+    {
+        sim.lfg_advertisement_reports.push(id);
+    }
+    Ok(0)
+}

@@ -147,6 +147,7 @@ pub struct QuestLogState {
     pub abandon_items: HashMap<i32, Vec<u32>>,
     /// Host-supplied quest-group capability; unset remains false (INFERRED, R88g8).
     pub group_creation_by_quest: HashMap<i32, bool>,
+    pub activity_by_quest: HashMap<i32, u32>,
     /// Host-observed calling membership; independent of ordinary world quests.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub calling_quest_ids: HashSet<i32>,
