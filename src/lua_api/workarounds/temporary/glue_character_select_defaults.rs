@@ -23,21 +23,21 @@ end
 "#;
 
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-const LEGACY_CHARACTER_SEASON_DEFAULT_LUA: &str = r#"
+const LEGACY_CHARACTER_DISPLAY_DEFAULTS_LUA: &str = r#"
 if IsCharacterTimerunning == nil then
   function IsCharacterTimerunning(_characterIndex)
+    return false
+  end
+end
+
+if ShouldShowExpansionUpgradeBanner == nil then
+  function ShouldShowExpansionUpgradeBanner()
     return false
   end
 end
 "#;
 
 const GLUE_CHARACTER_SELECT_DEFAULTS_LUA: &str = r#"
-if ShouldShowExpansionUpgradeBanner == nil then
-  function ShouldShowExpansionUpgradeBanner()
-    return false
-  end
-end
-
 if GetCharacterListGroupsInfo == nil then
   function GetCharacterListGroupsInfo()
     return {}
@@ -117,7 +117,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(SPECIALIZATION_INFO_DEFAULT_LUA)?;
     lua.exec(GLUE_CHARACTER_SELECT_DEFAULTS_LUA)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    lua.exec(LEGACY_CHARACTER_SEASON_DEFAULT_LUA)?;
+    lua.exec(LEGACY_CHARACTER_DISPLAY_DEFAULTS_LUA)?;
     #[cfg(not(feature = "client-retail"))]
     lua.exec(CHARACTER_UNDELETE_DEFAULT_LUA)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]

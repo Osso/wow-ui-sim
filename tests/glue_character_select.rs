@@ -4116,3 +4116,21 @@ fn original_character_header_shows_requested_timerunning_season() {
         assert_eq!(env.eval::<bool>("return HeaderTimerunningShown").unwrap(), season.is_some_and(|id| id != 0));
     }
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_upgrade_banner_follows_supplied_account_offer() {
+    let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+    env.exec(r#"
+        assert(debug.getinfo(AccountUpgradePanel_GetBannerInfo, 'S').source:find('CharacterSelect.lua', 1, true))
+        assert(not IsTrialAccount() and not IsVeteranTrialAccount())
+        A_Admin.SetGlobalObservations('{"showExpansionUpgradeBanner":false}')
+        local _, show, title = AccountUpgradePanel_GetBannerInfo()
+        assert(not show and title == nil)
+        A_Admin.SetGlobalObservations('{"showExpansionUpgradeBanner":true}')
+        local _, show, title, features = AccountUpgradePanel_GetBannerInfo()
+        assert(show and title == UPGRADE_ACCOUNT_SHORT and type(features) == 'table')
+        A_Admin.SetGlobalObservations('{"showExpansionUpgradeBanner":false}')
+        assert(not select(2, AccountUpgradePanel_GetBannerInfo()))
+    "#).unwrap();
+}
