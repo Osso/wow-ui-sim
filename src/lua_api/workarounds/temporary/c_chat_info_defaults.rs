@@ -37,9 +37,6 @@ installChatInfoDefault("GetChatLineText", function(_chatFrame, _chatLine)
     return nil
 end)
 
-installChatInfoDefault("GetChannelShortcutForChannelID", function(_channelID)
-    return ""
-end)
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {

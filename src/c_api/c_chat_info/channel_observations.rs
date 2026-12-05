@@ -1,5 +1,5 @@
 //! Host observations for server channel metadata and local joined-channel rulesets.
-use crate::lua_api::methods::borrow_state;
+use crate::lua_api::methods::{borrow_state, create_string};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
@@ -12,9 +12,13 @@ const NO_RULESET: i32 = 0;
 pub(crate) struct ChannelObservations {
     server_rulesets: HashMap<u32, i32>,
     local_rulesets: HashMap<String, i32>,
+    shortcuts: HashMap<u32, String>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    general_channel_id: Option<u32>,
 }
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(state, namespace, "GetChannelShortcutForChannelID", shortcut)?;
     table_set_rust_fn_static(state, namespace, "GetChannelRuleset", local_ruleset)?;
     table_set_rust_fn_static(
         state,
@@ -64,7 +68,10 @@ fn local_ruleset(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
-    builder.set_function("SetChatChannelRuleset", set_ruleset)
+    builder
+        .set_function("SetChatChannelRuleset", set_ruleset)?
+        .set_function("SetChatChannelShortcut", set_shortcut)?
+        .set_function("SetGeneralChannelID", set_general_channel_id)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -82,5 +89,64 @@ fn set_ruleset(state: &mut LuaState) -> LuaResult<u32> {
     let observations = &mut sim.chat_channel_observations;
     observations.server_rulesets.insert(id, ruleset);
     observations.local_rulesets.insert(name, ruleset);
+    Ok(0)
+}
+
+fn shortcut(state: &mut LuaState) -> LuaResult<u32> {
+    let id = match stack_val(state, 1) {
+        Val::Num(id) => id as u32,
+        _ => 0,
+    };
+    let text = borrow_state(state)?
+        .chat_channel_observations
+        .shortcuts
+        .get(&id)
+        .cloned()
+        .unwrap_or_default();
+    let text = create_string(state, &text);
+    state.push(text);
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) fn general_channel_id(state: &mut LuaState) -> LuaResult<u32> {
+    let id = borrow_state(state)?
+        .chat_channel_observations
+        .general_channel_id;
+    state.push(id.map_or(Val::Nil, |id| Val::Num(id.into())));
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn set_shortcut(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::methods::borrow_state_mut;
+    use crate::lua_bridge::FromStack;
+    let id = u32::from_stack(state, 1)?;
+    let shortcut = String::from_stack(state, 2)?;
+    if id == 0 {
+        return Err(rilua::runtime_error(
+            "expected a positive server channel ID",
+        ));
+    }
+    borrow_state_mut(state)?
+        .chat_channel_observations
+        .shortcuts
+        .insert(id, shortcut);
+    Ok(0)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn set_general_channel_id(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::methods::borrow_state_mut;
+    use crate::lua_bridge::FromStack;
+    let id = Option::<u32>::from_stack(state, 1)?;
+    if id == Some(0) {
+        return Err(rilua::runtime_error(
+            "expected a positive server channel ID",
+        ));
+    }
+    borrow_state_mut(state)?
+        .chat_channel_observations
+        .general_channel_id = id;
     Ok(0)
 }

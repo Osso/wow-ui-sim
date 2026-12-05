@@ -712,3 +712,23 @@ fn original_newcomer_channel_detects_supplied_ruleset() {
         "#).unwrap();
     });
 }
+
+#[test]
+#[cfg(feature = "client-retail")]
+fn original_graduation_message_uses_server_channel_shortcut() {
+    with_full_game_ui(|env| {
+        env.exec(r#"
+            ChannelLeave('General')
+            assert(C_ChatInfo.GetGeneralChannelLocalID() == nil)
+            local frame = DEFAULT_CHAT_FRAME
+            for _, observation in ipairs({{471, 'Test-General-A'}, {472, 'Test-General-B'}}) do
+                local id, shortcut = unpack(observation)
+                A_Admin.SetGeneralChannelID(id)
+                A_Admin.SetChatChannelShortcut(id, shortcut)
+                ChatFrameUtil.ShowNewcomerGraduation('Join with %s')
+                local expected = ('Join with %s %s'):format(SLASH_JOIN1, shortcut)
+                assert(frame:GetMessageInfo(frame:GetNumMessages()) == expected)
+            end
+        "#).unwrap();
+    });
+}
