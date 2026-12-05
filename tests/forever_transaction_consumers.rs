@@ -224,7 +224,8 @@ assert(row.itemKey.itemID==item and row.itemKey.itemLevel==level, 'bid identity'
 assert(row.quantity==quantity and row.timeLeftSeconds==seconds and row.timeLeft==band)
 assert(row.bidAmount==bid and row.buyoutAmount==buyout and row.bidder==UnitGUID('player'))
 assert(C_AuctionHouse.GetBidType(1).itemID==item)
-(AuctionHouseFrame.AuctionsTab or AuctionHouseFrame.Tab3):Click()
+local tab=AuctionHouseFrame.AuctionsTab or AuctionHouseFrame.Tab3
+tab:Click()
 A_Admin.AdvanceTime(.6)
 assert(AuctionHouseFrameAuctionsFrameBidsTab):Click()
 A_Admin.AdvanceTime(.6)
