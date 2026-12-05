@@ -162,7 +162,8 @@ fn write_restricted_member(state: &mut LuaState, row: Val, member: &VoiceMember)
 }
 
 fn by_location(state: &mut LuaState) -> LuaResult<Option<VoiceMember>> {
-    let Some(guid) = crate::c_api::c_player_info_guid::supplemental::player_location_guid(state)?
+    let Some(guid) =
+        crate::c_api::c_player_info_guid::player_location::player_location_guid(state)?
     else {
         return Ok(None);
     };

@@ -219,7 +219,7 @@ fn set_settings_access(state: &mut LuaState) -> LuaResult<u32> {
 // Retail VoiceChatDocumentation.lua:544–557; INFERRED explicit GUID observation.
 #[cfg(feature = "client-retail")]
 fn is_player_using_voice(state: &mut LuaState) -> LuaResult<u32> {
-    let guid = super::c_player_info_guid::supplemental::player_location_guid(state)?;
+    let guid = super::c_player_info_guid::player_location::player_location_guid(state)?;
     let sim = borrow_state(state)?;
     let active = guid.is_some_and(|guid| sim.voice_active_guids.contains(&guid));
     drop(sim);

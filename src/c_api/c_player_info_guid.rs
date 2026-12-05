@@ -1,5 +1,11 @@
 //! Profile-specific `C_PlayerInfo.GUIDIsPlayer` behavior.
 
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+pub(crate) mod player_location;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod supplemental;
 

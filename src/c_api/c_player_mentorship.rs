@@ -118,7 +118,7 @@ fn mentorship_status(state: &mut LuaState) -> LuaResult<u32> {
     if !matches!(crate::lua_bridge::stack_val(state, 1), Val::Table(_)) {
         return Err(runtime_error("expected PlayerLocation table"));
     }
-    let guid = super::c_player_info_guid::supplemental::player_location_guid(state)?;
+    let guid = super::c_player_info_guid::player_location::player_location_guid(state)?;
     let status = {
         let sim = borrow_state(state)?;
         let model = &sim.world.mentorship;
