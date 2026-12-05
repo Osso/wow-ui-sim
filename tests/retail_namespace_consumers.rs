@@ -257,6 +257,26 @@ fn original_retail_boost_tutorial_initialization_tracks_popup_eligibility() {
     assert_no_errors(&env);
 }
 
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_forever_boost_tutorial_tracks_popup_eligibility() {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape(&[], &[], |env, _| {
+        env.exec(r#"
+            A_Admin.SetBoostControlPopupEligible(false)
+            assert(C_AddOns.LoadAddOn('Blizzard_BoostTutorial'))
+            local popup = assert(NPE_TutorialKeyboardMouseFrame_Frame)
+            assert(not popup:IsShown())
+            A_Admin.SetBoostControlPopupEligible(true)
+            BoostTutorial:Init()
+            assert(popup:IsShown())
+            popup:Hide()
+            A_Admin.SetBoostControlPopupEligible(false)
+            BoostTutorial:Init()
+            assert(not popup:IsShown())
+        "#).unwrap();
+    });
+}
+
 #[cfg(feature = "client-retail")]
 #[test]
 fn original_retail_quest_session_start_prompt_stays_hidden() {

@@ -209,7 +209,9 @@ fn original_vanilla_authentication_controls_listing_comment() {
         env.exec(r#"
             assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder_VanillaStyle'))
             local view = LFGListingFrame.ActivityView
-            local category = assert(LFGListingFrame:GetCategorySelection())
+            local activity = assert(C_LFGList.GetAvailableActivities()[1])
+            local category = assert(C_LFGList.GetActivityInfoTable(activity).categoryID)
+            LFGListingFrame:SetCategorySelection(category)
             A_Admin.SetLfgAuthentication(false, category)
             LFGListingActivityView_OnShow(view)
             assert(not view.Comment.EditBox:IsEnabled())
