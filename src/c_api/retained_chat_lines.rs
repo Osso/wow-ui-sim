@@ -26,7 +26,8 @@ fn is_valid_chat_line(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
-    builder.set_function("SetChatLineRetained", set_retained)?
+    builder
+        .set_function("SetChatLineRetained", set_retained)?
         .set_function("SetRetainedChatLineText", set_text)
 }
 
@@ -55,7 +56,9 @@ fn get_chat_line_text(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let id = i64::from_stack(state, 1)?;
     let text = borrow_state(state)?.retained_chat_text.get(&id).cloned();
-    let value = text.map(|text| create_string(state, &text)).unwrap_or(Val::Nil);
+    let value = text
+        .map(|text| create_string(state, &text))
+        .unwrap_or(Val::Nil);
     state.push(value);
     Ok(1)
 }
