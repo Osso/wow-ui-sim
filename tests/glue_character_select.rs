@@ -4147,3 +4147,23 @@ fn original_upgrade_panel_uses_supplied_upgrade_expansion_cap() {
         assert(select(2, AccountUpgradePanel_GetDisplayExpansionLevel()) == 4)
     "#).unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_upgrade_banner_projects_supplied_expansion_display() {
+    let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+    env.exec(r#"
+        local function check(kit, text, icon)
+            local data = ('{"showExpansionUpgradeBanner":true,"upgradeExpansionLevel":4,"expansionDisplayRecords":[{"expansionLevel":4,"info":{"logo":0,"banner":"","features":[{"icon":%d,"text":"%s"}],"highResBackgroundID":0,"lowResBackgroundID":0,"textureKit":"%s"}}]}'):format(icon, text, kit)
+            A_Admin.SetGlobalObservations(data)
+            local _, show, title, features, textureKit, level = AccountUpgradePanel_GetBannerInfo()
+            assert(show and title == UPGRADE_ACCOUNT_SHORT and level == 4)
+            assert(textureKit == kit and #features == 1)
+            assert(features[1].text == text and features[1].icon == icon)
+        end
+        check('TestKitOne', 'First feature', 12345)
+        check('TestKitTwo', 'Second feature', 67890)
+        A_Admin.SetGlobalObservations('{"showExpansionUpgradeBanner":true,"expansionDisplayRecords":[]}')
+        assert(not select(2, AccountUpgradePanel_GetBannerInfo()))
+    "#).unwrap();
+}
