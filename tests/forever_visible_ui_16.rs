@@ -301,3 +301,26 @@ fn original_toy_favorite_menu_refreshes_both_star_states() {
 fn original_mount_modified_click_inserts_two_distinct_links() {
     startup().exec(include_str!("fixtures/forever_visible_ui_20/mount.lua")).unwrap();
 }
+
+#[cfg(feature = "client-wowforever")]
+fn companion_fixture(route: &str) {
+    startup().exec(&format!("{}\n{}", include_str!("fixtures/forever_visible_ui_21/common.lua"), route)).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_named_companion_slash_summons_two_pets() {
+    companion_fixture(include_str!("fixtures/forever_visible_ui_21/named.lua"));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_companion_row_and_icon_insert_distinct_links() {
+    companion_fixture(include_str!("fixtures/forever_visible_ui_21/link.lua"));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_random_companion_slash_selects_owned_and_favorite_pets() {
+    companion_fixture(include_str!("fixtures/forever_visible_ui_21/random.lua"));
+}
