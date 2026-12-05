@@ -6,6 +6,8 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 
 - [x] A successful buyout must debit the buyout price, remove the purchased item search record, deliver its item/count by mail, and publish the matching numeric auction ID after the original confirmation registers for completion.
 
+- [x] A non-buyout bid must retain the selected listing item ID, level, quantity, remaining time and buyout price. The player is the high bidder and the wallet observers receive `PLAYER_MONEY`. No purchase mail or listing removal occurs. INFERRED: the browse-only scenario uses its existing default duration when no detailed listing exists.
+
 ## How it works
 
 - [Original producer boundaries](../wiki/investigations/forever-visible-ui-audit8.md)
@@ -17,6 +19,8 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 ## Tests asserting this spec
 
 - `tests/forever_transaction_consumers.rs::buyout_closes_confirmation_and_delivers_mail`
+
+- `tests/forever_transaction_consumers.rs::bid_confirmation_preserves_original_bid_item_display`
 
 ## Known gaps (current cycle)
 
