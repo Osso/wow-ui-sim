@@ -297,7 +297,6 @@ fn original_toy_favorite_menu_refreshes_both_star_states() {
     )).unwrap();
 }
 
-#[cfg(feature = "client-wowforever")]
 #[test]
 fn original_mount_modified_click_inserts_two_distinct_links() {
     startup().exec(include_str!("fixtures/forever_visible_ui_20/mount.lua")).unwrap();
