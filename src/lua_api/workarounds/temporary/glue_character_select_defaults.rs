@@ -104,9 +104,6 @@ if InitializeCharacterScreenData == nil then
     __wow_character_screen_initialized = true
   end
 end
-if GetMaxWarbandGroupCount == nil then
-  function GetMaxWarbandGroupCount() return 4 end
-end
 if GetActiveTimerunningSeasonID == nil then
   function GetActiveTimerunningSeasonID() return nil end
 end

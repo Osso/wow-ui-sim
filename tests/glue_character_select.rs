@@ -4167,3 +4167,18 @@ fn original_upgrade_banner_projects_supplied_expansion_display() {
         assert(not select(2, AccountUpgradePanel_GetBannerInfo()))
     "#).unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_character_list_tooltip_uses_supplied_warband_group_cap() {
+    let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+    env.exec(r#"
+        local parent = CreateFrame('Frame', nil, UIParent)
+        parent:Hide()
+        for _, cap in ipairs({3, 6}) do
+            A_Admin.SetGlobalObservations(('{"maxWarbandGroupCount":%d}'):format(cap))
+            local list = CreateFrame('Frame', nil, parent, 'CharacterSelectListTemplate')
+            assert(list.AddGroupButton.disabledTooltip == ADD_CHARACTER_GROUP_TOOLTIP_DISABLED:format(cap))
+        end
+    "#).unwrap();
+}

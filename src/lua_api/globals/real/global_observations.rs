@@ -28,6 +28,7 @@ pub(crate) struct GlobalObservations {
     jailers_tower_level: u32,
     native_realm_id: u32,
     show_expansion_upgrade_banner: bool,
+    max_warband_group_count: Option<u32>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     upgrade_expansion_level: Option<u32>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -131,6 +132,8 @@ const QUERIES: &[(&str, RustFn)] = &[
     ("GetJailersTowerLevel", jailers_tower_level),
     // Retail ConnectionDocumentation.lua:22; Forever ConnectionDocumentation.lua:22.
     ("GetNativeRealmID", native_realm_id),
+    // Undeclared in generated tables; Retail/Forever CharacterSelectList.lua:10/12.
+    ("GetMaxWarbandGroupCount", query_max_warband_group_count),
     // Retail ExpansionDocumentation.lua:176; Forever:185.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     ("GetUpgradeExpansionLevel", query_upgrade_expansion_level),
@@ -430,6 +433,17 @@ fn select_expansion_display_info(
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn encode_expansion_display(info: &ExpansionDisplayInfo) -> LuaResult<serde_json::Value> {
     serde_json::to_value(info).map_err(|error| runtime_error(format!("expansion display: {error}")))
+}
+
+fn query_max_warband_group_count(state: &mut LuaState) -> LuaResult<u32> {
+    // INFERRED: retain the former simulator's unsupplied group cap.
+    const UNSUPPLIED_MAX_GROUPS: u32 = 4;
+    let count = borrow_state(state)?
+        .global_observations
+        .max_warband_group_count
+        .unwrap_or(UNSUPPLIED_MAX_GROUPS);
+    state.push(Val::Num(f64::from(count)));
+    Ok(1)
 }
 
 fn os_locale(state: &mut LuaState) -> LuaResult<u32> {
