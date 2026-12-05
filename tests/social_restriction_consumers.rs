@@ -732,3 +732,22 @@ fn original_graduation_message_uses_server_channel_shortcut() {
         "#).unwrap();
     });
 }
+
+#[test]
+#[cfg(feature = "client-retail")]
+fn original_unit_popup_targets_only_retained_chat_lines() {
+    with_full_game_ui(|env| {
+        env.exec(r#"
+            local guid = UnitGUID('player')
+            for _, line in ipairs({631, 632}) do
+                local context = {lineID = line, guid = guid}
+                A_Admin.SetChatLineRetained(line, true)
+                local location = UnitPopupSharedUtil.TryCreatePlayerLocation(context)
+                assert(location:IsChatLineID() and location:GetChatLineID() == line)
+                A_Admin.SetChatLineRetained(line, false)
+                location = UnitPopupSharedUtil.TryCreatePlayerLocation(context)
+                assert(location:IsGUID() and location:GetGUID() == guid)
+            end
+        "#).unwrap();
+    });
+}

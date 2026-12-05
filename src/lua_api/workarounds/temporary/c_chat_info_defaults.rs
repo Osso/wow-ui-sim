@@ -16,10 +16,6 @@ end
 installChatInfoDefault("CancelEmote", function()
 end)
 
-installChatInfoDefault("IsValidChatLine", function(_chatLine)
-    return false
-end)
-
 installChatInfoDefault("UncensorChatLine", function(_chatLine)
 end)
 
