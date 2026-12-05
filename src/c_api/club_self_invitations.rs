@@ -57,7 +57,7 @@ pub(super) fn build_invitation(state: &mut LuaState, invitation: &SelfInvitation
     row
 }
 
-fn build_invited_club(state: &mut LuaState, club: &InvitedClub) -> Val {
+pub(super) fn build_invited_club(state: &mut LuaState, club: &InvitedClub) -> Val {
     let table = create_table(state);
     for (field, text) in [
         ("clubId", &club.id),

@@ -184,6 +184,9 @@ impl Club {
 #[derive(Clone, Debug, Default)]
 pub(super) struct ClubMetadata {
     pub broadcast: String,
+    pub short_name: Option<String>,
+    pub cross_faction: Option<bool>,
+    pub opposite_faction: bool,
     pub favorite_time: Option<u64>,
     pub social_queueing: Option<bool>,
 }
@@ -194,6 +197,8 @@ pub struct ClubState {
     pub self_invitations: Vec<super::club_self_invitations::SelfInvitation>,
     pub clubs: BTreeMap<String, Club>,
     pub(super) metadata: BTreeMap<String, ClubMetadata>,
+    pub(super) tickets: super::club_tickets::TicketState,
+    pub(super) name_result_text: BTreeMap<i32, String>,
     /// INFERRED host inputs for RequiresClubsInitialized / HasRestrictions.
     /// Restrictions deny mutations without events; queries remain available.
     pub initialized: bool,
@@ -225,6 +230,8 @@ impl Default for ClubState {
             self_invitations: Vec::new(),
             clubs: BTreeMap::new(),
             metadata: BTreeMap::new(),
+            tickets: Default::default(),
+            name_result_text: BTreeMap::new(),
             initialized: true,
             restriction_reason: 0,
             account_muted_club_ids: BTreeSet::new(),

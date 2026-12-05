@@ -421,6 +421,7 @@ fn remove_club(state: &mut LuaState, id: &str) -> LuaResult<()> {
         let clubs = &mut sim.clubs;
         clubs.clubs.remove(id);
         clubs.metadata.remove(id);
+        clubs.tickets.remove_club(id);
         clubs.focused_streams.retain(|(club, _)| club != id);
         clubs.unsubscribed_streams.retain(|(club, _)| club != id);
         if clubs
