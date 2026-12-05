@@ -100,10 +100,11 @@ pub(crate) fn item_link_with_fields(item_id: u32, fields: &[i64]) -> Option<Stri
 pub(crate) fn spell_link_for_id(spell_id: u32) -> Option<String> {
     use crate::spells;
     let spell = spells::get_spell(spell_id)?;
-    Some(format!(
-        "|cff71d5ff|Hspell:{}|h[{}]|h|r",
-        spell_id, spell.name
-    ))
+    Some(format_spell_link(spell_id, spell.name))
+}
+
+pub(crate) fn format_spell_link(spell_id: u32, name: &str) -> String {
+    format!("|cff71d5ff|Hspell:{spell_id}|h[{name}]|h|r")
 }
 
 pub(crate) fn item_guid_for_bag_slot(bag: i32, slot: i32, item_id: u32) -> String {

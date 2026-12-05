@@ -397,12 +397,18 @@ fn register_type_filter_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_mount_favorite_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    let tb = tb.set_function(
+        "GetMountLink",
+        crate::c_api::c_mount_spell_lookup::get_mount_link,
+    )?;
+    #[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
+    let tb = tb.set_function("GetMountLink", |state| {
+        state.push(Val::Nil);
+        Ok(1)
+    })?;
     tb.set_function("GetIsFavorite", mount_get_is_favorite)?
         .set_function("SetIsFavorite", mount_set_is_favorite)?
-        .set_function("GetMountLink", |state| {
-            state.push(Val::Nil);
-            Ok(1)
-        })?
         .set_function("GetMountUsabilityByID", |state| {
             (false, false, false).into_stack(state)
         })

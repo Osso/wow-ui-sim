@@ -277,3 +277,27 @@ fn last_covering_texture(batch: &wow_ui_sim::render::QuadBatch, (x,y): (f32,f32)
         x > bounds.0 && x < bounds.2 && y > bounds.1 && y < bounds.3
     }).map(|r| r.vertex_start).max().unwrap_or_else(|| panic!("missing rendered {path} at ({x},{y})"))
 }
+
+#[test]
+fn original_reset_instances_confirmation_records_only_acceptance() {
+    let env = startup();
+    for (confirm, expected) in [(false, 0), (true, 1)] {
+        env.exec(&format!("local confirm={}\n{}{}", confirm,
+            include_str!("fixtures/forever_visible_ui_20/menu.lua"),
+            include_str!("fixtures/forever_visible_ui_20/reset.lua"))).unwrap();
+        assert_eq!(env.state().borrow().world.instance_reset_requests, expected);
+    }
+}
+
+#[test]
+fn original_toy_favorite_menu_refreshes_both_star_states() {
+    startup().exec(concat!(
+        include_str!("fixtures/forever_visible_ui_20/menu.lua"),
+        include_str!("fixtures/forever_visible_ui_20/toy.lua"),
+    )).unwrap();
+}
+
+#[test]
+fn original_mount_modified_click_inserts_two_distinct_links() {
+    startup().exec(include_str!("fixtures/forever_visible_ui_20/mount.lua")).unwrap();
+}

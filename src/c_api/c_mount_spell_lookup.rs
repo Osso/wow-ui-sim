@@ -4,7 +4,8 @@
 
 use super::c_spell::read_public_spell_identifier_at;
 use super::helpers::ensure_namespace;
-use crate::lua_api::methods::borrow_state;
+use crate::lua_api::methods::{borrow_state, create_string};
+use crate::lua_bridge::FromStack;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -12,6 +13,21 @@ use rilua::{LuaResult, Val};
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_MountJournal")?;
     table_set_rust_fn_static(state, namespace, "GetMountFromSpell", get_mount_from_spell)
+}
+
+// INFERRED: use the existing spell-link representation for a known mount.
+// Native mount creature-display link encoding is UNKNOWN (MountJournalDocumentation.lua:325).
+pub(crate) fn get_mount_link(state: &mut LuaState) -> LuaResult<u32> {
+    let spell_id = u32::from_stack(state, 1)?;
+    let link = borrow_state(state)?
+        .world
+        .mounts
+        .iter()
+        .find(|mount| mount.spell_id == spell_id)
+        .map(|mount| super::item_spell::format_spell_link(spell_id, &mount.name));
+    let value = link.map_or(Val::Nil, |link| create_string(state, &link));
+    state.push(value);
+    Ok(1)
 }
 
 fn get_mount_from_spell(state: &mut LuaState) -> LuaResult<u32> {
