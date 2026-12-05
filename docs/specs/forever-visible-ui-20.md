@@ -25,3 +25,9 @@
 
 - VERIFIED: Forever 70707 `Blizzard_ChatFrameBase/Shared/SlashCommands.lua:601–649` passes `MAINTANK` or `MAINASSIST` and a resolved unit to the legacy set/clear globals. `Blizzard_RestrictedAddOnEnvironment/SecureGroupHeaders.lua:306–308` reads those assignment tokens independently of assigned group roles. No generated declaration was found for the set/clear globals.
 - INFERRED: in the simulator an acting raid leader can set or clear either assignment against a current roster identity; `partyN` and `raidN` aliases refer to that same member. A changed assignment refreshes the roster. Native permissions, cardinality, name-form arguments, and event order are UNKNOWN.
+
+## Equipment Manager list presentation
+
+- VERIFIED: the selected Camelot `PaperDollFrame.lua:2804–2836,3216–3227` inserts saved equipment sets into the original clipped ScrollBox. The selected `ScrollBox.lua:198–206` deliberately sets ScrollTarget extent to one; it is not a scroll viewport.
+- VERIFIED: isolating the manager subtree or hiding the overlapping right-pane background during a diagnostic capture reveals both saved rows. Therefore the reported blank pane is occlusion, not a missing equipment-set record or zero target extent.
+- INFERRED: the clipped list participates in the enclosing draw order at its frame level as a group, rather than splitting the ordinary region ordering into unrelated segments. Keep its viewport clipping and internal order intact. Native clipped-group comparator details are UNKNOWN.

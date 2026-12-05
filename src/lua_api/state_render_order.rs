@@ -13,7 +13,15 @@ enum RegionScope {
 }
 
 type ScopeCache = FxHashMap<u64, RegionScope>;
-type DrawKey = (usize, i32, Option<DrawLayer>, i32);
+// Internal ordering classes, not native numeric draw-layer constants.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum CommandLayer {
+    ScrollChild,
+    Region(DrawLayer),
+    ClippedGroup,
+}
+
+type DrawKey = (usize, i32, CommandLayer, i32);
 
 #[derive(Default)]
 struct RegionSlots {
@@ -102,11 +110,13 @@ fn classify_command(
     };
     let parent = frame.parent_id.and_then(|id| widgets.get(id));
     let is_region = is_region(frame.widget_type);
-    if Some(frame.id) != enclosing_scroll_child && is_scroll_child(frame, parent) {
+    if Some(frame.id) != enclosing_scroll_child
+        && let Some(layer) = nested_group_layer(frame, parent)
+    {
         let scope = parent.and_then(|owner| shared_scope(owner, widgets, cache));
         if scope.is_some() {
             let end = scroll_group_end(tree, position, widgets);
-            let key = (frame.frame_strata.as_index(), frame.frame_level, None, 0);
+            let key = (frame.frame_strata.as_index(), frame.frame_level, layer, 0);
             return (position..end, scope, Some(key));
         }
     }
@@ -116,6 +126,16 @@ fn classify_command(
         .filter(|_| is_region)
         .map(|owner| draw_key(owner, frame));
     (span, scope, key)
+}
+
+fn nested_group_layer(frame: &Frame, parent: Option<&Frame>) -> Option<CommandLayer> {
+    if is_scroll_child(frame, parent) {
+        Some(CommandLayer::ScrollChild)
+    } else if frame.clips_children && !is_special_emitter(frame) {
+        Some(CommandLayer::ClippedGroup)
+    } else {
+        None
+    }
 }
 
 fn scroll_group_end(tree: &[u64], position: usize, widgets: &WidgetRegistry) -> usize {
@@ -199,7 +219,7 @@ fn draw_key(owner: &Frame, region: &Frame) -> DrawKey {
     (
         owner.frame_strata.as_index(),
         owner.frame_level,
-        Some(region.draw_layer),
+        CommandLayer::Region(region.draw_layer),
         sublevel,
     )
 }
