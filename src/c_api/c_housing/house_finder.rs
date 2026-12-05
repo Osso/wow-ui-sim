@@ -15,6 +15,8 @@ use rilua::{LuaResult, Val, runtime_error};
 #[derive(Clone, Debug, Default)]
 pub struct HouseFinderState {
     pub neighborhoods: Vec<HouseFinderNeighborhood>,
+    /// Request identity; no reservation grant or relocation until host response.
+    pub reservation_request: Option<(String, i64)>,
 }
 
 #[derive(Clone, Debug)]
@@ -76,7 +78,38 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "RequestHouseFinderNeighborhoodData",
         request_plots,
     )?;
+    register_visit(state, housing)
+}
+
+fn register_visit(
+    state: &mut LuaState,
+    housing: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    table_set_rust_fn_static(
+        state,
+        housing,
+        "HouseFinderRequestReservationAndPort",
+        request_reservation,
+    )?;
     table_set_rust_fn_static(state, housing, "StartTutorial", start_tutorial)
+}
+
+fn request_reservation(state: &mut LuaState) -> LuaResult<u32> {
+    let guid: String = argument(state, 1)?;
+    let id: i64 = argument(state, 2)?;
+    let mut sim = borrow_state_mut(state)?;
+    let finder = &mut sim.housing.house_finder;
+    // HousingPlotOwnerType.None = 0 (PlayerHousingConstantsDocumentation.lua:253).
+    let available = finder.neighborhoods.iter().any(|row| {
+        row.guid == guid
+            && row.plots.iter().any(|plot| {
+                plot.plot_id == Some(id) && plot.owner_type == 0 && plot.plot_cost.is_some()
+            })
+    });
+    if available {
+        finder.reservation_request = Some((guid, id));
+    }
+    Ok(0)
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {

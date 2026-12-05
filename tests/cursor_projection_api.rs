@@ -195,6 +195,7 @@ fn pet_action_cursor_projects_the_packed_word_category() {
             assert(select('#', GetCursorInfo()) == 4)
             local kind, action, book, override = GetCursorInfo()
             assert(kind == 'petaction', tostring(kind))
+            ClearCursor()
             return action, book, override
         end
         local action, book, override = project(1)

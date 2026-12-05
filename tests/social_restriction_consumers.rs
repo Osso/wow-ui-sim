@@ -306,8 +306,8 @@ const COMMUNITIES_CHAT_ACCESSIBILITY_SCRIPT: &str = r#"
         listener:SetScript("OnEvent", function(_, _, clubId)
             addedClubs[#addedClubs + 1] = clubId
         end)
-        C_Club.CreateClub("Muted community", "", "Muted", 1, 0)
-        C_Club.CreateClub("Available community", "", "Available", 1, 0)
+        C_Club.CreateClub("Muted community", "Muted", "Muted", 1, 0)
+        C_Club.CreateClub("Available community", "Available", "Available", 1, 0)
         local mutedClubId, availableClubId = addedClubs[1], addedClubs[2]
         assert(mutedClubId and availableClubId and mutedClubId ~= availableClubId, "two clubs were created")
         assert(C_Club.GetClubInfo(mutedClubId).name == "Muted community", "muted club data is available")

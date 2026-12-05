@@ -431,6 +431,7 @@ pub(crate) fn register_party_slot_globals(lua: &mut rilua::Lua) -> LuaResult<()>
     LuaApiMut::register_function(lua, "GetPartyLFGID", party_slot_id)?;
     LuaApiMut::register_function(lua, "GetLFGCategoryForID", category_for_slot)?;
     LuaApiMut::register_function(lua, "IsAllowedToUserTeleport", party_teleport_allowed)?;
+    LuaApiMut::register_function(lua, "LFGTeleport", request_party_teleport)?;
     LuaApiMut::register_function(lua, "IsLFGComplete", party_lfg_complete)?;
     LuaApiMut::register_function(lua, "IsServerControlledBackfill", party_backfill_controlled)?;
     LuaApiMut::register_function(lua, "IsInLFDBattlefield", party_lfg_battlefield)
@@ -485,6 +486,8 @@ pub struct LfgPartyObservations {
     teleport_allowed: bool,
     complete: bool,
     server_backfill: bool,
+    /// Pending request direction, separate from instance arrival.
+    pub teleport_request: Option<bool>,
 }
 
 #[cfg(feature = "client-retail")]
@@ -502,6 +505,19 @@ fn party_teleport_allowed(state: &mut LuaState) -> LuaResult<u32> {
     let flag = active_party_observations(state)?.teleport_allowed;
     state.push(Val::Bool(flag));
     Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn request_party_teleport(state: &mut LuaState) -> LuaResult<u32> {
+    let leaving = bool::from_stack(state, 1)?;
+    let mut sim = borrow_state_mut(state)?;
+    if sim.is_party_lfg
+        && sim.party_lfg_slot.is_some()
+        && sim.party_lfg_observations.teleport_allowed
+    {
+        sim.party_lfg_observations.teleport_request = Some(leaving);
+    }
+    Ok(0)
 }
 
 #[cfg(feature = "client-retail")]
@@ -552,6 +568,7 @@ fn read_party_observations(state: &LuaState) -> LuaResult<LfgPartyObservations> 
         teleport_allowed: Option::<bool>::from_stack(state, 3)?.unwrap_or(false),
         complete: Option::<bool>::from_stack(state, 4)?.unwrap_or(false),
         server_backfill: Option::<bool>::from_stack(state, 5)?.unwrap_or(false),
+        teleport_request: None,
     })
 }
 
