@@ -27,8 +27,8 @@ if rawget(_G, "C_LobbyMatchmakerInfo") == nil then C_LobbyMatchmakerInfo = {} en
 if not modeledQuestSession then
     for _, name in ipairs({"CanStart", "CanStop", "Exists", "HasJoined", "HasPendingCommand"}) do install(C_QuestSession, name, function() return false end) end
     for _, name in ipairs({"GetPendingCommand", "GetAvailableSessionCommand", "GetProposedMaxLevelForSession"}) do install(C_QuestSession, name, function() return 0 end) end
+    install(C_QuestSession, "GetSessionBeginDetails", function() return nil end)
 end
-install(C_QuestSession, "GetSessionBeginDetails", function() return nil end)
 install(C_QuestSession, "GetSuperTrackedQuest", function() return nil end)
 if not modeledLobbyQueue then
     install(C_LobbyMatchmakerInfo, "IsInQueue", function() return false end)

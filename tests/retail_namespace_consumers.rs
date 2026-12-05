@@ -564,3 +564,25 @@ fn original_transmog_dropdown_reads_two_weapon_sheathe_catalogs(env: &WowLuaEnv)
     env.exec(SHEATHE_DROPDOWN).unwrap();
 }
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+prefork_full_ui_case! {
+fn original_quest_session_response_buttons_follow_initiator(env: &WowLuaEnv) {
+    env.exec(r#"
+        local dialog = CreateFrame('Frame')
+        dialog:SetSize(200, 100)
+        Mixin(dialog, QuestSessionStartDialogMixin)
+        local button = CreateFrame('Button', nil, dialog)
+        dialog.SetButtonsEnabled = function(_, enabled) button:SetEnabled(enabled) end
+        A_Admin.SetQuestSessionBeginDetails('Other player', 'Player-1-00001234')
+        dialog:CheckButtonEnabledState()
+        assert(button:IsEnabled())
+        A_Admin.SetQuestSessionBeginDetails(UnitName('player'), UnitGUID('player'))
+        dialog:CheckButtonEnabledState()
+        assert(not button:IsEnabled())
+        A_Admin.SetQuestSessionBeginDetails(nil)
+        dialog:CheckButtonEnabledState()
+        assert(button:IsEnabled())
+    "#).unwrap();
+}
+}
