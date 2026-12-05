@@ -56,11 +56,18 @@ pub(crate) fn set_original_craft_recipe(state: &mut LuaState) -> LuaResult<u32> 
             "A_Admin.SetOriginalCraftRecipe: expected item GUID and positive recipe ID",
         ));
     }
-    borrow_state_mut(state)?
-        .crafting
-        .reagents
-        .original_recipe_ids
-        .insert(guid, recipe_id);
+    let ability = Option::<i32>::from_stack(state, 3)?;
+    let mut sim = borrow_state_mut(state)?;
+    let reagents = &mut sim.crafting.reagents;
+    if let Some(ability) = ability {
+        reagents
+            .targeting
+            .original_abilities
+            .insert(guid.clone(), ability);
+    } else {
+        reagents.targeting.original_abilities.remove(&guid);
+    }
+    reagents.original_recipe_ids.insert(guid, recipe_id);
     Ok(0)
 }
 
