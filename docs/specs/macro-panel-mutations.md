@@ -25,3 +25,7 @@ VERIFIED: audit 14 observed a hole after deletion and a nil arithmetic error aft
 - VERIFIED: Retail `Blizzard_ChatFrameBase/Shared/SlashCommands.lua:725–742` resolves the click target before checking its type, access constraints and forbidden scripted-input aspects.
 - INFERRED: `GetClickFrame(name)` resolves one named simulator Button or CheckButton, otherwise returns nil. It does not dispatch input or alter the existing access checks.
 - UNKNOWN: native naming and missing-result semantics, and additional lookup restrictions.
+
+## Action slot refresh
+
+VERIFIED: Retail `Blizzard_ActionBar/Shared/ActionButton.lua:1065–1067` handles `ACTIONBAR_SLOT_CHANGED`. INFERRED: editing a macro publishes that event for each bound slot after changing the record so its original action button updates the name and texture. Native ordering and automatic icon policy are UNKNOWN.
