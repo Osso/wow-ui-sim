@@ -23,7 +23,7 @@ const QUERIES: &[(&str, RustFn)] = &[
     ("IsDisplayChannelModerator", is_moderator),
     ("IsDisplayChannelOwner", is_owner),
     ("SetChannelOwner", set_owner),
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     ("DisplayChannelOwner", display_channel_owner),
     ("ChannelUnban", unban),
     ("ChannelToggleAnnouncements", toggle_announcements),
@@ -159,7 +159,7 @@ fn leave_channel(state: &mut LuaState, index: Option<usize>) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn display_channel_owner(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
     let (id, name, owner) = {
@@ -176,7 +176,7 @@ fn display_channel_owner(state: &mut LuaState) -> LuaResult<u32> {
     publish_owner_reply(state, id, &name, &owner)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn publish_owner_reply(state: &mut LuaState, id: usize, name: &str, owner: &str) -> LuaResult<u32> {
     use crate::lua_api::methods::{call_function_state, create_string, table_get};
     let formatter = table_get(state, Val::Table(state.global), "format");

@@ -165,3 +165,115 @@ for _,slot in ipairs({5,6}) do
     if slot==5 then assert(C_Container.GetContainerItemInfo(0,6).stackCount==5) end
 end
 "#;
+
+fn slash_fixture(env: &WowLuaEnv, fixture: &str) {
+    env.exec(&format!("{}\n{}", include_str!("fixtures/retail_visible_ui_19/common.lua").replace("A_Admin.SetManualClock(100)", ""), fixture)).unwrap();
+}
+
+#[test]
+fn original_guild_info_reports_two_supplied_guilds() {
+    slash_fixture(&startup(), include_str!("fixtures/retail_visible_ui_19/guild_info.lua"));
+}
+
+#[test]
+fn original_owner_reports_two_joined_channel_owners() {
+    let env = startup();
+    env.exec("JoinChannelByName('AuditLounge'); JoinChannelByName('OtherLounge')").unwrap();
+    for (channel, owner) in [("AuditLounge", "Audit Leader"), ("OtherLounge", "Other Leader")] {
+        env.state().borrow_mut().chat_channels.iter_mut().find(|entry| entry.name == channel).unwrap().owner = Some(owner.into());
+    }
+    slash_fixture(&env, include_str!("fixtures/retail_visible_ui_19/channel_owner.lua"));
+}
+
+#[test]
+fn original_logging_commands_toggle_both_logs_independently() {
+    slash_fixture(&startup(), r#"
+for _,case in ipairs({{'/chatlog',LoggingChat,CHATLOGENABLED,CHATLOGDISABLED}, {'/combatlog',LoggingCombat,COMBATLOGENABLED,COMBATLOGDISABLED}}) do
+    local command,query,enabled,disabled=unpack(case)
+    assert(query()==false)
+    send(command)
+    assert(query()==true and ChatFrame1:GetMessageInfo(ChatFrame1:GetNumMessages())==enabled)
+    send(command)
+    assert(query()==false and ChatFrame1:GetMessageInfo(ChatFrame1:GetNumMessages())==disabled)
+end
+"#);
+}
+
+#[test]
+fn original_bank_split_moves_two_distinct_partial_stacks() {
+    let env = startup();
+    env.exec("SetModifiedClick('EXPANDITEM','ALT'); SetModifiedClick('CHATLINK','CTRL'); SetModifiedClick('SPLITSTACK','SHIFT')").unwrap();
+    env.exec(&include_str!("fixtures/retail_visible_ui_18/guild_split.lua").replace("A_Admin.SetManualClock(100);", "")).unwrap();
+}
+
+#[test]
+fn original_bank_deposit_refreshes_the_visible_gold_balance() {
+    let env = startup();
+    env.exec(BANK).unwrap();
+    env.exec(r#"
+A_Admin.SetGuildBankMoney(250000); A_Admin.SetMoney(100000)
+local f, gold = GuildBankFrame, GuildBankMoneyFrameGoldButton
+local function confirm(amount, accept)
+    assert(f.DepositButton:IsVisible() and f.DepositButton:IsEnabled())
+    f.DepositButton:Click(); A_Admin.AdvanceTime(.4)
+    local dlg=assert(StaticPopup_FindVisible('GUILDBANK_DEPOSIT'))
+    MoneyInputFrame_SetCopper(dlg.MoneyInputFrame, amount)
+    A_Admin.AdvanceTime(.4)
+    local b=accept and dlg:GetButton1() or dlg:GetButton2()
+    assert(b:IsEnabled()); b:Click(); A_Admin.AdvanceTime(.4)
+    assert(not dlg:IsVisible())
+end
+assert(gold:IsVisible() and tonumber(gold:GetText())==25)
+confirm(10000, false)
+assert(GetMoney()==100000 and GetGuildBankMoney()==250000 and tonumber(gold:GetText())==25)
+confirm(10000, true)
+assert(GetMoney()==90000 and GetGuildBankMoney()==260000 and tonumber(gold:GetText())==26)
+confirm(20000, true)
+assert(GetMoney()==70000 and GetGuildBankMoney()==280000 and tonumber(gold:GetText())==28)
+"#).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_maintank_command_assigns_two_distinct_raid_members() {
+    slash_fixture(&startup(), r#"
+A_Admin.SetPartySize(2); A_Admin.SetPartyMember(1,"Thrynn",1,20); A_Admin.SetPartyMember(2,"Branna",2,20); C_PartyInfo.ConvertToRaid(); tick()
+assert(IsInRaid() and UnitIsGroupLeader('player'))
+assert(UnitName('party1')~=UnitName('party2'))
+for i=1,2 do
+    local unit='party'..i
+    assert(not GetPartyAssignment('MAINTANK',unit))
+    send('/maintank '..unit)
+    assert(GetPartyAssignment('MAINTANK',unit) and GetPartyAssignment('MAINTANK','raid'..(i+1)))
+    assert(not GetPartyAssignment('MAINASSIST',unit))
+end
+"#);
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_saved_equipment_rows_draw_above_the_right_pane_background() {
+    use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
+    let env = startup();
+    env.exec(include_str!("fixtures/forever_visible_ui_19/equipment_rows.lua")).unwrap();
+    let points: Vec<(f32, f32)> = ["Audit Gear", "Audit Travel"].iter().map(|name|
+        env.eval(&format!("return AuditEquipmentIconPoint('{name}')")).unwrap()).collect();
+    let mut state = env.state().borrow_mut();
+    state.ensure_layout_rects();
+    let buckets = state.get_strata_buckets().unwrap().clone();
+    let batch = build_quad_batch_for_registry(RegistryQuadBatchParams::new(&state.widgets,(1600.0,1200.0),&buckets));
+    for point in points {
+        let background = last_covering_texture(&batch, point, "paperdollinfopart2c60");
+        let icon = last_covering_texture(&batch, point, "inv_misc_questionmark");
+        assert!(background < icon, "saved-set icon must appear above the right-pane texture at {point:?}: {background} >= {icon}");
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+fn last_covering_texture(batch: &wow_ui_sim::render::QuadBatch, (x,y): (f32,f32), path: &str) -> u32 {
+    batch.texture_requests.iter().filter(|r| r.path.to_ascii_lowercase().contains(path)).filter(|r| {
+        let vertices = &batch.vertices[r.vertex_start as usize..(r.vertex_start+r.vertex_count) as usize];
+        let bounds = vertices.iter().fold((f32::INFINITY,f32::INFINITY,f32::NEG_INFINITY,f32::NEG_INFINITY), |(l,t,r,b),v| (l.min(v.position[0]),t.min(v.position[1]),r.max(v.position[0]),b.max(v.position[1])));
+        x > bounds.0 && x < bounds.2 && y > bounds.1 && y < bounds.3
+    }).map(|r| r.vertex_start).max().unwrap_or_else(|| panic!("missing rendered {path} at ({x},{y})"))
+}

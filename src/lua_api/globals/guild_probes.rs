@@ -442,7 +442,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn display_guild_info(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::{borrow_state, create_string};
     let (name, count, details) = {
@@ -468,7 +468,7 @@ fn display_guild_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn publish_guild_info_line(state: &mut LuaState, template: &str, args: &[Val]) -> LuaResult<()> {
     use crate::lua_api::methods::{call_function_state, table_get};
     let formatter = table_get(state, Val::Table(state.global), "format");
@@ -481,7 +481,7 @@ fn publish_guild_info_line(state: &mut LuaState, template: &str, args: &[Val]) -
 
 fn register_guild_membership_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "IsInGuild", is_in_guild)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     LuaApiMut::register_function(lua, "GuildInfo", display_guild_info)?;
     if matches!(
         crate::client_profile::ACTIVE,

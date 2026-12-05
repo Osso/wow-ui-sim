@@ -102,6 +102,8 @@ fn decline_group(_state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn clear_party_roster(state: &mut LuaState) -> LuaResult<()> {
     let mut st = borrow_state_mut(state)?;
     st.party_members.clear();
+    #[cfg(feature = "client-wowforever")]
+    st.raid_assignments.clear();
     st.player_raid_subgroup = None;
     st.party_group_active = false;
     st.party_leader_index = None;

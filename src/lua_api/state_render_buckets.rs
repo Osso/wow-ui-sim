@@ -486,6 +486,7 @@ fn is_transparent_wrapper(frame: &crate::widget::Frame, widgets: &WidgetRegistry
         frame.widget_type,
         crate::widget::WidgetType::Frame | crate::widget::WidgetType::ScrollFrame
     ) && !is_strata_root_boundary(frame)
+        && !frame.clips_children
         && !super::state_render_order::is_scroll_child(frame, parent)
 }
 
