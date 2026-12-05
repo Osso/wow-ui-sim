@@ -1078,7 +1078,7 @@ macro_rules! build_empty_sim_state {
             interaction_dialogs: Default::default(),
             #[cfg(feature = "player-requests")]
             player_requests: Default::default(),
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             session_logging: Default::default(),
             merchant_items: Vec::new(),
             merchant_filter: 0,

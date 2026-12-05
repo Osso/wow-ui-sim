@@ -165,3 +165,36 @@ for _,slot in ipairs({5,6}) do
     if slot==5 then assert(C_Container.GetContainerItemInfo(0,6).stackCount==5) end
 end
 "#;
+
+fn slash_fixture(env: &WowLuaEnv, fixture: &str) {
+    env.exec(&format!("{}\n{}", include_str!("fixtures/retail_visible_ui_19/common.lua"), fixture)).unwrap();
+}
+
+#[test]
+fn original_guild_info_reports_two_supplied_guilds() {
+    slash_fixture(&startup(), include_str!("fixtures/retail_visible_ui_19/guild_info.lua"));
+}
+
+#[test]
+fn original_owner_reports_two_joined_channel_owners() {
+    let env = startup();
+    env.exec("JoinChannelByName('AuditLounge'); JoinChannelByName('OtherLounge')").unwrap();
+    for (channel, owner) in [("AuditLounge", "Audit Leader"), ("OtherLounge", "Other Leader")] {
+        env.state().borrow_mut().chat_channels.iter_mut().find(|entry| entry.name == channel).unwrap().owner = Some(owner.into());
+    }
+    slash_fixture(&env, include_str!("fixtures/retail_visible_ui_19/channel_owner.lua"));
+}
+
+#[test]
+fn original_logging_commands_toggle_both_logs_independently() {
+    slash_fixture(&startup(), r#"
+for _,case in ipairs({{'/chatlog',LoggingChat,CHATLOGENABLED,CHATLOGDISABLED}, {'/combatlog',LoggingCombat,COMBATLOGENABLED,COMBATLOGDISABLED}}) do
+    local command,query,enabled,disabled=unpack(case)
+    assert(query()==false)
+    send(command)
+    assert(query()==true and ChatFrame1:GetMessageInfo(ChatFrame1:GetNumMessages())==enabled)
+    send(command)
+    assert(query()==false and ChatFrame1:GetMessageInfo(ChatFrame1:GetNumMessages())==disabled)
+end
+"#);
+}

@@ -239,7 +239,7 @@ pub(crate) mod run_binding;
 pub(crate) mod runes;
 pub(crate) mod secure_helpers;
 pub mod session_exit;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod session_logging;
 pub mod shapeshift;
 #[cfg(feature = "simulated-mouse-input")]
