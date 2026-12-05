@@ -88,21 +88,11 @@ C_ClassTalents.SaveConfig # not-yet
 C_ClassTalents.ViewLoadout # not-yet
 C_ClickBindings.GetBindingType # not-yet: temporary Lua workaround
 C_Club.CanResolvePlayerLocationFromClubMessageData # not-yet
-C_Club.CreateTicket # not-yet
 C_Club.DestroyMessage # not-yet
-C_Club.DestroyTicket # not-yet
-C_Club.DoesCommunityHaveMembersOfTheOppositeFaction # not-yet
-C_Club.EditClub # not-yet
 C_Club.EditMessage # not-yet
-C_Club.GetCommunityNameResultText # not-yet
 C_Club.GetInfoFromLastCommunityChatLine # not-yet
 C_Club.GetInvitationCandidates # not-yet
-C_Club.GetLastTicketResponse # not-yet
 C_Club.GetMessagesInRange # not-yet
-C_Club.GetTickets # not-yet
-C_Club.RedeemTicket # not-yet
-C_Club.RequestTicket # not-yet
-C_Club.RequestTickets # not-yet
 C_Club.SendCharacterInvitation # not-yet
 C_Club.SetCommunityID # not-yet
 C_Club.UnfocusMembers # not-yet
