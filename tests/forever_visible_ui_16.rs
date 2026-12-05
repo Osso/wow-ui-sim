@@ -324,3 +324,36 @@ fn original_companion_row_and_icon_insert_distinct_links() {
 fn original_random_companion_slash_selects_owned_and_favorite_pets() {
     companion_fixture(include_str!("fixtures/forever_visible_ui_21/random.lua"));
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_targetraid_cycles_two_members() {
+    startup().exec(concat!(
+        include_str!("fixtures/forever_visible_ui_22/chat.lua"),
+        include_str!("fixtures/forever_visible_ui_22/raid.lua"),
+    )).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_usetoy_submits_two_owned_names() {
+    let env = startup();
+    env.exec(concat!(
+        include_str!("fixtures/forever_visible_ui_22/chat.lua"),
+        include_str!("fixtures/forever_visible_ui_22/toy.lua"),
+    )).unwrap();
+    for id in [166779, 13379] {
+        env.exec(&format!("AuditUseToy({id})")).unwrap();
+        assert_eq!(env.state().borrow().world.last_toy_use_request, Some(id));
+    }
+    env.state().borrow_mut().world.toys.iter_mut()
+        .find(|toy| toy.item_id == 166779).unwrap().is_usable = false;
+    env.exec("AuditTryToy('Transmorpher Beacon'); AuditTryToy('Missing Audit Toy')").unwrap();
+    assert_eq!(env.state().borrow().world.last_toy_use_request, Some(13379));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_equipment_click_opens_two_socketed_items() {
+    startup().exec(include_str!("fixtures/forever_visible_ui_22/socket.lua")).unwrap();
+}
