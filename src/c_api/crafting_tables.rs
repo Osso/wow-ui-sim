@@ -6,6 +6,8 @@ use rilua::{LuaResult, Val};
 
 #[path = "c_trade_skill_modifications.rs"]
 pub(crate) mod trade_skill_modifications;
+#[path = "c_trade_skill_targeting.rs"]
+pub mod trade_skill_targeting;
 
 pub(crate) fn rooted_table(state: &mut LuaState) -> Val {
     let table = create_table(state);

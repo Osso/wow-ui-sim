@@ -14,7 +14,7 @@ pub struct RegularReagentInfo {
     pub quantity: i32,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct CraftingReagentInfo {
     pub reagent: CraftingReagent,
     pub data_slot_index: i32,
@@ -153,6 +153,8 @@ pub struct CraftingInputs {
     pub item_modifications: HashMap<String, Vec<ItemSlotModification>>,
     /// Supplied original crafting recipe for each individual crafted item GUID.
     pub original_recipe_ids: HashMap<String, i32>,
+    /// Host-observed recipe targeting, lock and tooltip data.
+    pub targeting: super::crafting_tables::trade_skill_targeting::TargetingInputs,
     /// Deterministic host resourcefulness outcomes per cast, not a simulated proc chance.
     pub resource_returns: HashMap<i32, Vec<RegularReagentInfo>>,
     /// Verified recipe ability mapping; host may supply more catalog entries.
@@ -173,6 +175,7 @@ impl Default for CraftingInputs {
             recipe_slots: default_recipe_slots(),
             item_modifications: HashMap::new(),
             original_recipe_ids: HashMap::new(),
+            targeting: Default::default(),
             resource_returns: HashMap::new(),
             order_recipes:
                 super::c_customer_order_favorites::customer_browse::order_recipe_mapping().collect(),
