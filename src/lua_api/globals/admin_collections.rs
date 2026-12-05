@@ -302,6 +302,8 @@ pub(super) fn uncollect_mount(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn collect_pet(state: &mut LuaState) -> LuaResult<u32> {
     let species_id = u32::from_stack(state, 1)?;
     let mut st = borrow_state_mut(state)?;
+    #[cfg(feature = "client-retail")]
+    crate::c_api::c_pet_journal::mutations::recollect_released_catalog_pet(&mut st, species_id);
     st.world.collected_pets.insert(species_id as i32);
     if let Some(p) = st
         .world

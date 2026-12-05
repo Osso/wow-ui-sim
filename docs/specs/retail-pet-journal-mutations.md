@@ -39,3 +39,10 @@ The original Retail Pet Collection consumes owned-pet GUIDs and state from `C_Pe
 ## Out of scope
 
 Native battle simulation, release/cage and server persistence are not modeled by this contract.
+
+## Release, sort and additional filters
+
+- VERIFIED: original Retail `Blizzard_Collections/Shared/Blizzard_PetCollection.lua:65–76,129–152,192–212,940–947,1513–1521` invokes release, sort, family and source operations. R88h175 verified name lookup of catalog-only pets returns species ID and nil.
+- INFERRED: permitted unslotted release invalidates the owned GUID, clears its owned attributes, preserves the species catalog and publishes a journal update. An explicit later collection obtains a new simulator GUID.
+- INFERRED: sort choices project stable name ascending, level/rarity descending, family ascending; 0 retains original scenario order. Family/source flags start checked, reset with the other filters, and control membership independently. Unknown source metadata remains included when any source is selected; no native classifications are fabricated.
+- UNKNOWN: native tie order, favorites precedence, sort/filter defaults, source classification, release server settlement and notification order.

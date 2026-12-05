@@ -292,3 +292,43 @@ fn original_visible_20_remote_complete(env: &WowLuaEnv) {
     ));
 }
 }
+
+prefork_full_ui_case! {
+fn original_visible_20_pet_release(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_20/common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/pet_common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/pet_release.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_20_pet_sort(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_20/common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/pet_common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/pet_sort.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_20_pet_family(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_20/common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/pet_common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/pet_family.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_20_pet_source(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_20/common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/pet_common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/pet_source.lua"),
+    ));
+}
+}

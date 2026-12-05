@@ -20,6 +20,8 @@ const LOADOUT_SIZE: usize = 3;
 pub(crate) struct PetJournalState {
     pub(super) filters: PetFilters,
     loadout: [Option<LoadoutPet>; LOADOUT_SIZE],
+    pub(super) sort_parameter: i32,
+    retired_ids: std::collections::HashSet<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -33,12 +35,20 @@ struct LoadoutPet {
 // The default exposes the complete stock journal; the native defaults are unknown.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg(feature = "client-retail")]
-pub(super) struct PetFilters([bool; 4]);
+pub(super) struct PetFilters {
+    collection: [bool; 4],
+    families: [bool; 10],
+    sources: [bool; 10],
+}
 
 #[cfg(feature = "client-retail")]
 impl Default for PetFilters {
     fn default() -> Self {
-        Self([true; 4])
+        Self {
+            collection: [true; 4],
+            families: [true; 10],
+            sources: [true; 10],
+        }
     }
 }
 
@@ -47,7 +57,13 @@ impl PetFilters {
     pub(super) fn includes(&self, pet: &PetData) -> bool {
         let collection_filter = if pet.is_collected { 0 } else { 1 };
         let battle_filter = if pet.quality > 0 { 2 } else { 3 };
-        self.0[collection_filter] && self.0[battle_filter]
+        self.collection[collection_filter]
+            && self.collection[battle_filter]
+            && selected(&self.families, pet.pet_type_index())
+            && pet.source_index.map_or_else(
+                || self.sources.iter().any(|flag| *flag),
+                |index| selected(&self.sources, index),
+            )
     }
 }
 
@@ -77,7 +93,8 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
     ] {
         table_set_rust_fn_static(state, ns, name, function)?;
     }
-    Ok(())
+    register_journal_filters(state, ns)?;
+    table_set_rust_fn_static(state, ns, "ReleasePetByID", release_pet)
 }
 
 fn publish_list_update(state: &mut LuaState) {
@@ -250,7 +267,8 @@ fn filter_slot(state: &LuaState) -> LuaResult<Option<usize>> {
 #[cfg(feature = "client-retail")]
 fn is_filter_checked(state: &mut LuaState) -> LuaResult<u32> {
     let sim = borrow_state(state)?;
-    let selected = filter_slot(state)?.is_some_and(|i| sim.world.pet_journal_state.filters.0[i]);
+    let selected =
+        filter_slot(state)?.is_some_and(|i| sim.world.pet_journal_state.filters.collection[i]);
     drop(sim);
     selected.into_stack(state)
 }
@@ -263,7 +281,7 @@ fn set_filter(state: &mut LuaState) -> LuaResult<u32> {
     let selected = bool::from_stack(state, 2)?;
     let changed = {
         let mut sim = borrow_state_mut(state)?;
-        let flags = &mut sim.world.pet_journal_state.filters.0;
+        let flags = &mut sim.world.pet_journal_state.filters.collection;
         let changed = flags[index] != selected;
         flags[index] = selected;
         changed
@@ -285,4 +303,197 @@ fn reset_filters(state: &mut LuaState) -> LuaResult<u32> {
 fn uses_default_filters(state: &mut LuaState) -> LuaResult<u32> {
     let default = borrow_state(state)?.world.pet_journal_state.filters == PetFilters::default();
     default.into_stack(state)
+}
+
+#[cfg(feature = "client-retail")]
+fn register_journal_filters(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    for (name, function) in [
+        ("IsPetTypeChecked", is_family as rilua::RustFn),
+        ("IsPetSourceChecked", is_source),
+        ("SetPetTypeFilter", set_family),
+        ("SetPetSourceChecked", set_source),
+        ("SetAllPetTypesChecked", set_all_families),
+        ("SetAllPetSourcesChecked", set_all_sources),
+        ("GetPetSortParameter", get_sort),
+        ("SetPetSortParameter", set_sort),
+    ] {
+        table_set_rust_fn_static(state, ns, name, function)?;
+    }
+    Ok(())
+}
+
+#[cfg(feature = "client-retail")]
+fn selected(flags: &[bool], index: i32) -> bool {
+    index
+        .checked_sub(1)
+        .and_then(|i| flags.get(i as usize))
+        .copied()
+        .unwrap_or(false)
+}
+
+#[cfg(feature = "client-retail")]
+fn is_family(state: &mut LuaState) -> LuaResult<u32> {
+    let index = i32::from_stack(state, 1)?;
+    let value = selected(
+        &borrow_state(state)?
+            .world
+            .pet_journal_state
+            .filters
+            .families,
+        index,
+    );
+    value.into_stack(state)
+}
+
+#[cfg(feature = "client-retail")]
+fn is_source(state: &mut LuaState) -> LuaResult<u32> {
+    let index = i32::from_stack(state, 1)?;
+    let value = selected(
+        &borrow_state(state)?.world.pet_journal_state.filters.sources,
+        index,
+    );
+    value.into_stack(state)
+}
+
+#[cfg(feature = "client-retail")]
+fn update_filter_group(state: &mut LuaState, family: bool, all: bool) -> LuaResult<u32> {
+    let index = if all {
+        None
+    } else {
+        Some(i32::from_stack(state, 1)?)
+    };
+    let checked = bool::from_stack(state, if all { 1 } else { 2 })?;
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let filters = &mut sim.world.pet_journal_state.filters;
+        let flags = if family {
+            &mut filters.families
+        } else {
+            &mut filters.sources
+        };
+        match index {
+            None => flags.fill(checked),
+            Some(index) => {
+                if let Some(flag) = index.checked_sub(1).and_then(|i| flags.get_mut(i as usize)) {
+                    *flag = checked;
+                }
+            }
+        }
+    }
+    publish_list_update(state);
+    Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+fn set_family(state: &mut LuaState) -> LuaResult<u32> {
+    update_filter_group(state, true, false)
+}
+#[cfg(feature = "client-retail")]
+fn set_source(state: &mut LuaState) -> LuaResult<u32> {
+    update_filter_group(state, false, false)
+}
+#[cfg(feature = "client-retail")]
+fn set_all_families(state: &mut LuaState) -> LuaResult<u32> {
+    update_filter_group(state, true, true)
+}
+#[cfg(feature = "client-retail")]
+fn set_all_sources(state: &mut LuaState) -> LuaResult<u32> {
+    update_filter_group(state, false, true)
+}
+
+#[cfg(feature = "client-retail")]
+fn get_sort(state: &mut LuaState) -> LuaResult<u32> {
+    let parameter = borrow_state(state)?.world.pet_journal_state.sort_parameter;
+    parameter.into_stack(state)
+}
+
+// LE_SORT_BY_{NAME,LEVEL,RARITY,PETTYPE} from enum_data/missing_constants.lua:1338–1341.
+#[cfg(feature = "client-retail")]
+fn set_sort(state: &mut LuaState) -> LuaResult<u32> {
+    let parameter = i32::from_stack(state, 1)?;
+    if (0..=4).contains(&parameter) {
+        borrow_state_mut(state)?
+            .world
+            .pet_journal_state
+            .sort_parameter = parameter;
+        publish_list_update(state);
+    }
+    Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+fn release_pet(state: &mut LuaState) -> LuaResult<u32> {
+    let guid = String::from_stack(state, 1)?;
+    let released = {
+        let mut sim = borrow_state_mut(state)?;
+        release_owned_pet(&mut sim, &guid)
+    };
+    if released {
+        publish_list_update(state);
+    }
+    Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+fn release_owned_pet(sim: &mut SimState, guid: &str) -> bool {
+    if sim
+        .world
+        .pet_journal_state
+        .loadout
+        .iter()
+        .flatten()
+        .any(|pet| pet.id == guid)
+    {
+        return false;
+    }
+    let Some(pet) = owned_pet_mut(sim, guid).filter(|pet| pet.release_allowed) else {
+        return false;
+    };
+    let species = pet.species_id;
+    pet.is_collected = false;
+    pet.pet_id.clear();
+    pet.is_favorite = false;
+    pet.custom_name = None;
+    pet.release_allowed = false;
+    remember_release(sim, guid, species);
+    true
+}
+
+#[cfg(feature = "client-retail")]
+fn remember_release(sim: &mut SimState, guid: &str, species: u32) {
+    sim.world
+        .pet_journal_state
+        .retired_ids
+        .insert(guid.to_owned());
+    if !sim
+        .world
+        .pets
+        .iter()
+        .any(|pet| pet.is_collected && pet.species_id == species)
+    {
+        sim.world.collected_pets.remove(&(species as i32));
+    }
+    if sim.pet.summoned_battle_pet_guid.as_deref() == Some(guid) {
+        sim.pet.summoned_battle_pet_guid = None;
+    }
+}
+
+#[cfg(feature = "client-retail")]
+pub(crate) fn recollect_released_catalog_pet(sim: &mut SimState, species: u32) {
+    let Some(index) = sim
+        .world
+        .pets
+        .iter()
+        .position(|pet| pet.species_id == species && pet.pet_id.is_empty())
+    else {
+        return;
+    };
+    let id = (1u64..)
+        .map(|serial| format!("BattlePet-0-{serial:08X}"))
+        .find(|id| {
+            !sim.world.pet_journal_state.retired_ids.contains(id)
+                && !sim.world.pets.iter().any(|pet| &pet.pet_id == id)
+        })
+        .expect("simulated pet GUID space exhausted");
+    sim.world.pets[index].pet_id = id;
 }
