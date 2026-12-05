@@ -1328,3 +1328,15 @@ fn retail_ui32_guild() {
     let env = retail_visible_ui_env(true);
     env.exec(include_str!("fixtures/ui32_guild.lua")).unwrap();
 }
+
+#[test]
+fn original_runeforge_catalog_and_quotes() {
+    let env = soulbind_selection_env();
+    env.exec(include_str!("fixtures/runeforge_catalog_quotes.lua")).unwrap();
+}
+
+#[test]
+fn original_runeforge_availability() {
+    let env = soulbind_selection_env();
+    env.exec(include_str!("fixtures/runeforge_availability.lua")).unwrap();
+}
