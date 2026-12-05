@@ -375,3 +375,21 @@ fn original_visible_20_lfd_included(env: &WowLuaEnv) {
     ));
 }
 }
+
+prefork_full_ui_case! {
+fn original_visible_21_raid_click(env: &WowLuaEnv) {
+    replay(env, concat!(include_str!("fixtures/retail_visible_ui_21/raid_setup.lua"), include_str!("fixtures/retail_visible_ui_21/raid_click.lua")));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_21_maintank(env: &WowLuaEnv) {
+    replay(env, concat!(include_str!("fixtures/retail_visible_ui_21/raid_setup.lua"), include_str!("fixtures/retail_visible_ui_21/maintank.lua")));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_21_targetraid(env: &WowLuaEnv) {
+    replay(env, concat!(include_str!("fixtures/retail_visible_ui_21/raid_setup.lua"), include_str!("fixtures/retail_visible_ui_21/targetraid.lua")));
+}
+}

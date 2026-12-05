@@ -1065,7 +1065,6 @@ ClearCursorHoveredItem # not-yet: temporary Lua workaround
 ClearFailedPVPTalentIDs # not-yet
 ClearFailedTalentIDs # not-yet
 ClearOutage # not-yet
-ClearPartyAssignment # not-yet
 ClearPendingBindConversionItem # not-yet
 ClearTutorials # not-yet
 ClickWorldMapActionButton # not-yet
@@ -1452,7 +1451,6 @@ SetMoveEnabled # not-yet
 SetMultiCastSpell # not-yet
 SetPOIIconOverlapDistance # not-yet
 SetPOIIconOverlapPushDistance # not-yet
-SetPartyAssignment # not-yet
 SetPortraitTexture # not-yet: temporary Lua workaround
 SetPortraitTextureFromCreatureDisplayID # not-yet: temporary Lua workaround
 SetRaidProfileOption # not-yet
@@ -1495,7 +1493,6 @@ TargetDirectionFinished # not-yet
 TargetDirectionFriend # not-yet
 TargetNearest # not-yet
 TargetNearestEnemyPlayer # not-yet
-TargetNearestRaidMember # not-yet
 TargetPriorityHighlightEnd # not-yet
 TargetPriorityHighlightStart # not-yet
 TargetToggle # not-yet

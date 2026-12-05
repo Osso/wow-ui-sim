@@ -18,7 +18,7 @@
 #[path = "group_queries_relationships.rs"]
 pub(crate) mod relationships;
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[path = "real/raid_assignments.rs"]
 mod raid_assignments;
 
@@ -40,7 +40,7 @@ const LE_PARTY_CATEGORY_INSTANCE: i32 = 2;
 
 pub fn register_all(state: &mut LuaState) {
     register_group_status(state);
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     raid_assignments::register(state);
     register_unit_queries(state);
     register_unit_relationships(state);
@@ -75,7 +75,7 @@ fn register_group_status(state: &mut LuaState) {
     set_global(state, "IsEveryoneAssistant", is_everyone_assistant);
     set_global(state, "IsPartyWorldPVP", always_false);
     set_global(state, "GroupHasOfflineMember", group_has_offline_member);
-    #[cfg(not(feature = "client-wowforever"))]
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     set_global(state, "GetPartyAssignment", get_party_assignment);
 }
 
@@ -465,7 +465,7 @@ fn push_raid_roster_info(
     Ok(())
 }
 
-#[cfg(not(feature = "client-wowforever"))]
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn get_party_assignment(state: &mut LuaState) -> LuaResult<u32> {
     let _assignment = Option::<String>::from_stack(state, 1)?;
     let _unit = Option::<String>::from_stack(state, 2)?;

@@ -217,7 +217,7 @@ pub(super) fn set_party_size(state: &mut LuaState) -> LuaResult<u32> {
         }
         st.party_members.truncate(size);
         if size == 0 {
-            #[cfg(feature = "client-wowforever")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             st.raid_assignments.clear();
             st.player_raid_subgroup = None;
         }
