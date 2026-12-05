@@ -1355,3 +1355,70 @@ fn original_combine_bags_checkbox_changes_container_mode() {
         end
     "#).unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_customer_recipe_rows_open_order_form() {
+    let env = retail_visible_ui_env(true);
+    env.exec(r#"
+        local popup = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
+        if popup then popup:GetButton2():Click() end
+        A_Admin.SetManualClock(100)
+        ShowProfessionsCustomerOrdersFrame(); A_Admin.AdvanceTime(.4)
+        local frame = ProfessionsCustomerOrdersFrame
+        local function row(text)
+            local f = EnumerateFrames()
+            while f do
+                if f:IsVisible() and f:IsObjectType('Button') then
+                    if f:GetText() == text then return f end
+                    for _, r in ipairs({f:GetRegions()}) do if r:IsObjectType('FontString') and r:GetText() == text then return f end end
+                end
+                f = EnumerateFrames(f)
+            end
+        end
+        assert(row('Weapons')):Click(); A_Admin.AdvanceTime(.4)
+        for _, spell in ipairs({365729, 365730}) do
+            frame.BrowseOrders.SearchBar.SearchButton:Click(); A_Admin.AdvanceTime(.4)
+            local target
+            for _, r in ipairs({frame.BrowseOrders.RecipeList.ScrollBox.ScrollTarget:GetChildren()}) do
+                if r:IsVisible() and r.option and r.option.spellID == spell then target = r end
+            end
+            assert(target and target:IsEnabled()); target:Click(); A_Admin.AdvanceTime(.4)
+            assert(frame.Form:IsVisible() and not frame.BrowseOrders:IsVisible(), 'order form must open')
+            assert(frame.Form.order.spellID == spell and frame.Form.ProfessionText:GetText():find('Blacksmithing',1,true))
+            frame.BrowseTab:Click(); A_Admin.AdvanceTime(.4)
+        end
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_equipment_rows_drag_to_action_button() {
+    let env = retail_visible_ui_env(true);
+    env.exec(r#"
+        local popup = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
+        if popup then popup:GetButton2():Click() end
+        A_Admin.SetManualClock(100); A_Admin.SetPlayerClass(8)
+        ToggleCharacter('PaperDollFrame'); A_Admin.AdvanceTime(.4)
+        PaperDollSidebarTab3:Click(); A_Admin.AdvanceTime(.4)
+        local pane = PaperDollFrame.EquipmentManagerPane
+        local a = ActionButton12
+        for _, name in ipairs({'Audit Gear','Audit Travel'}) do
+            local new
+            for _, f in ipairs({pane.ScrollBox.ScrollTarget:GetChildren()}) do if f:IsVisible() and f:IsObjectType('Button') and not f.setID then new = f end end
+            assert(new and new:IsEnabled()); new:Click(); A_Admin.AdvanceTime(.4)
+            local editor = GearManagerPopupFrame
+            editor.BorderBox.IconSelectorEditBox:SetText(name)
+            editor.BorderBox.OkayButton:Click(); A_Admin.AdvanceTime(.4)
+            local id = assert(C_EquipmentSet.GetEquipmentSetID(name))
+            local row
+            for _, f in ipairs({pane.ScrollBox.ScrollTarget:GetChildren()}) do if f:IsVisible() and f.setID == id then row = f end end
+            assert(row):GetScript('OnDragStart')(row)
+            assert(GetCursorInfo() == 'equipmentset')
+            a:GetScript('OnReceiveDrag')(a); A_Admin.AdvanceTime(.4)
+            assert(GetActionInfo(a.action) == 'equipmentset' and select(2,GetActionInfo(a.action)) == id)
+            assert(GetCursorInfo() == nil and a.Name:GetText() == name)
+            assert(a.icon:GetTexture() ~= nil)
+        end
+    "#).unwrap();
+}
