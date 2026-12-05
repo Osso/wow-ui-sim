@@ -295,34 +295,9 @@ if rawget(C_CharacterCreation, "GetAlliedRaceAchievementRequirements") == nil th
         return {}
     end
 end
-if rawget(C_CharacterCreation, "UseBeginnerMode") == nil then
-    function C_CharacterCreation.UseBeginnerMode()
-        return false
-    end
-end
-if rawget(C_CharacterCreation, "IsUsingCharacterTemplate") == nil then
-    function C_CharacterCreation.IsUsingCharacterTemplate()
-        return false
-    end
-end
-if rawget(C_CharacterCreation, "IsForcingCharacterTemplate") == nil then
-    function C_CharacterCreation.IsForcingCharacterTemplate()
-        return false
-    end
-end
 if rawget(C_CharacterCreation, "IsTimerunningEnabled") == nil then
     function C_CharacterCreation.IsTimerunningEnabled()
         return rawget(_G, "__wow_timerunning_season_id") ~= nil
-    end
-end
-if rawget(C_CharacterCreation, "IsNewPlayerRestricted") == nil then
-    function C_CharacterCreation.IsNewPlayerRestricted()
-        return false
-    end
-end
-if rawget(C_CharacterCreation, "IsTrialAccountRestricted") == nil then
-    function C_CharacterCreation.IsTrialAccountRestricted()
-        return false
     end
 end
 if rawget(C_CharacterCreation, "GetCharacterCreateType") == nil then
@@ -591,6 +566,35 @@ if type(CharacterCreateMixin) == "table" and type(CharacterCreateMixin.UpdateBac
 end
 "#;
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+const LEGACY_CREATION_POLICY_LUA: &str = r#"
+if rawget(C_CharacterCreation, "UseBeginnerMode") == nil then
+    function C_CharacterCreation.UseBeginnerMode()
+        return false
+    end
+end
+if rawget(C_CharacterCreation, "IsUsingCharacterTemplate") == nil then
+    function C_CharacterCreation.IsUsingCharacterTemplate()
+        return false
+    end
+end
+if rawget(C_CharacterCreation, "IsForcingCharacterTemplate") == nil then
+    function C_CharacterCreation.IsForcingCharacterTemplate()
+        return false
+    end
+end
+if rawget(C_CharacterCreation, "IsNewPlayerRestricted") == nil then
+    function C_CharacterCreation.IsNewPlayerRestricted()
+        return false
+    end
+end
+if rawget(C_CharacterCreation, "IsTrialAccountRestricted") == nil then
+    function C_CharacterCreation.IsTrialAccountRestricted()
+        return false
+    end
+end
+"#;
+
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
         lua.exec("rawset(_G, '__wow_character_create_publish_racial_abilities', true)")?;
@@ -604,10 +608,17 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         )))]
         CHARACTER_CREATION_SUBMIT_GUESS_LUA,
         CHARACTER_CREATION_NAMESPACE_DEFAULTS_TAIL_LUA,
+        #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+        LEGACY_CREATION_POLICY_LUA,
     ]
     .concat();
     lua.exec(&source)?;
     crate::c_api::c_character_creation_seen::install(lua)?;
+    patch_preview_defaults(lua)?;
+    patch_ptr_defaults(lua)
+}
+
+fn patch_preview_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
         // User-approved offline cleanup: the excluded 3D preview has no choices.
         // Retire this default when the character-creation preview-choice model
@@ -628,18 +639,20 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         // User-approved, not native evidence: record the character-create screen state.
         // User-approved default until character customization preview choices are modeled.
         lua.exec("function C_CharacterCreation.ClearPreviewChoices(clearSavedChoices) end")?;
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Ptr {
-            // Preserve this pre-existing PTR surface; native Set registration is unknown.
-            lua.exec(
-                "local facing = 0; function C_CharacterCreation.GetCharacterCreateFacing() return facing end; function C_CharacterCreation.SetCharacterCreateFacing(value) facing = value end",
-            )?;
-            // Preserve the pre-existing PTR altered-form flag; native registration is unknown.
-            lua.exec(
-                "local altered = false; function C_CharacterCreation.IsViewingAlteredForm() return altered end; function C_CharacterCreation.SetViewingAlteredForm(value) altered = value end",
-            )?;
-        }
     }
+    Ok(())
+}
+
+fn patch_ptr_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Ptr {
+        // Preserve this pre-existing PTR surface; native Set registration is unknown.
+        lua.exec(
+            "local facing = 0; function C_CharacterCreation.GetCharacterCreateFacing() return facing end; function C_CharacterCreation.SetCharacterCreateFacing(value) facing = value end",
+        )?;
+        // Preserve the pre-existing PTR altered-form flag; native registration is unknown.
+        lua.exec(
+            "local altered = false; function C_CharacterCreation.IsViewingAlteredForm() return altered end; function C_CharacterCreation.SetViewingAlteredForm(value) altered = value end",
+        )?;
         // Preserve the existing PTR scenario default; R61 did not prove PTR availability.
         lua.exec("function C_CharacterCreation.GetTrialBoostStartingLevel() return 0 end")?;
         // R83b replaces only the PTR zoom fallback with a separately inferred

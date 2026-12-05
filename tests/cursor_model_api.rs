@@ -57,6 +57,7 @@ fn item_setters_report_stored_ids_and_clears_zero_them() {
 #[test]
 fn typed_setters_clear_first_and_report_the_previous_mode() {
     let env = env();
+    env.exec("A_Admin.SetPetActionSlot(1, 'Claw', 'icon', 16827)").unwrap();
     env.exec(
         r#"
         -- WM54 Q1/Q2: typed pickups run the shared clear, then report

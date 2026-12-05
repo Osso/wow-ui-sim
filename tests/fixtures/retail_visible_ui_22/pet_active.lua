@@ -1,0 +1,8 @@
+assert(not a:GetChecked() and not b:GetChecked())
+a:Click('LeftButton'); tick()
+assert(select(4,GetPetActionInfo(1)) and a:GetChecked() and a:GetCheckedTexture():GetAlpha()==1)
+b:Click('LeftButton'); tick()
+assert(select(4,GetPetActionInfo(2)) and b:GetChecked() and b:GetCheckedTexture():GetAlpha()==.5)
+a:Click('LeftButton'); tick()
+b:Click('LeftButton'); tick()
+assert(not a:GetChecked() and not b:GetChecked())

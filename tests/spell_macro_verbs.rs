@@ -101,16 +101,20 @@ fn pickup_pvp_talent_marks_pvp_true() {
 // ── PickupPetAction ───────────────────────────────────────────────────────────
 
 #[test]
-fn pickup_pet_action_synthesizes_spell_id_from_slot() {
+fn pickup_pet_action_uses_profile_slot_identity() {
     let env = env();
+    let retail = cfg!(feature = "client-retail");
+    if retail {
+        env.exec("A_Admin.SetPetActionSlot(3, 'Claw', 'icon', 16827)").unwrap();
+    }
     env.exec("PickupPetAction(3)").unwrap();
     assert!(matches!(
         env.state().borrow().cursor_item,
         Some(CursorInfo::PetAction {
             slot: 3,
-            spell_id: 1_000_003,
+            spell_id,
             packed_action: 0
-        })
+        }) if spell_id == if retail { 16827 } else { 1_000_003 }
     ));
 }
 

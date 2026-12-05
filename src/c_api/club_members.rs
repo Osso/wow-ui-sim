@@ -30,17 +30,47 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         ("SendInvitation", send_invitation),
         ("RevokeInvitation", revoke_invitation),
         ("GetInvitationsForClub", invitations),
-        (
-            "GetInvitationsForSelf",
-            super::club_self_invitations::get_invitations_for_self,
-        ),
         ("RequestInvitationsForClub", request_invitations),
         ("IsRestricted", restriction),
         ("AreMembersReady", members_ready),
     ] {
         table_set_rust_fn_static(state, table, name, function)?;
     }
+    register_invitation_and_validation(state, table)
+}
+
+fn register_invitation_and_validation(
+    state: &mut LuaState,
+    table: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    table_set_rust_fn_static(
+        state,
+        table,
+        "GetInvitationsForSelf",
+        super::club_self_invitations::get_invitations_for_self,
+    )?;
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        table_set_rust_fn_static(state, table, "ValidateText", validate_text)?;
+    }
     Ok(())
+}
+
+// INFERRED minimum admission rule. Enum values: ValidateNameConstantsDocumentation.lua:27-29.
+fn club_text_result(text: &str, field: i32) -> i32 {
+    if matches!(field, 0 | 1 | 4) && text.trim().is_empty() {
+        2
+    } else {
+        0
+    }
+}
+
+fn validate_text(state: &mut LuaState) -> LuaResult<u32> {
+    let _club_type = i32::from_stack(state, 1)?;
+    let text = String::from_stack(state, 2)?;
+    let field = i32::from_stack(state, 3)?;
+    state.push(Val::Num(club_text_result(&text, field).into()));
+    Ok(1)
 }
 
 pub(super) fn sync_guild(state: &LuaState) -> LuaResult<()> {
@@ -422,30 +452,41 @@ fn create_club(state: &mut LuaState) -> LuaResult<u32> {
             "C_Club.CreateClub: expected BattleNet or Character club",
         ));
     }
-    let id = {
-        let mut sim = borrow_state_mut(state)?;
-        let id = sim.clubs.allocate_id("club");
-        let member_id = sim.clubs.allocate_id("member");
-        let owner = Member::new(&member_id, &sim.player.name, OWNER, true);
-        // INFERRED: local completion is synchronous; owner role is required/unique.
-        sim.clubs.clubs.insert(
-            id.clone(),
-            Club {
-                id: id.clone(),
-                name,
-                description,
-                club_type: club_type as u8,
-                avatar_id,
-                members: vec![owner],
-                candidates: Default::default(),
-                invitations: Vec::new(),
-                streams: Vec::new(),
-            },
-        );
-        id
-    };
+    let short_name = String::from_stack(state, 2)?;
+    if club_text_result(&name, 0) != 0 || club_text_result(&short_name, 1) != 0 {
+        return Ok(0);
+    }
+    let id = insert_club(state, name, description, club_type, avatar_id)?;
     fire_club_event(state, "CLUB_ADDED", &id);
     Ok(0)
+}
+
+fn insert_club(
+    state: &mut LuaState,
+    name: String,
+    description: String,
+    club_type: i32,
+    avatar_id: u32,
+) -> LuaResult<String> {
+    let mut sim = borrow_state_mut(state)?;
+    let id = sim.clubs.allocate_id("club");
+    let member_id = sim.clubs.allocate_id("member");
+    let owner = Member::new(&member_id, &sim.player.name, OWNER, true);
+    sim.clubs.clubs.insert(
+        id.clone(),
+        Club {
+            id: id.clone(),
+            name,
+            description,
+            club_type: club_type as u8,
+            avatar_id,
+            members: vec![owner],
+            candidates: Default::default(),
+            invitations: Vec::new(),
+            streams: Vec::new(),
+        },
+    );
+    Ok(id)
 }
 
 fn read_management_target(state: &mut LuaState) -> LuaResult<Option<(Club, String)>> {
