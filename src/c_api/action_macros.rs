@@ -71,6 +71,16 @@ fn read_action_text(state: &LuaState) -> LuaResult<Option<String>> {
         _ => return Ok(None),
     };
     let sim = borrow_state(state)?;
+    if let Some(crate::lua_api::state_types::CollectionAction::EquipmentSet(id)) =
+        sim.action_collections.get(&slot)
+    {
+        return Ok(sim
+            .equipment_manager
+            .sets
+            .iter()
+            .find(|set| set.id == *id)
+            .map(|set| set.name.clone()));
+    }
     let name = sim
         .action_macros
         .get(&slot)

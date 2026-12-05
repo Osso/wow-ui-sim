@@ -179,6 +179,14 @@ fn collection_action_texture(
 ) -> Option<String> {
     use crate::lua_api::state_types::CollectionAction;
     let icon = match action {
+        CollectionAction::EquipmentSet(id) => {
+            return sim
+                .equipment_manager
+                .sets
+                .iter()
+                .find(|set| set.id == *id)
+                .map(|set| set.icon.clone());
+        }
         CollectionAction::Toy(id) => sim.world.toys.iter().find(|toy| toy.item_id == *id)?.icon,
         CollectionAction::Mount { mount_id, .. } => {
             sim.world

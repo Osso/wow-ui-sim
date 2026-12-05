@@ -264,6 +264,9 @@ fn get_action_info(state: &mut LuaState) -> LuaResult<u32> {
         Some(CursorInfo::Mount { mount_id, .. }) => {
             push_cursor_kind_id(state, "summonmount", mount_id)?
         }
+        Some(CursorInfo::EquipmentSet { set_id }) => {
+            push_cursor_kind_number(state, "equipmentset", f64::from(set_id))?
+        }
         Some(CursorInfo::BattlePet { pet_id }) => return push_pet_action_info(state, &pet_id),
         _ => {
             state.push(Val::Nil);
@@ -743,6 +746,15 @@ fn collection_action(sim: &SimState, cursor: &CursorInfo) -> Option<CollectionAc
                     .any(|toy| toy.item_id == *item_id && toy.is_collected) =>
         {
             Some(CollectionAction::Toy(*item_id))
+        }
+        CursorInfo::EquipmentSet { set_id }
+            if sim
+                .equipment_manager
+                .sets
+                .iter()
+                .any(|set| set.id == *set_id) =>
+        {
+            Some(CollectionAction::EquipmentSet(*set_id))
         }
         CursorInfo::BattlePet { pet_id } => Some(CollectionAction::BattlePet(pet_id.clone())),
         _ => None,

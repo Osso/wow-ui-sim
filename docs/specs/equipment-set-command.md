@@ -41,3 +41,7 @@ Main accepts an independent GPT-6.1-sol source review (it did not rerun tests): 
 ## Out of scope
 
 - Native security/secret argument parity, combat restrictions, macro conditional/quoted syntax, gear availability, enchant preservation and existing equipment-manager transition policies. This slice reuses, not redesigns, those policies; it does not claim whole macro-engine parity.
+
+## Action bar placement
+
+VERIFIED: The selected Retail equipment manager row calls `C_EquipmentSet.PickupEquipmentSet`; the original action button receiver calls `PlaceAction`. INFERRED: an equipment-set cursor refers to the saved set by stable ID, and accepted placement consumes it using the existing Retail replacement policy. The action displays the live set name and icon and invokes the existing set application producer. Native `GetActionInfo` payload, occupied-slot swap and deletion policy are UNKNOWN.
