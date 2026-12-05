@@ -118,7 +118,6 @@ required-features = ["casc"]
 [dev-dependencies]
 # Keep automatic test discovery out of the production build-script dependency graph.
 wow-ui-sim-test-harness = { path = "crates/test-harness" }
-insta = "1.42"
 pollster = "0.4"
 tempfile = "3"
 

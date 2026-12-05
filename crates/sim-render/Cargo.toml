@@ -11,8 +11,5 @@ iced = { version = "0.14.0", optional = true, features = ["advanced", "canvas", 
 wgpu = { version = "27.0", optional = true }
 bytemuck = { version = "1.21", features = ["derive"], optional = true }
 
-[dev-dependencies]
-pollster = "0.4"
-
 [features]
 gui = ["dep:iced", "dep:wgpu", "dep:bytemuck"]

@@ -11,6 +11,5 @@ aura-xml-widgets = []
 quick-xml = { version = "0.37", features = ["serialize"] }
 serde = { version = "1.0", features = ["derive"] }
 regex = "1"
-thiserror = "2.0"
 tracing = "0.1"
 rilua = { git = "https://github.com/Osso/rilua.git", rev = "dfb33a0df6e0e3d085c461e1506bec27ac0f642e" }
