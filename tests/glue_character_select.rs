@@ -4144,7 +4144,8 @@ fn original_character_create_mode_shows_supplied_beginner_tutorial() {
             local function noop() end
             local consumer = { ResetSubjectRotation = noop, IsMode = function() return false end,
                 EnableZoneChoiceMode = noop, UpdateForwardButton = noop, UpdateBackButton = noop }
-            CharacterCreateMixin.SetMode(consumer, CHAR_CREATE_MODE_CUSTOMIZE)
+            -- Both selected source files define the private customization mode as 2.
+            CharacterCreateMixin.SetMode(consumer, 2)
             return CharacterCreateFrame.NewPlayerTutorial:IsShown()
         "#).unwrap();
         assert_eq!(shown, enabled);
