@@ -1,11 +1,11 @@
 A_Admin.ClearBags()
 A_Admin.AddBagItem(0, 1, 2840, 1)
 A_Admin.AddBagItem(0, 2, 2835, 1)
-A_Admin.AddBagItem(0, 3, 2770, 1)
+A_Admin.AddBagItem(0, 3, 159, 1)
 A_Admin.SetRuneforgeAvailability([[{
  "currencies":[2032], "baseItems":[2840,2835], "legendaryItems":[2840,2835],
  "baseCosts":{"2840":[{"currencyID":2032,"amount":11}],"2835":[{"currencyID":2032,"amount":23}]},
- "upgradeOffers":[{"legendaryItemId":2840,"upgradeItemId":2770,"costs":[{"currencyID":2032,"amount":31}]},
+ "upgradeOffers":[{"legendaryItemId":2840,"upgradeItemId":159,"costs":[{"currencyID":2032,"amount":31}]},
  {"legendaryItemId":2835,"upgradeItemId":2840,"costs":[{"currencyID":2032,"amount":47}]}],
  "powers":{"501":{"runeforgePowerID":501,"state":0,"name":"Power A","descriptionSpellID":35395,"description":"Description A","iconFileID":135891,"matchesSpec":true,"matchesCovenant":true,"slots":["Head"]},
  "502":{"runeforgePowerID":502,"state":1,"name":"Power B","descriptionSpellID":20271,"description":"Description B","iconFileID":135959,"matchesSpec":false,"matchesCovenant":true,"slots":["Hands","Feet"]}}
