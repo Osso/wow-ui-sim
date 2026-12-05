@@ -251,6 +251,19 @@ def test_artifact(receipt, name, kind):
     return matches[0]
 
 
+def dylib_dir(receipt):
+    """Directory of the certified libwow_ui_sim_dylib.so that Linux test executables link.
+
+    Cargo 1.100's build-dir layout puts test executables under build/<pkg>/<hash>/out/,
+    not beside the dylib, so the binary's own directory cannot be assumed.
+    """
+    dirs = {str(Path(name).parent) for r in receipt.get("reported_artifacts", [])
+            for name in r.get("filenames", []) if Path(name).name == "libwow_ui_sim_dylib.so"}
+    if len(dirs) != 1:
+        raise ValueError(f"certified libwow_ui_sim_dylib.so missing or ambiguous: {sorted(dirs)}")
+    return dirs.pop()
+
+
 def additional_test_targets(receipt):
     targets = []
     for artifact in receipt.get("reported_artifacts", []):
@@ -668,8 +681,7 @@ def build_plan(name, artifact, kind, receipt, env, budget, test_slice, sha, prof
         step_env["RUST_TEST_THREADS"] = str(min(3, int(JOBS), budget.cpus,
                                                max(1, budget.mem_gib // 2)))
     binary = test_artifact(receipt, artifact, kind)
-    # Linux test executables link libwow_ui_sim_dylib.so from the same deps directory.
-    step_env["LD_LIBRARY_PATH"] = str(Path(binary).parent)
+    step_env["LD_LIBRARY_PATH"] = dylib_dir(receipt)
     mount = Path.home() / ".cache/wow-ui-sim-srcmount" / target_dir.name
     unit = f"full-suite-test-{sha[:12]}-{profile}-{name}-{time.time_ns()}"
     command = ["systemd-run", "--user", f"--slice={test_slice}", f"--unit={unit}", "--wait", "--pipe", "--collect", "--quiet",

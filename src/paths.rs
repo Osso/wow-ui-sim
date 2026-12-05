@@ -26,8 +26,7 @@ pub(crate) fn default_constructor_session_wtf_path() -> PathBuf {
     static NEXT_TEST_SESSION_ID: AtomicU64 = AtomicU64::new(1);
     let in_test_binary = std::env::current_exe()
         .ok()
-        .and_then(|path| path.parent().map(|parent| parent.ends_with("deps")))
-        .unwrap_or(false);
+        .is_some_and(|path| is_cargo_test_executable_path(&path));
 
     if in_test_binary {
         let session_id = NEXT_TEST_SESSION_ID.fetch_add(1, Ordering::Relaxed);
@@ -39,6 +38,23 @@ pub(crate) fn default_constructor_session_wtf_path() -> PathBuf {
     }
 
     default_session_wtf_path()
+}
+
+/// Cargo writes un-uplifted executables (including every test harness) to
+/// `<profile>/deps/` (legacy layout) or `<profile>/build/<pkg>/<hash>/out/`
+/// (build-dir layout, Cargo 1.100). Uplifted binaries such as `<profile>/wow-sim` match neither.
+fn is_cargo_test_executable_path(path: &Path) -> bool {
+    // Ancestor directory names: [parent, <hash>, <pkg>, build].
+    let names: Vec<_> = path
+        .ancestors()
+        .skip(1)
+        .take(4)
+        .map(Path::file_name)
+        .collect();
+    let name_is = |index: usize, expected: &str| {
+        names.get(index).copied().flatten() == Some(expected.as_ref())
+    };
+    name_is(0, "deps") || (name_is(0, "out") && name_is(3, "build"))
 }
 
 #[derive(Debug, Clone)]
@@ -554,6 +570,23 @@ mod tests {
     use std::path::{Path, PathBuf};
 
     use super::*;
+
+    #[test]
+    fn cargo_test_executables_are_recognized_in_both_target_layouts() {
+        for path in [
+            "/t/slot-1/debug/deps/integration-ccced392a4bbb7b9",
+            "/t/slot-1/debug/build/wow-ui-sim/ccced392a4bbb7b9/out/integration-ccced392a4bbb7b9",
+        ] {
+            assert!(is_cargo_test_executable_path(Path::new(path)), "{path}");
+        }
+        for path in [
+            "/t/slot-1/debug/wow-sim",
+            "/t/slot-1/debug/build/wow-ui-sim/ccced392a4bbb7b9/integration",
+            "/usr/bin/wow-sim",
+        ] {
+            assert!(!is_cargo_test_executable_path(Path::new(path)), "{path}");
+        }
+    }
 
     #[test]
     fn explicit_wtf_character_resolves_exact_unicode_identity() {
