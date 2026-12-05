@@ -41,7 +41,6 @@ local function install(namespace, name, fn)
 end
 
 -- These functions/namespaces are declared only in Retail, PTR, and Forever.
-install(C_LobbyMatchmakerInfo, "GetQueueFromMainlineEnabled", function() return false end)
 -- Queued-detail queries are not needed on the disabled/no-queue startup path.
 -- Do not invent a non-nil PartyPlaylistEntry or silently accept queue commands.
 if rawget(_G, "C_CovenantCallings") == nil then C_CovenantCallings = {} end
@@ -119,6 +118,9 @@ fn apply_modern_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     if matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
         lua.exec(
             r#"
+            if rawget(C_LobbyMatchmakerInfo, "GetQueueFromMainlineEnabled") == nil then
+                function C_LobbyMatchmakerInfo.GetQueueFromMainlineEnabled() return false end
+            end
             C_FrameManager = C_FrameManager or {}
             if rawget(C_FrameManager, "GetFrameVisibilityState") == nil then
                 rawset(C_FrameManager, "GetFrameVisibilityState", function(_frameType) return false end)

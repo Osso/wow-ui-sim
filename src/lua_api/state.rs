@@ -927,6 +927,8 @@ macro_rules! build_empty_sim_state {
             modified_clicks: crate::lua_api::globals::real::modifier_keys::stock_modified_clicks(),
             pressed_keys: HashSet::new(),
             game_rules: GameRulesState::default(),
+            #[cfg(feature = "client-retail")]
+            mainline_lobby_queue_enabled: false,
             credits: Default::default(),
             discord: DiscordState::default(),
             forever_startup: crate::c_api::forever_startup::StartupInputs::stock(),
