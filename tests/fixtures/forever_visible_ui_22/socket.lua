@@ -17,3 +17,9 @@ for _,case in ipairs({{11,249920,'CharacterFinger0Slot','Eye of Midnight'},
     assert(sockets[1]:IsVisible() and not sockets[2]:IsVisible())
     HideUIPanel(ItemSocketingFrame); tick()
 end
+A_Admin.EquipItem(2,268291); tick()
+if not CharacterFrame:IsVisible() then ToggleCharacter('PaperDollFrame'); tick() end
+assert(CharacterNeckSlot:IsVisible() and C_Item.GetItemNumSockets(268291)==0)
+A_Admin.SetShiftKeyDown(true); CharacterNeckSlot:Click('RightButton')
+A_Admin.SetShiftKeyDown(false); tick()
+assert(not ItemSocketingFrame:IsVisible(), 'non-socketed item opened a socket panel')

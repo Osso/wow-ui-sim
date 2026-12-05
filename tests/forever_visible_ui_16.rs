@@ -346,6 +346,10 @@ fn original_usetoy_submits_two_owned_names() {
         env.exec(&format!("AuditUseToy({id})")).unwrap();
         assert_eq!(env.state().borrow().world.last_toy_use_request, Some(id));
     }
+    env.state().borrow_mut().world.toys.iter_mut()
+        .find(|toy| toy.item_id == 166779).unwrap().is_usable = false;
+    env.exec("AuditTryToy('Transmorpher Beacon'); AuditTryToy('Missing Audit Toy')").unwrap();
+    assert_eq!(env.state().borrow().world.last_toy_use_request, Some(13379));
 }
 
 #[cfg(feature = "client-wowforever")]

@@ -643,7 +643,9 @@ fn register_raid_cycle(
     state: &mut LuaState,
     globals: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    // VERIFIED: Retail and Forever TargetScriptDocumentation.lua declare this API.
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         table_set_rust_fn_static(
             state,
             globals,

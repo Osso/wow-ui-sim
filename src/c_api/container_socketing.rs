@@ -1,4 +1,4 @@
-//! Container socket selection, driven by supplied owned-item socket rows.
+//! Owned-item socket selection and shared socket panel publication.
 use super::item_tooltip::ItemSocketProjectionRow;
 use crate::lua_api::globals::missing_surface::item_socket_info::ensure_socket_state_table;
 use crate::lua_api::methods::{
@@ -17,7 +17,17 @@ pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
         return Ok(());
     }
     // Retail and Forever ContainerDocumentation.lua:534–547.
-    table_set_rust_fn_static(state, ns, "SocketContainerItem", socket_container_item)
+    table_set_rust_fn_static(state, ns, "SocketContainerItem", socket_container_item)?;
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        // Camelot/PaperDollFrame.lua:2168 calls the equipment-slot global.
+        table_set_rust_fn_static(
+            state,
+            state.global,
+            "SocketInventoryItem",
+            socket_inventory_item,
+        )?;
+    }
+    Ok(())
 }
 
 fn selected_item(
@@ -46,15 +56,105 @@ fn socket_container_item(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Bool(false));
         return Ok(1);
     };
+    open_socket_panel(state, id, &rows)?;
+    state.push(Val::Bool(true));
+    Ok(1)
+}
+
+fn socket_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = i32::from_stack(state, 1)?;
+    if let Some((id, rows)) = selected_equipped_item(state, slot)? {
+        open_socket_panel(state, id, &rows)?;
+    }
+    Ok(0)
+}
+
+fn selected_equipped_item(
+    state: &LuaState,
+    slot: i32,
+) -> LuaResult<Option<(u32, Vec<ItemSocketProjectionRow>)>> {
+    let sim = borrow_state(state)?;
+    let Some(equipped) = sim.player.equipped_items.get(&slot) else {
+        return Ok(None);
+    };
+    let Some(item) = sim.item_info(equipped.item_id) else {
+        return Ok(None);
+    };
+    let rows = equipped_socket_rows(item.socket_types, equipped.gem_ids);
+    Ok(rows
+        .filter(|rows| !rows.is_empty())
+        .map(|rows| (equipped.item_id, rows)))
+}
+
+// VERIFIED: Forever ItemConstantsDocumentation.lua:550–580 declares these enum
+// values; Blizzard_ItemSocketingUI.lua:7–26 supports the named subset below.
+// INFERRED: reject a selection the original panel cannot display.
+const PANEL_SOCKET_TYPES: [Option<&str>; 31] = [
+    None,
+    Some("Meta"),
+    Some("Red"),
+    Some("Yellow"),
+    Some("Blue"),
+    Some("Hydraulic"),
+    Some("Cogwheel"),
+    Some("Prismatic"),
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    Some("PunchcardRed"),
+    Some("PunchcardYellow"),
+    Some("PunchcardBlue"),
+    Some("Domination"),
+    Some("Cypher"),
+    Some("Tinker"),
+    Some("Primordial"),
+    Some("Fragrance"),
+    Some("SingingThunder"),
+    Some("SingingSea"),
+    Some("SingingWind"),
+    Some("Fiber"),
+];
+
+fn equipped_socket_rows(types: [u8; 3], gems: [u32; 3]) -> Option<Vec<ItemSocketProjectionRow>> {
+    types
+        .into_iter()
+        .zip(gems)
+        .filter(|(kind, _)| *kind != 0)
+        .map(|(kind, gem)| {
+            let socket_type = PANEL_SOCKET_TYPES
+                .get(usize::from(kind))
+                .copied()
+                .flatten()?;
+            Some(ItemSocketProjectionRow {
+                socket_type: Some(socket_type.to_string()),
+                gem_icon: None,
+                gem_item_id: (gem != 0).then_some(gem),
+            })
+        })
+        .collect()
+}
+
+fn open_socket_panel(
+    state: &mut LuaState,
+    id: u32,
+    rows: &[ItemSocketProjectionRow],
+) -> LuaResult<()> {
     let root = ensure_socket_state_table(state);
     let info = item_info(state, id);
     table_set(state, root, "itemInfo", info);
-    publish_socket_rows(state, root, &rows);
+    publish_socket_rows(state, root, rows);
     table_set(state, root, "isOpen", Val::Bool(true));
     let show = table_get(state, Val::Table(state.global), "ShowItemSocketingFrame");
     call_function_state(state, show, &[])?;
-    state.push(Val::Bool(true));
-    Ok(1)
+    Ok(())
 }
 
 fn item_info(state: &mut LuaState, id: u32) -> Val {
