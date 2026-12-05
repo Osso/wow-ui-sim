@@ -357,3 +357,73 @@ fn original_usetoy_submits_two_owned_names() {
 fn original_equipment_click_opens_two_socketed_items() {
     startup().exec(include_str!("fixtures/forever_visible_ui_22/socket.lua")).unwrap();
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_trade_cancel_restores_cursor_money() {
+    startup().exec(TRADE_MONEY_CANCEL).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+const TRADE_MONEY_CANCEL: &str = r#"
+for _, amount in ipairs({12345, 23456}) do
+    A_Admin.SetMoney(100000)
+    A_Admin.RequestTrade('Audit Partner')
+    assert(StaticPopup_FindVisible('TRADE')):GetButton1():Click()
+    A_Admin.AdvanceTime(.6)
+    assert(TradeFrame:IsVisible() and TradeFrameCancelButton:IsVisible())
+    PickupPlayerMoney(amount)
+    assert(GetCursorMoney()==amount and GetMoney()==100000-amount)
+    TradeFrame:GetScript('OnMouseUp')(TradeFrame,'LeftButton')
+    A_Admin.AdvanceTime(.6)
+    assert(GetCursorMoney()==0 and GetPlayerTradeMoney()==amount)
+    assert(GetMoney()==100000-amount, 'deposit must remain in trade custody')
+    local input = MoneyInputFrame_GetCopper(TradePlayerInputMoneyFrame)
+    TradeFrameCancelButton:Click(); A_Admin.AdvanceTime(.6)
+    assert(not TradeFrame:IsVisible() and GetPlayerTradeMoney()==0)
+    assert(GetMoney()==100000, 'cancel must return deposited copper: '..GetMoney())
+    assert(input==amount, 'original money input must reflect deposit: '..input)
+    A_Admin.RequestTrade('Audit Partner')
+    assert(StaticPopup_FindVisible('TRADE')):GetButton1():Click()
+    A_Admin.AdvanceTime(.6)
+    MoneyInputFrame_SetCopper(TradePlayerInputMoneyFrame, amount)
+    A_Admin.AdvanceTime(.6)
+    assert(GetPlayerTradeMoney()==amount and GetMoney()==100000, 'typed offer must not debit the wallet')
+    TradeFrameCancelButton:Click(); A_Admin.AdvanceTime(.6)
+    assert(not TradeFrame:IsVisible() and GetMoney()==100000)
+end
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_learned_recipe_rows_insert_distinct_chat_links() {
+    startup().exec(RECIPE_CHAT_LINKS).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+const RECIPE_CHAT_LINKS: &str = r#"
+A_Admin.AddBagItem(0,5,2840,20)
+OpenProfessionUIToSkillLine(164); A_Admin.AdvanceTime(.6)
+local page=ProfessionsFrame.CraftingPage
+assert(page:IsVisible())
+SetModifiedClick('CHATLINK','SHIFT'); SetModifiedClick('EXPANDITEM','ALT')
+for _, recipe in ipairs({{2662,'Copper Chain Pants'}, {2660,'Rough Sharpening Stone'}}) do
+    local row
+    for _, frame in ipairs(page.RecipeList.ScrollBox:GetFrames()) do
+        if frame:IsVisible() and frame.Label and frame.Label:GetText()==recipe[2] then
+            row=frame; break
+        end
+    end
+    assert(row, 'original visible recipe row '..recipe[2])
+    row:Click('LeftButton'); A_Admin.AdvanceTime(.4)
+    local selected=page.SchematicForm:GetRecipeInfo()
+    assert(selected.recipeID==recipe[1] and selected.learned)
+    ChatFrameUtil.OpenChat('',ChatFrame1); A_Admin.AdvanceTime(.4)
+    local edit=assert(ChatFrameUtil.GetActiveWindow()); edit:SetText('')
+    assert(edit:IsVisible())
+    A_Admin.SetShiftKeyDown(true); assert(IsModifiedClick('CHATLINK'))
+    row:Click('LeftButton'); A_Admin.SetShiftKeyDown(false); A_Admin.AdvanceTime(.4)
+    local expected=('|Henchant:%d|h[%s]|h'):format(recipe[1],recipe[2])
+    assert(edit:GetText():find(expected,1,true), 'original chat link: '..edit:GetText())
+end
+"#;

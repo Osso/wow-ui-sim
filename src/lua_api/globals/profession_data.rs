@@ -519,6 +519,14 @@ pub fn get_recipe(recipe_id: i32) -> Option<&'static RecipeEntry> {
         .find(|r| r.recipe_id == recipe_id)
 }
 
+/// The modeled legacy recipe hyperlink, shared by the original recipe consumers.
+pub(crate) fn recipe_chat_link(recipe: &RecipeEntry) -> String {
+    format!(
+        "|cff71d5ff|Henchant:{}|h[{}]|h|r",
+        recipe.recipe_id, recipe.name
+    )
+}
+
 /// The current recipe catalog contains only Blacksmithing entries.
 pub fn get_profession_for_recipe(recipe_id: i32) -> Option<&'static ProfessionInfo> {
     get_recipe(recipe_id).and_then(|_| get_profession_by_index(0))

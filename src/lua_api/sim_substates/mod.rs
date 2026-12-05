@@ -734,6 +734,8 @@ pub struct TradeState {
     pub target_slots: [u32; 7],
     /// Copper offered by the player.
     pub player_money: u64,
+    /// Part of the offer already removed from the wallet by cursor deposits.
+    pub deposited_money: u64,
     /// Copper offered by the opponent.
     pub target_money: u64,
     /// Whether the player has pressed Accept.

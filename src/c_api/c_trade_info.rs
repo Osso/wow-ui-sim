@@ -135,6 +135,9 @@ fn deduct_trade_offer_amount(state: &mut LuaState, amount: u64) -> LuaResult<boo
     }
     if amount > 0 {
         trade.player_money -= amount;
+        if amount < CURSOR_MONEY_LIMIT {
+            trade.deposited_money = trade.deposited_money.saturating_sub(amount);
+        }
         // UNKNOWN — packet submission, trade flag, optional hook and change counter are not modeled.
     }
     Ok(true)
