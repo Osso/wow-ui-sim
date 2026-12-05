@@ -10,3 +10,8 @@
 
 - VERIFIED: Forever 70707 `Blizzard_ChatFrameBase/Shared/SlashCommands.lua:845–865` uses `LoggingChat` and `LoggingCombat` to toggle independent states and print the associated localized messages. Neither legacy global is declared in the generated API files.
 - INFERRED: reads without arguments return current state; writes return the resulting state. Both toggles start off, and changing one does not change the other. Native filesystem behavior is UNKNOWN; no files are written by this model.
+
+## Guild bank split
+
+- VERIFIED: Forever 70707 `Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua:680–700` opens the existing Stack Split dialog and calls `SplitGuildBankItem` on confirmation. The generated API files do not declare this legacy global.
+- INFERRED: share the Retail partial-stack settlement for an open bank, a viewable tab with remaining withdrawal rights, an empty cursor and a smaller positive quantity. Publish the remainder and picked-up quantity via the bank and cursor models. Native accounting and settlement timing are UNKNOWN.

@@ -60,6 +60,12 @@ fn register_modern_guild_bank_globals(lua: &mut rilua::Lua) -> crate::Result<()>
         "AutoStoreGuildBankItem",
         crate::lua_api::globals::real::guild_bank_withdrawal::auto_store_guild_bank_item,
     )?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    LuaApiMut::register_function(
+        lua,
+        "SplitGuildBankItem",
+        crate::lua_api::globals::real::guild_bank_withdrawal::split_guild_bank_item,
+    )?;
     #[cfg(feature = "client-retail")]
     register_retail_guild_bank_globals(lua)?;
     LuaApiMut::register_function(lua, "BuyGuildBankTab", buy_guild_bank_tab)?;
@@ -100,12 +106,6 @@ const GUILD_BANK_GLOBALS: &[(&str, RustFn)] = &[
 
 #[cfg(feature = "client-retail")]
 fn register_retail_guild_bank_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
-    use crate::lua_api::globals::real::guild_bank_withdrawal;
-    LuaApiMut::register_function(
-        lua,
-        "SplitGuildBankItem",
-        guild_bank_withdrawal::split_guild_bank_item,
-    )?;
     LuaApiMut::register_function(
         lua,
         "GetGuildBankTabPermissions",

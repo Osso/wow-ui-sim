@@ -47,7 +47,7 @@ fn consume_withdrawal(sim: &mut SimState, index: usize) {
     }
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn split_guild_bank_item(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
     use crate::lua_api::state::CursorItemOrigin;
@@ -66,7 +66,7 @@ pub(crate) fn split_guild_bank_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn split_stack(
     sim: &mut SimState,
     source: (i32, i32),

@@ -198,3 +198,10 @@ for _,case in ipairs({{'/chatlog',LoggingChat,CHATLOGENABLED,CHATLOGDISABLED}, {
 end
 "#);
 }
+
+#[test]
+fn original_bank_split_moves_two_distinct_partial_stacks() {
+    let env = startup();
+    env.exec("SetModifiedClick('EXPANDITEM','ALT'); SetModifiedClick('CHATLINK','CTRL'); SetModifiedClick('SPLITSTACK','SHIFT')").unwrap();
+    env.exec(include_str!("fixtures/retail_visible_ui_18/guild_split.lua")).unwrap();
+}
