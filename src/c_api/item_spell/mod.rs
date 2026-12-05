@@ -2,7 +2,7 @@ mod c_container;
 mod c_currency;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) use c_currency::build_currency_link;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) use c_currency::set_history;
 mod c_equipment_set;
 #[cfg(feature = "retail-12-0-5")]

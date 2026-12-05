@@ -254,11 +254,9 @@ C_CraftingOrders.ReleaseOrder # not-yet
 C_CraftingOrders.RequestCrafterOrders # not-yet
 C_CraftingOrders.RequestCustomerOrders # not-yet
 C_CurrencyInfo.DoesWarModeBonusApply # not-yet
-C_CurrencyInfo.FetchCurrencyTransferTransactions # not-yet
 C_CurrencyInfo.GetDragonIslesSuppliesCurrencyID # not-yet
 C_CurrencyInfo.GetFactionGrantedByCurrency # not-yet
 C_CurrencyInfo.GetPlayerCurrencyCategoryInfo # not-yet
-C_CurrencyInfo.IsCurrencyTransferTransactionDataReady # not-yet
 C_CurrencyInfo.PickupCurrency # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet
 C_DateAndTime.AdjustTimeByMonths # not-yet
@@ -708,23 +706,15 @@ C_SecureTransfer.TakeMailMoney # not-yet
 C_SettingsUtil.NotifySettingsLoaded # not-yet
 C_SocialRestrictions.CanSendChat # not-yet
 C_Soulbinds.ActivateSoulbind # not-yet
-C_Soulbinds.CanActivateSoulbind # not-yet
-C_Soulbinds.CanModifySoulbind # not-yet
 C_Soulbinds.CanResetConduitsInSoulbind # not-yet
 C_Soulbinds.CanSwitchActiveSoulbindTreeBranch # not-yet
-C_Soulbinds.CloseUI # not-yet
-C_Soulbinds.CommitPendingConduitsInSoulbind # not-yet
 C_Soulbinds.FindNodeIDActuallyInstalled # not-yet
 C_Soulbinds.FindNodeIDPendingInstall # not-yet
 C_Soulbinds.FindNodeIDPendingUninstall # not-yet
-C_Soulbinds.GetConduitCollectionCount # not-yet
 C_Soulbinds.GetConduitCollectionDataByVirtualID # not-yet
 C_Soulbinds.GetConduitIDPendingInstall # not-yet
 C_Soulbinds.GetConduitQuality # not-yet
-C_Soulbinds.GetSpecsAssignedToSoulbind # not-yet
 C_Soulbinds.GetTree # not-yet
-C_Soulbinds.HasAnyPendingConduits # not-yet
-C_Soulbinds.HasPendingConduitsInSoulbind # not-yet
 C_Soulbinds.IsConduitInstalledInSoulbind # not-yet
 C_Soulbinds.SelectNode # not-yet
 C_Sound.GetSoundScaledVolume # not-yet: temporary Lua workaround

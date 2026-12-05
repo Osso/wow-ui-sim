@@ -26,7 +26,7 @@ pub struct CurrencyTransferRules {
     pub weekly_cap_reached: Option<bool>,
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[derive(Clone, Debug, serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CurrencyTransferTransaction {
@@ -45,7 +45,7 @@ pub struct CurrencyTransferTransaction {
 }
 
 pub struct CurrencyListState {
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub transfer_history: Option<Vec<CurrencyTransferTransaction>>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     collapsed_headers: HashSet<i32>,
@@ -83,7 +83,7 @@ impl Default for CurrencyListState {
             unused_currencies: HashSet::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             filter: 1,
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             transfer_history: Some(Vec::new()),
             server_enabled: false,
             account_context_present: true,
