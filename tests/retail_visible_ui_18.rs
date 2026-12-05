@@ -325,6 +325,12 @@ fn original_visible_20_pet_family(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn original_visible_20_pet_source(env: &WowLuaEnv) {
+    {
+        let state = env.state();
+        let mut sim = state.borrow_mut();
+        sim.world.pets[0].source_index = Some(1);
+        sim.world.pets[1].source_index = Some(2);
+    }
     replay(env, concat!(
         include_str!("fixtures/retail_visible_ui_20/common.lua"),
         include_str!("fixtures/retail_visible_ui_20/pet_common.lua"),

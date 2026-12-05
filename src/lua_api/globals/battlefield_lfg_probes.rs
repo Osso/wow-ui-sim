@@ -47,7 +47,7 @@
 
 mod queue;
 
-use crate::lua_api::methods::{borrow_state, create_string, create_table};
+use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set_num};
 use crate::lua_api::state::BattlefieldStatus;
 use crate::lua_api::state_types::LfdDungeonInfo;
 use crate::lua_bridge::{FromStack, stack_val};
@@ -435,12 +435,7 @@ fn get_lfd_choice_collapse_state(state: &mut LuaState) -> LuaResult<u32> {
     let result = create_table(state);
     if let Val::Table(table_ref) = result {
         for (id, collapsed) in entries {
-            crate::lua_api::methods::table_set_num(
-                state,
-                table_ref,
-                f64::from(id),
-                Val::Bool(collapsed),
-            );
+            table_set_num(state, table_ref, f64::from(id), Val::Bool(collapsed));
         }
     }
     state.push(result);
