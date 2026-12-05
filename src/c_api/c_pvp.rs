@@ -7,6 +7,7 @@ pub mod area_poi;
 pub mod available_brawl;
 pub mod battlefield_vehicles;
 mod battleground_enlistment;
+pub mod match_observations;
 mod outdoor_wait_state;
 mod rated_rewards;
 mod rated_season;
@@ -134,6 +135,12 @@ pub(crate) fn register_c_pvp_surface(state: &mut LuaState) -> LuaResult<()> {
 /// reads supplied SimState inputs, so both profiles share the model.
 fn register_supplied_pvp_inputs(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::WowForever | ClientProfile::Ptr
+    ) {
+        register_match_observations(state, ns)?;
+    }
     if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         return Ok(());
     }
@@ -156,6 +163,12 @@ fn register_supplied_pvp_inputs(state: &mut LuaState, ns: GcRef<Table>) -> LuaRe
     reward_cache::register_random_bg(state, ns)?;
     reward_cache::register_arena(state, ns)?;
     reward_cache::register_epic_bg(state, ns)
+}
+
+fn register_match_observations(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    battlefield_vehicles::register(state, ns)?;
+    match_observations::register(state, ns)?;
+    rated_rewards::register_additional(state, ns)
 }
 
 fn set_pvp(state: &mut LuaState) -> LuaResult<u32> {
@@ -323,6 +336,7 @@ fn supply_active_battlefield_queue(state: &mut LuaState) -> LuaResult<u32> {
         name,
         status: BattlefieldStatus::Active,
         expiration_deadline: Some(expiration_deadline),
+        ..Default::default()
     };
     Ok(0)
 }

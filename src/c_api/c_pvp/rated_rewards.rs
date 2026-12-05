@@ -13,6 +13,9 @@ use std::collections::BTreeMap;
 #[derive(Debug, Clone, Default, serde::Deserialize)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
 pub(super) struct RatedRewards {
+    arena: BTreeMap<i32, RewardOffer>,
+    training_ground_bg: RewardOffer,
+    training_ground_arena: RewardOffer,
     rated_bg: RewardOffer,
     solo_shuffle: RewardOffer,
     solo_rbg: RewardOffer,
@@ -53,6 +56,47 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
         table_set_rust_fn_static(state, ns, name, func)?;
     }
     Ok(())
+}
+
+pub(super) fn register_additional(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(state, ns, "GetArenaRewards", arena)?;
+    table_set_rust_fn_static(state, ns, "GetRandomTrainingGroundBGRewards", training_bg)?;
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "GetRandomTrainingGroundArenaRewards",
+        training_arena,
+    )
+}
+
+fn arena(state: &mut LuaState) -> LuaResult<u32> {
+    let size = i32::from_stack(state, 1)?;
+    let offer = borrow_state(state)?
+        .pvp_reward_caches
+        .rated
+        .arena
+        .get(&size)
+        .cloned();
+    let Some(offer) = offer else { return Ok(0) };
+    push_offer(state, &offer)
+}
+
+fn training_bg(state: &mut LuaState) -> LuaResult<u32> {
+    let offer = borrow_state(state)?
+        .pvp_reward_caches
+        .rated
+        .training_ground_bg
+        .clone();
+    push_offer(state, &offer)
+}
+
+fn training_arena(state: &mut LuaState) -> LuaResult<u32> {
+    let offer = borrow_state(state)?
+        .pvp_reward_caches
+        .rated
+        .training_ground_arena
+        .clone();
+    push_offer(state, &offer)
 }
 
 pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {

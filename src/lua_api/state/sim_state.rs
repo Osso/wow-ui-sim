@@ -1590,6 +1590,7 @@ pub struct SimState {
         i32,
         Vec<crate::c_api::c_pvp::battlefield_vehicles::BattlefieldVehicle>,
     >,
+    pub pvp_match_observations: crate::c_api::c_pvp::match_observations::MatchObservations,
     /// INFERRED R88ei: three slots by default (wiki/historical MAX_BATTLEFIELD_QUEUES).
     pub max_battlefield_id: i32,
     pub battlefield_queue: BattlefieldQueue,

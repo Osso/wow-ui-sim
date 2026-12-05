@@ -158,7 +158,6 @@ static GLOBAL_ZERO_STUBS: &[&str] = &[
     // through the SEASON_STATE_PRESEASON / SEASON_STATE_OFFSEASON branches.
     "GetCurrentArenaSeason",
     "GetCurrentGuildBankTab",
-    "GetNumBattlefieldFlagPositions",
     // GetCursorPosition is SimState-backed in real/mouse_probes.rs, not a stub.
     // GetArenaOpponentSpec lives in workarounds::temporary, not a
     // generated zero stub.

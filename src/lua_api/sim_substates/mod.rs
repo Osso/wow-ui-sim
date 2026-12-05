@@ -853,6 +853,10 @@ pub struct BattlefieldQueue {
     pub index: i32,
     pub name: String,
     pub expiration_deadline: Option<std::time::Duration>,
+    pub assigned_spec: Option<i32>,
+    pub queued_at: Option<std::time::Duration>,
+    pub estimated_wait_ms: u32,
+    pub suspended: bool,
 }
 
 /// Battlefield-queue status machine. Mirrors retail's

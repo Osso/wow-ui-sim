@@ -86,27 +86,28 @@ fn get_max_battlefield_id(state: &mut LuaState) -> LuaResult<u32> {
 /// zeros.
 fn get_battlefield_status(state: &mut LuaState) -> LuaResult<u32> {
     let index = stack_i32(state, 1).unwrap_or(1);
-    let (status, map_name) = {
+    let (status, map_name, suspended) = {
         let sim = borrow_state(state)?;
         if sim.battlefield_queue.status == BattlefieldStatus::None
             || sim.battlefield_queue.index != index
         {
-            (BattlefieldStatus::None, String::new())
+            (BattlefieldStatus::None, String::new(), false)
         } else {
             (
                 sim.battlefield_queue.status,
                 sim.battlefield_queue.name.clone(),
+                sim.battlefield_queue.suspended,
             )
         }
     };
     let status_val = create_string(state, status.as_wow_str());
-    let map_val = create_string(state, &map_name);
     state.push(status_val); // 1: status
+    let map_val = create_string(state, &map_name);
     state.push(map_val); // 2: mapName
-    state.push(Val::Num(0.0)); // 3: instanceID
-    state.push(Val::Num(0.0)); // 4: levelRangeMin
-    state.push(Val::Num(0.0)); // 5: levelRangeMax
-    state.push(Val::Num(0.0)); // 6: teamSize (0 for BGs)
+    state.push(Val::Num(0.0)); // 3: teamSize (unmodeled)
+    state.push(Val::Bool(false)); // 4: registeredMatch (unmodeled)
+    state.push(Val::Bool(suspended)); // 5: suspend (Mainline QueueStatusFrame)
+    state.push(Val::Num(0.0)); // 6: unmodeled legacy field
     state.push(Val::Bool(false)); // 7: registeredMatch
     state.push(Val::Bool(true)); // 8: eligibleInQueue (matches retail default)
     state.push(Val::Bool(false)); // 9: waitingOnOtherActivity
@@ -744,6 +745,38 @@ fn register_lfg_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
+fn get_battlefield_time_waited(state: &mut LuaState) -> LuaResult<u32> {
+    let index = i32::from_stack(state, 1)?;
+    let waited = {
+        let sim = borrow_state(state)?;
+        let queue = &sim.battlefield_queue;
+        if queue.index == index && queue.status == BattlefieldStatus::Queued {
+            queue.queued_at.map_or(0, |start| {
+                sim.clock_elapsed().saturating_sub(start).as_millis()
+            })
+        } else {
+            0
+        }
+    };
+    state.push(Val::Num(waited as f64));
+    Ok(1)
+}
+
+fn get_battlefield_estimated_wait_time(state: &mut LuaState) -> LuaResult<u32> {
+    let index = i32::from_stack(state, 1)?;
+    let wait = {
+        let sim = borrow_state(state)?;
+        let queue = &sim.battlefield_queue;
+        if queue.index == index && queue.status == BattlefieldStatus::Queued {
+            queue.estimated_wait_ms
+        } else {
+            0
+        }
+    };
+    state.push(Val::Num(wait.into()));
+    Ok(1)
+}
+
 fn register_battlefield_queue_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     if matches!(
         crate::client_profile::ACTIVE,
@@ -760,6 +793,7 @@ fn register_battlefield_queue_globals(lua: &mut rilua::Lua) -> crate::Result<()>
         )?;
     }
     LuaApiMut::register_function(lua, "GetBattlefieldStatus", get_battlefield_status)?;
+    register_battlefield_observation_globals(lua)?;
     LuaApiMut::register_function(
         lua,
         "GetBattlefieldInstanceRunTime",
@@ -771,6 +805,21 @@ fn register_battlefield_queue_globals(lua: &mut rilua::Lua) -> crate::Result<()>
         get_num_battleground_entries,
     )?;
     LuaApiMut::register_function(lua, "GetWorldPVPQueueStatus", get_world_pvp_queue_status)?;
+    Ok(())
+}
+
+fn register_battlefield_observation_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
+    LuaApiMut::register_function(
+        lua,
+        "GetNumBattlefieldFlagPositions",
+        crate::c_api::c_pvp::match_observations::flag_count,
+    )?;
+    LuaApiMut::register_function(lua, "GetBattlefieldTimeWaited", get_battlefield_time_waited)?;
+    LuaApiMut::register_function(
+        lua,
+        "GetBattlefieldEstimatedWaitTime",
+        get_battlefield_estimated_wait_time,
+    )?;
     Ok(())
 }
 
