@@ -473,6 +473,13 @@ fn blizzard_ui_dir() -> std::path::PathBuf {
 }
 
 fn load_blizzard_screen(screen: ScreenKind) -> common::LockedEnv {
+    load_blizzard_screen_before_workarounds(screen, |_| {})
+}
+
+fn load_blizzard_screen_before_workarounds(
+    screen: ScreenKind,
+    before_workarounds: impl FnOnce(&WowLuaEnv),
+) -> common::LockedEnv {
     common::lock_env(move || {
         let env = WowLuaEnv::new().expect("Failed to create Lua environment");
         env.set_screen_size(1024.0, 768.0);
@@ -486,6 +493,7 @@ fn load_blizzard_screen(screen: ScreenKind) -> common::LockedEnv {
             }
         }
 
+        before_workarounds(&env);
         env.apply_post_load_workarounds();
         settle_headless_startup(&env);
         env
@@ -4155,7 +4163,9 @@ fn original_character_create_mode_shows_supplied_beginner_tutorial() {
 #[test]
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn original_character_create_faction_tracks_supplied_template_selection() {
-    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    let env = load_blizzard_screen_before_workarounds(ScreenKind::CharacterCreate, |env| {
+        env.exec("OriginalCreateFaction = CharacterCreateRaceAndClassMixin.GetCreateCharacterFaction").unwrap();
+    });
     env.exec(r#"
         CharacterCreateFrame.ZoneChoiceFrame.useNPE = false
         assert(not CharacterCreateFrame:HasService() and not C_CharacterCreation.IsTimerunningEnabled())
@@ -4167,10 +4177,10 @@ fn original_character_create_faction_tracks_supplied_template_selection() {
             state.character_create_forcing_template = forcing;
         }
         let faction: Option<i32> = env.eval(r#"
-            assert(debug.getinfo(CharacterCreateRaceAndClassMixin.GetCreateCharacterFaction, 'S').source:find('Blizzard_CharacterCreate.lua', 1, true))
+            assert(debug.getinfo(OriginalCreateFaction, 'S').source:find('Blizzard_CharacterCreate.lua', 1, true))
             local consumer = { selectedRaceData = { isNeutralRace = true }, selectedClassData = {},
                 selectedFaction = 2, ClassTrialCheckButton = { Button = CreateFrame('CheckButton') } }
-            return CharacterCreateRaceAndClassMixin.GetCreateCharacterFaction(consumer)
+            return OriginalCreateFaction(consumer)
         "#).unwrap();
         assert_eq!(faction, expected);
     }
