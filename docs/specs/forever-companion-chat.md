@@ -14,7 +14,14 @@
 - **INFERRED:** The existing Forever API returns a bracketed companion hyperlink for the owned GUID, using the model's species, level, quality, stats and custom or species name. Row and icon shift-click insert that link into the original chat input. No new API publication or expansion policy change is required.
 - **UNKNOWN:** Native Forever branch selection, exact hyperlink color, optional fields and publication. `PetJournalInfoDocumentation.lua:61–73` declares the non-battle link API; this is not the selected branch of the simulator. The native branch remains an open question.
 
+## Random summon commands
+
+- **VERIFIED:** `Shared/SlashCommands.lua:1691–1711` passes false for `/randompet` and true for `/randomfavoritepet`. The pinned Forever API documentation search did not find `SummonRandomPet`; the previously registered function did nothing.
+- **INFERRED:** The modeled API selects a random GUID among owned pets; for the favorites command, restrict that pool to owned favorites. An empty pool leaves the summoned state unchanged. Use the same selection design as the Retail `dot/ui-fix-38` lane, with the existing summon transition and journal notification.
+- **UNKNOWN:** Native eligibility beyond ownership, randomness, event and repeat semantics, and native alias/API publication.
+
 ## Proof
 
 - `forever_visible_ui_16::original_named_companion_slash_summons_two_pets`: tests the original Enter callback and journal caption for Mechanical Squirrel and Phoenix Hatchling.
 - `forever_visible_ui_16::original_companion_row_and_icon_insert_distinct_links`: shifts the original row and icon for two owned companions; verifies the actual edit-box hyperlinks resolve to their species and display names.
+- `forever_visible_ui_16::original_random_companion_slash_selects_owned_and_favorite_pets`: submits both original aliases with two singleton ownership fixtures and two different favorite inputs; verifies the selected GUID and caption.

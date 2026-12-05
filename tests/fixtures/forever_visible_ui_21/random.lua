@@ -7,6 +7,7 @@ local function ownership(first,second)
 end
 for _,pet in ipairs(pets) do
     ownership(pet[1]); selectPet(pet[3]); assert(not C_PetJournal.HasFavoritePets())
+    send('/randomfavoritepet'); assert(not C_PetJournal.GetSummonedPetGUID(), 'empty favorite pool must not summon')
     send('/randompet'); summoned(pet[3]); PetJournal.SummonButton:Click(); tick()
     assert(not C_PetJournal.GetSummonedPetGUID())
 end

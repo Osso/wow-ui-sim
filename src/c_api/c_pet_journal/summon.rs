@@ -14,6 +14,8 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
     table_set_rust_fn_static(state, namespace, "PetIsSummonable", is_summonable)?;
     table_set_rust_fn_static(state, namespace, "GetSummonedPetGUID", summoned_guid)?;
     table_set_rust_fn_static(state, namespace, "SummonPetByGUID", summon_pet)?;
+    // VERIFIED: Forever Shared/SlashCommands.lua:1698,1709 pass false/true.
+    table_set_rust_fn_static(state, namespace, "SummonRandomPet", summon_random_pet)?;
     table_set_rust_fn_static(state, namespace, "DismissSummonedPet", dismiss_pet)
 }
 
@@ -80,6 +82,36 @@ fn summon_pet(state: &mut LuaState) -> LuaResult<u32> {
         change_pet(state, Some(guid))?;
     }
     Ok(0)
+}
+
+// INFERRED: share the owned-pet selection design from dot/ui-fix-38.
+fn summon_random_pet(state: &mut LuaState) -> LuaResult<u32> {
+    let favorites = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
+    let candidates: Vec<_> = borrow_state(state)?
+        .world
+        .pets
+        .iter()
+        .filter(|pet| pet.is_collected && (!favorites || pet.is_favorite))
+        .map(|pet| pet.pet_id.clone())
+        .collect();
+    if let Some(guid) = choose_random_pet(state, &candidates)? {
+        change_pet(state, Some(guid))?;
+    }
+    Ok(0)
+}
+
+fn choose_random_pet(state: &mut LuaState, candidates: &[String]) -> LuaResult<Option<String>> {
+    use crate::lua_api::methods::{call_function_state, table_get};
+    if candidates.is_empty() {
+        return Ok(None);
+    }
+    let math = table_get(state, Val::Table(state.global), "math");
+    let random = table_get(state, math, "random");
+    let result = call_function_state(state, random, &[Val::Num(candidates.len() as f64)])?;
+    let Val::Num(index) = result else {
+        return Ok(None);
+    };
+    Ok(candidates.get((index as usize).saturating_sub(1)).cloned())
 }
 
 fn dismiss_pet(state: &mut LuaState) -> LuaResult<u32> {
