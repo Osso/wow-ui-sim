@@ -694,3 +694,60 @@ fn original_chat_sender_decoration_reads_supplied_timerunning_membership() {
     "#).unwrap();
     });
 }
+
+#[test]
+#[cfg(feature = "client-retail")]
+fn original_newcomer_channel_detects_supplied_ruleset() {
+    with_full_game_ui(|env| {
+        env.exec(r#"
+            local frame = { zoneChannelList = { 471 } }
+            local mentor = Enum.ChatChannelRuleset.Mentor
+            JoinChannelByName('Mentor Test')
+            A_Admin.SetChatChannelRuleset(471, 'Mentor Test', mentor)
+            assert(ChatFrameUtil.HasNewcomerChannelEnabled(frame))
+            assert(ChatFrameUtil.GetFirstChannelIDOfChannelMatchingRuleset(mentor) == GetChannelName('Mentor Test'))
+            A_Admin.SetChatChannelRuleset(471, 'Mentor Test', Enum.ChatChannelRuleset.None)
+            assert(not ChatFrameUtil.HasNewcomerChannelEnabled(frame))
+            assert(ChatFrameUtil.GetFirstChannelIDOfChannelMatchingRuleset(mentor) == nil)
+        "#).unwrap();
+    });
+}
+
+#[test]
+#[cfg(feature = "client-retail")]
+fn original_graduation_message_uses_server_channel_shortcut() {
+    with_full_game_ui(|env| {
+        env.exec(r#"
+            ChannelLeave('General')
+            assert(C_ChatInfo.GetGeneralChannelLocalID() == nil)
+            local frame = DEFAULT_CHAT_FRAME
+            for _, observation in ipairs({{471, 'Test-General-A'}, {472, 'Test-General-B'}}) do
+                local id, shortcut = unpack(observation)
+                A_Admin.SetGeneralChannelID(id)
+                A_Admin.SetChatChannelShortcut(id, shortcut)
+                ChatFrameUtil.ShowNewcomerGraduation('Join with %s')
+                local expected = ('Join with %s %s'):format(SLASH_JOIN1, shortcut)
+                assert(frame:GetMessageInfo(frame:GetNumMessages()) == expected)
+            end
+        "#).unwrap();
+    });
+}
+
+#[test]
+#[cfg(feature = "client-retail")]
+fn original_unit_popup_targets_only_retained_chat_lines() {
+    with_full_game_ui(|env| {
+        env.exec(r#"
+            local guid = UnitGUID('player')
+            for _, line in ipairs({631, 632}) do
+                local context = {lineID = line, guid = guid}
+                A_Admin.SetChatLineRetained(line, true)
+                local location = UnitPopupSharedUtil.TryCreatePlayerLocation(context)
+                assert(location:IsChatLineID() and location:GetChatLineID() == line)
+                A_Admin.SetChatLineRetained(line, false)
+                location = UnitPopupSharedUtil.TryCreatePlayerLocation(context)
+                assert(location:IsGUID() and location:GetGUID() == guid)
+            end
+        "#).unwrap();
+    });
+}

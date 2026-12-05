@@ -668,12 +668,15 @@ fn register_chat_info_lookup_functions(
         "GetGeneralChannelLocalID",
         get_general_channel_local_id,
     )?;
-    table_set_rust_fn_static(
-        state,
-        chat_info,
-        "GetGeneralChannelID",
-        get_general_channel_local_id,
-    )
+    register_general_channel_id(state, chat_info)
+}
+
+fn register_general_channel_id(state: &mut LuaState, chat_info: GcRef<Table>) -> LuaResult<()> {
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let query = crate::c_api::chat_channel_observations::general_channel_id;
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    let query = get_general_channel_local_id;
+    table_set_rust_fn_static(state, chat_info, "GetGeneralChannelID", query)
 }
 
 fn register_chat_info_regional_functions(

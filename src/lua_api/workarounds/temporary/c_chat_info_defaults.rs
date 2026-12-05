@@ -16,10 +16,6 @@ end
 installChatInfoDefault("CancelEmote", function()
 end)
 
-installChatInfoDefault("IsValidChatLine", function(_chatLine)
-    return false
-end)
-
 installChatInfoDefault("UncensorChatLine", function(_chatLine)
 end)
 
@@ -33,21 +29,10 @@ installChatInfoDefault("AreOutgoingAddonChatMessagesRestricted", function()
     return false
 end)
 
-installChatInfoDefault("GetChannelRulesetForChannelID", function(_channelID)
-    return 0
-end)
-
-installChatInfoDefault("GetChannelRuleset", function(_channelName)
-    return 0
-end)
-
 installChatInfoDefault("GetChatLineText", function(_chatFrame, _chatLine)
     return nil
 end)
 
-installChatInfoDefault("GetChannelShortcutForChannelID", function(_channelID)
-    return ""
-end)
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {

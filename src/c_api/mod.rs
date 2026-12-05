@@ -406,6 +406,7 @@ pub(crate) mod c_swing_timer;
 pub mod c_talking_head;
 pub(crate) mod c_taxi_map;
 pub(crate) mod challenge_run;
+pub(crate) mod chat_channel_observations;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod chat_channel_settings;
 pub(crate) mod collection_name_search;
@@ -442,6 +443,7 @@ pub(crate) mod quest_map_observations;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod raid_subgroups;
 pub mod ranged_slot;
+pub(crate) mod retained_chat_lines;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod startup_service_observations;
 pub(crate) use lfr_availability::stock_lfr_availability;
@@ -827,11 +829,7 @@ fn register_core_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     c_mail::register(state)?;
     c_loot_history::register_c_loot_history(state)?;
     c_date_and_time::register(state)?;
-    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
-    c_chat_info::register(state)?;
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
-        addon_message_prefixes::register(state)?;
-    }
+    register_chat_utility_tables(state)?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     c_navigation::register(state)?;
     c_weather::register(state)?;
@@ -843,6 +841,18 @@ fn register_core_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     c_cvar_readiness::register(state)?;
     c_achievement_info_relations::register(state)?;
+    Ok(())
+}
+
+fn register_chat_utility_tables(state: &mut LuaState) -> LuaResult<()> {
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    c_chat_info::register(state)?;
+    let namespace = ensure_namespace(state, "C_ChatInfo")?;
+    chat_channel_observations::register(state, namespace)?;
+    retained_chat_lines::register(state, namespace)?;
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
+        addon_message_prefixes::register(state)?;
+    }
     Ok(())
 }
 
