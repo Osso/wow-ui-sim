@@ -4092,3 +4092,43 @@ fn original_character_undelete_button_tracks_supplied_status() {
         assert(button:IsEnabled())
     "#).unwrap();
 }
+
+#[test]
+#[cfg(feature = "client-retail")]
+fn original_character_header_shows_requested_timerunning_season() {
+    use wow_ui_sim::c_api::c_login::character_roster::CharacterSlot;
+    let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+    env.set_screen_mode(ScreenKind::Login);
+    let account = env.state().borrow().bnet_friends.iter()
+        .flat_map(|friend| &friend.game_accounts)
+        .find(|account| account.client_program == "WoW").unwrap().clone();
+    env.state().borrow_mut().glue_login.characters = vec![CharacterSlot::from(account)];
+    for season in [None, Some(37), Some(0)] {
+        env.state().borrow_mut().glue_login.characters[0].record.as_mut().unwrap().timerunning_season_id = season;
+        env.exec(r#"
+            local header = CreateFrame('Button', nil, UIParent, 'CharacterHeaderFrameTemplate')
+            CharacterSelect.selectedIndex = 1
+            header:Initialize(1)
+            assert(header.basicCharacterInfo and header.basicCharacterInfo.guid == GetCharacterGUID(1))
+            HeaderTimerunningShown = header.TimerunningIcon:IsShown()
+        "#).unwrap();
+        assert_eq!(env.eval::<bool>("return HeaderTimerunningShown").unwrap(), season.is_some_and(|id| id != 0));
+    }
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_upgrade_banner_follows_supplied_account_offer() {
+    let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+    env.exec(r#"
+        assert(not IsTrialAccount() and not IsVeteranTrialAccount())
+        A_Admin.SetGlobalObservations('{"showExpansionUpgradeBanner":false}')
+        local _, show, title = AccountUpgradePanel_GetBannerInfo()
+        assert(not show and title == nil)
+        A_Admin.SetGlobalObservations('{"showExpansionUpgradeBanner":true}')
+        local _, show, title, features = AccountUpgradePanel_GetBannerInfo()
+        assert(show and title == UPGRADE_ACCOUNT_SHORT and type(features) == 'table')
+        A_Admin.SetGlobalObservations('{"showExpansionUpgradeBanner":false}')
+        assert(not select(2, AccountUpgradePanel_GetBannerInfo()))
+    "#).unwrap();
+}

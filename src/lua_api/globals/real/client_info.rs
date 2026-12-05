@@ -18,6 +18,11 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetBuildInfo", get_build_info)?;
     register_expansion_queries(lua)?;
     LuaApiMut::register_function(lua, "GetLocale", get_locale)?;
+    LuaApiMut::register_function(
+        lua,
+        "IsCharacterTimerunning",
+        super::glue_character_season::is_character_timerunning,
+    )?;
     LuaApiMut::register_function(lua, "IsMacClient", is_mac_client)?;
     LuaApiMut::register_function(lua, "IsWindowsClient", is_windows_client)?;
     super::global_observations::register_all(lua)?;

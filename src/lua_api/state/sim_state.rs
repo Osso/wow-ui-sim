@@ -237,7 +237,7 @@ pub struct SimState {
     pub(crate) censored_chat_lines: HashSet<i64>,
     pub(crate) chat_channel_observations:
         crate::c_api::chat_channel_observations::ChannelObservations,
-    pub(crate) retained_chat_lines: HashSet<i64>,
+    pub(crate) retained_chat_lines: HashMap<i64, Option<String>>,
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub chat_expression_inputs: crate::c_api::chat_expressions::ChatExpressionInputs,
     /// C_PartyInfo restriction enum input; None (0) is an inferred simulator default.

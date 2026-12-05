@@ -1470,7 +1470,6 @@ SetTaxiBenchmarkMode # not-yet
 SetTurnEnabled # not-yet
 SetUnitCursorTexture # not-yet
 SetupFullscreenScale # not-yet
-ShouldShowExpansionUpgradeBanner # not-yet: temporary Lua workaround
 ShowQuestComplete # not-yet
 ShowQuestOffer # not-yet
 SitStandOrDescendStart # not-yet

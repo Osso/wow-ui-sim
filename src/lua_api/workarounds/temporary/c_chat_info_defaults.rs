@@ -29,10 +29,6 @@ installChatInfoDefault("AreOutgoingAddonChatMessagesRestricted", function()
     return false
 end)
 
-installChatInfoDefault("GetChatLineText", function(_chatFrame, _chatLine)
-    return nil
-end)
-
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {

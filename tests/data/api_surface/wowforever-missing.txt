@@ -942,7 +942,6 @@ SetRaidDifficultyID # not-yet
 SetTaxiBenchmarkMode # not-yet
 SetUnitCursorTexture # not-yet
 ShouldDisplayStoryModeTooltipInSocialFrame # not-yet
-ShouldShowExpansionUpgradeBanner # not-yet: temporary Lua workaround
 SitStandOrDescendStart # not-yet
 Stuck # not-yet
 TargetDirectionEnemy # not-yet

@@ -27,6 +27,7 @@ pub(crate) struct GlobalObservations {
     console_active: bool,
     jailers_tower_level: u32,
     native_realm_id: u32,
+    show_expansion_upgrade_banner: bool,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     guild_rename_required: bool,
     os_locale: String,
@@ -92,6 +93,11 @@ const QUERIES: &[(&str, RustFn)] = &[
     ("GetJailersTowerLevel", jailers_tower_level),
     // Retail ConnectionDocumentation.lua:22; Forever ConnectionDocumentation.lua:22.
     ("GetNativeRealmID", native_realm_id),
+    // Retail ExpansionDocumentation.lua:232; Forever:241.
+    (
+        "ShouldShowExpansionUpgradeBanner",
+        should_show_expansion_upgrade_banner,
+    ),
     // R88h151: client-held guild rename bit, read by both Communities frames.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     ("GetGuildRenameRequired", guild_rename_required),
@@ -617,4 +623,12 @@ fn set_time_played(state: &mut LuaState) -> LuaResult<u32> {
     }
     borrow_state_mut(state)?.global_observations.played_seconds = Some((total, level));
     Ok(0)
+}
+
+fn should_show_expansion_upgrade_banner(state: &mut LuaState) -> LuaResult<u32> {
+    let shown = borrow_state(state)?
+        .global_observations
+        .show_expansion_upgrade_banner;
+    state.push(Val::Bool(shown));
+    Ok(1)
 }
