@@ -378,6 +378,7 @@ fn get_specialization(state: &mut LuaState) -> LuaResult<u32> {
 fn guild_quit(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
+        sim.world.guild_info_details = None;
         sim.world.guild_name = None;
         sim.world.guild_rank = None;
         sim.world.guild_num_members = 0;

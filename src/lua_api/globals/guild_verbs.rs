@@ -99,6 +99,7 @@ fn guild_kick(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn guild_leave(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut st = borrow_state_mut(state)?;
+        st.world.guild_info_details = None;
         st.world.guild_name = None;
         st.world.guild_rank = None;
         st.world.guild_num_members = 0;

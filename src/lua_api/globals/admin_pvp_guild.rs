@@ -143,11 +143,25 @@ pub(super) fn set_guild_info(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
     let rank = String::from_stack(state, 2)?;
     let num_members = i32::from_stack(state, 3)?;
+    let details = guild_info_details(state)?;
     let mut st = borrow_state_mut(state)?;
+    st.world.guild_info_details = details;
     st.world.guild_name = Some(name);
     st.world.guild_rank = Some(rank);
     st.world.guild_num_members = num_members;
     Ok(0)
+}
+
+fn guild_info_details(state: &LuaState) -> LuaResult<Option<[i32; 4]>> {
+    let Some(month) = Option::<i32>::from_stack(state, 4)? else {
+        return Ok(None);
+    };
+    Ok(Some([
+        month,
+        i32::from_stack(state, 5)?,
+        i32::from_stack(state, 6)?,
+        i32::from_stack(state, 7)?,
+    ]))
 }
 
 pub(super) fn join_guild(state: &mut LuaState) -> LuaResult<u32> {
@@ -155,6 +169,7 @@ pub(super) fn join_guild(state: &mut LuaState) -> LuaResult<u32> {
     let rank = String::from_stack(state, 2)?;
     let num_members = i32::from_stack(state, 3)?;
     let mut st = borrow_state_mut(state)?;
+    st.world.guild_info_details = None;
     st.world.guild_name = Some(name);
     st.world.guild_rank = Some(rank);
     st.world.guild_num_members = num_members;
@@ -165,6 +180,7 @@ pub(super) fn join_guild(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn clear_guild(state: &mut LuaState) -> LuaResult<u32> {
     let mut st = borrow_state_mut(state)?;
+    st.world.guild_info_details = None;
     st.world.guild_name = None;
     st.world.guild_rank = None;
     st.world.guild_num_members = 0;
@@ -173,6 +189,7 @@ pub(super) fn clear_guild(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn leave_guild(state: &mut LuaState) -> LuaResult<u32> {
     let mut st = borrow_state_mut(state)?;
+    st.world.guild_info_details = None;
     st.world.guild_name = None;
     st.world.guild_rank = None;
     st.world.guild_num_members = 0;
