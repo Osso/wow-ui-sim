@@ -277,3 +277,26 @@ fn last_covering_texture(batch: &wow_ui_sim::render::QuadBatch, (x,y): (f32,f32)
         x > bounds.0 && x < bounds.2 && y > bounds.1 && y < bounds.3
     }).map(|r| r.vertex_start).max().unwrap_or_else(|| panic!("missing rendered {path} at ({x},{y})"))
 }
+
+#[cfg(feature = "client-wowforever")]
+fn companion_fixture(route: &str) {
+    startup().exec(&format!("{}\n{}", include_str!("fixtures/forever_visible_ui_21/common.lua"), route)).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_named_companion_slash_summons_two_pets() {
+    companion_fixture(include_str!("fixtures/forever_visible_ui_21/named.lua"));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_companion_row_and_icon_insert_distinct_links() {
+    companion_fixture(include_str!("fixtures/forever_visible_ui_21/link.lua"));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_random_companion_slash_selects_owned_and_favorite_pets() {
+    companion_fixture(include_str!("fixtures/forever_visible_ui_21/random.lua"));
+}
