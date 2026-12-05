@@ -89,3 +89,31 @@ fn forever_removed_public_combat_log_getters_are_absent() {
     )
     .expect("explicitly removed public combat-log getters");
 }
+
+#[path = "../tests/fixtures/voice_members/model.rs"]
+mod voice_members;
+
+#[test]
+fn forever_original_voice_members_and_controls() {
+    let env = WowLuaEnv::new().expect("Forever voice member environment");
+    crate::common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
+    env.exec(include_str!(
+        "../tests/fixtures/voice_members/snapshot-before.lua"
+    ))
+    .unwrap();
+    voice_members::supply_raid_voice(&env);
+    env.exec(include_str!(
+        "../tests/fixtures/voice_members/snapshot-after.lua"
+    ))
+    .unwrap();
+    voice_members::supply_voice_members(&env);
+    env.exec(include_str!("../tests/fixtures/voice_members/roster.lua"))
+        .unwrap();
+    env.exec(include_str!("../tests/fixtures/voice_members/activity.lua"))
+        .unwrap();
+    env.exec(include_str!("../tests/fixtures/voice_members/controls.lua"))
+        .unwrap();
+}

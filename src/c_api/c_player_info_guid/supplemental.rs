@@ -3,18 +3,15 @@
 //! Forever:26,43,59,74,89,104; both profile's
 //! PlayerInfoDocumentation.lua:11,39,224,248,277,313.
 
+use super::player_location::resolve_player_location;
 use crate::lua_api::game_data::class_info_by_index;
 use crate::lua_api::globals::{
     group_queries::relationships::unit_is_connected_in_state,
-    targeting_verbs::resolve_unit_snapshot,
-    unit_misc::{existing_guid_for_unit, unit_token_for_guid},
-    unit_probes::resolve_unit_is_player,
+    targeting_verbs::resolve_unit_snapshot, unit_misc::existing_guid_for_unit,
 };
-use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, table_get, val_to_string,
-};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::SimState;
-use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
 
@@ -109,51 +106,9 @@ struct ResolvedLocation {
     guid: Option<String>,
 }
 
-pub(crate) fn player_location_guid(state: &mut LuaState) -> LuaResult<Option<String>> {
-    Ok(read_location(state)?.guid)
-}
-
 fn read_location(state: &mut LuaState) -> LuaResult<ResolvedLocation> {
-    let location = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
-    if matches!(location, Val::Nil) {
-        return Ok(ResolvedLocation {
-            token: None,
-            guid: None,
-        });
-    }
-    if !matches!(location, Val::Table(_)) {
-        return Err(runtime_error("expected PlayerLocation table"));
-    }
-    let unit = read_location_field(state, location, "unit")?;
-    let guid = read_location_field(state, location, "guid")?;
-    let sim = borrow_state(state)?;
-    Ok(resolve_location(&sim, unit, guid))
-}
-
-fn read_location_field(
-    state: &mut LuaState,
-    location: Val,
-    key: &str,
-) -> LuaResult<Option<String>> {
-    let value = table_get(state, location, key);
-    let value = rilua::table_security::unwrap_secret(state, value)?;
-    Ok(val_to_string(state, value))
-}
-
-fn resolve_location(
-    sim: &SimState,
-    unit: Option<String>,
-    guid: Option<String>,
-) -> ResolvedLocation {
-    let token = unit.or_else(|| guid.as_deref().and_then(|id| unit_token_for_guid(sim, id)));
-    let token = token.filter(|unit| {
-        resolve_unit_is_player(sim, unit) && (unit != "player" || sim.player.present)
-    });
-    let guid = token
-        .as_ref()
-        .and_then(|unit| existing_guid_for_unit(sim, unit))
-        .or(guid);
-    ResolvedLocation { token, guid }
+    let (token, guid) = resolve_player_location(state)?;
+    Ok(ResolvedLocation { token, guid })
 }
 
 fn get_class(state: &mut LuaState) -> LuaResult<u32> {

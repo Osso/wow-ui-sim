@@ -2,6 +2,8 @@
 //! Channel selectors preserve opaque community identifiers.
 //! No voice transport, membership mutation or chat-lockdown secrecy model.
 
+mod members;
+
 use crate::lua_api::methods::{
     borrow_state, create_string, create_table, table_set, table_set_num,
 };
@@ -26,6 +28,11 @@ pub struct VoiceChannel {
 
 #[derive(Debug, Clone)]
 pub struct VoiceMember {
+    pub guid: String,
+    pub name: String,
+    pub is_local_player: bool,
+    pub volume: f64,
+    pub is_muted_for_me: bool,
     pub energy: f64,
     pub member_id: u32,
     pub is_active: bool,
@@ -38,7 +45,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_VoiceChat")?;
     table_set_rust_fn_static(state, namespace, "IsTranscribing", query_transcribing)?;
     table_set_rust_fn_static(state, namespace, "GetChannelForChannelType", by_type)?;
-    table_set_rust_fn_static(state, namespace, "GetChannelForCommunityStream", by_stream)
+    table_set_rust_fn_static(state, namespace, "GetChannelForCommunityStream", by_stream)?;
+    members::register(state)
 }
 
 fn query_transcribing(state: &mut LuaState) -> LuaResult<u32> {
@@ -127,6 +135,14 @@ fn write_channel_members(state: &mut LuaState, row: Val, records: &[VoiceMember]
 }
 
 fn write_member(state: &mut LuaState, row: Val, member: &VoiceMember) {
+    let name = create_string(state, &member.name);
+    table_set(state, row, "name", name);
+    table_set(
+        state,
+        row,
+        "isMutedForMe",
+        Val::Bool(member.is_muted_for_me),
+    );
     table_set(state, row, "energy", Val::Num(member.energy));
     table_set(
         state,
