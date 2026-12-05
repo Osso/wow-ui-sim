@@ -2,6 +2,8 @@
 
 #[path = "common/selected_game_ui.rs"]
 mod selected_game_ui;
+#[path = "common/prefork_full_ui_preload.rs"]
+mod stock_preload;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
@@ -39,6 +41,14 @@ use wow_ui_sim::c_api::c_pvp::match_observations::{
     BattlefieldFlag, PostMatchCurrency, PostMatchItem, RatedMatchDeserterPenalty,
 };
 
+fn observed_battlefield() -> WowLuaEnv {
+    let env = stock_preload::load_full_game_ui().unwrap();
+    env.set_screen_size(1600.0, 1200.0);
+    env.exec(include_str!("fixtures/visible_ui_pvp_setup.lua"))
+        .unwrap();
+    env
+}
+
 fn seed_match_rewards(env: &WowLuaEnv, honor: i64, item: i32, quantity: i64) {
     let honor_id: i32 = env
         .eval("return Constants.CurrencyConsts.HONOR_CURRENCY_ID")
@@ -61,7 +71,7 @@ fn seed_match_rewards(env: &WowLuaEnv, honor: i64, item: i32, quantity: i64) {
 #[cfg(feature = "client-retail")]
 #[test]
 fn original_match_results_display_supplied_rewards() {
-    let env = battlefield();
+    let env = observed_battlefield();
     for (honor, id, quantity) in [(95, 6948, 2), (47, 117, 4)] {
         seed_match_rewards(&env, honor, id, quantity);
         env.exec(&format!(r#"
@@ -109,10 +119,7 @@ fn seed_map_observations(env: &WowLuaEnv, x: f64, flag_texture: i64, name: &str)
 
 #[test]
 fn original_world_map_projects_supplied_battlefield_vehicles_and_flags() {
-    let env = selected_game_ui::load_selected_game_ui(
-        "",
-        &["Blizzard_WorldMap", "Blizzard_SharedMapDataProviders"],
-    );
+    let env = stock_preload::load_full_game_ui().unwrap();
     for (x, tex, name) in [
         (0.25, 134400, "First siege"),
         (0.625, 134401, "Second siege"),
@@ -120,6 +127,7 @@ fn original_world_map_projects_supplied_battlefield_vehicles_and_flags() {
         seed_map_observations(&env, x, tex, name);
         env.exec(&format!(r#"
             local map = WorldMapFrame
+            assert(debug.getinfo(VehicleDataProviderMixin.RefreshAllData, 'S').source:find('VehicleDataProvider.lua', 1, true))
             map.mapID = 84
             for provider in pairs(map.dataProviders) do
                 if provider.RefreshAllData == VehicleDataProviderMixin.RefreshAllData or provider.RefreshAllData == BattlefieldFlagDataProviderMixin.RefreshAllData then provider:RefreshAllData() end
@@ -141,10 +149,15 @@ fn original_world_map_projects_supplied_battlefield_vehicles_and_flags() {
 
 #[test]
 fn original_queue_entry_projects_assigned_specialization() {
-    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_QueueStatusFrame"]);
+    let env = stock_preload::load_full_game_ui().unwrap();
     env.exec("A_Admin.SetManualClock(100); SpecEntry = CreateFrame('Frame', nil, UIParent, 'QueueStatusEntryTemplate')")
         .unwrap();
-    for (idx, spec) in [(1, 70), (2, 65)] {
+    let specs = if cfg!(feature = "client-wowforever") {
+        [1486, 1487]
+    } else {
+        [70, 65]
+    };
+    for (idx, spec) in (1..=2).zip(specs) {
         env.exec(&format!("A_Admin.SetBattlefieldQueue({idx}, true)"))
             .unwrap();
         {
@@ -156,6 +169,7 @@ fn original_queue_entry_projects_assigned_specialization() {
             A_Admin.AdvanceTime({idx} * 5)
             QueueStatusEntry_SetUpBattlefield(SpecEntry, {idx})
             assert(SpecEntry.AssignedSpec:IsShown())
+            assert(C_PvP.GetAssignedSpecForBattlefieldQueue({idx}) == {spec})
             assert(GetBattlefieldTimeWaited({idx}) == {idx} * 5000)
             assert(SpecEntry.queuedTime == GetTime() - {idx} * 5)
             assert(SpecEntry.AssignedSpec.Icon:GetTexture() == select(4, GetSpecializationInfoByID({spec})))
@@ -168,7 +182,7 @@ fn original_queue_entry_projects_assigned_specialization() {
 
 #[test]
 fn original_leave_dialog_displays_supplied_deserter_penalty() {
-    let env = battlefield();
+    let env = observed_battlefield();
     for (rating, duration) in [(-47, 600), (-85, 1200)] {
         env.state()
             .borrow_mut()
@@ -188,7 +202,7 @@ fn original_leave_dialog_displays_supplied_deserter_penalty() {
 
 #[cfg(feature = "client-retail")]
 fn load_pvp_ui() -> WowLuaEnv {
-    let env = selected_game_ui::load_selected_game_ui("", &[]);
+    let env = stock_preload::load_full_game_ui().unwrap();
     let ui = wow_ui_sim::paths::default_blizzard_ui_addons_path().unwrap();
     let selected = wow_ui_sim::loader::discover_blizzard_addon_closure_for_screen_with_overrides(
         &ui,
@@ -244,7 +258,7 @@ fn original_training_ground_rewards_use_independent_offers() {
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_reward_snapshots_preserve_shared_api_contracts() {
-    let env = battlefield();
+    let env = observed_battlefield();
     env.exec(r#"
         assert(debug.getinfo(PVPMatchResults.DisplayRewards, 'S').source:find('Camelot', 1, true))
         assert(not ConquestFrame and not TrainingGroundsFrame)
