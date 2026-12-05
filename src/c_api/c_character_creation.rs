@@ -103,12 +103,31 @@ fn update_creation_policy_registration(
     if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         return Ok(());
     }
-    if is_glue {
-        table_set_rust_fn_static(state, namespace, "UseBeginnerMode", use_beginner_mode)?;
-    } else {
-        table_set_static(state, Val::Table(namespace), "UseBeginnerMode", Val::Nil);
+    let queries: [(&str, fn(&mut LuaState) -> LuaResult<u32>); 3] = [
+        ("UseBeginnerMode", use_beginner_mode),
+        ("IsUsingCharacterTemplate", is_using_character_template),
+        ("IsForcingCharacterTemplate", is_forcing_character_template),
+    ];
+    for (name, query) in queries {
+        if is_glue {
+            table_set_rust_fn_static(state, namespace, name, query)?;
+        } else {
+            table_set_static(state, Val::Table(namespace), name, Val::Nil);
+        }
     }
     Ok(())
+}
+
+fn is_using_character_template(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?.character_create_using_template;
+    state.push(Val::Bool(enabled));
+    Ok(1)
+}
+
+fn is_forcing_character_template(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?.character_create_forcing_template;
+    state.push(Val::Bool(enabled));
+    Ok(1)
 }
 
 fn use_beginner_mode(state: &mut LuaState) -> LuaResult<u32> {

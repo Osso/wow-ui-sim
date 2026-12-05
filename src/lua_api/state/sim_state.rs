@@ -1550,6 +1550,9 @@ pub struct SimState {
     pub character_create_facing_radians: f32,
     /// Supplied beginner-mode decision for Glue character creation.
     pub character_create_beginner_mode: bool,
+    /// Host-supplied current and mandatory template selections in Glue.
+    pub character_create_using_template: bool,
+    pub character_create_forcing_template: bool,
     /// Host-supplied race IDs with an altered character-create model.
     pub character_create_altered_form_races: HashSet<i64>,
     /// Stored Glue character-create altered-form choice.

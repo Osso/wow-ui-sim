@@ -4150,3 +4150,24 @@ fn original_character_create_mode_shows_supplied_beginner_tutorial() {
         assert_eq!(shown, enabled);
     }
 }
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn original_character_create_faction_tracks_supplied_template_selection() {
+    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    env.exec("ZoneChoiceFrame.useNPE = false").unwrap();
+    for (using, forcing, expected) in [(false, false, None), (true, false, Some(2)), (false, true, Some(2))] {
+        {
+            let mut state = env.state().borrow_mut();
+            state.character_create_using_template = using;
+            state.character_create_forcing_template = forcing;
+        }
+        let faction: Option<i32> = env.eval(r#"
+            assert(debug.getinfo(CharacterCreateRaceAndClassMixin.GetCreateCharacterFaction, 'S').source:find('Blizzard_CharacterCreate.lua', 1, true))
+            local consumer = { selectedRaceData = { isNeutralRace = true }, selectedClassData = {},
+                selectedFaction = 2, ClassTrialCheckButton = { Button = CreateFrame('CheckButton') } }
+            return CharacterCreateRaceAndClassMixin.GetCreateCharacterFaction(consumer)
+        "#).unwrap();
+        assert_eq!(faction, expected);
+    }
+}

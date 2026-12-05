@@ -295,16 +295,6 @@ if rawget(C_CharacterCreation, "GetAlliedRaceAchievementRequirements") == nil th
         return {}
     end
 end
-if rawget(C_CharacterCreation, "IsUsingCharacterTemplate") == nil then
-    function C_CharacterCreation.IsUsingCharacterTemplate()
-        return false
-    end
-end
-if rawget(C_CharacterCreation, "IsForcingCharacterTemplate") == nil then
-    function C_CharacterCreation.IsForcingCharacterTemplate()
-        return false
-    end
-end
 if rawget(C_CharacterCreation, "IsTimerunningEnabled") == nil then
     function C_CharacterCreation.IsTimerunningEnabled()
         return rawget(_G, "__wow_timerunning_season_id") ~= nil
@@ -590,6 +580,16 @@ end
 const LEGACY_CREATION_POLICY_LUA: &str = r#"
 if rawget(C_CharacterCreation, "UseBeginnerMode") == nil then
     function C_CharacterCreation.UseBeginnerMode()
+        return false
+    end
+end
+if rawget(C_CharacterCreation, "IsUsingCharacterTemplate") == nil then
+    function C_CharacterCreation.IsUsingCharacterTemplate()
+        return false
+    end
+end
+if rawget(C_CharacterCreation, "IsForcingCharacterTemplate") == nil then
+    function C_CharacterCreation.IsForcingCharacterTemplate()
         return false
     end
 end
