@@ -397,7 +397,7 @@ fn original_visible_21_targetraid(env: &WowLuaEnv) {
 prefork_full_ui_case! {
 fn original_visible_21_arena(env: &WowLuaEnv) {
     for (name, button, expected) in [("Nagrand Arena", 2, false), ("Blade's Edge Arena", 1, true)] {
-        let route = format!("local arenaName={name:?}; local button={button}\n{}{}", include_str!("fixtures/retail_visible_ui_21/common.lua"), include_str!("fixtures/retail_visible_ui_21/arena.lua"));
+        let route = format!("local arenaName={name:?}; local button={button}; local clockReady={expected}\n{}{}", include_str!("fixtures/retail_visible_ui_21/common.lua"), include_str!("fixtures/retail_visible_ui_21/arena.lua"));
         replay(env, &route);
         assert_eq!(env.state().borrow().world.arena_surrender_requested, expected);
     }
