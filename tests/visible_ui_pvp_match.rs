@@ -141,7 +141,7 @@ fn original_world_map_projects_supplied_battlefield_vehicles_and_flags() {
 #[test]
 fn original_queue_entry_projects_assigned_specialization() {
     let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_QueueStatusFrame"]);
-    env.exec("SpecEntry = CreateFrame('Frame', nil, UIParent, 'QueueStatusEntryTemplate')")
+    env.exec("A_Admin.SetManualClock(100); SpecEntry = CreateFrame('Frame', nil, UIParent, 'QueueStatusEntryTemplate')")
         .unwrap();
     for (idx, spec) in [(1, 70), (2, 65)] {
         env.exec(&format!("A_Admin.SetBattlefieldQueue({idx}, true)"))
@@ -152,8 +152,11 @@ fn original_queue_entry_projects_assigned_specialization() {
             sim.battlefield_queue.estimated_wait_ms = 15_000 * idx as u32;
         }
         env.exec(&format!(r#"
+            A_Admin.AdvanceTime({idx} * 5)
             QueueStatusEntry_SetUpBattlefield(SpecEntry, {idx})
             assert(SpecEntry.AssignedSpec:IsShown())
+            assert(GetBattlefieldTimeWaited({idx}) == {idx} * 5000)
+            assert(SpecEntry.queuedTime == GetTime() - {idx} * 5)
             assert(SpecEntry.AssignedSpec.Icon:GetTexture() == select(4, GetSpecializationInfoByID({spec})))
             assert(C_PvP.GetAssignedSpecForBattlefieldQueue(3) == nil)
             assert(SpecEntry.AverageWait:GetText() == LFG_STATISTIC_AVERAGE_WAIT:format(SecondsToTime({idx} * 15, false, false, 1)))
@@ -171,22 +174,38 @@ fn original_leave_dialog_displays_supplied_deserter_penalty() {
             .pvp_match_observations
             .deserter_penalty = Some(RatedMatchDeserterPenalty {
             personal_rating_change: rating,
-            queue_penalty_spell_id: 26013,
+            queue_penalty_spell_id: 100,
             queue_penalty_duration: duration,
         });
         env.exec(&format!(r#"
             local dialog = StaticPopup_Show('CONFIRM_LEAVE_BATTLEFIELD')
-            assert(dialog and dialog:GetText() == CONFIRM_LEAVE_RATED_MATCH_WITH_PENALTY:format({rating_abs}, SecondsToTime({duration}), C_Spell.GetSpellLink(26013)))
+            assert(dialog and dialog:GetText() == CONFIRM_LEAVE_RATED_MATCH_WITH_PENALTY:format({rating_abs}, SecondsToTime({duration}), C_Spell.GetSpellLink(100)))
             StaticPopup_Hide('CONFIRM_LEAVE_BATTLEFIELD')
         "#, rating_abs=rating.abs())).unwrap();
     }
 }
 
+fn load_pvp_ui() -> WowLuaEnv {
+    let env = selected_game_ui::load_selected_game_ui("", &[]);
+    let ui = wow_ui_sim::paths::default_blizzard_ui_addons_path().unwrap();
+    let selected = wow_ui_sim::loader::discover_blizzard_addon_closure_for_screen_with_overrides(
+        &ui,
+        wow_ui_sim::screen::ScreenKind::Game,
+        &["Blizzard_PVPUI"],
+        &[],
+    );
+    let (_, toc) = selected
+        .iter()
+        .find(|(name, _)| name == "Blizzard_PVPUI")
+        .expect("selected PvP UI");
+    assert_eq!(toc.file_name().unwrap(), "Blizzard_PVPUI_Mainline.toc");
+    wow_ui_sim::loader::load_addon(&env.loader_env(), toc).unwrap();
+    env
+}
+
 #[test]
 fn original_rated_arena_rewards_use_team_size() {
-    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_PVPUI"]);
-    env.exec("assert(C_AddOns.LoadAddOn('Blizzard_PVPUI'))")
-        .unwrap();
+    let env = load_pvp_ui();
     env.exec(r#"
         A_Admin.SetRatedPvpRewards([[{"arena":{"2":{"reward":{"honor":19,"items":[{"id":6948,"name":"First reward","texture":134400,"quantity":1}]}},"3":{"reward":{"honor":38,"items":[{"id":117,"name":"Second reward","texture":134401,"quantity":2}]}}}}]])
         ConquestFrame.seasonState = 3
@@ -204,9 +223,7 @@ fn original_rated_arena_rewards_use_team_size() {
 
 #[test]
 fn original_training_ground_rewards_use_independent_offers() {
-    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_PVPUI"]);
-    env.exec("assert(C_AddOns.LoadAddOn('Blizzard_PVPUI'))")
-        .unwrap();
+    let env = load_pvp_ui();
     for (bg, arena) in [(18, 27), (43, 52)] {
         env.exec(&format!(r#"
             A_Admin.SetRatedPvpRewards([[{{"trainingGroundBg":{{"reward":{{"honor":{bg}}}}},"trainingGroundArena":{{"reward":{{"honor":{arena}}}}}}}]])

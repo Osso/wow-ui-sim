@@ -1115,11 +1115,9 @@ GetActiveLevel # not-yet
 GetArchaeologyRaceInfoByID # not-yet
 GetAreaText # not-yet
 GetAvailableLevel # not-yet
-GetBattlefieldEstimatedWaitTime # not-yet
 GetBattlefieldMapIconScale # not-yet
 GetBattlefieldPortExpiration # not-yet
 GetBattlefieldTeamInfo # not-yet
-GetBattlefieldTimeWaited # not-yet
 GetBattlegroundPoints # not-yet
 GetBestFlexRaidChoice # not-yet
 GetButtonMetatable # not-yet: temporary Lua workaround
