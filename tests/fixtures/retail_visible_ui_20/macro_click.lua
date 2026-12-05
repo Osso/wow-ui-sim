@@ -1,5 +1,5 @@
 assert(not CharacterFrame:IsVisible())
-for _, button in ipairs({'CharacterMicroButton','SpellbookMicroButton'}) do
+for _, button in ipairs({'CharacterMicroButton','PlayerSpellsMicroButton'}) do
     local b=_G[button]
     assert(b:IsVisible() and b:IsEnabled() and not b:HasAccessConstraints())
     send('/click '..button)

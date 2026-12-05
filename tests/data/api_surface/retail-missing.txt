@@ -1133,7 +1133,6 @@ GetBattlefieldTimeWaited # not-yet
 GetBattlegroundPoints # not-yet
 GetBestFlexRaidChoice # not-yet
 GetButtonMetatable # not-yet: temporary Lua workaround
-GetClickFrame # not-yet
 GetCompanionInfo # not-yet
 GetCurrentEventID # not-yet
 GetCurrentGraphicsSetting # not-yet
