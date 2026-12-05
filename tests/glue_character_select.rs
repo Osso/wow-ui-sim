@@ -4092,3 +4092,27 @@ fn original_character_undelete_button_tracks_supplied_status() {
         assert(button:IsEnabled())
     "#).unwrap();
 }
+
+#[test]
+#[cfg(feature = "client-retail")]
+fn original_character_header_shows_requested_timerunning_season() {
+    use wow_ui_sim::c_api::c_login::character_roster::CharacterSlot;
+    let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+    env.set_screen_mode(ScreenKind::Login);
+    let account = env.state().borrow().bnet_friends.iter()
+        .flat_map(|friend| &friend.game_accounts)
+        .find(|account| account.client_program == "WoW").unwrap().clone();
+    env.state().borrow_mut().glue_login.characters = vec![CharacterSlot::from(account)];
+    for season in [None, Some(37), Some(0)] {
+        env.state().borrow_mut().glue_login.characters[0].record.as_mut().unwrap().timerunning_season_id = season;
+        env.exec(r#"
+            assert(debug.getinfo(CharacterSelectHeaderMixin.Initialize, 'S').source:find('CharacterSelectUI.lua', 1, true))
+            local header = CreateFrame('Button', nil, UIParent, 'CharacterHeaderFrameTemplate')
+            CharacterSelect.selectedIndex = 1
+            header:Initialize(1)
+            assert(header.basicCharacterInfo and header.basicCharacterInfo.guid == GetCharacterGUID(1))
+            HeaderTimerunningShown = header.TimerunningIcon:IsShown()
+        "#).unwrap();
+        assert_eq!(env.eval::<bool>("return HeaderTimerunningShown").unwrap(), season.is_some_and(|id| id != 0));
+    }
+}

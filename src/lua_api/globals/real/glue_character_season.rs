@@ -38,19 +38,34 @@ fn character_season(state: &mut LuaState) -> LuaResult<u32> {
             ));
         }
     };
-    let season = {
-        let sim = borrow_state(state)?;
-        slots_for_sim(&sim)
-            .iter()
-            .find(|slot| slot.character_id == guid)
-            .and_then(|slot| slot.resolved_record())
-            .and_then(|record| record.timerunning_season_id)
-            .filter(|season| *season != 0)
-    };
+    let season = season_for_guid(state, &guid)?;
     state.push(
         season
             .map(|season| Val::Num(f64::from(season)))
             .unwrap_or(Val::Nil),
     );
+    Ok(1)
+}
+
+fn season_for_guid(state: &mut LuaState, guid: &str) -> LuaResult<Option<u32>> {
+    let sim = borrow_state(state)?;
+    Ok(slots_for_sim(&sim)
+        .iter()
+        .find(|slot| slot.character_id == guid)
+        .and_then(|slot| slot.resolved_record())
+        .and_then(|record| record.timerunning_season_id)
+        .filter(|season| *season != 0))
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(super) fn is_character_timerunning(state: &mut LuaState) -> LuaResult<u32> {
+    let value = stack_val(state, 1);
+    let guid = match value {
+        Val::Str(_) => val_to_string(state, value).unwrap_or_default(),
+        Val::Num(number) => number.to_string(),
+        _ => String::new(),
+    };
+    let timerunning = season_for_guid(state, &guid)?.is_some();
+    state.push(Val::Bool(timerunning));
     Ok(1)
 }
