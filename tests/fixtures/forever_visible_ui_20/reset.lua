@@ -1,0 +1,8 @@
+A_Admin.SetGlobalObservations([[{"showResetInstances":true}]])
+assert(not IsInInstance())
+PlayerFrame:Click('RightButton'); tick()
+local r=row(RESET_INSTANCES); assert(r:IsEnabled()); r:Click(); tick()
+local dlg=assert(StaticPopup_FindVisible('CONFIRM_RESET_INSTANCES'))
+local button=confirm and dlg:GetButton1() or dlg:GetButton2()
+assert(button:IsEnabled()); button:Click(); tick()
+assert(not dlg:IsVisible(), 'reset dialog still visible')
