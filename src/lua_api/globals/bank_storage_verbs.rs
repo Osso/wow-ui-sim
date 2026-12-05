@@ -465,6 +465,7 @@ fn set_guild_bank_withdraw_gold_limit(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn deposit_guild_bank_money(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
     let amount = i64::from_stack(state, 1).unwrap_or(0).max(0);
     let mut sim = borrow_state_mut(state)?;
     sim.guild_bank_money += amount;
