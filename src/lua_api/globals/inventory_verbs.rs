@@ -492,6 +492,7 @@ fn push_shared_projection(state: &mut LuaState, cursor: CursorInfo) -> LuaResult
         // Retail-only producers, projected above.
         CursorInfo::EquipmentSet { .. } | CursorInfo::Currency { .. } => Ok(0),
         CursorInfo::BattlePet { pet_id } => push_battle_pet_cursor(state, &pet_id),
+        CursorInfo::StablePet { slot } => push_cursor_kind_id(state, "pet", slot),
         CursorInfo::Mount {
             mount_id,
             display_index,

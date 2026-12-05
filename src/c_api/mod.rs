@@ -542,6 +542,8 @@ pub mod store_glue_model;
 pub mod store_guid;
 pub mod store_vas_model;
 pub(crate) mod target_spell;
+#[cfg(feature = "client-retail")]
+pub(crate) mod trait_currency_reset;
 // The pinned TransmogItemsDocumentation.lua declares this model on Mists, Era,
 // Anniversary and Forever, in addition to the Retail API epochs.
 #[cfg(any(

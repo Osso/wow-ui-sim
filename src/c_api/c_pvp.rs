@@ -276,6 +276,21 @@ fn join_random_training_ground_battleground(state: &mut LuaState) -> LuaResult<u
     Ok(0)
 }
 
+/// INFERRED request submission; the server outcome remains host-supplied.
+#[cfg(feature = "client-retail")]
+pub(crate) fn surrender_arena(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::methods::borrow_state_mut;
+    use crate::lua_api::state::BattlefieldStatus;
+    let mut sim = borrow_state_mut(state)?;
+    if sim.world.battlefield_arena
+        && sim.world.arena_surrender_allowed
+        && sim.battlefield_queue.status == BattlefieldStatus::Active
+    {
+        sim.world.arena_surrender_requested = true;
+    }
+    Ok(0)
+}
+
 fn can_surrender_arena(state: &mut LuaState) -> LuaResult<u32> {
     // R88h164: the native wrapper publishes the current decision independently.
     let allowed = crate::lua_api::methods::borrow_state(state)?
@@ -318,6 +333,7 @@ fn supply_active_battlefield_queue(state: &mut LuaState) -> LuaResult<u32> {
         .clock_elapsed()
         .checked_add(duration)
         .ok_or_else(|| rilua::runtime_error("battlefield expiration deadline overflow"))?;
+    sim.world.arena_surrender_requested = false;
     sim.battlefield_queue = BattlefieldQueue {
         index,
         name,

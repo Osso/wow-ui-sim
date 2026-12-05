@@ -856,3 +856,27 @@ fn change_trait_rank(state: &mut LuaState, change: TraitRankChange) -> LuaResult
     state.push(Val::Bool(true));
     Ok(1)
 }
+
+#[cfg(feature = "client-retail")]
+fn c_traits_reset_tree_by_currency(state: &mut LuaState) -> LuaResult<u32> {
+    let config = i32::from_stack(state, 1)?;
+    let tree = u32::from_stack(state, 2)?;
+    let currency = u32::from_stack(state, 3)?;
+    let nodes = if trait_tree_id_for_config(state, config) == Some(tree) {
+        crate::c_api::trait_currency_reset::reset(
+            &mut borrow_state_mut(state)?.talents,
+            config,
+            tree,
+            currency,
+        )
+    } else {
+        None
+    };
+    let success = nodes.is_some();
+    for node in nodes.into_iter().flatten() {
+        fire_trait_node_changed_with_dependents(state, node);
+        fire_trait_tree_currency_info_updated_for_node(state, node);
+    }
+    state.push(Val::Bool(success));
+    Ok(1)
+}

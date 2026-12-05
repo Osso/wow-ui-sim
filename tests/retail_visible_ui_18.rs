@@ -393,3 +393,43 @@ fn original_visible_21_targetraid(env: &WowLuaEnv) {
     replay(env, concat!(include_str!("fixtures/retail_visible_ui_21/raid_setup.lua"), include_str!("fixtures/retail_visible_ui_21/targetraid.lua")));
 }
 }
+
+prefork_full_ui_case! {
+fn original_visible_21_arena(env: &WowLuaEnv) {
+    for (name, button, expected) in [("Nagrand Arena", 2, false), ("Blade's Edge Arena", 1, true)] {
+        let route = format!("local arenaName={name:?}; local button={button}\n{}{}", include_str!("fixtures/retail_visible_ui_21/common.lua"), include_str!("fixtures/retail_visible_ui_21/arena.lua"));
+        replay(env, &route);
+        assert_eq!(env.state().borrow().world.arena_surrender_requested, expected);
+    }
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_21_stable(env: &WowLuaEnv) {
+    replay(env, concat!(include_str!("fixtures/retail_visible_ui_21/common.lua"), include_str!("fixtures/retail_visible_ui_21/stable.lua")));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_21_talent(env: &WowLuaEnv) {
+    replay(env, concat!(include_str!("fixtures/retail_visible_ui_21/common.lua"), include_str!("fixtures/retail_visible_ui_21/talent.lua")));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_21_pet_summon(env: &WowLuaEnv) {
+    replay(env, concat!(include_str!("fixtures/retail_visible_ui_21/common.lua"), include_str!("fixtures/retail_visible_ui_21/pet_setup.lua"), include_str!("fixtures/retail_visible_ui_21/pet_summon.lua")));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_21_pet_drag(env: &WowLuaEnv) {
+    replay(env, concat!(include_str!("fixtures/retail_visible_ui_21/common.lua"), include_str!("fixtures/retail_visible_ui_21/pet_setup.lua"), include_str!("fixtures/retail_visible_ui_21/pet_drag.lua")));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_21_mount_drag(env: &WowLuaEnv) {
+    replay(env, concat!(include_str!("fixtures/retail_visible_ui_21/common.lua"), include_str!("fixtures/retail_visible_ui_21/mount_drag.lua")));
+}
+}

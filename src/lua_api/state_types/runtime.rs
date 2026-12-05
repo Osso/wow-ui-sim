@@ -50,6 +50,8 @@ pub enum CursorInfo {
     Currency { currency_id: i32 },
     /// Owned Battle Pet GUID, projected as native cursor mode 16.
     BattlePet { pet_id: String },
+    /// Stable source slot, distinct from a battle pet GUID.
+    StablePet { slot: u32 },
 }
 
 /// Nonspell collection action bindings; independent of bag ownership.

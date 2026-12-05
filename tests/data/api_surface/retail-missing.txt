@@ -853,7 +853,6 @@ C_SplashScreen.CanViewSplashScreen # not-yet
 C_SplashScreen.RequestLatestSplashScreen # not-yet
 C_SplashScreen.SendSplashScreenActionLaunchedTelem # not-yet
 C_SplashScreen.SendSplashScreenCloseTelem # not-yet
-C_StableInfo.PickupStablePet # not-yet
 C_StoreSecure.AckFailure # not-yet
 C_StoreSecure.ClearPreGeneratedExternalTransactionID # not-yet
 C_StoreSecure.GetBnetTransferInfo # not-yet
@@ -963,7 +962,6 @@ C_Traits.IsReadyForCommit # not-yet
 C_Traits.PurchaseAllRanks # not-yet
 C_Traits.RefundAllRanks # not-yet
 C_Traits.ResetTree # not-yet
-C_Traits.ResetTreeByCurrency # not-yet
 C_Traits.TalentTestUnlearnSpells # not-yet
 C_Traits.TryPurchaseAllRanks # not-yet
 C_Traits.TryPurchaseToNode # not-yet
@@ -1486,7 +1484,6 @@ StoreSecureReference # not-yet: temporary Lua workaround
 Stuck # not-yet
 SubmitRequiredGuildRename # not-yet
 SummonRandomCritter # not-yet
-SurrenderArena # not-yet
 TakeInboxTextItem # not-yet
 TargetDirectionEnemy # not-yet
 TargetDirectionFinished # not-yet
