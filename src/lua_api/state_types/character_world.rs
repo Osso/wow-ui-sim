@@ -547,7 +547,7 @@ pub struct WorldState {
     pub selected_legacy_raid_difficulty: Option<i32>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub instance_reset_requests: u64,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub last_toy_use_request: Option<u32>,
     pub instance_max_players: i32,
     pub in_instance: bool,

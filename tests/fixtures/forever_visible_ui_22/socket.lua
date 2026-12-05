@@ -11,6 +11,7 @@ for _,case in ipairs({{11,249920,'CharacterFinger0Slot','Eye of Midnight'},
     A_Admin.SetShiftKeyDown(false); tick()
     assert(ItemSocketingFrame and ItemSocketingFrame:IsVisible(),'socket panel did not open for '..name)
     assert(C_ItemSocketInfo.GetSocketItemInfo()==name)
+    assert(ItemSocketingDescriptionTextLeft1:IsVisible() and ItemSocketingDescriptionTextLeft1:GetText()==name)
     assert(C_ItemSocketInfo.GetNumSockets()==1 and C_ItemSocketInfo.GetSocketTypes(1)=='Prismatic')
     local sockets=ItemSocketingFrame.SocketingContainer.SocketFrames
     assert(sockets[1]:IsVisible() and not sockets[2]:IsVisible())
