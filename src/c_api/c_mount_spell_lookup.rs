@@ -19,16 +19,12 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 // Native mount creature-display link encoding is UNKNOWN (MountJournalDocumentation.lua:325).
 pub(crate) fn get_mount_link(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
-    let known = borrow_state(state)?
+    let link = borrow_state(state)?
         .world
         .mounts
         .iter()
-        .any(|mount| mount.spell_id == spell_id);
-    let link = if known {
-        super::item_spell::spell_link_for_id(spell_id)
-    } else {
-        None
-    };
+        .find(|mount| mount.spell_id == spell_id)
+        .map(|mount| super::item_spell::format_spell_link(spell_id, &mount.name));
     let value = link.map_or(Val::Nil, |link| create_string(state, &link));
     state.push(value);
     Ok(1)

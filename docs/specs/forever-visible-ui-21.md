@@ -13,7 +13,7 @@
 ## Mount link insertion
 
 - VERIFIED (Forever 70707 and Retail): `MountJournalDocumentation.lua:325–337` declares `GetMountLink` with a numeric `spellID` and a nilable `mountCreatureDisplayInfoLink` return. The selected `Blizzard_Collections/Mainline/Blizzard_MountCollection.lua:864–878` in Forever passes the row's spell ID to this API, then passes the returned link to `ChatFrameUtil.InsertLink`.
-- INFERRED: a spell ID which identifies a modeled mount and has spell data returns the existing spell hyperlink representation, including the spell ID and localized spell name. A nonmatching ID yields nil. Two distinct mount icon clicks with the CHATLINK modifier insert distinct corresponding hyperlinks into the active original chat edit box. Native mount-specific link representation, color, availability and preview semantics are UNKNOWN; no creature display ID is invented.
+- INFERRED: a spell ID which identifies a modeled mount returns the existing spell hyperlink representation, including the source spell ID and mount name from that record. The mount catalog, not the separate spell metadata table, is authoritative for this projection. A nonmatching ID yields nil. Two distinct mount icon clicks with the CHATLINK modifier insert distinct corresponding hyperlinks into the active original chat edit box. Native mount-specific link representation, color, availability and preview semantics are UNKNOWN; no creature display ID is invented.
 
 ## Tests asserting the contracts
 
