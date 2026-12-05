@@ -27,7 +27,7 @@ use crate::lua_api::methods::{
 };
 use crate::lua_api::script_helpers::{get_event_listeners, get_scripts_for_dispatch};
 use crate::lua_api::state::SimState;
-use crate::lua_api::state_types::{BagItem, CursorInfo, MailAttachment};
+use crate::lua_api::state_types::{BagItem, CursorInfo, MailAttachment, MailDraftAttachment};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
@@ -121,11 +121,11 @@ fn settle_outgoing_mail(
     true
 }
 
-fn drain_send_mail_items(slots: &mut [Option<MailAttachment>; 12]) -> Vec<MailAttachment> {
+fn drain_send_mail_items(slots: &mut [Option<MailDraftAttachment>; 12]) -> Vec<MailAttachment> {
     let mut items = Vec::new();
     for slot in slots.iter_mut() {
         if let Some(item) = slot.take() {
-            items.push(item);
+            items.push(item.projection());
         }
     }
     items
@@ -401,77 +401,78 @@ fn can_complain_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
 fn click_send_mail_item_button(state: &mut LuaState) -> LuaResult<u32> {
     let slot = stack_i32(state, 1).and_then(inbox_index);
     let remove = matches!(stack_val(state, 2), Val::Bool(true));
-
-    let changed = if remove {
-        remove_send_mail_item(state, slot)
-    } else {
-        attach_cursor_item_to_send_mail(state, slot)
+    let source_bag = cursor_source_bag(&*borrow_state(state)?);
+    let (changed, displaced) = {
+        let mut sim = borrow_state_mut(state)?;
+        if remove {
+            remove_send_mail_item(&mut sim, slot)
+        } else {
+            attach_cursor_item_to_send_mail(&mut sim, slot)
+        }
     };
-
-    if changed {
-        push_event(state, "MAIL_SEND_INFO_UPDATE")?;
+    if !changed {
+        return Ok(0);
     }
+    if let Some(draft) = displaced {
+        super::real::cursor_model::place_owned_item(state, draft.item, draft.origin)?;
+    } else {
+        super::real::cursor_model::clear(state)?;
+    }
+    if let Some(bag) = source_bag {
+        crate::c_api::new_items::publish_bag_receipt(state, bag)?;
+    }
+    push_event(state, "MAIL_SEND_INFO_UPDATE")?;
     Ok(0)
 }
 
-fn remove_send_mail_item(state: &mut LuaState, slot: Option<usize>) -> bool {
-    let Some(slot) = slot else {
-        return false;
-    };
-    let Ok(mut st) = borrow_state_mut(state) else {
-        return false;
-    };
-    let Some(attachment) = st
-        .player
-        .send_mail_items
-        .get_mut(slot)
-        .and_then(Option::take)
-    else {
-        return false;
-    };
-    st.cursor_item = Some(CursorInfo::Item {
-        owned_identity: None,
-        item_id: attachment.item_id,
-        stack_count: attachment.count,
-        origin: crate::lua_api::state_types::CursorItemOrigin::Unknown,
-        applied_transmog: None,
-    });
-    true
-}
-
-fn attach_cursor_item_to_send_mail(state: &mut LuaState, slot: Option<usize>) -> bool {
-    let Ok(mut st) = borrow_state_mut(state) else {
-        return false;
-    };
-    let Some(CursorInfo::Item {
-        item_id,
-        stack_count,
-        ..
-    }) = st.cursor_item.clone()
-    else {
-        return false;
-    };
-    let Some(slot) = slot.or_else(|| first_free_send_mail_slot(&st.player.send_mail_items)) else {
-        return false;
-    };
-    if slot >= st.player.send_mail_items.len() {
-        return false;
+fn cursor_source_bag(sim: &SimState) -> Option<i32> {
+    match sim.cursor_item.as_ref() {
+        Some(CursorInfo::Item {
+            origin: crate::lua_api::state_types::CursorItemOrigin::Bag { bag, .. },
+            ..
+        }) => Some(*bag),
+        _ => None,
     }
-
-    let quality = crate::items::get_item(item_id)
-        .map(|item| item.quality as i32)
-        .unwrap_or(1);
-    st.player.send_mail_items[slot] = Some(MailAttachment {
-        item_id,
-        count: stack_count,
-        quality,
-    });
-    st.cursor_item = None;
-    true
 }
 
-fn first_free_send_mail_slot(slots: &[Option<MailAttachment>; 12]) -> Option<usize> {
-    slots.iter().position(Option::is_none)
+fn remove_send_mail_item(
+    sim: &mut SimState,
+    slot: Option<usize>,
+) -> (bool, Option<MailDraftAttachment>) {
+    if sim.cursor_item.is_some() {
+        return (false, None);
+    }
+    let displaced = slot
+        .and_then(|slot| sim.player.send_mail_items.get_mut(slot))
+        .and_then(Option::take);
+    (displaced.is_some(), displaced)
+}
+
+fn attach_cursor_item_to_send_mail(
+    sim: &mut SimState,
+    slot: Option<usize>,
+) -> (bool, Option<MailDraftAttachment>) {
+    let Some(CursorInfo::Item { origin, .. }) = sim.cursor_item.as_ref() else {
+        return (false, None);
+    };
+    let Some(item) = crate::c_api::container_inventory::read_cursor_bag_item(sim) else {
+        return (false, None);
+    };
+    let draft = MailDraftAttachment {
+        quality: crate::items::get_item(item.item_id)
+            .map(|item| item.quality as i32)
+            .unwrap_or(1),
+        origin: *origin,
+        item,
+    };
+    let slots = &mut sim.player.send_mail_items;
+    let Some(slot) = slot.or_else(|| slots.iter().position(Option::is_none)) else {
+        return (false, None);
+    };
+    let Some(destination) = slots.get_mut(slot) else {
+        return (false, None);
+    };
+    (true, destination.replace(draft))
 }
 
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {

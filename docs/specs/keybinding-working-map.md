@@ -14,7 +14,11 @@ The original Settings panel displays the working keys. `Blizzard_Settings_Shared
 
 - [ ] Forever publishes `C_KeyBindings.SetTurnStrafeStyle` (70707 `KeyBindingsDocumentation.lua:133–142,230–241`): the selected Camelot `Blizzard_SettingsDefinitions_Shared.toc:3,8` and `Preset.lua:170–185` apply Legacy and Modern to the working A/D pair before SaveBindings. **INFERRED:** shares the existing Retail binding mutation and notification; additional native alternate keys are UNKNOWN.
 
+- [ ] INFERRED: Quick Keybind Cancel reloads the last committed account map (including explicit unbindings), while Okay commits the working map for later reload within this session. VERIFIED: Retail `Blizzard_QuickKeybind.toc:6` selects `QuickKeybind.xml:3`; `QuickKeybind.lua:106–117,178–212` calls `LoadBindings(GetCurrentBindingSet())` for cancellation and `KeybindListener:Commit()` for acceptance. `Blizzard_Settings_Shared/Blizzard_Keybindings.lua:143–145` calls `SaveBindings(GetCurrentBindingSet())`. `KeyBindingsDocumentation.lua:213` declares Account as 1. Importing configured account keys sets the committed map; overrides are not committed.
+
 ## Tests asserting this spec
+
+- `tests/player_requests.rs::quick_keybind_cancel_restores_last_committed_key`
 
 - `tests/api_gaps_47_consumers.rs`: activate both original dialog buttons and observe labels plus A/D commands.
 - `tests/forever_visible_ui_12.rs`: both original preset buttons with opposing A/D inputs.
@@ -22,4 +26,4 @@ The original Settings panel displays the working keys. `Blizzard_Settings_Shared
 
 ## Out of scope
 
-Account/character persistence, and native override, gamepad, and binding-context rules.
+Disk persistence, independently selected character sets, and native override, gamepad, and binding-context rules.

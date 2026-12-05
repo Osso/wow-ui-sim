@@ -28,6 +28,7 @@ pub fn apply_bindings_cache(bindings: &mut Keybindings, entries: &[BindingCacheE
         let action = entry.action.as_deref().unwrap_or_default();
         bindings.set(&entry.key, action);
     }
+    bindings.commit_working();
 }
 
 fn parse_binding_line(line: &str) -> Option<BindingCacheEntry> {

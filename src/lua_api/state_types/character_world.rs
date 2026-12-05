@@ -6,8 +6,9 @@ use crate::lua_api::game_data::AuraInfo;
 use crate::lua_api::state_defaults::default_equipped_items;
 
 use super::collections::{
-    EquippedItem, GreatVaultActivity, HeirloomData, MailAttachment, MailMessage, MailStationery,
-    MountData, PetData, PremadeListing, ToyData, TransmogAppearance, WarbandSceneData,
+    EquippedItem, GreatVaultActivity, HeirloomData, MailDraftAttachment, MailMessage,
+    MailStationery, MountData, PetData, PremadeListing, ToyData, TransmogAppearance,
+    WarbandSceneData,
 };
 
 /// Computed character stats (base + gear).
@@ -312,7 +313,7 @@ pub struct PlayerState {
     /// Selected zero-based catalog index for this session.
     pub selected_stationery: Option<usize>,
     /// Items attached to outgoing mail (12 slots max).
-    pub send_mail_items: [Option<MailAttachment>; 12],
+    pub send_mail_items: [Option<MailDraftAttachment>; 12],
     /// Money attached to outgoing mail (copper).
     pub send_mail_money: u64,
     /// COD amount on outgoing mail (copper).

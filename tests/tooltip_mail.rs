@@ -13,10 +13,7 @@ fn c_tooltip_info_mail_getters_reuse_item_tooltips() {
         "#,
     )
     .unwrap();
-    {
-        let mut st = env.state().borrow_mut();
-        st.player.send_mail_items[0] = st.player.inbox[0].items.first().cloned();
-    }
+    env.exec("A_Admin.AddBagItem(0, 1, 6948, 1); C_Container.PickupContainerItem(0, 1); ClickSendMailItemButton(1)").unwrap();
 
     let result: String = env
         .eval(
@@ -52,10 +49,7 @@ fn game_tooltip_mail_item_setters_populate_lines() {
         "#,
     )
     .unwrap();
-    {
-        let mut st = env.state().borrow_mut();
-        st.player.send_mail_items[0] = st.player.inbox[0].items.first().cloned();
-    }
+    env.exec("A_Admin.AddBagItem(0, 1, 6948, 1); C_Container.PickupContainerItem(0, 1); ClickSendMailItemButton(1)").unwrap();
 
     env.exec(
         r#"

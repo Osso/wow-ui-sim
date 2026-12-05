@@ -274,3 +274,84 @@ fn equipped_weapon_queries_drive_paper_doll_attack_power_label() {
         env.exec(WEAPON_CASES).expect("equipped weapon queries");
     }
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn mail_attachment_click_swaps_owned_items() {
+    test_timeout! {
+        let env = load_game_ui();
+        env.exec(r#"
+            A_Admin.SetManualClock(100); A_Admin.ClearBags(); A_Admin.ClearInbox()
+            A_Admin.AddBagItem(0,5,2840,8); A_Admin.AddBagItem(0,6,1728,1)
+            A_Admin.OpenMailbox(); MailFrameTab2:Click()
+            local b = SendMailAttachment1
+            assert(b:IsVisible() and b:IsEnabled())
+            C_Container.PickupContainerItem(0,5); b:Click('LeftButton')
+            assert(select(2,GetSendMailItem(1)) == 2840 and not CursorHasItem())
+            local copperIcon = b:GetNormalTexture():GetTexture()
+            C_Container.PickupContainerItem(0,6); b:Click('LeftButton')
+            assert(select(2,GetSendMailItem(1)) == 1728 and select(2,GetCursorInfo()) == 2840, "displaced bars must remain on cursor")
+            assert(b:GetNormalTexture():GetTexture() ~= copperIcon)
+            b:Click('LeftButton')
+            assert(select(2,GetSendMailItem(1)) == 2840 and select(2,GetCursorInfo()) == 1728)
+            assert(select(4,GetSendMailItem(1)) == 8 and b:GetNormalTexture():GetTexture() == copperIcon)
+            SendMailAttachment2:Click('LeftButton')
+            assert(select(2,GetSendMailItem(2)) == 1728 and not CursorHasItem())
+        "#).unwrap();
+    }
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn quick_keybind_cancel_restores_last_committed_key() {
+    test_timeout! {
+        let env = load_game_ui();
+        env.exec(r#"
+            local p=StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED'); if p then p:GetButton2():Click() end
+            local a=ActionButton1; local command=a.commandName
+            local original=GetBindingKey(command); assert(original and a:IsVisible())
+            local function edit(key)
+                QuickKeybindFrame:Show(); a:GetScript('OnEnter')(a)
+                assert(KeybindListener:IsListening())
+                QuickKeybindFrame:OnKeyDown(key)
+                assert(GetBindingKey(command)==key and GetBindingAction(key)==command)
+            end
+            edit('F7'); QuickKeybindFrame.CancelButton:Click()
+            assert(not QuickKeybindFrame:IsVisible() and GetBindingKey(command)==original, "Cancel must restore the original key")
+            assert(GetBindingAction('F7')~=command and a.HotKey:GetText()==original)
+            edit('F8'); QuickKeybindFrame.OkayButton:Click()
+            assert(not QuickKeybindFrame:IsVisible() and GetBindingKey(command)=='F8')
+            edit('F9'); QuickKeybindFrame.CancelButton:Click()
+            assert(GetBindingKey(command)=='F8' and a.HotKey:GetText()=='F8')
+            assert(GetBindingAction('F9')~=command)
+        "#).unwrap();
+    }
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn trade_player_item_click_withdraws_staged_bag_item() {
+    test_timeout! {
+        let env = load_game_ui();
+        env.exec(r#"
+            A_Admin.ClearBags(); A_Admin.RequestTrade('Jaina')
+            StaticPopup_FindVisible('TRADE'):GetButton1():Click()
+            for _, row in ipairs({{1,5,1728,1},{2,6,2840,8}}) do
+                local slot,bagSlot,item,count=unpack(row)
+                A_Admin.AddBagItem(0,bagSlot,item,count)
+                local b=_G['TradePlayerItem'..slot..'ItemButton']
+                local label=_G['TradePlayerItem'..slot..'Name']
+                assert(b:IsVisible() and b:IsEnabled())
+                C_Container.PickupContainerItem(0,bagSlot); b:Click()
+                assert(GetTradePlayerItemLink(slot) and label:GetText() ~= '')
+                assert(not CursorHasItem()); b:Click()
+                assert(not GetTradePlayerItemLink(slot) and select(2,GetCursorInfo())==item, "withdrawal must empty row and return item")
+                assert(not label:GetText() or label:GetText()=='')
+                C_Container.PickupContainerItem(0,bagSlot)
+                assert(C_Container.GetContainerItemID(0,bagSlot)==item)
+                assert(C_Container.GetContainerItemInfo(0,bagSlot).stackCount==count)
+                assert(TradeFrame:IsShown() and not CursorHasItem())
+            end
+        "#).unwrap();
+    }
+}
