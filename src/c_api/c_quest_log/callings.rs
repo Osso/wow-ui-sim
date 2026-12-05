@@ -9,7 +9,9 @@ use rilua::{LuaResult, Val, runtime_error};
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct Calling {
+    #[serde(rename = "questID")]
     quest_id: u32,
+    #[serde(rename = "factionID")]
     faction_id: u32,
     icon: u32,
     num_objectives: u32,
