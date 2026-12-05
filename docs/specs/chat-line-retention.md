@@ -9,7 +9,7 @@ VERIFIED: Retail and Forever `ChatInfoDocumentation.lua:421–434` declares an o
 
 ## Implementation inventory
 
-- `src/c_api/c_chat_info/retained_chat_lines.rs`: retained line membership.
+- `src/c_api/retained_chat_lines.rs`: retained line membership.
 - `tests/social_restriction_consumers.rs`: original UnitPopup player-location selection proof.
 
 ## Known gaps

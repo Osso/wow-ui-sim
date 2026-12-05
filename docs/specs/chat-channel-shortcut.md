@@ -9,7 +9,7 @@ VERIFIED: Retail and Forever `ChatInfoDocumentation.lua:131–143,239` declares 
 
 ## Implementation inventory
 
-- `src/c_api/c_chat_info/channel_observations.rs`: host catalog.
+- `src/c_api/chat_channel_observations.rs`: host catalog.
 - `src/lua_api/globals/channel_verbs.rs`: separate local-ID and server-ID publishers.
 - `tests/social_restriction_consumers.rs`: original consumer proof.
 

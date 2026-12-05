@@ -236,7 +236,7 @@ pub struct SimState {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) censored_chat_lines: HashSet<i64>,
     pub(crate) chat_channel_observations:
-        crate::c_api::c_chat_info::channel_observations::ChannelObservations,
+        crate::c_api::chat_channel_observations::ChannelObservations,
     pub(crate) retained_chat_lines: HashSet<i64>,
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub chat_expression_inputs: crate::c_api::chat_expressions::ChatExpressionInputs,

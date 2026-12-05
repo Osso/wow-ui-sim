@@ -9,7 +9,7 @@ VERIFIED: Retail and Forever `ChatInfoDocumentation.lua:86–114` declare separa
 
 ## Implementation inventory
 
-- `src/c_api/c_chat_info/channel_observations.rs`: simulator-owned channel metadata.
+- `src/c_api/chat_channel_observations.rs`: simulator-owned channel metadata.
 - `tests/social_restriction_consumers.rs`: original consumer proof.
 
 ## Known gaps
