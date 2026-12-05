@@ -564,3 +564,71 @@ fn original_transmog_dropdown_reads_two_weapon_sheathe_catalogs(env: &WowLuaEnv)
     env.exec(SHEATHE_DROPDOWN).unwrap();
 }
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn check_session_initiator(env: &WowLuaEnv) {
+    env.exec(r#"
+        local dialog = CreateFrame('Frame')
+        dialog:SetSize(200, 100)
+        Mixin(dialog, QuestSessionStartDialogMixin)
+        local button = CreateFrame('Button', nil, dialog)
+        dialog.SetButtonsEnabled = function(_, enabled) button:SetEnabled(enabled) end
+        A_Admin.SetQuestSessionBeginDetails('Other player', 'Player-1-00001234')
+        dialog:CheckButtonEnabledState()
+        assert(button:IsEnabled())
+        A_Admin.SetQuestSessionBeginDetails(UnitName('player'), UnitGUID('player'))
+        dialog:CheckButtonEnabledState()
+        assert(not button:IsEnabled())
+        A_Admin.SetQuestSessionBeginDetails(nil)
+        dialog:CheckButtonEnabledState()
+        assert(button:IsEnabled())
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_quest_session_response_buttons_follow_initiator(env: &WowLuaEnv) {
+    check_session_initiator(env);
+}
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_quest_session_response_buttons_follow_initiator() {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(&[], &[], |env, _| {
+        check_session_initiator(env);
+    });
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn check_language_eligibility(env: &WowLuaEnv) {
+    env.exec(r#"
+        local editBox = DEFAULT_CHAT_FRAME.editBox
+        local name, id = GetDefaultLanguage()
+        local otherName, otherID = 'Orcish', 1
+        if id == otherID then otherName, otherID = 'Common', 7 end
+        A_Admin.SetChatLanguageEligibility(otherID, true)
+        editBox:SetGameLanguage(otherName, otherID)
+        ChatFrameMenuButtonMixin:ValidateSelectedLanguage()
+        assert(editBox.languageID == otherID)
+        A_Admin.SetChatLanguageEligibility(otherID, false)
+        ChatFrameMenuButtonMixin:ValidateSelectedLanguage()
+        assert(editBox.languageID == id and editBox.language == name)
+        A_Admin.SetChatLanguageEligibility(otherID, nil)
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_chat_language_selection_tracks_observed_eligibility(env: &WowLuaEnv) {
+    check_language_eligibility(env);
+}
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_chat_language_selection_tracks_observed_eligibility() {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(&[], &[], |env, _| {
+        check_language_eligibility(env);
+    });
+}

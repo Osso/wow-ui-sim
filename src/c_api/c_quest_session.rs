@@ -25,32 +25,39 @@ enum Phase {
     Owner,
 }
 
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub(crate) struct QuestSession {
     phase: Phase,
     pending: Command,
     enabled: bool,
+    begin_details: Option<BeginDetails>,
+}
+
+#[derive(Clone, Debug)]
+struct BeginDetails {
+    name: String,
+    guid: String,
 }
 
 impl QuestSession {
-    fn exists(self) -> bool {
+    fn exists(&self) -> bool {
         matches!(self.phase, Phase::Waiting | Phase::Member | Phase::Owner)
     }
 
-    fn joined(self) -> bool {
+    fn joined(&self) -> bool {
         matches!(self.phase, Phase::Member | Phase::Owner)
     }
 
-    fn can_start(self) -> bool {
+    fn can_start(&self) -> bool {
         self.enabled && self.phase == Phase::Eligible && self.pending == Command::None
     }
 
-    fn can_stop(self) -> bool {
+    fn can_stop(&self) -> bool {
         self.enabled && self.phase == Phase::Owner && self.pending == Command::None
     }
 
     // INFERRED (R88h144): the native offer tests Start, then Stop, then joined.
-    fn available(self) -> Command {
+    fn available(&self) -> Command {
         if !self.enabled {
             return Command::None;
         }
@@ -89,6 +96,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         table_set_rust_fn_static(state, ns, name, query)?;
     }
     table_set_rust_fn_static(state, ns, "GetProposedMaxLevelForSession", proposed_level)?;
+    table_set_rust_fn_static(state, ns, "GetSessionBeginDetails", begin_details)?;
     table_set_rust_fn_static(state, ns, "RequestSessionStart", request_start)?;
     table_set_rust_fn_static(state, ns, "RequestSessionStop", request_stop)
 }
@@ -133,40 +141,80 @@ fn request_stop(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn push_read(state: &mut LuaState, read: fn(QuestSession) -> Val) -> LuaResult<u32> {
-    let session = borrow_state(state)?.quest_session;
-    state.push(read(session));
+fn push_read(state: &mut LuaState, read: fn(&QuestSession) -> Val) -> LuaResult<u32> {
+    let value = read(&borrow_state(state)?.quest_session);
+    state.push(value);
     Ok(1)
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder.set_function("SetQuestSession", set_session)
+    builder
+        .set_function("SetQuestSession", set_session)?
+        .set_function("SetQuestSessionBeginDetails", set_begin_details)
 }
 
 fn set_session(state: &mut LuaState) -> LuaResult<u32> {
-    let phase = match String::from_stack(state, 1)?.as_str() {
+    let phase = input_phase(state)?;
+    let pending = input_pending(state)?;
+    let enabled = Option::<bool>::from_stack(state, 3)?.unwrap_or(true);
+    let mut sim = borrow_state_mut(state)?;
+    let session = &mut sim.quest_session;
+    session.phase = phase;
+    session.pending = pending;
+    session.enabled = enabled;
+    if phase == Phase::None {
+        session.begin_details = None;
+    }
+    Ok(0)
+}
+
+fn input_phase(state: &mut LuaState) -> LuaResult<Phase> {
+    Ok(match String::from_stack(state, 1)?.as_str() {
         "none" => Phase::None,
         "eligible" => Phase::Eligible,
         "waiting" => Phase::Waiting,
         "member" => Phase::Member,
         "owner" => Phase::Owner,
         _ => return Err(runtime_error("SetQuestSession: unknown phase")),
+    })
+}
+
+fn input_pending(state: &mut LuaState) -> LuaResult<Command> {
+    Ok(
+        match Option::<i32>::from_stack(state, 2)?.unwrap_or_default() {
+            0 => Command::None,
+            1 => Command::Start,
+            2 => Command::Stop,
+            _ => {
+                return Err(runtime_error(
+                    "SetQuestSession: expected None, Start, or Stop",
+                ));
+            }
+        },
+    )
+}
+
+fn begin_details(state: &mut LuaState) -> LuaResult<u32> {
+    let details = borrow_state(state)?.quest_session.begin_details.clone();
+    let value = match details {
+        Some(details) => TableBuilder::new(state)
+            .set("name", details.name)?
+            .set("guid", details.guid)?
+            .build(),
+        None => Val::Nil,
     };
-    let pending = match Option::<i32>::from_stack(state, 2)?.unwrap_or_default() {
-        0 => Command::None,
-        1 => Command::Start,
-        2 => Command::Stop,
-        _ => {
-            return Err(runtime_error(
-                "SetQuestSession: expected None, Start, or Stop",
-            ));
-        }
+    state.push(value);
+    Ok(1)
+}
+
+fn set_begin_details(state: &mut LuaState) -> LuaResult<u32> {
+    let details = match Option::<String>::from_stack(state, 1)? {
+        Some(name) => Some(BeginDetails {
+            name,
+            guid: String::from_stack(state, 2)?,
+        }),
+        None => None,
     };
-    let enabled = Option::<bool>::from_stack(state, 3)?.unwrap_or(true);
-    borrow_state_mut(state)?.quest_session = QuestSession {
-        phase,
-        pending,
-        enabled,
-    };
+    borrow_state_mut(state)?.quest_session.begin_details = details;
     Ok(0)
 }

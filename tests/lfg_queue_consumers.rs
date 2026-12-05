@@ -222,3 +222,23 @@ fn original_plunderstorm_tutorial_obeys_mainline_queue_capability(env: &WowLuaEn
     "#).unwrap();
 }
 }
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_lobby_queue_button_displays_membership(env: &WowLuaEnv) {
+    env.exec(r#"
+        assert(C_AddOns.LoadAddOn('Blizzard_PVPUI'))
+        local button = CreateFrame('Button', nil, UIParent)
+        Mixin(button, StartPlunderstormQueueButtonMixin)
+        A_Admin.SetMainlineLobbyQueued(false)
+        button:UpdateState()
+        assert(button:GetText() == WOW_LABS_JOIN_QUEUE)
+        A_Admin.SetMainlineLobbyQueued(true)
+        button:UpdateState()
+        assert(button:GetText() == WOW_LABS_LEAVE_QUEUE)
+        A_Admin.SetMainlineLobbyQueued(false)
+        button:UpdateState()
+        assert(button:GetText() == WOW_LABS_JOIN_QUEUE)
+    "#).unwrap();
+}
+}

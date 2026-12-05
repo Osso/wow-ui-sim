@@ -161,6 +161,8 @@ pub struct GameRulesState {
     /// Independent host capability for mainline lobby entry.
     #[cfg(feature = "client-retail")]
     pub(crate) mainline_lobby_queue_enabled: bool,
+    #[cfg(feature = "client-retail")]
+    pub(crate) mainline_lobby_queued: bool,
     /// R50 observed setter effects; no assumed native initial choice.
     pub experience_preset_changed: bool,
     pub classic_experience_chosen: Option<bool>,
@@ -187,6 +189,8 @@ impl Default for GameRulesState {
             event_realm_queues: 0,
             #[cfg(feature = "client-retail")]
             mainline_lobby_queue_enabled: false,
+            #[cfg(feature = "client-retail")]
+            mainline_lobby_queued: false,
             experience_preset_changed: false,
             classic_experience_chosen: None,
             #[cfg(feature = "client-wowforever")]

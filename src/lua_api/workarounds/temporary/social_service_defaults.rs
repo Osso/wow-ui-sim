@@ -26,7 +26,7 @@ install(C_LFGInfo, "IsLFDEnabled", function() return false end)
 install(C_GuildBank, "IsGuildBankEnabled", function() return false end)
 "#;
 
-const MODERN: &str = r#"
+const PTR_LANGUAGE: &str = r#"
 local function install(namespace, name, fn)
     if rawget(namespace, name) == nil then namespace[name] = fn end
 end
@@ -82,13 +82,8 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         lua.exec(LEGACY_RESTRICTIONS)?;
     }
-    if matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
-        lua.exec(MODERN)?;
-    }
     if ACTIVE == ClientProfile::Ptr {
+        lua.exec(PTR_LANGUAGE)?;
         lua.exec(PTR)?;
     }
     if ACTIVE == ClientProfile::WowForever {
