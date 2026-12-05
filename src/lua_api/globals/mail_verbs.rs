@@ -401,7 +401,7 @@ fn can_complain_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
 fn click_send_mail_item_button(state: &mut LuaState) -> LuaResult<u32> {
     let slot = stack_i32(state, 1).and_then(inbox_index);
     let remove = matches!(stack_val(state, 2), Val::Bool(true));
-    let source_bag = cursor_source_bag(&borrow_state(state)?);
+    let source_bag = cursor_source_bag(&*borrow_state(state)?);
     let (changed, displaced) = {
         let mut sim = borrow_state_mut(state)?;
         if remove {
