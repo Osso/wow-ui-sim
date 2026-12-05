@@ -30,7 +30,9 @@ if not modeledQuestSession then
 end
 install(C_QuestSession, "GetSessionBeginDetails", function() return nil end)
 install(C_QuestSession, "GetSuperTrackedQuest", function() return nil end)
-install(C_LobbyMatchmakerInfo, "IsInQueue", function() return false end)
+if not modeledLobbyQueue then
+    install(C_LobbyMatchmakerInfo, "IsInQueue", function() return false end)
+end
 "#;
 
 const MODERN_DEFAULTS: &str = r#"
@@ -98,8 +100,9 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         )?;
     }
     let modeled = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
+    let modeled_lobby = ACTIVE == ClientProfile::Retail;
     lua.exec(&format!(
-        "local modeledQuestSession = {modeled}\n{SESSION_AND_QUEUE_DEFAULTS}"
+        "local modeledQuestSession = {modeled}\nlocal modeledLobbyQueue = {modeled_lobby}\n{SESSION_AND_QUEUE_DEFAULTS}"
     ))?;
     apply_modern_defaults(lua)?;
     if ACTIVE == ClientProfile::WowForever {
