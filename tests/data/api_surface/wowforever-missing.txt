@@ -95,7 +95,6 @@ C_Club.RequestTickets # not-yet
 C_Club.SendCharacterInvitation # not-yet
 C_Club.SetCommunityID # not-yet
 C_Club.UnfocusMembers # not-yet
-C_Club.ValidateText # not-yet
 C_ClubFinder.CheckAllPlayerApplicantSettings # not-yet
 C_ClubFinder.ClearAllFinderCache # not-yet
 C_ClubFinder.ClearClubApplicantsCache # not-yet

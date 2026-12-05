@@ -62,31 +62,35 @@ pub(super) fn set_pet_action_slot(state: &mut LuaState) -> LuaResult<u32> {
     let texture = String::from_stack(state, 3)?;
     let spell_id = Option::<u32>::from_stack(state, 4)?;
     let passive = Option::<bool>::from_stack(state, 5)?.unwrap_or(false);
-    let Some(index) = slot
-        .checked_sub(1)
-        .and_then(|slot| usize::try_from(slot).ok())
-    else {
+    let is_attack = Option::<bool>::from_stack(state, 6)?.unwrap_or(false);
+    let action = PetActionSlot {
+        has_action: true,
+        name: Some(name),
+        texture: Some(texture),
+        is_token: false,
+        is_active: false,
+        is_attack,
+        auto_cast_allowed: !passive,
+        auto_cast_enabled: false,
+        spell_id,
+        passive,
+        cooldown: None,
+        packed_action: 0,
+    };
+    supply_pet_action_slot(state, slot, action)
+}
+
+fn supply_pet_action_slot(
+    state: &mut LuaState,
+    slot: u32,
+    action: PetActionSlot,
+) -> LuaResult<u32> {
+    let mut sim = borrow_state_mut(state)?;
+    let Some(entry) = sim.pet_actions.get_mut((slot as usize).wrapping_sub(1)) else {
         return Ok(0);
     };
-
-    let mut sim = borrow_state_mut(state)?;
-    if let Some(action) = sim.pet_actions.get_mut(index) {
-        *action = PetActionSlot {
-            has_action: true,
-            name: Some(name),
-            texture: Some(texture),
-            is_token: false,
-            is_active: false,
-            auto_cast_allowed: !passive,
-            auto_cast_enabled: false,
-            spell_id,
-            passive,
-            cooldown: None,
-            packed_action: 0,
-        };
-    }
+    *entry = action;
     drop(sim);
-
     fire_named_event_state(state, "PET_UI_UPDATE", &[]);
     fire_named_event_state(state, "PET_BAR_UPDATE", &[]);
     Ok(0)

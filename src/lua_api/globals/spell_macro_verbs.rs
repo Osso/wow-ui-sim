@@ -6,8 +6,7 @@
 //! - `PickupSpell(spellId)`        — cursor = Spell(spellId)
 //! - `PickupTalent(talentId)`      — cursor = Talent(talentId, pvp=false)
 //! - `PickupPvpTalent(talentId)`   — cursor = Talent(talentId, pvp=true)
-//! - `PickupPetAction(slot)`       — cursor = PetAction(slot, synthesized
-//!                                     spell_id = `1_000_000 + slot`)
+//! - `PickupPetAction(slot)`       — Retail transfers supplied pet action records.
 //! - `PickupMacro(index)`          — cursor = Macro(macro_index)
 //! - `RunMacro(index_or_name)`     — set `running_macro` to the resolved
 //!                                     slot index. Silent no-op for unknown.
@@ -93,11 +92,14 @@ fn pickup_talent_with_pvp_flag(state: &mut LuaState, pvp: bool) -> LuaResult<u32
     Ok(0)
 }
 
-/// `PickupPetAction(slot)` — cursor = PetAction with synthesized spell_id.
+/// Pickup a pet action, or transfer the held source to a destination.
 fn pickup_pet_action(state: &mut LuaState) -> LuaResult<u32> {
     let Some(slot) = stack_u32(state, 1) else {
         return Ok(0);
     };
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        return transfer_pet_action(state, slot);
+    }
     let packed_action = borrow_state(state)?
         .pet_actions
         .get((slot as usize).wrapping_sub(1))
@@ -107,6 +109,36 @@ fn pickup_pet_action(state: &mut LuaState) -> LuaResult<u32> {
         spell_id: PET_ACTION_SPELL_OFFSET.saturating_add(slot),
         packed_action,
     };
+    crate::lua_api::globals::real::cursor_model::place(state, cursor)?;
+    Ok(0)
+}
+
+fn transfer_pet_action(state: &mut LuaState, slot: u32) -> LuaResult<u32> {
+    let index = (slot as usize).wrapping_sub(1);
+    let mut sim = borrow_state_mut(state)?;
+    let Some(action) = sim.pet_actions.get(index) else {
+        return Ok(0);
+    };
+    if let Some(CursorInfo::PetAction { slot: source, .. }) = sim.cursor_item {
+        let source_index = (source as usize).wrapping_sub(1);
+        if source_index >= sim.pet_actions.len() {
+            return Ok(0);
+        }
+        sim.pet_actions.swap(source_index, index);
+        drop(sim);
+        crate::lua_api::globals::real::cursor_model::clear(state)?;
+        crate::lua_api::script_helpers::fire_named_event_state(state, "PET_BAR_UPDATE", &[]);
+        return Ok(0);
+    }
+    if !action.has_action {
+        return Ok(0);
+    }
+    let cursor = CursorInfo::PetAction {
+        slot,
+        spell_id: action.spell_id.unwrap_or_default(),
+        packed_action: action.packed_action,
+    };
+    drop(sim);
     crate::lua_api::globals::real::cursor_model::place(state, cursor)?;
     Ok(0)
 }

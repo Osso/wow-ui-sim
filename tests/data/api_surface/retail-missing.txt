@@ -106,7 +106,6 @@ C_Club.RequestTickets # not-yet
 C_Club.SendCharacterInvitation # not-yet
 C_Club.SetCommunityID # not-yet
 C_Club.UnfocusMembers # not-yet
-C_Club.ValidateText # not-yet
 C_ClubFinder.CheckAllPlayerApplicantSettings # not-yet
 C_ClubFinder.ClearAllFinderCache # not-yet
 C_ClubFinder.ClearClubApplicantsCache # not-yet
@@ -491,7 +490,6 @@ C_Housing.GetHouseLevelRewardsForLevel # not-yet
 C_Housing.GetHousingAccessFlags # not-yet
 C_Housing.GetOthersOwnedHouses # not-yet
 C_Housing.HouseFinderDeclineNeighborhoodInvitation # not-yet
-C_Housing.HouseFinderRequestReservationAndPort # not-yet
 C_Housing.LeaveHouse # not-yet
 C_Housing.OnCharterConfirmationAccepted # not-yet
 C_Housing.OnCharterConfirmationClosed # not-yet
@@ -1296,7 +1294,6 @@ IsMoviePlayable # not-yet
 IsMovieReadable # not-yet
 IsOutlineModeSupported # not-yet
 IsPetActive # not-yet
-IsPetAttackAction # not-yet
 IsPetAttackActive # not-yet
 IsPlayerNeutral # not-yet
 IsQuestIDValidSpellTarget # not-yet
@@ -1322,7 +1319,6 @@ Kiosk.IsInLobby # not-yet
 Kiosk.RequestHousingReset # not-yet
 Kiosk.ShutdownSession # not-yet
 Kiosk.StartSession # not-yet
-LFGTeleport # not-yet
 LearnPvpTalents # not-yet
 LearnTalent # not-yet
 LearnTalents # not-yet

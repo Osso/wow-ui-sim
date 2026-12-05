@@ -315,6 +315,17 @@ fn camera_or_select_or_move_stop(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+fn is_pet_attack_action(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = stack_i32(state, 1).and_then(slot_index_to_zero_based);
+    let attack = {
+        let sim = borrow_state(state)?;
+        slot.and_then(|i| sim.pet_actions.get(i))
+            .is_some_and(|a| a.has_action && a.is_attack)
+    };
+    state.push(Val::Bool(attack));
+    Ok(1)
+}
+
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetNumPetActions", get_num_pet_actions)?;
     LuaApiMut::register_function(lua, "GetPetActionInfo", get_pet_action_info)?;
@@ -326,6 +337,13 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "PetHasActionBar", pet_has_action_bar)?;
     LuaApiMut::register_function(lua, "GetPetIcon", get_pet_icon)?;
     LuaApiMut::register_function(lua, "HasPetUI", has_pet_ui)?;
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        LuaApiMut::register_function(lua, "IsPetAttackAction", is_pet_attack_action)?;
+    }
+    register_forever(lua)
+}
+
+fn register_forever(lua: &mut rilua::Lua) -> crate::Result<()> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
         LuaApiMut::register_function(lua, "PetMoveTo", pet_move_to)?;
         LuaApiMut::register_function(

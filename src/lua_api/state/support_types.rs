@@ -164,6 +164,8 @@ pub struct PetActionSlot {
     pub texture: Option<String>,
     pub is_token: bool,
     pub is_active: bool,
+    /// Host-supplied classification for the attack flash consumer.
+    pub is_attack: bool,
     pub auto_cast_allowed: bool,
     pub auto_cast_enabled: bool,
     pub spell_id: Option<u32>,
