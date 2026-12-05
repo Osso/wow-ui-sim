@@ -6,6 +6,7 @@ VERIFIED: `SpellDocumentation.lua:22` (Retail) and `:46` (Forever) declare `C_Sp
 
 - [ ] INFERRED: Submit a catalog spell by name through `/cast`; an absent spell does not take the spell branch.
 - [ ] VERIFIED (R88h174, Forever): Numeric text and numeric IDs use the same existence lookup; `CastSpellByName` does not reparse the original bare numeric text as an ID. The existence query does not require the player to have learned the spell.
+- [ ] INFERRED: Spell existence and spell-data load results use the same selected spell-name catalog, including modeled profession recipes. A spell without combat metadata can still load; absent IDs do not load.
 
 ## How it works
 
@@ -19,6 +20,8 @@ VERIFIED: `SpellDocumentation.lua:22` (Retail) and `:46` (Forever) declare `C_Sp
 ## Tests asserting this spec
 
 - `tests/visible_ui_slash.rs::original_cast_submits_two_named_spells`
+- `tests/quest_async.rs::original_spell_load_callbacks_distinguish_catalog_membership`
+- `tests/workarounds_professions.rs::profession_recipe_selection_loads_output_name_and_icon`
 
 ## Known gaps (current cycle)
 
