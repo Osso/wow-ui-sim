@@ -30,7 +30,7 @@ mod layout_tests;
 pub mod location;
 mod market;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-pub(crate) mod neighborhood;
+pub mod neighborhood;
 #[cfg(feature = "housing-room-queries")]
 pub(crate) mod patch_12_0_7;
 #[cfg(any(

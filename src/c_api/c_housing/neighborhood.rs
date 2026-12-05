@@ -12,7 +12,7 @@ use rilua::{LuaResult, RustFn, Val, runtime_error};
 
 #[derive(Clone, Debug, Default, serde::Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct NeighborhoodState {
+pub struct NeighborhoodState {
     cornerstone: Option<Cornerstone>,
     can_return_after_visit: bool,
     is_owner: bool,

@@ -402,7 +402,7 @@ pub struct HousingState {
     /// INFERRED host observation of the current player's neighborhood authority.
     pub neighborhood_manager: bool,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    pub(crate) neighborhood: crate::c_api::c_housing::neighborhood::NeighborhoodState,
+    pub neighborhood: crate::c_api::c_housing::neighborhood::NeighborhoodState,
     pub initiative: crate::c_api::c_neighborhood_initiative::model::NeighborhoodInitiativeState,
     /// INFERRED: explicit host feature policy for the decor market tab,
     /// disabled until configured like the market shop.
