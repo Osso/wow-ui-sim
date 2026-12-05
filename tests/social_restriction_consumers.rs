@@ -751,3 +751,23 @@ fn original_unit_popup_targets_only_retained_chat_lines() {
         "#).unwrap();
     });
 }
+
+#[test]
+#[cfg(feature = "client-retail")]
+fn original_chat_rewrite_restores_retained_text() {
+    with_full_game_ui(|env| {
+        env.exec(r#"
+        assert(LinkUtil.IsLinkHandlerRegistered(LinkTypes.CensoredMessageRewrite))
+        local frame = DEFAULT_CHAT_FRAME
+        for id, text in pairs({[281] = 'See you at the bank', [492] = 'Meet at the inn'}) do
+            A_Admin.SetRetainedChatLineText(id, text)
+            local link = ('censoredmessagerewrite:%d:1:Friend'):format(id)
+            assert(LinkUtil.ProcessLink(link, '', {frame = frame}) == LinkProcessorResponse.Handled)
+            local edit = ChatFrameUtil.ChooseBoxForSend(frame)
+            assert(edit:GetText():find(text, 1, true), edit:GetText())
+            A_Admin.SetChatLineRetained(id, false)
+            assert(C_ChatInfo.GetChatLineText(id) == nil)
+        end
+        "#).unwrap();
+    });
+}

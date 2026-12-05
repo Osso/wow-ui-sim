@@ -323,6 +323,7 @@ macro_rules! build_empty_sim_state {
             censored_chat_lines: HashSet::new(),
             chat_channel_observations: Default::default(),
             retained_chat_lines: HashSet::new(),
+            retained_chat_text: Default::default(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             chat_expression_inputs: crate::c_api::chat_expressions::ChatExpressionInputs::default(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
