@@ -736,34 +736,13 @@ C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
   SetFreePlaceEnabled = __wow_noop,
 })
 C_HousingNeighborhood = __wow_merge_namespace(C_HousingNeighborhood, {
-  CanReturnAfterVisitingHouse = function() return false end,
   CancelInviteToNeighborhood = __wow_noop,
   DemoteToResident = __wow_noop,
-  GetCornerstoneHouseInfo = function()
-    return __wow_housing_neighborhood_state.houseInfo and __wow_housing_clone_table(__wow_housing_neighborhood_state.houseInfo) or nil
-  end,
-  GetCornerstoneNeighborhoodInfo = function()
-    return __wow_housing_neighborhood_state.neighborhoodInfo and __wow_housing_clone_table(__wow_housing_neighborhood_state.neighborhoodInfo) or nil
-  end,
-  GetCornerstonePurchaseMode = function() return 0 end,
   GetCurrentNeighborhoodTextureSuffix = function() return "dawnmeadow" end,
-  GetDiscountedMovePrice = function() return 0 end,
-  GetMoveCooldownTime = function() return 0 end,
-  GetNeighborhoodMapData = function() return {} end,
   GetNeighborhoodName = legacy and function() return "Dawnmeadow" end or nil,
-  GetNeighborhoodPlotName = function(plotID) return string.format("Plot %s", tostring(plotID)) end,
-  GetPreviousHouseIdentifier = function() return "Sunspire Retreat" end,
-  HasPermissionToPurchase = function() return false end,
   InvitePlayerToNeighborhood = __wow_noop,
-  IsNeighborhoodOwner = function() return true end,
   IsPlayerInOtherPlayersPlot = function() return false end,
-  IsPlotAvailableForPurchase = function() return false end,
-  IsPlotOwnedByPlayer = function() return true end,
   OnBulletinBoardClosed = __wow_noop,
-  OnCornerstoneClosed = function()
-    __wow_housing_neighborhood_state.houseInfo = nil
-    __wow_housing_neighborhood_state.neighborhoodInfo = nil
-  end,
   PromoteToManager = __wow_noop,
   RequestNeighborhoodInfo = __wow_noop,
   RequestNeighborhoodRoster = __wow_noop,
@@ -774,6 +753,31 @@ C_HousingNeighborhood = __wow_merge_namespace(C_HousingNeighborhood, {
   TryMoveHouse = __wow_noop,
   TryPurchasePlot = __wow_noop,
 })
+if legacy then
+  C_HousingNeighborhood = __wow_merge_namespace(C_HousingNeighborhood, {
+  CanReturnAfterVisitingHouse = function() return false end,
+  GetCornerstoneHouseInfo = function()
+    return __wow_housing_neighborhood_state.houseInfo and __wow_housing_clone_table(__wow_housing_neighborhood_state.houseInfo) or nil
+  end,
+  GetCornerstoneNeighborhoodInfo = function()
+    return __wow_housing_neighborhood_state.neighborhoodInfo and __wow_housing_clone_table(__wow_housing_neighborhood_state.neighborhoodInfo) or nil
+  end,
+  GetCornerstonePurchaseMode = function() return 0 end,
+  GetDiscountedMovePrice = function() return 0 end,
+  GetMoveCooldownTime = function() return 0 end,
+  GetNeighborhoodMapData = function() return {} end,
+  GetNeighborhoodPlotName = function(plotID) return string.format("Plot %s", tostring(plotID)) end,
+  GetPreviousHouseIdentifier = function() return "Sunspire Retreat" end,
+  HasPermissionToPurchase = function() return false end,
+  IsNeighborhoodOwner = function() return true end,
+  IsPlotAvailableForPurchase = function() return false end,
+  IsPlotOwnedByPlayer = function() return true end,
+  OnCornerstoneClosed = function()
+    __wow_housing_neighborhood_state.houseInfo = nil
+    __wow_housing_neighborhood_state.neighborhoodInfo = nil
+  end,
+  })
+end
 local function install_legacy_exterior()
   C_HouseExterior = __wow_merge_namespace(C_HouseExterior, {
     GetCurrentHouseExteriorSize = function() return __wow_housing_exterior_state.selectedSize end,

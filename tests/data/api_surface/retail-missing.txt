@@ -587,20 +587,6 @@ C_HousingLayout.MoveDraggedRoom # not-yet
 C_HousingLayout.MoveLayoutCamera # intentionally-unsupported: 3D camera/model
 C_HousingLayout.RotateFocusedRoom # not-yet
 C_HousingLayout.ZoomLayoutCamera # intentionally-unsupported: 3D camera/model
-C_HousingNeighborhood.CanReturnAfterVisitingHouse # not-yet: temporary Lua workaround
-C_HousingNeighborhood.GetCornerstoneHouseInfo # not-yet: temporary Lua workaround
-C_HousingNeighborhood.GetCornerstoneNeighborhoodInfo # not-yet: temporary Lua workaround
-C_HousingNeighborhood.GetCornerstonePurchaseMode # not-yet: temporary Lua workaround
-C_HousingNeighborhood.GetDiscountedMovePrice # not-yet: temporary Lua workaround
-C_HousingNeighborhood.GetMoveCooldownTime # not-yet: temporary Lua workaround
-C_HousingNeighborhood.GetNeighborhoodMapData # not-yet: temporary Lua workaround
-C_HousingNeighborhood.GetNeighborhoodPlotName # not-yet: temporary Lua workaround
-C_HousingNeighborhood.GetPreviousHouseIdentifier # not-yet: temporary Lua workaround
-C_HousingNeighborhood.HasPermissionToPurchase # not-yet: temporary Lua workaround
-C_HousingNeighborhood.IsNeighborhoodOwner # not-yet: temporary Lua workaround
-C_HousingNeighborhood.IsPlotAvailableForPurchase # not-yet: temporary Lua workaround
-C_HousingNeighborhood.IsPlotOwnedByPlayer # not-yet: temporary Lua workaround
-C_HousingNeighborhood.OnCornerstoneClosed # not-yet: temporary Lua workaround
 C_InterfaceFileManifest.GetInterfaceArtFiles # not-yet
 C_IslandsQueue.QueueForIsland # not-yet
 C_Item.ActionBindsItem # not-yet

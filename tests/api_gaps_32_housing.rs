@@ -93,12 +93,65 @@ fn forever_housing_layout_tracks_allowed_floor_selection() {
     let env = WowLuaEnv::new().unwrap();
     env.state().borrow_mut().housing.viewed_floor_permissions =
         [(0, true), (1, true), (2, false)].into_iter().collect();
-    env.exec(r#"
+    env.exec(
+        r#"
         C_HousingLayout.SetViewedFloor(1)
         assert(C_HousingLayout.GetViewedFloor() == 1)
         C_HousingLayout.SetViewedFloor(2)
         assert(C_HousingLayout.GetViewedFloor() == 1)
         C_HousingLayout.SetViewedFloor(0)
         assert(C_HousingLayout.GetViewedFloor() == 0)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
+}
+
+#[path = "common/selected_game_ui.rs"]
+mod selected_game_ui;
+
+#[cfg(feature = "client-retail")]
+fn neighborhood_ui() -> WowLuaEnv {
+    selected_game_ui::load_selected_game_ui("", &["Blizzard_HousingEventHandler"])
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_cornerstone_projects_purchase_and_move_observations() {
+    neighborhood_ui()
+        .exec(include_str!("fixtures/neighborhood_cornerstone.lua"))
+        .unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_neighborhood_map_projects_plots_and_names() {
+    let env = neighborhood_ui();
+    env.state()
+        .borrow_mut()
+        .housing
+        .location
+        .on_neighborhood_map = true;
+    env.exec(include_str!("fixtures/neighborhood_map.lua"))
+        .unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_neighborhood_visit_and_roster_use_supplied_permissions() {
+    let env = neighborhood_ui();
+    env.state()
+        .borrow_mut()
+        .housing
+        .location
+        .current_neighborhood_guid = Some("Neighborhood-59".into());
+    env.exec(include_str!("fixtures/neighborhood_visit.lua"))
+        .unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_cornerstone_and_neighborhood_snapshots_share_contract() {
+    let env = selected_game_ui::load_selected_game_ui("", &[]);
+    env.exec(include_str!("fixtures/neighborhood_shared.lua"))
+        .unwrap();
 }

@@ -29,6 +29,8 @@ mod layout_tests;
 #[cfg(feature = "housing-host-state")]
 pub mod location;
 mod market;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub mod neighborhood;
 #[cfg(feature = "housing-room-queries")]
 pub(crate) mod patch_12_0_7;
 #[cfg(any(
@@ -111,7 +113,10 @@ pub(crate) fn register_c_housing_surface(state: &mut LuaState) -> LuaResult<()> 
 
 fn register_profile_surface(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    presentation::register(state)?;
+    {
+        presentation::register(state)?;
+        neighborhood::register(state)?;
+    }
     catalog::register(state)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     catalog::register_limits(state)?;
