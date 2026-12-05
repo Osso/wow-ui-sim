@@ -157,6 +157,11 @@ fn original_visible_19_petition_rename(env: &WowLuaEnv) {
         include_str!("fixtures/retail_visible_ui_19/common.lua"),
         include_str!("fixtures/retail_visible_ui_19/petition_rename.lua"),
     ));
+    let expected = Some(("Item-0-00000001".into(), "Audit Renamed Again".into()));
+    assert_eq!(env.state().borrow().interaction_dialogs.last_petition_rename_request, expected);
+    env.state().borrow_mut().interaction_dialogs.petition.as_mut().unwrap().guid = None;
+    env.exec("RenamePetition('Missing Identity'); assert(select(2, GetPetitionInfo()) == 'Audit Renamed Again')").unwrap();
+    assert_eq!(env.state().borrow().interaction_dialogs.last_petition_rename_request, expected);
 }
 }
 

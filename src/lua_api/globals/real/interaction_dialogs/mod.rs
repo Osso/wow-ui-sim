@@ -26,6 +26,8 @@ pub use session_timers::{InstanceLock, LockEncounter, SessionTimers};
 pub struct DialogState {
     pub item_text: Option<ItemText>,
     pub petition: Option<Petition>,
+    /// Last admitted name-and-GUID query; not proof of server acceptance.
+    pub last_petition_rename_request: Option<(String, String)>,
     pub timers: SessionTimers,
     pub outgoing_duel_guids: Vec<String>,
 }

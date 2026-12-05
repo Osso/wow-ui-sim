@@ -10,4 +10,5 @@ for _,input in ipairs({{'AuditLounge','Audit Leader'},{'OtherLounge','Other Lead
         if text and text:find(owner,1,true) and text:find(channel,1,true) then found=true end
     end
     assert(found)
+    assert(select('#', DisplayChannelOwner(channel)) == 0)
 end

@@ -55,3 +55,5 @@ The pending items below preserve the earlier checkpoint, not current runtime sta
 ## Out of scope
 
 This bounded slice does not establish absent-target/negation/native/default semantics, full macro grammar, native UI, or a change to the separate `UnitHasVehicleUI` API. No vendor edits, getter overrides or inferred vehicle state from hostility.
+
+Parser result arity and matched-empty selection follow [the native reconciliation](target-marker-macro-command.md). Unmeasured vehicle predicate semantics are unchanged.

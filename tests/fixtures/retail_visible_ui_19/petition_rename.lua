@@ -1,4 +1,4 @@
-A_Admin.OpenPetition('guild','Audit Original','Join us',4,9,UnitName('player'),true,false,{'First Signer'}); tick()
+A_Admin.OpenPetition('guild','Audit Original','Join us',4,9,UnitName('player'),true,false,{'First Signer'},'Item-0-00000001'); tick()
 for _,name in ipairs({'Audit Renamed','Audit Renamed Again'}) do
     local button=PetitionFrameRenameButton
     assert(button:IsVisible() and button:IsEnabled()); button:Click(); tick()
@@ -8,3 +8,6 @@ for _,name in ipairs({'Audit Renamed','Audit Renamed Again'}) do
     assert(not dlg:IsVisible() and PetitionFrameCharterName:GetText()==name)
     assert(select(2,GetPetitionInfo())==name and GetNumPetitionNames()==1)
 end
+
+local oldTitle=select(2,GetPetitionInfo())
+assert(select('#',RenamePetition(' '))==0 and select(2,GetPetitionInfo())==oldTitle)

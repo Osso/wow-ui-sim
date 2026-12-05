@@ -15,7 +15,9 @@ strings. Answers: `ItemTextGetItem`, `ItemTextGetMaterial`, `ItemTextGetCreator`
 `ItemTextNextPage` / `ItemTextPrevPage` move one page and fire `ITEM_TEXT_READY`.
 `CloseItemText` ends the session and fires `ITEM_TEXT_CLOSED`.
 
-### A_Admin.OpenPetition(petitionType, title, bodyText, minSignatures, maxSignatures, originator, isOriginator, canSign, signatures) (Retail)
+### A_Admin.OpenPetition(petitionType, title, bodyText, minSignatures, maxSignatures, originator, isOriginator, canSign, signatures[, petitionGUID]) (Retail)
+
+Supply the petition GUID for a rename request. Without it, `RenamePetition` submits no query.
 
 Opens a `"guild"` or `"arena"` charter and fires `PETITION_SHOW`. `signatures`
 is an array of signer names. Answers: `GetPetitionInfo`, `GetNumPetitionNames`,
