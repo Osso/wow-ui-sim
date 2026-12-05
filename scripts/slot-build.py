@@ -21,8 +21,8 @@ import tomllib
 LIVE_RECEIPT_DAYS = 7
 TARGET_ROOT = Path("/home/osso/.cache/wow-ui-sim-targets")
 SOURCE_ROOT = Path("/home/osso/.cache/wow-ui-sim-srcmount")
-# Slots 2 (2026-10-27) and 4 (2026-12-04) are retired; slots 0, 1 and 3 remain.
-SLOTS = (0, 1, 3)
+# Slot 2 is retired (2026-10-27); slot 4 was restored on 2026-12-05 (user decision).
+SLOTS = (0, 1, 3, 4)
 CAPACITY = "/home/osso/.worktrees/logs/capacity.sh"
 LIBRARY_SUFFIXES = {".rlib", ".rmeta", ".so", ".a", ".dll", ".dylib"}
 # Cargo stdout/stderr is the warning-proof record; journald cannot preserve it.

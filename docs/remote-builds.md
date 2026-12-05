@@ -26,8 +26,8 @@ The Python profile launcher preserves `live`/`retail`, `ptr`, `mists`, and `all`
 
 ## Local slot builds
 
-Use `scripts/slot-build.py` for shared-slot Cargo builds. Slots 0, 1 and 3 are
-for general use. Slot 2 was retired on 2026-10-27 and slot 4 on 2026-12-04; both `slot-build.py --slot` and
+Use `scripts/slot-build.py` for shared-slot Cargo builds. Slots 0, 1, 3 and 4 are
+for general use (slot 4 was briefly retired on 2026-12-04 and restored on 2026-12-05). Slot 2 was retired on 2026-10-27; both `slot-build.py --slot` and
 `full-suite --target-dir` reject it. The Cargo command must pass
 `--message-format=json` before any `--`. Without it, artifact certification has no
 compiler-artifact records, so `slot-build.py` rejects the request before launch. It bind-mounts the lane

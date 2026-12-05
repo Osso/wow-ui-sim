@@ -134,8 +134,15 @@ class SlotBuildTests(unittest.TestCase):
                               "--slot-cap-gib", "40"])
         self.assertEqual(prune.call_args.args[2], 40 * 1024 ** 3)
 
+    def test_slot_four_is_accepted_for_prune_dry_run(self):
+        with patch.object(self.module, "prune_slot") as prune:
+            self.module.main(["--slot", "4", "--prune-dry-run"])
+        self.assertEqual(prune.call_args.args[0],
+                         self.module.TARGET_ROOT / "slot-4")
+        self.assertTrue(prune.call_args.kwargs["dry_run"])
+
     def test_retired_slots_are_rejected_before_launch(self):
-        for slot in ("2", "4"):
+        for slot in ("2",):
             with self.subTest(slot=slot), \
                     contextlib.redirect_stderr(io.StringIO()) as stderr, \
                     self.assertRaises(SystemExit) as exit_info:
