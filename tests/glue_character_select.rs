@@ -473,6 +473,13 @@ fn blizzard_ui_dir() -> std::path::PathBuf {
 }
 
 fn load_blizzard_screen(screen: ScreenKind) -> common::LockedEnv {
+    load_blizzard_screen_before_workarounds(screen, |_| {})
+}
+
+fn load_blizzard_screen_before_workarounds(
+    screen: ScreenKind,
+    before_workarounds: impl FnOnce(&WowLuaEnv),
+) -> common::LockedEnv {
     common::lock_env(move || {
         let env = WowLuaEnv::new().expect("Failed to create Lua environment");
         env.set_screen_size(1024.0, 768.0);
@@ -486,6 +493,7 @@ fn load_blizzard_screen(screen: ScreenKind) -> common::LockedEnv {
             }
         }
 
+        before_workarounds(&env);
         env.apply_post_load_workarounds();
         settle_headless_startup(&env);
         env
@@ -4181,4 +4189,72 @@ fn original_character_list_tooltip_uses_supplied_warband_group_cap() {
             assert(list.AddGroupButton.disabledTooltip == ADD_CHARACTER_GROUP_TOOLTIP_DISABLED:format(cap))
         end
     "#).unwrap();
+}
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn original_character_create_mode_shows_supplied_beginner_tutorial() {
+    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    for enabled in [false, true] {
+        env.state().borrow_mut().character_create_beginner_mode = enabled;
+        let shown: bool = env.eval(r#"
+            assert(debug.getinfo(CharacterCreateMixin.SetMode, 'S').source:find('Blizzard_CharacterCreate.lua', 1, true))
+            local function noop() end
+            local consumer = { ResetSubjectRotation = noop, IsMode = function() return false end,
+                EnableZoneChoiceMode = noop, UpdateForwardButton = noop, UpdateBackButton = noop }
+            -- Both selected source files define the private customization mode as 2.
+            CharacterCreateMixin.SetMode(consumer, 2)
+            return CharacterCreateFrame.NewPlayerTutorial:IsShown()
+        "#).unwrap();
+        assert_eq!(shown, enabled);
+    }
+}
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn original_character_create_faction_tracks_supplied_template_selection() {
+    let env = load_blizzard_screen_before_workarounds(ScreenKind::CharacterCreate, |env| {
+        env.exec("OriginalCreateFaction = CharacterCreateRaceAndClassMixin.GetCreateCharacterFaction").unwrap();
+    });
+    env.exec(r#"
+        CharacterCreateFrame.ZoneChoiceFrame.useNPE = false
+        assert(not CharacterCreateFrame:HasService() and not C_CharacterCreation.IsTimerunningEnabled())
+    "#).unwrap();
+    for (using, forcing, expected) in [(false, false, None), (true, false, Some(2)), (false, true, Some(2))] {
+        {
+            let mut state = env.state().borrow_mut();
+            state.character_create_using_template = using;
+            state.character_create_forcing_template = forcing;
+        }
+        let faction: Option<i32> = env.eval(r#"
+            assert(debug.getinfo(OriginalCreateFaction, 'S').source:find('Blizzard_CharacterCreate.lua', 1, true))
+            local consumer = { selectedRaceData = { isNeutralRace = true }, selectedClassData = {},
+                selectedFaction = 2, ClassTrialCheckButton = { Button = CreateFrame('CheckButton') } }
+            return OriginalCreateFaction(consumer)
+        "#).unwrap();
+        assert_eq!(faction, expected);
+    }
+}
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn original_trial_boost_eligibility_tracks_supplied_creation_restrictions() {
+    let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+    // Supply the independent native service decision: the nonzero native service
+    // feature-table path remains unmodeled. Do not replace the consumer or its restriction queries.
+    env.exec(r#"
+        assert(debug.getinfo(CharacterServices_CanTrialBoostCharacter, 'S').source:find('CharacterServices.lua', 1, true))
+        C_CharacterServices.IsTrialBoostEnabled = function() return true end
+        assert(not IsKioskGlueEnabled())
+        assert(not C_GameRules.IsGameRuleActive(Enum.GameRule.FullCharacterCreateDisabled))
+    "#).unwrap();
+    for (new_player, trial, allowed) in [(false, false, true), (true, false, false), (false, true, false)] {
+        {
+            let mut state = env.state().borrow_mut();
+            state.character_create_new_player_restricted = new_player;
+            state.character_create_trial_account_restricted = trial;
+        }
+        let actual: bool = env.eval("return CharacterServices_CanTrialBoostCharacter()").unwrap();
+        assert_eq!(actual, allowed);
+    }
 }

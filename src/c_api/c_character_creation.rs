@@ -91,7 +91,63 @@ fn update_registration(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {
     super::c_character_creation_submit_ptr::update_registration(state, namespace, is_glue)?;
     update_default_facing_registration(state, namespace, is_glue)?;
     update_retail_and_forever_registration(state, namespace, is_glue)?;
+    update_creation_policy_registration(state, namespace, is_glue)?;
     update_starting_zone_choices_registration(state, namespace, is_glue)
+}
+
+fn update_creation_policy_registration(
+    state: &mut LuaState,
+    namespace: GcRef<Table>,
+    is_glue: bool,
+) -> LuaResult<()> {
+    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        return Ok(());
+    }
+    let queries: [(&str, fn(&mut LuaState) -> LuaResult<u32>); 5] = [
+        ("UseBeginnerMode", use_beginner_mode),
+        ("IsUsingCharacterTemplate", is_using_character_template),
+        ("IsForcingCharacterTemplate", is_forcing_character_template),
+        ("IsNewPlayerRestricted", is_new_player_restricted),
+        ("IsTrialAccountRestricted", is_trial_account_restricted),
+    ];
+    for (name, query) in queries {
+        if is_glue {
+            table_set_rust_fn_static(state, namespace, name, query)?;
+        } else {
+            table_set_static(state, Val::Table(namespace), name, Val::Nil);
+        }
+    }
+    Ok(())
+}
+
+fn is_new_player_restricted(state: &mut LuaState) -> LuaResult<u32> {
+    let restricted = borrow_state(state)?.character_create_new_player_restricted;
+    state.push(Val::Bool(restricted));
+    Ok(1)
+}
+
+fn is_trial_account_restricted(state: &mut LuaState) -> LuaResult<u32> {
+    let restricted = borrow_state(state)?.character_create_trial_account_restricted;
+    state.push(Val::Bool(restricted));
+    Ok(1)
+}
+
+fn is_using_character_template(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?.character_create_using_template;
+    state.push(Val::Bool(enabled));
+    Ok(1)
+}
+
+fn is_forcing_character_template(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?.character_create_forcing_template;
+    state.push(Val::Bool(enabled));
+    Ok(1)
+}
+
+fn use_beginner_mode(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?.character_create_beginner_mode;
+    state.push(Val::Bool(enabled));
+    Ok(1)
 }
 
 fn update_altered_form_model_helper(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {
