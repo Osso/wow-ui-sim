@@ -442,8 +442,32 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
+#[cfg(feature = "client-retail")]
+fn display_guild_info(state: &mut LuaState) -> LuaResult<u32> {
+    let message = {
+        let sim = crate::lua_api::methods::borrow_state(state)?;
+        let Some(name) = sim.world.guild_name.as_deref() else {
+            return Ok(0);
+        };
+        let count = sim.world.guild_members.len();
+        let online = sim
+            .world
+            .guild_members
+            .iter()
+            .filter(|member| member.online)
+            .count();
+        // INFERRED simulator message, not a native format claim.
+        format!("{name}: {count} members, {online} online")
+    };
+    let value = crate::lua_api::methods::create_string(state, &message);
+    super::channel_verbs::publish_chat_list_message(state, "CHAT_MSG_SYSTEM", value, 0, "")?;
+    Ok(0)
+}
+
 fn register_guild_membership_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "IsInGuild", is_in_guild)?;
+    #[cfg(feature = "client-retail")]
+    LuaApiMut::register_function(lua, "GuildInfo", display_guild_info)?;
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail

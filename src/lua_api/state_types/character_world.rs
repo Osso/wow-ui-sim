@@ -539,6 +539,16 @@ pub struct WorldState {
     pub instance_name: String,
     pub instance_type: String,
     pub instance_difficulty: i32,
+    #[cfg(feature = "client-retail")]
+    pub selected_dungeon_difficulty: Option<i32>,
+    #[cfg(feature = "client-retail")]
+    pub selected_raid_difficulty: Option<i32>,
+    #[cfg(feature = "client-retail")]
+    pub selected_legacy_raid_difficulty: Option<i32>,
+    #[cfg(feature = "client-retail")]
+    pub instance_reset_requests: u64,
+    #[cfg(feature = "client-retail")]
+    pub last_toy_use_request: Option<u32>,
     pub instance_max_players: i32,
     pub in_instance: bool,
     /// Difficulty display string (e.g. "Normal", "Heroic", "Mythic").

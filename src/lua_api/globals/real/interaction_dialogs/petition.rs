@@ -133,11 +133,56 @@ fn close_petition(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+// INFERRED: local acceptance appends the named signer once and refreshes the view.
+#[cfg(feature = "client-retail")]
+fn sign_petition(state: &mut LuaState) -> LuaResult<u32> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let name = sim.player.name.clone();
+        let Some(petition) = sim.interaction_dialogs.petition.as_mut() else {
+            return Ok(0);
+        };
+        if petition.is_originator
+            || !petition.can_sign
+            || petition.signatures.contains(&name)
+            || petition.signatures.len() >= petition.max_signatures as usize
+        {
+            return Ok(0);
+        }
+        petition.signatures.push(name);
+        petition.can_sign = false;
+    }
+    fire(state, "PETITION_SHOW", Vec::new())?;
+    Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+fn rename_petition(state: &mut LuaState) -> LuaResult<u32> {
+    let name = String::from_stack(state, 1)?;
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let Some(petition) = sim.interaction_dialogs.petition.as_mut() else {
+            return Ok(0);
+        };
+        if !petition.is_originator || name.trim().is_empty() {
+            return Ok(0);
+        }
+        petition.title = name;
+    }
+    fire(state, "PETITION_SHOW", Vec::new())?;
+    Ok(0)
+}
+
 pub(super) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetPetitionInfo", get_petition_info)?;
     LuaApiMut::register_function(lua, "GetNumPetitionNames", get_num_petition_names)?;
     LuaApiMut::register_function(lua, "GetPetitionNameInfo", get_petition_name_info)?;
     LuaApiMut::register_function(lua, "CanSignPetition", can_sign_petition)?;
+    #[cfg(feature = "client-retail")]
+    {
+        LuaApiMut::register_function(lua, "SignPetition", sign_petition)?;
+        LuaApiMut::register_function(lua, "RenamePetition", rename_petition)?;
+    }
     LuaApiMut::register_function(lua, "ClosePetition", close_petition)
 }
 

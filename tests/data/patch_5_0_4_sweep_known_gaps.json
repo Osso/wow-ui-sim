@@ -109,7 +109,6 @@
   "diff-wt-global-api-ResetSetMerchantFilter-288",
   "diff-wt-global-api-SetActiveSpecGroup-289",
   "diff-wt-global-api-SetBlacklistMap-290",
-  "diff-wt-global-api-SetDungeonDifficultyID-291",
   "diff-wt-global-api-SetPendingReportPetTarget-294",
   "diff-wt-global-api-SetSpecialization-295",
   "diff-wt-global-api-SetTradeSkillCategoryFilter-296",
@@ -153,6 +152,5 @@
   "wt-global-api-LearnTalents-54",
   "wt-global-api-RemoveTalent-56",
   "wt-global-api-SetActiveSpecGroup-6",
-  "wt-global-api-SetDungeonDifficultyID-28",
   "wt-global-api-UnitIsRaidOfficer-15"
 ]

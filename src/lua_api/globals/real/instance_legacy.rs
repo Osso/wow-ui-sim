@@ -15,15 +15,76 @@ pub(crate) fn register_all(lua: &mut Lua) -> LuaResult<()> {
         "GetBaseDifficultyID",
         crate::c_api::c_encounter_journal_difficulty::get_base_difficulty_id,
     )?;
-    LuaApiMut::register_function(lua, "GetDungeonDifficultyID", get_dungeon_difficulty_id)
+    LuaApiMut::register_function(lua, "GetDungeonDifficultyID", get_dungeon_difficulty_id)?;
+    #[cfg(feature = "client-retail")]
+    register_selection(lua)?;
+    Ok(())
 }
 
 fn get_dungeon_difficulty_id(state: &mut LuaState) -> LuaResult<u32> {
     // INFERRED (R88g9, native evidence pending): use current difficulty; default to normal when unset.
-    let difficulty = match borrow_state(state)?.world.instance_difficulty {
+    let sim = borrow_state(state)?;
+    #[cfg(feature = "client-retail")]
+    let selected = sim.world.selected_dungeon_difficulty;
+    #[cfg(not(feature = "client-retail"))]
+    let selected = None;
+    let difficulty = match selected.unwrap_or(sim.world.instance_difficulty) {
         id if id > 0 => id,
         _ => DEFAULT_DUNGEON_DIFFICULTY_ID,
     };
+    drop(sim);
     state.push(Val::Num(f64::from(difficulty)));
     Ok(1)
+}
+
+// Retail InstanceDocumentation.lua:195–229. INFERRED: select only the ID families
+// exposed by the original menu; the current instance observation remains unchanged.
+#[cfg(feature = "client-retail")]
+fn register_selection(lua: &mut Lua) -> LuaResult<()> {
+    LuaApiMut::register_function(lua, "SetDungeonDifficultyID", set_dungeon_difficulty)?;
+    LuaApiMut::register_function(lua, "SetRaidDifficultyID", set_raid_difficulty)?;
+    LuaApiMut::register_function(lua, "SetLegacyRaidDifficultyID", set_legacy_raid_difficulty)?;
+    LuaApiMut::register_function(lua, "ResetInstances", reset_instances)
+}
+
+#[cfg(feature = "client-retail")]
+fn set_dungeon_difficulty(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let id = i32::from_stack(state, 1)?;
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    if !sim.world.in_instance && matches!(id, 1 | 2 | 23) {
+        sim.world.selected_dungeon_difficulty = Some(id);
+    }
+    Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+fn set_raid_difficulty(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let id = i32::from_stack(state, 1)?;
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    if !sim.world.in_instance && matches!(id, 14 | 15 | 16) {
+        sim.world.selected_raid_difficulty = Some(id);
+    }
+    Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+fn set_legacy_raid_difficulty(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let id = i32::from_stack(state, 1)?;
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    if !sim.world.in_instance && matches!(id, 3..=6) {
+        sim.world.selected_legacy_raid_difficulty = Some(id);
+    }
+    Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+fn reset_instances(state: &mut LuaState) -> LuaResult<u32> {
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    if sim.global_observations.show_reset_instances && !sim.world.in_instance {
+        sim.world.instance_reset_requests += 1;
+    }
+    Ok(0)
 }

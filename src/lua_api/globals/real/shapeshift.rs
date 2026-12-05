@@ -176,6 +176,25 @@ fn cast_shapeshift_form(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+// INFERRED: cancelling an active form uses the existing toggle and power update.
+#[cfg(feature = "client-retail")]
+fn cancel_shapeshift_form(state: &mut LuaState) -> LuaResult<u32> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        if !sim.shapeshift_forms.iter().any(|form| form.is_active) {
+            return Ok(0);
+        }
+        for form in &mut sim.shapeshift_forms {
+            form.is_active = false;
+        }
+        sim.select_form_power();
+    }
+    fire_named_event_state(state, "UPDATE_SHAPESHIFT_FORM", &[]);
+    let player = create_string(state, "player");
+    fire_named_event_state(state, "UNIT_DISPLAYPOWER", &[player]);
+    Ok(0)
+}
+
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetNumShapeshiftForms", get_num_shapeshift_forms)?;
     LuaApiMut::register_function(lua, "GetShapeshiftForm", get_shapeshift_form)?;
@@ -186,5 +205,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         get_shapeshift_form_cooldown,
     )?;
     LuaApiMut::register_function(lua, "CastShapeshiftForm", cast_shapeshift_form)?;
+    #[cfg(feature = "client-retail")]
+    LuaApiMut::register_function(lua, "CancelShapeshiftForm", cancel_shapeshift_form)?;
     Ok(())
 }

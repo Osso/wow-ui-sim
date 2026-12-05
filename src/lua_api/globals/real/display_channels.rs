@@ -23,6 +23,8 @@ const QUERIES: &[(&str, RustFn)] = &[
     ("IsDisplayChannelModerator", is_moderator),
     ("IsDisplayChannelOwner", is_owner),
     ("SetChannelOwner", set_owner),
+    #[cfg(feature = "client-retail")]
+    ("DisplayChannelOwner", display_channel_owner),
     ("ChannelUnban", unban),
     ("ChannelToggleAnnouncements", toggle_announcements),
 ];
@@ -154,6 +156,46 @@ fn leave_channel(state: &mut LuaState, index: Option<usize>) -> LuaResult<u32> {
         "",
     );
     fire_named_event_state(state, "CHANNEL_UI_UPDATE", &[]);
+    Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+fn display_channel_owner(state: &mut LuaState) -> LuaResult<u32> {
+    let name = String::from_stack(state, 1)?;
+    let (id, name, owner) = {
+        let sim = borrow_state(state)?;
+        let Some(index) = channel_index(&sim, &name) else {
+            return Ok(0);
+        };
+        let channel = &sim.chat_channels[index];
+        let Some(owner) = channel.owner.clone() else {
+            return Ok(0);
+        };
+        (index + 1, channel.name.clone(), owner)
+    };
+    publish_owner_reply(state, id, &name, &owner)
+}
+
+#[cfg(feature = "client-retail")]
+fn publish_owner_reply(state: &mut LuaState, id: usize, name: &str, owner: &str) -> LuaResult<u32> {
+    use crate::lua_api::methods::{call_function_state, create_string, table_get};
+    let formatter = table_get(state, Val::Table(state.global), "format");
+    let template = table_get(state, Val::Table(state.global), "CHAT_CHANNEL_OWNER_NOTICE");
+    let channel = create_string(state, &format!("{id}. {name}"));
+    let owner = create_string(state, owner);
+    let message = call_function_state(
+        state,
+        formatter,
+        &[template, Val::Num(id as f64), channel, owner],
+    )?;
+    // INFERRED local reply: independent of a chat window's channel subscriptions.
+    crate::lua_api::globals::channel_verbs::publish_chat_list_message(
+        state,
+        "CHAT_MSG_SYSTEM",
+        message,
+        0,
+        "",
+    )?;
     Ok(0)
 }
 

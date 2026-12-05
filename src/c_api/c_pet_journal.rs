@@ -24,7 +24,7 @@ use rilua::{LuaResult, Val};
 pub(super) mod abilities;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod mutations;
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod summon;
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -50,7 +50,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         mutations::register(state, namespace)?;
         table_set_rust_fn_static(state, namespace, "PetCanBeReleased", pet_can_be_released)?;
     }
-    #[cfg(feature = "client-wowforever")]
     summon::register(state, namespace)?;
     Ok(())
 }

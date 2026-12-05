@@ -21,7 +21,7 @@ pub(crate) struct GlobalObservations {
     dual_wield_allowed: bool,
     dual_wield_penalty: bool,
     ignore_dual_wield_weapon: bool,
-    show_reset_instances: bool,
+    pub(crate) show_reset_instances: bool,
     maps_with_difficulty_change: BTreeSet<u32>,
     current_map_difficulty_change_allowed: bool,
     console_active: bool,
