@@ -122,3 +122,20 @@ fn original_voice_mute_buttons_and_volume_slider(env: &WowLuaEnv) {
     env.exec(include_str!("fixtures/voice_members/controls.lua")).unwrap();
 }
 }
+
+// Preserve the historical standalone channel snapshot test in a registered group.
+prefork_full_ui_case! {
+fn voice_channel_supplied_snapshot_preserves_original_contract(env: &WowLuaEnv) {
+    env.exec(include_str!("fixtures/voice_members/snapshot-before.lua")).unwrap();
+    let mut raid = voice_channel(71, vec![voice_member(9, "Player-1-00000009", "Voice Player", false, true, 75.0)]);
+    raid.members[0].energy = 0.25;
+    raid.channel_type = 2;
+    raid.name = "Raid Voice".into();
+    raid.club_id = "9007199254740993".into();
+    raid.stream_id = "20".into();
+    raid.volume = 0.75;
+    raid.is_transmitting = true;
+    env.state().borrow_mut().voice_channels.push(raid);
+    env.exec(include_str!("fixtures/voice_members/snapshot-after.lua")).unwrap();
+}
+}
