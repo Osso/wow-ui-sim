@@ -1246,7 +1246,6 @@ fn forever_soulbind_socket_transactions_and_links() {
 #[test]
 fn forever_original_soulbind_viewer_uses_supplied_state() {
     let env = crate::common::forever_game_env();
-    env.state().borrow_mut().populate_shipped_scenario();
     env.exec(include_str!("fixtures/soulbind_socket_snapshot.lua")).unwrap();
     env.exec(include_str!("fixtures/soulbind_viewer_forever.lua")).unwrap();
     for other_active in [false, true] {

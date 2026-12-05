@@ -1,6 +1,6 @@
 A_Admin.SetManualClock(100)
 local function tick() A_Admin.AdvanceTime(0.1); A_Admin.AdvanceTime(0.1) end
-A_Admin.SetAccountCurrencyTransferEnabled(true)
+A_Admin.SetAccountCurrencyTransferEnabled(false)
 ToggleCharacter('TokenFrame'); tick()
 A_Admin.SetCurrencyTransferHistory(false,'[]')
 CurrencyTransferLog:Show(); tick()
