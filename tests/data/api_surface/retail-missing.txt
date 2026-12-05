@@ -880,7 +880,6 @@ C_TradeSkillUI.GetCraftingOperationInfoForOrder # not-yet
 C_TradeSkillUI.GetGatheringOperationInfo # not-yet
 C_TradeSkillUI.GetObliterateSpellID # not-yet
 C_TradeSkillUI.GetProfessionForCursorItem # not-yet
-C_TradeSkillUI.GetProfessionNameForSkillLineAbility # not-yet
 C_TradeSkillUI.GetRecipeInfoForSkillLineAbility # not-yet
 C_TradeSkillUI.GetRecipeItemLevelFilter # not-yet
 C_TradeSkillUI.GetSubCategories # not-yet

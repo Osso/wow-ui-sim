@@ -6,7 +6,7 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, table_get, table_set, table_set_num,
     val_to_string,
 };
-use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -95,7 +95,32 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     ] {
         table_set_rust_fn_static(state, orders, name, function)?;
     }
+    let trade = crate::c_api::ensure_namespace(state, "C_TradeSkillUI")?;
+    table_set_rust_fn_static(
+        state,
+        trade,
+        "GetProfessionNameForSkillLineAbility",
+        profession_name,
+    )?;
     Ok(())
+}
+
+fn profession_name(state: &mut LuaState) -> LuaResult<u32> {
+    let ability = i32::from_stack(state, 1)?;
+    let profession = borrow_state(state)?
+        .crafting
+        .reagents
+        .order_recipes
+        .get(&ability)
+        .and_then(|&spell| profession_data::get_profession_for_recipe(spell));
+    let profession = profession.ok_or_else(|| {
+        rilua::runtime_error(format!(
+            "native-unknown: no profession catalog mapping for skill line ability {ability}"
+        ))
+    })?;
+    let name = create_string(state, profession.name);
+    state.push(name);
+    Ok(1)
 }
 
 pub(crate) fn order_recipe_mapping() -> impl Iterator<Item = (i32, i32)> {

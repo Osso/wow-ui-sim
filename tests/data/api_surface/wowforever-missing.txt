@@ -725,7 +725,6 @@ C_TradeSkillUI.GetCraftingOperationInfo # not-yet
 C_TradeSkillUI.GetCraftingOperationInfoForOrder # not-yet
 C_TradeSkillUI.GetGatheringOperationInfo # not-yet
 C_TradeSkillUI.GetProfessionForCursorItem # not-yet
-C_TradeSkillUI.GetProfessionNameForSkillLineAbility # not-yet
 C_TradeSkillUI.GetRecipeInfoForSkillLineAbility # not-yet
 C_TradeSkillUI.HasFavoriteOrderRecipes # not-yet
 C_TradeSkillUI.IsEnchantTargetValid # not-yet

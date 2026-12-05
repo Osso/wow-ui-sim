@@ -57,3 +57,7 @@ Handoff `native-evidence-70688/WM87-profspecs-tabstate-favorite-orders.md` (Reta
 ## PTR registration
 
 VERIFIED: PTR 70493 `Blizzard_Professions/Blizzard_ProfessionsSpecializationsTemplates.lua:144` consumes `GetStateForTab`. Its registered contract is the same as Retail WM87, **INFERRED for PTR** pending native R85 evidence; Retail native findings do not establish PTR parity.
+
+## Customer order form
+
+VERIFIED: `TradeSkillUIDocumentation.lua:497` (Retail) and `:512` (PTR, Forever) declare `GetProfessionNameForSkillLineAbility`. The original order form formats the returned profession name. INFERRED: look up the supplied ability-to-recipe relation and resolve its profession from the recipe catalog. An unmapped ability reports the missing simulator input; native invalid-ID semantics are UNKNOWN.
