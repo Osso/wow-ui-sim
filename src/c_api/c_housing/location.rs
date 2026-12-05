@@ -83,7 +83,8 @@ fn room_count(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn register_name_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
-    builder.set_function("SetCurrentNeighborhoodName", set_current_name)
+    super::neighborhood::register_admin(builder)?
+        .set_function("SetCurrentNeighborhoodName", set_current_name)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
