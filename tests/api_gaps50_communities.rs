@@ -175,3 +175,132 @@ fn original_chat_frame_removes_joined_community_channels() {
     seed_chat_community(&env, "chat-beta");
     env.exec(ORIGINAL_CHAT_CHANNELS).unwrap();
 }
+
+const ORIGINAL_TICKET_MANAGER: &str = r#"
+    local function createClub(name)
+        C_Club.CreateClub(name, name, '', Enum.ClubType.Character, 7)
+        for _, club in ipairs(C_Club.GetSubscribedClubs()) do
+            if club.name == name then return club.clubId end
+        end
+    end
+    local a,b = createClub('Ticket A'), createClub('Ticket B')
+    for _, id in ipairs({a,b}) do A_Admin.SetClubTicketPrivileges(id, true, true, true) end
+    local dialog = CommunitiesTicketManagerDialog
+    dialog:SetClubId(a)
+    dialog:GenerateLink(2, 3600)
+    dialog:SetClubId(b)
+    dialog:GenerateLink(0, 0)
+    dialog:Show()
+    local second = dialog:GetFirstTicketInfo()
+    assert(second.allowedRedeemCount == 0 and second.expirationTime == 0)
+    assert(dialog.UsesText:GetText() == COMMUNITIES_INVITE_MANAGER_USES_UNLIMITED)
+    assert(dialog.ExpiresText:GetText() == COMMUNITIES_INVITE_MANAGER_EXPIRES_NEVER)
+    dialog:Hide()
+    dialog:SetClubId(a)
+    dialog:Show()
+    local first = dialog:GetFirstTicketInfo()
+    assert(first.ticketId ~= second.ticketId and first.allowedRedeemCount == 2)
+    assert(first.expirationTime - first.creationTime == 3600000000)
+    assert(tonumber(dialog.UsesText:GetText()) == 2)
+    local function revoke(expected)
+        local entry
+        dialog.InviteManager.ScrollBox:ForEachFrame(function(frame, data)
+            if data.ticketId == expected then entry = frame end
+        end)
+        assert(entry, 'original ticket entry not realized')
+        entry:RevokeTicket()
+        assert(#C_Club.GetTickets(dialog:GetClubId()) == 0)
+        assert(#dialog:GetTickets() == 0)
+    end
+    revoke(first.ticketId)
+    assert(C_Club.GetTickets(b)[1].ticketId == second.ticketId)
+    dialog:Hide()
+    dialog:SetClubId(b)
+    dialog:Show()
+    revoke(second.ticketId)
+    dialog:Hide()
+"#;
+
+#[test]
+fn original_ticket_manager_generates_reads_and_revokes_distinct_links() {
+    communities().exec(ORIGINAL_TICKET_MANAGER).unwrap();
+}
+
+const ORIGINAL_TICKET_HYPERLINK: &str = r#"
+    local success = Enum.ClubErrorType.ErrorCommunitiesNone
+    A_Admin.SetClubTicketOffer('offer-a', success, false, 'remote-a', 'Orchard', 'Apples', Enum.ClubType.Character, 7, 'Welcome')
+    A_Admin.SetClubTicketOffer('offer-b', success, false, 'remote-b', 'Workshop', 'Tools', Enum.ClubType.Character, 8, 'Welcome')
+    local list = CommunitiesFrame.CommunitiesList
+    local frame = CommunitiesFrame.TicketFrame
+    for _, pair in ipairs({{'offer-a', 'remote-a', 'Orchard'}, {'offer-b', 'remote-b', 'Workshop'}}) do
+        assert(C_Club.GetLastTicketResponse(pair[1]) == nil)
+        CommunitiesHyperlink.OnClickLink(pair[1])
+        local entry = list:GetTicketInfoForClubId(pair[2])
+        assert(entry and entry.ticketId == pair[1] and entry.clubInfo.name == pair[3])
+        assert(frame.Name:GetText() == pair[3])
+        frame:AcceptTicket()
+        assert(list:GetTicketInfoForClubId(pair[2]) == nil)
+    end
+    local requested = A_Admin.GetClubTicketRequests(false)
+    local redeemed = A_Admin.GetClubTicketRequests(true)
+    assert(#requested == 2 and requested[1] == 'offer-a' and requested[2] == 'offer-b')
+    assert(#redeemed == 2 and redeemed[1] == 'offer-a' and redeemed[2] == 'offer-b')
+"#;
+
+#[test]
+fn original_ticket_hyperlink_displays_and_redeems_distinct_remote_offers() {
+    communities().exec(ORIGINAL_TICKET_HYPERLINK).unwrap();
+}
+
+const ORIGINAL_CLUB_SETTINGS: &str = r#"
+    C_Club.CreateClub('Settings A', 'Alpha', '', Enum.ClubType.Character, 7)
+    C_Club.CreateClub('Settings B', 'Beta', '', Enum.ClubType.Character, 8)
+    local a,b
+    for _, club in ipairs(C_Club.GetSubscribedClubs()) do
+        if club.name == 'Settings A' then a = club.clubId end
+        if club.name == 'Settings B' then b = club.clubId end
+    end
+    C_Club.EditClub(a,nil,nil,nil,nil,nil,true)
+    C_Club.EditClub(b,nil,nil,nil,nil,nil,true)
+    A_Admin.SetClubOppositeFactionMembers(a,true)
+    A_Admin.SetClubOppositeFactionMembers(b,false)
+    local d = CommunitiesSettingsDialog
+    d:SetClubId(a)
+    assert(d.ShortNameEdit:GetText() == 'Alpha')
+    assert(d.CrossFactionToggle.CheckButton:GetChecked() and not d.CrossFactionToggle.CheckButton:IsEnabled())
+    d:SetClubId(b)
+    assert(d.ShortNameEdit:GetText() == 'Beta')
+    assert(d.CrossFactionToggle.CheckButton:GetChecked() and d.CrossFactionToggle.CheckButton:IsEnabled())
+    d.NameEdit:SetText('Changed B')
+    d.ShortNameEdit:SetText('CB')
+    d.Description.EditBox:SetText('New description')
+    d.MessageOfTheDay.EditBox:SetText('Welcome B')
+    d.CrossFactionToggle.CheckButton:SetChecked(false)
+    CommunitiesSettingsDialogAcceptButton_OnClick(d.Accept)
+    local ca,cb = C_Club.GetClubInfo(a), C_Club.GetClubInfo(b)
+    assert(ca.name == 'Settings A' and ca.shortName == 'Alpha' and ca.crossFaction)
+    assert(cb.name == 'Changed B' and cb.shortName == 'CB' and not cb.crossFaction)
+    assert(cb.description == 'New description' and cb.broadcast == 'Welcome B')
+    A_Admin.SetClubNameResultText(Enum.ValidateNameResult.NoName, 'Supply a community name')
+    d:SetClubId(b)
+    d.NameEdit:SetText('')
+    CommunitiesSettingsDialogAcceptButton_OnEnter(d.Accept)
+    assert(GameTooltip:IsShown())
+"#;
+
+#[test]
+fn original_club_settings_projects_edits_faction_and_validation() {
+    let env = communities();
+    env.exec(ORIGINAL_CLUB_SETTINGS).unwrap();
+    {
+        let sim = env.state().borrow();
+        let id = sim.widgets.get_id_by_name("GameTooltip").unwrap();
+        assert!(sim.tooltips[&id].lines[0].left_text.contains("Supply a community name"));
+    }
+    env.exec(r#"
+        local d = CommunitiesSettingsDialog
+        d.NameEdit:SetText('Valid Name')
+        CommunitiesSettingsDialogAcceptButton_OnEnter(d.Accept)
+        assert(not GameTooltip:IsShown())
+    "#).unwrap();
+}

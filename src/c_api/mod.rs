@@ -581,6 +581,8 @@ mod club_inputs;
 mod club_members;
 pub mod club_model;
 pub mod club_self_invitations;
+mod club_settings;
+mod club_tickets;
 mod club_unread;
 pub(crate) mod crafting_execution;
 pub(crate) mod crafting_input;

@@ -57,7 +57,7 @@ fn register_invitation_and_validation(
 }
 
 // INFERRED minimum admission rule. Enum values: ValidateNameConstantsDocumentation.lua:27-29.
-fn club_text_result(text: &str, field: i32) -> i32 {
+pub(super) fn club_text_result(text: &str, field: i32) -> i32 {
     if matches!(field, 0 | 1 | 4) && text.trim().is_empty() {
         2
     } else {
@@ -269,6 +269,13 @@ fn publish_club_preferences(
     table: Val,
     metadata: &super::club_model::ClubMetadata,
 ) {
+    if let Some(short_name) = &metadata.short_name {
+        let value = create_string(state, short_name);
+        table_set(state, table, "shortName", value);
+    }
+    if let Some(cross_faction) = metadata.cross_faction {
+        table_set(state, table, "crossFaction", Val::Bool(cross_faction));
+    }
     if let Some(time) = metadata.favorite_time {
         table_set(state, table, "favoriteTimeStamp", Val::Num(time as f64));
     }
@@ -392,12 +399,15 @@ fn privileges(state: &mut LuaState) -> LuaResult<u32> {
     let club = read_club(state)?;
     let table = create_table(state);
     for field in PRIVILEGES {
-        table_set(
-            state,
-            table,
-            field,
-            Val::Bool(club.as_ref().is_some_and(|club| club.privilege(field))),
-        );
+        let allowed = match &club {
+            Some(club) => borrow_state(state)?
+                .clubs
+                .tickets
+                .privilege(&club.id, field)
+                .unwrap_or_else(|| club.privilege(field)),
+            None => false,
+        };
+        table_set(state, table, field, Val::Bool(allowed));
     }
     let roles = club.as_ref().map(Club::kickable_roles).unwrap_or_default();
     let kickable = build_role_array(state, &roles);
@@ -457,6 +467,12 @@ fn create_club(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     let id = insert_club(state, name, description, club_type, avatar_id)?;
+    borrow_state_mut(state)?
+        .clubs
+        .metadata
+        .entry(id.clone())
+        .or_default()
+        .short_name = Some(short_name);
     fire_club_event(state, "CLUB_ADDED", &id);
     Ok(0)
 }

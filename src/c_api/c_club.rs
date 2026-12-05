@@ -29,6 +29,8 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         } else {
             builder
         };
+        let builder = super::club_tickets::register_admin(builder)?;
+        let builder = super::club_settings::register_admin(builder)?;
         builder
             .set_function("SetAccountMutedClub", set_account_muted_club)?
             .set_function("SetClubTypeAllowed", set_club_type_allowed)
@@ -83,6 +85,8 @@ fn register_club_profile_methods(state: &mut LuaState, table_ref: GcRef<Table>) 
     register_friend_request_methods(state, table_ref)?;
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         super::club_changes::register(state, table_ref)?;
+        super::club_tickets::register(state, table_ref)?;
+        super::club_settings::register(state, table_ref)?;
         if ACTIVE == ClientProfile::Retail {
             table_set_rust_fn_static(state, table_ref, "GetAvatarIdList", get_avatar_ids)?;
         }
