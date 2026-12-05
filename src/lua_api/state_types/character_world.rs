@@ -599,6 +599,8 @@ pub struct WorldState {
     pub guild_charter_name: Option<String>,
     pub guild_rank: Option<String>,
     pub guild_num_members: i32,
+    /// Supplied month, day, year and account count for the GuildInfo report.
+    pub guild_info_details: Option<[i32; 4]>,
     pub guild_perks: Vec<GuildPerk>,
     pub great_vault_activities: Vec<GreatVaultActivity>,
     pub great_vault_has_rewards: bool,

@@ -17,29 +17,42 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
     table_set_rust_fn_static(state, namespace, "DismissSummonedPet", dismiss_pet)
 }
 
-// INFERRED from Shared/SlashCommands.lua:1628: only the second return is
-// consumed. The first return and exact duplicate-name rules remain UNKNOWN.
+// R88h175 (Retail 70688): first matching owned entry, followed by the catalog.
 #[cfg(feature = "client-retail")]
 fn find_pet_id_by_name(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
-    let id = borrow_state(state)?
-        .world
-        .pets
-        .iter()
-        .filter(|pet| pet.is_collected)
-        .find(|pet| {
-            pet.custom_name
-                .as_deref()
-                .unwrap_or(&pet.name)
-                .eq_ignore_ascii_case(&name)
-        })
-        .map(|pet| pet.pet_id.clone());
-    state.push(Val::Nil);
-    let value = id
+    let matched = {
+        let sim = borrow_state(state)?;
+        match_pet_name(&sim.world.pets, &name)
+    };
+    let Some((species, guid)) = matched else {
+        return Ok(0);
+    };
+    state.push(Val::Num(f64::from(species)));
+    let value = guid
         .as_deref()
         .map_or(Val::Nil, |guid| create_string(state, guid));
     state.push(value);
     Ok(2)
+}
+
+#[cfg(feature = "client-retail")]
+fn match_pet_name(
+    pets: &[crate::lua_api::state_types::PetData],
+    name: &str,
+) -> Option<(u32, Option<String>)> {
+    let owned = pets.iter().filter(|pet| pet.is_collected).find(|pet| {
+        pet.custom_name
+            .as_deref()
+            .is_some_and(|custom| custom.eq_ignore_ascii_case(name))
+            || pet.name.eq_ignore_ascii_case(name)
+    });
+    if let Some(pet) = owned {
+        return Some((pet.species_id, Some(pet.pet_id.clone())));
+    }
+    pets.iter()
+        .find(|pet| pet.name.eq_ignore_ascii_case(name))
+        .map(|pet| (pet.species_id, None))
 }
 
 fn owns_pet(state: &LuaState, guid: &str) -> bool {

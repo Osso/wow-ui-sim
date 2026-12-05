@@ -7,3 +7,7 @@ for _,cmd in ipairs({'/cancelform','/cancelform [nomod]'}) do
     send(cmd)
     assert(GetShapeshiftForm()==0 and not button:GetChecked())
 end
+
+assert(select('#', CancelShapeshiftForm())==0 and GetShapeshiftForm()==0)
+button:Click('LeftButton'); tick()
+assert(select('#', CancelShapeshiftForm())==0 and GetShapeshiftForm()==0)

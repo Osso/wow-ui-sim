@@ -97,6 +97,11 @@ fn original_visible_19_cancel_form(env: &WowLuaEnv) {
         include_str!("fixtures/retail_visible_ui_19/common.lua"),
         include_str!("fixtures/retail_visible_ui_19/cancel_form.lua"),
     ));
+    env.exec("StanceButton1:Click('LeftButton')").unwrap();
+    assert!(env.state().borrow().shapeshift_forms[0].is_active);
+    env.state().borrow_mut().player.present = false;
+    env.exec("assert(select('#', CancelShapeshiftForm()) == 0)").unwrap();
+    assert!(env.state().borrow().shapeshift_forms[0].is_active);
 }
 }
 
@@ -152,6 +157,11 @@ fn original_visible_19_petition_rename(env: &WowLuaEnv) {
         include_str!("fixtures/retail_visible_ui_19/common.lua"),
         include_str!("fixtures/retail_visible_ui_19/petition_rename.lua"),
     ));
+    let expected = Some(("Item-0-00000001".into(), "Audit Renamed Again".into()));
+    assert_eq!(env.state().borrow().interaction_dialogs.last_petition_rename_request, expected);
+    env.state().borrow_mut().interaction_dialogs.petition.as_mut().unwrap().guid = None;
+    env.exec("RenamePetition('Missing Identity'); assert(select(2, GetPetitionInfo()) == 'Audit Renamed Again')").unwrap();
+    assert_eq!(env.state().borrow().interaction_dialogs.last_petition_rename_request, expected);
 }
 }
 
@@ -161,6 +171,21 @@ fn original_visible_19_pet_summon(env: &WowLuaEnv) {
         include_str!("fixtures/retail_visible_ui_19/common.lua"),
         include_str!("fixtures/retail_visible_ui_19/pet_summon.lua"),
     ));
+    let (first, second) = {
+        let mut sim = env.state().borrow_mut();
+        let pets = &mut sim.world.pets;
+        let first = pets.iter_mut().find(|pet| pet.pet_id == "BattlePet-0-00000001").unwrap();
+        first.custom_name = Some("Audit Custom".into());
+        let first = first.species_id;
+        let second = pets.iter_mut().find(|pet| pet.pet_id == "BattlePet-0-00000002").unwrap();
+        second.custom_name = Some("Mechanical Squirrel".into());
+        let second = second.species_id;
+        (first, second)
+    };
+    env.exec(&format!("AuditCheckPetLookup({first}, {second})")).unwrap();
+    env.state().borrow_mut().world.pets.iter_mut()
+        .filter(|pet| pet.species_id == second).for_each(|pet| pet.is_collected = false);
+    env.exec(&format!("local id, guid = C_PetJournal.FindPetIDByName('Phoenix Hatchling'); assert(id == {second} and guid == nil); assert(select('#', C_PetJournal.FindPetIDByName('Phoenix Hatchling')) == 2)")).unwrap();
 }
 }
 
@@ -207,5 +232,27 @@ fn original_visible_19_toy_use(env: &WowLuaEnv) {
         env.exec(&format!("AuditUseToy({id})")).unwrap();
         assert_eq!(env.state().borrow().world.last_toy_use_request, Some(id));
     }
+    env.exec("assert(select('#', UseToy(166779)) == 0)").unwrap();
+    assert_eq!(env.state().borrow().world.last_toy_use_request, Some(166779));
+    env.exec("assert(select('#', UseToyByName('Missing Audit Toy')) == 0)").unwrap();
+    assert_eq!(env.state().borrow().world.last_toy_use_request, Some(0));
+    env.exec("assert(select('#', UseToyByName(C_ToyBox.GetToyLink(13379))) == 0)").unwrap();
+    assert_eq!(env.state().borrow().world.last_toy_use_request, Some(13379));
+    check_toy_name_order(env);
 }
+}
+
+fn check_toy_name_order(env: &WowLuaEnv) {
+    let first_id = {
+        let mut sim = env.state().borrow_mut();
+        let toys = &mut sim.world.toys;
+        toys[0].name = "Audit Twin".into();
+        toys[0].is_collected = false;
+        toys[1].name = "Audit Twin".into();
+        toys[0].item_id
+    };
+    env.exec("assert(select('#', UseToyByName('AUDIT TWIN')) == 0)").unwrap();
+    assert_eq!(env.state().borrow().world.last_toy_use_request, Some(first_id));
+    env.exec("UseToyByName('Audit')").unwrap();
+    assert_eq!(env.state().borrow().world.last_toy_use_request, Some(0));
 }

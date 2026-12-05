@@ -5,37 +5,15 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 #[test]
 fn cmd_option_returns_only_explicit_unit_from_the_selected_clause() {
     let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
-        local function check(text, expectedValue, expectedUnit)
-            local function inspect(...)
-                assert(select('#', ...) == (expectedValue == nil and 1 or 2))
-                local value, unit = ...
-                assert(value == expectedValue)
-                assert(unit == expectedUnit)
-            end
-            inspect(SecureCmdOptionParse(text))
-        end
-        check('plain', 'plain', nil)
-        check('[nocombat] 2', '2', nil)
-        check('[] 3', '3', nil)
-        check('[@focus] 4', '4', 'focus')
-        check('[target=focus] 5', '5', 'focus')
-        check('[unit=focus] 6', '6', 'focus')
-        check('[@target] 7', '7', 'target')
-        check('[@focus,combat] 1; fallback', 'fallback', nil)
-        check('[combat] 1; [@player,exists] 8', '8', 'player')
-        check('[@player,@focus] 1', '1', 'focus')
-        check('[unknown] 1', nil, nil)
-        check('', nil, nil)
-        "#,
-    )
-    .unwrap();
+    env.exec(include_str!("fixtures/cmd_option_selected_unit.lua"))
+        .unwrap();
     env.state().borrow_mut().player.in_combat = true;
     env.exec(
         r#"
         local value, unit = SecureCmdOptionParse('[@focus,combat] 1; fallback')
         assert(value == '1' and unit == 'focus')
+        assert(select('#', SecureCmdOptionParse('[nocombat] 1')) == 0)
+        assert(SecureCmdOptionParse('[combat]; fallback') == '')
         "#,
     )
     .unwrap();

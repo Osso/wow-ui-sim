@@ -444,24 +444,39 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
 
 #[cfg(feature = "client-retail")]
 fn display_guild_info(state: &mut LuaState) -> LuaResult<u32> {
-    let message = {
-        let sim = crate::lua_api::methods::borrow_state(state)?;
-        let Some(name) = sim.world.guild_name.as_deref() else {
+    use crate::lua_api::methods::{borrow_state, create_string};
+    let (name, count, details) = {
+        let sim = borrow_state(state)?;
+        if !sim.player.present {
+            return Ok(0);
+        }
+        let Some(name) = sim.world.guild_name.clone() else {
             return Ok(0);
         };
-        let count = sim.world.guild_members.len();
-        let online = sim
-            .world
-            .guild_members
-            .iter()
-            .filter(|member| member.online)
-            .count();
-        // INFERRED simulator message, not a native format claim.
-        format!("{name}: {count} members, {online} online")
+        (
+            name,
+            sim.world.guild_num_members,
+            sim.world.guild_info_details,
+        )
     };
-    let value = crate::lua_api::methods::create_string(state, &message);
-    super::channel_verbs::publish_chat_list_message(state, "CHAT_MSG_SYSTEM", value, 0, "")?;
+    let name = create_string(state, &name);
+    publish_guild_info_line(state, "GUILD_NAME_TEMPLATE", &[name])?;
+    if let Some([month, day, year, accounts]) = details {
+        let args = [month, day, year, count, accounts].map(|number| Val::Num(f64::from(number)));
+        publish_guild_info_line(state, "GUILD_INFO_TEMPLATE", &args)?;
+    }
     Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+fn publish_guild_info_line(state: &mut LuaState, template: &str, args: &[Val]) -> LuaResult<()> {
+    use crate::lua_api::methods::{call_function_state, table_get};
+    let formatter = table_get(state, Val::Table(state.global), "format");
+    let template = table_get(state, Val::Table(state.global), template);
+    let mut values = vec![template];
+    values.extend_from_slice(args);
+    let message = call_function_state(state, formatter, &values)?;
+    super::channel_verbs::publish_chat_list_message(state, "CHAT_MSG_SYSTEM", message, 0, "")
 }
 
 fn register_guild_membership_queries(lua: &mut rilua::Lua) -> crate::Result<()> {

@@ -21,6 +21,8 @@ const USAGE: &str = "Usage: A_Admin.OpenPetition(petitionType, title, bodyText, 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Petition {
     pub petition_type: String,
+    /// Supplied server petition identity; absent means there is no rename request target.
+    pub guid: Option<String>,
     pub title: String,
     pub body_text: String,
     pub min_signatures: u32,
@@ -50,6 +52,7 @@ fn read_signatures(state: &LuaState, index: i32) -> LuaResult<Vec<String>> {
 fn read_petition(state: &LuaState) -> LuaResult<Petition> {
     let petition = Petition {
         petition_type: String::from_stack(state, 1)?,
+        guid: Option::<String>::from_stack(state, 10)?.filter(|guid| !guid.is_empty()),
         title: String::from_stack(state, 2)?,
         body_text: String::from_stack(state, 3)?,
         min_signatures: u32::from_stack(state, 4)?,
@@ -159,18 +162,46 @@ fn sign_petition(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(feature = "client-retail")]
 fn rename_petition(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
+    let Some(guid) = current(state)?.and_then(|petition| petition.guid) else {
+        return Ok(0);
+    };
+    if name.trim().is_empty() {
+        report_invalid_petition_name(state)?;
+        return Ok(0);
+    }
+    submit_petition_rename(state, guid, name)?;
+    Ok(0)
+}
+
+// Other locale-specific validation rules and exact error delivery remain UNKNOWN.
+#[cfg(feature = "client-retail")]
+fn report_invalid_petition_name(state: &mut LuaState) -> LuaResult<()> {
+    use crate::lua_api::methods::table_get;
+    let globals = Val::Table(state.global);
+    let code = table_get(state, globals, "LE_GAME_ERR_GUILD_NAME_INVALID");
+    let message = table_get(state, globals, "ERR_GUILD_NAME_INVALID");
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+        state,
+        "UI_ERROR_MESSAGE",
+        &[code, message],
+    )
+}
+
+#[cfg(feature = "client-retail")]
+fn submit_petition_rename(state: &mut LuaState, guid: String, name: String) -> LuaResult<()> {
     {
         let mut sim = borrow_state_mut(state)?;
+        sim.interaction_dialogs.last_petition_rename_request = Some((guid, name.clone()));
         let Some(petition) = sim.interaction_dialogs.petition.as_mut() else {
-            return Ok(0);
+            return Ok(());
         };
-        if !petition.is_originator || name.trim().is_empty() {
-            return Ok(0);
+        // Preserve the existing inferred local settlement policy, not a wrapper owner gate.
+        if !petition.is_originator {
+            return Ok(());
         }
         petition.title = name;
     }
-    fire(state, "PETITION_SHOW", Vec::new())?;
-    Ok(0)
+    fire(state, "PETITION_SHOW", Vec::new())
 }
 
 pub(super) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {

@@ -141,6 +141,20 @@ fn test_securecmdoptionparse_single_option() {
     assert_eq!(result, "just_this");
 }
 
+#[test]
+fn secure_cmd_option_empty_input_returns_two_values() {
+    let env = env();
+    env.exec(r#"
+        local function check(...)
+            assert(select('#', ...) == 2)
+            local value, unit = ...
+            assert(value == '' and unit == nil)
+        end
+        check(SecureCmdOptionParse(''))
+        check(SecureCmdOptionParse(' '))
+    "#).unwrap();
+}
+
 // ============================================================================
 // hooksecurefunc
 // ============================================================================

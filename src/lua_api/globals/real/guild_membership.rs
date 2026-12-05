@@ -79,6 +79,7 @@ fn accept_guild(state: &mut LuaState) -> LuaResult<u32> {
         let Some(invite) = sim.pending_guild_invite.take() else {
             return Ok(0);
         };
+        sim.world.guild_info_details = None;
         sim.world.guild_name = Some(invite.guild_name);
         sim.world.guild_rank = Some(invite.rank_name);
         sim.world.guild_num_members = invite.num_members;

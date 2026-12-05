@@ -47,7 +47,9 @@ A_Admin.SetGuildRenameStatus({
 })
 ```
 
-### A_Admin.SetGuildInfo(name, rank, numMembers)
+### A_Admin.SetGuildInfo(name, rank, numMembers[, creationMonth, creationDay, creationYear, numAccounts])
+
+The optional report fields supply the creation date and account count for Retail `GuildInfo`. Omit them when those observations are unknown.
 
 Configures the player's guild membership.
 

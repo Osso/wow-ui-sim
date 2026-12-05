@@ -176,17 +176,19 @@ fn cast_shapeshift_form(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-// INFERRED: cancelling an active form uses the existing toggle and power update.
+// VERIFIED R88h175: require player and current form. The active record
+// represents the matched effect; event timing remains an inferred simulator policy.
 #[cfg(feature = "client-retail")]
 fn cancel_shapeshift_form(state: &mut LuaState) -> LuaResult<u32> {
     {
         let mut sim = borrow_state_mut(state)?;
-        if !sim.shapeshift_forms.iter().any(|form| form.is_active) {
+        if !sim.player.present {
             return Ok(0);
         }
-        for form in &mut sim.shapeshift_forms {
-            form.is_active = false;
-        }
+        let Some(form) = sim.shapeshift_forms.iter_mut().find(|form| form.is_active) else {
+            return Ok(0);
+        };
+        form.is_active = false;
         sim.select_form_power();
     }
     fire_named_event_state(state, "UPDATE_SHAPESHIFT_FORM", &[]);
