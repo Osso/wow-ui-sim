@@ -29,6 +29,8 @@ pub(crate) struct GlobalObservations {
     native_realm_id: u32,
     show_expansion_upgrade_banner: bool,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    upgrade_expansion_level: Option<u32>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     guild_rename_required: bool,
     os_locale: String,
     parental_kick_seconds: Option<f64>,
@@ -93,6 +95,9 @@ const QUERIES: &[(&str, RustFn)] = &[
     ("GetJailersTowerLevel", jailers_tower_level),
     // Retail ConnectionDocumentation.lua:22; Forever ConnectionDocumentation.lua:22.
     ("GetNativeRealmID", native_realm_id),
+    // Retail ExpansionDocumentation.lua:176; Forever:185.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    ("GetUpgradeExpansionLevel", query_upgrade_expansion_level),
     // Retail ExpansionDocumentation.lua:232; Forever:241.
     (
         "ShouldShowExpansionUpgradeBanner",
@@ -333,6 +338,18 @@ fn native_realm_id(state: &mut LuaState) -> LuaResult<u32> {
         borrow_state(state)?.global_observations.native_realm_id,
     ));
     state.push(value);
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn query_upgrade_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
+    // INFERRED: retain the historical simulator scenario cap until supplied.
+    const UNSUPPLIED_UPGRADE_CAP: u32 = 80;
+    let level = borrow_state(state)?
+        .global_observations
+        .upgrade_expansion_level
+        .unwrap_or(UNSUPPLIED_UPGRADE_CAP);
+    state.push(Val::Num(f64::from(level)));
     Ok(1)
 }
 

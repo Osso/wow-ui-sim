@@ -1271,7 +1271,6 @@ GetTrainerGreetingText # not-yet
 GetTrainerServiceItemLink # not-yet
 GetTreasurePickerItemInfo # not-yet
 GetUnitEmpowerMinHoldTime # not-yet
-GetUpgradeExpansionLevel # not-yet: temporary Lua workaround
 GetVideoCaps # not-yet
 GetWarGameQueueStatus # not-yet
 GetWarGameTypeInfo # not-yet

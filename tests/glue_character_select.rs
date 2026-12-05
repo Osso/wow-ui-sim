@@ -4132,3 +4132,18 @@ fn original_upgrade_banner_follows_supplied_account_offer() {
         assert(not select(2, AccountUpgradePanel_GetBannerInfo()))
     "#).unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_upgrade_panel_uses_supplied_upgrade_expansion_cap() {
+    let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+    env.exec(r#"
+        assert(not IsTrialAccount())
+        assert(GetMinimumExpansionLevel() < 3)
+        assert(GetClampedCurrentExpansionLevel() >= 4)
+        A_Admin.SetGlobalObservations('{"upgradeExpansionLevel":3}')
+        assert(select(2, AccountUpgradePanel_GetDisplayExpansionLevel()) == 3)
+        A_Admin.SetGlobalObservations('{"upgradeExpansionLevel":4}')
+        assert(select(2, AccountUpgradePanel_GetDisplayExpansionLevel()) == 4)
+    "#).unwrap();
+}
