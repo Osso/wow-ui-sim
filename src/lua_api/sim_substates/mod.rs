@@ -920,6 +920,8 @@ pub struct Keybindings {
     /// Keys explicitly unbound by WTF `NONE` rows or `SetBinding(key, nil)`.
     /// These shadow simulator defaults during key dispatch.
     pub unbound: std::collections::HashSet<String>,
+    committed_base: Vec<(String, String)>,
+    committed_unbound: std::collections::HashSet<String>,
     /// Override bindings set by `SetOverrideBinding(owner, isPriority, key, action)`.
     /// Stored as a flat list so `ClearOverrideBindings` can drop the
     /// whole set.
@@ -927,6 +929,16 @@ pub struct Keybindings {
 }
 
 impl Keybindings {
+    pub(crate) fn commit_working(&mut self) {
+        self.committed_base.clone_from(&self.base);
+        self.committed_unbound.clone_from(&self.unbound);
+    }
+
+    pub(crate) fn restore_committed(&mut self) {
+        self.base.clone_from(&self.committed_base);
+        self.unbound.clone_from(&self.committed_unbound);
+    }
+
     /// Return up to 2 keys currently bound to `action`. Overrides take
     /// precedence over base — an overridden key shadows its base entry.
     pub fn keys_for_action(&self, action: &str) -> (Option<String>, Option<String>) {

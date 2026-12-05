@@ -477,6 +477,7 @@ const DEFAULT_KEYS: &[DefaultKey] = &[
 
 pub fn init_keybindings(state: &mut crate::lua_api::SimState) {
     reset_working_bindings(&mut state.keybindings);
+    state.keybindings.commit_working();
     state.keybindings.overrides.clear();
     state.keybindings.pending_releases.clear();
 }
@@ -621,8 +622,11 @@ pub fn get_num_bindings(state: &mut LuaState) -> LuaResult<u32> {
     n.into_stack(state)
 }
 
+// KeyBindingsDocumentation.lua:213; the simulator currently selects Account.
+const ACCOUNT_BINDING_SET: i32 = 1;
+
 pub fn get_current_binding_set(state: &mut LuaState) -> LuaResult<u32> {
-    (1i32).into_stack(state)
+    ACCOUNT_BINDING_SET.into_stack(state)
 }
 
 pub fn get_binding_text(state: &mut LuaState) -> LuaResult<u32> {
@@ -745,18 +749,25 @@ pub fn clear_override_bindings(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-pub fn save_bindings(_state: &mut LuaState) -> LuaResult<u32> {
-    // No disk persistence in the sim — values live in SimState for the
-    // lifetime of the env.
+pub fn save_bindings(state: &mut LuaState) -> LuaResult<u32> {
+    if Option::<i32>::from_stack(state, 1)? == Some(ACCOUNT_BINDING_SET) {
+        borrow_state_mut(state)?.keybindings.commit_working();
+    }
     Ok(0)
 }
 
 pub fn load_bindings(state: &mut LuaState) -> LuaResult<u32> {
-    const DEFAULT_BINDING_SET: i32 = 0; // KeyBindingsDocumentation.lua:211
-    if Option::<i32>::from_stack(state, 1)? == Some(DEFAULT_BINDING_SET) {
-        reset_working_bindings(&mut borrow_state_mut(state)?.keybindings);
-        crate::lua_api::script_helpers::fire_named_event_state(state, "UPDATE_BINDINGS", &[]);
+    const DEFAULT_BINDING_SET: i32 = 0; // KeyBindingsDocumentation.lua:212
+    let set = Option::<i32>::from_stack(state, 1)?;
+    {
+        let mut sim = borrow_state_mut(state)?;
+        match set {
+            Some(DEFAULT_BINDING_SET) => reset_working_bindings(&mut sim.keybindings),
+            Some(ACCOUNT_BINDING_SET) => sim.keybindings.restore_committed(),
+            _ => return Ok(0),
+        }
     }
+    crate::lua_api::script_helpers::fire_named_event_state(state, "UPDATE_BINDINGS", &[]);
     Ok(0)
 }
 
