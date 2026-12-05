@@ -232,3 +232,20 @@ confirm(20000, true)
 assert(GetMoney()==70000 and GetGuildBankMoney()==280000 and tonumber(gold:GetText())==28)
 "#).unwrap();
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_maintank_command_assigns_two_distinct_raid_members() {
+    slash_fixture(&startup(), r#"
+A_Admin.SetPartySize(2); C_PartyInfo.ConvertToRaid(); tick()
+assert(IsInRaid() and UnitIsGroupLeader('player'))
+assert(UnitName('party1')~=UnitName('party2'))
+for i=1,2 do
+    local unit='party'..i
+    assert(not GetPartyAssignment('MAINTANK',unit))
+    send('/maintank '..unit)
+    assert(GetPartyAssignment('MAINTANK',unit) and GetPartyAssignment('MAINTANK','raid'..(i+1)))
+    assert(not GetPartyAssignment('MAINASSIST',unit))
+end
+"#);
+}

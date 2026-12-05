@@ -20,3 +20,8 @@
 
 - VERIFIED: Forever 70707 `Blizzard_StaticPopup_Game/GameDialogDefs.lua:594–611` calls `DepositGuildBankMoney`. `Blizzard_MoneyFrame/Mainline/MoneyFrame.lua:75–76` refreshes the bank footer on `GUILDBANK_UPDATE_MONEY`.
 - INFERRED: after a positive deposit updates the already-modeled balances, publish the existing bank and wallet refresh events so the confirmation updates the visible balance without reopening the bank. Native event order and server acceptance are UNKNOWN.
+
+## Raid assignment commands
+
+- VERIFIED: Forever 70707 `Blizzard_ChatFrameBase/Shared/SlashCommands.lua:601–649` passes `MAINTANK` or `MAINASSIST` and a resolved unit to the legacy set/clear globals. `Blizzard_RestrictedAddOnEnvironment/SecureGroupHeaders.lua:306–308` reads those assignment tokens independently of assigned group roles. No generated declaration was found for the set/clear globals.
+- INFERRED: in the simulator an acting raid leader can set or clear either assignment against a current roster identity; `partyN` and `raidN` aliases refer to that same member. A changed assignment refreshes the roster. Native permissions, cardinality, name-form arguments, and event order are UNKNOWN.
