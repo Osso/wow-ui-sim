@@ -300,7 +300,7 @@ fn get_trade_skill_reagent_item_link(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_trade_skill_recipe_link(state: &mut LuaState) -> LuaResult<u32> {
     let trade_skill_index = i32::from_stack(state, 1)?;
-    let link = trade_skill_recipe(state, trade_skill_index)?.map(legacy_recipe_link);
+    let link = trade_skill_recipe(state, trade_skill_index)?.map(profession_data::recipe_chat_link);
     match link {
         Some(link) => {
             let link = create_string(state, &link);
@@ -616,11 +616,4 @@ fn legacy_trade_skill_difficulty(recipe: &profession_data::RecipeEntry) -> &str 
 
 fn legacy_trade_skill_available_count(recipe: Option<&profession_data::RecipeEntry>) -> i32 {
     recipe.filter(|recipe| recipe.craftable).map_or(0, |_| 1)
-}
-
-fn legacy_recipe_link(recipe: &profession_data::RecipeEntry) -> String {
-    format!(
-        "|cff71d5ff|Henchant:{}|h[{}]|h|r",
-        recipe.recipe_id, recipe.name
-    )
 }

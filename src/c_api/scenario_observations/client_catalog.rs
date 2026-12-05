@@ -280,14 +280,14 @@ fn register_recipe_queries(state: &mut LuaState) -> LuaResult<()> {
             &[("GetSpellSkillLineAbilityRank", recipe_rank)],
         )?;
     }
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        register_methods(state, "C_TradeSkillUI", &[("GetRecipeLink", recipe_link)])?;
+    }
     if ACTIVE == ClientProfile::Retail {
         register_methods(
             state,
             "C_TradeSkillUI",
-            &[
-                ("GetRecipeLink", recipe_link),
-                ("GetTradeSkillLineForRecipe", recipe_skill_line),
-            ],
+            &[("GetTradeSkillLineForRecipe", recipe_skill_line)],
         )?;
     }
     Ok(())
@@ -321,12 +321,23 @@ fn recipe_link(state: &mut LuaState) -> LuaResult<u32> {
         .spell_trade_skill_links
         .get(&id)
         .cloned();
+    let link = link.or_else(|| modeled_forever_recipe_link(id));
     let Some(link) = link else {
         return Ok(0);
     };
     let value = create_string(state, &link);
     state.push(value);
     Ok(1)
+}
+
+fn modeled_forever_recipe_link(id: u32) -> Option<String> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::lua_api::globals::profession_data;
+    if ACTIVE != ClientProfile::WowForever {
+        return None;
+    }
+    let recipe = profession_data::get_recipe(i32::try_from(id).ok()?)?;
+    Some(profession_data::recipe_chat_link(recipe))
 }
 
 fn recipe_skill_line(state: &mut LuaState) -> LuaResult<u32> {
