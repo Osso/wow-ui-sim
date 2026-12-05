@@ -377,6 +377,7 @@ for _, amount in ipairs({12345, 23456}) do
     TradeFrame:GetScript('OnMouseUp')(TradeFrame,'LeftButton')
     A_Admin.AdvanceTime(.6)
     assert(GetCursorMoney()==0 and GetPlayerTradeMoney()==amount)
+    assert(GetMoney()==100000-amount, 'deposit must remain in trade custody')
     local input = MoneyInputFrame_GetCopper(TradePlayerInputMoneyFrame)
     TradeFrameCancelButton:Click(); A_Admin.AdvanceTime(.6)
     assert(not TradeFrame:IsVisible() and GetPlayerTradeMoney()==0)
@@ -386,7 +387,8 @@ for _, amount in ipairs({12345, 23456}) do
     assert(StaticPopup_FindVisible('TRADE')):GetButton1():Click()
     A_Admin.AdvanceTime(.6)
     MoneyInputFrame_SetCopper(TradePlayerInputMoneyFrame, amount)
-    assert(GetPlayerTradeMoney()==amount and GetMoney()==100000)
+    A_Admin.AdvanceTime(.6)
+    assert(GetPlayerTradeMoney()==amount and GetMoney()==100000, 'typed offer must not debit the wallet')
     TradeFrameCancelButton:Click(); A_Admin.AdvanceTime(.6)
     assert(not TradeFrame:IsVisible() and GetMoney()==100000)
 end
