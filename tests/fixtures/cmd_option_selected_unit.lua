@@ -1,0 +1,27 @@
+local function check(text, expectedCount, expectedValue, expectedUnit)
+    local function inspect(...)
+        assert(select('#', ...) == expectedCount)
+        local value, unit = ...
+        assert(value == expectedValue)
+        assert(unit == expectedUnit)
+    end
+    inspect(SecureCmdOptionParse(text))
+end
+check('plain', 2, 'plain', nil)
+check('[nocombat] 2', 2, '2', nil)
+check('[] 3', 2, '3', nil)
+check('[@focus] 4', 2, '4', 'focus')
+check('[target=focus] 5', 2, '5', 'focus')
+check('[unit=focus] 6', 2, '6', 'focus')
+check('[@target] 7', 2, '7', 'target')
+check('[@focus,combat] 1; fallback', 2, 'fallback', nil)
+check('[combat] 1; [@player,exists] 8', 2, '8', 'player')
+check('[@player,@focus] 1', 2, '1', 'focus')
+check('', 2, '', nil)
+check('[nomod]', 2, '', nil)
+check('[nomod] ', 2, '', nil)
+check('[nomod]; fallback', 2, '', nil)
+check('[@focus]; fallback', 2, '', 'focus')
+check('[combat] 1', 0, nil, nil)
+check('[combat]; [@player,exists] 8', 2, '8', 'player')
+-- R88h175 does not establish the unknown-token result.

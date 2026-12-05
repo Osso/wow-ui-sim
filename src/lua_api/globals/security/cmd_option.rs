@@ -26,7 +26,7 @@ pub(super) fn secure_cmd_option_parse(state: &mut LuaState) -> LuaResult<u32> {
     };
     let selected = {
         let sim = borrow_state(state)?;
-        resolve_cmd_option_with_explicit_unit(&text, &sim, cfg!(feature = "client-retail"))
+        resolve_cmd_option_with_explicit_unit(&text, &sim)
             .map(|(value, unit)| (value.to_owned(), unit.map(str::to_owned)))
     };
     Ok(push_cmd_option_results(state, selected))
@@ -37,8 +37,7 @@ fn push_cmd_option_results(
     selected: Option<(String, Option<String>)>,
 ) -> u32 {
     let Some((value, unit)) = selected else {
-        state.push(Val::Nil);
-        return 1;
+        return 0;
     };
     let value = Val::Str(state.gc.intern_string(value.as_bytes()));
     state.push(value);
@@ -61,23 +60,21 @@ pub(crate) fn resolve_cmd_option_with_unit<'a>(
     text: &'a str,
     sim: &crate::lua_api::SimState,
 ) -> Option<(&'a str, &'a str)> {
-    resolve_cmd_option_with_explicit_unit(text, sim, false)
+    resolve_cmd_option_with_explicit_unit(text, sim)
         .map(|(value, unit)| (value, unit.unwrap_or("target")))
 }
 
 fn resolve_cmd_option_with_explicit_unit<'a>(
     text: &'a str,
     sim: &crate::lua_api::SimState,
-    allow_empty: bool,
 ) -> Option<(&'a str, Option<&'a str>)> {
     text.split(';')
-        .find_map(|clause| match_cmd_option_clause(clause, sim, allow_empty))
+        .find_map(|clause| match_cmd_option_clause(clause, sim))
 }
 
 fn match_cmd_option_clause<'a>(
     clause: &'a str,
     sim: &crate::lua_api::SimState,
-    allow_empty: bool,
 ) -> Option<(&'a str, Option<&'a str>)> {
     let clause = clause.trim();
     let mut value = clause;
@@ -92,9 +89,6 @@ fn match_cmd_option_clause<'a>(
         value = rest.trim_start();
     }
 
-    if value.is_empty() && !allow_empty {
-        return None;
-    }
     if value.len() == clause.len() {
         return Some((value, None));
     }
@@ -114,7 +108,7 @@ fn condition_unit(conditions: &str) -> &str {
 }
 
 fn explicit_condition_unit(conditions: &str) -> Option<&str> {
-    // INFERRED: preserve the existing parser's last-selector-wins policy.
+    // VERIFIED R88h175 (Retail 70688): a later @unit replaces an earlier one.
     conditions
         .rsplit(',')
         .find_map(|condition| parse_unit_override(condition.trim()))
