@@ -1,9 +1,10 @@
 local function ownership(first,second)
     for i=1,C_PetJournal.GetNumPets() do
         local _,species=C_PetJournal.GetPetInfoByIndex(i)
-        A_Admin.SetPetCollected(species,species==first or species==second)
+        if species==first or species==second then A_Admin.CollectPet(species) else A_Admin.UncollectPet(species) end
     end
     A_Admin.FireEvent('PET_JOURNAL_LIST_UPDATE'); tick()
+    assert(#C_PetJournal.GetOwnedPetIDs()==(second and 2 or 1), 'ownership fixture')
 end
 for _,pet in ipairs(pets) do
     ownership(pet[1]); selectPet(pet[3]); assert(not C_PetJournal.HasFavoritePets())
