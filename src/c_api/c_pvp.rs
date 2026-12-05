@@ -135,12 +135,7 @@ pub(crate) fn register_c_pvp_surface(state: &mut LuaState) -> LuaResult<()> {
 /// reads supplied SimState inputs, so both profiles share the model.
 fn register_supplied_pvp_inputs(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    if matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::WowForever | ClientProfile::Ptr
-    ) {
-        register_match_observations(state, ns)?;
-    }
+    register_match_observations(state, ns)?;
     if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         return Ok(());
     }
@@ -166,6 +161,13 @@ fn register_supplied_pvp_inputs(state: &mut LuaState, ns: GcRef<Table>) -> LuaRe
 }
 
 fn register_match_observations(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if !matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::WowForever | ClientProfile::Ptr
+    ) {
+        return Ok(());
+    }
     battlefield_vehicles::register(state, ns)?;
     match_observations::register(state, ns)?;
     rated_rewards::register_additional(state, ns)
