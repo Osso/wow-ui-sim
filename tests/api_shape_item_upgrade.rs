@@ -284,6 +284,7 @@ fn item_upgrade_unsupplied_locations_default_false_and_invalid_inputs_error() {
 #[test]
 fn forever_original_upgrade_window_uses_distinct_selected_previews() {
     let env = crate::common::forever_game_env();
+    seed_item_util_inventory_inputs(&env);
     env.set_screen_size(1600.0, 1200.0);
     env.exec(FOREVER_UPGRADE_WINDOW).unwrap();
 }
@@ -291,7 +292,6 @@ fn forever_original_upgrade_window_uses_distinct_selected_previews() {
 #[cfg(feature = "client-wowforever")]
 const FOREVER_UPGRADE_WINDOW: &str = r#"
     A_Admin.SetManualClock(100)
-    A_Admin.SetItemLocationInputs(16, false, {})
     local function hasLine(tooltip, text)
         for i = 1, tooltip:NumLines() do
             local line = _G[tooltip:GetName() .. 'TextLeft' .. i]
