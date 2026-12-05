@@ -256,3 +256,21 @@ fn check_toy_name_order(env: &WowLuaEnv) {
     env.exec("UseToyByName('Audit')").unwrap();
     assert_eq!(env.state().borrow().world.last_toy_use_request, Some(0));
 }
+
+prefork_full_ui_case! {
+fn original_visible_20_last_friend(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_20/common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/last_friend.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_20_nearest_friend_player(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_20/common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/nearest_friend_player.lua"),
+    ));
+}
+}
