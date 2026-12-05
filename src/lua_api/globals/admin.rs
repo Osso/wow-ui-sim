@@ -128,6 +128,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
 
 fn register_admin_character_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = super::real::region::register_admin(builder)?;
+    let builder = crate::c_api::c_character_services::register_admin(builder)?;
     let builder = super::real::release_timer::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = super::real::death_release::register_admin(builder)?;
@@ -444,6 +445,8 @@ fn register_admin_lfg_listing(builder: TableBuilder) -> LuaResult<TableBuilder> 
     #[cfg(feature = "client-retail")]
     let builder = super::real::lfd_deserter::register_admin(builder)?;
     let builder = crate::c_api::c_lfg_list_roles::register_admin(builder)?;
+    #[cfg(feature = "client-retail")]
+    let builder = crate::c_api::c_lobby_matchmaker_info::register_admin(builder)?;
     let builder = crate::c_api::c_lfg_list_members::register_admin(builder)?;
     let builder = crate::c_api::c_lfg_list_applicants::register_admin(builder)?;
     #[cfg(feature = "lfg-endgame-edit-policy")]

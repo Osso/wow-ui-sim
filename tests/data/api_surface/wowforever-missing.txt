@@ -494,6 +494,7 @@ C_LobbyMatchmakerInfo.AbandonQueue # not-yet
 C_LobbyMatchmakerInfo.EnterQueue # not-yet
 C_LobbyMatchmakerInfo.GetCurrQueuePlaylistEntry # not-yet
 C_LobbyMatchmakerInfo.GetCurrQueueState # not-yet
+C_LobbyMatchmakerInfo.GetQueueFromMainlineEnabled # not-yet: temporary Lua workaround
 C_LobbyMatchmakerInfo.GetQueueStartTime # not-yet
 C_LobbyMatchmakerInfo.RespondToQueuePop # not-yet
 C_Log.LogMessageWithPriority # not-yet

@@ -184,3 +184,40 @@ fn applicant_metadata_uses_supplied_identity() {
         assert(C_LFGList.GetApplicantInfo(100) == nil)
     "#).unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_mainline_authentication_controls_custom_text() {
+    let env = crate::common::panel_fixtures::setup_env();
+    env.exec(r#"
+        assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder'))
+        A_Admin.SetLfgAuthentication(false)
+        assert(GetLFGLockedDescription() == LFG_AUTHENTICATOR_DESCRIPTION_BOX)
+        A_Admin.SetLfgAuthentication(true)
+        assert(GetLFGLockedDescription() == '')
+        A_Admin.SetLfgAuthentication(false, 2)
+        A_Admin.SetLfgAuthentication(true, 3)
+        assert(IsActivityLockedForCustomText(2))
+        assert(not IsActivityLockedForCustomText(3))
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_vanilla_authentication_controls_listing_comment() {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape(&[], &[], |env, _| {
+        env.exec(r#"
+            assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder_VanillaStyle'))
+            local view = LFGListingFrame.ActivityView
+            local activity = assert(C_LFGList.GetAvailableActivities()[1])
+            local category = assert(C_LFGList.GetActivityInfoTable(activity).categoryID)
+            LFGListingFrame:SetCategorySelection(category)
+            A_Admin.SetLfgAuthentication(false, category)
+            LFGListingActivityView_OnShow(view)
+            assert(not view.Comment.EditBox:IsEnabled())
+            A_Admin.SetLfgAuthentication(true, category)
+            LFGListingActivityView_OnShow(view)
+            assert(view.Comment.EditBox:IsEnabled())
+        "#).unwrap();
+    });
+}

@@ -10,6 +10,8 @@ use std::collections::{HashMap, HashSet};
 #[derive(Debug, Default)]
 pub struct EndgameEditPolicy {
     pub player_valid: bool,
+    authenticated: bool,
+    category_authentication: HashMap<u32, bool>,
     pub restricted_activities: std::collections::HashSet<u32>,
     pub listing_requirements: ListingRequirements,
 }
@@ -32,6 +34,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     })?;
     if enabled() {
         register_listing_requirements(state, ns)?;
+        table_set_rust_fn_static(state, ns, "IsPlayerAuthenticatedForLFG", authentication)?;
     }
     Ok(())
 }
@@ -67,10 +70,38 @@ fn enabled() -> bool {
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if enabled() {
-        builder.set_function("SetLfgListingRequirements", supply_requirements)
+        builder
+            .set_function("SetLfgListingRequirements", supply_requirements)?
+            .set_function("SetLfgAuthentication", supply_authentication)
     } else {
         Ok(builder)
     }
+}
+
+fn authentication(state: &mut LuaState) -> LuaResult<u32> {
+    let category = Option::<u32>::from_stack(state, 1)?;
+    let authenticated = {
+        let sim = borrow_state(state)?;
+        let policy = &sim.lfg_endgame_policy;
+        category
+            .and_then(|id| policy.category_authentication.get(&id).copied())
+            .unwrap_or(policy.authenticated)
+    };
+    state.push(Val::Bool(authenticated));
+    Ok(1)
+}
+
+fn supply_authentication(state: &mut LuaState) -> LuaResult<u32> {
+    let authenticated = bool::from_stack(state, 1)?;
+    let category = Option::<u32>::from_stack(state, 2)?;
+    let mut sim = borrow_state_mut(state)?;
+    let policy = &mut sim.lfg_endgame_policy;
+    if let Some(id) = category {
+        policy.category_authentication.insert(id, authenticated);
+    } else {
+        policy.authenticated = authenticated;
+    }
+    Ok(0)
 }
 
 fn supply_requirements(state: &mut LuaState) -> LuaResult<u32> {

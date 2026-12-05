@@ -41,7 +41,6 @@ local function install(namespace, name, fn)
 end
 
 -- These functions/namespaces are declared only in Retail, PTR, and Forever.
-install(C_LobbyMatchmakerInfo, "GetQueueFromMainlineEnabled", function() return false end)
 -- Queued-detail queries are not needed on the disabled/no-queue startup path.
 -- Do not invent a non-nil PartyPlaylistEntry or silently accept queue commands.
 if rawget(_G, "C_CovenantCallings") == nil then C_CovenantCallings = {} end
@@ -51,11 +50,6 @@ install(C_CovenantCallings, "RequestCallings", function()
     FireEvent("COVENANT_CALLINGS_UPDATED", {})
 end)
 
--- Consumer-inferred signature in BoostTutorial.lua:224, not API-doc-declared.
--- Missing system: character boost/services popup state. User-approved false
--- policy; retire when that state is modeled. Same consumer in Retail/PTR/Forever.
-if rawget(_G, "C_CharacterServicesPublic") == nil then C_CharacterServicesPublic = {} end
-install(C_CharacterServicesPublic, "ShouldSeeControlPopup", function() return false end)
 "#;
 
 // Forever declares these members, but has no mentor membership/eligibility,
@@ -124,6 +118,9 @@ fn apply_modern_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     if matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
         lua.exec(
             r#"
+            if rawget(C_LobbyMatchmakerInfo, "GetQueueFromMainlineEnabled") == nil then
+                function C_LobbyMatchmakerInfo.GetQueueFromMainlineEnabled() return false end
+            end
             C_FrameManager = C_FrameManager or {}
             if rawget(C_FrameManager, "GetFrameVisibilityState") == nil then
                 rawset(C_FrameManager, "GetFrameVisibilityState", function(_frameType) return false end)
@@ -132,14 +129,23 @@ fn apply_modern_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
         )?;
     }
     if ACTIVE == ClientProfile::Ptr {
-        lua.exec(
+        apply_ptr_defaults(lua)?;
+    }
+    Ok(())
+}
+
+fn apply_ptr_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
+    lua.exec(
             r#"
+            C_CharacterServicesPublic = C_CharacterServicesPublic or {}
+            if rawget(C_CharacterServicesPublic, "ShouldSeeControlPopup") == nil then
+                function C_CharacterServicesPublic.ShouldSeeControlPopup() return false end
+            end
             C_ClientScene.IsSceneTypeActive = C_ClientScene.IsSceneTypeActive or function() return false end
             if rawget(C_CovenantCallings, "AreCallingsUnlocked") == nil then
                 function C_CovenantCallings.AreCallingsUnlocked() return false end
             end
         "#,
-        )?;
-    }
+    )?;
     Ok(())
 }

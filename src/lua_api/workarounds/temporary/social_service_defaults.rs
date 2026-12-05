@@ -18,10 +18,9 @@ C_GuildBank = C_GuildBank or {}
 -- Missing per-member faction/category roster. Existing party members have no
 -- faction field; their legacy faction query inherits the player's faction.
 install(C_PartyInfo, "IsCrossFactionParty", function(category) return false end)
--- Missing LFD service availability and LFG account authentication.
+-- Missing LFD service availability.
 -- Existing dungeon/listing data does not establish either service capability.
 install(C_LFGInfo, "IsLFDEnabled", function() return false end)
-install(C_LFGList, "IsPlayerAuthenticatedForLFG", function(activityCategoryID) return false end)
 -- Missing realm guild-bank capability. Preserve Mists' existing storage-backed
 -- publication; other profiles have no enabled bank service snapshot.
 install(C_GuildBank, "IsGuildBankEnabled", function() return false end)
@@ -55,6 +54,9 @@ end
 "#;
 
 const LEGACY_RESTRICTIONS: &str = r#"
+if rawget(C_LFGList, "IsPlayerAuthenticatedForLFG") == nil then
+    function C_LFGList.IsPlayerAuthenticatedForLFG(activityCategoryID) return false end
+end
 if rawget(C_SocialRestrictions, "IsSilenced") == nil then
     function C_SocialRestrictions.IsSilenced() return false end
 end

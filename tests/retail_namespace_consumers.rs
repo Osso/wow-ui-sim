@@ -225,30 +225,48 @@ const PROFILE_SURFACE: &str = r#"
         assert(rawget(_G, 'C_KEY_TEXT') == nil)
 "#;
 
-// Consumer-inferred popup signature; user-approved temporary unavailable policy.
-// No cached API declaration establishes native popup behavior.
+// Consumer-inferred popup signature; no cached API declaration establishes native popup behavior.
 #[cfg(feature = "client-retail")]
 #[test]
-fn original_retail_boost_tutorial_initialization_keeps_public_popup_hidden() {
-    let env = consumer_env();
-    load_original(&env, "Blizzard_SharedXMLBase/SecureTypes.lua");
-    load_original(
-        &env,
-        "Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.lua",
-    );
-    env.exec("NPE_TutorialKeyboardMouseFrame_Frame = CreateFrame('Frame'); NPE_TutorialKeyboardMouseFrame_Frame:Hide()")
-        .unwrap();
-    load_original(&env, "Blizzard_BoostTutorial/Blizzard_BoostTutorial.lua");
-    env.exec(
-        r#"
-        assert(MainMenuMicroButton_AreAlertsEnabled() == false)
-        assert(C_CharacterServicesPublic.ShouldSeeControlPopup() == false)
-        assert(not NPE_TutorialKeyboardMouseFrame_Frame:IsShown())
-        assert(next(BoostTutorial.spellQueue) == nil)
-    "#,
-    )
-    .unwrap();
-    assert_no_errors(&env);
+fn original_retail_boost_tutorial_initialization_tracks_popup_eligibility() {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape(&[], &[], |env, _| {
+        env.exec(r#"
+            A_Admin.SetBoostControlPopupEligible(false)
+            assert(C_AddOns.LoadAddOn('Blizzard_BoostTutorial'))
+            local popup = assert(NPE_TutorialKeyboardMouseFrame_Frame)
+            assert(MainMenuMicroButton_AreAlertsEnabled() == false)
+            assert(C_CharacterServicesPublic.ShouldSeeControlPopup() == false)
+            assert(not popup:IsShown())
+            assert(next(BoostTutorial.spellQueue) == nil)
+            A_Admin.SetBoostControlPopupEligible(true)
+            BoostTutorial:Init()
+            assert(popup:IsShown())
+            popup:Hide()
+            A_Admin.SetBoostControlPopupEligible(false)
+            BoostTutorial:Init()
+            assert(not popup:IsShown())
+        "#).unwrap();
+    });
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_forever_boost_tutorial_tracks_popup_eligibility() {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape(&[], &[], |env, _| {
+        env.exec(r#"
+            A_Admin.SetBoostControlPopupEligible(false)
+            assert(C_AddOns.LoadAddOn('Blizzard_BoostTutorial'))
+            local popup = assert(NPE_TutorialKeyboardMouseFrame_Frame)
+            assert(not popup:IsShown())
+            A_Admin.SetBoostControlPopupEligible(true)
+            BoostTutorial:Init()
+            assert(popup:IsShown())
+            popup:Hide()
+            A_Admin.SetBoostControlPopupEligible(false)
+            BoostTutorial:Init()
+            assert(not popup:IsShown())
+        "#).unwrap();
+    });
 }
 
 #[cfg(feature = "client-retail")]
