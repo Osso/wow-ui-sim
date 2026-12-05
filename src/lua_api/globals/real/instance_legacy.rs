@@ -18,6 +18,8 @@ pub(crate) fn register_all(lua: &mut Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetDungeonDifficultyID", get_dungeon_difficulty_id)?;
     #[cfg(feature = "client-retail")]
     register_selection(lua)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    LuaApiMut::register_function(lua, "ResetInstances", reset_instances)?;
     Ok(())
 }
 
@@ -43,8 +45,7 @@ fn get_dungeon_difficulty_id(state: &mut LuaState) -> LuaResult<u32> {
 fn register_selection(lua: &mut Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "SetDungeonDifficultyID", set_dungeon_difficulty)?;
     LuaApiMut::register_function(lua, "SetRaidDifficultyID", set_raid_difficulty)?;
-    LuaApiMut::register_function(lua, "SetLegacyRaidDifficultyID", set_legacy_raid_difficulty)?;
-    LuaApiMut::register_function(lua, "ResetInstances", reset_instances)
+    LuaApiMut::register_function(lua, "SetLegacyRaidDifficultyID", set_legacy_raid_difficulty)
 }
 
 #[cfg(feature = "client-retail")]
@@ -80,7 +81,8 @@ fn set_legacy_raid_difficulty(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+// Forever InstanceDocumentation.lua:195 and GameDialogDefs.lua:654–660.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn reset_instances(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
     if sim.global_observations.show_reset_instances && !sim.world.in_instance {

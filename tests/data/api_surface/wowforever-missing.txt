@@ -919,7 +919,6 @@ PreloadMovie # not-yet
 ReportBug # not-yet
 ReportPlayerIsPVPAFK # not-yet
 ReportSuggestion # not-yet
-ResetInstances # not-yet
 ResistancePercent # not-yet
 RestartGx # not-yet
 RunScript # not-yet: temporary Lua workaround
