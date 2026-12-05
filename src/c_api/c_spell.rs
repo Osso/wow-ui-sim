@@ -1141,7 +1141,7 @@ fn get_mount_from_spell(state: &mut LuaState) -> LuaResult<u32> {
 /// VERIFIED: Retail SpellDocumentation.lua:22 and Forever :46 declare SpellIdentifier.
 fn does_spell_exist(state: &mut LuaState) -> LuaResult<u32> {
     let exists = read_spell_existence_id(state)?
-        .and_then(spells::get_spell)
+        .and_then(spells::get_spell_name)
         .is_some();
     state.push(Val::Bool(exists));
     Ok(1)

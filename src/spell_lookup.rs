@@ -170,10 +170,14 @@ pub fn get_spell_name(id: u32) -> Option<&'static str> {
     if let Some(spell) = get_spell(id) {
         return Some(spell.name);
     }
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
-        return None;
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        if let Some(name) = sim_data::spell_name_overrides_retail::get_spell_name(id) {
+            return Some(name);
+        }
     }
-    sim_data::spell_name_overrides_retail::get_spell_name(id)
+    // Recipe IDs exposed by the modeled trade-skill catalog also identify spells.
+    let recipe_id = i32::try_from(id).ok()?;
+    crate::lua_api::globals::profession_data::get_recipe(recipe_id).map(|recipe| recipe.name)
 }
 
 #[cfg(test)]
