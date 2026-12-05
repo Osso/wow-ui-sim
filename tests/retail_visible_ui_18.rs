@@ -351,3 +351,21 @@ fn original_visible_20_lfg_ad(env: &WowLuaEnv) {
     assert_eq!(env.state().borrow().lfg_advertisement_reports, vec![1, 2]);
 }
 }
+
+prefork_full_ui_case! {
+fn original_visible_20_lfd_header(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_20/common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/lfd_header.lua"),
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_20_lfd_included(env: &WowLuaEnv) {
+    replay(env, concat!(
+        include_str!("fixtures/retail_visible_ui_20/common.lua"),
+        include_str!("fixtures/retail_visible_ui_20/lfd_included.lua"),
+    ));
+}
+}

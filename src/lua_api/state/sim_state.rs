@@ -1222,6 +1222,8 @@ pub struct SimState {
     pub(crate) lfd_shortage_offers:
         HashMap<(i32, u8), crate::lua_api::globals::real::lfd_role_shortage::Offer>,
     pub lfd_enabled_dungeons: std::collections::HashMap<i32, bool>,
+    pub lfd_collapsed_headers: HashMap<i32, bool>,
+    pub lfd_random_members: HashMap<i32, Vec<i32>>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) active_client_scenes: HashSet<crate::c_api::c_client_scene::SceneType>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

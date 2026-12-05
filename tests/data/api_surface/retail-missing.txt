@@ -1140,7 +1140,6 @@ GetCurrentScaledResolution # not-yet
 GetDailyQuestsCompleted # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetDemotionRank # not-yet
-GetDungeonForRandomSlot # not-yet
 GetEditBoxMetatable # not-yet: temporary Lua workaround
 GetEquipmentNameFromSpell # not-yet
 GetErrorCallstackHeight # not-yet: temporary Lua workaround
@@ -1201,7 +1200,6 @@ GetNumBattlefieldVehicles # not-yet
 GetNumCompanions # not-yet
 GetNumComparisonCompletedAchievements # not-yet
 GetNumDeclensionSets # not-yet
-GetNumDungeonForRandomSlot # not-yet
 GetNumFlexRaidDungeons # not-yet
 GetNumFlyouts # not-yet
 GetNumGuildTradeSkill # not-yet
@@ -1446,7 +1444,6 @@ SetGuildTradeSkillCategoryFilter # not-yet
 SetGuildTradeSkillItemNameFilter # not-yet
 SetLFGBootVote # not-yet
 SetLFGComment # not-yet
-SetLFGHeaderCollapsed # not-yet
 SetLootPortrait # not-yet
 SetMacroItem # not-yet
 SetMacroSpell # not-yet

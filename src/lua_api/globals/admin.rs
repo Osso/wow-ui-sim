@@ -909,6 +909,16 @@ fn register_housing_and_pet_battles(b: TableBuilder) -> LuaResult<TableBuilder> 
 }
 
 fn register_lfg_services(b: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(feature = "client-retail")]
+    let b = b
+        .set_function(
+            "SetLFDDungeonHeader",
+            super::battlefield_lfg_probes::set_lfd_dungeon_header,
+        )?
+        .set_function(
+            "SetLFDRandomMembers",
+            super::battlefield_lfg_probes::set_lfd_random_members,
+        )?;
     b.set_function(
         "SetLfgApplicationCounts",
         super::lfg_list::admin_set_application_counts,
