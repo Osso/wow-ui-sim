@@ -4132,3 +4132,21 @@ fn original_upgrade_banner_follows_supplied_account_offer() {
         assert(not select(2, AccountUpgradePanel_GetBannerInfo()))
     "#).unwrap();
 }
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn original_character_create_mode_shows_supplied_beginner_tutorial() {
+    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    for enabled in [false, true] {
+        env.state().borrow_mut().character_create_beginner_mode = enabled;
+        let shown: bool = env.eval(r#"
+            assert(debug.getinfo(CharacterCreateMixin.SetMode, 'S').source:find('Blizzard_CharacterCreate.lua', 1, true))
+            local function noop() end
+            local consumer = { ResetSubjectRotation = noop, IsMode = function() return false end,
+                EnableZoneChoiceMode = noop, UpdateForwardButton = noop, UpdateBackButton = noop }
+            CharacterCreateMixin.SetMode(consumer, CHAR_CREATE_MODE_CUSTOMIZE)
+            return NewPlayerTutorial:IsShown()
+        "#).unwrap();
+        assert_eq!(shown, enabled);
+    }
+}

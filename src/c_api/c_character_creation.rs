@@ -91,7 +91,30 @@ fn update_registration(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {
     super::c_character_creation_submit_ptr::update_registration(state, namespace, is_glue)?;
     update_default_facing_registration(state, namespace, is_glue)?;
     update_retail_and_forever_registration(state, namespace, is_glue)?;
+    update_creation_policy_registration(state, namespace, is_glue)?;
     update_starting_zone_choices_registration(state, namespace, is_glue)
+}
+
+fn update_creation_policy_registration(
+    state: &mut LuaState,
+    namespace: GcRef<Table>,
+    is_glue: bool,
+) -> LuaResult<()> {
+    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        return Ok(());
+    }
+    if is_glue {
+        table_set_rust_fn_static(state, namespace, "UseBeginnerMode", use_beginner_mode)?;
+    } else {
+        table_set_static(state, Val::Table(namespace), "UseBeginnerMode", Val::Nil);
+    }
+    Ok(())
+}
+
+fn use_beginner_mode(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?.character_create_beginner_mode;
+    state.push(Val::Bool(enabled));
+    Ok(1)
 }
 
 fn update_altered_form_model_helper(state: &mut LuaState, is_glue: bool) -> LuaResult<()> {

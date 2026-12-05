@@ -1548,6 +1548,8 @@ pub struct SimState {
         crate::c_api::c_character_creation::StartingZoneChoicesInput,
     /// Current character-create model facing in normalized radians.
     pub character_create_facing_radians: f32,
+    /// Supplied beginner-mode decision for Glue character creation.
+    pub character_create_beginner_mode: bool,
     /// Host-supplied race IDs with an altered character-create model.
     pub character_create_altered_form_races: HashSet<i64>,
     /// Stored Glue character-create altered-form choice.
