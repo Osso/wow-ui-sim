@@ -15,7 +15,7 @@
 //! and closes the dialog. A claim without a valid choice, when the quest offers
 //! choices, changes nothing.
 
-use crate::c_api::quest_readiness::{QuestDialogPhase, has_active_npc_quest, is_ready};
+use crate::c_api::quest_readiness::{QuestDialogPhase, has_reward_dialog_context, is_ready};
 use crate::lua_api::SimState;
 use crate::lua_api::globals::admin_quests::commit_selected_quest_turn_in;
 use crate::lua_api::globals::quest_verbs::append_quest_log_entry;
@@ -66,7 +66,7 @@ fn decline_quest(state: &mut LuaState) -> LuaResult<u32> {
 fn claimable_quest(sim: &SimState) -> Option<i32> {
     let (quest_id, phase) = sim.quest_log_entries.readiness.dialog?;
     let selected = sim.selected_quest_log_id == u32::try_from(quest_id).ok();
-    let ready = has_active_npc_quest(sim, quest_id) && is_ready(sim, quest_id);
+    let ready = has_reward_dialog_context(sim, quest_id) && is_ready(sim, quest_id);
     (phase == QuestDialogPhase::Rewards && selected && ready).then_some(quest_id)
 }
 

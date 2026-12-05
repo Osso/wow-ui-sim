@@ -106,6 +106,11 @@ const LIVE_QUEST_GLOBALS: &[(&str, SurfaceFn)] = &[
     ("GetTaskInfo", get_task_info),
     ("IsQuestCompletable", is_quest_completable),
     ("CompleteQuest", complete_quest),
+    #[cfg(feature = "client-retail")]
+    (
+        "ShowQuestComplete",
+        crate::c_api::quest_readiness::show_remote_completion,
+    ),
     ("AddAutoQuestPopUp", add_auto_quest_popup),
     ("GetAutoQuestPopUp", get_auto_quest_popup),
     ("GetNumAutoQuestPopUps", get_num_auto_quest_popups),

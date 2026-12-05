@@ -294,7 +294,7 @@ fn active_npc_dialog_quest(state: &LuaState) -> LuaResult<Option<i32>> {
         .selected_quest_log_id
         .and_then(|id| i32::try_from(id).ok());
     if selected != Some(quest_id)
-        || !crate::c_api::quest_readiness::has_active_npc_quest(&sim, quest_id)
+        || !crate::c_api::quest_readiness::has_reward_dialog_context(&sim, quest_id)
     {
         return Ok(None);
     }

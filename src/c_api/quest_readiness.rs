@@ -192,6 +192,43 @@ pub(crate) fn select_active_dialog(state: &mut LuaState, quest_id: u32) -> LuaRe
     Ok(0)
 }
 
+// INFERRED: a ready, opted-in quest can open its reward dialog without an NPC.
+#[cfg(feature = "client-retail")]
+pub(crate) fn show_remote_completion(state: &mut LuaState) -> LuaResult<u32> {
+    let quest_id = i32::from_stack(state, 1)?;
+    {
+        let mut sim = borrow_state_mut(state)?;
+        if !is_ready(&sim, quest_id)
+            || !sim
+                .quest_log_entries
+                .readiness
+                .auto_complete
+                .contains(&quest_id)
+        {
+            return Ok(0);
+        }
+        sim.selected_quest_log_id = u32::try_from(quest_id).ok();
+        sim.quest_log_entries.readiness.dialog = Some((quest_id, QuestDialogPhase::Rewards));
+        sim.pending_quest_offer = None;
+    }
+    dispatch_event_now(state, "QUEST_COMPLETE", &[])?;
+    Ok(0)
+}
+
+pub(crate) fn has_reward_dialog_context(sim: &SimState, quest_id: i32) -> bool {
+    if has_active_npc_quest(sim, quest_id) {
+        return true;
+    }
+    cfg!(feature = "client-retail")
+        && sim.quest_log_entries.readiness.dialog == Some((quest_id, QuestDialogPhase::Rewards))
+        && sim
+            .quest_log_entries
+            .readiness
+            .auto_complete
+            .contains(&quest_id)
+        && is_ready(sim, quest_id)
+}
+
 pub(crate) fn has_active_npc_quest(sim: &SimState, quest_id: i32) -> bool {
     sim.gossip.active
         && sim
@@ -214,7 +251,7 @@ pub(crate) fn is_quest_completable(state: &mut LuaState) -> LuaResult<u32> {
             .dialog
             .is_some_and(|(id, _)| {
                 sim.selected_quest_log_id == u32::try_from(id).ok()
-                    && has_active_npc_quest(&sim, id)
+                    && has_reward_dialog_context(&sim, id)
                     && is_ready(&sim, id)
             })
     };
