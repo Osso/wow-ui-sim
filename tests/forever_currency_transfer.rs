@@ -53,3 +53,9 @@ const CONFIRM_TRANSFER: &str = r#"
     assert(C_CurrencyInfo.FetchCurrencyDataFromAccountCharacters(id)[1].quantity == source - cost)
     assert(not CurrencyTransferMenu:IsVisible() or not content.ConfirmButton:IsEnabled(), 'original menu did not receive completion')
 "#;
+
+#[test]
+fn original_currency_log_renders_readiness_and_supplied_history() {
+    let env = crate::common::forever_game_env();
+    env.exec(include_str!("fixtures/forever_currency_log.lua")).unwrap();
+}

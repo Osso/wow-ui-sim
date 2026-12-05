@@ -88,10 +88,11 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_tree(state: &mut LuaState) -> LuaResult<()> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         return Ok(());
     }
-    // SoulbindsDocumentation.lua:21–45,71,173–179,359–386,404–425.
+    // Retail and Forever SoulbindsDocumentation.lua:21–45,71–83,173–179,359–372,404–425.
     let ns = super::ensure_namespace(state, "C_Soulbinds")?;
     for (name, handler) in [
         ("CanActivateSoulbind", can_activate as rilua::RustFn),
@@ -99,12 +100,14 @@ fn register_tree(state: &mut LuaState) -> LuaResult<()> {
         ("CloseUI", close_ui),
         ("GetConduitCollectionCount", conduit_count),
         ("GetSpecsAssignedToSoulbind", spec_assignments),
-        ("GetTree", get_tree),
         ("HasAnyPendingConduits", any_pending),
         ("HasPendingConduitsInSoulbind", has_pending),
         ("CommitPendingConduitsInSoulbind", commit_pending),
     ] {
         table_set_rust_fn_static(state, ns, name, handler)?;
+    }
+    if ACTIVE == ClientProfile::Retail {
+        table_set_rust_fn_static(state, ns, "GetTree", get_tree)?;
     }
     Ok(())
 }

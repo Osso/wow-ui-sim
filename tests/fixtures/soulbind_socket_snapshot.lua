@@ -1,4 +1,4 @@
-function SupplySocketSnapshot(cursor, unselected)
+function SupplySocketSnapshot(cursor, unselected, fields)
     local suffix = cursor and (',"cursorConduitId":' .. cursor .. '}') or '}'
     local snapshot = [[{"activeId":1,"canModify":true,"trees":{"1":{"editable":true,"nodes":[
         {"ID":501,"row":0,"column":0,"spellID":35395,"icon":135891,"state":3,"conduitID":61,"conduitRank":1,"conduitType":1,"parentNodeIDs":[]},
@@ -10,6 +10,7 @@ function SupplySocketSnapshot(cursor, unselected)
     if unselected then
         snapshot = snapshot:gsub('"state":3,"conduitID":62', '"state":1,"conduitID":62')
     end
+    if fields then snapshot = snapshot:gsub('"canModify":true', fields) end
     A_Admin.SetSoulbindView(snapshot)
 end
 SupplySocketSnapshot(nil)

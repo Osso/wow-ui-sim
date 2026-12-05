@@ -1242,6 +1242,31 @@ fn forever_soulbind_socket_transactions_and_links() {
     env.exec(include_str!("fixtures/soulbind_socket_forever.lua")).unwrap();
 }
 
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_soulbind_viewer_uses_supplied_state() {
+    let env = crate::common::forever_game_env();
+    env.state().borrow_mut().populate_shipped_scenario();
+    env.exec(include_str!("fixtures/soulbind_socket_snapshot.lua")).unwrap();
+    env.exec(include_str!("fixtures/soulbind_viewer_forever.lua")).unwrap();
+    for other_active in [false, true] {
+        env.exec("SoulbindViewer:OpenSoulbind(1)").unwrap();
+        let soulbind: i32 = env.eval("return Enum.PlayerInteractionType.Soulbind").unwrap();
+        let other: i32 = env.eval("return Enum.PlayerInteractionType.Merchant").unwrap();
+        {
+            let mut sim = env.state().borrow_mut();
+            sim.active_player_interactions.insert(soulbind);
+            if other_active {
+                sim.active_player_interactions.insert(other);
+            }
+        }
+        env.exec("SoulbindViewer:Hide()").unwrap();
+        let sim = env.state().borrow();
+        assert!(!sim.active_player_interactions.contains(&soulbind));
+        assert_eq!(sim.active_player_interactions.contains(&other), other_active);
+    }
+}
+
 #[cfg(feature = "client-retail")]
 #[test]
 fn retail_ui32_cooldown() {
