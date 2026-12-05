@@ -1328,3 +1328,30 @@ fn retail_ui32_guild() {
     let env = retail_visible_ui_env(true);
     env.exec(include_str!("fixtures/ui32_guild.lua")).unwrap();
 }
+
+#[test]
+fn original_combine_bags_checkbox_changes_container_mode() {
+    let env = crate::common::panel_fixtures::setup_env();
+    env.exec(r#"
+        local popup = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
+        if popup then popup:GetButton2():Click() end
+        A_Admin.SetManualClock(100)
+        for _, combined in ipairs({true, false}) do
+            SettingsPanel:Open(); A_Admin.AdvanceTime(.4)
+            local c, f = nil, EnumerateFrames()
+            while f do
+                if f:IsVisible() and f.Checkbox and f.Checkbox:IsVisible() and f.Text and f.Text.GetText and f.Text:GetText() == 'Combine Bags' then c = f.Checkbox; break end
+                f = EnumerateFrames(f)
+            end
+            assert(c and c:IsEnabled())
+            if c:GetChecked() == combined then c:Click(); A_Admin.AdvanceTime(.3) end
+            c:Click(); A_Admin.AdvanceTime(.3)
+            assert(c:GetChecked() == combined)
+            SettingsPanel:ExitWithCommit(true); A_Admin.AdvanceTime(.4)
+            CloseAllBags(); OpenAllBags(); A_Admin.AdvanceTime(.4)
+            assert(ContainerFrameSettingsManager:IsUsingCombinedBags() == combined)
+            assert(ContainerFrameCombinedBags:IsVisible() == combined)
+            CloseAllBags()
+        end
+    "#).unwrap();
+}
