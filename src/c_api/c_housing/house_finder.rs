@@ -99,12 +99,12 @@ fn request_reservation(state: &mut LuaState) -> LuaResult<u32> {
     let id: i64 = argument(state, 2)?;
     let mut sim = borrow_state_mut(state)?;
     let finder = &mut sim.housing.house_finder;
+    // HousingPlotOwnerType.None = 0 (PlayerHousingConstantsDocumentation.lua:253).
     let available = finder.neighborhoods.iter().any(|row| {
         row.guid == guid
-            && row
-                .plots
-                .iter()
-                .any(|plot| plot.plot_id == Some(id) && plot.plot_cost.is_some())
+            && row.plots.iter().any(|plot| {
+                plot.plot_id == Some(id) && plot.owner_type == 0 && plot.plot_cost.is_some()
+            })
     });
     if available {
         finder.reservation_request = Some((guid, id));
