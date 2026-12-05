@@ -256,6 +256,7 @@ fn pet_from_seed((index, seed): (usize, PetSeed)) -> PetData {
         name: name.to_string(),
         icon,
         pet_type,
+        source_index: None,
         level,
         quality,
         is_collected: collected,

@@ -63,6 +63,8 @@ pub struct PetData {
     pub icon: u32,
     /// Zero-based BattlePetSpecies type enum.
     pub pet_type: i32,
+    /// Supplied one-based journal source index, when known.
+    pub source_index: Option<i32>,
     pub level: i32,
     pub quality: i32,
     pub is_collected: bool,

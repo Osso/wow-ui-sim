@@ -89,6 +89,30 @@ fn read_cursor_coordinate(state: &LuaState, index: i32) -> LuaResult<f32> {
     }
 }
 
+// INFERRED: Retail SlashCommands.lua:737–740 performs the access checks
+// after resolving the named click target. Do not dispatch a click here.
+#[cfg(feature = "client-retail")]
+fn get_click_frame(state: &mut LuaState) -> LuaResult<u32> {
+    let name = String::from_stack(state, 1)?;
+    let target = {
+        let sim = borrow_state(state)?;
+        sim.widgets.get_id_by_name(&name).filter(|id| {
+            sim.widgets.get(*id).is_some_and(|frame| {
+                matches!(
+                    frame.widget_type,
+                    crate::widget::WidgetType::Button | crate::widget::WidgetType::CheckButton
+                )
+            })
+        })
+    };
+    let value = match target {
+        Some(id) => frame_ref(state, id)?,
+        None => Val::Nil,
+    };
+    state.push(value);
+    Ok(1)
+}
+
 fn get_mouse_focus(state: &mut LuaState) -> LuaResult<u32> {
     let hovered_id = { borrow_state(state)?.hovered_frame };
     match hovered_id {
@@ -166,6 +190,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     if crate::client_profile::ACTIVE.shares_retail_12_api() {
         LuaApiMut::register_function(lua, "SetCursorPosition", set_cursor_position)?;
     }
+    #[cfg(feature = "client-retail")]
+    LuaApiMut::register_function(lua, "GetClickFrame", get_click_frame)?;
     LuaApiMut::register_function(lua, "GetMouseFocus", get_mouse_focus)?;
     LuaApiMut::register_function(lua, "GetMouseFoci", get_mouse_foci)?;
     LuaApiMut::register_function(lua, "IsMouseButtonDown", is_mouse_button_down)?;

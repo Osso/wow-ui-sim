@@ -130,3 +130,9 @@ ScriptErrors.lua:83. The supplied-input/query and sink repair above owns this ga
 
 Native parity/timing, full tracker scheduling/pixels, failure/deadline algorithms,
 reward validation/grants, new acquisition/persistence or all-profile acceptance.
+
+## Remote completion
+
+- VERIFIED: original Retail `Blizzard_ObjectiveTracker/Blizzard_AutoQuestPopUpTracker.lua:63–72` requests `ShowQuestComplete(questID)` before removing its popup.
+- INFERRED: a ready opted-in active quest selects the reward dialog and dispatches `QUEST_COMPLETE` without requiring an NPC. The dialog's reward queries and claim use the same context. The popup click itself grants no reward and preserves quest membership.
+- UNKNOWN: native event order, restrictions and server timing.

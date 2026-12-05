@@ -863,6 +863,7 @@ pub struct SimState {
     pub player_owned_or_controlled_unit_guids: HashSet<String>,
     pub previous_target: Option<TargetInfo>,
     pub(crate) previous_hostile_guid: Option<String>,
+    pub(crate) previous_friendly_guid: Option<String>,
     pub current_focus: Option<TargetInfo>,
     /// Explicit host NPC-follower identities for player-style display.
     /// INFERRED: no followers until host input; does not change human identity.
@@ -1189,6 +1190,7 @@ pub struct SimState {
     pub lfg_activities: Vec<LfgActivityInfo>,
     pub lfg_search_text_filter: Option<crate::c_api::c_lfg_list_search::SearchTextFilter>,
     pub lfg_search_result_ids: Vec<u32>,
+    pub lfg_advertisement_reports: Vec<u32>,
     pub lfg_search_timer_ids: Vec<u64>,
     pub lfg_applications: Vec<LfgApplication>,
     pub lfg_next_application_id: u64,
@@ -1220,6 +1222,8 @@ pub struct SimState {
     pub(crate) lfd_shortage_offers:
         HashMap<(i32, u8), crate::lua_api::globals::real::lfd_role_shortage::Offer>,
     pub lfd_enabled_dungeons: std::collections::HashMap<i32, bool>,
+    pub lfd_collapsed_headers: HashMap<i32, bool>,
+    pub lfd_random_members: HashMap<i32, Vec<i32>>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) active_client_scenes: HashSet<crate::c_api::c_client_scene::SceneType>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

@@ -625,11 +625,9 @@ C_ItemInteraction.PerformItemInteraction # not-yet
 C_LFGList.AcceptInvite # not-yet
 C_LFGList.CreateScenarioListing # not-yet
 C_LFGList.DeclineInvite # not-yet
-C_LFGList.GetActivityIDForQuestID # not-yet
 C_LFGList.GetSearchResultFriends # not-yet
 C_LFGList.GetSearchResultLeaderInfo # not-yet
 C_LFGList.GetSearchResultPlayerInfo # not-yet
-C_LFGList.ReportGroupAsAdvertisement # not-yet
 C_LFGList.SaveLanguageSearchFilter # not-yet
 C_LFGList.SetSearchToScenarioID # not-yet
 C_LegendaryCrafting.CraftRuneforgeLegendary # not-yet
@@ -1133,7 +1131,6 @@ GetBattlefieldTimeWaited # not-yet
 GetBattlegroundPoints # not-yet
 GetBestFlexRaidChoice # not-yet
 GetButtonMetatable # not-yet: temporary Lua workaround
-GetClickFrame # not-yet
 GetCompanionInfo # not-yet
 GetCurrentEventID # not-yet
 GetCurrentGraphicsSetting # not-yet
@@ -1143,7 +1140,6 @@ GetCurrentScaledResolution # not-yet
 GetDailyQuestsCompleted # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetDemotionRank # not-yet
-GetDungeonForRandomSlot # not-yet
 GetEditBoxMetatable # not-yet: temporary Lua workaround
 GetEquipmentNameFromSpell # not-yet
 GetErrorCallstackHeight # not-yet: temporary Lua workaround
@@ -1204,7 +1200,6 @@ GetNumBattlefieldVehicles # not-yet
 GetNumCompanions # not-yet
 GetNumComparisonCompletedAchievements # not-yet
 GetNumDeclensionSets # not-yet
-GetNumDungeonForRandomSlot # not-yet
 GetNumFlexRaidDungeons # not-yet
 GetNumFlyouts # not-yet
 GetNumGuildTradeSkill # not-yet
@@ -1449,7 +1444,6 @@ SetGuildTradeSkillCategoryFilter # not-yet
 SetGuildTradeSkillItemNameFilter # not-yet
 SetLFGBootVote # not-yet
 SetLFGComment # not-yet
-SetLFGHeaderCollapsed # not-yet
 SetLootPortrait # not-yet
 SetMacroItem # not-yet
 SetMacroSpell # not-yet
@@ -1470,7 +1464,6 @@ SetTaxiBenchmarkMode # not-yet
 SetTurnEnabled # not-yet
 SetUnitCursorTexture # not-yet
 SetupFullscreenScale # not-yet
-ShowQuestComplete # not-yet
 ShowQuestOffer # not-yet
 SitStandOrDescendStart # not-yet
 SocketInventoryItem # not-yet
@@ -1500,10 +1493,8 @@ TakeInboxTextItem # not-yet
 TargetDirectionEnemy # not-yet
 TargetDirectionFinished # not-yet
 TargetDirectionFriend # not-yet
-TargetLastFriend # not-yet
 TargetNearest # not-yet
 TargetNearestEnemyPlayer # not-yet
-TargetNearestFriendPlayer # not-yet
 TargetNearestRaidMember # not-yet
 TargetPriorityHighlightEnd # not-yet
 TargetPriorityHighlightStart # not-yet

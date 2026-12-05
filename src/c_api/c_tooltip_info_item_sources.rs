@@ -69,7 +69,7 @@ pub(crate) fn active_dialog_quest_id(state: &LuaState) -> LuaResult<Option<i32>>
         .selected_quest_log_id
         .and_then(|id| i32::try_from(id).ok());
     Ok((selected == Some(quest_id)
-        && crate::c_api::quest_readiness::has_active_npc_quest(&sim, quest_id))
+        && crate::c_api::quest_readiness::has_reward_dialog_context(&sim, quest_id))
     .then_some(quest_id))
 }
 

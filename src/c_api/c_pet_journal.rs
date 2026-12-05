@@ -55,11 +55,31 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 pub(crate) fn displayed_pets(sim: &SimState) -> impl Iterator<Item = &PetData> {
-    sim.world
+    let pets = sim
+        .world
         .pets
         .iter()
         .filter(|pet| sim.pet_journal_search.matches(&pet.name))
-        .filter(|pet| matches_collection_filters(sim, pet))
+        .filter(|pet| matches_collection_filters(sim, pet));
+    #[cfg(feature = "client-retail")]
+    {
+        let mut pets: Vec<_> = pets.collect();
+        sort_pets(&mut pets, sim.world.pet_journal_state.sort_parameter);
+        pets.into_iter()
+    }
+    #[cfg(not(feature = "client-retail"))]
+    pets
+}
+
+#[cfg(feature = "client-retail")]
+fn sort_pets(pets: &mut [&PetData], parameter: i32) {
+    pets.sort_by(|a, b| match parameter {
+        1 => a.name.cmp(&b.name),
+        2 => b.level.cmp(&a.level),
+        3 => b.quality.cmp(&a.quality),
+        4 => a.pet_type.cmp(&b.pet_type),
+        _ => std::cmp::Ordering::Equal,
+    });
 }
 
 // VERIFIED: PetJournalInfoDocumentation.lua:305–312,391–393 declares the
@@ -199,6 +219,9 @@ pub(crate) fn custom_name_val(state: &mut LuaState, pet: &PetData) -> Val {
 }
 
 pub(crate) fn find_pet_by_pet_id(state: &LuaState, pet_id: &str) -> Option<PetData> {
+    if pet_id.is_empty() {
+        return None;
+    }
     let st = borrow_state(state).ok()?;
     st.world
         .pets

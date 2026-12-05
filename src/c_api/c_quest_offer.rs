@@ -102,7 +102,9 @@ fn rewards_for_active_dialog(sim: &SimState) -> Option<&[(i32, i32)]> {
     let selected = sim
         .selected_quest_log_id
         .and_then(|id| i32::try_from(id).ok());
-    if selected != Some(quest_id) || !super::quest_readiness::has_active_npc_quest(sim, quest_id) {
+    if selected != Some(quest_id)
+        || !super::quest_readiness::has_reward_dialog_context(sim, quest_id)
+    {
         return None;
     }
     sim.quest_log_entries

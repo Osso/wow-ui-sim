@@ -74,6 +74,11 @@ fn register_quest_state_inputs(b: TableBuilder) -> LuaResult<TableBuilder> {
         "GetLastQuestSpecialItemUseRequest",
         last_special_item_use_request,
     )?;
+    #[cfg(feature = "client-retail")]
+    let b = b.set_function(
+        "SetQuestGroupActivity",
+        crate::c_api::c_lfg_list_search::set_quest_activity,
+    )?;
     b.set_function("SetQuestGroupCreatable", set_quest_group_creatable)?
         .set_function("SetQuestLogSpecialItem", set_quest_log_special_item)
 }

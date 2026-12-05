@@ -428,6 +428,14 @@ pub(crate) fn replace_target(sim: &mut SimState, target: Option<TargetInfo>) -> 
             sim.previous_hostile_guid = Some(hostile.guid.clone());
         }
     }
+    if let Some(friend) = previous
+        .as_ref()
+        .filter(|unit| unit.reaction >= 5 && !unit.is_enemy)
+    {
+        if sim.current_target.as_ref().map(|unit| &unit.guid) != Some(&friend.guid) {
+            sim.previous_friendly_guid = Some(friend.guid.clone());
+        }
+    }
     let had_target = previous.is_some();
     sim.previous_target = previous;
     had_target
@@ -448,6 +456,38 @@ fn select_candidate(state: &mut LuaState, candidate: Option<TargetInfo>) -> LuaR
 
 fn target_last_enemy(state: &mut LuaState) -> LuaResult<u32> {
     let candidate = last_hostile_candidate(&*borrow_state(state)?);
+    select_candidate(state, candidate)
+}
+
+// INFERRED: resolve the stored friendly identity against current modeled units.
+fn target_last_friend(state: &mut LuaState) -> LuaResult<u32> {
+    let candidate = {
+        let sim = borrow_state(state)?;
+        let player = player_target_info(&sim);
+        let guid = sim.previous_friendly_guid.as_deref();
+        eligible_party_candidates(&sim)
+            .into_iter()
+            .chain(std::iter::once(player))
+            .chain(sim.current_focus.iter().cloned())
+            .chain(sim.previous_target.iter().cloned())
+            .find(|unit| Some(unit.guid.as_str()) == guid && unit.reaction >= 5 && !unit.is_enemy)
+    };
+    select_candidate(state, candidate)
+}
+
+fn target_nearest_friend_player(state: &mut LuaState) -> LuaResult<u32> {
+    let reverse = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
+    let candidate = {
+        let sim = borrow_state(state)?;
+        let candidates: Vec<_> = eligible_party_candidates(&sim)
+            .into_iter()
+            .filter(|unit| unit.is_player && unit.reaction >= 5 && !unit.is_enemy)
+            .collect();
+        if !sim.party_group_active {
+            return Ok(0);
+        }
+        cycle_candidate(&candidates, sim.current_target.as_ref(), reverse).cloned()
+    };
     select_candidate(state, candidate)
 }
 
@@ -610,6 +650,13 @@ fn register_target_history(
     table_set_rust_fn_static(state, globals, "TargetNearestFriend", target_nearest_friend)?;
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         table_set_rust_fn_static(state, globals, "TargetLastEnemy", target_last_enemy)?;
+        table_set_rust_fn_static(state, globals, "TargetLastFriend", target_last_friend)?;
+        table_set_rust_fn_static(
+            state,
+            globals,
+            "TargetNearestFriendPlayer",
+            target_nearest_friend_player,
+        )?;
         table_set_rust_fn_static(
             state,
             globals,

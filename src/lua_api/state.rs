@@ -729,6 +729,7 @@ macro_rules! build_empty_sim_state {
             player_owned_or_controlled_unit_guids: HashSet::new(),
             previous_target: None,
             previous_hostile_guid: None,
+            previous_friendly_guid: None,
             current_focus: $runtime.current_focus,
             #[cfg(feature = "retail-12-0-5")]
             npc_follower_guids: HashSet::new(),
@@ -976,6 +977,7 @@ macro_rules! build_empty_sim_state {
             lfg_activities: default_lfg_activities(),
             lfg_search_text_filter: None,
             lfg_search_result_ids: Vec::new(),
+            lfg_advertisement_reports: Vec::new(),
             lfg_search_timer_ids: Vec::new(),
             lfg_applications: Vec::new(),
             lfg_next_application_id: 1,
@@ -1004,6 +1006,8 @@ macro_rules! build_empty_sim_state {
             lfd_shortage_offers: HashMap::new(),
             lfg_tooltip_reward_groups: Vec::new(),
             lfd_enabled_dungeons: ::std::collections::HashMap::new(),
+            lfd_collapsed_headers: Default::default(),
+            lfd_random_members: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             active_client_scenes: HashSet::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
