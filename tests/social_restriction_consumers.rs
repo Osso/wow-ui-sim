@@ -694,3 +694,21 @@ fn original_chat_sender_decoration_reads_supplied_timerunning_membership() {
     "#).unwrap();
     });
 }
+
+#[test]
+#[cfg(feature = "client-retail")]
+fn original_newcomer_channel_detects_supplied_ruleset() {
+    with_full_game_ui(|env| {
+        env.exec(r#"
+            local frame = { zoneChannelList = { 471 } }
+            local mentor = Enum.ChatChannelRuleset.Mentor
+            JoinChannelByName('Mentor Test')
+            A_Admin.SetChatChannelRuleset(471, 'Mentor Test', mentor)
+            assert(ChatFrameUtil.HasNewcomerChannelEnabled(frame))
+            assert(ChatFrameUtil.GetFirstChannelIDOfChannelMatchingRuleset(mentor) == GetChannelName('Mentor Test'))
+            A_Admin.SetChatChannelRuleset(471, 'Mentor Test', Enum.ChatChannelRuleset.None)
+            assert(not ChatFrameUtil.HasNewcomerChannelEnabled(frame))
+            assert(ChatFrameUtil.GetFirstChannelIDOfChannelMatchingRuleset(mentor) == nil)
+        "#).unwrap();
+    });
+}

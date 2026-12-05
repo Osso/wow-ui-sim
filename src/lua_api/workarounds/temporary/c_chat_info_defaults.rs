@@ -33,14 +33,6 @@ installChatInfoDefault("AreOutgoingAddonChatMessagesRestricted", function()
     return false
 end)
 
-installChatInfoDefault("GetChannelRulesetForChannelID", function(_channelID)
-    return 0
-end)
-
-installChatInfoDefault("GetChannelRuleset", function(_channelName)
-    return 0
-end)
-
 installChatInfoDefault("GetChatLineText", function(_chatFrame, _chatLine)
     return nil
 end)
