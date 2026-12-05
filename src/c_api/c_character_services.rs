@@ -25,6 +25,8 @@ pub struct CharacterServicesState {
     pub automatic_boost_type: Option<i32>,
     /// Independent optional GUID; ordinary valid GUID strings are retained.
     pub automatic_boost_character_guid: Option<String>,
+    /// Host-supplied boost tutorial control-popup eligibility.
+    pub control_popup_eligible: bool,
 }
 
 impl CharacterServicesState {
@@ -51,8 +53,43 @@ pub(crate) fn register_c_character_services_surface(state: &mut LuaState) -> Lua
         get_active_class_trial_boost_type,
     )?;
     register_automatic_boost_surface(state, table_ref)?;
+    register_public_surface(state)?;
     let screen_kind = borrow_state(state)?.screen_kind;
     update_queued_upgrade_registration(state, screen_kind)
+}
+
+fn register_public_surface(state: &mut LuaState) -> LuaResult<()> {
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        let namespace = ensure_namespace(state, "C_CharacterServicesPublic")?;
+        table_set_rust_fn_static(state, namespace, "ShouldSeeControlPopup", control_popup)?;
+    }
+    Ok(())
+}
+
+fn control_popup(state: &mut LuaState) -> LuaResult<u32> {
+    let eligible = borrow_state(state)?
+        .character_services
+        .control_popup_eligible;
+    state.push(Val::Bool(eligible));
+    Ok(1)
+}
+
+pub(crate) fn register_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        builder.set_function("SetBoostControlPopupEligible", supply_control_popup)
+    } else {
+        Ok(builder)
+    }
+}
+
+fn supply_control_popup(state: &mut LuaState) -> LuaResult<u32> {
+    let eligible = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?
+        .character_services
+        .control_popup_eligible = eligible;
+    Ok(0)
 }
 
 // INFERRED PTR publication: R54 Retail VERIFIED (answers4584), selected PTR

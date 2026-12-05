@@ -51,11 +51,6 @@ install(C_CovenantCallings, "RequestCallings", function()
     FireEvent("COVENANT_CALLINGS_UPDATED", {})
 end)
 
--- Consumer-inferred signature in BoostTutorial.lua:224, not API-doc-declared.
--- Missing system: character boost/services popup state. User-approved false
--- policy; retire when that state is modeled. Same consumer in Retail/PTR/Forever.
-if rawget(_G, "C_CharacterServicesPublic") == nil then C_CharacterServicesPublic = {} end
-install(C_CharacterServicesPublic, "ShouldSeeControlPopup", function() return false end)
 "#;
 
 // Forever declares these members, but has no mentor membership/eligibility,
@@ -134,6 +129,10 @@ fn apply_modern_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     if ACTIVE == ClientProfile::Ptr {
         lua.exec(
             r#"
+            C_CharacterServicesPublic = C_CharacterServicesPublic or {}
+            if rawget(C_CharacterServicesPublic, "ShouldSeeControlPopup") == nil then
+                function C_CharacterServicesPublic.ShouldSeeControlPopup() return false end
+            end
             C_ClientScene.IsSceneTypeActive = C_ClientScene.IsSceneTypeActive or function() return false end
             if rawget(C_CovenantCallings, "AreCallingsUnlocked") == nil then
                 function C_CovenantCallings.AreCallingsUnlocked() return false end

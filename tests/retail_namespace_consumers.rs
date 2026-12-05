@@ -225,11 +225,10 @@ const PROFILE_SURFACE: &str = r#"
         assert(rawget(_G, 'C_KEY_TEXT') == nil)
 "#;
 
-// Consumer-inferred popup signature; user-approved temporary unavailable policy.
-// No cached API declaration establishes native popup behavior.
+// Consumer-inferred popup signature; no cached API declaration establishes native popup behavior.
 #[cfg(feature = "client-retail")]
 #[test]
-fn original_retail_boost_tutorial_initialization_keeps_public_popup_hidden() {
+fn original_retail_boost_tutorial_initialization_tracks_popup_eligibility() {
     let env = consumer_env();
     load_original(&env, "Blizzard_SharedXMLBase/SecureTypes.lua");
     load_original(
@@ -245,6 +244,13 @@ fn original_retail_boost_tutorial_initialization_keeps_public_popup_hidden() {
         assert(C_CharacterServicesPublic.ShouldSeeControlPopup() == false)
         assert(not NPE_TutorialKeyboardMouseFrame_Frame:IsShown())
         assert(next(BoostTutorial.spellQueue) == nil)
+        A_Admin.SetBoostControlPopupEligible(true)
+        BoostTutorial:Init()
+        assert(NPE_TutorialKeyboardMouseFrame_Frame:IsShown())
+        NPE_TutorialKeyboardMouseFrame_Frame:Hide()
+        A_Admin.SetBoostControlPopupEligible(false)
+        BoostTutorial:Init()
+        assert(not NPE_TutorialKeyboardMouseFrame_Frame:IsShown())
     "#,
     )
     .unwrap();
