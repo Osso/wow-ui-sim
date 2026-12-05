@@ -454,6 +454,26 @@ fn selected_callings_updater_reads_supplied_unlock_state() {
 
 #[cfg(feature = "client-retail")]
 prefork_full_ui_case! {
+fn original_callings_updater_reads_supplied_bounty_rows(env: &WowLuaEnv) {
+    env.exec(r#"
+        A_Admin.SetManualClock(1000)
+        A_Admin.SetCallingsUnlocked(true)
+        local function check(rows, count)
+            A_Admin.SetCovenantCallings(rows)
+            A_Admin.AdvanceTime(2)
+            CovenantCalling_CheckCallings()
+            assert(CovenantCalling_GetAvailableCount()==count)
+            assert(CovenantCalling_GetCompletedCount()==Constants.Callings.MaxCallings-count)
+        end
+        check('[{"questID":60101,"factionID":2407,"icon":134400,"numObjectives":1}]',1)
+        check('[{"questID":60101,"factionID":2407,"icon":134400,"numObjectives":1},{"questID":60102,"factionID":2410,"icon":134401,"numObjectives":2}]',2)
+        check('[]',0)
+    "#).unwrap();
+}
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
 fn original_quest_session_panel_switches_commands(env: &WowLuaEnv) {
     env.exec(r#"
         SetCVar('questLogOpen', 1)
