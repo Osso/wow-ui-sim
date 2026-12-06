@@ -4,9 +4,9 @@ VERIFIED: Retail and Forever declare `C_IslandsQueue` in `IslandsQueueUIDocument
 
 ## What it must do
 
-- [ ] INFERRED: `A_Admin.SetIslandsQueueScenario` supplies capacity, weekly quest ID and ordered difficulty rows. The original selector shows the matching group capacity label and the original weekly quest records the supplied quest.
-- [ ] INFERRED: calling the original preload method requests every supplied difficulty's preview quest in order. `A_Admin.GetIslandRewardRequests()` returns the pending local request sequence from that scenario.
-- [ ] INFERRED: the original close handler clears the IslandQueue interaction without clearing unrelated interactions.
+- [x] INFERRED: `A_Admin.SetIslandsQueueScenario` supplies capacity, weekly quest ID and ordered difficulty rows. The original selector shows the matching group capacity label and the original weekly quest records the supplied quest.
+- [x] INFERRED: calling the original preload method requests every supplied difficulty's preview quest in order. `A_Admin.GetIslandRewardRequests()` returns the pending local request sequence from that scenario.
+- [x] INFERRED: the original close handler clears the IslandQueue interaction without clearing unrelated interactions.
 
 ## How it works
 

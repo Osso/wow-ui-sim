@@ -31,8 +31,8 @@
 - [x] VERIFIED Retail CovenantSanctumDocumentation.lua:36–45 declares the pair. The selected CovenantSanctum TOC:6 loads the Upgrades XML; the original Upgrades Lua:156–163,330–354 initializes a currency display from the reported ID. Runtime proof: `covenant_deposit_consumer::covenant_original_currency_display_reads_supplied_anima_info`.
 
 
-- [ ] VERIFIED Forever CovenantSanctumDocumentation.lua:20,37–46 declares the same eligibility and display inputs. Blizzard_CovenantSanctum.toc selects the original LOD upgrades XML; the Lua consumer at :300–302,335–354 projects the supplied boolean and currency. The existing Retail tests also execute on Forever.
+- [x] VERIFIED Forever CovenantSanctumDocumentation.lua:20,37–46 declares the same eligibility and display inputs. Blizzard_CovenantSanctum.toc selects the original LOD upgrades XML; the Lua consumer at :300–302,335–354 projects the supplied boolean and currency. The existing Retail tests also execute on Forever.
 
 ## Out of scope
 
-- Deposit eligibility with a populated player inventory, action submission, server response, events, and parity beyond the inspected Retail 12.1.5 build.
+- Deposit eligibility with a populated player inventory, action submission, server response, events, and parity beyond the inspected Retail and Forever builds.

@@ -720,9 +720,21 @@ fn test_spell_does_spell_exist() {
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn load_spell_presentation_ui(addon: &str) -> WowLuaEnv {
+    let ui = crate::common::blizzard_ui_dir();
+    let env = crate::common::blizzard_addon_harness::new_blizzard_addon_env(&ui);
+    crate::common::load_game_startup_inventory(&env);
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::settle_headless_startup(&env);
+    let selected: bool = env.eval(&format!("return C_AddOns.IsAddOnLoaded({addon:?})")).unwrap();
+    assert!(selected, "{addon} must be runtime-selected");
+    env
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_talent_display_uses_supplied_spell_appearance_ids() {
-    let env = load_selected_spell_ui("");
+    let env = load_spell_presentation_ui("Blizzard_SharedTalentUI");
     env.exec(r#"
         local talent = CreateFromMixins(TalentDisplayMixin)
         local frame = CreateFromMixins(TalentFrameBaseMixin)
@@ -740,7 +752,7 @@ fn original_talent_display_uses_supplied_spell_appearance_ids() {
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_spell_object_reads_item_location_description() {
-    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_ObjectAPI"]);
+    let env = load_spell_presentation_ui("Blizzard_ObjectAPI");
     env.exec(r#"
         A_Admin.AddBagItem(0,1,6948,1)
         A_Admin.AddBagItem(0,2,19019,1)
@@ -756,7 +768,7 @@ fn original_spell_object_reads_item_location_description() {
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn original_gamepad_flyout_checks_supplied_toggled_spell() {
-    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_GamepadActionBars"]);
+    let env = load_spell_presentation_ui("Blizzard_GamepadActionBars");
     env.exec(r#"
         local button = CreateFrame('CheckButton', nil, UIParent)
         button.CheckedOverlayTexture = button:CreateTexture()

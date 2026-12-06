@@ -4,9 +4,9 @@ VERIFIED: Forever `SpellDocumentation.lua:139`, `362`, `659` declares modified a
 
 ## What it must do
 
-- [ ] INFERRED: `A_Admin.SetSpellModifiedAppearances(spellID, jsonIDs)` supplies the ordered appearance IDs; the original `TalentFrameBaseMixin:GetItemModifiedAppearanceIDs` (Forever `Blizzard_SharedTalentFrame.lua:956–963`) projects the distinct rows. An absent row yields an empty array.
-- [ ] INFERRED: `A_Admin.SetSpellToggled(unitToken, spellID, active)` supplies active spell membership. The original Camelot `GamepadFlyoutPopupButtonMixin:UpdateState` (`FlyoutRadial.lua:171–175`) changes the check mark and overlay. The optional unit defaults to player or pet for pet spells.
-- [ ] INFERRED: for a known spell, the original `SpellMixin:GetSpellDescriptionForItemLocation` (`Blizzard_ObjectAPI/Mainline/Spell.lua:57–59`) returns the existing description model. An unknown spell has zero results. Item scaling remains unmodeled.
+- [x] INFERRED: `A_Admin.SetSpellModifiedAppearances(spellID, jsonIDs)` supplies the ordered appearance IDs; the original `TalentFrameBaseMixin:GetItemModifiedAppearanceIDs` (Forever `Blizzard_SharedTalentFrame.lua:956–963`) projects the distinct rows. An absent row yields an empty array.
+- [x] INFERRED: `A_Admin.SetSpellToggled(unitToken, spellID, active)` supplies active spell membership. The original Camelot `GamepadFlyoutPopupButtonMixin:UpdateState` (`FlyoutRadial.lua:171–175`) changes the check mark and overlay. The optional unit defaults to player or pet for pet spells.
+- [x] INFERRED: for a known spell, the original `SpellMixin:GetSpellDescriptionForItemLocation` (`Blizzard_ObjectAPI/Mainline/Spell.lua:57–59`) returns the existing description model. An unknown spell has zero results. Item scaling remains unmodeled.
 
 ## How it works
 

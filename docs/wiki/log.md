@@ -1,3 +1,7 @@
+## [2026-12-06] implementation | Forever island, Sanctum and spell observations
+
+Recorded the original selected consumers and native limits in [[consumer-selection-and-red-proof]].
+
 ## [2026-12-04] investigation | Forever visible UI audit 18
 
 Recorded the original producer boundaries and R88h174 evidence in [[forever-visible-ui-audit18]].

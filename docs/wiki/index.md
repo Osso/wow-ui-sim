@@ -1,3 +1,7 @@
+## [2026-12-06] implementation | Forever island, Sanctum and spell observations
+
+[Original selected consumers](investigations/consumer-selection-and-red-proof.md#forever-island-sanctum-and-spell-presentation-models) record the local producer boundaries and native limits.
+
 ## [2026-12-04] investigation | Forever visible UI audit 18
 
 [Original producer boundaries](investigations/forever-visible-ui-audit18.md) record the ranked client routes and R88h174 native limits.
