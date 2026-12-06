@@ -19,4 +19,4 @@ A_Admin.SetLootJournalItemSets({
 
 Each call replaces the full supplied catalog. Every set needs `setID`, `name`, `itemLevel`, and an `items` array. `classID` and `specID` are optional. Each item needs `itemID`, `icon`, `slot`, and `invType`.
 
-`C_LootJournal.GetItemSets(classID, specID)` returns the supplied sets whose class and spec match the non-nil arguments. `C_LootJournal.GetItemSetItems(setID)` returns that set's items as `itemID`, `icon`, and `invType` records. An unknown set ID returns an empty array. The `slot` input is retained in scenario state but is not part of the native query result shape.
+`C_LootJournal.GetItemSets(classID, specID)` returns the supplied sets according to the [item-set filter contract](../specs/loot-journal-item-set-filters.md). `C_LootJournal.GetItemSetItems(setID)` returns that set's items as `itemID`, `icon`, and `invType` records. An unknown set ID returns an empty array. The `slot` input is retained in scenario state but is not part of the native query result shape.

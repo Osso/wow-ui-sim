@@ -61,8 +61,9 @@ fn get_item_sets(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn matches_filter(set: &ItemSet, class_id: Option<u32>, spec_id: Option<u32>) -> bool {
-    class_id.is_none_or(|value| set.class_id == Some(value))
-        && spec_id.is_none_or(|value| set.spec_id == Some(value))
+    // Both original ClassMenu variants use zero for an unspecified filter.
+    class_id.is_none_or(|value| value == 0 || set.class_id == Some(value))
+        && spec_id.is_none_or(|value| value == 0 || set.spec_id == Some(value))
 }
 
 fn get_item_set_items(state: &mut LuaState) -> LuaResult<u32> {

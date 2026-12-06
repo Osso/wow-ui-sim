@@ -69,6 +69,112 @@ const RENDER_SUPPLIED_ITEM_SETS: &str = r#"
             return table.concat(rendered, "|")
             "#;
 
+prefork_full_ui_case! {
+fn encounter_journal_all_classes_from_paladin(env: &WowLuaEnv) {
+    assert_all_classes(env, 2);
+}
+}
+
+prefork_full_ui_case! {
+fn encounter_journal_all_classes_from_mage(env: &WowLuaEnv) {
+    assert_all_classes(env, 8);
+}
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_all_classes_from_paladin() {
+    let env = crate::common::forever_game_env();
+    assert_all_classes(&env, 2);
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_all_classes_from_mage() {
+    let env = crate::common::forever_game_env();
+    assert_all_classes(&env, 8);
+}
+
+fn assert_all_classes(env: &WowLuaEnv, starting_class: u32) {
+    env.exec("A_Admin.SetPlayerClass(2); A_Admin.SetSpec(3)")
+        .unwrap();
+    load_addon(&env.loader_env(), &encounter_journal_toc()).unwrap();
+    env.apply_post_load_workarounds();
+    let retail = cfg!(feature = "client-retail");
+    env.exec(&format!(
+        "local startingClass = {starting_class}; local retail = {retail}; {ALL_CLASSES_MENU}"
+    ))
+    .unwrap();
+}
+
+const ALL_CLASSES_MENU: &str = r#"
+    A_Admin.SetManualClock(100)
+    local paladinSpec = C_SpecializationInfo.GetSpecializationInfo(C_SpecializationInfo.GetSpecialization())
+    local mageSpec = GetSpecializationInfoForClassID(8,1)
+    local warriorSpec = GetSpecializationInfoForClassID(1,1)
+    A_Admin.SetLootJournalItemSets({
+        {setID=501,name='Audit Paladin Set',itemLevel=620,classID=2,specID=paladinSpec,
+         items={{itemID=221125,icon=133188,slot=1,invType=1}}},
+        {setID=502,name='Audit Mage Set',itemLevel=610,classID=8,specID=mageSpec,
+         items={{itemID=1728,icon=135350,slot=16,invType=13}}},
+        {setID=503,name='Audit Warrior Set',itemLevel=600,classID=1,specID=warriorSpec,
+         items={{itemID=211993,icon=133188,slot=1,invType=1}}},
+    })
+    EncounterJournal_OpenJournal()
+    assert(EncounterJournal:IsVisible() and EncounterJournal.LootJournalTab:IsEnabled())
+    EncounterJournal.LootJournalTab:Click()
+    A_Admin.AdvanceTime(.4)
+    local list = EncounterJournal.LootJournalItems.ItemSetsFrame
+    local dd = list.ClassDropdown
+    assert(list:IsVisible() and dd:IsVisible())
+    local function rows(expected)
+        local names = {}
+        list.ScrollBox:ForEachFrame(function(row)
+            if row:IsVisible() then names[#names+1] = row.SetName:GetText() end
+        end)
+        table.sort(names)
+        assert(table.concat(names, '|') == expected,
+            'visible item sets: '..table.concat(names, '|')..'; expected: '..expected)
+    end
+    local function pick(classID, selectedSpec)
+        local found
+        MenuUtil.TraverseMenu(dd:GetMenuDescription(),function(d)
+            local data = d:GetData()
+            if d:IsRadio() and type(data)=='table' and data.classID==classID and data.specID==0 then
+                found=d; return true
+            end
+        end)
+        assert(found and not found:IsSelected(), 'expected a different class radio')
+        dd:Pick(found,MenuInputContext.MouseButton,'LeftButton')
+        A_Admin.AdvanceTime(.4)
+        local c,s = list:GetClassAndSpecFilters()
+        assert(c==classID and s==selectedSpec, 'wrong class menu selection')
+    end
+    rows('Audit Paladin Set')
+    if retail then
+        local item
+        list.ScrollBox:ForEachFrame(function(row, data)
+            if row:IsVisible() and data.setID==501 then item=row.ItemButtons[1] end
+        end)
+        assert(item and item:IsVisible())
+        A_Admin.SetMouseOverFrame(item)
+        item:GetScript('OnEnter')(item, true)
+        assert(GameTooltip:IsVisible() and GameTooltip:NumLines()==4)
+        assert(GameTooltipTextLeft1:GetText()=='Helm of the Righteous Crusade')
+        item:GetScript('OnLeave')(item)
+    end
+    if startingClass == 8 then
+        pick(8, mageSpec)
+        rows('Audit Mage Set')
+    end
+    pick(0,0)
+    rows('Audit Mage Set|Audit Paladin Set|Audit Warrior Set')
+    pick(1,warriorSpec)
+    rows('Audit Warrior Set')
+    pick(8,mageSpec)
+    rows('Audit Mage Set')
+"#;
+
 /// Supplied raid-lock fixture: one raid instance and two of its mapped bosses.
 struct RaidLockBosses {
     instance_id: i32,
