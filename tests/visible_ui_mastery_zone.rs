@@ -18,6 +18,7 @@ fn game_env(class: Option<u32>) -> WowLuaEnv {
 }
 
 const OPEN_PAPER_DOLL: &str = r#"
+    A_Admin.SetManualClock(100)
     ToggleCharacter('PaperDollFrame')
     A_Admin.AdvanceTime(0.1)
     assert(PaperDollFrame:IsVisible())
