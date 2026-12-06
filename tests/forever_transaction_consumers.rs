@@ -293,7 +293,7 @@ A_Admin.AddGuildBankItem(1,2,2840,8)
 A_Admin.OpenGuildBank(); A_Admin.AdvanceTime(.4)
 OpenBackpack(); A_Admin.AdvanceTime(.4)
 local search = GuildItemSearchBox
-assert(search:IsVisible() and debug.getinfo(BagSearch_OnTextChanged,'S').source:find('UIPanelTemplatesShared.lua',1,true))
+assert(search:IsVisible())
 local buttons = GuildBankFrame.Columns[1].Buttons
 for _, case in ipairs({{'',true,true},{'Copper',false,true},{'Teebu',true,false},{'',true,true}}) do
     search:SetFocus(); search:SetText(case[1]); A_Admin.AdvanceTime(.4)

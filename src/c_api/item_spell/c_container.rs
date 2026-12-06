@@ -349,7 +349,7 @@ fn container_bag_item(state: &LuaState, bag: i32, slot: i32) -> LuaResult<Option
 
 /// Best guess, native UNKNOWN: native search also matches tooltip text; only the
 /// item name is modeled. Items without a known name never match a search.
-fn is_filtered_by_search(search: &str, item: Option<&items::ItemInfo>) -> bool {
+pub(crate) fn is_filtered_by_search(search: &str, item: Option<&items::ItemInfo>) -> bool {
     if search.is_empty() {
         return false;
     }
