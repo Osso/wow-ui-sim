@@ -203,7 +203,8 @@ const OPERATION_INFO: &str = r#"
                 ratingDescription='rating',ratingPct=1.25,bonusRatingPct=2.5}}}
     end
     local function form(id, item, order)
-        local schematic = {recipeID=id, reagentSlotSchematics={}, hasCraftingOperationInfo=true}
+        local schematic = {recipeID=id, hasCraftingOperationInfo=true, reagentSlotSchematics={
+            {dataSlotIndex=1,dataSlotType=Enum.TradeskillSlotDataType.ModifiedReagent}}}
         local t = CreateProfessionsRecipeTransaction(schematic)
         t:SetRecraftAllocation(item)
         t:SetRecraftAllocationOrderID(order)
@@ -222,6 +223,13 @@ const OPERATION_INFO: &str = r#"
     operation.transaction:SetRecraftAllocation('Item-0-2-159')
     operation.transaction:SetApplyConcentration(true)
     assert(operation:GetRecipeOperationInfo().baseSkill == 79 and operation.transaction:IsApplyingConcentration())
+    local t = operation.transaction
+    t:GetAllocations(1):Allocate({itemID=210934},2)
+    assert(operation:GetRecipeOperationInfo() == nil)
+    A_Admin.SetCraftingOperationInfo(100001, t:CreateCraftingReagentInfoTbl(), 'Item-0-2-159', true, crafting(100001,88))
+    assert(operation:GetRecipeOperationInfo().baseSkill == 88)
+    t:GetAllocations(1):Allocate({itemID=210934},3)
+    assert(operation:GetRecipeOperationInfo() == nil)
     operation.transaction:SetRecraftAllocation('Item-0-3-6948')
     assert(operation:GetRecipeOperationInfo() == nil)
     local first, second = form(100001,nil,'21'), form(100001,nil,'22')
@@ -345,23 +353,22 @@ fn original_profession_respec_dialog_checks_and_submits() {
 
 #[cfg(feature = "client-retail")]
 const RESPEC_DIALOG: &str = r#"
-    local def = StaticPopupDialogs.CONFIRM_PROFESSION_RESPEC
     for _, id in ipairs({8101,8202}) do
         A_Admin.SetProfessionRespecContext(id,true)
         local dialog = StaticPopup_Show('CONFIRM_PROFESSION_RESPEC')
         assert(dialog and dialog:IsShown())
-        def.OnUpdate(dialog,0)
+        StaticPopup_OnUpdate(dialog,0)
         assert(dialog:IsShown())
-        def.OnAccept(dialog)
-        StaticPopup_Hide('CONFIRM_PROFESSION_RESPEC')
+        StaticPopup_OnClick(dialog,1)
+        assert(not dialog:IsShown())
         A_Admin.SetProfessionRespecContext(id,false)
         dialog = StaticPopup_Show('CONFIRM_PROFESSION_RESPEC')
-        def.OnUpdate(dialog,0)
+        StaticPopup_OnUpdate(dialog,0)
         assert(not dialog:IsShown())
         A_Admin.SetProfessionRespecContext(id,true)
         dialog = StaticPopup_Show('CONFIRM_PROFESSION_RESPEC')
-        def.OnCancel(dialog)
-        StaticPopup_Hide('CONFIRM_PROFESSION_RESPEC')
+        StaticPopup_OnClick(dialog,2)
+        assert(not dialog:IsShown())
     end
 "#;
 
