@@ -318,10 +318,7 @@ fn original_perks_requests() {
             assert(purchase.itemIDs[1] == id and purchase.kind == 'purchase')
         end
     "#).unwrap();
-    supply_perks_program_catalog(&env);
-    env.exec("PerksProgramFrame:PurchaseCart({products={202}}); local r=A_Admin.GetPerksProgramRequests(); assert(r[#r].itemIDs[1]==202 and #r[#r].itemIDs==1)").unwrap();
-    supply_perks_program_catalog(&env);
-    env.exec("PerksProgramFrame:PurchaseCart({products={101,202}}); local r=A_Admin.GetPerksProgramRequests(); assert(r[#r].kind=='checkout' and r[#r].itemIDs[1]==101 and r[#r].itemIDs[2]==202)").unwrap();
+    assert_original_checkout(&env);
     supply_timed_catalog(&env);
     env.exec(r#"
         local f = PerksProgramFrame
@@ -333,6 +330,14 @@ fn original_perks_requests() {
         local r=A_Admin.GetPerksProgramRequests()
         assert(r[#r-1].kind=='refund' and r[#r-1].itemIDs[1]==101 and r[#r].itemIDs[1]==202)
     "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+fn assert_original_checkout(env: &WowLuaEnv) {
+    supply_perks_program_catalog(env);
+    env.exec("PerksProgramFrame:PurchaseCart({products={202}}); local r=A_Admin.GetPerksProgramRequests(); assert(r[#r].itemIDs[1]==202 and #r[#r].itemIDs==1)").unwrap();
+    supply_perks_program_catalog(env);
+    env.exec("PerksProgramFrame:PurchaseCart({products={101,202}}); local r=A_Admin.GetPerksProgramRequests(); assert(r[#r].kind=='checkout' and r[#r].itemIDs[1]==101 and r[#r].itemIDs[2]==202)").unwrap();
 }
 
 #[cfg(feature = "client-retail")]
