@@ -497,15 +497,17 @@ pub(super) fn c_tooltip_get_unit_debuff_by_aura_instance_id(
 
 pub(super) fn c_tooltip_get_unit_aura(state: &mut LuaState) -> LuaResult<u32> {
     crate::c_api::unit_aura_access::require_unit_aura_access(state, "C_TooltipInfo.GetUnitAura")?;
-    let _unit = String::from_stack(state, 1)?;
+    use crate::lua_api::globals::auras::{collect_visible_unit_auras, filter_from_str};
+    let unit = String::from_stack(state, 1)?;
     let index = i32::from_stack(state, 2)?;
     let filter = String::from_stack(state, 3).unwrap_or_default();
-    let tooltip = if filter.eq_ignore_ascii_case("HARMFUL") {
-        empty_tooltip(state, TOOLTIP_TYPE_UNIT_AURA)
-    } else {
-        let aura = lookup_player_aura(state, index);
-        tooltip_for_unit_aura(state, aura)
-    };
+    let aura = index.checked_sub(1).and_then(|offset| {
+        let offset = usize::try_from(offset).ok()?;
+        collect_visible_unit_auras(state, &unit, filter_from_str(&filter))
+            .into_iter()
+            .nth(offset)
+    });
+    let tooltip = tooltip_for_unit_aura(state, aura);
     state.push(tooltip);
     Ok(1)
 }
