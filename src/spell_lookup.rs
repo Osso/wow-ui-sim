@@ -71,6 +71,33 @@ const SUPPLEMENTAL_SPELLS: &[(u32, SpellInfo)] = &[
     (52042, spell("Healing Stream Totem", 136243, 13)),
     (73920, spell("Healing Rain", 136037, 1)),
     (108280, spell("Healing Tide Totem", 538569, 13)),
+    // Retail 70783 SpellName and SpellMisc-class-spellbook-subset rows
+    // 4416 and 167522. No target/subtext rows are available; use the generator's
+    // missing-field representation (0 and empty string), not invented metadata.
+    #[cfg(feature = "client-retail")]
+    (
+        12846,
+        SpellInfo {
+            name: "Mastery: Ignite",
+            subtext: "",
+            icon_file_data_id: 135818,
+            school_mask: 1,
+            implicit_target: 0,
+            attributes_9: Some(0),
+        },
+    ),
+    #[cfg(feature = "client-retail")]
+    (
+        193468,
+        SpellInfo {
+            name: "Mastery: Sniper Training",
+            subtext: "",
+            icon_file_data_id: 236203,
+            school_mask: 1,
+            implicit_target: 0,
+            attributes_9: Some(0),
+        },
+    ),
     // VERIFIED Retail 70783 GuildPerkSpells joined to SpellName, SpellMisc
     // and SpellEffect. See data/db2/retail-12.1.5.70783/guild-perks.provenance.json.
     #[cfg(feature = "client-retail")]
