@@ -383,7 +383,6 @@ fn publish_quest_log_special_item(state: &mut LuaState) -> LuaResult<u32> {
     publish_ready_quest_special_item(state, quest_id)
 }
 
-// INFERRED: the legacy scenario supplies an item ID, not a selected instance.
 fn publish_supplied_quest_special_item(state: &mut LuaState, quest_index: i32) -> LuaResult<u32> {
     use crate::c_api::c_quest_log::{QuestLogIndexKind, classify_quest_log_index};
     let item = {
@@ -395,23 +394,50 @@ fn publish_supplied_quest_special_item(state: &mut LuaState, quest_index: i32) -
         ) {
             return no_values();
         }
-        log.quest_special_item_inputs
+        let Some(&id) = log
+            .quest_special_item_inputs
             .special_item_ids_by_log_index
             .get(&quest_index)
-            .and_then(|&id| sim.item_info(id).map(|item| (id, item.clone())))
+        else {
+            return no_values();
+        };
+        find_unique_owned_quest_item(&sim, id)
     };
-    let Some((id, item)) = item else {
+    let Some(item) = item else {
         return no_values();
     };
-    let data = tooltip_for_item_context(state, id, Some(&item));
-    state.push(data);
-    Ok(1)
+    publish_owned_quest_item(state, item)
+}
+
+fn find_unique_owned_quest_item(
+    sim: &crate::lua_api::state::SimState,
+    id: u32,
+) -> Option<crate::c_api::quest_special_item::QuestSpecialItemObject> {
+    // R88h183 (70688/70707): no ordinary result from catalog-only data.
+    // The legacy host supplies only an ID; multiple copies require explicit selection.
+    let mut matches = sim.bag_items.iter().filter(|(_, item)| item.item_id == id);
+    let (&(bag, slot), _) = matches.next()?;
+    if matches.next().is_some() {
+        return None;
+    }
+    Some(crate::c_api::quest_special_item::QuestSpecialItemObject {
+        item_id: id,
+        bag,
+        slot,
+    })
 }
 
 fn publish_ready_quest_special_item(state: &mut LuaState, quest_id: i32) -> LuaResult<u32> {
     let Some(selected_object) = find_quest_special_item_object(state, quest_id) else {
         return no_values();
     };
+    publish_owned_quest_item(state, selected_object)
+}
+
+fn publish_owned_quest_item(
+    state: &mut LuaState,
+    selected_object: crate::c_api::quest_special_item::QuestSpecialItemObject,
+) -> LuaResult<u32> {
     let guid = item_guid_for_bag_slot(
         selected_object.bag,
         selected_object.slot,

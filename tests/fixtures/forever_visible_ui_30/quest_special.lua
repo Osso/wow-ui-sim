@@ -17,6 +17,12 @@ local function hover(button)
 end
 A_Admin.SetQuestLogEntry(880001, 'Audit Supply Signal', false)
 local index = assert(C_QuestLog.GetLogIndexForQuestID(880001))
+-- Only one eligible instance is supplied; native choice among copies is unknown.
+for bag = 0, 4 do
+    for slot = 1, C_Container.GetContainerNumSlots(bag) do
+        if C_Container.GetContainerItemID(bag, slot) == id then A_Admin.RemoveBagItem(bag, slot) end
+    end
+end
 A_Admin.AddBagItem(0, 3, id, 1)
 A_Admin.SetQuestLogSpecialItem(index, id)
 C_QuestLog.AddQuestWatch(880001)
@@ -35,6 +41,13 @@ end)
 hover(button)
 local data = C_TooltipInfo.GetQuestLogSpecialItem(index)
 assert(data and data.id == id and data.lines[1].leftText == title)
-assert(data.guid == nil, "unexpected selected instance GUID")
+-- R88h183 Retail 70688 / Forever 70707: catalog data alone cannot produce a quest result.
+assert(data.guid == C_TooltipInfo.GetBagItem(0, 3).guid)
+A_Admin.RemoveBagItem(0, 3)
+assert(C_TooltipInfo.GetItemByID(id).id == id)
+assert(C_TooltipInfo.GetQuestLogSpecialItem(index) == nil)
+GameTooltip:Hide(); GameTooltip:ClearLines()
+button:GetScript('OnEnter')(button, true); tick()
+assert(not GameTooltip:IsVisible() or GameTooltip:NumLines() == 0)
 A_Admin.SetQuestLogSpecialItem(index, nil)
 assert(select('#', C_TooltipInfo.GetQuestLogSpecialItem(index)) == 0)
