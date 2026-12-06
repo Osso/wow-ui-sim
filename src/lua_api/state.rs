@@ -460,6 +460,7 @@ macro_rules! build_empty_sim_state {
             model_scenes: HashMap::new(),
             active_player_interactions: HashSet::new(),
             last_confirmed_interaction: None,
+            generic_widget_display: Default::default(),
             outdoor_pvp_world_state: Default::default(),
             should_use_hybrid_minimap: None,
             minimap_tracking_mask: None,

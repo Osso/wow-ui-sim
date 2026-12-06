@@ -67,7 +67,11 @@ pub struct R88sInventoryInputs {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if !matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         return Ok(builder);
     }
     builder.set_function("SetItemLocationInputs", set_item_location_inputs)

@@ -197,8 +197,6 @@ C_Commentator.ZoomOut_Position # intentionally-unsupported: 3D camera/model
 C_ConsoleScriptCollection.GetScriptData # not-yet
 C_Container.ContainerRefundItemPurchase # not-yet
 C_Container.ShowContainerSellCursor # not-yet
-C_ContributionCollector.Contribute # not-yet
-C_CovenantPreview.CloseFromUI # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CovenantSanctumUI.DepositAnima # not-yet: temporary Lua workaround
 C_CurrencyInfo.GetPlayerCurrencyCategoryInfo # not-yet
@@ -240,10 +238,7 @@ C_Garrison.RemoveFollowerFromMission # not-yet
 C_Garrison.RushHealAllFollowers # not-yet
 C_Garrison.RushHealFollower # not-yet
 C_Garrison.SetAutoCombatSpellFastForward # not-yet
-C_GenericWidgetDisplay.Acknowledge # not-yet
-C_GenericWidgetDisplay.Close # not-yet
 C_GuildInfo.GetGuildRankOrder # not-yet
-C_GuildInfo.MemberExistsByName # not-yet
 C_GuildInfo.QueryGuildMemberRecipes # not-yet
 C_GuildInfo.QueryGuildMembersForRecipe # not-yet
 C_GuildInfo.RequestGuildRenameRefund # not-yet
@@ -365,10 +360,6 @@ C_Item.GetItemNumAddedSockets # not-yet
 C_Item.GetItemUniqueness # not-yet
 C_Item.GetItemUniquenessByID # not-yet
 C_Item.GetItemUpgradeInfo # not-yet
-C_ItemInteraction.GetChargeInfo # not-yet
-C_ItemInteraction.GetItemConversionCurrencyCost # not-yet
-C_ItemInteraction.GetItemInteractionSpellId # not-yet
-C_ItemInteraction.PerformItemInteraction # not-yet
 C_KeyBindings.GetTurnStrafeStyle # not-yet
 C_KeyBindings.UpdateTurnStrafeBindingsForCharacter # not-yet
 C_LFGInfo.AreCrossFactionGroupQueuesAllowed # not-yet
@@ -619,7 +610,6 @@ C_VoiceChat.RequestJoinAndActivateCommunityStreamChannel # not-yet
 C_VoiceChat.SetMemberMuted # not-yet
 C_VoiceChat.SetPortraitTexture # not-yet
 C_VoiceChat.SpeakRemoteTextSample # not-yet
-C_WeeklyRewards.ClaimReward # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
 C_WowSurvey.OpenSurvey # not-yet
 C_WowSurvey.TriggerSurveyServe # not-yet

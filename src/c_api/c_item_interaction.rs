@@ -38,6 +38,34 @@ pub struct ItemInteractionInfo {
     pub cost: Option<f64>,
     pub currency_type_id: Option<i32>,
     pub drop_in_slot_sound_kit_id: Option<i32>,
+    pub charge_info: Option<ChargeInfo>,
+    pub interaction_spell_id: Option<u32>,
+    pub conversion_costs: std::collections::HashMap<u32, ConversionCost>,
+    #[serde(skip)]
+    pub last_performed_item: Option<ItemInteractionRequest>,
+}
+
+#[derive(Clone, Debug)]
+pub struct ItemInteractionRequest {
+    pub item_id: u32,
+    pub identity: u64,
+    pub location: ItemLocationData,
+}
+
+#[derive(Clone, Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ChargeInfo {
+    new_charge_amount: f64,
+    recharge_rate: f64,
+    time_to_next_charge: f64,
+}
+
+#[derive(Clone, Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ConversionCost {
+    #[serde(rename = "currencyID")]
+    currency_id: u32,
+    amount: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -151,6 +179,9 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
             "IsItemConvertibleAndValidForPlayer",
             is_item_convertible,
         )?;
+    }
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        register_interaction_details(state, namespace)?;
     }
     register_pending_item_lifecycle(state, namespace)
 }
@@ -519,5 +550,82 @@ fn close_ui(state: &mut LuaState) -> LuaResult<u32> {
         state,
         ITEM_INTERACTION_CLOSE_SELECTOR,
     )?;
+    Ok(0)
+}
+
+// Both profiles: ItemInteractionUIDocumentation.lua:19,28,52,65.
+fn register_interaction_details(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(state, ns, "GetChargeInfo", charge_info)?;
+    table_set_rust_fn_static(state, ns, "GetItemConversionCurrencyCost", conversion_cost)?;
+    table_set_rust_fn_static(state, ns, "GetItemInteractionSpellId", interaction_spell)?;
+    table_set_rust_fn_static(state, ns, "PerformItemInteraction", perform_interaction)
+}
+
+fn charge_info(state: &mut LuaState) -> LuaResult<u32> {
+    let info = borrow_state(state)?
+        .item_interaction
+        .as_ref()
+        .and_then(|info| info.charge_info.clone())
+        .ok_or_else(|| rilua::runtime_error("item interaction charge observation unavailable"))?;
+    let table = create_table(state);
+    state.push(table);
+    for (key, value) in [
+        ("newChargeAmount", info.new_charge_amount),
+        ("rechargeRate", info.recharge_rate),
+        ("timeToNextCharge", info.time_to_next_charge),
+    ] {
+        table_set(state, table, key, Val::Num(value));
+    }
+    Ok(1)
+}
+
+fn conversion_cost(state: &mut LuaState) -> LuaResult<u32> {
+    let location = crate::c_api::tooltip_getter_args::allowed_when_untainted(
+        state,
+        1,
+        "C_ItemInteraction.GetItemConversionCurrencyCost",
+    )?;
+    let slot = read_r88s_item_slot(state, location).map_err(|_| {
+        rilua::runtime_error(
+            "C_ItemInteraction.GetItemConversionCurrencyCost: invalid item location",
+        )
+    })?;
+    let cost = {
+        let sim = borrow_state(state)?;
+        slot.item_id(&sim)
+            .and_then(|id| sim.item_interaction.as_ref()?.conversion_costs.get(&id))
+            .cloned()
+    };
+    // The original frame explicitly checks zero currency/amount for no cost.
+    let (id, amount) = cost.map_or((0, 0.0), |cost| (cost.currency_id, cost.amount));
+    let table = create_table(state);
+    state.push(table);
+    table_set(state, table, "currencyID", Val::Num(f64::from(id)));
+    table_set(state, table, "amount", Val::Num(amount));
+    Ok(1)
+}
+
+fn interaction_spell(state: &mut LuaState) -> LuaResult<u32> {
+    let id = borrow_state(state)?
+        .item_interaction
+        .as_ref()
+        .and_then(|info| info.interaction_spell_id)
+        .ok_or_else(|| rilua::runtime_error("item interaction spell observation unavailable"))?;
+    state.push(Val::Num(f64::from(id)));
+    Ok(1)
+}
+
+// INFERRED: submit the selected item; the server determines the conversion result.
+fn perform_interaction(state: &mut LuaState) -> LuaResult<u32> {
+    let Some(pending) = selected_pending_item(state)? else {
+        return Ok(0);
+    };
+    if let Some(info) = borrow_state_mut(state)?.item_interaction.as_mut() {
+        info.last_performed_item = Some(ItemInteractionRequest {
+            item_id: pending.item_id,
+            identity: pending.identity,
+            location: pending.location,
+        });
+    }
     Ok(0)
 }

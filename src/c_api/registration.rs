@@ -294,6 +294,7 @@ fn register_interaction_appearance(state: &mut LuaState) -> LuaResult<()> {
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         super::c_mac_options::register(state)?;
     }
+    super::generic_widget_display::register(state)?;
     c_player_interaction_manager::register_c_player_interaction_manager_surface(state)
 }
 

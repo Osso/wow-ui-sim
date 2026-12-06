@@ -78,9 +78,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     )?;
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         register_retail_forever_methods(state, namespace)?;
-    }
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         register_news_filters(state, namespace)?;
+        register_membership_query(state, namespace)?;
     }
     // Forever GuildInfoDocumentation.lua declares Demote/SetLeader/Disband
     // byte-identically to Retail 12.1.5.
@@ -577,4 +576,20 @@ fn encounter_news_enabled(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn admin_set_encounter_news_enabled(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?.guild_encounter_news_enabled = bool::from_stack(state, 1)?;
     Ok(0)
+}
+
+// GuildInfoDocumentation.lua:236 (Forever), :212 (Retail).
+fn member_exists_by_name(state: &mut LuaState) -> LuaResult<u32> {
+    let name = String::from_stack(state, 1)?;
+    let exists = borrow_state(state)?
+        .world
+        .guild_members
+        .iter()
+        .any(|member| member.name.eq_ignore_ascii_case(&name));
+    state.push(Val::Bool(exists));
+    Ok(1)
+}
+
+fn register_membership_query(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(state, ns, "MemberExistsByName", member_exists_by_name)
 }

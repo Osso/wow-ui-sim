@@ -376,7 +376,7 @@ fn register_admin_world_observations(builder: TableBuilder) -> LuaResult<TableBu
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     let builder = crate::c_api::c_prey::register_admin(builder)?;
     let builder = crate::c_api::c_auto_complete::register_admin(builder)?;
-    Ok(builder)
+    crate::c_api::generic_widget_display::register_admin(builder)
 }
 
 fn register_admin_legacy_panel_inputs(builder: TableBuilder) -> LuaResult<TableBuilder> {

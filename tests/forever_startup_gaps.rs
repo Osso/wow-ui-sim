@@ -382,3 +382,188 @@ fn forever_original_combat_text_supplied_damage_and_cast() {
         assert(select('#', C_CombatText.GetCurrentEventInfo()) == 0)
     "#).unwrap();
 }
+
+fn load_lane_addon(env: &WowLuaEnv, name: &str) {
+    let root = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().unwrap();
+    let toc = wow_ui_sim::loader::find_toc_file(&root.join(name)).unwrap();
+    wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).unwrap();
+}
+
+#[test]
+fn forever_original_item_interaction_charge_cost_and_spell() {
+    let env = startup();
+    load_lane_addon(&env, "Blizzard_ItemInteractionUI");
+    env.exec(ITEM_INTERACTION_DETAILS).unwrap();
+}
+
+const ITEM_INTERACTION_DETAILS: &str = r#"
+    A_Admin.SetItemLocationInputs(105, false, {})
+    A_Admin.ClearBags()
+    A_Admin.AddBagItem(0, 1, 6948, 1)
+    A_Admin.AddBagItem(0, 2, 117, 1)
+    local frame = ItemInteractionFrame
+    local kind = Enum.UIItemInteractionType.ItemConversion
+    frame.interactionType = kind
+    for i, values in ipairs({{6948, 2245, 5, 60, 1234}, {117, 2245, 11, 120, 4321}}) do
+        local descriptor = ('{"chargeInfo":{"newChargeAmount":1,"rechargeRate":600,"timeToNextCharge":%d},"interactionSpellId":%d,"conversionCosts":{"%d":{"currencyID":%d,"amount":%d}}}'):format(values[4], values[5], values[1], values[2], values[3])
+        A_Admin.SetItemInteractionScenario(kind, {values[1]}, 4, 7, descriptor)
+        assert(frame:GetRechargeMessage() == SL_SET_CONVERSION_RECHARGE_TIME:format(SecondsToTime(values[4])))
+        frame:SetItemConversionExtendedCurrencyCost(ItemLocation:CreateFromBagAndSlot(0,i))
+        assert(frame.cost == values[3] and frame.currencyTypeId == values[2])
+        frame.castLineID = nil
+        frame:OnEvent('UNIT_SPELLCAST_START', 'player', 'wrong', values[5]+1)
+        assert(frame.castLineID == nil)
+        frame:OnEvent('UNIT_SPELLCAST_START', 'player', 'cast'..i, values[5])
+        assert(frame.castLineID == 'cast'..i)
+    end
+"#;
+
+#[test]
+fn forever_original_item_interaction_perform_selects_pending_item() {
+    let env = startup();
+    load_lane_addon(&env, "Blizzard_ItemInteractionUI");
+    env.exec("A_Admin.SetItemLocationInputs(105,false,{}); A_Admin.ClearBags(); A_Admin.AddBagItem(0,1,6948,1); A_Admin.AddBagItem(0,2,117,1)").unwrap();
+    let mut identities = Vec::new();
+    for (slot, id) in [(1, 6948), (2, 117)] {
+        env.exec(&format!("A_Admin.SetItemInteractionScenario(Enum.UIItemInteractionType.CleanseCorruption, {{{id}}}, 4, 7); assert(C_ItemInteraction.SetPendingItem(ItemLocation:CreateFromBagAndSlot(0,{slot})), 'selection rejected'); ItemInteractionFrame:CompleteItemInteraction()")).unwrap();
+        identities.push(assert_performed_item(&env, slot, id));
+        env.exec("C_ItemInteraction.ClearPendingItem()").unwrap();
+    }
+    assert_ne!(identities[0], identities[1]);
+}
+
+fn assert_performed_item(env: &WowLuaEnv, slot: i32, id: u32) -> u64 {
+    let sim = env.state().borrow();
+    let request = sim
+        .item_interaction
+        .as_ref()
+        .unwrap()
+        .last_performed_item
+        .as_ref()
+        .unwrap();
+    assert_eq!(request.item_id, id);
+    assert_eq!(request.location.bag_id, Some(0));
+    assert_eq!(request.location.slot_index, Some(slot));
+    request.identity
+}
+
+#[test]
+fn forever_original_generic_display_buttons_acknowledge_and_close() {
+    let env = startup();
+    for (id, title) in [(501, "First"), (502, "Second")] {
+        env.exec(&format!("A_Admin.ShowGenericWidgetDisplay({id}, '{title}', 'Continue', 400, 200); assert(UIWidgetCenterDisplayFrame:IsShown()); assert(UIWidgetCenterDisplayFrame.TitleContainer.Title:GetText() == '{title}'); UIWidgetCenterDisplayFrame.ExtraButton:Click()" )).unwrap();
+        assert_eq!(
+            env.state()
+                .borrow()
+                .generic_widget_display
+                .last_acknowledged,
+            Some(id)
+        );
+        assert_eq!(env.state().borrow().generic_widget_display.active, Some(id));
+        env.exec("UIWidgetCenterDisplayFrame.CloseButton:Click(); assert(not UIWidgetCenterDisplayFrame:IsShown())").unwrap();
+        assert_eq!(
+            env.state().borrow().generic_widget_display.last_closed,
+            Some(id)
+        );
+        assert_eq!(env.state().borrow().generic_widget_display.active, None);
+    }
+}
+
+#[test]
+fn forever_original_covenant_preview_closes_only_its_interaction() {
+    let env = startup();
+    load_lane_addon(&env, "Blizzard_CovenantPreviewUI");
+    for other in [1, 8] {
+        env.state()
+            .borrow_mut()
+            .active_player_interactions
+            .extend([46, other]);
+        env.exec("CovenantPreviewFrame:Show(); assert(CovenantPreviewFrame:IsShown()); CovenantPreviewFrame:HandleEscape(); assert(not CovenantPreviewFrame:IsShown())").unwrap();
+        let sim = env.state().borrow();
+        assert!(!sim.active_player_interactions.contains(&46));
+        assert!(sim.active_player_interactions.contains(&other));
+    }
+}
+
+#[test]
+fn forever_original_hardcore_guild_handoff_resolves_members() {
+    let env = startup();
+    for name in ["Alpha", "Beta"] {
+        env.exec(&format!(r#"A_Admin.SetGuildRoster([[ [{{"name":"{name}","guid":"Player-1-abc","rankIndex":1,"online":true}}] ]]); GuildHandoffName='{name}'"#)).unwrap();
+        env.exec(GUILD_HANDOFF).unwrap();
+    }
+}
+
+#[test]
+fn forever_original_contribution_submits_selected_id() {
+    let env = startup();
+    load_lane_addon(&env, "Blizzard_Contribution");
+    env.exec(CONTRIBUTION_INPUT).unwrap();
+    for id in [501, 502] {
+        env.exec(&format!(
+            "ContributionMixin.Contribute({{contributionID={id}}})"
+        ))
+        .unwrap();
+        assert_eq!(
+            env.state()
+                .borrow()
+                .contribution_collectors
+                .last_contribution_request,
+            Some(id)
+        );
+    }
+    env.exec("ContributionMixin.Contribute({contributionID=503})")
+        .unwrap();
+    assert_eq!(
+        env.state()
+            .borrow()
+            .contribution_collectors
+            .last_contribution_request,
+        Some(502)
+    );
+}
+
+const CONTRIBUTION_INPUT: &str = r#"
+    local appearance = {stateName='', stateColor={r=1,g=1,b=1}, tooltipLine='', tooltipUseTimeRemaining=false, statusBarAtlas='', borderAtlas='', bannerAtlas=''}
+    local rows = {}
+    for id=501,503 do
+        rows[#rows+1] = {contributionID=id, name='Contribution '..id, state=1, amount=0.5, startTime=100, description='', result=id==503 and Enum.ContributionResult.FailedConditionCheck or Enum.ContributionResult.Success, orderIndex=id-500, rewardQuestID=0, active=true, atlases={}, buffs={}, appearance=appearance}
+    end
+    A_Admin.SetContributionCollectors({{mapID=2248,areaPoiID=901,collectorCreatureID=301,name='Collector',atlasName='',x=0.2,y=0.3, contributions=rows}})
+"#;
+
+#[test]
+fn forever_original_weekly_claim_submits_available_reward() {
+    let env = startup();
+    load_lane_addon(&env, "Blizzard_WeeklyRewards");
+    env.exec(r#"A_Admin.SetVaultRewards(true,true); A_Admin.SetVaultSeason([[{"claimableRewardIds":[241,242]}]])"#).unwrap();
+    for id in [241, 242] {
+        env.exec(&format!(
+            "StaticPopupDialogs.CONFIRM_SELECT_WEEKLY_REWARD.OnAccept(nil, {id})"
+        ))
+        .unwrap();
+        assert_eq!(
+            env.state().borrow().vault_season.last_claim_request,
+            Some(id)
+        );
+    }
+    env.exec("StaticPopupDialogs.CONFIRM_SELECT_WEEKLY_REWARD.OnAccept(nil, 243)")
+        .unwrap();
+    assert_eq!(
+        env.state().borrow().vault_season.last_claim_request,
+        Some(242)
+    );
+}
+
+const GUILD_HANDOFF: &str = r#"
+    local dialog = assert(StaticPopup_Show('HARDCORE_DEATH_GUILD_HANDOFF', 'Guild'))
+    local edit = dialog:GetEditBox()
+    local onChanged = StaticPopupDialogs.HARDCORE_DEATH_GUILD_HANDOFF.EditBoxOnTextChanged
+    edit:SetText('Stranger')
+    onChanged(edit)
+    assert(not dialog:GetButton1():IsEnabled(), 'nonmember must be disabled')
+    edit:SetText(GuildHandoffName)
+    onChanged(edit)
+    assert(dialog:GetButton1():IsEnabled(), 'member must be enabled')
+    dialog:Hide()
+"#;

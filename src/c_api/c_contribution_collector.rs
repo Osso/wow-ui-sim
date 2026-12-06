@@ -21,6 +21,7 @@ pub struct ContributionCollectorState {
     collectors: Vec<Collector>,
     contributions: HashMap<u32, Contribution>,
     active_contributions: Vec<u32>,
+    pub last_contribution_request: Option<u32>,
 }
 
 #[derive(Clone, Debug)]
@@ -72,6 +73,7 @@ struct Appearance {
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_ContributionCollector")?;
+    table_set_rust_fn_static(state, namespace, "Contribute", contribute)?;
     register_collector_queries(state, namespace)?;
     register_contribution_queries(state, namespace)?;
     register_contribution_details(state, namespace)
@@ -168,6 +170,7 @@ fn set_collectors(state: &mut LuaState) -> LuaResult<u32> {
         collectors,
         contributions,
         active_contributions,
+        last_contribution_request: None,
     };
     Ok(0)
 }
@@ -726,4 +729,21 @@ fn set_appearance_details(state: &mut LuaState, table: Val, appearance: &Appeara
 fn set_appearance_atlas(state: &mut LuaState, table: Val, key: &'static str, name: &str) {
     let name = create_string(state, name);
     table_set_static(state, table, key, name);
+}
+
+// Both profiles: ContributionCollectorDocumentation.lua:15,323 (Success = 0).
+const CONTRIBUTION_SUCCESS: i32 = 0;
+
+fn contribute(state: &mut LuaState) -> LuaResult<u32> {
+    let id = u32::from_stack(state, 1)?;
+    let mut sim = borrow_state_mut(state)?;
+    let collectors = &mut sim.contribution_collectors;
+    let can_contribute = collectors
+        .contributions
+        .get(&id)
+        .is_some_and(|row| row.details.active && row.details.result == CONTRIBUTION_SUCCESS);
+    if can_contribute {
+        collectors.last_contribution_request = Some(id);
+    }
+    Ok(0)
 }
