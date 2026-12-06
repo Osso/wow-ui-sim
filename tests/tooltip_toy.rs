@@ -16,7 +16,16 @@ fn c_tooltip_info_toy_by_item_id_uses_seeded_toy_state() {
         )
         .unwrap();
 
-    assert_eq!(tooltip_type, 0);
+    // R88h183 verified toy type 19 on Retail 70688 and Forever 70707.
+    let expected_type = if cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    )) {
+        19
+    } else {
+        0
+    };
+    assert_eq!(tooltip_type, expected_type);
     assert_eq!(name, "Transmorpher Beacon");
 }
 

@@ -74,6 +74,17 @@ for _, case in ipairs({
     local _, duration = plate.CCCooldown:GetCooldownTimes()
     assert(math.abs(duration - case.duration*1000) <= 1)
     A_Admin.SetSpectating(false)
+    if forever then
+        -- R88h180, 70707: stale supplied CC must not render outside commentary.
+        plate:UpdateCrowdControlAuras()
+        assert(not plate.CCIcon:IsShown() and not plate.CCText:IsShown())
+        assert(plate.ccSpellID == nil and plate.ccExpirationTime == nil)
+        -- The same original nameplate consumes zero RGB for an unmatched unit.
+        A_Admin.SetCommentatorMatch('{}')
+        plate:SetBorderColors()
+        local r,g,b = plate.teamBorder:GetVertexColor()
+        assert(r == 0 and g == 0 and b == 0)
+    end
 end
 -- Original consumer removes an expired/absent status rather than keeping the prior snapshot.
 A_Admin.SetCommentatorMatch('{}')

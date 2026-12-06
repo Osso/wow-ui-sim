@@ -527,7 +527,6 @@ fn supply_map_hover_rows(env: &WowLuaEnv, ids: [i32; 2], map: i32) {
     state.quest_log_entries.item_drop_tooltips.insert(ids[0], drops);
 }
 
-#[cfg(feature = "client-wowforever")]
 fn toy_action_hover(item: u32, title: &str) {
     startup().exec(&format!(
         "local id={item}; local title={title:?}\n{}",
@@ -535,13 +534,11 @@ fn toy_action_hover(item: u32, title: &str) {
     )).unwrap();
 }
 
-#[cfg(feature = "client-wowforever")]
 #[test]
 fn original_piccolo_action_tooltip() {
     toy_action_hover(13379, "Piccolo of the Flaming Fire");
 }
 
-#[cfg(feature = "client-wowforever")]
 #[test]
 fn original_beacon_action_tooltip() {
     toy_action_hover(166779, "Transmorpher Beacon");

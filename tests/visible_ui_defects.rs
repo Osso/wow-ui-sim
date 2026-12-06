@@ -1616,8 +1616,11 @@ fn original_commentator_scoreboard_and_nameplate() {
     let env = retail_visible_ui_env(true);
     #[cfg(feature = "client-wowforever")]
     let env = crate::common::forever_game_env();
-    env.exec(include_str!("fixtures/commentator_scoreboard_and_nameplate.lua"))
-        .unwrap();
+    env.exec(&format!(
+        "local forever = {}\n{}",
+        cfg!(feature = "client-wowforever"),
+        include_str!("fixtures/commentator_scoreboard_and_nameplate.lua")
+    )).unwrap();
 }
 
 #[cfg(feature = "client-retail")]

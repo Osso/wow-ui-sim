@@ -80,8 +80,17 @@ fn get_unit_color(state: &mut LuaState) -> LuaResult<u32> {
         .readings
         .unit_colors
         .get(&unit)
-        .copied()
-        .ok_or_else(|| runtime_error("commentator unit color not supplied"))?;
+        .copied();
+    // R88h180: Forever 1.60.1.70707 zeroes color data on a miss.
+    let color = match color {
+        Some(color) => color,
+        None if crate::client_profile::ACTIVE
+            == crate::client_profile::ClientProfile::WowForever =>
+        {
+            [0.0; 4]
+        }
+        None => return Err(runtime_error("commentator unit color not supplied")),
+    };
     let factory = crate::c_api::global_val(state, "CreateColor");
     let value = call_function_state(state, factory, &color.map(Val::Num))?;
     state.push(value);
@@ -90,12 +99,21 @@ fn get_unit_color(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_crowd_control(state: &mut LuaState) -> LuaResult<u32> {
     let unit = String::from_stack(state, 1)?;
-    let cc = borrow_state(state)?
-        .commentator_match
-        .readings
-        .crowd_control
-        .get(&unit)
-        .copied();
+    let cc = {
+        let sim = borrow_state(state)?;
+        // R88h180 (70707): the cached Forever contract requires active commentary.
+        // Use the existing supplied spectating state; native miss arity is unknown.
+        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+            && !sim.spectating
+        {
+            return Ok(0);
+        }
+        sim.commentator_match
+            .readings
+            .crowd_control
+            .get(&unit)
+            .copied()
+    };
     let Some(cc) = cc else { return Ok(0) };
     state.push(Val::Num(f64::from(cc.spell_id)));
     state.push(Val::Num(cc.expiration));

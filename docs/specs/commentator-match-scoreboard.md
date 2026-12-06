@@ -5,9 +5,9 @@ VERIFIED (declarations): the original `Blizzard_Commentator` scoreboard and name
 ## What it must do
 
 - [ ] INFERRED: `SetCommentatorHistory` replaces the supplied series, team directory and name override directory; `GetCommentatorHistory` returns an independent snapshot in the declared structure.
-- [ ] INFERRED: `GetOrCreateSeries` finds a series by its pair of team names, independent of ordering, or creates it with zero scores. `SetSeriesScore` changes only the named team's score. `ResetSeriesScores` clears both scores for that pair.
+- [x] VERIFIED (R88h180, Forever 70707 native data): `GetOrCreateSeries` finds a series by the unordered pair of team names, or creates it with zero scores in supplied order. An existing series retains its names, scores and order. `ResetSeriesScores` selects or creates the same pair and clears only its scores. `SetSeriesScore` changing only the named team's score remains INFERRED.
 - [ ] INFERRED: `A_Admin.SetCommentatorMatch` replaces the current observation (`teamNames`, `dampeningPercent`, `unitColors` as token-to-RGBA, `crowdControl` as token-to-`{spellId, expiration, duration}`). The scoreboard reads current team names and dampening; the nameplate reads its token's color and CC timing. An absent CC observation returns no values.
-- [ ] INFERRED: An absent color is an explicit missing-input error; native fallback is UNKNOWN.
+- [x] VERIFIED (R88h180, Forever 70707 native data): missing match or team yields a zero color result. The cached Forever CC getter requires active commentary and returns spell ID, expiration and duration when data is present. The simulator uses its supplied spectating flag and returns no CC values when inactive. Exact native inactive result arity and zero-color alpha are UNKNOWN; Retail behavior retains the prior model.
 - [ ] INFERRED: The nameplate reads a supplied override by original player name; absent overrides return no values.
 
 ## How it works
