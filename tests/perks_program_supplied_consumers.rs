@@ -223,6 +223,8 @@ fn open_perks_interaction() -> WowLuaEnv {
     let parsed = TocFile::from_file(&toc).unwrap();
     assert!(parsed.allows_screen(ScreenKind::Game));
     assert!(parsed.files.iter().any(|file| file == std::path::Path::new("Blizzard_PerksProgram.lua")));
+    let status_toc = find_toc_file(&ui.join("Blizzard_ActionStatus")).unwrap();
+    load_addon(&env.loader_env(), &status_toc).unwrap();
     load_addon(&env.loader_env(), &toc).unwrap();
     env.exec("A_Admin.SetPerksProgramClientAvailable(true); ShowUIPanel(PerksProgramFrame)").unwrap();
     supply_perks_program_catalog(&env);
@@ -243,16 +245,16 @@ fn original_perks_animation_and_product_time() {
             assert(f.ToggleAttackAnimation:IsShown() == enabled)
         end
     "#).unwrap();
-    supply_timed_catalog(&env);
+    supply_timed_catalog_with_group(&env);
     env.exec(r#"
         local products = PerksProgramFrame.ProductsFrame
         local provider = products.ProductsScrollBoxContainer.ScrollBox:GetDataProvider()
         local firstData = select(2, provider:FindByPredicate(function(data) return data.perksVendorItemID == 101 end))
         local secondData = select(2, provider:FindByPredicate(function(data) return data.perksVendorItemID == 202 end))
-        assert(firstData and secondData)
+        assert(firstData and secondData, "grouped products not present in original data provider")
         firstData.timeRemaining, secondData.timeRemaining = 1, 2
         products:OnUpdate(15)
-        assert(firstData.timeRemaining == 1800 and secondData.timeRemaining == 3600)
+        assert(firstData.timeRemaining == 1800 and secondData.timeRemaining == 3600, "original time refresh did not read supplied values")
     "#).unwrap();
 }
 
@@ -275,6 +277,15 @@ fn original_perks_refund_footer() {
 }
 
 fn supply_timed_catalog(env: &WowLuaEnv) {
+    supply_timed_catalog_snapshot(env, false);
+}
+
+#[cfg(feature = "client-retail")]
+fn supply_timed_catalog_with_group(env: &WowLuaEnv) {
+    supply_timed_catalog_snapshot(env, true);
+}
+
+fn supply_timed_catalog_snapshot(env: &WowLuaEnv, grouped: bool) {
     let mut items: serde_json::Value = serde_json::from_str(SUPPLIED_VENDOR_ITEMS).unwrap();
     for (index, item) in items.as_array_mut().unwrap().iter_mut().enumerate() {
         item["timeRemaining"] = serde_json::json!((index + 1) * 1800);
@@ -282,6 +293,9 @@ fn supply_timed_catalog(env: &WowLuaEnv) {
         item["purchased"] = serde_json::json!(true);
         item["refundable"] = serde_json::json!(true);
         item["doesNotExpire"] = serde_json::json!(false);
+        if grouped {
+            item["uiGroupInfo"] = serde_json::json!({"ID": 7, "name": "Probe group", "priority": 1});
+        }
     }
     env.exec(&format!("A_Admin.SetPerksProgramVendorItems([==[{items}]==])")).unwrap();
 }
