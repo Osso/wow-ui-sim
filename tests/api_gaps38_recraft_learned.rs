@@ -353,20 +353,21 @@ fn original_profession_respec_dialog_checks_and_submits() {
 
 #[cfg(feature = "client-retail")]
 const RESPEC_DIALOG: &str = r#"
-    for _, id in ipairs({8101,8202}) do
+    for _, row in ipairs({{8101,"Blacksmithing"},{8202,"Mining"}}) do
+        local id,name = unpack(row)
         A_Admin.SetProfessionRespecContext(id,true)
-        local dialog = StaticPopup_Show('CONFIRM_PROFESSION_RESPEC')
+        local dialog = StaticPopup_Show('CONFIRM_PROFESSION_RESPEC',name)
         assert(dialog and dialog:IsShown())
         StaticPopup_OnUpdate(dialog,0)
         assert(dialog:IsShown())
         StaticPopup_OnClick(dialog,1)
         assert(not dialog:IsShown())
         A_Admin.SetProfessionRespecContext(id,false)
-        dialog = StaticPopup_Show('CONFIRM_PROFESSION_RESPEC')
+        dialog = StaticPopup_Show('CONFIRM_PROFESSION_RESPEC',name)
         StaticPopup_OnUpdate(dialog,0)
         assert(not dialog:IsShown())
         A_Admin.SetProfessionRespecContext(id,true)
-        dialog = StaticPopup_Show('CONFIRM_PROFESSION_RESPEC')
+        dialog = StaticPopup_Show('CONFIRM_PROFESSION_RESPEC',name)
         StaticPopup_OnClick(dialog,2)
         assert(not dialog:IsShown())
     end
