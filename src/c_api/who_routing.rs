@@ -12,6 +12,8 @@ pub struct WhoRouting {
     pub pending: Vec<String>,
     pub ui_results: Vec<String>,
     pub ui_query: Option<String>,
+    pub excluded_classes: Vec<i32>,
+    pub excluded_races: Vec<i32>,
     /// Last `C_FriendList.SortWho` order; `None` keeps the response order.
     pub sort: Option<WhoSort>,
 }
@@ -76,6 +78,9 @@ fn c_send_who(state: &mut LuaState) -> LuaResult<u32> {
     }
     if !friend_list_available(state)? {
         return Ok(0);
+    }
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        read_who_exclusions(state)?;
     }
     if route_who_response(state, retail_origin_destination(state))? {
         notify_who_update(state)?;
@@ -187,4 +192,43 @@ fn sort_who(state: &mut LuaState) -> LuaResult<u32> {
         sim.events.push_simple("WHO_LIST_UPDATE");
     }
     Ok(0)
+}
+
+/// INFERRED: Forever WhoList.lua:301–315 builds exclusion arrays.
+fn read_who_exclusions(state: &mut LuaState) -> LuaResult<()> {
+    let filters = stack_val(state, 3);
+    let classes = read_filter_ids(state, filters, "classIDs")?;
+    let races = read_filter_ids(state, filters, "raceIDs")?;
+    let mut sim = borrow_state_mut(state)?;
+    sim.who_routing.excluded_classes = classes;
+    sim.who_routing.excluded_races = races;
+    Ok(())
+}
+
+fn read_filter_ids(state: &mut LuaState, filters: Val, key: &str) -> LuaResult<Vec<i32>> {
+    if filters == Val::Nil {
+        return Ok(Vec::new());
+    }
+    let value = crate::lua_api::methods::table_get(state, filters, key);
+    if value == Val::Nil {
+        return Ok(Vec::new());
+    }
+    let Val::Table(reference) = value else {
+        return Err(runtime_error(
+            "C_FriendList.SendWho: filter IDs must be an array",
+        ));
+    };
+    let table = state
+        .gc
+        .tables
+        .get(reference)
+        .ok_or_else(|| runtime_error("Who filter array collected"))?;
+    (1..=table.len(&state.gc.string_arena))
+        .map(|index| match table.get_int(index as i64) {
+            Val::Num(id) if id.fract() == 0.0 => Ok(id as i32),
+            _ => Err(runtime_error(
+                "C_FriendList.SendWho: filter ID must be an integer",
+            )),
+        })
+        .collect()
 }

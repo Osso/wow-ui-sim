@@ -7,9 +7,11 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 /// what the player has actually done with it.
 #[derive(Debug, Clone, Default)]
 pub struct CraftingState {
-    pub(crate) operations: crate::c_api::c_trade_skill_operation::OperationInputs,
-    pub(crate) interaction: crate::c_api::c_trade_skill_interaction::ProfessionInteraction,
     pub reagents: crate::c_api::crafting_reagents::CraftingInputs,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub operations: crate::c_api::crafting_tables::trade_skill_operations::OperationInputs,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub submissions: crate::c_api::crafting_tables::trade_skill_submissions::SubmissionState,
     /// Recipe-list search text; an empty string disables name filtering.
     pub recipe_name_filter: String,
     /// Recipe-list display filters other than the name search.

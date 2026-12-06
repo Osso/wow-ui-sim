@@ -678,16 +678,10 @@ C_Texture.GetAtlasElementID # not-yet
 C_Texture.GetAtlasElements # not-yet
 C_Texture.GetAtlasID # not-yet
 C_Texture.GetFilenameFromFileDataID # not-yet: temporary Lua workaround
-C_Texture.GetTitleIconTexture # not-yet
-C_Texture.IsTitleIconTextureReady # not-yet
 C_Texture.SetURLTexture # not-yet
-C_TradeSkillUI.CraftEnchant # not-yet
-C_TradeSkillUI.CraftSalvage # not-yet
 C_TradeSkillUI.GetProfessionForCursorItem # not-yet
 C_TradeSkillUI.GetRecipeInfoForSkillLineAbility # not-yet
 C_TradeSkillUI.IsEnchantTargetValid # not-yet
-C_TradeSkillUI.RecraftRecipe # not-yet
-C_TradeSkillUI.RecraftRecipeForOrder # not-yet
 C_Traits.CanEditConfig # not-yet
 C_Traits.CanRefundRank # not-yet
 C_Traits.CascadeRepurchaseRanks # not-yet

@@ -15,18 +15,7 @@ pub fn register_c_texture(state: &mut LuaState) -> LuaResult<()> {
     let Val::Table(c_texture_ref) = c_texture else {
         unreachable!("create_table must return a table");
     };
-    table_set_rust_fn_static(
-        state,
-        c_texture_ref,
-        "GetAtlasInfo",
-        c_texture_get_atlas_info,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        c_texture_ref,
-        "GetAtlasExists",
-        c_texture_get_atlas_exists,
-    )?;
+    register_atlas_queries(state, c_texture_ref)?;
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
@@ -39,6 +28,8 @@ pub fn register_c_texture(state: &mut LuaState) -> LuaResult<()> {
             set_title_icon_texture,
         )?;
     }
+    #[cfg(feature = "client-wowforever")]
+    register_title_icon_queries(state, c_texture_ref)?;
     set_global_val(state, "C_Texture", c_texture);
     Ok(())
 }
@@ -179,5 +170,74 @@ fn set_title_icon_texture(state: &mut LuaState) -> LuaResult<u32> {
     let key = state.gc.intern_string(method.as_bytes());
     let setter = state.gettable(texture, Val::Str(key))?;
     call_function_state(state, setter, &[texture, value])?;
+    Ok(0)
+}
+
+fn register_atlas_queries(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(state, namespace, "GetAtlasInfo", c_texture_get_atlas_info)?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetAtlasExists",
+        c_texture_get_atlas_exists,
+    )
+}
+
+#[cfg(feature = "client-wowforever")]
+fn register_title_icon_queries(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    // Forever TextureUtilsDocumentation.lua:106–130, 177–186, 224–232.
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "IsTitleIconTextureReady",
+        title_icon_ready,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetTitleIconTexture",
+        get_title_icon_texture,
+    )
+}
+
+#[cfg(feature = "client-wowforever")]
+fn title_icon_file(state: &LuaState) -> LuaResult<Option<u32>> {
+    let title = String::from_stack(state, 1)?;
+    let version = i32::from_stack(state, 2)?;
+    if !(0..=2).contains(&version) {
+        return Err(rilua::runtime_error("invalid TitleIconVersion"));
+    }
+    // INFERRED: available small standalone product icons, not atlas sheets.
+    // IDs are from manifest_interface_data.rs (FriendsFrame/Battlenet-*icon).
+    Ok(match (title.as_str(), version) {
+        ("WoW", 0) => Some(374212),
+        ("Hero", 0) => Some(1087463),
+        ("D3", 0) => Some(536090),
+        ("S2", 0) => Some(374211),
+        ("WTCG", 0) => Some(852633),
+        ("App", 0) => Some(796351),
+        _ => None,
+    })
+}
+
+#[cfg(feature = "client-wowforever")]
+fn title_icon_ready(state: &mut LuaState) -> LuaResult<u32> {
+    let ready = title_icon_file(state)?.is_some();
+    state.push(Val::Bool(ready));
+    Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn get_title_icon_texture(state: &mut LuaState) -> LuaResult<u32> {
+    let file = title_icon_file(state)?;
+    let callback = stack_val(state, 3);
+    call_function_state(
+        state,
+        callback,
+        &[
+            Val::Bool(file.is_some()),
+            Val::Num(file.unwrap_or(0) as f64),
+        ],
+    )?;
     Ok(0)
 }

@@ -19,10 +19,10 @@ type EnchantKey = (i32, Option<Allocations>);
 #[derive(Debug, Clone, Default)]
 pub struct TargetingInputs {
     pub original_abilities: HashMap<String, i32>,
-    recraft_items: HashMap<i32, Vec<String>>,
-    enchant_items: HashMap<EnchantKey, Vec<String>>,
+    pub(super) recraft_items: HashMap<i32, Vec<String>>,
+    pub(super) enchant_items: HashMap<EnchantKey, Vec<String>>,
     hide_unowned: HashMap<i32, (bool, bool)>,
-    salvage_items: HashMap<i32, Vec<i32>>,
+    pub(super) salvage_items: HashMap<i32, Vec<i32>>,
     slot_status: HashMap<(i32, i32, i32), (bool, String)>,
     difficulty: HashMap<(i32, Allocations), String>,
     bonuses: HashMap<BonusKey, Vec<String>>,
@@ -44,7 +44,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
             original_recipe as fn(&mut LuaState) -> LuaResult<u32>,
         ),
         ("GetRecraftItems", recraft_items),
-        ("DoesRecraftingRecipeAcceptItem", recraft_accepts),
         ("GetEnchantItems", enchant_items),
         ("GetHideUnownedFlags", hide_unowned),
         ("GetSalvagableItemIDs", salvage_items),
@@ -422,30 +421,4 @@ fn set_recraft_validity(state: &mut LuaState) -> LuaResult<u32> {
         .recraft_validity
         .insert(key, valid);
     Ok(0)
-}
-
-fn recraft_accepts(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_api::methods::table_get;
-    let location = stack_val(state, 1);
-    let recipe = i32::from_stack(state, 2)?;
-    let bag = integer(table_get(state, location, "bagID"), "bagID", 0).ok();
-    let slot = integer(table_get(state, location, "slotIndex"), "slotIndex", 1).ok();
-    let sim = borrow_state(state)?;
-    let accepted = bag
-        .zip(slot)
-        .and_then(|(bag, slot)| {
-            let (id, _) = sim.get_bag_item(bag, slot)?;
-            Some(item_guid_for_bag_slot(bag, slot, id))
-        })
-        .is_some_and(|guid| {
-            sim.crafting
-                .reagents
-                .targeting
-                .recraft_items
-                .get(&recipe)
-                .is_some_and(|items| items.contains(&guid))
-        });
-    drop(sim);
-    state.push(Val::Bool(accepted));
-    Ok(1)
 }

@@ -187,3 +187,311 @@ fn forever_original_recipe_identity_returns_supplied_ability() {
     "#,
     );
 }
+
+#[test]
+fn original_operation_info_distinguishes_contexts() {
+    with_templates(OPERATION_INFO);
+}
+
+const OPERATION_INFO: &str = r#"
+    local function crafting(id, skill)
+        return {recipeID=id, baseDifficulty=150, bonusDifficulty=8, baseSkill=skill,
+            bonusSkill=9,isQualityCraft=true,quality=2,craftingQuality=2,craftingQualityID=202,
+            craftingDataID=123,lowerSkillThreshold=45,upperSkillTreshold=110,
+            guaranteedCraftingQualityID=201,concentrationCurrencyID=300,concentrationCost=14,
+            ingenuityRefund=7,bonusStats={{bonusStatName='Resourcefulness',bonusStatValue=skill,
+                ratingDescription='rating',ratingPct=1.25,bonusRatingPct=2.5}}}
+    end
+    local function form(id, item, order)
+        local schematic = {recipeID=id, hasCraftingOperationInfo=true, reagentSlotSchematics={
+            {dataSlotIndex=1,dataSlotType=Enum.TradeskillSlotDataType.ModifiedReagent}}}
+        local t = CreateProfessionsRecipeTransaction(schematic)
+        t:SetRecraftAllocation(item)
+        t:SetRecraftAllocationOrderID(order)
+        return CreateFromMixins(ProfessionsRecipeSchematicFormMixin, {
+            currentRecipeInfo={recipeID=id}, recipeSchematic=schematic, transaction=t})
+    end
+    local operation = form(100001, 'Item-0-1-117')
+    A_Admin.SetCraftingOperationInfo(100001, {}, 'Item-0-1-117', false, crafting(100001, 51))
+    A_Admin.SetCraftingOperationInfo(100001, {}, 'Item-0-2-159', true, crafting(100001, 79))
+    operation.transaction:SetApplyConcentration(true)
+    local result = operation:GetRecipeOperationInfo()
+    assert(result.baseSkill == 51 and not operation.transaction:IsApplyingConcentration())
+    assert(result.bonusStats[1].bonusStatValue == 51 and result.concentrationCost == 14)
+    result.baseSkill=0; result.bonusStats[1].bonusStatValue=0
+    assert(operation:GetRecipeOperationInfo().baseSkill == 51)
+    operation.transaction:SetRecraftAllocation('Item-0-2-159')
+    operation.transaction:SetApplyConcentration(true)
+    assert(operation:GetRecipeOperationInfo().baseSkill == 79 and operation.transaction:IsApplyingConcentration())
+    local t = operation.transaction
+    t:GetAllocations(1):Allocate({itemID=210934},2)
+    assert(operation:GetRecipeOperationInfo() == nil)
+    A_Admin.SetCraftingOperationInfo(100001, t:CreateCraftingReagentInfoTbl(), 'Item-0-2-159', true, crafting(100001,88))
+    assert(operation:GetRecipeOperationInfo().baseSkill == 88)
+    t:GetAllocations(1):Allocate({itemID=210934},3)
+    assert(operation:GetRecipeOperationInfo() == nil)
+    operation.transaction:SetRecraftAllocation('Item-0-3-6948')
+    assert(operation:GetRecipeOperationInfo() == nil)
+    local first, second = form(100001,nil,'21'), form(100001,nil,'22')
+    A_Admin.SetCraftingOrderOperationInfo(100001,{},'21',false,crafting(100001,82))
+    A_Admin.SetCraftingOrderOperationInfo(100001,{},'22',false,crafting(100001,98))
+    assert(first:GetRecipeOperationInfo().baseSkill == 82 and second:GetRecipeOperationInfo().baseSkill == 98)
+    A_Admin.SetCraftingOrderOperationInfo(100001,{},'21',false,nil)
+    assert(first:GetRecipeOperationInfo() == nil and second:GetRecipeOperationInfo().baseSkill == 98)
+    for _, row in ipairs({{7001,21},{7002,84}}) do
+        A_Admin.SetGatheringOperationInfo(row[1], {spellID=row[1],maxDifficulty=125,baseSkill=row[2],bonusSkill=5,bonusStats={}})
+        local gathering = form(row[1])
+        gathering.recipeSchematic.recipeType = Enum.TradeskillRecipeType.Gathering
+        local result = gathering:GetRecipeOperationInfo()
+        assert(result.spellID == row[1] and result.baseSkill == row[2] and #result.bonusStats == 0)
+    end
+"#;
+
+#[test]
+fn original_crafting_transactions_submit_distinct_targets() {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape(
+        &["Blizzard_ProfessionsTemplates"],
+        &[],
+        |env, loaded| {
+            assert!(
+                loaded
+                    .iter()
+                    .any(|name| name == "Blizzard_ProfessionsTemplates")
+            );
+            env.exec(CRAFT_TRANSACTIONS).unwrap();
+            assert_crafting_requests(env);
+        },
+    );
+}
+
+const CRAFT_TRANSACTIONS: &str = r#"
+    A_Admin.ClearBags()
+    for i, row in ipairs({{100001,117,2},{100002,159,3}}) do
+        local recipe,id,count = unpack(row)
+        local t = CreateProfessionsRecipeTransaction({recipeID=recipe,reagentSlotSchematics={}})
+        A_Admin.AddBagItem(0,i,id,count)
+        A_Admin.LearnRecipe(recipe)
+        local item = Item:CreateFromBagAndSlot(0,i)
+        local guid = item:GetItemGUID()
+        A_Admin.SetEnchantEligibleItems(recipe,{}, {guid})
+        A_Admin.SetRecipeSalvageItems(recipe, {id})
+        A_Admin.SetOriginalCraftRecipe(guid,recipe)
+        A_Admin.SetRecraftEligibleItems(recipe,{guid})
+        t:SetEnchantAllocation(item)
+        t:CraftEnchant(recipe,count)
+        t:SetSalvageAllocation(item)
+        t:CraftSalvage(count)
+        t:SetRecraftAllocation(guid)
+        assert(t:RecraftRecipe())
+        A_Admin.SetRecraftEligibleItems(recipe,{})
+        assert(not t:RecraftRecipe())
+        t:CraftSalvage(count+1)
+        A_Admin.SetEnchantEligibleItems(recipe,{}, {})
+        t:CraftEnchant(recipe,count)
+    end
+"#;
+
+fn assert_crafting_requests(env: &wow_ui_sim::lua_api::WowLuaEnv) {
+    let state = env.state().borrow();
+    let requests = &state.crafting.submissions.pending_crafts;
+    let expected = [(100001, "Item-0-1-117", 2), (100002, "Item-0-2-159", 3)]
+        .into_iter()
+        .flat_map(|(recipe, item, casts)| expected_targets(recipe, item, casts))
+        .collect::<Vec<_>>();
+    let submitted = requests
+        .iter()
+        .map(|request| request.target.clone())
+        .collect::<Vec<_>>();
+    assert_eq!(submitted, expected);
+    assert!(
+        requests
+            .iter()
+            .all(|request| request.allocations.as_ref().is_some_and(Vec::is_empty))
+    );
+}
+
+fn expected_targets(recipe: i32, item: &str, casts: i32) -> [wow_ui_sim::c_api::CraftTarget; 3] {
+    use wow_ui_sim::c_api::CraftTarget;
+    [
+        CraftTarget::Enchant {
+            recipe,
+            casts,
+            item: Some(item.into()),
+        },
+        CraftTarget::Salvage {
+            recipe,
+            casts,
+            item: item.into(),
+        },
+        CraftTarget::Recraft { item: item.into() },
+    ]
+}
+
+#[cfg(feature = "client-retail")]
+fn with_professions(code: &str, observe: impl FnOnce(&wow_ui_sim::lua_api::WowLuaEnv)) {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape(
+        &[
+            "Blizzard_Professions",
+            "Blizzard_StaticPopup_Game",
+            "Blizzard_FrameXMLUtil",
+        ],
+        &[],
+        |env, loaded| {
+            assert!(loaded.iter().any(|name| name == "Blizzard_Professions"));
+            env.state().borrow_mut().bank_reagent_object = Some(false);
+            env.exec(code).unwrap();
+            observe(env);
+        },
+    );
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_profession_respec_dialog_checks_and_submits() {
+    with_professions(RESPEC_DIALOG, assert_respec_decisions);
+}
+
+#[cfg(feature = "client-retail")]
+const RESPEC_DIALOG: &str = r#"
+    for _, row in ipairs({{8101,"Blacksmithing"},{8202,"Mining"}}) do
+        local id,name = unpack(row)
+        A_Admin.SetProfessionRespecContext(id,true)
+        local dialog = StaticPopup_Show('CONFIRM_PROFESSION_RESPEC',name)
+        assert(dialog and dialog:IsShown())
+        StaticPopup_OnUpdate(dialog,0)
+        assert(dialog:IsShown())
+        StaticPopup_OnClick(dialog,1)
+        assert(not dialog:IsShown())
+        A_Admin.SetProfessionRespecContext(id,false)
+        dialog = StaticPopup_Show('CONFIRM_PROFESSION_RESPEC',name)
+        StaticPopup_OnUpdate(dialog,0)
+        assert(not dialog:IsShown())
+        A_Admin.SetProfessionRespecContext(id,true)
+        dialog = StaticPopup_Show('CONFIRM_PROFESSION_RESPEC',name)
+        StaticPopup_OnClick(dialog,2)
+        assert(not dialog:IsShown())
+    end
+"#;
+
+fn assert_respec_decisions(env: &wow_ui_sim::lua_api::WowLuaEnv) {
+    use wow_ui_sim::c_api::RespecDecision::{Cancel, Confirm};
+    let state = env.state().borrow();
+    let decisions = &state.crafting.submissions.pending_respec;
+    assert_eq!(
+        decisions,
+        &[Confirm(8101), Cancel(8101), Confirm(8202), Cancel(8202)]
+    );
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_recraft_order_submits_matching_order_targets() {
+    with_professions(RECRAFT_ORDER, assert_order_requests);
+}
+
+#[cfg(feature = "client-retail")]
+const RECRAFT_ORDER: &str = r#"
+    for _, entry in ipairs({{'21','Item-order-21'},{'22','Item-order-22'}}) do
+        local order,item = unpack(entry)
+        A_Admin.SetRecraftOrderTarget(order,item)
+        local t = CreateProfessionsRecipeTransaction({recipeID=100001,reagentSlotSchematics={}})
+        local view = CreateFromMixins(ProfessionsCrafterOrderViewMixin,{
+            isOverrideCastBarActive=true,order={orderID=order,outputItemGUID=item},
+            OrderDetails={SchematicForm={transaction=t}}})
+        view:RecraftOrder()
+        view.order.outputItemGUID = 'Item-wrong'
+        view:RecraftOrder()
+    end
+"#;
+
+fn assert_order_requests(env: &wow_ui_sim::lua_api::WowLuaEnv) {
+    use wow_ui_sim::c_api::CraftTarget;
+    let state = env.state().borrow();
+    let requests = &state.crafting.submissions.pending_crafts;
+    assert_eq!(requests.len(), 2);
+    for (index, (order, item)) in [("21", "Item-order-21"), ("22", "Item-order-22")]
+        .into_iter()
+        .enumerate()
+    {
+        assert_eq!(
+            requests[index].target,
+            CraftTarget::RecraftOrder {
+                order: order.into(),
+                item: item.into()
+            }
+        );
+        assert!(requests[index].removed_modifications.is_none());
+    }
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_recraft_item_context_distinguishes_recipes() {
+    with_professions(RECRAFT_CONTEXT, |_| {});
+}
+
+#[cfg(feature = "client-retail")]
+const RECRAFT_CONTEXT: &str = r#"
+    A_Admin.ClearBags()
+    A_Admin.AddBagItem(0,1,117,1)
+    A_Admin.AddBagItem(0,2,159,1)
+    local a,b = ItemLocation:CreateFromBagAndSlot(0,1),ItemLocation:CreateFromBagAndSlot(0,2)
+    local ga,gb = C_Item.GetItemGUID(a),C_Item.GetItemGUID(b)
+    A_Admin.SetOriginalCraftRecipe(ga,100001); A_Admin.LearnRecipe(100001)
+    A_Admin.SetOriginalCraftRecipe(gb,100002); A_Admin.LearnRecipe(100002)
+    A_Admin.SetRecraftEligibleItems(100001,{ga})
+    A_Admin.SetRecraftEligibleItems(100002,{gb})
+    assert(C_TradeSkillUI.OpenTradeSkill(164))
+    local form = ProfessionsFrame.CraftingPage.SchematicForm
+    assert(ProfessionsFrame.CraftingPage:IsVisible())
+    local match = ItemButtonUtil.ItemContextMatchResult
+    for _, row in ipairs({{100001,a,b},{100002,b,a}}) do
+        form.currentRecipeInfo = {recipeID=row[1],isRecraft=true}
+        assert(ItemButtonUtil.GetItemContextMatchResultForItem(row[2]) == match.Match)
+        assert(ItemButtonUtil.GetItemContextMatchResultForItem(row[3]) == match.Mismatch)
+    end
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn supplied_recraft_orders_and_profession_respec() {
+    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        for _,id in ipairs({8101,8202}) do
+            A_Admin.SetProfessionRespecContext(id,true)
+            assert(C_TradeSkillUI.CheckRespecNPC())
+            C_TradeSkillUI.ConfirmProfessionRespec()
+            assert(not C_TradeSkillUI.CheckRespecNPC())
+            A_Admin.SetProfessionRespecContext(id,false)
+            assert(not C_TradeSkillUI.CheckRespecNPC())
+            C_TradeSkillUI.CancelProfessionRespec()
+        end
+        for _,row in ipairs({{'21','Item-order-21'},{'22','Item-order-22'}}) do
+            A_Admin.SetRecraftOrderTarget(row[1],row[2])
+            assert(C_TradeSkillUI.RecraftRecipeForOrder(row[1],row[2],{},nil,false))
+            assert(not C_TradeSkillUI.RecraftRecipeForOrder(row[1],'Item-wrong',{},nil,false))
+        end
+    "#,
+    )
+    .unwrap();
+    assert_respec_decisions(&env);
+    assert_order_requests(&env);
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn supplied_recraft_item_location_acceptance() {
+    with_templates(
+        r#"
+        A_Admin.AddBagItem(0,1,117,1); A_Admin.AddBagItem(0,2,159,1)
+        local a,b = ItemLocation:CreateFromBagAndSlot(0,1),ItemLocation:CreateFromBagAndSlot(0,2)
+        A_Admin.SetRecraftEligibleItems(100001,{C_Item.GetItemGUID(a)})
+        A_Admin.SetRecraftEligibleItems(100002,{C_Item.GetItemGUID(b)})
+        assert(C_TradeSkillUI.DoesRecraftingRecipeAcceptItem(a,100001))
+        assert(not C_TradeSkillUI.DoesRecraftingRecipeAcceptItem(b,100001))
+        assert(C_TradeSkillUI.DoesRecraftingRecipeAcceptItem(b,100002))
+        assert(not C_TradeSkillUI.DoesRecraftingRecipeAcceptItem(a,100002))
+    "#,
+    );
+}

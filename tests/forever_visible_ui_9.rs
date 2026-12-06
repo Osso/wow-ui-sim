@@ -3,6 +3,11 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn replay(script: &str) {
+    let env = replay_env();
+    env.exec(&format!("{SETUP}{script}")).unwrap();
+}
+
+fn replay_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
@@ -10,7 +15,7 @@ fn replay(script: &str) {
     wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
     env.set_screen_size(1600.0, 1200.0);
     env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
-    env.exec(&format!("{SETUP}{script}")).unwrap();
+    env
 }
 
 const SETUP: &str = r#"
@@ -374,4 +379,147 @@ const FIREBALL_EFFECTS: &str = r#"
     local _, smite = hover(585)
     local holy = tonumber(smite:match('([%d.]+) Holy damage'))
     assert(holy and math.abs(holy - (15 + power*0.429)) <= .5 and holy < direct,smite)
+"#;
+
+#[test]
+fn original_multi_account_friend_hover_displays_supplied_character() {
+    for (name, product, icon) in [("Lightbringer", "WoW", 374212), ("Silverhand", "D3", 536090)] {
+        let env = replay_env();
+        {
+            let mut sim = env.state().borrow_mut();
+            let account = &mut sim.bnet_friends[0].game_accounts[1];
+            account.character_name = name.into();
+            account.client_program = product.into();
+            account.is_online = true;
+        }
+        env.exec(&format!("{SETUP} local EXPECTED_FRIEND, EXPECTED_ICON = '{name}', '{icon}'\n{FRIEND_HOVER}")).unwrap();
+    }
+}
+
+const FRIEND_HOVER: &str = r#"
+    ToggleFriendsFrame(); tick()
+    local f = EnumerateFrames()
+    while f and not (f:IsVisible() and f.buttonType == FRIENDS_BUTTON_TYPE_BNET
+        and f.id == 1 and f:GetScript('OnEnter')) do f = EnumerateFrames(f) end
+    assert(f, 'missing BNet friend row')
+    A_Admin.SetMouseOverFrame(f)
+    f:GetScript('OnEnter')(f); tick()
+    assert(FriendsTooltip:IsVisible(), 'multi-account tooltip hidden')
+    assert(FriendsTooltipGameAccount2Name:IsVisible(), "secondary row hidden")
+    assert(FriendsTooltipGameAccount2Name:GetText():find(EXPECTED_FRIEND, 1, true),
+        FriendsTooltipGameAccount2Name:GetText())
+    assert(FriendsTooltipGameAccount2Name:GetText():find(EXPECTED_ICON, 1, true), "missing product icon")
+    f:GetScript('OnLeave')(f); ToggleFriendsFrame(); tick()
+"#;
+
+#[test]
+fn original_placed_macro_hover_displays_distinct_titles() {
+    replay(&format!("{ACTION_HOVER_SETUP}{MACRO_HOVER}"));
+}
+
+const ACTION_HOVER_SETUP: &str = r#"
+    local b = ActionButton12
+    local function receive(kind, id, title)
+        A_Admin.ClearActionSlot(b.action)
+        A_Admin.FireEvent('ACTIONBAR_SLOT_CHANGED', b.action); tick()
+        assert(b:IsVisible() and not HasAction(b.action))
+        b:GetScript('OnReceiveDrag')(b); tick()
+        local actualKind, actualID = GetActionInfo(b.action)
+        assert(actualKind == kind and actualID == id, 'wrong placed action')
+        GameTooltip:Hide(); GameTooltip:ClearLines()
+        A_Admin.SetMouseOverFrame(b)
+        b:GetScript('OnEnter')(b, true); tick()
+        assert(GameTooltip:IsVisible(), 'missing tooltip for '..title)
+        assert(GameTooltip:GetLeftLine(1):GetText() == title, 'wrong tooltip for '..title)
+        b:GetScript('OnLeave')(b); tick()
+    end
+"#;
+
+const MACRO_HOVER: &str = r#"
+    for _, row in ipairs({{'Heal Audit','#showtooltip Flash of Light\n/cast Flash of Light','Flash of Light'},
+        {'Judge Audit','#showtooltip Judgment\n/cast Judgment','Judgment'},
+        {'Hello Audit','/say Hello','Hello Audit'}}) do
+        local id = CreateMacro(row[1],134400,row[2],false)
+        PickupMacro(id); receive('macro',id,row[3])
+    end
+"#;
+
+#[test]
+fn original_placed_companion_hover_displays_distinct_pets() {
+    replay(&format!("{ACTION_HOVER_SETUP}{PET_HOVER}"));
+}
+
+const PET_HOVER: &str = r#"
+    local count = 0
+    for i=1,C_PetJournal.GetNumPets() do
+        local id, _, owned, _, _, _, _, name = C_PetJournal.GetPetInfoByIndex(i)
+        if owned then
+            C_PetJournal.PickupPet(id)
+            receive('summonpet',id,name)
+            count = count + 1
+            if count == 2 then break end
+        end
+    end
+    assert(count == 2)
+"#;
+
+#[test]
+fn original_bag_drag_places_item_action_and_preserves_stack() {
+    replay(&format!("{ACTION_HOVER_SETUP}{ITEM_DRAG}"));
+}
+
+const ITEM_DRAG: &str = r#"
+    A_Admin.ClearBags()
+    for _, id in ipairs({6948,1728}) do
+        A_Admin.AddBagItem(0,5,id,1); OpenBackpack(); tick()
+        local item = bagButton(0,5)
+        item:GetScript('OnDragStart')(item,'LeftButton')
+        local kind, cursorId = GetCursorInfo()
+        assert(kind == 'item' and cursorId == id)
+        receive('item', id, C_Item.GetItemNameByID(id))
+        assert(not GetCursorInfo(), 'cursor not settled')
+        stack(0,5,id,1)
+        CloseBackpack(); tick()
+    end
+"#;
+
+#[test]
+fn original_who_filters_change_visible_rows() {
+    replay(WHO_FILTERS);
+}
+
+const WHO_FILTERS: &str = r#"
+    ToggleGroupFinderFrame(); LFGVanilla_ShowFrame(3); tick()
+    local f = LFGWhoListFrame
+    assert(f:IsVisible())
+    local edit = f.EditBox
+    edit:SetText('')
+    local function submit(count, name)
+        edit:GetScript('OnEnterPressed')(edit); tick()
+        assert(f.WhoFrameTotals:GetText():find(format(WHO_FRAME_TOTAL_TEMPLATE,count),1,true),
+            "expected "..count.." rows, got "..f.WhoFrameTotals:GetText())
+        if name then
+            local row = f.ScrollBox:FindFrameByPredicate(function(_, data)
+                return data.info and data.info.fullName == name
+            end)
+            assert(row and row:IsVisible(), 'missing Who row '..name)
+        end
+    end
+    local function pick(id, race)
+        local dd = f.FilterDropdown
+        local picked, seen = nil, 0
+        MenuUtil.TraverseMenu(dd:GetMenuDescription(),function(d)
+            if d:IsCheckbox() and d:GetData()==id then
+                seen = seen + 1
+                if seen == (race and 2 or 1) then picked=d; return true end
+            end
+        end)
+        assert(picked)
+        dd:Pick(picked,MenuInputContext.MouseButton,'LeftButton')
+    end
+    submit(2)
+    pick(2); submit(1,'Brennor'); pick(2)
+    pick(1); submit(1,'Alyth'); pick(1)
+    pick(2, true); submit(2); pick(2, true)
+    pick(1, true); submit(0); pick(1, true); submit(2)
 "#;

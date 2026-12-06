@@ -523,8 +523,6 @@ pub mod c_trade_skill_crafting_ui;
 pub(crate) mod c_trade_skill_favorites;
 pub(crate) mod c_trade_skill_filter;
 pub(crate) mod c_trade_skill_first_craft;
-pub(crate) mod c_trade_skill_interaction;
-pub(crate) mod c_trade_skill_operation;
 pub(crate) mod c_trade_skill_profession_info;
 pub mod c_trade_skill_quality;
 mod c_trade_skill_source;
@@ -591,6 +589,8 @@ pub(crate) mod crafting_input;
 pub(crate) mod crafting_plan;
 pub mod crafting_reagents;
 pub(crate) mod crafting_tables;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub use crafting_tables::trade_skill_submissions::{CraftTarget, RespecDecision};
 pub(crate) mod cvar_combat_policy;
 pub(crate) mod encoding_util;
 #[cfg(feature = "retail-12-0-5")]
