@@ -412,10 +412,7 @@ C_IslandsQueue.GetIslandsMaxGroupSize # not-yet
 C_IslandsQueue.GetIslandsWeeklyQuestID # not-yet
 C_IslandsQueue.QueueForIsland # not-yet
 C_IslandsQueue.RequestPreloadRewardData # not-yet
-C_Item.ActionBindsItem # not-yet
-C_Item.BindEnchant # not-yet
 C_Item.ConfirmDeleteItem # not-yet
-C_Item.DoesItemMatchSpellItemCondition # not-yet
 C_Item.EndRefund # not-yet
 C_Item.GetBaseItemTransmogInfo # not-yet
 C_Item.GetCurrentItemTransmogInfo # not-yet
@@ -426,13 +423,6 @@ C_Item.GetItemNumAddedSockets # not-yet
 C_Item.GetItemUniqueness # not-yet
 C_Item.GetItemUniquenessByID # not-yet
 C_Item.GetItemUpgradeInfo # not-yet
-C_Item.GetLimitedCurrencyItemInfo # not-yet
-C_Item.IsAnimaItemByID # not-yet
-C_Item.IsArtifactPowerItem # not-yet
-C_Item.IsItemConvertibleAndValidForPlayer # not-yet
-C_Item.ReplaceEnchant # not-yet
-C_Item.ReplaceTradeEnchant # not-yet
-C_Item.ReplaceTradeskillEnchant # not-yet
 C_ItemInteraction.GetChargeInfo # not-yet
 C_ItemInteraction.GetItemConversionCurrencyCost # not-yet
 C_ItemInteraction.GetItemInteractionSpellId # not-yet

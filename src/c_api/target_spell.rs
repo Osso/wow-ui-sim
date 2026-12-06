@@ -77,7 +77,7 @@ impl PendingTargetSpell {
         self.spell_id
     }
 
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     pub(crate) fn item_condition_spell(self) -> Option<i32> {
         self.spell_id().filter(|_| self.checks_item_condition)
     }

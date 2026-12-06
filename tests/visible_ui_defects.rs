@@ -1463,3 +1463,103 @@ const EQUIPMENT_ROWS_DRAG: &str = r#"
             assert(a.icon:GetTexture() ~= nil)
         end
     "#;
+
+fn item_consumer_env() -> WowLuaEnv {
+    #[cfg(feature = "client-retail")]
+    return retail_visible_ui_env(true);
+    #[cfg(feature = "client-wowforever")]
+    return crate::common::forever_game_env();
+}
+
+#[test]
+fn original_item_context_filters() {
+    let env = item_consumer_env();
+    env.exec(include_str!("fixtures/item_context_filters.lua")).unwrap();
+}
+
+#[test]
+fn original_merchant_limited_currency() {
+    let env = item_consumer_env();
+    env.exec(r#"
+        assert(debug.getinfo(MerchantFrame_GetLimitedCurrencyItemInfo, 'S').source:find('MerchantFrame.lua', 1, true))
+        A_Admin.SetLimitedCurrencyItemInfo(6948, 'First token', 134400, 7, 40, 17)
+        A_Admin.SetLimitedCurrencyItemInfo(159, 'Second token', 134414, 3, 24, 11)
+        for _, case in ipairs({{6948, 'First token', 134400, 7, 40, 17}, {159, 'Second token', 134414, 3, 24, 11}}) do
+            local info = MerchantFrame_GetLimitedCurrencyItemInfo('item:'..case[1])
+            assert(info.name == case[2] and info.iconFileID == case[3])
+            assert(info.quantity == case[4] and info.maxQuantity == case[5] and info.totalEarned == case[6])
+        end
+        assert(not MerchantFrame_GetLimitedCurrencyItemInfo('item:117'))
+    "#).unwrap();
+}
+
+fn supply_item_reward(env: &WowLuaEnv, item_id: u32) {
+    use wow_ui_sim::lua_api::state::{QuestLogEntry, QuestRewardItem, QuestScenario};
+    let mut row = QuestLogEntry::new_supplied(90001, "Reward classification".into(), false);
+    row.is_world_quest = true;
+    row.reward_items = vec![QuestRewardItem {
+        name: "Supplied reward".into(), texture: "Interface\\Icons\\INV_Misc_QuestionMark".into(),
+        count: 1, quality: 1, is_usable: true, item_id: Some(item_id),
+    }];
+    env.supply_quest_scenario(QuestScenario { entries: vec![row], ..Default::default() }).unwrap();
+}
+
+#[test]
+fn original_world_quest_item_reward_classifications() {
+    let env = item_consumer_env();
+    env.exec(r#"
+        A_Admin.SetItemRewardClassification(6948, true, false)
+        A_Admin.SetItemRewardClassification(159, false, true)
+        A_Admin.SetItemRewardClassification(117, false, false)
+    "#).unwrap();
+    for (id, flag) in [(6948, "WORLD_QUEST_REWARD_TYPE_FLAG_ANIMA"), (159, "WORLD_QUEST_REWARD_TYPE_FLAG_ARTIFACT_POWER"), (117, "0")] {
+        supply_item_reward(&env, id);
+        env.exec(&format!(r#"
+            assert(debug.getinfo(WorldMap_GetWorldQuestRewardType,'S').source:find('WorldMapFrame.lua',1,true))
+            local ok, flags = WorldMap_GetWorldQuestRewardType(90001)
+            assert(ok and flags == {flag}, tostring(flags))
+        "#)).unwrap();
+    }
+}
+
+#[test]
+fn original_item_confirmation_dialogs() {
+    let env = item_consumer_env();
+    env.exec("A_Admin.ClearBags(); A_Admin.AddBagItem(0, 1, 6948, 1); A_Admin.AddBagItem(0, 2, 159, 1)").unwrap();
+    use wow_ui_sim::c_api::item_spell::item_confirmations::ConfirmationKind::*;
+    for (kind, api, dialog) in [
+        (BindAction, "ActionBindsItem", "ACTION_WILL_BIND_ITEM"),
+        (BindEnchant, "BindEnchant", "BIND_ENCHANT"),
+        (ReplaceEnchant, "ReplaceEnchant", "REPLACE_ENCHANT"),
+        (ReplaceTradeEnchant, "ReplaceTradeEnchant", "TRADE_REPLACE_ENCHANT"),
+        (ReplaceTradeskillEnchant, "ReplaceTradeskillEnchant", "REPLACE_TRADESKILL_ENCHANT"),
+    ] {
+        assert_confirmation_dialog(&env, kind, api, dialog);
+    }
+}
+
+fn assert_confirmation_dialog(env: &WowLuaEnv, kind: wow_ui_sim::c_api::item_spell::item_confirmations::ConfirmationKind, api: &str, dialog: &str) {
+    use wow_ui_sim::c_api::item_spell::item_confirmations::{ConfirmationKind, ConfirmationTarget};
+    for (slot, spell) in [(1, 1719), (2, 20154)] {
+        let target = if kind == ConfirmationKind::ReplaceTradeEnchant {
+            format!("'trade-target-{slot}'")
+        } else { format!("ItemLocation:CreateFromBagAndSlot(0,{slot})") };
+        env.exec(&format!("A_Admin.SetPendingItemConfirmation('{api}', {target}, {spell})")).unwrap();
+        let pending = env.state().borrow().item_confirmations.pending.clone().unwrap();
+        assert_eq!(pending.kind, kind);
+        assert_eq!(pending.spell_id, Some(spell));
+        assert_eq!(pending.target, if kind == ConfirmationKind::ReplaceTradeEnchant {
+            ConfirmationTarget::Trade(format!("trade-target-{slot}"))
+        } else { ConfirmationTarget::Owned(env.state().borrow().bag_items[&(0, slot)].owned_identity.unwrap()) });
+        let previous = env.state().borrow().item_confirmations.submitted.len();
+        env.exec(&format!(r#"
+            local callback = StaticPopupDialogs['{dialog}'].OnAccept
+            assert(debug.getinfo(callback, 'S').source:find('GameDialogDefs.lua', 1, true))
+            callback(nil, nil); callback(nil, nil)
+        "#)).unwrap();
+        let sim = env.state().borrow();
+        assert!(sim.item_confirmations.pending.is_none());
+        assert_eq!(sim.item_confirmations.submitted.len(), previous + 1);
+        assert_eq!(sim.item_confirmations.submitted.last(), Some(&pending));
+    }
+}
