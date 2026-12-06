@@ -537,6 +537,7 @@ pub struct SpellFlyoutInfo {
     pub name: String,
     pub description: String,
     pub is_known: bool,
+    pub texture_id: Option<u32>,
     pub slots: Vec<SpellFlyoutSlot>,
 }
 

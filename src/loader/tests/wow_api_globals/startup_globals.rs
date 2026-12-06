@@ -1150,8 +1150,8 @@ fn test_patch_12_1_item_spell_paperdoll_bridges() {
             if C_Spell.TargetSpellChecksItemCondition(6603) ~= false then return "spell-condition" end
             local _, spellIcon, conditionalIcon = C_Spell.GetSpellTexture(6603)
             if type(spellIcon) ~= "number" or conditionalIcon ~= nil then return "spell-texture" end
-            local slotID2 = C_PaperDollInfo.GetInventorySlotInfoForInvSlot("MainHandSlot")
-            if slotID2 ~= 16 then return "paperdoll-invslot" end
+            local slotID2, _, _, slotName = C_PaperDollInfo.GetInventorySlotInfoForInvSlot(16)
+            if slotID2 ~= 16 or slotName:lower() ~= "mainhandslot" then return "paperdoll-invslot" end
             return "ok"
         "#,
     );

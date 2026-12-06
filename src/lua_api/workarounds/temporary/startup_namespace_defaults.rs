@@ -57,20 +57,14 @@ end
 "#;
 
 // Forever declares these members, but has no mentor membership/eligibility,
-// flyout artwork metadata, combat-text event payload stream, or Recent Allies
-// game-type support policy. Retire each default when the corresponding c_api
-// producer owns that state. Existing spell_flyouts has no texture field; do not
-// reuse its legacy tuple-shaped GetFlyoutInfo as C_Flyout's structured result.
+// combat-text event payload stream, or Recent Allies game-type support policy.
+// Retire each default when the corresponding c_api producer owns that state.
 const FOREVER_DEFAULTS: &str = r#"
 local function install(namespace, name, fn)
     if rawget(namespace, name) == nil then
         namespace[name] = fn
     end
 end
-
-if rawget(_G, "C_Flyout") == nil then C_Flyout = {} end
--- MayReturnNothing=true: unknown artwork returns no values, not a fake fileID.
-install(C_Flyout, "GetFlyoutTexture", function(flyoutID) end)
 
 if rawget(_G, "C_PlayerMentorship") == nil then C_PlayerMentorship = {} end
 install(C_PlayerMentorship, "IsActivePlayerConsideredNewcomer", function() return false end)

@@ -79,20 +79,63 @@ fn forever_inventory_namespace_reuses_existing_slot_contract() {
     let env = WowLuaEnv::new().unwrap();
     env.exec(
         r##"
-        for _, method in ipairs({"GetInventorySlotInfo", "GetInventorySlotInfoForInvSlot"}) do
-            local query = C_PaperDollInfo[method]
-            for _, name in ipairs({"HeadSlot", "MainHandSlot", "AmmoSlot"}) do
-                local id, texture, relic = query(name)
-                local expectedId, expectedTexture, expectedRelic = GetInventorySlotInfo(name)
-                assert(id == expectedId and texture == expectedTexture and relic == expectedRelic)
-                assert(select("#", query(name)) == 3)
-            end
-            assert(query("UnknownSlot") == nil)
+        local named = C_PaperDollInfo.GetInventorySlotInfo
+        local numeric = C_PaperDollInfo.GetInventorySlotInfoForInvSlot
+        for _, name in ipairs({"HeadSlot", "MainHandSlot", "AmmoSlot"}) do
+            local expectedId, expectedTexture, expectedRelic = GetInventorySlotInfo(name)
+            local id, texture, relic = named(name)
+            assert(id == expectedId and texture == expectedTexture and relic == expectedRelic)
+            assert(select("#", named(name)) == 3)
+            local invSlot, icon, checkRelic, slotName = numeric(id)
+            assert(invSlot == id and icon == texture and checkRelic == relic)
+            assert(slotName:lower() == name:lower())
+            assert(select("#", numeric(id)) == 4)
         end
+        assert(named("UnknownSlot") == nil)
+        assert(numeric(99999) == nil)
         "##,
     )
     .unwrap();
 }
+
+#[test]
+fn original_empty_equipment_hover_displays_distinct_slot_names() {
+    let env = crate::common::forever_game_env();
+    env.set_screen_size(1600.0, 1200.0);
+    env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
+    env.exec(EMPTY_EQUIPMENT_HOVER).unwrap();
+}
+
+const EMPTY_EQUIPMENT_HOVER: &str = r#"
+    A_Admin.SetManualClock(100)
+    local popup = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
+    if popup then popup:GetButton2():Click() end
+    A_Admin.AdvanceTime(.3)
+    A_Admin.UnequipItem(1)
+    A_Admin.UnequipItem(2)
+    A_Admin.EquipItem(16, 1728)
+    ToggleCharacter('PaperDollFrame')
+    A_Admin.AdvanceTime(.3)
+    for _, case in ipairs({{CharacterHeadSlot, HEADSLOT, 1}, {CharacterNeckSlot, NECKSLOT, 2}}) do
+        local button, label, id = unpack(case)
+        assert(button:IsVisible() and button:GetID() == id, 'slot not visible: '..label)
+        assert(GetInventoryItemID('player', id) == nil, 'equipment slot is not empty: '..label)
+        GameTooltip:Hide()
+        GameTooltip:ClearLines()
+        button:GetScript('OnEnter')(button)
+        A_Admin.AdvanceTime(.3)
+        assert(GameTooltip:IsVisible(), 'tooltip not visible: '..label)
+        assert(GameTooltip:NumLines() == 1, 'wrong empty slot line count: '..label)
+        assert(GameTooltip:GetLeftLine(1):GetText() == label, 'wrong empty slot tooltip: '..label)
+        assert(GameTooltipTextLeft1:GetText() == label)
+        assert(C_TooltipInfo.GetInventoryItem('player', id) == nil, 'empty slot has item data')
+    end
+    GameTooltip:Hide()
+    CharacterMainHandSlot:GetScript('OnEnter')(CharacterMainHandSlot)
+    A_Admin.AdvanceTime(.3)
+    assert(GameTooltip:IsVisible() and GameTooltip:NumLines() > 1)
+    assert(GameTooltip:GetLeftLine(1):GetText() == GetItemInfo(1728))
+"#;
 
 fn start_forever_raid_name_error_capture(env: &WowLuaEnv) {
     crate::common::load_game_startup_inventory(env);

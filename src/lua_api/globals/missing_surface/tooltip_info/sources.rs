@@ -70,7 +70,8 @@ fn item_link_player_level(state: &mut LuaState) -> LuaResult<i32> {
 
 fn tooltip_for_item_location(state: &mut LuaState, location: Val) -> Val {
     if let Some(slot) = table_i32_field(state, location, "equipmentSlotIndex") {
-        return tooltip_for_inventory_slot(state, slot);
+        let item_id = inventory_slot_item_id(state, slot);
+        return tooltip_for_optional_item_id(state, item_id);
     }
 
     let bag = table_i32_field(state, location, "bagID");
@@ -197,12 +198,10 @@ fn compose_bag_item_with_request(
     }
 }
 
-pub(super) fn tooltip_for_inventory_slot(state: &mut LuaState, slot: i32) -> Val {
-    let item_id = borrow_state(state)
+pub(super) fn inventory_slot_item_id(state: &LuaState, slot: i32) -> Option<u32> {
+    borrow_state(state)
         .ok()
         .and_then(|st| st.player.equipped_items.get(&slot).map(|item| item.item_id))
-        .unwrap_or(0);
-    tooltip_for_item_id(state, item_id)
 }
 
 pub(crate) fn tooltip_for_currency(
