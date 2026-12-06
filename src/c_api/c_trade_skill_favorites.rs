@@ -21,7 +21,7 @@ impl RecipeFavorites {
         self.favorites.contains(&recipe_id)
     }
 
-    fn set(&mut self, recipe_id: i32, favorite: bool) {
+    fn set(&mut self, recipe_id: i32, favorite: bool) -> bool {
         let changed = if favorite {
             self.favorites.insert(recipe_id)
         } else {
@@ -31,6 +31,7 @@ impl RecipeFavorites {
         if changed && !self.pending.contains(&event) {
             self.pending.push(event);
         }
+        changed
     }
 }
 
@@ -103,7 +104,9 @@ fn set_recipe_favorite(state: &mut LuaState) -> LuaResult<u32> {
     };
     let mut sim = borrow_state_mut(state)?;
     if sim.crafting.selected_profession_id == Some(profession.profession_id) {
-        sim.crafting.recipe_favorites.set(recipe_id, favorite);
+        if sim.crafting.recipe_favorites.set(recipe_id, favorite) {
+            sim.crafting.recipe_filter_update_pending = true;
+        }
     }
     Ok(0)
 }
