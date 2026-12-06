@@ -369,7 +369,11 @@ fn register_admin_legacy_panel_inputs(builder: TableBuilder) -> LuaResult<TableB
     } else {
         builder
     };
-    let builder = if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    let builder = if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         crate::c_api::c_legendary_crafting::register_admin(builder)?
     } else {
         builder

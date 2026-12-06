@@ -49,8 +49,9 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetRuneforgePowersByClassSpecAndCovenant",
         get_runeforge_powers,
     )?;
-    if ACTIVE == ClientProfile::Retail {
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         register_open_queries(state, namespace)?;
+        register_catalog_queries(state, namespace)?;
     }
     Ok(())
 }
@@ -121,6 +122,46 @@ pub struct RuneforgeAvailability {
     base_items: Vec<u32>,
     legendary_items: Vec<u32>,
     max_level_items: Vec<u32>,
+    base_costs: std::collections::BTreeMap<u32, Vec<CurrencyCost>>,
+    upgrade_offers: Vec<UpgradeOffer>,
+    powers: std::collections::BTreeMap<u32, RuneforgePower>,
+}
+
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct CurrencyCost {
+    #[serde(rename = "currencyID")]
+    currency_id: u32,
+    amount: u32,
+}
+
+#[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct UpgradeOffer {
+    legendary_item_id: u32,
+    upgrade_item_id: u32,
+    costs: Vec<CurrencyCost>,
+}
+
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct RuneforgePower {
+    #[serde(rename = "runeforgePowerID")]
+    runeforge_power_id: u32,
+    state: u32,
+    name: String,
+    #[serde(rename = "descriptionSpellID")]
+    description_spell_id: u32,
+    description: String,
+    source: Option<String>,
+    #[serde(rename = "iconFileID")]
+    icon_file_id: u32,
+    spec_name: Option<String>,
+    matches_spec: bool,
+    matches_covenant: bool,
+    #[serde(rename = "covenantID")]
+    covenant_id: Option<u32>,
+    slots: Vec<String>,
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -140,7 +181,7 @@ fn register_open_queries(
     state: &mut LuaState,
     ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    // Retail LegendaryCraftingDocumentation.lua:81–87,125–131,199–219,245–257.
+    // Retail and Forever LegendaryCraftingDocumentation.lua:81–87,125–131,199–219,245–257.
     for (name, handler) in [
         (
             "GetRuneforgeLegendaryCurrencies",
@@ -206,4 +247,96 @@ fn item_matches(
     };
     state.push(Val::Bool(matched));
     Ok(1)
+}
+
+fn register_catalog_queries(
+    state: &mut LuaState,
+    ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    // Retail and Forever LegendaryCraftingDocumentation.lua:57,90,134,149,229.
+    for (name, handler) in [
+        ("GetRuneforgeLegendaryCost", base_cost as rilua::RustFn),
+        ("GetRuneforgeLegendaryUpgradeCost", upgrade_cost),
+        ("IsUpgradeItemValidForRuneforgeLegendary", valid_upgrade),
+        ("GetRuneforgePowerInfo", power_info),
+        ("GetRuneforgePowerSlots", power_slots),
+    ] {
+        table_set_rust_fn_static(state, ns, name, handler)?;
+    }
+    Ok(())
+}
+
+fn owned_item_id(state: &mut LuaState, index: i32) -> LuaResult<Option<u32>> {
+    let location = stack_val(state, index);
+    let slot = super::item_location::read_numeric_item_slot(state, location);
+    let sim = borrow_state(state)?;
+    Ok(slot.and_then(|slot| slot.item_id(&sim)))
+}
+
+fn missing_observation(kind: &str) -> rilua::LuaError {
+    rilua::runtime_error(format!("No supplied runeforge {kind}"))
+}
+
+fn push_record(state: &mut LuaState, record: impl serde::Serialize) -> LuaResult<u32> {
+    let json = serde_json::to_value(record)
+        .map_err(|error| rilua::runtime_error(format!("Invalid runeforge record: {error}")))?;
+    let value = super::helpers::allocate_lua_value_from_json(state, &json);
+    state.push(value);
+    Ok(1)
+}
+
+fn base_cost(state: &mut LuaState) -> LuaResult<u32> {
+    let id = owned_item_id(state, 1)?.ok_or_else(|| missing_observation("base item"))?;
+    let costs = borrow_state(state)?
+        .runeforge_availability
+        .base_costs
+        .get(&id)
+        .cloned()
+        .ok_or_else(|| missing_observation("base cost"))?;
+    push_record(state, costs)
+}
+
+fn lookup_upgrade(state: &mut LuaState) -> LuaResult<Option<Vec<CurrencyCost>>> {
+    let legendary = owned_item_id(state, 1)?;
+    let upgrade = owned_item_id(state, 2)?;
+    let sim = borrow_state(state)?;
+    let offer = sim
+        .runeforge_availability
+        .upgrade_offers
+        .iter()
+        .find(|offer| {
+            Some(offer.legendary_item_id) == legendary && Some(offer.upgrade_item_id) == upgrade
+        });
+    Ok(offer.map(|offer| offer.costs.clone()))
+}
+
+fn valid_upgrade(state: &mut LuaState) -> LuaResult<u32> {
+    let valid = lookup_upgrade(state)?.is_some();
+    state.push(Val::Bool(valid));
+    Ok(1)
+}
+
+fn upgrade_cost(state: &mut LuaState) -> LuaResult<u32> {
+    let costs = lookup_upgrade(state)?.ok_or_else(|| missing_observation("upgrade offer"))?;
+    push_record(state, costs)
+}
+
+fn lookup_power(state: &mut LuaState) -> LuaResult<RuneforgePower> {
+    let id = u32::from_stack(state, 1)?;
+    borrow_state(state)?
+        .runeforge_availability
+        .powers
+        .get(&id)
+        .cloned()
+        .ok_or_else(|| missing_observation("power"))
+}
+
+fn power_info(state: &mut LuaState) -> LuaResult<u32> {
+    let power = lookup_power(state)?;
+    push_record(state, power)
+}
+
+fn power_slots(state: &mut LuaState) -> LuaResult<u32> {
+    let power = lookup_power(state)?;
+    push_record(state, power.slots)
 }

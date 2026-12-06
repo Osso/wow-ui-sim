@@ -684,7 +684,5 @@ pub(crate) fn parse_replacement(state: &LuaState, value: Val, api: &str) -> LuaR
         })
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod json_records;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) use json_records::allocate_lua_value_from_json;
