@@ -31,6 +31,17 @@ static FOREVER_ITEMS: phf::Map<u32, ItemInfo> = phf::phf_map! {
     277718u32 => ItemInfo { name: "Reins of the Spectral Bear", quality: 4, item_level: 1, required_level: 60, inventory_type: 0, sell_price: 0, stackable: 1, bonding: 1, expansion_id: 0, artifact_id: 0, gem_properties: 0, flags_0: Some(4160), flags_1: Some(8192), flags_3: Some(0), item_class: Some(15), item_subclass: Some(5), icon_file_data_id: 3753812, stat_percent_editor: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], stat_modifier_bonus_stat: [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1], socket_types: [0, 0, 0] },
 };
 
+/// IDs from every layer of the same catalog used by `get_item`.
+pub(crate) fn catalog_ids() -> impl Iterator<Item = u32> {
+    let ids = ITEM_DB
+        .keys()
+        .copied()
+        .chain(sim_data::profession_item_overrides::item_ids());
+    #[cfg(feature = "client-wowforever")]
+    let ids = ids.chain(FOREVER_ITEMS.keys().copied());
+    ids
+}
+
 pub fn get_item(id: u32) -> Option<&'static ItemInfo> {
     #[cfg(feature = "client-wowforever")]
     if let Some(row) = FOREVER_ITEMS.get(&id) {

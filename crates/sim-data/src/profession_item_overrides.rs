@@ -7,6 +7,10 @@ pub fn get_item(id: u32) -> Option<&'static ItemInfo> {
         .map(|(_, item)| item)
 }
 
+pub fn item_ids() -> impl Iterator<Item = u32> {
+    PROFESSION_ITEM_OVERRIDES.iter().map(|(id, _)| *id)
+}
+
 const fn profession_item(
     name: &'static str,
     quality: u8,
