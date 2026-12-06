@@ -183,6 +183,33 @@ class SlotPruneTests(unittest.TestCase):
         self.assertFalse(any(path.exists() for path in stale))
         self.assertEqual(len(result["removed"]), 1)
 
+    def cargo_v2_unit(self, package, unit_hash, age):
+        unit = self.slot / f"debug/build/{package}/{unit_hash}"
+        files = [unit / "fingerprint/invoked.timestamp", unit / "out/integration",
+                 unit / "run/output"]
+        for path in files:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"x" * MIB)
+        stamp = self.now - age * 3600
+        for path in self.slot.joinpath(f"debug/build/{package}").rglob("*"):
+            if unit in path.parents or path == unit:
+                os.utime(path, (stamp, stamp))
+        return unit
+
+    def test_cargo_v2_stale_build_unit_is_pruned_and_live_sibling_kept(self):
+        live = self.cargo_v2_unit("wow-ui-sim", "05d812ce18be8faa", age=30)
+        stale = self.cargo_v2_unit("wow-ui-sim", "1e413221446b9813", age=20)
+        other = self.cargo_v2_unit("sim-data", "082935a9ceeb382a", age=10)
+        self.write_receipt("lane", 1, out_dirs=[live / "out"],
+                           filenames=[live / "out/integration"])
+        result, _ = self.prune(cap=4 * MIB)
+        self.assertTrue((live / "out/integration").exists())
+        self.assertFalse(stale.exists())
+        self.assertFalse(other.exists())
+        self.assertTrue(live.parent.is_dir())
+        removed = sorted(entry["paths"][0] for entry in result["removed"])
+        self.assertEqual(removed, sorted([str(stale), str(other)]))
+
     def test_cumulative_verified_artifact_map_does_not_protect(self):
         paths = self.artifact("old")
         verified = {"result": "success", "reported_artifacts": [],

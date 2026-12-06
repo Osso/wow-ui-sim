@@ -47,6 +47,23 @@ def disk_inventory(slot):
     return entries
 
 
+def cargo_v2_build_unit(path):
+    """Key for Cargo 1.100's self-contained `build/<package>/<hash>/` unit directory.
+
+    That directory holds the unit's fingerprint, out/ and run/ together, so it is
+    removed as one unit.
+    """
+    if path.parent.parent.name != "build" or not re.fullmatch(r"[0-9a-f]{16}", path.name):
+        return None
+    return path.parents[2], path.parent.name, path.name
+
+
+def is_cargo_v2_package_dir(path):
+    """`build/<package>/` groups v2 units; deleting it would remove live siblings."""
+    return (path.parent.name == "build" and path.is_dir() and not path.is_symlink()
+            and any(cargo_v2_build_unit(child) for child in path.iterdir()))
+
+
 def artifact_units(slot, entries):
     # Fingerprint package names can differ from bin/test names. Join aliases
     # only at the same hash; incremental's independent hashes remain separate.
@@ -66,6 +83,12 @@ def artifact_units(slot, entries):
                 "test-lib-", "test-bin-", "run-build-script-", "build-script-",
                 "example-", "lib-", "bin-")
     for path in entries:
+        unit_dir = cargo_v2_build_unit(path)
+        if unit_dir:
+            members[path] = alias(*unit_dir)
+            continue
+        if is_cargo_v2_package_dir(path):
+            continue
         if path.parent.name not in {".fingerprint", "deps", "build", "incremental"}:
             continue
         kind = path.parent.name
@@ -252,7 +275,8 @@ def prune_locked_slot(slot, owner, cap_bytes, recent_hours, dry_run, now):
                     or stat.S_ISDIR(metadata[identity].st_mode))
         # Stale incremental caches and binaries go first; fingerprint/build-only
         # units are small and dropping them cascades into rebuilds.
-        bulky = any(path.parent.name in {"deps", "incremental"} for path in paths)
+        bulky = any(path.parent.name in {"deps", "incremental"} or cargo_v2_build_unit(path)
+                    for path in paths)
         candidates.append((not bulky, newest, sorted(paths), freed))
     for _, _, paths, freed in sorted(candidates):
         if result["remaining_bytes"] < result["watermark_bytes"]:
