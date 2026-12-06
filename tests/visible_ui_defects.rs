@@ -1332,15 +1332,29 @@ fn retail_ui32_guild() {
 #[test]
 fn original_combine_bags_checkbox_changes_container_mode() {
     let env = crate::common::panel_fixtures::setup_env();
+    #[cfg(feature = "client-wowforever")]
     env.exec(r#"
+        function presetBagCategory()
+            for _, category in ipairs(SettingsPanel:GetAllCategories()) do
+                if category:GetName() == PRESET_LABEL then return category:GetID() end
+            end
+            error('missing original Preset category')
+        end
+    "#).unwrap();
+    env.exec(COMBINE_BAGS_CHECKBOX).unwrap();
+}
+
+const COMBINE_BAGS_CHECKBOX: &str = r#"
         local popup = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
         if popup then popup:GetButton2():Click() end
         A_Admin.SetManualClock(100)
         for _, combined in ipairs({true, false}) do
-            SettingsPanel:Open(); A_Admin.AdvanceTime(.4)
+            SettingsPanel:Open()
+            if presetBagCategory then Settings.OpenToCategory(presetBagCategory()) end
+            A_Admin.AdvanceTime(.4)
             local c, f = nil, EnumerateFrames()
             while f do
-                if f:IsVisible() and f.Checkbox and f.Checkbox:IsVisible() and f.Text and f.Text.GetText and f.Text:GetText() == 'Combine Bags' then c = f.Checkbox; break end
+                if f:IsVisible() and f.Checkbox and f.Checkbox:IsVisible() and f.Text and f.Text.GetText and f.Text:GetText() == USE_COMBINED_BAGS_TEXT then c = f.Checkbox; break end
                 f = EnumerateFrames(f)
             end
             assert(c and c:IsEnabled())
@@ -1353,8 +1367,7 @@ fn original_combine_bags_checkbox_changes_container_mode() {
             assert(ContainerFrameCombinedBags:IsVisible() == combined)
             CloseAllBags()
         end
-    "#).unwrap();
-}
+    "#;
 
 #[cfg(feature = "client-retail")]
 #[test]
