@@ -12,6 +12,7 @@ const SUSPENDED: i32 = 3;
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct LobbyQueue {
+    active: bool,
     playlist: i32,
     status: i32,
     start_time: f64,
@@ -64,7 +65,7 @@ fn supply_mainline_queue_enabled(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn in_queue(state: &mut LuaState) -> LuaResult<u32> {
-    let queued = borrow_state(state)?.game_rules.mainline_lobby.status != NONE;
+    let queued = borrow_state(state)?.game_rules.mainline_lobby.active;
     state.push(Val::Bool(queued));
     Ok(1)
 }
@@ -72,11 +73,8 @@ fn in_queue(state: &mut LuaState) -> LuaResult<u32> {
 fn supply_in_queue(state: &mut LuaState) -> LuaResult<u32> {
     let queued = bool::from_stack(state, 1)?;
     let mut sim = borrow_state_mut(state)?;
-    if queued {
-        sim.game_rules.mainline_lobby.status = QUEUED;
-    } else {
-        sim.game_rules.mainline_lobby = LobbyQueue::default();
-    }
+    sim.game_rules.mainline_lobby.active = queued;
+    sim.game_rules.mainline_lobby.status = if queued { QUEUED } else { NONE };
     Ok(0)
 }
 
@@ -85,11 +83,13 @@ fn supply_details(state: &mut LuaState) -> LuaResult<u32> {
     let playlist = i32::from_stack(state, 1)?;
     let status = i32::from_stack(state, 2)?;
     let start_time = f64::from_stack(state, 3)?;
+    let active = bool::from_stack(state, 4)?;
     if !(NONE..=SUSPENDED).contains(&status) || !start_time.is_finite() || start_time < 0.0 {
         return Err(rilua::runtime_error("invalid lobby queue snapshot"));
     }
     let mut sim = borrow_state_mut(state)?;
     sim.game_rules.mainline_lobby = LobbyQueue {
+        active,
         playlist,
         status,
         start_time,
@@ -116,31 +116,46 @@ fn start_time(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+// VERIFIED (R88h188, Retail 70688): local clear retains playlist and start time.
 fn abandon(state: &mut LuaState) -> LuaResult<u32> {
-    let was_queued = {
-        let mut sim = borrow_state_mut(state)?;
-        let queued = sim.game_rules.mainline_lobby.status != NONE;
-        sim.game_rules.mainline_lobby = LobbyQueue::default();
-        queued
-    };
-    if was_queued {
-        crate::lua_api::globals::lfg_list::fire_event_with_args(
-            state,
-            "LOBBY_MATCHMAKER_QUEUE_ABANDONED",
-            vec![],
-        )?;
+    if borrow_state(state)?.game_rules.mainline_lobby_queue_enabled {
+        clear_queue(state, false)?;
+        dispatch_abandoned(state)?;
     }
     Ok(0)
 }
 
-// INFERRED: a response records the pending choice; server settlement is supplied separately.
-fn respond(state: &mut LuaState) -> LuaResult<u32> {
-    let accept = bool::from_stack(state, 1)?;
+fn clear_queue(state: &mut LuaState, clear_start_time: bool) -> LuaResult<()> {
     let mut sim = borrow_state_mut(state)?;
     let queue = &mut sim.game_rules.mainline_lobby;
-    if queue.status == PROPOSED {
-        queue.response = Some(accept);
+    queue.active = false;
+    queue.status = NONE;
+    if clear_start_time {
+        queue.start_time = 0.0;
     }
+    Ok(())
+}
+
+fn dispatch_abandoned(state: &mut LuaState) -> LuaResult<()> {
+    crate::lua_api::globals::lfg_list::fire_event_with_args(
+        state,
+        "LOBBY_MATCHMAKER_QUEUE_ABANDONED",
+        vec![],
+    )
+}
+
+// VERIFIED (R88h188): decline clears and emits the local event before submission.
+// INFERRED: retain the outbound response as a host observation, not server settlement.
+fn respond(state: &mut LuaState) -> LuaResult<u32> {
+    let accept = bool::from_stack(state, 1)?;
+    if borrow_state(state)?.game_rules.mainline_lobby.status != PROPOSED {
+        return Ok(0);
+    }
+    if !accept {
+        clear_queue(state, true)?;
+        dispatch_abandoned(state)?;
+    }
+    borrow_state_mut(state)?.game_rules.mainline_lobby.response = Some(accept);
     Ok(0)
 }
 

@@ -257,6 +257,7 @@ pub(crate) fn publish_general_playstyle(state: &mut LuaState, info: Val, value: 
     }
 }
 
+// VERIFIED (R88h188): zero/missing scenario records reject; additional native checks are UNKNOWN.
 // LFGListInfoDocumentation.lua:86-103. INFERRED: same listing lifecycle,
 // with a scenario association instead of a quest association.
 pub(crate) fn create_scenario_listing(state: &mut LuaState) -> LuaResult<u32> {
@@ -265,9 +266,37 @@ pub(crate) fn create_scenario_listing(state: &mut LuaState) -> LuaResult<u32> {
     let auto_accept = bool::from_stack(state, 3)?;
     let private_group = bool::from_stack(state, 4)?;
     let scenario_id = u32::from_stack(state, 5)?;
+    if scenario_id == 0
+        || !borrow_state(state)?
+            .world
+            .premade_scenario_names
+            .contains_key(&scenario_id)
+    {
+        state.push(Val::Bool(false));
+        return Ok(1);
+    }
+    let entry = scenario_entry(
+        state,
+        activity,
+        item_level,
+        auto_accept,
+        private_group,
+        scenario_id,
+    )?;
+    create_entry(state, entry)
+}
+
+fn scenario_entry(
+    state: &mut LuaState,
+    activity: u32,
+    item_level: f64,
+    auto_accept: bool,
+    private_group: bool,
+    scenario_id: u32,
+) -> LuaResult<LfgActiveEntry> {
     let text = crate::c_api::c_lfg_list_creation::read_creation_text(state)?;
     let created_at = borrow_state(state)?.clock_now();
-    let entry = LfgActiveEntry {
+    Ok(LfgActiveEntry {
         activity_ids: vec![activity],
         scenario_id: Some(scenario_id),
         quest_id: None,
@@ -283,6 +312,5 @@ pub(crate) fn create_scenario_listing(state: &mut LuaState) -> LuaResult<u32> {
         required_dungeon_score: 0.0,
         required_pvp_rating: 0.0,
         censored: false,
-    };
-    create_entry(state, entry)
+    })
 }

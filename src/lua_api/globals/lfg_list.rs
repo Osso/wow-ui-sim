@@ -170,24 +170,14 @@ fn set_search_result_size_fields(state: &mut LuaState, info: Val, listing: &Prem
 }
 
 fn set_search_result_social_fields(state: &mut LuaState, info: Val, listing: &PremadeListing) {
-    table_set(
-        state,
-        info,
-        "numBNetFriends",
-        Val::Num(listing.metadata.bnet_friends.len() as f64),
-    );
-    table_set(
-        state,
-        info,
-        "numCharFriends",
-        Val::Num(listing.metadata.character_friends.len() as f64),
-    );
-    table_set(
-        state,
-        info,
-        "numGuildMates",
-        Val::Num(listing.metadata.guild_mates.len() as f64),
-    );
+    for (key, names) in [
+        ("numBNetFriends", &listing.metadata.bnet_friends),
+        ("numCharFriends", &listing.metadata.character_friends),
+        ("numGuildMates", &listing.metadata.guild_mates),
+    ] {
+        let count = names.iter().filter(|name| !name.is_empty()).count();
+        table_set(state, info, key, Val::Num(count as f64));
+    }
 }
 
 fn set_search_result_requirement_fields(state: &mut LuaState, info: Val, listing: &PremadeListing) {

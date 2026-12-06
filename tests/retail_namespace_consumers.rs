@@ -721,22 +721,39 @@ local playlist = Enum.PartyPlaylistEntry
 local entry = CreateFrame('Frame', nil, UIParent, 'QueueStatusEntryTemplate')
 local popup = PlunderstormFramePopup
 A_Admin.SetManualClock(300)
+A_Admin.SetMainlineLobbyQueueEnabled(true)
+local abandoned
+local observer = CreateFrame('Frame')
+observer:RegisterEvent('LOBBY_MATCHMAKER_QUEUE_ABANDONED')
+observer:SetScript('OnEvent', function()
+    abandoned = {C_LobbyMatchmakerInfo.IsInQueue(), C_LobbyMatchmakerInfo.GetCurrQueueState(), C_LobbyMatchmakerInfo.GetQueueStartTime(), A_Admin.GetMainlineLobbyQueueResponse()}
+end)
 for _, row in ipairs({
     {playlist.SoloGameMode, FRONT_END_LOBBY_SOLOS, states.Proposed, QUEUED_STATUS_PROPOSAL, 30, true},
     {playlist.DuoGameMode, FRONT_END_LOBBY_DUOS, states.Suspended, QUEUED_STATUS_SUSPENDED, 120, false},
 }) do
-    A_Admin.SetMainlineLobbyQueueDetails(row[1], row[3], row[5])
+    A_Admin.SetMainlineLobbyQueueDetails(row[1], row[3], row[5], true)
     popup:ShowPopup()
     assert(popup.QueueTypeText:GetText() == row[2])
     QueueStatusEntry_SetUpPlunderstorm(entry, row[1])
     assert(entry.Status:GetText() == row[4] and entry.queuedTime == row[5])
-    A_Admin.SetMainlineLobbyQueueDetails(row[1], states.Proposed, row[5])
+    A_Admin.SetMainlineLobbyQueueDetails(row[1], states.Proposed, row[5], true)
+    abandoned = nil
     if row[6] then popup.AcceptButton:Click() else popup.DeclineButton:Click() end
     assert(A_Admin.GetMainlineLobbyQueueResponse() == row[6])
+    if row[6] then
+        assert(C_LobbyMatchmakerInfo.IsInQueue() and abandoned == nil)
+    else
+        assert(abandoned[1] == false and abandoned[2] == states.None and abandoned[3] == 0 and abandoned[4] == nil)
+    end
+    A_Admin.SetMainlineLobbyQueueDetails(row[1], row[3], row[5], true)
     local leave
     local description = {CreateTitle = function() end, CreateButton = function(_, _, callback) leave = callback end}
     QueueStatusDropdown_AddPlunderstormButtons(description)
     leave()
     assert(not C_LobbyMatchmakerInfo.IsInQueue() and C_LobbyMatchmakerInfo.GetCurrQueueState() == states.None)
+    assert(C_LobbyMatchmakerInfo.GetQueueStartTime() == row[5] and C_LobbyMatchmakerInfo.GetCurrQueuePlaylistEntry() == row[1])
 end
+A_Admin.SetMainlineLobbyQueueDetails(playlist.DuoGameMode, states.Suspended, 15, false)
+assert(not C_LobbyMatchmakerInfo.IsInQueue() and C_LobbyMatchmakerInfo.GetCurrQueueState() == states.Suspended)
 "#;
