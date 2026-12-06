@@ -185,7 +185,7 @@ fn forever_original_bag_buttons_keep_distinct_inventory_identities() {
 const BAG_BUTTON_HOVERS: &str = r#"
     local pop = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
     if pop then pop:GetButton2():Click() end
-    for _, case in ipairs({{1,CharacterBag0Slot,21841},{2,CharacterBag1Slot,1728}}) do
+    for _, case in ipairs({{1,CharacterBag0Slot,21841},{2,CharacterBag1Slot,4500}}) do
         local bag,button,item = unpack(case)
         local id = C_Container.ContainerIDToInventoryID(bag)
         assert(button:GetID()==id, 'bag button and bag model disagree')

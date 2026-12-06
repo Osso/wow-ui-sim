@@ -135,9 +135,16 @@ fn test_get_inventory_slot_info_bag_slot_texture() {
 fn test_get_inventory_item_texture_bag_slots() {
     let env = env();
     let tex: String = env
-        .eval(r#"return GetInventoryItemTexture("player", C_Container.ContainerIDToInventoryID(1))"#)
+        .eval(r#"return GetInventoryItemTexture("player", C_Container.ContainerIDToInventoryID(5))"#)
         .unwrap();
     assert!(tex.contains("INV_Misc_Bag_08"));
+    if cfg!(any(feature = "client-retail", feature = "client-ptr", feature = "client-wowforever")) {
+        env.exec(r#"
+            local slot = C_Container.ContainerIDToInventoryID(1)
+            assert(GetInventoryItemID('player',slot)==4500)
+            assert(GetInventoryItemTexture('player',slot)==C_Item.GetItemIconByID(4500))
+        "#).unwrap();
+    }
     let has_tex: bool = env
         .eval(r#"return GetInventoryItemTexture("player", 1) ~= nil"#)
         .unwrap();
