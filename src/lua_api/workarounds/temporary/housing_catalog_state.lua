@@ -655,7 +655,6 @@ C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
   GetHoveredDecorDebugInfo = function()
     return C_HousingDecor.GetHoveredDecorInfo()
   end,
-  GetMaxPlacementBudget = function() return 100 end,
   GetNumDecorPlaced = function() return #__wow_housing_decor_state.placedDecor end,
   GetNumPreviewDecor = function() return __wow_housing_decor_state.preview and 1 or 0 end,
   GetPreviewDyesOnSelectedDecor = function() return {} end,
@@ -664,10 +663,7 @@ C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
     local decorGUID = __wow_housing_decor_state.selectedDecorGUID
     return __wow_housing_decor_instance_info(decorGUID and __wow_housing_decor_info_by_guid[decorGUID])
   end,
-  GetSpentPlacementBudget = function() return 20 end,
-  HasMaxPlacementBudget = function() return false end,
   IsDecorSelected = function() return __wow_housing_decor_state.selectedDecorGUID ~= nil end,
-  IsHouseExteriorHovered = function() return false end,
   IsHoveringDecor = function() return __wow_housing_decor_state.hoveredDecorGUID ~= nil end,
   IsPreviewState = function() return __wow_housing_decor_state.preview end,
   RemovePlacedDecorEntry = __wow_noop,
@@ -679,6 +675,14 @@ C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
     __wow_housing_decor_state.selectedDecorGUID = selected and decorGUID or nil
   end,
 })
+if not retail then
+  C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
+    GetMaxPlacementBudget = function() return 100 end,
+    GetSpentPlacementBudget = function() return 20 end,
+    HasMaxPlacementBudget = function() return false end,
+    IsHouseExteriorHovered = function() return false end,
+  })
+end
 C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
   CancelActiveEditing = __wow_noop,
   GetHoveredRoomComponentInfo = function() return nil end,
@@ -818,7 +822,6 @@ C_HouseExterior = __wow_merge_namespace(C_HouseExterior, {
     return nil
   end,
   GetHoveredFixtureDebugInfo = function() return nil end,
-  HasHoveredFixture = function() return false end,
   IsAnyDecorAttachedToCoreFixture = function(coreFixtureType)
     return coreFixtureType == Enum.HousingFixtureType.Base
   end,
@@ -826,6 +829,7 @@ C_HouseExterior = __wow_merge_namespace(C_HouseExterior, {
 if not retail then
   C_HouseExterior = __wow_merge_namespace(C_HouseExterior, {
     IsAnyDecorAttachedToDoor = function() return true end,
+    HasHoveredFixture = function() return false end,
   })
 end
 C_HousingCatalog = __wow_merge_namespace(C_HousingCatalog, {

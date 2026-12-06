@@ -1,6 +1,7 @@
 //! Supplied, independent House Editor presentation observations.
 use crate::c_api::helpers::{ensure_namespace, set_table_array};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table, table_set_static};
+use crate::lua_api::state::HousingState;
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -36,7 +37,8 @@ pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("SetHousingRecentDyes", supply_recent_dyes)?
         .set_function("SetHousingDoorHasAttachedDecor", supply_door_attachment)?
         .set_function("SetHousingExteriorHovered", supply_exterior_hover)?
-        .set_function("SetHousingFixtureHovered", supply_fixture_hover)
+        .set_function("SetHousingFixtureHovered", supply_fixture_hover)?
+        .set_function("SetHousingDecorPlacementBudgets", supply_placement_budgets)
 }
 
 fn supply_preview_mode(state: &mut LuaState) -> LuaResult<u32> {
@@ -94,7 +96,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         let table = ensure_namespace(state, namespace)?;
         table_set_rust_fn_static(state, table, name, function)?;
     }
-    register_dye_and_door_queries(state)
+    register_dye_and_door_queries(state)?;
+    register_hover_and_budget_queries(state)
 }
 
 fn preview_mode_disabled(state: &mut LuaState) -> LuaResult<u32> {
@@ -238,4 +241,109 @@ fn supply_fixture_hover(state: &mut LuaState) -> LuaResult<u32> {
         .editor_observations
         .fixture_hovered = hovered;
     Ok(0)
+}
+
+// VERIFIED: Retail HousingDecorUIDocumentation.lua:193–200,242–261,291–298;
+// HouseExteriorUIDocumentation.lua:77–83.
+fn register_hover_and_budget_queries(state: &mut LuaState) -> LuaResult<()> {
+    let decor = ensure_namespace(state, "C_HousingDecor")?;
+    for (name, function) in [
+        ("IsHouseExteriorHovered", exterior_hovered as rilua::RustFn),
+        ("GetMaxPlacementBudget", max_placement_budget),
+        ("GetSpentPlacementBudget", spent_placement_budget),
+        ("HasMaxPlacementBudget", has_max_budget),
+    ] {
+        table_set_rust_fn_static(state, decor, name, function)?;
+    }
+    let exterior = ensure_namespace(state, "C_HouseExterior")?;
+    table_set_rust_fn_static(state, exterior, "HasHoveredFixture", fixture_hovered)
+}
+
+fn exterior_hovered(state: &mut LuaState) -> LuaResult<u32> {
+    let hovered = borrow_state(state)?
+        .housing
+        .editor_observations
+        .exterior_hovered;
+    state.push(Val::Bool(hovered));
+    Ok(1)
+}
+
+fn fixture_hovered(state: &mut LuaState) -> LuaResult<u32> {
+    let hovered = borrow_state(state)?
+        .housing
+        .editor_observations
+        .fixture_hovered;
+    state.push(Val::Bool(hovered));
+    Ok(1)
+}
+
+fn supply_placement_budgets(state: &mut LuaState) -> LuaResult<u32> {
+    let indoor_max = Option::<i32>::from_stack(state, 1)?;
+    let indoor_spent = Option::<i32>::from_stack(state, 2)?;
+    let outdoor_max = Option::<i32>::from_stack(state, 3)?;
+    let outdoor_spent = Option::<i32>::from_stack(state, 4)?;
+    if [indoor_max, indoor_spent, outdoor_max, outdoor_spent]
+        .into_iter()
+        .flatten()
+        .any(|value| value < 0)
+    {
+        return Err(rilua::runtime_error(
+            "placement budgets must be nonnegative",
+        ));
+    }
+    let mut sim = borrow_state_mut(state)?;
+    sim.housing.max_indoor_placement_budget = indoor_max;
+    sim.housing.spent_indoor_placement_budget = indoor_spent;
+    sim.housing.max_outdoor_placement_budget = outdoor_max;
+    sim.housing.spent_outdoor_placement_budget = outdoor_spent;
+    Ok(0)
+}
+
+// INFERRED: the interior takes precedence when both ownership observations are set.
+fn current_budget(
+    housing: &HousingState,
+    indoor: Option<i32>,
+    outdoor: Option<i32>,
+) -> Option<i32> {
+    if housing.inside_owned_house {
+        indoor
+    } else if housing.inside_owned_plot {
+        outdoor
+    } else {
+        None
+    }
+}
+
+fn current_max_budget(housing: &HousingState) -> Option<i32> {
+    current_budget(
+        housing,
+        housing.max_indoor_placement_budget,
+        housing.max_outdoor_placement_budget,
+    )
+}
+
+fn max_placement_budget(state: &mut LuaState) -> LuaResult<u32> {
+    let budget = current_max_budget(&borrow_state(state)?.housing);
+    super::push_optional_i32(state, budget);
+    Ok(1)
+}
+
+fn spent_placement_budget(state: &mut LuaState) -> LuaResult<u32> {
+    let budget = {
+        let sim = borrow_state(state)?;
+        let housing = &sim.housing;
+        current_budget(
+            housing,
+            housing.spent_indoor_placement_budget,
+            housing.spent_outdoor_placement_budget,
+        )
+    };
+    super::push_optional_i32(state, budget);
+    Ok(1)
+}
+
+fn has_max_budget(state: &mut LuaState) -> LuaResult<u32> {
+    let has_budget = current_max_budget(&borrow_state(state)?.housing).is_some();
+    state.push(Val::Bool(has_budget));
+    Ok(1)
 }

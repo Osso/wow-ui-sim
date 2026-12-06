@@ -775,19 +775,19 @@ fn original_decor_budget_count_tracks_owned_location(env: &WowLuaEnv) {
             let mut sim = env.state().borrow_mut();
             sim.housing.inside_owned_house = inside;
             sim.housing.inside_owned_plot = !inside;
-            sim.housing.spent_indoor_placement_budget = Some(37);
-            sim.housing.max_indoor_placement_budget = Some(119);
-            sim.housing.spent_outdoor_placement_budget = Some(83);
-            sim.housing.max_outdoor_placement_budget = Some(201);
             sim.housing.spent_pet_placement_budget = Some(1);
             sim.housing.max_pet_placement_budget = Some(3);
         }
         env.exec(&format!(r#"
+            A_Admin.SetHousingDecorPlacementBudgets(119, 37, 201, 83)
             local count = HouseEditorFrame.CustomizeModeFrame.DecorCount
             count:UpdateCount()
             assert(count.Text:GetText() == HOUSING_DECOR_PLACED_COUNT_FMT:format({spent}, {max}), 'original decor count did not reflect owned location budget')
+            assert(C_HousingDecor.HasMaxPlacementBudget())
         "#)).unwrap();
     }
+    env.state().borrow_mut().housing.inside_owned_plot = false;
+    env.exec("assert(C_HousingDecor.GetMaxPlacementBudget() == nil and C_HousingDecor.GetSpentPlacementBudget() == nil and not C_HousingDecor.HasMaxPlacementBudget())").unwrap();
 }
 }
 
