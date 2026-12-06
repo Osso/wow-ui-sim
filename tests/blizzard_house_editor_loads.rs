@@ -682,3 +682,86 @@ fn original_basic_mode_escape_tracks_exterior_selection(env: &WowLuaEnv) {
     "#).unwrap();
 }
 }
+
+#[cfg(feature = "client-retail")]
+fn seed_lane_dyes(env: &WowLuaEnv) {
+    use wow_ui_sim::c_api::c_dye_color::DyeColorRecord;
+    let mut sim = env.state().borrow_mut();
+    sim.dye_colors.categories.insert(17, "Warm".into());
+    for (id, item) in [(51, 600001), (52, 600002)] {
+        sim.dye_colors.colors.insert(id, DyeColorRecord {
+            category_id: 17, name: format!("Dye {id}"), sort_order: id,
+            swatch_start: [0.2, 0.4, 0.6], swatch_end: [0.8, 0.6, 0.4], item_id: Some(item),
+        });
+    }
+}
+
+prefork_full_ui_case! {
+fn original_dye_pane_tracks_supplied_preview_dyes(env: &WowLuaEnv) {
+    load_house_editor(env);
+    seed_lane_dyes(env);
+    env.exec(r#"
+        local pane = CreateFrame('Frame', nil, UIParent, 'HousingDyePaneTemplate')
+        for _, pair in ipairs({{51,600001},{52,600002}}) do
+            A_Admin.SetHousingPreviewDyes(('[{"dyeSlotID":1,"dyeColorID":%d}]'):format(pair[1]))
+            local info = pane:GetPreviewDyeInfos()
+            assert(#info == 1 and info[1].itemID == pair[2], 'original pane did not project preview dye item')
+        end
+        A_Admin.SetHousingPreviewDyes('[]')
+        assert(#pane:GetPreviewDyeInfos() == 0)
+    "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn original_dye_popout_tracks_supplied_recent_dyes(env: &WowLuaEnv) {
+    load_house_editor(env);
+    seed_lane_dyes(env);
+    env.exec(r#"
+        local popout = CreateFrame('Frame', nil, UIParent, 'HousingDecorDyeSlotPopoutTemplate')
+        for _, id in ipairs({51,52}) do
+            A_Admin.SetHousingRecentDyes(('['..id..']'))
+            popout:SetDyeSlotInfo({dyeColorID=id})
+            local found = false
+            for swatch in popout.recentSwatchPool:EnumerateActive() do
+                found = swatch.dyeColorInfo.ID == id and swatch.isSelected and swatch:IsShown()
+            end
+            assert(found and popout.DyeSlotScrollBox.Contents.RecentlyUsedFrame:IsShown(), 'original recent dye swatch did not match supplied ID')
+        end
+        A_Admin.SetHousingRecentDyes('[]')
+        popout:SetDyeSlotInfo({dyeColorID=51})
+        assert(not popout.DyeSlotScrollBox.Contents.RecentlyUsedFrame:IsShown())
+    "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn original_door_choice_tracks_supplied_attachment(env: &WowLuaEnv) {
+    load_house_editor(env);
+    seed_door_choice(env);
+    env.exec(r#"
+        local choice = CreateFromMixins(HouseExteriorOptionElementMixin)
+        choice.choiceData = {fixtureID=302, typeID=Enum.HousingFixtureType.Door}
+        A_Admin.SetHousingDoorHasAttachedDecor(true)
+        choice:OnClick()
+        assert(StaticPopup_FindVisible('HOUSING_FIXTURE_DECOR_ACTION_CONFIRM'), 'original choice did not request attachment confirmation')
+        StaticPopup_Hide('HOUSING_FIXTURE_DECOR_ACTION_CONFIRM')
+        A_Admin.SetHousingDoorHasAttachedDecor(false)
+        choice:OnClick()
+        assert(not StaticPopup_FindVisible('HOUSING_FIXTURE_DECOR_ACTION_CONFIRM'), 'original choice showed unnecessary confirmation')
+        assert(C_HouseExterior.GetSelectedFixturePointInfo().selectedFixtureID == 302)
+    "#).unwrap();
+}
+}
+
+fn seed_door_choice(env: &WowLuaEnv) {
+    use wow_ui_sim::c_api::c_housing::exterior::{ExteriorFixtureOption, ExteriorFixturePoint};
+    let mut sim = env.state().borrow_mut();
+    sim.housing.inside_owned_plot = true;
+    sim.housing.active_house_editor_mode = 6;
+    sim.housing.exterior.selected_fixture_point = Some(ExteriorFixturePoint {
+        owner_hash: 11, selected_fixture_id: Some(301), can_remove: true,
+        options: vec![ExteriorFixtureOption { id: 302, name: "Door".into(), type_id: 1, type_name: "Door".into(),
+            is_locked: false, is_invalid: false, reason: String::new(), color_id: 0 }],
+    });
+}

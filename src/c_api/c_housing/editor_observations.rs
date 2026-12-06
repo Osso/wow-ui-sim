@@ -11,13 +11,28 @@ pub struct EditorObservations {
     pub disabled_preview_modes: BTreeSet<i32>,
     pub dye_removal_count: u32,
     pub basic_exterior_selected: bool,
+    pub preview_dyes: Vec<PreviewDye>,
+    pub recent_dyes: Vec<u32>,
+    pub door_has_attached_decor: bool,
+}
+
+#[derive(Clone, Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PreviewDye {
+    #[serde(rename = "dyeSlotID")]
+    pub slot_id: u32,
+    #[serde(rename = "dyeColorID")]
+    pub color_id: u32,
 }
 
 pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder
         .set_function("SetHousingPreviewModeDisabled", supply_preview_mode)?
         .set_function("SetHousingDyeRemovalCount", supply_dye_removal_count)?
-        .set_function("SetHousingBasicExteriorSelected", supply_exterior_selection)
+        .set_function("SetHousingBasicExteriorSelected", supply_exterior_selection)?
+        .set_function("SetHousingPreviewDyes", supply_preview_dyes)?
+        .set_function("SetHousingRecentDyes", supply_recent_dyes)?
+        .set_function("SetHousingDoorHasAttachedDecor", supply_door_attachment)
 }
 
 fn supply_preview_mode(state: &mut LuaState) -> LuaResult<u32> {
@@ -105,4 +120,35 @@ fn exterior_selected(state: &mut LuaState) -> LuaResult<u32> {
         .basic_exterior_selected;
     state.push(Val::Bool(selected));
     Ok(1)
+}
+
+fn supply_preview_dyes(state: &mut LuaState) -> LuaResult<u32> {
+    let json = String::from_stack(state, 1)?;
+    let rows = serde_json::from_str(&json)
+        .map_err(|err| rilua::runtime_error(format!("SetHousingPreviewDyes: {err}")))?;
+    borrow_state_mut(state)?
+        .housing
+        .editor_observations
+        .preview_dyes = rows;
+    Ok(0)
+}
+
+fn supply_recent_dyes(state: &mut LuaState) -> LuaResult<u32> {
+    let json = String::from_stack(state, 1)?;
+    let ids = serde_json::from_str(&json)
+        .map_err(|err| rilua::runtime_error(format!("SetHousingRecentDyes: {err}")))?;
+    borrow_state_mut(state)?
+        .housing
+        .editor_observations
+        .recent_dyes = ids;
+    Ok(0)
+}
+
+fn supply_door_attachment(state: &mut LuaState) -> LuaResult<u32> {
+    let attached = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?
+        .housing
+        .editor_observations
+        .door_has_attached_decor = attached;
+    Ok(0)
 }
