@@ -503,3 +503,145 @@ fn lane_required_harness_shape_helpers_exist() {
          For SMOKE coverage, append step (8): manually call load_addon with the LOD TOC path"
     );
 }
+
+#[cfg(feature = "client-retail")]
+fn trait_consumer_env() -> WowLuaEnv {
+    let env = fresh_lane_env();
+    crate::common::load_game_startup_inventory(&env);
+    env.apply_post_load_workarounds();
+    fire_startup_events_for_screen(&env, ScreenKind::Game);
+    env
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_trait_config_consumers_use_supplied_observations() {
+    crate::common::with_timeout(120, || {
+        let env = trait_consumer_env();
+        env.exec(r#"
+            A_Admin.SetTraitOperations([[{"configs":{"201":{"treeId":672,"editError":"","widgetSetId":19},"202":{"treeId":672,"editError":"Not permitted","widgetSetId":72}},"readyForCommit":true}]])
+            local frame = CreateFromMixins(TalentFrameBaseMixin, AutoCommitTraitFrameMixin)
+            frame.configurationInfo = {ID=201}
+            local currency = CreateFromMixins(TalentFrameCurrencyDisplayMixin)
+            currency.talentFrame = frame
+            assert(frame:IsLocked() == false)
+            assert(frame:CheckAndReportCommitOperation())
+            currency:UpdateWidgetSet()
+            assert(currency.uiWidgetSetID == 19)
+            frame.configurationInfo.ID = 202
+            local locked, reason = frame:IsLocked()
+            assert(locked and reason == "Not permitted")
+            currency:UpdateWidgetSet()
+            assert(currency.uiWidgetSetID == 72)
+            A_Admin.SetTraitOperations([[{"readyForCommit":false}]])
+            assert(not frame:CheckAndReportCommitOperation())
+        "#).unwrap();
+    });
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_trait_tooltip_displays_supplied_item_increases() {
+    crate::common::with_timeout(120, || {
+        let env = trait_consumer_env();
+        env.exec(r#"
+            A_Admin.SetTraitOperations([[{"increases":[{"nodeId":5,"entryId":6,"itemNameIncreasing":"Amber Token","itemQualityIncreasing":2,"numPointsIncreased":1},{"nodeId":7,"entryId":8,"itemNameIncreasing":"Azure Token","itemQualityIncreasing":3,"numPointsIncreased":2}]}]])
+            local button = CreateFromMixins(TalentButtonSpendMixin)
+            button.nodeInfo = {currentRank=3,maxRanks=3,flags=0,ranksIncreased=1}
+            button.GetSpellID = function() return nil end
+            button.GetNodeID = function(self) return self.node end
+            button.GetEntryID = function(self) return self.entry end
+            for _, input in ipairs({{5,6,"Amber Token",1},{7,8,"Azure Token",2}}) do
+                button.node, button.entry = input[1], input[2]
+                local tooltip = {lines={}, AddLine=function(self,text) table.insert(self.lines,text) end}
+                button:AddTooltipInfo(tooltip)
+                assert(#tooltip.lines == 2)
+                assert(tooltip.lines[2]:find(input[3],1,true))
+                assert(tooltip.lines[2]:find(tostring(input[4]),1,true))
+            end
+        "#).unwrap();
+    });
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_class_talent_inspect_copy_uses_supplied_string() {
+    crate::common::with_timeout(120, || {
+        let env = trait_consumer_env();
+        env.exec(r#"assert(C_AddOns.LoadAddOn("Blizzard_PlayerSpells"))
+            A_Admin.SetTraitOperations([[{"inspectStrings":{"target":"TalentsTarget42","party1":"TalentsParty29"}}]])
+            TraitCopyFixture = CreateFromMixins(ClassTalentsFrameMixin)
+            TraitCopyFixture.GetInspectUnit = function(self) return self.unit end
+        "#).unwrap();
+        for (unit, expected) in [("target", "TalentsTarget42"), ("party1", "TalentsParty29")] {
+            env.exec(&format!("TraitCopyFixture.unit = {unit:?}; TraitCopyFixture:CopyInspectLoadout()")).unwrap();
+            assert_eq!(env.state().borrow().clipboard.last_text.as_deref(), Some(expected));
+        }
+    });
+}
+
+#[cfg(feature = "client-retail")]
+const TRAIT_PATH_FIXTURE: &str = r#"
+    assert(C_AddOns.LoadAddOn("Blizzard_RemixArtifactUI"))
+    local cfg = C_ClassTalents.GetActiveConfigID()
+    local tree = C_Traits.GetConfigInfo(cfg).treeIDs[1]
+    local nodes = {}
+    for _, node in ipairs(C_Traits.GetTreeNodes(tree)) do
+        local info = C_Traits.GetNodeInfo(cfg,node)
+        if #info.entryIDs == 1 and info.ranksPurchased == 0 and info.maxRanks > 0 then
+            table.insert(nodes,node)
+        end
+        if #nodes == 2 then break end
+    end
+    assert(#nodes == 2)
+    local a,b = nodes[1],nodes[2]
+    local info = C_Traits.GetNodeInfo(cfg,b)
+    local entry = info.entryIDs[1]
+    A_Admin.SetTraitOperations(string.format([[{"readyForCommit":true,"configs":{"%d":{"treeId":%d,"editError":"","purchasePaths":{"%d":[%d],"%d":[%d]},"refundPaths":{"%d":[%d,%d],"%d":[%d]}}}}]],cfg,tree,a,a,b,b,b,a,b,a,a))
+    local frame = CreateFromMixins(TalentFrameBaseMixin, RemixArtifactFrameMixin)
+    frame.configurationInfo = {ID=cfg}
+    frame.CommitConfigControls = {UpdateConfigButtonsState=function() end}
+    frame.PlaySelectSoundForNode = function() end
+    frame.ShowPurchaseVisuals = function() end
+    frame.PlayDeselectSoundForNode = function() end
+    frame.MarkTreeDirty = function() end
+    local function rank(node) return C_Traits.GetNodeInfo(cfg,node).ranksPurchased end
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_remix_trait_paths_and_refund_history_change_ranks() {
+    crate::common::with_timeout(120, || {
+        let env = trait_consumer_env();
+        env.exec(&format!("{TRAIT_PATH_FIXTURE}{}", r#"
+            assert(frame:TryPurchaseToNode(a) and rank(a) == 1 and rank(b) == 0)
+            assert(frame:TryPurchaseToNode(b) and rank(a) == 1 and rank(b) == 1)
+            assert(frame:TryRefundToNode(b,entry) and rank(a) == 0 and rank(b) == 0)
+            assert(frame:CascadeRepurchaseRanks(b) and rank(a) == 1 and rank(b) == 1)
+            assert(frame:TryRefundToNode(a,C_Traits.GetNodeInfo(cfg,a).entryIDs[1]))
+            assert(rank(a) == 0 and rank(b) == 1)
+            assert(frame:CascadeRepurchaseRanks(a) and rank(a) == 1 and rank(b) == 1)
+            assert(frame:RefundAllRanks(a) and rank(a) == 0 and rank(b) == 1)
+            assert(frame:RefundAllRanks(b) and rank(a) == 0 and rank(b) == 0)
+        "#)).unwrap();
+    });
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_remix_reset_callback_refunds_supplied_tree() {
+    crate::common::with_timeout(120, || {
+        let env = trait_consumer_env();
+        env.exec(&format!("{TRAIT_PATH_FIXTURE}{}", r#"
+            local real = RemixArtifactFrame
+            real.configurationInfo = {ID=cfg}
+            real.talentTreeID = tree
+            for _, node in ipairs({a,b}) do
+                assert(frame:TryPurchaseToNode(node))
+                assert(rank(node) == 1)
+                real.CommitConfigControls.resetPopupData.callback()
+                assert(rank(node) == 0)
+            end
+        "#)).unwrap();
+    });
+}

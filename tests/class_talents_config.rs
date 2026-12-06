@@ -211,3 +211,20 @@ fn non_paladin_view_loadouts_have_consistent_subtree_visibility_and_currency() {
         "Death Knight cache warmup should not expose visible subtree nodes without currencies"
     );
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn supplied_trait_metadata_is_keyed_by_config_node_and_unit() {
+    let env = env();
+    env.exec(r#"
+        A_Admin.SetTraitOperations([[{"configs":{"8":{"treeId":1,"editError":"","widgetSetId":62},"9":{"treeId":2,"editError":"Locked","widgetSetId":83}},"inspectStrings":{"target":"alpha","party1":"beta"},"increases":[{"nodeId":13,"entryId":14,"itemNameIncreasing":"Amber","itemQualityIncreasing":2,"numPointsIncreased":1},{"nodeId":13,"entryId":15,"itemNameIncreasing":"Azure","itemQualityIncreasing":3,"numPointsIncreased":4}],"readyForCommit":true}]])
+        assert(C_Traits.CanEditConfig(8) and not C_Traits.CanEditConfig(9))
+        assert(C_Traits.GetTraitSystemWidgetSetID(8)==62 and C_Traits.GetTraitSystemWidgetSetID(9)==83)
+        assert(C_Traits.GenerateInspectImportString("target")=="alpha" and C_Traits.GenerateInspectImportString("party1")=="beta")
+        assert(C_Traits.GetIncreasedTraitData(13,14)[1].numPointsIncreased==1)
+        assert(C_Traits.GetIncreasedTraitData(13,15)[1].numPointsIncreased==4)
+        assert(C_Traits.IsReadyForCommit())
+        A_Admin.SetTraitOperations('{}')
+        assert(not C_Traits.IsReadyForCommit())
+    "#).unwrap();
+}

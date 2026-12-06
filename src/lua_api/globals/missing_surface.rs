@@ -28,7 +28,7 @@ mod scenario_info;
 mod small_namespaces;
 mod small_probes;
 pub(crate) mod tooltip_info;
-mod traits;
+pub(crate) mod traits;
 mod transmog;
 mod transmog_collection;
 mod tutorial;

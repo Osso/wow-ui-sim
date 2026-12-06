@@ -662,24 +662,15 @@ C_Texture.SetURLTexture # not-yet
 C_TradeSkillUI.GetProfessionForCursorItem # not-yet
 C_TradeSkillUI.GetRecipeInfoForSkillLineAbility # not-yet
 C_TradeSkillUI.IsEnchantTargetValid # not-yet
-C_Traits.CanEditConfig # not-yet
 C_Traits.CanRefundRank # not-yet
-C_Traits.CascadeRepurchaseRanks # not-yet
 C_Traits.ClearCascadeRepurchaseHistory # not-yet
 C_Traits.CloseTraitSystemInteraction # not-yet
-C_Traits.GenerateInspectImportString # not-yet
 C_Traits.GetConfigsByType # not-yet
-C_Traits.GetIncreasedTraitData # not-yet
-C_Traits.GetTraitSystemWidgetSetID # not-yet
 C_Traits.HasValidInspectData # not-yet
-C_Traits.IsReadyForCommit # not-yet
 C_Traits.PurchaseAllRanks # not-yet
-C_Traits.RefundAllRanks # not-yet
 C_Traits.ResetTreeByCurrency # not-yet
 C_Traits.TalentTestUnlearnSpells # not-yet
 C_Traits.TryPurchaseAllRanks # not-yet
-C_Traits.TryPurchaseToNode # not-yet
-C_Traits.TryRefundToNode # not-yet
 C_Transmog.CanHaveSecondaryAppearanceForSlotID # not-yet
 C_Transmog.ExtractTransmogIDList # not-yet
 C_TransmogCollection.GetAppearanceCameraIDBySource # intentionally-unsupported: 3D camera/model

@@ -52,7 +52,7 @@ fn fire_named_event_with_arg(state: &mut LuaState, event_name: &str, arg: Val) {
 
 /// Fire `TRAIT_NODE_CHANGED` for `changed_node_id` and nodes that directly
 /// depend on it through incoming edge sources.
-fn fire_trait_node_changed_with_dependents(state: &mut LuaState, changed_node_id: u32) {
+pub(crate) fn fire_trait_node_changed_with_dependents(state: &mut LuaState, changed_node_id: u32) {
     let affected = affected_trait_node_ids(changed_node_id);
     for node_id in affected {
         fire_named_event_with_arg(state, "TRAIT_NODE_CHANGED", Val::Num(node_id as f64));
@@ -78,7 +78,7 @@ fn affected_trait_node_ids(changed_node_id: u32) -> Vec<u32> {
 }
 
 /// Fire `TRAIT_TREE_CURRENCY_INFO_UPDATED` for the node's owning tree.
-fn fire_trait_tree_currency_info_updated_for_node(state: &mut LuaState, node_id: u32) {
+pub(crate) fn fire_trait_tree_currency_info_updated_for_node(state: &mut LuaState, node_id: u32) {
     let Some(tree_id) = TRAIT_NODE_DB.get(&node_id).map(|node| node.tree_id) else {
         return;
     };

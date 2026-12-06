@@ -51,6 +51,7 @@ mod quest_observation;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod sanctum_catalog;
 mod service_catalog;
+mod trait_operations;
 mod upgrades;
 mod weekly_reward_status;
 
@@ -82,6 +83,7 @@ pub(crate) struct Observations {
     quest_observation: quest_observation::QuestObservation,
     activity_readings: activity_readings::ActivityReadings,
     advancement_readings: advancement_readings::AdvancementReadings,
+    trait_operations: trait_operations::TraitOperations,
     catalog_readings: catalog_readings::CatalogReadings,
     commentator_readings: commentator_readings::CommentatorReadings,
     player_features: player_features::PlayerFeatures,
@@ -110,6 +112,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     quest_observation::register(state)?;
     register_activity_observations(state)?;
     advancement_readings::register(state)?;
+    trait_operations::register(state)?;
     catalog_readings::register(state)?;
     commentator_readings::register(state)?;
     player_features::register(state)?;
@@ -200,6 +203,7 @@ fn register_catalog_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = gamepad_runtime::register_admin(builder)?;
     builder
+        .set_function("SetTraitOperations", trait_operations::supply)?
         .set_function("SetCollectionObservation", collection_observation::supply)?
         .set_function("SetGamePadBindings", gamepad_bindings::supply)?
         .set_function("SetPetDisplayCatalog", pet_displays::supply)?
