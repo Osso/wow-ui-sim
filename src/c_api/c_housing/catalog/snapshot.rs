@@ -206,3 +206,36 @@ pub(super) fn push_variants(
 pub(super) fn push_ids(state: &mut LuaState, ids: &[HousingCatalogEntryVariantID]) -> Val {
     push_sequence(state, ids, push_id)
 }
+
+#[cfg(feature = "client-retail")]
+pub(super) fn push_filter_groups(
+    state: &mut LuaState,
+    groups: &[super::market_inputs::FilterGroup],
+) {
+    push_sequence(state, groups, push_filter_group);
+}
+
+#[cfg(feature = "client-retail")]
+fn push_filter_group(state: &mut LuaState, group: &super::market_inputs::FilterGroup) -> Val {
+    let row = push_table(state);
+    set_number(state, row, "groupID", group.group_id);
+    set_text(state, row, "groupName", &group.group_name);
+    let tags = push_sequence(state, &group.tags, push_filter_tag);
+    attach_child(state, row, "tags", tags);
+    row
+}
+
+#[cfg(feature = "client-retail")]
+fn push_filter_tag(state: &mut LuaState, tag: &super::market_inputs::FilterTag) -> Val {
+    let row = push_table(state);
+    set_number(state, row, "tagID", tag.tag_id);
+    set_text(state, row, "tagName", &tag.tag_name);
+    set_number(state, row, "orderIndex", tag.order_index);
+    table_set_static(
+        state,
+        row,
+        "anyAssociatedEntries",
+        Val::Bool(tag.any_associated_entries),
+    );
+    row
+}

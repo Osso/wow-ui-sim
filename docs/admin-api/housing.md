@@ -88,3 +88,18 @@ These are INFERRED scenario observations, not a native placement solver. See [la
 ### A_Admin.SetNeighborhoodBulletinReply(json)
 
 Supplies or clears (JSON `null`) the Retail bulletin-board response. The record has `info` (the documented `NeighborhoodInfo`), `textureSuffix`, and `members` (array of `NeighborhoodRosterMemberInfo`). The original request methods deliver `NEIGHBORHOOD_INFO_UPDATED` and `UPDATE_BULLETIN_BOARD_ROSTER` only when data is supplied. Delivery is synchronous in the simulator (INFERRED); native timing and no-data behavior are UNKNOWN (R88h129).
+
+## Catalog market and filter inputs (Retail)
+
+INFERRED scenario inputs, not live market policy.
+
+```lua
+A_Admin.SetHousingCartSizeLimit(3)
+A_Admin.SetHousingCatalogRefundTime(Enum.HousingCatalogEntryType.Decor, 1001, math.floor(GetTime()) + 3600)
+A_Admin.SetHousingCatalogRefundTime(Enum.HousingCatalogEntryType.Decor, 1001, nil) -- clear
+A_Admin.SetHousingCatalogFilterGroups([=[
+[{"groupID":31,"groupName":"Fixture group","tags":[{"tagID":8,"tagName":"Fixture tag","orderIndex":2,"anyAssociatedEntries":true}]}]
+]=])
+```
+
+See the [catalog market and filter input contract](../specs/housing-catalog-market-inputs.md).

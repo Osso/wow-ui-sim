@@ -475,10 +475,7 @@ C_HousingBasicMode.IsHouseExteriorSelected # not-yet: temporary Lua workaround
 C_HousingBasicMode.RemoveSelectedDecor # not-yet
 C_HousingBasicMode.RotateDecor # not-yet
 C_HousingBasicMode.RotateHouseExterior # not-yet
-C_HousingCatalog.GetAllFilterTagGroups # not-yet: temporary Lua workaround
-C_HousingCatalog.GetCartSizeLimit # not-yet: temporary Lua workaround
 C_HousingCatalog.GetCatalogEntryDebugInfoForID # not-yet
-C_HousingCatalog.GetCatalogEntryRefundTimeStampByRecordID # not-yet: temporary Lua workaround
 C_HousingCatalog.GetFeaturedSmallProducts # not-yet: temporary Lua workaround
 C_HousingCatalog.GetMarketInfoForDecor # not-yet: temporary Lua workaround
 C_HousingCatalog.HousingMarketActionAddToCart # not-yet: temporary Lua workaround
