@@ -39,6 +39,7 @@ pub(super) fn c_tooltip_get_trait_entry(state: &mut LuaState) -> LuaResult<u32> 
 }
 
 pub(super) fn c_tooltip_get_action(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::c_api::c_tooltip_info_equipment_set::push_equipment_set_tooltip;
     use crate::lua_api::state_types::CollectionAction;
     let slot = u32::from_stack(state, 1)?;
     let (collection, action_spell) = {
@@ -48,24 +49,19 @@ pub(super) fn c_tooltip_get_action(state: &mut LuaState) -> LuaResult<u32> {
             sim.action_bars.get(&slot).copied(),
         )
     };
-    let tooltip = match collection {
-        Some(CollectionAction::Mount { spell_id, .. }) => {
-            super::spell::tooltip_for_mount_spell_id(state, spell_id)
-        }
-        Some(CollectionAction::EquipmentSet(id)) if equipment_set_action_tooltip_enabled() => {
-            return crate::c_api::c_tooltip_info_equipment_set::push_equipment_set_tooltip(
-                state, id,
-            );
-        }
-        _ => match action_spell {
-            Some(id) => tooltip_for_spell_id(state, id),
-            None if crate::client_profile::ACTIVE
-                == crate::client_profile::ClientProfile::WowForever =>
-            {
-                tooltip_for_forever_nonspell_action(state, slot)?
-            }
-            None => Val::Nil,
-        },
+    if let Some(CollectionAction::EquipmentSet(id)) = collection
+        && equipment_set_action_tooltip_enabled()
+    {
+        return push_equipment_set_tooltip(state, id);
+    }
+    let tooltip = if let Some(CollectionAction::Mount { spell_id, .. }) = collection {
+        super::spell::tooltip_for_mount_spell_id(state, spell_id)
+    } else if let Some(id) = action_spell {
+        tooltip_for_spell_id(state, id)
+    } else if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        tooltip_for_forever_nonspell_action(state, slot)?
+    } else {
+        Val::Nil
     };
     state.push(tooltip);
     Ok(1)
