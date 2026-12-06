@@ -646,11 +646,6 @@ C_Scenario.GetProvingGroundsInfo # not-yet
 C_Scenario.GetSupersededObjectives # not-yet
 C_Scenario.TreatScenarioAsDungeon # not-yet
 C_ScenarioInfo.GetScenarioIconInfo # not-yet
-C_ScrappingMachineUI.DropPendingScrapItemFromCursor # not-yet
-C_ScrappingMachineUI.GetScrapSpellID # not-yet
-C_ScrappingMachineUI.RemoveCurrentScrappingItem # not-yet
-C_ScrappingMachineUI.RemoveItemToScrap # not-yet
-C_ScrappingMachineUI.ScrapItems # not-yet
 C_SecureTransfer.AcceptTrade # not-yet
 C_SecureTransfer.Cancel # not-yet
 C_SecureTransfer.CompleteHousingPurchase # not-yet

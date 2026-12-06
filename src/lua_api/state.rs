@@ -471,6 +471,7 @@ macro_rules! build_empty_sim_state {
             available_brawl: None,
             azerite_item: None,
             scrapping_machine_name: String::new(),
+            scrapping_selection: Default::default(),
             owned_item_context: Default::default(),
             item_overlay_flags: HashSet::new(),
             azerite_essence: AzeriteEssenceState::default(),
