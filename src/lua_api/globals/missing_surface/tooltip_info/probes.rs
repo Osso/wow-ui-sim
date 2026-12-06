@@ -391,11 +391,9 @@ pub(super) fn c_tooltip_get_minimap_mouseover(state: &mut LuaState) -> LuaResult
 }
 
 pub(super) fn c_tooltip_get_upgrade_item(state: &mut LuaState) -> LuaResult<u32> {
-    let item_id = current_item_upgrade_location(state).and_then(|(bag, slot)| {
-        borrow_state(state)
-            .ok()?
-            .get_bag_item(bag, slot)
-            .map(|(item_id, _)| item_id)
+    let item_id = current_item_upgrade_location(state).and_then(|slot| {
+        let sim = borrow_state(state).ok()?;
+        slot.item_id(&sim)
     });
     let tooltip = if let Some(item_id) = item_id {
         tooltip_for_item_id(state, item_id)

@@ -792,7 +792,10 @@ pub(crate) fn location_item(state: &mut LuaState, location: Val) -> Option<(u32,
     None
 }
 
-fn resolve_equipped_location_item(sim: &SimState, slot: i32) -> Option<(u32, Option<String>)> {
+pub(crate) fn resolve_equipped_location_item(
+    sim: &SimState,
+    slot: i32,
+) -> Option<(u32, Option<String>)> {
     let bag = sim
         .bag_info
         .values()
