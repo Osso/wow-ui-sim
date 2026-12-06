@@ -41,6 +41,29 @@ pub struct ClassRaceInput {
     pub is_neutral: bool,
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(super) fn register_creation_restrictions(state: &mut LuaState) -> LuaResult<()> {
+    let ns = ensure_namespace(state, "C_CharacterCreation")?;
+    table_set_rust_fn_static(state, ns, "GetBlockedRaces", get_blocked_races)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn get_blocked_races(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::c_api::helpers::set_table_array;
+
+    let races = borrow_state(state)?.character_create_blocked_races.clone();
+    let result = create_table(state);
+    state.push(result);
+    for (index, (id, reason)) in races.iter().enumerate() {
+        let row = create_table(state);
+        table_set_static(state, row, "raceID", Val::Num(*id as f64));
+        let reason = create_string(state, reason);
+        table_set_static(state, row, "blockReason", reason);
+        set_table_array(state, result, index as i64 + 1, row);
+    }
+    Ok(1)
+}
+
 const SET_IN_CHARACTER_CREATE_USAGE: &str =
     "Usage: C_CharacterCreation.SetInCharacterCreate(inCharacterCreate)";
 const SET_VIEWING_ALTERED_FORM_USAGE: &str =

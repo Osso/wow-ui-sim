@@ -201,11 +201,6 @@ if rawget(C_CharacterCreation, "GetNumCharacterTemplates") == nil then
         return 0
     end
 end
-if rawget(C_CharacterCreation, "GetBlockedRaces") == nil then
-    function C_CharacterCreation.GetBlockedRaces()
-        return {}
-    end
-end
 if rawget(C_CharacterCreation, "GetSelectedRace") == nil then
     function C_CharacterCreation.GetSelectedRace()
         return rawget(_G, "__wow_selected_race_id") or races[1].raceID
@@ -567,6 +562,15 @@ end
 "#;
 
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+const LEGACY_BLOCKED_RACES_LUA: &str = r#"
+if rawget(C_CharacterCreation, "GetBlockedRaces") == nil then
+    function C_CharacterCreation.GetBlockedRaces()
+        return {}
+    end
+end
+"#;
+
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const LEGACY_CREATION_POLICY_LUA: &str = r#"
 if rawget(C_CharacterCreation, "UseBeginnerMode") == nil then
     function C_CharacterCreation.UseBeginnerMode()
@@ -608,6 +612,8 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         )))]
         CHARACTER_CREATION_SUBMIT_GUESS_LUA,
         CHARACTER_CREATION_NAMESPACE_DEFAULTS_TAIL_LUA,
+        #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+        LEGACY_BLOCKED_RACES_LUA,
         #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
         LEGACY_CREATION_POLICY_LUA,
     ]
