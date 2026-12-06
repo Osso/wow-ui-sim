@@ -10,12 +10,19 @@ use std::collections::HashSet;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct PartyPoseInfo {
+    #[serde(rename = "partyPoseID")]
     party_pose_id: u32,
+    #[serde(rename = "mapID")]
     map_id: u32,
+    #[serde(rename = "widgetSetID")]
     widget_set_id: Option<u32>,
+    #[serde(rename = "victoryModelSceneID")]
     victory_model_scene_id: u32,
+    #[serde(rename = "defeatModelSceneID")]
     defeat_model_scene_id: u32,
+    #[serde(rename = "victorySoundKitID")]
     victory_sound_kit_id: u32,
+    #[serde(rename = "defeatSoundKitID")]
     defeat_sound_kit_id: u32,
     ui_texture_kit: Option<String>,
     title_text: Option<String>,

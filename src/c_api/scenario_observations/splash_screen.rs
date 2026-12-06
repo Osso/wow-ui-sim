@@ -13,8 +13,11 @@ struct SplashInfo {
     texture_kit: String,
     min_display_char_level: u32,
     min_quest_display_level: u32,
+    #[serde(rename = "soundKitID")]
     sound_kit_id: u32,
+    #[serde(rename = "allianceQuestID")]
     alliance_quest_id: Option<u32>,
+    #[serde(rename = "hordeQuestID")]
     horde_quest_id: Option<u32>,
     header: String,
     top_left_feature_title: String,

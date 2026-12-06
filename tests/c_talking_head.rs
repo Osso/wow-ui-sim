@@ -94,12 +94,12 @@ fn original_blizzard_talking_head_and_splash_consumers_use_the_model() {
 }
 
 const SPLASH_CONSUMER: &str = r#"
-    local function supply(header, enabled, quest)
+    local function supply(header, enabled, quest, showQuest)
         A_Admin.SetSplashScreenObservation(([[{"canView":%s,"info":{"textureKit":"fixture", "minDisplayCharLevel":1,
             "minQuestDisplayLevel":1,"soundKitID":0,"allianceQuestID":%d,"hordeQuestID":%d,"header":"%s",
             "topLeftFeatureTitle":"First","topLeftFeatureDesc":"A","bottomLeftFeatureTitle":"Second",
             "bottomLeftFeatureDesc":"B","rightFeatureTitle":"Quest","rightFeatureDesc":"C",
-            "shouldShowQuest":true,"screenType":0,"gameMenuRequest":false}}]]):format(tostring(enabled), quest, quest, header))
+            "shouldShowQuest":%s,"screenType":0,"gameMenuRequest":false}}]]):format(tostring(enabled), quest, quest, header, tostring(showQuest)))
     end
     local function new_button()
         GameMenuFrame:Show()
@@ -107,12 +107,12 @@ const SPLASH_CONSUMER: &str = r#"
             if button:GetText() == GAMEMENU_NEW_BUTTON then return button end
         end
     end
-    supply('Unavailable', false, 88001)
+    supply('Unavailable', false, 88001, false)
     assert(not GameRulesUtil.ShouldShowSplashScreen() and new_button() == nil)
     GameMenuFrame:Hide()
     for i, header in ipairs({'First update', 'Second update'}) do
         local quest = 88000 + i
-        supply(header, true, quest)
+        supply(header, true, quest, i == 2)
         A_Admin.SetQuestLogEntry(quest, header, false)
         assert(GameRulesUtil.ShouldShowSplashScreen())
         local button = assert(new_button())
