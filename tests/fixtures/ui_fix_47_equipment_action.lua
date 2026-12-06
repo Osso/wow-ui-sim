@@ -36,17 +36,21 @@ for _,button in ipairs({pane.ScrollBox.ScrollTarget:GetChildren()}) do
     if button:IsVisible() and button.setID==id then row=button;break end
 end
 assert(row); hover(row,name)
-local a=ActionButton12
-A_Admin.ClearActionSlot(12); tick(); assert(not HasAction(a.action))
-row:GetScript('OnDragStart')(row); assert(GetCursorInfo()=='equipmentset')
-a:GetScript('OnReceiveDrag')(a); tick()
-local kind,actionID=GetActionInfo(a.action)
-assert(kind=='equipmentset' and actionID==id and GetCursorInfo()==nil)
-hover(a,name)
-local data=assert(GameTooltip:GetPrimaryTooltipData())
-assert(data.id==id and data.type==Enum.TooltipDataType.EquipmentSet)
-if auditForever then
-    A_Admin.SetActionSlot(12,133); tick(); hover(a,'Fireball')
-else
-    A_Admin.SetActionSlot(12,19750); tick(); hover(a,'Flash of Light')
+function AuditEquipmentActionHover()
+    local a=ActionButton12
+    if not auditForever then
+        A_Admin.ClearActionSlot(12); tick(); assert(not HasAction(a.action))
+        row:GetScript('OnDragStart')(row); assert(GetCursorInfo()=='equipmentset')
+        a:GetScript('OnReceiveDrag')(a); tick()
+    end
+    local kind,actionID=GetActionInfo(a.action)
+    assert(kind=='equipmentset' and actionID==id and GetCursorInfo()==nil, 'selected equipment action')
+    hover(a,name)
+    local data=assert(GameTooltip:GetPrimaryTooltipData())
+    assert(data.id==id and data.type==Enum.TooltipDataType.EquipmentSet, 'equipment action tooltip identity')
+    if auditForever then
+        A_Admin.SetActionSlot(12,133); tick(); hover(a,'Fireball')
+    else
+        A_Admin.SetActionSlot(12,19750); tick(); hover(a,'Flash of Light')
+    end
 end

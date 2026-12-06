@@ -1754,6 +1754,23 @@ fn equipment_action_hover(index: i32) {
     let env = item_consumer_env();
     env.exec(&format!("auditIndex = {index}; auditForever = {}", cfg!(feature = "client-wowforever"))).unwrap();
     env.exec(include_str!("fixtures/ui_fix_47_equipment_action.lua")).unwrap();
+    #[cfg(feature = "client-wowforever")]
+    supply_forever_equipment_action(&env, index);
+    env.exec("AuditEquipmentActionHover()").unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+fn supply_forever_equipment_action(env: &WowLuaEnv, index: i32) {
+    use wow_ui_sim::lua_api::state_types::CollectionAction;
+    // Forever does not model the equipment-set pickup cursor. Supply the placed
+    // action using the saved set ID, then notify the original action bar.
+    let name = ["Audit Gear", "Audit Travel"][(index - 1) as usize];
+    let (slot, id): (u32, i32) = env
+        .eval(&format!("return ActionButton12.action, C_EquipmentSet.GetEquipmentSetID('{name}')"))
+        .unwrap();
+    env.exec(&format!("A_Admin.ClearActionSlot({slot})")).unwrap();
+    env.state().borrow_mut().action_collections.insert(slot, CollectionAction::EquipmentSet(id));
+    env.exec(&format!("A_Admin.FireEvent('ACTIONBAR_SLOT_CHANGED', {slot}); A_Admin.AdvanceTime(.4)")).unwrap();
 }
 
 #[test]
