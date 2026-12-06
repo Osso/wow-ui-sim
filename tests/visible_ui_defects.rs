@@ -1761,15 +1761,15 @@ fn equipment_action_hover(index: i32) {
 
 #[cfg(feature = "client-wowforever")]
 fn supply_forever_equipment_action(env: &WowLuaEnv, index: i32) {
-    use wow_ui_sim::lua_api::state_types::CollectionAction;
+    use wow_ui_sim::lua_api::state::CollectionAction;
     // Forever does not model the equipment-set pickup cursor. Supply the placed
     // action using the saved set ID, then notify the original action bar.
     let name = ["Audit Gear", "Audit Travel"][(index - 1) as usize];
-    let (slot, id): (u32, i32) = env
+    let (slot, id): (i32, i32) = env
         .eval(&format!("return ActionButton12.action, C_EquipmentSet.GetEquipmentSetID('{name}')"))
         .unwrap();
     env.exec(&format!("A_Admin.ClearActionSlot({slot})")).unwrap();
-    env.state().borrow_mut().action_collections.insert(slot, CollectionAction::EquipmentSet(id));
+    env.state().borrow_mut().action_collections.insert(u32::try_from(slot).unwrap(), CollectionAction::EquipmentSet(id));
     env.exec(&format!("A_Admin.FireEvent('ACTIONBAR_SLOT_CHANGED', {slot}); A_Admin.AdvanceTime(.4)")).unwrap();
 }
 
