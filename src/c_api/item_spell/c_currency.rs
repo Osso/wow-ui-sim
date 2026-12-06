@@ -112,7 +112,7 @@ const CURRENCY_INFO_METHODS: &[(&str, rilua::RustFn)] = &[
         "GetWarResourcesCurrencyID",
         c_currency_get_war_resources_currency_id,
     ),
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     (
         "GetDragonIslesSuppliesCurrencyID",
         c_currency_get_dragon_isles_supplies_currency_id,
@@ -1300,8 +1300,9 @@ fn c_currency_get_war_resources_currency_id(state: &mut LuaState) -> LuaResult<u
     Ok(1)
 }
 
-/// VERIFIED (WM50): native writes this literal constant and publishes one number.
-#[cfg(feature = "client-retail")]
+/// VERIFIED (WM50, Retail): native writes this literal constant and publishes one number.
+/// INFERRED Forever publication: CurrencyInfoDocumentation.lua:337; shared catalog row 2003.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn c_currency_get_dragon_isles_supplies_currency_id(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(2003.0));
     Ok(1)

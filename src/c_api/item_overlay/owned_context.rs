@@ -29,7 +29,7 @@ pub struct OwnedItemContext {
 }
 
 impl OwnedItemContext {
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) fn set_spell_item_condition(&mut self, spell_id: i32, matches: bool) {
         if matches {
             self.item_condition_spells.insert(spell_id);
@@ -38,7 +38,7 @@ impl OwnedItemContext {
         }
     }
 
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     pub(crate) fn matches_spell_item_condition(&self, spell_id: i32) -> bool {
         self.item_condition_spells.contains(&spell_id)
     }

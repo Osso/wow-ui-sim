@@ -1758,6 +1758,10 @@ pub struct SimState {
     pub item_use_power_bar_id: Option<u32>,
     /// Owned identity of the item awaiting a use confirmation (WM44-C).
     pub pending_item_use: Option<u64>,
+    pub item_confirmations: crate::c_api::item_spell::item_confirmations::ItemConfirmationState,
+    pub(crate) limited_currency_items:
+        HashMap<u32, crate::c_api::item_spell::limited_currency::LimitedCurrencyItem>,
+    pub(crate) item_reward_classifications: HashMap<u32, (bool, bool)>,
     pub scrapping_machine_name: String,
     pub owned_item_context:
         HashMap<u64, crate::c_api::item_overlay::owned_context::OwnedItemContext>,

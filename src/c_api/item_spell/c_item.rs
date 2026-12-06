@@ -320,7 +320,7 @@ fn register_c_item_existence_queries(
         &[
             ("DoesItemExist", c_item_does_item_exist),
             ("DoesItemExistByID", c_item_does_item_exist_by_id),
-            #[cfg(feature = "retail-12-1-0")]
+            #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
             (
                 "DoesItemMatchSpellItemCondition",
                 super::spell_item_condition::matches_condition,
@@ -387,6 +387,8 @@ fn register_c_item_inventory_queries(
     register_c_item_supplied_queries(state, table_ref)?;
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         register_c_item_use_confirmations(state, table_ref)?;
+        super::item_confirmations::register(state, table_ref)?;
+        super::limited_currency::register(state, table_ref)?;
         register_c_item_shared_inventory_queries(state, table_ref)?;
     }
     if ACTIVE == ClientProfile::Retail {
@@ -441,12 +443,7 @@ fn register_forever_inventory_queries(
 ) -> LuaResult<()> {
     register_owned_item_queries(state, table_ref)?;
     register_item_use_and_drop(state, table_ref)?;
-    table_set_rust_fn_static(
-        state,
-        table_ref,
-        "IsItemKeystoneByID",
-        is_item_keystone_by_id,
-    )
+    register_c_item_retail_inventory_query_group_one(state, table_ref)
 }
 
 fn register_c_item_retail_inventory_queries(

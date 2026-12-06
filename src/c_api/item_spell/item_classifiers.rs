@@ -1,6 +1,7 @@
 //! Item reward classifiers: IsAnimaItemByID and IsArtifactPowerItem.
 
-use crate::lua_bridge::stack_val;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_bridge::{FromStack, TableBuilder, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 use sim_data::item_classifiers::{ARTIFACT_POWER_SPELLS, ITEM_CURRENCY_VALUES};
@@ -48,12 +49,38 @@ fn grants_artifact_power(item: u32) -> bool {
 
 pub(super) fn is_anima_item_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let item = item_argument(state, "IsAnimaItemByID")?;
-    state.push(Val::Bool(anima_value(item) > 0));
+    let supplied = borrow_state(state)?
+        .item_reward_classifications
+        .get(&item)
+        .copied();
+    state.push(Val::Bool(
+        supplied.map_or_else(|| anima_value(item) > 0, |flags| flags.0),
+    ));
     Ok(1)
 }
 
 pub(super) fn is_artifact_power_item(state: &mut LuaState) -> LuaResult<u32> {
     let item = item_argument(state, "IsArtifactPowerItem")?;
-    state.push(Val::Bool(grants_artifact_power(item)));
+    let supplied = borrow_state(state)?
+        .item_reward_classifications
+        .get(&item)
+        .copied();
+    state.push(Val::Bool(
+        supplied.map_or_else(|| grants_artifact_power(item), |flags| flags.1),
+    ));
     Ok(1)
+}
+
+pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    builder.set_function("SetItemRewardClassification", supply_classification)
+}
+
+fn supply_classification(state: &mut LuaState) -> LuaResult<u32> {
+    let item = u32::from_stack(state, 1)?;
+    let anima = bool::from_stack(state, 2)?;
+    let artifact = bool::from_stack(state, 3)?;
+    borrow_state_mut(state)?
+        .item_reward_classifications
+        .insert(item, (anima, artifact));
+    Ok(0)
 }

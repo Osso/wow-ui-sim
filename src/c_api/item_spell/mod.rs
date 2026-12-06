@@ -11,6 +11,7 @@ pub(crate) mod cursor_slot_compatibility;
 pub(crate) mod helpers;
 pub mod item_child;
 mod item_classifiers;
+pub mod item_confirmations;
 mod item_creation_context_data;
 mod item_cursor_grid;
 mod item_data_request;
@@ -29,7 +30,8 @@ mod item_uniqueness;
 mod item_use;
 mod item_use_by_name;
 mod item_use_confirm;
-#[cfg(feature = "retail-12-1-0")]
+pub(crate) mod limited_currency;
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub(crate) mod spell_item_condition;
 
 use super::c_spell;
