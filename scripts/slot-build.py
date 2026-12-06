@@ -305,17 +305,25 @@ LANE_CARGO_JOBS = "3"
 
 
 def with_lane_jobs(cargo):
-    """Replace any caller -j/--jobs before `--` with the fixed lane job count."""
+    """Cap caller -j/--jobs before `--` at the lane job count (default: the cap).
+
+    A lower request is kept: full-suite builds ask for -j1 because their
+    --all-targets optional-tests link exceeded the 9G cgroup at -j3 (2026-12-06).
+    """
     end = cargo.index("--") if "--" in cargo else len(cargo)
-    kept, skip = [], False
+    kept, requested, skip = [], [], False
     for arg in cargo[:end]:
         if skip:
             skip = False
+            requested.append(arg)
         elif arg in ("-j", "--jobs"):
             skip = True
-        elif not (arg.startswith("--jobs=") or re.fullmatch(r"-j\d+", arg)):
+        elif arg.startswith("--jobs=") or re.fullmatch(r"-j\d+", arg):
+            requested.append(arg.removeprefix("--jobs=").removeprefix("-j"))
+        else:
             kept.append(arg)
-    return kept[:2] + ["-j", LANE_CARGO_JOBS] + kept[2:] + cargo[end:]
+    jobs = min([int(LANE_CARGO_JOBS), *(int(n) for n in requested if n.isdigit())])
+    return kept[:2] + ["-j", str(jobs)] + kept[2:] + cargo[end:]
 
 
 def mem_available_bytes():

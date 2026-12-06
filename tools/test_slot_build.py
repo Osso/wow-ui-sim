@@ -122,14 +122,20 @@ class SlotBuildTests(unittest.TestCase):
              "--", "cargo", "test", "--no-run"],
         )
 
-    def test_lane_jobs_replace_caller_job_counts(self):
+    def test_lane_jobs_cap_caller_job_counts(self):
         self.assertEqual(
             self.module.with_lane_jobs(
                 ["cargo", "test", "-j", "1", "--lib", "--message-format=json", "--", "-j", "9"]),
-            ["cargo", "test", "-j", "3", "--lib", "--message-format=json", "--", "-j", "9"])
+            ["cargo", "test", "-j", "1", "--lib", "--message-format=json", "--", "-j", "9"])
         self.assertEqual(
             self.module.with_lane_jobs(["cargo", "build", "--jobs=32", "-j2", "--bin", "wow-sim"]),
+            ["cargo", "build", "-j", "2", "--bin", "wow-sim"])
+        self.assertEqual(
+            self.module.with_lane_jobs(["cargo", "build", "--jobs", "8", "--bin", "wow-sim"]),
             ["cargo", "build", "-j", "3", "--bin", "wow-sim"])
+        self.assertEqual(
+            self.module.with_lane_jobs(["cargo", "test", "--no-run"]),
+            ["cargo", "test", "-j", "3", "--no-run"])
 
     def test_slot_cap_default_bounds_slot_size(self):
         with patch.object(self.module, "prune_slot") as prune:
