@@ -150,14 +150,35 @@ pub(crate) fn matches_local_row(name: &str, area: &str, level: i32, query: &str)
     name.to_lowercase().contains(name_filter)
 }
 
+/// INFERRED: Retail WHO_TAG_CLASS, WHO_TAG_RACE and standalone level ranges
+/// select the corresponding local roster fields. Other queries retain the
+/// original name and zone matching; Forever keeps its structured exclusions.
+pub(crate) fn matches_retail_typed_filter(
+    class: &str,
+    race: &str,
+    level: i32,
+    query: &str,
+) -> Option<bool> {
+    if let Some(class_filter) = query.strip_prefix("c-") {
+        return Some(
+            class
+                .to_lowercase()
+                .contains(class_filter.trim_matches('"')),
+        );
+    }
+    if let Some(race_filter) = query.strip_prefix("r-") {
+        return Some(race.to_lowercase().contains(race_filter.trim_matches('"')));
+    }
+    parse_level_range(query).map(|range| range.contains(&level))
+}
+
 fn level_matches(level: i32, levels: &str) -> bool {
-    let Some((low, high)) = levels.split_once('-') else {
-        return false;
-    };
-    let (Ok(low), Ok(high)) = (low.parse::<i32>(), high.parse::<i32>()) else {
-        return false;
-    };
-    (low..=high).contains(&level)
+    parse_level_range(levels).is_some_and(|range| range.contains(&level))
+}
+
+fn parse_level_range(levels: &str) -> Option<std::ops::RangeInclusive<i32>> {
+    let (low, high) = levels.split_once('-')?;
+    Some(low.parse::<i32>().ok()?..=high.parse::<i32>().ok()?)
 }
 
 /// `C_FriendList.SortWho(sorting, ascending?)` reorders the current results

@@ -268,10 +268,22 @@ fn who_rows(sim: &crate::lua_api::SimState) -> impl Iterator<Item = &'static Fri
     FRIEND_LIST_ROWS.iter().filter(move |row| {
         !sim.who_routing.excluded_classes.contains(&row.class_id)
             && !sim.who_routing.excluded_races.contains(&row.race_id)
-            && query.as_deref().is_none_or(|query| {
-                crate::c_api::who_routing::matches_local_row(row.name, row.area, row.level, query)
-            })
+            && query
+                .as_deref()
+                .is_none_or(|query| matches_who_query(row, query))
     })
+}
+
+fn matches_who_query(row: &FriendListRow, query: &str) -> bool {
+    use crate::c_api::who_routing::{matches_local_row, matches_retail_typed_filter};
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        if let Some(matched) =
+            matches_retail_typed_filter(row.class_name, row.race_str, row.level, query)
+        {
+            return matched;
+        }
+    }
+    matches_local_row(row.name, row.area, row.level, query)
 }
 
 /// Sort keys of the Who list consumers (`WhoList.lua:9-11`, `FriendsFrame`
