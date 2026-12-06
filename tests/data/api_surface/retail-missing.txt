@@ -475,14 +475,10 @@ C_HousingCustomizeMode.ApplyDyeToSelectedDecor # not-yet
 C_HousingCustomizeMode.ClearDyesForSelectedDecor # not-yet
 C_HousingCustomizeMode.CommitDyesForSelectedDecor # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetHoveredDecorInfo # not-yet
-C_HousingCustomizeMode.GetHoveredRoomComponentInfo # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetRecentlyUsedThemeSets # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetRecentlyUsedWallpapers # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetSelectedDecorInfo # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.GetSelectedRoomComponentInfo # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.IsDecorSelected # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.IsHoveringRoomComponent # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.IsRoomComponentSelected # not-yet: temporary Lua workaround
 C_HousingDecor.EnterPreviewState # not-yet: temporary Lua workaround
 C_HousingDecor.ExitPreviewState # not-yet: temporary Lua workaround
 C_HousingDecor.GetAllPlacedDecor # not-yet: temporary Lua workaround
