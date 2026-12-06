@@ -14,6 +14,8 @@ use rilua::{LuaResult, Val};
 #[cfg(feature = "client-retail")]
 mod display_inputs;
 pub mod display_model;
+#[cfg(feature = "client-retail")]
+mod display_queries;
 
 /// Host-supplied state queried by `C_CharacterServices`.
 #[derive(Debug, Default, Clone)]
@@ -70,6 +72,8 @@ pub(crate) fn register_c_character_services_surface(state: &mut LuaState) -> Lua
     )?;
     #[cfg(feature = "client-retail")]
     table_set_rust_fn_static(state, table_ref, "IsTrialBoostEnabled", query_trial_boost)?;
+    #[cfg(feature = "client-retail")]
+    display_queries::register(state, table_ref)?;
     register_automatic_boost_surface(state, table_ref)?;
     register_live_copy_surface(state, table_ref)?;
     register_public_surface(state)?;
