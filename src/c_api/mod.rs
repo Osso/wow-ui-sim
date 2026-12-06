@@ -956,6 +956,8 @@ fn register_glue_and_display_tables(state: &mut LuaState) -> LuaResult<()> {
     c_district_utils::register_ptr_game_surface(state)?;
     c_character_creation_naming::register(state)?;
     c_character_creation_trial_boost::register(state)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    c_character_creation::register_creation_restrictions(state)?;
     c_ui::register(state)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     c_client_scene::register(state)?;

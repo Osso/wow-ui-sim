@@ -31,6 +31,108 @@ pub struct StartingZoneChoicesInput {
     pub restricted_to_npe: Option<bool>,
 }
 
+/// Host-supplied fields read by the Retail class eligibility tooltip.
+#[derive(Clone, Debug)]
+pub struct ClassRaceInput {
+    pub race_id: i64,
+    pub name: String,
+    pub faction: String,
+    pub is_allied: bool,
+    pub is_neutral: bool,
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(super) fn register_creation_restrictions(state: &mut LuaState) -> LuaResult<()> {
+    let ns = ensure_namespace(state, "C_CharacterCreation")?;
+    table_set_rust_fn_static(state, ns, "GetBlockedRaces", get_blocked_races)?;
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "GetClassAchievementRequirements",
+        get_class_requirements,
+    )?;
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "GetValidRacesForClass",
+        get_valid_races_for_class,
+    )?;
+    Ok(())
+}
+
+#[cfg(feature = "client-retail")]
+fn get_valid_races_for_class(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::c_api::helpers::set_table_array;
+    use crate::lua_bridge::FromStack;
+
+    let class_id = i64::from_stack(state, 1)?;
+    let races = borrow_state(state)?
+        .character_create_valid_races
+        .get(&class_id)
+        .cloned()
+        .unwrap_or_default();
+    let result = create_table(state);
+    state.push(result);
+    for (index, race) in races.iter().enumerate() {
+        let row = valid_race_row(state, race);
+        set_table_array(state, result, index as i64 + 1, row);
+    }
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn valid_race_row(state: &mut LuaState, race: &ClassRaceInput) -> Val {
+    let row = create_table(state);
+    table_set_static(state, row, "raceID", Val::Num(race.race_id as f64));
+    let name = create_string(state, &race.name);
+    table_set_static(state, row, "name", name);
+    let faction = create_string(state, &race.faction);
+    table_set_static(state, row, "factionInternalName", faction);
+    table_set_static(state, row, "isAlliedRace", Val::Bool(race.is_allied));
+    table_set_static(state, row, "isNeutralRace", Val::Bool(race.is_neutral));
+    row
+}
+
+#[cfg(feature = "client-retail")]
+fn get_class_requirements(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::c_api::helpers::set_table_array;
+    use crate::lua_bridge::FromStack;
+
+    let race_id = i64::from_stack(state, 1)?;
+    let class_id = i64::from_stack(state, 2)?;
+    let requirements = borrow_state(state)?
+        .character_create_class_requirements
+        .get(&(race_id, class_id))
+        .cloned()
+        .unwrap_or_default();
+    let result = create_table(state);
+    state.push(result);
+    for (index, requirement) in requirements.iter().enumerate() {
+        let text = create_string(state, requirement);
+        set_table_array(state, result, index as i64 + 1, text);
+    }
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn get_blocked_races(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::c_api::helpers::set_table_array;
+
+    let races = borrow_state(state)?.character_create_blocked_races.clone();
+    let result = create_table(state);
+    state.push(result);
+    for (index, (id, reason)) in races.iter().enumerate() {
+        let row = create_table(state);
+        table_set_static(state, row, "raceID", Val::Num(*id as f64));
+        let reason = create_string(state, reason);
+        table_set_static(state, row, "blockReason", reason);
+        set_table_array(state, result, index as i64 + 1, row);
+    }
+    Ok(1)
+}
+
 const SET_IN_CHARACTER_CREATE_USAGE: &str =
     "Usage: C_CharacterCreation.SetInCharacterCreate(inCharacterCreate)";
 const SET_VIEWING_ALTERED_FORM_USAGE: &str =
