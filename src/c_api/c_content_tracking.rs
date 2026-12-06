@@ -27,6 +27,25 @@ pub struct ContentTrackingState {
     pub catalog: catalog::TrackingCatalog,
 }
 
+/// The shipped Retail scenario owns the initial set of trackables. This is
+/// authored scenario eligibility, not a native server rule.
+#[cfg(feature = "client-retail")]
+pub(crate) fn seed_scenario_achievement_catalog(sim: &mut crate::lua_api::state::SimState) {
+    let catalog = &mut sim.content_tracking.catalog.trackables;
+    for info in sim.achievements.values() {
+        if info.is_statistic
+            || info.is_guild
+            || sim.world.earned_achievements.contains(&info.achievement_id)
+        {
+            continue;
+        }
+        let row = catalog::Trackable::scenario_achievement(info);
+        if !catalog.iter().any(|existing| existing.key() == row.key()) {
+            catalog.push(row);
+        }
+    }
+}
+
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if !matches!(
         ACTIVE,

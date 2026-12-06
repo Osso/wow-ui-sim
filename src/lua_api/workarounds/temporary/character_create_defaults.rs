@@ -201,11 +201,6 @@ if rawget(C_CharacterCreation, "GetNumCharacterTemplates") == nil then
         return 0
     end
 end
-if rawget(C_CharacterCreation, "GetBlockedRaces") == nil then
-    function C_CharacterCreation.GetBlockedRaces()
-        return {}
-    end
-end
 if rawget(C_CharacterCreation, "GetSelectedRace") == nil then
     function C_CharacterCreation.GetSelectedRace()
         return rawget(_G, "__wow_selected_race_id") or races[1].raceID
@@ -278,16 +273,6 @@ if rawget(C_CharacterCreation, "GetNameForRace") == nil then
     function C_CharacterCreation.GetNameForRace(raceID)
         local raceData = find_race(raceID)
         return raceData and raceData.name or "Human"
-    end
-end
-if rawget(C_CharacterCreation, "GetClassAchievementRequirements") == nil then
-    function C_CharacterCreation.GetClassAchievementRequirements(_raceID, _classID)
-        return {}
-    end
-end
-if rawget(C_CharacterCreation, "GetValidRacesForClass") == nil then
-    function C_CharacterCreation.GetValidRacesForClass(_classID)
-        return C_CharacterCreation.GetAvailableRaces()
     end
 end
 if rawget(C_CharacterCreation, "GetAlliedRaceAchievementRequirements") == nil then
@@ -566,6 +551,29 @@ if type(CharacterCreateMixin) == "table" and type(CharacterCreateMixin.UpdateBac
 end
 "#;
 
+#[cfg(not(feature = "client-retail"))]
+const LEGACY_CLASS_RESTRICTIONS_LUA: &str = r#"
+if rawget(C_CharacterCreation, "GetClassAchievementRequirements") == nil then
+    function C_CharacterCreation.GetClassAchievementRequirements(_raceID, _classID)
+        return {}
+    end
+end
+if rawget(C_CharacterCreation, "GetValidRacesForClass") == nil then
+    function C_CharacterCreation.GetValidRacesForClass(_classID)
+        return C_CharacterCreation.GetAvailableRaces()
+    end
+end
+"#;
+
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+const LEGACY_BLOCKED_RACES_LUA: &str = r#"
+if rawget(C_CharacterCreation, "GetBlockedRaces") == nil then
+    function C_CharacterCreation.GetBlockedRaces()
+        return {}
+    end
+end
+"#;
+
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const LEGACY_CREATION_POLICY_LUA: &str = r#"
 if rawget(C_CharacterCreation, "UseBeginnerMode") == nil then
@@ -608,6 +616,10 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         )))]
         CHARACTER_CREATION_SUBMIT_GUESS_LUA,
         CHARACTER_CREATION_NAMESPACE_DEFAULTS_TAIL_LUA,
+        #[cfg(not(feature = "client-retail"))]
+        LEGACY_CLASS_RESTRICTIONS_LUA,
+        #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+        LEGACY_BLOCKED_RACES_LUA,
         #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
         LEGACY_CREATION_POLICY_LUA,
     ]

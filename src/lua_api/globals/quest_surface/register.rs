@@ -101,6 +101,15 @@ pub const TASK_QUEST_METHODS: &[(&str, SurfaceFn)] = &[
 ];
 
 const LIVE_QUEST_GLOBALS: &[(&str, SurfaceFn)] = &[
+    // Original Retail/Forever QuestDataProvider reads supplied drop rows separately.
+    (
+        "GetNumQuestItemDrops",
+        crate::c_api::quest_objectives::get_item_drop_count,
+    ),
+    (
+        "GetQuestLogItemDrop",
+        crate::c_api::quest_objectives::get_item_drop,
+    ),
     ("GetQuestBackgroundMaterial", get_quest_background_material),
     ("GetTasksTable", build_tasks_table),
     ("GetTaskInfo", get_task_info),

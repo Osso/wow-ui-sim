@@ -1123,7 +1123,6 @@ GetNumFlexRaidDungeons # not-yet
 GetNumFlyouts # not-yet
 GetNumGuildTradeSkill # not-yet
 GetNumModifiedClickActions # not-yet
-GetNumQuestItemDrops # not-yet
 GetNumQuestLogRewardFactions # not-yet
 GetNumQuestLogTasks # not-yet
 GetNumRaidProfiles # not-yet
@@ -1145,7 +1144,6 @@ GetPvpTalentInfoBySpecialization # not-yet
 GetQuestCurrencyID # not-yet
 GetQuestExpansion # not-yet
 GetQuestLogChoiceInfoLootType # not-yet
-GetQuestLogItemDrop # not-yet
 GetQuestLogPortraitTurnIn # not-yet
 GetQuestLogQuestType # not-yet
 GetQuestLogRewardFactionInfo # not-yet
