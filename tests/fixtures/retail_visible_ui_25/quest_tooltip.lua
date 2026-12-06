@@ -18,7 +18,8 @@ for i,id in ipairs(auditQuestIDs) do
     A_Admin.SetMouseOverFrame(pin)
     pin:GetScript('OnEnter')(pin)
     assert(GameTooltip:IsVisible() and GameTooltip:IsOwned(pin),'tooltip absent '..id)
-    assert(contains(C_QuestLog.GetTitleForQuestID(id)), 'missing title '..id)
+    assert(GameTooltip:GetText():find(C_QuestLog.GetTitleForQuestID(id),1,true), 'missing title '..id)
     assert(contains(auditQuestText[i]),'missing objective '..id)
+    if i==1 then assert(contains('Audit shards: 1/5'),'missing second supplied item-drop row') end
     pin:GetScript('OnLeave')(pin)
 end
