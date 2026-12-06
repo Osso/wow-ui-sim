@@ -1579,3 +1579,33 @@ fn original_world_quest_currency_dependency() {
         env.exec(&format!("local ok, flags = WorldMap_GetWorldQuestRewardType(90001); assert(ok and flags == {flag}, tostring(flags))")).unwrap();
     }
 }
+
+#[test]
+fn profession_operation_estimates_reach_original_form() {
+    let env = item_consumer_env();
+    env.exec(include_str!("fixtures/profession_operation_estimates.lua")).unwrap();
+}
+
+#[test]
+fn profession_respec_dialog_tracks_request_and_npc() {
+    let env = item_consumer_env();
+    env.exec(include_str!("fixtures/profession_respec_dialog.lua")).unwrap();
+}
+
+#[test]
+fn profession_order_controls_follow_supplied_state() {
+    let env = item_consumer_env();
+    env.exec(include_str!("fixtures/profession_order_controls.lua")).unwrap();
+}
+
+#[test]
+fn profession_recraft_item_context_matches_eligible_items() {
+    let env = item_consumer_env();
+    env.exec(include_str!("fixtures/profession_recraft_context.lua")).unwrap();
+}
+
+#[test]
+fn profession_recraft_transition_opens_distinct_recipes() {
+    let env = item_consumer_env();
+    env.exec(include_str!("fixtures/profession_recipe_open.lua")).unwrap();
+}

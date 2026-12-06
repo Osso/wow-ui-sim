@@ -41,7 +41,11 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
     let namespace = super::ensure_namespace(state, "C_TradeSkillUI")?;
     table_set_rust_fn_static(state, namespace, "IsRecipeFavorite", is_recipe_favorite)?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         // VERIFIED (Retail WM83): HasFavoriteOrderRecipes is registered on Retail.
         table_set_rust_fn_static(
             state,
@@ -131,7 +135,7 @@ fn set_recipe_favorite(state: &mut LuaState) -> LuaResult<u32> {
 mod crafting_order_recipe_data;
 
 /// WM87: existence of associated CraftingOrder metadata makes a row eligible.
-fn is_order_eligible(recipe_id: i32) -> bool {
+pub(crate) fn is_order_eligible(recipe_id: i32) -> bool {
     crafting_order_recipe_data::ORDER_RECIPE_IDS
         .binary_search(&recipe_id)
         .is_ok()

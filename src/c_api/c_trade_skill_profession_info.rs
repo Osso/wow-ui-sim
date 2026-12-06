@@ -33,9 +33,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     )?;
     // Retail TradeSkillUIDocumentation.lua:843; Forever:858–870.
     table_set_rust_fn_static(state, namespace, "GetSkillLineForGear", skill_line_for_gear)?;
-    if ACTIVE == ClientProfile::Retail {
-        table_set_rust_fn_static(state, namespace, "OpenRecipe", open_recipe)?;
-    }
+    table_set_rust_fn_static(state, namespace, "OpenRecipe", open_recipe)?;
     Ok(())
 }
 

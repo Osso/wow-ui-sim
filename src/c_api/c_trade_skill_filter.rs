@@ -47,6 +47,8 @@ fn filters_show(filters: &RecipeListFilters, recipe: &RecipeEntry) -> bool {
     };
     learned_visible
         && (!filters.only_makeable || recipe.craftable)
+        && (!filters.only_available_for_orders
+            || super::c_trade_skill_favorites::is_order_eligible(recipe.recipe_id))
         && !filters.filtered_category_ids.contains(&recipe.category_id)
         && filters
             .item_level_range
@@ -107,6 +109,14 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let extra: &[Method] = if mainline { MAINLINE_METHODS } else { &[] };
     for (name, func) in METHODS.iter().chain(extra) {
         table_set_rust_fn_static(state, table, name, *func)?;
+    }
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        table_set_rust_fn_static(
+            state,
+            table,
+            "SetOnlyShowAvailableForOrders",
+            set_only_available_for_orders,
+        )?;
     }
     if ACTIVE == ClientProfile::WowForever {
         // Forever TradeSkillUIDocumentation.lua:26-39 declares this method.
@@ -365,4 +375,9 @@ fn toggle(set: &mut BTreeSet<i32>, value: i32, present: bool) {
     } else {
         set.remove(&value);
     }
+}
+
+fn set_only_available_for_orders(state: &mut LuaState) -> LuaResult<u32> {
+    let value = bool::from_stack(state, 1)?;
+    update_filters(state, |f| f.only_available_for_orders = value)
 }

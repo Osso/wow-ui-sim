@@ -7,6 +7,8 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 /// what the player has actually done with it.
 #[derive(Debug, Clone, Default)]
 pub struct CraftingState {
+    pub(crate) operations: crate::c_api::c_trade_skill_operation::OperationInputs,
+    pub(crate) interaction: crate::c_api::c_trade_skill_interaction::ProfessionInteraction,
     pub reagents: crate::c_api::crafting_reagents::CraftingInputs,
     /// Recipe-list search text; an empty string disables name filtering.
     pub recipe_name_filter: String,
@@ -60,6 +62,7 @@ pub struct RecipeListFilters {
     /// learned-only list until the UI applies `Professions.SetDefaultFilters`.
     pub show_unlearned: bool,
     pub only_makeable: bool,
+    pub only_available_for_orders: bool,
     /// Stored only: the catalogue records no relative difficulty.
     pub only_skill_up: bool,
     /// Stored only: the catalogue records no first-craft state.
@@ -80,6 +83,7 @@ impl Default for RecipeListFilters {
             show_learned: true,
             show_unlearned: false,
             only_makeable: false,
+            only_available_for_orders: false,
             only_skill_up: false,
             only_first_craft: false,
             filtered_source_types: BTreeSet::new(),
