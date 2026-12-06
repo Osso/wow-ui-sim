@@ -1772,17 +1772,23 @@ const BACKPACK_SOCKET_HOVER: &str = r#"
         end
         assert(table.concat(rows, ',') == table.concat(colors, ','), 'socket rows missing or wrong for slot '..slot)
     end
-    local function checkRetailTextures(colors)
+    local function checkSocketTextures(colors)
         local textures = {}
+        local prefix = 'Interface\\ItemSocketingFrame\\UI-EmptySocket-'
         for _, region in ipairs({GameTooltip:GetRegions()}) do
             if region:IsObjectType('Texture') and region:IsShown() then
                 local path = region:GetTextureFilePath()
-                if path then textures[path] = true end
+                if path and path:sub(1,#prefix) == prefix then
+                    assert(region:GetWidth()>0 and region:GetHeight()>0, 'empty texture geometry')
+                    textures[path:sub(#prefix+1)] = true
+                end
             end
         end
         for _, color in ipairs(colors) do
-            assert(textures['Interface\\ItemSocketingFrame\\UI-EmptySocket-'..color], 'missing '..color..' texture')
+            assert(textures[color], 'missing '..color..' texture')
+            textures[color] = nil
         end
+        assert(next(textures) == nil, 'stale socket texture')
     end
     for index, colors in ipairs({{'Red','Blue'}, {'Yellow'}}) do
         local slot, id = index+4, items[index]
@@ -1791,16 +1797,15 @@ const BACKPACK_SOCKET_HOVER: &str = r#"
         GameTooltip:SetInventoryItemByID(id)
         assert(GameTooltip:GetPrimaryTooltipInfo().getterName == 'GetInventoryItemByID')
         checkTooltip(slot, id, colors)
-        -- Retail's native attachment path exposes named texture regions.
-        -- Forever's legacy AddTexture rejects path strings before creating a row.
-        if retail then checkRetailTextures(colors) end
+        checkSocketTextures(colors)
         GameTooltip:Hide(); A_Admin.SetMouseOverFrame(button)
         button:GetScript('OnEnter')(button); A_Admin.AdvanceTime(.3)
         assert(GameTooltip:IsVisible() and GameTooltip:GetLeftLine(1):GetText() == C_Item.GetItemNameByID(id))
         assert(GameTooltip:GetPrimaryTooltipInfo().getterName == 'GetBagItem')
         checkTooltip(slot, id, colors)
-        if retail then checkRetailTextures(colors) end
+        checkSocketTextures(colors)
         GameTooltip:Hide()
+        checkSocketTextures({})
         if retail then
             A_Admin.SetShiftKeyDown(true); assert(IsModifiedClick('EXPANDITEM'))
             button:Click('RightButton'); A_Admin.SetShiftKeyDown(false); A_Admin.AdvanceTime(.4)
