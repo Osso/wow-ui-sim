@@ -46,6 +46,7 @@ pub(super) fn register_creation_restrictions(state: &mut LuaState) -> LuaResult<
     let ns = ensure_namespace(state, "C_CharacterCreation")?;
     table_set_rust_fn_static(state, ns, "GetBlockedRaces", get_blocked_races)?;
     table_set_rust_fn_static(state, ns, "GetCreateBackgroundModel", background_model)?;
+    register_creation_selection(state, ns)?;
     #[cfg(feature = "client-retail")]
     register_template_catalog(state, ns)?;
     #[cfg(feature = "client-retail")]
@@ -63,6 +64,79 @@ pub(super) fn register_creation_restrictions(state: &mut LuaState) -> LuaResult<
         get_valid_races_for_class,
     )?;
     Ok(())
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn register_creation_selection(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(state, ns, "GetCharacterCreateType", query_creation_type)?;
+    table_set_rust_fn_static(state, ns, "SetCharacterCreateType", set_creation_type)?;
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "IsTimerunningEnabled",
+        is_creation_timerunning_enabled,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "SetTimerunningSeasonID",
+        set_creation_timerunning_season,
+    )?;
+    table_set_rust_fn_static(state, ns, "GetSelectedSex", query_creation_sex)?;
+    table_set_rust_fn_static(state, ns, "SetSelectedSex", set_creation_sex)?;
+    Ok(())
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn query_creation_type(state: &mut LuaState) -> LuaResult<u32> {
+    let kind = borrow_state(state)?.character_create_type;
+    state.push(Val::Num(kind as f64));
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn set_creation_type(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let kind = Option::<i64>::from_stack(state, 1)?.unwrap_or_default();
+    borrow_state_mut(state)?.character_create_type = kind;
+    Ok(0)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn is_creation_timerunning_enabled(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?
+        .character_create_timerunning_season
+        .is_some();
+    state.push(Val::Bool(enabled));
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn set_creation_timerunning_season(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let season = Option::<i64>::from_stack(state, 1)?;
+    borrow_state_mut(state)?.character_create_timerunning_season = season;
+    Ok(0)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn query_creation_sex(state: &mut LuaState) -> LuaResult<u32> {
+    let sex = borrow_state(state)?.character_create_selected_sex;
+    state.push(Val::Num(sex as f64));
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn set_creation_sex(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let sex = Option::<i64>::from_stack(state, 1)?.unwrap_or_default();
+    let has_altered_model = selected_race_has_altered_model_value(state)?;
+    let mut sim = borrow_state_mut(state)?;
+    sim.character_create_selected_sex = sex;
+    if !has_altered_model {
+        sim.character_create_viewing_altered_form = false;
+    }
+    Ok(0)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -742,6 +816,9 @@ fn wrap_character_create_facing(degrees: f32) -> f32 {
 
 fn read_default_character_create_facing(state: &mut LuaState) -> LuaResult<u32> {
     let race_id = read_selected_character_create_id(state, "__wow_selected_race_id");
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let sex_id = Some(borrow_state(state)?.character_create_selected_sex);
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     let sex_id = read_selected_character_create_id(state, "__wow_selected_sex_id");
     let facing = match (race_id, sex_id) {
         (Some(race_id), Some(sex_id)) => borrow_state(state)?

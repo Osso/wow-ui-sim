@@ -193,8 +193,6 @@ end
 
 rawset(_G, "__wow_selected_race_id", rawget(_G, "__wow_selected_race_id") or races[1].raceID)
 rawset(_G, "__wow_selected_class_id", rawget(_G, "__wow_selected_class_id") or classes[1].classID)
-rawset(_G, "__wow_selected_sex_id", rawget(_G, "__wow_selected_sex_id") or 0)
-rawset(_G, "__wow_character_create_type", rawget(_G, "__wow_character_create_type") or (Enum ~= nil and Enum.CharacterCreateType ~= nil and Enum.CharacterCreateType.Normal or 0))
 
 if rawget(C_CharacterCreation, "GetSelectedRace") == nil then
     function C_CharacterCreation.GetSelectedRace()
@@ -247,17 +245,6 @@ if rawget(C_CharacterCreation, "GetSelectedClass") == nil then
         return find_class(rawget(_G, "__wow_selected_class_id")) or find_class(classes[1].classID)
     end
 end
-if rawget(C_CharacterCreation, "SetSelectedSex") == nil then
-    function C_CharacterCreation.SetSelectedSex(sexID)
-        rawset(_G, "__wow_selected_sex_id", sexID or 0)
-        clear_altered_form_when_race_has_no_model()
-    end
-end
-if rawget(C_CharacterCreation, "GetSelectedSex") == nil then
-    function C_CharacterCreation.GetSelectedSex()
-        return rawget(_G, "__wow_selected_sex_id") or 0
-    end
-end
 if rawget(C_CharacterCreation, "GetFactionForRace") == nil then
     function C_CharacterCreation.GetFactionForRace(raceID)
         local raceData = find_race(raceID)
@@ -273,26 +260,6 @@ end
 if rawget(C_CharacterCreation, "GetAlliedRaceAchievementRequirements") == nil then
     function C_CharacterCreation.GetAlliedRaceAchievementRequirements(_raceID)
         return {}
-    end
-end
-if rawget(C_CharacterCreation, "IsTimerunningEnabled") == nil then
-    function C_CharacterCreation.IsTimerunningEnabled()
-        return rawget(_G, "__wow_timerunning_season_id") ~= nil
-    end
-end
-if rawget(C_CharacterCreation, "GetCharacterCreateType") == nil then
-    function C_CharacterCreation.GetCharacterCreateType()
-        return rawget(_G, "__wow_character_create_type") or (Enum ~= nil and Enum.CharacterCreateType ~= nil and Enum.CharacterCreateType.Normal or 0)
-    end
-end
-if rawget(C_CharacterCreation, "SetCharacterCreateType") == nil then
-    function C_CharacterCreation.SetCharacterCreateType(characterCreateType)
-        rawset(_G, "__wow_character_create_type", characterCreateType)
-    end
-end
-if rawget(C_CharacterCreation, "SetTimerunningSeasonID") == nil then
-    function C_CharacterCreation.SetTimerunningSeasonID(seasonID)
-        rawset(_G, "__wow_timerunning_season_id", seasonID)
     end
 end
 for _, name in ipairs({
@@ -383,13 +350,6 @@ function C_CharacterCreation.GetAvailableClasses()
 end
 function C_CharacterCreation.GetSelectedClass()
     return find_class(rawget(_G, "__wow_selected_class_id")) or find_class(classes[1].classID)
-end
-function C_CharacterCreation.SetSelectedSex(sexID)
-    rawset(_G, "__wow_selected_sex_id", sexID or 0)
-    clear_altered_form_when_race_has_no_model()
-end
-function C_CharacterCreation.GetSelectedSex()
-    return rawget(_G, "__wow_selected_sex_id") or 0
 end
 function C_CharacterCreation.GetFactionForRace(raceID)
     local raceData = find_race(raceID)
@@ -611,6 +571,39 @@ if rawget(C_CharacterCreation, "GetNumCharacterTemplates") == nil then
 end
 "#;
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+const LEGACY_CREATION_SELECTION_LUA: &str = r#"
+rawset(_G, "__wow_character_create_type", rawget(_G, "__wow_character_create_type") or (Enum ~= nil and Enum.CharacterCreateType ~= nil and Enum.CharacterCreateType.Normal or 0))
+if rawget(C_CharacterCreation, "IsTimerunningEnabled") == nil then
+    function C_CharacterCreation.IsTimerunningEnabled()
+        return rawget(_G, "__wow_timerunning_season_id") ~= nil
+    end
+end
+if rawget(C_CharacterCreation, "GetCharacterCreateType") == nil then
+    function C_CharacterCreation.GetCharacterCreateType()
+        return rawget(_G, "__wow_character_create_type") or (Enum ~= nil and Enum.CharacterCreateType ~= nil and Enum.CharacterCreateType.Normal or 0)
+    end
+end
+if rawget(C_CharacterCreation, "SetCharacterCreateType") == nil then
+    function C_CharacterCreation.SetCharacterCreateType(characterCreateType)
+        rawset(_G, "__wow_character_create_type", characterCreateType)
+    end
+end
+if rawget(C_CharacterCreation, "SetTimerunningSeasonID") == nil then
+    function C_CharacterCreation.SetTimerunningSeasonID(seasonID)
+        rawset(_G, "__wow_timerunning_season_id", seasonID)
+    end
+end
+rawset(_G, "__wow_selected_sex_id", rawget(_G, "__wow_selected_sex_id") or 0)
+function C_CharacterCreation.SetSelectedSex(sexID)
+    rawset(_G, "__wow_selected_sex_id", sexID or 0)
+    clear_altered_form_when_race_has_no_model()
+end
+function C_CharacterCreation.GetSelectedSex()
+    return rawget(_G, "__wow_selected_sex_id") or 0
+end
+"#;
+
 #[cfg(not(feature = "client-retail"))]
 fn apply_legacy_catalog_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(LEGACY_TEMPLATE_CATALOG_LUA)?;
@@ -619,11 +612,8 @@ fn apply_legacy_catalog_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        lua.exec("rawset(_G, '__wow_character_create_publish_racial_abilities', true)")?;
-    }
-    let source = [
+fn creation_namespace_source() -> String {
+    [
         CHARACTER_CREATION_NAMESPACE_DEFAULTS_LUA,
         #[cfg(not(any(
             feature = "client-retail",
@@ -632,6 +622,8 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         )))]
         CHARACTER_CREATION_SUBMIT_GUESS_LUA,
         CHARACTER_CREATION_NAMESPACE_DEFAULTS_TAIL_LUA,
+        #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+        LEGACY_CREATION_SELECTION_LUA,
         #[cfg(not(feature = "client-retail"))]
         LEGACY_CLASS_RESTRICTIONS_LUA,
         #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
@@ -639,7 +631,14 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
         LEGACY_CREATION_POLICY_LUA,
     ]
-    .concat();
+    .concat()
+}
+
+pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        lua.exec("rawset(_G, '__wow_character_create_publish_racial_abilities', true)")?;
+    }
+    let source = creation_namespace_source();
     lua.exec(&source)?;
     #[cfg(not(feature = "client-retail"))]
     apply_legacy_catalog_defaults(lua)?;
