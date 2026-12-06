@@ -85,3 +85,5 @@ prefix at or below 255 bytes. ASCII and a multibyte boundary crossing have
 behavioral tests through the original loaded tooltip processing flow.
 The backpack consumer is preservation coverage; the two-row `ProcessInfo`
 consumer rejects a last-row or DTO-only implementation.
+
+- **INFERRED (Retail/PTR, category hover):** `SetText` must register the first line FontString before the next `AddLine` and sizing trigger. Sequential layout can then anchor the blank line below the title and the original `GameTooltip_AddStatusBar` can attach to it. Existing row spacing applies; exact native gap is UNKNOWN. The Forever Camelot achievement entry point redirects to Legacy Challenges, not the Retail category summary.

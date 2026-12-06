@@ -53,18 +53,15 @@ fn captured_bag(num_slots: i32, inventory_slot: Option<i32>) -> BagInfo {
     }
 }
 
+type DefaultBagQueries = (i32, i32, i32, i32, i32, String, i32);
+fn modern_bag_slots() -> bool {
+    cfg!(any(feature = "client-retail", feature = "client-ptr", feature = "client-wowforever"))
+}
+
 #[test]
 fn container_default_bags_retain_seeded_capacity_name_and_inventory_mapping() {
     let env = env();
-    let (backpack, bag, bank, bank_bag, reagent_bag, name, inventory): (
-        i32,
-        i32,
-        i32,
-        i32,
-        i32,
-        String,
-        i32,
-    ) = env
+    let (backpack, bag, bank, bank_bag, reagent_bag, name, inventory): DefaultBagQueries = env
         .eval(
             "return C_Container.GetContainerNumSlots(0), C_Container.GetContainerNumSlots(3), \
          C_Container.GetContainerNumSlots(-1), C_Container.GetContainerNumSlots(-4), \
@@ -77,12 +74,12 @@ fn container_default_bags_retain_seeded_capacity_name_and_inventory_mapping() {
         (16, 16, 28, 7, 0)
     );
     assert_eq!(name, "Backpack");
-    assert_eq!(inventory, 23);
+    assert_eq!(inventory, if modern_bag_slots() { 31 } else { 23 });
     let reagent_inventory: i32 = env
         .eval("return C_Container.ContainerIDToInventoryID(5)")
         .unwrap();
     assert_eq!(
-        reagent_inventory, 25,
+        reagent_inventory, if modern_bag_slots() { 33 } else { 25 },
         "unequipped reagent bags still have an inventory-slot identity"
     );
 }

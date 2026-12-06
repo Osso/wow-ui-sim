@@ -17,6 +17,50 @@ const FOREVER_CHARACTER_TABS: std::ops::RangeInclusive<i32> = 6..=14;
 const FOREVER_ACCOUNT_TABS: std::ops::RangeInclusive<i32> = 15..=23;
 pub(crate) const ACCOUNT_BANK_TYPE: i32 = 2;
 
+// INFERRED pending R88h181: mainline's named bag slots follow the existing
+// contiguous profession equipment catalog, rather than aliasing its slots.
+pub(crate) const LAST_PROFESSION_SLOT_ID: i32 = 28;
+const LEGACY_FIRST_BAG_SLOT: i32 = 20;
+const FIRST_CARRIED_BAG_ID: i32 = 1;
+const LAST_CARRIED_BAG_ID: i32 = 5;
+
+pub(crate) const fn uses_distinct_profession_slots() -> bool {
+    matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    )
+}
+
+pub(crate) const fn named_bag_slot(index: i32) -> i32 {
+    let first = if uses_distinct_profession_slots() {
+        LAST_PROFESSION_SLOT_ID + 1
+    } else {
+        LEGACY_FIRST_BAG_SLOT
+    };
+    first + index
+}
+
+pub(crate) const fn carried_bag_inventory_slot(bag: i32) -> Option<i32> {
+    if uses_distinct_profession_slots() {
+        if bag >= FIRST_CARRIED_BAG_ID && bag <= LAST_CARRIED_BAG_ID {
+            Some(named_bag_slot(bag - FIRST_CARRIED_BAG_ID))
+        } else {
+            None
+        }
+    } else {
+        Some(LEGACY_FIRST_BAG_SLOT + bag)
+    }
+}
+
+pub(crate) fn is_named_bag_slot(slot: i32) -> bool {
+    let last = if uses_distinct_profession_slots() {
+        named_bag_slot(4)
+    } else {
+        25
+    };
+    (named_bag_slot(0)..=last).contains(&slot)
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BagInfo {
     pub num_slots: i32,
@@ -48,7 +92,7 @@ impl BagInfo {
                     num_slots,
                     family: 0,
                     name: (bag == 0).then(|| "Backpack".to_string()),
-                    inventory_slot: Some((20 + bag).max(0)),
+                    inventory_slot: carried_bag_inventory_slot(bag),
                     item_id: None,
                     hyperlink: None,
                     owned_identity: None,

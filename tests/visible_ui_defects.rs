@@ -1619,3 +1619,114 @@ fn original_commentator_scoreboard_and_nameplate() {
     env.exec(include_str!("fixtures/commentator_scoreboard_and_nameplate.lua"))
         .unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+const PROFESSION_SLOT_HOVER: &str = r#"
+    local pop = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
+    if pop then pop:GetButton2():Click() end
+    A_Admin.SetManualClock(100)
+    A_Admin.EquipItem(20,238018)
+    ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click(); A_Admin.AdvanceTime(.4)
+    local page = ProfessionsFrame.CraftingPage
+    local function hover(f)
+        assert(f:IsVisible())
+        GameTooltip:Hide(); A_Admin.SetMouseOverFrame(f); f:GetScript('OnEnter')(f)
+        assert(GameTooltip:IsVisible())
+        return GameTooltip:GetLeftLine(1):GetText()
+    end
+    assert(hover(page.Prof0ToolSlot)=='Sun-Blessed Blacksmith\'s Hammer', 'hammer control')
+    local f = page[ACCESSORY]
+    assert(f:GetID()==SLOT)
+    assert(hover(f)==PROF0GEAR0SLOT, 'empty profession accessory title')
+    assert(GetInventoryItemID('player',SLOT)==nil and GetInventoryItemTexture('player',SLOT)==nil)
+    local bag = _G['CharacterBag'..(SLOT-21)..'Slot']
+    local bagSlot = C_Container.ContainerIDToInventoryID(SLOT-20)
+    assert(bagSlot==bag:GetID() and bagSlot~=SLOT)
+    assert(GetInventoryItemID('player',bagSlot)==21841)
+    assert(C_Container.GetBagName(SLOT-20)=='Netherweave Bag')
+    assert(hover(bag):find('Netherweave Bag',1,true), 'actual bag tooltip')
+"#;
+
+#[cfg(feature = "client-retail")]
+fn check_profession_slot(slot: i32, accessory: &str) {
+    with_shipped_retail_ui(|env| {
+        env.exec(&format!("local SLOT, ACCESSORY = {slot}, '{accessory}'\n{PROFESSION_SLOT_HOVER}")).unwrap();
+    });
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn first_profession_accessory_does_not_show_backpack_bag() {
+    check_profession_slot(21, "Prof0Gear0Slot");
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn second_profession_accessory_does_not_show_backpack_bag() {
+    check_profession_slot(22, "Prof0Gear1Slot");
+}
+
+#[cfg(feature = "client-retail")]
+const ACHIEVEMENT_CATEGORY_HOVER: &str = r#"
+    local pop = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
+    if pop then pop:GetButton2():Click() end
+    A_Admin.SetManualClock(100)
+    A_Admin.SetAchievementEarned(ID,EARNED)
+    ToggleAchievementFrame(); A_Admin.AdvanceTime(.4)
+    local function hover(name)
+        local f = EnumerateFrames()
+        while f do
+            if f:IsVisible() and f.name==name and f.showTooltipFunc and f:GetScript('OnEnter') then
+                GameTooltip:Hide(); A_Admin.SetMouseOverFrame(f); f:GetScript('OnEnter')(f)
+                assert(GameTooltip:IsVisible())
+                assert(GameTooltip:GetLeftLine(1):GetText()==name)
+                return f
+            end
+            f=EnumerateFrames(f)
+        end
+        error('category not visible: '..name)
+    end
+    local f = hover(CATEGORY)
+    assert(f.numCompletedText==EXPECTED)
+    local found = false
+    for i=1,12 do
+        local row = _G['AchievementFrameSummaryCategoriesCategory'..i]
+        if row:IsShown() and row.Label:GetText()==CATEGORY then
+            assert(row.Text:GetText()==EXPECTED, 'summary progress control'); found=true
+        end
+    end
+    assert(found, 'summary row missing')
+    local title = GameTooltip:GetLeftLine(1)
+    local blank = GameTooltip:GetLeftLine(2)
+    local count=0
+    for bar in GameTooltip.statusBarPool:EnumerateActive() do
+        count=count+1
+        assert(bar:IsVisible() and bar.Text:GetText()==EXPECTED)
+        assert(bar:GetTop()<=title:GetBottom(), 'category status bar overlaps title')
+        assert(blank:GetTop()<=title:GetBottom(), 'blank row overlaps title')
+    end
+    assert(count==1)
+    hover('Feats of Strength')
+    local body = GameTooltip:GetLeftLine(2)
+    assert(body:GetText()==FEAT_OF_STRENGTH_DESCRIPTION)
+    assert(body:GetTop()<=GameTooltip:GetLeftLine(1):GetBottom(), 'wrapped body overlaps title')
+"#;
+
+#[cfg(feature = "client-retail")]
+fn check_achievement_category(input: &str) {
+    with_shipped_retail_ui(|env| {
+        env.exec(&format!("{input}\n{ACHIEVEMENT_CATEGORY_HOVER}")).unwrap();
+    });
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn characters_hover_embeds_progress_below_title() {
+    check_achievement_category("local ID,EARNED,CATEGORY,EXPECTED=7,true,'Characters','2/7'");
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn professions_hover_embeds_progress_below_title() {
+    check_achievement_category("local ID,EARNED,CATEGORY,EXPECTED=116,false,'Professions','0/1'");
+}
