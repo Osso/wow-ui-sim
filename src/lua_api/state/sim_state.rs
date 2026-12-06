@@ -1560,6 +1560,10 @@ pub struct SimState {
     /// Supplied eligible race records, keyed by class ID.
     pub character_create_valid_races:
         HashMap<i64, Vec<crate::c_api::c_character_creation::ClassRaceInput>>,
+    /// Supplied default background model ID for character creation.
+    pub character_create_background_model: u32,
+    /// Ordered host-supplied template names and descriptions.
+    pub character_create_templates: Vec<(String, String)>,
     /// Host-supplied current and mandatory template selections in Glue.
     pub character_create_using_template: bool,
     pub character_create_forcing_template: bool,

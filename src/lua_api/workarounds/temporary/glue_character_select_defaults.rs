@@ -37,13 +37,16 @@ if ShouldShowExpansionUpgradeBanner == nil then
 end
 "#;
 
-const GLUE_CHARACTER_SELECT_DEFAULTS_LUA: &str = r#"
+#[cfg(not(feature = "client-retail"))]
+const LEGACY_CHARACTER_GROUPS_LUA: &str = r#"
 if GetCharacterListGroupsInfo == nil then
   function GetCharacterListGroupsInfo()
     return {}
   end
 end
+"#;
 
+const GLUE_CHARACTER_SELECT_DEFAULTS_LUA: &str = r#"
 if GetCharacterListUpdate == nil then
   local function __wow_character_select_event(frame, event, ...)
     if type(frame) == "table" and type(frame.OnEvent) == "function" then
@@ -112,6 +115,8 @@ end
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(SPECIALIZATION_INFO_DEFAULT_LUA)?;
+    #[cfg(not(feature = "client-retail"))]
+    lua.exec(LEGACY_CHARACTER_GROUPS_LUA)?;
     lua.exec(GLUE_CHARACTER_SELECT_DEFAULTS_LUA)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(LEGACY_CHARACTER_DISPLAY_DEFAULTS_LUA)?;

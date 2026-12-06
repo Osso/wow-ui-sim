@@ -1271,6 +1271,8 @@ macro_rules! build_empty_sim_state {
             character_create_blocked_races: Default::default(),
             character_create_class_requirements: Default::default(),
             character_create_valid_races: Default::default(),
+            character_create_background_model: 0,
+            character_create_templates: Vec::new(),
             character_create_using_template: false,
             character_create_forcing_template: false,
             character_create_new_player_restricted: false,
