@@ -5,6 +5,7 @@
 //! point in admin.rs imports these as pub(super) and weaves
 //! them into the A_Admin TableBuilder chain.
 
+use super::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state_mut, frame_id_from_stack};
 use crate::lua_api::state::GuildMember;
 use crate::lua_bridge::{FromStack, stack_val};
@@ -16,15 +17,19 @@ use rilua::{LuaResult, Val, runtime_error};
 pub(super) fn set_zone(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
     let id = i32::from_stack(state, 2)?;
-    let mut st = borrow_state_mut(state)?;
-    st.world.zone_name = name;
-    st.world.zone_id = id;
+    {
+        let mut st = borrow_state_mut(state)?;
+        st.world.zone_name = name;
+        st.world.zone_id = id;
+    }
+    dispatch_event_now(state, "ZONE_CHANGED_NEW_AREA", &[])?;
     Ok(0)
 }
 
 pub(super) fn set_sub_zone(state: &mut LuaState) -> LuaResult<u32> {
     let name = String::from_stack(state, 1)?;
     borrow_state_mut(state)?.world.sub_zone_name = name;
+    dispatch_event_now(state, "ZONE_CHANGED", &[])?;
     Ok(0)
 }
 
