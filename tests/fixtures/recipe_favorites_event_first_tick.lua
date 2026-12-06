@@ -1,0 +1,7 @@
+assert(#favoriteEvents == 3, 'identical pending pairs coalesce')
+        assert(favoriteEvents[1] == 'true:2662')
+        assert(favoriteEvents[2] == 'false:2662')
+        assert(favoriteEvents[3] == 'list', 'favorites drain before the list marker')
+        assert(C_TradeSkillUI.IsRecipeFavorite(2662) == true)
+        assert(C_TradeSkillUI.GetRecipeInfo(2662).favorite == true)
+        C_TradeSkillUI.SetRecipeFavorite(2662, true)

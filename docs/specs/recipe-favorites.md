@@ -49,10 +49,10 @@ publication.
 - Changed writes queue `TRADE_SKILL_FAVORITES_CHANGED` with `(favorite, recipeID)`.
   Delivery is deferred to a later update tick. Equal pending pairs coalesce;
   opposite values remain separate, in order. The favorites queue is drained
-  before the separate recipe-list update marker. A favorite write does not
-  directly request a list update; a native rebuild can request one later. The
-  simulator does not yet model that rebuild-to-list-marker link, so automatic
-  favorite-driven list refresh remains open.
+  before the separate recipe-list update marker. **INFERRED (Forever audit 34):**
+  a changed favorite requests the shared deferred list update, so the original
+  panel adds or removes the Favorites group without a search change. Unchanged
+  writes do not request a list update. **UNKNOWN:** exact native rebuild timing.
 - `HasFavoriteOrderRecipes` also reads this model; see
   [favorite order recipes](profession-tab-state-favorite-orders.md).
   The separate `firstCraft` field is described in
@@ -67,6 +67,9 @@ publication.
 WM83 statically traced Retail 12.1.5 build 70688 registration, argument
 conversion, local entry update, display projection, and the two separate event
 queues. Initial preference and reload persistence were not established.
+`tests/recipe_craftable_bag_refresh.rs` exercises the original favorite button,
+Favorites heading and duplicate row for Copper Chain Pants and Fel Iron Plate
+Gloves, including the search-refresh control.
 `tests/workarounds_professions.rs` exercises the selected Blizzard favorites
 provider, per-recipe reads and writes, argument conversion, coalescing, event
 ordering, unknown IDs and the emulated reload policy. The local catalog has no

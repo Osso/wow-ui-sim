@@ -72,3 +72,27 @@ fn original_have_materials_filter_copper_bars() {
 fn original_have_materials_filter_rough_stones() {
     have_materials_filter(2835, 20, 0, 20);
 }
+
+fn open_blacksmithing() -> WowLuaEnv {
+    let env = game_env();
+    env.exec("A_Admin.SetManualClock(100); A_Admin.ClearBags(); A_Admin.AddBagItem(0, 4, 2840, 28)").unwrap();
+    if cfg!(feature = "client-retail") {
+        env.exec("ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click()").unwrap();
+    } else {
+        env.exec("OpenProfessionUIToSkillLine(164)").unwrap();
+    }
+    env.exec(include_str!("fixtures/forever_fix_37_professions.lua")).unwrap();
+    env
+}
+
+#[test]
+fn original_favorite_button_refreshes_recipe_list() {
+    let env = open_blacksmithing();
+    env.exec(include_str!("fixtures/forever_fix_37_favorites.lua")).unwrap();
+}
+
+#[test]
+fn original_slot_menu_filters_recipe_outputs() {
+    let env = open_blacksmithing();
+    env.exec(include_str!("fixtures/forever_fix_37_slots.lua")).unwrap();
+}
