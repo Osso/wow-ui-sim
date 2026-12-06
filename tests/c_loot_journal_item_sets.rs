@@ -81,6 +81,20 @@ fn encounter_journal_all_classes_from_mage(env: &WowLuaEnv) {
 }
 }
 
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_all_classes_from_paladin() {
+    let env = crate::common::forever_game_env();
+    assert_all_classes(&env, 2);
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_all_classes_from_mage() {
+    let env = crate::common::forever_game_env();
+    assert_all_classes(&env, 8);
+}
+
 fn assert_all_classes(env: &WowLuaEnv, starting_class: u32) {
     env.exec("A_Admin.SetPlayerClass(2); A_Admin.SetSpec(3)")
         .unwrap();
