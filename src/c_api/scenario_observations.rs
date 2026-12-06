@@ -33,6 +33,8 @@ mod gamepad_configuration;
 mod gamepad_raw;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod gamepad_runtime;
+#[cfg(feature = "client-wowforever")]
+mod gamepad_targeting;
 pub(crate) mod group_activity;
 mod housing_observation;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -111,6 +113,8 @@ pub(crate) struct Observations {
     pub(crate) gamepad_runtime: gamepad_runtime::GamepadRuntime,
     #[cfg(feature = "client-wowforever")]
     gamepad_raw_devices: Vec<gamepad_raw::RawDevice>,
+    #[cfg(feature = "client-wowforever")]
+    gamepad_targeting: gamepad_targeting::Targeting,
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
@@ -141,8 +145,14 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     upgrades::register(state)?;
     service_catalog::register(state)?;
     #[cfg(feature = "client-wowforever")]
-    gamepad_raw::register(state)?;
+    register_forever_gamepad(state)?;
     Ok(())
+}
+
+#[cfg(feature = "client-wowforever")]
+fn register_forever_gamepad(state: &mut LuaState) -> LuaResult<()> {
+    gamepad_raw::register(state)?;
+    gamepad_targeting::register(state)
 }
 
 fn register_presentation(state: &mut LuaState) -> LuaResult<()> {
@@ -213,6 +223,11 @@ fn register_retail_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 fn register_catalog_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(feature = "client-wowforever")]
     let builder = builder.set_function("SetGamePadRawDevices", gamepad_raw::supply)?;
+    #[cfg(feature = "client-wowforever")]
+    let builder = builder.set_function(
+        "ObserveGamepadTargetSelection",
+        gamepad_targeting::observe_selection,
+    )?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = gamepad_runtime::register_admin(builder)?;
     let builder = builder.set_function(

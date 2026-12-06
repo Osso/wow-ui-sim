@@ -491,3 +491,25 @@ fn queries_preserve_caller_taint_and_do_not_unwrap_opaque_selectors() {
     )
     .unwrap();
 }
+
+#[test]
+fn original_gamepad_targeting_uses_filtered_selection() {
+    let env = WowLuaEnv::new().unwrap();
+    crate::common::load_game_startup_inventory(&env);
+    env.exec(r#"
+        local logic = GamepadTargetLogic
+        assert(debug.getinfo(logic.BeginTargeting).source:find('Blizzard_GamepadTargeting/TargetLogic.lua', 1, true))
+        SetCVar('GamepadTabHostileTargetAction', '1')
+        SetCVar('GamepadTabFriendlyTargetAction', '1')
+        for _, filter in ipairs({Enum.GamepadTargetingFilters.Hostile, Enum.GamepadTargetingFilters.Friendly}) do
+            logic:BeginTargeting(filter)
+            A_Admin.ObserveGamepadTargetSelection(filter)
+            logic:EndTargeting()
+            assert(not logic.wasModifierUsed, 'the selected target avoids cycling')
+            logic:BeginTargeting(filter)
+            A_Admin.ObserveGamepadTargetSelection(1-filter)
+            logic:EndTargeting()
+            assert(logic.wasModifierUsed, 'a different filter must not suppress cycling')
+        end
+    "#).unwrap();
+}

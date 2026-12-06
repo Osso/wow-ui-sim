@@ -226,9 +226,6 @@ C_FriendList.IsIgnoredByGuid # not-yet
 C_GamePad.AddSDLMapping # not-yet
 C_GameRules.AutoConnectToGameModeRealm # not-yet
 C_GameRules.GetGameModePromoGlobalString # not-yet
-C_GamepadTargeting.Disable # not-yet
-C_GamepadTargeting.Enable # not-yet
-C_GamepadTargeting.SetFilter # not-yet
 C_GamepadUI.GetFirstGamepadActionBarStorageSlotIndexForActiveStance # not-yet
 C_Garrison.AddFollowerToMission # not-yet
 C_Garrison.GetAutoMissionBoardState # not-yet
