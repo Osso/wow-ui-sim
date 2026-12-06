@@ -4267,7 +4267,7 @@ fn original_creation_race_validation_tracks_supplied_blocks() {
         env.state().borrow_mut().character_create_blocked_races =
             [(blocked, "Scenario race unavailable".into())].into();
         let valid: (bool, bool) = env.eval(r#"
-            local frame = RaceAndClassFrame
+            local frame = CharacterCreateFrame.RaceAndClassFrame
             frame:InitBlockedRaces()
             return frame:IsRaceValid(C_CharacterCreation.GetRaceDataByID(1), 'Alliance'),
                    frame:IsRaceValid(C_CharacterCreation.GetRaceDataByID(2), 'Horde')
@@ -4284,7 +4284,7 @@ fn original_creation_class_tooltip_tracks_supplied_achievement_text() {
         env.state().borrow_mut().character_create_class_requirements.insert((race, 1), vec![requirement.into()]);
         let text: String = env.eval(&format!(r#"
             C_CharacterCreation.SetSelectedRace({race})
-            local button = CreateFrame('CheckButton', nil, RaceAndClassFrame, 'CharacterCreateClassButtonTemplate')
+            local button = CreateFrame('CheckButton', nil, CharacterCreateFrame.RaceAndClassFrame, 'CharacterCreateClassButtonTemplate')
             local data = CopyTable(C_CharacterCreation.GetAvailableClasses()[1])
             data.enabled = false
             data.disabledReason = Enum.CreationClassDisabledReason.LockedByAchievement
@@ -4297,18 +4297,21 @@ fn original_creation_class_tooltip_tracks_supplied_achievement_text() {
 
 #[test]
 #[cfg(feature = "client-retail")]
-fn original_creation_allied_race_tooltip_tracks_supplied_achievement_text() {
+fn original_creation_class_tooltip_tracks_supplied_valid_races() {
+    use wow_ui_sim::c_api::c_character_creation::ClassRaceInput;
     let env = load_blizzard_screen(ScreenKind::CharacterCreate);
-    for (race, requirement) in [(29, "Scenario void expedition"), (30, "Scenario light campaign")] {
-        env.state().borrow_mut().character_create_allied_requirements.insert(race, vec![requirement.into()]);
-        let text: String = env.eval(&format!(r#"
-            local button = CreateFrame('CheckButton', nil, RaceAndClassFrame, 'CharacterCreateAllianceAlliedRaceButtonTemplate')
-            local data = CopyTable(C_CharacterCreation.GetRaceDataByID({race}))
+    for (race, name, faction, excluded) in [(1, "Human", "Alliance", "Orc"), (2, "Orc", "Horde", "Human")] {
+        env.state().borrow_mut().character_create_valid_races.insert(1, vec![ClassRaceInput {
+            race_id: race, name: name.into(), faction: faction.into(), is_allied: false, is_neutral: false,
+        }]);
+        let text: String = env.eval(r#"
+            local button = CreateFrame('CheckButton', nil, CharacterCreateFrame.RaceAndClassFrame, 'CharacterCreateClassButtonTemplate')
+            local data = CopyTable(C_CharacterCreation.GetAvailableClasses()[1])
             data.enabled = false
-            data.disabledReason = Enum.CreationRaceDisabledReason.LockedByAchievement
-            button:SetRace(data, 1, 'Alliance', 1)
-            return button.postTooltipLines[#button.postTooltipLines].text
-        "#)).unwrap();
-        assert!(text.contains(requirement), "{text}");
+            data.disabledReason = Enum.CreationClassDisabledReason.InvalidForSelectedRace
+            button:SetClass(data, 2)
+            return button.tooltipLines[#button.tooltipLines].text
+        "#).unwrap();
+        assert!(text.contains(name) && !text.contains(excluded), "{text}");
     }
 }

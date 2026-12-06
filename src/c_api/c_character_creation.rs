@@ -31,6 +31,16 @@ pub struct StartingZoneChoicesInput {
     pub restricted_to_npe: Option<bool>,
 }
 
+/// Host-supplied fields read by the Retail class eligibility tooltip.
+#[derive(Clone, Debug)]
+pub struct ClassRaceInput {
+    pub race_id: i64,
+    pub name: String,
+    pub faction: String,
+    pub is_allied: bool,
+    pub is_neutral: bool,
+}
+
 const SET_IN_CHARACTER_CREATE_USAGE: &str =
     "Usage: C_CharacterCreation.SetInCharacterCreate(inCharacterCreate)";
 const SET_VIEWING_ALTERED_FORM_USAGE: &str =
