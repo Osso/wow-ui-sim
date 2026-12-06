@@ -397,6 +397,7 @@ fn forever_original_item_interaction_charge_cost_and_spell() {
 }
 
 const ITEM_INTERACTION_DETAILS: &str = r#"
+    A_Admin.SetItemLocationInputs(105, false, {})
     A_Admin.ClearBags()
     A_Admin.AddBagItem(0, 1, 6948, 1)
     A_Admin.AddBagItem(0, 2, 117, 1)
@@ -421,10 +422,18 @@ const ITEM_INTERACTION_DETAILS: &str = r#"
 fn forever_original_item_interaction_perform_selects_pending_item() {
     let env = startup();
     load_lane_addon(&env, "Blizzard_ItemInteractionUI");
-    env.exec("A_Admin.ClearBags(); A_Admin.AddBagItem(0,1,6948,1); A_Admin.AddBagItem(0,2,117,1)").unwrap();
+    env.exec("A_Admin.SetItemLocationInputs(105,false,{}); A_Admin.ClearBags(); A_Admin.AddBagItem(0,1,6948,1); A_Admin.AddBagItem(0,2,117,1)").unwrap();
     for (slot, id) in [(1, 6948), (2, 117)] {
         env.exec(&format!("A_Admin.SetItemInteractionScenario(1, {{{id}}}, 4, 7); assert(C_ItemInteraction.SetPendingItem(ItemLocation:CreateFromBagAndSlot(0,{slot}))); ItemInteractionFrame:CompleteItemInteraction()" )).unwrap();
-        assert_eq!(env.state().borrow().item_interaction.as_ref().unwrap().last_performed_item, Some(id));
+        assert_eq!(
+            env.state()
+                .borrow()
+                .item_interaction
+                .as_ref()
+                .unwrap()
+                .last_performed_item,
+            Some(id)
+        );
         env.exec("C_ItemInteraction.ClearPendingItem()").unwrap();
     }
 }
@@ -434,10 +443,19 @@ fn forever_original_generic_display_buttons_acknowledge_and_close() {
     let env = startup();
     for (id, title) in [(501, "First"), (502, "Second")] {
         env.exec(&format!("A_Admin.ShowGenericWidgetDisplay({id}, '{title}', 'Continue', 400, 200); assert(UIWidgetCenterDisplayFrame:IsShown()); assert(UIWidgetCenterDisplayFrame.TitleContainer.Title:GetText() == '{title}'); UIWidgetCenterDisplayFrame.ExtraButton:Click()" )).unwrap();
-        assert_eq!(env.state().borrow().generic_widget_display.last_acknowledged, Some(id));
+        assert_eq!(
+            env.state()
+                .borrow()
+                .generic_widget_display
+                .last_acknowledged,
+            Some(id)
+        );
         assert_eq!(env.state().borrow().generic_widget_display.active, Some(id));
         env.exec("UIWidgetCenterDisplayFrame.CloseButton:Click(); assert(not UIWidgetCenterDisplayFrame:IsShown())").unwrap();
-        assert_eq!(env.state().borrow().generic_widget_display.last_closed, Some(id));
+        assert_eq!(
+            env.state().borrow().generic_widget_display.last_closed,
+            Some(id)
+        );
         assert_eq!(env.state().borrow().generic_widget_display.active, None);
     }
 }
@@ -447,7 +465,10 @@ fn forever_original_covenant_preview_closes_only_its_interaction() {
     let env = startup();
     load_lane_addon(&env, "Blizzard_CovenantPreviewUI");
     for other in [1, 8] {
-        env.state().borrow_mut().active_player_interactions.extend([46, other]);
+        env.state()
+            .borrow_mut()
+            .active_player_interactions
+            .extend([46, other]);
         env.exec("CovenantPreviewFrame:Show(); assert(CovenantPreviewFrame:IsShown()); CovenantPreviewFrame:HandleEscape(); assert(not CovenantPreviewFrame:IsShown())").unwrap();
         let sim = env.state().borrow();
         assert!(!sim.active_player_interactions.contains(&46));
@@ -458,12 +479,9 @@ fn forever_original_covenant_preview_closes_only_its_interaction() {
 #[test]
 fn forever_original_hardcore_guild_handoff_resolves_members() {
     let env = startup();
-    use wow_ui_sim::lua_api::state::GuildMember;
     for name in ["Alpha", "Beta"] {
-        env.state().borrow_mut().world.guild_members = vec![GuildMember {
-            name: name.into(), guid: None, rank_index: 1, online: true,
-        }];
-        env.exec(&format!("local d = assert(StaticPopup_Show('HARDCORE_DEATH_GUILD_HANDOFF', 'Guild')); local edit=d:GetEditBox(); edit:SetText('Stranger'); assert(not d:GetButton1():IsEnabled()); edit:SetText('{name}'); assert(d:GetButton1():IsEnabled()); d:Hide()" )).unwrap();
+        env.exec(&format!(r#"A_Admin.SetGuildRoster([[ [{{"name":"{name}","guid":"Player-1-abc","rankIndex":1,"online":true}}] ]]); GuildHandoffName='{name}'"#)).unwrap();
+        env.exec(GUILD_HANDOFF).unwrap();
     }
 }
 
@@ -473,11 +491,27 @@ fn forever_original_contribution_submits_selected_id() {
     load_lane_addon(&env, "Blizzard_Contribution");
     env.exec(CONTRIBUTION_INPUT).unwrap();
     for id in [501, 502] {
-        env.exec(&format!("ContributionMixin.Contribute({{contributionID={id}}})")).unwrap();
-        assert_eq!(env.state().borrow().contribution_collectors.last_contribution_request, Some(id));
+        env.exec(&format!(
+            "ContributionMixin.Contribute({{contributionID={id}}})"
+        ))
+        .unwrap();
+        assert_eq!(
+            env.state()
+                .borrow()
+                .contribution_collectors
+                .last_contribution_request,
+            Some(id)
+        );
     }
-    env.exec("ContributionMixin.Contribute({contributionID=503})").unwrap();
-    assert_eq!(env.state().borrow().contribution_collectors.last_contribution_request, Some(502));
+    env.exec("ContributionMixin.Contribute({contributionID=503})")
+        .unwrap();
+    assert_eq!(
+        env.state()
+            .borrow()
+            .contribution_collectors
+            .last_contribution_request,
+        Some(502)
+    );
 }
 
 const CONTRIBUTION_INPUT: &str = r#"
@@ -495,9 +529,32 @@ fn forever_original_weekly_claim_submits_available_reward() {
     load_lane_addon(&env, "Blizzard_WeeklyRewards");
     env.exec(r#"A_Admin.SetVaultRewards(true,true); A_Admin.SetVaultSeason([[{"claimableRewardIds":[241,242]}]])"#).unwrap();
     for id in [241, 242] {
-        env.exec(&format!("StaticPopupDialogs.CONFIRM_SELECT_WEEKLY_REWARD.OnAccept(nil, {id})")).unwrap();
-        assert_eq!(env.state().borrow().vault_season.last_claim_request, Some(id));
+        env.exec(&format!(
+            "StaticPopupDialogs.CONFIRM_SELECT_WEEKLY_REWARD.OnAccept(nil, {id})"
+        ))
+        .unwrap();
+        assert_eq!(
+            env.state().borrow().vault_season.last_claim_request,
+            Some(id)
+        );
     }
-    env.exec("StaticPopupDialogs.CONFIRM_SELECT_WEEKLY_REWARD.OnAccept(nil, 243)").unwrap();
-    assert_eq!(env.state().borrow().vault_season.last_claim_request, Some(242));
+    env.exec("StaticPopupDialogs.CONFIRM_SELECT_WEEKLY_REWARD.OnAccept(nil, 243)")
+        .unwrap();
+    assert_eq!(
+        env.state().borrow().vault_season.last_claim_request,
+        Some(242)
+    );
 }
+
+const GUILD_HANDOFF: &str = r#"
+    local dialog = assert(StaticPopup_Show('HARDCORE_DEATH_GUILD_HANDOFF', 'Guild'))
+    local edit = dialog:GetEditBox()
+    local onChanged = StaticPopupDialogs.HARDCORE_DEATH_GUILD_HANDOFF.EditBoxOnTextChanged
+    edit:SetText('Stranger')
+    onChanged(edit)
+    assert(not dialog:GetButton1():IsEnabled(), 'nonmember must be disabled')
+    edit:SetText(GuildHandoffName)
+    onChanged(edit)
+    assert(dialog:GetButton1():IsEnabled(), 'member must be enabled')
+    dialog:Hide()
+"#;
