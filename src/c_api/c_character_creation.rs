@@ -53,6 +53,13 @@ pub(super) fn register_creation_restrictions(state: &mut LuaState) -> LuaResult<
     table_set_rust_fn_static(
         state,
         ns,
+        "GetAlliedRaceAchievementRequirements",
+        get_allied_requirements,
+    )?;
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(
+        state,
+        ns,
         "GetClassAchievementRequirements",
         get_class_requirements,
     )?;
@@ -247,6 +254,25 @@ fn get_blocked_races(state: &mut LuaState) -> LuaResult<u32> {
         let reason = create_string(state, reason);
         table_set_static(state, row, "blockReason", reason);
         set_table_array(state, result, index as i64 + 1, row);
+    }
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn get_allied_requirements(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::c_api::helpers::set_table_array;
+    use crate::lua_bridge::FromStack;
+    let race = i64::from_stack(state, 1)?;
+    let requirements = borrow_state(state)?
+        .character_create_allied_race_requirements
+        .get(&race)
+        .cloned()
+        .unwrap_or_default();
+    let result = create_table(state);
+    state.push(result);
+    for (index, requirement) in requirements.iter().enumerate() {
+        let text = create_string(state, requirement);
+        set_table_array(state, result, index as i64 + 1, text);
     }
     Ok(1)
 }

@@ -161,8 +161,28 @@ pub fn register_c_login(state: &mut LuaState) -> LuaResult<()> {
     register_ptr_glue_producers(state)?;
     #[cfg(feature = "client-wowforever")]
     subregions::register(state, ns)?;
+    #[cfg(feature = "client-wowforever")]
+    register_realms_button(state)?;
     permanent_shims::c_login::register_c_login_defaults(state, ns)?;
     Ok(())
+}
+
+#[cfg(feature = "client-wowforever")]
+fn register_realms_button(state: &mut LuaState) -> LuaResult<()> {
+    let ns = ensure_namespace(state, "C_RealmList")?;
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "ShouldShowRealmsAsCheatButton",
+        query_realms_button,
+    )
+}
+
+#[cfg(feature = "client-wowforever")]
+fn query_realms_button(state: &mut LuaState) -> LuaResult<u32> {
+    let visible = borrow_state(state)?.glue_login.realms_cheat_button_visible;
+    state.push(Val::Bool(visible));
+    Ok(1)
 }
 
 #[cfg(feature = "client-wowforever")]

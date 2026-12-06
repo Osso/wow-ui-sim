@@ -62,6 +62,8 @@ pub(crate) fn register_c_character_services_surface(state: &mut LuaState) -> Lua
         "GetActiveClassTrialBoostType",
         get_active_class_trial_boost_type,
     )?;
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(state, table_ref, "IsTrialBoostEnabled", query_trial_boost)?;
     register_automatic_boost_surface(state, table_ref)?;
     register_live_copy_surface(state, table_ref)?;
     register_public_surface(state)?;
@@ -160,6 +162,13 @@ pub(crate) fn register_admin(
     } else {
         Ok(builder)
     }
+}
+
+#[cfg(feature = "client-retail")]
+fn query_trial_boost(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?.character_services.trial_boost_enabled;
+    state.push(Val::Bool(enabled));
+    Ok(1)
 }
 
 #[cfg(feature = "client-retail")]

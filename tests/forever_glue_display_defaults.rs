@@ -102,8 +102,9 @@ fn original_navbar_realms_button_tracks_supplied_visibility() {
                         local frame = CreateFrame('Frame', nil, GlueParent, 'CharacterSelectNavBarCustomTemplate')
                         frame.realmsButtonAvailable = false
                         frame:TrySetUpRealmsButton()
-                        assert((frame.RealmsButton ~= nil) == visible)
-                        assert(C_RealmList.ShouldShowRealmsAsCheatButton() == visible)
+                        assert(debug.getinfo(frame.TrySetUpRealmsButton, 'S').source:find('CharacterSelectNavBar.lua', 1, true))
+                        assert((frame.RealmsButton ~= nil) == visible, 'original realm button: ' .. tostring(visible))
+                        assert(C_RealmList.ShouldShowRealmsAsCheatButton() == visible, 'supplied realm button policy')
                     end
                 "#).unwrap();
             },
