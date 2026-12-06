@@ -276,7 +276,7 @@ fn blizzard_delves_companion_configuration_xml_templates_are_registered(env: &Wo
 }
 
 const COMPANION_PORTRAIT_HOVER: &str = r#"
-        A_Admin.SetInteractionCatalog([[{"currentCompanionID":1,"companionFactions":{"1":2507}}]])
+        A_Admin.SetInteractionCatalog([[{"currentCompanionId":1,"companionFactions":{"1":2507}}]])
         local factionID=C_DelvesUI.GetFactionForCompanion(1)
         A_Admin.SetReputationFactions({{factionID=factionID,name='Test Companion',description='Supplied faction',
             reaction=5,currentReactionThreshold=3000,nextReactionThreshold=9000,currentStanding=4500}})
@@ -317,10 +317,10 @@ const COMPANION_TRAIT_ROUTE: &str = r#"
         local panel=DelvesCompanionConfigurationFrame
         local otherTree
         TraitUtil.RegisterTraitFrameCallbackByPredicate(function() return true end,function(id) otherTree=id end)
-        A_Admin.SetReputationFactions({{factionID=2507,name='Brann',description='Explorer',reaction=5},
-            {factionID=2900,name='Valeera',description='Scout',reaction=6}})
+        A_Admin.SetReputationFactions({{factionID=2507,name='Brann',description='Explorer',reaction=5,currentReactionThreshold=3000,nextReactionThreshold=9000,currentStanding=4500},
+            {factionID=2900,name='Valeera',description='Scout',reaction=6,currentReactionThreshold=9000,nextReactionThreshold=21000,currentStanding=12000}})
         for _, row in ipairs({{4401,2507,9001,'Brann','Explorer'},{4402,2900,9002,'Valeera','Scout'}}) do
-            A_Admin.SetInteractionCatalog(string.format([[{"currentCompanionID":%d,"companionFactions":{"4401":2507,"4402":2900},"companionTraitTrees":[%d]}]],row[1],row[3]))
+            A_Admin.SetInteractionCatalog(string.format([[{"currentCompanionId":%d,"companionFactions":{"4401":2507,"4402":2900},"companionTraitTrees":[%d]}]],row[1],row[3]))
             TraitUtil.OpenTraitFrame(9999)
             assert(otherTree==9999 and not panel:IsShown())
             TraitUtil.OpenTraitFrame(row[3])
