@@ -518,11 +518,8 @@ C_RecruitAFriend.IsRecruitAFriendLinked # not-yet
 C_RecruitAFriend.RemoveRAFRecruit # not-yet
 C_RecruitAFriend.RequestUpdatedRecruitmentInfo # not-yet
 C_ReportSystem.CanReportPlayerForLanguage # not-yet
-C_ReportSystem.GetMinorCategoriesForReportTypeAndMajorCategory # not-yet
-C_ReportSystem.GetMinorCategoryString # not-yet
 C_ReportSystem.ReportServerLag # not-yet
 C_ReportSystem.ReportStuckInCombat # not-yet
-C_ReportSystem.RequiresScreenshotForReportType # not-yet
 C_ReportSystem.SendReport # not-yet
 C_ReportSystem.SetScreenshotPreviewTexture # not-yet
 C_ReportSystem.TakeReportScreenshot # not-yet

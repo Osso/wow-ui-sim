@@ -100,3 +100,32 @@ fn report_button_respects_supplied_eligibility(env: &WowLuaEnv) {
     "#).expect("report button should reflect supplied eligibility");
 }
 }
+
+ prefork_full_ui_case! {
+fn original_report_minor_categories_and_screenshot(env: &WowLuaEnv) {
+    env.exec(r#"
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_ReportFrameShared'))
+        assert(ReportFrame.MajorTypeSelected == SharedReportFrameMixin.MajorTypeSelected)
+        local kind = Enum.ReportType.Friend
+        ReportFrame.reportInfo = { reportType = kind }
+        local communication = Enum.ReportMajorCategory.InappropriateCommunication
+        local name = Enum.ReportMajorCategory.InappropriateName
+        local spam = Enum.ReportMinorCategory.Spam
+        local character = Enum.ReportMinorCategory.CharacterName
+        A_Admin.SetReportMinorCategories(kind, communication, false, spam)
+        A_Admin.SetReportMinorCategories(kind, name, true, character)
+        for _, sample in ipairs({{communication, spam, REPORTING_MINOR_CATEGORY_SPAM,false},
+            {name, character, REPORTING_MINOR_CATEGORY_CHARACTER_NAME,true}}) do
+            ReportFrame:MajorTypeSelected(kind, sample[1])
+            assert(ReportFrame.requiresScreenshot == sample[4])
+            assert(ReportFrame.ScreenshotReportingFrame:IsShown() == sample[4])
+            local count = 0
+            for button in ReportFrame.MinorCategoryButtonPool:EnumerateActive() do
+                count = count + 1
+                assert(button.minorCategory == sample[2] and button.Text:GetText() == sample[3])
+            end
+            assert(count == 1)
+        end
+    "#).unwrap();
+}
+}
