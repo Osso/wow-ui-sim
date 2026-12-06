@@ -4454,24 +4454,17 @@ fn original_character_template_tray_tracks_supplied_catalog() {
 }
 
 #[test]
-#[cfg(feature = "client-retail")]
-fn original_allied_race_tooltip_tracks_supplied_requirements() {
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn original_character_sex_selection_updates_host_state() {
     let env = load_blizzard_screen(ScreenKind::CharacterCreate);
-    for (race, requirement) in [(27, "Scenario expedition"), (28, "Scenario campaign")] {
-        env.state()
-            .borrow_mut()
-            .character_create_allied_requirements
-            .insert(race, vec![requirement.into()]);
-        let text: String = env.eval(&format!(r#"
-            local button = CreateFrame('CheckButton', nil, CharacterCreateFrame.RaceAndClassFrame, 'CharacterCreateHordeAlliedRaceButtonTemplate')
-            assert(debug.getinfo(button.SetRace, 'S').source:find('Blizzard_CharacterCreate.lua', 1, true))
-            local data = C_CharacterCreation.GetRaceDataByID({race})
-            data.enabled = false
-            data.disabledReason = Enum.CreationRaceDisabledReason.LockedByAchievement
-            button:SetRace(data, 1, 'Alliance', 1)
-            return button.tooltipLines[#button.tooltipLines].text
+    for sex in [1, 0] {
+        env.exec(&format!(r#"
+            local consumer = CharacterCreateFrame.RaceAndClassFrame
+            assert(debug.getinfo(consumer.SetCharacterSex, 'S').source:find('Blizzard_CharacterCreate.lua', 1, true))
+            consumer:SetCharacterSex({sex})
+            assert(consumer.selectedSexID == {sex})
         "#)).unwrap();
-        assert!(text.contains(requirement), "{text}");
+        assert_eq!(env.state().borrow().character_create_selected_sex, sex);
     }
 }
 
