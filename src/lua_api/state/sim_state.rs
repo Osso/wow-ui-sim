@@ -441,7 +441,7 @@ pub struct SimState {
     pub crafted_item_quality:
         HashMap<u32, crate::c_api::c_trade_skill_quality::CraftingQualityInfo>,
     pub pvp_catalog: crate::c_api::c_pvp::catalog::PvpCatalog,
-    #[cfg(feature = "retail-12-0-0")]
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     pub prey_inputs: crate::c_api::c_prey::PreyInputs,
     /// Explicit supplied ButtonHeader records; no generated catalog/default DTOs.
     pub button_header_inputs: crate::c_api::ui_widget_manager::ButtonHeaderInputs,
@@ -500,6 +500,7 @@ pub struct SimState {
     pub temp_shapeshift_bar_index: i32,
     pub has_bonus_action_bar: bool,
     pub bonus_bar_index: i32,
+    pub gamepad_stance_slots: HashMap<i32, i32>,
     pub action_bar_state: ActionBarStateInfo,
     pub spell_range_visualization: crate::c_api::action_button_hover::SpellRangeVisualizationState,
     pub action_combat_range: crate::c_api::action_combat_range_check::ActionCombatRangeState,
@@ -512,6 +513,7 @@ pub struct SimState {
     pub allied_races: HashMap<i64, AlliedRaceInfo>,
     pub model_scenes: HashMap<i64, Vec<String>>,
     pub active_player_interactions: HashSet<i32>,
+    pub last_confirmed_interaction: Option<i32>,
     pub outdoor_pvp_world_state: crate::c_api::c_pvp::OutdoorPvpWorldState,
     /// INFERRED (R88ec, native evidence pending): host-supplied hybrid minimap choice.
     pub should_use_hybrid_minimap: Option<bool>,
@@ -1310,6 +1312,7 @@ pub struct SimState {
     pub trainer_frame_open: bool,
     pub socket_frame_open: bool,
     pub loot_frame_open: bool,
+    pub legacy_loot_mode: bool,
     pub guild_registrar_open: bool,
     pub pet_stables_open: bool,
     /// Supplied modern observations; None does not invent native initial membership.
@@ -1399,6 +1402,7 @@ pub struct SimState {
     #[cfg(feature = "client-wowforever")]
     pub map_area_names: HashMap<i32, String>,
     pub(crate) map_highlights: HashMap<i32, Vec<crate::c_api::c_map::highlights::Region>>,
+    pub(crate) map_highlight_pulses: HashMap<i32, crate::c_api::c_map::highlights::Pulse>,
     pub soulbind_view: crate::c_api::c_soulbind_tree::SoulbindView,
     pub runeforge_availability: crate::c_api::c_legendary_crafting::RuneforgeAvailability,
     pub pending_obliterate_item: Option<(u32, String)>,

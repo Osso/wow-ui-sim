@@ -366,6 +366,11 @@ fn register_admin_world_collections(mut builder: TableBuilder) -> LuaResult<Tabl
     let builder = crate::c_api::c_taxi_map::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_map::register_admin(builder)?;
+    let builder = crate::c_api::c_loot::register_admin(builder)?;
+    #[cfg(feature = "client-wowforever")]
+    let builder = crate::c_api::c_gamepad_ui::register_admin(builder)?;
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+    let builder = crate::c_api::c_prey::register_admin(builder)?;
     let builder = crate::c_api::c_auto_complete::register_admin(builder)?;
     Ok(builder)
 }

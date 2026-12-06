@@ -33,7 +33,43 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetFirstGamepadPetActionStorageSlotIndex",
         first_pet_slot,
     )?;
+    table_set_rust_fn_static(
+        state,
+        table,
+        "GetFirstGamepadActionBarStorageSlotIndexForActiveStance",
+        first_stance_slot,
+    )?;
     register_validators(state, table)
+}
+
+fn first_stance_slot(state: &mut LuaState) -> LuaResult<u32> {
+    let sim = crate::lua_api::methods::borrow_state(state)?;
+    let slot = sim
+        .has_bonus_action_bar
+        .then(|| sim.gamepad_stance_slots.get(&sim.bonus_bar_index).copied())
+        .flatten();
+    drop(sim);
+    state.push(slot.map_or(Val::Nil, |slot| Val::Num(f64::from(slot))));
+    Ok(1)
+}
+
+pub(crate) fn register_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function("SetGamepadStanceStorage", set_stance_storage)
+}
+
+fn set_stance_storage(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let bar = i32::from_stack(state, 1)?;
+    let slot = i32::from_stack(state, 2)?;
+    if bar <= 0 || slot <= 0 {
+        return Err(rilua::runtime_error("positive bar and slot required"));
+    }
+    crate::lua_api::methods::borrow_state_mut(state)?
+        .gamepad_stance_slots
+        .insert(bar, slot);
+    Ok(0)
 }
 
 // Forever GamepadUIDocumentation.lua:38-66.

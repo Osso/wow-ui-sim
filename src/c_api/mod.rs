@@ -379,7 +379,7 @@ pub(crate) mod c_player_info_travelers_log;
 pub mod c_player_interaction_manager;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_player_mentorship;
-#[cfg(feature = "retail-12-0-0")]
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub mod c_prey;
 #[cfg(feature = "profession-spec-paths")]
 pub(crate) mod c_prof_specs_get_children_for_path;
@@ -752,7 +752,7 @@ pub mod world_loot_object;
 pub mod c_game_pad;
 pub(crate) mod c_game_pad_retail;
 #[cfg(feature = "client-wowforever")]
-mod c_gamepad_ui;
+pub(crate) mod c_gamepad_ui;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod forever_edit_mode_enums;
 #[cfg(feature = "client-wowforever")]

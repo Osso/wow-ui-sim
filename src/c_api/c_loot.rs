@@ -18,12 +18,33 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     // Forever LootDocumentation.lua:11–23.
     let ns = ensure_namespace(state, "C_Loot")?;
     table_set_rust_fn_static(state, ns, "GetLootRollDuration", roll_duration)?;
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        table_set_rust_fn_static(state, ns, "IsLegacyLootModeEnabled", legacy_loot_mode)?;
+    }
     if ACTIVE != ClientProfile::WowForever {
         return Ok(());
     }
     // Forever LootFrameDocumentation.lua:11.
     let frame = ensure_namespace(state, "C_LootFrame")?;
     table_set_rust_fn_static(state, frame, "TryAutoLoot", try_auto_loot)
+}
+
+fn legacy_loot_mode(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?.legacy_loot_mode;
+    state.push(Val::Bool(enabled));
+    Ok(1)
+}
+
+pub(crate) fn register_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function("SetLegacyLootMode", set_legacy_loot_mode)
+}
+
+fn set_legacy_loot_mode(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?.legacy_loot_mode = enabled;
+    Ok(0)
 }
 
 fn try_auto_loot(state: &mut LuaState) -> LuaResult<u32> {

@@ -204,3 +204,26 @@ fn forever_temporary_enchantment_selected_original_consumer_uses_ms_updates_and_
     )
     .expect("original consumer must clear the display after the modeled enchant is removed");
 }
+
+#[test]
+fn original_forever_buff_cancel_removes_selected_slot() {
+    let env = crate::common::forever_game_env();
+    {
+        let mut state = env.state().borrow_mut();
+        state.weapon_enchants[0] = vec![enchant(TEMPORARY_ENCHANT_TYPE, 40, 1250.0, 3)];
+        state.weapon_enchants[1] = vec![enchant(TEMPORARY_ENCHANT_TYPE, 41, 30000.0, 2)];
+    }
+    env.exec(r#"
+        local probe = {auraInfo={}, maxAuras=32, numHideableBuffs=0}
+        for _, slot in ipairs({17, 16}) do
+            probe.auraInfo={}
+            BuffFrameMixin.UpdateTemporaryEnchantmentBuffs(probe)
+            local selected
+            for _, aura in ipairs(probe.auraInfo) do if aura.ID==slot then selected=aura end end
+            assert(selected)
+            selected.OnCancel()
+            assert(C_PaperDollInfo.GetTemporaryEnchantmentInfo(slot)==nil)
+            if slot==17 then assert(C_PaperDollInfo.GetTemporaryEnchantmentInfo(16).enchantID==40) end
+        end
+    "#).unwrap();
+}

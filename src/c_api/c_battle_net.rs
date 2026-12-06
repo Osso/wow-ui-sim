@@ -711,6 +711,12 @@ fn register_retail_friend_game_account_methods(
     ) {
         return Ok(());
     }
+    table_set_rust_fn_static(
+        state,
+        table_ref,
+        "GetGameAccountInfoByID",
+        c_bnet_get_game_account_info_by_id,
+    )?;
     // Forever shapes VERIFIED at BattleNetDocumentation.lua:100, 148 and 194;
     // lookup semantics are INFERRED from the existing Retail friend model.
     table_set_rust_fn_static(
@@ -775,6 +781,21 @@ fn c_bnet_get_friend_game_account_info(state: &mut LuaState) -> LuaResult<u32> {
 
 fn one_based_index(index: i32) -> Option<usize> {
     usize::try_from(index).ok()?.checked_sub(1)
+}
+
+fn c_bnet_get_game_account_info_by_id(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let account = borrow_state(state)?
+        .bnet_friends
+        .iter()
+        .flat_map(|friend| friend.game_accounts.iter())
+        .find(|account| account.game_account_id == id)
+        .cloned();
+    let result = account.as_ref().map_or(Val::Nil, |account| {
+        push_game_account_info_table(state, account)
+    });
+    state.push(result);
+    Ok(1)
 }
 
 fn c_bnet_get_game_account_info_by_guid(state: &mut LuaState) -> LuaResult<u32> {
