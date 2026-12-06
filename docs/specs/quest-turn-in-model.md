@@ -51,3 +51,5 @@ Only these saved bounded component behaviors are accepted. No full integration-t
 ## Out of scope
 
 Native `GetQuestReward`/`CompleteQuest` publication or parity, native validation/event sequencing beyond the documented payload shape, quest objective progression, automatic watches, inventory/currency/XP/money rewards, transport, native catalogs, persistence, new repeatable/reacceptance/reset policy and whole-parent acceptance. `is_replayable` is not changed or promoted into a repeat-turn-in lifecycle. The existing seed catalog stays intact; only active/map/time projections exclude completion-history IDs under this authored scenario.
+
+VERIFIED: Retail and Forever `QuestInfoSystemDocumentation.lua:106` declares `GetQuestShouldToastCompletion(questID)` (nullable input, boolean return). Retail `Blizzard_FrameXML/Mainline/AlertFrames.lua:705–717` selects the completion alert or invasion reward path. INFERRED: `A_Admin.SetQuestContentObservation` supplies `completionToastQuestIds` as an array; missing or nil ID returns false. Native classification UNKNOWN. Test: `blizzard_frame_xml_loads::original_quest_completion_alert_reads_supplied_toast_policy`.
