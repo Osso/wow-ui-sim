@@ -608,7 +608,7 @@ fn c_currency_get_list_size(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn read_currency_list_entry(
+pub(crate) fn read_currency_list_entry(
     state: &LuaState,
     index: i32,
 ) -> LuaResult<Option<currency_data::CurrencyEntry>> {
@@ -1070,7 +1070,7 @@ fn mists_currency_is_watched(
     feature = "client-wowforever",
     feature = "client-mists"
 ))]
-fn read_backpack_currency_entry(
+pub(crate) fn read_backpack_currency_entry(
     state: &LuaState,
     index: i32,
 ) -> LuaResult<Option<&'static currency_data::CurrencyEntry>> {
@@ -1097,7 +1097,7 @@ fn read_backpack_currency_entry(
     feature = "client-wowforever",
     feature = "client-mists"
 )))]
-fn read_backpack_currency_entry(
+pub(crate) fn read_backpack_currency_entry(
     _state: &LuaState,
     index: i32,
 ) -> LuaResult<Option<&'static currency_data::CurrencyEntry>> {

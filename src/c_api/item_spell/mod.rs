@@ -4,6 +4,7 @@ mod c_currency;
 pub(crate) use c_currency::build_currency_link;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) use c_currency::set_history;
+pub(crate) use c_currency::{read_backpack_currency_entry, read_currency_list_entry};
 mod c_equipment_set;
 pub(crate) use c_equipment_set::use_equipment_set_by_id;
 mod c_item;

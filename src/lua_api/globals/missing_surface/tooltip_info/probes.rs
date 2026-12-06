@@ -83,18 +83,40 @@ pub(super) fn c_tooltip_get_currency_by_id(state: &mut LuaState) -> LuaResult<u3
 }
 
 pub(super) fn c_tooltip_get_currency_token(state: &mut LuaState) -> LuaResult<u32> {
-    use super::super::TOOLTIP_TYPE_CURRENCY;
-    let token_index = i32::from_stack(state, 1)?;
-    let tooltip = currency_data::backpack_currencies()
-        .nth((token_index - 1).max(0) as usize)
-        .map(|currency| tooltip_for_currency(state, currency, None))
-        .unwrap_or_else(|| empty_tooltip(state, TOOLTIP_TYPE_CURRENCY));
-    state.push(tooltip);
-    Ok(1)
+    let index = i32::from_stack(state, 1)?;
+    let entry = crate::c_api::item_spell::read_currency_list_entry(state, index)?;
+    push_currency_entry_tooltip(state, entry.as_ref().filter(|row| !row.is_header))
 }
 
 pub(super) fn c_tooltip_get_backpack_token(state: &mut LuaState) -> LuaResult<u32> {
-    c_tooltip_get_currency_token(state)
+    let index = i32::from_stack(state, 1)?;
+    let entry = crate::c_api::item_spell::read_backpack_currency_entry(state, index)?;
+    push_currency_entry_tooltip(state, entry)
+}
+
+fn push_currency_entry_tooltip(
+    state: &mut LuaState,
+    entry: Option<&currency_data::CurrencyEntry>,
+) -> LuaResult<u32> {
+    use super::super::TOOLTIP_TYPE_CURRENCY;
+    let tooltip = match entry {
+        Some(entry) if cfg!(feature = "client-retail") => {
+            let amount = borrow_state(state)?
+                .currency_info
+                .get(&entry.currency_id)
+                .map(|info| info.quantity);
+            crate::c_api::c_tooltip_info_currency::build_currency_tooltip(
+                state,
+                entry.currency_id,
+                amount,
+            )?
+            .unwrap_or_else(|| empty_tooltip(state, TOOLTIP_TYPE_CURRENCY))
+        }
+        Some(entry) => tooltip_for_currency(state, entry, None),
+        None => empty_tooltip(state, TOOLTIP_TYPE_CURRENCY),
+    };
+    state.push(tooltip);
+    Ok(1)
 }
 
 pub(super) fn c_tooltip_get_item(state: &mut LuaState) -> LuaResult<u32> {
