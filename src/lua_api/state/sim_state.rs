@@ -1785,6 +1785,7 @@ pub struct SimState {
         HashMap<u32, crate::c_api::item_spell::limited_currency::LimitedCurrencyItem>,
     pub(crate) item_reward_classifications: HashMap<u32, (bool, bool)>,
     pub scrapping_machine_name: String,
+    pub(crate) scrapping_selection: crate::c_api::c_scrapping_machine::ScrappingSelection,
     pub owned_item_context:
         HashMap<u64, crate::c_api::item_overlay::owned_context::OwnedItemContext>,
     pub item_overlay_flags: HashSet<(u32, crate::c_api::item_overlay::ItemOverlayFlag)>,

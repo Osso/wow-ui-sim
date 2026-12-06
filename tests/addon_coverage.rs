@@ -1007,7 +1007,10 @@ fn scrapping_machine_closed_state_loads_and_updates_original_frame() {
         assert(C_ScrappingMachineUI.GetCurrentPendingScrapItemLocationByIndex(0) == nil)
         assert(C_ScrappingMachineUI.GetCurrentPendingScrapItemLocationByIndex(8) == nil)
         assert(C_ScrappingMachineUI.GetScrappingMachineName() == '', 'no name was supplied')
-        assert(C_ScrappingMachineUI.GetScrapSpellID == nil)
+        A_Admin.SetScrappingMachineSpellID(12345)
+        assert(C_ScrappingMachineUI.GetScrapSpellID() == 12345)
+        A_Admin.SetScrappingMachineSpellID(54321)
+        assert(C_ScrappingMachineUI.GetScrapSpellID() == 54321)
     "#).expect("closed machine original frame and slots operate");
     assert!(env.exec("C_ScrappingMachineUI.GetCurrentPendingScrapItemLocationByIndex('bad')").is_err());
 }
@@ -1097,3 +1100,42 @@ fn all_blizzard_addon_load_errors_are_tracked_per_addon_name() {
         })
     })
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_scrapping_machine_selection_and_cast() {
+    let _full_ui = lock_full_ui();
+    let env = load_original_scrapping_machine_frame();
+    env.exec(SCRAPPING_SELECTION_AND_CAST).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const SCRAPPING_SELECTION_AND_CAST: &str = r#"
+        local frame = ScrappingMachineFrame
+        local slots = {}
+        for button in frame.ItemSlots.scrapButtons:EnumerateActive() do slots[button.SlotNumber] = button end
+        for i, item in ipairs({2840, 1728}) do
+            local spell, index = 10000+i, i+2
+            A_Admin.AddBagItem(0, i, item, 1)
+            A_Admin.SetScrappingMachineItemEligible(item, true)
+            A_Admin.SetScrappingMachineSpellID(spell)
+            C_Container.PickupContainerItem(0, i)
+            slots[index]:OnReceiveDrag()
+            assert(not CursorHasItem() and C_ScrappingMachineUI.GetCurrentPendingScrapItemLocationByIndex(index):GetBagAndSlot() == 0)
+            assert(select(2, C_ScrappingMachineUI.GetCurrentPendingScrapItemLocationByIndex(index):GetBagAndSlot()) == i)
+            slots[index]:OnClick('RightButton')
+            assert(not C_ScrappingMachineUI.HasScrappableItems())
+            C_Container.PickupContainerItem(0, i)
+            slots[index]:OnReceiveDrag()
+            frame:UpdateScrapButtonState()
+            assert(frame.ScrapButton:IsEnabled())
+            frame:ScrapItems()
+            assert(A_Admin.GetCurrentScrappingIndex() == index)
+            frame:OnEvent('UNIT_SPELLCAST_START', 'player', 'wrong', spell+99)
+            assert(frame.scrapCastLineID ~= 'wrong')
+            frame:OnEvent('UNIT_SPELLCAST_START', 'player', 'right', spell)
+            assert(frame.scrapCastLineID == 'right')
+            frame:OnEvent('UNIT_SPELLCAST_SUCCEEDED', 'player', 'right', spell)
+            assert(not C_ScrappingMachineUI.HasScrappableItems() and A_Admin.GetCurrentScrappingIndex() == nil)
+        end
+    "#;

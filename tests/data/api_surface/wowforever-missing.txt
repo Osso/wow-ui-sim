@@ -431,14 +431,10 @@ C_PaperDollInfo.GetInspectAzeriteItemEmpoweredChoices # not-yet
 C_PaperDollInfo.GetInspectRatedBGBlitzData # not-yet
 C_PaperDollInfo.GetInspectRatedBGData # not-yet
 C_PaperDollInfo.GetInspectRatedSoloShuffleData # not-yet
-C_PartyInfo.ConfirmInviteTravelPass # not-yet
-C_PartyInfo.ConfirmInviteUnit # not-yet
-C_PartyInfo.ConfirmRequestInviteFromUnit # not-yet
 C_PartyInfo.DelveTeleportOut # not-yet
 C_PartyInfo.GetMinItemLevel # not-yet
 C_PartyInfo.IsRaidListEnabled # not-yet
 C_PartyInfo.IsRaidListSupported # not-yet
-C_PartyInfo.RequestInviteFromUnit # not-yet
 C_PerksProgram.GetDraggedPerksVendorItem # not-yet
 C_PerksProgram.GetFrozenPerksVendorItemInfo # not-yet
 C_PerksProgram.GetPerksProgramItemDisplayInfo # not-yet
@@ -495,7 +491,6 @@ C_PvP.StartSpectatorSoloRBGWarGame # not-yet
 C_PvP.ToggleWarMode # not-yet
 C_QuestItemUse.CanUseQuestItemOnObject # not-yet
 C_QuestOffer.GetQuestRewardCurrencyInfo # not-yet
-C_QuestSession.SendSessionBeginResponse # not-yet
 C_QuestSession.SetQuestIsSuperTracked # not-yet
 C_RecruitAFriend.ClaimActivityReward # not-yet
 C_RecruitAFriend.ClaimNextReward # not-yet
@@ -513,11 +508,6 @@ C_ReportSystem.TakeReportScreenshot # not-yet
 C_RestrictedActions.CheckAllowProtectedFunctions # not-yet: temporary Lua workaround
 C_RestrictedActions.InCombatLockdown # not-yet
 C_ScenarioInfo.GetScenarioIconInfo # not-yet
-C_ScrappingMachineUI.DropPendingScrapItemFromCursor # not-yet
-C_ScrappingMachineUI.GetScrapSpellID # not-yet
-C_ScrappingMachineUI.RemoveCurrentScrappingItem # not-yet
-C_ScrappingMachineUI.RemoveItemToScrap # not-yet
-C_ScrappingMachineUI.ScrapItems # not-yet
 C_Secrets.CanCompareUnitTokens # not-yet
 C_Secrets.GetPowerTypeSecrecy # not-yet
 C_Secrets.GetSpellCastSecrecy # not-yet

@@ -652,3 +652,54 @@ fn forever_original_chat_language_selection_tracks_observed_eligibility() {
         check_language_eligibility(env);
     });
 }
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_party_invite_commands(env: &WowLuaEnv) {
+    env.exec(r#"
+        for _, name in ipairs({'Alpha-Realm', 'Beta-Realm'}) do
+            OnInviteToPartyConfirmation(name, false, false)
+            local kind, target = A_Admin.GetOutgoingPartyInvite()
+            assert(kind == 'invite' and target == name)
+            UnitPopupSharedUtil.TryInvite({}, 'REQUEST_INVITE', name)
+            kind, target = A_Admin.GetOutgoingPartyInvite()
+            assert(kind == 'request' and target == name)
+        end
+    "#).unwrap();
+}
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_quest_session_invite_confirmations(env: &WowLuaEnv) {
+    env.exec(r#"
+        for i, name in ipairs({'Alpha-Realm', 'Beta-Realm'}) do
+            local guid = 'Player-1-0000000'..i
+            QuestSessionManager:CheckShowInviteTravelPassConfirmation(name, guid, false, false)
+            local kind, target, actual = A_Admin.GetOutgoingPartyInvite()
+            assert(kind == 'travel' and target == name and actual == guid)
+            QuestSessionManager:CheckShowRequestInviteConfirmation(name, 0, false, i == 1, false, i == 2)
+            local kind, target, _, tank, healer, dps = A_Admin.GetOutgoingPartyInvite()
+            assert(kind == 'confirmRequest' and target == name)
+            assert(tank == (i == 1) and healer == false and dps == (i == 2))
+        end
+    "#).unwrap();
+}
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_quest_session_begin_response(env: &WowLuaEnv) {
+    env.exec(r#"
+        local dialog = QuestSessionManager.StartDialog
+        for _, accept in ipairs({true, false}) do
+            A_Admin.SetQuestSession('waiting')
+            A_Admin.SetQuestSessionBeginDetails('Other player', 'Player-1-00001234')
+            dialog:SetButtonsEnabled(true)
+            dialog:SendSessionResponse(accept)
+            assert(A_Admin.GetQuestSessionBeginResponse() == accept)
+            assert(C_QuestSession.Exists() and not C_QuestSession.HasJoined())
+        end
+    "#).unwrap();
+}
+}

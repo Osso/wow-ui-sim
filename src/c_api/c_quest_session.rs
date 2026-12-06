@@ -31,6 +31,7 @@ pub(crate) struct QuestSession {
     pending: Command,
     enabled: bool,
     begin_details: Option<BeginDetails>,
+    begin_response: Option<bool>,
 }
 
 #[derive(Clone, Debug)]
@@ -98,7 +99,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "GetProposedMaxLevelForSession", proposed_level)?;
     table_set_rust_fn_static(state, ns, "GetSessionBeginDetails", begin_details)?;
     table_set_rust_fn_static(state, ns, "RequestSessionStart", request_start)?;
-    table_set_rust_fn_static(state, ns, "RequestSessionStop", request_stop)
+    table_set_rust_fn_static(state, ns, "RequestSessionStop", request_stop)?;
+    table_set_rust_fn_static(state, ns, "SendSessionBeginResponse", send_begin_response)
 }
 
 // INFERRED simulator policy: use the lowest modeled party level. R88h147
@@ -150,7 +152,8 @@ fn push_read(state: &mut LuaState, read: fn(&QuestSession) -> Val) -> LuaResult<
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder
         .set_function("SetQuestSession", set_session)?
-        .set_function("SetQuestSessionBeginDetails", set_begin_details)
+        .set_function("SetQuestSessionBeginDetails", set_begin_details)?
+        .set_function("GetQuestSessionBeginResponse", get_begin_response)
 }
 
 fn set_session(state: &mut LuaState) -> LuaResult<u32> {
@@ -215,6 +218,22 @@ fn set_begin_details(state: &mut LuaState) -> LuaResult<u32> {
         }),
         None => None,
     };
-    borrow_state_mut(state)?.quest_session.begin_details = details;
+    let mut sim = borrow_state_mut(state)?;
+    sim.quest_session.begin_details = details;
+    sim.quest_session.begin_response = None;
     Ok(0)
+}
+
+// Retail/Forever/PTR QuestSessionDocumentation.lua:109.
+fn send_begin_response(state: &mut LuaState) -> LuaResult<u32> {
+    let response = bool::from_stack(state, 1)?;
+    let mut sim = borrow_state_mut(state)?;
+    if sim.quest_session.begin_details.is_some() {
+        sim.quest_session.begin_response = Some(response);
+    }
+    Ok(0)
+}
+
+fn get_begin_response(state: &mut LuaState) -> LuaResult<u32> {
+    push_read(state, |q| q.begin_response.map_or(Val::Nil, Val::Bool))
 }

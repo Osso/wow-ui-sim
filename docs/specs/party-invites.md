@@ -29,3 +29,10 @@
 ## Out of scope
 
 Party request transport, confirmation UI, event emission, and taint behavior; native behavior remains under investigation.
+
+## Outgoing confirmation requests
+
+- VERIFIED declarations: Retail/Forever `PartyInfoDocumentation.lua:69,80,114,519`; PTR `:78,89,123,528`.
+- INFERRED: `ConfirmInviteTravelPass(name,guid)`, `ConfirmInviteUnit(name)`, `ConfirmRequestInviteFromUnit(name,tank,healer,dps)` and `RequestInviteFromUnit(name,tank,healer,dps)` record the corresponding outgoing command, preserving omitted roles. `A_Admin.GetOutgoingPartyInvite()` reads the latest command, target, GUID and roles. No remote acceptance is simulated.
+- UNKNOWN: native confirmation policy, validation and remote settlement.
+- Original Retail consumers: `LFGUtil.lua:119`, `UnitPopupUtils.lua:102`, `QuestSession.lua:892,900`. Tests: `retail_namespace_consumers::original_party_invite_commands` and `original_quest_session_invite_confirmations`.
