@@ -4640,7 +4640,7 @@ fn original_allied_race_tooltip_tracks_supplied_requirements() {
             race.isAlliedRace = true
             race.disabledReason = Enum.CreationRaceDisabledReason.LockedByAchievement
             button:SetRace(race, 2, 'Alliance', 1)
-            return button.tooltipLines[#button.tooltipLines].text
+            return button.postTooltipLines[#button.postTooltipLines].text
         "#)).unwrap();
         assert!(text.contains(requirement) && !text.contains(other), "{text}");
     }
