@@ -19,12 +19,20 @@ const CAPTURE_BAG_APIS: &str = r#"
                     hyperlink='|Hitem:190315:::::::::::::1:9999|h[Captured ore]|h'}
             end
         end,
-        ContainerIDToInventoryID = function(bag) return 19+bag end,
+        ContainerIDToInventoryID = function(bag) return CAPTURE_BAG_FIRST_SLOT+bag-1 end,
         GetBagName = function(bag) return bag == 0 and 'Captured Backpack' or 'Captured Bag '..bag end,
     }
-    GetInventoryItemID = function(_, slot) if slot == 20 then return 200000 end end
-    GetInventoryItemLink = function(_, slot) if slot == 20 then return 'item:200000' end end
+    GetInventoryItemID = function(_, slot) if slot == CAPTURE_BAG_FIRST_SLOT then return 200000 end end
+    GetInventoryItemLink = function(_, slot) if slot == CAPTURE_BAG_FIRST_SLOT then return 'item:200000' end end
 "#;
+
+fn expected_capture_bag_slot() -> i32 {
+    if cfg!(any(feature = "client-retail", feature = "client-ptr", feature = "client-wowforever")) {
+        29
+    } else {
+        20
+    }
+}
 
 fn write_producer_bag_snapshot(root: &std::path::Path) {
     let directory = root.join("Account/CapturedAccount/SavedVariables");
@@ -36,7 +44,7 @@ fn write_producer_bag_snapshot(root: &std::path::Path) {
             writer.init_for_addon(state, "ServerSnapshot", &["ServerSnapshotDB".into()], &[])
         })
         .unwrap();
-    source.exec(CAPTURE_BAG_APIS).unwrap();
+    source.exec(&format!("CAPTURE_BAG_FIRST_SLOT = {}\n{CAPTURE_BAG_APIS}", expected_capture_bag_slot())).unwrap();
     source.exec(SERVER_SNAPSHOT_ADDON_LUA).unwrap();
     source.fire_event("BAG_UPDATE_DELAYED").unwrap();
     source
@@ -54,15 +62,10 @@ fn import_producer_bag_snapshot(root: &std::path::Path, env: &WowLuaEnv) {
         "Character",
     ));
     wow_ui_sim::server_snapshot_import::load_from_saved_variables(env, &mut reader).unwrap();
+    env.exec(&format!("CAPTURE_BAG_FIRST_SLOT = {}", expected_capture_bag_slot())).unwrap();
 }
 
-#[test]
-fn server_snapshot_bags_roundtrip_actual_producer_saved_variables_and_queries() {
-    let root = tempfile::tempdir().unwrap();
-    write_producer_bag_snapshot(root.path());
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
+const BAG_ROUNDTRIP_SETUP: &str = r#"
         A_Admin.AddBagItem(1, 1, 6948, 9)
         A_Admin.AddBagItem(-1, 1, 6948, 2)
         HeaderItemBeforeBagImport = GetInventoryItemID('player', 1)
@@ -76,20 +79,19 @@ fn server_snapshot_bags_roundtrip_actual_producer_saved_variables_and_queries() 
             assert(C_Container.GetContainerItemInfo(5, 30).stackCount == 17)
             table.insert(BagImportEvents, {event, bag})
         end)
-    "#,
-    )
-    .unwrap();
-    import_producer_bag_snapshot(root.path(), &env);
-    env.exec(r#"
+    "#;
+
+const BAG_ROUNDTRIP_ASSERTIONS: &str = r#"
         assert(C_Container.GetContainerNumSlots(0) == 20)
         assert(C_Container.GetContainerNumSlots(1) == 2)
         assert(C_Container.GetContainerNumSlots(2) == 0)
         assert(C_Container.GetContainerNumSlots(5) == 36)
         assert(C_Container.GetBagName(0) == 'Captured Backpack')
         assert(C_Container.GetBagName(5) == 'Captured Bag 5')
-        assert(C_Container.ContainerIDToInventoryID(1) == 20)
-        assert(GetInventoryItemID('player', 20) == 200000)
-        assert(GetInventoryItemLink('player', 20) == 'item:200000')
+        local bagSlot = C_Container.ContainerIDToInventoryID(1)
+        assert(bagSlot == CAPTURE_BAG_FIRST_SLOT)
+        assert(GetInventoryItemID('player', C_Container.ContainerIDToInventoryID(1)) == 200000)
+        assert(GetInventoryItemLink('player', C_Container.ContainerIDToInventoryID(1)) == 'item:200000')
         assert(GetInventoryItemID('player', 1) == HeaderItemBeforeBagImport)
         assert(C_Container.GetContainerItemInfo(1, 1) == nil)
         assert(C_Container.GetContainerItemInfo(0, 1).itemID == 6948)
@@ -106,9 +108,46 @@ fn server_snapshot_bags_roundtrip_actual_producer_saved_variables_and_queries() 
         assert(#BagImportEvents == 7)
         for index=1,6 do assert(BagImportEvents[index][1]=='BAG_UPDATE' and BagImportEvents[index][2]==index-1) end
         assert(BagImportEvents[7][1]=='BAG_UPDATE_DELAYED')
-    "#).unwrap();
+    "#;
+
+#[test]
+fn server_snapshot_bags_roundtrip_actual_producer_saved_variables_and_queries() {
+    let root = tempfile::tempdir().unwrap();
+    write_producer_bag_snapshot(root.path());
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(
+        BAG_ROUNDTRIP_SETUP,
+    )
+    .unwrap();
+    import_producer_bag_snapshot(root.path(), &env);
+    env.exec(BAG_ROUNDTRIP_ASSERTIONS).unwrap();
     assert!(env.state().borrow().lua_errors.is_empty());
 }
+
+const REMOVE_BAG_DOMAIN: &str = r#"
+        SelectedBagSnapshot = ServerSnapshotDB.characters[ServerSnapshotDB.lastCharacterKey]
+        CapturedBagDomain = SelectedBagSnapshot.bags
+        SelectedBagSnapshot.bags = nil
+    "#;
+
+const CLEAR_BAG_ITEMS: &str = r#"
+        assert(C_Container.GetContainerItemInfo(5, 30).stackCount == 17)
+        SelectedBagSnapshot.bags = CapturedBagDomain
+        CapturedBagDomain.containers[0].items = {}
+        CapturedBagDomain.containers[5].items = {}
+        CapturedBagDomain.containers[1].numSlots = 0
+        CapturedBagDomain.containers[1].itemID = nil
+        CapturedBagDomain.containers[1].hyperlink = nil
+    "#;
+
+const EMPTY_BAG_ASSERTIONS: &str = r#"
+        assert(C_Container.GetContainerNumSlots(0) == 20)
+        assert(C_Container.GetContainerItemInfo(0, 1) == nil)
+        assert(C_Container.GetContainerItemInfo(5, 30) == nil)
+        assert(C_Container.GetContainerNumFreeSlots(5) == 36)
+        assert(C_Container.GetContainerNumSlots(1) == 0)
+        assert(GetInventoryItemID('player', CAPTURE_BAG_FIRST_SLOT) == nil)
+    "#;
 
 #[test]
 fn server_snapshot_empty_bags_clear_stale_items_but_missing_domain_preserves_state() {
@@ -117,36 +156,17 @@ fn server_snapshot_empty_bags_clear_stale_items_but_missing_domain_preserves_sta
     let env = WowLuaEnv::new().unwrap();
     import_producer_bag_snapshot(root.path(), &env);
     env.exec(
-        r#"
-        SelectedBagSnapshot = ServerSnapshotDB.characters[ServerSnapshotDB.lastCharacterKey]
-        CapturedBagDomain = SelectedBagSnapshot.bags
-        SelectedBagSnapshot.bags = nil
-    "#,
+        REMOVE_BAG_DOMAIN,
     )
     .unwrap();
     wow_ui_sim::server_snapshot_import::apply_loaded_snapshot(&env).unwrap();
     env.exec(
-        r#"
-        assert(C_Container.GetContainerItemInfo(5, 30).stackCount == 17)
-        SelectedBagSnapshot.bags = CapturedBagDomain
-        CapturedBagDomain.containers[0].items = {}
-        CapturedBagDomain.containers[5].items = {}
-        CapturedBagDomain.containers[1].numSlots = 0
-        CapturedBagDomain.containers[1].itemID = nil
-        CapturedBagDomain.containers[1].hyperlink = nil
-    "#,
+        CLEAR_BAG_ITEMS,
     )
     .unwrap();
     wow_ui_sim::server_snapshot_import::apply_loaded_snapshot(&env).unwrap();
     env.exec(
-        r#"
-        assert(C_Container.GetContainerNumSlots(0) == 20)
-        assert(C_Container.GetContainerItemInfo(0, 1) == nil)
-        assert(C_Container.GetContainerItemInfo(5, 30) == nil)
-        assert(C_Container.GetContainerNumFreeSlots(5) == 36)
-        assert(C_Container.GetContainerNumSlots(1) == 0)
-        assert(GetInventoryItemID('player', 20) == nil)
-    "#,
+        EMPTY_BAG_ASSERTIONS,
     )
     .unwrap();
 }

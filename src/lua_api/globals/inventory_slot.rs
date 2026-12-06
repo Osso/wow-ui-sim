@@ -17,6 +17,10 @@
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+use crate::c_api::bag_info::{
+    LAST_PROFESSION_SLOT_ID, named_bag_slot, uses_distinct_profession_slots,
+};
+
 const EMPTY_PROFESSION_SLOT_ICON: i32 = 130766;
 
 /// `(slot_id, icon_file_id)` for every named equipment/bag slot the sim
@@ -49,16 +53,28 @@ const INVENTORY_SLOTS: &[(&'static str, i32, i32)] = &[
     ("prof1gear1slot", 25, EMPTY_PROFESSION_SLOT_ICON),
     ("cookingtoolslot", 26, EMPTY_PROFESSION_SLOT_ICON),
     ("cookinggear0slot", 27, EMPTY_PROFESSION_SLOT_ICON),
-    ("fishingtoolslot", 28, EMPTY_PROFESSION_SLOT_ICON),
+    (
+        "fishingtoolslot",
+        LAST_PROFESSION_SLOT_ID,
+        EMPTY_PROFESSION_SLOT_ICON,
+    ),
     ("ammoslot", 0, 136510),
-    ("bag0slot", 20, 136511),
-    ("bag1slot", 21, 136511),
-    ("bag2slot", 22, 136511),
-    ("bag3slot", 23, 136511),
-    ("bag4slot", 24, 136511),
-    ("reagentbag0slot", 25, 136511),
-    ("reagentbagslot", 25, 136511),
+    ("bag0slot", named_bag_slot(0), 136511),
+    ("bag1slot", named_bag_slot(1), 136511),
+    ("bag2slot", named_bag_slot(2), 136511),
+    ("bag3slot", named_bag_slot(3), 136511),
+    ("bag4slot", named_bag_slot(4), 136511),
+    ("reagentbag0slot", reagent_bag_slot(), 136511),
+    ("reagentbagslot", reagent_bag_slot(), 136511),
 ];
+
+const fn reagent_bag_slot() -> i32 {
+    if uses_distinct_profession_slots() {
+        named_bag_slot(4)
+    } else {
+        25
+    }
+}
 
 pub(crate) fn lookup_slot(name: &str) -> Option<(i32, i32)> {
     let needle = name.to_ascii_lowercase();
@@ -68,12 +84,13 @@ pub(crate) fn lookup_slot(name: &str) -> Option<(i32, i32)> {
         .map(|(_, id, icon)| (*id, *icon))
 }
 
-/// Numeric IDs must identify a unique catalog entry; bag/profession ID collisions
-/// in the legacy name catalog do not establish a native numeric slot name.
+/// Numeric IDs select the canonical name, excluding compatibility aliases.
 pub(crate) fn lookup_numeric_slot(id: f64) -> Option<(&'static str, i32)> {
-    let mut matches = INVENTORY_SLOTS
-        .iter()
-        .filter(|(_, slot_id, _)| f64::from(*slot_id) == id);
+    let mut matches = INVENTORY_SLOTS.iter().filter(|(name, slot_id, _)| {
+        let alias =
+            uses_distinct_profession_slots() && matches!(*name, "reagentbagslot" | "bag4slot");
+        !alias && f64::from(*slot_id) == id
+    });
     let (name, _, icon) = matches.next()?;
     matches.next().is_none().then_some((*name, *icon))
 }
@@ -139,8 +156,14 @@ mod tests {
 
     #[test]
     fn reagent_bag_aliases_share_id() {
-        assert_eq!(lookup_slot("ReagentBag0Slot"), Some((25, 136511)));
-        assert_eq!(lookup_slot("ReagentBagSlot"), Some((25, 136511)));
+        assert_eq!(
+            lookup_slot("ReagentBag0Slot"),
+            Some((super::reagent_bag_slot(), 136511))
+        );
+        assert_eq!(
+            lookup_slot("ReagentBagSlot"),
+            Some((super::reagent_bag_slot(), 136511))
+        );
     }
 
     #[test]
