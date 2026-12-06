@@ -503,3 +503,22 @@ fn original_quest_completion_alert_reads_supplied_toast_policy(env: &WowLuaEnv) 
     "#).unwrap();
 }
 }
+
+prefork_full_ui_case! {
+fn original_world_entry_restores_supplied_roll_durations(env: &WowLuaEnv) {
+    env.exec(r#"
+        assert(debug.getinfo(GameEvent.HandlePlayerEnteringWorld,'S').source:find('EventImplementation.lua',1,true))
+        A_Admin.StartLootRoll(901, 45000, 'First roll', '', 4, 0, 'item:1728')
+        A_Admin.StartLootRoll(902, 73000, 'Second roll', '', 4, 0, 'item:1728')
+        for _,frame in pairs(GroupLootContainer.rollFrames) do GroupLootContainer_RemoveFrame(GroupLootContainer,frame,true) end
+        A_Admin.FireEvent('PLAYER_ENTERING_WORLD', false, true)
+        local found={}
+        for _,frame in pairs(GroupLootContainer.rollFrames) do
+            local min,max=frame.Timer:GetMinMaxValues()
+            assert(min==0 and frame.rollTime==max)
+            found[frame.rollID]=max
+        end
+        assert(found[901]==45000 and found[902]==73000)
+    "#).unwrap();
+}
+}
