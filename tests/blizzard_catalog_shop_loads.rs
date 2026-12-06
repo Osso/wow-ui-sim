@@ -213,3 +213,187 @@ fn catalog_shop_show_and_hide_run_without_errors(env: &WowLuaEnv) {
     );
 }
 }
+
+fn supply_shop_navigation(env: &WowLuaEnv) {
+    use wow_ui_sim::c_api::c_catalog_shop_products::{
+        CatalogShopProductDisplayInfo, CatalogShopProductInfo,
+    };
+    let mut sim = env.state().borrow_mut();
+    let catalog = &mut sim.catalog_shop_products;
+    catalog.sections.clear();
+    for id in [9101, 9102] {
+        catalog.products.insert(
+            id,
+            CatalogShopProductInfo {
+                catalog_shop_product_id: f64::from(id),
+                name: format!("Product {id}"),
+                ..Default::default()
+            },
+        );
+        catalog
+            .displays
+            .insert(id, CatalogShopProductDisplayInfo::default());
+    }
+    supply_shop_sections(catalog);
+    supply_shop_category_and_bundle(catalog);
+}
+
+fn supply_shop_sections(
+    catalog: &mut wow_ui_sim::c_api::c_catalog_shop_products::CatalogShopProducts,
+) {
+    use wow_ui_sim::c_api::c_catalog_shop_products::CatalogShopSectionInfo;
+    for (category, product_ids) in [(18, vec![9102, 9101]), (101, vec![9101])] {
+        catalog.sections.insert(
+            (category, 9),
+            CatalogShopSectionInfo {
+                id: 9.0,
+                product_ids,
+                ..Default::default()
+            },
+        );
+    }
+}
+
+fn supply_shop_category_and_bundle(
+    catalog: &mut wow_ui_sim::c_api::c_catalog_shop_products::CatalogShopProducts,
+) {
+    use wow_ui_sim::c_api::c_catalog_shop_products::CatalogShopBundleChildInfo;
+    catalog.categories.retain(|category| category.id != 18);
+    catalog.categories.push(
+        wow_ui_sim::c_api::c_catalog_shop_products::CatalogShopCategoryInfo {
+            id: 18,
+            link_tag: "second-category".into(),
+            available: true,
+            ..Default::default()
+        },
+    );
+    catalog.bundle_children.insert(
+        9103,
+        vec![CatalogShopBundleChildInfo {
+            child_product_id: 9101.0,
+            display_order: 1.0,
+            quantity_in_bundle: 2.0,
+        }],
+    );
+}
+
+prefork_full_ui_case! {
+fn catalog_shop_original_navigation_and_sort(env: &WowLuaEnv) {
+    assert_catalog_shop_loaded(env);
+    supply_shop_navigation(env);
+    env.exec(NAVIGATION_CASE).unwrap();
+}
+}
+
+const NAVIGATION_CASE: &str = r#"
+    local frame = CatalogShopFrame
+    local receiver = {}
+    for _, row in ipairs({{9101, 'featured'}, {9102, 'second-category'}}) do
+        receiver.linkProductID = row[1]
+        frame.SetCatalogShopLinkTagForLinkProduct(receiver)
+        assert(receiver.linkTag == row[2], tostring(receiver.linkTag))
+    end
+    local container = frame.ProductContainerFrame
+    container.categoryID = 18
+    container.sectionData = {{ID = 9, productIDs = {9101, 9102}}}
+    local provider = container.getDataProviderFunc()
+    local ids = {}
+    for _, item in provider:Enumerate() do table.insert(ids, item.catalogShopProductID) end
+    assert(#ids == 2 and ids[1] == 9102 and ids[2] == 9101)
+    A_Admin.SetCatalogShopObservations('{"availabilitySeconds":{"9102":0,"9101":240}}')
+    provider = container.getDataProviderFunc()
+    ids = {}
+    for _, item in provider:Enumerate() do table.insert(ids, item.catalogShopProductID) end
+    assert(#ids == 1 and ids[1] == 9101)
+    local tooltip = CreateFrame('GameTooltip', 'CatalogLaneBundleTooltip', UIParent, 'GameTooltipTemplate')
+    tooltip:SetOwner(UIParent, 'ANCHOR_NONE')
+    local item = {AddTooltipPrice = function() end}
+    for _, id in ipairs({9101, 9102}) do
+        tooltip:ClearLines()
+        item.elementData = {productID = id}
+        HousingMarketSmallProductDisplayMixin.AddTooltipLines(item, tooltip)
+        assert((tooltip:NumLines() > 0) == (id == 9101))
+    end
+"#;
+
+prefork_full_ui_case! {
+fn catalog_shop_original_failure_and_refund_consumer(env: &WowLuaEnv) {
+    assert_catalog_shop_loaded(env);
+    env.exec(REFUND_CASE).unwrap();
+}
+}
+
+const REFUND_CASE: &str = r#"
+    local receiver = {OnError=function(self, err, show, raw) self.err, self.show, self.raw = err, show, raw end}
+    for _, raw in ipairs({731, 918}) do
+        local err = raw == 731 and 1 or 2
+        A_Admin.SetCatalogShopObservations(('{"failure":{"errorResultEnum":%d,"errorResultRaw":%d}}'):format(err, raw))
+        CatalogShopFrame.OnEvent_CatalogShop(receiver, 'CATALOG_SHOP_RESULT_ERROR')
+        assert(receiver.err == err and receiver.raw == raw and receiver.show == true)
+    end
+    A_Admin.SetCatalogShopObservations('{"refundableDecors":[{"productId":9101,"decorGuid":"Decor-1-000000000001","timeRemainingSeconds":3600,"name":"Chair","price":"12"},{"productId":9102,"decorGuid":"Decor-1-000000000002","timeRemainingSeconds":7200,"name":"Lamp","price":"28"}]}')
+    local text = {SetText = function(self, value) self.text = value end}
+    local refund = {RefundTextFrame={RefundText=text}, Hide=function(self) self.shown=false end, Show=function(self) self.shown=true end}
+    local previousText
+    local refundMixin = rawget(__secureenv, "ProductRefundContainerMixin")
+    for _, id in ipairs({9101,9102,9999}) do
+        refund.productID=id
+        refundMixin.UpdateState(refund)
+        assert(refund.shown == (id ~= 9999))
+        if refund.shown then
+            assert(text.text and text.text ~= previousText)
+            previousText = text.text
+            refund.UpdateTimer:Cancel()
+        end
+    end
+"#;
+
+prefork_full_ui_case! {
+fn catalog_shop_original_mount_visual_consumer(env: &WowLuaEnv) {
+    assert_catalog_shop_loaded(env);
+    env.exec(MOUNT_CASE).unwrap();
+}
+}
+
+const MOUNT_CASE: &str = r#"
+    A_Admin.SetCatalogShopObservations('{"spellVisuals":{"81":{"animId":17,"spellVisualKitId":231},"82":{"animId":29,"spellVisualKitId":432}}}')
+    local actor = {SetModelByCreatureDisplayID=function() return true end, SetAnimationBlendOperation=function() end, SetAnimation=function() end}
+    local scene = {GetActorByTag=function() return actor end}
+    function scene:AttachPlayerToMount(mount, anim, _, _, visual)
+        assert(mount == actor)
+        self.anim, self.visual = anim, visual
+    end
+    for _, row in ipairs({{81,17,231},{82,29,432}}) do
+        CatalogShopUtil.SetupModelSceneForMounts(scene, 1, {creatureDisplayInfoID=42, spellVisualID=row[1]})
+        assert(scene.anim == row[2] and scene.visual == row[3])
+    end
+"#;
+
+prefork_full_ui_case! {
+fn catalog_shop_original_top_up_consumers(env: &WowLuaEnv) {
+    assert_catalog_shop_loaded(env);
+    env.exec(r#"assert(C_AddOns.LoadAddOn('Blizzard_HousingMarketCart'))"#).unwrap();
+    env.exec(TOP_UP_CASE).unwrap();
+}
+}
+
+const TOP_UP_CASE: &str = r#"
+    local topup = _G.CatalogShopTopUpFrame or rawget(__secureenv, "CatalogShopTopUpFrame")
+    local cart = CreateFromMixins(HousingMarketCartFrameMixin)
+    cart.eventNamespace = 'CatalogLaneCart'
+    function cart:GetParent() return UIParent end
+    cart:SetupDataManager()
+    local vc = {GetParent = function() return UIParent end}
+    for _, row in ipairs({{10,50,81,true},{40,140,82,false}}) do
+        local warning = tostring(row[4])
+        A_Admin.SetCatalogShopObservations(('{"balances":{"XVV":"%d"},"currencyOffers":[{"productId":81,"currencyCode":"XVV","amount":60},{"productId":82,"currencyCode":"XVV","amount":120}],"showHousingWarning":%s}'):format(row[1],warning))
+        CatalogShopFrame.CatalogShopVCFrame.OpenTopUpFlow(vc)
+        assert(topup.currentBalance == row[1])
+        assert(topup.TopUpProductContainerFrame.HousingWarningText:IsShown() == row[4])
+        topup:Hide()
+        assert(cart:GetCartCurrencyInfo() == row[1])
+        cart.CartDataManager.PurchaseCartCallback({{productID=9101,price=row[2]}})
+        assert(topup.suggestedTopUpProduct == row[3] and topup.desiredQuantity == row[2])
+        topup:Hide()
+    end
+"#;

@@ -1,0 +1,42 @@
+# Catalog Shop observations
+
+INFERRED: Retail and Forever Catalog Shop read APIs project a supplied storefront snapshot. `A_Admin.SetCatalogShopObservations(json)` replaces the session's observations; no live store purchase or refund is submitted.
+
+## What it must do
+
+- [ ] INFERRED: `GetFirstCategoryByProductID` selects the first available category in catalog order containing the product; `GetProductSortOrder` returns its one-based position in the specified section, or nil.
+- [ ] INFERRED: `GetProductAvailabilityTimeRemainingSecs` returns the supplied remaining seconds or nil. `IsProductIncludedInAnyBundle` derives membership from the supplied bundle children.
+- [ ] INFERRED: `GetVirtualCurrencyBalance` returns the supplied string for the currency code or nil. `FindBestCurrencyProductForNeededAmount` selects the smallest sufficient supplied currency offer of the same code, or nil.
+- [ ] INFERRED: `GetFailureInfo` returns the supplied enum and raw result, independently nullable; `ShouldShowHousingWarning` returns the supplied warning flag.
+- [ ] INFERRED: `GetSpellVisualInfoForMount` returns the supplied optional `animID` and `spellVisualKitID` fields. `GetRefundableDecors` returns fresh rows for the optional product filter and their minimum remaining seconds (zero for no rows).
+
+## Signature evidence
+
+VERIFIED: pinned Retail and Forever `Blizzard_APIDocumentationGenerated/CatalogShopDocumentation.lua` declares the ten functions at lines 51, 131, 141, 165, 242, 259, 290, 314, 338 and 451 respectively (in declaration order). The refund structure has `decorGUID`, `timeRemainingSeconds`, `name`, `price`; the mount structure has optional `animID` and `spellVisualKitID`.
+
+VERIFIED: Retail `Blizzard_CatalogShop.toc`, `Blizzard_CatalogShopSharedUtil.toc`, `Blizzard_CatalogShopSharedTemplates.toc` allow both game and glue. `Blizzard_HousingMarketCart.toc` is standard-game, load-on-demand, with dependency `Blizzard_GenericShoppingCart`.
+
+INFERRED: JSON members are `balances` (code to string), `currencyOffers` (rows with `productId`, `currencyCode`, `amount`), `failure` (`errorResultEnum`, `errorResultRaw`), `availabilitySeconds` (product ID to seconds), `spellVisuals` (visual ID to `animId`, `spellVisualKitId`), `refundableDecors` (`productId`, `decorGuid`, `timeRemainingSeconds`, `name`, `price`), and `showHousingWarning`. Absent observations are empty. The shipped empty Hearthsteel balance is migrated from the former temporary scenario (`XVV`, pinned constant, balance `"0"`).
+
+## How it works
+
+- [Catalog Shop product records](catalog-shop-product-structures.md).
+
+## Implementation inventory
+
+- `src/c_api/c_catalog_shop_products/observations.rs`: typed read inputs and projections.
+- `src/c_api/c_catalog_shop_products/categories.rs`: category output and shipped navigation defaults.
+- `src/c_api/c_catalog_shop_products.rs`: state and publication.
+
+## Tests asserting this spec
+
+- `tests/blizzard_catalog_shop_loads.rs`: original Retail callbacks and provider.
+- `tests/api_gaps_32_housing.rs`: shared supplied-state queries.
+
+## Known gaps (current cycle)
+
+UNKNOWN: native ordering, pricing/offer selection (including ties and insufficient offers), enum/error policy, clock progression, eligibility, GUID validation, secret argument acceptance, and refund timing source.
+
+## Out of scope
+
+Purchase, refund, settlement, session creation and real-world currency transactions; other client profiles.

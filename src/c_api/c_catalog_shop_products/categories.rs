@@ -35,6 +35,8 @@ impl CatalogShopProducts {
         .collect();
         Self {
             categories,
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            observations: observations::CatalogObservations::with_shipped_balance(),
             ..Default::default()
         }
     }
@@ -85,7 +87,7 @@ fn category_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn push_category(state: &mut LuaState, input: &CatalogShopCategoryInfo) {
+pub(super) fn push_category(state: &mut LuaState, input: &CatalogShopCategoryInfo) {
     let row = create_table(state);
     state.push(row);
     table_set_static(state, row, "ID", Val::Num(f64::from(input.id)));
