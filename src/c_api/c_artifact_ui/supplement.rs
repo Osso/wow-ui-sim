@@ -1,7 +1,6 @@
 //! Supplied Legion and Remix artifact observations, kept distinct from viewed panel state.
 use super::helpers::build_artifact_art_info_table;
 use crate::c_api::helpers::{allocate_lua_value_from_json, ensure_namespace};
-use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::sim_substates::ArtifactArtInfo;
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
@@ -80,12 +79,6 @@ fn supply(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if !matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
-        return Ok(());
-    }
     let artifact = ensure_namespace(state, "C_ArtifactUI")?;
     table_set_rust_fn_static(state, artifact, "GetEquippedArtifactArtInfo", equipped_art)?;
     table_set_rust_fn_static(state, artifact, "GetRespecCost", respec_cost)?;

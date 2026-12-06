@@ -1,6 +1,6 @@
 # Artifact presentation observations
 
-The Legion and Remix artifact models expose supplied presentation and respec data to the original artifact consumers. The Remix model separates equipped slots from the current panel selection.
+The Retail and Forever Legion and Remix artifact models expose supplied presentation and respec data to the original artifact consumers. The Remix model separates equipped slots from the current panel selection. Other profiles retain their prior surface.
 
 ## What it must do
 
@@ -9,7 +9,8 @@ The Legion and Remix artifact models expose supplied presentation and respec dat
 - [x] VERIFIED: `ClearRemixArtifactItem` clears the current panel selection, not the equipped-slot set. The original hide method clears the selected item/tree for two different supplied selections.
 - [ ] INFERRED: `GetArtifactArtInfo`, `GetArtifactItemInfo`, and `GetAppearanceInfoByID` return the documented structures/tuples or no values without the corresponding record. Optional item/appearance/camera IDs return nil, not zero.
 - [x] VERIFIED: `equippedArt` maps item IDs to `ArtifactArtInfo`; `C_ArtifactUI.GetEquippedArtifactArtInfo` selects the existing equipped artifact's metadata. The original level-up toast displays two supplied titles for distinct equipped items.
-- [ ] INFERRED: `respecCosts` maps viewed artifact item IDs to supplied costs; `C_ArtifactUI.GetRespecCost` reads the cost for the viewed item, with zero when no cost is supplied. The original respec event chooses the insufficient-power or confirmation dialog using the cost and remaining points.
+- [x] VERIFIED: `respecCosts` maps viewed artifact item IDs to supplied costs. The original respec event chooses the insufficient-power or confirmation dialog using the cost and remaining points.
+- [ ] INFERRED: `GetRespecCost` returns zero when no cost is supplied.
 
 ## How it works
 

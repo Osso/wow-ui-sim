@@ -26,6 +26,7 @@
 mod action_bar;
 mod helpers;
 mod panel;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod supplement;
 
 use crate::c_api::helpers::ensure_namespace;
@@ -138,7 +139,9 @@ const ARTIFACT_UI_METHOD_GROUPS: &[&[(&str, ArtifactUiFn)]] = &[ACTION_BAR_METHO
 pub(crate) fn register_c_artifact_ui_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_ArtifactUI")?;
     install_methods(state, ns)?;
-    supplement::register(state)
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    supplement::register(state)?;
+    Ok(())
 }
 
 fn install_methods(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
