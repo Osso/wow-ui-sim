@@ -832,9 +832,6 @@ C_HouseExterior = __wow_merge_namespace(C_HouseExterior, {
 })
 C_HousingCatalog = __wow_merge_namespace(C_HousingCatalog, {
   DeletePreviewCartDecor = __wow_noop,
-  GetAllFilterTagGroups = not retail and function() return {} end or nil,
-  GetCartSizeLimit = not retail and function() return 20 end or nil,
-  GetCatalogEntryRefundTimeStampByRecordID = not retail and function() return nil end or nil,
   GetDecorMaxOwnedCount = legacy and function() return 99 end or nil,
   GetDecorTotalOwnedCount = legacy and function() return 2, 0 end or nil,
   GetFeaturedSmallProducts = function()
@@ -884,4 +881,11 @@ C_HousingCatalog = __wow_merge_namespace(C_HousingCatalog, {
   end,
   GetProductAvailabilityTimeRemainingSecs = function() return 1 end,
 })
+if not retail then
+  C_HousingCatalog = __wow_merge_namespace(C_HousingCatalog, {
+    GetAllFilterTagGroups = function() return {} end,
+    GetCartSizeLimit = function() return 20 end,
+    GetCatalogEntryRefundTimeStampByRecordID = function() return nil end,
+  })
+end
 return install_legacy_exterior

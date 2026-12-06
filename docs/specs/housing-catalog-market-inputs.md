@@ -4,9 +4,12 @@ INFERRED: Retail exposes three independent host-supplied catalog inputs. The pin
 
 ## What it must do
 
-- [ ] `C_HousingCatalog.GetCartSizeLimit()` returns the supplied integer capacity. `A_Admin.SetHousingCartSizeLimit(limit)` replaces it. The existing offline capacity of 20 is preserved before supply; UNKNOWN native default. The original market cart rejects an additional item at capacity and accepts it below capacity.
-- [ ] `C_HousingCatalog.GetCatalogEntryRefundTimeStampByRecordID(entryType, recordID)` returns the exact supplied timestamp or nil. `A_Admin.SetHousingCatalogRefundTime(entryType, recordID, timestamp)` sets or clears that key. The original decor tooltip adds refund instructions only when the timestamp exists.
-- [ ] `C_HousingCatalog.GetAllFilterTagGroups()` returns a fresh sequence of `groupID`, `groupName`, and nested `tags` records (`tagID`, `tagName`, `orderIndex`, `anyAssociatedEntries`). `A_Admin.SetHousingCatalogFilterGroups(json)` replaces the sequence. Unsupplied groups are empty. The original filter menu lists each supplied group and reads checkbox selection using its tag IDs. Tag matching and native ordering are UNKNOWN.
+- [ ] `C_HousingCatalog.GetCartSizeLimit()` returns the supplied integer capacity. `A_Admin.SetHousingCartSizeLimit(limit)` replaces it. The existing offline capacity of 20 is preserved before supply; UNKNOWN native default.
+- [x] VERIFIED in the original market-cart consumer: with one existing item, capacity 1 rejects another item and capacity 2 accepts it.
+- [ ] `C_HousingCatalog.GetCatalogEntryRefundTimeStampByRecordID(entryType, recordID)` returns the exact supplied timestamp or nil. `A_Admin.SetHousingCatalogRefundTime(entryType, recordID, timestamp)` sets or clears that key.
+- [x] VERIFIED in the original decor tooltip: instructions appear when a timestamp is supplied and disappear after clearing it.
+- [ ] `C_HousingCatalog.GetAllFilterTagGroups()` returns a fresh sequence of `groupID`, `groupName`, and nested `tags` records (`tagID`, `tagName`, `orderIndex`, `anyAssociatedEntries`). `A_Admin.SetHousingCatalogFilterGroups(json)` replaces the sequence. Unsupplied groups are empty. Tag matching and native ordering are UNKNOWN.
+- [x] VERIFIED in the original filter menu: supplied groups 31 and 47 appear with their tag checkbox, which reflects selected/unselected searcher state.
 
 VERIFIED: Retail `HousingCatalogUIDocumentation.lua:43–49,83–90,171–184` declares the queries; `HousingCatalogConstantsDocumentation.lua:98–116` declares the tag structures. `Blizzard_HousingTemplates.toc:3–5,9–10,15–16` selects the original catalog entry and filter Lua/XML; `Blizzard_HousingCatalogEntry.lua:520–589` uses the timestamp; `Blizzard_HousingCatalogFilters.lua:3–14,163–176` uses filter groups. `Blizzard_HousingMarketCart.toc:4–7,9–10` selects the Game-only cart; `Blizzard_HousingMarketCartTemplates.lua:434–443,525–548` enforces the supplied capacity.
 
