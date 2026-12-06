@@ -720,21 +720,41 @@ pub(super) fn get_sources_for_slot(state: &mut LuaState) -> LuaResult<u32> {
     let sources = {
         let sim = borrow_state(state)?;
         ids.iter()
-            .filter_map(|id| crate::c_api::c_transmog_collection::read_source_info(&sim, *id))
+            .filter_map(|&id| {
+                crate::c_api::c_transmog_collection::read_source_info(&sim, id)
+                    .map(|source| (id, source))
+            })
             .collect::<Vec<_>>()
     };
     let array = create_table(state);
     let Val::Table(table) = array else {
         unreachable!()
     };
-    for (index, source) in sources.iter().enumerate() {
-        let row = crate::c_api::c_transmog_collection::appearance_sources::build_source_table(
-            state, source,
-        );
+    for (index, (id, source)) in sources.iter().enumerate() {
+        let row = build_slot_source(state, *id, source);
         table_set_num(state, table, (index + 1) as f64, row);
     }
     state.push(Val::Table(table));
     Ok(1)
+}
+
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+fn build_slot_source(
+    state: &mut LuaState,
+    id: i64,
+    source: &crate::c_api::c_transmog_collection::AppearanceSourceInfo,
+) -> Val {
+    let row =
+        crate::c_api::c_transmog_collection::appearance_sources::build_source_table(state, source);
+    // AppearanceSourceDocumentation.lua declares both selectors for this array.
+    table_set(state, row, "sourceID", Val::Num(id as f64));
+    table_set(
+        state,
+        row,
+        "visualID",
+        Val::Num(source.item_appearance_id as f64),
+    );
+    row
 }
 
 pub(super) fn get_all_set_appearances(state: &mut LuaState) -> LuaResult<u32> {
