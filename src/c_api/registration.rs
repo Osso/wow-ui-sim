@@ -213,6 +213,11 @@ fn register_trade_skill_tables(state: &mut LuaState) -> LuaResult<()> {
     super::c_trade_skill_source::register(state)?;
     super::crafting_tables::trade_skill_modifications::register(state)?;
     super::crafting_tables::trade_skill_targeting::register(state)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    {
+        super::crafting_tables::trade_skill_operations::register(state)?;
+        super::crafting_tables::trade_skill_submissions::register(state)?;
+    }
     #[cfg(feature = "retail-12-0-0")]
     super::c_crafting_orders::register(state)?;
     super::c_customer_order_favorites::register(state)?;

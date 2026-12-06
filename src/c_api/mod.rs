@@ -589,6 +589,8 @@ pub(crate) mod crafting_input;
 pub(crate) mod crafting_plan;
 pub mod crafting_reagents;
 pub(crate) mod crafting_tables;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub use crafting_tables::trade_skill_submissions::{CraftTarget, RespecDecision};
 pub(crate) mod cvar_combat_policy;
 pub(crate) mod encoding_util;
 #[cfg(feature = "retail-12-0-5")]
