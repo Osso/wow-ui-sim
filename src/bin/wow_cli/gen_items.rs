@@ -66,6 +66,8 @@ fn collect_shared_item_ids(
     sparse_csv: &Path,
 ) -> Result<BTreeSet<u32>, Box<dyn std::error::Error>> {
     let mut required_ids = collect_required_item_ids();
+    let defaults = std::fs::read_to_string("src/lua_api/state_defaults.rs")?;
+    collect_number_literals_after(&defaults, "heirloom(", &mut required_ids);
     required_ids.extend(collect_keystone_item_ids(wow_data)?);
     required_ids.extend(collect_child_item_ids(wow_data)?);
     required_ids.extend(collect_account_bound_item_ids(sparse_csv)?);
@@ -795,7 +797,7 @@ fn collect_required_item_ids() -> BTreeSet<u32> {
 fn collect_number_literals_after(src: &str, marker: &str, out: &mut BTreeSet<u32>) {
     let mut rest = src;
     while let Some(idx) = rest.find(marker) {
-        rest = &rest[idx + marker.len()..];
+        rest = rest[idx + marker.len()..].trim_start();
         let digits_len = rest.bytes().take_while(|b| b.is_ascii_digit()).count();
         if digits_len == 0 {
             continue;
