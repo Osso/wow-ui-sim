@@ -13,6 +13,8 @@ mod audio;
 #[cfg(feature = "client-retail")]
 mod background;
 #[cfg(feature = "client-retail")]
+mod groups;
+#[cfg(feature = "client-retail")]
 mod server;
 #[cfg(feature = "client-retail")]
 pub(crate) mod undelete;
@@ -22,6 +24,7 @@ pub(crate) mod undelete;
 pub(crate) fn register(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<()> {
     account::register(state)?;
     server::register(state)?;
+    groups::register(state)?;
     background::register(state)?;
     audio::register(state)?;
     undelete::register(state)
