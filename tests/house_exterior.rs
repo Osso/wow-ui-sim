@@ -239,4 +239,19 @@ fn house_exterior_attachment_queries_and_hidden_toggle_use_seeded_state() {
         .eval(HOUSE_EXTERIOR_SCRIPT)
         .expect("seeded C_HouseExterior methods should be queryable");
     assert_eq!(result, "ok");
+    #[cfg(feature = "client-retail")]
+    {
+        env.state().borrow_mut().housing.inside_owned_plot = false;
+        assert!(!env
+            .eval::<bool>("return C_HouseExterior.IsAnyDecorAttachedToDoor()")
+            .unwrap());
+        {
+            let mut state = env.state().borrow_mut();
+            state.housing.inside_owned_plot = true;
+            state.housing.active_house_editor_mode = 1;
+        }
+        assert!(!env
+            .eval::<bool>("return C_HouseExterior.IsAnyDecorAttachedToDoor()")
+            .unwrap());
+    }
 }
