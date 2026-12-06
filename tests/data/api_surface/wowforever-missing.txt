@@ -209,17 +209,6 @@ C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CovenantSanctumUI.CanDepositAnima # not-yet: temporary Lua workaround
 C_CovenantSanctumUI.DepositAnima # not-yet: temporary Lua workaround
 C_CovenantSanctumUI.GetAnimaInfo # not-yet: temporary Lua workaround
-C_CraftingOrders.CancelOrder # not-yet
-C_CraftingOrders.ClaimOrder # not-yet
-C_CraftingOrders.FulfillOrder # not-yet
-C_CraftingOrders.GetCustomerOrders # not-yet
-C_CraftingOrders.GetMyOrders # not-yet
-C_CraftingOrders.ListMyOrders # not-yet
-C_CraftingOrders.PlaceNewOrder # not-yet
-C_CraftingOrders.RejectOrder # not-yet
-C_CraftingOrders.ReleaseOrder # not-yet
-C_CraftingOrders.RequestCrafterOrders # not-yet
-C_CraftingOrders.RequestCustomerOrders # not-yet
 C_CurrencyInfo.DoesWarModeBonusApply # not-yet
 C_CurrencyInfo.GetFactionGrantedByCurrency # not-yet
 C_CurrencyInfo.GetPlayerCurrencyCategoryInfo # not-yet

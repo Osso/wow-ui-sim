@@ -167,8 +167,10 @@ const CRAFTING_ORDER_METHODS: &[NamespaceMethod] = &[
     ("AreOrderNotesDisabled", stub_false),
     ("CanOrderSkillAbility", stub_false),
     ("CloseCrafterCraftingOrders", stub_noop),
+    #[cfg(not(any(feature = "retail-12-0-0", feature = "client-wowforever")))]
     ("GetClaimedOrder", stub_nil),
     ("GetCrafterBuckets", stub_empty_table),
+    #[cfg(not(any(feature = "retail-12-0-0", feature = "client-wowforever")))]
     ("GetCrafterOrders", stub_empty_table),
     ("GetCraftingOrderTime", stub_zero),
     ("GetOrderClaimInfo", c_crafting_orders_get_order_claim_info),
