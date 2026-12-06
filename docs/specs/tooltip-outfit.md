@@ -17,6 +17,11 @@
 
 - [x] Preserve the existing Retail catalog lookup, positive-integer parser, shared title builder, and zero-value miss.
 
+### Placed outfit actions
+
+- [x] **INFERRED (R88h184 pending):** `GetAction(actionSlot)` for a saved positive outfit ID uses the same catalog identity and title as `GetOutfit(outfitID)`. This does not model other native rows, icons, or the special outfit ID zero.
+- **VERIFIED (pinned consumers):** Retail and Forever `Blizzard_ActionBar/Shared/ActionButton.lua:1081` and `:1125` respectively pass their slot to `GameTooltip:SetAction`; `TooltipInfoDocumentation.lua:27` declares `GetAction` on both profiles. `Blizzard_Transmog/Blizzard_TransmogTemplates.lua:17,23,130` supplies original outfit hover and drag on both profiles.
+
 ## How it works
 
 - [Tooltip-data system](../wiki/systems/lua-api.md#tooltip-data-and-merchant-cursor-presentation)

@@ -574,19 +574,44 @@ fn append_selected_keystone_rows(
     item: &ItemInfo,
     input: Option<SlottedKeystoneTooltipInput>,
 ) -> LuaResult<()> {
-    let Some(input) = input else {
-        return Ok(());
-    };
     if !slotted_keystone_item_matches(item) {
         return Ok(());
     }
     let modifiers = selected_keystone_modifiers(state, item_id)?;
+    let Some(input) = selected_keystone_tooltip_input(state, input, &modifiers)? else {
+        return Ok(());
+    };
     let saved_top = state.top;
     state.push(tooltip);
     // INFERRED (R88z): append after common item rows; only keystone-row order is proved.
     let result = append_slotted_keystone_rows(state, tooltip, item.quality, &input, &modifiers);
     state.top = saved_top;
     result
+}
+
+// INFERRED: the selected challenge ID is also the key of supplied map UI info.
+// Explicit tooltip observations retain their native missing-record semantics.
+fn selected_keystone_tooltip_input(
+    state: &LuaState,
+    input: Option<SlottedKeystoneTooltipInput>,
+    modifiers: &[(u32, u32)],
+) -> LuaResult<Option<SlottedKeystoneTooltipInput>> {
+    if input.is_some() {
+        return Ok(input);
+    }
+    let Some(map_id) = first_item_modifier(modifiers, KEYSTONE_MAP_MODIFIER_TYPE) else {
+        return Ok(None);
+    };
+    let sim = borrow_state(state)?;
+    let Some(name) = i32::try_from(map_id)
+        .ok()
+        .and_then(|id| sim.challenge_run.maps.get(&id))
+    else {
+        return Ok(None);
+    };
+    let mut input = SlottedKeystoneTooltipInput::default();
+    input.map_names.insert(map_id, Some(name.name.clone()));
+    Ok(Some(input))
 }
 
 fn selected_keystone_modifiers(state: &LuaState, item_id: u32) -> LuaResult<Vec<(u32, u32)>> {

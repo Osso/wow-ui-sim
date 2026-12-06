@@ -20,12 +20,16 @@ use super::spell::{
     tooltip_for_unit_aura,
 };
 use super::unit::{tooltip_for_unit, tooltip_for_world_loot};
+use crate::c_api::c_tooltip_info_equipment_set::push_equipment_set_tooltip;
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+use crate::c_api::tooltip_info_retail_epoch_and_forever::c_tooltip_info_outfit::push_action_outfit;
 use crate::lua_api::globals::currency_data;
 use crate::lua_api::globals::missing_surface::item_spell::{
     current_item_upgrade_location, parse_item_guid,
 };
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::methods::{borrow_state, create_string, table_get, table_set};
+use crate::lua_api::state_types::CollectionAction;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -39,9 +43,11 @@ pub(super) fn c_tooltip_get_trait_entry(state: &mut LuaState) -> LuaResult<u32> 
 }
 
 pub(super) fn c_tooltip_get_action(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::c_api::c_tooltip_info_equipment_set::push_equipment_set_tooltip;
-    use crate::lua_api::state_types::CollectionAction;
     let slot = u32::from_stack(state, 1)?;
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    if push_action_outfit(state, slot)? {
+        return Ok(1);
+    }
     let (collection, action_spell) = {
         let sim = borrow_state(state)?;
         (
@@ -725,7 +731,6 @@ pub(super) fn c_tooltip_get_shapeshift(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn tooltip_for_forever_nonspell_action(state: &mut LuaState, slot: u32) -> LuaResult<Val> {
-    use crate::lua_api::state_types::CollectionAction;
     let (collection, macro_entry) = {
         let sim = borrow_state(state)?;
         let entry = sim
