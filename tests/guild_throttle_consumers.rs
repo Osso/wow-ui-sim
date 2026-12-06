@@ -137,7 +137,7 @@ const GUILD_PERK_HOVER: &str = r#"
     A_Admin.SetManualClock(100)
     local popup = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
     if popup then popup:GetButton2():Click() end
-    ToggleCommunitiesFrame(); CommunitiesFrame.GuildInfoTab:Click()
+    ToggleCommunitiesFrame(); CommunitiesFrame.GuildBenefitsTab:Click()
     for i=1,3 do A_Admin.AdvanceTime(.3) end
     local rows = {}
     CommunitiesFrame.GuildBenefitsFrame.Perks.ScrollBox:ForEachFrame(function(button)
@@ -146,7 +146,7 @@ const GUILD_PERK_HOVER: &str = r#"
     for _, entry in ipairs(expected) do
         local id, name = entry[1], entry[2]
         local row = assert(rows[id], 'missing perk row '..id)
-        assert(row:IsVisible() and row.Name:GetText() == name)
+        assert(row:IsVisible() and row.Name:GetText() == name, 'wrong visible perk row '..id)
         GameTooltip:Hide(); A_Admin.SetMouseOverFrame(row)
         row:GetScript('OnEnter')(row, true); A_Admin.AdvanceTime(.3)
         assert(GameTooltip:IsVisible(), 'missing perk tooltip '..name)
