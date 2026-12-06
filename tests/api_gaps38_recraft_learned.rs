@@ -482,8 +482,7 @@ fn supplied_recraft_orders_and_profession_respec() {
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn supplied_recraft_item_location_acceptance() {
-    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
-    env.exec(
+    with_templates(
         r#"
         A_Admin.AddBagItem(0,1,117,1); A_Admin.AddBagItem(0,2,159,1)
         local a,b = ItemLocation:CreateFromBagAndSlot(0,1),ItemLocation:CreateFromBagAndSlot(0,2)
