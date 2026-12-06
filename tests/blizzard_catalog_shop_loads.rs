@@ -290,7 +290,7 @@ const NAVIGATION_CASE: &str = r#"
     local receiver = {}
     for _, row in ipairs({{9101, 'featured'}, {9102, 'second-category'}}) do
         receiver.linkProductID = row[1]
-        CatalogShopMixin.SetCatalogShopLinkTagForLinkProduct(receiver)
+        frame.SetCatalogShopLinkTagForLinkProduct(receiver)
         assert(receiver.linkTag == row[2], tostring(receiver.linkTag))
     end
     local container = frame.ProductContainerFrame
@@ -306,6 +306,7 @@ const NAVIGATION_CASE: &str = r#"
     for _, item in provider:Enumerate() do table.insert(ids, item.catalogShopProductID) end
     assert(#ids == 1 and ids[1] == 9101)
     local tooltip = CreateFrame('GameTooltip', 'CatalogLaneBundleTooltip', UIParent, 'GameTooltipTemplate')
+    tooltip:SetOwner(UIParent, 'ANCHOR_NONE')
     local item = {AddTooltipPrice = function() end}
     for _, id in ipairs({9101, 9102}) do
         tooltip:ClearLines()
@@ -327,16 +328,17 @@ const REFUND_CASE: &str = r#"
     for _, raw in ipairs({731, 918}) do
         local err = raw == 731 and 1 or 2
         A_Admin.SetCatalogShopObservations(('{"failure":{"errorResultEnum":%d,"errorResultRaw":%d}}'):format(err, raw))
-        CatalogShopMixin.OnEvent_CatalogShop(receiver, 'CATALOG_SHOP_RESULT_ERROR')
+        CatalogShopFrame.OnEvent_CatalogShop(receiver, 'CATALOG_SHOP_RESULT_ERROR')
         assert(receiver.err == err and receiver.raw == raw and receiver.show == true)
     end
     A_Admin.SetCatalogShopObservations('{"refundableDecors":[{"productId":9101,"decorGuid":"Decor-1-000000000001","timeRemainingSeconds":3600,"name":"Chair","price":"12"},{"productId":9102,"decorGuid":"Decor-1-000000000002","timeRemainingSeconds":7200,"name":"Lamp","price":"28"}]}')
     local text = {SetText = function(self, value) self.text = value end}
     local refund = {RefundTextFrame={RefundText=text}, Hide=function(self) self.shown=false end, Show=function(self) self.shown=true end}
     local previousText
+    local refundMixin = rawget(__secureenv, "ProductRefundContainerMixin")
     for _, id in ipairs({9101,9102,9999}) do
         refund.productID=id
-        ProductRefundContainerMixin.UpdateState(refund)
+        refundMixin.UpdateState(refund)
         assert(refund.shown == (id ~= 9999))
         if refund.shown then
             assert(text.text and text.text ~= previousText)
@@ -376,7 +378,7 @@ fn catalog_shop_original_top_up_consumers(env: &WowLuaEnv) {
 }
 
 const TOP_UP_CASE: &str = r#"
-    local topup = CatalogShopTopUpFrame
+    local topup = _G.CatalogShopTopUpFrame or rawget(__secureenv, "CatalogShopTopUpFrame")
     local cart = CreateFromMixins(HousingMarketCartFrameMixin)
     cart.eventNamespace = 'CatalogLaneCart'
     function cart:GetParent() return UIParent end
@@ -385,7 +387,7 @@ const TOP_UP_CASE: &str = r#"
     for _, row in ipairs({{10,50,81,true},{40,140,82,false}}) do
         local warning = tostring(row[4])
         A_Admin.SetCatalogShopObservations(('{"balances":{"XVV":"%d"},"currencyOffers":[{"productId":81,"currencyCode":"XVV","amount":60},{"productId":82,"currencyCode":"XVV","amount":120}],"showHousingWarning":%s}'):format(row[1],warning))
-        CatalogShopVCFrameMixin.OpenTopUpFlow(vc)
+        CatalogShopFrame.CatalogShopVCFrame.OpenTopUpFlow(vc)
         assert(topup.currentBalance == row[1])
         assert(topup.TopUpProductContainerFrame.HousingWarningText:IsShown() == row[4])
         topup:Hide()
