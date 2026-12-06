@@ -21,3 +21,9 @@ VERIFIED (pinned Retail and Forever generated declarations): `SplashScreenDocume
 
 - INFERRED: `A_Admin.SetCharacterlessLoginActive(bool)` supplies the separate login capability used by `C_GameRules.IsCharacterlessLoginActive()`; the empty scenario is false. It does not change the active game mode.
 - UNKNOWN: Native characterless login capability source and transitions.
+
+## Recent ally pin
+
+- VERIFIED declaration: `RecentAlliesDocumentation.lua:173` (Retail), `:188` (Forever).
+- INFERRED: `A_Admin.SetRecentAllyPinExpiration(guid, expiration)` supplies the server-style expiration used by a subsequent `SetRecentAllyPinned(guid, true)` request. An enabled, known ally updates its existing `pinExpirationDate` field. Unpin clears that field; a pin request without a supplied expiration cannot fabricate one. Changed rows emit `RECENT_ALLY_DATA_UPDATED(guid)`.
+- UNKNOWN: Native expiration duration and policy when the server refuses or delays a pin.

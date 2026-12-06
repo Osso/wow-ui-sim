@@ -226,6 +226,10 @@ fn register_catalog_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     )?;
     let builder = party_pose::register_admin(builder)?;
     let builder = splash_screen::register_admin(builder)?;
+    let builder = builder.set_function(
+        "SetRecentAllyPinExpiration",
+        super::c_recent_allies::supply_pin_expiration,
+    )?;
     let builder = super::c_artifact_ui::supplement::register_admin(builder)?;
     builder
         .set_function("SetTraitOperations", trait_operations::supply)?
