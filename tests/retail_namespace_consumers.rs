@@ -220,7 +220,7 @@ const PROFILE_SURFACE: &str = r#"
             local level = {modeled_quest} and UnitLevel('player') or 0
             assert(C_QuestSession.GetProposedMaxLevelForSession() == level)
             assert((C_QuestSession.RequestSessionStart ~= nil) == {modeled_quest})
-            assert(C_QuestSession.SendSessionBeginResponse == nil)
+            assert((C_QuestSession.SendSessionBeginResponse ~= nil) == {modeled_quest})
             assert(C_QuestSession.SetQuestIsSuperTracked == nil)
         end
         assert(rawget(_G, 'C_KEY_TEXT') == nil)

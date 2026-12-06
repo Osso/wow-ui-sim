@@ -255,10 +255,11 @@ fn original_group_finder_friends_list_uses_supplied_names() {
         sim.world.premade_listings[1].metadata.guild_mates = vec!["Cedar".into()];
     }
     env.exec(r#"
+        C_LFGList.Search(2)
         local a = LFGListSearchEntryUtil_GetFriendList(1)
         local b = LFGListSearchEntryUtil_GetFriendList(2)
-        assert(a:find('Aster') and a:find('Beryl') and not a:find('Cedar'))
-        assert(b:find('Cedar') and not b:find('Aster'))
+        assert(a:find('Aster') and a:find('Beryl') and not a:find('Cedar'), a)
+        assert(b:find('Cedar') and not b:find('Aster'), b)
     "#).unwrap();
 }
 
