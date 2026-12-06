@@ -111,6 +111,8 @@ const EMPTY_EQUIPMENT_HOVER: &str = r#"
     local popup = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
     if popup then popup:GetButton2():Click() end
     A_Admin.AdvanceTime(.3)
+    A_Admin.UnequipItem(1)
+    A_Admin.UnequipItem(2)
     A_Admin.EquipItem(16, 1728)
     ToggleCharacter('PaperDollFrame')
     A_Admin.AdvanceTime(.3)
