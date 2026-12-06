@@ -49,8 +49,12 @@ pub(super) fn c_tooltip_get_action(state: &mut LuaState) -> LuaResult<u32> {
     };
     let tooltip = if let Some(id) = mount_spell {
         super::spell::tooltip_for_mount_spell_id(state, id)
+    } else if let Some(id) = action_spell {
+        tooltip_for_spell_id(state, id)
+    } else if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        tooltip_for_forever_nonspell_action(state, slot)?
     } else {
-        action_spell.map_or(Val::Nil, |id| tooltip_for_spell_id(state, id))
+        Val::Nil
     };
     state.push(tooltip);
     Ok(1)
@@ -695,4 +699,49 @@ pub(super) fn c_tooltip_get_shapeshift(state: &mut LuaState) -> LuaResult<u32> {
         table_set(state, tooltip, "id", Val::Num(form.spell_id as f64));
     }
     Ok(1)
+}
+
+fn tooltip_for_forever_nonspell_action(state: &mut LuaState, slot: u32) -> LuaResult<Val> {
+    use crate::lua_api::state_types::CollectionAction;
+    let (collection, macro_entry) = {
+        let sim = borrow_state(state)?;
+        let entry = sim
+            .action_macros
+            .get(&slot)
+            .and_then(|id| id.checked_sub(1))
+            .and_then(|index| sim.macros.get(index as usize))
+            .map(|entry| (entry.name.clone(), entry.body.clone()));
+        (sim.action_collections.get(&slot).cloned(), entry)
+    };
+    Ok(match (collection, macro_entry) {
+        (Some(CollectionAction::BattlePet(id)), _) => {
+            tooltip_for_companion_pet(state, &id).unwrap_or(Val::Nil)
+        }
+        (Some(CollectionAction::Item(id)), _) => tooltip_for_item_id(state, id),
+        (_, Some((name, body))) => tooltip_for_macro(state, &name, &body),
+        _ => Val::Nil,
+    })
+}
+
+fn tooltip_for_macro(state: &mut LuaState, name: &str, body: &str) -> Val {
+    if let Some(id) = macro_tooltip_spell(state, body) {
+        return tooltip_for_spell_id(state, id);
+    }
+    // Forever TooltipInfoSharedDocumentation.lua:121 identifies Macro as 25.
+    let saved_top = state.top;
+    let tooltip = empty_tooltip(state, 25.0);
+    state.push(tooltip);
+    stamp_data_instance(state, tooltip);
+    let lines = table_get(state, tooltip, "lines");
+    push_plain_line(state, lines, 1, name);
+    state.top = saved_top;
+    tooltip
+}
+
+fn macro_tooltip_spell(state: &LuaState, body: &str) -> Option<u32> {
+    let name = body.lines().find_map(|line| {
+        let rest = line.trim_start().strip_prefix("#showtooltip")?;
+        rest.starts_with([' ', '\t']).then_some(rest.trim())
+    })?;
+    spellbook_data::find_catalogue_spell(spellbook_data::catalogue_for_lua(state), name)
 }

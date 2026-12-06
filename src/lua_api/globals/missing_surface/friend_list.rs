@@ -20,7 +20,9 @@ struct FriendListRow {
     level: i32,
     area: &'static str,
     class_name: &'static str,
+    class_id: i32,
     race_str: &'static str,
+    race_id: i32,
     gender: i32,
     full_guild_name: &'static str,
 }
@@ -31,7 +33,9 @@ const FRIEND_LIST_ROWS: &[FriendListRow] = &[
         level: 80,
         area: "Stormwind City",
         class_name: "Paladin",
+        class_id: 2,
         race_str: "Human",
+        race_id: 1,
         gender: 2,
         full_guild_name: "Heroes of Azeroth",
     },
@@ -40,7 +44,9 @@ const FRIEND_LIST_ROWS: &[FriendListRow] = &[
         level: 80,
         area: "Duskwood",
         class_name: "Warrior",
+        class_id: 1,
         race_str: "Human",
+        race_id: 1,
         gender: 2,
         full_guild_name: "Heroes of Azeroth",
     },
@@ -260,9 +266,11 @@ fn who_rows(sim: &crate::lua_api::SimState) -> impl Iterator<Item = &'static Fri
             .to_lowercase()
     });
     FRIEND_LIST_ROWS.iter().filter(move |row| {
-        query.as_deref().is_none_or(|query| {
-            crate::c_api::who_routing::matches_local_row(row.name, row.area, row.level, query)
-        })
+        !sim.who_routing.excluded_classes.contains(&row.class_id)
+            && !sim.who_routing.excluded_races.contains(&row.race_id)
+            && query.as_deref().is_none_or(|query| {
+                crate::c_api::who_routing::matches_local_row(row.name, row.area, row.level, query)
+            })
     })
 }
 
