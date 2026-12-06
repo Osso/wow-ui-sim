@@ -6,6 +6,21 @@ use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_st
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
+mod history;
+mod match_readings;
+
+#[derive(Debug, Default)]
+pub(crate) struct CommentatorMatch {
+    history: history::History,
+    readings: match_readings::MatchReadings,
+}
+
+fn publish(state: &mut LuaState, row: &serde_json::Value) -> LuaResult<u32> {
+    let value = super::helpers::allocate_lua_value_from_json(state, row);
+    state.push(value);
+    Ok(1)
+}
+
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     // Forever 70707 CommentatorFrameDocumentation.lua:1426 declares SetMouseDisabled.
     let mouse_disabled_profile = matches!(
@@ -22,13 +37,17 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     }
     if spectating_profile {
         table_set_rust_fn_static(state, namespace, "IsSpectating", is_spectating)?;
+        history::register(state, namespace)?;
+        match_readings::register(state, namespace)?;
     }
     Ok(())
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
-        builder.set_function("SetSpectating", set_spectating)
+        builder
+            .set_function("SetSpectating", set_spectating)?
+            .set_function("SetCommentatorMatch", match_readings::supply)
     } else {
         Ok(builder)
     }

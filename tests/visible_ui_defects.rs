@@ -1609,3 +1609,13 @@ fn profession_recraft_transition_opens_distinct_recipes() {
     let env = item_consumer_env();
     env.exec(include_str!("fixtures/profession_recipe_open.lua")).unwrap();
 }
+
+#[test]
+fn original_commentator_scoreboard_and_nameplate() {
+    #[cfg(feature = "client-retail")]
+    let env = retail_visible_ui_env(true);
+    #[cfg(feature = "client-wowforever")]
+    let env = crate::common::forever_game_env();
+    env.exec(include_str!("fixtures/commentator_scoreboard_and_nameplate.lua"))
+        .unwrap();
+}
