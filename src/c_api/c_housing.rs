@@ -19,6 +19,8 @@ pub mod catalog;
 mod charter;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub mod editor;
+#[cfg(feature = "client-retail")]
+pub(crate) mod editor_observations;
 pub mod exterior;
 #[cfg(feature = "housing-inspect-mode")]
 pub mod inspect_mode;
@@ -93,6 +95,7 @@ pub(crate) fn register_admin(
     let builder = owned_houses::register_admin(builder)?;
     let builder = catalog::register_admin(builder)?;
     let builder = house_finder::register_admin(builder)?;
+    let builder = editor_observations::register_admin(builder)?;
     room_customization::register_admin(builder)
 }
 
