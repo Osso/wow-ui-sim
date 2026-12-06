@@ -291,7 +291,13 @@ A_Admin.SetCraftingOrderCrafterProfession('3', 1)
 A_Admin.SetCraftingOrderCrafterProfession('4', 1)
 assert(C_AddOns.LoadAddOn('Blizzard_Professions'))
 A_Admin.SetSelectedProfession(164)
-local page = ProfessionsFrame.OrdersPage
+local page
+if forever then
+    -- Camelot's frame omits OrdersPage, but the unfiltered TOC loads the original template.
+    page = CreateFrame('Frame', nil, ProfessionsFrame, 'ProfessionsCraftingOrderPageTemplate')
+else
+    page = ProfessionsFrame.OrdersPage
+end
 page.professionInfo = C_TradeSkillUI.GetChildProfessionInfo()
 page.orderType = Enum.CraftingOrderType.Public
 page:RequestOrders(nil, false, false)
@@ -336,7 +342,7 @@ fn original_crafting_order_customer_and_crafter_lifecycle() {
             inputs.placement_results.extend(["One", "Two", "Three", "Four"].map(customer_order_details));
             (inputs.order_recipes[&52333], inputs.order_recipes[&52334])
         };
-        let lua = format!("local recipeA, recipeB = {recipe_a}, {recipe_b}\n{ORDER_CONSUMER_CASES}");
+        let lua = format!("local forever = {}\nlocal recipeA, recipeB = {recipe_a}, {recipe_b}\n{ORDER_CONSUMER_CASES}", cfg!(feature = "client-wowforever"));
         env.exec(&lua).expect("original crafting order customer and crafter lifecycle");
         let sim = env.state().borrow();
         let inputs = &sim.crafting.reagents;
