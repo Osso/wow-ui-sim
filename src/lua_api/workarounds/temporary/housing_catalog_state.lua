@@ -331,15 +331,6 @@ local __wow_housing_customize_mode_selected_decor = {
   size = Enum.HousingCatalogEntrySize and Enum.HousingCatalogEntrySize.Small or 2,
 }
 
-local __wow_housing_decor_icon_by_id = {
-  [1001] = 0,
-  [1002] = 0,
-  [2001] = 0,
-  [91001] = 0,
-  [91002] = 0,
-  [91003] = 0,
-}
-
 local __wow_housing_decor_info_by_guid = {
   ["Decor-Selection-1001"] = {
     decorGUID = "Decor-Selection-1001",
@@ -642,9 +633,6 @@ C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
     end
     return placed
   end,
-  GetDecorIcon = function(decorID)
-    return __wow_housing_decor_icon_by_id[decorID] or 0
-  end,
   GetDecorInstanceInfoForGUID = function(decorGUID)
     return __wow_housing_decor_instance_info(__wow_housing_decor_info_by_guid[decorGUID])
   end,
@@ -675,6 +663,11 @@ C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
     __wow_housing_decor_state.selectedDecorGUID = selected and decorGUID or nil
   end,
 })
+if legacy then
+  C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
+    GetDecorIcon = function() return 0 end,
+  })
+end
 if not retail then
   C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
     GetMaxPlacementBudget = function() return 100 end,
@@ -685,21 +678,16 @@ if not retail then
 end
 C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
   CancelActiveEditing = __wow_noop,
-  GetHoveredRoomComponentInfo = function() return nil end,
   GetRecentlyUsedThemeSets = function() return { 1 } end,
   GetRecentlyUsedWallpapers = function() return { 1 } end,
   GetSelectedDecorInfo = function()
     return __wow_housing_decor_instance_info(__wow_housing_customize_mode_selected_decor)
   end,
-  GetSelectedRoomComponentInfo = function() return nil end,
   IsDecorSelected = function() return true end,
-  IsHoveringRoomComponent = function() return false end,
-  IsRoomComponentSelected = function() return false end,
   ApplyThemeToSelectedRoomComponent = __wow_noop,
   ApplyWallpaperToSelectedRoomComponent = __wow_noop,
   ApplyWallpaperToAllWalls = __wow_noop,
   ApplyThemeToRoom = __wow_noop,
-  ClearTargetRoomComponent = __wow_noop,
   CommitDyesForSelectedDecor = function() return true end,
   GetNumDyesToSpendOnSelectedDecor = function() return 0 end,
 
@@ -724,6 +712,11 @@ if not retail then
 end
 if not retail then
   C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
+    GetHoveredRoomComponentInfo = function() return nil end,
+    GetSelectedRoomComponentInfo = function() return nil end,
+    IsHoveringRoomComponent = function() return false end,
+    IsRoomComponentSelected = function() return false end,
+    ClearTargetRoomComponent = __wow_noop,
     GetThemeSetInfo = function(themeSetID)
       return __wow_housing_theme_set_names[themeSetID]
     end,

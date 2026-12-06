@@ -20,11 +20,7 @@ pub use limits::StorageCounts;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(super) use limits::register as register_limits;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-pub(crate) fn register_limits_admin(
-    builder: crate::lua_bridge::TableBuilder,
-) -> rilua::LuaResult<crate::lua_bridge::TableBuilder> {
-    register_base_entry_admin(limits::register_admin(builder)?)
-}
+pub(crate) use limits::register_admin as register_limits_admin;
 
 pub(super) use decor_identity::register as register_decor_identity;
 pub(super) use queries::register;
@@ -40,7 +36,7 @@ pub(super) fn register_admin(
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-fn register_base_entry_admin(
+pub(super) fn register_base_entry_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> rilua::LuaResult<crate::lua_bridge::TableBuilder> {
     builder.set_function("SetHousingCatalogBaseEntry", set_base_entry)

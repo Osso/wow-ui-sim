@@ -15,7 +15,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder
+    super::catalog::register_base_entry_admin(builder)?
         .set_function("SetHousingNeighborhoodManager", supply_manager)?
         .set_function("SetHousingMarketShopEnabled", supply_market_shop_enabled)?
         .set_function(

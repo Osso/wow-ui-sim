@@ -14,6 +14,8 @@ const DECOR_ENTRY_TYPE: i32 = 1;
 pub(in crate::c_api::c_housing) fn register(state: &mut LuaState) -> LuaResult<()> {
     let decor = ensure_namespace(state, "C_HousingDecor")?;
     table_set_rust_fn_static(state, decor, "GetDecorHyperlink", decor_hyperlink)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    table_set_rust_fn_static(state, decor, "GetDecorIcon", decor_icon)?;
     table_set_rust_fn_static(state, decor, "GetDecorName", decor_name)
 }
 
@@ -54,5 +56,27 @@ fn seeded_decor_name(id: i32) -> Option<&'static str> {
         1002 | 91002 => Some("Azure Upholstery"),
         2001 | 91003 => Some("Azure Reading Lamp"),
         _ => None,
+    }
+}
+
+// VERIFIED: both pinned HousingDecorUIDocumentation.lua:125–139 allow no return.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn decor_icon(state: &mut LuaState) -> LuaResult<u32> {
+    let record_id = read_public_integer(Val::from_stack(state, 1)?, "decorID")?;
+    let id = HousingCatalogEntryID {
+        record_id,
+        entry_type: DECOR_ENTRY_TYPE,
+    };
+    let icon = borrow_state(state)?
+        .housing
+        .catalog
+        .presentations
+        .get(&id)
+        .map(|row| row.icon_texture);
+    if let Some(icon) = icon {
+        state.push(Val::Num(f64::from(icon)));
+        Ok(1)
+    } else {
+        Ok(0)
     }
 }

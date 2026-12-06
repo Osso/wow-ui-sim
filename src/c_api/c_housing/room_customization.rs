@@ -98,7 +98,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     ] {
         table_set_rust_fn_static(state, ns, name, function)?;
     }
-    Ok(())
+    register_component_queries(state, ns)
 }
 
 fn selector(args: &[Val], index: usize) -> LuaResult<i32> {
@@ -182,4 +182,120 @@ fn supply_selected(state: &mut LuaState) -> LuaResult<u32> {
     let value = read_component(state)?;
     borrow_state_mut(state)?.housing.room_customization.selected = value;
     Ok(0)
+}
+
+// VERIFIED: Retail HousingCustomizeModeUIDocumentation.lua:89–92,114–122,205–213,277–295.
+fn register_component_queries(
+    state: &mut LuaState,
+    ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    for (name, function) in [
+        (
+            "GetHoveredRoomComponentInfo",
+            hovered_component as rilua::RustFn,
+        ),
+        ("IsHoveringRoomComponent", is_hovered),
+        ("GetSelectedRoomComponentInfo", selected_component),
+        ("IsRoomComponentSelected", is_selected),
+        ("ClearTargetRoomComponent", clear_selected),
+    ] {
+        table_set_rust_fn_static(state, ns, name, function)?;
+    }
+    Ok(())
+}
+
+fn hovered_component(state: &mut LuaState) -> LuaResult<u32> {
+    let observed = borrow_state(state)?
+        .housing
+        .room_customization
+        .hovered
+        .clone();
+    push_component(state, observed)
+}
+
+fn selected_component(state: &mut LuaState) -> LuaResult<u32> {
+    let observed = borrow_state(state)?
+        .housing
+        .room_customization
+        .selected
+        .clone();
+    push_component(state, observed)
+}
+
+fn is_hovered(state: &mut LuaState) -> LuaResult<u32> {
+    let hovered = borrow_state(state)?
+        .housing
+        .room_customization
+        .hovered
+        .is_some();
+    state.push(Val::Bool(hovered));
+    Ok(1)
+}
+
+fn is_selected(state: &mut LuaState) -> LuaResult<u32> {
+    let selected = borrow_state(state)?
+        .housing
+        .room_customization
+        .selected
+        .is_some();
+    state.push(Val::Bool(selected));
+    Ok(1)
+}
+
+fn clear_selected(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?.housing.room_customization.selected = None;
+    Ok(0)
+}
+
+fn push_component(state: &mut LuaState, observed: Option<RoomComponent>) -> LuaResult<u32> {
+    let Some(component) = observed else {
+        state.push(Val::Nil);
+        return Ok(1);
+    };
+    let row = create_table(state);
+    state.push(row);
+    let room_guid = create_string(state, &component.room_guid);
+    table_set_static(state, row, "roomGUID", room_guid);
+    table_set_static(
+        state,
+        row,
+        "canBeCustomized",
+        Val::Bool(component.can_be_customized),
+    );
+    set_component_numbers(state, row, &component);
+    let themes = create_table(state);
+    state.push(themes);
+    for (index, theme) in component.available_theme_sets.iter().enumerate() {
+        set_table_array(
+            state,
+            themes,
+            (index + 1) as i64,
+            Val::Num(f64::from(*theme)),
+        );
+    }
+    table_set_static(state, row, "availableThemeSets", themes);
+    state.top -= 1;
+    Ok(1)
+}
+
+fn set_component_numbers(state: &mut LuaState, table: Val, component: &RoomComponent) {
+    for (name, value) in [
+        ("type", Some(component.component_type)),
+        ("componentID", Some(component.component_id)),
+        ("currentThemeSet", component.current_theme_set),
+        ("currentWallpaper", component.current_wallpaper),
+        (
+            "currentRoomComponentTextureRecID",
+            component.current_texture,
+        ),
+        ("ceilingType", Some(component.ceiling_type)),
+        ("doorType", Some(component.door_type)),
+    ] {
+        table_set_static(
+            state,
+            table,
+            name,
+            value.map_or(Val::Nil, |n| Val::Num(f64::from(n))),
+        );
+    }
 }

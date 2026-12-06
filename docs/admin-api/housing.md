@@ -62,7 +62,7 @@ See the [housing service contract](../specs/c-factory-m5-services.md).
 
 Supplies or replaces one top-level category record (no subcategories, one explicit editor-mode context). `icon` can be nil; `anyStoredEntries` is an explicit boolean. Supply before opening or reopening the original catalog. The gameplay login fixture ensures the `All` category exists; an explicit supplied All record is preserved.
 
-### `A_Admin.SetHousingCatalogBaseEntry(json)` (Retail)
+### `A_Admin.SetHousingCatalogBaseEntry(json)` (Retail and Forever)
 
 Supplies one base entry, variant 0 and its presentation record. Supply records before opening the catalog; no stock ownership or entry records are inferred.
 
@@ -126,3 +126,7 @@ See [the observation contract](../specs/housing-editor-supplied-observations.md)
 - INFERRED: `A_Admin.SetHousingFixtureHovered(hovered)` supplies the exterior fixture hover state, independently of the house exterior hover state.
 
 INFERRED: these setters supply offline observations, not a simulation of pointer hit-testing or server budget updates. See [the observation spec](../specs/housing-editor-supplied-observations.md).
+
+### Room component observations (Retail)
+
+`A_Admin.SetHousingHoveredRoomComponent(json)` and `A_Admin.SetHousingSelectedRoomComponent(json)` replace separate supplied observations. The JSON follows the documented `HousingRoomComponentInstanceInfo` field names; use JSON `null` to clear the respective observation. See [room customization](../specs/housing-room-customization-catalog.md).
