@@ -16,6 +16,14 @@ The simulator exposes supplied vendor, currency, and pending chest reward state 
 
 - [x] Supplied catalog, currency, and reward changes notify the Blizzard consumer paths. The local response events are INFERRED (R88ep), because native response event names and order are unknown.
 
+### Vendor interaction
+
+- [x] Retail and Forever expose supplied per-item `timeRemaining` and `refundTimeRemaining` seconds, and independent animation toggle flags (`SetPerksProgramAnimationToggles`). INFERRED: the snapshots, not a fabricated native deadline, supply both time values.
+- [x] `SetFrozenPerksVendorItem` consumes the held catalog ID and sends the frozen-item update; `ClearFrozenPerksVendorItem` removes the frozen selection; `CloseInteraction` releases the held item and emits the documented close event. INFERRED: lifecycle and refresh order. `SetPerksProgramDraggedItem` supplies held state independently of profile-specific pickup APIs.
+- [x] Purchase, refund and cart checkout submit distinct ID lists against supplied catalog state, set `isPurchasePending`, and refresh affected items. INFERRED: request eligibility and pending state. A subsequent supplied catalog snapshot determines settlement; the simulator does not invent server success, refund amounts or expiry rules.
+- [x] `ItemSelectedTelemetry` records the chosen vendor item locally; `GetPerksProgramRequests` reads the local submission history, without transmitting telemetry or purchasing anything remotely.
+- VERIFIED declaration source: Retail and Forever `Blizzard_APIDocumentationGenerated/PerksProgramDocumentation.lua:11–15,104–240,264–267,297–305,365–373`. UNKNOWN native validation, timer progression, response timing, and telemetry transport.
+
 ## How it works
 
 - [Perks Program supplied-state flow](../wiki/systems/perks-program-supplied-state.md)
@@ -41,4 +49,4 @@ The simulator exposes supplied vendor, currency, and pending chest reward state 
 ## Out of scope
 
 - `GetAvailableCategoryIDs()` and `GetCategoryInfo()` remain in the existing category model and are unchanged.
-- Purchases, refunds, live vendor availability, and other Perks Program members are not part of this supplied-state model.
+- Remote purchase/refund settlement and live vendor availability are not part of this supplied-state model.
