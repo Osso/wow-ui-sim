@@ -531,7 +531,6 @@ C_ScrappingMachineUI.GetScrapSpellID # not-yet
 C_ScrappingMachineUI.RemoveCurrentScrappingItem # not-yet
 C_ScrappingMachineUI.RemoveItemToScrap # not-yet
 C_ScrappingMachineUI.ScrapItems # not-yet
-C_SeasonInfo.GetCurrentDisplaySeasonExpansion # not-yet
 C_Secrets.CanCompareUnitTokens # not-yet
 C_Secrets.GetPowerTypeSecrecy # not-yet
 C_Secrets.GetSpellCastSecrecy # not-yet

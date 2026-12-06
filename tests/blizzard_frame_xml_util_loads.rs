@@ -590,3 +590,18 @@ fn blizzard_frame_xml_util_publishes_dragonriding_and_arena_namespaces(env: &Wow
     );
 }
 }
+
+prefork_full_ui_case! {
+fn original_pvp_season_text_reads_display_expansion(env: &WowLuaEnv) {
+    env.exec(r#"
+        assert(debug.getinfo(PVPUtil.GetCurrentSeasonText, 'S').source:find('PVPUtil.lua',1,true))
+        A_Admin.SetRatedPvpSeason([[{"displaySeason":3}]])
+        for _, expansion in ipairs({LE_EXPANSION_DRAGONFLIGHT, LE_EXPANSION_WAR_WITHIN}) do
+            A_Admin.SetCurrentDisplaySeasonExpansion(expansion)
+            assert(PVPUtil.GetCurrentSeasonText() == EXPANSION_SEASON_NAME:format(GetExpansionName(expansion),3))
+        end
+        A_Admin.SetCurrentDisplaySeasonExpansion(nil)
+        assert(PVPUtil.GetCurrentSeasonText() == nil)
+    "#).unwrap();
+}
+}

@@ -677,7 +677,6 @@ C_ScrappingMachineUI.GetScrapSpellID # not-yet
 C_ScrappingMachineUI.RemoveCurrentScrappingItem # not-yet
 C_ScrappingMachineUI.RemoveItemToScrap # not-yet
 C_ScrappingMachineUI.ScrapItems # not-yet
-C_SeasonInfo.GetCurrentDisplaySeasonExpansion # not-yet
 C_SecureTransfer.AcceptTrade # not-yet
 C_SecureTransfer.Cancel # not-yet
 C_SecureTransfer.CompleteHousingPurchase # not-yet

@@ -92,6 +92,7 @@ pub struct MythicPlusState {
     pub current_season: i32,
     /// Retail/Forever default to the inferred newest season; other profiles keep 0.
     pub display_season_id: i32,
+    pub display_season_expansion: Option<i32>,
     /// Expansion-local number drawn by the Challenges title, not a DB2 row ID.
     pub ui_season_number: Option<i32>,
     pub milestone_season_id: i32,
@@ -121,6 +122,7 @@ pub struct MythicPlusState {
 impl Default for MythicPlusState {
     fn default() -> Self {
         Self {
+            display_season_expansion: None,
             last_weekly_chest: None,
             leaver_warning_deadline: 0,
             current_affixes: vec![MythicPlusAffix {
