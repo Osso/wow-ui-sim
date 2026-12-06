@@ -15,7 +15,7 @@ const TOOLTIP_LINE_SPACING: f32 = 2.0;
 const TOOLTIP_HEADER_FONT_SIZE: f32 = 14.0;
 const TOOLTIP_BODY_FONT_SIZE: f32 = 12.0;
 const APPROX_GLYPH_WIDTH: f32 = 0.55;
-const TEXTURE_LINE_SIZE: f32 = 28.0;
+pub(super) const TEXTURE_LINE_SIZE: f32 = 28.0;
 
 pub(crate) fn refresh_tooltip_geometry(sim: &mut crate::lua_api::state::SimState, tooltip_id: u64) {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
@@ -496,7 +496,7 @@ fn estimated_line_height(line: &TooltipLine, font_size: f32) -> f32 {
 fn has_texture_row(line: &TooltipLine) -> bool {
     matches!(
         line.texture,
-        Some(TooltipTexture::FileDataId(_) | TooltipTexture::Atlas(_))
+        Some(TooltipTexture::FileDataId(_) | TooltipTexture::Path(_) | TooltipTexture::Atlas(_))
     )
 }
 

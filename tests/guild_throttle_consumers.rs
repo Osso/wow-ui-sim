@@ -133,6 +133,46 @@ fn retail_guild_perks_display_exact_catalog_metadata() {
     .expect("original guild perk rows must display distinct names and icons");
 }
 
+const GUILD_PERK_HOVER: &str = r#"
+    A_Admin.SetManualClock(100)
+    local popup = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
+    if popup then popup:GetButton2():Click() end
+    ToggleCommunitiesFrame(); CommunitiesFrame.GuildBenefitsTab:Click()
+    for i=1,3 do A_Admin.AdvanceTime(.3) end
+    local rows = {}
+    CommunitiesFrame.GuildBenefitsFrame.Perks.ScrollBox:ForEachFrame(function(button)
+        rows[button.spellID] = button
+    end)
+    for _, entry in ipairs(expected) do
+        local id, name = entry[1], entry[2]
+        local row = assert(rows[id], 'missing perk row '..id)
+        assert(row:IsVisible() and row.Name:GetText() == name, 'wrong visible perk row '..id)
+        GameTooltip:Hide(); A_Admin.SetMouseOverFrame(row)
+        row:GetScript('OnEnter')(row, true); A_Admin.AdvanceTime(.3)
+        assert(GameTooltip:IsVisible(), 'missing perk tooltip '..name)
+        assert(GameTooltip:GetLeftLine(1):GetText() == name, 'wrong perk tooltip '..name)
+        assert(GameTooltip:GetPrimaryTooltipData().id == id)
+        assert(C_Spell.GetSpellLink(id):find('|Hspell:'..id..'|h['..name..']|h', 1, true))
+        assert(C_TooltipInfo.GetSpellByID(id).lines[1].leftText == name)
+        row:GetScript('OnLeave')(row)
+        assert(not GameTooltip:IsShown())
+    end
+    assert(C_Spell.GetSpellLink(0) == nil)
+    local unknown = C_TooltipInfo.GetSpellByID(0)
+    assert(not unknown or #unknown.lines == 0)
+"#;
+
+#[test]
+fn communities_guild_perk_hover_displays_catalog_spell_identity() {
+    let env = load_communities();
+    #[cfg(feature = "client-retail")]
+    let input = "A_Admin.SetGuildPerks(83944,1,78633,2,19750,3); local expected={{83944,'Hasty Hearth'},{78633,'Mount Up'},{19750,'Flash of Light'}}";
+    #[cfg(feature = "client-wowforever")]
+    let input = "A_Admin.SetGuildPerks(430,1,1064,2,19750,3); local expected={{430,'Drink'},{1064,'Chain Heal'},{19750,'Flash of Light'}}";
+    env.exec(&format!("{input}\n{GUILD_PERK_HOVER}"))
+        .expect("original perk hover must show the correct spell identity");
+}
+
 #[cfg(feature = "client-retail")]
 fn assert_stream_marker(env: &WowLuaEnv, stream: u64) {
     assert_eq!(

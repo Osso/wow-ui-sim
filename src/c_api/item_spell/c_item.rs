@@ -101,8 +101,7 @@ pub(crate) fn item_link_with_fields(item_id: u32, fields: &[i64]) -> Option<Stri
 }
 
 pub(crate) fn spell_link_for_id(spell_id: u32) -> Option<String> {
-    use crate::spells;
-    let spell = spells::get_spell(spell_id)?;
+    let spell = crate::spell_lookup::get_spell(spell_id)?;
     Some(format_spell_link(spell_id, spell.name))
 }
 

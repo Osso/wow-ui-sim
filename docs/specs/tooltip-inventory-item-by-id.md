@@ -56,6 +56,7 @@ unnamed (UNKNOWN), and the bank is not part of the modelled carried inventory, s
 neither is searched.
 
 - [x] **VERIFIED (Retail 12.1.5.70688; Forever 1.60.1.70707):** the found instance's gem/socket projection is copied before item construction. **VERIFIED (simulator test):** two bag instances of the same item retain distinct `socketType`, `gemIcon`, and `gemItemID` rows through the original `GameTooltip:SetInventoryItemByID` consumer; the original `GemSocket` rule renders the supplied gem and empty-socket textures.
+- [x] **INFERRED (Forever simulator policy):** the runtime-selected `TooltipDataRules.lua:18–33` forwards empty socket paths to `GameTooltip:AddTexture`. The separate texture-row producer accepts the path and projects a visible icon using its existing row size and the shared inline texture renderer. This must preserve two distinct Red/Blue rows and one Yellow row through both bag hover and inventory-by-ID, without leaking icons to the next tooltip. Native Forever row text, region lifetime, placement and size are UNKNOWN.
 - [ ] **UNKNOWN (native):** which items or instance states trigger each socket row. The simulator emits only explicit host-supplied instance rows.
 - [ ] **INFERRED (simulator mapping):** supplied socket metadata uses `Enum.TooltipDataLineType.GemSocket` (3), declared by pinned `TooltipInfoSharedDocumentation.lua:37` and consumed by `TooltipDataRules.lua:18-33`; native row selection and complete row fields are not established.
 

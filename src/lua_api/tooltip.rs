@@ -8,6 +8,7 @@ use crate::widget::{Anchor, AnchorPoint};
 #[derive(Clone)]
 pub enum TooltipTexture {
     FileDataId(u32),
+    Path(String),
     Atlas(String),
     /// Retail/PTR images attached to this existing row (WM63 S8L, WM84).
     Attachments(Vec<TooltipAttachment>),
