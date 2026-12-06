@@ -37,7 +37,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     register_garrison(state)?;
     register_mythicplus(state)?;
     register_transmogcollection(state)?;
-    Ok(())
+    super::trait_operations::register(state)
 }
 
 fn register_azeriteessence(state: &mut LuaState) -> LuaResult<()> {
