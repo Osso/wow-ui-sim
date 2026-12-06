@@ -57,7 +57,10 @@ checkRecipe(2662, 'Copper Chain Pants', auditPants > 0)
 checkRecipe(2660, 'Rough Sharpening Stone', auditStone > 0)
 if auditPants > 0 then
     local box = list.SearchBox
-    assert(box:IsVisible()); box:SetFocus(); box:SetText('Copper Chain Pants'); tick()
+    assert(box:IsVisible()); box:SetFocus(); box:SetText('Rough Sharpening Stone'); tick()
+    assert(#C_TradeSkillUI.GetFilteredRecipeIDs() == 0, 'search excludes the makeable recipe')
+    checkRecipe(2662, 'Copper Chain Pants', false)
+    box:SetText('Copper Chain Pants'); tick()
     local ids = C_TradeSkillUI.GetFilteredRecipeIDs()
     assert(#ids == 1 and ids[1] == 2662, 'search control')
     checkRecipe(2662, 'Copper Chain Pants', true)
