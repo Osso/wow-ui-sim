@@ -2,9 +2,11 @@ use super::super::{
     LINE_TYPE_SPELL_NAME, TOOLTIP_TYPE_COMPANION_PET, TOOLTIP_TYPE_ITEM, TOOLTIP_TYPE_SPELL,
     TOOLTIP_TYPE_UNIT_AURA,
 };
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+use super::builders::pet_action_spell_id;
 use super::builders::{
-    RetailSellPriceRequest, empty_tooltip, pet_action_spell_id, push_plain_line, push_tooltip_line,
-    stamp_data_instance, tooltip_for_item_id, tooltip_for_item_id_with_request,
+    RetailSellPriceRequest, empty_tooltip, push_plain_line, push_tooltip_line, stamp_data_instance,
+    tooltip_for_item_id, tooltip_for_item_id_with_request,
 };
 use super::sources::{
     inbox_attachment_item_id, merchant_item_id, parse_spell_source, recipe_output_item,
@@ -614,6 +616,12 @@ pub(super) fn c_tooltip_get_lfg_dungeon(state: &mut LuaState) -> LuaResult<u32> 
     Ok(1)
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(super) fn c_tooltip_get_pet_action(state: &mut LuaState) -> LuaResult<u32> {
+    crate::c_api::c_tooltip_info_pet_action::get_pet_action(state)
+}
+
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(super) fn c_tooltip_get_pet_action(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
     match pet_action_spell_id(state, slot) {
