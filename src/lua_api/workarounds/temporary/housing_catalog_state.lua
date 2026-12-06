@@ -331,15 +331,6 @@ local __wow_housing_customize_mode_selected_decor = {
   size = Enum.HousingCatalogEntrySize and Enum.HousingCatalogEntrySize.Small or 2,
 }
 
-local __wow_housing_decor_name_by_id = {
-  [1001] = "Sunspire Chair",
-  [1002] = "Azure Upholstery",
-  [2001] = "Azure Reading Lamp",
-  [91001] = "Sunspire Chair",
-  [91002] = "Azure Upholstery",
-  [91003] = "Azure Reading Lamp",
-}
-
 local __wow_housing_decor_icon_by_id = {
   [1001] = 0,
   [1002] = 0,
@@ -652,21 +643,11 @@ C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
     end
     return placed
   end,
-  GetDecorHyperlink = function(decorID)
-    local name = __wow_housing_decor_name_by_id[decorID]
-    if not name then
-      return nil
-    end
-    return string.format("|cff66bbff|Hhousingdecor:%d|h[%s]|h|r", decorID, name)
-  end,
   GetDecorIcon = function(decorID)
     return __wow_housing_decor_icon_by_id[decorID] or 0
   end,
   GetDecorInstanceInfoForGUID = function(decorGUID)
     return __wow_housing_decor_instance_info(__wow_housing_decor_info_by_guid[decorGUID])
-  end,
-  GetDecorName = function(decorID)
-    return __wow_housing_decor_name_by_id[decorID] or ""
   end,
   GetHoveredDecorInfo = function()
     local decorGUID = __wow_housing_decor_state.hoveredDecorGUID

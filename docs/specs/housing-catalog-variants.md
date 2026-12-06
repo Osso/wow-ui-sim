@@ -15,6 +15,13 @@ Bounded 12.0.5 catalog identity contract from [retained changes](../../data/patc
 - [ ] `GetCatalogEntryInfo(entryID)` remains base info: explicit record/type/item/name/trophy fields, no synthesized `entryID`, `entryVariantID`, `variantIdentifier` or variant `numStored`. This is a bounded field subset, not a complete entry DTO.
 - [ ] **Inferred simulator lookup policy:** absent full variant keys return nil; absent base entries return nil and variant lists are empty. Wrong type must not resolve solely by record ID; no seed/numeric/variant-one fallback. Native invalid-enum, malformed-input, coercion and error behavior remain unknown.
 
+### Decor chat links
+
+- [x] **INFERRED (simulator contract):** `C_HousingDecor.GetDecorHyperlink(recordID)` and `GetDecorName(recordID)` must read the supplied base record with entry type `Decor`, including when that record ID has an existing fixture name or was not previously known. A room with the same record ID must not supply its name. The original Retail Catalog card's Shift-click must insert the link for its selected preview into the active chat draft. Preserve the existing non-catalog placed/shop fixture identities and unknown-ID miss behavior.
+- **VERIFIED (pinned Retail and Forever):** `HousingDecorUIDocumentation.lua:109,157` declares both methods; `HousingCatalogConstantsDocumentation.lua:50` declares `Decor = 1`. Retail `Blizzard_HousingDashboard.toc:5` and `Blizzard_HousingTemplates.toc:5` require the standard game type; the Forever profile selects `camelot` and `mainline`, not `standard`. The shared producer remains available there, but the Dashboard interaction is not a selected consumer.
+- **UNKNOWN (native):** exact hyperlink formatting, color and miss arity. Preserve the simulator's existing format; make no claim of native click-through behavior.
+- Tests: `tests/visible_ui_defects.rs::retail_housing_catalog_inserts_selected_decor_chat_link` and `tests/housing_decor.rs::decor_links_use_explicit_catalog_identity`.
+
 ### ByItem / ByRecordID — bounded 12.0.5 producers (2026-10-01)
 
 Tests/spec input `1e452eac3` has actual parent compiled RED at `d672038d2`: **0 passed, 12 failed**. Explicit C API base selectors replace the two seeded query publishers at `346c7e1be`; saved compiled GREEN and independent bounded acceptance are recorded below. Exact retained rows `global api-C_HousingCatalog-GetCatalogEntryInfoByItem-284` and `global api-C_HousingCatalog-GetCatalogEntryInfoByRecordID-286` remove `tryGetOwnedInfo`. Only these two removed-trailing-argument deltas receive bounded coverage; no broad-query/native/whole-row claim.

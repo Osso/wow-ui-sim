@@ -5,6 +5,7 @@ use std::collections::HashMap;
 
 mod categories;
 mod category_search;
+mod decor_identity;
 mod input;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod limits;
@@ -21,6 +22,7 @@ pub(super) use limits::register as register_limits;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) use limits::register_admin as register_limits_admin;
 
+pub(super) use decor_identity::register as register_decor_identity;
 pub(super) use queries::register;
 pub(super) use storage::publish_storage_update;
 pub(crate) use storage::set_variant_stored_count;

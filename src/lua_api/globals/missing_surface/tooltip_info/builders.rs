@@ -865,6 +865,18 @@ pub(super) fn tooltip_for_item_id_with_request(
     tooltip_for_item_info_with_request(state, item_id, item, request)
 }
 
+pub(super) fn tooltip_for_bag_item_id(
+    state: &mut LuaState,
+    item_id: u32,
+    request: Option<RetailSellPriceRequest>,
+    projection: &[crate::c_api::item_tooltip::ItemSocketProjectionRow],
+) -> Val {
+    let Some(item) = items::get_item(item_id) else {
+        return empty_tooltip(state, TOOLTIP_TYPE_ITEM);
+    };
+    build_item_tooltip(state, item_id, item, request, Some(projection))
+}
+
 pub(super) fn tooltip_for_item_info(
     state: &mut LuaState,
     item_id: u32,
