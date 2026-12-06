@@ -1,12 +1,13 @@
 # Commentator match scoreboard and player presentation
 
-The original `Blizzard_Commentator` scoreboard and nameplate consume match observations and a persistent, caller-owned history snapshot. Retail and Forever declarations in `CommentatorFrameDocumentation.lua` specify the API shapes: 145, 294, 323, 542, 660, 770, 897, 1166, 1332, 1539; history structures at 1814–1889 (Forever).
+VERIFIED (declarations): the original `Blizzard_Commentator` scoreboard and nameplate consume match observations and a persistent, caller-owned history snapshot. Retail and Forever declarations in `CommentatorFrameDocumentation.lua` specify the API shapes: 145, 294, 323, 542, 660, 770, 897, 1166, 1332, 1539; history structures at 1814–1889 (Forever).
 
 ## What it must do
 
 - [ ] INFERRED: `SetCommentatorHistory` replaces the supplied series, team directory and name override directory; `GetCommentatorHistory` returns an independent snapshot in the declared structure.
 - [ ] INFERRED: `GetOrCreateSeries` finds a series by its pair of team names, independent of ordering, or creates it with zero scores. `SetSeriesScore` changes only the named team's score. `ResetSeriesScores` clears both scores for that pair.
-- [ ] INFERRED: `A_Admin.SetCommentatorMatch` replaces the current observation (`teamNames`, `dampeningPercent`, `unitColors` as token-to-RGBA, `crowdControl` as token-to-`{spellId, expiration, duration}`). The scoreboard reads current team names and dampening; the nameplate reads its token's color and CC timing. An absent CC observation returns no values; an absent color is an explicit missing-input error.
+- [ ] INFERRED: `A_Admin.SetCommentatorMatch` replaces the current observation (`teamNames`, `dampeningPercent`, `unitColors` as token-to-RGBA, `crowdControl` as token-to-`{spellId, expiration, duration}`). The scoreboard reads current team names and dampening; the nameplate reads its token's color and CC timing. An absent CC observation returns no values.
+- [ ] INFERRED: An absent color is an explicit missing-input error; native fallback is UNKNOWN.
 - [ ] INFERRED: The nameplate reads a supplied override by original player name; absent overrides return no values.
 
 ## How it works
