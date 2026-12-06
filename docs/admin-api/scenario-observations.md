@@ -268,3 +268,5 @@ On Retail and Forever, `A_Admin.SetGarrisonTalentProgress(json)` replaces the sn
 Forever also accepts `A_Admin.SetGarrisonTalentCatalog(json)` to replace `trees` and `talents` (objects keyed by IDs). Use the record schema in the [Retail projection](../../data/db2/retail-12.1.5.70783/garrison-talent-catalog.json) for the input format, not as Forever data. Tree membership comes from each talent's `treeID`; talent `ranks` contain the zero-based `index`, `duration`, `perkSpellID`, `goldCost`, and `costs` array. `ability` and `socketInfo` can be nil when unlinked. Supply matching rows for each selected Sanctum feature. The catalog is empty until supplied on Forever. Retail uses its pinned catalog, not the Forever input.
 
 The [collection, recipe and party read projections spec](../specs/collection-recipe-party-read-projections.md) documents `wardrobeAcquisition` in `SetCollectionObservation` and `rankedRecipeSpells` in `SetClientCatalog`.
+
+- `A_Admin.SetCommentatorMatch(json)` replaces current commentator match observations; see [commentator match scoreboard](../specs/commentator-match-scoreboard.md) for fields and semantics.

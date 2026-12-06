@@ -1164,6 +1164,7 @@ pub struct SimState {
     pub transmog_availability: crate::c_api::transmog_availability::TransmogAvailability,
     /// Supplied spectating scenario; false is a simulator default, not a native observation.
     pub spectating: bool,
+    pub(crate) commentator_match: crate::c_api::c_commentator::CommentatorMatch,
     /// Supplied Mists scenario eligibility and failure reason; None leaves policy unknown.
     pub scenario_finder_availability: Option<(bool, String)>,
     /// Supplied Mists active-party minimum; None leaves native policy unknown.

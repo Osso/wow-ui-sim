@@ -954,6 +954,7 @@ macro_rules! build_empty_sim_state {
             transmog_availability: crate::c_api::transmog_availability::TransmogAvailability::stock(
             ),
             spectating: false,
+            commentator_match: Default::default(),
             scenario_finder_availability: None,
             mists_party_min_level: None,
             lfg_category_info: default_lfg_category_info(),

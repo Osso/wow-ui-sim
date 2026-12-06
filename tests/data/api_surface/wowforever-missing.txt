@@ -100,7 +100,6 @@ C_Commentator.ClearLookAtTarget # not-yet
 C_Commentator.EnterInstance # not-yet
 C_Commentator.ExitInstance # not-yet
 C_Commentator.FindSpectatedUnit # not-yet
-C_Commentator.FindTeamNameInCurrentInstance # not-yet
 C_Commentator.FindTeamNameInDirectory # not-yet
 C_Commentator.FlushCommentatorHistory # not-yet
 C_Commentator.FollowPlayer # not-yet
@@ -113,34 +112,28 @@ C_Commentator.GetCamera # intentionally-unsupported: 3D camera/model
 C_Commentator.GetCameraCollision # intentionally-unsupported: 3D camera/model
 C_Commentator.GetCameraPosition # intentionally-unsupported: 3D camera/model
 C_Commentator.GetCombatEventInfo # not-yet
-C_Commentator.GetCommentatorHistory # not-yet
 C_Commentator.GetCommentatorMatchDataState # not-yet
 C_Commentator.GetCurrentMapID # not-yet
-C_Commentator.GetDampeningPercent # not-yet
 C_Commentator.GetIndirectSpellID # not-yet
 C_Commentator.GetInstanceInfo # not-yet
 C_Commentator.GetMapInfo # not-yet
 C_Commentator.GetMatchDuration # not-yet
 C_Commentator.GetNumPlayers # not-yet
-C_Commentator.GetOrCreateSeries # not-yet
 C_Commentator.GetPlayerAuraInfo # not-yet
 C_Commentator.GetPlayerAuraInfoByUnit # not-yet
 C_Commentator.GetPlayerCooldownInfo # not-yet
 C_Commentator.GetPlayerCooldownInfoByUnit # not-yet
 C_Commentator.GetPlayerCrowdControlInfo # not-yet
-C_Commentator.GetPlayerCrowdControlInfoByUnit # not-yet
 C_Commentator.GetPlayerData # not-yet
 C_Commentator.GetPlayerFlagInfo # not-yet
 C_Commentator.GetPlayerFlagInfoByUnit # not-yet
 C_Commentator.GetPlayerItemCooldownInfo # not-yet
 C_Commentator.GetPlayerItemCooldownInfoByUnit # not-yet
-C_Commentator.GetPlayerOverrideName # not-yet
 C_Commentator.GetPlayerSpellCharges # not-yet
 C_Commentator.GetPlayerSpellChargesByUnit # not-yet
 C_Commentator.GetSmoothFollowTransitioning # not-yet
 C_Commentator.GetStartLocation # not-yet
 C_Commentator.GetTeamColor # not-yet
-C_Commentator.GetTeamColorByUnit # not-yet
 C_Commentator.GetTimeLeftInMatch # not-yet
 C_Commentator.GetTrackedSpellID # not-yet
 C_Commentator.GetTrackedSpells # not-yet
@@ -159,7 +152,6 @@ C_Commentator.RemoveAllOverrideNames # not-yet
 C_Commentator.RemovePlayerOverrideName # not-yet
 C_Commentator.RequestPlayerCooldownInfo # not-yet
 C_Commentator.ResetFoVTarget # not-yet
-C_Commentator.ResetSeriesScores # not-yet
 C_Commentator.ResetSettings # not-yet
 C_Commentator.ResetTrackedAuras # not-yet
 C_Commentator.SendAddonMessage # not-yet: temporary Lua workaround
@@ -173,7 +165,6 @@ C_Commentator.SetCamera # intentionally-unsupported: 3D camera/model
 C_Commentator.SetCameraCollision # intentionally-unsupported: 3D camera/model
 C_Commentator.SetCameraPosition # intentionally-unsupported: 3D camera/model
 C_Commentator.SetCheatsEnabled # not-yet
-C_Commentator.SetCommentatorHistory # not-yet
 C_Commentator.SetDistanceBeforeForcedHorizontalConvergence # not-yet
 C_Commentator.SetDurationToForceHorizontalConvergence # not-yet
 C_Commentator.SetExcludeDistance # not-yet
@@ -191,7 +182,6 @@ C_Commentator.SetRequestedDebuffCooldowns # not-yet
 C_Commentator.SetRequestedDefensiveCooldowns # not-yet
 C_Commentator.SetRequestedItemCooldowns # not-yet
 C_Commentator.SetRequestedOffensiveCooldowns # not-yet
-C_Commentator.SetSeriesScore # not-yet
 C_Commentator.SetSeriesScores # not-yet
 C_Commentator.SetSmartCameraLocked # intentionally-unsupported: 3D camera/model
 C_Commentator.SetSmoothFollowTransitioning # not-yet
