@@ -2,7 +2,7 @@
 
 ## What it must do
 
-Each getter takes no arguments and returns one number. Every profile publishes the Azerite and War Resources getters; only Retail publishes the Dragon Isles Supplies getter.
+Each getter takes no arguments and returns one number. Every profile publishes the Azerite and War Resources getters; Retail and Forever publish the Dragon Isles Supplies getter. INFERRED (Forever declaration at `CurrencyInfoDocumentation.lua:337` and shared currency catalog row 2003): Forever uses the same identity.
 
 | Getter | Value |
 |---|---:|

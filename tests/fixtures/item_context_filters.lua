@@ -1,6 +1,5 @@
 assert(debug.getinfo(ItemButtonUtil.GetItemContextMatchResultForItem,'S').source:find('ItemUtil.lua',1,true))
 A_Admin.ClearBags()
-A_Admin.SetItemLocationInputs(200, true, {})
 A_Admin.AddBagItem(0, 1, 6948, 1)
 A_Admin.AddBagItem(0, 2, 159, 1)
 local a = ItemLocation:CreateFromBagAndSlot(0, 1)

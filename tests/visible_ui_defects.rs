@@ -1563,3 +1563,19 @@ fn assert_confirmation_dialog(env: &WowLuaEnv, kind: wow_ui_sim::c_api::item_spe
         assert_eq!(sim.item_confirmations.submitted.last(), Some(&pending));
     }
 }
+
+#[test]
+fn original_world_quest_currency_dependency() {
+    use wow_ui_sim::lua_api::state::{QuestLogEntry, QuestRewardCurrency, QuestScenario};
+    let env = item_consumer_env();
+    for (id, flag) in [(2003, "WORLD_QUEST_REWARD_TYPE_FLAG_RESOURCES"), (1553, "WORLD_QUEST_REWARD_TYPE_FLAG_ARTIFACT_POWER")] {
+        let mut row = QuestLogEntry::new_supplied(90001, "Currency reward".into(), false);
+        row.is_world_quest = true;
+        row.currency_rewards = vec![QuestRewardCurrency {
+            currency_id: id, name: "Supplied currency".into(), texture: String::new(),
+            total_reward_amount: 9, base_reward_amount: Some(9),
+        }];
+        env.supply_quest_scenario(QuestScenario { entries: vec![row], ..Default::default() }).unwrap();
+        env.exec(&format!("local ok, flags = WorldMap_GetWorldQuestRewardType(90001); assert(ok and flags == {flag}, tostring(flags))")).unwrap();
+    }
+}
