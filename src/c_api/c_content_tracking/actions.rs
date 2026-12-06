@@ -7,7 +7,7 @@ use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
 // ContentTrackingTypesDocumentation.lua (both profiles).
-const ACHIEVEMENT: u32 = 2;
+pub(super) const ACHIEVEMENT: u32 = 2;
 const MAX_ACHIEVEMENTS: usize = 10;
 const MAX_COLLECTABLES: usize = 15;
 const UNTRACKABLE: i32 = 0;

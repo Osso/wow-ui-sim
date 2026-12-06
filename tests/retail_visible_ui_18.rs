@@ -471,3 +471,10 @@ fn original_visible_22_pet_active(env: &WowLuaEnv) {
     replay(env, concat!(include_str!("fixtures/retail_visible_ui_22/common.lua"), include_str!("fixtures/retail_visible_ui_22/pet_setup.lua"), include_str!("fixtures/retail_visible_ui_22/pet_active.lua")));
 }
 }
+
+prefork_full_ui_case! {
+fn original_achievement_track_checkbox_updates_distinct_objectives(env: &WowLuaEnv) {
+    env.state().borrow_mut().populate_shipped_scenario();
+    replay(env, include_str!("fixtures/retail_visible_ui_25/achievement_track.lua"));
+}
+}

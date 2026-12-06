@@ -113,6 +113,7 @@ impl WowLuaEnv {
         sim.quest_log_entries.quest_descriptions = scenario.descriptions;
         sim.quest_log_entries.objective_narratives.clear();
         sim.quest_log_entries.objective_progress = scenario.objectives;
+        sim.quest_log_entries.item_drop_tooltips.clear();
         sim.selected_quest_log_id = None;
         Ok(())
     }

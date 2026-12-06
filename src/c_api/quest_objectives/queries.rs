@@ -102,6 +102,45 @@ pub(crate) fn get_legacy_leaderboard(state: &mut LuaState) -> LuaResult<u32> {
             .and_then(|index| rows.get(index))
             .cloned()
     };
+    push_legacy_objective(state, objective)
+}
+
+pub(crate) fn get_item_drop_count(state: &mut LuaState) -> LuaResult<u32> {
+    let id = read_legacy_quest_id(state, 1)?;
+    let count = {
+        let sim = borrow_state(state)?;
+        id.and_then(|id| sim.quest_log_entries.item_drop_tooltips.get(&id))
+            .map_or(0, Vec::len)
+    };
+    state.push(Val::Num(count as f64));
+    Ok(1)
+}
+
+pub(crate) fn get_item_drop(state: &mut LuaState) -> LuaResult<u32> {
+    let index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0) as i32;
+    let Some(id) = read_legacy_quest_id(state, 2)? else {
+        return Ok(0);
+    };
+    let objective = {
+        let sim = borrow_state(state)?;
+        index
+            .checked_sub(1)
+            .and_then(|index| usize::try_from(index).ok())
+            .and_then(|index| {
+                sim.quest_log_entries
+                    .item_drop_tooltips
+                    .get(&id)?
+                    .get(index)
+            })
+            .cloned()
+    };
+    push_legacy_objective(state, objective)
+}
+
+fn push_legacy_objective(
+    state: &mut LuaState,
+    objective: Option<super::QuestObjective>,
+) -> LuaResult<u32> {
     let Some(objective) = objective else {
         return Ok(0);
     };

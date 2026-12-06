@@ -96,3 +96,10 @@ native event-order parity, catalog acquisition, persistence, and other client pr
 The fixture deliberately never finishes its last objective. Existing turn-in and
 acceptance contracts are unchanged. Forever legacy QuestLogFrame loading is not
 claimed; acceptance uses the shared original tracker instead.
+
+## Quest pin item-drop tooltip rows (Retail and Forever)
+
+- VERIFIED: The original `Blizzard_SharedMapDataProviders/QuestDataProvider.lua` hover selects `GetNumQuestItemDrops` / `GetQuestLogItemDrop` at Retail lines 249–255 and Forever lines 254–260. Neither name appears in the pinned generated documentation directories.
+- INFERRED: A supplied item-drop tooltip list belongs to one active quest ID, independently of ordinary objectives. A valid legacy quest log index resolves to that quest; the count is the number of supplied rows, with one-based row lookup returning text, objective type and finished. Invalid indexes return zero count or no row. No supplied drop rows means zero, letting the original consumer display ordinary unfinished objectives. Finishing, abandoning or replacing the quest log removes the old drop rows.
+- UNKNOWN: The native criterion for selecting drop rows and the full native return contract. Ordinary `item` objectives are not assumed to be map item-drop observations.
+- The original pin hover test in `tests/forever_visible_ui_16.rs` exercises one supplied item-drop list and one ordinary objective list.

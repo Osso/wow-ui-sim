@@ -157,6 +157,7 @@ impl SimState {
                 },
             );
         }
+        crate::c_api::c_content_tracking::seed_scenario_achievement_catalog(self);
     }
 
     #[cfg(feature = "client-retail")]

@@ -36,6 +36,23 @@ impl Trackable {
     pub(super) fn key(&self) -> (u32, i32) {
         (self.trackable_type, self.id)
     }
+
+    #[cfg(feature = "client-retail")]
+    pub(super) fn scenario_achievement(info: &crate::lua_api::state::AchievementInfo) -> Self {
+        // ContentTrackingTypesDocumentation.lua:54,69.
+        Self {
+            id: info.achievement_id,
+            trackable_type: super::actions::ACHIEVEMENT,
+            target_type: 2, // ContentTrackingTargetType.Achievement
+            target_id: info.achievement_id,
+            title: info.name.clone(),
+            objective_text: info.description.clone(),
+            objective_plain_text: info.description.clone(),
+            waypoint_text: String::new(),
+            map_id: None,
+            waypoints: Vec::new(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, serde::Deserialize)]

@@ -427,3 +427,48 @@ for _, recipe in ipairs({{2662,'Copper Chain Pants'}, {2660,'Rough Sharpening St
     assert(edit:GetText():find(expected,1,true), 'original chat link: '..edit:GetText())
 end
 "#;
+
+#[test]
+fn original_compact_raid_hover_displays_distinct_member_tooltips() {
+    startup()
+        .exec(include_str!("fixtures/retail_visible_ui_25/raid_tooltip.lua"))
+        .unwrap();
+}
+
+#[test]
+fn original_world_map_hover_displays_distinct_quest_tooltips() {
+    let env = startup();
+    let (ids, map, ordinary) = if cfg!(feature = "client-retail") {
+        ([90101, 80000], 2248, "Ironforge Relics collected: 3/5")
+    } else {
+        ([12, 9], 1436, "Harvest Watchers slain: 3/20")
+    };
+    supply_map_hover_rows(&env, ids, map);
+    env.exec(&format!(
+        "auditMap={map}; auditQuestIDs={{ {}, {} }}; auditQuestText={{ 'Audit relics: 2/4', '{ordinary}' }}",
+        ids[0], ids[1]
+    )).unwrap();
+    env.exec(include_str!("fixtures/retail_visible_ui_25/quest_tooltip.lua")).unwrap();
+}
+
+fn supply_map_hover_rows(env: &WowLuaEnv, ids: [i32; 2], map: i32) {
+    let mut state = env.state().borrow_mut();
+    for (id, x) in ids.into_iter().zip([0.25, 0.65]) {
+        let row = state.quest_log_entries.entries.iter_mut()
+            .find(|row| row.quest_id == id).unwrap();
+        row.map_id = Some(map);
+        row.waypoint = Some((x, 0.4));
+    }
+    let drops = [("Audit relics: 2/4", 2, 4), ("Audit shards: 1/5", 1, 5)]
+        .into_iter()
+        .map(|(text, fulfilled, required)| wow_ui_sim::c_api::quest_objectives::QuestObjective {
+            text: text.into(),
+            objective_type: "item".into(),
+            finished: false,
+            num_fulfilled: fulfilled,
+            num_required: required,
+            criteria_id: None,
+        })
+        .collect();
+    state.quest_log_entries.item_drop_tooltips.insert(ids[0], drops);
+}
