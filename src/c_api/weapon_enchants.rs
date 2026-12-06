@@ -1,7 +1,7 @@
 //! Weapon enchant snapshots shared by C_Item and the legacy temporary-enchant query.
 
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_table, table_set, table_set_num,
+    borrow_state, borrow_state_mut, create_string, create_table, table_set, table_set_num,
 };
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::api::LuaApiMut;
@@ -30,12 +30,6 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     ) {
         let table = super::helpers::ensure_namespace(state, "C_Item")?;
         table_set_rust_fn_static(state, table, "GetWeaponEnchantInfo", weapon_info)?;
-    }
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
         let spell = super::helpers::ensure_namespace(state, "C_Spell")?;
         table_set_rust_fn_static(state, spell, "CancelItemTempEnchantment", cancel_enchant)?;
     }

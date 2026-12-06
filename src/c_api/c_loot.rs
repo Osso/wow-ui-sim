@@ -38,7 +38,11 @@ fn legacy_loot_mode(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
-    builder.set_function("SetLegacyLootMode", set_legacy_loot_mode)
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        builder.set_function("SetLegacyLootMode", set_legacy_loot_mode)
+    } else {
+        Ok(builder)
+    }
 }
 
 fn set_legacy_loot_mode(state: &mut LuaState) -> LuaResult<u32> {

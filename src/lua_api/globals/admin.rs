@@ -358,6 +358,10 @@ fn register_admin_world_collections(mut builder: TableBuilder) -> LuaResult<Tabl
     let builder = crate::c_api::c_gossip_info_poi::register_admin(builder)?;
     let builder = register_admin_legacy_panel_inputs(builder)?;
     let builder = register_admin_garrison_services(builder)?;
+    register_admin_world_observations(builder)
+}
+
+fn register_admin_world_observations(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_event_scheduler::register_admin(builder)?;
     let builder = crate::c_api::forever_startup::register_admin(builder)?;
