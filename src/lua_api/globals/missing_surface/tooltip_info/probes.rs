@@ -698,6 +698,7 @@ fn tooltip_for_forever_nonspell_action(state: &mut LuaState, slot: u32) -> LuaRe
         (Some(CollectionAction::BattlePet(id)), _) => {
             tooltip_for_companion_pet(state, &id).unwrap_or(Val::Nil)
         }
+        (Some(CollectionAction::Item(id)), _) => tooltip_for_item_id(state, id),
         (_, Some((name, body))) => tooltip_for_macro(state, &name, &body),
         _ => Val::Nil,
     })

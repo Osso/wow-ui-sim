@@ -57,6 +57,7 @@ pub enum CursorInfo {
 /// Nonspell action bindings; independent of bag ownership.
 #[derive(Debug, Clone)]
 pub enum CollectionAction {
+    Item(u32),
     Toy(u32),
     Mount { mount_id: u32, spell_id: u32 },
     BattlePet(String),
@@ -67,7 +68,7 @@ impl CollectionAction {
     pub fn cursor(&self) -> CursorInfo {
         match self {
             Self::EquipmentSet(set_id) => CursorInfo::EquipmentSet { set_id: *set_id },
-            Self::Toy(item_id) => CursorInfo::ActionBar { item_id: *item_id },
+            Self::Item(item_id) | Self::Toy(item_id) => CursorInfo::ActionBar { item_id: *item_id },
             Self::Mount { mount_id, spell_id } => CursorInfo::Mount {
                 mount_id: *mount_id,
                 spell_id: *spell_id,
