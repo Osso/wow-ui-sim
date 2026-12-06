@@ -62,7 +62,7 @@ See the [housing service contract](../specs/c-factory-m5-services.md).
 
 Supplies or replaces one top-level category record (no subcategories, one explicit editor-mode context). `icon` can be nil; `anyStoredEntries` is an explicit boolean. Supply before opening or reopening the original catalog. The gameplay login fixture ensures the `All` category exists; an explicit supplied All record is preserved.
 
-### `A_Admin.SetHousingCatalogBaseEntry(json)` (Retail)
+### `A_Admin.SetHousingCatalogBaseEntry(json)` (Retail and Forever)
 
 Supplies one base entry, variant 0 and its presentation record. Supply records before opening the catalog; no stock ownership or entry records are inferred.
 
@@ -133,3 +133,5 @@ INFERRED: these setters supply offline observations, not a simulation of pointer
 - `A_Admin.SetHousingSelectedRoomComponent(json)` — INFERRED: replace the selected record of the same type, or clear with JSON `null`.
 
 VERIFIED: `HousingCustomizeModeUIDocumentation.lua:449–465` declares the record fields. Required fields are `roomGUID`, `type`, `componentID`, `canBeCustomized`, `availableThemeSets`, `ceilingType`, and `doorType`. Optional fields are `currentThemeSet`, `currentWallpaper`, and `currentRoomComponentTextureRecID`.
+
+See [room customization](../specs/housing-room-customization-catalog.md).

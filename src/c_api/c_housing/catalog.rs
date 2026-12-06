@@ -32,9 +32,14 @@ pub(super) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> rilua::LuaResult<crate::lua_bridge::TableBuilder> {
     let builder = market_inputs::register_admin(builder)?;
-    builder
-        .set_function("SetHousingCatalogCategory", set_category)?
-        .set_function("SetHousingCatalogBaseEntry", set_base_entry)
+    builder.set_function("SetHousingCatalogCategory", set_category)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(super) fn register_base_entry_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> rilua::LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function("SetHousingCatalogBaseEntry", set_base_entry)
 }
 
 #[cfg(feature = "client-retail")]
@@ -57,7 +62,7 @@ fn set_category(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32>
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct BaseEntryInput {
@@ -80,7 +85,7 @@ struct BaseEntryInput {
     can_customize: bool,
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn set_base_entry(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let json = String::from_stack(state, 1)?;
@@ -96,7 +101,7 @@ fn set_base_entry(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u3
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn store_base_entry(catalog: &mut HousingCatalogState, input: BaseEntryInput) {
     let id = HousingCatalogEntryID {
         record_id: input.record_id,
@@ -126,7 +131,7 @@ fn store_base_entry(catalog: &mut HousingCatalogState, input: BaseEntryInput) {
     );
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn store_base_variant(
     catalog: &mut HousingCatalogState,
     id: HousingCatalogEntryID,

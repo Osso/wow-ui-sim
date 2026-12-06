@@ -15,7 +15,7 @@ VERIFIED: Retail `Blizzard_HouseEditor.toc:3–5,13–16` selects `Blizzard_Hous
 
 - [ ] INFERRED: `A_Admin.SetHousingHoveredRoomComponent(json)` and `A_Admin.SetHousingSelectedRoomComponent(json)` replace independent room-component observations (`HousingRoomComponentInstanceInfo`), or clear them with JSON `null`. The respective info query returns the supplied record or nil; the corresponding presence query follows the record's presence.
 
-VERIFIED: `HousingCustomizeModeUIDocumentation.lua:114–123,205–214,277–295,449–465` declares the info/presence queries and record structure. `Blizzard_HouseEditor.toc:8–9,15–20` selects the original hover and selection consumers.
+VERIFIED: `HousingCustomizeModeUIDocumentation.lua:114–123,205–214,277–295,449–465` declares the info/presence queries and record structure. `Blizzard_HouseEditor.toc:8–9,15–20` selects the original hover and selection consumers. `Blizzard_HouseEditorCustomizationRoomTemplates.lua:311–333` defines the component label table; the tooltip distinguishes the supplied selected identity from other components.
 
 - [ ] INFERRED: `ClearTargetRoomComponent()` clears only the selected room-component observation, leaving the hovered observation intact. The original room pane calls this when hidden.
 
@@ -33,7 +33,7 @@ VERIFIED: `HousingCustomizeModeUIDocumentation.lua:89–92` documents deselectio
 
 ## Tests asserting this spec
 
-- `tests/blizzard_house_editor_loads.rs`: `original_room_theme_menu_tracks_supplied_names`, `original_room_wallpaper_menu_tracks_supplied_catalog`, `original_ceiling_option_tracks_supplied_variant_support`, `original_room_hover_projects_component_tooltip`, `original_room_selection_projects_component_pane`, `original_room_pane_hide_clears_selection`.
+- `tests/blizzard_house_editor_loads.rs`: `original_room_theme_menu_tracks_supplied_names`, `original_room_wallpaper_menu_tracks_supplied_catalog`, `original_ceiling_option_tracks_supplied_variant_support`, `original_room_hover_projects_component_tooltip`, `original_room_selection_projects_component_pane`, `original_room_pane_hide_clears_selection`, `original_room_tooltip_tracks_supplied_selection`.
 
 ## Out of scope
 

@@ -331,15 +331,6 @@ local __wow_housing_customize_mode_selected_decor = {
   size = Enum.HousingCatalogEntrySize and Enum.HousingCatalogEntrySize.Small or 2,
 }
 
-local __wow_housing_decor_icon_by_id = {
-  [1001] = 0,
-  [1002] = 0,
-  [2001] = 0,
-  [91001] = 0,
-  [91002] = 0,
-  [91003] = 0,
-}
-
 local __wow_housing_decor_info_by_guid = {
   ["Decor-Selection-1001"] = {
     decorGUID = "Decor-Selection-1001",
@@ -642,9 +633,6 @@ C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
     end
     return placed
   end,
-  GetDecorIcon = function(decorID)
-    return __wow_housing_decor_icon_by_id[decorID] or 0
-  end,
   GetDecorInstanceInfoForGUID = function(decorGUID)
     return __wow_housing_decor_instance_info(__wow_housing_decor_info_by_guid[decorGUID])
   end,
@@ -675,6 +663,11 @@ C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
     __wow_housing_decor_state.selectedDecorGUID = selected and decorGUID or nil
   end,
 })
+if legacy then
+  C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
+    GetDecorIcon = function() return 0 end,
+  })
+end
 if not retail then
   C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
     GetMaxPlacementBudget = function() return 100 end,
