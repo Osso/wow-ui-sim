@@ -11,6 +11,10 @@ use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+#[cfg(feature = "client-retail")]
+mod display_inputs;
+pub mod display_model;
+
 /// Host-supplied state queried by `C_CharacterServices`.
 #[derive(Debug, Default, Clone)]
 pub struct CharacterServicesState {
@@ -37,6 +41,8 @@ pub struct CharacterServicesState {
     pub live_account_copy_enabled: bool,
     /// Host-supplied live-region key-bindings copy eligibility.
     pub live_key_bindings_copy_enabled: bool,
+    /// Supplied offline character-service presentation.
+    pub display_inputs: display_model::ServiceDisplayInputs,
 }
 
 impl CharacterServicesState {
@@ -175,7 +181,8 @@ fn query_trial_boost(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn register_trial_boost_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
-    builder.set_function("SetTrialBoostEnabled", supply_trial_boost)
+    let builder = builder.set_function("SetTrialBoostEnabled", supply_trial_boost)?;
+    display_inputs::register_admin(builder)
 }
 
 #[cfg(feature = "client-retail")]
