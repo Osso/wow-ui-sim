@@ -1759,17 +1759,22 @@ fn forever_backpack_hover_renders_socket_texture_rows() {
 
 #[cfg(all(feature = "client-wowforever", feature = "gui"))]
 fn rendered_socket_colors(env: &WowLuaEnv) -> Vec<String> {
-    use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry, tooltip};
-    use wow_ui_sim::render::{GlyphAtlas, WowFontSystem};
+    use iced::{Point, Rectangle, Size};
+    use wow_ui_sim::iced_app::tooltip::{self, TooltipRender};
+    use wow_ui_sim::render::{GlyphAtlas, QuadBatch, WowFontSystem};
     let mut fonts = WowFontSystem::new();
     let mut glyphs = GlyphAtlas::new();
     let mut sim = env.state().borrow_mut();
     tooltip::prepare_tooltip_layout(&mut sim, &mut fonts);
-    sim.ensure_layout_rects();
-    let buckets = sim.get_strata_buckets().unwrap().clone();
+    let id = sim.widgets.get_id_by_name("GameTooltip").unwrap();
+    let frame = sim.widgets.get(id).unwrap();
+    let bounds = Rectangle::new(Point::ORIGIN, Size::new(frame.width, frame.height));
     let data = tooltip::collect_tooltip_data(&sim);
-    let batch = build_quad_batch_for_registry(RegistryQuadBatchParams::new(&sim.widgets, (sim.screen_width, sim.screen_height), &buckets)
-        .root_name(Some("GameTooltip")).text_ctx(Some((&mut fonts, &mut glyphs))).tooltip_data(Some(&data)));
+    let mut batch = QuadBatch::new();
+    tooltip::build_tooltip_quads(TooltipRender {
+        batch: &mut batch, bounds, tooltip_data: Some(&data), id,
+        eff_alpha: frame.alpha, eff_scale: frame.effective_scale, draw_background: false,
+    }, &mut Some((&mut fonts, &mut glyphs)));
     let mut colors: Vec<_> = batch.texture_requests.iter().filter_map(|request| {
         request.path.strip_prefix("Interface\\ItemSocketingFrame\\UI-EmptySocket-").map(str::to_owned)
     }).collect();
@@ -1831,6 +1836,7 @@ const BACKPACK_SOCKET_HOVER: &str = r#"
         local button = buttonFor(slot)
         GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
         GameTooltip:SetInventoryItemByID(id)
+        assert(GameTooltip:IsVisible(), 'inventory socket tooltip hidden')
         assert(GameTooltip:GetPrimaryTooltipInfo().getterName == 'GetInventoryItemByID')
         checkTooltip(slot, id, colors)
         if retail then checkSocketTextures(colors) end
