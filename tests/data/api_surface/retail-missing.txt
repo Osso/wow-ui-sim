@@ -721,7 +721,6 @@ C_SpectatingUI.StartSpectating # not-yet
 C_Spell.EnableSpellRangeCheck # not-yet
 C_Spell.GetAuraStatChanges # not-yet
 C_Spell.GetDeadlyDebuffInfo # not-yet
-C_Spell.GetItemModifiedAppearancesApplied # not-yet
 C_Spell.IsAutoRepeatSpell # not-yet
 C_Spell.IsClassTalentSpell # not-yet
 C_Spell.IsPvPTalentSpell # not-yet

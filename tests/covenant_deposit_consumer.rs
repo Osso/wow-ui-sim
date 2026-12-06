@@ -5,7 +5,6 @@
 mod prefork_full_ui_preload;
 
 #[test]
-#[cfg(feature = "client-retail")]
 fn covenant_upgrade_button_reads_supplied_deposit_eligibility() {
     let env = prefork_full_ui_preload::load_full_game_ui().expect("full game UI should load");
     env.exec("assert(C_AddOns.LoadAddOn('Blizzard_CovenantSanctum'))")
@@ -212,7 +211,6 @@ fn original_order_hall_panel_renders_rows_and_tree_currency() {
 }
 
 #[test]
-#[cfg(feature = "client-retail")]
 fn covenant_original_currency_display_reads_supplied_anima_info() {
     for (id, limit) in [(2245, 2000), (3089, 4000)] {
         let env = prefork_full_ui_preload::load_full_game_ui().unwrap();

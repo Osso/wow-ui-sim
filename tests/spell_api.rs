@@ -718,3 +718,69 @@ fn test_spell_does_spell_exist() {
     let no_exist: bool = env.eval("return C_Spell.DoesSpellExist(0)").unwrap();
     assert!(!no_exist);
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn load_spell_presentation_ui(addon: &str) -> WowLuaEnv {
+    let ui = crate::common::blizzard_ui_dir();
+    let env = crate::common::blizzard_addon_harness::new_blizzard_addon_env(&ui);
+    crate::common::load_game_startup_inventory(&env);
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::settle_headless_startup(&env);
+    let selected: bool = env.eval(&format!("return C_AddOns.IsAddOnLoaded({addon:?})")).unwrap();
+    assert!(selected, "{addon} must be runtime-selected");
+    env
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_talent_display_uses_supplied_spell_appearance_ids() {
+    let env = load_spell_presentation_ui("Blizzard_SharedTalentUI");
+    env.exec(r#"
+        local talent = CreateFromMixins(TalentDisplayMixin)
+        local frame = CreateFromMixins(TalentFrameBaseMixin)
+        A_Admin.SetSpellModifiedAppearances(116, '[103,107]')
+        A_Admin.SetSpellModifiedAppearances(133, '[201]')
+        talent.definitionInfo = {spellID=116}
+        local a = frame:GetItemModifiedAppearanceIDs(talent)
+        assert(#a == 2 and a[1] == 103 and a[2] == 107)
+        talent.definitionInfo = {spellID=133}
+        local b = frame:GetItemModifiedAppearanceIDs(talent)
+        assert(#b == 1 and b[1] == 201)
+    "#).unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_spell_object_reads_item_location_description() {
+    let env = load_spell_presentation_ui("Blizzard_ObjectAPI");
+    env.exec(r#"
+        A_Admin.AddBagItem(0,1,6948,1)
+        A_Admin.AddBagItem(0,2,19019,1)
+        local a = Spell:CreateFromSpellID(116)
+        local b = Spell:CreateFromSpellID(133)
+        local first = a:GetSpellDescriptionForItemLocation(ItemLocation:CreateFromBagAndSlot(0,1))
+        local second = b:GetSpellDescriptionForItemLocation(ItemLocation:CreateFromBagAndSlot(0,2))
+        assert(first == a:GetSpellDescription() and second == b:GetSpellDescription())
+        assert(first ~= second and first ~= '' and second ~= '')
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_gamepad_flyout_checks_supplied_toggled_spell() {
+    let env = load_spell_presentation_ui("Blizzard_GamepadActionBars");
+    env.exec(r#"
+        local button = CreateFrame('CheckButton', nil, UIParent)
+        button.CheckedOverlayTexture = button:CreateTexture()
+        for _, active in ipairs({116,133}) do
+            A_Admin.SetSpellToggled('player', 116, active == 116)
+            A_Admin.SetSpellToggled('player', 133, active == 133)
+            for _, id in ipairs({116,133}) do
+                button.spellID = id
+                GamepadFlyoutPopupButtonMixin.UpdateState(button)
+                assert(button:GetChecked() == (id == active))
+                assert(button.CheckedOverlayTexture:IsShown() == (id == active))
+            end
+        end
+    "#).unwrap();
+}
