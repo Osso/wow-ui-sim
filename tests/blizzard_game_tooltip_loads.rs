@@ -808,7 +808,7 @@ fn retail_original_empty_equipment_hover_displays_slot_names(env: &WowLuaEnv) {
         end
         GameTooltip:Hide(); CharacterMainHandSlot:GetScript('OnEnter')(CharacterMainHandSlot)
         assert(GameTooltip:IsVisible() and GameTooltip:NumLines()>1)
-        assert(GameTooltip:GetLeftLine(1):GetText()==GetItemInfo(1728))
+        assert(GameTooltip:GetLeftLine(1):GetText()==C_Item.GetItemInfo(1728))
     "#).unwrap();
 }
 }
