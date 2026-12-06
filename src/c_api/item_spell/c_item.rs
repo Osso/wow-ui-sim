@@ -55,7 +55,10 @@ pub(crate) fn item_id_by_name(name: &str) -> Option<i32> {
     static NAMES: OnceLock<HashMap<String, i32>> = OnceLock::new();
     let names = NAMES.get_or_init(|| {
         let mut names = HashMap::new();
-        for (&id, item) in items::ITEM_DB.entries() {
+        for id in items::catalog_ids() {
+            let Some(item) = items::get_item(id) else {
+                continue;
+            };
             let Ok(id) = i32::try_from(id) else { continue };
             names
                 .entry(item.name.to_lowercase())
