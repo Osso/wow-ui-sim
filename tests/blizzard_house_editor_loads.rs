@@ -827,3 +827,51 @@ fn original_exterior_mode_shows_fixture_hover(env: &WowLuaEnv) {
     }
 }
 }
+
+const ROOM_COMPONENT_INPUT: &str = r#"
+    local function roomJSON(kind, id)
+        return ([=[{"roomGUID":"Room-49","type":%d,"componentID":%d,"canBeCustomized":true,"availableThemeSets":[],"ceilingType":0,"doorType":0}]=]):format(kind,id)
+    end
+"#;
+
+prefork_full_ui_case! {
+fn original_room_hover_tracks_supplied_component(env: &WowLuaEnv) {
+    load_house_editor(env);
+    env.exec(&format!("{ROOM_COMPONENT_INPUT}{}", r#"
+        local mode = HouseEditorFrame.CustomizeModeFrame
+        for _, row in ipairs({{Enum.HousingRoomComponentType.Wall, 41, HOUSING_DECOR_CUSTOMIZATION_LABEL_WALL},
+                             {Enum.HousingRoomComponentType.Floor, 62, HOUSING_DECOR_CUSTOMIZATION_LABEL_FLOOR}}) do
+            A_Admin.SetHousingHoveredRoomComponent(roomJSON(row[1],row[2]))
+            GameTooltip:Hide()
+            mode:BaseOnShow()
+            assert(GameTooltip:IsShown() and GameTooltipTextLeft1:GetText() == row[3], 'original room hover title did not match supplied component')
+        end
+        A_Admin.SetHousingHoveredRoomComponent('null')
+        GameTooltip:Hide()
+        mode:BaseOnShow()
+        assert(not GameTooltip:IsShown())
+    "#)).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn original_room_tooltip_tracks_supplied_selection(env: &WowLuaEnv) {
+    load_house_editor(env);
+    env.exec(&format!("{ROOM_COMPONENT_INPUT}{}", r#"
+        local mode = HouseEditorFrame.CustomizeModeFrame
+        local kind = Enum.HousingRoomComponentType.Wall
+        for _, id in ipairs({41,62}) do
+            A_Admin.SetHousingSelectedRoomComponent(roomJSON(kind,id))
+            mode:ShowRoomComponentTooltip({type=kind,componentID=id,roomGUID='Room-49',canBeCustomized=true})
+            assert(GameTooltipTextLeft2:GetText() == HOUSING_CUSTOMIZE_DECOR_SELECTED_TOOLTIP, 'original room tooltip did not reflect supplied selection')
+            local other = id == 41 and 62 or 41
+            mode:ShowRoomComponentTooltip({type=kind,componentID=other,roomGUID='Room-49',canBeCustomized=true})
+            assert(GameTooltipTextLeft2:GetText() == HOUSING_CUSTOMIZE_DECOR_HOVER_TOOLTIP)
+            assert(C_HousingCustomizeMode.IsRoomComponentSelected())
+        end
+        C_HousingCustomizeMode.ClearTargetRoomComponent()
+        assert(not C_HousingCustomizeMode.IsRoomComponentSelected())
+        assert(C_HousingCustomizeMode.GetSelectedRoomComponentInfo() == nil)
+    "#)).unwrap();
+}
+}

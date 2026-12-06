@@ -113,3 +113,29 @@ fn supply_record(env: &WowLuaEnv, entry_type: i32, record_id: i32, name: &str) {
         },
     );
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_collected_decor_toast_tracks_catalog_icon() {
+    let env = env();
+    crate::common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
+    env.exec(r#"
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_ObjectiveTracker'))
+        local kind = Enum.HousingCatalogEntryType.Decor
+        for _, row in ipairs({{49001,134400},{49002,134414}}) do
+            A_Admin.SetHousingCatalogBaseEntry(([=[{"recordID":%d,"entryType":%d,"name":"Lane decor","isUniqueTrophy":false,"totalNumStored":0,"totalNumPlaced":0,"remainingRedeemable":0,"numStored":0,"destroyableInstanceCount":0,"iconTexture":%d,"placementCost":0,"firstAcquisitionBonus":0,"sourceText":"","canCustomize":false}]=]):format(row[1],kind,row[2]))
+            AdventureObjectiveTracker:OnTrackableItemCollected(Enum.ContentTrackingType.Decor,row[1])
+            local found = false
+            for toast in ObjectiveTrackerManager.rewardsToastPool:EnumerateActive() do
+                for reward in toast.framePool:EnumerateActive() do
+                    if reward.Label:GetText() == 'Lane decor' and reward.ItemIcon:GetTexture() == row[2] then found = true end
+                end
+            end
+            assert(found, 'original collected decor toast did not display supplied icon')
+            ObjectiveTrackerManager.rewardsToastPool:ReleaseAll()
+        end
+    "#).unwrap();
+}

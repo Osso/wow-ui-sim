@@ -14,6 +14,8 @@ pub struct RoomCustomizationState {
     pub themes: BTreeMap<i32, String>,
     pub wallpapers: BTreeMap<i32, Vec<Wallpaper>>,
     pub variants: BTreeSet<(i32, i32)>,
+    pub hovered: Option<RoomComponent>,
+    pub selected: Option<RoomComponent>,
 }
 
 #[derive(Clone, Debug, serde::Deserialize)]
@@ -24,11 +26,32 @@ pub struct Wallpaper {
     pub record_id: i32,
 }
 
+#[derive(Clone, Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct RoomComponent {
+    #[serde(rename = "roomGUID")]
+    pub room_guid: String,
+    #[serde(rename = "type")]
+    pub component_type: i32,
+    #[serde(rename = "componentID")]
+    pub component_id: i32,
+    pub can_be_customized: bool,
+    pub current_theme_set: Option<i32>,
+    pub available_theme_sets: Vec<i32>,
+    pub current_wallpaper: Option<i32>,
+    #[serde(rename = "currentRoomComponentTextureRecID")]
+    pub current_texture: Option<i32>,
+    pub ceiling_type: i32,
+    pub door_type: i32,
+}
+
 pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder
         .set_function("SetHousingThemeNames", supply_themes)?
         .set_function("SetHousingRoomWallpapers", supply_wallpapers)?
-        .set_function("SetHousingRoomVariantSupport", supply_variant)
+        .set_function("SetHousingRoomVariantSupport", supply_variant)?
+        .set_function("SetHousingHoveredRoomComponent", supply_hovered)?
+        .set_function("SetHousingSelectedRoomComponent", supply_selected)
 }
 
 fn supply_themes(state: &mut LuaState) -> LuaResult<u32> {
@@ -141,4 +164,22 @@ fn supports_variant(state: &mut LuaState) -> LuaResult<u32> {
         .contains(&key);
     state.push(Val::Bool(supported));
     Ok(1)
+}
+
+fn read_component(state: &mut LuaState) -> LuaResult<Option<RoomComponent>> {
+    let json = String::from_stack(state, 1)?;
+    serde_json::from_str(&json)
+        .map_err(|err| runtime_error(format!("housing room component: {err}")))
+}
+
+fn supply_hovered(state: &mut LuaState) -> LuaResult<u32> {
+    let value = read_component(state)?;
+    borrow_state_mut(state)?.housing.room_customization.hovered = value;
+    Ok(0)
+}
+
+fn supply_selected(state: &mut LuaState) -> LuaResult<u32> {
+    let value = read_component(state)?;
+    borrow_state_mut(state)?.housing.room_customization.selected = value;
+    Ok(0)
 }
