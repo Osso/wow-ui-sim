@@ -14,6 +14,8 @@ pub struct EditorObservations {
     pub preview_dyes: Vec<PreviewDye>,
     pub recent_dyes: Vec<u32>,
     pub door_has_attached_decor: bool,
+    pub exterior_hovered: bool,
+    pub fixture_hovered: bool,
 }
 
 #[derive(Clone, Debug, serde::Deserialize)]
@@ -32,7 +34,9 @@ pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("SetHousingBasicExteriorSelected", supply_exterior_selection)?
         .set_function("SetHousingPreviewDyes", supply_preview_dyes)?
         .set_function("SetHousingRecentDyes", supply_recent_dyes)?
-        .set_function("SetHousingDoorHasAttachedDecor", supply_door_attachment)
+        .set_function("SetHousingDoorHasAttachedDecor", supply_door_attachment)?
+        .set_function("SetHousingExteriorHovered", supply_exterior_hover)?
+        .set_function("SetHousingFixtureHovered", supply_fixture_hover)
 }
 
 fn supply_preview_mode(state: &mut LuaState) -> LuaResult<u32> {
@@ -216,4 +220,22 @@ fn door_has_attachment(state: &mut LuaState) -> LuaResult<u32> {
     };
     state.push(Val::Bool(attached));
     Ok(1)
+}
+
+fn supply_exterior_hover(state: &mut LuaState) -> LuaResult<u32> {
+    let hovered = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?
+        .housing
+        .editor_observations
+        .exterior_hovered = hovered;
+    Ok(0)
+}
+
+fn supply_fixture_hover(state: &mut LuaState) -> LuaResult<u32> {
+    let hovered = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?
+        .housing
+        .editor_observations
+        .fixture_hovered = hovered;
+    Ok(0)
 }

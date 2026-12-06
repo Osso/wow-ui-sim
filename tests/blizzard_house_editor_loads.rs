@@ -765,3 +765,59 @@ fn seed_door_choice(env: &WowLuaEnv) {
             is_locked: false, is_invalid: false, reason: String::new(), color_id: 0 }],
     });
 }
+
+
+prefork_full_ui_case! {
+fn original_decor_budget_count_tracks_owned_location(env: &WowLuaEnv) {
+    load_house_editor(env);
+    for (inside, spent, max) in [(true, 37, 119), (false, 83, 201)] {
+        {
+            let mut sim = env.state().borrow_mut();
+            sim.housing.inside_owned_house = inside;
+            sim.housing.inside_owned_plot = !inside;
+            sim.housing.spent_indoor_placement_budget = Some(37);
+            sim.housing.max_indoor_placement_budget = Some(119);
+            sim.housing.spent_outdoor_placement_budget = Some(83);
+            sim.housing.max_outdoor_placement_budget = Some(201);
+            sim.housing.spent_pet_placement_budget = Some(1);
+            sim.housing.max_pet_placement_budget = Some(3);
+        }
+        env.exec(&format!(r#"
+            local count = HouseEditorFrame.CustomizeModeFrame.DecorCount
+            count:UpdateCount()
+            assert(count.Text:GetText() == HOUSING_DECOR_PLACED_COUNT_FMT:format({spent}, {max}), 'original decor count did not reflect owned location budget')
+        "#)).unwrap();
+    }
+}
+}
+
+prefork_full_ui_case! {
+fn original_customize_mode_shows_exterior_hover(env: &WowLuaEnv) {
+    load_house_editor(env);
+    for hovered in [false, true] {
+        env.exec(&format!(r#"
+            A_Admin.SetHousingExteriorHovered({hovered})
+            local mode = HouseEditorFrame.CustomizeModeFrame
+            GameTooltip:Hide()
+            mode:BaseOnShow()
+            assert((GameTooltip:IsShown() and GameTooltip:GetOwner() == mode) == {hovered}, 'original customize mode did not reflect exterior hover')
+        "#)).unwrap();
+    }
+}
+}
+
+prefork_full_ui_case! {
+fn original_exterior_mode_shows_fixture_hover(env: &WowLuaEnv) {
+    load_house_editor(env);
+    for hovered in [false, true] {
+        env.exec(&format!(r#"
+            A_Admin.SetHousingFixtureHovered({hovered})
+            local mode = HouseEditorFrame.ExteriorCustomizationModeFrame
+            GameTooltip:Hide()
+            mode:OnShow()
+            assert((GameTooltip:IsShown() and GameTooltip:GetOwner() == mode) == {hovered}, 'original exterior mode did not reflect fixture hover')
+            mode:OnHide()
+        "#)).unwrap();
+    }
+}
+}
