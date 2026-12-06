@@ -240,3 +240,130 @@ fn original_status_tracking_manager_uses_equipped_artifact_record() {
     env.state().borrow_mut().equipped_artifact = None;
     assert!(!eligible());
 }
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn supplied_equipped_art_metadata_drives_original_toast(env: &WowLuaEnv) {
+    env.exec(r#"A_Admin.SetArtifactObservations([[{"equippedArt":{"128910":{"textureKit":"first","titleName":"First toast",
+        "titleColor":{"r":1,"g":0,"b":0},"barConnectedColor":{"r":1,"g":0,"b":0},"barDisconnectedColor":{"r":0,"g":0,"b":0},"uiModelSceneId":0,"spellVisualKitId":0},
+        "128911":{"textureKit":"second","titleName":"Second toast","titleColor":{"r":0,"g":1,"b":0},"barConnectedColor":{"r":0,"g":1,"b":0},"barDisconnectedColor":{"r":0,"g":0,"b":0},"uiModelSceneId":0,"spellVisualKitId":0}}}]])"#).unwrap();
+    env.state().borrow_mut().artifact_point_costs.insert((7, 2), 100);
+    for (id, expected) in [(128910, "First toast"), (128911, "Second toast")] {
+        let mut artifact = sample_artifact();
+        artifact.item_id = id;
+        artifact.total_xp = 0;
+        env.state().borrow_mut().equipped_artifact = Some(artifact);
+        env.exec("ArtifactLevelUpToast:EvaluateTrigger()").unwrap();
+        env.state().borrow_mut().equipped_artifact.as_mut().unwrap().total_xp = 100;
+        env.exec("ArtifactLevelUpToast:EvaluateTrigger()").unwrap();
+        let title: String = env.eval("return ArtifactLevelUpToast.ArtifactName:GetText()").unwrap();
+        assert_eq!(title, expected);
+        env.exec("ArtifactLevelUpToast:StopBanner(); TopBannerManager_BannerFinished()").unwrap();
+    }
+}
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn supplied_respec_cost_selects_original_prompt(env: &WowLuaEnv) {
+    env.exec(r#"assert(C_AddOns.LoadAddOn('Blizzard_ArtifactUI')); A_Admin.SetArtifactObservations([[{"respecCosts":{"128910":12,"128911":42}}]])"#).unwrap();
+    for (item_id, cost, dialog) in [(128910, 12, "CONFIRM_ARTIFACT_RESPEC"), (128911, 42, "NOT_ENOUGH_POWER_ARTIFACT_RESPEC")] {
+        seed_respec_view(env, item_id);
+        env.exec("GameEvent.HandleArtifactRespecPrompt()").unwrap();
+        let (actual_cost, shown): (i64, bool) = env.eval(&format!(
+            "return C_ArtifactUI.GetRespecCost(), StaticPopup_FindVisible('{dialog}') ~= nil"
+        )).unwrap();
+        assert_eq!(actual_cost, cost, "viewed artifact must survive panel opening");
+        assert!(shown, "{dialog}");
+        env.exec(&format!("StaticPopup_Hide('{dialog}')")).unwrap();
+    }
+}
+}
+
+#[cfg(feature = "client-retail")]
+fn seed_respec_view(env: &WowLuaEnv, item_id: i32) {
+    let mut artifact = sample_artifact();
+    artifact.item_id = item_id;
+    let mut sim = env.state().borrow_mut();
+    sim.viewed_artifact.info = Some(artifact);
+    sim.viewed_artifact.points_remaining = 20;
+    sim.viewed_artifact.is_at_forge = true;
+    sim.viewed_artifact.respec_npc_active = true;
+    sim.viewed_artifact.total_purchased_ranks = 7;
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn supplied_artifact_observations_are_registered_in_forever() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        for _, slot in ipairs({16, 17}) do
+            A_Admin.SetArtifactObservations(([[{"remixSlots":[%d]}]]):format(slot))
+            assert(C_RemixArtifactUI.ItemInSlotIsRemixArtifact(slot))
+            assert(not C_RemixArtifactUI.ItemInSlotIsRemixArtifact(33-slot))
+        end
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn supplied_remix_artifact_drives_original_panel_and_hide(env: &WowLuaEnv) {
+    env.exec(REMIX_PANEL_LUA).unwrap();
+}
+}
+
+#[cfg(feature = "client-retail")]
+const REMIX_PANEL_LUA: &str = r#"
+        assert(C_AddOns.LoadAddOn("Blizzard_RemixArtifactUI"))
+        local frame = RemixArtifactFrame
+        local observedTree
+        EventRegistry:RegisterCallback("RemixArtifactFrame.SetTreeID", function(_, tree) observedTree = tree end, {})
+        for i, fixture in ipairs({
+            {128910, 124, 501, 128911, 601, true, "First artifact", "artifact-ashbringer"},
+            {128911, 125, 502, nil, nil, false, "Second artifact", "artifact-dreadblades"},
+        }) do
+            local item, tree, camera, alt, altCamera, altOnTop, title, kit = unpack(fixture, 1, 8)
+            local optional = alt and tostring(alt) or "null"
+            local cameraField = altCamera and tostring(altCamera) or "null"
+            A_Admin.SetArtifactObservations(([[{"currentRemix":{"item":{"itemId":%d,"altItemId":%s,
+                "artifactAppearanceId":%d,"appearanceModId":0,"altOnTop":%s},"treeId":%d,"specIndex":%d,
+                "art":{"titleName":"%s","textureKit":"%s","uiModelSceneID":0,"spellVisualKitID":0}},
+                "remixSlots":[16],"remixAppearances":{"%d":{"uiCameraId":%d,"altHandUiCameraId":%s}}}]]):format(
+                item,optional,i,tostring(altOnTop),tree,i,title,kit,i,camera,cameraField))
+            frame:UpdateTraitTree()
+            assert(frame.attachedItemID == item and observedTree == tree)
+            frame:RefreshTitle(); frame:RefreshBackground(); frame:RefreshBackgroundModel()
+            assert(frame.Header.Title:GetText() == title and frame.textureKit == kit)
+            assert(frame.Model.uiCameraID == camera and frame.AltModel:IsShown() == (alt ~= nil))
+            assert(frame.Model:GetFrameLevel() == (altOnTop and 500 or 505))
+            if alt then assert(frame.AltModel.uiCameraID == altCamera and frame.AltModel:GetFrameLevel() == 505) end
+            frame:OnHide()
+            assert(C_RemixArtifactUI.GetCurrArtifactItemID() == nil and C_RemixArtifactUI.GetCurrTraitTreeID() == nil)
+            assert(select('#', C_RemixArtifactUI.GetArtifactItemInfo()) == 0 and C_RemixArtifactUI.ItemInSlotIsRemixArtifact(16))
+        end
+    "#;
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn supplied_remix_slots_and_specs_drive_original_tutorial(env: &WowLuaEnv) {
+    env.exec(r#"
+        assert(C_AddOns.LoadAddOn("Blizzard_RemixArtifactTutorialUI"))
+        local tutorial = RemixArtifactTutorialControllerFrame
+        for i, slot in ipairs({16, 17}) do
+            A_Admin.SetArtifactObservations(([[{"currentRemix":{"item":{"itemId":128910,"artifactAppearanceId":1,
+                "appearanceModId":0,"altOnTop":false},"treeId":123,"specIndex":%d,
+                "art":{"titleName":"Artifact","textureKit":"artifact-ashbringer","uiModelSceneID":0,"spellVisualKitID":0}},
+                "remixAppearances":{"1":{"uiCameraId":501}},"remixSlots":[%d]}]]):format(i, slot))
+            SetCVarBitfield("closedRemixArtifactTutorialFrames", i, true)
+            assert(not tutorial:ShouldShowTutorial())
+            tutorial:UpdateArtifactSlot(slot)
+            assert(tutorial.currEquippedArtifactSlotID == slot)
+            SetCVarBitfield("closedRemixArtifactTutorialFrames", i, false)
+            assert(tutorial:ShouldShowTutorial())
+            A_Admin.SetArtifactObservations("{}")
+            tutorial:UpdateArtifactSlot(slot)
+            assert(tutorial.currEquippedArtifactSlotID == nil and not tutorial:ShouldShowTutorial())
+        end
+    "#).unwrap();
+}
+}

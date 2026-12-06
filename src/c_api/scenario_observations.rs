@@ -58,6 +58,7 @@ mod weekly_reward_status;
 #[derive(Debug, Default)]
 pub(crate) struct Observations {
     pub(super) event_toasts: super::event_toasts::ToastSnapshot,
+    pub(super) artifacts: super::c_artifact_ui::supplement::ArtifactObservations,
     activity_catalog: activity_catalog::ActivityCatalog,
     #[cfg(feature = "client-retail")]
     bulletin: Option<bulletin::Bulletin>,
@@ -201,6 +202,7 @@ fn register_catalog_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = builder.set_function("SetGamePadRawDevices", gamepad_raw::supply)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = gamepad_runtime::register_admin(builder)?;
+    let builder = super::c_artifact_ui::supplement::register_admin(builder)?;
     builder
         .set_function("SetTraitOperations", trait_operations::supply)?
         .set_function("SetCollectionObservation", collection_observation::supply)?
