@@ -15,12 +15,43 @@ fn startup() -> WowLuaEnv {
 
 #[test]
 fn original_forever_roll() {
-    startup().exec(include_str!("fixtures/forever_visible_ui_16_shared/roll.lua")).unwrap();
+    startup()
+        .exec(include_str!(
+            "fixtures/forever_visible_ui_16_shared/roll.lua"
+        ))
+        .unwrap();
 }
 
 #[test]
 fn original_forever_charter_purchase() {
     let env = startup();
-    env.exec(include_str!("fixtures/forever_visible_ui_16_shared/registrar.lua")).unwrap();
-    assert_eq!(env.state().borrow().world.guild_charter_name.as_deref(), Some("Audit Guild"));
+    env.exec(include_str!(
+        "fixtures/forever_visible_ui_16_shared/registrar.lua"
+    ))
+    .unwrap();
+    assert_eq!(
+        env.state().borrow().world.guild_charter_name.as_deref(),
+        Some("Audit Guild")
+    );
+}
+
+#[test]
+fn original_forever_settings_notification() {
+    startup().exec(r#"
+        assert(debug.getinfo(SettingsRegistrar.OnLoad, 'S').source:find('Blizzard_SettingsRegistrar.lua', 1, true))
+        local count = 0
+        local observer = CreateFrame('Frame')
+        observer:RegisterEvent('SETTINGS_LOADED')
+        observer:SetScript('OnEvent', function() count = count + 1 end)
+        SettingsRegistrar:OnLoad()
+        A_Admin.FireEvent('VARIABLES_LOADED')
+        assert(count == 0)
+        A_Admin.FireEvent('PLAYER_ENTERING_WORLD')
+        assert(count == 1)
+        SettingsRegistrar:OnLoad()
+        A_Admin.FireEvent('PLAYER_ENTERING_WORLD')
+        assert(count == 1)
+        A_Admin.FireEvent('VARIABLES_LOADED')
+        assert(count == 2)
+    "#).unwrap();
 }

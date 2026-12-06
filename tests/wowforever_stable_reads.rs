@@ -256,8 +256,9 @@ fn stabled_list_and_favorites_follow_supplied_camelot_records() {
     other.native_record_id = 18;
     other.name = "Birch".into();
     other.is_favorite = false;
-    env.state().borrow_mut().stable_reads.pets = [(2,wolf()),(3,other)].into();
-    env.exec(r#"
+    env.state().borrow_mut().stable_reads.pets = [(2, wolf()), (3, other)].into();
+    env.exec(
+        r#"
         local s = C_StableInfo
         local pets = s.GetStabledPetList()
         assert(s.GetNumStablePets() == 2 and #pets == 2)
@@ -268,18 +269,31 @@ fn stabled_list_and_favorites_follow_supplied_camelot_records() {
         assert(not s.IsPetFavorite(2) and s.IsPetFavorite(3))
         pets = s.GetStabledPetList()
         assert(not pets[1].isFavorite and pets[2].isFavorite)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
 fn forever_original_stable_purchase_and_swap() {
     use crate::common::blizzard_addon_harness::with_blizzard_addon_closure;
-    with_blizzard_addon_closure(&["Blizzard_StableUI", "Blizzard_StaticPopup_Game", "Blizzard_ItemButton", "Blizzard_FrameXML"], &[], |env, _| {
-        env.state().borrow_mut().stable_reads = StableReadState {
-            owned_slots: 0, slot_costs: [(1, 100), (2, 200)].into(), pets: [(1, wolf())].into(),
-        };
-        env.state().borrow_mut().pet_stables_open = true;
-        env.exec(r#"
+    with_blizzard_addon_closure(
+        &[
+            "Blizzard_StableUI",
+            "Blizzard_StaticPopup_Game",
+            "Blizzard_ItemButton",
+            "Blizzard_FrameXML",
+        ],
+        &[],
+        |env, _| {
+            env.state().borrow_mut().stable_reads = StableReadState {
+                owned_slots: 0,
+                slot_costs: [(1, 100), (2, 200)].into(),
+                pets: [(1, wolf())].into(),
+            };
+            env.state().borrow_mut().pet_stables_open = true;
+            env.exec(
+                r#"
             A_Admin.SetMoney(500)
             local buy = StaticPopupDialogs.CONFIRM_BUY_STABLE_SLOT.OnAccept
             buy(); assert(C_StableInfo.GetNumStableSlots() == 1 and GetMoney() == 400)
@@ -291,6 +305,35 @@ fn forever_original_stable_purchase_and_swap() {
             PetStableFrame:OnPetSwapRequested(2, 3)
             assert(C_StableInfo.GetStablePetInfo(2) == nil)
             assert(C_StableInfo.GetStablePetInfo(3).name == 'Fang')
+        "#,
+            )
+            .unwrap();
+        },
+    );
+}
+
+#[test]
+fn forever_original_stable_drag_reads_occupied_slot() {
+    use crate::common::blizzard_addon_harness::with_blizzard_addon_closure;
+    with_blizzard_addon_closure(
+        &[
+            "Blizzard_StableUI",
+            "Blizzard_StaticPopup_Game",
+            "Blizzard_ItemButton",
+            "Blizzard_FrameXML",
+        ],
+        &[],
+        |env, _| {
+            env.state().borrow_mut().stable_reads.pets.insert(2, wolf());
+            env.exec(r#"
+            assert(debug.getinfo(PetStableSlotMixin.OnDragStart).source:find('Camelot/Blizzard_StableUI.lua', 1, true))
+            PetStableFrame:GetSlotFrame(2):OnDragStart()
+            local kind, slot = GetCursorInfo()
+            assert(kind == 'pet' and slot == 2)
+            ClearCursor()
+            PetStableFrame:GetSlotFrame(3):OnDragStart()
+            assert(GetCursorInfo() == nil)
         "#).unwrap();
-    });
+        },
+    );
 }

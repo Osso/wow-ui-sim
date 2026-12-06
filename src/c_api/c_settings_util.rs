@@ -16,7 +16,7 @@ pub(crate) fn register_c_settings_util_surface(state: &mut LuaState) -> LuaResul
         "OpenSettingsPanel",
         open_settings_panel,
     )?;
-    if ACTIVE == ClientProfile::Retail {
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         table_set_rust_fn_static(
             state,
             settings_util,
