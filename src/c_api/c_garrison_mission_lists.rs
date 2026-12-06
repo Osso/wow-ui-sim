@@ -1,5 +1,7 @@
 //! INFERRED (R88dg pending): host-supplied mission records for Retail/Forever consumers.
 
+mod threats;
+
 use std::collections::HashMap;
 
 use crate::c_api::helpers::{ensure_namespace, set_table_array};
@@ -18,6 +20,7 @@ const INPUT_ERROR: &str = "A_Admin.SetGarrisonMissions: expected an array of mis
 #[derive(Clone, Debug, Default)]
 pub struct GarrisonMissionLists {
     pub missions: Vec<GarrisonMission>,
+    threat_inputs: threats::ThreatInputs,
     pub combat_ally_missions: HashMap<u32, u32>,
     pub follower_quality_tables: HashMap<u32, Vec<(u32, f64)>>,
     /// INFERRED (R88do, native evidence pending): supplied NPC interaction state.
@@ -164,6 +167,7 @@ fn set_visit_observation(state: &mut LuaState) -> LuaResult<u32> {
 
 // INFERRED legacy Retail publication: FloatingGarrisonFollowerTooltip.lua:635-649.
 fn register_mission_tooltip(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    threats::register(state, namespace)?;
     table_set_rust_fn_static(state, namespace, "GetMissionName", get_mission_name)?;
     table_set_rust_fn_static(
         state,
@@ -246,7 +250,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     }
     let builder = builder.set_function("SetAtGarrisonMissionNPC", set_at_garrison_mission_npc)?;
     if ACTIVE == ClientProfile::Retail {
-        builder
+        threats::register_admin(builder)?
             .set_function("SetGarrisonVisitObservation", set_visit_observation)?
             .set_function(
                 "SetShouldShowGarrisonMissionMapTab",
@@ -259,7 +263,9 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 
 fn set_missions(state: &mut LuaState) -> LuaResult<u32> {
     let missions = parse_missions(state, stack_val(state, 1))?;
-    borrow_state_mut(state)?.garrison_mission_lists.missions = missions;
+    let mut sim = borrow_state_mut(state)?;
+    sim.garrison_mission_lists.missions = missions;
+    sim.garrison_mission_lists.threat_inputs.missions.clear();
     Ok(0)
 }
 
