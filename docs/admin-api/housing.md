@@ -118,3 +118,11 @@ A_Admin.SetHousingBasicExteriorSelected(false)
 ```
 
 See [the observation contract](../specs/housing-editor-supplied-observations.md).
+
+### Retail editor presentation observations
+
+- INFERRED: `A_Admin.SetHousingDecorPlacementBudgets(indoorMax, indoorSpent, outdoorMax, outdoorSpent)` replaces the optional nonnegative decor placement budget records. Pass nil for an unavailable observation. The public getters select the current owned context.
+- INFERRED: `A_Admin.SetHousingExteriorHovered(hovered)` supplies the house exterior hover state.
+- INFERRED: `A_Admin.SetHousingFixtureHovered(hovered)` supplies the exterior fixture hover state, independently of the house exterior hover state.
+
+INFERRED: these setters supply offline observations, not a simulation of pointer hit-testing or server budget updates. See [the observation spec](../specs/housing-editor-supplied-observations.md).

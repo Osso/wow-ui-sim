@@ -16,6 +16,14 @@ VERIFIED additional declarations: Retail `HousingCustomizeModeUIDocumentation.lu
 
 VERIFIED declarations: Retail `HousingDecorUIDocumentation.lua:311–323`, `HousingCustomizeModeUIDocumentation.lua:124–131`, `HousingBasicModeUIDocumentation.lua:98–105`. The original `Blizzard_HouseEditor.toc:3–5,10–14,40–41` selects the basic mode, dye pane and mode button sources. The addon is standard-only; these scenarios do not establish original consumer reachability on Forever. Non-Retail compatibility remains unchanged.
 
+## Decoration budget and hover observations
+
+- [x] INFERRED: `A_Admin.SetHousingDecorPlacementBudgets(indoorMax, indoorSpent, outdoorMax, outdoorSpent)` replaces the existing optional indoor and outdoor decor budgets. A nil argument clears that observation; negative counts are rejected. `C_HousingDecor.GetMaxPlacementBudget()` and `GetSpentPlacementBudget()` read the active owned context's budgets, not the number of decor objects. Outside either owned context the native providers return nil (VERIFIED declaration). VERIFIED: the original mainline `Blizzard_Deprecated/Mainline/Deprecated_12_1_0.lua:4–22` wraps both nil results as zero when `loadDeprecationFallbacks` is enabled; the test preserves this selected wrapper. `HasMaxPlacementBudget()` reports whether there is a supplied maximum in that context. The original decor counter formats the spent and maximum observations. INFERRED: an owned interior takes precedence when both ownership flags are supplied.
+- [x] INFERRED: `A_Admin.SetHousingExteriorHovered(bool)` supplies the house exterior hover observation, returned by `C_HousingDecor.IsHouseExteriorHovered()`. The original customize mode's base-show handler displays the house tooltip when hovered and no decor is hovered. The offline default is not hovered.
+- [x] INFERRED: `A_Admin.SetHousingFixtureHovered(bool)` supplies the independent fixture hover observation returned by `C_HouseExterior.HasHoveredFixture()`. The original exterior mode's show handler displays its occupied hookpoint tooltip when hovered. The offline default is not hovered.
+
+VERIFIED declarations: Retail `HousingDecorUIDocumentation.lua:193–200,242–261,291–298`; `HouseExteriorUIDocumentation.lua:77–83`. The standard-only `Blizzard_HouseEditor.toc:3–8,19–20,37–38` selects `Blizzard_HouseEditorTemplates.lua:3–10,321–330`, `Blizzard_HouseEditorCustomizeMode.lua:280–285` and `Blizzard_HouseEditorExteriorCustomizationMode.lua:88–105,247–259`, and their XML. UNKNOWN: native observation invalidation and context precedence (R88h185). Non-Retail compatibility remains unchanged.
+
 ## Implementation inventory
 
 - `src/c_api/c_housing/editor_observations.rs`: scenario inputs and queries.
