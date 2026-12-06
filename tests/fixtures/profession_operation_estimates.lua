@@ -12,7 +12,7 @@ local function formFor(id, orderID, concentration)
     form.recipeSchematic = {recipeType=Enum.TradeskillRecipeType.Item,hasCraftingOperationInfo=true}
     local tx = CreateProfessionsRecipeTransaction({recipeID=id,reagentSlotSchematics={}})
     form.transaction = tx
-    tx:SetRecraftAllocation('Item-A',orderID)
+    if orderID then tx:SetRecraftAllocationOrderID(orderID) else tx:SetRecraftAllocation('Item-A') end
     tx:SetApplyConcentration(concentration)
     return tx
 end
@@ -20,13 +20,13 @@ for _,case in ipairs({{2662,41,1,'601'},{2660,72,2,'602'}}) do
     local id,skill,quality,orderID = unpack(case)
     local tx = formFor(id,nil,false)
     A_Admin.SetCraftingOperationInfo(id,tx:CreateCraftingReagentInfoTbl(),tx:GetAllocationItemGUID(),false,craftRecord(id,skill,quality))
-    assert(form:GetRecipeOperationInfo().baseSkill == skill)
+    assert(form:GetRecipeOperationInfo().baseSkill == skill, "item estimate")
     assert(form:GetOutputOverrideQualityID() == form.currentRecipeInfo.qualityIDs[quality])
     tx = formFor(id,orderID,true)
     A_Admin.SetCraftingOperationInfoForOrder(id,tx:CreateCraftingReagentInfoTbl(),orderID,false,craftRecord(id,skill+9,quality))
-    assert(form:GetRecipeOperationInfo().baseSkill == skill+9)
+    assert(form:GetRecipeOperationInfo().baseSkill == skill+9, "order estimate")
     assert(not tx:IsApplyingConcentration())
     form.recipeSchematic.recipeType = Enum.TradeskillRecipeType.Gathering
     A_Admin.SetGatheringOperationInfo(id,gatheringRecord(id,skill+20))
-    assert(form:GetRecipeOperationInfo().baseSkill == skill+20)
+    assert(form:GetRecipeOperationInfo().baseSkill == skill+20, "gathering estimate")
 end

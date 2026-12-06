@@ -3,7 +3,7 @@ local popup = StaticPopupDialogs.CONFIRM_PROFESSION_RESPEC
 assert(debug.getinfo(popup.OnAccept,'S').source:find('GameDialogDefs.lua',1,true))
 for _,id in ipairs({164,186}) do
     A_Admin.SetProfessionRespecRequest(id,true)
-    local dialog = StaticPopup_Show('CONFIRM_PROFESSION_RESPEC')
+    local dialog = StaticPopup_Show('CONFIRM_PROFESSION_RESPEC', C_TradeSkillUI.GetProfessionInfoBySkillLineID(id).professionName)
     assert(dialog and dialog:IsShown())
     popup.OnUpdate(dialog,0)
     assert(dialog:IsShown())
