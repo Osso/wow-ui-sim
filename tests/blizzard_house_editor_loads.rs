@@ -808,6 +808,7 @@ fn original_customize_mode_shows_exterior_hover(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn original_exterior_mode_shows_fixture_hover(env: &WowLuaEnv) {
+    load_addon(&env.loader_env(), &blizzard_ui_dir().join("Blizzard_CustomizationUI/Blizzard_CustomizationUI.toc")).unwrap();
     load_house_editor(env);
     for hovered in [false, true] {
         env.exec(&format!(r#"
