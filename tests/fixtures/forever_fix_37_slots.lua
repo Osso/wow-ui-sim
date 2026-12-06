@@ -32,7 +32,19 @@ for _, sample in ipairs(samples) do
     assert(form:GetRecipeInfo().recipeID == id)
     local output = api.GetRecipeOutputItemData(id, {})
     assert(output.itemID == itemID and select(9, C_Item.GetItemInfo(itemID)) == equipType)
-    searchRecipe('')
+    local icon = form.OutputIcon
+    assert(icon:IsVisible())
+    GameTooltip:Hide(); GameTooltip:ClearLines()
+    A_Admin.SetMouseOverFrame(icon)
+    assert(icon:GetScript('OnEnter'))(icon, true); tickProfession()
+    assert(GameTooltip:IsVisible() and GameTooltip:GetLeftLine(1):GetText() == name)
+    local foundSlot = false
+    for i = 1, GameTooltip:NumLines() do
+        local line = GameTooltip:GetLeftLine(i)
+        if line and line:GetText() == _G[equipType] then foundSlot = true end
+    end
+    assert(foundSlot, name .. ' output tooltip slot missing')
+    GameTooltip:Hide(); searchRecipe('')
 end
 openSlots()
 local labels = {}
@@ -66,4 +78,13 @@ checkRecipeRow(2660, 'Rough Sharpening Stone', true)
 openSlots(); menuRow(CHECK_ALL):Click(); tickProfession()
 assert(not api.AreAnyInventorySlotsFiltered())
 dropdown:CloseMenu(); tickProfession()
+for _, sample in ipairs(samples) do checkRecipeRow(sample[1], sample[2], true) end
+-- The original helper supplies the exclusive flag after clearing the filter.
+Professions.SetInventorySlotFilter(labels[INVTYPE_LEGS]); tickProfession()
+checkRecipeRow(2662, 'Copper Chain Pants', true)
+checkRecipeRow(29545, 'Fel Iron Plate Gloves', false)
+Professions.SetInventorySlotFilter(labels[INVTYPE_HAND]); tickProfession()
+checkRecipeRow(2662, 'Copper Chain Pants', false)
+checkRecipeRow(29545, 'Fel Iron Plate Gloves', true)
+Professions.ClearSlotFilter(); tickProfession()
 for _, sample in ipairs(samples) do checkRecipeRow(sample[1], sample[2], true) end

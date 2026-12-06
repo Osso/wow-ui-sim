@@ -13,7 +13,8 @@ local function checkFavorite(id, name, expected)
     assert(#recipeRows(name) == (expected and 2 or 1), name .. ' Favorites row count')
     local header = false
     for _, row in recipeList.ScrollBox:EnumerateFrames() do
-        if row:IsVisible() and row.Text and row.Text:GetText() == PROFESSIONS_CATEGORY_FAVORITE then header = true end
+        local text = row.Label or row.Text -- Retail category Label; Forever ListHeader Text.
+        if row:IsVisible() and text and text:IsVisible() and text:GetText() == PROFESSIONS_CATEGORY_FAVORITE then header = true end
     end
     assert(header == expected, 'Favorites heading visibility')
 end
