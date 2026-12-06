@@ -80,15 +80,15 @@ request completion, readiness or note/pin mutation behavior is added. Forever's
 IsRecentAllyByGUID and IsRecentAllyByFullName query enabled supplied rows by exact
 GUID/full-name identity; disabled input returns false, including retained rows.
 
-Forever-only temporary defaults: no flyout artwork (GetFlyoutTexture returns no
-values); no mentor membership (None), no newcomer status, restricted mentoring,
+Forever-only temporary defaults: no mentor membership (None), no newcomer status, restricted mentoring,
 no required level, fresh empty achievement arrays plus zero optional count; no
 RecentAllies game-type support or supported filter categories. Social UI reuses
 the existing temporary disabled-service policy with Forever admitted explicitly.
 Mists/Era/Anniversary/Forever GetCurrentEventInfo has no returns pending modeled
 combat-text event routing. These defaults are simulator choices, not native facts.
 
-Retire defaults when c_api models flyout artwork, mentorship membership/eligibility,
+Flyout artwork is supplied by the [spell flyout catalog](forever-spell-flyouts.md).
+Retire defaults when c_api models mentorship membership/eligibility,
 social-UI availability, recent-allies game-type support, or combat-text event
 payload routing. Do not add missing request/mutation no-ops to fill out namespaces.
 

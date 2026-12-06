@@ -144,6 +144,7 @@ fn seed_spell_flyout(env: &WowLuaEnv) {
             name: "Test flyout".to_string(),
             description: "Seeded ActionBar flyout".to_string(),
             is_known: true,
+            texture_id: None,
             slots: vec![
                 SpellFlyoutSlot {
                     spell_id: FIRST_SPELL_ID,
@@ -206,6 +207,7 @@ fn seed_call_pet_slots(env: &WowLuaEnv) {
             name: "Call-pet test flyout".to_string(),
             description: "Explicit call-pet inputs".to_string(),
             is_known: true,
+            texture_id: None,
             slots,
         },
     );
