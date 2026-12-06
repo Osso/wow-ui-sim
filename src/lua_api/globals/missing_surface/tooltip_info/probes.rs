@@ -364,28 +364,29 @@ pub(super) fn c_tooltip_get_existing_socket_gem(state: &mut LuaState) -> LuaResu
 
 pub(super) fn c_tooltip_get_minimap_mouseover(state: &mut LuaState) -> LuaResult<u32> {
     use super::super::TOOLTIP_TYPE_MINIMAP_MOUSEOVER;
+    let (zone, subzone) = {
+        let sim = borrow_state(state)?;
+        (sim.world.zone_name.clone(), sim.world.sub_zone_name.clone())
+    };
     let tooltip = empty_tooltip(state, TOOLTIP_TYPE_MINIMAP_MOUSEOVER);
+    state.push(tooltip);
     stamp_data_instance(state, tooltip);
     let lines = table_get(state, tooltip, "lines");
-    push_tooltip_line(
-        state,
-        lines,
-        1,
-        LINE_TYPE_SPELL_NAME,
-        "Stormwind City",
-        None,
-        false,
-    );
-    push_tooltip_line(
-        state,
-        lines,
-        2,
-        LINE_TYPE_SPELL_NAME,
-        "Trade District",
-        None,
-        false,
-    );
-    state.push(tooltip);
+    for (offset, text) in [zone, subzone]
+        .iter()
+        .filter(|text| !text.is_empty())
+        .enumerate()
+    {
+        push_tooltip_line(
+            state,
+            lines,
+            offset as i64 + 1,
+            LINE_TYPE_SPELL_NAME,
+            text,
+            None,
+            false,
+        );
+    }
     Ok(1)
 }
 
