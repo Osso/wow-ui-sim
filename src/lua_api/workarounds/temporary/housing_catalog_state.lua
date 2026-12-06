@@ -546,16 +546,16 @@ C_CatalogShop = __wow_merge_namespace(C_CatalogShop, {
     end
     return nil
   end,
-  GetProductSortOrder = function(_categoryID, _sectionID, productID)
+  GetProductSortOrder = legacy and function(_categoryID, _sectionID, productID)
     local product = __wow_housing_seeded_product_infos[productID]
     if product then
       return product.sortOrder or productID
     end
     return productID
-  end,
-  GetFailureInfo = function() return nil, nil end,
+  end or nil,
+  GetFailureInfo = legacy and function() return nil, nil end or nil,
   RefreshVirtualCurrencyBalance = __wow_noop,
-  GetVirtualCurrencyBalance = function() return 0 end,
+  GetVirtualCurrencyBalance = legacy and function() return 0 end or nil,
   OpenCatalogShopInteractionFromShop = function()
     local session_id = "seeded-catalog-shop-session"
     __wow_catalog_shop_emit_seeded_refresh(session_id)
@@ -567,26 +567,26 @@ C_CatalogShop = __wow_merge_namespace(C_CatalogShop, {
     return session_id
   end,
   CloseCatalogShopInteraction = __wow_noop,
-  GetFirstCategoryByProductID = function(productID)
+  GetFirstCategoryByProductID = legacy and function(productID)
     if productID == 2003 or productID == 20031 or productID == 20032 then
       return C_CatalogShop.GetCategoryInfo(101)
     end
     return nil
-  end,
-  ShouldShowHousingWarning = function() return false end,
-  GetRefundableDecors = function()
+  end or nil,
+  ShouldShowHousingWarning = legacy and function() return false end or nil,
+  GetRefundableDecors = legacy and function()
     return {}, 0
-  end,
-  GetSpellVisualInfoForMount = function() return nil end,
+  end or nil,
+  GetSpellVisualInfoForMount = legacy and function() return nil end or nil,
   PurchaseProduct = __wow_noop,
   ConfirmHousingPurchase = __wow_noop,
   ProductDisplayedTelemetry = __wow_noop,
   OnLegalDisclaimerClicked = __wow_noop,
-  FindBestCurrencyProductForNeededAmount = function() return nil end,
-  IsProductIncludedInAnyBundle = function(productID)
+  FindBestCurrencyProductForNeededAmount = legacy and function() return nil end or nil,
+  IsProductIncludedInAnyBundle = legacy and function(productID)
     return productID == 20031 or productID == 20032
-  end,
-  GetProductAvailabilityTimeRemainingSecs = function() return 1 end,
+  end or nil,
+  GetProductAvailabilityTimeRemainingSecs = legacy and function() return 1 end or nil,
   OnLegalPersonalizedOptOutClicked = __wow_noop,
   ProductSelectedTelemetry = __wow_noop,
 })

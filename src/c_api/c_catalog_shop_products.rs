@@ -12,6 +12,8 @@ use rilua::{LuaResult, Val};
 
 mod categories;
 mod layout;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+mod observations;
 pub use categories::CatalogShopCategoryInfo;
 pub use layout::{CatalogShopBundleChildInfo, CatalogShopSectionInfo};
 
@@ -25,6 +27,8 @@ pub struct CatalogShopProducts {
     pub sections: HashMap<(i32, i32), CatalogShopSectionInfo>,
     /// INFERRED host "new" labels in display order, independent of ownership.
     pub new_product_ids: Vec<i32>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    observations: observations::CatalogObservations,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -146,6 +150,8 @@ pub(crate) fn register_c_catalog_shop_products(state: &mut LuaState) -> LuaResul
     ) {
         table_set_rust_fn_static(state, namespace, "HasNewProducts", has_new_products)?;
     }
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    observations::register(state, namespace)?;
     categories::register(state, namespace)?;
     layout::register(state, namespace)?;
     table_set_rust_fn_static(state, namespace, "GetProductInfo", product_info)?;
@@ -161,7 +167,8 @@ pub(crate) fn register_c_catalog_shop_products(state: &mut LuaState) -> LuaResul
 pub(crate) fn register_notice_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
-    builder.set_function("SetCatalogShopNewProducts", set_new_products)
+    observations::register_admin(builder)?
+        .set_function("SetCatalogShopNewProducts", set_new_products)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
