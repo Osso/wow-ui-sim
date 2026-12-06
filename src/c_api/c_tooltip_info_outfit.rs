@@ -15,6 +15,19 @@ const USAGE: &str = "Usage: local data = C_TooltipInfo.GetOutfit(outfitID)";
 pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "GetOutfit", outfit)
 }
+/// INFERRED (R88h184 pending): a placed saved outfit uses its catalog identity.
+pub(crate) fn push_action_outfit(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
+    let id = borrow_state(state)?.action_outfits.get(&slot).copied();
+    let Some(id) = id.filter(|id| *id > 0) else {
+        return Ok(false);
+    };
+    let Some(name) = read_outfit_name(state, id as f64)? else {
+        return Ok(false);
+    };
+    publish_title(state, id as f64, &name);
+    Ok(true)
+}
+
 fn outfit(state: &mut LuaState) -> LuaResult<u32> {
     let id = read_outfit_id(state)?;
     if id == 0.0 {

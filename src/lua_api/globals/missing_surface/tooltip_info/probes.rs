@@ -39,9 +39,12 @@ pub(super) fn c_tooltip_get_trait_entry(state: &mut LuaState) -> LuaResult<u32> 
 }
 
 pub(super) fn c_tooltip_get_action(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::c_api::c_tooltip_info_equipment_set::push_equipment_set_tooltip;
     use crate::lua_api::state_types::CollectionAction;
     let slot = u32::from_stack(state, 1)?;
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    if crate::c_api::tooltip_info_retail_epoch_and_forever::c_tooltip_info_outfit::push_action_outfit(state, slot)? {
+        return Ok(1);
+    }
     let (collection, action_spell) = {
         let sim = borrow_state(state)?;
         (
@@ -52,7 +55,7 @@ pub(super) fn c_tooltip_get_action(state: &mut LuaState) -> LuaResult<u32> {
     if let Some(CollectionAction::EquipmentSet(id)) = collection
         && equipment_set_action_tooltip_enabled()
     {
-        return push_equipment_set_tooltip(state, id);
+        return crate::c_api::c_tooltip_info_equipment_set::push_equipment_set_tooltip(state, id);
     }
     let tooltip = if let Some(CollectionAction::Mount { spell_id, .. }) = collection {
         super::spell::tooltip_for_mount_spell_id(state, spell_id)
