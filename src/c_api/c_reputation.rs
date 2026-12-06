@@ -180,7 +180,7 @@ pub(crate) fn is_faction_active(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // INFERRED fixture input: canSetInactive and isInactive select the modeled
-// local status row; native network submission and refresh effects remain unknown.
+// local status row; native network submission remains unknown.
 pub(crate) fn set_faction_active(state: &mut LuaState) -> LuaResult<u32> {
     const USAGE: &str = "Usage: C_Reputation.SetFactionActive(factionSortIndex, setActive)";
     let index = read_faction_sort_index(state, USAGE)?;
@@ -317,16 +317,25 @@ fn host_faction_active(state: &LuaState, index: Option<i32>) -> LuaResult<bool> 
 }
 
 fn set_host_faction_activity(state: &mut LuaState, index: i32, active: bool) -> LuaResult<u32> {
-    let mut sim = borrow_state_mut(state)?;
-    let model = &mut sim.reputation;
-    if let Some(i) = model.position(index) {
-        let row = &mut model.factions[i];
-        if row.faction_id != 0
-            && row.can_set_inactive
-            && row.reputation_index.is_some_and(|i| i <= 999)
-        {
-            row.is_inactive = !active;
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        let model = &mut sim.reputation;
+        if let Some(i) = model.position(index) {
+            let row = &mut model.factions[i];
+            if row.faction_id != 0
+                && row.can_set_inactive
+                && row.reputation_index.is_some_and(|i| i <= 999)
+                && row.is_inactive == active
+            {
+                row.is_inactive = !active;
+                true
+            } else {
+                false
+            }
+        } else {
+            false
         }
-    }
+    };
+    super::reputation_model::notify_faction_change(state, changed);
     Ok(0)
 }

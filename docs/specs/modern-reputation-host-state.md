@@ -22,14 +22,33 @@ answers do not establish native Forever internals or every Retail producer.
 and optional guild state through `A_Admin.SetReputationFactions`
 ([admin input](../admin-api/reputation.md)); the vector starts empty with no selected or watched
 ID. A row's header and child flags designate groups in supplied order. Collapse
-and expansion change only this local projection. A retained numeric sort
-preference and a legacy-visibility flag do not imply a native sorter/filter.
-Activity writes remain local, require a supplied valid reputation index and
-eligibility, and do not assert native packets or notifications. A missing
+and expansion change this local projection and notify observers through
+`UPDATE_FACTION` once when the header state changes. Activity writes remain
+local and require a supplied valid reputation index and eligibility. When a
+header named `Inactive` is supplied, inactive child rows outside that group
+appear after its supplied children, unless the header is collapsed. Changing
+those rows back to active restores their supplied order. The input list is
+not rewritten. An activity state change also sends `UPDATE_FACTION` so the
+original panel can refresh its list and selection. The name match is a
+scenario convention for the English Inactive heading, not a native numeric
+identifier. No header is synthesized, and an initially inactive child with
+no supplied active group has no inferred active-group assignment. A retained
+numeric sort preference and a legacy-visibility flag do not imply a native
+sorter/filter. A missing
 guild row stays absent rather than synthesizing a faction. Merchant
 requirements read the same model; the old inferred reaction comparison is
 unchanged and missing rows fail. Existing paragon/major faction backing is
 outside this model.
+
+**VERIFIED consumer evidence:** Camelot `Blizzard_UIPanels_Game.toc:61–70`
+selects `Camelot/ReputationFrame.lua`, whose `:148–151,194–211` refresh the
+ScrollBox on `UPDATE_FACTION`; `:274–299,888–907` bind collapse and activity
+controls. Retail `Mainline/ReputationFrame.lua:132–151,205–225,810–822`
+uses the same event and API, including the same inactive tooltip text.
+Both profiles declare `CollapseFactionHeader`, `ExpandFactionHeader` and
+`SetFactionActive` in `ReputationInfoDocumentation.lua`. The event timing
+and grouping algorithm above are INFERRED local behavior, not a native
+packet or list-order claim.
 
 **UNKNOWN:** authoritative faction acquisition, locale and Faction/Group DB2
 relations, native nested/inactive/collapsed list ordering, player/account

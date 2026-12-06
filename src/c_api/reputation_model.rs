@@ -70,15 +70,38 @@ impl ReputationModel {
     // INFERRED: an ordinary supplied header owns following child rows.
     pub(super) fn visible_indices(&self) -> impl Iterator<Item = usize> + '_ {
         let mut collapsed = false;
-        self.factions
+        self.grouped_indices().into_iter().filter_map(move |i| {
+            let row = &self.factions[i];
+            if row.is_header {
+                collapsed = row.is_collapsed;
+            }
+            (row.is_header || !row.is_child || !collapsed).then_some(i)
+        })
+    }
+
+    // INFERRED: an explicitly supplied Inactive heading owns inactive child
+    // rows. Keep the supplied active-group order for a later reactivation.
+    fn grouped_indices(&self) -> Vec<usize> {
+        let Some(header) = self
+            .factions
             .iter()
-            .enumerate()
-            .filter_map(move |(i, row)| {
-                if row.is_header {
-                    collapsed = row.is_collapsed;
-                }
-                (row.is_header || !row.is_child || !collapsed).then_some(i)
-            })
+            .position(|row| row.is_header && row.name.as_deref() == Some("Inactive"))
+        else {
+            return (0..self.factions.len()).collect();
+        };
+        let end = header
+            + 1
+            + self.factions[header + 1..]
+                .iter()
+                .take_while(|row| row.is_child && !row.is_header)
+                .count();
+        let (mut retained, moved): (Vec<_>, Vec<_>) = (0..self.factions.len()).partition(|&i| {
+            let row = &self.factions[i];
+            (header..end).contains(&i) || !row.is_child || row.is_header || !row.is_inactive
+        });
+        let insertion = retained.partition_point(|&i| i < end);
+        retained.splice(insertion..insertion, moved);
+        retained
     }
 
     pub(super) fn position(&self, index: i32) -> Option<usize> {
@@ -264,24 +287,41 @@ fn watch_index(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn all_headers(state: &mut LuaState, collapsed: bool) -> LuaResult<u32> {
+    let mut changed = false;
     for row in &mut borrow_state_mut(state)?.reputation.factions {
-        if row.is_header {
+        if row.is_header && row.is_collapsed != collapsed {
             row.is_collapsed = collapsed;
+            changed = true;
         }
     }
+    notify_faction_change(state, changed);
     Ok(0)
 }
 
 fn change_header(state: &mut LuaState, collapsed: bool, usage: &str) -> LuaResult<u32> {
     let index = read_faction_sort_index(state, usage)?;
-    let mut sim = borrow_state_mut(state)?;
-    let model = &mut sim.reputation;
-    if let Some(i) = index.and_then(|i| model.position(i))
-        && model.factions[i].is_header
-    {
-        model.factions[i].is_collapsed = collapsed;
-    }
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        let model = &mut sim.reputation;
+        if let Some(i) = index.and_then(|i| model.position(i))
+            && model.factions[i].is_header
+            && model.factions[i].is_collapsed != collapsed
+        {
+            model.factions[i].is_collapsed = collapsed;
+            true
+        } else {
+            false
+        }
+    };
+    notify_faction_change(state, changed);
     Ok(0)
+}
+
+// INFERRED: original Retail and Camelot panels refresh on UPDATE_FACTION.
+pub(super) fn notify_faction_change(state: &mut LuaState, changed: bool) {
+    if changed {
+        crate::lua_api::script_helpers::fire_named_event_state(state, "UPDATE_FACTION", &[]);
+    }
 }
 
 fn collapse(state: &mut LuaState) -> LuaResult<u32> {
@@ -337,9 +377,7 @@ fn toggle_faction_at_war(state: &mut LuaState) -> LuaResult<u32> {
             false
         }
     };
-    if changed {
-        crate::lua_api::script_helpers::fire_named_event_state(state, "UPDATE_FACTION", &[]);
-    }
+    notify_faction_change(state, changed);
     Ok(0)
 }
 

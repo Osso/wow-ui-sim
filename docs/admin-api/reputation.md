@@ -10,7 +10,7 @@ Each row uses the `FactionData` field names declared in both pins' `Blizzard_API
 - Optional `isWatched`: at most one row with a positive `factionID` may set it; it becomes the faction that `C_Reputation.GetWatchedFactionData` returns.
 - Simulator activity inputs: optional boolean `isInactive` and optional integer `reputationIndex` (0–65535) feed `C_Reputation.IsFactionActive` and `SetFactionActive`.
 
-Rows keep the supplied order. Header and child flags group following rows. The selected faction is kept only when its ID is still supplied. An invalid row raises `A_Admin.SetReputationFactions: invalid <field>`.
+Header and child flags group following rows in supplied order. The visible projection can regroup inactive children under the supplied Inactive heading and omit children of collapsed headers (see [modern reputation host state](../specs/modern-reputation-host-state.md)). The selected faction is kept only when its ID is still supplied. An invalid row raises `A_Admin.SetReputationFactions: invalid <field>`.
 
 `UPDATE_FACTION` after the replacement is INFERRED: a supplied list stands for a server reputation update, which the original `StatusTrackingManagerMixin` (Mainline `StatusTrackingManagerOverrides.lua:3`) and `ReputationFrame` observe through that event.
 

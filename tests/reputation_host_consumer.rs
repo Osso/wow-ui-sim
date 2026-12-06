@@ -61,3 +61,32 @@ fn original_reputation_panel_rebuilds_from_host_rows() {
         check(899102, "Fixture faction Beta", 2400)
     "#).expect("original panel should present distinct host rows");
 }
+
+fn run_grouped_reputation_case(selector: &str, action: &str) {
+    let env = load_reputation_panel();
+    env.exec(&format!(
+        "local choice = {selector}\n{}\n{action}",
+        include_str!("fixtures/reputation/grouped_panel.lua")
+    ))
+    .expect("original grouped reputation panel behavior");
+}
+
+#[test]
+fn original_reputation_moves_stormwind_to_inactive() {
+    run_grouped_reputation_case("72", include_str!("fixtures/reputation/move_inactive.lua"));
+}
+
+#[test]
+fn original_reputation_moves_ironforge_to_inactive() {
+    run_grouped_reputation_case("47", include_str!("fixtures/reputation/move_inactive.lua"));
+}
+
+#[test]
+fn original_reputation_collapses_alliance() {
+    run_grouped_reputation_case("'Alliance'", include_str!("fixtures/reputation/collapse_header.lua"));
+}
+
+#[test]
+fn original_reputation_collapses_inactive() {
+    run_grouped_reputation_case("'Inactive'", include_str!("fixtures/reputation/collapse_header.lua"));
+}
