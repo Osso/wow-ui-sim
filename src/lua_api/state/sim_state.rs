@@ -1557,6 +1557,12 @@ pub struct SimState {
     pub character_create_blocked_races: std::collections::BTreeMap<i64, String>,
     /// Supplied achievement requirement text, keyed by (race ID, class ID).
     pub character_create_class_requirements: HashMap<(i64, i64), Vec<String>>,
+    /// Host-supplied allied-race unlock requirement text, keyed by race ID.
+    pub character_create_allied_requirements: HashMap<i64, Vec<String>>,
+    /// Selected character creation type (Enum.CharacterCreateType).
+    pub character_create_type: i64,
+    /// Selected creation season, distinct from the active account season.
+    pub character_create_timerunning_season: Option<i64>,
     /// Supplied eligible race records, keyed by class ID.
     pub character_create_valid_races:
         HashMap<i64, Vec<crate::c_api::c_character_creation::ClassRaceInput>>,
