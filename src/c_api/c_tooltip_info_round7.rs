@@ -578,7 +578,10 @@ fn selected_keystone_tooltip_input(
         return Ok(None);
     };
     let sim = borrow_state(state)?;
-    let Some(name) = i32::try_from(map_id).ok().and_then(|id| sim.challenge_run.maps.get(&id)) else {
+    let Some(name) = i32::try_from(map_id)
+        .ok()
+        .and_then(|id| sim.challenge_run.maps.get(&id))
+    else {
         return Ok(None);
     };
     let mut input = SlottedKeystoneTooltipInput::default();
