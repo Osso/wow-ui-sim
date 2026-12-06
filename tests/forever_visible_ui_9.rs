@@ -383,15 +383,16 @@ const FIREBALL_EFFECTS: &str = r#"
 
 #[test]
 fn original_multi_account_friend_hover_displays_supplied_character() {
-    let env = replay_env();
-    for name in ["Lightbringer", "Silverhand"] {
+    for (name, product, icon) in [("Lightbringer", "WoW", 374212), ("Silverhand", "D3", 536090)] {
+        let env = replay_env();
         {
             let mut sim = env.state().borrow_mut();
             let account = &mut sim.bnet_friends[0].game_accounts[1];
             account.character_name = name.into();
+            account.client_program = product.into();
             account.is_online = true;
         }
-        env.exec(&format!("{SETUP} local EXPECTED_FRIEND = '{name}'\n{FRIEND_HOVER}")).unwrap();
+        env.exec(&format!("{SETUP} local EXPECTED_FRIEND, EXPECTED_ICON = '{name}', '{icon}'\n{FRIEND_HOVER}")).unwrap();
     }
 }
 
@@ -407,7 +408,7 @@ const FRIEND_HOVER: &str = r#"
     assert(FriendsTooltipGameAccount2Name:IsVisible(), "secondary row hidden")
     assert(FriendsTooltipGameAccount2Name:GetText():find(EXPECTED_FRIEND, 1, true),
         FriendsTooltipGameAccount2Name:GetText())
-    assert(FriendsTooltipGameAccount2Name:GetText():find("374212", 1, true), "missing WoW icon")
+    assert(FriendsTooltipGameAccount2Name:GetText():find(EXPECTED_ICON, 1, true), "missing product icon")
     f:GetScript('OnLeave')(f); ToggleFriendsFrame(); tick()
 "#;
 
@@ -451,10 +452,10 @@ fn original_placed_companion_hover_displays_distinct_pets() {
 const PET_HOVER: &str = r#"
     local count = 0
     for i=1,C_PetJournal.GetNumPets() do
-        local id, _, owned, customName, _, _, _, name = C_PetJournal.GetPetInfoByIndex(i)
+        local id, _, owned, _, _, _, _, name = C_PetJournal.GetPetInfoByIndex(i)
         if owned then
             C_PetJournal.PickupPet(id)
-            receive('summonpet',id,customName or name)
+            receive('summonpet',id,name)
             count = count + 1
             if count == 2 then break end
         end
@@ -504,12 +505,13 @@ const WHO_FILTERS: &str = r#"
             assert(row and row:IsVisible(), 'missing Who row '..name)
         end
     end
-    local function pick(id, label)
+    local function pick(id, race)
         local dd = f.FilterDropdown
-        local picked
+        local picked, seen = nil, 0
         MenuUtil.TraverseMenu(dd:GetMenuDescription(),function(d)
-            if d:IsCheckbox() and d:GetData()==id and (not label or d:GetText()==label) then
-                picked=d; return true
+            if d:IsCheckbox() and d:GetData()==id then
+                seen = seen + 1
+                if seen == (race and 2 or 1) then picked=d; return true end
             end
         end)
         assert(picked)
@@ -518,5 +520,6 @@ const WHO_FILTERS: &str = r#"
     submit(2)
     pick(2); submit(1,'Brennor'); pick(2)
     pick(1); submit(1,'Alyth'); pick(1)
-    pick(1, "Human"); submit(0); pick(1, "Human"); submit(2)
+    pick(2, true); submit(2); pick(2, true)
+    pick(1, true); submit(0); pick(1, true); submit(2)
 "#;

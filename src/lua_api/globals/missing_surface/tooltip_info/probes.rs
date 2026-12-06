@@ -260,12 +260,7 @@ fn tooltip_for_companion_pet(state: &mut LuaState, pet_id: &str) -> Option<Val> 
     state.push(tooltip);
     stamp_data_instance(state, tooltip);
     let lines = table_get(state, tooltip, "lines");
-    push_plain_line(
-        state,
-        lines,
-        1,
-        pet.custom_name.as_deref().unwrap_or(&pet.name),
-    );
+    push_plain_line(state, lines, 1, &pet.name);
     push_plain_line(
         state,
         lines,
@@ -705,7 +700,7 @@ fn tooltip_for_forever_nonspell_action(state: &mut LuaState, slot: u32) -> LuaRe
 }
 
 fn tooltip_for_macro(state: &mut LuaState, name: &str, body: &str) -> Val {
-    if let Some(id) = macro_tooltip_spell(body) {
+    if let Some(id) = macro_tooltip_spell(state, body) {
         return tooltip_for_spell_id(state, id);
     }
     // Forever TooltipInfoSharedDocumentation.lua:121 identifies Macro as 25.
@@ -719,10 +714,10 @@ fn tooltip_for_macro(state: &mut LuaState, name: &str, body: &str) -> Val {
     tooltip
 }
 
-fn macro_tooltip_spell(body: &str) -> Option<u32> {
+fn macro_tooltip_spell(state: &LuaState, body: &str) -> Option<u32> {
     let name = body.lines().find_map(|line| {
         let rest = line.trim_start().strip_prefix("#showtooltip")?;
         rest.starts_with([' ', '\t']).then_some(rest.trim())
     })?;
-    spellbook_data::find_spell_by_name(name)
+    spellbook_data::find_catalogue_spell(spellbook_data::catalogue_for_lua(state), name)
 }
