@@ -686,3 +686,20 @@ fn original_quest_session_invite_confirmations(env: &WowLuaEnv) {
     "#).unwrap();
 }
 }
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_quest_session_begin_response(env: &WowLuaEnv) {
+    env.exec(r#"
+        local dialog = QuestSessionManager.StartDialog
+        for _, accept in ipairs({true, false}) do
+            A_Admin.SetQuestSession('waiting')
+            A_Admin.SetQuestSessionBeginDetails('Other player', 'Player-1-00001234')
+            dialog:SetButtonsEnabled(true)
+            dialog:SendSessionResponse(accept)
+            assert(A_Admin.GetQuestSessionBeginResponse() == accept)
+            assert(C_QuestSession.Exists() and not C_QuestSession.HasJoined())
+        end
+    "#).unwrap();
+}
+}
