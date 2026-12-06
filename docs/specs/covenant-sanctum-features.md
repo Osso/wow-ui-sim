@@ -27,3 +27,13 @@ Retail and Forever use an ordered client-held list of sanctum talent-tree IDs, w
 ## Out of scope
 
 - [Talent-tree contents and supplied research progress](garrison-talent-reads.md), which have separate APIs.
+
+## Interaction closure
+
+VERIFIED: the Retail and Forever `Blizzard_CovenantSanctum.toc` select the Sanctum XML, and `Blizzard_CovenantSanctum.lua:17–20` calls `C_CovenantSanctumUI.EndInteraction()` on hide. Both generated `CovenantSanctumDocumentation.lua:33,105–110` declare that command and a nullable subtype query.
+
+- [x] INFERRED: closing the interaction clears its supplied `sanctumType` without changing independent reservoir availability or the talent catalog. A later supplied subtype begins a new observation.
+
+Test: `covenant_deposit_consumer::original_sanctum_close_ends_supplied_interaction`.
+
+UNKNOWN: native interaction-close event order and additional state invalidation.

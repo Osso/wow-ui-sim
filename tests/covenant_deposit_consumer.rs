@@ -278,3 +278,21 @@ fn original_sanctum_tooltip_observes_current_tree_type() {
     let env = prefork_full_ui_preload::load_full_game_ui().unwrap();
     env.exec(SANCTUM_CURRENT_TREE_TOOLTIP).unwrap();
 }
+
+#[test]
+fn original_sanctum_close_ends_supplied_interaction() {
+    let env = prefork_full_ui_preload::load_full_game_ui().unwrap();
+    env.exec(r#"
+        A_Admin.SetCovenantRenown(1, 1, {{level=1,locked=false,isMilestone=false,isCapstone=false}}, false, false)
+        for _, subtype in ipairs({Enum.GarrTalentFeatureSubtype.Bastion, Enum.GarrTalentFeatureSubtype.Ardenweald}) do
+            A_Admin.SetWorldContentAvailability(('{"sanctumType":%d,"reservoirAccessible":true}'):format(subtype))
+            A_Admin.FireEvent('PLAYER_INTERACTION_MANAGER_FRAME_SHOW', Enum.PlayerInteractionType.CovenantSanctum)
+            local panel = CovenantSanctumFrame
+            assert(panel:IsVisible() and C_CovenantSanctumUI.GetSanctumType() == subtype)
+            panel.CloseButton:Click()
+            assert(not panel:IsVisible(), 'original close button hides panel')
+            assert(C_CovenantSanctumUI.GetSanctumType() == nil, 'original OnHide must end interaction')
+            assert(C_CovenantSanctumUI.CanAccessReservoir(), 'unrelated reservoir availability persists')
+        end
+    "#).unwrap();
+}

@@ -25,6 +25,8 @@ use rilua::{LuaResult, Val};
 use std::time::Duration;
 
 pub mod actions;
+#[cfg(feature = "client-retail")]
+pub(crate) mod callings;
 pub(crate) mod campaign_headers;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod offer_classification;
@@ -235,6 +237,8 @@ fn is_quest_calling(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_calling_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(feature = "client-retail")]
+    let builder = callings::register_admin(builder)?;
     offer_classification::register_admin(builder)?
         .set_function("SetQuestCalling", set_quest_calling)?
         .set_function("SetCallingsUnlocked", set_callings_unlocked)
@@ -244,6 +248,8 @@ pub(crate) fn register_calling_admin(builder: TableBuilder) -> LuaResult<TableBu
 fn register_calling_availability(state: &mut LuaState) -> LuaResult<()> {
     // Retail and Forever CovenantCallingsDocumentation.lua:11; R88h116.
     let namespace = ensure_namespace(state, "C_CovenantCallings")?;
+    #[cfg(feature = "client-retail")]
+    callings::register(state, namespace)?;
     table_set_rust_fn_static(
         state,
         namespace,

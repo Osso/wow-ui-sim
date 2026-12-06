@@ -31,67 +31,97 @@ fn dispatch_owned_auction_bidder_info_received(
     )
 }
 
-fn read_bid_target_buyout(state: &mut LuaState, auction_id: i64) -> LuaResult<Option<i64>> {
-    let sim = borrow_state(state)?;
-    if let Some(info) = sim.auction_index.get(&auction_id) {
-        return Ok(Some(info.buyout_amount));
-    }
-    let from_owned = sim
-        .auction_owned
-        .iter()
-        .find(|row| row.auction_id as i64 == auction_id)
-        .map(|row| row.buyout_amount);
-    if let Some(buyout) = from_owned {
-        return Ok(Some(buyout));
-    }
-    let from_searches = sim.auction_item_searches.values().find_map(|bucket| {
-        bucket
+fn search_bid_record(sim: &SimState, auction_id: i64) -> Option<BidAuction> {
+    sim.auction_item_searches.iter().find_map(|(key, bucket)| {
+        let row = bucket
             .entries
             .iter()
-            .find(|entry| entry.auction_id == auction_id)
-            .map(|entry| entry.buyout_amount)
-    });
-    Ok(from_searches)
+            .find(|row| row.auction_id == auction_id)?;
+        Some(BidAuction {
+            auction_id: auction_id as i32,
+            item_id: key.0,
+            item_level: key.1,
+            quantity: row.quantity,
+            bid_amount: row.bid_amount,
+            buyout_amount: row.buyout_amount,
+            time_left: row.time_left,
+            time_left_seconds: row.time_left_seconds,
+            bidder: row.bidder.clone(),
+        })
+    })
 }
 
-fn append_bid_record(
-    state: &mut LuaState,
-    auction_id: i64,
-    bid_amount: i64,
-    buyout_amount: i64,
-) -> LuaResult<()> {
-    let mut sim = borrow_state_mut(state)?;
-    let bidder_name = sim.player.name.clone();
-    sim.auction_bids.push(BidAuction {
+fn owned_bid_record(sim: &SimState, auction_id: i64) -> Option<BidAuction> {
+    let row = sim
+        .auction_owned
+        .iter()
+        .find(|row| i64::from(row.auction_id) == auction_id)?;
+    Some(BidAuction {
+        auction_id: row.auction_id,
+        item_id: row.item_id,
+        item_level: row.item_level,
+        quantity: row.quantity,
+        bid_amount: row.bid_amount,
+        buyout_amount: row.buyout_amount,
+        time_left: row.time_left,
+        time_left_seconds: row.time_left_seconds,
+        bidder: None,
+    })
+}
+
+fn browse_bid_record(sim: &SimState, auction_id: i64) -> Option<BidAuction> {
+    let row = sim
+        .auction_browse_results
+        .iter()
+        .find(|row| row.auction_id == Some(auction_id))?;
+    let info = sim.auction_index.get(&auction_id)?;
+    Some(BidAuction {
         auction_id: auction_id as i32,
-        item_id: 0,
-        item_level: 0,
-        quantity: 1,
-        bid_amount,
-        buyout_amount,
+        item_id: row.item_id,
+        item_level: row.item_level,
+        quantity: row.total_quantity,
+        bid_amount: info.bid_amount,
+        buyout_amount: info.buyout_amount,
         time_left: TIME_LEFT_BAND_VERY_LONG,
         time_left_seconds: SECONDS_48_HOURS,
-        bidder: Some(bidder_name),
-    });
+        bidder: None,
+    })
+}
+
+fn read_bid_target(state: &LuaState, auction_id: i64) -> LuaResult<Option<BidAuction>> {
+    let sim = borrow_state(state)?;
+    Ok(search_bid_record(&sim, auction_id)
+        .or_else(|| owned_bid_record(&sim, auction_id))
+        .or_else(|| browse_bid_record(&sim, auction_id)))
+}
+
+fn append_bid_record(state: &mut LuaState, mut row: BidAuction, amount: i64) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    row.bid_amount = amount;
+    row.bidder = Some(crate::lua_api::globals::unit_misc::guid_for_unit(
+        &sim, "player",
+    ));
+    sim.auction_bids.push(row);
     Ok(())
 }
 
 pub(super) fn c_auction_house_place_bid(state: &mut LuaState) -> LuaResult<u32> {
     let auction_id = i64::from_stack(state, 1)?;
     let bid_amount = read_optional_money_arg(state, 2)?;
-    let Some(buyout_amount) = read_bid_target_buyout(state, auction_id)? else {
+    let Some(row) = read_bid_target(state, auction_id)? else {
         state.push(Val::Bool(false));
         return Ok(1);
     };
-    if buyout_amount > 0 && bid_amount >= buyout_amount {
-        let key = settle_item_buyout(state, auction_id, buyout_amount)?;
+    if row.buyout_amount > 0 && bid_amount >= row.buyout_amount {
+        let key = settle_item_buyout(state, auction_id, row.buyout_amount)?;
         state.push(Val::Bool(key));
         return Ok(1);
     }
-    append_bid_record(state, auction_id, bid_amount, buyout_amount)?;
+    append_bid_record(state, row, bid_amount)?;
     deduct_player_money(state, bid_amount)?;
     dispatch_bid_added(state, auction_id)?;
     dispatch_bids_updated(state)?;
+    dispatch_event_now(state, "PLAYER_MONEY", &[])?;
     state.push(Val::Bool(true));
     Ok(1)
 }

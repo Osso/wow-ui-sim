@@ -46,11 +46,13 @@ end
 -- Queued-detail queries are not needed on the disabled/no-queue startup path.
 -- Do not invent a non-nil PartyPlaylistEntry or silently accept queue commands.
 if rawget(_G, "C_CovenantCallings") == nil then C_CovenantCallings = {} end
+if not modeledCallings then
 install(C_CovenantCallings, "RequestCallings", function()
     -- Complete the documented request with an empty BountyInfo array. FireEvent
     -- uses the existing synchronous dispatcher; this is not a discarded request.
     FireEvent("COVENANT_CALLINGS_UPDATED", {})
 end)
+end
 
 "#;
 
@@ -116,7 +118,10 @@ fn apply_modern_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
         ACTIVE,
         ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
     ) {
-        lua.exec(MODERN_DEFAULTS)?;
+        let modeled = ACTIVE == ClientProfile::Retail;
+        lua.exec(&format!(
+            "local modeledCallings = {modeled}\n{MODERN_DEFAULTS}"
+        ))?;
     }
     if matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
         lua.exec(
