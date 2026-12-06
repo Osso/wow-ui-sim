@@ -487,6 +487,9 @@ prefork_full_ui_case! {
 fn original_quest_completion_alert_reads_supplied_toast_policy(env: &WowLuaEnv) {
     env.exec(r#"
         assert(debug.getinfo(AlertFrameMixin.OnEvent,'S').source:find('AlertFrames.lua',1,true))
+        -- The first-render callback enables alerts on the following timer tick.
+        A_Admin.AdvanceTime(0.1)
+        assert(AlertFrame:AreAlertsEnabled(), "startup alert queue still blocked")
         A_Admin.SetQuestContentObservation([[{"completionToastQuestIds":[990201]}]])
         A_Admin.SetQuestLogEntry(990201,'First supplied quest',true)
         A_Admin.SetQuestLogEntry(990202,'Second supplied quest',true)
@@ -497,9 +500,9 @@ fn original_quest_completion_alert_reads_supplied_toast_policy(env: &WowLuaEnv) 
             return false
         end
         AlertFrameMixin.OnEvent(AlertFrame,'QUEST_TURNED_IN',990202)
-        assert(not hasAlert(990202))
+        assert(not hasAlert(990202), "unflagged completion displayed")
         AlertFrameMixin.OnEvent(AlertFrame,'QUEST_TURNED_IN',990201)
-        assert(hasAlert(990201) and not hasAlert(990202))
+        assert(hasAlert(990201) and not hasAlert(990202), "flagged completion did not display")
     "#).unwrap();
 }
 }
