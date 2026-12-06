@@ -298,9 +298,14 @@ fn original_perks_requests() {
             assert(f:GetVendorItemInfo(id).isPurchasePending)
         end
         local entries = A_Admin.GetPerksProgramRequests()
-        assert(entries[#entries-1].itemIDs[1] == 202 and entries[#entries-1].kind == 'selection')
-        assert(entries[#entries].itemIDs[1] == 202 and entries[#entries].kind == 'purchase')
+        for i,id in ipairs({101,202}) do
+            local selection, purchase = entries[#entries-5+2*i], entries[#entries-4+2*i]
+            assert(selection.itemIDs[1] == id and selection.kind == 'selection')
+            assert(purchase.itemIDs[1] == id and purchase.kind == 'purchase')
+        end
     "#).unwrap();
+    supply_perks_program_catalog(&env);
+    env.exec("PerksProgramFrame:PurchaseCart({products={202}}); local r=A_Admin.GetPerksProgramRequests(); assert(r[#r].itemIDs[1]==202 and #r[#r].itemIDs==1)").unwrap();
     supply_perks_program_catalog(&env);
     env.exec("PerksProgramFrame:PurchaseCart({products={101,202}}); local r=A_Admin.GetPerksProgramRequests(); assert(r[#r].kind=='checkout' and r[#r].itemIDs[1]==101 and r[#r].itemIDs[2]==202)").unwrap();
     supply_timed_catalog(&env);
@@ -360,6 +365,8 @@ fn supplied_perks_interaction_state() {
     "#).unwrap();
     supply_perks_program_catalog(&env);
     env.exec("C_PerksProgram.RequestPurchase(202); assert(C_PerksProgram.GetVendorItemInfo(202).isPurchasePending and not C_PerksProgram.GetVendorItemInfo(101).isPurchasePending)").unwrap();
+    supply_perks_program_catalog(&env);
+    env.exec("C_PerksProgram.RequestCartCheckout({202}); assert(C_PerksProgram.GetVendorItemInfo(202).isPurchasePending and not C_PerksProgram.GetVendorItemInfo(101).isPurchasePending)").unwrap();
     supply_perks_program_catalog(&env);
     env.exec("C_PerksProgram.RequestCartCheckout({101,202}); assert(C_PerksProgram.GetVendorItemInfo(101).isPurchasePending and C_PerksProgram.GetVendorItemInfo(202).isPurchasePending)").unwrap();
 }
