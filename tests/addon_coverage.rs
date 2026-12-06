@@ -1106,7 +1106,11 @@ fn all_blizzard_addon_load_errors_are_tracked_per_addon_name() {
 fn original_scrapping_machine_selection_and_cast() {
     let _full_ui = lock_full_ui();
     let env = load_original_scrapping_machine_frame();
-    env.exec(r#"
+    env.exec(SCRAPPING_SELECTION_AND_CAST).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const SCRAPPING_SELECTION_AND_CAST: &str = r#"
         local frame = ScrappingMachineFrame
         local slots = {}
         for button in frame.ItemSlots.scrapButtons:EnumerateActive() do slots[button.SlotNumber] = button end
@@ -1134,5 +1138,4 @@ fn original_scrapping_machine_selection_and_cast() {
             frame:OnEvent('UNIT_SPELLCAST_SUCCEEDED', 'player', 'right', spell)
             assert(not C_ScrappingMachineUI.HasScrappableItems() and A_Admin.GetCurrentScrappingIndex() == nil)
         end
-    "#).unwrap();
-}
+    "#;
