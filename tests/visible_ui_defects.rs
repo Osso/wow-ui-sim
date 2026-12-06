@@ -1736,9 +1736,9 @@ fn professions_hover_embeds_progress_below_title() {
 fn backpack_hover_displays_selected_socket_rows() {
     let env = item_consumer_env();
     #[cfg(feature = "client-retail")]
-    let items = "local items = {211993, 221125}; local checkPanel = true";
+    let items = "local items = {211993, 221125}; local retail = true";
     #[cfg(feature = "client-wowforever")]
-    let items = "local items = {1728, 128934}; local checkPanel = false";
+    let items = "local items = {1728, 128934}; local retail = false";
     env.exec(&format!("{items}\n{BACKPACK_SOCKET_HOVER}")).unwrap();
 }
 
@@ -1771,6 +1771,8 @@ const BACKPACK_SOCKET_HOVER: &str = r#"
             end
         end
         assert(table.concat(rows, ',') == table.concat(colors, ','), 'socket rows missing or wrong for slot '..slot)
+    end
+    local function checkRetailTextures(colors)
         local textures = {}
         for _, region in ipairs({GameTooltip:GetRegions()}) do
             if region:IsObjectType('Texture') and region:IsShown() then
@@ -1787,13 +1789,19 @@ const BACKPACK_SOCKET_HOVER: &str = r#"
         local button = buttonFor(slot)
         GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
         GameTooltip:SetInventoryItemByID(id)
+        assert(GameTooltip:GetPrimaryTooltipInfo().getterName == 'GetInventoryItemByID')
         checkTooltip(slot, id, colors)
+        -- Retail's native attachment path exposes named texture regions.
+        -- Forever's legacy AddTexture rejects path strings before creating a row.
+        if retail then checkRetailTextures(colors) end
         GameTooltip:Hide(); A_Admin.SetMouseOverFrame(button)
         button:GetScript('OnEnter')(button); A_Admin.AdvanceTime(.3)
         assert(GameTooltip:IsVisible() and GameTooltip:GetLeftLine(1):GetText() == C_Item.GetItemNameByID(id))
+        assert(GameTooltip:GetPrimaryTooltipInfo().getterName == 'GetBagItem')
         checkTooltip(slot, id, colors)
+        if retail then checkRetailTextures(colors) end
         GameTooltip:Hide()
-        if checkPanel then
+        if retail then
             A_Admin.SetShiftKeyDown(true); assert(IsModifiedClick('EXPANDITEM'))
             button:Click('RightButton'); A_Admin.SetShiftKeyDown(false); A_Admin.AdvanceTime(.4)
             assert(ItemSocketingFrame:IsVisible() and C_ItemSocketInfo.GetNumSockets() == #colors)
