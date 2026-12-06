@@ -536,12 +536,7 @@ C_LevelSquish.ConvertFollowerLevel # not-yet
 C_LevelSquish.ConvertPlayerLevel # not-yet
 C_LiveEvent.OnLiveEventBannerClicked # intentionally-unsupported: Glue-only in retail-12-1-5-70688.csv
 C_LiveEvent.OnLiveEventPopupClicked # intentionally-unsupported: Glue-only in retail-12-1-5-70688.csv
-C_LobbyMatchmakerInfo.AbandonQueue # not-yet
 C_LobbyMatchmakerInfo.EnterQueue # not-yet
-C_LobbyMatchmakerInfo.GetCurrQueuePlaylistEntry # not-yet
-C_LobbyMatchmakerInfo.GetCurrQueueState # not-yet
-C_LobbyMatchmakerInfo.GetQueueStartTime # not-yet
-C_LobbyMatchmakerInfo.RespondToQueuePop # not-yet
 C_Log.LogMessageWithPriority # not-yet
 C_Log.LogWarningMessage # not-yet
 C_LoreText.RequestLoreTextForCampaignID # not-yet
