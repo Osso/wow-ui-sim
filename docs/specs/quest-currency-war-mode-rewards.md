@@ -64,4 +64,6 @@ Native eligible-quest/currency/faction catalogs, active War Mode/phase/toggle/se
 
 ## Forever reward tooltip
 
-VERIFIED: Forever `CurrencyInfoDocumentation.lua:36,346` declares the same nilable outputs, and `QuestLogDocumentation.lua:1097` declares the prerequisite eligibility query. `Blizzard_FrameXMLUtil.toc` selects `[Family]/QuestUtils.lua` (Mainline); lines 691–701 and 906–983 consume the flags and faction mapping. INFERRED: `A_Admin.SetWarModeCurrencyObservation(currencyID, applies, once, factionID)` supplies both independent records, and `A_Admin.SetQuestWarModeEligibility(questID, eligible)` supplies quest eligibility. No native catalog is assumed. [ ] Original Forever tooltip independently removes the bonus line for ineligible currency or faction-granting currency (`tests/forever_visible_ui_16_shared.rs`).
+VERIFIED: Forever `CurrencyInfoDocumentation.lua:36,346` declares the same nilable outputs, and `QuestLogDocumentation.lua:1097` declares the prerequisite eligibility query. `Blizzard_FrameXMLUtil.toc` selects `[Family]/QuestUtils.lua` (Mainline); lines 691–701 and 906–983 consume the flags and faction mapping. INFERRED: `A_Admin.SetWarModeCurrencyObservation(currencyID, applies, once, factionID)` supplies both independent records, and `A_Admin.SetQuestWarModeEligibility(questID, eligible)` supplies quest eligibility. No native catalog is assumed.
+
+- [x] Original Forever tooltip independently removes the bonus line for ineligible currency or faction-granting currency (`tests/forever_visible_ui_16_shared.rs`).

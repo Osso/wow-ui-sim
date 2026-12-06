@@ -117,27 +117,3 @@ fn forever_name_policy_is_not_published_on_other_profiles() {
     env.exec("assert(RegionalUniqueNamesEnabled == nil)")
         .unwrap();
 }
-
-#[test]
-#[cfg(feature = "client-wowforever")]
-fn original_forever_unit_frame_reads_surname_display_policy() {
-    let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
-    crate::common::load_game_startup_inventory(&env);
-    {
-        let mut sim = env.state().borrow_mut();
-        sim.player.name = "Ada-Lovelace".into();
-        sim.player.regional_unique_names_enabled = true;
-    }
-    env.exec(r#"
-        assert(debug.getinfo(UnitFrame_Update).source:find('Blizzard_UnitFrame/Mainline/UnitFrame.lua', 1, true))
-        local frame = CreateFrame('Frame')
-        frame.unit = 'player'
-        frame.name = frame:CreateFontString()
-        A_Admin.SetSurnameDisplayPolicy(false)
-        UnitFrame_Update(frame)
-        assert(frame.name:GetText() == 'Ada')
-        A_Admin.SetSurnameDisplayPolicy(true)
-        UnitFrame_Update(frame)
-        assert(frame.name:GetText() == 'Ada-Lovelace')
-    "#).unwrap();
-}

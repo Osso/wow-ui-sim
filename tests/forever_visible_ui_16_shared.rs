@@ -15,24 +15,14 @@ fn startup() -> WowLuaEnv {
 
 #[test]
 fn original_forever_roll() {
-    startup()
-        .exec(include_str!(
-            "fixtures/forever_visible_ui_16_shared/roll.lua"
-        ))
-        .unwrap();
+    startup().exec(include_str!("fixtures/forever_visible_ui_16_shared/roll.lua")).unwrap();
 }
 
 #[test]
 fn original_forever_charter_purchase() {
     let env = startup();
-    env.exec(include_str!(
-        "fixtures/forever_visible_ui_16_shared/registrar.lua"
-    ))
-    .unwrap();
-    assert_eq!(
-        env.state().borrow().world.guild_charter_name.as_deref(),
-        Some("Audit Guild")
-    );
+    env.exec(include_str!("fixtures/forever_visible_ui_16_shared/registrar.lua")).unwrap();
+    assert_eq!(env.state().borrow().world.guild_charter_name.as_deref(), Some("Audit Guild"));
 }
 
 #[test]
@@ -140,5 +130,27 @@ fn original_forever_weekly_rewards_displays_sorted_progress() {
         end
         render('[{"activityTierID":101,"difficulty":3,"numPoints":1},{"activityTierID":102,"difficulty":6,"numPoints":2},{"activityTierID":103,"difficulty":6,"numPoints":1}]', 6, 3)
         render('[{"activityTierID":201,"difficulty":4,"numPoints":4}]', 4, 4)
+    "#).unwrap();
+}
+
+#[test]
+fn original_forever_unit_frame_reads_surname_display_policy() {
+    let env = startup();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.player.name = "Ada Lovelace".into();
+        sim.player.regional_unique_names_enabled = true;
+    }
+    env.exec(r#"
+        assert(debug.getinfo(UnitFrame_Update).source:find('Blizzard_UnitFrame/Mainline/UnitFrame.lua', 1, true))
+        local frame = CreateFrame('Frame')
+        frame.unit = 'player'
+        frame.name = frame:CreateFontString()
+        A_Admin.SetSurnameDisplayPolicy(false)
+        UnitFrame_Update(frame)
+        assert(frame.name:GetText() == 'Ada')
+        A_Admin.SetSurnameDisplayPolicy(true)
+        UnitFrame_Update(frame)
+        assert(frame.name:GetText() == 'Ada Lovelace')
     "#).unwrap();
 }

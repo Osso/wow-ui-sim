@@ -29,4 +29,4 @@ The Forever StableUI TOC permits Camelot and selects `[Game]/Blizzard_StableUI.l
 
 ## Slot drag
 
-- [ ] INFERRED: `PickupStablePet(index)` puts the occupied slot on the shared pet cursor; empty slots do not change it. VERIFIED declaration: Forever `StableInfoDocumentation.lua:145–152`; the selected Camelot `PetStableSlotMixin:OnDragStart` calls it at line 336. Test: `tests/wowforever_stable_reads.rs::forever_original_stable_drag_reads_occupied_slot`.
+- [x] INFERRED: `PickupStablePet(index)` puts the occupied slot on the shared pet cursor; empty slots do not change it. VERIFIED declaration: Forever `StableInfoDocumentation.lua:145–152`; the selected Camelot `PetStableSlotMixin:OnDragStart` calls it at line 336. Test: `tests/wowforever_stable_reads.rs::forever_original_stable_drag_reads_occupied_slot`.

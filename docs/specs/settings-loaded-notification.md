@@ -2,8 +2,8 @@
 
 ## What it must do
 
-- [ ] Retail and Forever `C_SettingsUtil.NotifySettingsLoaded()` synchronously dispatches `SETTINGS_LOADED` to registered listeners and returns zero values.
-- [ ] The original `SettingsRegistrar` invokes the notification after both `VARIABLES_LOADED` and `PLAYER_ENTERING_WORLD`.
+- [x] Retail and Forever `C_SettingsUtil.NotifySettingsLoaded()` synchronously dispatches `SETTINGS_LOADED` to registered listeners and returns zero values.
+- [x] The original `SettingsRegistrar` invokes the notification after both `VARIABLES_LOADED` and `PLAYER_ENTERING_WORLD`.
 
 ## Best-guess basis
 

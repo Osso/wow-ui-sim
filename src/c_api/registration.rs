@@ -123,13 +123,7 @@ pub(crate) fn register_character_progression_tables(state: &mut LuaState) -> Lua
     super::c_prof_specs_get_children_for_path::register(state)?;
     #[cfg(feature = "profession-spec-paths")]
     super::c_prof_specs_path_queries::register(state)?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Ptr
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
-        super::c_player_info_name_policy::register(state)?;
-    }
+    super::c_player_info_name_policy::register(state)?;
     super::c_player_info_guid::register(state)?;
     c_barber_shop::register_c_barber_shop_surface(state)?;
     c_cursor::register_c_cursor_surface(state)?;
