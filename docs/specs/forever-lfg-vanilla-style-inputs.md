@@ -16,3 +16,9 @@
 - **`C_RaidLocks.GetRedirectedDifficultyID(mapID, difficultyID)`.** VERIFIED declaration `RaidLocksDocumentation.lua:11-24`. Returns a supplied redirect (`A_Admin.SetRaidDifficultyRedirects`), else `difficultyID`. INFERRED (R-request pending): the identity default.
 
 Behavioral coverage: `tests/forever_lfg_vanilla_style_apis.rs` drives these through the loaded addon; `addon_coverage::all_blizzard_addon_load_errors_are_tracked_per_addon_name` and the load-on-demand shard that loads this addon hold its error count at 0.
+
+## Who class/race exclusions
+
+- VERIFIED: Forever `Blizzard_GroupFinder_VanillaStyle/Mainline/WhoList.lua:301–315,323–405` builds class/race ID arrays from unchecked menu entries. `FriendListDocumentation.lua:330–343,666–674` declares SendWho and SendWhoFilters.
+- INFERRED: SendWho retains the current exclusions, including clearing them on omitted or empty arrays. The local roster applies the ID exclusions together with its text query to both row count and indexed results. Stock Paladin and Warrior are class IDs 2 and 1; both stock characters are Human (race ID 1), matching the existing filter catalog.
+- UNKNOWN: Native map-filter matching and server search policy; the existing map behavior is unchanged.
