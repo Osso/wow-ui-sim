@@ -81,7 +81,7 @@ fn forever_original_currency_hover_uses_displayed_currency_indices() {
     env.set_screen_size(1600.0, 1200.0);
     env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
     env.exec("local p=StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED'); if p then p:GetButton2():Click() end; A_Admin.SetManualClock(100)").unwrap();
-    startup().exec(r#"
+    env.exec(r#"
         ToggleCharacter('TokenFrame'); A_Admin.AdvanceTime(.4)
         for _, row in ipairs({{2,'Darkmoon Prize Ticket'},{4,'Honor Points'}}) do
             local f=TokenFrame.ScrollBox:FindFrameByPredicate(function(_, data) return data.currencyIndex==row[1] end)
