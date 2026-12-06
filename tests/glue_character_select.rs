@@ -4586,11 +4586,20 @@ fn original_live_character_list_button_tracks_eligibility() {
 #[cfg(feature = "client-wowforever")]
 fn original_superdistrict_subregion_dropdown_tracks_catalog() {
     let env = load_blizzard_screen(ScreenKind::Login);
-    for (input, expected, names) in [("{'US', 'EU'}", true, "US,EU"), ("{'EU'}", false, "EU")] {
+    for (input, expected, names) in [
+        ("{{id='US',label='Region A'},{id='EU',label='Region B'}}", true, "US,EU"),
+        ("{{id='EU',label='Region B'}}", false, "EU"),
+    ] {
         env.exec(&format!("A_Admin.SetLoginSubRegions({input})")).unwrap();
         let (shown, actual): (bool, String) = env.eval(r#"
             SuperDistrictUI:OnShow()
-            return SuperDistrictUI.SubRegionDropdown:IsShown(), table.concat(C_Login.GetSubRegions(), ",")
+            local dropdown = SuperDistrictUI.SubRegionDropdown
+            dropdown:GenerateMenu()
+            local ids = {}
+            for _, description in dropdown:GetMenuDescription():EnumerateElementDescriptions() do
+                table.insert(ids, description:GetData())
+            end
+            return dropdown:IsShown(), table.concat(ids, ",")
         "#).unwrap();
         assert_eq!(shown, expected);
         assert_eq!(actual, names);
@@ -4608,6 +4617,7 @@ fn original_superdistrict_buttons_track_catalog() {
             super_district_id: id, display_name: name.into(), ..Default::default()
         });
         drop(sim);
+        env.exec(&format!("A_Admin.SetAvailableSuperDistrictIDs({{{id}}})")).unwrap();
         let actual: (i32, String) = env.eval(r#"
             SuperDistrictUI:RefreshSuperDistrictButtons()
             local button = SuperDistrictUI.districtButtons[1]

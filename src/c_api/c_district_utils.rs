@@ -30,16 +30,18 @@ pub struct SuperDistrictInfo {
 
 /// Register PTR's Game-surface district lookup during native API setup.
 pub(crate) fn register_ptr_game_surface(state: &mut LuaState) -> LuaResult<()> {
-    if ACTIVE == ClientProfile::Ptr {
-        update_registration(state, true)
-    } else if ACTIVE == ClientProfile::WowForever {
+    #[cfg(feature = "client-wowforever")]
+    {
         let namespace = ensure_namespace(state, "C_DistrictUtils")?;
         table_set_rust_fn_static(
             state,
             namespace,
             "GetAvailableSuperDistricts",
             available_superdistricts,
-        )
+        )?;
+    }
+    if ACTIVE == ClientProfile::Ptr {
+        update_registration(state, true)
     } else {
         Ok(())
     }
@@ -101,13 +103,15 @@ fn get_super_district_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(feature = "client-wowforever")]
 fn available_superdistricts(state: &mut LuaState) -> LuaResult<u32> {
-    let mut districts: Vec<_> = borrow_state(state)?
-        .super_district_info_by_id
-        .values()
-        .cloned()
+    let sim = borrow_state(state)?;
+    let districts: Vec<_> = sim
+        .available_super_district_ids
+        .iter()
+        .filter_map(|id| sim.super_district_info_by_id.get(id).cloned())
         .collect();
-    districts.sort_by_key(|info| info.super_district_id);
+    drop(sim);
     let result = create_table(state);
     state.push(result);
     for (index, info) in districts.iter().enumerate() {
@@ -116,6 +120,41 @@ fn available_superdistricts(state: &mut LuaState) -> LuaResult<u32> {
         populate_super_district_info(state, record, info);
     }
     Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn register_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function("SetAvailableSuperDistrictIDs", supply_available_ids)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn supply_available_ids(state: &mut LuaState) -> LuaResult<u32> {
+    let Val::Table(input) = stack_val(state, 1) else {
+        return Err(rilua::runtime_error(
+            "A_Admin.SetAvailableSuperDistrictIDs: expected array",
+        ));
+    };
+    let table = state.gc.tables.get(input).expect("live argument table");
+    let length = table.len(&state.gc.string_arena);
+    let ids = (1..=length)
+        .map(|index| {
+            let Val::Num(value) = table.get_int(index as i64) else {
+                return Err(rilua::runtime_error(
+                    "A_Admin.SetAvailableSuperDistrictIDs: expected number",
+                ));
+            };
+            if value.fract() != 0.0 || value < f64::from(i32::MIN) || value > f64::from(i32::MAX) {
+                return Err(rilua::runtime_error(
+                    "A_Admin.SetAvailableSuperDistrictIDs: expected i32",
+                ));
+            }
+            Ok(value as i32)
+        })
+        .collect::<LuaResult<Vec<_>>>()?;
+    crate::lua_api::methods::borrow_state_mut(state)?.available_super_district_ids = ids;
+    Ok(0)
 }
 
 fn push_super_district_info(state: &mut LuaState, info: &SuperDistrictInfo) {

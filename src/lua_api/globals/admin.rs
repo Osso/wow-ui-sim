@@ -130,7 +130,9 @@ fn register_admin_login_services(builder: TableBuilder) -> LuaResult<TableBuilde
     let builder = super::real::region::register_admin(builder)?;
     let builder = crate::c_api::c_character_services::register_admin(builder)?;
     #[cfg(feature = "client-wowforever")]
-    let builder = crate::c_api::c_login::register_admin_subregions(builder)?;
+    let builder = crate::c_api::c_login::subregions::register_admin(builder)?;
+    #[cfg(feature = "client-wowforever")]
+    let builder = crate::c_api::c_district_utils::register_admin(builder)?;
     Ok(builder)
 }
 
