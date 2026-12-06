@@ -47,10 +47,17 @@ if rawget(C_CharacterServices, "AssignPCTDistribution") == nil then
     end
 end
 
--- Copy-from-live-region services (CharacterSelect.lua) are not modeled; with no
--- live-region link every copy/list service reports disabled.
+-- Live-region character-list discovery is still unmodeled.
+if rawget(C_CharacterServices, "IsLiveRegionCharacterListEnabled") == nil then
+    function C_CharacterServices.IsLiveRegionCharacterListEnabled()
+        return false
+    end
+end
+"#;
+
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+const LEGACY_LIVE_COPY_DEFAULTS_LUA: &str = r#"
 for _, name in ipairs({
-    "IsLiveRegionCharacterListEnabled",
     "IsLiveRegionCharacterCopyEnabled",
     "IsLiveRegionAccountCopyEnabled",
     "IsLiveRegionKeyBindingsCopyEnabled",
@@ -74,6 +81,8 @@ end
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(CHARACTER_SERVICES_DEFAULTS_LUA)?;
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    lua.exec(LEGACY_LIVE_COPY_DEFAULTS_LUA)?;
     #[cfg(not(feature = "client-retail"))]
     lua.exec(SERVICE_DISPLAY_DEFAULT_LUA)?;
     if matches!(
