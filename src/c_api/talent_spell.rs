@@ -10,7 +10,7 @@ pub(crate) fn spell_id_for_talent(talent_id: u32, selected_entry_id: Option<u32>
     spell_id_for_trait_entry(talent_id).or_else(|| preferred_trait_spell_id(talent_id))
 }
 
-fn spell_id_for_trait_entry(entry_id: u32) -> Option<u32> {
+pub(crate) fn spell_id_for_trait_entry(entry_id: u32) -> Option<u32> {
     const MAX_DEFINITION_LINKS: usize = 8;
     let mut current_id = entry_id;
     for _ in 0..MAX_DEFINITION_LINKS {

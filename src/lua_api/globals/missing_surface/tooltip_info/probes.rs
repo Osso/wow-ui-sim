@@ -29,7 +29,9 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(super) fn c_tooltip_get_trait_entry(state: &mut LuaState) -> LuaResult<u32> {
-    let tooltip = tooltip_for_spell_id(state, 19750);
+    let entry_id = u32::from_stack(state, 1)?;
+    let spell_id = crate::c_api::talent_spell::spell_id_for_trait_entry(entry_id);
+    let tooltip = spell_id.map_or(Val::Nil, |id| tooltip_for_spell_id(state, id));
     state.push(tooltip);
     Ok(1)
 }
