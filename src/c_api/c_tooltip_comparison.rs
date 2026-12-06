@@ -1,5 +1,5 @@
 //! R88n.6 (Retail 70688): ordinary descriptor/object readers and result shape.
-//! Native callback publication and full guarded failures are outside this model.
+//! The original callback route is declared; native dispatch timing is inferred.
 
 mod model;
 
@@ -199,8 +199,22 @@ fn compare_item(state: &mut LuaState) -> LuaResult<u32> {
     if !stack_val(state, 3).is_nil() {
         read_frame(state, 3, false)?;
     }
-    // VERIFIED when no native callback is installed: zero results. Do not
-    // dispatch a guessed FrameScript event or intercept the original Lua manager.
+    // VERIFIED: pinned TooltipComparisonDocumentation declares this callback
+    // event and payload. INFERRED: synchronous delivery through the existing
+    // event dispatcher on profiles with modeled global callback registration.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    {
+        let payload = [
+            stack_val(state, 1),
+            stack_val(state, 2),
+            stack_val(state, 3),
+        ];
+        crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+            state,
+            "TOOLTIP_SHOW_ITEM_COMPARISON",
+            &payload,
+        )?;
+    }
     Ok(0)
 }
 
