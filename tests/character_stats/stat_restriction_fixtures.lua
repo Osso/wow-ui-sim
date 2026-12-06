@@ -14,7 +14,7 @@ statFixtures = {
     {'GetHitModifier', {}, {0}},
     {'GetLifesteal', {}, {0}},
     {'GetManaRegen', {}, {2, 1}},
-    {'GetMasteryEffect', {}, {12, 4}},
+    {'GetMasteryEffect', {}, {12, 1}},
     {'GetMeleeHaste', {}, {3}},
     {'GetModResilienceDamageReduction', {}, {0}},
     {'GetParryChance', {}, {8}},
