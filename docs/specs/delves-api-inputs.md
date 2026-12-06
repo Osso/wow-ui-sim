@@ -84,3 +84,10 @@ Main accepts an independent GPT-6.1-sol review: **ACCEPT WITH QUALIFICATIONS** (
 - Older-profile/native parity and accounting updates: not asserted or changed here.
 
 VERIFIED: Retail and Forever `DelvesUIDocumentation.lua:229,440` declare the companion lock text and trait tree predicate. Retail `Blizzard_EncounterJournal/Mainline/Blizzard_Journeys.lua:900–905` displays lock text; `Blizzard_FrameXMLUtil/Mainline/TraitUtil.lua:38–46` routes supplied companion trees. INFERRED: `A_Admin.SetInteractionCatalog` accepts `companionLockedText` (map of ID to string), `currentCompanionLockedText` (query with nil ID), and `companionTraitTrees` (array of IDs). Omitted values clear the observations. Native policy and nil-ID selection UNKNOWN. Tests: `original_journey_companion_lock_tooltip`, `original_trait_util_routes_supplied_companion_trees`.
+
+### Companion configuration faction input
+
+- VERIFIED: Retail and Forever `DelvesUIDocumentation.lua:21,184` declare the active companion ID and `GetFactionForCompanion` (optional companion ID, nonnil numeric faction ID). Retail `Blizzard_DelvesCompanionConfiguration.lua:143–182` reads the faction, then its name and description from `C_Reputation.GetFactionDataByID`; the original panel refresh reaches the slots and layout.
+- [ ] INFERRED: `A_Admin.SetInteractionCatalog` accepts `currentCompanionID` and `companionFactions` (map from companion ID to faction ID). A nil companion argument selects the current companion; explicit IDs select their own row. Omitted inputs clear the observations. Missing IDs yield zero as an empty observation; native missing-row behavior UNKNOWN.
+- [ ] INFERRED: Supply the corresponding faction rows with `A_Admin.SetReputationFactions`. Opening the original companion route displays the selected faction name and description, and the original full refresh completes. Native friendship progress policy remains UNKNOWN and is not changed here.
+- Test: `blizzard_delves_companion_configuration_loads::original_trait_util_routes_supplied_companion_trees`.
