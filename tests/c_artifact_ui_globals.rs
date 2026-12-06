@@ -240,3 +240,55 @@ fn original_status_tracking_manager_uses_equipped_artifact_record() {
     env.state().borrow_mut().equipped_artifact = None;
     assert!(!eligible());
 }
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn supplied_equipped_art_metadata_drives_original_toast(env: &WowLuaEnv) {
+    env.exec(r#"A_Admin.SetArtifactObservations([[{"equippedArt":{"128910":{"textureKit":"first","titleName":"First toast",
+        "titleColor":{"r":1,"g":0,"b":0},"barConnectedColor":{"r":1,"g":0,"b":0},"barDisconnectedColor":{"r":0,"g":0,"b":0},"uiModelSceneId":0,"spellVisualKitId":0},
+        "128911":{"textureKit":"second","titleName":"Second toast","titleColor":{"r":0,"g":1,"b":0},"barConnectedColor":{"r":0,"g":1,"b":0},"barDisconnectedColor":{"r":0,"g":0,"b":0},"uiModelSceneId":0,"spellVisualKitId":0}}}]])"#).unwrap();
+    env.state().borrow_mut().artifact_point_costs.insert((7, 2), 100);
+    for (id, expected) in [(128910, "First toast"), (128911, "Second toast")] {
+        let mut artifact = sample_artifact();
+        artifact.item_id = id;
+        artifact.total_xp = 0;
+        env.state().borrow_mut().equipped_artifact = Some(artifact);
+        env.exec("ArtifactLevelUpToast:EvaluateTrigger()").unwrap();
+        env.state().borrow_mut().equipped_artifact.as_mut().unwrap().total_xp = 100;
+        env.exec("ArtifactLevelUpToast:EvaluateTrigger()").unwrap();
+        let title: String = env.eval("return ArtifactLevelUpToast.ArtifactName:GetText()").unwrap();
+        assert_eq!(title, expected);
+        env.exec("ArtifactLevelUpToast:StopBanner(); TopBannerManager_BannerFinished()").unwrap();
+    }
+}
+}
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn supplied_respec_cost_selects_original_prompt(env: &WowLuaEnv) {
+    env.exec(r#"assert(C_AddOns.LoadAddOn('Blizzard_ArtifactUI')); A_Admin.SetArtifactObservations([[{"respecCosts":{"128910":12,"128911":42}}]])"#).unwrap();
+    for (item_id, dialog) in [(128910, "CONFIRM_ARTIFACT_RESPEC"), (128911, "NOT_ENOUGH_POWER_ARTIFACT_RESPEC")] {
+        let mut artifact = sample_artifact();
+        artifact.item_id = item_id;
+        env.state().borrow_mut().viewed_artifact.info = Some(artifact);
+        env.state().borrow_mut().viewed_artifact.points_remaining = 20;
+        env.exec("GameEvent.HandleArtifactRespecPrompt()").unwrap();
+        let shown: bool = env.eval(&format!("return StaticPopup_FindVisible('{dialog}') ~= nil")).unwrap();
+        assert!(shown, "{dialog}");
+        env.exec(&format!("StaticPopup_Hide('{dialog}')")).unwrap();
+    }
+}
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn supplied_artifact_observations_are_registered_in_forever() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        for _, slot in ipairs({16, 17}) do
+            A_Admin.SetArtifactObservations(([[{"remixSlots":[%d]}]]):format(slot))
+            assert(C_RemixArtifactUI.ItemInSlotIsRemixArtifact(slot))
+            assert(not C_RemixArtifactUI.ItemInSlotIsRemixArtifact(33-slot))
+        end
+    "#).unwrap();
+}

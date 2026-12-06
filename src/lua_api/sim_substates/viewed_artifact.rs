@@ -25,7 +25,8 @@ use std::collections::{HashMap, HashSet};
 /// `ArtifactArtInfo` returned by `GetArtifactArtInfo`. Drives the panel's
 /// header label and the bar-fill colors at
 /// `Blizzard_ArtifactUI.lua:225-227`.
-#[derive(Debug, Default, Clone, PartialEq)]
+#[derive(Debug, Default, Clone, PartialEq, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ArtifactArtInfo {
     pub texture_kit: String,
     pub title_name: String,
@@ -39,7 +40,8 @@ pub struct ArtifactArtInfo {
 /// RGB color (`[0.0, 1.0]`) used by the `colorRGB`/`ColorMixin` returns
 /// from `GetArtifactArtInfo`. Stored with named fields rather than a
 /// 3-tuple so callers can read individual channels without index magic.
-#[derive(Debug, Default, Clone, Copy, PartialEq)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ColorRgb {
     pub r: f32,
     pub g: f32,
