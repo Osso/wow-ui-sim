@@ -1,7 +1,9 @@
 //! Weapon enchant snapshots shared by C_Item and the legacy temporary-enchant query.
 
-use crate::lua_api::methods::{borrow_state, create_table, table_set, table_set_num};
-use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, create_string, create_table, table_set, table_set_num,
+};
+use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::api::LuaApiMut;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -28,8 +30,26 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     ) {
         let table = super::helpers::ensure_namespace(state, "C_Item")?;
         table_set_rust_fn_static(state, table, "GetWeaponEnchantInfo", weapon_info)?;
+        let spell = super::helpers::ensure_namespace(state, "C_Spell")?;
+        table_set_rust_fn_static(state, spell, "CancelItemTempEnchantment", cancel_enchant)?;
     }
     Ok(())
+}
+
+fn cancel_enchant(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = validate_weapon_slot(stack_val(state, 1))?;
+    let enchant_type = u32::from_stack(state, 2)?;
+    if enchant_type == TEMPORARY_ENCHANT_TYPE {
+        borrow_state_mut(state)?.weapon_enchants[slot]
+            .retain(|enchant| enchant.enchant_type != enchant_type);
+        let player = create_string(state, "player");
+        crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+            state,
+            "UNIT_INVENTORY_CHANGED",
+            &[player],
+        )?;
+    }
+    Ok(0)
 }
 
 fn weapon_info(state: &mut LuaState) -> LuaResult<u32> {

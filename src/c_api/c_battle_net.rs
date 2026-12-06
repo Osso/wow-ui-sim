@@ -572,12 +572,12 @@ fn c_bnet_get_num_friends(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "retail-12-0-7")]
+#[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
 fn c_bnet_invite_friend(state: &mut LuaState) -> LuaResult<u32> {
     crate::c_api::c_battle_net_invite::invite_friend(state)
 }
 
-#[cfg(not(feature = "retail-12-0-7"))]
+#[cfg(not(any(feature = "retail-12-0-7", feature = "client-wowforever")))]
 fn c_bnet_invite_friend(state: &mut LuaState) -> LuaResult<u32> {
     let Some(raw_name) = Option::<String>::from_stack(state, 1)? else {
         return Ok(0);
@@ -606,12 +606,12 @@ fn c_bnet_invite_friend(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(not(feature = "retail-12-0-7"))]
+#[cfg(not(any(feature = "retail-12-0-7", feature = "client-wowforever")))]
 fn is_same_bnet_friend(friend: &BnetFriend, name: &str) -> bool {
     friend.battle_tag.eq_ignore_ascii_case(name) || friend.account_name.eq_ignore_ascii_case(name)
 }
 
-#[cfg(not(feature = "retail-12-0-7"))]
+#[cfg(not(any(feature = "retail-12-0-7", feature = "client-wowforever")))]
 fn next_bnet_account_id(friends: &[BnetFriend]) -> i32 {
     friends
         .iter()
@@ -621,7 +621,7 @@ fn next_bnet_account_id(friends: &[BnetFriend]) -> i32 {
         + 1
 }
 
-#[cfg(not(feature = "retail-12-0-7"))]
+#[cfg(not(any(feature = "retail-12-0-7", feature = "client-wowforever")))]
 fn invited_bnet_friend(name: &str, friend_index: i32, account_id: i32) -> BnetFriend {
     BnetFriend {
         friend_index,
@@ -711,26 +711,20 @@ fn register_retail_friend_game_account_methods(
     ) {
         return Ok(());
     }
-    // Forever shapes VERIFIED at BattleNetDocumentation.lua:100, 148 and 194;
-    // lookup semantics are INFERRED from the existing Retail friend model.
-    table_set_rust_fn_static(
-        state,
-        table_ref,
-        "GetAccountInfoByID",
-        c_bnet_get_account_info_by_id,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        table_ref,
-        "GetFriendGameAccountInfo",
-        c_bnet_get_friend_game_account_info,
-    )?;
-    table_set_rust_fn_static(
-        state,
-        table_ref,
-        "GetFriendNumGameAccounts",
-        c_bnet_get_friend_num_accounts,
-    )
+    // Forever declarations: BattleNetDocumentation.lua:100, 148, 194, 224.
+    let methods: [(&str, rilua::RustFn); 4] = [
+        ("GetGameAccountInfoByID", c_bnet_get_game_account_info_by_id),
+        ("GetAccountInfoByID", c_bnet_get_account_info_by_id),
+        (
+            "GetFriendGameAccountInfo",
+            c_bnet_get_friend_game_account_info,
+        ),
+        ("GetFriendNumGameAccounts", c_bnet_get_friend_num_accounts),
+    ];
+    for (name, method) in methods {
+        table_set_rust_fn_static(state, table_ref, name, method)?;
+    }
+    Ok(())
 }
 
 fn c_bnet_get_account_info_by_id(state: &mut LuaState) -> LuaResult<u32> {
@@ -775,6 +769,21 @@ fn c_bnet_get_friend_game_account_info(state: &mut LuaState) -> LuaResult<u32> {
 
 fn one_based_index(index: i32) -> Option<usize> {
     usize::try_from(index).ok()?.checked_sub(1)
+}
+
+fn c_bnet_get_game_account_info_by_id(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let account = borrow_state(state)?
+        .bnet_friends
+        .iter()
+        .flat_map(|friend| friend.game_accounts.iter())
+        .find(|account| account.game_account_id == id)
+        .cloned();
+    let result = account.as_ref().map_or(Val::Nil, |account| {
+        push_game_account_info_table(state, account)
+    });
+    state.push(result);
+    Ok(1)
 }
 
 fn c_bnet_get_game_account_info_by_guid(state: &mut LuaState) -> LuaResult<u32> {

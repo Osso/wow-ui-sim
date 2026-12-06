@@ -154,3 +154,121 @@ fn original_forever_unit_frame_reads_surname_display_policy() {
         assert(frame.name:GetText() == 'Ada Lovelace')
     "#).unwrap();
 }
+
+#[test]
+fn original_forever_external_event_click() {
+    use wow_ui_sim::c_api::forever_startup::ExternalEvent;
+    let env = startup();
+    for url in ["https://example.invalid/first", "https://example.invalid/second"] {
+        env.state().borrow_mut().forever_startup.external_event = Some(ExternalEvent {
+            url: url.into(), can_show: true, is_new: true,
+        });
+        env.exec("GameMenuFrameMixin.ExternalEventClickCallback(GameMenuFrame)").unwrap();
+        assert_eq!(env.state().borrow().last_launched_url.as_deref(), Some(url));
+    }
+}
+
+#[test]
+fn original_forever_legacy_loot_banner() {
+    startup().exec(r#"
+        BossBanner_Play(BossBanner, {mode='KILL',name='Audit encounter',encounterID=71})
+        BossBanner_Stop(BossBanner)
+        A_Admin.SetLegacyLootMode(true)
+        BossBanner_Play(BossBanner, {mode='LOOT'})
+        assert(not BossBanner:IsShown())
+        A_Admin.SetLegacyLootMode(false)
+        BossBanner_Play(BossBanner, {mode='LOOT'})
+        assert(BossBanner:IsShown())
+    "#).unwrap();
+}
+
+#[test]
+fn original_forever_confirmation_dialogs() {
+    let env = startup();
+    for (name, kind) in [("CONFIRM_BINDER", "Binder"), ("XP_LOSS_NO_SICKNESS_NO_DURABILITY", "SpiritHealer")] {
+        let id: i32 = env.eval(&format!("return Enum.PlayerInteractionType.{kind}")).unwrap();
+        env.state().borrow_mut().active_player_interactions.insert(id);
+        env.exec(&format!(r#"
+            local dialog = CreateFrame('Frame', nil, UIParent)
+            dialog:Show()
+            StaticPopupDialogs['{name}'].OnUpdate(dialog, 0.1)
+            assert(dialog:IsShown())
+            StaticPopupDialogs['{name}'].OnAccept(dialog)
+            StaticPopupDialogs['{name}'].OnUpdate(dialog, 0.1)
+            assert(not dialog:IsShown())
+        "#)).unwrap();
+        assert_eq!(env.state().borrow().last_confirmed_interaction, Some(id));
+        assert!(!env.state().borrow().active_player_interactions.contains(&id));
+    }
+}
+
+#[test]
+fn original_forever_map_highlight_pulse() {
+    startup().exec(MAP_HIGHLIGHT_PULSE).unwrap();
+}
+
+const MAP_HIGHLIGHT_PULSE: &str = r#"
+    ToggleWorldMap()
+    local id = WorldMapFrame:GetMapID()
+    local pin = assert(WorldMapFrame:EnumeratePinsByTemplate('MapHighlightPinTemplate')())
+    for _, sample in ipairs({{462279, .25, .3}, {462280, .5, .6}}) do
+        A_Admin.SetMapHighlightPulse(id, {fileDataID=sample[1], texturePercentageX=1, texturePercentageY=1,
+            textureX=sample[2], textureY=sample[3], scrollChildX=.1, scrollChildY=.2})
+        pin:SetupHighlightPulse()
+        assert(pin.PulseTexture:IsShown())
+        assert(pin.PulseTexture:GetTexture()==sample[1])
+        assert(math.abs(pin.PulseTexture:GetWidth()-sample[2]*pin:GetWidth())<.01)
+        assert(math.abs(pin.PulseTexture:GetHeight()-sample[3]*pin:GetHeight())<.01)
+    end
+    A_Admin.SetMapHighlightPulse(id, nil)
+    pin:SetupHighlightPulse()
+    assert(not pin.PulseTexture:IsShown())
+"#;
+
+#[test]
+fn original_forever_stance_storage() {
+    let env = startup();
+    env.exec("A_Admin.SetManualClock(100); A_Admin.SetUsingGamepad(true); A_Admin.AdvanceTime(.6)").unwrap();
+    for (bar, first) in [(7, 4104), (8, 4132)] {
+        {
+            let mut state = env.state().borrow_mut();
+            state.has_bonus_action_bar = true;
+            state.bonus_bar_index = bar;
+        }
+        env.exec(&format!(r#"
+            A_Admin.SetGamepadStanceStorage({bar}, {first})
+            local stance = GamepadMainActionBarFramePageUnit.actionBars.stanceBar
+            stance:UpdateStanceBarState()
+            assert(#stance.actionButtons>0)
+            for index,button in ipairs(stance.actionButtons) do
+                assert(button:GetID()=={first}+index-1)
+            end
+        "#)).unwrap();
+    }
+}
+
+#[test]
+fn original_forever_travel_pass_lookup() {
+    let env = startup();
+    env.exec("ShowUIPanel(FriendsFrame); A_Admin.SetPartySize(1); A_Admin.SetPartyLeader(0)").unwrap();
+    let project = env.eval("return WOW_PROJECT_ID").unwrap();
+    {
+        let mut state = env.state().borrow_mut();
+        for (index, account) in state.bnet_friends[0].game_accounts.iter_mut().enumerate() {
+            account.wow_project_id = project;
+            account.player_guid = format!("Player-1-{:08}", 87+index);
+            account.is_online = true;
+        }
+    }
+    for (index, id) in [(2, 200001), (3, 200002)] {
+        env.exec(&format!(r#"
+            FriendsFrame_SetupTravelPassDropdown(1, FriendsFrame)
+            local menu = assert(Menu.GetManager():GetOpenMenu())
+            local choice
+            menu:EnumerateElementDescriptions(function(i, desc) if i=={index} then choice=desc end end)
+            assert(choice and choice:Pick(MenuInputContext.MouseButton, 'LeftButton'))
+            Menu.GetManager():CloseMenus()
+        "#)).unwrap();
+        assert_eq!(env.state().borrow().last_bnet_invite_game_account_id, Some(id));
+    }
+}

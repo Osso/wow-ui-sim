@@ -43,7 +43,41 @@ pub(crate) fn register_c_player_interaction_manager_surface(state: &mut LuaState
         )?;
         table_set_rust_fn_static(state, ns, "IsReplacingUnit", is_replacing_unit)?;
     }
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    ) {
+        register_confirmation(state, ns)?;
+    }
     Ok(())
+}
+
+fn register_confirmation(
+    state: &mut LuaState,
+    ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "IsValidNPCInteraction",
+        is_interacting_with_npc_of_type,
+    )?;
+    table_set_rust_fn_static(state, ns, "ConfirmationInteraction", confirm_interaction)
+}
+
+// INFERRED: record a confirmation request only for a currently active interaction.
+fn confirm_interaction(state: &mut LuaState) -> LuaResult<u32> {
+    let requested = Option::<i32>::from_stack(state, 1)?;
+    let mut sim = borrow_state_mut(state)?;
+    let interaction = requested.or_else(|| {
+        (sim.active_player_interactions.len() == 1)
+            .then(|| sim.active_player_interactions.iter().copied().next())
+            .flatten()
+    });
+    if let Some(kind) = interaction.filter(|kind| sim.active_player_interactions.contains(kind)) {
+        sim.last_confirmed_interaction = Some(kind);
+    }
+    Ok(0)
 }
 
 fn is_interacting_with_npc_of_type(state: &mut LuaState) -> LuaResult<u32> {

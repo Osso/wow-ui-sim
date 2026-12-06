@@ -6,7 +6,35 @@ use rilua::{LuaResult, Val, runtime_error};
 use std::ops::RangeInclusive;
 
 pub(in crate::c_api::c_map) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder.set_function("SetMapHighlights", replace_regions)
+    builder
+        .set_function("SetMapHighlights", replace_regions)?
+        .set_function("SetMapHighlightPulse", replace_pulse)
+}
+
+fn replace_pulse(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let row = stack_val(state, 2);
+    let record = if matches!(row, Val::Nil) {
+        None
+    } else {
+        let (file_id, atlas) = read_artwork(state, row)?;
+        let placement = read_placement(state, row)?;
+        Some(super::Pulse {
+            file_id,
+            atlas,
+            placement,
+        })
+    };
+    let mut sim = borrow_state_mut(state)?;
+    if super::super::map_type_for_ui_map_id(&sim.maps, id).is_none() {
+        return Err(runtime_error("SetMapHighlightPulse: unknown UI map ID"));
+    }
+    if let Some(record) = record {
+        sim.map_highlight_pulses.insert(id, record);
+    } else {
+        sim.map_highlight_pulses.remove(&id);
+    }
+    Ok(0)
 }
 
 fn replace_regions(state: &mut LuaState) -> LuaResult<u32> {

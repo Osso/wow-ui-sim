@@ -527,7 +527,28 @@ fn register_external_event(state: &mut LuaState) -> LuaResult<()> {
     let external = ensure_namespace(state, "C_ExternalEventURL")?;
     table_set_rust_fn_static(state, external, "CanShow", external_can_show)?;
     table_set_rust_fn_static(state, external, "HasURL", external_has_url)?;
-    table_set_rust_fn_static(state, external, "IsNew", external_is_new)
+    table_set_rust_fn_static(state, external, "IsNew", external_is_new)?;
+    table_set_rust_fn_static(state, external, "LaunchURL", external_launch_url)
+}
+
+// INFERRED: the host records the launch request; it never opens a browser.
+fn external_launch_url(state: &mut LuaState) -> LuaResult<u32> {
+    let url = borrow_state(state)?
+        .forever_startup
+        .external_event
+        .as_ref()
+        .map(|event| event.url.clone())
+        .filter(|url| !url.is_empty());
+    let launched = url.is_some();
+    if let Some(url) = url {
+        borrow_state_mut(state)?.last_launched_url = Some(url);
+    }
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+        state,
+        "EXTERNAL_EVENT_LAUNCH_URL_RESULT",
+        &[Val::Bool(launched)],
+    )?;
+    Ok(0)
 }
 
 fn external_can_show(state: &mut LuaState) -> LuaResult<u32> {
