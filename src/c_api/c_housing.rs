@@ -156,6 +156,8 @@ fn register_profile_service_methods(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_profile_widget_methods(state: &mut LuaState) -> LuaResult<()> {
+    #[cfg(feature = "client-retail")]
+    room_customization::register(state)?;
     exterior::register(state)?;
     #[cfg(feature = "housing-room-queries")]
     layout::register(state)?;

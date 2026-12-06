@@ -497,12 +497,9 @@ C_HousingCustomizeMode.GetRecentlyUsedThemeSets # not-yet: temporary Lua workaro
 C_HousingCustomizeMode.GetRecentlyUsedWallpapers # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetSelectedDecorInfo # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetSelectedRoomComponentInfo # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.GetThemeSetInfo # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.GetWallpapersForRoomComponentType # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.IsDecorSelected # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.IsHoveringRoomComponent # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.IsRoomComponentSelected # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.RoomComponentSupportsVariant # not-yet: temporary Lua workaround
 C_HousingDecor.EnterPreviewState # not-yet: temporary Lua workaround
 C_HousingDecor.ExitPreviewState # not-yet: temporary Lua workaround
 C_HousingDecor.GetAllPlacedDecor # not-yet: temporary Lua workaround
