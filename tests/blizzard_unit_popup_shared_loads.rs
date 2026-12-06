@@ -753,3 +753,24 @@ const PLAYER_LOCATION_AND_CHARACTER_LUA: &str = r#"
     A_Admin.SetReturningCharacter(true)
     assert(p.IsReturningCharacter())
 "#;
+
+prefork_full_ui_case! {
+fn original_challenge_reset_menu_and_dialog(env: &WowLuaEnv) {
+    env.exec(r#"
+        assert(debug.getinfo(UnitPopupResetChallengeModeButtonMixin.CanShow,'S').source:find('UnitPopupSharedButtonMixins.lua',1,true))
+        local popup = assert(StaticPopupDialogs.CONFIRM_RESET_CHALLENGE_MODE)
+        assert(debug.getinfo(popup.OnAccept,'S').source:find('GameDialogDefs.lua',1,true))
+        A_Admin.SetInstanceInfo('Supplied dungeon', 'party', 8, 5)
+        for _, allowed in ipairs({false,true}) do
+            local id = allowed and 9002 or 9001
+            A_Admin.SetChallengeModeMapInfo(id,{name='Dungeon',id=id,timeLimit=1800,texture=123,backgroundTexture=456,mapID=789})
+            A_Admin.StartChallengeRun({mapChallengeModeID=id,eventMapID=id,level=5,affixIDs={},wasActiveKeystoneCharged=false,numDeaths=0,timeLost=0})
+            A_Admin.SetChallengeModeResettable(allowed)
+            assert(UnitPopupResetChallengeModeButtonMixin:CanShow({}) == allowed)
+            popup.OnAccept(nil,nil)
+            assert(C_ChallengeMode.IsChallengeModeActive() == not allowed)
+            if not allowed then A_Admin.ClearChallengeRun() end
+        end
+    "#).unwrap();
+}
+}

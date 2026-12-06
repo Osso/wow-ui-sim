@@ -91,3 +91,7 @@ Simulator contract: one flag per environment, default true, held independently o
 ## Party restrictions
 
 INFERRED: Retail and Forever `C_PartyInfo.ChallengeModeRestrictionsActive` returns whether a supplied challenge run is active, including the reset/completion transitions. This is a party-menu policy, not an addon communication restriction override. `PartyInfoDocumentation.lua:54` declares the Boolean on both profiles.
+
+### Reset request
+
+VERIFIED: Retail and Forever `ChallengeModeInfoDocumentation.lua:282,310` declare reset eligibility and reset. Retail `Blizzard_UnitPopupShared/UnitPopupSharedButtonMixins.lua:1173–1187` uses eligibility, and `Blizzard_StaticPopup_Game/GameDialogDefs.lua:655` requests reset. INFERRED: `A_Admin.SetChallengeModeResettable(bool)` supplies the local permission; Reset clears the current simulated run via the existing reset event only when eligible. Clearing or completing a run clears the supplied permission. Native server acceptance and eligibility criteria UNKNOWN. Test: `blizzard_unit_popup_shared_loads::original_challenge_reset_menu_and_dialog`.

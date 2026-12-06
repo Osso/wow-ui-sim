@@ -46,8 +46,6 @@ C_ChallengeMode.GetKeystoneLevelRarityColor # not-yet
 C_ChallengeMode.GetMapScoreInfo # not-yet
 C_ChallengeMode.GetSpecificDungeonOverallScoreRarityColor # not-yet
 C_ChallengeMode.GetSpecificDungeonScoreRarityColor # not-yet
-C_ChallengeMode.IsChallengeModeResettable # not-yet
-C_ChallengeMode.Reset # not-yet
 C_ChallengeMode.StartChallengeMode # not-yet
 C_ChatInfo.GetChatLineSenderGUID # not-yet
 C_ChatInfo.GetChatLineSenderName # not-yet

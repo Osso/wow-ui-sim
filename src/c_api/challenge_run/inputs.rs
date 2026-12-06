@@ -119,6 +119,7 @@ fn remove_run(state: &mut LuaState) -> LuaResult<Option<i32>> {
     let (run, timers) = {
         let mut sim = borrow_state_mut(state)?;
         let run = sim.challenge_run.active.take();
+        sim.challenge_run.resettable = false;
         let timers = std::mem::take(&mut sim.challenge_run.timers);
         sim.challenge_run.criteria.clear();
         sim.scenario.steps.clear();
