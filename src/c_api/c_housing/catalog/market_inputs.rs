@@ -1,9 +1,10 @@
 //! Host inputs for the catalog market and filter controls.
 use super::HousingCatalogEntryID;
-use crate::lua_api::methods::borrow_state_mut;
-use crate::lua_bridge::{FromStack, TableBuilder};
-use rilua::LuaResult;
+use crate::c_api::helpers::ensure_namespace;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val};
 use std::collections::HashMap;
 
 #[derive(Clone, Debug)]
@@ -86,4 +87,57 @@ fn supply_filter_groups(state: &mut LuaState) -> LuaResult<u32> {
         .market_inputs
         .filter_groups = groups;
     Ok(0)
+}
+
+pub(in crate::c_api::c_housing) fn register(state: &mut LuaState) -> LuaResult<()> {
+    let namespace = ensure_namespace(state, "C_HousingCatalog")?;
+    for (name, function) in [
+        ("GetCartSizeLimit", query_cart_limit as rilua::RustFn),
+        (
+            "GetCatalogEntryRefundTimeStampByRecordID",
+            query_refund_time,
+        ),
+        ("GetAllFilterTagGroups", query_filter_groups),
+    ] {
+        table_set_rust_fn_static(state, namespace, name, function)?;
+    }
+    Ok(())
+}
+
+fn query_cart_limit(state: &mut LuaState) -> LuaResult<u32> {
+    let limit = borrow_state(state)?
+        .housing
+        .catalog
+        .market_inputs
+        .cart_limit;
+    state.push(Val::Num(f64::from(limit)));
+    Ok(1)
+}
+
+fn query_refund_time(state: &mut LuaState) -> LuaResult<u32> {
+    use super::input::read_public_integer;
+    let id = HousingCatalogEntryID {
+        entry_type: read_public_integer(Val::from_stack(state, 1)?, "entryType")?,
+        record_id: read_public_integer(Val::from_stack(state, 2)?, "recordID")?,
+    };
+    let timestamp = borrow_state(state)?
+        .housing
+        .catalog
+        .market_inputs
+        .refund_times
+        .get(&id)
+        .copied();
+    state.push(timestamp.map_or(Val::Nil, |value| Val::Num(value as f64)));
+    Ok(1)
+}
+
+fn query_filter_groups(state: &mut LuaState) -> LuaResult<u32> {
+    let groups = borrow_state(state)?
+        .housing
+        .catalog
+        .market_inputs
+        .filter_groups
+        .clone();
+    super::snapshot::push_filter_groups(state, &groups);
+    Ok(1)
 }

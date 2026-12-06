@@ -118,6 +118,8 @@ fn register_profile_surface(state: &mut LuaState) -> LuaResult<()> {
         neighborhood::register(state)?;
     }
     catalog::register(state)?;
+    #[cfg(feature = "client-retail")]
+    catalog::market_inputs::register(state)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     catalog::register_limits(state)?;
     register_profile_service_methods(state)?;

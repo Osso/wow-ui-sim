@@ -461,16 +461,24 @@ fn original_catalog_filters_apply_supplied_group_ids(env: &WowLuaEnv) {
     env.exec(r#"
         for _, id in ipairs({31, 47}) do
             A_Admin.SetHousingCatalogFilterGroups(('[{"groupID":%d,"groupName":"Group %d","tags":[{"tagID":8,"tagName":"Fixture tag","orderIndex":2,"anyAssociatedEntries":true}]}]'):format(id,id))
-            local calls = {}
             local searcher = C_HousingCatalog.CreateCatalogSearcher()
-            searcher.SetAllInFilterTagGroup = function(_, groupID, enabled)
-                assert(enabled); calls[#calls+1] = groupID
-            end
             local filters = CreateFrame('Frame', nil, UIParent, 'HousingCatalogFiltersTemplate')
             filters:Initialize(searcher)
-            assert(#calls == 1 and calls[1] == id, 'original filter reset did not use supplied group')
-            local group = filters.filterTagGroups[1]
-            assert(group.groupName == 'Group '..id and group.tags[1].tagName == 'Fixture tag')
+            filters.FilterDropdown:GenerateMenu()
+            local group
+            for _, row in filters.FilterDropdown:GetMenuDescription():EnumerateElementDescriptions() do
+                if MenuUtil.GetElementText(row) == 'Group '..id then group = row end
+            end
+            assert(group, 'original filter menu is missing supplied group')
+            local tag
+            for _, row in group:EnumerateElementDescriptions() do
+                if MenuUtil.GetElementText(row) == 'Fixture tag' then tag = row end
+            end
+            assert(tag and tag:IsCheckbox() and tag:GetData().groupID == id)
+            searcher:SetFilterTagStatus(id, 8, true)
+            assert(tag:IsSelected(), 'original menu checkbox did not read supplied tag')
+            searcher:SetFilterTagStatus(id, 8, false)
+            assert(not tag:IsSelected())
         end
     "#).unwrap();
 }
