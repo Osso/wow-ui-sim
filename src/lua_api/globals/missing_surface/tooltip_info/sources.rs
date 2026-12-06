@@ -214,6 +214,22 @@ pub(crate) fn tooltip_for_currency(
     currency: &currency_data::CurrencyEntry,
     amount_override: Option<i32>,
 ) -> Val {
+    tooltip_for_currency_title(
+        state,
+        currency.currency_id,
+        currency.name,
+        currency.quality,
+        amount_override.unwrap_or(currency.quantity),
+    )
+}
+
+pub(super) fn tooltip_for_currency_title(
+    state: &mut LuaState,
+    currency_id: i32,
+    name: &str,
+    quality: i32,
+    quantity: i32,
+) -> Val {
     let saved_top = state.top;
     let tooltip = empty_tooltip(state, TOOLTIP_TYPE_CURRENCY);
     state.push(tooltip);
@@ -224,14 +240,12 @@ pub(crate) fn tooltip_for_currency(
         lines,
         1,
         LINE_TYPE_SPELL_NAME,
-        currency.name,
-        Some(item_quality_color(currency.quality as u8)),
+        name,
+        Some(item_quality_color(quality as u8)),
         false,
     );
-    // WM97 DQ6: quantity is composition data (zero for offer costs), not a
-    // separate wrapper amount text line. Flag-derived lines still need WM96 evidence.
-    let quantity = amount_override.unwrap_or(currency.quantity);
-    table_set(state, tooltip, "id", Val::Num(currency.currency_id as f64));
+    // WM97 DQ6: quantity is composition data, not a separate wrapper amount line.
+    table_set(state, tooltip, "id", Val::Num(currency_id as f64));
     table_set(state, tooltip, "quantity", Val::Num(quantity as f64));
     state.top = saved_top;
     tooltip

@@ -91,9 +91,11 @@ not established.
 - The item class comes from the resident item base record
   (`item_spec_derive::item_class`), the same record the item-specification
   builder reads; the sparse lookup is `crate::items::get_item`.
-- Item costs reuse the shared item producer. Currency costs use the shared
-  currency producer with an explicit zero quantity on Retail/PTR only; Forever
-  keeps its no-tooltip path for selected currency costs.
+- Item costs reuse the shared item producer. **INFERRED (Retail audit 33):**
+  currency costs read title and quality by ID from the populated currency model,
+  not the visible currency-list subset. Preserve the explicit zero composition
+  quantity independently of cost amount and player balance. The same producer
+  serves Retail/PTR and Forever.
 - Registration: `src/c_api/c_tooltip_info_merchant_cost.rs` shares item-cost
   production on Retail/PTR and Forever. Retail/PTR compile under `retail-12-1-5`;
   Forever uses `client_profile::ACTIVE`.
@@ -105,10 +107,9 @@ not established.
   Forever missing-source arms complete with zero Lua values.
 - The item-producer and post-title currency line sequences: UNKNOWN, so this path
   emits the existing shared producers' lines unchanged.
-- **VERIFIED (simulator):** Forever does not publish a Currency tooltip when a
-  selected cost needs the Retail-only currency builder; it returns zero values
-  instead of fabricating that result. **INFERRED (R88n.8):** the second native
-  cost-entry set represents currency costs.
+- **INFERRED (R88n.8):** the second native cost-entry set represents currency
+  costs. Forever shares the title producer; native post-title rows remain
+  **UNKNOWN**.
 - `dataInstanceID` stability across calls: the shared builder stamps every call.
 
 ### Reachability gaps in the resident data
@@ -136,6 +137,15 @@ cases in `tests/tooltip_forever_four_getters.rs`:
   data unset.
 - Forever: registration, string/fraction arguments, no offer, no extended-cost
   record and no selected cost each produce the verified zero-value miss result.
+- `tests/visible_ui_defects.rs`: original visible cost-button hovers for 3008
+  (Valorstones) and 515 (Darkmoon Prize Ticket), with Honor and Copper Bar
+  controls; the tooltip title and identity must follow the selected currency,
+  and the composition quantity remains zero. **VERIFIED (selected source):**
+  Retail `Blizzard_UIPanels_Game_Mainline.toc:33–34` and
+  `Blizzard_MoneyFrame_Mainline.toc:8–9` select the merchant/cost UI;
+  Forever `Blizzard_UIPanels_Game.toc:110,113` and
+  `Blizzard_MoneyFrame.toc:8–9` select the same family path.
+  `Mainline/MoneyFrame.lua:448–453` forwards the realized cost indices on both.
 
 **UNKNOWN (Forever simulator):** the offer availability/filter inputs are not
 represented separately. The current producer consumes only supplied merchant

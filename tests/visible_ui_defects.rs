@@ -2042,3 +2042,33 @@ fn original_slotted_keystone_first_hover() {
 fn original_slotted_keystone_second_hover() {
     slotted_keystone_hover(2);
 }
+
+fn merchant_currency_cost_hover(id: i32, name: &str) {
+    let env = item_consumer_env();
+    env.exec(&format!(
+        "auditCurrencyID = {id}; auditCurrencyName = {name:?}"
+    ))
+    .unwrap();
+    env.exec(include_str!("fixtures/ui_fix_50_merchant_cost.lua"))
+        .unwrap();
+}
+
+#[test]
+fn original_merchant_cost_valorstones_hover() {
+    merchant_currency_cost_hover(3008, "Valorstones");
+}
+
+#[test]
+fn original_merchant_cost_darkmoon_hover() {
+    merchant_currency_cost_hover(515, "Darkmoon Prize Ticket");
+}
+
+#[test]
+fn original_merchant_cost_honor_hover() {
+    let name = if cfg!(feature = "client-wowforever") {
+        "Honor Points"
+    } else {
+        "Honor"
+    };
+    merchant_currency_cost_hover(1792, name);
+}

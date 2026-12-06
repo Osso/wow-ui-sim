@@ -1,0 +1,31 @@
+local popup = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
+if popup then popup:GetButton2():Click() end
+A_Admin.SetManualClock(100)
+local function tick()
+    for i = 1, 3 do A_Admin.AdvanceTime(.3) end
+end
+local function hover(frame, name, id, kind)
+    assert(frame:IsVisible() and frame:GetWidth() > 0, 'cost button hidden')
+    GameTooltip:Hide(); GameTooltip:ClearLines()
+    A_Admin.SetMouseOverFrame(frame)
+    assert(frame:GetScript('OnEnter'))(frame, true)
+    tick()
+    assert(GameTooltip:IsVisible() and GameTooltip:NumLines() > 0, name .. ' tooltip hidden')
+    assert(GameTooltip:GetLeftLine(1):GetText() == name, name .. ' tooltip title')
+    local data = assert(GameTooltip:GetPrimaryTooltipData())
+    assert(data.id == id and data.type == kind, name .. ' tooltip identity')
+    return data
+end
+A_Admin.SetMerchantItems({1728, 6948})
+A_Admin.SetMerchantOfferCost(1, 100, {{2840, 3}}, {{auditCurrencyID, 2}})
+A_Admin.SetCurrencyQuantityObservation(string.format([[{"currencyId":%d,"quantity":37,"maxQuantity":0,"quantityEarnedThisWeek":0,"maxWeeklyQuantity":0,"totalEarned":37,"useTotalEarnedForMaxQty":false}]], auditCurrencyID))
+A_Admin.OpenMerchant(false); tick()
+assert(MerchantFrame:IsVisible())
+local info = assert(C_CurrencyInfo.GetCurrencyInfo(auditCurrencyID))
+assert(info.name == auditCurrencyName and info.quantity == 37)
+local icon, amount, link, name = GetMerchantItemCostItem(1, 2)
+assert(icon == info.iconFileID and amount == 2 and name == auditCurrencyName)
+assert(link:find('|Hcurrency:' .. auditCurrencyID .. ':', 1, true))
+hover(MerchantItem1AltCurrencyFrameItem1, 'Copper Bar', 2840, Enum.TooltipDataType.Item)
+local data = hover(MerchantItem1AltCurrencyFrameItem2, auditCurrencyName, auditCurrencyID, Enum.TooltipDataType.Currency)
+assert(data.quantity == 0, 'cost quantity independent of cost amount and balance')
