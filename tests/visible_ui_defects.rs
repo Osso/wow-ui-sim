@@ -1861,6 +1861,7 @@ const CATALOG_CHAT_LINKS: &str = r#"
         card:Click('LeftButton'); A_Admin.SetShiftKeyDown(false); A_Admin.AdvanceTime(.3)
         local link = assert(C_HousingDecor.GetDecorHyperlink(id), 'missing link '..id)
         assert(link:find('|Hhousingdecor:'..id..'|h['..name..']|h',1,true), 'wrong link '..link)
+        assert(C_HousingDecor.GetDecorName(id) == name, 'wrong decor name')
         assert(box:GetText() == 'Audit link: '..link, 'chat draft does not contain selected decor link')
         assert(box:IsVisible() and box:HasFocus() and card:IsVisible())
         ChatFrameUtil.DeactivateChat(box)
