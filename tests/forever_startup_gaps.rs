@@ -423,19 +423,28 @@ fn forever_original_item_interaction_perform_selects_pending_item() {
     let env = startup();
     load_lane_addon(&env, "Blizzard_ItemInteractionUI");
     env.exec("A_Admin.SetItemLocationInputs(105,false,{}); A_Admin.ClearBags(); A_Admin.AddBagItem(0,1,6948,1); A_Admin.AddBagItem(0,2,117,1)").unwrap();
+    let mut identities = Vec::new();
     for (slot, id) in [(1, 6948), (2, 117)] {
-        env.exec(&format!("A_Admin.SetItemInteractionScenario(1, {{{id}}}, 4, 7); assert(C_ItemInteraction.SetPendingItem(ItemLocation:CreateFromBagAndSlot(0,{slot}))); ItemInteractionFrame:CompleteItemInteraction()" )).unwrap();
-        assert_eq!(
-            env.state()
-                .borrow()
-                .item_interaction
-                .as_ref()
-                .unwrap()
-                .last_performed_item,
-            Some(id)
-        );
+        env.exec(&format!("A_Admin.SetItemInteractionScenario(Enum.UIItemInteractionType.CleanseCorruption, {{{id}}}, 4, 7); assert(C_ItemInteraction.SetPendingItem(ItemLocation:CreateFromBagAndSlot(0,{slot})), 'selection rejected'); ItemInteractionFrame:CompleteItemInteraction()")).unwrap();
+        identities.push(assert_performed_item(&env, slot, id));
         env.exec("C_ItemInteraction.ClearPendingItem()").unwrap();
     }
+    assert_ne!(identities[0], identities[1]);
+}
+
+fn assert_performed_item(env: &WowLuaEnv, slot: i32, id: u32) -> u64 {
+    let sim = env.state().borrow();
+    let request = sim
+        .item_interaction
+        .as_ref()
+        .unwrap()
+        .last_performed_item
+        .as_ref()
+        .unwrap();
+    assert_eq!(request.item_id, id);
+    assert_eq!(request.location.bag_id, Some(0));
+    assert_eq!(request.location.slot_index, Some(slot));
+    request.identity
 }
 
 #[test]

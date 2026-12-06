@@ -4,11 +4,11 @@ VERIFIED declaration sources: Forever/Retail `UIGenericWidgetDisplayDocumentatio
 
 ## What it must do
 
-- [ ] Acknowledge the current generic display without closing it; Close ends that display and records the closed identity.
-- [ ] Close the covenant preview interaction without closing other active interactions.
-- [ ] Enable hardcore guild handoff when the entered name matches a current roster member; disable it when not found.
-- [ ] Submit an active contribution with a supplied success result; do not settle its rewards locally.
-- [ ] Submit a supplied weekly reward claim ID while the vault can claim; do not invent server settlement.
+- [x] Acknowledge the current generic display without closing it; Close ends that display and records the closed identity.
+- [x] Close the covenant preview interaction without closing other active interactions.
+- [x] Enable hardcore guild handoff when the entered name matches a current roster member; disable it when not found.
+- [x] Submit an active contribution with a supplied success result; do not settle its rewards locally.
+- [x] Submit a supplied weekly reward claim ID while the vault can claim; do not invent server settlement.
 
 ## Implementation inventory
 

@@ -4,9 +4,9 @@ VERIFIED declarations: Retail and Forever `ItemInteractionUIDocumentation.lua:19
 
 ## What it must do
 
-- [ ] Project host-supplied charge amounts, recharge rate and time to the original recharge message.
-- [ ] Project the conversion currency and amount for the owned item selected by location. An absent cost projects zero currency and amount (INFERRED from the original consumer check).
-- [ ] Match the supplied interaction spell ID in the original cast-start handler.
+- [x] Project host-supplied charge amounts, recharge rate and time to the original recharge message.
+- [x] Project the conversion currency and amount for the owned item selected by location. An absent cost projects zero currency and amount (INFERRED from the original consumer check).
+- [x] Match the supplied interaction spell ID in the original cast-start handler.
 - [ ] Submit the selected pending item identity for interaction without inventing a server result.
 
 ## Implementation inventory

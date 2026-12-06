@@ -42,7 +42,14 @@ pub struct ItemInteractionInfo {
     pub interaction_spell_id: Option<u32>,
     pub conversion_costs: std::collections::HashMap<u32, ConversionCost>,
     #[serde(skip)]
-    pub last_performed_item: Option<u32>,
+    pub last_performed_item: Option<ItemInteractionRequest>,
+}
+
+#[derive(Clone, Debug)]
+pub struct ItemInteractionRequest {
+    pub item_id: u32,
+    pub identity: u64,
+    pub location: ItemLocationData,
 }
 
 #[derive(Clone, Debug, serde::Deserialize)]
@@ -614,7 +621,11 @@ fn perform_interaction(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     if let Some(info) = borrow_state_mut(state)?.item_interaction.as_mut() {
-        info.last_performed_item = Some(pending.item_id);
+        info.last_performed_item = Some(ItemInteractionRequest {
+            item_id: pending.item_id,
+            identity: pending.identity,
+            location: pending.location,
+        });
     }
     Ok(0)
 }
