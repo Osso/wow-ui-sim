@@ -1297,7 +1297,6 @@ PortGraveyard # not-yet
 PreloadMovie # not-yet
 PrevView # intentionally-unsupported: 3D camera/model
 ProcessExceptionClient # not-yet
-ProcessQuestLogRewardFactions # not-yet
 QuestChooseRewardError # not-yet
 QuestFlagsPVP # not-yet
 QuestGetAutoLaunched # not-yet
