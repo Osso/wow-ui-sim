@@ -194,6 +194,8 @@ pub struct QuestLogState {
     #[cfg(feature = "client-wrath")]
     pub manual_watch_ids: Vec<i32>,
     pub objective_progress: HashMap<i32, QuestObjectiveProgress>,
+    /// Explicit map pin item-drop tooltip rows, keyed by active quest ID.
+    pub item_drop_tooltips: HashMap<i32, Vec<crate::c_api::quest_objectives::QuestObjective>>,
     /// Explicit turn-in requirements, keyed by active quest ID.
     pub progress_requirements:
         HashMap<i32, crate::c_api::quest_objectives::QuestProgressRequirements>,
