@@ -7,8 +7,8 @@ use super::builders::{
     stamp_data_instance, tooltip_for_item_id, tooltip_for_item_id_with_request,
 };
 use super::sources::{
-    inbox_attachment_item_id, inventory_slot_item_id, merchant_item_id, parse_spell_source,
-    recipe_output_item, send_mail_attachment_item_id, tooltip_for_bag_item, tooltip_for_currency,
+    inbox_attachment_item_id, merchant_item_id, parse_spell_source, recipe_output_item,
+    send_mail_attachment_item_id, tooltip_for_bag_item, tooltip_for_currency,
     tooltip_for_item_source, trade_skill_item_id, trade_slot_item_id,
 };
 #[cfg(not(feature = "retail-12-0-5"))]
@@ -385,11 +385,13 @@ pub(super) fn c_tooltip_get_upgrade_item(state: &mut LuaState) -> LuaResult<u32>
 }
 
 pub(super) fn c_tooltip_get_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
-    let _unit = String::from_stack(state, 1)?;
+    let unit = String::from_stack(state, 1)?;
     let slot = i32::from_stack(state, 2)?;
-    // The documented no-result path lets TooltipDataHandler hide the missing
-    // item tooltip, so ItemUtil can display the empty equipment slot name.
-    let Some(item_id) = inventory_slot_item_id(state, slot) else {
+    // Use the same unit/slot lookup as GetInventoryItemID. A missing item
+    // leaves the original consumer responsible for the empty-slot tooltip.
+    let Some(item_id) =
+        crate::lua_api::globals::inventory_probes::player_equipped_item_id(state, &unit, slot)
+    else {
         return Ok(0);
     };
     let tooltip = tooltip_for_item_id(state, item_id);
