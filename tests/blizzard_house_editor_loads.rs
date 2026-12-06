@@ -923,3 +923,84 @@ fn original_room_tooltip_tracks_supplied_selection(env: &WowLuaEnv) {
     "#).unwrap();
 }
 }
+
+
+fn setup_room_menu(env: &WowLuaEnv) {
+    load_house_editor(env);
+    env.exec(r#"
+        function LaneRoomMenu(mixin, kind, fields)
+            local json = ('{"roomGUID":"Room-50","type":%d,"componentID":50,"canBeCustomized":true,"ceilingType":0,"doorType":0,%s}'):format(kind,fields)
+            A_Admin.SetHousingSelectedRoomComponent(json)
+            local control = CreateFrame('Frame', nil, UIParent, 'HousingRoomComponentOptionTemplate')
+            Mixin(control, mixin)
+            control:SetRoomComponentInfo(C_HousingCustomizeMode.GetSelectedRoomComponentInfo())
+            assert(control:IsShown())
+            control.Dropdown:GenerateMenu()
+            return control
+        end
+        function LanePickRoomOption(control, value, key)
+            for _, row in control.Dropdown:GetMenuDescription():EnumerateElementDescriptions() do
+                local data = row:GetData()
+                if (key and type(data)=='table' and data[key] == value) or (not key and data == value) then
+                    assert(not row:IsSelected(), 'option should not already be selected')
+                    row:Pick(MenuInputContext.MouseButton, 'LeftButton')
+                    return
+                end
+            end
+            error('original menu option not found')
+        end
+    "#).unwrap();
+}
+
+prefork_full_ui_case! {
+fn original_room_theme_menu_applies_selected_theme(env: &WowLuaEnv) {
+    setup_room_menu(env);
+    env.exec(r#"
+        A_Admin.SetHousingThemeNames('{"31":"Oak","47":"Stone"}')
+        local kind = Enum.HousingRoomComponentType.Wall
+        for _, pair in ipairs({{31,47},{47,31}}) do
+            local control = LaneRoomMenu(HousingRoomComponentThemeMixin, kind,
+                ('"availableThemeSets":[31,47],"currentThemeSet":%d'):format(pair[1]))
+            LanePickRoomOption(control,pair[2],'id')
+            assert(C_HousingCustomizeMode.GetSelectedRoomComponentInfo().currentThemeSet == pair[2],
+                'original theme choice did not change selected room theme')
+        end
+    "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn original_room_wallpaper_menu_applies_selected_texture(env: &WowLuaEnv) {
+    setup_room_menu(env);
+    env.exec(r#"
+        local kind = Enum.HousingRoomComponentType.Wall
+        A_Admin.SetHousingRoomWallpapers(kind,'[{"roomComponentTextureRecID":31,"name":"Oak"},{"roomComponentTextureRecID":47,"name":"Stone"}]')
+        for _, pair in ipairs({{31,47},{47,31}}) do
+            local control = LaneRoomMenu(HousingRoomComponentWallpaperMixin, kind,
+                ('"availableThemeSets":[],"currentRoomComponentTextureRecID":%d'):format(pair[1]))
+            LanePickRoomOption(control,pair[2],'roomComponentTextureRecID')
+            assert(C_HousingCustomizeMode.GetSelectedRoomComponentInfo().currentRoomComponentTextureRecID == pair[2],
+                'original wallpaper choice did not change selected room texture')
+        end
+    "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn original_room_ceiling_menu_applies_selected_variant(env: &WowLuaEnv) {
+    setup_room_menu(env);
+    env.exec(r#"
+        local kind = Enum.HousingRoomComponentType.Ceiling
+        local types = Enum.HousingRoomComponentCeilingType
+        A_Admin.SetHousingRoomVariantSupport(50,types.Vaulted,true)
+        local control = LaneRoomMenu(HousingRoomComponentCeilingTypeMixin,kind,'"availableThemeSets":[]')
+        for _, target in ipairs({types.Vaulted,types.Flat}) do
+            LanePickRoomOption(control,target)
+            local info = C_HousingCustomizeMode.GetSelectedRoomComponentInfo()
+            assert(info.ceilingType == target,'original ceiling choice did not change selected room ceiling')
+            control:SetRoomComponentInfo(info)
+            control.Dropdown:GenerateMenu()
+        end
+    "#).unwrap();
+}
+}
