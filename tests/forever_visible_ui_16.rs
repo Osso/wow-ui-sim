@@ -439,9 +439,19 @@ fn original_compact_raid_hover_displays_distinct_member_tooltips() {
 #[test]
 fn original_retail_empty_slot_lookup_displays_distinct_labels() {
     startup().exec(r#"
-        assert(HEADSLOT ~= NECKSLOT)
-        assert(ItemUtil.GetEmptyEquipSlotTooltip(INVSLOT_HEAD) == HEADSLOT)
-        assert(ItemUtil.GetEmptyEquipSlotTooltip(INVSLOT_NECK) == NECKSLOT)
+        A_Admin.UnequipItem(INVSLOT_HEAD)
+        A_Admin.UnequipItem(INVSLOT_NECK)
+        ToggleCharacter('PaperDollFrame')
+        A_Admin.AdvanceTime(.3)
+        for _, case in ipairs({{CharacterHeadSlot,HEADSLOT},{CharacterNeckSlot,NECKSLOT}}) do
+            local button, label = unpack(case)
+            assert(button:IsVisible())
+            button:SetTooltipAnchor(GameTooltip)
+            ItemUtil.DisplayEquipSlotTooltip(button,GameTooltip,button:GetID(),true,false)
+            assert(GameTooltip:IsVisible() and GameTooltip:NumLines() == 1)
+            assert(GameTooltip:GetLeftLine(1):GetText() == label)
+            GameTooltip:Hide()
+        end
     "#).unwrap();
 }
 

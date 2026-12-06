@@ -125,9 +125,16 @@ const EMPTY_EQUIPMENT_HOVER: &str = r#"
         button:GetScript('OnEnter')(button)
         A_Admin.AdvanceTime(.3)
         assert(GameTooltip:IsVisible(), 'tooltip not visible: '..label)
-        assert(GameTooltip:NumLines() > 0, 'empty slot has no tooltip lines: '..label)
-        assert(GameTooltipTextLeft1:GetText() == label, 'wrong empty slot tooltip: '..label)
+        assert(GameTooltip:NumLines() == 1, 'wrong empty slot line count: '..label)
+        assert(GameTooltip:GetLeftLine(1):GetText() == label, 'wrong empty slot tooltip: '..label)
+        assert(GameTooltipTextLeft1:GetText() == label)
+        assert(C_TooltipInfo.GetInventoryItem('player', id) == nil, 'empty slot has item data')
     end
+    GameTooltip:Hide()
+    CharacterMainHandSlot:GetScript('OnEnter')(CharacterMainHandSlot)
+    A_Admin.AdvanceTime(.3)
+    assert(GameTooltip:IsVisible() and GameTooltip:NumLines() > 1)
+    assert(GameTooltip:GetLeftLine(1):GetText() == GetItemInfo(1728))
 "#;
 
 fn start_forever_raid_name_error_capture(env: &WowLuaEnv) {
