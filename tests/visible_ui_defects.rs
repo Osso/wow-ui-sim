@@ -1730,3 +1730,80 @@ fn characters_hover_embeds_progress_below_title() {
 fn professions_hover_embeds_progress_below_title() {
     check_achievement_category("local ID,EARNED,CATEGORY,EXPECTED=116,false,'Professions','0/1'");
 }
+
+
+#[test]
+fn backpack_hover_displays_selected_socket_rows() {
+    let env = item_consumer_env();
+    #[cfg(feature = "client-retail")]
+    let items = "local items = {211993, 221125}; local checkPanel = true";
+    #[cfg(feature = "client-wowforever")]
+    let items = "local items = {1728, 128934}; local checkPanel = false";
+    env.exec(&format!("{items}\n{BACKPACK_SOCKET_HOVER}")).unwrap();
+}
+
+const BACKPACK_SOCKET_HOVER: &str = r#"
+    local popup = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
+    if popup then popup:GetButton2():Click() end
+    A_Admin.SetManualClock(100)
+    A_Admin.ClearBags()
+    A_Admin.AddBagItem(0,5,items[1],1)
+    A_Admin.AddBagItem(0,6,items[2],1)
+    A_Admin.SetItemTooltipSocketProjection(0,5,{{socketType='Red'},{socketType='Blue'}})
+    A_Admin.SetItemTooltipSocketProjection(0,6,{{socketType='Yellow'}})
+    OpenAllBags(); A_Admin.AdvanceTime(.4)
+    local function buttonFor(slot)
+        local button = EnumerateFrames()
+        while button do
+            if button:IsVisible() and button.GetBagID and button.GetItemLocation
+                and button:GetBagID()==0 and button:GetID()==slot then return button end
+            button = EnumerateFrames(button)
+        end
+        error('missing visible backpack button '..slot)
+    end
+    local function checkTooltip(slot, id, colors)
+        local data = assert(GameTooltip:GetPrimaryTooltipData())
+        assert(data.id == id and data.guid == 'Item-0-'..slot..'-'..id)
+        local rows = {}
+        for _, line in ipairs(data.lines) do
+            if line.type == Enum.TooltipDataLineType.GemSocket then
+                rows[#rows+1] = line.socketType
+            end
+        end
+        assert(table.concat(rows, ',') == table.concat(colors, ','), 'socket rows missing or wrong for slot '..slot)
+        local textures = {}
+        for _, region in ipairs({GameTooltip:GetRegions()}) do
+            if region:IsObjectType('Texture') and region:IsShown() then
+                local path = region:GetTextureFilePath()
+                if path then textures[path] = true end
+            end
+        end
+        for _, color in ipairs(colors) do
+            assert(textures['Interface\\ItemSocketingFrame\\UI-EmptySocket-'..color], 'missing '..color..' texture')
+        end
+    end
+    for index, colors in ipairs({{'Red','Blue'}, {'Yellow'}}) do
+        local slot, id = index+4, items[index]
+        local button = buttonFor(slot)
+        GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
+        GameTooltip:SetInventoryItemByID(id)
+        checkTooltip(slot, id, colors)
+        GameTooltip:Hide(); A_Admin.SetMouseOverFrame(button)
+        button:GetScript('OnEnter')(button); A_Admin.AdvanceTime(.3)
+        assert(GameTooltip:IsVisible() and GameTooltip:GetLeftLine(1):GetText() == C_Item.GetItemNameByID(id))
+        checkTooltip(slot, id, colors)
+        GameTooltip:Hide()
+        if checkPanel then
+            A_Admin.SetShiftKeyDown(true); assert(IsModifiedClick('EXPANDITEM'))
+            button:Click('RightButton'); A_Admin.SetShiftKeyDown(false); A_Admin.AdvanceTime(.4)
+            assert(ItemSocketingFrame:IsVisible() and C_ItemSocketInfo.GetNumSockets() == #colors)
+            local shown = 0
+            for _, socket in ipairs(ItemSocketingFrame.SocketingContainer.SocketFrames) do
+                if socket:IsVisible() then shown = shown+1 end
+            end
+            assert(shown == #colors)
+            for i, color in ipairs(colors) do assert(C_ItemSocketInfo.GetSocketTypes(i) == color) end
+            HideUIPanel(ItemSocketingFrame); A_Admin.AdvanceTime(.3)
+        end
+    end
+"#;
