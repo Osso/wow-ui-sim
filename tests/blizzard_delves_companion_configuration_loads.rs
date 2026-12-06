@@ -313,13 +313,24 @@ fn original_trait_util_routes_supplied_companion_trees(env: &WowLuaEnv) {
     env.exec(r#"
         assert(debug.getinfo(TraitUtil.OpenTraitFrame,'S').source:find('TraitUtil.lua',1,true))
         C_AddOns.LoadAddOn('Blizzard_DelvesCompanionConfiguration')
-        A_Admin.SetInteractionCatalog([[{"companionTraitTrees":[9001]}]])
+        local panel=DelvesCompanionConfigurationFrame
         local otherTree
         TraitUtil.RegisterTraitFrameCallbackByPredicate(function() return true end,function(id) otherTree=id end)
-        TraitUtil.OpenTraitFrame(9002)
-        assert(otherTree==9002 and not DelvesCompanionConfigurationFrame:IsShown())
-        TraitUtil.OpenTraitFrame(9001)
-        assert(otherTree==9002 and DelvesCompanionConfigurationFrame:IsShown())
+        A_Admin.SetReputationFactions({{factionID=2507,name='Brann',description='Explorer',reaction=5},
+            {factionID=2900,name='Valeera',description='Scout',reaction=6}})
+        for _, row in ipairs({{4401,2507,9001,'Brann','Explorer'},{4402,2900,9002,'Valeera','Scout'}}) do
+            A_Admin.SetInteractionCatalog(string.format([[{"currentCompanionID":%d,"companionFactions":{"4401":2507,"4402":2900},"companionTraitTrees":[%d]}]],row[1],row[3]))
+            TraitUtil.OpenTraitFrame(9999)
+            assert(otherTree==9999 and not panel:IsShown())
+            TraitUtil.OpenTraitFrame(row[3])
+            assert(otherTree==9999 and panel:IsVisible())
+            assert(C_DelvesUI.GetFactionForCompanion()==row[2] and C_DelvesUI.GetFactionForCompanion(row[1])==row[2])
+            assert(panel.CompanionInfoFrame.CompanionName:GetText()==row[4])
+            assert(panel.CompanionInfoFrame.CompanionDescription:GetText()==row[5])
+            panel:Refresh() -- direct original call must finish, including slots and layout
+            assert(panel.CompanionSlots.CompanionCombatRoleSlot.Label:GetText() ~= nil)
+            HideUIPanel(panel)
+        end
     "#).unwrap();
 }
 }

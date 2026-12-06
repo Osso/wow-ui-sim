@@ -277,3 +277,35 @@ hover(82326,'35000')
 
 #[test]
 fn action_tooltip_selects_one_healing_alternative() { run_consumer(DESCRIPTION); }
+
+const GUILD_SEARCH: &str = r#"
+A_Admin.SetManualClock(100)
+A_Admin.ClearBags()
+A_Admin.ClearGuildBank()
+A_Admin.ClearGuildBankTabs()
+A_Admin.AddBagItem(0,5,1728,1)
+A_Admin.AddBagItem(0,6,2840,8)
+A_Admin.SetGuildInfo('Vault Keepers','Banker',12)
+A_Admin.AddGuildBankTab('General','Interface\\Icons\\INV_Misc_Bag_10',true,true,-1,-1,false)
+A_Admin.SetGuildBankRankPermissions(1,100000,{7,0,0,0,0,0},{20,0,0,0,0,0},false)
+A_Admin.AddGuildBankItem(1,1,1728,1)
+A_Admin.AddGuildBankItem(1,2,2840,8)
+A_Admin.OpenGuildBank(); A_Admin.AdvanceTime(.4)
+OpenBackpack(); A_Admin.AdvanceTime(.4)
+local search = GuildItemSearchBox
+assert(search:IsVisible() and debug.getinfo(BagSearch_OnTextChanged,'S').source:find('UIPanelTemplatesShared.lua',1,true))
+local buttons = GuildBankFrame.Columns[1].Buttons
+for _, case in ipairs({{'',true,true},{'Copper',false,true},{'Teebu',true,false},{'',true,true}}) do
+    search:SetFocus(); search:SetText(case[1]); A_Admin.AdvanceTime(.4)
+    for slot=1,2 do
+        local button, matches = buttons[slot], case[slot+1]
+        assert(button:IsVisible() and button:GetID()==slot)
+        assert(C_Container.GetContainerItemInfo(0,slot+4).isFiltered == not matches, 'bag control')
+        assert(select(4,GetGuildBankItemInfo(1,slot)) == not matches, 'guild bank search flag: '..case[1])
+        assert(button:GetMatchesSearch()==matches and button.ItemContextOverlay:IsShown()==not matches, 'original guild bank dimming')
+    end
+end
+"#;
+
+#[test]
+fn guild_bank_search_dims_nonmatching_items() { run_consumer(GUILD_SEARCH); }
