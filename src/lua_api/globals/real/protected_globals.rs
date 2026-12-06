@@ -20,11 +20,15 @@ const PROTECTED: &[&str] = &[
     "C_CharacterServices.GetActiveClassTrialBoostType",
     "C_CharacterServices.GetAutomaticBoost",
     "C_CharacterServices.GetAutomaticBoostCharacter",
+    #[cfg(not(feature = "client-retail"))]
     "C_CharacterServices.GetCharacterServiceDisplayData",
+    #[cfg(not(feature = "client-retail"))]
     "C_CharacterServices.GetCharacterServiceDisplayDataByVASType",
     #[cfg(not(feature = "client-retail"))]
     "C_CharacterServices.GetCharacterServiceDisplayInfo",
+    #[cfg(not(feature = "client-retail"))]
     "C_CharacterServices.GetVASDistributions",
+    #[cfg(not(feature = "client-retail"))]
     "C_CharacterServices.HasRequiredBoostForClassTrial",
     "C_CharacterServices.HasRequiredBoostForUnrevoke",
     "C_CharacterServices.SetAutomaticBoost",

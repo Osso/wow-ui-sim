@@ -216,3 +216,21 @@ fn has_queued_upgrade_drives_the_original_character_select_update() {
         assert!(absent, "native registration is Glue-only");
     }
 }
+
+#[test]
+#[cfg(feature = "client-retail")]
+fn supplied_service_queries_preserve_protected_call_refusal() {
+    let env = env();
+    for supplied in [true, false] {
+        env.exec(&format!("A_Admin.SetClassTrialHasRequiredBoost({supplied})")).unwrap();
+        let actual: bool = env.eval("return C_CharacterServices.HasRequiredBoostForClassTrial()").unwrap();
+        assert_eq!(actual, supplied);
+        env.exec(r#"
+            forceinsecure()
+            assert(select('#', C_CharacterServices.HasRequiredBoostForClassTrial()) == 0)
+            assert(select('#', C_CharacterServices.GetVASDistributions()) == 0)
+            assert(select('#', C_CharacterServices.GetCharacterServiceDisplayData(5)) == 0)
+            assert(select('#', C_CharacterServices.GetCharacterServiceDisplayDataByVASType(0)) == 0)
+        "#).unwrap();
+    }
+}

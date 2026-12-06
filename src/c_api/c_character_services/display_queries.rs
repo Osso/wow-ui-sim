@@ -1,6 +1,7 @@
 //! INFERRED from original Retail CharacterSelect and ClassTrial consumers.
 use super::display_model::{DisplayData, VasDistribution};
 use crate::c_api::helpers::set_table_array;
+use crate::lua_api::globals::real::protected_globals::protected_call_refused;
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::{LuaResult, Val, vm::gc::arena::GcRef, vm::state::LuaState, vm::table::Table};
@@ -26,6 +27,13 @@ pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
 }
 
 fn query_trial_has_boost(state: &mut LuaState) -> LuaResult<u32> {
+    if protected_call_refused(
+        state,
+        "C_CharacterServices.HasRequiredBoostForClassTrial",
+        false,
+    )? {
+        return Ok(0);
+    }
     let supplied = borrow_state(state)?
         .character_services
         .display_inputs
@@ -35,6 +43,13 @@ fn query_trial_has_boost(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn query_boost_display(state: &mut LuaState) -> LuaResult<u32> {
+    if protected_call_refused(
+        state,
+        "C_CharacterServices.GetCharacterServiceDisplayData",
+        false,
+    )? {
+        return Ok(0);
+    }
     let id = Option::<i32>::from_stack(state, 1)?;
     let display = {
         let sim = borrow_state(state)?;
@@ -55,6 +70,13 @@ fn query_boost_display(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn query_vas_display(state: &mut LuaState) -> LuaResult<u32> {
+    if protected_call_refused(
+        state,
+        "C_CharacterServices.GetCharacterServiceDisplayDataByVASType",
+        false,
+    )? {
+        return Ok(0);
+    }
     let id = i32::from_stack(state, 1)?;
     let display = borrow_state(state)?
         .character_services
@@ -112,6 +134,9 @@ fn empty_boost_display(state: &mut LuaState) -> Val {
 }
 
 fn query_vas_distributions(state: &mut LuaState) -> LuaResult<u32> {
+    if protected_call_refused(state, "C_CharacterServices.GetVASDistributions", false)? {
+        return Ok(0);
+    }
     let rows = borrow_state(state)?
         .character_services
         .display_inputs
