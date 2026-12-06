@@ -1,4 +1,4 @@
-//! PTR surname visibility projected from an explicit player policy input.
+//! PTR and Forever surname visibility projected from an explicit player policy input.
 
 use super::helpers::ensure_namespace;
 use crate::lua_api::methods::borrow_state;

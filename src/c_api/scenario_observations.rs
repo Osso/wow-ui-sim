@@ -261,7 +261,12 @@ fn register_forever_observation_admin(builder: TableBuilder) -> LuaResult<TableB
             super::c_area_poi_info::supply_timer_metadata,
         )?
         .set_function("SetWarModeCurrencyObservation", supply_war_mode_currency)?
-        .set_function("SetQuestWarModeEligibility", supply_quest_war_mode)
+        .set_function("SetQuestWarModeEligibility", supply_quest_war_mode)?
+        .set_function("SetSurnameDisplayPolicy", supply_surname_policy)?
+        .set_function(
+            "SetWeeklyRewardProgress",
+            super::c_weekly_rewards::supply_progress,
+        )
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -290,6 +295,13 @@ fn supply_quest_war_mode(state: &mut LuaState) -> LuaResult<u32> {
     } else {
         sim.quest_war_mode_eligibility.remove(&id);
     }
+    Ok(0)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn supply_surname_policy(state: &mut LuaState) -> LuaResult<u32> {
+    let display = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?.player.should_display_surname = Some(display);
     Ok(0)
 }
 

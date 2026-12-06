@@ -482,7 +482,6 @@ C_PingSecure.SetHitTestTargetAndSendPing # intentionally-unsupported: SecureOnly
 C_PlayerInfo.GetPetStableCreatureDisplayInfoID # not-yet
 C_PlayerInfo.GetPlayerCharacterData # not-yet
 C_PlayerInfo.HasVisibleInvSlot # not-yet
-C_PlayerInfo.ShouldDisplaySurname # not-yet
 C_PlayerInteractionManager.ConfirmationInteraction # not-yet
 C_PlayerInteractionManager.InteractUnit # not-yet
 C_PlayerInteractionManager.IsValidNPCInteraction # not-yet
@@ -651,7 +650,6 @@ C_VoiceChat.SetMemberMuted # not-yet
 C_VoiceChat.SetPortraitTexture # not-yet
 C_VoiceChat.SpeakRemoteTextSample # not-yet
 C_WeeklyRewards.ClaimReward # not-yet
-C_WeeklyRewards.GetSortedProgressForActivity # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
 C_WowSurvey.OpenSurvey # not-yet
 C_WowSurvey.TriggerSurveyServe # not-yet

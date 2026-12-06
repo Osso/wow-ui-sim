@@ -123,3 +123,22 @@ fn original_forever_currency_reward_reads_bonus_and_faction() {
         assert(render() == 2)
     "#).unwrap();
 }
+
+#[test]
+fn original_forever_weekly_rewards_displays_sorted_progress() {
+    let env = startup();
+    env.exec(r#"
+        assert(C_AddOns.LoadAddOn('Blizzard_WeeklyRewards'))
+        assert(debug.getinfo(WeeklyRewardsActivityMixin.AddWorldRunsToTooltip).source:find('Blizzard_WeeklyRewards/Blizzard_WeeklyRewards.lua', 1, true))
+        local activity = { info = { threshold = 4 } }
+        local kind = Enum.WeeklyRewardChestThresholdType.World
+        local function render(rows, tier, count)
+            A_Admin.SetWeeklyRewardProgress(kind, rows)
+            GameTooltip:ClearLines()
+            WeeklyRewardsActivityMixin.AddWorldRunsToTooltip(activity)
+            assert(GameTooltipTextLeft3:GetText() == WEEKLY_REWARDS_DELVE_TIER_INFO:format(tier, count))
+        end
+        render('[{"activityTierID":101,"difficulty":3,"numPoints":1},{"activityTierID":102,"difficulty":6,"numPoints":2},{"activityTierID":103,"difficulty":6,"numPoints":1}]', 6, 3)
+        render('[{"activityTierID":201,"difficulty":4,"numPoints":4}]', 4, 4)
+    "#).unwrap();
+}
