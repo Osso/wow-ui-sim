@@ -1,18 +1,18 @@
 //! Supplied item-condition decisions for an owned item and a pending spell.
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use super::item_equip::ensure_identity;
 use crate::c_api::item_location::read_numeric_item_slot;
 use crate::c_api::item_overlay::owned_context::{OwnedItemContext, matches_target_spell};
 use crate::lua_api::methods::borrow_state;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use crate::lua_api::methods::borrow_state_mut;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetSpellItemConditionMatch", set_match)
 }
@@ -40,7 +40,7 @@ pub(super) fn matches_condition(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn set_match(state: &mut LuaState) -> LuaResult<u32> {
     let spell = i32::from_stack(state, 1)?;
     let accepted = bool::from_stack(state, 3)?;
