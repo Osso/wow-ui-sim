@@ -316,11 +316,6 @@ for _, name in ipairs({
             or noop
     end
 end
-if rawget(C_CharacterCreation, "GetCreateBackgroundModel") == nil then
-    function C_CharacterCreation.GetCreateBackgroundModel()
-        return 0
-    end
-end
 if rawget(C_CharacterCreation, "GetAvailableCustomizations") == nil then
     function C_CharacterCreation.GetAvailableCustomizations()
         return character_create_categories()
@@ -603,6 +598,15 @@ if rawget(C_CharacterCreation, "IsTrialAccountRestricted") == nil then
 end
 "#;
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+const LEGACY_CREATION_BACKGROUND_LUA: &str = r#"
+if rawget(C_CharacterCreation, "GetCreateBackgroundModel") == nil then
+    function C_CharacterCreation.GetCreateBackgroundModel()
+        return 0
+    end
+end
+"#;
+
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
         lua.exec("rawset(_G, '__wow_character_create_publish_racial_abilities', true)")?;
@@ -625,6 +629,8 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     ]
     .concat();
     lua.exec(&source)?;
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    lua.exec(LEGACY_CREATION_BACKGROUND_LUA)?;
     crate::c_api::c_character_creation_seen::install(lua)?;
     patch_preview_defaults(lua)?;
     patch_ptr_defaults(lua)

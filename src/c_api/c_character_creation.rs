@@ -45,6 +45,7 @@ pub struct ClassRaceInput {
 pub(super) fn register_creation_restrictions(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_CharacterCreation")?;
     table_set_rust_fn_static(state, ns, "GetBlockedRaces", get_blocked_races)?;
+    table_set_rust_fn_static(state, ns, "GetCreateBackgroundModel", background_model)?;
     #[cfg(feature = "client-retail")]
     table_set_rust_fn_static(
         state,
@@ -60,6 +61,13 @@ pub(super) fn register_creation_restrictions(state: &mut LuaState) -> LuaResult<
         get_valid_races_for_class,
     )?;
     Ok(())
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn background_model(state: &mut LuaState) -> LuaResult<u32> {
+    let id = borrow_state(state)?.character_create_background_model;
+    state.push(Val::Num(f64::from(id)));
+    Ok(1)
 }
 
 #[cfg(feature = "client-retail")]
