@@ -11,6 +11,8 @@ Retail 12.1.5 currency tooltips publish R84/R84b `C_TooltipInfo` data through th
 ### NPC quest dialog
 
 - [x] **INFERRED from Retail:** `GetQuestCurrency(type, currencyIndex)` reads the supplied source row for the active NPC quest dialog and publishes currency data through the original QuestInfo reward button consumer.
+- [x] **INFERRED (R88h182 pending):** when the active progress dialog supplies required currencies, `GetQuestCurrency("required", index)` selects that one-based progress row, reads its currency ID and uses its displayed required amount (not a raw hundredths value). An out-of-range index cannot select a separate tooltip-only record when the progress list is supplied. The separate raw host result contract continues to apply to unsupplied source lists and other selectors. Native required-currency amount and body composition remain UNKNOWN.
+- **VERIFIED source:** Retail and Forever `TooltipInfoDocumentation.lua:745` declare `GetQuestCurrency`; their selected `Mainline/QuestFrameTemplates.xml:61` calls `SetQuestCurrency(self.type, self:GetID())`, mapped by `TooltipDataHandler.lua:558`.
 
 ### Inputs and routing
 
@@ -48,11 +50,12 @@ Retail 12.1.5 currency tooltips publish R84/R84b `C_TooltipInfo` data through th
 - `tests/tooltip_currency_r84.rs` — original by-ID, hyperlink, NPC quest reward and quest-log consumers, range-text, account-label, weekly and total/season consumers.
 - `tests/tooltip_loot_currency.rs` — original loot hover, amount normalization and currency identity.
 - `tests/tooltip_currency.rs` — currency name and top-level quantity assertions.
+- `tests/visible_ui_defects.rs::original_quest_required_currency_first_hover` and `original_quest_required_currency_second_hover` drive the original quest progress buttons for distinct supplied catalog currencies and check visible identity; Retail also checks the merchant and quest reward-item controls.
 
 ## Known gaps (current cycle)
 
-- [ ] The host supplies selected quest source results; reward, required-objective and choice source lists are not inferred. Resolver-miss Lua results remain UNKNOWN.
-  Classification: (c) source-list mapping and miss publication are UNKNOWN in R84. Existing quest objective and reward state does not supply the currency source rows; do not infer them from unrelated fields.
+- [ ] The host supplies selected quest source results; reward and choice source lists, and required sources without explicit progress inputs, are not inferred. Resolver-miss Lua results remain UNKNOWN.
+  Classification: (c) source-list mapping and miss publication are UNKNOWN in R84. Use only the explicit progress currency records for the NPC required selector; do not infer other sources from unrelated fields.
 - [ ] The balance-helper formula, runtime number-format mode, locale grouping and total-row prefix selection are not modeled; tests supply explicit values or formatted text.
   Classification: (c) native-only inputs or formulas. R84 does not establish the balance formula or locale selection; no values may be invented.
 - [x] CurrencyContainer row content and amount-dependent description formatting are host-supplied. No 70688 text catalog is claimed.

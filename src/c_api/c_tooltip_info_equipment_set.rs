@@ -68,6 +68,10 @@ struct SetSummary {
 
 fn get_equipment_set(state: &mut LuaState) -> LuaResult<u32> {
     let set_id = signed(state, 1)?;
+    push_equipment_set_tooltip(state, set_id)
+}
+
+pub(crate) fn push_equipment_set_tooltip(state: &mut LuaState, set_id: i32) -> LuaResult<u32> {
     let summary = {
         let sim = borrow_state(state)?;
         summarize_set(&sim, set_id)
