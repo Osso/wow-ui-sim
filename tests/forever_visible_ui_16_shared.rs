@@ -227,6 +227,7 @@ const MAP_HIGHLIGHT_PULSE: &str = r#"
 #[test]
 fn original_forever_stance_storage() {
     let env = startup();
+    env.exec("A_Admin.SetUsingGamepad(true); A_Admin.AdvanceTime(.6)").unwrap();
     for (bar, first) in [(7, 4104), (8, 4132)] {
         {
             let mut state = env.state().borrow_mut();

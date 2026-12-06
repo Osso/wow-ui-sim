@@ -196,7 +196,7 @@ pub mod c_barber_shop;
 pub mod c_battle_net;
 #[cfg(feature = "bnet-friend-social")]
 pub(crate) mod c_battle_net_friend_search;
-#[cfg(feature = "retail-12-0-7")]
+#[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
 pub(crate) mod c_battle_net_invite;
 pub mod c_calendar;
 pub mod c_campaign_info;

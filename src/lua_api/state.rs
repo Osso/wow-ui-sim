@@ -642,7 +642,7 @@ macro_rules! build_empty_sim_state {
             delve_entrance_title: None,
             #[cfg(feature = "client-retail")]
             delve_entrance_background_widget_set_id: crate::c_api::c_delves_entrance::FUNGAL_FOLLY_BACKGROUND_SET,
-            #[cfg(feature = "retail-12-0-7")]
+            #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
             last_bnet_invite_game_account_id: None,
             tiered_entrance_pde_id: 0,
             tiered_entrance_affix_tree_id: None,

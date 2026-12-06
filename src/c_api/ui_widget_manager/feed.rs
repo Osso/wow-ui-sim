@@ -71,6 +71,12 @@ impl WidgetVisualization {
             Self::FillUpFrames(_) => 24,
             Self::MapPinAnimation(_) => 26,
             Self::TugOfWar(_) => 28,
+            remaining => remaining.remaining_widget_type(),
+        }
+    }
+
+    fn remaining_widget_type(&self) -> u32 {
+        match self {
             Self::TextureAndText(_) => 12,
             Self::TextureAndTextRow(_) => 15,
             Self::TextWithState(_) => 8,
@@ -88,6 +94,7 @@ impl WidgetVisualization {
             Self::ButtonHeader(_) => 30,
             #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             Self::PreyHuntProgress(_) => 31,
+            _ => unreachable!("primary widget type already matched"),
         }
     }
 }

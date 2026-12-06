@@ -743,7 +743,7 @@ pub struct SimState {
     #[cfg(feature = "client-retail")]
     pub delve_entrance_background_widget_set_id: u32,
     /// INFERRED most recent numeric game-account request, not service success.
-    #[cfg(feature = "retail-12-0-7")]
+    #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
     pub last_bnet_invite_game_account_id: Option<i32>,
     /// Explicit host entrance PDEID; INFERRED zero default, not a native sentinel.
     pub tiered_entrance_pde_id: u32,
