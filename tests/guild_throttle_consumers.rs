@@ -137,7 +137,7 @@ const GUILD_PERK_HOVER: &str = r#"
     A_Admin.SetManualClock(100)
     local popup = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
     if popup then popup:GetButton2():Click() end
-    ToggleGuildFrame(); CommunitiesFrame.GuildBenefitsTab:Click()
+    ToggleCommunitiesFrame(); CommunitiesFrame.GuildInfoTab:Click()
     for i=1,3 do A_Admin.AdvanceTime(.3) end
     local rows = {}
     CommunitiesFrame.GuildBenefitsFrame.Perks.ScrollBox:ForEachFrame(function(button)

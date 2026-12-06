@@ -285,7 +285,7 @@ pub(super) fn tooltip_for_spell_options(
 
 fn tooltip_for_spell_source(state: &mut LuaState, spell_id: u32, is_link: bool) -> Val {
     let tooltip = create_identified_tooltip(state, TOOLTIP_TYPE_SPELL, spell_id);
-    let Some(spell) = spells::get_spell(spell_id) else {
+    let Some(spell) = crate::spell_lookup::get_spell(spell_id) else {
         return tooltip;
     };
     let saved_top = state.top;
