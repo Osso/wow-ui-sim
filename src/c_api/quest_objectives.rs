@@ -6,8 +6,8 @@ use crate::lua_api::sim_substates::QuestLogState;
 
 mod queries;
 pub(crate) use queries::{
-    get_legacy_leaderboard, get_legacy_objective_count, get_legacy_quest_text, get_percentage,
-    read_selected_objective_text, register,
+    get_item_drop, get_item_drop_count, get_legacy_leaderboard, get_legacy_objective_count,
+    get_legacy_quest_text, get_percentage, read_selected_objective_text, register,
 };
 
 pub const ENABLED: bool = cfg!(any(

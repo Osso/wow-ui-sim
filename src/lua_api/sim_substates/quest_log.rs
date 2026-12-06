@@ -241,6 +241,7 @@ impl QuestLogState {
             return false;
         }
         self.objective_progress.remove(&quest_id);
+        self.item_drop_tooltips.remove(&quest_id);
         self.progress_requirements.remove(&quest_id);
         self.background_materials.remove(&quest_id);
         self.readiness.remove_quest(quest_id);
@@ -261,6 +262,7 @@ impl QuestLogState {
         }
         self.entries.retain(|entry| entry.quest_id != quest_id);
         self.objective_progress.remove(&quest_id);
+        self.item_drop_tooltips.remove(&quest_id);
         self.progress_requirements.remove(&quest_id);
         self.background_materials.remove(&quest_id);
         self.readiness.remove_quest(quest_id);
