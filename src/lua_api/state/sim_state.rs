@@ -1588,6 +1588,8 @@ pub struct SimState {
     pub character_create_camera_zoom_is_custom: bool,
     /// Host-supplied facing in degrees, keyed by selected character-create race/sex IDs.
     pub character_create_default_facing_by_race_sex: HashMap<(i64, i64), f64>,
+    /// Host-supplied login subregion identifiers, in display order.
+    pub login_subregions: Vec<String>,
     /// Host-supplied superdistrict records, keyed by native ID.
     pub super_district_info_by_id: HashMap<i32, crate::c_api::c_district_utils::SuperDistrictInfo>,
     /// Currently selected superdistrict ID; native clear/start/reset value is zero.

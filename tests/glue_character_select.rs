@@ -4567,3 +4567,48 @@ fn original_live_key_bindings_copy_button_tracks_eligibility() {
         assert_live_copy_tool(&env, (false, false, enabled));
     }
 }
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn original_live_character_list_button_tracks_eligibility() {
+    let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+    for enabled in [true, false] {
+        env.exec(&format!("A_Admin.SetLiveRegionCharacterListEnabled({enabled})")).unwrap();
+        let actual: (bool, bool) = env.eval(r#"
+            CopyCharacterButton:UpdateButtonState()
+            return CopyCharacterButton:IsShown(), C_CharacterServices.IsLiveRegionCharacterListEnabled()
+        "#).unwrap();
+        assert_eq!(actual, (enabled, enabled));
+    }
+}
+
+#[test]
+#[cfg(feature = "client-wowforever")]
+fn original_superdistrict_subregion_dropdown_tracks_catalog() {
+    let env = load_blizzard_screen(ScreenKind::Login);
+    for (input, expected) in [("{'US', 'EU'}", true), ("{'US'}", false)] {
+        env.exec(&format!("A_Admin.SetLoginSubRegions({input})")).unwrap();
+        let shown: bool = env.eval("SuperDistrictUI:OnShow(); return SuperDistrictUI.SubRegionDropdown:IsShown()").unwrap();
+        assert_eq!(shown, expected);
+    }
+}
+
+#[test]
+#[cfg(feature = "client-wowforever")]
+fn original_superdistrict_buttons_track_catalog() {
+    let env = load_blizzard_screen(ScreenKind::Login);
+    for (id, name) in [(73, "Supplied district A"), (81, "Supplied district B")] {
+        let mut sim = env.state().borrow_mut();
+        sim.super_district_info_by_id.clear();
+        sim.super_district_info_by_id.insert(id, wow_ui_sim::c_api::c_district_utils::SuperDistrictInfo {
+            super_district_id: id, display_name: name.into(), ..Default::default()
+        });
+        drop(sim);
+        let actual: (i32, String) = env.eval(r#"
+            SuperDistrictUI:RefreshSuperDistrictButtons()
+            local button = SuperDistrictUI.districtButtons[1]
+            return #SuperDistrictUI.districtButtons, button and button.Title:GetText() or ""
+        "#).unwrap();
+        assert_eq!(actual, (1, name.into()));
+    }
+}

@@ -1287,6 +1287,7 @@ macro_rules! build_empty_sim_state {
             character_create_camera_zoom: 0,
             character_create_camera_zoom_is_custom: false,
             character_create_default_facing_by_race_sex: ::std::collections::HashMap::new(),
+            login_subregions: Vec::new(),
             super_district_info_by_id: ::std::collections::HashMap::new(),
             selected_super_district_id: 0,
             character_services: CharacterServicesState::default(),

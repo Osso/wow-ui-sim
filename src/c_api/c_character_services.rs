@@ -29,6 +29,8 @@ pub struct CharacterServicesState {
     pub control_popup_eligible: bool,
     /// Host-supplied live-region character-copy eligibility.
     pub live_character_copy_enabled: bool,
+    /// Host-supplied live-region list discovery eligibility.
+    pub live_character_list_enabled: bool,
     /// Host-supplied live-region account-data copy eligibility.
     pub live_account_copy_enabled: bool,
     /// Host-supplied live-region key-bindings copy eligibility.
@@ -135,10 +137,23 @@ pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
-        builder.set_function("SetBoostControlPopupEligible", supply_control_popup)
+        builder
+            .set_function("SetBoostControlPopupEligible", supply_control_popup)?
+            .set_function(
+                "SetLiveRegionCharacterListEnabled",
+                supply_live_character_list,
+            )
     } else {
         Ok(builder)
     }
+}
+
+fn supply_live_character_list(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?
+        .character_services
+        .live_character_list_enabled = enabled;
+    Ok(0)
 }
 
 fn supply_control_popup(state: &mut LuaState) -> LuaResult<u32> {

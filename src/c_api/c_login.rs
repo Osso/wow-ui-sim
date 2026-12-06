@@ -434,3 +434,30 @@ pub fn update_logon_queue(
     }
     Ok(())
 }
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn register_admin_subregions(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function("SetLoginSubRegions", supply_subregions)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn supply_subregions(state: &mut LuaState) -> LuaResult<u32> {
+    let Val::Table(input) = crate::lua_bridge::stack_val(state, 1) else {
+        return Err(rilua::runtime_error(
+            "A_Admin.SetLoginSubRegions: expected array",
+        ));
+    };
+    let table = state.gc.tables.get(input).expect("live argument table");
+    let length = table.len(&state.gc.string_arena);
+    let regions = (1..=length)
+        .map(|index| {
+            let value = table.get_int(index as i64);
+            crate::lua_api::methods::val_to_string(state, value)
+                .ok_or_else(|| rilua::runtime_error("A_Admin.SetLoginSubRegions: expected string"))
+        })
+        .collect::<LuaResult<Vec<_>>>()?;
+    borrow_state_mut(state)?.login_subregions = regions;
+    Ok(0)
+}
