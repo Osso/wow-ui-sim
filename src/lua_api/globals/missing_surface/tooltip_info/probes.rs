@@ -29,6 +29,7 @@ use crate::lua_api::globals::missing_surface::item_spell::{
 };
 use crate::lua_api::globals::spellbook_data;
 use crate::lua_api::methods::{borrow_state, create_string, table_get, table_set};
+use crate::lua_api::state_types::CollectionAction;
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -42,7 +43,6 @@ pub(super) fn c_tooltip_get_trait_entry(state: &mut LuaState) -> LuaResult<u32> 
 }
 
 pub(super) fn c_tooltip_get_action(state: &mut LuaState) -> LuaResult<u32> {
-    use crate::lua_api::state_types::CollectionAction;
     let slot = u32::from_stack(state, 1)?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     if push_action_outfit(state, slot)? {
@@ -731,7 +731,6 @@ pub(super) fn c_tooltip_get_shapeshift(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn tooltip_for_forever_nonspell_action(state: &mut LuaState, slot: u32) -> LuaResult<Val> {
-    use crate::lua_api::state_types::CollectionAction;
     let (collection, macro_entry) = {
         let sim = borrow_state(state)?;
         let entry = sim
