@@ -1,3 +1,4 @@
+A_Admin.FireEvent('BN_CONNECTED'); A_Admin.FireEvent('PLAYER_GUILD_UPDATE'); tick()
 for _,case in ipairs({{0,2,'Human','Paladin'},{2,1,'Dwarf','Warrior'}}) do
     A_Admin.SetPlayerRace(case[1]); A_Admin.SetPlayerClass(case[2])
     ToggleGuildFrame(); tick()
