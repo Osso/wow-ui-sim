@@ -163,8 +163,6 @@ pub struct GameRulesState {
     #[cfg(feature = "client-retail")]
     pub(crate) mainline_lobby_queue_enabled: bool,
     #[cfg(feature = "client-retail")]
-    pub(crate) mainline_lobby_queued: bool,
-    #[cfg(feature = "client-retail")]
     pub(crate) mainline_lobby: crate::c_api::c_lobby_matchmaker_info::LobbyQueue,
     /// R50 observed setter effects; no assumed native initial choice.
     pub experience_preset_changed: bool,
@@ -193,8 +191,6 @@ impl Default for GameRulesState {
             event_realm_queues: 0,
             #[cfg(feature = "client-retail")]
             mainline_lobby_queue_enabled: false,
-            #[cfg(feature = "client-retail")]
-            mainline_lobby_queued: false,
             #[cfg(feature = "client-retail")]
             mainline_lobby: Default::default(),
             experience_preset_changed: false,

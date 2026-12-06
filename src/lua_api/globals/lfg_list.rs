@@ -174,19 +174,19 @@ fn set_search_result_social_fields(state: &mut LuaState, info: Val, listing: &Pr
         state,
         info,
         "numBNetFriends",
-        Val::Num(listing.num_bnet_friends as f64),
+        Val::Num(listing.metadata.bnet_friends.len() as f64),
     );
     table_set(
         state,
         info,
         "numCharFriends",
-        Val::Num(listing.num_char_friends as f64),
+        Val::Num(listing.metadata.character_friends.len() as f64),
     );
     table_set(
         state,
         info,
         "numGuildMates",
-        Val::Num(listing.num_guild_mates as f64),
+        Val::Num(listing.metadata.guild_mates.len() as f64),
     );
 }
 

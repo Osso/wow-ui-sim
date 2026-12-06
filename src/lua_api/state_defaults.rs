@@ -821,9 +821,6 @@ fn premade_listing_from_seed((index, seed): (usize, &PremadeListingSeed)) -> Pre
         general_playstyle: seed.general_playstyle,
         cross_faction_listing: false,
         leader_faction_group: seed.leader_faction_group,
-        num_bnet_friends: 0,
-        num_char_friends: 0,
-        num_guild_mates: 0,
         members: Vec::new(),
     }
 }

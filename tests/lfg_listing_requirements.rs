@@ -267,7 +267,8 @@ fn original_group_finder_friends_list_uses_supplied_names() {
 fn original_group_finder_invite_dialog_records_each_choice() {
     let env = gap_group_finder_env();
     for (id, accept) in [(1, true), (2, false), (3, true), (4, false)] {
-        let source = format!("C_LFGList.Search(2); C_LFGList.ApplyToGroup({id}, false, false, true)");
+        let category = if id <= 2 { 2 } else { 3 };
+        let source = format!("C_LFGList.Search({category}); C_LFGList.ApplyToGroup({id}, false, false, true)");
         env.exec(&source).unwrap();
         seed_invited_application(&env, id);
         let action = if accept { "Accept" } else { "Decline" };
@@ -305,7 +306,7 @@ fn original_group_finder_scenario_search_selects_matching_listings() {
 
 #[cfg(feature = "client-retail")]
 const SCENARIO_SEARCH_LISTINGS: &str = r#"
-local a = A_Admin.AddPremadeListing('Scenario A', '', GROUP_FINDER_ACTIVITY_CUSTOM_PVE, 1, 5)
-local b = A_Admin.AddPremadeListing('Scenario B', '', GROUP_FINDER_ACTIVITY_CUSTOM_PVE, 1, 5)
+local a = A_Admin.AddPremadeListing('Scenario A', '', 1700, 1, 5)
+local b = A_Admin.AddPremadeListing('Scenario B', '', 1700, 1, 5)
 return a, b
 "#;

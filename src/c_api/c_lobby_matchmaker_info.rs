@@ -64,7 +64,7 @@ fn supply_mainline_queue_enabled(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn in_queue(state: &mut LuaState) -> LuaResult<u32> {
-    let queued = borrow_state(state)?.game_rules.mainline_lobby_queued;
+    let queued = borrow_state(state)?.game_rules.mainline_lobby.status != NONE;
     state.push(Val::Bool(queued));
     Ok(1)
 }
@@ -72,8 +72,11 @@ fn in_queue(state: &mut LuaState) -> LuaResult<u32> {
 fn supply_in_queue(state: &mut LuaState) -> LuaResult<u32> {
     let queued = bool::from_stack(state, 1)?;
     let mut sim = borrow_state_mut(state)?;
-    sim.game_rules.mainline_lobby_queued = queued;
-    sim.game_rules.mainline_lobby.status = if queued { QUEUED } else { NONE };
+    if queued {
+        sim.game_rules.mainline_lobby.status = QUEUED;
+    } else {
+        sim.game_rules.mainline_lobby = LobbyQueue::default();
+    }
     Ok(0)
 }
 
@@ -86,7 +89,6 @@ fn supply_details(state: &mut LuaState) -> LuaResult<u32> {
         return Err(rilua::runtime_error("invalid lobby queue snapshot"));
     }
     let mut sim = borrow_state_mut(state)?;
-    sim.game_rules.mainline_lobby_queued = status != NONE;
     sim.game_rules.mainline_lobby = LobbyQueue {
         playlist,
         status,
@@ -117,8 +119,7 @@ fn start_time(state: &mut LuaState) -> LuaResult<u32> {
 fn abandon(state: &mut LuaState) -> LuaResult<u32> {
     let was_queued = {
         let mut sim = borrow_state_mut(state)?;
-        let queued = sim.game_rules.mainline_lobby_queued;
-        sim.game_rules.mainline_lobby_queued = false;
+        let queued = sim.game_rules.mainline_lobby.status != NONE;
         sim.game_rules.mainline_lobby = LobbyQueue::default();
         queued
     };

@@ -598,9 +598,6 @@ pub struct PremadeListing {
     pub cross_faction_listing: bool,
     /// `PLAYER_FACTION_GROUP` index of the leader: 0=Horde, 1=Alliance.
     pub leader_faction_group: i32,
-    pub num_bnet_friends: i32,
-    pub num_char_friends: i32,
-    pub num_guild_mates: i32,
     /// Supplied `LfgSearchResultPlayerInfo` rows in member-index order.
     pub members: Vec<crate::c_api::c_lfg_list_members::LfgSearchMember>,
 }
