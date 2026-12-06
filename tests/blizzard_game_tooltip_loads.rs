@@ -791,3 +791,24 @@ fn original_mount_action_hover_uses_each_placed_mount(env: &WowLuaEnv) {
     "#).unwrap();
 }
 }
+
+prefork_full_ui_case! {
+fn retail_original_empty_equipment_hover_displays_slot_names(env: &WowLuaEnv) {
+    env.exec(r#"
+        A_Admin.UnequipItem(4); A_Admin.UnequipItem(17)
+        A_Admin.EquipItem(16,1728)
+        ToggleCharacter('PaperDollFrame')
+        for _, row in ipairs({{CharacterShirtSlot,SHIRTSLOT,4},{CharacterSecondaryHandSlot,SECONDARYHANDSLOT,17}}) do
+            local button,label,id=unpack(row)
+            assert(button:IsVisible() and button:GetID()==id)
+            assert(GetInventoryItemID('player',id)==nil)
+            GameTooltip:Hide(); A_Admin.SetMouseOverFrame(button); button:GetScript('OnEnter')(button)
+            assert(GameTooltip:IsVisible() and GameTooltip:NumLines()==1, label .. ' missing tooltip')
+            assert(GameTooltip:GetLeftLine(1):GetText()==label, label .. ' incorrect slot name')
+        end
+        GameTooltip:Hide(); CharacterMainHandSlot:GetScript('OnEnter')(CharacterMainHandSlot)
+        assert(GameTooltip:IsVisible() and GameTooltip:NumLines()>1)
+        assert(GameTooltip:GetLeftLine(1):GetText()==GetItemInfo(1728))
+    "#).unwrap();
+}
+}
