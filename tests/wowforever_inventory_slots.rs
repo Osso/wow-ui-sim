@@ -100,25 +100,29 @@ fn forever_inventory_namespace_reuses_existing_slot_contract() {
 
 #[test]
 fn original_empty_equipment_hover_displays_distinct_slot_names() {
-    let env = WowLuaEnv::new().unwrap();
-    start_forever_raid_name_error_capture(&env);
+    let env = crate::common::forever_game_env();
+    env.set_screen_size(1600.0, 1200.0);
+    env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
     env.exec(EMPTY_EQUIPMENT_HOVER).unwrap();
 }
 
 const EMPTY_EQUIPMENT_HOVER: &str = r#"
     A_Admin.SetManualClock(100)
+    local popup = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
+    if popup then popup:GetButton2():Click() end
+    A_Admin.AdvanceTime(.3)
     A_Admin.EquipItem(16, 1728)
     ToggleCharacter('PaperDollFrame')
     A_Admin.AdvanceTime(.3)
     for _, case in ipairs({{CharacterHeadSlot, HEADSLOT, 1}, {CharacterNeckSlot, NECKSLOT, 2}}) do
         local button, label, id = unpack(case)
-        assert(button:IsVisible() and button:GetID() == id)
-        assert(GetInventoryItemID('player', id) == nil)
+        assert(button:IsVisible() and button:GetID() == id, 'slot not visible: '..label)
+        assert(GetInventoryItemID('player', id) == nil, 'equipment slot is not empty: '..label)
         GameTooltip:Hide()
         GameTooltip:ClearLines()
         button:GetScript('OnEnter')(button)
         A_Admin.AdvanceTime(.3)
-        assert(GameTooltip:IsVisible())
+        assert(GameTooltip:IsVisible(), 'tooltip not visible: '..label)
         assert(GameTooltip:NumLines() > 0, 'empty slot has no tooltip lines: '..label)
         assert(GameTooltipTextLeft1:GetText() == label, 'wrong empty slot tooltip: '..label)
     end
