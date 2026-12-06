@@ -385,7 +385,12 @@ const FIREBALL_EFFECTS: &str = r#"
 fn original_multi_account_friend_hover_displays_supplied_character() {
     let env = replay_env();
     for name in ["Lightbringer", "Silverhand"] {
-        env.state().borrow_mut().bnet_friends[0].game_accounts[1].character_name = name.into();
+        {
+            let mut sim = env.state().borrow_mut();
+            let account = &mut sim.bnet_friends[0].game_accounts[1];
+            account.character_name = name.into();
+            account.is_online = true;
+        }
         env.exec(&format!("{SETUP} local EXPECTED_FRIEND = '{name}'\n{FRIEND_HOVER}")).unwrap();
     }
 }
@@ -399,7 +404,10 @@ const FRIEND_HOVER: &str = r#"
     A_Admin.SetMouseOverFrame(f)
     f:GetScript('OnEnter')(f); tick()
     assert(FriendsTooltip:IsVisible(), 'multi-account tooltip hidden')
-    assert(FriendsTooltipGameAccount1Name:GetText():find(EXPECTED_FRIEND, 1, true))
+    assert(FriendsTooltipGameAccount2Name:IsVisible(), "secondary row hidden")
+    assert(FriendsTooltipGameAccount2Name:GetText():find(EXPECTED_FRIEND, 1, true),
+        FriendsTooltipGameAccount2Name:GetText())
+    assert(FriendsTooltipGameAccount2Name:GetText():find("374212", 1, true), "missing WoW icon")
     f:GetScript('OnLeave')(f); ToggleFriendsFrame(); tick()
 "#;
 
@@ -421,7 +429,7 @@ const ACTION_HOVER_SETUP: &str = r#"
         A_Admin.SetMouseOverFrame(b)
         b:GetScript('OnEnter')(b, true); tick()
         assert(GameTooltip:IsVisible(), 'missing tooltip for '..title)
-        assert(GameTooltip:GetLeftLine(1) == title, 'wrong tooltip for '..title)
+        assert(GameTooltip:GetLeftLine(1):GetText() == title, 'wrong tooltip for '..title)
         b:GetScript('OnLeave')(b); tick()
     end
 "#;
@@ -487,7 +495,8 @@ const WHO_FILTERS: &str = r#"
     edit:SetText('')
     local function submit(count, name)
         edit:GetScript('OnEnterPressed')(edit); tick()
-        assert(f.WhoFrameTotals:GetText():find(format(WHO_FRAME_TOTAL_TEMPLATE,count),1,true))
+        assert(f.WhoFrameTotals:GetText():find(format(WHO_FRAME_TOTAL_TEMPLATE,count),1,true),
+            "expected "..count.." rows, got "..f.WhoFrameTotals:GetText())
         if name then
             local row = f.ScrollBox:FindFrameByPredicate(function(_, data)
                 return data.info and data.info.fullName == name
@@ -495,11 +504,13 @@ const WHO_FILTERS: &str = r#"
             assert(row and row:IsVisible(), 'missing Who row '..name)
         end
     end
-    local function pick(id)
+    local function pick(id, label)
         local dd = f.FilterDropdown
         local picked
         MenuUtil.TraverseMenu(dd:GetMenuDescription(),function(d)
-            if d:IsCheckbox() and d:GetData()==id then picked=d; return true end
+            if d:IsCheckbox() and d:GetData()==id and (not label or d:GetText()==label) then
+                picked=d; return true
+            end
         end)
         assert(picked)
         dd:Pick(picked,MenuInputContext.MouseButton,'LeftButton')
@@ -507,6 +518,5 @@ const WHO_FILTERS: &str = r#"
     submit(2)
     pick(2); submit(1,'Brennor'); pick(2)
     pick(1); submit(1,'Alyth'); pick(1)
-    LFGWhoListFilterUtil.SetAllRacesFiltered(true); submit(0)
-    LFGWhoListFilterUtil.SetAllRacesFiltered(false); submit(2)
+    pick(1, "Human"); submit(0); pick(1, "Human"); submit(2)
 "#;
