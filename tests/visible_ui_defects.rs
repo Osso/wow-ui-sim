@@ -1956,3 +1956,38 @@ fn original_pet_roar_of_sacrifice_hover() {
 fn original_pet_kill_command_hover() {
     assert_pet_action_hover(2);
 }
+
+fn outfit_action_hover(index: i32) {
+    let env = item_consumer_env();
+    env.exec(&format!("auditIndex = {index}; auditForever = {}", cfg!(feature = "client-wowforever"))).unwrap();
+    env.exec(include_str!("fixtures/ui_fix_48_outfit_action.lua")).unwrap();
+}
+
+#[test]
+fn original_outfit_action_first_hover() {
+    outfit_action_hover(1);
+}
+
+#[test]
+fn original_outfit_action_second_hover() {
+    outfit_action_hover(2);
+}
+
+#[cfg(feature = "client-retail")]
+fn slotted_keystone_hover(index: i32) {
+    let env = item_consumer_env();
+    env.exec(&format!("auditIndex = {index}")).unwrap();
+    env.exec(include_str!("fixtures/ui_fix_48_keystone.lua")).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_slotted_keystone_first_hover() {
+    slotted_keystone_hover(1);
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_slotted_keystone_second_hover() {
+    slotted_keystone_hover(2);
+}
