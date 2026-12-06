@@ -4315,3 +4315,61 @@ fn original_creation_class_tooltip_tracks_supplied_valid_races() {
         assert!(text.contains(name) && !text.contains(excluded), "{text}");
     }
 }
+
+
+#[test]
+#[cfg(feature = "client-retail")]
+fn original_warband_group_scene_tracks_supplied_records() {
+    use wow_ui_sim::lua_api::globals::real::glue_state::CharacterGroupInput;
+    let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+    for (id, name, scene, slots) in [(7, "Expedition", 12, 2), (9, "Campaign", 18, 3)] {
+        env.state().borrow_mut().glue_state.character_groups = vec![CharacterGroupInput {
+            group_id: id, name: name.into(), warband_scene_id: scene,
+            random_warband_scene_id: scene, num_char_slots: slots,
+            char_start_index: 1, is_collapsed: false,
+        }];
+        let actual: (u32, String, u32, u32) = env.eval(r#"
+            local util = CharacterSelectListUtil
+            assert(debug.getinfo(util.GetGroupWarbandSceneInfo, 'S').source:find('CharacterSelectListUtil.lua', 1, true))
+            local groups = util.GetGroupWarbandSceneInfo()
+            local group = groups[1] or {}
+            return group.groupID or 0, group.name or '', group.warbandSceneID or 0, util.GetTotalGroupSlotCount()
+        "#).unwrap();
+        assert_eq!(actual, (id, name.into(), scene, slots));
+    }
+}
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn original_creation_background_tracks_supplied_model() {
+    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    for id in [12345, 67890] {
+        env.state().borrow_mut().character_create_background_model = id;
+        let actual: (bool, u32, bool) = env.eval(r#"
+            assert(debug.getinfo(CharacterCreateFrame.UpdateBackgroundModel, 'S').source:find('Blizzard_CharacterCreate.lua', 1, true))
+            assert(C_GameRules.GetGameRuleAsFloat(Enum.GameRule.CharacterCreateUseFixedBackgroundModel) <= 0)
+            local changed = CharacterCreateFrame:UpdateBackgroundModel()
+            return changed, CharacterCreateFrame.bgModelID, CharacterCreateFrame:UpdateBackgroundModel()
+        "#).unwrap();
+        assert_eq!(actual, (true, id, false));
+    }
+}
+
+#[test]
+#[cfg(feature = "client-retail")]
+fn original_character_template_tray_tracks_supplied_catalog() {
+    let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+    env.state().borrow_mut().glue_state.server.available = true;
+    for available in [true, false] {
+        env.state().borrow_mut().character_create_templates = if available {
+            vec![("Expedition".into(), "Scenario template".into())]
+        } else { Vec::new() };
+        let actual: bool = env.eval(r#"
+            assert(debug.getinfo(CharacterTemplatesFrame_Update, 'S').source:find('CharacterSelect.lua', 1, true))
+            assert(IsConnectedToServer())
+            CharacterTemplatesFrame_Update()
+            return CharacterTemplatesFrame:IsShown()
+        "#).unwrap();
+        assert_eq!(actual, available);
+    }
+}
