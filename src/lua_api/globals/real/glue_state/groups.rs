@@ -1,8 +1,9 @@
 //! Supplied character-select group metadata (Retail list consumer).
 
 use super::CharacterGroupInput;
-use crate::c_api::helpers::set_table_array;
-use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set_static};
+use crate::lua_api::methods::{
+    borrow_state, create_string, create_table, table_set_num, table_set_static,
+};
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -15,9 +16,12 @@ fn groups(state: &mut LuaState) -> LuaResult<u32> {
     let groups = borrow_state(state)?.glue_state.character_groups.clone();
     let array = create_table(state);
     state.push(array);
+    let Val::Table(array_ref) = array else {
+        unreachable!()
+    };
     for (index, group) in groups.iter().enumerate() {
         let row = group_row(state, group);
-        set_table_array(state, array, index as i64 + 1, row);
+        table_set_num(state, array_ref, (index + 1) as f64, row);
     }
     Ok(1)
 }

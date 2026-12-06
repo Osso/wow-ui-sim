@@ -611,11 +611,11 @@ if rawget(C_CharacterCreation, "GetNumCharacterTemplates") == nil then
 end
 "#;
 
-fn apply_legacy_catalog_defaults(_lua: &mut rilua::Lua) -> crate::Result<()> {
-    #[cfg(not(feature = "client-retail"))]
-    _lua.exec(LEGACY_TEMPLATE_CATALOG_LUA)?;
+#[cfg(not(feature = "client-retail"))]
+fn apply_legacy_catalog_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
+    lua.exec(LEGACY_TEMPLATE_CATALOG_LUA)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    _lua.exec(LEGACY_CREATION_BACKGROUND_LUA)?;
+    lua.exec(LEGACY_CREATION_BACKGROUND_LUA)?;
     Ok(())
 }
 
@@ -641,6 +641,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     ]
     .concat();
     lua.exec(&source)?;
+    #[cfg(not(feature = "client-retail"))]
     apply_legacy_catalog_defaults(lua)?;
     crate::c_api::c_character_creation_seen::install(lua)?;
     patch_preview_defaults(lua)?;
