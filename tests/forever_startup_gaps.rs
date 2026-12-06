@@ -428,3 +428,76 @@ fn forever_original_item_interaction_perform_selects_pending_item() {
         env.exec("C_ItemInteraction.ClearPendingItem()").unwrap();
     }
 }
+
+#[test]
+fn forever_original_generic_display_buttons_acknowledge_and_close() {
+    let env = startup();
+    for (id, title) in [(501, "First"), (502, "Second")] {
+        env.exec(&format!("A_Admin.ShowGenericWidgetDisplay({id}, '{title}', 'Continue', 400, 200); assert(UIWidgetCenterDisplayFrame:IsShown()); assert(UIWidgetCenterDisplayFrame.TitleContainer.Title:GetText() == '{title}'); UIWidgetCenterDisplayFrame.ExtraButton:Click()" )).unwrap();
+        assert_eq!(env.state().borrow().generic_widget_display.last_acknowledged, Some(id));
+        assert_eq!(env.state().borrow().generic_widget_display.active, Some(id));
+        env.exec("UIWidgetCenterDisplayFrame.CloseButton:Click(); assert(not UIWidgetCenterDisplayFrame:IsShown())").unwrap();
+        assert_eq!(env.state().borrow().generic_widget_display.last_closed, Some(id));
+        assert_eq!(env.state().borrow().generic_widget_display.active, None);
+    }
+}
+
+#[test]
+fn forever_original_covenant_preview_closes_only_its_interaction() {
+    let env = startup();
+    load_lane_addon(&env, "Blizzard_CovenantPreviewUI");
+    for other in [1, 8] {
+        env.state().borrow_mut().active_player_interactions.extend([46, other]);
+        env.exec("CovenantPreviewFrame:Show(); assert(CovenantPreviewFrame:IsShown()); CovenantPreviewFrame:HandleEscape(); assert(not CovenantPreviewFrame:IsShown())").unwrap();
+        let sim = env.state().borrow();
+        assert!(!sim.active_player_interactions.contains(&46));
+        assert!(sim.active_player_interactions.contains(&other));
+    }
+}
+
+#[test]
+fn forever_original_hardcore_guild_handoff_resolves_members() {
+    let env = startup();
+    use wow_ui_sim::lua_api::state::GuildMember;
+    for name in ["Alpha", "Beta"] {
+        env.state().borrow_mut().world.guild_members = vec![GuildMember {
+            name: name.into(), guid: None, rank_index: 1, online: true,
+        }];
+        env.exec(&format!("local d = assert(StaticPopup_Show('HARDCORE_DEATH_GUILD_HANDOFF', 'Guild')); local edit=d:GetEditBox(); edit:SetText('Stranger'); assert(not d:GetButton1():IsEnabled()); edit:SetText('{name}'); assert(d:GetButton1():IsEnabled()); d:Hide()" )).unwrap();
+    }
+}
+
+#[test]
+fn forever_original_contribution_submits_selected_id() {
+    let env = startup();
+    load_lane_addon(&env, "Blizzard_Contribution");
+    env.exec(CONTRIBUTION_INPUT).unwrap();
+    for id in [501, 502] {
+        env.exec(&format!("ContributionMixin.Contribute({{contributionID={id}}})")).unwrap();
+        assert_eq!(env.state().borrow().contribution_collectors.last_contribution_request, Some(id));
+    }
+    env.exec("ContributionMixin.Contribute({contributionID=503})").unwrap();
+    assert_eq!(env.state().borrow().contribution_collectors.last_contribution_request, Some(502));
+}
+
+const CONTRIBUTION_INPUT: &str = r#"
+    local appearance = {stateName='', stateColor={r=1,g=1,b=1}, tooltipLine='', tooltipUseTimeRemaining=false, statusBarAtlas='', borderAtlas='', bannerAtlas=''}
+    local rows = {}
+    for id=501,503 do
+        rows[#rows+1] = {contributionID=id, name='Contribution '..id, state=1, amount=0.5, startTime=100, description='', result=id==503 and Enum.ContributionResult.FailedConditionCheck or Enum.ContributionResult.Success, orderIndex=id-500, rewardQuestID=0, active=true, atlases={}, buffs={}, appearance=appearance}
+    end
+    A_Admin.SetContributionCollectors({{mapID=2248,areaPoiID=901,collectorCreatureID=301,name='Collector',atlasName='',x=0.2,y=0.3, contributions=rows}})
+"#;
+
+#[test]
+fn forever_original_weekly_claim_submits_available_reward() {
+    let env = startup();
+    load_lane_addon(&env, "Blizzard_WeeklyRewards");
+    env.exec(r#"A_Admin.SetVaultRewards(true,true); A_Admin.SetVaultSeason([[{"claimableRewardIds":[241,242]}]])"#).unwrap();
+    for id in [241, 242] {
+        env.exec(&format!("StaticPopupDialogs.CONFIRM_SELECT_WEEKLY_REWARD.OnAccept(nil, {id})")).unwrap();
+        assert_eq!(env.state().borrow().vault_season.last_claim_request, Some(id));
+    }
+    env.exec("StaticPopupDialogs.CONFIRM_SELECT_WEEKLY_REWARD.OnAccept(nil, 243)").unwrap();
+    assert_eq!(env.state().borrow().vault_season.last_claim_request, Some(242));
+}

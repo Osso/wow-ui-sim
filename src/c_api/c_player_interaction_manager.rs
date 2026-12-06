@@ -62,7 +62,12 @@ fn register_confirmation(
         "IsValidNPCInteraction",
         is_interacting_with_npc_of_type,
     )?;
-    table_set_rust_fn_static(state, ns, "ConfirmationInteraction", confirm_interaction)
+    table_set_rust_fn_static(state, ns, "ConfirmationInteraction", confirm_interaction)?;
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        let covenant = ensure_namespace(state, "C_CovenantPreview")?;
+        table_set_rust_fn_static(state, covenant, "CloseFromUI", close_covenant_preview)?;
+    }
+    Ok(())
 }
 
 // INFERRED: record a confirmation request only for a currently active interaction.
@@ -147,4 +152,12 @@ mod tests {
             .expect("AlliedRaceDetailsGiver must be registered in PLAYER_INTERACTION_TYPE");
         assert_eq!(position as i32, ALLIED_RACE_DETAILS_GIVER);
     }
+}
+
+// CovenantPreviewDocumentation.lua:11 and PlayerInteractionManagerConstantsDocumentation.lua:59.
+const COVENANT_PREVIEW_INTERACTION: i32 = 46;
+
+fn close_covenant_preview(state: &mut LuaState) -> LuaResult<u32> {
+    clear_interaction_type(state, COVENANT_PREVIEW_INTERACTION)?;
+    Ok(0)
 }

@@ -15,6 +15,9 @@ pub struct VaultSeason {
     current_period: Option<u32>,
     reward_period: Option<u32>,
     vault_access: bool,
+    claimable_reward_ids: Vec<u32>,
+    #[serde(skip)]
+    pub last_claim_request: Option<u32>,
     #[serde(skip)]
     interacting: bool,
     retirement: Retirement,
@@ -110,6 +113,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let methods: &[(&str, RustFn)] = &[
         ("AreRewardsForCurrentRewardPeriod", current_period),
         ("HasInteraction", has_interaction),
+        ("ClaimReward", claim_reward),
         ("OnUIInteract", interact),
         ("CloseInteraction", close),
         ("ShouldShowRetirementMessage", retirement_warning),
@@ -317,4 +321,15 @@ fn example_links(state: &mut LuaState) -> LuaResult<u32> {
         state.push(value);
     }
     Ok(2)
+}
+
+// WeeklyRewardsDocumentation.lua:29 (Retail and Forever).
+// INFERRED: the supplied claim ID is distinct from the static activity ID.
+fn claim_reward(state: &mut LuaState) -> LuaResult<u32> {
+    let id = u32::from_stack(state, 1)?;
+    let mut sim = borrow_state_mut(state)?;
+    if sim.world.great_vault_can_claim && sim.vault_season.claimable_reward_ids.contains(&id) {
+        sim.vault_season.last_claim_request = Some(id);
+    }
+    Ok(0)
 }

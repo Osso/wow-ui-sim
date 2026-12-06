@@ -449,6 +449,7 @@ fn register_admin_inventory_items(builder: TableBuilder) -> LuaResult<TableBuild
     let builder = crate::c_api::item_spell::spell_item_condition::register_admin(builder)?;
     let builder = crate::c_api::item_spell::item_confirmations::register_admin(builder)?;
     let builder = crate::c_api::c_scrapping_machine::register_admin(builder)?;
+    let builder = crate::c_api::generic_widget_display::register_admin(builder)?;
     crate::c_api::c_item_interaction::register_admin(builder)
 }
 
