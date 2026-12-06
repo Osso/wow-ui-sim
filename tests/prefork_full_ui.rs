@@ -1298,7 +1298,7 @@ fn generated_registry_lists_post_start_housing_batch(state: &ConformanceState) {
         );
         total += actual_count;
     }
-    assert_eq!(total, 197);
+    assert_eq!(total, 200);
 }
 
 #[cfg(feature = "client-retail")]
