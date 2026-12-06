@@ -4631,6 +4631,9 @@ fn original_superdistrict_buttons_track_catalog() {
 #[cfg(feature = "client-retail")]
 fn original_allied_race_tooltip_tracks_supplied_requirements() {
     let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    // Use an opaque test identity for the missing Retail enum key, not a guessed native discriminant.
+    env.exec("Enum.CreationRaceDisabledReason.LockedByAchievement = {}")
+        .unwrap();
     for (requirement, other) in [("Scenario expedition", "Scenario campaign"), ("Scenario campaign", "Scenario expedition")] {
         let text: String = env.eval(&format!(r#"
             A_Admin.SetAlliedRaceAchievementRequirements(1, '["{requirement}"]')
@@ -4639,6 +4642,7 @@ fn original_allied_race_tooltip_tracks_supplied_requirements() {
             race.enabled = false
             race.isAlliedRace = true
             race.disabledReason = Enum.CreationRaceDisabledReason.LockedByAchievement
+            assert(debug.getinfo(button.SetRace, 'S').source:find('Blizzard_CharacterCreate.lua', 1, true))
             button:SetRace(race, 2, 'Alliance', 1)
             return button.postTooltipLines[#button.postTooltipLines].text
         "#)).unwrap();
