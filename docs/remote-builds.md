@@ -55,7 +55,7 @@ the FIFO rank. The RAM, disk and memory-pressure limits still apply (user decisi
 Every lane slot may compile at the same time; there is no concurrent-compile
 count cap (user decision 2026-12-05, replacing the 2026-12-04 cap of two). The
 launcher refuses a launch while `MemAvailable` is below 12 GiB, and it replaces
-any `-j`/`--jobs` before `--` with `-j 4`, so each lane build runs four Cargo jobs.
+any `-j`/`--jobs` before `--` with `-j 3`, so each lane build runs three Cargo jobs (lowered from 4 on 2026-12-06 after memory-pressure peaks).
 
 ```sh
 scripts/slot-build.py --slot 3 --worktree "$HOME/.worktrees/wow-ui-sim-lane" --unit lane-build --owner lane-owner --capacity-id lane-capacity -- /usr/bin/cargo test --test integration --no-run

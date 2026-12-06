@@ -274,10 +274,10 @@ def prune_locked_slot(slot, owner, cap_bytes, recent_hours, dry_run, now):
 
 
 # Shared-host memory floor requested by world-of-osso after global OOM kills (2026-12-04).
-# User 2026-12-05: every lane slot may compile concurrently (no count cap), each with 4 Cargo jobs;
+# User 2026-12-05: every lane slot may compile concurrently (no count cap), each with 3 Cargo jobs (user 2026-12-06: lowered from 4 after memory-pressure peaks);
 # the 9G per-build cgroup, this floor and capacity.sh SHED limits remain the hard protections.
 MIN_MEM_AVAILABLE_BYTES = 12 * 1024**3
-LANE_CARGO_JOBS = "4"
+LANE_CARGO_JOBS = "3"
 
 
 def with_lane_jobs(cargo):
