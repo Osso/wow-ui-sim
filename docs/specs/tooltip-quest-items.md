@@ -5,6 +5,7 @@ Retail and WoW Forever `C_TooltipInfo` item getters must publish tooltips from s
 ## What it must do
 
 - [x] `GetQuestItem(type, itemIndex, allowCollectionText?)` selects the indexed reward or choice item from the active NPC quest and publishes its shared item tooltip. This mapping is inferred from the FrameXML consumer.
+- [x] **INFERRED:** `GetQuestItem("required", itemIndex)` selects the named row from the active NPC progress dialog and resolves its catalog identity with the shared `C_Item` name lookup over the base, profession, and profile item catalog layers. Missing rows, unknown names, or a closed/non-progress dialog produce no data. Native name-only lookup policy is UNKNOWN.
 - [x] `GetQuestLogItem(type, itemIndex, questID?, allowCollectionText?)` selects the indexed reward or choice item from the requested quest, or the selected quest when `questID` is nil, and publishes its shared item tooltip. This mapping is inferred from the FrameXML consumer.
 - [x] `GetGuildBankItem(tab, slot)` publishes the shared item tooltip for a supplied item at that guild-bank tab and slot. This mapping is inferred from the FrameXML consumer.
 - [x] Missing source rows do not produce item data. No item ID or item text may be invented.
@@ -29,13 +30,14 @@ Retail and WoW Forever `C_TooltipInfo` item getters must publish tooltips from s
 - `tests/tooltip_quest_items.rs` — drives the original QuestInfo reward-item and GuildBank item `OnEnter` consumers with distinct supplied items.
 - `tests/tooltip_quest_item_missing_sources.rs` — drives the public quest-log tooltip API with distinct supplied items, an out-of-range index and an empty quest.
 
+- `tests/visible_ui_defects.rs`: original visible progress-item button hover for Copper Bar and Teebu's Blazing Longsword; Copper Bar reward hover control.
+
 ## Known gaps (current cycle)
 
-- [ ] `type = "required"` has no supplied item-ID source in `QuestLogEntry` or quest objective state; both getters return no item data for it.
-  Classification: (c) not modelable from current state. `QuestObjective` carries text, type, progress and criteria ID, but no item ID; do not derive one from text or invent a mapping.
+- [ ] `GetQuestLogItem(type="required")` has no supplied item-ID source in quest-log objectives. Do not derive identity from objective text or invent a mapping.
 - [ ] `allowCollectionText` is accepted but collection text has no supplied input model.
   Classification: (c) not modelable from current state or pinned data in this lane. No collection-text input or native text source is present.
 
 ## Out of scope
 
-- Quest item requirements and collection text are not derived from quest objectives or item catalog data.
+- The getter does not derive quest requirements from objective text or catalog data; it resolves the name of an explicitly supplied progress row. Collection text remains out of scope.

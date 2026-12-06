@@ -19,6 +19,12 @@ pub(crate) fn get_quest_item(state: &mut LuaState) -> LuaResult<u32> {
     let index = one_based_index(state, 2, QUEST_ITEM_USAGE)?;
     let _allow_collection_text = Option::<bool>::from_stack(state, 3)?;
     let Some(index) = index else { return Ok(0) };
+    if selector == "required" {
+        let Some(item_id) = required_item_id(state, index)? else {
+            return Ok(0);
+        };
+        return publish_item_tooltip(state, item_id);
+    }
     let Some(quest_id) = active_dialog_quest_id(state)? else {
         return Ok(0);
     };
@@ -26,6 +32,17 @@ pub(crate) fn get_quest_item(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     publish_item_tooltip(state, item_id)
+}
+
+// INFERRED: the supplied progress row already carries an item name. Resolve
+// its catalog identity using the same lookup as C_Item's name input.
+fn required_item_id(state: &LuaState, index: usize) -> LuaResult<Option<u32>> {
+    let sim = borrow_state(state)?;
+    let item_id = crate::c_api::quest_objectives::progress_requirements_for_active_dialog(&sim)
+        .and_then(|requirements| requirements.items.get(index))
+        .and_then(|item| crate::c_api::item_spell::item_id_by_name(&item.name))
+        .and_then(|id| u32::try_from(id).ok());
+    Ok(item_id)
 }
 
 pub(crate) fn get_quest_log_item(state: &mut LuaState) -> LuaResult<u32> {
@@ -92,7 +109,7 @@ pub(crate) fn quest_item_id(
 }
 
 fn item_id_from_entry(entry: &QuestLogEntry, selector: &str, index: usize) -> Option<u32> {
-    // Quest objectives contain no supplied item IDs; only reward and choice rows resolve.
+    // Log reward/choice rows carry the supplied ID; required rows belong to the progress dialog.
     let item = match selector {
         "reward" => entry.reward_items.get(index),
         "choice" => entry.reward_choices.get(index),
