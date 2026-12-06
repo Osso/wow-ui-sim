@@ -334,7 +334,19 @@ pub(super) fn tooltip_for_unit_aura(
     tooltip
 }
 
+// R88h183 (Retail 70688, Forever 70707); TooltipInfoSharedDocumentation.lua:58–61.
+const TOOLTIP_TYPE_TOY: f64 = 19.0;
+const LINE_TYPE_TOY_NAME: f64 = 24.0;
+const LINE_TYPE_TOY_EFFECT: f64 = 26.0;
+const LINE_TYPE_TOY_DURATION: f64 = 27.0;
+
 pub(super) fn tooltip_for_toy_item_id(state: &mut LuaState, item_id: u32) -> Val {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+        && let Some(name) = collected_toy_name(state, item_id)
+    {
+        return build_collected_toy_tooltip(state, item_id, &name);
+    }
     let tooltip = if crate::items::get_item(item_id).is_some() {
         tooltip_for_item_id(state, item_id)
     } else {
@@ -342,6 +354,89 @@ pub(super) fn tooltip_for_toy_item_id(state: &mut LuaState, item_id: u32) -> Val
     };
     append_toy_use_description(state, tooltip, item_id);
     tooltip
+}
+
+fn collected_toy_name(state: &LuaState, item_id: u32) -> Option<String> {
+    let sim = borrow_state(state).ok()?;
+    sim.world
+        .toys
+        .iter()
+        .find(|toy| toy.item_id == item_id && toy.is_collected)
+        .map(|toy| toy.name.clone())
+}
+
+fn build_collected_toy_tooltip(state: &mut LuaState, item_id: u32, name: &str) -> Val {
+    let saved_top = state.top;
+    let tooltip = create_identified_tooltip(state, TOOLTIP_TYPE_TOY, item_id);
+    state.push(tooltip);
+    stamp_data_instance(state, tooltip);
+    let lines = table_get(state, tooltip, "lines");
+    push_tooltip_line(
+        state,
+        lines,
+        1,
+        LINE_TYPE_TOY_NAME,
+        name,
+        Some(item_quality_color(1)),
+        false,
+    );
+    append_collected_toy_effect(state, lines, item_id);
+    append_toy_cooldown(state, lines, item_id);
+    state.top = saved_top;
+    tooltip
+}
+
+fn append_collected_toy_effect(state: &mut LuaState, lines: Val, item_id: u32) {
+    let Some((spell_id, _)) = crate::c_api::item_spell::selected_use_spell(item_id) else {
+        return;
+    };
+    let description = resolved_spell_description(state, spell_id);
+    push_tooltip_line(
+        state,
+        lines,
+        2,
+        LINE_TYPE_TOY_EFFECT,
+        &description,
+        None,
+        true,
+    );
+}
+
+fn toy_remaining_cooldown(state: &LuaState, item_id: u32) -> Option<f64> {
+    let sim = borrow_state(state).ok()?;
+    let (start, duration) =
+        crate::c_api::item_spell::helpers::item_cooldown_pair(&sim, Some(item_id));
+    if duration == 0.0 {
+        return None;
+    }
+    let remaining = if start == 0.0 {
+        0.0
+    } else {
+        (start + duration - sim.clock_elapsed().as_secs_f64()).max(0.0)
+    };
+    Some(remaining)
+}
+
+fn append_toy_cooldown(state: &mut LuaState, lines: Val, item_id: u32) {
+    let Some(remaining) = toy_remaining_cooldown(state, item_id) else {
+        return;
+    };
+    // R88h183 verifies the remaining time, not its localized formatting.
+    let duration = format!("{:.0} s", remaining);
+    let format = super::global_text(state, "ITEM_COOLDOWN_TIME");
+    if let Some(format) = format {
+        let text = format.replace("%s", &duration);
+        let index = tooltip_line_count(state, lines) + 1;
+        push_tooltip_line(
+            state,
+            lines,
+            index,
+            LINE_TYPE_TOY_DURATION,
+            &text,
+            None,
+            false,
+        );
+    }
 }
 
 fn append_toy_use_description(state: &mut LuaState, tooltip: Val, item_id: u32) {

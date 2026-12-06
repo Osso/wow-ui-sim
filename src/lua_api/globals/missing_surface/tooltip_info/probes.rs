@@ -60,17 +60,35 @@ pub(super) fn c_tooltip_get_action(state: &mut LuaState) -> LuaResult<u32> {
     {
         return push_equipment_set_tooltip(state, id);
     }
-    let tooltip = if let Some(CollectionAction::Mount { spell_id, .. }) = collection {
-        super::spell::tooltip_for_mount_spell_id(state, spell_id)
-    } else if let Some(id) = action_spell {
-        tooltip_for_spell_id(state, id)
-    } else if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        tooltip_for_forever_nonspell_action(state, slot)?
-    } else {
-        Val::Nil
-    };
+    let tooltip = project_action_tooltip(state, slot, collection, action_spell)?;
     state.push(tooltip);
     Ok(1)
+}
+
+fn project_action_tooltip(
+    state: &mut LuaState,
+    slot: u32,
+    collection: Option<CollectionAction>,
+    action_spell: Option<u32>,
+) -> LuaResult<Val> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    // R88h183: Retail 70688 and Forever 70707 share the toy producer.
+    if let Some(CollectionAction::Toy(id)) = collection
+        && matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+    {
+        return Ok(tooltip_for_toy_item_id(state, id));
+    }
+    Ok(
+        if let Some(CollectionAction::Mount { spell_id, .. }) = collection {
+            super::spell::tooltip_for_mount_spell_id(state, spell_id)
+        } else if let Some(id) = action_spell {
+            tooltip_for_spell_id(state, id)
+        } else if ACTIVE == ClientProfile::WowForever {
+            tooltip_for_forever_nonspell_action(state, slot)?
+        } else {
+            Val::Nil
+        },
+    )
 }
 
 fn equipment_set_action_tooltip_enabled() -> bool {
@@ -746,7 +764,6 @@ fn tooltip_for_forever_nonspell_action(state: &mut LuaState, slot: u32) -> LuaRe
         (Some(CollectionAction::BattlePet(id)), _) => {
             tooltip_for_companion_pet(state, &id).unwrap_or(Val::Nil)
         }
-        (Some(CollectionAction::Toy(id)), _) => tooltip_for_toy_item_id(state, id),
         (Some(CollectionAction::Item(id)), _) => tooltip_for_item_id(state, id),
         (_, Some((name, body))) => tooltip_for_macro(state, &name, &body),
         _ => Val::Nil,
