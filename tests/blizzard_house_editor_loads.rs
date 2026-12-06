@@ -629,3 +629,56 @@ fn original_ceiling_option_tracks_supplied_variant_support(env: &WowLuaEnv) {
     "#).unwrap();
 }
 }
+
+
+prefork_full_ui_case! {
+fn original_editor_button_tracks_preview_mode_restriction(env: &WowLuaEnv) {
+    load_house_editor(env);
+    env.exec(r#"
+        local mode = Enum.HouseEditorMode.BasicDecor
+        local button = CreateFrame('Button', nil, UIParent)
+        Mixin(button, HouseEditorModeButtonMixin)
+        button.editorMode = mode
+        button.modeName = 'Basic'
+        A_Admin.SetHouseEditorModeAvailability(mode, Enum.HousingResult.Success)
+        A_Admin.SetHousingPreviewModeDisabled(mode, true)
+        local enabled, reason = button:CheckEnabled()
+        assert(not enabled and reason == HOUSING_PREVIEW_DECOR_UNSUPPORTED_MODE, 'original button did not reject preview mode')
+        A_Admin.SetHousingPreviewModeDisabled(mode, false)
+        assert(button:CheckEnabled(), 'original button did not allow cleared mode')
+    "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn original_dye_pane_tracks_supplied_removal_count(env: &WowLuaEnv) {
+    load_house_editor(env);
+    env.exec(r#"
+        local pane = CreateFrame('Frame', nil, UIParent, 'HousingDyePaneTemplate')
+        local decor = {decorGUID='Decor-Selection-1001', dyeSlots={}}
+        for _, count in ipairs({2, 5, 0}) do
+            A_Admin.SetHousingDyeRemovalCount(count)
+            pane:SetDecorInfo(decor)
+            local expected = count == 0 and '' or HOUSING_DECOR_CUSTOMIZATION_REMOVE_DYE_WARNING:format(count)
+            assert(pane.DyeRemoveWarning:GetText() == expected, 'original dye removal warning did not match supplied count')
+            assert(pane:HasAnyChanges() == (count > 0))
+        end
+    "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn original_basic_mode_escape_tracks_exterior_selection(env: &WowLuaEnv) {
+    load_house_editor(env);
+    env.exec(r#"
+        local mode = CreateFromMixins(HouseEditorBasicDecorModeMixin)
+        C_HousingDecor.SetPlacedDecorEntrySelected('Decor-Selection-2001', false)
+        C_HousingBasicMode.CancelActiveEditing()
+        assert(not C_HousingBasicMode.IsDecorSelected() and not C_HousingBasicMode.IsPlacingNewDecor())
+        A_Admin.SetHousingBasicExteriorSelected(true)
+        assert(mode:TryHandleEscape(), 'original escape did not handle exterior selection')
+        A_Admin.SetHousingBasicExteriorSelected(false)
+        assert(not mode:TryHandleEscape(), 'original escape consumed without selection')
+    "#).unwrap();
+}
+}

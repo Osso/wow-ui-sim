@@ -103,3 +103,18 @@ A_Admin.SetHousingCatalogFilterGroups([=[
 ```
 
 See the [catalog market and filter input contract](../specs/housing-catalog-market-inputs.md).
+
+### Retail editor presentation observations
+
+INFERRED: supply these independently, then let the original editor refresh its controls. These calls do not commit placement or dye changes.
+
+```lua
+A_Admin.SetHousingPreviewModeDisabled(Enum.HouseEditorMode.BasicDecor, true)
+A_Admin.SetHousingPreviewModeDisabled(Enum.HouseEditorMode.BasicDecor, false)
+A_Admin.SetHousingDyeRemovalCount(5)
+A_Admin.SetHousingDyeRemovalCount(0)
+A_Admin.SetHousingBasicExteriorSelected(true)
+A_Admin.SetHousingBasicExteriorSelected(false)
+```
+
+See [the observation contract](../specs/housing-editor-supplied-observations.md).

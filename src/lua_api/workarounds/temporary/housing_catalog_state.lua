@@ -593,7 +593,6 @@ C_Housing = __wow_merge_namespace(C_Housing, {})
 C_HousingBasicMode = __wow_merge_namespace(C_HousingBasicMode, {
   IsDecorSelected = function() return C_HousingDecor.IsDecorSelected() end,
   GetSelectedDecorInfo = function() return C_HousingDecor.GetSelectedDecorInfo() end,
-  IsHouseExteriorSelected = function() return false end,
   CommitDecorMovement = __wow_noop,
   CommitHouseExteriorPosition = __wow_noop,
   -- Finish remains unmodeled: pending requests do not commit placed instances.
@@ -670,7 +669,6 @@ C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
   IsDecorSelected = function() return __wow_housing_decor_state.selectedDecorGUID ~= nil end,
   IsHouseExteriorHovered = function() return false end,
   IsHoveringDecor = function() return __wow_housing_decor_state.hoveredDecorGUID ~= nil end,
-  IsModeDisabledForPreviewState = function() return false end,
   IsPreviewState = function() return __wow_housing_decor_state.preview end,
   RemovePlacedDecorEntry = __wow_noop,
   RemoveSelectedDecor = __wow_noop,
@@ -700,7 +698,6 @@ C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
   ClearTargetRoomComponent = __wow_noop,
   CommitDyesForSelectedDecor = function() return true end,
   GetNumDyesToSpendOnSelectedDecor = function() return 0 end,
-  GetNumDyesToRemoveOnSelectedDecor = function() return 0 end,
   GetPreviewDyesOnSelectedDecor = function() return {} end,
   GetRecentlyUsedDyes = function() return {} end,
   SetGridSnapEnabled = __wow_noop,
@@ -709,6 +706,17 @@ C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
   SetRoomComponentDoorType = __wow_noop,
   SetFreePlaceEnabled = __wow_noop,
 })
+if not retail then
+  C_HousingBasicMode = __wow_merge_namespace(C_HousingBasicMode, {
+    IsHouseExteriorSelected = function() return false end,
+  })
+  C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
+    IsModeDisabledForPreviewState = function() return false end,
+  })
+  C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
+    GetNumDyesToRemoveOnSelectedDecor = function() return 0 end,
+  })
+end
 if not retail then
   C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
     GetThemeSetInfo = function(themeSetID)

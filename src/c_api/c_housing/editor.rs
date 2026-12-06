@@ -55,7 +55,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-fn read_mode(state: &LuaState) -> LuaResult<i32> {
+pub(super) fn read_mode(state: &LuaState) -> LuaResult<i32> {
     let value = rilua::table_security::unwrap_secret(state, stack_val(state, 1))?;
     match value {
         Val::Num(value)
