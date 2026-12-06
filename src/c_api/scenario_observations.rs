@@ -112,7 +112,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     quest_observation::register(state)?;
     register_activity_observations(state)?;
     advancement_readings::register(state)?;
-    trait_operations::register(state)?;
     catalog_readings::register(state)?;
     commentator_readings::register(state)?;
     player_features::register(state)?;

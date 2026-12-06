@@ -4,11 +4,16 @@ INFERRED: `A_Admin.SetTraitOperations(json)` supplies trait-service observations
 
 ## What it must do
 
-- [ ] `CanEditConfig`, `IsReadyForCommit` and `GetTraitSystemWidgetSetID` project supplied configuration and readiness observations. Absent observations deny editing and return no widget ID.
-- [ ] `GetIncreasedTraitData` returns matching item contributions in supplied order, and `GenerateInspectImportString` returns the supplied string for the requested unit token (empty when absent).
-- [ ] `TryPurchaseToNode` increments one rank on each configured purchase-path node, rejecting missing paths, invalid trees and maxed entries without partial changes.
-- [ ] `RefundAllRanks` and `TryRefundToNode` remove working purchases for one node or the supplied refund path; `CascadeRepurchaseRanks` restores recorded refunded ranks and selections only when still unpurchased.
-- [ ] Retail `ResetTree` removes purchased ranks from the supplied configuration's tree, without changing other trees or committing the working loadout. Forever retains its legacy reset implementation.
+- [x] `CanEditConfig`, `IsReadyForCommit` and `GetTraitSystemWidgetSetID` project distinct supplied configuration and readiness observations.
+- [ ] Absent observations deny editing and return no widget ID.
+- [x] `GetIncreasedTraitData` returns matching item contributions, and `GenerateInspectImportString` returns the supplied string for the requested unit token.
+- [ ] Preserve supplied order for multiple contributions; absent inspect input returns an empty string.
+- [x] `TryPurchaseToNode` increments the purchased rank on the configured path.
+- [ ] Reject missing paths, invalid trees and maxed entries without partial changes.
+- [x] `RefundAllRanks` and `TryRefundToNode` remove working purchases for one node or the supplied refund path; `CascadeRepurchaseRanks` restores recorded refunded ranks.
+- [ ] Cascade repurchase restores selections only when still unpurchased.
+- [x] Retail `ResetTree` removes purchased ranks from the supplied configuration's tree. Forever retains its legacy reset implementation.
+- [ ] Reset must not change other trees or commit the working loadout.
 
 ## How it works
 
