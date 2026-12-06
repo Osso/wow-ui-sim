@@ -559,7 +559,6 @@ fn blizzard_house_editor_house_editor_mode_enum_publishes_six_modes(env: &WowLua
 }
 }
 
-
 prefork_full_ui_case! {
 fn original_room_theme_menu_tracks_supplied_names(env: &WowLuaEnv) {
     load_house_editor(env);
@@ -630,7 +629,6 @@ fn original_ceiling_option_tracks_supplied_variant_support(env: &WowLuaEnv) {
 }
 }
 
-
 prefork_full_ui_case! {
 fn original_editor_button_tracks_preview_mode_restriction(env: &WowLuaEnv) {
     load_house_editor(env);
@@ -689,10 +687,17 @@ fn seed_lane_dyes(env: &WowLuaEnv) {
     let mut sim = env.state().borrow_mut();
     sim.dye_colors.categories.insert(17, "Warm".into());
     for (id, item) in [(51, 600001), (52, 600002)] {
-        sim.dye_colors.colors.insert(id, DyeColorRecord {
-            category_id: 17, name: format!("Dye {id}"), sort_order: id,
-            swatch_start: [0.2, 0.4, 0.6], swatch_end: [0.8, 0.6, 0.4], item_id: Some(item),
-        });
+        sim.dye_colors.colors.insert(
+            id,
+            DyeColorRecord {
+                category_id: 17,
+                name: format!("Dye {id}"),
+                sort_order: id,
+                swatch_start: [0.2, 0.4, 0.6],
+                swatch_end: [0.8, 0.6, 0.4],
+                item_id: Some(item),
+            },
+        );
     }
 }
 
@@ -760,12 +765,21 @@ fn seed_door_choice(env: &WowLuaEnv) {
     sim.housing.inside_owned_plot = true;
     sim.housing.active_house_editor_mode = 6;
     sim.housing.exterior.selected_fixture_point = Some(ExteriorFixturePoint {
-        owner_hash: 11, selected_fixture_id: Some(301), can_remove: true,
-        options: vec![ExteriorFixtureOption { id: 302, name: "Door".into(), type_id: 11, type_name: "Door".into(),
-            is_locked: false, is_invalid: false, reason: String::new(), color_id: 0 }],
+        owner_hash: 11,
+        selected_fixture_id: Some(301),
+        can_remove: true,
+        options: vec![ExteriorFixtureOption {
+            id: 302,
+            name: "Door".into(),
+            type_id: 11,
+            type_name: "Door".into(),
+            is_locked: false,
+            is_invalid: false,
+            reason: String::new(),
+            color_id: 0,
+        }],
     });
 }
-
 
 prefork_full_ui_case! {
 fn original_decor_budget_count_tracks_owned_location(env: &WowLuaEnv) {
@@ -829,7 +843,9 @@ fn original_exterior_mode_shows_fixture_hover(env: &WowLuaEnv) {
 }
 
 fn room_component_json(kind: i32, component_id: i32, door: i32, ceiling: i32) -> String {
-    format!(r#"{{"roomGUID":"Room-{component_id}","type":{kind},"componentID":{component_id},"canBeCustomized":true,"availableThemeSets":[],"ceilingType":{ceiling},"doorType":{door}}}"#)
+    format!(
+        r#"{{"roomGUID":"Room-{component_id}","type":{kind},"componentID":{component_id},"canBeCustomized":true,"availableThemeSets":[],"ceilingType":{ceiling},"doorType":{door}}}"#
+    )
 }
 
 fn room_component_fixture(env: &WowLuaEnv, kind: &str, id: i32) -> String {
@@ -898,7 +914,6 @@ fn original_room_pane_hide_clears_selection(env: &WowLuaEnv) {
 }
 }
 
-
 prefork_full_ui_case! {
 fn original_room_tooltip_tracks_supplied_selection(env: &WowLuaEnv) {
     load_house_editor(env);
@@ -923,7 +938,6 @@ fn original_room_tooltip_tracks_supplied_selection(env: &WowLuaEnv) {
     "#).unwrap();
 }
 }
-
 
 fn setup_room_menu(env: &WowLuaEnv) {
     load_house_editor(env);
@@ -1002,5 +1016,75 @@ fn original_room_ceiling_menu_applies_selected_variant(env: &WowLuaEnv) {
             control.Dropdown:GenerateMenu()
         end
     "#).unwrap();
+}
+}
+
+const PLACED_DECOR_LIST_FIXTURE: &str = r#"
+    C_HousingDecor.SetPlacedDecorEntrySelected('Decor-Selection-2001', false)
+    local list = CreateFrame('Frame', nil, UIParent, 'HouseEditorPlacedDecorListTemplate')
+    list:SetPoint('CENTER')
+    list:Show()
+    list:UpdateData()
+    local function row(guid)
+        for _, frame in list.ScrollBox:EnumerateFrames() do
+            if frame.decorGUID == guid then return frame end
+        end
+        error('missing placed decor row: '..guid)
+    end
+    local chair = row('Decor-Selection-1001')
+    local lamp = row('Decor-Selection-2001')
+"#;
+
+fn exercise_placed_decor_list(env: &WowLuaEnv, script: &str) {
+    load_house_editor(env);
+    env.state().borrow_mut().housing.active_house_editor_mode = 2;
+    env.exec(&format!("{PLACED_DECOR_LIST_FIXTURE}\n{script}"))
+        .unwrap();
+}
+
+prefork_full_ui_case! {
+fn original_placed_decor_list_selection_refreshes_rows(env: &WowLuaEnv) {
+    exercise_placed_decor_list(env, r#"
+        chair:Click('LeftButton')
+        assert(chair.isSelected and not lamp.isSelected, 'chair selection did not refresh original rows')
+        lamp:Click('LeftButton')
+        assert(lamp.isSelected and not chair.isSelected, 'lamp selection did not refresh original rows')
+        lamp:Click('LeftButton')
+        assert(not lamp.isSelected, 'deselection did not refresh original row')
+    "#);
+}
+}
+
+prefork_full_ui_case! {
+fn original_placed_decor_list_hover_refreshes_rows(env: &WowLuaEnv) {
+    exercise_placed_decor_list(env, r#"
+        for _, target in ipairs({chair, lamp}) do
+            target:OnEnter()
+            assert(target.isHovered and target.HighlightBGTex:GetAlpha() > 0, 'hover did not highlight original row')
+            target:OnLeave()
+            assert(not target.isHovered and target.HighlightBGTex:GetAlpha() == 0, 'leave did not clear original row')
+        end
+    "#);
+}
+}
+
+prefork_full_ui_case! {
+fn original_placed_decor_list_removal_updates_rows(env: &WowLuaEnv) {
+    exercise_placed_decor_list(env, r#"
+        local function remove(target, remaining)
+            target:Click('RightButton')
+            local menu = assert(Menu.GetManager():GetOpenMenu())
+            local button
+            for _, child in ipairs({menu:GetChildren()}) do
+                if child.fontString and child.fontString:GetText() == HOUSING_DECOR_REMOVE_INSTRUCTION then
+                    button = child; break
+                end
+            end
+            assert(button, 'missing original removal menu button'):Click('LeftButton')
+            assert(list.ScrollBox:GetDataProvider():GetSize() == remaining, 'original removal did not update list')
+        end
+        remove(chair, 1)
+        remove(row('Decor-Selection-2001'), 0)
+    "#);
 }
 }
