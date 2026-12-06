@@ -8,6 +8,7 @@ VERIFIED (pinned Retail and Forever generated declarations): `SplashScreenDocume
 - VERIFIED signature: `SplashScreenInfo` includes `textureKit`, `minDisplayCharLevel`, `minQuestDisplayLevel`, `soundKitID`, optional `allianceQuestID` and `hordeQuestID`, `header`, `topLeftFeatureTitle`, `topLeftFeatureDesc`, `bottomLeftFeatureTitle`, `bottomLeftFeatureDesc`, `rightFeatureTitle`, `rightFeatureDesc`, `shouldShowQuest`, `screenType`, and `gameMenuRequest`.
 - INFERRED: `RequestLatestSplashScreen(fromGameMenu)` sends the original synchronous `OPEN_SPLASH_SCREEN` event with the supplied record when available and nil otherwise. The request flag replaces the supplied record's `gameMenuRequest` for the event only.
 - INFERRED: `AcknowledgeSplash`, `SendSplashScreenCloseTelem`, and `SendSplashScreenActionLaunchedTelem` record their independent lifecycle occurrences. `A_Admin.GetSplashScreenActivity()` exposes `acknowledged`, `closed`, and `actionLaunched` counts. No telemetry leaves the simulator.
+- INFERRED prerequisite: Retail `ShowQuestOffer(questID)` projects an explicitly supplied quest-log row into the existing pending quest offer and selected quest, then emits `QUEST_DETAIL`. Absent supplied rows do not create a quest. VERIFIED consumer calls: `SplashFrame.lua:84` and `Blizzard_AutoQuestPopUpTracker.lua:67`; no generated declaration was found in the Retail cache.
 - UNKNOWN: Native eligibility thresholds, acknowledgment persistence and telemetry conditions; the simulator does not infer them from the display metadata.
 
 ## Party pose

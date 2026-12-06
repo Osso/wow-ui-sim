@@ -123,6 +123,7 @@ const SPLASH_CONSUMER: &str = r#"
         else
             assert(SplashFrame.RightFeature.StartQuestButton:IsShown())
             SplashFrame.RightFeature.StartQuestButton:Click()
+            assert(GetQuestID() == quest and QuestFrame:IsShown(), "original quest offer dialog")
         end
         local activity = A_Admin.GetSplashScreenActivity()
         assert(not SplashFrame:IsShown() and activity.closed == 1 and activity.actionLaunched == i-1)

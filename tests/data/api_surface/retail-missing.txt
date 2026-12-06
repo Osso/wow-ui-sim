@@ -1283,7 +1283,6 @@ SetTaxiBenchmarkMode # not-yet
 SetTurnEnabled # not-yet
 SetUnitCursorTexture # not-yet
 SetupFullscreenScale # not-yet
-ShowQuestOffer # not-yet
 SitStandOrDescendStart # not-yet
 SocketInventoryItem # not-yet
 SortBGList # not-yet
