@@ -126,3 +126,10 @@ See [the observation contract](../specs/housing-editor-supplied-observations.md)
 - INFERRED: `A_Admin.SetHousingFixtureHovered(hovered)` supplies the exterior fixture hover state, independently of the house exterior hover state.
 
 INFERRED: these setters supply offline observations, not a simulation of pointer hit-testing or server budget updates. See [the observation spec](../specs/housing-editor-supplied-observations.md).
+
+### Room component observations (Retail)
+
+- `A_Admin.SetHousingHoveredRoomComponent(json)` — INFERRED: replace the hovered `HousingRoomComponentInstanceInfo` record, or clear with JSON `null`.
+- `A_Admin.SetHousingSelectedRoomComponent(json)` — INFERRED: replace the selected record of the same type, or clear with JSON `null`.
+
+VERIFIED: `HousingCustomizeModeUIDocumentation.lua:449–465` declares the record fields. Required fields are `roomGUID`, `type`, `componentID`, `canBeCustomized`, `availableThemeSets`, `ceilingType`, and `doorType`. Optional fields are `currentThemeSet`, `currentWallpaper`, and `currentRoomComponentTextureRecID`.

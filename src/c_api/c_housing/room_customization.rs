@@ -99,6 +99,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         ("IsHoveringRoomComponent", is_hovering_component),
         ("GetSelectedRoomComponentInfo", selected_component),
         ("IsRoomComponentSelected", is_component_selected),
+        ("ClearTargetRoomComponent", clear_component_selection),
     ] {
         table_set_rust_fn_static(state, ns, name, function)?;
     }
@@ -231,4 +232,9 @@ fn is_component_selected(state: &mut LuaState) -> LuaResult<u32> {
         .is_some();
     state.push(Val::Bool(selected));
     Ok(1)
+}
+
+fn clear_component_selection(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?.housing.room_customization.selected = None;
+    Ok(0)
 }

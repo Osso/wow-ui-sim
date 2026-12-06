@@ -695,7 +695,6 @@ C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
   ApplyWallpaperToSelectedRoomComponent = __wow_noop,
   ApplyWallpaperToAllWalls = __wow_noop,
   ApplyThemeToRoom = __wow_noop,
-  ClearTargetRoomComponent = __wow_noop,
   CommitDyesForSelectedDecor = function() return true end,
   GetNumDyesToSpendOnSelectedDecor = function() return 0 end,
 
@@ -713,6 +712,7 @@ if not retail then
     IsModeDisabledForPreviewState = function() return false end,
   })
   C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
+    ClearTargetRoomComponent = __wow_noop,
     GetHoveredRoomComponentInfo = function() return nil end,
     GetSelectedRoomComponentInfo = function() return nil end,
     IsHoveringRoomComponent = function() return false end,
