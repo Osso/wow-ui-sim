@@ -23,6 +23,9 @@ pub(crate) struct PerksProgramState {
     client_available: bool,
     frozen_item: Option<u32>,
     dragged_item: Option<u32>,
+    attack_toggle: bool,
+    mount_toggle: bool,
+    requests: Vec<serde_json::Value>,
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
@@ -49,7 +52,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "RequestPendingChestRewards",
         request_pending_chest_rewards,
     )?;
-    register_frozen_item_queries(state, namespace)
+    register_frozen_item_queries(state, namespace)?;
+    register_interaction(state, namespace)
 }
 
 fn register_frozen_item_queries(
@@ -155,7 +159,7 @@ fn set_frozen_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder
+    register_interaction_admin(builder)?
         .set_function("SetPerksProgramVendorItems", set_vendor_items)?
         .set_function("SetPerksProgramCurrencyAmount", set_currency_amount)?
         .set_function("SetPerksProgramFeatureEnabled", set_feature_enabled)?
@@ -325,4 +329,224 @@ fn push_json_sequence(state: &mut LuaState, values: &[serde_json::Value]) -> Lua
     }
     state.push(sequence);
     Ok(1)
+}
+
+// Retail and Forever PerksProgramDocumentation.lua:11–15,104–240.
+fn register_interaction(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    for (name, handler) in [
+        ("ClearFrozenPerksVendorItem", clear_frozen as rilua::RustFn),
+        ("CloseInteraction", close_interaction),
+        ("GetTimeRemaining", time_remaining),
+        ("GetVendorItemInfoRefundTimeLeft", refund_remaining),
+        ("IsAttackAnimToggleEnabled", attack_toggle),
+        ("IsMountSpecialAnimToggleEnabled", mount_toggle),
+        ("ItemSelectedTelemetry", selected_item),
+        ("RequestCartCheckout", checkout),
+        ("RequestPurchase", purchase),
+        ("RequestRefund", refund),
+        ("SetFrozenPerksVendorItem", freeze_dragged),
+    ] {
+        table_set_rust_fn_static(state, namespace, name, handler)?;
+    }
+    Ok(())
+}
+
+fn register_interaction_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    builder
+        .set_function("SetPerksProgramAnimationToggles", set_animation_toggles)?
+        .set_function("SetPerksProgramDraggedItem", set_dragged_item)?
+        .set_function("GetPerksProgramRequests", read_requests)
+}
+
+fn set_animation_toggles(state: &mut LuaState) -> LuaResult<u32> {
+    let attack = bool::from_stack(state, 1)?;
+    let mount = bool::from_stack(state, 2)?;
+    let mut sim = borrow_state_mut(state)?;
+    sim.perks_program.attack_toggle = attack;
+    sim.perks_program.mount_toggle = mount;
+    Ok(0)
+}
+
+fn set_dragged_item(state: &mut LuaState) -> LuaResult<u32> {
+    let id = Option::<u32>::from_stack(state, 1)?;
+    borrow_state_mut(state)?.perks_program.dragged_item = id;
+    Ok(0)
+}
+
+fn read_requests(state: &mut LuaState) -> LuaResult<u32> {
+    let requests = borrow_state(state)?.perks_program.requests.clone();
+    push_json_sequence(state, &requests)
+}
+
+fn time_remaining(state: &mut LuaState) -> LuaResult<u32> {
+    read_item_time(state, "timeRemaining")
+}
+
+fn refund_remaining(state: &mut LuaState) -> LuaResult<u32> {
+    read_item_time(state, "refundTimeRemaining")
+}
+
+fn read_item_time(state: &mut LuaState, field: &str) -> LuaResult<u32> {
+    let id = u32::from_stack(state, 1)?;
+    let time = borrow_state(state)?
+        .perks_program
+        .vendor_items
+        .iter()
+        .find(|item| vendor_item_id(item) == Some(id))
+        .and_then(|item| item.get(field))
+        .and_then(serde_json::Value::as_f64)
+        .unwrap_or(0.0);
+    state.push(Val::Num(time));
+    Ok(1)
+}
+
+fn attack_toggle(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?.perks_program.attack_toggle;
+    state.push(Val::Bool(enabled));
+    Ok(1)
+}
+
+fn mount_toggle(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?.perks_program.mount_toggle;
+    state.push(Val::Bool(enabled));
+    Ok(1)
+}
+
+fn freeze_dragged(state: &mut LuaState) -> LuaResult<u32> {
+    let id = {
+        let mut sim = borrow_state_mut(state)?;
+        let model = &mut sim.perks_program;
+        let Some(id) = model.dragged_item.take() else {
+            return Ok(0);
+        };
+        if !model
+            .vendor_items
+            .iter()
+            .any(|item| vendor_item_id(item) == Some(id))
+        {
+            return Ok(0);
+        }
+        model.frozen_item = Some(id);
+        id
+    };
+    notify_item(state, "PERKS_PROGRAM_SET_FROZEN_ITEM", id)?;
+    Ok(0)
+}
+
+fn clear_frozen(state: &mut LuaState) -> LuaResult<u32> {
+    let old = borrow_state_mut(state)?.perks_program.frozen_item.take();
+    if old.is_some() {
+        dispatch_event(state, "PERKS_PROGRAM_DATA_REFRESH")?;
+    }
+    Ok(0)
+}
+
+fn close_interaction(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?.perks_program.dragged_item = None;
+    dispatch_event(state, "PERKS_PROGRAM_CLOSE")?;
+    Ok(0)
+}
+
+fn notify_item(state: &mut LuaState, event: &'static str, id: u32) -> LuaResult<()> {
+    crate::lua_api::globals::lfg_list::fire_event_with_args(
+        state,
+        event,
+        vec![Val::Num(f64::from(id))],
+    )
+}
+
+fn selected_item(state: &mut LuaState) -> LuaResult<u32> {
+    let id = u32::from_stack(state, 1)?;
+    record_request(state, "selection", vec![id])?;
+    Ok(0)
+}
+
+fn purchase(state: &mut LuaState) -> LuaResult<u32> {
+    let id = u32::from_stack(state, 1)?;
+    request_items(state, "purchase", vec![id])
+}
+
+fn refund(state: &mut LuaState) -> LuaResult<u32> {
+    let id = u32::from_stack(state, 1)?;
+    request_items(state, "refund", vec![id])
+}
+
+fn checkout(state: &mut LuaState) -> LuaResult<u32> {
+    let Val::Table(table) = Val::from_stack(state, 1)? else {
+        return Err(runtime_error("expected a vendor ID array"));
+    };
+    let ids = state
+        .gc
+        .tables
+        .get(table)
+        .ok_or_else(|| runtime_error("invalid vendor ID array"))?
+        .array_slice()
+        .iter()
+        .copied()
+        .take_while(|v| !matches!(v, Val::Nil))
+        .map(|value| match value {
+            Val::Num(n) if n >= 0.0 && n <= u32::MAX as f64 && n.fract() == 0.0 => Ok(n as u32),
+            _ => Err(runtime_error("invalid vendor ID")),
+        })
+        .collect::<LuaResult<Vec<_>>>()?;
+    request_items(state, "checkout", ids)
+}
+
+fn record_request(state: &mut LuaState, kind: &str, ids: Vec<u32>) -> LuaResult<()> {
+    borrow_state_mut(state)?
+        .perks_program
+        .requests
+        .push(serde_json::json!({"kind": kind, "itemIDs": ids}));
+    Ok(())
+}
+
+// INFERRED: submissions are pending until a supplied server snapshot replaces them.
+fn request_items(state: &mut LuaState, kind: &str, ids: Vec<u32>) -> LuaResult<u32> {
+    {
+        let sim = borrow_state(state)?;
+        let model = &sim.perks_program;
+        if !model.client_available
+            || ids.is_empty()
+            || !ids.iter().all(|id| eligible_item(model, *id, kind))
+        {
+            return Ok(0);
+        }
+    }
+    record_request(state, kind, ids.clone())?;
+    for id in ids {
+        mark_pending(state, id)?;
+        notify_item(state, "PERKS_PROGRAM_DATA_SPECIFIC_ITEM_REFRESH", id)?;
+    }
+    Ok(0)
+}
+
+fn eligible_item(model: &PerksProgramState, id: u32, kind: &str) -> bool {
+    model.vendor_items.iter().any(|item| {
+        vendor_item_id(item) == Some(id)
+            && item
+                .get("isPurchasePending")
+                .and_then(serde_json::Value::as_bool)
+                != Some(true)
+            && if kind == "refund" {
+                item.get("refundable").and_then(serde_json::Value::as_bool) == Some(true)
+            } else {
+                item.get("purchased").and_then(serde_json::Value::as_bool) == Some(false)
+            }
+    })
+}
+
+fn mark_pending(state: &mut LuaState, id: u32) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    if let Some(item) = sim
+        .perks_program
+        .vendor_items
+        .iter_mut()
+        .find(|item| vendor_item_id(item) == Some(id))
+    {
+        item["isPurchasePending"] = serde_json::Value::Bool(true);
+    }
+    Ok(())
 }

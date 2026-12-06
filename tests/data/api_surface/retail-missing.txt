@@ -650,17 +650,6 @@ C_PartyPose.ExtraAction # not-yet
 C_PartyPose.GetPartyPoseInfoByID # not-yet
 C_PartyPose.GetPartyPoseInfoByMapID # not-yet
 C_PartyPose.HasExtraAction # not-yet
-C_PerksProgram.ClearFrozenPerksVendorItem # not-yet
-C_PerksProgram.CloseInteraction # not-yet
-C_PerksProgram.GetTimeRemaining # not-yet
-C_PerksProgram.GetVendorItemInfoRefundTimeLeft # not-yet
-C_PerksProgram.IsAttackAnimToggleEnabled # not-yet
-C_PerksProgram.IsMountSpecialAnimToggleEnabled # not-yet
-C_PerksProgram.ItemSelectedTelemetry # not-yet
-C_PerksProgram.RequestCartCheckout # not-yet
-C_PerksProgram.RequestPurchase # not-yet
-C_PerksProgram.RequestRefund # not-yet
-C_PerksProgram.SetFrozenPerksVendorItem # not-yet
 C_PetBattles.GetAbilityProcTurnIndex # not-yet
 C_PetBattles.GetDisplayID # not-yet
 C_PetJournal.ClearSearchFilter # not-yet

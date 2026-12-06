@@ -214,3 +214,206 @@ fn travelers_log_availability_uses_supplied_boolean_on_forever() {
     let env = crate::common::panel_fixtures::setup_env();
     assert_travelers_log_availability_inputs(&env);
 }
+
+#[cfg(feature = "client-retail")]
+fn open_perks_interaction() -> WowLuaEnv {
+    let env = crate::common::panel_fixtures::setup_env();
+    let ui = crate::common::blizzard_addon_harness::blizzard_ui_dir();
+    let toc = find_toc_file(&ui.join("Blizzard_PerksProgram")).unwrap();
+    let parsed = TocFile::from_file(&toc).unwrap();
+    assert!(parsed.allows_screen(ScreenKind::Game));
+    assert!(parsed.files.iter().any(|file| file == std::path::Path::new("Blizzard_PerksProgram.lua")));
+    let status_toc = find_toc_file(&ui.join("Blizzard_ActionStatus")).unwrap();
+    load_addon(&env.loader_env(), &status_toc).unwrap();
+    load_addon(&env.loader_env(), &toc).unwrap();
+    env.exec("A_Admin.SetPerksProgramClientAvailable(true); ShowUIPanel(PerksProgramFrame)").unwrap();
+    supply_perks_program_catalog(&env);
+    env
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_perks_animation_and_product_time() {
+    let env = open_perks_interaction();
+    env.exec(r#"
+        local f = PerksProgramFrame.FooterFrame
+        for _, enabled in ipairs({false,true}) do
+            A_Admin.SetPerksProgramAnimationToggles(enabled, enabled)
+            f:UpdateMountControls(Enum.PerksVendorCategoryType.Mount, true)
+            assert(f.ToggleMountSpecial:IsShown() == enabled)
+            f:UpdateTransmogControls(Enum.PerksVendorCategoryType.Transmog, true, {animation=1, autodress=true})
+            assert(f.ToggleAttackAnimation:IsShown() == enabled)
+        end
+    "#).unwrap();
+    supply_timed_catalog_with_group(&env);
+    env.exec(r#"
+        local products = PerksProgramFrame.ProductsFrame
+        local provider = products.ProductsScrollBoxContainer.ScrollBox:GetDataProvider()
+        local firstData = select(2, provider:FindByPredicate(function(data) return data.perksVendorItemID == 101 end))
+        local secondData = select(2, provider:FindByPredicate(function(data) return data.perksVendorItemID == 202 end))
+        assert(firstData and secondData, "grouped products not present in original data provider")
+        firstData.timeRemaining, secondData.timeRemaining = 1, 2
+        products:OnUpdate(15)
+        assert(firstData.timeRemaining == 1800 and secondData.timeRemaining == 3600, "original time refresh did not read supplied values")
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_perks_refund_footer() {
+    let env = open_perks_interaction();
+    supply_timed_catalog(&env);
+    env.exec(r#"
+        local f = PerksProgramFrame.FooterFrame
+        local first = PerksProgramFrame:GetVendorItemInfo(101)
+        local second = PerksProgramFrame:GetVendorItemInfo(202)
+        f:OnProductSelected(first)
+        local text = f.PurchasedHistoryFrame.RefundText:GetText()
+        assert(text == PERKS_PROGRAM_REFUND_TIME_LEFT:format(PerksProgramFrame:FormatTimeLeft(3600, PerksProgramFrame.TimeLeftFooterFormatter)))
+        f:OnProductSelected(second)
+        assert(f.PurchasedHistoryFrame.RefundText:GetText() == PERKS_PROGRAM_REFUND_TIME_LEFT:format(PerksProgramFrame:FormatTimeLeft(7200, PerksProgramFrame.TimeLeftFooterFormatter)))
+        assert(text ~= f.PurchasedHistoryFrame.RefundText:GetText())
+    "#).unwrap();
+}
+
+fn supply_timed_catalog(env: &WowLuaEnv) {
+    supply_timed_catalog_snapshot(env, false);
+}
+
+#[cfg(feature = "client-retail")]
+fn supply_timed_catalog_with_group(env: &WowLuaEnv) {
+    supply_timed_catalog_snapshot(env, true);
+}
+
+fn supply_timed_catalog_snapshot(env: &WowLuaEnv, grouped: bool) {
+    let mut items: serde_json::Value = serde_json::from_str(SUPPLIED_VENDOR_ITEMS).unwrap();
+    for (index, item) in items.as_array_mut().unwrap().iter_mut().enumerate() {
+        item["timeRemaining"] = serde_json::json!((index + 1) * 1800);
+        item["refundTimeRemaining"] = serde_json::json!((index + 1) * 3600);
+        item["purchased"] = serde_json::json!(true);
+        item["refundable"] = serde_json::json!(true);
+        item["doesNotExpire"] = serde_json::json!(false);
+        if grouped {
+            item["uiGroupInfo"] = serde_json::json!({"ID": 7, "name": "Probe group", "priority": 1});
+        }
+    }
+    env.exec(&format!("A_Admin.SetPerksProgramVendorItems([==[{items}]==])")).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_perks_requests() {
+    let env = open_perks_interaction();
+    env.exec(r#"
+        local f = PerksProgramFrame
+        for _, id in ipairs({101,202}) do
+            f.ProductsFrame:OnProductSelectedAfterModel({perksVendorItemID=id}, false)
+            f:Purchase({product={perksVendorItemID=id}})
+            assert(f:GetVendorItemInfo(id).isPurchasePending)
+        end
+        local entries = A_Admin.GetPerksProgramRequests()
+        for i,id in ipairs({101,202}) do
+            local selection, purchase = entries[#entries-5+2*i], entries[#entries-4+2*i]
+            assert(selection.itemIDs[1] == id and selection.kind == 'selection')
+            assert(purchase.itemIDs[1] == id and purchase.kind == 'purchase')
+        end
+    "#).unwrap();
+    assert_original_checkout(&env);
+    supply_timed_catalog(&env);
+    env.exec(r#"
+        local f = PerksProgramFrame
+        for _, id in ipairs({101,202}) do
+            local data=f:GetVendorItemInfo(id)
+            f:Refund({product=data})
+            assert(f:GetVendorItemInfo(id).isPurchasePending)
+        end
+        local r=A_Admin.GetPerksProgramRequests()
+        assert(r[#r-1].kind=='refund' and r[#r-1].itemIDs[1]==101 and r[#r].itemIDs[1]==202)
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+fn assert_original_checkout(env: &WowLuaEnv) {
+    supply_perks_program_catalog(env);
+    env.exec("PerksProgramFrame:PurchaseCart({products={202}}); local r=A_Admin.GetPerksProgramRequests(); assert(r[#r].itemIDs[1]==202 and #r[#r].itemIDs==1)").unwrap();
+    supply_perks_program_catalog(env);
+    env.exec("PerksProgramFrame:PurchaseCart({products={101,202}}); local r=A_Admin.GetPerksProgramRequests(); assert(r[#r].kind=='checkout' and r[#r].itemIDs[1]==101 and r[#r].itemIDs[2]==202)").unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_perks_freeze_and_close_interaction() {
+    let env = open_perks_interaction();
+    env.exec(r#"
+        local f = PerksProgramFrame
+        local slot = f.ProductsFrame.FrozenProductContainer
+        for _, id in ipairs({101,202}) do
+            C_PerksProgram.PickupPerksVendorItem(id)
+            slot:SetupFreezeDraggedItem()
+            assert(f:GetFrozenPerksVendorItemInfo().perksVendorItemID == id)
+            assert(slot:GetItemInfo().perksVendorItemID == id)
+            C_PerksProgram.ClearFrozenPerksVendorItem()
+            assert(not f:HasFrozenItem())
+            assert(not slot:GetItemInfo())
+            C_PerksProgram.PickupPerksVendorItem(id)
+            C_PerksProgram.CloseInteraction()
+            assert(C_PerksProgram.GetDraggedPerksVendorItem() == 0)
+            assert(not f:IsShown())
+            ShowUIPanel(f)
+        end
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn supplied_perks_interaction_state() {
+    let env = WowLuaEnv::new().unwrap();
+    supply_timed_catalog(&env);
+    env.exec(r#"
+        A_Admin.SetPerksProgramClientAvailable(true)
+        for i,id in ipairs({101,202}) do
+            assert(C_PerksProgram.GetTimeRemaining(id)==i*1800)
+            assert(C_PerksProgram.GetVendorItemInfoRefundTimeLeft(id)==i*3600)
+            A_Admin.SetPerksProgramAnimationToggles(i==1,i==2)
+            assert(C_PerksProgram.IsAttackAnimToggleEnabled()==(i==1))
+            assert(C_PerksProgram.IsMountSpecialAnimToggleEnabled()==(i==2))
+            C_PerksProgram.ItemSelectedTelemetry(id)
+            C_PerksProgram.RequestRefund(id)
+            assert(C_PerksProgram.GetVendorItemInfo(id).isPurchasePending)
+        end
+    "#).unwrap();
+    supply_perks_program_catalog(&env);
+    env.exec("C_PerksProgram.RequestPurchase(202); assert(C_PerksProgram.GetVendorItemInfo(202).isPurchasePending and not C_PerksProgram.GetVendorItemInfo(101).isPurchasePending)").unwrap();
+    supply_perks_program_catalog(&env);
+    env.exec("C_PerksProgram.RequestCartCheckout({202}); assert(C_PerksProgram.GetVendorItemInfo(202).isPurchasePending and not C_PerksProgram.GetVendorItemInfo(101).isPurchasePending)").unwrap();
+    supply_perks_program_catalog(&env);
+    env.exec("C_PerksProgram.RequestCartCheckout({101,202}); assert(C_PerksProgram.GetVendorItemInfo(101).isPurchasePending and C_PerksProgram.GetVendorItemInfo(202).isPurchasePending)").unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn supplied_perks_frozen_and_close_events() {
+    let env = WowLuaEnv::new().unwrap();
+    supply_perks_program_catalog(&env);
+    env.exec(r#"
+        local f = CreateFrame('Frame')
+        local frozen, refreshed, closed = {}, 0, 0
+        f:RegisterEvent('PERKS_PROGRAM_SET_FROZEN_ITEM')
+        f:RegisterEvent('PERKS_PROGRAM_DATA_REFRESH')
+        f:RegisterEvent('PERKS_PROGRAM_CLOSE')
+        f:SetScript('OnEvent', function(_, event, id)
+            if event=='PERKS_PROGRAM_SET_FROZEN_ITEM' then tinsert(frozen,id)
+            elseif event=='PERKS_PROGRAM_DATA_REFRESH' then refreshed=refreshed+1
+            else closed=closed+1 end
+        end)
+        for i,id in ipairs({101,202}) do
+            A_Admin.SetPerksProgramDraggedItem(id)
+            C_PerksProgram.SetFrozenPerksVendorItem()
+            assert(frozen[i]==id)
+            C_PerksProgram.ClearFrozenPerksVendorItem()
+            assert(refreshed==i)
+            C_PerksProgram.CloseInteraction()
+            assert(closed==i)
+        end
+    "#).unwrap();
+}
