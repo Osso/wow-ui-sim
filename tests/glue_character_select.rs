@@ -4258,3 +4258,57 @@ fn original_trial_boost_eligibility_tracks_supplied_creation_restrictions() {
         assert_eq!(actual, allowed);
     }
 }
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn original_creation_race_validation_tracks_supplied_blocks() {
+    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    for blocked in [1, 2] {
+        env.state().borrow_mut().character_create_blocked_races =
+            [(blocked, "Scenario race unavailable".into())].into();
+        let valid: (bool, bool) = env.eval(r#"
+            local frame = RaceAndClassFrame
+            frame:InitBlockedRaces()
+            return frame:IsRaceValid(C_CharacterCreation.GetRaceDataByID(1), 'Alliance'),
+                   frame:IsRaceValid(C_CharacterCreation.GetRaceDataByID(2), 'Horde')
+        "#).unwrap();
+        assert_eq!(valid, (blocked != 1, blocked != 2));
+    }
+}
+
+#[test]
+#[cfg(feature = "client-retail")]
+fn original_creation_class_tooltip_tracks_supplied_achievement_text() {
+    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    for (race, requirement) in [(1, "Scenario expedition"), (2, "Scenario campaign")] {
+        env.state().borrow_mut().character_create_class_requirements.insert((race, 1), vec![requirement.into()]);
+        let text: String = env.eval(&format!(r#"
+            C_CharacterCreation.SetSelectedRace({race})
+            local button = CreateFrame('CheckButton', nil, RaceAndClassFrame, 'CharacterCreateClassButtonTemplate')
+            local data = CopyTable(C_CharacterCreation.GetAvailableClasses()[1])
+            data.enabled = false
+            data.disabledReason = Enum.CreationClassDisabledReason.LockedByAchievement
+            button:SetClass(data, 2)
+            return button.tooltipLines[#button.tooltipLines].text
+        "#)).unwrap();
+        assert!(text.contains(requirement), "{text}");
+    }
+}
+
+#[test]
+#[cfg(feature = "client-retail")]
+fn original_creation_allied_race_tooltip_tracks_supplied_achievement_text() {
+    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    for (race, requirement) in [(29, "Scenario void expedition"), (30, "Scenario light campaign")] {
+        env.state().borrow_mut().character_create_allied_requirements.insert(race, vec![requirement.into()]);
+        let text: String = env.eval(&format!(r#"
+            local button = CreateFrame('CheckButton', nil, RaceAndClassFrame, 'CharacterCreateAllianceAlliedRaceButtonTemplate')
+            local data = CopyTable(C_CharacterCreation.GetRaceDataByID({race}))
+            data.enabled = false
+            data.disabledReason = Enum.CreationRaceDisabledReason.LockedByAchievement
+            button:SetRace(data, 1, 'Alliance', 1)
+            return button.postTooltipLines[#button.postTooltipLines].text
+        "#)).unwrap();
+        assert!(text.contains(requirement), "{text}");
+    }
+}

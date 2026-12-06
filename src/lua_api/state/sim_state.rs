@@ -1553,6 +1553,12 @@ pub struct SimState {
     pub character_create_facing_radians: f32,
     /// Supplied beginner-mode decision for Glue character creation.
     pub character_create_beginner_mode: bool,
+    /// Supplied character-creation race blocks, keyed by race ID.
+    pub character_create_blocked_races: std::collections::BTreeMap<i64, String>,
+    /// Supplied achievement requirement text, keyed by (race ID, class ID).
+    pub character_create_class_requirements: HashMap<(i64, i64), Vec<String>>,
+    /// Supplied allied-race achievement requirement text, keyed by race ID.
+    pub character_create_allied_requirements: HashMap<i64, Vec<String>>,
     /// Host-supplied current and mandatory template selections in Glue.
     pub character_create_using_template: bool,
     pub character_create_forcing_template: bool,
