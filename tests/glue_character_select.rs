@@ -30,11 +30,14 @@ fn original_glue_trial_token_uses_supplied_service_display_rows() {
         env.exec(r#"A_Admin.SetCharacterServiceDisplayCatalog('[{"serviceID":0,"priority":1,"isVAS":false}]')"#).unwrap();
         env.exec(&SHOW_SUPPLIED_TRIAL_TOKEN.replace("%REMAINING%", &duration.to_string()))
             .unwrap();
-        env.exec(r#"
+        env.exec(
+            r#"
             A_Admin.SetCharacterServiceDisplayCatalog('[]')
             CharacterServicesMaster_UpdateServiceButton()
             assert(CharacterSelect.VASPools:GetNumActive() == 0)
-        "#).unwrap();
+        "#,
+        )
+        .unwrap();
     }
 }
 
@@ -60,14 +63,22 @@ fn retail_shared_upgrade_inventory_drives_original_glue_selection() {
     let toc_path = wow_ui_sim::loader::find_toc_file(&ui.join("Blizzard_GlueXML")).unwrap();
     let toc = wow_ui_sim::toc::TocFile::from_file(&toc_path).unwrap();
     assert!(toc.allows_screen(ScreenKind::CharacterSelect));
-    assert!(toc.files.iter().any(|file| file.ends_with("Mainline/CharacterServices.lua")));
+    assert!(
+        toc.files
+            .iter()
+            .any(|file| file.ends_with("Mainline/CharacterServices.lua"))
+    );
     common::blizzard_addon_harness::with_blizzard_addon_glue_smoke_shape(
-        &["Blizzard_GlueXML"], &[], |env, loaded| {
+        &["Blizzard_GlueXML"],
+        &[],
+        |env, loaded| {
             assert!(loaded.iter().any(|name| name == "Blizzard_GlueXML"));
             seed_upgrade_consumer_dependencies(env);
             for (boost_type, amount) in [(5, 2), (8, 3)] {
-                env.state().borrow_mut().shared_character_services.upgrade_distributions =
-                    [(boost_type, amount)].into();
+                env.state()
+                    .borrow_mut()
+                    .shared_character_services
+                    .upgrade_distributions = [(boost_type, amount)].into();
                 let actual: (i32, i32) = env.eval(&format!(
                     "local types = GetAvailableBoostTypesForCharacterByGUID('fixture-character'); assert(#types == 1); return types[1], C_SharedCharacterServices.GetUpgradeDistributions()[{boost_type}].amount"
                 )).unwrap();
@@ -4084,7 +4095,8 @@ mod storeglue_r88w_guid {
 #[test]
 fn original_character_undelete_button_tracks_supplied_status() {
     let env = load_blizzard_screen(ScreenKind::CharacterSelect);
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(C_AddOns.IsAddOnLoaded("Blizzard_GlueXML"))
         assert(CharacterSelect:IsEventRegistered("CHARACTER_UNDELETE_STATUS_CHANGED"))
         local button = CharSelectUndeleteCharacterButton
@@ -4098,7 +4110,9 @@ fn original_character_undelete_button_tracks_supplied_status() {
         assert(CHARACTER_UNDELETE_COOLDOWN_REMAINING == 450)
         A_Admin.SetCharacterUndeleteStatus(true, false, 600, 0)
         assert(button:IsEnabled())
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -4107,12 +4121,22 @@ fn original_character_header_shows_requested_timerunning_season() {
     use wow_ui_sim::c_api::c_login::character_roster::CharacterSlot;
     let env = load_blizzard_screen(ScreenKind::CharacterSelect);
     env.set_screen_mode(ScreenKind::Login);
-    let account = env.state().borrow().bnet_friends.iter()
+    let account = env
+        .state()
+        .borrow()
+        .bnet_friends
+        .iter()
         .flat_map(|friend| &friend.game_accounts)
-        .find(|account| account.client_program == "WoW").unwrap().clone();
+        .find(|account| account.client_program == "WoW")
+        .unwrap()
+        .clone();
     env.state().borrow_mut().glue_login.characters = vec![CharacterSlot::from(account)];
     for season in [None, Some(37), Some(0)] {
-        env.state().borrow_mut().glue_login.characters[0].record.as_mut().unwrap().timerunning_season_id = season;
+        env.state().borrow_mut().glue_login.characters[0]
+            .record
+            .as_mut()
+            .unwrap()
+            .timerunning_season_id = season;
         env.exec(r#"
             local header = CreateFrame('Button', nil, UIParent, 'CharacterHeaderFrameTemplate')
             CharacterSelect.selectedIndex = 1
@@ -4120,7 +4144,10 @@ fn original_character_header_shows_requested_timerunning_season() {
             assert(header.basicCharacterInfo and header.basicCharacterInfo.guid == GetCharacterGUID(1))
             HeaderTimerunningShown = header.TimerunningIcon:IsShown()
         "#).unwrap();
-        assert_eq!(env.eval::<bool>("return HeaderTimerunningShown").unwrap(), season.is_some_and(|id| id != 0));
+        assert_eq!(
+            env.eval::<bool>("return HeaderTimerunningShown").unwrap(),
+            season.is_some_and(|id| id != 0)
+        );
     }
 }
 
@@ -4128,7 +4155,8 @@ fn original_character_header_shows_requested_timerunning_season() {
 #[test]
 fn original_upgrade_banner_follows_supplied_account_offer() {
     let env = load_blizzard_screen(ScreenKind::CharacterSelect);
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(not IsTrialAccount() and not IsVeteranTrialAccount())
         A_Admin.SetGlobalObservations('{"showExpansionUpgradeBanner":false}')
         local _, show, title = AccountUpgradePanel_GetBannerInfo()
@@ -4138,14 +4166,17 @@ fn original_upgrade_banner_follows_supplied_account_offer() {
         assert(show and title == UPGRADE_ACCOUNT_SHORT and type(features) == 'table')
         A_Admin.SetGlobalObservations('{"showExpansionUpgradeBanner":false}')
         assert(not select(2, AccountUpgradePanel_GetBannerInfo()))
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
 #[test]
 fn original_upgrade_panel_uses_supplied_upgrade_expansion_cap() {
     let env = load_blizzard_screen(ScreenKind::CharacterSelect);
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(not IsTrialAccount())
         assert(GetMinimumExpansionLevel() < 3)
         assert(GetClampedCurrentExpansionLevel() >= 4)
@@ -4153,7 +4184,9 @@ fn original_upgrade_panel_uses_supplied_upgrade_expansion_cap() {
         assert(select(2, AccountUpgradePanel_GetDisplayExpansionLevel()) == 3)
         A_Admin.SetGlobalObservations('{"upgradeExpansionLevel":4}')
         assert(select(2, AccountUpgradePanel_GetDisplayExpansionLevel()) == 4)
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
@@ -4214,13 +4247,20 @@ fn original_character_create_mode_shows_supplied_beginner_tutorial() {
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn original_character_create_faction_tracks_supplied_template_selection() {
     let env = load_blizzard_screen_before_workarounds(ScreenKind::CharacterCreate, |env| {
-        env.exec("OriginalCreateFaction = CharacterCreateRaceAndClassMixin.GetCreateCharacterFaction").unwrap();
+        env.exec(
+            "OriginalCreateFaction = CharacterCreateRaceAndClassMixin.GetCreateCharacterFaction",
+        )
+        .unwrap();
     });
     env.exec(r#"
         CharacterCreateFrame.ZoneChoiceFrame.useNPE = false
         assert(not CharacterCreateFrame:HasService() and not C_CharacterCreation.IsTimerunningEnabled())
     "#).unwrap();
-    for (using, forcing, expected) in [(false, false, None), (true, false, Some(2)), (false, true, Some(2))] {
+    for (using, forcing, expected) in [
+        (false, false, None),
+        (true, false, Some(2)),
+        (false, true, Some(2)),
+    ] {
         {
             let mut state = env.state().borrow_mut();
             state.character_create_using_template = using;
@@ -4248,13 +4288,19 @@ fn original_trial_boost_eligibility_tracks_supplied_creation_restrictions() {
         assert(not IsKioskGlueEnabled())
         assert(not C_GameRules.IsGameRuleActive(Enum.GameRule.FullCharacterCreateDisabled))
     "#).unwrap();
-    for (new_player, trial, allowed) in [(false, false, true), (true, false, false), (false, true, false)] {
+    for (new_player, trial, allowed) in [
+        (false, false, true),
+        (true, false, false),
+        (false, true, false),
+    ] {
         {
             let mut state = env.state().borrow_mut();
             state.character_create_new_player_restricted = new_player;
             state.character_create_trial_account_restricted = trial;
         }
-        let actual: bool = env.eval("return CharacterServices_CanTrialBoostCharacter()").unwrap();
+        let actual: bool = env
+            .eval("return CharacterServices_CanTrialBoostCharacter()")
+            .unwrap();
         assert_eq!(actual, allowed);
     }
 }
@@ -4266,12 +4312,16 @@ fn original_creation_race_validation_tracks_supplied_blocks() {
     for blocked in [1, 2] {
         env.state().borrow_mut().character_create_blocked_races =
             [(blocked, "Scenario race unavailable".into())].into();
-        let valid: (bool, bool) = env.eval(r#"
+        let valid: (bool, bool) = env
+            .eval(
+                r#"
             local frame = CharacterCreateFrame.RaceAndClassFrame
             frame:InitBlockedRaces()
             return frame:IsRaceValid(C_CharacterCreation.GetRaceDataByID(1), 'Alliance'),
                    frame:IsRaceValid(C_CharacterCreation.GetRaceDataByID(2), 'Horde')
-        "#).unwrap();
+        "#,
+            )
+            .unwrap();
         assert_eq!(valid, (blocked != 1, blocked != 2));
     }
 }
@@ -4281,7 +4331,10 @@ fn original_creation_race_validation_tracks_supplied_blocks() {
 fn original_creation_class_tooltip_tracks_supplied_achievement_text() {
     let env = load_blizzard_screen(ScreenKind::CharacterCreate);
     for (race, requirement) in [(1, "Scenario expedition"), (2, "Scenario campaign")] {
-        env.state().borrow_mut().character_create_class_requirements.insert((race, 1), vec![requirement.into()]);
+        env.state()
+            .borrow_mut()
+            .character_create_class_requirements
+            .insert((race, 1), vec![requirement.into()]);
         let text: String = env.eval(&format!(r#"
             C_CharacterCreation.SetSelectedRace({race})
             local button = CreateFrame('CheckButton', nil, CharacterCreateFrame.RaceAndClassFrame, 'CharacterCreateClassButtonTemplate')
@@ -4300,10 +4353,23 @@ fn original_creation_class_tooltip_tracks_supplied_achievement_text() {
 fn original_creation_class_tooltip_tracks_supplied_valid_races() {
     use wow_ui_sim::c_api::c_character_creation::ClassRaceInput;
     let env = load_blizzard_screen(ScreenKind::CharacterCreate);
-    for (race, name, faction, excluded) in [(1, "Human", "Alliance", "Orc"), (2, "Orc", "Horde", "Human")] {
-        env.state().borrow_mut().character_create_valid_races.insert(1, vec![ClassRaceInput {
-            race_id: race, name: name.into(), faction: faction.into(), is_allied: false, is_neutral: false,
-        }]);
+    for (race, name, faction, excluded) in [
+        (1, "Human", "Alliance", "Orc"),
+        (2, "Orc", "Horde", "Human"),
+    ] {
+        env.state()
+            .borrow_mut()
+            .character_create_valid_races
+            .insert(
+                1,
+                vec![ClassRaceInput {
+                    race_id: race,
+                    name: name.into(),
+                    faction: faction.into(),
+                    is_allied: false,
+                    is_neutral: false,
+                }],
+            );
         let text: String = env.eval(r#"
             local button = CreateFrame('CheckButton', nil, CharacterCreateFrame.RaceAndClassFrame, 'CharacterCreateClassButtonTemplate')
             local data = CopyTable(C_CharacterCreation.GetAvailableClasses()[1])
@@ -4316,7 +4382,6 @@ fn original_creation_class_tooltip_tracks_supplied_valid_races() {
     }
 }
 
-
 #[test]
 #[cfg(feature = "client-retail")]
 fn original_warband_group_scene_tracks_supplied_records() {
@@ -4324,9 +4389,13 @@ fn original_warband_group_scene_tracks_supplied_records() {
     let env = load_blizzard_screen(ScreenKind::CharacterSelect);
     for (id, name, scene, slots) in [(7, "Expedition", 12, 2), (9, "Campaign", 18, 3)] {
         env.state().borrow_mut().glue_state.character_groups = vec![CharacterGroupInput {
-            group_id: id, name: name.into(), warband_scene_id: scene,
-            random_warband_scene_id: scene, num_char_slots: slots,
-            char_start_index: 1, is_collapsed: false,
+            group_id: id,
+            name: name.into(),
+            warband_scene_id: scene,
+            random_warband_scene_id: scene,
+            num_char_slots: slots,
+            char_start_index: 1,
+            is_collapsed: false,
         }];
         let actual: (i64, String, i64, i64) = env.eval(r#"
             local util = CharacterSelectListUtil
@@ -4335,7 +4404,15 @@ fn original_warband_group_scene_tracks_supplied_records() {
             local group = groups[1] or {}
             return group.groupID or 0, group.name or '', group.warbandSceneID or 0, util.GetTotalGroupSlotCount()
         "#).unwrap();
-        assert_eq!(actual, (i64::from(id), name.into(), i64::from(scene), i64::from(slots)));
+        assert_eq!(
+            actual,
+            (
+                i64::from(id),
+                name.into(),
+                i64::from(scene),
+                i64::from(slots)
+            )
+        );
     }
 }
 
@@ -4363,7 +4440,9 @@ fn original_character_template_tray_tracks_supplied_catalog() {
     for available in [true, false] {
         env.state().borrow_mut().character_create_templates = if available {
             vec![("Expedition".into(), "Scenario template".into())]
-        } else { Vec::new() };
+        } else {
+            Vec::new()
+        };
         let actual: bool = env.eval(r#"
             assert(debug.getinfo(CharacterTemplatesFrame_Update, 'S').source:find('CharacterSelect.lua', 1, true))
             assert(IsConnectedToServer())
@@ -4372,4 +4451,66 @@ fn original_character_template_tray_tracks_supplied_catalog() {
         "#).unwrap();
         assert_eq!(actual, available);
     }
+}
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn original_character_sex_selection_updates_host_state() {
+    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    for sex in [1, 0] {
+        env.exec(&format!(r#"
+            local consumer = CharacterCreateFrame.RaceAndClassFrame
+            consumer:SetCharacterSex({sex})
+            assert(consumer.selectedSexID == {sex})
+        "#)).unwrap();
+        assert_eq!(env.state().borrow().character_create_selected_sex, sex);
+    }
+}
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn original_character_upgrade_checks_track_creation_type() {
+    let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+    for (kind, expected) in [(1, (true, false)), (2, (false, true))] {
+        env.state().borrow_mut().character_create_type = kind;
+        let actual: (bool, bool) = env.eval(r#"
+            return CharacterUpgrade_IsCreatedCharacterUpgrade(), CharacterUpgrade_IsCreatedCharacterTrialBoost()
+        "#).unwrap();
+        assert_eq!(actual, expected);
+    }
+    env.exec("CharacterUpgrade_ResetBoostData()").unwrap();
+    assert_eq!(env.state().borrow().character_create_type, 0);
+}
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn original_create_faction_tracks_selected_timerunning_season() {
+    let env = load_blizzard_screen_before_workarounds(ScreenKind::CharacterCreate, |env| {
+        env.exec(
+            "OriginalCreateFaction = CharacterCreateRaceAndClassMixin.GetCreateCharacterFaction",
+        )
+        .unwrap();
+    });
+    env.exec("CharacterCreateFrame.ZoneChoiceFrame.useNPE = false; assert(not CharacterCreateFrame:HasService())").unwrap();
+    for (season, expected) in [(Some(7), Some(2)), (None, None)] {
+        env.state().borrow_mut().character_create_timerunning_season = season;
+        let actual: Option<i32> = env.eval(r#"
+            local consumer = { selectedRaceData = { isNeutralRace = true }, selectedClassData = {},
+                selectedFaction = 2, ClassTrialCheckButton = { Button = CreateFrame('CheckButton') } }
+            return OriginalCreateFaction(consumer)
+        "#).unwrap();
+        assert_eq!(actual, expected);
+    }
+    env.exec("C_CharacterCreation.SetTimerunningSeasonID(9)")
+        .unwrap();
+    assert_eq!(
+        env.state().borrow().character_create_timerunning_season,
+        Some(9)
+    );
+    env.exec("C_CharacterCreation.SetTimerunningSeasonID(nil)")
+        .unwrap();
+    assert_eq!(
+        env.state().borrow().character_create_timerunning_season,
+        None
+    );
 }
