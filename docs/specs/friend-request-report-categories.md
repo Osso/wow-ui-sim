@@ -25,3 +25,9 @@ VERIFIED: Retail and Forever `ReportSystemDocumentation.lua:41–69` declare the
 ## Out of scope
 
 Submitting a report, selecting a minor category, and server report permissions.
+
+## Supplied minor category policy
+
+VERIFIED declarations: Retail and Forever `ReportSystemDocumentation.lua:71,87,110`; Retail `Blizzard_ReportFrameShared/Blizzard_ReportFrameShared.toc` loads `ReportFrameShared.lua`, whose `MajorTypeSelected` (155) and `SetupButton` (283) read the policy. INFERRED: `A_Admin.SetReportMinorCategories(reportType, majorCategory, requiresScreenshot, ...)` supplies an ordered list of minor enum flags and a screenshot requirement for that pair. Missing policy has an empty list and no screenshot requirement; native defaults are UNKNOWN. Localization keys are inferred from declared flags and shipped GlobalStrings.
+
+Test: `tests/report_system.rs::original_report_minor_categories_and_screenshot`.

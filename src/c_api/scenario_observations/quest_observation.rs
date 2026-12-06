@@ -9,6 +9,7 @@ use std::collections::BTreeSet;
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct QuestObservation {
     content_push_quest_ids: BTreeSet<u32>,
+    completion_toast_quest_ids: BTreeSet<u32>,
     invasion_quest_ids: BTreeSet<u32>,
     recently_replayed_quest_ids: BTreeSet<u32>,
     active_quest_units: BTreeSet<String>,
@@ -28,6 +29,11 @@ pub(super) fn supply(state: &mut LuaState) -> LuaResult<u32> {
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     register_questlog(state)?;
+    register_methods(
+        state,
+        "C_QuestInfoSystem",
+        &[("GetQuestShouldToastCompletion", completion_toast)],
+    )?;
     register_campaigninfo(state)?;
     register_delvesui(state)?;
     register_contributioncollector(state)?;
@@ -157,5 +163,12 @@ fn contributions_awaiting_reward_data(state: &mut LuaState) -> LuaResult<u32> {
                 .contributions_awaiting_reward_data
                 .contains(&key),
         )
+    })
+}
+
+fn completion_toast(state: &mut LuaState) -> LuaResult<u32> {
+    let id = Option::<u32>::from_stack(state, 1)?;
+    project(state, |o| {
+        Val::Bool(id.is_some_and(|id| o.quest_observation.completion_toast_quest_ids.contains(&id)))
     })
 }

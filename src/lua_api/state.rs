@@ -370,6 +370,7 @@ macro_rules! build_empty_sim_state {
             unit_position_frames: $collections.unit_position_frames,
             report_player_eligible: false,
             report_major_categories: HashMap::new(),
+            report_minor_categories: HashMap::new(),
             pending_player_reports: $collections.pending_player_reports,
             message_frames: $collections.message_frames,
             on_update_frames: $collections.on_update_frames,

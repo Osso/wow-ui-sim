@@ -9,12 +9,18 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    if ACTIVE != ClientProfile::WowForever {
+    if !matches!(
+        ACTIVE,
+        ClientProfile::WowForever | ClientProfile::Retail | ClientProfile::Ptr
+    ) {
         return Ok(());
     }
     // Forever LootDocumentation.lua:11–23.
     let ns = ensure_namespace(state, "C_Loot")?;
     table_set_rust_fn_static(state, ns, "GetLootRollDuration", roll_duration)?;
+    if ACTIVE != ClientProfile::WowForever {
+        return Ok(());
+    }
     // Forever LootFrameDocumentation.lua:11.
     let frame = ensure_namespace(state, "C_LootFrame")?;
     table_set_rust_fn_static(state, frame, "TryAutoLoot", try_auto_loot)

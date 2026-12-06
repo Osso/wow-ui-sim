@@ -23,6 +23,7 @@ pub(crate) fn register_c_report_system_surface(state: &mut LuaState) -> LuaResul
     table_set_rust_fn_static(state, table_ref, "SendReportPlayer", send_report_player)?;
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         // VERIFIED: Both profiles declare these queries in ReportSystemDocumentation.lua:11,41,56.
+        register_minor_categories(state, table_ref)?;
         table_set_rust_fn_static(state, table_ref, "CanReportPlayer", can_report_player)?;
         table_set_rust_fn_static(
             state,
@@ -43,6 +44,7 @@ pub(crate) fn register_c_report_system_surface(state: &mut LuaState) -> LuaResul
 pub(crate) fn register_admin(mut builder: TableBuilder) -> LuaResult<TableBuilder> {
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         builder = builder.set_function("SetReportMajorCategories", set_major_categories)?;
+        builder = builder.set_function("SetReportMinorCategories", set_minor_categories)?;
     }
     if ACTIVE == ClientProfile::WowForever {
         builder =
@@ -183,4 +185,115 @@ fn queue_report_result(state: &mut LuaState, report_type: &str) {
             EventArg::String(report_type.to_string()),
         ],
     });
+}
+
+#[derive(Debug, Default)]
+pub(crate) struct MinorCategoryPolicy {
+    categories: Vec<u32>,
+    screenshot: bool,
+}
+
+fn register_minor_categories(
+    state: &mut LuaState,
+    ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    for (name, function) in [
+        (
+            "GetMinorCategoriesForReportTypeAndMajorCategory",
+            minor_categories as rilua::RustFn,
+        ),
+        ("GetMinorCategoryString", minor_category_string),
+        ("RequiresScreenshotForReportType", requires_screenshot),
+    ] {
+        table_set_rust_fn_static(state, ns, name, function)?;
+    }
+    Ok(())
+}
+
+fn set_minor_categories(state: &mut LuaState) -> LuaResult<u32> {
+    let report_type = u32::from_stack(state, 1)?;
+    let major = u32::from_stack(state, 2)?;
+    category_string(major)?;
+    let screenshot = bool::from_stack(state, 3)?;
+    let categories = (4..=(state.top - state.base) as i32)
+        .map(|arg| u32::from_stack(state, arg))
+        .collect::<LuaResult<Vec<_>>>()?;
+    for &category in &categories {
+        minor_key(category)?;
+    }
+    borrow_state_mut(state)?.report_minor_categories.insert(
+        (report_type, major),
+        MinorCategoryPolicy {
+            categories,
+            screenshot,
+        },
+    );
+    Ok(0)
+}
+
+fn minor_categories(state: &mut LuaState) -> LuaResult<u32> {
+    let key = (u32::from_stack(state, 1)?, u32::from_stack(state, 2)?);
+    let categories = borrow_state(state)?
+        .report_minor_categories
+        .get(&key)
+        .map(|policy| policy.categories.clone())
+        .unwrap_or_default();
+    let list = create_table(state);
+    for (index, category) in categories.into_iter().enumerate() {
+        set_table_array(state, list, index as i64 + 1, Val::Num(category.into()));
+    }
+    state.push(list);
+    Ok(1)
+}
+
+fn requires_screenshot(state: &mut LuaState) -> LuaResult<u32> {
+    let key = (u32::from_stack(state, 1)?, u32::from_stack(state, 2)?);
+    let required = borrow_state(state)?
+        .report_minor_categories
+        .get(&key)
+        .is_some_and(|policy| policy.screenshot);
+    state.push(Val::Bool(required));
+    Ok(1)
+}
+
+fn minor_category_string(state: &mut LuaState) -> LuaResult<u32> {
+    let key = minor_key(u32::from_stack(state, 1)?)?;
+    let value = create_string_static(state, key);
+    state.push(value);
+    Ok(1)
+}
+
+// INFERRED: join declared enum flags to the corresponding shipped localization keys.
+const MINOR_KEYS: &[&str] = &[
+    "REPORTING_MINOR_CATEGORY_TEXT_CHAT",
+    "REPORTING_MINOR_CATEGORY_BOOSTING",
+    "REPORTING_MINOR_CATEGORY_SPAM",
+    "REPORTING_MINOR_CATEGORY_AFK",
+    "REPORTING_MINOR_CATEGORY_FEEDING",
+    "REPORTING_MINOR_CATEGORY_BLOCKING_PROG",
+    "REPORTING_MINOR_CATEGORY_HACKING",
+    "REPORTING_MINOR_CATEGORY_BOTTING",
+    "REPORTING_MINOR_CATEGORY_ADVERTISEMENT",
+    "REPORTING_MINOR_CATEGORY_BTAG",
+    "REPORTING_MINOR_CATEGORY_GROUP_NAME",
+    "REPORTING_MINOR_CATEGORY_CHARACTER_NAME",
+    "REPORTING_MINOR_CATEGORY_GUILD_NAME",
+    "REPORTING_MINOR_CATEGORY_DESCRIPTION",
+    "REPORTING_MINOR_CATEGORY_NAME",
+    "REPORTING_MINOR_CATEGORY_HARMFUL_TO_MINORS",
+    "REPORTING_MINOR_CATEGORY_DISRUPTION",
+    "REPORTING_MINOR_CATEGORY_TVEC",
+    "REPORTING_MINOR_CATEGORY_CSEA",
+    "REPORTING_MINOR_CATEGORY_NEIGHBORHOOD_NAME",
+    "REPORTING_MINOR_CATEGORY_HOUSING_BLUEPRINT",
+];
+
+fn minor_key(category: u32) -> LuaResult<&'static str> {
+    if !category.is_power_of_two() {
+        return Err(rilua::runtime_error("expected a valid ReportMinorCategory"));
+    }
+    MINOR_KEYS
+        .get(category.trailing_zeros() as usize)
+        .copied()
+        .ok_or_else(|| rilua::runtime_error("expected a valid ReportMinorCategory"))
 }

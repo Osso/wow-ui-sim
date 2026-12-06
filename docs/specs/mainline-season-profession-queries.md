@@ -34,3 +34,5 @@ best-guess, native UNKNOWN.
 - Favourite customer-order searches.
 
 Test: `tests/mainline_season_profession_queries.rs`.
+
+VERIFIED: Retail and Forever `SeasonInfoDocumentation.lua:11` declares a nullable expansion ID. Retail `Blizzard_FrameXMLUtil/PVPUtil.lua:31–40` uses it for the localized season label. INFERRED: `A_Admin.SetCurrentDisplaySeasonExpansion(expansionID)` supplies the display expansion independently of character entitlement; nil clears it. Native default UNKNOWN. Test: `blizzard_frame_xml_util_loads::original_pvp_season_text_reads_display_expansion`.

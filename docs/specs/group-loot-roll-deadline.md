@@ -14,3 +14,5 @@
 
 - `tests/forever_audit6_consumers.rs`: `group_loot_bars_track_independent_deadlines`.
 - `tests/visible_ui_defects.rs`: `retail_loot_roll_dialog_closes_on_end_and_expiry`.
+
+VERIFIED: Retail and Forever `LootDocumentation.lua:11` declares a nullable duration by roll ID; Retail `Blizzard_Game/Mainline/EventImplementation.lua:821–824` restores roll frames at world entry. INFERRED: the existing Forever roll model also returns the supplied original maximum in Retail, or nil for missing rolls. Test: `blizzard_frame_xml_loads::original_world_entry_restores_supplied_roll_durations`. Native refresh timing UNKNOWN.

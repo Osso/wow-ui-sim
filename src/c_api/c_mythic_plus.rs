@@ -74,6 +74,10 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if uses_tracked_season_maps() {
         builder
             .set_function("SetCurrentDisplaySeasonID", set_display_season_id)?
+            .set_function(
+                "SetCurrentDisplaySeasonExpansion",
+                set_display_season_expansion,
+            )?
             .set_function("SetMythicPlusTitleSeason", set_title_season)
     } else {
         Ok(builder)
@@ -104,6 +108,12 @@ pub(crate) fn register_mythic_plus_surface(state: &mut LuaState) -> LuaResult<()
 
 fn register_season_surface(state: &mut LuaState) -> LuaResult<()> {
     let seasons = ensure_namespace(state, "C_SeasonInfo")?;
+    table_set_rust_fn_static(
+        state,
+        seasons,
+        "GetCurrentDisplaySeasonExpansion",
+        get_display_season_expansion,
+    )?;
     table_set_rust_fn_static(
         state,
         seasons,
@@ -842,5 +852,17 @@ fn get_leaver_penalty_warning_time_left(state: &mut LuaState) -> LuaResult<u32> 
     let seconds = remaining_ms.max(0) as f32 * 0.001;
     drop(sim);
     state.push(Val::Num(f64::from(seconds)));
+    Ok(1)
+}
+
+fn set_display_season_expansion(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?
+        .mythic_plus
+        .display_season_expansion = Option::<i32>::from_stack(state, 1)?;
+    Ok(0)
+}
+fn get_display_season_expansion(state: &mut LuaState) -> LuaResult<u32> {
+    let expansion = borrow_state(state)?.mythic_plus.display_season_expansion;
+    state.push(expansion.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
     Ok(1)
 }

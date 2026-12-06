@@ -5,7 +5,7 @@ mod scenario;
 pub(crate) mod timers;
 
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::methods::{borrow_state, create_string, create_table};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, create_table};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -66,6 +66,7 @@ pub(crate) struct MapInfo {
 #[derive(Debug, Default)]
 pub(crate) struct ChallengeState {
     pub active: Option<ActiveRun>,
+    pub resettable: bool,
     pub active_keystone: ActiveKeystone,
     /// Host-supplied scaling rows used by `GetPowerLevelDamageHealthMod`.
     pub power_level_mods: BTreeMap<i32, (f64, f64)>,
@@ -97,6 +98,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if supports_keystone() {
         table_set_rust_fn_static(state, ns, "GetActiveKeystoneInfo", active_keystone)?;
         table_set_rust_fn_static(state, ns, "GetDeathCount", death_count)?;
+        register_reset(state, ns)?;
         super::c_challenge_mode::register(state)?;
     }
     scenario::register(state)
@@ -137,7 +139,8 @@ pub(crate) fn register_admin(b: TableBuilder) -> LuaResult<TableBuilder> {
     if !supports_keystone() {
         return Ok(b);
     }
-    b.set_function("ResetActiveKeystoneInfo", inputs::reset_active_keystone)
+    b.set_function("SetChallengeModeResettable", set_resettable)?
+        .set_function("ResetActiveKeystoneInfo", inputs::reset_active_keystone)
 }
 
 fn active_map(state: &mut LuaState) -> LuaResult<u32> {
@@ -216,4 +219,27 @@ fn map_info(state: &mut LuaState) -> LuaResult<u32> {
         state.push(value.map_or(Val::Nil, Val::Num));
     }
     Ok(6)
+}
+
+fn register_reset(
+    state: &mut LuaState,
+    ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    table_set_rust_fn_static(state, ns, "IsChallengeModeResettable", is_resettable)?;
+    table_set_rust_fn_static(state, ns, "Reset", reset)
+}
+fn set_resettable(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?.challenge_run.resettable = bool::from_stack(state, 1)?;
+    Ok(0)
+}
+fn is_resettable(state: &mut LuaState) -> LuaResult<u32> {
+    let allowed = borrow_state(state)?.challenge_run.resettable;
+    state.push(Val::Bool(allowed));
+    Ok(1)
+}
+fn reset(state: &mut LuaState) -> LuaResult<u32> {
+    if borrow_state(state)?.challenge_run.resettable {
+        inputs::clear_run(state)?;
+    }
+    Ok(0)
 }

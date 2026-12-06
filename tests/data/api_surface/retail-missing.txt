@@ -53,8 +53,6 @@ C_CatalogShop.RefreshRefundableDecors # not-yet
 C_CatalogShop.StartHousingVCPurchaseConfirmation # not-yet
 C_ChallengeMode.GetGuildLeaders # not-yet
 C_ChallengeMode.GetMapScoreInfo # not-yet
-C_ChallengeMode.IsChallengeModeResettable # not-yet
-C_ChallengeMode.Reset # not-yet
 C_CharacterServices.ArePaidCharacterTransfersBetweenBnetAccountsEnabled # not-yet
 C_CharacterServices.AssignFCMDistribution # not-yet
 C_CharacterServices.AssignNameChangeDistribution # not-yet
@@ -236,8 +234,6 @@ C_Debug.TeleportToMapDebugObject # not-yet
 C_Debug.TeleportToMapLocation # not-yet
 C_Debug.ToggleDebugCharInfo # not-yet
 C_Debug.ToggleWindDebugMenu # not-yet
-C_DelvesUI.GetLockedTextForCompanion # not-yet
-C_DelvesUI.IsTraitTreeForCompanion # not-yet
 C_EditMode.OnEditModeExit # not-yet
 C_EncounterJournal.GetEncounterJournalLink # not-yet
 C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet
@@ -566,7 +562,6 @@ C_LobbyMatchmakerInfo.GetQueueStartTime # not-yet
 C_LobbyMatchmakerInfo.RespondToQueuePop # not-yet
 C_Log.LogMessageWithPriority # not-yet
 C_Log.LogWarningMessage # not-yet
-C_Loot.GetLootRollDuration # not-yet
 C_Loot.IsLegacyLootModeEnabled # not-yet
 C_LoreText.RequestLoreTextForCampaignID # not-yet
 C_Macro.SetMacroExecuteLineCallback # not-yet
@@ -641,7 +636,6 @@ C_PvP.JoinRatedBGBlitz # not-yet
 C_PvP.SetWarModeDesired # not-yet
 C_PvP.StartSoloRBGWarGameByName # not-yet
 C_PvP.StartSpectatorSoloRBGWarGame # not-yet
-C_QuestInfoSystem.GetQuestShouldToastCompletion # not-yet
 C_QuestItemUse.CanUseQuestItemOnObject # not-yet
 C_QuestOffer.GetQuestRewardCurrencyInfo # not-yet
 C_QuestSession.SendSessionBeginResponse # not-yet
@@ -658,11 +652,8 @@ C_Reincarnation.IsReincarnating # not-yet: temporary Lua workaround
 C_Reincarnation.StartReincarnation # not-yet: temporary Lua workaround
 C_Reincarnation.StopReincarnation # not-yet: temporary Lua workaround
 C_ReportSystem.CanReportPlayerForLanguage # not-yet
-C_ReportSystem.GetMinorCategoriesForReportTypeAndMajorCategory # not-yet
-C_ReportSystem.GetMinorCategoryString # not-yet
 C_ReportSystem.ReportServerLag # not-yet
 C_ReportSystem.ReportStuckInCombat # not-yet
-C_ReportSystem.RequiresScreenshotForReportType # not-yet
 C_ReportSystem.SendReport # not-yet
 C_ReportSystem.SetScreenshotPreviewTexture # not-yet
 C_ReportSystem.TakeReportScreenshot # not-yet
@@ -677,7 +668,6 @@ C_ScrappingMachineUI.GetScrapSpellID # not-yet
 C_ScrappingMachineUI.RemoveCurrentScrappingItem # not-yet
 C_ScrappingMachineUI.RemoveItemToScrap # not-yet
 C_ScrappingMachineUI.ScrapItems # not-yet
-C_SeasonInfo.GetCurrentDisplaySeasonExpansion # not-yet
 C_SecureTransfer.AcceptTrade # not-yet
 C_SecureTransfer.Cancel # not-yet
 C_SecureTransfer.CompleteHousingPurchase # not-yet
