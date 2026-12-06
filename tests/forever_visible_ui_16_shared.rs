@@ -74,3 +74,52 @@ fn original_forever_area_poi_tooltip_reads_timer_metadata() {
         assert(not AreaPoiUtil.TryShowTooltip(region, 'ANCHOR_RIGHT', poi))
     "#).unwrap();
 }
+
+fn supply_currency_fixture(env: &WowLuaEnv) {
+    use wow_ui_sim::lua_api::state::{CurrencyInfo, QuestRewardCurrency};
+    let mut sim = env.state().borrow_mut();
+    let mut quest = sim.quest_log_entries.entries[0].clone();
+    quest.quest_id = 901001;
+    quest.is_world_quest = true;
+    quest.currency_rewards = vec![QuestRewardCurrency {
+        currency_id: 90001,
+        name: "Fixture Marks".into(),
+        texture: "Interface\\Icons\\INV_Misc_QuestionMark".into(),
+        total_reward_amount: 7,
+        base_reward_amount: None,
+    }];
+    sim.quest_log_entries.entries.push(quest);
+    sim.currency_info.insert(
+        90001,
+        CurrencyInfo {
+            name: "Fixture Marks".into(),
+            quality: 2,
+            ..CurrencyInfo::default()
+        },
+    );
+    sim.war_mode.reward_bonus = 25.0;
+}
+
+#[test]
+fn original_forever_currency_reward_reads_bonus_and_faction() {
+    let env = startup();
+    supply_currency_fixture(&env);
+    env.exec(r#"
+        assert(debug.getinfo(QuestUtils_AddQuestCurrencyRewardsToTooltip).source:find('Blizzard_FrameXMLUtil/Mainline/QuestUtils.lua', 1, true))
+        A_Admin.SetWarModeObservation(false, false, true)
+        A_Admin.SetQuestWarModeEligibility(901001, true)
+        local function render()
+            GameTooltip:ClearLines()
+            QuestUtils_AddQuestCurrencyRewardsToTooltip(901001, GameTooltip, nil, nil)
+            return GameTooltip:NumLines()
+        end
+        A_Admin.SetWarModeCurrencyObservation(90001, true, false, nil)
+        assert(render() == 2)
+        A_Admin.SetWarModeCurrencyObservation(90001, false, false, nil)
+        assert(render() == 1)
+        A_Admin.SetWarModeCurrencyObservation(90001, true, false, 47)
+        assert(render() == 1)
+        A_Admin.SetWarModeCurrencyObservation(90001, true, false, nil)
+        assert(render() == 2)
+    "#).unwrap();
+}

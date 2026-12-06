@@ -149,6 +149,22 @@ pub(super) fn register_c_currency_info(state: &mut LuaState) -> LuaResult<()> {
     for &(name, func) in CURRENCY_INFO_METHODS {
         table_set_rust_fn_static(state, table_ref, name, func)?;
     }
+    register_currency_containers_and_links(state, table_ref)?;
+    register_war_mode_queries(state, table_ref)?;
+    #[cfg(feature = "client-mists")]
+    table_set_rust_fn_static(
+        state,
+        state.global,
+        "GetCurrencyListSize",
+        c_currency_get_list_size,
+    )?;
+    Ok(())
+}
+
+fn register_currency_containers_and_links(
+    state: &mut LuaState,
+    table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
@@ -160,19 +176,14 @@ pub(super) fn register_c_currency_info(state: &mut LuaState) -> LuaResult<()> {
             "IsCurrencyContainer",
             is_currency_container,
         )?;
-        table_set_rust_fn_static(
-            state,
-            table_ref,
-            "DoesWarModeBonusApply",
-            query_currency_war_mode_bonus,
-        )?;
-        table_set_rust_fn_static(
-            state,
-            table_ref,
-            "GetFactionGrantedByCurrency",
-            query_currency_faction_grant,
-        )?;
     }
+    register_currency_links(state, table_ref)
+}
+
+fn register_currency_links(
+    state: &mut LuaState,
+    table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Wrath {
         // CurrencyInfoDocumentation.lua:312-326 (Retail, PTR, Forever) and
         // 117-128 (Mists, Era, Anniversary). Wrath pins no generated documentation.
@@ -199,13 +210,32 @@ pub(super) fn register_c_currency_info(state: &mut LuaState) -> LuaResult<()> {
             c_currency_get_currency_link,
         )?;
     }
-    #[cfg(feature = "client-mists")]
-    table_set_rust_fn_static(
-        state,
-        state.global,
-        "GetCurrencyListSize",
-        c_currency_get_list_size,
-    )?;
+    Ok(())
+}
+
+fn register_war_mode_queries(
+    state: &mut LuaState,
+    table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        table_set_rust_fn_static(
+            state,
+            table_ref,
+            "DoesWarModeBonusApply",
+            query_currency_war_mode_bonus,
+        )?;
+        table_set_rust_fn_static(
+            state,
+            table_ref,
+            "GetFactionGrantedByCurrency",
+            query_currency_faction_grant,
+        )?;
+    }
     Ok(())
 }
 

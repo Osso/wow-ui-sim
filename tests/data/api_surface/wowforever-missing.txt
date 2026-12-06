@@ -204,8 +204,6 @@ C_ContributionCollector.Contribute # not-yet
 C_CovenantPreview.CloseFromUI # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CovenantSanctumUI.DepositAnima # not-yet: temporary Lua workaround
-C_CurrencyInfo.DoesWarModeBonusApply # not-yet
-C_CurrencyInfo.GetFactionGrantedByCurrency # not-yet
 C_CurrencyInfo.GetPlayerCurrencyCategoryInfo # not-yet
 C_CurrencyInfo.PickupCurrency # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet

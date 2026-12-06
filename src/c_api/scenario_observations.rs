@@ -244,16 +244,53 @@ fn register_catalog_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     )?;
     let builder = super::c_artifact_ui::supplement::register_admin(builder)?;
     #[cfg(feature = "client-wowforever")]
-    let builder = builder.set_function(
-        "SetAreaPoiTimerMetadata",
-        super::c_area_poi_info::supply_timer_metadata,
-    )?;
+    let builder = register_forever_observation_admin(builder)?;
     builder
         .set_function("SetTraitOperations", trait_operations::supply)?
         .set_function("SetCollectionObservation", collection_observation::supply)?
         .set_function("SetGamePadBindings", gamepad_bindings::supply)?
         .set_function("SetPetDisplayCatalog", pet_displays::supply)?
         .set_function("SetGamePadConfigurationIDs", gamepad_configuration::supply)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn register_forever_observation_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    builder
+        .set_function(
+            "SetAreaPoiTimerMetadata",
+            super::c_area_poi_info::supply_timer_metadata,
+        )?
+        .set_function("SetWarModeCurrencyObservation", supply_war_mode_currency)?
+        .set_function("SetQuestWarModeEligibility", supply_quest_war_mode)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn supply_war_mode_currency(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let applies = Option::<bool>::from_stack(state, 2)?;
+    let once = Option::<bool>::from_stack(state, 3)?;
+    let faction = Option::<i32>::from_stack(state, 4)?;
+    let mut sim = borrow_state_mut(state)?;
+    sim.currency_war_mode_bonus.insert(id, (applies, once));
+    if let Some(faction) = faction {
+        sim.currency_faction_grants.insert(id, faction);
+    } else {
+        sim.currency_faction_grants.remove(&id);
+    }
+    Ok(0)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn supply_quest_war_mode(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let eligible = bool::from_stack(state, 2)?;
+    let mut sim = borrow_state_mut(state)?;
+    if eligible {
+        sim.quest_war_mode_eligibility.insert(id);
+    } else {
+        sim.quest_war_mode_eligibility.remove(&id);
+    }
+    Ok(0)
 }
 
 fn read_input<T: DeserializeOwned>(state: &mut LuaState) -> LuaResult<T> {
