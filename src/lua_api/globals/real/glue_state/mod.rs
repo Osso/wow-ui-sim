@@ -13,6 +13,8 @@ mod audio;
 #[cfg(feature = "client-retail")]
 mod background;
 #[cfg(feature = "client-retail")]
+mod groups;
+#[cfg(feature = "client-retail")]
 mod server;
 #[cfg(feature = "client-retail")]
 pub(crate) mod undelete;
@@ -22,6 +24,7 @@ pub(crate) mod undelete;
 pub(crate) fn register(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<()> {
     account::register(state)?;
     server::register(state)?;
+    groups::register(state)?;
     background::register(state)?;
     audio::register(state)?;
     undelete::register(state)
@@ -31,6 +34,8 @@ pub(crate) fn register(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResu
 #[derive(Debug, Default)]
 pub struct GlueHostState {
     pub server: GlueServerState,
+    /// Ordered character-select group records supplied by the host.
+    pub character_groups: Vec<CharacterGroupInput>,
     #[cfg(feature = "client-retail")]
     undelete: undelete::UndeleteStatus,
     /// R88ad.8 shared minimum-expansion state. The value Lua first observes is
@@ -40,6 +45,18 @@ pub struct GlueHostState {
     /// availability helper returns nonzero. Empty: no native background objects.
     pub login_background_file_ids: BTreeSet<i32>,
     pub audio: GlueAudioState,
+}
+
+/// Character-select group metadata read by the original list consumer.
+#[derive(Clone, Debug)]
+pub struct CharacterGroupInput {
+    pub group_id: u32,
+    pub name: String,
+    pub warband_scene_id: u32,
+    pub random_warband_scene_id: u32,
+    pub num_char_slots: u32,
+    pub char_start_index: u32,
+    pub is_collapsed: bool,
 }
 
 /// R88ad.8 connection snapshot read by `GetServerName` and `IsConnectedToServer`.
