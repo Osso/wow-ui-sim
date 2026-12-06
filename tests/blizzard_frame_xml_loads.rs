@@ -485,10 +485,10 @@ fn blizzard_frame_xml_top_level_singleton_default_visibility_matches_xml(env: &W
 
 prefork_full_ui_case! {
 fn original_quest_completion_alert_reads_supplied_toast_policy(env: &WowLuaEnv) {
+    // Run the first-render callback that enables alerts on the next timer tick.
+    env.process_timers().unwrap();
     env.exec(r#"
         assert(debug.getinfo(AlertFrameMixin.OnEvent,'S').source:find('AlertFrames.lua',1,true))
-        -- The first-render callback enables alerts on the following timer tick.
-        A_Admin.AdvanceTime(0.1)
         assert(AlertFrame:AreAlertsEnabled(), "startup alert queue still blocked")
         A_Admin.SetQuestContentObservation([[{"completionToastQuestIds":[990201]}]])
         A_Admin.SetQuestLogEntry(990201,'First supplied quest',true)
