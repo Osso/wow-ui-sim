@@ -52,7 +52,47 @@ pub(super) fn register_creation_restrictions(state: &mut LuaState) -> LuaResult<
         "GetClassAchievementRequirements",
         get_class_requirements,
     )?;
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "GetValidRacesForClass",
+        get_valid_races_for_class,
+    )?;
     Ok(())
+}
+
+#[cfg(feature = "client-retail")]
+fn get_valid_races_for_class(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::c_api::helpers::set_table_array;
+    use crate::lua_bridge::FromStack;
+
+    let class_id = i64::from_stack(state, 1)?;
+    let races = borrow_state(state)?
+        .character_create_valid_races
+        .get(&class_id)
+        .cloned()
+        .unwrap_or_default();
+    let result = create_table(state);
+    state.push(result);
+    for (index, race) in races.iter().enumerate() {
+        let row = valid_race_row(state, race);
+        set_table_array(state, result, index as i64 + 1, row);
+    }
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn valid_race_row(state: &mut LuaState, race: &ClassRaceInput) -> Val {
+    let row = create_table(state);
+    table_set_static(state, row, "raceID", Val::Num(race.race_id as f64));
+    let name = create_string(state, &race.name);
+    table_set_static(state, row, "name", name);
+    let faction = create_string(state, &race.faction);
+    table_set_static(state, row, "factionInternalName", faction);
+    table_set_static(state, row, "isAlliedRace", Val::Bool(race.is_allied));
+    table_set_static(state, row, "isNeutralRace", Val::Bool(race.is_neutral));
+    row
 }
 
 #[cfg(feature = "client-retail")]

@@ -275,11 +275,6 @@ if rawget(C_CharacterCreation, "GetNameForRace") == nil then
         return raceData and raceData.name or "Human"
     end
 end
-if rawget(C_CharacterCreation, "GetValidRacesForClass") == nil then
-    function C_CharacterCreation.GetValidRacesForClass(_classID)
-        return C_CharacterCreation.GetAvailableRaces()
-    end
-end
 if rawget(C_CharacterCreation, "GetAlliedRaceAchievementRequirements") == nil then
     function C_CharacterCreation.GetAlliedRaceAchievementRequirements(_raceID)
         return {}
@@ -561,6 +556,11 @@ const LEGACY_CLASS_RESTRICTIONS_LUA: &str = r#"
 if rawget(C_CharacterCreation, "GetClassAchievementRequirements") == nil then
     function C_CharacterCreation.GetClassAchievementRequirements(_raceID, _classID)
         return {}
+    end
+end
+if rawget(C_CharacterCreation, "GetValidRacesForClass") == nil then
+    function C_CharacterCreation.GetValidRacesForClass(_classID)
+        return C_CharacterCreation.GetAvailableRaces()
     end
 end
 "#;
