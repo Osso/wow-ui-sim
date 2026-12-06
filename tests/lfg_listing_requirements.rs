@@ -290,7 +290,8 @@ fn seed_invited_application(env: &WowLuaEnv, id: u32) {
 #[test]
 fn original_group_finder_scenario_search_selects_matching_listings() {
     let env = gap_group_finder_env();
-    let (a, b): (u32, u32) = env.eval(SCENARIO_SEARCH_LISTINGS).unwrap();
+    let (a, b): (i64, i64) = env.eval(SCENARIO_SEARCH_LISTINGS).unwrap();
+    let (a, b) = (u32::try_from(a).unwrap(), u32::try_from(b).unwrap());
     {
         let state = env.state();
         let mut sim = state.borrow_mut();
