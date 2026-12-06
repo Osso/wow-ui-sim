@@ -1026,7 +1026,7 @@ const PLACED_DECOR_LIST_FIXTURE: &str = r#"
     list:Hide()
     list:Show()
     list:UpdateData()
-    A_Admin.SetManualClock(true)
+    A_Admin.SetManualClock(GetTime())
     A_Admin.AdvanceTime(0.1)
     local function row(guid)
         for _, frame in list.ScrollBox:EnumerateFrames() do
