@@ -47,6 +47,8 @@ pub mod current_house;
 pub(crate) mod house_finder;
 #[cfg(feature = "client-retail")]
 pub(crate) mod owned_houses;
+#[cfg(feature = "client-retail")]
+pub(crate) mod room_customization;
 
 use crate::c_api::helpers::ensure_namespace;
 #[cfg(feature = "housing-blueprints")]
@@ -90,7 +92,8 @@ pub(crate) fn register_admin(
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
     let builder = owned_houses::register_admin(builder)?;
     let builder = catalog::register_admin(builder)?;
-    house_finder::register_admin(builder)
+    let builder = house_finder::register_admin(builder)?;
+    room_customization::register_admin(builder)
 }
 
 pub(crate) fn register_c_housing_surface(state: &mut LuaState) -> LuaResult<()> {
