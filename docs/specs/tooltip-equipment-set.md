@@ -13,6 +13,7 @@
 - Inventory slots are the 19 equipment slots, using the pinned slot labels
   (`HEADSLOT` … `TABARDSLOT`, with distinct finger and trinket label keys).
 - The identity is `Enum.TooltipDataType.EquipmentSet` with the set ID.
+- **INFERRED (R88h182 pending):** `GetAction(slot)` for a placed equipment-set action uses the saved set's identity and the same modeled summary as `GetEquipmentSet(setID)`. The exact native action-bar body composition remains UNKNOWN; other action kinds retain their existing tooltip paths.
 - An unknown set ID uses the shared `unknown_getter_failure` seam. Zero Lua
   return values are **EMULATED** simulator policy.
 - The argument is a required signed number and passes the WM94 secret-access
@@ -45,3 +46,7 @@ getter; it is registered only on those profiles.
 `tests/tooltip_equipment_set.rs` builds three saved sets with distinct
 equipped/inventory/ignored counts and asserts the header, the count selection and
 the reverse-order miss list, plus the unknown-set route.
+
+**VERIFIED source:** Retail, PTR and Forever `TooltipInfoDocumentation.lua:27,271` declare `GetAction` and `GetEquipmentSet`. Retail `Blizzard_ActionBar/Shared/ActionButton.lua:1081` and Forever `Shared/ActionButton.lua:1125` call `SetAction`, selected by `Blizzard_ActionBar.toc` (Retail 38–42, Forever 22–27); `TooltipDataHandler.lua:586` maps to `GetAction`. Forever `Camelot/PaperDollFrame.lua:2728` supplies the row-hover control through `SetEquipmentSet` (selected by `Blizzard_UIPanels_Game.toc:53`).
+
+`tests/visible_ui_defects.rs::original_equipment_action_first_hover` and `original_equipment_action_second_hover` create two named sets in the original equipment manager, hover the selected row, and check visible tooltip identity on the original action button. Retail drags the row into the action slot; Forever supplies the placed action directly because the equipment-set cursor is not modeled there. The same action button's spell hover is the control.

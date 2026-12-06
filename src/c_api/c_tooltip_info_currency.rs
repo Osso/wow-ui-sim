@@ -272,17 +272,39 @@ pub(crate) fn get_quest_currency(state: &mut LuaState) -> LuaResult<u32> {
     let Some(quest_id) = active_npc_dialog_quest(state)? else {
         return crate::c_api::tooltip_data::unknown_getter_failure();
     };
-    let Some((currency_id, raw_quantity)) =
-        find_quest_currency_source(state, quest_id, selector, source_index)?
+    let Some((currency_id, amount)) = npc_quest_currency(state, quest_id, selector, source_index)?
     else {
         return crate::c_api::tooltip_data::unknown_getter_failure();
     };
-    let amount = normalize_amount(state, currency_id, raw_quantity)?;
     let Some(tooltip) = build_currency_tooltip(state, currency_id, amount)? else {
         return crate::c_api::tooltip_data::unknown_getter_failure();
     };
     state.push(tooltip);
     Ok(1)
+}
+
+// INFERRED (R88h182): the progress row already exposes its amount in display units.
+fn npc_quest_currency(
+    state: &LuaState,
+    quest_id: i32,
+    selector: String,
+    index: usize,
+) -> LuaResult<Option<(i32, Option<i32>)>> {
+    if selector == "required" {
+        let sim = borrow_state(state)?;
+        if let Some(requirements) =
+            crate::c_api::quest_objectives::progress_requirements_for_active_dialog(&sim)
+        {
+            return Ok(requirements
+                .currencies
+                .get(index)
+                .map(|row| (row.currency_id, Some(row.required_amount))));
+        }
+    }
+    let Some((id, quantity)) = find_quest_currency_source(state, quest_id, selector, index)? else {
+        return Ok(None);
+    };
+    Ok(Some((id, normalize_amount(state, id, quantity)?)))
 }
 
 fn active_npc_dialog_quest(state: &LuaState) -> LuaResult<Option<i32>> {
