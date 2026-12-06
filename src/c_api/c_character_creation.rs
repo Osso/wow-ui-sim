@@ -47,6 +47,8 @@ pub(super) fn register_creation_restrictions(state: &mut LuaState) -> LuaResult<
     table_set_rust_fn_static(state, ns, "GetBlockedRaces", get_blocked_races)?;
     table_set_rust_fn_static(state, ns, "GetCreateBackgroundModel", background_model)?;
     #[cfg(feature = "client-retail")]
+    register_template_catalog(state, ns)?;
+    #[cfg(feature = "client-retail")]
     table_set_rust_fn_static(
         state,
         ns,
@@ -68,6 +70,40 @@ fn background_model(state: &mut LuaState) -> LuaResult<u32> {
     let id = borrow_state(state)?.character_create_background_model;
     state.push(Val::Num(f64::from(id)));
     Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn register_template_catalog(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(state, ns, "GetNumCharacterTemplates", template_count)?;
+    table_set_rust_fn_static(state, ns, "GetCharacterTemplateInfo", template_info)
+}
+
+#[cfg(feature = "client-retail")]
+fn template_count(state: &mut LuaState) -> LuaResult<u32> {
+    let count = borrow_state(state)?.character_create_templates.len();
+    state.push(Val::Num(count as f64));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn template_info(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let index = u32::from_stack(state, 1)?;
+    let Some(offset) = index.checked_sub(1) else {
+        return Ok(0);
+    };
+    let template = borrow_state(state)?
+        .character_create_templates
+        .get(offset as usize)
+        .cloned();
+    let Some((name, description)) = template else {
+        return Ok(0);
+    };
+    let name = create_string(state, &name);
+    state.push(name);
+    let description = create_string(state, &description);
+    state.push(description);
+    Ok(2)
 }
 
 #[cfg(feature = "client-retail")]

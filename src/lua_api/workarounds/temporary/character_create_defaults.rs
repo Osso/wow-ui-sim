@@ -196,11 +196,6 @@ rawset(_G, "__wow_selected_class_id", rawget(_G, "__wow_selected_class_id") or c
 rawset(_G, "__wow_selected_sex_id", rawget(_G, "__wow_selected_sex_id") or 0)
 rawset(_G, "__wow_character_create_type", rawget(_G, "__wow_character_create_type") or (Enum ~= nil and Enum.CharacterCreateType ~= nil and Enum.CharacterCreateType.Normal or 0))
 
-if rawget(C_CharacterCreation, "GetNumCharacterTemplates") == nil then
-    function C_CharacterCreation.GetNumCharacterTemplates()
-        return 0
-    end
-end
 if rawget(C_CharacterCreation, "GetSelectedRace") == nil then
     function C_CharacterCreation.GetSelectedRace()
         return rawget(_G, "__wow_selected_race_id") or races[1].raceID
@@ -607,6 +602,23 @@ if rawget(C_CharacterCreation, "GetCreateBackgroundModel") == nil then
 end
 "#;
 
+#[cfg(not(feature = "client-retail"))]
+const LEGACY_TEMPLATE_CATALOG_LUA: &str = r#"
+if rawget(C_CharacterCreation, "GetNumCharacterTemplates") == nil then
+    function C_CharacterCreation.GetNumCharacterTemplates()
+        return 0
+    end
+end
+"#;
+
+fn apply_legacy_catalog_defaults(_lua: &mut rilua::Lua) -> crate::Result<()> {
+    #[cfg(not(feature = "client-retail"))]
+    _lua.exec(LEGACY_TEMPLATE_CATALOG_LUA)?;
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    _lua.exec(LEGACY_CREATION_BACKGROUND_LUA)?;
+    Ok(())
+}
+
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
         lua.exec("rawset(_G, '__wow_character_create_publish_racial_abilities', true)")?;
@@ -629,8 +641,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     ]
     .concat();
     lua.exec(&source)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    lua.exec(LEGACY_CREATION_BACKGROUND_LUA)?;
+    apply_legacy_catalog_defaults(lua)?;
     crate::c_api::c_character_creation_seen::install(lua)?;
     patch_preview_defaults(lua)?;
     patch_ptr_defaults(lua)
