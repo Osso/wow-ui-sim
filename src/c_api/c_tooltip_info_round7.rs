@@ -370,7 +370,7 @@ fn publish_quest_log_special_item(state: &mut LuaState) -> LuaResult<u32> {
         return no_values();
     }
     let Some((quest_id, is_not_ready)) = quest_cache_lookup_for_index(state, quest_index) else {
-        return no_values();
+        return publish_supplied_quest_special_item(state, quest_index);
     };
     if is_not_ready {
         borrow_state_mut(state)?
@@ -381,6 +381,31 @@ fn publish_quest_log_special_item(state: &mut LuaState) -> LuaResult<u32> {
         return no_values();
     }
     publish_ready_quest_special_item(state, quest_id)
+}
+
+// INFERRED: the legacy scenario supplies an item ID, not a selected instance.
+fn publish_supplied_quest_special_item(state: &mut LuaState, quest_index: i32) -> LuaResult<u32> {
+    use crate::c_api::c_quest_log::{QuestLogIndexKind, classify_quest_log_index};
+    let item = {
+        let sim = borrow_state(state)?;
+        let log = &sim.quest_log_entries;
+        if !matches!(
+            classify_quest_log_index(log, quest_index),
+            Some(QuestLogIndexKind::Quest(_))
+        ) {
+            return no_values();
+        }
+        log.quest_special_item_inputs
+            .special_item_ids_by_log_index
+            .get(&quest_index)
+            .and_then(|&id| sim.item_info(id).map(|item| (id, item.clone())))
+    };
+    let Some((id, item)) = item else {
+        return no_values();
+    };
+    let data = tooltip_for_item_context(state, id, Some(&item));
+    state.push(data);
+    Ok(1)
 }
 
 fn publish_ready_quest_special_item(state: &mut LuaState, quest_id: i32) -> LuaResult<u32> {
