@@ -221,8 +221,24 @@ fn register_inventory_slot_methods(
         state,
         ns,
         "GetInventorySlotInfoForInvSlot",
-        inventory_slot::get_inventory_slot_info,
+        get_inventory_slot_info_for_inv_slot,
     )
+}
+
+fn get_inventory_slot_info_for_inv_slot(state: &mut LuaState) -> LuaResult<u32> {
+    // VERIFIED: Retail PaperDollInfoDocumentation.lua:173; Forever :182.
+    let Val::Num(id) = stack_val(state, 1) else {
+        return Ok(0);
+    };
+    let Some((name, icon)) = inventory_slot::lookup_numeric_slot(id) else {
+        return Ok(0);
+    };
+    let slot_name = crate::lua_api::methods::create_string_static(state, name);
+    state.push(Val::Num(id));
+    state.push(Val::Num(f64::from(icon)));
+    state.push(Val::Bool(false));
+    state.push(slot_name);
+    Ok(4)
 }
 
 fn get_armor_effectiveness(state: &mut LuaState) -> LuaResult<u32> {

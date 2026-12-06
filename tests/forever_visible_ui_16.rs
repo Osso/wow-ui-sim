@@ -435,6 +435,60 @@ fn original_compact_raid_hover_displays_distinct_member_tooltips() {
         .unwrap();
 }
 
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_retail_empty_slot_lookup_displays_distinct_labels() {
+    startup().exec(r#"
+        A_Admin.UnequipItem(INVSLOT_HEAD)
+        A_Admin.UnequipItem(INVSLOT_NECK)
+        ToggleCharacter('PaperDollFrame')
+        A_Admin.AdvanceTime(.3)
+        for _, case in ipairs({{CharacterHeadSlot,HEADSLOT},{CharacterNeckSlot,NECKSLOT}}) do
+            local button, label = unpack(case)
+            assert(button:IsVisible())
+            button:SetTooltipAnchor(GameTooltip)
+            ItemUtil.DisplayEquipSlotTooltip(button,GameTooltip,button:GetID(),true,false)
+            assert(GameTooltip:IsVisible() and GameTooltip:NumLines() == 1)
+            assert(GameTooltip:GetLeftLine(1):GetText() == label)
+            GameTooltip:Hide()
+        end
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_raid_roster_hover_displays_name_level_and_class() {
+    startup().exec(RAID_ROSTER_TOOLTIPS).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+const RAID_ROSTER_TOOLTIPS: &str = r#"
+    A_Admin.SetPartySize(3)
+    A_Admin.SetPartyMember(1, 'Audit Brakka', 1, 42)
+    A_Admin.SetPartyMember(2, 'Audit Jaina', 8, 35)
+    A_Admin.FireEvent('GROUP_ROSTER_UPDATE')
+    A_Admin.AdvanceTime(.3)
+    C_PartyInfo.ConvertToRaid()
+    A_Admin.FireEvent('GROUP_ROSTER_UPDATE')
+    A_Admin.AdvanceTime(.3)
+    ToggleRaidFrame()
+    A_Admin.AdvanceTime(.3)
+    for _, case in ipairs({{2,'Audit Brakka','Level 42','Warrior'},{3,'Audit Jaina','Level 35','Mage'}}) do
+        local row = _G['RaidGroupButton'..case[1]]
+        assert(row:IsVisible() and row.unit == 'raid'..case[1], 'raid row '..case[1])
+        A_Admin.SetMouseOverFrame(row)
+        row:GetScript('OnEnter')(row)
+        A_Admin.AdvanceTime(.3)
+        assert(GameTooltip:IsVisible() and GameTooltip:NumLines() >= 4, 'tooltip lines for '..case[2])
+        assert(GameTooltipTextLeft1:GetText() == case[2], 'name')
+        assert(GameTooltipTextLeft2:GetText() == case[3], 'level')
+        assert(GameTooltipTextLeft4:GetText() == case[4], 'class')
+        local name, unit, guid = GameTooltip:GetUnit()
+        assert(name == case[2] and guid == UnitGUID(row.unit) and guid == UnitGUID(unit), 'tooltip identity')
+        row:GetScript('OnLeave')(row)
+    end
+"#;
+
 #[test]
 fn original_world_map_hover_displays_distinct_quest_tooltips() {
     let env = startup();

@@ -17,6 +17,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, table, "GetFlyoutID", flyout_id)?;
     table_set_rust_fn_static(state, table, "GetFlyoutInfo", flyout_info)?;
     table_set_rust_fn_static(state, table, "GetFlyoutSlotInfo", flyout_slot_info)?;
+    // VERIFIED: Forever FlyoutDocumentation.lua:77–89.
+    table_set_rust_fn_static(state, table, "GetFlyoutTexture", flyout_texture)?;
     table_set_rust_fn_static(state, table, "GetNumFlyouts", num_flyouts)
 }
 
@@ -41,6 +43,19 @@ fn flyout_id(state: &mut LuaState) -> LuaResult<u32> {
     };
     let Some(id) = id else { return Ok(0) };
     state.push(Val::Num(f64::from(id)));
+    Ok(1)
+}
+
+fn flyout_texture(state: &mut LuaState) -> LuaResult<u32> {
+    let id = u32::from_stack(state, 1)?;
+    let texture_id = borrow_state(state)?
+        .spell_flyouts
+        .get(&id)
+        .and_then(|info| info.texture_id);
+    let Some(texture_id) = texture_id else {
+        return Ok(0);
+    };
+    state.push(Val::Num(f64::from(texture_id)));
     Ok(1)
 }
 
@@ -133,6 +148,7 @@ fn decode_flyout(state: &mut LuaState, row: Val) -> LuaResult<SpellFlyoutInfo> {
     let name = required_text(state, row, "name")?;
     let description = required_text(state, row, "description")?;
     let is_known = required_bool(state, row, "isKnown")?;
+    let texture_id = optional_texture_id(state, row)?;
     let slot_rows = table_get(state, row, "slots");
     let slots = read_array(state, slot_rows)?
         .into_iter()
@@ -142,8 +158,16 @@ fn decode_flyout(state: &mut LuaState, row: Val) -> LuaResult<SpellFlyoutInfo> {
         name,
         description,
         is_known,
+        texture_id,
         slots,
     })
+}
+
+fn optional_texture_id(state: &mut LuaState, row: Val) -> LuaResult<Option<u32>> {
+    match table_get(state, row, "textureID") {
+        Val::Nil => Ok(None),
+        value => read_id(value, "textureID").map(Some),
+    }
 }
 
 fn decode_slot(state: &mut LuaState, row: Val) -> LuaResult<SpellFlyoutSlot> {

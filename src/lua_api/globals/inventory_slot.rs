@@ -68,6 +68,16 @@ pub(crate) fn lookup_slot(name: &str) -> Option<(i32, i32)> {
         .map(|(_, id, icon)| (*id, *icon))
 }
 
+/// Numeric IDs must identify a unique catalog entry; bag/profession ID collisions
+/// in the legacy name catalog do not establish a native numeric slot name.
+pub(crate) fn lookup_numeric_slot(id: f64) -> Option<(&'static str, i32)> {
+    let mut matches = INVENTORY_SLOTS
+        .iter()
+        .filter(|(_, slot_id, _)| f64::from(*slot_id) == id);
+    let (name, _, icon) = matches.next()?;
+    matches.next().is_none().then_some((*name, *icon))
+}
+
 pub(crate) fn get_inventory_slot_info(state: &mut LuaState) -> LuaResult<u32> {
     let name_val = crate::lua_bridge::stack_val(state, 1);
     let name = match name_val {
