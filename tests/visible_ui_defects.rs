@@ -1748,7 +1748,8 @@ fn forever_backpack_hover_renders_socket_texture_rows() {
     let env = item_consumer_env();
     for (index, colors) in [(1, vec!["Blue", "Red"]), (2, vec!["Yellow"])] {
         for inventory in [true, false] {
-            let input = format!("local items={{1728,128934}}; local retail=false; local selected={index}; local inventoryOnly={inventory}");
+            let initialize_clock = index == 1 && inventory;
+            let input = format!("local items={{1728,128934}}; local retail=false; local selected={index}; local inventoryOnly={inventory}; local keepClock={}", !initialize_clock);
             env.exec(&format!("{input}\n{BACKPACK_SOCKET_HOVER}")).unwrap();
             assert_eq!(rendered_socket_colors(&env), colors);
             env.exec("GameTooltip:Hide()").unwrap();
@@ -1785,7 +1786,7 @@ fn rendered_socket_colors(env: &WowLuaEnv) -> Vec<String> {
 const BACKPACK_SOCKET_HOVER: &str = r#"
     local popup = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
     if popup then popup:GetButton2():Click() end
-    A_Admin.SetManualClock(100)
+    if not keepClock then A_Admin.SetManualClock(100) end
     A_Admin.ClearBags()
     A_Admin.AddBagItem(0,5,items[1],1)
     A_Admin.AddBagItem(0,6,items[2],1)
