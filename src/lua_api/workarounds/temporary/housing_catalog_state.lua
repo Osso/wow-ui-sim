@@ -698,8 +698,7 @@ C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
   ClearTargetRoomComponent = __wow_noop,
   CommitDyesForSelectedDecor = function() return true end,
   GetNumDyesToSpendOnSelectedDecor = function() return 0 end,
-  GetPreviewDyesOnSelectedDecor = function() return {} end,
-  GetRecentlyUsedDyes = function() return {} end,
+
   SetGridSnapEnabled = __wow_noop,
   SetGridVisible = __wow_noop,
   SetRoomComponentCeilingType = __wow_noop,
@@ -715,6 +714,8 @@ if not retail then
   })
   C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
     GetNumDyesToRemoveOnSelectedDecor = function() return 0 end,
+    GetPreviewDyesOnSelectedDecor = function() return {} end,
+    GetRecentlyUsedDyes = function() return {} end,
   })
 end
 if not retail then
@@ -821,8 +822,12 @@ C_HouseExterior = __wow_merge_namespace(C_HouseExterior, {
   IsAnyDecorAttachedToCoreFixture = function(coreFixtureType)
     return coreFixtureType == Enum.HousingFixtureType.Base
   end,
-  IsAnyDecorAttachedToDoor = function() return true end,
 })
+if not retail then
+  C_HouseExterior = __wow_merge_namespace(C_HouseExterior, {
+    IsAnyDecorAttachedToDoor = function() return true end,
+  })
+end
 C_HousingCatalog = __wow_merge_namespace(C_HousingCatalog, {
   DeletePreviewCartDecor = __wow_noop,
   GetDecorMaxOwnedCount = legacy and function() return 99 end or nil,
