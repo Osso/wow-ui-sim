@@ -100,6 +100,9 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         ("GetSelectedRoomComponentInfo", selected_component),
         ("IsRoomComponentSelected", is_component_selected),
         ("ClearTargetRoomComponent", clear_component_selection),
+        ("ApplyThemeToSelectedRoomComponent", apply_theme),
+        ("ApplyWallpaperToSelectedRoomComponent", apply_wallpaper),
+        ("SetRoomComponentCeilingType", set_ceiling_type),
     ] {
         table_set_rust_fn_static(state, ns, name, function)?;
     }
@@ -236,5 +239,87 @@ fn is_component_selected(state: &mut LuaState) -> LuaResult<u32> {
 
 fn clear_component_selection(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?.housing.room_customization.selected = None;
+    Ok(0)
+}
+
+// VERIFIED: HousingCustomizeModeUIDocumentation.lua:46–55,68–77,332–342,419–426.
+// INFERRED: accept changes only to supplied, customizable component observations.
+fn apply_theme(state: &mut LuaState) -> LuaResult<u32> {
+    let theme = selector(&authenticate_arguments(state)?, 0)?;
+    change_selected_component(state, |_, component| {
+        if !component.available_theme_sets.contains(&theme)
+            || component.current_theme_set == Some(theme)
+        {
+            return false;
+        }
+        component.current_theme_set = Some(theme);
+        true
+    })
+}
+
+fn apply_wallpaper(state: &mut LuaState) -> LuaResult<u32> {
+    let texture = selector(&authenticate_arguments(state)?, 0)?;
+    change_selected_component(state, |catalog, component| {
+        let available = catalog
+            .wallpapers
+            .get(&component.component_type)
+            .is_some_and(|records| records.iter().any(|record| record.record_id == texture));
+        if !available || component.current_texture == Some(texture) {
+            return false;
+        }
+        // The selector names the texture record, not the separate wallpaper ID.
+        component.current_texture = Some(texture);
+        true
+    })
+}
+
+fn set_ceiling_type(state: &mut LuaState) -> LuaResult<u32> {
+    let args = authenticate_arguments(state)?;
+    let room = String::from_stack(state, 1)?;
+    let id = selector(&args, 1)?;
+    let ceiling_type = selector(&args, 2)?;
+    // VERIFIED: PlayerHousingConstantsDocumentation.lua:383–391,483–496.
+    const CEILING: i32 = 3;
+    const FLAT: i32 = 0;
+    const VAULTED: i32 = 1;
+    change_selected_component(state, |catalog, component| {
+        let supported = ceiling_type == FLAT
+            || (ceiling_type == VAULTED && catalog.variants.contains(&(id, ceiling_type)));
+        if component.room_guid != room
+            || component.component_id != id
+            || component.component_type != CEILING
+            || !supported
+            || component.ceiling_type == ceiling_type
+        {
+            return false;
+        }
+        component.ceiling_type = ceiling_type;
+        true
+    })
+}
+
+fn change_selected_component(
+    state: &mut LuaState,
+    change: impl Fn(&RoomCustomizationState, &mut RoomComponent) -> bool,
+) -> LuaResult<u32> {
+    let identity = {
+        let mut sim = borrow_state_mut(state)?;
+        let catalog = &mut sim.housing.room_customization;
+        let Some(mut selected) = catalog.selected.clone() else {
+            return Ok(0);
+        };
+        if !selected.can_be_customized || !change(catalog, &mut selected) {
+            return Ok(0);
+        }
+        let identity = (selected.room_guid.clone(), selected.component_id);
+        catalog.selected = Some(selected);
+        identity
+    };
+    let room = create_string(state, &identity.0);
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+        state,
+        "HOUSING_ROOM_COMPONENT_CUSTOMIZATION_CHANGED",
+        &[room, Val::Num(f64::from(identity.1))],
+    )?;
     Ok(0)
 }
