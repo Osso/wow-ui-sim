@@ -267,17 +267,29 @@ fn supplied_equipped_art_metadata_drives_original_toast(env: &WowLuaEnv) {
 prefork_full_ui_case! {
 fn supplied_respec_cost_selects_original_prompt(env: &WowLuaEnv) {
     env.exec(r#"assert(C_AddOns.LoadAddOn('Blizzard_ArtifactUI')); A_Admin.SetArtifactObservations([[{"respecCosts":{"128910":12,"128911":42}}]])"#).unwrap();
-    for (item_id, dialog) in [(128910, "CONFIRM_ARTIFACT_RESPEC"), (128911, "NOT_ENOUGH_POWER_ARTIFACT_RESPEC")] {
-        let mut artifact = sample_artifact();
-        artifact.item_id = item_id;
-        env.state().borrow_mut().viewed_artifact.info = Some(artifact);
-        env.state().borrow_mut().viewed_artifact.points_remaining = 20;
+    for (item_id, cost, dialog) in [(128910, 12, "CONFIRM_ARTIFACT_RESPEC"), (128911, 42, "NOT_ENOUGH_POWER_ARTIFACT_RESPEC")] {
+        seed_respec_view(env, item_id);
         env.exec("GameEvent.HandleArtifactRespecPrompt()").unwrap();
-        let shown: bool = env.eval(&format!("return StaticPopup_FindVisible('{dialog}') ~= nil")).unwrap();
+        let (actual_cost, shown): (i64, bool) = env.eval(&format!(
+            "return C_ArtifactUI.GetRespecCost(), StaticPopup_FindVisible('{dialog}') ~= nil"
+        )).unwrap();
+        assert_eq!(actual_cost, cost, "viewed artifact must survive panel opening");
         assert!(shown, "{dialog}");
         env.exec(&format!("StaticPopup_Hide('{dialog}')")).unwrap();
     }
 }
+}
+
+#[cfg(feature = "client-retail")]
+fn seed_respec_view(env: &WowLuaEnv, item_id: i32) {
+    let mut artifact = sample_artifact();
+    artifact.item_id = item_id;
+    let mut sim = env.state().borrow_mut();
+    sim.viewed_artifact.info = Some(artifact);
+    sim.viewed_artifact.points_remaining = 20;
+    sim.viewed_artifact.is_at_forge = true;
+    sim.viewed_artifact.respec_npc_active = true;
+    sim.viewed_artifact.total_purchased_ranks = 7;
 }
 
 #[cfg(feature = "client-wowforever")]
