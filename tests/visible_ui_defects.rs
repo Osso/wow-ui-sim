@@ -1742,6 +1742,41 @@ fn backpack_hover_displays_selected_socket_rows() {
     env.exec(&format!("{items}\n{BACKPACK_SOCKET_HOVER}")).unwrap();
 }
 
+#[cfg(all(feature = "client-wowforever", feature = "gui"))]
+#[test]
+fn forever_backpack_hover_renders_socket_texture_rows() {
+    let env = item_consumer_env();
+    for (index, colors) in [(1, vec!["Blue", "Red"]), (2, vec!["Yellow"])] {
+        for inventory in [true, false] {
+            let input = format!("local items={{1728,128934}}; local retail=false; local selected={index}; local inventoryOnly={inventory}");
+            env.exec(&format!("{input}\n{BACKPACK_SOCKET_HOVER}")).unwrap();
+            assert_eq!(rendered_socket_colors(&env), colors);
+            env.exec("GameTooltip:Hide()").unwrap();
+            assert!(rendered_socket_colors(&env).is_empty());
+        }
+    }
+}
+
+#[cfg(all(feature = "client-wowforever", feature = "gui"))]
+fn rendered_socket_colors(env: &WowLuaEnv) -> Vec<String> {
+    use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry, tooltip};
+    use wow_ui_sim::render::{GlyphAtlas, WowFontSystem};
+    let mut fonts = WowFontSystem::new();
+    let mut glyphs = GlyphAtlas::new();
+    let mut sim = env.state().borrow_mut();
+    tooltip::prepare_tooltip_layout(&mut sim, &mut fonts);
+    sim.ensure_layout_rects();
+    let buckets = sim.get_strata_buckets().unwrap().clone();
+    let data = tooltip::collect_tooltip_data(&sim);
+    let batch = build_quad_batch_for_registry(RegistryQuadBatchParams::new(&sim.widgets, (sim.screen_width, sim.screen_height), &buckets)
+        .root_name(Some("GameTooltip")).text_ctx(Some((&mut fonts, &mut glyphs))).tooltip_data(Some(&data)));
+    let mut colors: Vec<_> = batch.texture_requests.iter().filter_map(|request| {
+        request.path.strip_prefix("Interface\\ItemSocketingFrame\\UI-EmptySocket-").map(str::to_owned)
+    }).collect();
+    colors.sort();
+    colors
+}
+
 const BACKPACK_SOCKET_HOVER: &str = r#"
     local popup = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
     if popup then popup:GetButton2():Click() end
@@ -1791,21 +1826,24 @@ const BACKPACK_SOCKET_HOVER: &str = r#"
         assert(next(textures) == nil, 'stale socket texture')
     end
     for index, colors in ipairs({{'Red','Blue'}, {'Yellow'}}) do
+        if not selected or index == selected then
         local slot, id = index+4, items[index]
         local button = buttonFor(slot)
         GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
         GameTooltip:SetInventoryItemByID(id)
         assert(GameTooltip:GetPrimaryTooltipInfo().getterName == 'GetInventoryItemByID')
         checkTooltip(slot, id, colors)
-        checkSocketTextures(colors)
+        if retail then checkSocketTextures(colors) end
+        if inventoryOnly then return end
         GameTooltip:Hide(); A_Admin.SetMouseOverFrame(button)
         button:GetScript('OnEnter')(button); A_Admin.AdvanceTime(.3)
         assert(GameTooltip:IsVisible() and GameTooltip:GetLeftLine(1):GetText() == C_Item.GetItemNameByID(id))
         assert(GameTooltip:GetPrimaryTooltipInfo().getterName == 'GetBagItem')
         checkTooltip(slot, id, colors)
-        checkSocketTextures(colors)
+        if retail then checkSocketTextures(colors) end
+        if selected then return end
         GameTooltip:Hide()
-        checkSocketTextures({})
+        if retail then checkSocketTextures({}) end
         if retail then
             A_Admin.SetShiftKeyDown(true); assert(IsModifiedClick('EXPANDITEM'))
             button:Click('RightButton'); A_Admin.SetShiftKeyDown(false); A_Admin.AdvanceTime(.4)
@@ -1817,6 +1855,7 @@ const BACKPACK_SOCKET_HOVER: &str = r#"
             assert(shown == #colors)
             for i, color in ipairs(colors) do assert(C_ItemSocketInfo.GetSocketTypes(i) == color) end
             HideUIPanel(ItemSocketingFrame); A_Admin.AdvanceTime(.3)
+        end
         end
     end
 "#;

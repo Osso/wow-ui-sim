@@ -371,7 +371,7 @@ fn add_texture_line(
         .or_default()
         .lines
         .push(TooltipLine {
-            left_text: String::new(),
+            left_text: legacy_texture_row_text(&texture),
             left_color: (1.0, 1.0, 1.0),
             left_segments: Vec::new(),
             right_text: None,
@@ -394,16 +394,39 @@ pub(super) fn add_texture(state: &mut LuaState) -> LuaResult<u32> {
         super::attachments::add_texture(state, tooltip_id)?;
         return Ok(0);
     }
-    let texture = match stack_val(state, 2) {
-        Val::Num(value) if value >= 0.0 => Some(TooltipTexture::FileDataId(value as u32)),
-        value => val_to_string(state, value)
-            .and_then(|text| text.parse::<u32>().ok())
-            .map(TooltipTexture::FileDataId),
-    };
+    let texture = legacy_texture_source(state);
     let Some(texture) = texture else {
         return Ok(0);
     };
     add_texture_line(state, tooltip_id, texture)
+}
+
+fn legacy_texture_source(state: &LuaState) -> Option<TooltipTexture> {
+    match stack_val(state, 2) {
+        Val::Num(value) if value >= 0.0 => Some(TooltipTexture::FileDataId(value as u32)),
+        value => {
+            let text = val_to_string(state, value)?;
+            if let Ok(id) = text.parse::<u32>() {
+                Some(TooltipTexture::FileDataId(id))
+            } else if crate::client_profile::ACTIVE
+                == crate::client_profile::ClientProfile::WowForever
+                && !text.trim().is_empty()
+            {
+                Some(TooltipTexture::Path(text))
+            } else {
+                None
+            }
+        }
+    }
+}
+
+/// INFERRED Camelot presentation: preserve the separate texture-row policy,
+/// using the same existing inline icon renderer as ordinary tooltip text.
+fn legacy_texture_row_text(texture: &TooltipTexture) -> String {
+    match texture {
+        TooltipTexture::Path(path) => format!("|T{path}:{}|t", super::sizing::TEXTURE_LINE_SIZE),
+        _ => String::new(),
+    }
 }
 
 pub(super) fn add_atlas(state: &mut LuaState) -> LuaResult<u32> {
