@@ -565,7 +565,7 @@ pub struct LfgActiveEntry {
 /// The role counts (`tanks` + `healers` + `damagers` + `no_role`) should
 /// equal `num_members` so `LFGListGroupDataDisplayEnumerate_Update` doesn't
 /// run off the end of its icon array.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct PremadeListing {
     pub metadata: crate::c_api::c_lfg_list_search::SearchMetadata,
     pub search_result_id: u32,
