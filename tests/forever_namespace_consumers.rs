@@ -469,6 +469,36 @@ fn forever_original_recent_allies_social_view_searches_supplied_rows() {
 
 #[cfg(feature = "client-wowforever")]
 #[test]
+fn forever_original_gamepad_flyout_displays_supplied_textures() {
+    let env = consumer_env();
+    load_action_button(&env);
+    load_original(&env, "Blizzard_GamepadActionBars/ActionBarButton.lua");
+    env.exec(FLYOUT_ARTWORK).unwrap();
+    assert_no_errors(&env);
+}
+
+#[cfg(feature = "client-wowforever")]
+const FLYOUT_ARTWORK: &str = r#"
+    A_Admin.SetSpellFlyouts({
+        {flyoutID=90, name='First', description='Travel', isKnown=true, slots={}, textureID=136516},
+        {flyoutID=17, name='Second', description='Support', isKnown=true, slots={}, textureID=136519},
+    })
+    local frame = CreateFrame('Frame')
+    Mixin(frame, GamepadActionBarButtonFlyoutMixin)
+    frame.icon = frame:CreateTexture()
+    frame.isFlyoutAction = true
+    for _, case in ipairs({{90,136516}, {17,136519}}) do
+        frame.flyoutID = case[1]
+        frame:UpdateFlyoutActionIcon()
+        assert(frame.icon:GetTexture() == case[2], 'missing flyout artwork: '..case[1])
+    end
+    A_Admin.SetSpellFlyouts({{flyoutID=17, name='Second', description='', isKnown=true, slots={}}})
+    frame:UpdateFlyoutActionIcon()
+    assert(frame.icon:GetTexture() == nil, 'missing supplied artwork must clear the icon')
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
 fn forever_original_gamepad_flyout_clears_missing_texture() {
     let env = consumer_env();
     load_action_button(&env);
