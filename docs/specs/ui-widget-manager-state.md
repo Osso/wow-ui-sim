@@ -35,6 +35,8 @@ Production `0745fe84f` supplies full bar producers, HUD selectors and host feeds
 - [ ] Unregistering a consumer stops its updates; removal and reactivation leave no stale consumer state.
 - [ ] Behavioral tests exercise activation, removal, hidden-state transitions, and unregister through the actual cached Blizzard manager consumer path.
 
+- [ ] INFERRED: Retail `A_Admin.SetUIWidgetTextSet(setID, json)` replaces supplied set membership and full TextWithState visualizations before `UPDATE_ALL_UI_WIDGETS`. The original Delves companion portrait (`Blizzard_DelvesCompanionConfiguration.lua:200–207`) registers the set via `GameTooltip_AddWidgetSet`; native set 1331 membership and visualization inputs are UNKNOWN and are not seeded or inferred. The supplied test texts are scenarios, not native data.
+
 ## How it works
 
 - [Widget architecture](../widget-system.md) — API data is consumed by Lua to create ordinary frames.

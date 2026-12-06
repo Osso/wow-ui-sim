@@ -15,6 +15,8 @@
 - [ ] `A_Admin.SetGarrisonFollowerQualityTable(followerTypeID, table)` supplies the quality-to-XP entries returned by `C_Garrison.GetFollowerQualityTable(followerTypeID)`. No generated DB2 quality table exists; an unset follower type returns an empty table. **INFERRED (R88dg pending).**
 - [ ] The Rust model and setters are registered on Retail and WoW Forever only. **VERIFIED:** PTR keeps the existing Lua shim unchanged.
 
+- [ ] INFERRED: Retail `SetGarrisonMissionThreats(missionID, json)` supplies enemy mechanic rows and bonus mechanic IDs for an existing mission; replacement of the mission list clears the old observations. `GetMissionDeploymentInfo` exposes the available mission XP and enemy rows; `GetMissionBonusAbilityEffects` exposes the bonus mechanic rows. Unspecified location, environment and enemy presentation fields remain UNKNOWN. A known empty follower count projects an empty roster; detailed follower rows are UNKNOWN for a nonzero count. `SetPlayerGarrisonType(typeID or nil)` supplies current presence for `IsPlayerInGarrison`. VERIFIED: Retail `GarrisonInfoDocumentation.lua:284–295,1377–1443` declares deployment data; original consumer `Blizzard_GarrisonMissionTemplates.lua:2646–2733` reads the other legacy queries, and `Blizzard_GarrisonMissionUI.lua:1036–1066` uses presence.
+
 ## How it works
 
 - [Lua API architecture](../lua-api.md)

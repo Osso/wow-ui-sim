@@ -50,3 +50,23 @@ fn world_quest_reward_type_flags_anima_items(env: &WowLuaEnv) {
     "#)).unwrap();
 }
 }
+
+prefork_full_ui_case! {
+fn retail_original_quest_details_render_each_supplied_reward(env: &WowLuaEnv) {
+    env.exec(r#"
+        ToggleQuestLog()
+        for _, row in ipairs({{2840,'Copper Bar',8},{1728,"Teebu's Blazing Longsword",3}}) do
+            A_Admin.SetQuestLogRewardItems(80000, {{itemID=row[1],name=row[2],count=row[3],
+                texture='Interface/Icons/INV_Misc_QuestionMark',quality=1,isUsable=true}})
+            QuestMapFrame_ShowQuestDetails(80000)
+            local detail = QuestMapFrame.DetailsFrame
+            assert(detail:IsVisible() and detail.questID==80000, 'detail not visible')
+            local reward = MapQuestInfoRewardsFrame.RewardButtons[1]
+            assert(reward:IsVisible(), 'reward button hidden')
+            assert(reward.Name:GetText()==row[2], 'wrong reward name')
+            assert(tonumber(reward.Count:GetText())==row[3], 'wrong reward count')
+            QuestMapFrame_ReturnFromQuestDetails()
+        end
+    "#).unwrap();
+}
+}

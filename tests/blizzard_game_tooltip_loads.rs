@@ -719,3 +719,96 @@ fn retail_original_tooltip_oversize_pins_later_edges(env: &WowLuaEnv) {
     "#).unwrap();
 }
 }
+
+prefork_full_ui_case! {
+fn original_talent_hover_uses_each_trait_description(env: &WowLuaEnv) {
+    env.exec(r#"
+        PlayerSpellsUtil.ToggleClassTalentFrame()
+        for _, name in ipairs({'Vision of Sanctity', 'Ardent Defender'}) do
+            local f = EnumerateFrames()
+            while f and not (f:IsVisible() and f.definitionInfo and f.nodeInfo and f:GetScript('OnEnter') and f:GetName()==name) do
+                f = EnumerateFrames(f)
+            end
+            assert(f, name .. ' node missing')
+            local spell = f:GetDefinitionInfo().spellID
+            local desc = C_Spell.GetSpellDescription(spell)
+            assert(desc and desc ~= '', name .. ' description missing')
+            A_Admin.SetMouseOverFrame(f)
+            f:GetScript('OnEnter')(f)
+            assert(GameTooltip:IsVisible(), name .. ' tooltip hidden')
+            local found = false
+            for i=1,GameTooltip:NumLines() do
+                local line = _G['GameTooltipTextLeft'..i]:GetText()
+                if line == desc then found = true end
+            end
+            assert(found, name .. ' description absent')
+            GameTooltip:Hide()
+        end
+    "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn original_currency_hover_uses_each_displayed_currency(env: &WowLuaEnv) {
+    env.exec(r#"
+        ToggleCharacter('PaperDollFrame'); CharacterFrameTab3:Click()
+        for _, row in ipairs({{2,2245,'Valorstones'},{6,3089,'Resonance Crystals'}}) do
+            local f = TokenFrame.ScrollBox:FindFrameByPredicate(function(_, data) return data.currencyIndex == row[1] end)
+            assert(f and f:IsVisible(), row[3] .. ' missing row')
+            assert(f.OnEnter == TokenEntryMixin.OnEnter and f.elementData.currencyID == row[2])
+            A_Admin.SetMouseOverFrame(f); f:GetScript('OnEnter')(f)
+            assert(GameTooltip:IsVisible(), row[3] .. ' tooltip hidden')
+            assert(GameTooltipTextLeft1:GetText() == row[3], row[3] .. ' wrong title')
+            local description = C_CurrencyInfo.GetCurrencyInfo(row[2]).description
+            assert(description ~= '' and GameTooltipTextLeft2:GetText() == description, row[3] .. ' wrong description')
+            GameTooltip:Hide()
+        end
+    "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn original_mount_action_hover_uses_each_placed_mount(env: &WowLuaEnv) {
+    env.exec(r#"
+        ToggleCollectionsJournal(1)
+        local f = ActionButton1
+        assert(f:IsVisible())
+        for _, row in ipairs({{6,'Brown Horse'},{91,'Swift Palomino'}}) do
+            local index
+            for i=1,C_MountJournal.GetNumDisplayedMounts() do
+                local name,_,_,_,_,_,_,_,_,_,collected,id = C_MountJournal.GetDisplayedMountInfo(i)
+                if id == row[1] and collected then index=i; assert(name==row[2]); break end
+            end
+            assert(index, row[2] .. ' missing mount')
+            C_MountJournal.Pickup(index); PlaceAction(f.action)
+            local kind,id = GetActionInfo(f.action)
+            assert(kind=='summonmount' and id==row[1])
+            A_Admin.SetMouseOverFrame(f); f:GetScript('OnEnter')(f)
+            assert(GameTooltip:IsVisible(), row[2] .. ' tooltip hidden')
+            assert(GameTooltipTextLeft1:GetText() == row[2], row[2] .. ' wrong title')
+            GameTooltip:Hide()
+        end
+    "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn retail_original_empty_equipment_hover_displays_slot_names(env: &WowLuaEnv) {
+    env.exec(r#"
+        A_Admin.UnequipItem(4); A_Admin.UnequipItem(17)
+        A_Admin.EquipItem(16,1728)
+        ToggleCharacter('PaperDollFrame')
+        for _, row in ipairs({{CharacterShirtSlot,SHIRTSLOT,4},{CharacterSecondaryHandSlot,SECONDARYHANDSLOT,17}}) do
+            local button,label,id=unpack(row)
+            assert(button:IsVisible() and button:GetID()==id)
+            assert(GetInventoryItemID('player',id)==nil)
+            GameTooltip:Hide(); A_Admin.SetMouseOverFrame(button); button:GetScript('OnEnter')(button)
+            assert(GameTooltip:IsVisible() and GameTooltip:NumLines()==1, label .. ' missing tooltip')
+            assert(GameTooltip:GetLeftLine(1):GetText()==label, label .. ' incorrect slot name')
+        end
+        GameTooltip:Hide(); CharacterMainHandSlot:GetScript('OnEnter')(CharacterMainHandSlot)
+        assert(GameTooltip:IsVisible() and GameTooltip:NumLines()>1)
+        assert(GameTooltip:GetLeftLine(1):GetText()==C_Item.GetItemInfo(1728))
+    "#).unwrap();
+}
+}

@@ -7,7 +7,8 @@ fn env() -> WowLuaEnv {
 
 const CURRENCY_TOOLTIP_ROWS: &str = r#"
             local byId = C_TooltipInfo.GetCurrencyByID(ExpectedWatchedID)
-            local watched = C_TooltipInfo.GetCurrencyToken(1)
+            local watched = C_TooltipInfo.GetBackpackToken(1)
+            local displayed = C_TooltipInfo.GetCurrencyToken(2)
 
             if byId.type ~= Enum.TooltipDataType.Currency then
                 return "currency_type"
@@ -25,7 +26,7 @@ const CURRENCY_TOOLTIP_ROWS: &str = r#"
                     return "fabricated_amount_line"
                 end
             end
-            if watched.lines[1].leftText ~= ExpectedWatchedName then
+            if watched.lines[1].leftText ~= ExpectedWatchedName or displayed.lines[1].leftText ~= ExpectedWatchedName then
                 return "currency_token"
             end
 
@@ -40,12 +41,11 @@ fn c_tooltip_info_currency_getters_expose_seeded_currency_lines() {
     } else {
         (2245, "Valorstones")
     };
-    env.exec(&format!("ExpectedWatchedID={id}; ExpectedWatchedName={watched:?}")).unwrap();
-    let result: String = env
-        .eval(
-            CURRENCY_TOOLTIP_ROWS,
-        )
-        .unwrap();
+    env.exec(&format!(
+        "ExpectedWatchedID={id}; ExpectedWatchedName={watched:?}"
+    ))
+    .unwrap();
+    let result: String = env.eval(CURRENCY_TOOLTIP_ROWS).unwrap();
 
     assert_eq!(
         result, "ok",
@@ -55,7 +55,6 @@ fn c_tooltip_info_currency_getters_expose_seeded_currency_lines() {
         assert_quantity_is_absent(&env);
     }
 }
-
 
 fn assert_quantity_is_absent(env: &WowLuaEnv) {
     // R84 §Q4: the traced GetCurrencyByID producer does not publish a top-level quantity.
@@ -73,4 +72,24 @@ fn assert_quantity_is_absent(env: &WowLuaEnv) {
         override_quantity_absent,
         "R84 §Q4: supplied amount must not become a top-level quantity"
     );
+}
+
+#[test]
+#[cfg(feature = "client-wowforever")]
+fn forever_original_currency_row_tooltip_uses_displayed_currency_indices() {
+    let env = crate::common::forever_game_env();
+    env.set_screen_size(1600.0, 1200.0);
+    env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
+    env.exec("local p=StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED'); if p then p:GetButton2():Click() end; A_Admin.SetManualClock(100)").unwrap();
+    env.exec(r#"
+        ToggleCharacter('TokenFrame'); A_Admin.AdvanceTime(.4)
+        for _, row in ipairs({{2,'Darkmoon Prize Ticket'},{4,'Honor Points'}}) do
+            local f=TokenFrame.ScrollBox:FindFrameByPredicate(function(_, data) return data.currencyIndex==row[1] end)
+            assert(f and f:IsVisible() and f.ShowCurrencyTooltip==TokenEntryMixin.ShowCurrencyTooltip, 'missing currency row')
+            assert(f.elementData.name==row[2], 'fixture name')
+            A_Admin.SetMouseOverFrame(f); f:ShowCurrencyTooltip()
+            assert(GameTooltip:IsVisible() and GameTooltipTextLeft1:GetText()==row[2], row[2] .. ' tooltip mismatch')
+            GameTooltip:Hide()
+        end
+    "#).unwrap();
 }

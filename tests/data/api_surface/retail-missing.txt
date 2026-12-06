@@ -369,7 +369,6 @@ C_Garrison.GetFollowerTypeByID # not-yet
 C_Garrison.GetFollowerUnderBiasReason # not-yet
 C_Garrison.GetFollowerXP # not-yet
 C_Garrison.GetFollowerZoneSupportAbilities # not-yet
-C_Garrison.GetFollowers # not-yet
 C_Garrison.GetFollowersSpellsForMission # not-yet
 C_Garrison.GetFollowersTraitsForMission # not-yet
 C_Garrison.GetLandingPageShipmentCount # not-yet
@@ -377,10 +376,8 @@ C_Garrison.GetLandingPageShipmentInfo # not-yet
 C_Garrison.GetLandingPageShipmentInfoByContainerID # not-yet
 C_Garrison.GetLooseShipments # not-yet
 C_Garrison.GetMaxCypherEquipmentLevel # not-yet
-C_Garrison.GetMissionBonusAbilityEffects # not-yet
 C_Garrison.GetMissionCompleteEncounters # not-yet
 C_Garrison.GetMissionCost # not-yet
-C_Garrison.GetMissionDeploymentInfo # not-yet
 C_Garrison.GetMissionDisplayIDs # not-yet
 C_Garrison.GetMissionLink # not-yet
 C_Garrison.GetMissionSuccessChance # not-yet
@@ -421,7 +418,6 @@ C_Garrison.IsMechanicFullyCountered # not-yet
 C_Garrison.IsOnGarrisonMap # not-yet
 C_Garrison.IsOnShipmentQuestForNPC # not-yet
 C_Garrison.IsOnShipyardMap # not-yet
-C_Garrison.IsPlayerInGarrison # not-yet
 C_Garrison.MarkMissionComplete # not-yet
 C_Garrison.MissionBonusRoll # not-yet
 C_Garrison.PlaceBuilding # not-yet
@@ -1291,7 +1287,6 @@ PortGraveyard # not-yet
 PreloadMovie # not-yet
 PrevView # intentionally-unsupported: 3D camera/model
 ProcessExceptionClient # not-yet
-ProcessQuestLogRewardFactions # not-yet
 QuestChooseRewardError # not-yet
 QuestFlagsPVP # not-yet
 QuestGetAutoLaunched # not-yet

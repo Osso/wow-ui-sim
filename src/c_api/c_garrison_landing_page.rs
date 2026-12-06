@@ -147,12 +147,18 @@ fn get_num_followers(state: &mut LuaState) -> LuaResult<u32> {
     let follower_type = u32::from_stack(state, 1)?;
     let count = borrow_state(state)?
         .garrison_landing_page
-        .follower_counts
-        .get(&follower_type)
-        .copied()
-        .unwrap_or(0);
+        .follower_count(follower_type);
     state.push(Val::Num(f64::from(count)));
     Ok(1)
+}
+
+impl GarrisonLandingPage {
+    pub(super) fn follower_count(&self, follower_type: u32) -> u32 {
+        self.follower_counts
+            .get(&follower_type)
+            .copied()
+            .unwrap_or(0)
+    }
 }
 
 fn set_invasion_available(state: &mut LuaState) -> LuaResult<u32> {

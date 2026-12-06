@@ -1,6 +1,10 @@
 //! Supplied widget sets, visualizations, and synchronous host update feeds.
 use std::collections::HashMap;
 
+#[cfg(feature = "client-retail")]
+mod admin;
+#[cfg(feature = "client-retail")]
+pub(crate) use admin::register_admin;
 mod bar_records;
 mod bullet;
 mod bullet_record;

@@ -17,6 +17,10 @@ This spec records the Retail `GameTooltip:GetMinimumWidth`, `SetMinimumWidth`, a
 - [ ] **FOLLOW-UP (R88n.7):** conditional return secrecy, diagnostic-state clearing, and return-access-state effects are not modeled. The evidence does not name the checked secret-aspect identity or the ordinary-call state predicate needed to implement the marking rule.
 - **INFERRED (simulator diagnostic):** receiver conversion uses a fixed bad-self message envelope. R88n.7 says native decoration depends on the caller's runtime debug frame; tests assert the verified error reason, not the envelope.
 
+## Declared tooltip line regions
+
+- [ ] INFERRED: `GetLeftLine` and `GetRightLine` return existing named XML-declared line FontStrings even when those lines have no active content; querying does not add a line. VERIFIED: `SharedTooltipTemplates.xml:34–45` declares rows 1 and 2, and `SharedTooltipTemplates.lua:201` reads row 2 before adding blank lines. Retail `FrameAPITooltipDocumentation.lua:32` declares the getter. Native behavior for undeclared inactive indices is UNKNOWN and the existing nil behavior is retained.
+
 ## FontString pairs
 
 - [x] **VERIFIED (R88n.7):** Retail `AddFontStrings` uses `Usage: self:AddFontStrings(leftFontString, rightFontString)`, reads the required tooltip and two FontStrings, and returns zero values on success.

@@ -16,6 +16,8 @@ Retail 12.0.5 `C_TooltipInfo.GetMountBySpellID` and `GetSpellByID` must accept t
 - [x] Public-selector results and nested DTO fields retain their existing public contract.
 - [x] Explicit user policy (2026-10-20): numeric-secret selection keeps presentation and containers public, while returned `id`/`spellID` fields remain authentic secrets, including retained unknown numeric identities. Native output secrecy remains INFERRED.
 
+- [ ] INFERRED: `GetAction(slot)` uses the placed collection mount's spell identity, not the ordinary action spell map, and the original action button shows the corresponding mount tooltip. VERIFIED: both Retail and Forever declare `GetAction` in `TooltipInfoDocumentation.lua:27`. Native mount-specific line parity is UNKNOWN.
+
 ### Secret boundary and caller context
 
 - [x] Reject authentic VM-secret optional arguments in all documented positions, whether caller is secure or ordinarily tainted, before alias/catalog/payload acquisition. Mount arg2 `checkIndoors`; spell args2–6 `isPet`, `showSubtext`, `dontOverride`, `difficultyID`, `isLink`.
