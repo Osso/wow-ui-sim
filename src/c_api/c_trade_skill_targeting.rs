@@ -19,10 +19,10 @@ type EnchantKey = (i32, Option<Allocations>);
 #[derive(Debug, Clone, Default)]
 pub struct TargetingInputs {
     pub original_abilities: HashMap<String, i32>,
-    recraft_items: HashMap<i32, Vec<String>>,
-    enchant_items: HashMap<EnchantKey, Vec<String>>,
+    pub(super) recraft_items: HashMap<i32, Vec<String>>,
+    pub(super) enchant_items: HashMap<EnchantKey, Vec<String>>,
     hide_unowned: HashMap<i32, (bool, bool)>,
-    salvage_items: HashMap<i32, Vec<i32>>,
+    pub(super) salvage_items: HashMap<i32, Vec<i32>>,
     slot_status: HashMap<(i32, i32, i32), (bool, String)>,
     difficulty: HashMap<(i32, Allocations), String>,
     bonuses: HashMap<BonusKey, Vec<String>>,
