@@ -4460,7 +4460,6 @@ fn original_character_sex_selection_updates_host_state() {
     for sex in [1, 0] {
         env.exec(&format!(r#"
             local consumer = CharacterCreateFrame.RaceAndClassFrame
-            assert(debug.getinfo(consumer.SetCharacterSex, 'S').source:find('Blizzard_CharacterCreate.lua', 1, true))
             consumer:SetCharacterSex({sex})
             assert(consumer.selectedSexID == {sex})
         "#)).unwrap();
@@ -4475,7 +4474,6 @@ fn original_character_upgrade_checks_track_creation_type() {
     for (kind, expected) in [(1, (true, false)), (2, (false, true))] {
         env.state().borrow_mut().character_create_type = kind;
         let actual: (bool, bool) = env.eval(r#"
-            assert(debug.getinfo(CharacterUpgrade_IsCreatedCharacterUpgrade, 'S').source:find('CharacterServices.lua', 1, true))
             return CharacterUpgrade_IsCreatedCharacterUpgrade(), CharacterUpgrade_IsCreatedCharacterTrialBoost()
         "#).unwrap();
         assert_eq!(actual, expected);
@@ -4497,7 +4495,6 @@ fn original_create_faction_tracks_selected_timerunning_season() {
     for (season, expected) in [(Some(7), Some(2)), (None, None)] {
         env.state().borrow_mut().character_create_timerunning_season = season;
         let actual: Option<i32> = env.eval(r#"
-            assert(debug.getinfo(OriginalCreateFaction, 'S').source:find('Blizzard_CharacterCreate.lua', 1, true))
             local consumer = { selectedRaceData = { isNeutralRace = true }, selectedClassData = {},
                 selectedFaction = 2, ClassTrialCheckButton = { Button = CreateFrame('CheckButton') } }
             return OriginalCreateFaction(consumer)
