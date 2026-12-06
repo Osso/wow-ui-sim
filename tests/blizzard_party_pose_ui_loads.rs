@@ -338,3 +338,31 @@ prefork_full_ui_case! {
     }
 }
 }
+
+const PARTY_POSE_CONSUMER: &str = r#"
+    assert(C_AddOns.LoadAddOn('Blizzard_MatchCelebrationPartyPoseUI'))
+    A_Admin.SetPartyPoseCatalog([[ [{"info":{"partyPoseID":101,"mapID":901,"victoryModelSceneID":0,"defeatModelSceneID":0,
+        "victorySoundKitID":0,"defeatSoundKitID":0,"titleText":"First victory","extraButtonText":"First action","flags":0},"hasExtraAction":true},
+        {"info":{"partyPoseID":102,"mapID":902,"victoryModelSceneID":0,"defeatModelSceneID":0,
+        "victorySoundKitID":0,"defeatSoundKitID":0,"titleText":"Second victory","extraButtonText":"Second action","flags":0},"hasExtraAction":false}] ]])
+    local frame = MatchCelebrationPartyPoseFrame
+    for i, title in ipairs({'First victory','Second victory'}) do
+        local id = 100+i
+        local fromMap = PartyPoseMixin.GetPartyPoseData(frame, 900+i, i == 1)
+        assert(fromMap.partyPoseInfo.partyPoseID == id and fromMap.partyPoseInfo.titleText == title)
+        local fromId = frame:GetPartyPoseDataFromPartyPoseID(id, i == 1)
+        assert(fromId.partyPoseInfo.mapID == 900+i and fromId.partyPoseInfo.titleText == title)
+        assert(fromId.playerWon == (i == 1))
+        assert(C_PartyPose.HasExtraAction(id) == (i == 1))
+        frame.partyPoseData = fromId
+        frame.ButtonContainer.ExtraButton:Click()
+    end
+    local requests = A_Admin.GetPartyPoseExtraActionRequests()
+    assert(#requests == 1 and requests[1] == 101)
+"#;
+
+prefork_full_ui_case! {
+fn supplied_party_pose_catalog_drives_original_pose_queries_and_action(env: &WowLuaEnv) {
+    env.exec(PARTY_POSE_CONSUMER).expect("original party pose lookup and extra-action button");
+}
+}

@@ -184,3 +184,20 @@ pub(crate) fn current_display(state: &mut LuaState) -> LuaResult<u32> {
     state.push(table);
     Ok(1)
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) fn characterless_login(state: &mut LuaState) -> LuaResult<u32> {
+    let active = borrow_state(state)?.game_rules.characterless_login_active;
+    state.push(Val::Bool(active));
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) fn set_characterless_login(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let active = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?
+        .game_rules
+        .characterless_login_active = active;
+    Ok(0)
+}

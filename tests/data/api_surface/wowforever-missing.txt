@@ -228,7 +228,6 @@ C_FriendList.IsIgnoredByGuid # not-yet
 C_GamePad.AddSDLMapping # not-yet
 C_GameRules.AutoConnectToGameModeRealm # not-yet
 C_GameRules.GetGameModePromoGlobalString # not-yet
-C_GameRules.IsCharacterlessLoginActive # not-yet
 C_GamepadTargeting.Disable # not-yet
 C_GamepadTargeting.Enable # not-yet
 C_GamepadTargeting.SetFilter # not-yet
@@ -462,10 +461,6 @@ C_PartyInfo.GetMinItemLevel # not-yet
 C_PartyInfo.IsRaidListEnabled # not-yet
 C_PartyInfo.IsRaidListSupported # not-yet
 C_PartyInfo.RequestInviteFromUnit # not-yet
-C_PartyPose.ExtraAction # not-yet
-C_PartyPose.GetPartyPoseInfoByID # not-yet
-C_PartyPose.GetPartyPoseInfoByMapID # not-yet
-C_PartyPose.HasExtraAction # not-yet
 C_PerksProgram.GetDraggedPerksVendorItem # not-yet
 C_PerksProgram.GetFrozenPerksVendorItemInfo # not-yet
 C_PerksProgram.GetPerksProgramItemDisplayInfo # not-yet
@@ -618,11 +613,6 @@ C_Spell.PlaceTargetingSpellAtCursor # not-yet
 C_Spell.SpellHasRange # not-yet
 C_SpellBook.AbortSpellIntro # not-yet
 C_SpellBook.SetBarSlotFromIntro # not-yet
-C_SplashScreen.AcknowledgeSplash # not-yet
-C_SplashScreen.CanViewSplashScreen # not-yet
-C_SplashScreen.RequestLatestSplashScreen # not-yet
-C_SplashScreen.SendSplashScreenActionLaunchedTelem # not-yet
-C_SplashScreen.SendSplashScreenCloseTelem # not-yet
 C_StableInfo.GetActivePetList # not-yet
 C_StableInfo.GetNumActivePets # not-yet
 C_StableInfo.GetStablePetFoodTypes # not-yet

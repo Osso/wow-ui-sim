@@ -137,6 +137,7 @@ pub enum GameRuleKey {
 pub struct GameRulesState {
     /// Currently active `Enum.GameMode` value.
     pub active_game_mode: i32,
+    pub characterless_login_active: bool,
     /// Legacy glue screen fixture, defaulting to `"CharacterSelect"`.
     /// Retail/PTR/Forever use the R60 display rows instead.
     pub glue_screen_name: String,
@@ -174,6 +175,7 @@ pub struct GameRulesState {
 impl Default for GameRulesState {
     fn default() -> Self {
         Self {
+            characterless_login_active: false,
             active_game_mode: crate::c_api::game_mode::STANDARD,
             glue_screen_name: "CharacterSelect".into(),
             display: Default::default(),
