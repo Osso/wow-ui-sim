@@ -10,7 +10,7 @@ use serde::de::DeserializeOwned;
 mod activity_catalog;
 mod activity_readings;
 mod advancement_readings;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod anima_display;
 #[cfg(feature = "client-retail")]
 mod bulletin;
@@ -67,7 +67,7 @@ pub(crate) struct Observations {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) chat_display_headers:
         Vec<crate::lua_api::globals::real::display_channels::ChatDisplayHeader>,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     anima_display: anima_display::AnimaDisplay,
     upgrades: upgrades::Upgrades,
     service_catalog: service_catalog::ServiceCatalog,
@@ -149,15 +149,10 @@ fn register_activity_observations(state: &mut LuaState) -> LuaResult<()> {
     }
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     chat_decoration::register(state)?;
-    #[cfg(feature = "client-retail")]
-    register_retail_activity_observations(state)?;
-    Ok(())
-}
-
-#[cfg(feature = "client-retail")]
-fn register_retail_activity_observations(state: &mut LuaState) -> LuaResult<()> {
     anima_display::register(state)?;
-    character_service_display::register(state)
+    #[cfg(feature = "client-retail")]
+    character_service_display::register(state)?;
+    Ok(())
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -180,6 +175,7 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = advancement_readings::register_inspect_admin(builder)?;
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     let builder = chat_decoration::register_admin(builder)?;
+    let builder = anima_display::register_admin(builder)?;
     #[cfg(feature = "client-retail")]
     let builder = register_retail_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -191,7 +187,6 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 
 #[cfg(feature = "client-retail")]
 fn register_retail_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    let builder = anima_display::register_admin(builder)?;
     let builder = mount_equipment::register_admin(builder)?;
     let builder = builder.set_function("SetNeighborhoodBulletinReply", bulletin::supply)?;
     character_service_display::register_admin(builder)

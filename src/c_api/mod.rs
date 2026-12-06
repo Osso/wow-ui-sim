@@ -298,7 +298,7 @@ pub mod c_input_interface_style;
 pub mod c_instance_encounter;
 pub(crate) mod c_instance_leaver;
 pub mod c_intl;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_islands_queue;
 pub mod c_item_interaction;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]

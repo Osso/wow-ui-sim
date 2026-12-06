@@ -1,4 +1,4 @@
-//! Retail CovenantSanctumDocumentation.lua:36–45.
+//! Retail CovenantSanctumDocumentation.lua:36–45; Forever:37–46.
 //! INFERRED R88h123: host supplies the display limit independently of a currency cap.
 use super::{FromStack, TableBuilder, borrow_state, borrow_state_mut, register_methods};
 use rilua::vm::state::LuaState;
@@ -12,9 +12,14 @@ pub(super) struct AnimaDisplay {
 
 impl Default for AnimaDisplay {
     fn default() -> Self {
-        // VERIFIED R44-Q6: no local anima currency record.
+        // VERIFIED R44-Q6: Retail has no local anima currency record.
+        // Preserve the existing zero-ID Forever empty scenario (native UNKNOWN).
         Self {
-            currency_id: 1813,
+            currency_id: if cfg!(feature = "client-wowforever") {
+                0
+            } else {
+                1813
+            },
             max_displayable_value: 0,
         }
     }

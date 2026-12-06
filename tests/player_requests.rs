@@ -467,3 +467,45 @@ fn trade_player_item_click_withdraws_staged_bag_item() {
         "#).unwrap();
     }
 }
+
+#[test]
+fn original_island_queue_projects_supplied_scenario() {
+    let env = load_game_ui();
+    env.exec(r#"
+        assert(C_AddOns.LoadAddOn('Blizzard_IslandsQueueUI'))
+        local f = IslandsQueueFrame
+        local selector = f.DifficultySelectorFrame
+        A_Admin.SetPartySize(2)
+        for _, row in ipairs({{1,54321,54322},{2,65432,65433}}) do
+            local maxSize = GetNumGroupMembers() + row[1] - 1
+            local json = ('[{"difficultyId":%d,"previewRewardQuestId":%d},{"difficultyId":%d,"previewRewardQuestId":%d}]'):format(1,row[2],2,row[3])
+            A_Admin.SetIslandsQueueScenario(maxSize,row[2],json,nil)
+            selector:UpdateQueueText()
+            assert(selector.QueueButton:GetText() == (row[1]==1 and ISLANDS_QUEUE_SET_SAIL or ISLANDS_QUEUE_FIND_CREW))
+            f.WeeklyQuest:OnShow()
+            assert(f.WeeklyQuest.questID == row[2] and f.WeeklyQuest.QuestReward.questID == row[2])
+            selector:PreloadQuestRewardInformation()
+            local requests = A_Admin.GetIslandRewardRequests()
+            assert(#requests == 2 and requests[1] == row[2] and requests[2] == row[3])
+            f.WeeklyQuest:OnHide()
+        end
+    "#).unwrap();
+}
+
+#[test]
+fn original_island_queue_close_clears_only_its_interaction() {
+    let env = load_game_ui();
+    env.exec("assert(C_AddOns.LoadAddOn('Blizzard_IslandsQueueUI'))").unwrap();
+    let island: i32 = env.eval("return Enum.PlayerInteractionType.IslandQueue").unwrap();
+    let other: i32 = env.eval("return Enum.PlayerInteractionType.Banker").unwrap();
+    for other_active in [false, true] {
+        let mut sim = env.state().borrow_mut();
+        sim.active_player_interactions.insert(island);
+        if other_active { sim.active_player_interactions.insert(other); }
+        drop(sim);
+        env.exec("IslandsQueueFrame:OnHide()").unwrap();
+        let sim = env.state().borrow();
+        assert!(!sim.active_player_interactions.contains(&island));
+        assert_eq!(sim.active_player_interactions.contains(&other), other_active);
+    }
+}

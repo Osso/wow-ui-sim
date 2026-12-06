@@ -33,6 +33,8 @@
 //!   `state.spell_loss_of_control`, or nil.
 
 mod autocast;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod presentation;
 
 use super::helpers::ensure_namespace;
 use crate::c_api::item_spell::{parse_prefixed_id, spell_link_for_id};
@@ -201,8 +203,13 @@ const SPELL_QUERY_METHODS: &[(&str, SpellScriptFn)] = &[
     ("GetBaseSpell", super::spell_base::get_base_spell),
     ("GetSpellDescription", get_spell_description),
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    (
+        "GetItemModifiedAppearancesApplied",
+        presentation::get_modified_appearances,
+    ),
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     ("GetOverrideSpell", get_override_spell),
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     (
         "GetSpellDescriptionForItemLocation",
         get_spell_description_for_item_location,
@@ -261,6 +268,8 @@ const SPELL_QUERY_METHODS: &[(&str, SpellScriptFn)] = &[
 const SPELL_BOOLEAN_METHODS: &[(&str, SpellScriptFn)] = &[
     #[cfg(feature = "client-wowforever")]
     ("IsAutoRepeatSpell", auto_repeat::is_auto_repeat_spell),
+    #[cfg(feature = "client-wowforever")]
+    ("IsActiveSpell", presentation::is_active_spell),
     ("DoesSpellExist", does_spell_exist),
     ("IsSpellDataCached", is_spell_data_cached),
     #[cfg(any(
@@ -295,7 +304,7 @@ pub struct SpellUiFlags {
 pub(crate) fn register_ui_flags_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
-    builder
+    presentation::register_admin(builder)?
         .set_function("SetSpellUiFlags", set_spell_ui_flags)?
         .set_function(
             "SetSpellOverrideObservation",
@@ -501,7 +510,7 @@ fn get_spell_description(state: &mut LuaState) -> LuaResult<u32> {
 
 /// Item-scaled spell text is unmodeled, so the item location selects the plain
 /// description; unknown spells return nothing.
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 fn get_spell_description_for_item_location(state: &mut LuaState) -> LuaResult<u32> {
     let Some(spell_id) = numeric_spell_id(state, 1).filter(|id| spells::get_spell(*id).is_some())
     else {

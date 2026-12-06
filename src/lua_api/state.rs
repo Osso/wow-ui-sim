@@ -496,7 +496,7 @@ macro_rules! build_empty_sim_state {
             perks_activities: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             perks_program: Default::default(),
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             islands_queue: Default::default(),
             faction_paragon: HashMap::new(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
@@ -605,6 +605,8 @@ macro_rules! build_empty_sim_state {
             spell_passive_attribute_masks: HashMap::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             spell_ui_flags: HashMap::new(),
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            spell_presentation: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             spell_override_observations: HashMap::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

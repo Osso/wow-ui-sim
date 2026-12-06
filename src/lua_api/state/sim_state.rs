@@ -554,7 +554,7 @@ pub struct SimState {
     pub perks_activities: crate::c_api::perks_activities::PerksActivities,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) perks_program: crate::c_api::c_perks_program::PerksProgramState,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) islands_queue: crate::c_api::c_islands_queue::IslandsQueueState,
     pub faction_paragon: HashMap<i64, FactionParagonInfo>,
     /// Explicit active-brawl input only; no native default record is assumed.
@@ -684,6 +684,8 @@ pub struct SimState {
     pub spell_passive_attribute_masks: HashMap<u32, u32>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub spell_ui_flags: HashMap<u32, crate::c_api::c_spell::SpellUiFlags>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) spell_presentation: crate::c_api::c_spell::presentation::SpellPresentation,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub spell_override_observations: HashMap<crate::c_api::c_spell::SpellOverrideRequest, u32>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

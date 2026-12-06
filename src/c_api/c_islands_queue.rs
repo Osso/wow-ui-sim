@@ -51,7 +51,9 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder.set_function("SetIslandsQueueScenario", supply)
+    builder
+        .set_function("SetIslandsQueueScenario", supply)?
+        .set_function("GetIslandRewardRequests", reward_requests)
 }
 
 fn read_optional_json<T: serde::de::DeserializeOwned + Default>(
@@ -188,6 +190,21 @@ fn request_reward(state: &mut LuaState) -> LuaResult<u32> {
         .requested_rewards
         .push(id);
     Ok(0)
+}
+
+fn reward_requests(state: &mut LuaState) -> LuaResult<u32> {
+    let requests = borrow_state(state)?.islands_queue.requested_rewards.clone();
+    let result = crate::lua_api::methods::create_table(state);
+    state.push(result);
+    for (index, quest_id) in requests.into_iter().enumerate() {
+        super::helpers::set_table_array(
+            state,
+            result,
+            (index + 1) as i64,
+            Val::Num(quest_id.into()),
+        );
+    }
+    Ok(1)
 }
 
 fn close_screen(state: &mut LuaState) -> LuaResult<u32> {
