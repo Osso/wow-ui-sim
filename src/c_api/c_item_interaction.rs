@@ -578,7 +578,11 @@ fn conversion_cost(state: &mut LuaState) -> LuaResult<u32> {
         1,
         "C_ItemInteraction.GetItemConversionCurrencyCost",
     )?;
-    let slot = read_r88s_item_slot(state, location)?;
+    let slot = read_r88s_item_slot(state, location).map_err(|_| {
+        rilua::runtime_error(
+            "C_ItemInteraction.GetItemConversionCurrencyCost: invalid item location",
+        )
+    })?;
     let cost = {
         let sim = borrow_state(state)?;
         slot.item_id(&sim)

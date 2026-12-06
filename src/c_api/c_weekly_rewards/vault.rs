@@ -110,29 +110,30 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         return Ok(());
     }
     let ns = super::super::ensure_namespace(state, "C_WeeklyRewards")?;
-    let methods: &[(&str, RustFn)] = &[
-        ("AreRewardsForCurrentRewardPeriod", current_period),
-        ("HasInteraction", has_interaction),
-        ("ClaimReward", claim_reward),
-        ("OnUIInteract", interact),
-        ("CloseInteraction", close),
-        ("ShouldShowRetirementMessage", retirement_warning),
-        ("ShouldShowFinalRetirementMessage", final_retirement_warning),
-        ("GetNumCompletedDungeonRuns", dungeon_runs),
-        ("GetDifficultyIDForActivityTier", difficulty),
-        ("GetNextActivitiesIncrease", next_increase),
-        ("GetActivityEncounterInfo", activity_encounters),
-        ("GetExampleRewardItemHyperlinks", example_links),
-        (
-            "GetItemHyperlink",
-            super::super::c_tooltip_info_weekly::item_hyperlink,
-        ),
-    ];
-    for (name, method) in methods {
+    for (name, method) in METHODS {
         table_set_rust_fn_static(state, ns, name, *method)?;
     }
     Ok(())
 }
+
+const METHODS: &[(&str, RustFn)] = &[
+    ("AreRewardsForCurrentRewardPeriod", current_period),
+    ("HasInteraction", has_interaction),
+    ("ClaimReward", claim_reward),
+    ("OnUIInteract", interact),
+    ("CloseInteraction", close),
+    ("ShouldShowRetirementMessage", retirement_warning),
+    ("ShouldShowFinalRetirementMessage", final_retirement_warning),
+    ("GetNumCompletedDungeonRuns", dungeon_runs),
+    ("GetDifficultyIDForActivityTier", difficulty),
+    ("GetNextActivitiesIncrease", next_increase),
+    ("GetActivityEncounterInfo", activity_encounters),
+    ("GetExampleRewardItemHyperlinks", example_links),
+    (
+        "GetItemHyperlink",
+        super::super::c_tooltip_info_weekly::item_hyperlink,
+    ),
+];
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     if enabled() {
