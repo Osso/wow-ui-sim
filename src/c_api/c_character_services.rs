@@ -27,6 +27,12 @@ pub struct CharacterServicesState {
     pub automatic_boost_character_guid: Option<String>,
     /// Host-supplied boost tutorial control-popup eligibility.
     pub control_popup_eligible: bool,
+    /// Host-supplied live-region character-copy eligibility.
+    pub live_character_copy_enabled: bool,
+    /// Host-supplied live-region account-data copy eligibility.
+    pub live_account_copy_enabled: bool,
+    /// Host-supplied live-region key-bindings copy eligibility.
+    pub live_key_bindings_copy_enabled: bool,
 }
 
 impl CharacterServicesState {

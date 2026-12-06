@@ -4514,3 +4514,37 @@ fn original_create_faction_tracks_selected_timerunning_season() {
         None
     );
 }
+
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn original_live_character_copy_button_tracks_eligibility() {
+    let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+    for enabled in [true, false] {
+        env.state().borrow_mut().character_services.live_character_copy_enabled = enabled;
+        let shown: bool = env.eval("CopyCharacterButton:UpdateButtonState(); return CopyCharacterButton:IsShown()").unwrap();
+        assert_eq!(shown, enabled);
+    }
+}
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn original_live_account_copy_button_tracks_eligibility() {
+    let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+    for enabled in [true, false] {
+        env.state().borrow_mut().character_services.live_account_copy_enabled = enabled;
+        let shown: bool = env.eval("CopyCharacterButton:UpdateButtonState(); return CopyCharacterButton:IsShown()").unwrap();
+        assert_eq!(shown, enabled);
+    }
+}
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn original_live_key_bindings_copy_button_tracks_eligibility() {
+    let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+    for enabled in [true, false] {
+        env.state().borrow_mut().character_services.live_key_bindings_copy_enabled = enabled;
+        let shown: bool = env.eval("CopyCharacterButton:UpdateButtonState(); return CopyCharacterButton:IsShown()").unwrap();
+        assert_eq!(shown, enabled);
+    }
+}
