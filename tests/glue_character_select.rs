@@ -4567,3 +4567,62 @@ fn original_live_key_bindings_copy_button_tracks_eligibility() {
         assert_live_copy_tool(&env, (false, false, enabled));
     }
 }
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn original_live_character_list_button_tracks_eligibility() {
+    let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+    for enabled in [true, false] {
+        env.exec(&format!("A_Admin.SetLiveRegionCharacterListEnabled({enabled})")).unwrap();
+        let actual: (bool, bool) = env.eval(r#"
+            CopyCharacterButton:UpdateButtonState()
+            return CopyCharacterButton:IsShown(), C_CharacterServices.IsLiveRegionCharacterListEnabled()
+        "#).unwrap();
+        assert_eq!(actual, (enabled, enabled));
+    }
+}
+
+#[test]
+#[cfg(feature = "client-wowforever")]
+fn original_superdistrict_subregion_dropdown_tracks_catalog() {
+    let env = load_blizzard_screen(ScreenKind::Login);
+    for (input, expected, names) in [
+        ("{{id='US',label='Region A'},{id='EU',label='Region B'}}", true, "US,EU"),
+        ("{{id='EU',label='Region B'}}", false, "EU"),
+    ] {
+        env.exec(&format!("A_Admin.SetLoginSubRegions({input})")).unwrap();
+        let (shown, actual): (bool, String) = env.eval(r#"
+            SuperDistrictUI:OnShow()
+            local dropdown = SuperDistrictUI.SubRegionDropdown
+            dropdown:GenerateMenu()
+            local ids = {}
+            for _, description in dropdown:GetMenuDescription():EnumerateElementDescriptions() do
+                table.insert(ids, description:GetData())
+            end
+            return dropdown:IsShown(), table.concat(ids, ",")
+        "#).unwrap();
+        assert_eq!(shown, expected);
+        assert_eq!(actual, names);
+    }
+}
+
+#[test]
+#[cfg(feature = "client-wowforever")]
+fn original_superdistrict_buttons_track_catalog() {
+    let env = load_blizzard_screen(ScreenKind::Login);
+    for (id, name) in [(73, "Supplied district A"), (81, "Supplied district B")] {
+        let mut sim = env.state().borrow_mut();
+        sim.super_district_info_by_id.clear();
+        sim.super_district_info_by_id.insert(id, wow_ui_sim::c_api::c_district_utils::SuperDistrictInfo {
+            super_district_id: id, display_name: name.into(), ..Default::default()
+        });
+        drop(sim);
+        env.exec(&format!("A_Admin.SetAvailableSuperDistrictIDs({{{id}}})")).unwrap();
+        let actual: (i32, String) = env.eval(r#"
+            SuperDistrictUI:RefreshSuperDistrictButtons()
+            local button = SuperDistrictUI.districtButtons[1]
+            return #SuperDistrictUI.districtButtons, button and button.Title:GetText() or ""
+        "#).unwrap();
+        assert_eq!(actual, (1, name.into()));
+    }
+}

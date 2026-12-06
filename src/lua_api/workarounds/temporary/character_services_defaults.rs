@@ -47,17 +47,12 @@ if rawget(C_CharacterServices, "AssignPCTDistribution") == nil then
     end
 end
 
--- Live-region character-list discovery is still unmodeled.
-if rawget(C_CharacterServices, "IsLiveRegionCharacterListEnabled") == nil then
-    function C_CharacterServices.IsLiveRegionCharacterListEnabled()
-        return false
-    end
-end
 "#;
 
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const LEGACY_LIVE_COPY_DEFAULTS_LUA: &str = r#"
 for _, name in ipairs({
+    "IsLiveRegionCharacterListEnabled",
     "IsLiveRegionCharacterCopyEnabled",
     "IsLiveRegionAccountCopyEnabled",
     "IsLiveRegionKeyBindingsCopyEnabled",

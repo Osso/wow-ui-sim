@@ -18,6 +18,8 @@ pub mod ptr_state;
 mod retail_lifecycle;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod submission;
+#[cfg(feature = "client-wowforever")]
+pub(crate) mod subregions;
 
 /// R42: supplied Battle.net queue record, separate from the WoW connection state.
 #[derive(Clone, Copy, Debug)]
@@ -154,6 +156,8 @@ pub fn register_c_login(state: &mut LuaState) -> LuaResult<()> {
     }
     #[cfg(feature = "client-ptr")]
     register_ptr_glue_producers(state)?;
+    #[cfg(feature = "client-wowforever")]
+    subregions::register(state, ns)?;
     permanent_shims::c_login::register_c_login_defaults(state, ns)?;
     Ok(())
 }

@@ -17,6 +17,11 @@ The Glue character-select screen reads the selected superdistrict through `C_Log
 - [ ] Missing or nil `GetSuperDistrictInfo` input reports `Usage: local info = C_DistrictUtils.GetSuperDistrictInfo(superDistrictID)`; an invalid value reports `outside of expected range -2147483648 to 2147483647 - Usage: local info = C_DistrictUtils.GetSuperDistrictInfo(superDistrictID)`.
 - [ ] Do not emit a selected-ID-changed event or infer district data.
 
+- [ ] INFERRED: Forever `C_Login.GetSubRegions` returns the ordered host identifiers supplied as `{id, label}` records through `A_Admin.SetLoginSubRegions`. The dropdown reads optional supplied labels and records selection of known identifiers. The original `SuperDistrictUI:OnShow` shows the dropdown only for more than one subregion.
+- [ ] INFERRED: Forever `C_DistrictUtils.GetAvailableSuperDistricts` returns district records identified by the host-ordered `A_Admin.SetAvailableSuperDistrictIDs` array. The original `SuperDistrictUI:RefreshSuperDistrictButtons` creates the matching buttons and titles. No real district catalog is synthesized.
+- VERIFIED: Forever `Blizzard_GlueXML/Blizzard_GlueXML.toc:44–45` selects `Mainline/SuperDistrict.lua:35,51,82–92,172–187` through `[Family]` for camelot. No matching declarations for either new query appear in the pinned generated API documentation.
+- UNKNOWN: native catalog ordering, filtering, update lifecycle and actual region membership.
+
 ## How it works
 
 - [Addon loading pipeline](../addon-loading-pipeline.md)
