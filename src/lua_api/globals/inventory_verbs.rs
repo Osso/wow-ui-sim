@@ -738,7 +738,14 @@ fn collection_action(sim: &SimState, cursor: &CursorInfo) -> Option<CollectionAc
             spell_id: *spell_id,
         }),
         CursorInfo::ActionBar { item_id } if ACTIVE == ClientProfile::WowForever => {
-            Some(forever_item_id_action(sim, *item_id))
+            Some(classify_item_id_action(sim, *item_id))
+        }
+        // R88h183 (70688): a Retail toy action retains toy identity in the slot.
+        CursorInfo::ActionBar { item_id } if ACTIVE == ClientProfile::Retail => {
+            match classify_item_id_action(sim, *item_id) {
+                action @ CollectionAction::Toy(_) => Some(action),
+                _ => None,
+            }
         }
         CursorInfo::Item {
             item_id,
@@ -751,7 +758,7 @@ fn collection_action(sim: &SimState, cursor: &CursorInfo) -> Option<CollectionAc
     }
 }
 
-fn forever_item_id_action(sim: &SimState, id: u32) -> CollectionAction {
+fn classify_item_id_action(sim: &SimState, id: u32) -> CollectionAction {
     if sim
         .world
         .toys
