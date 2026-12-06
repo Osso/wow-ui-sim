@@ -10,6 +10,7 @@ Generated Rust catalogs live under `crates/sim-data` and `crates/sim-data-profil
 - [ ] Preserve root exactly-one-client validation.
 - [x] Retail spell and area-name APIs return names from pinned DB2 exports and preserve missing-ID results.
 - [ ] Generators and Docker builds use the moved files.
+- [x] **VERIFIED (DB2 70391 enUS):** Every default heirloom has a matching catalog item ID, name, inventory type and icon. The original Retail and Forever journal hover must display the corresponding item title, and `C_Item.GetItemNameByID` must return the same name. Native scaled stat amounts and upgrade wording remain UNKNOWN.
 
 ## How it works
 
@@ -24,12 +25,14 @@ Generated Rust catalogs live under `crates/sim-data` and `crates/sim-data-profil
 - `tools/gen*.py`: Python generator paths, including `tools/gen_mythic_plus_season_maps.py` for the pinned Retail 12.1.5.70391 `MythicPlusSeasonTrackedMap` export.
 - `crates/sim-data/data/gen_spell_names.rs`, `crates/sim-data-profile/data/gen_area_table.rs`: Rust name-index generators.
 - `src/bin/wow_cli/main.rs`: path-based generator module registration.
+- `src/bin/wow_cli/gen_items.rs`, `crates/sim-data/data/items.rs`, `crates/sim-data/data/item_categories.rs`: include default heirloom IDs and their pinned DB2 rows.
 - `src/c_api/c_spell.rs`, `src/c_api/c_map.rs`: Retail public name lookups.
 - `src/lua_api/workarounds/temporary/map_runtime_state.rs`: non-Retail area-name fallback.
 
 ## Tests asserting this spec
 
 - `tests/c_item_probes.rs`, `tests/c_spell_probes.rs`, `tests/texture_atlas_regressions.rs`: 52 integration preservation cases pass.
+- `tests/heirloom_probes.rs::owned_heirloom_journal_hover_uses_collected_item_identity`: original journal hover for five previously missing IDs and one control.
 - `tests/generated_data_refresh_coverage.rs`: one Lua refresh-manifest preservation case passes; this does not exercise Rust catalogs.
 - `tests/spell_api.rs::test_retail_spell_name_overrides_match_db2_rows` and `test_spell_get_spell_name_unknown`: Retail SpellName values and missing-ID behavior.
 - `src/lua_api/workarounds/temporary/map_runtime_state.rs::tests::retail_area_names_match_db2_rows`: AreaTable values and unknown/nil behavior.
