@@ -787,7 +787,12 @@ fn original_decor_budget_count_tracks_owned_location(env: &WowLuaEnv) {
         "#)).unwrap();
     }
     env.state().borrow_mut().housing.inside_owned_plot = false;
-    env.exec("assert(C_HousingDecor.GetMaxPlacementBudget() == nil and C_HousingDecor.GetSpentPlacementBudget() == nil and not C_HousingDecor.HasMaxPlacementBudget())").unwrap();
+    env.exec(r#"
+        local absent = GetCVarBool('loadDeprecationFallbacks') and 0 or nil
+        assert(C_HousingDecor.GetMaxPlacementBudget() == absent)
+        assert(C_HousingDecor.GetSpentPlacementBudget() == absent)
+        assert(not C_HousingDecor.HasMaxPlacementBudget())
+    "#).unwrap();
 }
 }
 
