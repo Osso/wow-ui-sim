@@ -505,3 +505,26 @@ fn original_visible_27_toy_tooltip(env: &WowLuaEnv) {
     replay(env, concat!(include_str!("fixtures/retail_visible_ui_27/common.lua"), include_str!("fixtures/retail_visible_ui_27/toy.lua")));
 }
 }
+
+prefork_full_ui_case! {
+fn original_visible_27_who_filters(env: &WowLuaEnv) {
+    replay(env, concat!(include_str!("fixtures/retail_visible_ui_27/common.lua"), include_str!("fixtures/retail_visible_ui_27/who.lua")));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_27_multi_account_tooltip(env: &WowLuaEnv) {
+    env.state().borrow_mut().populate_shipped_scenario();
+    for (name, product, icon) in [("Lightbringer", "WoW", 374212), ("Silverhand", "D3", 536090)] {
+        {
+            let mut sim = env.state().borrow_mut();
+            let account = &mut sim.bnet_friends[0].game_accounts[1];
+            account.character_name = name.into();
+            account.client_program = product.into();
+            account.is_online = true;
+            account.wow_project_id = if product == "WoW" { 1 } else { 0 };
+        }
+        replay(env, &format!("local expectedName={name:?}; local expectedIcon={icon:?}\n{}{}", include_str!("fixtures/retail_visible_ui_27/common.lua"), include_str!("fixtures/retail_visible_ui_27/friend.lua")));
+    }
+}
+}
