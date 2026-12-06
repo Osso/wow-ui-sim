@@ -1,10 +1,9 @@
 //! INFERRED: exact supplied profession-operation snapshots, keyed by the allocation context.
 use std::collections::HashMap;
 
-use super::{read_field, rooted_table};
+use super::{array_entry, read_field, rooted_table, text};
 use crate::c_api::crafting_input::{read_allocations, read_array};
 use crate::c_api::crafting_reagents::CraftingReagentInfo;
-use crate::c_api::{array_entry, text};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_set, val_to_string};
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;

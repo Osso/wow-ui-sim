@@ -188,7 +188,6 @@ fn forever_original_recipe_identity_returns_supplied_ability() {
     );
 }
 
-
 #[test]
 fn original_operation_info_distinguishes_contexts() {
     with_templates(OPERATION_INFO);
@@ -243,8 +242,14 @@ const OPERATION_INFO: &str = r#"
 #[test]
 fn original_crafting_transactions_submit_distinct_targets() {
     crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape(
-        &["Blizzard_ProfessionsTemplates"], &[], |env, loaded| {
-            assert!(loaded.iter().any(|name| name == "Blizzard_ProfessionsTemplates"));
+        &["Blizzard_ProfessionsTemplates"],
+        &[],
+        |env, loaded| {
+            assert!(
+                loaded
+                    .iter()
+                    .any(|name| name == "Blizzard_ProfessionsTemplates")
+            );
             env.exec(CRAFT_TRANSACTIONS).unwrap();
             assert_crafting_requests(env);
         },
@@ -279,24 +284,50 @@ const CRAFT_TRANSACTIONS: &str = r#"
 "#;
 
 fn assert_crafting_requests(env: &wow_ui_sim::lua_api::WowLuaEnv) {
-    use wow_ui_sim::c_api::CraftTarget;
     let state = env.state().borrow();
     let requests = &state.crafting.submissions.pending_crafts;
-    assert_eq!(requests.len(), 6);
-    for (index, (recipe, item, casts)) in [(100001,"Item-0-1-117",2),(100002,"Item-0-2-159",3)].into_iter().enumerate() {
-        let item = item.to_string();
-        let requests = &requests[index*3..index*3+3];
-        assert_eq!(requests[0].target, CraftTarget::Enchant {recipe,casts,item:Some(item.clone())});
-        assert_eq!(requests[1].target, CraftTarget::Salvage {recipe,casts,item:item.clone()});
-        assert_eq!(requests[2].target, CraftTarget::Recraft {item});
-        assert!(requests.iter().all(|request| request.allocations.as_ref().is_some_and(Vec::is_empty)));
-    }
+    let expected = [(100001, "Item-0-1-117", 2), (100002, "Item-0-2-159", 3)]
+        .into_iter()
+        .flat_map(|(recipe, item, casts)| expected_targets(recipe, item, casts))
+        .collect::<Vec<_>>();
+    let submitted = requests
+        .iter()
+        .map(|request| request.target.clone())
+        .collect::<Vec<_>>();
+    assert_eq!(submitted, expected);
+    assert!(
+        requests
+            .iter()
+            .all(|request| request.allocations.as_ref().is_some_and(Vec::is_empty))
+    );
+}
+
+fn expected_targets(recipe: i32, item: &str, casts: i32) -> [wow_ui_sim::c_api::CraftTarget; 3] {
+    use wow_ui_sim::c_api::CraftTarget;
+    [
+        CraftTarget::Enchant {
+            recipe,
+            casts,
+            item: Some(item.into()),
+        },
+        CraftTarget::Salvage {
+            recipe,
+            casts,
+            item: item.into(),
+        },
+        CraftTarget::Recraft { item: item.into() },
+    ]
 }
 
 #[cfg(feature = "client-retail")]
 fn with_professions(code: &str, observe: impl FnOnce(&wow_ui_sim::lua_api::WowLuaEnv)) {
     crate::common::blizzard_addon_harness::with_blizzard_addon_smoke_shape(
-        &["Blizzard_Professions", "Blizzard_StaticPopup_Game", "Blizzard_FrameXMLUtil"], &[],
+        &[
+            "Blizzard_Professions",
+            "Blizzard_StaticPopup_Game",
+            "Blizzard_FrameXMLUtil",
+        ],
+        &[],
         |env, loaded| {
             assert!(loaded.iter().any(|name| name == "Blizzard_Professions"));
             env.state().borrow_mut().bank_reagent_object = Some(false);
@@ -338,7 +369,10 @@ fn assert_respec_decisions(env: &wow_ui_sim::lua_api::WowLuaEnv) {
     use wow_ui_sim::c_api::RespecDecision::{Cancel, Confirm};
     let state = env.state().borrow();
     let decisions = &state.crafting.submissions.pending_respec;
-    assert_eq!(decisions, &[Confirm(8101), Cancel(8101), Confirm(8202), Cancel(8202)]);
+    assert_eq!(
+        decisions,
+        &[Confirm(8101), Cancel(8101), Confirm(8202), Cancel(8202)]
+    );
 }
 
 #[cfg(feature = "client-retail")]
@@ -367,8 +401,17 @@ fn assert_order_requests(env: &wow_ui_sim::lua_api::WowLuaEnv) {
     let state = env.state().borrow();
     let requests = &state.crafting.submissions.pending_crafts;
     assert_eq!(requests.len(), 2);
-    for (index,(order,item)) in [("21","Item-order-21"),("22","Item-order-22")].into_iter().enumerate() {
-        assert_eq!(requests[index].target, CraftTarget::RecraftOrder {order:order.into(),item:item.into()});
+    for (index, (order, item)) in [("21", "Item-order-21"), ("22", "Item-order-22")]
+        .into_iter()
+        .enumerate()
+    {
+        assert_eq!(
+            requests[index].target,
+            CraftTarget::RecraftOrder {
+                order: order.into(),
+                item: item.into()
+            }
+        );
         assert!(requests[index].removed_modifications.is_none());
     }
 }
@@ -405,7 +448,8 @@ const RECRAFT_CONTEXT: &str = r#"
 #[test]
 fn supplied_recraft_orders_and_profession_respec() {
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         for _,id in ipairs({8101,8202}) do
             A_Admin.SetProfessionRespecContext(id,true)
             assert(C_TradeSkillUI.CheckRespecNPC())
@@ -420,7 +464,9 @@ fn supplied_recraft_orders_and_profession_respec() {
             assert(C_TradeSkillUI.RecraftRecipeForOrder(row[1],row[2],{},nil,false))
             assert(not C_TradeSkillUI.RecraftRecipeForOrder(row[1],'Item-wrong',{},nil,false))
         end
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
     assert_respec_decisions(&env);
     assert_order_requests(&env);
 }
@@ -429,7 +475,8 @@ fn supplied_recraft_orders_and_profession_respec() {
 #[test]
 fn supplied_recraft_item_location_acceptance() {
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.AddBagItem(0,1,117,1); A_Admin.AddBagItem(0,2,159,1)
         local a,b = ItemLocation:CreateFromBagAndSlot(0,1),ItemLocation:CreateFromBagAndSlot(0,2)
         A_Admin.SetRecraftEligibleItems(100001,{C_Item.GetItemGUID(a)})
@@ -438,5 +485,7 @@ fn supplied_recraft_item_location_acceptance() {
         assert(not C_TradeSkillUI.DoesRecraftingRecipeAcceptItem(b,100001))
         assert(C_TradeSkillUI.DoesRecraftingRecipeAcceptItem(b,100002))
         assert(not C_TradeSkillUI.DoesRecraftingRecipeAcceptItem(a,100002))
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
