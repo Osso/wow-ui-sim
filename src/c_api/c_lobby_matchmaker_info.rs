@@ -10,7 +10,7 @@ const QUEUED: i32 = 1;
 const PROPOSED: i32 = 2;
 const SUSPENDED: i32 = 3;
 
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct LobbyQueue {
     playlist: i32,
     status: i32,
