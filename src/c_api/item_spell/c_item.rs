@@ -51,7 +51,7 @@ fn parse_item_id_from_val(state: &LuaState, value: Val) -> Option<i32> {
     }
 }
 
-fn item_id_by_name(name: &str) -> Option<i32> {
+pub(crate) fn item_id_by_name(name: &str) -> Option<i32> {
     static NAMES: OnceLock<HashMap<String, i32>> = OnceLock::new();
     let names = NAMES.get_or_init(|| {
         let mut names = HashMap::new();
