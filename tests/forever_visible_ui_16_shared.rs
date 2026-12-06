@@ -55,3 +55,22 @@ fn original_forever_settings_notification() {
         assert(count == 2)
     "#).unwrap();
 }
+
+#[test]
+fn original_forever_area_poi_tooltip_reads_timer_metadata() {
+    let env = startup();
+    env.exec(r#"
+        assert(debug.getinfo(AreaPoiUtil.TryShowTooltip).source:find('Blizzard_FrameXMLUtil/AreaPoiUtil.lua', 1, true))
+        local region = CreateFrame('Frame', nil, UIParent)
+        region.HasDisplayName = function() return false end
+        local poi = {areaPoiID = 90001}
+        A_Admin.SetAreaPoiTimerMetadata(90001, false)
+        A_Admin.SetAreaPoiTimerMetadata(90002, true)
+        assert(AreaPoiUtil.TryShowTooltip(region, 'ANCHOR_RIGHT', poi))
+        poi.areaPoiID = 90002
+        assert(not AreaPoiUtil.TryShowTooltip(region, 'ANCHOR_RIGHT', poi))
+        A_Admin.SetAreaPoiTimerMetadata(90001, nil)
+        poi.areaPoiID = 90001
+        assert(not AreaPoiUtil.TryShowTooltip(region, 'ANCHOR_RIGHT', poi))
+    "#).unwrap();
+}

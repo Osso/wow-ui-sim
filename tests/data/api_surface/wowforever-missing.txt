@@ -13,7 +13,6 @@ C_AddOnProfiler.AddMeasuredCallEvent # not-yet
 C_AddOnProfiler.GetTicksPerSecond # not-yet
 C_AddOnProfiler.MeasureCall # not-yet
 C_AddOns.ResetDisabledAddOns # not-yet
-C_AreaPoiInfo.IsAreaPOITimed # not-yet
 C_ArtifactUI.CanApplyArtifactRelic # not-yet
 C_ArtifactUI.CanApplyRelicItemIDToEquippedArtifactSlot # not-yet
 C_ArtifactUI.ClearForgeCamera # intentionally-unsupported: 3D camera/model

@@ -19,6 +19,7 @@ use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
+#[cfg(not(feature = "client-wowforever"))]
 #[path = "area_poi_timed_data.rs"]
 mod timed_data;
 
@@ -75,7 +76,9 @@ pub(crate) fn register_area_poi_surface(state: &mut LuaState) -> LuaResult<()> {
     )?;
     if matches!(
         crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
     ) {
         table_set_rust_fn_static(state, table_ref, "IsAreaPOITimed", is_area_poi_timed)?;
     }
@@ -91,13 +94,41 @@ fn is_area_poi_timed(state: &mut LuaState) -> LuaResult<u32> {
     let number = value.filter(|n| n.is_finite() && *n >= i32::MIN as f64 && *n <= i32::MAX as f64)
         .ok_or_else(|| runtime_error("bad argument #1 to 'IsAreaPOITimed' (outside of expected range -2147483648 to 2147483647); Usage: local isTimed, hideTimerInTooltip = C_AreaPoiInfo.IsAreaPOITimed(areaPoiID)"))?;
     let poi_id = number as i32;
-    let hidden = timed_data::TIMED_AREA_POIS
-        .binary_search_by_key(&poi_id, |entry| entry.0)
-        .ok()
-        .map(|index| timed_data::TIMED_AREA_POIS[index].1);
+    let hidden = timer_metadata(state, poi_id)?;
     state.push(Val::Bool(hidden.is_some()));
     state.push(hidden.map_or(Val::Nil, Val::Bool));
     Ok(2)
+}
+
+fn timer_metadata(state: &LuaState, poi_id: i32) -> LuaResult<Option<bool>> {
+    #[cfg(feature = "client-wowforever")]
+    return Ok(borrow_state(state)?
+        .scenario_observations
+        .area_poi_timers
+        .get(&poi_id)
+        .copied());
+    #[cfg(not(feature = "client-wowforever"))]
+    {
+        let _ = state;
+        Ok(timed_data::TIMED_AREA_POIS
+            .binary_search_by_key(&poi_id, |entry| entry.0)
+            .ok()
+            .map(|index| timed_data::TIMED_AREA_POIS[index].1))
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(super) fn supply_timer_metadata(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let hidden = Option::<bool>::from_stack(state, 2)?;
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    let metadata = &mut sim.scenario_observations.area_poi_timers;
+    if let Some(hidden) = hidden {
+        metadata.insert(id, hidden);
+    } else {
+        metadata.remove(&id);
+    }
+    Ok(0)
 }
 
 fn c_area_poi_info_get_area_poi_info(state: &mut LuaState) -> LuaResult<u32> {

@@ -61,6 +61,8 @@ mod weekly_reward_status;
 
 #[derive(Debug, Default)]
 pub(crate) struct Observations {
+    #[cfg(feature = "client-wowforever")]
+    pub(super) area_poi_timers: std::collections::BTreeMap<i32, bool>,
     pub(super) event_toasts: super::event_toasts::ToastSnapshot,
     pub(super) artifacts: super::c_artifact_ui::supplement::ArtifactObservations,
     activity_catalog: activity_catalog::ActivityCatalog,
@@ -241,6 +243,11 @@ fn register_catalog_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         super::c_recent_allies::supply_pin_expiration,
     )?;
     let builder = super::c_artifact_ui::supplement::register_admin(builder)?;
+    #[cfg(feature = "client-wowforever")]
+    let builder = builder.set_function(
+        "SetAreaPoiTimerMetadata",
+        super::c_area_poi_info::supply_timer_metadata,
+    )?;
     builder
         .set_function("SetTraitOperations", trait_operations::supply)?
         .set_function("SetCollectionObservation", collection_observation::supply)?
