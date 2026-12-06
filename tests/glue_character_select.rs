@@ -4328,14 +4328,14 @@ fn original_warband_group_scene_tracks_supplied_records() {
             random_warband_scene_id: scene, num_char_slots: slots,
             char_start_index: 1, is_collapsed: false,
         }];
-        let actual: (u32, String, u32, u32) = env.eval(r#"
+        let actual: (i64, String, i64, i64) = env.eval(r#"
             local util = CharacterSelectListUtil
             assert(debug.getinfo(util.GetGroupWarbandSceneInfo, 'S').source:find('CharacterSelectListUtil.lua', 1, true))
             local groups = util.GetGroupWarbandSceneInfo()
             local group = groups[1] or {}
             return group.groupID or 0, group.name or '', group.warbandSceneID or 0, util.GetTotalGroupSlotCount()
         "#).unwrap();
-        assert_eq!(actual, (id, name.into(), scene, slots));
+        assert_eq!(actual, (i64::from(id), name.into(), i64::from(scene), i64::from(slots)));
     }
 }
 
@@ -4345,13 +4345,13 @@ fn original_creation_background_tracks_supplied_model() {
     let env = load_blizzard_screen(ScreenKind::CharacterCreate);
     for id in [12345, 67890] {
         env.state().borrow_mut().character_create_background_model = id;
-        let actual: (bool, u32, bool) = env.eval(r#"
+        let actual: (bool, i64, bool) = env.eval(r#"
             assert(debug.getinfo(CharacterCreateFrame.UpdateBackgroundModel, 'S').source:find('Blizzard_CharacterCreate.lua', 1, true))
             assert(C_GameRules.GetGameRuleAsFloat(Enum.GameRule.CharacterCreateUseFixedBackgroundModel) <= 0)
             local changed = CharacterCreateFrame:UpdateBackgroundModel()
             return changed, CharacterCreateFrame.bgModelID, CharacterCreateFrame:UpdateBackgroundModel()
         "#).unwrap();
-        assert_eq!(actual, (true, id, false));
+        assert_eq!(actual, (true, i64::from(id), false));
     }
 }
 
