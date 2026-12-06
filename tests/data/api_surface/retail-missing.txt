@@ -465,7 +465,6 @@ C_Housing.VisitHouse # not-yet
 C_HousingBasicMode.GetHoveredDecorInfo # not-yet
 C_HousingBasicMode.GetSelectedDecorInfo # not-yet: temporary Lua workaround
 C_HousingBasicMode.IsDecorSelected # not-yet: temporary Lua workaround
-C_HousingBasicMode.IsHouseExteriorSelected # not-yet: temporary Lua workaround
 C_HousingBasicMode.RemoveSelectedDecor # not-yet
 C_HousingBasicMode.RotateDecor # not-yet
 C_HousingBasicMode.RotateHouseExterior # not-yet
@@ -484,7 +483,6 @@ C_HousingCustomizeMode.ClearDyesForSelectedDecor # not-yet
 C_HousingCustomizeMode.CommitDyesForSelectedDecor # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetHoveredDecorInfo # not-yet
 C_HousingCustomizeMode.GetHoveredRoomComponentInfo # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.GetNumDyesToRemoveOnSelectedDecor # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetPreviewDyesOnSelectedDecor # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetRecentlyUsedDyes # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetRecentlyUsedThemeSets # not-yet: temporary Lua workaround
@@ -510,7 +508,6 @@ C_HousingDecor.HasMaxPlacementBudget # not-yet: temporary Lua workaround
 C_HousingDecor.IsDecorSelected # not-yet: temporary Lua workaround
 C_HousingDecor.IsHouseExteriorHovered # not-yet: temporary Lua workaround
 C_HousingDecor.IsHoveringDecor # not-yet: temporary Lua workaround
-C_HousingDecor.IsModeDisabledForPreviewState # not-yet: temporary Lua workaround
 C_HousingDecor.IsPreviewState # not-yet: temporary Lua workaround
 C_HousingDecor.SetPlacedDecorEntryHovered # not-yet: temporary Lua workaround
 C_HousingDecor.SetPlacedDecorEntrySelected # not-yet: temporary Lua workaround
