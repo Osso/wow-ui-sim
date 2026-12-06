@@ -4,11 +4,19 @@ INFERRED: The offline Retail house editor exposes host-provided theme names, wal
 
 ## What it must do
 
-- [ ] INFERRED: `A_Admin.SetHousingThemeNames(json)` replaces the theme-name map (decimal theme ID keys, string values). `GetThemeSetInfo(id)` returns the supplied name or nil. The original theme menu displays the selected theme name.
-- [ ] INFERRED: `A_Admin.SetHousingRoomWallpapers(componentType, json)` replaces that component type's ordered wallpaper records (`name`, `roomComponentTextureRecID`). `GetWallpapersForRoomComponentType` returns a fresh list, empty for an unknown type. The original wallpaper control displays these records and hides when the list is empty.
-- [ ] INFERRED: `A_Admin.SetHousingRoomVariantSupport(componentID, variant, supported)` supplies or clears a keyed support observation. `RoomComponentSupportsVariant` returns false for absent pairs. The original ceiling option follows support for the Vaulted variant.
+- [ ] INFERRED: `A_Admin.SetHousingThemeNames(json)` replaces the theme-name map (decimal theme ID keys, string values). `GetThemeSetInfo(id)` returns the supplied name or nil.
+- [x] VERIFIED: The original theme menu displays and selects the supplied name for each of two observations.
+- [ ] INFERRED: `A_Admin.SetHousingRoomWallpapers(componentType, json)` replaces that component type's ordered wallpaper records (`name`, `roomComponentTextureRecID`). `GetWallpapersForRoomComponentType` returns a fresh list, empty for an unknown type.
+- [x] VERIFIED: The original wallpaper control displays and selects two supplied wallpaper records in succession and hides when the list is empty.
+- [ ] INFERRED: `A_Admin.SetHousingRoomVariantSupport(componentID, variant, supported)` supplies or clears a keyed support observation. `RoomComponentSupportsVariant` returns false for absent pairs.
+- [x] VERIFIED: The original ceiling option follows supplied and cleared support for the Vaulted variant on two component IDs.
 
 VERIFIED: Retail `Blizzard_HouseEditor.toc:3–5,13–16` selects `Blizzard_HouseEditorCustomizationRoomTemplates.lua:65–132,138–203,209–218`. `HousingCustomizeModeUIDocumentation.lua:215–245,297–312,472–479` declares the query signatures and record fields. The Forever copy is restricted by the standard game-type TOC; its prior compatibility implementation remains.
+
+## How it works
+
+- [C API architecture](../wiki/systems/lua-api.md)
+- [Consumer selection and RED proof](../wiki/investigations/consumer-selection-and-red-proof.md)
 
 ## Implementation inventory
 
