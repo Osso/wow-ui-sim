@@ -1,4 +1,4 @@
-//! PTR surname visibility projected from an explicit player policy input.
+//! PTR and Forever surname visibility projected from an explicit player policy input.
 
 use super::helpers::ensure_namespace;
 use crate::lua_api::methods::borrow_state;
@@ -7,6 +7,13 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
+    if !matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Ptr
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        return Ok(());
+    }
     let namespace = ensure_namespace(state, "C_PlayerInfo")?;
     table_set_rust_fn_static(
         state,

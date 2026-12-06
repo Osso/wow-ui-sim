@@ -70,7 +70,20 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "IsPetFavorite", is_pet_favorite)?;
     table_set_rust_fn_static(state, namespace, "SetPetFavorite", set_pet_favorite)?;
     table_set_rust_fn_static(state, namespace, "BuyStableSlot", buy_stable_slot)?;
-    table_set_rust_fn_static(state, namespace, "SetPetSlot", set_pet_slot)
+    table_set_rust_fn_static(state, namespace, "SetPetSlot", set_pet_slot)?;
+    table_set_rust_fn_static(state, namespace, "PickupStablePet", pickup_stable_pet)
+}
+
+fn pickup_stable_pet(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::globals::real::cursor_model;
+    use crate::lua_api::state::CursorInfo;
+    let slot = u32::from_stack(state, 1)?;
+    let occupied = borrow_state(state)?.stable_reads.pets.contains_key(&slot);
+    if occupied {
+        cursor_model::place(state, CursorInfo::StablePet { slot })?;
+        cursor_model::legacy_changed(state);
+    }
+    Ok(0)
 }
 
 // Forever PetConstantsDocumentation.lua:51,54; one current pet plus two stable slots.

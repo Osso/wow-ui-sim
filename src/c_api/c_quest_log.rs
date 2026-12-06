@@ -651,7 +651,6 @@ fn register_mainline_log_queries(state: &mut LuaState, namespace: LogNamespace) 
 fn register_profile_log_queries(state: &mut LuaState, namespace: LogNamespace) -> LuaResult<()> {
     // Forever's parser is native-backed; Retail/PTR parser parity remains unknown.
     table_set_rust_fn_static(state, namespace, "IsAccountQuest", is_account_quest)?;
-    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     table_set_rust_fn_static(
         state,
         namespace,
@@ -749,7 +748,11 @@ fn account_quest_for_id(state: &LuaState, quest_id: Option<i32>) -> LuaResult<bo
         .unwrap_or(false))
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
 fn quest_can_have_war_mode_bonus(state: &mut LuaState) -> LuaResult<u32> {
     let value = stack_val(state, 1);
     #[cfg(feature = "retail-12-1-0")]

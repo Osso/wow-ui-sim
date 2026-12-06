@@ -30,3 +30,9 @@
 ## Out of scope
 
 Live server timer cache, expression evaluation, and server state are separate from static classification.
+
+## Forever timer metadata
+
+VERIFIED: Forever `AreaPoiInfoDocumentation.lua:124–138` declares the same two results. `Blizzard_FrameXMLUtil.toc` selects `AreaPoiUtil.lua` (mainline family), which reads both at line 5. INFERRED: `A_Admin.SetAreaPoiTimerMetadata(id, hideTimerInTooltip)` supplies the static metadata; nil removes it. No Retail catalog data is assumed for Forever.
+
+- [x] Original tooltip shows for visible timer metadata and not for hidden or absent metadata (`tests/forever_visible_ui_16_shared.rs`).

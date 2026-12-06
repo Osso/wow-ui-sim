@@ -33,6 +33,8 @@ mod gamepad_configuration;
 mod gamepad_raw;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod gamepad_runtime;
+#[cfg(feature = "client-wowforever")]
+mod gamepad_targeting;
 pub(crate) mod group_activity;
 mod housing_observation;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -59,6 +61,8 @@ mod weekly_reward_status;
 
 #[derive(Debug, Default)]
 pub(crate) struct Observations {
+    #[cfg(feature = "client-wowforever")]
+    pub(super) area_poi_timers: std::collections::BTreeMap<i32, bool>,
     pub(super) event_toasts: super::event_toasts::ToastSnapshot,
     pub(super) artifacts: super::c_artifact_ui::supplement::ArtifactObservations,
     activity_catalog: activity_catalog::ActivityCatalog,
@@ -111,6 +115,8 @@ pub(crate) struct Observations {
     pub(crate) gamepad_runtime: gamepad_runtime::GamepadRuntime,
     #[cfg(feature = "client-wowforever")]
     gamepad_raw_devices: Vec<gamepad_raw::RawDevice>,
+    #[cfg(feature = "client-wowforever")]
+    gamepad_targeting: gamepad_targeting::Targeting,
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
@@ -141,8 +147,14 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     upgrades::register(state)?;
     service_catalog::register(state)?;
     #[cfg(feature = "client-wowforever")]
-    gamepad_raw::register(state)?;
+    register_forever_gamepad(state)?;
     Ok(())
+}
+
+#[cfg(feature = "client-wowforever")]
+fn register_forever_gamepad(state: &mut LuaState) -> LuaResult<()> {
+    gamepad_raw::register(state)?;
+    gamepad_targeting::register(state)
 }
 
 fn register_presentation(state: &mut LuaState) -> LuaResult<()> {
@@ -213,6 +225,11 @@ fn register_retail_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 fn register_catalog_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     #[cfg(feature = "client-wowforever")]
     let builder = builder.set_function("SetGamePadRawDevices", gamepad_raw::supply)?;
+    #[cfg(feature = "client-wowforever")]
+    let builder = builder.set_function(
+        "ObserveGamepadTargetSelection",
+        gamepad_targeting::observe_selection,
+    )?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = gamepad_runtime::register_admin(builder)?;
     let builder = builder.set_function(
@@ -226,12 +243,66 @@ fn register_catalog_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         super::c_recent_allies::supply_pin_expiration,
     )?;
     let builder = super::c_artifact_ui::supplement::register_admin(builder)?;
+    #[cfg(feature = "client-wowforever")]
+    let builder = register_forever_observation_admin(builder)?;
     builder
         .set_function("SetTraitOperations", trait_operations::supply)?
         .set_function("SetCollectionObservation", collection_observation::supply)?
         .set_function("SetGamePadBindings", gamepad_bindings::supply)?
         .set_function("SetPetDisplayCatalog", pet_displays::supply)?
         .set_function("SetGamePadConfigurationIDs", gamepad_configuration::supply)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn register_forever_observation_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    builder
+        .set_function(
+            "SetAreaPoiTimerMetadata",
+            super::c_area_poi_info::supply_timer_metadata,
+        )?
+        .set_function("SetWarModeCurrencyObservation", supply_war_mode_currency)?
+        .set_function("SetQuestWarModeEligibility", supply_quest_war_mode)?
+        .set_function("SetSurnameDisplayPolicy", supply_surname_policy)?
+        .set_function(
+            "SetWeeklyRewardProgress",
+            super::c_weekly_rewards::supply_progress,
+        )
+}
+
+#[cfg(feature = "client-wowforever")]
+fn supply_war_mode_currency(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let applies = Option::<bool>::from_stack(state, 2)?;
+    let once = Option::<bool>::from_stack(state, 3)?;
+    let faction = Option::<i32>::from_stack(state, 4)?;
+    let mut sim = borrow_state_mut(state)?;
+    sim.currency_war_mode_bonus.insert(id, (applies, once));
+    if let Some(faction) = faction {
+        sim.currency_faction_grants.insert(id, faction);
+    } else {
+        sim.currency_faction_grants.remove(&id);
+    }
+    Ok(0)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn supply_quest_war_mode(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let eligible = bool::from_stack(state, 2)?;
+    let mut sim = borrow_state_mut(state)?;
+    if eligible {
+        sim.quest_war_mode_eligibility.insert(id);
+    } else {
+        sim.quest_war_mode_eligibility.remove(&id);
+    }
+    Ok(0)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn supply_surname_policy(state: &mut LuaState) -> LuaResult<u32> {
+    let display = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?.player.should_display_surname = Some(display);
+    Ok(0)
 }
 
 fn read_input<T: DeserializeOwned>(state: &mut LuaState) -> LuaResult<T> {

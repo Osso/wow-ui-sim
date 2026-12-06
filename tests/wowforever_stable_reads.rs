@@ -294,3 +294,29 @@ fn forever_original_stable_purchase_and_swap() {
         "#).unwrap();
     });
 }
+
+#[test]
+fn forever_original_stable_drag_reads_occupied_slot() {
+    use crate::common::blizzard_addon_harness::with_blizzard_addon_closure;
+    with_blizzard_addon_closure(
+        &[
+            "Blizzard_StableUI",
+            "Blizzard_StaticPopup_Game",
+            "Blizzard_ItemButton",
+            "Blizzard_FrameXML",
+        ],
+        &[],
+        |env, _| {
+            env.state().borrow_mut().stable_reads.pets.insert(2, wolf());
+            env.exec(r#"
+            assert(debug.getinfo(PetStableSlotMixin.OnDragStart).source:find('Camelot/Blizzard_StableUI.lua', 1, true))
+            PetStableFrame:GetSlotFrame(2):OnDragStart()
+            local kind, slot = GetCursorInfo()
+            assert(kind == 'pet' and slot == 2)
+            ClearCursor()
+            PetStableFrame:GetSlotFrame(3):OnDragStart()
+            assert(GetCursorInfo() == nil)
+        "#).unwrap();
+        },
+    );
+}

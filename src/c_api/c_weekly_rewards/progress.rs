@@ -5,8 +5,10 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 use std::collections::BTreeMap;
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ActivityTierProgress {
+    #[serde(rename = "activityTierID")]
     pub activity_tier_id: u32,
     pub difficulty: u32,
     pub num_points: u32,
@@ -82,4 +84,17 @@ fn push_progress_rows(state: &mut LuaState, rows: Vec<(u32, u32, u64)>) -> u32 {
         state.pop();
     }
     1
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(in crate::c_api) fn supply_progress(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let kind = i32::from_stack(state, 1)?;
+    let json = String::from_stack(state, 2)?;
+    let rows: Vec<ActivityTierProgress> = serde_json::from_str(&json)
+        .map_err(|err| rilua::runtime_error(format!("invalid weekly tier progress: {err}")))?;
+    crate::lua_api::methods::borrow_state_mut(state)?
+        .weekly_reward_progress
+        .insert(kind, rows);
+    Ok(0)
 }

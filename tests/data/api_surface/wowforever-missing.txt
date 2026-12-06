@@ -13,7 +13,6 @@ C_AddOnProfiler.AddMeasuredCallEvent # not-yet
 C_AddOnProfiler.GetTicksPerSecond # not-yet
 C_AddOnProfiler.MeasureCall # not-yet
 C_AddOns.ResetDisabledAddOns # not-yet
-C_AreaPoiInfo.IsAreaPOITimed # not-yet
 C_ArtifactUI.CanApplyArtifactRelic # not-yet
 C_ArtifactUI.CanApplyRelicItemIDToEquippedArtifactSlot # not-yet
 C_ArtifactUI.ClearForgeCamera # intentionally-unsupported: 3D camera/model
@@ -205,8 +204,6 @@ C_ContributionCollector.Contribute # not-yet
 C_CovenantPreview.CloseFromUI # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CovenantSanctumUI.DepositAnima # not-yet: temporary Lua workaround
-C_CurrencyInfo.DoesWarModeBonusApply # not-yet
-C_CurrencyInfo.GetFactionGrantedByCurrency # not-yet
 C_CurrencyInfo.GetPlayerCurrencyCategoryInfo # not-yet
 C_CurrencyInfo.PickupCurrency # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet
@@ -226,9 +223,6 @@ C_FriendList.IsIgnoredByGuid # not-yet
 C_GamePad.AddSDLMapping # not-yet
 C_GameRules.AutoConnectToGameModeRealm # not-yet
 C_GameRules.GetGameModePromoGlobalString # not-yet
-C_GamepadTargeting.Disable # not-yet
-C_GamepadTargeting.Enable # not-yet
-C_GamepadTargeting.SetFilter # not-yet
 C_GamepadUI.GetFirstGamepadActionBarStorageSlotIndexForActiveStance # not-yet
 C_Garrison.AddFollowerToMission # not-yet
 C_Garrison.GetAutoMissionBoardState # not-yet
@@ -488,7 +482,6 @@ C_PingSecure.SetHitTestTargetAndSendPing # intentionally-unsupported: SecureOnly
 C_PlayerInfo.GetPetStableCreatureDisplayInfoID # not-yet
 C_PlayerInfo.GetPlayerCharacterData # not-yet
 C_PlayerInfo.HasVisibleInvSlot # not-yet
-C_PlayerInfo.ShouldDisplaySurname # not-yet
 C_PlayerInteractionManager.ConfirmationInteraction # not-yet
 C_PlayerInteractionManager.InteractUnit # not-yet
 C_PlayerInteractionManager.IsValidNPCInteraction # not-yet
@@ -579,7 +572,6 @@ C_SecureTransfer.SendMail # not-yet
 C_SecureTransfer.ShouldShowTradeOfferWarning # not-yet
 C_SecureTransfer.ShouldShowTradeRMTWarning # not-yet
 C_SecureTransfer.TakeMailMoney # not-yet
-C_SettingsUtil.NotifySettingsLoaded # not-yet
 C_SocialRestrictions.CanSendChat # not-yet
 C_Soulbinds.CanResetConduitsInSoulbind # not-yet
 C_Soulbinds.GetTree # not-yet
@@ -605,7 +597,6 @@ C_SpellBook.SetBarSlotFromIntro # not-yet
 C_StableInfo.GetActivePetList # not-yet
 C_StableInfo.GetNumActivePets # not-yet
 C_StableInfo.GetStablePetFoodTypes # not-yet
-C_StableInfo.PickupStablePet # not-yet
 C_SystemVisibilityManager.IsSystemVisible # not-yet
 C_TTSSettings.GetSetting # not-yet: temporary Lua workaround
 C_TTSSettings.ShouldOverrideMessage # not-yet
@@ -659,7 +650,6 @@ C_VoiceChat.SetMemberMuted # not-yet
 C_VoiceChat.SetPortraitTexture # not-yet
 C_VoiceChat.SpeakRemoteTextSample # not-yet
 C_WeeklyRewards.ClaimReward # not-yet
-C_WeeklyRewards.GetSortedProgressForActivity # not-yet
 C_WorldSafeLocsUIInternal.GetWorldSafeLocs # not-yet
 C_WowSurvey.OpenSurvey # not-yet
 C_WowSurvey.TriggerSurveyServe # not-yet

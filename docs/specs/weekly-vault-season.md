@@ -11,3 +11,7 @@ Live reward generation and claim execution are outside this contract.
 ## Raid captions
 
 `WeeklyRewardActivityInfo.raidString` is optional (`WeeklyRewardsDocumentation.lua:323`). INFERRED: the shipped Retail activities supply the exact [DisplaySeason 37 raid format](../../data/db2/retail-12.1.5.70688/vault-raid-caption-provenance.json) for their distinct thresholds. Omitted input remains nil; the original consumer owns the fallback and formatting.
+
+VERIFIED: Forever `WeeklyRewardsDocumentation.lua:180` declares `GetSortedProgressForActivity`. The LoD `Blizzard_WeeklyRewards.toc` selects the XML which includes `Blizzard_WeeklyRewards.lua`; its original world runs tooltip reads the sorted/combined tiers at lines 842–870. INFERRED: `A_Admin.SetWeeklyRewardProgress(activityType, rowsJSON)` replaces supplied tier progress for an activity.
+
+- [x] The original tooltip combines equal difficulty and displays highest difficulty first for two supplied snapshots (`tests/forever_visible_ui_16_shared.rs`).

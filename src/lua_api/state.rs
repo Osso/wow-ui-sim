@@ -781,7 +781,7 @@ macro_rules! build_empty_sim_state {
             limited_input_allowed: [false; 4],
             #[cfg(feature = "action-spell-range")]
             action_spell_ranges: Default::default(),
-            #[cfg(feature = "retail-12-0-0")]
+            #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             weekly_reward_progress: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             auto_complete_realms: Vec::new(),

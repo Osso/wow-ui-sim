@@ -37,3 +37,5 @@ The bounded contract passes sequential RED/GREEN and preservation. PTR stock imp
 ## Out of scope
 
 Native default policy, native surname separators, Admin inputs, character creation, and unrelated GameRules, RecentAllies and housing behavior are not inferred or modified. The tests supply a separator fixture; they do not claim native separator publication. Forever's earlier declaration evidence is 1.60.1.69913 UnitDocumentation.lua; preservation runs on the pinned 70532 cache.
+
+VERIFIED: Forever `PlayerInfoDocumentation.lua:358` declares `ShouldDisplaySurname`, and `Blizzard_UnitFrame.toc` selects `[Family]/UnitFrame.lua` (Mainline), which consumes it at line 155. INFERRED: `A_Admin.SetSurnameDisplayPolicy(bool)` supplies the policy without changing player identity. [ ] The original UnitFrame displays first name or full name for the two supplied policies (`tests/forever_visible_ui_16_shared.rs`).
