@@ -22,3 +22,6 @@ Retail `Blizzard_APIDocumentationGenerated/ItemDocumentation.lua:1302` declares 
 ## Known gaps
 
 - [ ] Native search eligibility, full slot selection, nested containers, item identity, invalid arguments and unknown-item behavior remain unverified. PTR and other profiles are not implemented by this contract.
+
+- **INFERRED (R88h181 pending):** Retail, PTR and Forever have separate named profession and carried bag slots. The simulator assigns the carried bag slots after its existing profession catalog (20–28); bag IDs 1–5 map consecutively to the named bag slots. Backpack and bank stores are not carried equipped bags. `GetInventorySlotInfo`, `ContainerIDToInventoryID`, bag metadata, shipped equipment and inventory lookups use this shared mapping. Empty profession slots return no equipped item or bag icon. Exact native bag IDs are UNKNOWN pending R88h181.
+- **VERIFIED (pinned Retail consumer):** `Blizzard_MainMenuBarBagButtons/Mainline/MainMenuBarBagButtons.lua:24–25,97–125,153–163` loads bag button identity using PaperDoll and assumes consecutive slot IDs for bag IDs. `Blizzard_Professions/Blizzard_ProfessionsCrafting.xml:245–265` declares separate tool and accessory names; the original PaperDoll hover in `Blizzard_UIPanels_Game/Mainline/PaperDollFrame.lua:1761–1769` uses that slot.

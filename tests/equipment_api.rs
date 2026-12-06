@@ -74,7 +74,7 @@ fn test_inventory_item_texture_uses_ring_fallback_icon_for_missing_item_icon() {
 fn test_bag_slot_texture() {
     let env = env();
     let tex: String = env
-        .eval("return tostring(GetInventoryItemTexture('player', 20))")
+        .eval("return tostring(GetInventoryItemTexture('player', C_Container.ContainerIDToInventoryID(5)))")
         .unwrap();
     assert!(tex.contains("INV_Misc_Bag_08"));
 }

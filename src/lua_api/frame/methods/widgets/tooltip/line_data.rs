@@ -150,6 +150,14 @@ pub(super) fn add_line(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+/// Register the SetText title before later rows can anchor to it.
+pub(crate) fn sync_tooltip_title(state: &mut LuaState, id: u64) -> LuaResult<()> {
+    if native_sizing_timing() {
+        show_reused_tooltip_line(state, id, false, 1)?;
+    }
+    Ok(())
+}
+
 fn show_reused_tooltip_line(
     state: &mut LuaState,
     id: u64,

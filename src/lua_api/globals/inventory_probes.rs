@@ -25,7 +25,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
 const FIRST_EQUIPMENT_SLOT_ID: i32 = 1;
-const LAST_PROFESSION_SLOT_ID: i32 = 28;
+use crate::c_api::bag_info::{LAST_PROFESSION_SLOT_ID, is_named_bag_slot};
 const DURABILITY_ALERT_SLOT_IDS: [i32; 11] = [1, 3, 5, 6, 7, 8, 9, 10, 16, 17, 18];
 const DURABILITY_WARNING_STATUS: i32 = 1;
 const DURABILITY_BROKEN_STATUS: i32 = 2;
@@ -178,22 +178,25 @@ fn inspect_guid_for_unit(st: &SimState, unit: &str) -> String {
 }
 
 pub(super) fn player_equipped_item_id(state: &mut LuaState, unit: &str, slot: i32) -> Option<u32> {
-    let is_equipment_slot = (FIRST_EQUIPMENT_SLOT_ID..=LAST_PROFESSION_SLOT_ID).contains(&slot)
-        || crate::c_api::world_loot_object::is_equippable_spell_slot(slot);
-    if unit != "player" || !is_equipment_slot {
+    if unit != "player" {
         return None;
     }
     let sim = borrow_state(state).ok()?;
+    let bag = sim
+        .bag_info
+        .values()
+        .find(|bag| bag.inventory_slot == Some(slot));
+    let is_equipment_slot = is_equipment_slot(slot)
+        || is_named_bag_slot(slot)
+        || crate::c_api::world_loot_object::is_equippable_spell_slot(slot);
+    if !is_equipment_slot && bag.is_none() {
+        return None;
+    }
     sim.player
         .equipped_items
         .get(&slot)
         .map(|item| item.item_id)
-        .or_else(|| {
-            sim.bag_info
-                .values()
-                .find(|bag| bag.inventory_slot == Some(slot))
-                .and_then(|bag| bag.item_id)
-        })
+        .or_else(|| bag.and_then(|bag| bag.item_id))
 }
 
 fn fallback_icon_for_slot(slot: i32) -> f64 {
@@ -215,10 +218,6 @@ fn inventory_item_texture_for_slot(slot: i32, item_id: u32) -> f64 {
             }
         })
         .unwrap_or_else(|| fallback_icon_for_slot(slot))
-}
-
-fn is_bag_inventory_slot(slot: i32) -> bool {
-    matches!(slot, 20..=25)
 }
 
 fn get_inventory_item_id(state: &mut LuaState) -> LuaResult<u32> {
@@ -248,7 +247,7 @@ fn get_inventory_item_texture(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Num(inventory_item_texture_for_slot(slot, item_id)));
         return Ok(1);
     }
-    if is_bag_inventory_slot(slot) {
+    if is_named_bag_slot(slot) {
         let texture =
             crate::lua_api::methods::create_string(state, "Interface\\Icons\\INV_Misc_Bag_08");
         state.push(texture);

@@ -278,7 +278,8 @@ impl SimState {
     fn seed_scenario_bags(&mut self) {
         const NETHERWEAVE_BAG: u32 = 21841;
         for id in 1..=4 {
-            let inventory_slot = 20 + id;
+            let inventory_slot = crate::c_api::bag_info::carried_bag_inventory_slot(id)
+                .expect("carried bag has inventory slot");
             let mut bag = scenario_bag("Netherweave Bag", 16, Some(inventory_slot));
             bag.item_id = Some(NETHERWEAVE_BAG);
             self.bag_info.insert(id, bag);

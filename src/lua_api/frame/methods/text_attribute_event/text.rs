@@ -531,26 +531,34 @@ fn replace_tooltip_lines(
         let show = !text.is_empty() && td.owner_id.is_some();
         // WM84 section 3: SetText passes explicit row inset zero.
         let inset = td.extra_inset;
-        td.lines.push(crate::lua_api::tooltip::TooltipLine {
-            left_text: text,
-            left_color: (
-                val_to_f32(tooltip.r, 1.0),
-                val_to_f32(tooltip.g, 1.0),
-                val_to_f32(tooltip.b, 1.0),
-            ),
-            left_segments: Vec::new(),
-            right_text: None,
-            right_color: (1.0, 1.0, 1.0),
-            right_segments: Vec::new(),
-            wrap: matches!(tooltip.wrap, Val::Bool(true)),
-            texture: None,
-            inset,
-        });
+        td.lines.push(tooltip_text_line(text, tooltip, inset));
         if show {
             sim.set_frame_visible(id, true);
         }
     }
     Ok(())
+}
+
+fn tooltip_text_line(
+    text: String,
+    tooltip: TooltipLineValues,
+    inset: f32,
+) -> crate::lua_api::tooltip::TooltipLine {
+    crate::lua_api::tooltip::TooltipLine {
+        left_text: text,
+        left_color: (
+            val_to_f32(tooltip.r, 1.0),
+            val_to_f32(tooltip.g, 1.0),
+            val_to_f32(tooltip.b, 1.0),
+        ),
+        left_segments: Vec::new(),
+        right_text: None,
+        right_color: (1.0, 1.0, 1.0),
+        right_segments: Vec::new(),
+        wrap: matches!(tooltip.wrap, Val::Bool(true)),
+        texture: None,
+        inset,
+    }
 }
 
 fn sync_tooltip_text(
@@ -559,8 +567,13 @@ fn sync_tooltip_text(
     text: Option<String>,
     tooltip: TooltipLineValues,
 ) -> LuaResult<()> {
+    let has_text = text.is_some();
     mirror_tooltip_text_fields(state, id, text.clone(), tooltip);
-    replace_tooltip_lines(state, id, text, tooltip)
+    replace_tooltip_lines(state, id, text, tooltip)?;
+    if has_text {
+        crate::lua_api::frame::methods::widgets::tooltip::sync_tooltip_title(state, id)?;
+    }
+    Ok(())
 }
 
 fn set_text_secret_origin(state: &LuaState, id: u64, secret: bool) -> LuaResult<()> {

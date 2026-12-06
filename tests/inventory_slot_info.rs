@@ -10,7 +10,7 @@ fn reagent_bag_slot_uses_bag_file_data_id() {
     let (id, texture, _check_relic): (i32, i32, bool) = env()
         .eval(&inventory_slot_info_chunk(r#"return GetInventorySlotInfo("ReagentBag0Slot")"#))
         .unwrap();
-    assert_eq!(id, 25);
+    assert_eq!(id, if matches!(wow_ui_sim::client_profile::ACTIVE, wow_ui_sim::client_profile::ClientProfile::Retail | wow_ui_sim::client_profile::ClientProfile::Ptr | wow_ui_sim::client_profile::ClientProfile::WowForever) { 33 } else { 25 });
     assert_eq!(texture, 136511);
 }
 

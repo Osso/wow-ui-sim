@@ -174,3 +174,25 @@ fn forever_character_panel_uses_supplied_title_and_equipment_textures() {
         "name updates must not add Lua errors after roster startup"
     );
 }
+
+#[test]
+fn forever_original_bag_buttons_keep_distinct_inventory_identities() {
+    let env = crate::common::forever_game_env();
+    env.set_screen_size(1600.0, 1200.0);
+    env.exec(BAG_BUTTON_HOVERS).unwrap();
+}
+
+const BAG_BUTTON_HOVERS: &str = r#"
+    local pop = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
+    if pop then pop:GetButton2():Click() end
+    for _, case in ipairs({{1,CharacterBag0Slot,21841},{2,CharacterBag1Slot,4500}}) do
+        local bag,button,item = unpack(case)
+        local id = C_Container.ContainerIDToInventoryID(bag)
+        assert(button:GetID()==id, 'bag button and bag model disagree')
+        assert(id~=20 and id~=21 and id~=22, 'bag aliases profession equipment')
+        A_Admin.EquipItem(id,item)
+        GameTooltip:Hide(); A_Admin.SetMouseOverFrame(button); button:GetScript('OnEnter')(button)
+        assert(GameTooltip:IsVisible() and GameTooltip:GetLeftLine(1):GetText():find(GetItemInfo(item),1,true))
+        assert(GetInventoryItemID('player',id)==item)
+    end
+"#;

@@ -11,8 +11,6 @@ use rilua::{LuaApiMut, Val};
 use std::collections::{BTreeSet, HashMap};
 
 const LAST_CARRIED_BAG: i32 = 5;
-const FIRST_BAG_INVENTORY_SLOT: i64 = 20;
-const LAST_BAG_INVENTORY_SLOT: i64 = 25;
 
 pub(super) struct BagSnapshot {
     metadata: HashMap<i32, BagInfo>,
@@ -103,13 +101,12 @@ fn optional_inventory_slot(
     if value.is_nil() {
         return Ok(None);
     }
-    integer(
-        value,
-        FIRST_BAG_INVENTORY_SLOT,
-        LAST_BAG_INVENTORY_SLOT,
-        &format!("{path}.inventorySlot"),
-    )
-    .map(|value| Some(value as i32))
+    let field = format!("{path}.inventorySlot");
+    let slot = integer(value, 1, i32::MAX as i64, &field)? as i32;
+    if !crate::c_api::bag_info::is_named_bag_slot(slot) {
+        return Err(invalid(&field, "not a carried bag equipment slot"));
+    }
+    Ok(Some(slot))
 }
 
 fn entries(

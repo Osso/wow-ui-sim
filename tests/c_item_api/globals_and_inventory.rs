@@ -101,22 +101,15 @@ fn test_get_inventory_slot_info_mainhand() {
 #[test]
 fn test_get_inventory_slot_info_bag_slots() {
     let env = env();
-    let slot: i32 = env
-        .eval(&inventory_slot_info_chunk(r#"return GetInventorySlotInfo("Bag0Slot")"#))
-        .unwrap();
-    assert_eq!(slot, 20);
-    let slot: i32 = env
-        .eval(&inventory_slot_info_chunk(r#"return GetInventorySlotInfo("Bag1Slot")"#))
-        .unwrap();
-    assert_eq!(slot, 21);
-    let slot: i32 = env
-        .eval(&inventory_slot_info_chunk(r#"return GetInventorySlotInfo("Bag2Slot")"#))
-        .unwrap();
-    assert_eq!(slot, 22);
-    let slot: i32 = env
-        .eval(&inventory_slot_info_chunk(r#"return GetInventorySlotInfo("Bag3Slot")"#))
-        .unwrap();
-    assert_eq!(slot, 23);
+    for index in 0..4 {
+        let code = format!("return GetInventorySlotInfo(\"Bag{index}Slot\")");
+        let slot: i32 = env.eval(&inventory_slot_info_chunk(&code)).unwrap();
+        assert_eq!(slot, expected_first_bag_slot() + index);
+    }
+}
+
+fn expected_first_bag_slot() -> i32 {
+    if cfg!(any(feature = "client-retail", feature = "client-ptr", feature = "client-wowforever")) { 29 } else { 20 }
 }
 
 #[test]
@@ -134,7 +127,7 @@ fn test_get_inventory_slot_info_bag_slot_texture() {
     let (slot, texture): (i32, i32) = env
         .eval(&inventory_slot_info_chunk(r#"return GetInventorySlotInfo("Bag0Slot")"#))
         .unwrap();
-    assert_eq!(slot, 20);
+    assert_eq!(slot, expected_first_bag_slot());
     assert_eq!(texture, 136511);
 }
 
@@ -142,9 +135,16 @@ fn test_get_inventory_slot_info_bag_slot_texture() {
 fn test_get_inventory_item_texture_bag_slots() {
     let env = env();
     let tex: String = env
-        .eval(r#"return GetInventoryItemTexture("player", 20)"#)
+        .eval(r#"return GetInventoryItemTexture("player", C_Container.ContainerIDToInventoryID(5))"#)
         .unwrap();
     assert!(tex.contains("INV_Misc_Bag_08"));
+    if cfg!(any(feature = "client-retail", feature = "client-ptr", feature = "client-wowforever")) {
+        env.exec(r#"
+            local slot = C_Container.ContainerIDToInventoryID(1)
+            assert(GetInventoryItemID('player',slot)==4500)
+            assert(GetInventoryItemTexture('player',slot)==C_Item.GetItemIconByID(4500))
+        "#).unwrap();
+    }
     let has_tex: bool = env
         .eval(r#"return GetInventoryItemTexture("player", 1) ~= nil"#)
         .unwrap();

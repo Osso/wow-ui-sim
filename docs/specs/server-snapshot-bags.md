@@ -44,3 +44,5 @@ Each ID from zero through `maxBagID` is present. Rows contain `numSlots`, `famil
 ## Out of scope
 
 Bank/account-bank capture, general equipment capture, external server networking, and modifying user SavedVariables. Installing the updated project-owned addon is separately authorized; a native reload/logout is still required to persist a fresh capture.
+
+- **INFERRED:** Reject an imported carried bag inventory slot outside the active profile’s named bag range. This prevents a captured bag from replacing a profession equipment record. See [equipped item queries](equipped-item-query.md).
