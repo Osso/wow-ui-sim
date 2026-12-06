@@ -147,6 +147,15 @@ pub struct CustomerOrderRequest {
     pub sort: [OrderSort; 2],
 }
 
+#[derive(Debug, Clone, Copy)]
+pub struct CrafterOrderRequest {
+    pub profession: i32,
+    pub ability: Option<i32>,
+    pub search_favorites: bool,
+    pub kind: i32,
+    pub sort: [OrderSort; 2],
+}
+
 #[derive(Debug, Clone)]
 pub struct CraftingInputs {
     pub recipe_slots: HashMap<i32, Vec<ReagentSlotSchematic>>,
@@ -166,6 +175,10 @@ pub struct CraftingInputs {
     pub my_order_sort: Option<[OrderSort; 2]>,
     pub customer_order_request: Option<CustomerOrderRequest>,
     pub orders: BTreeMap<u32, CraftingOrder>,
+    /// Host-designated external orders and their eligible crafting profession.
+    pub crafter_professions: BTreeMap<u32, i32>,
+    pub crafter_request: Option<CrafterOrderRequest>,
+    pub crafter_notes: BTreeMap<u32, String>,
     pub next_order_id: u32,
     /// Host responses consumed only after successful request validation.
     pub placement_results: VecDeque<CraftingOrderDetails>,
@@ -187,6 +200,9 @@ impl Default for CraftingInputs {
             my_order_sort: None,
             customer_order_request: None,
             orders: BTreeMap::new(),
+            crafter_professions: BTreeMap::new(),
+            crafter_request: None,
+            crafter_notes: BTreeMap::new(),
             next_order_id: 1,
             placement_results: VecDeque::new(),
         }

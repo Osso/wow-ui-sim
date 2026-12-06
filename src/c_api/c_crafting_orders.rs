@@ -6,13 +6,17 @@ use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, runtime_error};
 
+mod crafter_lifecycle;
 mod customer_lifecycle;
+
+pub(crate) use crafter_lifecycle::register_admin;
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let orders = super::ensure_namespace(state, "C_CraftingOrders")?;
     table_set_rust_fn_static(state, orders, "PlaceNewOrder", place_order)?;
     table_set_rust_fn_static(state, orders, "GetMyOrders", my_orders)?;
-    customer_lifecycle::register(state)
+    customer_lifecycle::register(state)?;
+    crafter_lifecycle::register(state)
 }
 fn map_order_reagents(
     slots: &[ReagentSlotSchematic],
@@ -116,7 +120,12 @@ fn my_orders(state: &mut LuaState) -> LuaResult<u32> {
     let records = {
         let sim = borrow_state(state)?;
         let inputs = &sim.crafting.reagents;
-        let mut records: Vec<_> = inputs.orders.values().cloned().collect();
+        let mut records: Vec<_> = inputs
+            .orders
+            .values()
+            .filter(|order| !inputs.crafter_professions.contains_key(&order.order_id))
+            .cloned()
+            .collect();
         if let Some(sort) = inputs.my_order_sort {
             customer_lifecycle::sort_orders(&mut records, sort);
         }

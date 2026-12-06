@@ -1222,6 +1222,8 @@ fn register_crafting(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = crate::c_api::crafting_tables::trade_skill_operations::register_admin(b)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let b = crate::c_api::crafting_tables::trade_skill_submissions::register_admin(b)?;
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+    let b = crate::c_api::c_crafting_orders::register_admin(b)?;
     // The spell reagent pair model exists only where the cast count reads it.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     let b = b.set_function("SetSpellReagent", set_spell_reagent)?;

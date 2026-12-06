@@ -188,7 +188,6 @@ fn customer_orders_search_filters_original_recipe_rows() {
     }
 }
 
-#[cfg(feature = "client-retail")]
 fn customer_order_details(
     customer_name: &str,
 ) -> wow_ui_sim::c_api::crafting_reagents::CraftingOrderDetails {
@@ -238,6 +237,119 @@ fn customer_orders_original_list_refreshes_after_cancellation() {
             C_CraftingOrders.CancelOrder('1')
             assert(status('1')==Enum.CraftingOrderState.Canceled and status('2')==Enum.CraftingOrderState.Created, 'only first canceled')
         "#).expect("original customer orders cancellation refresh");
+    }
+}
+
+
+const ORDER_CONSUMER_CASES: &str = r#"
+ShowProfessionsCustomerOrdersFrame()
+local frame = ProfessionsCustomerOrdersFrame
+local form = frame.Form
+local function place(ability, recipe, tip)
+    form.order = {skillLineAbilityID=ability, orderType=Enum.CraftingOrderType.Public, isRecraft=false}
+    form.committed = false
+    form.depositCost = 0
+    form.duration = Enum.CraftingOrderDuration.Short
+    form.pendingOrderPlacement = true
+    local schematic = C_TradeSkillUI.GetRecipeSchematic(recipe, false)
+    form.transaction = CreateAndInitFromMixin(ProfessionsRecipeTransactionMixin, schematic)
+    for slot, info in ipairs(schematic.reagentSlotSchematics) do
+        if info.required then
+            form.transaction:OverwriteAllocation(slot, info.reagents[1], info.quantityRequired)
+        end
+    end
+    form.PaymentContainer.TipMoneyInputFrame:SetAmount(tip)
+    form.pendingOrderPlacement = false
+    form:ListOrder()
+    assert(form.pendingOrderPlacement and not form.PaymentContainer.ListOrderButton:IsEnabled())
+end
+place(52333, recipeA, 1200)
+place(52334, recipeB, 2500)
+frame.OrdersTab:Click()
+local list = frame.MyOrdersPage.OrderList.ScrollBox:GetDataProvider()
+assert(list:GetSize()==2)
+local rows = {}
+for i=1,2 do local order=list:Find(i).option; rows[order.orderID]=order end
+assert(rows['1'].tipAmount == 1200 and rows['2'].tipAmount == 2500)
+-- Original form requests the current public listings and computes suggested commission.
+for _, entry in ipairs({{52333,1300},{52334,2600}}) do
+    form.order.skillLineAbilityID = entry[1]
+    form.PaymentContainer.TipMoneyInputFrame:SetAmount(0)
+    form:RequestCurrentListingsForCommission()
+    assert(form.PaymentContainer.TipMoneyInputFrame:GetAmount() == entry[2])
+end
+-- Cancel via the original payment button's installed handler.
+form.order = rows['1']; form.PaymentContainer.CancelOrderButton:GetScript('OnClick')()
+local status = {}
+list = frame.MyOrdersPage.OrderList.ScrollBox:GetDataProvider()
+for i=1,2 do local order=list:Find(i).option; status[order.orderID]=order.orderState end
+assert(status['1']==Enum.CraftingOrderState.Canceled and status['2']==Enum.CraftingOrderState.Created)
+-- Two supplied external orders with different tips and ability IDs.
+place(52333, recipeA, 4100)
+place(52334, recipeB, 5200)
+A_Admin.SetCraftingOrderCrafterProfession('3', 1)
+A_Admin.SetCraftingOrderCrafterProfession('4', 1)
+assert(C_AddOns.LoadAddOn('Blizzard_Professions'))
+A_Admin.SetSelectedProfession(164)
+local page
+if forever then
+    -- Camelot's frame omits OrdersPage, but the unfiltered TOC loads the original template.
+    page = CreateFrame('Frame', nil, ProfessionsFrame, 'ProfessionsCraftingOrderPageTemplate')
+else
+    page = ProfessionsFrame.OrdersPage
+end
+page.professionInfo = C_TradeSkillUI.GetChildProfessionInfo()
+page.orderType = Enum.CraftingOrderType.Public
+page:RequestOrders(nil, false, false)
+local function externalRows()
+    local provider=page.BrowseFrame.OrderList.ScrollBox:GetDataProvider()
+    local result = {}
+    for i=1,provider:GetSize() do local row=provider:Find(i).option; result[row.orderID]=row end
+    return result
+end
+local external = externalRows()
+assert(external['3'].tipAmount==4100 and external['4'].tipAmount==5200 and not external['2'])
+local view=page.OrderView
+local function click(button, row)
+    view.order=row
+    button:GetScript('OnClick')()
+end
+for _,id in ipairs({'3','4'}) do
+    click(view.OrderInfo.StartOrderButton, external[id])
+    assert(C_CraftingOrders.GetClaimedOrder().orderID==id)
+    click(view.OrderInfo.ReleaseOrderButton, external[id])
+    assert(C_CraftingOrders.GetClaimedOrder()==nil)
+end
+view.DeclineOrderDialog.NoteEditBox.ScrollingEditBox:SetText('decline first')
+click(view.DeclineOrderDialog.ConfirmButton, external['3'])
+page:RequestOrders(nil,false,false)
+assert(not externalRows()['3'] and externalRows()['4'])
+click(view.OrderInfo.StartOrderButton, external['4'])
+view.OrderDetails.FulfillmentForm.NoteEditBox.ScrollingEditBox:SetText('complete second')
+click(view.CompleteOrderButton, external['4'])
+assert(C_CraftingOrders.GetClaimedOrder()==nil)
+page:RequestOrders(nil,false,false)
+assert(not next(externalRows()))
+"#;
+
+#[test]
+fn original_crafting_order_customer_and_crafter_lifecycle() {
+    test_timeout! {
+        let env = load_game_ui();
+        let (recipe_a, recipe_b) = {
+            let mut sim = env.state().borrow_mut();
+            let inputs = &mut sim.crafting.reagents;
+            inputs.placement_results.extend(["One", "Two", "Three", "Four"].map(customer_order_details));
+            (inputs.order_recipes[&52333], inputs.order_recipes[&52334])
+        };
+        let lua = format!("local forever = {}\nlocal recipeA, recipeB = {recipe_a}, {recipe_b}\n{ORDER_CONSUMER_CASES}", cfg!(feature = "client-wowforever"));
+        env.exec(&lua).expect("original crafting order customer and crafter lifecycle");
+        let sim = env.state().borrow();
+        let inputs = &sim.crafting.reagents;
+        assert_eq!(inputs.orders[&3].details.order_state, 6);
+        assert_eq!(inputs.orders[&4].details.order_state, 11);
+        assert_eq!(inputs.crafter_notes[&3], "decline first");
+        assert_eq!(inputs.crafter_notes[&4], "complete second");
     }
 }
 

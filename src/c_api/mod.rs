@@ -239,8 +239,8 @@ pub mod c_content_tracking;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_contribution_collector;
 pub mod c_cooldown_viewer;
-#[cfg(feature = "retail-12-0-0")]
-mod c_crafting_orders;
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
+pub(crate) mod c_crafting_orders;
 pub(crate) mod c_creature_info;
 pub mod c_cursor;
 pub mod c_curve_util;

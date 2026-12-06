@@ -39,13 +39,13 @@ fn sort_info(state: &mut LuaState, table: Val) -> OrderSort {
         reversed: table_get(state, table, "reversed") == Val::Bool(true),
     }
 }
-fn sorts(state: &mut LuaState, request: Val) -> [OrderSort; 2] {
+pub(super) fn sorts(state: &mut LuaState, request: Val) -> [OrderSort; 2] {
     ["primarySort", "secondarySort"].map(|key| {
         let sort = table_get(state, request, key);
         sort_info(state, sort)
     })
 }
-fn invoke_request(state: &mut LuaState, request: Val, args: &[Val]) -> LuaResult<u32> {
+pub(super) fn invoke_request(state: &mut LuaState, request: Val, args: &[Val]) -> LuaResult<u32> {
     let callback = table_get(state, request, "callback");
     let invoke = container_invoker(state, callback)
         .ok_or_else(|| runtime_error("expected crafting order request callback"))?;
@@ -75,7 +75,7 @@ fn list_my_orders(state: &mut LuaState) -> LuaResult<u32> {
         ],
     )
 }
-fn read_order_id(state: &LuaState) -> LuaResult<u32> {
+pub(super) fn read_order_id(state: &LuaState) -> LuaResult<u32> {
     // BigUInteger IDs are decimal strings in the existing crafting order DTO.
     if let Some(id) = val_to_string(state, stack_val(state, 1)) {
         return id
@@ -89,8 +89,10 @@ fn cancel_order(state: &mut LuaState) -> LuaResult<u32> {
     let id = read_order_id(state)?;
     let result = {
         let mut sim = borrow_state_mut(state)?;
-        match sim.crafting.reagents.orders.get_mut(&id) {
-            Some(order) if order.details.order_state == CREATED => {
+        let inputs = &mut sim.crafting.reagents;
+        let own = !inputs.crafter_professions.contains_key(&id);
+        match inputs.orders.get_mut(&id) {
+            Some(order) if order.details.order_state == CREATED && own => {
                 order.details.order_state = CANCELED;
                 ORDER_OK
             }
