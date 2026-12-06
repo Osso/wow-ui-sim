@@ -39,7 +39,7 @@ fn use_spell_for_item(item: u32, effects: &[ItemEffect], profile: ClientProfile)
         .find_map(|(spell, trigger)| (trigger == 0 && spell > 0).then_some(spell as u32))
 }
 
-pub(super) fn selected_use_spell(item: u32) -> Option<(u32, Option<&'static str>)> {
+pub(crate) fn selected_use_spell(item: u32) -> Option<(u32, Option<&'static str>)> {
     selected_use_spell_from_catalog(item, ITEM_EFFECTS, ITEM_SPELL_NAMES, ACTIVE)
 }
 

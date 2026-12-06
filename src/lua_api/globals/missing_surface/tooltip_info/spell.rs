@@ -335,10 +335,28 @@ pub(super) fn tooltip_for_unit_aura(
 }
 
 pub(super) fn tooltip_for_toy_item_id(state: &mut LuaState, item_id: u32) -> Val {
-    if crate::items::get_item(item_id).is_some() {
-        return tooltip_for_item_id(state, item_id);
-    }
+    let tooltip = if crate::items::get_item(item_id).is_some() {
+        tooltip_for_item_id(state, item_id)
+    } else {
+        tooltip_for_named_toy(state, item_id)
+    };
+    append_toy_use_description(state, tooltip, item_id);
+    tooltip
+}
 
+fn append_toy_use_description(state: &mut LuaState, tooltip: Val, item_id: u32) {
+    let Some((spell_id, _)) = crate::c_api::item_spell::selected_use_spell(item_id) else {
+        return;
+    };
+    let saved_top = state.top;
+    state.push(tooltip);
+    let lines = table_get(state, tooltip, "lines");
+    let index = tooltip_line_count(state, lines) + 1;
+    push_spell_description_line(state, lines, index, spell_id);
+    state.top = saved_top;
+}
+
+fn tooltip_for_named_toy(state: &mut LuaState, item_id: u32) -> Val {
     let toy_name = borrow_state(state).ok().and_then(|st| {
         st.world
             .toys
@@ -350,6 +368,10 @@ pub(super) fn tooltip_for_toy_item_id(state: &mut LuaState, item_id: u32) -> Val
         return empty_tooltip(state, TOOLTIP_TYPE_ITEM);
     };
 
+    build_named_toy_tooltip(state, item_id, &toy_name)
+}
+
+fn build_named_toy_tooltip(state: &mut LuaState, item_id: u32, toy_name: &str) -> Val {
     let saved_top = state.top;
     let tooltip = create_identified_tooltip(state, TOOLTIP_TYPE_ITEM, item_id);
     state.push(tooltip);
@@ -360,7 +382,7 @@ pub(super) fn tooltip_for_toy_item_id(state: &mut LuaState, item_id: u32) -> Val
         lines,
         1,
         LINE_TYPE_ITEM_NAME,
-        &toy_name,
+        toy_name,
         Some(item_quality_color(1)),
         false,
     );
