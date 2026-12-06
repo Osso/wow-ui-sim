@@ -1635,3 +1635,91 @@ fn test_tooltip_data_handler_set_upgrade_item_uses_upgrade_getter() {
     );
 }
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn equipment_tooltip_game() -> WowLuaEnv {
+    let env = WowLuaEnv::new().unwrap();
+    crate::common::load_game_startup_inventory(&env);
+    env.sync_addon_names_to_lua();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
+    env.set_screen_size(1600.0, 1200.0);
+    env.exec("local p=StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED'); if p then p:GetButton2():Click() end; A_Admin.SetManualClock(100)").unwrap();
+    env
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_inspect_empty_equipment_does_not_show_local_items() {
+    equipment_tooltip_game().exec(INSPECT_EMPTY_TOOLTIP).unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const INSPECT_EMPTY_TOOLTIP: &str = r#"
+    A_Admin.SetPartySize(2); A_Admin.SetPartyMember(1,'Audit Mage',8,42)
+    local function hover(button)
+        assert(button:IsVisible())
+        GameTooltip:Hide(); GameTooltip:ClearLines()
+        A_Admin.SetMouseOverFrame(button)
+        button:GetScript('OnEnter')(button,true); A_Admin.AdvanceTime(.4)
+        return GameTooltip:IsVisible(), GameTooltipTextLeft1:GetText()
+    end
+    for _, sample in ipairs({{16,1728,'MainHandSlot'}, {1,122245,'HeadSlot'}}) do
+        local slot,id,suffix = unpack(sample)
+        A_Admin.UnequipItem(slot)
+        InspectUnit('party1'); A_Admin.FireEvent('INSPECT_READY',UnitGUID('party1'))
+        A_Admin.AdvanceTime(.4)
+        assert(InspectFrame:IsVisible() and InspectFrame.unit=='party1')
+        local button = _G['Inspect'..suffix]
+        assert(not button.hasItem and GetInventoryItemID('party1',slot)==nil)
+        local emptyShown,emptyText = hover(button)
+        A_Admin.EquipItem(slot,id)
+        assert(GetInventoryItemID('player',slot)==id)
+        local shown,text = hover(button)
+        assert(shown==emptyShown and text==emptyText, 'remote empty tooltip changed with local gear: '..tostring(text))
+        assert(C_TooltipInfo.GetInventoryItem('party1',slot)==nil)
+        HideUIPanel(InspectFrame)
+        ToggleCharacter('PaperDollFrame'); A_Admin.AdvanceTime(.4)
+        local localShown,localText = hover(_G['Character'..suffix])
+        assert(localShown and localText==C_Item.GetItemInfo(id), 'local tooltip must still show equipped item')
+        HideUIPanel(CharacterFrame)
+    end
+"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_backpack_hover_shows_selected_equipped_comparison() {
+    equipment_tooltip_game().exec(BACKPACK_COMPARISON_TOOLTIP).unwrap();
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const BACKPACK_COMPARISON_TOOLTIP: &str = r#"
+    local manager = assert(TooltipComparisonManager)
+    local function hover(button)
+        manager:Clear(); GameTooltip:Hide(); GameTooltip:ClearLines()
+        A_Admin.SetMouseOverFrame(button)
+        button:GetScript('OnEnter')(button,true); A_Admin.AdvanceTime(.4)
+        button:OnUpdate(); A_Admin.AdvanceTime(.4)
+    end
+    for _, pair in ipairs({{221125,211993},{211993,221125}}) do
+        local equipped,source = unpack(pair)
+        A_Admin.ClearBags(); A_Admin.EquipItem(1,equipped); A_Admin.AddBagItem(0,2,source,1)
+        if not ContainerFrame1:IsVisible() then OpenBackpack() end
+        A_Admin.AdvanceTime(.4)
+        local button
+        for _, v in ipairs({ContainerFrame1:GetChildren()}) do
+            if v:IsVisible() and v.GetBagID and v:GetBagID()==0 and v:GetID()==2 then button=v; break end
+        end
+        assert(button and button:IsEnabled())
+        SetCVar('alwaysCompareItems',0); hover(button)
+        assert(GameTooltip:IsVisible() and GameTooltipTextLeft1:GetText()==C_Item.GetItemInfo(source))
+        assert(not TooltipUtil.ShouldDoItemComparison(GameTooltip) and not ShoppingTooltip1:IsVisible())
+        local descriptor = assert(manager:CreateComparisonItem(GameTooltip:GetPrimaryTooltipData()))
+        manager:CompareItem(descriptor,GameTooltip)
+        assert(ShoppingTooltip1:IsVisible() and ShoppingTooltip1TextLeft1:GetText()==C_Item.GetItemInfo(equipped), 'direct manager control')
+        SetCVar('alwaysCompareItems',1); hover(button)
+        assert(TooltipUtil.ShouldDoItemComparison(GameTooltip))
+        assert(ShoppingTooltip1:IsVisible() and ShoppingTooltip1:NumLines()>1, 'automatic comparison did not open')
+        assert(ShoppingTooltip1TextLeft1:GetText()==C_Item.GetItemInfo(equipped), 'wrong equipped comparison')
+    end
+"#;
