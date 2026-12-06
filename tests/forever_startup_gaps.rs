@@ -382,3 +382,49 @@ fn forever_original_combat_text_supplied_damage_and_cast() {
         assert(select('#', C_CombatText.GetCurrentEventInfo()) == 0)
     "#).unwrap();
 }
+
+fn load_lane_addon(env: &WowLuaEnv, name: &str) {
+    let root = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().unwrap();
+    let toc = wow_ui_sim::loader::find_toc_file(&root.join(name)).unwrap();
+    wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).unwrap();
+}
+
+#[test]
+fn forever_original_item_interaction_charge_cost_and_spell() {
+    let env = startup();
+    load_lane_addon(&env, "Blizzard_ItemInteractionUI");
+    env.exec(ITEM_INTERACTION_DETAILS).unwrap();
+}
+
+const ITEM_INTERACTION_DETAILS: &str = r#"
+    A_Admin.ClearBags()
+    A_Admin.AddBagItem(0, 1, 6948, 1)
+    A_Admin.AddBagItem(0, 2, 117, 1)
+    local frame = ItemInteractionFrame
+    local kind = Enum.UIItemInteractionType.ItemConversion
+    frame.interactionType = kind
+    for i, values in ipairs({{6948, 2245, 5, 60, 1234}, {117, 2245, 11, 120, 4321}}) do
+        local descriptor = ('{"chargeInfo":{"newChargeAmount":1,"rechargeRate":600,"timeToNextCharge":%d},"interactionSpellId":%d,"conversionCosts":{"%d":{"currencyID":%d,"amount":%d}}}'):format(values[4], values[5], values[1], values[2], values[3])
+        A_Admin.SetItemInteractionScenario(kind, {values[1]}, 4, 7, descriptor)
+        assert(frame:GetRechargeMessage() == SL_SET_CONVERSION_RECHARGE_TIME:format(SecondsToTime(values[4])))
+        frame:SetItemConversionExtendedCurrencyCost(ItemLocation:CreateFromBagAndSlot(0,i))
+        assert(frame.cost == values[3] and frame.currencyTypeId == values[2])
+        frame.castLineID = nil
+        frame:OnEvent('UNIT_SPELLCAST_START', 'player', 'wrong', values[5]+1)
+        assert(frame.castLineID == nil)
+        frame:OnEvent('UNIT_SPELLCAST_START', 'player', 'cast'..i, values[5])
+        assert(frame.castLineID == 'cast'..i)
+    end
+"#;
+
+#[test]
+fn forever_original_item_interaction_perform_selects_pending_item() {
+    let env = startup();
+    load_lane_addon(&env, "Blizzard_ItemInteractionUI");
+    env.exec("A_Admin.ClearBags(); A_Admin.AddBagItem(0,1,6948,1); A_Admin.AddBagItem(0,2,117,1)").unwrap();
+    for (slot, id) in [(1, 6948), (2, 117)] {
+        env.exec(&format!("A_Admin.SetItemInteractionScenario(1, {{{id}}}, 4, 7); assert(C_ItemInteraction.SetPendingItem(ItemLocation:CreateFromBagAndSlot(0,{slot}))); ItemInteractionFrame:CompleteItemInteraction()" )).unwrap();
+        assert_eq!(env.state().borrow().item_interaction.as_ref().unwrap().last_performed_item, Some(id));
+        env.exec("C_ItemInteraction.ClearPendingItem()").unwrap();
+    }
+}

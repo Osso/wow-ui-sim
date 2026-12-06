@@ -366,10 +366,6 @@ C_Item.GetItemNumAddedSockets # not-yet
 C_Item.GetItemUniqueness # not-yet
 C_Item.GetItemUniquenessByID # not-yet
 C_Item.GetItemUpgradeInfo # not-yet
-C_ItemInteraction.GetChargeInfo # not-yet
-C_ItemInteraction.GetItemConversionCurrencyCost # not-yet
-C_ItemInteraction.GetItemInteractionSpellId # not-yet
-C_ItemInteraction.PerformItemInteraction # not-yet
 C_KeyBindings.GetTurnStrafeStyle # not-yet
 C_KeyBindings.UpdateTurnStrafeBindingsForCharacter # not-yet
 C_LFGInfo.AreCrossFactionGroupQueuesAllowed # not-yet
