@@ -50,3 +50,25 @@ const CRAFTING: &str = r#"
         assertCount(sample[2])
     end
 "#;
+
+fn have_materials_filter(item_id: i32, count: i32, pants: i32, stone: i32) {
+    let env = game_env();
+    env.exec(&format!("auditItem = {item_id}; auditCount = {count}; auditPants = {pants}; auditStone = {stone}; auditForever = {}", cfg!(feature = "client-wowforever"))).unwrap();
+    env.exec(include_str!("fixtures/ui_fix_50_have_materials.lua"))
+        .unwrap();
+}
+
+#[test]
+fn original_have_materials_filter_empty_bags() {
+    have_materials_filter(0, 0, 0, 0);
+}
+
+#[test]
+fn original_have_materials_filter_copper_bars() {
+    have_materials_filter(2840, 28, 7, 0);
+}
+
+#[test]
+fn original_have_materials_filter_rough_stones() {
+    have_materials_filter(2835, 20, 0, 20);
+}
