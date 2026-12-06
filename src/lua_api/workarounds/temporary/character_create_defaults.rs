@@ -257,11 +257,6 @@ if rawget(C_CharacterCreation, "GetNameForRace") == nil then
         return raceData and raceData.name or "Human"
     end
 end
-if rawget(C_CharacterCreation, "GetAlliedRaceAchievementRequirements") == nil then
-    function C_CharacterCreation.GetAlliedRaceAchievementRequirements(_raceID)
-        return {}
-    end
-end
 for _, name in ipairs({
     "ClearCharacterTemplate",
     "ResetCharCustomize",
@@ -640,6 +635,14 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     }
     let source = creation_namespace_source();
     lua.exec(&source)?;
+    #[cfg(not(feature = "client-retail"))]
+    lua.exec(
+        r#"
+        if rawget(C_CharacterCreation, "GetAlliedRaceAchievementRequirements") == nil then
+            function C_CharacterCreation.GetAlliedRaceAchievementRequirements(_raceID) return {} end
+        end
+    "#,
+    )?;
     #[cfg(not(feature = "client-retail"))]
     apply_legacy_catalog_defaults(lua)?;
     crate::c_api::c_character_creation_seen::install(lua)?;

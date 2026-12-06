@@ -53,6 +53,13 @@ pub(super) fn register_creation_restrictions(state: &mut LuaState) -> LuaResult<
     table_set_rust_fn_static(
         state,
         ns,
+        "GetAlliedRaceAchievementRequirements",
+        get_allied_requirements,
+    )?;
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(
+        state,
+        ns,
         "GetClassAchievementRequirements",
         get_class_requirements,
     )?;
@@ -249,6 +256,48 @@ fn get_blocked_races(state: &mut LuaState) -> LuaResult<u32> {
         set_table_array(state, result, index as i64 + 1, row);
     }
     Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn get_allied_requirements(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::c_api::helpers::set_table_array;
+    use crate::lua_bridge::FromStack;
+    let race = i64::from_stack(state, 1)?;
+    let requirements = borrow_state(state)?
+        .character_create_allied_race_requirements
+        .get(&race)
+        .cloned()
+        .unwrap_or_default();
+    let result = create_table(state);
+    state.push(result);
+    for (index, requirement) in requirements.iter().enumerate() {
+        let text = create_string(state, requirement);
+        set_table_array(state, result, index as i64 + 1, text);
+    }
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+pub(crate) fn register_allied_requirements_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function(
+        "SetAlliedRaceAchievementRequirements",
+        supply_allied_requirements,
+    )
+}
+
+#[cfg(feature = "client-retail")]
+fn supply_allied_requirements(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let id = i64::from_stack(state, 1)?;
+    let json = String::from_stack(state, 2)?;
+    let requirements: Vec<String> =
+        serde_json::from_str(&json).map_err(|error| rilua::runtime_error(error.to_string()))?;
+    borrow_state_mut(state)?
+        .character_create_allied_race_requirements
+        .insert(id, requirements);
+    Ok(0)
 }
 
 const SET_IN_CHARACTER_CREATE_USAGE: &str =

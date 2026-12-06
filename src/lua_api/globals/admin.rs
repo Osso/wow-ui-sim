@@ -129,6 +129,12 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
 fn register_admin_login_services(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = super::real::region::register_admin(builder)?;
     let builder = crate::c_api::c_character_services::register_admin(builder)?;
+    #[cfg(feature = "client-retail")]
+    let builder = crate::c_api::c_character_creation::register_allied_requirements_admin(builder)?;
+    #[cfg(feature = "client-retail")]
+    let builder = crate::c_api::c_character_services::register_trial_boost_admin(builder)?;
+    #[cfg(feature = "client-wowforever")]
+    let builder = crate::c_api::c_login::register_realms_button_admin(builder)?;
     #[cfg(feature = "client-wowforever")]
     let builder = crate::c_api::c_login::subregions::register_admin(builder)?;
     #[cfg(feature = "client-wowforever")]

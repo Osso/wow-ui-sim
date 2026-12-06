@@ -1558,6 +1558,8 @@ pub struct SimState {
     pub character_create_blocked_races: std::collections::BTreeMap<i64, String>,
     /// Supplied achievement requirement text, keyed by (race ID, class ID).
     pub character_create_class_requirements: HashMap<(i64, i64), Vec<String>>,
+    /// Host-provided ordered allied race unlock requirements.
+    pub character_create_allied_race_requirements: HashMap<i64, Vec<String>>,
     /// Selected sex in the character creation scene (Enum.UnitSex).
     pub character_create_selected_sex: i64,
     /// Selected character creation type (Enum.CharacterCreateType).

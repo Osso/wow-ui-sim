@@ -88,3 +88,26 @@ fn original_navbar_does_not_add_offline_cheat_realms_button() {
         );
     }
 }
+
+#[test]
+fn original_navbar_realms_button_tracks_supplied_visibility() {
+    test_timeout! {
+        common::blizzard_addon_harness::with_blizzard_addon_glue_smoke_shape_in_dir(
+            &wow_ui_sim::client_profile::blizzard_ui_addons_dir(),
+            &["Blizzard_GlueXML"], &[], |env, loaded| {
+                assert!(loaded.iter().any(|name| name == "Blizzard_CharacterSelectNavBar"));
+                env.exec(r#"
+                    for _, visible in ipairs({false, true}) do
+                        A_Admin.SetRealmsCheatButtonVisible(visible)
+                        local frame = CreateFrame('Frame', nil, GlueParent, 'CharacterSelectNavBarCustomTemplate')
+                        frame.realmsButtonAvailable = false
+                        frame:TrySetUpRealmsButton()
+                        assert(debug.getinfo(frame.TrySetUpRealmsButton, 'S').source:find('CharacterSelectNavBar.lua', 1, true))
+                        assert((frame.RealmsButton ~= nil) == visible, 'original realm button: ' .. tostring(visible))
+                        assert(C_RealmList.ShouldShowRealmsAsCheatButton() == visible, 'supplied realm button policy')
+                    end
+                "#).unwrap();
+            },
+        );
+    }
+}

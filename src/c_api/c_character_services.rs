@@ -27,6 +27,8 @@ pub struct CharacterServicesState {
     pub automatic_boost_character_guid: Option<String>,
     /// Host-supplied boost tutorial control-popup eligibility.
     pub control_popup_eligible: bool,
+    /// Host-provided trial-boost availability for Retail.
+    pub trial_boost_enabled: bool,
     /// Host-supplied live-region character-copy eligibility.
     pub live_character_copy_enabled: bool,
     /// Host-supplied live-region list discovery eligibility.
@@ -60,6 +62,8 @@ pub(crate) fn register_c_character_services_surface(state: &mut LuaState) -> Lua
         "GetActiveClassTrialBoostType",
         get_active_class_trial_boost_type,
     )?;
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(state, table_ref, "IsTrialBoostEnabled", query_trial_boost)?;
     register_automatic_boost_surface(state, table_ref)?;
     register_live_copy_surface(state, table_ref)?;
     register_public_surface(state)?;
@@ -158,6 +162,29 @@ pub(crate) fn register_admin(
     } else {
         Ok(builder)
     }
+}
+
+#[cfg(feature = "client-retail")]
+fn query_trial_boost(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?.character_services.trial_boost_enabled;
+    state.push(Val::Bool(enabled));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+pub(crate) fn register_trial_boost_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function("SetTrialBoostEnabled", supply_trial_boost)
+}
+
+#[cfg(feature = "client-retail")]
+fn supply_trial_boost(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?
+        .character_services
+        .trial_boost_enabled = enabled;
+    Ok(0)
 }
 
 fn supply_live_character_list(state: &mut LuaState) -> LuaResult<u32> {
