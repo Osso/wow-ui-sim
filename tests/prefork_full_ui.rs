@@ -1259,7 +1259,7 @@ const HOUSING_MODULE_COUNTS: &[(&str, usize)] = &[
     ("blizzard_housing_create_neighborhood_loads::", 18),
     ("blizzard_housing_dashboard_loads::", 29),
     ("blizzard_housing_house_finder_loads::", 20),
-    ("blizzard_house_editor_loads::", 26),
+    ("blizzard_house_editor_loads::", 29),
     ("blizzard_house_list_loads::", 10),
     ("blizzard_housing_charter_loads::", 14),
     ("blizzard_housing_controls_loads::", 12),
@@ -1298,7 +1298,7 @@ fn generated_registry_lists_post_start_housing_batch(state: &ConformanceState) {
         );
         total += actual_count;
     }
-    assert_eq!(total, 206);
+    assert_eq!(total, 209);
 }
 
 #[cfg(feature = "client-retail")]

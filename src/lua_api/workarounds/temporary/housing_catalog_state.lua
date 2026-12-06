@@ -685,21 +685,16 @@ if not retail then
 end
 C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
   CancelActiveEditing = __wow_noop,
-  GetHoveredRoomComponentInfo = function() return nil end,
   GetRecentlyUsedThemeSets = function() return { 1 } end,
   GetRecentlyUsedWallpapers = function() return { 1 } end,
   GetSelectedDecorInfo = function()
     return __wow_housing_decor_instance_info(__wow_housing_customize_mode_selected_decor)
   end,
-  GetSelectedRoomComponentInfo = function() return nil end,
   IsDecorSelected = function() return true end,
-  IsHoveringRoomComponent = function() return false end,
-  IsRoomComponentSelected = function() return false end,
   ApplyThemeToSelectedRoomComponent = __wow_noop,
   ApplyWallpaperToSelectedRoomComponent = __wow_noop,
   ApplyWallpaperToAllWalls = __wow_noop,
   ApplyThemeToRoom = __wow_noop,
-  ClearTargetRoomComponent = __wow_noop,
   CommitDyesForSelectedDecor = function() return true end,
   GetNumDyesToSpendOnSelectedDecor = function() return 0 end,
 
@@ -717,6 +712,11 @@ if not retail then
     IsModeDisabledForPreviewState = function() return false end,
   })
   C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
+    ClearTargetRoomComponent = __wow_noop,
+    GetHoveredRoomComponentInfo = function() return nil end,
+    GetSelectedRoomComponentInfo = function() return nil end,
+    IsHoveringRoomComponent = function() return false end,
+    IsRoomComponentSelected = function() return false end,
     GetNumDyesToRemoveOnSelectedDecor = function() return 0 end,
     GetPreviewDyesOnSelectedDecor = function() return {} end,
     GetRecentlyUsedDyes = function() return {} end,

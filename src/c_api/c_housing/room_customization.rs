@@ -1,5 +1,5 @@
 //! INFERRED host observations for room customization catalogs.
-use crate::c_api::helpers::{ensure_namespace, set_table_array};
+use crate::c_api::helpers::{allocate_lua_value_from_json, ensure_namespace, set_table_array};
 use crate::c_api::patch_12_0_7_inputs::{authenticate_arguments, integer_selector};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set_static,
@@ -14,6 +14,27 @@ pub struct RoomCustomizationState {
     pub themes: BTreeMap<i32, String>,
     pub wallpapers: BTreeMap<i32, Vec<Wallpaper>>,
     pub variants: BTreeSet<(i32, i32)>,
+    pub hovered: Option<RoomComponent>,
+    pub selected: Option<RoomComponent>,
+}
+
+#[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct RoomComponent {
+    #[serde(rename = "roomGUID")]
+    room_guid: String,
+    #[serde(rename = "type")]
+    component_type: i32,
+    #[serde(rename = "componentID")]
+    component_id: i32,
+    can_be_customized: bool,
+    current_theme_set: Option<i32>,
+    available_theme_sets: Vec<i32>,
+    current_wallpaper: Option<i32>,
+    #[serde(rename = "currentRoomComponentTextureRecID")]
+    current_texture: Option<i32>,
+    ceiling_type: i32,
+    door_type: i32,
 }
 
 #[derive(Clone, Debug, serde::Deserialize)]
@@ -28,7 +49,9 @@ pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder
         .set_function("SetHousingThemeNames", supply_themes)?
         .set_function("SetHousingRoomWallpapers", supply_wallpapers)?
-        .set_function("SetHousingRoomVariantSupport", supply_variant)
+        .set_function("SetHousingRoomVariantSupport", supply_variant)?
+        .set_function("SetHousingHoveredRoomComponent", supply_hovered)?
+        .set_function("SetHousingSelectedRoomComponent", supply_selected)
 }
 
 fn supply_themes(state: &mut LuaState) -> LuaResult<u32> {
@@ -72,6 +95,11 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         ("GetThemeSetInfo", theme_name as rilua::RustFn),
         ("GetWallpapersForRoomComponentType", room_wallpapers),
         ("RoomComponentSupportsVariant", supports_variant),
+        ("GetHoveredRoomComponentInfo", hovered_component),
+        ("IsHoveringRoomComponent", is_hovering_component),
+        ("GetSelectedRoomComponentInfo", selected_component),
+        ("IsRoomComponentSelected", is_component_selected),
+        ("ClearTargetRoomComponent", clear_component_selection),
     ] {
         table_set_rust_fn_static(state, ns, name, function)?;
     }
@@ -141,4 +169,72 @@ fn supports_variant(state: &mut LuaState) -> LuaResult<u32> {
         .contains(&key);
     state.push(Val::Bool(supported));
     Ok(1)
+}
+
+fn read_component(state: &mut LuaState) -> LuaResult<Option<RoomComponent>> {
+    let json = String::from_stack(state, 1)?;
+    serde_json::from_str(&json).map_err(|err| runtime_error(format!("room component: {err}")))
+}
+
+fn supply_hovered(state: &mut LuaState) -> LuaResult<u32> {
+    let component = read_component(state)?;
+    borrow_state_mut(state)?.housing.room_customization.hovered = component;
+    Ok(0)
+}
+
+fn supply_selected(state: &mut LuaState) -> LuaResult<u32> {
+    let component = read_component(state)?;
+    borrow_state_mut(state)?.housing.room_customization.selected = component;
+    Ok(0)
+}
+
+fn push_component(state: &mut LuaState, component: Option<RoomComponent>) -> LuaResult<u32> {
+    let json = serde_json::to_value(component)
+        .map_err(|err| runtime_error(format!("room component: {err}")))?;
+    let result = allocate_lua_value_from_json(state, &json);
+    state.push(result);
+    Ok(1)
+}
+
+fn hovered_component(state: &mut LuaState) -> LuaResult<u32> {
+    let component = borrow_state(state)?
+        .housing
+        .room_customization
+        .hovered
+        .clone();
+    push_component(state, component)
+}
+
+fn selected_component(state: &mut LuaState) -> LuaResult<u32> {
+    let component = borrow_state(state)?
+        .housing
+        .room_customization
+        .selected
+        .clone();
+    push_component(state, component)
+}
+
+fn is_hovering_component(state: &mut LuaState) -> LuaResult<u32> {
+    let hovering = borrow_state(state)?
+        .housing
+        .room_customization
+        .hovered
+        .is_some();
+    state.push(Val::Bool(hovering));
+    Ok(1)
+}
+
+fn is_component_selected(state: &mut LuaState) -> LuaResult<u32> {
+    let selected = borrow_state(state)?
+        .housing
+        .room_customization
+        .selected
+        .is_some();
+    state.push(Val::Bool(selected));
+    Ok(1)
+}
+
+fn clear_component_selection(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?.housing.room_customization.selected = None;
+    Ok(0)
 }
