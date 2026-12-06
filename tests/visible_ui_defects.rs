@@ -1875,3 +1875,33 @@ const CATALOG_CHAT_LINKS: &str = r#"
         ChatFrameUtil.DeactivateChat(box)
     end
 "#;
+
+fn assert_required_item_hover(index: u32) {
+    let env = item_consumer_env();
+    env.exec(&format!("local INDEX={index}\n{}", include_str!("fixtures/quest_required_item_hover.lua"))).unwrap();
+}
+
+#[test]
+fn original_required_copper_bar_hover() {
+    assert_required_item_hover(1);
+}
+
+#[test]
+fn original_required_sword_hover() {
+    assert_required_item_hover(2);
+}
+
+fn assert_pet_action_hover(index: u32) {
+    let env = item_consumer_env();
+    env.exec(&format!("local SLOT={index}\n{}", include_str!("fixtures/pet_action_tooltip_hover.lua"))).unwrap();
+}
+
+#[test]
+fn original_pet_roar_of_sacrifice_hover() {
+    assert_pet_action_hover(1);
+}
+
+#[test]
+fn original_pet_kill_command_hover() {
+    assert_pet_action_hover(2);
+}

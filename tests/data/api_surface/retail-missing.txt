@@ -29,10 +29,8 @@ C_AddOns.ResetDisabledAddOns # not-yet
 C_ArtifactUI.CanApplyArtifactRelic # not-yet
 C_ArtifactUI.CanApplyRelicItemIDToEquippedArtifactSlot # not-yet
 C_ArtifactUI.ClearForgeCamera # intentionally-unsupported: 3D camera/model
-C_ArtifactUI.GetEquippedArtifactArtInfo # not-yet
 C_ArtifactUI.GetRespecArtifactArtInfo # not-yet
 C_ArtifactUI.GetRespecArtifactInfo # not-yet
-C_ArtifactUI.GetRespecCost # not-yet
 C_ArtifactUI.IsArtifactItem # not-yet
 C_ArtifactUI.SetForgeCamera # intentionally-unsupported: 3D camera/model
 C_AuctionHouse.ReplicateItems # not-yet
@@ -497,12 +495,9 @@ C_HousingCustomizeMode.GetRecentlyUsedThemeSets # not-yet: temporary Lua workaro
 C_HousingCustomizeMode.GetRecentlyUsedWallpapers # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetSelectedDecorInfo # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.GetSelectedRoomComponentInfo # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.GetThemeSetInfo # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.GetWallpapersForRoomComponentType # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.IsDecorSelected # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.IsHoveringRoomComponent # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.IsRoomComponentSelected # not-yet: temporary Lua workaround
-C_HousingCustomizeMode.RoomComponentSupportsVariant # not-yet: temporary Lua workaround
 C_HousingDecor.EnterPreviewState # not-yet: temporary Lua workaround
 C_HousingDecor.ExitPreviewState # not-yet: temporary Lua workaround
 C_HousingDecor.GetAllPlacedDecor # not-yet: temporary Lua workaround
@@ -678,14 +673,6 @@ C_Reincarnation.GetReincarnatingCharacter # not-yet: temporary Lua workaround
 C_Reincarnation.IsReincarnating # not-yet: temporary Lua workaround
 C_Reincarnation.StartReincarnation # not-yet: temporary Lua workaround
 C_Reincarnation.StopReincarnation # not-yet: temporary Lua workaround
-C_RemixArtifactUI.ClearRemixArtifactItem # not-yet
-C_RemixArtifactUI.GetAppearanceInfoByID # not-yet
-C_RemixArtifactUI.GetArtifactArtInfo # not-yet
-C_RemixArtifactUI.GetArtifactItemInfo # not-yet
-C_RemixArtifactUI.GetCurrArtifactItemID # not-yet
-C_RemixArtifactUI.GetCurrItemSpecIndex # not-yet
-C_RemixArtifactUI.GetCurrTraitTreeID # not-yet
-C_RemixArtifactUI.ItemInSlotIsRemixArtifact # not-yet
 C_ReportSystem.CanReportPlayerForLanguage # not-yet
 C_ReportSystem.GetMinorCategoriesForReportTypeAndMajorCategory # not-yet
 C_ReportSystem.GetMinorCategoryString # not-yet

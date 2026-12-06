@@ -1254,25 +1254,26 @@ fn generated_registry_lists_post_start_explicit_batch(state: &ConformanceState) 
 }
 
 #[cfg(feature = "client-retail")]
-fn generated_registry_lists_post_start_housing_batch(state: &ConformanceState) {
-    const MODULE_COUNTS: &[(&str, usize)] = &[
-        ("blizzard_housing_bulletin_board_loads::", 15),
-        ("blizzard_housing_create_neighborhood_loads::", 18),
-        ("blizzard_housing_dashboard_loads::", 29),
-        ("blizzard_housing_house_finder_loads::", 20),
-        ("blizzard_house_editor_loads::", 14),
-        ("blizzard_house_list_loads::", 10),
-        ("blizzard_housing_charter_loads::", 14),
-        ("blizzard_housing_controls_loads::", 12),
-        ("blizzard_housing_cornerstone_loads::", 20),
-        ("blizzard_housing_inspect_mode_ui_loads::", 8),
-        ("blizzard_housing_market_cart_loads::", 11),
-        ("blizzard_housing_model_preview_loads::", 10),
-        ("blizzard_housing_house_settings_loads::", 13),
-    ];
+const HOUSING_MODULE_COUNTS: &[(&str, usize)] = &[
+    ("blizzard_housing_bulletin_board_loads::", 15),
+    ("blizzard_housing_create_neighborhood_loads::", 18),
+    ("blizzard_housing_dashboard_loads::", 29),
+    ("blizzard_housing_house_finder_loads::", 20),
+    ("blizzard_house_editor_loads::", 17),
+    ("blizzard_house_list_loads::", 10),
+    ("blizzard_housing_charter_loads::", 14),
+    ("blizzard_housing_controls_loads::", 12),
+    ("blizzard_housing_cornerstone_loads::", 20),
+    ("blizzard_housing_inspect_mode_ui_loads::", 8),
+    ("blizzard_housing_market_cart_loads::", 11),
+    ("blizzard_housing_model_preview_loads::", 10),
+    ("blizzard_housing_house_settings_loads::", 13),
+];
 
+#[cfg(feature = "client-retail")]
+fn generated_registry_lists_post_start_housing_batch(state: &ConformanceState) {
     let mut total = 0;
-    for (module_filter, expected_count) in MODULE_COUNTS {
+    for (module_filter, expected_count) in HOUSING_MODULE_COUNTS {
         let output = Command::new(&state.executable)
             .args(["--list", module_filter])
             .env_remove(CONFORMANCE_MODE_ENV)
@@ -1297,7 +1298,7 @@ fn generated_registry_lists_post_start_housing_batch(state: &ConformanceState) {
         );
         total += actual_count;
     }
-    assert_eq!(total, 194);
+    assert_eq!(total, 197);
 }
 
 #[cfg(feature = "client-retail")]

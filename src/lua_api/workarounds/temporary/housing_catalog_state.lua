@@ -690,12 +690,6 @@ C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
     return __wow_housing_decor_instance_info(__wow_housing_customize_mode_selected_decor)
   end,
   GetSelectedRoomComponentInfo = function() return nil end,
-  GetThemeSetInfo = function(themeSetID)
-    return __wow_housing_theme_set_names[themeSetID]
-  end,
-  GetWallpapersForRoomComponentType = function(_type)
-    return { { roomComponentTextureRecID = 1, name = "Sunspire Plaster" } }
-  end,
   IsDecorSelected = function() return true end,
   IsHoveringRoomComponent = function() return false end,
   IsRoomComponentSelected = function() return false end,
@@ -709,13 +703,23 @@ C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
   GetNumDyesToRemoveOnSelectedDecor = function() return 0 end,
   GetPreviewDyesOnSelectedDecor = function() return {} end,
   GetRecentlyUsedDyes = function() return {} end,
-  RoomComponentSupportsVariant = function() return false end,
   SetGridSnapEnabled = __wow_noop,
   SetGridVisible = __wow_noop,
   SetRoomComponentCeilingType = __wow_noop,
   SetRoomComponentDoorType = __wow_noop,
   SetFreePlaceEnabled = __wow_noop,
 })
+if not retail then
+  C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
+    GetThemeSetInfo = function(themeSetID)
+      return __wow_housing_theme_set_names[themeSetID]
+    end,
+    GetWallpapersForRoomComponentType = function(_type)
+      return { { roomComponentTextureRecID = 1, name = "Sunspire Plaster" } }
+    end,
+    RoomComponentSupportsVariant = function() return false end,
+  })
+end
 C_HousingNeighborhood = __wow_merge_namespace(C_HousingNeighborhood, {
   CancelInviteToNeighborhood = __wow_noop,
   DemoteToResident = __wow_noop,

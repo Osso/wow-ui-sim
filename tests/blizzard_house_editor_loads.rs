@@ -558,3 +558,74 @@ fn blizzard_house_editor_house_editor_mode_enum_publishes_six_modes(env: &WowLua
     }
 }
 }
+
+
+prefork_full_ui_case! {
+fn original_room_theme_menu_tracks_supplied_names(env: &WowLuaEnv) {
+    load_house_editor(env);
+    env.exec(r#"
+        local control = CreateFrame('Frame', nil, UIParent, 'HousingRoomComponentOptionTemplate')
+        Mixin(control, HousingRoomComponentThemeMixin)
+        local info = {type=Enum.HousingRoomComponentType.Wall, availableThemeSets={31}, currentThemeSet=31}
+        for _, name in ipairs({'Oak beams', 'Stone arches'}) do
+            A_Admin.SetHousingThemeNames(('{"31":"%s"}'):format(name))
+            control:SetRoomComponentInfo(info)
+            control.Dropdown:GenerateMenu()
+            local found = false
+            for _, row in control.Dropdown:GetMenuDescription():EnumerateElementDescriptions() do
+                if MenuUtil.GetElementText(row) == name then
+                    found = row:GetData().id == 31 and row:IsSelected()
+                end
+            end
+            assert(found, 'original theme menu did not display supplied theme')
+        end
+    "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn original_room_wallpaper_menu_tracks_supplied_catalog(env: &WowLuaEnv) {
+    load_house_editor(env);
+    env.exec(r#"
+        local control = CreateFrame('Frame', nil, UIParent, 'HousingRoomComponentOptionTemplate')
+        Mixin(control, HousingRoomComponentWallpaperMixin)
+        local kind = Enum.HousingRoomComponentType.Wall
+        for _, id in ipairs({41, 52}) do
+            local name = 'Wallpaper '..id
+            A_Admin.SetHousingRoomWallpapers(kind, ('[{"roomComponentTextureRecID":%d,"name":"%s"}]'):format(id,name))
+            control:SetRoomComponentInfo({type=kind, currentRoomComponentTextureRecID=id})
+            assert(control:IsShown())
+            control.Dropdown:GenerateMenu()
+            local found = false
+            for _, row in control.Dropdown:GetMenuDescription():EnumerateElementDescriptions() do
+                if MenuUtil.GetElementText(row) == name then
+                    found = row:GetData().roomComponentTextureRecID == id and row:IsSelected()
+                end
+            end
+            assert(found, 'original wallpaper menu did not display supplied wallpaper')
+        end
+        A_Admin.SetHousingRoomWallpapers(kind, '[]')
+        control:SetRoomComponentInfo({type=kind})
+        assert(not control:IsShown())
+    "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn original_ceiling_option_tracks_supplied_variant_support(env: &WowLuaEnv) {
+    load_house_editor(env);
+    env.exec(r#"
+        local control = CreateFromMixins(HousingRoomComponentCeilingTypeMixin)
+        local kind = Enum.HousingRoomComponentType.Ceiling
+        local variant = Enum.HousingRoomComponentCeilingType.Vaulted
+        for _, id in ipairs({31, 47}) do
+            local other = id == 31 and 47 or 31
+            A_Admin.SetHousingRoomVariantSupport(id, variant, true)
+            assert(control:GetSupportsComponent({type=kind, componentID=id}), 'original ceiling option did not honor supported variant')
+            assert(not control:GetSupportsComponent({type=kind, componentID=other}))
+            A_Admin.SetHousingRoomVariantSupport(id, variant, false)
+            assert(not control:GetSupportsComponent({type=kind, componentID=id}))
+        end
+    "#).unwrap();
+}
+}
