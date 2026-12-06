@@ -171,7 +171,8 @@ fn original_forever_external_event_click() {
 #[test]
 fn original_forever_legacy_loot_banner() {
     startup().exec(r#"
-        BossBanner:Hide()
+        BossBanner_Play(BossBanner, {mode='KILL',name='Audit encounter',encounterID=71})
+        BossBanner_Stop(BossBanner)
         A_Admin.SetLegacyLootMode(true)
         BossBanner_Play(BossBanner, {mode='LOOT'})
         assert(not BossBanner:IsShown())
@@ -227,7 +228,7 @@ const MAP_HIGHLIGHT_PULSE: &str = r#"
 #[test]
 fn original_forever_stance_storage() {
     let env = startup();
-    env.exec("A_Admin.SetUsingGamepad(true); A_Admin.AdvanceTime(.6)").unwrap();
+    env.exec("A_Admin.SetManualClock(100); A_Admin.SetUsingGamepad(true); A_Admin.AdvanceTime(.6)").unwrap();
     for (bar, first) in [(7, 4104), (8, 4132)] {
         {
             let mut state = env.state().borrow_mut();

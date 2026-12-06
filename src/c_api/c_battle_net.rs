@@ -606,12 +606,12 @@ fn c_bnet_invite_friend(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(not(feature = "retail-12-0-7"))]
+#[cfg(not(any(feature = "retail-12-0-7", feature = "client-wowforever")))]
 fn is_same_bnet_friend(friend: &BnetFriend, name: &str) -> bool {
     friend.battle_tag.eq_ignore_ascii_case(name) || friend.account_name.eq_ignore_ascii_case(name)
 }
 
-#[cfg(not(feature = "retail-12-0-7"))]
+#[cfg(not(any(feature = "retail-12-0-7", feature = "client-wowforever")))]
 fn next_bnet_account_id(friends: &[BnetFriend]) -> i32 {
     friends
         .iter()
@@ -621,7 +621,7 @@ fn next_bnet_account_id(friends: &[BnetFriend]) -> i32 {
         + 1
 }
 
-#[cfg(not(feature = "retail-12-0-7"))]
+#[cfg(not(any(feature = "retail-12-0-7", feature = "client-wowforever")))]
 fn invited_bnet_friend(name: &str, friend_index: i32, account_id: i32) -> BnetFriend {
     BnetFriend {
         friend_index,
