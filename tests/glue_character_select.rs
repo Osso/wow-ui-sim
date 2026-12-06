@@ -4626,3 +4626,36 @@ fn original_superdistrict_buttons_track_catalog() {
         assert_eq!(actual, (1, name.into()));
     }
 }
+
+#[test]
+#[cfg(feature = "client-retail")]
+fn original_allied_race_tooltip_tracks_supplied_requirements() {
+    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    for (requirement, other) in [("Scenario expedition", "Scenario campaign"), ("Scenario campaign", "Scenario expedition")] {
+        let text: String = env.eval(&format!(r#"
+            A_Admin.SetAlliedRaceAchievementRequirements(1, '["{requirement}"]')
+            local button = CreateFrame('CheckButton', nil, CharacterCreateFrame.RaceAndClassFrame, 'CharacterCreateAllianceAlliedRaceButtonTemplate')
+            local race = CopyTable(C_CharacterCreation.GetRaceDataByID(1))
+            race.enabled = false
+            race.isAlliedRace = true
+            race.disabledReason = Enum.CreationRaceDisabledReason.LockedByAchievement
+            button:SetRace(race, 2, 'Alliance', 1)
+            return button.tooltipLines[#button.tooltipLines].text
+        "#)).unwrap();
+        assert!(text.contains(requirement) && !text.contains(other), "{text}");
+    }
+}
+
+#[test]
+#[cfg(feature = "client-retail")]
+fn original_trial_boost_predicate_tracks_supplied_availability() {
+    let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+    for enabled in [true, false] {
+        let actual: (bool, bool) = env.eval(&format!(r#"
+            A_Admin.SetTrialBoostEnabled({enabled})
+            assert(debug.getinfo(CharacterServices_CanTrialBoostCharacter, 'S').source:find('CharacterServices.lua', 1, true))
+            return C_CharacterServices.IsTrialBoostEnabled(), CharacterServices_CanTrialBoostCharacter()
+        "#)).unwrap();
+        assert_eq!(actual, (enabled, enabled));
+    }
+}

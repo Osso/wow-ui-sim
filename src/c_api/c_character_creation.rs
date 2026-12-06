@@ -251,6 +251,29 @@ fn get_blocked_races(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(feature = "client-retail")]
+pub(crate) fn register_allied_requirements_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function(
+        "SetAlliedRaceAchievementRequirements",
+        supply_allied_requirements,
+    )
+}
+
+#[cfg(feature = "client-retail")]
+fn supply_allied_requirements(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let id = i64::from_stack(state, 1)?;
+    let json = String::from_stack(state, 2)?;
+    let requirements: Vec<String> =
+        serde_json::from_str(&json).map_err(|error| rilua::runtime_error(error.to_string()))?;
+    borrow_state_mut(state)?
+        .character_create_allied_race_requirements
+        .insert(id, requirements);
+    Ok(0)
+}
+
 const SET_IN_CHARACTER_CREATE_USAGE: &str =
     "Usage: C_CharacterCreation.SetInCharacterCreate(inCharacterCreate)";
 const SET_VIEWING_ALTERED_FORM_USAGE: &str =
