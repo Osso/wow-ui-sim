@@ -684,8 +684,6 @@ C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
     return __wow_housing_decor_instance_info(__wow_housing_customize_mode_selected_decor)
   end,
   IsDecorSelected = function() return true end,
-  ApplyThemeToSelectedRoomComponent = __wow_noop,
-  ApplyWallpaperToSelectedRoomComponent = __wow_noop,
   ApplyWallpaperToAllWalls = __wow_noop,
   ApplyThemeToRoom = __wow_noop,
   CommitDyesForSelectedDecor = function() return true end,
@@ -693,7 +691,6 @@ C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
 
   SetGridSnapEnabled = __wow_noop,
   SetGridVisible = __wow_noop,
-  SetRoomComponentCeilingType = __wow_noop,
   SetRoomComponentDoorType = __wow_noop,
   SetFreePlaceEnabled = __wow_noop,
 })
@@ -705,6 +702,9 @@ if not retail then
     IsModeDisabledForPreviewState = function() return false end,
   })
   C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
+    ApplyThemeToSelectedRoomComponent = __wow_noop,
+    SetRoomComponentCeilingType = __wow_noop,
+    ApplyWallpaperToSelectedRoomComponent = __wow_noop,
     ClearTargetRoomComponent = __wow_noop,
     GetHoveredRoomComponentInfo = function() return nil end,
     GetSelectedRoomComponentInfo = function() return nil end,
