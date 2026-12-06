@@ -475,20 +475,11 @@ C_HousingCustomizeMode.GetSelectedDecorInfo # not-yet: temporary Lua workaround
 C_HousingCustomizeMode.IsDecorSelected # not-yet: temporary Lua workaround
 C_HousingDecor.EnterPreviewState # not-yet: temporary Lua workaround
 C_HousingDecor.ExitPreviewState # not-yet: temporary Lua workaround
-C_HousingDecor.GetAllPlacedDecor # not-yet: temporary Lua workaround
 C_HousingDecor.GetDecorDebugInfoForGUID # not-yet
-C_HousingDecor.GetDecorInstanceInfoForGUID # not-yet: temporary Lua workaround
 C_HousingDecor.GetHoveredDecorDebugInfo # not-yet: temporary Lua workaround
-C_HousingDecor.GetHoveredDecorInfo # not-yet: temporary Lua workaround
-C_HousingDecor.GetNumDecorPlaced # not-yet: temporary Lua workaround
 C_HousingDecor.GetNumPreviewDecor # not-yet: temporary Lua workaround
 C_HousingDecor.GetSelectedDecorDebugInfo # not-yet
-C_HousingDecor.GetSelectedDecorInfo # not-yet: temporary Lua workaround
-C_HousingDecor.IsDecorSelected # not-yet: temporary Lua workaround
-C_HousingDecor.IsHoveringDecor # not-yet: temporary Lua workaround
 C_HousingDecor.IsPreviewState # not-yet: temporary Lua workaround
-C_HousingDecor.SetPlacedDecorEntryHovered # not-yet: temporary Lua workaround
-C_HousingDecor.SetPlacedDecorEntrySelected # not-yet: temporary Lua workaround
 C_HousingExpertMode.CommitDecorMovement # not-yet
 C_HousingExpertMode.CommitHouseExteriorPosition # not-yet
 C_HousingExpertMode.GetHoveredDecorInfo # not-yet

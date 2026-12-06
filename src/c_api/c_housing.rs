@@ -50,6 +50,8 @@ pub(crate) mod house_finder;
 #[cfg(feature = "client-retail")]
 pub(crate) mod owned_houses;
 #[cfg(feature = "client-retail")]
+pub mod placed_decor;
+#[cfg(feature = "client-retail")]
 pub(crate) mod room_customization;
 
 use crate::c_api::helpers::ensure_namespace;
@@ -162,6 +164,8 @@ fn register_profile_service_methods(state: &mut LuaState) -> LuaResult<()> {
 fn register_profile_widget_methods(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "client-retail")]
     room_customization::register(state)?;
+    #[cfg(feature = "client-retail")]
+    placed_decor::register(state)?;
     #[cfg(feature = "client-retail")]
     editor_observations::register(state)?;
     exterior::register(state)?;
