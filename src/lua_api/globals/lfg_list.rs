@@ -825,6 +825,9 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     register_capability_methods(state, table_ref)?;
     register_activity_methods(state, table_ref)?;
     register_filter_methods(state, table_ref)?;
+    if cfg!(feature = "client-retail") {
+        register_scenario_and_invite_methods(state, table_ref)?;
+    }
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
@@ -923,4 +926,25 @@ fn request_available_activities(state: &mut LuaState) -> LuaResult<u32> {
 fn dispatch_availability_update(state: &mut LuaState) -> LuaResult<u32> {
     fire_event_with_args(state, "LFG_LIST_AVAILABILITY_UPDATE", Vec::new())?;
     Ok(0)
+}
+
+fn register_scenario_and_invite_methods(
+    state: &mut LuaState,
+    table_ref: GcRef<Table>,
+) -> LuaResult<()> {
+    use crate::c_api::c_lfg_list_search as search;
+    register_lfg_list_methods(
+        state,
+        table_ref,
+        &[
+            (
+                "CreateScenarioListing",
+                active_entry::create_scenario_listing,
+            ),
+            ("SetSearchToScenarioID", search::set_search_to_scenario),
+            ("GetSearchResultFriends", search::search_result_friends),
+            ("AcceptInvite", search::accept_invite),
+            ("DeclineInvite", search::decline_invite),
+        ],
+    )
 }

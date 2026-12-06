@@ -516,14 +516,9 @@ C_Item.GetItemLearnTransmogSet # not-yet
 C_Item.GetItemNumAddedSockets # not-yet
 C_Item.GetItemUniquenessByID # not-yet
 C_Item.GetItemUpgradeInfo # not-yet
-C_LFGList.AcceptInvite # not-yet
-C_LFGList.CreateScenarioListing # not-yet
-C_LFGList.DeclineInvite # not-yet
-C_LFGList.GetSearchResultFriends # not-yet
 C_LFGList.GetSearchResultLeaderInfo # not-yet
 C_LFGList.GetSearchResultPlayerInfo # not-yet
 C_LFGList.SaveLanguageSearchFilter # not-yet
-C_LFGList.SetSearchToScenarioID # not-yet
 C_LegendaryCrafting.CraftRuneforgeLegendary # not-yet
 C_LegendaryCrafting.GetRuneforgeItemPreviewInfo # not-yet
 C_LegendaryCrafting.GetRuneforgeLegendaryComponentInfo # not-yet

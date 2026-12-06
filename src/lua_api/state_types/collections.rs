@@ -539,6 +539,7 @@ pub struct TransmogAppearance {
 #[derive(Debug, Clone)]
 pub struct LfgActiveEntry {
     pub activity_ids: Vec<u32>,
+    pub scenario_id: Option<u32>,
     pub quest_id: Option<i32>,
     pub auto_accept: bool,
     pub cross_faction_listing: bool,
