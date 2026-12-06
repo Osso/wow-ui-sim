@@ -461,8 +461,7 @@ pub struct HousingState {
     #[cfg(feature = "housing-room-queries")]
     pub precision: crate::c_api::c_housing::layout::PrecisionState,
     #[cfg(feature = "client-retail")]
-    pub(crate) room_customization:
-        crate::c_api::c_housing::room_customization::RoomCustomizationState,
+    pub room_customization: crate::c_api::c_housing::room_customization::RoomCustomizationState,
     pub active_house_editor_mode: i32,
     pub house_editor_player_type: Option<i32>,
     pub selected_decor_pet_guid: Option<String>,

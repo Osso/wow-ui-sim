@@ -6,7 +6,7 @@ use rilua::vm::state::LuaState;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct RoomCustomizationState {
+pub struct RoomCustomizationState {
     pub themes: BTreeMap<i32, String>,
     pub wallpapers: BTreeMap<i32, Vec<Wallpaper>>,
     pub variants: BTreeSet<(i32, i32)>,
@@ -14,7 +14,7 @@ pub(crate) struct RoomCustomizationState {
 
 #[derive(Clone, Debug, serde::Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub(crate) struct Wallpaper {
+pub struct Wallpaper {
     pub name: String,
     #[serde(rename = "roomComponentTextureRecID")]
     pub record_id: i32,
