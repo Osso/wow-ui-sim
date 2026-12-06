@@ -478,3 +478,27 @@ fn original_achievement_track_checkbox_updates_distinct_objectives(env: &WowLuaE
     replay(env, include_str!("fixtures/retail_visible_ui_25/achievement_track.lua"));
 }
 }
+
+prefork_full_ui_case! {
+fn original_visible_27_wardrobe_tooltip(env: &WowLuaEnv) {
+    replay(env, concat!(include_str!("fixtures/retail_visible_ui_27/common.lua"), include_str!("fixtures/retail_visible_ui_27/wardrobe.lua")));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_27_vault_tooltip(env: &WowLuaEnv) {
+    replay(env, concat!(include_str!("fixtures/retail_visible_ui_27/common.lua"), include_str!("fixtures/retail_visible_ui_27/vault.lua")));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_27_guild_tooltip(env: &WowLuaEnv) {
+    replay(env, concat!(include_str!("fixtures/retail_visible_ui_27/common.lua"), include_str!("fixtures/retail_visible_ui_27/guild.lua")));
+}
+}
+
+prefork_full_ui_case! {
+fn original_visible_27_toy_tooltip(env: &WowLuaEnv) {
+    replay(env, concat!(include_str!("fixtures/retail_visible_ui_27/common.lua"), include_str!("fixtures/retail_visible_ui_27/toy.lua")));
+}
+}
