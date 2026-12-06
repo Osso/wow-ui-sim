@@ -1730,3 +1730,38 @@ fn characters_hover_embeds_progress_below_title() {
 fn professions_hover_embeds_progress_below_title() {
     check_achievement_category("local ID,EARNED,CATEGORY,EXPECTED=116,false,'Professions','0/1'");
 }
+
+
+fn required_currency_hover(index: i32) {
+    let env = item_consumer_env();
+    #[cfg(feature = "client-wowforever")]
+    crate::quest_scenario::supply(&env);
+    env.exec(&format!("auditIndex = {index}; auditForever = {}", cfg!(feature = "client-wowforever"))).unwrap();
+    env.exec(include_str!("fixtures/ui_fix_47_quest_currency.lua")).unwrap();
+}
+
+#[test]
+fn original_quest_required_currency_first_hover() {
+    required_currency_hover(1);
+}
+
+#[test]
+fn original_quest_required_currency_second_hover() {
+    required_currency_hover(2);
+}
+
+fn equipment_action_hover(index: i32) {
+    let env = item_consumer_env();
+    env.exec(&format!("auditIndex = {index}; auditForever = {}", cfg!(feature = "client-wowforever"))).unwrap();
+    env.exec(include_str!("fixtures/ui_fix_47_equipment_action.lua")).unwrap();
+}
+
+#[test]
+fn original_equipment_action_first_hover() {
+    equipment_action_hover(1);
+}
+
+#[test]
+fn original_equipment_action_second_hover() {
+    equipment_action_hover(2);
+}
