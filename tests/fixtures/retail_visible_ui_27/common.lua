@@ -1,5 +1,5 @@
 local p=StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED'); if p then p:GetButton2():Click() end
-A_Admin.SetManualClock(100)
+if not clockReady then A_Admin.SetManualClock(100) end
 local function tick() A_Admin.AdvanceTime(.4) end
 local function findVisible(pred)
     local f=EnumerateFrames()

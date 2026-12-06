@@ -27,9 +27,8 @@ pub fn register_c_texture(state: &mut LuaState) -> LuaResult<()> {
             "SetTitleIconTexture",
             set_title_icon_texture,
         )?;
+        register_title_icon_queries(state, c_texture_ref)?;
     }
-    #[cfg(feature = "client-wowforever")]
-    register_title_icon_queries(state, c_texture_ref)?;
     set_global_val(state, "C_Texture", c_texture);
     Ok(())
 }
@@ -183,9 +182,9 @@ fn register_atlas_queries(state: &mut LuaState, namespace: GcRef<Table>) -> LuaR
     )
 }
 
-#[cfg(feature = "client-wowforever")]
 fn register_title_icon_queries(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    // Forever TextureUtilsDocumentation.lua:106–130, 177–186, 224–232.
+    // Retail TextureUtilsDocumentation.lua:106–130, 180–189, 227–235;
+    // Forever :106–130, 177–186, 224–232.
     table_set_rust_fn_static(
         state,
         namespace,
@@ -200,7 +199,6 @@ fn register_title_icon_queries(state: &mut LuaState, namespace: GcRef<Table>) ->
     )
 }
 
-#[cfg(feature = "client-wowforever")]
 fn title_icon_file(state: &LuaState) -> LuaResult<Option<u32>> {
     let title = String::from_stack(state, 1)?;
     let version = i32::from_stack(state, 2)?;
@@ -220,14 +218,12 @@ fn title_icon_file(state: &LuaState) -> LuaResult<Option<u32>> {
     })
 }
 
-#[cfg(feature = "client-wowforever")]
 fn title_icon_ready(state: &mut LuaState) -> LuaResult<u32> {
     let ready = title_icon_file(state)?.is_some();
     state.push(Val::Bool(ready));
     Ok(1)
 }
 
-#[cfg(feature = "client-wowforever")]
 fn get_title_icon_texture(state: &mut LuaState) -> LuaResult<u32> {
     let file = title_icon_file(state)?;
     let callback = stack_val(state, 3);
