@@ -275,9 +275,8 @@ fn blizzard_delves_companion_configuration_xml_templates_are_registered(env: &Wo
 }
 }
 
-prefork_full_ui_case! {
-fn original_companion_portrait_hover_uses_supplied_widget_text(env: &WowLuaEnv) {
-    env.exec(r#"
+const COMPANION_PORTRAIT_HOVER: &str = r#"
+        A_Admin.SetInteractionCatalog([[{"currentCompanionId":1,"companionFactions":{"1":2507}}]])
         local factionID=C_DelvesUI.GetFactionForCompanion(1)
         A_Admin.SetReputationFactions({{factionID=factionID,name='Test Companion',description='Supplied faction',
             reaction=5,currentReactionThreshold=3000,nextReactionThreshold=9000,currentStanding=4500}})
@@ -304,22 +303,43 @@ fn original_companion_portrait_hover_uses_supplied_widget_text(env: &WowLuaEnv) 
             assert(container.shownWidgetCount==1 and row.Text:GetText()==text, 'tooltip text mismatch')
             portrait:GetScript('OnLeave')(portrait)
         end
-    "#).unwrap();
+    "#;
+
+prefork_full_ui_case! {
+fn original_companion_portrait_hover_uses_supplied_widget_text(env: &WowLuaEnv) {
+    env.exec(COMPANION_PORTRAIT_HOVER).unwrap();
 }
 }
 
-prefork_full_ui_case! {
-fn original_trait_util_routes_supplied_companion_trees(env: &WowLuaEnv) {
-    env.exec(r#"
+const COMPANION_TRAIT_ROUTE: &str = r#"
         assert(debug.getinfo(TraitUtil.OpenTraitFrame,'S').source:find('TraitUtil.lua',1,true))
         C_AddOns.LoadAddOn('Blizzard_DelvesCompanionConfiguration')
-        A_Admin.SetInteractionCatalog([[{"companionTraitTrees":[9001]}]])
+        local panel=DelvesCompanionConfigurationFrame
         local otherTree
         TraitUtil.RegisterTraitFrameCallbackByPredicate(function() return true end,function(id) otherTree=id end)
-        TraitUtil.OpenTraitFrame(9002)
-        assert(otherTree==9002 and not DelvesCompanionConfigurationFrame:IsShown())
-        TraitUtil.OpenTraitFrame(9001)
-        assert(otherTree==9002 and DelvesCompanionConfigurationFrame:IsShown())
-    "#).unwrap();
+        A_Admin.SetReputationFactions({{factionID=2507,name='Brann',description='Explorer',reaction=5,currentReactionThreshold=3000,nextReactionThreshold=9000,currentStanding=4500},
+            {factionID=2900,name='Valeera',description='Scout',reaction=6,currentReactionThreshold=9000,nextReactionThreshold=21000,currentStanding=12000}})
+        for _, row in ipairs({{4401,2507,9001,'Brann','Explorer'},{4402,2900,9002,'Valeera','Scout'}}) do
+            A_Admin.SetInteractionCatalog(string.format([[{"currentCompanionId":%d,"companionFactions":{"4401":2507,"4402":2900},"companionTraitTrees":[%d]}]],row[1],row[3]))
+            TraitUtil.OpenTraitFrame(9999)
+            assert(otherTree==9999 and not panel:IsShown())
+            TraitUtil.OpenTraitFrame(row[3])
+            assert(otherTree==9999 and panel:IsVisible())
+            assert(C_DelvesUI.GetCompanionInfoForActivePlayer()==row[1])
+            assert(C_DelvesUI.GetFactionForCompanion()==row[2] and C_DelvesUI.GetFactionForCompanion(row[1])==row[2])
+            assert(panel.CompanionInfoFrame.CompanionName:GetText()==row[4])
+            assert(panel.CompanionInfoFrame.CompanionDescription:GetText()==row[5])
+            panel:Refresh() -- direct original call must finish, including slots and layout
+            assert(panel.CompanionSlots.CompanionCombatRoleSlot.Label:GetText() ~= "")
+            HideUIPanel(panel)
+        end
+    "#;
+
+prefork_full_ui_case! {
+fn original_trait_util_routes_supplied_companion_trees(env: &WowLuaEnv) {
+    let initial_errors = env.state().borrow().lua_errors.len();
+    env.exec(COMPANION_TRAIT_ROUTE).unwrap();
+    let state = env.state().borrow();
+    assert!(state.lua_errors[initial_errors..].is_empty(), "refresh errors: {:?}", &state.lua_errors[initial_errors..]);
 }
 }

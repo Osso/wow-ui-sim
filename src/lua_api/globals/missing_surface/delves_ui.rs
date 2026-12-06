@@ -25,9 +25,11 @@ const TIER_REWARD_CURRENCY: i32 = 1;
 #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 const DEFAULT_ITEM_CREATION_CONTEXT: i32 = 0;
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const COMPANION_ID: f64 = 4401.0;
 const COMPANION_PDE_ID: f64 = 9101.0;
 const COMPANION_TRAIT_TREE_ID: f64 = 9201.0;
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const COMPANION_FACTION_ID: f64 = 2507.0;
 const COMPANION_DISPLAY_ID: f64 = 111999.0;
 const ROLE_NODE_ID: f64 = 9301.0;
@@ -38,7 +40,7 @@ const FLAVOR_NODE_NAME: &str = "Brann's Favorite";
 
 pub(super) fn register_delves_ui_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_DelvesUI")?;
-    for (name, func) in METHODS {
+    for &(name, func) in METHODS {
         table_set_rust_fn_static(state, ns, name, func)?;
     }
     #[cfg(feature = "lair-state-queries")]
@@ -57,12 +59,15 @@ pub(super) fn register_delves_ui_surface(state: &mut LuaState) -> LuaResult<()> 
     Ok(())
 }
 
-const METHODS: [(&str, rilua::vm::closure::RustFn); 30] = [
+const METHODS: &[(&str, rilua::vm::closure::RustFn)] = &[
     ("GetActiveDelveTier", get_active_delve_tier),
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     (
         "GetCompanionInfoForActivePlayer",
         get_companion_info_for_active_player,
     ),
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    ("GetFactionForCompanion", get_faction_for_companion),
     (
         "GetCreatureDisplayInfoForCompanion",
         get_creature_display_info_for_companion,
@@ -96,7 +101,6 @@ const METHODS: [(&str, rilua::vm::closure::RustFn); 30] = [
     ("GetDelveEntranceMapID", get_delve_entrance_map_id),
     ("GetDelveEntranceTiers", get_delve_entrance_tiers),
     ("GetDelvesMinRequiredLevel", get_delves_min_required_level),
-    ("GetFactionForCompanion", get_faction_for_companion),
     ("GetFlavorNodeForCompanion", get_flavor_node_for_companion),
     (
         "GetFlavorNodeNameForCompanion",
@@ -132,6 +136,7 @@ fn get_active_delve_tier(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn get_companion_info_for_active_player(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(COMPANION_ID));
     Ok(1)
@@ -258,6 +263,7 @@ fn get_delves_min_required_level(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 fn get_faction_for_companion(state: &mut LuaState) -> LuaResult<u32> {
     let _companion_id = f64::from_stack(state, 1).ok();
     state.push(Val::Num(COMPANION_FACTION_ID));

@@ -361,10 +361,14 @@ fn get_guild_bank_item_info(state: &mut LuaState) -> LuaResult<u32> {
         .filter(|texture| *texture != 0)
         .unwrap_or(134400);
     let quality = item_info.map(|info| info.quality).unwrap_or(0);
+    let is_filtered = crate::c_api::item_spell::is_filtered_by_search(
+        &borrow_state(state)?.item_search_text,
+        item_info,
+    );
     state.push(Val::Num(texture as f64));
     state.push(Val::Num(item.stack_count as f64));
     state.push(Val::Bool(false));
-    state.push(Val::Bool(false));
+    state.push(Val::Bool(is_filtered));
     state.push(Val::Num(quality as f64));
     Ok(5)
 }
