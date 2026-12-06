@@ -9,6 +9,8 @@
 - [x] Run an actual ActionButton5 `OnEnter` through Blizzard TooltipDataHandler and a Clicked-style spell postcall: `GetSpell()` returns ID 45524, the callback appends its binding line, and no callback error is recorded.
 - [ ] Unit-link lookup and malformed-link result shapes follow the [R82 hyperlink boundary](tooltip-hyperlink.md): do not invent rows for native-UNKNOWN lookup paths. Known item/spell links retain their typed payloads.
 
+- [x] Resolve active raid aliases with the same modeled roster order as `UnitGUID`. For the local player alias and peer aliases, `GetUnit` must preserve the name, identity and existing tooltip lines. Inactive or out-of-range raid aliases must not invent a tooltip. Shared Retail/Forever behavior is INFERRED from the modeled group aliases. Both pins declare `GetUnit` in `TooltipInfoDocumentation.lua:1181`.
+
 ## How it works
 
 - [Lua API architecture](../lua-api.md)
@@ -24,6 +26,7 @@
 ## Tests asserting this spec
 
 - `tests/tooltip_item_sources.rs` — supplied spell identity, known item/toy/mount identity, aliases and no-fabricated-row preservation for unmodelled links.
+- `tests/forever_visible_ui_16.rs` — original compact raid frame hover for two distinct member identities.
 - `tests/tooltip_hover.rs` — native ActionButton OnEnter and TooltipDataHandler postcall boundary.
 
 ## Known gaps (current cycle)
