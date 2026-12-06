@@ -278,6 +278,9 @@ fn blizzard_delves_companion_configuration_xml_templates_are_registered(env: &Wo
 prefork_full_ui_case! {
 fn original_companion_portrait_hover_uses_supplied_widget_text(env: &WowLuaEnv) {
     env.exec(r#"
+        local factionID=C_DelvesUI.GetFactionForCompanion(1)
+        A_Admin.SetReputationFactions({{factionID=factionID,name='Test Companion',description='Supplied faction',
+            reaction=5,currentReactionThreshold=3000,nextReactionThreshold=9000,currentStanding=4500}})
         C_AddOns.LoadAddOn('Blizzard_DelvesCompanionConfiguration')
         A_Admin.FireEvent('SHOW_DELVES_COMPANION_CONFIGURATION_UI')
         local portrait = EnumerateFrames()
