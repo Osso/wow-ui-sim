@@ -822,8 +822,12 @@ C_HouseExterior = __wow_merge_namespace(C_HouseExterior, {
   IsAnyDecorAttachedToCoreFixture = function(coreFixtureType)
     return coreFixtureType == Enum.HousingFixtureType.Base
   end,
-  IsAnyDecorAttachedToDoor = not retail and function() return true end or nil,
 })
+if not retail then
+  C_HouseExterior = __wow_merge_namespace(C_HouseExterior, {
+    IsAnyDecorAttachedToDoor = function() return true end,
+  })
+end
 C_HousingCatalog = __wow_merge_namespace(C_HousingCatalog, {
   DeletePreviewCartDecor = __wow_noop,
   GetDecorMaxOwnedCount = legacy and function() return 99 end or nil,
