@@ -66,7 +66,7 @@ fn get_merchant_cost_item(state: &mut LuaState) -> LuaResult<u32> {
         }
         // INFERRED: Forever uses the Retail currency-cost producer for this supplied ID.
         Some(MerchantCost::Currency(currency_id)) => {
-            let tooltip = tooltip_for_cost_currency(state, currency_id);
+            let tooltip = tooltip_for_cost_currency(state, currency_id)?;
             state.push(tooltip);
             Ok(1)
         }
