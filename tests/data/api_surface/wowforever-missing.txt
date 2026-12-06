@@ -207,8 +207,6 @@ C_CurrencyInfo.PickupCurrency # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet
 C_DateAndTime.AdjustTimeByMonths # not-yet
 C_DeathInfo.GetDeathReleasePosition # not-yet
-C_DelvesUI.GetLockedTextForCompanion # not-yet
-C_DelvesUI.IsTraitTreeForCompanion # not-yet
 C_EditMode.OnEditModeExit # not-yet
 C_EncounterJournal.GetEncounterJournalLink # not-yet
 C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet

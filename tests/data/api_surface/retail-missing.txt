@@ -234,8 +234,6 @@ C_Debug.TeleportToMapDebugObject # not-yet
 C_Debug.TeleportToMapLocation # not-yet
 C_Debug.ToggleDebugCharInfo # not-yet
 C_Debug.ToggleWindDebugMenu # not-yet
-C_DelvesUI.GetLockedTextForCompanion # not-yet
-C_DelvesUI.IsTraitTreeForCompanion # not-yet
 C_EditMode.OnEditModeExit # not-yet
 C_EncounterJournal.GetEncounterJournalLink # not-yet
 C_EncounterJournal.SetPreviewMythicPlusLevel # not-yet

@@ -395,3 +395,22 @@ fn blizzard_encounter_journal_is_addon_loaded_returns_true_after_explicit_load(e
     );
 }
 }
+
+prefork_full_ui_case! {
+fn original_journey_companion_lock_tooltip(env: &WowLuaEnv) {
+    env.exec(r#"
+        C_AddOns.LoadAddOn('Blizzard_EncounterJournal')
+        assert(debug.getinfo(JourneyCompanionConfigBtnMixin.OnEnter,'S').source:find('Blizzard_Journeys.lua',1,true))
+        A_Admin.SetInteractionCatalog([[{"companionLockedText":{"1":"First companion locked","2":"Second companion locked"}}]])
+        local button=CreateFrame('Button',nil,UIParent)
+        Mixin(button,JourneyCompanionConfigBtnMixin)
+        button.enabled=false
+        for id,text in ipairs({'First companion locked','Second companion locked'}) do
+            button.playerCompanionID=id
+            button:OnEnter()
+            assert(GameTooltip:IsShown() and GameTooltip:GetLeftLine(1):GetText()==text)
+            button:OnLeave()
+        end
+    "#).unwrap();
+}
+}

@@ -307,3 +307,19 @@ fn original_companion_portrait_hover_uses_supplied_widget_text(env: &WowLuaEnv) 
     "#).unwrap();
 }
 }
+
+prefork_full_ui_case! {
+fn original_trait_util_routes_supplied_companion_trees(env: &WowLuaEnv) {
+    env.exec(r#"
+        assert(debug.getinfo(TraitUtil.OpenTraitFrame,'S').source:find('TraitUtil.lua',1,true))
+        C_AddOns.LoadAddOn('Blizzard_DelvesCompanionConfiguration')
+        A_Admin.SetInteractionCatalog([[{"companionTraitTrees":[9001]}]])
+        local otherTree
+        TraitUtil.RegisterTraitFrameCallbackByPredicate(function() return true end,function(id) otherTree=id end)
+        TraitUtil.OpenTraitFrame(9002)
+        assert(otherTree==9002 and not DelvesCompanionConfigurationFrame:IsShown())
+        TraitUtil.OpenTraitFrame(9001)
+        assert(otherTree==9002 and DelvesCompanionConfigurationFrame:IsShown())
+    "#).unwrap();
+}
+}
