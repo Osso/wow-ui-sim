@@ -351,10 +351,8 @@ C_HousingCustomizeMode.RoomComponentSupportsVariant # not-yet: temporary Lua wor
 C_HousingDecor.EnterPreviewState # not-yet: temporary Lua workaround
 C_HousingDecor.ExitPreviewState # not-yet: temporary Lua workaround
 C_HousingDecor.GetAllPlacedDecor # not-yet: temporary Lua workaround
-C_HousingDecor.GetDecorHyperlink # not-yet: temporary Lua workaround
 C_HousingDecor.GetDecorIcon # not-yet: temporary Lua workaround
 C_HousingDecor.GetDecorInstanceInfoForGUID # not-yet: temporary Lua workaround
-C_HousingDecor.GetDecorName # not-yet: temporary Lua workaround
 C_HousingDecor.GetHoveredDecorInfo # not-yet: temporary Lua workaround
 C_HousingDecor.GetNumDecorPlaced # not-yet: temporary Lua workaround
 C_HousingDecor.GetNumPreviewDecor # not-yet: temporary Lua workaround
