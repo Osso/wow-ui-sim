@@ -188,3 +188,28 @@ pub(crate) fn set_quest_readiness(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(notification.is_some()));
     Ok(1)
 }
+
+// Retail SplashFrame.lua:84 and Blizzard_AutoQuestPopUpTracker.lua:67.
+// INFERRED: display a supplied quest offer using the existing quest-dialog state.
+#[cfg(feature = "client-retail")]
+pub(crate) fn show_quest_offer(state: &mut LuaState) -> LuaResult<u32> {
+    let quest_id = u32::from_stack(state, 1)?;
+    let Ok(id) = i32::try_from(quest_id) else {
+        return Ok(0);
+    };
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let offer = sim
+            .quest_log_entries
+            .entries
+            .iter()
+            .find(|entry| entry.quest_id == id)
+            .cloned();
+        let Some(offer) = offer else { return Ok(0) };
+        sim.quest_log_entries.readiness.dialog = None;
+        sim.pending_quest_offer = Some(offer);
+        sim.selected_quest_log_id = Some(quest_id);
+    }
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(state, "QUEST_DETAIL", &[])?;
+    Ok(0)
+}

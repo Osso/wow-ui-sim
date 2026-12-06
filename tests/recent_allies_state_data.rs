@@ -204,3 +204,30 @@ fn recent_allies_result_mutation_does_not_change_input_or_next_snapshot() {
     .unwrap();
     assert_eq!(env.state().borrow().recent_allies, original);
 }
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_recent_ally_menu_toggles_supplied_pin_expirations(env: &WowLuaEnv) {
+    let mut first = fixture_ally();
+    first.state_data.pin_expiration_date = None;
+    let mut second = first.clone();
+    second.character_data.guid = "Player-100-00000002".into();
+    second.character_data.name = "Birch".into();
+    env.state().borrow_mut().recent_allies.enabled = true;
+    env.state().borrow_mut().recent_allies.entries = vec![first, second];
+    env.exec(r#"
+        local button=UnitPopupRecentAllyPinButtonMixin
+        for i, guid in ipairs({'Player-100-00000001','Player-100-00000002'}) do
+            A_Admin.SetRecentAllyPinExpiration(guid, 1800000000+i)
+            local context={recentAllyData=C_RecentAllies.GetRecentAllyByGUID(guid)}
+            assert(button:GetText(context)==RECENT_ALLIES_MENU_BUTTON_LABEL_PIN)
+            button:OnClick(context)
+            assert(button:GetText(context)==RECENT_ALLIES_MENU_BUTTON_LABEL_UNPIN)
+            assert(C_RecentAllies.GetRecentAllyByGUID(guid).stateData.pinExpirationDate==1800000000+i)
+            button:OnClick(context)
+            assert(button:GetText(context)==RECENT_ALLIES_MENU_BUTTON_LABEL_PIN)
+            assert(C_RecentAllies.GetRecentAllyByGUID(guid).stateData.pinExpirationDate==nil)
+        end
+    "#).unwrap();
+}
+}

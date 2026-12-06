@@ -18,6 +18,8 @@ pub struct RecentAlliesInput {
     pub support_excluded: bool,
     pub entries: Vec<RecentAllyData>,
     pub data_ready: bool,
+    /// Host-provided expirations for future pin requests.
+    pub pin_expirations: std::collections::HashMap<String, i64>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -118,6 +120,7 @@ fn register_ally_commands(
         ("CanSetRecentAllyNote", is_recent_ally_by_guid),
         ("SetRecentAllyNote", set_recent_ally_note),
         ("IsRecentAllyPinned", is_recent_ally_pinned),
+        ("SetRecentAllyPinned", set_recent_ally_pinned),
         ("IsRecentAllyDataReady", is_recent_ally_data_ready),
         ("TryRequestRecentAlliesData", request_recent_allies_data),
     ] {
@@ -168,6 +171,55 @@ fn is_recent_ally_pinned(state: &mut LuaState) -> LuaResult<u32> {
         .is_some_and(|ally| ally.state_data.pin_expiration_date.is_some());
     state.push(Val::Bool(pinned));
     Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) fn supply_pin_expiration(state: &mut LuaState) -> LuaResult<u32> {
+    let guid = String::from_stack(state, 1)?;
+    let expiration = i64::from_stack(state, 2)?;
+    borrow_state_mut(state)?
+        .recent_allies
+        .pin_expirations
+        .insert(guid, expiration);
+    Ok(0)
+}
+
+fn set_recent_ally_pinned(state: &mut LuaState) -> LuaResult<u32> {
+    let guid = String::from_stack(state, 1)?;
+    let pinned = bool::from_stack(state, 2)?;
+    if update_pin(&mut borrow_state_mut(state)?.recent_allies, &guid, pinned) {
+        let guid = create_string(state, &guid);
+        crate::lua_api::script_helpers::fire_named_event_state(
+            state,
+            "RECENT_ALLY_DATA_UPDATED",
+            &[guid],
+        );
+    }
+    Ok(0)
+}
+
+fn update_pin(input: &mut RecentAlliesInput, guid: &str, pinned: bool) -> bool {
+    if !input.enabled {
+        return false;
+    }
+    let Some(ally) = input
+        .entries
+        .iter_mut()
+        .find(|ally| ally.character_data.guid == guid)
+    else {
+        return false;
+    };
+    let expiry = if pinned {
+        let Some(expiry) = input.pin_expirations.get(guid).copied() else {
+            return false;
+        };
+        Some(expiry)
+    } else {
+        None
+    };
+    let changed = ally.state_data.pin_expiration_date != expiry;
+    ally.state_data.pin_expiration_date = expiry;
+    changed
 }
 
 fn set_recent_ally_note(state: &mut LuaState) -> LuaResult<u32> {

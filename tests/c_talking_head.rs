@@ -92,3 +92,47 @@ fn original_blizzard_talking_head_and_splash_consumers_use_the_model() {
         },
     );
 }
+
+const SPLASH_CONSUMER: &str = r#"
+    local function supply(header, enabled, quest, showQuest)
+        A_Admin.SetSplashScreenObservation(([[{"canView":%s,"info":{"textureKit":"fixture", "minDisplayCharLevel":1,
+            "minQuestDisplayLevel":1,"soundKitID":0,"allianceQuestID":%d,"hordeQuestID":%d,"header":"%s",
+            "topLeftFeatureTitle":"First","topLeftFeatureDesc":"A","bottomLeftFeatureTitle":"Second",
+            "bottomLeftFeatureDesc":"B","rightFeatureTitle":"Quest","rightFeatureDesc":"C",
+            "shouldShowQuest":%s,"screenType":0,"gameMenuRequest":false}}]]):format(tostring(enabled), quest, quest, header, tostring(showQuest)))
+    end
+    local function new_button()
+        GameMenuFrame:Show()
+        for button in GameMenuFrame.buttonPool:EnumerateActive() do
+            if button:GetText() == GAMEMENU_NEW_BUTTON then return button end
+        end
+    end
+    supply('Unavailable', false, 88001, false)
+    assert(not GameRulesUtil.ShouldShowSplashScreen() and new_button() == nil)
+    GameMenuFrame:Hide()
+    for i, header in ipairs({'First update', 'Second update'}) do
+        local quest = 88000 + i
+        supply(header, true, quest, i == 2)
+        A_Admin.SetQuestLogEntry(quest, header, false)
+        assert(GameRulesUtil.ShouldShowSplashScreen())
+        local button = assert(new_button())
+        button:Click()
+        assert(SplashFrame:IsShown() and SplashFrame.Label:GetText() == header)
+        assert(SplashFrame.screenInfo.gameMenuRequest and A_Admin.GetSplashScreenActivity().acknowledged == 1)
+        if i == 1 then SplashFrame:Close()
+        else
+            assert(SplashFrame.RightFeature.StartQuestButton:IsShown())
+            SplashFrame.RightFeature.StartQuestButton:Click()
+            assert(GetQuestID() == quest and QuestFrame:IsShown(), "original quest offer dialog")
+        end
+        local activity = A_Admin.GetSplashScreenActivity()
+        assert(not SplashFrame:IsShown() and activity.closed == 1 and activity.actionLaunched == i-1)
+        GameMenuFrame:Hide()
+    end
+"#;
+
+prefork_full_ui_case! {
+fn supplied_splash_content_drives_original_game_menu_and_frame(env: &WowLuaEnv) {
+    env.exec(SPLASH_CONSUMER).expect("splash presentation and activity through original UI");
+}
+}

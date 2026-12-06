@@ -473,3 +473,42 @@ fn legacy_glue_screen_retains_state_and_ignores_r60_display_inputs() {
         );
     }
 }
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn characterless_login_drives_original_faction_gate(env: &WowLuaEnv) {
+    env.exec(r#"
+        A_Admin.SetCharacterlessLoginActive(false)
+        assert(FriendsListUtil.GameStateUsesFactions())
+        A_Admin.SetCharacterlessLoginActive(true)
+        assert(not FriendsListUtil.GameStateUsesFactions())
+    "#).unwrap();
+}
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn shared_presentation_observations_registered_in_forever() {
+    env().exec(r#"
+        A_Admin.SetCharacterlessLoginActive(false)
+        assert(not C_GameRules.IsCharacterlessLoginActive())
+        A_Admin.SetCharacterlessLoginActive(true)
+        assert(C_GameRules.IsCharacterlessLoginActive())
+        A_Admin.SetSplashScreenObservation('{"canView":false}')
+        assert(not C_SplashScreen.CanViewSplashScreen())
+        A_Admin.SetSplashScreenObservation('{"canView":true}')
+        assert(C_SplashScreen.CanViewSplashScreen())
+        C_SplashScreen.AcknowledgeSplash()
+        C_SplashScreen.SendSplashScreenCloseTelem()
+        C_SplashScreen.SendSplashScreenActionLaunchedTelem()
+        local activity=A_Admin.GetSplashScreenActivity()
+        assert(activity.acknowledged==1 and activity.closed==1 and activity.actionLaunched==1)
+        A_Admin.SetPartyPoseCatalog([[ [{"info":{"partyPoseID":1,"mapID":10,"victoryModelSceneID":0,"defeatModelSceneID":0,"victorySoundKitID":0,"defeatSoundKitID":0,"flags":0},"hasExtraAction":true},
+            {"info":{"partyPoseID":2,"mapID":20,"victoryModelSceneID":0,"defeatModelSceneID":0,"victorySoundKitID":0,"defeatSoundKitID":0,"flags":0},"hasExtraAction":false}] ]])
+        assert(C_PartyPose.GetPartyPoseInfoByID(1).mapID==10 and C_PartyPose.GetPartyPoseInfoByID(2).mapID==20)
+        assert(C_PartyPose.GetPartyPoseInfoByMapID(10).partyPoseID==1 and C_PartyPose.GetPartyPoseInfoByMapID(20).partyPoseID==2)
+        C_PartyPose.ExtraAction(1); C_PartyPose.ExtraAction(2)
+        assert(C_PartyPose.HasExtraAction(1) and not C_PartyPose.HasExtraAction(2))
+        assert(#A_Admin.GetPartyPoseExtraActionRequests()==1)
+    "#).unwrap();
+}

@@ -44,6 +44,7 @@ mod model_projections;
 mod modeled_reads;
 #[cfg(feature = "client-retail")]
 pub(crate) mod mount_equipment;
+mod party_pose;
 mod pet_displays;
 mod player_features;
 mod pvp_progress;
@@ -51,6 +52,7 @@ mod quest_observation;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 mod sanctum_catalog;
 mod service_catalog;
+mod splash_screen;
 mod trait_operations;
 mod upgrades;
 mod weekly_reward_status;
@@ -60,6 +62,8 @@ pub(crate) struct Observations {
     pub(super) event_toasts: super::event_toasts::ToastSnapshot,
     pub(super) artifacts: super::c_artifact_ui::supplement::ArtifactObservations,
     activity_catalog: activity_catalog::ActivityCatalog,
+    party_pose: party_pose::PartyPoseState,
+    splash_screen: splash_screen::SplashState,
     #[cfg(feature = "client-retail")]
     bulletin: Option<bulletin::Bulletin>,
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
@@ -116,6 +120,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     catalog_readings::register(state)?;
     commentator_readings::register(state)?;
     player_features::register(state)?;
+    register_presentation(state)?;
     group_activity::register(state)?;
     pvp_progress::register(state)?;
     weekly_reward_status::register(state)?;
@@ -138,6 +143,19 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "client-wowforever")]
     gamepad_raw::register(state)?;
     Ok(())
+}
+
+fn register_presentation(state: &mut LuaState) -> LuaResult<()> {
+    party_pose::register(state)?;
+    splash_screen::register(state)?;
+    register_methods(
+        state,
+        "C_GameRules",
+        &[(
+            "IsCharacterlessLoginActive",
+            super::game_mode_display::characterless_login,
+        )],
+    )
 }
 
 fn register_activity_observations(state: &mut LuaState) -> LuaResult<()> {
@@ -197,6 +215,16 @@ fn register_catalog_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = builder.set_function("SetGamePadRawDevices", gamepad_raw::supply)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = gamepad_runtime::register_admin(builder)?;
+    let builder = builder.set_function(
+        "SetCharacterlessLoginActive",
+        super::game_mode_display::set_characterless_login,
+    )?;
+    let builder = party_pose::register_admin(builder)?;
+    let builder = splash_screen::register_admin(builder)?;
+    let builder = builder.set_function(
+        "SetRecentAllyPinExpiration",
+        super::c_recent_allies::supply_pin_expiration,
+    )?;
     let builder = super::c_artifact_ui::supplement::register_admin(builder)?;
     builder
         .set_function("SetTraitOperations", trait_operations::supply)?

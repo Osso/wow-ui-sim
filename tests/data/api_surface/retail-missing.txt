@@ -251,7 +251,6 @@ C_GamePad.AddSDLMapping # not-yet
 C_GamePad.StickIndexToConfigName # not-yet
 C_GameRules.AutoConnectToGameModeRealm # not-yet
 C_GameRules.GetGameModePromoGlobalString # not-yet
-C_GameRules.IsCharacterlessLoginActive # not-yet
 C_Garrison.AddFollowerToMission # not-yet
 C_Garrison.AllowMissionStartAboveSoftCap # not-yet
 C_Garrison.AreMissionFollowerRequirementsMet # not-yet
@@ -597,10 +596,6 @@ C_PartyInfo.ConfirmRequestInviteFromUnit # not-yet
 C_PartyInfo.DelveTeleportOut # not-yet
 C_PartyInfo.GetMinItemLevel # not-yet
 C_PartyInfo.RequestInviteFromUnit # not-yet
-C_PartyPose.ExtraAction # not-yet
-C_PartyPose.GetPartyPoseInfoByID # not-yet
-C_PartyPose.GetPartyPoseInfoByMapID # not-yet
-C_PartyPose.HasExtraAction # not-yet
 C_PetBattles.GetAbilityProcTurnIndex # not-yet
 C_PetBattles.GetDisplayID # not-yet
 C_PetJournal.ClearSearchFilter # not-yet
@@ -658,7 +653,6 @@ C_QuestOffer.GetQuestRewardCurrencyInfo # not-yet
 C_QuestSession.SendSessionBeginResponse # not-yet
 C_QuestSession.SetQuestIsSuperTracked # not-yet
 C_RaidLocks.GetRedirectedDifficultyID # not-yet
-C_RecentAllies.SetRecentAllyPinned # not-yet
 C_RecruitAFriend.ClaimActivityReward # not-yet
 C_RecruitAFriend.ClaimNextReward # not-yet
 C_RecruitAFriend.GenerateRecruitmentLink # not-yet
@@ -726,11 +720,6 @@ C_Spell.IsClassTalentSpell # not-yet
 C_Spell.IsPvPTalentSpell # not-yet
 C_Spell.IsSpellDisabled # not-yet
 C_Spell.SpellHasRange # not-yet
-C_SplashScreen.AcknowledgeSplash # not-yet
-C_SplashScreen.CanViewSplashScreen # not-yet
-C_SplashScreen.RequestLatestSplashScreen # not-yet
-C_SplashScreen.SendSplashScreenActionLaunchedTelem # not-yet
-C_SplashScreen.SendSplashScreenCloseTelem # not-yet
 C_StoreSecure.AckFailure # not-yet
 C_StoreSecure.ClearPreGeneratedExternalTransactionID # not-yet
 C_StoreSecure.GetBnetTransferInfo # not-yet
@@ -1293,7 +1282,6 @@ SetTaxiBenchmarkMode # not-yet
 SetTurnEnabled # not-yet
 SetUnitCursorTexture # not-yet
 SetupFullscreenScale # not-yet
-ShowQuestOffer # not-yet
 SitStandOrDescendStart # not-yet
 SocketInventoryItem # not-yet
 SortBGList # not-yet
