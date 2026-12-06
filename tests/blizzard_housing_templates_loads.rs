@@ -435,3 +435,68 @@ fn blizzard_housing_templates_top_banner_mixin_exposes_lifecycle_and_play_method
     }
 }
 }
+
+
+prefork_full_ui_case! {
+fn original_catalog_cart_respects_supplied_limit(env: &WowLuaEnv) {
+    for addon in ["Blizzard_GenericShoppingCart", "Blizzard_HousingMarketCart"] {
+        let toc = blizzard_ui_dir().join(addon).join(format!("{addon}.toc"));
+        wow_ui_sim::loader::load_addon(&env.loader_env(), &toc).unwrap();
+    }
+    env.exec(r#"
+        for _, limit in ipairs({1, 2}) do
+            A_Admin.SetHousingCartSizeLimit(limit)
+            local manager = CreateFromMixins(HousingMarketCartDataManagerMixin)
+            manager.cartList = {{id = 1001}}
+            manager:AddToCart({id = 1002})
+            assert(manager:GetNumItemsInCart() == limit, 'cart did not honor supplied capacity')
+            if limit == 2 then assert(manager.cartList[2].id == 1002) end
+        end
+    "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn original_catalog_filters_apply_supplied_group_ids(env: &WowLuaEnv) {
+    env.exec(r#"
+        for _, id in ipairs({31, 47}) do
+            A_Admin.SetHousingCatalogFilterGroups(('[{"groupID":%d,"groupName":"Group %d","tags":[{"tagID":8,"tagName":"Fixture tag","orderIndex":2,"anyAssociatedEntries":true}]}]'):format(id,id))
+            local calls = {}
+            local searcher = C_HousingCatalog.CreateCatalogSearcher()
+            searcher.SetAllInFilterTagGroup = function(_, groupID, enabled)
+                assert(enabled); calls[#calls+1] = groupID
+            end
+            local filters = CreateFrame('Frame', nil, UIParent, 'HousingCatalogFiltersTemplate')
+            filters:Initialize(searcher)
+            assert(#calls == 1 and calls[1] == id, 'original filter reset did not use supplied group')
+            local group = filters.filterTagGroups[1]
+            assert(group.groupName == 'Group '..id and group.tags[1].tagName == 'Fixture tag')
+        end
+    "#).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn original_catalog_tooltip_tracks_refund_timestamp(env: &WowLuaEnv) {
+    env.exec(r#"
+        local kind = Enum.HousingCatalogEntryType.Decor
+        local entry = CreateFromMixins(HousingCatalogDecorEntryMixin)
+        entry.entryVariantID = {recordID=1001, entryType=kind}
+        entry.entryInfo = {totalNumStored=0, remainingRedeemable=0, totalNumPlaced=0, firstAcquisitionBonus=0}
+        entry.GetIsValid = function() return true end
+        local tip = CreateFrame('GameTooltip', 'Lane42RefundTip', UIParent, 'GameTooltipTemplate')
+        tip:SetOwner(UIParent, 'ANCHOR_NONE')
+        local stamp = math.floor(GetTime()) + 3600
+        for _, input in ipairs({stamp, false}) do
+            A_Admin.SetHousingCatalogRefundTime(kind, 1001, input or nil)
+            tip:ClearLines()
+            entry:AddTooltipLines(tip)
+            local found = false
+            for i=1,tip:NumLines() do
+                if _G['Lane42RefundTipTextLeft'..i]:GetText() == HOUSING_DECOR_REFUND_RIGHT_CLICK_INSTRUCTION then found = true end
+            end
+            assert(found == (input ~= false), 'refund instruction does not match supplied timestamp')
+        end
+    "#).unwrap();
+}
+}
