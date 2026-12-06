@@ -53,7 +53,14 @@ fn original_instance_lock_buttons_record_distinct_responses() {
     let env = startup();
     for (button, accept) in [(1, true), (2, false)] {
         env.exec(&format!("local button={button}\n{LOCK}")).unwrap();
-        assert_eq!(env.state().borrow().interaction_dialogs.timers.instance_lock_response, Some(accept));
+        assert_eq!(
+            env.state()
+                .borrow()
+                .interaction_dialogs
+                .timers
+                .instance_lock_response,
+            Some(accept)
+        );
     }
 }
 
@@ -72,7 +79,7 @@ assert(GetInstanceLockTimeRemaining()==0 and select(3,GetInstanceLockTimeRemaini
 
 #[test]
 fn original_guild_bank_purchases_tabs_from_guild_funds() {
-    let env=startup();
+    let env = startup();
     env.exec(BANK).unwrap();
     env.exec(BUY).unwrap();
 }
@@ -113,7 +120,7 @@ assert(not f.BuyInfo.PurchaseButton:IsEnabled())
 
 #[test]
 fn original_guild_bank_edits_two_distinct_tabs() {
-    let env=startup();
+    let env = startup();
     env.exec(BANK).unwrap();
     env.exec(RENAME).unwrap();
 }
@@ -167,27 +174,51 @@ end
 "#;
 
 fn slash_fixture(env: &WowLuaEnv, fixture: &str) {
-    env.exec(&format!("{}\n{}", include_str!("fixtures/retail_visible_ui_19/common.lua").replace("A_Admin.SetManualClock(100)", ""), fixture)).unwrap();
+    env.exec(&format!(
+        "{}\n{}",
+        include_str!("fixtures/retail_visible_ui_19/common.lua")
+            .replace("A_Admin.SetManualClock(100)", ""),
+        fixture
+    ))
+    .unwrap();
 }
 
 #[test]
 fn original_guild_info_reports_two_supplied_guilds() {
-    slash_fixture(&startup(), include_str!("fixtures/retail_visible_ui_19/guild_info.lua"));
+    slash_fixture(
+        &startup(),
+        include_str!("fixtures/retail_visible_ui_19/guild_info.lua"),
+    );
 }
 
 #[test]
 fn original_owner_reports_two_joined_channel_owners() {
     let env = startup();
-    env.exec("JoinChannelByName('AuditLounge'); JoinChannelByName('OtherLounge')").unwrap();
-    for (channel, owner) in [("AuditLounge", "Audit Leader"), ("OtherLounge", "Other Leader")] {
-        env.state().borrow_mut().chat_channels.iter_mut().find(|entry| entry.name == channel).unwrap().owner = Some(owner.into());
+    env.exec("JoinChannelByName('AuditLounge'); JoinChannelByName('OtherLounge')")
+        .unwrap();
+    for (channel, owner) in [
+        ("AuditLounge", "Audit Leader"),
+        ("OtherLounge", "Other Leader"),
+    ] {
+        env.state()
+            .borrow_mut()
+            .chat_channels
+            .iter_mut()
+            .find(|entry| entry.name == channel)
+            .unwrap()
+            .owner = Some(owner.into());
     }
-    slash_fixture(&env, include_str!("fixtures/retail_visible_ui_19/channel_owner.lua"));
+    slash_fixture(
+        &env,
+        include_str!("fixtures/retail_visible_ui_19/channel_owner.lua"),
+    );
 }
 
 #[test]
 fn original_logging_commands_toggle_both_logs_independently() {
-    slash_fixture(&startup(), r#"
+    slash_fixture(
+        &startup(),
+        r#"
 for _,case in ipairs({{'/chatlog',LoggingChat,CHATLOGENABLED,CHATLOGDISABLED}, {'/combatlog',LoggingCombat,COMBATLOGENABLED,COMBATLOGDISABLED}}) do
     local command,query,enabled,disabled=unpack(case)
     assert(query()==false)
@@ -196,21 +227,27 @@ for _,case in ipairs({{'/chatlog',LoggingChat,CHATLOGENABLED,CHATLOGDISABLED}, {
     send(command)
     assert(query()==false and ChatFrame1:GetMessageInfo(ChatFrame1:GetNumMessages())==disabled)
 end
-"#);
+"#,
+    );
 }
 
 #[test]
 fn original_bank_split_moves_two_distinct_partial_stacks() {
     let env = startup();
     env.exec("SetModifiedClick('EXPANDITEM','ALT'); SetModifiedClick('CHATLINK','CTRL'); SetModifiedClick('SPLITSTACK','SHIFT')").unwrap();
-    env.exec(&include_str!("fixtures/retail_visible_ui_18/guild_split.lua").replace("A_Admin.SetManualClock(100);", "")).unwrap();
+    env.exec(
+        &include_str!("fixtures/retail_visible_ui_18/guild_split.lua")
+            .replace("A_Admin.SetManualClock(100);", ""),
+    )
+    .unwrap();
 }
 
 #[test]
 fn original_bank_deposit_refreshes_the_visible_gold_balance() {
     let env = startup();
     env.exec(BANK).unwrap();
-    env.exec(r#"
+    env.exec(
+        r#"
 A_Admin.SetGuildBankMoney(250000); A_Admin.SetMoney(100000)
 local f, gold = GuildBankFrame, GuildBankMoneyFrameGoldButton
 local function confirm(amount, accept)
@@ -230,13 +267,17 @@ confirm(10000, true)
 assert(GetMoney()==90000 and GetGuildBankMoney()==260000 and tonumber(gold:GetText())==26)
 confirm(20000, true)
 assert(GetMoney()==70000 and GetGuildBankMoney()==280000 and tonumber(gold:GetText())==28)
-"#).unwrap();
+"#,
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn original_maintank_command_assigns_two_distinct_raid_members() {
-    slash_fixture(&startup(), r#"
+    slash_fixture(
+        &startup(),
+        r#"
 A_Admin.SetPartySize(2); A_Admin.SetPartyMember(1,"Thrynn",1,20); A_Admin.SetPartyMember(2,"Branna",2,20); C_PartyInfo.ConvertToRaid(); tick()
 assert(IsInRaid() and UnitIsGroupLeader('player'))
 assert(UnitName('party1')~=UnitName('party2'))
@@ -247,7 +288,8 @@ for i=1,2 do
     assert(GetPartyAssignment('MAINTANK',unit) and GetPartyAssignment('MAINTANK','raid'..(i+1)))
     assert(not GetPartyAssignment('MAINASSIST',unit))
 end
-"#);
+"#,
+    );
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -255,56 +297,112 @@ end
 fn original_saved_equipment_rows_draw_above_the_right_pane_background() {
     use wow_ui_sim::iced_app::{RegistryQuadBatchParams, build_quad_batch_for_registry};
     let env = startup();
-    env.exec(include_str!("fixtures/forever_visible_ui_19/equipment_rows.lua")).unwrap();
-    let points: Vec<(f32, f32)> = ["Audit Gear", "Audit Travel"].iter().map(|name|
-        env.eval(&format!("return AuditEquipmentIconPoint('{name}')")).unwrap()).collect();
+    env.exec(include_str!(
+        "fixtures/forever_visible_ui_19/equipment_rows.lua"
+    ))
+    .unwrap();
+    let points: Vec<(f32, f32)> = ["Audit Gear", "Audit Travel"]
+        .iter()
+        .map(|name| {
+            env.eval(&format!("return AuditEquipmentIconPoint('{name}')"))
+                .unwrap()
+        })
+        .collect();
     let mut state = env.state().borrow_mut();
     state.ensure_layout_rects();
     let buckets = state.get_strata_buckets().unwrap().clone();
-    let batch = build_quad_batch_for_registry(RegistryQuadBatchParams::new(&state.widgets,(1600.0,1200.0),&buckets));
+    let batch = build_quad_batch_for_registry(RegistryQuadBatchParams::new(
+        &state.widgets,
+        (1600.0, 1200.0),
+        &buckets,
+    ));
     for point in points {
         let background = last_covering_texture(&batch, point, "paperdollinfopart2c60");
         let icon = last_covering_texture(&batch, point, "inv_misc_questionmark");
-        assert!(background < icon, "saved-set icon must appear above the right-pane texture at {point:?}: {background} >= {icon}");
+        assert!(
+            background < icon,
+            "saved-set icon must appear above the right-pane texture at {point:?}: {background} >= {icon}"
+        );
     }
 }
 
 #[cfg(feature = "client-wowforever")]
-fn last_covering_texture(batch: &wow_ui_sim::render::QuadBatch, (x,y): (f32,f32), path: &str) -> u32 {
-    batch.texture_requests.iter().filter(|r| r.path.to_ascii_lowercase().contains(path)).filter(|r| {
-        let vertices = &batch.vertices[r.vertex_start as usize..(r.vertex_start+r.vertex_count) as usize];
-        let bounds = vertices.iter().fold((f32::INFINITY,f32::INFINITY,f32::NEG_INFINITY,f32::NEG_INFINITY), |(l,t,r,b),v| (l.min(v.position[0]),t.min(v.position[1]),r.max(v.position[0]),b.max(v.position[1])));
-        x > bounds.0 && x < bounds.2 && y > bounds.1 && y < bounds.3
-    }).map(|r| r.vertex_start).max().unwrap_or_else(|| panic!("missing rendered {path} at ({x},{y})"))
+fn last_covering_texture(
+    batch: &wow_ui_sim::render::QuadBatch,
+    (x, y): (f32, f32),
+    path: &str,
+) -> u32 {
+    batch
+        .texture_requests
+        .iter()
+        .filter(|r| r.path.to_ascii_lowercase().contains(path))
+        .filter(|r| {
+            let vertices = &batch.vertices
+                [r.vertex_start as usize..(r.vertex_start + r.vertex_count) as usize];
+            let bounds = vertices.iter().fold(
+                (
+                    f32::INFINITY,
+                    f32::INFINITY,
+                    f32::NEG_INFINITY,
+                    f32::NEG_INFINITY,
+                ),
+                |(l, t, r, b), v| {
+                    (
+                        l.min(v.position[0]),
+                        t.min(v.position[1]),
+                        r.max(v.position[0]),
+                        b.max(v.position[1]),
+                    )
+                },
+            );
+            x > bounds.0 && x < bounds.2 && y > bounds.1 && y < bounds.3
+        })
+        .map(|r| r.vertex_start)
+        .max()
+        .unwrap_or_else(|| panic!("missing rendered {path} at ({x},{y})"))
 }
 
 #[test]
 fn original_reset_instances_confirmation_records_only_acceptance() {
     let env = startup();
     for (confirm, expected) in [(false, 0), (true, 1)] {
-        env.exec(&format!("local confirm={}\n{}{}", confirm,
+        env.exec(&format!(
+            "local confirm={}\n{}{}",
+            confirm,
             include_str!("fixtures/forever_visible_ui_20/menu.lua"),
-            include_str!("fixtures/forever_visible_ui_20/reset.lua"))).unwrap();
+            include_str!("fixtures/forever_visible_ui_20/reset.lua")
+        ))
+        .unwrap();
         assert_eq!(env.state().borrow().world.instance_reset_requests, expected);
     }
 }
 
 #[test]
 fn original_toy_favorite_menu_refreshes_both_star_states() {
-    startup().exec(concat!(
-        include_str!("fixtures/forever_visible_ui_20/menu.lua"),
-        include_str!("fixtures/forever_visible_ui_20/toy.lua"),
-    )).unwrap();
+    startup()
+        .exec(concat!(
+            include_str!("fixtures/forever_visible_ui_20/menu.lua"),
+            include_str!("fixtures/forever_visible_ui_20/toy.lua"),
+        ))
+        .unwrap();
 }
 
 #[test]
 fn original_mount_modified_click_inserts_two_distinct_links() {
-    startup().exec(include_str!("fixtures/forever_visible_ui_20/mount.lua")).unwrap();
+    startup()
+        .exec(include_str!("fixtures/forever_visible_ui_20/mount.lua"))
+        .unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
 fn companion_fixture(route: &str) {
-    startup().exec(&format!("{}\n{}", include_str!("fixtures/forever_visible_ui_21/common.lua"), route)).unwrap();
+    startup()
+        .exec(&format!(
+            "{}\n{}",
+            include_str!("fixtures/forever_visible_ui_21/common.lua"),
+            route
+        ))
+        .unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -328,10 +426,12 @@ fn original_random_companion_slash_selects_owned_and_favorite_pets() {
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn original_targetraid_cycles_two_members() {
-    startup().exec(concat!(
-        include_str!("fixtures/forever_visible_ui_22/chat.lua"),
-        include_str!("fixtures/forever_visible_ui_22/raid.lua"),
-    )).unwrap();
+    startup()
+        .exec(concat!(
+            include_str!("fixtures/forever_visible_ui_22/chat.lua"),
+            include_str!("fixtures/forever_visible_ui_22/raid.lua"),
+        ))
+        .unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -341,21 +441,31 @@ fn original_usetoy_submits_two_owned_names() {
     env.exec(concat!(
         include_str!("fixtures/forever_visible_ui_22/chat.lua"),
         include_str!("fixtures/forever_visible_ui_22/toy.lua"),
-    )).unwrap();
+    ))
+    .unwrap();
     for id in [166779, 13379] {
         env.exec(&format!("AuditUseToy({id})")).unwrap();
         assert_eq!(env.state().borrow().world.last_toy_use_request, Some(id));
     }
-    env.state().borrow_mut().world.toys.iter_mut()
-        .find(|toy| toy.item_id == 166779).unwrap().is_usable = false;
-    env.exec("AuditTryToy('Transmorpher Beacon'); AuditTryToy('Missing Audit Toy')").unwrap();
+    env.state()
+        .borrow_mut()
+        .world
+        .toys
+        .iter_mut()
+        .find(|toy| toy.item_id == 166779)
+        .unwrap()
+        .is_usable = false;
+    env.exec("AuditTryToy('Transmorpher Beacon'); AuditTryToy('Missing Audit Toy')")
+        .unwrap();
     assert_eq!(env.state().borrow().world.last_toy_use_request, Some(13379));
 }
 
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn original_equipment_click_opens_two_socketed_items() {
-    startup().exec(include_str!("fixtures/forever_visible_ui_22/socket.lua")).unwrap();
+    startup()
+        .exec(include_str!("fixtures/forever_visible_ui_22/socket.lua"))
+        .unwrap();
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -431,7 +541,9 @@ end
 #[test]
 fn original_compact_raid_hover_displays_distinct_member_tooltips() {
     startup()
-        .exec(include_str!("fixtures/retail_visible_ui_25/raid_tooltip.lua"))
+        .exec(include_str!(
+            "fixtures/retail_visible_ui_25/raid_tooltip.lua"
+        ))
         .unwrap();
 }
 
@@ -448,27 +560,55 @@ fn original_world_map_hover_displays_distinct_quest_tooltips() {
         "auditMap={map}; auditQuestIDs={{ {}, {} }}; auditQuestText={{ 'Audit relics: 2/4', '{ordinary}' }}",
         ids[0], ids[1]
     )).unwrap();
-    env.exec(include_str!("fixtures/retail_visible_ui_25/quest_tooltip.lua")).unwrap();
+    env.exec(include_str!(
+        "fixtures/retail_visible_ui_25/quest_tooltip.lua"
+    ))
+    .unwrap();
 }
 
 fn supply_map_hover_rows(env: &WowLuaEnv, ids: [i32; 2], map: i32) {
     let mut state = env.state().borrow_mut();
     for (id, x) in ids.into_iter().zip([0.25, 0.65]) {
-        let row = state.quest_log_entries.entries.iter_mut()
-            .find(|row| row.quest_id == id).unwrap();
+        let row = state
+            .quest_log_entries
+            .entries
+            .iter_mut()
+            .find(|row| row.quest_id == id)
+            .unwrap();
         row.map_id = Some(map);
         row.waypoint = Some((x, 0.4));
     }
     let drops = [("Audit relics: 2/4", 2, 4), ("Audit shards: 1/5", 1, 5)]
         .into_iter()
-        .map(|(text, fulfilled, required)| wow_ui_sim::c_api::quest_objectives::QuestObjective {
-            text: text.into(),
-            objective_type: "item".into(),
-            finished: false,
-            num_fulfilled: fulfilled,
-            num_required: required,
-            criteria_id: None,
-        })
+        .map(
+            |(text, fulfilled, required)| wow_ui_sim::c_api::quest_objectives::QuestObjective {
+                text: text.into(),
+                objective_type: "item".into(),
+                finished: false,
+                num_fulfilled: fulfilled,
+                num_required: required,
+                criteria_id: None,
+            },
+        )
         .collect();
-    state.quest_log_entries.item_drop_tooltips.insert(ids[0], drops);
+    state
+        .quest_log_entries
+        .item_drop_tooltips
+        .insert(ids[0], drops);
+}
+
+#[test]
+#[cfg(feature = "client-wowforever")]
+fn forever_original_currency_hover_uses_displayed_currency_indices() {
+    startup().exec(r#"
+        ToggleCharacter('TokenFrame'); A_Admin.AdvanceTime(.4)
+        for _, row in ipairs({{2,'Darkmoon Prize Ticket'},{4,'Honor Points'}}) do
+            local f=TokenFrame.ScrollBox:FindFrameByPredicate(function(_, data) return data.currencyIndex==row[1] end)
+            assert(f and f:IsVisible() and f.OnEnter==TokenEntryMixin.OnEnter, 'missing currency row')
+            assert(f.elementData.name==row[2], 'fixture name')
+            A_Admin.SetMouseOverFrame(f); f:GetScript('OnEnter')(f)
+            assert(GameTooltip:IsVisible() and GameTooltipTextLeft1:GetText()==row[2], row[2] .. ' tooltip mismatch')
+            GameTooltip:Hide()
+        end
+    "#).unwrap();
 }
