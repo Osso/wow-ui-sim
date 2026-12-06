@@ -27,6 +27,12 @@ pub struct CharacterServicesState {
     pub automatic_boost_character_guid: Option<String>,
     /// Host-supplied boost tutorial control-popup eligibility.
     pub control_popup_eligible: bool,
+    /// Host-supplied live-region character-copy eligibility.
+    pub live_character_copy_enabled: bool,
+    /// Host-supplied live-region account-data copy eligibility.
+    pub live_account_copy_enabled: bool,
+    /// Host-supplied live-region key-bindings copy eligibility.
+    pub live_key_bindings_copy_enabled: bool,
 }
 
 impl CharacterServicesState {
@@ -53,9 +59,60 @@ pub(crate) fn register_c_character_services_surface(state: &mut LuaState) -> Lua
         get_active_class_trial_boost_type,
     )?;
     register_automatic_boost_surface(state, table_ref)?;
+    register_live_copy_surface(state, table_ref)?;
     register_public_surface(state)?;
     let screen_kind = borrow_state(state)?.screen_kind;
     update_queued_upgrade_registration(state, screen_kind)
+}
+
+fn register_live_copy_surface(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        return Ok(());
+    }
+    for (name, function) in [
+        (
+            "IsLiveRegionCharacterCopyEnabled",
+            live_character_copy_enabled as rilua::RustFn,
+        ),
+        (
+            "IsLiveRegionAccountCopyEnabled",
+            live_account_copy_enabled as rilua::RustFn,
+        ),
+        (
+            "IsLiveRegionKeyBindingsCopyEnabled",
+            live_key_bindings_copy_enabled as rilua::RustFn,
+        ),
+    ] {
+        table_set_rust_fn_static(state, namespace, name, function)?;
+    }
+    Ok(())
+}
+
+fn live_character_copy_enabled(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?
+        .character_services
+        .live_character_copy_enabled;
+    state.push(Val::Bool(enabled));
+    Ok(1)
+}
+
+fn live_account_copy_enabled(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?
+        .character_services
+        .live_account_copy_enabled;
+    state.push(Val::Bool(enabled));
+    Ok(1)
+}
+
+fn live_key_bindings_copy_enabled(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?
+        .character_services
+        .live_key_bindings_copy_enabled;
+    state.push(Val::Bool(enabled));
+    Ok(1)
 }
 
 fn register_public_surface(state: &mut LuaState) -> LuaResult<()> {
