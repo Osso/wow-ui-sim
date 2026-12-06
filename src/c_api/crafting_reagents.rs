@@ -159,6 +159,8 @@ pub struct CraftingInputs {
     pub resource_returns: HashMap<i32, Vec<RegularReagentInfo>>,
     /// Verified recipe ability mapping; host may supply more catalog entries.
     pub order_recipes: HashMap<i32, i32>,
+    /// Host-supplied posting fee by (ability, order type, duration), in copper.
+    pub order_posting_fees: HashMap<(i32, i32, i32), u64>,
     pub customer_session_open: bool,
     pub customer_options_parsed: bool,
     pub my_order_sort: Option<[OrderSort; 2]>,
@@ -179,6 +181,7 @@ impl Default for CraftingInputs {
             resource_returns: HashMap::new(),
             order_recipes:
                 super::c_customer_order_favorites::customer_browse::order_recipe_mapping().collect(),
+            order_posting_fees: HashMap::new(),
             customer_session_open: false,
             customer_options_parsed: false,
             my_order_sort: None,

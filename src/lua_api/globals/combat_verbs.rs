@@ -382,10 +382,22 @@ fn dispatch_action_for_button(state: &mut LuaState, button: Val) -> LuaResult<bo
     let Some(slot) = read_action_slot(state, button) else {
         return Ok(false);
     };
-    let spell_id = {
+    dispatch_action_slot(state, slot)
+}
+
+fn dispatch_action_slot(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
+    use crate::lua_api::state_types::CollectionAction;
+    let (equipment_set, spell_id) = {
         let sim = borrow_state(state)?;
-        sim.action_bars.get(&slot).copied()
+        let set_id = match sim.action_collections.get(&slot) {
+            Some(CollectionAction::EquipmentSet(id)) => Some(*id),
+            _ => None,
+        };
+        (set_id, sim.action_bars.get(&slot).copied())
     };
+    if let Some(set_id) = equipment_set {
+        return crate::c_api::item_spell::use_equipment_set_by_id(state, set_id);
+    }
     let Some(spell_id) = spell_id else {
         return Ok(false);
     };
@@ -571,20 +583,7 @@ fn use_action(state: &mut LuaState) -> LuaResult<u32> {
         crate::logging::eprintln_elapsed("[spellcast] UseAction ignored reason=missing_slot");
         return Ok(0);
     };
-    let spell_id = {
-        let st = borrow_state(state)?;
-        st.action_bars.get(&slot).copied()
-    };
-    let Some(spell_id) = spell_id else {
-        crate::logging::eprintln_elapsed(&format!(
-            "[spellcast] UseAction slot={slot} ignored reason=empty_slot"
-        ));
-        return Ok(0);
-    };
-    crate::logging::eprintln_elapsed(&format!(
-        "[spellcast] UseAction slot={slot} spell_id={spell_id}"
-    ));
-    execute_spell_by_id(state, spell_id)?;
+    dispatch_action_slot(state, slot)?;
     Ok(0)
 }
 

@@ -6,7 +6,7 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, table_get, table_set, table_set_num,
     val_to_string,
 };
-use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
+use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -40,6 +40,7 @@ struct OptionRecord {
     spell: i32,
     skill_up: i32,
     category: i32,
+    house_id: i32,
 }
 const RECIPES: &[OptionRecord] = &[
     OptionRecord {
@@ -47,36 +48,42 @@ const RECIPES: &[OptionRecord] = &[
         spell: 365729,
         skill_up: 2822,
         category: 1675,
+        house_id: 1,
     },
     OptionRecord {
         ability: 46644,
         spell: 365730,
         skill_up: 2822,
         category: 1675,
+        house_id: 1,
     },
     OptionRecord {
         ability: 49927,
         spell: 438914,
         skill_up: 2872,
         category: 2012,
+        house_id: 1,
     },
     OptionRecord {
         ability: 49928,
         spell: 438915,
         skill_up: 2872,
         category: 2012,
+        house_id: 1,
     },
     OptionRecord {
         ability: 52333,
         spell: 1229598,
         skill_up: 2907,
         category: 2227,
+        house_id: 1,
     },
     OptionRecord {
         ability: 52334,
         spell: 1229599,
         skill_up: 2907,
         category: 2227,
+        house_id: 1,
     },
 ];
 
@@ -95,7 +102,75 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     ] {
         table_set_rust_fn_static(state, orders, name, function)?;
     }
+    register_form_queries(state, orders)
+}
+
+fn register_form_queries(
+    state: &mut LuaState,
+    orders: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    table_set_rust_fn_static(
+        state,
+        orders,
+        "CalculateCraftingOrderPostingFee",
+        posting_fee,
+    )?;
+    let trade = crate::c_api::ensure_namespace(state, "C_TradeSkillUI")?;
+    table_set_rust_fn_static(
+        state,
+        trade,
+        "GetProfessionNameForSkillLineAbility",
+        profession_name,
+    )?;
     Ok(())
+}
+
+// VERIFIED: CraftingOrderHouse 12.1.5.70783 row 1 has three equal BaseDepositCost fields.
+// INFERRED: project the row's base deposit for the three customer order types/durations.
+fn posting_fee(state: &mut LuaState) -> LuaResult<u32> {
+    let ability = i32::from_stack(state, 1)?;
+    let kind = i32::from_stack(state, 2)?;
+    let duration = i32::from_stack(state, 3)?;
+    let fee = borrow_state(state)?
+        .crafting
+        .reagents
+        .order_posting_fees
+        .get(&(ability, kind, duration))
+        .copied();
+    let fee = fee
+        .or_else(|| base_posting_fee(ability, kind, duration))
+        .ok_or_else(|| {
+            rilua::runtime_error("native-unknown: no supplied crafting order posting fee")
+        })?;
+    state.push(Val::Num(fee as f64));
+    Ok(1)
+}
+
+fn base_posting_fee(ability: i32, kind: i32, duration: i32) -> Option<u64> {
+    let row = RECIPES.iter().find(|row| row.ability == ability)?;
+    if !(0..=2).contains(&kind) || !(0..=2).contains(&duration) {
+        return None;
+    }
+    // All three columns of the pinned house row are equal; native adjustments are unknown.
+    (row.house_id == 1).then_some(50000)
+}
+
+fn profession_name(state: &mut LuaState) -> LuaResult<u32> {
+    let ability = i32::from_stack(state, 1)?;
+    let profession = borrow_state(state)?
+        .crafting
+        .reagents
+        .order_recipes
+        .get(&ability)
+        .and_then(|&spell| profession_data::get_profession_for_recipe(spell));
+    let profession = profession.ok_or_else(|| {
+        rilua::runtime_error(format!(
+            "native-unknown: no profession catalog mapping for skill line ability {ability}"
+        ))
+    })?;
+    let name = create_string(state, profession.name);
+    state.push(name);
+    Ok(1)
 }
 
 pub(crate) fn order_recipe_mapping() -> impl Iterator<Item = (i32, i32)> {

@@ -229,7 +229,6 @@ C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
 C_CovenantSanctumUI.CanDepositAnima # not-yet: temporary Lua workaround
 C_CovenantSanctumUI.DepositAnima # not-yet: temporary Lua workaround
 C_CovenantSanctumUI.GetAnimaInfo # not-yet: temporary Lua workaround
-C_CraftingOrders.CalculateCraftingOrderPostingFee # not-yet
 C_CraftingOrders.CancelOrder # not-yet
 C_CraftingOrders.ClaimOrder # not-yet
 C_CraftingOrders.FulfillOrder # not-yet
@@ -714,7 +713,6 @@ C_TradeSkillUI.GetCraftingOperationInfo # not-yet
 C_TradeSkillUI.GetCraftingOperationInfoForOrder # not-yet
 C_TradeSkillUI.GetGatheringOperationInfo # not-yet
 C_TradeSkillUI.GetProfessionForCursorItem # not-yet
-C_TradeSkillUI.GetProfessionNameForSkillLineAbility # not-yet
 C_TradeSkillUI.GetRecipeInfoForSkillLineAbility # not-yet
 C_TradeSkillUI.HasFavoriteOrderRecipes # not-yet
 C_TradeSkillUI.IsEnchantTargetValid # not-yet

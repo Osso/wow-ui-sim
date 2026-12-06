@@ -42,23 +42,50 @@ pub(crate) fn edit_macro(state: &mut LuaState) -> LuaResult<u32> {
         _ => Some(macro_icon_argument(state, 3)?),
     };
     let new_body = stack_string(state, 4);
-    {
-        let mut sim = borrow_state_mut(state)?;
-        let length = sim.macros.len().max(slot + 1);
-        sim.macros.resize_with(length, MacroInfo::default);
-        let entry = &mut sim.macros[slot];
-        if let Some(name) = new_name {
-            entry.name = name;
-        }
-        if let Some(icon) = new_icon {
-            entry.icon = icon;
-        }
-        if let Some(body) = new_body {
-            entry.body = body;
-        }
-    }
+    update_macro_record(state, slot, new_name, new_icon, new_body)?;
+    notify_macro_action_slots(state, (slot + 1) as u32)?;
     state.push(Val::Num((slot + 1) as f64));
     Ok(1)
+}
+
+fn update_macro_record(
+    state: &LuaState,
+    slot: usize,
+    name: Option<String>,
+    icon: Option<String>,
+    body: Option<String>,
+) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    let length = sim.macros.len().max(slot + 1);
+    sim.macros.resize_with(length, MacroInfo::default);
+    let entry = &mut sim.macros[slot];
+    if let Some(name) = name {
+        entry.name = name;
+    }
+    if let Some(icon) = icon {
+        entry.icon = icon;
+    }
+    if let Some(body) = body {
+        entry.body = body;
+    }
+    Ok(())
+}
+
+fn notify_macro_action_slots(state: &mut LuaState, id: u32) -> LuaResult<()> {
+    let mut slots: Vec<_> = borrow_state(state)?
+        .action_macros
+        .iter()
+        .filter_map(|(&slot, &macro_id)| (macro_id == id).then_some(slot))
+        .collect();
+    slots.sort_unstable();
+    for slot in slots {
+        crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+            state,
+            "ACTIONBAR_SLOT_CHANGED",
+            &[Val::Num(f64::from(slot))],
+        )?;
+    }
+    Ok(())
 }
 
 /// Look up an occupied macro slot using the same exact names as EditMacro.

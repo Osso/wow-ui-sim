@@ -1340,3 +1340,126 @@ fn original_runeforge_availability() {
     let env = soulbind_selection_env();
     env.exec(include_str!("fixtures/runeforge_availability.lua")).unwrap();
 }
+
+#[test]
+fn original_combine_bags_checkbox_changes_container_mode() {
+    let env = crate::common::panel_fixtures::setup_env();
+    #[cfg(feature = "client-wowforever")]
+    env.exec(r#"
+        function presetBagCategory()
+            for _, category in ipairs(SettingsPanel:GetAllCategories()) do
+                if category:GetName() == PRESET_LABEL then return category:GetID() end
+            end
+            error('missing original Preset category')
+        end
+    "#).unwrap();
+    env.exec(COMBINE_BAGS_CHECKBOX).unwrap();
+}
+
+const COMBINE_BAGS_CHECKBOX: &str = r#"
+        local popup = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
+        if popup then popup:GetButton2():Click() end
+        A_Admin.SetManualClock(100)
+        for _, combined in ipairs({true, false}) do
+            SettingsPanel:Open()
+            if presetBagCategory then Settings.OpenToCategory(presetBagCategory()) end
+            A_Admin.AdvanceTime(.4)
+            local c, f = nil, EnumerateFrames()
+            while f do
+                if f:IsVisible() and f.Checkbox and f.Checkbox:IsVisible() and f.Text and f.Text.GetText and f.Text:GetText() == USE_COMBINED_BAGS_TEXT then c = f.Checkbox; break end
+                f = EnumerateFrames(f)
+            end
+            assert(c and c:IsEnabled())
+            if c:GetChecked() == combined then c:Click(); A_Admin.AdvanceTime(.3) end
+            c:Click(); A_Admin.AdvanceTime(.3)
+            assert(c:GetChecked() == combined)
+            SettingsPanel:ExitWithCommit(true); A_Admin.AdvanceTime(.4)
+            CloseAllBags(); OpenAllBags(); A_Admin.AdvanceTime(.4)
+            assert(ContainerFrameSettingsManager:IsUsingCombinedBags() == combined)
+            assert(ContainerFrameCombinedBags:IsVisible() == combined)
+            CloseAllBags()
+        end
+    "#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_customer_recipe_rows_open_order_form() {
+    let env = retail_visible_ui_env(true);
+    env.state().borrow_mut().crafting.reagents.order_posting_fees.extend([((46625, 0, 2), 12500), ((46644, 0, 2), 64000)]);
+    env.exec(CUSTOMER_RECIPE_ROWS).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const CUSTOMER_RECIPE_ROWS: &str = r#"
+        local popup = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
+        if popup then popup:GetButton2():Click() end
+        A_Admin.SetManualClock(100)
+        ShowProfessionsCustomerOrdersFrame(); A_Admin.AdvanceTime(.4)
+        local frame = ProfessionsCustomerOrdersFrame
+        local function row(text)
+            local f = EnumerateFrames()
+            while f do
+                if f:IsVisible() and f:IsObjectType('Button') then
+                    if f:GetText() == text then return f end
+                    for _, r in ipairs({f:GetRegions()}) do if r:IsObjectType('FontString') and r:GetText() == text then return f end end
+                end
+                f = EnumerateFrames(f)
+            end
+        end
+        assert(row('Weapons')):Click(); A_Admin.AdvanceTime(.4)
+        for _, spell in ipairs({365729, 365730}) do
+            frame.BrowseOrders.SearchBar.SearchButton:Click(); A_Admin.AdvanceTime(.4)
+            local target
+            for _, r in ipairs({frame.BrowseOrders.RecipeList.ScrollBox.ScrollTarget:GetChildren()}) do
+                if r:IsVisible() and r.option and r.option.spellID == spell then target = r end
+            end
+            assert(target and target:IsEnabled()); target:Click(); A_Admin.AdvanceTime(.4)
+            assert(frame.Form:IsVisible() and not frame.BrowseOrders:IsVisible(), 'order form must open')
+            assert(frame.Form.order.spellID == spell and frame.Form.ProfessionText:GetText():find('Blacksmithing',1,true))
+            frame.Form:SetOrderRecipient(Enum.CraftingOrderType.Public)
+            frame.Form:SetDuration(Enum.CraftingOrderDuration.Long)
+            assert(frame.Form.PaymentContainer.PostingFeeMoneyDisplayFrame:GetAmount() == (spell == 365729 and 12500 or 64000))
+            frame.Form.BackButton:Click(); A_Admin.AdvanceTime(.4)
+        end
+    "#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_equipment_rows_drag_to_action_button() {
+    let env = retail_visible_ui_env(true);
+    env.exec(EQUIPMENT_ROWS_DRAG).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const EQUIPMENT_ROWS_DRAG: &str = r#"
+        local popup = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
+        if popup then popup:GetButton2():Click() end
+        A_Admin.SetManualClock(100); A_Admin.SetPlayerClass(8)
+        ToggleCharacter('PaperDollFrame'); A_Admin.AdvanceTime(.4)
+        PaperDollSidebarTab3:Click(); A_Admin.AdvanceTime(.4)
+        local pane = PaperDollFrame.EquipmentManagerPane
+        local a = ActionButton12
+        for _, name in ipairs({'Audit Gear','Audit Travel'}) do
+            local new
+            for _, f in ipairs({pane.ScrollBox.ScrollTarget:GetChildren()}) do if f:IsVisible() and f:IsObjectType('Button') and not f.setID then new = f end end
+            assert(new and new:IsEnabled()); new:Click(); A_Admin.AdvanceTime(.4)
+            local editor = GearManagerPopupFrame
+            editor.BorderBox.IconSelectorEditBox:SetText(name); A_Admin.AdvanceTime(.4)
+            assert(editor.BorderBox.OkayButton:IsEnabled())
+            editor.BorderBox.OkayButton:Click(); A_Admin.AdvanceTime(.4)
+            assert(not editor:IsVisible(), "equipment editor still visible")
+        end
+        for _, name in ipairs({'Audit Gear','Audit Travel'}) do
+            local id = C_EquipmentSet.GetEquipmentSetID(name)
+            assert(id, "equipment set missing: "..name)
+            local row
+            for _, f in ipairs({pane.ScrollBox.ScrollTarget:GetChildren()}) do if f:IsVisible() and f.setID == id then row = f end end
+            assert(row, "equipment row missing")
+            row:GetScript('OnDragStart')(row)
+            assert(GetCursorInfo() == 'equipmentset')
+            a:GetScript('OnReceiveDrag')(a); A_Admin.AdvanceTime(.4)
+            assert(GetActionInfo(a.action) == 'equipmentset' and select(2,GetActionInfo(a.action)) == id)
+            assert(GetCursorInfo() == nil and a.Name:GetText() == name)
+            assert(a.icon:GetTexture() ~= nil)
+        end
+    "#;
