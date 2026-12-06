@@ -20,13 +20,42 @@ pub(crate) struct Region {
     placement: [f64; 6],
 }
 
+#[derive(Clone, Debug)]
+pub(crate) struct Pulse {
+    file_id: u32,
+    atlas: Option<String>,
+    placement: [f64; 6],
+}
+
 // MapDocumentation.lua:264–286 (Retail/Forever); :213 (classic prior surface).
 pub(super) fn register(state: &mut LuaState, table: super::LuaTableRef) -> LuaResult<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
     if matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::Wrath) {
         return Ok(());
     }
-    table_set_rust_fn_static(state, table, "GetMapHighlightInfoAtPosition", query)
+    table_set_rust_fn_static(state, table, "GetMapHighlightInfoAtPosition", query)?;
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        table_set_rust_fn_static(state, table, "GetMapHighlightPulseInfo", pulse)?;
+    }
+    Ok(())
+}
+
+fn pulse(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let pulse = borrow_state(state)?.map_highlight_pulses.get(&id).cloned();
+    let Some(pulse) = pulse else {
+        return Ok(0);
+    };
+    let atlas = pulse
+        .atlas
+        .as_ref()
+        .map_or(Val::Nil, |name| create_string(state, name));
+    state.push(Val::Num(f64::from(pulse.file_id)));
+    state.push(atlas);
+    for component in pulse.placement {
+        state.push(Val::Num(component));
+    }
+    Ok(8)
 }
 
 fn query(state: &mut LuaState) -> LuaResult<u32> {

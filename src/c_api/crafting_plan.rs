@@ -119,7 +119,7 @@ fn subtract_resource_returns(
 }
 /// INFERRED (R88h141): the list uses the model's default required allocations,
 /// not a selected transaction, optional finishers, or bank inventory.
-fn listed_craft_count(sim: &SimState, recipe_id: i32) -> LuaResult<i64> {
+pub(crate) fn listed_craft_count(sim: &SimState, recipe_id: i32) -> LuaResult<i64> {
     let Some(slots) = sim.crafting.reagents.recipe_slots.get(&recipe_id) else {
         return Ok(0);
     };

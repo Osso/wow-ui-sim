@@ -705,6 +705,11 @@ if not retail then
     IsModeDisabledForPreviewState = function() return false end,
   })
   C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
+    ClearTargetRoomComponent = __wow_noop,
+    GetHoveredRoomComponentInfo = function() return nil end,
+    GetSelectedRoomComponentInfo = function() return nil end,
+    IsHoveringRoomComponent = function() return false end,
+    IsRoomComponentSelected = function() return false end,
     GetNumDyesToRemoveOnSelectedDecor = function() return 0 end,
     GetPreviewDyesOnSelectedDecor = function() return {} end,
     GetRecentlyUsedDyes = function() return {} end,
@@ -712,11 +717,6 @@ if not retail then
 end
 if not retail then
   C_HousingCustomizeMode = __wow_merge_namespace(C_HousingCustomizeMode, {
-    GetHoveredRoomComponentInfo = function() return nil end,
-    GetSelectedRoomComponentInfo = function() return nil end,
-    IsHoveringRoomComponent = function() return false end,
-    IsRoomComponentSelected = function() return false end,
-    ClearTargetRoomComponent = __wow_noop,
     GetThemeSetInfo = function(themeSetID)
       return __wow_housing_theme_set_names[themeSetID]
     end,

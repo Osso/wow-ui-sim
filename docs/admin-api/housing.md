@@ -129,4 +129,9 @@ INFERRED: these setters supply offline observations, not a simulation of pointer
 
 ### Room component observations (Retail)
 
-`A_Admin.SetHousingHoveredRoomComponent(json)` and `A_Admin.SetHousingSelectedRoomComponent(json)` replace separate supplied observations. The JSON follows the documented `HousingRoomComponentInstanceInfo` field names; use JSON `null` to clear the respective observation. See [room customization](../specs/housing-room-customization-catalog.md).
+- `A_Admin.SetHousingHoveredRoomComponent(json)` — INFERRED: replace the hovered `HousingRoomComponentInstanceInfo` record, or clear with JSON `null`.
+- `A_Admin.SetHousingSelectedRoomComponent(json)` — INFERRED: replace the selected record of the same type, or clear with JSON `null`.
+
+VERIFIED: `HousingCustomizeModeUIDocumentation.lua:449–465` declares the record fields. Required fields are `roomGUID`, `type`, `componentID`, `canBeCustomized`, `availableThemeSets`, `ceilingType`, and `doorType`. Optional fields are `currentThemeSet`, `currentWallpaper`, and `currentRoomComponentTextureRecID`.
+
+See [room customization](../specs/housing-room-customization-catalog.md).

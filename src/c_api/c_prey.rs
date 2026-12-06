@@ -41,6 +41,21 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         widget,
     )
 }
+pub(crate) fn register_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function("SetActivePreyQuest", set_active_quest)
+}
+
+fn set_active_quest(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let id = Option::<u32>::from_stack(state, 1)?;
+    crate::lua_api::methods::borrow_state_mut(state)?
+        .prey_inputs
+        .active_quest = id;
+    Ok(0)
+}
+
 fn active_quest(state: &mut LuaState) -> LuaResult<u32> {
     // INFERRED: a host selection requires an existing quest-log entry; abandonment
     // cannot expose an obsolete prey ID. No inference from quest title/tag.
@@ -82,8 +97,18 @@ fn widget(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
         return Ok(1);
     };
+    serialize_widget(state, &r)
+}
+
+fn serialize_widget(state: &mut LuaState, r: &PreyHuntProgressWidget) -> LuaResult<u32> {
     let result = create_table(state);
     state.push(result);
+    set_widget_text(state, result, r);
+    set_widget_numbers(state, result, r);
+    Ok(1)
+}
+
+fn set_widget_text(state: &mut LuaState, result: Val, r: &PreyHuntProgressWidget) {
     for (key, text) in [
         ("tooltip", &r.tooltip),
         ("textureKit", &r.texture_kit),
@@ -94,6 +119,9 @@ fn widget(state: &mut LuaState) -> LuaResult<u32> {
         table_set(state, result, key, value);
     }
     table_set(state, result, "hasTimer", Val::Bool(r.has_timer));
+}
+
+fn set_widget_numbers(state: &mut LuaState, result: Val, r: &PreyHuntProgressWidget) {
     for (key, number) in [
         ("shownState", f64::from(r.shown_state)),
         ("progressState", f64::from(r.progress_state)),
@@ -112,5 +140,4 @@ fn widget(state: &mut LuaState) -> LuaResult<u32> {
     ] {
         table_set(state, result, key, Val::Num(number));
     }
-    Ok(1)
 }

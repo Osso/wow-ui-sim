@@ -435,6 +435,7 @@ macro_rules! build_empty_sim_state {
             temp_shapeshift_bar_index: 1,
             has_bonus_action_bar: false,
             bonus_bar_index: 0,
+            gamepad_stance_slots: HashMap::new(),
             spell_labels: HashMap::new(),
             action_bars: $collections.action_bars,
             action_collections: HashMap::new(),
@@ -458,6 +459,7 @@ macro_rules! build_empty_sim_state {
             allied_races: HashMap::new(),
             model_scenes: HashMap::new(),
             active_player_interactions: HashSet::new(),
+            last_confirmed_interaction: None,
             outdoor_pvp_world_state: Default::default(),
             should_use_hybrid_minimap: None,
             minimap_tracking_mask: None,
@@ -640,7 +642,7 @@ macro_rules! build_empty_sim_state {
             delve_entrance_title: None,
             #[cfg(feature = "client-retail")]
             delve_entrance_background_widget_set_id: crate::c_api::c_delves_entrance::FUNGAL_FOLLY_BACKGROUND_SET,
-            #[cfg(feature = "retail-12-0-7")]
+            #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
             last_bnet_invite_game_account_id: None,
             tiered_entrance_pde_id: 0,
             tiered_entrance_affix_tree_id: None,
@@ -770,7 +772,7 @@ macro_rules! build_empty_sim_state {
             recipe_source_text: Default::default(),
             crafted_item_quality: Default::default(),
             pvp_catalog: Default::default(),
-            #[cfg(feature = "retail-12-0-0")]
+            #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             prey_inputs: Default::default(),
             button_header_inputs: Default::default(),
             ui_widget_inputs: crate::c_api::ui_widget_manager::seed_demo_world_quest_widgets(),
@@ -1075,6 +1077,7 @@ macro_rules! build_empty_sim_state {
             trainer_frame_open: false,
             socket_frame_open: false,
             loot_frame_open: false,
+            legacy_loot_mode: false,
             guild_registrar_open: false,
             pet_stables_open: false,
             stable_active_pets: None,
@@ -1150,6 +1153,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "client-wowforever")]
             map_area_names: crate::c_api::c_map::default_forever_area_names(),
             map_highlights: HashMap::new(),
+            map_highlight_pulses: HashMap::new(),
             pending_obliterate_item: None,
             runeforge_availability: Default::default(),
             soulbind_view: Default::default(),

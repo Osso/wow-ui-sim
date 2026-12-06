@@ -313,26 +313,30 @@ pub(crate) fn append_spell_to_tooltip(
 ///
 /// Forever's documented currency-cost getter uses the Retail producer by inference.
 #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
-pub(crate) fn tooltip_for_cost_currency(state: &mut LuaState, currency_id: u32) -> Val {
-    let saved_top = state.top;
-    let tooltip = match i32::try_from(currency_id)
-        .ok()
-        .and_then(crate::lua_api::globals::currency_data::get_currency_by_id)
-    {
-        Some(currency) => sources::tooltip_for_currency(state, currency, Some(0)),
-        None => {
-            let tooltip = builders::create_identified_tooltip(
-                state,
-                super::TOOLTIP_TYPE_CURRENCY,
-                currency_id,
-            );
-            state.push(tooltip);
-            builders::stamp_data_instance(state, tooltip);
-            tooltip
-        }
+pub(crate) fn tooltip_for_cost_currency(state: &mut LuaState, currency_id: u32) -> LuaResult<Val> {
+    let currency = {
+        let sim = crate::lua_api::methods::borrow_state(state)?;
+        i32::try_from(currency_id)
+            .ok()
+            .and_then(|id| sim.currency_info.get(&id))
+            .cloned()
     };
+    if let Some(currency) = currency {
+        return Ok(sources::tooltip_for_currency_title(
+            state,
+            currency.currency_id,
+            &currency.name,
+            currency.quality,
+            0,
+        ));
+    }
+    let saved_top = state.top;
+    let tooltip =
+        builders::create_identified_tooltip(state, super::TOOLTIP_TYPE_CURRENCY, currency_id);
+    state.push(tooltip);
+    builders::stamp_data_instance(state, tooltip);
     state.top = saved_top;
-    tooltip
+    Ok(tooltip)
 }
 
 /// Resolved spell description text for getters that compose their own rows.

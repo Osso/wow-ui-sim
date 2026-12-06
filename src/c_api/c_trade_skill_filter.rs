@@ -11,6 +11,7 @@ use std::collections::BTreeSet;
 use crate::c_api::ensure_namespace;
 use crate::lua_api::globals::profession_data::{self, RecipeEntry};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, create_table};
+use crate::lua_api::state::SimState;
 use crate::lua_api::state_types::crafting::RecipeListFilters;
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
@@ -46,7 +47,6 @@ fn filters_show(filters: &RecipeListFilters, recipe: &RecipeEntry) -> bool {
         filters.show_unlearned
     };
     learned_visible
-        && (!filters.only_makeable || recipe.craftable)
         && (!filters.only_available_for_orders
             || super::c_trade_skill_favorites::is_order_eligible(recipe.recipe_id))
         && !filters.filtered_category_ids.contains(&recipe.category_id)
@@ -148,25 +148,28 @@ fn get_name_filter(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn filter_recipe_ids(name_filter: &str, filters: &RecipeListFilters) -> Vec<i32> {
-    let needle = name_filter.to_lowercase();
-    profession_data::get_all_recipe_ids()
-        .into_iter()
-        .filter(|id| {
-            profession_data::get_recipe(*id).is_some_and(|recipe| {
-                filters_show(filters, recipe) && recipe.name.to_lowercase().contains(&needle)
-            })
-        })
-        .collect()
+fn filter_recipe_ids(sim: &SimState) -> LuaResult<Vec<i32>> {
+    let filters = &sim.crafting.recipe_filters;
+    let needle = sim.crafting.recipe_name_filter.to_lowercase();
+    let mut ids = Vec::new();
+    for recipe in profession_data::BLACKSMITHING_RECIPES {
+        if !filters_show(filters, recipe) || !recipe.name.to_lowercase().contains(&needle) {
+            continue;
+        }
+        if filters.only_makeable
+            && super::crafting_plan::listed_craft_count(sim, recipe.recipe_id)? == 0
+        {
+            continue;
+        }
+        ids.push(recipe.recipe_id);
+    }
+    Ok(ids)
 }
 
 fn get_filtered_recipe_ids(state: &mut LuaState) -> LuaResult<u32> {
     let ids = {
         let sim = borrow_state(state)?;
-        filter_recipe_ids(
-            &sim.crafting.recipe_name_filter,
-            &sim.crafting.recipe_filters,
-        )
+        filter_recipe_ids(&sim)?
     };
     let table = create_table(state);
     for (index, id) in ids.into_iter().enumerate() {

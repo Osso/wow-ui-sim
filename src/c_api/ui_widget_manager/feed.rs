@@ -48,7 +48,7 @@ pub enum WidgetVisualization {
     ScenarioHeaderDelves(ScenarioHeaderDelvesRecord),
     DiscreteProgressSteps(DiscreteProgressStepsRecord),
     ButtonHeader(ButtonHeaderRecord),
-    #[cfg(feature = "retail-12-0-0")]
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     PreyHuntProgress(crate::c_api::c_prey::PreyHuntProgressWidget),
 }
 
@@ -71,6 +71,12 @@ impl WidgetVisualization {
             Self::FillUpFrames(_) => 24,
             Self::MapPinAnimation(_) => 26,
             Self::TugOfWar(_) => 28,
+            remaining => remaining.remaining_widget_type(),
+        }
+    }
+
+    fn remaining_widget_type(&self) -> u32 {
+        match self {
             Self::TextureAndText(_) => 12,
             Self::TextureAndTextRow(_) => 15,
             Self::TextWithState(_) => 8,
@@ -86,8 +92,9 @@ impl WidgetVisualization {
             Self::ScenarioHeaderDelves(_) => 29,
             Self::DiscreteProgressSteps(_) => 19,
             Self::ButtonHeader(_) => 30,
-            #[cfg(feature = "retail-12-0-0")]
+            #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             Self::PreyHuntProgress(_) => 31,
+            _ => unreachable!("primary widget type already matched"),
         }
     }
 }
@@ -286,7 +293,7 @@ fn validate_visualization(entry: &WidgetSetEntry, record: &WidgetVisualization) 
             "UI widget type does not match its visualization".into(),
         ));
     }
-    #[cfg(feature = "retail-12-0-0")]
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     if matches!(record, WidgetVisualization::PreyHuntProgress(_)) {
         let id = entry.widget_id;
         if id <= 0.0 || id > u32::MAX as f64 || !id.is_finite() || id.fract() != 0.0 {
@@ -313,7 +320,7 @@ fn upsert_membership(entries: &mut Vec<WidgetSetEntry>, entry: &WidgetSetEntry) 
 fn supply_visualization(sim: &mut crate::lua_api::SimState, id: f64, record: WidgetVisualization) {
     let key = WidgetId::from_number(id);
     clear_visualization_inputs(sim, key);
-    #[cfg(feature = "retail-12-0-0")]
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     clear_prey_visualization_inputs(sim, id);
     insert_visualization(sim, id, key, record);
 }
@@ -323,7 +330,7 @@ fn clear_visualization_inputs(sim: &mut crate::lua_api::SimState, key: WidgetId)
     sim.button_header_inputs.widgets.remove(&key);
 }
 
-#[cfg(feature = "retail-12-0-0")]
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 fn clear_prey_visualization_inputs(sim: &mut crate::lua_api::SimState, id: f64) {
     if id > 0.0 && id <= u32::MAX as f64 && id.fract() == 0.0 {
         sim.prey_inputs.widgets.remove(&(id as u32));
@@ -555,7 +562,7 @@ fn store_remaining_visualization(
         WidgetVisualization::ButtonHeader(record) => {
             sim.button_header_inputs.widgets.insert(key, record);
         }
-        #[cfg(feature = "retail-12-0-0")]
+        #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
         WidgetVisualization::PreyHuntProgress(record) => {
             sim.prey_inputs.widgets.insert(_id as u32, record);
         }

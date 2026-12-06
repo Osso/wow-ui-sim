@@ -17,7 +17,11 @@ Retail, PTR and Forever. Other profiles keep only the name search
   pass every active filter:
   - name search (case-insensitive substring);
   - `GetShowLearned` / `GetShowUnlearned` by the recipe's learned state;
-  - `GetOnlyShowMakeableRecipes` keeps craftable recipes only;
+  - **INFERRED (Retail and Forever audits 33):** when `GetOnlyShowMakeableRecipes`
+    is true, keep only recipes whose current `GetCraftableCount` is positive.
+    Use the same default required allocations and bag/currency availability as
+    [recipe list craftable count](recipe-list-craftable-count.md). A static
+    catalog craftable flag does not establish current material availability;
   - `SetRecipeCategoryFilter(categoryID, filtered)` hides that category;
   - `SetRecipeItemLevelFilter(min, max)` keeps recipes whose item level is in
     the inclusive range; `(0, 0)` clears the range.
@@ -46,6 +50,17 @@ Retail, PTR and Forever. Other profiles keep only the name search
 Before the UI applies `Professions.SetDefaultFilters`: learned shown,
 unlearned hidden, all other filters off. This keeps the pre-existing
 learned-only list; native startup defaults are UNKNOWN (INFERRED).
+
+## Tests asserting this spec
+
+- `tests/recipe_craftable_bag_refresh.rs`: original Have Materials menu clicks
+  with empty bags, 28 Copper Bars and 20 Rough Stones. Check filtered IDs,
+  visible recipe rows and the original search control on Retail and Forever.
+- **VERIFIED (selected source):** Retail `Blizzard_ProfessionsTemplates/Blizzard_Professions.lua:840,1279–1281`
+  consumes the filter; Forever uses `:847,1250–1252` through the Camelot override
+  `Camelot/Blizzard_Professions.lua:9,16–20`, selected by the template TOC.
+  **UNKNOWN:** native inclusion of recipes with no mandatory reagents,
+  alternative quality allocations, bank inventory and special reagents.
 
 ## Known gaps
 

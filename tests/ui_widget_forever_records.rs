@@ -246,3 +246,43 @@ fn forever_top_center_widgets_render_the_supplied_records() {
         }
     });
 }
+
+fn feed_prey(env: &WowLuaEnv, progress: u8) {
+    use wow_ui_sim::c_api::c_prey::PreyHuntProgressWidget;
+    let entry = WidgetSetEntry {widget_id: 770006.0, widget_type: 31, unit_token: None};
+    let record = PreyHuntProgressWidget {shown_state: 1, progress_state: progress, ..Default::default()};
+    env.update_ui_widget(TOP_CENTER_SET, entry, WidgetVisualization::PreyHuntProgress(record)).unwrap();
+}
+
+#[test]
+fn forever_prey_widget_progress_controls_clickability() {
+    let env = forever_game_env();
+    for progress in [0, 3] {
+        feed_prey(&env, progress);
+        env.exec(&format!(r#"
+            local frame = assert(UIWidgetTopCenterContainerFrame.widgetFrames[770006])
+            assert(frame.progressState=={progress})
+            assert(frame:IsMouseClickEnabled()==({progress}==Enum.PreyHuntProgressState.Final))
+        "#)).unwrap();
+    }
+}
+
+#[test]
+fn forever_prey_widget_click_pings_selected_quest() {
+    let env = forever_game_env();
+    feed_prey(&env, 3);
+    for quest in [990001, 990002] {
+        env.exec(&format!("A_Admin.SetQuestLogEntry({quest}, 'Prey {quest}', false); A_Admin.SetActivePreyQuest({quest})")).unwrap();
+        env.exec(&format!(r#"
+            local frame = assert(UIWidgetTopCenterContainerFrame.widgetFrames[770006])
+            assert(frame:IsMouseClickEnabled())
+            local received
+            local owner = {{}}
+            EventRegistry:RegisterCallback('MapCanvas.PingQuestID', function(_, id) received=id end, owner)
+            frame:OnMouseDown()
+            frame:OnMouseUp('LeftButton', true)
+            EventRegistry:UnregisterCallback('MapCanvas.PingQuestID', owner)
+            assert(received=={quest})
+        "#)).unwrap();
+    }
+}

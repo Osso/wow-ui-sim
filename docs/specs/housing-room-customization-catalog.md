@@ -13,13 +13,13 @@ INFERRED: The offline Retail house editor exposes host-provided theme names, wal
 
 VERIFIED: Retail `Blizzard_HouseEditor.toc:3–5,13–16` selects `Blizzard_HouseEditorCustomizationRoomTemplates.lua:65–132,138–203,209–218`. `HousingCustomizeModeUIDocumentation.lua:215–245,297–312,472–479` declares the query signatures and record fields. The Forever copy is restricted by the standard game-type TOC; its prior compatibility implementation remains.
 
-## Room hover and selection
+- [ ] INFERRED: `A_Admin.SetHousingHoveredRoomComponent(json)` and `A_Admin.SetHousingSelectedRoomComponent(json)` replace independent room-component observations (`HousingRoomComponentInstanceInfo`), or clear them with JSON `null`. The respective info query returns the supplied record or nil; the corresponding presence query follows the record's presence.
 
-- [x] INFERRED: `A_Admin.SetHousingHoveredRoomComponent(json)` replaces the hovered component observation, or clears it for JSON `null`. `GetHoveredRoomComponentInfo()` returns a fresh record or nil; `IsHoveringRoomComponent()` reports its presence.
-- [x] INFERRED: `A_Admin.SetHousingSelectedRoomComponent(json)` replaces the independent selection observation, or clears it for JSON `null`. `GetSelectedRoomComponentInfo()` returns a fresh record or nil; `IsRoomComponentSelected()` reports presence. `ClearTargetRoomComponent()` clears selection without changing hover.
-- [x] VERIFIED declaration: Retail `HousingCustomizeModeUIDocumentation.lua:89–92,114–122,205–213,277–295,446–460` defines deselection, optional records, presence flags and the full `HousingRoomComponentInstanceInfo` structure. The input JSON uses those field names and types. `roomGUID`, `type`, `componentID`, `canBeCustomized`, `availableThemeSets`, `ceilingType`, and `doorType` are required; the other numeric fields are optional.
-- [x] VERIFIED source selection: `Blizzard_HouseEditor.toc:3–8,15–20` selects `Blizzard_HouseEditorTemplates.lua:3–10,38–46`, `Blizzard_HouseEditorCustomizeMode.lua:287–309`, and the original component label table at `Blizzard_HouseEditorCustomizationRoomTemplates.lua:311–333`. The runtime tests exercise two types and two identities. The standard-only TOC excludes Forever consumers; other profiles retain their compatibility implementations.
-- [ ] UNKNOWN: native acquisition, invalidation, mode/ownership gating, event ordering, and whether the two observations coexist. This is a supplied-state contract, not a model of 3D room interaction.
+VERIFIED: `HousingCustomizeModeUIDocumentation.lua:114–123,205–214,277–295,449–465` declares the info/presence queries and record structure. `Blizzard_HouseEditor.toc:8–9,15–20` selects the original hover and selection consumers. `Blizzard_HouseEditorCustomizationRoomTemplates.lua:311–333` defines the component label table; the tooltip distinguishes the supplied selected identity from other components.
+
+- [ ] INFERRED: `ClearTargetRoomComponent()` clears only the selected room-component observation, leaving the hovered observation intact. The original room pane calls this when hidden.
+
+VERIFIED: `HousingCustomizeModeUIDocumentation.lua:89–92` documents deselection. `Blizzard_HouseEditorCustomizationRoomTemplates.lua:306–309` calls the API from the original pane's hide handler.
 
 ## How it works
 
@@ -33,8 +33,8 @@ VERIFIED: Retail `Blizzard_HouseEditor.toc:3–5,13–16` selects `Blizzard_Hous
 
 ## Tests asserting this spec
 
-- `tests/blizzard_house_editor_loads.rs`: `original_room_theme_menu_tracks_supplied_names`, `original_room_wallpaper_menu_tracks_supplied_catalog`, `original_ceiling_option_tracks_supplied_variant_support`, `original_room_hover_tracks_supplied_component`, `original_room_tooltip_tracks_supplied_selection`.
+- `tests/blizzard_house_editor_loads.rs`: `original_room_theme_menu_tracks_supplied_names`, `original_room_wallpaper_menu_tracks_supplied_catalog`, `original_ceiling_option_tracks_supplied_variant_support`, `original_room_hover_projects_component_tooltip`, `original_room_selection_projects_component_pane`, `original_room_pane_hide_clears_selection`, `original_room_tooltip_tracks_supplied_selection`.
 
 ## Out of scope
 
-UNKNOWN: Native theme and wallpaper catalogs, service refresh and variant acquisition, default data, and malformed selector behavior. Mutating selected room geometry and native placement are out of scope.
+UNKNOWN: Native theme and wallpaper catalogs, service refresh and variant acquisition, default data, and malformed selector behavior. Mutating selected room geometry and native placement are out of scope. UNKNOWN: Native room targeting, selection-change events and interactions with the existing decor selection workaround.
