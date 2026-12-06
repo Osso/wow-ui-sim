@@ -228,6 +228,13 @@ fn house_exterior_type_options_return_seeded_options() {
 #[test]
 fn house_exterior_attachment_queries_and_hidden_toggle_use_seeded_state() {
     let env = env();
+    #[cfg(feature = "client-retail")]
+    env.exec(
+        "A_Admin.SetHousingDoorHasAttachedDecor(false); \
+         assert(not C_HouseExterior.IsAnyDecorAttachedToDoor()); \
+         A_Admin.SetHousingDoorHasAttachedDecor(true)",
+    )
+    .unwrap();
     let result: String = env
         .eval(HOUSE_EXTERIOR_SCRIPT)
         .expect("seeded C_HouseExterior methods should be queryable");

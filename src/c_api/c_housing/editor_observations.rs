@@ -1,6 +1,6 @@
 //! Supplied, independent House Editor presentation observations.
-use crate::c_api::helpers::ensure_namespace;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::c_api::helpers::{ensure_namespace, set_table_array};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table, table_set_static};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -90,7 +90,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         let table = ensure_namespace(state, namespace)?;
         table_set_rust_fn_static(state, table, name, function)?;
     }
-    Ok(())
+    register_dye_and_door_queries(state)
 }
 
 fn preview_mode_disabled(state: &mut LuaState) -> LuaResult<u32> {
@@ -151,4 +151,69 @@ fn supply_door_attachment(state: &mut LuaState) -> LuaResult<u32> {
         .editor_observations
         .door_has_attached_decor = attached;
     Ok(0)
+}
+
+// VERIFIED: HousingCustomizeModeUIDocumentation.lua:144–161, 463–470;
+// HouseExteriorUIDocumentation.lua:111–118 (Retail).
+fn register_dye_and_door_queries(state: &mut LuaState) -> LuaResult<()> {
+    let customize = ensure_namespace(state, "C_HousingCustomizeMode")?;
+    table_set_rust_fn_static(
+        state,
+        customize,
+        "GetPreviewDyesOnSelectedDecor",
+        preview_dyes,
+    )?;
+    table_set_rust_fn_static(state, customize, "GetRecentlyUsedDyes", recent_dyes)?;
+    let exterior = ensure_namespace(state, "C_HouseExterior")?;
+    table_set_rust_fn_static(
+        state,
+        exterior,
+        "IsAnyDecorAttachedToDoor",
+        door_has_attachment,
+    )
+}
+
+fn preview_dyes(state: &mut LuaState) -> LuaResult<u32> {
+    let dyes = borrow_state(state)?
+        .housing
+        .editor_observations
+        .preview_dyes
+        .clone();
+    let result = create_table(state);
+    state.push(result);
+    for (index, dye) in dyes.iter().enumerate() {
+        let row = create_table(state);
+        state.push(row);
+        table_set_static(state, row, "dyeSlotID", Val::Num(f64::from(dye.slot_id)));
+        table_set_static(state, row, "dyeColorID", Val::Num(f64::from(dye.color_id)));
+        set_table_array(state, result, (index + 1) as i64, row);
+        state.top -= 1;
+    }
+    Ok(1)
+}
+
+fn recent_dyes(state: &mut LuaState) -> LuaResult<u32> {
+    let dyes = borrow_state(state)?
+        .housing
+        .editor_observations
+        .recent_dyes
+        .clone();
+    let result = create_table(state);
+    state.push(result);
+    for (index, id) in dyes.iter().enumerate() {
+        set_table_array(state, result, (index + 1) as i64, Val::Num(f64::from(*id)));
+    }
+    Ok(1)
+}
+
+fn door_has_attachment(state: &mut LuaState) -> LuaResult<u32> {
+    let attached = {
+        let sim = borrow_state(state)?;
+        let housing = &sim.housing;
+        housing.inside_owned_plot
+            && housing.active_house_editor_mode == super::exterior::EXTERIOR_CUSTOMIZATION_MODE
+            && housing.editor_observations.door_has_attached_decor
+    };
+    state.push(Val::Bool(attached));
+    Ok(1)
 }

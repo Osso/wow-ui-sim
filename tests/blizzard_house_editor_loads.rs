@@ -761,7 +761,7 @@ fn seed_door_choice(env: &WowLuaEnv) {
     sim.housing.active_house_editor_mode = 6;
     sim.housing.exterior.selected_fixture_point = Some(ExteriorFixturePoint {
         owner_hash: 11, selected_fixture_id: Some(301), can_remove: true,
-        options: vec![ExteriorFixtureOption { id: 302, name: "Door".into(), type_id: 1, type_name: "Door".into(),
+        options: vec![ExteriorFixtureOption { id: 302, name: "Door".into(), type_id: 11, type_name: "Door".into(),
             is_locked: false, is_invalid: false, reason: String::new(), color_id: 0 }],
     });
 }
