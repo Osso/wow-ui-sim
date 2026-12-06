@@ -4586,10 +4586,14 @@ fn original_live_character_list_button_tracks_eligibility() {
 #[cfg(feature = "client-wowforever")]
 fn original_superdistrict_subregion_dropdown_tracks_catalog() {
     let env = load_blizzard_screen(ScreenKind::Login);
-    for (input, expected) in [("{'US', 'EU'}", true), ("{'US'}", false)] {
+    for (input, expected, names) in [("{'US', 'EU'}", true, "US,EU"), ("{'EU'}", false, "EU")] {
         env.exec(&format!("A_Admin.SetLoginSubRegions({input})")).unwrap();
-        let shown: bool = env.eval("SuperDistrictUI:OnShow(); return SuperDistrictUI.SubRegionDropdown:IsShown()").unwrap();
+        let (shown, actual): (bool, String) = env.eval(r#"
+            SuperDistrictUI:OnShow()
+            return SuperDistrictUI.SubRegionDropdown:IsShown(), table.concat(C_Login.GetSubRegions(), ",")
+        "#).unwrap();
         assert_eq!(shown, expected);
+        assert_eq!(actual, names);
     }
 }
 

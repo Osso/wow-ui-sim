@@ -76,6 +76,10 @@ fn register_live_copy_surface(
     }
     for (name, function) in [
         (
+            "IsLiveRegionCharacterListEnabled",
+            live_character_list_enabled as rilua::RustFn,
+        ),
+        (
             "IsLiveRegionCharacterCopyEnabled",
             live_character_copy_enabled as rilua::RustFn,
         ),
@@ -91,6 +95,14 @@ fn register_live_copy_surface(
         table_set_rust_fn_static(state, namespace, name, function)?;
     }
     Ok(())
+}
+
+fn live_character_list_enabled(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?
+        .character_services
+        .live_character_list_enabled;
+    state.push(Val::Bool(enabled));
+    Ok(1)
 }
 
 fn live_character_copy_enabled(state: &mut LuaState) -> LuaResult<u32> {

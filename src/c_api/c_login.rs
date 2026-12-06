@@ -154,6 +154,8 @@ pub fn register_c_login(state: &mut LuaState) -> LuaResult<()> {
     }
     #[cfg(feature = "client-ptr")]
     register_ptr_glue_producers(state)?;
+    #[cfg(feature = "client-wowforever")]
+    table_set_rust_fn_static(state, ns, "GetSubRegions", get_subregions)?;
     permanent_shims::c_login::register_c_login_defaults(state, ns)?;
     Ok(())
 }
@@ -460,4 +462,16 @@ fn supply_subregions(state: &mut LuaState) -> LuaResult<u32> {
         .collect::<LuaResult<Vec<_>>>()?;
     borrow_state_mut(state)?.login_subregions = regions;
     Ok(0)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn get_subregions(state: &mut LuaState) -> LuaResult<u32> {
+    let regions = borrow_state(state)?.login_subregions.clone();
+    let result = create_table(state);
+    state.push(result);
+    for (index, region) in regions.iter().enumerate() {
+        let value = crate::lua_api::methods::create_string(state, region);
+        crate::c_api::helpers::set_table_array(state, result, index as i64 + 1, value);
+    }
+    Ok(1)
 }

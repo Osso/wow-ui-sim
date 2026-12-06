@@ -32,6 +32,14 @@ pub struct SuperDistrictInfo {
 pub(crate) fn register_ptr_game_surface(state: &mut LuaState) -> LuaResult<()> {
     if ACTIVE == ClientProfile::Ptr {
         update_registration(state, true)
+    } else if ACTIVE == ClientProfile::WowForever {
+        let namespace = ensure_namespace(state, "C_DistrictUtils")?;
+        table_set_rust_fn_static(
+            state,
+            namespace,
+            "GetAvailableSuperDistricts",
+            available_superdistricts,
+        )
     } else {
         Ok(())
     }
@@ -93,9 +101,30 @@ fn get_super_district_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+fn available_superdistricts(state: &mut LuaState) -> LuaResult<u32> {
+    let mut districts: Vec<_> = borrow_state(state)?
+        .super_district_info_by_id
+        .values()
+        .cloned()
+        .collect();
+    districts.sort_by_key(|info| info.super_district_id);
+    let result = create_table(state);
+    state.push(result);
+    for (index, info) in districts.iter().enumerate() {
+        let record = create_table(state);
+        crate::c_api::helpers::set_table_array(state, result, index as i64 + 1, record);
+        populate_super_district_info(state, record, info);
+    }
+    Ok(1)
+}
+
 fn push_super_district_info(state: &mut LuaState, info: &SuperDistrictInfo) {
     let result = create_table(state);
     state.push(result);
+    populate_super_district_info(state, result, info);
+}
+
+fn populate_super_district_info(state: &mut LuaState, result: Val, info: &SuperDistrictInfo) {
     set_super_district_identity_fields(state, result, info);
     set_super_district_access_fields(state, result, info);
     set_super_district_background_fields(state, result, info);
