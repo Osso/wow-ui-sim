@@ -737,19 +737,30 @@ fn collection_action(sim: &SimState, cursor: &CursorInfo) -> Option<CollectionAc
             mount_id: *mount_id,
             spell_id: *spell_id,
         }),
-        CursorInfo::ActionBar { item_id }
-            if ACTIVE == ClientProfile::WowForever
-                && sim
-                    .world
-                    .toys
-                    .iter()
-                    .any(|toy| toy.item_id == *item_id && toy.is_collected) =>
-        {
-            Some(CollectionAction::Toy(*item_id))
+        CursorInfo::ActionBar { item_id } if ACTIVE == ClientProfile::WowForever => {
+            Some(forever_item_id_action(sim, *item_id))
         }
+        CursorInfo::Item {
+            item_id,
+            origin: crate::lua_api::state_types::CursorItemOrigin::Bag { .. },
+            ..
+        } if ACTIVE == ClientProfile::WowForever => Some(CollectionAction::Item(*item_id)),
         CursorInfo::EquipmentSet { set_id } => equipment_set_action(sim, *set_id),
         CursorInfo::BattlePet { pet_id } => Some(CollectionAction::BattlePet(pet_id.clone())),
         _ => None,
+    }
+}
+
+fn forever_item_id_action(sim: &SimState, id: u32) -> CollectionAction {
+    if sim
+        .world
+        .toys
+        .iter()
+        .any(|toy| toy.item_id == id && toy.is_collected)
+    {
+        CollectionAction::Toy(id)
+    } else {
+        CollectionAction::Item(id)
     }
 }
 
@@ -845,6 +856,21 @@ fn reject_ptr_place_action(state: &mut LuaState) -> LuaResult<bool> {
 }
 
 fn assign_legacy_action(state: &mut LuaState, slot: u32, cursor: &CursorInfo) -> LuaResult<bool> {
+    #[cfg(feature = "client-wowforever")]
+    if let CursorInfo::Item {
+        origin:
+            crate::lua_api::state_types::CursorItemOrigin::Bag {
+                bag,
+                slot: bag_slot,
+            },
+        ..
+    } = cursor
+        && !crate::c_api::container_inventory::restore_cursor_to_empty_bag_slot(
+            state, *bag, *bag_slot,
+        )?
+    {
+        return Ok(false);
+    }
     let Ok(mut sim) = borrow_state_mut(state) else {
         return Ok(false);
     };
