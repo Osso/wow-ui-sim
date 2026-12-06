@@ -44,7 +44,36 @@ pub struct ClassRaceInput {
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(super) fn register_creation_restrictions(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_CharacterCreation")?;
-    table_set_rust_fn_static(state, ns, "GetBlockedRaces", get_blocked_races)
+    table_set_rust_fn_static(state, ns, "GetBlockedRaces", get_blocked_races)?;
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "GetClassAchievementRequirements",
+        get_class_requirements,
+    )?;
+    Ok(())
+}
+
+#[cfg(feature = "client-retail")]
+fn get_class_requirements(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::c_api::helpers::set_table_array;
+    use crate::lua_bridge::FromStack;
+
+    let race_id = i64::from_stack(state, 1)?;
+    let class_id = i64::from_stack(state, 2)?;
+    let requirements = borrow_state(state)?
+        .character_create_class_requirements
+        .get(&(race_id, class_id))
+        .cloned()
+        .unwrap_or_default();
+    let result = create_table(state);
+    state.push(result);
+    for (index, requirement) in requirements.iter().enumerate() {
+        let text = create_string(state, requirement);
+        set_table_array(state, result, index as i64 + 1, text);
+    }
+    Ok(1)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

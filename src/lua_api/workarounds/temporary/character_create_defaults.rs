@@ -275,11 +275,6 @@ if rawget(C_CharacterCreation, "GetNameForRace") == nil then
         return raceData and raceData.name or "Human"
     end
 end
-if rawget(C_CharacterCreation, "GetClassAchievementRequirements") == nil then
-    function C_CharacterCreation.GetClassAchievementRequirements(_raceID, _classID)
-        return {}
-    end
-end
 if rawget(C_CharacterCreation, "GetValidRacesForClass") == nil then
     function C_CharacterCreation.GetValidRacesForClass(_classID)
         return C_CharacterCreation.GetAvailableRaces()
@@ -561,6 +556,15 @@ if type(CharacterCreateMixin) == "table" and type(CharacterCreateMixin.UpdateBac
 end
 "#;
 
+#[cfg(not(feature = "client-retail"))]
+const LEGACY_CLASS_RESTRICTIONS_LUA: &str = r#"
+if rawget(C_CharacterCreation, "GetClassAchievementRequirements") == nil then
+    function C_CharacterCreation.GetClassAchievementRequirements(_raceID, _classID)
+        return {}
+    end
+end
+"#;
+
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const LEGACY_BLOCKED_RACES_LUA: &str = r#"
 if rawget(C_CharacterCreation, "GetBlockedRaces") == nil then
@@ -612,6 +616,8 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         )))]
         CHARACTER_CREATION_SUBMIT_GUESS_LUA,
         CHARACTER_CREATION_NAMESPACE_DEFAULTS_TAIL_LUA,
+        #[cfg(not(feature = "client-retail"))]
+        LEGACY_CLASS_RESTRICTIONS_LUA,
         #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
         LEGACY_BLOCKED_RACES_LUA,
         #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
