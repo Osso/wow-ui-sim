@@ -4,6 +4,8 @@ Item tooltip composition uses the shared item builder and host-supplied final st
 
 ## What it must do
 
+- [x] Toy tooltips preserve item presentation and include the description of the selected catalog use spell when available (INFERRED line formatting; VERIFIED original Retail `Blizzard_ToyBox.lua:213–219`, `TooltipInfoDocumentation.lua:1100`).
+
 - [x] Omit ordinary stat rows when no final amounts are supplied. Never estimate amounts from item level, slot, class, or editor percentage.
 - [x] Publish ordered host-supplied labels and signed final amounts through `C_TooltipInfo.GetItemByID`, `GameTooltip:SetItemByID`, and item `SetHyperlink`.
 - [x] Publish supplied `guid`, `hyperlink`, nonzero `overrideItemLevel`, and optional `isCorruptedItem`, `isAzeriteEmpoweredItem`, and `isAzeriteItem` at the top level, not on lines.

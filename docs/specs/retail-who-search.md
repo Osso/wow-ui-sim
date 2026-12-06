@@ -5,6 +5,7 @@ Retail `FriendListDocumentation.lua:320–330,400–408` declares `C_FriendList.
 ## What it must do
 
 - [x] INFERRED: The Social-origin search submits the entered filter, updates the local Who-list projection, dispatches `WHO_LIST_UPDATE`, and clears the original search box focus. Distinct names or zones produce distinct results.
+- [x] INFERRED: `c-`, `r-`, and standalone numeric level ranges select the local class, race, and inclusive level fields. Retail global strings `WHO_TAG_CLASS` and `WHO_TAG_RACE` declare the first two tags (VERIFIED); the selected original `WhoFrameEditBox` submits them without conversion. The remote server grammar remains UNKNOWN.
 - [x] INFERRED: Clicking a column header sorts the current results; consecutive clicks reverse the same key's ordering.
 
 ## How it works

@@ -23,6 +23,7 @@ pub struct Member {
     pub guild_rank_name: Option<String>,
     pub level: Option<i32>,
     pub class_id: Option<i32>,
+    pub race: Option<i32>,
     pub zone: Option<String>,
     pub guid: Option<String>,
 }
@@ -40,6 +41,7 @@ impl Member {
             guild_rank_name: None,
             level: None,
             class_id: None,
+            race: None,
             zone: None,
             guid: None,
         }

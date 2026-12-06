@@ -111,6 +111,9 @@ fn sync_guild_display_fields(sim: &mut crate::lua_api::SimState) {
         });
         if member.is_self {
             member.class_id = Some(sim.player.class_index as i32);
+            member.race = crate::lua_api::game_data::RACE_DATA
+                .get(sim.player.race_index)
+                .map(|_| (sim.player.race_index + 1) as i32);
             member.level = Some(sim.player.level as i32);
             member.zone = Some(sim.world.zone_name.clone());
         }
@@ -210,7 +213,11 @@ pub(super) fn build_member_info(state: &mut LuaState, member: &Member, club_type
 }
 
 fn publish_member_display_fields(state: &mut LuaState, table: Val, member: &Member) {
-    for (field, value) in [("classID", member.class_id), ("level", member.level)] {
+    for (field, value) in [
+        ("classID", member.class_id),
+        ("level", member.level),
+        ("race", member.race),
+    ] {
         if let Some(value) = value {
             table_set(state, table, field, Val::Num(f64::from(value)));
         }
