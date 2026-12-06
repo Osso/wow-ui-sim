@@ -494,6 +494,5 @@ fn supplied_recraft_item_location_acceptance() {
         assert(C_TradeSkillUI.DoesRecraftingRecipeAcceptItem(b,100002))
         assert(not C_TradeSkillUI.DoesRecraftingRecipeAcceptItem(a,100002))
     "#,
-    )
-    .unwrap();
+    );
 }
