@@ -13,6 +13,20 @@ if rawget(C_CharacterServices, "HasRequiredServiceForCharacterUpgrade") == nil t
     end
 end
 
+if rawget(C_CharacterServices, "AssignUpgradeDistribution") == nil then
+    function C_CharacterServices.AssignUpgradeDistribution()
+    end
+end
+
+if rawget(C_CharacterServices, "AssignPCTDistribution") == nil then
+    function C_CharacterServices.AssignPCTDistribution()
+    end
+end
+
+"#;
+
+#[cfg(not(feature = "client-retail"))]
+const LEGACY_DISPLAY_DEFAULTS_LUA: &str = r#"
 if rawget(C_CharacterServices, "HasRequiredBoostForClassTrial") == nil then
     function C_CharacterServices.HasRequiredBoostForClassTrial()
         return false
@@ -34,16 +48,6 @@ if rawget(C_CharacterServices, "GetCharacterServiceDisplayData") == nil then
                 textureKit = "characterupdate",
             },
         }
-    end
-end
-
-if rawget(C_CharacterServices, "AssignUpgradeDistribution") == nil then
-    function C_CharacterServices.AssignUpgradeDistribution()
-    end
-end
-
-if rawget(C_CharacterServices, "AssignPCTDistribution") == nil then
-    function C_CharacterServices.AssignPCTDistribution()
     end
 end
 
@@ -76,6 +80,8 @@ end
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(CHARACTER_SERVICES_DEFAULTS_LUA)?;
+    #[cfg(not(feature = "client-retail"))]
+    lua.exec(LEGACY_DISPLAY_DEFAULTS_LUA)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(LEGACY_LIVE_COPY_DEFAULTS_LUA)?;
     #[cfg(not(feature = "client-retail"))]

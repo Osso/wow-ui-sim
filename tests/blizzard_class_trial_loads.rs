@@ -84,3 +84,15 @@ fn class_trial_timer_displays_supplied_deadline(env: &WowLuaEnv) {
     .expect("class-trial timer should use the supplied logout deadline");
 }
 }
+
+ prefork_full_ui_case! {
+fn original_class_trial_boost_button_tracks_supplied_availability(env: &WowLuaEnv) {
+    for (available, label) in [(true, "CLASS_TRIAL_THANKS_DIALOG_APPLY_BOOST_BUTTON"), (false, "CLASS_TRIAL_THANKS_DIALOG_BUY_BOOST_BUTTON")] {
+        env.exec(&format!("A_Admin.SetClassTrialHasRequiredBoost({available})")).unwrap();
+        env.fire_event("PRODUCT_DISTRIBUTIONS_UPDATED").unwrap();
+        let text: String = env.eval("return ClassTrialThanksForPlayingDialog.BuyCharacterBoostButton:GetText()").unwrap();
+        let expected: String = env.eval(&format!("return {label}")).unwrap();
+        assert_eq!(text, expected);
+    }
+}
+}

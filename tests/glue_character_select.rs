@@ -4663,3 +4663,41 @@ fn original_trial_boost_predicate_tracks_supplied_availability() {
         assert_eq!(actual, (enabled, enabled));
     }
 }
+
+#[test]
+#[cfg(feature = "client-retail")]
+fn original_boost_button_tracks_supplied_display() {
+    let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+    for (title, icon) in [("Expedition boost", 134400), ("Journey boost", 134414)] {
+        let actual: (String, i32) = env.eval(&format!(r#"
+            A_Admin.SetCharacterBoostDisplayData(5, '{{"level":80,"flowTitle":"{title}","icon":{icon}}}')
+            CharacterSelect.VASPools:ReleaseAll()
+            CharacterServicesMaster_UpdateBoostButtons({{{{serviceID=5,isVAS=false}}}}, {{[5]={{amount=1}}}})
+            for button in CharacterSelect.VASPools:EnumerateActive() do
+                return button.data.flowTitle, button.Icon:GetTextureFileID()
+            end
+            return '', 0
+        "#)).unwrap();
+        assert_eq!(actual, (title.into(), icon));
+    }
+}
+
+#[test]
+#[cfg(feature = "client-retail")]
+fn original_vas_button_tracks_supplied_distribution() {
+    let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+    for amount in [2, 7] {
+        let actual: (bool, String, String) = env.eval(&format!(r#"
+            local service = Enum.ValueAddedServiceType.PaidNameChange
+            A_Admin.SetCharacterVASDisplayData(service, '{{"flowTitle":"Name change"}}')
+            A_Admin.SetCharacterVASDistributions(string.format('[{{"serviceType":%d,"amount":{amount},"inReview":false,"enabledOnRealm":false}}]', service))
+            CharacterSelect.VASPools:ReleaseAll()
+            CharacterServicesMaster_UpdateVASButtons({{{{serviceID=service,isVAS=true}}}})
+            for button in CharacterSelect.VASPools:EnumerateActive() do
+                return button.Number:IsShown(), button.Number:GetText(), button.upgradeInfo.tokenStatus
+            end
+            return false, '', ''
+        "#)).unwrap();
+        assert_eq!(actual, (true, amount.to_string(), "disabledOnRealm".into()));
+    }
+}
