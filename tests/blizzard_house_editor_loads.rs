@@ -1023,8 +1023,10 @@ const PLACED_DECOR_LIST_FIXTURE: &str = r#"
     C_HousingDecor.SetPlacedDecorEntrySelected('Decor-Selection-2001', false)
     local list = CreateFrame('Frame', nil, UIParent, 'HouseEditorPlacedDecorListTemplate')
     list:SetPoint('CENTER')
+    list:Hide()
     list:Show()
     list:UpdateData()
+    A_Admin.AdvanceTime(0.1)
     local function row(guid)
         for _, frame in list.ScrollBox:EnumerateFrames() do
             if frame.decorGUID == guid then return frame end
