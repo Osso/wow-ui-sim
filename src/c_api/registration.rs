@@ -207,7 +207,6 @@ fn register_trade_skill_tables(state: &mut LuaState) -> LuaResult<()> {
     super::c_trade_skill_crafting_ui::register(state)?;
     super::c_trade_skill_favorites::register(state)?;
     super::c_trade_skill_profession_info::register(state)?;
-    super::c_trade_skill_favorites::register_has_favorite_order_recipes(state)?;
     super::c_trade_skill_first_craft::register(state)?;
     super::c_trade_skill_quality::register(state)?;
     super::c_trade_skill_source::register(state)?;

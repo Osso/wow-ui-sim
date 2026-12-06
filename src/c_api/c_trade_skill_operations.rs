@@ -142,6 +142,13 @@ fn set_crafting_input(state: &mut LuaState, order: bool) -> LuaResult<u32> {
     let key = read_key(state, order)?;
     let value = stack_val(state, 5);
     let record = read_operation(state, value, true)?;
+    if record.as_ref().is_some_and(|row| {
+        row.numbers
+            .iter()
+            .any(|&(name, id)| name == "recipeID" && id != f64::from(key.recipe))
+    }) {
+        return Err(runtime_error("operation recipeID does not match request"));
+    }
     let mut sim = borrow_state_mut(state)?;
     if let Some(record) = record {
         sim.crafting.operations.crafting.insert(key, record);

@@ -845,11 +845,9 @@ C_TradeSkillUI.GetRecipeInfoForSkillLineAbility # not-yet
 C_TradeSkillUI.GetRecipeItemLevelFilter # not-yet
 C_TradeSkillUI.GetSubCategories # not-yet
 C_TradeSkillUI.IsEnchantTargetValid # not-yet
-C_TradeSkillUI.IsNearProfessionSpellFocus # not-yet
 C_TradeSkillUI.IsRecipeRepeating # not-yet
 C_TradeSkillUI.IsRecipeSearchInProgress # not-yet
 C_TradeSkillUI.ObliterateItem # not-yet
-C_TradeSkillUI.SetOnlyShowAvailableForOrders # not-yet
 C_TradeSkillUI.StopRecipeRepeat # not-yet
 C_Traits.CanEditConfig # not-yet
 C_Traits.CanRefundRank # not-yet

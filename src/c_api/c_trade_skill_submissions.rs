@@ -1,6 +1,6 @@
 //! INFERRED: pending client-side crafting and profession-respec requests.
 //! Server validation, crafting outcomes and specialization refunds are supplied externally.
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::read_field;
 use crate::c_api::crafting_input::{integer, read_allocations, read_array, read_identity};
@@ -51,6 +51,8 @@ pub enum RespecDecision {
 #[derive(Debug, Clone, Default)]
 pub struct SubmissionState {
     respec: Option<(i32, bool)>,
+    respec_decision_start: usize,
+    nearby: HashSet<i32>,
     /// Incoming crafter orders, independent of locally placed customer orders.
     recraft_order_targets: HashMap<String, String>,
     pub pending_respec: Vec<RespecDecision>,
@@ -66,6 +68,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         ),
         ("ConfirmProfessionRespec", confirm_respec),
         ("CancelProfessionRespec", cancel_respec),
+        ("IsNearProfessionSpellFocus", near_focus),
         ("CraftEnchant", enchant),
         ("CraftSalvage", salvage),
         ("DoesRecraftingRecipeAcceptItem", accepts_recraft),
@@ -79,13 +82,18 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 
 pub(crate) fn register_admin(b: TableBuilder) -> LuaResult<TableBuilder> {
     b.set_function("SetProfessionRespecContext", set_respec)?
-        .set_function("SetRecraftOrderTarget", set_order_target)
+        .set_function("SetRecraftOrderTarget", set_order_target)?
+        .set_function("GetSubmittedProfessionRespec", submitted_respec)?
+        .set_function("SetNearProfessionSpellFocus", set_near_focus)
 }
 
 fn set_respec(state: &mut LuaState) -> LuaResult<u32> {
     let config = Option::<i32>::from_stack(state, 1)?;
     let nearby = bool::from_stack(state, 2)?;
-    borrow_state_mut(state)?.crafting.submissions.respec = config.map(|id| (id, nearby));
+    let mut sim = borrow_state_mut(state)?;
+    let session = &mut sim.crafting.submissions;
+    session.respec = config.map(|id| (id, nearby));
+    session.respec_decision_start = session.pending_respec.len();
     Ok(0)
 }
 
@@ -101,7 +109,8 @@ fn check_respec(state: &mut LuaState) -> LuaResult<u32> {
 fn confirm_respec(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     let session = &mut sim.crafting.submissions;
-    if let Some((id, true)) = session.respec.take() {
+    if let Some((id, true)) = session.respec {
+        session.respec = None;
         session.pending_respec.push(RespecDecision::Confirm(id));
     }
     Ok(0)
@@ -112,6 +121,42 @@ fn cancel_respec(state: &mut LuaState) -> LuaResult<u32> {
     let session = &mut sim.crafting.submissions;
     if let Some((id, _)) = session.respec.take() {
         session.pending_respec.push(RespecDecision::Cancel(id));
+    }
+    Ok(0)
+}
+
+fn submitted_respec(state: &mut LuaState) -> LuaResult<u32> {
+    let submitted = {
+        let sim = borrow_state(state)?;
+        let session = &sim.crafting.submissions;
+        match session.pending_respec.get(session.respec_decision_start) {
+            Some(RespecDecision::Confirm(id)) => Val::Num(f64::from(*id)),
+            _ => Val::Nil,
+        }
+    };
+    state.push(submitted);
+    Ok(1)
+}
+
+fn near_focus(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let near = borrow_state(state)?
+        .crafting
+        .submissions
+        .nearby
+        .contains(&id);
+    push_bool(state, near)
+}
+
+fn set_near_focus(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let near = bool::from_stack(state, 2)?;
+    let mut sim = borrow_state_mut(state)?;
+    let nearby = &mut sim.crafting.submissions.nearby;
+    if near {
+        nearby.insert(id);
+    } else {
+        nearby.remove(&id);
     }
     Ok(0)
 }

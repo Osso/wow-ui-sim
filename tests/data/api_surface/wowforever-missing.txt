@@ -681,11 +681,7 @@ C_Texture.GetFilenameFromFileDataID # not-yet: temporary Lua workaround
 C_Texture.SetURLTexture # not-yet
 C_TradeSkillUI.GetProfessionForCursorItem # not-yet
 C_TradeSkillUI.GetRecipeInfoForSkillLineAbility # not-yet
-C_TradeSkillUI.HasFavoriteOrderRecipes # not-yet
 C_TradeSkillUI.IsEnchantTargetValid # not-yet
-C_TradeSkillUI.IsNearProfessionSpellFocus # not-yet
-C_TradeSkillUI.OpenRecipe # not-yet
-C_TradeSkillUI.SetOnlyShowAvailableForOrders # not-yet
 C_Traits.CanEditConfig # not-yet
 C_Traits.CanRefundRank # not-yet
 C_Traits.CascadeRepurchaseRanks # not-yet
