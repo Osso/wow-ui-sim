@@ -389,17 +389,10 @@ pub(crate) fn unit_is_reachable(state: &SimState, unit: &str) -> bool {
     }
 }
 
-pub(crate) fn current_item_upgrade_location(state: &mut LuaState) -> Option<(i32, i32)> {
+pub(crate) fn current_item_upgrade_location(
+    state: &mut LuaState,
+) -> Option<crate::c_api::item_location::ItemSlot> {
     let storage = global_table(state, "__item_upgrade_state");
     let location = table_get(state, storage, "location");
-    let Val::Table(_) = location else { return None };
-    let bag = match table_get(state, location, "bagID") {
-        Val::Num(value) => value as i32,
-        _ => return None,
-    };
-    let slot = match table_get(state, location, "slotIndex") {
-        Val::Num(value) => value as i32,
-        _ => return None,
-    };
-    Some((bag, slot))
+    crate::c_api::item_location::read_numeric_item_slot(state, location)
 }

@@ -563,3 +563,73 @@ fn original_tracker_hearthstone_tooltip() {
 fn original_tracker_sword_tooltip() {
     quest_special_hover(1728, "Teebu's Blazing Longsword");
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_hud_shadow_word_pain() {
+    let env = crate::common::forever_game_env();
+    env.set_screen_size(1600.0, 1200.0);
+    env.exec(concat!(
+        "local spell, name, icon = 589, 'Shadow Word: Pain', 136207\n",
+        include_str!("fixtures/retail_visible_ui_34/aura.lua")
+    )).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_hud_faerie_fire() {
+    let env = crate::common::forever_game_env();
+    env.set_screen_size(1600.0, 1200.0);
+    env.exec(concat!(
+        "local spell, name, icon = 770, 'Faerie Fire', 136033\n",
+        include_str!("fixtures/retail_visible_ui_34/aura.lua")
+    )).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_minimap_dalaran_hover() {
+    let env = crate::common::forever_game_env();
+    env.set_screen_size(1600.0, 1200.0);
+    env.exec(concat!(
+        "local zone, mapID, subzone = 'Dalaran', 4395, 'Krasus Landing'\n",
+        include_str!("fixtures/retail_visible_ui_34/minimap.lua")
+    )).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_minimap_orgrimmar_hover() {
+    let env = crate::common::forever_game_env();
+    env.set_screen_size(1600.0, 1200.0);
+    env.exec(concat!(
+        "local zone, mapID, subzone = 'Orgrimmar', 1637, 'Valley of Strength'\n",
+        include_str!("fixtures/retail_visible_ui_34/minimap.lua")
+    )).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_upgrade_equipped_sword() {
+    let env = crate::common::forever_game_env();
+    env.set_screen_size(1600.0, 1200.0);
+    env.state().borrow_mut().r88s_inventory_inputs.inventory_count = Some(16);
+    env.state().borrow_mut().r88s_inventory_inputs.inventory_mode_active = Some(false);
+    env.exec(concat!(
+        "local id, slot, level, name, icon, itemName = 1728, 16, 201, 'Teebu', 135350, 'Teebu'\n",
+        include_str!("fixtures/retail_visible_ui_34/upgrade.lua")
+    )).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_upgrade_equipped_helm() {
+    let env = crate::common::forever_game_env();
+    env.set_screen_size(1600.0, 1200.0);
+    env.state().borrow_mut().r88s_inventory_inputs.inventory_count = Some(16);
+    env.state().borrow_mut().r88s_inventory_inputs.inventory_mode_active = Some(false);
+    env.exec(concat!(
+        "local id, slot, level, name, icon, itemName = 221125, 1, 201, 'Audit Helm', 133188, 'Helm of the Righteous Crusade'\n",
+        include_str!("fixtures/retail_visible_ui_34/upgrade.lua")
+    )).unwrap();
+}

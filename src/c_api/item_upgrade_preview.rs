@@ -1,4 +1,5 @@
-//! Supplied bag-item upgrade previews and free preview transitions.
+//! Supplied owned-item upgrade previews and free bag-item preview transitions.
+use super::item_location::ItemSlot;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::{LuaResult, RustFn, Val, runtime_error, vm::state::LuaState};
@@ -55,11 +56,11 @@ fn supply(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn selected_preview(state: &mut LuaState) -> LuaResult<Option<UpgradePreview>> {
-    let Some((bag, slot)) = super::item_spell::current_item_upgrade_location(state) else {
+    let Some(slot) = super::item_spell::current_item_upgrade_location(state) else {
         return Ok(None);
     };
     let sim = borrow_state(state)?;
-    let id = super::item_location::ItemSlot::Bag(bag, slot).item_id(&sim);
+    let id = slot.item_id(&sim);
     Ok(id
         .and_then(|id| sim.item_upgrade_previews.get(&id))
         .cloned())
@@ -115,17 +116,26 @@ fn pvp_levels(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn hyperlink(state: &mut LuaState) -> LuaResult<u32> {
-    let Some((bag, slot)) = super::item_spell::current_item_upgrade_location(state) else {
+    let Some(slot) = super::item_spell::current_item_upgrade_location(state) else {
         return Ok(0);
     };
-    let link = borrow_state(state)?
-        .bag_items
-        .get(&(bag, slot))
-        .and_then(|item| {
-            item.hyperlink
-                .clone()
-                .or_else(|| super::item_spell::item_link_for_id(item.item_id))
-        });
+    let link = {
+        let sim = borrow_state(state)?;
+        let captured = match slot {
+            ItemSlot::Bag(bag, index) => sim
+                .bag_items
+                .get(&(bag, index))
+                .and_then(|item| item.hyperlink.clone()),
+            ItemSlot::Equipment(index) => {
+                super::item_spell::resolve_equipped_location_item(&sim, index)
+                    .and_then(|(_, link)| link)
+            }
+        };
+        captured.or_else(|| {
+            slot.item_id(&sim)
+                .and_then(super::item_spell::item_link_for_id)
+        })
+    };
     let Some(link) = link else { return Ok(0) };
     let value = create_string(state, &link);
     state.push(value);
@@ -143,18 +153,20 @@ fn is_bound(state: &mut LuaState) -> LuaResult<u32> {
 fn upgrade(state: &mut LuaState) -> LuaResult<u32> {
     let count = Option::<u32>::from_stack(state, 1)?.unwrap_or(1);
     let location = super::item_spell::current_item_upgrade_location(state);
-    let completed = if let Some((bag, slot)) = location {
-        let mut sim = borrow_state_mut(state)?;
-        let id = super::item_location::ItemSlot::Bag(bag, slot).item_id(&sim);
-        id.and_then(|id| sim.item_upgrade_previews.get_mut(&id))
-            .is_some_and(|preview| advance_free_preview(preview, count))
-    } else {
-        false
-    };
     use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+    // Equipped selection is supported, but its upgrade transaction is not established.
+    let Some(slot @ ItemSlot::Bag(bag, _)) = location else {
+        dispatch_event_now(state, "ITEM_UPGRADE_FAILED", &[])?;
+        return Ok(0);
+    };
+    let completed = {
+        let mut sim = borrow_state_mut(state)?;
+        slot.item_id(&sim)
+            .and_then(|id| sim.item_upgrade_previews.get_mut(&id))
+            .is_some_and(|preview| advance_free_preview(preview, count))
+    };
     if completed {
         dispatch_event_now(state, "ITEM_UPGRADE_MASTER_UPDATE", &[])?;
-        let bag = location.expect("completed bag upgrade").0;
         dispatch_event_now(state, "BAG_UPDATE", &[Val::Num(f64::from(bag))])?;
     } else {
         dispatch_event_now(state, "ITEM_UPGRADE_FAILED", &[])?;

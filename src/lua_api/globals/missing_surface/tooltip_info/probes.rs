@@ -364,37 +364,36 @@ pub(super) fn c_tooltip_get_existing_socket_gem(state: &mut LuaState) -> LuaResu
 
 pub(super) fn c_tooltip_get_minimap_mouseover(state: &mut LuaState) -> LuaResult<u32> {
     use super::super::TOOLTIP_TYPE_MINIMAP_MOUSEOVER;
+    let (zone, subzone) = {
+        let sim = borrow_state(state)?;
+        (sim.world.zone_name.clone(), sim.world.sub_zone_name.clone())
+    };
     let tooltip = empty_tooltip(state, TOOLTIP_TYPE_MINIMAP_MOUSEOVER);
+    state.push(tooltip);
     stamp_data_instance(state, tooltip);
     let lines = table_get(state, tooltip, "lines");
-    push_tooltip_line(
-        state,
-        lines,
-        1,
-        LINE_TYPE_SPELL_NAME,
-        "Stormwind City",
-        None,
-        false,
-    );
-    push_tooltip_line(
-        state,
-        lines,
-        2,
-        LINE_TYPE_SPELL_NAME,
-        "Trade District",
-        None,
-        false,
-    );
-    state.push(tooltip);
+    for (offset, text) in [zone, subzone]
+        .iter()
+        .filter(|text| !text.is_empty())
+        .enumerate()
+    {
+        push_tooltip_line(
+            state,
+            lines,
+            offset as i64 + 1,
+            LINE_TYPE_SPELL_NAME,
+            text,
+            None,
+            false,
+        );
+    }
     Ok(1)
 }
 
 pub(super) fn c_tooltip_get_upgrade_item(state: &mut LuaState) -> LuaResult<u32> {
-    let item_id = current_item_upgrade_location(state).and_then(|(bag, slot)| {
-        borrow_state(state)
-            .ok()?
-            .get_bag_item(bag, slot)
-            .map(|(item_id, _)| item_id)
+    let item_id = current_item_upgrade_location(state).and_then(|slot| {
+        let sim = borrow_state(state).ok()?;
+        slot.item_id(&sim)
     });
     let tooltip = if let Some(item_id) = item_id {
         tooltip_for_item_id(state, item_id)
@@ -497,15 +496,17 @@ pub(super) fn c_tooltip_get_unit_debuff_by_aura_instance_id(
 
 pub(super) fn c_tooltip_get_unit_aura(state: &mut LuaState) -> LuaResult<u32> {
     crate::c_api::unit_aura_access::require_unit_aura_access(state, "C_TooltipInfo.GetUnitAura")?;
-    let _unit = String::from_stack(state, 1)?;
+    use crate::lua_api::globals::auras::{collect_visible_unit_auras, filter_from_str};
+    let unit = String::from_stack(state, 1)?;
     let index = i32::from_stack(state, 2)?;
     let filter = String::from_stack(state, 3).unwrap_or_default();
-    let tooltip = if filter.eq_ignore_ascii_case("HARMFUL") {
-        empty_tooltip(state, TOOLTIP_TYPE_UNIT_AURA)
-    } else {
-        let aura = lookup_player_aura(state, index);
-        tooltip_for_unit_aura(state, aura)
-    };
+    let aura = index.checked_sub(1).and_then(|offset| {
+        let offset = usize::try_from(offset).ok()?;
+        collect_visible_unit_auras(state, &unit, filter_from_str(&filter))
+            .into_iter()
+            .nth(offset)
+    });
+    let tooltip = tooltip_for_unit_aura(state, aura);
     state.push(tooltip);
     Ok(1)
 }

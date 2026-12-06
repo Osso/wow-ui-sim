@@ -99,3 +99,12 @@ Owned inputs stayed stable through wiki-only `b07e860c8`; dirty-combined provena
 - `RequiresUnitAuraAccess` and `SecretWhenUnitAuraRestricted` remain **UNMODELED**; public DTO checks confer no access/restricted-output parity.
 - Native lookup/filter/error/miss/payload verification, aura acquisition, general unit resolution, broader filter grammar and dynamic duration are unverified.
 - Old-profile behavior changes/verification, instance-API fallback, Buff behavior changes, aura helper/model changes, vendor changes, Cargo targets and audit/wiki accounting are excluded. Only shared provider/bridge extraction and modern Debuff wiring are authorized production changes; execution gates remain main-owned.
+
+## Indexed HUD `SetUnitAura`
+
+VERIFIED: Retail `Blizzard_BuffFrame/Blizzard_BuffFrame.toc:1–9` and `BuffFrame.lua:888–908` select the original `AuraButtonMixin.OnEnter`; Forever `Blizzard_BuffFrame.toc:1–9` and `BuffFrame.lua:1200–1220` contain its indexed branch. Forever `BuffFrame.lua:729–759,1035–1075` also supplies instance IDs to the same original callback; its normal HUD case is preservation of the instance route if that ID is present. Both `TooltipInfoDocumentation.lua:1198` declare `GetUnitAura`.
+
+- [ ] INFERRED: `GetUnitAura(unit, index, filter)` must select the same visible indexed aura as `C_UnitAuras.GetAuraDataByIndex`, including harmful auras, and return the existing unit-aura payload for the selected record. Missing indices produce no lines.
+- [ ] The original HUD hover displays the supplied harmful aura name for Shadow Word: Pain and Faerie Fire; the helpful Power Word: Fortitude route still works.
+
+Tests: `tests/retail_visible_ui_18.rs` and `tests/forever_visible_ui_16.rs`, `original_hud_shadow_word_pain` and `original_hud_faerie_fire`. Native extra lines and restricted output remain UNKNOWN.

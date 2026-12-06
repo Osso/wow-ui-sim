@@ -1,0 +1,17 @@
+A_Admin.SetManualClock(100)
+A_Admin.SetZone(zone, mapID)
+A_Admin.SetSubZone(subzone)
+A_Admin.AdvanceTime(.5)
+local function hover(button, update)
+    assert(button:IsVisible())
+    A_Admin.SetMouseOverFrame(button)
+    assert(button:IsMouseOver())
+    button:GetScript('OnEnter')(button, true)
+    if update then button:GetScript('OnUpdate')(button, .1) end
+    assert(GameTooltip:IsVisible() and GameTooltip:NumLines() >= 2)
+    assert(GameTooltipTextLeft1:GetText() == zone, 'wrong zone for '..zone)
+    assert(GameTooltipTextLeft2:GetText() == subzone, 'wrong subzone for '..zone)
+    button:GetScript('OnLeave')(button)
+end
+hover(MinimapCluster.ZoneTextButton, false)
+hover(Minimap, true)

@@ -24,3 +24,14 @@ Contract for the original Retail and Forever panel consumer. VERIFIED: Forever 7
 ## Known gaps (current cycle)
 
 - Native currency and item cost deductions, instance-specific ownership and server acknowledgement remain unverified; paid requests are not simulated. Retail `ItemUpgradeDocumentation.lua:84,159,182,196–211`.
+
+## Original equipment flyout selection
+
+VERIFIED: Retail `Blizzard_ItemUpgradeUI_Mainline.toc:4–7` and Forever `Blizzard_ItemUpgradeUI.toc:4–8` select `Mainline/Blizzard_ItemUpgradeUI.lua`, which calls `SetItemUpgradeFromLocation` at line 908; the original `EquipmentFlyout.lua` supplies the clicked row's `ItemLocation`. Both `ItemUpgradeDocumentation.lua:172` declare the setter.
+
+- [ ] INFERRED: A selected equipment location must resolve its owned item for all supplied preview reads and the upgrade-item tooltip, as a selected bag location does. Selection must preserve the item in its original slot.
+- [ ] The original flyout closes after selection and shows the supplied item name and current level with an enabled Upgrade button for the eligible sword (1728, slot 16) and helm (221125, slot 1). The corresponding backpack routes still work.
+
+Tests: `tests/retail_visible_ui_18.rs` and `tests/forever_visible_ui_16.rs` (`original_upgrade_equipped_sword`, `original_upgrade_equipped_helm`).
+
+UNKNOWN: native equipped-item upgrade execution and event ordering. The existing free bag-only transaction is unchanged; equipped selection does not establish equipped transaction semantics.

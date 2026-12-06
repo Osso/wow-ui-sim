@@ -529,3 +529,57 @@ fn original_visible_27_multi_account_tooltip(env: &WowLuaEnv) {
     }
 }
 }
+
+prefork_full_ui_case! {
+fn original_hud_shadow_word_pain(env: &WowLuaEnv) {
+    replay(env, concat!(
+        "local spell, name, icon = 589, 'Shadow Word: Pain', 136207\n",
+        include_str!("fixtures/retail_visible_ui_34/aura.lua")
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_hud_faerie_fire(env: &WowLuaEnv) {
+    replay(env, concat!(
+        "local spell, name, icon = 770, 'Faerie Fire', 136033\n",
+        include_str!("fixtures/retail_visible_ui_34/aura.lua")
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_minimap_dalaran_hover(env: &WowLuaEnv) {
+    replay(env, concat!(
+        "local zone, mapID, subzone = 'Dalaran', 4395, 'Krasus Landing'\n",
+        include_str!("fixtures/retail_visible_ui_34/minimap.lua")
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_minimap_orgrimmar_hover(env: &WowLuaEnv) {
+    replay(env, concat!(
+        "local zone, mapID, subzone = 'Orgrimmar', 1637, 'Valley of Strength'\n",
+        include_str!("fixtures/retail_visible_ui_34/minimap.lua")
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_upgrade_equipped_sword(env: &WowLuaEnv) {
+    replay(env, concat!(
+        "A_Admin.SetItemLocationInputs(16, false, {})\nlocal id, slot, level, name, icon, itemName = 1728, 16, 201, 'Teebu', 135350, 'Teebu'\n",
+        include_str!("fixtures/retail_visible_ui_34/upgrade.lua")
+    ));
+}
+}
+
+prefork_full_ui_case! {
+fn original_upgrade_equipped_helm(env: &WowLuaEnv) {
+    replay(env, concat!(
+        "A_Admin.SetItemLocationInputs(16, false, {})\nlocal id, slot, level, name, icon, itemName = 221125, 1, 201, 'Audit Helm', 133188, 'Helm of the Righteous Crusade'\n",
+        include_str!("fixtures/retail_visible_ui_34/upgrade.lua")
+    ));
+}
+}

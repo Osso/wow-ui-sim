@@ -1573,6 +1573,8 @@ fn test_tooltip_data_handler_set_minimap_mouseover_uses_minimap_getter() {
             r#"
             assert(GameTooltip.SetMinimapMouseover, "GameTooltip:SetMinimapMouseover should exist")
             GameTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+            A_Admin.SetZone('Stormwind City', 1519)
+            A_Admin.SetSubZone('Trade District')
             GameTooltip:SetMinimapMouseover()
 
             local info = GameTooltip:GetPrimaryTooltipInfo()
