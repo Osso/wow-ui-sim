@@ -499,6 +499,8 @@ fn register_admin_maps_tooltips(mut builder: TableBuilder) -> LuaResult<TableBui
     }
     builder = crate::c_api::c_minimap_tracking::register_admin(builder)?;
     let builder = crate::c_api::c_minimap_quest_blob::register_admin(builder)?;
+    #[cfg(feature = "client-retail")]
+    let builder = crate::c_api::ui_widget_manager::register_admin(builder)?;
     let builder = crate::c_api::c_tooltip_info_weekly::register_admin(builder)?;
     let builder = crate::c_api::c_weekly_rewards::vault::register_admin(builder)?;
     let builder = crate::c_api::c_pvp::catalog::register_admin(builder)?;

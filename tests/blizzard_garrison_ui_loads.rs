@@ -957,3 +957,36 @@ fn mainline_garrison_bootstrap_hide_wrappers_hide_open_frames() {
         (true, true, true, true, true, true)
     );
 }
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_mission_hover_displays_each_supplied_threat(env: &WowLuaEnv) {
+    load_garrison_dependencies_after_fork(env);
+    load_addon(&env.loader_env(), &garrison_ui_toc()).unwrap();
+    env.exec(r#"
+        local t=Enum.GarrisonFollowerType.FollowerType_6_0_GarrisonFollower
+        local function mission(id,name)
+            return {missionID=id,name=name,followerTypeID=t,level=80,durationSeconds=3600,duration='1 hour',
+                timeLeft='',xp=100,canBeCompleted=false,rewards={},inProgress=false,completed=false}
+        end
+        A_Admin.SetGarrisonMissions({mission(900001,'Supply Run'),mission(900002,'Harbor Patrol')})
+        for _, row in ipairs({{900001,'Supply Run',134400,11,'11',true},{900002,'Harbor Patrol',136243,12,'',false}}) do
+            A_Admin.SetGarrisonMissionThreats(row[1],string.format([[
+                {"enemies":[{"mechanics":[{"mechanicTypeID":%d,"icon":%d,"name":"Threat","factor":1,
+                "description":"Supplied threat"}]}],"bonusMechanicIds":[%s]}]],row[4],row[3],row[5]))
+        end
+        ShowGarrisonMissionFrameForFollowerType(t)
+        for _, row in ipairs({{900001,'Supply Run',134400,true},{900002,'Harbor Patrol',136243,false}}) do
+            local f=EnumerateFrames()
+            while f and not (f:IsVisible() and f.info and f.info.missionID==row[1] and f:GetScript('OnEnter')) do f=EnumerateFrames(f) end
+            assert(f,'mission row missing')
+            A_Admin.SetMouseOverFrame(f); f:GetScript('OnEnter')(f)
+            local threat=GarrisonMissionListTooltipThreatsFrame.Threats[1]
+            assert(GameTooltip:IsVisible() and GameTooltip:GetText()==row[2], 'mission tooltip identity')
+            assert(threat:IsVisible() and threat.Icon:GetTextureFileID()==row[3], 'wrong threat icon')
+            assert(threat.Check:IsShown()==row[4], 'wrong counter check')
+            GameTooltip:Hide()
+        end
+    "#).unwrap();
+}
+}

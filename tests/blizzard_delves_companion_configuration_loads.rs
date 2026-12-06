@@ -274,3 +274,36 @@ fn blizzard_delves_companion_configuration_xml_templates_are_registered(env: &Wo
     }
 }
 }
+
+prefork_full_ui_case! {
+fn original_companion_portrait_hover_uses_supplied_widget_text(env: &WowLuaEnv) {
+    env.exec(r#"
+        local factionID=C_DelvesUI.GetFactionForCompanion(1)
+        A_Admin.SetReputationFactions({{factionID=factionID,name='Test Companion',description='Supplied faction',
+            reaction=5,currentReactionThreshold=3000,nextReactionThreshold=9000,currentStanding=4500}})
+        C_AddOns.LoadAddOn('Blizzard_DelvesCompanionConfiguration')
+        A_Admin.FireEvent('SHOW_DELVES_COMPANION_CONFIGURATION_UI')
+        local portrait = EnumerateFrames()
+        while portrait and not (portrait:IsVisible() and portrait.OnEnter==CompanionPortraitFrameMixin.OnEnter) do
+            portrait=EnumerateFrames(portrait)
+        end
+        assert(portrait, 'companion portrait absent')
+        local setID=Constants.DelvesConsts.DELVES_COMPANION_TOOLTIP_WIDGET_SET_ID
+        for _, text in ipairs({'Companion healing role','Companion damage role'}) do
+            A_Admin.SetUIWidgetTextSet(setID, string.format([[
+                {"layoutDirection":0,"verticalPadding":0,"widgets":[{"widgetId":760801,"visualization":{
+                "shownState":1,"enabledState":3,"text":"%s","tooltip":"","textSizeType":1,"fontType":0,
+                "bottomPadding":0,"tooltipLoc":4,"hAlign":0,"widgetSizeSetting":180,"textureKit":"",
+                "frameTextureKit":"","hasTimer":false,"orderIndex":1,"widgetTag":"test-companion",
+                "inAnimType":0,"outAnimType":0,"widgetScale":0,"layoutDirection":1,"modelSceneLayer":0,
+                "scriptedAnimationEffectId":0}}]}]],text))
+            A_Admin.SetMouseOverFrame(portrait); portrait:GetScript('OnEnter')(portrait)
+            local container=assert(GameTooltip.widgetContainer)
+            local row=assert(container.widgetFrames[760801], 'supplied widget absent')
+            assert(GameTooltip:IsVisible() and container:IsVisible() and row:IsVisible(), 'tooltip hidden')
+            assert(container.shownWidgetCount==1 and row.Text:GetText()==text, 'tooltip text mismatch')
+            portrait:GetScript('OnLeave')(portrait)
+        end
+    "#).unwrap();
+}
+}

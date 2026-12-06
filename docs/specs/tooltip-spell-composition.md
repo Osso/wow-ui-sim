@@ -14,6 +14,8 @@ The shared spell tooltip producer uses R81 Retail 12.1.5.70688 evidence for its 
 - [x] UNKNOWN helpers use neutral host inputs: final cost, range, alternate/recast/cooldown text and final cast milliseconds. An absent input omits its row. Aura remaining text is also already formatted and host-supplied by aura instance ID.
 - [x] The unsupported fixed slot-to-key binding line is absent.
 
+- [ ] INFERRED: `GetTraitEntry(entryID, rank)` resolves the supplied entry to its trait definition spell instead of a fixed spell, and the original talent hover displays the resolved description (`TooltipInfoDocumentation.lua:1164` in Retail and Forever). Native rank-specific line formatting is UNKNOWN.
+
 ## How it works
 
 - [Tooltip data](../wiki/systems/lua-api.md#tooltip-data-and-merchant-cursor-presentation)

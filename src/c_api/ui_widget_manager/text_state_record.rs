@@ -1,7 +1,8 @@
 //! Literal21-field Retail/PTR/Forever supplied TextWithState input; no query producer.
 
 /// Complete explicit host record. No native catalog inference or automatic filler.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TextWithStateRecord {
     pub shown_state: u32,
     pub enabled_state: u32,

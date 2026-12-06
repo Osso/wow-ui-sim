@@ -327,7 +327,11 @@ fn push_tooltip_line_ref(
         state.push(Val::Nil);
         return Ok(1);
     }
-    let line_id = sync_tooltip_line_frame(state, tooltip_id, right_side, line_index)?;
+    let line_id = if tooltip_line_exists(state, tooltip_id, line_index) {
+        sync_tooltip_line_frame(state, tooltip_id, right_side, line_index)?
+    } else {
+        declared_tooltip_line_id(state, tooltip_id, right_side, line_index)?
+    };
     let Some(line_id) = line_id else {
         state.push(Val::Nil);
         return Ok(1);
@@ -335,6 +339,25 @@ fn push_tooltip_line_ref(
     let line_ref = frame_ref(state, line_id)?;
     state.push(line_ref);
     Ok(1)
+}
+
+fn declared_tooltip_line_id(
+    state: &mut LuaState,
+    tooltip_id: u64,
+    right_side: bool,
+    line_index: usize,
+) -> LuaResult<Option<u64>> {
+    let tooltip = frame_ref(state, tooltip_id)?;
+    let key = tooltip_line_parent_key(right_side, line_index);
+    let region = table_get(state, tooltip, &key);
+    let Some(id) = crate::lua_api::methods::extract_frame_id(state, region) else {
+        return Ok(None);
+    };
+    let sim = borrow_state(state)?;
+    Ok(sim.widgets.get(id).and_then(|widget| {
+        (widget.parent_id == Some(tooltip_id) && widget.widget_type == WidgetType::FontString)
+            .then_some(id)
+    }))
 }
 
 fn add_texture_line(

@@ -661,7 +661,7 @@ pub fn get_quest_reward_currencies(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn get_quest_log_reward_info(state: &mut LuaState) -> LuaResult<u32> {
     let item_index = i32::from_stack(state, 1)?;
-    let quest_id = if cfg!(feature = "client-wowforever") {
+    let quest_id = if has_reward_item_ids() {
         log_reward_quest(state, 2)?
     } else {
         i32::from_stack(state, 2)?
@@ -705,7 +705,7 @@ fn log_reward_quest(state: &LuaState, argument: i32) -> LuaResult<i32> {
     if let Some(quest_id) = Option::<i32>::from_stack(state, argument)? {
         return Ok(quest_id);
     }
-    if cfg!(feature = "client-wowforever") {
+    if has_reward_item_ids() {
         return Ok(borrow_state(state)?.selected_quest_log_id.unwrap_or(0) as i32);
     }
     Ok(0)

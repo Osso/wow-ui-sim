@@ -13,6 +13,8 @@ Authority: 2026-10-16 B5 receipt; collapse/expand first. Watched and unused are 
 - [ ] Mutations are synchronous; existing TokenHeaderMixin refresh and popup-close calls observe updated rows immediately. No new event ordering or currency-filter model.
 - [ ] Currency quantities, ID reads, watched backpack enumeration and non-Retail behavior remain unchanged. Missing supplied rows retain nil list-info behavior; projection still counts their catalog positions as before.
 
+- [ ] INFERRED: `GetCurrencyToken(index)` resolves the same displayed list entry as `GetCurrencyListInfo`; `GetBackpackToken(index)` uses the independent watched list. Retail reuses the existing currency description producer. Forever retains its existing currency line composition. VERIFIED consumer calls: Retail `Blizzard_TokenUI.lua:151,708`, Forever Camelot `Blizzard_TokenUI.lua:170,760`; both pins declare the getters in `TooltipInfoDocumentation.lua:121,238`. Native transfer-filter line composition is UNKNOWN.
+
 ## How it works
 
 - [C API and Lua boundary](../lua-api.md)
