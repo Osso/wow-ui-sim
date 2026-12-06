@@ -678,8 +678,6 @@ C_Texture.GetAtlasElementID # not-yet
 C_Texture.GetAtlasElements # not-yet
 C_Texture.GetAtlasID # not-yet
 C_Texture.GetFilenameFromFileDataID # not-yet: temporary Lua workaround
-C_Texture.GetTitleIconTexture # not-yet
-C_Texture.IsTitleIconTextureReady # not-yet
 C_Texture.SetURLTexture # not-yet
 C_TradeSkillUI.CancelProfessionRespec # not-yet
 C_TradeSkillUI.CheckRespecNPC # not-yet
