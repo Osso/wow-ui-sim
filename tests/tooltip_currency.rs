@@ -93,3 +93,29 @@ fn forever_original_currency_row_tooltip_uses_displayed_currency_indices() {
         end
     "#).unwrap();
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_watched_currency_hover_reads_live_quantity() {
+    let env = crate::common::forever_game_env();
+    env.set_screen_size(1600.0, 1200.0);
+    env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
+    env.exec(r#"
+        A_Admin.SetManualClock(100)
+        local popup=StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED'); if popup then popup:GetButton2():Click() end
+        for _, quantity in ipairs({123,456}) do
+            A_Admin.SetCurrencyQuantityObservation(string.format([[{"currencyId":1792,"quantity":%d,"maxQuantity":1000,"quantityEarnedThisWeek":3,"maxWeeklyQuantity":100,"totalEarned":%d,"useTotalEarnedForMaxQty":false}]],quantity,quantity))
+            C_CurrencyInfo.SetCurrencyBackpackByID(1792,true)
+            OpenBackpack(); A_Admin.AdvanceTime(.6)
+            local f=EnumerateFrames()
+            while f and not (f:IsVisible() and f.currencyID==1792 and f:GetScript('OnEnter')) do f=EnumerateFrames(f) end
+            assert(f and C_CurrencyInfo.GetBackpackCurrencyInfo(f:GetID()).quantity==quantity)
+            GameTooltip:Hide(); GameTooltip:ClearLines(); A_Admin.SetMouseOverFrame(f)
+            f:GetScript('OnEnter')(f); A_Admin.AdvanceTime(.3)
+            assert(GameTooltip:IsVisible())
+            local data=GameTooltip:GetPrimaryTooltipData()
+            assert(data.id==1792 and data.quantity==quantity,'stale watched currency quantity')
+            GameTooltip:Hide(); CloseBackpack(); A_Admin.AdvanceTime(.3)
+        end
+    "#).unwrap();
+}
