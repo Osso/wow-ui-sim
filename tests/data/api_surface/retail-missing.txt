@@ -898,7 +898,6 @@ GetGuildTradeSkillInfo # not-yet
 GetHomePartyInfo # not-yet
 GetInspectTalent # not-yet
 GetJournalInfoForSpellConfirmation # not-yet
-GetLFGBootProposal # not-yet
 GetLFGDungeonRewardCapBarInfo # not-yet
 GetLFGDungeonRewardLink # not-yet
 GetLFGDungeonShortageRewardInfo # not-yet
@@ -1147,7 +1146,6 @@ SetGuildRosterSelection # not-yet
 SetGuildRosterShowOffline # not-yet
 SetGuildTradeSkillCategoryFilter # not-yet
 SetGuildTradeSkillItemNameFilter # not-yet
-SetLFGBootVote # not-yet
 SetLFGComment # not-yet
 SetLootPortrait # not-yet
 SetMacroItem # not-yet

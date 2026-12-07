@@ -39,6 +39,8 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetLFGCompletionReward", completion)?;
     LuaApiMut::register_function(lua, "GetLFGCompletionRewardItem", reward_item)?;
     LuaApiMut::register_function(lua, "GetLFGCompletionRewardItemLink", reward_link)?;
+    LuaApiMut::register_function(lua, "GetLFGBootProposal", boot_proposal)?;
+    LuaApiMut::register_function(lua, "SetLFGBootVote", set_boot_vote)?;
     Ok(())
 }
 
@@ -122,4 +124,43 @@ fn reward_link(state: &mut LuaState) -> LuaResult<u32> {
     let link = create_string(state, &reward.link);
     state.push(link);
     Ok(1)
+}
+
+// INFERRED from LFDFrame.lua:64–76; the active vote is a received proposal.
+fn boot_proposal(state: &mut LuaState) -> LuaResult<u32> {
+    let proposal = borrow_state(state)?.lfg_boot_proposal.clone();
+    let Some(proposal) = proposal else {
+        state.push(Val::Bool(false));
+        return Ok(1);
+    };
+    state.push(Val::Bool(true));
+    state.push(Val::Bool(proposal.vote.is_some()));
+    state.push(proposal.vote.map_or(Val::Nil, Val::Bool));
+    let target = create_string(state, &proposal.target);
+    state.push(target);
+    state.push(Val::Num(f64::from(proposal.total_votes)));
+    state.push(Val::Num(f64::from(proposal.boot_votes)));
+    state.push(Val::Num(proposal.time_left));
+    let reason = create_string(state, &proposal.reason);
+    state.push(reason);
+    Ok(8)
+}
+
+fn set_boot_vote(state: &mut LuaState) -> LuaResult<u32> {
+    let vote = bool::from_stack(state, 1)?;
+    let mut sim = borrow_state_mut(state)?;
+    let Some(proposal) = sim.lfg_boot_proposal.as_mut() else {
+        return Ok(0);
+    };
+    if proposal.vote.is_some() || proposal.time_left <= 0.0 {
+        return Ok(0);
+    }
+    proposal.vote = Some(vote);
+    proposal.total_votes += 1;
+    if vote {
+        proposal.boot_votes += 1;
+    }
+    drop(sim);
+    crate::lua_api::script_helpers::fire_named_event_state(state, "LFG_BOOT_PROPOSAL_UPDATE", &[]);
+    Ok(0)
 }
