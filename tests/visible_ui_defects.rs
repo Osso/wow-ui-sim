@@ -2075,3 +2075,72 @@ fn original_merchant_cost_honor_hover() {
     };
     merchant_currency_cost_hover(1792, name);
 }
+
+
+fn targeting_chat_env() -> WowLuaEnv {
+    let env = item_consumer_env();
+    env.exec(r#"
+        local popup = StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED')
+        if popup then popup:GetButton2():Click() end
+        A_Admin.SetPartySize(2)
+        A_Admin.SetPartyMember(1, 'Audit Thrynn', 1, 42)
+        A_Admin.SetPartyMember(2, 'Audit Kazzara', 8, 38)
+        function AuditSendTargetCommand(text)
+            local box = ChatFrame1EditBox
+            ChatFrameUtil.OpenChat('', ChatFrame1)
+            box:SetText(text)
+            box:GetScript('OnEnterPressed')(box)
+            assert(box:GetText() == '', 'original chat must clear draft')
+        end
+    "#).unwrap();
+    env
+}
+
+#[test]
+fn bare_focus_command_selects_current_target() {
+    let env = targeting_chat_env();
+    env.exec(r#"
+        ClearFocus()
+        for _, unit in ipairs({'party1', 'party2'}) do
+            TargetUnit(unit)
+            local guid = assert(UnitGUID(unit))
+            AuditSendTargetCommand('/focus')
+            assert(UnitGUID('focus') == guid, 'bare focus must select '..unit)
+            assert(FocusFrame:IsVisible() and UnitGUID('target') == guid)
+        end
+    "#).unwrap();
+}
+
+#[test]
+fn bare_assist_command_selects_supplied_unit_target() {
+    let env = targeting_chat_env();
+    for (unit, recipient) in [("party1", "party2"), ("party2", "player")] {
+        let guid: String = env.eval(&format!("return UnitGUID('{recipient}')")).unwrap();
+        for command in ["/assist", "/assist target"] {
+            env.exec(&format!("TargetUnit('{unit}')")).unwrap();
+            env.state().borrow_mut().unit_target_guids.insert("target".into(), guid.clone());
+            env.exec(&format!("AuditSendTargetCommand('{command}'); assert(UnitIsUnit('target', '{recipient}'), '{command} must select {recipient}')")).unwrap();
+        }
+    }
+    env.state().borrow_mut().unit_target_guids.clear();
+    env.exec("TargetUnit('party1'); AuditSendTargetCommand('/assist'); assert(UnitIsUnit('target', 'party1'))").unwrap();
+}
+
+#[test]
+fn bare_follow_command_shows_selected_party_member() {
+    let env = targeting_chat_env();
+    env.exec(r#"
+        local leaders = {}
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('AUTOFOLLOW_BEGIN')
+        listener:SetScript('OnEvent', function(_, _, name) leaders[#leaders+1] = name end)
+        for i, unit in ipairs({'party1', 'party2'}) do
+            TargetUnit(unit)
+            AuditSendTargetCommand('/follow')
+            local name = UnitName(unit)
+            assert(leaders[i] == name and #leaders == i, 'bare follow must begin for '..unit)
+            assert(AutoFollowStatus:IsShown() and AutoFollowStatusText:GetText() == AUTOFOLLOWSTART:format(name))
+            A_Admin.EndAutoFollow()
+        end
+    "#).unwrap();
+}
