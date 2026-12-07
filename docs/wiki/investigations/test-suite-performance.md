@@ -8,6 +8,16 @@ Measured default-retail test cost on 2026-10-07, then reuse the identical full-g
 
 `heaviest_blizzard_addons_stay_within_per_addon_load_budgets` reports the existing top-eight selection's loader phase durations and cache counters before checking its unchanged budgets. Durations are elapsed nanoseconds, not exclusive CPU time; Lua compilation includes cache lookup/replay, and nested components must not be added to the total. `loaded_addon_count` is the harness's discovered addon count, not a transitive registry count. Tests-only `655f0698b` adds this reporting without changing selection or budgets. Independently accepted saved source `655f0698b` execution passes one logical case, exit0; duplicate parent/timeout-child printouts are not independent cases or measurements. It reports 220 loaded addons: ProjectConstants total 515.210301ms, compile/cache lookup-replay 514.930960ms, Lua call 0.184681ms, one cache hit and zero misses. This is not uncached compilation or handler-body time. See [shared receipt](#saved-fullsuite39-bounded-runtime). Fullsuite39 remains historical FAIL.
 
+## Retail release v0.1.42 timing investigation
+
+**VERIFIED (attempt 5):** The quad-build case took 179.15 ms against 100 ms; the strata case took 96.67 ms against 50 ms. The loader attributed 4.33 s to `Blizzard_ProjectConstants`: one cache hit, no misses, and less than 0.1 ms to the Lua call. The loading-phase case attributed 2.26 s to compile and cache replay against 2 s.
+
+**VERIFIED (base `bebefb2c32`):** Cycle samples near both render timing windows show repeated anchor dependency traversal and cached layout lookups. Both cases include pending layout resolution through `get_strata_buckets`; the strata timing does not isolate sorting. The quad-only builder also collected hit-test frames and discarded them. The lane keeps the pending-layout work in the timing window and removes redundant work from the simulator.
+
+**VERIFIED (slot 0 cache input):** A 625,020,902-byte current-format pack contained 427,855 records. The first lookup reads and indexes the whole pack before replaying even one cached chunk. This work is charged to the first addon's compile timer. Pack allocation and indexing changes retain the bytecode format, limits, compiler identity, and repair rules. See [[bytecode-cache-growth]] for the storage contract.
+
+**VERIFIED (first isolated run):** A cold asset cache made `Blizzard_SharedXML` spend 39.14 s in XML processing. Its log records local CASC extraction misses; a later run on the same binary reported 82.70 ms for the entire addon. This does not establish the cause of the attempt-5 `SharedXML` outlier. The budget remains unchanged.
+
 ## Saved fullsuite39 bounded runtime
 
 Independent saved `runtime-report.md` and `build-seal-report.md` audits accept source `655f0698baad8183d68c88f4be9a2b26d32c2371` only: three unique logical cases PASS, each exit0 — [corrected library scroll fixture](../../specs/scrollframe-script-bindings.md#library-fixture-reconciliation), [corrected 9.1.0 prefork sweep](../../specs/patch-9-1-0-publication-sweep.md#current-widget-query-reconciliation--2026-10-15), and [unchanged-budget phase diagnostic](#per-addon-budget-diagnostics). Parent/child duplicate prints count once. Reports remain private.

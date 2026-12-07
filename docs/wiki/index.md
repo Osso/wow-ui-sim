@@ -1,3 +1,7 @@
+## [2026-12-07] investigation | Retail release performance
+
+[Release timing investigation](investigations/test-suite-performance.md#retail-release-v0142-timing-investigation) records the layout timing boundaries and the first bytecode lookup cost.
+
 ## [2026-12-07] implementation | Retail secure combat log
 
 [Combat-log history](systems/combat-log-history.md) records the secure publication, filtered count, and seek evidence from R88h206.

@@ -1,3 +1,7 @@
+## [2026-12-07] investigation | Retail release performance
+
+Recorded attempt-5 failures, sampled layout costs, and the large pack input in [[test-suite-performance]].
+
 ## [2026-12-07] implementation | Retail secure combat log
 
 Recorded R88h206’s combat-log count, seek, publication, and refusal boundaries in [[combat-log-history]].
