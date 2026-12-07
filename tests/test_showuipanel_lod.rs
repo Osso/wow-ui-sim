@@ -44,7 +44,10 @@ fn load_wrath_macro_fixture(env: &wow_ui_sim::lua_api::WowLuaEnv) -> bool {
 }
 
 fn expected_macro_selection() -> (&'static str, &'static str) {
-    if cfg!(any(feature = "client-retail", feature = "client-wowforever")) {
+    if cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    )) {
         ("MacroAlpha", "/say alpha")
     } else {
         ("Raid Beacon", "/rw Stack on star")
@@ -56,7 +59,9 @@ fn assert_macro_panel_selection(
     expected_name: &str,
     expected_body: &str,
 ) {
-    let result: String = env.eval(&format!(r#"
+    let result: String = env
+        .eval(&format!(
+            r#"
         if not ShowMacroFrame then return "missing_show_macro_frame" end
         ShowMacroFrame()
         if not MacroFrame or not MacroFrame:IsShown() then return "macro_frame_not_shown" end
@@ -73,12 +78,19 @@ fn assert_macro_panel_selection(
             return "selected_body=" .. tostring(MacroFrameText:GetText())
         end
         return "ok"
-        "#)).unwrap();
-    assert_eq!(result, "ok", "ShowMacroFrame should load and populate the macro selector: {result}");
+        "#
+        ))
+        .unwrap();
+    assert_eq!(
+        result, "ok",
+        "ShowMacroFrame should load and populate the macro selector: {result}"
+    );
 }
 
 fn assert_macro_panel_counts(env: &wow_ui_sim::lua_api::WowLuaEnv) {
-    let result: String = env.eval(r#"
+    let result: String = env
+        .eval(
+            r#"
         if MacroFrame.SelectedMacroButton.Icon:GetTexture() ~= 134400 then
             return "selected_icon=" .. tostring(MacroFrame.SelectedMacroButton.Icon:GetTexture())
         end
@@ -87,16 +99,23 @@ fn assert_macro_panel_counts(env: &wow_ui_sim::lua_api::WowLuaEnv) {
             return "counts=" .. tostring(accountCount) .. "," .. tostring(characterCount)
         end
         return "ok"
-    "#).unwrap();
-    assert_eq!(result, "ok", "ShowMacroFrame should load and populate the macro selector: {result}");
+    "#,
+        )
+        .unwrap();
+    assert_eq!(
+        result, "ok",
+        "ShowMacroFrame should load and populate the macro selector: {result}"
+    );
 }
 
 fn seed_macro_consumer_rows(env: &wow_ui_sim::lua_api::WowLuaEnv) {
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(CreateMacro("MacroAlpha", "134400", "/say alpha") == 1)
         assert(CreateMacro("MacroBeta", "132212", "/readycheck") == 2)
         assert(CreateMacro("CharacterGamma", "135890", "/cast Crusader Aura", true) == 121)
-    "#)
+    "#,
+    )
     .expect("supplied account and character macros");
 }
 
@@ -733,8 +752,27 @@ const PROFESSIONS_SPECIALIZATION_TREE_LUA: &str = r#"
 
 #[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
 fn seed_professions_specialization_paths(env: &WowLuaEnv) {
+    use wow_ui_sim::c_api::profession_spec_inputs::{
+        ProfessionSpecSkillLine, ProfessionSpecTabInfo,
+    };
     let mut sim = env.state().borrow_mut();
-    // INFERRED (simulator mapping): the temporary config query supplies config 1.
+    // The original fixture's config and tree are now supplied model inputs.
+    sim.profession_spec_inputs
+        .skill_lines
+        .push(ProfessionSpecSkillLine {
+            skill_line_id: 164,
+            config_id: 1,
+            spec_tab_ids: vec![101],
+            ..Default::default()
+        });
+    sim.profession_spec_inputs.tab_infos.insert(
+        101,
+        ProfessionSpecTabInfo {
+            root_node_id: 1001,
+            name: "Armorsmithing".into(),
+            ..Default::default()
+        },
+    );
     sim.profession_spec_inputs.trait_config_ids.insert(1);
     sim.profession_spec_inputs
         .path_group_ids
@@ -903,18 +941,31 @@ fn loss_of_control_frame_shows_seeded_overlay_on_added_event() {
 #[test]
 fn inbox_expiry_displays_singular_and_plural_days() {
     let env = setup_env();
-    env.exec(r#"
+    env.exec(
+        r#"
         A_Admin.ClearInbox()
         A_Admin.AddMail("Thrall", "Due tomorrow", "", 0, nil, 1)
         A_Admin.AddMail("Jaina", "Due later", "", 0, nil, 30)
         assert(C_AddOns.LoadAddOn("Blizzard_MailFrame"))
         A_Admin.OpenMailbox()
-    "#).unwrap();
-    env.exec("assert(MailItem1ExpireTime:IsVisible() and MailItem2ExpireTime:IsVisible())").unwrap();
+    "#,
+    )
+    .unwrap();
+    env.exec("assert(MailItem1ExpireTime:IsVisible() and MailItem2ExpireTime:IsVisible())")
+        .unwrap();
     let sim = env.state().borrow();
     for (index, expected) in [(1, "1 Day"), (2, "30 Days")] {
-        let id = sim.widgets.get_id_by_name(&format!("MailItem{index}ExpireTimeText")).unwrap();
-        let text = sim.widgets.get(id).unwrap().text_stripped.as_deref().unwrap();
+        let id = sim
+            .widgets
+            .get_id_by_name(&format!("MailItem{index}ExpireTimeText"))
+            .unwrap();
+        let text = sim
+            .widgets
+            .get(id)
+            .unwrap()
+            .text_stripped
+            .as_deref()
+            .unwrap();
         assert_eq!(text.trim(), expected);
     }
 }
