@@ -1532,6 +1532,11 @@ fn set_item_cooldown(state: &mut LuaState) -> LuaResult<u32> {
         sim.item_cooldowns
             .insert(item_id, SpellCooldownState { start, duration });
     }
+    drop(sim);
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        super::state_backed_queries::dispatch_event_now(state, "BAG_UPDATE_COOLDOWN", &[])?;
+    }
     Ok(0)
 }
 

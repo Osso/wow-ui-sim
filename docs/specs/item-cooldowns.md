@@ -5,6 +5,7 @@ Item cooldown queries must project independently supplied start/duration pairs u
 ## What it must do
 
 - [x] Simulator-only `A_Admin.SetItemCooldown(itemID, duration)` sets the item's start to current `GetTime()` and supplied duration; duration `0` clears the input. [Admin API](../admin-api/combat.md#a_adminsetitemcooldownitemid-duration).
+- [x] On Retail and Forever, a supplied cooldown change updates the open backpack's original slot widget through `BAG_UPDATE_COOLDOWN`. A positive active timer makes the swipe visible. Clearing the input resets the timer and hides the cooldown child without hiding the item button (VERIFIED native behavior, R88h198).
 - [x] `C_Item.GetItemCooldown` resolves numeric ItemInfo and item hyperlinks to the same item ID and returns exactly `(number, number, boolean)`, with the supplied pair unchanged and enabled `true`.
 - [x] `C_Container.GetItemCooldown(itemID)` selects a numeric item ID and returns exactly `(number, number, number)`, with the supplied pair unchanged and enabled `1`; it does not select an equipment slot.
 - [x] `C_Container.GetContainerItemCooldown(bag, slot)` resolves the occupied item ID and returns its unchanged pair with numeric enabled `1`; this route is distinct from the single-item-ID query.
@@ -29,6 +30,8 @@ Item cooldown queries must project independently supplied start/duration pairs u
 ## Tests asserting this spec
 
 `tests/item_cooldowns.rs`: item input, four query-route tests, exact return counts/types/values, colliding item/slot IDs, and absent records. `tests/objective_tracker_dirty.rs` checks the original quest item button's cooldown frame and texture vertex color. Inserts overwrite fixture defaults; removals establish missing records and an empty slot. Genuine preproducer Retail execution at `e4caa4899`: four tests, legacy 1 PASS and query 3 FAIL, exit 101. All three queries fail their first `cooldown start value` assertion. C_Item numeric/hyperlink selector controls and Container bag controls were reached; subsequent hyperlink/collision/missing tuples were not reached. This historical RED is not superseded or relabeled by subsequent GREEN.
+
+`tests/forever_visible_ui_15.rs::original_backpack_shows_supplied_item_cooldowns` exercises cooldown start and clearing with two items in the original backpack on Retail and Forever, without a manually fired event.
 
 ## Bounded archived GREEN — 2026-10-14
 

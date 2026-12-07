@@ -6,6 +6,8 @@ mod countdown_formatter;
 pub(crate) use countdown_formatter::tick_countdown_formatters;
 
 use super::shared::{animation_group_id_for_frame, opt_string, val_to_bool, val_to_f64};
+use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::frame::methods::core_state;
 use crate::lua_api::frame::methods::methods_helpers::{
     can_change_protected_state_for, emit_addon_action_blocked,
 };
@@ -20,6 +22,10 @@ use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
+
+// R88h198: these native setters show an active timer and hide the child on Clear.
+const UPDATE_COOLDOWN_VISIBILITY: bool =
+    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
 
 #[cfg(feature = "retail-12-0-5")]
 const FORMATTER_ROOTS: &str = "__cooldown_countdown_formatter_roots";
@@ -184,9 +190,8 @@ fn apply_cooldown(state: &mut LuaState, id: u64) -> LuaResult<u32> {
         apply_cooldown_state(f, start, duration, mod_rate);
     }
     drop(sim);
-    if cfg!(feature = "client-retail") && duration > 0.0 {
-        // INFERRED: positive SetCooldown activates a cooldown hidden by its consumer.
-        crate::lua_api::frame::methods::core_state::show(state)?;
+    if UPDATE_COOLDOWN_VISIBILITY && duration > 0.0 {
+        core_state::show(state)?;
     }
     Ok(0)
 }
@@ -285,6 +290,10 @@ pub(super) fn clear(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     if let Some(f) = sim.widgets.get_mut_visual(id) {
         clear_cooldown_timing(f);
+    }
+    drop(sim);
+    if UPDATE_COOLDOWN_VISIBILITY {
+        core_state::hide(state)?;
     }
     Ok(0)
 }

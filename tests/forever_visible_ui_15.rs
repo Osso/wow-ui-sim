@@ -299,6 +299,32 @@ fn original_backpack_merges_partial_stacks() {
     "#));
 }
 
+#[test]
+fn original_merchant_buys_into_partial_stack_when_bags_are_full() {
+    replay(&format!(
+        "{TRANSFER_HELPERS}{}",
+        include_str!("fixtures/forever_fix_42/merchant.lua")
+    ));
+}
+
+#[test]
+fn original_backpack_shows_supplied_item_cooldowns() {
+    replay(&format!(
+        "{TRANSFER_HELPERS}{}",
+        include_str!("fixtures/forever_fix_42/cooldown.lua")
+    ));
+}
+
+#[test]
+fn original_inbox_hover_omits_attachment_heading_without_items() {
+    replay(include_str!("fixtures/forever_fix_42/empty_mail.lua"));
+}
+
+#[test]
+fn original_inbox_envelope_shows_first_attachment_stack_count() {
+    replay(include_str!("fixtures/forever_fix_42/mail_count.lua"));
+}
+
 const JOURNAL_HELPERS: &str = r#"
 local function mount(name,id)
     local box=MountJournal.ScrollBox

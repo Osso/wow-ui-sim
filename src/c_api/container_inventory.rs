@@ -173,11 +173,7 @@ fn try_merge_bag_stack(state: &mut LuaState, bag: i32, slot: i32) -> LuaResult<b
 fn merge_bag_stack(sim: &mut SimState, slot: (i32, i32)) -> Option<(i32, bool)> {
     let held = read_cursor_bag_item(sim)?;
     let dest = sim.bag_items.get_mut(&slot)?;
-    let limit = crate::items::get_item(held.item_id)?.stackable as i32;
-    if limit <= 1 || !stack_payloads_match(&held, dest) {
-        return None;
-    }
-    let moved = held.stack_count.min((limit - dest.stack_count).max(0));
+    let moved = held.stack_count.min(matching_stack_room(&held, dest)?);
     dest.stack_count += moved;
     let exhausted = moved == held.stack_count;
     if exhausted {
@@ -186,6 +182,15 @@ fn merge_bag_stack(sim: &mut SimState, slot: (i32, i32)) -> Option<(i32, bool)> 
         *stack_count -= moved;
     }
     Some((moved, exhausted))
+}
+
+/// INFERRED: available space for matching fungible payloads within the catalog limit.
+pub(crate) fn matching_stack_room(incoming: &BagItem, dest: &BagItem) -> Option<i32> {
+    let limit = crate::items::get_item(incoming.item_id)?.stackable as i32;
+    if limit <= 1 || !stack_payloads_match(incoming, dest) {
+        return None;
+    }
+    Some(limit.saturating_sub(dest.stack_count).max(0))
 }
 
 fn stack_payloads_match(a: &BagItem, b: &BagItem) -> bool {
