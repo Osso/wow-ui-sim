@@ -112,7 +112,9 @@ fn roll_number(state: &LuaState, slot: i32, default: i32) -> i32 {
 pub(super) fn end_loot_roll(state: &mut LuaState) -> LuaResult<u32> {
     let roll_id = i32::from_stack(state, 1)?;
     let removed = borrow_state_mut(state)?.world.loot_rolls.remove(&roll_id);
-    if cfg!(feature = "client-retail") && removed.is_some() {
+    // INFERRED (R88h209): explicit host completion cancels this card before completion dispatch.
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) && removed.is_some() {
         dispatch_roll_cancel(state, roll_id)?;
     }
     dispatch_event_now(state, "LOOT_ROLLS_COMPLETE", &[Val::Num(roll_id as f64)])?;
