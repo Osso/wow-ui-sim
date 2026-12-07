@@ -627,7 +627,6 @@ C_SpectatingUI.LeaveSpectateMode # not-yet
 C_SpectatingUI.SpectateChange # not-yet
 C_SpectatingUI.StartSpectating # not-yet
 C_Spell.GetAuraStatChanges # not-yet
-C_Spell.GetDeadlyDebuffInfo # not-yet
 C_Spell.IsAutoRepeatSpell # not-yet
 C_Spell.IsClassTalentSpell # not-yet
 C_Spell.IsPvPTalentSpell # not-yet
@@ -682,7 +681,6 @@ C_StoreSecure.SetVASProductReady # not-yet
 C_StoreSecure.ValidateBnetTransfer # not-yet
 C_SystemVisibilityManager.IsSystemVisible # not-yet
 C_TTSSettings.GetSetting # not-yet: temporary Lua workaround
-C_TTSSettings.ShouldOverrideMessage # not-yet
 C_Texture.ClearTitleIconTexture # not-yet
 C_Texture.GetAtlasElementID # not-yet
 C_Texture.GetAtlasElements # not-yet

@@ -37,6 +37,8 @@ mod loot_method;
 pub(crate) mod pending_invites;
 #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
 mod ping_restrictions;
+#[cfg(feature = "client-wowforever")]
+pub(crate) mod raid_list;
 #[cfg(feature = "retail-12-0-7")]
 pub(crate) mod roles_1207;
 #[cfg(feature = "retail-12-0-7")]
@@ -228,6 +230,8 @@ fn register_modern_party_commands(state: &mut LuaState, table_ref: GcRef<Table>)
     )?;
     register_instance_abandon_vote_surface(state, table_ref)?;
     register_party_policy(state, table_ref)?;
+    #[cfg(feature = "client-wowforever")]
+    raid_list::register(state, table_ref)?;
     table_set_rust_fn_static(state, table_ref, "ConvertToRaid", convert_to_raid)?;
     register_conversion_confirmations(state, table_ref)?;
     table_set_rust_fn_static(state, table_ref, "InviteUnit", invite_unit)
@@ -317,6 +321,8 @@ fn register_vote_responses(state: &mut LuaState, table_ref: GcRef<Table>) -> Lua
 /// isOwner, response, groupResponses).
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(feature = "client-wowforever")]
+    let builder = raid_list::register_admin(builder)?;
     builder
         .set_function(
             "SetInstanceAbandonVoteState",

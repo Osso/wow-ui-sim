@@ -152,9 +152,15 @@ fn register_character_name_separators(state: &mut LuaState, constants: Val) {
         }
     };
     for (name, separator) in [
-        ("CHARACTERNAME_LINK_SEPARATOR", "-"),
+        (
+            "CHARACTERNAME_LINK_SEPARATOR",
+            super::forever_tutorial_and_names::LINK_SEPARATOR,
+        ),
         ("CHARACTERNAME_REALMNAME_SEPARATOR", "-"),
-        ("CHARACTERNAME_SURNAME_SEPARATOR", " "),
+        (
+            "CHARACTERNAME_SURNAME_SEPARATOR",
+            super::forever_tutorial_and_names::SURNAME_SEPARATOR,
+        ),
     ] {
         let value = create_string(state, separator);
         table_set(state, separators, name, value);

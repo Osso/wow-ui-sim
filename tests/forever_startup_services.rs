@@ -76,23 +76,27 @@ fn original_narrator_selects_plain_or_replacement_message() {
         .iter()
         .map(|r| r.text.as_str())
         .collect();
-    assert_eq!(messages, ["A clear greeting", &replacement]);
+    assert_eq!(messages, ["A clear greeting", &replacement, "No language marker", &replacement]);
 }
 
 const TTS_OVERRIDE: &str = r#"
+    assert(C_AddOns.IsAddOnLoaded('Blizzard_ChatFrame'))
     SetCVar('textToSpeech', '1')
     A_Admin.SetTtsVoices({{voiceID=0, name='Fixture voice'}})
     C_TTSSettings.SetVoiceOption(Enum.TtsVoiceType.Standard, 0)
     C_TTSSettings.SetChatTypeEnabled('SAY', true)
     C_TTSSettings.SetSetting(Enum.TtsBoolSetting.AddCharacterNameToSpeech, false)
-    local function narrate(text)
+    local function narrate(text, language)
+        TextToSpeech_StopAll()
         TextToSpeechFrame_MessageEventHandler(TextToSpeechFrame, 'CHAT_MSG_SAY',
-            text, 'Visitor', nil, nil, nil, nil, nil, nil, nil, 1)
+            text, 'Visitor', nil, nil, nil, nil, nil, nil, nil, language)
     end
-    narrate('A clear greeting')
-    TextToSpeech_StopAll()
-    A_Admin.SetTtsMessageOverride(1, 'An opaque greeting', true)
-    narrate('An opaque greeting')
+    A_Admin.SetTtsLanguageProficiency(7, 300, 300)
+    narrate('A clear greeting', 7)
+    A_Admin.SetTtsLanguageProficiency(7, 300, 299)
+    narrate('An opaque greeting', 7)
+    narrate('No language marker', 297)
+    narrate('|L7-an embedded greeting|l', 297)
 "#;
 
 #[test]
@@ -113,6 +117,7 @@ const TUTORIAL_START_CHOICES: &str = r#"
 #[test]
 fn original_debuff_frame_projects_two_warning_records() {
     let env = startup();
+    env.exec("assert(C_AddOns.IsAddOnLoaded('Blizzard_BuffFrame'))").unwrap();
     let mut aura = env.state().borrow().player.buffs[0].clone();
     aura.is_helpful = false;
     for (spell_id, expected) in [(9043, "Warning Alpha"), (9044, "Warning Beta")] {

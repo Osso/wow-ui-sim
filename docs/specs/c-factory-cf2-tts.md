@@ -13,6 +13,13 @@ Slice 7 covers original ChatFrame character-save and Forever Gamepad temporary-C
 - [ ] A fresh isolated store starts with saved=false; MarkCharacterSettingsSaved returns no values and makes it true. Original CheckLoad exercises this transition. The marker persists through environment recreation. This is a **user-approved non-native model**, not a native default/lifetime finding.
 - [ ] Persist preferences and marker using existing simulator storage infrastructure, scoped to the active client profile. Do not expose preference storage as public CVars. TTSUseCharacterSettings remains the ordinary account/character selector CVar.
 
+### Narration language
+
+- [ ] Compare the supplied player proficiency to the required value for the effective language. Equality preserves the text; smaller values select the original narrator's replacement. `A_Admin.SetTtsLanguageProficiency(languageID, required [, player])` supplies values. Absent player proficiency is zero; absent host catalog rows do not replace text for a present player (INFERRED).
+- [ ] Effective language zero preserves the text. For language 297, recognize the embedded `|L7-text|l` form; without a valid marker the effective language is zero. The original narrator substitutes its localized replacement rather than translating the text.
+
+**VERIFIED:** Forever 70707 R88h196 establishes the comparison and example marker. Forever and Retail `TTSSettingsDocumentation.lua:207–220` declare the query; applying the same rule on Retail is INFERRED. Complete marker grammar and native proficiency data are UNKNOWN.
+
 ### Forever temporary CVars
 
 Pinned Forever 1.60.1.70532 declares `SetTempCVar` at `Blizzard_APIDocumentationGenerated/CVarDocumentation.lua:171` and `RemoveTempCVar` at `:114`, both void-returning. Publish both once through the existing Forever `ACTIVE` gate. Other profiles are excluded.

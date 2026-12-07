@@ -711,6 +711,8 @@ macro_rules! build_empty_sim_state {
             party_group_active: $runtime.party_group_active,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             party_policy_flags: Default::default(),
+            #[cfg(feature = "client-wowforever")]
+            raid_list_status: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             instance_abandon_vote: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -835,6 +837,8 @@ macro_rules! build_empty_sim_state {
             spell_cooldowns: $collections.spell_cooldowns,
             spell_charges: ::std::collections::HashMap::new(),
             ranged_auto_attack_spell_id: 0,
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            deadly_debuff_info: HashMap::new(),
             spell_cast_context_is_null: None,
             #[cfg(feature = "retail-12-1-5")]
             spell_identifier_metadata_source: None,
@@ -948,6 +952,8 @@ macro_rules! build_empty_sim_state {
             credits: Default::default(),
             discord: DiscordState::default(),
             forever_startup: crate::c_api::forever_startup::StartupInputs::stock(),
+            #[cfg(feature = "client-wowforever")]
+            tutorial_start_choices: Vec::new(),
             external_event_url: Default::default(),
             player_choice: PlayerChoiceState::default(),
             housing_service_enabled: true,
@@ -1442,6 +1448,8 @@ macro_rules! build_empty_sim_state {
             bnet_presence: Default::default(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             voice_chat_speak_requests: Vec::new(),
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            tts_language_proficiency: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             combat_audio_speak_requests: Vec::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
