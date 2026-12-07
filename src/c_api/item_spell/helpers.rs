@@ -1,5 +1,5 @@
 use crate::lua_api::SimState;
-use crate::lua_api::methods::{create_table, table_get};
+use crate::lua_api::methods::create_table;
 use rilua::Val;
 use rilua::vm::state::LuaState;
 
@@ -400,7 +400,7 @@ pub(crate) fn current_item_upgrade_location(
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     {
         let storage = global_table(state, "__item_upgrade_state");
-        let location = table_get(state, storage, "location");
+        let location = crate::lua_api::methods::table_get(state, storage, "location");
         crate::c_api::item_location::read_numeric_item_slot(state, location)
     }
 }
