@@ -2,19 +2,27 @@ use crate::lua_api::globals::{
     channel_verbs::local_chat_payload, state_backed_queries::dispatch_event_now,
     unit_misc::guid_for_unit,
 };
-use crate::lua_api::methods::{borrow_state, create_string};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+use crate::lua_api::state::EmoteRequest;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
-    // Retail and Forever ChatInfoDocumentation.lua:451.
+    // Retail and Forever ChatInfoDocumentation.lua:36,451.
+    table_set_rust_fn_static(state, namespace, "CancelEmote", cancel_emote)?;
     table_set_rust_fn_static(state, namespace, "PerformEmote", perform_emote)
 }
 
 fn perform_emote(state: &mut LuaState) -> LuaResult<u32> {
     let token = String::from_stack(state, 1)?;
     let target_name = Option::<String>::from_stack(state, 2)?.unwrap_or_default();
+    if token.eq_ignore_ascii_case("READ") && target_name.is_empty() {
+        record_emote_request(state, EmoteRequest::Read)?;
+        // The map discards this result. Request observation does not prove acknowledgement.
+        state.push(Val::Bool(false));
+        return Ok(1);
+    }
     let restricted = borrow_state(state)?.chat_messaging_lockdown;
     if !restricted {
         if let Some(text) = emote_text(&token, target_name.trim()) {
@@ -24,6 +32,20 @@ fn perform_emote(state: &mut LuaState) -> LuaResult<u32> {
     // The selected original edit box treats a truthy result as restricted.
     state.push(Val::Bool(restricted));
     Ok(1)
+}
+
+fn cancel_emote(state: &mut LuaState) -> LuaResult<u32> {
+    record_emote_request(state, EmoteRequest::Cancel)?;
+    Ok(0)
+}
+
+fn record_emote_request(state: &mut LuaState, request: EmoteRequest) -> LuaResult<()> {
+    let mut sim = borrow_state_mut(state)?;
+    // INFERRED: the logged-in world stands in for an available player and request service.
+    if sim.is_logged_in {
+        sim.emote_requests.push(request);
+    }
+    Ok(())
 }
 
 // INFERRED local English text; token names are in Mainline/ChatEmoteConstants.lua.
