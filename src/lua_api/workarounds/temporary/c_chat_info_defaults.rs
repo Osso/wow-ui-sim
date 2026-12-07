@@ -16,23 +16,30 @@ end
 installChatInfoDefault("CancelEmote", function()
 end)
 
-installChatInfoDefault("UncensorChatLine", function(_chatLine)
-end)
-
-installChatInfoDefault("DropCautionaryChatMessage", function(_messageID)
-end)
-
-installChatInfoDefault("SendCautionaryChatMessage", function(_messageID)
-end)
-
 installChatInfoDefault("AreOutgoingAddonChatMessagesRestricted", function()
     return false
 end)
 
 "#;
 
+// Retail and Forever use Rust-owned local chat-link responses.
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+const LEGACY_CHAT_LINK_DEFAULTS_LUA: &str = r#"
+if rawget(C_ChatInfo, "UncensorChatLine") == nil then
+    function C_ChatInfo.UncensorChatLine(_chatLine) end
+end
+if rawget(C_ChatInfo, "DropCautionaryChatMessage") == nil then
+    function C_ChatInfo.DropCautionaryChatMessage(_messageID) end
+end
+if rawget(C_ChatInfo, "SendCautionaryChatMessage") == nil then
+    function C_ChatInfo.SendCautionaryChatMessage(_messageID) end
+end
+"#;
+
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(C_CHAT_INFO_DEFAULTS_LUA)?;
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    lua.exec(LEGACY_CHAT_LINK_DEFAULTS_LUA)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(
         r#"

@@ -78,7 +78,62 @@ fn register_chat_channel_roster(
         namespace,
         "IsChatLineCensored",
         is_chat_line_censored,
+    )?;
+    register_chat_link_responses(state, namespace)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn register_chat_link_responses(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    // Both pinned ChatInfoDocumentation.lua:40, 554, 590.
+    table_set_rust_fn_static(state, namespace, "UncensorChatLine", uncensor_chat_line)?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "DropCautionaryChatMessage",
+        drop_cautionary,
+    )?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "SendCautionaryChatMessage",
+        confirm_cautionary,
     )
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn uncensor_chat_line(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let line = i64::from_stack(state, 1)?;
+    // INFERRED: the explicit reveal applies to the selected line only.
+    crate::lua_api::methods::borrow_state_mut(state)?
+        .censored_chat_lines
+        .remove(&line);
+    Ok(0)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn drop_cautionary(state: &mut LuaState) -> LuaResult<u32> {
+    respond_to_cautionary(state, false)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn confirm_cautionary(state: &mut LuaState) -> LuaResult<u32> {
+    respond_to_cautionary(state, true)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn respond_to_cautionary(state: &mut LuaState, confirm: bool) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let id = i64::from_stack(state, 1)?;
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    // Record a local response only, not remote acceptance or message delivery.
+    if let Some(response @ None) = sim.cautionary_chat_messages.get_mut(&id) {
+        *response = Some(confirm);
+    }
+    Ok(0)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
