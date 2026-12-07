@@ -4,8 +4,10 @@
 //! the public member absent before generic namespace lookup can synthesize it.
 
 #[cfg(feature = "client-wowforever")]
-use crate::lua_api::methods::{create_table, table_set};
+use crate::lua_api::methods::create_table;
+use crate::lua_api::methods::{call_function_state, table_get, table_set};
 use rilua::LuaApiMut;
+use rilua::vm::closure::{Closure, RustClosure};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -32,10 +34,52 @@ pub(crate) fn register_publication(state: &mut LuaState) -> LuaResult<()> {
 /// The documentation declares restricted Add/Clear functions without signatures.
 /// See docs/specs/combat-log-event-filters.md before adding interpretation here.
 pub(crate) fn register_filters(lua: &mut rilua::Lua) -> LuaResult<()> {
-    super::ensure_namespace(lua.state_mut(), "C_CombatLog")?;
-    super::ensure_namespace(lua.state_mut(), "C_CombatLogSecure")?;
-    register_object_match(lua.state_mut())?;
-    lua.exec(FILTER_RECORDS_LUA)
+    let state = lua.state_mut();
+    super::ensure_namespace(state, "C_CombatLog")?;
+    let secure = crate::client_profile::is_active_retail_12_1_5();
+    let namespace = if secure {
+        super::ensure_secure_namespace(state, "C_CombatLogSecure")?
+    } else {
+        super::ensure_namespace(state, "C_CombatLogSecure")?
+    };
+    register_object_match(state)?;
+    lua.exec(FILTER_RECORDS_LUA)?;
+    if secure {
+        restrict_secure_filter_writers(lua.state_mut(), Val::Table(namespace));
+    }
+    Ok(())
+}
+
+fn restrict_secure_filter_writers(state: &mut LuaState, namespace: Val) {
+    // CombatLogSecureDocumentation.lua:11 and :16 declare restricted writers.
+    for member in ["AddEventFilter", "ClearEventFilters"] {
+        let original = table_get(state, namespace, member);
+        let mut handler = RustClosure::new(call_secure_filter_writer, member);
+        handler.upvalues.push(original);
+        let function = Val::Function(state.gc.alloc_closure(Closure::Rust(handler)));
+        table_set(state, namespace, member, function);
+    }
+}
+
+fn call_secure_filter_writer(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::globals::real::protected_globals::refuse_tainted_caller;
+
+    // INFERRED (R88h206): refuse before taking the filter arguments.
+    if refuse_tainted_caller(state)? {
+        return Ok(0);
+    }
+    let Val::Function(callee) = state.stack_get(state.call_stack[state.ci].func) else {
+        return Err(rilua::runtime_error("missing secure filter handler"));
+    };
+    let Some(Closure::Rust(handler)) = state.gc.closures.get(callee) else {
+        return Err(rilua::runtime_error("invalid secure filter handler"));
+    };
+    let original = handler.upvalues[0];
+    let args: Vec<_> = (state.base..state.top)
+        .map(|index| state.stack_get(index))
+        .collect();
+    call_function_state(state, original, &args)?;
+    Ok(0)
 }
 
 // R88h138: VERIFIED 70688 arithmetic, INFERRED for 70783. The masks

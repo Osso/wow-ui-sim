@@ -12,7 +12,7 @@ This audit compares the API functions that Blizzard documents for a client profi
 ### Runtime surface
 
 - [x] Run after full game-screen startup: Retail uses the prefork full-UI parent, and Forever uses the production startup inventory.
-- [x] A name is present only when `rawget(_G, name)` or `rawget(rawget(_G, namespace), name)` is a function. Namespace `__index` fallbacks that only record nil access do not count ([namespace lookup](../wiki/systems/ui-widget-manager-state.md)).
+- [x] A name is present only when a raw lookup in its environment, directly or in a raw namespace table, returns a function. Namespace `__index` fallbacks do not count ([namespace lookup](../wiki/systems/ui-widget-manager-state.md)). The audit uses `_G` except for secure-only names with a separate original-consumer RED/GREEN test. It checks those in `__secureenv` and keeps the other secure behavior gaps listed.
 - [x] A present function does not count as implemented when it is a simulator-embedded Lua closure (`debug.getinfo(fn, "S").source == "=(string)"`) and `src/lua_api/workarounds/temporary` defines it in Lua (`function X.Name(` or `Name = function`). These names are gaps with the label `not-yet: temporary Lua workaround`.
 
 ### Allowlist

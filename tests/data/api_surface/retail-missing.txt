@@ -90,8 +90,7 @@ C_CombatLogSecure.AddEventFilter # not-yet: native secure environment only
 C_CombatLogSecure.ClearEventFilters # not-yet: native secure environment only
 C_CombatLogSecure.CreateCombatLogMessage # not-yet: native secure environment only
 C_CombatLogSecure.GetCurrentEntryInfo # not-yet: native secure environment only
-C_CombatLogSecure.GetCurrentEventInfo # not-yet: native secure environment only
-C_CombatLogSecure.GetEntryCount # not-yet: native secure environment only
+C_CombatLogSecure.GetCurrentEventInfo # not-yet: independent current-event state
 C_CombatLogSecure.SeekToNewestEntry # not-yet: native secure environment only
 C_CombatLogSecure.SeekToPreviousEntry # not-yet: native secure environment only
 C_CombatLogSecure.ShouldShowCurrentEntry # not-yet: native secure environment only
