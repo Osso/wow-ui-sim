@@ -1,7 +1,6 @@
 //! Recipe-list filters over the simulator's recipe catalogue: name search,
-//! learned/unlearned, makeable, category and item level filters. Skill-up and
-//! first-craft flags are stored only: the catalogue has no relative difficulty
-//! or first-craft state. Source-type and inventory-slot filters are stored,
+//! learned/unlearned, makeable, first-craft, category and item level filters.
+//! The skill-up flag is stored only: the catalogue has no relative difficulty. Source-type and inventory-slot filters are stored,
 //! but the catalogue carries no source or slot data, so they never exclude a
 //! recipe. See
 //! `docs/specs/trade-skill-recipe-filters.md`.
@@ -159,6 +158,11 @@ fn filter_recipe_ids(sim: &SimState) -> LuaResult<Vec<i32>> {
     let mut ids = Vec::new();
     for recipe in profession_data::BLACKSMITHING_RECIPES {
         if !filters_show(filters, recipe) || !recipe.name.to_lowercase().contains(&needle) {
+            continue;
+        }
+        if filters.only_first_craft
+            && !super::c_trade_skill_first_craft::is_first_craft(&sim.crafting, recipe.recipe_id)
+        {
             continue;
         }
         if filters.only_makeable

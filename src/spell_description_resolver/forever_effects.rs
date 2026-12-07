@@ -1,4 +1,4 @@
-//! Camelot 70707 SpellEffect rows for starter descriptions. See R88h156.
+//! Camelot 70707 SpellEffect rows for starter and Paladin aura descriptions. See R88h156/R88h194.
 use super::{SimState, effect::Effect};
 
 fn effect(spell_id: u32, index: u32) -> Option<Effect> {
@@ -15,8 +15,35 @@ fn effect(spell_id: u32, index: u32) -> Option<Effect> {
         (1752, 1) => Effect::base(3.0), // 680897: additive weapon damage.
         (1752, 2) => Effect::base(1.0), // 680898: combo points.
         (5176, 1) => Effect::scaled_by_spell_power(15.0, 0.42899999022), // 683786
-        _ => return None,
+        _ => return paladin_aura_effect(spell_id, index),
     })
+}
+
+fn paladin_aura_effect(spell_id: u32, index: u32) -> Option<Effect> {
+    if index != 1 {
+        return None;
+    }
+    // Same-build first-effect base points, with no scaling coefficients.
+    let base = match spell_id {
+        465 => 55.0,    // SpellEffect 679080
+        643 => 275.0,   // SpellEffect 686403
+        1032 => 505.0,  // SpellEffect 685608
+        7294 => 5.0,    // SpellEffect 684603
+        10290 => 160.0, // SpellEffect 689235
+        10291 => 390.0, // SpellEffect 689013
+        10292 => 620.0, // SpellEffect 688024
+        10293 => 735.0, // SpellEffect 688025
+        10298 => 8.0,   // SpellEffect 689481
+        10299 => 12.0,  // SpellEffect 689482
+        10300 => 16.0,  // SpellEffect 688045
+        10301 => 20.0,  // SpellEffect 687971
+        19746 => 35.0,  // SpellEffect 697291
+        19876 => 30.0,  // SpellEffect 697294
+        19888 => 30.0,  // SpellEffect 698033
+        19891 => 30.0,  // SpellEffect 697556
+        _ => return None,
+    };
+    Some(Effect::base(base))
 }
 
 pub(super) fn amount(sim: &SimState, spell_id: u32, index: u32) -> Option<f64> {

@@ -22,6 +22,10 @@ Retail, PTR and Forever. Other profiles keep only the name search
     Use the same default required allocations and bag/currency availability as
     [recipe list craftable count](recipe-list-craftable-count.md). A static
     catalog craftable flag does not establish current material availability;
+  - **INFERRED (Retail and Forever audit 39):** when `GetOnlyShowFirstCraftRecipes`
+    is true, keep only recipes that pass the existing `IsRecipeFirstCraft`
+    completion predicate. A successfully crafted recipe disappears; clearing
+    the filter restores it without resetting completion.
   - `SetRecipeCategoryFilter(categoryID, filtered)` hides that category;
   - `SetRecipeItemLevelFilter(min, max)` keeps recipes whose item level is in
     the inclusive range; `(0, 0)` clears the range.
@@ -73,8 +77,17 @@ learned-only list; native startup defaults are UNKNOWN (INFERRED).
   and Retail `:1235–1239,1294–1304` consume these slot APIs. The pinned
   `TradeSkillUIDocumentation.lua` files do not declare the slot APIs.
 
+- `tests/auction_chat_consumer_regressions.rs`: complete Copper Chain Pants or
+  Rough Sharpening Stone using the original Create button; toggle the Retail
+  First Craft Bonus menu, check the list IDs and visible rows, and clear the filter.
+  Forever's selected Camelot SetupFilterMenu omits the checkbox; its tests
+  supply the existing filter flag through its API and check the original list.
+  VERIFIED selected consumer: Retail `Blizzard_ProfessionsTemplates/Blizzard_Professions.lua:840,1274–1275`;
+  Forever `:847,1244–1245`. The pinned documentation declares
+  `IsRecipeFirstCraft` (Retail `TradeSkillUIDocumentation.lua:956`; Forever `:971`).
+  UNKNOWN: native eligibility of these legacy recipes and persistence scope.
+
 ## Known gaps
 
-- Skill-up and first-craft flags are stored only: the catalogue has no
-  relative difficulty or first-craft state.
+- Skill-up is stored only: the catalogue has no relative difficulty.
 - Source-type filters never exclude a recipe: the catalogue has no recipe source data.

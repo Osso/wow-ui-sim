@@ -348,9 +348,27 @@ fn apply_browse_selection(
                 .contains(&(row.item_id, row.item_level, 0, 0))
         });
     }
-    rows.retain(|row| matches_browse_level(row, query));
+    rows.retain(|row| matches_browse_level(row, query) && matches_browse_class(row, query));
     rows.sort_by(|left, right| compare_browse_rows(left, right, &query.sorts));
     rows
+}
+
+// R88h194: INFERRED catalog matcher. OR across records, AND within a record.
+fn matches_browse_class(row: &AuctionBrowseResult, query: &BrowseQuery) -> bool {
+    if query.item_class_filters.is_empty() {
+        return true;
+    }
+    let Some(item) = items::get_item(row.item_id as u32) else {
+        return false;
+    };
+    query.item_class_filters.iter().any(|filter| {
+        let class_matches = item.item_class.map(i32::from) == Some(filter.class_id);
+        let subclass_matches = filter.sub_class_id.is_none_or(|id| {
+            item.item_subclass.map(i32::from) == Some(id)
+        });
+        let inventory_matches = filter.inventory_type.is_none_or(|id| i32::from(item.inventory_type) == id);
+        class_matches && subclass_matches && inventory_matches
+    })
 }
 
 // Zero is the empty edit-box value in the original LevelRangeFrame.
