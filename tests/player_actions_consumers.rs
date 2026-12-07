@@ -236,6 +236,29 @@ const LFG_COMPLETION_REWARD: &str = r#"
     end
 "#;
 
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_dungeon_score_link_uses_current_score_snapshot() {
+    run(&["Blizzard_UIPanels_Game"], DUNGEON_SCORE_LINK);
+}
+
+#[cfg(feature = "client-retail")]
+const DUNGEON_SCORE_LINK: &str = r#"
+    for _, row in ipairs({{501, 4, 1, 1234, 1}, {503, 11, 0, 2345, 2}}) do
+        local id, level, timed, score, season = unpack(row)
+        A_Admin.SetMythicPlusScoreLinks(([[{"bestSeason":{"score":%d,"season":%d},
+          "maps":[{"mapChallengeModeID":%d,"level":%d,"completedInTime":%d,
+          "dungeonScore":100,"name":"Dungeon"}]}]]):format(score, season, id, level, timed))
+        local map = DungeonScoreLinkAddDungeonsToTable()
+        assert(#map == 3 and map[1] == id and map[2] == timed and map[3] == level)
+        local kind, options = LinkUtil.ExtractLink(GetDungeonScoreLink(score, UnitName('player')))
+        local fields = {strsplit(':', options)}
+        assert(kind == 'dungeonScore')
+        assert(tonumber(fields[8]) == score and tonumber(fields[9]) == season)
+        assert(tonumber(fields[10]) == id and tonumber(fields[11]) == timed and tonumber(fields[12]) == level)
+    end
+"#;
+
 /// Retail GameTooltip health bar (Forever's tooltip does not watch GUIDs).
 #[cfg(feature = "client-retail")]
 #[test]

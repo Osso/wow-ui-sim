@@ -83,6 +83,8 @@ pub struct MythicPlusLastWeeklyChest {
 /// Backing state for `C_MythicPlus.*` probes.
 #[derive(Debug, Clone)]
 pub struct MythicPlusState {
+    #[cfg(feature = "client-retail")]
+    pub(crate) score_links: crate::c_api::c_mythic_plus::score_links::ScoreLinks,
     /// INFERRED pending R88cc: cached last-weekly-chest map and level.
     pub last_weekly_chest: Option<MythicPlusLastWeeklyChest>,
     pub leaver_warning_deadline: u32,
@@ -122,6 +124,8 @@ pub struct MythicPlusState {
 impl Default for MythicPlusState {
     fn default() -> Self {
         Self {
+            #[cfg(feature = "client-retail")]
+            score_links: Default::default(),
             display_season_expansion: None,
             last_weekly_chest: None,
             leaver_warning_deadline: 0,

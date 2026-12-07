@@ -30,6 +30,9 @@
 
 use std::time::Duration;
 
+#[cfg(feature = "client-retail")]
+pub(crate) mod score_links;
+
 use super::helpers::{ensure_namespace, set_table_array};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_set,
@@ -71,6 +74,8 @@ const AFFIX_NAMES: &[(i32, &str)] = &[
 ];
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(feature = "client-retail")]
+    let builder = score_links::register_admin(builder)?;
     if uses_tracked_season_maps() {
         builder
             .set_function("SetCurrentDisplaySeasonID", set_display_season_id)?
@@ -97,6 +102,8 @@ pub(crate) fn register_mythic_plus_surface(state: &mut LuaState) -> LuaResult<()
     register_mythic_plus_status_handlers(state, ns)?;
     register_mythic_plus_request_handlers(state, ns)?;
     register_challenge_mode_surface(state)?;
+    #[cfg(feature = "client-retail")]
+    score_links::register(state)?;
     if uses_tracked_season_maps() {
         table_set_rust_fn_static(state, ns, "GetCurrentUIDisplaySeason", get_ui_season_number)?;
     }

@@ -51,7 +51,6 @@ C_CatalogShop.OpenCatalogShopInteractionFromShop # not-yet: temporary Lua workar
 C_CatalogShop.RefreshRefundableDecors # not-yet
 C_CatalogShop.StartHousingVCPurchaseConfirmation # not-yet
 C_ChallengeMode.GetGuildLeaders # not-yet
-C_ChallengeMode.GetMapScoreInfo # not-yet
 C_CharacterServices.ArePaidCharacterTransfersBetweenBnetAccountsEnabled # not-yet
 C_CharacterServices.AssignFCMDistribution # not-yet
 C_CharacterServices.AssignNameChangeDistribution # not-yet
@@ -536,7 +535,6 @@ C_MountJournal.GetCollectedDragonridingMounts # not-yet
 C_MountJournal.GetDisplayedMountAllCreatureDisplayInfo # not-yet
 C_MountJournal.GetDisplayedMountInfoExtra # not-yet
 C_MythicPlus.GetRewardLevelFromKeystoneLevel # not-yet
-C_MythicPlus.GetSeasonBestMythicRatingFromThisExpansion # not-yet
 C_PaperDollInfo.GetInspectAzeriteItemEmpoweredChoices # not-yet
 C_PartyInfo.DelveTeleportOut # not-yet
 C_PartyInfo.GetMinItemLevel # not-yet
