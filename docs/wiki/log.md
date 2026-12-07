@@ -6,6 +6,10 @@ Recorded the R88h202 behavior and selected Forever routes in [[consumer-selectio
 
 Recorded the R88h204 native limits and selected UI routes in [[consumer-selection-and-red-proof]].
 
+## [2026-12-07] implementation | Forever trade and mail controls
+
+Recorded the selected controls and then-open sell-price policy in [[consumer-selection-and-red-proof]].
+
 ## [2026-12-07] implementation | LFG and Recruit-A-Friend consumers
 
 Recorded the R88h197 backfill, queue and claim evidence in [[consumer-selection-and-red-proof]].

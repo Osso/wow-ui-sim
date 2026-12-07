@@ -13,6 +13,12 @@ Lessons learned on 2026-10-23: cached Blizzard source is not proof of a runtime-
 - **VERIFIED (selected Retail UI):** `Blizzard_ProfessionsBook.toc:2–7` loads the original check-button producer at `Blizzard_ProfessionsBook.lua:281–290`. It calls the selected-item query for the displayed slot. Forever's TOC selects a Camelot overlay with a different implementation; the shared file alone does not prove Forever applicability. See [profession selection](../../specs/profession-spell-selection.md).
 - **VERIFIED (selected Retail and Forever UI):** `Blizzard_FrameXML.toc:34` (Retail) and `:35` (Forever) load `SecureTemplates.lua`, whose original handler calls `ExecuteBinding` at lines 856 and 853 respectively. The editor's conflict removal is not evidence of native execution precedence. See the [click-binding contract](../../specs/click-binding-interaction-profile.md#spell-click-evidence).
 
+## Forever trade and mail consumer state
+
+**VERIFIED (70707):** The original Trade and Mail controls distinguish accepted Cancel from closing, and distinguish body reads, copy eligibility and a successful copy. The simulator previously omitted the Cancel API on Forever, treated body reads as projections, and inferred the copied flag from unrelated payload fields. See the [trade](../../specs/trade-slot-notification.md) and [mail](../../specs/mail-claim.md) contracts for R88h203 evidence and selected TOC and Lua/XML call sites.
+
+**INFERRED:** The copy receipt uses Plain Letter from the pinned catalog and keeps its text with the owned item. **UNKNOWN:** Whether the native merchant hover selects the sell-price line for the two audited items; R88h203 establishes stack arithmetic only after the producer path is selected.
+
 ## Retail LFG reward, status and backfill consumers
 
 - **VERIFIED (Retail selected TOCs):** `Blizzard_GroupFinder_Mainline.toc:12–15` selects the reward click, ready popup, and role restriction tooltip. `Blizzard_QueueStatusFrame_Mainline.toc:7–8` selects the battleground title and suspended player text. See [reward links](../../specs/lfg-legacy-reward-links.md) and [queue presentation](../../specs/lfg-role-check-presentation.md).

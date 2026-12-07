@@ -708,9 +708,17 @@ pub struct MailMessage {
     pub days_left: f32,
     pub was_read: bool,
     pub was_returned: bool,
+    pub text_copy_eligible: bool,
+    pub text_copied: bool,
     pub can_reply: bool,
     pub is_gm: bool,
     pub stationery_icon: u32,
+}
+
+impl MailMessage {
+    pub(crate) fn can_copy_text(&self) -> bool {
+        self.text_copy_eligible && !self.text_copied
+    }
 }
 
 /// Explicit guild-bank tab snapshot; no tab is supplied by default.

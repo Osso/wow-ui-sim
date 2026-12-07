@@ -518,7 +518,7 @@ fn register_c_trade_info(state: &mut LuaState) -> LuaResult<()> {
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "InitiateTrade", initiate_trade)?;
     LuaApiMut::register_function(lua, "AcceptTrade", accept_trade)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     LuaApiMut::register_function(
         lua,
         "CancelTradeAccept",

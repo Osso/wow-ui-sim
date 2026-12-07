@@ -6,7 +6,6 @@ use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state_types::CursorInfo;
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
-#[cfg(any(feature = "client-ptr", feature = "client-retail"))]
 use rilua::Val;
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -169,7 +168,8 @@ fn set_trade_money_cursor(state: &mut LuaState, amount: u64) -> LuaResult<()> {
     cursor_model::place(state, CursorInfo::Money { copper: amount })
 }
 
-#[cfg(feature = "client-retail")]
+// R88h203: clear local acceptance and dispatch with the retained target state.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn cancel_trade_accept(state: &mut LuaState) -> LuaResult<u32> {
     let target = {
         let mut sim = borrow_state_mut(state)?;
@@ -192,7 +192,7 @@ pub(crate) fn cancel_trade_accept(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn remove_pending_accept_updates(events: &mut crate::event::EventQueue) {
     for event in events.drain() {
         if event.name != "TRADE_ACCEPT_UPDATE" {
