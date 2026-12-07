@@ -154,8 +154,8 @@ pub struct Frame {
     pub vertex_color: Option<Color>,
     /// Vertex color gradient for textures.
     pub gradient: Option<Gradient>,
-    /// Alpha gradients keyed by surface index.
-    pub alpha_gradients: HashMap<i32, AlphaGradient>,
+    /// Optional slot-zero FontString alpha gradient; only allocated on use.
+    pub alpha_gradient: Option<Box<AlphaGradient>>,
     /// Text content (for FontString widgets).
     pub text: Option<String>,
     /// Pre-stripped text (WoW markup removed). Updated when `text` is set.
