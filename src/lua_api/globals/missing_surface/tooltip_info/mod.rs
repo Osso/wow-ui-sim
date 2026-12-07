@@ -288,6 +288,11 @@ pub(crate) fn tooltip_for_link_spell(state: &mut LuaState, id: u32) -> Val {
     spell::tooltip_for_spell_options(state, id, true, true)
 }
 
+pub(crate) fn uses_stance_spell_content() -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+}
+
 /// Feed a spell ID through the existing spell payload builder. The identical
 /// bridge is used by every spell-identifying getter, so the published type/id and
 /// line set stay in one place.

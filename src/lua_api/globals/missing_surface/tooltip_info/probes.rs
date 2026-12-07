@@ -778,8 +778,7 @@ pub(super) fn c_tooltip_get_shapeshift(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip = empty_tooltip(state, TOOLTIP_TYPE_SPELL);
     state.push(tooltip);
     stamp_data_instance(state, tooltip);
-    let lines = table_get(state, tooltip, "lines");
-    push_plain_line(state, lines, 1, &form.name);
+    super::spell::append_stance_spell_content(state, tooltip, form.spell_id, &form.name)?;
     if !crate::c_api::tooltip_data::enabled() || form.spell_id != 0 {
         table_set(state, tooltip, "id", Val::Num(form.spell_id as f64));
     }

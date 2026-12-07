@@ -409,9 +409,10 @@ fn register_mount_favorite_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
     })?;
     tb.set_function("GetIsFavorite", mount_get_is_favorite)?
         .set_function("SetIsFavorite", mount_set_is_favorite)?
-        .set_function("GetMountUsabilityByID", |state| {
-            (false, false, false).into_stack(state)
-        })
+        .set_function(
+            "GetMountUsabilityByID",
+            crate::c_api::mount_usability::get_mount_usability_by_id,
+        )
 }
 
 fn register_mount_action_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {

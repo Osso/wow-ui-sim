@@ -87,15 +87,70 @@ fn push_spell_tooltip_lines(
     spell_name: &str,
     is_link: bool,
 ) -> rilua::LuaResult<()> {
-    let input = read_spell_tooltip_input(state, spell_id);
     push_spell_name_line(state, lines, first_line, spell_name);
-    let index = push_replacement_spell_line(state, lines, first_line + 1, &input)?;
+    push_spell_detail_lines(state, lines, first_line + 1, spell_id, is_link)
+}
+
+fn push_spell_detail_lines(
+    state: &mut LuaState,
+    lines: Val,
+    first_line: i64,
+    spell_id: u32,
+    is_link: bool,
+) -> rilua::LuaResult<()> {
+    let input = read_spell_tooltip_input(state, spell_id);
+    let index = push_replacement_spell_line(state, lines, first_line, &input)?;
     let index = push_azerite_annotation_line(state, lines, index, &input);
     let index = push_cost_range_lines(state, lines, index, spell_id, &input);
     let index = push_cast_and_recast_lines(state, lines, index, &input, is_link)?;
     let index = push_cooldown_line(state, lines, index, &input);
     push_spell_description_line(state, lines, index, spell_id);
     Ok(())
+}
+
+// R88h194: the name row carries subtext in both modes. The ordinary details
+// follow in enhanced mode. Keep the supplied form title and avoid fabricated
+// descriptions for spell IDs absent from our catalog.
+pub(super) fn append_stance_spell_content(
+    state: &mut LuaState,
+    tooltip: Val,
+    spell_id: u32,
+    name: &str,
+) -> rilua::LuaResult<()> {
+    let lines = table_get(state, tooltip, "lines");
+    if !super::uses_stance_spell_content() {
+        super::builders::push_plain_line(state, lines, 1, name);
+        return Ok(());
+    }
+    append_stance_title(state, tooltip, spell_id, name);
+    let enhanced = borrow_state(state)?.cvars.get_bool("UberTooltips");
+    let has_description = crate::spell_descriptions::get_spell_description(spell_id)
+        .is_some_and(|description| !description.is_empty());
+    if enhanced && has_description {
+        push_spell_detail_lines(state, lines, 2, spell_id, false)?;
+        set_spell_tooltip_width_hint(state, tooltip);
+    }
+    Ok(())
+}
+
+fn append_stance_title(state: &mut LuaState, tooltip: Val, spell_id: u32, name: &str) {
+    let subtext = spells::get_spell(spell_id)
+        .map(|spell| spell.subtext)
+        .filter(|subtext| !subtext.is_empty());
+    if let Some(subtext) = subtext {
+        super::append_double_line(
+            state,
+            tooltip,
+            LINE_TYPE_SPELL_NAME,
+            name,
+            None,
+            subtext,
+            None,
+        );
+    } else {
+        let lines = table_get(state, tooltip, "lines");
+        super::builders::push_plain_line(state, lines, 1, name);
+    }
 }
 
 fn read_spell_tooltip_input(
