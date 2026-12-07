@@ -2,6 +2,13 @@
 
 Lessons learned on 2026-10-23: cached Blizzard source is not proof of a runtime-selected consumer, and a passing consumer boundary is not necessarily producer acceptance. Findings below came from static reachability and test reviews; they do not claim executed RED/GREEN.
 
+## Retail console, cinematics, campaign lore, report sender, and expansion locks
+
+- **VERIFIED (Retail 70783):** `Blizzard_Console.toc:5,9–10` selects `Blizzard_Console.lua:335–343,404–406`. The original console writes through the CVar registry and lists name matches through Control-Tab; [console commands](../../specs/console-command-catalog.md) separates Retail consumption from Forever R88h202 native observations.
+- **VERIFIED (Retail 70783):** `Blizzard_GlueXML_Mainline.toc:6–7,24–25,71–72` selects `Mainline/CinematicsMenu.lua:162–252` and `Mainline/CharacterSelect/CharacterSelectListElements.lua:1230–1232`. The [movie download model](../../specs/performance-download-observations.md) keeps transfer state, prior bytes, and playback readiness distinct. The [expansion lock](../../specs/expansion-display-catalog.md) reads account ownership, not character expansion.
+- **VERIFIED (Retail 70783):** `Blizzard_UIPanels_Game_Mainline.toc:55,69–70` selects `Mainline/ItemRefHandlers.lua:226–235` and `Mainline/CampaignOverview.lua:23–52,101–113`. The [retained-line model](../../specs/chat-line-retention.md) supplies sender GUID and name independently of message text. The [campaign lore contract](../../specs/campaign-state.md) records the boundary between a supplied lore response and progression.
+- **VERIFIED (Retail 70783):** Although `Blizzard_FrameXML.toc:60` admits `PVPHonorSystem.lua`, the local `rewardPackID = nil` at line 264 prevents calls at lines 266–270. `CinematicsMenu.lua:22–24` defines an unused `IsMovieEntryReadable` helper; the selected menu does not call it. Neither path is claimed as runtime coverage.
+
 ## Forever console, difficulty, skills, social, and referral consumers
 
 - **VERIFIED (Forever 70707):** `Blizzard_Console.toc:9–10` selects the original console; `Blizzard_UnitPopup.toc:17` and `Blizzard_UnitPopupShared.toc:9` select the dungeon and raid click paths; `Blizzard_UIPanels_Game.toc:71–72` selects the Camelot Skills pane; `Blizzard_FriendsFrame.toc:15–19` selects the Camelot Friends frame. `Blizzard_RecruitAFriend.toc:6–8` selects the in-game reward and recruitment routes.

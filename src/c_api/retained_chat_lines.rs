@@ -4,9 +4,29 @@ use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
+#[derive(Default)]
+pub(crate) struct RetainedChatLine {
+    text: Option<String>,
+    #[cfg(feature = "client-retail")]
+    pub(crate) sender: Option<ChatLineSender>,
+}
+
+#[cfg(feature = "client-retail")]
+pub(crate) struct ChatLineSender {
+    pub(crate) guid: String,
+    pub(crate) name: String,
+}
+
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "IsValidChatLine", is_valid_chat_line)?;
-    table_set_rust_fn_static(state, namespace, "GetChatLineText", get_chat_line_text)
+    table_set_rust_fn_static(state, namespace, "GetChatLineText", get_chat_line_text)?;
+    // Retail ChatInfoDocumentation.lua:146–175.
+    #[cfg(feature = "client-retail")]
+    {
+        table_set_rust_fn_static(state, namespace, "GetChatLineSenderGUID", sender_guid)?;
+        table_set_rust_fn_static(state, namespace, "GetChatLineSenderName", sender_name)?;
+    }
+    Ok(())
 }
 
 fn is_valid_chat_line(state: &mut LuaState) -> LuaResult<u32> {
@@ -26,9 +46,12 @@ fn is_valid_chat_line(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn register_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
-    builder
+    let builder = builder
         .set_function("SetChatLineRetained", set_retained)?
-        .set_function("SetRetainedChatLineText", set_text)
+        .set_function("SetRetainedChatLineText", set_text)?;
+    #[cfg(feature = "client-retail")]
+    let builder = builder.set_function("SetRetainedChatLineSender", set_sender)?;
+    Ok(builder)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -42,7 +65,7 @@ fn set_retained(state: &mut LuaState) -> LuaResult<u32> {
     }
     let mut sim = borrow_state_mut(state)?;
     if retained {
-        sim.retained_chat_lines.entry(id).or_insert(None);
+        sim.retained_chat_lines.entry(id).or_default();
     } else {
         sim.retained_chat_lines.remove(&id);
     }
@@ -57,8 +80,7 @@ fn get_chat_line_text(state: &mut LuaState) -> LuaResult<u32> {
     let text = borrow_state(state)?
         .retained_chat_lines
         .get(&id)
-        .cloned()
-        .flatten();
+        .and_then(|line| line.text.clone());
     let value = text
         .map(|text| create_string(state, &text))
         .unwrap_or(Val::Nil);
@@ -76,6 +98,59 @@ fn set_text(state: &mut LuaState) -> LuaResult<u32> {
         return Err(rilua::runtime_error("expected positive chat line ID"));
     }
     let mut sim = borrow_state_mut(state)?;
-    sim.retained_chat_lines.insert(id, Some(text));
+    sim.retained_chat_lines.entry(id).or_default().text = Some(text);
+    Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+fn sender_guid(state: &mut LuaState) -> LuaResult<u32> {
+    publish_sender_field(state, |sender| &sender.guid)
+}
+
+#[cfg(feature = "client-retail")]
+fn sender_name(state: &mut LuaState) -> LuaResult<u32> {
+    publish_sender_field(state, |sender| &sender.name)
+}
+
+#[cfg(feature = "client-retail")]
+fn publish_sender_field(
+    state: &mut LuaState,
+    select: impl FnOnce(&ChatLineSender) -> &str,
+) -> LuaResult<u32> {
+    use crate::lua_api::methods::create_string;
+    use crate::lua_bridge::FromStack;
+    use rilua::table_security::wrap_host_secret_string;
+    let id = i64::from_stack(state, 1)?;
+    let sim = borrow_state(state)?;
+    let restricted = sim.chat_messaging_lockdown;
+    let text = sim
+        .retained_chat_lines
+        .get(&id)
+        .and_then(|line| line.sender.as_ref())
+        .map(|sender| select(sender).to_owned());
+    drop(sim);
+    let value = match text {
+        Some(text) if restricted => wrap_host_secret_string(state, &text),
+        Some(text) => create_string(state, &text),
+        None => Val::Nil,
+    };
+    state.push(value);
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn set_sender(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::methods::borrow_state_mut;
+    use crate::lua_bridge::FromStack;
+    let id = i64::from_stack(state, 1)?;
+    let guid = String::from_stack(state, 2)?;
+    let name = String::from_stack(state, 3)?;
+    if id <= 0 || guid.is_empty() || name.is_empty() {
+        return Err(rilua::runtime_error(
+            "SetRetainedChatLineSender: expected a positive line ID and a sender",
+        ));
+    }
+    let mut sim = borrow_state_mut(state)?;
+    sim.retained_chat_lines.entry(id).or_default().sender = Some(ChatLineSender { guid, name });
     Ok(0)
 }

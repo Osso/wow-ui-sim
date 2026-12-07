@@ -322,6 +322,14 @@ macro_rules! build_empty_sim_state {
             host_chat_inputs: crate::lua_api::host_chat_inputs::HostChatInputs::default(),
             #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
             performance_inputs: crate::lua_api::performance_inputs::PerformanceInputs::default(),
+            #[cfg(feature = "client-retail")]
+            ui_cinematics: Vec::new(),
+            #[cfg(feature = "client-retail")]
+            playable_movies: HashSet::new(),
+            #[cfg(feature = "client-retail")]
+            campaign_lore: HashMap::new(),
+            #[cfg(feature = "client-retail")]
+            account_expansion_level: None,
             #[cfg(feature = "retail-12-0-7")]
             url_texture_inputs: crate::c_api::url_texture_inputs::UrlTextureInputs::default(),
             #[cfg(feature = "retail-12-0-7")]

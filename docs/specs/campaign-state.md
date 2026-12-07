@@ -14,6 +14,8 @@
 - [x] **INFERRED:** `A_Admin.SetQuestCampaignHeaders(rowsJson)` stages a list of distinct positive `id` values and nonempty `name` values. `C_QuestLog.UpdateCampaignHeaders()` publishes the staged snapshot. The original quest log replaces previously visible standalone headers with those supplied by the host.
 - [ ] Optional `CampaignInfo` fields default to empty strings or false. Published campaign headers lead the numbered log. The update returns no values and emits one simulator `QUEST_LOG_UPDATE` only on a change.
 
+- [ ] **INFERRED (Retail):** `C_LoreText.RequestLoreTextForCampaignID` publishes host-supplied entries for the requested campaign in order through `LORE_TEXT_UPDATED_CAMPAIGN`. A request without supplied data produces no event. `LoreTextDocumentation.lua:11,27,40` verifies the API, event payload and entry fields. Native cache miss and delivery timing are UNKNOWN.
+
 ## How it works
 
 - [C API boundary](../wiki/index.md)
@@ -22,6 +24,7 @@
 ## Implementation inventory
 
 - `src/c_api/c_campaign_info.rs` — projects supplied quest/chapter associations and published campaign metadata; keeps the existing missing-row result.
+- `src/c_api/c_lore_text.rs` — delivers supplied lore rows without deriving campaign progression.
 - `src/lua_api/sim_substates/quest_log.rs` — stores simulator-supplied campaign associations and chapter IDs.
 - `src/c_api/c_quest_log/campaign_headers.rs` — stages and publishes standalone header and metadata records.
 
@@ -31,6 +34,7 @@
 - `tests/campaign_info.rs::campaign_chapters_project_supplied_ids`
 - `tests/campaign_state_consumer.rs::campaign_header_does_not_infer_progress_from_quest_associations`
 - `tests/retail_namespace_consumers.rs::original_quest_log_rebuilds_supplied_campaign_headers`
+- `tests/api_gaps_76.rs::retail_campaign_overview_shows_requested_lore`
 
 ## Known gaps (current cycle)
 
@@ -41,4 +45,4 @@
 
 ## Out of scope
 
-- Native condition writers, chapter completion rules, events, protected-return edge cases, and live-client catalog parity.
+- Native condition writers, chapter completion rules, other campaign events, protected-return edge cases, and live-client catalog parity.

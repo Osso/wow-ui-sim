@@ -29,12 +29,28 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetDownloadedPercentage",
         downloaded_percentage,
     )?;
+    register_movie_observations(state)
+}
+
+fn register_movie_observations(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
         state.global,
         "GetMovieDownloadProgress",
         movie_download,
-    )
+    )?;
+    #[cfg(feature = "client-retail")]
+    register_movie_controls(state)?;
+    Ok(())
+}
+
+#[cfg(feature = "client-retail")]
+fn register_movie_controls(state: &mut LuaState) -> LuaResult<()> {
+    // Retail MovieDocumentation.lua:10,37,52,82.
+    table_set_rust_fn_static(state, state.global, "IsMovieLocal", is_movie_local)?;
+    table_set_rust_fn_static(state, state.global, "IsMoviePlayable", is_movie_playable)?;
+    table_set_rust_fn_static(state, state.global, "PreloadMovie", preload_movie)?;
+    table_set_rust_fn_static(state, state.global, "CancelPreloadingMovie", pause_movie)
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -142,6 +158,68 @@ fn movie_download(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(row.downloaded));
     state.push(Val::Num(row.total));
     Ok(3)
+}
+
+#[cfg(feature = "client-retail")]
+fn is_movie_local(state: &mut LuaState) -> LuaResult<u32> {
+    let id = movie_id(state)?;
+    let local = {
+        let sim = borrow_state(state)?;
+        movie_is_local(&sim, id)
+    };
+    state.push(Val::Bool(local));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn movie_is_local(sim: &crate::lua_api::SimState, id: i32) -> bool {
+    sim.performance_inputs
+        .movie_downloads
+        .get(&id)
+        .is_some_and(movie_download_complete)
+}
+
+#[cfg(feature = "client-retail")]
+fn is_movie_playable(state: &mut LuaState) -> LuaResult<u32> {
+    let id = movie_id(state)?;
+    let playable = {
+        let sim = borrow_state(state)?;
+        movie_is_local(&sim, id) || sim.playable_movies.contains(&id)
+    };
+    state.push(Val::Bool(playable));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn preload_movie(state: &mut LuaState) -> LuaResult<u32> {
+    let id = movie_id(state)?;
+    let mut sim = borrow_state_mut(state)?;
+    // INFERRED: start a known incomplete transfer; host supplies subsequent progress.
+    if let Some(row) = sim.performance_inputs.movie_downloads.get_mut(&id)
+        && row.downloaded < row.total
+    {
+        row.in_progress = true;
+    }
+    Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+fn pause_movie(state: &mut LuaState) -> LuaResult<u32> {
+    let id = movie_id(state)?;
+    if let Some(row) = borrow_state_mut(state)?
+        .performance_inputs
+        .movie_downloads
+        .get_mut(&id)
+    {
+        row.in_progress = false;
+    }
+    Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+fn movie_download_complete(row: &MovieDownloadProgress) -> bool {
+    // INFERRED: only a complete, nonempty host observation represents a local movie.
+    row.total > 0.0 && row.downloaded == row.total
 }
 
 fn set_movie_download(state: &mut LuaState) -> LuaResult<u32> {

@@ -1,5 +1,7 @@
 # Expansion display catalog
 
+**INFERRED (Retail):** `CanUpgradeToCurrentExpansion` compares the supplied account-owned expansion with the advertised current expansion. If ownership is not supplied, the account owns the current expansion in the default scenario. The original Character Select lock uses the Boolean to decide whether an expansion purchase can unlock a character (`Mainline/CharacterSelect/CharacterSelectListElements.lua:1230–1232`). `ExpansionDocumentation.lua:10` verifies the Boolean result; other native offer gates remain UNKNOWN. `tests/api_gaps_76.rs` tests both owned and unowned cases.
+
 VERIFIED: Retail and Forever `ExpansionDocumentation.lua:55–66` and `:64–75` declare `GetExpansionDisplayInfo(expansionLevel, desiredReleaseType)` with a nilable `ExpansionDisplayInfo`. Retail `Blizzard_GlueXML_Mainline.toc:33` selects `Mainline/CharacterSelect.lua:1152–1164`, which reads the upgrade expansion display to obtain its features and texture kit.
 
 ## What it must do

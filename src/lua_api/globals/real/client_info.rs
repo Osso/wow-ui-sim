@@ -17,6 +17,9 @@ use rilua::{LuaApiMut, LuaResult, Val};
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetBuildInfo", get_build_info)?;
     register_expansion_queries(lua)?;
+    // Retail ExpansionDocumentation.lua:10.
+    #[cfg(feature = "client-retail")]
+    LuaApiMut::register_function(lua, "CanUpgradeToCurrentExpansion", can_upgrade_expansion)?;
     LuaApiMut::register_function(lua, "GetLocale", get_locale)?;
     LuaApiMut::register_function(
         lua,
@@ -115,9 +118,30 @@ fn get_client_display_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(feature = "client-wowforever")]
 fn get_account_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
     get_client_display_expansion_level(state)
+}
+
+#[cfg(feature = "client-retail")]
+fn get_account_expansion_level(state: &mut LuaState) -> LuaResult<u32> {
+    let level = account_expansion_level(state)?;
+    state.push(Val::Num(f64::from(level)));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn account_expansion_level(state: &LuaState) -> LuaResult<i32> {
+    let account_level = crate::lua_api::methods::borrow_state(state)?.account_expansion_level;
+    Ok(account_level.unwrap_or(CLIENT_DISPLAY_EXPANSION_LEVEL as i32))
+}
+
+#[cfg(feature = "client-retail")]
+fn can_upgrade_expansion(state: &mut LuaState) -> LuaResult<u32> {
+    // INFERRED: compare ownership with the advertised expansion. Native offer gates are unknown.
+    let can_upgrade = account_expansion_level(state)? < CLIENT_DISPLAY_EXPANSION_LEVEL as i32;
+    state.push(Val::Bool(can_upgrade));
+    Ok(1)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

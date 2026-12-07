@@ -234,7 +234,8 @@ static NAMESPACE_EMPTY_TABLE_STUBS: &[NsStub] = &[
     ("C_AreaPoiInfo", "GetQuestHubsForMap", stub_empty_table),
     // C_AuctionHouse GetBrowseResults is SimState-backed in
     // missing_surface/auction_house.rs, not a stub.
-    // C_CinematicList
+    // Other profiles retain their existing unmodeled cinematic list.
+    #[cfg(not(feature = "client-retail"))]
     ("C_CinematicList", "GetUICinematicList", stub_empty_table),
     // C_ClassTalents GetConfigIDsBySpecID is TalentState-backed in
     // missing_surface/traits.rs, not a stub.

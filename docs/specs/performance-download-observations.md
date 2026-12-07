@@ -5,6 +5,8 @@ Both pinned clients declare `GetFrameCPUUsage` (`PerformanceDocumentation.lua:50
 ## What it must do
 
 - [ ] `A_Admin.SetMovieDownloadProgress(movieID, inProgress, downloaded, total)` supplies a per-movie observation. IDs are positive integral; sizes are exact nonnegative integers; downloaded cannot exceed total, and an active transfer requires nonzero total. Missing records give false, 0, 0. The original sequence consumer aggregates the distinct records.
+- [ ] **INFERRED (Retail):** `IsMovieLocal` reports true for a known movie whose nonzero download size is complete. The original Glue menu shows Play instead of Download for a complete row. The menu list comes from host-supplied cinematic entries; without rows the list is empty. `MovieDocumentation.lua:37` and `CinematicListDocumentation.lua:11,30` verify the query and catalog shapes, not native cache rules.
+- [ ] **INFERRED (Retail):** `IsMoviePlayable` reports whether the movie is local or has explicit host playback readiness. The original Glue menu distinguishes a playable partial download from one that still waits for more data. `PreloadMovie` starts a known incomplete transfer and `CancelPreloadingMovie` pauses the selected transfer without changing downloaded bytes. Both update the observation that `GetMovieDownloadProgress` reads; neither performs network I/O. `MovieDocumentation.lua:10,52,82` verifies the API shapes. Native thresholds, timing, and byte retention are UNKNOWN.
 - [ ] `A_Admin.SetDownloadedPercentage(fraction)` accepts a finite value from 0 through 1. The unsupplied simulator remains fully cached (1, the existing stock scenario); native initial percentage is not inferred.
 - [ ] Retail and Forever expose host-supplied file-streaming and background-loading status from `PerformanceInputs`, defaulting to zero for the existing fully cached scenario. INFERRED: the statuses are independent observations, not a host download service. Both pins declare the numeric queries in `StreamingDocumentation.lua:19,37`. The selected `Blizzard_MicroMenu/Mainline/MainMenuBarMicroButtons.lua` (Retail:1795–1825; Forever:1985–2015) uses file status first, then nonzero background status when file status is zero. Test the original button with idle, file download, background download, and overlapping input.
 - [ ] `A_Admin.SetFrameCPUUsage(frame, includeChildren, callTime, callCount)` supplies explicit observations for an actual frame and scope. Time is finite/nonnegative; count is an exact nonnegative integer. Unobserved keys remain 0, 0, and omission of includeChildren in the query means false.
@@ -17,12 +19,14 @@ Both pinned clients declare `GetFrameCPUUsage` (`PerformanceDocumentation.lua:50
 
 - `src/lua_api/globals/real/performance_observations.rs` — host download/frame observations and legacy global queries.
 - `src/lua_api/performance_inputs.rs` — corresponding state.
+- `src/c_api/c_cinematic_list.rs` — host-supplied Glue menu entries.
 - `src/c_api/performance_bar.rs` — protocol observations shared by Retail and Forever.
 
 ## Tests asserting this spec
 
 - `tests/api_gaps_47_consumers.rs` — original Game Menu tooltip distinguishes endpoint families and shows no CPU share before sampling, then positive shares bounded by measured application work.
 - `tests/net_stats.rs` — original selected movie sequence utility and distinct live inputs.
+- `tests/api_gaps_76.rs` — original Glue cinematic buttons.
 
 ## Known gaps (current cycle)
 

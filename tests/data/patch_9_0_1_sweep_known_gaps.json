@@ -47,7 +47,6 @@
   "wt-global-api-C_LegendaryCrafting.UpgradeRuneforgeLegendary-344",
   "wt-global-api-C_LevelSquish.ConvertFollowerLevel-345",
   "wt-global-api-C_LevelSquish.ConvertPlayerLevel-346",
-  "wt-global-api-C_LoreText.RequestLoreTextForCampaignID-347",
   "wt-global-api-C_ReportSystem.CanReportPlayerForLanguage-448",
   "wt-global-api-C_ReportSystem.ReportStuckInCombat-449",
   "wt-global-api-C_Soulbinds.CanResetConduitsInSoulbind-455",
