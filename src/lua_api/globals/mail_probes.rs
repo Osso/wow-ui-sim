@@ -234,11 +234,16 @@ fn push_inbox_header(state: &mut LuaState, mail: &MailMessage) {
     state.push(item_count);
     state.push(Val::Bool(mail.was_read));
     state.push(Val::Bool(mail.was_returned));
-    state.push(Val::Bool(
-        !mail.body.is_empty() || !mail.items.is_empty() || mail.money > 0,
-    ));
+    state.push(Val::Bool(inbox_text_copied(mail)));
     state.push(Val::Bool(mail.can_reply));
     state.push(Val::Bool(mail.is_gm));
+}
+
+fn inbox_text_copied(mail: &MailMessage) -> bool {
+    if ACTIVE == ClientProfile::WowForever {
+        return mail.text_copied;
+    }
+    !mail.body.is_empty() || !mail.items.is_empty() || mail.money > 0
 }
 
 fn get_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
@@ -269,9 +274,24 @@ fn get_inbox_item_link(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+fn read_inbox_body(state: &LuaState, raw_index: f64) -> Option<MailMessage> {
+    if ACTIVE != ClientProfile::WowForever {
+        return inbox_entry(state, raw_index);
+    }
+    let index = mailbox_index(raw_index)?;
+    let mut sim = borrow_state_mut(state).ok()?;
+    let mail = sim.player.inbox.get_mut(index)?;
+    let newly_read = !std::mem::replace(&mut mail.was_read, true);
+    let snapshot = mail.clone();
+    if newly_read {
+        sim.player.refresh_pending_mail_senders();
+    }
+    Some(snapshot)
+}
+
 fn get_inbox_text(state: &mut LuaState) -> LuaResult<u32> {
     let raw_index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0);
-    let Some(mail) = inbox_entry(state, raw_index) else {
+    let Some(mail) = read_inbox_body(state, raw_index) else {
         return Ok(0);
     };
     let body = create_string(state, &mail.body);
@@ -280,7 +300,9 @@ fn get_inbox_text(state: &mut LuaState) -> LuaResult<u32> {
     state.push(body);
     state.push(empty_sender);
     state.push(empty_subject);
-    state.push(Val::Bool(true));
+    state.push(Val::Bool(
+        ACTIVE != ClientProfile::WowForever || mail.can_copy_text(),
+    ));
     state.push(Val::Bool(false));
     state.push(Val::Bool(false));
     Ok(6)

@@ -1720,6 +1720,8 @@ pub(crate) fn build_mail(
         days_left: 30.0,
         was_read: false,
         was_returned: false,
+        text_copy_eligible: false,
+        text_copied: false,
         can_reply: true,
         is_gm: false,
         stationery_icon: 0,

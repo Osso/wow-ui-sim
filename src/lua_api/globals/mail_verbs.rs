@@ -288,6 +288,40 @@ fn settle_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+#[cfg(feature = "client-wowforever")]
+fn take_inbox_text_item(state: &mut LuaState) -> LuaResult<u32> {
+    crate::c_api::c_mail::execute_retrieval(state, |state| {
+        let Some(index) = stack_i32(state, 1).and_then(inbox_index) else {
+            return Ok(0);
+        };
+        let bag = settle_letter_copy(&mut *borrow_state_mut(state)?, index);
+        if let Some(bag) = bag {
+            crate::c_api::new_items::publish_bag_receipt(state, bag)?;
+            super::state_backed_queries::dispatch_event_now(state, "MAIL_INBOX_UPDATE", &[])?;
+        }
+        Ok(0)
+    })
+}
+
+#[cfg(feature = "client-wowforever")]
+fn settle_letter_copy(sim: &mut SimState, index: usize) -> Option<i32> {
+    let mail = sim.player.inbox.get(index)?;
+    if !mail.can_copy_text() {
+        return None;
+    }
+    let text = super::real::interaction_dialogs::ItemText {
+        item: mail.subject.clone(),
+        creator: Some(mail.sender.clone()),
+        pages: vec![mail.body.clone()],
+        material: None,
+        page: 1,
+        is_full_page: false,
+    };
+    let bag = super::real::interaction_dialogs::receive_letter(sim, text)?;
+    sim.player.inbox[index].text_copied = true;
+    Some(bag)
+}
+
 fn auto_loot_mail_item(state: &mut LuaState) -> LuaResult<u32> {
     crate::c_api::c_mail::execute_retrieval(state, |state| {
         clear_inbox_payload_from_stack(state, true)
@@ -663,6 +697,10 @@ fn register_inbox_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "CloseInbox", close_inbox)?;
     LuaApiMut::register_function(lua, "CheckInbox", check_inbox)?;
     LuaApiMut::register_function(lua, "TakeInboxItem", take_inbox_item)?;
+    #[cfg(feature = "client-wowforever")]
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        LuaApiMut::register_function(lua, "TakeInboxTextItem", take_inbox_text_item)?;
+    }
     LuaApiMut::register_function(lua, "TakeInboxMoney", take_inbox_money)?;
     LuaApiMut::register_function(lua, "AutoLootMailItem", auto_loot_mail_item)?;
     LuaApiMut::register_function(lua, "DeleteInboxItem", delete_inbox_item)?;
