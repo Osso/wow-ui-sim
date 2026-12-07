@@ -1,3 +1,7 @@
+## [2026-12-07] implementation | Addon-chat restriction, map emotes, and name rejection
+
+[Selected original consumers](investigations/consumer-selection-and-red-proof.md#broadcaster-world-map-emote-and-character-name-feedback) record startup load decisions, request-only emotes, and Retail's localized name rejection.
+
 ## [2026-12-07] implementation | Forever basic service reads
 
 [Selected Forever consumers](investigations/consumer-selection-and-red-proof.md#forever-basic-service-consumers) connect combat history, social UI, narration, warnings and tutorial choices to simulator inputs.
