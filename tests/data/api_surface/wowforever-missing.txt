@@ -656,13 +656,10 @@ SendSubscriptionInterstitialResponse # not-yet
 SetConsoleKey # not-yet
 SetCursorByMode # not-yet
 SetCursorVirtualItem # not-yet
-SetDungeonDifficultyID # not-yet
 SetErrorCallstackHeight # not-yet: temporary Lua workaround
 SetEuropeanNumbers # not-yet
-SetLegacyRaidDifficultyID # not-yet
 SetPortraitTexture # not-yet: temporary Lua workaround
 SetPortraitTextureFromCreatureDisplayID # not-yet: temporary Lua workaround
-SetRaidDifficultyID # not-yet
 SetTaxiBenchmarkMode # not-yet
 SetUnitCursorTexture # not-yet
 ShouldDisplayStoryModeTooltipInSocialFrame # not-yet

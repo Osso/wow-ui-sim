@@ -542,11 +542,8 @@ pub struct WorldState {
     pub instance_type: String,
     pub instance_difficulty: i32,
     pub story_raid_social_tooltip: bool,
-    #[cfg(feature = "client-retail")]
     pub selected_dungeon_difficulty: Option<i32>,
-    #[cfg(feature = "client-retail")]
     pub selected_raid_difficulty: Option<i32>,
-    #[cfg(feature = "client-retail")]
     pub selected_legacy_raid_difficulty: Option<i32>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub instance_reset_requests: u64,

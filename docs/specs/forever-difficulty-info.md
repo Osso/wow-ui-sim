@@ -21,6 +21,12 @@ A_Admin.SetDifficultyInfoObservations([=[[
 
 VERIFIED: both pinned `Blizzard_APIDocumentationGenerated/InstanceDocumentation.lua:60–82` declare the eleven results. `Blizzard_FrameXMLUtil/DifficultyUtil_Shared.lua:101` (Retail) and `:105` (Forever) select result ten, caching it per difficulty ID. Hosts must supply rows before the original consumer caches them. No Forever difficulty catalog or flag derivation is inferred. Native miss arity is unverified; zero results is the simulator's empty observation contract.
 
+### Local difficulty selection
+
+- [ ] **VERIFIED (Forever 70707 declarations):** `InstanceDocumentation.lua:199,209,220` declares the dungeon, legacy raid and raid selectors. The raid selectors also accept an optional `force` flag.
+- [ ] **INFERRED:** Outside an instance, each selector updates the corresponding local preference for IDs in the original menu family. This does not change the observed instance or constitute server acceptance. `force` and dynamic in-instance switching remain unmodeled.
+- [ ] The original Unit Popup buttons select normal and heroic dungeons, different primary raid difficulties, and different legacy raid sizes. Legacy size matching reads the supplied catalog.
+
 ## How it works
 
 - [Instance model and API architecture](../lua-api.md)
@@ -29,11 +35,13 @@ VERIFIED: both pinned `Blizzard_APIDocumentationGenerated/InstanceDocumentation.
 
 - `src/lua_api/globals/real/forever_difficulty_info.rs` — validated Forever catalog and query.
 - `src/lua_api/globals/real/difficulty_info.rs` — unchanged Retail DB2 query.
+- `src/lua_api/globals/real/instance_legacy.rs` — local difficulty selection shared with Retail.
 
 ## Tests asserting this spec
 
 - `tests/difficulty_info.rs` — original selected utility, distinct counts, full result tuples and atomic replacement.
 - `tests/startup_api_glue.rs` — no pre-Game utility-provider assertion is weakened.
+- `tests/forever_startup_services.rs` — selected original Unit Popup actions and the resulting preferences.
 
 ## Known gaps (current cycle)
 
