@@ -216,7 +216,6 @@ C_ConsoleScriptCollection.GetScriptData # not-yet
 C_Container.ContainerRefundItemPurchase # not-yet
 C_Container.ShowContainerSellCursor # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
-C_CovenantSanctumUI.DepositAnima # not-yet: temporary Lua workaround
 C_CurrencyInfo.GetPlayerCurrencyCategoryInfo # not-yet
 C_CurrencyInfo.RequestCurrencyFromAccountCharacter # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet
