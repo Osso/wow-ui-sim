@@ -47,6 +47,12 @@ pub(crate) struct GlobalObservations {
     played_seconds: Option<(u32, u32)>,
     special_splash_screen: bool,
     splash_frame_allowed: bool,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    character_newly_boosted: bool,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    current_arena_season: u32,
+    #[cfg(feature = "client-retail")]
+    party_lfg_backfill_allowed: bool,
     cpu_bound: Option<bool>,
     pub(super) talent_master_in_range: bool,
     pvp_gear_stat_rules: bool,
