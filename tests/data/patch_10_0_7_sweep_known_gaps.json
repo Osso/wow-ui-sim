@@ -6,8 +6,6 @@
   "wt-cvars-vrsValarUseMotionVectors-113",
   "wt-cvars-vrsValarUseWeberFechner-114",
   "wt-cvars-vrsValarWeberFechnerConstant-115",
-  "wt-global-api-C_ChatInfo.GetChatLineSenderGUID-25",
-  "wt-global-api-C_ChatInfo.GetChatLineSenderName-26",
   "wt-global-api-C_ChatInfo.RequestCanLocalWhisperTarget-29",
   "wt-global-api-C_ConsoleScriptCollection.GetScriptData-34",
   "wt-global-api-C_PlayerInteractionManager.InteractUnit-71",
