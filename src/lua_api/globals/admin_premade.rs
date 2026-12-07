@@ -22,7 +22,6 @@ pub(super) fn add_premade_listing(state: &mut LuaState) -> LuaResult<u32> {
     let mut st = borrow_state_mut(state)?;
     let id = st.world.premade_listings.len() as u32 + 1;
     st.world.premade_listings.push(PremadeListing {
-        metadata: Default::default(),
         search_result_id: id,
         name,
         comment,
@@ -30,22 +29,9 @@ pub(super) fn add_premade_listing(state: &mut LuaState) -> LuaResult<u32> {
         activity_id,
         num_members: num,
         max_members: max,
-        voice_chat: String::new(),
-        auto_accept: false,
-        is_delisted: false,
         party_guid: format!("Party-3-0000-1234-{:08X}", id),
-        tanks: 0,
-        healers: 0,
         damagers: num,
-        no_role: 0,
-        classes_by_role: std::collections::HashMap::new(),
-        general_playstyle: 0,
-        cross_faction_listing: false,
-        leader_faction_group: 0,
-        num_bnet_friends: 0,
-        num_char_friends: 0,
-        num_guild_mates: 0,
-        members: Vec::new(),
+        ..Default::default()
     });
     drop(st);
     state.push(Val::Num(id as f64));

@@ -6,6 +6,7 @@ Contract for the original Retail panel consumer.
 
 - [x] The original Start a Group button opens a listing editor for Dungeons and Raids and assigns an activity from the chosen category.
 - [ ] Activity and group filters use the declared Retail PvE/PvP bits (4/8).
+- [x] INFERRED: `CreateScenarioListing` uses the active listing lifecycle and retains the scenario ID, activity, item level, auto-accept and privacy inputs in the listing (Retail `LFGListInfoDocumentation.lua:86–103`, original `Mainline/LFGList.lua:1245`). VERIFIED (R88h188): zero or unresolved scenario ID rejects. Other native validation is UNKNOWN.
 - [ ] INFERRED: the expensive activity read reports a supplied current-area flag. An associated owned challenge map returns its activity, group and keystone level and selects that activity in Dungeons. An absent association returns nothing. A prebuilt title uses the activity name and supplied matching keystone level.
 
 ## Implementation inventory

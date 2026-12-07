@@ -92,6 +92,10 @@ pub(crate) fn notify_listing_changed(state: &mut LuaState, result_id: u32) -> Lu
 pub struct SearchMetadata {
     pub has_self: bool,
     pub quest_id: Option<u32>,
+    pub scenario_id: Option<u32>,
+    pub bnet_friends: Vec<String>,
+    pub character_friends: Vec<String>,
+    pub guild_mates: Vec<String>,
     pub defeated_encounters: Vec<String>,
     pub overall_dungeon_score: Option<f64>,
     pub best_dungeon_score: Option<DungeonScore>,
@@ -103,6 +107,7 @@ pub struct SearchMetadata {
 pub enum SearchTextFilter {
     Activity(u32),
     Quest(u32),
+    Scenario(u32),
 }
 
 pub(crate) fn clear_search_text_fields(state: &mut LuaState) -> LuaResult<u32> {
@@ -152,6 +157,7 @@ impl SearchTextFilter {
         match self {
             Self::Activity(id) => listing.activity_id == id,
             Self::Quest(id) => listing.metadata.quest_id == Some(id),
+            Self::Scenario(id) => listing.metadata.scenario_id == Some(id),
         }
     }
 }
@@ -290,4 +296,82 @@ pub(crate) fn report_advertisement(state: &mut LuaState) -> LuaResult<u32> {
         sim.lfg_advertisement_reports.push(id);
     }
     Ok(0)
+}
+
+// VERIFIED (R88h188): resolve a scenario row and publish its name to the registered box.
+// INFERRED: scenario association filters the locally supplied listing catalog.
+pub(crate) fn set_search_to_scenario(state: &mut LuaState) -> LuaResult<u32> {
+    let id = u32::from_stack(state, 1)?;
+    let name = borrow_state(state)?
+        .world
+        .premade_scenario_names
+        .get(&id)
+        .cloned();
+    let Some(name) = name else { return Ok(0) };
+    let Some(box_id) = find_search_editbox(state)? else {
+        return Ok(0);
+    };
+    borrow_state_mut(state)?.lfg_search_text_filter = Some(SearchTextFilter::Scenario(id));
+    crate::lua_api::frame::methods::text_attribute_event::set_frame_text_value(
+        state,
+        box_id,
+        Some(name),
+        false,
+    )?;
+    Ok(0)
+}
+
+// INFERRED: original LFGListSearchEntryUtil_GetFriendList consumes three ordered name arrays.
+pub(crate) fn search_result_friends(state: &mut LuaState) -> LuaResult<u32> {
+    let id = u32::from_stack(state, 1)?;
+    let Some(metadata) = crate::lua_api::globals::lfg_list::premade_listing(state, id)
+        .map(|listing| listing.metadata)
+    else {
+        return Ok(0);
+    };
+    for friends in [
+        metadata.bnet_friends,
+        metadata.character_friends,
+        metadata.guild_mates,
+    ] {
+        let array = create_table(state);
+        for (index, name) in friends.iter().filter(|name| !name.is_empty()).enumerate() {
+            let value = create_string(state, name);
+            super::helpers::set_table_array(state, array, index as i64 + 1, value);
+        }
+        state.push(array);
+    }
+    Ok(3)
+}
+
+pub(crate) fn accept_invite(state: &mut LuaState) -> LuaResult<u32> {
+    respond_to_invite(state, "inviteaccepted")
+}
+
+pub(crate) fn decline_invite(state: &mut LuaState) -> LuaResult<u32> {
+    respond_to_invite(state, "invitedeclined")
+}
+
+// VERIFIED (R88h188): pending choice is written before a result-update event.
+fn respond_to_invite(state: &mut LuaState, status: &str) -> LuaResult<u32> {
+    let id = u32::from_stack(state, 1)?;
+    if record_pending_choice(state, id, status)? {
+        fire_event_with_args(
+            state,
+            "LFG_LIST_SEARCH_RESULT_UPDATED",
+            vec![Val::Num(f64::from(id))],
+        )?;
+    }
+    Ok(0)
+}
+
+fn record_pending_choice(state: &mut LuaState, id: u32, status: &str) -> LuaResult<bool> {
+    let mut sim = borrow_state_mut(state)?;
+    let Some(app) = sim.lfg_applications.iter_mut().find(|app| {
+        app.search_result_id == id && app.status == "invited" && app.pending_status.is_none()
+    }) else {
+        return Ok(false);
+    };
+    app.pending_status = Some(status.to_owned());
+    Ok(true)
 }

@@ -221,3 +221,120 @@ fn original_vanilla_authentication_controls_listing_comment() {
         "#).unwrap();
     });
 }
+
+#[cfg(feature = "client-retail")]
+fn gap_group_finder_env() -> WowLuaEnv {
+    let env = crate::common::panel_fixtures::setup_env();
+    env.exec("assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder')); LFGListPVEStub_OnShow(LFGListPVEStub)").unwrap();
+    env
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_group_finder_scenario_creation_retains_supplied_details() {
+    let env = gap_group_finder_env();
+    seed_premade_scenarios(&env);
+    env.exec("assert(not C_LFGList.CreateScenarioListing(16, 320, true, true, 0)); assert(not C_LFGList.CreateScenarioListing(16, 320, true, true, 999))").unwrap();
+    for (id, level, private) in [(41, 320, true), (82, 415, false)] {
+        env.exec(&format!("LFGListEntryCreation_ListScenarioGroupInternal(LFGListFrame.EntryCreation, GROUP_FINDER_ACTIVITY_CUSTOM_PVE, {level}, true, {private}, {id})")).unwrap();
+        let entry = env.state().borrow().lfg_active_entry.clone().unwrap();
+        assert_eq!(entry.scenario_id, Some(id));
+        assert_eq!(entry.required_item_level, f64::from(level));
+        assert_eq!(entry.private_group, private);
+        env.exec("C_LFGList.RemoveListing()").unwrap();
+    }
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_group_finder_friends_list_uses_supplied_names() {
+    let env = gap_group_finder_env();
+    {
+        let state = env.state();
+        let mut sim = state.borrow_mut();
+        sim.world.premade_listings[0].metadata.bnet_friends = vec!["".into(), "Aster".into()];
+        sim.world.premade_listings[0].metadata.character_friends = vec!["Beryl".into()];
+        sim.world.premade_listings[1].metadata.guild_mates = vec!["Cedar".into()];
+    }
+    env.exec(r#"
+        C_LFGList.Search(2)
+        assert(select('#', C_LFGList.GetSearchResultFriends(99999)) == 0)
+        assert(#C_LFGList.GetSearchResultFriends(1) == 1)
+        local a = LFGListSearchEntryUtil_GetFriendList(1)
+        local b = LFGListSearchEntryUtil_GetFriendList(2)
+        assert(a:find('Aster') and a:find('Beryl') and not a:find('Cedar'), a)
+        assert(b:find('Cedar') and not b:find('Aster'), b)
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_group_finder_invite_dialog_records_each_choice() {
+    let env = gap_group_finder_env();
+    env.exec(INVITE_OBSERVER).unwrap();
+    for (id, accept) in [(1, true), (2, false), (3, true), (4, false)] {
+        let category = if id <= 2 { 2 } else { 3 };
+        let source = format!("C_LFGList.Search({category}); C_LFGList.ApplyToGroup({id}, false, false, true)");
+        env.exec(&source).unwrap();
+        seed_invited_application(&env, id);
+        let action = if accept { "Accept" } else { "Decline" };
+        env.exec(&format!("LFGListInviteDialog.resultID = {id}; LFGListInviteDialog_{action}(LFGListInviteDialog)")).unwrap();
+        let (pending, observed): (String, String) = env.eval(&format!("return select(3, C_LFGList.GetApplicationInfo({id})), InviteObserved[{id}]")).unwrap();
+        assert_eq!(pending, observed);
+        assert_eq!(pending, if accept { "inviteaccepted" } else { "invitedeclined" });
+    }
+}
+
+#[cfg(feature = "client-retail")]
+fn seed_invited_application(env: &WowLuaEnv, id: u32) {
+    let state = env.state();
+    let mut sim = state.borrow_mut();
+    let application = sim.lfg_applications.iter_mut().find(|app| app.search_result_id == id).unwrap();
+    application.status = "invited".into();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_group_finder_scenario_search_selects_matching_listings() {
+    let env = gap_group_finder_env();
+    seed_premade_scenarios(&env);
+    let (a, b): (i64, i64) = env.eval(SCENARIO_SEARCH_LISTINGS).unwrap();
+    let (a, b) = (u32::try_from(a).unwrap(), u32::try_from(b).unwrap());
+    {
+        let state = env.state();
+        let mut sim = state.borrow_mut();
+        for (id, scenario) in [(a, 41), (b, 82)] {
+            sim.world.premade_listings.iter_mut().find(|row| row.search_result_id == id).unwrap().metadata.scenario_id = Some(scenario);
+        }
+    }
+    for (scenario, expected, name) in [(41, a, "Scenario A"), (82, b, "Scenario B")] {
+        env.exec(&format!("LFGListCategorySelection_StartFindScenarioGroup(LFGListFrame.CategorySelection, {scenario})")).unwrap();
+        assert_eq!(env.state().borrow().lfg_search_result_ids, vec![expected]);
+        let text: String = env.eval("return LFGListFrame.SearchPanel.SearchBox:GetText()").unwrap();
+        assert_eq!(text, name);
+    }
+}
+
+#[cfg(feature = "client-retail")]
+const SCENARIO_SEARCH_LISTINGS: &str = r#"
+local a = A_Admin.AddPremadeListing('Scenario A', '', 1700, 1, 5)
+local b = A_Admin.AddPremadeListing('Scenario B', '', 1700, 1, 5)
+return a, b
+"#;
+
+#[cfg(feature = "client-retail")]
+fn seed_premade_scenarios(env: &WowLuaEnv) {
+    let state = env.state();
+    let mut sim = state.borrow_mut();
+    sim.world.premade_scenario_names = [(41, "Scenario A".into()), (82, "Scenario B".into())].into_iter().collect();
+}
+
+#[cfg(feature = "client-retail")]
+const INVITE_OBSERVER: &str = r#"
+InviteObserved = {}
+local observer = CreateFrame('Frame')
+observer:RegisterEvent('LFG_LIST_SEARCH_RESULT_UPDATED')
+observer:SetScript('OnEvent', function(_, _, id)
+    InviteObserved[id] = select(3, C_LFGList.GetApplicationInfo(id))
+end)
+"#;

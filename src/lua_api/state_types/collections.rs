@@ -539,6 +539,7 @@ pub struct TransmogAppearance {
 #[derive(Debug, Clone)]
 pub struct LfgActiveEntry {
     pub activity_ids: Vec<u32>,
+    pub scenario_id: Option<u32>,
     pub quest_id: Option<i32>,
     pub auto_accept: bool,
     pub cross_faction_listing: bool,
@@ -564,7 +565,7 @@ pub struct LfgActiveEntry {
 /// The role counts (`tanks` + `healers` + `damagers` + `no_role`) should
 /// equal `num_members` so `LFGListGroupDataDisplayEnumerate_Update` doesn't
 /// run off the end of its icon array.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct PremadeListing {
     pub metadata: crate::c_api::c_lfg_list_search::SearchMetadata,
     pub search_result_id: u32,
@@ -597,9 +598,6 @@ pub struct PremadeListing {
     pub cross_faction_listing: bool,
     /// `PLAYER_FACTION_GROUP` index of the leader: 0=Horde, 1=Alliance.
     pub leader_faction_group: i32,
-    pub num_bnet_friends: i32,
-    pub num_char_friends: i32,
-    pub num_guild_mates: i32,
     /// Supplied `LfgSearchResultPlayerInfo` rows in member-index order.
     pub members: Vec<crate::c_api::c_lfg_list_members::LfgSearchMember>,
 }

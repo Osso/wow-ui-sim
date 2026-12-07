@@ -9,7 +9,7 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_get, table_set,
 };
 use crate::lua_api::state_types::LfgActiveEntry;
-use crate::lua_bridge::stack_val;
+use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
@@ -71,6 +71,7 @@ fn read_create_data(state: &mut LuaState) -> LuaResult<LfgActiveEntry> {
     let created_at = borrow_state(state)?.clock_now();
     Ok(LfgActiveEntry {
         activity_ids: activity_ids(state, data)?,
+        scenario_id: None,
         quest_id: number_field(state, data, "questID")?.map(|id| id as i32),
         auto_accept: bool_field(state, data, "isAutoAccept")?,
         cross_faction_listing: bool_field(state, data, "isCrossFactionListing")?,
@@ -90,6 +91,10 @@ fn read_create_data(state: &mut LuaState) -> LuaResult<LfgActiveEntry> {
 /// `CreateListing(createData)` -> success. Fails while a listing is active.
 pub(crate) fn create_listing(state: &mut LuaState) -> LuaResult<u32> {
     let entry = read_create_data(state)?;
+    create_entry(state, entry)
+}
+
+fn create_entry(state: &mut LuaState, entry: LfgActiveEntry) -> LuaResult<u32> {
     let created = {
         let mut sim = borrow_state_mut(state)?;
         let free = sim.lfg_active_entry.is_none();
@@ -114,6 +119,7 @@ pub(crate) fn update_listing(state: &mut LuaState) -> LuaResult<u32> {
         match sim.lfg_active_entry.as_mut() {
             Some(active) => {
                 *active = LfgActiveEntry {
+                    scenario_id: active.scenario_id,
                     censored: active.censored,
                     created_at: active.created_at,
                     ..entry
@@ -249,4 +255,62 @@ pub(crate) fn publish_general_playstyle(state: &mut LuaState, info: Val, value: 
     if value != 0 {
         table_set(state, info, "generalPlaystyle", Val::Num(f64::from(value)));
     }
+}
+
+// VERIFIED (R88h188): zero/missing scenario records reject; additional native checks are UNKNOWN.
+// LFGListInfoDocumentation.lua:86-103. INFERRED: same listing lifecycle,
+// with a scenario association instead of a quest association.
+pub(crate) fn create_scenario_listing(state: &mut LuaState) -> LuaResult<u32> {
+    let activity = u32::from_stack(state, 1)?;
+    let item_level = f64::from_stack(state, 2)?;
+    let auto_accept = bool::from_stack(state, 3)?;
+    let private_group = bool::from_stack(state, 4)?;
+    let scenario_id = u32::from_stack(state, 5)?;
+    if scenario_id == 0
+        || !borrow_state(state)?
+            .world
+            .premade_scenario_names
+            .contains_key(&scenario_id)
+    {
+        state.push(Val::Bool(false));
+        return Ok(1);
+    }
+    let entry = scenario_entry(
+        state,
+        activity,
+        item_level,
+        auto_accept,
+        private_group,
+        scenario_id,
+    )?;
+    create_entry(state, entry)
+}
+
+fn scenario_entry(
+    state: &mut LuaState,
+    activity: u32,
+    item_level: f64,
+    auto_accept: bool,
+    private_group: bool,
+    scenario_id: u32,
+) -> LuaResult<LfgActiveEntry> {
+    let text = crate::c_api::c_lfg_list_creation::read_creation_text(state)?;
+    let created_at = borrow_state(state)?.clock_now();
+    Ok(LfgActiveEntry {
+        activity_ids: vec![activity],
+        scenario_id: Some(scenario_id),
+        quest_id: None,
+        auto_accept,
+        private_group,
+        required_item_level: item_level,
+        created_at,
+        text,
+        cross_faction_listing: false,
+        new_player_friendly: false,
+        playstyle: 0,
+        general_playstyle: 0,
+        required_dungeon_score: 0.0,
+        required_pvp_rating: 0.0,
+        censored: false,
+    })
 }

@@ -649,6 +649,8 @@ pub struct WorldState {
     /// Calendar time captured on the first earned transition.
     pub achievement_completion_dates: HashMap<i32, crate::c_api::c_calendar::CivilDateTime>,
     pub premade_listings: Vec<PremadeListing>,
+    /// Supplied scenario records used by the group finder to resolve IDs.
+    pub premade_scenario_names: std::collections::HashMap<u32, String>,
     /// Seeded PvP battleground info returned by `C_PvP.GetWorldPVPAreaInfo()`.
     pub world_pvp_areas: Vec<WorldPvpBattlegroundInfo>,
     /// Seeded holiday battleground info returned by `C_PvP.GetHolidayBGInfo()`.

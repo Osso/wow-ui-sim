@@ -185,7 +185,8 @@ fn namespace_documented_profile_surface() {
     let source = PROFILE_SURFACE
         .replace("{session}", &session.to_string())
         .replace("{modern}", &modern.to_string())
-        .replace("{modeled_quest}", &modeled_quest.to_string());
+        .replace("{modeled_quest}", &modeled_quest.to_string())
+        .replace("{modeled_lobby}", &cfg!(feature = "client-retail").to_string());
     env.exec(&source).unwrap();
 }
 
@@ -203,8 +204,8 @@ const PROFILE_SURFACE: &str = r#"
             assert((rawget(C_LobbyMatchmakerInfo, 'GetQueueFromMainlineEnabled') ~= nil) == {modern})
             if {modern} then assert(C_LobbyMatchmakerInfo.GetQueueFromMainlineEnabled() == false) end
             assert(rawget(C_LobbyMatchmakerInfo, 'EnterQueue') == nil)
-            assert(rawget(C_LobbyMatchmakerInfo, 'AbandonQueue') == nil)
-            assert(rawget(C_LobbyMatchmakerInfo, 'RespondToQueuePop') == nil)
+            assert((rawget(C_LobbyMatchmakerInfo, 'AbandonQueue') ~= nil) == {modeled_lobby})
+            assert((rawget(C_LobbyMatchmakerInfo, 'RespondToQueuePop') ~= nil) == {modeled_lobby})
             assert(C_LobbyMatchmakerInfo.NotARealMethod == nil)
         end
         if C_QuestSession then
@@ -219,7 +220,7 @@ const PROFILE_SURFACE: &str = r#"
             local level = {modeled_quest} and UnitLevel('player') or 0
             assert(C_QuestSession.GetProposedMaxLevelForSession() == level)
             assert((C_QuestSession.RequestSessionStart ~= nil) == {modeled_quest})
-            assert(C_QuestSession.SendSessionBeginResponse == nil)
+            assert((C_QuestSession.SendSessionBeginResponse ~= nil) == {modeled_quest})
             assert(C_QuestSession.SetQuestIsSuperTracked == nil)
         end
         assert(rawget(_G, 'C_KEY_TEXT') == nil)
@@ -703,3 +704,56 @@ fn original_quest_session_begin_response(env: &WowLuaEnv) {
     "#).unwrap();
 }
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_lobby_queue_status_and_response_follow_snapshots() {
+    let env = crate::common::panel_fixtures::setup_env();
+    env.exec(LOBBY_QUEUE_CONSUMER).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const LOBBY_QUEUE_CONSUMER: &str = r#"
+assert(C_AddOns.LoadAddOn('Blizzard_GroupFinder'))
+assert(C_AddOns.LoadAddOn('Blizzard_QueueStatusFrame'))
+local states = Enum.PlunderstormQueueState
+local playlist = Enum.PartyPlaylistEntry
+local entry = CreateFrame('Frame', nil, UIParent, 'QueueStatusEntryTemplate')
+local popup = PlunderstormFramePopup
+A_Admin.SetManualClock(300)
+A_Admin.SetMainlineLobbyQueueEnabled(true)
+local abandoned
+local observer = CreateFrame('Frame')
+observer:RegisterEvent('LOBBY_MATCHMAKER_QUEUE_ABANDONED')
+observer:SetScript('OnEvent', function()
+    abandoned = {C_LobbyMatchmakerInfo.IsInQueue(), C_LobbyMatchmakerInfo.GetCurrQueueState(), C_LobbyMatchmakerInfo.GetQueueStartTime(), A_Admin.GetMainlineLobbyQueueResponse()}
+end)
+for _, row in ipairs({
+    {playlist.SoloGameMode, FRONT_END_LOBBY_SOLOS, states.Proposed, QUEUED_STATUS_PROPOSAL, 30, true},
+    {playlist.DuoGameMode, FRONT_END_LOBBY_DUOS, states.Suspended, QUEUED_STATUS_SUSPENDED, 120, false},
+}) do
+    A_Admin.SetMainlineLobbyQueueDetails(row[1], row[3], row[5], true)
+    popup:ShowPopup()
+    assert(popup.QueueTypeText:GetText() == row[2])
+    QueueStatusEntry_SetUpPlunderstorm(entry, row[1])
+    assert(entry.Status:GetText() == row[4] and entry.queuedTime == row[5])
+    A_Admin.SetMainlineLobbyQueueDetails(row[1], states.Proposed, row[5], true)
+    abandoned = nil
+    if row[6] then popup.AcceptButton:Click() else popup.DeclineButton:Click() end
+    assert(A_Admin.GetMainlineLobbyQueueResponse() == row[6])
+    if row[6] then
+        assert(C_LobbyMatchmakerInfo.IsInQueue() and abandoned == nil)
+    else
+        assert(abandoned[1] == false and abandoned[2] == states.None and abandoned[3] == 0 and abandoned[4] == nil)
+    end
+    A_Admin.SetMainlineLobbyQueueDetails(row[1], row[3], row[5], true)
+    local leave
+    local description = {CreateTitle = function() end, CreateButton = function(_, _, callback) leave = callback end}
+    QueueStatusDropdown_AddPlunderstormButtons(description)
+    leave()
+    assert(not C_LobbyMatchmakerInfo.IsInQueue() and C_LobbyMatchmakerInfo.GetCurrQueueState() == states.None)
+    assert(C_LobbyMatchmakerInfo.GetQueueStartTime() == row[5] and C_LobbyMatchmakerInfo.GetCurrQueuePlaylistEntry() == row[1])
+end
+A_Admin.SetMainlineLobbyQueueDetails(playlist.DuoGameMode, states.Suspended, 15, false)
+assert(not C_LobbyMatchmakerInfo.IsInQueue() and C_LobbyMatchmakerInfo.GetCurrQueueState() == states.Suspended)
+"#;
