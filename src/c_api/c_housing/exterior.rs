@@ -38,8 +38,8 @@ use super::catalog::HousingCatalogEntryVariantID;
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct HouseExteriorState {
-    /// Host-selected core family; empty unless explicitly supplied.
-    pub core_fixture: Option<ExteriorCoreFixture>,
+    /// Host-selected core fixtures keyed by the documented HousingFixtureType.
+    pub core_fixtures: BTreeMap<i32, ExteriorCoreFixture>,
     /// INFERRED host cursor snapshot; no world hit testing is synthesized.
     pub entry_door_hovered: bool,
     pub selected_size: Option<i32>,
@@ -57,13 +57,28 @@ pub struct ExteriorCoreFixture {
     pub options: Vec<ExteriorCoreFixtureOption>,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+impl ExteriorCoreFixture {
+    fn selected_option(&self) -> Option<&ExteriorCoreFixtureOption> {
+        self.options
+            .iter()
+            .find(|row| row.fixture_id == self.selected_fixture_id)
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct ExteriorCoreFixtureOption {
     pub fixture_id: u32,
     /// Attachment parent identity in ExteriorDecorPlacement, supplied by the host.
     pub owner_hash: u32,
     /// Shared group means variants of the same style; None never implies equivalence.
     pub recolor_group: Option<u32>,
+    /// Variants identify their base style; a base style has no parent style.
+    pub style_fixture_id: Option<u32>,
+    pub name: String,
+    pub type_id: u32,
+    pub type_name: String,
+    pub reason: String,
+    pub color_id: u32,
     pub is_locked: bool,
     pub is_invalid: bool,
 }

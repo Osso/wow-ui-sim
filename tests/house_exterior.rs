@@ -131,7 +131,8 @@ mod modern_fixture {
     use super::WowLuaEnv;
     use wow_ui_sim::c_api::c_housing::catalog::HousingCatalogEntryVariantID;
     use wow_ui_sim::c_api::c_housing::exterior::{
-        ExteriorDecorPlacement, ExteriorFixturePoint, ExteriorSizeOption, ExteriorTypeOption,
+        ExteriorCoreFixture, ExteriorCoreFixtureOption, ExteriorDecorPlacement, ExteriorFixturePoint,
+        ExteriorSizeOption, ExteriorTypeOption,
         HouseExteriorState,
     };
 
@@ -165,9 +166,23 @@ mod modern_fixture {
         }
     }
 
+    // PlayerHousingConstantsDocumentation.lua:190 (HousingFixtureType.Base).
+    const BASE_CORE: i32 = 9;
+
+    fn attached_core_fixture() -> ExteriorCoreFixture {
+        ExteriorCoreFixture {
+            selected_fixture_id: 301,
+            options: vec![ExteriorCoreFixtureOption {
+                fixture_id: 301,
+                owner_hash: 11,
+                ..Default::default()
+            }],
+        }
+    }
+
     fn exterior_fixture() -> HouseExteriorState {
         HouseExteriorState {
-            core_fixture: None,
+            core_fixtures: [(BASE_CORE, attached_core_fixture())].into(),
             entry_door_hovered: false,
             selected_size: Some(3),
             selected_type_id: Some(1),

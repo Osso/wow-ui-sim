@@ -2,6 +2,8 @@
 
 #[path = "core.rs"]
 mod core;
+#[path = "core_queries.rs"]
+mod core_queries;
 #[path = "mutation.rs"]
 mod mutation;
 #[path = "queries.rs"]
@@ -20,6 +22,17 @@ use rilua::{LuaResult, Val, runtime_error};
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_HouseExterior")?;
     queries::register(state, namespace)?;
+    if cfg!(feature = "client-retail") {
+        core_queries::register(state, namespace)?;
+    }
+    register_mutations(state, namespace)?;
+    publish_decor_action_enum(state)
+}
+
+fn register_mutations(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
     for (name, callback) in [
         (
             "RemoveFixtureFromSelectedPoint",
@@ -44,7 +57,6 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     ] {
         table_set_rust_fn_static(state, namespace, name, callback)?;
     }
-    publish_decor_action_enum(state)?;
     Ok(())
 }
 

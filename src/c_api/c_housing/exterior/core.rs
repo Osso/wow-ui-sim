@@ -15,7 +15,7 @@ pub(super) fn update_core_fixture(
     action: AttachedDecorAction,
 ) -> LuaResult<(i32, Vec<HousingCatalogEntryVariantID>)> {
     mutation::validate_host(housing, API)?;
-    let (old, new) = read_validated_options(housing, target)?;
+    let (fixture_type, old, new) = read_validated_options(housing, target)?;
     // INFERRED: reselecting the current fixture succeeds without attachment work.
     if old.fixture_id == new.fixture_id {
         return Ok((SUCCESS, Vec::new()));
@@ -29,8 +29,8 @@ pub(super) fn update_core_fixture(
     };
     housing
         .exterior
-        .core_fixture
-        .as_mut()
+        .core_fixtures
+        .get_mut(&fixture_type)
         .expect("validated core fixture")
         .selected_fixture_id = target;
     Ok((SUCCESS, stored))
@@ -39,16 +39,19 @@ pub(super) fn update_core_fixture(
 fn read_validated_options(
     housing: &HousingState,
     target: u32,
-) -> LuaResult<(ExteriorCoreFixtureOption, ExteriorCoreFixtureOption)> {
-    let core = housing
+) -> LuaResult<(i32, ExteriorCoreFixtureOption, ExteriorCoreFixtureOption)> {
+    let (&fixture_type, core) = housing
         .exterior
-        .core_fixture
-        .as_ref()
-        .ok_or_else(|| runtime_error(format!("{API}: requires explicit core fixture state")))?;
-    let old = core
-        .options
+        .core_fixtures
         .iter()
-        .find(|option| option.fixture_id == core.selected_fixture_id)
+        .find(|(_, core)| {
+            core.options
+                .iter()
+                .any(|option| option.fixture_id == target)
+        })
+        .ok_or_else(|| runtime_error(format!("{API}: target has no host fixture family")))?;
+    let old = core
+        .selected_option()
         .ok_or_else(|| runtime_error(format!("{API}: current fixture has no host option")))?;
     let new = core
         .options
@@ -56,7 +59,7 @@ fn read_validated_options(
         .find(|option| option.fixture_id == target)
         .filter(|option| !option.is_locked && !option.is_invalid)
         .ok_or_else(|| runtime_error(format!("{API}: target is missing, locked, or invalid")))?;
-    Ok((old.clone(), new.clone()))
+    Ok((fixture_type, old.clone(), new.clone()))
 }
 
 fn is_recolor(old: &ExteriorCoreFixtureOption, new: &ExteriorCoreFixtureOption) -> bool {

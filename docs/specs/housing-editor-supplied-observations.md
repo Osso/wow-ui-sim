@@ -36,3 +36,11 @@ VERIFIED declarations: Retail `HousingDecorUIDocumentation.lua:193–200,242–2
 ## Out of scope
 
 UNKNOWN: native restriction policy and invalidation, dye-cost calculation, native selection lifecycle and cancellation acknowledgement. The supplied queries are not a simulation of these transactions.
+
+## Retail preview placements
+
+- [ ] VERIFIED (Retail `HousingDecorUIDocumentation.lua:37–44,213–219,326–333`): The preview API has distinct enter, exit, active-state, and placement-count operations.
+- [ ] INFERRED: Entering preview does not create decor. `A_Admin.SetHousingPreviewDecorCount(count)` supplies a nonnegative integer during preview. Explicit exit or leaving the editor discards the count.
+- [ ] INFERRED: The original leave action prompts only when at least one preview placement remains. Native placement generation and replication are outside this scenario input.
+
+Consumer: `Blizzard_HousingEventHandler.lua:14–38`. Tests: `api_gaps_32_housing::original_house_editor_exit_confirms_only_when_preview_has_placements` and `housing_decor::preview_placement_count_is_cleared_on_exit_and_editor_close`.

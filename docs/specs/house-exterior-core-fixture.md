@@ -48,3 +48,18 @@ Main accepts an independent GPT-6.1-sol source review (no test rerun), [report](
 ## Out of scope
 
 Multiple simultaneous Base/Roof selections, child-fixture attachment ancestry/hook migration, fixture acquisition/persistence, core-options DTO publication, core attachment predicates, core-change/UI refresh events and 3D transforms. The current model has placement-owner hashes but no explicit child-fixture ancestry or native option population; do not manufacture those relations. Existing core query placeholders are not proof of this mutator's state, and the authored tests deliberately do not use them. No whole-row/native/all-profile/UI closure claimed. Modern registration keeps the existing exterior feature/profile gate; no legacy no-op compatibility path is added.
+
+## Retail core fixture dropdown
+
+- [ ] VERIFIED (Retail `HouseExteriorUIDocumentation.lua:16–28`, `HouseExteriorConstantsDocumentation.lua:46–69`): `GetCoreFixtureOptionsInfo` accepts a fixture type and supplies nullable style and variant choices.
+- [ ] INFERRED: An unsupplied family or one without a selected row has no options snapshot. Each supplied family uses its current selected fixture and ordered choices. A variant names its base style.
+- [ ] INFERRED: The query does not populate options from native world or server data.
+
+Consumer: `Blizzard_HouseEditorExteriorCustomizationMode.lua:156–175`. Test: `api_gaps_32_housing::original_house_editor_updates_the_base_style_dropdown_from_options`.
+
+## Retail attached-decor confirmation
+
+- [ ] VERIFIED (Retail `HouseExteriorUIDocumentation.lua:95–106`): `IsAnyDecorAttachedToCoreFixture` returns a boolean for the requested fixture type.
+- [ ] INFERRED: A supplied placement attached to the current fixture's owner triggers confirmation. No fixture, floating decor, or an unrelated owner does not trigger confirmation. Child-hook ancestry is unknown.
+
+Consumer: `Blizzard_HouseEditorExteriorOptionTemplates.lua:261–277`. Test: `api_gaps_32_housing::original_house_editor_confirms_only_when_the_current_core_has_decor`.

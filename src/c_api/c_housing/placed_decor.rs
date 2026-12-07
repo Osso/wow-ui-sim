@@ -95,7 +95,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     ] {
         table_set_rust_fn_static(state, ns, name, function)?;
     }
-    Ok(())
+    super::preview::register(state, ns)
 }
 
 fn placed_list(state: &mut LuaState) -> LuaResult<u32> {
