@@ -31,10 +31,16 @@ pub(crate) fn play_sound(state: &mut LuaState) -> LuaResult<u32> {
     request_sound_kit(state, sound_kit_id)
 }
 
+// Enum.ItemSoundType.Close is the last accepted selector (R88h195, Retail 70688).
+const ITEM_SOUND_TYPE_CLOSE: u32 = 3;
+
 // Retail and Forever SoundDocumentation.lua:41; R88h195 verifies that
 // Pickup, Drop, Use and Close resolve their own ordinary kit slots.
 fn play_item_sound(state: &mut LuaState) -> LuaResult<u32> {
     let sound_type = u32::from_stack(state, 1)?;
+    if sound_type > ITEM_SOUND_TYPE_CLOSE {
+        return Ok(0);
+    }
     let location = stack_val(state, 2);
     let Some(slot) = read_numeric_item_slot(state, location) else {
         return Ok(0);

@@ -368,3 +368,11 @@ VERIFIED: the Sanctum upgrades UI reads anima eligibility and currency from its 
 VERIFIED: the selected GamepadActionBars TOC allows Camelot; its original flyout update uses the active spell query to set both check mark and overlay. The SharedTalentUI original frame reads spell appearance IDs and ObjectAPI reads the existing spell description. INFERRED: these supplied observation contracts are not native catalog or gameplay parity.
 
 See [island scenario](../../specs/island-queue-scenario.md), [anima display](../../specs/covenant-anima-info.md), and [spell presentation](../../specs/spell-presentation-observations.md).
+
+## Scenario areas, anima requests, and recraft sound
+
+**VERIFIED (R88h195, Retail 70688):** The scenario map uses separate point and polygon selectors. The original World Map depends on SharedMapDataProviders; its selected Mainline TOC includes `ScenarioDataProvider.xml:3,5`, which binds the original Lua and its scenario blob template. The [scenario presentation contract](../../specs/scenario-presentation.md) separates the host's map projection from the client's unknown eligibility rules.
+
+**VERIFIED (R88h195, Retail 70688):** The original Sanctum button requests action `336767` when eligible; the request is not a reservoir credit. The [anima contract](../../specs/covenant-anima-info.md) keeps server completion and event order separate. The selected XML binds the button at `Blizzard_CovenantSanctumUpgrades.xml:595`.
+
+**VERIFIED (R88h195, Retail 70688):** Ordinary item sound selection resolves an item and uses the requested group sound-kit slot. The [item sound contract](../../specs/item-sound-selection.md) records the selected Professions customer-order form and the unknown fixed-kit condition.
