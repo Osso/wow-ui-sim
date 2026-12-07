@@ -492,19 +492,18 @@ fn take_inbox_item_removes_attachment() {
 #[test]
 fn auto_loot_clears_all() {
     let env = env();
-    let result: String = env
+    let (money, item_count): (i32, Option<i32>) = env
         .eval(
             r#"
             A_Admin.AddMail("AH", "Won", "", 500, {{item_id=6948, count=1}})
             AutoLootMailItem(1)
             local _, _, _, _, money, _, _, itemCount = GetInboxHeaderInfo(1)
-            if money ~= 0 then return "money=" .. tostring(money) end
-            if itemCount ~= 0 then return "items=" .. tostring(itemCount) end
-            return "ok"
+            return money, itemCount
             "#,
         )
         .unwrap();
-    assert_eq!(result, "ok", "AutoLootMailItem: {result}");
+    let legacy_header = !cfg!(any(feature = "client-retail", feature = "client-wowforever"));
+    assert_eq!((money, item_count), (0, legacy_header.then_some(0)));
 }
 
 #[test]
