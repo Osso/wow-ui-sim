@@ -609,7 +609,6 @@ CanUpgradeToCurrentExpansion # not-yet
 CancelPendingEquip # not-yet
 CancelPreloadingMovie # not-yet
 CaseAccentInsensitiveParse # not-yet
-ClearCursorHoveredItem # not-yet: temporary Lua workaround
 ClearOutage # not-yet
 ClearPendingBindConversionItem # not-yet
 ClosestGameObjectPosition # not-yet
@@ -675,8 +674,6 @@ SellCursorItem # not-yet
 SendSubscriptionInterstitialResponse # not-yet
 SetConsoleKey # not-yet
 SetCursorByMode # not-yet
-SetCursorHoveredItem # not-yet: temporary Lua workaround
-SetCursorHoveredItemTradeItem # not-yet: temporary Lua workaround
 SetCursorVirtualItem # not-yet
 SetDungeonDifficultyID # not-yet
 SetErrorCallstackHeight # not-yet: temporary Lua workaround

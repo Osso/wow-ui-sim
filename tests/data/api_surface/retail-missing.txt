@@ -807,7 +807,6 @@ ChannelSetAllSilent # not-yet
 ChannelSetPartyMemberSilent # not-yet
 ClearAchievementSearchString # not-yet
 ClearAutoAcceptQuestSound # not-yet
-ClearCursorHoveredItem # not-yet: temporary Lua workaround
 ClearFailedPVPTalentIDs # not-yet
 ClearFailedTalentIDs # not-yet
 ClearOutage # not-yet
@@ -1153,8 +1152,6 @@ SetChatColorNameByClass # not-yet
 SetConsoleKey # not-yet
 SetCurrentGraphicsSetting # not-yet
 SetCursorByMode # not-yet
-SetCursorHoveredItem # not-yet: temporary Lua workaround
-SetCursorHoveredItemTradeItem # not-yet: temporary Lua workaround
 SetCursorVirtualItem # not-yet
 SetErrorCallstackHeight # not-yet: temporary Lua workaround
 SetEuropeanNumbers # not-yet
