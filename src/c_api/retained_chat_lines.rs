@@ -19,7 +19,11 @@ pub(crate) struct ChatLineSender {
 
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "IsValidChatLine", is_valid_chat_line)?;
-    table_set_rust_fn_static(state, namespace, "GetChatLineText", get_chat_line_text)
+    table_set_rust_fn_static(state, namespace, "GetChatLineText", get_chat_line_text)?;
+    // Retail ChatInfoDocumentation.lua:146–159.
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(state, namespace, "GetChatLineSenderGUID", sender_guid)?;
+    Ok(())
 }
 
 fn is_valid_chat_line(state: &mut LuaState) -> LuaResult<u32> {
@@ -93,6 +97,37 @@ fn set_text(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     sim.retained_chat_lines.entry(id).or_default().text = Some(text);
     Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+fn sender_guid(state: &mut LuaState) -> LuaResult<u32> {
+    publish_sender_field(state, |sender| &sender.guid)
+}
+
+#[cfg(feature = "client-retail")]
+fn publish_sender_field(
+    state: &mut LuaState,
+    select: impl FnOnce(&ChatLineSender) -> &str,
+) -> LuaResult<u32> {
+    use crate::lua_api::methods::create_string;
+    use crate::lua_bridge::FromStack;
+    use rilua::table_security::wrap_host_secret_string;
+    let id = i64::from_stack(state, 1)?;
+    let sim = borrow_state(state)?;
+    let restricted = sim.chat_messaging_lockdown;
+    let text = sim
+        .retained_chat_lines
+        .get(&id)
+        .and_then(|line| line.sender.as_ref())
+        .map(|sender| select(sender).to_owned());
+    drop(sim);
+    let value = match text {
+        Some(text) if restricted => wrap_host_secret_string(state, &text),
+        Some(text) => create_string(state, &text),
+        None => Val::Nil,
+    };
+    state.push(value);
+    Ok(1)
 }
 
 #[cfg(feature = "client-retail")]
