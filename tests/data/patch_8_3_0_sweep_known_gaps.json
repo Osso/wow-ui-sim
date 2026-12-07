@@ -5,6 +5,5 @@
   "wt-global-api-CanSendAuctionQuery-160",
   "wt-global-api-CancelAuction-161",
   "wt-global-api-GetNumAuctionItems-177",
-  "wt-global-api-IsUsingFixedTimeStep-148",
-  "wt-global-api-PetDefensiveAssistMode-149"
+  "wt-global-api-IsUsingFixedTimeStep-148"
 ]

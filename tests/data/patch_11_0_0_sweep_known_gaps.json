@@ -21,7 +21,6 @@
   "wt-global-api-C_Spell.IsClassTalentSpell-302",
   "wt-global-api-C_Spell.IsPvPTalentSpell-305",
   "wt-global-api-C_Spell.IsSpellDisabled-307",
-  "wt-global-api-C_Spell.SpellHasRange-315",
   "wt-global-api-ClearPendingBindConversionItem-382",
   "wt-global-api-CloseBankFrame-413",
   "wt-global-api-ConvertItemToBindToAccount-383",
