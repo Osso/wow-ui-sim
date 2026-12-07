@@ -301,9 +301,11 @@ fn original_backpack_merges_partial_stacks() {
 
 const JOURNAL_HELPERS: &str = r#"
 local function mount(name,id)
-    MountJournalSearchBox:SetText(name); tick()
-    local row=assert(MountJournal.ScrollBox:FindFrameByPredicate(function(_, data) return data.mountID==id end),name..' mount row')
-    assert(row:IsVisible(), name..' mount row not visible')
+    local box=MountJournal.ScrollBox
+    local function matches(data) return data.mountID==id end
+    box:ScrollToElementDataByPredicate(matches); tick()
+    local row=assert(box:FindFrameByPredicate(function(_,data) return matches(data) end),name..' mount row')
+    assert(row:IsVisible() and row.name:GetText()==name, name..' wrong mount row')
     click(row); assert(MountJournal.selectedMountID==id, name..' not selected')
 end
 "#;
@@ -312,10 +314,10 @@ end
 fn boolean_mount_collection_changes_original_button() {
     replay(&format!("{TRANSFER_HELPERS}{JOURNAL_HELPERS}{}", r#"
         A_Admin.SetMountCollected(6,false); A_Admin.SetMountCollected(1039,true)
-        ToggleCollectionsJournal(1); tick()
         C_MountJournal.SetCollectedFilterSetting(1,true)
         C_MountJournal.SetCollectedFilterSetting(2,true)
-        C_MountJournal.SetCollectedFilterSetting(3,true); tick()
+        C_MountJournal.SetCollectedFilterSetting(3,true)
+        ToggleCollectionsJournal(1); tick()
         for _,v in ipairs({{'Brown Horse',6,false},{'Mighty Caravan Brutosaur',1039,true}}) do
             mount(v[1],v[2]); assert(not not MountJournal.MountButton:IsEnabled()==v[3],v[1]..' wrong mount button ownership')
             assert(select(11,C_MountJournal.GetMountInfoByID(v[2]))==v[3])
@@ -352,6 +354,21 @@ fn original_mount_button_tooltip_has_no_spurious_error_line() {
             A_Admin.SetMountCollected(v[2],false)
             assert(C_MountJournal.GetMountUsabilityByID(v[2],true)==false)
             GameTooltip:Hide()
+        end
+    "#));
+}
+
+
+#[test]
+fn boolean_toy_collection_changes_original_icon() {
+    replay(&format!("{TRANSFER_HELPERS}{}", r#"
+        A_Admin.SetToyCollected(13379,false); A_Admin.SetToyCollected(211946,true)
+        C_ToyBoxInfo.ClearFanfare(211946)
+        ToggleCollectionsJournal(3); tick()
+        for _,v in ipairs({{13379,false},{211946,true}}) do
+            ToyBox.searchBox:SetText(C_Item.GetItemNameByID(v[1])); tick()
+            local button=find(function(f) return f.itemID==v[1] and f:GetParent()==ToyBox.iconsFrame end)
+            assert(button.iconTexture:IsShown()==v[2] and button.iconTextureUncollected:IsShown()~=v[2], 'wrong toy ownership icon '..v[1])
         end
     "#));
 }
