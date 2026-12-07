@@ -60,7 +60,6 @@
   "wt-global-api-C_ReportSystem.SetScreenshotPreviewTexture-306",
   "wt-global-api-C_ReportSystem.TakeReportScreenshot-307",
   "wt-global-api-C_Spell.GetAuraStatChanges-308",
-  "wt-global-api-CanUpgradeToCurrentExpansion-313",
   "wt-global-api-ClearOutage-314",
   "wt-global-api-OutageDetected-317",
   "wt-global-api-SetCursorByMode-319",
