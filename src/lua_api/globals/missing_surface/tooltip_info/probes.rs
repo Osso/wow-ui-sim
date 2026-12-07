@@ -151,10 +151,7 @@ fn push_currency_entry_tooltip(
     use super::super::TOOLTIP_TYPE_CURRENCY;
     let tooltip = match entry {
         Some(entry) if cfg!(feature = "client-retail") => {
-            let amount = borrow_state(state)?
-                .currency_info
-                .get(&entry.currency_id)
-                .map(|info| info.quantity);
+            let amount = live_currency_quantity(state, entry.currency_id)?;
             crate::c_api::c_tooltip_info_currency::build_currency_tooltip(
                 state,
                 entry.currency_id,
@@ -162,11 +159,22 @@ fn push_currency_entry_tooltip(
             )?
             .unwrap_or_else(|| empty_tooltip(state, TOOLTIP_TYPE_CURRENCY))
         }
+        Some(entry) if cfg!(feature = "client-wowforever") => {
+            let amount = live_currency_quantity(state, entry.currency_id)?;
+            tooltip_for_currency(state, entry, amount)
+        }
         Some(entry) => tooltip_for_currency(state, entry, None),
         None => empty_tooltip(state, TOOLTIP_TYPE_CURRENCY),
     };
     state.push(tooltip);
     Ok(1)
+}
+
+fn live_currency_quantity(state: &LuaState, currency_id: i32) -> LuaResult<Option<i32>> {
+    Ok(borrow_state(state)?
+        .currency_info
+        .get(&currency_id)
+        .map(|info| info.quantity))
 }
 
 pub(super) fn c_tooltip_get_item(state: &mut LuaState) -> LuaResult<u32> {
@@ -385,14 +393,18 @@ pub(super) fn c_tooltip_get_existing_socket_gem(state: &mut LuaState) -> LuaResu
 fn tooltip_for_empty_socket(state: &mut LuaState, index: i32) -> Val {
     use crate::lua_api::globals::missing_surface::item_socket_info;
     use crate::lua_api::methods::val_to_string;
-    if !cfg!(any(feature = "client-retail", feature = "client-wowforever")) {
+    if !cfg!(any(
+        feature = "client-retail",
+        feature = "client-wowforever"
+    )) {
         return empty_tooltip(state, TOOLTIP_TYPE_ITEM);
     }
     let Some(kind) = item_socket_info::socket_type_name(state, index) else {
         return empty_tooltip(state, TOOLTIP_TYPE_ITEM);
     };
     let key = format!("EMPTY_SOCKET_{}", kind.to_ascii_uppercase());
-    let label = val_to_string(state, table_get(state, Val::Table(state.global), &key));
+    let value = table_get(state, Val::Table(state.global), &key);
+    let label = val_to_string(state, value);
     let tooltip = empty_tooltip(state, TOOLTIP_TYPE_ITEM);
     if let Some(text) = label {
         let saved_top = state.top;
