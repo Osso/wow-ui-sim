@@ -275,10 +275,13 @@ fn cancel_pet_possess(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `PetHasActionBar()` — true when any slot has a bound action.
 fn pet_has_action_bar(state: &mut LuaState) -> LuaResult<u32> {
-    let any = borrow_state(state)?
-        .pet_actions
-        .iter()
-        .any(|slot| slot.has_action);
+    let sim = borrow_state(state)?;
+    // VERIFIED R88h191 (Retail 70688): without a first pet identity,
+    // both action-bar and spellbook queries return false even with cached slots.
+    let has_pet = crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail
+        || sim.pet.icon.is_some();
+    let any = has_pet && sim.pet_actions.iter().any(|slot| slot.has_action);
+    drop(sim);
     state.push(Val::Bool(any));
     Ok(1)
 }

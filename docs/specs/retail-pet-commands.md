@@ -6,10 +6,10 @@ Retail 12.1.5 build 70688 native evidence (R88h191) distinguishes the legacy rea
 
 - [ ] VERIFIED: `PetAggressiveMode` and `PetDefensiveMode` return zero values without changing reaction or firing a pet event. These are preservation cases, not active stance producers.
 - [ ] VERIFIED: `PetPassiveMode` and `PetDefensiveAssistMode` request cached reactions 0 and 4 respectively; a supplied ordinary controlled pet accepts the request. The reaction is written before the bar update, including repeated selections. Existing assist remains reaction 3.
-- [ ] VERIFIED: accepted follow and stay write their respective local commands before an optional bar update; both clear move-to pending state. INFERRED: a valid hostile target resolves to an identity for the attack command, and an absent target defaults to the current target.
+- [ ] VERIFIED: accepted follow and stay write their respective local commands before an optional bar update; both clear move-to pending state. VERIFIED: the attack path can reset the cursor after per-unit checks and before request submission, also on rejected attacks. INFERRED: a valid hostile target resolves to an identity for the attack command, and an absent target defaults to the current target.
 - [ ] VERIFIED: move-to arms destination selection without taking coordinates. INFERRED: the ordinary summoned pet represents the eligible controlled unit. The simulator records the pending command without inventing a native cursor selector.
 - [ ] VERIFIED: abandon defaults to false, dismissible defaults to true, and the ordinary dismissal request can notify `PET_DISMISS_START` with 10000. INFERRED: supplied abandonment and dismissal restriction flags represent the resolved pet's capability checks; an accepted request remains pending until host state changes. No synthetic pet-removal or `UNIT_PET` sequence.
-- [ ] VERIFIED: `PetHasSpellbook` shares the `PetHasActionBar` handler; the latter uses the existing supplied pet action-slot presence as its simulator eligibility input. The spellbook category separately requires pet spells.
+- [ ] VERIFIED: `PetHasSpellbook` shares the `PetHasActionBar` handler; the latter returns false without a first pet identity. The simulator uses the supplied pet icon as its ordinary pet identity and supplied action-slot presence as its eligibility input. The spellbook category separately requires pet spells.
 
 ## How it works
 

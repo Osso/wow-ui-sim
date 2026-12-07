@@ -172,141 +172,48 @@ const SEEDED_SPELL_ID: u32 = 2649;
 #[test]
 fn pet_bar_update_event_repopulates_button_icon_and_shows_bar_from_seeded_pet_actions() {
     wrath_action_case!(pet_update);
-
     test_timeout! {
     with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
-        let cold_globals_exist: bool = env
-            .eval(
-                r#"
-                return PetActionBar ~= nil
-                    and PetActionButton1 ~= nil
-                    and PetActionButton2 ~= nil
-                    and PetActionButton1.icon ~= nil
-                    and PetActionButton2.icon ~= nil
-                "#,
-            )
-            .expect("pet bar global existence probe must run cleanly");
-        assert!(
-            cold_globals_exist,
-            "After the startup-shape harness loads `{ROOT}`, `PetActionBar`, \
-             `PetActionButton1`, `PetActionButton2`, and the `.icon` child \
-             on each must exist. `PetActionBar` is the \
-             `<Frame name=\"PetActionBar\">` declared at \
-             Mainline/PetActionBar.xml:33. The buttons are created by \
-             `ActionBar_OnLoad` (Shared/ActionBar.lua:3-44) via the \
-             `if self == PetActionBar then buttonName = \"PetActionButton\"..i` \
-             naming branch at lua:23-24. The `.icon` field is the \
-             `<Texture parentKey=\"icon\">` declared at \
-             Mainline/ActionButtonTemplate.xml:23 (inherited through \
-             SmallActionButtonTemplate). A nil reading on any of them means \
-             the XML didn't load, the naming branch regressed, or the \
-             parentKey attachment regressed."
-        );
-
-        let cold_tooltip_clean: bool = env
-            .eval(
-                r#"
-                return PetActionButton1.tooltipName == nil
-                    or PetActionButton1.tooltipName == ""
-                "#,
-            )
-            .expect("cold-state PetActionButton1.tooltipName probe must run cleanly");
-        assert!(
-            cold_tooltip_clean,
-            "Cold-state `PetActionButton1.tooltipName` must be nil/empty. \
-             `PetActionBarMixin:OnLoad` (PetActionBar.lua:63) calls \
-             `self:Update()` once during the harness settle, but the \
-             default `state.pet_actions` (state.rs:219) has every \
-             `has_action = false`, so `GetPetActionInfo(1)` returns the \
-             empty 9-tuple and `Update`'s non-token branch writes \
-             `tooltipName = nil` (lua:128). A non-empty cold reading means \
-             the harness is leaking pet-action data from somewhere — the \
-             test can't observe the post-seed transition cleanly."
-        );
-
-        {
-            let mut state = env.state().borrow_mut();
-            state.pet_actions[0] = PetActionSlot {
-                has_action: true,
-                name: Some(SEEDED_NAME.to_string()),
-                texture: Some(SEEDED_TEXTURE.to_string()),
-                is_token: false,
-                is_attack: false,
-            is_active: false,
-                auto_cast_allowed: false,
-                auto_cast_enabled: false,
-                spell_id: Some(SEEDED_SPELL_ID),
-                passive: false,
-                cooldown: None,
-                packed_action: 0,
-            };
-        }
-
-        env.fire_event("PET_BAR_UPDATE")
-            .expect("PET_BAR_UPDATE fire must dispatch cleanly to PetActionBar:OnEvent");
-
-        let post_tooltip_name: Option<String> = env
-            .eval("return PetActionButton1.tooltipName")
-            .expect("PetActionButton1.tooltipName probe must run cleanly");
-        assert_eq!(
-            post_tooltip_name.as_deref(),
-            Some(SEEDED_NAME),
-            "After seeding `state.pet_actions[0]` (Lua slot 1) with \
-             `name = \"{SEEDED_NAME}\"` and firing `PET_BAR_UPDATE`, \
-             `PetActionButton1.tooltipName` must equal \"{SEEDED_NAME}\". \
-             Pinned by `PetActionBarMixin:Update` at PetActionBar.lua:128 \
-             (`petActionButton.tooltipName = name` in the non-token branch). \
-             A wrong value means the event chain broke: either \
-             `PetActionBar:OnLoad` stopped registering `PET_BAR_UPDATE` \
-             (PetActionBar.lua:55), `OnEvent` dropped the PET_BAR_UPDATE arm \
-             (lua:72), the `PetHasActionBar() and UnitIsVisible(\"pet\")` \
-             gate (lua:73) inverted, or the per-button non-token write at \
-             lua:128 regressed. Got: post_tooltip_name={post_tooltip_name:?}."
-        );
-
-        let (post_icon_file_data_id, post_icon_path): (i64, String) = env
-            .eval(
-                "return PetActionButton1.icon:GetTexture(), \
-                 PetActionButton1.icon:GetTextureFilePath()",
-            )
-            .expect("PetActionButton1 icon identity probe must run cleanly");
-        assert_eq!(
-            post_icon_file_data_id, SEEDED_TEXTURE_FILE_DATA_ID,
-            "After PET_BAR_UPDATE, `PetActionButton1.icon:GetTexture()` must \
-             return the seeded texture's fileDataID. A mismatch means the \
-             event chain broke or known texture identity stopped preserving \
-             fileDataIDs. Got path: {post_icon_path:?}."
-        );
-        assert_eq!(
-            post_icon_path, SEEDED_TEXTURE,
-            "`PetActionButton1.icon:GetTextureFilePath()` must preserve the \
-             path passed through `GetPetActionInfo` and `SetTexture`."
-        );
-
-        let other_slot_clean: bool = env
-            .eval(
-                r#"
-                local empty_tooltip = (PetActionButton2.tooltipName == nil)
-                    or (PetActionButton2.tooltipName == "")
-                local icon_hidden = not PetActionButton2.icon:IsShown()
-                return empty_tooltip and icon_hidden
-                "#,
-            )
-            .expect("PetActionButton2 cross-isolation probe must run cleanly");
-        assert!(
-            other_slot_clean,
-            "After PET_BAR_UPDATE, `PetActionButton2.tooltipName` must be \
-             nil/empty and `PetActionButton2.icon:IsShown()` must be false. \
-             The fixture only seeds `state.pet_actions[0]`; slot index 1 \
-             (Lua slot 2) keeps its default `has_action = false`. \
-             `GetPetActionInfo(2)` returns the empty 9-tuple \
-             (pet_bar.rs:91-106 takes the `!slot.has_action` branch at \
-             lua:102), so `Update`'s lua:128 sets `tooltipName = nil` and \
-             lua:163-164 calls `petActionIcon:Hide()` because `texture` is \
-             nil. A non-empty tooltipName or shown icon on button 2 means \
-             the loop is broadcasting slot 1's data instead of indexing \
-             per-slot, or `GetPetActionInfo` stopped gating on `has_action`."
-        );
+        env.exec(COLD_BAR_PROBE).unwrap();
+        seed_pet_action(env);
+        env.fire_event("PET_BAR_UPDATE").unwrap();
+        let tooltip: Option<String> = env.eval("return PetActionButton1.tooltipName").unwrap();
+        assert_eq!(tooltip.as_deref(), Some(SEEDED_NAME));
+        let (id, path): (i64, String) = env.eval("return PetActionButton1.icon:GetTexture(), PetActionButton1.icon:GetTextureFilePath()").unwrap();
+        assert_eq!(id, SEEDED_TEXTURE_FILE_DATA_ID);
+        assert_eq!(path, SEEDED_TEXTURE);
+        env.exec(OTHER_SLOT_PROBE).unwrap();
     });
     }
+}
+
+const COLD_BAR_PROBE: &str = r#"
+assert(PetActionBar and PetActionButton1 and PetActionButton2)
+assert(PetActionButton1.icon and PetActionButton2.icon)
+assert(PetActionButton1.tooltipName == nil or PetActionButton1.tooltipName == '')
+"#;
+
+const OTHER_SLOT_PROBE: &str = r#"
+assert(PetActionButton2.tooltipName == nil or PetActionButton2.tooltipName == '')
+assert(not PetActionButton2.icon:IsShown())
+"#;
+
+fn seed_pet_action(env: &wow_ui_sim::lua_api::WowLuaEnv) {
+    let mut state = env.state().borrow_mut();
+    // R88h191, Retail 70688: a populated action bar needs a resolved pet.
+    state.pet.icon = Some(SEEDED_TEXTURE.to_owned());
+    state.pet_actions[0] = PetActionSlot {
+        has_action: true,
+        name: Some(SEEDED_NAME.to_owned()),
+        texture: Some(SEEDED_TEXTURE.to_owned()),
+        is_token: false,
+        is_attack: false,
+        is_active: false,
+        auto_cast_allowed: false,
+        auto_cast_enabled: false,
+        spell_id: Some(SEEDED_SPELL_ID),
+        passive: false,
+        cooldown: None,
+        packed_action: 0,
+    };
 }

@@ -152,6 +152,25 @@ fn retail_original_pet_attack_command_resolves_distinct_targets(env: &WowLuaEnv)
 }
 }
 
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn retail_pet_attack_resets_cursor_70688(env: &WowLuaEnv) {
+    summon_combat_pet(env);
+    env.exec(SLASH_HELPERS).unwrap();
+    env.exec("A_Admin.SetTarget('Alpha', 63, 1, true); SetCursor('INSPECT_CURSOR')").unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.cursor_storage.presentation_refresh = true;
+        sim.cursor_storage.presentation_notifications = true;
+    }
+    env.exec("cursorCount = 0; local f = CreateFrame('Frame'); f:RegisterEvent('CURSOR_CHANGED'); f:SetScript('OnEvent', function() cursorCount = cursorCount + 1 end)").unwrap();
+    env.exec("Lane72PetCommand('PET_ATTACK', '[@target]'); assert(cursorCount == 1)").unwrap();
+    let previous = env.state().borrow().pet.order.clone();
+    env.exec("SetCursor('INSPECT_CURSOR'); cursorCount = 0; assert(select('#', PetAttack('missing')) == 0); assert(cursorCount == 1)").unwrap();
+    assert_eq!(env.state().borrow().pet.order, previous);
+}
+}
+
 fn assert_legacy_noop(env: &WowLuaEnv, key: &str, global: &str) {
     set_pet_slots(env);
     env.exec(SLASH_HELPERS).unwrap();
@@ -249,6 +268,10 @@ fn retail_original_pet_spellbook_category_observes_availability(env: &WowLuaEnv)
     env.exec("assert(SpellBookPetCategoryMixin:IsAvailable() and PetHasActionBar())").unwrap();
     env.state().borrow_mut().pet_spells.clear();
     env.exec("assert(not SpellBookPetCategoryMixin:IsAvailable() and PetHasSpellbook())").unwrap();
+    // R88h191, Retail 70688: stale action slots alone cannot identify a pet.
+    env.state().borrow_mut().pet.icon = None;
+    env.state().borrow_mut().pet_spells.insert(16827);
+    env.exec("assert(not SpellBookPetCategoryMixin:IsAvailable() and not PetHasActionBar() and not PetHasSpellbook())").unwrap();
 }
 }
 
