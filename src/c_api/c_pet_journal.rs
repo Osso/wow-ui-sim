@@ -30,13 +30,7 @@ mod summon;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_PetJournal")?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
-        table_set_rust_fn_static(state, namespace, "GetOwnedPetIDs", get_owned_pet_ids)?;
-    }
+    table_set_rust_fn_static(state, namespace, "GetOwnedPetIDs", get_owned_pet_ids)?;
     table_set_rust_fn_static(
         state,
         namespace,

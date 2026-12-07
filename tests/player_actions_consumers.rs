@@ -234,6 +234,7 @@ const LFG_COMPLETION_REWARD: &str = r#"
         assert(reward.texturePath == texture and reward.quantity == quantity)
         assert(reward.isBonus and reward.bonusQuantity == count and reward.rewardItemLink == link)
     end
+    return true
 "#;
 
 #[cfg(feature = "client-retail")]
@@ -257,6 +258,7 @@ const DUNGEON_SCORE_LINK: &str = r#"
         assert(tonumber(fields[8]) == score and tonumber(fields[9]) == season)
         assert(tonumber(fields[10]) == id and tonumber(fields[11]) == timed and tonumber(fields[12]) == level)
     end
+    return true
 "#;
 
 #[cfg(feature = "client-retail")]

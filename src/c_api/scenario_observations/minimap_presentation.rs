@@ -12,6 +12,7 @@ pub(super) struct MinimapPresentation {
     tracking_battle_pets: bool,
     can_track_battle_pets: bool,
     quest_poi_world_effect_count: u32,
+    #[serde(rename = "uiMapID")]
     ui_map_id: Option<u32>,
 }
 

@@ -905,6 +905,8 @@ fn register_services(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = super::real::lfd_role_shortage::register_admin(b)?;
     #[cfg(feature = "client-retail")]
     let b = crate::c_api::journal_collected::register_dragonriding_admin(b)?;
+    #[cfg(feature = "client-retail")]
+    let b = super::real::lfg_completion::register_admin(b)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let b = crate::c_api::c_client_scene::register_admin(b)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -959,8 +961,6 @@ fn register_lfg_services(b: TableBuilder) -> LuaResult<TableBuilder> {
             "SetLFDRandomMembers",
             super::battlefield_lfg_probes::set_lfd_random_members,
         )?;
-    #[cfg(feature = "client-retail")]
-    let b = super::real::lfg_completion::register_admin(b)?;
     b.set_function(
         "SetLfgApplicationCounts",
         super::lfg_list::admin_set_application_counts,

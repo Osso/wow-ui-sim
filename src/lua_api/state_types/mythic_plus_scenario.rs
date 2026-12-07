@@ -121,6 +121,14 @@ pub struct MythicPlusState {
     pub is_weekly_reward_available: bool,
 }
 
+fn default_display_season() -> i32 {
+    if crate::client_profile::ACTIVE.uses_tracked_season_maps() {
+        sim_data::mythic_plus_season_maps::NEWEST_DISPLAY_SEASON_ID as i32
+    } else {
+        0
+    }
+}
+
 impl Default for MythicPlusState {
     fn default() -> Self {
         Self {
@@ -134,11 +142,7 @@ impl Default for MythicPlusState {
                 season_id: 14,
             }],
             current_season: 14,
-            display_season_id: if crate::client_profile::ACTIVE.uses_tracked_season_maps() {
-                sim_data::mythic_plus_season_maps::NEWEST_DISPLAY_SEASON_ID as i32
-            } else {
-                0
-            },
+            display_season_id: default_display_season(),
             // INFERRED: Midnight Season 1 in Retail; no supplied Forever title season.
             ui_season_number: cfg!(feature = "client-retail").then_some(1),
             milestone_season_id: 0,
