@@ -106,6 +106,7 @@ A_Admin.SetMoney(100000)
 A_Admin.AddMail('Jaina', 'Audit survey', 'Survey notes from the west tower.')
 A_Admin.AddMail('Thrynn', 'Audit dispatch', 'Bring three torches at dawn.')
 A_Admin.AddMail('Banker', 'Copper only', '', 123)
+A_Admin.AddMail('Banker', 'System notice', 'Do not copy this notice.', 0, nil, nil, false)
 A_Admin.OpenMailbox()
 assert(MailFrame:IsVisible())
 letters = {
@@ -183,6 +184,7 @@ const COPY_LETTER: &str = r#"
 OpenAuditLetter(letterIndex)
 assert(OpenMailLetterButton:IsVisible(), 'copy action missing for ' .. letters[letterIndex][1])
 assert(not select(11, GetInboxHeaderInfo(letterIndex)))
+assert(select(4, GetInboxText(letterIndex)))
 assert(C_Item.GetItemCount(8383) == 0)
 OpenMailLetterButton:Click()
 "#;
@@ -190,12 +192,32 @@ OpenMailLetterButton:Click()
 const COPY_SETTLED: &str = r#"
 assert(C_Item.GetItemCount(8383) == 1, 'copy did not create one Plain Letter')
 assert(select(11, GetInboxHeaderInfo(letterIndex)))
+assert(not select(4, GetInboxText(letterIndex)))
 assert(not OpenMailLetterButton:IsVisible())
 assert(OpenMailBodyText:GetText() == letters[letterIndex][2])
 assert(not select(11, GetInboxHeaderInfo(3 - letterIndex)))
 assert(GetMoney() == 100000 and select(5, GetInboxHeaderInfo(3)) == 123)
 _G['MailItem' .. letterIndex .. 'Button']:Click()
-OpenAuditLetter(3)
-assert(not OpenMailLetterButton:IsVisible(), 'money alone cannot be copied')
+for index = 3, 4 do
+    local row = OpenAuditLetter(index)
+    assert(not OpenMailLetterButton:IsVisible(), 'ineligible letter at row ' .. index)
+    assert(not select(4, GetInboxText(index)))
+    row:Click()
+end
 assert(C_Item.GetItemCount(8383) == 1)
+CloseMail()
+local function openSavedCopy()
+    for bag = 0, NUM_BAG_SLOTS do
+        for slot = 1, C_Container.GetContainerNumSlots(bag) do
+            if C_Container.GetContainerItemID(bag, slot) == 8383 then
+                C_Container.UseContainerItem(bag, slot)
+                return
+            end
+        end
+    end
+    error('no readable Plain Letter in the bags')
+end
+openSavedCopy()
+assert(ItemTextFrame:IsVisible(), 'the original reader did not open the saved copy')
+assert(ItemTextGetText() == letters[letterIndex][2], 'saved copy has the wrong body')
 "#;

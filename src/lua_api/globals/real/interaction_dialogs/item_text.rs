@@ -55,17 +55,65 @@ fn open_item_text(state: &mut LuaState) -> LuaResult<u32> {
     if item.is_empty() || material.as_deref() == Some("") {
         return Err(runtime_error(OPEN_USAGE));
     }
-    borrow_state_mut(state)?.interaction_dialogs.item_text = Some(ItemText {
-        item,
-        material,
-        creator,
-        pages,
-        page: 1,
-        is_full_page,
-    });
-    fire(state, "ITEM_TEXT_BEGIN", Vec::new())?;
-    fire(state, "ITEM_TEXT_READY", Vec::new())?;
+    publish_item_text(
+        state,
+        ItemText {
+            item,
+            material,
+            creator,
+            pages,
+            page: 1,
+            is_full_page,
+        },
+    )?;
     Ok(0)
+}
+
+fn publish_item_text(state: &mut LuaState, text: ItemText) -> LuaResult<()> {
+    borrow_state_mut(state)?.interaction_dialogs.item_text = Some(text);
+    fire(state, "ITEM_TEXT_BEGIN", Vec::new())?;
+    fire(state, "ITEM_TEXT_READY", Vec::new())
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn receive_letter(sim: &mut crate::lua_api::SimState, text: ItemText) -> Option<i32> {
+    use crate::c_api::{item_location::ItemSlot, item_spell::item_equip::ensure_identity};
+    use crate::lua_api::state_types::BagItem;
+    let (bag, slot) = sim.free_general_bag_slots().next()?;
+    sim.insert_new_bag_item(
+        (bag, slot),
+        BagItem {
+            owned_identity: None,
+            item_id: crate::items::PLAIN_LETTER_ID,
+            stack_count: 1,
+            hyperlink: None,
+            durability: None,
+            applied_transmog: None,
+        },
+    );
+    let Some(identity) = ensure_identity(sim, ItemSlot::Bag(bag, slot)) else {
+        sim.remove_bag_item((bag, slot));
+        return None;
+    };
+    sim.interaction_dialogs
+        .copied_letters
+        .insert(identity, text);
+    Some(bag)
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn open_copied_letter(state: &mut LuaState, slot: (i32, i32)) -> LuaResult<bool> {
+    let text = {
+        let sim = borrow_state(state)?;
+        sim.bag_items
+            .get(&slot)
+            .and_then(|item| item.owned_identity)
+            .and_then(|id| sim.interaction_dialogs.copied_letters.get(&id))
+            .cloned()
+    };
+    let Some(text) = text else { return Ok(false) };
+    publish_item_text(state, text)?;
+    Ok(true)
 }
 
 fn read_text<T>(state: &LuaState, read: impl FnOnce(&ItemText) -> T) -> LuaResult<Option<T>> {

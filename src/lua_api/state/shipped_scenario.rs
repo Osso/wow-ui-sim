@@ -706,6 +706,8 @@ fn scenario_mail(
         days_left,
         was_read: false,
         was_returned: false,
+        text_copy_eligible: false,
+        text_copied: false,
         can_reply: true,
         is_gm: false,
         stationery_icon: 134327,

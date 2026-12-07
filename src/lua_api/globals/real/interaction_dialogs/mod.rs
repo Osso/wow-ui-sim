@@ -18,6 +18,8 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub use item_text::ItemText;
+#[cfg(feature = "client-wowforever")]
+pub(crate) use item_text::{open_copied_letter, receive_letter};
 pub use petition::Petition;
 pub use session_timers::{InstanceLock, LockEncounter, SessionTimers};
 
@@ -25,6 +27,8 @@ pub use session_timers::{InstanceLock, LockEncounter, SessionTimers};
 #[derive(Clone, Debug, Default)]
 pub struct DialogState {
     pub item_text: Option<ItemText>,
+    #[cfg(feature = "client-wowforever")]
+    copied_letters: std::collections::HashMap<u64, ItemText>,
     pub petition: Option<Petition>,
     /// Last admitted name-and-GUID query; not proof of server acceptance.
     pub last_petition_rename_request: Option<(String, String)>,
@@ -64,13 +68,14 @@ pub(crate) fn push_optional_string(state: &mut LuaState, text: Option<&str>) {
     state.push(value);
 }
 
-/// Item text, petitions and `CancelDuel` are declared only by Retail secure
-/// publication rows; Forever declares none of them (R-ag10-9).
+/// Petitions and `CancelDuel` use the Retail secure publication rows.
 const RETAIL_ONLY: bool = matches!(ACTIVE, ClientProfile::Retail);
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
-    if RETAIL_ONLY {
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         item_text::register_all(lua)?;
+    }
+    if RETAIL_ONLY {
         petition::register_all(lua)?;
         duel::register_all(lua)?;
     }

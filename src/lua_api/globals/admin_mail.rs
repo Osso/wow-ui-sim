@@ -129,25 +129,29 @@ pub(super) fn add_mail(state: &mut LuaState) -> LuaResult<u32> {
         _ => 0,
     };
     let items = parse_mail_items(state, stack_val(state, 5));
-    let expiry = match stack_val(state, 6) {
-        Val::Nil => None,
-        Val::Num(days) if (days as f32).is_finite() && days >= 0.0 => Some(days as f32),
-        _ => {
-            return Err(rilua::runtime_error(
-                "A_Admin.AddMail: daysLeft must be a nonnegative number",
-            ));
-        }
-    };
+    let expiry = read_mail_expiry(state)?;
+    let eligible = Option::<bool>::from_stack(state, 7)?.unwrap_or(true);
 
     let mut st = borrow_state_mut(state)?;
     let id = st.player.next_mail_id;
     st.player.next_mail_id += 1;
     let mut mail = build_mail(id, sender, subject, body, money, items);
+    mail.text_copy_eligible = eligible && !mail.body.is_empty();
     if let Some(days) = expiry {
         mail.days_left = days;
     }
     st.player.deliver_mail(mail);
     Ok(0)
+}
+
+fn read_mail_expiry(state: &mut LuaState) -> LuaResult<Option<f32>> {
+    match stack_val(state, 6) {
+        Val::Nil => Ok(None),
+        Val::Num(days) if (days as f32).is_finite() && days >= 0.0 => Ok(Some(days as f32)),
+        _ => Err(rilua::runtime_error(
+            "A_Admin.AddMail: daysLeft must be a nonnegative number",
+        )),
+    }
 }
 
 pub(super) fn clear_inbox(state: &mut LuaState) -> LuaResult<u32> {
