@@ -779,34 +779,27 @@ fn blizzard_secure_unit_button_focus_action_sets_focus_unit() {
 
 prefork_full_ui_case! {
 fn blizzard_secure_unit_button_assist_action_targets_assisted_unit_target(env: &WowLuaEnv) {
-
         install_test_error_handler(&env);
-        env.exec("ClearTarget()").expect("clear target");
-        env.state().borrow_mut().party_group_active = true;
-
+        env.exec("ClearTarget(); A_Admin.SetPartySize(2)").unwrap();
+        let guid: String = env.eval("return UnitGUID('party2')").unwrap();
+        env.state().borrow_mut().unit_target_guids.insert("party1".into(), guid);
         env.exec(r#"
             local btn = CreateFrame("Button", "TestAssistUnitBtn", UIParent, "SecureUnitButtonTemplate")
             SecureUnitButton_OnLoad(btn, "party1")
             btn:SetAttribute("*type1", "assist")
             btn:SetSize(40, 40)
-            local handler = btn:GetScript("OnClick")
-            if handler then
-                handler(btn, "LeftButton", false)
-                if UnitName("target") ~= "Hogger" then
-                    handler(btn, "LeftButton", true)
-                end
+            local handler = assert(btn:GetScript("OnClick"))
+            handler(btn, "LeftButton", false)
+            if not UnitIsUnit("target", "party2") then
+                handler(btn, "LeftButton", true)
             end
+            assert(UnitGUID('target') == UnitGUID('party2'), 'assist selects supplied party1 target')
         "#).expect("click assist unit button");
-
         let fatal: Vec<String> = drain_test_errors(&env)
             .into_iter()
             .filter(|e| !e.contains("C_PingSecure") && !e.contains("ClassResourceBar"))
             .collect();
         assert!(fatal.is_empty(), "assist click errors:\n{}", fatal.join("\n"));
-
-        let target_name: String = env.eval("return UnitName('target') or ''").unwrap();
-        assert_eq!(target_name, "Hogger", "assist action should target party1's simulated target");
-
 }
 }
 

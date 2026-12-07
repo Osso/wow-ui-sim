@@ -34,3 +34,12 @@ VERIFIED: Retail and Forever `TargetScriptDocumentation.lua` declare `TargetLast
 - VERIFIED (Retail TargetScriptDocumentation.lua:89,137; Forever :100,148): both operations are published. Retail SlashCommands.lua:522,562 submits them via the original chat route.
 - INFERRED: track the most recent distinct friendly target GUID independently of hostile history; `/targetlastfriend` resolves it against modeled friendly candidates. `/targetfriendplayer` cycles connected friendly player party candidates using the requested direction.
 - UNKNOWN: native ordering, range, and history lifetime. No distance ordering or new eligible world units are assumed.
+
+## Default targeting commands
+
+- VERIFIED: Selected Retail and Forever `Blizzard_ChatFrameBase/Shared/SlashCommands.lua:566–593` call `FocusUnit()` and `AssistUnit()` on empty command input; `:907–910` forwards the empty `/follow` message to `FollowUnit`. `Blizzard_FrameXML/Mainline/ZoneText.lua:135–153` displays the name from `AUTOFOLLOW_BEGIN`.
+- INFERRED: Bare `/focus` sets focus to the current target, leaving the existing focus unchanged if no target is selected.
+- INFERRED: Bare `/assist` and `/assist target` use the same supplied unit-target GUID relationship. Select the corresponding modeled unit if present; do not fabricate a target for a missing relationship.
+- INFERRED: Bare `/follow` uses the current target through the existing name/token and follow-status model.
+- UNKNOWN: Native empty/nil/default equivalence, assist with no target, and follow range or server eligibility. No movement simulation is specified here.
+- Behavioral proof: `tests/visible_ui_defects.rs`, original chat Enter callback on Retail and Forever.
