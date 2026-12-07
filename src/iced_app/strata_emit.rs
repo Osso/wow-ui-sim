@@ -10,7 +10,7 @@ use crate::render::texture::UI_SCALE;
 use crate::widget::WidgetRegistry;
 use crate::widget::WidgetType;
 
-use super::frame_collect::{CollectedFrames, collect_hittable_frames, collect_subtree_ids};
+use super::frame_collect::{CollectedFrames, collect_subtree_ids};
 use super::quad_builders::{
     FrameQuadEmit, build_texture_quads, emit_button_highlight, emit_frame_quads,
 };
@@ -479,22 +479,14 @@ pub fn build_quad_batch_for_registry(params: RegistryQuadBatchParams<'_, '_>) ->
 }
 
 pub fn build_quad_batch_for_registry_with_quest_blobs(
-    params: RegistryQuadBatchParams<'_, '_>,
+    mut params: RegistryQuadBatchParams<'_, '_>,
 ) -> QuadBatch {
-    let mut text_ctx = params.text_ctx;
-    let (batch, _) = build_quad_batch_with_cache(CachedQuadBatchParams {
-        registry: params.registry,
-        screen_size: params.screen_size,
-        root_name: params.root_name,
-        pressed_frame: params.pressed_frame,
-        hovered_frame: params.hovered_frame,
-        text_ctx: &mut text_ctx,
-        message_frames: params.message_frames,
-        tooltip_data: params.tooltip_data,
-        quest_blobs: params.quest_blobs,
-        strata_buckets: params.strata_buckets,
-        elapsed_secs: 0.0,
-    });
+    let mut batch = build_background_batch(params.screen_size);
+    let visible_ids = params
+        .root_name
+        .map(|name| collect_subtree_ids(params.registry, name));
+    emit_cached_strata(&mut batch, &mut params, &visible_ids);
+    append_hover_highlight(&mut batch, &params, &visible_ids);
     batch
 }
 
@@ -528,37 +520,6 @@ pub fn build_hittable_rects(
         .collect()
 }
 
-/// Build a QuadBatch by iterating visible-only strata buckets directly.
-///
-/// Also builds a hittable frame list as a side output for hit testing.
-pub struct CachedQuadBatchParams<'a, 'text, 'font> {
-    pub registry: &'a WidgetRegistry,
-    pub screen_size: (f32, f32),
-    pub root_name: Option<&'a str>,
-    pub pressed_frame: Option<u64>,
-    pub hovered_frame: Option<u64>,
-    pub text_ctx: &'text mut Option<(&'font mut WowFontSystem, &'font mut GlyphAtlas)>,
-    pub message_frames: Option<&'a MessageFrameMap>,
-    pub tooltip_data: Option<&'a TooltipDataMap>,
-    pub quest_blobs: Option<&'a QuestBlobMap>,
-    pub strata_buckets: &'a [Vec<u64>],
-    pub elapsed_secs: f64,
-}
-
-pub fn build_quad_batch_with_cache(
-    mut params: CachedQuadBatchParams<'_, '_, '_>,
-) -> (QuadBatch, CollectedFrames) {
-    let mut batch = build_background_batch(params.screen_size);
-    let visible_ids = params
-        .root_name
-        .map(|name| collect_subtree_ids(params.registry, name));
-    let collected = collect_hittable_frames(params.registry, params.strata_buckets);
-
-    emit_cached_strata(&mut batch, &mut params, &visible_ids);
-    append_hover_highlight(&mut batch, &params, &visible_ids);
-    (batch, collected)
-}
-
 fn build_background_batch(screen_size: (f32, f32)) -> QuadBatch {
     let mut batch = QuadBatch::with_capacity(1000);
     let size = Size::new(screen_size.0, screen_size.1);
@@ -576,13 +537,13 @@ fn build_background_batch(screen_size: (f32, f32)) -> QuadBatch {
 
 fn emit_cached_strata(
     batch: &mut QuadBatch,
-    params: &mut CachedQuadBatchParams<'_, '_, '_>,
+    params: &mut RegistryQuadBatchParams<'_, '_>,
     visible_ids: &Option<FxHashSet<u64>>,
 ) {
     for bucket in params.strata_buckets {
         emit_single_strata(
             batch,
-            params.text_ctx,
+            &mut params.text_ctx,
             SingleStrataEmit {
                 bucket,
                 registry: params.registry,
@@ -593,7 +554,7 @@ fn emit_cached_strata(
                 message_frames: params.message_frames,
                 tooltip_data: params.tooltip_data,
                 quest_blobs: params.quest_blobs,
-                elapsed_secs: params.elapsed_secs,
+                elapsed_secs: 0.0,
             },
         );
     }
@@ -601,7 +562,7 @@ fn emit_cached_strata(
 
 fn append_hover_highlight(
     batch: &mut QuadBatch,
-    params: &CachedQuadBatchParams<'_, '_, '_>,
+    params: &RegistryQuadBatchParams<'_, '_>,
     visible_ids: &Option<FxHashSet<u64>>,
 ) {
     let Some(hovered_id) = params.hovered_frame else {
