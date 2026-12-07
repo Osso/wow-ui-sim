@@ -38,6 +38,7 @@ const RAID_TAB_AVAILABILITY: &str = r#"
     local frame = assert(SocialUIFrame)
     local definitions = assert(frame.tabDefinitions)
     local raid = assert(definitions[SocialUITabType.RaidList])
+    assert(#frame:FilterAvailableTabData({raid}) == 0)
     for _, case in ipairs({{false, true}, {true, false}, {true, true}}) do
         local supported, enabled = unpack(case)
         A_Admin.SetRaidListStatus(supported, enabled)
@@ -68,13 +69,13 @@ const WHO_LINK_WITH_SURNAME: &str = r#"
 fn original_narrator_selects_plain_or_replacement_message() {
     let env = startup();
     env.exec(TTS_OVERRIDE).unwrap();
+    let replacement: String = env.eval("return UNKNOWN_LANG_TTS_MESSAGE").unwrap();
     let sim = env.state().borrow();
     let messages: Vec<_> = sim
         .voice_chat_speak_requests
         .iter()
         .map(|r| r.text.as_str())
         .collect();
-    let replacement: String = env.eval("return UNKNOWN_LANG_TTS_MESSAGE").unwrap();
     assert_eq!(messages, ["A clear greeting", &replacement]);
 }
 
@@ -84,13 +85,13 @@ const TTS_OVERRIDE: &str = r#"
     C_TTSSettings.SetVoiceOption(Enum.TtsVoiceType.Standard, 0)
     C_TTSSettings.SetChatTypeEnabled('SAY', true)
     C_TTSSettings.SetSetting(Enum.TtsBoolSetting.AddCharacterNameToSpeech, false)
-    A_Admin.SetTtsMessageOverride(1, 'An opaque greeting', true)
     local function narrate(text)
         TextToSpeechFrame_MessageEventHandler(TextToSpeechFrame, 'CHAT_MSG_SAY',
             text, 'Visitor', nil, nil, nil, nil, nil, nil, nil, 1)
     end
     narrate('A clear greeting')
-    A_Admin.FireEvent('VOICE_CHAT_TTS_PLAYBACK_FINISHED', 0, 0, 0)
+    TextToSpeech_StopAll()
+    A_Admin.SetTtsMessageOverride(1, 'An opaque greeting', true)
     narrate('An opaque greeting')
 "#;
 
@@ -116,7 +117,7 @@ fn original_debuff_frame_projects_two_warning_records() {
     aura.is_helpful = false;
     for (spell_id, expected) in [(9043, "Warning Alpha"), (9044, "Warning Beta")] {
         aura.spell_id = spell_id;
-        env.state().borrow_mut().player.debuffs = vec![aura.clone()];
+        env.state().borrow_mut().player.buffs = vec![aura.clone()];
         env.exec(&format!("A_Admin.SetDeadlyDebuffInfo({spell_id}, {expected:?}, 1, nil, 99); DebuffFrame:UpdateAuras()")).unwrap();
         let text: String = env
             .eval("return DebuffFrame.deadlyDebuffInfo[1].warningText")
