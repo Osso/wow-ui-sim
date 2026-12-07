@@ -594,8 +594,6 @@ ClearOutage # not-yet
 ClearPendingBindConversionItem # not-yet
 ClosestGameObjectPosition # not-yet
 ConsoleEcho # not-yet
-ConsoleExec # not-yet
-ConsolePrintAllMatchingCommands # not-yet
 ConvertItemToBindToAccount # not-yet
 CreateAbbreviateConfig # not-yet: temporary Lua workaround
 CreateFrameWithOptions # not-yet

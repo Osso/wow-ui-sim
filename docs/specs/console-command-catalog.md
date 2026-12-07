@@ -14,7 +14,11 @@
 
 ## Evidence and inferred limits
 
-Cached retail `ConsoleDocumentation.lua` defines all six required fields and command types Cvar=0, Command=1, Macro=2, Script=3. Cached `Blizzard_Console_AutoComplete.lua` uses names, types, categories and help for completion; CVar values are queried only for Cvar records. The 12.0.7 wikitext register adds the two commands; 12.0.5 and 12.1.0 contain no command rows. INFERRED: additions persist in later retail epochs, remain absent in unmeasured non-retail profiles, and use stable case-insensitive ordering and empty metadata. Command execution is not modeled.
+Cached retail `ConsoleDocumentation.lua` defines all six required fields and command types Cvar=0, Command=1, Macro=2, Script=3. Cached `Blizzard_Console_AutoComplete.lua` uses names, types, categories and help for completion; CVar values are queried only for Cvar records. The 12.0.7 wikitext register adds the two commands; 12.0.5 and 12.1.0 contain no command rows. INFERRED: additions persist in later retail epochs, remain absent in unmeasured non-retail profiles, and use stable case-insensitive ordering and empty metadata. Retail catalog commands do not execute. **VERIFIED (Forever 70707 declarations):** `ConsoleDocumentation.lua:43,101,165` declares `ConsoleExec`, `ConsolePrintAllMatchingCommands` and `CONSOLE_MESSAGE`. `Blizzard_Console.toc:9–10` selects the original handlers at `Blizzard_Console.lua:132,343,406`.
+
+**INFERRED (Forever):** `ConsoleExec` reads or updates an existing CVar, using the same write restrictions as `SetCVar`. It returns false for an unknown command. The original console owns its typed command history; the simulator does not emulate native history for direct callers. Control-Tab prints the catalog names that match a case-insensitive prefix, in catalog order. Native formatting and match rules are UNKNOWN. No scripts, macros, privileged commands, or arbitrary command execution are modeled.
+
+`tests/forever_startup_services.rs` covers the original console's CVar edits and Control-Tab messages.
 
 The baseline empty-table test was stale since `2c78bff73` introduced state-backed CVar enumeration; it failed at master base `2a7915d14` with 1,653 records. Replace the assertion with observable runtime registration, record shape/type and command/CVar separation.
 

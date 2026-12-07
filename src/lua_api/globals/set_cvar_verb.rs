@@ -72,13 +72,8 @@ fn set_cvar(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Bool(false));
         return Ok(1);
     };
-    if is_native_only_social_ui_cvar(&name) {
-        state.push(Val::Bool(false));
-        return Ok(1);
-    }
-    require_cvar_write_access(state, &name)?;
-    let value = prepare_cvar_value(state, &name)?;
-    let accepted = write_cvar(state, &name, &value)?;
+    let value = value_to_string(state, 2);
+    let accepted = write_user_cvar(state, &name, &value)?;
     state.push(Val::Bool(accepted));
     Ok(1)
 }
@@ -111,16 +106,24 @@ fn dispatch_combined_bags_change(state: &mut LuaState, name: &str, old: bool) ->
     Ok(())
 }
 
-fn prepare_cvar_value(state: &mut LuaState, name: &str) -> LuaResult<String> {
-    let value = value_to_string(state, 2);
+pub(crate) fn write_user_cvar(state: &mut LuaState, name: &str, value: &str) -> LuaResult<bool> {
+    if is_native_only_social_ui_cvar(name) {
+        return Ok(false);
+    }
+    require_cvar_write_access(state, name)?;
+    prepare_cvar_write(state, name, value)?;
+    write_cvar(state, name, value)
+}
+
+fn prepare_cvar_write(state: &mut LuaState, name: &str, value: &str) -> LuaResult<()> {
     if is_ui_scale_cvar(name) {
-        if let Some(scale) = requested_ui_parent_scale(state, name, &value)? {
+        if let Some(scale) = requested_ui_parent_scale(state, name, value)? {
             apply_ui_parent_scale(state, scale)?;
         }
         dispatch_event_now(state, "DISPLAY_SIZE_CHANGED", &[])?;
         dispatch_event_now(state, "UI_SCALE_CHANGED", &[])?;
     }
-    Ok(value)
+    Ok(())
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

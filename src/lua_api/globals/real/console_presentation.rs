@@ -14,6 +14,14 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "ConsoleGetColorFromType", color_from_type)?;
     LuaApiMut::register_function(lua, "ConsoleGetFontHeight", font_height)?;
     LuaApiMut::register_function(lua, "ConsoleSetFontHeight", set_font_height)?;
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        LuaApiMut::register_function(lua, "ConsoleExec", crate::c_api::c_console::execute_cvar)?;
+        LuaApiMut::register_function(
+            lua,
+            "ConsolePrintAllMatchingCommands",
+            crate::c_api::c_console::print_matching_commands,
+        )?;
+    }
     Ok(())
 }
 
