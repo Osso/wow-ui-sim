@@ -351,9 +351,11 @@ fn original_mount_button_tooltip_has_no_spurious_error_line() {
             assert(GameTooltip:IsVisible() and GameTooltip:NumLines()==2,'spurious mount tooltip error line')
             local usable,reason=C_MountJournal.GetMountUsabilityByID(v[2],true)
             assert(usable==true and reason==nil and select('#',C_MountJournal.GetMountUsabilityByID(v[2],true))==2)
-            A_Admin.SetMountCollected(v[2],false)
-            assert(C_MountJournal.GetMountUsabilityByID(v[2],true)==false)
             GameTooltip:Hide()
+        end
+        for _,id in ipairs({6,91}) do
+            A_Admin.SetMountCollected(id,false)
+            assert(C_MountJournal.GetMountUsabilityByID(id,true)==false)
         end
     "#));
 }
