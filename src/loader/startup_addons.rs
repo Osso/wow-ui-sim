@@ -134,21 +134,29 @@ pub fn discover_blizzard_startup_addons_with_tocs(
     pull_startup_prerequisites(&mut addons, &mut pool, &dependencies, screen);
     let mut bootstrap_names = insert_bootstrap_nodes(&mut addons, &mut pool, screen);
     bootstrap_names.extend(broadcaster_bootstrap);
-    topological_sort_addons_with_extra_dependencies_for_screen(addons, &dependencies, screen)
+    let ordered =
+        topological_sort_addons_with_extra_dependencies_for_screen(addons, &dependencies, screen);
+    ordered
         .into_iter()
-        .map(|(name, toc_path)| {
-            let kind = if bootstrap_names.contains(&name) {
-                StartupAddonLoadKind::BootstrapOnly
-            } else {
-                StartupAddonLoadKind::Full
-            };
-            StartupAddon {
-                name,
-                toc_path,
-                kind,
-            }
-        })
+        .map(|(name, toc_path)| ordered_startup_addon(name, toc_path, &bootstrap_names))
         .collect()
+}
+
+fn ordered_startup_addon(
+    name: String,
+    toc_path: PathBuf,
+    bootstrap_names: &HashSet<String>,
+) -> StartupAddon {
+    let kind = if bootstrap_names.contains(&name) {
+        StartupAddonLoadKind::BootstrapOnly
+    } else {
+        StartupAddonLoadKind::Full
+    };
+    StartupAddon {
+        name,
+        toc_path,
+        kind,
+    }
 }
 
 // Keep the implicit order edge to Blizzard_Game without starting the relay
