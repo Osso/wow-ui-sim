@@ -155,6 +155,26 @@ fn content_availability_reflects_replaced_observation() {
     run_scenario(CONTENT_AVAILABILITY_CASE);
 }
 
+#[cfg(feature = "client-retail")]
+#[test]
+fn minimap_native_location_map_70688() {
+    let env = crate::lua_api::WowLuaEnv::new().unwrap();
+    env.exec(
+        r#"
+        assert(C_Minimap.GetUiMapID() == nil)
+        for _, id in ipairs({84, 85}) do
+            A_Admin.SetMinimapPresentationState(string.format('{"uiMapId":%d}', id))
+            assert(C_Minimap.GetUiMapID() == id)
+        end
+        A_Admin.SetMinimapPresentationState('{"uiMapId":0}')
+        assert(C_Minimap.GetUiMapID() == nil)
+        A_Admin.SetMinimapPresentationState('{}')
+        assert(C_Minimap.GetUiMapID() == nil)
+    "#,
+    )
+    .unwrap();
+}
+
 const MINIMAP_PRESENTATION_CASE: &str = r##"
         assert(C_Minimap.IsRotateMinimapIgnored() == false)
         assert(C_Minimap.IsTrackingBattlePets() == false)
