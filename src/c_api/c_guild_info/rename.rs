@@ -10,7 +10,9 @@ use rilua::{LuaResult, Val, runtime_error};
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     // GuildInfoDocumentation.lua: Retail 277/293, Forever 301/326.
     table_set_rust_fn_static(state, namespace, "RequestRenameNameCheck", check_name)?;
-    table_set_rust_fn_static(state, namespace, "RequestGuildRename", submit_rename)
+    table_set_rust_fn_static(state, namespace, "RequestGuildRename", submit_rename)?;
+    // Forever GuildInfoDocumentation.lua:312; Retail declaration also present.
+    table_set_rust_fn_static(state, namespace, "RequestGuildRenameRefund", refund_rename)
 }
 
 fn check_name(state: &mut LuaState) -> LuaResult<u32> {
@@ -94,4 +96,38 @@ fn notify_rename(
     state.pop();
     dispatched?;
     Ok(0)
+}
+
+fn refund_rename(state: &mut LuaState) -> LuaResult<u32> {
+    let (name, outcome) = {
+        let mut sim = borrow_state_mut(state)?;
+        let outcome = settle_refund(&mut sim);
+        (sim.world.guild_name.clone().unwrap_or_default(), outcome)
+    };
+    notify_rename(state, "GUILD_RENAME_REFUND_RESULT", &name, outcome)
+}
+
+// INFERRED: supplied refund window, previous name and refund amount authorize one reversal.
+fn settle_refund(sim: &mut SimState) -> Result<(), &'static str> {
+    if sim.world.guild_name.is_none() {
+        return Err("NotInGuild");
+    }
+    let now = sim.clock_elapsed().as_secs_f64();
+    let status = sim.guild_rename_status.as_mut().ok_or("UnknownError")?;
+    if !status.is_player_guild_master {
+        return Err("NoPermisson");
+    }
+    if status.refund_eligible_end_time <= now || status.old_guild_name.is_empty() {
+        return Err("UnknownError");
+    }
+    let balance = status.current_guild_money + status.refund_amount;
+    if !balance.is_finite() || status.refund_amount < 0.0 {
+        return Err("UnknownError");
+    }
+    sim.world.guild_name = Some(std::mem::take(&mut status.old_guild_name));
+    status.current_guild_money = balance;
+    status.refund_eligible_end_time = 0.0;
+    status.refund_amount = 0.0;
+    sim.guild_rename_checked_name = None;
+    Ok(())
 }

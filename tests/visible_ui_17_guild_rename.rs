@@ -52,3 +52,32 @@ A_Admin.AdvanceTime(.6)
 assert(not dialog:IsShown() and not frame:IsVisible())
 assert(GetGuildInfo('player')=='Audit Vanguard')
 "#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_guild_refund_restores_only_eligible_name_and_money() {
+    let env = shared::startup();
+    env.exec(r#"
+        A_Admin.SetGuildInfo('New Guild','Guild Master',4)
+        local accept = StaticPopupDialogs.CONFIRM_GUILD_RENAME_REFUND.OnAccept
+        local function seed(deadline)
+            A_Admin.SetGuildRenameStatus({isNameChangeEnabled=true,isPlayerGuildMaster=true,
+                refundEligibleEndTime=deadline,nextRenameTime=0,renamePrice=500,refundAmount=250,
+                currentGuildMoney=1000,result=Enum.GuildErrorType.Success,oldGuildName='Previous Guild',
+                reservedName='',reservedNameExpirationTime=0})
+        end
+        seed(99)
+        accept(nil,nil)
+        assert(GetGuildInfo('player')=='New Guild')
+        seed(101)
+        accept(nil,nil)
+        assert(GetGuildInfo('player')=='Previous Guild')
+        accept(nil,nil)
+        assert(GetGuildInfo('player')=='Previous Guild')
+    "#).unwrap();
+    let sim = env.state();
+    let sim = sim.borrow();
+    let status = sim.guild_rename_status.as_ref().unwrap();
+    assert_eq!(status.current_guild_money, 1250.0);
+    assert_eq!(status.refund_eligible_end_time, 0.0);
+}

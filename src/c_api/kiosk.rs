@@ -13,6 +13,8 @@ pub(crate) struct KioskSession {
     pub enabled: bool,
     pub competitive: bool,
     pub login_info: Option<KioskLoginInfo>,
+    #[cfg(feature = "client-wowforever")]
+    blizzcon: blizzcon::Session,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -21,6 +23,9 @@ pub(crate) struct KioskLoginInfo {
     pub password: String,
     pub realm_address: String,
 }
+
+#[cfg(feature = "client-wowforever")]
+mod blizzcon;
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "Kiosk")?;
@@ -31,11 +36,17 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "IsCompetitiveModeEnabled",
         is_competitive_mode_enabled,
     )?;
-    table_set_rust_fn_static(state, namespace, "GetKioskLoginInfo", get_kiosk_login_info)
+    table_set_rust_fn_static(state, namespace, "GetKioskLoginInfo", get_kiosk_login_info)?;
+    #[cfg(feature = "client-wowforever")]
+    blizzcon::register(state, namespace)?;
+    Ok(())
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder.set_function("SetKioskSession", set_kiosk_session)
+    let builder = builder.set_function("SetKioskSession", set_kiosk_session)?;
+    #[cfg(feature = "client-wowforever")]
+    let builder = blizzcon::register_admin(builder)?;
+    Ok(builder)
 }
 
 fn is_enabled(state: &mut LuaState) -> LuaResult<u32> {
@@ -78,6 +89,8 @@ fn read_kiosk_session(state: &mut LuaState, value: Val) -> LuaResult<KioskSessio
         enabled: read_boolean(state, table, "enabled")?,
         competitive: read_boolean(state, table, "competitive")?,
         login_info: read_login_info(state, table)?,
+        #[cfg(feature = "client-wowforever")]
+        blizzcon: Default::default(),
     })
 }
 

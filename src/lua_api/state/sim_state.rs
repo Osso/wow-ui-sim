@@ -457,6 +457,9 @@ pub struct SimState {
     /// INFERRED empty host range inputs and tier-completion snapshots.
     #[cfg(feature = "action-spell-range")]
     pub action_spell_ranges: HashMap<u32, crate::c_api::action_spell_range::ActionSpellRange>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub spell_range_checks:
+        std::collections::BTreeMap<u32, crate::c_api::c_spell::range_check::Registration>,
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     pub weekly_reward_progress:
         HashMap<i32, Vec<crate::c_api::c_weekly_rewards::ActivityTierProgress>>,
@@ -515,6 +518,8 @@ pub struct SimState {
     pub model_scenes: HashMap<i64, Vec<String>>,
     pub active_player_interactions: HashSet<i32>,
     pub last_confirmed_interaction: Option<i32>,
+    #[cfg(feature = "client-wowforever")]
+    pub shard_transfer: crate::c_api::c_player_interaction_manager::shard_transfer::ShardTransfer,
     pub generic_widget_display: crate::c_api::generic_widget_display::GenericWidgetDisplay,
     pub outdoor_pvp_world_state: crate::c_api::c_pvp::OutdoorPvpWorldState,
     /// INFERRED (R88ec, native evidence pending): host-supplied hybrid minimap choice.
@@ -720,6 +725,8 @@ pub struct SimState {
     pub spell_cooldown_categories: HashMap<u32, i32>,
     /// Supplied autocast flags, keyed by spellbook slot and bank.
     pub spellbook_auto_cast: HashMap<(u32, i32), crate::c_api::c_spell_book::SpellBookItemAutoCast>,
+    #[cfg(feature = "client-wowforever")]
+    pub pending_spell_intros: HashSet<u32>,
     /// Supplied low-rank spell IDs for the current scenario.
     pub spellbook_low_rank: HashSet<u32>,
     /// Class talent spell IDs supplied by the current talent catalog.
@@ -1731,7 +1738,7 @@ pub struct SimState {
     /// Arena crowd-control removal spell by unit GUID (`A_Admin.SetArenaCrowdControl`).
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub arena_crowd_control_spells: HashMap<String, i32>,
-    #[cfg(feature = "retail-12-0-5")]
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub hidden_spell_item_enchantments: std::collections::HashSet<u32>,
     #[cfg(feature = "bnet-presence")]
     pub bnet_presence: crate::c_api::c_battle_net::Presence,

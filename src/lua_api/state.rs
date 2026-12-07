@@ -461,6 +461,8 @@ macro_rules! build_empty_sim_state {
             model_scenes: HashMap::new(),
             active_player_interactions: HashSet::new(),
             last_confirmed_interaction: None,
+            #[cfg(feature = "client-wowforever")]
+            shard_transfer: Default::default(),
             generic_widget_display: Default::default(),
             outdoor_pvp_world_state: Default::default(),
             should_use_hybrid_minimap: None,
@@ -632,6 +634,8 @@ macro_rules! build_empty_sim_state {
             club_finder: crate::c_api::c_club_finder::ClubFinderState::default(),
             spell_cooldown_categories: HashMap::new(),
             spellbook_auto_cast: HashMap::new(),
+            #[cfg(feature = "client-wowforever")]
+            pending_spell_intros: Default::default(),
             spellbook_low_rank: HashSet::new(),
             spellbook_class_talents: HashSet::new(),
             spellbook_loose_flyout_members: HashSet::new(),
@@ -787,6 +791,8 @@ macro_rules! build_empty_sim_state {
             limited_input_allowed: [false; 4],
             #[cfg(feature = "action-spell-range")]
             action_spell_ranges: Default::default(),
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            spell_range_checks: Default::default(),
             #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             weekly_reward_progress: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1421,7 +1427,7 @@ macro_rules! build_empty_sim_state {
             arena_crowd_control: HashMap::new(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             arena_crowd_control_spells: HashMap::new(),
-            #[cfg(feature = "retail-12-0-5")]
+            #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             hidden_spell_item_enchantments: std::collections::HashSet::new(),
             #[cfg(feature = "bnet-presence")]
             bnet_presence: Default::default(),

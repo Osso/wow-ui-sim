@@ -17,3 +17,9 @@ A_Admin.SetKioskSession({
 - Each call replaces the current kiosk-session input. `enabled = false` does not imply that other session fields are absent.
 
 **INFERRED (R88fd (native evidence pending)):** These defaults and supplied-field rules describe simulator scenarios. Native kiosk-session creation and credential behavior are not modeled.
+
+## Forever BlizzCon experience
+
+`A_Admin.SetBlizzCon2026Session(active, experience, coldSwapEnabled, sessionActive)` supplies four independent observations. The experience must be `Enum.Bc26Experience.Skyborne` or `Enum.Bc26Experience.Dungeon` (70707 `BlizzCon2026Documentation.lua:75–85`). The first two values are returned by the matching `C_BlizzCon2026` queries declared at lines 11–37. The cold-swap query returns true only when both the event and the feature are active (VERIFIED R88h189). `Kiosk.IsSessionActive` returns the last value, as required by the original selected `BlizzCon2026/Utils.lua:18–25`.
+
+INFERRED: a fresh session is inactive and does not allow cold swap; the fallback experience is Skyborne. Native session-start and feature enablement policy are UNKNOWN.

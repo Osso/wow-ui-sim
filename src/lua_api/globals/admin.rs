@@ -272,7 +272,10 @@ fn register_forever_supplied_queries(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::c_map_bounties::register_admin(builder)?;
     let builder = crate::c_api::c_player_info_guid::register_admin(builder)?;
     let builder = crate::c_api::c_merchant_frame::register_currency_admin(builder)?;
-    super::real::performance_inputs::register_admin(builder)
+    let builder = super::real::performance_inputs::register_admin(builder)?;
+    let builder =
+        crate::c_api::c_player_interaction_manager::shard_transfer::register_admin(builder)?;
+    crate::c_api::c_spell_book::intro::register_admin(builder)
 }
 
 fn register_calendar_inputs(builder: TableBuilder) -> LuaResult<TableBuilder> {

@@ -28,9 +28,6 @@ C_AzeriteItem.IsAzeriteItemByID # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
 C_BattleNet.BNCheckBattleTagInviteToRecentAlly # not-yet
 C_BattleNet.IsFriendTagSupportedForCurrentGameType # not-yet: temporary Lua workaround
-C_BlizzCon2026.GetExperience # not-yet
-C_BlizzCon2026.IsActive # not-yet
-C_BlizzCon2026.IsColdSwapFeatureEnabled # not-yet
 C_BlizzCon2026.SetExperience # not-yet
 C_CatalogShop.BulkPurchaseProducts # not-yet
 C_CatalogShop.BulkRefundDecors # not-yet
@@ -241,7 +238,6 @@ C_Garrison.SetAutoCombatSpellFastForward # not-yet
 C_GuildInfo.GetGuildRankOrder # not-yet
 C_GuildInfo.QueryGuildMemberRecipes # not-yet
 C_GuildInfo.QueryGuildMembersForRecipe # not-yet
-C_GuildInfo.RequestGuildRenameRefund # not-yet
 C_HouseExterior.GetCoreFixtureOptionsInfo # not-yet: temporary Lua workaround
 C_HouseExterior.HasHoveredFixture # not-yet: temporary Lua workaround
 C_HouseExterior.IsAnyDecorAttachedToCoreFixture # not-yet: temporary Lua workaround
@@ -461,7 +457,6 @@ C_PlayerInfo.GetPlayerCharacterData # not-yet
 C_PlayerInfo.HasVisibleInvSlot # not-yet
 C_PlayerInteractionManager.InteractUnit # not-yet
 C_PlayerInteractionManager.ReopenInteraction # not-yet
-C_PlayerInteractionManager.ShardTransferConfirm # not-yet
 C_ProfSpecs.CanRefundPath # not-yet
 C_ProfSpecs.CanUnlockTab # not-yet
 C_PvP.ArePvpTalentsUnlocked # not-yet
@@ -546,16 +541,12 @@ C_Sound.PlayVocalErrorSound # not-yet: temporary Lua workaround
 C_SpecializationInfo.MatchesCurrentSpecSet # not-yet
 C_SpecializationInfo.SetPetSpecialization # not-yet
 C_Spell.CancelAutoRepeatSpell # not-yet
-C_Spell.EnableSpellRangeCheck # not-yet
 C_Spell.GetAuraStatChanges # not-yet
 C_Spell.GetDeadlyDebuffInfo # not-yet
 C_Spell.IsClassTalentSpell # not-yet
 C_Spell.IsPvPTalentSpell # not-yet
 C_Spell.IsSpellDisabled # not-yet
 C_Spell.PlaceTargetingSpellAtCursor # not-yet
-C_Spell.SpellHasRange # not-yet
-C_SpellBook.AbortSpellIntro # not-yet
-C_SpellBook.SetBarSlotFromIntro # not-yet
 C_StableInfo.GetActivePetList # not-yet
 C_StableInfo.GetNumActivePets # not-yet
 C_StableInfo.GetStablePetFoodTypes # not-yet
@@ -587,7 +578,6 @@ C_TransmogCollection.GetCategoryCollectedCount # not-yet
 C_TransmogCollection.GetCategoryTotal # not-yet
 C_TransmogCollection.GetInspectItemTransmogInfoList # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
-C_TransmogCollection.IsSpellItemEnchantmentHiddenVisual # not-yet
 C_TransmogCollection.UpdateUsableAppearances # not-yet
 C_Tutorial.SendTutorialStartButtonTelem # not-yet
 C_UIColor.GetColors # not-yet: temporary Lua workaround
@@ -637,7 +627,6 @@ GetCurrentEventID # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetErrorCallstackHeight # not-yet: temporary Lua workaround
 GetEventTime # not-yet
-GetEvictionTimeRemaining # not-yet
 GetFileIDFromPath # not-yet
 GetGameMessageInfo # not-yet
 GetGlancingBlowChance # not-yet

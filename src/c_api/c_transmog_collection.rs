@@ -66,6 +66,13 @@ pub(crate) struct ItemTransmogInfo {
 pub(crate) fn register(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<()> {
     #[cfg(feature = "retail-12-0-5")]
     illusions::register(state, table)?;
+    #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+    table_set_rust_fn_static(
+        state,
+        table,
+        "IsSpellItemEnchantmentHiddenVisual",
+        hidden_enchantment,
+    )?;
     appearance_sources::register(state, table)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     table_set_rust_fn_static(state, table, "PlayerCanCollectSource", can_collect_source)?;
@@ -77,6 +84,17 @@ pub(crate) fn register(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<(
         get_inspect_transmog,
     )?;
     register_custom_set_queries(state, table)
+}
+
+// Forever 70707 TransmogItemsDocumentation.lua:794; Retail :784.
+#[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
+fn hidden_enchantment(state: &mut LuaState) -> LuaResult<u32> {
+    let id = u32::from_stack(state, 1)?;
+    let hidden = borrow_state(state)?
+        .hidden_spell_item_enchantments
+        .contains(&id);
+    state.push(Val::Bool(hidden));
+    Ok(1)
 }
 
 // Retail TransmogItemsDocumentation.lua:495; INFERRED per inspected GUID.

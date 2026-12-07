@@ -192,3 +192,26 @@ const ORIGINAL_CUSTOM_SET_CARD_MATCHES_PRIMARY_AND_SECONDARY_SHOULDERS: &str = r
         check(190003, 190004, second)
         check(190001, 190004, nil)
     "#;
+
+#[test]
+fn original_illusion_selection_uses_hidden_visual_state() {
+    let env = original_transmog_env();
+    env.state().borrow_mut().hidden_spell_item_enchantments.insert(91);
+    env.exec(r#"
+        A_Admin.SetTransmogAvailability(true)
+        local location = CreateFromMixins(TransmogLocationMixin)
+        location:Set({slot=Enum.TransmogOutfitSlot.WeaponMainHand, slotID=GetInventorySlotInfo('MAINHANDSLOT'), transmogType=Enum.TransmogType.Illusion, isSecondary=false})
+        local option = Enum.TransmogOutfitSlotOption.TwoHandedWeapon
+        local items = CreateFromMixins(TransmogWardrobeItemsMixin)
+        items.transmogLocation = location
+        items.itemCollectionEntries = {{visualID=101, sourceID=91}, {visualID=102, sourceID=92}}
+        items.wardrobeCollection = {GetSelectedSlotCallback=function()
+            return {transmogLocation=location,currentOptionInfo={type=option}}
+        end}
+        for _, row in ipairs({{101,91,Enum.TransmogOutfitDisplayType.Hidden},{102,92,Enum.TransmogOutfitDisplayType.Assigned}}) do
+            items:SelectVisual(row[1])
+            local info=C_TransmogOutfitInfo.GetViewedOutfitSlotInfo(location:GetSlot(),location:GetType(),option)
+            assert(info.transmogID==row[2] and info.displayType==row[3])
+        end
+    "#).unwrap();
+}
