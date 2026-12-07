@@ -7,7 +7,7 @@ VERIFIED: Retail and Forever `ChatInfoDocumentation.lua:421–434` declares an o
 - [ ] INFERRED: When a host observation retains a line ID, the original UnitPopup consumer chooses that line's player location.
 - [ ] INFERRED: Removing a line observation makes the original consumer choose its next applicable location, such as the supplied GUID.
 
-- [ ] **INFERRED (Retail):** `A_Admin.SetRetainedChatLineSender` stores line ID, sender GUID and name as one retained observation. `GetChatLineSenderGUID` reads the stored GUID and returns a secret string during chat messaging lockdown. `ChatInfoDocumentation.lua:146–159` verifies the declared type and secrecy condition. Native missing-row behavior is UNKNOWN; the simulator returns nil if the sender was not supplied.
+- [ ] **INFERRED (Retail):** `A_Admin.SetRetainedChatLineSender` stores line ID, sender GUID and name as one retained observation. `GetChatLineSenderGUID` and `GetChatLineSenderName` read the same stored sender. Both return secret strings during chat messaging lockdown. `ChatInfoDocumentation.lua:146–175` verifies the declared types and secrecy condition. Native missing-row behavior is UNKNOWN; the simulator returns nil if the sender was not supplied.
 
 ## Implementation inventory
 

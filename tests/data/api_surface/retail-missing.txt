@@ -59,7 +59,6 @@ C_CharacterServices.AssignRaceOrFactionChangeDistribution # not-yet
 C_CharacterServices.AssignUpgradeDistribution # not-yet: temporary Lua workaround
 C_CharacterServices.CapitalizeCharName # not-yet
 C_CharacterServices.HasRequiredBoostForUnrevoke # not-yet
-C_ChatInfo.GetChatLineSenderName # not-yet
 C_ChatInfo.IsLoggingCombat # not-yet
 C_ChatInfo.RequestCanLocalWhisperTarget # not-yet
 C_ChatInfo.SendAddonMessageLogged # not-yet
