@@ -53,15 +53,26 @@ fn test_set_shapeshift_populates_spell_tooltip() {
 }
 
 fn assert_form_tooltip(env: &WowLuaEnv, slot: i32, id: i32, name: &str) {
-    let (spell, spell_id, data_id, lines): (String, i32, i32, i32) = env
-        .eval(&format!(r#"
-            local data = C_TooltipInfo.GetShapeshift({slot})
-            GameTooltip:SetShapeshift({slot})
-            local name, spellID = GameTooltip:GetSpell()
-            return name, spellID, data.id, GameTooltip:NumLines()
-        "#))
-        .unwrap();
-    assert_eq!((spell.as_str(), spell_id, data_id, lines), (name, id, id, 1));
+    for enhanced in [false, true] {
+        let mode = i32::from(enhanced);
+        let (spell, spell_id, data_id, lines, shown): (String, i32, i32, i32, i32) = env
+            .eval(&format!(r#"
+                SetCVar('UberTooltips', '{mode}')
+                local data = C_TooltipInfo.GetShapeshift({slot})
+                GameTooltip:SetShapeshift({slot})
+                local name, spellID = GameTooltip:GetSpell()
+                return name, spellID, data.id, #data.lines, GameTooltip:NumLines()
+            "#))
+            .unwrap();
+        assert_eq!((spell.as_str(), spell_id, data_id), (name, id, id));
+        assert_eq!(lines, shown);
+        let modern = cfg!(any(feature = "client-retail", feature = "client-wowforever"));
+        if enhanced && modern {
+            assert!(lines > 1, "enhanced aura {id}");
+        } else {
+            assert_eq!(lines, 1, "compact or legacy aura {id}");
+        }
+    }
 }
 
 #[test]

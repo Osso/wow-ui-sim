@@ -184,6 +184,7 @@ fn mount_parent_survives_markup_color_collection() {
 #[test]
 fn markup_segments_and_shapeshift_parent_survive_color_collection() {
     let env = WowLuaEnv::new().unwrap();
+    env.exec("SetCVar('UberTooltips', '0')").unwrap();
     env.replace_shapeshift_forms(vec![
         markup_form(465, "Plain |cffff0000Red|r End"),
         markup_form(32223, "Plain |cff00ff00Green|r End"),

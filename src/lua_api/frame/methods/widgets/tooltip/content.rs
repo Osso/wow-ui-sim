@@ -257,9 +257,19 @@ pub(super) fn set_shapeshift(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
 
-    set_tooltip_single_line(state, tooltip_id, name, Some(spell_id))?;
-    let tooltip_data = spell_tooltip_data(state, spell_id);
-    set_primary_tooltip_data(state, tooltip_id, tooltip_data)?;
+    if crate::lua_api::globals::missing_surface::tooltip_info::uses_stance_spell_content() {
+        populate_tooltip_from_method(
+            state,
+            tooltip_id,
+            "GetShapeshift",
+            &[Val::Num(slot as f64)],
+            Some(spell_id),
+        )?;
+    } else {
+        set_tooltip_single_line(state, tooltip_id, name, Some(spell_id))?;
+        let tooltip_data = spell_tooltip_data(state, spell_id);
+        set_primary_tooltip_data(state, tooltip_id, tooltip_data)?;
+    }
     fire_tooltip_script(state, tooltip_id, "OnTooltipSetSpell");
     Ok(0)
 }
