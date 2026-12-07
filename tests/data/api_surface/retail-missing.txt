@@ -680,7 +680,6 @@ C_StoreSecure.SetDisconnectOnLogout # not-yet
 C_StoreSecure.SetVASProductReady # not-yet
 C_StoreSecure.ValidateBnetTransfer # not-yet
 C_SystemVisibilityManager.IsSystemVisible # not-yet
-C_TTSSettings.GetSetting # not-yet: temporary Lua workaround
 C_Texture.ClearTitleIconTexture # not-yet
 C_Texture.GetAtlasElementID # not-yet
 C_Texture.GetAtlasElements # not-yet

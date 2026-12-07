@@ -28,16 +28,23 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     let saved = manager.load_model(lua.state_mut(), "TTSSettings")?;
     super::set_global_val(lua.state_mut(), "__tts_saved_value", saved);
     LuaApiMut::register_function(lua, "__tts_persist", persist_preferences)?;
-    lua.exec(include_str!("c_tts_settings.lua"))?;
+    lua.exec_bytes(
+        include_bytes!("c_tts_settings.lua"),
+        "@src/c_api/c_tts_settings.lua",
+    )?;
     Ok(())
 }
 
 fn register_namespace(state: &mut LuaState) -> LuaResult<()> {
-    let ns = super::ensure_namespace(state, "C_TTSSettings")?;
+    let _namespace = super::ensure_namespace(state, "C_TTSSettings")?;
     // Forever and Retail TTSSettingsDocumentation.lua:207–220.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    table_set_rust_fn_static(state, ns, "ShouldOverrideMessage", should_override_message)?;
-    let _ = ns;
+    table_set_rust_fn_static(
+        state,
+        _namespace,
+        "ShouldOverrideMessage",
+        should_override_message,
+    )?;
     Ok(())
 }
 

@@ -2,6 +2,12 @@
 
 Lessons learned on 2026-10-23: cached Blizzard source is not proof of a runtime-selected consumer, and a passing consumer boundary is not necessarily producer acceptance. Findings below came from static reachability and test reviews; they do not claim executed RED/GREEN.
 
+## Forever basic service consumers
+
+- **VERIFIED (Forever cache selection):** `Blizzard_CombatLog.toc:3–8` selects the original quick filters and depends on the processor. `Blizzard_CombatLogBase.toc:10` selects the color lookup. `Blizzard_DeprecatedCombatLog.toc:5–8` selects the original clear alias, whose event reaches the chat driver. See [command and history contracts](../../specs/combat-log-history-state.md).
+- **VERIFIED (Forever cache selection):** `Blizzard_SocialUI.toc:5,10–11` selects the original tab filter; `Blizzard_UIPanels_Game.toc:147` selects the player link handler; `Blizzard_BuffFrame.toc:7–10` selects the original warning handler; and `Blizzard_NewPlayerExperience.toc:7,19` selects the Camelot tutorial buttons and overrides. See [the host inputs](../../specs/forever-basic-service-reads.md).
+- **VERIFIED (Forever cache selection):** `Blizzard_ChatFrame.toc:22–23` selects the original narration handler and controls. See [the language comparison](../../specs/c-factory-cf2-tts.md#narration-language) and the R88h196 evidence limits.
+
 ## Runtime-selected consumers
 
 `data/blizzard-ui-files/<profile>.txt` defines synchronized cache inputs, not the implementation selected for a run. Trace the selected TOC, its filters/substitutions, and XML/Lua chain before claiming consumer applicability:

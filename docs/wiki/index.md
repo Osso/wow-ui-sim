@@ -1,3 +1,7 @@
+## [2026-12-07] implementation | Forever basic service reads
+
+[Selected Forever consumers](investigations/consumer-selection-and-red-proof.md#forever-basic-service-consumers) connect combat history, social UI, narration, warnings and tutorial choices to simulator inputs.
+
 ## [2026-12-06] implementation | Forever island, Sanctum and spell observations
 
 [Original selected consumers](investigations/consumer-selection-and-red-proof.md#forever-island-sanctum-and-spell-presentation-models) record the local producer boundaries and native limits.

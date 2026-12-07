@@ -35,13 +35,19 @@ fn register_profile_spell_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
     super::gamepad_action_bar_constants::register(state);
     #[cfg(feature = "client-wowforever")]
-    super::forever_finite_constants::register(state);
-    #[cfg(feature = "client-wowforever")]
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        super::forever_tutorial_and_names::register(state)?;
-        super::reincarnation::register(state)?;
-    }
+    register_forever_profile_tables(state)?;
     Ok(())
+}
+
+#[cfg(feature = "client-wowforever")]
+fn register_forever_profile_tables(state: &mut LuaState) -> LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE != ClientProfile::WowForever {
+        return Ok(());
+    }
+    super::forever_finite_constants::register(state);
+    super::forever_tutorial_and_names::register(state)?;
+    super::reincarnation::register(state)
 }
 
 fn register_gamepad_tables(state: &mut LuaState) -> LuaResult<()> {
