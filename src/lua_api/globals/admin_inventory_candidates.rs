@@ -99,17 +99,27 @@ fn read_location(state: &mut LuaState, table: GcRef<Table>) -> LuaResult<Candida
             .checked_add(34)
             .map(CandidateLocation::Carried)
             .ok_or_else(|| runtime_error(USAGE)),
-        (None, None, bag, Some(slot)) if slot > 0 => {
-            let bag_id = bag.unwrap_or(0);
-            if bag_id < 4 || (5..=10).contains(&bag_id) {
-                Ok(CandidateLocation::Container { id: bag_id, slot })
-            } else {
-                Err(runtime_error(USAGE))
-            }
-        }
+        (None, None, bag, Some(slot)) if slot > 0 => read_bag_location(bag.unwrap_or(0), slot),
         _ => Err(runtime_error(
             "candidate needs equipmentSlot, carriedSlot, or bagSlot",
         )),
+    }
+}
+
+// The raw container records are zero-based; EquipmentManager decodes public
+// bag IDs and one-based slots. Keep the R88k.1 raw-record packing unchanged.
+fn read_bag_location(bag_id: u32, slot: u32) -> LuaResult<CandidateLocation> {
+    match bag_id {
+        0 => slot
+            .checked_add(34)
+            .map(CandidateLocation::Carried)
+            .ok_or_else(|| runtime_error(USAGE)),
+        1..=4 => Ok(CandidateLocation::Container {
+            id: bag_id - 1,
+            slot: slot - 1,
+        }),
+        5..=10 => Ok(CandidateLocation::Container { id: bag_id, slot }),
+        _ => Err(runtime_error(USAGE)),
     }
 }
 

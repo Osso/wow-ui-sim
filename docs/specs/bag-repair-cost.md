@@ -1,14 +1,16 @@
-# Retail bag-item repair cost
+# Bag-item repair cost
 
 ## Contract and evidence
 
 VERIFIED native evidence: R88n.4b, Retail 12.1.5.70688, reproduced on tracker lt-235b comment 1212. The ordinary bag-item tooltip calls shared item composition and then a separate repair-cost producer. Only a positive queried cost adds the top-level integer `repairCost`. Zero or absent input adds no field. This is not a sell-price line field.
 
-The simulator's explicit `bag_item_repair_costs` map contains host-supplied quotes keyed by bag/slot alongside its bag snapshot. It is empty by default. The quote calculation and native upstream writers remain UNKNOWN and unmodeled. The host must keep quotes consistent with its bag snapshot; no inventory mutation or durability event invents a quote. A missing bag item has no quote projection.
+The simulator's explicit `bag_item_repair_costs` map contains host-supplied quotes keyed by bag/slot alongside its bag snapshot. It is empty by default. Native quote calculation and upstream writers remain UNKNOWN. Supplied quotes take precedence, including zero. Otherwise, when a repair-capable merchant is open, the bag-item quote uses the existing simulator damage price from `merchant_repair` (INFERRED R88h153), based on that owned item’s supplied durability. A missing bag item has no quote projection.
 
-Publication is restricted to ACTIVE Retail and the ordinary `GetBagItem` path, after existing item composition. The `GetItem` item-location route retains its prior composition; no evidence here extends repair publication to it. Other profiles, battle-pet fields and type-11 `price`/`maxPrice` are unchanged.
+Publication is restricted to ACTIVE Retail and Forever and the ordinary `GetBagItem` path, after existing item composition. The `GetItem` item-location route retains its prior composition; no evidence here extends repair publication to it. Other profiles, battle-pet fields and type-11 `price`/`maxPrice` are unchanged.
 
 ## Original consumer selection
+
+INFERRED Forever: the selected `Blizzard_SharedXMLGame.toc:9–10` admits the same `TooltipDataHandler.lua` and `TooltipDataRules.lua:151–156,177`, which display the quote in repair mode. Native Forever quote calculation remains UNKNOWN.
 
 Pinned Retail `Blizzard_SharedXMLGame.toc:4` selects Game; line 9 admits TooltipDataHandler except vanilla and line 10 admits TooltipDataRules for mainline. `TooltipDataHandler.lua:506–517` constructs the original accessor and line 543 maps `SetBagItem` to `GetBagItem`. `TooltipDataRules.lua:151–156` reads the top-level field and adds a repair label/money in repair mode; line 177 registers the item postcall. `Blizzard_GameTooltip_Mainline.toc:5,8` selects original Mainline Lua; `Mainline/GameTooltip.lua:315–322` formats the actual repair money line.
 

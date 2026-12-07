@@ -134,17 +134,8 @@ pub(super) fn tooltip_for_bag_item(state: &mut LuaState, bag: i32, slot: i32) ->
         slot,
         Some(RetailSellPriceRequest::bag_item(bag, slot)),
     );
-    // VERIFIED R88n.4b (Retail 12.1.5.70688): ordinary bag tooltips append
-    // a top-level integer repairCost only for a positive queried cost.
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-        let cost = supplied_bag_repair_cost(state, bag, slot);
-        if let Some(cost) = cost.filter(|cost| *cost > 0) {
-            let saved_top = state.top;
-            state.push(tooltip);
-            table_set(state, tooltip, "repairCost", Val::Num(f64::from(cost)));
-            state.top = saved_top;
-        }
-    }
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    stamp_bag_repair_cost(state, tooltip, bag, slot);
     stamp_bag_item_guid(state, tooltip, bag, slot);
     tooltip
 }
@@ -172,10 +163,27 @@ fn stamp_bag_item_guid(state: &mut LuaState, tooltip: Val, bag: i32, slot: i32) 
     state.top = saved_top;
 }
 
-fn supplied_bag_repair_cost(state: &LuaState, bag: i32, slot: i32) -> Option<i32> {
+// VERIFIED R88n.4b: a positive queried Retail cost is a top-level integer.
+// INFERRED Forever: the identical original item postcall reads that field.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn stamp_bag_repair_cost(state: &mut LuaState, tooltip: Val, bag: i32, slot: i32) {
+    let Some(cost) = bag_tooltip_repair_quote(state, bag, slot).filter(|cost| *cost > 0) else {
+        return;
+    };
+    let saved_top = state.top;
+    state.push(tooltip);
+    table_set(state, tooltip, "repairCost", Val::Num(cost as f64));
+    state.top = saved_top;
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn bag_tooltip_repair_quote(state: &LuaState, bag: i32, slot: i32) -> Option<i64> {
     let sim = borrow_state(state).ok()?;
     sim.get_bag_item(bag, slot)?;
-    sim.bag_item_repair_costs.get(&(bag, slot)).copied()
+    if let Some(cost) = sim.bag_item_repair_costs.get(&(bag, slot)) {
+        return Some(i64::from(*cost));
+    }
+    crate::c_api::merchant_repair::bag_repair_quote(&sim, (bag, slot))
 }
 
 fn compose_bag_item(state: &mut LuaState, bag: i32, slot: i32) -> Val {

@@ -178,3 +178,73 @@ assert(select(3,GetRaidRosterInfo(j:GetID()))==3 and j.subgroup==3 and RaidGroup
 drag(b,RaidGroup3Slot1)
 assert(b.subgroup==3 and j.subgroup==2 and GetNumGroupMembers()==4)
 "#;
+
+#[test]
+fn original_equipment_flyout_opens_for_owned_bag_candidates() {
+    replay(BAG_CANDIDATES);
+}
+
+const BAG_CANDIDATES: &str = r#"
+        ToggleCharacter('PaperDollFrame'); A_Admin.AdvanceTime(.9)
+        SetModifiedClick('SHOWITEMFLYOUT','SHIFT'); A_Admin.SetShiftKeyDown(true)
+        local f = CharacterMainHandSlot
+        assert(f:IsVisible())
+        for _, case in ipairs({{1,3},{2,4},{4,5},{0,2}}) do
+            local bag, slot = unpack(case)
+            A_Admin.ClearBags(); A_Admin.UnequipItem(16)
+            A_Admin.AddBagItem(bag,slot,1728,1)
+            A_Admin.SetInventorySlotCandidates(16,false,{
+                {bagID=bag,bagSlot=slot,link=select(2,C_Item.GetItemInfo(1728))}
+            },{slotNames={MainHandSlot=16},carriedEnabled=true,carriedCount=4})
+            A_Admin.SetMouseOverFrame(f)
+            f:GetScript('OnEnter')(f)
+            assert(EquipmentFlyoutFrame:IsVisible(), 'owned candidate must open flyout')
+            local found = false
+            for _, button in ipairs(EquipmentFlyoutFrame.buttons) do
+                if button:IsShown() then
+                    local d = EquipmentManager_GetLocationData(button.location)
+                    if d.bag == bag and d.slot == slot then
+                        assert(button.icon:GetTexture() == C_Item.GetItemIconByID(1728))
+                        found = true
+                    end
+                end
+            end
+            assert(found, 'flyout must show the supplied owned location')
+            EquipmentFlyoutFrame:Hide()
+        end
+    "#;
+
+#[test]
+fn original_bag_tooltip_displays_modeled_repair_quote() {
+    replay(REPAIR_QUOTE);
+}
+
+const REPAIR_QUOTE: &str = r#"
+        A_Admin.ClearBags(); for i=1,19 do A_Admin.UnequipItem(i) end
+        A_Admin.AddBagItem(0,2,1728,1); A_Admin.SetMoney(1000000)
+        A_Admin.SetBagItemDurability(0,2,25,100)
+        A_Admin.OpenMerchant(true); OpenBackpack(); A_Admin.AdvanceTime(.9)
+        assert(MerchantRepairItemButton:IsVisible() and MerchantRepairItemButton:IsEnabled())
+        MerchantRepairItemButton:Click(); assert(InRepairMode())
+        local before
+        for _, current in ipairs({25,75,100}) do
+            A_Admin.SetBagItemDurability(0,2,current,100)
+            local cost = GetRepairAllCost()
+            assert(not before or cost < before); before = cost
+            GameTooltip:SetOwner(UIParent,'ANCHOR_NONE')
+            GameTooltip:SetBagItem(0,2)
+            local data = GameTooltip:GetPrimaryTooltipData()
+            assert(data.id == 1728 and data.repairCost == (cost > 0 and cost or nil), 'wrong individual repair quote')
+            local found = false
+            for i=1,GameTooltip:NumLines() do
+                local line = GameTooltip:GetLeftLine(i)
+                if line and line:GetText() == REPAIR_COST then
+                    assert(cost > 0)
+                    assert(GameTooltip:GetLeftLine(i+1):GetText() == MoneyFormatterUtil.FormatMoney(cost,GameTooltipMoneyFormat))
+                    found = true
+                end
+            end
+            assert(found == (cost > 0), 'repair cost line must match damage')
+            GameTooltip:Hide()
+        end
+    "#;
