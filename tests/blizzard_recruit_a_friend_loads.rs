@@ -611,6 +611,52 @@ fn blizzard_recruit_a_friend_frame_registers_six_events_in_onload(env: &WowLuaEn
 }
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const RAF_ACTIVITY: &str = include_str!("fixtures/api_gaps_75/raf_activity.lua");
+
+prefork_full_ui_case! {
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn original_raf_activity_renders_supplied_requirements(env: &WowLuaEnv) {
+    env.exec(r#"
+        A_Admin.SetRafActivity('A', 71, '["Finish the first dungeon"]', false)
+        A_Admin.SetRafActivity('B', 71, '["Complete the second quest"]', false)
+    "#).unwrap();
+    for (key, name) in [("A", "Finish the first dungeon"), ("B", "Complete the second quest")] {
+        env.exec(&format!("(function(...) {RAF_ACTIVITY} end)('{key}',71,'{name}',false)")).unwrap();
+    }
+}
+}
+
+prefork_full_ui_case! {
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn original_raf_activity_only_updates_eligible_reward_buttons(env: &WowLuaEnv) {
+    env.exec(r#"
+        A_Admin.SetManualClock(10)
+        A_Admin.SetRafActivity('A', 71, '[]', true)
+        A_Admin.SetRafActivity('A', 72, '[]', false)
+    "#).unwrap();
+    for (id, expected) in [(71, "RewardClaimed"), (72, "Complete")] {
+        env.exec(&format!("(function(...) {RAF_ACTIVITY} end)('A',{id},Enum.RafRecruitActivityState.{expected},true)")).unwrap();
+    }
+}
+}
+
+prefork_full_ui_case! {
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn original_raf_generate_button_waits_only_when_request_is_accepted(env: &WowLuaEnv) {
+    env.exec(r#"
+        local button = RecruitAFriendRecruitmentFrame.GenerateOrCopyLinkButton
+        for _, allowed in ipairs({false, true}) do
+            A_Admin.SetRafLinkGenerationAllowed(allowed)
+            button:Enable()
+            button:Click('LeftButton')
+            assert(button:IsEnabled() == not allowed)
+            assert((not not button.waitingForRecruitmentInfo) == allowed)
+        end
+    "#).unwrap();
+}
+}
+
 // The Mists/Era/Anniversary caches ship 218 addons each and Wrath ships 23;
 // none contains Blizzard_RecruitAFriend, so the pinned TOC facts above describe no file the
 // classic loaders can read.
