@@ -12,6 +12,7 @@ pub(super) struct MinimapPresentation {
     tracking_battle_pets: bool,
     can_track_battle_pets: bool,
     quest_poi_world_effect_count: u32,
+    ui_map_id: Option<u32>,
 }
 
 pub(super) fn supply(state: &mut LuaState) -> LuaResult<u32> {
@@ -45,7 +46,19 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
             &[("SetIgnoreRotateMinimap", set_ignore_rotation)],
         )?;
     }
+    if ACTIVE == ClientProfile::Retail {
+        // HybridMinimap.lua:72–78 accepts a missing map or a concrete map ID.
+        register_methods(state, "C_Minimap", &[("GetUiMapID", ui_map_id)])?;
+    }
     Ok(())
+}
+
+fn ui_map_id(state: &mut LuaState) -> LuaResult<u32> {
+    project(state, |o| {
+        o.minimap_presentation
+            .ui_map_id
+            .map_or(Val::Nil, |id| Val::Num(f64::from(id)))
+    })
 }
 
 pub(super) fn supports_minimap_display_controls() -> bool {
