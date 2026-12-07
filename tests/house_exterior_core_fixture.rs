@@ -10,6 +10,9 @@ use wow_ui_sim::c_api::c_housing::exterior::{
 use wow_ui_sim::lua_api::WowLuaEnv;
 use wow_ui_sim::lua_api::state::HousingState;
 
+// PlayerHousingConstantsDocumentation.lua:190 (HousingFixtureType.Base).
+const BASE: i32 = 9;
+
 fn variant() -> HousingCatalogEntryVariantID {
     HousingCatalogEntryVariantID {
         record_id: 7101,
@@ -52,7 +55,7 @@ fn seeded_env() -> WowLuaEnv {
 }
 
 fn seed_core(housing: &mut HousingState) {
-    housing.exterior.core_fixture = Some(ExteriorCoreFixture {
+    housing.exterior.core_fixtures.insert(BASE, ExteriorCoreFixture {
         selected_fixture_id: 301,
         options: vec![
             core_option(301, 11, Some(9)),
@@ -110,6 +113,7 @@ fn core_option(id: u32, owner: u32, group: Option<u32>) -> ExteriorCoreFixtureOp
         recolor_group: group,
         is_locked: false,
         is_invalid: false,
+        ..Default::default()
     }
 }
 
@@ -134,8 +138,8 @@ fn assert_selection(env: &WowLuaEnv, id: u32) {
             .borrow()
             .housing
             .exterior
-            .core_fixture
-            .as_ref()
+            .core_fixtures
+            .get(&BASE)
             .unwrap()
             .selected_fixture_id,
         id
@@ -297,6 +301,10 @@ fn core_rejections_are_atomic_and_do_not_publish_events() {
         assert_eq!(env.state().borrow().housing.exterior, before);
         assert_inventory(&env, 2, 3);
     }
+    assert_host_rejections_are_atomic();
+}
+
+fn assert_host_rejections_are_atomic() {
     for blocked in 0..5 {
         let env = seeded_env();
         {
@@ -305,12 +313,12 @@ fn core_rejections_are_atomic_and_do_not_publish_events() {
                 0 => sim.housing.inside_owned_plot = false,
                 1 => sim.housing.active_house_editor_mode = 0,
                 2 => {
-                    sim.housing.exterior.core_fixture.as_mut().unwrap().options[2].is_locked = true
+                    sim.housing.exterior.core_fixtures.get_mut(&BASE).unwrap().options[2].is_locked = true
                 }
                 3 => {
-                    sim.housing.exterior.core_fixture.as_mut().unwrap().options[2].is_invalid = true
+                    sim.housing.exterior.core_fixtures.get_mut(&BASE).unwrap().options[2].is_invalid = true
                 }
-                _ => sim.housing.exterior.core_fixture = None,
+                _ => { sim.housing.exterior.core_fixtures.clear(); }
             }
         }
         let before = env.state().borrow().housing.exterior.clone();
@@ -387,8 +395,8 @@ fn core_host_updates_empty_defaults_and_environment_isolation() {
         .borrow_mut()
         .housing
         .exterior
-        .core_fixture
-        .as_mut()
+        .core_fixtures
+        .get_mut(&BASE)
         .unwrap()
         .options[1]
         .recolor_group = Some(77);
@@ -397,21 +405,29 @@ fn core_host_updates_empty_defaults_and_environment_isolation() {
     assert_inventory(&env, 4, 1);
     assert_selection(&other, 301);
     assert_inventory(&other, 2, 3);
+    assert_distinct_unknown_groups(&other);
+    assert_empty_core_state();
+}
+
+fn assert_distinct_unknown_groups(other: &WowLuaEnv) {
     // Unknown groups never imply equivalence merely because both are None.
     other
         .state()
         .borrow_mut()
         .housing
         .exterior
-        .core_fixture
-        .as_mut()
+        .core_fixtures
+        .get_mut(&BASE)
         .unwrap()
         .options[0]
         .recolor_group = None;
     other
         .exec("C_HouseExterior.SelectCoreFixtureOption(501, 0)")
         .unwrap();
-    assert_inventory(&other, 4, 1);
+    assert_inventory(other, 4, 1);
+}
+
+fn assert_empty_core_state() {
     let empty = WowLuaEnv::new().unwrap();
     assert!(
         empty
@@ -419,8 +435,8 @@ fn core_host_updates_empty_defaults_and_environment_isolation() {
             .borrow()
             .housing
             .exterior
-            .core_fixture
-            .is_none()
+            .core_fixtures
+            .is_empty()
     );
     empty
         .exec("assert(not pcall(C_HouseExterior.SelectCoreFixtureOption, 401))")

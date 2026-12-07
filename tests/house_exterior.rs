@@ -167,7 +167,7 @@ mod modern_fixture {
 
     fn exterior_fixture() -> HouseExteriorState {
         HouseExteriorState {
-            core_fixture: None,
+            core_fixtures: Default::default(),
             entry_door_hovered: false,
             selected_size: Some(3),
             selected_type_id: Some(1),
