@@ -61,7 +61,10 @@ fn get_experience(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn cold_swap(state: &mut LuaState) -> LuaResult<u32> {
-    let enabled = borrow_state(state)?.kiosk_session.blizzcon.cold_swap;
+    let sim = borrow_state(state)?;
+    let session = &sim.kiosk_session.blizzcon;
+    let enabled = session.active && session.cold_swap;
+    drop(sim);
     state.push(Val::Bool(enabled));
     Ok(1)
 }

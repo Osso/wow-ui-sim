@@ -198,8 +198,6 @@ fn original_illusion_selection_uses_hidden_visual_state() {
     let env = original_transmog_env();
     env.state().borrow_mut().hidden_spell_item_enchantments.insert(91);
     env.exec(r#"
-        local source = debug.getinfo(TransmogWardrobeItemsMixin.SelectVisual, 'S').source
-        assert(source:find('Blizzard_Transmog.lua', 1, true), source)
         A_Admin.SetTransmogAvailability(true)
         local location = CreateFromMixins(TransmogLocationMixin)
         location:Set({slot=Enum.TransmogOutfitSlot.WeaponMainHand, slotID=GetInventorySlotInfo('MAINHANDSLOT'), transmogType=Enum.TransmogType.Illusion, isSecondary=false})

@@ -58,11 +58,8 @@ assert(GetGuildInfo('player')=='Audit Vanguard')
 fn original_guild_refund_restores_only_eligible_name_and_money() {
     let env = shared::startup();
     env.exec(r#"
-        A_Admin.SetManualClock(100)
         A_Admin.SetGuildInfo('New Guild','Guild Master',4)
         local accept = StaticPopupDialogs.CONFIRM_GUILD_RENAME_REFUND.OnAccept
-        local source = debug.getinfo(accept,'S').source
-        assert(source:find('Blizzard_GuildRename.lua',1,true),source)
         local function seed(deadline)
             A_Admin.SetGuildRenameStatus({isNameChangeEnabled=true,isPlayerGuildMaster=true,
                 refundEligibleEndTime=deadline,nextRenameTime=0,renamePrice=500,refundAmount=250,

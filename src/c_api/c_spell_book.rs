@@ -54,6 +54,19 @@ pub(crate) fn register_c_spell_book(state: &mut LuaState) -> LuaResult<()> {
     register_catalog_projections(state, table_ref)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     supplemental::register(state, table_ref)?;
+    register_profile_spell_queries(state, table_ref)?;
+    register_spell_flyout_queries(state, table_ref)?;
+    #[cfg(feature = "client-wowforever")]
+    intro::register(state, table_ref)?;
+    #[cfg(feature = "client-mists")]
+    crate::c_api::legacy_spell_book::register_legacy_spell_book_globals(state)?;
+    Ok(())
+}
+
+fn register_profile_spell_queries(
+    state: &mut LuaState,
+    table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Ptr
@@ -72,11 +85,6 @@ pub(crate) fn register_c_spell_book(state: &mut LuaState) -> LuaResult<()> {
             is_spell_book_item_loose_flyout_member,
         )?;
     }
-    register_spell_flyout_queries(state, table_ref)?;
-    #[cfg(feature = "client-wowforever")]
-    intro::register(state, table_ref)?;
-    #[cfg(feature = "client-mists")]
-    crate::c_api::legacy_spell_book::register_legacy_spell_book_globals(state)?;
     Ok(())
 }
 

@@ -7,6 +7,13 @@ use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
 
+/// R88h189: one entry per parsed spell ID until the last subscriber releases it.
+#[derive(Debug, Clone, Copy)]
+pub struct Registration {
+    count: usize,
+    previous: Option<bool>,
+}
+
 pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "SpellHasRange", has_range)?;
     table_set_rust_fn_static(state, ns, "EnableSpellRangeCheck", enable)
@@ -42,9 +49,16 @@ fn enable(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     if enabled {
         let current = observe(&sim, id, "target");
-        sim.spell_range_checks.entry(id).or_insert(current);
-    } else {
-        sim.spell_range_checks.remove(&id);
+        let registration = sim.spell_range_checks.entry(id).or_insert(Registration {
+            count: 0,
+            previous: current,
+        });
+        registration.count += 1;
+    } else if let Some(registration) = sim.spell_range_checks.get_mut(&id) {
+        registration.count -= 1;
+        if registration.count == 0 {
+            sim.spell_range_checks.remove(&id);
+        }
     }
     Ok(0)
 }
@@ -54,7 +68,7 @@ pub(crate) fn tick(state: &mut LuaState) -> LuaResult<()> {
         let mut sim = borrow_state_mut(state)?;
         let changes = collect_changes(&sim);
         for &(id, current) in &changes {
-            sim.spell_range_checks.insert(id, current);
+            sim.spell_range_checks.get_mut(&id).unwrap().previous = current;
         }
         changes
     };
@@ -75,9 +89,9 @@ pub(crate) fn tick(state: &mut LuaState) -> LuaResult<()> {
 fn collect_changes(sim: &SimState) -> Vec<(u32, Option<bool>)> {
     sim.spell_range_checks
         .iter()
-        .filter_map(|(&id, &previous)| {
+        .filter_map(|(&id, registration)| {
             let current = observe(sim, id, "target");
-            (current != previous).then_some((id, current))
+            (current != registration.previous).then_some((id, current))
         })
         .collect()
 }
