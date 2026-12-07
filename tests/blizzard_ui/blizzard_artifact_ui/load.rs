@@ -90,10 +90,27 @@ fn artifact_item_quality_color_surface_is_available_after_load() {
             loaded,
             "`{ROOT}` must load before probing artifact quality colors; error={error:?}"
         );
-
         let failures: String = env
             .eval(
-                r#"
+                &ARTIFACT_QUALITY_PROBE.replace(
+                    "MODERN_COLOR_DATA",
+                    &cfg!(any(
+                        feature = "client-retail",
+                        feature = "client-wowforever"
+                    ))
+                    .to_string(),
+                ),
+            )
+            .expect("artifact quality color probe should run cleanly");
+        assert!(
+            failures.is_empty(),
+            "Artifact item-quality color surface mismatches:\n{failures}"
+        );
+    });
+}
+
+#[cfg(feature = "optional-tests")]
+const ARTIFACT_QUALITY_PROBE: &str = r#"
                 local failures = {}
 
                 local function expect(condition, message)
@@ -112,10 +129,12 @@ fn artifact_item_quality_color_surface_is_available_after_load() {
                     expect(type(colorData.r) == "number", "artifact colorData.r must be numeric")
                     expect(type(colorData.g) == "number", "artifact colorData.g must be numeric")
                     expect(type(colorData.b) == "number", "artifact colorData.b must be numeric")
-                    expect(type(colorData.GetRGB) == "function", "artifact colorData must expose GetRGB")
+                    local colorObject = colorData
+                    if MODERN_COLOR_DATA then colorObject = colorData.color end
+                    expect(type(colorObject) == "table" and type(colorObject.GetRGB) == "function", "artifact color object must expose GetRGB")
 
-                    if type(colorData.GetRGB) == "function" then
-                        local r, g, b = colorData:GetRGB()
+                    if type(colorObject) == "table" and type(colorObject.GetRGB) == "function" then
+                        local r, g, b = colorObject:GetRGB()
                         expect(r == colorData.r, "GetRGB red channel should match colorData.r")
                         expect(g == colorData.g, "GetRGB green channel should match colorData.g")
                         expect(b == colorData.b, "GetRGB blue channel should match colorData.b")
@@ -123,15 +142,7 @@ fn artifact_item_quality_color_surface_is_available_after_load() {
                 end
 
                 return table.concat(failures, "\n")
-                "#,
-            )
-            .expect("artifact quality color probe should run cleanly");
-        assert!(
-            failures.is_empty(),
-            "Artifact item-quality color surface mismatches:\n{failures}"
-        );
-    });
-}
+                "#;
 
 #[cfg(feature = "optional-tests")]
 #[test]

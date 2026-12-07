@@ -19,7 +19,9 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 
 /// Lightweight env — no Blizzard addons, just the Lua API.
 fn env() -> WowLuaEnv {
-    WowLuaEnv::new().expect("create env")
+    let env = WowLuaEnv::new().expect("create env");
+    env.state().borrow_mut().party_group_active = true;
+    env
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -30,7 +32,11 @@ fn original_click_binding_tutorial_tracks_dismissal() {
     let toc_path = wow_ui_sim::loader::find_toc_file(&ui.join("Blizzard_ClickBindingUI")).unwrap();
     let toc = wow_ui_sim::toc::TocFile::from_file(&toc_path).unwrap();
     assert!(toc.allows_screen(wow_ui_sim::screen::ScreenKind::Game));
-    assert!(toc.files.iter().any(|file| file.ends_with("Blizzard_ClickBindingUI.xml")));
+    assert!(
+        toc.files
+            .iter()
+            .any(|file| file.ends_with("Blizzard_ClickBindingUI.xml"))
+    );
     with_blizzard_addon_smoke_shape(&["Blizzard_ClickBindingUI"], &[], |env, loaded| {
         assert!(loaded.iter().any(|name| name == "Blizzard_ClickBindingUI"));
         env.state().borrow_mut().click_binding_tutorial_shown = false;
@@ -703,6 +709,7 @@ fn blizzard_secure_action_button_macrotext_targets_unit(env: &WowLuaEnv) {
 
         install_test_error_handler(&env);
         env.exec("ClearTarget()").expect("clear target");
+        env.state().borrow_mut().party_group_active = true;
 
         env.exec(r#"
             local btn = CreateFrame("Button", "TestMacroTextBtn", UIParent, "SecureActionButtonTemplate")

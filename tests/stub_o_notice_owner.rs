@@ -47,6 +47,28 @@ fn notice_count(env: &WowLuaEnv) -> i32 {
 #[test]
 fn stub_o_notice_original_initial_login_callback_adds_chat_history() {
     let ui = crate::common::blizzard_ui_dir();
+    assert_notice_toc(&ui);
+    let env = new_notice_env(&ui);
+    load_notice_owner(&env, &ui);
+    env.exec(NOTICE_PREREQUISITES)
+        .expect("original notice and chat-owner prerequisites");
+    env.exec(NOTICE_OBSERVERS).expect(
+        "observe original event registration and forwarding, without replacing its behavior",
+    );
+    env.exec("ChatFrameUtil.AddSystemMessage('O pre-world preserved history')")
+        .expect("original chat path appends pre-world history");
+    let before = notice_count(&env);
+    env.fire_event_with_args(
+        "PLAYER_ENTERING_WORLD",
+        &[rilua::Val::Bool(true), rilua::Val::Bool(false)],
+    )
+    .expect("dispatch actual initial-login frame event");
+    print_notice_diagnostics(&env);
+    assert_initial_notice(&env, before);
+    assert_reload_notice(&env, before);
+}
+
+fn assert_notice_toc(ui: &std::path::Path) {
     // Selected Game TOC, default enabled, with an unconditional Lua entry.
     // Do not directly eval the original file: exercise normal addon loading and
     // therefore the production source-rewrite path under test.
@@ -63,15 +85,17 @@ fn stub_o_notice_original_initial_login_callback_adds_chat_history() {
             .unwrap();
     assert!(original.contains("RegisterFrameEventAndCallback"));
     assert!(original.contains("ChatFrameUtil.AddSystemMessage(ONLINE_SAFETY_NOTICE);"));
+}
 
+fn new_notice_env(ui: &std::path::Path) -> WowLuaEnv {
     wow_ui_sim::xml::register_intrinsic_templates();
     // Chat OnLoad calls HideUIPanel before hiding unused chat windows. Its
     // owner is an implicit startup dependency, not a bootstrap native function.
-    let env = crate::common::blizzard_addon_harness::new_blizzard_addon_env(&ui);
+    let env = crate::common::blizzard_addon_harness::new_blizzard_addon_env(ui);
     let panels = crate::common::blizzard_addon_harness::load_blizzard_addon_closure_into_env(
         &env,
-        &ui,
-        &["Blizzard_UIParentPanelManager"],
+        ui,
+        &["Blizzard_UIParentPanelManager", "Blizzard_ObjectAPI"],
         &[],
     );
     assert!(
@@ -83,9 +107,13 @@ fn stub_o_notice_original_initial_login_callback_adds_chat_history() {
         "assert(debug.getinfo(HideUIPanel, 'S').source:find('UIParentPanelManager.lua', 1, true))",
     )
     .unwrap();
+    env
+}
+
+fn load_notice_owner(env: &WowLuaEnv, ui: &std::path::Path) {
     let loaded = crate::common::blizzard_addon_harness::load_blizzard_addon_closure_into_env(
-        &env,
-        &ui,
+        env,
+        ui,
         &["Blizzard_CodeOfConduct"],
         &[],
     );
@@ -99,9 +127,50 @@ fn stub_o_notice_original_initial_login_callback_adds_chat_history() {
             record.addon_name, record.message
         );
     }
-    assert_notice_path_errors_absent(&env, "load");
-    env.exec(
-        r#"
+    assert_notice_path_errors_absent(env, "load");
+}
+
+fn print_notice_diagnostics(env: &WowLuaEnv) {
+    let diagnostic: String = env
+        .eval(NOTICE_DIAGNOSTIC_PROBE)
+        .expect("read event-path diagnostics");
+    println!("O notice login event path: {diagnostic}");
+    for record in &env.state().borrow().lua_error_records {
+        println!(
+            "O notice post-event diagnostic {:?}: {}",
+            record.addon_name, record.message
+        );
+    }
+}
+
+fn assert_initial_notice(env: &WowLuaEnv, before: i32) {
+    env.exec(NOTICE_EVENT_ASSERTIONS)
+        .expect("original event bridge and arguments must work before claiming suppression RED");
+    assert_notice_path_errors_absent(env, "initial login");
+    env.exec(NOTICE_HISTORY_ASSERTIONS)
+        .expect("preserve actual chat history across PLAYER_ENTERING_WORLD");
+    assert_eq!(
+        notice_count(env),
+        before + 1,
+        "original initial-login callback must append ONLINE_SAFETY_NOTICE; suppression is not allowed"
+    );
+}
+
+fn assert_reload_notice(env: &WowLuaEnv, before: i32) {
+    env.fire_event_with_args(
+        "PLAYER_ENTERING_WORLD",
+        &[rilua::Val::Bool(false), rilua::Val::Bool(true)],
+    )
+    .expect("dispatch actual reload frame event");
+    assert_notice_path_errors_absent(env, "reload");
+    assert_eq!(
+        notice_count(env),
+        before + 1,
+        "original callback must not append an additional notice on reload"
+    );
+}
+
+const NOTICE_PREREQUISITES: &str = r#"
         assert(type(ONLINE_SAFETY_NOTICE) == "string" and #ONLINE_SAFETY_NOTICE > 0,
             "real localized online-safety notice is required")
         assert(DEFAULT_CHAT_FRAME == ChatFrame1 and ChatFrame1.historyBuffer,
@@ -112,12 +181,9 @@ fn stub_o_notice_original_initial_login_callback_adds_chat_history() {
         local historySource = debug.getinfo(DEFAULT_CHAT_FRAME.GetMessageInfo, "S").source
         assert(historySource:find("ScrollingMessageFrame.lua", 1, true),
             "must inspect original scrolling-frame history, not a fake collector")
-        "#,
-    )
-    .expect("original notice and chat-owner prerequisites");
+        "#;
 
-    env.exec(
-        r#"
+const NOTICE_OBSERVERS: &str = r#"
         ONoticeProbe = {frameCalls = 0, registryCalls = 0, originalCalls = 0}
         local probe = ONoticeProbe
         assert(EventRegistry.frameEventFrame:IsEventRegistered("PLAYER_ENTERING_WORLD"),
@@ -158,21 +224,9 @@ fn stub_o_notice_original_initial_login_callback_adds_chat_history() {
             probe.registryCalls = probe.registryCalls + 1
             probe.registryArgs = {n = select('#', ...), ...}
         end, probe)
-        "#,
-    )
-    .expect("observe original event registration and forwarding, without replacing its behavior");
+        "#;
 
-    env.exec("ChatFrameUtil.AddSystemMessage('O pre-world preserved history')")
-        .expect("original chat path appends pre-world history");
-    let before = notice_count(&env);
-    env.fire_event_with_args(
-        "PLAYER_ENTERING_WORLD",
-        &[rilua::Val::Bool(true), rilua::Val::Bool(false)],
-    )
-    .expect("dispatch actual initial-login frame event");
-    let diagnostic: String = env
-        .eval(
-            r#"
+const NOTICE_DIAGNOSTIC_PROBE: &str = r#"
         local p = ONoticeProbe
         local function args(a)
             return a and (tostring(a.n)..":"..tostring(a[1])..","..tostring(a[2])) or "unseen"
@@ -183,18 +237,9 @@ fn stub_o_notice_original_initial_login_callback_adds_chat_history() {
             " owner="..tostring(p.originalOwnerMatches)..
             " registrationCount="..tostring(p.attributeCount)..
             " noticeCountAfterOriginal="..tostring(p.noticeCountAfterOriginal)
-    "#,
-        )
-        .expect("read event-path diagnostics");
-    println!("O notice login event path: {diagnostic}");
-    for record in &env.state().borrow().lua_error_records {
-        println!(
-            "O notice post-event diagnostic {:?}: {}",
-            record.addon_name, record.message
-        );
-    }
-    env.exec(
-        r#"
+    "#;
+
+const NOTICE_EVENT_ASSERTIONS: &str = r#"
         local p = ONoticeProbe
         assert(p.frameCalls == 1, "actual event must reach EventRegistry frame")
         assert(p.registryCalls == 1, "original registry must dispatch registered callbacks")
@@ -202,32 +247,12 @@ fn stub_o_notice_original_initial_login_callback_adds_chat_history() {
             "registry must invoke original notice callback with its owner")
         assert(p.originalArgs.n == 2 and p.originalArgs[1] == true and p.originalArgs[2] == false,
             "original callback must receive isInitialLogin=true, isUIReload=false")
-    "#,
-    )
-    .expect("original event bridge and arguments must work before claiming suppression RED");
-    assert_notice_path_errors_absent(&env, "initial login");
-    env.exec(r#"
+    "#;
+
+const NOTICE_HISTORY_ASSERTIONS: &str = r#"
         local found = false
         for i = 1, DEFAULT_CHAT_FRAME:GetNumMessages() do
             if DEFAULT_CHAT_FRAME:GetMessageInfo(i) == 'O pre-world preserved history' then found = true end
         end
         assert(found, 'pre-world original chat message must survive post-event setup')
-    "#).expect("preserve actual chat history across PLAYER_ENTERING_WORLD");
-    assert_eq!(
-        notice_count(&env),
-        before + 1,
-        "original initial-login callback must append ONLINE_SAFETY_NOTICE; suppression is not allowed"
-    );
-
-    env.fire_event_with_args(
-        "PLAYER_ENTERING_WORLD",
-        &[rilua::Val::Bool(false), rilua::Val::Bool(true)],
-    )
-    .expect("dispatch actual reload frame event");
-    assert_notice_path_errors_absent(&env, "reload");
-    assert_eq!(
-        notice_count(&env),
-        before + 1,
-        "original callback must not append an additional notice on reload"
-    );
-}
+    "#;

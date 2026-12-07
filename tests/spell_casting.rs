@@ -11,6 +11,7 @@ use wow_ui_sim::lua_api::WowLuaEnv;
 /// Lightweight environment — no Blizzard addons, just the Lua API.
 fn env_with_friendly_target() -> WowLuaEnv {
     let env = WowLuaEnv::new().expect("create env");
+    env.state().borrow_mut().party_group_active = true;
     // Target a friendly party member so the heal has somewhere to land.
     env.exec("TargetUnit('party1')").expect("target party1");
     env

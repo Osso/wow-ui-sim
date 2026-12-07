@@ -20,6 +20,7 @@ fn chat_owner() -> WowLuaEnv {
         &[
             "Blizzard_SharedXMLGame",
             "Blizzard_Fonts_Shared",
+            "Blizzard_ObjectAPI",
             "Blizzard_ChatFrameBase",
         ],
         &[],
@@ -29,7 +30,12 @@ fn chat_owner() -> WowLuaEnv {
     for error in &env.state().borrow().lua_errors {
         eprintln!("SP76-96 original closure Lua error: {error:?}");
     }
-    env.exec(r#"
+    env.exec(CHAT_OWNER_PROBE)
+        .expect("selected original chat owner and XML objects");
+    env
+}
+
+const CHAT_OWNER_PROBE: &str = r#"
         local function source(fn, suffix)
             local s = debug.getinfo(fn, 'S').source:gsub('\\', '/')
             assert(s:find(suffix, 1, true), s)
@@ -49,9 +55,7 @@ fn chat_owner() -> WowLuaEnv {
             assert(frame.clickAnywhereButton:GetParent() == frame, frame:GetName() .. ' clickAnywhereButton parent mismatch')
             source(frame.editBox.Deactivate, 'Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua')
         end
-    "#).expect("selected original chat owner and XML objects");
-    env
-}
+    "#;
 
 #[test]
 fn original_system_consumer_uses_loaded_metadata_preservation() {

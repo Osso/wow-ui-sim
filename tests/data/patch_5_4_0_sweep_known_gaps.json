@@ -12,11 +12,7 @@
   "diff-wt-global-api-GetLFGSuspendedPlayers-26",
   "diff-wt-global-api-GetNumFlexRaidDungeons-27",
   "diff-wt-global-api-IsWargame-35",
-  "diff-wt-global-api-JoinSingleLFG-36",
-  "diff-wt-global-api-LeaveSingleLFG-37",
-  "diff-wt-global-api-TimeoutResurrect-39",
   "diff-wt-widgets-GameTooltip:SetUnitConsolidatedBuff-132",
   "wt-global-api-GetPVPRewards-17",
-  "wt-global-api-StartWarGame-8",
-  "wt-global-api-UnitIsSameServer-12"
+  "wt-global-api-StartWarGame-8"
 ]

@@ -154,37 +154,35 @@ fn setup_env() -> common::LockedEnv {
             state.addon_base_paths = vec![ui.clone()];
         }
 
-        if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Wrath {
-            // FrameXML.toc:77 loads TargetFrame.xml; its OnLoad at :651-654
-            // initializes the target unit and registers PLAYER_TARGET_CHANGED.
-            // TargetFrame.lua:94-101 implements the visibility tested below.
-            common::load_profile_framexml(&env);
-            // Wrath Bindings.xml:455-457 calls TargetNearestEnemy(), unlike the
-            // simulator's synthetic enemy1 binding. Supply a selectable enemy.
-            env.exec(
-                "A_Admin.SetEnemyPool({name='Targeting fixture enemy', level=11, class_index=1})",
-            )
-            .expect("seed the native nearest-enemy binding fixture");
-        } else if !common::load_classic_game_startup_inventory(&env) {
-            for name in BLIZZARD_ADDONS {
-                if *name == "Blizzard_UnitFrame" {
-                    common::load_blizzard_addon_bootstrap(
-                        &env,
-                        &ui,
-                        name,
-                        "Mainline/TargetFrame.lua",
-                    );
-                }
-                common::load_required_blizzard_addon(&env, &ui, name);
-                env.apply_runtime_addon_load_workarounds(name);
-            }
-        }
+        env.state().borrow_mut().party_group_active = true;
+        load_targeting_ui(&env, &ui);
         env.apply_post_load_workarounds();
         fire_startup_events(&env);
         env.apply_post_event_workarounds();
         let _ = global_frames::hide_runtime_hidden_frames(&*env.rilua());
         env
     })
+}
+
+fn load_targeting_ui(env: &WowLuaEnv, ui: &std::path::Path) {
+    if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Wrath {
+        // FrameXML.toc:77 loads TargetFrame.xml; its OnLoad at :651-654
+        // initializes the target unit and registers PLAYER_TARGET_CHANGED.
+        // TargetFrame.lua:94-101 implements the visibility tested below.
+        common::load_profile_framexml(env);
+        // Wrath Bindings.xml:455-457 calls TargetNearestEnemy(), unlike the
+        // simulator's synthetic enemy1 binding. Supply a selectable enemy.
+        env.exec("A_Admin.SetEnemyPool({name='Targeting fixture enemy', level=11, class_index=1})")
+            .expect("seed the native nearest-enemy binding fixture");
+    } else if !common::load_classic_game_startup_inventory(env) {
+        for name in BLIZZARD_ADDONS {
+            if *name == "Blizzard_UnitFrame" {
+                common::load_blizzard_addon_bootstrap(env, ui, name, "Mainline/TargetFrame.lua");
+            }
+            common::load_required_blizzard_addon(env, ui, name);
+            env.apply_runtime_addon_load_workarounds(name);
+        }
+    }
 }
 
 // ── Target frame visibility tests (full addon load including Blizzard_UnitFrame) ──

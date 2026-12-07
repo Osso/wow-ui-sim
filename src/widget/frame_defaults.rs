@@ -78,7 +78,7 @@ macro_rules! frame_defaults {
             color_texture: None,
             vertex_color: None,
             gradient: None,
-            alpha_gradients: HashMap::new(),
+            alpha_gradient: None,
             text: None,
             text_stripped: None,
             text_segments: Vec::new(),

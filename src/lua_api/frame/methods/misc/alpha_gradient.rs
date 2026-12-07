@@ -23,7 +23,7 @@ pub fn clear_alpha_gradient(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack_reject_fully_locked_down(state, 1)?;
     let mut sim = borrow_state_mut(state)?;
     if let Some(frame) = sim.widgets.get_mut(id) {
-        frame.alpha_gradients.clear();
+        frame.alpha_gradient = None;
     }
     Ok(0)
 }
@@ -33,7 +33,7 @@ pub fn has_alpha_gradient(state: &mut LuaState) -> LuaResult<u32> {
     let val = borrow_state(state)?
         .widgets
         .get(id)
-        .map(|f| !f.alpha_gradients.is_empty())
+        .map(|f| f.alpha_gradient.is_some())
         .unwrap_or(false);
     state.push(Val::Bool(val));
     Ok(1)
@@ -45,7 +45,7 @@ fn get_alpha_gradient(state: &mut LuaState) -> LuaResult<u32> {
     let gradient = borrow_state(state)?
         .widgets
         .get(id)
-        .and_then(|frame| frame.alpha_gradients.get(&0).copied());
+        .and_then(|frame| frame.alpha_gradient.as_deref().copied());
     let (start, length) = gradient
         .map(|gradient| (gradient.start, gradient.length))
         .unwrap_or((0.0, 0.0));
@@ -65,13 +65,10 @@ pub fn set_alpha_gradient(state: &mut LuaState) -> LuaResult<u32> {
             let text = crate::render::strip_wow_markup(frame.text.as_deref().unwrap_or(""));
             continuing = start < text.chars().count() as f32;
         }
-        frame.alpha_gradients.insert(
-            0,
-            crate::widget::AlphaGradient {
-                start,
-                length: length.max(0.0),
-            },
-        );
+        frame.alpha_gradient = Some(Box::new(crate::widget::AlphaGradient {
+            start,
+            length: length.max(0.0),
+        }));
     }
     drop(sim);
     state.push(Val::Bool(continuing));

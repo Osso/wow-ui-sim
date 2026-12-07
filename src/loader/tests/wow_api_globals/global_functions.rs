@@ -52,8 +52,13 @@ fn test_get_money() {
 #[test]
 fn test_get_inventory_item_texture_reagent_bag_slot_fallback() {
     let env = WowLuaEnv::new().unwrap();
+    let lookup = if cfg!(feature = "retail-12-1-0") {
+        "C_PaperDollInfo.GetInventorySlotInfo"
+    } else {
+        "GetInventorySlotInfo"
+    };
     let texture: String = env
-        .eval("return GetInventoryItemTexture('player', 25)")
+        .eval(&format!("local slot = {lookup}('ReagentBag0Slot'); return GetInventoryItemTexture('player', slot)"))
         .unwrap();
     assert_eq!(texture, "Interface\\Icons\\INV_Misc_Bag_08");
 }

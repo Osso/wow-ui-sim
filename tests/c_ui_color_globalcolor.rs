@@ -71,14 +71,24 @@ const PINNED_GLOBAL_COLOR_SAMPLES: &[PinnedGlobalColorSample] = &[
 fn retail_c_uicolor_get_colors_matches_the_deduplicated_catalog() {
     let env = WowLuaEnv::new().expect("Lua environment should initialize");
     let result: String = env
-        .eval(
-            r##"
+        .eval(GLOBAL_COLOR_CATALOG_PROBE)
+        .expect("C_UIColor.GetColors API probe should run");
+    assert_eq!(result, "ok", "GetColors API contract failure: {result}");
+    for sample in PINNED_GLOBAL_COLOR_SAMPLES {
+        assert_sample_row(&env, sample);
+    }
+
+    assert_catalog_tags(&env);
+    assert_catalog_samples_and_mixin_error(&env);
+}
+
+const GLOBAL_COLOR_CATALOG_PROBE: &str = r##"
             ColorMixin = { marker = function() return "from ColorMixin" end }
             local function pack(...)
               return { n = select("#", ...), ... }
             end
 
-            if not rawequal(_G.C_UIColor.GetColors, __secureenv.C_UIColor.GetColors) then
+            if type(__secureenv.C_UIColor.GetColors) ~= "function" or rawequal(_G.C_UIColor.GetColors, __secureenv.C_UIColor.GetColors) then
               return "dual-publication"
             end
 
@@ -114,16 +124,9 @@ fn retail_c_uicolor_get_colors_matches_the_deduplicated_catalog() {
               end
             end
             return "ok"
-            "##,
-        )
-        .expect("C_UIColor.GetColors API probe should run");
+            "##;
 
-    assert_eq!(result, "ok", "GetColors API contract failure: {result}");
-
-    for sample in PINNED_GLOBAL_COLOR_SAMPLES {
-        assert_sample_row(&env, sample);
-    }
-
+fn assert_catalog_tags(env: &WowLuaEnv) {
     let returned_tags: String = env
         .eval(
             r#"
@@ -140,7 +143,9 @@ fn retail_c_uicolor_get_colors_matches_the_deduplicated_catalog() {
         "pinned snapshot row count changed"
     );
     assert_strict_tag_order(&returned_tags);
+}
 
+fn assert_catalog_samples_and_mixin_error(env: &WowLuaEnv) {
     let (red, green, blue, alpha): (f64, f64, f64, f64) = env
         .eval(
             r#"
@@ -155,8 +160,8 @@ fn retail_c_uicolor_get_colors_matches_the_deduplicated_catalog() {
         .expect("sample color channels should be readable");
     let expected_channels = sample_channels("ZULJARRA_MAJOR_FACTION_COLOR");
     assert_eq!((red, green, blue, alpha), expected_channels);
-    assert_color_mixin_error(&env, "ColorMixin = nil");
-    assert_color_mixin_error(&env, "ColorMixin = false");
+    assert_color_mixin_error(env, "ColorMixin = nil");
+    assert_color_mixin_error(env, "ColorMixin = false");
 }
 
 prefork_full_ui_case! {

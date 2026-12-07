@@ -120,9 +120,15 @@ fn assert_identity_rows(env: &WowLuaEnv, rows: &[(&str, bool)]) {
     }
 }
 
+fn raid_identity_env() -> WowLuaEnv {
+    let env = unit_env();
+    env.state().borrow_mut().party_is_raid = Some(true);
+    env
+}
+
 #[test]
 fn identity_restricted_unit_apis_return_secrets_for_secret_identities() {
-    let env = unit_env();
+    let env = raid_identity_env();
     env.exec(IDENTITY_CALLS).expect("install call table");
     env.exec(
         r#"
@@ -150,7 +156,7 @@ fn identity_restricted_unit_apis_return_secrets_for_secret_identities() {
 
 #[test]
 fn secret_identity_values_keep_payload_and_block_addon_reads() {
-    let env = unit_env();
+    let env = raid_identity_env();
     let guid = party1_guid(&env);
     env.exec("PublicClass = {UnitClass('party1')}; PublicRace = {UnitRace('party1')}")
         .expect("public payloads");
@@ -158,15 +164,17 @@ fn secret_identity_values_keep_payload_and_block_addon_reads() {
     env.exec(
         r#"
         local name, file, id = UnitClass('party1')
-        assert(secretunwrap(name) == PublicClass[1])
-        assert(secretunwrap(file) == PublicClass[2])
-        assert(secretunwrap(id) == PublicClass[3])
+        assert(secretunwrap(name) == PublicClass[1], 'class name payload')
+        assert(secretunwrap(file) == PublicClass[2], 'class file payload')
+        assert(secretunwrap(id) == PublicClass[3], 'class id payload')
         local race = UnitRace('party1')
-        assert(secretunwrap(race) == PublicRace[1])
+        assert(secretunwrap(race) == PublicRace[1], 'race payload')
         local function addonCaller()
             local _, classFile = UnitClass('party1')
-            assert(not pcall(string.upper, classFile))
-            assert(not pcall(function() if UnitInRaid('party1') then end end))
+            assert(not pcall(string.upper, classFile), 'addon class string conversion must reject')
+            assert(not pcall(function()
+                if UnitInRaid('party1') then return 1 else return 0 end
+            end), 'addon raid-membership branch must reject')
         end
         debug.setobjecttaint(addonCaller, 'UnitSecrecyFixtureAddon')
         addonCaller()

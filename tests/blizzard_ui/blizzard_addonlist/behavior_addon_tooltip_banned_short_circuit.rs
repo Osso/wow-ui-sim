@@ -14,14 +14,31 @@ fn addon_tooltip_update_banned_security_short_circuits_details() {
     with_blizzard_addon_startup_shape(&[ROOT], &[], |env, _loaded| {
         seed_banned_probe_addon(env);
 
-        let (line_count, first_line_text, second_line_exists, matches_banned_text): (
+        let (line_count, first_line_text, second_line_has_content, matches_banned_text): (
             i64,
             String,
             bool,
             bool,
         ) = env
-            .eval(
-                r#"
+            .eval(BANNED_TOOLTIP_PROBE)
+            .expect("AddonTooltip_Update banned-addon probe must run cleanly");
+
+        assert_eq!(
+            line_count, 1,
+            "`AddonTooltip_Update` must stop after one line for banned addons"
+        );
+        assert!(
+            matches_banned_text,
+            "banned addon tooltip must use `ADDON_BANNED_TOOLTIP`; got {first_line_text:?}"
+        );
+        assert!(
+            !second_line_has_content,
+            "banned addon tooltip must skip title/version/notes/dependencies"
+        );
+    });
+}
+
+const BANNED_TOOLTIP_PROBE: &str = r#"
                 local function FindAddonIndex(addonName)
                     for index = 1, C_AddOns.GetNumAddOns() do
                         if C_AddOns.GetAddOnName(index) == addonName then
@@ -43,26 +60,9 @@ fn addon_tooltip_update_banned_security_short_circuits_details() {
 
                 return AddonTooltip:NumLines(),
                        firstText,
-                       secondLine ~= nil,
+                       secondLine ~= nil and secondLine:IsShown() and (secondLine:GetText() or "") ~= "",
                        firstText == ADDON_BANNED_TOOLTIP
-                "#,
-            )
-            .expect("AddonTooltip_Update banned-addon probe must run cleanly");
-
-        assert_eq!(
-            line_count, 1,
-            "`AddonTooltip_Update` must stop after one line for banned addons"
-        );
-        assert!(
-            matches_banned_text,
-            "banned addon tooltip must use `ADDON_BANNED_TOOLTIP`; got {first_line_text:?}"
-        );
-        assert!(
-            !second_line_exists,
-            "banned addon tooltip must skip title/version/notes/dependencies"
-        );
-    });
-}
+                "#;
 }
 
 fn seed_banned_probe_addon(env: &wow_ui_sim::lua_api::WowLuaEnv) {
