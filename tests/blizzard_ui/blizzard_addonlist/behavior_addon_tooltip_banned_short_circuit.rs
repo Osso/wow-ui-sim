@@ -37,7 +37,6 @@ fn addon_tooltip_update_banned_security_short_circuits_details() {
         );
     });
 }
-}
 
 const BANNED_TOOLTIP_PROBE: &str = r#"
                 local function FindAddonIndex(addonName)
@@ -64,6 +63,7 @@ const BANNED_TOOLTIP_PROBE: &str = r#"
                        secondLine ~= nil and secondLine:IsShown() and (secondLine:GetText() or "") ~= "",
                        firstText == ADDON_BANNED_TOOLTIP
                 "#;
+}
 
 fn seed_banned_probe_addon(env: &wow_ui_sim::lua_api::WowLuaEnv) {
     let mut state = env.state().borrow_mut();
