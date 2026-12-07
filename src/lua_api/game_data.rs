@@ -164,7 +164,7 @@ pub struct CastingState {
     /// Configured cast span in seconds; preserve it independently of deadline rounding.
     pub duration: f64,
     pub cast_id: u32,
-    /// Fixture input only: existing cast/channel producers leave this absent.
+    /// Explicit recipient when the producer resolved one at cast start.
     pub target: Option<CastTargetSnapshot>,
     pub empower: Option<EmpowerTiming>,
     /// Cumulative simulator delay input, in seconds.
@@ -250,6 +250,7 @@ pub fn spell_effect_amount(spell_id: u32) -> i32 {
 pub fn apply_spell_to_state(
     state: &std::rc::Rc<std::cell::RefCell<super::state::SimState>>,
     spell_id: u32,
+    recipient: Option<&str>,
 ) -> Option<SpellEffectResult> {
     if apply_player_aura_spell(state, spell_id) {
         return Some(SpellEffectResult::PlayerAurasChanged);
@@ -259,14 +260,67 @@ pub fn apply_spell_to_state(
     if amount == 0 {
         return None;
     }
-    match spell_target_type(spell_id) {
-        SpellTargetType::Harmful => {
-            apply_damage_to_target(state, amount).map(SpellEffectResult::UnitHealthChanged)
+    let unit = match (spell_target_type(spell_id), recipient) {
+        (SpellTargetType::Harmful, Some(guid)) => {
+            damage_explicit_unit(&mut state.borrow_mut(), guid, amount)
         }
-        SpellTargetType::Helpful => {
-            apply_heal_to_target(state, amount).map(SpellEffectResult::UnitHealthChanged)
+        (SpellTargetType::Helpful, Some(guid)) => {
+            heal_explicit_unit(&mut state.borrow_mut(), guid, amount)
         }
-        SpellTargetType::SelfOnly => None,
+        (SpellTargetType::Harmful, None) => apply_damage_to_target(state, amount),
+        (SpellTargetType::Helpful, None) => apply_heal_to_target(state, amount),
+        (SpellTargetType::SelfOnly, _) => None,
+    };
+    unit.map(SpellEffectResult::UnitHealthChanged)
+}
+
+fn damage_explicit_unit(
+    sim: &mut super::state::SimState,
+    guid: &str,
+    amount: i32,
+) -> Option<String> {
+    let enemy = sim
+        .enemy_pool
+        .iter_mut()
+        .chain(&mut sim.current_target)
+        .chain(&mut sim.current_focus)
+        .find(|unit| unit.guid == guid && unit.is_enemy && unit.health > 0)?;
+    enemy.health = (enemy.health - amount).max(0);
+    let (token, health) = (enemy.unit_id.clone(), enemy.health);
+    sync_target_health(sim, guid, health);
+    Some(token)
+}
+
+fn heal_explicit_unit(sim: &mut super::state::SimState, guid: &str, amount: i32) -> Option<String> {
+    use super::globals::unit_misc::{guid_for_unit, party_guid_for_index};
+    if guid == guid_for_unit(sim, "player") {
+        let token = heal_player(sim, amount)?;
+        let health = sim.player.health;
+        sync_target_health(sim, guid, health);
+        return Some(token);
+    }
+    if !sim.party_group_active {
+        return None;
+    }
+    let index = (0..sim.party_members.len()).find(|&index| party_guid_for_index(index) == guid)?;
+    let unit = &mut sim.party_members[index];
+    if unit.health <= 0 {
+        return None;
+    }
+    unit.health = (unit.health + amount).min(unit.health_max);
+    let health = unit.health;
+    sync_target_health(sim, guid, health);
+    Some(format!("party{}", index + 1))
+}
+
+fn sync_target_health(sim: &mut super::state::SimState, guid: &str, health: i32) {
+    for unit in [&mut sim.current_target, &mut sim.current_focus]
+        .into_iter()
+        .flatten()
+    {
+        if unit.guid == guid {
+            unit.health = health;
+        }
     }
 }
 

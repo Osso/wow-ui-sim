@@ -1,5 +1,5 @@
 //! Self-cancel producer tests; no injected spellcast events or enemy interrupt actor.
-use super::{apply_spell_effect, extract_completed_cast, fire_cast_complete_events};
+use super::{extract_completed_cast, tick_casting};
 use crate::lua_api::WowLuaEnv;
 
 fn listen_for_cancellation(env: &WowLuaEnv) {
@@ -26,10 +26,7 @@ fn listen_for_cancellation(env: &WowLuaEnv) {
 }
 
 fn tick_completed_effects(env: &WowLuaEnv) {
-    if let Some((cast_id, spell_id)) = extract_completed_cast(env.state()) {
-        fire_cast_complete_events(env, cast_id, spell_id);
-        apply_spell_effect(env.state(), env, spell_id);
-    }
+    tick_casting(env);
 }
 
 #[test]

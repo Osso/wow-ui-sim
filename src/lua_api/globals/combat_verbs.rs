@@ -34,7 +34,8 @@
 
 use crate::lua_api::env::WowLuaAppData;
 use crate::lua_api::game_data::{
-    self, CastingState, SpellCooldownState, SpellEffectResult, SpellTargetType,
+    self, CastTargetSnapshot, CastingState, SpellCooldownState, SpellEffectResult, SpellTargetType,
+    TargetInfo,
 };
 use crate::lua_api::globals::spell_api::spell_cast_time;
 use crate::lua_api::globals::spellbook_data;
@@ -77,25 +78,35 @@ fn start_cast(
     icon_path: &str,
     duration: f64,
 ) -> Option<u32> {
-    let Ok(mut st) = borrow_state_mut(state) else {
-        return None;
-    };
-    let now = st.clock_elapsed().as_secs_f64();
+    publish_cast(
+        state,
+        cast_payload(spell_id, spell_name, icon_path, duration),
+    )
+}
+
+fn cast_payload(spell_id: u32, name: &str, icon: &str, duration: f64) -> CastingState {
+    CastingState {
+        spell_id,
+        spell_name: name.to_owned(),
+        icon_path: icon.to_owned(),
+        start_time: 0.0,
+        duration,
+        cast_id: 0,
+        target: None,
+        empower: None,
+        delay_time: 0.0,
+    }
+}
+
+fn publish_cast(state: &mut LuaState, mut cast: CastingState) -> Option<u32> {
+    let mut st = borrow_state_mut(state).ok()?;
     let cast_id = st.next_cast_id;
     st.next_cast_id = st.next_cast_id.wrapping_add(1);
     #[cfg(feature = "player-cast-durations")]
     crate::lua_api::spellcast_events::clear_replaced_specialization(&mut st);
-    st.casting = Some(CastingState {
-        spell_id,
-        spell_name: spell_name.to_string(),
-        icon_path: icon_path.to_string(),
-        start_time: now,
-        duration,
-        cast_id,
-        target: None,
-        empower: None,
-        delay_time: 0.0,
-    });
+    cast.start_time = st.clock_elapsed().as_secs_f64();
+    cast.cast_id = cast_id;
+    st.casting = Some(cast);
     drop(st);
     #[cfg(feature = "player-cast-durations")]
     if let Err(error) = crate::lua_api::channeling::cancel_for_cast(state) {
@@ -208,16 +219,23 @@ fn instant_spell_cooldown_seconds(spell_id: u32) -> f64 {
     }
 }
 
-fn spell_can_execute_now(state: &mut LuaState, spell_id: u32) -> LuaResult<bool> {
+fn spell_can_execute_now(
+    state: &LuaState,
+    spell_id: u32,
+    recipient: Option<&TargetInfo>,
+) -> LuaResult<bool> {
     let target_type = game_data::spell_target_type(spell_id);
+    if let Some(unit) = recipient {
+        return Ok(unit.health > 0
+            && match target_type {
+                SpellTargetType::Harmful => unit.is_enemy,
+                SpellTargetType::Helpful => !unit.is_enemy,
+                SpellTargetType::SelfOnly => true,
+            });
+    }
     let st = borrow_state(state)?;
-    Ok(match target_type {
-        SpellTargetType::Harmful => st
-            .current_target
-            .as_ref()
-            .is_some_and(|target| target.is_enemy),
-        SpellTargetType::Helpful | SpellTargetType::SelfOnly => true,
-    })
+    Ok(target_type != SpellTargetType::Harmful
+        || st.current_target.as_ref().is_some_and(|unit| unit.is_enemy))
 }
 
 fn start_gcd(state: &mut LuaState, duration: f64) {
@@ -259,50 +277,75 @@ fn start_instant_spell_cooldowns(state: &mut LuaState, spell_id: u32) {
     fire_named_event_state(state, "SPELL_UPDATE_COOLDOWN", &[]);
 }
 
-pub(crate) fn execute_spell_by_id(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
-    if let Some(skill_line_id) = spellbook_data::profession_skill_line_for_spell(spell_id) {
-        crate::logging::eprintln_elapsed(&format!(
-            "[spellcast] REDIRECT spell_id={spell_id} profession_skill_line={skill_line_id}"
-        ));
-        crate::lua_api::globals::missing_surface::professions::open_trade_skill_for_skill_line(
-            state,
-            skill_line_id,
-        )?;
+pub(crate) fn execute_spell_on_unit(
+    state: &mut LuaState,
+    spell_id: u32,
+    token: &str,
+) -> LuaResult<()> {
+    if crate::spells::get_spell(spell_id).is_none() {
         return Ok(());
     }
+    let target = {
+        let sim = borrow_state(state)?;
+        super::targeting_verbs::resolve_unit_snapshot(&sim, token)
+    };
+    if let Some(target) = target {
+        execute_spell(state, spell_id, Some(&target))?;
+    }
+    Ok(())
+}
 
-    if !spell_can_execute_now(state, spell_id)? {
+pub(crate) fn execute_spell_by_id(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
+    execute_spell(state, spell_id, None)
+}
+
+fn execute_spell(
+    state: &mut LuaState,
+    spell_id: u32,
+    recipient: Option<&TargetInfo>,
+) -> LuaResult<()> {
+    if let Some(skill_line_id) = spellbook_data::profession_skill_line_for_spell(spell_id) {
+        return open_spell_profession(state, spell_id, skill_line_id);
+    }
+
+    if !spell_can_execute_now(state, spell_id, recipient)? {
         crate::logging::eprintln_elapsed(&format!(
             "[spellcast] BLOCKED spell_id={spell_id} reason=spell_can_execute_now_false"
         ));
         return Ok(());
     }
 
-    if start_timed_spell_cast(state, spell_id) {
+    if start_timed_spell_cast(state, spell_id, recipient) {
         return Ok(());
     }
 
     crate::logging::eprintln_elapsed(&format!("[spellcast] INSTANT spell_id={spell_id}"));
     start_instant_spell_cooldowns(state, spell_id);
-    apply_spell_to_target(state, spell_id)
+    dispatch_instant_spell_effect(state, spell_id, recipient.map(|unit| unit.guid.as_str()))
 }
 
-fn start_timed_spell_cast(state: &mut LuaState, spell_id: u32) -> bool {
+fn open_spell_profession(state: &mut LuaState, spell_id: u32, skill_line: i32) -> LuaResult<()> {
+    crate::logging::eprintln_elapsed(&format!(
+        "[spellcast] REDIRECT spell_id={spell_id} profession_skill_line={skill_line}"
+    ));
+    super::missing_surface::professions::open_trade_skill_for_skill_line(state, skill_line)?;
+    Ok(())
+}
+
+fn start_timed_spell_cast(
+    state: &mut LuaState,
+    spell_id: u32,
+    recipient: Option<&TargetInfo>,
+) -> bool {
     let cast_time_ms = cast_time_ms_for_spell(spell_id);
     if cast_time_ms <= 0 {
         return false;
     }
 
     let spell_name = spell_name(spell_id);
-    let icon_path = spell_icon(spell_id);
+    let cast = timed_cast_payload(spell_id, &spell_name, cast_time_ms, recipient);
     start_gcd(state, DEFAULT_GCD_SECONDS);
-    let Some(cast_id) = start_cast(
-        state,
-        spell_id,
-        &spell_name,
-        &icon_path,
-        cast_time_ms as f64 / 1000.0,
-    ) else {
+    let Some(cast_id) = publish_cast(state, cast) else {
         return false;
     };
     crate::logging::eprintln_elapsed(&format!(
@@ -313,6 +356,26 @@ fn start_timed_spell_cast(state: &mut LuaState, spell_id: u32) -> bool {
     true
 }
 
+fn timed_cast_payload(
+    spell_id: u32,
+    name: &str,
+    millis: i32,
+    recipient: Option<&TargetInfo>,
+) -> CastingState {
+    let mut cast = cast_payload(
+        spell_id,
+        name,
+        &spell_icon(spell_id),
+        f64::from(millis) / 1000.0,
+    );
+    cast.target = recipient.map(|unit| CastTargetSnapshot {
+        guid: unit.guid.clone(),
+        name: unit.name.clone(),
+        is_player: unit.is_player,
+    });
+    cast
+}
+
 fn cast_time_ms_for_spell(spell_id: u32) -> i32 {
     if crate::spells::get_spell(spell_id).is_some() {
         return spell_cast_time(spell_id as i32);
@@ -320,11 +383,15 @@ fn cast_time_ms_for_spell(spell_id: u32) -> i32 {
     (DEFAULT_CAST_DURATION * 1000.0) as i32
 }
 
-fn apply_spell_to_target(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
+fn dispatch_instant_spell_effect(
+    state: &mut LuaState,
+    spell_id: u32,
+    recipient: Option<&str>,
+) -> LuaResult<()> {
     let Some(app_data) = state.app_data::<WowLuaAppData>().cloned() else {
         return Ok(());
     };
-    match game_data::apply_spell_to_state(&app_data.sim_state, spell_id) {
+    match game_data::apply_spell_to_state(&app_data.sim_state, spell_id, recipient) {
         Some(SpellEffectResult::UnitHealthChanged(unit_id)) => {
             let unit = create_string(state, &unit_id);
             fire_named_event_state(state, "UNIT_HEALTH", &[unit]);

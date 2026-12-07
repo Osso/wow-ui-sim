@@ -15,20 +15,24 @@ mod interrupted_tests;
 #[path = "../iced_app/casting/tests.rs"]
 mod tests;
 
-/// Check if a cast has completed and extract its info, clearing state.
-pub(crate) fn extract_completed_cast(
+/// Take the completed cast and its resolved recipient before dispatching callbacks.
+fn take_completed_cast(
     state: &std::rc::Rc<std::cell::RefCell<crate::lua_api::SimState>>,
-) -> Option<(u32, u32)> {
+) -> Option<crate::lua_api::game_data::CastingState> {
     let mut s = state.borrow_mut();
     let c = s.casting.as_ref()?;
     let now = s.clock_elapsed().as_secs_f64();
     if now < c.end_time() {
         return None;
     }
-    let cast_id = c.cast_id;
-    let spell_id = c.spell_id;
-    s.casting = None;
-    Some((cast_id, spell_id))
+    s.casting.take()
+}
+
+#[cfg(all(test, feature = "player-cast-durations"))]
+fn extract_completed_cast(
+    state: &std::rc::Rc<std::cell::RefCell<crate::lua_api::SimState>>,
+) -> Option<(u32, u32)> {
+    take_completed_cast(state).map(|cast| (cast.cast_id, cast.spell_id))
 }
 
 /// Fire UNIT_SPELLCAST_STOP and UNIT_SPELLCAST_SUCCEEDED events.
@@ -51,12 +55,13 @@ pub(crate) fn fire_cast_complete_events(
 }
 
 /// Apply spell effects (damage or healing) based on spell target type.
-pub(crate) fn apply_spell_effect(
+fn apply_spell_effect(
     state: &std::rc::Rc<std::cell::RefCell<crate::lua_api::SimState>>,
     env: &crate::lua_api::WowLuaEnv,
     spell_id: u32,
+    recipient: Option<&str>,
 ) {
-    match crate::lua_api::game_data::apply_spell_to_state(state, spell_id) {
+    match crate::lua_api::game_data::apply_spell_to_state(state, spell_id, recipient) {
         Some(crate::lua_api::game_data::SpellEffectResult::UnitHealthChanged(unit_id)) => {
             let _ = env.fire_event_with_args("UNIT_HEALTH", &[env.lua_string(&unit_id)]);
         }
@@ -101,9 +106,10 @@ pub(crate) fn apply_spec_change(
 /// Advance the modeled cast lifecycle. GUI and headless callers share this
 /// producer; callers may tick before the deadline without completing a cast.
 pub fn tick_casting(env: &crate::lua_api::WowLuaEnv) {
-    if let Some((cast_id, spell_id)) = extract_completed_cast(env.state()) {
-        fire_cast_complete_events(env, cast_id, spell_id);
-        apply_spell_effect(env.state(), env, spell_id);
+    if let Some(cast) = take_completed_cast(env.state()) {
+        fire_cast_complete_events(env, cast.cast_id, cast.spell_id);
+        let recipient = cast.target.as_ref().map(|target| target.guid.as_str());
+        apply_spell_effect(env.state(), env, cast.spell_id, recipient);
         apply_spec_change(env.state(), env);
     }
 }

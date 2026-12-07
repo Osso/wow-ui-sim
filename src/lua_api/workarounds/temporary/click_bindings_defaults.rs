@@ -20,7 +20,7 @@ if rawget(C_ClickBindings, "CanSpellBeClickBound") == nil then
     end
 end
 
-if rawget(C_ClickBindings, "ExecuteBinding") == nil then
+if publishLegacyTutorial and rawget(C_ClickBindings, "ExecuteBinding") == nil then
     function C_ClickBindings.ExecuteBinding(_targetToken, _button, _modifiers)
     end
 end
@@ -72,11 +72,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         &bootstrap,
         &[
             rilua::Val::Bool(!cfg!(feature = "retail-12-0-7")),
-            rilua::Val::Bool(!matches!(
-                crate::client_profile::ACTIVE,
-                crate::client_profile::ClientProfile::Retail
-                    | crate::client_profile::ClientProfile::WowForever
-            )),
+            rilua::Val::Bool(!crate::c_api::c_click_bindings::has_modeled_click_execution()),
         ],
     )?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
@@ -89,7 +85,7 @@ mod tests {
     use crate::lua_api::WowLuaEnv;
 
     #[test]
-    fn default_profile_reports_interaction_and_execute_remains_inert() {
+    fn default_interaction_binding_does_not_execute_a_spell() {
         let env = WowLuaEnv::new().expect("lua env should initialize");
         env.exec("ClearTarget()").expect("target should clear");
 
@@ -99,7 +95,9 @@ mod tests {
         assert_eq!(binding_type, 3);
 
         env.exec("C_ClickBindings.ExecuteBinding('party1', 'LeftButton', 0)")
-            .expect("unmodeled click binding execution should remain inert");
+            .expect("interaction bindings are handled by the original unit button");
+        let casting: bool = env.eval("return UnitCastingInfo('player') ~= nil").unwrap();
+        assert!(!casting);
 
         let target_exists: bool = env
             .eval("return UnitExists('target')")

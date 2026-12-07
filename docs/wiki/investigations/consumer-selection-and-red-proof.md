@@ -2,6 +2,12 @@
 
 Lessons learned on 2026-10-23: cached Blizzard source is not proof of a runtime-selected consumer, and a passing consumer boundary is not necessarily producer acceptance. Findings below came from static reachability and test reviews; they do not claim executed RED/GREEN.
 
+## Checkout DPI, profession selection, and unit spell clicks
+
+- **VERIFIED (selected Retail and Forever UI):** `Blizzard_SimpleCheckout.toc:2–8` loads the secure size calculation (`Blizzard_SimpleCheckout.lua:113–132`). It consumes the DPI multiplier and physical screen size separately. See [display metrics](../../specs/display-metrics.md#backend-dpi-scale) for the R88h204 ratio and zero-size rule.
+- **VERIFIED (selected Retail UI):** `Blizzard_ProfessionsBook.toc:2–7` loads the original check-button producer at `Blizzard_ProfessionsBook.lua:281–290`. It calls the selected-item query for the displayed slot. Forever's TOC selects a Camelot overlay with a different implementation; the shared file alone does not prove Forever applicability. See [profession selection](../../specs/profession-spell-selection.md).
+- **VERIFIED (selected Retail and Forever UI):** `Blizzard_FrameXML.toc:34` (Retail) and `:35` (Forever) load `SecureTemplates.lua`, whose original handler calls `ExecuteBinding` at lines 856 and 853 respectively. The editor's conflict removal is not evidence of native execution precedence. See the [click-binding contract](../../specs/click-binding-interaction-profile.md#spell-click-evidence).
+
 ## Retail LFG reward, status and backfill consumers
 
 - **VERIFIED (Retail selected TOCs):** `Blizzard_GroupFinder_Mainline.toc:12–15` selects the reward click, ready popup, and role restriction tooltip. `Blizzard_QueueStatusFrame_Mainline.toc:7–8` selects the battleground title and suspended player text. See [reward links](../../specs/lfg-legacy-reward-links.md) and [queue presentation](../../specs/lfg-role-check-presentation.md).
