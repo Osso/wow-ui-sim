@@ -143,6 +143,9 @@ fn register_optional_spell_queries(state: &mut LuaState, ns: GcRef<Table>) -> Lu
     Ok(())
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod range_check;
+
 fn register_spell_range_and_load_queries(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     // Retail SpellDocumentation.lua:879-892; Forever :948-961.
     if matches!(
@@ -154,6 +157,8 @@ fn register_spell_range_and_load_queries(state: &mut LuaState, ns: GcRef<Table>)
         autocast::register(state, ns)?;
         #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
         table_set_rust_fn_static(state, ns, "RequestLoadSpellData", request_load_spell_data)?;
+        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        range_check::register(state, ns)?;
     }
     Ok(())
 }
@@ -861,6 +866,13 @@ fn is_spell_in_range(state: &mut LuaState) -> LuaResult<u32> {
     let unit = Option::<String>::from_stack(state, 2)?.unwrap_or_else(|| "target".to_string());
     let result = {
         let sim = borrow_state(state)?;
+        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        if let Some(id) = spell_id.filter(|id| sim.action_spell_ranges.contains_key(id)) {
+            let result = range_check::observe(&sim, id, &unit);
+            drop(sim);
+            state.push(result.map_or(Val::Nil, Val::Bool));
+            return Ok(1);
+        }
         if !spell_id.is_some_and(|id| spells::get_spell(id).is_some())
             || !crate::lua_api::globals::group_queries::unit_exists_in_state(&sim, &unit)
         {

@@ -541,14 +541,12 @@ C_Sound.PlayVocalErrorSound # not-yet: temporary Lua workaround
 C_SpecializationInfo.MatchesCurrentSpecSet # not-yet
 C_SpecializationInfo.SetPetSpecialization # not-yet
 C_Spell.CancelAutoRepeatSpell # not-yet
-C_Spell.EnableSpellRangeCheck # not-yet
 C_Spell.GetAuraStatChanges # not-yet
 C_Spell.GetDeadlyDebuffInfo # not-yet
 C_Spell.IsClassTalentSpell # not-yet
 C_Spell.IsPvPTalentSpell # not-yet
 C_Spell.IsSpellDisabled # not-yet
 C_Spell.PlaceTargetingSpellAtCursor # not-yet
-C_Spell.SpellHasRange # not-yet
 C_StableInfo.GetActivePetList # not-yet
 C_StableInfo.GetNumActivePets # not-yet
 C_StableInfo.GetStablePetFoodTypes # not-yet
