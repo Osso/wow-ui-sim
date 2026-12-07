@@ -4701,3 +4701,37 @@ fn original_vas_button_tracks_supplied_distribution() {
         assert_eq!(actual, (true, amount.to_string(), "disabledOnRealm".into()));
     }
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_glue_popup_dismissal_records_seen_expansion() {
+    let env = load_blizzard_screen(ScreenKind::CharacterSelect);
+    env.exec(POPUP_SEEN).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const POPUP_SEEN: &str = r#"
+    local popup = UpgradePopupFrame
+    assert(popup)
+    CharacterSelect:Show()
+    for _, row in ipairs({{7,8},{9,10}}) do
+        SetCVar('seenCharacterUpgradePopup', row[1]-1)
+        SetCVar('seenExpansionTrialPopup', row[1]-1)
+        popup.data = {expansion=row[1],isExpansionTrial=false}
+        popup:Show()
+        assert(popup:IsVisible())
+        popup:OnCloseClick()
+        assert(tonumber(GetCVar('seenCharacterUpgradePopup'))==row[1])
+        assert(tonumber(GetCVar('seenExpansionTrialPopup'))==row[1]-1)
+        popup.data = {expansion=row[2],isExpansionTrial=true}
+        popup:Show()
+        popup:OnCloseClick()
+        assert(tonumber(GetCVar('seenExpansionTrialPopup'))==row[2])
+        assert(tonumber(GetCVar('seenCharacterUpgradePopup'))==row[1])
+        popup.data = {expansion=row[1]-1,isExpansionTrial=true}
+        popup:Show()
+        popup:OnCloseClick()
+        assert(tonumber(GetCVar('seenExpansionTrialPopup'))==row[2])
+        assert(tonumber(GetCVar('seenCharacterUpgradePopup'))==row[1])
+    end
+"#;

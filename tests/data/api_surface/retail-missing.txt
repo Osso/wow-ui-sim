@@ -628,12 +628,8 @@ C_SecureTransfer.GetMailInfo # not-yet
 C_SecureTransfer.GetTradePartner # not-yet
 C_SecureTransfer.SendMail # not-yet
 C_SecureTransfer.ShouldShowTradeOfferWarning # not-yet
-C_SharedCharacterServices.GetLastSeenCharacterUpgradePopup # not-yet
-C_SharedCharacterServices.GetLastSeenExpansionTrialPopup # not-yet
 C_SharedCharacterServices.IsPurchaseIDPendingUpgrade # not-yet
 C_SharedCharacterServices.QueryClassTrialBoostResult # not-yet
-C_SharedCharacterServices.SetCharacterUpgradePopupSeen # not-yet
-C_SharedCharacterServices.SetExpansionTrialPopupSeen # not-yet
 C_SocialRestrictions.CanSendChat # not-yet
 C_Soulbinds.CanResetConduitsInSoulbind # not-yet
 C_Sound.GetSoundScaledVolume # not-yet: temporary Lua workaround
