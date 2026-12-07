@@ -21,7 +21,7 @@ This audit compares the API functions that Blizzard documents for a client profi
 - [x] The test fails when a documented gap is not in the allowlist. The failure output gives the line to add.
 - [x] The test fails when an allowlisted name is no longer a gap (now implemented or no longer documented).
 - [x] The test fails when the `not-yet: temporary Lua workaround` label does not agree with the runtime flag.
-- [x] `tools/api_surface_audit.py bless <profile> <test log>` applies a failure output to the allowlist. It labels new names as `intentionally-unsupported` when they are SecureOnly in the profile documentation, Glue-only in the Retail publication CSV, or 3D camera/model controls (see "Intentional Gaps" in `AGENTS.md`). It labels all other new names `not-yet`.
+- [x] `tools/api_surface_audit.py bless <profile> <test log>` applies a failure output to the allowlist. Only 3D camera/model gaps are `intentionally-unsupported` (see "Intentional Gaps" in `AGENTS.md`). SecureOnly and Glue-only gaps are `not-yet`; neither publication context is a reason to mark a gap permanent.
 - [x] `tools/api_surface_audit.py rank <profile> [limit]` ranks the allowlisted names by call sites in the profile's cached Blizzard UI Lua.
 
 ## How it works

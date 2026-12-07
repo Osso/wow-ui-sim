@@ -16,7 +16,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = Path.home() / ".cache/wow-ui-sim/blizzard-ui"
-CSV = ROOT / "data/secure-publication/retail-12-1-5-70688.csv"
 SECTIONS = ("documented names missing", "stale entries", "entries to relabel")
 # Native world camera and model-scene camera control: the simulator renders
 # 2D UI only (AGENTS.md "Intentional Gaps"; permanent commentator_camera.rs).
@@ -24,7 +23,6 @@ CAMERA = re.compile(
     r"Camera|^(Pitch(Up|Down)(Start|Stop)|Mouselook(Start|Stop)|IsMouselooking"
     r"|SetMouselookOverrideBinding|(Next|Prev|Reset|Save)View|ZoomIn|ZoomOut)"
 )
-FUNCTION = re.compile(r'Name = "(\w+)",\n\t\t\tType = "Function",\n((?:\t\t\t\w+ = [^\n]*\n)*)')
 # rg has no look-around: keep a leading "."/":" and drop those method calls later.
 CALL = r"[.:]?(?:function\s+)?[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?\s*\("
 
@@ -55,33 +53,8 @@ def parse_sections(log_text):
     return sections
 
 
-def secure_only_names(profile):
-    """Functions in SecureOnly systems or with a SecureOnly function Environment."""
-    names = set()
-    for path in sorted((CACHE / profile / "AddOns/Blizzard_APIDocumentationGenerated").glob("*.lua")):
-        text = path.read_text(encoding="utf-8", errors="replace")
-        namespace = re.search(r'^\tNamespace = "(\w+)"', text, re.M)
-        prefix = f"{namespace.group(1)}." if namespace else ""
-        system_secure = re.search(r'^\tEnvironment = "SecureOnly"', text, re.M) is not None
-        for name, fields in FUNCTION.findall(text):
-            if system_secure or 'Environment = "SecureOnly"' in fields:
-                names.add(prefix + name)
-    return names
-
-
-def glue_only_names():
-    rows = [line.split(",") for line in CSV.read_text().splitlines()[1:]]
-    return {r[1] if r[0] == "_G" else f"{r[0]}.{r[1]}" for r in rows if r[3] == "Glue"}
-
-
-def categorize(name, suggestion, secure_only, glue_only):
-    if suggestion != "not-yet":
-        return suggestion
-    if name in secure_only:
-        return "intentionally-unsupported: SecureOnly, native secure environment only"
-    if name in glue_only:
-        return "intentionally-unsupported: Glue-only in retail-12-1-5-70688.csv"
-    if CAMERA.search(name.rsplit(".", 1)[-1]):
+def categorize(name, suggestion):
+    if suggestion == "not-yet" and CAMERA.search(name.rsplit(".", 1)[-1]):
         return "intentionally-unsupported: 3D camera/model"
     return suggestion
 
@@ -91,12 +64,11 @@ def bless(profile, log_path):
     sections = parse_sections(Path(log_path).read_text())
     if not sections:
         raise SystemExit(f"no api_surface_audit failure sections in {log_path}")
-    secure_only, glue_only = secure_only_names(profile), glue_only_names()
     for name in sections.get("stale entries", []):
         entries.pop(name, None)
     for line in sections.get("documented names missing", []) + sections.get("entries to relabel", []):
         name, suggestion = line.split(" # ", 1)
-        entries[name] = categorize(name, suggestion, secure_only, glue_only)
+        entries[name] = categorize(name, suggestion)
     body = [f"{name} # {entries[name]}" for name in sorted(entries)]
     allowlist_path(profile).write_text("\n".join(header + body) + "\n")
     print(f"{profile}: {len(entries)} entries")
