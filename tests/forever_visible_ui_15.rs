@@ -301,9 +301,10 @@ fn original_backpack_merges_partial_stacks() {
 
 const JOURNAL_HELPERS: &str = r#"
 local function mount(name,id)
-    MountJournal.searchBox:SetText(name); tick()
-    local row=find(function(f) return f.spellID and f.index and f:GetScript('OnClick') and f.name and f.name.GetText and f.name:GetText()==name end)
-    click(row); assert(MountJournal.selectedMountID==id)
+    MountJournalSearchBox:SetText(name); tick()
+    local row=assert(MountJournal.ScrollBox:FindFrameByPredicate(function(_, data) return data.mountID==id end),name..' mount row')
+    assert(row:IsVisible(), name..' mount row not visible')
+    click(row); assert(MountJournal.selectedMountID==id, name..' not selected')
 end
 "#;
 
@@ -312,23 +313,27 @@ fn boolean_mount_collection_changes_original_button() {
     replay(&format!("{TRANSFER_HELPERS}{JOURNAL_HELPERS}{}", r#"
         A_Admin.SetMountCollected(6,false); A_Admin.SetMountCollected(1039,true)
         ToggleCollectionsJournal(1); tick()
+        C_MountJournal.SetCollectedFilterSetting(1,true)
+        C_MountJournal.SetCollectedFilterSetting(2,true)
+        C_MountJournal.SetCollectedFilterSetting(3,true); tick()
         for _,v in ipairs({{'Brown Horse',6,false},{'Mighty Caravan Brutosaur',1039,true}}) do
-            mount(v[1],v[2]); assert(select(11,C_MountJournal.GetMountInfoByID(v[2]))==v[3])
-            assert(not not MountJournal.MountButton:IsEnabled()==v[3],'wrong mount button ownership')
+            mount(v[1],v[2]); assert(not not MountJournal.MountButton:IsEnabled()==v[3],v[1]..' wrong mount button ownership')
+            assert(select(11,C_MountJournal.GetMountInfoByID(v[2]))==v[3])
         end
     "#));
 }
 
 #[test]
 fn boolean_pet_collection_changes_original_button() {
-    replay(&format!("{TRANSFER_HELPERS}{}", r#"
-        A_Admin.SetPetCollected(39,false); A_Admin.SetPetCollected(2403,true)
+    let pocopoc = if cfg!(feature = "client-retail") { 3247 } else { 2403 };
+    replay(&format!("local pocopoc={pocopoc}\n{TRANSFER_HELPERS}{}", r#"
+        A_Admin.SetPetCollected(39,false); A_Admin.SetPetCollected(pocopoc,true)
         ToggleCollectionsJournal(2); tick()
-        for _,v in ipairs({{'Mechanical Squirrel',39,false},{'Pocopoc',2403,true}}) do
+        for _,v in ipairs({{'Mechanical Squirrel',39,false},{'Pocopoc',pocopoc,true}}) do
             PetJournal.searchBox:SetText(v[1]); tick()
             local row=find(function(f) return f.speciesID==v[2] and f.dragButton and f.dragButton:IsVisible() end)
-            click(row); assert(not not row.owned==v[3])
-            assert(not not PetJournal.SummonButton:IsEnabled()==v[3],'wrong pet button ownership')
+            click(row); assert(not not row.owned==v[3],v[1]..' wrong pet row ownership')
+            assert(not not PetJournal.SummonButton:IsEnabled()==v[3],v[1]..' wrong pet summon enablement')
         end
     "#));
 }
@@ -338,12 +343,15 @@ fn original_mount_button_tooltip_has_no_spurious_error_line() {
     replay(&format!("{TRANSFER_HELPERS}{JOURNAL_HELPERS}{}", r#"
         ToggleCollectionsJournal(1); tick()
         for _,v in ipairs({{'Brown Horse',6},{'Swift Palomino',91}}) do
-            mount(v[1],v[2]); local b=MountJournal.MountButton; assert(b:IsEnabled())
+            mount(v[1],v[2]); local b=MountJournal.MountButton; assert(b:IsEnabled(),v[1]..' mount button disabled')
             GameTooltip:Hide(); GameTooltip:ClearLines(); A_Admin.SetMouseOverFrame(b)
             b:GetScript('OnEnter')(b,true); tick()
             assert(GameTooltip:IsVisible() and GameTooltip:NumLines()==2,'spurious mount tooltip error line')
             local usable,reason=C_MountJournal.GetMountUsabilityByID(v[2],true)
             assert(usable==true and reason==nil and select('#',C_MountJournal.GetMountUsabilityByID(v[2],true))==2)
+            A_Admin.SetMountCollected(v[2],false)
+            assert(C_MountJournal.GetMountUsabilityByID(v[2],true)==false)
+            GameTooltip:Hide()
         end
     "#));
 }
