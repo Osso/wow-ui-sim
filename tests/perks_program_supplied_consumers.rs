@@ -418,7 +418,6 @@ fn supplied_perks_frozen_and_close_events() {
     "#).unwrap();
 }
 
-
 #[cfg(feature = "client-retail")]
 fn supply_cart_listing(env: &WowLuaEnv, price: u32) {
     let mut items: serde_json::Value = serde_json::from_str(SUPPLIED_VENDOR_ITEMS).unwrap();
@@ -427,7 +426,11 @@ fn supply_cart_listing(env: &WowLuaEnv, price: u32) {
     item["name"] = serde_json::json!("Teebu's Blazing Longsword");
     item["price"] = serde_json::json!(price);
     item["uiGroupInfo"] = serde_json::json!({"ID": 7, "name": "Probe group", "sortOrder": 1});
-    env.exec(&format!("A_Admin.SetPerksProgramVendorItems([==[[{}]]==])", item)).unwrap();
+    env.exec(&format!(
+        "A_Admin.SetPerksProgramVendorItems([==[[{}]]==])",
+        item
+    ))
+    .unwrap();
 }
 
 #[cfg(feature = "client-retail")]
@@ -446,7 +449,8 @@ const OPEN_ORIGINAL_CART: &str = r#"
 #[test]
 fn original_cart_requotes_current_vendor_price() {
     let env = open_perks_interaction();
-    env.exec("A_Admin.SetPerksProgramCurrencyAmount(777)").unwrap();
+    env.exec("A_Admin.SetPerksProgramCurrencyAmount(777)")
+        .unwrap();
     supply_cart_listing(&env, 100);
     env.exec(OPEN_ORIGINAL_CART).unwrap();
     let prices = [450, 950].map(|price| cart_quote(&env, price));
@@ -454,15 +458,25 @@ fn original_cart_requotes_current_vendor_price() {
 }
 
 #[cfg(feature = "client-retail")]
-fn cart_quote(env: &WowLuaEnv, price: u32) -> (u32, u32, bool) {
+fn cart_quote(env: &WowLuaEnv, price: u32) -> (i32, i32, bool) {
     supply_cart_listing(env, price);
-    env.eval(r#"
+    env.eval(
+        r#"
         local frame = PerksProgramFrame
         local cart = frame.ProductsFrame.PerksProgramShoppingCartFrame
         if not cart:IsVisible() then frame.FooterFrame.ViewCartButton:Click() end
         assert(cart:IsVisible() and #cart:GetCartItems() == 1)
-        return cart:GetCartItems()[1].price, cart.totalCartPrice, cart.PurchaseCartButton:IsEnabled()
-    "#).unwrap()
+        local enabled = cart.PurchaseCartButton:IsEnabled()
+        if enabled then
+            cart.PurchaseCartButton:Click()
+            local popup = assert(StaticPopup_FindVisible('PERKS_PROGRAM_CONFIRM_CART_PURCHASE'))
+            assert(popup.Text:GetText():find(tostring(cart.totalCartPrice), 1, true))
+            popup:GetButton2():Click()
+        end
+        return cart:GetCartItems()[1].price, cart.totalCartPrice, enabled
+    "#,
+    )
+    .unwrap()
 }
 
 #[cfg(feature = "client-retail")]
@@ -492,12 +506,15 @@ fn original_cart_checkout_rechecks_tender_at_accept() {
 }
 
 #[cfg(feature = "client-retail")]
-fn accept_cart_at_balance(env: &WowLuaEnv, balance: u32) -> (u32, bool) {
+fn accept_cart_at_balance(env: &WowLuaEnv, balance: u32) -> (i32, bool) {
     env.exec("HideUIPanel(PerksProgramFrame); A_Admin.SetPerksProgramCurrencyAmount(777); ShowUIPanel(PerksProgramFrame)").unwrap();
     supply_cart_listing(env, 100);
     env.exec(OPEN_ORIGINAL_CART).unwrap();
-    env.eval(&format!("local balance = {balance}
-{ACCEPT_ORIGINAL_CART}")).unwrap()
+    env.eval(&format!(
+        "local balance = {balance}
+{ACCEPT_ORIGINAL_CART}"
+    ))
+    .unwrap()
 }
 
 #[cfg(feature = "client-wowforever")]
