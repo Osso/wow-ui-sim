@@ -224,6 +224,14 @@ pub(crate) fn set_lock_reason(
     was_locked != is_locked
 }
 
+#[cfg(feature = "client-retail")]
+pub(crate) fn is_selected_for_mail(sim: &SimState, slot: ItemSlot) -> bool {
+    use crate::lua_api::globals::mail_verbs::MAIL_SELECTION_LOCK;
+    identity_at(sim, slot)
+        .and_then(|identity| sim.item_equip.inputs.get(&identity))
+        .is_some_and(|input| input.lock_reasons & MAIL_SELECTION_LOCK != 0)
+}
+
 fn identity_is_locked(sim: &SimState, identity: u64) -> bool {
     sim.item_equip
         .inputs

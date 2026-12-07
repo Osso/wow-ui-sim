@@ -124,6 +124,13 @@ pub(crate) fn pickup_container_item(state: &mut LuaState) -> LuaResult<u32> {
     else {
         return Ok(0);
     };
+    #[cfg(feature = "client-retail")]
+    if super::item_spell::item_equip::is_selected_for_mail(
+        &*crate::lua_api::methods::borrow_state(state)?,
+        ItemSlot::Bag(bag, slot),
+    ) {
+        return Ok(0);
+    }
     #[cfg(feature = "client-wowforever")]
     if super::item_spell::item_equip::is_locked_at(
         &*crate::lua_api::methods::borrow_state(state)?,

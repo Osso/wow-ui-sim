@@ -17,6 +17,11 @@ VERIFIED: Retail `Blizzard_MailFrame.toc:7–8` loads `MailFrame.xml:218–229`,
 
 - `tests/player_requests.rs::mail_attachment_click_swaps_owned_items`
 
+## Cancel and tab changes
+
+- [ ] **VERIFIED (R88h201, Retail 70688):** Mailbox close releases selection locks by item identity and clears the outgoing slots. It does not place items into a destination bag slot. Switching from Send Mail to Inbox preserves the draft.
+- [ ] **INFERRED (simulator mapping):** A bag item picked up for an outgoing attachment becomes a locked selection of that item at its source. Sending consumes the selected item, but Cancel only releases the selection. A later text-only message cannot send the canceled items.
+
 ## Out of scope
 
-UNKNOWN: Native occupied-slot and event-order policy, draft cancellation, delivered-mail item metadata, and server handling.
+UNKNOWN: Native occupied-slot and event-order policy, updates that move or replace a selected item, delivered-mail item metadata, and server handling.

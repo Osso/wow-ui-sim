@@ -20,6 +20,10 @@
 //! Registered from `register_tail_globals` after `missing_surface` so the
 //! Rust impls overwrite any pre-existing stub_nil entries.
 
+use crate::c_api::item_location::ItemSlot;
+use crate::c_api::item_spell::item_equip::{
+    dispatch_lock_transition, ensure_cursor_identity, find_identity_slot, set_lock_reason,
+};
 use crate::event::Event;
 use crate::lua_api::globals::admin::build_mail;
 use crate::lua_api::methods::{
@@ -27,10 +31,13 @@ use crate::lua_api::methods::{
 };
 use crate::lua_api::script_helpers::{get_event_listeners, get_scripts_for_dispatch};
 use crate::lua_api::state::SimState;
-use crate::lua_api::state_types::{BagItem, CursorInfo, MailAttachment, MailDraftAttachment};
+use crate::lua_api::state_types::{
+    BagItem, CursorInfo, CursorItemOrigin, MailAttachment, MailDraftAttachment,
+};
 use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
+use std::collections::BTreeSet;
 
 fn push_event(state: &mut LuaState, name: &str) -> LuaResult<()> {
     borrow_state_mut(state)?.events.push(Event {
@@ -73,6 +80,12 @@ fn inbox_index(index: i32) -> Option<usize> {
 
 // Existing simulator postage quote; live server postage policy is unknown.
 const MAIL_POSTAGE: i64 = 30;
+// Simulator lock reason, separate from equip, item interaction and script locks.
+pub(crate) const MAIL_SELECTION_LOCK: u32 = 1 << 3;
+
+fn retail_draft_uses_selection_locks() -> bool {
+    crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
+}
 
 /// `SendMail(recipient, subject, body)` — delivers a copy to the player's
 /// inbox (single-account sim), attaches pending `send_mail_*` items / money,
@@ -83,10 +96,13 @@ fn send_mail(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     let body = opt_string(state, 3).unwrap_or_default();
-    let sent = settle_outgoing_mail(&mut *borrow_state_mut(state)?, recipient, subject, body);
-    if !sent {
+    let bags = settle_outgoing_mail(&mut *borrow_state_mut(state)?, recipient, subject, body);
+    let Some(bags) = bags else {
         push_event(state, "MAIL_FAILED")?;
         return Ok(0);
+    };
+    for bag in bags {
+        crate::c_api::new_items::publish_bag_receipt(state, bag)?;
     }
     push_event(state, "PLAYER_MONEY")?;
     push_event(state, "MAIL_SEND_SUCCESS")?;
@@ -99,36 +115,59 @@ fn settle_outgoing_mail(
     recipient: String,
     subject: String,
     body: String,
-) -> bool {
-    let player = &mut sim.player;
+) -> Option<BTreeSet<i32>> {
+    let player = &sim.player;
     if player.send_mail_money > 0 && player.send_mail_cod > 0 {
-        return false;
+        return None;
     }
     let debit = i64::try_from(player.send_mail_money)
-        .ok()
-        .and_then(|cash| cash.checked_add(MAIL_POSTAGE));
-    let Some(debit) = debit.filter(|&debit| player.money >= debit) else {
-        return false;
-    };
+        .ok()?
+        .checked_add(MAIL_POSTAGE)?;
+    if player.money < debit {
+        return None;
+    }
+    let (items, bags) = take_outgoing_attachments(sim);
+    let player = &mut sim.player;
     player.money -= debit;
-    let items = drain_send_mail_items(&mut player.send_mail_items);
     let money = std::mem::take(&mut player.send_mail_money);
     let id = player.next_mail_id;
     player.next_mail_id = id.saturating_add(1);
     let mut mail = build_mail(id, recipient, subject, body, money, items);
     mail.cod_amount = std::mem::take(&mut player.send_mail_cod);
     player.deliver_mail(mail);
-    true
+    Some(bags)
 }
 
-fn drain_send_mail_items(slots: &mut [Option<MailDraftAttachment>; 12]) -> Vec<MailAttachment> {
-    let mut items = Vec::new();
-    for slot in slots.iter_mut() {
-        if let Some(item) = slot.take() {
-            items.push(item.projection());
-        }
-    }
-    items
+fn take_outgoing_attachments(sim: &mut SimState) -> (Vec<MailAttachment>, BTreeSet<i32>) {
+    let slots = std::mem::take(&mut sim.player.send_mail_items);
+    let mut bags = BTreeSet::new();
+    let items = slots
+        .into_iter()
+        .flatten()
+        .filter_map(|draft| {
+            if !retail_draft_uses_selection_locks() {
+                return Some(draft.projection());
+            }
+            let (bag, item) = take_selected_item(sim, draft)?;
+            bags.insert(bag);
+            Some(item.projection())
+        })
+        .collect();
+    (items, bags)
+}
+
+fn take_selected_item(
+    sim: &mut SimState,
+    mut draft: MailDraftAttachment,
+) -> Option<(i32, MailDraftAttachment)> {
+    let (slot, _) = unlock_attachment(sim, &draft)?;
+    let ItemSlot::Bag(bag, index) = slot else {
+        return None;
+    };
+    draft.item = sim.remove_bag_item((bag, index))?;
+    draft.origin = slot.cursor_origin();
+    crate::c_api::item_upgrade_eligibility::discard_location(sim, slot);
+    Some((bag, draft))
 }
 
 /// `DeleteMail(index)` — remove the 1-based inbox entry. Silent no-op on
@@ -347,6 +386,9 @@ fn return_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn close_mail(state: &mut LuaState) -> LuaResult<u32> {
+    if retail_draft_uses_selection_locks() {
+        clear_send_mail(state)?;
+    }
     close_inbox(state)
 }
 
@@ -380,11 +422,37 @@ fn get_send_mail_price(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn clear_send_mail(state: &mut LuaState) -> LuaResult<u32> {
-    let mut st = borrow_state_mut(state)?;
-    st.player.send_mail_items.fill(None);
-    st.player.send_mail_money = 0;
-    st.player.send_mail_cod = 0;
+    let unlocks = clear_outgoing_selection(&mut *borrow_state_mut(state)?);
+    for slot in unlocks {
+        dispatch_lock_transition(state, slot, false)?;
+    }
     Ok(0)
+}
+
+// VERIFIED (R88h201, Retail 70688): closing releases each selected item's
+// lock by identity and clears the outgoing slots. A tab switch does neither.
+fn clear_outgoing_selection(sim: &mut SimState) -> Vec<ItemSlot> {
+    sim.player.send_mail_money = 0;
+    sim.player.send_mail_cod = 0;
+    let drafts = std::mem::take(&mut sim.player.send_mail_items);
+    if !retail_draft_uses_selection_locks() {
+        return Vec::new();
+    }
+    drafts
+        .iter()
+        .flatten()
+        .filter_map(|draft| {
+            let (slot, changed) = unlock_attachment(sim, draft)?;
+            changed.then_some(slot)
+        })
+        .collect()
+}
+
+fn unlock_attachment(sim: &mut SimState, draft: &MailDraftAttachment) -> Option<(ItemSlot, bool)> {
+    let id = draft.item.owned_identity?;
+    let slot = find_identity_slot(sim, id)?;
+    let changed = set_lock_reason(sim, slot, id, MAIL_SELECTION_LOCK, false);
+    Some((slot, changed))
 }
 
 fn set_send_mail_showing(state: &mut LuaState) -> LuaResult<u32> {
@@ -401,6 +469,17 @@ fn can_complain_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
 fn click_send_mail_item_button(state: &mut LuaState) -> LuaResult<u32> {
     let slot = stack_i32(state, 1).and_then(inbox_index);
     let remove = matches!(stack_val(state, 2), Val::Bool(true));
+    if retail_draft_uses_selection_locks() {
+        return click_retail_attachment(state, slot, remove);
+    }
+    click_legacy_attachment(state, slot, remove)
+}
+
+fn click_legacy_attachment(
+    state: &mut LuaState,
+    slot: Option<usize>,
+    remove: bool,
+) -> LuaResult<u32> {
     let source_bag = cursor_source_bag(&*borrow_state(state)?);
     let (changed, displaced) = {
         let mut sim = borrow_state_mut(state)?;
@@ -423,6 +502,102 @@ fn click_send_mail_item_button(state: &mut LuaState) -> LuaResult<u32> {
     }
     push_event(state, "MAIL_SEND_INFO_UPDATE")?;
     Ok(0)
+}
+
+fn click_retail_attachment(
+    state: &mut LuaState,
+    slot: Option<usize>,
+    remove: bool,
+) -> LuaResult<u32> {
+    let (selected, displaced) = {
+        let mut sim = borrow_state_mut(state)?;
+        let Some(slot) = draft_slot(&sim, slot, remove) else {
+            return Ok(0);
+        };
+        let (incoming, selected) = if remove {
+            if sim.cursor_item.is_some() {
+                return Ok(0);
+            }
+            (None, None)
+        } else {
+            let Some((draft, location)) = reserve_cursor_item(&mut sim) else {
+                return Ok(0);
+            };
+            (Some(draft), Some(location))
+        };
+        let old = std::mem::replace(&mut sim.player.send_mail_items[slot], incoming);
+        (
+            selected,
+            old.and_then(|draft| take_selected_item(&mut sim, draft)),
+        )
+    };
+    publish_retail_attachment_change(state, selected, displaced)?;
+    Ok(0)
+}
+
+fn draft_slot(sim: &SimState, index: Option<usize>, remove: bool) -> Option<usize> {
+    let drafts = &sim.player.send_mail_items;
+    let slot = index.or_else(|| {
+        (!remove)
+            .then(|| drafts.iter().position(Option::is_none))
+            .flatten()
+    })?;
+    let draft = drafts.get(slot)?;
+    (!remove || draft.is_some()).then_some(slot)
+}
+
+// The simulator cursor lifts an item out of its bag. Attaching reserves that
+// source slot under the same identity before clearing the cursor. Cancel never
+// needs to place an item into a bag, even when the rest of the bags are full.
+fn reserve_cursor_item(sim: &mut SimState) -> Option<(MailDraftAttachment, ItemSlot)> {
+    let Some(CursorInfo::Item {
+        origin: origin @ CursorItemOrigin::Bag { bag, slot },
+        ..
+    }) = sim.cursor_item.as_ref()
+    else {
+        return None;
+    };
+    let (origin, bag, slot) = (*origin, *bag, *slot);
+    if sim.bag_items.contains_key(&(bag, slot)) || !(1..=sim.bag_num_slots(bag)).contains(&slot) {
+        return None;
+    }
+    let id = ensure_cursor_identity(sim)?;
+    let item = crate::c_api::container_inventory::read_cursor_bag_item(sim)?;
+    let quality = crate::items::get_item(item.item_id).map_or(1, |item| i32::from(item.quality));
+    let location = ItemSlot::Bag(bag, slot);
+    crate::c_api::item_upgrade_eligibility::swap_with_cursor(sim, location);
+    sim.bag_items.insert((bag, slot), item.clone());
+    set_lock_reason(sim, location, id, MAIL_SELECTION_LOCK, true);
+    Some((
+        MailDraftAttachment {
+            item,
+            origin,
+            quality,
+        },
+        location,
+    ))
+}
+
+fn publish_retail_attachment_change(
+    state: &mut LuaState,
+    selected: Option<ItemSlot>,
+    displaced: Option<(i32, MailDraftAttachment)>,
+) -> LuaResult<()> {
+    let mut bags = BTreeSet::new();
+    if let Some((bag, draft)) = displaced {
+        super::real::cursor_model::place_owned_item(state, draft.item, draft.origin)?;
+        bags.insert(bag);
+    } else {
+        super::real::cursor_model::clear(state)?;
+    }
+    if let Some(slot @ ItemSlot::Bag(bag, _)) = selected {
+        dispatch_lock_transition(state, slot, true)?;
+        bags.insert(bag);
+    }
+    for bag in bags {
+        crate::c_api::new_items::publish_bag_receipt(state, bag)?;
+    }
+    push_event(state, "MAIL_SEND_INFO_UPDATE")
 }
 
 fn cursor_source_bag(sim: &SimState) -> Option<i32> {
