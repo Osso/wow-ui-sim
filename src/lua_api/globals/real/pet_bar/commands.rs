@@ -62,13 +62,18 @@ fn set_reaction(state: &mut LuaState, reaction: u8) -> LuaResult<u32> {
 fn attack(state: &mut LuaState) -> LuaResult<u32> {
     let token = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
     let token = if token.is_empty() { "target" } else { &token };
-    let mut sim = borrow_state_mut(state)?;
-    if sim.pet.icon.is_none() {
-        return Ok(0);
-    }
-    let target = resolve_unit_snapshot(&sim, token);
-    if let Some(target) = target.filter(|target| target.is_enemy && target.health > 0) {
-        sim.pet.order = Some(PetOrder::Attack(target.guid));
+    let target = {
+        let sim = borrow_state(state)?;
+        if sim.pet.icon.is_none() {
+            return Ok(0);
+        }
+        resolve_unit_snapshot(&sim, token).filter(|target| target.is_enemy && target.health > 0)
+    };
+    // VERIFIED R88h191 (Retail 70688): the cursor reset precedes the
+    // final request decision, including a failed per-unit acceptance check.
+    super::super::cursor_presentation::reset_cursor(state)?;
+    if let Some(target) = target {
+        borrow_state_mut(state)?.pet.order = Some(PetOrder::Attack(target.guid));
     }
     Ok(0)
 }

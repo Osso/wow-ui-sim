@@ -300,6 +300,7 @@ fn cancel_pet_possess_clears_all_active_flags() {
 #[test]
 fn pet_has_action_bar_reports_true_when_any_slot_bound() {
     let env = env_with_pet_slots();
+    env.state().borrow_mut().pet.icon = Some("Interface/Icons/Ability_Druid_Rake".into());
     let has: bool = env.eval("return PetHasActionBar()").unwrap();
     assert!(has);
 }
