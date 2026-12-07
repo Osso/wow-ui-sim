@@ -517,12 +517,15 @@ const RECRAFT_SOUND_SETUP: &str = r#"
     A_Admin.AddBagItem(0, 8, 159, 1)
     function SelectItemForSound(slot, recipe)
         local form = ProfessionsCustomerOrdersFrame.Form
+        form.committed = false
+        CloseProfessionsItemFlyout()
         local schematic = C_TradeSkillUI.GetRecipeSchematic(recipe, false)
         form.transaction = CreateAndInitFromMixin(ProfessionsRecipeTransactionMixin, schematic)
         form.order = {spellID=recipe, isRecraft=true, orderType=Enum.CraftingOrderType.Public}
         local guid = C_Item.GetItemGUID(ItemLocation:CreateFromBagAndSlot(0, slot))
         assert(guid)
-        A_Admin.SetOriginalCraftRecipe(guid, recipe)
+        A_Admin.SetOriginalCraftRecipe(guid, recipe, 52333)
+        A_Admin.SetRecraftEligibleItems(recipe, {guid})
         local input = form.RecraftSlot.InputSlot
         input:GetScript('OnMouseDown')(input, 'LeftButton', true)
         assert(IsProfessionsItemFlyoutOpen(), 'original recraft item flyout must open')
@@ -530,6 +533,7 @@ const RECRAFT_SOUND_SETUP: &str = r#"
             if child.GetBehavior and child:IsShown() then
                 child:TriggerEvent(ProfessionsFlyoutMixin.Event.ItemSelected, child, {itemGUID=guid})
                 CloseProfessionsItemFlyout()
+                assert(form.recraftGUID == guid, "original form must apply selected item")
                 return
             end
         end

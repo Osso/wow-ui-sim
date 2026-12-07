@@ -296,26 +296,25 @@ fn original_sanctum_close_ends_supplied_interaction() {
 }
 
 const SANCTUM_DEPOSIT_CASE: &str = r#"
-    assert(C_AddOns.LoadAddOn('Blizzard_CovenantSanctum'))
-    A_Admin.SetAnimaInfo(2245, 1000)
     local tab = CovenantSanctumFrame.UpgradesTab
-    local function balance() return C_CurrencyInfo.GetCurrencyInfo(2245).quantity end
-    local initial = balance()
-    for _, amount in ipairs({7, 13}) do
-        A_Admin.SetWorldContentAvailability(string.format(
-            [[{"reservoirAccessible":true,"animaDepositAllowed":true,"animaPendingDeposit":%d}]], amount))
-        tab:UpdateDepositButton()
-        assert(tab.DepositButton:IsEnabled())
-        tab.DepositButton:GetScript('OnClick')(tab.DepositButton)
-        initial = initial + amount
-        assert(balance() == initial, 'deposit button must credit supplied anima')
-        tab.DepositButton:GetScript('OnClick')(tab.DepositButton)
-        assert(balance() == initial, 'same anima cannot be deposited twice')
-    end
+    A_Admin.SetWorldContentAvailability(string.format(
+        [[{"reservoirAccessible":true,"animaDepositAllowed":%s}]], tostring(allowed)))
+    tab:UpdateDepositButton()
+    assert(tab.DepositButton:IsEnabled() == allowed, 'original deposit button eligibility')
+    local currency = C_CovenantSanctumUI.GetAnimaInfo()
+    local before = C_CurrencyInfo.GetCurrencyInfo(currency)
+    tab.DepositButton:GetScript('OnClick')(tab.DepositButton)
+    local after = C_CurrencyInfo.GetCurrencyInfo(currency)
+    assert((before and before.quantity) == (after and after.quantity), 'a request is not completion')
 "#;
 
 #[test]
-fn original_sanctum_deposit_credits_pending_anima_once() {
+fn original_sanctum_deposit_requests_action_only_when_eligible() {
     let env = prefork_full_ui_preload::load_full_game_ui().unwrap();
-    env.exec(SANCTUM_DEPOSIT_CASE).unwrap();
+    env.exec("assert(C_AddOns.LoadAddOn('Blizzard_CovenantSanctum')); A_Admin.SetAnimaInfo(2245, 1000)").unwrap();
+    for (allowed, expected) in [(true, &[336767][..]), (false, &[][..])] {
+        env.exec(&format!("local allowed = {allowed}\n{}", SANCTUM_DEPOSIT_CASE)).unwrap();
+        let requested = std::mem::take(&mut env.state().borrow_mut().anima_deposit_actions);
+        assert_eq!(requested.as_slice(), expected, "original deposit click action request");
+    }
 }

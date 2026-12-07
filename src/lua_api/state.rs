@@ -243,6 +243,7 @@ macro_rules! build_empty_sim_state {
             console_font_height: crate::lua_api::globals::real::console_presentation::INITIAL_FONT_HEIGHT,
             console_colors: Default::default(),
             tutorial_requests: ::std::vec::Vec::new(),
+            anima_deposit_actions: Vec::new(),
             passed_time_events: [121, 248].into_iter().collect(),
             engraving: crate::c_api::engraving_inputs::EngravingInputs::default(),
             timers: $collections.timers,

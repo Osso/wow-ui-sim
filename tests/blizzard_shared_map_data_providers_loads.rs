@@ -1464,16 +1464,16 @@ fn world_map_provider_pins_keep_original_backref_ownership() {
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_scenario_provider_projects_supplied_map_icons() {
-    let env = load_gossip_map_addon_closure();
-    for (map, x, y) in [(84, 0.25, 0.5), (2248, 0.75, 0.125)] {
-        supply_scenario_map_icon(&env, map, x, y);
-        env.exec(&format!("WorldMapFrame:SetMapID({map}); WorldMapFrame:RefreshAllDataProviders()" )).unwrap();
-        let (actual_x, actual_y): (f64, f64) = env.eval(r#"
-            local pin = assert(WorldMapFrame:EnumeratePinsByTemplate('ScenarioPinTemplate')())
-            return pin:GetPosition()
-        "#).unwrap();
-        assert!((actual_x - x).abs() < 1e-6 && (actual_y - y).abs() < 1e-6);
-    }
+    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
+        &["Blizzard_WorldMap", "Blizzard_FrameXML", "Blizzard_UIParentPanelManager"], &[], |env, _| {
+            for (map, x, y) in [(84, 0.25, 0.5), (2248, 0.75, 0.125)] {
+                supply_scenario_map_icon(env, map, x, y);
+                let script = format!("local mapID = {map}\n{}", SCENARIO_ICON_TEST);
+                let (actual_x, actual_y): (f64, f64) = env.eval(&script).unwrap();
+                assert!((actual_x - x).abs() < 1e-6 && (actual_y - y).abs() < 1e-6);
+            }
+        },
+    );
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1486,3 +1486,17 @@ fn supply_scenario_map_icon(env: &WowLuaEnv, map: i32, x: f64, y: f64) {
         ..Default::default()
     });
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const SCENARIO_ICON_TEST: &str = r#"
+    WorldMapFrame:SetMapID(mapID)
+    local provider
+    for candidate in pairs(WorldMapFrame.dataProviders) do
+        if candidate.blobPin then provider = candidate; break end
+    end
+    assert(provider, 'scenario provider selected by WorldMap')
+    provider:RefreshAllData()
+    local pin = WorldMapFrame:EnumeratePinsByTemplate('ScenarioPinTemplate')()
+    assert(pin, 'scenario provider must place the supplied icon')
+    return pin:GetPosition()
+"#;

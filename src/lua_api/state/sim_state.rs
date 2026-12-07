@@ -153,6 +153,7 @@ pub struct SimState {
     pub(crate) console_colors: HashMap<u32, [f64; 3]>,
     /// Requested legacy tutorial IDs in call order; no flag, event or display policy.
     pub tutorial_requests: Vec<i32>,
+    pub anima_deposit_actions: Vec<u32>,
     /// Best-guess default; native passed time-event snapshot producer is unknown.
     pub passed_time_events: HashSet<u32>,
     pub engraving: crate::c_api::engraving_inputs::EngravingInputs,

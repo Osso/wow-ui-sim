@@ -14,8 +14,6 @@ pub(super) struct ContentAvailability {
     club_finder_shown: bool,
     reservoir_accessible: bool,
     anima_deposit_allowed: bool,
-    #[serde(rename = "animaPendingDeposit")]
-    _anima_pending_deposit: u32,
     sanctum_type: Option<u32>,
     invasions_in_player_area: bool,
     immersive_interaction_active: bool,
