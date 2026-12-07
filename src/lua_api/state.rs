@@ -968,6 +968,7 @@ macro_rules! build_empty_sim_state {
             lfr_access: (true, String::new()),
             click_binding_tutorial_shown: true,
             visible_inventory_slots: HashMap::new(),
+            secondary_transmog_inventory_slots: HashSet::new(),
             transmog_availability: crate::c_api::transmog_availability::TransmogAvailability::stock(
             ),
             spectating: false,

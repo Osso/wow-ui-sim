@@ -1180,6 +1180,8 @@ pub struct SimState {
     pub click_binding_tutorial_shown: bool,
     /// Explicit inventory slot visibility observations.
     pub visible_inventory_slots: HashMap<i32, bool>,
+    /// Inventory slots with supplied secondary-appearance capability.
+    pub secondary_transmog_inventory_slots: HashSet<i32>,
     /// Supplied transmog availability; None leaves native policy unknown.
     pub transmog_availability: crate::c_api::transmog_availability::TransmogAvailability,
     /// Supplied spectating scenario; false is a simulator default, not a native observation.
