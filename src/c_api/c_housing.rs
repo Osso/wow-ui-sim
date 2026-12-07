@@ -52,6 +52,8 @@ pub(crate) mod owned_houses;
 #[cfg(feature = "client-retail")]
 pub mod placed_decor;
 #[cfg(feature = "client-retail")]
+mod preview;
+#[cfg(feature = "client-retail")]
 pub(crate) mod room_customization;
 
 use crate::c_api::helpers::ensure_namespace;
@@ -98,6 +100,7 @@ pub(crate) fn register_admin(
     let builder = catalog::register_admin(builder)?;
     let builder = house_finder::register_admin(builder)?;
     let builder = editor_observations::register_admin(builder)?;
+    let builder = preview::register_admin(builder)?;
     room_customization::register_admin(builder)
 }
 

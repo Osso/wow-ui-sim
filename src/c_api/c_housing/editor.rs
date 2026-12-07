@@ -175,6 +175,8 @@ fn resolve_mode_change(sim: &mut SimState, result: i32) -> Option<(&'static str,
 fn leave(state: &mut LuaState) -> LuaResult<u32> {
     let mut sim = borrow_state_mut(state)?;
     sim.housing.editor.pending_mode = None;
+    #[cfg(feature = "client-retail")]
+    super::preview::clear_session(&mut sim.housing);
     if sim.housing.active_house_editor_mode != MODE_NONE {
         // INFERRED: leaving is a local transition; never requires a server acknowledgment.
         sim.housing.active_house_editor_mode = MODE_NONE;

@@ -6,7 +6,7 @@ const HOUSING_DECOR_PREVIEW_STATE_SCRIPT: &str = r#"
     end
 
     C_HousingDecor.EnterPreviewState()
-    if C_HousingDecor.IsPreviewState() ~= true or C_HousingDecor.GetNumPreviewDecor() ~= 1 then
+    if C_HousingDecor.IsPreviewState() ~= true or C_HousingDecor.GetNumPreviewDecor() ~= expected_count then
         return "enter_preview_not_reflected"
     end
 
@@ -63,8 +63,9 @@ fn env() -> WowLuaEnv {
 #[test]
 fn housing_decor_preview_state_round_trips() {
     let env = env();
+    let expected_count = if cfg!(feature = "client-retail") { 0 } else { 1 };
     let result: String = env
-        .eval(HOUSING_DECOR_PREVIEW_STATE_SCRIPT)
+        .eval(&format!("local expected_count = {expected_count}; {HOUSING_DECOR_PREVIEW_STATE_SCRIPT}"))
         .expect("seeded C_HousingDecor preview state should be queryable");
     assert_eq!(result, "ok");
 }
@@ -139,3 +140,24 @@ fn original_collected_decor_toast_tracks_catalog_icon() {
         end
     "#).unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn preview_placement_count_is_cleared_on_exit_and_editor_close() {
+    env().exec(RETAIL_PREVIEW_LIFECYCLE).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+const RETAIL_PREVIEW_LIFECYCLE: &str = r#"
+    C_HousingDecor.EnterPreviewState()
+    A_Admin.SetHousingPreviewDecorCount(2)
+    C_HousingDecor.EnterPreviewState()
+    assert(C_HousingDecor.IsPreviewState() and C_HousingDecor.GetNumPreviewDecor() == 2)
+    C_HousingDecor.ExitPreviewState()
+    assert(not C_HousingDecor.IsPreviewState() and C_HousingDecor.GetNumPreviewDecor() == 0)
+    C_HousingDecor.EnterPreviewState()
+    A_Admin.SetHousingPreviewDecorCount(3)
+    C_HouseEditor.LeaveHouseEditor()
+    C_HousingDecor.EnterPreviewState()
+    assert(C_HousingDecor.GetNumPreviewDecor() == 0)
+"#;

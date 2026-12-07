@@ -332,7 +332,7 @@ local __wow_housing_customize_mode_selected_decor = {
 }
 
 local __wow_housing_decor_info_by_guid
-local __wow_housing_decor_state = { preview = false }
+local __wow_housing_decor_state
 if not retail then
   __wow_housing_decor_info_by_guid = {
     ["Decor-Selection-1001"] = {
@@ -628,17 +628,17 @@ C_HousingLayout = __wow_merge_namespace(C_HousingLayout, {
 C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
   CancelActiveEditing = __wow_noop,
   CommitDecorMovement = __wow_noop,
-  EnterPreviewState = function() __wow_housing_decor_state.preview = true end,
-  ExitPreviewState = function() __wow_housing_decor_state.preview = false end,
   GetHoveredDecorDebugInfo = function() return C_HousingDecor.GetHoveredDecorInfo() end,
-  GetNumPreviewDecor = function() return __wow_housing_decor_state.preview and 1 or 0 end,
   GetPreviewDyesOnSelectedDecor = function() return {} end,
   GetRecentlyUsedDyes = function() return {} end,
-  IsPreviewState = function() return __wow_housing_decor_state.preview end,
   RemoveSelectedDecor = __wow_noop,
 })
 if not retail then
   C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
+    EnterPreviewState = function() __wow_housing_decor_state.preview = true end,
+    ExitPreviewState = function() __wow_housing_decor_state.preview = false end,
+    GetNumPreviewDecor = function() return __wow_housing_decor_state.preview and 1 or 0 end,
+    IsPreviewState = function() return __wow_housing_decor_state.preview end,
     GetAllPlacedDecor = function()
       local placed = {}
       for _, info in ipairs(__wow_housing_decor_state.placedDecor) do
