@@ -1,10 +1,10 @@
 //! Supplied deadly-debuff warning records, separate from the aura instances that use them.
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, create_table, table_set, table_set_num,
+    borrow_state, borrow_state_mut, create_string, create_table, table_set,
 };
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
-use rilua::LuaResult;
 use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val};
 
 #[derive(Clone, Debug)]
 pub struct DeadlyDebuffInfo {
@@ -49,7 +49,7 @@ fn deadly_debuff_info(state: &mut LuaState) -> LuaResult<u32> {
     let row = create_table(state);
     let warning = create_string(state, &info.warning_text);
     table_set(state, row, "warningText", warning);
-    table_set_num(state, row, "priority", info.priority);
+    table_set(state, row, "priority", Val::Num(info.priority));
     for (key, number) in [
         (
             "criticalTimeRemainingMs",
@@ -59,7 +59,7 @@ fn deadly_debuff_info(state: &mut LuaState) -> LuaResult<u32> {
         ("soundKitID", info.sound_kit_id.map(f64::from)),
     ] {
         if let Some(number) = number {
-            table_set_num(state, row, key, number);
+            table_set(state, row, key, Val::Num(number));
         }
     }
     state.push(row);
