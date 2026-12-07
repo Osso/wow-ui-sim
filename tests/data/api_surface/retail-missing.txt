@@ -733,15 +733,7 @@ C_TransmogCollection.GetCategoryCollectedCount # not-yet
 C_TransmogCollection.GetCategoryTotal # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
 C_TransmogCollection.UpdateUsableAppearances # not-yet
-C_Trophy.MonumentChangeAppearanceToTrophyID # not-yet
 C_Trophy.MonumentCloseMonumentUI # not-yet
-C_Trophy.MonumentGetCount # not-yet
-C_Trophy.MonumentGetSelectedTrophyID # not-yet
-C_Trophy.MonumentGetTrophyInfoByIndex # not-yet
-C_Trophy.MonumentLoadList # not-yet
-C_Trophy.MonumentLoadSelectedTrophyID # not-yet
-C_Trophy.MonumentRevertAppearanceToSaved # not-yet
-C_Trophy.MonumentSaveSelection # not-yet
 C_UnitAurasPrivate.AddPrivateAuraUpdateCallback # not-yet
 C_UnitAurasPrivate.AnchorPrivateAura # not-yet
 C_UnitAurasPrivate.GetAllPrivateAuraInstanceIDs # not-yet

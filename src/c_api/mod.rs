@@ -639,6 +639,7 @@ pub mod c_toy_box_info;
 ))]
 pub mod c_transmog_outfit_info;
 pub mod c_transmog_sets;
+pub mod c_trophy;
 pub(crate) mod c_ui;
 pub(crate) mod c_ui_color;
 pub mod c_ui_file_asset;

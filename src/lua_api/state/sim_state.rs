@@ -211,6 +211,7 @@ pub struct SimState {
     pub(crate) pet_journal_search: crate::c_api::collection_name_search::CollectionNameSearch,
     pub anima_diversion: AnimaDiversionState,
     pub garrison_talents: GarrisonTalentState,
+    pub monument: crate::c_api::c_trophy::MonumentState,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub garrison_mission_lists: crate::c_api::c_garrison_mission_lists::GarrisonMissionLists,
     #[cfg(feature = "garrison-host-inputs")]
