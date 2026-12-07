@@ -457,7 +457,6 @@ C_PlayerInfo.GetPlayerCharacterData # not-yet
 C_PlayerInfo.HasVisibleInvSlot # not-yet
 C_PlayerInteractionManager.InteractUnit # not-yet
 C_PlayerInteractionManager.ReopenInteraction # not-yet
-C_PlayerInteractionManager.ShardTransferConfirm # not-yet
 C_ProfSpecs.CanRefundPath # not-yet
 C_ProfSpecs.CanUnlockTab # not-yet
 C_PvP.ArePvpTalentsUnlocked # not-yet
@@ -632,7 +631,6 @@ GetCurrentEventID # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetErrorCallstackHeight # not-yet: temporary Lua workaround
 GetEventTime # not-yet
-GetEvictionTimeRemaining # not-yet
 GetFileIDFromPath # not-yet
 GetGameMessageInfo # not-yet
 GetGlancingBlowChance # not-yet

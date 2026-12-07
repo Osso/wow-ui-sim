@@ -111,6 +111,9 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     let builder = register_admin_calendar_services(builder)?;
     let builder = register_admin_combat(builder)?;
     let builder = register_admin_world_collections(builder)?;
+    #[cfg(feature = "client-wowforever")]
+    let builder =
+        crate::c_api::c_player_interaction_manager::shard_transfer::register_admin(builder)?;
     let builder = register_admin_inventory(builder)?;
     let builder = register_admin_maps_tooltips(builder)?;
     let builder = register_admin_social(builder)?;

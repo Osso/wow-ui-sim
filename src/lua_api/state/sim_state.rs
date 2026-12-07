@@ -514,6 +514,8 @@ pub struct SimState {
     pub model_scenes: HashMap<i64, Vec<String>>,
     pub active_player_interactions: HashSet<i32>,
     pub last_confirmed_interaction: Option<i32>,
+    #[cfg(feature = "client-wowforever")]
+    pub shard_transfer: crate::c_api::c_player_interaction_manager::shard_transfer::ShardTransfer,
     pub generic_widget_display: crate::c_api::generic_widget_display::GenericWidgetDisplay,
     pub outdoor_pvp_world_state: crate::c_api::c_pvp::OutdoorPvpWorldState,
     /// INFERRED (R88ec, native evidence pending): host-supplied hybrid minimap choice.

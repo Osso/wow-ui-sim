@@ -25,6 +25,8 @@ use rilua::vm::state::LuaState;
 /// `globals/enum_data/game_system.rs` `PLAYER_INTERACTION_TYPE` (position 9
 /// after `None=0`, `TradePartner=1`, ..., `Banker=8`).
 const ALLIED_RACE_DETAILS_GIVER: i32 = 9;
+#[cfg(feature = "client-wowforever")]
+pub(crate) mod shard_transfer;
 pub(crate) const TAXI_NODE_INTERACTION: i32 = 6;
 
 pub(crate) fn register_c_player_interaction_manager_surface(state: &mut LuaState) -> LuaResult<()> {
@@ -49,6 +51,8 @@ pub(crate) fn register_c_player_interaction_manager_surface(state: &mut LuaState
     ) {
         register_confirmation(state, ns)?;
     }
+    #[cfg(feature = "client-wowforever")]
+    shard_transfer::register(state, ns)?;
     Ok(())
 }
 
