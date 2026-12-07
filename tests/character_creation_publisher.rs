@@ -84,6 +84,27 @@ fn host_seeded_customizations_publish_nested_records() {
     "#).unwrap();
 }
 
+#[cfg(feature = "client-retail")]
+#[test]
+fn retail_unseeded_categories_use_the_selected_race_and_sex_db2_rows() {
+    let env = env();
+    env.exec(r#"
+        local api = C_CharacterCreation
+        local function check(race, sex, categoryID, zoom, optionID, choiceID)
+            api.SetSelectedRace(race)
+            api.SetSelectedSex(sex)
+            local category = api.GetAvailableCustomizations()[1]
+            assert(category.id == categoryID and category.cameraZoomLevel == zoom)
+            local option = category.options[1]
+            assert(option.id == optionID and option.name == 'Face')
+            assert(option.choices[1].id == choiceID)
+        end
+        check(1, 0, 2, 100, 10, 20)
+        check(1, 1, 2, 100, 15, 102)
+        check(3, 0, 16, 88, 31, 551)
+    "#).unwrap();
+}
+
 #[test]
 fn seeded_empty_is_distinct_from_unseeded_temporary_provider() {
     let env = env();

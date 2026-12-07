@@ -381,7 +381,7 @@ including explicit zero. An empty category list contains no category records;
 this is not a nil-field rule. The existing zoom setter clamps to 0..100.
 The RF host publisher therefore requires `Category::new(camera_zoom_level: i32)`
 or a complete explicitly populated record and never publishes nil for this field.
-No collector, default category, PTR category publisher, or DB2 adapter is added.
+This R83d host-publisher change did not include a collector, a default category, or a PTR category publisher. The later Retail DB2 projection below is separate.
 
 The default Retail/Forever regression enters via the original SetSelectedData and
 UpdateCharCustomizationFrame calls (bounded entry approved #712), retrieves the
@@ -399,10 +399,13 @@ Consumer sources: Retail `Blizzard_CharacterCreate.lua:540-544`,
 R83d was forwarded from `pr46-49-decomp-answers.md` (PTR70668); #690/#701 approve
 application to the existing RF host publisher only.
 
-**INFERRED:** source identity `ChrCustomizationCategory.CameraZoomLevel`; no
-mapping, collector, or DB2 input is implemented. **UNKNOWN:** nil versus empty
-API return before race/class choice; no new assertion covers it. The unchanged
-unseeded temporary provider and intentional real-submit RED are separate.
+### Retail DB2 category projection
+
+**VERIFIED (Retail 70688, R88h192):** the native collector follows the category key from `ChrCustomizationOption` to `ChrCustomizationCategory`; the publisher sends the stored signed camera zoom without scaling. The 70688 exports identify `CameraZoomLevel`, including Human face category 2 = 100 and Dwarf face category 16 = 88.
+
+**INFERRED (Retail, R88h207 pending):** the offline collector selects the first `ChrRaceXChrModel` relationship for the chosen race and sex and groups its options by the actual category key. It projects the model's choice rows in `UiOrderIndex` order with the first choice selected. Dynamic requirements, unlocks, alternate models and color swatches are not modeled by this projection. An explicit host-supplied list (including empty) overrides the projection; this does not change Forever or PTR.
+
+The original Retail call is in `Blizzard_CharacterCreate.toc:2–6` → `Blizzard_CharacterCreate.lua:426`; the result schema is `CharacterCustomizationSharedDocumentation.lua:80–97`. `tools/gen_character_creation_catalog.py` records the SHA-256 of each build 70688 export in `data/db2/retail-12.1.5.70688/character-creation-catalog.json`.
 
 The full ForwardButton continues beyond the R83d consumer into zone-choice
 setup, whose `GetStartingZoneChoices` API is missing. #712 keeps that separate

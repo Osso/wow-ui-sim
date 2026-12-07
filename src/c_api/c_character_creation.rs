@@ -882,7 +882,7 @@ fn read_default_character_create_facing(state: &mut LuaState) -> LuaResult<u32> 
     Ok(1)
 }
 
-fn read_selected_character_create_id(state: &mut LuaState, name: &str) -> Option<i64> {
+pub(super) fn read_selected_character_create_id(state: &mut LuaState, name: &str) -> Option<i64> {
     let Val::Num(value) = LuaApiMut::get_global_val(state, name) else {
         return None;
     };
