@@ -342,7 +342,6 @@ fn apply_browse_selection(
     let Some(query) = &sim.auction_last_browse_query else {
         return rows;
     };
-    #[cfg(feature = "client-wowforever")]
     if query.favorites_only {
         rows.retain(|row| {
             sim.auction_favorites
@@ -388,10 +387,7 @@ fn browse_item_matches(row: &AuctionBrowseResult, term: &str) -> bool {
 }
 
 fn c_auction_house_has_favorites(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(feature = "client-wowforever")]
     let has_favorites = !borrow_state(state)?.auction_favorites.is_empty();
-    #[cfg(not(feature = "client-wowforever"))]
-    let has_favorites = false;
     state.push(Val::Bool(has_favorites));
     Ok(1)
 }
@@ -455,28 +451,22 @@ fn c_auction_house_has_max_favorites(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn c_auction_house_is_favorite_item(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(feature = "client-wowforever")]
-    let favorite = {
-        let key = extract_item_search_key(state, Val::from_stack(state, 1)?);
-        key.is_some_and(|key| {
-            borrow_state(state).is_ok_and(|sim| sim.auction_favorites.contains(&key))
-        })
+    let key = extract_item_search_key(state, Val::from_stack(state, 1)?);
+    let favorite = if let Some(key) = key {
+        borrow_state(state)?.auction_favorites.contains(&key)
+    } else {
+        false
     };
-    #[cfg(not(feature = "client-wowforever"))]
-    let favorite = false;
     state.push(Val::Bool(favorite));
     Ok(1)
 }
 
-#[cfg(not(feature = "client-wowforever"))]
-fn c_auction_house_set_favorite_item(_state: &mut LuaState) -> LuaResult<u32> {
-    Ok(0)
-}
-
-// Forever 70707 AuctionHouseDocumentation.lua:1169–1174 (R88h132).
+// Retail AuctionHouseDocumentation.lua:1043; Forever :1059.
 // INFERRED: membership persists in the simulation session; native cap unknown.
-#[cfg(feature = "client-wowforever")]
 fn c_auction_house_set_favorite_item(state: &mut LuaState) -> LuaResult<u32> {
+    if !supports_browse_projection() {
+        return Ok(0);
+    }
     let Some(key) = extract_item_search_key(state, Val::from_stack(state, 1)?) else {
         return Ok(0);
     };
