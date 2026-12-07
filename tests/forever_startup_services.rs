@@ -8,9 +8,17 @@ fn load_startup(env: &WowLuaEnv) {
     let ui = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().unwrap();
     env.state().borrow_mut().addon_base_paths = vec![ui.clone()];
     crate::common::load_profile_framexml(env);
-    for addon in wow_ui_sim::loader::discover_blizzard_startup_addons_for_screen(&ui, wow_ui_sim::screen::ScreenKind::Game) {
-        wow_ui_sim::loader::load_startup_addon(&env.loader_env(), &addon.toc_path, addon.kind, None)
-            .unwrap_or_else(|error| panic!("{}: {error}", addon.name));
+    for addon in wow_ui_sim::loader::discover_blizzard_startup_addons_for_screen(
+        &ui,
+        wow_ui_sim::screen::ScreenKind::Game,
+    ) {
+        wow_ui_sim::loader::load_startup_addon(
+            &env.loader_env(),
+            &addon.toc_path,
+            addon.kind,
+            None,
+        )
+        .unwrap_or_else(|error| panic!("{}: {error}", addon.name));
     }
 }
 
@@ -18,6 +26,109 @@ fn startup() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
     load_startup(&env);
     env
+}
+
+#[test]
+fn original_social_raid_tab_combines_support_and_availability() {
+    startup().exec(RAID_TAB_AVAILABILITY).unwrap();
+}
+
+const RAID_TAB_AVAILABILITY: &str = r#"
+    assert(C_AddOns.IsAddOnLoaded('Blizzard_SocialUI'))
+    local frame = assert(SocialUIFrame)
+    local definitions = assert(frame.tabDefinitions)
+    local raid = assert(definitions[SocialUITabType.RaidList])
+    assert(#frame:FilterAvailableTabData({raid}) == 0)
+    for _, case in ipairs({{false, true}, {true, false}, {true, true}}) do
+        local supported, enabled = unpack(case)
+        A_Admin.SetRaidListStatus(supported, enabled)
+        local available = frame:FilterAvailableTabData({raid})
+        assert((available[1] == raid) == (supported and enabled))
+    end
+"#;
+
+#[test]
+fn original_player_link_routes_who_for_two_display_names() {
+    startup().exec(WHO_LINK_WITH_SURNAME).unwrap();
+}
+
+const WHO_LINK_WITH_SURNAME: &str = r#"
+    assert(C_AddOns.IsAddOnLoaded('Blizzard_UIPanels_Game'))
+    local sent
+    hooksecurefunc(C_FriendList, 'SendWho', function(query) sent = query end)
+    SetModifiedClick('CHATLINK', 'SHIFT')
+    A_Admin.SetShiftKeyDown(true)
+    assert(IsModifiedClick('CHATLINK'))
+    for _, names in ipairs({{'Alara Dawn', 'Alara-Dawn'}, {'Borin Stone', 'Borin-Stone'}}) do
+        LinkUtil.ProcessLink('player:' .. names[1] .. ':0:SAY', names[1], {button='LeftButton'})
+        assert(sent == WHO_TAG_EXACT .. names[2], tostring(sent))
+    end
+"#;
+
+#[test]
+fn original_narrator_selects_plain_or_replacement_message() {
+    let env = startup();
+    env.exec(TTS_OVERRIDE).unwrap();
+    let replacement: String = env.eval("return UNKNOWN_LANG_TTS_MESSAGE").unwrap();
+    let sim = env.state().borrow();
+    let messages: Vec<_> = sim
+        .voice_chat_speak_requests
+        .iter()
+        .map(|r| r.text.as_str())
+        .collect();
+    assert_eq!(messages, ["A clear greeting", &replacement, "No language marker", &replacement]);
+}
+
+const TTS_OVERRIDE: &str = r#"
+    assert(C_AddOns.IsAddOnLoaded('Blizzard_ChatFrame'))
+    SetCVar('textToSpeech', '1')
+    A_Admin.SetTtsVoices({{voiceID=0, name='Fixture voice'}})
+    C_TTSSettings.SetVoiceOption(Enum.TtsVoiceType.Standard, 0)
+    C_TTSSettings.SetChatTypeEnabled('SAY', true)
+    C_TTSSettings.SetSetting(Enum.TtsBoolSetting.AddCharacterNameToSpeech, false)
+    local function narrate(text, language)
+        TextToSpeech_StopAll()
+        TextToSpeechFrame_MessageEventHandler(TextToSpeechFrame, 'CHAT_MSG_SAY',
+            text, 'Visitor', nil, nil, nil, nil, nil, nil, nil, language)
+    end
+    A_Admin.SetTtsLanguageProficiency(7, 300, 300)
+    narrate('A clear greeting', 7)
+    A_Admin.SetTtsLanguageProficiency(7, 300, 299)
+    narrate('An opaque greeting', 7)
+    narrate('No language marker', 297)
+    narrate('|L7-an embedded greeting|l', 297)
+"#;
+
+#[test]
+fn original_tutorial_buttons_record_continue_and_skip() {
+    let env = startup();
+    env.exec(TUTORIAL_START_CHOICES).unwrap();
+}
+
+const TUTORIAL_START_CHOICES: &str = r#"
+    assert(C_AddOns.LoadAddOn('Blizzard_NewPlayerExperience'))
+    local frame = assert(TutorialKeyboardMouseFrame_Frame)
+    frame:KeyboardMouseConfirmButton_OnClick()
+    frame:KeyboardMouseSkipTutorialButton_OnClick()
+    local choices = A_Admin.GetTutorialStartChoices()
+    assert(#choices == 2 and choices[1] == false and choices[2] == true)
+"#;
+
+#[test]
+fn original_debuff_frame_projects_two_warning_records() {
+    let env = startup();
+    env.exec("assert(C_AddOns.IsAddOnLoaded('Blizzard_BuffFrame'))").unwrap();
+    let mut aura = env.state().borrow().player.buffs[0].clone();
+    aura.is_helpful = false;
+    for (spell_id, expected) in [(9043, "Warning Alpha"), (9044, "Warning Beta")] {
+        aura.spell_id = spell_id;
+        env.state().borrow_mut().player.buffs = vec![aura.clone()];
+        env.exec(&format!("A_Admin.SetDeadlyDebuffInfo({spell_id}, {expected:?}, 1, nil, 99); DebuffFrame:UpdateAuras()")).unwrap();
+        let text: String = env
+            .eval("return DebuffFrame.deadlyDebuffInfo[1].warningText")
+            .unwrap();
+        assert_eq!(text, expected);
+    }
 }
 
 const DISCORD_GUILD_CONTROL_MENU: &str = r#"

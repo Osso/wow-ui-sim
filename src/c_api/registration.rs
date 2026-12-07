@@ -35,12 +35,19 @@ fn register_profile_spell_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
     super::gamepad_action_bar_constants::register(state);
     #[cfg(feature = "client-wowforever")]
-    super::forever_finite_constants::register(state);
-    #[cfg(feature = "client-wowforever")]
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        super::reincarnation::register(state)?;
-    }
+    register_forever_profile_tables(state)?;
     Ok(())
+}
+
+#[cfg(feature = "client-wowforever")]
+fn register_forever_profile_tables(state: &mut LuaState) -> LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE != ClientProfile::WowForever {
+        return Ok(());
+    }
+    super::forever_finite_constants::register(state);
+    super::forever_tutorial_and_names::register(state)?;
+    super::reincarnation::register(state)
 }
 
 fn register_gamepad_tables(state: &mut LuaState) -> LuaResult<()> {
@@ -65,6 +72,8 @@ pub(crate) fn register_spell_and_widget_tables(state: &mut LuaState) -> LuaResul
     #[cfg(feature = "client-wowforever")]
     super::c_flyout::register(state)?;
     c_spell::register_c_spell_surface(state)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    super::c_spell_deadly_debuff::register(state)?;
     super::target_spell::register(state)?;
     // INFERRED: R88ah's 70631 behavior applies to the 70268 declarations and enum.
     #[cfg(feature = "client-mists")]
