@@ -44,11 +44,18 @@ fn merchant_item_link_arguments_and_arity() {
     .unwrap();
 }
 
-/// INFERRED adapter: no host data does not invent a native payload.
+/// A catalog-backed offer gets the ordinary item link when there is no override
+/// (320634c432); an explicit unresolved builder still returns one nil.
 #[test]
 fn merchant_item_link_absent_builder_data_remains_unresolved() {
     let env = WowLuaEnv::new().unwrap();
     env.state().borrow_mut().merchant_items = vec![6948];
+    env.exec("local link = GetMerchantItemLink(1); assert(select('#',GetMerchantItemLink(1))==1); assert(type(link)=='string' and link:find('|Hitem:6948:',1,true))").unwrap();
+    env.state()
+        .borrow_mut()
+        .merchant_links
+        .offers
+        .insert(0, Offer::Item { fields: None });
     env.exec("assert(select('#',GetMerchantItemLink(1))==1); assert(GetMerchantItemLink(1)==nil)")
         .unwrap();
 }
