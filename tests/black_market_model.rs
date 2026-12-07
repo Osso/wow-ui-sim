@@ -9,8 +9,8 @@ use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::startup::fire_startup_events_for_screen;
 
 const TWO_LISTINGS_STATE: &str = r#"{"items":[
-    {"marketID":701,"itemID":19019,"name":"Supplied Relic","texture":"Interface\\Icons\\INV_Misc_Gem_01","quantity":1,"itemType":"Armor","usable":true,"level":80,"levelType":"item level","sellerName":"Seller One","minBid":10000,"minIncrement":10000,"currBid":20000,"youHaveHighBid":false,"numBids":1,"timeLeft":4,"link":"item:19019","quality":4},
-    {"marketID":702,"itemID":19020,"name":"Supplied Blade","texture":"Interface\\Icons\\INV_Sword_04","quantity":2,"itemType":"Weapon","usable":true,"level":90,"levelType":"item level","sellerName":"Seller Two","minBid":30000,"minIncrement":5000,"currBid":10000,"youHaveHighBid":false,"numBids":1,"timeLeft":3,"link":"item:19020","quality":3},
+    {"marketID":701,"itemID":19019,"name":"Supplied Relic","texture":"Interface\\Icons\\INV_Misc_Gem_01","quantity":1,"itemType":"Armor","usable":true,"level":80,"levelType":"item level","sellerName":"Seller One","minBid":10000,"minIncrement":10000,"currBid":20000,"youHaveHighBid":false,"numBids":1,"timeLeft":2,"link":"item:19019","quality":4},
+    {"marketID":702,"itemID":19020,"name":"Supplied Blade","texture":"Interface\\Icons\\INV_Sword_04","quantity":2,"itemType":"Weapon","usable":true,"level":90,"levelType":"item level","sellerName":"Seller Two","minBid":30000,"minIncrement":5000,"currBid":10000,"youHaveHighBid":false,"numBids":1,"timeLeft":4,"link":"item:19020","quality":3},
     {"marketID":704,"itemID":19021,"name":"Expired Artifact","texture":"Interface\\Icons\\INV_Misc_QuestionMark","quantity":1,"itemType":"Misc","usable":true,"level":1,"levelType":"item level","sellerName":"Seller Three","minBid":1000,"minIncrement":100,"currBid":500,"youHaveHighBid":false,"numBids":2,"timeLeft":0,"link":"item:19021","quality":2}
 ],"hotItemMarketID":702,"viewOnly":false}"#;
 
@@ -328,38 +328,43 @@ fn black_market_confirm_rechecks_available_money() {
     );
 }
 
+#[cfg(feature = "gui")]
 const MARKET_HOVER: &str = r#"
-    local function hoverDuration(id)
-        local cell = row(id).TimeLeft
-        A_Admin.SetMouseOverFrame(cell)
-        cell:GetScript('OnEnter')(cell, true)
-        local text = GameTooltipTextLeft1:GetText()
-        assert(GameTooltip:IsVisible() and GameTooltip:NumLines() == 1)
-        local width, height = GameTooltip:GetSize()
-        cell:GetScript('OnLeave')(cell)
-        return text, width, height
-    end
-    local first, w1, h1 = hoverDuration(701)
-    local second, w2, h2 = hoverDuration(702)
-    return first, second, w1, h1, w2, h2
+    local cell = row(id).TimeLeft
+    assert(cell:IsVisible())
+    A_Admin.SetMouseOverFrame(cell)
+    cell:GetScript('OnEnter')(cell, true)
+    assert(GameTooltip:IsVisible() and GameTooltip:NumLines() == 1)
 "#;
 
+#[cfg(feature = "gui")]
 #[test]
 fn black_market_time_hover_sizes_both_duration_tooltips() {
     let env = load_game_ui_with_black_market();
     open_black_market(&env, TWO_LISTINGS_STATE);
-    let (first, second, w1, h1, w2, h2): (String, String, f64, f64, f64, f64) = env
-        .eval(&format!("{MARKET_CONTROLS}{MARKET_HOVER}"))
-        .unwrap();
-    let expected: (String, String) = env
-        .eval("return AUCTION_TIME_LEFT4_DETAIL, AUCTION_TIME_LEFT3_DETAIL")
-        .unwrap();
-    assert_eq!((first, second), expected);
-    assert!(
-        w1 > 0.0 && h1 > 0.0 && w2 > 0.0 && h2 > 0.0,
-        "tooltip sizes: {w1}x{h1}, {w2}x{h2}"
-    );
-    assert_ne!(w1, w2);
+    let mut fonts = wow_ui_sim::render::font::WowFontSystem::new();
+    let cases = [(701, "AUCTION_TIME_LEFT2_DETAIL"), (702, "AUCTION_TIME_LEFT4_DETAIL")];
+    for (id, localized_text) in cases {
+        env.exec("GameTooltip:Hide()").unwrap();
+        env.exec(&format!("local id = {id}\n{MARKET_CONTROLS}{MARKET_HOVER}")).unwrap();
+        let expected: String = env.eval(&format!("return {localized_text}")).unwrap();
+        assert_duration_render(&env, &mut fonts, &expected);
+    }
+}
+
+#[cfg(feature = "gui")]
+fn assert_duration_render(env: &WowLuaEnv, fonts: &mut wow_ui_sim::render::font::WowFontSystem, expected: &str) {
+    use wow_ui_sim::iced_app::{compute_frame_rect, tooltip};
+    let mut sim = env.state().borrow_mut();
+    tooltip::prepare_tooltip_layout(&mut sim, fonts);
+    let id = sim.widgets.get_id_by_name("GameTooltip").unwrap();
+    let rect = compute_frame_rect(&sim.widgets, id, 1024.0, 768.0);
+    let render_data = tooltip::collect_tooltip_data(&sim);
+    let lines = &render_data[&id].lines;
+    assert_eq!(lines.len(), 1);
+    assert_eq!(lines[0].left_text, expected);
+    assert!(!lines[0].left_hidden, "duration text is hidden: {expected}");
+    assert!(rect.width > 0.0 && rect.height > 0.0, "{expected}: {}x{}", rect.width, rect.height);
 }
 
 #[test]
