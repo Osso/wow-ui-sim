@@ -116,9 +116,24 @@ pub(super) fn append_stance_spell_content(
     tooltip: Val,
     spell_id: u32,
     name: &str,
-    enhanced: bool,
 ) -> rilua::LuaResult<()> {
     let lines = table_get(state, tooltip, "lines");
+    if !super::uses_stance_spell_content() {
+        super::builders::push_plain_line(state, lines, 1, name);
+        return Ok(());
+    }
+    append_stance_title(state, tooltip, spell_id, name);
+    let enhanced = borrow_state(state)?.cvars.get_bool("UberTooltips");
+    let has_description = crate::spell_descriptions::get_spell_description(spell_id)
+        .is_some_and(|description| !description.is_empty());
+    if enhanced && has_description {
+        push_spell_detail_lines(state, lines, 2, spell_id, false)?;
+        set_spell_tooltip_width_hint(state, tooltip);
+    }
+    Ok(())
+}
+
+fn append_stance_title(state: &mut LuaState, tooltip: Val, spell_id: u32, name: &str) {
     let subtext = spells::get_spell(spell_id)
         .map(|spell| spell.subtext)
         .filter(|subtext| !subtext.is_empty());
@@ -133,15 +148,9 @@ pub(super) fn append_stance_spell_content(
             None,
         );
     } else {
+        let lines = table_get(state, tooltip, "lines");
         super::builders::push_plain_line(state, lines, 1, name);
     }
-    let has_description = crate::spell_descriptions::get_spell_description(spell_id)
-        .is_some_and(|description| !description.is_empty());
-    if enhanced && has_description {
-        push_spell_detail_lines(state, lines, 2, spell_id, false)?;
-        set_spell_tooltip_width_hint(state, tooltip);
-    }
-    Ok(())
 }
 
 fn read_spell_tooltip_input(

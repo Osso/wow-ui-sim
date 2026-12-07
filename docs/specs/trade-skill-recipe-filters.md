@@ -78,8 +78,10 @@ learned-only list; native startup defaults are UNKNOWN (INFERRED).
   `TradeSkillUIDocumentation.lua` files do not declare the slot APIs.
 
 - `tests/auction_chat_consumer_regressions.rs`: complete Copper Chain Pants or
-  Rough Sharpening Stone using the original Create button, toggle the First
-  Craft Bonus menu, check the list IDs and visible rows, and clear the filter.
+  Rough Sharpening Stone using the original Create button; toggle the Retail
+  First Craft Bonus menu, check the list IDs and visible rows, and clear the filter.
+  Forever's selected Camelot SetupFilterMenu omits the checkbox; its tests
+  supply the existing filter flag through its API and check the original list.
   VERIFIED selected consumer: Retail `Blizzard_ProfessionsTemplates/Blizzard_Professions.lua:840,1274–1275`;
   Forever `:847,1244–1245`. The pinned documentation declares
   `IsRecipeFirstCraft` (Retail `TradeSkillUIDocumentation.lua:956`; Forever `:971`).

@@ -766,13 +766,10 @@ pub(super) fn c_tooltip_get_quest_log_item(state: &mut LuaState) -> LuaResult<u3
 
 pub(super) fn c_tooltip_get_shapeshift(state: &mut LuaState) -> LuaResult<u32> {
     let slot = i32::from_stack(state, 1)?;
-    let (form, enhanced) = {
+    let form = {
         let sim = borrow_state(state)?;
         let zero_based = usize::try_from(slot.saturating_sub(1)).unwrap_or(usize::MAX);
-        (
-            sim.shapeshift_forms.get(zero_based).cloned(),
-            sim.cvars.get_bool("UberTooltips"),
-        )
+        sim.shapeshift_forms.get(zero_based).cloned()
     };
     let Some(form) = form else {
         state.push(Val::Nil);
@@ -781,18 +778,7 @@ pub(super) fn c_tooltip_get_shapeshift(state: &mut LuaState) -> LuaResult<u32> {
     let tooltip = empty_tooltip(state, TOOLTIP_TYPE_SPELL);
     state.push(tooltip);
     stamp_data_instance(state, tooltip);
-    if super::uses_stance_spell_content() {
-        super::spell::append_stance_spell_content(
-            state,
-            tooltip,
-            form.spell_id,
-            &form.name,
-            enhanced,
-        )?;
-    } else {
-        let lines = table_get(state, tooltip, "lines");
-        push_plain_line(state, lines, 1, &form.name);
-    }
+    super::spell::append_stance_spell_content(state, tooltip, form.spell_id, &form.name)?;
     if !crate::c_api::tooltip_data::enabled() || form.spell_id != 0 {
         table_set(state, tooltip, "id", Val::Num(form.spell_id as f64));
     }
