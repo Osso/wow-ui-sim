@@ -1,3 +1,7 @@
+## [2026-12-07] implementation | Retail console, cinematics, lore, report sender, and expansion locks
+
+Recorded pinned selected consumers and the limits of the supplied state in [[consumer-selection-and-red-proof]].
+
 ## [2026-12-07] implementation | Forever console, difficulty, skills, social, and referral consumers
 
 Recorded the R88h202 behavior and selected Forever routes in [[consumer-selection-and-red-proof]].
