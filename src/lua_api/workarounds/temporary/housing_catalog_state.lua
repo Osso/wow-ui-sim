@@ -331,46 +331,50 @@ local __wow_housing_customize_mode_selected_decor = {
   size = Enum.HousingCatalogEntrySize and Enum.HousingCatalogEntrySize.Small or 2,
 }
 
-local __wow_housing_decor_info_by_guid = {
-  ["Decor-Selection-1001"] = {
-    decorGUID = "Decor-Selection-1001",
-    decorID = 1001,
-    name = "Sunspire Chair",
-    isLocked = false,
-    canBeCustomized = true,
-    canBeRemoved = true,
-    isAllowedOutdoors = true,
-    isAllowedIndoors = true,
-    isRefundable = false,
-    dyeSlots = {},
-    dataTagsByID = {},
-    size = Enum.HousingCatalogEntrySize and Enum.HousingCatalogEntrySize.Small or 2,
-  },
-  ["Decor-Selection-2001"] = {
-    decorGUID = "Decor-Selection-2001",
-    decorID = 2001,
-    name = "Azure Reading Lamp",
-    isLocked = false,
-    canBeCustomized = true,
-    canBeRemoved = true,
-    isAllowedOutdoors = true,
-    isAllowedIndoors = true,
-    isRefundable = false,
-    dyeSlots = {},
-    dataTagsByID = {},
-    size = Enum.HousingCatalogEntrySize and Enum.HousingCatalogEntrySize.Small or 2,
-  },
-}
-
-local __wow_housing_decor_state = {
-  preview = false,
-  selectedDecorGUID = "Decor-Selection-2001",
-  hoveredDecorGUID = nil,
-  placedDecor = {
-    __wow_housing_decor_info_by_guid["Decor-Selection-1001"],
-    __wow_housing_decor_info_by_guid["Decor-Selection-2001"],
-  },
-}
+local __wow_housing_decor_info_by_guid
+local __wow_housing_decor_state = { preview = false }
+if not retail then
+  __wow_housing_decor_info_by_guid = {
+    ["Decor-Selection-1001"] = {
+      decorGUID = "Decor-Selection-1001",
+      decorID = 1001,
+      name = "Sunspire Chair",
+      isLocked = false,
+      canBeCustomized = true,
+      canBeRemoved = true,
+      isAllowedOutdoors = true,
+      isAllowedIndoors = true,
+      isRefundable = false,
+      dyeSlots = {},
+      dataTagsByID = {},
+      size = Enum.HousingCatalogEntrySize and Enum.HousingCatalogEntrySize.Small or 2,
+    },
+    ["Decor-Selection-2001"] = {
+      decorGUID = "Decor-Selection-2001",
+      decorID = 2001,
+      name = "Azure Reading Lamp",
+      isLocked = false,
+      canBeCustomized = true,
+      canBeRemoved = true,
+      isAllowedOutdoors = true,
+      isAllowedIndoors = true,
+      isRefundable = false,
+      dyeSlots = {},
+      dataTagsByID = {},
+      size = Enum.HousingCatalogEntrySize and Enum.HousingCatalogEntrySize.Small or 2,
+    },
+  }
+  
+  __wow_housing_decor_state = {
+    preview = false,
+    selectedDecorGUID = "Decor-Selection-2001",
+    hoveredDecorGUID = nil,
+    placedDecor = {
+      __wow_housing_decor_info_by_guid["Decor-Selection-1001"],
+      __wow_housing_decor_info_by_guid["Decor-Selection-2001"],
+    },
+  }
+end
 
 local __wow_housing_neighborhood_state = {
   houseInfo = {
@@ -626,43 +630,45 @@ C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
   CommitDecorMovement = __wow_noop,
   EnterPreviewState = function() __wow_housing_decor_state.preview = true end,
   ExitPreviewState = function() __wow_housing_decor_state.preview = false end,
-  GetAllPlacedDecor = function()
-    local placed = {}
-    for _, info in ipairs(__wow_housing_decor_state.placedDecor) do
-      placed[#placed + 1] = __wow_housing_clone_table(info)
-    end
-    return placed
-  end,
-  GetDecorInstanceInfoForGUID = function(decorGUID)
-    return __wow_housing_decor_instance_info(__wow_housing_decor_info_by_guid[decorGUID])
-  end,
-  GetHoveredDecorInfo = function()
-    local decorGUID = __wow_housing_decor_state.hoveredDecorGUID
-    return __wow_housing_decor_instance_info(decorGUID and __wow_housing_decor_info_by_guid[decorGUID])
-  end,
-  GetHoveredDecorDebugInfo = function()
-    return C_HousingDecor.GetHoveredDecorInfo()
-  end,
-  GetNumDecorPlaced = function() return #__wow_housing_decor_state.placedDecor end,
+  GetHoveredDecorDebugInfo = function() return C_HousingDecor.GetHoveredDecorInfo() end,
   GetNumPreviewDecor = function() return __wow_housing_decor_state.preview and 1 or 0 end,
   GetPreviewDyesOnSelectedDecor = function() return {} end,
   GetRecentlyUsedDyes = function() return {} end,
-  GetSelectedDecorInfo = function()
-    local decorGUID = __wow_housing_decor_state.selectedDecorGUID
-    return __wow_housing_decor_instance_info(decorGUID and __wow_housing_decor_info_by_guid[decorGUID])
-  end,
-  IsDecorSelected = function() return __wow_housing_decor_state.selectedDecorGUID ~= nil end,
-  IsHoveringDecor = function() return __wow_housing_decor_state.hoveredDecorGUID ~= nil end,
   IsPreviewState = function() return __wow_housing_decor_state.preview end,
-  RemovePlacedDecorEntry = __wow_noop,
   RemoveSelectedDecor = __wow_noop,
-  SetPlacedDecorEntryHovered = function(decorGUID, hovered)
-    __wow_housing_decor_state.hoveredDecorGUID = hovered and decorGUID or nil
-  end,
-  SetPlacedDecorEntrySelected = function(decorGUID, selected)
-    __wow_housing_decor_state.selectedDecorGUID = selected and decorGUID or nil
-  end,
 })
+if not retail then
+  C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
+    GetAllPlacedDecor = function()
+      local placed = {}
+      for _, info in ipairs(__wow_housing_decor_state.placedDecor) do
+        placed[#placed + 1] = __wow_housing_clone_table(info)
+      end
+      return placed
+    end,
+    GetDecorInstanceInfoForGUID = function(decorGUID)
+      return __wow_housing_decor_instance_info(__wow_housing_decor_info_by_guid[decorGUID])
+    end,
+    GetHoveredDecorInfo = function()
+      local decorGUID = __wow_housing_decor_state.hoveredDecorGUID
+      return __wow_housing_decor_instance_info(decorGUID and __wow_housing_decor_info_by_guid[decorGUID])
+    end,
+    GetNumDecorPlaced = function() return #__wow_housing_decor_state.placedDecor end,
+    GetSelectedDecorInfo = function()
+      local decorGUID = __wow_housing_decor_state.selectedDecorGUID
+      return __wow_housing_decor_instance_info(decorGUID and __wow_housing_decor_info_by_guid[decorGUID])
+    end,
+    IsDecorSelected = function() return __wow_housing_decor_state.selectedDecorGUID ~= nil end,
+    IsHoveringDecor = function() return __wow_housing_decor_state.hoveredDecorGUID ~= nil end,
+    RemovePlacedDecorEntry = __wow_noop,
+    SetPlacedDecorEntryHovered = function(decorGUID, hovered)
+      __wow_housing_decor_state.hoveredDecorGUID = hovered and decorGUID or nil
+    end,
+    SetPlacedDecorEntrySelected = function(decorGUID, selected)
+      __wow_housing_decor_state.selectedDecorGUID = selected and decorGUID or nil
+    end,
+  })
+end
 if legacy then
   C_HousingDecor = __wow_merge_namespace(C_HousingDecor, {
     GetDecorIcon = function() return 0 end,
