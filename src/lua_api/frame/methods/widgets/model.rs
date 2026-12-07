@@ -762,7 +762,6 @@ const MODEL_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
         "SetModelByCreatureDisplayID",
         set_model_by_creature_display_id,
     ),
-    ("SetModelByFileID", set_model_by_file_id),
     ("SetCreature", set_creature),
     ("ClearModel", clear_model),
     ("GetModelFileID", get_model_file_id),
@@ -825,10 +824,6 @@ const MODEL_METHODS: &[(&'static str, rilua::vm::closure::RustFn)] = &[
     ("GetPitch", get_actor_pitch),
     ("SetRoll", set_actor_roll),
     ("GetRoll", get_actor_roll),
-    ("SetYaw", set_actor_yaw),
-    ("GetYaw", get_actor_yaw),
-    ("SetParticleOverrideScale", set_particle_override_scale),
-    ("GetParticleOverrideScale", get_particle_override_scale),
     ("UseModelCenterToTransform", SKIP_3D_RENDERING),
     ("SetViewTranslation", SKIP_3D_RENDERING),
     ("SetModelDrawLayer", SKIP_3D_RENDERING),
@@ -963,12 +958,21 @@ pub(crate) fn register_model_scene_actor_methods(
 ) -> LuaResult<()> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     actor_transmog::register(state, index)?;
-    table_set_rust_fn(
-        state,
-        index,
-        "SetAnimationBlendOperation",
-        actor_set_animation_blend_operation,
-    )
+    // FrameAPIModelSceneFrameActorBaseDocumentation.lua:151,231,415,469,585.
+    for (name, function) in [
+        ("SetModelByFileID", set_model_by_file_id as rilua::RustFn),
+        ("SetYaw", set_actor_yaw),
+        ("GetYaw", get_actor_yaw),
+        ("SetParticleOverrideScale", set_particle_override_scale),
+        ("GetParticleOverrideScale", get_particle_override_scale),
+        (
+            "SetAnimationBlendOperation",
+            actor_set_animation_blend_operation,
+        ),
+    ] {
+        table_set_rust_fn(state, index, name, function)?;
+    }
+    Ok(())
 }
 
 fn actor_set_animation_blend_operation(state: &mut LuaState) -> LuaResult<u32> {
