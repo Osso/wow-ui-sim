@@ -509,3 +509,79 @@ fn original_challenges_title_uses_supplied_expansion_and_local_season() {
     env.exec("A_Admin.SetMythicPlusTitleSeason(11, 2)").unwrap();
     assert_eq!(title(), "Mythic+ Dungeons (Midnight Season 2)");
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_proving_grounds_tracker_displays_supplied_waves() {
+    use wow_ui_sim::lua_api::state::ProvingGroundsWave;
+    for (wave, max, duration) in [(2, 5, 40), (6, 8, 55)] {
+        let env = load_tracker();
+        env.exec(PROVING_GROUNDS_CASE).unwrap();
+        env.state().borrow_mut().scenario_presentation.proving_grounds = Some(ProvingGroundsWave {
+            current_wave: wave,
+            max_wave: max,
+            medal_index: 1,
+            duration_seconds: f64::from(duration),
+        });
+        env.exec(&format!("CheckProvingGrounds({wave}, {max}, {duration})")).unwrap();
+    }
+}
+
+#[cfg(feature = "client-retail")]
+const PROVING_GROUNDS_CASE: &str = r#"
+    function CheckProvingGrounds(wave, maxWave, duration)
+    A_Admin.StartWorldElapsedTimer(1, 'Wave timer', Enum.WorldElapsedTimerTypes.ProvingGround, 3)
+    ScenarioTimerFrame:CheckTimers(1)
+    local block = ScenarioObjectiveTracker.ProvingGroundsBlock
+    assert(block:IsActive() and block.Wave:GetText() == GENERIC_FRACTION_STRING:format(wave, maxWave))
+    assert(block.StatusBar:GetValue() == duration - 3)
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_bonus_tracker_records_only_superseded_steps() {
+    let env = load_tracker();
+    env.exec(r#"
+        function CheckSupersededStep(step)
+            local tracker = CreateFromMixins(BonusObjectiveTrackerMixin)
+            tracker.completedSupersededObjectives = {}
+            local block = CreateFrame('Frame')
+            block.id = -step - 2
+            tracker:OnFreeBlock(block)
+            block.id = -step
+            tracker:OnFreeBlock(block)
+            assert(#tracker.completedSupersededObjectives == 1)
+            assert(tracker.completedSupersededObjectives[1] == step)
+        end
+    "#).unwrap();
+    for step in [704, 805] {
+        env.state().borrow_mut().scenario_presentation.superseded_objectives = vec![(step + 1, step)];
+        env.exec(&format!("CheckSupersededStep({step})")).unwrap();
+    }
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_quest_item_range_indicator_uses_supplied_state() {
+    let env = load_tracker();
+    env.exec("A_Admin.SetQuestLogEntry(880101, 'Supplied quest', false)").unwrap();
+    let index: i32 = env.eval("return C_QuestLog.GetLogIndexForQuestID(880101)").unwrap();
+    env.state().borrow_mut().quest_log_entries.quest_special_item_inputs.special_item_charges.insert(index, 3);
+    env.exec(&format!("QuestRangeIndex = {index}; A_Admin.SetQuestLogSpecialItem(QuestRangeIndex, 6948)" )).unwrap();
+    env.exec(QUEST_ITEM_RANGE_SETUP).unwrap();
+    for (in_range, red, green) in [(false, 1.0, 0.1), (true, 0.6, 0.6)] {
+        env.state().borrow_mut().quest_log_entries.quest_special_item_inputs.special_item_in_range.insert(index, in_range);
+        env.exec("RangeProbe.rangeTimer = 0; RangeProbe:OnUpdate(0.1)").unwrap();
+        let (r, g): (f64, f64) = env.eval("return RangeProbe.HotKey:GetVertexColor()").unwrap();
+        assert!((r-red).abs() < 1e-5 && (g-green).abs() < 1e-5);
+    }
+}
+
+#[cfg(feature = "client-retail")]
+const QUEST_ITEM_RANGE_SETUP: &str = r#"
+    RangeProbe = CreateFrame('Button', nil, UIParent, 'QuestObjectiveItemButtonTemplate')
+    RangeProbe:SetAttribute('questLogIndex',QuestRangeIndex)
+    RangeProbe.charges = select(3,GetQuestLogSpecialItemInfo(QuestRangeIndex))
+    assert(RangeProbe.charges == 3)
+"#;

@@ -238,6 +238,11 @@ pub const GLOBAL_QUEST_FUNCTIONS: &[(&str, SurfaceFn)] = &[
     ),
     #[cfg(feature = "client-retail")]
     ("UseQuestLogSpecialItem", use_quest_log_special_item),
+    #[cfg(feature = "client-retail")]
+    (
+        "IsQuestLogSpecialItemInRange",
+        is_quest_log_special_item_in_range,
+    ),
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     (
         "GetQuestLogSpecialItemCooldown",

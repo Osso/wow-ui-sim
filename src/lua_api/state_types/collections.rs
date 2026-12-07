@@ -770,3 +770,14 @@ pub struct EquippedItem {
     pub gem_ids: [u32; 3],
     pub applied_transmog: Option<AppliedTransmog>,
 }
+
+/// Server-received active group vote and the local player's response.
+#[derive(Debug, Clone)]
+pub struct LfgBootProposal {
+    pub target: String,
+    pub reason: String,
+    pub total_votes: u32,
+    pub boot_votes: u32,
+    pub time_left: f64,
+    pub vote: Option<bool>,
+}

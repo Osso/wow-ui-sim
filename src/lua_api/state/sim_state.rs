@@ -1178,6 +1178,10 @@ pub struct SimState {
     pub lfr_access: (bool, String),
     /// Whether the click-binding tutorial has been dismissed in this scenario.
     pub click_binding_tutorial_shown: bool,
+    /// Explicit inventory slot visibility observations.
+    pub visible_inventory_slots: HashMap<i32, bool>,
+    /// Inventory slots with supplied secondary-appearance capability.
+    pub secondary_transmog_inventory_slots: HashSet<i32>,
     /// Supplied transmog availability; None leaves native policy unknown.
     pub transmog_availability: crate::c_api::transmog_availability::TransmogAvailability,
     /// Supplied spectating scenario; false is a simulator default, not a native observation.
@@ -1240,6 +1244,8 @@ pub struct SimState {
     /// Host-supplied LFG tooltip reward cache; empty and not ready by default.
     pub lfg_tooltip_rewards_ready: bool,
     pub lfg_tooltip_reward_groups: Vec<LfgTooltipRewardGroup>,
+    #[cfg(feature = "client-retail")]
+    pub lfg_boot_proposal: Option<LfgBootProposal>,
     #[cfg(feature = "client-retail")]
     pub(crate) lfg_completion: Option<crate::lua_api::globals::real::lfg_completion::Completion>,
     #[cfg(feature = "client-retail")]
@@ -1630,6 +1636,9 @@ pub struct SimState {
         crate::c_api::c_shared_character_services::SharedCharacterServicesState,
     pub trial_boost_level: crate::c_api::c_character_creation_trial_boost::TrialBoostLevelState,
     pub scenario: ScenarioState,
+    /// Host-supplied scenario presentation, independent of stage updates.
+    pub scenario_presentation:
+        crate::lua_api::state_types::mythic_plus_scenario::ScenarioPresentation,
     pub death_recaps: Vec<DeathRecapEntry>,
     /// Host-supplied `C_DeathInfo.GetSelfResurrectOptions` records.
     pub self_resurrect_options: Vec<crate::c_api::c_death_info::SelfResurrectOption>,

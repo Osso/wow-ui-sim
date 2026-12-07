@@ -16,6 +16,10 @@ pub struct QuestSpecialItemInputs {
     pub quest_ids_by_log_index: HashMap<i32, i32>,
     /// Host-supplied legacy quest-log item IDs, keyed by one-based log index.
     pub special_item_ids_by_log_index: HashMap<i32, u32>,
+    /// Host range observations for log-index items; absence means no indicator.
+    pub special_item_in_range: HashMap<i32, bool>,
+    /// Host-provided current charges, independent of the bag stack count.
+    pub special_item_charges: HashMap<i32, i32>,
     #[cfg(feature = "client-retail")]
     pub(crate) use_requests: Vec<QuestItemUseRequest>,
     /// Special-item fields copied from the resolved quest-cache records.

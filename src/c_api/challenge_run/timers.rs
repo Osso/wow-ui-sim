@@ -21,9 +21,9 @@ pub(super) fn start(state: &mut LuaState) -> LuaResult<u32> {
     };
     {
         let mut sim = borrow_state_mut(state)?;
-        if sim.challenge_run.active.is_none() {
+        if !has_timer_context(&sim, timer.kind) {
             return Err(rilua::runtime_error(
-                "a world elapsed timer requires an active challenge run",
+                "a world elapsed timer requires an active challenge run or proving grounds wave",
             ));
         }
         if sim.challenge_run.timers.contains_key(&id) {
@@ -83,4 +83,15 @@ pub(crate) fn query(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(timer.elapsed));
     state.push(Val::Num(f64::from(timer.kind)));
     Ok(3)
+}
+
+fn has_timer_context(sim: &crate::lua_api::state::SimState, kind: i32) -> bool {
+    // WorldElapsedTimerConstantsDocumentation.lua:15 (Retail): ProvingGround = 2.
+    const PROVING_GROUND: i32 = 2;
+    if kind == PROVING_GROUND
+        && crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
+    {
+        return sim.scenario_presentation.proving_grounds.is_some();
+    }
+    sim.challenge_run.active.is_some()
 }

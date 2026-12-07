@@ -567,7 +567,6 @@ C_PingSecure.SetSendMacroPingCallback # intentionally-unsupported: SecureOnly, n
 C_PingSecure.SetTogglePingListenerCallback # intentionally-unsupported: SecureOnly, native secure environment only
 C_PlayerInfo.GetPetStableCreatureDisplayInfoID # not-yet
 C_PlayerInfo.GetPlayerCharacterData # not-yet
-C_PlayerInfo.HasVisibleInvSlot # not-yet
 C_PlayerInteractionManager.InteractUnit # not-yet
 C_PlayerInteractionManager.ReopenInteraction # not-yet
 C_ProfSpecs.CanRefundPath # not-yet
@@ -605,9 +604,6 @@ C_ReportSystem.SetScreenshotPreviewTexture # not-yet
 C_ReportSystem.TakeReportScreenshot # not-yet
 C_RestrictedActions.CheckAllowProtectedFunctions # not-yet: temporary Lua workaround
 C_RestrictedActions.InCombatLockdown # not-yet
-C_Scenario.GetProvingGroundsInfo # not-yet
-C_Scenario.GetSupersededObjectives # not-yet
-C_Scenario.TreatScenarioAsDungeon # not-yet
 C_ScenarioInfo.GetScenarioIconInfo # not-yet
 C_SecureTransfer.AcceptTrade # not-yet
 C_SecureTransfer.Cancel # not-yet
@@ -716,7 +712,6 @@ C_Traits.GetConfigsByType # not-yet
 C_Traits.PurchaseAllRanks # not-yet
 C_Traits.TalentTestUnlearnSpells # not-yet
 C_Traits.TryPurchaseAllRanks # not-yet
-C_Transmog.CanHaveSecondaryAppearanceForSlotID # not-yet
 C_Transmog.ExtractTransmogIDList # not-yet
 C_TransmogCollection.GetAppearanceCameraIDBySource # intentionally-unsupported: 3D camera/model
 C_TransmogCollection.GetCategoryCollectedCount # not-yet
@@ -902,7 +897,6 @@ GetGuildTradeSkillInfo # not-yet
 GetHomePartyInfo # not-yet
 GetInspectTalent # not-yet
 GetJournalInfoForSpellConfirmation # not-yet
-GetLFGBootProposal # not-yet
 GetLFGDungeonRewardCapBarInfo # not-yet
 GetLFGDungeonRewardLink # not-yet
 GetLFGDungeonShortageRewardInfo # not-yet
@@ -1044,7 +1038,6 @@ IsPetActive # not-yet
 IsPetAttackActive # not-yet
 IsPlayerNeutral # not-yet
 IsQuestIDValidSpellTarget # not-yet
-IsQuestLogSpecialItemInRange # not-yet
 IsSpecializationActivateSpell # not-yet
 IsSpellClassOrSpec # not-yet
 IsStoryQuest # not-yet
@@ -1146,14 +1139,11 @@ SetCursorVirtualItem # not-yet
 SetErrorCallstackHeight # not-yet: temporary Lua workaround
 SetEuropeanNumbers # not-yet
 SetGamePadFreeLook # not-yet
-SetGuildBankTabItemWithdraw # not-yet
-SetGuildBankTabPermissions # not-yet
 SetGuildMemberRank # not-yet
 SetGuildRosterSelection # not-yet
 SetGuildRosterShowOffline # not-yet
 SetGuildTradeSkillCategoryFilter # not-yet
 SetGuildTradeSkillItemNameFilter # not-yet
-SetLFGBootVote # not-yet
 SetLFGComment # not-yet
 SetLootPortrait # not-yet
 SetMacroItem # not-yet

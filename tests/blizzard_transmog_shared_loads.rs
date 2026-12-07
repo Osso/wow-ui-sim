@@ -878,3 +878,55 @@ fn wardrobe_class_and_favorite_selection_tracks_catalog() {
     "#).unwrap();
 }
 }
+
+post_wrath_ui_fixture! {
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_wardrobe_skin_choice_tracks_visible_slots() {
+    let env = fresh_game_env();
+    load_transmog_shared_closure(&env);
+    let slots: (i32, i32) = env.eval("return INVSLOT_HAND, INVSLOT_FEET").unwrap();
+    for (visible_hands, visible_feet) in [(true, false), (false, true)] {
+        let mut sim = env.state().borrow_mut();
+        sim.visible_inventory_slots.insert(slots.0, visible_hands);
+        sim.visible_inventory_slots.insert(slots.1, visible_feet);
+        drop(sim);
+        let result: (bool, bool) = env.eval("return TransmogUtil.GetUseTransmogSkin('HANDSSLOT'), TransmogUtil.GetUseTransmogSkin('FEETSLOT')").unwrap();
+        assert_eq!(result, (!visible_hands, !visible_feet));
+    }
+}
+}
+
+post_wrath_ui_fixture! {
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_custom_set_checks_supplied_secondary_slot_capability() {
+    let env = fresh_game_env();
+    load_transmog_shared_closure(&env);
+    env.exec(SECONDARY_APPEARANCE_FIXTURE).unwrap();
+    let (shoulders, weapon): (i32, i32) = env.eval("return INVSLOT_SHOULDER, INVSLOT_MAINHAND").unwrap();
+    for allowed_slot in [shoulders, weapon] {
+        let mut sim = env.state().borrow_mut();
+        sim.secondary_transmog_inventory_slots = [allowed_slot].into();
+        sim.transmog_collectable_sources.extend([(990101, false), (990102, true)]);
+        drop(sim);
+        let actual: (bool, bool) = env.eval("return CheckSecondarySlot(INVSLOT_SHOULDER), CheckSecondarySlot(INVSLOT_MAINHAND)").unwrap();
+        assert_eq!(actual, (allowed_slot == shoulders, allowed_slot == weapon));
+    }
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const SECONDARY_APPEARANCE_FIXTURE: &str = r#"
+    A_Admin.AddTransmogAppearance(990101, 1, 6948)
+    A_Admin.AddTransmogAppearance(990102, 4, 7005)
+    function CheckSecondarySlot(slot)
+        local choices = {}
+        for i = 1, INVSLOT_LAST_EQUIPPED do
+            choices[i] = {appearanceID = Constants.Transmog.NoTransmogID, secondaryAppearanceID = Constants.Transmog.NoTransmogID}
+        end
+        choices[slot].appearanceID = 990101
+        choices[slot].secondaryAppearanceID = 990102
+        return TransmogUtil.IsValidItemTransmogInfoList(choices)
+    end
+"#;
+}

@@ -19,3 +19,8 @@ VERIFIED: `Blizzard_ObjectiveTrackerShared.xml:4–23` selects the original ques
 ## Out of scope
 
 - UNKNOWN: native cast, range, charges, cooldown and server outcome.
+
+### Quest item range indication (INFERRED)
+
+- [x] Retail `IsQuestLogSpecialItemInRange(logIndex)` projects the supplied range state as 0 (outside range), 1 (inside range), or nil (no observation). `GetQuestLogSpecialItemInfo(logIndex)` projects supplied charges so the original on-update logic can detect changes. See `Blizzard_ObjectiveTracker/Blizzard_ObjectiveTrackerShared.lua:46–73`; no generated declaration was found for the legacy range global.
+- Test: `tests/challenge_mode_run.rs::original_quest_item_range_indicator_uses_supplied_state`, which exercises the selected template's indicator colors.

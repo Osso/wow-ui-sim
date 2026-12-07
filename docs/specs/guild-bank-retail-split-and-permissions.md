@@ -20,3 +20,10 @@ VERIFIED: Retail `Blizzard_GuildBankUI/Mainline/Blizzard_GuildBankUI.lua:676–6
 ## Out of scope
 
 - UNKNOWN: native realm policy, cursor cancellation and allowance reconciliation, and server acknowledgement. Rank permission editing is not part of the menu visibility or read result in this change.
+
+### Rank bank permission edits (INFERRED)
+
+- [x] Retail `SetGuildBankTabPermissions(tab, permission, checked)` changes the specified permission on the selected rank's supplied tab row. `GuildControlUI.lua:141–143` passes a checkbox ID; `Blizzard_GuildControlUI.xml:176–200` uses 1 for view and 2 for deposit. The existing read model represents view/deposit/edit with masks 1/2/4.
+- [x] Retail `SetGuildBankTabItemWithdraw(tab, count)` accepts the numeric edit-box text and updates that selected rank's tab withdrawal allowance (GuildControlUI.lua:146–151).
+
+`tests/retail_visible_ui_18.rs::original_guild_bank_permission_edits` checks two tab edits and refresh. Legacy globals have no corresponding declaration in the pinned generated documentation; server authorization and edge cases remain UNKNOWN.

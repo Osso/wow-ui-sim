@@ -221,6 +221,23 @@ pub struct ScenarioState {
     pub unit_criteria: HashMap<String, crate::c_api::c_scenario_info::UnitCriteriaProgress>,
 }
 
+/// Host-supplied presentation for the current scenario.
+#[derive(Debug, Clone, Default)]
+pub struct ScenarioPresentation {
+    pub proving_grounds: Option<ProvingGroundsWave>,
+    /// Pairs of (replacement step, superseded step).
+    pub superseded_objectives: Vec<(i32, i32)>,
+    pub treat_as_dungeon: bool,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct ProvingGroundsWave {
+    pub medal_index: i32,
+    pub current_wave: i32,
+    pub max_wave: i32,
+    pub duration_seconds: f64,
+}
+
 impl Default for ScenarioState {
     fn default() -> Self {
         Self {
