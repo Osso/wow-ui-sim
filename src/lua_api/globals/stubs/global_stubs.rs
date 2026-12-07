@@ -98,6 +98,7 @@ static GLOBAL_FALSE_STUBS: &[&str] = &[
     "AreNewRecruitTutorialsEnabled",
     "CanComplainChat",
     "CanComplainMail",
+    #[cfg(not(any(feature = "client-retail", feature = "client-ptr")))]
     "CanPartyLFGBackfill",
     "CanSendAuctionQuery",
     "CanShowAchievementUI",

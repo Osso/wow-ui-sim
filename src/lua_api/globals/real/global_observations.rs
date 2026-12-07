@@ -55,7 +55,7 @@ pub(crate) struct GlobalObservations {
     character_newly_boosted: bool,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     current_arena_season: u32,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
     party_lfg_backfill_allowed: bool,
     cpu_bound: Option<bool>,
     pub(super) talent_master_in_range: bool,
@@ -190,6 +190,9 @@ const QUERIES: &[(&str, RustFn)] = &[
         feature = "client-wowforever"
     ))]
     ("IsCharacterNewlyBoosted", character_newly_boosted),
+    // Undeclared: Retail/PTR Blizzard_GroupFinder/Shared/LFGFrame.lua:179/178.
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    ("CanPartyLFGBackfill", party_lfg_backfill_allowed),
     // Retail and Forever ClientDocumentation.lua:53.
     ("IsCpuBound", cpu_bound),
     // Retail PlayerScriptDocumentation.lua:121; Forever:130.
@@ -538,6 +541,15 @@ fn character_newly_boosted(state: &mut LuaState) -> LuaResult<u32> {
         .global_observations
         .character_newly_boosted;
     state.push(Val::Bool(boosted));
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+fn party_lfg_backfill_allowed(state: &mut LuaState) -> LuaResult<u32> {
+    let allowed = borrow_state(state)?
+        .global_observations
+        .party_lfg_backfill_allowed;
+    state.push(Val::Bool(allowed));
     Ok(1)
 }
 
