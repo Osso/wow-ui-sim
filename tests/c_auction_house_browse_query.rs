@@ -282,13 +282,11 @@ fn send_sell_search_query_succeeds_when_seller_bucket_seeded() {
 fn search_for_favorites_fires_browse_results_updated() {
     let env = env();
     env.exec(FAVORITES_BROWSE_LISTENER).unwrap();
+    // Retail and Forever publish modeled favorites results on the deferred browse reply.
+    let deferred_reply = cfg!(any(feature = "client-retail", feature = "client-wowforever"));
     for expected in [1, 2] {
         env.exec("C_AuctionHouse.SearchForFavorites({})").unwrap();
-        let before_timers = if cfg!(feature = "client-wowforever") {
-            expected - 1
-        } else {
-            expected
-        };
+        let before_timers = expected - i32::from(deferred_reply);
         let event_count = || env.eval::<i32>("return UIParent.favoritesBrowseUpdates").unwrap();
         assert_eq!(event_count(), before_timers, "before dispatching queued replies");
         env.process_timers().unwrap();
