@@ -812,14 +812,6 @@ local function install_legacy_exterior()
 end
 C_HouseExterior = __wow_merge_namespace(C_HouseExterior, {
   CancelActiveExteriorEditing = __wow_noop,
-  GetCoreFixtureOptionsInfo = function(coreFixtureType)
-    if coreFixtureType == Enum.HousingFixtureType.Base then
-      return __wow_housing_copy_core_fixture_info(__wow_housing_exterior_state.baseFixtureInfo)
-    elseif coreFixtureType == Enum.HousingFixtureType.Roof then
-      return __wow_housing_copy_core_fixture_info(__wow_housing_exterior_state.roofFixtureInfo)
-    end
-    return nil
-  end,
   GetHoveredFixtureDebugInfo = function() return nil end,
   IsAnyDecorAttachedToCoreFixture = function(coreFixtureType)
     return coreFixtureType == Enum.HousingFixtureType.Base
@@ -827,6 +819,14 @@ C_HouseExterior = __wow_merge_namespace(C_HouseExterior, {
 })
 if not retail then
   C_HouseExterior = __wow_merge_namespace(C_HouseExterior, {
+    GetCoreFixtureOptionsInfo = function(coreFixtureType)
+      if coreFixtureType == Enum.HousingFixtureType.Base then
+        return __wow_housing_copy_core_fixture_info(__wow_housing_exterior_state.baseFixtureInfo)
+      elseif coreFixtureType == Enum.HousingFixtureType.Roof then
+        return __wow_housing_copy_core_fixture_info(__wow_housing_exterior_state.roofFixtureInfo)
+      end
+      return nil
+    end,
     IsAnyDecorAttachedToDoor = function() return true end,
     HasHoveredFixture = function() return false end,
   })

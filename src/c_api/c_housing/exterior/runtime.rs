@@ -2,6 +2,8 @@
 
 #[path = "core.rs"]
 mod core;
+#[path = "core_queries.rs"]
+mod core_queries;
 #[path = "mutation.rs"]
 mod mutation;
 #[path = "queries.rs"]
@@ -20,6 +22,9 @@ use rilua::{LuaResult, Val, runtime_error};
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_HouseExterior")?;
     queries::register(state, namespace)?;
+    if cfg!(feature = "client-retail") {
+        core_queries::register(state, namespace)?;
+    }
     for (name, callback) in [
         (
             "RemoveFixtureFromSelectedPoint",
