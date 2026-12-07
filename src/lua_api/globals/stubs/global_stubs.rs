@@ -53,7 +53,6 @@ static GLOBAL_NIL_STUBS: &[&str] = &[
     "RequestPVPRewards",
     "RequestRandomBattlegroundInstanceInfo",
     "RequestRatedInfo",
-    "RemoveChatWindowChannel",
     // RequestPartyLootMethod is SimState-backed in globals::real::loot_method, not a stub.
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     "RequestRaidInfo",
