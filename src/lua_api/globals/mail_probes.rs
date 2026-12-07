@@ -10,7 +10,7 @@ use crate::lua_api::globals::missing_surface::item_link_for_id;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_string_static, create_table,
 };
-use crate::lua_api::state_types::MailMessage;
+use crate::lua_api::state_types::{MailAttachment, MailMessage};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
@@ -195,7 +195,19 @@ fn get_inbox_header_info(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     };
     push_inbox_header(state, &mail);
-    Ok(13)
+    if !MAINLINE_INBOX_HEADER {
+        return Ok(13);
+    }
+    push_inbox_attachment_preview(state, mail.items.first());
+    Ok(15)
+}
+
+fn push_inbox_attachment_preview(state: &mut LuaState, first: Option<&MailAttachment>) {
+    let quantity = first.map_or(Val::Nil, |item| Val::Num(f64::from(item.count)));
+    state.push(quantity);
+    let link = first.and_then(|item| item_link_for_id(item.item_id));
+    let value = link.map_or(Val::Nil, |link| create_string(state, &link));
+    state.push(value);
 }
 
 fn push_inbox_header(state: &mut LuaState, mail: &MailMessage) {
