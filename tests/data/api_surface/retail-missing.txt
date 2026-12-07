@@ -86,15 +86,14 @@ C_CombatLog.ClearEventFilters # not-yet: temporary Lua workaround
 C_CombatLog.SeekToNewestEntry # not-yet
 C_CombatLog.SeekToPreviousEntry # not-yet
 C_CombatLogInternal.GetCurrentEventInfo # not-yet
-C_CombatLogSecure.AddEventFilter # intentionally-unsupported: SecureOnly, native secure environment only
-C_CombatLogSecure.ClearEventFilters # intentionally-unsupported: SecureOnly, native secure environment only
-C_CombatLogSecure.CreateCombatLogMessage # intentionally-unsupported: SecureOnly, native secure environment only
-C_CombatLogSecure.GetCurrentEntryInfo # intentionally-unsupported: SecureOnly, native secure environment only
-C_CombatLogSecure.GetCurrentEventInfo # intentionally-unsupported: SecureOnly, native secure environment only
-C_CombatLogSecure.GetEntryCount # intentionally-unsupported: SecureOnly, native secure environment only
-C_CombatLogSecure.SeekToNewestEntry # intentionally-unsupported: SecureOnly, native secure environment only
-C_CombatLogSecure.SeekToPreviousEntry # intentionally-unsupported: SecureOnly, native secure environment only
-C_CombatLogSecure.ShouldShowCurrentEntry # intentionally-unsupported: SecureOnly, native secure environment only
+C_CombatLogSecure.AddEventFilter # not-yet: native secure environment only
+C_CombatLogSecure.ClearEventFilters # not-yet: native secure environment only
+C_CombatLogSecure.CreateCombatLogMessage # not-yet: native secure environment only
+C_CombatLogSecure.GetCurrentEntryInfo # not-yet: native secure environment only
+C_CombatLogSecure.GetCurrentEventInfo # not-yet: independent current-event state
+C_CombatLogSecure.SeekToNewestEntry # not-yet: native secure environment only
+C_CombatLogSecure.SeekToPreviousEntry # not-yet: native secure environment only
+C_CombatLogSecure.ShouldShowCurrentEntry # not-yet: native secure environment only
 C_Commentator.AddPlayerOverrideName # not-yet
 C_Commentator.AddTrackedDefensiveAuras # not-yet
 C_Commentator.AddTrackedOffensiveAuras # not-yet
@@ -514,8 +513,8 @@ C_LegendaryCrafting.MakeRuneforgeCraftDescription # not-yet
 C_LegendaryCrafting.UpgradeRuneforgeLegendary # not-yet
 C_LevelSquish.ConvertFollowerLevel # not-yet
 C_LevelSquish.ConvertPlayerLevel # not-yet
-C_LiveEvent.OnLiveEventBannerClicked # intentionally-unsupported: Glue-only in retail-12-1-5-70688.csv
-C_LiveEvent.OnLiveEventPopupClicked # intentionally-unsupported: Glue-only in retail-12-1-5-70688.csv
+C_LiveEvent.OnLiveEventBannerClicked # not-yet: Glue click notification has no modeled dispatcher
+C_LiveEvent.OnLiveEventPopupClicked # not-yet: Glue click notification has no modeled dispatcher
 C_LobbyMatchmakerInfo.EnterQueue # not-yet
 C_Log.LogMessageWithPriority # not-yet
 C_Log.LogWarningMessage # not-yet
@@ -542,25 +541,22 @@ C_PetJournal.IsJournalReadOnly # not-yet
 C_PetJournal.PetIsCapturable # not-yet
 C_PetJournal.PetIsUsable # not-yet
 C_Ping.TogglePingListener # not-yet
-C_PingSecure.ClearHitTestPingInfo # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.CreateFrame # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.DisplayError # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.GetTargetPingReceiver # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SendHitTestPing # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SendPlayerItemPing # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SendPlayerSpellCategoryPing # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SendPlayerSpellPing # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SendUnitPing # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SetHitTestPingTarget # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SetHitTestTargetAndSendPing # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SetPendingPingOffScreenCallback # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SetPingCooldownStartedCallback # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SetPingPinFrameAddedCallback # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SetPingPinFrameRemovedCallback # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SetPingPinFrameScreenClampStateUpdatedCallback # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SetPingRadialWheelCreatedCallback # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SetSendMacroPingCallback # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SetTogglePingListenerCallback # intentionally-unsupported: SecureOnly, native secure environment only
+C_PingSecure.ClearHitTestPingInfo # not-yet: native secure environment only
+C_PingSecure.CreateFrame # not-yet: native secure environment only
+C_PingSecure.GetTargetPingReceiver # not-yet: native secure environment only
+C_PingSecure.SendPlayerItemPing # not-yet: native secure environment only
+C_PingSecure.SendPlayerSpellCategoryPing # not-yet: native secure environment only
+C_PingSecure.SendPlayerSpellPing # not-yet: native secure environment only
+C_PingSecure.SetHitTestPingTarget # not-yet: native secure environment only
+C_PingSecure.SetHitTestTargetAndSendPing # not-yet: native secure environment only
+C_PingSecure.SetPendingPingOffScreenCallback # not-yet: native secure environment only
+C_PingSecure.SetPingCooldownStartedCallback # not-yet: native secure environment only
+C_PingSecure.SetPingPinFrameAddedCallback # not-yet: native secure environment only
+C_PingSecure.SetPingPinFrameRemovedCallback # not-yet: native secure environment only
+C_PingSecure.SetPingPinFrameScreenClampStateUpdatedCallback # not-yet: native secure environment only
+C_PingSecure.SetPingRadialWheelCreatedCallback # not-yet: native secure environment only
+C_PingSecure.SetSendMacroPingCallback # not-yet: native secure environment only
+C_PingSecure.SetTogglePingListenerCallback # not-yet: native secure environment only
 C_PlayerInfo.GetPetStableCreatureDisplayInfoID # not-yet
 C_PlayerInfo.GetPlayerCharacterData # not-yet
 C_PlayerInteractionManager.InteractUnit # not-yet
@@ -868,7 +864,7 @@ GetFileIDFromPath # not-yet
 GetFlexRaidDungeonInfo # not-yet
 GetFlyoutID # not-yet
 GetFollowerTypeIDFromSpell # not-yet
-GetForbiddenObjectTable # intentionally-unsupported: SecureOnly, native secure environment only
+GetForbiddenObjectTable # not-yet: native secure environment only
 GetFramesRegisteredForEvent # not-yet
 GetGMTicket # not-yet
 GetGraphicsCVarValueForQualityLevel # not-yet

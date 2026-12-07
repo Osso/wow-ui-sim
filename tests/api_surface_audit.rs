@@ -13,6 +13,13 @@ const SECURE_PUBLICATION_CSV: &str = "data/secure-publication/retail-12-1-5-7068
 const TEMPORARY_WORKAROUNDS: &str = "src/lua_api/workarounds/temporary";
 const CATEGORIES: [&str; 2] = ["intentionally-unsupported", "not-yet"];
 const WORKAROUND: &str = "not-yet: temporary Lua workaround";
+// Keep secure behavior gaps listed until their original consumers have RED/GREEN proof.
+const RETAIL_SECURE_CONSUMER_PROOFS: &[&str] = &[
+    "C_CombatLogSecure.GetEntryCount",
+    "C_PingSecure.DisplayError",
+    "C_PingSecure.SendHitTestPing",
+    "C_PingSecure.SendUnitPing",
+];
 
 /// Sandbox for `Blizzard_APIDocumentationGenerated/*.lua`: each file only
 /// builds a local table and passes it to `APIDocumentation:AddDocumentationTable`.
@@ -43,12 +50,13 @@ const RUNTIME_PROBE: &str = r#"
 local report = {}
 for _, name in ipairs(__api_surface_names) do
     local namespace, member = name:match("^([^.]+)%.(.+)$")
+    local root = __api_surface_secure_names[name] and __secureenv or _G
     local value
     if namespace then
-        local container = rawget(_G, namespace)
+        local container = rawget(root, namespace)
         value = type(container) == "table" and rawget(container, member) or nil
     else
-        value = rawget(_G, name)
+        value = rawget(root, name)
     end
     if type(value) ~= "function" then
         table.insert(report, "missing " .. name)
@@ -56,7 +64,7 @@ for _, name in ipairs(__api_surface_names) do
         table.insert(report, "lua " .. name)
     end
 end
-__api_surface_names = nil
+__api_surface_names, __api_surface_secure_names = nil, nil
 return table.concat(report, "\n")
 "#;
 
@@ -129,7 +137,19 @@ fn documented_surface() -> BTreeSet<String> {
 
 fn lua_string_list(names: &BTreeSet<String>) -> String {
     let quoted: Vec<String> = names.iter().map(|name| format!("{name:?}")).collect();
-    format!("__api_surface_names = {{ {} }}", quoted.join(", "))
+    let mut secure = Vec::new();
+    if ACTIVE == ClientProfile::Retail {
+        secure.extend(
+            RETAIL_SECURE_CONSUMER_PROOFS
+                .iter()
+                .map(|name| format!("[{name:?}] = true")),
+        );
+    }
+    format!(
+        "__api_surface_names = {{ {} }}; __api_surface_secure_names = {{ {} }}",
+        quoted.join(", "),
+        secure.join(", "),
+    )
 }
 
 /// Lua definitions (`function X.Name(` / `Name = function`) in temporary workarounds.

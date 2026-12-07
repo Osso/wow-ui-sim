@@ -1,3 +1,7 @@
+## [2026-12-07] implementation | Retail secure combat log
+
+[Combat-log history](systems/combat-log-history.md) records the secure publication, filtered count, and seek evidence from R88h206.
+
 ## [2026-12-07] implementation | Forever console, difficulty, skills, social, and referral consumers
 
 [Selected Forever consumers](investigations/consumer-selection-and-red-proof.md#forever-console-difficulty-skills-social-and-referral-consumers) identify the original routes and R88h202 limits.

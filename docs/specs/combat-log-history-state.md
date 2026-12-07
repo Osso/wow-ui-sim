@@ -7,7 +7,9 @@ Retail and WoW Forever expose a shared Rust-backed history model in `src/c_api/c
 - [x] Start with no history. Do not create combat events automatically; accept records only through explicit host input.
 - [x] Preserve the prior fixture's empty results: count `0`, one `nil` from secure current-event queries and Forever current-entry queries; zero values from Retail secure current-entry when absent (VERIFIED, R88h169), `false` from empty seeks, and `false` from `ShouldShowCurrentEntry`.
 - [x] Return each supplied record's values in order. Start traversal at the newest record and move to the previous record when the secure processor requests it.
-- [ ] INFERRED: Past the oldest matching record, return `false` and expose no current entry, so the original processor cannot emit it again. Default seeks apply the selected event filters. `ignoreFilter` traverses all records.
+- [ ] Default seeks apply the selected event filters. `ignoreFilter` traverses all records. VERIFIED (Retail 70688, R88h206): the previous seek scans from the current record and selects the second eligible record. Exhaustion clears the cursor. UNKNOWN: final native Lua sentinel at exhaustion; the simulator keeps its existing Boolean result.
+- [ ] VERIFIED (Retail 70688, R88h206): secure `GetEntryCount` counts the filtered records when a filter is active; `ignoreFilter=true` counts all records. The original quick filters use the count to report refilter progress.
+- [ ] INFERRED (simulator restriction policy, R88h206): on Retail, secure members are not available in `_G`. A tainted caller holding an alias cannot read or change history through these members. The simulator reports the refusal through its existing forbidden-action reporter. UNKNOWN: exact native refusal behavior.
 - [x] Keep retention time, message limit, filtered-event enablement, current-entry state and the filter-settings value isolated per simulator environment. Preserve filter-settings table identity through `ApplyFilterSettings`. Defaults `300`, `300`, `false` and `0` are **INFERRED** from the previous fixture.
 - [x] Run the selected original Blizzard_CombatLogProcessor against empty history and at least two distinct host records on Retail and Forever.
 - [x] Keep other profiles on their existing compatibility shims.
@@ -49,7 +51,8 @@ Retail and WoW Forever expose a shared Rust-backed history model in `src/c_api/c
 
 - [ ] UNKNOWN: Native backward exhaustion and whole-event matching; the implemented traversal is an inferred simulator policy.
 - [ ] Native event ingestion is not modeled. The simulator uses explicit host-supplied records.
-- [ ] Retention pruning, restrictions, taint and secret-value behavior are not modeled by this history slice.
+- [ ] Native current event and history cursor are distinct (VERIFIED, Retail 70688, R88h206). The simulator still uses the history cursor for both queries.
+- [ ] Retention pruning and secret-value behavior are not modeled by this history slice.
 
 ## Out of scope
 

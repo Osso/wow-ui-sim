@@ -379,8 +379,8 @@ C_LegendaryCrafting.MakeRuneforgeCraftDescription # not-yet
 C_LegendaryCrafting.UpgradeRuneforgeLegendary # not-yet
 C_LevelSquish.ConvertFollowerLevel # not-yet
 C_LevelSquish.ConvertPlayerLevel # not-yet
-C_LiveEvent.OnLiveEventBannerClicked # intentionally-unsupported: Glue-only in retail-12-1-5-70688.csv
-C_LiveEvent.OnLiveEventPopupClicked # intentionally-unsupported: Glue-only in retail-12-1-5-70688.csv
+C_LiveEvent.OnLiveEventBannerClicked # not-yet: Glue click notification has no modeled dispatcher
+C_LiveEvent.OnLiveEventPopupClicked # not-yet: Glue click notification has no modeled dispatcher
 C_LobbyMatchmakerInfo.AbandonQueue # not-yet
 C_LobbyMatchmakerInfo.EnterQueue # not-yet
 C_LobbyMatchmakerInfo.GetCurrQueuePlaylistEntry # not-yet
@@ -434,16 +434,16 @@ C_PhotoSharing.UploadPhotoToService # not-yet
 C_Ping.GetCooldownInfo # not-yet
 C_Ping.SendMacroPing # not-yet: temporary Lua workaround
 C_Ping.TogglePingListener # not-yet
-C_PingSecure.ClearHitTestPingInfo # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.DisplayError # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.GetTargetPingReceiver # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SendHitTestPing # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SendPlayerItemPing # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SendPlayerSpellCategoryPing # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SendPlayerSpellPing # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SendUnitPing # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SetHitTestPingTarget # intentionally-unsupported: SecureOnly, native secure environment only
-C_PingSecure.SetHitTestTargetAndSendPing # intentionally-unsupported: SecureOnly, native secure environment only
+C_PingSecure.ClearHitTestPingInfo # not-yet: native secure environment only
+C_PingSecure.DisplayError # not-yet: native secure environment only
+C_PingSecure.GetTargetPingReceiver # not-yet: native secure environment only
+C_PingSecure.SendHitTestPing # not-yet: native secure environment only
+C_PingSecure.SendPlayerItemPing # not-yet: native secure environment only
+C_PingSecure.SendPlayerSpellCategoryPing # not-yet: native secure environment only
+C_PingSecure.SendPlayerSpellPing # not-yet: native secure environment only
+C_PingSecure.SendUnitPing # not-yet: native secure environment only
+C_PingSecure.SetHitTestPingTarget # not-yet: native secure environment only
+C_PingSecure.SetHitTestTargetAndSendPing # not-yet: native secure environment only
 C_PlayerInfo.GetPetStableCreatureDisplayInfoID # not-yet
 C_PlayerInfo.GetPlayerCharacterData # not-yet
 C_PlayerInteractionManager.InteractUnit # not-yet

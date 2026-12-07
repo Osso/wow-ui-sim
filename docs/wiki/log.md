@@ -1,3 +1,7 @@
+## [2026-12-07] implementation | Retail secure combat log
+
+Recorded R88h206’s combat-log count, seek, publication, and refusal boundaries in [[combat-log-history]].
+
 ## [2026-12-07] implementation | Forever console, difficulty, skills, social, and referral consumers
 
 Recorded the R88h202 behavior and selected Forever routes in [[consumer-selection-and-red-proof]].

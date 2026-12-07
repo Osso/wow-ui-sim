@@ -15,8 +15,10 @@ const COMBAT_LOG_STATE_LUA: &str = r#"
 if type(C_CombatLog) ~= "table" then
     C_CombatLog = {}
 end
-if type(C_CombatLogSecure) ~= "table" then
-    C_CombatLogSecure = {}
+local secureCombatLog = useSecureCombatLog and __secureenv.C_CombatLogSecure or C_CombatLogSecure
+if type(secureCombatLog) ~= "table" then
+    secureCombatLog = {}
+    C_CombatLogSecure = secureCombatLog
 end
 
 local state = rawget(_G, "__wow_combat_log_state")
@@ -91,7 +93,9 @@ local function StoreMessage(currentState, message, red, green, blue, order)
 end
 
 C_CombatLog._state = CombatLogState()
-C_CombatLogSecure._state = C_CombatLog._state
+if not useSecureCombatLog then
+    secureCombatLog._state = C_CombatLog._state
+end
 
 -- Retail/PTR filter records are owned by c_api::c_combat_log.
 if publishLegacyFilters then
@@ -181,8 +185,8 @@ else
     if rawget(C_CombatLogInternal, "GetCurrentEventInfo") == nil then
         C_CombatLogInternal.GetCurrentEventInfo = GetCurrentEventInfo
     end
-    if rawget(C_CombatLogSecure, "GetCurrentEventInfo") == nil then
-        C_CombatLogSecure.GetCurrentEventInfo = GetCurrentEventInfo
+    if rawget(secureCombatLog, "GetCurrentEventInfo") == nil then
+        secureCombatLog.GetCurrentEventInfo = GetCurrentEventInfo
     end
 end
 
@@ -250,14 +254,14 @@ if not modelCombatLogHistory and rawget(C_CombatLog, "RefilterEntries") == nil t
     end
 end
 
-if rawget(C_CombatLogSecure, "GetEntryCount") == nil then
-    function C_CombatLogSecure.GetEntryCount()
+if rawget(secureCombatLog, "GetEntryCount") == nil then
+    function secureCombatLog.GetEntryCount()
         return CountEntries(CombatLogState())
     end
 end
 
-if rawget(C_CombatLogSecure, "GetCurrentEntryInfo") == nil then
-    function C_CombatLogSecure.GetCurrentEntryInfo()
+if rawget(secureCombatLog, "GetCurrentEntryInfo") == nil then
+    function secureCombatLog.GetCurrentEntryInfo()
         local entry = CurrentEntry(CombatLogState())
         if entry == nil then
             return nil
@@ -266,8 +270,8 @@ if rawget(C_CombatLogSecure, "GetCurrentEntryInfo") == nil then
     end
 end
 
-if rawget(C_CombatLogSecure, "SeekToNewestEntry") == nil then
-    function C_CombatLogSecure.SeekToNewestEntry()
+if rawget(secureCombatLog, "SeekToNewestEntry") == nil then
+    function secureCombatLog.SeekToNewestEntry()
         local currentState = CombatLogState()
         local count = CountEntries(currentState)
         if count == 0 then
@@ -278,8 +282,8 @@ if rawget(C_CombatLogSecure, "SeekToNewestEntry") == nil then
     end
 end
 
-if rawget(C_CombatLogSecure, "SeekToPreviousEntry") == nil then
-    function C_CombatLogSecure.SeekToPreviousEntry()
+if rawget(secureCombatLog, "SeekToPreviousEntry") == nil then
+    function secureCombatLog.SeekToPreviousEntry()
         local currentState = CombatLogState()
         local count = CountEntries(currentState)
         if count == 0 then
@@ -294,8 +298,8 @@ if rawget(C_CombatLogSecure, "SeekToPreviousEntry") == nil then
     end
 end
 
-if not modelCombatLogHistory and rawget(C_CombatLogSecure, "CreateCombatLogMessage") == nil then
-    function C_CombatLogSecure.CreateCombatLogMessage(message, red, green, blue, order)
+if not modelCombatLogHistory and rawget(secureCombatLog, "CreateCombatLogMessage") == nil then
+    function secureCombatLog.CreateCombatLogMessage(message, red, green, blue, order)
         StoreMessage(CombatLogState(), message, red, green, blue, order)
         FireEvent("COMBAT_LOG_MESSAGE", message, red, green, blue, order)
         return true
@@ -374,6 +378,7 @@ end -- publishLegacyGlobals
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     use crate::client_profile::{ACTIVE, ClientProfile::*};
 
+    let use_secure_combat_log = crate::client_profile::is_active_retail_12_1_5();
     let model_combat_log_history = matches!(ACTIVE, Retail | WowForever);
     let publish_legacy = ACTIVE != WowForever;
     let publish_globals = !model_combat_log_history;
@@ -385,7 +390,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         lua.exec(COMBAT_LOG_INBOUND_PROFILE_FALLBACK_LUA)?;
     }
     let source = format!(
-        "local modelCombatLogHistory = {model_combat_log_history}\nlocal publishLegacyCurrentEvent = {publish_legacy}\nlocal publishLegacyObjectMatch = {legacy_object_match}\nlocal publishLegacyGlobals = {publish_globals}\nlocal publishClassicEmptyHistory = {classic_empty_history}\nlocal publishLegacyFilters = {publish_legacy_filters}\n{COMBAT_LOG_STATE_LUA}"
+        "local useSecureCombatLog = {use_secure_combat_log}\nlocal modelCombatLogHistory = {model_combat_log_history}\nlocal publishLegacyCurrentEvent = {publish_legacy}\nlocal publishLegacyObjectMatch = {legacy_object_match}\nlocal publishLegacyGlobals = {publish_globals}\nlocal publishClassicEmptyHistory = {classic_empty_history}\nlocal publishLegacyFilters = {publish_legacy_filters}\n{COMBAT_LOG_STATE_LUA}"
     );
     lua.exec(&source)?;
     Ok(())

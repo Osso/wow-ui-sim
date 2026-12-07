@@ -74,10 +74,14 @@ impl CombatLogHistory {
             .map(|entry| entry.values.as_slice())
     }
 
-    fn seek_before(&mut self, end: usize, filters: &[EventFilter]) -> bool {
+    fn seek_backward(&mut self, end: usize, skip: usize, filters: &[EventFilter]) -> bool {
         self.current_index = self.entries[..end]
             .iter()
-            .rposition(|entry| filters::matches_entry(filters, &entry.values));
+            .enumerate()
+            .rev()
+            .filter(|(_, entry)| filters::matches_entry(filters, &entry.values))
+            .nth(skip)
+            .map(|(index, _)| index);
         self.current_index.is_some()
     }
 
@@ -157,25 +161,41 @@ fn secure_namespace(
     }
 }
 
+// Both pinned CombatLogSecureDocumentation.lua files declare these members at
+// lines 21, 36, 45, 54, 70, 86 and 102. Filter writers live in c_combat_log.rs.
 fn register_secure_namespace(state: &mut LuaState) -> LuaResult<()> {
     let namespace = secure_namespace(state)?;
-    table_set_rust_fn_static(state, namespace, "GetEntryCount", entry_count)?;
-    table_set_rust_fn_static(state, namespace, "GetCurrentEntryInfo", current_entry_info)?;
-    table_set_rust_fn_static(state, namespace, "GetCurrentEventInfo", current_event_info)?;
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "ShouldShowCurrentEntry",
-        should_show_secure_entry,
-    )?;
-    table_set_rust_fn_static(state, namespace, "SeekToNewestEntry", seek_newest)?;
-    table_set_rust_fn_static(
-        state,
-        namespace,
-        "CreateCombatLogMessage",
-        create_combat_log_message,
-    )?;
-    table_set_rust_fn_static(state, namespace, "SeekToPreviousEntry", seek_previous)
+    let members: &[(&str, rilua::RustFn)] = &[
+        ("GetEntryCount", |s| call_secure(s, secure_entry_count)),
+        ("GetCurrentEntryInfo", |s| {
+            call_secure(s, current_entry_info)
+        }),
+        ("GetCurrentEventInfo", |s| {
+            call_secure(s, current_event_info)
+        }),
+        ("ShouldShowCurrentEntry", |s| {
+            call_secure(s, should_show_secure_entry)
+        }),
+        ("SeekToNewestEntry", |s| call_secure(s, seek_newest)),
+        ("CreateCombatLogMessage", |s| {
+            call_secure(s, create_combat_log_message)
+        }),
+        ("SeekToPreviousEntry", |s| call_secure(s, seek_previous)),
+    ];
+    for &(name, handler) in members {
+        table_set_rust_fn_static(state, namespace, name, handler)?;
+    }
+    Ok(())
+}
+
+fn call_secure(state: &mut LuaState, handler: rilua::RustFn) -> LuaResult<u32> {
+    // INFERRED (R88h206): enforce the restrictions before reading arguments.
+    if crate::client_profile::is_active_retail_12_1_5()
+        && crate::lua_api::globals::real::protected_globals::refuse_tainted_caller(state)?
+    {
+        return Ok(0);
+    }
+    handler(state)
 }
 
 fn register_internal_namespace(state: &mut LuaState) -> LuaResult<()> {
@@ -206,6 +226,23 @@ fn register_lua_helpers(state: &mut LuaState) -> LuaResult<()> {
 
 fn entry_count(state: &mut LuaState) -> LuaResult<u32> {
     let count = borrow_state(state)?.combat_log_history.entry_count();
+    state.push(Val::Num(count as f64));
+    Ok(1)
+}
+
+fn secure_entry_count(state: &mut LuaState) -> LuaResult<u32> {
+    if !crate::client_profile::is_active_retail_12_1_5() || ignore_filter(state)? {
+        return entry_count(state);
+    }
+    // R88h206: when the filter list is usable, native counts matching records.
+    let namespace = secure_namespace(state)?;
+    let filters = filters::read_filters(state, namespace)?;
+    let count = borrow_state(state)?
+        .combat_log_history
+        .entries
+        .iter()
+        .filter(|entry| filters::matches_entry(&filters, &entry.values))
+        .count();
     state.push(Val::Num(count as f64));
     Ok(1)
 }
@@ -279,20 +316,26 @@ fn push_entry_visibility(state: &mut LuaState, filters: &[EventFilter]) -> LuaRe
 
 fn seek_newest(state: &mut LuaState) -> LuaResult<u32> {
     let end = borrow_state(state)?.combat_log_history.entry_count();
-    seek_before(state, end)
+    seek_backward(state, end, 0)
 }
 
 fn seek_previous(state: &mut LuaState) -> LuaResult<u32> {
-    let end = borrow_state(state)?
-        .combat_log_history
-        .current_index
-        .unwrap_or(0);
-    seek_before(state, end)
+    let current = borrow_state(state)?.combat_log_history.current_index;
+    match (current, crate::client_profile::is_active_retail_12_1_5()) {
+        // VERIFIED (R88h206, Retail): include the current index and select the
+        // second eligible record, even if the current record is not eligible.
+        (Some(index), true) => seek_backward(state, index + 1, 1),
+        (Some(index), false) => seek_backward(state, index, 0),
+        (None, _) => seek_backward(state, 0, 0),
+    }
 }
 
-fn seek_before(state: &mut LuaState, end: usize) -> LuaResult<u32> {
-    let ignore_filter = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
-    let filters = if ignore_filter {
+fn ignore_filter(state: &LuaState) -> LuaResult<bool> {
+    Ok(Option::<bool>::from_stack(state, 1)?.unwrap_or(false))
+}
+
+fn seek_backward(state: &mut LuaState, end: usize, skip: usize) -> LuaResult<u32> {
+    let filters = if ignore_filter(state)? {
         Vec::new()
     } else {
         let namespace = secure_namespace(state)?;
@@ -300,7 +343,7 @@ fn seek_before(state: &mut LuaState, end: usize) -> LuaResult<u32> {
     };
     let success = borrow_state_mut(state)?
         .combat_log_history
-        .seek_before(end, &filters);
+        .seek_backward(end, skip, &filters);
     state.push(Val::Bool(success));
     Ok(1)
 }
