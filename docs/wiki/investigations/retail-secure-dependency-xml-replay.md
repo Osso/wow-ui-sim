@@ -12,7 +12,7 @@
 
 **VERIFIED (commit `4a972b832`):** the current loader skips all XML in `SecureDependency` when that addon is already ordinarily loaded; eligible Lua files still load securely, and the special Retail `RaidWarning.xml` guard remains. **VERIFIED (exact Retail runs at `e260b5c21c8d302934f443f0c37b69b0cccbffd0` and final code `373c970dddbbd6f836ae9bb7cdc9eee18c69e64d`):** six selected Glue tests pass, while `retail_catalog_shop_secure_dependency_publishes_autocomplete_names_without_overwrite` still fails after the CreateFrame change. Its final probe returns `(false, false, true, true, true)` instead of `(true, true, true, true, true)`.
 
-**INFERRED (R88g.1, R88t.t1/t2):** these results expose opposing simulator outcomes, but the cited native evidence does not justify either broad XML replay or a TOC/`addToSecureEnv` exception. Keep the current loader rule and leave the AutoComplete test failing until R88h4 answers whether the native secure pass replays XML for an already ordinary-loaded dependency.
+**INFERRED (R88an and R88h192; R88h207 pending):** the simulator can separate name publication from XML execution. A secure dependency request publishes the named objects from that dependency's earlier ordinary XML load into vacant secure slots. It uses only the original frame identity and does not recreate the tree, rerun `OnLoad`, or replace either environment's existing name. This rule is not an assertion of the native XML execution count.
 
 ## Proof
 
@@ -20,7 +20,7 @@
 
 ## Pending native question
 
-**UNKNOWN (R88h4 pending):** when a dependency is already loaded ordinarily, does the secure dependency pass execute its XML files again? Until this is answered, the evidence does not support a file-level exception for AutoComplete XML or a general replay rule for Glue screen XML.
+**UNKNOWN (R88h207):** whether a native secure dependency request replays XML, shares named objects, or takes a different path on these selected Glue dependencies. The simulator policy does not use a file-level exception for AutoComplete.
 
 ## Sources
 

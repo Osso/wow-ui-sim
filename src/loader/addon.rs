@@ -356,6 +356,9 @@ fn load_addon_files_and_finish(
 ) {
     let nil_symbol_access_start = env.state().borrow().nil_symbol_accesses.len();
     let addon_name = result.name.clone();
+    if pass == EnvironmentPass::SecureDependency {
+        publish_loaded_xml_names(env, loading_guard.addon_index(), result);
+    }
     load_addon_files(env, toc, ctx.name, ctx, pass, result);
     apply_addon_post_load(env, toc, ctx.name, ctx, pass, saved_vars_mgr, result);
     finish_addon_load(
@@ -974,6 +977,35 @@ fn should_load_addon_file(
     toc.file_allows_environment(index, pass.use_secure_env(ctx))
 }
 
+/// INFERRED (R88h192; R88h207 pending): make the dependency's existing XML
+/// names visible without recreating its tree or repeating OnLoad.
+fn publish_loaded_xml_names(env: &LoaderEnv<'_>, index: u16, result: &mut LoadResult) {
+    let names = {
+        let sim = env.state().borrow();
+        let addon = &sim.addons[index as usize];
+        if !addon.loaded {
+            return;
+        }
+        addon.ordinary_xml_names.clone()
+    };
+    let publication = env.with_state(|state| {
+        use crate::lua_api::globals::security::publish_secure_env_key_if_vacant;
+        use crate::lua_api::methods::{extract_frame_id, table_get};
+        for (name, id) in names {
+            let value = table_get(state, Val::Table(state.global), &name);
+            if extract_frame_id(state, value) == Some(id) {
+                publish_secure_env_key_if_vacant(state, &name, value)?;
+            }
+        }
+        Ok::<(), rilua::LuaError>(())
+    });
+    if let Err(error) = publication {
+        result
+            .warnings
+            .push(format!("Secure XML name publication: {error}"));
+    }
+}
+
 /// INFERRED (R88g.1, R88t.t1/t2): a secure dependency Lua pass must not replay its loaded XML frame tree.
 fn skips_loaded_dependency_xml(
     env: &LoaderEnv<'_>,
@@ -1327,12 +1359,77 @@ fn load_addon_lua_file(
         load_lua_file(env, file, ctx, &mut result.timing)
     };
     match load_result {
-        Ok(()) => result.lua_files += 1,
+        Ok(()) => {
+            result.lua_files += 1;
+            if let Err(error) = publish_owned_secure_types(env, ctx, file) {
+                result.warnings.push(format!("{}: {error}", file.display()));
+            }
+        }
         Err(error) => result
             .warnings
             .push(format!("{}: {}", file.display(), error)),
     }
     crate::lua_api::workarounds::apply_cpp_mixin_stubs_after_lua_file(env);
+}
+
+/// INFERRED (R88h192; R88h207 pending): expose only the Blizzard owner's
+/// factories to secure-file consumers. Do not share a mutable namespace.
+fn publish_owned_secure_types(
+    env: &LoaderEnv<'_>,
+    ctx: &AddonContext<'_>,
+    file: &Path,
+) -> rilua::LuaResult<()> {
+    if !crate::client_profile::is_active_retail_12_1_5()
+        || ctx.taint
+        || ctx.use_secure_env
+        || ctx.name != "Blizzard_SharedXMLBase"
+        || !file.ends_with("SecureTypes.lua")
+    {
+        return Ok(());
+    }
+    env.with_state(copy_owned_secure_types)
+}
+
+fn copy_owned_secure_types(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<()> {
+    use crate::lua_api::globals::security::publish_secure_env_key_if_vacant;
+    use crate::lua_api::methods::{create_table, table_get_static};
+    let owner = table_get_static(state, Val::Table(state.global), "SecureTypes");
+    let Val::Table(owner) = owner else {
+        return Err(rilua::runtime_error(
+            "Blizzard SecureTypes owner did not publish a table",
+        ));
+    };
+    let entries = state
+        .gc
+        .tables
+        .get(owner)
+        .expect("rooted SecureTypes table")
+        .hash_entries();
+    let copy = create_table(state);
+    state.push(copy);
+    let result = copy_secure_type_factories(state, copy, entries)
+        .and_then(|()| publish_secure_env_key_if_vacant(state, "SecureTypes", copy));
+    state.pop();
+    result.map(|_| ())
+}
+
+fn copy_secure_type_factories(
+    state: &mut rilua::vm::state::LuaState,
+    copy: Val,
+    entries: Vec<(Val, Val)>,
+) -> rilua::LuaResult<()> {
+    let Val::Table(reference) = copy else {
+        unreachable!("new table")
+    };
+    let table = state
+        .gc
+        .tables
+        .get_mut(reference)
+        .expect("new SecureTypes table");
+    for (key, factory) in entries {
+        table.raw_set(key, factory, &state.gc.string_arena)?;
+    }
+    Ok(())
 }
 
 fn load_addon_xml_file(

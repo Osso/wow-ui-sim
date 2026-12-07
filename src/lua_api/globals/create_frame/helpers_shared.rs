@@ -397,6 +397,26 @@ pub(crate) fn is_retail_secure_named_object_publication(sim: &SimState) -> bool 
     crate::client_profile::is_active_retail_12_1_5() && sim.loading_addon_secure_env == Some(true)
 }
 
+pub(crate) fn remember_ordinary_xml_name(
+    state: &mut LuaState,
+    name: &str,
+    frame_id: u64,
+) -> LuaResult<()> {
+    if !crate::client_profile::is_active_retail_12_1_5() {
+        return Ok(());
+    }
+    let mut sim = borrow_state_mut(state)?;
+    if sim.xml_load_addon_depth == 0 || sim.loading_addon_secure_env != Some(false) {
+        return Ok(());
+    }
+    if let Some(index) = sim.loading_addon_index {
+        sim.addons[index as usize]
+            .ordinary_xml_names
+            .insert(name.to_owned(), frame_id);
+    }
+    Ok(())
+}
+
 pub(crate) fn publish_global_name_if_vacant(state: &mut LuaState, name: &str, value: Val) -> bool {
     let key = state.gc.intern_string(name.as_bytes());
     let global = state.global;
@@ -477,14 +497,25 @@ fn register_global_name(
         )
     };
     if !hide_from_global_env && !preserve_existing_name_binding {
-        if let Some(placeholder_id) = replaced_placeholder {
-            publish_global_replacement_if_placeholder(state, name, frame_val, placeholder_id)?;
-        } else {
-            publish_named_frame_to_global_env(state, name, frame_val, only_if_vacant)?;
-        }
+        bind_created_public_frame(state, name, frame_val, only_if_vacant, replaced_placeholder)?;
+        remember_ordinary_xml_name(state, name, frame_id)?;
     }
     publish_named_frame_to_secure_env(state, name, frame_val, add_to_secure_env, only_if_vacant)?;
     Ok(())
+}
+
+fn bind_created_public_frame(
+    state: &mut LuaState,
+    name: &str,
+    frame: Val,
+    only_if_vacant: bool,
+    replaced_placeholder: Option<u64>,
+) -> LuaResult<()> {
+    if let Some(placeholder_id) = replaced_placeholder {
+        publish_global_replacement_if_placeholder(state, name, frame, placeholder_id)
+    } else {
+        publish_named_frame_to_global_env(state, name, frame, only_if_vacant)
+    }
 }
 
 fn publish_global_replacement_if_placeholder(

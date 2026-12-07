@@ -72,6 +72,17 @@ fn read_timing(state: &LuaState, object: Val) -> LuaResult<Timing> {
     })
 }
 
+/// Read timing for a Rust widget sink, never for return to Lua.
+pub(super) fn read_widget_timing(state: &LuaState, object: Val) -> LuaResult<[f64; 3]> {
+    let read_number = |slot| match read_slot(state, object, slot) {
+        Val::Num(value) => Ok(value),
+        secret => rilua::table_security::inspect_host_secret_number(state, secret, Ok),
+    };
+    let rate = read_number(RATE)?;
+    let span = read_number(BASE_DURATION)? / rate;
+    Ok([read_number(START)?, span, rate])
+}
+
 fn write_slots(state: &mut LuaState, object: Val, values: [Val; 3]) -> LuaResult<()> {
     let Val::Table(reference) = object else {
         return Err(rilua::runtime_error("invalid duration object"));

@@ -1,4 +1,6 @@
-//! Host-seeded R79 publisher. The unseeded collector remains unmodeled.
+//! R79 publisher for host-supplied or Retail DB2-backed customization records.
+#[cfg(feature = "client-retail")]
+mod catalog;
 use crate::c_api::helpers::set_table_array;
 use crate::lua_api::methods::{
     borrow_state, create_string_bytes, create_table, table_set, table_set_static,
@@ -66,6 +68,15 @@ pub struct Choice {
     pub fields: Vec<(String, PublishedValue)>,
 }
 
+#[cfg(feature = "client-retail")]
+pub(crate) fn install(lua: &mut rilua::Lua) -> crate::Result<()> {
+    let state = lua.state_mut();
+    let namespace = super::ensure_namespace(state, "C_CharacterCreation")?;
+    table_set_rust_fn_static(state, namespace, "GetAvailableCustomizations", publish)?;
+    Ok(())
+}
+
+#[cfg(not(feature = "client-retail"))]
 pub(crate) fn install(lua: &mut rilua::Lua) -> crate::Result<()> {
     let state = lua.state_mut();
     table_set_rust_fn_static(state, state.global, "__wow_host_customizations", publish)?;
@@ -124,7 +135,7 @@ const CHOICE_FIELDS: &[&str] = &[
 ];
 
 fn publish(state: &mut LuaState) -> LuaResult<u32> {
-    let records = borrow_state(state)?.character_customizations.clone();
+    let records = select_customization_records(state)?;
     if let Some(mut records) = records {
         finalize(&mut records);
         push_sequence(state, &records, push_category);
@@ -133,6 +144,25 @@ fn publish(state: &mut LuaState) -> LuaResult<u32> {
         state.push(Val::Nil);
     }
     Ok(1)
+}
+
+fn select_customization_records(state: &mut LuaState) -> LuaResult<Option<Vec<Category>>> {
+    let supplied = borrow_state(state)?.character_customizations.clone();
+    #[cfg(feature = "client-retail")]
+    if supplied.is_none() {
+        return retail_catalog(state).map(Some);
+    }
+    Ok(supplied)
+}
+
+#[cfg(feature = "client-retail")]
+fn retail_catalog(state: &mut LuaState) -> LuaResult<Vec<Category>> {
+    use super::c_character_creation::read_selected_character_create_id;
+    let Some(race) = read_selected_character_create_id(state, "__wow_selected_race_id") else {
+        return Ok(Vec::new());
+    };
+    let sex = borrow_state(state)?.character_create_selected_sex;
+    Ok(catalog::categories_for_model(race, sex))
 }
 
 // VERIFIED R79b/R79c (#305/#314/#319): sort stored keys, then assign 1-based

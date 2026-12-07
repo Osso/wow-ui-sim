@@ -6,6 +6,10 @@ Recorded R88h206’s combat-log count, seek, publication, and refusal boundaries
 
 Recorded pinned selected consumers and the limits of the supplied state in [[consumer-selection-and-red-proof]].
 
+## [2026-12-07] investigation | Retail secure dependency XML names
+
+Updated [the investigation](investigations/retail-secure-dependency-xml-replay.md) to record the inferred separation of secure name publication from ordinary XML lifecycle execution.
+
 ## [2026-12-07] implementation | Forever console, difficulty, skills, social, and referral consumers
 
 Recorded the R88h202 behavior and selected Forever routes in [[consumer-selection-and-red-proof]].

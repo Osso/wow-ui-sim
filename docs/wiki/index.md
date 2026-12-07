@@ -6,6 +6,10 @@
 
 [Selected Retail consumers](investigations/consumer-selection-and-red-proof.md#retail-console-cinematics-campaign-lore-report-sender-and-expansion-locks) record the routes and native evidence limits.
 
+## [2026-12-07] investigation | Retail secure dependency XML names
+
+[Secure dependency XML replay](investigations/retail-secure-dependency-xml-replay.md) distinguishes inferred name publication from re-running the XML lifecycle.
+
 ## [2026-12-07] implementation | Forever console, difficulty, skills, social, and referral consumers
 
 [Selected Forever consumers](investigations/consumer-selection-and-red-proof.md#forever-console-difficulty-skills-social-and-referral-consumers) identify the original routes and R88h202 limits.

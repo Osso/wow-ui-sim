@@ -59,6 +59,34 @@ fn cooldown_consumes_real_duration_proxy_and_updates() {
     .unwrap();
 }
 
+#[cfg(feature = "client-retail")]
+#[test]
+fn tainted_cooldown_transfer_keeps_secret_timing_out_of_lua() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        CooldownTransferProbe = CreateFrame('Cooldown', 'CooldownTransferProbe')
+        local cd = CooldownTransferProbe
+        local nonzero = C_DurationUtil.CreateDuration()
+        nonzero:SetTimeFromStart(secretwrap(13, 42, 3))
+        local zero = C_DurationUtil.CreateDuration()
+        zero:SetTimeFromStart(secretwrap(3, 0, 1))
+        local function transfer()
+            cd:SetCooldown(7, 9)
+            cd:SetCooldownFromDurationObject(zero, false)
+            assert(not pcall(cd.GetCooldownTimes, cd))
+            cd:SetCooldownFromDurationObject(nonzero, false)
+            for _, method in ipairs({'GetCooldownTimes', 'GetCooldownDuration', 'GetCooldownDisplayDuration'}) do
+                assert(not pcall(cd[method], cd), method)
+            end
+            assert(not pcall(nonzero.GetTotalDuration, nonzero))
+            assert(debug.getstacktaint() == 'CooldownTransferProbe')
+        end
+        debug.setobjecttaint(transfer, 'CooldownTransferProbe')
+        transfer()
+    "#).unwrap();
+    assert_eq!(cooldown_timing(&env, "CooldownTransferProbe"), (13.0, 14.0, 14000.0, 3.0));
+}
+
 fn cooldown_timing(env: &WowLuaEnv, name: &str) -> (f64, f64, f64, f64) {
     let state = env.state().borrow();
     let id = state.widgets.get_id_by_name(name).unwrap();
