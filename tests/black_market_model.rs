@@ -284,10 +284,13 @@ const MARKET_CONTROLS: &str = r#"
     local function acceptBid(id, amount, balance)
         A_Admin.SetMoney(60000)
         row(id):Click()
+        A_Admin.AdvanceTime(.25)
         MoneyInputFrame_SetCopper(BlackMarketBidPrice, amount)
-        assert(frame.BidButton:IsEnabled(), 'funded bid must open the confirmation')
+        A_Admin.AdvanceTime(.25)
+        assert(frame.BidButton:IsEnabled(), 'funded bid must open the confirmation for '..id)
         frame.BidButton:Click()
         local popup = assert(StaticPopup_FindVisible('BID_BLACKMARKET'))
+        assert(popup.data.bid == amount and popup.data.auctionID == id)
         A_Admin.SetMoney(balance)
         popup:GetButton1():Click()
         local _, _, _, _, _, _, _, _, _, _, bid, high, count = C_BlackMarket.GetItemInfoByID(id)
@@ -298,13 +301,16 @@ const MARKET_CONTROLS: &str = r#"
 #[test]
 fn black_market_confirm_rechecks_available_money() {
     let env = load_game_ui_with_black_market();
+    env.exec("A_Admin.SetManualClock(100)").unwrap();
     open_black_market(&env, TWO_LISTINGS_STATE);
     let result: (String, String, String, String) = env
         .eval(&format!(
             r#"{MARKET_CONTROLS}
             local first = acceptBid(701, 30000, 10000)
             local second = acceptBid(702, 40000, 20000)
+            BlackMarketFrame_Hide()
             A_Admin.SetBlackMarketState([[{TWO_LISTINGS_STATE}]])
+            BlackMarketFrame_Show()
             return first, second, acceptBid(701, 30000, 60000), acceptBid(702, 40000, 60000)
         "#
         ))
@@ -368,8 +374,7 @@ fn black_market_refresh_removes_featured_card() {
         let snapshot = serde_json::json!({"items": items, "viewOnly": false});
         env.exec(&format!("A_Admin.SetBlackMarketState([[{snapshot}]])"))
             .unwrap();
-        let after: (bool, bool, i32, bool) = env.eval(MARKET_FEATURED_CARD).unwrap();
-        after
+        env.eval::<(bool, bool, i32, bool)>(MARKET_FEATURED_CARD).unwrap()
     });
     assert_eq!(cases, [(true, false, 1, false), (true, false, 0, true)]);
 }
