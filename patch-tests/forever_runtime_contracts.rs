@@ -143,3 +143,31 @@ fn forever_kiosk_experience_uses_supplied_session_state() {
     )
     .unwrap();
 }
+
+#[test]
+fn forever_shard_transfer_popup_confirms_current_offer() {
+    let env = crate::common::forever_game_env();
+    env.exec(
+        r#"
+        A_Admin.SetManualClock(100)
+        local popup = StaticPopupDialogs.SHARD_TRANSFER_IMMINENT_EVENT
+        local source = debug.getinfo(popup.OnButton1,'S').source
+        assert(source:find('Blizzard_StaticPopup_Game/GameDialogDefs.lua',1,true),source)
+        A_Admin.SetShardTransferOffer('shard-a', 30)
+        local dialog = assert(StaticPopup_Show('SHARD_TRANSFER_IMMINENT_EVENT'))
+        assert(dialog.timeleft == 30)
+        popup.OnButton1(dialog,nil)
+        assert(GetEvictionTimeRemaining() == 0)
+        A_Admin.SetShardTransferOffer('shard-b', 90)
+        popup.OnShow(dialog, nil)
+        assert(dialog.timeleft == 90)
+        popup.OnButton1(dialog,nil)
+        assert(GetEvictionTimeRemaining() == 0)
+    "#,
+    )
+    .unwrap();
+    assert_eq!(
+        env.state().borrow().shard_transfer.confirmed.as_deref(),
+        Some("shard-b")
+    );
+}
