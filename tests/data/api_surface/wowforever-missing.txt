@@ -605,7 +605,6 @@ GetErrorCallstackHeight # not-yet: temporary Lua workaround
 GetEventTime # not-yet
 GetFileIDFromPath # not-yet
 GetGameMessageInfo # not-yet
-GetGlancingBlowChance # not-yet
 GetGlancingBlowPenalty # not-yet
 GetMaximumExpansionLevel # not-yet
 GetMouseButtonName # not-yet
@@ -658,7 +657,6 @@ SetPortraitTexture # not-yet: temporary Lua workaround
 SetPortraitTextureFromCreatureDisplayID # not-yet: temporary Lua workaround
 SetTaxiBenchmarkMode # not-yet
 SetUnitCursorTexture # not-yet
-ShouldDisplayStoryModeTooltipInSocialFrame # not-yet
 SitStandOrDescendStart # not-yet
 Stuck # not-yet
 TargetDirectionEnemy # not-yet

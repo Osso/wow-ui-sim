@@ -229,7 +229,36 @@ const QUERIES: &[(&str, RustFn)] = &[
     // Forever PlayerScriptDocumentation.lua:1729.
     #[cfg(feature = "client-wowforever")]
     ("ShouldDisplayRaidRolesInSocialFrame", display_raid_roles),
+    #[cfg(feature = "client-wowforever")]
+    (
+        "ShouldDisplayStoryModeTooltipInSocialFrame",
+        show_story_raid_tooltip,
+    ),
+    #[cfg(feature = "client-wowforever")]
+    ("GetGlancingBlowChance", glancing_blow_chance),
 ];
+
+// Forever PlayerScriptDocumentation.lua:1738. The consumer also checks difficulty.
+#[cfg(feature = "client-wowforever")]
+fn show_story_raid_tooltip(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?.world.story_raid_social_tooltip;
+    state.push(Val::Bool(enabled));
+    Ok(1)
+}
+
+// Forever PlayerScriptDocumentation.lua:467. Select a supplied combat observation,
+// not a guessed attack-table formula. The empty scenario has no glancing result.
+#[cfg(feature = "client-wowforever")]
+fn glancing_blow_chance(state: &mut LuaState) -> LuaResult<u32> {
+    let weapon = Option::<i32>::from_stack(state, 1)?;
+    let defense = i32::from_stack(state, 2)?;
+    let sim = borrow_state(state)?;
+    let chance = weapon.and_then(|weapon| sim.player.glancing_blows.get(&(weapon, defense)));
+    let chance = chance.map(|(chance, _)| *chance);
+    drop(sim);
+    crate::c_api::c_secrets::push_stat_number(state, chance.unwrap_or_default())?;
+    Ok(1)
+}
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     for &(name, handler) in QUERIES {
