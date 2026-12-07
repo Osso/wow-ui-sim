@@ -172,3 +172,123 @@ tick()
 ChatConfigChannelSettings_UpdateCheckboxes()
 assert(checkbox(removed):GetChecked() and checkbox(retained):GetChecked(), 'subscription could not be restored')
 "#;
+
+#[test]
+fn original_level_filter_applies_both_bounds() {
+    replay(&format!("{HELPERS}\nlocal price1,price2,price3=2500,200,9000\n{BROWSE}\n{LEVEL_RANGE}"));
+}
+
+const LEVEL_RANGE: &str = r#"
+local bar = AuctionHouseFrame.SearchBar
+local function check(minimum, maximum, expected)
+    bar.FilterButton:OpenMenu(); tick()
+    local input = assert(find(function(f)
+        return f.MinLevel and f.MaxLevel and f.levelRangeChangedCallback
+    end))
+    input.MinLevel:SetText(minimum); input.MaxLevel:SetText(maximum); tick()
+    bar.FilterButton:CloseMenu(); tick()
+    bar.SearchButton:Click(); tick()
+    local function ids(rows)
+        local ids = {}
+        for _, row in ipairs(rows) do ids[#ids+1] = row.itemKey.itemID end
+        table.sort(ids)
+        return table.concat(ids, ',')
+    end
+    assert(ids(C_AuctionHouse.GetBrowseResults()) == expected, 'API range '..minimum..'-'..maximum..': '..ids(C_AuctionHouse.GetBrowseResults()))
+    assert(ids(root.browseResults) == expected, 'visible level range')
+end
+check('1', '10', '2840')
+check('20', '30', '1728')
+check('60', '80', '221125')
+check('', '', '1728,2840,221125')
+"#;
+
+#[test]
+fn original_buyout_header_sorts_individual_listings() {
+    for (prices, descending, ascending) in [
+        ("2100,200,9000", "103,101,102", "102,101,103"),
+        ("100,9000,3500", "102,103,101", "101,103,102"),
+    ] {
+        replay(&format!("{HELPERS}\nlocal prices={{{prices}}}\nlocal descending,ascending='{descending}','{ascending}'\n{ITEM_BUYOUT}"));
+    }
+}
+
+const ITEM_BUYOUT: &str = r#"
+A_Admin.ClearAuctionBrowseResults(); A_Admin.ClearAuctionItemSearchResults()
+A_Admin.AddAuctionBrowseResult(1728,29,200,3,false,7001)
+for i, price in ipairs(prices) do
+    A_Admin.AddAuctionItemSearchResult(1728,29,100+i,1,price-10,price-5,price,1,1800,'Seller'..i)
+end
+ShowAuctionHouseFrame(); AuctionHouseFrame.SearchBar.SearchButton:Click(); tick()
+local row = assert(C_AuctionHouse.GetBrowseResults()[1])
+AuctionHouseFrame.BrowseResultsFrame:OnBrowseResultSelected(row); tick()
+local root = AuctionHouseFrame.ItemBuyFrame
+assert(root:IsVisible())
+AuctionHouseFrame:QueryItem(root:GetSearchContext(), row.itemKey); tick()
+local header = assert(find(function(f)
+    return f.owner == root and f.sortOrder == Enum.AuctionHouseSortOrder.Buyout and f:IsObjectType('Button')
+end))
+assert(header:IsEnabled())
+local function check(expected)
+    local ids = {}
+    assert(C_AuctionHouse.GetNumItemSearchResults(row.itemKey) == 3)
+    for i=1,3 do
+        local v = C_AuctionHouse.GetItemSearchResultInfo(row.itemKey,i)
+        ids[i] = v.auctionID
+        assert(v.buyoutAmount == prices[v.auctionID-100], 'listing identity changed')
+    end
+    assert(table.concat(ids, ',') == expected, 'buyout order: '..table.concat(ids, ',')..' expected '..expected)
+    local visible = {}
+    for _, frame in root.ItemList.ScrollBox:EnumerateFrames() do
+        if frame:IsVisible() and frame.rowData then
+            visible[frame:GetElementData()] = frame.rowData.auctionID
+        end
+    end
+    assert(table.concat(visible, ',') == expected, 'visible buyout order')
+end
+header:Click(); tick(); check(descending)
+header:Click(); tick(); check(ascending)
+"#;
+
+#[test]
+fn original_first_craft_label_clears_on_success() {
+    replay(&format!("{HELPERS}\nlocal forever={}\n{FIRST_CRAFT}", cfg!(feature = "client-wowforever")));
+}
+
+const FIRST_CRAFT: &str = r#"
+A_Admin.ClearBags()
+A_Admin.AddBagItem(0,4,2840,28)
+A_Admin.AddBagItem(0,5,2835,28)
+if forever then OpenProfessionUIToSkillLine(164)
+else ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click() end
+tick(); tick()
+local page = ProfessionsFrame.CraftingPage
+local form = page.SchematicForm
+assert(page:IsVisible())
+local samples = {{2662,'Copper Chain Pants',2840,2852,4}, {2660,'Rough Sharpening Stone',2835,2862,1}}
+local function selectRecipe(sample)
+    for _, row in page.RecipeList.ScrollBox:EnumerateFrames() do
+        if row:IsVisible() and row.Label and row.Label:GetText() == sample[2] then
+            row:Click(); tick()
+            assert(form:GetRecipeInfo().recipeID == sample[1]); return
+        end
+    end
+    error('missing recipe row '..sample[2])
+end
+local function first(sample, expected)
+    assert(C_TradeSkillUI.IsRecipeFirstCraft(sample[1]) == expected, 'first craft state '..sample[1])
+    assert(C_TradeSkillUI.GetRecipeInfo(sample[1]).firstCraft == expected)
+    assert(form.FirstCraftBonus:IsVisible() == expected, 'first craft label '..sample[1])
+end
+for _, sample in ipairs(samples) do
+    selectRecipe(sample); first(sample, true)
+    form.FirstCraftBonus:GetScript('OnEnter')(form.FirstCraftBonus)
+    assert(GameTooltip:IsVisible()); GameTooltip:Hide()
+    assert(page.CreateButton:IsEnabled())
+    page.CreateButton:Click(); A_Admin.AdvanceTime(5); tick()
+    assert(C_Item.GetItemCount(sample[3]) == 28 - sample[5])
+    assert(C_Item.GetItemCount(sample[4]) == 1)
+    first(sample, false)
+end
+for _, sample in ipairs(samples) do selectRecipe(sample); first(sample, false) end
+"#;

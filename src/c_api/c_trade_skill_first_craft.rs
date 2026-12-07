@@ -34,20 +34,21 @@ fn publishes_first_craft() -> bool {
 /// EMULATED (WM88): the simulator has no SkillLineAbility, SpellEffect or
 /// CraftingData export, so a catalog recipe stands for a resolved ability with
 /// first-craft metadata. No ability relation is native false.
-pub(crate) fn is_first_craft(recipe_id: i32) -> bool {
-    profession_data::get_recipe(recipe_id).is_some() && !completion_recorded(recipe_id)
-}
-
-/// UNKNOWN (WM88): completion bookkeeping, its post-craft writer and events are
-/// not modeled. Unavailable completion state reads clear, as on the native
-/// missing-state paths, so true does not prove a recipe was never crafted.
-fn completion_recorded(_recipe_id: i32) -> bool {
-    false
+pub(crate) fn is_first_craft(
+    crafting: &crate::lua_api::state_types::crafting::CraftingState,
+    recipe_id: i32,
+) -> bool {
+    profession_data::get_recipe(recipe_id).is_some()
+        && !crafting.completed_recipe_ids.contains(&recipe_id)
 }
 
 fn is_recipe_first_craft(state: &mut LuaState) -> LuaResult<u32> {
     let recipe_id =
         super::helpers::read_untainted_signed32_argument(state, 1, "IsRecipeFirstCraft", USAGE)?;
-    state.push(Val::Bool(is_first_craft(recipe_id)));
+    let first = is_first_craft(
+        &crate::lua_api::methods::borrow_state(state)?.crafting,
+        recipe_id,
+    );
+    state.push(Val::Bool(first));
     Ok(1)
 }
