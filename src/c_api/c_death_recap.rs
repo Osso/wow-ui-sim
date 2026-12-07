@@ -47,7 +47,7 @@ pub(crate) fn register_c_death_recap_surface(state: &mut LuaState) -> LuaResult<
 }
 
 /// `A_Admin.AddDeathRecap(recapID, defaultEligible, maxHealth[, currentHP, amount])`
-/// appends one host recap (with one event when `currentHP` is given);
+/// appends one host recap (with one event when both `currentHP` and `amount` are given);
 /// `A_Admin.ClearDeathRecaps()` empties the list. Simulator input, not native
 /// combat-log capture.
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -69,11 +69,12 @@ fn add_death_recap(state: &mut LuaState) -> LuaResult<u32> {
     // R88h132: Mainline/Blizzard_DeathRecap.lua:339 needs seconds. The
     // simulator dates this single event at the host observation, not a native epoch.
     let timestamp = sim.clock_elapsed().as_secs_f64();
+    // INFERRED from R88h201: HP alone does not identify a combat event.
     let events = current_hp
-        .into_iter()
-        .map(|hp| DeathRecapEventInfo {
+        .zip(amount)
+        .map(|(hp, amount)| DeathRecapEventInfo {
             current_hp: u64::from(hp),
-            amount,
+            amount: Some(amount),
             timestamp: Some(timestamp),
             source_guid: None,
         })

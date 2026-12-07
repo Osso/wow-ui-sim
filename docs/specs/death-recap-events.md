@@ -10,6 +10,10 @@ Retail `C_DeathRecap.GetRecapEvents` publishes host-supplied recap events to the
 - [ ] **INFERRED** thin-input policy (R88h141): a host damage record with no spell input represents `SWING_DAMAGE`. The original row draws the supplied damage and its own localized `ACTION_SWING` label; `COMBATLOG_UNKNOWN_UNIT` is a separate caster label. Do not supply a fake spell name or caster.
 - [ ] Ordinary nonnumeric values select ID zero; numeric inputs convert to signed integers and overflow reports an error.
 
+- [ ] **INFERRED (R88h201):** The thin `A_Admin.AddDeathRecap` input has no event discriminator. HP without an amount retains the recap, with no event rows. The original opened panel draws its unavailable label. Do not invent a damaging action for the health observation.
+
+**VERIFIED (Retail 70688, R88h201):** Native rows serialize an event discriminator independently of the optional amount. This host-input rule does not exclude native event kinds that can omit the amount.
+
 ## Has recap events
 
 - [ ] Retail `C_DeathRecap.HasRecapEvents([recapID])` returns one boolean. Omitted or nil ID selects the newest eligible retained recap; an explicit ID selects a matching retained recap regardless of eligibility. It tests record presence, not event count.
