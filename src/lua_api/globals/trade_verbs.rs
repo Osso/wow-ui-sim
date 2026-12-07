@@ -515,22 +515,15 @@ fn register_c_trade_info(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-fn register_cancel_trade_accept(lua: &mut rilua::Lua) -> crate::Result<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
-        LuaApiMut::register_function(
-            lua,
-            "CancelTradeAccept",
-            crate::c_api::c_trade_info::cancel_trade_accept,
-        )?;
-    }
-    Ok(())
-}
-
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "InitiateTrade", initiate_trade)?;
     LuaApiMut::register_function(lua, "AcceptTrade", accept_trade)?;
-    register_cancel_trade_accept(lua)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    LuaApiMut::register_function(
+        lua,
+        "CancelTradeAccept",
+        crate::c_api::c_trade_info::cancel_trade_accept,
+    )?;
     LuaApiMut::register_function(lua, "CancelTrade", cancel_trade)?;
     LuaApiMut::register_function(lua, "CloseTrade", close_trade)?;
     LuaApiMut::register_function(lua, "SetTradeCurrency", set_trade_currency)?;
