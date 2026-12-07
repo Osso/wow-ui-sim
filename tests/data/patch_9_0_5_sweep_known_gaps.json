@@ -1,10 +1,4 @@
 [
   "wt-global-api-C_Garrison.IsFollowerOnCompletedMission-19",
-  "wt-global-api-C_GossipInfo.GetCustomGossipDescriptionString-20",
-  "wt-global-api-C_GuildInfo.QueryGuildMembersForRecipe-21",
-  "wt-global-api-C_QuestLog.ShouldDisplayTimeRemaining-24",
-  "wt-global-api-C_WeeklyRewards.AreRewardsForCurrentRewardPeriod-25",
-  "wt-global-api-C_WeeklyRewards.GetActivityEncounterInfo-26",
-  "wt-global-api-C_WeeklyRewards.GetNextMythicPlusIncrease-27",
-  "wt-global-api-C_WeeklyRewards.HasInteraction-28"
+  "wt-global-api-C_GuildInfo.QueryGuildMembersForRecipe-21"
 ]

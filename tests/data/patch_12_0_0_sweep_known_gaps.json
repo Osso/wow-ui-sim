@@ -10,13 +10,5 @@
   "wt-global-api-C_CharacterServices.AssignFCMDistribution-104",
   "wt-global-api-C_Commentator.GetCombatEventInfo-141",
   "wt-global-api-C_CurveUtil.EvaluateGameCurve-148",
-  "wt-global-api-C_DelvesUI.GetLockedTextForCompanion-159",
-  "wt-global-api-C_DelvesUI.IsTraitTreeForCompanion-160",
-  "wt-global-api-C_LFGList.DoesEntryTitleMatchPrebuiltTitle-627",
-  "wt-global-api-C_LFGList.SetEntryTitle-631",
-  "wt-global-api-C_PvP.GetRandomTrainingGroundRewards-262",
-  "wt-global-api-C_TooltipComparison.CompareItem-333",
-  "wt-global-api-C_TradeSkillUI.GetEnchantItems-643",
-  "wt-global-api-C_TradeSkillUI.IsRecraftReagentValid-647",
-  "wt-global-api-string.concat-478"
+  "wt-global-api-C_PvP.GetRandomTrainingGroundRewards-262"
 ]

@@ -12,9 +12,7 @@
   "wt-global-api-CalendarEventSignUp-57",
   "wt-global-api-CalendarMassInviteGuild-60",
   "wt-global-api-CalendarNewGuildAnnouncement-61",
-  "wt-global-api-CanEjectPassengerFromSeat-105",
   "wt-global-api-DeleteEquipmentSet-83",
-  "wt-global-api-EjectPassengerFromSeat-106",
   "wt-global-api-EnableBindingMode-68",
   "wt-global-api-EquipmentManagerClearIgnoredSlotsForSave-84",
   "wt-global-api-EquipmentManagerIgnoreSlotForSave-85",
@@ -27,7 +25,6 @@
   "wt-global-api-GetGlyphLink-23",
   "wt-global-api-GetGlyphSocketInfo-24",
   "wt-global-api-GetNumEquipmentSets-91",
-  "wt-global-api-GetQuestLogSpecialItemCooldown-115",
   "wt-global-api-GetTalentLink-28",
   "wt-global-api-GetWintergraspWaitTime-101",
   "wt-global-api-InvertBindingMode-69",
@@ -44,7 +41,6 @@
   "wt-global-api-MouseEnableUI-79",
   "wt-global-api-PickupEquipmentSet-92",
   "wt-global-api-PickupEquipmentSetByName-93",
-  "wt-global-api-RespondInstanceLock-136",
   "wt-global-api-SaveEquipmentSet-95",
   "wt-global-api-SetTrackedAchievement-46",
   "wt-global-api-TargetDirectionEnemy-108",
@@ -54,6 +50,5 @@
   "wt-global-api-UnitAura-167",
   "wt-global-api-UnitBuff-168",
   "wt-global-api-UnitDebuff-169",
-  "wt-global-api-UnitIsTappedByAllThreatList-112",
-  "wt-global-api-UseQuestLogSpecialItem-118"
+  "wt-global-api-UnitIsTappedByAllThreatList-112"
 ]
