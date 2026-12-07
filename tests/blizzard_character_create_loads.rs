@@ -99,15 +99,16 @@ fn blizzard_character_create_loads_on_character_create_screen() {
 fn original_name_availability_shows_the_supplied_rejection_tooltip() {
     let env = load_character_create_screen();
     let cases = [
-        ("A", "CHAR_NAME_TOO_SHORT"),
-        ("Ari7", "CHAR_NAME_INVALID_CHARACTER"),
+        ("A", 3, "CHAR_NAME_TOO_SHORT"),
+        ("Ari7", 5, "CHAR_NAME_INVALID_CHARACTER"),
     ];
     env.state()
         .borrow_mut()
-        .character_create_name_rejections
-        .extend(cases.map(|(name, reason)| (name.to_owned(), reason.to_owned())));
-    let status = "NameChoiceFrame.EditBox.NameAvailabilityState";
-    for (name, reason) in cases {
+        .character_create_name_validation
+        .extend(cases.map(|(name, status, _)| (name.to_owned(), status)));
+    let status = "CharacterCreateFrame.NameChoiceFrame.EditBox.NameAvailabilityState";
+    let mut observed = Vec::new();
+    for (name, _, reason) in cases {
         env.exec(&format!(
             "{status}:SetCheckDelaySeconds(0); {status}:CheckName('{name}')"
         ))
@@ -118,6 +119,10 @@ fn original_name_availability_shows_the_supplied_rejection_tooltip() {
             .unwrap();
         let expected: String = env.eval(&format!("return {reason}")).unwrap();
         assert!(!expected.is_empty());
-        assert_eq!(text, expected, "rejection for {name}");
+        observed.push((text, expected));
     }
+    assert!(
+        observed.iter().all(|(text, expected)| text == expected),
+        "rejection tooltips: {observed:?}"
+    );
 }

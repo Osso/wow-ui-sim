@@ -582,17 +582,20 @@ fn original_variables_loaded_gates_the_cooldown_broadcaster() {
 }
 
 #[test]
-fn original_world_map_starts_and_cancels_a_silent_reading_emote() {
+fn original_world_map_submits_read_then_cancel_emote_requests() {
+    use wow_ui_sim::lua_api::state::EmoteRequest;
+
     let env = load_game_ui();
-    env.exec("WorldMapFrame:Hide(); WorldMapFrame:Show(); assert(WorldMapFrame:IsShown())")
-        .unwrap();
-    let opened = env.state().borrow().active_map_reading_emote;
-    env.exec("WorldMapFrame:Hide(); assert(not WorldMapFrame:IsShown())")
-        .unwrap();
-    let closed = env.state().borrow().active_map_reading_emote;
-    env.state().borrow_mut().chat_messaging_lockdown = true;
+    env.exec("WorldMapFrame:Hide()").unwrap();
+    env.state().borrow_mut().emote_requests.clear();
     env.exec("WorldMapFrame:Show(); assert(WorldMapFrame:IsShown())")
         .unwrap();
-    let restricted = env.state().borrow().active_map_reading_emote;
-    assert_eq!((opened, closed, restricted), (true, false, false));
+    let shown = std::mem::take(&mut env.state().borrow_mut().emote_requests);
+    env.exec("WorldMapFrame:Hide(); assert(not WorldMapFrame:IsShown())")
+        .unwrap();
+    let hidden = std::mem::take(&mut env.state().borrow_mut().emote_requests);
+    assert_eq!(
+        (shown, hidden),
+        (vec![EmoteRequest::Read], vec![EmoteRequest::Cancel])
+    );
 }

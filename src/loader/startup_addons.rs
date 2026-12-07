@@ -129,8 +129,11 @@ pub fn discover_blizzard_startup_addons_with_tocs(
         return Vec::new();
     };
     let dependencies = implicit_blizzard_startup_dependencies();
+    let broadcaster_bootstrap =
+        insert_cooldown_broadcaster_bootstrap(&mut addons, &mut pool, screen);
     pull_startup_prerequisites(&mut addons, &mut pool, &dependencies, screen);
-    let bootstrap_names = insert_bootstrap_nodes(&mut addons, &mut pool, screen);
+    let mut bootstrap_names = insert_bootstrap_nodes(&mut addons, &mut pool, screen);
+    bootstrap_names.extend(broadcaster_bootstrap);
     topological_sort_addons_with_extra_dependencies_for_screen(addons, &dependencies, screen)
         .into_iter()
         .map(|(name, toc_path)| {
@@ -146,6 +149,23 @@ pub fn discover_blizzard_startup_addons_with_tocs(
             }
         })
         .collect()
+}
+
+// Keep the implicit order edge to Blizzard_Game without starting the relay
+// before its original VARIABLES_LOADED restriction check.
+fn insert_cooldown_broadcaster_bootstrap(
+    addons: &mut HashMap<String, TocEntry>,
+    pool: &mut HashMap<String, TocEntry>,
+    screen: ScreenKind,
+) -> Option<String> {
+    const ADDON: &str = "Blizzard_CooldownBroadcaster";
+    let (_, toc) = pool.get(ADDON)?;
+    if !uses_verified_load_with_semantics() || !is_eligible_bootstrap_root(ADDON, toc, screen) {
+        return None;
+    }
+    let (name, entry) = pool.remove_entry(ADDON)?;
+    addons.insert(name.clone(), entry);
+    Some(name)
 }
 
 fn insert_bootstrap_nodes(
