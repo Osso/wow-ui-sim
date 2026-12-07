@@ -13,6 +13,36 @@ pub struct TokenAuctionInfo {
     pub owner: String,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TokenAuctionSide {
+    Buy,
+    Sell,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TokenAuctionQuote {
+    pub side: TokenAuctionSide,
+    pub price: i64,
+    pub seconds_remaining: u32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TokenAuctionDecision {
+    pub quote: TokenAuctionQuote,
+    pub accepted: bool,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct SecureTokenState {
+    pub auction_quote: Option<TokenAuctionQuote>,
+    pub auction_decision: Option<TokenAuctionDecision>,
+    pub subscribed: bool,
+    pub game_time_minutes: u32,
+    pub redemption_logs_out: bool,
+    pub pending_redemption: Option<i32>,
+    pub submitted_redemption: Option<i32>,
+}
+
 /// `C_WowTokenPublic` backing state. Drives commerce eligibility,
 /// market price, the listed-token list, and the player's owned-token
 /// count surfaced via `UpdateTokenCount`. All fields default to the
@@ -47,6 +77,7 @@ pub struct WowTokenState {
     /// Forever server-set gate for the Auction House token category. PTR uses
     /// its native always-enabled override instead of this status input.
     pub auction_house_feature_enabled: bool,
+    pub secure: SecureTokenState,
 }
 
 impl Default for WowTokenState {
@@ -60,6 +91,7 @@ impl Default for WowTokenState {
             listed_auctionable: Vec::new(),
             owned_token_count: 0,
             auction_house_feature_enabled: false,
+            secure: SecureTokenState::default(),
         }
     }
 }
