@@ -336,8 +336,11 @@ fn get_pvp_power_healing(state: &mut LuaState) -> LuaResult<u32> {
 
 fn get_mastery_effect(state: &mut LuaState) -> LuaResult<u32> {
     let mastery = borrow_state(state)?.player.stats.mastery_pct();
-    push_stat_number(state, 8.0 + mastery)?;
-    push_stat_number(state, mastery)?;
+    // INFERRED from the existing linear 8 + rating-percentage model.
+    // Native specialization-specific coefficients are not known.
+    let bonus_coefficient = 1.0;
+    push_stat_number(state, 8.0 + mastery * bonus_coefficient)?;
+    push_stat_number(state, bonus_coefficient)?;
     Ok(2)
 }
 

@@ -80,8 +80,8 @@ fn mastery_tracks_existing_rating_and_effect_component() {
     for (rating, expected) in [(520, 4.0), (1040, 8.0)] {
         env.state().borrow_mut().player.stats.mastery_rating = rating;
         assert_outputs(&env, "GetMastery()", &[expected]);
-        let (total, component): (f64, f64) = env.eval("return GetMasteryEffect()").unwrap();
-        assert_eq!((total, component), (8.0 + expected, expected));
+        let (total, coefficient): (f64, f64) = env.eval("return GetMasteryEffect()").unwrap();
+        assert_eq!((total, coefficient), (8.0 + expected, 1.0));
     }
 }
 

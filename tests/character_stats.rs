@@ -150,13 +150,10 @@ fn test_get_haste_positive() {
 #[test]
 fn test_get_mastery_effect_two_values() {
     let env = env();
-    let (total, from_rating): (f64, f64) = env.eval("return GetMasteryEffect()").unwrap();
-    assert!(total > 0.0, "total mastery={total}");
-    assert!(from_rating > 0.0, "mastery from rating={from_rating}");
-    assert!(
-        total > from_rating,
-        "total={total} should include base mastery"
-    );
+    let (total, coefficient): (f64, f64) = env.eval("return GetMasteryEffect()").unwrap();
+    let rating_bonus: f64 = env.eval("return GetCombatRatingBonus(26)").unwrap();
+    assert_eq!(coefficient, 1.0);
+    assert_eq!(total, 8.0 + rating_bonus * coefficient);
 }
 
 #[test]

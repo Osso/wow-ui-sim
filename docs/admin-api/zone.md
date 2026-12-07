@@ -11,7 +11,7 @@ Sets the current zone name and ID.
 - **name** `string` -- Zone name (e.g., `"Orgrimmar"`, `"Stormwind City"`)
 - **zoneId** `number` -- Zone area ID
 - **Affects:** `GetZoneText()`, `GetCurrentMapAreaID()`
-- **Fires:** `ZONE_CHANGED_NEW_AREA`
+- **Fires:** `ZONE_CHANGED_NEW_AREA` synchronously after the new zone state is stored.
 - **Example:**
 ```lua
 A_Admin.SetZone("Orgrimmar", 1637)
@@ -24,7 +24,7 @@ Sets the current sub-zone name (interior area within a zone).
 
 - **name** `string` -- Sub-zone name (e.g., `"The Valley of Strength"`)
 - **Affects:** `GetSubZoneText()`
-- **Fires:** `ZONE_CHANGED`
+- **Fires:** `ZONE_CHANGED` synchronously after the new sub-zone state is stored. The original Minimap listener refreshes its persistent caption; no manual event dispatch is needed.
 - **Example:**
 ```lua
 A_Admin.SetSubZone("The Valley of Strength")
