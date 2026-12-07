@@ -9,7 +9,7 @@ This page records the Retail/Forever simulator history model. The public contrac
 - **INFERRED (host input):** the host supplies an ordered vector of primitive event values. The simulator does not synthesize combat events.
 - **INFERRED (fixture parity):** `ApplyFilterSettings` retains the supplied table value by identity in the compatibility state and Rust model. It does not prove native settings semantics.
 - **INFERRED (fixture parity):** a Forever empty secure current-entry or either profile’s empty current-event query returns one `nil`; VERIFIED (R88h169), Retail secure current-entry returns zero values when there is no current entry; empty newest/previous seeks return `false`; `ShouldShowCurrentEntry` returns `false` when no records exist.
-- **INFERRED (fixture parity):** a query with records returns the current record's values in order. host replacement selects the newest record. Default seeks scan matching rows, and `ignoreFilter` scans all rows. Exhaustion clears the current index and returns `false`; the original replay no longer emits the last row repeatedly. Native backward exhaustion is UNKNOWN.
+- **VERIFIED (R88h206, Retail 70688):** default secure count and seeks honor a usable filter list, and a failed seek can clear the cursor. Previous seek starts at the current record and selects the second eligible record. The simulator uses its inferred matcher for count and seek. The final native Lua sentinel is UNKNOWN; the simulator keeps its existing Boolean result.
 - **INFERRED (consumer test setup):** the original Blizzard_CombatLogProcessor consumes the supplied values newest-to-oldest. The test replaces only its message formatter so the record traversal does not depend on unrelated spell/text catalogs.
 
 ## Generated message output
@@ -27,7 +27,7 @@ This page records the Retail/Forever simulator history model. The public contrac
 ## Open questions and gaps
 
 - **UNKNOWN (R88bt):** exact native return arity and values for empty current-entry/current-event queries; cursor boundary behavior; visibility without entries; filter-settings schema and default; filter matching and combination; event ingestion; retention units/pruning; message-limit enforcement; and reset/lifecycle behavior.
-- **UNKNOWN:** restriction/taint behavior and secret-value handling.
+- **INFERRED (simulator policy, R88h206):** Retail keeps `C_CombatLogSecure` off ordinary globals and rejects tainted calls through aliases. Native refusal and secret-value handling remain UNKNOWN.
 - **VERIFIED (simulator scope):** no combat event producer is connected to this model; host input must supply records explicitly.
 
 ## Sources

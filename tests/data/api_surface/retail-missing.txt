@@ -513,8 +513,8 @@ C_LegendaryCrafting.MakeRuneforgeCraftDescription # not-yet
 C_LegendaryCrafting.UpgradeRuneforgeLegendary # not-yet
 C_LevelSquish.ConvertFollowerLevel # not-yet
 C_LevelSquish.ConvertPlayerLevel # not-yet
-C_LiveEvent.OnLiveEventBannerClicked # not-yet: Glue-only; game-screen audit does not run the Glue consumer
-C_LiveEvent.OnLiveEventPopupClicked # not-yet: Glue-only; game-screen audit does not run the Glue consumer
+C_LiveEvent.OnLiveEventBannerClicked # not-yet: Glue click notification has no modeled dispatcher
+C_LiveEvent.OnLiveEventPopupClicked # not-yet: Glue click notification has no modeled dispatcher
 C_LobbyMatchmakerInfo.EnterQueue # not-yet
 C_Log.LogMessageWithPriority # not-yet
 C_Log.LogWarningMessage # not-yet
