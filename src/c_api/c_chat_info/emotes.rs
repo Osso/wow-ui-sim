@@ -31,6 +31,8 @@ fn emote_text(token: &str, target: &str) -> Option<String> {
     match (token.to_ascii_uppercase().as_str(), target) {
         ("WAVE", "") => Some("You wave.".into()),
         ("CHEER", "") => Some("You cheer!".into()),
+        ("DANCE", "") => Some("You dance.".into()),
+        ("LAUGH", "") => Some("You laugh.".into()),
         ("WAVE", _) => Some(format!("You wave at {target}.")),
         ("CHEER", _) => Some(format!("You cheer at {target}!")),
         _ => None,
