@@ -18,7 +18,7 @@ Cached retail `ConsoleDocumentation.lua` defines all six required fields and com
 
 **INFERRED (Forever):** `ConsoleExec` reads or updates an existing CVar, using the same write restrictions as `SetCVar`. It returns false for an unknown command. The original console owns its typed command history; the simulator does not emulate native history for direct callers. **VERIFIED (R88h202):** execution uses the whole command name with ASCII case folding. Control-Tab matches substrings without case sensitivity; one native path prints quoted names and a count. **INFERRED:** the simulator prints the CVar catalog matches in catalog order. Complete native grammar and output across other providers are UNKNOWN. No scripts, macros, privileged commands, or arbitrary command execution are modeled.
 
-`tests/forever_startup_services.rs` covers the original console's CVar edits and Control-Tab messages.
+**VERIFIED (Retail pin):** `ConsoleDocumentation.lua:43,101` declares both globals, and `Blizzard_Console.toc:9–10` selects the original command and Control-Tab handlers. **INFERRED (Retail):** The same bounded CVar model applies to those handlers. `tests/api_gaps_76.rs` checks two different CVar writes and two separate Control-Tab matches. `tests/forever_startup_services.rs` checks those routes on Forever.
 
 The baseline empty-table test was stale since `2c78bff73` introduced state-backed CVar enumeration; it failed at master base `2a7915d14` with 1,653 records. Replace the assertion with observable runtime registration, record shape/type and command/CVar separation.
 
@@ -72,4 +72,4 @@ Revision 6726774 lists `GxMemReport` and `GxSimulateEvent` as commands, not CVar
 
 ## Out of scope
 
-Commands beyond the two documented 11.1.7, ten 11.2.7 and two 12.0.7 additions, macro/script records, native category/help metadata, command execution, full client catalog completeness and native-client conformance. Cached Forever `ConsoleDocumentation.lua` establishes the global and record shape; local Wowless `data/impl/ConsoleGetAllCommands.lua` supplies the CVar-only precedent, not native verification.
+Commands beyond the two documented 11.1.7, ten 11.2.7 and two 12.0.7 additions, macro/script records, native category/help metadata, execution of commands other than modeled CVar operations, full client catalog completeness and native-client conformance. Cached Forever `ConsoleDocumentation.lua` establishes the global and record shape; local Wowless `data/impl/ConsoleGetAllCommands.lua` supplies the CVar-only precedent, not native verification.

@@ -797,8 +797,6 @@ ConfirmBNRequestInviteFriend # not-yet
 ConfirmLootSlot # not-yet
 ConfirmTalentWipe # not-yet
 ConsoleEcho # not-yet
-ConsoleExec # not-yet
-ConsolePrintAllMatchingCommands # not-yet
 ConvertItemToBindToAccount # not-yet
 CreateAbbreviateConfig # not-yet: temporary Lua workaround
 CreateForbiddenFrame # not-yet
