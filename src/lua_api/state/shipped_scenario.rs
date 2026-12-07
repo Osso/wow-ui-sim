@@ -690,7 +690,6 @@ fn scenario_mail(
     count: i32,
     days_left: f32,
 ) -> MailMessage {
-    let item = crate::items::get_item(item_id).expect("scenario item catalog");
     MailMessage {
         id,
         sender: sender.into(),
@@ -698,11 +697,7 @@ fn scenario_mail(
         body: "Enjoy!".into(),
         money: 0,
         cod_amount: 0,
-        items: vec![MailAttachment {
-            item_id,
-            count,
-            quality: item.quality.into(),
-        }],
+        items: vec![scenario_mail_attachment(item_id, count)],
         days_left,
         was_read: false,
         was_returned: false,
@@ -711,6 +706,15 @@ fn scenario_mail(
         can_reply: true,
         is_gm: false,
         stationery_icon: 134327,
+    }
+}
+
+fn scenario_mail_attachment(item_id: u32, count: i32) -> MailAttachment {
+    let item = crate::items::get_item(item_id).expect("scenario item catalog");
+    MailAttachment {
+        item_id,
+        count,
+        quality: item.quality.into(),
     }
 }
 

@@ -1,3 +1,7 @@
+## [2026-12-07] implementation | Forever trade and mail controls
+
+[Consumer selection](investigations/consumer-selection-and-red-proof.md#forever-trade-and-mail-consumer-state) records the independent producer state and R88h203 limits.
+
 ## [2026-12-07] implementation | LFG and Recruit-A-Friend consumers
 
 [Consumer selection](investigations/consumer-selection-and-red-proof.md#retail-lfg-reward-status-and-backfill-consumers) records the Retail LFG and Retail/Forever Recruit-A-Friend paths and the limits of their observations.

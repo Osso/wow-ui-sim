@@ -11,13 +11,14 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 
 ## Forever inbox reads
 
-- [ ] VERIFIED (R88h203): a valid unread `GetInboxText(index)` read can set the header's `wasRead` bit before returning. INFERRED: the simulator applies that transition to the selected record on a body read and refreshes its unread-sender projection. Reading headers does not mark mail read. The simulator uses the original click handler's inbox refresh; native `MAIL_INBOX_UPDATE` timing is UNKNOWN.
+- [x] VERIFIED (R88h203): a valid unread `GetInboxText(index)` read can set the header's `wasRead` bit before returning. INFERRED: the simulator applies that transition to the selected record on a body read and refreshes its unread-sender projection. Reading headers does not mark mail read. The simulator uses the original click handler's inbox refresh; native `MAIL_INBOX_UPDATE` timing is UNKNOWN.
 - VERIFIED (Forever 70707): `Blizzard_MailFrame.toc:5–8` selects `MailFrame.lua:340,370–388,459–472,781–782`, which reads the body and refreshes the selected row through the inbox model.
 
 ## Forever Copy Letter
 
-- [ ] VERIFIED (R88h203): return 11 of `GetInboxHeaderInfo` reflects successful copying; return 4 of `GetInboxText` reflects eligibility and is false after copying. Only the selected record changes. Copy does not clear the body, claim money or attachments, or delete the inbox entry. The original reader may delete a payload-free copied letter when it closes (`MailFrame.lua:573–588`).
-- [ ] INFERRED host contract: a supplied eligible, nonempty letter can create one nonstacking, readable Plain Letter in a free general bag slot. Store the selected body, sender and subject with that item. If no slot is free, leave the inbox and inventory unchanged. Exact server eligibility, delivery timing, full-bag response and native item identity are UNKNOWN.
+- [x] VERIFIED (R88h203): return 11 of `GetInboxHeaderInfo` reflects successful copying; return 4 of `GetInboxText` reflects eligibility and is false after copying. Only the selected record changes. Copy does not clear the body, claim money or attachments, or delete the inbox entry. The original reader may delete a payload-free copied letter when it closes (`MailFrame.lua:573–588`).
+- [x] INFERRED host contract: a supplied eligible, nonempty letter can create one nonstacking, readable Plain Letter in a free general bag slot. Store the selected body, sender and subject with that item.
+- [ ] INFERRED: if no slot is free, leave the inbox and inventory unchanged. Exact server eligibility, delivery timing, full-bag response and native item identity are UNKNOWN.
 - VERIFIED (Forever 70707): `MailFrame.lua:766–784,987–992` consumes the flags and `MailFrame.xml:1245–1258` binds `TakeInboxTextItem(index)`. The selected `Blizzard_UIPanels_Game.toc:131–132` loads the original `Mainline/ItemTextFrame.lua:3–7,31–36,83–132,174–211` and XML; these call the existing legacy item-text APIs. No matching names occur in Forever's generated API documentation. Pinned `Item.csv` and `ItemSparse.csv` row 8383 identify the simulator's Plain Letter item (CSV SHA-256 `8b30348d54e54b6ee3ce4ff1ff46ac600f9b5c07290944330aa1d26045515539` and `618874efe2230345931ed7fd1937e42673f0b1135d2f3f9c1c9289be30512359`).
 
 ## How it works
