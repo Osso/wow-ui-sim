@@ -211,6 +211,31 @@ fn percent_health_from_guid_tracks_visible_units() {
         .unwrap();
 }
 
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_alert_builds_current_lfg_completion_reward() {
+    run(&["Blizzard_FrameXML"], LFG_COMPLETION_REWARD);
+}
+
+#[cfg(feature = "client-retail")]
+const LFG_COMPLETION_REWARD: &str = r#"
+    for _, case in ipairs({{3, 134400, 4000, 27, 25, 'item:6948'}, {5, 134414, 9000, 53, 39, 'item:6948:0:0:0:0:0:0:0:0:0:0:0:0'}}) do
+        local count, texture, money, xp, quantity, link = unpack(case)
+        A_Admin.SetLfgCompletionReward(([[{"name":"Reward %d", "typeId":1,"subtypeId":2,"icon":%d,
+          "moneyBase":%d,"moneyVar":20,"experienceBase":%d,"experienceVar":7,"numStrangers":2,
+          "rewards":[{"texture":%d,"quantity":%d,"isBonus":true,"bonusQuantity":%d,
+            "name":"Award","quality":1,"id":6948,"objectType":"item","link":"%s"}]}]]):format(
+            count, texture, money, xp, texture, quantity, count, link))
+        local data = AlertFrameMixin:BuildLFGRewardData()
+        assert(data.name == 'Reward '..count and data.iconTextureFile == texture)
+        assert(data.moneyAmount == money + 40 and data.experienceGained == xp + 14)
+        assert(data.numRewards == 1 and #data.rewards == 1)
+        local reward = data.rewards[1]
+        assert(reward.texturePath == texture and reward.quantity == quantity)
+        assert(reward.isBonus and reward.bonusQuantity == count and reward.rewardItemLink == link)
+    end
+"#;
+
 /// Retail GameTooltip health bar (Forever's tooltip does not watch GUIDs).
 #[cfg(feature = "client-retail")]
 #[test]

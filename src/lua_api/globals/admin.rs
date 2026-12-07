@@ -957,6 +957,8 @@ fn register_lfg_services(b: TableBuilder) -> LuaResult<TableBuilder> {
             "SetLFDRandomMembers",
             super::battlefield_lfg_probes::set_lfd_random_members,
         )?;
+    #[cfg(feature = "client-retail")]
+    let b = super::real::lfg_completion::register_admin(b)?;
     b.set_function(
         "SetLfgApplicationCounts",
         super::lfg_list::admin_set_application_counts,

@@ -908,9 +908,6 @@ GetHomePartyInfo # not-yet
 GetInspectTalent # not-yet
 GetJournalInfoForSpellConfirmation # not-yet
 GetLFGBootProposal # not-yet
-GetLFGCompletionReward # not-yet
-GetLFGCompletionRewardItem # not-yet
-GetLFGCompletionRewardItemLink # not-yet
 GetLFGDungeonRewardCapBarInfo # not-yet
 GetLFGDungeonRewardLink # not-yet
 GetLFGDungeonShortageRewardInfo # not-yet

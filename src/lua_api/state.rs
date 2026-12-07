@@ -1024,6 +1024,8 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "client-retail")]
             lfd_shortage_offers: HashMap::new(),
             lfg_tooltip_reward_groups: Vec::new(),
+            #[cfg(feature = "client-retail")]
+            lfg_completion: None,
             lfd_enabled_dungeons: ::std::collections::HashMap::new(),
             lfd_collapsed_headers: Default::default(),
             lfd_random_members: Default::default(),
