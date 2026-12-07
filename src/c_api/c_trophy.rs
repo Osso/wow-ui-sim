@@ -1,3 +1,4 @@
+//! VERIFIED R88h190: native row and out-of-range return shapes.
 //! INFERRED: local monument catalog, saved selection and live preview.
 //! Retail Blizzard_GarrisonUI/Mainline/Blizzard_GarrisonMonumentUI.lua:8–108.
 
@@ -12,7 +13,7 @@ pub const MATCH_CONDITION_SUCCESS: i32 = 57;
 
 #[derive(Debug, Clone, Default)]
 pub struct MonumentState {
-    /// Index zero represents the unadorned monument; subsequent rows are choices.
+    /// One-based API indices address this zero-based catalog.
     pub trophies: Vec<MonumentTrophy>,
     pub saved_id: Option<u32>,
     pub preview_id: Option<u32>,
@@ -21,9 +22,9 @@ pub struct MonumentState {
 #[derive(Debug, Clone)]
 pub struct MonumentTrophy {
     pub id: u32,
-    pub name: String,
+    pub name: Option<String>,
     pub lock_code: i32,
-    pub lock_reason: Option<u32>,
+    pub lock_reason: u32,
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
@@ -57,11 +58,7 @@ fn load_selected(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn count(state: &mut LuaState) -> LuaResult<u32> {
-    let count = borrow_state(state)?
-        .monument
-        .trophies
-        .len()
-        .saturating_sub(1);
+    let count = borrow_state(state)?.monument.trophies.len();
     state.push(Val::Num(count as f64));
     Ok(1)
 }
@@ -73,15 +70,27 @@ fn selected(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn info_by_index(state: &mut LuaState) -> LuaResult<u32> {
-    let index = u32::from_stack(state, 1)? as usize;
-    let row = borrow_state(state)?.monument.trophies.get(index).cloned();
+    let index = i32::from_stack(state, 1)?;
+    let row = {
+        let sim = borrow_state(state)?;
+        index
+            .checked_sub(1)
+            .and_then(|i| usize::try_from(i).ok())
+            .and_then(|i| sim.monument.trophies.get(i))
+            .cloned()
+    };
     let Some(row) = row else {
-        return Ok(0);
+        state.push(Val::Num(0.0));
+        state.push(Val::Num(f64::from(MATCH_CONDITION_SUCCESS)));
+        return Ok(2);
     };
     state.push(Val::Num(f64::from(row.id)));
     state.push(Val::Num(f64::from(row.lock_code)));
-    state.push(row.lock_reason.map_or(Val::Nil, |v| Val::Num(f64::from(v))));
-    let name = create_string(state, &row.name);
+    state.push(Val::Num(f64::from(row.lock_reason)));
+    let name = row
+        .name
+        .as_deref()
+        .map_or(Val::Nil, |name| create_string(state, name));
     state.push(name);
     Ok(4)
 }
@@ -89,7 +98,7 @@ fn info_by_index(state: &mut LuaState) -> LuaResult<u32> {
 fn change_preview(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
     let mut sim = borrow_state_mut(state)?;
-    if sim.monument.trophies.iter().any(|row| row.id == id) {
+    if id == 0 || sim.monument.trophies.iter().any(|row| row.id == id) {
         sim.monument.preview_id = Some(id);
     }
     Ok(0)
@@ -98,11 +107,12 @@ fn change_preview(state: &mut LuaState) -> LuaResult<u32> {
 fn save_selection(state: &mut LuaState) -> LuaResult<u32> {
     let id = u32::from_stack(state, 1)?;
     let mut sim = borrow_state_mut(state)?;
-    if sim
-        .monument
-        .trophies
-        .iter()
-        .any(|row| row.id == id && row.lock_code == MATCH_CONDITION_SUCCESS)
+    if id == 0
+        || sim
+            .monument
+            .trophies
+            .iter()
+            .any(|row| row.id == id && row.lock_code == MATCH_CONDITION_SUCCESS)
     {
         sim.monument.saved_id = Some(id);
         sim.monument.preview_id = Some(id);

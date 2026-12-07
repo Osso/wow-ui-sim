@@ -108,7 +108,7 @@ fn register_retail(
     Ok(())
 }
 
-// INFERRED: CharacterSelect.lua:1797–1804 and registered persistent CVar names.
+// VERIFIED R88h190 (Retail 70688): numeric expansion IDs and persistent CVar mappings.
 const UPGRADE_POPUP: &str = "seenCharacterUpgradePopup";
 const TRIAL_POPUP: &str = "seenExpansionTrialPopup";
 

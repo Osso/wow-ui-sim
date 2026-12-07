@@ -1012,7 +1012,8 @@ fn original_monument_panel_previews_saves_and_reverts_supplied_trophies(env: &Wo
         if extra {
             env.exec("GarrisonMonuntmentFrame_UpdateSelectedTrophyID(1); assert(GarrisonMonumentFrame.Text:GetText() == 'Extra')").unwrap();
         }
-        env.exec("GarrisonMonuntmentFrame_UpdateSelectedTrophyID(1); assert(GarrisonMonumentFrame.Text:GetText() == 'Empty')").unwrap();
+        env.exec("GarrisonMonuntmentFrame_UpdateSelectedTrophyID(1); assert(not GarrisonMonumentFrame.Body.Lock:IsShown())").unwrap();
+        assert_eq!(env.state().borrow().monument.preview_id, Some(0));
         env.exec("GarrisonMonuntmentFrame_UpdateSelectedTrophyID(-1)").unwrap();
         assert_eq!(env.state().borrow().monument.preview_id, Some(base + if extra {4} else {3}));
     }
@@ -1022,11 +1023,11 @@ fn original_monument_panel_previews_saves_and_reverts_supplied_trophies(env: &Wo
 #[cfg(feature = "client-retail")]
 fn supply_monument(env: &WowLuaEnv, base: u32, first: &str, second: &str, extra: bool) {
     use wow_ui_sim::c_api::c_trophy::{MATCH_CONDITION_SUCCESS, MonumentState, MonumentTrophy};
-    let mut trophies: Vec<_> = [(base, "Empty", MATCH_CONDITION_SUCCESS), (base+1, first, MATCH_CONDITION_SUCCESS),
+    let mut trophies: Vec<_> = [(base+1, first, MATCH_CONDITION_SUCCESS),
         (base+2, second, MATCH_CONDITION_SUCCESS), (base+3, "Locked", 34)]
-        .into_iter().map(|(id,name,lock_code)| MonumentTrophy {id,name:name.to_string(),lock_code,lock_reason:None}).collect();
+        .into_iter().map(|(id,name,lock_code)| MonumentTrophy {id,name:Some(name.to_string()),lock_code,lock_reason:0}).collect();
     if extra {
-        trophies.push(MonumentTrophy {id:base+4,name:"Extra".to_string(),lock_code:MATCH_CONDITION_SUCCESS,lock_reason:None});
+        trophies.push(MonumentTrophy {id:base+4,name:Some("Extra".to_string()),lock_code:MATCH_CONDITION_SUCCESS,lock_reason:0});
     }
     env.state().borrow_mut().monument = MonumentState {trophies, saved_id: Some(base+1), preview_id: Some(base+1)};
 }
