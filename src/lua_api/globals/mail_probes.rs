@@ -269,9 +269,24 @@ fn get_inbox_item_link(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+fn read_inbox_body(state: &LuaState, raw_index: f64) -> Option<MailMessage> {
+    if ACTIVE != ClientProfile::WowForever {
+        return inbox_entry(state, raw_index);
+    }
+    let index = mailbox_index(raw_index)?;
+    let mut sim = borrow_state_mut(state).ok()?;
+    let mail = sim.player.inbox.get_mut(index)?;
+    let newly_read = !std::mem::replace(&mut mail.was_read, true);
+    let snapshot = mail.clone();
+    if newly_read {
+        sim.player.refresh_pending_mail_senders();
+    }
+    Some(snapshot)
+}
+
 fn get_inbox_text(state: &mut LuaState) -> LuaResult<u32> {
     let raw_index = Option::<f64>::from_stack(state, 1)?.unwrap_or(0.0);
-    let Some(mail) = inbox_entry(state, raw_index) else {
+    let Some(mail) = read_inbox_body(state, raw_index) else {
         return Ok(0);
     };
     let body = create_string(state, &mail.body);
