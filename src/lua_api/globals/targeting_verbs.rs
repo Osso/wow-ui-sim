@@ -225,11 +225,12 @@ pub fn target_unit(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `FocusUnit(unit)` — resolve token, set `current_focus`.
 pub fn focus_unit(state: &mut LuaState) -> LuaResult<u32> {
-    let token = match Option::<String>::from_stack(state, 1)? {
-        Some(t) => t,
-        None => return Ok(0),
-    };
-    let new_focus = resolve_token_to_target_info(state, &token)?;
+    let name = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let token = if name.is_empty() { "target" } else { &name };
+    let new_focus = resolve_token_to_target_info(state, token)?;
+    if name.is_empty() && new_focus.is_none() {
+        return Ok(0);
+    }
     {
         let mut st = borrow_state_mut(state)?;
         st.current_focus = new_focus;
@@ -238,27 +239,38 @@ pub fn focus_unit(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn assisted_target_for_unit(state: &mut LuaState, token: &str) -> LuaResult<Option<TargetInfo>> {
-    let Some(unit) = resolve_token_to_target_info(state, token)? else {
-        return Ok(None);
-    };
-    if unit.is_enemy {
-        let st = borrow_state(state)?;
-        return Ok(Some(player_target_info(&st)));
+fn target_snapshot_for_guid(sim: &SimState, guid: &str) -> Option<TargetInfo> {
+    let player = player_target_info(sim);
+    if player.guid == guid {
+        return Some(player);
     }
-    Ok(Some(default_enemy_target_info()))
+    if let Some(unit) = sim
+        .current_target
+        .iter()
+        .chain(sim.current_focus.iter())
+        .chain(sim.enemy_pool.iter())
+        .find(|unit| unit.guid == guid)
+    {
+        return Some(unit.clone());
+    }
+    (0..sim.party_members.len())
+        .find(|&index| super::unit_misc::party_guid_for_index(index) == guid)
+        .and_then(|index| resolve_party_token(sim, &format!("party{}", index + 1)))
 }
 
-/// `AssistUnit(unit)` — target the selected unit's simulated target.
+fn assisted_target_for_unit(sim: &SimState, token: &str) -> Option<TargetInfo> {
+    let token = token.to_ascii_lowercase();
+    resolve_unit_snapshot(sim, &token)?;
+    let guid = sim.unit_target_guids.get(&token)?;
+    target_snapshot_for_guid(sim, guid)
+}
+
+/// `AssistUnit(unit)` — select the supplied target of the named or current unit.
 pub fn assist_unit(state: &mut LuaState) -> LuaResult<u32> {
-    let token = match Option::<String>::from_stack(state, 1)? {
-        Some(t) => t,
-        None => return Ok(0),
-    };
-    let Some(new_target) = assisted_target_for_unit(state, &token)? else {
-        return Ok(0);
-    };
-    select_target(state, Some(new_target))
+    let name = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let token = if name.is_empty() { "target" } else { &name };
+    let candidate = assisted_target_for_unit(&*borrow_state(state)?, token);
+    select_candidate(state, candidate)
 }
 
 /// `ClearTarget()` — clear `current_target`, snapshot to `previous_target`.

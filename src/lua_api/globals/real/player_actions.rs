@@ -104,8 +104,9 @@ fn toggle_sheath(state: &mut LuaState) -> LuaResult<u32> {
 /// `FollowUnit(name, exactMatch)`: `name` is a unit token or a visible unit's name.
 fn follow_unit(state: &mut LuaState) -> LuaResult<u32> {
     let name = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let token = if name.is_empty() { "target" } else { &name };
     let exact = matches!(stack_val(state, 2), Val::Bool(true));
-    let Some(leader) = resolve_follow_name(state, &name, exact)? else {
+    let Some(leader) = resolve_follow_name(state, token, exact)? else {
         return Ok(0);
     };
     borrow_state_mut(state)?.player_actions.following = Some(leader.clone());
