@@ -51,6 +51,10 @@ pub struct CursorStorage {
     /// Grid flag: set by grid-showing pickups, cleared by the shared clear.
     pub grid_shown: bool,
     pub(crate) bag_details: Option<BagCursorDetails>,
+    /// Current item location reported by an inventory tooltip's mouse-enter handler.
+    pub hovered_item: Option<crate::lua_api::state::ItemLocationData>,
+    /// Whether the pointer is over the other participant's trade item.
+    pub hovering_trade_item: bool,
 }
 
 impl Default for CursorStorage {
@@ -65,6 +69,8 @@ impl Default for CursorStorage {
             stored_item_id: 0,
             grid_shown: false,
             bag_details: None,
+            hovered_item: None,
+            hovering_trade_item: false,
         }
     }
 }

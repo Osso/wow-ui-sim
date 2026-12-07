@@ -5,10 +5,12 @@
 //! `ShowBuybackSellCursor`; no pinned Forever `Blizzard_APIDocumentationGenerated`
 //! file declares that name, so the contract follows the Retail 12.1.5/70688
 //! native evidence reused here. Forever-specific parity is INFERRED.
+use crate::c_api::item_location::{ItemSlot, read_numeric_item_slot};
 use crate::lua_api::globals::real::cursor_model;
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, val_to_string};
-use crate::lua_bridge::stack_val;
+use crate::lua_api::state::ItemLocationData;
+use crate::lua_bridge::{FromStack, stack_val};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
@@ -25,7 +27,45 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "HideRepairCursor", hide_repair_cursor)?;
     LuaApiMut::register_function(lua, "InRepairMode", in_repair_mode)?;
     LuaApiMut::register_function(lua, "SetCursor", set_cursor)?;
-    LuaApiMut::register_function(lua, "ResetCursor", reset_cursor)
+    LuaApiMut::register_function(lua, "ResetCursor", reset_cursor)?;
+    register_item_hover(lua)
+}
+
+fn register_item_hover(lua: &mut rilua::Lua) -> LuaResult<()> {
+    // GameCursorDocumentation.lua:14–16, 136–153 (Retail, PTR, Forever).
+    LuaApiMut::register_function(lua, "SetCursorHoveredItem", set_hovered_item)?;
+    LuaApiMut::register_function(lua, "ClearCursorHoveredItem", clear_hovered_item)?;
+    LuaApiMut::register_function(lua, "SetCursorHoveredItemTradeItem", set_trade_hover)
+}
+
+fn set_hovered_item(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = read_numeric_item_slot(state, stack_val(state, 1))
+        .ok_or_else(|| rilua::runtime_error("SetCursorHoveredItem: invalid ItemLocation"))?;
+    // INFERRED: retain the reported location, not the held cursor payload.
+    let location = match slot {
+        ItemSlot::Equipment(slot) => ItemLocationData {
+            equipment_slot_index: Some(slot),
+            ..Default::default()
+        },
+        ItemSlot::Bag(bag, slot) => ItemLocationData {
+            bag_id: Some(bag),
+            slot_index: Some(slot),
+            ..Default::default()
+        },
+    };
+    borrow_state_mut(state)?.cursor_storage.hovered_item = Some(location);
+    Ok(0)
+}
+
+fn clear_hovered_item(state: &mut LuaState) -> LuaResult<u32> {
+    borrow_state_mut(state)?.cursor_storage.hovered_item = None;
+    Ok(0)
+}
+
+fn set_trade_hover(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = bool::from_stack(state, 1)?;
+    borrow_state_mut(state)?.cursor_storage.hovering_trade_item = enabled;
+    Ok(0)
 }
 
 fn presentation_allowed(state: &LuaState) -> LuaResult<bool> {

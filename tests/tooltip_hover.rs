@@ -11,6 +11,64 @@ use tooltip_hover_helpers::{open_character_panel, refresh_buff_frame};
 #[cfg(not(feature = "client-wrath"))]
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn equipment_hover_env() -> WowLuaEnv {
+    let env = setup_full_env();
+    env.exec("A_Admin.EquipItem(1, 268291); A_Admin.EquipItem(2, 250247)")
+        .unwrap();
+    open_character_panel(&env);
+    env
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_equipment_tooltip_records_hovered_item_location() {
+    let env = equipment_hover_env();
+    for (button, slot) in [("CharacterHeadSlot", 1), ("CharacterNeckSlot", 2)] {
+        env.exec(&format!("PaperDollItemSlotButton_OnEnter({button})"))
+            .unwrap();
+        let sim = env.state().borrow();
+        let location = sim.cursor_storage.hovered_item.as_ref();
+        assert_eq!(location.and_then(|item| item.equipment_slot_index), Some(slot));
+        assert!(sim.cursor_item.is_none(), "hover must not pick up the item");
+    }
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_equipment_tooltip_leave_clears_hovered_location() {
+    use wow_ui_sim::lua_api::state::ItemLocationData;
+    let env = equipment_hover_env();
+    for (button, slot) in [("CharacterHeadSlot", 1), ("CharacterNeckSlot", 2)] {
+        env.state().borrow_mut().cursor_storage.hovered_item = Some(ItemLocationData {
+            equipment_slot_index: Some(slot),
+            ..Default::default()
+        });
+        env.exec(&format!("PaperDollItemSlotButton_OnLeave({button})"))
+            .unwrap();
+        assert!(env.state().borrow().cursor_storage.hovered_item.is_none(),
+            "leaving {button} must clear its reported location");
+    }
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_trade_tooltip_toggles_trade_item_hover() {
+    let env = setup_full_env();
+    env.exec("InitiateTrade('Jaina'); FireEvent('TRADE_SHOW')")
+        .unwrap();
+    for (button, script, expected) in [
+        ("TradeRecipientItem1ItemButton", "OnEnter", true),
+        ("TradeRecipientItem2ItemButton", "OnLeave", false),
+    ] {
+        env.state().borrow_mut().cursor_storage.hovering_trade_item = !expected;
+        env.exec(&format!("{button}:GetScript('{script}')({button})"))
+            .unwrap();
+        assert_eq!(env.state().borrow().cursor_storage.hovering_trade_item, expected,
+            "original recipient {script} must update the hovered trade state");
+    }
+}
+
 #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
 #[test]
 fn blizzard_tooltip_process_info_rejects_empty_or_ownerless_show() {

@@ -93,15 +93,29 @@ Swapping an owned item with a bag or equipment slot places the displaced item th
 - A missing record projects zero values but does not change the mode or clear the cursor. VERIFIED (WM46).
 - VERIFIED (R72): PTR ordinary Spell and spell-valued Action cursors use the five-position tuple, with selected spell ID at position 4 and an optional related ID at position 5. The simulator uses its main-book slot or 0, emits `"spell"`, and returns nil at position 5 because it has no pet-book slot ordering or related-ID data; it does not claim native parity for a non-nil related ID. `PetAction`, Retail, and Forever projections do not change.
 
+### Hovered items (Retail, PTR and Forever)
+
+VERIFIED: pinned `Blizzard_APIDocumentationGenerated/GameCursorDocumentation.lua:14–16,136–153` declares the three hover actions, with no return values. Retail `Blizzard_UIPanels_Game_Mainline.toc:20–21,35–36` selects the equipment and trade tooltip handlers. Forever `Blizzard_UIPanels_Game.toc:53,60,116–117` selects the Camelot equipment and Mainline trade handlers.
+
+INFERRED: the simulator must retain the current hover context independently of the held cursor payload:
+
+- `SetCursorHoveredItem(itemLocation)` copies the supplied bag/slot or equipment slot location; later hover input replaces that location.
+- `ClearCursorHoveredItem()` clears the reported location without picking up or dropping any item.
+- `SetCursorHoveredItemTradeItem(enabled)` records whether the original recipient trade tooltip is under the pointer.
+
+UNKNOWN: native invalid-location behavior, hover interaction with the display selector, and any native notifications. Rendering changes and native secret-argument policy are not part of this contract.
+
 ## Original consumers
 
 - `Blizzard_MainMenuBarBagButtons/Shared/MainMenuBarBagManager.lua` reads `CURSOR_CHANGED`'s new cursor type and expands the bag bar for Item, Merchant and GuildBank cursors.
 - `Blizzard_ActionBar/Shared/ActionBar.lua` (`ActionBarMixin`) shows and hides all action buttons on `ACTIONBAR_SHOWGRID` and `ACTIONBAR_HIDEGRID`.
 - PTR `ActionButton.lua` checks `C_ActionBar.SpellMatchesActionSpellTypeRestriction` before `PlaceAction`; see the [action spell restriction contract](action-spell-type-restriction.md).
+- Retail `Blizzard_UIPanels_Game/Mainline/PaperDollFrame.lua:1761–1786`, Forever `Camelot/PaperDollFrame.lua:2255–2280`, and both `Mainline/TradeFrame.xml:102–114` report tooltip pointer entry and exit.
 
 ## Implementation inventory
 
-- `src/lua_api/globals/real/cursor_model.rs` — native cursor transitions and supported projections.
+- `src/lua_api/globals/real/cursor_model.rs` — native cursor transitions, hover context and supported projections.
+- `src/lua_api/globals/real/cursor_presentation.rs` — cursor presentation and hover actions.
 - `src/lua_api/globals/inventory_verbs.rs` — action-slot pickup, placement, and slot notifications.
 - `src/lua_api/state/sim_state.rs` — pending PTR cooldown-update state.
 - `src/lua_api/env_runtime.rs` — coalesced cooldown event delivery after OnUpdate.
@@ -109,6 +123,7 @@ Swapping an owned item with a bag or equipment slot places the displaced item th
 ## Tests asserting this spec
 
 - `tests/cursor_model_api.rs` — Retail cursor modes, projections, and clear/place events.
+- `tests/tooltip_hover.rs` — original equipment tooltip reports two slot locations, its leave handler clears the current location, and recipient trade hover scripts switch the trade hover flag.
 - `tests/action_bar_drag.rs` — PTR ActionButton drag, swap, security, locking, tuple, and slot-range behavior.
 - `tests/merchant_cursor.rs` — PTR and Retail merchant pickup projection, index handling, clear behavior, and PTR PlaceAction behavior.
 
