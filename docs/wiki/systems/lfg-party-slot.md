@@ -11,6 +11,7 @@ The Retail active party association is separate from both queue entries and the 
 ## Sources
 
 - [LFG party slot contract](../../specs/lfg-party-slot.md)
+- [Backfill read and request](../../specs/lfg-backfill-eligibility.md)
 - [C_LFGInfo model](../../../src/c_api/c_lfg_info.rs)
 - [Original consumer test](../../../tests/lfg_queue_consumers.rs)
 

@@ -1,3 +1,7 @@
+## [2026-12-07] implementation | LFG and Recruit-A-Friend consumers
+
+[Consumer selection](investigations/consumer-selection-and-red-proof.md#retail-lfg-reward-status-and-backfill-consumers) records the Retail LFG and Retail/Forever Recruit-A-Friend paths and the limits of their observations.
+
 ## [2026-12-07] implementation | Forever basic service reads
 
 [Selected Forever consumers](investigations/consumer-selection-and-red-proof.md#forever-basic-service-consumers) connect combat history, social UI, narration, warnings and tutorial choices to simulator inputs.

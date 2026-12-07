@@ -2,6 +2,12 @@
 
 Lessons learned on 2026-10-23: cached Blizzard source is not proof of a runtime-selected consumer, and a passing consumer boundary is not necessarily producer acceptance. Findings below came from static reachability and test reviews; they do not claim executed RED/GREEN.
 
+## Retail LFG reward, status and backfill consumers
+
+- **VERIFIED (Retail selected TOCs):** `Blizzard_GroupFinder_Mainline.toc:12–15` selects the reward click, ready popup, and role restriction tooltip. `Blizzard_QueueStatusFrame_Mainline.toc:7–8` selects the battleground title and suspended player text. See [reward links](../../specs/lfg-legacy-reward-links.md) and [queue presentation](../../specs/lfg-role-check-presentation.md).
+- **VERIFIED (Retail 70688, R88h197):** the backfill read returns four results. `Shared/LFGFrame.lua:2154` reads three, so the cover assertion cannot verify result four. An independent assertion checks the [classification](../../specs/lfg-backfill-eligibility.md) without treating it as UI output. The continue dialog calls the request without checking its result.
+- **VERIFIED (Retail and Forever selected TOCs):** `Blizzard_RecruitAFriend.toc:6–8` selects the requirement tooltip, reward button, and generate-link button. See the [RAF contract](../../specs/raf-activity-requests.md). The button's 0.3-second update is not evidence of server settlement.
+
 ## Forever basic service consumers
 
 - **VERIFIED (Forever cache selection):** `Blizzard_CombatLog.toc:3–8` selects the original quick filters and depends on the processor. `Blizzard_CombatLogBase.toc:10` selects the color lookup. `Blizzard_DeprecatedCombatLog.toc:5–8` selects the original clear alias, whose event reaches the chat driver. See [command and history contracts](../../specs/combat-log-history-state.md).
