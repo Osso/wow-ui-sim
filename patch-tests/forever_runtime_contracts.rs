@@ -171,3 +171,41 @@ fn forever_shard_transfer_popup_confirms_current_offer() {
         Some("shard-b")
     );
 }
+
+#[test]
+fn forever_spell_intro_callbacks_consume_pending_spells() {
+    let env = crate::common::forever_game_env();
+    env.exec(
+        r#"
+        local intro = CreateFrame('Frame','Lane17IntroProbe',UIParent,'IconIntroTemplate')
+        local source = debug.getinfo(IconIntroFlyinAnimMixin.OnAnimFinished,'S').source
+        assert(source:find('Blizzard_FrameXML/IconIntroAnimation.lua',1,true),source)
+        local function complete(spell,slot)
+            intro.icon.spellID, intro.icon.slot = spell, slot
+            intro.icon.button = _G['ActionButton'..slot]
+            intro.icon.flyin:OnAnimFinished()
+        end
+        for _,row in ipairs({{853,1},{635,2}}) do
+            A_Admin.ClearActionSlot(row[2])
+            A_Admin.SetPendingSpellIntro(row[1])
+            complete(row[1],row[2])
+            local kind,id=GetActionInfo(row[2])
+            assert(kind=='spell' and id==row[1])
+        end
+        A_Admin.SetUsingGamepad(true); A_Admin.AdvanceTime(.6)
+        assert(InputUtil.IsGamepadUIEnabled())
+        local tracker = GamepadIconIntroTracker
+        source = debug.getinfo(tracker.OnEvent,'S').source
+        assert(source:find('Blizzard_GamepadActionBars/IconIntro.lua',1,true),source)
+        local page = GamepadMainActionBarFrame.PageUnit:GetCurrentPage()
+        tracker.iconList = {}
+        for slot=1,32 do tracker.iconList[slot]={icon={page=page,pageUnitSlotID=slot}} end
+        for _,spell in ipairs({853,635}) do
+            A_Admin.SetPendingSpellIntro(spell)
+            tracker:OnEvent('SPELL_PUSHED_TO_ACTIONBAR',spell)
+        end
+    "#,
+    )
+    .unwrap();
+    assert!(env.state().borrow().pending_spell_intros.is_empty());
+}
