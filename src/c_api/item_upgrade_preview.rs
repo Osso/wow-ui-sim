@@ -1,9 +1,12 @@
 //! Supplied owned-item upgrade previews and free bag-item preview transitions.
 use super::item_location::ItemSlot;
+use super::item_spell::item_equip::{ensure_identity, find_identity_slot, identity_at};
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
+use crate::lua_api::state::SimState;
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::{LuaResult, RustFn, Val, runtime_error, vm::state::LuaState};
 use serde::Deserialize;
+use std::collections::HashMap;
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -17,6 +20,46 @@ pub(crate) struct UpgradePreview {
     effects: Vec<(String, Option<String>)>,
     #[serde(default)]
     pvp_levels: Option<(u32, u32)>,
+}
+
+#[derive(Default)]
+pub(crate) struct ItemUpgradePreviews {
+    supplied: HashMap<u32, UpgradePreview>,
+    advanced: HashMap<u64, UpgradePreview>,
+    selected: Option<u64>,
+}
+
+pub(crate) fn select_item(sim: &mut SimState, slot: Option<ItemSlot>) {
+    sim.item_upgrade_previews.selected = slot.and_then(|slot| ensure_identity(sim, slot));
+}
+
+// VERIFIED (R88h201, Retail 70688): level, link and tooltip resolve the same
+// selected instance. Simulator identity remains stable when an item moves.
+pub(crate) fn selected_slot(sim: &SimState) -> Option<ItemSlot> {
+    find_identity_slot(sim, sim.item_upgrade_previews.selected?)
+}
+
+pub(crate) fn owned_level(sim: &SimState, slot: ItemSlot) -> Option<u32> {
+    let identity = identity_at(sim, slot)?;
+    Some(
+        sim.item_upgrade_previews
+            .advanced
+            .get(&identity)?
+            .current_item_level,
+    )
+}
+
+pub(crate) fn preview_level(sim: &SimState, slot: ItemSlot) -> Option<u32> {
+    Some(preview_for_slot(sim, slot)?.current_item_level)
+}
+
+fn preview_for_slot(sim: &SimState, slot: ItemSlot) -> Option<&UpgradePreview> {
+    let previews = &sim.item_upgrade_previews;
+    let identity = identity_at(sim, slot)?;
+    previews
+        .advanced
+        .get(&identity)
+        .or_else(|| previews.supplied.get(&slot.item_id(sim)?))
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
@@ -51,6 +94,7 @@ fn supply(state: &mut LuaState) -> LuaResult<u32> {
     }
     borrow_state_mut(state)?
         .item_upgrade_previews
+        .supplied
         .insert(item_id, preview);
     Ok(0)
 }
@@ -60,10 +104,7 @@ fn selected_preview(state: &mut LuaState) -> LuaResult<Option<UpgradePreview>> {
         return Ok(None);
     };
     let sim = borrow_state(state)?;
-    let id = slot.item_id(&sim);
-    Ok(id
-        .and_then(|id| sim.item_upgrade_previews.get(&id))
-        .cloned())
+    Ok(preview_for_slot(&sim, slot).cloned())
 }
 
 fn item_info(state: &mut LuaState) -> LuaResult<u32> {
@@ -159,12 +200,7 @@ fn upgrade(state: &mut LuaState) -> LuaResult<u32> {
         dispatch_event_now(state, "ITEM_UPGRADE_FAILED", &[])?;
         return Ok(0);
     };
-    let completed = {
-        let mut sim = borrow_state_mut(state)?;
-        slot.item_id(&sim)
-            .and_then(|id| sim.item_upgrade_previews.get_mut(&id))
-            .is_some_and(|preview| advance_free_preview(preview, count))
-    };
+    let completed = advance_owned_preview(&mut *borrow_state_mut(state)?, slot, count);
     if completed {
         dispatch_event_now(state, "ITEM_UPGRADE_MASTER_UPDATE", &[])?;
         dispatch_event_now(state, "BAG_UPDATE", &[Val::Num(f64::from(bag))])?;
@@ -172,6 +208,20 @@ fn upgrade(state: &mut LuaState) -> LuaResult<u32> {
         dispatch_event_now(state, "ITEM_UPGRADE_FAILED", &[])?;
     }
     Ok(0)
+}
+
+fn advance_owned_preview(sim: &mut SimState, slot: ItemSlot, count: u32) -> bool {
+    let Some(identity) = identity_at(sim, slot) else {
+        return false;
+    };
+    let Some(mut preview) = preview_for_slot(sim, slot).cloned() else {
+        return false;
+    };
+    if !advance_free_preview(&mut preview, count) {
+        return false;
+    }
+    sim.item_upgrade_previews.advanced.insert(identity, preview);
+    true
 }
 
 fn free_rank(row: &serde_json::Value) -> bool {
