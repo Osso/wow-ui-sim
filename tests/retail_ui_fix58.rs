@@ -208,7 +208,7 @@ const POSSESS: &str = r#"
         A_Admin.SetPossessBarVisible(true); A_Admin.FireEvent('UPDATE_POSSESS_BAR'); tick()
     end
     for _, first in ipairs({116,133}) do
-        A_Admin.SetPossessionSpellID(nil)
+        A_Admin.SetPossessionSpellID(0)
         publish(first); check(first, 'startup')
         A_Admin.SetPossessionSpellID(first)
         local nextSpell = first == 116 and 133 or 116
