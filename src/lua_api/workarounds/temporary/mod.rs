@@ -320,5 +320,3 @@ pub(crate) mod wrath_arena_roster;
 pub(crate) mod wrath_trade_skill_filters;
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 pub(crate) mod zone_story_default;
-
-pub(crate) mod retail_spellbook_legacy;

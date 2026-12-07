@@ -101,9 +101,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(feature = "retail-12-0-0"))]
     lua.exec(PRE_12_0_0_SPELL_GLOBALS_LUA)?;
     lua.exec(LEGACY_SPELL_GLOBALS_LUA)?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-        super::retail_spellbook_legacy::register_selected(lua)?;
-    } else {
+    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
         lua.exec(NON_RETAIL_SPELL_ALIASES_LUA)?;
         lua.exec(NON_RETAIL_SELECTED_SPELL_BOOK_ITEM_LUA)?;
         lua.exec(NON_RETAIL_DEPRECATED_SPELL_BOOK_GLOBALS_LUA)?;

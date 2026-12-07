@@ -208,6 +208,8 @@ pub mod player_probes;
 #[cfg(feature = "player-requests")]
 pub(crate) mod player_requests;
 pub mod preferred_interact;
+#[cfg(feature = "client-retail")]
+pub(crate) mod profession_spell_selection;
 pub(crate) mod protected_globals;
 pub mod publication_12_0_0;
 pub(crate) mod publication_unit_12_0_0;
