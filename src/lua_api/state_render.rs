@@ -107,8 +107,7 @@ impl SimState {
         parents: &mut FxHashMap<u64, bool>,
     ) -> bool {
         let displayed = frame.is_displayed();
-        let uses_parent = frame.alpha > 0.0 && uses_parent_alpha_fallback(frame);
-        if !displayed && !uses_parent {
+        if !displayed && !hidden_region_can_render(frame) {
             return false;
         }
         let Some(parent) = frame.parent_id else {
@@ -124,6 +123,9 @@ impl SimState {
         bucket: &mut Vec<u64>,
         raised_cache: &mut ToplevelOwnerCache,
     ) {
+        if self.active_toplevel_show_orders.is_empty() {
+            return;
+        }
         let (regular_ids, mut segments) =
             self.partition_raised_toplevel_segments(bucket, raised_cache);
         segments.sort_by_key(|segment| (segment.show_order, segment.owner_id));
@@ -165,6 +167,9 @@ impl SimState {
         cache: &mut FxHashMap<u64, Option<(u64, u64)>>,
         raised_only: bool,
     ) -> Option<(u64, u64)> {
+        if raised_only && self.active_toplevel_show_orders.is_empty() {
+            return None;
+        }
         if let Some(owner) = cache.get(&id) {
             return *owner;
         }
@@ -234,8 +239,7 @@ impl SimState {
     }
 
     fn hidden_button_texture_has_visible_parent(&self, frame: &crate::widget::Frame) -> bool {
-        frame.alpha > 0.0
-            && uses_parent_alpha_fallback(frame)
+        hidden_region_can_render(frame)
             && frame
                 .parent_id
                 .is_some_and(|parent_id| self.widgets.is_ancestor_visible(parent_id))
@@ -975,6 +979,10 @@ fn anchor_toplevel_owner(ids: &mut Vec<u64>, owner_id: u64) {
         let owner = ids.remove(owner_position);
         ids.insert(0, owner);
     }
+}
+
+fn hidden_region_can_render(frame: &crate::widget::Frame) -> bool {
+    frame.alpha > 0.0 && uses_parent_alpha_fallback(frame)
 }
 
 fn anchor_dependent_ids(
