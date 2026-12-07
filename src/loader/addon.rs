@@ -356,6 +356,9 @@ fn load_addon_files_and_finish(
 ) {
     let nil_symbol_access_start = env.state().borrow().nil_symbol_accesses.len();
     let addon_name = result.name.clone();
+    if pass == EnvironmentPass::SecureDependency {
+        publish_loaded_xml_names(env, loading_guard.addon_index(), result);
+    }
     load_addon_files(env, toc, ctx.name, ctx, pass, result);
     apply_addon_post_load(env, toc, ctx.name, ctx, pass, saved_vars_mgr, result);
     finish_addon_load(
@@ -972,6 +975,35 @@ fn should_load_addon_file(
         return false;
     }
     toc.file_allows_environment(index, pass.use_secure_env(ctx))
+}
+
+/// INFERRED (R88h192; R88h207 pending): make the dependency's existing XML
+/// names visible without recreating its tree or repeating OnLoad.
+fn publish_loaded_xml_names(env: &LoaderEnv<'_>, index: u16, result: &mut LoadResult) {
+    let names = {
+        let sim = env.state().borrow();
+        let addon = &sim.addons[index as usize];
+        if !addon.loaded {
+            return;
+        }
+        addon.ordinary_xml_names.clone()
+    };
+    let publication = env.with_state(|state| {
+        use crate::lua_api::globals::security::publish_secure_env_key_if_vacant;
+        use crate::lua_api::methods::{extract_frame_id, table_get};
+        for (name, id) in names {
+            let value = table_get(state, Val::Table(state.global), &name);
+            if extract_frame_id(state, value) == Some(id) {
+                publish_secure_env_key_if_vacant(state, &name, value)?;
+            }
+        }
+        Ok::<(), rilua::LuaError>(())
+    });
+    if let Err(error) = publication {
+        result
+            .warnings
+            .push(format!("Secure XML name publication: {error}"));
+    }
 }
 
 /// INFERRED (R88g.1, R88t.t1/t2): a secure dependency Lua pass must not replay its loaded XML frame tree.

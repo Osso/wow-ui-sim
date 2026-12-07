@@ -189,6 +189,8 @@ pub struct AddonInfo {
     pub loaded: bool,
     /// Whether the addon completed a secure-environment load.
     pub secure_loaded: bool,
+    /// Named objects published by this addon's ordinary XML load.
+    pub ordinary_xml_names: std::collections::HashMap<String, u64>,
     /// Load on demand flag.
     pub load_on_demand: bool,
     /// Whether parsed addon XML contains named binding definitions.
@@ -239,6 +241,7 @@ impl Default for AddonInfo {
             enabled: false,
             loaded: false,
             secure_loaded: false,
+            ordinary_xml_names: Default::default(),
             load_on_demand: false,
             contains_bindings: false,
             bootstrap_loaded: false,

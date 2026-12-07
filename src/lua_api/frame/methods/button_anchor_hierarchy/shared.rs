@@ -221,7 +221,9 @@ pub(super) fn bind_named_child_global(
     }
 
     publish_named_child_to_global(state, name, child_ref);
-    Ok(())
+    crate::lua_api::globals::create_frame::helpers_shared::remember_ordinary_xml_name(
+        state, name, child_id,
+    )
 }
 
 fn existing_named_sibling_region_owns_global(
