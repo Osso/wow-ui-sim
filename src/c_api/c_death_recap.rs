@@ -66,8 +66,7 @@ fn add_death_recap(state: &mut LuaState) -> LuaResult<u32> {
     let current_hp = Option::<u32>::from_stack(state, 4)?;
     let amount = Option::<i64>::from_stack(state, 5)?;
     let mut sim = borrow_state_mut(state)?;
-    // R88h132: Mainline/Blizzard_DeathRecap.lua:339 needs seconds. The
-    // simulator dates this single event at the host observation, not a native epoch.
+    // R88h132: use host-observation seconds, not a native epoch.
     let timestamp = sim.clock_elapsed().as_secs_f64();
     // INFERRED from R88h201: HP alone does not identify a combat event.
     let events = current_hp
