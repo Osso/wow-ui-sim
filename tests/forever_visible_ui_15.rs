@@ -249,6 +249,7 @@ const REPAIR_QUOTE: &str = r#"
         end
     "#;
 
+
 const TRANSFER_HELPERS: &str = r#"
 local function tick() A_Admin.AdvanceTime(.9) end
 local function find(pred)
@@ -268,9 +269,7 @@ local function click(f) f:Click('LeftButton'); tick() end
 
 #[test]
 fn original_backpack_move_refreshes_both_slots() {
-    replay(&format!(
-        "{TRANSFER_HELPERS}{}",
-        r#"
+    replay(&format!("{TRANSFER_HELPERS}{}", r#"
         for _, v in ipairs({{1728,1},{2840,8}}) do
             CloseBackpack(); A_Admin.ClearBags(); A_Admin.AddBagItem(0,2,v[1],v[2])
             OpenBackpack(); tick()
@@ -282,15 +281,12 @@ fn original_backpack_move_refreshes_both_slots() {
             assert(not C_Container.GetContainerItemInfo(0,2) and dest.itemID==v[1] and dest.stackCount==v[2] and not CursorHasItem())
             assert(icon(a)==empty and icon(b)==occupied,'backpack did not repaint')
         end
-    "#
-    ));
+    "#));
 }
 
 #[test]
 fn original_backpack_merges_partial_stacks() {
-    replay(&format!(
-        "{TRANSFER_HELPERS}{}",
-        r#"
+    replay(&format!("{TRANSFER_HELPERS}{}", r#"
         for _, v in ipairs({{8,5},{17,7}}) do
             CloseBackpack(); A_Admin.ClearBags(); A_Admin.AddBagItem(0,2,2840,v[1]); A_Admin.AddBagItem(0,3,2840,v[2])
             OpenBackpack(); tick()
@@ -300,8 +296,7 @@ fn original_backpack_merges_partial_stacks() {
             assert(not CursorHasItem() and C_Container.GetContainerItemInfo(0,3).stackCount==sum,'partial stacks failed to merge')
             assert(tonumber(b.Count:GetText())==sum)
         end
-    "#
-    ));
+    "#));
 }
 
 #[test]
@@ -343,9 +338,7 @@ end
 
 #[test]
 fn boolean_mount_collection_changes_original_button() {
-    replay(&format!(
-        "{TRANSFER_HELPERS}{JOURNAL_HELPERS}{}",
-        r#"
+    replay(&format!("{TRANSFER_HELPERS}{JOURNAL_HELPERS}{}", r#"
         A_Admin.SetMountCollected(6,false); A_Admin.SetMountCollected(1039,true)
         C_MountJournal.SetCollectedFilterSetting(1,true)
         C_MountJournal.SetCollectedFilterSetting(2,true)
@@ -355,20 +348,13 @@ fn boolean_mount_collection_changes_original_button() {
             mount(v[1],v[2]); assert(not not MountJournal.MountButton:IsEnabled()==v[3],v[1]..' wrong mount button ownership')
             assert(select(11,C_MountJournal.GetMountInfoByID(v[2]))==v[3])
         end
-    "#
-    ));
+    "#));
 }
 
 #[test]
 fn boolean_pet_collection_changes_original_button() {
-    let pocopoc = if cfg!(feature = "client-retail") {
-        3247
-    } else {
-        2403
-    };
-    replay(&format!(
-        "local pocopoc={pocopoc}\n{TRANSFER_HELPERS}{}",
-        r#"
+    let pocopoc = if cfg!(feature = "client-retail") { 3247 } else { 2403 };
+    replay(&format!("local pocopoc={pocopoc}\n{TRANSFER_HELPERS}{}", r#"
         A_Admin.SetPetCollected(39,false); A_Admin.SetPetCollected(pocopoc,true)
         ToggleCollectionsJournal(2); tick()
         for _,v in ipairs({{'Mechanical Squirrel',39,false},{'Pocopoc',pocopoc,true}}) do
@@ -377,15 +363,12 @@ fn boolean_pet_collection_changes_original_button() {
             click(row); assert(not not row.owned==v[3],v[1]..' wrong pet row ownership')
             assert(not not PetJournal.SummonButton:IsEnabled()==v[3],v[1]..' wrong pet summon enablement')
         end
-    "#
-    ));
+    "#));
 }
 
 #[test]
 fn original_mount_button_tooltip_has_no_spurious_error_line() {
-    replay(&format!(
-        "{TRANSFER_HELPERS}{JOURNAL_HELPERS}{}",
-        r#"
+    replay(&format!("{TRANSFER_HELPERS}{JOURNAL_HELPERS}{}", r#"
         ToggleCollectionsJournal(1); tick()
         for _,v in ipairs({{'Brown Horse',6},{'Swift Palomino',91}}) do
             mount(v[1],v[2]); local b=MountJournal.MountButton; assert(b:IsEnabled(),v[1]..' mount button disabled')
@@ -400,15 +383,13 @@ fn original_mount_button_tooltip_has_no_spurious_error_line() {
             A_Admin.SetMountCollected(id,false)
             assert(C_MountJournal.GetMountUsabilityByID(id,true)==false)
         end
-    "#
-    ));
+    "#));
 }
+
 
 #[test]
 fn boolean_toy_collection_changes_original_icon() {
-    replay(&format!(
-        "{TRANSFER_HELPERS}{}",
-        r#"
+    replay(&format!("{TRANSFER_HELPERS}{}", r#"
         A_Admin.SetToyCollected(13379,false); A_Admin.SetToyCollected(211946,true)
         C_ToyBoxInfo.ClearFanfare(211946)
         ToggleCollectionsJournal(3); tick()
@@ -417,6 +398,5 @@ fn boolean_toy_collection_changes_original_icon() {
             local button=find(function(f) return f.itemID==v[1] and f:GetParent()==ToyBox.iconsFrame end)
             assert(button.iconTexture:IsShown()==v[2] and button.iconTextureUncollected:IsShown()~=v[2], 'wrong toy ownership icon '..v[1])
         end
-    "#
-    ));
+    "#));
 }
