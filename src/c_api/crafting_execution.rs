@@ -88,6 +88,7 @@ fn commit_inventory(
             .quantity -= quantity;
     }
     affected_bags.insert(add_new_output(sim, capacity, plan));
+    sim.crafting.completed_recipe_ids.insert(plan.recipe_id);
     Some(affected_bags)
 }
 

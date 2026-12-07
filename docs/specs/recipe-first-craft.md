@@ -12,13 +12,15 @@ Retail 12.1.5 consumer: `Blizzard_ProfessionsRecipeSchematicForm.lua:652` (Schem
 ## Seams
 
 - **EMULATED:** The simulator does not export SkillLineAbility, the first SpellEffect (types 301, 288, 294, 296) or CraftingData. A catalog recipe stands for a resolved ability with first-craft metadata.
-- **UNKNOWN:** Completion bookkeeping (the quest or character-flag source) is not modeled. Its unavailable state reads clear, as on the native missing-state paths, so catalog recipes return true. True does not prove that a character never crafted the recipe.
-- **UNKNOWN:** The post-craft writer, its packet origin and any first-craft event are not modeled. Nothing in the simulator clears the first-craft state.
+- **INFERRED:** A catalog recipe is eligible until its first successful simulator crafting inventory transaction. Record completion before dispatching bag or result events, so the original schematic refresh hides the label. A failed craft leaves eligibility unchanged; other recipes retain their own completion state.
+- **UNKNOWN:** Native eligibility metadata, reward amounts, character/account persistence, packet origin and completion timing. The simulator tracks completion within its current crafting state, not a native quest or knowledge reward.
 - The direct query and the `GetRecipeInfo` projection always agree in the simulator. A native client can show a stale projection until the next rebuild.
 
 ## Evidence
 
 Handoff `native-evidence-70688/WM88-recipe-first-craft.md` (Retail build 70688). Test: `tests/workarounds_professions.rs::recipe_first_craft_resolves_ability_and_validates_arguments`.
+
+The original Retail and Forever consumer test `tests/auction_chat_consumer_regressions.rs::original_first_craft_label_clears_on_success` crafts Copper Chain Pants and Rough Sharpening Stone, checks their inventory effects and first-craft label, and reselects each recipe.
 
 ## PTR registration
 
