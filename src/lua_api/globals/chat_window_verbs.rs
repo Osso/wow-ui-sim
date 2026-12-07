@@ -8,6 +8,7 @@
 //! - `SetChatWindowLocked(index, locked?)`    — default true when arg omitted
 //! - `SetChatWindowUninteractable(i, u?)`     — default true when arg omitted
 //! - `AddChatWindowChannel(index, channel)`   — subscribe window to channel
+//! - `RemoveChatWindowChannel(index, channel)` — unsubscribe window from channel
 //! - `AddChatWindowMessages(index, group)`    — subscribe window to group
 //! - `RemoveChatWindowMessages(index, group)` — unsubscribe window from group
 //! - `ChangeChatColor(channel, r, g, b)`      — per-chat-type color override
@@ -174,6 +175,20 @@ fn add_chat_window_channel(state: &mut LuaState) -> LuaResult<u32> {
     // The original ChatFrame:AddChannel stores this return in zoneChannelList.
     state.push(zone_channel.map(Val::Num).unwrap_or(Val::Nil));
     Ok(1)
+}
+
+/// Both selected ChatFrame.lua:179–194 callers remove a window subscription,
+/// not the joined server channel. INFERRED: removal is idempotent.
+fn remove_chat_window_channel(state: &mut LuaState) -> LuaResult<u32> {
+    let (Some(index), Some(channel)) = (stack_i32(state, 1), required_string(state, 2)) else {
+        return Ok(0);
+    };
+    let mut sim = borrow_state_mut(state)?;
+    if let Some(window) = sim.chat_windows.get_mut(&index) {
+        window.channel_names.remove(&channel);
+        window.channels.retain(|name| name != &channel);
+    }
+    Ok(0)
 }
 
 /// `AddChatWindowMessages(index, group)` — subscribe window to message group.
@@ -489,6 +504,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
         set_chat_window_uninteractable,
     )?;
     LuaApiMut::register_function(lua, "AddChatWindowChannel", add_chat_window_channel)?;
+    LuaApiMut::register_function(lua, "RemoveChatWindowChannel", remove_chat_window_channel)?;
     LuaApiMut::register_function(lua, "AddChatWindowMessages", add_chat_window_messages)?;
     LuaApiMut::register_function(lua, "RemoveChatWindowMessages", remove_chat_window_messages)?;
     LuaApiMut::register_function(lua, "ChangeChatColor", change_chat_color)?;
