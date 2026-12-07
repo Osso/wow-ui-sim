@@ -1,6 +1,9 @@
 ## [2026-12-07] implementation | Forever basic service reads
 
 [Selected Forever consumers](investigations/consumer-selection-and-red-proof.md#forever-basic-service-consumers) connect combat history, social UI, narration, warnings and tutorial choices to simulator inputs.
+## [2026-12-07] implementation | Scenario areas, anima requests, and item sounds
+
+[Original consumer and native boundaries](investigations/consumer-selection-and-red-proof.md#scenario-areas-anima-requests-and-recraft-sound) record the map, Sanctum, and recraft paths (R88h195).
 
 ## [2026-12-06] implementation | Forever island, Sanctum and spell observations
 

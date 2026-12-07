@@ -243,6 +243,7 @@ macro_rules! build_empty_sim_state {
             console_font_height: crate::lua_api::globals::real::console_presentation::INITIAL_FONT_HEIGHT,
             console_colors: Default::default(),
             tutorial_requests: ::std::vec::Vec::new(),
+            anima_deposit_actions: Vec::new(),
             passed_time_events: [121, 248].into_iter().collect(),
             engraving: crate::c_api::engraving_inputs::EngravingInputs::default(),
             timers: $collections.timers,
@@ -767,6 +768,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "client-retail")]
             game_message_info: Default::default(),
             last_sound_kit_requested: $runtime.last_sound_kit_requested,
+            item_sound_kits: HashMap::new(),
             #[cfg(feature = "client-wrath")]
             last_ui_error_message: None,
             #[cfg(feature = "client-wrath")]
@@ -1570,9 +1572,9 @@ pub use super::state_types::{
     PlayerChoiceOptionButtonInfo, PlayerChoiceOptionInfo, PlayerChoiceOptionRewardInfo,
     PlayerChoiceRewardCurrencyInfo, PlayerChoiceRewardItemInfo, PlayerChoiceRewardReputationInfo,
     PlayerChoiceState, PlayerState, PlayerXpState, ProvingGroundsWave, PvpHonorState,
-    SEEDED_LOCAL_CHARACTER_GUID, SEEDED_LOCAL_CHARACTER_NAME, ScenarioState, ScenarioStep,
-    SecondaryPowerState, SocialFriend, SocialRestrictionsState, SummonRequestState,
-    TokenAuctionInfo, WorldState, WowTokenState,
+    SEEDED_LOCAL_CHARACTER_GUID, SEEDED_LOCAL_CHARACTER_NAME, ScenarioMapIcon, ScenarioMapPois,
+    ScenarioState, ScenarioStep, SecondaryPowerState, SocialFriend, SocialRestrictionsState,
+    SummonRequestState, TokenAuctionInfo, WorldState, WowTokenState,
 };
 #[cfg(feature = "explicit-stat-inputs")]
 pub use super::state_types::{EffectiveAttackPower, PowerRegen, WeaponAttackPower};

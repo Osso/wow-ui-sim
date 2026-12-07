@@ -63,6 +63,14 @@ fn register_clubfinder(state: &mut LuaState) -> LuaResult<()> {
 }
 
 fn register_covenantsanctumui(state: &mut LuaState) -> LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        register_methods(
+            state,
+            "C_CovenantSanctumUI",
+            &[("DepositAnima", request_anima_deposit)],
+        )?;
+    }
     register_methods(
         state,
         "C_CovenantSanctumUI",
@@ -174,6 +182,26 @@ fn anima_deposit_allowed(state: &mut LuaState) -> LuaResult<u32> {
     project(state, |o| {
         Val::Bool(o.content_availability.anima_deposit_allowed)
     })
+}
+
+// VERIFIED R88h195 (Retail 70688): action 336767 is requested, not settled.
+// Retail and Forever CovenantSanctumDocumentation.lua:29 declares the call.
+const DEPOSIT_ANIMA_ACTION: u32 = 336767;
+
+fn request_anima_deposit(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::globals::real::protected_globals::protected_call_refused;
+    if protected_call_refused(state, "C_CovenantSanctumUI.DepositAnima", false)? {
+        return Ok(0);
+    }
+    let mut sim = borrow_state_mut(state)?;
+    if sim
+        .scenario_observations
+        .content_availability
+        .anima_deposit_allowed
+    {
+        sim.anima_deposit_actions.push(DEPOSIT_ANIMA_ACTION);
+    }
+    Ok(0)
 }
 
 // INFERRED: the interaction-specific subtype is no longer available after closure.

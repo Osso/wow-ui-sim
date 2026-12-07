@@ -465,11 +465,58 @@ pub fn set_to_defaults(state: &mut LuaState) -> LuaResult<u32> {
 
 pub fn draw_none(state: &mut LuaState) -> LuaResult<u32> {
     let id = frame_id_from_stack(state, 1)?;
-    borrow_state_mut(state)?
-        .quest_blobs
-        .entry(id)
-        .or_default()
-        .clear_active_quests();
+    let mut sim = borrow_state_mut(state)?;
+    let blob = sim.quest_blobs.entry(id).or_default();
+    blob.clear_active_quests();
+    if !blob.scenario_polygons.is_empty() {
+        blob.scenario_polygons.clear();
+        sim.widgets.mark_visual_dirty(id);
+    }
+    Ok(0)
+}
+
+pub(crate) fn install_scenario_blob_methods(state: &mut LuaState, id: u64) -> LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        return Ok(());
+    }
+    let is_scenario_poi = borrow_state(state)?.widgets.get(id).is_some_and(|frame| {
+        frame
+            .object_type_name
+            .as_deref()
+            .is_some_and(|name| name.eq_ignore_ascii_case("ScenarioPOIFrame"))
+    });
+    if !is_scenario_poi {
+        return Ok(());
+    }
+    let Val::Table(table) = crate::lua_api::methods::frame_ref(state, id)? else {
+        return Err(rilua::runtime_error("ScenarioPOIFrame needs a frame table"));
+    };
+    table_set_rust_fn_static(state, table, "DrawAll", draw_all_scenario_blobs)
+}
+
+// R88h195: DrawAll projects areas, not point icons. The host supplies vertices
+// already projected into each compatible map's top-left normalized space.
+fn draw_all_scenario_blobs(state: &mut LuaState) -> LuaResult<u32> {
+    let id = frame_id_from_stack(state, 1)?;
+    let mut sim = borrow_state_mut(state)?;
+    let Some(blob) = sim.quest_blobs.get(&id) else {
+        return Ok(0);
+    };
+    let map = i32::try_from(blob.map_id).ok();
+    let polygons = map
+        .and_then(|map| sim.scenario_presentation.map_pois.get(&map))
+        .filter(|_| sim.scenario.in_scenario)
+        .map(|row| {
+            row.polygons
+                .iter()
+                .filter(|points| points.len() >= 3)
+                .cloned()
+                .collect()
+        })
+        .unwrap_or_default();
+    sim.quest_blobs.entry(id).or_default().scenario_polygons = polygons;
+    sim.widgets.mark_visual_dirty(id);
     Ok(0)
 }
 

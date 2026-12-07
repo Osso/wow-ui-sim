@@ -518,3 +518,36 @@ fn test_get_cursor_position_updates_dynamically() {
     assert!((x1 - 100.0).abs() < 0.1);
     assert!((x2 - 700.0).abs() < 0.1, "Should reflect updated position");
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_scenario_blob_refresh_renders_only_the_selected_map() {
+    use wow_ui_sim::lua_api::state::ScenarioMapPois;
+    crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
+        &["Blizzard_WorldMap", "Blizzard_FrameXML", "Blizzard_UIParentPanelManager"], &[], |env, _| {
+            let mut sim = env.state().borrow_mut();
+            sim.scenario.in_scenario = true;
+            sim.scenario_presentation.map_pois.insert(2248, ScenarioMapPois {
+                polygons: vec![vec![(0.1,0.1), (0.5,0.1), (0.5,0.5)]],
+                ..Default::default()
+            });
+            drop(sim);
+            env.exec(SCENARIO_BLOB_TEST).unwrap();
+            for (map, visible) in [(2248, true), (84, false)] {
+                env.exec(&format!("ScenarioBlobTest:SetMapID({map}); ScenarioBlobTest:Refresh()")).unwrap();
+                let batch = build_quads(env);
+                assert_eq!(batch.texture_requests.iter().any(|request| request.path.ends_with("UI-QuestBlob-Inside")), visible);
+            }
+        },
+    );
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const SCENARIO_BLOB_TEST: &str = r#"
+    ScenarioBlobTest = assert((WorldMapFrame:EnumeratePinsByTemplate('ScenarioBlobPinTemplate')()))
+    ScenarioBlobTest:SetParent(UIParent)
+    ScenarioBlobTest:ClearAllPoints()
+    ScenarioBlobTest:SetSize(200, 200)
+    ScenarioBlobTest:SetPoint('CENTER')
+    ScenarioBlobTest:Show()
+"#;

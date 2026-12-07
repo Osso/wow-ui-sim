@@ -33,9 +33,6 @@ if rawget(C_Sound, "IsPlaying") == nil then
         return false
     end
 end
-if rawget(C_Sound, "PlayItemSound") == nil then
-    function C_Sound.PlayItemSound() end
-end
 if rawget(C_Sound, "PlaySoundFile") == nil then
     function C_Sound.PlaySoundFile() end
 end
@@ -102,10 +99,19 @@ end
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const COMBAT_AUDIO_SPEAK_TEXT_DEFAULT_LUA: &str = "";
 
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+const LEGACY_ITEM_SOUND_DEFAULT: &str = r#"
+if rawget(C_Sound, "PlayItemSound") == nil then
+    function C_Sound.PlayItemSound() end
+end
+"#;
+
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(SOUND_DRIVER_DEFAULTS_BEFORE_SPEAK_TEXT_LUA)?;
     lua.exec(COMBAT_AUDIO_SPEAK_TEXT_DEFAULT_LUA)?;
     lua.exec(SOUND_DRIVER_DEFAULTS_AFTER_SPEAK_TEXT_LUA)?;
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    lua.exec(LEGACY_ITEM_SOUND_DEFAULT)?;
     #[cfg(not(feature = "client-retail"))]
     lua.exec(
         r#"

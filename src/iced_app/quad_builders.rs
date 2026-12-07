@@ -676,10 +676,12 @@ fn emit_quest_blob_quads(batch: &mut QuadBatch, frame: &FrameQuadEmit<'_>) {
     let Some(blob_state) = quest_blobs.get(&frame.id) else {
         return;
     };
-    if blob_state.active_quests.is_empty() || blob_state.map_id == 0 {
+    if blob_state.map_id == 0 {
         return;
     }
-
+    for polygon in &blob_state.scenario_polygons {
+        emit_styled_quest_blob(batch, frame, blob_state, polygon);
+    }
     for &quest_id in &blob_state.active_quests {
         for blob in crate::quest_poi_blobs::get_quest_blobs_for_map(quest_id, blob_state.map_id) {
             emit_styled_quest_blob(batch, frame, blob_state, blob.vertices);

@@ -6,16 +6,14 @@
 const CAMPAIGN_COVENANT_DEFAULTS_LUA: &str = r#"
 C_CampaignInfo = C_CampaignInfo or __wow_namespace()
 C_CovenantSanctumUI = C_CovenantSanctumUI or __wow_namespace()
-
-if rawget(C_CovenantSanctumUI, "DepositAnima") == nil then
-    function C_CovenantSanctumUI.DepositAnima()
-    end
-end
-
 "#;
 
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const LEGACY_INTERACTION_DEFAULT_LUA: &str = r#"
+if rawget(C_CovenantSanctumUI, "DepositAnima") == nil then
+    function C_CovenantSanctumUI.DepositAnima()
+    end
+end
 if rawget(C_CovenantSanctumUI, "EndInteraction") == nil then
     function C_CovenantSanctumUI.EndInteraction()
     end

@@ -509,3 +509,54 @@ fn original_island_queue_close_clears_only_its_interaction() {
         assert_eq!(sim.active_player_interactions.contains(&other), other_active);
     }
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const RECRAFT_SOUND_SETUP: &str = r#"
+    ShowProfessionsCustomerOrdersFrame()
+    A_Admin.AddBagItem(0, 7, 117, 1)
+    A_Admin.AddBagItem(0, 8, 159, 1)
+    function SelectItemForSound(slot, recipe)
+        local form = ProfessionsCustomerOrdersFrame.Form
+        form.committed = false
+        CloseProfessionsItemFlyout()
+        local schematic = C_TradeSkillUI.GetRecipeSchematic(recipe, false)
+        form.transaction = CreateAndInitFromMixin(ProfessionsRecipeTransactionMixin, schematic)
+        form.order = {spellID=recipe, isRecraft=true, orderType=Enum.CraftingOrderType.Public}
+        local guid = C_Item.GetItemGUID(ItemLocation:CreateFromBagAndSlot(0, slot))
+        assert(guid)
+        A_Admin.SetOriginalCraftRecipe(guid, recipe, 52333)
+        A_Admin.SetRecraftEligibleItems(recipe, {guid})
+        A_Admin.SetCraftingQualityRecord('recipe', recipe, 1, '{"quality":1}')
+        A_Admin.SetCraftingQualityRecord('recipe', recipe, 2, '{"quality":2}')
+        local input = form.RecraftSlot.InputSlot
+        input:GetScript('OnMouseDown')(input, 'LeftButton', true)
+        assert(IsProfessionsItemFlyoutOpen(), 'original recraft item flyout must open')
+        for _, child in ipairs({form:GetChildren()}) do
+            if child.GetBehavior and child:IsShown() then
+                child:TriggerEvent(ProfessionsFlyoutMixin.Event.ItemSelected, child, {itemGUID=guid})
+                CloseProfessionsItemFlyout()
+                assert(form.recraftGUID == guid, "original form must apply selected item")
+                return
+            end
+        end
+        error('original flyout was not found')
+    end
+"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_recraft_flyout_requests_item_specific_drop_sounds() {
+    let env = load_game_ui();
+    env.exec(RECRAFT_SOUND_SETUP).unwrap();
+    let kind: i32 = env.eval("return Enum.ItemSoundType.Drop").unwrap();
+    let recipe = env.state().borrow().crafting.reagents.order_recipes[&52333];
+    for (slot, item, kit) in [(7, 117, 861), (8, 159, 839)] {
+        {
+            let mut sim = env.state().borrow_mut();
+            sim.item_sound_kits.insert((item, u32::try_from(kind).unwrap()), kit);
+            sim.bag_items.get_mut(&(0, slot)).unwrap().hyperlink = Some(format!("item:{item}"));
+        }
+        env.exec(&format!("SelectItemForSound({slot}, {recipe})")).unwrap();
+        assert_eq!(env.state().borrow().last_sound_kit_requested, Some(kit));
+    }
+}

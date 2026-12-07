@@ -153,6 +153,8 @@ pub struct SimState {
     pub(crate) console_colors: HashMap<u32, [f64; 3]>,
     /// Requested legacy tutorial IDs in call order; no flag, event or display policy.
     pub tutorial_requests: Vec<i32>,
+    /// Requested Covenant reservoir actions, not settled deposits.
+    pub anima_deposit_actions: Vec<u32>,
     /// Best-guess default; native passed time-event snapshot producer is unknown.
     pub passed_time_events: HashSet<u32>,
     pub engraving: crate::c_api::engraving_inputs::EngravingInputs,
@@ -968,6 +970,8 @@ pub struct SimState {
     pub(crate) game_message_info:
         HashMap<u32, crate::lua_api::globals::real::game_message_info::GameMessageInfo>,
     pub last_sound_kit_requested: Option<u32>,
+    /// Supplied ordinary item sound-kit slots keyed by (item ID, ItemSoundType).
+    pub item_sound_kits: HashMap<(u32, u32), u32>,
     /// Last formatted Wrath UI error requested by the modeled quest feedback path.
     #[cfg(feature = "client-wrath")]
     pub last_ui_error_message: Option<String>,
