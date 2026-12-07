@@ -460,15 +460,24 @@ fn original_visible_22_house(env: &WowLuaEnv) {
 }
 }
 
+fn replay_pet_bar(env: &WowLuaEnv, action: &str) {
+    env.state().borrow_mut().pet.icon = Some("Interface/Icons/Ability_Hunter_Pet_Wolf".into());
+    let setup = concat!(
+        include_str!("fixtures/retail_visible_ui_22/common.lua"),
+        include_str!("fixtures/retail_visible_ui_22/pet_setup.lua"),
+    );
+    replay(env, &format!("{setup}\n{action}"));
+}
+
 prefork_full_ui_case! {
 fn original_visible_22_pet_drag(env: &WowLuaEnv) {
-    replay(env, concat!(include_str!("fixtures/retail_visible_ui_22/common.lua"), include_str!("fixtures/retail_visible_ui_22/pet_setup.lua"), include_str!("fixtures/retail_visible_ui_22/pet_drag.lua")));
+    replay_pet_bar(env, include_str!("fixtures/retail_visible_ui_22/pet_drag.lua"));
 }
 }
 
 prefork_full_ui_case! {
 fn original_visible_22_pet_active(env: &WowLuaEnv) {
-    replay(env, concat!(include_str!("fixtures/retail_visible_ui_22/common.lua"), include_str!("fixtures/retail_visible_ui_22/pet_setup.lua"), include_str!("fixtures/retail_visible_ui_22/pet_active.lua")));
+    replay_pet_bar(env, include_str!("fixtures/retail_visible_ui_22/pet_active.lua"));
 }
 }
 

@@ -153,6 +153,8 @@ pub struct SimState {
     pub(crate) console_colors: HashMap<u32, [f64; 3]>,
     /// Requested legacy tutorial IDs in call order; no flag, event or display policy.
     pub tutorial_requests: Vec<i32>,
+    /// Requested Covenant reservoir actions, not settled deposits.
+    pub anima_deposit_actions: Vec<u32>,
     /// Best-guess default; native passed time-event snapshot producer is unknown.
     pub passed_time_events: HashSet<u32>,
     pub engraving: crate::c_api::engraving_inputs::EngravingInputs,
@@ -842,6 +844,8 @@ pub struct SimState {
     pub party_group_active: bool,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) party_policy_flags: crate::c_api::c_party_info::PartyPolicyFlags,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) raid_list_status: crate::c_api::c_party_info::raid_list::RaidListStatus,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) instance_abandon_vote: crate::c_api::c_party_info::InstanceAbandonVoteState,
     /// INFERRED Retail/Forever group-kind input; None keeps the roster-size heuristic.
@@ -966,6 +970,8 @@ pub struct SimState {
     pub(crate) game_message_info:
         HashMap<u32, crate::lua_api::globals::real::game_message_info::GameMessageInfo>,
     pub last_sound_kit_requested: Option<u32>,
+    /// Supplied ordinary item sound-kit slots keyed by (item ID, ItemSoundType).
+    pub item_sound_kits: HashMap<(u32, u32), u32>,
     /// Last formatted Wrath UI error requested by the modeled quest feedback path.
     #[cfg(feature = "client-wrath")]
     pub last_ui_error_message: Option<String>,
@@ -1002,6 +1008,9 @@ pub struct SimState {
     pub spell_charges: HashMap<u32, crate::c_api::charge_state::SpellChargeState>,
     /// Explicit ranged identifier input; zero is the pre-runtime image value, not a login claim.
     pub ranged_auto_attack_spell_id: u32,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) deadly_debuff_info:
+        HashMap<u32, crate::c_api::c_spell_deadly_debuff::DeadlyDebuffInfo>,
     /// Host null override; None uses the INFERRED active-player context.
     pub spell_cast_context_is_null: Option<bool>,
     /// UNKNOWN native value; INFERRED mapping: None means no metadata-source input.
@@ -1309,6 +1318,8 @@ pub struct SimState {
     pub(crate) pending_target_spell: crate::c_api::target_spell::PendingTargetSpell,
     /// Host inputs for Forever 70532; other profiles do not publish these probes.
     pub forever_startup: crate::c_api::forever_startup::StartupInputs,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) tutorial_start_choices: Vec<bool>,
     /// Host-supplied promotion state for the declared `C_ExternalEventURL` namespace.
     pub external_event_url: crate::c_api::external_event_url::ExternalEventUrlState,
     pub bank_frame_open: bool,
@@ -1759,6 +1770,9 @@ pub struct SimState {
     /// Accepted public SpeakText requests in call order; no audio playback.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub voice_chat_speak_requests: Vec<crate::c_api::c_voice_chat_speak::SpeakTextRequest>,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) tts_language_proficiency:
+        HashMap<i32, crate::c_api::c_tts_settings::LanguageProficiency>,
     /// Accepted CAA speech requests; no synthesized audio is produced.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub combat_audio_speak_requests:

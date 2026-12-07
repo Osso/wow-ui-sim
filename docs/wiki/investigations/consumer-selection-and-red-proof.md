@@ -2,6 +2,12 @@
 
 Lessons learned on 2026-10-23: cached Blizzard source is not proof of a runtime-selected consumer, and a passing consumer boundary is not necessarily producer acceptance. Findings below came from static reachability and test reviews; they do not claim executed RED/GREEN.
 
+## Forever basic service consumers
+
+- **VERIFIED (Forever cache selection):** `Blizzard_CombatLog.toc:3–8` selects the original quick filters and depends on the processor. `Blizzard_CombatLogBase.toc:10` selects the color lookup. `Blizzard_DeprecatedCombatLog.toc:5–8` selects the original clear alias, whose event reaches the chat driver. See [command and history contracts](../../specs/combat-log-history-state.md).
+- **VERIFIED (Forever cache selection):** `Blizzard_SocialUI.toc:5,10–11` selects the original tab filter; `Blizzard_UIPanels_Game.toc:147` selects the player link handler; `Blizzard_BuffFrame.toc:7–10` selects the original warning handler; and `Blizzard_NewPlayerExperience.toc:7,19` selects the Camelot tutorial buttons and overrides. See [the host inputs](../../specs/forever-basic-service-reads.md).
+- **VERIFIED (Forever cache selection):** `Blizzard_ChatFrame.toc:22–23` selects the original narration handler and controls. See [the language comparison](../../specs/c-factory-cf2-tts.md#narration-language) and the R88h196 evidence limits.
+
 ## Runtime-selected consumers
 
 `data/blizzard-ui-files/<profile>.txt` defines synchronized cache inputs, not the implementation selected for a run. Trace the selected TOC, its filters/substitutions, and XML/Lua chain before claiming consumer applicability:
@@ -368,3 +374,11 @@ VERIFIED: the Sanctum upgrades UI reads anima eligibility and currency from its 
 VERIFIED: the selected GamepadActionBars TOC allows Camelot; its original flyout update uses the active spell query to set both check mark and overlay. The SharedTalentUI original frame reads spell appearance IDs and ObjectAPI reads the existing spell description. INFERRED: these supplied observation contracts are not native catalog or gameplay parity.
 
 See [island scenario](../../specs/island-queue-scenario.md), [anima display](../../specs/covenant-anima-info.md), and [spell presentation](../../specs/spell-presentation-observations.md).
+
+## Scenario areas, anima requests, and recraft sound
+
+**VERIFIED (R88h195, Retail 70688):** The scenario map uses separate point and polygon selectors. The original World Map depends on SharedMapDataProviders; its selected Mainline TOC includes `ScenarioDataProvider.xml:3,5`, which binds the original Lua and its scenario blob template. The [scenario presentation contract](../../specs/scenario-presentation.md) separates the host's map projection from the client's unknown eligibility rules.
+
+**VERIFIED (R88h195, Retail 70688):** The original Sanctum button requests action `336767` when eligible; the request is not a reservoir credit. The [anima contract](../../specs/covenant-anima-info.md) keeps server completion and event order separate. The selected XML binds the button at `Blizzard_CovenantSanctumUpgrades.xml:595`.
+
+**VERIFIED (R88h195, Retail 70688):** Ordinary item sound selection resolves an item and uses the requested group sound-kit slot. The [item sound contract](../../specs/item-sound-selection.md) records the selected Professions customer-order form and the unknown fixed-kit condition.

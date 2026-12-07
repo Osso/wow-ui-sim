@@ -496,6 +496,8 @@ pub mod c_spell_book;
 pub mod c_spell_classification;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub(crate) mod c_spell_counts;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod c_spell_deadly_debuff;
 pub mod c_spell_diminish;
 pub mod c_stable_info;
 pub mod c_store_glue;
@@ -761,6 +763,8 @@ pub(crate) mod c_gamepad_ui;
 pub(crate) mod forever_edit_mode_enums;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod forever_finite_constants;
+#[cfg(feature = "client-wowforever")]
+pub(crate) mod forever_tutorial_and_names;
 #[cfg(any(feature = "client-wowforever", feature = "client-ptr"))]
 mod gamepad_action_bar_constants;
 mod voice_provider_enum;

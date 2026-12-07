@@ -82,10 +82,7 @@ C_ClubFinder.ClearClubApplicantsCache # not-yet
 C_ClubFinder.ClearClubFinderPostingsCache # not-yet
 C_ClubFinder.GetRecruitingClubInfoFromFinderGUID # not-yet
 C_CombatLog.AddEventFilter # not-yet: temporary Lua workaround
-C_CombatLog.ApplyFilterSettings # not-yet: temporary Lua workaround
-C_CombatLog.ClearEntries # not-yet: temporary Lua workaround
 C_CombatLog.ClearEventFilters # not-yet: temporary Lua workaround
-C_CombatLog.RefilterEntries # not-yet: temporary Lua workaround
 C_CombatLog.SeekToNewestEntry # not-yet
 C_CombatLog.SeekToPreviousEntry # not-yet
 C_CombatLogInternal.GetCurrentEventInfo # not-yet
@@ -216,7 +213,6 @@ C_ConsoleScriptCollection.GetScriptData # not-yet
 C_Container.ContainerRefundItemPurchase # not-yet
 C_Container.ShowContainerSellCursor # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
-C_CovenantSanctumUI.DepositAnima # not-yet: temporary Lua workaround
 C_CurrencyInfo.GetPlayerCurrencyCategoryInfo # not-yet
 C_CurrencyInfo.RequestCurrencyFromAccountCharacter # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet
@@ -604,7 +600,6 @@ C_ReportSystem.SetScreenshotPreviewTexture # not-yet
 C_ReportSystem.TakeReportScreenshot # not-yet
 C_RestrictedActions.CheckAllowProtectedFunctions # not-yet: temporary Lua workaround
 C_RestrictedActions.InCombatLockdown # not-yet
-C_ScenarioInfo.GetScenarioIconInfo # not-yet
 C_SecureTransfer.AcceptTrade # not-yet
 C_SecureTransfer.Cancel # not-yet
 C_SecureTransfer.CompleteHousingPurchase # not-yet
@@ -622,7 +617,6 @@ C_SocialRestrictions.CanSendChat # not-yet
 C_Soulbinds.CanResetConduitsInSoulbind # not-yet
 C_Sound.GetSoundScaledVolume # not-yet: temporary Lua workaround
 C_Sound.IsPlaying # not-yet: temporary Lua workaround
-C_Sound.PlayItemSound # not-yet: temporary Lua workaround
 C_SpecializationInfo.MatchesCurrentSpecSet # not-yet
 C_SpectatingUI.GetSpectateTargetInfo # not-yet
 C_SpectatingUI.GetSpectatingPlayerSpellItemQuality # not-yet
@@ -630,7 +624,6 @@ C_SpectatingUI.LeaveSpectateMode # not-yet
 C_SpectatingUI.SpectateChange # not-yet
 C_SpectatingUI.StartSpectating # not-yet
 C_Spell.GetAuraStatChanges # not-yet
-C_Spell.GetDeadlyDebuffInfo # not-yet
 C_Spell.IsAutoRepeatSpell # not-yet
 C_Spell.IsClassTalentSpell # not-yet
 C_Spell.IsPvPTalentSpell # not-yet
@@ -684,8 +677,6 @@ C_StoreSecure.SetDisconnectOnLogout # not-yet
 C_StoreSecure.SetVASProductReady # not-yet
 C_StoreSecure.ValidateBnetTransfer # not-yet
 C_SystemVisibilityManager.IsSystemVisible # not-yet
-C_TTSSettings.GetSetting # not-yet: temporary Lua workaround
-C_TTSSettings.ShouldOverrideMessage # not-yet
 C_Texture.ClearTitleIconTexture # not-yet
 C_Texture.GetAtlasElementID # not-yet
 C_Texture.GetAtlasElements # not-yet

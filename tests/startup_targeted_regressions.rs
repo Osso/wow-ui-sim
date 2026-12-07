@@ -5,22 +5,6 @@ use std::path::PathBuf;
 use wow_ui_sim::loader::{discover_blizzard_addons, load_addon};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-type FollowupSurfacesProbe = (
-    bool,
-    bool,
-    bool,
-    bool,
-    bool,
-    bool,
-    bool,
-    bool,
-    bool,
-    bool,
-    bool,
-    bool,
-    bool,
-);
-
 fn blizzard_ui_dir() -> PathBuf {
     wow_ui_sim::paths::default_blizzard_ui_addons_path()
         .expect("Blizzard UI cache should be available")
@@ -282,77 +266,30 @@ fn assert_item_level_color_surface(env: &WowLuaEnv) {
     assert!(channels_ok, "GetItemLevelColor channels should be numbers");
 }
 
+const FOLLOWUP_SURFACES: &str = r#"
+    local appearanceSlotInfo, illusionSlotInfo = C_TransmogOutfitInfo.GetAllSlotLocationInfo()
+    assert(type(C_Club.GetClubStreamNotificationSettings("guild-0")) == "table", "club stream")
+    assert(type(C_WarbandScene.SearchWarbandSceneEntries({})) == "table", "warband scene")
+    assert(type(appearanceSlotInfo) == "table", "appearance slots")
+    assert(type(illusionSlotInfo) == "table", "illusion slots")
+    assert(UnitInSubgroup("player") == false, "player subgroup")
+    assert(GetNumGuildPerks() == 0, "guild perks")
+    assert(GetGuildRenameRequired() == false, "guild rename")
+    assert(type(GetAvailableBandwidth()) == "number", "download bandwidth")
+    assert(type(GetDownloadedPercentage()) == "number", "download percentage")
+    assert(type(SOUNDKIT.CATALOG_SHOP_SELECT_NAV_MENU) == "number", "CatalogShop nav soundkit")
+    RequestGuildRewards()
+"#;
+
 #[test]
 fn startup_followup_surfaces_expose_safe_defaults() {
     test_timeout! {
         let env = load_and_startup_env();
-        let result: FollowupSurfacesProbe = env
-            .eval(
-                r##"
-                local appearanceSlotInfo, illusionSlotInfo = C_TransmogOutfitInfo.GetAllSlotLocationInfo()
-                return
-                    type(C_Club.GetClubStreamNotificationSettings("guild-0")) == "table",
-                    type(C_WarbandScene.SearchWarbandSceneEntries({})) == "table",
-                    type(appearanceSlotInfo) == "table",
-                    type(illusionSlotInfo) == "table",
-                    UnitInSubgroup("player") == false,
-                    GetNumGuildPerks() == 0,
-                    GetGuildRenameRequired() == false,
-                    type(GetAvailableBandwidth()) == "number",
-                    type(GetDownloadedPercentage()) == "number",
-                    pcall(ClearCursorHoveredItem),
-                    pcall(SetCursorHoveredItem, nil),
-                    pcall(SetCursorHoveredItemTradeItem, true),
-                    pcall(RequestGuildRewards)
-                "##,
-            )
-            .expect("follow-up startup surfaces should return safe defaults");
-
-        let catalog_shop_nav_soundkit_is_number: bool = env
-            .eval(
-                r#"
-                return type(SOUNDKIT.CATALOG_SHOP_SELECT_NAV_MENU) == "number"
-                "#,
-            )
-            .expect("catalog shop nav soundkit probe should run");
-
+        env.exec(FOLLOWUP_SURFACES)
+            .expect("follow-up startup surfaces should expose safe defaults");
         #[cfg(not(feature = "client-wowforever"))]
         assert_item_level_color_surface(&env);
-        let (
-            club_stream_ok,
-            warband_scene_ok,
-            appearance_slot_info_ok,
-            illusion_slot_info_ok,
-            unit_in_subgroup_player_ok,
-            guild_perks_ok,
-            guild_rename_required_ok,
-            available_bandwidth_ok,
-            downloaded_percentage_ok,
-            clear_cursor_hovered_item_ok,
-            set_cursor_hovered_item_ok,
-            set_cursor_hovered_trade_item_ok,
-            request_guild_rewards_ok,
-        ) = result;
-        assert!(
-            club_stream_ok
-                && warband_scene_ok
-                && appearance_slot_info_ok
-                && illusion_slot_info_ok
-                && unit_in_subgroup_player_ok
-                && guild_perks_ok
-                && guild_rename_required_ok
-                && available_bandwidth_ok
-                && downloaded_percentage_ok
-                && clear_cursor_hovered_item_ok
-                && set_cursor_hovered_item_ok
-                && set_cursor_hovered_trade_item_ok
-                && request_guild_rewards_ok,
-            "Follow-up startup surfaces should expose safe defaults for Blizzard callers"
-        );
-        assert!(
-            catalog_shop_nav_soundkit_is_number,
-            "CatalogShop nav soundkit should be seeded during startup"
-        );
+        assert_hovered_item_globals(&env);
     }
 }
 
@@ -360,36 +297,34 @@ fn startup_followup_surfaces_expose_safe_defaults() {
 fn cursor_hovered_item_globals_are_callable() {
     test_timeout! {
         let env = WowLuaEnv::new().expect("Failed to create Lua environment");
-        let result: (bool, bool, bool, bool, bool) = env
-            .eval(
-                r#"
-                return
-                    type(ClearCursorHoveredItem) == "function",
-                    type(SetCursorHoveredItem) == "function",
-                    type(SetCursorHoveredItemTradeItem) == "function",
-                    pcall(SetCursorHoveredItem, nil),
-                    pcall(SetCursorHoveredItemTradeItem, true)
-                "#,
-            )
-            .expect("cursor hovered globals probe should run");
-
-        let (
-            clear_cursor_hovered_item_is_fn,
-            set_cursor_hovered_item_is_fn,
-            set_cursor_hovered_trade_item_is_fn,
-            set_cursor_hovered_item_ok,
-            set_cursor_hovered_trade_item_ok,
-        ) = result;
-
-        assert!(
-            clear_cursor_hovered_item_is_fn
-                && set_cursor_hovered_item_is_fn
-                && set_cursor_hovered_trade_item_is_fn
-                && set_cursor_hovered_item_ok
-                && set_cursor_hovered_trade_item_ok,
-            "cursor hovered globals should exist and be callable"
-        );
+        assert_hovered_item_globals(&env);
     }
+}
+
+fn assert_hovered_item_globals(env: &WowLuaEnv) {
+    env.exec("SetCursorHoveredItem({ equipmentSlotIndex = 16 })")
+        .unwrap();
+    assert_eq!(hovered_item_location(env), (Some(16), None, None));
+
+    env.exec("SetCursorHoveredItem({ bagID = 0, slotIndex = 3 })")
+        .unwrap();
+    assert_eq!(hovered_item_location(env), (None, Some(0), Some(3)));
+
+    env.exec("SetCursorHoveredItemTradeItem(true); ClearCursorHoveredItem()")
+        .unwrap();
+    let state = env.state().borrow();
+    assert!(state.cursor_storage.hovered_item.is_none());
+    assert!(state.cursor_storage.hovering_trade_item);
+    drop(state);
+
+    env.exec("SetCursorHoveredItemTradeItem(false)").unwrap();
+    assert!(!env.state().borrow().cursor_storage.hovering_trade_item);
+}
+
+fn hovered_item_location(env: &WowLuaEnv) -> (Option<i32>, Option<i32>, Option<i32>) {
+    let state = env.state().borrow();
+    let item = state.cursor_storage.hovered_item.as_ref().unwrap();
+    (item.equipment_slot_index, item.bag_id, item.slot_index)
 }
 
 #[path = "startup_targeted_regressions/late.rs"]

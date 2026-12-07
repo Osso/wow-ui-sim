@@ -71,10 +71,6 @@ C_ClubFinder.ClearAllFinderCache # not-yet
 C_ClubFinder.ClearClubApplicantsCache # not-yet
 C_ClubFinder.ClearClubFinderPostingsCache # not-yet
 C_ClubFinder.GetRecruitingClubInfoFromFinderGUID # not-yet
-C_CombatLog.ApplyFilterSettings # not-yet: temporary Lua workaround
-C_CombatLog.ClearEntries # not-yet: temporary Lua workaround
-C_CombatLog.DoesObjectMatchFilter # not-yet: temporary Lua workaround
-C_CombatLog.RefilterEntries # not-yet: temporary Lua workaround
 C_CombatLogSecure.AddEventFilter # not-yet: temporary Lua workaround
 C_CombatLogSecure.ClearEventFilters # not-yet: temporary Lua workaround
 C_Commentator.AddPlayerOverrideName # not-yet
@@ -195,7 +191,6 @@ C_ConsoleScriptCollection.GetScriptData # not-yet
 C_Container.ContainerRefundItemPurchase # not-yet
 C_Container.ShowContainerSellCursor # not-yet
 C_CovenantPreview.GetCovenantInfoForPlayerChoiceResponseID # not-yet
-C_CovenantSanctumUI.DepositAnima # not-yet: temporary Lua workaround
 C_CurrencyInfo.GetPlayerCurrencyCategoryInfo # not-yet
 C_CurrencyInfo.PickupCurrency # not-yet
 C_CurveUtil.EvaluateGameCurve # not-yet
@@ -412,15 +407,12 @@ C_MountJournal.SetAllTypeFilters # not-yet
 C_MythicPlus.GetRewardLevelFromKeystoneLevel # not-yet
 C_MythicPlus.GetSeasonBestForMap # not-yet
 C_MythicPlus.GetSeasonBestMythicRatingFromThisExpansion # not-yet
-C_NameUtil.ReplaceSurnameSeparatorWithLinkSeparator # not-yet
 C_PaperDollInfo.GetInspectAzeriteItemEmpoweredChoices # not-yet
 C_PaperDollInfo.GetInspectRatedBGBlitzData # not-yet
 C_PaperDollInfo.GetInspectRatedBGData # not-yet
 C_PaperDollInfo.GetInspectRatedSoloShuffleData # not-yet
 C_PartyInfo.DelveTeleportOut # not-yet
 C_PartyInfo.GetMinItemLevel # not-yet
-C_PartyInfo.IsRaidListEnabled # not-yet
-C_PartyInfo.IsRaidListSupported # not-yet
 C_PerksProgram.GetDraggedPerksVendorItem # not-yet
 C_PerksProgram.GetFrozenPerksVendorItemInfo # not-yet
 C_PerksProgram.GetPerksProgramItemDisplayInfo # not-yet
@@ -491,7 +483,6 @@ C_ReportSystem.SetScreenshotPreviewTexture # not-yet
 C_ReportSystem.TakeReportScreenshot # not-yet
 C_RestrictedActions.CheckAllowProtectedFunctions # not-yet: temporary Lua workaround
 C_RestrictedActions.InCombatLockdown # not-yet
-C_ScenarioInfo.GetScenarioIconInfo # not-yet
 C_Secrets.CanCompareUnitTokens # not-yet
 C_Secrets.GetPowerTypeSecrecy # not-yet
 C_Secrets.GetSpellCastSecrecy # not-yet
@@ -534,14 +525,12 @@ C_Soulbinds.CanResetConduitsInSoulbind # not-yet
 C_Soulbinds.GetTree # not-yet
 C_Sound.GetSoundScaledVolume # not-yet: temporary Lua workaround
 C_Sound.IsPlaying # not-yet: temporary Lua workaround
-C_Sound.PlayItemSound # not-yet: temporary Lua workaround
 C_Sound.PlaySoundWithOptions # not-yet
 C_Sound.PlayVocalErrorSound # not-yet: temporary Lua workaround
 C_SpecializationInfo.MatchesCurrentSpecSet # not-yet
 C_SpecializationInfo.SetPetSpecialization # not-yet
 C_Spell.CancelAutoRepeatSpell # not-yet
 C_Spell.GetAuraStatChanges # not-yet
-C_Spell.GetDeadlyDebuffInfo # not-yet
 C_Spell.IsClassTalentSpell # not-yet
 C_Spell.IsPvPTalentSpell # not-yet
 C_Spell.IsSpellDisabled # not-yet
@@ -550,8 +539,6 @@ C_StableInfo.GetActivePetList # not-yet
 C_StableInfo.GetNumActivePets # not-yet
 C_StableInfo.GetStablePetFoodTypes # not-yet
 C_SystemVisibilityManager.IsSystemVisible # not-yet
-C_TTSSettings.GetSetting # not-yet: temporary Lua workaround
-C_TTSSettings.ShouldOverrideMessage # not-yet
 C_Texture.ClearTitleIconTexture # not-yet
 C_Texture.GetAtlasElementID # not-yet
 C_Texture.GetAtlasElements # not-yet
@@ -577,7 +564,6 @@ C_TransmogCollection.GetCategoryTotal # not-yet
 C_TransmogCollection.GetInspectItemTransmogInfoList # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
 C_TransmogCollection.UpdateUsableAppearances # not-yet
-C_Tutorial.SendTutorialStartButtonTelem # not-yet
 C_UIColor.GetColors # not-yet: temporary Lua workaround
 C_UnitAuras.AddAuraSound # not-yet
 C_UnitAuras.RemoveAuraSound # not-yet

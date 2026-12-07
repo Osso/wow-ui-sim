@@ -343,6 +343,8 @@ fn register_admin_combat(mut builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = register_targeting_party(builder)?;
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     let builder = crate::c_api::combat_log_history::register_admin(builder)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let builder = crate::c_api::c_spell_deadly_debuff::register_admin(builder)?;
     Ok(builder)
 }
 
@@ -901,6 +903,10 @@ fn register_guild_details_and_rules(b: TableBuilder) -> LuaResult<TableBuilder> 
 fn register_services(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = register_housing_and_pet_battles(b)?;
     let b = register_lfg_services(b)?;
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    let b = crate::c_api::c_tts_settings::register_admin(b)?;
+    #[cfg(feature = "client-wowforever")]
+    let b = crate::c_api::forever_tutorial_and_names::register_admin(b)?;
     #[cfg(feature = "client-retail")]
     let b = super::real::lfd_role_shortage::register_admin(b)?;
     #[cfg(feature = "client-retail")]

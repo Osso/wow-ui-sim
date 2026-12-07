@@ -5,13 +5,14 @@
 
 use std::collections::{HashMap, HashSet};
 
-/// Active quest blob state for a QuestPOIFrame.
+/// Active blob geometry and style for a quest or scenario POI frame.
 pub struct QuestBlobState {
     /// Map ID set via `SetMapID`.
     pub map_id: u32,
     /// Quest IDs currently drawn (via `DrawBlob`).
     pub active_quests: Vec<u32>,
     active_quest_ids: HashSet<u32>,
+    pub scenario_polygons: Vec<Vec<(f32, f32)>>,
     /// Fill texture configured via `SetFillTexture`.
     pub fill_texture: Option<String>,
     /// Border texture configured via `SetBorderTexture`.
@@ -30,6 +31,7 @@ impl Default for QuestBlobState {
             map_id: 0,
             active_quests: Vec::new(),
             active_quest_ids: HashSet::new(),
+            scenario_polygons: Vec::new(),
             fill_texture: None,
             border_texture: None,
             fill_alpha: None,

@@ -12,6 +12,14 @@ Retail and WoW Forever expose a shared Rust-backed history model in `src/c_api/c
 - [x] Run the selected original Blizzard_CombatLogProcessor against empty history and at least two distinct host records on Retail and Forever.
 - [x] Keep other profiles on their existing compatibility shims.
 
+### Clear and refilter commands
+
+- [ ] **INFERRED:** Apply passes the selected settings to the original processor, and refilter asks that processor to replay the selected history. The two original quick buttons must display different matching records.
+- [ ] Clear removes host history before dispatching `COMBAT_LOG_ENTRIES_CLEARED`. The original combat-log driver clears its chat frame. Forever's selected deprecation addon exposes the original `CombatLogClearEntries` alias.
+- [ ] **INFERRED:** The Forever color helper uses the four-group predicate, not any shared bit. It must distinguish players and pets with shared affiliation, reaction and control.
+
+**VERIFIED (R88h196, Forever 70707):** Clear notifies synchronously after clearing. Apply and refilter call native notifications inline; Lua delivery timing is UNKNOWN. Both generated `CombatLogDocumentation.lua` files declare the commands at lines 11, 31 and 78; Forever declares the object predicate at line 35.
+
 ### Generated messages
 
 - [x] The selected original Retail and Forever processors replay distinct host entries in newest-to-oldest traversal, appending each backfill line with its text and RGB color intact.

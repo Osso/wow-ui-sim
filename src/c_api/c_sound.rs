@@ -8,14 +8,19 @@ pub(crate) mod vocal_errors;
 pub use options::PlaySoundRequest;
 
 use super::helpers::ensure_namespace;
-use crate::lua_api::methods::borrow_state_mut;
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use crate::c_api::item_location::read_numeric_item_slot;
+use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_Sound")?;
     table_set_rust_fn_static(state, namespace, "PlaySound", play_sound)?;
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        table_set_rust_fn_static(state, namespace, "PlayItemSound", play_item_sound)?;
+    }
     #[cfg(feature = "retail-12-1-0")]
     options::register(state)?;
     Ok(())
@@ -24,6 +29,31 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
 pub(crate) fn play_sound(state: &mut LuaState) -> LuaResult<u32> {
     let sound_kit_id = u32::from_stack(state, 1)?;
     request_sound_kit(state, sound_kit_id)
+}
+
+// Enum.ItemSoundType.Close is the last accepted selector (R88h195, Retail 70688).
+const ITEM_SOUND_TYPE_CLOSE: u32 = 3;
+
+// Retail and Forever SoundDocumentation.lua:41; R88h195 verifies that
+// Pickup, Drop, Use and Close resolve their own ordinary kit slots.
+fn play_item_sound(state: &mut LuaState) -> LuaResult<u32> {
+    let sound_type = u32::from_stack(state, 1)?;
+    if sound_type > ITEM_SOUND_TYPE_CLOSE {
+        return Ok(0);
+    }
+    let location = stack_val(state, 2);
+    let Some(slot) = read_numeric_item_slot(state, location) else {
+        return Ok(0);
+    };
+    let kit = {
+        let sim = borrow_state(state)?;
+        slot.item_id(&sim)
+            .and_then(|item_id| sim.item_sound_kits.get(&(item_id, sound_type)).copied())
+    };
+    if let Some(kit) = kit {
+        request_sound_kit(state, kit)?;
+    }
+    Ok(0)
 }
 
 #[cfg(feature = "client-wrath")]

@@ -3,7 +3,10 @@
 //! It preserves the temporary fixture's Lua-visible traversal, settings state and return shapes.
 //! Host code supplies history explicitly; the simulator invents no combat events.
 
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
+use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, create_string, table_get, table_set, val_to_string,
+};
 use crate::lua_bridge::TableBuilder;
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::api::LuaApiMut;
@@ -96,6 +99,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     register_combat_log_namespace(state)?;
     register_secure_namespace(state)?;
     register_internal_namespace(state)?;
+    register_history_commands(state)?;
     register_lua_helpers(state)
 }
 
@@ -182,19 +186,21 @@ fn register_internal_namespace(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetCurrentEventInfo", current_event_info)
 }
 
+fn register_history_commands(state: &mut LuaState) -> LuaResult<()> {
+    // Retail and Forever CombatLogDocumentation.lua:11,31,78.
+    let ns = super::ensure_namespace(state, "C_CombatLog")?;
+    table_set_rust_fn_static(state, ns, "ClearEntries", clear_entries)?;
+    table_set_rust_fn_static(state, ns, "ApplyFilterSettings", apply_filter_settings)?;
+    table_set_rust_fn_static(state, ns, "RefilterEntries", refilter_entries)
+}
+
 fn register_lua_helpers(state: &mut LuaState) -> LuaResult<()> {
-    LuaApiMut::register_function(state, "__wow_combat_log_clear_entries", clear_entries)?;
     LuaApiMut::register_function(
         state,
         "__wow_combat_log_set_current_entry",
         set_current_entry,
     )?;
     LuaApiMut::register_function(state, "__wow_combat_log_advance_entry", advance_entry)?;
-    LuaApiMut::register_function(
-        state,
-        "__wow_combat_log_set_filter_settings",
-        set_filter_settings,
-    )?;
     Ok(())
 }
 
@@ -321,6 +327,7 @@ fn message_limit(state: &mut LuaState) -> LuaResult<u32> {
 
 fn clear_entries(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?.combat_log_history.clear();
+    dispatch_event_now(state, "COMBAT_LOG_ENTRIES_CLEARED", &[])?;
     Ok(0)
 }
 
@@ -410,9 +417,20 @@ fn read_combat_log_message(state: &LuaState, order: i32) -> LuaResult<CombatLogM
     })
 }
 
-fn set_filter_settings(state: &mut LuaState) -> LuaResult<u32> {
-    let value = Val::from_stack(state, 1)?;
-    borrow_state_mut(state)?.combat_log_history.filter_settings = Some(value);
+fn apply_filter_settings(state: &mut LuaState) -> LuaResult<u32> {
+    let settings = Val::from_stack(state, 1)?;
+    let namespace = super::ensure_namespace(state, "C_CombatLog")?;
+    let history = table_get(state, Val::Table(namespace), "_state");
+    // Keep the opaque settings rooted in Lua while the model retains the handle.
+    table_set(state, history, "filterSettings", settings);
+    borrow_state_mut(state)?.combat_log_history.filter_settings = Some(settings);
+    dispatch_event_now(state, "COMBAT_LOG_APPLY_FILTER_SETTINGS", &[settings])?;
+    Ok(0)
+}
+
+fn refilter_entries(state: &mut LuaState) -> LuaResult<u32> {
+    // The original processor replays the retained records through the current filters.
+    dispatch_event_now(state, "COMBAT_LOG_REFILTER_ENTRIES", &[])?;
     Ok(0)
 }
 
