@@ -50,6 +50,12 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         mutations::register(state, namespace)?;
         table_set_rust_fn_static(state, namespace, "PetCanBeReleased", pet_can_be_released)?;
         table_set_rust_fn_static(state, namespace, "GetSearchFilter", search_filter)?;
+        table_set_rust_fn_static(
+            state,
+            namespace,
+            "GetOwnedBattlePetString",
+            owned_pet_string,
+        )?;
     }
     #[cfg(feature = "client-wowforever")]
     table_set_rust_fn_static(state, namespace, "GetBattlePetLink", battle_pet_link)?;
@@ -128,7 +134,53 @@ fn pet_can_be_released(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn register_release_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
-    builder.set_function("SetPetReleaseAllowed", set_pet_release_allowed)
+    builder
+        .set_function("SetPetReleaseAllowed", set_pet_release_allowed)?
+        .set_function("SetPetSpeciesLimit", set_species_limit)
+}
+
+#[cfg(feature = "client-retail")]
+fn set_species_limit(state: &mut LuaState) -> LuaResult<u32> {
+    let species = u32::from_stack(state, 1)?;
+    let limit = u32::from_stack(state, 2)?;
+    let mut sim = borrow_state_mut(state)?;
+    if limit == 0 || !sim.world.pets.iter().any(|p| p.species_id == species) {
+        return Err(rilua::runtime_error(
+            "SetPetSpeciesLimit: expected a known species and positive limit",
+        ));
+    }
+    sim.world
+        .pet_journal_state
+        .species_limits
+        .insert(species, limit);
+    Ok(0)
+}
+
+// INFERRED from BattlePetTooltip.lua:42 and the ITEM_PET_KNOWN formatting in PetBattleUI.lua:1274.
+#[cfg(feature = "client-retail")]
+fn owned_pet_string(state: &mut LuaState) -> LuaResult<u32> {
+    let species = u32::from_stack(state, 1)?;
+    let (count, limit) = {
+        let sim = borrow_state(state)?;
+        let Some(&limit) = sim.world.pet_journal_state.species_limits.get(&species) else {
+            return Ok(0);
+        };
+        let count = sim
+            .world
+            .pets
+            .iter()
+            .filter(|p| p.species_id == species && p.is_collected)
+            .count();
+        (count, limit)
+    };
+    let template = crate::global_strings::get_global_string("ITEM_PET_KNOWN")
+        .ok_or_else(|| rilua::runtime_error("missing ITEM_PET_KNOWN"))?;
+    let text = template
+        .replacen("%d", &count.to_string(), 1)
+        .replacen("%d", &limit.to_string(), 1);
+    let value = create_string(state, &text);
+    state.push(value);
+    Ok(1)
 }
 
 #[cfg(feature = "client-retail")]

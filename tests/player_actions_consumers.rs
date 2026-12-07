@@ -259,6 +259,42 @@ const DUNGEON_SCORE_LINK: &str = r#"
     end
 "#;
 
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_battle_pet_tooltip_displays_species_ownership() {
+    harness::with_blizzard_addon_startup_shape(
+        &["Blizzard_FrameXML", "Blizzard_GameTooltip"], &[], |env, _| {
+            let species = env.state().borrow().world.pets.iter()
+                .find(|p| p.is_collected && p.quality > 0).unwrap().species_id;
+            env.exec(&format!("A_Admin.SetPetSpeciesLimit({species}, 3)")).unwrap();
+            for owned in [true, false] {
+                let count = change_species_ownership(env, species, owned);
+                env.exec(&format!("local species, count = {species}, {count}\n{BATTLE_PET_OWNERSHIP}")).unwrap();
+            }
+        },
+    );
+}
+
+#[cfg(feature = "client-retail")]
+fn change_species_ownership(env: &WowLuaEnv, species: u32, owned: bool) -> usize {
+    let mut sim = env.state().borrow_mut();
+    let mut count = 0;
+    for pet in sim.world.pets.iter_mut().filter(|p| p.species_id == species) {
+        pet.is_collected = owned;
+        count += usize::from(owned);
+    }
+    count
+}
+
+#[cfg(feature = "client-retail")]
+const BATTLE_PET_OWNERSHIP: &str = r#"
+    GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
+    GameTooltip:SetPoint('CENTER')
+    BattlePetToolTip_Show(species, 5, 2, 200, 40, 30)
+    assert(BattlePetTooltip:IsShown())
+    assert(BattlePetTooltip.Owned:GetText() == ITEM_PET_KNOWN:format(count, 3))
+"#;
+
 /// Retail GameTooltip health bar (Forever's tooltip does not watch GUIDs).
 #[cfg(feature = "client-retail")]
 #[test]
