@@ -356,6 +356,17 @@ pub(crate) fn resolve_color_override_rgb_for_quality(
     Some((red, green, blue))
 }
 
+/// VERIFIED: Retail 70688 and Forever 70707 item-quality provider remap.
+/// The word and text are separate fields; nil text is not a missing record.
+pub(crate) fn read_item_quality_override(state: &mut LuaState, quality: i32) -> Option<(u32, Val)> {
+    if !(0..=i32::from(MAX_ITEM_QUALITY)).contains(&quality) {
+        return None;
+    }
+    let record = read_override_record(state, (quality as u8).min(MAX_OVERRIDE_TYPE));
+    let packed_color = record_packed_color(state, record)?;
+    Some((packed_color, table_get_static(state, record, "colorString")))
+}
+
 fn default_packed_color(quality: u8) -> Option<u32> {
     // INFERRED: these Retail 12.1.5.70783 generated rows supply the 70688 lookup.
     let base_tag = QUALITY_COLOR_TAGS.get(usize::from(quality))?;
@@ -572,6 +583,29 @@ mod tests {
         if stale ~= nil then return "stale_type" end
         return "ok"
     "#;
+
+    #[test]
+    fn item_quality_provider_preserves_null_and_empty_text_70688_70707() {
+        if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+            return;
+        }
+        let env = WowLuaEnv::new().unwrap();
+        for text in [None, Some("")] {
+            {
+                let mut lua = env.rilua_mut();
+                let state = lua.state_mut();
+                store_override_record(state, 7, 0xff00ff00);
+                let record = read_override_record(state, 7);
+                let value = text.map_or(Val::Nil, |s| {
+                    crate::lua_api::methods::create_string(state, s)
+                });
+                table_set_static(state, record, "colorString", value);
+            }
+            let values: (f64, f64, f64, Option<String>) =
+                env.eval("return C_Item.GetItemQualityColor(8)").unwrap();
+            assert_eq!(values, (0.0, 1.0, 0.0, text.map(str::to_owned)));
+        }
+    }
 
     #[test]
     fn secure_color_override_namespace_matches_verified_r88y_members() {

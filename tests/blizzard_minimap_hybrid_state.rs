@@ -41,7 +41,7 @@ fn original_hybrid_minimap_selects_supplied_map() {
 #[cfg(feature = "client-retail")]
 const HYBRID_MAP_CHECK: &str = r#"
     for _, map in ipairs({37, 1}) do
-        A_Admin.SetMinimapPresentationState(('{"uiMapID":%d}'):format(map))
+        A_Admin.SetMinimapPresentationState(('{"uiMapId":%d}'):format(map))
         HybridMinimap:CheckMap()
         assert(HybridMinimap:GetMapID() == map)
         assert(HybridMinimap:IsShown())

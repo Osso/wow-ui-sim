@@ -5,7 +5,7 @@ The item quality color API resolves named color globals at call time. The implem
 ## What it must do
 
 - [ ] Resolve qualities 0–8 in order from `ITEM_POOR_COLOR`, `ITEM_STANDARD_COLOR`, `ITEM_GOOD_COLOR`, `ITEM_SUPERIOR_COLOR`, `ITEM_EPIC_COLOR`, `ITEM_LEGENDARY_COLOR`, `ITEM_ARTIFACT_COLOR`, `ITEM_SCALING_STAT_COLOR`, and `ITEM_WOW_TOKEN_COLOR`.
-- [ ] Return red, green, blue and a color string. Missing named colors and out-of-range qualities return magenta RGB.
+- [ ] Return red, green, blue and a color string or nil. Missing named colors and out-of-range qualities return magenta RGB. VERIFIED (Retail 70688, Forever 70707): default text is `ffff00ff`; a provider record with nil text publishes nil, and empty text remains empty.
 - [ ] Make changes to the named globals visible to the original Mists UIParent consumer.
 - [ ] Publish `C_Item.GetItemQualityColor` on Retail, PTR, Mists, Era, Anniversary and Forever; their pinned `Blizzard_APIDocumentationGenerated/ItemDocumentation.lua` declares it at lines 899, 921, 628, 628, 628 and 921 respectively. Wrath's original `FrameXML/UIParent.lua:102` calls the legacy global.
 
@@ -24,8 +24,8 @@ The item quality color API resolves named color globals at call time. The implem
 
 ## Known gaps (current cycle)
 
-- [ ] Native evidence establishes four returns but not the source or exact format of the fourth string. The current hexadecimal representation follows the simulator's `GenerateHexColor` convention; native parity is unverified.
-- [ ] The native override hook is not modeled.
+- [ ] VERIFIED (Retail 70688, Forever 70707): ordinary provider index remap is 0,1,2,3,4,5,6,7,7. Retail publishes packed channels using a single-precision reciprocal multiply; Forever uses single-precision division.
+- [ ] The simulator uses its existing named-global resolver and color-override records. Native behavior of the resolver for mutable Lua globals, provider membership and named text formatting remains UNKNOWN.
 - [ ] Native behavior for nonnumeric inputs and malformed color globals is not established.
 
 ## Out of scope
