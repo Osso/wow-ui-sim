@@ -95,39 +95,21 @@ pub(super) fn uncollect_heirloom(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(super) fn set_mount_collected(state: &mut LuaState) -> LuaResult<u32> {
-    let id = i32::from_stack(state, 1)?;
+    let mount_id = i32::from_stack(state, 1)? as u32;
     let collected = bool::from_stack(state, 2)?;
-    let mut st = borrow_state_mut(state)?;
-    if collected {
-        st.world.collected_mounts.insert(id);
-    } else {
-        st.world.collected_mounts.remove(&id);
-    }
-    Ok(0)
+    update_mount_collection(state, mount_id, collected)
 }
 
 pub(super) fn set_pet_collected(state: &mut LuaState) -> LuaResult<u32> {
-    let id = i32::from_stack(state, 1)?;
+    let species_id = i32::from_stack(state, 1)? as u32;
     let collected = bool::from_stack(state, 2)?;
-    let mut st = borrow_state_mut(state)?;
-    if collected {
-        st.world.collected_pets.insert(id);
-    } else {
-        st.world.collected_pets.remove(&id);
-    }
-    Ok(0)
+    update_pet_collection(state, species_id, collected)
 }
 
 pub(super) fn set_toy_collected(state: &mut LuaState) -> LuaResult<u32> {
-    let id = i32::from_stack(state, 1)?;
+    let item_id = i32::from_stack(state, 1)? as u32;
     let collected = bool::from_stack(state, 2)?;
-    let mut st = borrow_state_mut(state)?;
-    if collected {
-        st.world.collected_toys.insert(id);
-    } else {
-        st.world.collected_toys.remove(&id);
-    }
-    Ok(0)
+    update_toy_collection(state, item_id, collected)
 }
 
 pub(super) fn set_campsite_collected(state: &mut LuaState) -> LuaResult<u32> {
@@ -277,87 +259,79 @@ fn fire_achievement_earned(state: &mut LuaState, achievement_id: i32) {
     }
 }
 
-pub(super) fn collect_mount(state: &mut LuaState) -> LuaResult<u32> {
-    let mount_id = u32::from_stack(state, 1)?;
-    let mut st = borrow_state_mut(state)?;
-    st.world.collected_mounts.insert(mount_id as i32);
-    if let Some(m) = st.world.mounts.iter_mut().find(|m| m.mount_id == mount_id) {
-        m.is_collected = true;
-        m.is_usable = true;
+fn update_collected_set(ids: &mut HashSet<i32>, id: u32, collected: bool) {
+    if collected {
+        ids.insert(id as i32);
+    } else {
+        ids.remove(&(id as i32));
     }
-    Ok(0)
+}
+
+pub(super) fn collect_mount(state: &mut LuaState) -> LuaResult<u32> {
+    update_mount_collection(state, u32::from_stack(state, 1)?, true)
 }
 
 pub(super) fn uncollect_mount(state: &mut LuaState) -> LuaResult<u32> {
-    let mount_id = u32::from_stack(state, 1)?;
+    update_mount_collection(state, u32::from_stack(state, 1)?, false)
+}
+
+fn update_mount_collection(state: &mut LuaState, mount_id: u32, collected: bool) -> LuaResult<u32> {
     let mut st = borrow_state_mut(state)?;
-    st.world.collected_mounts.remove(&(mount_id as i32));
-    if let Some(m) = st.world.mounts.iter_mut().find(|m| m.mount_id == mount_id) {
-        m.is_collected = false;
-        m.is_usable = false;
+    update_collected_set(&mut st.world.collected_mounts, mount_id, collected);
+    if let Some(mount) = st.world.mounts.iter_mut().find(|m| m.mount_id == mount_id) {
+        mount.is_collected = collected;
+        mount.is_usable = collected;
     }
     Ok(0)
 }
 
 pub(super) fn collect_pet(state: &mut LuaState) -> LuaResult<u32> {
-    let species_id = u32::from_stack(state, 1)?;
-    let mut st = borrow_state_mut(state)?;
-    #[cfg(feature = "client-retail")]
-    crate::c_api::c_pet_journal::mutations::recollect_released_catalog_pet(&mut st, species_id);
-    st.world.collected_pets.insert(species_id as i32);
-    if let Some(p) = st
-        .world
-        .pets
-        .iter_mut()
-        .find(|p| p.species_id == species_id)
-    {
-        p.is_collected = true;
-    }
-    Ok(0)
+    update_pet_collection(state, u32::from_stack(state, 1)?, true)
 }
 
 pub(super) fn uncollect_pet(state: &mut LuaState) -> LuaResult<u32> {
-    let species_id = u32::from_stack(state, 1)?;
+    update_pet_collection(state, u32::from_stack(state, 1)?, false)
+}
+
+fn update_pet_collection(state: &mut LuaState, species_id: u32, collected: bool) -> LuaResult<u32> {
     let mut st = borrow_state_mut(state)?;
-    st.world.collected_pets.remove(&(species_id as i32));
-    if let Some(p) = st
+    #[cfg(feature = "client-retail")]
+    if collected {
+        crate::c_api::c_pet_journal::mutations::recollect_released_catalog_pet(&mut st, species_id);
+    }
+    update_collected_set(&mut st.world.collected_pets, species_id, collected);
+    if let Some(pet) = st
         .world
         .pets
         .iter_mut()
         .find(|p| p.species_id == species_id)
     {
-        p.is_collected = false;
+        pet.is_collected = collected;
     }
     Ok(0)
 }
 
 pub(super) fn collect_toy(state: &mut LuaState) -> LuaResult<u32> {
-    let item_id = u32::from_stack(state, 1)?;
-    let mut st = borrow_state_mut(state)?;
-    st.world.collected_toys.insert(item_id as i32);
-    let newly_acquired = if let Some(toy) = st.world.toys.iter_mut().find(|t| t.item_id == item_id)
-    {
-        let newly_acquired = !toy.is_collected;
-        toy.is_collected = true;
-        toy.is_usable = true;
-        newly_acquired
-    } else {
-        false
-    };
-    if newly_acquired {
-        st.world.toy_fanfare.mark_acquired(item_id);
-    }
-    Ok(0)
+    update_toy_collection(state, u32::from_stack(state, 1)?, true)
 }
 
 pub(super) fn uncollect_toy(state: &mut LuaState) -> LuaResult<u32> {
-    let item_id = u32::from_stack(state, 1)?;
+    update_toy_collection(state, u32::from_stack(state, 1)?, false)
+}
+
+fn update_toy_collection(state: &mut LuaState, item_id: u32, collected: bool) -> LuaResult<u32> {
     let mut st = borrow_state_mut(state)?;
-    st.world.collected_toys.remove(&(item_id as i32));
-    st.world.toy_fanfare.clear(item_id);
+    update_collected_set(&mut st.world.collected_toys, item_id, collected);
+    if !collected {
+        st.world.toy_fanfare.clear(item_id);
+    }
     if let Some(toy) = st.world.toys.iter_mut().find(|t| t.item_id == item_id) {
-        toy.is_collected = false;
-        toy.is_usable = false;
+        let newly_acquired = collected && !toy.is_collected;
+        toy.is_collected = collected;
+        toy.is_usable = collected;
+        if newly_acquired {
+            st.world.toy_fanfare.mark_acquired(item_id);
+        }
     }
     Ok(0)
 }

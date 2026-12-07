@@ -6,7 +6,9 @@
 
 - [x] Execute EasyFishing's exact sequence: `C_Container.PickupContainerItem(0, 5)`, `PickupInventoryItem(16)`, then `C_Container.PickupContainerItem(0, 5)` only when `CursorHasItem()` is true. A fishing pole (6256) moves to main hand; the displaced weapon (19019) returns to the original bag slot; cursor clears; item IDs/counts are conserved.
 - [x] Equip the held pole into an empty equipment slot without creating a displaced item.
-- [x] Both namespaced and legacy container pickup entry points pick up occupied slots, exchange held items with occupied bag slots, and drop held stacks into empty slots without losing stack counts.
+- [x] Both namespaced and legacy container pickup entry points pick up occupied slots, exchange incompatible held items with occupied bag slots, and drop held stacks into empty slots without losing stack counts.
+- [x] INFERRED: merge compatible stacks up to the item catalog limit, leaving excess on the cursor. Identical item and payload data with no distinct owned identity are compatible.
+- [x] INFERRED: after a successful ordinary pickup or drop, publish `BAG_UPDATE` for the changed bag followed by `BAG_UPDATE_DELAYED`, after the cursor state settles. Do not publish these events for an empty-slot no-op.
 - [x] Empty-slot pickup with an empty cursor remains a no-op; existing equipment pickup and `EquipCursorItem` swap behavior remain available.
 
 ## How it works
