@@ -509,3 +509,54 @@ fn original_challenges_title_uses_supplied_expansion_and_local_season() {
     env.exec("A_Admin.SetMythicPlusTitleSeason(11, 2)").unwrap();
     assert_eq!(title(), "Mythic+ Dungeons (Midnight Season 2)");
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_proving_grounds_tracker_displays_supplied_waves() {
+    use wow_ui_sim::lua_api::state_types::mythic_plus_scenario::ProvingGroundsWave;
+    let env = load_tracker();
+    env.exec(PROVING_GROUNDS_CASE).unwrap();
+    for (wave, max, duration) in [(2, 5, 40), (6, 8, 55)] {
+        env.state().borrow_mut().scenario.presentation.proving_grounds = Some(ProvingGroundsWave {
+            current_wave: wave,
+            max_wave: max,
+            medal_index: 1,
+            duration_seconds: f64::from(duration),
+        });
+        env.exec(&format!("CheckProvingGrounds({wave}, {max}, {duration})")).unwrap();
+    }
+}
+
+#[cfg(feature = "client-retail")]
+const PROVING_GROUNDS_CASE: &str = r#"
+    function CheckProvingGrounds(wave, maxWave, duration)
+    A_Admin.StartWorldElapsedTimer(1, 'Wave timer', Enum.WorldElapsedTimerTypes.ProvingGround, 3)
+    ScenarioTimerFrame:CheckTimers(1)
+    local block = ScenarioObjectiveTracker.ProvingGroundsBlock
+    assert(block:IsActive() and block.Wave:GetText() == GENERIC_FRACTION_STRING:format(wave, maxWave))
+    assert(block.StatusBar:GetValue() == duration - 3)
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_bonus_tracker_records_only_superseded_steps() {
+    let env = load_tracker();
+    env.exec(r#"
+        function CheckSupersededStep(step)
+            local tracker = CreateFromMixins(BonusObjectiveTrackerMixin)
+            tracker.completedSupersededObjectives = {}
+            local block = CreateFrame('Frame')
+            block.id = -step - 2
+            tracker:OnFreeBlock(block)
+            block.id = -step
+            tracker:OnFreeBlock(block)
+            assert(#tracker.completedSupersededObjectives == 1)
+            assert(tracker.completedSupersededObjectives[1] == step)
+        end
+    "#).unwrap();
+    for step in [704, 805] {
+        env.state().borrow_mut().scenario.presentation.superseded_objectives = vec![(step + 1, step)];
+        env.exec(&format!("CheckSupersededStep({step})")).unwrap();
+    }
+}

@@ -198,6 +198,7 @@ pub struct ScenarioState {
     pub num_steps: i32,
     /// Scenario type flag (matches `Enum.ScenarioType` values).
     pub scenario_type: i32,
+    pub presentation: ScenarioPresentation,
     /// Scenario flags used by the objective tracker.
     pub flags: i32,
     /// Experience reward supplied for the scenario.
@@ -221,6 +222,32 @@ pub struct ScenarioState {
     pub unit_criteria: HashMap<String, crate::c_api::c_scenario_info::UnitCriteriaProgress>,
 }
 
+/// Host-supplied presentation for the current scenario.
+#[derive(Debug, Clone, Default)]
+pub struct ScenarioPresentation {
+    pub proving_grounds: Option<ProvingGroundsWave>,
+    /// Pairs of (replacement step, superseded step).
+    pub superseded_objectives: Vec<(i32, i32)>,
+    pub treat_as_dungeon: bool,
+    pub map_icons: HashMap<i32, Vec<ScenarioMapIcon>>,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct ProvingGroundsWave {
+    pub medal_index: i32,
+    pub current_wave: i32,
+    pub max_wave: i32,
+    pub duration_seconds: f64,
+}
+
+#[derive(Debug, Clone)]
+pub struct ScenarioMapIcon {
+    pub x: f64,
+    pub y: f64,
+    pub atlas: String,
+    pub description: String,
+}
+
 impl Default for ScenarioState {
     fn default() -> Self {
         Self {
@@ -230,6 +257,7 @@ impl Default for ScenarioState {
             current_step: 1,
             num_steps: 0,
             scenario_type: 0,
+            presentation: ScenarioPresentation::default(),
             flags: 0,
             xp: 0,
             money: 0,
