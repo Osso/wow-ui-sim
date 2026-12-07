@@ -229,7 +229,6 @@ pub struct ScenarioPresentation {
     /// Pairs of (replacement step, superseded step).
     pub superseded_objectives: Vec<(i32, i32)>,
     pub treat_as_dungeon: bool,
-    pub map_icons: HashMap<i32, Vec<ScenarioMapIcon>>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -238,14 +237,6 @@ pub struct ProvingGroundsWave {
     pub current_wave: i32,
     pub max_wave: i32,
     pub duration_seconds: f64,
-}
-
-#[derive(Debug, Clone)]
-pub struct ScenarioMapIcon {
-    pub x: f64,
-    pub y: f64,
-    pub atlas: String,
-    pub description: String,
 }
 
 impl Default for ScenarioState {
