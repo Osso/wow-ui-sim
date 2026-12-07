@@ -106,7 +106,7 @@ fn update_possession_player(
     write_possession_spell_id(state, spell_id)
 }
 
-fn write_possession_spell_id(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
+pub(crate) fn write_possession_spell_id(state: &mut LuaState, spell_id: u32) -> LuaResult<()> {
     let changed = {
         let mut sim = borrow_state_mut(state)?;
         let old_spell_id = sim.possession_spell_id.unwrap_or(0);

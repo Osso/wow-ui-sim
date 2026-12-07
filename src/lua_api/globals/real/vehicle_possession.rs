@@ -44,13 +44,39 @@ fn get_possess_info(state: &mut LuaState) -> LuaResult<u32> {
         2 => 1,
         _ => return Ok(0),
     };
-    let possess_slot = {
-        let Ok(sim) = borrow_state(state) else {
-            return Ok(0);
-        };
-        sim.action_bar_state.possess_slots[index].clone()
-    };
+    #[cfg(feature = "client-retail")]
+    if index == 0 {
+        return push_retail_possession(state);
+    }
+    let possess_slot = borrow_state(state)?.action_bar_state.possess_slots[index].clone();
     push_possess_info(state, selector, possess_slot)
+}
+
+// VERIFIED (R88h201, Retail 70688): both first-slot getters read the shared spell ID.
+#[cfg(feature = "client-retail")]
+fn push_retail_possession(state: &mut LuaState) -> LuaResult<u32> {
+    let (spell_id, texture) = {
+        let sim = borrow_state(state)?;
+        let Some(id) = sim.possession_spell_id.filter(|id| *id != 0) else {
+            drop(sim);
+            return push_first_possess_slot(state, None);
+        };
+        let texture = sim.action_bar_state.possess_slots[0]
+            .as_ref()
+            .filter(|slot| slot.spell_id == id)
+            .map(|slot| slot.texture.clone());
+        (id, texture)
+    };
+    let icon = match texture {
+        Some(path) => create_string(state, &path),
+        None => crate::spells::get_spell(spell_id).map_or(Val::Nil, |spell| {
+            Val::Num(f64::from(spell.icon_file_data_id))
+        }),
+    };
+    state.push(icon);
+    state.push(Val::Num(f64::from(spell_id)));
+    state.push(Val::Bool(true));
+    Ok(3)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
