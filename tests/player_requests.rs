@@ -560,3 +560,42 @@ fn original_recraft_flyout_requests_item_specific_drop_sounds() {
         assert_eq!(env.state().borrow().last_sound_kit_requested, Some(kit));
     }
 }
+
+#[test]
+fn original_variables_loaded_gates_the_cooldown_broadcaster() {
+    let ui = common::blizzard_ui_dir();
+    let mut loaded = Vec::new();
+    for restricted in [true, false] {
+        let env = common::blizzard_addon_harness::new_blizzard_addon_env(&ui);
+        common::load_game_startup_inventory(&env);
+        env.apply_post_load_workarounds();
+        env.state().borrow_mut().outgoing_addon_chat_restricted = restricted;
+        let is_loaded = "return (C_AddOns.IsAddOnLoaded('Blizzard_CooldownBroadcaster'))";
+        assert!(
+            !env.eval::<bool>(is_loaded).unwrap(),
+            "must start load-on-demand"
+        );
+        env.fire_event("VARIABLES_LOADED").unwrap();
+        loaded.push(env.eval::<bool>(is_loaded).unwrap());
+    }
+    assert_eq!(loaded, [false, true], "original broadcaster load decisions");
+}
+
+#[test]
+fn original_world_map_submits_read_then_cancel_emote_requests() {
+    use wow_ui_sim::lua_api::state::EmoteRequest;
+
+    let env = load_game_ui();
+    env.exec("WorldMapFrame:Hide()").unwrap();
+    env.state().borrow_mut().emote_requests.clear();
+    env.exec("WorldMapFrame:Show(); assert(WorldMapFrame:IsShown())")
+        .unwrap();
+    let shown = std::mem::take(&mut env.state().borrow_mut().emote_requests);
+    env.exec("WorldMapFrame:Hide(); assert(not WorldMapFrame:IsShown())")
+        .unwrap();
+    let hidden = std::mem::take(&mut env.state().borrow_mut().emote_requests);
+    assert_eq!(
+        (shown, hidden),
+        (vec![EmoteRequest::Read], vec![EmoteRequest::Cancel])
+    );
+}

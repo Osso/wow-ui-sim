@@ -13,6 +13,13 @@ use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
 use std::time::Instant;
 
+/// Local emote requests recorded by the simulator, before server application.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EmoteRequest {
+    Read,
+    Cancel,
+}
+
 /// Host quest inputs. Log rows and map-task rows retain their supplied order.
 #[derive(Default)]
 pub struct QuestScenario {
@@ -321,6 +328,8 @@ macro_rules! build_empty_sim_state {
             unsupported_unit_tokens: HashSet::new(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             chat_messaging_lockdown: false,
+            outgoing_addon_chat_restricted: false,
+            emote_requests: Vec::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             censored_chat_lines: HashSet::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1298,6 +1307,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             character_customizations: None,
             name_reservation_feature_status: 0,
+            character_create_name_validation: HashMap::new(),
             #[cfg(feature = "client-ptr")]
             ptr_character_creation: Default::default(),
             character_create_starting_zone_choices: Default::default(),

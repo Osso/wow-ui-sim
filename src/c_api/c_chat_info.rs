@@ -23,16 +23,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     register_window_queries(state, namespace)?;
     register_channel_queries(state, namespace)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-    {
-        super::chat_channel_settings::register(state, namespace)?;
-        emotes::register(state, namespace)?;
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "CanPlayerSpeakLanguage",
-            can_speak_language,
-        )?;
-    }
+    register_modern_chat_members(state, namespace)?;
     #[cfg(feature = "client-retail")]
     table_set_rust_fn_static(state, namespace, "IsLoggingChat", is_logging_chat)?;
     // Forever 70707 ChatInfoDocumentation.lua:485 declares the same expression arguments.
@@ -51,6 +42,35 @@ fn register_channel_queries(
         table_set_rust_fn_static(state, namespace, "GetClubStreamIDs", community_stream_ids)?;
     }
     Ok(())
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn register_modern_chat_members(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    super::chat_channel_settings::register(state, namespace)?;
+    emotes::register(state, namespace)?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "CanPlayerSpeakLanguage",
+        can_speak_language,
+    )?;
+    // ChatInfoDocumentation.lua:11 in both profiles; R88h199 verifies separate state.
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "AreOutgoingAddonChatMessagesRestricted",
+        outgoing_addon_chat_restricted,
+    )
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn outgoing_addon_chat_restricted(state: &mut LuaState) -> LuaResult<u32> {
+    let restricted = borrow_state(state)?.outgoing_addon_chat_restricted;
+    state.push(Val::Bool(restricted));
+    Ok(1)
 }
 
 // INFERRED: the existing channel model includes the local player followed

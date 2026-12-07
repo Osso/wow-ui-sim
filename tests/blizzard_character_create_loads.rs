@@ -94,3 +94,35 @@ fn blizzard_character_create_loads_on_character_create_screen() {
         "CharCreateTooltip (declared in Blizzard_CharacterCreate.xml) should be defined"
     );
 }
+
+#[test]
+fn original_name_availability_shows_the_supplied_rejection_tooltip() {
+    let env = load_character_create_screen();
+    let cases = [
+        ("A", 3, "CHAR_NAME_TOO_SHORT"),
+        ("Ari7", 5, "CHAR_NAME_INVALID_CHARACTER"),
+    ];
+    env.state()
+        .borrow_mut()
+        .character_create_name_validation
+        .extend(cases.map(|(name, status, _)| (name.to_owned(), status)));
+    let status = "CharacterCreateFrame.NameChoiceFrame.EditBox.NameAvailabilityState";
+    let mut observed = Vec::new();
+    for (name, _, reason) in cases {
+        env.exec(&format!(
+            "{status}:SetCheckDelaySeconds(0); {status}:CheckName('{name}')"
+        ))
+        .unwrap();
+        wow_ui_sim::startup::process_pending_timers(&env);
+        let text: String = env
+            .eval(&format!("return {status}:NarrationGetName() or ''"))
+            .unwrap();
+        let expected: String = env.eval(&format!("return {reason}")).unwrap();
+        assert!(!expected.is_empty());
+        observed.push((text, expected));
+    }
+    assert!(
+        observed.iter().all(|(text, expected)| text == expected),
+        "rejection tooltips: {observed:?}"
+    );
+}

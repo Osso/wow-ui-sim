@@ -236,6 +236,10 @@ pub struct SimState {
     /// Explicit chat restriction input; false default is simulator policy, not a native producer.
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub chat_messaging_lockdown: bool,
+    /// Supplied addon-message restriction, independent of normal chat lockdown.
+    pub outgoing_addon_chat_restricted: bool,
+    /// Local emote requests, not acknowledged animation state.
+    pub emote_requests: Vec<super::EmoteRequest>,
     /// INFERRED host censorship observations keyed by the original chat line ID.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) censored_chat_lines: HashSet<i64>,
@@ -1585,6 +1589,8 @@ pub struct SimState {
         Option<Vec<crate::c_api::c_character_creation_customizations::Category>>,
     /// Byte copied from Forever's Glue feature-status update.
     pub name_reservation_feature_status: u8,
+    /// Supplied native validator statuses keyed by the submitted name.
+    pub character_create_name_validation: HashMap<String, u32>,
     #[cfg(feature = "client-ptr")]
     pub ptr_character_creation:
         crate::c_api::c_character_creation_submit_ptr::PtrCharacterCreationState,

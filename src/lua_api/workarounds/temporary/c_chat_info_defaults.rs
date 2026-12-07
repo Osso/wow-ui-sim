@@ -4,27 +4,19 @@
 //! emote/caution/chat-line compatibility methods stay explicit here until the
 //! simulator models the related chat state.
 
-const C_CHAT_INFO_DEFAULTS_LUA: &str = r#"
-C_ChatInfo = C_ChatInfo or __wow_namespace()
-
-local function installChatInfoDefault(name, fn)
-    if rawget(C_ChatInfo, name) == nil then
-        C_ChatInfo[name] = fn
-    end
-end
-
-installChatInfoDefault("CancelEmote", function()
-end)
-
-installChatInfoDefault("AreOutgoingAddonChatMessagesRestricted", function()
-    return false
-end)
-
-"#;
-
-// Retail and Forever use Rust-owned local chat-link responses.
+// Retail and Forever use Rust-owned chat restriction, emote and chat-link responses.
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-const LEGACY_CHAT_LINK_DEFAULTS_LUA: &str = r#"
+const LEGACY_CHAT_DEFAULTS_LUA: &str = r#"
+C_ChatInfo = C_ChatInfo or __wow_namespace()
+if rawget(C_ChatInfo, "CancelEmote") == nil then
+    function C_ChatInfo.CancelEmote() end
+end
+if rawget(C_ChatInfo, "PerformEmote") == nil then
+    function C_ChatInfo.PerformEmote(_emoteToken) return false end
+end
+if rawget(C_ChatInfo, "AreOutgoingAddonChatMessagesRestricted") == nil then
+    function C_ChatInfo.AreOutgoingAddonChatMessagesRestricted() return false end
+end
 if rawget(C_ChatInfo, "UncensorChatLine") == nil then
     function C_ChatInfo.UncensorChatLine(_chatLine) end
 end
@@ -36,34 +28,21 @@ if rawget(C_ChatInfo, "SendCautionaryChatMessage") == nil then
 end
 "#;
 
-pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    lua.exec(C_CHAT_INFO_DEFAULTS_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    lua.exec(LEGACY_CHAT_LINK_DEFAULTS_LUA)?;
-    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
-    lua.exec(
-        r#"
-if rawget(C_ChatInfo, "PerformEmote") == nil then
-    function C_ChatInfo.PerformEmote(_emoteToken) return false end
-end
-"#,
-    )?;
-    #[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
-    lua.exec(
-        r#"
+#[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
+const LEGACY_CHAT_LINE_DEFAULTS_LUA: &str = r#"
 if rawget(C_ChatInfo, "IsTimerunningPlayer") == nil then
     function C_ChatInfo.IsTimerunningPlayer(_guid) return false end
 end
-"#,
-    )?;
-    #[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
-    lua.exec(
-        r#"
 if rawget(C_ChatInfo, "ReplaceIconAndGroupExpressions") == nil then
     C_ChatInfo.ReplaceIconAndGroupExpressions = function(text) return text end
 end
-"#,
-    )?;
+"#;
+
+pub(crate) fn apply_bootstrap(_lua: &mut rilua::Lua) -> crate::Result<()> {
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    _lua.exec(LEGACY_CHAT_DEFAULTS_LUA)?;
+    #[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
+    _lua.exec(LEGACY_CHAT_LINE_DEFAULTS_LUA)?;
     Ok(())
 }
 

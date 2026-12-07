@@ -2,6 +2,10 @@
 
 Recorded the R88h197 backfill, queue and claim evidence in [[consumer-selection-and-red-proof]].
 
+## [2026-12-07] implementation | Addon-chat restriction, map emotes, and name rejection
+
+Recorded the R88h199 native limits and selected routes in [[consumer-selection-and-red-proof]].
+
 ## [2026-12-07] implementation | Forever basic service reads
 
 Recorded selected original consumers and the R88h196 evidence boundary in [[consumer-selection-and-red-proof]].
