@@ -408,7 +408,6 @@ C_GuildInfo.QueryGuildMembersForRecipe # not-yet
 C_Heirloom.GetHeirloomItemIDs # not-yet
 C_Heirloom.ShouldShowHeirloomHelp # not-yet
 C_HouseExterior.GetHoveredFixtureDebugInfo # not-yet: temporary Lua workaround
-C_HouseExterior.IsAnyDecorAttachedToCoreFixture # not-yet: temporary Lua workaround
 C_Housing.AcceptNeighborhoodOwnership # not-yet
 C_Housing.CanTakeReportScreenshot # not-yet
 C_Housing.CreateGuildNeighborhood # not-yet

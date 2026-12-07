@@ -51,9 +51,7 @@ fn read_validated_options(
         })
         .ok_or_else(|| runtime_error(format!("{API}: target has no host fixture family")))?;
     let old = core
-        .options
-        .iter()
-        .find(|option| option.fixture_id == core.selected_fixture_id)
+        .selected_option()
         .ok_or_else(|| runtime_error(format!("{API}: current fixture has no host option")))?;
     let new = core
         .options

@@ -813,9 +813,6 @@ end
 C_HouseExterior = __wow_merge_namespace(C_HouseExterior, {
   CancelActiveExteriorEditing = __wow_noop,
   GetHoveredFixtureDebugInfo = function() return nil end,
-  IsAnyDecorAttachedToCoreFixture = function(coreFixtureType)
-    return coreFixtureType == Enum.HousingFixtureType.Base
-  end,
 })
 if not retail then
   C_HouseExterior = __wow_merge_namespace(C_HouseExterior, {
@@ -826,6 +823,9 @@ if not retail then
         return __wow_housing_copy_core_fixture_info(__wow_housing_exterior_state.roofFixtureInfo)
       end
       return nil
+    end,
+    IsAnyDecorAttachedToCoreFixture = function(coreFixtureType)
+      return coreFixtureType == Enum.HousingFixtureType.Base
     end,
     IsAnyDecorAttachedToDoor = function() return true end,
     HasHoveredFixture = function() return false end,

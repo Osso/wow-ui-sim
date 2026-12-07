@@ -57,6 +57,14 @@ pub struct ExteriorCoreFixture {
     pub options: Vec<ExteriorCoreFixtureOption>,
 }
 
+impl ExteriorCoreFixture {
+    fn selected_option(&self) -> Option<&ExteriorCoreFixtureOption> {
+        self.options
+            .iter()
+            .find(|row| row.fixture_id == self.selected_fixture_id)
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ExteriorCoreFixtureOption {
     pub fixture_id: u32,
