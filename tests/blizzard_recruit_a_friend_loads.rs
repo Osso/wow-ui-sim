@@ -614,9 +614,21 @@ fn blizzard_recruit_a_friend_frame_registers_six_events_in_onload(env: &WowLuaEn
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const RAF_ACTIVITY: &str = include_str!("fixtures/api_gaps_75/raf_activity.lua");
 
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(feature = "client-retail")]
 prefork_full_ui_case! {
 fn original_raf_activity_renders_supplied_requirements(env: &WowLuaEnv) {
+    check_supplied_requirements(env);
+}
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_raf_activity_renders_supplied_requirements() {
+    check_supplied_requirements(&crate::common::forever_game_env());
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn check_supplied_requirements(env: &WowLuaEnv) {
     env.exec(r#"
         A_Admin.SetRafActivity('A', 71, '["Finish the first dungeon"]', false)
         A_Admin.SetRafActivity('B', 71, '["Complete the second quest"]', false)
@@ -625,11 +637,22 @@ fn original_raf_activity_renders_supplied_requirements(env: &WowLuaEnv) {
         env.exec(&format!("(function(...) {RAF_ACTIVITY} end)('{key}',71,'{name}',false)")).unwrap();
     }
 }
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_raf_activity_only_updates_eligible_reward_buttons(env: &WowLuaEnv) {
+    check_eligible_reward_buttons(env);
+}
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_raf_activity_only_updates_eligible_reward_buttons() {
+    check_eligible_reward_buttons(&crate::common::forever_game_env());
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-prefork_full_ui_case! {
-fn original_raf_activity_only_updates_eligible_reward_buttons(env: &WowLuaEnv) {
+fn check_eligible_reward_buttons(env: &WowLuaEnv) {
     env.exec(r#"
         A_Admin.SetManualClock(10)
         A_Admin.SetRafActivity('A', 71, '[]', true)
@@ -639,11 +662,22 @@ fn original_raf_activity_only_updates_eligible_reward_buttons(env: &WowLuaEnv) {
         env.exec(&format!("(function(...) {RAF_ACTIVITY} end)('A',{id},Enum.RafRecruitActivityState.{expected},true)")).unwrap();
     }
 }
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_raf_generate_button_waits_only_when_request_is_accepted(env: &WowLuaEnv) {
+    check_generate_button(env);
+}
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_raf_generate_button_waits_only_when_request_is_accepted() {
+    check_generate_button(&crate::common::forever_game_env());
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-prefork_full_ui_case! {
-fn original_raf_generate_button_waits_only_when_request_is_accepted(env: &WowLuaEnv) {
+fn check_generate_button(env: &WowLuaEnv) {
     env.exec(r#"
         local button = RecruitAFriendRecruitmentFrame.GenerateOrCopyLinkButton
         for _, allowed in ipairs({false, true}) do
@@ -654,7 +688,6 @@ fn original_raf_generate_button_waits_only_when_request_is_accepted(env: &WowLua
             assert((not not button.waitingForRecruitmentInfo) == allowed)
         end
     "#).unwrap();
-}
 }
 
 // The Mists/Era/Anniversary caches ship 218 addons each and Wrath ships 23;
