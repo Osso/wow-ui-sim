@@ -15,16 +15,14 @@ end
 
 installChatInfoDefault("CancelEmote", function()
 end)
-
-installChatInfoDefault("AreOutgoingAddonChatMessagesRestricted", function()
-    return false
-end)
-
 "#;
 
 // Retail and Forever use Rust-owned local chat-link responses.
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const LEGACY_CHAT_LINK_DEFAULTS_LUA: &str = r#"
+if rawget(C_ChatInfo, "AreOutgoingAddonChatMessagesRestricted") == nil then
+    function C_ChatInfo.AreOutgoingAddonChatMessagesRestricted() return false end
+end
 if rawget(C_ChatInfo, "UncensorChatLine") == nil then
     function C_ChatInfo.UncensorChatLine(_chatLine) end
 end
