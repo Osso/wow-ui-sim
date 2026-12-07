@@ -42,6 +42,9 @@ pub struct SpellBookItemAutoCast {
     pub auto_cast_enabled: bool,
 }
 
+#[cfg(feature = "client-wowforever")]
+pub(crate) mod intro;
+
 pub(crate) fn register_c_spell_book(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_SpellBook")?;
     register_spell_book_skill_line_queries(state, table_ref)?;
@@ -70,6 +73,8 @@ pub(crate) fn register_c_spell_book(state: &mut LuaState) -> LuaResult<()> {
         )?;
     }
     register_spell_flyout_queries(state, table_ref)?;
+    #[cfg(feature = "client-wowforever")]
+    intro::register(state, table_ref)?;
     #[cfg(feature = "client-mists")]
     crate::c_api::legacy_spell_book::register_legacy_spell_book_globals(state)?;
     Ok(())

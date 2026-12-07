@@ -633,6 +633,8 @@ macro_rules! build_empty_sim_state {
             club_finder: crate::c_api::c_club_finder::ClubFinderState::default(),
             spell_cooldown_categories: HashMap::new(),
             spellbook_auto_cast: HashMap::new(),
+            #[cfg(feature = "client-wowforever")]
+            pending_spell_intros: Default::default(),
             spellbook_low_rank: HashSet::new(),
             spellbook_class_talents: HashSet::new(),
             spellbook_loose_flyout_members: HashSet::new(),

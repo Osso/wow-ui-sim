@@ -549,8 +549,6 @@ C_Spell.IsPvPTalentSpell # not-yet
 C_Spell.IsSpellDisabled # not-yet
 C_Spell.PlaceTargetingSpellAtCursor # not-yet
 C_Spell.SpellHasRange # not-yet
-C_SpellBook.AbortSpellIntro # not-yet
-C_SpellBook.SetBarSlotFromIntro # not-yet
 C_StableInfo.GetActivePetList # not-yet
 C_StableInfo.GetNumActivePets # not-yet
 C_StableInfo.GetStablePetFoodTypes # not-yet
