@@ -294,3 +294,28 @@ fn original_sanctum_close_ends_supplied_interaction() {
         end
     "#).unwrap();
 }
+
+const SANCTUM_DEPOSIT_CASE: &str = r#"
+    assert(C_AddOns.LoadAddOn('Blizzard_CovenantSanctum'))
+    A_Admin.SetAnimaInfo(2245, 1000)
+    local tab = CovenantSanctumFrame.UpgradesTab
+    local function balance() return C_CurrencyInfo.GetCurrencyInfo(2245).quantity end
+    local initial = balance()
+    for _, amount in ipairs({7, 13}) do
+        A_Admin.SetWorldContentAvailability(string.format(
+            [[{"reservoirAccessible":true,"animaDepositAllowed":true,"animaPendingDeposit":%d}]], amount))
+        tab:UpdateDepositButton()
+        assert(tab.DepositButton:IsEnabled())
+        tab.DepositButton:GetScript('OnClick')(tab.DepositButton)
+        initial = initial + amount
+        assert(balance() == initial, 'deposit button must credit supplied anima')
+        tab.DepositButton:GetScript('OnClick')(tab.DepositButton)
+        assert(balance() == initial, 'same anima cannot be deposited twice')
+    end
+"#;
+
+#[test]
+fn original_sanctum_deposit_credits_pending_anima_once() {
+    let env = prefork_full_ui_preload::load_full_game_ui().unwrap();
+    env.exec(SANCTUM_DEPOSIT_CASE).unwrap();
+}

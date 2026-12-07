@@ -228,6 +228,21 @@ pub struct ScenarioPresentation {
     /// Pairs of (replacement step, superseded step).
     pub superseded_objectives: Vec<(i32, i32)>,
     pub treat_as_dungeon: bool,
+    pub map_pois: std::collections::BTreeMap<i32, ScenarioMapPois>,
+}
+
+#[derive(Debug, Default)]
+pub struct ScenarioMapPois {
+    pub icons: Vec<ScenarioMapIcon>,
+    pub polygons: Vec<Vec<(f32, f32)>>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ScenarioMapIcon {
+    pub x: f64,
+    pub y: f64,
+    pub atlas: String,
+    pub description: String,
 }
 
 #[derive(Debug, Clone, Copy)]

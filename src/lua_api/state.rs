@@ -765,6 +765,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "client-retail")]
             game_message_info: Default::default(),
             last_sound_kit_requested: $runtime.last_sound_kit_requested,
+            item_sound_kits: HashMap::new(),
             #[cfg(feature = "client-wrath")]
             last_ui_error_message: None,
             #[cfg(feature = "client-wrath")]

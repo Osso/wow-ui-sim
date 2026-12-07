@@ -966,6 +966,7 @@ pub struct SimState {
     pub(crate) game_message_info:
         HashMap<u32, crate::lua_api::globals::real::game_message_info::GameMessageInfo>,
     pub last_sound_kit_requested: Option<u32>,
+    pub item_sound_kits: HashMap<(u32, u32), u32>,
     /// Last formatted Wrath UI error requested by the modeled quest feedback path.
     #[cfg(feature = "client-wrath")]
     pub last_ui_error_message: Option<String>,

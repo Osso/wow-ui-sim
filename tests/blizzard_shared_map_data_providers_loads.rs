@@ -1460,3 +1460,29 @@ fn world_map_provider_pins_keep_original_backref_ownership() {
         "MapCanvasMixin:AddDataProvider must not assign a back-reference that the original provider does not set"
     );
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_scenario_provider_projects_supplied_map_icons() {
+    let env = load_gossip_map_addon_closure();
+    for (map, x, y) in [(84, 0.25, 0.5), (2248, 0.75, 0.125)] {
+        supply_scenario_map_icon(&env, map, x, y);
+        env.exec(&format!("WorldMapFrame:SetMapID({map}); WorldMapFrame:RefreshAllDataProviders()" )).unwrap();
+        let (actual_x, actual_y): (f64, f64) = env.eval(r#"
+            local pin = assert(WorldMapFrame:EnumeratePinsByTemplate('ScenarioPinTemplate')())
+            return pin:GetPosition()
+        "#).unwrap();
+        assert!((actual_x - x).abs() < 1e-6 && (actual_y - y).abs() < 1e-6);
+    }
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn supply_scenario_map_icon(env: &WowLuaEnv, map: i32, x: f64, y: f64) {
+    use wow_ui_sim::lua_api::state_types::mythic_plus_scenario::{ScenarioMapIcon, ScenarioMapPois};
+    let mut sim = env.state().borrow_mut();
+    sim.scenario.in_scenario = true;
+    sim.scenario_presentation.map_pois.insert(map, ScenarioMapPois {
+        icons: vec![ScenarioMapIcon { x, y, atlas: "TaxiNode".into(), description: "An objective".into() }],
+        ..Default::default()
+    });
+}
