@@ -407,6 +407,40 @@ fn click_binding_profile_round_trips_and_reset_restores_interactions() {
     "#).expect("profile queries, edits, and reset should share modeled state");
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const SECURE_CLICK_SPELL_BINDING: &str = r#"
+    A_Admin.SetPartySize(2)
+    A_Admin.SetPartyMember(1, 'Healer', 5, 80)
+    A_Admin.SetPartyMember(2, 'Defender', 1, 80)
+    TargetUnit('player')
+    C_ClickBindings.SetProfileByInfo({
+        {type = Enum.ClickBindingType.Spell, actionID = 19750, button = 'LeftButton', modifiers = 0},
+        {type = Enum.ClickBindingType.Spell, actionID = 82326, button = 'RightButton', modifiers = 0},
+    })
+    function CastFromBoundUnit(token, mouseButton)
+        local frame = CreateFrame('Button', nil, UIParent, 'SecureUnitButtonTemplate')
+        SecureUnitButton_OnLoad(frame, token)
+        SecureUnitButton_OnClick(frame, mouseButton, false)
+        assert(UnitIsUnit('target', 'player'), 'click cast changed the selected target')
+    end
+"#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_secure_unit_click_casts_bound_spell_on_clicked_unit() {
+    use common::blizzard_addon_harness::with_blizzard_addon_closure;
+    let observed = [("party1", "LeftButton"), ("party2", "RightButton")].map(|(unit, button)| {
+        with_blizzard_addon_closure(&["Blizzard_AuraContainer", "Blizzard_UnitFrame"], &[], |env, _| {
+            env.exec(SECURE_CLICK_SPELL_BINDING).unwrap();
+            env.exec(&format!("CastFromBoundUnit('{unit}', '{button}')")).unwrap();
+            env.state().borrow().casting.as_ref().and_then(|cast| {
+                cast.target.as_ref().map(|target| (cast.spell_id, target.name.clone()))
+            })
+        })
+    });
+    assert_eq!(observed, [Some((19750, "Healer".into())), Some((82326, "Defender".into()))]);
+}
+
 #[test]
 fn unchanged_blizzard_secure_unit_handler_targets_player_and_party() {
     common::with_perf_lock(|| {

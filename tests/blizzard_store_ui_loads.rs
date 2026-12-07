@@ -21,6 +21,25 @@ fn store_ui_toc() -> PathBuf {
     store_ui_dir().join("Blizzard_StoreUI.toc")
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn checkout_size_uses_supplied_screen_dpi() {
+    use crate::common::blizzard_addon_harness::with_blizzard_addon_closure;
+    with_blizzard_addon_closure(&["Blizzard_SimpleCheckout"], &[], |env, loaded| {
+        assert!(loaded.iter().any(|name| name == "Blizzard_SimpleCheckout"));
+        env.set_screen_size(3840.0, 2160.0);
+        let sizes = [2.0, 3.0].map(|dpi| {
+            env.state().borrow_mut().screen_dpi_scale = dpi;
+            env.eval::<(i32, i32)>(
+                "local checkout = {}; __secureenv.SimpleCheckoutMixin.CalculateDesiredSize(checkout); \
+                 return checkout.desiredWidth, checkout.desiredHeight",
+            )
+            .expect("original checkout size calculation")
+        });
+        assert_eq!(sizes, [(1720, 1290), (2580, 1935)]);
+    });
+}
+
 const ALL_FOUR_SCREENS: &[ScreenKind] = &[
     ScreenKind::Game,
     ScreenKind::Login,
