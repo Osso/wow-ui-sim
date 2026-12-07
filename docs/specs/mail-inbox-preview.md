@@ -4,7 +4,7 @@ The original Retail and Forever Inbox reads `GetInboxHeaderInfo` when it display
 
 ## What it must do
 
-- [x] INFERRED: On Retail and Forever, return `nil` for the attachment count when there are no attachments. The original tooltip omits the attachment heading for a plain letter and for a letter with money only.
+- [x] VERIFIED (R88h198): On Retail and Forever, a valid header returns 15 values. Return 8 is `nil` for no attachments, or the number of occupied attachment slots otherwise. The original tooltip omits the attachment heading for a plain letter and for a letter with money only.
 - [x] VERIFIED (pinned consumer contract): Return 14 is the first attachment's stack quantity, not the number of attachments. Return 15 supplies the first attachment's item link to the same consumer's item-quality lookup. Empty mail has no preview quantity or link.
 
 ## How it works
@@ -22,7 +22,7 @@ The original Retail and Forever Inbox reads `GetInboxHeaderInfo` when it display
 
 ## Known gaps (current cycle)
 
-- [ ] UNKNOWN: Exact native empty sentinel and native link normalization.
+- [ ] UNKNOWN: Native link normalization.
 
 ## Out of scope
 

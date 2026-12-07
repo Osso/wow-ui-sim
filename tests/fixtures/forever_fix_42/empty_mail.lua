@@ -16,3 +16,6 @@ for i, subject in ipairs({'Letter', 'Allowance'}) do
 end
 local actual = table.concat(observed, ', ')
 assert(actual == 'Letter:nil, Allowance:' .. ENCLOSED_MONEY, 'inbox hover headings = ' .. actual)
+for i = 1, 2 do
+    assert(select('#', GetInboxHeaderInfo(i)) == 15 and select(8, GetInboxHeaderInfo(i)) == nil)
+end

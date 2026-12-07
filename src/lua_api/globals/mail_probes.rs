@@ -225,7 +225,7 @@ fn push_inbox_header(state: &mut LuaState, mail: &MailMessage) {
     state.push(Val::Num(mail.money as f64));
     state.push(Val::Num(mail.cod_amount as f64));
     state.push(Val::Num(mail.days_left as f64));
-    // INFERRED: the original Mainline inbox branches on the truthiness of this value.
+    // R88h198: native empty mail has an explicit nil count at position 8.
     let item_count = if MAINLINE_INBOX_HEADER && mail.items.is_empty() {
         Val::Nil
     } else {
