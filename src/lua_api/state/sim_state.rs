@@ -229,6 +229,18 @@ pub struct SimState {
     pub host_chat_inputs: crate::lua_api::host_chat_inputs::HostChatInputs,
     #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
     pub performance_inputs: crate::lua_api::performance_inputs::PerformanceInputs,
+    /// Host-supplied rows for the original Glue cinematic menu.
+    #[cfg(feature = "client-retail")]
+    pub ui_cinematics: Vec<crate::c_api::c_cinematic_list::UiCinematic>,
+    /// Host-supplied movie IDs for which playback can start before download completes.
+    #[cfg(feature = "client-retail")]
+    pub playable_movies: HashSet<i32>,
+    /// Host-supplied lore, independent of campaign progress and metadata.
+    #[cfg(feature = "client-retail")]
+    pub campaign_lore: HashMap<i32, Vec<crate::c_api::c_lore_text::LoreTextEntry>>,
+    /// Owned account expansion, independent of the server build and selected character.
+    #[cfg(feature = "client-retail")]
+    pub account_expansion_level: Option<i32>,
     #[cfg(feature = "retail-12-0-7")]
     pub url_texture_inputs: crate::c_api::url_texture_inputs::UrlTextureInputs,
     /// INFERRED unsupported-token set; empty default preserves modeled units.
@@ -252,7 +264,8 @@ pub struct SimState {
     pub(crate) chat_language_eligibility: HashMap<i32, bool>,
     pub(crate) chat_channel_observations:
         crate::c_api::chat_channel_observations::ChannelObservations,
-    pub(crate) retained_chat_lines: HashMap<i64, Option<String>>,
+    pub(crate) retained_chat_lines:
+        HashMap<i64, crate::c_api::retained_chat_lines::RetainedChatLine>,
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
     pub chat_expression_inputs: crate::c_api::chat_expressions::ChatExpressionInputs,
     /// C_PartyInfo restriction enum input; None (0) is an inferred simulator default.
