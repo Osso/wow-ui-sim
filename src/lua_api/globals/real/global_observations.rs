@@ -47,6 +47,20 @@ pub(crate) struct GlobalObservations {
     played_seconds: Option<(u32, u32)>,
     special_splash_screen: bool,
     splash_frame_allowed: bool,
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))]
+    character_newly_boosted: bool,
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))]
+    current_arena_season: u32,
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    party_lfg_backfill_allowed: bool,
     cpu_bound: Option<bool>,
     pub(super) talent_master_in_range: bool,
     pvp_gear_stat_rules: bool,
@@ -173,6 +187,23 @@ const QUERIES: &[(&str, RustFn)] = &[
     ("ShouldShowSpecialSplashScreen", special_splash_screen),
     // Retail PlayerScriptDocumentation.lua:1574; Forever PlayerScriptDocumentation.lua:1808.
     ("SplashFrameCanBeShown", splash_frame_allowed),
+    // Retail/Forever/PTR PlayerScriptDocumentation.lua:1072/1279/1289.
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))]
+    ("IsCharacterNewlyBoosted", character_newly_boosted),
+    // Undeclared: Retail/PTR Blizzard_GroupFinder/Shared/LFGFrame.lua:179/178.
+    #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+    ("CanPartyLFGBackfill", party_lfg_backfill_allowed),
+    // Undeclared: Retail/PTR Mainline/Blizzard_PVPUI.lua:1242; Forever Camelot/PVPRankFrame.lua:101.
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))]
+    ("GetCurrentArenaSeason", current_arena_season),
     // Retail and Forever ClientDocumentation.lua:53.
     ("IsCpuBound", cpu_bound),
     // Retail PlayerScriptDocumentation.lua:121; Forever:130.
@@ -508,6 +539,41 @@ fn no_play_time(state: &mut LuaState) -> LuaResult<u32> {
 fn billing_time_rested(state: &mut LuaState) -> LuaResult<u32> {
     let minutes = borrow_state(state)?.global_observations.billing_time_rested;
     state.push(Val::Num(f64::from(minutes)));
+    Ok(1)
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn character_newly_boosted(state: &mut LuaState) -> LuaResult<u32> {
+    let boosted = borrow_state(state)?
+        .global_observations
+        .character_newly_boosted;
+    state.push(Val::Bool(boosted));
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-ptr"))]
+fn party_lfg_backfill_allowed(state: &mut LuaState) -> LuaResult<u32> {
+    let allowed = borrow_state(state)?
+        .global_observations
+        .party_lfg_backfill_allowed;
+    state.push(Val::Bool(allowed));
+    Ok(1)
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn current_arena_season(state: &mut LuaState) -> LuaResult<u32> {
+    let season = borrow_state(state)?
+        .global_observations
+        .current_arena_season;
+    state.push(Val::Num(f64::from(season)));
     Ok(1)
 }
 

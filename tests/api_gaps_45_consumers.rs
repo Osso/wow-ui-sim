@@ -245,3 +245,41 @@ fn paper_doll_displays_block_for_shield_but_not_weapon() {
     #[cfg(feature = "client-wowforever")]
     check_paper_doll_shield(&crate::common::forever_game_env(), 2217, 2848);
 }
+
+#[test]
+fn original_splash_gate_respects_new_character_boost() {
+    with_blizzard_addon_startup_shape(&["Blizzard_SharedXML"], &[], |env, loaded| {
+        assert!(loaded.iter().any(|name| name == "Blizzard_SharedXML"));
+        env.exec(r#"
+            A_Admin.SetSplashScreenObservation('{"canView":true}')
+            assert(C_GameRules.IsStandard())
+            A_Admin.SetGlobalObservations('{"characterNewlyBoosted":true}')
+            assert(not GameRulesUtil.ShouldShowSplashScreen(), 'boost suppresses splash screen')
+            A_Admin.SetGlobalObservations('{"characterNewlyBoosted":false}')
+            assert(GameRulesUtil.ShouldShowSplashScreen(), 'ordinary character sees splash screen')
+        "#).unwrap();
+    });
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_group_finder_refresh_retains_only_eligible_backfill_offer() {
+    with_blizzard_addon_startup_shape(&["Blizzard_GroupFinder"], &[], |env, loaded| {
+        assert!(loaded.iter().any(|name| name == "Blizzard_GroupFinder"));
+        env.exec(BACKFILL).unwrap();
+    });
+}
+
+#[cfg(feature = "client-retail")]
+const BACKFILL: &str = r#"
+    local handler = LFGEventFrame:GetScript('OnEvent')
+    A_Admin.SetInCombat(true)
+    handler(LFGEventFrame, 'LFG_OFFER_CONTINUE', 'The Stonevault', 1203, 1)
+    assert(LFGEventFrame.queuedContinueName == 'The Stonevault')
+    A_Admin.SetGlobalObservations('{"partyLfgBackfillAllowed":true}')
+    handler(LFGEventFrame, 'GROUP_ROSTER_UPDATE')
+    assert(LFGEventFrame.queuedContinueName == 'The Stonevault', 'eligible offer retained')
+    A_Admin.SetGlobalObservations('{"partyLfgBackfillAllowed":false}')
+    handler(LFGEventFrame, 'GROUP_ROSTER_UPDATE')
+    assert(LFGEventFrame.queuedContinueName == nil, 'ineligible offer discarded')
+"#;
