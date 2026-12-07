@@ -20,11 +20,18 @@ With the shared lock, the same concurrency regression passed 50 process runs wit
 
 These are targeted lane results, not full-library or release acceptance. Original CVar bytes and stat metadata were unchanged across each stress service. Compiler diagnostics contained no Rust warnings, and formatting passed.
 
+## Atlas device creation when the Vulkan hardware ICD is unavailable
+
+**VERIFIED (2026-12-07):** The six-thread Retail lib binary reproduced `Core(Device(Lost))` in the atlas fixtures. The Vulkan loader refused the NVIDIA ICD with `cannot allocate memory in static TLS block`; preloading the TLS library for one diagnostic run restored the full lib run. This was a loader failure, not a loss after the tests created a device.
+
+**VERIFIED:** Restricting Vulkan to Mesa reproduced both original failures in separate one-test processes. The debugger showed the bind-group fixture entering GLES `Adapter::open`, while the primitive test's default wgpu adapter request used Vulkan llvmpipe and passed. The `LowPower` request ranked the EGL adapter ahead of usable Vulkan software. The atlas fixtures now use the default adapter request, like the headless renderer. They retain the GPU lifetime lock, real wgpu resources, and all assertions. No preload or change to production device selection is required.
+
 ## Sources
 
 - [Shared GPU test helper](../../../tests/common/mod.rs)
 - [Rendering pipeline regression](../../../tests/rendering_pipeline.rs)
 - [Headless renderer lifetime lock](../../../src/render/headless.rs)
+- [Atlas fixture device request](../../../src/render/shader/mod.rs)
 
 ## See Also
 

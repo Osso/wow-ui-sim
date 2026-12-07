@@ -26,3 +26,24 @@ pub use quad::FLAG_MASK_LUMINANCE;
 pub use quad::{BlendMode, FrameQuadSnapshot, QuadBatch, QuadVertex, TextureRequest};
 pub(crate) use quad_batch_extras::ThreeSlicePathParams;
 pub use quad_nine_slice::NineSliceTextures;
+
+#[cfg(test)]
+fn request_atlas_test_device() -> (wgpu::Device, wgpu::Queue) {
+    // Match headless adapter order. LowPower can prefer EGL over usable Vulkan software.
+    let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor::default());
+    pollster::block_on(async {
+        let adapter = instance
+            .request_adapter(&wgpu::RequestAdapterOptions::default())
+            .await
+            .expect("atlas tests require a wgpu adapter");
+        adapter
+            .request_device(&wgpu::DeviceDescriptor::default())
+            .await
+            .unwrap_or_else(|error| {
+                panic!(
+                    "create atlas test device {:?}: {error:?}",
+                    adapter.get_info()
+                )
+            })
+    })
+}
