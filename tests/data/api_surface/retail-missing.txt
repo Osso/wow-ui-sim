@@ -82,10 +82,7 @@ C_ClubFinder.ClearClubApplicantsCache # not-yet
 C_ClubFinder.ClearClubFinderPostingsCache # not-yet
 C_ClubFinder.GetRecruitingClubInfoFromFinderGUID # not-yet
 C_CombatLog.AddEventFilter # not-yet: temporary Lua workaround
-C_CombatLog.ApplyFilterSettings # not-yet: temporary Lua workaround
-C_CombatLog.ClearEntries # not-yet: temporary Lua workaround
 C_CombatLog.ClearEventFilters # not-yet: temporary Lua workaround
-C_CombatLog.RefilterEntries # not-yet: temporary Lua workaround
 C_CombatLog.SeekToNewestEntry # not-yet
 C_CombatLog.SeekToPreviousEntry # not-yet
 C_CombatLogInternal.GetCurrentEventInfo # not-yet

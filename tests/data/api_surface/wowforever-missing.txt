@@ -71,10 +71,6 @@ C_ClubFinder.ClearAllFinderCache # not-yet
 C_ClubFinder.ClearClubApplicantsCache # not-yet
 C_ClubFinder.ClearClubFinderPostingsCache # not-yet
 C_ClubFinder.GetRecruitingClubInfoFromFinderGUID # not-yet
-C_CombatLog.ApplyFilterSettings # not-yet: temporary Lua workaround
-C_CombatLog.ClearEntries # not-yet: temporary Lua workaround
-C_CombatLog.DoesObjectMatchFilter # not-yet: temporary Lua workaround
-C_CombatLog.RefilterEntries # not-yet: temporary Lua workaround
 C_CombatLogSecure.AddEventFilter # not-yet: temporary Lua workaround
 C_CombatLogSecure.ClearEventFilters # not-yet: temporary Lua workaround
 C_Commentator.AddPlayerOverrideName # not-yet

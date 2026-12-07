@@ -34,7 +34,6 @@ pub(crate) fn register_publication(state: &mut LuaState) -> LuaResult<()> {
 pub(crate) fn register_filters(lua: &mut rilua::Lua) -> LuaResult<()> {
     super::ensure_namespace(lua.state_mut(), "C_CombatLog")?;
     super::ensure_namespace(lua.state_mut(), "C_CombatLogSecure")?;
-    #[cfg(feature = "client-retail")]
     register_object_match(lua.state_mut())?;
     lua.exec(FILTER_RECORDS_LUA)
 }
@@ -55,7 +54,6 @@ pub(super) fn flag_word(word: i64) -> Option<u32> {
         .ok()
 }
 
-#[cfg(feature = "client-retail")]
 fn does_object_match_filter(state: &mut LuaState) -> LuaResult<u32> {
     let mask = read_flag_word(state, 1)?;
     let flags = read_flag_word(state, 2)?;
@@ -63,7 +61,6 @@ fn does_object_match_filter(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
 fn read_flag_word(state: &LuaState, index: i32) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
 
@@ -74,14 +71,28 @@ fn read_flag_word(state: &LuaState, index: i32) -> LuaResult<u32> {
     })
 }
 
-#[cfg(feature = "client-retail")]
 fn register_object_match(state: &mut LuaState) -> LuaResult<()> {
-    super::register_namespace_function_from_r88y(
-        state,
-        "C_CombatLog",
-        "DoesObjectMatchFilter",
-        does_object_match_filter,
-    )
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    match ACTIVE {
+        ClientProfile::Retail => super::register_namespace_function_from_r88y(
+            state,
+            "C_CombatLog",
+            "DoesObjectMatchFilter",
+            does_object_match_filter,
+        ),
+        ClientProfile::WowForever => {
+            // Forever CombatLogDocumentation.lua:35 and CombatLogConstantsDocumentation.lua.
+            // INFERRED: the documented masks use the Retail group predicate.
+            let ns = super::ensure_namespace(state, "C_CombatLog")?;
+            crate::lua_bridge::table_set_rust_fn_static(
+                state,
+                ns,
+                "DoesObjectMatchFilter",
+                does_object_match_filter,
+            )
+        }
+        _ => Ok(()),
+    }
 }
 
 const FILTER_RECORDS_LUA: &str = r##"

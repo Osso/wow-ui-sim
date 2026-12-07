@@ -230,30 +230,21 @@ if not modelCombatLogHistory and rawget(C_CombatLog, "SetMessageLimit") == nil t
     end
 end
 
-if rawget(C_CombatLog, "ClearEntries") == nil then
+if not modelCombatLogHistory and rawget(C_CombatLog, "ClearEntries") == nil then
     function C_CombatLog.ClearEntries()
-        local currentState = CombatLogState()
-        if modelCombatLogHistory then
-            __wow_combat_log_clear_entries()
-        else
-            ClearEntries(currentState)
-        end
+        ClearEntries(CombatLogState())
         FireEvent("COMBAT_LOG_ENTRIES_CLEARED")
     end
 end
 
-if rawget(C_CombatLog, "ApplyFilterSettings") == nil then
+if not modelCombatLogHistory and rawget(C_CombatLog, "ApplyFilterSettings") == nil then
     function C_CombatLog.ApplyFilterSettings(settings)
-        local currentState = CombatLogState()
-        currentState.filterSettings = settings
-        if modelCombatLogHistory then
-            __wow_combat_log_set_filter_settings(settings)
-        end
+        CombatLogState().filterSettings = settings
         FireEvent("COMBAT_LOG_APPLY_FILTER_SETTINGS", settings)
     end
 end
 
-if rawget(C_CombatLog, "RefilterEntries") == nil then
+if not modelCombatLogHistory and rawget(C_CombatLog, "RefilterEntries") == nil then
     function C_CombatLog.RefilterEntries()
         FireEvent("COMBAT_LOG_REFILTER_ENTRIES")
     end
@@ -387,7 +378,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     let publish_legacy = ACTIVE != WowForever;
     let publish_globals = !model_combat_log_history;
     let classic_empty_history = matches!(ACTIVE, Era | Anniversary | Wrath);
-    let legacy_object_match = ACTIVE != Retail;
+    let legacy_object_match = !model_combat_log_history;
     let publish_legacy_filters = !matches!(ACTIVE, Retail | Ptr);
     let original_inbound_owner_selected = matches!(ACTIVE, Retail | Ptr | WowForever);
     if !original_inbound_owner_selected {
