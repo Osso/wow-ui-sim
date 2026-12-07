@@ -99,7 +99,10 @@ fn assert_mode_command(env: &WowLuaEnv, key: &str, index: usize) {
     summon_combat_pet(env);
     env.state().borrow_mut().pet.reaction = 3;
     env.exec("assert(Lane72PetActive(4))").unwrap();
+    env.exec(&format!("lane72Updates = 0; local f = CreateFrame('Frame'); f:RegisterEvent('PET_BAR_UPDATE'); f:SetScript('OnEvent', function() if Lane72PetActive({index}) then lane72Updates = lane72Updates + 1 end end)")).unwrap();
     env.exec(&command).unwrap();
+    env.exec(&command).unwrap();
+    env.exec("assert(lane72Updates == 2)").unwrap();
     env.exec(&format!("assert(Lane72PetActive({index}) and not Lane72PetActive(4))")).unwrap();
     env.exec("Lane72PetCommand('PET_ASSIST'); assert(Lane72PetActive(4))").unwrap();
     env.exec(&format!("assert(not Lane72PetActive({index}))")).unwrap();

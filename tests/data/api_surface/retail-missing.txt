@@ -1096,19 +1096,7 @@ OpenTrainer # not-yet
 OpeningCinematic # not-yet
 OutageDetected # not-yet
 PartyLFGStartBackfill # not-yet
-PetAggressiveMode # not-yet
-PetAttack # not-yet
-PetCanBeAbandoned # not-yet
-PetCanBeDismissed # not-yet
-PetDefensiveAssistMode # not-yet
-PetDefensiveMode # not-yet
-PetDismiss # not-yet
-PetFollow # not-yet
-PetHasSpellbook # not-yet
-PetMoveTo # not-yet
-PetPassiveMode # not-yet
 PetStopAttack # not-yet
-PetWait # not-yet
 PickupCompanion # not-yet
 PickupPetSpell # not-yet
 PitchDownStart # intentionally-unsupported: 3D camera/model

@@ -129,7 +129,7 @@ fn in_repair_mode(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn reset_cursor(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn reset_cursor(state: &mut LuaState) -> LuaResult<u32> {
     let base = borrow_state(state)?.cursor_storage.presentation_base;
     display(state, base)?;
     Ok(0)
