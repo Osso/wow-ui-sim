@@ -18,6 +18,23 @@ fn house_editor() -> WowLuaEnv {
 
 #[cfg(feature = "client-retail")]
 #[test]
+fn housing_pet_filters_restore_original_search_text() {
+    house_editor().exec(r#"
+        local pane = CreateFromMixins(CustomizeDecorPetFrameMixin)
+        for _, term in ipairs({'aNiCaL sQu', 'HaTcHl'}) do
+            C_PetJournal.SetSearchFilter(term)
+            pane:CachePetJournalFilters()
+            assert(pane.cachedFilters.searchText == term)
+            pane:SetHousingPetFilters()
+            pane:RestorePetJournalFilters()
+            pane:CachePetJournalFilters()
+            assert(pane.cachedFilters.searchText == term)
+        end
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
 fn housing_grid_buttons_share_grid_preferences() {
     house_editor().exec(GRID_CASE).unwrap();
 }

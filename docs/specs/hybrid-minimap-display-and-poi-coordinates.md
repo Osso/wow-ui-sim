@@ -9,6 +9,8 @@ Retail 12.1.5.70783 and Forever 1.60.1.70707 publish `C_Minimap.SetDrawGroundTex
 - [ ] `GetPOITextureCoords(index?)` returns left, right, top and bottom. Omission or nil chooses index zero. Convert a signed 32-bit number by truncation toward zero. Indices outside `0..391` return four zeros. The simulator uses the native initializer’s zero-start geometry. The icon grid is 14 × 28 cells with an 18-pixel stride; its edges are `[origin + 1, origin + 18]` in the 256 × 512 `Interface/Minimap/POIIcons` asset.
 - [ ] `GetMapWorldSize(uiMapID)` reads the pinned `UiMapAssignment` rows. In source order, compute width from the clamped world Y span divided by the second UI span, and height from the clamped world X span divided by the first UI span. Select the first strictly positive pair; otherwise return the last computed pair, or `(0, 0)` if no assignment exists. Do not use map art pixel dimensions.
 
+- [ ] Retail `C_Minimap.GetUiMapID()` returns the optional minimap map ID supplied by `A_Admin.SetMinimapPresentationState` (`uiMapId`), independent of world-map selection. Without a supplied map, or with a supplied ID of zero, it returns nil. **INFERRED:** the original Hybrid Minimap uses that absence to hide and switches its canvas on a new ID (`Blizzard_HybridMinimap.lua:71–79`). The native selection policy is UNKNOWN.
+
 ## Evidence and applicability
 
 - **VERIFIED declarations:** `MinimapDocumentation.lua:70,202,212` and `MapDocumentation.lua:420` in both pinned generated documentation add-ons.

@@ -211,6 +211,92 @@ fn percent_health_from_guid_tracks_visible_units() {
         .unwrap();
 }
 
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_alert_builds_current_lfg_completion_reward() {
+    run(&["Blizzard_FrameXML"], LFG_COMPLETION_REWARD);
+}
+
+#[cfg(feature = "client-retail")]
+const LFG_COMPLETION_REWARD: &str = r#"
+    for _, case in ipairs({{3, 134400, 4000, 27, 25, 'item:6948'}, {5, 134414, 9000, 53, 39, 'item:6948:0:0:0:0:0:0:0:0:0:0:0:0'}}) do
+        local count, texture, money, xp, quantity, link = unpack(case)
+        A_Admin.SetLfgCompletionReward(([[{"name":"Reward %d", "typeId":1,"subtypeId":2,"icon":%d,
+          "moneyBase":%d,"moneyVar":20,"experienceBase":%d,"experienceVar":7,"numStrangers":2,
+          "rewards":[{"texture":%d,"quantity":%d,"isBonus":true,"bonusQuantity":%d,
+            "name":"Award","quality":1,"id":6948,"objectType":"item","link":"%s"}]}]]):format(
+            count, texture, money, xp, texture, quantity, count, link))
+        local data = AlertFrameMixin:BuildLFGRewardData()
+        assert(data.name == 'Reward '..count and data.iconTextureFile == texture)
+        assert(data.moneyAmount == money + 40 and data.experienceGained == xp + 14)
+        assert(data.numRewards == 1 and #data.rewards == 1)
+        local reward = data.rewards[1]
+        assert(reward.texturePath == texture and reward.quantity == quantity)
+        assert(reward.isBonus and reward.bonusQuantity == count and reward.rewardItemLink == link)
+    end
+    return true
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_dungeon_score_link_uses_current_score_snapshot() {
+    run(&["Blizzard_UIPanels_Game"], DUNGEON_SCORE_LINK);
+}
+
+#[cfg(feature = "client-retail")]
+const DUNGEON_SCORE_LINK: &str = r#"
+    for _, row in ipairs({{501, 4, 1, 1234, 1}, {503, 11, 0, 2345, 2}}) do
+        local id, level, timed, score, season = unpack(row)
+        A_Admin.SetMythicPlusScoreLinks(([[{"bestSeason":{"score":%d,"season":%d},
+          "maps":[{"mapChallengeModeID":%d,"level":%d,"completedInTime":%d,
+          "dungeonScore":100,"name":"Dungeon"}]}]]):format(score, season, id, level, timed))
+        local map = DungeonScoreLinkAddDungeonsToTable()
+        assert(#map == 3 and map[1] == id and map[2] == timed and map[3] == level)
+        local kind, options = LinkUtil.ExtractLink(GetDungeonScoreLink(score, UnitName('player')))
+        local fields = {strsplit(':', options)}
+        assert(kind == 'dungeonScore')
+        assert(tonumber(fields[8]) == score and tonumber(fields[9]) == season)
+        assert(tonumber(fields[10]) == id and tonumber(fields[11]) == timed and tonumber(fields[12]) == level)
+    end
+    return true
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_battle_pet_tooltip_displays_species_ownership() {
+    harness::with_blizzard_addon_startup_shape(
+        &["Blizzard_FrameXML", "Blizzard_GameTooltip"], &[], |env, _| {
+            let species = env.state().borrow().world.pets.iter()
+                .find(|p| p.is_collected && p.quality > 0).unwrap().species_id;
+            env.exec(&format!("A_Admin.SetPetSpeciesLimit({species}, 3)")).unwrap();
+            for owned in [true, false] {
+                let count = change_species_ownership(env, species, owned);
+                env.exec(&format!("local species, count = {species}, {count}\n{BATTLE_PET_OWNERSHIP}")).unwrap();
+            }
+        },
+    );
+}
+
+#[cfg(feature = "client-retail")]
+fn change_species_ownership(env: &WowLuaEnv, species: u32, owned: bool) -> usize {
+    let mut sim = env.state().borrow_mut();
+    let mut count = 0;
+    for pet in sim.world.pets.iter_mut().filter(|p| p.species_id == species) {
+        pet.is_collected = owned;
+        count += usize::from(owned);
+    }
+    count
+}
+
+#[cfg(feature = "client-retail")]
+const BATTLE_PET_OWNERSHIP: &str = r#"
+    GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE')
+    GameTooltip:SetPoint('CENTER')
+    BattlePetToolTip_Show(species, 5, 2, 200, 40, 30)
+    assert(BattlePetTooltip:IsShown())
+    assert(BattlePetTooltip.Owned:GetText() == ITEM_PET_KNOWN:format(count, 3))
+"#;
+
 /// Retail GameTooltip health bar (Forever's tooltip does not watch GUIDs).
 #[cfg(feature = "client-retail")]
 #[test]

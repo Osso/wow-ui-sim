@@ -21,6 +21,7 @@ pub(crate) struct PetJournalState {
     pub(super) filters: PetFilters,
     loadout: [Option<LoadoutPet>; LOADOUT_SIZE],
     pub(super) sort_parameter: i32,
+    pub(super) species_limits: std::collections::HashMap<u32, u32>,
     retired_ids: std::collections::HashSet<String>,
 }
 
@@ -85,6 +86,7 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
         ("SetCustomName", set_custom_name as rilua::RustFn),
         ("SetPetLoadOutInfo", set_loadout),
         ("GetPetLoadOutInfo", get_loadout),
+        ("GetPetTeamAverageLevel", team_average_level),
         ("PetIsSlotted", is_slotted),
         ("SetFilterChecked", set_filter),
         ("IsFilterChecked", is_filter_checked),
@@ -243,6 +245,35 @@ fn get_loadout(state: &mut LuaState) -> LuaResult<u32> {
     }
     state.push(Val::Bool(false));
     Ok(5)
+}
+
+// INFERRED: average the levels of present, owned pets in the active loadout.
+// AreaLabelDataProvider.lua:104–121 handles nil for a missing team.
+#[cfg(feature = "client-retail")]
+fn team_average_level(state: &mut LuaState) -> LuaResult<u32> {
+    let (total, count) = {
+        let sim = borrow_state(state)?;
+        sim.world
+            .pet_journal_state
+            .loadout
+            .iter()
+            .flatten()
+            .filter_map(|slot| {
+                sim.world
+                    .pets
+                    .iter()
+                    .find(|p| p.is_collected && p.pet_id == slot.id)
+            })
+            .fold((0.0, 0), |(sum, count), p| {
+                (sum + f64::from(p.level), count + 1)
+            })
+    };
+    state.push(if count == 0 {
+        Val::Nil
+    } else {
+        Val::Num(total / f64::from(count))
+    });
+    Ok(1)
 }
 
 #[cfg(feature = "client-retail")]

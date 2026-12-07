@@ -29,6 +29,28 @@ fn hybrid_minimap_zoom_uses_supplied_view_radius() {
     });
 }
 
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_hybrid_minimap_selects_supplied_map() {
+    with_blizzard_addon_startup_shape(&["Blizzard_Minimap"], &[], |env, _| {
+        load_hybrid_minimap_addon(env);
+        env.exec(HYBRID_MAP_CHECK).unwrap();
+    });
+}
+
+#[cfg(feature = "client-retail")]
+const HYBRID_MAP_CHECK: &str = r#"
+    for _, map in ipairs({37, 1}) do
+        A_Admin.SetMinimapPresentationState(('{"uiMapId":%d}'):format(map))
+        HybridMinimap:CheckMap()
+        assert(HybridMinimap:GetMapID() == map)
+        assert(HybridMinimap:IsShown())
+    end
+    A_Admin.SetMinimapPresentationState('{}')
+    HybridMinimap:CheckMap()
+    assert(not HybridMinimap:IsShown())
+"#;
+
 const HYBRID_RADIUS_CHECK: &str = r#"
     assert(C_AddOns.IsAddOnLoaded("Blizzard_HybridMinimap"))
     local mapID = C_Map.GetCurrentMapID()

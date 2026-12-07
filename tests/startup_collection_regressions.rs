@@ -574,6 +574,37 @@ fn original_mount_journal_picks_up_two_displayed_mounts(env: &WowLuaEnv) {
 }
 
 #[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_dragonriding_tutorial_selects_eligible_collected_mount(env: &WowLuaEnv) {
+    env.exec(DRAGONRIDING_TUTORIAL_MOUNTS).unwrap();
+}
+}
+
+#[cfg(feature = "client-retail")]
+const DRAGONRIDING_TUTORIAL_MOUNTS: &str = r#"
+    assert(C_AddOns.IsAddOnLoaded('Blizzard_Tutorials'))
+    A_Admin.ClearActionBars()
+    C_MountJournal.SetSearch('')
+    local ids, buttons = {}, {ActionButton1, ActionButton2}
+    for i = 1, C_MountJournal.GetNumDisplayedMounts() do
+        local id = C_MountJournal.GetDisplayedMountID(i)
+        local _, _, _, _, _, _, _, _, _, _, collected = C_MountJournal.GetMountInfoByID(id)
+        if collected then
+            ids[#ids+1] = id
+            C_MountJournal.Pickup(i)
+            PlaceAction(buttons[#ids].action)
+            if #ids == 2 then break end
+        end
+    end
+    assert(#ids == 2 and ids[1] ~= ids[2])
+    for i = 1, 2 do
+        A_Admin.SetDragonridingMount(ids[1], i == 1)
+        A_Admin.SetDragonridingMount(ids[2], i == 2)
+        assert(Class_Dragonriding_RPE_Watcher:GetMountActionButton() == buttons[i])
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
 const APPLY_BAG_MOUNT_EQUIPMENT: &str = r#"
     A_Admin.AddBagItem(0, 1, %ITEM%, 2)
     local location = ItemLocation:CreateFromBagAndSlot(0, 1)
