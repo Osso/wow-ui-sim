@@ -321,6 +321,8 @@ macro_rules! build_empty_sim_state {
             unsupported_unit_tokens: HashSet::new(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             chat_messaging_lockdown: false,
+            outgoing_addon_chat_restricted: false,
+            active_map_reading_emote: false,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             censored_chat_lines: HashSet::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1296,6 +1298,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             character_customizations: None,
             name_reservation_feature_status: 0,
+            character_create_name_rejections: HashMap::new(),
             #[cfg(feature = "client-ptr")]
             ptr_character_creation: Default::default(),
             character_create_starting_zone_choices: Default::default(),
