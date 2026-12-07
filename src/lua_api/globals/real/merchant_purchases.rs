@@ -8,12 +8,13 @@
 //! extended cost come from `A_Admin.SetMerchantOfferCost`. Cost ordinals follow
 //! `C_TooltipInfo.GetMerchantCostItem`: item costs, then currency costs.
 //! INFERRED (R-ag10-13): an empty cost ordinal returns `nil, 0` (the confirm
-//! path multiplies every ordinal's count); an unaffordable purchase or buyback, or one without
-//! free backpack space, changes nothing; a purchase fires `PLAYER_MONEY`,
+//! path multiplies every ordinal's count). An unaffordable purchase or a
+//! purchase that cannot fit changes nothing. A purchase fires `PLAYER_MONEY`,
 //! `BAG_UPDATE(bag)` and `MERCHANT_UPDATE`.
 
 use super::interaction_dialogs::{Arg, fire, push_optional_string};
 use super::merchant_filter::visible_merchant_item;
+use crate::c_api::container_inventory::matching_stack_room;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_api::state::{BagItem, MerchantCostRecord, SimState};
 use crate::lua_bridge::{FromStack, TableBuilder};
@@ -144,12 +145,22 @@ fn affordable(sim: &SimState, price: u64, costs: &[Cost], quantity: u64) -> bool
         })
 }
 
-fn free_backpack_slot(sim: &SimState) -> Option<(i32, i32)> {
-    (0..=4).find_map(|bag| {
-        (1..=sim.bag_num_slots(bag))
-            .map(|slot| (bag, slot))
-            .find(|location| !sim.bag_items.contains_key(location))
-    })
+fn find_purchase_slot(sim: &SimState, incoming: &BagItem) -> Option<(i32, i32)> {
+    let locations =
+        (0..=4).flat_map(|bag| (1..=sim.bag_num_slots(bag)).map(move |slot| (bag, slot)));
+    let mut partial = None;
+    for location in locations {
+        let Some(dest) = sim.bag_items.get(&location) else {
+            return Some(location);
+        };
+        // INFERRED: with no empty slot, admit a compatible stack that fits the full purchase.
+        if partial.is_none()
+            && matching_stack_room(incoming, dest).is_some_and(|room| room >= incoming.stack_count)
+        {
+            partial = Some(location);
+        }
+    }
+    partial
 }
 
 fn take_bag_items(sim: &mut SimState, item_id: u32, mut needed: i32) {
@@ -186,18 +197,12 @@ fn pay_costs(sim: &mut SimState, costs: &[Cost], quantity: u32) {
     }
 }
 
-fn place_item(sim: &mut SimState, location: (i32, i32), item_id: u32, count: i32) {
-    sim.insert_new_bag_item(
-        location,
-        BagItem {
-            item_id,
-            stack_count: count,
-            hyperlink: None,
-            durability: None,
-            applied_transmog: None,
-            owned_identity: None,
-        },
-    );
+fn store_purchase(sim: &mut SimState, location: (i32, i32), incoming: BagItem) {
+    if let Some(dest) = sim.bag_items.get_mut(&location) {
+        dest.stack_count += incoming.stack_count;
+    } else {
+        sim.insert_new_bag_item(location, incoming);
+    }
 }
 
 fn fire_purchase(state: &mut LuaState, bag: i32, currency: bool) -> LuaResult<()> {
@@ -217,10 +222,18 @@ fn purchase(sim: &mut SimState, index: i64, quantity: u32) -> Option<(i32, bool)
     if quantity == 0 || !affordable(sim, record.price, &costs, u64::from(quantity)) {
         return None;
     }
-    let location = free_backpack_slot(sim)?;
+    let incoming = BagItem {
+        item_id,
+        stack_count: i32::try_from(quantity).ok()?,
+        hyperlink: None,
+        durability: None,
+        applied_transmog: None,
+        owned_identity: None,
+    };
+    let location = find_purchase_slot(sim, &incoming)?;
     sim.player.money -= (record.price * u64::from(quantity)) as i64;
     pay_costs(sim, &costs, quantity);
-    place_item(sim, location, item_id, quantity as i32);
+    store_purchase(sim, location, incoming);
     let currency = costs.iter().any(|cost| matches!(cost, Cost::Currency(..)));
     Some((location.0, currency))
 }
