@@ -584,7 +584,6 @@ C_TransmogCollection.GetCategoryCollectedCount # not-yet
 C_TransmogCollection.GetCategoryTotal # not-yet
 C_TransmogCollection.GetInspectItemTransmogInfoList # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
-C_TransmogCollection.IsSpellItemEnchantmentHiddenVisual # not-yet
 C_TransmogCollection.UpdateUsableAppearances # not-yet
 C_Tutorial.SendTutorialStartButtonTelem # not-yet
 C_UIColor.GetColors # not-yet: temporary Lua workaround
