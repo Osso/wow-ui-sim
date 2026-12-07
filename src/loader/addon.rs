@@ -1359,12 +1359,72 @@ fn load_addon_lua_file(
         load_lua_file(env, file, ctx, &mut result.timing)
     };
     match load_result {
-        Ok(()) => result.lua_files += 1,
+        Ok(()) => {
+            result.lua_files += 1;
+            if let Err(error) = publish_owned_secure_types(env, ctx, file) {
+                result.warnings.push(format!("{}: {error}", file.display()));
+            }
+        }
         Err(error) => result
             .warnings
             .push(format!("{}: {}", file.display(), error)),
     }
     crate::lua_api::workarounds::apply_cpp_mixin_stubs_after_lua_file(env);
+}
+
+/// INFERRED (R88h192; R88h207 pending): expose only the Blizzard owner's
+/// factories to secure-file consumers. Do not share a mutable namespace.
+fn publish_owned_secure_types(
+    env: &LoaderEnv<'_>,
+    ctx: &AddonContext<'_>,
+    file: &Path,
+) -> rilua::LuaResult<()> {
+    if !crate::client_profile::is_active_retail_12_1_5()
+        || ctx.taint
+        || ctx.use_secure_env
+        || ctx.name != "Blizzard_SharedXMLBase"
+        || !file.ends_with("SecureTypes.lua")
+    {
+        return Ok(());
+    }
+    env.with_state(|state| {
+        use crate::lua_api::globals::security::publish_secure_env_key_if_vacant;
+        use crate::lua_api::methods::{create_table, table_get};
+        let Val::Table(owner) = table_get(state, Val::Table(state.global), "SecureTypes") else {
+            return Err(rilua::runtime_error(
+                "Blizzard SecureTypes owner did not publish a table",
+            ));
+        };
+        let entries = state
+            .gc
+            .tables
+            .get(owner)
+            .expect("rooted SecureTypes table")
+            .hash_entries();
+        let copy = create_table(state);
+        copy_secure_type_factories(state, copy, entries)?;
+        publish_secure_env_key_if_vacant(state, "SecureTypes", copy)?;
+        Ok(())
+    })
+}
+
+fn copy_secure_type_factories(
+    state: &mut rilua::vm::state::LuaState,
+    copy: Val,
+    entries: Vec<(Val, Val)>,
+) -> rilua::LuaResult<()> {
+    let Val::Table(reference) = copy else {
+        unreachable!("new table")
+    };
+    let table = state
+        .gc
+        .tables
+        .get_mut(reference)
+        .expect("new SecureTypes table");
+    for (key, factory) in entries {
+        table.raw_set(key, factory, &state.gc.string_arena)?;
+    }
+    Ok(())
 }
 
 fn load_addon_xml_file(
