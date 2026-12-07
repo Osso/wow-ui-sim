@@ -1998,6 +1998,7 @@ fn original_required_sword_hover() {
 
 fn assert_pet_action_hover(index: u32) {
     let env = item_consumer_env();
+    env.state().borrow_mut().pet.icon = Some("Interface/Icons/Ability_Hunter_Pet_Wolf".into());
     env.exec(&format!("local SLOT={index}\n{}", include_str!("fixtures/pet_action_tooltip_hover.lua"))).unwrap();
 }
 
