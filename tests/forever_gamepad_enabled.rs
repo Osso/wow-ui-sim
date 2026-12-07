@@ -32,7 +32,11 @@ fn restricted_wrapper_observes_enabled_cvar_independently_of_mapped_sticks() {
         &["Blizzard_RestrictedAddOnEnvironment"],
         &[],
     );
-    assert!(loaded.iter().any(|name| name == "Blizzard_RestrictedAddOnEnvironment"));
+    assert!(
+        loaded
+            .iter()
+            .any(|name| name == "Blizzard_RestrictedAddOnEnvironment")
+    );
     env.exec(
         r#"
         local path = "Blizzard_RestrictedAddOnEnvironment/"
@@ -67,10 +71,18 @@ fn restricted_wrapper_observes_enabled_cvar_independently_of_mapped_sticks() {
     // Enabled without a snapshot, disabled with a nonzero snapshot, then
     // replacement/clearing under each CVar value reject stick-derived policies.
     for (value, mapped) in [
-        ("0", false), ("1", false), ("1", true), ("0", true), ("0", false),
+        ("0", false),
+        ("1", false),
+        ("1", true),
+        ("0", true),
+        ("0", false),
     ] {
         env.state().borrow_mut().gamepad_mapped_sticks = mapped.then(|| MappedStickSnapshot {
-            sticks: vec![MappedStick { config_name: "Movement".into(), x: 3.0, y: 4.0 }],
+            sticks: vec![MappedStick {
+                config_name: "Movement".into(),
+                x: 3.0,
+                y: 4.0,
+            }],
         });
         env.exec(&format!(
             r#"
@@ -92,17 +104,23 @@ fn restricted_wrapper_observes_enabled_cvar_independently_of_mapped_sticks() {
 #[test]
 fn retail_ptr_enabled_capability_is_not_published_by_forever_lane() {
     let env = wow_ui_sim::lua_api::WowLuaEnv::new().unwrap();
-    env.exec(
+    // Retail independently publishes the documented query (e07f046f7c).
+    env.exec(&format!(
         r#"
-        local namespace = rawget(_G, "C_GamePad")
-        assert(namespace == nil or rawget(namespace, "IsEnabled") == nil)
-        for _, value in ipairs({"0", "1", "0"}) do
+        local retail = {}
+        for _, value in ipairs({{"0", "1", "0"}}) do
             SetCVar("GamePadEnable", value)
-            assert(GetCVarBool("GamePadEnable") == (value == "1"))
-            namespace = rawget(_G, "C_GamePad")
-            assert(namespace == nil or rawget(namespace, "IsEnabled") == nil)
+            local enabled = value == "1"
+            assert(GetCVarBool("GamePadEnable") == enabled)
+            local namespace = rawget(_G, "C_GamePad")
+            if retail then
+                assert(namespace.IsEnabled() == enabled)
+            else
+                assert(namespace == nil or rawget(namespace, "IsEnabled") == nil)
+            end
         end
         "#,
-    )
+        cfg!(feature = "client-retail")
+    ))
     .unwrap();
 }
