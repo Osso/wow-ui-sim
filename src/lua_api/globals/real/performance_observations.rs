@@ -29,12 +29,20 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetDownloadedPercentage",
         downloaded_percentage,
     )?;
+    register_movie_observations(state)
+}
+
+fn register_movie_observations(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(
         state,
         state.global,
         "GetMovieDownloadProgress",
         movie_download,
-    )
+    )?;
+    // Retail MovieDocumentation.lua:37.
+    #[cfg(feature = "client-retail")]
+    table_set_rust_fn_static(state, state.global, "IsMovieLocal", is_movie_local)?;
+    Ok(())
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -142,6 +150,24 @@ fn movie_download(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(row.downloaded));
     state.push(Val::Num(row.total));
     Ok(3)
+}
+
+#[cfg(feature = "client-retail")]
+fn is_movie_local(state: &mut LuaState) -> LuaResult<u32> {
+    let id = movie_id(state)?;
+    let local = borrow_state(state)?
+        .performance_inputs
+        .movie_downloads
+        .get(&id)
+        .is_some_and(movie_download_complete);
+    state.push(Val::Bool(local));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn movie_download_complete(row: &MovieDownloadProgress) -> bool {
+    // INFERRED: only a complete, nonempty host observation represents a local movie.
+    row.total > 0.0 && row.downloaded == row.total
 }
 
 fn set_movie_download(state: &mut LuaState) -> LuaResult<u32> {

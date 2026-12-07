@@ -1008,7 +1008,6 @@ IsJailersTowerLayerTimeLocked # not-yet
 IsLinuxClient # not-yet
 IsMasterLooter # not-yet
 IsMouselooking # intentionally-unsupported: 3D camera/model
-IsMovieLocal # not-yet
 IsMoviePlayable # not-yet
 IsMovieReadable # not-yet
 IsOutlineModeSupported # not-yet
