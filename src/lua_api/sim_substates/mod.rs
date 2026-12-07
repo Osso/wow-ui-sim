@@ -353,8 +353,30 @@ impl PetBattlePet {
 /// (they were removed in Cataclysm), so the sim defaults all four
 /// fields to 0 / empty. Addons that still query these probes receive
 /// retail's modern shape unless a test seeds the struct.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PetReactionMode {
+    Aggressive,
+    Defensive,
+    Passive,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PetOrder {
+    Attack(String),
+    Follow,
+    Stay,
+}
+
 #[derive(Debug, Default, Clone)]
 pub struct PetState {
+    /// Selected non-assist reaction; the existing native cache supplies assist.
+    pub reaction_mode: Option<PetReactionMode>,
+    /// Current commanded activity, including the resolved attack target GUID.
+    pub order: Option<PetOrder>,
+    /// Independent host-supplied capabilities of the summoned combat pet.
+    pub can_abandon: bool,
+    pub can_dismiss: bool,
+    pub has_spellbook: bool,
     /// Move-to command waiting for a ground click, independent of spell targeting.
     pub move_to_pending: bool,
     /// Screen press begun while that move-to confirmation was pending.
