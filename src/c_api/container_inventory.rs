@@ -140,6 +140,9 @@ pub(crate) fn pickup_container_item(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn transfer_bag_slot(state: &mut LuaState, bag: i32, slot: i32) -> LuaResult<()> {
+    if try_merge_bag_stack(state, bag, slot)? {
+        return Ok(());
+    }
     let (dropping, displaced) = swap_bag_slot_and_cursor(&mut *borrow_state_mut(state)?, bag, slot);
     if let Some(item) = displaced {
         cursor_model::place_bag_item(state, item, bag, slot)?;
@@ -150,6 +153,48 @@ fn transfer_bag_slot(state: &mut LuaState, bag: i32, slot: i32) -> LuaResult<()>
     }
     // INFERRED: notify observers after inventory and cursor settle.
     super::new_items::publish_bag_receipt(state, bag)
+}
+
+// INFERRED: identical fungible payloads merge within the catalog stack limit.
+fn try_merge_bag_stack(state: &mut LuaState, bag: i32, slot: i32) -> LuaResult<bool> {
+    let merged = merge_bag_stack(&mut *borrow_state_mut(state)?, (bag, slot));
+    let Some((moved, exhausted)) = merged else {
+        return Ok(false);
+    };
+    if exhausted {
+        cursor_model::clear(state)?;
+    }
+    if moved > 0 {
+        super::new_items::publish_bag_receipt(state, bag)?;
+    }
+    Ok(true)
+}
+
+fn merge_bag_stack(sim: &mut SimState, slot: (i32, i32)) -> Option<(i32, bool)> {
+    let held = read_cursor_bag_item(sim)?;
+    let dest = sim.bag_items.get_mut(&slot)?;
+    let limit = crate::items::get_item(held.item_id)?.stackable as i32;
+    if limit <= 1 || !stack_payloads_match(&held, dest) {
+        return None;
+    }
+    let moved = held.stack_count.min((limit - dest.stack_count).max(0));
+    dest.stack_count += moved;
+    let exhausted = moved == held.stack_count;
+    if exhausted {
+        item_upgrade_eligibility::discard_cursor(sim);
+    } else if let Some(CursorInfo::Item { stack_count, .. }) = &mut sim.cursor_item {
+        *stack_count -= moved;
+    }
+    Some((moved, exhausted))
+}
+
+fn stack_payloads_match(a: &BagItem, b: &BagItem) -> bool {
+    a.item_id == b.item_id
+        && a.owned_identity.is_none()
+        && b.owned_identity.is_none()
+        && a.hyperlink == b.hyperlink
+        && a.durability == b.durability
+        && a.applied_transmog == b.applied_transmog
 }
 
 pub(crate) fn restore_cursor_to_empty_bag_slot(
