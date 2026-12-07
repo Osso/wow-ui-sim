@@ -522,7 +522,7 @@ fn test_get_cursor_position_updates_dynamically() {
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_scenario_blob_refresh_renders_only_the_selected_map() {
-    use wow_ui_sim::lua_api::state_types::mythic_plus_scenario::ScenarioMapPois;
+    use wow_ui_sim::lua_api::state::ScenarioMapPois;
     crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape(
         &["Blizzard_WorldMap", "Blizzard_FrameXML", "Blizzard_UIParentPanelManager"], &[], |env, _| {
             let mut sim = env.state().borrow_mut();

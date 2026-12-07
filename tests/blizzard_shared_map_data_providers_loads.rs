@@ -1478,7 +1478,7 @@ fn original_scenario_provider_projects_supplied_map_icons() {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn supply_scenario_map_icon(env: &WowLuaEnv, map: i32, x: f64, y: f64) {
-    use wow_ui_sim::lua_api::state_types::mythic_plus_scenario::{ScenarioMapIcon, ScenarioMapPois};
+    use wow_ui_sim::lua_api::state::{ScenarioMapIcon, ScenarioMapPois};
     let mut sim = env.state().borrow_mut();
     sim.scenario.in_scenario = true;
     sim.scenario_presentation.map_pois.insert(map, ScenarioMapPois {

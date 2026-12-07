@@ -542,10 +542,10 @@ const RECRAFT_SOUND_SETUP: &str = r#"
 fn original_recraft_flyout_requests_item_specific_drop_sounds() {
     let env = load_game_ui();
     env.exec(RECRAFT_SOUND_SETUP).unwrap();
-    let kind: u32 = env.eval("return Enum.ItemSoundType.Drop").unwrap();
+    let kind: i32 = env.eval("return Enum.ItemSoundType.Drop").unwrap();
     let recipe = env.state().borrow().crafting.reagents.order_recipes[&52333];
     for (slot, item, kit) in [(7, 117, 861), (8, 159, 839)] {
-        env.state().borrow_mut().item_sound_kits.insert((item, kind), kit);
+        env.state().borrow_mut().item_sound_kits.insert((item, u32::try_from(kind).unwrap()), kit);
         env.exec(&format!("SelectItemForSound({slot}, {recipe})")).unwrap();
         assert_eq!(env.state().borrow().last_sound_kit_requested, Some(kit));
     }
