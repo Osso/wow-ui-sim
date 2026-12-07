@@ -187,40 +187,43 @@ fn explicit_secret_aspects_reflect_recorded_bits_on_retail() {
 #[test]
 fn secret_value_state_correlations_remain_unknown() {
     let env = env();
-    env.exec(
-        "SecretAspectProtectedFrame = CreateFrame('Frame', 'SecretAspectProtectedFrame') \
-         SecretAspectPreventFrame = CreateFrame('Frame', 'SecretAspectPreventFrame')",
-    )
-    .expect("create security-state fixtures");
-    let set_prevent = |env: &wow_ui_sim::lua_api::WowLuaEnv, on: bool| {
-        let mut state = env.state().borrow_mut();
-        let id = state
-            .widgets
-            .get_id_by_name("SecretAspectPreventFrame")
-            .unwrap();
-        state.widgets.get_mut(id).unwrap().prevent_secret_values = on;
-    };
-    set_prevent(&env, true);
-    {
-        let mut state = env.state().borrow_mut();
-        let id = state
-            .widgets
-            .get_id_by_name("SecretAspectProtectedFrame")
-            .unwrap();
-        state.widgets.get_mut(id).unwrap().is_protected = true;
-    }
-    env.exec(
-        r#"
-        -- UNKNOWN — WM61 S6 / R18 do not establish these query/state relationships.
-        local frame = SecretAspectPreventFrame
-        assert(frame:HasSecretValues())
-        assert(frame:IsAnchoringSecret())
-        "#,
-    )
-    .expect("recorded UNKNOWN prevention correlations");
-    set_prevent(&env, false);
-    env.exec(
-        r#"
+    env.exec("SecretAspectProtectedFrame = CreateFrame('Frame', 'SecretAspectProtectedFrame'); SecretAspectPreventFrame = CreateFrame('Frame', 'SecretAspectPreventFrame')").unwrap();
+    set_security_fixture(&env, true, false);
+    env.exec("assert(SecretAspectPreventFrame:HasSecretValues()); assert(not SecretAspectPreventFrame:IsAnchoringSecret())").unwrap();
+    set_security_fixture(&env, true, true);
+    env.exec("assert(SecretAspectPreventFrame:HasSecretValues()); assert(SecretAspectPreventFrame:IsAnchoringSecret())").unwrap();
+    set_security_fixture(&env, false, false);
+    env.exec(PROTECTED_FORBIDDEN_SECRET_PROBE)
+        .expect("recorded UNKNOWN protected and forbidden correlations");
+}
+
+#[cfg(all(
+    feature = "optional-tests",
+    feature = "client-retail",
+    feature = "retail-12-1-0"
+))]
+fn set_security_fixture(env: &wow_ui_sim::lua_api::WowLuaEnv, prevent: bool, anchoring: bool) {
+    let mut state = env.state().borrow_mut();
+    let id = state
+        .widgets
+        .get_id_by_name("SecretAspectPreventFrame")
+        .unwrap();
+    let frame = state.widgets.get_mut(id).unwrap();
+    frame.prevent_secret_values = prevent;
+    frame.is_anchoring_secret = anchoring;
+    let id = state
+        .widgets
+        .get_id_by_name("SecretAspectProtectedFrame")
+        .unwrap();
+    state.widgets.get_mut(id).unwrap().is_protected = true;
+}
+
+#[cfg(all(
+    feature = "optional-tests",
+    feature = "client-retail",
+    feature = "retail-12-1-0"
+))]
+const PROTECTED_FORBIDDEN_SECRET_PROBE: &str = r#"
         -- UNKNOWN — WM61 S6 / R18 do not establish these query/state relationships.
         assert(not SecretAspectPreventFrame:IsAnchoringSecret())
         local protected = SecretAspectProtectedFrame
@@ -232,10 +235,7 @@ fn secret_value_state_correlations_remain_unknown() {
         assert(not forbidden:HasSecretValues())
         forbidden:AddSecretAspect(8)
         assert(forbidden:HasSecretValues())
-        "#,
-    )
-    .expect("recorded UNKNOWN protected and forbidden correlations");
-}
+        "#;
 
 #[cfg(feature = "retail-12-1-0")]
 #[test]

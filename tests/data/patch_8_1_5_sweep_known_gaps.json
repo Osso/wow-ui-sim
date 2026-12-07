@@ -1,9 +1,5 @@
 [
-  "wt-global-api-BNGetDisplayName-44",
   "wt-global-api-C_Club.SetCommunityID-60",
-  "wt-global-api-C_EncounterJournal.IsEncounterComplete-24",
-  "wt-global-api-C_MerchantFrame.IsMerchantItemRefundable-27",
-  "wt-global-api-C_PlayerInfo.UnitIsSameServer-28",
   "wt-global-api-C_ReportSystem.InitiateReportPlayer-32",
   "wt-global-api-C_ReportSystem.SendReportPlayer-33",
   "wt-global-api-GetCVar-70",
@@ -15,8 +11,6 @@
   "wt-global-api-ResetTestCvars-79",
   "wt-global-api-SetCVar-80",
   "wt-global-api-SetCVarBitfield-81",
-  "wt-global-api-UnitPvpClassification-46",
   "wt-global-api-UnitSelectionType-47",
-  "wt-global-api-UnitWidgetSet-49",
   "wt-global-api-gcinfo-82"
 ]

@@ -23,7 +23,8 @@ pub(super) fn resolve_fontstring_text(text_key: Option<&str>) -> Option<String> 
 fn generate_fontstring_visual_code(fs: &crate::xml::FontStringXml) -> String {
     let mut code = String::new();
     generate_fontstring_justify_color(&mut code, fs);
-    generate_fontstring_size_and_flags(&mut code, fs);
+    generate_fontstring_size(&mut code, fs);
+    generate_fontstring_flags(&mut code, fs);
     code
 }
 
@@ -58,7 +59,7 @@ fn generate_fontstring_justify_color(code: &mut String, fs: &crate::xml::FontStr
     }
 }
 
-fn generate_fontstring_size_and_flags(code: &mut String, fs: &crate::xml::FontStringXml) {
+fn generate_fontstring_size(code: &mut String, fs: &crate::xml::FontStringXml) {
     if let Some(size) = fs.size.last() {
         let (x, y) = get_size_values(size);
         match (x, y) {
@@ -75,6 +76,9 @@ fn generate_fontstring_size_and_flags(code: &mut String, fs: &crate::xml::FontSt
             "\n        do local f,_,fl = fs:GetFont(); if f then fs:SetFont(f, {h}, fl) end end\n        "
         ));
     }
+}
+
+fn generate_fontstring_flags(code: &mut String, fs: &crate::xml::FontStringXml) {
     #[cfg(feature = "retail-12-0-5")]
     if let Some(enabled) = fs.smooth_scaling {
         code.push_str(&format!(
@@ -91,9 +95,6 @@ fn generate_fontstring_size_and_flags(code: &mut String, fs: &crate::xml::FontSt
             "\n        fs:SetMaxLines({})\n        ",
             max_lines
         ));
-    }
-    if fs.set_all_points == Some(true) {
-        code.push_str("\n        fs:SetAllPoints(true)\n        ");
     }
 }
 
@@ -243,7 +244,9 @@ fn append_fontstring_anchor_code(
 ) {
     if let Some(anchors) = &fontstring.anchors {
         code.push_str(&args.anchor_code(anchors, "fs", parent_name));
-    } else if fontstring.set_all_points != Some(true) {
+    } else if fontstring.set_all_points == Some(true) {
+        code.push_str("\n        fs:SetAllPoints(true)\n        ");
+    } else {
         let default_point = default_fontstring_anchor_point(fontstring);
         code.push_str(&format!(
             "\n        fs:SetPoint(\"{default_point}\", parent, \"{default_point}\", 0, 0)\n        "

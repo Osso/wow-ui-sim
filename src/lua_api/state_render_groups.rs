@@ -1,6 +1,7 @@
 //! Keep top-level-owned render segments together across their local strata.
 
 use super::super::state::SimState;
+use super::ToplevelOwnerCache;
 use rustc_hash::FxHashMap;
 
 type Owners = FxHashMap<u64, u64>;
@@ -11,8 +12,12 @@ struct ToplevelGroup {
 }
 
 impl SimState {
-    pub(super) fn regroup_toplevel_subtrees(&self, buckets: Vec<Vec<u64>>) -> Vec<Vec<u64>> {
-        let (owners, mut groups) = self.collect_toplevel_groups(&buckets);
+    pub(super) fn regroup_toplevel_subtrees(
+        &self,
+        buckets: Vec<Vec<u64>>,
+        raised_cache: &mut ToplevelOwnerCache,
+    ) -> Vec<Vec<u64>> {
+        let (owners, mut groups) = self.collect_toplevel_groups(&buckets, raised_cache);
         let mut grouped = vec![Vec::new(); buckets.len()];
         for (strata, ids) in buckets.into_iter().enumerate() {
             for id in ids {
@@ -39,17 +44,17 @@ impl SimState {
     fn collect_toplevel_groups(
         &self,
         buckets: &[Vec<u64>],
+        raised_cache: &mut ToplevelOwnerCache,
     ) -> (Owners, FxHashMap<u64, ToplevelGroup>) {
         let mut owners = FxHashMap::default();
         let mut groups = FxHashMap::<u64, ToplevelGroup>::default();
-        let mut raised_cache = FxHashMap::default();
-        let mut unraised_cache = FxHashMap::default();
+        let mut unraised_cache = ToplevelOwnerCache::default();
         // Existing raw buckets preserve local strata, level and region ordering.
         for &id in buckets.iter().flatten() {
             // Retain existing nested active-owner selection; unraised roots
             // also isolate their descendants from independent strata roots.
             let owner = self
-                .nearest_toplevel_owner(id, &mut raised_cache, true)
+                .nearest_toplevel_owner(id, raised_cache, true)
                 .or_else(|| self.nearest_toplevel_owner(id, &mut unraised_cache, false));
             let Some((owner, _)) = owner else { continue };
             owners.insert(id, owner);

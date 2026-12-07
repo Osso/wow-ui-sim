@@ -164,26 +164,23 @@ fn cached_pool_constructors_preserve_original_behavior() {
 #[cfg(all(feature = "optional-tests", feature = "client-retail"))]
 #[test]
 fn retail_frame_factory_resets_new_objects_and_rejects_duplicate_release() {
-    use crate::common::panel_fixtures::blizzard_ui_dir;
-
-    let env = WowLuaEnv::new().expect("Lua environment should initialize");
-    let frame_factory_source =
-        std::fs::read_to_string(blizzard_ui_dir().join("Blizzard_SharedXMLBase/FrameFactory.lua"))
-            .expect("Retail Blizzard SharedXMLBase FrameFactory.lua should be present");
-    env.exec(&frame_factory_source)
-        .expect("original Blizzard FrameFactory consumer should load");
-    env.exec(
-        r#"
-        CreateTemplateInfoCache = function()
-            return { GetTemplateInfo = function() return nil end }
-        end
-        "#,
-    )
-    .expect("FrameFactory template-info dependency should be seeded");
-
+    use crate::common::blizzard_addon_harness::{
+        blizzard_ui_dir, build_blizzard_addon_closure_env,
+    };
+    let (env, loaded) =
+        build_blizzard_addon_closure_env(&blizzard_ui_dir(), &["Blizzard_SharedXMLBase"], &[]);
+    assert!(loaded.iter().any(|name| name == "Blizzard_SharedXMLBase"));
     let failures: String = env
-        .eval(
-            r#"
+        .eval(ORIGINAL_FRAME_FACTORY_PROBE)
+        .expect("original Blizzard FrameFactory behavior probe should run");
+    assert!(
+        failures.is_empty(),
+        "pool lifecycle mismatches:\n{failures}"
+    );
+}
+
+#[cfg(all(feature = "client-retail", feature = "optional-tests"))]
+const ORIGINAL_FRAME_FACTORY_PROBE: &str = r#"
             local failures = {}
             local resetCount = 0
             local factory = CreateFrameFactory()
@@ -226,12 +223,4 @@ fn retail_frame_factory_resets_new_objects_and_rejects_duplicate_release() {
             end
 
             return table.concat(failures, "\n")
-            "#,
-        )
-        .expect("original Blizzard FrameFactory behavior probe should run");
-
-    assert!(
-        failures.is_empty(),
-        "pool lifecycle mismatches:\n{failures}"
-    );
-}
+            "#;

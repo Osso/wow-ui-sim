@@ -237,9 +237,9 @@ fn retail_aura_container_apply_icon_accepts_tainted_secret_file_id() {
         &[],
         |env, loaded| {
             assert!(loaded.iter().any(|name| name == "Blizzard_AuraContainer"));
-            env.exec_maybe_secure(
+            env.exec(
                 r#"
-                local mixin = assert(CustomAuraButtonPrivateMixin)
+                local mixin = assert(__secureenv.CustomAuraButtonPrivateMixin)
                 local texture = CreateFrame('Frame'):CreateTexture()
                 local button = { icon = { element = texture } }
                 local auraData = { icon = secretwrap(136243) }
@@ -256,7 +256,6 @@ fn retail_aura_container_apply_icon_accepts_tainted_secret_file_id() {
                 assert(texture:GetTexture() == 136243,
                     'the accepted texture value must remain stored on the region')
                 "#,
-                true,
             )
             .expect("Retail AuraContainer ApplyIcon must accept a tainted secret file ID");
         },
@@ -304,9 +303,9 @@ fn retail_aura_container_apply_icon_accepts_tainted_secret_nil() {
         &[],
         |env, loaded| {
             assert!(loaded.iter().any(|name| name == "Blizzard_AuraContainer"));
-            env.exec_maybe_secure(
+            env.exec(
                 r#"
-                local mixin = assert(CustomAuraButtonPrivateMixin)
+                local mixin = assert(__secureenv.CustomAuraButtonPrivateMixin)
                 local texture = CreateFrame('Frame'):CreateTexture()
                 texture:SetTexture(135907)
                 local button = { icon = { element = texture } }
@@ -322,7 +321,6 @@ fn retail_aura_container_apply_icon_accepts_tainted_secret_nil() {
                 assert(texture:GetTexture() == nil,
                     'SetTexture must accept a marked nil and clear the icon')
                 "#,
-                true,
             )
             .expect("Retail AuraContainer ApplyIcon must accept a tainted marked nil");
         },

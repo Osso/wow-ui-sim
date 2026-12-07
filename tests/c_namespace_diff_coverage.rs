@@ -120,19 +120,34 @@ fn seeded_missing_c_namespace_tables_exist_with_representative_methods() {
 // C_FriendList.SendWho, so those namespaces have no method to require here.
 fn documented_extra_c_namespace_tables_exist_with_representative_methods() {
     let env = env();
-    let result: String = env
-        .eval(
-            r#"
+    let source = EXTRA_NAMESPACE_PROBE.replace(
+        "SECURE_PUBLICATION",
+        &cfg!(all(feature = "profile-retail", feature = "retail-12-1-5")).to_string(),
+    );
+    let result: String = env.eval(&source).unwrap();
+    assert_eq!(
+        result, "ok",
+        "documented Blizzard namespaces should exist with representative methods"
+    );
+    assert_ping_secure_publication(&env);
+}
+
+const EXTRA_NAMESPACE_PROBE: &str = r#"
             local expectations = {
                 { "C_CinematicList", "GetUICinematicList" },
-                { "C_CombatLogSecure", "GetEntryCount" },
+                { "C_CombatLogSecure", "GetEntryCount", true },
                 { "C_Login", "GetState" },
                 { "C_MacOptions", "GetGameBundleName" },
-                { "C_UnitAurasPrivate", "GetAllPrivateAuras" },
+                { "C_UnitAurasPrivate", "GetAllPrivateAuras", true },
             }
 
             for _, expectation in ipairs(expectations) do
-                local namespace = _G[expectation[1]]
+                local secureOnly = expectation[3] and SECURE_PUBLICATION
+                local root = secureOnly and __secureenv or _G
+                local namespace = root[expectation[1]]
+                if secureOnly and _G[expectation[1]] and type(_G[expectation[1]][expectation[2]]) == "function" then
+                    return expectation[1] .. ":unexpected_ordinary_method"
+                end
                 if type(namespace) ~= "table" then
                     return expectation[1] .. ":missing_namespace"
                 end
@@ -142,15 +157,9 @@ fn documented_extra_c_namespace_tables_exist_with_representative_methods() {
             end
 
             return "ok"
-            "#,
-        )
-        .unwrap();
+            "#;
 
-    assert_eq!(
-        result, "ok",
-        "documented Blizzard namespaces should exist with representative methods"
-    );
-
+fn assert_ping_secure_publication(env: &WowLuaEnv) {
     // Retail 12.1.5 exposes this namespace only in the secure environment.
     // See docs/specs/ping-secure-publication.md and PingManagerSecureDocumentation.lua:3-6.
     let ping: String = env

@@ -518,6 +518,26 @@ fn set_bag_slot_count(env: &WowLuaEnv, bag: i32, num_slots: i32) {
     info.num_slots = num_slots;
 }
 
+fn purchase_pending_test_tabs(
+    env: &WowLuaEnv,
+    bank_type: &str,
+    bags: std::ops::RangeInclusive<i32>,
+) {
+    env.exec(&format!(
+        r#"
+        local rows = {{}}
+        for id = {}, {} do
+            rows[#rows+1] = {{ID=id,name='Fixture',icon=134400,depositFlags=0,
+                tabCleanupConfirmation='Clean',tabNameEditBoxHeader='Rename'}}
+        end
+        A_Admin.SetPurchasedBankTabData({bank_type}, rows)
+    "#,
+        bags.start(),
+        bags.end()
+    ))
+    .unwrap();
+}
+
 fn set_r88s_inventory_inputs(
     env: &WowLuaEnv,
     inventory_count: Option<i32>,
@@ -582,7 +602,7 @@ fn pending_item_accepts_numeric_string_location_fields() {
         .unwrap();
     assert!(!cleared);
 
-    set_bag_slot_count(&env, 16, 1);
+    purchase_pending_test_tabs(&env, "Enum.BankType.Account", 16..=16);
     add_pending_bag_item(&env, 16, 1, ITEM_B);
     select_from_original_location(&env, "{bagID = '16', slotIndex = '1'}");
     assert_bag_slot_locked(&env, 16, 1, true);
@@ -703,8 +723,8 @@ fn pending_item_maps_other_negative_bags_to_player_inventory() {
 #[test]
 fn pending_item_maps_bags_six_through_eleven_to_slots_101_through_105() {
     let env = pending_env(&[ITEM_A, ITEM_B]);
+    purchase_pending_test_tabs(&env, "Enum.BankType.Character", 6..=11);
     for bag in 6..=11 {
-        set_bag_slot_count(&env, bag, 5);
         for slot in 1..=5 {
             let item_id = if (bag + slot) % 2 == 0 {
                 ITEM_A

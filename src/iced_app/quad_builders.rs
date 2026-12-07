@@ -178,7 +178,7 @@ fn fontstring_alpha_gradient(f: &crate::widget::Frame) -> Option<crate::widget::
     if f.widget_type != WidgetType::FontString {
         return None;
     }
-    f.alpha_gradients.get(&0).copied()
+    f.alpha_gradient.as_deref().copied()
 }
 
 /// The shadow offset a FontString stores is in WoW's UI units with y pointing

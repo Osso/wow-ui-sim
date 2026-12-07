@@ -401,25 +401,39 @@ fn blizzard_quick_keybind_virtual_templates_not_in_global_env(env: &WowLuaEnv) {
 #[test]
 #[cfg(all(feature = "client-retail", feature = "optional-tests"))]
 fn retail_quick_keybind_original_grid_and_highlights_survive_startup() {
-    use wow_ui_sim::loader::{
-        discover_blizzard_startup_addons_for_screen, register_load_with_addons,
-    };
-
+    use wow_ui_sim::loader::register_load_with_addons;
     let ui = blizzard_ui_dir();
     let env = WowLuaEnv::new().expect("create Retail Game environment");
     env.state().borrow_mut().addon_base_paths = vec![ui.clone()];
+    assert_no_quickbind_defaults(&env);
+    assert_quickbind_tocs(&ui);
+    register_load_with_addons(&env.loader_env(), &discover_all_blizzard_addons(&ui));
+    crate::common::load_game_startup_inventory(&env);
+    env.apply_post_load_workarounds();
+    fire_startup_events_for_screen(&env, ScreenKind::Game);
+    env.exec(ORIGINAL_QUICKBIND_PROBE)
+        .expect("the original QuickKeybind frame toggles grids and highlights");
+}
+
+#[cfg(all(feature = "client-retail", feature = "optional-tests"))]
+fn assert_no_quickbind_defaults(env: &WowLuaEnv) {
     env.exec(
         r#"
-        assert(ActionButtonUtil.ShowAllActionButtonGrids == nil)
-        assert(ActionButtonUtil.HideAllActionButtonGrids == nil)
-        assert(ActionButtonUtil.SetAllQuickKeybindButtonHighlights == nil)
-        assert(ActionButtonUtil.ShowAllQuickKeybindButtonHighlights == nil)
-        assert(ActionButtonUtil.HideAllQuickKeybindButtonHighlights == nil)
+        local owner = ActionButtonUtil or {}
+        assert(owner.ShowAllActionButtonGrids == nil)
+        assert(owner.HideAllActionButtonGrids == nil)
+        assert(owner.SetAllQuickKeybindButtonHighlights == nil)
+        assert(owner.ShowAllQuickKeybindButtonHighlights == nil)
+        assert(owner.HideAllQuickKeybindButtonHighlights == nil)
     "#,
     )
     .expect("no simulator quick-keybind defaults");
+}
 
-    let addons = discover_blizzard_startup_addons_for_screen(&ui, ScreenKind::Game);
+#[cfg(all(feature = "client-retail", feature = "optional-tests"))]
+fn assert_quickbind_tocs(ui: &std::path::Path) {
+    use wow_ui_sim::loader::discover_blizzard_startup_addons_for_screen;
+    let addons = discover_blizzard_startup_addons_for_screen(ui, ScreenKind::Game);
     for (name, toc) in [
         ("Blizzard_ActionBar", "Blizzard_ActionBar.toc"),
         ("Blizzard_QuickKeybind", "Blizzard_QuickKeybind.toc"),
@@ -435,12 +449,10 @@ fn retail_quick_keybind_original_grid_and_highlights_survive_startup() {
             toc
         );
     }
-    register_load_with_addons(&env.loader_env(), &discover_all_blizzard_addons(&ui));
-    crate::common::load_game_startup_inventory(&env);
-    env.apply_post_load_workarounds();
-    fire_startup_events_for_screen(&env, ScreenKind::Game);
+}
 
-    env.exec(r#"
+#[cfg(all(feature = "client-retail", feature = "optional-tests"))]
+const ORIGINAL_QUICKBIND_PROBE: &str = r#"
         local function original(fn, path, line)
             local info = debug.getinfo(fn, "S")
             local source = info.source:gsub(string.char(92), '/')
@@ -475,5 +487,4 @@ fn retail_quick_keybind_original_grid_and_highlights_survive_startup() {
         QuickKeybindFrame:Hide()
         assert(not KeybindFrames_InQuickKeybindMode())
         check(false)
-    "#).expect("the original QuickKeybind frame toggles grids and highlights");
-}
+    "#;

@@ -1315,16 +1315,15 @@ fn retail_r88n11b_members_publish_distinct_flag3_functions() {
         namespaces, 6,
         "all verified namespace roots must be separate"
     );
-    assert_eq!(present, 33, "expected all modeled members to publish");
+    assert_eq!(present, 34, "expected all modeled members to publish");
     assert_eq!(
         missing,
         vec![
             "C_CurveUtil.EvaluateGameCurve".to_string(),
             "C_GameRules.AutoConnectToGameModeRealm".to_string(),
             "C_GameRules.GetGameModePromoGlobalString".to_string(),
-            "C_GameRules.IsCharacterlessLoginActive".to_string(),
         ],
-        "only the four unimplemented simulator members should remain absent"
+        "only the three unimplemented simulator members should remain absent"
     );
     assert_eq!(present + missing.len() as i64, 37);
     assert!(
@@ -1423,31 +1422,52 @@ fn retail_r88n11b_private_aura_members_are_secure_only() {
 #[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
 #[test]
 fn retail_r88n11b_c_texture_members_publish_distinct_flag3_functions() {
-    const MEMBERS: [&str; 11] = [
-        "ClearTitleIconTexture",
-        "GetAtlasElementID",
-        "GetAtlasElements",
-        "GetAtlasExists",
-        "GetAtlasID",
-        "GetAtlasInfo",
-        "GetFilenameFromFileDataID",
-        "GetTitleIconTexture",
-        "IsTitleIconTextureReady",
-        "SetTitleIconTexture",
-        "SetURLTexture",
-    ];
-    let members = MEMBERS
-        .iter()
-        .map(|member| format!("{member:?}"))
-        .collect::<Vec<_>>()
-        .join(", ");
     let env = env();
-    let (present, missing, failures, roots_are_separate): (i64, Vec<String>, Vec<String>, bool) =
-        env.eval(&format!(
-            r#"
+    let (present, missing, failures, roots_are_separate) = read_texture_publications(&env);
+    assert!(
+        roots_are_separate,
+        "C_Texture namespaces must remain separate"
+    );
+    assert_eq!(present, 6, "publish existing flag-3 functions only");
+    assert_eq!(
+        missing,
+        vec![
+            "C_Texture.ClearTitleIconTexture".to_string(),
+            "C_Texture.GetAtlasElementID".to_string(),
+            "C_Texture.GetAtlasElements".to_string(),
+            "C_Texture.GetAtlasID".to_string(),
+            "C_Texture.SetURLTexture".to_string(),
+        ],
+        "unimplemented members must remain absent"
+    );
+    assert_eq!(present + missing.len() as i64, TEXTURE_MEMBERS.len() as i64);
+    assert!(
+        failures.is_empty(),
+        "invalid C_Texture routes: {failures:?}"
+    );
+    assert_texture_publication_results(&env);
+}
+
+#[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
+const TEXTURE_MEMBERS: [&str; 11] = [
+    "ClearTitleIconTexture",
+    "GetAtlasElementID",
+    "GetAtlasElements",
+    "GetAtlasExists",
+    "GetAtlasID",
+    "GetAtlasInfo",
+    "GetFilenameFromFileDataID",
+    "GetTitleIconTexture",
+    "IsTitleIconTextureReady",
+    "SetTitleIconTexture",
+    "SetURLTexture",
+];
+
+#[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
+const TEXTURE_PUBLICATION_PROBE: &str = r#"
                 local public = rawget(_G, "C_Texture")
                 local secure = rawget(__secureenv, "C_Texture")
-                local failures, missing = {{}}, {{}}
+                local failures, missing = {}, {}
                 if type(public) ~= "table" then
                     failures[#failures + 1] = "ordinary namespace missing"
                 end
@@ -1462,7 +1482,7 @@ fn retail_r88n11b_c_texture_members_publish_distinct_flag3_functions() {
                     failures[#failures + 1] = "namespace tables are shared"
                 end
                 local present = 0
-                for _, member in ipairs({{{members}}}) do
+                for _, member in ipairs({__MEMBERS__}) do
                     local publicValue = rawget(public, member)
                     local secureValue = rawget(secure, member)
                     if publicValue == nil and secureValue == nil then
@@ -1480,33 +1500,22 @@ fn retail_r88n11b_c_texture_members_publish_distinct_flag3_functions() {
                 table.sort(missing)
                 table.sort(failures)
                 return present, missing, failures, rootsAreSeparate
-            "#
-        ))
-        .expect("R88n.11b C_Texture publication should be observable");
+            "#;
 
-    assert!(
-        roots_are_separate,
-        "C_Texture namespaces must remain separate"
-    );
-    assert_eq!(present, 4, "publish existing flag-3 functions only");
-    assert_eq!(
-        missing,
-        vec![
-            "C_Texture.ClearTitleIconTexture".to_string(),
-            "C_Texture.GetAtlasElementID".to_string(),
-            "C_Texture.GetAtlasElements".to_string(),
-            "C_Texture.GetAtlasID".to_string(),
-            "C_Texture.GetTitleIconTexture".to_string(),
-            "C_Texture.IsTitleIconTextureReady".to_string(),
-            "C_Texture.SetURLTexture".to_string(),
-        ],
-        "unimplemented members must remain absent"
-    );
-    assert_eq!(present + missing.len() as i64, MEMBERS.len() as i64);
-    assert!(
-        failures.is_empty(),
-        "invalid C_Texture routes: {failures:?}"
-    );
+#[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
+fn read_texture_publications(env: &WowLuaEnv) -> (i64, Vec<String>, Vec<String>, bool) {
+    let members = TEXTURE_MEMBERS
+        .iter()
+        .map(|member| format!("{member:?}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let source = TEXTURE_PUBLICATION_PROBE.replace("__MEMBERS__", &members);
+    env.eval(&source)
+        .expect("R88n.11b C_Texture publication should be observable")
+}
+
+#[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
+fn assert_texture_publication_results(env: &WowLuaEnv) {
     let (ordinary_exists, secure_exists): (bool, bool) = env
         .eval(
             r#"

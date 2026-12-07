@@ -39,10 +39,15 @@ fn env_with_records() -> WowLuaEnv {
 #[test]
 fn achievement_eligible_api_checks_arguments_arity_and_number_conversion() {
     let env = env_with_records();
-    env.exec(
-        r##"
+    env.exec(ACHIEVEMENT_ARGUMENT_PROBE)
+        .expect("R88o.1 one boolean, R88o.1 ordinary Usage and i32 masked conversion");
+}
+
+const ACHIEVEMENT_ARGUMENT_PROBE: &str = r##"
         local getter = assert(IsAchievementEligible, "legacy ordinary global")
-        assert(rawget(__secureenv, "IsAchievementEligible") == getter, "initial secure table copy")
+        local secure = assert(rawget(__secureenv, "IsAchievementEligible"), "secure publication")
+        assert(type(secure) == "function" and not rawequal(secure, getter), "distinct flag-3 functions")
+        assert(secure(12.9) == getter(12.9) and secure(-12.9) == getter(-12.9))
         local function usage(...)
             local ok, err = pcall(getter, ...)
             local expected = "Usage: IsAchievementEligible(achievementID)"
@@ -68,10 +73,7 @@ fn achievement_eligible_api_checks_arguments_arity_and_number_conversion() {
         result(false, 0/0)
         result(false, math.huge)
         result(true, 2147483647.9)
-        "##,
-    )
-    .expect("R88o.1 one boolean, R88o.1 ordinary Usage and i32 masked conversion");
-}
+        "##;
 
 #[test]
 fn achievement_eligible_api_distinguishes_all_record_and_leaf_shapes() {

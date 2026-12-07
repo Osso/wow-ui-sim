@@ -68,7 +68,37 @@ fn original_mists_vas_cursor_does_not_run_before_hidden_character_selection() {
 #[test]
 fn pristine_hidden_cursor_defers_to_first_show_but_hidden_edits_present_before_text_change() {
     let env = create_env();
-    env.exec(r#"
+    env.exec(DEFERRED_CURSOR_SETUP).unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.exec("assert(#DeferredTrace == 0); DeferredPanel:Show(); assert(#DeferredTrace == 0)")
+        .unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.exec(
+        r#"
+        assert(table.concat(DeferredTrace, ',') == 'cursor::0,update')
+        DeferredTrace = {}
+        DeferredPanel:Hide()
+        DeferredBox:SetText('latest')
+        DeferredBox:SetCursorPosition(3)
+    "#,
+    )
+    .unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.exec("assert(table.concat(DeferredTrace, ',') == 'cursor:latest:3'); DeferredTrace = {}")
+        .unwrap();
+    env.fire_on_update(0.016).unwrap();
+    env.exec("assert(#DeferredTrace == 0); DeferredPanel:Show()")
+        .unwrap();
+    env.exec("assert(table.concat(DeferredTrace, ',') == 'text:latest')")
+        .unwrap();
+    assert!(
+        env.state().borrow().lua_errors.is_empty(),
+        "{:?}",
+        env.state().borrow().lua_errors
+    );
+}
+
+const DEFERRED_CURSOR_SETUP: &str = r#"
         local panel = CreateFrame('Frame', nil, UIParent)
         panel:Hide()
         DeferredPanel = panel
@@ -90,25 +120,19 @@ fn pristine_hidden_cursor_defers_to_first_show_but_hidden_edits_present_before_t
         box:SetScript('OnUpdate', function(self)
             DeferredTrace[#DeferredTrace + 1] = 'update'
         end)
-    "#).unwrap();
+    "#;
+
+// BasicControls.xml:31 deliberately keeps DebugTools hidden; its real SetText
+// at Blizzard_DebugTools.lua:445 must still produce cursorOffset before :449.
+#[test]
+fn never_shown_box_with_first_real_text_gets_hidden_cursor_before_text_change() {
+    let env = create_env();
+    env.exec(HIDDEN_CURSOR_SETUP).unwrap();
     env.fire_on_update(0.016).unwrap();
-    env.exec("assert(#DeferredTrace == 0); DeferredPanel:Show(); assert(#DeferredTrace == 0)")
+    env.exec("assert(table.concat(HiddenEditTrace, ',') == 'cursor'); HiddenEditFixture:Show()")
         .unwrap();
-    env.fire_on_update(0.016).unwrap();
-    env.exec(
-        r#"
-        assert(table.concat(DeferredTrace, ',') == 'cursor::0,update')
-        DeferredTrace = {}
-        DeferredPanel:Hide()
-        DeferredBox:SetText('latest')
-        DeferredBox:SetCursorPosition(3)
-    "#,
-    )
-    .unwrap();
-    env.fire_on_update(0.016).unwrap();
-    env.exec("assert(table.concat(DeferredTrace, ',') == 'cursor:latest:3,text:latest'); DeferredTrace = {}").unwrap();
-    env.fire_on_update(0.016).unwrap();
-    env.exec("assert(#DeferredTrace == 0)").unwrap();
+    env.exec("assert(table.concat(HiddenEditTrace, ',') == 'cursor,text')")
+        .unwrap();
     assert!(
         env.state().borrow().lua_errors.is_empty(),
         "{:?}",
@@ -116,14 +140,8 @@ fn pristine_hidden_cursor_defers_to_first_show_but_hidden_edits_present_before_t
     );
 }
 
-// BasicControls.xml:31 deliberately keeps DebugTools hidden; its real SetText
-// at Blizzard_DebugTools.lua:445 must still produce cursorOffset before :449.
-#[test]
-fn never_shown_box_with_first_real_text_gets_hidden_cursor_before_text_change() {
-    let env = create_env();
-    env.exec(
-        r#"
-        local box = CreateFrame('EditBox', nil, UIParent)
+const HIDDEN_CURSOR_SETUP: &str = r#"
+        local box = CreateFrame('EditBox', 'HiddenEditFixture', UIParent)
         box:SetAutoFocus(false)
         box:Hide()
         box:SetSize(120, 20)
@@ -135,19 +153,8 @@ fn never_shown_box_with_first_real_text_gets_hidden_cursor_before_text_change() 
             HiddenEditTrace[#HiddenEditTrace + 1] = 'cursor'
         end)
         box:SetScript('OnTextChanged', function(self, userInput)
-            assert(not self:IsVisible() and not userInput)
+            assert(self:IsVisible() and not userInput)
             HiddenEditTrace[#HiddenEditTrace + 1] = 'text'
         end)
         box:SetText('first')
-    "#,
-    )
-    .unwrap();
-    env.fire_on_update(0.016).unwrap();
-    env.exec("assert(table.concat(HiddenEditTrace, ',') == 'cursor,text')")
-        .unwrap();
-    assert!(
-        env.state().borrow().lua_errors.is_empty(),
-        "{:?}",
-        env.state().borrow().lua_errors
-    );
-}
+    "#;

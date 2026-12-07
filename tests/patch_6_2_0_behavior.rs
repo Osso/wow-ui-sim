@@ -24,6 +24,10 @@ fn patch_6_2_0_spell_link_retains_eligible_cost(env: &WowLuaEnv) {
 #[test]
 fn patch_6_2_0_spell_link_retains_eligible_cost_bare() {
     let env = WowLuaEnv::new().unwrap();
+    check_spell_link_cost(&env);
+}
+
+fn check_spell_link_cost(env: &WowLuaEnv) {
     // UNKNOWN R81 Q2 helper output: supply host text, not a guessed cost.
     env.state()
         .borrow_mut()
@@ -31,13 +35,12 @@ fn patch_6_2_0_spell_link_retains_eligible_cost_bare() {
         .entry(19750)
         .or_default()
         .cost = Some("host MANA cost".into());
-    check_spell_link_cost(&env);
+    env.exec(SPELL_LINK_COST_PROBE).unwrap();
 }
 
-fn check_spell_link_cost(env: &WowLuaEnv) {
-    env.exec(
-        r#"
+const SPELL_LINK_COST_PROBE: &str = r#"
         local tooltip = CreateFrame('GameTooltip', 'P620Tooltip', UIParent, 'GameTooltipTemplate')
+        tooltip:SetOwner(UIParent, 'ANCHOR_NONE')
         local function textLines()
             local lines = {}
             for i = 1, tooltip:NumLines() do
@@ -53,18 +56,15 @@ fn check_spell_link_cost(env: &WowLuaEnv) {
         end
         tooltip:SetSpellByID(19750)
         local direct = textLines()
-        assert(direct:find('MANA'), direct)
+        assert(direct:find('MANA'), 'direct spell cost: ' .. direct)
         for _, link in ipairs({'spell:19750', '|Hspell:19750|h[Flash of Light]|h'}) do
             tooltip:SetHyperlink(link)
             local linked = textLines()
-            assert(linked:find('Flash of Light'), linked)
-            assert(linked:find('MANA'), linked)
+            assert(linked:find('Flash of Light'), 'linked spell title: ' .. linked)
+            assert(linked:find('MANA'), 'linked spell cost: ' .. linked)
             local name, id = tooltip:GetSpell()
             assert(name == 'Flash of Light' and id == 19750)
         end
         tooltip:SetSpellByID(19750)
         assert(textLines():find('MANA'), textLines())
-    "#,
-    )
-    .unwrap();
-}
+    "#;

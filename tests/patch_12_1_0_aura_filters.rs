@@ -44,44 +44,40 @@ fn seed_auras(template: &AuraInfo, seeds: &[AuraSeed]) -> Vec<AuraInfo> {
 
 fn seeded_env() -> WowLuaEnv {
     let env = WowLuaEnv::new().unwrap();
+    env.state().borrow_mut().party_group_active = true;
     env.exec("TargetUnit('party1')").unwrap();
-    {
-        let mut state = env.state().borrow_mut();
-        let template = state.player.buffs[0].clone();
-        state.player.buffs = seed_auras(&template, PLAYER_AURAS);
-        let target_auras = seed_auras(&template, TARGET_AURAS);
-        state.target_auras = target_auras.clone();
-        // VERIFIED: UnitId defines `target` as the currently targeted unit.
-        // Retail TargetFrame passes `"target"` into its aura container and refreshes
-        // it (Blizzard_UnitFrame/Mainline/TargetFrame.lua:1176,65,555).
-        let party1 = &mut state.party_members[0];
-        party1.buffs = target_auras
-            .iter()
-            .filter(|aura| aura.is_helpful)
-            .cloned()
-            .collect();
-        party1.debuffs = target_auras
-            .into_iter()
-            .filter(|aura| !aura.is_helpful)
-            .collect();
-        let target = state.current_target.as_mut().unwrap();
-        target.is_enemy = true;
-        target.reaction = 2;
-        let facts = &mut state.aura_filter_facts;
-        facts.important_spell_ids.extend([9042, 9045]);
-        facts.raid_defensive_dispel_types.insert("Curse".into());
-        facts.raid_offensive_dispel_types.insert("Magic".into());
-        facts.raid_can_spellsteal = true;
-    }
-    env.exec(
-        r#"
-        function Ids(unit, filter)
-            return table.concat(C_UnitAuras.GetUnitAuraInstanceIDs(unit, filter), ',')
-        end
-        "#,
-    )
-    .unwrap();
+    seed_auras_and_facts(&env);
+    env.exec("function Ids(unit, filter) return table.concat(C_UnitAuras.GetUnitAuraInstanceIDs(unit, filter), ',') end").unwrap();
     env
+}
+
+fn seed_auras_and_facts(env: &WowLuaEnv) {
+    let mut state = env.state().borrow_mut();
+    let template = state.player.buffs[0].clone();
+    state.player.buffs = seed_auras(&template, PLAYER_AURAS);
+    let target_auras = seed_auras(&template, TARGET_AURAS);
+    state.target_auras = target_auras.clone();
+    // VERIFIED: UnitId defines `target` as the currently targeted unit.
+    // Retail TargetFrame passes `"target"` into its aura container and refreshes
+    // it (Blizzard_UnitFrame/Mainline/TargetFrame.lua:1176,65,555).
+    let party1 = &mut state.party_members[0];
+    party1.buffs = target_auras
+        .iter()
+        .filter(|aura| aura.is_helpful)
+        .cloned()
+        .collect();
+    party1.debuffs = target_auras
+        .into_iter()
+        .filter(|aura| !aura.is_helpful)
+        .collect();
+    let target = state.current_target.as_mut().unwrap();
+    target.is_enemy = true;
+    target.reaction = 2;
+    let facts = &mut state.aura_filter_facts;
+    facts.important_spell_ids.extend([9042, 9045]);
+    facts.raid_defensive_dispel_types.insert("Curse".into());
+    facts.raid_offensive_dispel_types.insert("Magic".into());
+    facts.raid_can_spellsteal = true;
 }
 
 /// (unit, filter, expected instance IDs)

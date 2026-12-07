@@ -24,6 +24,15 @@ pub fn load_ui_for_model(env: &WowLuaEnv) {
     if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Wrath {
         return;
     }
+    if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Retail {
+        let loaded = super::blizzard_addon_harness::load_blizzard_addon_closure_into_env(
+            env,
+            &super::blizzard_addon_harness::blizzard_ui_dir(),
+            &["Blizzard_WowTokenUI"],
+            &[],
+        );
+        assert!(loaded.iter().any(|name| name == "Blizzard_WowTokenUI"));
+    }
     let (loaded, reason): (bool, Option<String>) = env
         .eval(r#"return C_AddOns.LoadAddOn("Blizzard_AuctionHouseUI")"#)
         .expect("C_AddOns.LoadAddOn should return");

@@ -21,6 +21,10 @@ impl Frame {
             + btree_set_bytes(&self.disabled_draw_layers)
             + vec_bytes(&self.mask_textures)
             + model_state_bytes(&self.model_state)
+            + self
+                .alpha_gradient
+                .as_deref()
+                .map_or(0, std::mem::size_of_val)
             + vec_optional_string_bytes(&self.editbox_history)
             + self
                 .editbox_presentation

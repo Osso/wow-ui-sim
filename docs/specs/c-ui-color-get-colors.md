@@ -11,7 +11,7 @@
 
 ### Publication and arguments
 
-- **VERIFIED (Retail simulator source and optional API test):** publish `C_UIColor.GetColors` to `_G` and `__secureenv` with the same function value.
+- **VERIFIED (R88g.3.q3, commit `5faa73d5ae`):** publish `C_UIColor.GetColors` to `_G` and `__secureenv` as distinct flag-3 function objects with the same native handler.
 - **VERIFIED (native Retail 12.1.5.70688):** ignore all supplied arguments without conversion or rejection.
 - **VERIFIED (native Retail 12.1.5.70688):** return exactly one fresh dense array table. An empty export returns one empty table.
 

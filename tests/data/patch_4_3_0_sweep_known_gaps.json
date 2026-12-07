@@ -10,7 +10,6 @@
   "wt-global-api-GetMissingLootItemInfo-43",
   "wt-global-api-GetMissingLootItemLink-44",
   "wt-global-api-GetNumMissingLootItems-45",
-  "wt-global-api-GetSheathState-52",
   "wt-global-api-GetSpellBaseCooldown-53",
   "wt-global-api-GetTransmogrifyCost-54",
   "wt-global-api-GetTransmogrifySlotInfo-55",
@@ -20,7 +19,6 @@
   "wt-global-api-ReplaceGuildMaster-69",
   "wt-global-api-SetSelectedScreenResolutionIndex-74",
   "wt-global-api-SubmitRequiredGuildRename-77",
-  "wt-global-api-UnitNumPowerBarTimers-80",
   "wt-global-api-UnlearnSpecialization-82",
   "wt-global-api-UseItemForTransmogrify-84",
   "wt-global-api-ValidateTransmogrifications-85"

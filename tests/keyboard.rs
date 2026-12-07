@@ -218,7 +218,9 @@ fn create_forced_propagation_env() -> WowLuaEnv {
 #[cfg(feature = "retail-12-1-0")]
 fn assert_forced_key_route(env: &WowLuaEnv) {
     env.send_key_press("F24", None).unwrap();
-    let order: String = env.eval("return table.concat(PropagationOrder, ',')").unwrap();
+    let order: String = env
+        .eval("return table.concat(PropagationOrder, ',')")
+        .unwrap();
     assert_eq!(order, "child:F24,parent:F24");
 }
 
@@ -282,7 +284,10 @@ fn always_propagate_input_added_during_handler_applies_to_current_key() {
     )
     .unwrap();
     assert_forced_key_route(&env);
-    assert!(env.eval::<bool>("return PropagationChild:GetPropagateKeyboardInput()").unwrap());
+    assert!(
+        env.eval::<bool>("return PropagationChild:GetPropagateKeyboardInput()")
+            .unwrap()
+    );
 }
 
 // --- EditBox special handler tests ---
@@ -554,6 +559,7 @@ fn test_f1_targets_player() {
 #[test]
 fn test_f2_targets_party1() {
     let env = WowLuaEnv::new().unwrap();
+    env.state().borrow_mut().party_group_active = true;
 
     env.send_key_press("F2", None).unwrap();
 
@@ -570,6 +576,7 @@ fn test_f2_targets_party1() {
 #[test]
 fn test_f3_targets_party2() {
     let env = WowLuaEnv::new().unwrap();
+    env.state().borrow_mut().party_group_active = true;
 
     env.send_key_press("F3", None).unwrap();
 
@@ -583,6 +590,7 @@ fn test_f3_targets_party2() {
 #[test]
 fn test_f4_targets_party3() {
     let env = WowLuaEnv::new().unwrap();
+    env.state().borrow_mut().party_group_active = true;
 
     env.send_key_press("F4", None).unwrap();
 
@@ -596,6 +604,7 @@ fn test_f4_targets_party3() {
 #[test]
 fn test_f5_targets_party4() {
     let env = WowLuaEnv::new().unwrap();
+    env.state().borrow_mut().party_group_active = true;
 
     env.send_key_press("F5", None).unwrap();
 
