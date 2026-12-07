@@ -324,13 +324,17 @@ fn matching_browse_results(sim: &crate::lua_api::SimState) -> Vec<AuctionBrowseR
         .filter(|row| term.is_empty() || browse_item_matches(row, &term))
         .cloned()
         .collect();
-    #[cfg(feature = "client-wowforever")]
-    return apply_browse_selection(sim, rows);
-    #[cfg(not(feature = "client-wowforever"))]
+    if supports_browse_projection() {
+        return apply_browse_selection(sim, rows);
+    }
     rows
 }
 
-#[cfg(feature = "client-wowforever")]
+fn supports_browse_projection() -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+}
+
 fn apply_browse_selection(
     sim: &crate::lua_api::SimState,
     mut rows: Vec<AuctionBrowseResult>,
@@ -338,6 +342,7 @@ fn apply_browse_selection(
     let Some(query) = &sim.auction_last_browse_query else {
         return rows;
     };
+    #[cfg(feature = "client-wowforever")]
     if query.favorites_only {
         rows.retain(|row| {
             sim.auction_favorites
@@ -348,9 +353,8 @@ fn apply_browse_selection(
     rows
 }
 
-// Forever 70707 AuctionHouseEnumsDocumentation.lua:122–135. For browse
-// records, only Price, Name and Level have values. Equal keys retain input order.
-#[cfg(feature = "client-wowforever")]
+// Retail and Forever AuctionHouseEnumsDocumentation.lua:122–135.
+// Browse records have Price, Name and Level values. Equal keys retain input order.
 fn compare_browse_rows(
     left: &AuctionBrowseResult,
     right: &AuctionBrowseResult,
@@ -375,7 +379,6 @@ fn compare_browse_rows(
     Ordering::Equal
 }
 
-#[cfg(feature = "client-wowforever")]
 fn browse_item_name(row: &AuctionBrowseResult) -> &str {
     items::get_item(row.item_id as u32).map_or("", |item| item.name)
 }
