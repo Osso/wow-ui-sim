@@ -48,7 +48,11 @@ pub(crate) mod c_tooltip_info_loot;
 pub(crate) mod c_tooltip_info_merchant_cost;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_tooltip_info_pet_action;
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-wowforever",
+    feature = "client-mists"
+))]
 mod color_conversions;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod event_toasts;
@@ -829,6 +833,12 @@ fn supports_super_tracking() -> bool {
 }
 
 pub(crate) fn register_utility_bootstrap_tables(state: &mut LuaState) -> LuaResult<()> {
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-wowforever",
+        feature = "client-mists"
+    ))]
+    color_conversions::register(state)?;
     register_core_utility_tables(state)?;
     register_world_utility_tables(state)?;
     register_runtime_utility_tables(state)?;
@@ -880,7 +890,6 @@ fn register_observation_query_tables(state: &mut LuaState) -> LuaResult<()> {
     c_player_mentorship::register(state)?;
     scenario_observations::register(state)?;
     auction_result_reads::register(state)?;
-    color_conversions::register(state)?;
     c_transmog_collection::register_filter_aggregates(state)?;
     Ok(())
 }
