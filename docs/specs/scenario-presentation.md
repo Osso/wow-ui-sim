@@ -4,9 +4,9 @@ The current scenario can supply its proving-ground wave, bonus-step replacement 
 
 ## What it must do
 
-- [ ] Retail `C_Scenario.GetProvingGroundsInfo` supplies medal, current wave, maximum wave and duration to the proving-ground tracker. No active wave supplies zero duration. `StartWorldElapsedTimer` accepts a proving-ground timer when a wave exists (WorldElapsedTimerConstantsDocumentation.lua:15; ScenarioObjectiveTracker.lua:699–719).
-- [ ] Retail `C_Scenario.GetSupersededObjectives` supplies an ordered list of replacement/superseded step pairs to the original bonus tracker (Blizzard_BonusObjectiveTracker.lua:25–41).
-- [ ] Retail `C_Scenario.TreatScenarioAsDungeon` directs the completion alert to the dungeon or scenario subsystem (AlertFrames.lua:558–578).
+- [x] Retail `C_Scenario.GetProvingGroundsInfo` supplies medal, current wave, maximum wave and duration to the proving-ground tracker. No active wave supplies zero duration. `StartWorldElapsedTimer` accepts a proving-ground timer when a wave exists (WorldElapsedTimerConstantsDocumentation.lua:15; ScenarioObjectiveTracker.lua:699–719).
+- [x] Retail `C_Scenario.GetSupersededObjectives` supplies an ordered list of replacement/superseded step pairs to the original bonus tracker (Blizzard_BonusObjectiveTracker.lua:25–41).
+- [x] Retail `C_Scenario.TreatScenarioAsDungeon` directs the completion alert to the dungeon or scenario subsystem (AlertFrames.lua:558–578).
 - [ ] Retail and Forever `C_ScenarioInfo.GetScenarioIconInfo(mapID)` returns supplied icon rows with x, y, atlas and description, or no result for absent maps (ScenarioInfoDocumentation.lua:69,293; ScenarioDataProvider.lua:18–33,101–104).
 
 ## Implementation inventory
@@ -21,4 +21,4 @@ The current scenario can supply its proving-ground wave, bonus-step replacement 
 
 ## Out of scope
 
-Native scenario server progression and automatic wave generation.
+Native scenario server progression, automatic wave generation, and scenario blob rendering (`ScenarioPOIFrame.DrawAll`). Map pins are a separate observable: the selected provider acquires them before refreshing the blob.

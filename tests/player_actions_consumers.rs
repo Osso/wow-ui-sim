@@ -335,13 +335,16 @@ fn original_lfg_vote_dialog_projects_proposal_and_records_vote() {
 
 #[cfg(feature = "client-retail")]
 const LFG_BOOT_DIALOG: &str = r#"
+    A_Admin.SetManualClock(100)
     function CheckLfgBootDialog(name, reason, vote)
         LFDFrame_OnEvent(nil, 'LFG_BOOT_PROPOSAL_UPDATE')
-        local popup = assert(StaticPopup_FindVisible('VOTE_BOOT_PLAYER'))
-        assert(popup.Text:GetText():find(name, 1, true) and popup.Text:GetText():find(reason, 1, true))
+        local popup = assert(StaticPopup_FindVisible('VOTE_BOOT_PLAYER'), 'vote prompt not shown')
+        assert(popup.Text:GetText():find(name, 1, true) and popup.Text:GetText():find(reason, 1, true), popup.Text:GetText())
+        A_Admin.AdvanceTime(4)
+        assert(popup:GetButton1():IsEnabled(), 'vote accept not enabled after start delay')
         if vote then popup:GetButton1():Click() else popup:GetButton2():Click() end
         LFDFrame_OnEvent(nil, 'LFG_BOOT_PROPOSAL_UPDATE')
-        assert(not StaticPopup_FindVisible('VOTE_BOOT_PLAYER'))
+        assert(not StaticPopup_FindVisible('VOTE_BOOT_PLAYER'), 'vote prompt did not close')
     end
 "#;
 

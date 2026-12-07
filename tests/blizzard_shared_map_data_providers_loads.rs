@@ -1466,8 +1466,7 @@ fn world_map_provider_pins_keep_original_backref_ownership() {
 fn original_scenario_provider_projects_supplied_map_icons() {
     use wow_ui_sim::lua_api::state::ScenarioMapIcon;
     let env = load_gossip_map_addon_closure();
-    env.exec("ScenarioProbe = CreateFromMixins(ScenarioDataProviderMixin); WorldMapFrame:AddDataProvider(ScenarioProbe)").unwrap();
-    // Use the selected map provider, including original pin setup.
+    // WorldMapMixin:AddStandardDataProviders installs the selected scenario provider.
     for (map, x, y) in [(84, 0.25, 0.5), (2248, 0.75, 0.125)] {
         let atlas = "FlightMaster_VindicaarArgus-TaxiNode_Special";
         let mut sim = env.state().borrow_mut();
@@ -1476,9 +1475,11 @@ fn original_scenario_provider_projects_supplied_map_icons() {
             x, y, atlas: atlas.into(), description: "Scenario objective".into(),
         }]);
         drop(sim);
-        env.exec(&format!("WorldMapFrame:SetMapID({map}); ScenarioProbe:RefreshAllData()" )).unwrap();
+        env.exec(&format!("WorldMapFrame:SetMapID({map}); WorldMapFrame:RefreshAllDataProviders()" )).unwrap();
         let (actual_x, actual_y): (f64, f64) = env.eval(r#"
+            assert(WorldMapFrame:GetNumActivePinsByTemplate('ScenarioPinTemplate') == 1)
             local pin = assert(WorldMapFrame:EnumeratePinsByTemplate('ScenarioPinTemplate')())
+            assert(pin.Icon:GetAtlas() == 'FlightMaster_VindicaarArgus-TaxiNode_Special')
             return pin:GetPosition()
         "#).unwrap();
         assert!((actual_x - x).abs() < 1e-6 && (actual_y - y).abs() < 1e-6);
