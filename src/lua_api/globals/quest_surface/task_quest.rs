@@ -143,20 +143,36 @@ pub fn get_quest_log_special_item_cooldown(state: &mut LuaState) -> LuaResult<u3
 
 pub fn get_quest_log_special_item_info(state: &mut LuaState) -> LuaResult<u32> {
     let index = Option::<i32>::from_stack(state, 1)?.unwrap_or_default();
-    let item_id = borrow_state(state)?
-        .quest_log_entries
-        .quest_special_item_inputs
-        .special_item_ids_by_log_index
-        .get(&index)
-        .copied();
-    let Some(item_id) = item_id else {
+    let sim = borrow_state(state)?;
+    let inputs = &sim.quest_log_entries.quest_special_item_inputs;
+    let Some(&item_id) = inputs.special_item_ids_by_log_index.get(&index) else {
         return Ok(0);
     };
+    let charges = inputs.special_item_charges.get(&index).copied();
+    drop(sim);
     state.push(Val::Nil);
     state.push(Val::Num(f64::from(item_id)));
-    state.push(Val::Nil);
+    state.push(charges.map_or(Val::Nil, |count| Val::Num(f64::from(count))));
     state.push(Val::Bool(false));
     Ok(4)
+}
+
+// INFERRED from Blizzard_ObjectiveTrackerShared.lua:53–67.
+#[cfg(feature = "client-retail")]
+pub fn is_quest_log_special_item_in_range(state: &mut LuaState) -> LuaResult<u32> {
+    let index = i32::from_stack(state, 1)?;
+    let sim = borrow_state(state)?;
+    let inputs = &sim.quest_log_entries.quest_special_item_inputs;
+    let range = inputs
+        .special_item_ids_by_log_index
+        .contains_key(&index)
+        .then(|| inputs.special_item_in_range.get(&index).copied())
+        .flatten();
+    drop(sim);
+    state.push(range.map_or(Val::Nil, |in_range| {
+        Val::Num(if in_range { 1.0 } else { 0.0 })
+    }));
+    Ok(1)
 }
 
 #[cfg(feature = "client-retail")]

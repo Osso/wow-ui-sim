@@ -565,9 +565,13 @@ fn original_bonus_tracker_records_only_superseded_steps() {
 #[test]
 fn original_quest_item_range_indicator_uses_supplied_state() {
     let env = load_tracker();
+    env.exec("A_Admin.SetQuestLogEntry(880101, 'Supplied quest', false)").unwrap();
+    let index: i32 = env.eval("return C_QuestLog.GetLogIndexForQuestID(880101)").unwrap();
+    env.state().borrow_mut().quest_log_entries.quest_special_item_inputs.special_item_charges.insert(index, 3);
+    env.exec(&format!("QuestRangeIndex = {index}; A_Admin.SetQuestLogSpecialItem(QuestRangeIndex, 6948)" )).unwrap();
     env.exec(QUEST_ITEM_RANGE_SETUP).unwrap();
     for (in_range, red, green) in [(false, 1.0, 0.1), (true, 0.6, 0.6)] {
-        env.state().borrow_mut().quest_log_entries.quest_special_item_inputs.special_item_in_range.insert(1, in_range);
+        env.state().borrow_mut().quest_log_entries.quest_special_item_inputs.special_item_in_range.insert(index, in_range);
         env.exec("RangeProbe.rangeTimer = 0; RangeProbe:OnUpdate(0.1)").unwrap();
         let (r, g): (f64, f64) = env.eval("return RangeProbe.HotKey:GetVertexColor()").unwrap();
         assert!((r-red).abs() < 1e-5 && (g-green).abs() < 1e-5);
@@ -576,10 +580,8 @@ fn original_quest_item_range_indicator_uses_supplied_state() {
 
 #[cfg(feature = "client-retail")]
 const QUEST_ITEM_RANGE_SETUP: &str = r#"
-    A_Admin.SetQuestLogEntry(880101, 'Supplied quest', false)
-    assert(C_QuestLog.GetLogIndexForQuestID(880101) == 1)
-    A_Admin.SetQuestLogSpecialItem(1, 6948)
     RangeProbe = CreateFrame('Button', nil, UIParent, 'QuestObjectiveItemButtonTemplate')
-    RangeProbe:SetAttribute('questLogIndex',1)
-    RangeProbe.charges = select(3,GetQuestLogSpecialItemInfo(1))
+    RangeProbe:SetAttribute('questLogIndex',QuestRangeIndex)
+    RangeProbe.charges = select(3,GetQuestLogSpecialItemInfo(QuestRangeIndex))
+    assert(RangeProbe.charges == 3)
 "#;
