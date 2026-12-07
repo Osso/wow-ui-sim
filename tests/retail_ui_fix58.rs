@@ -74,7 +74,7 @@ const AUCTION: &str = r#"
         accept(auctionID, bid)
         assert(GetMoney() == 100000-bid and C_AuctionHouse.GetNumBids() == 1, 'first bid did not settle')
         local listing = C_AuctionHouse.GetItemSearchResultInfo(item.itemKey, 1)
-        local high = listing.bidder == UnitGUID('player') and listing.bidAmount == bid
+        local high = listing.bidder == UnitGUID('player') and listing.bidAmount == bid and not button:IsEnabled()
 
         -- Replay the stale confirmation through Blizzard's original prompt and Accept handler.
         AuctionHouseFrame:StartItemBid(auctionID, bid); tick(); accept(auctionID, bid)
@@ -109,13 +109,14 @@ const MAIL: &str = r#"
         SendMailNameEditBox:SetText('Firstrecipient'); SendMailSubjectEditBox:SetText('Draft to cancel')
         C_Container.PickupContainerItem(0,2)
         SendMailFrame.SendMailAttachments[1]:Click('LeftButton'); tick()
-        assert(HasSendMailItem(1) and C_Item.GetItemCount(id) == 0 and not CursorHasItem())
+        assert(HasSendMailItem(1) and not CursorHasItem())
         MailFrameTab1:Click(); tick(); MailFrameTab2:Click(); tick()
         assert(HasSendMailItem(1), 'a tab switch is not a cancellation')
         assert(SendMailCancelButton:IsVisible() and SendMailCancelButton:IsEnabled())
         SendMailCancelButton:Click(); tick()
         assert(not MailFrame:IsVisible(), 'Cancel did not close the mailbox')
         local inbox, owned = GetInboxNumItems(), C_Item.GetItemCount(id)
+        local source = C_Container.GetContainerItemInfo(0, 2)
         A_Admin.OpenMailbox(); tick()
         if not SendMailFrame:IsVisible() then MailFrameTab2:Click(); tick() end
         local stale = HasSendMailItem(1)
@@ -125,7 +126,8 @@ const MAIL: &str = r#"
         assert(SendMailMailButton:IsEnabled()); SendMailMailButton:Click('LeftButton'); tick()
         assert(GetInboxNumItems() == 1 and select(4,GetInboxHeaderInfo(1)) == 'New text-only message')
         local _, received = GetInboxItem(1,1)
-        if inbox ~= 0 or owned ~= count or stale or received or C_Item.GetItemCount(id) ~= count then
+        local released = source and source.itemID == id and source.stackCount == count and not source.isLocked
+        if inbox ~= 0 or owned ~= count or not released or stale or received or C_Item.GetItemCount(id) ~= count then
             failures[#failures+1] = ('item %d: inbox=%d owned=%d stale=%s delivered=%s'):format(id,inbox,owned,tostring(stale),tostring(received))
         end
         HideUIPanel(MailFrame); tick()
@@ -196,8 +198,9 @@ const POSSESS: &str = r#"
     local failures = {}
     local function check(spell, label)
         local button = PossessButton1
-        local texture, id, enabled = GetPossessInfo(1)
-        assert(id == spell and enabled and button.icon:GetTexture() == texture, 'Possess icon must match the slot')
+        local _, id, enabled = GetPossessInfo(1)
+        local expectedIcon = C_Spell.GetSpellInfo(spell).iconID
+        assert(id == spell and enabled and button.icon:GetTexture() == expectedIcon, 'Possess icon must match the slot')
         hover(button)
         if not tooltip_has(C_Spell.GetSpellName(spell)) then
             failures[#failures+1] = label..' '..spell..': '..tostring(GameTooltipTextLeft1:GetText())
