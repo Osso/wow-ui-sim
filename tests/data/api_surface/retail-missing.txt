@@ -772,7 +772,6 @@ CanScanResearchSite # not-yet
 CanSwitchVehicleSeats # not-yet
 CancelMasterLootRoll # not-yet
 CancelPendingEquip # not-yet
-CancelPreloadingMovie # not-yet
 CancelScene # not-yet
 CaseAccentInsensitiveParse # not-yet
 CenterCamera # intentionally-unsupported: 3D camera/model
@@ -1005,7 +1004,6 @@ IsJailersTowerLayerTimeLocked # not-yet
 IsLinuxClient # not-yet
 IsMasterLooter # not-yet
 IsMouselooking # intentionally-unsupported: 3D camera/model
-IsMoviePlayable # not-yet
 IsMovieReadable # not-yet
 IsOutlineModeSupported # not-yet
 IsPetActive # not-yet
@@ -1060,7 +1058,6 @@ PitchUpStart # intentionally-unsupported: 3D camera/model
 PitchUpStop # intentionally-unsupported: 3D camera/model
 PlayAutoAcceptQuestSound # not-yet
 PortGraveyard # not-yet
-PreloadMovie # not-yet
 PrevView # intentionally-unsupported: 3D camera/model
 ProcessExceptionClient # not-yet
 QuestChooseRewardError # not-yet
