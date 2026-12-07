@@ -217,14 +217,40 @@ fn dispatch_search_query_event(
         crate::c_api::auction_commodity::queue_results_received(state, key.0)?;
         return Ok(0);
     }
-    let has_bucket = bucket_exists(state, side, &key)?;
-    if has_bucket {
+    if bucket_exists(state, side, &key)? {
+        sort_buyer_item_results(state, side, &key)?;
         let item_key = push_item_key_table_from_search_key(state, key);
         dispatch_event_now(state, ITEM_SEARCH_RESULTS_UPDATED, &[item_key])?;
     } else {
         dispatch_event_now(state, AUCTION_HOUSE_BROWSE_FAILURE, &[])?;
     }
     Ok(0)
+}
+
+// Retail/Forever AuctionHouseEnumsDocumentation.lua:133: Buyout = 4.
+fn sort_buyer_item_results(
+    state: &mut LuaState,
+    side: SearchSide,
+    key: &ItemSearchKey,
+) -> LuaResult<()> {
+    if !matches!(side, SearchSide::Buyer) || !supports_browse_projection() {
+        return Ok(());
+    }
+    let Val::Table(array) = Val::from_stack(state, 2)? else {
+        return Ok(());
+    };
+    let keys = intern_browse_query_keys(state);
+    let sorts = read_sort_array(state, array, &keys);
+    let Some(sort) = sorts.iter().find(|sort| sort.sort_order == 4) else {
+        return Ok(());
+    };
+    if let Some(bucket) = borrow_state_mut(state)?.auction_item_searches.get_mut(key) {
+        bucket.entries.sort_by(|left, right| {
+            let order = left.buyout_amount.cmp(&right.buyout_amount);
+            if sort.reverse_sort { order.reverse() } else { order }
+        });
+    }
+    Ok(())
 }
 
 fn has_buyer_commodity_bucket(

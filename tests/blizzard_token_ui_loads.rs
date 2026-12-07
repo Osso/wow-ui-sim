@@ -925,3 +925,22 @@ const TRANSMOG_PREVIEW_SCENARIO: &str = r#"
     pane:RefreshNewCustomSetButton()
     assert(not pane.NewCustomSetButton:IsEnabled())
 "#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_pvp_rank_panel_displays_current_season() {
+    let env = load_forever_game_ui();
+    env.state().borrow_mut().major_factions.insert(2800, pvp_rank_fixture(1, 300));
+    env.exec(r#"
+        A_Admin.SetGlobalObservations('{"currentArenaSeason":38}')
+        ToggleCharacter('PVPRankFrame')
+        local field = PVPRankFrame.MainInfoFrame.CurrentSeasonField
+        assert(field:IsVisible() and field:GetText() == EXPANSION_SEASON_NAME:format('',38))
+        A_Admin.SetGlobalObservations('{"currentArenaSeason":39}')
+        A_Admin.FireEvent('UPDATE_FACTION')
+        assert(field:IsVisible() and field:GetText() == EXPANSION_SEASON_NAME:format('',39))
+        A_Admin.SetGlobalObservations('{"currentArenaSeason":0}')
+        A_Admin.FireEvent('UPDATE_FACTION')
+        assert(not field:IsShown())
+    "#).unwrap();
+}

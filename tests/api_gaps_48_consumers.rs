@@ -167,3 +167,20 @@ fn original_neighborhood_rename_dialog_reads_current_name() {
         end
     "#).unwrap();
 }
+
+#[test]
+fn original_rated_pvp_conquest_state_tracks_current_season() {
+    let env = load_panel("Blizzard_PVPUI");
+    env.exec(r#"
+        ConquestFrame.disabled = false
+        A_Admin.SetGlobalObservations('{"currentArenaSeason":0}')
+        ConquestFrame_EvaluateSeasonState(ConquestFrame)
+        local offseason = ConquestFrame.seasonState
+        A_Admin.SetGlobalObservations('{"currentArenaSeason":38}')
+        ConquestFrame_EvaluateSeasonState(ConquestFrame)
+        assert(ConquestFrame.seasonState ~= offseason, 'active season differs from offseason')
+        A_Admin.SetGlobalObservations('{"currentArenaSeason":0}')
+        ConquestFrame_EvaluateSeasonState(ConquestFrame)
+        assert(ConquestFrame.seasonState == offseason)
+    "#).unwrap();
+}

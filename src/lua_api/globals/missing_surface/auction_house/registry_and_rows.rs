@@ -348,8 +348,23 @@ fn apply_browse_selection(
                 .contains(&(row.item_id, row.item_level, 0, 0))
         });
     }
+    rows.retain(|row| matches_browse_level(row, query));
     rows.sort_by(|left, right| compare_browse_rows(left, right, &query.sorts));
     rows
+}
+
+// Zero is the empty edit-box value in the original LevelRangeFrame.
+// INFERRED: filter the catalog's required character level, not equipment item level.
+fn matches_browse_level(row: &AuctionBrowseResult, query: &BrowseQuery) -> bool {
+    let min = query.min_level.filter(|level| *level > 0);
+    let max = query.max_level.filter(|level| *level > 0);
+    if min.is_none() && max.is_none() {
+        return true;
+    }
+    items::get_item(row.item_id as u32).is_some_and(|item| {
+        let level = i32::from(item.required_level);
+        min.is_none_or(|min| level >= min) && max.is_none_or(|max| level <= max)
+    })
 }
 
 // Retail and Forever AuctionHouseEnumsDocumentation.lua:122–135.
