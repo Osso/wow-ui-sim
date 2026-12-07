@@ -79,6 +79,12 @@ pub(super) fn existing_socket_item_id(state: &mut LuaState, index: i32) -> Optio
     socket_item_id_from_bucket(state, "existingSockets", index)
 }
 
+pub(super) fn socket_type_name(state: &mut LuaState, index: i32) -> Option<String> {
+    let socket_state = ensure_socket_state_table(state);
+    let types = table_get(state, socket_state, "socketTypes");
+    val_to_string(state, table_array_get(state, types, index))
+}
+
 fn socket_item_id_from_bucket(state: &mut LuaState, bucket: &str, index: i32) -> Option<u32> {
     let socket_state = ensure_socket_state_table(state);
     let sockets = table_get(state, socket_state, bucket);
