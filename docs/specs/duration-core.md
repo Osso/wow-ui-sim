@@ -100,7 +100,8 @@ Batch5 compiled `e0a46d691` supersedes the prior primitive-text/raw-93 boundary:
 ## Known gaps (current cycle)
 
 - [ ] Native rate/modifier, endpoint, zero-state, reset, validation, and clock-binding semantics require real-client evidence.
-- [ ] `SetCooldownFromDurationObject` now resolves duration-proxy methods through Lua indexing and ordinary proxy transfer/reset behavior is covered. Its new PTR protected-function contract, secret handling, and forbidden-object behavior remain unproven.
+- [x] **INFERRED (Retail, R88h192; R88h207 pending):** `SetCooldownFromDurationObject` transfers timing from a genuine duration object with secret contents to the widget without invoking Lua getters or altering caller taint. The cooldown timing readout stays restricted, including when a secret zero preserves current timing. Ordinary Lua duration-proxy dispatch and the Forever secret caller guard do not change. The Retail declaration is `FrameAPICooldownDocumentation.lua:308–316`; its argument annotation does not describe access to fields inside a duration object.
+- [ ] The PTR protected-function and forbidden-object boundaries remain unproven.
 - [ ] Existing `test_patch_12_1_duration_binding_reference_lifetime_and_identity` expects a table from the separate duration-text-binding factory and fails with `type`; the core preserves its own table identity. Existing AuraContainer binding integration fails with `expected forbidden object reference`. These are separate consumer boundaries; this slice establishes no cause beyond their observed failures.
 
 ## Out of scope
