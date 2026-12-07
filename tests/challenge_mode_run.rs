@@ -517,7 +517,7 @@ fn original_proving_grounds_tracker_displays_supplied_waves() {
     for (wave, max, duration) in [(2, 5, 40), (6, 8, 55)] {
         let env = load_tracker();
         env.exec(PROVING_GROUNDS_CASE).unwrap();
-        env.state().borrow_mut().scenario.presentation.proving_grounds = Some(ProvingGroundsWave {
+        env.state().borrow_mut().scenario_presentation.proving_grounds = Some(ProvingGroundsWave {
             current_wave: wave,
             max_wave: max,
             medal_index: 1,
@@ -556,7 +556,7 @@ fn original_bonus_tracker_records_only_superseded_steps() {
         end
     "#).unwrap();
     for step in [704, 805] {
-        env.state().borrow_mut().scenario.presentation.superseded_objectives = vec![(step + 1, step)];
+        env.state().borrow_mut().scenario_presentation.superseded_objectives = vec![(step + 1, step)];
         env.exec(&format!("CheckSupersededStep({step})")).unwrap();
     }
 }

@@ -76,7 +76,7 @@ fn register_presentation(
 
 // INFERRED from the selected ScenarioTimerMixin:CheckTimers (line 712).
 fn proving_grounds_info(state: &mut LuaState) -> LuaResult<u32> {
-    let wave = borrow_state(state)?.scenario.presentation.proving_grounds;
+    let wave = borrow_state(state)?.scenario_presentation.proving_grounds;
     let values = wave.map_or([0.0; 4], |wave| {
         [
             f64::from(wave.medal_index),
@@ -94,8 +94,7 @@ fn proving_grounds_info(state: &mut LuaState) -> LuaResult<u32> {
 // INFERRED from BonusObjectiveTracker.lua:25–33.
 fn superseded_objectives(state: &mut LuaState) -> LuaResult<u32> {
     let pairs = borrow_state(state)?
-        .scenario
-        .presentation
+        .scenario_presentation
         .superseded_objectives
         .clone();
     let result = create_table(state);
@@ -111,7 +110,7 @@ fn superseded_objectives(state: &mut LuaState) -> LuaResult<u32> {
 
 // INFERRED from AlertFrames.lua:559–578.
 fn treat_as_dungeon(state: &mut LuaState) -> LuaResult<u32> {
-    let flag = borrow_state(state)?.scenario.presentation.treat_as_dungeon;
+    let flag = borrow_state(state)?.scenario_presentation.treat_as_dungeon;
     state.push(Val::Bool(flag));
     Ok(1)
 }

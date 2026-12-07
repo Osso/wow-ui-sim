@@ -91,7 +91,7 @@ fn has_timer_context(sim: &crate::lua_api::state::SimState, kind: i32) -> bool {
     if kind == PROVING_GROUND
         && crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
     {
-        return sim.scenario.presentation.proving_grounds.is_some();
+        return sim.scenario_presentation.proving_grounds.is_some();
     }
     sim.challenge_run.active.is_some()
 }

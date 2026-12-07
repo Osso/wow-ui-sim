@@ -198,7 +198,6 @@ pub struct ScenarioState {
     pub num_steps: i32,
     /// Scenario type flag (matches `Enum.ScenarioType` values).
     pub scenario_type: i32,
-    pub presentation: ScenarioPresentation,
     /// Scenario flags used by the objective tracker.
     pub flags: i32,
     /// Experience reward supplied for the scenario.
@@ -248,7 +247,6 @@ impl Default for ScenarioState {
             current_step: 1,
             num_steps: 0,
             scenario_type: 0,
-            presentation: ScenarioPresentation::default(),
             flags: 0,
             xp: 0,
             money: 0,

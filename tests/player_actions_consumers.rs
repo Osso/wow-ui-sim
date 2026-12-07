@@ -356,7 +356,7 @@ fn original_scenario_completion_selects_dungeon_or_scenario_alert() {
         for dungeon in [false, true] {
             let mut sim = env.state().borrow_mut();
             sim.scenario.in_scenario = true;
-            sim.scenario.presentation.treat_as_dungeon = dungeon;
+            sim.scenario_presentation.treat_as_dungeon = dungeon;
             drop(sim);
             env.exec(&format!("CheckCompletionAlert({dungeon})")).unwrap();
         }

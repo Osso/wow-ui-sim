@@ -1327,6 +1327,7 @@ macro_rules! build_empty_sim_state {
             trial_boost_level:
                 crate::c_api::c_character_creation_trial_boost::TrialBoostLevelState::default(),
             scenario: ScenarioState::default(),
+            scenario_presentation: Default::default(),
             death_recaps: Vec::new(),
             self_resurrect_options: Vec::new(),
             resurrection_blocked: false,
