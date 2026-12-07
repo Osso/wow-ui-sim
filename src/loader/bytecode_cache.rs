@@ -9,7 +9,7 @@
 //! Unknown-compiler loose files and legacy cache keys are never imported.
 
 use crate::lua_api::hot_literals::WHITELIST_VERSION;
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 use std::collections::hash_map::DefaultHasher;
 use std::ffi::OsStr;
 use std::hash::{Hash, Hasher};
@@ -110,7 +110,7 @@ fn release_loaded_pack_memory(state: &mut CacheState) -> Result<usize, String> {
 
     let released_bytes = state.values.len();
     state.values = Vec::new();
-    state.index = HashMap::new();
+    state.index = FxHashMap::default();
     Ok(released_bytes)
 }
 
@@ -119,8 +119,11 @@ struct CacheState {
     initialized: bool,
     pack_exists: bool,
     values: Vec<u8>,
-    index: HashMap<u64, (usize, usize)>,
+    index: PackIndex,
 }
+
+// Keys are already hashes of chunk content and compiler identity.
+type PackIndex = FxHashMap<u64, (usize, usize)>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PutResult {
@@ -197,8 +200,9 @@ pub fn with_cached_bytecode<R>(hash: u64, callback: impl FnOnce(&[u8]) -> R) -> 
     }
 
     let mut state = cache_state().lock().ok()?;
-    let path = pack_path();
-    ensure_loaded(&mut state, mode, path.as_deref());
+    if !state.initialized {
+        ensure_loaded(&mut state, mode, pack_path().as_deref());
+    }
     with_cached_bytecode_from_state(&state, hash, callback)
 }
 
@@ -287,12 +291,14 @@ fn read_pack_within_limit(
     mode: CacheMode,
 ) -> Option<(std::fs::File, Vec<u8>)> {
     let mut file = std::fs::File::open(pack).ok()?;
-    if file.metadata().ok()?.len() > max_pack_size {
+    let size = file.metadata().ok()?.len();
+    if size > max_pack_size {
         remove_rejected_pack(file, pack, mode);
         return None;
     }
 
     let mut bytes = Vec::new();
+    bytes.try_reserve_exact(usize::try_from(size).ok()?).ok()?;
     Read::by_ref(&mut file)
         .take(max_pack_size.saturating_add(1))
         .read_to_end(&mut bytes)
@@ -334,29 +340,28 @@ fn load_pack_bytes(state: &mut CacheState, mut bytes: Vec<u8>) -> Option<usize> 
         return None;
     }
 
-    let mut index = HashMap::new();
-
-    let mut pos = PACK_HEADER_LEN;
-    while pos + PACK_ENTRY_HEADER_LEN <= bytes.len() {
-        let entry_start = pos;
-        let hash = u64::from_le_bytes(bytes[pos..pos + 8].try_into().unwrap());
-        pos += 8;
-        let len = u32::from_le_bytes(bytes[pos..pos + 4].try_into().unwrap()) as usize;
-        pos += 4;
-        if pos + len > bytes.len() {
-            bytes.truncate(entry_start);
-            state.values = bytes;
-            state.index = index;
-            return Some(entry_start);
-        }
-        index.insert(hash, (pos, len));
-        pos += len;
-    }
-
-    bytes.truncate(pos);
+    let (index, valid_len) = index_pack_entries(&bytes);
+    bytes.truncate(valid_len);
     state.values = bytes;
     state.index = index;
-    Some(pos)
+    Some(valid_len)
+}
+
+fn index_pack_entries(bytes: &[u8]) -> (PackIndex, usize) {
+    let mut index = FxHashMap::default();
+    let mut entry_start = PACK_HEADER_LEN;
+    while entry_start + PACK_ENTRY_HEADER_LEN <= bytes.len() {
+        let payload_start = entry_start + PACK_ENTRY_HEADER_LEN;
+        let (hash, len) = bytes[entry_start..payload_start].split_at(size_of::<u64>());
+        let hash = u64::from_le_bytes(hash.try_into().unwrap());
+        let len = u32::from_le_bytes(len.try_into().unwrap()) as usize;
+        if len > bytes.len() - payload_start {
+            break;
+        }
+        index.insert(hash, (payload_start, len));
+        entry_start = payload_start + len;
+    }
+    (index, entry_start)
 }
 
 fn store_entry_at_path_with_max(
@@ -397,9 +402,8 @@ fn store_entry_unlocked(
         return reject_oversized_entry(state, path);
     }
 
-    let new_pack = single_entry_pack(hash, bytecode);
     if !state.pack_exists {
-        return persist_replacement(state, path, new_pack);
+        return persist_replacement(state, path, single_entry_pack(hash, bytecode));
     }
 
     let Some(projected_len) = read_projected_append_len(path, bytecode.len()) else {
@@ -409,7 +413,7 @@ fn store_entry_unlocked(
         return append_and_update_state(state, path, hash, bytecode);
     }
 
-    rewrite_full_pack_for_entry(state, path, max_pack_size, hash, bytecode, new_pack)
+    rewrite_full_pack_for_entry(state, path, max_pack_size, hash, bytecode)
 }
 
 fn reject_oversized_entry(state: &mut CacheState, path: &Path) -> PutResult {
@@ -423,14 +427,13 @@ fn rewrite_full_pack_for_entry(
     max_pack_size: u64,
     hash: u64,
     bytecode: &[u8],
-    new_pack: Vec<u8>,
 ) -> PutResult {
     let compacted_len = compacted_pack_len_with_entry(state, hash, bytecode.len());
     if compacted_len.is_some_and(|len| len <= max_pack_size) {
         let compacted = compacted_pack_with_entry(state, hash, bytecode);
         return persist_replacement(state, path, compacted);
     }
-    persist_replacement(state, path, new_pack)
+    persist_replacement(state, path, single_entry_pack(hash, bytecode))
 }
 
 fn cached_bytes_equal(state: &CacheState, hash: u64, bytecode: &[u8]) -> bool {
