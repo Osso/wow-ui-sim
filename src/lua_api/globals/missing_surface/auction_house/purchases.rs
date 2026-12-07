@@ -1,6 +1,4 @@
-use super::{
-    SECONDS_48_HOURS, TIME_LEFT_BAND_VERY_LONG, deduct_player_money, read_optional_money_arg,
-};
+use super::{SECONDS_48_HOURS, TIME_LEFT_BAND_VERY_LONG, read_optional_money_arg};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::{AuctionRowInfo, BidAuction, ItemSearchKey, SimState};
@@ -95,14 +93,69 @@ fn read_bid_target(state: &LuaState, auction_id: i64) -> LuaResult<Option<BidAuc
         .or_else(|| browse_bid_record(&sim, auction_id)))
 }
 
-fn append_bid_record(state: &mut LuaState, mut row: BidAuction, amount: i64) -> LuaResult<()> {
-    let mut sim = borrow_state_mut(state)?;
+// INFERRED (R88h201): settle the simulator's local bid once. Native service
+// handling of an independently repeated request is unknown.
+fn settle_item_bid(sim: &mut SimState, mut row: BidAuction, amount: i64) -> bool {
+    let player = crate::lua_api::globals::unit_misc::guid_for_unit(sim, "player");
+    let active = sim
+        .auction_bids
+        .iter()
+        .position(|bid| bid.auction_id == row.auction_id);
+    let already_bid = active.is_some_and(|index| sim.auction_bids[index].bid_amount >= amount);
+    let already_leading = row.bidder.as_ref() == Some(&player) && row.bid_amount >= amount;
+    if already_bid || already_leading {
+        return false;
+    }
     row.bid_amount = amount;
-    row.bidder = Some(crate::lua_api::globals::unit_misc::guid_for_unit(
-        &sim, "player",
-    ));
-    sim.auction_bids.push(row);
-    Ok(())
+    row.bidder = Some(player);
+    update_listing_bid(sim, &row);
+    sim.player.money -= amount;
+    if let Some(index) = active {
+        sim.auction_bids[index] = row;
+    } else {
+        sim.auction_bids.push(row);
+    }
+    true
+}
+
+fn update_listing_bid(sim: &mut SimState, bid: &BidAuction) {
+    let auction_id = i64::from(bid.auction_id);
+    if let Some(listing) = sim.auction_item_searches.values_mut().find_map(|bucket| {
+        bucket
+            .entries
+            .iter_mut()
+            .find(|entry| entry.auction_id == auction_id)
+    }) {
+        listing.bid_amount = bid.bid_amount;
+        listing.bidder.clone_from(&bid.bidder);
+    }
+    if let Some(indexed) = sim.auction_index.get_mut(&auction_id) {
+        indexed.bid_amount = bid.bid_amount;
+    }
+}
+
+fn publish_item_bid(state: &mut LuaState, auction_id: i64) -> LuaResult<()> {
+    let key = borrow_state(state)?
+        .auction_item_searches
+        .iter()
+        .find_map(|(key, bucket)| {
+            bucket
+                .entries
+                .iter()
+                .any(|entry| entry.auction_id == auction_id)
+                .then_some(*key)
+        });
+    if let Some(key) = key {
+        let item_key = super::push_item_key_table_from_search_key(state, key);
+        dispatch_event_now(
+            state,
+            "ITEM_SEARCH_RESULTS_UPDATED",
+            &[item_key, Val::Num(auction_id as f64)],
+        )?;
+    }
+    dispatch_bid_added(state, auction_id)?;
+    dispatch_bids_updated(state)?;
+    dispatch_event_now(state, "PLAYER_MONEY", &[])
 }
 
 pub(super) fn c_auction_house_place_bid(state: &mut LuaState) -> LuaResult<u32> {
@@ -117,12 +170,11 @@ pub(super) fn c_auction_house_place_bid(state: &mut LuaState) -> LuaResult<u32> 
         state.push(Val::Bool(key));
         return Ok(1);
     }
-    append_bid_record(state, row, bid_amount)?;
-    deduct_player_money(state, bid_amount)?;
-    dispatch_bid_added(state, auction_id)?;
-    dispatch_bids_updated(state)?;
-    dispatch_event_now(state, "PLAYER_MONEY", &[])?;
-    state.push(Val::Bool(true));
+    let accepted = settle_item_bid(&mut *borrow_state_mut(state)?, row, bid_amount);
+    if accepted {
+        publish_item_bid(state, auction_id)?;
+    }
+    state.push(Val::Bool(accepted));
     Ok(1)
 }
 
