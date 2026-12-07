@@ -122,6 +122,11 @@ fn item_place_bid(state: &mut LuaState) -> LuaResult<u32> {
         .map_err(|_| runtime_error("C_BlackMarket.ItemPlaceBid requires a nonnegative bid"))?;
     let result_code = {
         let mut sim = borrow_state_mut(state)?;
+        // INFERRED: reject bids that exceed the current wallet locally.
+        // The native insufficient-funds result code is unknown.
+        if bid > sim.player.money.max(0) as u64 {
+            return Ok(0);
+        }
         place_bid(&mut sim.black_market, market_id, bid)
     };
     dispatch_event_now(

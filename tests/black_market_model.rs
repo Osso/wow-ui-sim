@@ -109,6 +109,7 @@ fn assert_black_market_rows(env: &WowLuaEnv) {
 }
 
 fn assert_black_market_bid_state(env: &WowLuaEnv) {
+    env.exec("A_Admin.SetMoney(60000)").unwrap();
     let state: BidState = env
         .eval(BID_STATE_QUERY)
         .expect("Blizzard bids should update accepted rows and reject invalid bids");
@@ -236,6 +237,7 @@ fn fresh_money_input_frame_set_copper_dispatches_after_return() {
 #[test]
 fn blizzard_black_market_hot_item_can_match_listing_market_id() {
     let env = load_game_ui_with_black_market();
+    env.exec("A_Admin.SetMoney(60000)").unwrap();
     open_black_market(&env, DUPLICATE_HOT_ITEM_STATE);
     let copies: (bool, bool, bool) = env
         .eval(
