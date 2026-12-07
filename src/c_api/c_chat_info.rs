@@ -94,7 +94,33 @@ fn is_chat_line_censored(state: &mut LuaState) -> LuaResult<u32> {
 pub(crate) fn register_censorship_admin(
     builder: crate::lua_bridge::TableBuilder,
 ) -> LuaResult<crate::lua_bridge::TableBuilder> {
-    builder.set_function("SetChatLineCensored", set_chat_line_censored)
+    builder
+        .set_function("SetChatLineCensored", set_chat_line_censored)?
+        .set_function("SetCautionaryChatMessagePending", set_cautionary_pending)?
+        .set_function("GetCautionaryChatMessageResponse", get_cautionary_response)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn set_cautionary_pending(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let id = i64::from_stack(state, 1)?;
+    crate::lua_api::methods::borrow_state_mut(state)?
+        .cautionary_chat_messages
+        .insert(id, None);
+    Ok(0)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn get_cautionary_response(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let id = i64::from_stack(state, 1)?;
+    let response = borrow_state(state)?
+        .cautionary_chat_messages
+        .get(&id)
+        .copied();
+    state.push(Val::Bool(response == Some(None)));
+    state.push(response.flatten().map_or(Val::Nil, Val::Bool));
+    Ok(2)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
