@@ -189,6 +189,10 @@ fn anima_deposit_allowed(state: &mut LuaState) -> LuaResult<u32> {
 const DEPOSIT_ANIMA_ACTION: u32 = 336767;
 
 fn request_anima_deposit(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::globals::real::protected_globals::protected_call_refused;
+    if protected_call_refused(state, "C_CovenantSanctumUI.DepositAnima", false)? {
+        return Ok(0);
+    }
     let mut sim = borrow_state_mut(state)?;
     if sim
         .scenario_observations

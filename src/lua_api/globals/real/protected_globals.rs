@@ -36,6 +36,7 @@ const PROTECTED: &[&str] = &[
     "C_Club.CreateClub",
     "C_Club.KickMember",
     "C_Club.SetClubMemberNote",
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     "C_CovenantSanctumUI.DepositAnima",
     "C_Debug.DashboardIsEnabled",
     "C_Debug.GetAllPortLocsForMap",

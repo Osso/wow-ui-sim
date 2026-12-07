@@ -544,7 +544,9 @@ fn original_scenario_blob_refresh_renders_only_the_selected_map() {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const SCENARIO_BLOB_TEST: &str = r#"
-    ScenarioBlobTest = CreateFrame('ScenarioPOIFrame', 'ScenarioBlobTest', UIParent, 'ScenarioBlobPinTemplate')
+    ScenarioBlobTest = assert((WorldMapFrame:EnumeratePinsByTemplate('ScenarioBlobPinTemplate')()))
+    ScenarioBlobTest:SetParent(UIParent)
+    ScenarioBlobTest:ClearAllPoints()
     ScenarioBlobTest:SetSize(200, 200)
     ScenarioBlobTest:SetPoint('CENTER')
     ScenarioBlobTest:Show()

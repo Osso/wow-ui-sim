@@ -526,6 +526,8 @@ const RECRAFT_SOUND_SETUP: &str = r#"
         assert(guid)
         A_Admin.SetOriginalCraftRecipe(guid, recipe, 52333)
         A_Admin.SetRecraftEligibleItems(recipe, {guid})
+        A_Admin.SetCraftingQualityRecord('recipe', recipe, 1, '{"quality":1}')
+        A_Admin.SetCraftingQualityRecord('recipe', recipe, 2, '{"quality":2}')
         local input = form.RecraftSlot.InputSlot
         input:GetScript('OnMouseDown')(input, 'LeftButton', true)
         assert(IsProfessionsItemFlyoutOpen(), 'original recraft item flyout must open')
@@ -549,7 +551,11 @@ fn original_recraft_flyout_requests_item_specific_drop_sounds() {
     let kind: i32 = env.eval("return Enum.ItemSoundType.Drop").unwrap();
     let recipe = env.state().borrow().crafting.reagents.order_recipes[&52333];
     for (slot, item, kit) in [(7, 117, 861), (8, 159, 839)] {
-        env.state().borrow_mut().item_sound_kits.insert((item, u32::try_from(kind).unwrap()), kit);
+        {
+            let mut sim = env.state().borrow_mut();
+            sim.item_sound_kits.insert((item, u32::try_from(kind).unwrap()), kit);
+            sim.bag_items.get_mut(&(0, slot)).unwrap().hyperlink = Some(format!("item:{item}"));
+        }
         env.exec(&format!("SelectItemForSound({slot}, {recipe})")).unwrap();
         assert_eq!(env.state().borrow().last_sound_kit_requested, Some(kit));
     }
