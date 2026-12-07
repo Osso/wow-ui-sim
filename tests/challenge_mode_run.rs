@@ -514,9 +514,9 @@ fn original_challenges_title_uses_supplied_expansion_and_local_season() {
 #[test]
 fn original_proving_grounds_tracker_displays_supplied_waves() {
     use wow_ui_sim::lua_api::state::ProvingGroundsWave;
-    let env = load_tracker();
-    env.exec(PROVING_GROUNDS_CASE).unwrap();
     for (wave, max, duration) in [(2, 5, 40), (6, 8, 55)] {
+        let env = load_tracker();
+        env.exec(PROVING_GROUNDS_CASE).unwrap();
         env.state().borrow_mut().scenario.presentation.proving_grounds = Some(ProvingGroundsWave {
             current_wave: wave,
             max_wave: max,

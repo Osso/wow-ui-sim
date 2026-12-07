@@ -39,6 +39,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         table_set_rust_fn_static(state, scenario, "GetInfo", get_scenario_info)?;
         table_set_rust_fn_static(state, scenario, "IsInScenario", is_in_scenario)?;
         table_set_rust_fn_static(state, scenario, "GetStepInfo", get_step_info)?;
+        table_set_rust_fn_static(state, namespace, "GetScenarioIconInfo", scenario_icon_info)?;
     }
     table_set_rust_fn_static(state, namespace, "GetDisplayInfo", get_display_info)?;
     table_set_rust_fn_static(
@@ -281,4 +282,37 @@ fn push_progress_results(state: &mut LuaState, progress: &UnitCriteriaProgress) 
         create_string(state, &progress.percent_value_string)
     };
     state.push(display);
+}
+
+// ScenarioInfoDocumentation.lua:69,293 (Retail and Forever).
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn scenario_icon_info(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let map_id = i32::from_stack(state, 1)?;
+    let icons = borrow_state(state)?
+        .scenario
+        .presentation
+        .map_icons
+        .get(&map_id)
+        .cloned();
+    let Some(icons) = icons else { return Ok(0) };
+    let result = create_table(state);
+    for (index, icon) in icons.into_iter().enumerate() {
+        let row = encode_scenario_icon(state, icon);
+        super::helpers::set_table_array(state, result, index as i64 + 1, row);
+    }
+    state.push(result);
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn encode_scenario_icon(state: &mut LuaState, icon: crate::lua_api::state::ScenarioMapIcon) -> Val {
+    let row = create_table(state);
+    table_set_static(state, row, "x", Val::Num(icon.x));
+    table_set_static(state, row, "y", Val::Num(icon.y));
+    let atlas = create_string(state, &icon.atlas);
+    table_set_static(state, row, "atlas", atlas);
+    let description = create_string(state, &icon.description);
+    table_set_static(state, row, "description", description);
+    row
 }
