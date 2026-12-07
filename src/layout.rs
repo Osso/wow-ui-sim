@@ -113,6 +113,7 @@ pub struct LayoutCache {
     resolved: FxHashMap<u64, CachedFrameLayout>,
     /// Frames whose stored rect was already rewritten during this pass.
     recomputed: FxHashSet<u64>,
+    anchor_walk_depths: FxHashMap<u64, u32>,
 }
 
 impl LayoutCache {
@@ -133,6 +134,22 @@ impl LayoutCache {
     /// the same pass would produce the same result.
     pub(crate) fn claim_recompute(&mut self, id: u64) -> bool {
         self.recomputed.insert(id)
+    }
+
+    /// Revisit a target only if the shorter path can reach deeper dependents.
+    pub(crate) fn claim_anchor_walk(&mut self, id: u64, depth: u32) -> bool {
+        use std::collections::hash_map::Entry;
+        match self.anchor_walk_depths.entry(id) {
+            Entry::Vacant(entry) => {
+                entry.insert(depth);
+                true
+            }
+            Entry::Occupied(mut entry) if depth < *entry.get() => {
+                entry.insert(depth);
+                true
+            }
+            Entry::Occupied(_) => false,
+        }
     }
 }
 
@@ -560,7 +577,7 @@ fn cached_target_rect_status(
     let Some(target) = cache.get(target_id) else {
         return (false, false);
     };
-    let anchor_invalidated = registry.is_rect_dirty(target_id) && target.anchor_invalidated;
+    let anchor_invalidated = target.anchor_invalidated && registry.is_rect_dirty(target_id);
     (target.rect_valid && !anchor_invalidated, anchor_invalidated)
 }
 
