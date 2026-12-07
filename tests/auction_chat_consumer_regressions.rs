@@ -113,6 +113,9 @@ assert(b and b:IsEnabled() and b:IsFavorite())
 b:Click()
 tick()
 assert(not C_AuctionHouse.HasFavorites() and not search:IsEnabled(), 'last favorite not removed')
+AuctionHouseFrame.SearchBar.SearchButton:Click()
+tick()
+assert(#root.browseResults == 3 and #C_AuctionHouse.GetBrowseResults() == 3, 'normal browse did not restore catalog')
 "#;
 
 #[test]
@@ -161,4 +164,11 @@ local subscriptions = {GetChatWindowChannels(1)}
 local seen = {}
 for i = 1, #subscriptions, 2 do seen[subscriptions[i]] = true end
 assert(not seen[removed] and seen[retained])
+assert(GetChannelName(removed) > 0, 'window unsubscribe left joined channel')
+checkbox(removed):Click()
+tick()
+A_Admin.FireEvent('UPDATE_CHAT_WINDOWS')
+tick()
+ChatConfigChannelSettings_UpdateCheckboxes()
+assert(checkbox(removed):GetChecked() and checkbox(retained):GetChecked(), 'subscription could not be restored')
 "#;
