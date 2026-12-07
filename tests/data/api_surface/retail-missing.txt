@@ -546,7 +546,6 @@ C_PetJournal.ClearSearchFilter # not-yet
 C_PetJournal.GetNonBattlePetLinkByIndex # not-yet
 C_PetJournal.GetOwnedBattlePetString # not-yet
 C_PetJournal.GetPetTeamAverageLevel # not-yet
-C_PetJournal.GetSearchFilter # not-yet
 C_PetJournal.GetSummonRandomFavoritePetGUID # not-yet
 C_PetJournal.IsJournalReadOnly # not-yet
 C_PetJournal.PetIsCapturable # not-yet

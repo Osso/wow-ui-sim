@@ -9,6 +9,8 @@ The original Collections search boxes limit their respective displayed lists. Se
 - [ ] **INFERRED:** Changing the Pet Journal term dispatches `PET_JOURNAL_LIST_UPDATE` and projects the same filtered list through the displayed count and index lookup. The collection's total owned count is not reduced by search.
 - [ ] **INFERRED:** Heirloom search combines with the existing collection, source, class and spec filters. The original callback rebuilds the layout after changing the term.
 
+- [ ] **INFERRED:** Retail `C_PetJournal.GetSearchFilter()` returns the exact most recently supplied search text, including capitalization (empty initially). The housing customization pane caches and restores it. The declaration is `PetJournalInfoDocumentation.lua:219–225`; consumer `Blizzard_HouseEditorCustomizationPetTemplates.lua:190–236`.
+
 ## How it works
 
 - [Selected consumers and data flow](../wiki/investigations/retail-visible-ui-audit8.md#collections)

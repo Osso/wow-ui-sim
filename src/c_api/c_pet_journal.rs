@@ -49,6 +49,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         abilities::register(state)?;
         mutations::register(state, namespace)?;
         table_set_rust_fn_static(state, namespace, "PetCanBeReleased", pet_can_be_released)?;
+        table_set_rust_fn_static(state, namespace, "GetSearchFilter", search_filter)?;
     }
     #[cfg(feature = "client-wowforever")]
     table_set_rust_fn_static(state, namespace, "GetBattlePetLink", battle_pet_link)?;
@@ -101,6 +102,15 @@ pub(crate) fn set_search_filter(state: &mut LuaState) -> LuaResult<u32> {
     }
     fire_named_event_state(state, "PET_JOURNAL_LIST_UPDATE", &[]);
     Ok(0)
+}
+
+// PetJournalInfoDocumentation.lua:219–225; the housing editor caches and restores the text.
+#[cfg(feature = "client-retail")]
+fn search_filter(state: &mut LuaState) -> LuaResult<u32> {
+    let term = borrow_state(state)?.pet_journal_search.term().to_owned();
+    let value = create_string(state, &term);
+    state.push(value);
+    Ok(1)
 }
 
 // R88h116: original Retail PetCollection.lua:940 uses the result for menu membership.
