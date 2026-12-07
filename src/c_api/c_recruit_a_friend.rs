@@ -2,10 +2,16 @@
 //! Empty catalogs, zero timing and disabled timers are simulator defaults, not native parity.
 
 use super::helpers::set_table_array;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table, table_set};
-use crate::lua_bridge::FromStack;
+use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, create_string, create_table, table_set,
+};
+use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
+use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
+use rilua::vm::table::Table;
+use rilua::{LuaResult, Val, runtime_error};
+use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct SummonFriendCooldown {
@@ -23,6 +29,129 @@ pub struct RafVersionInfo {
     pub available_months: i32,
     pub num_recruits: i32,
     pub num_affordable_rewards: i32,
+}
+
+#[derive(Debug, Default)]
+pub(crate) struct RafService {
+    activities: BTreeMap<(String, u32), RafActivity>,
+    activity_claim_request: Option<(String, u32)>,
+    link_generation_allowed: bool,
+    link_generation_pending: bool,
+}
+
+#[derive(Debug)]
+struct RafActivity {
+    requirements: Vec<String>,
+    claimable: bool,
+}
+
+fn has_activity_service() -> bool {
+    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+}
+
+pub(crate) fn register_activity_service(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    if !has_activity_service() {
+        return Ok(());
+    }
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "GetRecruitActivityRequirementsText",
+        activity_requirements,
+    )?;
+    table_set_rust_fn_static(state, ns, "ClaimActivityReward", claim_activity_reward)?;
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "GenerateRecruitmentLink",
+        request_recruitment_link,
+    )
+}
+
+pub(crate) fn register_activity_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    if !has_activity_service() {
+        return Ok(builder);
+    }
+    builder
+        .set_function("SetRafActivity", supply_activity)?
+        .set_function("SetRafLinkGenerationAllowed", supply_link_generation)
+}
+
+fn activity_key(state: &LuaState, activity: i32, acceptance: i32) -> LuaResult<(String, u32)> {
+    Ok((
+        String::from_stack(state, acceptance)?,
+        u32::from_stack(state, activity)?,
+    ))
+}
+
+fn supply_activity(state: &mut LuaState) -> LuaResult<u32> {
+    let key = activity_key(state, 2, 1)?;
+    let json = String::from_stack(state, 3)?;
+    let requirements = serde_json::from_str(&json)
+        .map_err(|error| runtime_error(format!("invalid activity requirements: {error}")))?;
+    let claimable = bool::from_stack(state, 4)?;
+    let activity = RafActivity {
+        requirements,
+        claimable,
+    };
+    borrow_state_mut(state)?
+        .raf_service
+        .activities
+        .insert(key, activity);
+    Ok(0)
+}
+
+fn activity_requirements(state: &mut LuaState) -> LuaResult<u32> {
+    let key = activity_key(state, 1, 2)?;
+    let requirements = borrow_state(state)?
+        .raf_service
+        .activities
+        .get(&key)
+        .map(|activity| activity.requirements.clone())
+        .unwrap_or_default();
+    let result = create_table(state);
+    for (index, requirement) in requirements.iter().enumerate() {
+        let text = create_string(state, requirement);
+        set_table_array(state, result, index as i64 + 1, text);
+    }
+    state.push(result);
+    Ok(1)
+}
+
+fn claim_activity_reward(state: &mut LuaState) -> LuaResult<u32> {
+    let key = activity_key(state, 1, 2)?;
+    let accepted = {
+        let service = &mut borrow_state_mut(state)?.raf_service;
+        let eligible = service
+            .activities
+            .get(&key)
+            .is_some_and(|activity| activity.claimable);
+        if eligible {
+            service.activity_claim_request = Some(key);
+        }
+        eligible
+    };
+    state.push(Val::Bool(accepted));
+    Ok(1)
+}
+
+fn supply_link_generation(state: &mut LuaState) -> LuaResult<u32> {
+    let allowed = bool::from_stack(state, 1)?;
+    let service = &mut borrow_state_mut(state)?.raf_service;
+    service.link_generation_allowed = allowed;
+    service.link_generation_pending = false;
+    Ok(0)
+}
+
+fn request_recruitment_link(state: &mut LuaState) -> LuaResult<u32> {
+    let accepted = {
+        let service = &mut borrow_state_mut(state)?.raf_service;
+        let accepted = service.link_generation_allowed && !service.link_generation_pending;
+        service.link_generation_pending |= accepted;
+        accepted
+    };
+    state.push(Val::Bool(accepted));
+    Ok(1)
 }
 
 pub(crate) fn add_version_input(state: &mut LuaState) -> LuaResult<u32> {

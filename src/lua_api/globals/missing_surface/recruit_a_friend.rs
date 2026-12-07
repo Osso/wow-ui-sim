@@ -19,6 +19,7 @@ pub(super) fn register_recruit_a_friend_surface(state: &mut LuaState) -> LuaResu
         get_summon_friend_cooldown,
     )?;
     register_profile_queries(state, ns)?;
+    crate::c_api::c_recruit_a_friend::register_activity_service(state, ns)?;
     table_set_rust_fn_static(state, ns, "IsRecruitingEnabled", is_recruiting_enabled)?;
     table_set_rust_fn_static(state, ns, "CanSummonFriend", can_summon_friend)?;
     table_set_rust_fn_static(state, ns, "SummonFriend", summon_friend)?;

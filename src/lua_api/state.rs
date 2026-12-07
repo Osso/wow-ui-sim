@@ -1142,6 +1142,7 @@ macro_rules! build_empty_sim_state {
             refer_a_friend_linked_guids: HashSet::new(),
             summon_friend_cooldown: Default::default(),
             raf_versions: Vec::new(),
+            raf_service: Default::default(),
             raf_linked_guids: Default::default(),
             raf_system_enabled: false,
             raf_system_supported: false,
