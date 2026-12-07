@@ -87,3 +87,5 @@ The backpack consumer is preservation coverage; the two-row `ProcessInfo`
 consumer rejects a last-row or DTO-only implementation.
 
 - **INFERRED (Retail/PTR, category hover):** `SetText` must register the first line FontString before the next `AddLine` and sizing trigger. Sequential layout can then anchor the blank line below the title and the original `GameTooltip_AddStatusBar` can attach to it. Existing row spacing applies; exact native gap is UNKNOWN. The Forever Camelot achievement entry point redirects to Legacy Challenges, not the Retail category summary.
+
+- **INFERRED (Retail/PTR, Black Market Time Left):** Nonempty `SetText` on an owned tooltip supplies positive dimensions without a separate `Show` call. The original Time Left hover displays the supplied duration; exact native sizing timing is UNKNOWN.

@@ -18,6 +18,8 @@ The simulator exposes supplied vendor, currency, and pending chest reward state 
 
 ### Vendor interaction
 
+- [ ] INFERRED: the original Retail cart preview uses current prices for retained listings. Checkout accepts only an ID list whose current total fits supplied Tender; it does not debit currency or settle the purchase.
+
 - [x] Retail and Forever expose supplied per-item `timeRemaining` and `refundTimeRemaining` seconds, and independent animation toggle flags (`SetPerksProgramAnimationToggles`). INFERRED: the snapshots, not a fabricated native deadline, supply both time values.
 - [x] `SetFrozenPerksVendorItem` consumes the held catalog ID and sends the frozen-item update; `ClearFrozenPerksVendorItem` removes the frozen selection; `CloseInteraction` releases the held item and emits the documented close event. INFERRED: lifecycle and refresh order. `SetPerksProgramDraggedItem` supplies held state independently of profile-specific pickup APIs.
 - [x] Purchase, refund and cart checkout submit distinct ID lists against supplied catalog state, set `isPurchasePending`, and refresh affected items. INFERRED: request eligibility and pending state. A subsequent supplied catalog snapshot determines settlement; the simulator does not invent server success, refund amounts or expiry rules.

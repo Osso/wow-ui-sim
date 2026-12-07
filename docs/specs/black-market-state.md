@@ -10,7 +10,9 @@
 - [x] INFERRED (R88em, Retail 12.1.5.70688 and Forever 1.60.1.70707): reject bids for missing listings, nonpositive remaining-time status, or amounts below `max(minBid, currBid + minIncrement)` without changing listing state.
 - [x] INFERRED (R88em, Retail 12.1.5.70688 and Forever 1.60.1.70707): outside a market interaction, `GetNumItems`, `IsViewOnly`, and item getters return no values; `RequestItems` requires an interaction and returns no values.
 - [x] INFERRED (R88em): `A_Admin.SetBlackMarketState` simulates `BLACK_MARKET_OPEN` and starts the interaction, which remains open until `Close`.
-- [x] Dispatch `BLACK_MARKET_BID_RESULT(marketID, resultCode)` for each bid. **INFERRED (R88em; native evidence pending):** `0` means success, `1` means below minimum, and `2` means the market ID is unknown.
+- [ ] INFERRED: compare the confirmed bid with the current wallet. An unaffordable bid does not update the listing or emit a successful result; no native insufficient-funds code is assumed.
+- [x] Dispatch `BLACK_MARKET_BID_RESULT(marketID, resultCode)` for bids that reach listing validation. **INFERRED (R88em; native evidence pending):** `0` means success, `1` means below minimum, and `2` means the market ID is unknown.
+- [ ] INFERRED: a replacement snapshot with no featured listing clears the old Hot Item card and keeps the Black Market browse surface open.
 - [x] Respect the supplied view-only flag by hiding the Blizzard bid controls.
 - [x] Treat index zero as invalid; it must not return the first listing.
 

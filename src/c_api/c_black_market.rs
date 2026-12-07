@@ -47,6 +47,13 @@ pub(crate) struct BlackMarketState {
     interaction_open: bool,
 }
 
+impl BlackMarketState {
+    fn hot_item(&self) -> Option<&BlackMarketItem> {
+        let market_id = self.hot_item_market_id?;
+        self.items.iter().find(|item| item.market_id == market_id)
+    }
+}
+
 // INFERRED (R88em; native evidence pending): simulator bid-result codes.
 const BID_RESULT_SUCCESS: u32 = 0;
 const BID_RESULT_BELOW_MINIMUM: u32 = 1;
@@ -75,16 +82,55 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
 
 fn set_black_market_state(state: &mut LuaState) -> LuaResult<u32> {
     let json = String::from_stack(state, 1)?;
-    let mut supplied: BlackMarketState = serde_json::from_str(&json).map_err(|_| {
+    let supplied: BlackMarketState = serde_json::from_str(&json).map_err(|_| {
         runtime_error("A_Admin.SetBlackMarketState requires a Black Market JSON object")
     })?;
     validate_state(&supplied)?;
-    // INFERRED (R88em): state injection represents the native interaction-open event.
+    let reopen = featured_card_needs_reset(state, &supplied)?;
+    if reopen {
+        dispatch_market_interaction(state, "PLAYER_INTERACTION_MANAGER_FRAME_HIDE")?;
+    }
+    publish_market_snapshot(state, supplied, reopen)?;
+    Ok(0)
+}
+
+fn publish_market_snapshot(
+    state: &mut LuaState,
+    mut supplied: BlackMarketState,
+    reopen: bool,
+) -> LuaResult<()> {
     supplied.interaction_open = true;
     borrow_state_mut(state)?.black_market = supplied;
     dispatch_event_now(state, "BLACK_MARKET_OPEN", &[])?;
-    dispatch_event_now(state, "BLACK_MARKET_ITEM_UPDATE", &[])?;
-    Ok(0)
+    if reopen {
+        dispatch_market_interaction(state, "PLAYER_INTERACTION_MANAGER_FRAME_SHOW")?;
+    }
+    dispatch_event_now(state, "BLACK_MARKET_ITEM_UPDATE", &[])
+}
+
+fn featured_card_needs_reset(state: &LuaState, supplied: &BlackMarketState) -> LuaResult<bool> {
+    let sim = borrow_state(state)?;
+    let market = &sim.black_market;
+    let lost_featured_item =
+        market.interaction_open && market.hot_item().is_some() && supplied.hot_item().is_none();
+    if !lost_featured_item {
+        return Ok(false);
+    }
+    Ok(sim
+        .widgets
+        .get_id_by_name("BlackMarketFrame")
+        .is_some_and(|id| sim.widgets.is_ancestor_visible(id)))
+}
+
+// INFERRED: the Blizzard panel clears its previous featured card only on show.
+// Restart a visible interaction through its registered NPC lifecycle.
+fn dispatch_market_interaction(state: &mut LuaState, event: &str) -> LuaResult<()> {
+    let interaction = crate::lua_api::globals::enum_data::PLAYER_INTERACTION_TYPE
+        .1
+        .iter()
+        .position(|name| *name == "BlackMarketAuctioneer")
+        .expect("Black Market interaction enum is present");
+    dispatch_event_now(state, event, &[Val::Num(interaction as f64)])
 }
 
 fn validate_state(supplied: &BlackMarketState) -> LuaResult<()> {
@@ -122,6 +168,11 @@ fn item_place_bid(state: &mut LuaState) -> LuaResult<u32> {
         .map_err(|_| runtime_error("C_BlackMarket.ItemPlaceBid requires a nonnegative bid"))?;
     let result_code = {
         let mut sim = borrow_state_mut(state)?;
+        // INFERRED: reject bids that exceed the current wallet locally.
+        // The native insufficient-funds result code is unknown.
+        if bid > sim.player.money.max(0) as u64 {
+            return Ok(0);
+        }
         place_bid(&mut sim.black_market, market_id, bid)
     };
     dispatch_event_now(
@@ -193,11 +244,7 @@ fn get_hot_item(state: &mut LuaState) -> LuaResult<u32> {
         if !market.interaction_open {
             return Ok(0);
         }
-        market
-            .items
-            .iter()
-            .find(|item| Some(item.market_id) == market.hot_item_market_id)
-            .cloned()
+        market.hot_item().cloned()
     };
     let Some(item) = item else { return Ok(0) };
     push_item_info(state, &item);

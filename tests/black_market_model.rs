@@ -9,8 +9,8 @@ use wow_ui_sim::screen::ScreenKind;
 use wow_ui_sim::startup::fire_startup_events_for_screen;
 
 const TWO_LISTINGS_STATE: &str = r#"{"items":[
-    {"marketID":701,"itemID":19019,"name":"Supplied Relic","texture":"Interface\\Icons\\INV_Misc_Gem_01","quantity":1,"itemType":"Armor","usable":true,"level":80,"levelType":"item level","sellerName":"Seller One","minBid":10000,"minIncrement":10000,"currBid":20000,"youHaveHighBid":false,"numBids":1,"timeLeft":4,"link":"item:19019","quality":4},
-    {"marketID":702,"itemID":19020,"name":"Supplied Blade","texture":"Interface\\Icons\\INV_Sword_04","quantity":2,"itemType":"Weapon","usable":true,"level":90,"levelType":"item level","sellerName":"Seller Two","minBid":30000,"minIncrement":5000,"currBid":10000,"youHaveHighBid":false,"numBids":1,"timeLeft":3,"link":"item:19020","quality":3},
+    {"marketID":701,"itemID":19019,"name":"Supplied Relic","texture":"Interface\\Icons\\INV_Misc_Gem_01","quantity":1,"itemType":"Armor","usable":true,"level":80,"levelType":"item level","sellerName":"Seller One","minBid":10000,"minIncrement":10000,"currBid":20000,"youHaveHighBid":false,"numBids":1,"timeLeft":2,"link":"item:19019","quality":4},
+    {"marketID":702,"itemID":19020,"name":"Supplied Blade","texture":"Interface\\Icons\\INV_Sword_04","quantity":2,"itemType":"Weapon","usable":true,"level":90,"levelType":"item level","sellerName":"Seller Two","minBid":30000,"minIncrement":5000,"currBid":10000,"youHaveHighBid":false,"numBids":1,"timeLeft":4,"link":"item:19020","quality":3},
     {"marketID":704,"itemID":19021,"name":"Expired Artifact","texture":"Interface\\Icons\\INV_Misc_QuestionMark","quantity":1,"itemType":"Misc","usable":true,"level":1,"levelType":"item level","sellerName":"Seller Three","minBid":1000,"minIncrement":100,"currBid":500,"youHaveHighBid":false,"numBids":2,"timeLeft":0,"link":"item:19021","quality":2}
 ],"hotItemMarketID":702,"viewOnly":false}"#;
 
@@ -109,6 +109,7 @@ fn assert_black_market_rows(env: &WowLuaEnv) {
 }
 
 fn assert_black_market_bid_state(env: &WowLuaEnv) {
+    env.exec("A_Admin.SetMoney(60000)").unwrap();
     let state: BidState = env
         .eval(BID_STATE_QUERY)
         .expect("Blizzard bids should update accepted rows and reject invalid bids");
@@ -236,6 +237,7 @@ fn fresh_money_input_frame_set_copper_dispatches_after_return() {
 #[test]
 fn blizzard_black_market_hot_item_can_match_listing_market_id() {
     let env = load_game_ui_with_black_market();
+    env.exec("A_Admin.SetMoney(60000)").unwrap();
     open_black_market(&env, DUPLICATE_HOT_ITEM_STATE);
     let copies: (bool, bool, bool) = env
         .eval(
@@ -271,3 +273,125 @@ fn blizzard_black_market_view_only_hides_bid_controls() {
         .expect("view-only state and bid control should be queryable");
     assert_eq!(controls, (true, false));
 }
+
+const MARKET_CONTROLS: &str = r#"
+    local frame = BlackMarketFrame
+    local function row(id)
+        local found
+        frame.ScrollBox:ForEachFrame(function(button)
+            if button.marketID == id and button:IsVisible() then found = button end
+        end)
+        return assert(found, 'expected a visible auction row: '..id)
+    end
+    local function acceptBid(id, amount, balance)
+        A_Admin.SetMoney(60000)
+        row(id):Click()
+        A_Admin.AdvanceTime(.25)
+        MoneyInputFrame_SetCopper(BlackMarketBidPrice, amount)
+        A_Admin.AdvanceTime(.25)
+        assert(frame.BidButton:IsEnabled(), 'funded bid must open the confirmation for '..id)
+        frame.BidButton:Click()
+        local popup = assert(StaticPopup_FindVisible('BID_BLACKMARKET'))
+        assert(popup.data.bid == amount and popup.data.auctionID == id)
+        A_Admin.SetMoney(balance)
+        popup:GetButton1():Click()
+        local _, _, _, _, _, _, _, _, _, _, bid, high, count = C_BlackMarket.GetItemInfoByID(id)
+        return ('%d:%s:%d:%s'):format(bid, tostring(high), count, tostring(row(id).YourBid:IsShown()))
+    end
+"#;
+
+#[test]
+fn black_market_confirm_rechecks_available_money() {
+    let env = load_game_ui_with_black_market();
+    env.exec("A_Admin.SetManualClock(100)").unwrap();
+    open_black_market(&env, TWO_LISTINGS_STATE);
+    let result: (String, String, String, String) = env
+        .eval(&format!(
+            r#"{MARKET_CONTROLS}
+            local first = acceptBid(701, 30000, 10000)
+            local second = acceptBid(702, 40000, 20000)
+            BlackMarketFrame_Hide()
+            A_Admin.SetBlackMarketState([[{TWO_LISTINGS_STATE}]])
+            BlackMarketFrame_Show()
+            return first, second, acceptBid(701, 30000, 60000), acceptBid(702, 40000, 60000)
+        "#
+        ))
+        .unwrap();
+    assert_eq!(
+        result,
+        (
+            "20000:false:1:false".into(),
+            "10000:false:1:false".into(),
+            "30000:true:2:true".into(),
+            "40000:true:2:true".into(),
+        )
+    );
+}
+
+#[cfg(feature = "gui")]
+const MARKET_HOVER: &str = r#"
+    local cell = row(id).TimeLeft
+    assert(cell:IsVisible())
+    A_Admin.SetMouseOverFrame(cell)
+    cell:GetScript('OnEnter')(cell, true)
+    assert(GameTooltip:IsVisible() and GameTooltip:NumLines() == 1)
+"#;
+
+#[cfg(feature = "gui")]
+#[test]
+fn black_market_time_hover_sizes_both_duration_tooltips() {
+    let env = load_game_ui_with_black_market();
+    open_black_market(&env, TWO_LISTINGS_STATE);
+    let mut fonts = wow_ui_sim::render::font::WowFontSystem::new();
+    let cases = [(701, "AUCTION_TIME_LEFT2_DETAIL"), (702, "AUCTION_TIME_LEFT4_DETAIL")];
+    for (id, localized_text) in cases {
+        env.exec("GameTooltip:Hide()").unwrap();
+        env.exec(&format!("local id = {id}\n{MARKET_CONTROLS}{MARKET_HOVER}")).unwrap();
+        let expected: String = env.eval(&format!("return {localized_text}")).unwrap();
+        assert_duration_render(&env, &mut fonts, &expected);
+    }
+}
+
+#[cfg(feature = "gui")]
+fn assert_duration_render(env: &WowLuaEnv, fonts: &mut wow_ui_sim::render::font::WowFontSystem, expected: &str) {
+    use wow_ui_sim::iced_app::{compute_frame_rect, tooltip};
+    let mut sim = env.state().borrow_mut();
+    tooltip::prepare_tooltip_layout(&mut sim, fonts);
+    let id = sim.widgets.get_id_by_name("GameTooltip").unwrap();
+    let rect = compute_frame_rect(&sim.widgets, id, 1024.0, 768.0);
+    let render_data = tooltip::collect_tooltip_data(&sim);
+    let lines = &render_data[&id].lines;
+    assert_eq!(lines.len(), 1);
+    assert_eq!(lines[0].left_text, expected);
+    assert!(!lines[0].left_hidden, "duration text is hidden: {expected}");
+    assert!(rect.width > 0.0 && rect.height > 0.0, "{expected}: {}x{}", rect.width, rect.height);
+}
+
+#[test]
+fn black_market_refresh_removes_featured_card() {
+    let env = load_game_ui_with_black_market();
+    let input: serde_json::Value = serde_json::from_str(TWO_LISTINGS_STATE).unwrap();
+    let cases = [1, 0].map(|count| {
+        open_black_market(&env, TWO_LISTINGS_STATE);
+        let before: (bool, String) = env
+            .eval("local h = BlackMarketFrame.HotDeal; return h:IsVisible(), h.Name:GetText()")
+            .unwrap();
+        assert_eq!(before, (true, "Supplied Blade".into()));
+        let items = &input["items"].as_array().unwrap()[..count];
+        let snapshot = serde_json::json!({"items": items, "viewOnly": false});
+        env.exec(&format!("A_Admin.SetBlackMarketState([[{snapshot}]])"))
+            .unwrap();
+        env.eval::<(bool, bool, i32, bool)>(MARKET_FEATURED_CARD).unwrap()
+    });
+    assert_eq!(cases, [(true, false, 1, false), (true, false, 0, true)]);
+}
+
+const MARKET_FEATURED_CARD: &str = r#"
+    local f = BlackMarketFrame
+    local rows = 0
+    f.ScrollBox:ForEachFrame(function(button)
+        if button:IsVisible() and button.Name:GetText() == 'Supplied Relic' then rows = rows + 1 end
+    end)
+    assert(C_BlackMarket.GetHotItem() == nil)
+    return f:IsVisible(), f.HotDeal:IsVisible(), rows, f.Inset.NoItems:IsVisible()
+"#;

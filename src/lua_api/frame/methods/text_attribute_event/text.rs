@@ -520,23 +520,19 @@ fn replace_tooltip_lines(
     id: u64,
     text: Option<String>,
     tooltip: TooltipLineValues,
-) -> LuaResult<()> {
+) -> LuaResult<bool> {
     let mut sim = borrow_state_mut(state)?;
     crate::lua_api::frame::methods::widgets::release_tooltip_attachments(&mut sim, id);
     let td = sim.tooltips.entry(id).or_default();
     td.lines.clear();
     td.anchored_left_lines = 0;
     td.spell_id = None;
-    if let Some(text) = text {
-        let show = !text.is_empty() && td.owner_id.is_some();
-        // WM84 section 3: SetText passes explicit row inset zero.
-        let inset = td.extra_inset;
-        td.lines.push(tooltip_text_line(text, tooltip, inset));
-        if show {
-            sim.set_frame_visible(id, true);
-        }
-    }
-    Ok(())
+    let Some(text) = text else { return Ok(false) };
+    let show = !text.is_empty() && td.owner_id.is_some();
+    // WM84 section 3: SetText passes explicit row inset zero.
+    let inset = td.extra_inset;
+    td.lines.push(tooltip_text_line(text, tooltip, inset));
+    Ok(show)
 }
 
 fn tooltip_text_line(
@@ -569,10 +565,26 @@ fn sync_tooltip_text(
 ) -> LuaResult<()> {
     let has_text = text.is_some();
     mirror_tooltip_text_fields(state, id, text.clone(), tooltip);
-    replace_tooltip_lines(state, id, text, tooltip)?;
+    let show = replace_tooltip_lines(state, id, text, tooltip)?;
     if has_text {
         crate::lua_api::frame::methods::widgets::tooltip::sync_tooltip_title(state, id)?;
     }
+    if show {
+        show_tooltip_from_set_text(state, id)?;
+    }
+    Ok(())
+}
+
+fn show_tooltip_from_set_text(state: &LuaState, id: u64) -> LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    let mut sim = borrow_state_mut(state)?;
+    // INFERRED: the original Time Left hover has no separate Show call.
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
+        crate::lua_api::frame::methods::widgets::size_tooltip_on_native_trigger(
+            state, &mut sim, id,
+        );
+    }
+    sim.set_frame_visible(id, true);
     Ok(())
 }
 

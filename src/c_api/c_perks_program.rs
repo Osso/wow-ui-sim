@@ -5,9 +5,14 @@
 
 use super::helpers::allocate_lua_value_from_json;
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_table};
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, call_function_state, create_string, create_table, registry_get,
+    registry_set, table_get_static, table_set_static,
+};
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
+use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
+use rilua::vm::table::Table;
 use rilua::{LuaResult, Val, runtime_error};
 
 /// INFERRED R88ep: the unsupplied account state is unknown. The simulator uses
@@ -95,9 +100,7 @@ fn frozen_item_info(state: &mut LuaState) -> LuaResult<u32> {
             .cloned()
     };
     let Some(info) = info else { return Ok(0) };
-    let value = allocate_lua_value_from_json(state, &info);
-    state.push(value);
-    Ok(1)
+    push_vendor_item_info(state, &info)
 }
 
 fn is_frozen_item(state: &mut LuaState) -> LuaResult<u32> {
@@ -194,12 +197,74 @@ fn find_vendor_item_info(state: &mut LuaState) -> LuaResult<u32> {
             .and_then(serde_json::Value::as_f64)
             == Some(vendor_item_id)
     });
-    if let Some(info) = info {
-        let value = allocate_lua_value_from_json(state, info);
-        state.push(value);
-        Ok(1)
-    } else {
-        Ok(0)
+    match info {
+        Some(info) => push_vendor_item_info(state, info),
+        None => Ok(0),
+    }
+}
+
+fn push_vendor_item_info(state: &mut LuaState, item: &serde_json::Value) -> LuaResult<u32> {
+    let value = allocate_lua_value_from_json(state, item);
+    if ACTIVE == ClientProfile::Retail
+        && let Some(id) = vendor_item_id(item)
+    {
+        let cache = vendor_price_projections(state);
+        state.gc.tables.get_mut(cache).unwrap().raw_set(
+            value,
+            Val::Num(f64::from(id)),
+            &state.gc.string_arena,
+        )?;
+        state.gc.barrier_back(cache);
+    }
+    state.push(value);
+    Ok(1)
+}
+
+const PRICE_PROJECTIONS: &str = "__wow_perks_price_projections";
+
+fn vendor_price_projections(state: &mut LuaState) -> GcRef<Table> {
+    if let Val::Table(cache) = registry_get(state, PRICE_PROJECTIONS) {
+        return cache;
+    }
+    let Val::Table(cache) = create_table(state) else {
+        unreachable!()
+    };
+    let Val::Table(metatable) = create_table(state) else {
+        unreachable!()
+    };
+    let weak_keys = create_string(state, "k");
+    table_set_static(state, Val::Table(metatable), "__mode", weak_keys);
+    state
+        .gc
+        .tables
+        .get_mut(cache)
+        .unwrap()
+        .set_metatable(Some(metatable));
+    registry_set(state, PRICE_PROJECTIONS, Val::Table(cache));
+    cache
+}
+
+// The original cart retains the returned record after a catalog refresh.
+// Reprice live records by listing ID without retaining dead Lua tables.
+fn refresh_vendor_price_projections(state: &mut LuaState, items: &[serde_json::Value]) {
+    let Val::Table(cache) = registry_get(state, PRICE_PROJECTIONS) else {
+        return;
+    };
+    let records = state.gc.tables.get(cache).unwrap().hash_entries();
+    for (record, id) in records {
+        let Val::Num(id) = id else { continue };
+        if let Some(item) = items
+            .iter()
+            .find(|item| vendor_item_id(item) == Some(id as u32))
+        {
+            for key in ["price", "originalPrice"] {
+                let value = item
+                    .get(key)
+                    .and_then(serde_json::Value::as_f64)
+                    .map_or(Val::Nil, Val::Num);
+                table_set_static(state, record, key, value);
+            }
+        }
     }
 }
 
@@ -245,10 +310,42 @@ fn request_pending_chest_rewards(state: &mut LuaState) -> LuaResult<u32> {
 
 fn set_vendor_items(state: &mut LuaState) -> LuaResult<u32> {
     let items = read_json_array(state, 1, "Perks Program vendor items")?;
+    refresh_vendor_price_projections(state, &items);
     borrow_state_mut(state)?.perks_program.vendor_items = items;
     // INFERRED R88ep: notify the vendor consumer after supplied catalog changes.
     dispatch_event(state, "PERKS_PROGRAM_DATA_REFRESH")?;
+    if ACTIVE == ClientProfile::Retail {
+        publish_cart_price_refresh(state)?;
+    }
     Ok(0)
+}
+
+fn publish_cart_price_refresh(state: &mut LuaState) -> LuaResult<()> {
+    let count = current_cart_size(state);
+    if count == 0 {
+        return Ok(());
+    }
+    // The original cart recalculates its quote and purchase control on UpdateCart.
+    let registry = super::global_val(state, "EventRegistry");
+    let trigger = table_get_static(state, registry, "TriggerEvent");
+    let event = create_string(state, "PerksProgram.UpdateCart");
+    call_function_state(state, trigger, &[registry, event, Val::Num(count as f64)])?;
+    Ok(())
+}
+
+fn current_cart_size(state: &mut LuaState) -> usize {
+    let panel = super::global_val(state, "PerksProgramFrame");
+    let products = table_get_static(state, panel, "ProductsFrame");
+    let cart = table_get_static(state, products, "PerksProgramShoppingCartFrame");
+    let Val::Table(items) = table_get_static(state, cart, "cartItems") else {
+        return 0;
+    };
+    state
+        .gc
+        .tables
+        .get(items)
+        .unwrap()
+        .len(&state.gc.string_arena)
 }
 
 fn set_currency_amount(state: &mut LuaState) -> LuaResult<u32> {
@@ -492,7 +589,25 @@ fn checkout(state: &mut LuaState) -> LuaResult<u32> {
             _ => Err(runtime_error("invalid vendor ID")),
         })
         .collect::<LuaResult<Vec<_>>>()?;
+    if !cart_total_fits_wallet(&borrow_state(state)?.perks_program, &ids) {
+        return Ok(0);
+    }
     request_items(state, "checkout", ids)
+}
+
+// INFERRED: a checkout must fit the current wallet at submission.
+fn cart_total_fits_wallet(model: &PerksProgramState, ids: &[u32]) -> bool {
+    let total = ids.iter().try_fold(0u64, |total, id| {
+        let item = model
+            .vendor_items
+            .iter()
+            .find(|item| vendor_item_id(item) == Some(*id))?;
+        total.checked_add(item.get("price")?.as_u64()?)
+    });
+    let Ok(balance) = u64::try_from(model.currency_amount) else {
+        return false;
+    };
+    total.is_some_and(|total| total <= balance)
 }
 
 fn record_request(state: &mut LuaState, kind: &str, ids: Vec<u32>) -> LuaResult<()> {
