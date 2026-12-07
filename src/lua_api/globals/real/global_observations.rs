@@ -60,7 +60,7 @@ pub(crate) struct GlobalObservations {
     ))]
     current_arena_season: u32,
     #[cfg(any(feature = "client-retail", feature = "client-ptr"))]
-    party_lfg_backfill_allowed: bool,
+    pub(crate) party_lfg_backfill_allowed: bool,
     cpu_bound: Option<bool>,
     pub(super) talent_master_in_range: bool,
     pvp_gear_stat_rules: bool,

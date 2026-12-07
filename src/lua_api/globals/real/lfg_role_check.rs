@@ -9,7 +9,8 @@
 //! the tuple the simulator reported before this model.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
-use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::globals::missing_surface::set_table_array;
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, create_table};
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
@@ -27,6 +28,8 @@ pub struct LfgRoleCheck {
     pub available_roles: u8,
     pub alert_roles: u8,
     pub slot_dungeons: Vec<[u32; 3]>,
+    pub battleground_name: Option<String>,
+    pub invite_restrictions: std::collections::BTreeMap<u32, Vec<u32>>,
 }
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
@@ -40,6 +43,7 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
             invite_role_availability,
         )?;
         LuaApiMut::register_function(lua, "GetLFGRoleUpdateSlot", get_role_update_slot)?;
+        register_queue_role_queries(lua)?;
         LuaApiMut::register_function(lua, "CompleteLFGRoleCheck", complete_lfg_role_check)?;
         #[cfg(feature = "client-retail")]
         super::lfg_ready_check::register(lua)?;
@@ -70,6 +74,8 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
         .set_function("SetLFGRoleCheck", set_lfg_role_check)?
         .set_function("SetLFGRoleCheckAvailability", set_role_availability)?
         .set_function("SetLFGRoleCheckSlots", set_role_check_slots)?
+        .set_function("SetLfgInviteRoleRestrictions", supply_role_restrictions)?
+        .set_function("SetLfgSuspendedPlayers", supply_suspended_players)?
         .set_function("ClearLFGRoleCheck", |state| {
             borrow_state_mut(state)?.lfg_role_check = None;
             Ok(0)
@@ -158,6 +164,115 @@ fn get_lfg_role_update(state: &mut LuaState) -> LuaResult<u32> {
     Ok(6)
 }
 
+fn register_queue_role_queries(lua: &mut rilua::Lua) -> LuaResult<()> {
+    LuaApiMut::register_function(
+        lua,
+        "GetLFGInviteRoleRestrictions",
+        invite_role_restrictions,
+    )?;
+    LuaApiMut::register_function(
+        lua,
+        "GetLFGRoleUpdateBattlegroundInfo",
+        role_check_battleground_name,
+    )?;
+    LuaApiMut::register_function(lua, "GetLFGSuspendedPlayers", suspended_players)
+}
+
+fn invite_role_restrictions(state: &mut LuaState) -> LuaResult<u32> {
+    let role = read_invite_role(state)?;
+    let restrictions = borrow_state(state)?
+        .lfg_role_check
+        .as_ref()
+        .and_then(|check| check.invite_restrictions.get(&role).cloned());
+    let result = create_table(state);
+    for (index, reason) in restrictions.unwrap_or_default().into_iter().enumerate() {
+        set_table_array(state, result, index as i64 + 1, Val::Num(f64::from(reason)));
+    }
+    state.push(result);
+    Ok(1)
+}
+
+fn role_check_battleground_name(state: &mut LuaState) -> LuaResult<u32> {
+    let name = borrow_state(state)?
+        .lfg_role_check
+        .as_ref()
+        .filter(|check| check.is_battleground)
+        .and_then(|check| check.battleground_name.clone());
+    let result = name.map_or(Val::Nil, |name| create_string(state, &name));
+    state.push(result);
+    Ok(1)
+}
+
+fn suspended_players(state: &mut LuaState) -> LuaResult<u32> {
+    let category = read_queue_category(state)?;
+    let Some(players) = query_suspended_players(state, category)? else {
+        return Ok(0);
+    };
+    let result = create_table(state);
+    for (index, player) in players.into_iter().enumerate() {
+        let name = create_string(state, &player);
+        set_table_array(state, result, index as i64 + 1, name);
+    }
+    state.push(result);
+    Ok(1)
+}
+
+fn query_suspended_players(state: &LuaState, category: i32) -> LuaResult<Option<Vec<String>>> {
+    let sim = borrow_state(state)?;
+    if let Some(players) = sim.lfg_suspended_players.get(&category) {
+        return Ok(Some(players.clone()));
+    }
+    Ok(sim.lfg_active_categories.contains(&category).then(Vec::new))
+}
+
+fn read_invite_role(state: &LuaState) -> LuaResult<u32> {
+    // The selected LFDFrame.xml assigns consecutive IDs to the three role buttons.
+    let role = i64::from_stack(state, 1)?;
+    let offset = role.wrapping_sub(1) as u8;
+    if offset > 2 {
+        return Err(runtime_error("invalid LFG invite role"));
+    }
+    Ok(u32::from(offset) + 1)
+}
+
+fn read_queue_category(state: &LuaState) -> LuaResult<i32> {
+    // Retail's LE_LFG_CATEGORY_* constants span LFD to LAIR, inclusive.
+    let category = i64::from_stack(state, 1)?;
+    let offset = category.wrapping_sub(1) as u32;
+    if offset > 7 {
+        return Err(runtime_error("invalid LFG queue category"));
+    }
+    Ok(offset as i32 + 1)
+}
+
+fn supply_role_restrictions(state: &mut LuaState) -> LuaResult<u32> {
+    let role = read_invite_role(state)?;
+    let json = String::from_stack(state, 2)?;
+    let reasons = serde_json::from_str(&json)
+        .map_err(|error| runtime_error(format!("invalid role restriction list: {error}")))?;
+    let mut sim = borrow_state_mut(state)?;
+    let check = sim
+        .lfg_role_check
+        .as_mut()
+        .ok_or_else(|| runtime_error("no active role check"))?;
+    check.invite_restrictions.insert(role, reasons);
+    Ok(0)
+}
+
+fn supply_suspended_players(state: &mut LuaState) -> LuaResult<u32> {
+    let category = read_queue_category(state)?;
+    let json = String::from_stack(state, 2)?;
+    let names: Vec<String> = serde_json::from_str(&json)
+        .map_err(|error| runtime_error(format!("invalid suspended player list: {error}")))?;
+    let mut sim = borrow_state_mut(state)?;
+    if names.is_empty() {
+        sim.lfg_suspended_players.remove(&category);
+    } else {
+        sim.lfg_suspended_players.insert(category, names);
+    }
+    Ok(0)
+}
+
 fn set_lfg_role_check(state: &mut LuaState) -> LuaResult<u32> {
     let category = i32::from_stack(state, 1)?;
     let lfg_id = i32::from_stack(state, 2)?;
@@ -167,11 +282,8 @@ fn set_lfg_role_check(state: &mut LuaState) -> LuaResult<u32> {
     let activity_id = Option::<u32>::from_stack(state, 6)?;
     let max_level = Option::<u32>::from_stack(state, 7)?;
     let is_level_reduced = Option::<bool>::from_stack(state, 8)?.unwrap_or(false);
-    if category < 1 || lfg_id < 0 || slots < 0 || members < 0 {
-        return Err(runtime_error(
-            "A_Admin.SetLFGRoleCheck: expected category >= 1 and non-negative lfgID, slots, members",
-        ));
-    }
+    let battleground_name = Option::<String>::from_stack(state, 9)?;
+    validate_role_check(category, lfg_id, slots, members)?;
     borrow_state_mut(state)?.lfg_role_check = Some(LfgRoleCheck {
         slots,
         members,
@@ -182,7 +294,17 @@ fn set_lfg_role_check(state: &mut LuaState) -> LuaResult<u32> {
         max_level,
         is_level_reduced,
         available_roles: 0b111,
+        battleground_name,
         ..LfgRoleCheck::default()
     });
     Ok(0)
+}
+
+fn validate_role_check(category: i32, dungeon: i32, slots: i32, members: i32) -> LuaResult<()> {
+    if category < 1 || dungeon < 0 || slots < 0 || members < 0 {
+        return Err(runtime_error(
+            "A_Admin.SetLFGRoleCheck: expected category >= 1 and non-negative lfgID, slots, members",
+        ));
+    }
+    Ok(())
 }

@@ -35,6 +35,7 @@ pub(super) fn clear_all_lfg_dungeons(state: &mut LuaState) -> LuaResult<u32> {
 fn clear_lfg_category(sim: &mut crate::lua_api::state::SimState, category: i32) {
     sim.lfg_active_categories.remove(&category);
     sim.lfg_queued_dungeons.remove(&category);
+    sim.lfg_suspended_players.remove(&category);
     sim.lfg_queue_pop_due_at = None;
     if sim
         .lfg_active_proposal
@@ -125,6 +126,7 @@ pub(super) fn leave_lfg(state: &mut LuaState) -> LuaResult<u32> {
             let had_proposal = sim.lfg_active_proposal.is_some();
             sim.lfg_active_categories.clear();
             sim.lfg_queued_dungeons.clear();
+            sim.lfg_suspended_players.clear();
             sim.lfg_queue_pop_due_at = None;
             sim.lfg_active_proposal = None;
             had_proposal
@@ -234,17 +236,16 @@ fn selected_wing_is_queued(state: &LuaState, category: i32) -> LuaResult<bool> {
 }
 
 /// `GetLFGInfoServer(category[, lfgID])` feeds Blizzard's Lua `GetLFGMode`.
-/// The simulator models only "queued for this category" and leaves server
-/// proposal/listing details inert.
+/// Projects active queue membership and the supplied suspension separately.
 pub(super) fn get_lfg_info_server(state: &mut LuaState) -> LuaResult<u32> {
     let category = stack_i32(state, 1).unwrap_or(0);
     let queued = is_category_queued(state, category)?;
     #[cfg(feature = "client-retail")]
     let queued = queued && selected_wing_is_queued(state, category)?;
-    let roles = borrow_state(state)?.lfg_roles.clone();
+    let (roles, suspended) = read_lfg_queue_roster(state, category)?;
     state.push(Val::Bool(false)); // inParty
-    state.push(Val::Bool(false)); // joined
-    state.push(Val::Bool(queued)); // queued
+    state.push(Val::Bool(suspended)); // joined without currently queueing
+    state.push(Val::Bool(queued && !suspended)); // queued
     state.push(Val::Bool(false)); // noPartialClear
     state.push(Val::Nil); // achievements
     let comment = create_string(state, "");
@@ -256,6 +257,15 @@ pub(super) fn get_lfg_info_server(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Bool(roles.healer)); // healer
     state.push(Val::Bool(roles.dps)); // dps
     Ok(12)
+}
+
+fn read_lfg_queue_roster(
+    state: &LuaState,
+    category: i32,
+) -> LuaResult<(crate::lua_api::state::LfgRoleSelection, bool)> {
+    let sim = borrow_state(state)?;
+    let suspended = sim.lfg_suspended_players.contains_key(&category);
+    Ok((sim.lfg_roles.clone(), suspended))
 }
 
 /// `GetLFGQueuedList(category, queuedList?)` wipes and fills a Lua map of

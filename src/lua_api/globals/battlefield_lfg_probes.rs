@@ -46,6 +46,8 @@
 //!   hideIfNotJoinable, totalGroupSizeRequired)` from `lfd_dungeons` + `player.level`.
 
 mod queue;
+#[cfg(feature = "client-retail")]
+mod reward_links;
 
 use crate::lua_api::methods::{borrow_state, create_string, create_table, table_set_num};
 use crate::lua_api::state::BattlefieldStatus;
@@ -737,9 +739,9 @@ fn push_reward_info(
     Ok(7)
 }
 
-fn reward_display(
-    reward: &crate::lua_api::state::LfgTooltipReward,
-) -> Option<(&'static str, u32, i32, &'static str)> {
+type RewardDisplay = (&'static str, u32, i32, &'static str);
+
+fn reward_display(reward: &crate::lua_api::state::LfgTooltipReward) -> Option<RewardDisplay> {
     if reward.is_currency {
         let row = super::currency_data::get_currency_by_id(reward.reward_id as i32)?;
         Some((row.name, row.icon_file_id, row.quality, "currency"))
@@ -993,6 +995,8 @@ fn register_lfg_reward_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "GetLFGDungeonRewards", get_lfg_dungeon_rewards)?;
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
         LuaApiMut::register_function(lua, "GetLFGDungeonRewardInfo", get_lfg_dungeon_reward_info)?;
+        #[cfg(feature = "client-retail")]
+        reward_links::register(lua)?;
     }
     LuaApiMut::register_function(
         lua,
