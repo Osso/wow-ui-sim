@@ -295,6 +295,8 @@ pub struct PlayerState {
     pub minimum_item_level: i32,
     pub equipped_items: HashMap<i32, EquippedItem>,
     pub stats: CharacterStats,
+    #[cfg(feature = "client-wowforever")]
+    pub glancing_inputs: super::super::globals::real::glancing::GlancingInputs,
     pub pvp_enabled: bool,
     pub honor_level: i32,
     pub buffs: Vec<AuraInfo>,
@@ -540,12 +542,14 @@ pub struct WorldState {
     pub instance_name: String,
     pub instance_type: String,
     pub instance_difficulty: i32,
-    #[cfg(feature = "client-retail")]
+    pub story_raid_social_tooltip: bool,
     pub selected_dungeon_difficulty: Option<i32>,
-    #[cfg(feature = "client-retail")]
     pub selected_raid_difficulty: Option<i32>,
-    #[cfg(feature = "client-retail")]
     pub selected_legacy_raid_difficulty: Option<i32>,
+    #[cfg(feature = "client-wowforever")]
+    pub pending_raid_difficulty: Option<(i32, bool)>,
+    #[cfg(feature = "client-wowforever")]
+    pub pending_legacy_raid_difficulty: Option<(i32, bool)>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub instance_reset_requests: u64,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

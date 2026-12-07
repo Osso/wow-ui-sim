@@ -468,10 +468,8 @@ C_PvP.ToggleWarMode # not-yet
 C_QuestItemUse.CanUseQuestItemOnObject # not-yet
 C_QuestOffer.GetQuestRewardCurrencyInfo # not-yet
 C_QuestSession.SetQuestIsSuperTracked # not-yet
-C_RecruitAFriend.ClaimNextReward # not-yet
 C_RecruitAFriend.IsRecruitAFriendLinked # not-yet
 C_RecruitAFriend.RemoveRAFRecruit # not-yet
-C_RecruitAFriend.RequestUpdatedRecruitmentInfo # not-yet
 C_ReportSystem.CanReportPlayerForLanguage # not-yet
 C_ReportSystem.ReportServerLag # not-yet
 C_ReportSystem.ReportStuckInCombat # not-yet
@@ -594,8 +592,6 @@ ClearOutage # not-yet
 ClearPendingBindConversionItem # not-yet
 ClosestGameObjectPosition # not-yet
 ConsoleEcho # not-yet
-ConsoleExec # not-yet
-ConsolePrintAllMatchingCommands # not-yet
 ConvertItemToBindToAccount # not-yet
 CreateAbbreviateConfig # not-yet: temporary Lua workaround
 CreateFrameWithOptions # not-yet
@@ -609,8 +605,6 @@ GetErrorCallstackHeight # not-yet: temporary Lua workaround
 GetEventTime # not-yet
 GetFileIDFromPath # not-yet
 GetGameMessageInfo # not-yet
-GetGlancingBlowChance # not-yet
-GetGlancingBlowPenalty # not-yet
 GetMaximumExpansionLevel # not-yet
 GetMouseButtonName # not-yet
 GetNumDeclensionSets # not-yet
@@ -656,16 +650,12 @@ SendSubscriptionInterstitialResponse # not-yet
 SetConsoleKey # not-yet
 SetCursorByMode # not-yet
 SetCursorVirtualItem # not-yet
-SetDungeonDifficultyID # not-yet
 SetErrorCallstackHeight # not-yet: temporary Lua workaround
 SetEuropeanNumbers # not-yet
-SetLegacyRaidDifficultyID # not-yet
 SetPortraitTexture # not-yet: temporary Lua workaround
 SetPortraitTextureFromCreatureDisplayID # not-yet: temporary Lua workaround
-SetRaidDifficultyID # not-yet
 SetTaxiBenchmarkMode # not-yet
 SetUnitCursorTexture # not-yet
-ShouldDisplayStoryModeTooltipInSocialFrame # not-yet
 SitStandOrDescendStart # not-yet
 Stuck # not-yet
 TargetDirectionEnemy # not-yet

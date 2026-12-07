@@ -559,10 +559,7 @@ fn get_server_time(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u
 fn get_raid_difficulty_id(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
     let difficulty_id = {
         let sim = borrow_state(state)?;
-        #[cfg(feature = "client-retail")]
         let selected = sim.world.selected_raid_difficulty;
-        #[cfg(not(feature = "client-retail"))]
-        let selected = None;
         match selected.unwrap_or(sim.world.instance_difficulty) {
             id if id > 0 => id,
             _ => 14,
@@ -573,13 +570,10 @@ fn get_raid_difficulty_id(state: &mut rilua::vm::state::LuaState) -> rilua::LuaR
 }
 
 fn get_legacy_raid_difficulty_id(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {
-    #[cfg(feature = "client-retail")]
     let id = borrow_state(state)?
         .world
         .selected_legacy_raid_difficulty
         .unwrap_or(3);
-    #[cfg(not(feature = "client-retail"))]
-    let id = 3;
     state.push(rilua::Val::Num(f64::from(id)));
     Ok(1)
 }

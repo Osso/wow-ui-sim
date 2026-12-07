@@ -229,7 +229,24 @@ const QUERIES: &[(&str, RustFn)] = &[
     // Forever PlayerScriptDocumentation.lua:1729.
     #[cfg(feature = "client-wowforever")]
     ("ShouldDisplayRaidRolesInSocialFrame", display_raid_roles),
+    #[cfg(feature = "client-wowforever")]
+    (
+        "ShouldDisplayStoryModeTooltipInSocialFrame",
+        show_story_raid_tooltip,
+    ),
+    #[cfg(feature = "client-wowforever")]
+    ("GetGlancingBlowChance", super::glancing::chance),
+    #[cfg(feature = "client-wowforever")]
+    ("GetGlancingBlowPenalty", super::glancing::penalty),
 ];
+
+// Forever PlayerScriptDocumentation.lua:1738. The consumer also checks difficulty.
+#[cfg(feature = "client-wowforever")]
+fn show_story_raid_tooltip(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = borrow_state(state)?.world.story_raid_social_tooltip;
+    state.push(Val::Bool(enabled));
+    Ok(1)
+}
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     for &(name, handler) in QUERIES {

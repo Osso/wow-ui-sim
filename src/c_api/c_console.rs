@@ -5,6 +5,8 @@ use crate::lua_api::methods::{borrow_state, create_string, create_table, table_s
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
+// Enum.ConsoleColorType.DefaultColor from the pinned console declarations.
+const DEFAULT_OUTPUT_COLOR: f64 = 0.0;
 const CONSOLE_CATEGORY_NONE: f64 = 10.0;
 const CONSOLE_COMMAND_TYPE_CVAR: f64 = 0.0;
 const CONSOLE_COMMAND_TYPE_COMMAND: f64 = 1.0;
@@ -32,6 +34,58 @@ pub(crate) fn get_all_commands(state: &mut LuaState) -> LuaResult<u32> {
     }
     state.push(commands);
     Ok(1)
+}
+
+// Forever ConsoleDocumentation.lua:43,101. INFERRED: execute only registered
+// CVar reads/writes; console scripts and live client commands are not modeled.
+pub(crate) fn execute_cvar(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let command = String::from_stack(state, 1)?;
+    let _history = Option::<bool>::from_stack(state, 2)?;
+    let accepted = execute_cvar_command(state, command.trim())?;
+    state.push(Val::Bool(accepted));
+    Ok(1)
+}
+
+fn execute_cvar_command(state: &mut LuaState, command: &str) -> LuaResult<bool> {
+    let (name, value) = command
+        .split_once(char::is_whitespace)
+        .map_or((command, None), |(name, rest)| {
+            (name, Some(rest.trim_start()))
+        });
+    let Some(current) = borrow_state(state)?.cvars.get(name) else {
+        return Ok(false);
+    };
+    if let Some(value) = value {
+        return crate::lua_api::globals::set_cvar_verb::write_user_cvar(state, name, value);
+    }
+    print_command_line(state, &format!("{name} {current}"))?;
+    Ok(true)
+}
+
+pub(crate) fn print_matching_commands(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let query = String::from_stack(state, 1)?;
+    let folded_query = query.to_ascii_lowercase();
+    let names = borrow_state(state)?.cvars.all_keys();
+    let mut matches = 0;
+    for name in names {
+        if name.to_ascii_lowercase().contains(&folded_query) {
+            print_command_line(state, &format!("'{name}'"))?;
+            matches += 1;
+        }
+    }
+    print_command_line(state, &format!("{matches} matches for '{query}'"))?;
+    Ok(0)
+}
+
+fn print_command_line(state: &mut LuaState, text: &str) -> LuaResult<()> {
+    let message = create_string(state, text);
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+        state,
+        "CONSOLE_MESSAGE",
+        &[message, Val::Num(DEFAULT_OUTPUT_COLOR)],
+    )
 }
 
 fn native_command_names(

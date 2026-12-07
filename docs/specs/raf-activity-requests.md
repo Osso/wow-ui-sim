@@ -9,6 +9,12 @@ Retail and WoW Forever use supplied Recruit-A-Friend activity records and link-g
 - [ ] INFERRED: `GenerateRecruitmentLink()` accepts a request only when the host permits it and no accepted request is pending. A new host eligibility snapshot clears the pending request; this does not simulate receipt of a link.
 - [ ] VERIFIED selection: both `Blizzard_RecruitAFriend.toc:6–8` select `RecruitAFriendFrame.xml:3`, which loads `RecruitAFriendFrame.lua:530,576` and the generation button at Retail line 1586 and Forever line 1587. Both pinned `RecruitAFriendDocumentation.lua:28,61,89` declare the functions.
 
+### Forever reward claim and recruitment refresh
+
+- [ ] **VERIFIED:** Forever `RecruitAFriendDocumentation.lua:45,184` declares the two boolean-returning requests. The original legacy button uses the claim result (`RecruitAFriendFrame.lua:972`). The recruitment button requests a refresh when it opens the dialog (`:1489`).
+- [ ] **VERIFIED (R88h202):** Omitting the claim version selects version 3. The native claim tests feature availability and existing pending state. The native refresh has separate enabled and recruiting checks.
+- [ ] **INFERRED:** An enabled claim with a supplied affordable-reward count queues a request and updates `GetRAFInfo().claimInProgress`, without granting or consuming a reward. An enabled refresh with supplied recruiting eligibility queues a separate request. Clearing the supplied version catalog clears both pending states. Native rate limits, acknowledgments and settlement remain UNKNOWN.
+
 ## How it works
 
 - [Runtime selection](../wiki/investigations/consumer-selection-and-red-proof.md)
@@ -20,6 +26,7 @@ Retail and WoW Forever use supplied Recruit-A-Friend activity records and link-g
 ## Tests asserting this spec
 
 - `tests/blizzard_recruit_a_friend_loads.rs`: original activity tooltip, reward click and recruitment button.
+- `tests/forever_startup_services.rs`: original legacy claim and recruitment popup.
 
 ## Known gaps (current cycle)
 

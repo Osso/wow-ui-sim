@@ -1,3 +1,7 @@
+## [2026-12-07] implementation | Forever console, difficulty, skills, social, and referral consumers
+
+[Selected Forever consumers](investigations/consumer-selection-and-red-proof.md#forever-console-difficulty-skills-social-and-referral-consumers) identify the original routes and R88h202 limits.
+
 ## [2026-12-07] implementation | LFG and Recruit-A-Friend consumers
 
 [Consumer selection](investigations/consumer-selection-and-red-proof.md#retail-lfg-reward-status-and-backfill-consumers) records the Retail LFG and Retail/Forever Recruit-A-Friend paths and the limits of their observations.
