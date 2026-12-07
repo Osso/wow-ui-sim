@@ -271,3 +271,92 @@ fn blizzard_black_market_view_only_hides_bid_controls() {
         .expect("view-only state and bid control should be queryable");
     assert_eq!(controls, (true, false));
 }
+
+
+const MARKET_CONTROLS: &str = r#"
+    local frame = BlackMarketFrame
+    local function row(id)
+        local found
+        frame.ScrollBox:ForEachFrame(function(button)
+            if button.marketID == id and button:IsVisible() then found = button end
+        end)
+        return assert(found, 'expected a visible auction row: '..id)
+    end
+    local function acceptBid(id, amount, balance)
+        A_Admin.SetMoney(60000)
+        row(id):Click()
+        MoneyInputFrame_SetCopper(BlackMarketBidPrice, amount)
+        assert(frame.BidButton:IsEnabled(), 'funded bid must open the confirmation')
+        frame.BidButton:Click()
+        local popup = assert(StaticPopup_FindVisible('BID_BLACKMARKET'))
+        A_Admin.SetMoney(balance)
+        popup:GetButton1():Click()
+        local _, _, _, _, _, _, _, _, _, _, bid, high, count = C_BlackMarket.GetItemInfoByID(id)
+        return ('%d:%s:%d:%s'):format(bid, tostring(high), count, tostring(row(id).YourBid:IsShown()))
+    end
+"#;
+
+#[test]
+fn black_market_confirm_rechecks_available_money() {
+    let env = load_game_ui_with_black_market();
+    open_black_market(&env, TWO_LISTINGS_STATE);
+    let result: (String, String, String, String) = env.eval(&format!(
+        r#"{MARKET_CONTROLS}
+            local first = acceptBid(701, 30000, 10000)
+            local second = acceptBid(702, 40000, 20000)
+            A_Admin.SetBlackMarketState([[{TWO_LISTINGS_STATE}]])
+            return first, second, acceptBid(701, 30000, 60000), acceptBid(702, 40000, 60000)
+        "#
+    )).unwrap();
+    assert_eq!(result, (
+        "20000:false:1:false".into(), "10000:false:1:false".into(),
+        "30000:true:2:true".into(), "40000:true:2:true".into(),
+    ));
+}
+
+const MARKET_HOVER: &str = r#"
+    local function hoverDuration(id)
+        local cell = row(id).TimeLeft
+        A_Admin.SetMouseOverFrame(cell)
+        cell:GetScript('OnEnter')(cell, true)
+        local text = GameTooltipTextLeft1:GetText()
+        assert(GameTooltip:IsVisible() and GameTooltip:NumLines() == 1)
+        local width, height = GameTooltip:GetSize()
+        cell:GetScript('OnLeave')(cell)
+        return text, width, height
+    end
+    local first, w1, h1 = hoverDuration(701)
+    local second, w2, h2 = hoverDuration(702)
+    return first, second, w1, h1, w2, h2
+"#;
+
+#[test]
+fn black_market_time_hover_sizes_both_duration_tooltips() {
+    let env = load_game_ui_with_black_market();
+    open_black_market(&env, TWO_LISTINGS_STATE);
+    let (first, second, w1, h1, w2, h2): (String, String, f64, f64, f64, f64) = env
+        .eval(&format!("{MARKET_CONTROLS}{MARKET_HOVER}")).unwrap();
+    let expected: (String, String) = env.eval("return AUCTION_TIME_LEFT4_DETAIL, AUCTION_TIME_LEFT3_DETAIL").unwrap();
+    assert_eq!((first, second), expected);
+    assert!(w1 > 0.0 && h1 > 0.0 && w2 > 0.0 && h2 > 0.0, "tooltip sizes: {w1}x{h1}, {w2}x{h2}");
+    assert_ne!(w1, w2);
+}
+
+#[test]
+fn black_market_refresh_removes_featured_card() {
+    let env = load_game_ui_with_black_market();
+    let input: serde_json::Value = serde_json::from_str(TWO_LISTINGS_STATE).unwrap();
+    for count in [1, 0] {
+        open_black_market(&env, TWO_LISTINGS_STATE);
+        let before: (bool, String) = env.eval("local h = BlackMarketFrame.HotDeal; return h:IsVisible(), h.Name:GetText()").unwrap();
+        assert_eq!(before, (true, "Supplied Blade".into()));
+        let items = &input["items"].as_array().unwrap()[..count];
+        let snapshot = serde_json::json!({"items": items, "viewOnly": false});
+        env.exec(&format!("A_Admin.SetBlackMarketState([[{snapshot}]])")).unwrap();
+        let after: (bool, bool, usize, bool) = env.eval(r#"
+            local f = BlackMarketFrame
+            return f:IsVisible(), f.HotDeal:IsVisible(), C_BlackMarket.GetNumItems(), f.Inset.NoItems:IsVisible()
+        "#).unwrap();
+        assert_eq!(after, (true, false, count, count == 0));
+    }
+}
