@@ -377,6 +377,7 @@ pub(crate) mod c_player_info_name_policy;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_player_info_travelers_log;
 pub mod c_player_interaction_manager;
+mod c_player_inventory_visibility;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_player_mentorship;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]

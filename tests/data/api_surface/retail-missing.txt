@@ -567,7 +567,6 @@ C_PingSecure.SetSendMacroPingCallback # intentionally-unsupported: SecureOnly, n
 C_PingSecure.SetTogglePingListenerCallback # intentionally-unsupported: SecureOnly, native secure environment only
 C_PlayerInfo.GetPetStableCreatureDisplayInfoID # not-yet
 C_PlayerInfo.GetPlayerCharacterData # not-yet
-C_PlayerInfo.HasVisibleInvSlot # not-yet
 C_PlayerInteractionManager.InteractUnit # not-yet
 C_PlayerInteractionManager.ReopenInteraction # not-yet
 C_ProfSpecs.CanRefundPath # not-yet
