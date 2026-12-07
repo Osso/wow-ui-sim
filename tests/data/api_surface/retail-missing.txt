@@ -531,7 +531,6 @@ C_Minimap.ClearMinimapInsetInfo # not-yet
 C_Minimap.SetMinimapInsetInfo # not-yet
 C_ModifiedInstance.GetModifiedInstanceInfoFromMapID # not-yet
 C_MountJournal.GetAllCreatureDisplayIDsForMountID # not-yet
-C_MountJournal.GetCollectedDragonridingMounts # not-yet
 C_MountJournal.GetDisplayedMountAllCreatureDisplayInfo # not-yet
 C_MountJournal.GetDisplayedMountInfoExtra # not-yet
 C_MythicPlus.GetRewardLevelFromKeystoneLevel # not-yet

@@ -903,6 +903,8 @@ fn register_services(b: TableBuilder) -> LuaResult<TableBuilder> {
     let b = register_lfg_services(b)?;
     #[cfg(feature = "client-retail")]
     let b = super::real::lfd_role_shortage::register_admin(b)?;
+    #[cfg(feature = "client-retail")]
+    let b = crate::c_api::journal_collected::register_dragonriding_admin(b)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let b = crate::c_api::c_client_scene::register_admin(b)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

@@ -6,6 +6,10 @@ Getters use zero-based bit indices. Source checks require both a set bit and val
 
 The original Collections consumer registers `SetDefaultFilters` as a reset callback, but does not call it from `MountJournal_OnLoad`. Thus loading the consumer does not itself initialize the filters. **INFERRED (R88h70 pending):** the simulator gameplay login initializes the documented default masks once before `PLAYER_LOGIN` listeners, so the first original journal opening displays collected mounts. Native zero construction is unchanged; no native login caller is established. Subsequent logins in the same environment do not reset user filters.
 
+## Collected dragonriding mounts
+
+Retail `C_MountJournal.GetCollectedDragonridingMounts()` returns the catalog-ordered array of collected mount IDs whose dragonriding eligibility was supplied with `A_Admin.SetDragonridingMount(mountID, eligible)`. No supplied eligible mounts means an empty array. Journal search and display filters do not change that collection query. **VERIFIED** `MountJournalDocumentation.lua:77–83` declares the array; `Blizzard_Tutorials.toc` selects `Blizzard_Tutorials_RPE.lua:481–493`, which chooses an eligible mount action button. **INFERRED:** the join against collection membership. Native classification and ordering are UNKNOWN.
+
 ## Native basis (70688 behavioural spec)
 
 The clean-room evidence is `native-evidence-70688/C_MountJournal_FilterState.md` and the function-specific files `GetCollectedFilterSetting.md`, `IsSourceChecked.md`, `IsTypeChecked.md`, `IsValidSourceFilter.md`, `IsValidTypeFilter.md`, `IsUsingDefaultFilters.md`, `SetDefaultFilters.md`, `SetSearch.md`, `SetSourceFilter.md`, `SetTypeFilter.md`, `SetCollectedFilterSetting.md`, `SetAllSourceFilters.md`, and `SetAllTypeFilters.md`. These describe build 70688, whereas the pinned Retail UI is 70575.

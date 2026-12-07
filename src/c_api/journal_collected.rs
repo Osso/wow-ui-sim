@@ -45,6 +45,63 @@ pub(crate) fn register_has_displayable_mount(tb: TableBuilder) -> LuaResult<Tabl
     tb.set_function("HasDisplayableMount", has_displayable_mount)
 }
 
+#[cfg(feature = "client-retail")]
+pub(crate) fn register_dragonriding_mounts(tb: TableBuilder) -> LuaResult<TableBuilder> {
+    tb.set_function(
+        "GetCollectedDragonridingMounts",
+        collected_dragonriding_mounts,
+    )
+}
+
+#[cfg(feature = "client-retail")]
+pub(crate) fn register_dragonriding_admin(tb: TableBuilder) -> LuaResult<TableBuilder> {
+    tb.set_function("SetDragonridingMount", set_dragonriding_mount)
+}
+
+#[cfg(feature = "client-retail")]
+fn set_dragonriding_mount(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let id = u32::from_stack(state, 1)?;
+    let eligible = bool::from_stack(state, 2)?;
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    if !sim.world.mounts.iter().any(|mount| mount.mount_id == id) {
+        return Err(rilua::runtime_error("SetDragonridingMount: unknown mount"));
+    }
+    if eligible {
+        sim.world.dragonriding_mounts.insert(id);
+    } else {
+        sim.world.dragonriding_mounts.remove(&id);
+    }
+    Ok(0)
+}
+
+// MountJournalDocumentation.lua:77–83. INFERRED: join supplied eligibility with collection membership.
+#[cfg(feature = "client-retail")]
+fn collected_dragonriding_mounts(state: &mut LuaState) -> LuaResult<u32> {
+    let ids = {
+        let sim = borrow_state(state)?;
+        sim.world
+            .mounts
+            .iter()
+            .filter(|mount| {
+                mount.is_collected && sim.world.dragonriding_mounts.contains(&mount.mount_id)
+            })
+            .map(|mount| mount.mount_id)
+            .collect::<Vec<_>>()
+    };
+    let result = crate::lua_api::methods::create_table(state);
+    for (index, id) in ids.into_iter().enumerate() {
+        super::helpers::set_table_array(
+            state,
+            result,
+            index as i64 + 1,
+            rilua::Val::Num(f64::from(id)),
+        );
+    }
+    state.push(result);
+    Ok(1)
+}
+
 fn has_displayable_mount(state: &mut LuaState) -> LuaResult<u32> {
     let has_collected_mount = borrow_state(state)?
         .world
