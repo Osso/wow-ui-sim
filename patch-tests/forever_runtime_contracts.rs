@@ -117,3 +117,26 @@ fn forever_original_voice_members_and_controls() {
     env.exec(include_str!("../tests/fixtures/voice_members/controls.lua"))
         .unwrap();
 }
+
+#[test]
+fn forever_kiosk_experience_uses_supplied_session_state() {
+    let env = crate::common::forever_game_env();
+    env.exec(r#"
+        assert(C_AddOns.LoadAddOn('Blizzard_Kiosk'))
+        local source = debug.getinfo(BlizzCon2026.IsDungeonExperience, 'S').source
+        assert(source:find('BlizzCon2026/Utils.lua', 1, true), source)
+        local bc = BlizzCon2026
+        local sky = Enum.Bc26Experience.Skyborne
+        local dungeon = Enum.Bc26Experience.Dungeon
+        A_Admin.SetBlizzCon2026Session(false, sky, false, false)
+        assert(not bc:IsActive() and not bc:IsSkyborneExperience())
+        A_Admin.SetBlizzCon2026Session(true, sky, true, true)
+        assert(bc:IsActive() and bc:IsSkyborneExperience() and not bc:IsDungeonExperience())
+        assert(bc:IsColdSwapEnabled())
+        A_Admin.SetBlizzCon2026Session(true, dungeon, false, true)
+        assert(bc:IsDungeonExperience() and not bc:IsSkyborneExperience())
+        assert(not bc:IsColdSwapEnabled())
+        A_Admin.SetBlizzCon2026Session(true, dungeon, true, false)
+        assert(not bc:IsColdSwapEnabled())
+    "#).unwrap();
+}
