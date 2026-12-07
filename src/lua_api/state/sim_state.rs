@@ -139,6 +139,7 @@ pub struct SimState {
     pub(crate) raf_linked_guids: std::collections::HashSet<String>,
     /// Explicit account/service availability, independent of the version catalog.
     pub raf_system_enabled: bool,
+    pub raf_recruitment_refresh_pending: bool,
     pub raf_system_supported: bool,
     pub widgets: WidgetRegistry,
     /// Shared suffix exclusions used by AddSourceLocationExclude and CreateTexture.

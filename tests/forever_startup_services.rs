@@ -29,6 +29,196 @@ fn startup() -> WowLuaEnv {
 }
 
 #[test]
+fn forever_console_exec_updates_two_cvars() {
+    let env = startup();
+    env.exec(
+        r#"
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_Console'))
+        RegisterCVar('laneConsoleScale', '0')
+        for _, value in ipairs({'7', '14'}) do
+            DeveloperConsole:ExecuteCommand('laneConsoleScale ' .. value)
+            assert(GetCVar('laneConsoleScale') == value)
+        end
+    "#,
+    )
+    .unwrap();
+}
+
+#[test]
+fn forever_console_control_tab_prints_matching_commands() {
+    startup().exec(CONSOLE_MATCHES).unwrap();
+}
+
+const CONSOLE_MATCHES: &str = r#"
+    assert(C_AddOns.IsAddOnLoaded('Blizzard_Console'))
+    RegisterCVar('laneSearchAlpha', '0')
+    RegisterCVar('laneSearchBeta', '0')
+    A_Admin.SetControlKeyDown(true)
+    local console = assert(DeveloperConsole)
+    for _, suffix in ipairs({'Alpha', 'Beta'}) do
+        console:Clear()
+        local prefix = 'laneSearch' .. suffix:sub(1, 1)
+        console.EditBox:SetText(prefix)
+        console.EditBox:SetCursorPosition(#prefix)
+        console:OnEditBoxTabPressed()
+        local messages = console.savedVars.messageHistory
+        assert(#messages == 1 and messages[1][1] == 'laneSearch' .. suffix)
+    end
+"#;
+
+#[test]
+fn forever_dungeon_menu_selects_normal_and_heroic() {
+    startup()
+        .exec(
+            r#"
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_UnitPopupShared'))
+        for _, button in ipairs({UnitPopupDungeonDifficulty2ButtonMixin,
+                                 UnitPopupDungeonDifficulty1ButtonMixin}) do
+            button:OnClick()
+            assert(GetDungeonDifficultyID() == button:GetDifficultyID())
+        end
+    "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn forever_raid_menu_selects_mythic_and_normal() {
+    startup()
+        .exec(
+            r#"
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_UnitPopup'))
+        for _, button in ipairs({UnitPopupRaidDifficulty3ButtonMixin,
+                                 UnitPopupRaidDifficulty1ButtonMixin}) do
+            button:OnClick()
+            assert(GetRaidDifficultyID() == button:GetDifficultyID())
+        end
+    "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn forever_legacy_raid_menu_selects_two_sizes() {
+    startup()
+        .exec(
+            r#"
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_UnitPopup'))
+        A_Admin.SetDifficultyInfoObservations([=[[
+           {"difficultyID":3,"name":"10 Normal","instanceType":"raid","maxPlayers":10,
+            "isLegacy":true,"isHeroic":false,"isChallengeMode":false,"displayHeroic":false,
+            "displayMythic":false,"isLFR":false,"isUserSelectable":true},
+           {"difficultyID":4,"name":"25 Normal","instanceType":"raid","maxPlayers":25,
+            "isLegacy":true,"isHeroic":false,"isChallengeMode":false,"displayHeroic":false,
+            "displayMythic":false,"isLFR":false,"isUserSelectable":true}
+        ]]=])
+        assert(DifficultyUtil.GetMaxPlayers(3) == 10)
+        assert(DifficultyUtil.GetMaxPlayers(4) == 25)
+        for _, button in ipairs({UnitPopupLegacyRaidDifficulty2ButtonMixin,
+                                 UnitPopupLegacyRaidDifficulty1ButtonMixin}) do
+            button:OnClick()
+            assert(GetLegacyRaidDifficultyID() == button:GetDifficultyID())
+        end
+    "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn forever_skills_panel_shows_two_glancing_profiles() {
+    let env = startup();
+    let defense_skill = 63 * 5; // Camelot SkillsFrame.lua:2,58,288.
+    env.state().borrow_mut().player.glancing_blows.extend([
+        ((300, defense_skill), (0.40, 0.35)),
+        ((310, defense_skill), (0.24, 0.15)),
+    ]);
+    env.exec(GLANCING_BLOWS).unwrap();
+}
+
+const GLANCING_BLOWS: &str = r#"
+    assert(C_AddOns.IsAddOnLoaded('Blizzard_UIPanels_Game'))
+    local detail = assert(SkillsFrame.SkillDetailFrame)
+    local function showSkill(rank, chance, penalty)
+        detail:ResetRows()
+        detail:AddWeaponSkillRows({skillID = 54, rank = rank, modifier = 0})
+        local pool = detail.rowPools:GetPool('CharacterFrameSidePaneWrappedRowTemplate')
+        for row in pool:EnumerateActive() do
+            local text = row.Label:GetText()
+            if text and text:find(chance, 1, true) and text:find(penalty, 1, true) then return end
+        end
+        error('missing expected glancing chance and penalty for ' .. rank)
+    end
+    showSkill(300, '40%', '35%')
+    showSkill(310, '24%', '15%')
+"#;
+
+#[test]
+fn forever_friends_story_tab_tooltip_follows_host_policy() {
+    let env = startup();
+    env.exec(
+        r#"
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_FriendsFrame'))
+        A_Admin.SetInstanceInfo('Story raid', 'raid', DifficultyUtil.StoryRaidDifficultyID, 1)
+        assert(DifficultyUtil.InStoryRaid())
+    "#,
+    )
+    .unwrap();
+    for enabled in [true, false] {
+        env.state().borrow_mut().world.story_raid_social_tooltip = enabled;
+        let visible: bool = env.eval(STORY_TOOLTIP).unwrap();
+        assert_eq!(visible, enabled);
+    }
+}
+
+const STORY_TOOLTIP: &str = r#"
+    GameTooltip:Hide()
+    FriendsFrame_OnShow(FriendsFrame)
+    local enter = FriendsFrameTab3:GetScript('OnEnter')
+    if enter then enter(FriendsFrameTab3) end
+    return GameTooltip:IsShown() and GameTooltip:GetOwner() == FriendsFrameTab3
+"#;
+
+#[test]
+fn forever_raf_legacy_button_tracks_affordable_reward() {
+    startup().exec(RAF_CLAIM).unwrap();
+}
+
+const RAF_CLAIM: &str = r#"
+    assert(C_AddOns.IsAddOnLoaded('Blizzard_RecruitAFriend'))
+    A_Admin.AddRAFVersion(1, 4, 1, 3, 0, 0)
+    A_Admin.AddRAFVersion(2, 5, 1, 4, 0, 1)
+    local button = CreateFromMixins(RecruitAFriendClaimLegacyRewardsButtonMixin)
+    for _, args in ipairs({{1, false}, {2, true}}) do
+        button.nextReward = {rewardType = Enum.RafRewardType.Mount, rafVersion = args[1]}
+        button:ClaimNextReward()
+        assert(button.autoClaimRewards == args[2])
+    end
+    assert(C_RecruitAFriend.GetRAFInfo().claimInProgress)
+"#;
+
+#[test]
+fn forever_raf_recruitment_popup_requests_refresh_when_enabled() {
+    let env = startup();
+    for enabled in [false, true] {
+        env.state().borrow_mut().raf_system_enabled = enabled;
+        env.exec(RAF_REFRESH).unwrap();
+        assert_eq!(
+            env.state().borrow().raf_recruitment_refresh_pending,
+            enabled
+        );
+    }
+}
+
+const RAF_REFRESH: &str = r#"
+    assert(C_AddOns.IsAddOnLoaded('Blizzard_RecruitAFriend'))
+    local button = RecruitAFriendFrame.RecruitmentButton
+    button:OnClick()
+    assert(RecruitAFriendRecruitmentFrame:IsShown())
+    button:OnClick()
+    assert(not RecruitAFriendRecruitmentFrame:IsShown())
+"#;
+
+#[test]
 fn original_social_raid_tab_combines_support_and_availability() {
     startup().exec(RAID_TAB_AVAILABILITY).unwrap();
 }
@@ -76,7 +266,15 @@ fn original_narrator_selects_plain_or_replacement_message() {
         .iter()
         .map(|r| r.text.as_str())
         .collect();
-    assert_eq!(messages, ["A clear greeting", &replacement, "No language marker", &replacement]);
+    assert_eq!(
+        messages,
+        [
+            "A clear greeting",
+            &replacement,
+            "No language marker",
+            &replacement
+        ]
+    );
 }
 
 const TTS_OVERRIDE: &str = r#"
@@ -117,7 +315,8 @@ const TUTORIAL_START_CHOICES: &str = r#"
 #[test]
 fn original_debuff_frame_projects_two_warning_records() {
     let env = startup();
-    env.exec("assert(C_AddOns.IsAddOnLoaded('Blizzard_BuffFrame'))").unwrap();
+    env.exec("assert(C_AddOns.IsAddOnLoaded('Blizzard_BuffFrame'))")
+        .unwrap();
     let mut aura = env.state().borrow().player.buffs[0].clone();
     aura.is_helpful = false;
     for (spell_id, expected) in [(9043, "Warning Alpha"), (9044, "Warning Beta")] {

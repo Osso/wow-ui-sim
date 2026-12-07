@@ -295,6 +295,7 @@ pub struct PlayerState {
     pub minimum_item_level: i32,
     pub equipped_items: HashMap<i32, EquippedItem>,
     pub stats: CharacterStats,
+    pub glancing_blows: std::collections::BTreeMap<(i32, i32), (f64, f64)>,
     pub pvp_enabled: bool,
     pub honor_level: i32,
     pub buffs: Vec<AuraInfo>,
@@ -540,6 +541,7 @@ pub struct WorldState {
     pub instance_name: String,
     pub instance_type: String,
     pub instance_difficulty: i32,
+    pub story_raid_social_tooltip: bool,
     #[cfg(feature = "client-retail")]
     pub selected_dungeon_difficulty: Option<i32>,
     #[cfg(feature = "client-retail")]
