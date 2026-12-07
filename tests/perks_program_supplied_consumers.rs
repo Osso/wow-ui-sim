@@ -334,6 +334,7 @@ fn original_perks_requests() {
 
 #[cfg(feature = "client-retail")]
 fn assert_original_checkout(env: &WowLuaEnv) {
+    env.exec("A_Admin.SetPerksProgramCurrencyAmount(300)").unwrap();
     supply_perks_program_catalog(env);
     env.exec("PerksProgramFrame:PurchaseCart({products={202}}); local r=A_Admin.GetPerksProgramRequests(); assert(r[#r].itemIDs[1]==202 and #r[#r].itemIDs==1)").unwrap();
     supply_perks_program_catalog(env);
@@ -368,6 +369,7 @@ fn original_perks_freeze_and_close_interaction() {
 #[test]
 fn supplied_perks_interaction_state() {
     let env = WowLuaEnv::new().unwrap();
+    env.exec("A_Admin.SetPerksProgramCurrencyAmount(300)").unwrap();
     supply_timed_catalog(&env);
     env.exec(r#"
         A_Admin.SetPerksProgramClientAvailable(true)
