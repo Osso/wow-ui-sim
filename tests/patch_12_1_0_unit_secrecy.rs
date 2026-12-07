@@ -120,9 +120,15 @@ fn assert_identity_rows(env: &WowLuaEnv, rows: &[(&str, bool)]) {
     }
 }
 
+fn raid_identity_env() -> WowLuaEnv {
+    let env = unit_env();
+    env.state().borrow_mut().party_is_raid = Some(true);
+    env
+}
+
 #[test]
 fn identity_restricted_unit_apis_return_secrets_for_secret_identities() {
-    let env = unit_env();
+    let env = raid_identity_env();
     env.exec(IDENTITY_CALLS).expect("install call table");
     env.exec(
         r#"
@@ -150,7 +156,7 @@ fn identity_restricted_unit_apis_return_secrets_for_secret_identities() {
 
 #[test]
 fn secret_identity_values_keep_payload_and_block_addon_reads() {
-    let env = unit_env();
+    let env = raid_identity_env();
     let guid = party1_guid(&env);
     env.exec("PublicClass = {UnitClass('party1')}; PublicRace = {UnitRace('party1')}")
         .expect("public payloads");
