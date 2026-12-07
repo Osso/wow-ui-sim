@@ -59,6 +59,10 @@ fn set_dungeon_difficulty(state: &mut LuaState) -> LuaResult<u32> {
 fn set_raid_difficulty(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let id = i32::from_stack(state, 1)?;
+    #[cfg(feature = "client-wowforever")]
+    if ACTIVE == ClientProfile::WowForever {
+        return queue_forever_raid_difficulty(state, id, false);
+    }
     let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
     if !sim.world.in_instance && matches!(id, 14 | 15 | 16) {
         sim.world.selected_raid_difficulty = Some(id);
@@ -69,10 +73,37 @@ fn set_raid_difficulty(state: &mut LuaState) -> LuaResult<u32> {
 fn set_legacy_raid_difficulty(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
     let id = i32::from_stack(state, 1)?;
+    #[cfg(feature = "client-wowforever")]
+    if ACTIVE == ClientProfile::WowForever {
+        return queue_forever_raid_difficulty(state, id, true);
+    }
     let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
     if !sim.world.in_instance && matches!(id, 3..=6) {
         sim.world.selected_legacy_raid_difficulty = Some(id);
     }
+    Ok(0)
+}
+
+// R88h202 difficulty: a request is not a selection update. Keep admission
+// outside the instance; force does not exempt the known eligibility checks.
+#[cfg(feature = "client-wowforever")]
+fn queue_forever_raid_difficulty(state: &mut LuaState, id: i32, legacy: bool) -> LuaResult<u32> {
+    use crate::lua_api::globals::group_queries::relationships::is_group_leader;
+    use crate::lua_api::methods::borrow_state_mut;
+    use crate::lua_bridge::FromStack;
+    let force = Option::<bool>::from_stack(state, 2)?.unwrap_or_default();
+    let mut sim = borrow_state_mut(state)?;
+    let eligible = super::forever_difficulty_info::is_selectable_raid(&sim, id, legacy);
+    let can_request = !sim.party_group_active || is_group_leader(&sim, "player");
+    if sim.world.in_instance || !can_request || !eligible {
+        return Ok(0);
+    }
+    let pending = if legacy {
+        &mut sim.world.pending_legacy_raid_difficulty
+    } else {
+        &mut sim.world.pending_raid_difficulty
+    };
+    *pending = Some((id, force));
     Ok(0)
 }
 

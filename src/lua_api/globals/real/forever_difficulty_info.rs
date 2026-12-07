@@ -92,6 +92,27 @@ fn difficulty_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(11)
 }
 
+pub(super) fn is_selectable_raid(
+    sim: &crate::lua_api::state::SimState,
+    id: i32,
+    legacy: bool,
+) -> bool {
+    let family = if legacy {
+        matches!(id, 3..=6)
+    } else {
+        matches!(id, 14..=16)
+    };
+    family
+        && sim
+            .forever_difficulty_info
+            .get(&(id as u32))
+            .is_some_and(|row| {
+                row.is_user_selectable
+                    && row.instance_type == "raid"
+                    && row.is_legacy == Some(legacy)
+            })
+}
+
 fn optional_number(value: Option<u32>) -> Val {
     value.map_or(Val::Nil, |number| Val::Num(f64::from(number)))
 }

@@ -24,8 +24,9 @@ VERIFIED: both pinned `Blizzard_APIDocumentationGenerated/InstanceDocumentation.
 ### Local difficulty selection
 
 - [ ] **VERIFIED (Forever 70707 declarations):** `InstanceDocumentation.lua:199,209,220` declares the dungeon, legacy raid and raid selectors. The raid selectors also accept an optional `force` flag.
-- [ ] **INFERRED:** Outside an instance, each selector updates the corresponding local preference for IDs in the original menu family. This does not change the observed instance or constitute server acceptance. `force` and dynamic in-instance switching remain unmodeled.
-- [ ] The original Unit Popup buttons select normal and heroic dungeons, different primary raid difficulties, and different legacy raid sizes. Legacy size matching reads the supplied catalog.
+- [ ] **VERIFIED (R88h202 supplement):** The raid setters check row eligibility and group leadership before `force`. The native current selection comes from group or local state, and submitting a request does not assign that selection.
+- [ ] **INFERRED:** The dungeon setter updates the simulator's local menu preference outside an instance. The raid setters record a pending request for a supplied selectable raid row in the appropriate family, only outside an instance and for the solo player or group leader. A raid request does not change the observed selection or enter an instance. The simulator records `force` but does not model the native row comparison or its additional gates.
+- [ ] The original Unit Popup buttons select normal and heroic dungeons, request different primary raid difficulties, and request different legacy raid sizes. Legacy size matching reads the supplied catalog.
 
 ## How it works
 

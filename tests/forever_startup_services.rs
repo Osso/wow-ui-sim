@@ -85,45 +85,74 @@ fn forever_dungeon_menu_selects_normal_and_heroic() {
 
 #[test]
 fn forever_raid_menu_selects_mythic_and_normal() {
-    startup()
-        .exec(
-            r#"
-        assert(C_AddOns.IsAddOnLoaded('Blizzard_UnitPopup'))
-        for _, button in ipairs({UnitPopupRaidDifficulty3ButtonMixin,
-                                 UnitPopupRaidDifficulty1ButtonMixin}) do
-            button:OnClick()
-            assert(GetRaidDifficultyID() == button:GetDifficultyID())
-        end
-    "#,
-        )
+    let env = startup();
+    env.exec(RAID_DIFFICULTIES).unwrap();
+    for (button, expected) in [(3, 16), (1, 14)] {
+        env.exec(&format!(
+            "UnitPopupRaidDifficulty{button}ButtonMixin:OnClick()"
+        ))
         .unwrap();
+        assert_eq!(
+            env.state().borrow().world.pending_raid_difficulty,
+            Some((expected, false))
+        );
+        assert_eq!(env.eval::<i32>("return GetRaidDifficultyID()").unwrap(), 14);
+    }
+    env.exec(NONLEADER_DIFFICULTY).unwrap();
+    assert_eq!(
+        env.state().borrow().world.pending_raid_difficulty,
+        Some((14, false))
+    );
 }
+
+const NONLEADER_DIFFICULTY: &str = r#"
+    A_Admin.SetPartySize(2)
+    A_Admin.SetPartyLeader(1)
+    assert(IsInGroup() and not UnitIsGroupLeader('player'))
+    UnitPopupRaidDifficulty3ButtonMixin:OnClick()
+    SetRaidDifficultyID(DifficultyUtil.ID.PrimaryRaidMythic, true)
+"#;
 
 #[test]
 fn forever_legacy_raid_menu_selects_two_sizes() {
-    startup()
-        .exec(
-            r#"
-        assert(C_AddOns.IsAddOnLoaded('Blizzard_UnitPopup'))
-        A_Admin.SetDifficultyInfoObservations([=[[
-           {"difficultyID":3,"name":"10 Normal","instanceType":"raid","maxPlayers":10,
-            "isLegacy":true,"isHeroic":false,"isChallengeMode":false,"displayHeroic":false,
-            "displayMythic":false,"isLFR":false,"isUserSelectable":true},
-           {"difficultyID":4,"name":"25 Normal","instanceType":"raid","maxPlayers":25,
-            "isLegacy":true,"isHeroic":false,"isChallengeMode":false,"displayHeroic":false,
-            "displayMythic":false,"isLFR":false,"isUserSelectable":true}
-        ]]=])
-        assert(DifficultyUtil.GetMaxPlayers(3) == 10)
-        assert(DifficultyUtil.GetMaxPlayers(4) == 25)
-        for _, button in ipairs({UnitPopupLegacyRaidDifficulty2ButtonMixin,
-                                 UnitPopupLegacyRaidDifficulty1ButtonMixin}) do
-            button:OnClick()
-            assert(GetLegacyRaidDifficultyID() == button:GetDifficultyID())
-        end
-    "#,
-        )
+    let env = startup();
+    env.exec(RAID_DIFFICULTIES).unwrap();
+    for (button, expected) in [(2, 4), (1, 3)] {
+        env.exec(&format!(
+            "UnitPopupLegacyRaidDifficulty{button}ButtonMixin:OnClick()"
+        ))
         .unwrap();
+        assert_eq!(
+            env.state().borrow().world.pending_legacy_raid_difficulty,
+            Some((expected, false))
+        );
+        assert_eq!(
+            env.eval::<i32>("return GetLegacyRaidDifficultyID()")
+                .unwrap(),
+            3
+        );
+    }
 }
+
+const RAID_DIFFICULTIES: &str = r#"
+    assert(C_AddOns.IsAddOnLoaded('Blizzard_UnitPopup'))
+    A_Admin.SetDifficultyInfoObservations([=[[
+       {"difficultyID":3,"name":"10 Normal","instanceType":"raid","maxPlayers":10,
+        "isLegacy":true,"isHeroic":false,"isChallengeMode":false,"displayHeroic":false,
+        "displayMythic":false,"isLFR":false,"isUserSelectable":true},
+       {"difficultyID":4,"name":"25 Normal","instanceType":"raid","maxPlayers":25,
+        "isLegacy":true,"isHeroic":false,"isChallengeMode":false,"displayHeroic":false,
+        "displayMythic":false,"isLFR":false,"isUserSelectable":true},
+       {"difficultyID":14,"name":"Primary normal","instanceType":"raid",
+        "isLegacy":false,"isHeroic":false,"isChallengeMode":false,"displayHeroic":false,
+        "displayMythic":false,"isLFR":false,"isUserSelectable":true},
+       {"difficultyID":16,"name":"Primary mythic","instanceType":"raid",
+        "isLegacy":false,"isHeroic":false,"isChallengeMode":false,"displayHeroic":false,
+        "displayMythic":true,"isLFR":false,"isUserSelectable":true}
+    ]]=])
+    assert(DifficultyUtil.GetMaxPlayers(3) == 10)
+    assert(DifficultyUtil.GetMaxPlayers(4) == 25)
+"#;
 
 #[test]
 fn forever_skills_panel_shows_two_glancing_profiles() {
