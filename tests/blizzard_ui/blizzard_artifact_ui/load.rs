@@ -84,6 +84,13 @@ fn artifact_ui_is_load_on_demand_until_explicitly_loaded() {
 fn artifact_item_quality_color_surface_is_available_after_load() {
     with_blizzard_addon_smoke_shape(&[], &[], |env, _loaded| {
         let (loaded, error): (bool, Option<String>) = env
+            .eval(r#"return C_AddOns.LoadAddOn("Blizzard_ArtifactUI")"#)
+            .expect("C_AddOns.LoadAddOn probe should run cleanly");
+        assert!(
+            loaded,
+            "`{ROOT}` must load before probing artifact quality colors; error={error:?}"
+        );
+        let failures: String = env
             .eval(
                 &ARTIFACT_QUALITY_PROBE.replace(
                     "MODERN_COLOR_DATA",
