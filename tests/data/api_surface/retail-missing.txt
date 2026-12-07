@@ -543,13 +543,10 @@ C_PetJournal.PetIsUsable # not-yet
 C_Ping.TogglePingListener # not-yet
 C_PingSecure.ClearHitTestPingInfo # not-yet: native secure environment only
 C_PingSecure.CreateFrame # not-yet: native secure environment only
-C_PingSecure.DisplayError # not-yet: native secure environment only
 C_PingSecure.GetTargetPingReceiver # not-yet: native secure environment only
-C_PingSecure.SendHitTestPing # not-yet: native secure environment only
 C_PingSecure.SendPlayerItemPing # not-yet: native secure environment only
 C_PingSecure.SendPlayerSpellCategoryPing # not-yet: native secure environment only
 C_PingSecure.SendPlayerSpellPing # not-yet: native secure environment only
-C_PingSecure.SendUnitPing # not-yet: native secure environment only
 C_PingSecure.SetHitTestPingTarget # not-yet: native secure environment only
 C_PingSecure.SetHitTestTargetAndSendPing # not-yet: native secure environment only
 C_PingSecure.SetPendingPingOffScreenCallback # not-yet: native secure environment only

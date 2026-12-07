@@ -255,9 +255,12 @@ fn clear_hit_test_ping_info_zeroes_the_pending_target() {
     supply_pending(&env, "Player-1-00000001", [1.0, 2.0, 3.0]);
     env.exec(
         r#"
+        local ping = __secureenv.C_PingSecure
         local function addon()
-            assert(select('#', __secureenv.C_PingSecure.ClearHitTestPingInfo()) == 0)
-            assert(select('#', __secureenv.C_PingSecure.SendUnitPing(UnitGUID('player'))) == 0)
+            assert(rawget(_G, 'C_PingSecure') == nil)
+            assert(select('#', ping.ClearHitTestPingInfo()) == 0)
+            assert(select('#', ping.SendUnitPing(UnitGUID('player'))) == 0)
+            assert(select('#', ping.SendHitTestPing()) == 0)
         end
         debug.setobjecttaint(addon, 'ClearFixture')
         addon()

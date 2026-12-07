@@ -14,7 +14,12 @@ const TEMPORARY_WORKAROUNDS: &str = "src/lua_api/workarounds/temporary";
 const CATEGORIES: [&str; 2] = ["intentionally-unsupported", "not-yet"];
 const WORKAROUND: &str = "not-yet: temporary Lua workaround";
 // Keep secure behavior gaps listed until their original consumers have RED/GREEN proof.
-const RETAIL_SECURE_CONSUMER_PROOFS: &[&str] = &["C_CombatLogSecure.GetEntryCount"];
+const RETAIL_SECURE_CONSUMER_PROOFS: &[&str] = &[
+    "C_CombatLogSecure.GetEntryCount",
+    "C_PingSecure.DisplayError",
+    "C_PingSecure.SendHitTestPing",
+    "C_PingSecure.SendUnitPing",
+];
 
 /// Sandbox for `Blizzard_APIDocumentationGenerated/*.lua`: each file only
 /// builds a local table and passes it to `APIDocumentation:AddDocumentationTable`.
