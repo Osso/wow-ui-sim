@@ -416,8 +416,8 @@ impl SimState {
         cache: &mut crate::layout::LayoutCache,
         depth: u32,
     ) {
-        if depth > 16 {
-            return; // guard against cycles
+        if depth > 16 || !cache.claim_anchor_walk(target_id, depth) {
+            return;
         }
         for dep_id in anchor_dependent_ids(widgets, target_id, depth) {
             Self::recompute_layout_subtree(widgets, dep_id, sw, sh, cache);
