@@ -30,6 +30,8 @@
 //! per-profile `HasPetUI` bootstrap guards are
 //! now no-ops — registration here runs before the bootstrap script.
 
+mod commands;
+
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, val_to_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
 use crate::lua_api::state::PetActionSlot;
@@ -142,21 +144,7 @@ fn get_pet_action_info(state: &mut LuaState) -> LuaResult<u32> {
     let Some(zero_based) = slot_index_to_zero_based(index) else {
         return Ok(push_empty_pet_action_info(state));
     };
-    let slot = {
-        let sim = borrow_state(state)?;
-        sim.pet_actions.get(zero_based).cloned().map(|mut slot| {
-            if matches!(
-                crate::client_profile::ACTIVE,
-                crate::client_profile::ClientProfile::Retail
-                    | crate::client_profile::ClientProfile::Ptr
-            ) && slot.is_token
-                && slot.name.as_deref() == Some("PET_MODE_ASSIST")
-            {
-                slot.is_active = sim.pet.control_mask & 4 == 0 && sim.pet.reaction == 3;
-            }
-            slot
-        })
-    };
+    let slot = read_pet_slot(state, zero_based)?;
     let Some(slot) = slot else {
         return Ok(push_empty_pet_action_info(state));
     };
@@ -164,6 +152,23 @@ fn get_pet_action_info(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(push_empty_pet_action_info(state));
     }
     Ok(push_pet_action_info(state, &slot))
+}
+
+fn read_pet_slot(state: &LuaState, index: usize) -> LuaResult<Option<PetActionSlot>> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    let sim = borrow_state(state)?;
+    let Some(mut slot) = sim.pet_actions.get(index).cloned() else {
+        return Ok(None);
+    };
+    if ACTIVE == ClientProfile::Retail {
+        commands::project_command_slot(&sim.pet, &mut slot);
+    } else if ACTIVE == ClientProfile::Ptr
+        && slot.is_token
+        && slot.name.as_deref() == Some("PET_MODE_ASSIST")
+    {
+        slot.is_active = sim.pet.control_mask & 4 == 0 && sim.pet.reaction == 3;
+    }
+    Ok(Some(slot))
 }
 
 /// `GetPetActionCooldown(index)` — `(start, duration, enable)`. Missing or
@@ -301,6 +306,9 @@ fn has_pet_ui(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn pet_move_to(state: &mut LuaState) -> LuaResult<u32> {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        return commands::move_to(state);
+    }
     crate::c_api::pet_orders::begin_move_to(state)?;
     Ok(0)
 }
@@ -339,13 +347,22 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "HasPetUI", has_pet_ui)?;
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
         LuaApiMut::register_function(lua, "IsPetAttackAction", is_pet_attack_action)?;
+        commands::register(lua)?;
     }
+    register_move_to(lua)?;
     register_forever(lua)
+}
+
+fn register_move_to(lua: &mut rilua::Lua) -> crate::Result<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        LuaApiMut::register_function(lua, "PetMoveTo", pet_move_to)?;
+    }
+    Ok(())
 }
 
 fn register_forever(lua: &mut rilua::Lua) -> crate::Result<()> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        LuaApiMut::register_function(lua, "PetMoveTo", pet_move_to)?;
         LuaApiMut::register_function(
             lua,
             "CameraOrSelectOrMoveStart",
