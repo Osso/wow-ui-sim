@@ -135,6 +135,7 @@ pub struct SimState {
     pub refer_a_friend_linked_guids: HashSet<String>,
     pub summon_friend_cooldown: crate::c_api::c_recruit_a_friend::SummonFriendCooldown,
     pub raf_versions: Vec<crate::c_api::c_recruit_a_friend::RafVersionInfo>,
+    pub(crate) raf_service: crate::c_api::c_recruit_a_friend::RafService,
     pub(crate) raf_linked_guids: std::collections::HashSet<String>,
     /// Explicit account/service availability, independent of the version catalog.
     pub raf_system_enabled: bool,
@@ -1208,6 +1209,7 @@ pub struct SimState {
     pub(crate) group_finder_access: Option<crate::c_api::c_lfg_info::FinderAccess>,
     pub(crate) dungeon_finder_access: Option<crate::c_api::c_lfg_info::FinderAccess>,
     pub lfg_active_categories: std::collections::HashSet<i32>,
+    pub(crate) lfg_suspended_players: HashMap<i32, Vec<String>>,
     pub lfg_queued_dungeons: std::collections::HashMap<i32, std::collections::BTreeSet<i32>>,
     /// Host-supplied expand-search prompt key and opaque data.
     pub lfg_expand_prompt: Option<(u64, Vec<u8>)>,
@@ -1710,6 +1712,8 @@ pub struct SimState {
     pub is_party_lfg: bool,
     /// Host-supplied LFG party slot and its category, independent of current instance.
     pub party_lfg_slot: Option<(i32, i32)>,
+    #[cfg(feature = "client-retail")]
+    pub lfg_backfill_dungeon_rows: HashMap<i32, crate::c_api::c_lfg_info::BackfillDungeonRow>,
     #[cfg(feature = "client-retail")]
     pub party_lfg_observations: crate::c_api::c_lfg_info::LfgPartyObservations,
     pub everyone_assistant: bool,

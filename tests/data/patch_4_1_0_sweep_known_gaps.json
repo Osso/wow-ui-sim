@@ -9,8 +9,6 @@
   "wt-global-api-GetDebugSpellEffects-62",
   "wt-global-api-GetEventTime-14",
   "wt-global-api-GetGuildBankBonusDepositMoney-64",
-  "wt-global-api-GetLFGDungeonShortageRewardInfo-46",
-  "wt-global-api-GetLFGDungeonShortageRewardLink-47",
   "wt-global-api-GetMaxAnimFramerate-66",
   "wt-global-api-GetNamePlateMotionType-67",
   "wt-global-api-GetNumNamePlateMotionTypes-70",

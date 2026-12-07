@@ -468,10 +468,7 @@ C_PvP.ToggleWarMode # not-yet
 C_QuestItemUse.CanUseQuestItemOnObject # not-yet
 C_QuestOffer.GetQuestRewardCurrencyInfo # not-yet
 C_QuestSession.SetQuestIsSuperTracked # not-yet
-C_RecruitAFriend.ClaimActivityReward # not-yet
 C_RecruitAFriend.ClaimNextReward # not-yet
-C_RecruitAFriend.GenerateRecruitmentLink # not-yet
-C_RecruitAFriend.GetRecruitActivityRequirementsText # not-yet
 C_RecruitAFriend.IsRecruitAFriendLinked # not-yet
 C_RecruitAFriend.RemoveRAFRecruit # not-yet
 C_RecruitAFriend.RequestUpdatedRecruitmentInfo # not-yet

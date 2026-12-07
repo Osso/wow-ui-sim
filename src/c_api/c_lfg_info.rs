@@ -434,7 +434,86 @@ pub(crate) fn register_party_slot_globals(lua: &mut rilua::Lua) -> LuaResult<()>
     LuaApiMut::register_function(lua, "LFGTeleport", request_party_teleport)?;
     LuaApiMut::register_function(lua, "IsLFGComplete", party_lfg_complete)?;
     LuaApiMut::register_function(lua, "IsServerControlledBackfill", party_backfill_controlled)?;
-    LuaApiMut::register_function(lua, "IsInLFDBattlefield", party_lfg_battlefield)
+    LuaApiMut::register_function(lua, "IsInLFDBattlefield", party_lfg_battlefield)?;
+    LuaApiMut::register_function(lua, "GetPartyLFGBackfillInfo", party_backfill_info)?;
+    LuaApiMut::register_function(lua, "PartyLFGStartBackfill", request_party_backfill)
+}
+
+#[cfg(feature = "client-retail")]
+fn party_backfill_info(state: &mut LuaState) -> LuaResult<u32> {
+    let info = {
+        let sim = borrow_state(state)?;
+        eligible_backfill_dungeon(&sim).map(|(row, _)| {
+            let raw = sim.lfg_backfill_dungeon_rows.get(&row.dungeon_id);
+            (
+                row.name.clone(),
+                row.dungeon_id,
+                row.type_id,
+                classify_backfill(row.type_id, raw),
+            )
+        })
+    };
+    let Some((name, id, kind, value)) = info else {
+        return Ok(0);
+    };
+    let name = crate::lua_api::methods::create_string(state, &name);
+    state.push(name);
+    state.push(Val::Num(f64::from(id)));
+    state.push(Val::Num(f64::from(kind)));
+    state.push(Val::Num(f64::from(value)));
+    Ok(4)
+}
+
+/// Joined raw inputs for the native backfill classification (R88h197).
+#[cfg(feature = "client-retail")]
+#[derive(Debug, Clone, Copy)]
+pub struct BackfillDungeonRow {
+    pub stored_subtype: i32,
+    pub map_instance_type: Option<i32>,
+    pub difficulty_flags: Option<u32>,
+}
+
+#[cfg(feature = "client-retail")]
+fn classify_backfill(type_id: i32, raw: Option<&BackfillDungeonRow>) -> i32 {
+    if !matches!(type_id, 1 | 6) {
+        return 0;
+    }
+    let Some(raw) = raw else { return 1 };
+    if (3..=7).contains(&raw.stored_subtype) {
+        return raw.stored_subtype + 1;
+    }
+    if raw.map_instance_type == Some(2) {
+        return 3;
+    }
+    if raw.difficulty_flags.is_some_and(|flags| flags & 1 != 0) {
+        return 2;
+    }
+    1
+}
+
+#[cfg(feature = "client-retail")]
+fn request_party_backfill(state: &mut LuaState) -> LuaResult<u32> {
+    {
+        let mut sim = borrow_state_mut(state)?;
+        let Some((row, category)) = eligible_backfill_dungeon(&sim) else {
+            return Ok(0);
+        };
+        sim.party_lfg_observations.backfill_request = Some((row.dungeon_id, category));
+    }
+    state.push(Val::Bool(true));
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn eligible_backfill_dungeon(
+    sim: &crate::lua_api::state::SimState,
+) -> Option<(&crate::lua_api::state_types::LfdDungeonInfo, i32)> {
+    if !sim.is_party_lfg || !sim.global_observations.party_lfg_backfill_allowed {
+        return None;
+    }
+    let (id, category) = sim.party_lfg_slot?;
+    let dungeon = sim.lfd_dungeons.iter().find(|row| row.dungeon_id == id)?;
+    Some((dungeon, category))
 }
 
 #[cfg(feature = "client-retail")]
@@ -488,6 +567,8 @@ pub struct LfgPartyObservations {
     server_backfill: bool,
     /// Pending request direction, separate from instance arrival.
     pub teleport_request: Option<bool>,
+    /// Local request (dungeon ID, queue category), not server acceptance.
+    pub backfill_request: Option<(i32, i32)>,
 }
 
 #[cfg(feature = "client-retail")]
@@ -568,7 +649,7 @@ fn read_party_observations(state: &LuaState) -> LuaResult<LfgPartyObservations> 
         teleport_allowed: Option::<bool>::from_stack(state, 3)?.unwrap_or(false),
         complete: Option::<bool>::from_stack(state, 4)?.unwrap_or(false),
         server_backfill: Option::<bool>::from_stack(state, 5)?.unwrap_or(false),
-        teleport_request: None,
+        ..LfgPartyObservations::default()
     })
 }
 
