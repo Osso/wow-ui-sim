@@ -209,3 +209,70 @@ fn forever_spell_intro_callbacks_consume_pending_spells() {
     .unwrap();
     assert!(env.state().borrow().pending_spell_intros.is_empty());
 }
+
+#[test]
+fn forever_cooldown_viewer_subscribes_only_to_supplied_ranged_spells() {
+    use wow_ui_sim::c_api::action_spell_range::ActionSpellRange;
+    use wow_ui_sim::c_api::c_cooldown_viewer::CooldownViewerCooldown;
+    let env = crate::common::forever_game_env();
+    env.exec("A_Admin.SetTarget('Range Target',20,1,true)")
+        .unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        let guid = sim.current_target.as_ref().unwrap().guid.clone();
+        for (id, spell, ranged) in [(701, 853, true), (702, 642, false)] {
+            sim.cooldown_viewer_cooldowns.insert(
+                id,
+                CooldownViewerCooldown {
+                    cooldown_id: id,
+                    spell_id: Some(spell),
+                    is_known: true,
+                    category: 0,
+                    ..Default::default()
+                },
+            );
+            sim.action_spell_ranges.insert(
+                spell as u32,
+                ActionSpellRange {
+                    has_range_requirements: ranged,
+                    in_range_by_guid: [(guid.clone(), true)].into(),
+                },
+            );
+        }
+    }
+    env.exec(r#"
+        local source=debug.getinfo(CooldownViewerCooldownItemMixin.OnCooldownIDSet,'S').source
+        assert(source:find('Blizzard_CooldownViewer/CooldownViewer.lua',1,true),source)
+        CooldownViewerSettings:GetDataProvider():MarkDirty()
+        RangedProbe=CreateFrame('Frame',nil,EssentialCooldownViewer,'CooldownViewerEssentialItemTemplate')
+        SelfProbe=CreateFrame('Frame',nil,EssentialCooldownViewer,'CooldownViewerEssentialItemTemplate')
+        RangedProbe:SetCooldownID(701); SelfProbe:SetCooldownID(702)
+        assert(RangedProbe.needsRangeCheck and RangedProbe.rangeCheckSpellID==853)
+        assert(not SelfProbe.needsRangeCheck)
+        RangeEvents={}
+        local observer=CreateFrame('Frame')
+        observer:RegisterEvent('SPELL_RANGE_CHECK_UPDATE')
+        observer:SetScript('OnEvent',function(_,_,spell,inRange,checksRange)
+            table.insert(RangeEvents,{spell,inRange,checksRange})
+        end)
+    "#).unwrap();
+    {
+        let mut sim = env.state().borrow_mut();
+        assert_eq!(
+            sim.spell_range_checks.keys().copied().collect::<Vec<_>>(),
+            vec![853]
+        );
+        sim.action_spell_ranges
+            .get_mut(&853)
+            .unwrap()
+            .in_range_by_guid
+            .values_mut()
+            .for_each(|value| *value = false);
+    }
+    env.exec(r#"
+        A_Admin.AdvanceTime(.1)
+        assert(#RangeEvents==1 and RangeEvents[1][1]==853 and not RangeEvents[1][2] and RangeEvents[1][3])
+        RangedProbe:ResetCooldownData()
+    "#).unwrap();
+    assert!(env.state().borrow().spell_range_checks.is_empty());
+}
