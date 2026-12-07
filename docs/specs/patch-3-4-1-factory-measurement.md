@@ -7,6 +7,7 @@ Measure literal frozen-source inventory in current bare `WowLuaEnv::new`, `clien
 - [x] Measure all 333 literal occurrences: 211 globals, 44 events, 77 CVars and one Command-kind row; retain raw/lookup and CVar value/default details.
 - [x] Pin exact current publication mismatch IDs separately from source assertions and published CVar default differences.
 - [x] Apply only actual same-line Wrath successor identities; no foreign-history supersession.
+- [x] Classify Wrath public APIs from `_G` without generated documentation. The [pinned Wrath source](client-profiles.md#separate-pinned-wrath-source-restoration) has no generated API documentation addon. On profiles with generated documentation, use `__secureenv` only for namespaces declared `SecureOnly`.
 - [x] Expose nondiscriminating event acceptance and console catalog scope, without native behavior credit.
 - [ ] Retain exact argv/environment/revision/exit/full streams and input hashes in fresh evidence; preserve all 19 historical seals and ledger counts.
 
@@ -17,7 +18,7 @@ Measure literal frozen-source inventory in current bare `WowLuaEnv::new`, `clien
 ## Implementation inventory
 
 - `tests/patch_3_4_1_factory.rs` — whole-file Wrath-gated standalone factory cases; Cargo requires `client-wrath`.
-- `tests/common/publication_sweep.rs` — existing classifier, unchanged.
+- `tests/common/publication_probe.rs` — shared classifier; Wrath uses the existing public lookup path.
 - `data/patch-api/evidence/3.4.1-factory-2026-10-09/` — separately derived inventory and fresh current receipts, never historical observations.
 
 ## Tests asserting this spec
