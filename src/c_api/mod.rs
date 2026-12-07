@@ -106,6 +106,7 @@ pub(crate) mod journal_collected;
 pub mod mount_filters;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod mount_pickup;
+pub(crate) mod mount_usability;
 pub(crate) mod ptr_i4_game_rules;
 #[cfg(feature = "client-ptr")]
 pub mod ptr_store_override;
