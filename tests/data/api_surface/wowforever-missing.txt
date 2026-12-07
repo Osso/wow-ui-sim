@@ -468,10 +468,8 @@ C_PvP.ToggleWarMode # not-yet
 C_QuestItemUse.CanUseQuestItemOnObject # not-yet
 C_QuestOffer.GetQuestRewardCurrencyInfo # not-yet
 C_QuestSession.SetQuestIsSuperTracked # not-yet
-C_RecruitAFriend.ClaimNextReward # not-yet
 C_RecruitAFriend.IsRecruitAFriendLinked # not-yet
 C_RecruitAFriend.RemoveRAFRecruit # not-yet
-C_RecruitAFriend.RequestUpdatedRecruitmentInfo # not-yet
 C_ReportSystem.CanReportPlayerForLanguage # not-yet
 C_ReportSystem.ReportServerLag # not-yet
 C_ReportSystem.ReportStuckInCombat # not-yet

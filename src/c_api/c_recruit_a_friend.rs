@@ -37,6 +37,7 @@ pub(crate) struct RafService {
     activity_claim_request: Option<(String, u32)>,
     link_generation_allowed: bool,
     link_generation_pending: bool,
+    reward_claim_pending: Option<i32>,
 }
 
 #[derive(Debug)]
@@ -65,7 +66,59 @@ pub(crate) fn register_activity_service(state: &mut LuaState, ns: GcRef<Table>) 
         ns,
         "GenerateRecruitmentLink",
         request_recruitment_link,
+    )?;
+    if ACTIVE == ClientProfile::WowForever {
+        register_forever_requests(state, ns)?;
+    }
+    Ok(())
+}
+
+// Forever RecruitAFriendDocumentation.lua:45,184.
+fn register_forever_requests(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(state, ns, "ClaimNextReward", claim_next_reward)?;
+    table_set_rust_fn_static(
+        state,
+        ns,
+        "RequestUpdatedRecruitmentInfo",
+        request_recruitment_refresh,
     )
+}
+
+fn claim_next_reward(state: &mut LuaState) -> LuaResult<u32> {
+    let version = Option::<i32>::from_stack(state, 1)?;
+    let accepted = {
+        let mut sim = borrow_state_mut(state)?;
+        queue_reward_claim(&mut sim, version)
+    };
+    state.push(Val::Bool(accepted));
+    Ok(1)
+}
+
+fn queue_reward_claim(sim: &mut crate::lua_api::state::SimState, version: Option<i32>) -> bool {
+    if sim.raf_service.reward_claim_pending.is_some() {
+        return false;
+    }
+    // INFERRED: use the last supplied version, as the original frame does.
+    let row = match version {
+        Some(id) => sim.raf_versions.iter().find(|row| row.raf_version == id),
+        None => sim.raf_versions.last(),
+    };
+    let Some(row) = row.filter(|row| row.num_affordable_rewards > 0) else {
+        return false;
+    };
+    sim.raf_service.reward_claim_pending = Some(row.raf_version);
+    true
+}
+
+fn request_recruitment_refresh(state: &mut LuaState) -> LuaResult<u32> {
+    let accepted = {
+        let mut sim = borrow_state_mut(state)?;
+        let accepted = sim.raf_system_enabled && !sim.raf_recruitment_refresh_pending;
+        sim.raf_recruitment_refresh_pending |= accepted;
+        accepted
+    };
+    state.push(Val::Bool(accepted));
+    Ok(1)
 }
 
 pub(crate) fn register_activity_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
@@ -168,12 +221,21 @@ pub(crate) fn add_version_input(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn clear_version_inputs(state: &mut LuaState) -> LuaResult<u32> {
-    borrow_state_mut(state)?.raf_versions.clear();
+    let mut sim = borrow_state_mut(state)?;
+    sim.raf_versions.clear();
+    sim.raf_service.reward_claim_pending = None;
+    sim.raf_recruitment_refresh_pending = false;
     Ok(0)
 }
 
 pub(crate) fn get_raf_info(state: &mut LuaState) -> LuaResult<u32> {
-    let versions = borrow_state(state)?.raf_versions.clone();
+    let (versions, claim_in_progress) = {
+        let sim = borrow_state(state)?;
+        (
+            sim.raf_versions.clone(),
+            sim.raf_service.reward_claim_pending.is_some(),
+        )
+    };
     let info = create_table(state);
     let rows = create_table(state);
     for (index, version) in versions.iter().enumerate() {
@@ -184,7 +246,7 @@ pub(crate) fn get_raf_info(state: &mut LuaState) -> LuaResult<u32> {
     table_set(state, info, "recruitmentInfo", Val::Nil);
     let recruits = create_table(state);
     table_set(state, info, "recruits", recruits);
-    table_set(state, info, "claimInProgress", Val::Bool(false));
+    table_set(state, info, "claimInProgress", Val::Bool(claim_in_progress));
     state.push(info);
     Ok(1)
 }
