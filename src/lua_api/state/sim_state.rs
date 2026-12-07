@@ -411,8 +411,12 @@ pub struct SimState {
     pub screen_width: f32,
     pub screen_height: f32,
     pub physical_screen_width: f32,
-    /// Host DPI scale, independent of screen dimensions and the in-game UI scale.
-    pub screen_dpi_scale: f64,
+    /// Host backend DPI scale, independent of the in-game UI scale.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub screen_dpi_scale: f32,
+    /// Current and reference sizes supplied by the DPI backend, not canvas dimensions.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) screen_dpi_sizes: (u32, u32),
     pub physical_screen_height: f32,
     pub(crate) display_scale_inputs: (f64, f64, f64),
     pub screen_kind: ScreenKind,

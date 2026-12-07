@@ -955,7 +955,6 @@ GetRunningMacro # not-yet
 GetRunningMacroButton # not-yet
 GetSavedInstanceChatLink # not-yet
 GetSavedInstanceEncounterInfo # not-yet
-GetScreenDPIScale # not-yet: temporary Lua workaround
 GetScriptBucketThrottleLimits # not-yet: temporary Lua workaround
 GetSelectedWarGameType # not-yet
 GetSoundEntryCount # not-yet

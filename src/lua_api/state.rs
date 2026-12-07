@@ -403,7 +403,11 @@ macro_rules! build_empty_sim_state {
             screen_width: $runtime.screen_width,
             screen_height: $runtime.screen_height,
             physical_screen_width: $runtime.screen_width,
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             screen_dpi_scale: 1.0,
+            // Neutral simulator inputs. R88h204 does not establish startup values.
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            screen_dpi_sizes: (1, 1),
             physical_screen_height: $runtime.screen_height,
             // INFERRED (simulator mapping): preserve neutral legacy startup inputs.
             display_scale_inputs: (1.0, 0.5, 1.0),

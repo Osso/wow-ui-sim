@@ -35,6 +35,12 @@ The simulator distinguishes physical display pixels from its base layout canvas.
 - UNKNOWN: native calculation, defaults, initialization, and profile-specific
   rules for all three getters. No display-geometry formula is inferred.
 
+### Backend DPI scale
+
+- **VERIFIED (R88h204, Retail 70688 and Forever 70707):** `GetScreenDPIScale` returns the backend multiplier times `current / reference` in single precision, or `1.0` if either unsigned size is zero. Both cached `ScreenDocumentation.lua:29–37` entries declare a numeric result.
+- **VERIFIED (cached UI):** `Blizzard_SimpleCheckout.toc:2–8` selects secure `Blizzard_SimpleCheckout.lua:113–132`. The checkout normalizes the live multiplier and caps its desired size against physical pixels. The same physical dimensions can produce different checkout sizes.
+- **INFERRED (simulator input mapping):** `set_screen_dpi_inputs` supplies the backend scalar and the two size inputs independently of physical pixels and frame scale. The simulator starts with neutral inputs. Native startup and monitor event rules remain **UNKNOWN**.
+
 ## How it works
 
 - [Layout system](../layout-system.md)
@@ -50,6 +56,8 @@ The simulator distinguishes physical display pixels from its base layout canvas.
 
 ## Tests asserting this spec
 
+- `tests/blizzard_store_ui_loads.rs` — distinct supplied DPI inputs change the original checkout dimensions.
+- `src/lua_api/globals/real/display_scale.rs` — live ratio and zero-size tests.
 - `tests/screen_mode.rs` — existing canvas contracts, captured physical/UI metrics, resize, and invalid-input behavior; 9/9 passed for commit `b8d098059`.
 - `tests/frame_position_replay.rs` — captured-configuration replay remains within the existing one-UI-unit tolerance after commit `c6a452dfc`; focused display/replay/probe verification passed 12/12. This is selected-frame causal replay, not bitwise-exact UI parity: the empty right managed container is width `0` in simulation versus about `1` live.
 
@@ -62,6 +70,6 @@ No failing check remains in the bounded input/replay scope. Cache `12.1.0.69497`
 ## Out of scope
 
 - Changing existing GUI/headless canvas callers in this input-model slice.
-- Inferring operating-system DPI or changing `GetScreenDPIScale` without evidence.
+- Detecting host OS DPI or monitor change events automatically.
 - Assigning measured frame rectangles or anchors as simulator setup values.
 - Whole-client, all-addon, or byte-identical-source parity claims.

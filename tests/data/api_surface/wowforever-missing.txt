@@ -617,7 +617,6 @@ GetNumDeclensionSets # not-yet
 GetRealmID # not-yet: temporary Lua workaround
 GetRuneCooldown # not-yet
 GetRuneCount # not-yet
-GetScreenDPIScale # not-yet: temporary Lua workaround
 GetScriptBucketThrottleLimits # not-yet
 GetSourceLocation # not-yet
 GetUnitEmpowerMinHoldTime # not-yet
