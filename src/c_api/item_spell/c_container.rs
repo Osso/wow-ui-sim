@@ -54,7 +54,7 @@ fn select_cursor_item(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     let location = c_cursor::item_location_val(state, slot.cursor_origin());
-    store_upgrade_location(state, location);
+    store_upgrade_location(state, location)?;
     crate::lua_api::globals::real::cursor_model::clear(state)?;
     notify_item_upgrade_selection(state)
 }
@@ -64,23 +64,25 @@ fn c_item_upgrade_set_location(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn select_upgrade_location(state: &mut LuaState, location: Val) -> LuaResult<u32> {
-    store_upgrade_location(state, location);
+    store_upgrade_location(state, location)?;
     notify_item_upgrade_selection(state)
 }
 
-fn store_upgrade_location(state: &mut LuaState, location: Val) {
+fn store_upgrade_location(state: &mut LuaState, location: Val) -> LuaResult<()> {
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    {
+        let slot = crate::c_api::item_location::read_numeric_item_slot(state, location);
+        let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+        crate::c_api::item_upgrade_preview::select_item(&mut sim, slot);
+    }
     let storage = global_table(state, "__item_upgrade_state");
     table_set_static(state, storage, "location", location);
+    Ok(())
 }
 
 fn c_item_upgrade_clear(state: &mut LuaState) -> LuaResult<u32> {
-    clear_upgrade_selection(state);
+    store_upgrade_location(state, Val::Nil)?;
     notify_item_upgrade_selection(state)
-}
-
-fn clear_upgrade_selection(state: &mut LuaState) {
-    let storage = global_table(state, "__item_upgrade_state");
-    table_set_static(state, storage, "location", Val::Nil);
 }
 
 fn notify_item_upgrade_selection(state: &mut LuaState) -> LuaResult<u32> {
@@ -102,7 +104,7 @@ fn notify_item_upgrade_selection(state: &mut LuaState) -> LuaResult<u32> {
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn c_item_upgrade_close(state: &mut LuaState) -> LuaResult<u32> {
-    clear_upgrade_selection(state);
+    store_upgrade_location(state, Val::Nil)?;
     crate::c_api::c_player_interaction_manager::clear_interaction_type(state, 53)?;
     Ok(0)
 }

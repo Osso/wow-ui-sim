@@ -45,13 +45,19 @@ pub(super) fn set_possess_action_slot(state: &mut LuaState) -> LuaResult<u32> {
     else {
         return Ok(0);
     };
-    let mut sim = borrow_state_mut(state)?;
-    if let Some(entry) = sim.action_bar_state.possess_slots.get_mut(index) {
-        *entry = Some(PossessActionSlot {
-            texture,
-            spell_id,
-            enabled,
-        });
+    {
+        let mut sim = borrow_state_mut(state)?;
+        if let Some(entry) = sim.action_bar_state.possess_slots.get_mut(index) {
+            *entry = Some(PossessActionSlot {
+                texture,
+                spell_id,
+                enabled,
+            });
+        }
+    }
+    #[cfg(feature = "client-retail")]
+    if index == 0 {
+        crate::c_api::c_tooltip_info_possession::write_possession_spell_id(state, spell_id)?;
     }
     Ok(0)
 }

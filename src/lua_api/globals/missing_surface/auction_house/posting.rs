@@ -55,11 +55,6 @@ fn next_auction_id(state: &mut LuaState) -> LuaResult<i32> {
     Ok(next)
 }
 
-fn deduct_player_money(state: &mut LuaState, amount: i64) -> LuaResult<()> {
-    borrow_state_mut(state)?.player.money -= amount;
-    Ok(())
-}
-
 fn dispatch_owned_auctions_updated(state: &mut LuaState) -> LuaResult<()> {
     dispatch_event_now(state, OWNED_AUCTIONS_UPDATED, &[])
 }

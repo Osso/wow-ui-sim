@@ -60,14 +60,53 @@ pub fn set_shown(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn show_or_hide(state: &mut LuaState, id: u64, shown: bool) -> LuaResult<()> {
-    // WM63 L4: an ownerless or disallowed empty Show runs tooltip Hide
-    // before sizing, including its content and ownership cleanup.
+pub(crate) fn show_or_hide(state: &mut LuaState, id: u64, shown: bool) -> LuaResult<()> {
+    // WM63 L4: an ownerless or disallowed empty Show takes the Hide path.
     let shown = shown && !tooltip_show_is_rejected(state, id)?;
     let (needs_change, in_handler, parent_id) = read_show_hide_state(state, id, shown)?;
-    if shown && tooltip_sizes_on_show(state, id)? {
+    update_tooltip_visibility(state, id, shown)?;
+    if !needs_change {
+        return Ok(());
+    }
+    let parent_visible = parent_id.is_none_or(|parent| {
+        borrow_state(state).is_ok_and(|sim| sim.widgets.is_ancestor_visible(parent))
+    });
+    borrow_state_mut(state)?.set_frame_visible(id, shown);
+    if in_handler || !parent_visible {
+        return Ok(());
+    }
+    dispatch_visibility_transition(state, id, shown)
+}
+
+fn dispatch_visibility_transition(state: &mut LuaState, id: u64, shown: bool) -> LuaResult<()> {
+    let depth = borrow_state(state)?.global_show_hide_depth;
+    if depth >= GLOBAL_SHOW_HIDE_DEPTH_LIMIT {
+        return Ok(());
+    }
+    borrow_state_mut(state)?.global_show_hide_depth = depth + 1;
+    let result = drain_visibility_handlers(state, id, shown);
+    reset_visibility_dispatch_state(state, id, depth)?;
+    result?;
+    super::size::mark_nearest_layout_parent_dirty(state, id);
+    Ok(())
+}
+
+fn update_tooltip_visibility(state: &mut LuaState, id: u64, shown: bool) -> LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if !shown {
+        let clear_tooltip = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr)
+            && borrow_state(state)?
+                .widgets
+                .get(id)
+                .is_some_and(|frame| frame.widget_type == WidgetType::GameTooltip);
+        if clear_tooltip {
+            crate::lua_api::frame::methods::widgets::clear_tooltip_for_hide(state, id)?;
+        }
+        return release_tooltip_owner(state, id);
+    }
+    if tooltip_sizes_on_show(state, id)? {
         let mut sim = borrow_state_mut(state)?;
-        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
+        if ACTIVE == ClientProfile::Wrath {
             crate::lua_api::frame::methods::widgets::size_wrath_tooltip_on_show(&mut sim, id);
         } else {
             crate::lua_api::frame::methods::widgets::size_tooltip_on_native_trigger(
@@ -75,84 +114,23 @@ fn show_or_hide(state: &mut LuaState, id: u64, shown: bool) -> LuaResult<()> {
             );
         }
     }
-    if !shown {
-        let clear_tooltip = matches!(
-            crate::client_profile::ACTIVE,
-            crate::client_profile::ClientProfile::Retail
-                | crate::client_profile::ClientProfile::Ptr
-        ) && borrow_state(state)?
-            .widgets
-            .get(id)
-            .is_some_and(|frame| frame.widget_type == WidgetType::GameTooltip);
-        if clear_tooltip {
-            crate::lua_api::frame::methods::widgets::clear_tooltip_for_hide(state, id)?;
-        }
-        release_tooltip_owner(state, id)?;
-    }
-    if !needs_change {
-        return Ok(());
-    }
-
-    let parent_visible = parent_id
-        .map(|parent_id| {
-            borrow_state(state)
-                .map(|sim| sim.widgets.is_ancestor_visible(parent_id))
-                .unwrap_or(false)
-        })
-        .unwrap_or(true);
-
-    {
-        let mut sim = borrow_state_mut(state)?;
-        sim.set_frame_visible(id, shown);
-    }
-
-    if in_handler || !parent_visible {
-        return Ok(());
-    }
-
-    let depth = borrow_state(state)?.global_show_hide_depth;
-    if depth >= GLOBAL_SHOW_HIDE_DEPTH_LIMIT {
-        return Ok(());
-    }
-
-    {
-        let mut sim = borrow_state_mut(state)?;
-        sim.global_show_hide_depth = depth + 1;
-    }
-
-    let result = drain_visibility_handlers(state, id, shown);
-
-    reset_visibility_dispatch_state(state, id, depth)?;
-
-    result?;
-    super::size::mark_nearest_layout_parent_dirty(state, id);
     Ok(())
 }
 
-/// WM63 L4: Retail sizes a shown tooltip that has an owner. 12340 `ShowThis`
-/// also needs at least one row and runs `CalculateSize` synchronously
-/// (handoff/laptop-labels-answers-20261018/tooltip-addtexture-12340.md).
+/// R88h200: Show sizes owned content. Wrath 12340 ShowThis additionally
+/// requires at least one row (WM63 L4; tooltip-addtexture-12340).
 fn tooltip_sizes_on_show(state: &LuaState, id: u64) -> LuaResult<bool> {
-    let retail = matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail | crate::client_profile::ClientProfile::Ptr
-    );
-    let wrath = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath;
-    if !retail && !wrath {
-        return Ok(false);
-    }
     let sim = borrow_state(state)?;
-    let Some(frame) = sim.widgets.get(id) else {
-        return Ok(false);
-    };
-    if frame.widget_type != WidgetType::GameTooltip || frame.tooltip_owner_id.is_none() {
-        return Ok(false);
-    }
-    Ok(retail
-        || sim
-            .tooltips
+    let owned_tooltip = sim.widgets.get(id).is_some_and(|frame| {
+        frame.widget_type == WidgetType::GameTooltip && frame.tooltip_owner_id.is_some()
+    });
+    let needs_rows = crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath;
+    let has_rows = || {
+        sim.tooltips
             .get(&id)
-            .is_some_and(|tooltip| !tooltip.lines.is_empty()))
+            .is_some_and(|tooltip| !tooltip.lines.is_empty())
+    };
+    Ok(owned_tooltip && (!needs_rows || has_rows()))
 }
 
 fn tooltip_show_is_rejected(state: &LuaState, id: u64) -> LuaResult<bool> {

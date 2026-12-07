@@ -870,11 +870,16 @@ pub(super) fn tooltip_for_bag_item_id(
     item_id: u32,
     request: Option<RetailSellPriceRequest>,
     projection: &[crate::c_api::item_tooltip::ItemSocketProjectionRow],
+    current_level: Option<u32>,
 ) -> Val {
     let Some(item) = items::get_item(item_id) else {
         return empty_tooltip(state, TOOLTIP_TYPE_ITEM);
     };
-    build_item_tooltip(state, item_id, item, request, Some(projection))
+    let mut item = item.clone();
+    if let Some(level) = current_level.and_then(|level| u16::try_from(level).ok()) {
+        item.item_level = level;
+    }
+    build_item_tooltip(state, item_id, &item, request, Some(projection))
 }
 
 pub(super) fn tooltip_for_item_info(

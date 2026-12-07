@@ -352,6 +352,25 @@ fn black_market_time_hover_sizes_both_duration_tooltips() {
     }
 }
 
+#[cfg(all(feature = "gui", feature = "client-wowforever"))]
+#[test]
+fn forever_black_market_time_hover_sizes_before_the_next_update() {
+    let env = load_game_ui_with_black_market();
+    open_black_market(&env, TWO_LISTINGS_STATE);
+    let mut fonts = wow_ui_sim::render::font::WowFontSystem::new();
+    let mut sizes = Vec::new();
+    for (id, text) in [(701, "AUCTION_TIME_LEFT2_DETAIL"), (702, "AUCTION_TIME_LEFT4_DETAIL")] {
+        env.exec("GameTooltip:Hide(); GameTooltip:SetSize(1, 1)").unwrap();
+        let size: (f64, f64) = env.eval(&format!(
+            "local id = {id}\n{MARKET_CONTROLS}{MARKET_HOVER}\nreturn GameTooltip:GetWidth(), GameTooltip:GetHeight()"
+        )).unwrap();
+        sizes.push(size);
+        let expected: String = env.eval(&format!("return {text}")).unwrap();
+        assert_duration_render(&env, &mut fonts, &expected);
+    }
+    assert!(sizes.iter().all(|&(w, h)| w > 1.0 && h > 1.0), "hover must size both tooltips immediately: {sizes:?}");
+}
+
 #[cfg(feature = "gui")]
 fn assert_duration_render(env: &WowLuaEnv, fonts: &mut wow_ui_sim::render::font::WowFontSystem, expected: &str) {
     use wow_ui_sim::iced_app::{compute_frame_rect, tooltip};

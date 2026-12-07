@@ -128,12 +128,8 @@ pub(super) fn tooltip_for_bag_item(state: &mut LuaState, bag: i32, slot: i32) ->
     {
         return tooltip;
     }
-    let tooltip = compose_bag_item_with_request(
-        state,
-        bag,
-        slot,
-        Some(RetailSellPriceRequest::bag_item(bag, slot)),
-    );
+    let request = Some(RetailSellPriceRequest::bag_item(bag, slot));
+    let tooltip = compose_bag_item_with_request(state, bag, slot, request, None);
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     stamp_bag_repair_cost(state, tooltip, bag, slot);
     stamp_bag_item_guid(state, tooltip, bag, slot);
@@ -187,7 +183,19 @@ fn bag_tooltip_repair_quote(state: &LuaState, bag: i32, slot: i32) -> Option<i64
 }
 
 fn compose_bag_item(state: &mut LuaState, bag: i32, slot: i32) -> Val {
-    compose_bag_item_with_request(state, bag, slot, None)
+    compose_bag_item_with_request(state, bag, slot, None, None)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(super) fn tooltip_for_upgrade_bag_item(
+    state: &mut LuaState,
+    bag: i32,
+    slot: i32,
+    level: Option<u32>,
+) -> Val {
+    let tooltip = compose_bag_item_with_request(state, bag, slot, None, level);
+    stamp_bag_item_guid(state, tooltip, bag, slot);
+    tooltip
 }
 
 fn compose_bag_item_with_request(
@@ -195,6 +203,7 @@ fn compose_bag_item_with_request(
     bag: i32,
     slot: i32,
     request: Option<RetailSellPriceRequest>,
+    selected_level: Option<u32>,
 ) -> Val {
     let instance = borrow_state(state).ok().and_then(|sim| {
         let (item_id, _) = sim.get_bag_item(bag, slot)?;
@@ -203,12 +212,17 @@ fn compose_bag_item_with_request(
             .get(&(bag, slot))
             .cloned()
             .unwrap_or_default();
-        Some((item_id, projection))
+        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+        let selected_level = selected_level.or_else(|| {
+            use crate::c_api::item_location::ItemSlot;
+            crate::c_api::item_upgrade_preview::owned_level(&sim, ItemSlot::Bag(bag, slot))
+        });
+        Some((item_id, projection, selected_level))
     });
-    let Some((item_id, projection)) = instance else {
+    let Some((item_id, projection, level)) = instance else {
         return empty_tooltip(state, TOOLTIP_TYPE_ITEM);
     };
-    tooltip_for_bag_item_id(state, item_id, request, &projection)
+    tooltip_for_bag_item_id(state, item_id, request, &projection, level)
 }
 
 pub(super) fn inventory_slot_item_id(state: &LuaState, slot: i32) -> Option<u32> {
