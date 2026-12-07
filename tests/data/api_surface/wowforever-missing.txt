@@ -570,7 +570,6 @@ C_Traits.PurchaseAllRanks # not-yet
 C_Traits.ResetTreeByCurrency # not-yet
 C_Traits.TalentTestUnlearnSpells # not-yet
 C_Traits.TryPurchaseAllRanks # not-yet
-C_Transmog.CanHaveSecondaryAppearanceForSlotID # not-yet
 C_Transmog.ExtractTransmogIDList # not-yet
 C_TransmogCollection.GetAppearanceCameraIDBySource # intentionally-unsupported: 3D camera/model
 C_TransmogCollection.GetCategoryCollectedCount # not-yet

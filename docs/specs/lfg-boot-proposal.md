@@ -4,8 +4,8 @@ INFERRED from the selected Retail `Blizzard_GroupFinder/Mainline/LFDFrame.lua:64
 
 ## What it must do
 
-- [ ] `GetLFGBootProposal()` projects the active received proposal, target, reason, vote counts, local vote and time remaining. Inactive state does not open the vote prompt.
-- [ ] `SetLFGBootVote(accept)` records one yes or no vote for an active proposal and publishes the proposal update event so the original prompt closes. It does not submit another vote after the local player votes.
+- [x] `GetLFGBootProposal()` projects the active received proposal, target, reason, vote counts, local vote and time remaining. Inactive state does not open the vote prompt.
+- [x] `SetLFGBootVote(accept)` records one yes or no vote for an active proposal and publishes the proposal update event so the original prompt closes. It does not submit another vote after the local player votes.
 
 ## Implementation inventory
 

@@ -14,3 +14,8 @@ Retail and Forever `PlayerInfoDocumentation.lua:191` declare `C_PlayerInfo.HasVi
 
 ## Out of scope
 3D character rendering and inference of native visibility from appearance geometry.
+
+### Secondary appearance capability
+
+- [ ] `C_Transmog.CanHaveSecondaryAppearanceForSlotID` projects independently supplied slot capability in Retail and Forever (`TransmogDocumentation.lua:11`). The custom-set validation selects eligible secondary sources only for supported slots (Blizzard_TransmogShared.lua:477–514). An empty supplied capability set has no supported slots; native stock policy remains UNKNOWN.
+- Test: `tests/blizzard_transmog_shared_loads.rs::original_custom_set_checks_supplied_secondary_slot_capability`.

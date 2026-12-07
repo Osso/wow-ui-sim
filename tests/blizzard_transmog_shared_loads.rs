@@ -920,7 +920,10 @@ const SECONDARY_APPEARANCE_FIXTURE: &str = r#"
     A_Admin.AddTransmogAppearance(990101, 1, 6948)
     A_Admin.AddTransmogAppearance(990102, 4, 7005)
     function CheckSecondarySlot(slot)
-        local choices = TransmogUtil.GetEmptyItemTransmogInfoList()
+        local choices = {}
+        for i = 1, INVSLOT_LAST_EQUIPPED do
+            choices[i] = {appearanceID = Constants.Transmog.NoTransmogID, secondaryAppearanceID = Constants.Transmog.NoTransmogID}
+        end
         choices[slot].appearanceID = 990101
         choices[slot].secondaryAppearanceID = 990102
         return TransmogUtil.IsValidItemTransmogInfoList(choices)
