@@ -63,22 +63,8 @@ impl SimState {
     /// but shown frames in the order cache avoids rebuilding all strata buckets
     /// when fade animations cross alpha zero.
     fn build_strata_buckets(&mut self) -> Vec<Vec<u64>> {
-        // Step 1: Collect frame IDs per strata (unordered).
-        let mut visible: FxHashSet<u64> = FxHashSet::default();
-        let mut strata_map: Vec<Vec<u64>> = vec![Vec::new(); crate::widget::FrameStrata::COUNT];
-        for id in self.widgets.iter_ids() {
-            let Some(f) = self.widgets.get(id) else {
-                continue;
-            };
-            if !self.frame_belongs_in_strata_bucket(id, f) {
-                continue;
-            }
-            visible.insert(id);
-            let strata = self.frame_bucket_strata(f);
-            strata_map[strata.as_index()].push(id);
-        }
-
-        // Step 2: For each strata, identify roots and DFS-emit in grouped order.
+        let (visible, strata_map) = self.collect_visible_strata();
+        // For each strata, identify roots and DFS-emit in grouped order.
         let mut buckets = vec![Vec::new(); crate::widget::FrameStrata::COUNT];
         for (si, ids) in strata_map.iter().enumerate() {
             let mut region_roots = self.find_strata_region_roots(ids, si, &visible);
@@ -93,6 +79,41 @@ impl SimState {
             self.move_raised_toplevel_segments_after_regular(bucket);
         }
         self.regroup_toplevel_subtrees(buckets)
+    }
+
+    fn collect_visible_strata(&self) -> (FxHashSet<u64>, Vec<Vec<u64>>) {
+        let mut visible = FxHashSet::default();
+        let mut strata_map = vec![Vec::new(); crate::widget::FrameStrata::COUNT];
+        let mut parent_visibility = FxHashMap::default();
+        for id in self.widgets.iter_ids() {
+            let Some(frame) = self.widgets.get(id) else {
+                continue;
+            };
+            if !self.cached_strata_visibility(frame, &mut parent_visibility) {
+                continue;
+            }
+            visible.insert(id);
+            strata_map[self.frame_bucket_strata(frame).as_index()].push(id);
+        }
+        (visible, strata_map)
+    }
+
+    fn cached_strata_visibility(
+        &self,
+        frame: &crate::widget::Frame,
+        parents: &mut FxHashMap<u64, bool>,
+    ) -> bool {
+        let displayed = frame.is_displayed();
+        let uses_parent = frame.alpha > 0.0 && uses_parent_alpha_fallback(frame);
+        if !displayed && !uses_parent {
+            return false;
+        }
+        let Some(parent) = frame.parent_id else {
+            return displayed;
+        };
+        *parents
+            .entry(parent)
+            .or_insert_with(|| self.widgets.is_ancestor_visible(parent))
     }
 
     fn move_raised_toplevel_segments_after_regular(&self, bucket: &mut Vec<u64>) {
