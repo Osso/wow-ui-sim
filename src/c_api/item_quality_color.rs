@@ -4,8 +4,8 @@ use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::global_colors::global_color_rgb;
 use crate::lua_api::methods::create_string;
 use crate::lua_bridge::{FromStack, IntoStack, table_set_rust_fn_static};
-use rilua::LuaResult;
 use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val};
 
 const COLOR_NAMES: [&str; 9] = [
     "ITEM_POOR_COLOR",
@@ -35,9 +35,46 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 
 fn get_color(state: &mut LuaState) -> LuaResult<u32> {
     let quality = i32::from_stack(state, 1)?;
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        return publish_packed_quality(state, quality);
+    }
     let (r, g, b) = named_quality_color(state, quality).unwrap_or(FALLBACK_RGB);
     let hex = create_string(state, &rgb_hex(r, g, b));
     (r, g, b, hex).into_stack(state)
+}
+
+fn publish_packed_quality(state: &mut LuaState, quality: i32) -> LuaResult<u32> {
+    let (packed, text) = super::c_color_overrides::read_item_quality_override(state, quality)
+        .unwrap_or_else(|| named_quality_record(state, quality));
+    let [_, r, g, b] = packed.to_be_bytes();
+    (
+        publish_channel(r),
+        publish_channel(g),
+        publish_channel(b),
+        text,
+    )
+        .into_stack(state)
+}
+
+// VERIFIED: 70688 multiplies by the f32 reciprocal; 70707 divides in f32.
+fn publish_channel(byte: u8) -> f64 {
+    let channel = f32::from(byte);
+    f64::from(if ACTIVE == ClientProfile::WowForever {
+        channel / 255.0_f32
+    } else {
+        channel * (1.0_f32 / 255.0_f32)
+    })
+}
+
+fn named_quality_record(state: &mut LuaState, quality: i32) -> (u32, Val) {
+    // Preserve the simulator's named-global resolver. Native mutable-global
+    // semantics and the named resolver's text formatting remain unverified.
+    let Some((r, g, b)) = named_quality_color(state, quality) else {
+        return (0xffff00ff, create_string(state, "ffff00ff"));
+    };
+    let [r, g, b] = [r, g, b].map(|channel| (channel * 255.0).round() as u8);
+    let packed = u32::from_be_bytes([255, r, g, b]);
+    (packed, create_string(state, &format!("{packed:08x}")))
 }
 
 fn rgb_hex(r: f64, g: f64, b: f64) -> String {

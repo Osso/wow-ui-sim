@@ -5,13 +5,37 @@ fn item_quality_color_reads_current_globals() {
     let env = WowLuaEnv::new().unwrap();
     let getter = if wow_ui_sim::client_profile::ACTIVE == wow_ui_sim::client_profile::ClientProfile::Wrath { "GetItemQualityColor" } else { "C_Item.GetItemQualityColor" };
     env.exec(&format!("__test_quality_getter = {getter}")).unwrap();
-    env.exec(
-        r#"
+    install_quality_channels(&env);
+    env.exec(QUALITY_GLOBALS_PROBE).unwrap();
+}
+
+// Native ordinary RGB publication: Retail 70688, Forever 70707.
+fn install_quality_channels(env: &WowLuaEnv) {
+    use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
+    let modern = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
+    env.exec("qualityBytes = {}").unwrap();
+    for byte in 0..=255 {
+        let channel = if ACTIVE == ClientProfile::Retail {
+            f64::from(byte as f32 * (1.0_f32 / 255.0))
+        } else {
+            f64::from(byte as f32 / 255.0)
+        };
+        env.exec(&format!("qualityBytes[{byte}] = {channel}")).unwrap();
+    }
+    let setup = if modern {
+        "function QualityChannel(i) return qualityBytes[i*16] end; function QualityExpected(v) return qualityBytes[math.floor(v*255+0.5)] end"
+    } else {
+        "function QualityChannel(i) return i/16 end; function QualityExpected(v) return v end"
+    };
+    env.exec(setup).unwrap();
+}
+
+const QUALITY_GLOBALS_PROBE: &str = r#"
         local names = {'ITEM_POOR_COLOR', 'ITEM_STANDARD_COLOR', 'ITEM_GOOD_COLOR',
             'ITEM_SUPERIOR_COLOR', 'ITEM_EPIC_COLOR', 'ITEM_LEGENDARY_COLOR',
             'ITEM_ARTIFACT_COLOR', 'ITEM_SCALING_STAT_COLOR', 'ITEM_WOW_TOKEN_COLOR'}
         for i, name in ipairs(names) do
-            _G[name] = CreateColor(i / 16, (i + 1) / 16, (i + 2) / 16, 1)
+            _G[name] = CreateColor(QualityChannel(i), QualityChannel(i + 1), QualityChannel(i + 2), 1)
         end
         local getter = __test_quality_getter
         for i, name in ipairs(names) do
@@ -20,22 +44,19 @@ fn item_quality_color_reads_current_globals() {
             assert(r == color.r and g == color.g and b == color.b, name)
             assert(type(hex) == 'string', name)
         end
-        ITEM_EPIC_COLOR = CreateColor(0.25, 0.5, 0.75, 1)
+        ITEM_EPIC_COLOR = CreateColor(QualityChannel(4), QualityChannel(8), QualityChannel(12), 1)
         local r, g, b = getter(4)
-        assert(r == 0.25 and g == 0.5 and b == 0.75, 'updated epic')
+        assert(r == QualityChannel(4) and g == QualityChannel(8) and b == QualityChannel(12), 'updated epic')
         ITEM_EPIC_COLOR = nil
         r, g, b = getter(4)
         local cleared = _G.ITEM_EPIC_COLOR
-        assert(r == cleared.r and g == cleared.g and b == cleared.b,
+        assert(r == QualityExpected(cleared.r) and g == QualityExpected(cleared.g) and b == QualityExpected(cleared.b),
             'cleared epic follows global indexing')
         for _, quality in ipairs({-1, 9}) do
             r, g, b = getter(quality)
             assert(r == 1 and g == 0 and b == 1, 'fallback ' .. quality)
         end
-    "#,
-    )
-    .expect("item quality colors reflect current globals and magenta fallback");
-}
+    "#;
 
 /// The native function resolves the named colour globals (see
 /// `native-evidence-70688/GetItemQualityColor.md` sections 3 and 7), so a
