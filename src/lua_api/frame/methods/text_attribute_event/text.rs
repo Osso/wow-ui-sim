@@ -575,17 +575,10 @@ fn sync_tooltip_text(
     Ok(())
 }
 
-fn show_tooltip_from_set_text(state: &LuaState, id: u64) -> LuaResult<()> {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    let mut sim = borrow_state_mut(state)?;
-    // INFERRED: the original Time Left hover has no separate Show call.
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::Ptr) {
-        crate::lua_api::frame::methods::widgets::size_tooltip_on_native_trigger(
-            state, &mut sim, id,
-        );
-    }
-    sim.set_frame_visible(id, true);
-    Ok(())
+fn show_tooltip_from_set_text(state: &mut LuaState, id: u64) -> LuaResult<()> {
+    // VERIFIED (R88h200, Retail 70688 and Forever 70707): SetText adds the row,
+    // then Show synchronously lays out the owned tooltip.
+    crate::lua_api::frame::methods::core_state::visibility::show_or_hide(state, id, true)
 }
 
 fn set_text_secret_origin(state: &LuaState, id: u64, secret: bool) -> LuaResult<()> {

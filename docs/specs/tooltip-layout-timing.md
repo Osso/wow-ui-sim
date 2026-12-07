@@ -10,6 +10,11 @@ This clears content and ownership without resizing. An owned, allowed-empty
 `Show` can size empty content. The original `ProcessInfo` consumer follows
 these rules even when its supplied `lines` table is empty. Native evidence: WM63-L4 and WM63-L23, Retail 12.1.5.70688.
 
+**VERIFIED (R88h200, Retail 70688 and Forever 70707):** A successful `SetText`
+adds the row and calls `Show` internally. `Show` sizes content synchronously
+when the tooltip has an owner. No later tick or explicit Lua `Show` call is
+needed for the original Black Market Time Left hover.
+
 These timing rules do not establish native font metrics, markup widths, or
 money and status-bar heights. The simulator's font sizes and line-height
 multiplier are estimates, not native measurements. GUI builds use glyph-backed
