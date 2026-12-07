@@ -46,6 +46,15 @@ fn repair_quote(sim: &SimState) -> Option<i64> {
     }))
 }
 
+/// The individual owned-bag quote uses the same damage price as repair settlement.
+pub(crate) fn bag_repair_quote(sim: &SimState, slot: (i32, i32)) -> Option<i64> {
+    if !sim.merchant_frame_open || !sim.merchant_repair_capable || !(0..=5).contains(&slot.0) {
+        return None;
+    }
+    let item = sim.bag_items.get(&slot)?;
+    Some(price_damage(sim, item.item_id, item.durability?))
+}
+
 fn price_damage(sim: &SimState, id: u32, (current, maximum): (u32, u32)) -> i64 {
     let lost = maximum.saturating_sub(current);
     if lost == 0 {
@@ -110,22 +119,16 @@ pub(crate) fn repair_bag_click(state: &mut LuaState, slot: (i32, i32)) -> LuaRes
 }
 
 fn pay_and_restore_bag_item(sim: &mut SimState, slot: (i32, i32)) -> bool {
-    if !sim.merchant_frame_open || !sim.merchant_repair_capable || !(0..=5).contains(&slot.0) {
-        return false;
-    }
-    let Some(item) = sim.bag_items.get(&slot) else {
-        return false;
-    };
-    let Some(durability) = item.durability else {
+    let Some(cost) =
+        bag_repair_quote(sim, slot).filter(|&cost| cost > 0 && sim.player.money >= cost)
+    else {
         return false;
     };
-    let cost = price_damage(sim, item.item_id, durability);
-    if cost <= 0 || sim.player.money < cost {
-        return false;
-    }
     sim.player.money -= cost;
     if let Some(item) = sim.bag_items.get_mut(&slot) {
-        item.durability = Some((durability.1, durability.1));
+        if let Some((current, maximum)) = &mut item.durability {
+            *current = *maximum;
+        }
     }
     true
 }
