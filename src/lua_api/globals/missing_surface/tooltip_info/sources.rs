@@ -134,6 +134,7 @@ pub(super) fn tooltip_for_bag_item(state: &mut LuaState, bag: i32, slot: i32) ->
         slot,
         Some(RetailSellPriceRequest::bag_item(bag, slot)),
     );
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     stamp_bag_repair_cost(state, tooltip, bag, slot);
     stamp_bag_item_guid(state, tooltip, bag, slot);
     tooltip
@@ -164,11 +165,8 @@ fn stamp_bag_item_guid(state: &mut LuaState, tooltip: Val, bag: i32, slot: i32) 
 
 // VERIFIED R88n.4b: a positive queried Retail cost is a top-level integer.
 // INFERRED Forever: the identical original item postcall reads that field.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn stamp_bag_repair_cost(state: &mut LuaState, tooltip: Val, bag: i32, slot: i32) {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
-        return;
-    }
     let Some(cost) = bag_tooltip_repair_quote(state, bag, slot).filter(|cost| *cost > 0) else {
         return;
     };
@@ -178,6 +176,7 @@ fn stamp_bag_repair_cost(state: &mut LuaState, tooltip: Val, bag: i32, slot: i32
     state.top = saved_top;
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn bag_tooltip_repair_quote(state: &LuaState, bag: i32, slot: i32) -> Option<i64> {
     let sim = borrow_state(state).ok()?;
     sim.get_bag_item(bag, slot)?;
