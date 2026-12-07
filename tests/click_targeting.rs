@@ -709,6 +709,7 @@ fn blizzard_secure_action_button_macrotext_targets_unit(env: &WowLuaEnv) {
 
         install_test_error_handler(&env);
         env.exec("ClearTarget()").expect("clear target");
+        env.state().borrow_mut().party_group_active = true;
 
         env.exec(r#"
             local btn = CreateFrame("Button", "TestMacroTextBtn", UIParent, "SecureActionButtonTemplate")
