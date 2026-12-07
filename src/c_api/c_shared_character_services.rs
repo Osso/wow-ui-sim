@@ -23,12 +23,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 
     let namespace = ensure_namespace(state, "C_SharedCharacterServices")?;
     if ACTIVE == ClientProfile::Retail {
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "GetUpgradeDistributions",
-            get_upgrade_distributions,
-        )?;
+        register_retail(state, namespace)?;
     }
     table_set_rust_fn_static(
         state,
@@ -92,4 +87,62 @@ fn set_promotional_popup_seen(state: &mut LuaState) -> LuaResult<u32> {
         if seen { "1" } else { "0" },
     );
     Ok(0)
+}
+
+fn register_retail(
+    state: &mut LuaState,
+    ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    for (name, function) in [
+        (
+            "GetUpgradeDistributions",
+            get_upgrade_distributions as rilua::RustFn,
+        ),
+        ("GetLastSeenCharacterUpgradePopup", last_seen_upgrade),
+        ("GetLastSeenExpansionTrialPopup", last_seen_trial),
+        ("SetCharacterUpgradePopupSeen", set_seen_upgrade),
+        ("SetExpansionTrialPopupSeen", set_seen_trial),
+    ] {
+        table_set_rust_fn_static(state, ns, name, function)?;
+    }
+    Ok(())
+}
+
+// VERIFIED R88h190 (Retail 70688): numeric expansion IDs and persistent CVar mappings.
+const UPGRADE_POPUP: &str = "seenCharacterUpgradePopup";
+const TRIAL_POPUP: &str = "seenExpansionTrialPopup";
+
+fn read_seen(state: &mut LuaState, key: &str) -> LuaResult<u32> {
+    let value = borrow_state(state)?
+        .cvars
+        .get(key)
+        .and_then(|s| s.parse::<i32>().ok())
+        .ok_or_else(|| rilua::runtime_error("invalid popup expansion CVar"))?;
+    state.push(Val::Num(f64::from(value)));
+    Ok(1)
+}
+
+fn write_seen(state: &mut LuaState, key: &str) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let expansion = i32::from_stack(state, 1)?;
+    borrow_state_mut(state)?
+        .cvars
+        .set(key, &expansion.to_string());
+    Ok(0)
+}
+
+fn last_seen_upgrade(state: &mut LuaState) -> LuaResult<u32> {
+    read_seen(state, UPGRADE_POPUP)
+}
+
+fn last_seen_trial(state: &mut LuaState) -> LuaResult<u32> {
+    read_seen(state, TRIAL_POPUP)
+}
+
+fn set_seen_upgrade(state: &mut LuaState) -> LuaResult<u32> {
+    write_seen(state, UPGRADE_POPUP)
+}
+
+fn set_seen_trial(state: &mut LuaState) -> LuaResult<u32> {
+    write_seen(state, TRIAL_POPUP)
 }

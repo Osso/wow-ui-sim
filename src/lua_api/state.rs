@@ -298,6 +298,7 @@ macro_rules! build_empty_sim_state {
             pet_journal_search: Default::default(),
             anima_diversion: AnimaDiversionState::default(),
             garrison_talents: GarrisonTalentState::default(),
+            monument: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             garrison_mission_lists: Default::default(),
             hyperlink_tooltip: Default::default(),

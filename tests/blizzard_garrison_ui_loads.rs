@@ -990,3 +990,44 @@ fn original_mission_hover_displays_each_supplied_threat(env: &WowLuaEnv) {
     "#).unwrap();
 }
 }
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn original_monument_panel_previews_saves_and_reverts_supplied_trophies(env: &WowLuaEnv) {
+    load_garrison_dependencies_after_fork(env);
+    load_addon(&env.loader_env(), &garrison_ui_toc()).unwrap();
+    for (base, first, second, extra) in [(700, "First", "Second", false), (900, "Third", "Fourth", true)] {
+        supply_monument(env, base, first, second, extra);
+        env.fire_event("GARRISON_MONUMENT_SHOW_UI").unwrap();
+        env.exec(&format!("assert(GarrisonMonumentFrame:IsShown()); assert(GarrisonMonumentFrame.Text:GetText() == '{first}')")).unwrap();
+        env.exec("GarrisonMonuntmentFrame_UpdateSelectedTrophyID(1)").unwrap();
+        env.exec(&format!("assert(GarrisonMonumentFrame.Text:GetText() == '{second}'); assert(not GarrisonMonumentFrame.Body.Lock:IsShown())")).unwrap();
+        assert_eq!(env.state().borrow().monument.preview_id, Some(base+2));
+        env.exec("GarrisonMonuntmentFrame_SaveSelection()").unwrap();
+        assert_eq!(env.state().borrow().monument.saved_id, Some(base+2));
+        env.exec("GarrisonMonuntmentFrame_UpdateSelectedTrophyID(1); assert(GarrisonMonumentFrame.Body.Lock:IsShown())").unwrap();
+        assert_eq!(env.state().borrow().monument.preview_id, Some(base+3));
+        env.exec("GarrisonMonuntmentFrame_SaveSelection()").unwrap();
+        assert_eq!(env.state().borrow().monument.preview_id, Some(base+2));
+        if extra {
+            env.exec("GarrisonMonuntmentFrame_UpdateSelectedTrophyID(1); assert(GarrisonMonumentFrame.Text:GetText() == 'Extra')").unwrap();
+        }
+        env.exec("GarrisonMonuntmentFrame_UpdateSelectedTrophyID(1); assert(not GarrisonMonumentFrame.Body.Lock:IsShown())").unwrap();
+        assert_eq!(env.state().borrow().monument.preview_id, Some(0));
+        env.exec("GarrisonMonuntmentFrame_UpdateSelectedTrophyID(-1)").unwrap();
+        assert_eq!(env.state().borrow().monument.preview_id, Some(base + if extra {4} else {3}));
+    }
+}
+}
+
+#[cfg(feature = "client-retail")]
+fn supply_monument(env: &WowLuaEnv, base: u32, first: &str, second: &str, extra: bool) {
+    use wow_ui_sim::c_api::c_trophy::{MATCH_CONDITION_SUCCESS, MonumentState, MonumentTrophy};
+    let mut trophies: Vec<_> = [(base+1, first, MATCH_CONDITION_SUCCESS),
+        (base+2, second, MATCH_CONDITION_SUCCESS), (base+3, "Locked", 34)]
+        .into_iter().map(|(id,name,lock_code)| MonumentTrophy {id,name:Some(name.to_string()),lock_code,lock_reason:0}).collect();
+    if extra {
+        trophies.push(MonumentTrophy {id:base+4,name:Some("Extra".to_string()),lock_code:MATCH_CONDITION_SUCCESS,lock_reason:0});
+    }
+    env.state().borrow_mut().monument = MonumentState {trophies, saved_id: Some(base+1), preview_id: Some(base+1)};
+}
