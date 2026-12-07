@@ -844,6 +844,8 @@ fn register_core_utility_tables(state: &mut LuaState) -> LuaResult<()> {
     register_observation_query_tables(state)?;
     c_cvar_info::register(state)?;
     c_engraving::register(state)?;
+    #[cfg(feature = "client-retail")]
+    c_lore_text::register(state)?;
     c_social_restrictions::register(state)?;
     c_social_ui::register(state)?;
     restricted_actions::register(state)?;
