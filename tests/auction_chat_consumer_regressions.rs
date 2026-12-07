@@ -378,12 +378,19 @@ check(true)
 local function toggle(expected)
     if list.FilterDropdown:IsMenuOpen() then list.FilterDropdown:CloseMenu() end
     list.FilterDropdown:OpenMenu(); tick()
-    local checkbox = assert(find(function(f)
+    local checkbox = find(function(f)
         return f.fontString and f.fontString:GetText() == PROFESSION_RECIPES_IS_FIRST_CRAFT
             and f.GetElementDescription and f:IsObjectType('Button')
-    end))
-    assert(checkbox:IsEnabled() and checkbox:GetElementDescription():IsSelected() == not expected)
-    checkbox:Click(); tick(); tick()
+    end)
+    if forever then
+        assert(not checkbox, 'Camelot filter menu must not publish First Craft Bonus')
+        list.FilterDropdown:CloseMenu()
+        C_TradeSkillUI.SetOnlyShowFirstCraftRecipes(expected)
+    else
+        assert(checkbox and checkbox:IsEnabled() and checkbox:GetElementDescription():IsSelected() == not expected)
+        checkbox:Click()
+    end
+    tick(); tick()
     if list.FilterDropdown:IsMenuOpen() then list.FilterDropdown:CloseMenu() end
     assert(C_TradeSkillUI.GetOnlyShowFirstCraftRecipes() == expected)
 end
