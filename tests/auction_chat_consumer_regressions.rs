@@ -292,3 +292,137 @@ for _, sample in ipairs(samples) do
 end
 for _, sample in ipairs(samples) do selectRecipe(sample); first(sample, false) end
 "#;
+
+#[test]
+fn original_category_filter_weapons() {
+    category_filter("weapon", 1728);
+}
+
+#[test]
+fn original_category_filter_armor() {
+    category_filter("armor", 221125);
+}
+
+fn category_filter(category: &str, item: i32) {
+    replay(&format!("{HELPERS}\nlocal price1,price2,price3=2500,200,9000\n{BROWSE}\nlocal category,item='{category}',{item}\n{CATEGORY}"));
+}
+
+const CATEGORY: &str = r#"
+local panel = AuctionHouseFrame
+local function button()
+    return assert(find(function(b)
+        return b.type == 'category' and b.Text and b.Text:GetText()
+            and b.Text:GetText():lower():find(category, 1, true) and b:IsObjectType('Button')
+    end))
+end
+local function check(rows, expected)
+    local ids = {}
+    for _, row in ipairs(rows) do ids[#ids+1] = row.itemKey.itemID end
+    table.sort(ids)
+    local actual = table.concat(ids, ',')
+    assert(actual == expected, category..' browse IDs: '..actual..' expected '..expected)
+end
+assert(button():IsEnabled()); button():Click(); tick()
+assert(panel:GetCategoriesList():GetSelectedCategory() == button().categoryIndex)
+panel.SearchBar.SearchButton:Click(); tick()
+check(C_AuctionHouse.GetBrowseResults(), tostring(item))
+check(root.browseResults, tostring(item))
+button():Click(); tick()
+assert(panel:GetCategoriesList():GetSelectedCategory() == nil)
+panel.SearchBar.SearchButton:Click(); tick()
+check(C_AuctionHouse.GetBrowseResults(), '1728,2840,221125')
+check(root.browseResults, '1728,2840,221125')
+"#;
+
+#[test]
+fn original_first_craft_filter_pants() {
+    first_craft_filter(2662, "Copper Chain Pants", 2840, 2852, 4, 2660, "Rough Sharpening Stone");
+}
+
+#[test]
+fn original_first_craft_filter_stone() {
+    first_craft_filter(2660, "Rough Sharpening Stone", 2835, 2862, 1, 2662, "Copper Chain Pants");
+}
+
+fn first_craft_filter(recipe: i32, name: &str, reagent: i32, output: i32, cost: i32, other: i32, other_name: &str) {
+    replay(&format!("{HELPERS}\nlocal forever={}\nlocal recipe,name,reagent,output,cost,other,otherName={recipe},'{name}',{reagent},{output},{cost},{other},'{other_name}'\n{FIRST_CRAFT_FILTER}", cfg!(feature = "client-wowforever")));
+}
+
+const FIRST_CRAFT_FILTER: &str = r#"
+A_Admin.ClearBags(); A_Admin.AddBagItem(0,4,reagent,28)
+if forever then OpenProfessionUIToSkillLine(164)
+else ToggleProfessionsBook(); PrimaryProfession1SpellButtonBottom:Click() end
+tick(); tick()
+local page = ProfessionsFrame.CraftingPage
+local list = page.RecipeList
+assert(page:IsVisible())
+local function row(label)
+    for _, r in list.ScrollBox:EnumerateFrames() do
+        if r:IsVisible() and r.Label and r.Label:GetText() == label then return r end
+    end
+end
+local function check(completedVisible)
+    local seen = {}
+    for _, id in ipairs(C_TradeSkillUI.GetFilteredRecipeIDs()) do seen[id] = true end
+    assert((seen[recipe] == true) == completedVisible, 'first-craft filtered ID '..recipe)
+    assert(seen[other] and row(otherName), 'eligible recipe disappeared')
+    assert((row(name) ~= nil) == completedVisible, 'first-craft visible row '..recipe)
+end
+check(true)
+assert(row(name)):Click(); tick()
+assert(page.SchematicForm:GetRecipeInfo().recipeID == recipe and page.CreateButton:IsEnabled())
+page.CreateButton:Click(); A_Admin.AdvanceTime(5); tick()
+assert(C_Item.GetItemCount(reagent) == 28-cost and C_Item.GetItemCount(output) == 1)
+assert(not C_TradeSkillUI.IsRecipeFirstCraft(recipe) and C_TradeSkillUI.IsRecipeFirstCraft(other))
+check(true)
+local function toggle(expected)
+    if list.FilterDropdown:IsMenuOpen() then list.FilterDropdown:CloseMenu() end
+    list.FilterDropdown:OpenMenu(); tick()
+    local checkbox = assert(find(function(f)
+        return f.fontString and f.fontString:GetText() == PROFESSION_RECIPES_IS_FIRST_CRAFT
+            and f.GetElementDescription and f:IsObjectType('Button')
+    end))
+    assert(checkbox:IsEnabled() and checkbox:GetElementDescription():IsSelected() == not expected)
+    checkbox:Click(); tick(); tick()
+    if list.FilterDropdown:IsMenuOpen() then list.FilterDropdown:CloseMenu() end
+    assert(C_TradeSkillUI.GetOnlyShowFirstCraftRecipes() == expected)
+end
+toggle(true); check(false)
+toggle(false); check(true)
+"#;
+
+#[test]
+fn original_stance_hover_first_aura() {
+    stance_hover(1, if cfg!(feature = "client-wowforever") { 643 } else { 465 });
+}
+
+#[test]
+fn original_stance_hover_second_aura() {
+    stance_hover(2, if cfg!(feature = "client-wowforever") { 7294 } else { 32223 });
+}
+
+fn stance_hover(slot: i32, id: i32) {
+    replay(&format!("{HELPERS}\nlocal slot,id={slot},{id}\n{STANCE_HOVER}"));
+}
+
+const STANCE_HOVER: &str = r#"
+A_Admin.SetPlayerLevel(22); A_Admin.SetPlayerClass(2)
+SetCVar('UberTooltips', '1'); tick()
+local button = assert(_G['StanceButton'..slot])
+assert(button:IsVisible() and GetCVarBool('UberTooltips'))
+local _, _, _, actual = GetShapeshiftFormInfo(slot)
+assert(actual == id, 'unexpected form ID '..tostring(actual))
+local spell = C_TooltipInfo.GetSpellByID(id)
+local description = C_Spell.GetSpellDescription(id)
+assert(description and description ~= '' and #spell.lines > 1)
+A_Admin.SetMouseOverFrame(button)
+button:GetScript('OnEnter')(button, true)
+assert(GameTooltip:IsVisible() and GameTooltip:IsOwned(button))
+assert(GameTooltipTextLeft1:GetText() == C_Spell.GetSpellName(id))
+assert(GameTooltip:NumLines() == #spell.lines, 'stance tooltip missing spell lines '..id)
+local found = false
+for i = 2, GameTooltip:NumLines() do
+    if _G['GameTooltipTextLeft'..i]:GetText() == description then found = true end
+end
+assert(found, 'stance tooltip missing description '..id)
+"#;
