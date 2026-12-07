@@ -46,10 +46,6 @@ function GetPhysicalScreenSize()
     return width, height
 end
 
-function GetScreenDPIScale()
-    return 1
-end
-
 function ConvertPixelsToUI(pixels, scale)
     local _, _, _, physicalHeight = __wow_get_screen_metrics()
     return pixels * {UI_REFERENCE_HEIGHT} / (physicalHeight * scale)
@@ -169,6 +165,20 @@ impl WowLuaEnv {
             ));
         }
         self.state.borrow_mut().display_scale_inputs = (default, min, max);
+        Ok(())
+    }
+
+    /// Supply backend DPI and the live current/reference sizes used by the DPI query.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub fn set_screen_dpi_inputs(&self, backend: f32, current: u32, reference: u32) -> Result<()> {
+        if !backend.is_finite() || backend <= 0.0 {
+            return Err(crate::Error::Other(
+                "backend DPI scale must be finite and positive".into(),
+            ));
+        }
+        let mut state = self.state.borrow_mut();
+        state.screen_dpi_scale = backend;
+        state.screen_dpi_sizes = (current, reference);
         Ok(())
     }
 

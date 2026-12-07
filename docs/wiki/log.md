@@ -2,6 +2,10 @@
 
 Recorded the R88h202 behavior and selected Forever routes in [[consumer-selection-and-red-proof]].
 
+## [2026-12-07] implementation | Checkout DPI, profession selection, and unit spell clicks
+
+Recorded the R88h204 native limits and selected UI routes in [[consumer-selection-and-red-proof]].
+
 ## [2026-12-07] implementation | LFG and Recruit-A-Friend consumers
 
 Recorded the R88h197 backfill, queue and claim evidence in [[consumer-selection-and-red-proof]].

@@ -3,6 +3,31 @@
 use crate::common::blizzard_addon_harness::with_blizzard_addon_startup_shape;
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[cfg(feature = "client-retail")]
+const READ_BLACKSMITHING_SELECTION: &str = r#"
+    local slot = assert(C_SpellBook.FindSpellBookSlotForSpell(2018, true))
+    local parent = CreateFrame("Frame")
+    parent.spellOffset = slot - 1
+    local button = CreateFrame("CheckButton", nil, parent)
+    button:SetID(1)
+    ProfessionSpellButtonMixin.UpdateSelection(button)
+    return button:GetChecked()
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn professions_book_checks_only_the_open_profession() {
+    with_blizzard_addon_startup_shape(&["Blizzard_ProfessionsBook"], &[], |env, loaded| {
+        assert!(loaded.iter().any(|name| name == "Blizzard_ProfessionsBook"));
+        let checked = [164, 186].map(|skill_line| {
+            env.state().borrow_mut().crafting.active_base_profession_id = Some(skill_line);
+            env.eval::<bool>(READ_BLACKSMITHING_SELECTION)
+                .expect("original profession selection update")
+        });
+        assert_eq!(checked, [true, false]);
+    });
+}
+
 fn env() -> WowLuaEnv {
     WowLuaEnv::new().expect("Failed to create Lua environment")
 }

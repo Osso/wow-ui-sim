@@ -12,7 +12,7 @@ Tracker `lt-39c0`, comment `1090`, supplies VERIFIED Retail **12.1.5.70688** con
 | `C_SpellBook.GetSpellBookItemAutoCast` | Missing/unsupported item, zero resolved ID or missing Spell record: zero values. Represented supported record with absent candidate/flag state: two false booleans. No pet-book order is inferred from the membership set or action-bar indices. |
 | `C_SpellBook.GetSpellBookItemLossOfControlCooldownInfo` | Retail item rejection or failed query: zero values. Supplied successful decoded query: one fresh five-field table. Sibling `C_Spell` absence behavior is not changed incidentally. |
 | `GetCallPetSpellInfo` | **VERIFIED (Retail 12.1.5.70688):** zero values for missing membership/invalid index; `(index, pet-info name-or-nil)` for indices 0–4, preserving empty strings. Retail now reads explicit empty-default host inputs; same-build ID rows and runtime name writers remain UNKNOWN. |
-| `IsSelectedSpellBookItem` | Numeric-slot versus name form, invalid-slot errors, checked conversion, and missing-slot/name arity. Existing represented player rows remain an explicitly unselected seam; native variant/effect/selection caches are absent. |
+| `IsSelectedSpellBookItem` | Numeric-slot versus name form, invalid-slot errors, checked conversion, and missing-slot/name arity. The represented profession action rows now read the [profession-selection model](../../specs/profession-spell-selection.md). Other native effect and variant routes remain unmodeled. |
 | `C_SpellBook.GetOverrideSpell` | UNKNOWN outside-census publication, no selected Retail consumer: retire both Rust publication and fallback on Retail only. |
 | `_G.GetSpellInfo` | UNKNOWN outside-census publication; no identified Retail producer or selected caller, so no new alias or removal needed. Preserve existing non-Retail publishers. |
 | `_G.GetSpellBookItemInfo` | UNKNOWN publication; retire Retail fallback after selected-consumer audit. Preserve other profiles' existing producers. |
@@ -57,7 +57,7 @@ All four original-consumer baseline selectors passed after the authentic UI-cach
 ## Sources
 
 - Tracker `lt-39c0` description and comment `1090` — full R88m.4 evidence and bounded delivery rules.
-- [C_SpellBook](../../../src/c_api/c_spell_book.rs), [legacy input seams](../../../src/lua_api/workarounds/temporary/retail_spellbook_legacy.rs), [legacy aliases](../../../src/lua_api/workarounds/temporary/legacy_spell_globals.rs), [bootstrap defaults](../../../src/lua_api/workarounds/temporary/spell_book_static_defaults.rs).
+- [C_SpellBook](../../../src/c_api/c_spell_book.rs), [legacy input seams](../../../src/lua_api/globals/real/profession_spell_selection.rs), [legacy aliases](../../../src/lua_api/workarounds/temporary/legacy_spell_globals.rs), [bootstrap defaults](../../../src/lua_api/workarounds/temporary/spell_book_static_defaults.rs).
 - [Item API tests](../../../tests/spellbook_r88m4_items.rs), [original item consumers](../../../tests/spellbook_r88m4_consumer_items.rs), [Find consumers](../../../tests/spellbook_r88m4_consumer_find.rs), [alias boundary tests](../../../tests/spellbook_r88m4_aliases.rs).
 - [Earlier LoC output spec](../../specs/spell-book-loss-of-control-outputs.md) — prior supplied-DTO policy; R88m.4 supersedes Retail book one-nil absence claims, not sibling Spell policy.
 

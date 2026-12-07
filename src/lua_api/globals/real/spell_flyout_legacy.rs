@@ -4,14 +4,17 @@
 //! flyout queries. Retail and Forever `GetCallPetSpellInfo` read host-supplied
 //! spell/index candidates and current-player pet names.
 
+#[cfg(feature = "client-retail")]
 use crate::c_api::parse_numeric_string;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::table_set_rust_fn_static;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 use crate::lua_bridge::{FromStack, TableBuilder, stack_val};
+use rilua::LuaResult;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+use rilua::Val;
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
 
 pub(crate) fn register_legacy_spell_flyout_globals(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(
@@ -36,6 +39,7 @@ pub(crate) fn register_legacy_spell_flyout_globals(state: &mut LuaState) -> LuaR
     Ok(())
 }
 
+#[cfg(feature = "client-retail")]
 pub(crate) fn numeric(state: &LuaState, value: Val) -> Option<f64> {
     match value {
         Val::Num(number) => Some(number),
@@ -48,6 +52,7 @@ pub(crate) fn numeric(state: &LuaState, value: Val) -> Option<f64> {
     }
 }
 
+#[cfg(feature = "client-retail")]
 pub(crate) fn signed_integer(number: f64) -> LuaResult<i32> {
     if !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&number) {
         return Err(rilua::runtime_error(format!(

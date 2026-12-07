@@ -4,6 +4,7 @@
 const PROFILE_LUA: &str = r#"
 do
     local interaction = Enum.ClickBindingType.Interaction
+    local spell = Enum.ClickBindingType.Spell
     local target = Enum.ClickBindingInteraction.Target
     local menu = Enum.ClickBindingInteraction.OpenContextMenu
 
@@ -72,26 +73,75 @@ do
     function C_ClickBindings.ResetCurrentProfile()
         profile = defaults()
     end
+
+    return function(button, modifiers)
+        local info = find_binding(button, modifiers)
+        if info and info.type == spell then
+            return info.actionID
+        end
+    end
 end
 "#;
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
-    lua.exec(PROFILE_LUA)?;
-    if matches!(
-        crate::client_profile::ACTIVE,
-        crate::client_profile::ClientProfile::Retail
-            | crate::client_profile::ClientProfile::WowForever
-    ) {
-        register_tutorial(lua.state_mut())?;
+    let profile = lua.load_bytes(PROFILE_LUA.as_bytes(), "=(string)")?;
+    let returns = lua.call_function(&profile, &[])?;
+    let Some(&lookup @ Val::Function(_)) = returns.first() else {
+        return Err(
+            rilua::runtime_error("click binding profile did not publish its spell lookup").into(),
+        );
+    };
+    let state = lua.state_mut();
+    if has_modeled_click_execution() {
+        register_tutorial(state)?;
+        register_execution(state, lookup)?;
     }
     Ok(())
 }
 
 use crate::c_api::helpers::ensure_namespace;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut};
-use crate::lua_bridge::table_set_rust_fn_static;
+use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::globals::{combat_verbs, real::protected_globals};
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, call_function_state, registry_get, registry_set,
+};
+use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
+
+const LOOKUP_SPELL_BINDING: &str = "__wow_lookup_spell_click_binding";
+
+pub(crate) fn has_modeled_click_execution() -> bool {
+    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+}
+
+fn register_execution(state: &mut LuaState, lookup: Val) -> LuaResult<()> {
+    // Retail and Forever ClickBindingsDocumentation.lua:26–36.
+    registry_set(state, LOOKUP_SPELL_BINDING, lookup);
+    let namespace = ensure_namespace(state, "C_ClickBindings")?;
+    table_set_rust_fn_static(state, namespace, "ExecuteBinding", execute_binding)
+}
+
+fn execute_binding(state: &mut LuaState) -> LuaResult<u32> {
+    if protected_globals::refuse_tainted_caller(state)? {
+        return Ok(0);
+    }
+    let unit = String::from_stack(state, 1)?;
+    let button = rilua::table_security::unwrap_secret(state, stack_val(state, 2))?;
+    let modifiers = rilua::table_security::unwrap_secret(state, stack_val(state, 3))?;
+    if !matches!((button, modifiers), (Val::Str(_), Val::Num(_))) {
+        return Err(rilua::runtime_error(
+            "C_ClickBindings.ExecuteBinding: expected button and modifiers",
+        ));
+    }
+    let lookup = registry_get(state, LOOKUP_SPELL_BINDING);
+    if let Val::Num(id) = call_function_state(state, lookup, &[button, modifiers])?
+        && id == f64::from(id as u32)
+    {
+        combat_verbs::execute_spell_on_unit(state, id as u32, &unit)?;
+    }
+    Ok(0)
+}
 
 fn register_tutorial(state: &mut LuaState) -> LuaResult<()> {
     // Retail/Forever ClickBindingsDocumentation.lua:80–86, 105–107.

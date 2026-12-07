@@ -1,7 +1,5 @@
 //! Simulator inputs drive real timed casts; events are never injected by tests.
-use super::{
-    apply_spec_change, apply_spell_effect, extract_completed_cast, fire_cast_complete_events,
-};
+use super::{extract_completed_cast, tick_casting};
 use crate::lua_api::WowLuaEnv;
 
 fn listen(env: &WowLuaEnv) {
@@ -25,11 +23,7 @@ fn listen(env: &WowLuaEnv) {
 }
 
 fn complete(env: &WowLuaEnv) {
-    if let Some((id, spell)) = extract_completed_cast(env.state()) {
-        fire_cast_complete_events(env, id, spell);
-        apply_spell_effect(env.state(), env, spell);
-        apply_spec_change(env.state(), env);
-    }
+    tick_casting(env);
 }
 
 #[test]

@@ -51,12 +51,6 @@ if mapvalues == nil then
   end
 end
 
-if GetScreenDPIScale == nil then
-  function GetScreenDPIScale()
-    return 1
-  end
-end
-
 if difftime == nil then
   if os ~= nil and os.difftime ~= nil then
     difftime = os.difftime
@@ -174,6 +168,8 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(GET_TEXT_DEFAULT_LUA)?;
     lua.exec(FORMATTING_UTILITY_DEFAULTS_LUA)?;
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    lua.exec("if GetScreenDPIScale == nil then function GetScreenDPIScale() return 1 end end")?;
     #[cfg(not(any(feature = "retail-12-0-5", feature = "client-wowforever")))]
     lua.exec(ABBREVIATION_DEFAULTS_LUA)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
