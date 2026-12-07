@@ -6,8 +6,8 @@
 use super::helpers::allocate_lua_value_from_json;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{
-    borrow_state, borrow_state_mut, create_string, create_table, registry_get, registry_set,
-    table_set_static,
+    borrow_state, borrow_state_mut, call_function_state, create_string, create_table, registry_get,
+    registry_set, table_get_static, table_set_static,
 };
 use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::gc::arena::GcRef;
@@ -314,7 +314,38 @@ fn set_vendor_items(state: &mut LuaState) -> LuaResult<u32> {
     borrow_state_mut(state)?.perks_program.vendor_items = items;
     // INFERRED R88ep: notify the vendor consumer after supplied catalog changes.
     dispatch_event(state, "PERKS_PROGRAM_DATA_REFRESH")?;
+    if ACTIVE == ClientProfile::Retail {
+        publish_cart_price_refresh(state)?;
+    }
     Ok(0)
+}
+
+fn publish_cart_price_refresh(state: &mut LuaState) -> LuaResult<()> {
+    let count = current_cart_size(state);
+    if count == 0 {
+        return Ok(());
+    }
+    // The original cart recalculates its quote and purchase control on UpdateCart.
+    let registry = super::global_val(state, "EventRegistry");
+    let trigger = table_get_static(state, registry, "TriggerEvent");
+    let event = create_string(state, "PerksProgram.UpdateCart");
+    call_function_state(state, trigger, &[registry, event, Val::Num(count as f64)])?;
+    Ok(())
+}
+
+fn current_cart_size(state: &mut LuaState) -> usize {
+    let panel = super::global_val(state, "PerksProgramFrame");
+    let products = table_get_static(state, panel, "ProductsFrame");
+    let cart = table_get_static(state, products, "PerksProgramShoppingCartFrame");
+    let Val::Table(items) = table_get_static(state, cart, "cartItems") else {
+        return 0;
+    };
+    state
+        .gc
+        .tables
+        .get(items)
+        .unwrap()
+        .len(&state.gc.string_arena)
 }
 
 fn set_currency_amount(state: &mut LuaState) -> LuaResult<u32> {
