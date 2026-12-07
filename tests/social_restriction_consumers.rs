@@ -774,3 +774,65 @@ fn original_chat_rewrite_restores_retained_text() {
         "#).unwrap();
     });
 }
+
+#[test]
+fn original_chat_uncensor_reveals_selected_lines() {
+    with_full_game_ui(|env| {
+        env.exec(r#"
+            for _, id in ipairs({281, 492}) do
+                A_Admin.SetRetainedChatLineText(id, 'A message ' .. id)
+                A_Admin.SetChatLineCensored(id, true)
+            end
+            assert(C_ChatInfo.IsChatLineCensored(281) and C_ChatInfo.IsChatLineCensored(492))
+            for _, id in ipairs({281, 492}) do
+                assert(LinkUtil.ProcessLink('censoredmessage:' .. id, '', {}) == LinkProcessorResponse.Handled)
+                assert(not C_ChatInfo.IsChatLineCensored(id), 'uncensor did not clear selected line ' .. id)
+                assert(C_ChatInfo.IsChatLineCensored(492) == (id == 281))
+            end
+        "#).unwrap();
+    });
+}
+
+#[test]
+fn original_chat_rewrite_drops_selected_pending_messages() {
+    with_full_game_ui(|env| {
+        env.exec(CAUTIONARY_REWRITE).unwrap();
+    });
+}
+
+const CAUTIONARY_REWRITE: &str = r#"
+    local ids = {631, 632}
+    for _, id in ipairs(ids) do
+        A_Admin.SetCautionaryChatMessagePending(id)
+    end
+    for _, id in ipairs(ids) do
+        assert(A_Admin.GetCautionaryChatMessageResponse(id))
+        local link = ('censoredmessagerewrite:%d:%d:Friend'):format(id, id)
+        assert(LinkUtil.ProcessLink(link, '', {}) == LinkProcessorResponse.Handled)
+        local pending, response = A_Admin.GetCautionaryChatMessageResponse(id)
+        assert(not pending and response == false, 'rewrite did not drop pending message ' .. id)
+        assert(A_Admin.GetCautionaryChatMessageResponse(632) == (id == 631))
+    end
+"#;
+
+#[test]
+fn original_chat_confirm_requests_selected_pending_messages() {
+    with_full_game_ui(|env| {
+        env.exec(CAUTIONARY_CONFIRM).unwrap();
+    });
+}
+
+const CAUTIONARY_CONFIRM: &str = r#"
+    local ids = {731, 732}
+    for _, id in ipairs(ids) do
+        A_Admin.SetCautionaryChatMessagePending(id)
+    end
+    for _, id in ipairs(ids) do
+        assert(A_Admin.GetCautionaryChatMessageResponse(id))
+        local link = ('censoredmessageconfirmsend:%d:%d:Friend'):format(id, id)
+        assert(LinkUtil.ProcessLink(link, '', {}) == LinkProcessorResponse.Handled)
+        local pending, response = A_Admin.GetCautionaryChatMessageResponse(id)
+        assert(not pending and response == true, 'confirm did not request pending message ' .. id)
+        assert(A_Admin.GetCautionaryChatMessageResponse(732) == (id == 731))
+    end
+"#;

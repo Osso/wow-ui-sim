@@ -236,6 +236,9 @@ pub struct SimState {
     /// INFERRED host censorship observations keyed by the original chat line ID.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) censored_chat_lines: HashSet<i64>,
+    /// Supplied confirmation IDs: None = pending, Some(true) = confirm, Some(false) = drop.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    pub(crate) cautionary_chat_messages: HashMap<i64, Option<bool>>,
     /// Host-observed chat language eligibility keyed by language ID.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) chat_language_eligibility: HashMap<i32, bool>,

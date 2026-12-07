@@ -323,6 +323,8 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             censored_chat_lines: HashSet::new(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            cautionary_chat_messages: HashMap::new(),
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             chat_language_eligibility: HashMap::new(),
             chat_channel_observations: Default::default(),
             retained_chat_lines: HashMap::new(),
