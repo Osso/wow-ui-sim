@@ -1,6 +1,6 @@
 # Text color codes
 
-Retail and Forever `ColorUtilDocumentation.lua:91,107,124` declare the three color text functions. Their selected `Blizzard_SharedXMLBase/Color.lua:57–77` callers expose the formatting. INFERRED: preserve the former simulator Lua implementation on normalized colors.
+VERIFIED: Retail and Forever `ColorUtilDocumentation.lua:91,107,124` and Mists `ColorUtilDocumentation.lua:87,102,118` declare the three text color functions. The selected Mists `Blizzard_SharedXMLBase.toc:32` loads `Color.lua`, which calls the functions at lines 57–77. INFERRED: preserve the former simulator Lua implementation on normalized colors.
 
 ## What it must do
 
@@ -13,7 +13,8 @@ Retail and Forever `ColorUtilDocumentation.lua:91,107,124` declare the three col
 
 ## Tests asserting this spec
 
-- `tests/api_gaps36_consumers.rs`: selected ColorMixin and wrappers with two distinct inputs.
+- `tests/api_gaps36_consumers.rs`: selected Retail and Forever ColorMixin and wrappers with two distinct inputs.
+- `tests/patch_5_5_0_publication_sweep.rs`: selected Mists ColorMixin and wrappers with two distinct inputs.
 
 ## Out of scope
 

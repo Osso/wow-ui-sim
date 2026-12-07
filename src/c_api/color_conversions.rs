@@ -1,21 +1,22 @@
 //! Unpacked HSL/HSV conversions. The hue unit is a normalized turn.
 //! Preserve the simulator's existing normalized-input color arithmetic.
 use super::ensure_namespace;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{create_string, table_get_static, val_to_string};
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
-    // Retail and Forever ColorUtilDocumentation.lua:11,51.
     let ns = ensure_namespace(state, "C_ColorUtil")?;
-    table_set_rust_fn_static(state, ns, "ConvertHSLToHSV", hsl_to_hsv)?;
-    table_set_rust_fn_static(state, ns, "ConvertHSVToRGB", hsv_to_rgb)?;
-    // Retail and Forever ColorUtilDocumentation.lua:30,70.
-    table_set_rust_fn_static(state, ns, "ConvertHSVToHSL", hsv_to_hsl)?;
-    table_set_rust_fn_static(state, ns, "ConvertRGBToHSV", rgb_to_hsv)?;
-    // Retail ColorUtilDocumentation.lua:91,107,124; Forever same declarations.
-    // Preserve the pre-existing cross-profile color bootstrap's format.
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        // Retail and Forever ColorUtilDocumentation.lua:11,30,51,70.
+        table_set_rust_fn_static(state, ns, "ConvertHSLToHSV", hsl_to_hsv)?;
+        table_set_rust_fn_static(state, ns, "ConvertHSVToRGB", hsv_to_rgb)?;
+        table_set_rust_fn_static(state, ns, "ConvertHSVToHSL", hsv_to_hsl)?;
+        table_set_rust_fn_static(state, ns, "ConvertRGBToHSV", rgb_to_hsv)?;
+    }
+    // ColorUtilDocumentation.lua: Retail 91,107,124; Mists 87,102,118.
     table_set_rust_fn_static(state, ns, "GenerateTextColorCode", generate_color_code)?;
     table_set_rust_fn_static(state, ns, "WrapTextInColor", wrap_text_color)?;
     table_set_rust_fn_static(state, ns, "WrapTextInColorCode", wrap_text_code)
@@ -155,7 +156,7 @@ fn rgb_to_hsv(state: &mut LuaState) -> LuaResult<u32> {
     )
 }
 
-#[cfg(test)]
+#[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
 #[test]
 fn inverse_color_conversions_project_chromatic_and_gray_inputs() {
     crate::lua_api::WowLuaEnv::new()
@@ -180,7 +181,7 @@ fn inverse_color_conversions_project_chromatic_and_gray_inputs() {
         .unwrap();
 }
 
-#[cfg(test)]
+#[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
 #[test]
 fn normalized_color_conversions_project_chromatic_and_gray_inputs() {
     crate::lua_api::WowLuaEnv::new()
