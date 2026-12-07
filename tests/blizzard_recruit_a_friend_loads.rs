@@ -614,8 +614,8 @@ fn blizzard_recruit_a_friend_frame_registers_six_events_in_onload(env: &WowLuaEn
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const RAF_ACTIVITY: &str = include_str!("fixtures/api_gaps_75/raf_activity.lua");
 
-prefork_full_ui_case! {
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+prefork_full_ui_case! {
 fn original_raf_activity_renders_supplied_requirements(env: &WowLuaEnv) {
     env.exec(r#"
         A_Admin.SetRafActivity('A', 71, '["Finish the first dungeon"]', false)
@@ -627,8 +627,8 @@ fn original_raf_activity_renders_supplied_requirements(env: &WowLuaEnv) {
 }
 }
 
-prefork_full_ui_case! {
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+prefork_full_ui_case! {
 fn original_raf_activity_only_updates_eligible_reward_buttons(env: &WowLuaEnv) {
     env.exec(r#"
         A_Admin.SetManualClock(10)
@@ -641,8 +641,8 @@ fn original_raf_activity_only_updates_eligible_reward_buttons(env: &WowLuaEnv) {
 }
 }
 
-prefork_full_ui_case! {
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+prefork_full_ui_case! {
 fn original_raf_generate_button_waits_only_when_request_is_accepted(env: &WowLuaEnv) {
     env.exec(r#"
         local button = RecruitAFriendRecruitmentFrame.GenerateOrCopyLinkButton
