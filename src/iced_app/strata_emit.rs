@@ -565,17 +565,10 @@ fn append_hover_highlight(
     params: &RegistryQuadBatchParams<'_, '_>,
     visible_ids: &Option<FxHashSet<u64>>,
 ) {
-    let Some(hovered_id) = params.hovered_frame else {
-        return;
-    };
-    if visible_ids
-        .as_ref()
-        .is_some_and(|ids| !ids.contains(&hovered_id))
-    {
-        return;
-    }
-
-    let Some(frame) = params.registry.get(hovered_id) else {
+    let hovered_id = params
+        .hovered_frame
+        .filter(|id| visible_ids.as_ref().is_none_or(|ids| ids.contains(id)));
+    let Some(frame) = hovered_id.and_then(|id| params.registry.get(id)) else {
         return;
     };
     if !matches!(
@@ -584,7 +577,7 @@ fn append_hover_highlight(
     ) {
         return;
     }
-    if params.pressed_frame == Some(hovered_id)
+    if params.pressed_frame == hovered_id
         || frame.button_state == 1
         || !super::button_vis::should_append_hover_highlight(params.registry, frame)
     {
