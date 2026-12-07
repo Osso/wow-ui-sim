@@ -109,6 +109,11 @@ static GLOBAL_FALSE_STUBS: &[&str] = &[
     "HasLFGRestrictions",
     "InActiveBattlefield",
     "InRepairMode",
+    #[cfg(not(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    )))]
     "IsCharacterNewlyBoosted",
     // GetLootMethod / GetMasterLooterThreshold are SimState-backed in
     // globals::real::loot_method, not stubs.

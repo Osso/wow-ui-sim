@@ -47,7 +47,11 @@ pub(crate) struct GlobalObservations {
     played_seconds: Option<(u32, u32)>,
     special_splash_screen: bool,
     splash_frame_allowed: bool,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))]
     character_newly_boosted: bool,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     current_arena_season: u32,
@@ -179,6 +183,13 @@ const QUERIES: &[(&str, RustFn)] = &[
     ("ShouldShowSpecialSplashScreen", special_splash_screen),
     // Retail PlayerScriptDocumentation.lua:1574; Forever PlayerScriptDocumentation.lua:1808.
     ("SplashFrameCanBeShown", splash_frame_allowed),
+    // Retail/Forever/PTR PlayerScriptDocumentation.lua:1072/1279/1289.
+    #[cfg(any(
+        feature = "client-retail",
+        feature = "client-ptr",
+        feature = "client-wowforever"
+    ))]
+    ("IsCharacterNewlyBoosted", character_newly_boosted),
     // Retail and Forever ClientDocumentation.lua:53.
     ("IsCpuBound", cpu_bound),
     // Retail PlayerScriptDocumentation.lua:121; Forever:130.
@@ -514,6 +525,19 @@ fn no_play_time(state: &mut LuaState) -> LuaResult<u32> {
 fn billing_time_rested(state: &mut LuaState) -> LuaResult<u32> {
     let minutes = borrow_state(state)?.global_observations.billing_time_rested;
     state.push(Val::Num(f64::from(minutes)));
+    Ok(1)
+}
+
+#[cfg(any(
+    feature = "client-retail",
+    feature = "client-ptr",
+    feature = "client-wowforever"
+))]
+fn character_newly_boosted(state: &mut LuaState) -> LuaResult<u32> {
+    let boosted = borrow_state(state)?
+        .global_observations
+        .character_newly_boosted;
+    state.push(Val::Bool(boosted));
     Ok(1)
 }
 
