@@ -135,7 +135,7 @@ fn execute_binding(state: &mut LuaState) -> LuaResult<u32> {
         ));
     }
     let lookup = registry_get(state, LOOKUP_SPELL_BINDING);
-    if let Some(&Val::Num(id)) = call_function_state(state, lookup, &[button, modifiers])?.first()
+    if let Val::Num(id) = call_function_state(state, lookup, &[button, modifiers])?
         && id == f64::from(id as u32)
     {
         combat_verbs::execute_spell_on_unit(state, id as u32, &unit)?;
