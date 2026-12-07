@@ -459,10 +459,24 @@ fn blizzard_help_plate_virtual_templates_do_not_publish_as_globals(env: &WowLuaE
 fn help_plate_tooltip_rotates_real_arrow_texture_geometry() {
     let (env, loaded) = crate::common::blizzard_addon_harness::build_blizzard_addon_closure_env(
         &blizzard_ui_dir(),
-        &["Blizzard_SharedXMLBase", "Blizzard_HelpPlate"],
-        &[],
+        &["Blizzard_HelpPlate"],
+        &[wow_ui_sim::loader::BlizzardAddonOverride {
+            addon: "Blizzard_HelpPlate",
+            extra_roots: &["Blizzard_SharedXMLBase"],
+        }],
     );
-    assert!(loaded.iter().any(|name| name == "Blizzard_HelpPlate"));
+    let owner = loaded
+        .iter()
+        .position(|name| name == "Blizzard_SharedXMLBase")
+        .unwrap();
+    let consumer = loaded
+        .iter()
+        .position(|name| name == "Blizzard_HelpPlate")
+        .unwrap();
+    assert!(
+        owner < consumer,
+        "CreateFramePool owner must load before HelpPlate.lua:9"
+    );
     let failures: String = env
         .eval(HELP_PLATE_GEOMETRY_PROBE)
         .expect("original HelpPlate tooltip OnLoad geometry probe should run");
