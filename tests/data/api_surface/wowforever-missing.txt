@@ -605,7 +605,6 @@ GetErrorCallstackHeight # not-yet: temporary Lua workaround
 GetEventTime # not-yet
 GetFileIDFromPath # not-yet
 GetGameMessageInfo # not-yet
-GetGlancingBlowPenalty # not-yet
 GetMaximumExpansionLevel # not-yet
 GetMouseButtonName # not-yet
 GetNumDeclensionSets # not-yet

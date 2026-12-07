@@ -295,7 +295,8 @@ pub struct PlayerState {
     pub minimum_item_level: i32,
     pub equipped_items: HashMap<i32, EquippedItem>,
     pub stats: CharacterStats,
-    pub glancing_blows: std::collections::BTreeMap<(i32, i32), (f64, f64)>,
+    #[cfg(feature = "client-wowforever")]
+    pub glancing_inputs: super::super::globals::real::glancing::GlancingInputs,
     pub pvp_enabled: bool,
     pub honor_level: i32,
     pub buffs: Vec<AuraInfo>,

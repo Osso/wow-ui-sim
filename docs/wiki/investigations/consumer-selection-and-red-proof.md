@@ -2,6 +2,11 @@
 
 Lessons learned on 2026-10-23: cached Blizzard source is not proof of a runtime-selected consumer, and a passing consumer boundary is not necessarily producer acceptance. Findings below came from static reachability and test reviews; they do not claim executed RED/GREEN.
 
+## Forever console, difficulty, skills, social, and referral consumers
+
+- **VERIFIED (Forever 70707):** `Blizzard_Console.toc:9–10` selects the original console; `Blizzard_UnitPopup.toc:17` and `Blizzard_UnitPopupShared.toc:9` select the dungeon and raid click paths; `Blizzard_UIPanels_Game.toc:71–72` selects the Camelot Skills pane; `Blizzard_FriendsFrame.toc:15–19` selects the Camelot Friends frame. `Blizzard_RecruitAFriend.toc:6–8` selects the in-game reward and recruitment routes.
+- **VERIFIED (R88h202):** The [glancing and social contracts](../../specs/forever-skills-social-reads.md) record the supplied native mode/class inputs and the stored tooltip flag. The [console contract](../../specs/console-command-catalog.md) distinguishes full-name execution from substring listing. The [RAF contract](../../specs/raf-activity-requests.md) separates pending local requests from settlement. The [difficulty contract](../../specs/forever-difficulty-info.md) distinguishes a local menu choice from an instance transition.
+
 ## Retail LFG reward, status and backfill consumers
 
 - **VERIFIED (Retail selected TOCs):** `Blizzard_GroupFinder_Mainline.toc:12–15` selects the reward click, ready popup, and role restriction tooltip. `Blizzard_QueueStatusFrame_Mainline.toc:7–8` selects the battleground title and suspended player text. See [reward links](../../specs/lfg-legacy-reward-links.md) and [queue presentation](../../specs/lfg-role-check-presentation.md).

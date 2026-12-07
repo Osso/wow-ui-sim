@@ -57,12 +57,13 @@ const CONSOLE_MATCHES: &str = r#"
     local console = assert(DeveloperConsole)
     for _, suffix in ipairs({'Alpha', 'Beta'}) do
         console:Clear()
-        local prefix = 'laneSearch' .. suffix:sub(1, 1)
-        console.EditBox:SetText(prefix)
-        console.EditBox:SetCursorPosition(#prefix)
+        local query = ('search' .. suffix):lower()
+        console.EditBox:SetText(query)
+        console.EditBox:SetCursorPosition(#query)
         console:OnEditBoxTabPressed()
         local messages = console.savedVars.messageHistory
-        assert(#messages == 1 and messages[1][1] == 'laneSearch' .. suffix)
+        assert(#messages == 2 and messages[1][1] == "'laneSearch" .. suffix .. "'")
+        assert(messages[2][1] == "1 matches for '" .. query .. "'")
     end
 "#;
 
@@ -127,18 +128,27 @@ fn forever_legacy_raid_menu_selects_two_sizes() {
 #[test]
 fn forever_skills_panel_shows_two_glancing_profiles() {
     let env = startup();
-    let defense_skill = 63 * 5; // Camelot SkillsFrame.lua:2,58,288.
-    env.state().borrow_mut().player.glancing_blows.extend([
-        ((300, defense_skill), (0.40, 0.35)),
-        ((310, defense_skill), (0.24, 0.15)),
-    ]);
     env.exec(GLANCING_BLOWS).unwrap();
+    for (level, adjusted, rank, chance, penalty) in [
+        (60, false, 300, "40%", "25%"),
+        (62, true, 310, "80%", "45%"),
+    ] {
+        let mut sim = env.state().borrow_mut();
+        sim.player.level = level;
+        sim.player.glancing_inputs.adjusted_mode = adjusted;
+        sim.player.glancing_inputs.class_glancing_field = Some(0);
+        drop(sim);
+        env.exec(&format!(
+            "ShowGlancingSkill({rank}, {chance:?}, {penalty:?})"
+        ))
+        .unwrap();
+    }
 }
 
 const GLANCING_BLOWS: &str = r#"
     assert(C_AddOns.IsAddOnLoaded('Blizzard_UIPanels_Game'))
     local detail = assert(SkillsFrame.SkillDetailFrame)
-    local function showSkill(rank, chance, penalty)
+    function ShowGlancingSkill(rank, chance, penalty)
         detail:ResetRows()
         detail:AddWeaponSkillRows({skillID = 54, rank = rank, modifier = 0})
         local pool = detail.rowPools:GetPool('CharacterFrameSidePaneWrappedRowTemplate')
@@ -148,8 +158,6 @@ const GLANCING_BLOWS: &str = r#"
         end
         error('missing expected glancing chance and penalty for ' .. rank)
     end
-    showSkill(300, '40%', '35%')
-    showSkill(310, '24%', '15%')
 "#;
 
 #[test]
@@ -180,7 +188,9 @@ const STORY_TOOLTIP: &str = r#"
 
 #[test]
 fn forever_raf_legacy_button_tracks_affordable_reward() {
-    startup().exec(RAF_CLAIM).unwrap();
+    let env = startup();
+    env.state().borrow_mut().raf_system_enabled = true;
+    env.exec(RAF_CLAIM).unwrap();
 }
 
 const RAF_CLAIM: &str = r#"
@@ -201,6 +211,8 @@ fn forever_raf_recruitment_popup_requests_refresh_when_enabled() {
     let env = startup();
     for enabled in [false, true] {
         env.state().borrow_mut().raf_system_enabled = enabled;
+        env.exec("A_Admin.SetRafLinkGenerationAllowed(true)")
+            .unwrap();
         env.exec(RAF_REFRESH).unwrap();
         assert_eq!(
             env.state().borrow().raf_recruitment_refresh_pending,

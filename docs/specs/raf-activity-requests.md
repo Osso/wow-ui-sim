@@ -12,8 +12,8 @@ Retail and WoW Forever use supplied Recruit-A-Friend activity records and link-g
 ### Forever reward claim and recruitment refresh
 
 - [ ] **VERIFIED:** Forever `RecruitAFriendDocumentation.lua:45,184` declares the two boolean-returning requests. The original legacy button uses the claim result (`RecruitAFriendFrame.lua:972`). The recruitment button requests a refresh when it opens the dialog (`:1489`).
-- [ ] **INFERRED:** `ClaimNextReward(version)` accepts a claim when the supplied version has affordable rewards and no claim is pending. An omitted version selects the last supplied version, as the original frame does for its latest version. `GetRAFInfo().claimInProgress` reflects the accepted request; the request does not grant or consume a reward.
-- [ ] **INFERRED:** `RequestUpdatedRecruitmentInfo()` queues one refresh when the host has enabled the RAF system. Clearing the version observations also clears outstanding reward and refresh requests. Native replies and settlement are UNKNOWN.
+- [ ] **VERIFIED (R88h202):** Omitting the claim version selects version 3. The native claim tests feature availability and existing pending state. The native refresh has separate enabled and recruiting checks.
+- [ ] **INFERRED:** An enabled claim with a supplied affordable-reward count queues a request and updates `GetRAFInfo().claimInProgress`, without granting or consuming a reward. An enabled refresh with supplied recruiting eligibility queues a separate request. Clearing the supplied version catalog clears both pending states. Native rate limits, acknowledgments and settlement remain UNKNOWN.
 
 ## How it works
 

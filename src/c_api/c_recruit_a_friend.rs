@@ -95,14 +95,13 @@ fn claim_next_reward(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn queue_reward_claim(sim: &mut crate::lua_api::state::SimState, version: Option<i32>) -> bool {
-    if sim.raf_service.reward_claim_pending.is_some() {
+    if !sim.raf_system_enabled || sim.raf_service.reward_claim_pending.is_some() {
         return false;
     }
-    // INFERRED: use the last supplied version, as the original frame does.
-    let row = match version {
-        Some(id) => sim.raf_versions.iter().find(|row| row.raf_version == id),
-        None => sim.raf_versions.last(),
-    };
+    // R88h202: the omitted version selects version 3, not the last row.
+    const DEFAULT_REWARD_VERSION: i32 = 3;
+    let id = version.unwrap_or(DEFAULT_REWARD_VERSION);
+    let row = sim.raf_versions.iter().find(|row| row.raf_version == id);
     let Some(row) = row.filter(|row| row.num_affordable_rewards > 0) else {
         return false;
     };
@@ -113,7 +112,9 @@ fn queue_reward_claim(sim: &mut crate::lua_api::state::SimState, version: Option
 fn request_recruitment_refresh(state: &mut LuaState) -> LuaResult<u32> {
     let accepted = {
         let mut sim = borrow_state_mut(state)?;
-        let accepted = sim.raf_system_enabled && !sim.raf_recruitment_refresh_pending;
+        // The supplied link eligibility is our recruiting-state input.
+        let recruiting = sim.raf_system_enabled && sim.raf_service.link_generation_allowed;
+        let accepted = recruiting && !sim.raf_recruitment_refresh_pending;
         sim.raf_recruitment_refresh_pending |= accepted;
         accepted
     };

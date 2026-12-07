@@ -65,13 +65,17 @@ fn execute_cvar_command(state: &mut LuaState, command: &str) -> LuaResult<bool> 
 
 pub(crate) fn print_matching_commands(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
-    let prefix = String::from_stack(state, 1)?.to_ascii_lowercase();
+    let query = String::from_stack(state, 1)?;
+    let folded_query = query.to_ascii_lowercase();
     let names = borrow_state(state)?.cvars.all_keys();
+    let mut matches = 0;
     for name in names {
-        if name.to_ascii_lowercase().starts_with(&prefix) {
-            print_command_line(state, &name)?;
+        if name.to_ascii_lowercase().contains(&folded_query) {
+            print_command_line(state, &format!("'{name}'"))?;
+            matches += 1;
         }
     }
+    print_command_line(state, &format!("{matches} matches for '{query}'"))?;
     Ok(0)
 }
 
