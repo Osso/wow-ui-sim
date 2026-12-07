@@ -18,9 +18,6 @@ impl SimState {
         raised_cache: &mut ToplevelOwnerCache,
     ) -> Vec<Vec<u64>> {
         let (owners, mut groups) = self.collect_toplevel_groups(&buckets, raised_cache);
-        if groups.is_empty() {
-            return buckets;
-        }
         let mut grouped = vec![Vec::new(); buckets.len()];
         for (strata, ids) in buckets.into_iter().enumerate() {
             for id in ids {
