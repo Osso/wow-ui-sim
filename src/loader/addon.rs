@@ -1387,25 +1387,30 @@ fn publish_owned_secure_types(
     {
         return Ok(());
     }
-    env.with_state(|state| {
-        use crate::lua_api::globals::security::publish_secure_env_key_if_vacant;
-        use crate::lua_api::methods::{create_table, table_get};
-        let Val::Table(owner) = table_get(state, Val::Table(state.global), "SecureTypes") else {
-            return Err(rilua::runtime_error(
-                "Blizzard SecureTypes owner did not publish a table",
-            ));
-        };
-        let entries = state
-            .gc
-            .tables
-            .get(owner)
-            .expect("rooted SecureTypes table")
-            .hash_entries();
-        let copy = create_table(state);
-        copy_secure_type_factories(state, copy, entries)?;
-        publish_secure_env_key_if_vacant(state, "SecureTypes", copy)?;
-        Ok(())
-    })
+    env.with_state(copy_owned_secure_types)
+}
+
+fn copy_owned_secure_types(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<()> {
+    use crate::lua_api::globals::security::publish_secure_env_key_if_vacant;
+    use crate::lua_api::methods::{create_table, table_get_static};
+    let owner = table_get_static(state, Val::Table(state.global), "SecureTypes");
+    let Val::Table(owner) = owner else {
+        return Err(rilua::runtime_error(
+            "Blizzard SecureTypes owner did not publish a table",
+        ));
+    };
+    let entries = state
+        .gc
+        .tables
+        .get(owner)
+        .expect("rooted SecureTypes table")
+        .hash_entries();
+    let copy = create_table(state);
+    state.push(copy);
+    let result = copy_secure_type_factories(state, copy, entries)
+        .and_then(|()| publish_secure_env_key_if_vacant(state, "SecureTypes", copy));
+    state.pop();
+    result.map(|_| ())
 }
 
 fn copy_secure_type_factories(

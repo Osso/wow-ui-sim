@@ -497,15 +497,25 @@ fn register_global_name(
         )
     };
     if !hide_from_global_env && !preserve_existing_name_binding {
-        if let Some(placeholder_id) = replaced_placeholder {
-            publish_global_replacement_if_placeholder(state, name, frame_val, placeholder_id)?;
-        } else {
-            publish_named_frame_to_global_env(state, name, frame_val, only_if_vacant)?;
-        }
+        bind_created_public_frame(state, name, frame_val, only_if_vacant, replaced_placeholder)?;
         remember_ordinary_xml_name(state, name, frame_id)?;
     }
     publish_named_frame_to_secure_env(state, name, frame_val, add_to_secure_env, only_if_vacant)?;
     Ok(())
+}
+
+fn bind_created_public_frame(
+    state: &mut LuaState,
+    name: &str,
+    frame: Val,
+    only_if_vacant: bool,
+    replaced_placeholder: Option<u64>,
+) -> LuaResult<()> {
+    if let Some(placeholder_id) = replaced_placeholder {
+        publish_global_replacement_if_placeholder(state, name, frame, placeholder_id)
+    } else {
+        publish_named_frame_to_global_env(state, name, frame, only_if_vacant)
+    }
 }
 
 fn publish_global_replacement_if_placeholder(
