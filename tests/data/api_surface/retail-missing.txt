@@ -1142,8 +1142,6 @@ SetCursorVirtualItem # not-yet
 SetErrorCallstackHeight # not-yet: temporary Lua workaround
 SetEuropeanNumbers # not-yet
 SetGamePadFreeLook # not-yet
-SetGuildBankTabItemWithdraw # not-yet
-SetGuildBankTabPermissions # not-yet
 SetGuildMemberRank # not-yet
 SetGuildRosterSelection # not-yet
 SetGuildRosterShowOffline # not-yet

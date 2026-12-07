@@ -111,7 +111,85 @@ fn register_retail_guild_bank_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
         "GetGuildBankTabPermissions",
         guild_bank_tab_permissions,
     )?;
+    LuaApiMut::register_function(
+        lua,
+        "SetGuildBankTabPermissions",
+        set_guild_bank_tab_permissions,
+    )?;
+    LuaApiMut::register_function(
+        lua,
+        "SetGuildBankTabItemWithdraw",
+        set_guild_bank_tab_item_withdraw,
+    )?;
     crate::c_api::guild_bank_capability::register(lua.state_mut())
+}
+
+// INFERRED from GuildControlUI.lua:141–151 and BankTabPermissionTemplate ids 1/2.
+#[cfg(feature = "client-retail")]
+fn set_guild_bank_tab_permissions(state: &mut LuaState) -> LuaResult<u32> {
+    let tab = u32::from_stack(state, 1)?;
+    let permission = u32::from_stack(state, 2)?;
+    let enabled = bool::from_stack(state, 3)?;
+    if !(1..=3).contains(&permission) {
+        return Err(rilua::runtime_error("invalid guild bank permission index"));
+    }
+    let mask = 1 << (permission - 1);
+    edit_guild_tab_permission(state, tab, |row, index| {
+        let rights = &mut row.tab_rights[index];
+        if enabled {
+            *rights |= mask;
+        } else {
+            *rights &= !mask;
+        }
+    })
+}
+
+#[cfg(feature = "client-retail")]
+fn set_guild_bank_tab_item_withdraw(state: &mut LuaState) -> LuaResult<u32> {
+    let tab = u32::from_stack(state, 1)?;
+    let stacks = match crate::lua_bridge::stack_val(state, 2) {
+        Val::Str(_) => String::from_stack(state, 2)?
+            .parse::<i32>()
+            .map_err(|_| rilua::runtime_error("invalid guild bank withdrawal count"))?,
+        _ => i32::from_stack(state, 2)?,
+    };
+    if stacks < 0 {
+        return Err(rilua::runtime_error("negative guild bank withdrawal count"));
+    }
+    edit_guild_tab_permission(state, tab, |row, index| {
+        row.tab_stacks_per_day[index] = stacks
+    })
+}
+
+#[cfg(feature = "client-retail")]
+fn edit_guild_tab_permission(
+    state: &mut LuaState,
+    tab: u32,
+    edit: impl FnOnce(&mut crate::lua_api::state::GuildBankRankPermissions, usize),
+) -> LuaResult<u32> {
+    let mut sim = borrow_state_mut(state)?;
+    let world = &mut sim.world;
+    let rank = world
+        .guild_selected_rank
+        .checked_sub(1)
+        .filter(|rank| *rank >= 0);
+    let Some(row) =
+        rank.and_then(|rank| world.guild_bank_rank_permissions.get_mut(&(rank as usize)))
+    else {
+        return Err(rilua::runtime_error(
+            "no selected guild bank rank permissions",
+        ));
+    };
+    let Some(index) = tab
+        .checked_sub(1)
+        .filter(|index| (*index as usize) < row.tab_rights.len())
+    else {
+        return Err(rilua::runtime_error("invalid guild bank tab"));
+    };
+    edit(row, index as usize);
+    drop(sim);
+    crate::lua_api::script_helpers::fire_named_event_state(state, "GUILDBANK_UPDATE_TABS", &[]);
+    Ok(0)
 }
 
 #[cfg(feature = "client-retail")]
