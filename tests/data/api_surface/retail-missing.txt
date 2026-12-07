@@ -772,7 +772,6 @@ CanJoinBattlefieldAsGroup # not-yet
 CanResetTutorials # not-yet
 CanScanResearchSite # not-yet
 CanSwitchVehicleSeats # not-yet
-CanUpgradeToCurrentExpansion # not-yet
 CancelMasterLootRoll # not-yet
 CancelPendingEquip # not-yet
 CancelPreloadingMovie # not-yet
