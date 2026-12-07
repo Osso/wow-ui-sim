@@ -616,18 +616,7 @@ impl std::fmt::Debug for GpuTextureAtlas {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn create_test_device() -> (wgpu::Device, wgpu::Queue) {
-        let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor::default());
-        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
-            power_preference: wgpu::PowerPreference::LowPower,
-            compatible_surface: None,
-            force_fallback_adapter: false,
-        }))
-        .expect("test adapter should exist");
-        pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default()))
-            .expect("test device should be created")
-    }
+    use crate::render::shader::request_atlas_test_device;
 
     fn create_test_bc_atlas(device: &wgpu::Device) -> BcAtlasTier {
         let had_bc = set_bc_supported_for_tests(true);
@@ -640,7 +629,7 @@ mod tests {
     #[test]
     fn upload_new_bc_texture_returns_none_when_atlas_is_full() {
         let _gpu = crate::render::headless::lock_gpu_device_lifetime();
-        let (device, queue) = create_test_device();
+        let (device, queue) = request_atlas_test_device();
         let mut atlas = create_test_bc_atlas(&device);
         while atlas.allocate_slot().is_some() {}
 
@@ -652,7 +641,7 @@ mod tests {
     #[test]
     fn create_tier_atlases_uses_configured_sizes_and_empty_slots() {
         let _gpu = crate::render::headless::lock_gpu_device_lifetime();
-        let (device, _queue) = create_test_device();
+        let (device, _queue) = request_atlas_test_device();
         let tiers = create_tier_atlases(&device);
 
         for (index, tier) in tiers.iter().enumerate() {
@@ -669,7 +658,7 @@ mod tests {
     #[test]
     fn cached_bc_entry_returns_copied_entry() {
         let _gpu = crate::render::headless::lock_gpu_device_lifetime();
-        let (device, _queue) = create_test_device();
+        let (device, _queue) = request_atlas_test_device();
         let mut atlas = GpuTextureAtlas::new(&device);
         let expected = BcTextureEntry {
             format: BcFormat::Bc1,

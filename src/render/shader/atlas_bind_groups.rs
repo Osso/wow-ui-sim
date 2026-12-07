@@ -172,18 +172,7 @@ pub(super) fn create_atlas_bind_groups(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn create_test_device() -> (wgpu::Device, wgpu::Queue) {
-        let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor::default());
-        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
-            power_preference: wgpu::PowerPreference::LowPower,
-            compatible_surface: None,
-            force_fallback_adapter: false,
-        }))
-        .expect("test adapter should exist");
-        pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default()))
-            .expect("test device should be created")
-    }
+    use crate::render::shader::request_atlas_test_device;
 
     fn create_test_view(device: &wgpu::Device) -> wgpu::TextureView {
         device
@@ -207,7 +196,7 @@ mod tests {
     #[test]
     fn create_atlas_bind_group_entries_keeps_sampler_at_binding_five() {
         let _gpu = crate::render::headless::lock_gpu_device_lifetime();
-        let (device, _queue) = create_test_device();
+        let (device, _queue) = request_atlas_test_device();
         let tier_views: [wgpu::TextureView; NUM_TIERS] =
             std::array::from_fn(|_| create_test_view(&device));
         let glyph_view = create_test_view(&device);
@@ -229,7 +218,10 @@ mod tests {
         );
 
         let entries = create_atlas_bind_group_entries(views, &texture_sampler, &glyph_sampler);
+        assert_atlas_bindings(&entries);
+    }
 
+    fn assert_atlas_bindings(entries: &[wgpu::BindGroupEntry<'_>]) {
         assert_eq!(
             entries
                 .iter()

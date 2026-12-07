@@ -111,7 +111,6 @@
   "diff-wt-widgets-Model:SetCameraTarget-576",
   "diff-wt-widgets-Model:SetCustomCamera-577",
   "diff-wt-widgets-QuestPOIFrame:DrawAll-581",
-  "diff-wt-widgets-ScenarioPOIFrame:DrawAll-582",
   "diff-wt-widgets-ScenarioPOIFrame:EnableMerging-585",
   "diff-wt-widgets-ScenarioPOIFrame:EnableSmoothing-586",
   "diff-wt-widgets-ScenarioPOIFrame:SetMergeThreshold-592",

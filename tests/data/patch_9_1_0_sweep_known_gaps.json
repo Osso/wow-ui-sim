@@ -3,7 +3,6 @@
   "wt-cvars-D3D12-236",
   "wt-global-api-C_Garrison.GetAutoMissionTargetingInfoForSpell-37",
   "wt-global-api-C_Item.GetBaseItemTransmogInfo-40",
-  "wt-global-api-C_Transmog.CanHaveSecondaryAppearanceForSlotID-68",
   "wt-global-api-C_VoiceChat.ActivateChannelTranscription-90",
   "wt-global-api-C_VoiceChat.DeactivateChannelTranscription-91",
   "wt-global-api-C_VoiceChat.IsSpeakForMeAllowed-95",

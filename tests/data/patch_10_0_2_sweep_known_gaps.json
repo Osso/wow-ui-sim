@@ -3,7 +3,6 @@
   "wt-global-api-C_Container.ContainerRefundItemPurchase-121",
   "wt-global-api-C_Container.ShowContainerSellCursor-152",
   "wt-global-api-C_Mail.GetCraftingOrderMailInfo-188",
-  "wt-global-api-C_PlayerInfo.HasVisibleInvSlot-192",
   "wt-global-api-C_SystemVisibilityManager.IsSystemVisible-200",
   "wt-global-api-C_TradeSkillUI.GetProfessionForCursorItem-292",
   "wt-global-api-C_TradeSkillUI.GetRecipeInfoForSkillLineAbility-296",
