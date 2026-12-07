@@ -121,7 +121,8 @@ fn forever_original_voice_members_and_controls() {
 #[test]
 fn forever_kiosk_experience_uses_supplied_session_state() {
     let env = crate::common::forever_game_env();
-    env.exec(r#"
+    env.exec(
+        r#"
         assert(C_AddOns.LoadAddOn('Blizzard_Kiosk'))
         local source = debug.getinfo(BlizzCon2026.IsDungeonExperience, 'S').source
         assert(source:find('BlizzCon2026/Utils.lua', 1, true), source)
@@ -138,5 +139,7 @@ fn forever_kiosk_experience_uses_supplied_session_state() {
         assert(not bc:IsColdSwapEnabled())
         A_Admin.SetBlizzCon2026Session(true, dungeon, true, false)
         assert(not bc:IsColdSwapEnabled())
-    "#).unwrap();
+    "#,
+    )
+    .unwrap();
 }
