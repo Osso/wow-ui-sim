@@ -316,3 +316,59 @@ fn tooltip_health_bar_watches_guid_health() {
     "#,
     );
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_lfg_vote_dialog_projects_proposal_and_records_vote() {
+    use wow_ui_sim::lua_api::state::LfgBootProposal;
+    harness::with_blizzard_addon_startup_shape(&["Blizzard_GroupFinder", "Blizzard_StaticPopup_Game"], &[], |env, _| {
+        env.exec(LFG_BOOT_DIALOG).unwrap();
+        for (name, reason, vote) in [("First", "AFK", true), ("Second", "Disconnected", false)] {
+            env.state().borrow_mut().lfg_boot_proposal = Some(LfgBootProposal {
+                target: name.into(), reason: reason.into(), total_votes: 3, boot_votes: 2, time_left: 30.0, vote: None,
+            });
+            env.exec(&format!("CheckLfgBootDialog('{name}', '{reason}', {vote})")).unwrap();
+            assert_eq!(env.state().borrow().lfg_boot_proposal.as_ref().unwrap().vote, Some(vote));
+        }
+    });
+}
+
+#[cfg(feature = "client-retail")]
+const LFG_BOOT_DIALOG: &str = r#"
+    function CheckLfgBootDialog(name, reason, vote)
+        LFDFrame_OnEvent(nil, 'LFG_BOOT_PROPOSAL_UPDATE')
+        local popup = assert(StaticPopup_FindVisible('VOTE_BOOT_PLAYER'))
+        assert(popup.Text:GetText():find(name, 1, true) and popup.Text:GetText():find(reason, 1, true))
+        if vote then popup:GetButton1():Click() else popup:GetButton2():Click() end
+        LFDFrame_OnEvent(nil, 'LFG_BOOT_PROPOSAL_UPDATE')
+        assert(not StaticPopup_FindVisible('VOTE_BOOT_PLAYER'))
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_scenario_completion_selects_dungeon_or_scenario_alert() {
+    harness::with_blizzard_addon_startup_shape(&["Blizzard_FrameXML"], &[], |env, _| {
+        env.exec(SCENARIO_ALERT_SETUP).unwrap();
+        for dungeon in [false, true] {
+            let mut sim = env.state().borrow_mut();
+            sim.scenario.in_scenario = true;
+            sim.scenario.presentation.treat_as_dungeon = dungeon;
+            drop(sim);
+            env.exec(&format!("CheckCompletionAlert({dungeon})")).unwrap();
+        }
+    });
+}
+
+#[cfg(feature = "client-retail")]
+const SCENARIO_ALERT_SETUP: &str = r#"
+    A_Admin.SetLfgCompletionReward([[{"name":"Supplied completion", "typeId":1,"subtypeId":2,"icon":134400,
+        "moneyBase":0,"moneyVar":0,"experienceBase":0,"experienceVar":0,"numStrangers":0,"rewards":[]}]])
+    AlertFrame:SetAlertsEnabled(false, 'scenario fixture')
+    function CheckCompletionAlert(dungeon)
+        local a,b = ScenarioAlertSystem:GetNumQueuedAlerts(), DungeonCompletionAlertSystem:GetNumQueuedAlerts()
+        AlertFrame:OnEvent('LFG_COMPLETION_REWARD')
+        assert(ScenarioAlertSystem:GetNumQueuedAlerts() == a + (dungeon and 0 or 1))
+        assert(DungeonCompletionAlertSystem:GetNumQueuedAlerts() == b + (dungeon and 1 or 0))
+    end
+"#;

@@ -513,7 +513,7 @@ fn original_challenges_title_uses_supplied_expansion_and_local_season() {
 #[cfg(feature = "client-retail")]
 #[test]
 fn original_proving_grounds_tracker_displays_supplied_waves() {
-    use wow_ui_sim::lua_api::state_types::mythic_plus_scenario::ProvingGroundsWave;
+    use wow_ui_sim::lua_api::state::ProvingGroundsWave;
     let env = load_tracker();
     env.exec(PROVING_GROUNDS_CASE).unwrap();
     for (wave, max, duration) in [(2, 5, 40), (6, 8, 55)] {
@@ -560,3 +560,26 @@ fn original_bonus_tracker_records_only_superseded_steps() {
         env.exec(&format!("CheckSupersededStep({step})")).unwrap();
     }
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_quest_item_range_indicator_uses_supplied_state() {
+    let env = load_tracker();
+    env.exec(QUEST_ITEM_RANGE_SETUP).unwrap();
+    for (in_range, red, green) in [(false, 1.0, 0.1), (true, 0.6, 0.6)] {
+        env.state().borrow_mut().quest_log_entries.quest_special_item_inputs.special_item_in_range.insert(1, in_range);
+        env.exec("RangeProbe.rangeTimer = 0; RangeProbe:OnUpdate(0.1)").unwrap();
+        let (r, g): (f64, f64) = env.eval("return RangeProbe.HotKey:GetVertexColor()").unwrap();
+        assert!((r-red).abs() < 1e-5 && (g-green).abs() < 1e-5);
+    }
+}
+
+#[cfg(feature = "client-retail")]
+const QUEST_ITEM_RANGE_SETUP: &str = r#"
+    A_Admin.SetQuestLogEntry(880101, 'Supplied quest', false)
+    assert(C_QuestLog.GetLogIndexForQuestID(880101) == 1)
+    A_Admin.SetQuestLogSpecialItem(1, 6948)
+    RangeProbe = CreateFrame('Button', nil, UIParent, 'QuestObjectiveItemButtonTemplate')
+    RangeProbe:SetAttribute('questLogIndex',1)
+    RangeProbe.charges = select(3,GetQuestLogSpecialItemInfo(1))
+"#;

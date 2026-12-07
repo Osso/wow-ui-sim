@@ -878,3 +878,21 @@ fn wardrobe_class_and_favorite_selection_tracks_catalog() {
     "#).unwrap();
 }
 }
+
+post_wrath_ui_fixture! {
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_wardrobe_skin_choice_tracks_visible_slots() {
+    let env = fresh_game_env();
+    load_transmog_shared_closure(&env);
+    let slots: (i32, i32) = env.eval("return INVSLOT_HAND, INVSLOT_FEET").unwrap();
+    for (visible_hands, visible_feet) in [(true, false), (false, true)] {
+        let mut sim = env.state().borrow_mut();
+        sim.visible_inventory_slots.insert(slots.0, visible_hands);
+        sim.visible_inventory_slots.insert(slots.1, visible_feet);
+        drop(sim);
+        let result: (bool, bool) = env.eval("return TransmogUtil.GetUseTransmogSkin('HANDSSLOT'), TransmogUtil.GetUseTransmogSkin('FEETSLOT')").unwrap();
+        assert_eq!(result, (!visible_hands, !visible_feet));
+    }
+}
+}

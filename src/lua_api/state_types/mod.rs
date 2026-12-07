@@ -33,7 +33,7 @@ pub use loot_history::LootHistoryState;
 pub use mythic_plus_scenario::{
     DeathRecapEntry, DeathRecapEventInfo, KillingBlowInfo, MythicPlusAffix,
     MythicPlusLastWeeklyChest, MythicPlusRun, MythicPlusState, MythicPlusWeeklyBest, OwnedKeystone,
-    ScenarioState, ScenarioStep,
+    ProvingGroundsWave, ScenarioMapIcon, ScenarioState, ScenarioStep,
 };
 pub use player_choice::*;
 pub use pvp::*;

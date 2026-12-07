@@ -583,3 +583,22 @@ fn original_upgrade_equipped_helm(env: &WowLuaEnv) {
     ));
 }
 }
+
+prefork_full_ui_case! {
+fn original_guild_bank_permission_edits(env: &WowLuaEnv) {
+    replay(env, include_str!("fixtures/retail_visible_ui_18/guild_permissions.lua"));
+    env.exec(r#"
+        local first, second = GuildControlBankTab1.owned, GuildControlBankTab2.owned
+        for _, row in ipairs({{first, false, 12}, {second, true, 24}}) do
+            local owned, checked, stacks = unpack(row)
+            owned.depositCB:SetChecked(checked)
+            GuildControlUI_SetBankTabChange(owned.depositCB)
+            owned.editBox:SetText(stacks)
+            GuildControlUI_SetBankTabWithdrawChange(owned.editBox)
+        end
+        GuildControlUI_BankTabPermissions_Update(GuildControlUIRankBankFrame)
+        assert(not first.depositCB:GetChecked() and second.depositCB:GetChecked())
+        assert(tonumber(first.editBox:GetText()) == 12 and tonumber(second.editBox:GetText()) == 24)
+    "#).unwrap();
+}
+}

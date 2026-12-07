@@ -1464,7 +1464,7 @@ fn world_map_provider_pins_keep_original_backref_ownership() {
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_scenario_provider_projects_supplied_map_icons() {
-    use wow_ui_sim::lua_api::state_types::mythic_plus_scenario::ScenarioMapIcon;
+    use wow_ui_sim::lua_api::state::ScenarioMapIcon;
     let env = load_gossip_map_addon_closure();
     // Use the active map provider, including original pin setup.
     for (map, x, y) in [(84, 0.25, 0.5), (2248, 0.75, 0.125)] {

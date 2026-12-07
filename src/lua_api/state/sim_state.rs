@@ -1179,6 +1179,8 @@ pub struct SimState {
     /// Whether the click-binding tutorial has been dismissed in this scenario.
     pub click_binding_tutorial_shown: bool,
     /// Supplied transmog availability; None leaves native policy unknown.
+    /// Explicit inventory slot visibility observations.
+    pub visible_inventory_slots: HashMap<i32, bool>,
     pub transmog_availability: crate::c_api::transmog_availability::TransmogAvailability,
     /// Supplied spectating scenario; false is a simulator default, not a native observation.
     pub spectating: bool,
@@ -1241,6 +1243,7 @@ pub struct SimState {
     pub lfg_tooltip_rewards_ready: bool,
     pub lfg_tooltip_reward_groups: Vec<LfgTooltipRewardGroup>,
     #[cfg(feature = "client-retail")]
+    pub lfg_boot_proposal: Option<LfgBootProposal>,
     pub(crate) lfg_completion: Option<crate::lua_api::globals::real::lfg_completion::Completion>,
     #[cfg(feature = "client-retail")]
     pub(crate) lfd_shortage_offers:
