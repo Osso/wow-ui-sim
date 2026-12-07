@@ -72,6 +72,7 @@ fn add_death_recap(state: &mut LuaState) -> LuaResult<u32> {
     // INFERRED from R88h201: HP alone does not identify a combat event.
     let events = current_hp
         .zip(amount)
+        .into_iter()
         .map(|(hp, amount)| DeathRecapEventInfo {
             current_hp: u64::from(hp),
             amount: Some(amount),
