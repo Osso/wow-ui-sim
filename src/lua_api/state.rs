@@ -1420,7 +1420,7 @@ macro_rules! build_empty_sim_state {
             arena_crowd_control: HashMap::new(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             arena_crowd_control_spells: HashMap::new(),
-            #[cfg(feature = "retail-12-0-5")]
+            #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
             hidden_spell_item_enchantments: std::collections::HashSet::new(),
             #[cfg(feature = "bnet-presence")]
             bnet_presence: Default::default(),
