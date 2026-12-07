@@ -135,13 +135,21 @@ pub(crate) fn pickup_container_item(state: &mut LuaState) -> LuaResult<u32> {
     if super::merchant_repair::repair_bag_click(state, (bag, slot))? {
         return Ok(0);
     }
+    transfer_bag_slot(state, bag, slot)?;
+    Ok(0)
+}
+
+fn transfer_bag_slot(state: &mut LuaState, bag: i32, slot: i32) -> LuaResult<()> {
     let (dropping, displaced) = swap_bag_slot_and_cursor(&mut *borrow_state_mut(state)?, bag, slot);
     if let Some(item) = displaced {
         cursor_model::place_bag_item(state, item, bag, slot)?;
     } else if dropping {
         cursor_model::clear(state)?;
+    } else {
+        return Ok(());
     }
-    Ok(0)
+    // INFERRED: notify observers after inventory and cursor settle.
+    super::new_items::publish_bag_receipt(state, bag)
 }
 
 pub(crate) fn restore_cursor_to_empty_bag_slot(
