@@ -393,36 +393,51 @@ toggle(false); check(true)
 
 #[test]
 fn original_stance_hover_first_aura() {
-    stance_hover(1, if cfg!(feature = "client-wowforever") { 643 } else { 465 });
+    if cfg!(feature = "client-wowforever") {
+        stance_hover(1, 643, "Devotion Aura", "Rank 3");
+    } else {
+        stance_hover(1, 465, "Devotion Aura", "");
+    }
 }
 
 #[test]
 fn original_stance_hover_second_aura() {
-    stance_hover(2, if cfg!(feature = "client-wowforever") { 7294 } else { 32223 });
+    if cfg!(feature = "client-wowforever") {
+        stance_hover(2, 7294, "Retribution Aura", "Rank 1");
+    } else {
+        stance_hover(2, 32223, "Crusader Aura", "");
+    }
 }
 
-fn stance_hover(slot: i32, id: i32) {
-    replay(&format!("{HELPERS}\nlocal slot,id={slot},{id}\n{STANCE_HOVER}"));
+fn stance_hover(slot: i32, id: i32, name: &str, rank: &str) {
+    replay(&format!("{HELPERS}\nlocal slot,id,name,rank={slot},{id},'{name}','{rank}'\n{STANCE_HOVER}"));
 }
 
 const STANCE_HOVER: &str = r#"
 A_Admin.SetPlayerLevel(22); A_Admin.SetPlayerClass(2)
-SetCVar('UberTooltips', '1'); tick()
-local button = assert(_G['StanceButton'..slot])
-assert(button:IsVisible() and GetCVarBool('UberTooltips'))
+local button = assert(_G['StanceButton'..slot]); tick()
+assert(button:IsVisible())
 local _, _, _, actual = GetShapeshiftFormInfo(slot)
 assert(actual == id, 'unexpected form ID '..tostring(actual))
-local spell = C_TooltipInfo.GetSpellByID(id)
+local function hover(enhanced)
+    SetCVar('UberTooltips', enhanced and '1' or '0'); tick()
+    assert(GetCVarBool('UberTooltips') == enhanced)
+    GameTooltip:Hide(); A_Admin.SetMouseOverFrame(button)
+    button:GetScript('OnEnter')(button, true)
+    assert(GameTooltip:IsVisible() and GameTooltip:IsOwned(button))
+    assert(GameTooltipTextLeft1:GetText() == name)
+end
+hover(true)
+assert(GameTooltip:NumLines() > 1, 'stance tooltip missing spell lines '..id)
 local description = C_Spell.GetSpellDescription(id)
-assert(description and description ~= '' and #spell.lines > 1)
-A_Admin.SetMouseOverFrame(button)
-button:GetScript('OnEnter')(button, true)
-assert(GameTooltip:IsVisible() and GameTooltip:IsOwned(button))
-assert(GameTooltipTextLeft1:GetText() == C_Spell.GetSpellName(id))
-assert(GameTooltip:NumLines() == #spell.lines, 'stance tooltip missing spell lines '..id)
+assert(description and description ~= '', 'missing spell catalog description '..id)
 local found = false
 for i = 2, GameTooltip:NumLines() do
     if _G['GameTooltipTextLeft'..i]:GetText() == description then found = true end
 end
 assert(found, 'stance tooltip missing description '..id)
+if rank ~= '' then assert(GameTooltipTextRight1:GetText() == rank, 'missing aura rank '..id) end
+hover(false)
+assert(GameTooltip:NumLines() == 1, 'compact stance tooltip has extra lines '..id)
+if rank ~= '' then assert(GameTooltipTextRight1:GetText() == rank, 'missing compact aura rank '..id) end
 "#;
