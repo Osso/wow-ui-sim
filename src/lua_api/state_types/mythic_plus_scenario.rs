@@ -231,7 +231,7 @@ pub struct ScenarioPresentation {
     pub map_pois: std::collections::BTreeMap<i32, ScenarioMapPois>,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct ScenarioMapPois {
     pub icons: Vec<ScenarioMapIcon>,
     pub polygons: Vec<Vec<(f32, f32)>>,
