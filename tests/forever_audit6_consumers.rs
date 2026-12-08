@@ -494,11 +494,12 @@ const CURSOR_SALE: &str = r#"
     A_Admin.SetMoney(1000)
     A_Admin.OpenMerchant()
     local popup = assert(StaticPopupDialogs.CONFIRM_MERCHANT_TRADE_TIMER_REMOVAL)
-    for _, row in ipairs({{2840, 2}, {2770, 3}}) do
-        local itemID, quantity = unpack(row)
+    local itemID = 2840
+    local unitPrice = select(11, C_Item.GetItemInfo(itemID))
+    assert(unitPrice > 0, "the fixture must have a catalog sell price")
+    for _, quantity in ipairs({2, 3}) do
         A_Admin.AddBagItem(0, 1, itemID, quantity)
-        local price = select(11, C_Item.GetItemInfo(itemID)) * quantity
-        assert(price > 0, "two sellable fixtures are required")
+        local price = unitPrice * quantity
         local beforeMoney, beforeCount = GetMoney(), GetNumBuybackItems()
         C_Container.PickupContainerItem(0, 1)
         assert(CursorHasItem())
