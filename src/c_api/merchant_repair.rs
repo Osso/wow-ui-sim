@@ -55,6 +55,17 @@ pub(crate) fn bag_repair_quote(sim: &SimState, slot: (i32, i32)) -> Option<i64> 
     Some(price_damage(sim, item.item_id, item.durability?))
 }
 
+/// R88h214: equipped and bag tooltip quotes price the selected owned item.
+#[cfg(feature = "client-retail")]
+pub(crate) fn equipped_repair_quote(sim: &SimState, slot: i32) -> Option<i64> {
+    if !sim.merchant_frame_open || !sim.merchant_repair_capable {
+        return None;
+    }
+    let item = sim.player.equipped_items.get(&slot)?;
+    let durability = *sim.equipped_item_durability.get(&slot)?;
+    Some(price_damage(sim, item.item_id, durability))
+}
+
 fn price_damage(sim: &SimState, id: u32, (current, maximum): (u32, u32)) -> i64 {
     let lost = maximum.saturating_sub(current);
     if lost == 0 {

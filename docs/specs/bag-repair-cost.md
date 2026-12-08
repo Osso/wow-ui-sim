@@ -6,7 +6,7 @@ VERIFIED native evidence: R88n.4b, Retail 12.1.5.70688, reproduced on tracker lt
 
 The simulator's explicit `bag_item_repair_costs` map contains host-supplied quotes keyed by bag/slot alongside its bag snapshot. It is empty by default. Native quote calculation and upstream writers remain UNKNOWN. Supplied quotes take precedence, including zero. Otherwise, when a repair-capable merchant is open, the bag-item quote uses the existing simulator damage price from `merchant_repair` (INFERRED R88h153), based on that owned item’s supplied durability. A missing bag item has no quote projection.
 
-Publication is restricted to ACTIVE Retail and Forever and the ordinary `GetBagItem` path, after existing item composition. The `GetItem` item-location route retains its prior composition; no evidence here extends repair publication to it. Other profiles, battle-pet fields and type-11 `price`/`maxPrice` are unchanged.
+Publication covers ordinary `GetBagItem` in Retail and Forever and `GetInventoryItem` in Retail. VERIFIED (R88h214): Retail's equipped and bag paths share the positive-only repair-cost writer. INFERRED: equipment quotes use the selected slot's durability and the same simulator price calculation as repair-all and bag settlement. UNKNOWN: the native multiplier, discount context and rounding mode; the native tail uses floating-point multiplication and integer rounding, not unconditional floor. The `GetItem` item-location route retains its prior composition; no evidence here extends repair publication to it. Other profiles, battle-pet fields and type-11 `price`/`maxPrice` are unchanged.
 
 ## Original consumer selection
 
