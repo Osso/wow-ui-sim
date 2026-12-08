@@ -462,6 +462,7 @@ pub mod ranged_slot;
 pub(crate) mod retained_chat_lines;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod startup_service_observations;
+mod transmog_custom_set_import;
 pub(crate) use lfr_availability::stock_lfr_availability;
 #[cfg(all(test, feature = "client-wowforever"))]
 mod forever_lib_baseline_tests;

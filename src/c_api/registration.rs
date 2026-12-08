@@ -105,6 +105,7 @@ pub(crate) fn register_item_power_tables(state: &mut LuaState) -> LuaResult<()> 
     super::perks_activities::register(state)?;
     super::c_legendary_crafting::register(state)?;
     super::c_transmog_latest::register(state)?;
+    super::transmog_custom_set_import::register(state)?;
     super::weapon_enchants::register(state)?;
     c_paper_doll_info::register_c_paper_doll_info_surface(state)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
