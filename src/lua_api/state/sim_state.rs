@@ -994,9 +994,13 @@ pub struct SimState {
     #[cfg(feature = "client-retail")]
     pub(crate) managed_frame_visibility: [bool; 2],
     /// Host metadata keyed by game-error index; absent entries are unsupplied.
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) game_message_info:
         HashMap<u32, crate::lua_api::globals::real::game_message_info::GameMessageInfo>,
+    #[cfg(feature = "client-wowforever")]
+    pub vocal_error_sound_kits: HashMap<u32, u32>,
+    #[cfg(feature = "client-wowforever")]
+    pub supplied_ui_colors: Option<Vec<(String, [f64; 4])>>,
     pub last_sound_kit_requested: Option<u32>,
     /// Supplied ordinary item sound-kit slots keyed by (item ID, ItemSoundType).
     pub item_sound_kits: HashMap<(u32, u32), u32>,

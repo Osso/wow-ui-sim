@@ -64,7 +64,7 @@ pub(crate) mod forever_difficulty_info;
 pub mod forever_stat_contributions;
 pub mod frame_level_helpers;
 pub(crate) mod game_clock;
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod game_message_info;
 #[cfg(feature = "client-wowforever")]
 pub mod glancing;
