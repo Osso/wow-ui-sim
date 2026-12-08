@@ -1,7 +1,8 @@
 //! Retail token confirmations. The host supplies account observations and quotes.
 
 use super::{TokenAuctionDecision, TokenAuctionSide};
-use crate::c_api::{global_val, register_namespace_function_with_flags};
+use crate::c_api::{global_val, register_namespace_function_from_r88y};
+use crate::lua_api::globals::security::set_secure_env_key_state;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
@@ -25,8 +26,24 @@ pub(super) fn models_member(name: &str) -> bool {
 }
 
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
+    publish_legacy_constants(state)?;
     for &(name, function) in MEMBERS {
-        register_namespace_function_with_flags(state, "C_WowTokenSecure", name, function, 3)?;
+        register_namespace_function_from_r88y(state, "C_WowTokenSecure", name, function)?;
+    }
+    Ok(())
+}
+
+fn publish_legacy_constants(state: &mut LuaState) -> LuaResult<()> {
+    // The pinned secure token dialogs use these aliases. Copy the existing
+    // values before EnvironmentCleanup removes the public redemption aliases.
+    for name in [
+        "LE_TOKEN_REDEEM_TYPE_GAME_TIME",
+        "LE_TOKEN_REDEEM_TYPE_BALANCE",
+        "LE_TOKEN_RESULT_SUCCESS",
+        "LE_TOKEN_RESULT_ERROR_OTHER",
+    ] {
+        let value = global_val(state, name);
+        set_secure_env_key_state(state, name, value)?;
     }
     Ok(())
 }
