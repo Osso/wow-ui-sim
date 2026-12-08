@@ -170,7 +170,8 @@ pub(crate) fn matches_retail_typed_filter(
 
 // INFERRED: class plus trailing range intersects the two local predicates.
 // Native grammar UNKNOWN (R88h220). Historical Who syntax includes combinations:
-// https://www.reddit.com/r/classicwow/comments/bs7juf (2019 stress-test report).
+// https://us.forums.blizzard.com/en/wow/t/player-proves-you-can-determine-your-layer-with-who-proof-inside/287220?page=5
+// Historical report uses quoted class and race plus 59-59; this is not Retail proof.
 fn matches_class_and_level(class: &str, level: i32, filter: &str) -> bool {
     let (class_filter, range) = filter
         .rsplit_once(' ')
