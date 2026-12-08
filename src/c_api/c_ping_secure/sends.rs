@@ -67,7 +67,7 @@ impl SendResult {
         Self { result, kind: None }
     }
 
-    fn sent(kind: u8) -> Self {
+    pub(super) fn sent(kind: u8) -> Self {
         Self {
             result: 0,
             kind: Some(kind),

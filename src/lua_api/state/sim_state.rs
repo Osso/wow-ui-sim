@@ -319,6 +319,8 @@ pub struct SimState {
     /// Supplied pending hit-test target; the simulator has no world hit selection.
     pub ping_pending: crate::c_api::c_ping_secure::PingPendingTarget,
     pub ping_burst: crate::c_api::c_ping_secure::PingBurst,
+    #[cfg(feature = "client-wowforever")]
+    pub ping_action_observations: crate::c_api::c_ping_secure::forever_actions::ActionObservations,
     pub profession_spec_inputs: crate::c_api::profession_spec_inputs::ProfessionSpecInputs,
     /// Host-observed availability of the guild profession roster.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
