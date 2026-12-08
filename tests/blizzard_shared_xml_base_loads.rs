@@ -918,6 +918,8 @@ fn forever_original_color_loader_projects_supplied_records() {
     ] {
         let actual: (f64, f64, f64, f64) = env.eval(&format!("return {tag}:GetRGBA()")).unwrap();
         assert_eq!(actual, expected, "stock Color.lua did not project {tag}");
+        let direct: (f64, f64, f64, f64) = env.eval(&format!("for _, row in ipairs(C_UIColor.GetColors()) do if row.baseTag == '{tag}' then return row.color:GetRGBA() end end")).unwrap();
+        assert_eq!(direct, expected);
     }
 }
 

@@ -160,7 +160,7 @@ fn get_forever_colors(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Table(output));
     let top = state.top;
     for (index, (tag, rgba)) in rows.iter().enumerate() {
-        append_forever_color(state, output, index, tag, *rgba);
+        append_forever_color(state, output, index, tag, *rgba)?;
         state.top = top;
     }
     Ok(1)
@@ -173,16 +173,15 @@ fn append_forever_color(
     index: usize,
     tag: &str,
     rgba: [f64; 4],
-) {
-    let color = Val::Table(state.gc.alloc_table(Table::with_sizes(0, 4)));
+) -> LuaResult<()> {
+    let factory = crate::c_api::global_val(state, "CreateColor");
+    let color = crate::lua_api::methods::call_function_state(state, factory, &rgba.map(Val::Num))?;
     state.push(color);
-    for (key, value) in ["r", "g", "b", "a"].into_iter().zip(rgba) {
-        table_set_static(state, color, key, Val::Num(value));
-    }
     let record = Val::Table(state.gc.alloc_table(Table::with_sizes(0, 2)));
     state.push(record);
     let tag = Val::Str(state.gc.intern_string(tag.as_bytes()));
     table_set_static(state, record, "baseTag", tag);
     table_set_static(state, record, "color", color);
     table_set_num(state, output, (index + 1) as f64, record);
+    Ok(())
 }
