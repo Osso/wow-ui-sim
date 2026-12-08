@@ -15,10 +15,12 @@ const SOURCE_LINE_MODULUS: u32 = 65_536;
 /// Publish separate ordinary and secure function objects for Retail flag 3.
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        return LuaApiMut::register_function(
+        // VERIFIED R88h221: ordinary and conditional alternate publication.
+        return crate::lua_api::globals::security::register_native_function_with_flags(
             lua,
             ADD_SOURCE_LOCATION_EXCLUDE,
             add_source_location_exclude,
+            3,
         );
     }
     if !crate::client_profile::is_active_retail_12_1_5() {
