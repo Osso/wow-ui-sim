@@ -1351,6 +1351,7 @@ pub struct SimState {
     pub guild_bank_frame_open: bool,
     pub bank_purchased_slots: i32,
     pub guild_bank_money: i64,
+    pub guild_bank_withdraw_money_remaining: i64,
     pub guild_bank_can_repair: bool,
     pub guild_bank_tab_cost: i64,
     pub guild_bank_text: HashMap<i32, String>,

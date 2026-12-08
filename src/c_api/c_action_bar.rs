@@ -242,12 +242,40 @@ fn read_action_cooldown_with_gcd(state: &LuaState, ignore_gcd: bool) -> LuaResul
         Val::Num(number) if number >= 0.0 => Some(number as u32),
         _ => None,
     };
+    let Some(slot) = slot else {
+        return Ok((0.0, 0.0));
+    };
     let sim = borrow_state(state)?;
     let now = sim.clock_elapsed().as_secs_f64();
-    Ok(slot
-        .and_then(|slot| sim.action_bars.get(&slot).copied())
-        .map(|spell_id| select_cooldown_duration_times(&sim, spell_id, now, ignore_gcd))
-        .unwrap_or((0.0, 0.0)))
+    if let Some(pair) = forever_item_action_cooldown(&sim, slot, now) {
+        return Ok(pair);
+    }
+    Ok(sim.action_bars.get(&slot).map_or((0.0, 0.0), |&spell_id| {
+        select_cooldown_duration_times(&sim, spell_id, now, ignore_gcd)
+    }))
+}
+
+fn forever_item_action_cooldown(
+    sim: &crate::lua_api::SimState,
+    slot: u32,
+    now: f64,
+) -> Option<(f64, f64)> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    use crate::lua_api::state_types::CollectionAction;
+    if ACTIVE != ClientProfile::WowForever {
+        return None;
+    }
+    let Some(CollectionAction::Item(id)) = sim.action_collections.get(&slot) else {
+        return None;
+    };
+    // INFERRED (R88h209): a placed item uses its supplied item-ID interval.
+    let (start, duration) = super::item_spell::helpers::item_cooldown_pair(sim, Some(*id));
+    let active = duration > 0.0 && now < start + duration;
+    Some(if active {
+        (start, duration)
+    } else {
+        (0.0, 0.0)
+    })
 }
 
 pub(crate) fn get_action_cooldown_duration(state: &mut LuaState) -> LuaResult<u32> {

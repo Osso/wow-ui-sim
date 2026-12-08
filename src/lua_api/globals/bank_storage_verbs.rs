@@ -1,6 +1,7 @@
 //! Shared guild-tabard and bank storage globals.
 
 use crate::c_api::ensure_namespace;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::items;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_api::state::BagItem;
@@ -498,14 +499,19 @@ fn guild_bank_money_limit(state: &LuaState) -> LuaResult<Option<i64>> {
 }
 
 fn get_guild_bank_withdraw_money(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(feature = "client-mists")]
-    let _ = state;
-    #[cfg(feature = "client-mists")]
-    let limit = -1;
-    #[cfg(not(feature = "client-mists"))]
-    let limit = guild_bank_money_limit(state)?.unwrap_or(0);
+    let limit = guild_bank_money_remaining(state)?;
     state.push(Val::Num(limit as f64));
     Ok(1)
+}
+
+fn guild_bank_money_remaining(state: &LuaState) -> LuaResult<i64> {
+    if ACTIVE == ClientProfile::WowForever {
+        return Ok(borrow_state(state)?.guild_bank_withdraw_money_remaining);
+    }
+    #[cfg(feature = "client-mists")]
+    return Ok(-1);
+    #[cfg(not(feature = "client-mists"))]
+    Ok(guild_bank_money_limit(state)?.unwrap_or(0))
 }
 
 fn get_guild_bank_withdraw_gold_limit(state: &mut LuaState) -> LuaResult<u32> {
@@ -563,10 +569,31 @@ fn deposit_guild_bank_money(state: &mut LuaState) -> LuaResult<u32> {
 fn withdraw_guild_bank_money(state: &mut LuaState) -> LuaResult<u32> {
     let amount = i64::from_stack(state, 1).unwrap_or(0).max(0);
     let mut sim = borrow_state_mut(state)?;
+    let withdrawn = settle_guild_bank_withdrawal(&mut sim, amount);
+    drop(sim);
+    if ACTIVE == ClientProfile::WowForever && withdrawn > 0 {
+        use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
+        dispatch_event_now(state, "GUILDBANK_UPDATE_MONEY", &[])?;
+        dispatch_event_now(state, "PLAYER_MONEY", &[])?;
+    }
+    Ok(0)
+}
+
+fn settle_guild_bank_withdrawal(sim: &mut crate::lua_api::SimState, amount: i64) -> i64 {
+    let forever = ACTIVE == ClientProfile::WowForever;
+    let remaining = sim.guild_bank_withdraw_money_remaining;
+    let within_allowance = remaining < 0 || amount <= remaining;
+    // INFERRED (R88h209): Forever confirms the full amount, not a partial withdrawal.
+    if forever && (amount > sim.guild_bank_money || !within_allowance) {
+        return 0;
+    }
     let withdrawn = sim.guild_bank_money.min(amount);
     sim.guild_bank_money -= withdrawn;
     sim.player.money += withdrawn;
-    Ok(0)
+    if forever && remaining >= 0 {
+        sim.guild_bank_withdraw_money_remaining -= withdrawn;
+    }
+    withdrawn
 }
 
 fn pickup_guild_bank_money(state: &mut LuaState) -> LuaResult<u32> {
@@ -574,12 +601,7 @@ fn pickup_guild_bank_money(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn can_withdraw_guild_bank_money(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(feature = "client-mists")]
-    let _ = state;
-    #[cfg(feature = "client-mists")]
-    let allowed = true;
-    #[cfg(not(feature = "client-mists"))]
-    let allowed = guild_bank_money_limit(state)?.is_some_and(|limit| limit != 0);
+    let allowed = guild_bank_money_remaining(state)? != 0;
     state.push(Val::Bool(allowed));
     Ok(1)
 }

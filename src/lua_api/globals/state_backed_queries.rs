@@ -311,7 +311,13 @@ fn roll_on_loot(state: &mut LuaState) -> LuaResult<u32> {
     let roll_type = i32::from_stack(state, 2)?;
     {
         let mut sim = borrow_state_mut(state)?;
-        sim.world.loot_rolls.remove(&roll_id);
+        let roll = sim.world.loot_rolls.remove(&roll_id);
+        // INFERRED (R88h209): a completed roll cannot accept a late choice.
+        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+            && roll.is_none()
+        {
+            return Ok(0);
+        }
         sim.last_loot_roll_choice = Some(roll_type);
     }
     dispatch_event_now(state, "CANCEL_LOOT_ROLL", &[Val::Num(roll_id as f64)])?;
