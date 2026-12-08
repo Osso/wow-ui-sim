@@ -34,15 +34,21 @@ pub(crate) fn register_profile_methods(state: &mut LuaState) -> LuaResult<()> {
         "ShouldShowKeyring",
         should_show_keyring,
     )?;
-    if ACTIVE == ClientProfile::Ptr {
-        crate::lua_bridge::table_set_rust_fn_static(
+    if ACTIVE == ClientProfile::WowForever {
+        // ActionBarFrameDocumentation.lua:814. INFERRED shared spell label model.
+        return crate::lua_bridge::table_set_rust_fn_static(
             state,
             namespace,
-            SPELL_RESTRICTION_FUNCTION,
-            spell_matches_action_spell_type_restriction,
-        )?;
+            "IsInterruptAction",
+            is_interrupt_action,
+        );
     }
-    Ok(())
+    crate::lua_bridge::table_set_rust_fn_static(
+        state,
+        namespace,
+        SPELL_RESTRICTION_FUNCTION,
+        spell_matches_action_spell_type_restriction,
+    )
 }
 
 fn should_show_keyring(state: &mut LuaState) -> LuaResult<u32> {

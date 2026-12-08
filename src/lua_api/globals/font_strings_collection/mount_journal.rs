@@ -551,7 +551,7 @@ pub fn register_rilua_mount_journal(lua: &mut rilua::Lua) -> LuaResult<()> {
     let tb = register_mount_counts(tb)?;
     let tb = register_mount_info(tb)?;
     let tb = register_mount_stubs(tb)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let tb = crate::c_api::journal_collected::register_dragonriding_mounts(tb)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let tb = crate::c_api::mount_pickup::register(tb)?;

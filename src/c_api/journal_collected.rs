@@ -45,7 +45,7 @@ pub(crate) fn register_has_displayable_mount(tb: TableBuilder) -> LuaResult<Tabl
     tb.set_function("HasDisplayableMount", has_displayable_mount)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_dragonriding_mounts(tb: TableBuilder) -> LuaResult<TableBuilder> {
     tb.set_function(
         "GetCollectedDragonridingMounts",
@@ -76,7 +76,7 @@ fn set_dragonriding_mount(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 // MountJournalDocumentation.lua:77–83. INFERRED: join supplied eligibility with collection membership.
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn collected_dragonriding_mounts(state: &mut LuaState) -> LuaResult<u32> {
     let ids = {
         let sim = borrow_state(state)?;
