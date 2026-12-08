@@ -169,10 +169,9 @@ pub(crate) fn matches_retail_typed_filter(
 }
 
 // INFERRED: class plus trailing range intersects the two local predicates.
-// Native grammar UNKNOWN (R88h220). Historical Who syntax includes combinations:
-// https://us.forums.blizzard.com/en/wow/t/cant-find-certain-players-using-who/640596?page=2
-// Historical player report: /who z-"Korthia" c-Warlock r-human 57-60.
-// This is not evidence of exact Retail 70688 server parsing.
+// Native grammar UNKNOWN (R88h220). Warcraft Wiki's Who List documents
+// combined c-"Priest" 30-40 syntax: https://warcraft.wiki.gg/wiki/Who_list
+// Preserve the simulator's existing unquoted class selector as well.
 fn matches_class_and_level(class: &str, level: i32, filter: &str) -> bool {
     let (class_filter, range) = filter
         .rsplit_once(' ')
