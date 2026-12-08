@@ -39,7 +39,7 @@ assert(MerchantRepairItemButton:IsVisible() and MerchantRepairItemButton:IsEnabl
 assert(not InRepairMode() and not hoverHasQuote(), 'quote shown outside repair mode')
 MerchantRepairItemButton:Click()
 assert(InRepairMode())
-assert(C_TooltipInfo.GetBagItem(0, 1).repairCost == cost and GetRepairAllCost() == 2 * cost)
+assert(C_TooltipInfo.GetBagItem(0, 1).repairCost == cost and GetRepairAllCost() == 2 * cost, 'wrong repair quote for wear ' .. wear)
 assert(hoverHasQuote(), 'equipped hover did not show Repair cost at wear ' .. wear)
 assert(GameTooltip:GetTooltipData().repairCost == cost, 'equipped and bag quotes differ')
 A_Admin.SetEquippedItemDurability(slot, 100, 100)
@@ -48,21 +48,25 @@ assert(GetRepairAllCost() == 0 and not hoverHasQuote(), 'full durability has a r
 GameTooltip:Hide()
 MerchantRepairItemButton:Click()
 HideUIPanel(MerchantFrame)
-ToggleCharacter('PaperDollFrame')
+HideUIPanel(CharacterFrame)
+A_Admin.AdvanceTime(.25)
 "#;
 
 prefork_full_ui_case! {
 fn equipped_repair_hover_at_32_percent(env: &WowLuaEnv) {
-    replay(env, "local wear, cost = 32, 15634", REPAIR);
+    env.state().borrow_mut().merchant_repair_pricing = Some(repair_pricing());
+    replay(env, "local wear, cost = 32, 27", REPAIR);
 }
 }
 
 prefork_full_ui_case! {
 fn equipped_repair_hover_at_67_percent(env: &WowLuaEnv) {
-    replay(env, "local wear, cost = 67, 7587", REPAIR);
+    env.state().borrow_mut().merchant_repair_pricing = Some(repair_pricing());
+    replay(env, "local wear, cost = 67, 14", REPAIR);
 }
 }
 
+// Synthetic host rates and keys; not native table-row observations.
 fn repair_pricing() -> wow_ui_sim::c_api::merchant_repair::RepairPricing {
     use wow_ui_sim::c_api::merchant_repair::{RepairCostRow, RepairDiscount, RepairItemKeys, RepairPricing};
     let mut pricing = RepairPricing::default();
