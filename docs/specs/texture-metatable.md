@@ -17,3 +17,9 @@ Retail 12.1.5.70448 moves this consumer to `Blizzard_UnitFrame/Shared/UnitFrameU
 This preserves simulator metatable-helper behavior; optional-argument validation and native metatable mutation/security semantics are not established by this test.
 
 **VERIFIED (publication):** `data/secure-publication/retail-12-1-5-70688.csv:5798` gives flag 3 in both contexts. `tests/workaround_consumer_models.rs` exercises the selected role icon utility with heights 17 and 29 and checks that loading it does not add an unused texture. Native allocation and argument semantics remain UNKNOWN.
+
+## Related widget queries
+
+- **INFERRED:** Retail `GetFontStringMetatable()` and Retail 12.1.5 / Forever `GetFrameMetatable()` select the actual widget-type method cache without creating a live region or frame. Explicit object arguments keep the existing `getmetatable` behavior. Other profiles retain their former surfaces.
+- **VERIFIED (publication):** Retail `data/secure-publication/retail-12-1-5-70688.csv:5298` identifies FontString flag 3/both. The existing Retail Frame pair-list registration is preserved (R88i.1). Neither name has a pinned generated documentation declaration; the selected SharedXML `SecureUtil.lua:54–62` and RestrictedAddOnEnvironment `RestrictedFrames.lua:56` / `RestrictedExecution.lua:387` / `SecureHoverDriver.lua:28` use their no-argument method indices. Native allocation and optional argument rules are UNKNOWN.
+- `tests/workaround_consumer_models.rs` exercises the original text scaling mixin with two strings and counts extra FontStrings; it also counts anonymous unparented Frame allocations during the actual selected restricted addon load with two different prior widgets.

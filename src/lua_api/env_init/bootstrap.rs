@@ -29,7 +29,7 @@ pub(crate) fn init_shared_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     Ok(())
 }
 
-fn shared_bootstrap_arguments(secure_projection: Val) -> [Val; 8] {
+fn shared_bootstrap_arguments(secure_projection: Val) -> [Val; 9] {
     use crate::client_profile::{ACTIVE, ClientProfile};
     let (_, retire_glue_owner_defaults) = glue_bootstrap_retirements();
     [
@@ -44,6 +44,9 @@ fn shared_bootstrap_arguments(secure_projection: Val) -> [Val; 8] {
             ClientProfile::Retail | ClientProfile::WowForever
         )),
         Val::Bool(cfg!(feature = "client-retail")),
+        Val::Bool(
+            crate::client_profile::is_active_retail_12_1_5() || ACTIVE == ClientProfile::WowForever,
+        ),
     ]
 }
 
