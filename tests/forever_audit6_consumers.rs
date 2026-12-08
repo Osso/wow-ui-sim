@@ -313,3 +313,33 @@ const CHANNEL_ROSTER: &str = r#"
         assert(count==#case[2]+1 and next(expected)==nil)
     end
 "#;
+
+const DEAD_PANEL: &str = r#"
+    local panels = {CreateFrame('Frame', 'AuditDeadPanelOne', UIParent), CreateFrame('Frame', 'AuditDeadPanelTwo', UIParent)}
+    local listener = CreateFrame('Frame')
+    local errors = {}
+    listener:RegisterEvent('UI_ERROR_MESSAGE')
+    listener:SetScript('OnEvent', function(_, _, id, message) errors[#errors+1] = {id, message} end)
+    for _, panel in ipairs(panels) do
+        panel:SetSize(100, 100)
+        panel:Hide()
+        RegisterUIPanel(panel, {area='center', pushable=0})
+    end
+    A_Admin.SetPlayerHealth(0, 100)
+    for index, panel in ipairs(panels) do
+        ShowUIPanel(panel)
+        assert(not panel:IsShown(), 'dead player cannot open panel')
+        assert(#errors == index and errors[index][1] == LE_GAME_ERR_PLAYER_DEAD and errors[index][2] == ERR_PLAYER_DEAD, 'expected player dead error')
+    end
+    A_Admin.SetPlayerHealth(100, 100)
+    for _, panel in ipairs(panels) do
+        ShowUIPanel(panel)
+        assert(panel:IsShown() and #errors == 2, 'living player can open panel without error')
+        HideUIPanel(panel)
+    end
+"#;
+
+#[test]
+fn forever_dead_panel_reports_error_only_when_dead() {
+    forever_game_env().exec(DEAD_PANEL).unwrap();
+}
