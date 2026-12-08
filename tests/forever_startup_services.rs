@@ -783,3 +783,226 @@ fn forever_original_social_consumer_accepts_raid_status_event() {
             .any(|error| error.contains("SOCIAL_UI_RAID_LIST_SYSTEM_STATUS_UPDATED"))
     );
 }
+
+#[test]
+fn forever_trade_menu_requires_full_control() {
+    startup()
+        .exec(
+            r#"
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_UnitPopupShared'))
+        for _, enabled in ipairs({true, false}) do
+            A_Admin.SetPlayerFullControl(enabled)
+            assert(UnitPopupTradeButtonMixin:IsEnabled({unit = 'player'}) == enabled)
+        end
+    "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn forever_paper_doll_displays_supplied_rune_recharge() {
+    startup().exec(RUNE_RECHARGE).unwrap();
+}
+
+const RUNE_RECHARGE: &str = r#"
+    assert(C_AddOns.IsAddOnLoaded('Blizzard_UIPanels_Game'))
+    A_Admin.SetPlayerClass('DEATHKNIGHT')
+    A_Admin.SetManualClock(100)
+    local frame = CreateFrame('Frame', nil, UIParent, 'CharacterStatFrameTemplate')
+    local haste = math.max(0, GetHaste())
+    for _, length in ipairs({4, 7}) do
+        A_Admin.SpendRune(1, length)
+        local duration = length / (1 + haste / 100)
+        assert(math.abs(PaperDollFrame_SetRuneRegen(frame, 'player') - duration) < 0.001)
+        assert(frame:IsShown() and frame.Value:GetText() == format(STAT_RUNE_REGEN_FORMAT, duration))
+        A_Admin.AdvanceTime(length + 1)
+    end
+"#;
+
+#[test]
+fn forever_character_lock_checks_expansion_offer() {
+    with_glue(&["Blizzard_GlueXML"], |env| {
+        let current: i32 = env.eval("return GetClientDisplayExpansionLevel()").unwrap();
+        for (owned, available) in [(current - 1, true), (current, false)] {
+            env.state().borrow_mut().account_expansion_level = Some(owned);
+            let unlock: bool = env
+                .eval(
+                    r#"
+                local row = { lockCharacterSelectButton = { isLockedByExpansion = true } }
+                return CharacterSelectListNotificationButtonMixin.CanUnlockByExpansionPurchase(row)
+            "#,
+                )
+                .unwrap();
+            assert_eq!(unlock, available);
+        }
+    });
+}
+
+fn with_glue(roots: &[&str], run: impl FnOnce(&WowLuaEnv)) {
+    crate::common::blizzard_addon_harness::with_blizzard_addon_glue_smoke_shape(
+        roots,
+        &[],
+        |env, _| run(env),
+    );
+}
+
+fn timerunning_click(script: &str, notification: fn(i32) -> LiveEventClick) {
+    with_glue(&["Blizzard_TimerunningCharacterCreate"], |env| {
+        let seasons: (i32, i32) = env
+            .eval(
+                r#"
+            local seasons = Constants.TimerunningConsts
+            return seasons.TIMERUNNING_SEASON_PANDARIA, seasons.TIMERUNNING_SEASON_LEGION
+        "#,
+            )
+            .unwrap();
+        for season in [seasons.0, seasons.1] {
+            env.state().borrow_mut().active_timerunning_season_id = season;
+            env.exec(script).unwrap();
+        }
+        assert_eq!(
+            env.state().borrow().live_event_clicks,
+            [notification(seasons.0), notification(seasons.1)]
+        );
+    });
+}
+
+use wow_ui_sim::c_api::c_live_event::LiveEventClick;
+
+#[test]
+fn forever_timerunning_banner_dispatches_the_selected_season() {
+    timerunning_click("TimerunningEventBanner:OnClick()", LiveEventClick::Banner);
+}
+
+#[test]
+fn forever_timerunning_popup_dispatches_the_selected_season() {
+    timerunning_click(
+        r#"
+        TimerunningChoicePopup:Show()
+        local choice = TimerunningChoiceDialogCreateTimerunning
+        choice:OnShow()
+        choice.SelectButton:GetScript('OnClick')(choice.SelectButton)
+    "#,
+        LiveEventClick::Popup,
+    );
+}
+
+fn ping_ui() -> WowLuaEnv {
+    let env = crate::common::selected_game_ui::load_selected_game_ui("", &["Blizzard_PingUI"]);
+    env.exec(
+        r#"
+        Manager = assert(__secureenv.PingManager)
+        PingErrors = {}
+        local listener = CreateFrame('Frame')
+        listener:RegisterEvent('PING_SYSTEM_ERROR')
+        listener:SetScript('OnEvent', function(_, _, text) table.insert(PingErrors, text) end)
+        A_Admin.SetManualClock(100)
+        SetCVar('enablePings', 1)
+    "#,
+    )
+    .unwrap();
+    env
+}
+
+#[test]
+fn forever_ping_receiver_distinguishes_unit_frame_and_blocker() {
+    ping_ui().exec(PING_RECEIVERS).unwrap();
+}
+
+const PING_RECEIVERS: &str = r#"
+    local function place(frame, strata)
+        frame:SetFrameStrata(strata)
+        frame:SetSize(80, 80)
+        frame:SetPoint('BOTTOMLEFT', WorldFrame, 'BOTTOMLEFT', 300, 300)
+    end
+    local unit = CreateFrame('Frame', nil, nil, 'PingableUnitFrameTemplate')
+    unit.unit = 'player'
+    place(unit, 'DIALOG')
+    local target = Manager:DeterminePingTarget(340, 340)
+    assert(target.targetState == Enum.PingSetTargetState.Ok and target.hasUITarget)
+    assert(target.uiTargetInfo.guid == UnitGUID('player'))
+    local blocker = CreateFrame('Frame')
+    blocker:SetToplevel(true)
+    place(blocker, 'FULLSCREEN_DIALOG')
+    local blocked = Manager:DeterminePingTarget(340, 340)
+    assert(blocked.targetState == Enum.PingSetTargetState.Failed and not blocked.hasUITarget)
+    assert(not (C_PingSecure and C_PingSecure.GetTargetPingReceiver))
+"#;
+
+#[test]
+fn forever_ping_drag_displays_error_only_in_drag_mode() {
+    ping_ui()
+        .exec(
+            r#"
+        assert(not PingFrame.radialParent)
+        SetCVar('pingMode', Enum.PingMode.ClickDrag)
+        PingListenerFrame:OnDragStart()
+        assert(#PingErrors == 1 and PingErrors[1] == PING_FAILED_GENERIC)
+        SetCVar('pingMode', Enum.PingMode.KeyDown)
+        PingListenerFrame:OnDragStart()
+        assert(#PingErrors == 1)
+    "#,
+        )
+        .unwrap();
+}
+
+fn pending_ping(guid: &str, position: [f32; 3]) -> PingPendingTarget {
+    PingPendingTarget {
+        target_guid: guid.into(),
+        position,
+        transport_guid: "Transport-0-0-0-0-1-0".into(),
+    }
+}
+
+use wow_ui_sim::c_api::c_ping_secure::PingPendingTarget;
+
+#[test]
+fn forever_ping_cancel_clears_unit_and_point_targets() {
+    let env = ping_ui();
+    let guid: String = env.eval("return UnitGUID('player')").unwrap();
+    for pending in [
+        pending_ping(&guid, [0.0; 3]),
+        pending_ping("", [4.0, 5.0, 6.0]),
+    ] {
+        env.state().borrow_mut().ping_pending = pending;
+        env.exec("Manager:CancelPendingPing()").unwrap();
+        assert_eq!(
+            env.state().borrow().ping_pending,
+            PingPendingTarget::default()
+        );
+    }
+}
+
+#[test]
+fn forever_ping_manager_reports_unresolved_unit_but_accepts_self() {
+    ping_ui()
+        .exec(
+            r#"
+        Manager:SendPing(Enum.PingSubjectType.Assist, {guid = UnitGUID('player')})
+        assert(#PingErrors == 0)
+        Manager:SendPing(Enum.PingSubjectType.Assist, {guid = 'Creature-0-0-0-0-12345-0000000000'})
+        assert(#PingErrors == 1 and PingErrors[1] == PING_FAILED_OUT_OF_PING_AREA)
+    "#,
+        )
+        .unwrap();
+}
+
+#[test]
+fn forever_ping_manager_consumes_pending_unit_and_reports_empty_target() {
+    let env = ping_ui();
+    let guid: String = env.eval("return UnitGUID('player')").unwrap();
+    env.state().borrow_mut().ping_pending = pending_ping(&guid, [0.0; 3]);
+    env.exec(
+        r#"
+        Manager:SendPing(Enum.PingSubjectType.Assist, {})
+        assert(#PingErrors == 0)
+        Manager:SendPing(Enum.PingSubjectType.Assist, {})
+        assert(#PingErrors == 1 and PingErrors[1] == PING_FAILED_GENERIC)
+    "#,
+    )
+    .unwrap();
+    assert_eq!(
+        env.state().borrow().ping_pending,
+        PingPendingTarget::default()
+    );
+}
