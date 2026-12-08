@@ -7,11 +7,11 @@ use rilua::{LuaResult, Val};
 #[derive(Default)]
 pub(crate) struct RetainedChatLine {
     text: Option<String>,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) sender: Option<ChatLineSender>,
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) struct ChatLineSender {
     pub(crate) guid: String,
     pub(crate) name: String,
@@ -49,7 +49,7 @@ pub(crate) fn register_admin(
     let builder = builder
         .set_function("SetChatLineRetained", set_retained)?
         .set_function("SetRetainedChatLineText", set_text)?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = builder.set_function("SetRetainedChatLineSender", set_sender)?;
     Ok(builder)
 }
@@ -138,7 +138,7 @@ fn publish_sender_field(
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn set_sender(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::methods::borrow_state_mut;
     use crate::lua_bridge::FromStack;

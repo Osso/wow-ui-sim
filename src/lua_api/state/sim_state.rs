@@ -931,6 +931,10 @@ pub struct SimState {
     pub soft_interact_target: Option<String>,
     /// Preferred gamepad interaction identity; independent of target aliases.
     pub preferred_gamepad_interact_guid: Option<String>,
+    #[cfg(feature = "client-wowforever")]
+    pub last_interacted_guid: Option<String>,
+    #[cfg(feature = "client-wowforever")]
+    pub unit_cursor_art: HashMap<String, String>,
     pub enemy_pool: Vec<TargetInfo>,
     /// Unit raid target icons keyed by GUID; independent of world markers.
     pub(crate) unit_raid_target_icons: HashMap<String, u8>,

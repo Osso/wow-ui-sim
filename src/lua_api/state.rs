@@ -784,6 +784,10 @@ macro_rules! build_empty_sim_state {
             npc_follower_guids: HashSet::new(),
             soft_interact_target: None,
             preferred_gamepad_interact_guid: None,
+            #[cfg(feature = "client-wowforever")]
+            last_interacted_guid: None,
+            #[cfg(feature = "client-wowforever")]
+            unit_cursor_art: HashMap::new(),
             enemy_pool: Vec::new(),
             unit_raid_target_icons: HashMap::new(),
             sound_manager: $runtime.sound_manager,
