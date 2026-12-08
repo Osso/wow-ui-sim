@@ -520,13 +520,13 @@ fn boolean_toy_collection_changes_original_icon() {
 
 #[cfg(feature = "client-wowforever")]
 #[test]
-fn original_merchant_currency_hover_uses_current_observation() {
+fn original_merchant_currency_hover_uses_forever_catalog() {
     replay(MERCHANT_CURRENCY_HOVER);
 }
 
 #[cfg(feature = "client-wowforever")]
 const MERCHANT_CURRENCY_HOVER: &str = r#"
-for _, row in ipairs({{1602,456},{2245,654},{1792,123},{515,321}}) do
+for _, row in ipairs({{515,456},{1792,123},{3473,6},{3498,2}}) do
     local id, quantity = unpack(row)
     A_Admin.SetCurrencyQuantityObservation(string.format('{"currencyId":%d,"quantity":%d,"maxQuantity":1000,"quantityEarnedThisWeek":0,"maxWeeklyQuantity":0,"totalEarned":0,"useTotalEarnedForMaxQty":false}', id, quantity))
     A_Admin.SetMerchantCurrencies('['..id..']')
@@ -541,8 +541,14 @@ for _, row in ipairs({{1602,456},{2245,654},{1792,123},{515,321}}) do
     assert(info.quantity == quantity)
     assert(GameTooltip:IsVisible() and GameTooltip:NumLines()>0, 'blank footer tooltip for '..id)
     assert(GameTooltip:GetLeftLine(1):GetText() == info.name, 'footer title for '..id)
-    assert(data.id == id and data.quantity == quantity, 'stale footer quantity for '..id)
+    assert(data.id == id and data.type == Enum.TooltipDataType.Currency, 'currency identity for '..id)
+    assert(data.lines[2] and data.lines[2].leftText == info.description, 'missing secondary text for '..id)
+    assert(data.quantity ~= quantity, 'footer balance leaked into omitted tooltip amount')
     HideUIPanel(MerchantFrame)
+end
+for _, id in ipairs({390,1602,2245}) do
+    local data=C_TooltipInfo.GetCurrencyByID(id)
+    assert(not data or (not data.id and #data.lines==0), "absent Forever currency resolved")
 end
 "#;
 
@@ -599,4 +605,55 @@ end
 b:Click(); assert(not InRepairMode())
 f:Click('LeftButton'); assert(GetCursorInfo()=='item')
 f:Click('LeftButton'); assert(GetCursorInfo()==nil and GetInventoryItemID('player',16)==7005)
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_stance_cooldown_reads_resolved_spell_timer() {
+    replay(STANCE_COOLDOWN);
+}
+
+#[cfg(feature = "client-wowforever")]
+const STANCE_COOLDOWN: &str = r#"
+A_Admin.SetPlayerClass(11); A_Admin.AdvanceTime(.9)
+for _, row in ipairs({{5487,133,23},{768,172,41}}) do
+    local id, override, duration=unpack(row)
+    local button
+    for i,f in ipairs(StanceBar.actionButtons) do
+        if select(4,GetShapeshiftFormInfo(i))==id then button=f end
+    end
+    assert(button and button:IsVisible())
+    A_Admin.SetSpellOverrideObservation(id,0,true,0,override)
+    A_Admin.SetSpellCooldown(id,4)
+    A_Admin.SetSpellCooldown(override,duration)
+    local start=C_Spell.GetSpellCooldown(override).startTime
+    local actualStart, actualDuration=button.cooldown:GetCooldownTimes()
+    assert(button.cooldown:IsVisible() and actualDuration==duration*1000, 'stance timer did not refresh')
+    assert(math.abs(actualStart-start*1000)<1)
+    A_Admin.AdvanceTime(duration+1)
+    A_Admin.FireEvent('UPDATE_SHAPESHIFT_COOLDOWN')
+    assert(not button.cooldown:IsShown(), 'expired stance cooldown still shown')
+end
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_pet_list_species_only_rows_have_no_owned_id() {
+    replay(PET_SPECIES_ROWS);
+}
+
+#[cfg(feature = "client-wowforever")]
+const PET_SPECIES_ROWS: &str = r#"
+SetCVar('onlyShowCollectedItemsInJournal','0')
+ToggleCollectionsJournal(2); A_Admin.AdvanceTime(.6)
+assert(PetJournal:IsVisible())
+for _, species in ipairs({39,68}) do
+    A_Admin.UncollectPet(species); PetJournal_UpdatePetList()
+    local function row()
+        return PetJournal.ScrollBox:GetDataProvider():FindElementDataByPredicate(function(data) return data.speciesID==species end)
+    end
+    assert(row() and row().petID==nil, 'species-only row retained owned ID')
+    A_Admin.CollectPet(species); PetJournal_UpdatePetList()
+    assert(row() and row().petID~=nil, 'owned row missing ID')
+end
 "#;
