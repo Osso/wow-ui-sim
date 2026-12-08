@@ -322,7 +322,6 @@ fn frame_mt_registry_key(state: &mut LuaState) -> GcRef<rilua::vm::string::LuaSt
 }
 
 /// Resolve the same cached metatable as a widget instance, without creating one.
-#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn widget_metatable(state: &mut LuaState, widget_type: WidgetType) -> LuaResult<Val> {
     let Val::Table(base) = registry_get(state, "__rilua_frame_mt") else {
         return Err(runtime_error("frame metatable is not initialized"));

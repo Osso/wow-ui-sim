@@ -61,7 +61,7 @@ fn font_string_metatable(state: &mut LuaState) -> LuaResult<u32> {
     query_widget_metatable(state, WidgetType::FontString)
 }
 
-#[cfg(feature = "retail-12-1-5")]
+#[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
 fn texture_metatable(state: &mut LuaState) -> LuaResult<u32> {
     query_widget_metatable(state, WidgetType::Texture)
 }
