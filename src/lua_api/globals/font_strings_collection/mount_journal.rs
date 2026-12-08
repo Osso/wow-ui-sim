@@ -256,7 +256,7 @@ fn register_mount_fanfare_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
 
 fn register_mount_filter_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
     let tb = tb.set_function("IsDragonridingUnlocked", |state| false.into_stack(state))?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if modeled_mount_filters() {
         return register_modeled_mount_filters(tb);
     }
     let tb = tb
@@ -268,7 +268,29 @@ fn register_mount_filter_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
     register_type_filter_stubs(tb)
 }
 
+fn modeled_mount_filters() -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+}
+
+fn only_collected(st: &crate::lua_api::state::SimState) -> bool {
+    st.cvars.get("onlyShowCollectedItemsInJournal").as_deref() == Some("1")
+}
+
 fn register_modeled_mount_filters(tb: TableBuilder) -> LuaResult<TableBuilder> {
+    let tb = register_mount_filter_validity(tb)?;
+    let tb = register_mount_filter_reads(tb)?;
+    let tb = register_mount_filter_writes(tb)?;
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        return tb.set_function("SetAllTypeFilters", |state| {
+            let checked = bool::from_stack(state, 1)?;
+            update_mount_filters(state, |f| f.all_types(checked))
+        });
+    }
+    Ok(tb)
+}
+
+fn register_mount_filter_validity(tb: TableBuilder) -> LuaResult<TableBuilder> {
     tb.set_function("IsValidSourceFilter", |state| {
         let index = i32::from_stack(state, 1)?;
         let valid = borrow_state(state)?.world.mount_filters.valid_source(index);
@@ -277,49 +299,66 @@ fn register_modeled_mount_filters(tb: TableBuilder) -> LuaResult<TableBuilder> {
     .set_function("IsValidTypeFilter", |state| {
         crate::c_api::mount_filters::MountFilters::valid_type(i32::from_stack(state, 1)?)
             .into_stack(state)
-    })?
-    .set_function("IsUsingDefaultFilters", |state| {
-        let value = borrow_state(state)?.world.mount_filters.is_default();
+    })
+}
+
+fn register_mount_filter_reads(tb: TableBuilder) -> LuaResult<TableBuilder> {
+    tb.set_function("IsUsingDefaultFilters", |state| {
+        let sim = borrow_state(state)?;
+        let value = sim.world.mount_filters.is_default(only_collected(&sim));
+        drop(sim);
         value.into_stack(state)
-    })?
-    .set_function("SetDefaultFilters", |state| {
-        update_mount_filters(state, |filters| filters.reset())
     })?
     .set_function("GetCollectedFilterSetting", |state| {
         let index = i32::from_stack(state, 1)?;
         let value = borrow_state(state)?.world.mount_filters.collected(index);
         value.into_stack(state)
     })?
-    .set_function("SetCollectedFilterSetting", |state| {
-        let index = i32::from_stack(state, 1)?;
-        let checked = bool::from_stack(state, 2)?;
-        if !(0..4).contains(&index) {
-            return Err(rilua::runtime_error(
-                "SetCollectedFilterSetting: invalid filter index",
-            ));
-        }
-        update_mount_filters(state, |f| f.set_collected(index, checked))
-    })?
     .set_function("IsSourceChecked", |state| {
         let index = i32::from_stack(state, 1)?;
         let value = borrow_state(state)?.world.mount_filters.source(index);
         value.into_stack(state)
     })?
-    .set_function("SetSourceFilter", |state| {
-        let index = i32::from_stack(state, 1)?;
-        let checked = bool::from_stack(state, 2)?;
-        update_mount_filters(state, |f| f.set_source(index, checked))
-    })?
-    .set_function("SetAllSourceFilters", |state| {
-        let checked = bool::from_stack(state, 1)?;
-        update_mount_filters(state, |f| f.all_sources(checked))
-    })?
     .set_function("IsTypeChecked", |state| {
         let index = i32::from_stack(state, 1)?;
         let value = borrow_state(state)?.world.mount_filters.mount_type(index);
         value.into_stack(state)
-    })?
-    .set_function("SetTypeFilter", |state| {
+    })
+}
+
+fn register_mount_filter_writes(tb: TableBuilder) -> LuaResult<TableBuilder> {
+    let tb = tb
+        .set_function("SetDefaultFilters", |state| {
+            let collected_only = {
+                let sim = borrow_state(state)?;
+                only_collected(&sim)
+            };
+            update_mount_filters(state, |filters| filters.reset(collected_only))
+        })?
+        .set_function("SetCollectedFilterSetting", |state| {
+            let index = i32::from_stack(state, 1)?;
+            let checked = bool::from_stack(state, 2)?;
+            if !(0..4).contains(&index) {
+                return Err(rilua::runtime_error(
+                    "SetCollectedFilterSetting: invalid filter index",
+                ));
+            }
+            update_mount_filters(state, |f| f.set_collected(index, checked))
+        })?
+        .set_function("SetSourceFilter", |state| {
+            let index = i32::from_stack(state, 1)?;
+            let checked = bool::from_stack(state, 2)?;
+            update_mount_filters(state, |f| f.set_source(index, checked))
+        })?
+        .set_function("SetAllSourceFilters", |state| {
+            let checked = bool::from_stack(state, 1)?;
+            update_mount_filters(state, |f| f.all_sources(checked))
+        })?;
+    register_mount_type_filter_write(tb)
+}
+
+fn register_mount_type_filter_write(tb: TableBuilder) -> LuaResult<TableBuilder> {
+    tb.set_function("SetTypeFilter", |state| {
         let index = i32::from_stack(state, 1)?;
         let checked = bool::from_stack(state, 2)?;
         if !crate::c_api::mount_filters::MountFilters::valid_type(index) {
@@ -328,10 +367,6 @@ fn register_modeled_mount_filters(tb: TableBuilder) -> LuaResult<TableBuilder> {
             )));
         }
         update_mount_filters(state, |f| f.set_type(index, checked))
-    })?
-    .set_function("SetAllTypeFilters", |state| {
-        let checked = bool::from_stack(state, 1)?;
-        update_mount_filters(state, |f| f.all_types(checked))
     })
 }
 
@@ -342,8 +377,18 @@ fn update_mount_filters(
     let mut sim = borrow_state_mut(state)?;
     let before = displayed_mount_ids(&sim);
     change(&mut sim.world.mount_filters);
-    if before != displayed_mount_ids(&sim) {
+    let changed = before != displayed_mount_ids(&sim);
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if changed && ACTIVE == ClientProfile::Retail {
         sim.events.push_simple("MOUNT_JOURNAL_SEARCH_UPDATED");
+    }
+    drop(sim);
+    if changed && ACTIVE == ClientProfile::WowForever {
+        crate::lua_api::script_helpers::fire_named_event_state(
+            state,
+            "MOUNT_JOURNAL_SEARCH_UPDATED",
+            &[],
+        );
     }
     Ok(0)
 }
@@ -364,15 +409,20 @@ fn mount_matches(
     if !mount_matches_search(mount, &st.world.mount_search_text) {
         return false;
     }
-    if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
+    if !modeled_mount_filters() {
         return true;
     }
     let f = &st.world.mount_filters;
     let collected = if mount.is_collected { 1 } else { 2 };
-    if !f.collected(collected) || (!mount.is_usable && !f.collected(3)) {
+    // INFERRED: unowned mounts belong to Not Collected even when unsummonable.
+    let unusable = !mount.is_usable
+        && (mount.is_collected
+            || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail);
+    if !f.collected(collected) || (unusable && !f.collected(3)) {
         return false;
     }
-    f.source(mount.source_type) && f.mount_type(mount.filter_type)
+    let source = crate::c_api::mount_filters::MountFilters::source_index(mount.source_type);
+    f.source(source) && f.mount_type(mount.filter_type)
 }
 
 fn register_collected_filter_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {

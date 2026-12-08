@@ -1,3 +1,5 @@
+use crate::client_profile::{ACTIVE, ClientProfile};
+
 /// Session-local mount filter masks initialized from the mount catalog.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct MountFilters {
@@ -9,6 +11,14 @@ pub struct MountFilters {
 }
 
 fn bit(index: i32) -> u32 {
+    let index = if ACTIVE == ClientProfile::WowForever {
+        match index.checked_sub(1) {
+            Some(index) => index,
+            None => return 0,
+        }
+    } else {
+        index
+    };
     u32::try_from(index)
         .ok()
         .and_then(|i| 1u32.checked_shl(i))
@@ -19,12 +29,28 @@ impl MountFilters {
     const DEFAULT_TYPES: u32 = 0x1f;
 
     pub fn from_mounts(mounts: &[crate::lua_api::state_types::MountData]) -> Self {
-        let valid_sources = mounts
-            .iter()
-            .fold(0, |mask, mount| mask | bit(mount.source_type));
-        Self {
+        let valid_sources = mounts.iter().fold(0, |mask, mount| {
+            mask | bit(Self::source_index(mount.source_type))
+        });
+        let mut filters = Self {
             valid_sources,
             ..Self::default()
+        };
+        // INFERRED: preserve the existing Forever full-list initial scenario.
+        // R88h227 establishes reset masks, but first-open state is UNKNOWN.
+        if ACTIVE == ClientProfile::WowForever {
+            filters.reset(false);
+        }
+        filters
+    }
+
+    // INFERRED: the supplied catalog has zero-based source types, while the
+    // selected Forever menu labels Drop/Quest/Vendor/Profession as 1..4.
+    pub fn source_index(source_type: i32) -> i32 {
+        if ACTIVE == ClientProfile::WowForever {
+            source_type.saturating_add(1)
+        } else {
+            source_type
         }
     }
 
@@ -32,10 +58,21 @@ impl MountFilters {
         self.valid_sources & bit(index) != 0
     }
     pub fn valid_type(index: i32) -> bool {
-        bit(index) != 0 && index != 3
+        if ACTIVE == ClientProfile::WowForever {
+            (1..=5).contains(&index)
+        } else {
+            bit(index) != 0 && index != 3
+        }
     }
-    pub fn is_default(&self) -> bool {
-        self.collected == 3
+    fn default_collected(collected_only: bool) -> u32 {
+        if ACTIVE == ClientProfile::WowForever && collected_only {
+            1
+        } else {
+            3
+        }
+    }
+    pub fn is_default(&self, collected_only: bool) -> bool {
+        self.collected == Self::default_collected(collected_only)
             && self.sources == self.valid_sources & 0xfff
             && self.types == Self::DEFAULT_TYPES
     }
@@ -44,12 +81,12 @@ impl MountFilters {
     /// registers a manual reset callback, not an initial reset.
     pub fn initialize_login(&mut self) {
         if !self.login_initialized {
-            self.reset();
+            self.reset(false);
             self.login_initialized = true;
         }
     }
-    pub fn reset(&mut self) {
-        self.collected = 3;
+    pub fn reset(&mut self, collected_only: bool) {
+        self.collected = Self::default_collected(collected_only);
         self.sources = self.valid_sources & 0xfff;
         self.types = Self::DEFAULT_TYPES;
     }

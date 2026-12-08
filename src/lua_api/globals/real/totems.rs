@@ -91,3 +91,36 @@ fn get_totem_duration(state: &mut LuaState) -> LuaResult<u32> {
         read_totem(state)?.map_or((0.0, 0.0), |totem| (totem.start_time, totem.duration));
     crate::lua_api::globals::lua_duration_object::push_timed_duration_object(state, start, seconds)
 }
+
+// VERIFIED R88h227: Forever icon and tooltip share the occupied-slot timer.
+// INFERRED: use the Retail WM94 remaining-ms equation in Forever too.
+pub(crate) fn remaining_milliseconds(totem: &Totem, now_ms: u32) -> LuaResult<u32> {
+    let rate = totem.mod_rate as f32;
+    if !rate.is_finite() || rate <= 0.0 {
+        return Err(rilua::runtime_error(
+            "GetTotem: supplied mod_rate must be finite and positive; native invalid-rate behavior is unknown",
+        ));
+    }
+    // Host state exposes seconds; native storage is unsigned milliseconds.
+    let start = emulated_nearest_even_milliseconds(totem.start_time * 1000.0)?;
+    let duration = emulated_nearest_even_milliseconds(totem.duration * 1000.0)?;
+    let end = start.wrapping_add(duration);
+    if end == 0 || now_ms.wrapping_sub(end) as i32 >= 0 {
+        return Ok(0);
+    }
+    let remaining = end.wrapping_sub(now_ms) as f32 / rate;
+    emulated_nearest_even_milliseconds(f64::from(remaining))
+}
+
+/// EMULATED: nearest-even is the inferred default FP control, not live-state proof.
+/// Also converts host-supplied seconds to the native millisecond storage domain.
+/// Unsupported host inputs fail explicitly rather than clamp or become expiry.
+fn emulated_nearest_even_milliseconds(value: f64) -> LuaResult<u32> {
+    let rounded = value.round_ties_even();
+    if !value.is_finite() || value < 0.0 || rounded > f64::from(u32::MAX) {
+        return Err(rilua::runtime_error(
+            "GetTotem: supplied time is outside the modeled unsigned millisecond domain",
+        ));
+    }
+    Ok(rounded as u32)
+}

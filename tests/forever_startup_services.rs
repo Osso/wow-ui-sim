@@ -1244,6 +1244,22 @@ fn original_promo_missing_record_clears_labels() {
 
 
 #[test]
+fn original_voice_status_reads_native_message_rows() {
+    startup().exec(r#"
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_Channels'))
+        for _, row in ipairs({
+            {Enum.VoiceChatStatusCode.TooManyRequests, 1096, LE_GAME_ERR_VOICE_CHAT_TOO_MANY_REQUESTS, 'ERR_VOICE_CHAT_TOO_MANY_REQUESTS'},
+            {Enum.VoiceChatStatusCode.ChannelNameTooShort, 1092, LE_GAME_ERR_VOICE_CHAT_CHANNEL_NAME_TOO_SHORT, 'ERR_VOICE_CHAT_CHANNEL_NAME_TOO_SHORT'},
+        }) do
+            assert(row[3] == row[2], 'wrong voice message index')
+            local name, sound, vocal = GetGameMessageInfo(row[2])
+            assert(name == row[4] and sound == nil and vocal == nil, 'wrong voice message metadata')
+            assert(Voice_GetGameErrorStringFromStatusCode(row[1]) == _G[row[4]] .. VOICE_CHAT_ERROR_CODE_FORMATTER:format(row[1]))
+        end
+    "#).unwrap();
+}
+
+#[test]
 fn lane22_voice_status_projects_supplied_message_names() {
     startup().exec(VOICE_STATUS_MESSAGES).unwrap();
 }
@@ -1254,7 +1270,7 @@ const VOICE_STATUS_MESSAGES: &str = r#"
     local other = Enum.VoiceChatStatusCode.ChannelNameTooShort
     local errorIndex = LE_GAME_ERR_VOICE_CHAT_TOO_MANY_REQUESTS
     local otherIndex = LE_GAME_ERR_VOICE_CHAT_CHANNEL_NAME_TOO_SHORT
-    assert(Voice_GetGameErrorStringFromStatusCode(code) == nil)
+    assert(Voice_GetGameErrorStringFromStatusCode(code) == ERR_VOICE_CHAT_TOO_MANY_REQUESTS .. VOICE_CHAT_ERROR_CODE_FORMATTER:format(code))
     A_Admin.SetGameMessageInfo(errorIndex, 'ERR_INV_FULL')
     A_Admin.SetGameMessageInfo(otherIndex, 'ERR_BADATTACKPOS')
     assert(Voice_GetGameErrorStringFromStatusCode(code) == ERR_INV_FULL .. VOICE_CHAT_ERROR_CODE_FORMATTER:format(code))

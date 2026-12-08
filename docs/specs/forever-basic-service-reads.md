@@ -35,7 +35,7 @@ Actual telemetry transmission, server-backed raid listing, or automatic creation
 
 ## Additional selected Forever observations
 
-- **INFERRED:** `GetGameMessageInfo` returns the supplied metadata row (or no values if absent), as declared in `GameErrorDocumentation.lua:10–24`. The original channel status formatter resolves the supplied error name.
+- **VERIFIED (70707, R88h225):** Ten voice-status message records occupy API indices 1090–1099 and the absent sound/vocal optionals publish nil on the ordinary path. **INFERRED:** The matching symbolic `LE_GAME_ERR_*` constants select these rows; the original channel status formatter resolves their names. `GetGameMessageInfo` returns the seeded or supplied metadata row (or no values if absent), as declared in `GameErrorDocumentation.lua:10–24`. The native named-constant publication was not independently measured.
 - **INFERRED:** `SetTaxiBenchmarkMode` updates the existing query's local setting (PlayerScriptDocumentation.lua:1719–1727); the original benchmark slash command sets and clears the value. No benchmark telemetry is modeled.
 - **INFERRED:** `TargetNearestEnemyPlayer` selects living hostile player snapshots from the supplied ordered enemy pool, excluding creatures (TargetScriptDocumentation.lua:128); the original secure slash command cycles those candidates.
 - **INFERRED:** `UnitInAnyGroup` resolves the unit identity against the local roster and supplied category membership (UnitDocumentation.lua:1589). `A_Admin.SetUnitGroupMembershipObservation(guid, category, grouped)` changes the independent observed membership. The original invitation menu distinguishes grouped and solo remote players.

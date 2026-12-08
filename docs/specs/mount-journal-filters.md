@@ -26,3 +26,9 @@ The clean-room evidence is `native-evidence-70688/C_MountJournal_FilterState.md`
 ## Pinned declarations and consumer
 
 Retail `Blizzard_APIDocumentationGenerated/MountJournalDocumentation.lua:86-98,420-455,518-550,564-593` declares the filter getters, setters, reset and search. `Blizzard_Collections/Mainline/Blizzard_MountCollection.lua:137-193,221-259,952-985` binds the dropdown and search. `Blizzard_Collections/Blizzard_Collections_Mainline.toc:5-6,10,14` selects the load-on-demand consumer. `Blizzard_Menu/MenuTemplates.lua:855-905` defines reset callback and visibility behavior.
+
+## Forever (1.60.1.70707, R88h227)
+
+**VERIFIED:** Reset ownership indices 1/2/3 select collected and not-collected when `onlyShowCollectedItemsInJournal` is off; when on, only collected is selected. All five type selection bits are set and source selection contains the allowed low twelve bits. `IsUsingDefaultFilters` compares those same masks. `MountJournalDocumentation.lua:86,429–483,536–567,592–603` declares the filter APIs. The original `Blizzard_Collections.toc:25–26` selects `Mainline/Blizzard_MountCollection.lua:914–1010` (ownership, type, and source menu toggles).
+
+**INFERRED:** The initial simulator scenario preserves the previously visible full catalog. The source menu's one-based labels map to the supplied zero-based catalog source types; the type labels use indices 1–5. Distinct selected categories within a family are alternatives, while families and search intersect. Uncollected rows are governed by Not Collected rather than Unusable, even if unsummonable. A changed displayed list delivers one synchronous `MOUNT_JOURNAL_SEARCH_UPDATED` so the original provider refreshes. **UNKNOWN:** Native initial masks, actual allowed category mask and per-row predicate, and setter notification conditions.
