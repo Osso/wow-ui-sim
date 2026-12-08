@@ -154,6 +154,10 @@ fn repair_all(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     dispatch_event_now(state, "UPDATE_INVENTORY_DURABILITY", &[])?;
+    if cfg!(feature = "client-wowforever") {
+        // VERIFIED R88h222: zero-argument event; settlement order INFERRED.
+        dispatch_event_now(state, "UPDATE_INVENTORY_ALERTS", &[])?;
+    }
     dispatch_event_now(state, "PLAYER_MONEY", &[])?;
     dispatch_event_now(state, "MERCHANT_UPDATE", &[])?;
     Ok(0)
