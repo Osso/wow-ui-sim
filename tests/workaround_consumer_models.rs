@@ -236,8 +236,8 @@ fn need_roll_timers_ignore_user_fields_on_callback_handles() {
 #[cfg(feature = "client-retail")]
 const NEED_ROLL_CALLBACK_FIELDS: &str = r#"
     A_Admin.SetManualClock(0)
-    A_Admin.StartLootRoll(71, 60, 'First', '', 4, 0)
-    A_Admin.StartLootRoll(72, 60, 'Second', '', 4, 0)
+    A_Admin.StartLootRoll(71, 60000, 'First', '', 4, 0)
+    A_Admin.StartLootRoll(72, 60000, 'Second', '', 4, 0)
     local first, second = GroupLootFrame1, GroupLootFrame2
     assert(first.rollID == 71 and second.rollID == 72, 'expected two distinct stock roll frames')
     A_Admin.FireEvent('MAIN_SPEC_NEED_ROLL', 71, 3, true)
