@@ -134,20 +134,24 @@ pub(crate) fn channels_from_packed_color(packed_color: u32) -> [f64; 4] {
     [red, green, blue, alpha].map(|byte| f64::from(f32::from(byte) * COLOR_CHANNEL_RECIPROCAL))
 }
 
-// INFERRED: these are the pre-existing simulator scenario colors, not a
-// recovered Forever GlobalColor catalog. A supplied catalog replaces them.
+// VERIFIED R88h221: all rows in ID order including duplicate names.
+// INFERRED: use AARRGGBB channels and the existing Retail normalization.
 #[cfg(feature = "client-wowforever")]
 pub(crate) fn forever_default_colors() -> Vec<(String, [f64; 4])> {
-    [
-        ("HIGHLIGHT_FONT_COLOR", [1.0, 1.0, 1.0, 1.0]),
-        ("PLAYER_FACTION_COLOR_HORDE", [1.0, 0.1, 0.1, 1.0]),
-        ("PLAYER_FACTION_COLOR_ALLIANCE", [0.2, 0.4, 1.0, 1.0]),
-        ("NORMAL_FONT_COLOR", [1.0, 0.82, 0.0, 1.0]),
-        ("TRADESKILL_EXPERIENCE_COLOR", [0.25, 0.25, 0.75, 1.0]),
-    ]
-    .into_iter()
-    .map(|(tag, rgba)| (tag.to_owned(), rgba))
-    .collect()
+    include_str!("../../data/db2/wowforever-1.60.1.70707/GlobalColor.tsv")
+        .lines()
+        .skip(1)
+        .map(|row| {
+            let mut fields = row.split('\t').skip(1);
+            let tag = fields.next().expect("GlobalColor name");
+            let packed = fields
+                .next()
+                .expect("GlobalColor word")
+                .parse()
+                .expect("valid GlobalColor word");
+            (tag.to_owned(), channels_from_packed_color(packed))
+        })
+        .collect()
 }
 
 #[cfg(feature = "client-wowforever")]
