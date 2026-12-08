@@ -46,6 +46,14 @@ fn register_profile_queries(
         "IsSystemSupported",
         crate::c_api::c_recruit_a_friend::is_system_supported,
     )?;
+    register_linked_query(state, ns)?;
+    Ok(())
+}
+
+fn register_linked_query(
+    state: &mut LuaState,
+    ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
     if matches!(
         crate::client_profile::ACTIVE,
         crate::client_profile::ClientProfile::Retail
