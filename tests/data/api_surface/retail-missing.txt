@@ -943,7 +943,6 @@ Is64BitClient # not-yet
 IsAvailableQuestTrivial # not-yet
 IsBNLogin # not-yet
 IsBreadcrumbQuest # not-yet
-IsCastingGlyph # not-yet
 IsChatAFK # not-yet
 IsChatDND # not-yet
 IsDebugBuild # not-yet

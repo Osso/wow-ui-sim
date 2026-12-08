@@ -115,7 +115,16 @@ fn push_optional_string(state: &mut LuaState, value: Option<&str>) {
     }
 }
 
+#[cfg(feature = "client-retail")]
+fn is_casting_glyph(state: &mut LuaState) -> LuaResult<u32> {
+    let casting = borrow_state(state)?.glyph.is_casting;
+    state.push(Val::Bool(casting));
+    Ok(1)
+}
+
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
+    #[cfg(feature = "client-retail")]
+    LuaApiMut::register_function(lua, "IsCastingGlyph", is_casting_glyph)?;
     LuaApiMut::register_function(lua, "HasPendingGlyphCast", has_pending_glyph_cast)?;
     LuaApiMut::register_function(lua, "HasAttachedGlyph", has_attached_glyph)?;
     LuaApiMut::register_function(lua, "IsPendingGlyphRemoval", is_pending_glyph_removal)?;
