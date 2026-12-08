@@ -156,7 +156,7 @@ const LANGUAGE_MENU: &str = r#"
 #[cfg(feature = "client-retail")]
 prefork_full_ui_case! {
 fn lfg_language_menu_keeps_both_selected_languages(env: &WowLuaEnv) {
-    use wow_ui_sim::lua_api::state_types::LfgLocaleProvider;
+    use wow_ui_sim::lua_api::state::LfgLocaleProvider;
     let mut sim = env.state().borrow_mut();
     sim.world.lfg_available_languages = vec!["enUS".into(), "frFR".into(), "deDE".into()];
     sim.world.lfg_locale_provider = Some(LfgLocaleProvider::Retail70688);
@@ -190,7 +190,7 @@ const LANGUAGE_SAVE_REPLACEMENT: &str = r#"
 
 prefork_full_ui_case! {
 fn lfg_language_menu_save_replaces_mask(env: &WowLuaEnv) {
-    use wow_ui_sim::lua_api::state_types::LfgLocaleProvider;
+    use wow_ui_sim::lua_api::state::LfgLocaleProvider;
     let mut sim = env.state().borrow_mut();
     sim.world.lfg_available_languages = vec!["enUS".into(), "frFR".into(), "deDE".into(), "esES".into()];
     sim.world.lfg_locale_provider = Some(LfgLocaleProvider::Retail70688);
@@ -212,7 +212,7 @@ const LANGUAGE_ORDER: &str = r#"
 
 prefork_full_ui_case! {
 fn lfg_language_menu_filters_locale_rows_in_provider_order(env: &WowLuaEnv) {
-    use wow_ui_sim::lua_api::state_types::LfgLocaleProvider;
+    use wow_ui_sim::lua_api::state::LfgLocaleProvider;
     let provider = Some(LfgLocaleProvider::Retail70688);
     for (flavor, expected) in [(1, "enUS,esMX,ptBR"), (2, "koKR"), (3, "frFR,deDE,esES,enUS,ruRU,itIT,ptBR"), (4, "zhTW"), (5, "zhCN")] {
         let mut sim = env.state().borrow_mut();

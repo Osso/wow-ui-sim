@@ -1633,6 +1633,7 @@ mod sim_state;
 mod support_types;
 mod ui_reload;
 
+pub use super::state_types::LfgLocaleProvider;
 pub use crate::c_api::c_click_bindings::ClickBindingInfo;
 use defaults::*;
 pub(crate) use sim_state::RegisteredLoadWith;
