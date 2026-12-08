@@ -21,6 +21,12 @@ INFERRED simulator contract from the pinned original UI and R88h149; native sett
 - [ ] INFERRED: if no slot is free, leave the inbox and inventory unchanged. Exact server eligibility, delivery timing, full-bag response and native item identity are UNKNOWN.
 - VERIFIED (Forever 70707): `MailFrame.lua:766–784,987–992` consumes the flags and `MailFrame.xml:1245–1258` binds `TakeInboxTextItem(index)`. The selected `Blizzard_UIPanels_Game.toc:131–132` loads the original `Mainline/ItemTextFrame.lua:3–7,31–36,83–132,174–211` and XML; these call the existing legacy item-text APIs. No matching names occur in Forever's generated API documentation. Pinned `Item.csv` and `ItemSparse.csv` row 8383 identify the simulator's Plain Letter item (CSV SHA-256 `8b30348d54e54b6ee3ce4ff1ff46ac600f9b5c07290944330aa1d26045515539` and `618874efe2230345931ed7fd1937e42673f0b1135d2f3f9c1c9289be30512359`).
 
+## Retail Copy Letter
+
+- VERIFIED (R88h214): `GetInboxHeaderInfo` positions 9 and 11 are independent Boolean flags; 11 reports copied text, not body presence. `GetInboxText` position 4 reports takeability. Retail publishes `TakeInboxTextItem` (`data/secure-publication/retail-12-1-5-70688.csv:6511`); the selected `Blizzard_MailFrame.toc:5–8`, `MailFrame.lua:403–426,530–546,752–756`, and `MailFrame.xml:1224–1239` consume these flags.
+- INFERRED: reading marks the selected letter read without copying it; an eligible uncopied letter survives Close. Copy creates a readable owned Plain Letter, sets copied state only after insertion, and refreshes the reader; Close may then delete a payload-free copied letter. Ineligible text remains distinct from copied text and attachments. The Retail catalog identity for the copied letter and server settlement timing are UNKNOWN; reuse the existing Forever Plain Letter model.
+- Tests: `tests/retail_visible_ui_43.rs` exercises the original Close and Copy actions with distinct letters and attachment controls.
+
 ## How it works
 
 - [Original producer boundaries](../wiki/investigations/forever-visible-ui-audit8.md)

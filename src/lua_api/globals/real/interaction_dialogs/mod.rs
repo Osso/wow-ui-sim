@@ -18,7 +18,7 @@ use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
 pub use item_text::ItemText;
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) use item_text::{open_copied_letter, receive_letter};
 pub use petition::Petition;
 pub use session_timers::{InstanceLock, LockEncounter, SessionTimers};
@@ -27,7 +27,7 @@ pub use session_timers::{InstanceLock, LockEncounter, SessionTimers};
 #[derive(Clone, Debug, Default)]
 pub struct DialogState {
     pub item_text: Option<ItemText>,
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     copied_letters: std::collections::HashMap<u64, ItemText>,
     pub petition: Option<Petition>,
     /// Last admitted name-and-GUID query; not proof of server acceptance.

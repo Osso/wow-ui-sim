@@ -477,6 +477,14 @@ pub(super) fn c_tooltip_get_inventory_item(state: &mut LuaState) -> LuaResult<u3
         return Ok(0);
     };
     let tooltip = tooltip_for_item_id(state, item_id);
+    #[cfg(feature = "client-retail")]
+    {
+        let cost = {
+            let sim = borrow_state(state)?;
+            crate::c_api::merchant_repair::equipped_repair_quote(&sim, slot)
+        };
+        super::sources::stamp_repair_cost(state, tooltip, cost);
+    }
     state.push(tooltip);
     Ok(1)
 }

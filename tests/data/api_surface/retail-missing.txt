@@ -1117,7 +1117,6 @@ StoreSecureReference # not-yet: temporary Lua workaround
 Stuck # not-yet
 SubmitRequiredGuildRename # not-yet
 SummonRandomCritter # not-yet
-TakeInboxTextItem # not-yet
 TargetDirectionEnemy # not-yet
 TargetDirectionFinished # not-yet
 TargetDirectionFriend # not-yet
