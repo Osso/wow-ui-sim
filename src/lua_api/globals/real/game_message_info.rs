@@ -13,7 +13,11 @@ pub(crate) struct GameMessageInfo {
 }
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
-    crate::c_api::register_global_function_from_r88y(lua, "GetGameMessageInfo", query)
+    #[cfg(feature = "client-retail")]
+    return crate::c_api::register_global_function_from_r88y(lua, "GetGameMessageInfo", query);
+    // INFERRED from Forever GameErrorDocumentation.lua:10 and the original voice consumer.
+    #[cfg(feature = "client-wowforever")]
+    rilua::LuaApiMut::register_function(lua, "GetGameMessageInfo", query)
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {

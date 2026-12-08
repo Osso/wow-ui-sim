@@ -790,7 +790,7 @@ macro_rules! build_empty_sim_state {
             mists_combat_audio_voice_count: 0,
             #[cfg(feature = "client-retail")]
             managed_frame_visibility: Default::default(),
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             game_message_info: Default::default(),
             last_sound_kit_requested: $runtime.last_sound_kit_requested,
             item_sound_kits: HashMap::new(),

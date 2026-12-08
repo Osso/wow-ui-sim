@@ -994,7 +994,7 @@ pub struct SimState {
     #[cfg(feature = "client-retail")]
     pub(crate) managed_frame_visibility: [bool; 2],
     /// Host metadata keyed by game-error index; absent entries are unsupplied.
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) game_message_info:
         HashMap<u32, crate::lua_api::globals::real::game_message_info::GameMessageInfo>,
     pub last_sound_kit_requested: Option<u32>,
