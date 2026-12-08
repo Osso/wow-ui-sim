@@ -842,7 +842,6 @@ GetDefaultAbbreviationBreakpoints # not-yet
 GetDemotionRank # not-yet
 GetEditBoxMetatable # not-yet: temporary Lua workaround
 GetEquipmentNameFromSpell # not-yet
-GetErrorCallstackHeight # not-yet: temporary Lua workaround
 GetEventTime # not-yet
 GetFailedPVPTalentIDs # not-yet
 GetFailedTalentIDs # not-yet
@@ -1094,7 +1093,6 @@ SetConsoleKey # not-yet
 SetCurrentGraphicsSetting # not-yet
 SetCursorByMode # not-yet
 SetCursorVirtualItem # not-yet
-SetErrorCallstackHeight # not-yet: temporary Lua workaround
 SetEuropeanNumbers # not-yet
 SetGamePadFreeLook # not-yet
 SetGuildMemberRank # not-yet
