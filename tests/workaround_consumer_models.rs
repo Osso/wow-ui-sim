@@ -166,9 +166,9 @@ fn spinner_set_enabled_does_not_add_an_edit_box() {
         .unwrap();
     let observed = [false, true].map(|enable| {
         env.eval::<(bool, bool, bool, i32)>(&format!(
-            "local before = UIParent:GetNumChildren(); LaneSpinner:SetEnabled({enable}); \
+            "{COUNT_WIDGETS} local before = countWidgets('EditBox'); LaneSpinner:SetEnabled({enable}); \
              return LaneSpinner:IsEnabled(), LaneSpinner.IncrementButton:IsEnabled(), \
-             LaneSpinner.DecrementButton:IsEnabled(), UIParent:GetNumChildren() - before"
+             LaneSpinner.DecrementButton:IsEnabled(), countWidgets('EditBox') - before"
         ))
         .unwrap()
     });
@@ -199,28 +199,36 @@ fn restricted_environment_button_delta(existing_button: bool) -> i32 {
         if existing_button {
             env.exec("CreateFrame('Button', 'LaneExistingButton', UIParent)").unwrap();
         }
-        let before = env.eval::<i32>(COUNT_UI_PARENT_ANONYMOUS_BUTTONS).unwrap();
+        let count_buttons = format!("{COUNT_WIDGETS} return countWidgets('Button', true)");
+        let before = env.eval::<i32>(&count_buttons).unwrap();
         loader::load_addon(&env.loader_env(), &toc).unwrap();
-        return env.eval::<i32>(COUNT_UI_PARENT_ANONYMOUS_BUTTONS).unwrap() - before;
+        return env.eval::<i32>(&count_buttons).unwrap() - before;
     }
     panic!("{selected} was not selected for the game UI");
 }
 
 #[cfg(feature = "client-retail")]
-const COUNT_UI_PARENT_ANONYMOUS_BUTTONS: &str = r#"
-    local count = 0
-    for _, child in ipairs({ UIParent:GetChildren() }) do
-        if child:GetObjectType() == 'Button' and child:GetName() == nil then
-            count = count + 1
+const COUNT_WIDGETS: &str = r#"
+    local function countWidgets(kind, unparented)
+        local count, frame = 0, EnumerateFrames()
+        while frame do
+            if frame:GetObjectType() == kind and (not unparented or frame:GetParent() == nil) then
+                count = count + 1
+            end
+            frame = EnumerateFrames(frame)
         end
+        return count
     end
-    return count
 "#;
 
 #[cfg(feature = "client-retail")]
 #[test]
 fn need_roll_timers_ignore_user_fields_on_callback_handles() {
+    use wow_ui_sim::{loader, paths};
     let env = load_selected_game_ui("", &["Blizzard_UIPanels_Game"]);
+    let addons = paths::default_blizzard_ui_addons_path().unwrap();
+    let router = loader::find_toc_file(&addons.join("Blizzard_Game")).unwrap();
+    loader::load_addon(&env.loader_env(), &router).unwrap();
     let observed: (bool, bool, bool, bool) = env.eval(NEED_ROLL_CALLBACK_FIELDS).unwrap();
     assert_eq!(observed, (false, true, false, false));
 }
@@ -231,15 +239,13 @@ const NEED_ROLL_CALLBACK_FIELDS: &str = r#"
     A_Admin.StartLootRoll(71, 60, 'First', '', 4, 0)
     A_Admin.StartLootRoll(72, 60, 'Second', '', 4, 0)
     local first, second = GroupLootFrame1, GroupLootFrame2
-    if not first:IsShown() then GroupLootContainer_AddRoll(71, 60) end
-    if not second:IsShown() then GroupLootContainer_AddRoll(72, 60) end
-    assert(first.rollID == 71 and second.rollID == 72)
-    GroupLootFrame_OnEvent(first, 'MAIN_SPEC_NEED_ROLL', 71, 3, true)
+    assert(first.rollID == 71 and second.rollID == 72, 'expected two distinct stock roll frames')
+    A_Admin.FireEvent('MAIN_SPEC_NEED_ROLL', 71, 3, true)
     first.NeedRollAnimFinishedCallback._cancelled = true
     A_Admin.AdvanceTime(1)
-    GroupLootFrame_OnEvent(second, 'MAIN_SPEC_NEED_ROLL', 72, 4, false)
+    A_Admin.FireEvent('MAIN_SPEC_NEED_ROLL', 72, 4, false)
     second.NeedRollAnimFinishedCallback._cancelled = true
-    assert(first:IsShown() and second:IsShown())
+    assert(first:IsShown() and second:IsShown(), 'both rolls must be visible before their deadlines')
     A_Admin.AdvanceTime(4)
     local firstAtDeadline, secondBeforeDeadline = first:IsShown(), second:IsShown()
     A_Admin.AdvanceTime(1)
