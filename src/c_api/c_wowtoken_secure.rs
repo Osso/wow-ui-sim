@@ -1,4 +1,6 @@
-//! C_WowTokenSecure — token buy/sell/redeem simulation with event firing.
+//! C_WowTokenSecure — token purchase and redemption.
+
+mod retail;
 
 use crate::lua_api::methods::{create_table, val_to_string};
 use crate::lua_api::script_helpers::fire_named_event_state;
@@ -52,8 +54,14 @@ pub fn register_c_wowtoken_secure(state: &mut LuaState) -> LuaResult<()> {
     let Val::Table(t_ref) = t else {
         unreachable!("C_WowTokenSecure must be a table");
     };
+    let retail = crate::client_profile::is_active_retail_12_1_5();
     for (name, func) in WOWTOKEN_SECURE_FUNCTIONS {
-        table_set_rust_fn_static(state, t_ref, name, *func)?;
+        if !retail || !retail::models_member(name) {
+            table_set_rust_fn_static(state, t_ref, name, *func)?;
+        }
+    }
+    if retail {
+        retail::register(state)?;
     }
     Ok(())
 }

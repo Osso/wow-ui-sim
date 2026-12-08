@@ -5,11 +5,17 @@ use wow_ui_sim::c_api::c_wowtoken_secure::{
 };
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+const LOAD_AUCTION_UI: &str = r#"
+    local loaded, reason = C_AddOns.LoadAddOn('Blizzard_AuctionHouseUI')
+    assert(loaded, reason)
+"#;
+
 const GAME_TIME: &str = "LE_TOKEN_REDEEM_TYPE_GAME_TIME";
 const SHOW_SUB_CONFIRMATION: &str = r#"
     WowTokenRedemptionFrame_ShowDialog('WOW_TOKEN_REDEEM_CONFIRMATION_SUB')
 "#;
 const UPDATE_SUB_CONFIRMATION: &str = r#"
+    assert(WowTokenDialog:IsShown(), 'pending confirmation is not shown')
     __secureenv.WowTokenDialog_OnEvent(WowTokenDialog, 'TOKEN_REDEEM_CONFIRM_REQUIRED',
         LE_TOKEN_REDEEM_TYPE_GAME_TIME)
     assert(WowTokenDialog.Button1:IsEnabled(), 'confirmation should be enabled')
@@ -34,6 +40,7 @@ fn supply_redemption(env: &WowLuaEnv, count: i32, pending: Option<i32>) {
     state.wow_token.secure.pending_redemption = pending;
 }
 
+#[cfg(feature = "client-retail")]
 prefork_full_ui_case! {
 fn cancel_redeem_clears_pending_requests(env: &WowLuaEnv) {
     let other_type = env.eval("return LE_TOKEN_REDEEM_TYPE_BALANCE").unwrap();
@@ -47,6 +54,7 @@ fn cancel_redeem_clears_pending_requests(env: &WowLuaEnv) {
 }
 }
 
+#[cfg(feature = "client-retail")]
 prefork_full_ui_case! {
 fn original_dialog_checks_pending_redemption(env: &WowLuaEnv) {
     supply_redemption(env, 3, None);
@@ -62,6 +70,7 @@ fn dialog_is_shown(env: &WowLuaEnv) -> bool {
     env.eval("return WowTokenDialog:IsShown()").unwrap()
 }
 
+#[cfg(feature = "client-retail")]
 prefork_full_ui_case! {
 fn redeem_button_starts_only_with_owned_token(env: &WowLuaEnv) {
     for (count, expected) in [(0, None), (2, Some(game_time_type(env)))] {
@@ -74,6 +83,7 @@ fn redeem_button_starts_only_with_owned_token(env: &WowLuaEnv) {
 }
 }
 
+#[cfg(feature = "client-retail")]
 prefork_full_ui_case! {
 fn confirm_dialog_selects_error_or_progress_from_stock(env: &WowLuaEnv) {
     for (count, shown) in [(0, false), (2, true)] {
@@ -87,6 +97,7 @@ fn confirm_dialog_selects_error_or_progress_from_stock(env: &WowLuaEnv) {
 }
 }
 
+#[cfg(feature = "client-retail")]
 prefork_full_ui_case! {
 fn confirm_dialog_submits_only_matching_redemption(env: &WowLuaEnv) {
     let game_time = game_time_type(env);
@@ -114,6 +125,7 @@ const GAME_TIME_TEXT: &str = r#"
     assert(__secureenv.GetGameTimeRedemptionString() == expected, 'wrong game-time dates or term')
 "#;
 
+#[cfg(feature = "client-retail")]
 prefork_full_ui_case! {
 fn game_time_description_changes_date_and_subscription_wording(env: &WowLuaEnv) {
     for (subscribed, minutes, key) in [
@@ -130,6 +142,7 @@ fn game_time_description_changes_date_and_subscription_wording(env: &WowLuaEnv) 
 }
 }
 
+#[cfg(feature = "client-retail")]
 prefork_full_ui_case! {
 fn completion_dialog_warns_only_for_logout_result(env: &WowLuaEnv) {
     for logout in [false, true] {
@@ -160,9 +173,11 @@ fn show_auction(env: &WowLuaEnv, side: TokenAuctionSide) {
     assert!(dialog_is_shown(env));
 }
 
+#[cfg(feature = "client-retail")]
 prefork_full_ui_case! {
 fn original_auction_countdown_shows_supplied_seconds(env: &WowLuaEnv) {
     let side = TokenAuctionSide::Buy;
+    env.exec(LOAD_AUCTION_UI).unwrap();
     env.exec("A_Admin.SetManualClock(0)").unwrap();
     for seconds in [7, 13] {
         supply_quote(env, TokenAuctionQuote { side, price: 3100000000, seconds_remaining: seconds });
@@ -174,6 +189,7 @@ fn original_auction_countdown_shows_supplied_seconds(env: &WowLuaEnv) {
 }
 
 fn check_auction_decisions(env: &WowLuaEnv, side: TokenAuctionSide) {
+    env.exec(LOAD_AUCTION_UI).unwrap();
     for (price, accepted) in [(3100000000, true), (2875000000, false)] {
         let quote = TokenAuctionQuote {
             side,
@@ -193,12 +209,14 @@ fn check_auction_decisions(env: &WowLuaEnv, side: TokenAuctionSide) {
     }
 }
 
+#[cfg(feature = "client-retail")]
 prefork_full_ui_case! {
 fn original_buyout_buttons_accept_or_decline_the_locked_quote(env: &WowLuaEnv) {
     check_auction_decisions(env, TokenAuctionSide::Buy);
 }
 }
 
+#[cfg(feature = "client-retail")]
 prefork_full_ui_case! {
 fn original_listing_buttons_accept_or_decline_the_locked_quote(env: &WowLuaEnv) {
     check_auction_decisions(env, TokenAuctionSide::Sell);
