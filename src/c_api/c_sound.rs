@@ -1,10 +1,10 @@
 //! Sound-kit requests share one model across C_Sound and the legacy global.
 
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 mod options;
 #[cfg(feature = "client-retail")]
 pub(crate) mod vocal_errors;
-#[cfg(feature = "retail-12-1-0")]
+#[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
 pub use options::PlaySoundRequest;
 
 use super::helpers::ensure_namespace;
@@ -29,7 +29,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         play_supplied_vocal_error,
         3,
     )?;
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     options::register(state)?;
     Ok(())
 }

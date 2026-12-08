@@ -1034,7 +1034,7 @@ pub struct SimState {
     pub cooldown_viewer_layout_data: String,
     /// Explicit supplied availability; independent of cooldown catalog and UI settings.
     pub cooldown_viewer_availability: crate::c_api::c_cooldown_viewer::CooldownViewerAvailability,
-    #[cfg(feature = "retail-12-1-0")]
+    #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
     pub last_sound_request: Option<crate::c_api::c_sound::PlaySoundRequest>,
     pub last_sound_file_requested: Option<String>,
     pub last_stopped_sound_handle: Option<u32>,

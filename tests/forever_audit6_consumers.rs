@@ -458,7 +458,11 @@ fn forever_combat_audio_requests_distinct_kits_and_volumes() {
              assert(C_CombatAudioAlert.SetCategoryVolume(cat, {volume})); \
              CombatAudioAlertManager:PlayCombatStateSound(Enum.CooldownViewerSound.{sound}, cat)"
         )).unwrap();
-        assert_eq!(env.state().borrow().last_sound_kit_requested, Some(kit));
+        let state = env.state().borrow();
+        let request = state.last_sound_request.as_ref().unwrap();
+        assert_eq!(request.sound_kit_id, kit);
+        assert_eq!(request.ui_sound_sub_type.as_deref(), Some("Voice"));
+        assert_eq!(request.volume_override, Some(f64::from(volume) * 0.01));
     }
 }
 

@@ -847,7 +847,7 @@ macro_rules! build_empty_sim_state {
             vault_season: Default::default(),
             #[cfg(feature = "encounter-warning-settings")]
             encounter_warning_settings: Default::default(),
-            #[cfg(feature = "retail-12-1-0")]
+            #[cfg(any(feature = "retail-12-1-0", feature = "client-wowforever"))]
             last_sound_request: None,
             last_sound_file_requested: $runtime.last_sound_file_requested,
             last_stopped_sound_handle: $runtime.last_stopped_sound_handle,
