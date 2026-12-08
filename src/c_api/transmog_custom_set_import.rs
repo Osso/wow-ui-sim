@@ -22,7 +22,7 @@ fn extract_ids(state: &mut LuaState) -> LuaResult<u32> {
     let text = String::from_stack(state, 1)?;
     let ids = text
         .split(',')
-        .map(str::parse::<i32>)
+        .map(parse_field)
         .collect::<Result<Vec<_>, _>>();
     let result = create_table(state);
     state.push(result);
@@ -30,4 +30,15 @@ fn extract_ids(state: &mut LuaState) -> LuaResult<u32> {
         super::helpers::set_table_array(state, result, index as i64 + 1, Val::Num(f64::from(id)));
     }
     Ok(1)
+}
+
+fn parse_field(field: &str) -> Result<i32, std::num::ParseIntError> {
+    // VERIFIED (Retail 70688, R88h216): immediate hex prefix selects radix 16;
+    // both forms append the low 32 bits. Malformed-input recovery is UNKNOWN.
+    match field.strip_prefix("0x").or_else(|| field.strip_prefix("0X")) {
+        Some(hex) if hex.bytes().all(|byte| byte.is_ascii_hexdigit()) => {
+            u32::from_str_radix(hex, 16).map(|id| id as i32)
+        }
+        _ => field.parse::<i32>(),
+    }
 }
