@@ -29,7 +29,6 @@
   "wt-global-api-GetUnitEmpowerMinHoldTime-487",
   "wt-global-api-IsGraphicsSettingValueSupported-490",
   "wt-global-api-IsPressHoldReleaseSpell-492",
-  "wt-global-api-IsSpecializationActivateSpell-493",
   "wt-global-api-JoinRatedSoloShuffle-495",
   "wt-global-api-ReleaseAction-496",
   "wt-global-api-SetUnitCursorTexture-497",

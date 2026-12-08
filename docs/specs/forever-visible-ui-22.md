@@ -25,4 +25,8 @@ The original Forever 70707 Blizzard consumers invoke these modeled producers; na
 
 ## Out of scope
 
-- Toy cooldowns and effects, spatial target ordering, gem settlement, and changes to Retail behavior.
+- Toy cooldowns and effects, spatial target ordering, gem settlement, and changes to Retail targeting or toy behavior.
+
+## Retail equipped socket selection
+
+INFERRED: Retail shares the modeled equipment socket selection policy above. The active `Blizzard_UIPanels_Game_Mainline.toc` selects `Mainline/PaperDollFrame.lua:1685` and calls `SocketInventoryItem` for the equipped slot. No generated Retail declaration was found. `retail_visible_ui_audit6::retail_equipment_click_opens_each_socketed_item` reuses the original click fixture for two distinct item slots and a nonsocketed control. Native validation and settlement remain UNKNOWN.

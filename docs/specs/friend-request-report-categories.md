@@ -24,7 +24,12 @@ VERIFIED: Retail and Forever `ReportSystemDocumentation.lua:41–69` declare the
 
 ## Out of scope
 
-Submitting a report, selecting a minor category, and server report permissions.
+Real report transmission, server permissions and server outcomes are not modeled. Selecting a minor category remains outside the original Friend dropdown fixture.
+
+## Retail report submission
+
+- INFERRED: the original `Blizzard_ReportFrameShared/ReportFrameShared.lua:219-233` supplies report type, major category, minor flags, comment and optional player location. The simulator retains a local submission for the Friend and CraftingOrder routes and emits a synchronous `REPORT_PLAYER_RESULT` with local success. No report leaves the simulator. Native authorization, report validation, response timing and other report-type fields are UNKNOWN.
+- VERIFIED: `ReportSystemDocumentation.lua:126-136,159-169` declares `SendReport(ReportInfo, PlayerLocation?)` and the synchronous result event; `ReportSystemConstantsDocumentation.lua:143` declares Success = 0. The shared TOC selects the Lua consumer. Test: `retail_visible_ui_audit6::report_frame_submits_distinct_report_types`.
 
 ## Supplied minor category policy
 

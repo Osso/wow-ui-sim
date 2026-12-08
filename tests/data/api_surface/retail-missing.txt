@@ -1,7 +1,6 @@
 # Documented Retail API functions without a runtime function after full
 # Blizzard UI startup. Contract: docs/specs/api-surface-audit.md.
 # Format: <name> # <intentionally-unsupported|not-yet>[: reason]
-AcknowledgeAutoAcceptQuest # not-yet
 AcknowledgeSurvey # not-yet
 ArchaeologyGetIconInfo # not-yet
 ArchaeologyMapUpdateAll # not-yet
@@ -30,7 +29,6 @@ C_ArtifactUI.CanApplyRelicItemIDToEquippedArtifactSlot # not-yet
 C_ArtifactUI.ClearForgeCamera # intentionally-unsupported: 3D camera/model
 C_ArtifactUI.GetRespecArtifactArtInfo # not-yet
 C_ArtifactUI.GetRespecArtifactInfo # not-yet
-C_ArtifactUI.IsArtifactItem # not-yet
 C_ArtifactUI.SetForgeCamera # intentionally-unsupported: 3D camera/model
 C_AuctionHouse.ReplicateItems # not-yet
 C_AuctionHouse.SearchForItemKeys # not-yet
@@ -477,7 +475,6 @@ C_HousingLayout.MoveLayoutCamera # intentionally-unsupported: 3D camera/model
 C_HousingLayout.RotateFocusedRoom # not-yet
 C_HousingLayout.ZoomLayoutCamera # intentionally-unsupported: 3D camera/model
 C_InterfaceFileManifest.GetInterfaceArtFiles # not-yet
-C_IslandsQueue.QueueForIsland # not-yet
 C_Item.EndRefund # not-yet
 C_Item.GetBaseItemTransmogInfo # not-yet
 C_Item.GetCurrentItemTransmogInfo # not-yet
@@ -568,7 +565,6 @@ C_Reincarnation.StopReincarnation # not-yet: temporary Lua workaround
 C_ReportSystem.CanReportPlayerForLanguage # not-yet
 C_ReportSystem.ReportServerLag # not-yet
 C_ReportSystem.ReportStuckInCombat # not-yet
-C_ReportSystem.SendReport # not-yet
 C_ReportSystem.SetScreenshotPreviewTexture # not-yet
 C_ReportSystem.TakeReportScreenshot # not-yet
 C_RestrictedActions.InCombatLockdown # not-yet
@@ -811,7 +807,6 @@ GetBestFlexRaidChoice # not-yet
 GetCompanionInfo # not-yet
 GetCurrentEventID # not-yet
 GetCurrentGraphicsSetting # not-yet
-GetCurrentKeyBoardFocus # not-yet
 GetCurrentLevelFeatures # not-yet
 GetCurrentScaledResolution # not-yet
 GetDailyQuestsCompleted # not-yet
@@ -961,7 +956,6 @@ IsGuildRankAssignmentAllowed # not-yet
 IsInAuthenticatedRank # not-yet
 IsInGuildGroup # not-yet
 IsInScenarioGroup # not-yet
-IsInsane # not-yet
 IsItemPreferredArmorType # not-yet
 IsJailersTowerLayerTimeLocked # not-yet
 IsLinuxClient # not-yet
@@ -973,7 +967,6 @@ IsPetActive # not-yet
 IsPetAttackActive # not-yet
 IsPlayerNeutral # not-yet
 IsQuestIDValidSpellTarget # not-yet
-IsSpecializationActivateSpell # not-yet
 IsSpellClassOrSpec # not-yet
 IsStoryQuest # not-yet
 IsUsingFixedTimeStep # not-yet
@@ -1007,7 +1000,6 @@ MoveAndSteerStop # not-yet
 MuteSoundFile # not-yet: temporary Lua workaround
 NeutralPlayerSelectFaction # not-yet
 NextView # intentionally-unsupported: 3D camera/model
-NotWhileDeadError # not-yet
 OfferPetition # not-yet
 OpenTrainer # not-yet
 OpeningCinematic # not-yet
@@ -1024,7 +1016,6 @@ PortGraveyard # not-yet
 PrevView # intentionally-unsupported: 3D camera/model
 ProcessExceptionClient # not-yet
 QuestChooseRewardError # not-yet
-QuestFlagsPVP # not-yet
 QuestGetAutoLaunched # not-yet
 QuestIsDaily # not-yet
 QuestIsWeekly # not-yet
@@ -1095,7 +1086,6 @@ SetTurnEnabled # not-yet
 SetUnitCursorTexture # not-yet
 SetupFullscreenScale # not-yet
 SitStandOrDescendStart # not-yet
-SocketInventoryItem # not-yet
 SortBGList # not-yet
 SortGuildRoster # not-yet
 SortGuildTradeSkill # not-yet

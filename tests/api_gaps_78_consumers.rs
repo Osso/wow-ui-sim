@@ -280,6 +280,24 @@ fn transmog_import_decodes_each_helm_and_preserves_weapon_sentinel(env: &WowLuaE
 }
 }
 
+const HEX_CUSTOM_SETS: &str = r#"
+    for _, row in ipairs({{'0x1B6B', 7019, '0X1B69', 7017, '-1'}, {'0X1B6E', 7022, '0x1B6F', 7023, '0xFFFFFFFF'}}) do
+        local serialized = 'v1 '..row[1]..','..row[3]..',0,0,7022,0,0,7015,7020,7016,7018,7021,70216,'..row[5]..',0,-1,0'
+        local slots = assert(TransmogUtil.ParseCustomSetSlashCommand(serialized), 'valid v1 hex custom set')
+        assert(slots[INVSLOT_HEAD].appearanceID == row[2], 'wrong hexadecimal helm')
+        assert(slots[INVSLOT_SHOULDER].appearanceID == row[4], 'wrong hexadecimal shoulder')
+        assert(slots[INVSLOT_MAINHAND].secondaryAppearanceID == -1, 'weapon sentinel must stay signed')
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
+prefork_full_ui_case! {
+fn transmog_import_accepts_both_hex_prefixes(env: &WowLuaEnv) {
+    load(env, "Blizzard_TransmogShared");
+    env.exec(HEX_CUSTOM_SETS).unwrap();
+}
+}
+
 const MOUNT_CARDS: &str = r#"
     local category = Enum.PerksVendorCategoryType.Mount
     A_Admin.SetPerksProgramVendorItems(('[{"perksVendorItemID":101,"perksVendorCategoryID":%d,"mountID":6},{"perksVendorItemID":202,"perksVendorCategoryID":%d,"mountID":7},{"perksVendorItemID":303,"perksVendorCategoryID":%d,"mountID":9}]'):format(category, category, category))

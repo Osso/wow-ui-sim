@@ -139,9 +139,28 @@ const ARTIFACT_UI_METHOD_GROUPS: &[&[(&str, ArtifactUiFn)]] = &[ACTION_BAR_METHO
 pub(crate) fn register_c_artifact_ui_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_ArtifactUI")?;
     install_methods(state, ns)?;
+    if cfg!(feature = "client-retail") {
+        table_set_rust_fn_static(state, ns, "IsArtifactItem", is_artifact_item)?;
+    }
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     supplement::register(state)?;
     Ok(())
+}
+
+// INFERRED: ArtifactUIDocumentation.lua:702–714, ItemSparse.ArtifactID.
+fn is_artifact_item(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::methods::borrow_state;
+    use rilua::Val;
+    let location = crate::lua_bridge::stack_val(state, 1);
+    let slot = super::item_location::read_numeric_item_slot(state, location);
+    let artifact = {
+        let sim = borrow_state(state)?;
+        slot.and_then(|slot| slot.item_id(&sim))
+            .and_then(|id| sim.item_info(id))
+            .is_some_and(|item| item.artifact_id != 0)
+    };
+    state.push(Val::Bool(artifact));
+    Ok(1)
 }
 
 fn install_methods(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {

@@ -16,6 +16,7 @@ pub struct QuestOfferClassification {
     display_time_remaining: bool,
     from_adventure_map: bool,
     auto_accept: bool,
+    pvp: bool,
     from_area_trigger: bool,
     portrait_display_id: u32,
     portrait_text: String,
@@ -57,6 +58,7 @@ fn register_offer_dialog_globals(state: &mut LuaState) -> LuaResult<()> {
         table_set_rust_fn_static(state, state.global, name, handler)?;
     }
     if cfg!(feature = "client-retail") {
+        table_set_rust_fn_static(state, state.global, "QuestFlagsPVP", pvp_offer)?;
         table_set_rust_fn_static(
             state,
             state.global,
@@ -121,6 +123,12 @@ fn auto_accept(state: &mut LuaState) -> LuaResult<u32> {
 
 fn from_area_trigger(state: &mut LuaState) -> LuaResult<u32> {
     active_offer_flag(state, |row| row.from_area_trigger)
+}
+
+// INFERRED: Retail QuestFrame.lua:570 consumes the active offer's PvP flag.
+// Native flag source and no-offer behavior are pending evidence.
+fn pvp_offer(state: &mut LuaState) -> LuaResult<u32> {
+    active_offer_flag(state, |row| row.pvp)
 }
 
 pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
