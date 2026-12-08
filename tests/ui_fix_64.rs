@@ -2,6 +2,8 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn replay(env: &WowLuaEnv, input: &str, probe: &str) {
+    env.set_screen_size(1600.0, 1200.0);
+    env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
     env.exec(&format!("{input}\n{}\n{probe}", include_str!("fixtures/ui_fix_64/common.lua"))).unwrap();
 }
 
