@@ -23,7 +23,7 @@ The native widget metatable queries return simulator widget method tables withou
 
 ## Known gaps (current cycle)
 
-- [ ] **UNKNOWN:** Native getter arguments, mutable metatable fields and allocation visibility.
+- [ ] **UNKNOWN:** Retail native getter arguments, mutable metatable fields and allocation visibility; Forever per-instance identity and restriction policy.
 
 ## Out of scope
 

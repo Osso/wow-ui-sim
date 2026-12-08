@@ -367,3 +367,21 @@ fn restricted_frame_delta(kind: &str) -> i32 {
     }
     panic!("{selected} was not selected for the game UI");
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_widget_getters_ignore_extra_arguments() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        local frame = CreateFrame('Frame')
+        for _, getter in ipairs({GetEditBoxMetatable, GetButtonMetatable, GetFontStringMetatable}) do
+            local shared = getter()
+            assert(type(shared) == 'table')
+            assert(select('#', getter(frame, 'extra')) == 1)
+            assert(getter(frame, 'extra') == shared)
+            assert(getter(false, 7) == shared)
+        end
+        assert(GetEditBoxMetatable() ~= GetButtonMetatable())
+        assert(GetButtonMetatable() ~= GetFontStringMetatable())
+    "#).unwrap();
+}

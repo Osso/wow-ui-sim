@@ -43,7 +43,10 @@ fn shared_bootstrap_arguments(secure_projection: Val) -> [Val; 9] {
             ACTIVE,
             ClientProfile::Retail | ClientProfile::WowForever
         )),
-        Val::Bool(cfg!(feature = "client-retail")),
+        Val::Bool(matches!(
+            ACTIVE,
+            ClientProfile::Retail | ClientProfile::WowForever
+        )),
         Val::Bool(
             crate::client_profile::is_active_retail_12_1_5() || ACTIVE == ClientProfile::WowForever,
         ),
