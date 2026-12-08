@@ -413,12 +413,28 @@ fn read_override_number(state: &LuaState, index: i32, default: u32) -> LuaResult
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn player_override_spec(state: &LuaState) -> LuaResult<u32> {
-    let sim = borrow_state(state)?;
-    Ok(
-        crate::specializations::specs_for_class(sim.player.class_index as u32)
-            .nth(sim.player.active_spec_index.max(1) as usize - 1)
-            .map_or(0, |spec| spec.id),
-    )
+    Ok(override_spec_for_player(&*borrow_state(state)?))
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn override_spec_for_player(sim: &crate::lua_api::SimState) -> u32 {
+    crate::specializations::specs_for_class(sim.player.class_index as u32)
+        .nth(sim.player.active_spec_index.max(1) as usize - 1)
+        .map_or(0, |spec| spec.id)
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn resolve_form_spell(sim: &crate::lua_api::SimState, spell_id: u32) -> u32 {
+    let request = SpellOverrideRequest {
+        spell_id,
+        spec_id: override_spec_for_player(sim),
+        only_known: true,
+        ignore_spell_id: 0,
+    };
+    sim.spell_override_observations
+        .get(&request)
+        .copied()
+        .unwrap_or(spell_id)
 }
 
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

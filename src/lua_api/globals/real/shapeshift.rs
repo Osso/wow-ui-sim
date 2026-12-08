@@ -131,17 +131,34 @@ fn get_shapeshift_form_info(state: &mut LuaState) -> LuaResult<u32> {
 /// or expired entries report `(0, 0, 1)` so the StanceBar swipe stays clear.
 fn get_shapeshift_form_cooldown(state: &mut LuaState) -> LuaResult<u32> {
     let index = stack_i32(state, 1).unwrap_or(0);
-    let entry = borrow_state(state)?
-        .shapeshift_cooldowns
-        .get(&index)
-        .cloned();
-    let (start, duration) = entry
-        .map(|cd| (cd.start, cd.duration))
-        .unwrap_or((0.0, 0.0));
+    let (start, duration) = form_cooldown_times(&*borrow_state(state)?, index);
     state.push(Val::Num(start));
     state.push(Val::Num(duration));
     state.push(Val::Num(1.0));
     Ok(3)
+}
+
+fn form_cooldown_times(sim: &crate::lua_api::SimState, index: i32) -> (f64, f64) {
+    #[cfg(feature = "client-wowforever")]
+    {
+        // VERIFIED R88h222: resolve the form's spell override and query shared cooldown state.
+        // INFERRED: use the simulator's ordinary spell/GCD interval selection.
+        let Some(form) = form_index_to_zero_based(index).and_then(|i| sim.shapeshift_forms.get(i))
+        else {
+            return (0.0, 0.0);
+        };
+        let spell_id = crate::c_api::c_spell::resolve_form_spell(sim, form.spell_id);
+        return crate::c_api::cooldown_duration::select_cooldown_duration_times(
+            sim,
+            spell_id,
+            sim.clock_elapsed().as_secs_f64(),
+            false,
+        );
+    }
+    #[cfg(not(feature = "client-wowforever"))]
+    sim.shapeshift_cooldowns
+        .get(&index)
+        .map_or((0.0, 0.0), |cd| (cd.start, cd.duration))
 }
 
 /// `CastShapeshiftForm(index)` — toggles activation on the indexed form and

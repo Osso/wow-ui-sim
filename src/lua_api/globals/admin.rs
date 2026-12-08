@@ -1519,6 +1519,9 @@ fn set_spell_cooldown(state: &mut LuaState) -> LuaResult<u32> {
             duration,
         },
     );
+    drop(st);
+    #[cfg(feature = "client-wowforever")]
+    super::state_backed_queries::dispatch_event_now(state, "UPDATE_SHAPESHIFT_COOLDOWN", &[])?;
     Ok(0)
 }
 
