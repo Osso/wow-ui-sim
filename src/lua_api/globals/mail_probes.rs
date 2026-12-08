@@ -240,7 +240,7 @@ fn push_inbox_header(state: &mut LuaState, mail: &MailMessage) {
 }
 
 fn inbox_text_copied(mail: &MailMessage) -> bool {
-    if ACTIVE == ClientProfile::WowForever {
+    if MAINLINE_INBOX_HEADER {
         return mail.text_copied;
     }
     !mail.body.is_empty() || !mail.items.is_empty() || mail.money > 0
@@ -275,7 +275,7 @@ fn get_inbox_item_link(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn read_inbox_body(state: &LuaState, raw_index: f64) -> Option<MailMessage> {
-    if ACTIVE != ClientProfile::WowForever {
+    if !MAINLINE_INBOX_HEADER {
         return inbox_entry(state, raw_index);
     }
     let index = mailbox_index(raw_index)?;
@@ -300,9 +300,7 @@ fn get_inbox_text(state: &mut LuaState) -> LuaResult<u32> {
     state.push(body);
     state.push(empty_sender);
     state.push(empty_subject);
-    state.push(Val::Bool(
-        ACTIVE != ClientProfile::WowForever || mail.can_copy_text(),
-    ));
+    state.push(Val::Bool(!MAINLINE_INBOX_HEADER || mail.can_copy_text()));
     state.push(Val::Bool(false));
     state.push(Val::Bool(false));
     Ok(6)

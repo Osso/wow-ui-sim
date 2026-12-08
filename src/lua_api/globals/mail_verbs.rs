@@ -288,7 +288,7 @@ fn settle_inbox_item(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn take_inbox_text_item(state: &mut LuaState) -> LuaResult<u32> {
     crate::c_api::c_mail::execute_retrieval(state, |state| {
         let Some(index) = stack_i32(state, 1).and_then(inbox_index) else {
@@ -303,7 +303,7 @@ fn take_inbox_text_item(state: &mut LuaState) -> LuaResult<u32> {
     })
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn settle_letter_copy(sim: &mut SimState, index: usize) -> Option<i32> {
     let mail = sim.player.inbox.get(index)?;
     if !mail.can_copy_text() {
@@ -697,10 +697,9 @@ fn register_inbox_verbs(lua: &mut rilua::Lua) -> crate::Result<()> {
     LuaApiMut::register_function(lua, "CloseInbox", close_inbox)?;
     LuaApiMut::register_function(lua, "CheckInbox", check_inbox)?;
     LuaApiMut::register_function(lua, "TakeInboxItem", take_inbox_item)?;
-    #[cfg(feature = "client-wowforever")]
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        LuaApiMut::register_function(lua, "TakeInboxTextItem", take_inbox_text_item)?;
-    }
+    // VERIFIED R88h214: Retail publishes the same legacy reader verb as Forever.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    LuaApiMut::register_function(lua, "TakeInboxTextItem", take_inbox_text_item)?;
     LuaApiMut::register_function(lua, "TakeInboxMoney", take_inbox_money)?;
     LuaApiMut::register_function(lua, "AutoLootMailItem", auto_loot_mail_item)?;
     LuaApiMut::register_function(lua, "DeleteInboxItem", delete_inbox_item)?;

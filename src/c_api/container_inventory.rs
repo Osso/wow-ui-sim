@@ -99,10 +99,7 @@ fn try_bank_or_letter_use(state: &mut LuaState, slot: (i32, i32)) -> LuaResult<b
     if super::forever_startup::bank_access::use_container_slot(state, slot, bank)? {
         return Ok(true);
     }
-    #[cfg(feature = "client-wowforever")]
-    return crate::lua_api::globals::real::interaction_dialogs::open_copied_letter(state, slot);
-    #[cfg(feature = "client-retail")]
-    Ok(false)
+    crate::lua_api::globals::real::interaction_dialogs::open_copied_letter(state, slot)
 }
 
 /// Record an accepted use of the item at a container slot.
