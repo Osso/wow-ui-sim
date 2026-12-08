@@ -1,3 +1,7 @@
+## [2026-12-07] implementation | Forever cast targets, realm policy, minimap, and ping controls
+
+[Selected Forever consumers](investigations/consumer-selection-and-red-proof.md#forever-cast-targets-realm-policy-minimap-and-ping-controls) distinguish game, Glue, and load-on-demand routes.
+
 ## [2026-12-07] implementation | Game UI portraits and secure unit clicks
 
 [Selected portrait and click consumers](investigations/consumer-selection-and-red-proof.md#game-ui-portraits-and-secure-unit-clicks) distinguish supplied art and active assignments from startup defaults.

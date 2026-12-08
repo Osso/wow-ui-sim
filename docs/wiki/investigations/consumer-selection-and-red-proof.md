@@ -2,6 +2,10 @@
 
 Lessons learned on 2026-10-23: cached Blizzard source is not proof of a runtime-selected consumer, and a passing consumer boundary is not necessarily producer acceptance. Findings below came from static reachability and test reviews; they do not claim executed RED/GREEN.
 
+## Forever cast targets, realm policy, minimap, and ping controls
+
+**VERIFIED (Forever 70707):** The [cast bar](../../specs/unit-spell-target-name.md#forever-cast-target-presentation), [social UI](../../specs/forever-skills-social-reads.md), [hybrid minimap](../../specs/hybrid-minimap-display-and-poi-coordinates.md), [Glue selector](../../specs/glue-login-flow.md#forever-realm-mode-selection-and-promo-text), and [ping UI](../../specs/ping-secure-publication.md#forever-public-ping-controls) use different selected routes. The original ping listener is reached through its `Bindings.xml`, not a test-authored command. The minimap loads on demand; the Glue selector does not load on the game screen.
+
 ## Game UI portraits and secure unit clicks
 
 - **VERIFIED (pinned consumer selection):** The Character micro button requests live player art on portrait refresh. The original Retail Stable slot instead forwards `petData.displayID` and flips the texture after assignment. See [portrait textures](../../specs/unit-portrait-textures.md) for the distinct TOC and call references.
