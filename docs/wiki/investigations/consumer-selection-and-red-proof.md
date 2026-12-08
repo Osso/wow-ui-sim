@@ -2,6 +2,12 @@
 
 Lessons learned on 2026-10-23: cached Blizzard source is not proof of a runtime-selected consumer, and a passing consumer boundary is not necessarily producer acceptance. Findings below came from static reachability and test reviews; they do not claim executed RED/GREEN.
 
+## Retail WoW Token confirmations
+
+- **VERIFIED (Retail 70783):** the eager secure Game addon `Blizzard_WowTokenUI/Blizzard_WowTokenUI.toc:2–5` selects `Blizzard_WowTokenUI.xml:3–6,95,156,217,226–231,298–321`. The original Lua handles redemption, confirmation, cancellation, expiry and logout presentation. The auction cases also load the selected `Blizzard_AuctionHouseUI.toc:2,46–47` market-price refresh consumer.
+- **VERIFIED (Retail 70688):** `data/secure-publication/retail-12-1-5-70688.csv:4740–4754` records flag 3 for the ten selected functions. The Retail 70783 generated docs contain no declarations for those functions. The original cleanup at `Blizzard_EnvironmentCleanup/EnvironmentCleanup.lua:224,272–274` removes the ordinary namespace and redemption aliases; the secure dialogs still use them. The simulator copies existing alias values into the secure environment.
+- **INFERRED:** [Retail token confirmations](../../specs/retail-wow-token-confirmations.md) use one supplied auction quote or pending redemption. The host supplies stock, subscription and game time; a local confirmation records a response but does not execute a server transaction. **UNKNOWN:** original no-result behavior, request timing, expiry checks, and fulfillment rules.
+
 ## Retail console, cinematics, campaign lore, report sender, and expansion locks
 
 - **VERIFIED (Retail 70783):** `Blizzard_Console.toc:5,9–10` selects `Blizzard_Console.lua:335–343,404–406`. The original console writes through the CVar registry and lists name matches through Control-Tab; [console commands](../../specs/console-command-catalog.md) separates Retail consumption from Forever R88h202 native observations.

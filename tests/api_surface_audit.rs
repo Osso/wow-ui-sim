@@ -19,6 +19,16 @@ const RETAIL_SECURE_CONSUMER_PROOFS: &[&str] = &[
     "C_PingSecure.DisplayError",
     "C_PingSecure.SendHitTestPing",
     "C_PingSecure.SendUnitPing",
+    "C_WowTokenSecure.CancelRedeem",
+    "C_WowTokenSecure.ConfirmBuyToken",
+    "C_WowTokenSecure.ConfirmSellToken",
+    "C_WowTokenSecure.GetGameTimeRedemptionInfo",
+    "C_WowTokenSecure.GetPriceLockDuration",
+    "C_WowTokenSecure.GetTokenCount",
+    "C_WowTokenSecure.IsRedemptionStillValid",
+    "C_WowTokenSecure.RedeemToken",
+    "C_WowTokenSecure.RedeemTokenConfirm",
+    "C_WowTokenSecure.WillKickFromWorld",
 ];
 
 /// Sandbox for `Blizzard_APIDocumentationGenerated/*.lua`: each file only
