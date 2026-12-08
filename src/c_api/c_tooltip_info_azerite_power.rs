@@ -20,8 +20,8 @@
 //! publishes the identified-but-empty spell tooltip, matching `GetSpellByID`.
 
 use crate::c_api::tooltip_getter_args::{optional_link, signed};
-use crate::c_api::tooltip_power_catalog_data::AZERITE_POWER_SPELLS;
 use crate::lua_api::globals::missing_surface::tooltip_info::tooltip_for_spell;
+use crate::lua_api::methods::borrow_state;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::LuaResult;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
@@ -37,18 +37,14 @@ fn get_azerite_power(state: &mut LuaState) -> LuaResult<u32> {
     let _item_level = signed(state, 2)?;
     let power_id = signed(state, 3)?;
     let _owning_link = optional_link(state, 4)?;
-    let Some(spell_id) = spell_for_power(power_id) else {
+    let spell_id = borrow_state(state)?
+        .azerite_empowered
+        .catalog
+        .spell_for_power(power_id);
+    let Some(spell_id) = spell_id else {
         return crate::c_api::tooltip_data::unknown_getter_failure();
     };
     let tooltip = tooltip_for_spell(state, spell_id);
     state.push(tooltip);
     Ok(1)
-}
-
-fn spell_for_power(power_id: i32) -> Option<u32> {
-    let power_id = u32::try_from(power_id).ok()?;
-    AZERITE_POWER_SPELLS
-        .binary_search_by_key(&power_id, |&(power, _)| power)
-        .ok()
-        .map(|index| AZERITE_POWER_SPELLS[index].1)
 }
