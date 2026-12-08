@@ -1435,3 +1435,44 @@ fn lane22_unit_popup_requests_invite_only_for_grouped_remote_player() {
         assert(UnitPopupRequestInviteButtonMixin:CanShow(context))
     "#).unwrap();
 }
+
+#[test]
+fn lane23_self_highlight_binding_reports_each_state() {
+    startup().exec(r#"
+        UIErrorsFrame:Clear()
+        RunBinding('TOGGLESELFHIGHLIGHT', 'down')
+        assert(UIErrorsFrame:GetMessageInfo(1) == SELF_HIGHLIGHT_ON)
+        UIErrorsFrame:Clear()
+        RunBinding('TOGGLESELFHIGHLIGHT', 'down')
+        assert(UIErrorsFrame:GetMessageInfo(1) == SELF_HIGHLIGHT_OFF)
+    "#).unwrap();
+}
+
+#[test]
+fn lane23_ghost_button_ports_to_supplied_destination() {
+    let env = startup();
+    env.state().borrow_mut().player.can_port_graveyard = true;
+    env.state().borrow_mut().death_release.is_ghost = true;
+    env.exec("assert(GhostFrame and GhostFrame:GetScript('OnClick'))").unwrap();
+    for world in [(123.0, 456.0), (789.0, 321.0)] {
+        let destination = wow_ui_sim::c_api::c_map::PlayerWorldPosition {
+            ui_map: 12, continent: 0, world,
+        };
+        env.state().borrow_mut().death_release.port_destination = Some(destination);
+        env.exec("SetGhostFrameShown(true); GhostFrame:GetScript('OnClick')(GhostFrame)").unwrap();
+        assert_eq!(env.state().borrow().player_world_position.world, world);
+    }
+}
+
+#[test]
+fn lane23_url_confirmation_selects_index_and_map() {
+    let env = startup();
+    let rows = [(41, Some(12), "https://example.invalid/one"), (41, Some(13), "https://example.invalid/two")];
+    for (index, param, url) in rows {
+        env.state().borrow_mut().indexed_urls.insert((index, param), url.to_owned());
+    }
+    for (index, param, url) in rows {
+        env.exec(&format!("StaticPopupDialogs.CONFIRM_LAUNCH_URL.OnAccept(nil, {{index={index}, mapID={}}})", param.unwrap())).unwrap();
+        assert_eq!(env.state().borrow().last_launched_url.as_deref(), Some(url));
+    }
+}

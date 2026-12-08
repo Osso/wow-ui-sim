@@ -30,6 +30,8 @@ pub struct DeathReleaseState {
     pub area_heal_queued: bool,
     pub cemetery_selection_available: bool,
     pub cemetery_preference: u32,
+    #[cfg(feature = "client-wowforever")]
+    pub port_destination: Option<crate::c_api::c_map::PlayerWorldPosition>,
     pub(crate) map_graveyards:
         std::collections::HashMap<u32, Vec<crate::c_api::c_death_info::graveyards::Graveyard>>,
 }
