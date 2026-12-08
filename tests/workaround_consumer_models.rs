@@ -89,3 +89,65 @@ fn shows_download_bandwidth(env: &WowLuaEnv, rate: f64) -> bool {
     ))
     .expect("original performance bar hover must build tooltip rows")
 }
+
+#[test]
+fn character_micro_button_refreshes_the_players_portrait() {
+    let env = load_selected_game_ui("", &["Blizzard_MicroMenu"]);
+    let guid: String = env.eval("return UnitGUID('player')").unwrap();
+    let observed = [135932, 136243].map(|file| {
+        env.state().borrow_mut().unit_portraits.insert(guid.clone(), file);
+        env.eval::<String>(
+            "CharacterMicroButtonMixin.OnEvent(CharacterMicroButton, 'UNIT_PORTRAIT_UPDATE', 'player'); \
+             return tostring(CharacterMicroButton.Portrait:GetTexture())",
+        )
+        .unwrap()
+    });
+    assert_eq!(observed, ["135932", "136243"]);
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn stable_active_slot_renders_each_creature_display_portrait() {
+    let env = load_selected_game_ui("", &["Blizzard_StableUI"]);
+    env.state().borrow_mut().creature_portraits.extend([(1001, 135932), (1002, 136243)]);
+    let observed = [1001, 1002].map(|display_id| {
+        env.eval::<String>(&format!(
+            "local slot = StableFrame.ActivePetList.PetButtons[1]; \
+             slot:SetPet({{displayID = {display_id}}}); return tostring(slot.Icon:GetTexture())"
+        ))
+        .unwrap()
+    });
+    assert_eq!(observed, ["135932", "136243"]);
+}
+
+#[test]
+fn secure_unit_button_uses_the_supplied_interaction_profile() {
+    use wow_ui_sim::lua_api::state::ClickBindingInfo;
+    let env = load_selected_game_ui("", &["Blizzard_FrameXML"]);
+    env.state().borrow_mut().party_group_active = true;
+    let (binding_type, action_id) = env
+        .eval("return Enum.ClickBindingType.Interaction, Enum.ClickBindingInteraction.Target")
+        .unwrap();
+    env.exec(UNIT_BUTTON_SETUP).unwrap();
+    let observed = ["LeftButton", "RightButton"].map(|button| {
+        env.state().borrow_mut().click_binding_profile = vec![ClickBindingInfo {
+            binding_type,
+            action_id,
+            button: button.into(),
+            modifiers: 0.0,
+        }];
+        env.eval::<bool>(LEFT_CLICK_ON_PARTY_MEMBER).unwrap()
+    });
+    assert_eq!(observed, [true, false]);
+}
+
+const UNIT_BUTTON_SETUP: &str = r#"
+    LaneUnitButton = CreateFrame('Button', nil, UIParent, 'SecureUnitButtonTemplate')
+    SecureUnitButton_OnLoad(LaneUnitButton, 'party1')
+"#;
+
+const LEFT_CLICK_ON_PARTY_MEMBER: &str = r#"
+    ClearTarget()
+    SecureUnitButton_OnClick(LaneUnitButton, 'LeftButton', false)
+    return UnitIsUnit('target', 'party1')
+"#;
