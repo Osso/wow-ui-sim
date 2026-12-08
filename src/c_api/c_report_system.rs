@@ -28,18 +28,15 @@ pub(crate) fn register_c_report_system_surface(state: &mut LuaState) -> LuaResul
         // VERIFIED: Both profiles declare these queries in ReportSystemDocumentation.lua:11,41,56.
         register_minor_categories(state, table_ref)?;
         table_set_rust_fn_static(state, table_ref, "CanReportPlayer", can_report_player)?;
-        table_set_rust_fn_static(
-            state,
-            table_ref,
-            "GetMajorCategoriesForReportType",
-            major_categories,
-        )?;
-        table_set_rust_fn_static(
-            state,
-            table_ref,
-            "GetMajorCategoryString",
-            major_category_string,
-        )?;
+        for (name, handler) in [
+            (
+                "GetMajorCategoriesForReportType",
+                major_categories as rilua::RustFn,
+            ),
+            ("GetMajorCategoryString", major_category_string),
+        ] {
+            table_set_rust_fn_static(state, table_ref, name, handler)?;
+        }
     }
     Ok(())
 }
