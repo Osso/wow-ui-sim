@@ -1119,7 +1119,7 @@ fn lane21_social_catalog_filters_two_tag_sets() {
 #[test]
 fn lane21_game_mode_promo_labels_follow_the_record() {
     with_glue(&["Blizzard_GameModeSelect"], |env| {
-        env.exec("LanePromoOne = 'Hearth'; LanePromoTwo = 'Voyage'; LanePromo = CreateFrame('Button', nil, UIParent, 'GameModePromoButtonTemplate')").unwrap();
+        env.exec("LanePromoOne = 'Hearth'; LanePromoTwo = 'Voyage'; local parent = CreateFrame('Frame', nil, UIParent); parent:Hide(); LanePromo = CreateFrame('Button', nil, parent, 'GameModePromoButtonTemplate')").unwrap();
         for (id, key, expected) in [
             (71, "LanePromoOne", "Hearth"),
             (72, "LanePromoTwo", "Voyage"),
@@ -1179,6 +1179,7 @@ fn lane21_ping_binding_uses_press_and_release() {
         .exec(
             r#"
         SetCVar('pingMode', Enum.PingMode.ClickDrag)
+        SetCVar('InputDeviceInterfaceStyle', Enum.InputDeviceInterfaceType.Mkb)
         PingListenerFrame:Hide()
         RunBinding('TOGGLEPINGLISTENER', 'down')
         assert(PingListenerFrame:IsShown(), 'press shows the original listener')
@@ -1207,10 +1208,16 @@ const LANE_MACRO_PING_FRAMES: &str = r#"
 fn lane21_macro_ping_routes_blocker_and_unit_through_manager() {
     let env = ping_ui();
     env.exec(LANE_MACRO_PING_FRAMES).unwrap();
+    let assist = env.eval("return Enum.PingSubjectType.Assist").unwrap();
+    env.state()
+        .borrow_mut()
+        .ping_texture_kits
+        .by_type
+        .insert(assist, "Assist".into());
     let height = env.state().borrow().screen_height;
     env.state().borrow_mut().mouse_position = Some((340.0, height - 340.0));
     env.exec("PingUtil.SendMacroPing(Enum.PingSubjectType.Attack); assert(#PingErrors == 1 and PingErrors[1] == PING_FAILED_GENERIC)").unwrap();
     env.state().borrow_mut().mouse_position = Some((540.0, height - 340.0));
-    env.exec("PingUtil.SendMacroPing(Enum.PingSubjectType.Assist); assert(#PingErrors == 1)")
+    env.exec("PingUtil.SendMacroPing(Enum.PingSubjectType.Assist); assert(#PingErrors == 1); assert(Manager.pingSpotPool:GetNumActive() == 1)")
         .unwrap();
 }

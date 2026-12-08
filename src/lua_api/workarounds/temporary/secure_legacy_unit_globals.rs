@@ -48,7 +48,6 @@ const WITHOUT_RETAIL_PROFILES: &[ClientProfile] = &[
     ClientProfile::Anniversary,
     ClientProfile::WowForever,
 ];
-const RETAIL_PTR_PROFILES: &[ClientProfile] = &[ClientProfile::Retail, ClientProfile::Ptr];
 const RETAIL_PTR_FOREVER_PROFILES: &[ClientProfile] = &[
     ClientProfile::Retail,
     ClientProfile::Ptr,

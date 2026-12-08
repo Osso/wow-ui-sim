@@ -406,6 +406,23 @@ fn apply_addon_post_load(
     if folder_name == "Blizzard_FrameXML" {
         load_modified_click_defaults(env, toc, result);
     }
+    finish_bindings_and_saved_variables(env, toc, folder_name, ctx, saved_vars_mgr, result);
+    apply_blizzard_post_load_patches(env, folder_name, result);
+}
+
+fn finish_bindings_and_saved_variables(
+    env: &LoaderEnv<'_>,
+    toc: &TocFile,
+    folder_name: &str,
+    ctx: &AddonContext<'_>,
+    saved_vars_mgr: Option<&mut SavedVariablesManager>,
+    result: &mut LoadResult,
+) {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
+        && folder_name == "Blizzard_PingUI"
+    {
+        load_conventional_bindings(env, toc, ctx, result);
+    }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Wrath {
         load_conventional_bindings(env, toc, ctx, result);
         maybe_init_saved_variables(env, toc, folder_name, saved_vars_mgr, result);
@@ -413,7 +430,6 @@ fn apply_addon_post_load(
         read_conventional_binding_metadata(env, toc, folder_name, result);
         maybe_restore_clobbered_saved_variables(env, folder_name, saved_vars_mgr);
     }
-    apply_blizzard_post_load_patches(env, folder_name, result);
 }
 
 fn finish_addon_load(
