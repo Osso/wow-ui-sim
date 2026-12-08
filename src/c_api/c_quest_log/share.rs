@@ -7,6 +7,7 @@ use crate::lua_bridge::{FromStack, TableBuilder, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val, runtime_error};
 
+#[cfg(feature = "client-wowforever")]
 const PUSHABLE: u32 = 1 << 3; // R88h156: 70707 ready quest-record flags.
 
 pub(super) fn register_legacy_command(state: &mut LuaState) -> LuaResult<()> {
@@ -15,11 +16,33 @@ pub(super) fn register_legacy_command(state: &mut LuaState) -> LuaResult<()> {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder
-        .set_function("SetQuestShareFlags", set_share_flags)?
-        .set_function("GetLastQuestShareRequest", last_share_request)
+    #[cfg(feature = "client-wowforever")]
+    let builder = builder.set_function("SetQuestShareFlags", set_share_flags)?;
+    #[cfg(feature = "client-retail")]
+    let builder = builder.set_function("SetQuestShareable", set_quest_shareable)?;
+    builder.set_function("GetLastQuestShareRequest", last_share_request)
 }
 
+#[cfg(feature = "client-retail")]
+fn set_quest_shareable(state: &mut LuaState) -> LuaResult<u32> {
+    let id = i32::from_stack(state, 1)?;
+    let shareable = bool::from_stack(state, 2)?;
+    if id <= 0 {
+        return Err(runtime_error(
+            "SetQuestShareable: expected a positive quest ID",
+        ));
+    }
+    let mut sim = borrow_state_mut(state)?;
+    let ids = &mut sim.quest_log_entries.pushable_quest_ids;
+    if shareable {
+        ids.insert(id);
+    } else {
+        ids.remove(&id);
+    }
+    Ok(0)
+}
+
+#[cfg(feature = "client-wowforever")]
 fn set_share_flags(state: &mut LuaState) -> LuaResult<u32> {
     let id = i32::from_stack(state, 1)?;
     let flags = u32::from_stack(state, 2)?;
@@ -50,6 +73,12 @@ pub(crate) fn selected_quest_is_pushable(state: &LuaState) -> LuaResult<bool> {
     Ok(selected.is_some_and(|id| is_pushable_id(&sim.quest_log_entries, id)))
 }
 
+#[cfg(feature = "client-retail")]
+fn is_pushable_id(log: &QuestLogState, id: i32) -> bool {
+    log.pushable_quest_ids.contains(&id)
+}
+
+#[cfg(feature = "client-wowforever")]
 fn is_pushable_id(log: &QuestLogState, id: i32) -> bool {
     log.share_flags
         .get(&id)

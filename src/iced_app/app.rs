@@ -537,10 +537,12 @@ impl App {
             .unwrap_or(0);
         state.player.movement = crate::lua_api::state::MovementState {
             moving: config.movement.moving,
+            manual_moving: config.movement.moving,
             mounted: config.movement.mounted,
             flying: config.movement.flying,
             falling: config.movement.falling,
             swimming: config.movement.swimming,
+            ..Default::default()
         };
         crate::startup::resize_party_state(&mut state, usize::from(config.party_size.min(4)));
     }

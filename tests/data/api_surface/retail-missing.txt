@@ -763,7 +763,6 @@ DeclineChannelInvite # not-yet
 DeclineName # not-yet
 DeleteGMTicket # not-yet
 DeleteRaidProfile # not-yet
-DescendStop # not-yet
 DetectWowMouse # not-yet
 DismissCompanion # not-yet
 DoMasterLootRoll # not-yet
@@ -797,7 +796,6 @@ GetAchievementReward # not-yet
 GetActiveArtifactByRace # not-yet
 GetActiveLevel # not-yet
 GetArchaeologyRaceInfoByID # not-yet
-GetAreaText # not-yet
 GetAvailableLevel # not-yet
 GetBattlefieldMapIconScale # not-yet
 GetBattlefieldPortExpiration # not-yet
@@ -944,7 +942,6 @@ Is64BitClient # not-yet
 IsAvailableQuestTrivial # not-yet
 IsBNLogin # not-yet
 IsBreadcrumbQuest # not-yet
-IsCastingGlyph # not-yet
 IsChatAFK # not-yet
 IsChatDND # not-yet
 IsDebugBuild # not-yet
@@ -995,8 +992,6 @@ LootMoneyNotify # not-yet
 MouseOverrideCinematicDisable # not-yet
 MouselookStart # intentionally-unsupported: 3D camera/model
 MouselookStop # intentionally-unsupported: 3D camera/model
-MoveAndSteerStart # not-yet
-MoveAndSteerStop # not-yet
 MuteSoundFile # not-yet: temporary Lua workaround
 NeutralPlayerSelectFaction # not-yet
 NextView # intentionally-unsupported: 3D camera/model
@@ -1015,11 +1010,9 @@ PlayAutoAcceptQuestSound # not-yet
 PortGraveyard # not-yet
 PrevView # intentionally-unsupported: 3D camera/model
 ProcessExceptionClient # not-yet
-QuestChooseRewardError # not-yet
 QuestGetAutoLaunched # not-yet
 QuestIsDaily # not-yet
 QuestIsWeekly # not-yet
-QuestLogPushQuest # not-yet
 QuestLogRewardHasTreasurePicker # not-yet
 RaidProfileExists # not-yet
 RaidProfileHasUnsavedChanges # not-yet
@@ -1085,7 +1078,6 @@ SetTaxiBenchmarkMode # not-yet
 SetTurnEnabled # not-yet
 SetUnitCursorTexture # not-yet
 SetupFullscreenScale # not-yet
-SitStandOrDescendStart # not-yet
 SortBGList # not-yet
 SortGuildRoster # not-yet
 SortGuildTradeSkill # not-yet
@@ -1096,13 +1088,11 @@ SpellCanTargetGarrisonMission # not-yet
 SpellCanTargetUnit # not-yet
 SpellCancelQueuedSpell # not-yet
 SpellTargetItem # not-yet
-StartAutoRun # not-yet
 StartSoloShuffleWarGameByName # not-yet
 StartSpectatorSoloShuffleWarGame # not-yet
 StartSpectatorWarGame # not-yet
 StartWarGame # not-yet
 StartWarGameByName # not-yet
-StopAutoRun # not-yet
 StoreSecureReference # not-yet: temporary Lua workaround
 Stuck # not-yet
 SubmitRequiredGuildRename # not-yet
@@ -1117,7 +1107,6 @@ TargetPriorityHighlightStart # not-yet
 TargetToggle # not-yet
 TargetTotem # not-yet
 ToggleAnimKitDisplay # not-yet
-ToggleAutoRun # not-yet
 ToggleCollision # not-yet
 ToggleCollisionDisplay # not-yet
 ToggleDebugAIDisplay # not-yet

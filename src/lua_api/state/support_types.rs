@@ -187,6 +187,8 @@ pub struct PetActionSlot {
 /// inscribed; the flyout reads it to badge those spells with the icon.
 #[derive(Clone, Debug, Default)]
 pub struct GlyphState {
+    /// Host-supplied spell IDs with a glyph application/removal effect (74).
+    pub glyph_cast_spells: std::collections::HashSet<u32>,
     pub pending_glyph_name: Option<String>,
     pub pending_glyph_removal: bool,
     pub attached_glyphs: HashMap<i32, String>,

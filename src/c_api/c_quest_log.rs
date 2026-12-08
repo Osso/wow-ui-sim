@@ -31,7 +31,7 @@ pub(crate) mod campaign_headers;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod offer_classification;
 pub mod portrait;
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod share;
 
 /// Map and categories highlighted by a quest. The default has no highlights.
@@ -69,9 +69,12 @@ pub struct QuestTimer {
     pub supplied_at: Duration,
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    share::register_admin(builder)?.set_function("SetQuestTimer", set_quest_timer)
+    let builder = share::register_admin(builder)?;
+    #[cfg(feature = "client-wowforever")]
+    let builder = builder.set_function("SetQuestTimer", set_quest_timer)?;
+    Ok(builder)
 }
 
 #[cfg(feature = "client-wowforever")]
@@ -607,6 +610,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     )?;
     #[cfg(feature = "client-wowforever")]
     register_forever_queries(state)?;
+    #[cfg(feature = "client-retail")]
+    share::register_legacy_command(state)?;
     if super::c_quest_log_watches::ENABLED {
         super::c_quest_log_watches::register(state)?;
     }
