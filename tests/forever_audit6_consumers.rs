@@ -479,9 +479,9 @@ const MOUNT_PLACEMENT: &str = r#"
 #[test]
 fn forever_dragonriding_tutorial_selects_supplied_mount() {
     let env = forever_game_env();
-    let (first, second): (u32, u32) = env.eval(MOUNT_PLACEMENT).unwrap();
+    let (first, second): (i32, i32) = env.eval(MOUNT_PLACEMENT).unwrap();
     for (id, slot) in [(first, 1), (second, 2)] {
-        env.state().borrow_mut().world.dragonriding_mounts = [id].into();
+        env.state().borrow_mut().world.dragonriding_mounts = [u32::try_from(id).unwrap()].into();
         env.exec(&format!("assert(Class_Dragonriding_RPE_Watcher:GetMountActionButton() == ActionButton{slot})")).unwrap();
     }
 }
