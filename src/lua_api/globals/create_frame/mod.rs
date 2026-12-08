@@ -439,7 +439,7 @@ fn register_frame_creation_globals(lua: &mut rilua::Lua) -> LuaResult<()> {
         "CreateFrameWithOptions",
         options::create_frame_with_options,
     )?;
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::real::widget_metatables::register(lua)?;
     LuaApiMut::register_function(lua, "CreateWindow", simple_window::create_window)
 }

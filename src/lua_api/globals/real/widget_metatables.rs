@@ -5,6 +5,8 @@ use crate::lua_api::globals::security::register_native_function_with_flags;
 use crate::lua_api::methods::{call_function_state, table_get, widget_metatable};
 use crate::lua_bridge::stack_val;
 use crate::widget::WidgetType;
+#[cfg(feature = "client-wowforever")]
+use rilua::LuaApiMut;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -28,11 +30,17 @@ fn button_metatable(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn edit_box_metatable(state: &mut LuaState) -> LuaResult<u32> {
     let metatable = widget_metatable(state, WidgetType::EditBox)?;
     state.push(metatable);
     Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
+    LuaApiMut::register_function(lua, "GetEditBoxMetatable", edit_box_metatable)?;
+    Ok(())
 }
 
 /// Preserve the explicit-object helper behavior; omission selects the cached type.
