@@ -528,6 +528,13 @@ pub struct MirrorTimer {
     pub progress: f64,
 }
 
+/// Host-selected Locale provider; the active flavor is a separate input.
+#[derive(Debug, Clone)]
+pub enum LfgLocaleProvider {
+    Retail70688,
+    Rows(Vec<(u8, String)>),
+}
+
 /// World/instance state: zone, guild, collections, vault, loot.
 ///
 /// `Default::default()` produces a fully-empty / zero-valued state. The
@@ -541,6 +548,8 @@ pub struct WorldState {
     pub guild_recipe_query_results: HashMap<crate::c_api::c_guild_info::GuildRecipeQuery, i32>,
     /// Host-supplied Group Finder locales in display order; the default is always offered.
     pub lfg_available_languages: Vec<String>,
+    pub lfg_locale_provider: Option<LfgLocaleProvider>,
+    pub lfg_locale_flavor: Option<u8>,
     pub modified_instances: HashMap<u32, crate::c_api::modified_instance::ModifiedInstanceInfo>,
     pub mount_creature_display_ids: HashMap<u32, Vec<u32>>,
     pub zone_name: String,

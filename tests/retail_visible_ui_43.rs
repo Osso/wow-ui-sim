@@ -45,6 +45,10 @@ assert(GameTooltip:GetTooltipData().repairCost == cost, 'equipped and bag quotes
 A_Admin.SetEquippedItemDurability(slot, 100, 100)
 A_Admin.SetBagItemDurability(0, 1, 100, 100)
 assert(GetRepairAllCost() == 0 and not hoverHasQuote(), 'full durability has a repair quote')
+GameTooltip:Hide()
+MerchantRepairItemButton:Click()
+HideUIPanel(MerchantFrame)
+ToggleCharacter('PaperDollFrame')
 "#;
 
 prefork_full_ui_case! {
@@ -56,6 +60,26 @@ fn equipped_repair_hover_at_32_percent(env: &WowLuaEnv) {
 prefork_full_ui_case! {
 fn equipped_repair_hover_at_67_percent(env: &WowLuaEnv) {
     replay(env, "local wear, cost = 67, 7587", REPAIR);
+}
+}
+
+fn repair_pricing() -> wow_ui_sim::c_api::merchant_repair::RepairPricing {
+    use wow_ui_sim::c_api::merchant_repair::{RepairCostRow, RepairDiscount, RepairItemKeys, RepairPricing};
+    let mut pricing = RepairPricing::default();
+    pricing.item_keys.insert(1728, RepairItemKeys { cost: 10, stored_cost: 20, quality: 30 });
+    let mut row = RepairCostRow::default();
+    row.weapon[7] = 0.5;
+    pricing.costs.insert(20, row);
+    pricing.quality.insert(30, 1.0);
+    pricing.discount = Some(RepairDiscount::RaceFlag);
+    pricing
+}
+
+prefork_full_ui_case! {
+fn equipped_repair_hover_uses_supplied_native_stages(env: &WowLuaEnv) {
+    env.state().borrow_mut().merchant_repair_pricing = Some(repair_pricing());
+    replay(env, "local wear, cost = 95, 2", REPAIR);
+    replay(env, "local wear, cost = 85, 6", REPAIR);
 }
 }
 

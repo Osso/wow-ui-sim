@@ -7,6 +7,35 @@ use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
+/// Supplied pricing keys; their native derivation is UNKNOWN (R88h214).
+#[derive(Clone, Copy, Debug)]
+pub struct RepairItemKeys {
+    pub cost: u32,
+    pub stored_cost: u32,
+    pub quality: u32,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct RepairCostRow {
+    pub weapon: [f32; 22],
+    pub armor: [f32; 9],
+}
+
+/// Supplied result of the resolved merchant/player discount predicate.
+#[derive(Clone, Copy, Debug)]
+pub enum RepairDiscount {
+    FactionTier(u8),
+    RaceFlag,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct RepairPricing {
+    pub item_keys: std::collections::HashMap<u32, RepairItemKeys>,
+    pub costs: std::collections::HashMap<u32, RepairCostRow>,
+    pub quality: std::collections::HashMap<u32, f32>,
+    pub discount: Option<RepairDiscount>,
+}
+
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetRepairAllCost", quote_repair_all)?;
     LuaApiMut::register_function(lua, "RepairAllItems", repair_all)
