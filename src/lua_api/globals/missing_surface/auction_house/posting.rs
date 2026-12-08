@@ -237,7 +237,9 @@ fn cancel_supplied_auction(state: &LuaState, auction_id: i32) -> LuaResult<bool>
     else {
         return Ok(false);
     };
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        // INFERRED R88h226: refresh without a sold row or remote settlement.
         sim.auction_owned.remove(index);
         sim.auction_index.remove(&i64::from(auction_id));
     } else {

@@ -233,11 +233,7 @@ fn cancel_sell_after_post_item_leaves_quote_none_and_owned_intact() {
 }
 
 #[cfg(not(feature = "client-wowforever"))]
-#[test]
-fn cancel_auction_marks_row_sold_refunds_bid_minus_cancel_fee_and_fires_events() {
-    let env = env_with_money();
-    seed_owned_auction(&env, 42, 10_000, 50_000);
-    let script = r#"
+const CANCEL_WITH_EVENTS: &str = r#"
         local canceled_count, last_canceled_id = 0, 0
         local owned_count = 0
         local cancel_listener = CreateFrame("Frame")
@@ -252,22 +248,27 @@ fn cancel_auction_marks_row_sold_refunds_bid_minus_cancel_fee_and_fires_events()
         C_AuctionHouse.CancelAuction(42)
         return canceled_count, last_canceled_id, owned_count
     "#;
-    let (canceled_count, last_id, owned_count): (i32, i32, i32) = env.eval(script).unwrap();
+
+#[cfg(not(feature = "client-wowforever"))]
+#[test]
+fn cancel_auction_updates_owned_rows_money_and_fires_events() {
+    let env = env_with_money();
+    seed_owned_auction(&env, 42, 10_000, 50_000);
+    let (canceled_count, last_id, owned_count): (i32, i32, i32) = env.eval(CANCEL_WITH_EVENTS).unwrap();
     assert_eq!(canceled_count, 1);
     assert_eq!(last_id, 42);
     assert_eq!(owned_count, 1);
 
     let state = env.state().borrow();
-    let row = state
-        .auction_owned
-        .iter()
-        .find(|r| r.auction_id == 42)
-        .expect("row stays in auction_owned, just flagged Sold");
-    assert_eq!(row.status, SOLD_STATUS);
-
-    let cancel_fee = (50_000_i64 * 5) / 100;
-    let expected_refund = 10_000 - cancel_fee;
-    assert_eq!(state.player.money, STARTING_MONEY + expected_refund);
+    let row = state.auction_owned.iter().find(|r| r.auction_id == 42);
+    if cfg!(feature = "client-retail") {
+        assert!(row.is_none());
+        assert_eq!(state.player.money, STARTING_MONEY);
+    } else {
+        assert_eq!(row.unwrap().status, SOLD_STATUS);
+        let cancel_fee = (50_000_i64 * 5) / 100;
+        assert_eq!(state.player.money, STARTING_MONEY + 10_000 - cancel_fee);
+    }
 }
 
 #[cfg(not(feature = "client-wowforever"))]
@@ -277,12 +278,12 @@ fn cancel_auction_with_no_bidder_refunds_zero_and_skips_negative_refund() {
     seed_owned_auction(&env, 7, 0, 100_000);
     env.eval::<()>("C_AuctionHouse.CancelAuction(7)").unwrap();
     let state = env.state().borrow();
-    let row = state
-        .auction_owned
-        .iter()
-        .find(|r| r.auction_id == 7)
-        .unwrap();
-    assert_eq!(row.status, SOLD_STATUS);
+    let row = state.auction_owned.iter().find(|r| r.auction_id == 7);
+    if cfg!(feature = "client-retail") {
+        assert!(row.is_none());
+    } else {
+        assert_eq!(row.unwrap().status, SOLD_STATUS);
+    }
     assert_eq!(
         state.player.money, STARTING_MONEY,
         "no bidder = no refund (the formula clamps at zero rather than charging the player)"

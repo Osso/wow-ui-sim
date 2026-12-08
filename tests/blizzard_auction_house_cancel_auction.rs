@@ -1,5 +1,5 @@
-//! Other profiles retain the legacy supplied-row policy. The original Camelot
-//! Cancel Auction control is covered by `forever_visible_ui_9`.
+//! Classic profiles retain the legacy supplied-row policy. Retail and Forever
+//! remove canceled supplied rows without modeling remote settlement.
 #![cfg(not(feature = "client-wowforever"))]
 
 use crate::common;
@@ -68,27 +68,28 @@ local expectedRefund = bidAmount - cancelCost
 expect(canceledCount == 1, "cancel event count " .. tostring(canceledCount))
 expect(canceledPayload == auctionID, "cancel payload " .. tostring(canceledPayload))
 expect(ownedUpdatedCount == 1, "owned updated count " .. tostring(ownedUpdatedCount))
-expect(afterMoney == beforeMoney + expectedRefund,
-       "money after cancel " .. tostring(afterMoney) .. " expected refund " .. tostring(expectedRefund))
-expect(type(row) == "table", "owned auction row should remain as sold")
-if type(row) == "table" then
-    expect(row.auctionID == auctionID, "row auctionID")
-    expect(row.status == 1, "row status " .. tostring(row.status))
+if %s then
+    expect(afterMoney == beforeMoney, "remote settlement changed local money")
+    expect(row == nil, "canceled auction still present")
+else
+    expect(afterMoney == beforeMoney + expectedRefund, "legacy refund")
+    expect(type(row) == "table" and row.auctionID == auctionID and row.status == 1, "legacy row")
 end
 
 return table.concat(failures, "\n")
 "#;
 
 #[test]
-fn auction_house_cancel_auction_marks_sold_fires_events_and_refunds_bid_minus_cost() {
+fn auction_house_cancel_auction_updates_owned_rows_and_fires_events() {
     common::with_perf_lock(|| {
         common::with_timeout(240, || {
             with_model(|env| {
                 clear_recorded_lua_errors(env);
                 load_ui_for_model(env);
 
+                let script = CANCEL_AUCTION_PROBE_LUA.replace("%s", if cfg!(feature = "client-retail") { "true" } else { "false" });
                 let failures: String = env
-                    .eval(CANCEL_AUCTION_PROBE_LUA)
+                    .eval(&script)
                     .expect("AuctionHouse cancel-auction probe should run");
                 assert!(
                     failures.is_empty(),
