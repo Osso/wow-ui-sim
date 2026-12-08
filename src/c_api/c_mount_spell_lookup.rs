@@ -12,6 +12,14 @@ use rilua::{LuaResult, Val};
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_MountJournal")?;
+    if crate::client_profile::is_active_retail_12_1_5() {
+        super::register_namespace_function_from_r88y(
+            state,
+            "C_MountJournal",
+            "GetAllCreatureDisplayIDsForMountID",
+            read_mount_displays,
+        )?;
+    }
     table_set_rust_fn_static(state, namespace, "GetMountFromSpell", get_mount_from_spell)
 }
 
@@ -44,5 +52,32 @@ fn get_mount_from_spell(state: &mut LuaState) -> LuaResult<u32> {
         None => None,
     };
     state.push(mount_id.map_or(Val::Nil, |id| Val::Num(f64::from(id))));
+    Ok(1)
+}
+
+// Retail 70688: preserve provider order and duplicates; skip zero-valued rows.
+fn read_mount_displays(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::methods::create_table;
+    let mount = u32::from_stack(state, 1)?;
+    let displays = borrow_state(state)?
+        .world
+        .mount_creature_display_ids
+        .get(&mount)
+        .cloned();
+    let result = create_table(state);
+    state.push(result);
+    for (index, display) in displays
+        .into_iter()
+        .flatten()
+        .filter(|&display| display != 0)
+        .enumerate()
+    {
+        super::helpers::set_table_array(
+            state,
+            result,
+            index as i64 + 1,
+            Val::Num(f64::from(display)),
+        );
+    }
     Ok(1)
 }
