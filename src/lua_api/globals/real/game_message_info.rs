@@ -3,7 +3,7 @@
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string};
 use crate::lua_bridge::{FromStack, TableBuilder};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val};
+use rilua::{LuaApiMut, LuaResult, Val};
 
 #[derive(Clone, Debug)]
 pub(crate) struct GameMessageInfo {
