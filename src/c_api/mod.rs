@@ -635,6 +635,7 @@ pub use c_transmog_collection::IllusionInfo;
 pub mod c_achievement_telemetry;
 pub(crate) mod c_color_overrides;
 pub use c_color_overrides::{load_color_overrides, save_color_overrides};
+#[cfg(feature = "client-wowforever")]
 pub mod c_live_event;
 pub mod c_social_contract_glue;
 #[cfg(feature = "maw-power-model")]
@@ -826,6 +827,8 @@ use rilua::LuaResult;
 use rilua::vm::state::LuaState;
 
 pub(crate) fn update_screen_registration(state: &mut LuaState) -> LuaResult<()> {
+    #[cfg(feature = "client-wowforever")]
+    c_live_event::update_screen_registration(state)?;
     c_character_creation_trial_boost::update_screen_registration(state)
 }
 

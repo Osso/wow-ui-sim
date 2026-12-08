@@ -141,11 +141,15 @@ fn set_global_flag(state: &mut LuaState, key: &str) -> LuaResult<u32> {
 }
 
 fn get_active_timerunning_season_id(state: &mut LuaState) -> LuaResult<u32> {
-    let season = borrow_state(state)?.timerunning_season_id;
-    match season {
-        Some(id) => state.push(Val::Num(id as f64)),
-        None => state.push(Val::Nil),
-    }
+    let sim = borrow_state(state)?;
+    let value = if cfg!(feature = "client-wowforever") {
+        Val::Num(f64::from(sim.active_timerunning_season_id))
+    } else {
+        sim.timerunning_season_id
+            .map_or(Val::Nil, |id| Val::Num(f64::from(id)))
+    };
+    drop(sim);
+    state.push(value);
     Ok(1)
 }
 

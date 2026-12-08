@@ -34,3 +34,9 @@ Native evidence for retail 12.1.5 build 70688 identifies a dedicated cached sign
 ## Out of scope
 
 - Simulating server-side season scheduling.
+
+## Forever Glue clicks
+
+**VERIFIED (Forever 70707, R88h206):** A banner click and a timerunning choice report distinct notifications with the supplied season ID. `LiveEventDocumentation.lua:11–29` declares both members. `Blizzard_TimerunningCharacterCreate.toc:3–7` selects the Glue-only load-on-demand addon; its Lua reports at lines 68, 200 and 341.
+
+**INFERRED (simulator):** The Glue-only dispatcher records a banner or popup notification for the host. Both callers read the active event season, not the character's season. The notification does not show or close a dialog, create a character, or imply any server acknowledgment. `tests/forever_startup_services.rs` checks two supplied seasons for each click path.
