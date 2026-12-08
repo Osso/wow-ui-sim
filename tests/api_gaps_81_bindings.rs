@@ -1,17 +1,17 @@
 #![cfg(feature = "client-retail")]
 
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::lua_api::globals::real::vehicle_seats::VehiclePitch;
 
 const VEHICLE_FIXTURE: &str = r#"
     A_Admin.SetVehicleUIIndicator(81, {background = 252256, seats = {
         {seat=1, x=.2, y=.25}, {seat=2, x=.3, y=.75}, {seat=3, x=.4, y=.25},
         {seat=4, x=.5, y=.75}, {seat=5, x=.6, y=.25},
     }})
-    function Gap81Enter(seat)
+    function Gap81Enter(seat, pitch)
+        if UnitUsingVehicle('player') then VehicleExit() end
         A_Admin.EnterVehicle({indicatorID=81, vehicleGUID='Vehicle-0-1-1-1-33062-0000000001',
             playerSeat=seat, showVehicleFrame=true, mayChooseExit=true, hasPitch=true,
-            hidesPetFrame=false, hasComboPoints=false, seats={
+            hidesPetFrame=false, hasComboPoints=false, pitch=pitch, seats={
             {controlType='Root', ejectable=false, canSwitch=true},
             {controlType='Child', occupant='Passenger', ejectable=false, canSwitch=true},
             {controlType='None', ejectable=false, canSwitch=false},
@@ -76,41 +76,56 @@ fn init_pitch(env: &WowLuaEnv) {
     env.exec("A_Admin.SetManualClock(100)").unwrap();
 }
 
-fn supply_pitch(env: &WowLuaEnv, normalized: f64, held: Option<&str>) {
-    env.exec("Gap81Enter(1); wipe(Gap81PitchEvents)").unwrap();
-    env.state().borrow_mut().vehicle_seats.pitch = Some(VehiclePitch {
-        normalized,
-        minimum_radians: -0.4,
-        maximum_radians: 0.6,
-        normalized_per_second: 0.2,
-        up_held: held == Some("up"),
-        down_held: held == Some("down"),
-    });
+fn supply_pitch(env: &WowLuaEnv, flags: u32, radians: f64, held: Option<&str>) {
+    env.exec(&format!(
+        "Gap81Enter(4, {{flags={flags}, minRadians=-0.8, maxRadians=1.2, \
+         radians={radians}, radiansPerSecond=0.4}}); wipe(Gap81PitchEvents)"
+    )).unwrap();
+    if let Some(held) = held
+        && let Some(pitch) = env.state().borrow_mut().vehicle_seats.pitch.as_mut()
+    {
+        pitch.up_held = held == "up";
+        pitch.down_held = held == "down";
+    }
 }
 
-fn assert_pitch(env: &WowLuaEnv, expected: f64) {
-    let radians = expected - 0.4;
-    env.exec(&format!("Gap81AssertPitch({expected}, {radians})")).unwrap();
+fn assert_pitch(env: &WowLuaEnv, normalized: f64, radians: f64) {
+    env.exec(&format!("Gap81AssertPitch({normalized}, {radians})")).unwrap();
 }
 
-fn step_pitch(env: &WowLuaEnv, command: &str, values: [(f64, f64); 2]) {
+fn assert_row_pitch(env: &WowLuaEnv, normalized: f64) {
+    assert_pitch(env, normalized, 2.0 * normalized - 0.8);
+}
+
+const ROW_PITCH_LIMITS: u32 = 64;
+const FIXED_LIMIT: f64 = std::f32::consts::FRAC_PI_2 as f64;
+
+fn step_pitch(env: &WowLuaEnv, command: &str, values: [(u32, f64, f64, f64); 3]) {
     init_pitch(env);
-    for (initial, expected) in values {
-        supply_pitch(env, initial, None);
+    for (flags, initial, normalized, radians) in values {
+        supply_pitch(env, flags, initial, None);
         run_binding(env, command, "down");
-        assert_pitch(env, expected);
+        assert_pitch(env, normalized, radians);
     }
 }
 
 prefork_full_ui_case! {
 fn vehicle_aim_increment_moves_and_caps_the_pitch_marker(env: &WowLuaEnv) {
-    step_pitch(env, "VEHICLEAIMINCREMENT", [(0.4, 0.5), (0.95, 1.0)]);
+    step_pitch(env, "VEHICLEAIMINCREMENT", [
+        (ROW_PITCH_LIMITS, 0.0, 0.45, 0.1),
+        (ROW_PITCH_LIMITS, 1.17, 1.0, 1.2),
+        (0, 1.52, 1.0, FIXED_LIMIT),
+    ]);
 }
 }
 
 prefork_full_ui_case! {
 fn vehicle_aim_decrement_moves_and_caps_the_pitch_marker(env: &WowLuaEnv) {
-    step_pitch(env, "VEHICLEAIMDECREMENT", [(0.4, 0.3), (0.05, 0.0)]);
+    step_pitch(env, "VEHICLEAIMDECREMENT", [
+        (ROW_PITCH_LIMITS, 0.0, 0.35, -0.1),
+        (ROW_PITCH_LIMITS, -0.77, 0.0, -0.8),
+        (0, -1.52, 0.0, -FIXED_LIMIT),
+    ]);
 }
 }
 
@@ -121,10 +136,10 @@ fn advance(env: &WowLuaEnv, elapsed: f64) {
 fn start_pitch(env: &WowLuaEnv, command: &str, expected: [f64; 2]) {
     init_pitch(env);
     for (elapsed, expected) in [0.5, 1.25].into_iter().zip(expected) {
-        supply_pitch(env, 0.5, None);
+        supply_pitch(env, ROW_PITCH_LIMITS, 0.2, None);
         run_binding(env, command, "down");
         advance(env, elapsed);
-        assert_pitch(env, expected);
+        assert_row_pitch(env, expected);
     }
 }
 
@@ -143,14 +158,14 @@ fn holding_vehicle_aim_down_moves_the_pitch_marker_over_time(env: &WowLuaEnv) {
 fn stop_pitch(env: &WowLuaEnv, command: &str, direction: &str, other: &str) {
     init_pitch(env);
     for held in [direction, other] {
-        supply_pitch(env, 0.5, Some(held));
+        supply_pitch(env, ROW_PITCH_LIMITS, 0.2, Some(held));
         run_binding(env, command, "up");
         advance(env, 0.5);
         if held == direction {
-            let events: u32 = env.eval("return #Gap81PitchEvents").unwrap();
+            let events: i32 = env.eval("return #Gap81PitchEvents").unwrap();
             assert_eq!(events, 0, "released direction must not change pitch");
         } else {
-            assert_pitch(env, if held == "up" { 0.6 } else { 0.4 });
+            assert_row_pitch(env, if held == "up" { 0.6 } else { 0.4 });
         }
     }
 }
