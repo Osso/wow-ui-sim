@@ -187,6 +187,8 @@ pub struct PetActionSlot {
 /// inscribed; the flyout reads it to badge those spells with the icon.
 #[derive(Clone, Debug, Default)]
 pub struct GlyphState {
+    /// Host-supplied ongoing application or removal cast.
+    pub is_casting: bool,
     pub pending_glyph_name: Option<String>,
     pub pending_glyph_removal: bool,
     pub attached_glyphs: HashMap<i32, String>,

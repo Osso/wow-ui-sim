@@ -69,9 +69,12 @@ pub struct QuestTimer {
     pub supplied_at: Duration,
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    share::register_admin(builder)?.set_function("SetQuestTimer", set_quest_timer)
+    let builder = share::register_admin(builder)?;
+    #[cfg(feature = "client-wowforever")]
+    let builder = builder.set_function("SetQuestTimer", set_quest_timer)?;
+    Ok(builder)
 }
 
 #[cfg(feature = "client-wowforever")]

@@ -598,7 +598,7 @@ fn register_admin_encounter_services(builder: TableBuilder) -> LuaResult<TableBu
     let builder = super::real::unit_threat::register_admin(builder)?;
     #[cfg(feature = "client-wowforever")]
     let builder = crate::c_api::specialization_system::register_admin(builder)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let builder = crate::c_api::c_quest_log::register_admin(builder)?;
     let builder = crate::c_api::c_quest_log::portrait::register_admin(builder)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

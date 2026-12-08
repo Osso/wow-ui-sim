@@ -205,6 +205,11 @@ pub struct MythicPlusRatingSummary {
 #[derive(Debug, Clone, Default)]
 pub struct MovementState {
     pub moving: bool,
+    pub manual_moving: bool,
+    pub auto_running: bool,
+    pub steering: bool,
+    pub descending: bool,
+    pub sitting: bool,
     pub mounted: bool,
     pub flying: bool,
     pub falling: bool,
