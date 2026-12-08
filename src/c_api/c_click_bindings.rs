@@ -9,7 +9,7 @@ use crate::lua_api::methods::{
 };
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaApiMut, LuaResult, Val, runtime_error};
 
 // Retail/Forever ClickBindingsConstantsDocumentation.lua:6–31.
 const TYPE_NONE: f64 = 0.0;
