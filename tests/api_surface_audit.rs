@@ -21,13 +21,6 @@ const RETAIL_SECURE_CONSUMER_PROOFS: &[&str] = &[
     "C_PingSecure.SendUnitPing",
 ];
 
-const FOREVER_SECURE_CONSUMER_PROOFS: &[&str] = &[
-    "C_PingSecure.ClearHitTestPingInfo",
-    "C_PingSecure.DisplayError",
-    "C_PingSecure.GetTargetPingReceiver",
-    "C_PingSecure.SendHitTestPing",
-    "C_PingSecure.SendUnitPing",
-];
 #[cfg(feature = "client-wowforever")]
 const FOREVER_GLUE_FUNCTIONS: &[&str] = &[
     "C_LiveEvent.OnLiveEventBannerClicked",
@@ -150,13 +143,9 @@ fn documented_surface() -> BTreeSet<String> {
 
 fn lua_string_list(names: &BTreeSet<String>) -> String {
     let quoted: Vec<String> = names.iter().map(|name| format!("{name:?}")).collect();
-    let secure_names = match ACTIVE {
-        ClientProfile::Retail => RETAIL_SECURE_CONSUMER_PROOFS,
-        ClientProfile::WowForever => FOREVER_SECURE_CONSUMER_PROOFS,
-        _ => &[],
-    };
-    let secure: Vec<_> = secure_names
+    let secure: Vec<_> = names
         .iter()
+        .filter(|name| is_audited_secure_name(name))
         .map(|name| format!("[{name:?}] = true"))
         .collect();
     format!(
@@ -164,6 +153,15 @@ fn lua_string_list(names: &BTreeSet<String>) -> String {
         quoted.join(", "),
         secure.join(", "),
     )
+}
+
+fn is_audited_secure_name(name: &str) -> bool {
+    match ACTIVE {
+        ClientProfile::Retail => RETAIL_SECURE_CONSUMER_PROOFS.contains(&name),
+        // Forever's entire PingManagerSecureDocumentation namespace is SecureOnly.
+        ClientProfile::WowForever => name.starts_with("C_PingSecure."),
+        _ => false,
+    }
 }
 
 /// Lua definitions (`function X.Name(` / `Name = function`) in temporary workarounds.
