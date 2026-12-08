@@ -521,7 +521,7 @@ pub fn target_nearest_enemy(state: &mut LuaState) -> LuaResult<u32> {
     select_candidate(state, candidate)
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn target_nearest_enemy_player(state: &mut LuaState) -> LuaResult<u32> {
     let reverse = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
     let candidate = {
@@ -529,7 +529,8 @@ fn target_nearest_enemy_player(state: &mut LuaState) -> LuaResult<u32> {
         let candidates: Vec<_> = sim
             .enemy_pool
             .iter()
-            .filter(|unit| unit.is_enemy && unit.is_player && unit.health > 0)
+            .filter(|unit| unit.is_enemy && unit.is_player)
+            .filter(|unit| !cfg!(feature = "client-wowforever") || unit.health > 0)
             .cloned()
             .collect();
         cycle_candidate(&candidates, sim.current_target.as_ref(), reverse).cloned()
@@ -655,7 +656,7 @@ pub fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     table_set_rust_fn_static(state, g, "CanBeRaidTarget", can_be_raid_target)?;
     table_set_rust_fn_static(state, g, "GetRaidTargetIndex", get_raid_target_index)?;
     register_target_markers(state, g)?;
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     register_enemy_player_cycle(state, g)?;
     register_raid_cycle(state, g)?;
     register_target_history(state, g)
@@ -677,12 +678,13 @@ fn register_target_markers(
     Ok(())
 }
 
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn register_enemy_player_cycle(
     state: &mut LuaState,
     globals: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
-    // Forever TargetScriptDocumentation.lua:128; INFERRED order: supplied nearby units.
+    // TargetScriptDocumentation.lua:117 (Retail), :128 (Forever).
+    // R88h229 verifies the Retail selector and direction, not candidate order.
     table_set_rust_fn_static(
         state,
         globals,

@@ -1,3 +1,7 @@
+## [2026-12-08] implementation | Retail vehicle, walk and hostile-player bindings
+
+[Original Retail routes](investigations/consumer-selection-and-red-proof.md#retail-vehicle-walk-and-hostile-player-bindings) record the selected Game bindings and R88h229 evidence limits.
+
 ## [2026-12-08] implementation | Retail reward, glyph, area and movement consumers
 
 [Original Retail routes](investigations/consumer-selection-and-red-proof.md#retail-quest-glyph-area-query-and-movement-bindings) record the R88h224 area, glyph and autorun evidence and remaining native limits.

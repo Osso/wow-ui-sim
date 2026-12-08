@@ -241,7 +241,7 @@ impl MovementState {
 #[derive(Debug, Clone)]
 pub struct MovementSpeeds {
     #[cfg(feature = "client-retail")]
-    pub walk: Option<f64>,
+    pub walk: f64,
     pub run: f64,
     pub flight: f64,
     pub swim: f64,
@@ -252,7 +252,7 @@ impl Default for MovementSpeeds {
     fn default() -> Self {
         Self {
             #[cfg(feature = "client-retail")]
-            walk: None,
+            walk: 2.5, // VERIFIED (R88h229, Retail 70688 movement initializer).
             run: 7.0,
             flight: 7.0,
             swim: 4.722222,
