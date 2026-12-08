@@ -191,10 +191,10 @@ local function character_create_categories()
     }
 end
 
-rawset(_G, "__wow_selected_race_id", rawget(_G, "__wow_selected_race_id") or races[1].raceID)
 rawset(_G, "__wow_selected_class_id", rawget(_G, "__wow_selected_class_id") or classes[1].classID)
 
 if rawget(C_CharacterCreation, "GetSelectedRace") == nil then
+    rawset(_G, "__wow_selected_race_id", rawget(_G, "__wow_selected_race_id") or races[1].raceID)
     function C_CharacterCreation.GetSelectedRace()
         return rawget(_G, "__wow_selected_race_id") or races[1].raceID
     end
@@ -313,18 +313,6 @@ end
 
 const CHARACTER_CREATION_NAMESPACE_DEFAULTS_TAIL_LUA: &str = r#"
 
-function C_CharacterCreation.GetSelectedRace()
-    return rawget(_G, "__wow_selected_race_id") or races[1].raceID
-end
-function C_CharacterCreation.SetSelectedRace(raceID)
-    local previousRaceID = rawget(_G, "__wow_selected_race_id") or races[1].raceID
-    local selectedRace = find_race(raceID)
-    local selectedRaceID = selectedRace and selectedRace.raceID or races[1].raceID
-    rawset(_G, "__wow_selected_race_id", selectedRaceID)
-    if selectedRaceID ~= previousRaceID then
-        clear_altered_form_after_race_change()
-    end
-end
 function C_CharacterCreation.GetAvailableRaces()
     local out = {}
     for index, raceData in ipairs(races) do

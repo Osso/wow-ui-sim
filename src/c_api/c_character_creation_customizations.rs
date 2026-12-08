@@ -157,8 +157,8 @@ fn select_customization_records(state: &mut LuaState) -> LuaResult<Option<Vec<Ca
 
 #[cfg(feature = "client-retail")]
 fn retail_catalog(state: &mut LuaState) -> LuaResult<Vec<Category>> {
-    use super::c_character_creation::read_selected_character_create_id;
-    let Some(race) = read_selected_character_create_id(state, "__wow_selected_race_id") else {
+    use super::c_character_creation::read_creation_race_id;
+    let Some(race) = read_creation_race_id(state)? else {
         return Ok(Vec::new());
     };
     let sex = borrow_state(state)?.character_create_selected_sex;
