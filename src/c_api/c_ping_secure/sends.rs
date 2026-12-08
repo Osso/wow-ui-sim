@@ -30,18 +30,21 @@ const FAILED_UNSPECIFIED: u8 = 7;
 const ALERT_THREAT: u8 = 4;
 const ALERT_NOT_THREAT: u8 = 5;
 
-type Member = fn(&mut LuaState) -> LuaResult<u32>;
+type Member = (&'static str, fn(&mut LuaState) -> LuaResult<u32>);
 
-const SEND_MEMBERS: &[(&str, Member)] = &[
+const PENDING_AND_UNIT_MEMBERS: &[Member] = &[
     ("ClearHitTestPingInfo", clear_hit_test_ping_info),
     ("SendHitTestPing", send_hit_test_ping),
+    ("SendUnitPing", send_unit_ping),
+];
+
+const PLAYER_DATA_MEMBERS: &[Member] = &[
     ("SendPlayerItemPing", send_player_item_ping),
     (
         "SendPlayerSpellCategoryPing",
         send_player_spell_category_ping,
     ),
     ("SendPlayerSpellPing", send_player_spell_ping),
-    ("SendUnitPing", send_unit_ping),
 ];
 
 /// WM38: the pending target GUID, position and transport GUID stored by hit-test
@@ -73,7 +76,23 @@ impl SendResult {
 }
 
 pub(super) fn register(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
-    for (name, member) in SEND_MEMBERS {
+    register_pending_and_unit(state, table_ref)?;
+    register_members(state, table_ref, PLAYER_DATA_MEMBERS)
+}
+
+pub(super) fn register_pending_and_unit(
+    state: &mut LuaState,
+    table_ref: GcRef<Table>,
+) -> LuaResult<()> {
+    register_members(state, table_ref, PENDING_AND_UNIT_MEMBERS)
+}
+
+fn register_members(
+    state: &mut LuaState,
+    table_ref: GcRef<Table>,
+    members: &[Member],
+) -> LuaResult<()> {
+    for (name, member) in members {
         table_set_rust_fn_static(state, table_ref, name, *member)?;
     }
     Ok(())

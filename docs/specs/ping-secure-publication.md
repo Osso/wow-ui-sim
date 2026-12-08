@@ -1,8 +1,8 @@
-# Retail secure ping publication
+# Secure ping publication
 
 Retail 12.1.5 documents `C_PingSecure` as `SecureOnly` in `Blizzard_APIDocumentationGenerated/PingManagerSecureDocumentation.lua:3–6`. The pinned `Blizzard_PingUI/Blizzard_PingUI.toc` loads PingUI into the secure environment. VERIFIED — Build 70688 WM38 registration evidence supports a separate secure namespace, not an ordinary public-global installation.
 
-For Retail 12.1.5, the simulator must create `C_PingSecure` under the shared secure environment without creating a public-global binding. Earlier Retail epochs and other profiles must keep their existing namespace routes. This publication contract does not by itself claim that every member's native behavior is modeled. Other client code could install an alias; such aliases are not modeled here.
+For Retail 12.1.5, the simulator must create `C_PingSecure` under the shared secure environment without creating a public-global binding. Earlier Retail epochs and the other profiles, except Forever, keep their existing namespace routes. This publication contract does not by itself claim that every member's native behavior is modeled. Other client code could install an alias; such aliases are not modeled here.
 
 ## Retail 12.1.5 restrictions and modeled members
 
@@ -80,3 +80,9 @@ Basis: Retail 12.1.5 build 70688 WM38, WM38F restriction reporting, WM38F-B Crea
 **VERIFIED (Retail 70783):** `PingManagerDocumentation.lua:53–62` declares ordinary `C_Ping.SendMacroPing(PingMacroInfo)`, with restrictions and no declared return. `Blizzard_PingUI.toc:3–9` selects the secure PingManager and the global PingUtil. `Blizzard_PingUI.lua:66–74` initializes the manager; `Blizzard_PingManager.lua:50,204–246` registers the callback and chooses the target. The selected `Blizzard_ChatFrameBase/Mainline/SlashCommandsOverrides.lua:55–119` sends macro payloads.
 
 **INFERRED:** reject restricted callers, read the macro table, and synchronously deliver it to the existing secure manager callback. The manager's existing targeting and send model determines visible outcomes; absent callback gives no send, not a fabricated `PingResult`. Callback errors are reported through the simulator Lua error handler. Native argument copying, restriction details and unregistered-callback behavior remain UNKNOWN. Other epochs retain their previous macro sender.
+
+## Forever secure consumers
+
+**VERIFIED (Forever 70707 cache):** `PingManagerSecureDocumentation.lua:6,11,21,32,49,113` declares these five members in a `SecureOnly` namespace: `ClearHitTestPingInfo`, `DisplayError`, `GetTargetPingReceiver`, `SendHitTestPing` and `SendUnitPing`. `Blizzard_PingUI.toc:3–8` selects the original secure manager and listener.
+
+**INFERRED (simulator):** Publish this namespace only in the secure environment. The model selects a UI receiver by position, emits `PING_SYSTEM_ERROR` with the supplied message, clears supplied pending targets on cancel, and distinguishes a self send from unresolved or empty targets. The local send has no network effect. `tests/forever_startup_services.rs` exercises the original consumer with distinct values for each member. Exact Forever taint observations, world hit testing and network behavior remain UNKNOWN (R88h206).

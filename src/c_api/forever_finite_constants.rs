@@ -321,6 +321,19 @@ fn register_ping_results(state: &mut LuaState, enums: Val) {
         "PingResultMeta",
         &[("MinValue", 0), ("MaxValue", 8), ("NumValues", 9)],
     );
+    // Forever 70707 PingConstantsDocumentation.lua:37–48.
+    publish(
+        state,
+        enums,
+        "PingSetTargetState",
+        &[("Ok", 0), ("Failed", 1), ("FailedSilent", 2)],
+    );
+    publish(
+        state,
+        enums,
+        "PingSetTargetStateMeta",
+        &[("MinValue", 0), ("MaxValue", 2), ("NumValues", 3)],
+    );
 }
 
 /// Forever Constants groups stay ordinary-only, as on master; the R88y Evidence: pr46-49-decomp-answers.md, sections R88y.

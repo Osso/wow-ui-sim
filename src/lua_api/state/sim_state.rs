@@ -239,7 +239,7 @@ pub struct SimState {
     #[cfg(feature = "client-retail")]
     pub campaign_lore: HashMap<i32, Vec<crate::c_api::c_lore_text::LoreTextEntry>>,
     /// Owned account expansion, independent of the server build and selected character.
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub account_expansion_level: Option<i32>,
     #[cfg(feature = "retail-12-0-7")]
     pub url_texture_inputs: crate::c_api::url_texture_inputs::UrlTextureInputs,
@@ -1177,6 +1177,8 @@ pub struct SimState {
         crate::c_api::store_public_eligibility::GroupEligibilityObservations,
     pub timerunning_season_id: Option<u32>,
     pub active_timerunning_season_id: i32,
+    #[cfg(feature = "client-wowforever")]
+    pub live_event_clicks: Vec<crate::c_api::c_live_event::LiveEventClick>,
     pub timerunning_season_seconds_remaining: u64,
     pub modifier_keys: ModifierKeys,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1430,7 +1432,7 @@ pub struct SimState {
     pub titles: Vec<String>,
     pub current_title: i32,
     pub shapeshift_forms: Vec<ShapeshiftForm>,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) runes: crate::lua_api::globals::real::runes::Runes,
     pub shapeshift_cooldowns: HashMap<i32, SpellCooldownState>,
     pub pet_actions: Vec<PetActionSlot>,
@@ -1948,7 +1950,7 @@ impl SimState {
         if changed {
             self.select_primary_power_for_class(class_index);
         }
-        #[cfg(feature = "client-retail")]
+        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
         if changed {
             self.runes = Default::default();
         }
