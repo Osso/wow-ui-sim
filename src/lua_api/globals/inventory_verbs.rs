@@ -667,7 +667,7 @@ fn action_cursor_at_slot(state: &LuaState, slot: u32) -> Option<CursorInfo> {
     action_cursor(&sim, slot)
 }
 
-fn action_cursor(sim: &SimState, slot: u32) -> Option<CursorInfo> {
+pub(crate) fn action_cursor(sim: &SimState, slot: u32) -> Option<CursorInfo> {
     if let Some(action) = sim.action_collections.get(&slot) {
         return Some(action.cursor());
     }
