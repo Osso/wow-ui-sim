@@ -13,18 +13,26 @@ const INTERRUPT: &str = r#"
     A_Admin.SetQuestLogEntry(92028, 'Interrupt practice', false)
     assert(C_QuestLog.IsOnQuest(92028) and not C_QuestLog.IsComplete(92028))
     local watcher = Class_Interrupt_RPE_Watcher:new()
-    for _, spell in ipairs({133, 2139}) do
+    for _, spell in ipairs({0, 133, 2139}) do
         A_Admin.SetActionSlot(1, spell)
         assert(ActionButton1.action == 1)
         watcher:EvaluateTutorial()
-        assert((#watcher._pointerTutorials ~= 0) == (spell == 133), 'interrupt tutorial pointer')
+        local id = watcher._pointerTutorials[#watcher._pointerTutorials]
+        local pointer = id and TutorialPointerFrame.InUseFrames[id]
+        local shown = pointer ~= nil and pointer:IsShown()
+        assert(shown == (spell ~= 2139), 'interrupt tutorial pointer')
     end
 "#;
 
 #[cfg(feature = "client-retail")]
 prefork_full_ui_case! {
 fn interrupt_tutorial_tracks_the_slotted_spell(env: &WowLuaEnv) {
-    env.state().borrow_mut().action_bar_state.interrupt_spell_ids.insert(2139);
+    {
+        let mut sim = env.state().borrow_mut();
+        for spell in [0, 2139] {
+            sim.spell_labels.entry(spell).or_default().insert(5901);
+        }
+    }
     env.exec(INTERRUPT).unwrap();
 }
 }
