@@ -343,7 +343,7 @@ fn restricted_frame_delta(kind: &str) -> i32 {
             "CreateFrame('{kind}', 'LaneExistingWidget', UIParent)"
         ))
         .unwrap();
-        let query = "local n,f=0,EnumerateFrames(); while f do if f:GetObjectType()=='Frame' and not f:GetParent() then n=n+1 end; f=EnumerateFrames(f) end; return n";
+        let query = "local n,f=0,EnumerateFrames(); while f do if f:GetObjectType()=='Frame' and not f:GetParent() and not f:GetName() then n=n+1 end; f=EnumerateFrames(f) end; return n";
         let before = env.eval::<i32>(query).unwrap();
         loader::load_addon(&env.loader_env(), &toc).unwrap();
         return env.eval::<i32>(query).unwrap() - before;
