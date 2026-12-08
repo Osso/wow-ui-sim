@@ -65,21 +65,26 @@ fn script_errors_reports_the_selected_origin_frame() {
 
 #[cfg(feature = "client-wowforever")]
 #[test]
-fn forever_performance_tooltip_displays_independent_download_bandwidth() {
+fn forever_performance_tooltip_reports_native_zero_bandwidth() {
     let env = load_selected_game_ui("", &["Blizzard_PerformanceBar"]);
-    env.exec("A_Admin.SetNetStats(128, 256, 47, 89)").unwrap();
-    let rows = [750.0, 1500.0].map(|rate| shows_download_bandwidth(&env, rate));
-    assert_eq!(rows, [true, true]);
+    let rows = [750, 1500].map(|rate| shows_native_download_bandwidth(&env, rate));
+    assert_eq!(
+        rows,
+        [true, true],
+        "bandwidth must not sample either supplied rate"
+    );
 }
 
 #[cfg(feature = "client-wowforever")]
-fn shows_download_bandwidth(env: &WowLuaEnv, rate: f64) -> bool {
-    env.state().borrow_mut().performance_inputs.available_bandwidth = rate;
+fn shows_native_download_bandwidth(env: &WowLuaEnv, rate: u32) -> bool {
     env.eval(&format!(
         r#"
+        A_Admin.SetNetStats(128, {rate}, 47, 89)
+        -- Set the superseded simulator input when proving the regression against the old producer.
+        if A_Admin.SetAvailableBandwidth then A_Admin.SetAvailableBandwidth({rate}) end
         GameTooltip:Hide()
         MainMenuBarPerformanceBarFrame_OnEnter(MainMenuMicroButton.MainMenuBarPerformanceBar)
-        local expected = string.format(MAINMENUBAR_BANDWIDTH_LABEL, {rate})
+        local expected = string.format(MAINMENUBAR_BANDWIDTH_LABEL, 0)
         for index = 1, GameTooltip:NumLines() do
             local line = _G['GameTooltipTextLeft' .. index]
             if line and line:GetText() == expected then return true end
