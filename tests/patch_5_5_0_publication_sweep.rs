@@ -7,6 +7,24 @@ mod sweep;
 use wow_ui_sim::client_profile::{ACTIVE, ACTIVE_INTERFACE_VERSION, ClientProfile};
 
 #[test]
+fn original_mists_color_mixin_formats_two_colors() {
+    let env = crate::common::env_with_shared_xml();
+    env.exec(
+        r#"
+        local orange = CreateColor(1, 0.5, 0, 0.25)
+        local blue = CreateColor(0, 0, 1, 0.75)
+        assert(orange:GenerateHexColor() == 'ffff7f00')
+        assert(blue:GenerateHexColor() == 'ff0000ff')
+        assert(orange:WrapTextInColorCode('Ready') == '|cffff7f00Ready|r')
+        assert(WrapTextInColor('Wait', blue) == '|cff0000ffWait|r')
+        assert(WrapTextInColorCode('Ready', 'ff112233') == '|cff112233Ready|r')
+        assert(WrapTextInColorCode('Wait', 'ff998877') == '|cff998877Wait|r')
+        "#,
+    )
+    .unwrap();
+}
+
+#[test]
 fn patch_5_5_0_publication_sweep() {
     crate::common::with_timeout(90, || {
         assert_eq!(ACTIVE, ClientProfile::Mists);

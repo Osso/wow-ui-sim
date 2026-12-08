@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
 use serde::Deserialize;
+use wow_ui_sim::client_profile::{ACTIVE, ClientProfile};
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 #[derive(Deserialize)]
@@ -283,6 +284,10 @@ pub(crate) fn probe_entry(
 fn read_secure_only_namespaces() -> &'static BTreeSet<String> {
     static NAMESPACES: OnceLock<BTreeSet<String>> = OnceLock::new();
     NAMESPACES.get_or_init(|| {
+        // The pinned Wrath source has no generated API docs. Use public _G.
+        if ACTIVE == ClientProfile::Wrath {
+            return BTreeSet::new();
+        }
         let docs = wow_ui_sim::paths::default_blizzard_ui_addons_path()
             .expect("Blizzard UI cache should be available")
             .join("Blizzard_APIDocumentationGenerated");
