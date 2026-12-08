@@ -680,6 +680,7 @@ end
 const MOUNT_FILTER_MENU: &str = r#"
     local function tick() for i=1,3 do A_Admin.AdvanceTime(.3) end end
     SetCVar('onlyShowCollectedItemsInJournal', '0')
+    C_MountJournal.SetDefaultFilters()
     ToggleCollectionsJournal(1); tick()
     assert(MountJournal:IsVisible())
     local dropdown=MountJournal.FilterDropdown
@@ -721,10 +722,14 @@ const MOUNT_FILTER_MENU: &str = r#"
 #[test]
 fn original_mount_ownership_menu_filters_rows() {
     replay(&format!("{MOUNT_FILTER_MENU}{}", r#"
-        toggle(COLLECTED); assert(not MountJournal_GetCollectedFilter()); rows('1039')
+        toggle(COLLECTED); assert(not MountJournal_GetCollectedFilter(), 'collected checkbox unchanged'); rows('1039')
         toggle(COLLECTED); rows(all)
-        toggle(NOT_COLLECTED); assert(not MountJournal_GetNotCollectedFilter()); rows('6,91,107,183,363,280,407,460,656')
+        toggle(NOT_COLLECTED); assert(not MountJournal_GetNotCollectedFilter(), 'not-collected checkbox unchanged'); rows('6,91,107,183,363,280,407,460,656')
         C_MountJournal.SetDefaultFilters(); tick(); rows(all)
+        SetCVar('onlyShowCollectedItemsInJournal','1'); C_MountJournal.SetDefaultFilters(); tick()
+        assert(MountJournal_GetCollectedFilter() and not MountJournal_GetNotCollectedFilter() and not MountJournal_GetUnusableFilter())
+        rows('6,91,107,183,363,280,407,460,656')
+        SetCVar('onlyShowCollectedItemsInJournal','0'); C_MountJournal.SetDefaultFilters(); tick(); rows(all)
     "#));
 }
 
@@ -749,4 +754,36 @@ fn original_mount_source_menu_filters_rows() {
         toggle(MOUNT_JOURNAL_FILTER_GROUND); rows('183,363,407')
         C_MountJournal.SetDefaultFilters(); tick(); rows(all)
     "#));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_totem_icon_and_hover_share_remaining_time() {
+    replay(r#"
+        A_Admin.SetPlayerClass(7)
+        for _, sample in ipairs({{1,'Searing Totem',40,2,135825,3599,18,16},{2,'Earthbind Totem',30,.5,136102,2484,50,44},{1,'Searing Totem',40,1,135825,3599,35,32}}) do
+            A_Admin.SetManualClock(100)
+            local slot,name,duration,rate,icon,spell=unpack(sample)
+            A_Admin.SetTotem(slot,{name=name,startTime=100,duration=duration,modRate=rate,icon=icon,spellID=spell,cannotDismiss=false})
+            A_Admin.AdvanceTime(5)
+            local button
+            for frame in TotemFrame.totemPool:EnumerateActive() do if frame.slot==slot then button=frame end end
+            assert(button and button:IsVisible(), 'missing totem button')
+            local start, length=button.Icon.Cooldown:GetCooldownTimes()
+            assert(start==100000 and length==duration*1000, 'cooldown must use raw times')
+            A_Admin.SetMouseOverFrame(button); button:GetScript('OnEnter')(button)
+            local function check(seconds)
+                assert(button.Duration:GetText()==seconds..' s', 'icon remaining: '..tostring(button.Duration:GetText()))
+                local found=false
+                for i=1,GameTooltip:NumLines() do
+                    local line=GameTooltip:GetLeftLine(i)
+                    if line and line:GetText()==SPELL_TIME_REMAINING_SEC:format(seconds) then found=true end
+                end
+                assert(found,'tooltip missing remaining duration')
+            end
+            check(sample[7]); A_Admin.AdvanceTime(3); check(sample[8])
+            A_Admin.AdvanceTime(duration-8); assert(not GetTotemInfo(slot), 'expired totem retained')
+            GameTooltip:Hide()
+        end
+    "#);
 }
