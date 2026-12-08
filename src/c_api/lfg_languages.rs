@@ -80,7 +80,8 @@ fn save_selected_languages(state: &mut LuaState) -> LuaResult<u32> {
     let available = borrow_state(state)?.world.lfg_available_languages.clone();
     let selected = read_language_selections(state, input, available)?;
     borrow_state_mut(state)?.lfg_language_filter = selected;
-    Ok(0)
+    state.push(Val::Bool(true));
+    Ok(1)
 }
 
 fn read_language_selections(
@@ -91,18 +92,10 @@ fn read_language_selections(
     let mut selected = HashMap::new();
     for language in available {
         let value = table_get(state, input, &language);
-        match unwrap_secret(state, value)? {
-            Val::Bool(enabled) => {
-                selected.insert(language, enabled);
-            }
-            Val::Nil => (),
-            _ => {
-                return Err(runtime_error(format!(
-                    "language selection {language} must be boolean"
-                )));
-            }
+        // VERIFIED R88h216: only a selected bit survives a replacement save.
+        if matches!(unwrap_secret(state, value)?, Val::Bool(true)) {
+            selected.insert(language, true);
         }
     }
-    selected.insert(DEFAULT_LFG_LOCALE.into(), true);
     Ok(selected)
 }
