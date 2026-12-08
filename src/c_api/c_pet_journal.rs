@@ -39,20 +39,7 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     )?;
     mutations::register_collection(state, namespace)?;
     #[cfg(feature = "client-retail")]
-    {
-        abilities::register(state)?;
-        mutations::register(state, namespace)?;
-        table_set_rust_fn_static(state, namespace, "PetCanBeReleased", pet_can_be_released)?;
-        table_set_rust_fn_static(state, namespace, "GetSearchFilter", search_filter)?;
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "GetOwnedBattlePetString",
-            owned_pet_string,
-        )?;
-    }
-    #[cfg(feature = "client-retail")]
-    table_set_rust_fn_static(state, namespace, "GetBattlePetLink", retail_battle_pet_link)?;
+    register_retail_journal(state, namespace)?;
     #[cfg(feature = "client-wowforever")]
     table_set_rust_fn_static(
         state,
@@ -61,6 +48,24 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         forever_battle_pet_link,
     )?;
     summon::register(state, namespace)?;
+    Ok(())
+}
+
+#[cfg(feature = "client-retail")]
+fn register_retail_journal(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    abilities::register(state)?;
+    mutations::register(state, namespace)?;
+    for (name, producer) in [
+        ("PetCanBeReleased", pet_can_be_released as rilua::RustFn),
+        ("GetSearchFilter", search_filter),
+        ("GetOwnedBattlePetString", owned_pet_string),
+        ("GetBattlePetLink", retail_battle_pet_link),
+    ] {
+        table_set_rust_fn_static(state, namespace, name, producer)?;
+    }
     Ok(())
 }
 
