@@ -97,9 +97,15 @@ fn get_pvp_timer(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-// PlayerScriptDocumentation.lua:1144. INFERRED: host supplies the active visual state.
+// VERIFIED (R88h223, PlayerScriptDocumentation.lua:1144): one Boolean.
 fn is_insane(state: &mut LuaState) -> LuaResult<u32> {
-    let active = borrow_state(state)?.player.insane;
+    // VERIFIED (R88h223): search the player's auras for spell 194249.
+    const INSANE_AURA_ID: i32 = 194249;
+    let active = borrow_state(state)?
+        .player
+        .buffs
+        .iter()
+        .any(|aura| aura.spell_id == INSANE_AURA_ID);
     state.push(Val::Bool(active));
     Ok(1)
 }
