@@ -173,6 +173,13 @@ fn overlay_forever_metadata(
     }
 }
 
+/// VERIFIED R88h222: Forever CurrencyTypes lookup is not the displayed token list.
+pub(crate) fn forever_has_currency_type(id: i32) -> bool {
+    FOREVER_CURRENCY_TYPES
+        .iter()
+        .any(|(row_id, _)| *row_id == id)
+}
+
 // See data/db2/wowforever-1.60.1.70707/currency-catalog-provenance.json.
 static FOREVER_CURRENCY_TYPES: &[(i32, crate::currencies::CurrencyTypeInfo)] = &[
     (
