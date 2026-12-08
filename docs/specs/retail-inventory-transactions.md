@@ -30,10 +30,14 @@ The original Retail trade, Auction House, mail, bank, and merchant panels settle
 ## Tests asserting this spec
 
 - `tests/retail_visible_ui_9_transactions.rs`: original UI routes, with two distinct amounts, stacks or durability inputs per case.
+- `tests/retail_visible_ui_43.rs`: original equipment hover and bag quote with supplied repair rates and discount.
 
 ## Known gaps (current cycle)
 
-- [ ] Discover the native durability price and discount inputs. Until then, INFERRED quotes use the lost durability fraction of each item's existing vendor value, rounded up to copper.
+- VERIFIED R88h214 (Retail 70688): full durability, two missing DurabilityCosts rows, an unsupported class/subclass, or a missing DurabilityQuality row yield zero. A primary cost-row miss tries the stored key. Weapon subclasses 0–21 and armor subclasses 0–8 select their own multipliers.
+- VERIFIED: positive wear product adds 0.5 in f32 before truncation to i64, uses the low 32 bits, and substitutes one for zero on quality-row success. The final merchant-adjusted product uses the active rounding mode; the simulator uses round-half-even (default mode). Discount tiers 4/5/6/7 select 5/10/15/20%, and the separate race-flag path selects 20%.
+- INFERRED: supplied item keys, cost/quality rates and resolved merchant discount outcome are local scenario inputs. The wear product multiplies lost durability by the two supplied rates. With no supplied pricing, no Retail quote is available. Non-Retail inferred pricing is unchanged.
+- [ ] UNKNOWN: native row-key derivation, exact wear product operands/order for all paths, actual durability/quality table values, and live merchant discount context. No synthetic test rate is a native measurement.
 - [ ] Discover native bank stacking, filter precedence, full-storage behavior, and event order. INFERRED local moves select vacant slots in purchased tab order.
 
 ## Out of scope

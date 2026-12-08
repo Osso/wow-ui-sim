@@ -7,6 +7,36 @@ use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaApiMut, LuaResult, Val};
 
+/// Supplied pricing keys; their native derivation is UNKNOWN (R88h214).
+#[derive(Clone, Copy, Debug)]
+pub struct RepairItemKeys {
+    pub cost: u32,
+    pub stored_cost: u32,
+    pub quality: u32,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct RepairCostRow {
+    pub weapon: [f32; 22],
+    pub armor: [f32; 9],
+}
+
+/// Supplied result of the resolved merchant/player discount predicate.
+#[derive(Clone, Copy, Debug)]
+pub enum RepairDiscount {
+    FactionTier(u8),
+    RaceFlag,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct RepairPricing {
+    pub item_keys: std::collections::HashMap<u32, RepairItemKeys>,
+    pub costs: std::collections::HashMap<u32, RepairCostRow>,
+    pub quality: std::collections::HashMap<u32, f32>,
+    /// None represents no resolved eligible merchant/player discount.
+    pub discount: Option<RepairDiscount>,
+}
+
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetRepairAllCost", quote_repair_all)?;
     LuaApiMut::register_function(lua, "RepairAllItems", repair_all)
@@ -71,11 +101,51 @@ fn price_damage(sim: &SimState, id: u32, (current, maximum): (u32, u32)) -> i64 
     if lost == 0 {
         return 0;
     }
-    // INFERRED (R88h153): price the lost fraction of durability at vendor value.
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        return retail_price_damage(sim, id, lost).unwrap_or_default();
+    }
+    // INFERRED R88h153: preserve the prior non-Retail scenario pricing.
     let value = sim
         .item_info(id)
         .map_or(0, |item| u64::from(item.sell_price));
     (value * u64::from(lost)).div_ceil(u64::from(maximum)) as i64
+}
+
+fn retail_price_damage(sim: &SimState, id: u32, lost: u32) -> Option<i64> {
+    let pricing = sim.merchant_repair_pricing.as_ref()?;
+    let keys = pricing.item_keys.get(&id)?;
+    let row = pricing
+        .costs
+        .get(&keys.cost)
+        .or_else(|| pricing.costs.get(&keys.stored_cost))?;
+    let item = sim.item_info(id)?;
+    let cost_rate = subclass_rate(row, item.item_class?, item.item_subclass?)?;
+    let quality_rate = pricing.quality.get(&keys.quality)?;
+    // INFERRED composition of supplied rates; VERIFIED R88h214 conversion stages.
+    let wear_product = lost as f32 * cost_rate * quality_rate;
+    let base = ((wear_product + 0.5) as i64 as u32).max(1);
+    let factor = 1.0 - discount_fraction(pricing.discount);
+    Some((base as f32 * factor).round_ties_even() as i64)
+}
+
+fn subclass_rate(row: &RepairCostRow, class: u8, subclass: u8) -> Option<f32> {
+    // VERIFIED R88h214: weapon 0–21 and armor 0–8 use their own columns.
+    match class {
+        2 => row.weapon.get(usize::from(subclass)).copied(),
+        4 => row.armor.get(usize::from(subclass)).copied(),
+        _ => None,
+    }
+}
+
+fn discount_fraction(discount: Option<RepairDiscount>) -> f32 {
+    // VERIFIED R88h214: caller supplies the resolved pair/predicate outcome.
+    match discount {
+        Some(RepairDiscount::FactionTier(4)) => 0.05,
+        Some(RepairDiscount::FactionTier(5)) => 0.10,
+        Some(RepairDiscount::FactionTier(6)) => 0.15,
+        Some(RepairDiscount::FactionTier(7) | RepairDiscount::RaceFlag) => 0.20,
+        _ => 0.0,
+    }
 }
 
 fn repair_all(state: &mut LuaState) -> LuaResult<u32> {

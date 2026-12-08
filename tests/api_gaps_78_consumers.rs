@@ -156,8 +156,75 @@ const LANGUAGE_MENU: &str = r#"
 #[cfg(feature = "client-retail")]
 prefork_full_ui_case! {
 fn lfg_language_menu_keeps_both_selected_languages(env: &WowLuaEnv) {
-    env.state().borrow_mut().world.lfg_available_languages = vec!["enUS".into(), "frFR".into(), "deDE".into()];
+    use wow_ui_sim::lua_api::state::LfgLocaleProvider;
+    let mut sim = env.state().borrow_mut();
+    sim.world.lfg_locale_provider = Some(LfgLocaleProvider::Retail70688);
+    sim.world.lfg_locale_flavor = Some(3);
+    drop(sim);
     env.exec(LANGUAGE_MENU).unwrap();
+}
+}
+
+const LANGUAGE_SAVE_REPLACEMENT: &str = r#"
+    local function save(values)
+        return C_LFGList.SaveLanguageSearchFilter(values)
+    end
+    for _, invalid in ipairs({42, 'yes'}) do
+        save({frFR=true, deDE=true, enUS=true, esES=true})
+        local ok = save({frFR=false, deDE=true, esES=invalid})
+        assert(ok == true, 'save must return true')
+        local saved = C_LFGList.GetLanguageSearchFilter()
+        assert(saved.deDE == true and not saved.frFR and not saved.esES and not saved.enUS,
+            'save must replace the selected mask')
+        local root = MenuUtil.CreateRootMenuDescription(MenuVariants.GetDefaultMenuMixin())
+        LFGListSearchPanel_SetupLanguageFilter(nil, root)
+        for _, checkbox in root:EnumerateElementDescriptions() do
+            local lang = checkbox:GetData()
+            assert(not not checkbox:IsSelected() == (lang == 'deDE' or lang == 'enUS'), lang)
+            if lang == 'frFR' then checkbox:Pick(MenuInputContext.MouseButton, 'LeftButton') end
+        end
+        assert(C_LFGList.GetLanguageSearchFilter().frFR == true, 'original menu could not select language')
+    end
+"#;
+
+prefork_full_ui_case! {
+fn lfg_language_menu_save_replaces_mask(env: &WowLuaEnv) {
+    use wow_ui_sim::lua_api::state::LfgLocaleProvider;
+    let mut sim = env.state().borrow_mut();
+    sim.world.lfg_locale_provider = Some(LfgLocaleProvider::Retail70688);
+    sim.world.lfg_locale_flavor = Some(3);
+    drop(sim);
+    env.exec(LANGUAGE_SAVE_REPLACEMENT).unwrap();
+}
+}
+
+const LANGUAGE_ORDER: &str = r#"
+    local root = MenuUtil.CreateRootMenuDescription(MenuVariants.GetDefaultMenuMixin())
+    LFGListSearchPanel_SetupLanguageFilter(nil, root)
+    local langs = {}
+    for _, checkbox in root:EnumerateElementDescriptions() do
+        langs[#langs+1] = checkbox:GetData()
+    end
+    return table.concat(langs, ',')
+"#;
+
+prefork_full_ui_case! {
+fn lfg_language_menu_filters_locale_rows_in_provider_order(env: &WowLuaEnv) {
+    use wow_ui_sim::lua_api::state::LfgLocaleProvider;
+    let provider = Some(LfgLocaleProvider::Retail70688);
+    for (flavor, expected) in [(1, "enUS,esMX,ptBR"), (2, "koKR"), (3, "frFR,deDE,esES,enUS,ruRU,itIT,ptBR"), (4, "zhTW"), (5, "zhCN")] {
+        let mut sim = env.state().borrow_mut();
+        sim.world.lfg_locale_flavor = Some(flavor);
+        sim.world.lfg_locale_provider = provider.clone();
+        drop(sim);
+        assert_eq!(env.eval::<String>(LANGUAGE_ORDER).unwrap(), expected);
+    }
+    env.state().borrow_mut().world.lfg_locale_provider = Some(LfgLocaleProvider::Rows(vec![
+        (5, "zhCN".into()), (2, "koKR".into()), (5, "zhCN".into()),
+    ]));
+    assert_eq!(env.eval::<String>(LANGUAGE_ORDER).unwrap(), "zhCN,zhCN");
+    env.state().borrow_mut().world.lfg_locale_provider = None;
+    assert_eq!(env.eval::<String>(LANGUAGE_ORDER).unwrap(), "");
 }
 }
 

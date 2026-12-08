@@ -1126,6 +1126,8 @@ macro_rules! build_empty_sim_state {
             merchant_npc: None,
             // Inferred default scenario: no configured repair service.
             merchant_repair_capable: false,
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+            merchant_repair_pricing: None,
             merchant_sell_all_junk_feature_enabled: false,
             tabard_frame_open: false,
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1632,6 +1634,7 @@ mod sim_state;
 mod support_types;
 mod ui_reload;
 
+pub use super::state_types::LfgLocaleProvider;
 pub use crate::c_api::c_click_bindings::ClickBindingInfo;
 use defaults::*;
 pub(crate) use sim_state::RegisteredLoadWith;

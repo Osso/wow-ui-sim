@@ -39,23 +39,96 @@ assert(MerchantRepairItemButton:IsVisible() and MerchantRepairItemButton:IsEnabl
 assert(not InRepairMode() and not hoverHasQuote(), 'quote shown outside repair mode')
 MerchantRepairItemButton:Click()
 assert(InRepairMode())
-assert(C_TooltipInfo.GetBagItem(0, 1).repairCost == cost and GetRepairAllCost() == 2 * cost)
+assert(C_TooltipInfo.GetBagItem(0, 1).repairCost == cost and GetRepairAllCost() == 2 * cost, 'wrong repair quote for wear ' .. wear)
 assert(hoverHasQuote(), 'equipped hover did not show Repair cost at wear ' .. wear)
 assert(GameTooltip:GetTooltipData().repairCost == cost, 'equipped and bag quotes differ')
 A_Admin.SetEquippedItemDurability(slot, 100, 100)
 A_Admin.SetBagItemDurability(0, 1, 100, 100)
 assert(GetRepairAllCost() == 0 and not hoverHasQuote(), 'full durability has a repair quote')
+GameTooltip:Hide()
+MerchantRepairItemButton:Click()
+HideUIPanel(MerchantFrame)
+HideUIPanel(CharacterFrame)
+A_Admin.AdvanceTime(.25)
 "#;
 
 prefork_full_ui_case! {
 fn equipped_repair_hover_at_32_percent(env: &WowLuaEnv) {
-    replay(env, "local wear, cost = 32, 15634", REPAIR);
+    env.state().borrow_mut().merchant_repair_pricing = Some(repair_pricing());
+    replay(env, "local wear, cost = 32, 27", REPAIR);
 }
 }
 
 prefork_full_ui_case! {
 fn equipped_repair_hover_at_67_percent(env: &WowLuaEnv) {
-    replay(env, "local wear, cost = 67, 7587", REPAIR);
+    env.state().borrow_mut().merchant_repair_pricing = Some(repair_pricing());
+    replay(env, "local wear, cost = 67, 14", REPAIR);
+}
+}
+
+// Synthetic host rates and keys; not native table-row observations.
+fn repair_pricing() -> wow_ui_sim::c_api::merchant_repair::RepairPricing {
+    use wow_ui_sim::c_api::merchant_repair::{RepairCostRow, RepairDiscount, RepairItemKeys, RepairPricing};
+    let mut pricing = RepairPricing::default();
+    pricing.item_keys.insert(1728, RepairItemKeys { cost: 10, stored_cost: 20, quality: 30 });
+    let mut row = RepairCostRow::default();
+    row.weapon[7] = 0.5;
+    pricing.costs.insert(20, row);
+    pricing.quality.insert(30, 1.0);
+    pricing.discount = Some(RepairDiscount::RaceFlag);
+    pricing
+}
+
+prefork_full_ui_case! {
+fn equipped_repair_hover_uses_supplied_native_stages(env: &WowLuaEnv) {
+    env.state().borrow_mut().merchant_repair_pricing = Some(repair_pricing());
+    replay(env, "local wear, cost = 95, 2", REPAIR);
+    env.exec(&["local wear, cost = 85, 6", REPAIR].join("\n")).unwrap();
+}
+}
+
+const REPAIR_BUTTON_SETUP: &str = r#"
+A_Admin.ClearBags()
+A_Admin.AddBagItem(0, 1, 1728, 1)
+A_Admin.SetBagItemDurability(0, 1, 90, 100)
+A_Admin.OpenMerchant(true)
+A_Admin.AdvanceTime(.25)
+assert(MerchantRepairAllButton:IsVisible())
+"#;
+
+fn assert_repair_button_quote(env: &WowLuaEnv, expected: i64) {
+    env.exec(&format!(r#"
+        MerchantFrame_UpdateCanRepairAll()
+        local value = C_TooltipInfo.GetBagItem(0, 1).repairCost
+        assert((value or 0) == {expected}, 'unexpected bag quote: '..tostring(value))
+        assert((value ~= nil) == ({expected} > 0), 'zero must omit repairCost')
+        assert(MerchantRepairAllButton:IsEnabled() == ({expected} > 0), 'repair button state')
+    "#)).unwrap();
+}
+
+prefork_full_ui_case! {
+fn repair_all_button_reads_discount_and_row_success(env: &WowLuaEnv) {
+    use wow_ui_sim::c_api::merchant_repair::RepairDiscount;
+    env.exec(START).unwrap();
+    env.exec(REPAIR_BUTTON_SETUP).unwrap();
+    for (discount, expected) in [(None, 5), (Some(RepairDiscount::FactionTier(4)), 5), (Some(RepairDiscount::FactionTier(5)), 4), (Some(RepairDiscount::FactionTier(6)), 4), (Some(RepairDiscount::FactionTier(7)), 4)] {
+        let mut pricing = repair_pricing();
+        pricing.discount = discount;
+        env.state().borrow_mut().merchant_repair_pricing = Some(pricing);
+        assert_repair_button_quote(env, expected);
+    }
+    let mut pricing = repair_pricing();
+    let row = pricing.costs.get_mut(&20).unwrap();
+    row.weapon[7] = 0.01; // base rounds to zero but successful quality row supplies one
+    env.state().borrow_mut().merchant_repair_pricing = Some(pricing.clone());
+    assert_repair_button_quote(env, 1);
+    pricing.quality.clear();
+    env.state().borrow_mut().merchant_repair_pricing = Some(pricing);
+    assert_repair_button_quote(env, 0);
+    let mut pricing = repair_pricing();
+    pricing.costs.clear();
+    env.state().borrow_mut().merchant_repair_pricing = Some(pricing);
+    assert_repair_button_quote(env, 0);
 }
 }
 

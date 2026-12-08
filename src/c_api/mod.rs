@@ -709,7 +709,7 @@ pub mod item_upgrade_eligibility;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod item_upgrade_preview;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-pub(crate) mod merchant_repair;
+pub mod merchant_repair;
 pub(crate) mod new_items;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub use item_stats::ItemStatsState;

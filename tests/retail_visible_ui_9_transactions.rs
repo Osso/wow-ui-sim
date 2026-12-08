@@ -208,6 +208,14 @@ const WARBAND: &str = r#"
 
 prefork_full_ui_case! {
 fn repair_all_charges_distinct_quotes_and_restores_durability(env: &WowLuaEnv) {
+    use wow_ui_sim::c_api::merchant_repair::{RepairItemKeys, RepairCostRow, RepairPricing};
+    let mut pricing = RepairPricing::default();
+    pricing.item_keys.insert(1728, RepairItemKeys {cost: 1, stored_cost: 1, quality: 1});
+    let mut row = RepairCostRow::default();
+    row.weapon[7] = 1.0;
+    pricing.costs.insert(1, row);
+    pricing.quality.insert(1, 1.0);
+    env.state().borrow_mut().merchant_repair_pricing = Some(pricing);
     replay(env, REPAIR);
 }
 }
