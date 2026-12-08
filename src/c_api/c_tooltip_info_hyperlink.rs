@@ -231,6 +231,14 @@ fn power_route(state: &mut LuaState, request: HyperlinkRequest) -> LuaResult<u32
             catalog::artifact(state, id, base, total)?
         }
         HyperlinkRequest::Conduit { id, rank } => catalog::conduit(state, id, rank)?,
+        HyperlinkRequest::Single {
+            marker: Marker::Mount,
+            id,
+        } if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail => {
+            crate::lua_api::globals::missing_surface::tooltip_info::tooltip_for_mount_link(
+                state, id,
+            )
+        }
         _ => None,
     };
     match tooltip {
