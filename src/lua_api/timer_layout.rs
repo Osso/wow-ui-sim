@@ -328,7 +328,11 @@ fn bind_timer_container_handle(state: &mut LuaState, container: Val, handle: Val
         .raw_set(Val::Num((len + 1) as f64), handle, &state.gc.string_arena)?;
     state.gc.barrier_back(list);
     let id = table_get(state, handle, "__id");
-    table_set(state, backing, "__id", id);
+    #[cfg(feature = "client-retail")]
+    let fields = crate::c_api::c_function_containers::public_fields(state, backing);
+    #[cfg(not(feature = "client-retail"))]
+    let fields = backing;
+    table_set(state, fields, "__id", id);
     Ok(())
 }
 

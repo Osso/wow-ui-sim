@@ -150,6 +150,8 @@ fn register_temporary_bootstrap(
     crate::c_api::c_combat_log::register_filters(lua)?;
     #[cfg(feature = "client-wowforever")]
     crate::c_api::c_combat_log::register_filters(lua)?;
+    #[cfg(feature = "client-retail")]
+    crate::c_api::c_function_containers::register(lua.state_mut())?;
     crate::lua_api::workarounds::apply_temporary_bootstrap(lua, skip_chat_frame_placeholder)?;
     trace_debug_getter_values(lua, "after_temporary_bootstrap");
     Ok(())
