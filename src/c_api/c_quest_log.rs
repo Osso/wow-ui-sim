@@ -31,7 +31,7 @@ pub(crate) mod campaign_headers;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod offer_classification;
 pub mod portrait;
-#[cfg(feature = "client-wowforever")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod share;
 
 /// Map and categories highlighted by a quest. The default has no highlights.
