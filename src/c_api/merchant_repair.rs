@@ -86,7 +86,7 @@ pub(crate) fn bag_repair_quote(sim: &SimState, slot: (i32, i32)) -> Option<i64> 
 }
 
 /// R88h214: equipped and bag tooltip quotes price the selected owned item.
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) fn equipped_repair_quote(sim: &SimState, slot: i32) -> Option<i64> {
     if !sim.merchant_frame_open || !sim.merchant_repair_capable {
         return None;
@@ -154,6 +154,10 @@ fn repair_all(state: &mut LuaState) -> LuaResult<u32> {
         return Ok(0);
     }
     dispatch_event_now(state, "UPDATE_INVENTORY_DURABILITY", &[])?;
+    if cfg!(feature = "client-wowforever") {
+        // VERIFIED R88h222: zero-argument event; settlement order INFERRED.
+        dispatch_event_now(state, "UPDATE_INVENTORY_ALERTS", &[])?;
+    }
     dispatch_event_now(state, "PLAYER_MONEY", &[])?;
     dispatch_event_now(state, "MERCHANT_UPDATE", &[])?;
     Ok(0)
@@ -211,5 +215,40 @@ fn pay_and_restore_bag_item(sim: &mut SimState, slot: (i32, i32)) -> bool {
             *current = *maximum;
         }
     }
+    true
+}
+
+/// INFERRED R88h222: repair mode settles the selected equipped item in place.
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn repair_equipped_click(state: &mut LuaState, slot: i32) -> LuaResult<bool> {
+    use crate::lua_api::globals::real::cursor_presentation::REPAIR;
+    let repaired = {
+        let mut sim = borrow_state_mut(state)?;
+        if sim.cursor_storage.presentation_base != REPAIR {
+            return Ok(false);
+        }
+        pay_and_restore_equipped_item(&mut sim, slot)
+    };
+    if repaired {
+        dispatch_event_now(state, "UPDATE_INVENTORY_DURABILITY", &[])?;
+        dispatch_event_now(state, "UPDATE_INVENTORY_ALERTS", &[])?;
+        dispatch_event_now(state, "PLAYER_MONEY", &[])?;
+        dispatch_event_now(state, "MERCHANT_UPDATE", &[])?;
+    }
+    Ok(true)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn pay_and_restore_equipped_item(sim: &mut SimState, slot: i32) -> bool {
+    let Some(cost) =
+        equipped_repair_quote(sim, slot).filter(|&cost| cost > 0 && sim.player.money >= cost)
+    else {
+        return false;
+    };
+    let Some((current, maximum)) = sim.equipped_item_durability.get_mut(&slot) else {
+        return false;
+    };
+    sim.player.money -= cost;
+    *current = *maximum;
     true
 }

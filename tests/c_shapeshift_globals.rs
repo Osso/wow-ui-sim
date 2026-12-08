@@ -138,13 +138,12 @@ fn get_shapeshift_form_cooldown_reads_state_entry() {
     let env = env_with_druid_forms();
     {
         let mut state = env.state().borrow_mut();
-        state.shapeshift_cooldowns.insert(
-            2,
-            SpellCooldownState {
-                start: 100.0,
-                duration: 30.0,
-            },
-        );
+        let cooldown = SpellCooldownState { start: 100.0, duration: 30.0 };
+        if cfg!(feature = "client-wowforever") {
+            state.spell_cooldowns.insert(768, cooldown);
+        } else {
+            state.shapeshift_cooldowns.insert(2, cooldown);
+        }
     }
     let (start, duration, enable): (f64, f64, f64) =
         env.eval("return GetShapeshiftFormCooldown(2)").unwrap();

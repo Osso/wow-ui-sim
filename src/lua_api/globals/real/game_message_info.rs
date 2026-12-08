@@ -14,7 +14,12 @@ pub(crate) struct GameMessageInfo {
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        return rilua::LuaApiMut::register_function(lua, "GetGameMessageInfo", query);
+        return crate::lua_api::globals::security::register_native_function_with_flags(
+            lua,
+            "GetGameMessageInfo",
+            query,
+            3,
+        );
     }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
         rilua::LuaApiMut::register_function(lua, "NotWhileDeadError", not_while_dead_error)?;

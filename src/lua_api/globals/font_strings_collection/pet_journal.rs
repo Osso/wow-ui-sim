@@ -45,11 +45,12 @@ fn pet_get_num_collected_info(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 fn push_pet_info_by_index(state: &mut LuaState, pet: &PetData) -> u32 {
-    let pet_id = if pet.pet_id.is_empty() {
-        Val::Nil
-    } else {
-        create_string(state, &pet.pet_id)
-    };
+    let pet_id =
+        if pet.pet_id.is_empty() || (cfg!(feature = "client-wowforever") && !pet.is_collected) {
+            Val::Nil
+        } else {
+            create_string(state, &pet.pet_id)
+        };
     let name = create_string(state, &pet.name);
     let custom_name = custom_name_val(state, pet);
     state.push(pet_id);

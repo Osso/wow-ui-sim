@@ -292,6 +292,10 @@ pub(crate) fn pickup_inventory_item(state: &mut LuaState) -> LuaResult<u32> {
     let Some(slot) = read_slot_argument(state, 1) else {
         return Ok(0);
     };
+    #[cfg(feature = "client-wowforever")]
+    if super::merchant_repair::repair_equipped_click(state, slot)? {
+        return Ok(0);
+    }
     let next = {
         let mut sim = borrow_state_mut(state)?;
         if matches!(sim.cursor_item, Some(CursorInfo::Item { .. })) {

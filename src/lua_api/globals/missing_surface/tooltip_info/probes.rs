@@ -112,11 +112,17 @@ pub(super) fn c_tooltip_get_bag_item(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn c_tooltip_get_currency_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let currency_id = i32::from_stack(state, 1)?;
     let amount = Option::<i32>::from_stack(state, 2)?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE == ClientProfile::WowForever && !currency_data::forever_has_currency_type(currency_id)
+    {
+        return crate::c_api::tooltip_data::unknown_getter_failure();
+    }
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        let amount = currency_tooltip_amount(amount);
         let Some(tooltip) = crate::c_api::c_tooltip_info_currency::build_currency_tooltip(
             state,
             currency_id,
-            Some(amount.unwrap_or(0)),
+            amount,
         )?
         else {
             return crate::c_api::tooltip_data::unknown_getter_failure();
@@ -132,6 +138,16 @@ pub(super) fn c_tooltip_get_currency_by_id(state: &mut LuaState) -> LuaResult<u3
         });
     state.push(tooltip);
     Ok(1)
+}
+
+fn currency_tooltip_amount(amount: Option<i32>) -> Option<i32> {
+    // VERIFIED R88h222 supplement: absent display amount has a clear presence flag.
+    // UNKNOWN native omitted public quantity; INFERRED preserve absence for Forever.
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        amount
+    } else {
+        Some(amount.unwrap_or(0))
+    }
 }
 
 pub(super) fn c_tooltip_get_currency_token(state: &mut LuaState) -> LuaResult<u32> {
