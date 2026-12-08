@@ -675,3 +675,78 @@ for _, species in ipairs({39,68}) do
     assert(row() and row().petID~=nil, 'owned row missing ID')
 end
 "#;
+
+#[cfg(feature = "client-wowforever")]
+const MOUNT_FILTER_MENU: &str = r#"
+    local function tick() for i=1,3 do A_Admin.AdvanceTime(.3) end end
+    SetCVar('onlyShowCollectedItemsInJournal', '0')
+    ToggleCollectionsJournal(1); tick()
+    assert(MountJournal:IsVisible())
+    local dropdown=MountJournal.FilterDropdown
+    local function menuRow(menu,label)
+        for _,child in ipairs({menu:GetChildren()}) do
+            if child.fontString and child.fontString:GetText()==label then return child end
+        end
+    end
+    local function toggle(label, source)
+        dropdown:GenerateMenu(); dropdown:OpenMenu()
+        local menu=assert(Menu.GetManager():GetOpenMenu())
+        local button
+        if source then
+            local submenu=assert(menuRow(menu,SOURCES))
+            A_Admin.SetMouseOverFrame(submenu)
+            if submenu:GetScript('OnMouseDown') then submenu:GetScript('OnMouseDown')(submenu,'LeftButton') end
+            submenu:GetScript('OnEnter')(submenu); tick()
+            local child=EnumerateFrames()
+            while child do
+                if child:IsVisible() and child.fontString and child:IsObjectType('Button') and child.fontString:GetText()==label then
+                    button=child; break
+                end
+                child=EnumerateFrames(child)
+            end
+        else button=menuRow(menu,label) end
+        assert(button and button:IsVisible(), 'missing '..label)
+        button:Click(); tick(); dropdown:CloseMenu(); tick()
+    end
+    local function rows(expected)
+        local actual={}
+        for _,row in ipairs(MountJournal.ScrollBox:GetDataProvider():GetCollection()) do actual[#actual+1]=row.mountID end
+        assert(table.concat(actual,',') == expected, 'mount rows: '..table.concat(actual,','))
+    end
+    local all='6,91,107,183,363,280,407,460,656,1039'
+    rows(all)
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_mount_ownership_menu_filters_rows() {
+    replay(&format!("{MOUNT_FILTER_MENU}{}", r#"
+        toggle(COLLECTED); assert(not MountJournal_GetCollectedFilter()); rows('1039')
+        toggle(COLLECTED); rows(all)
+        toggle(NOT_COLLECTED); assert(not MountJournal_GetNotCollectedFilter()); rows('6,91,107,183,363,280,407,460,656')
+        C_MountJournal.SetDefaultFilters(); tick(); rows(all)
+    "#));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_mount_type_menu_filters_rows() {
+    replay(&format!("{MOUNT_FILTER_MENU}{}", r#"
+        toggle(MOUNT_JOURNAL_FILTER_GROUND); assert(not C_MountJournal.IsTypeChecked(1)); rows('183,363,407')
+        toggle(MOUNT_JOURNAL_FILTER_GROUND); rows(all)
+        toggle(MOUNT_JOURNAL_FILTER_FLYING); assert(not C_MountJournal.IsTypeChecked(2)); rows('6,91,107,280,460,656,1039')
+        C_MountJournal.SetDefaultFilters(); tick(); rows(all)
+    "#));
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_mount_source_menu_filters_rows() {
+    replay(&format!("{MOUNT_FILTER_MENU}{}", r#"
+        toggle(BATTLE_PET_SOURCE_1,true); assert(not C_MountJournal.IsSourceChecked(1)); rows('6,91,107,280,407,460,656,1039')
+        toggle(BATTLE_PET_SOURCE_1,true); rows(all)
+        toggle(BATTLE_PET_SOURCE_2,true); assert(not C_MountJournal.IsSourceChecked(2)); rows('6,91,107,183,363,280,407,460,1039')
+        toggle(MOUNT_JOURNAL_FILTER_GROUND); rows('183,363,407')
+        C_MountJournal.SetDefaultFilters(); tick(); rows(all)
+    "#));
+}
