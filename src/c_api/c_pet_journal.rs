@@ -258,6 +258,7 @@ fn owned_pet_ids_follow_collection_membership() {
 
 #[cfg(all(test, any(feature = "client-retail", feature = "client-wowforever")))]
 const OWNED_PET_IDS_PROBE: &str = r#"
+        A_Admin.CollectPet(POCOPOC)
         local total = C_PetJournal.GetNumPets()
         local wanted
         for i=1,total do

@@ -517,3 +517,161 @@ fn boolean_toy_collection_changes_original_icon() {
     "#
     ));
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_merchant_currency_hover_uses_forever_catalog() {
+    replay(MERCHANT_CURRENCY_HOVER);
+}
+
+#[cfg(feature = "client-wowforever")]
+const MERCHANT_CURRENCY_HOVER: &str = r#"
+for _, row in ipairs({{515,456},{1792,123},{3473,6},{3498,2}}) do
+    local id, quantity = unpack(row)
+    A_Admin.SetCurrencyQuantityObservation(string.format('{"currencyId":%d,"quantity":%d,"maxQuantity":1000,"quantityEarnedThisWeek":0,"maxWeeklyQuantity":0,"totalEarned":0,"useTotalEarnedForMaxQty":false}', id, quantity))
+    A_Admin.SetMerchantCurrencies('['..id..']')
+    A_Admin.OpenMerchant(false); A_Admin.AdvanceTime(.9)
+    local f = MerchantToken1
+    assert(f:IsVisible() and f.currencyID == id)
+    GameTooltip:Hide(); GameTooltip:ClearHandlerInfo(); GameTooltip:ClearLines()
+    A_Admin.SetMouseOverFrame(f); f:GetScript('OnEnter')(f)
+    A_Admin.AdvanceTime(.3)
+    local data=GameTooltip:GetPrimaryTooltipData()
+    local info=C_CurrencyInfo.GetCurrencyInfo(id)
+    assert(info.quantity == quantity)
+    assert(GameTooltip:IsVisible() and GameTooltip:NumLines()>0, 'blank footer tooltip for '..id)
+    assert(GameTooltip:GetLeftLine(1):GetText() == info.name, 'footer title for '..id)
+    assert(data.id == id and data.type == Enum.TooltipDataType.Currency, 'currency identity for '..id)
+    assert(data.lines[2] and data.lines[2].leftText == info.description, 'missing secondary text for '..id)
+    assert(data.quantity ~= quantity, 'footer balance leaked into omitted tooltip amount')
+    HideUIPanel(MerchantFrame)
+end
+for _, id in ipairs({390,1602,2245}) do
+    local data=C_TooltipInfo.GetCurrencyByID(id)
+    assert(not data or (not data.id and #data.lines==0), "absent Forever currency resolved")
+end
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_repair_all_clears_broken_equipment_warning() {
+    replay(REPAIR_ALL_ALERT);
+}
+
+#[cfg(feature = "client-wowforever")]
+const REPAIR_ALL_ALERT: &str = r#"
+A_Admin.ClearBags(); A_Admin.SetMoney(1000000)
+for _, item in ipairs({1728,7005}) do
+    A_Admin.EquipItem(16,item); A_Admin.SetEquippedItemDurability(16,0,100)
+    A_Admin.OpenMerchant(true); A_Admin.AdvanceTime(.9)
+    assert(DurabilityFrame:IsVisible() and DurabilityFrame.anyItemBroken)
+    A_Admin.SetMouseOverFrame(DurabilityFrame)
+    DurabilityFrame:GetScript('OnEnter')(DurabilityFrame)
+    assert(GameTooltip:IsVisible() and GameTooltip:NumLines()>1)
+    local money, cost=GetMoney(), GetRepairAllCost()
+    assert(cost>0 and MerchantRepairAllButton:IsEnabled())
+    MerchantRepairAllButton:Click(); A_Admin.AdvanceTime(.9)
+    assert(GetInventoryItemDurability(16)==100 and GetMoney()==money-cost)
+    assert(GetRepairAllCost()==0 and GetInventoryAlertStatus(9)==nil)
+    assert(not DurabilityFrame:IsVisible() and not DurabilityFrame.anyItemBroken, 'stale broken warning')
+    HideUIPanel(MerchantFrame)
+end
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_repair_hammer_repairs_equipped_items_without_pickup() {
+    replay(REPAIR_EQUIPPED);
+}
+
+#[cfg(feature = "client-wowforever")]
+const REPAIR_EQUIPPED: &str = r#"
+A_Admin.ClearBags(); A_Admin.SetMoney(1000000)
+A_Admin.EquipItem(16,1728); A_Admin.SetEquippedItemDurability(16,0,100)
+A_Admin.OpenMerchant(true); ToggleCharacter('PaperDollFrame'); A_Admin.AdvanceTime(.9)
+local f,b=CharacterMainHandSlot,MerchantRepairItemButton
+assert(f:IsVisible() and b:IsVisible() and b:IsEnabled())
+b:Click(); assert(InRepairMode())
+local previous
+for _, item in ipairs({1728,7005}) do
+    A_Admin.EquipItem(16,item); A_Admin.SetEquippedItemDurability(16,0,100)
+    local money,cost=GetMoney(),GetRepairAllCost()
+    assert(cost>0 and (not previous or cost~=previous)); previous=cost
+    f:Click('LeftButton'); A_Admin.AdvanceTime(.9)
+    assert(GetInventoryItemID('player',16)==item, 'repair cursor picked up equipment')
+    assert(GetInventoryItemDurability(16)==100 and GetMoney()==money-cost)
+    assert(GetRepairAllCost()==0 and GetCursorInfo()==nil and InRepairMode())
+end
+b:Click(); assert(not InRepairMode())
+f:Click('LeftButton'); assert(GetCursorInfo()=='item')
+f:Click('LeftButton'); assert(GetCursorInfo()==nil and GetInventoryItemID('player',16)==7005)
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_stance_cooldown_reads_resolved_spell_timer() {
+    // The audit used the runtime startup (not the bare environment fixture).
+    // CLI also initializes the action-bar presentation dependencies.
+    let output = stance_process::output(
+        90,
+        std::process::Command::new(env!("CARGO_BIN_EXE_wow-sim")).args([
+            "--no-addons", "--no-saved-vars", "--class", "Druid", "--exec-lua",
+            STANCE_COOLDOWN, "lua-errors",
+        ]),
+    ).unwrap();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success() && stdout.contains("STANCE_COOLDOWN_DONE"), "{stdout}\n{stderr}");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[path = "common/bounded_process.rs"]
+mod stance_process;
+
+#[cfg(feature = "client-wowforever")]
+const STANCE_COOLDOWN: &str = r#"
+local p=StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED'); if p then p:GetButton2():Click() end
+A_Admin.SetManualClock(100); A_Admin.AdvanceTime(1)
+StanceBar:Update()
+for _, row in ipairs({{5487,133,23},{768,172,41}}) do
+    local id, override, duration=unpack(row)
+    local button
+    for i,f in ipairs(StanceBar.actionButtons) do
+        if select(4,GetShapeshiftFormInfo(i))==id then button=f end
+    end
+    assert(button and button:IsVisible(), "missing visible form button "..id.." forms="..GetNumShapeshiftForms())
+    A_Admin.SetSpellOverrideObservation(id,0,true,0,override)
+    A_Admin.SetSpellCooldown(id,4)
+    A_Admin.SetSpellCooldown(override,duration)
+    local start=C_Spell.GetSpellCooldown(override).startTime
+    local actualStart, actualDuration=button.cooldown:GetCooldownTimes()
+    assert(button.cooldown:IsVisible() and actualDuration==duration*1000, 'stance timer did not refresh')
+    assert(math.abs(actualStart-start*1000)<=1, "stance start time differs from resolved spell")
+    A_Admin.AdvanceTime(duration+1)
+    A_Admin.FireEvent('UPDATE_SHAPESHIFT_COOLDOWN')
+    assert(not button.cooldown:IsShown(), 'expired stance cooldown still shown')
+end
+print('STANCE_COOLDOWN_DONE')
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_pet_list_species_only_rows_have_no_owned_id() {
+    replay(PET_SPECIES_ROWS);
+}
+
+#[cfg(feature = "client-wowforever")]
+const PET_SPECIES_ROWS: &str = r#"
+SetCVar('onlyShowCollectedItemsInJournal','0')
+ToggleCollectionsJournal(2); A_Admin.AdvanceTime(.6)
+assert(PetJournal:IsVisible())
+for _, species in ipairs({39,68}) do
+    A_Admin.UncollectPet(species); PetJournal_UpdatePetList()
+    local function row()
+        return PetJournal.ScrollBox:GetDataProvider():FindElementDataByPredicate(function(data) return data.speciesID==species end)
+    end
+    assert(row() and row().petID==nil, 'species-only row retained owned ID')
+    A_Admin.CollectPet(species); PetJournal_UpdatePetList()
+    assert(row() and row().petID~=nil, 'owned row missing ID')
+end
+"#;

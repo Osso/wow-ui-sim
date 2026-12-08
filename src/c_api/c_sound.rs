@@ -22,11 +22,12 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         table_set_rust_fn_static(state, namespace, "PlayItemSound", play_item_sound)?;
     }
     #[cfg(feature = "client-wowforever")]
-    table_set_rust_fn_static(
+    super::helpers::register_namespace_function_with_flags(
         state,
-        namespace,
+        "C_Sound",
         "PlayVocalErrorSound",
         play_supplied_vocal_error,
+        3,
     )?;
     #[cfg(feature = "retail-12-1-0")]
     options::register(state)?;
@@ -90,7 +91,7 @@ fn request_sound_kit(state: &mut LuaState, sound_kit_id: u32) -> LuaResult<u32> 
 }
 
 // INFERRED from the original error consumer and the existing simulator sound gates.
-// Forever native race/class selection is UNKNOWN; use only host-supplied requests.
+// INFERRED R88h221: select recovered race/sex rows; native speech gates UNKNOWN.
 #[cfg(feature = "client-wowforever")]
 fn play_supplied_vocal_error(state: &mut LuaState) -> LuaResult<u32> {
     let voice = u32::from_stack(state, 1)?;
@@ -106,10 +107,35 @@ fn play_supplied_vocal_error(state: &mut LuaState) -> LuaResult<u32> {
         if !enabled {
             return Ok(0);
         }
-        sim.vocal_error_sound_kits.get(&voice).copied()
+        sim.vocal_error_sound_kits
+            .get(&voice)
+            .copied()
+            .or_else(|| forever_vocal_kit(voice, sim.player.race_index + 1, sim.player.sex))
     };
     match kit {
         Some(kit) => request_sound_kit(state, kit),
         None => Ok(0),
     }
+}
+
+#[cfg(feature = "client-wowforever")]
+fn forever_vocal_kit(voice: u32, race: usize, sex: i32) -> Option<u32> {
+    let column = match sex {
+        2 => 4,
+        3 => 5,
+        _ => return None,
+    };
+    let data = include_str!("../../data/db2/wowforever-1.60.1.70707/VocalUISounds.tsv");
+    for row in data.lines().skip(1) {
+        let fields: Vec<_> = row.split('\t').collect();
+        if fields[1].parse::<u32>().ok() == Some(voice)
+            && fields[2].parse::<usize>().ok() == Some(race)
+        {
+            let kit = fields[column]
+                .parse::<u32>()
+                .expect("valid vocal sound kit");
+            return (kit != 0).then_some(kit);
+        }
+    }
+    None
 }

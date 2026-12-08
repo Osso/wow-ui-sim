@@ -672,3 +672,36 @@ fn currency_account_labels_and_bit_22_control_the_spacer() {
     )
     .unwrap();
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_currency_hover_does_not_synthesize_zero_amount() {
+    let env = crate::common::forever_game_env();
+    env.set_screen_size(1600.0, 1200.0);
+    env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
+    for id in [515, 1792] {
+        let mut inputs = xp_inputs(false);
+        inputs.flags_0 = Some(0);
+        env.state().borrow_mut().currency_tooltip_inputs.insert(id, inputs);
+    }
+    env.exec(FOREVER_OPTIONAL_AMOUNT).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+const FOREVER_OPTIONAL_AMOUNT: &str = r#"
+A_Admin.SetManualClock(100)
+local popup=StaticPopup_FindVisible('RPE_TURNSTRAFE_CHANGED'); if popup then popup:GetButton2():Click() end
+for _, id in ipairs({515,1792}) do
+    A_Admin.SetMerchantCurrencies('['..id..']')
+    A_Admin.OpenMerchant(false); A_Admin.AdvanceTime(.6)
+    local f=MerchantToken1
+    assert(f:IsVisible() and f.currencyID==id)
+    A_Admin.SetMouseOverFrame(f); f:GetScript('OnEnter')(f)
+    local data=GameTooltip:GetPrimaryTooltipData()
+    assert(data.id==id and #data.lines==2, 'omitted amount produced an amount-dependent row')
+    GameTooltip:SetCurrencyByID(id,99)
+    data=GameTooltip:GetPrimaryTooltipData()
+    assert(data.id==id and data.lines[3] and data.lines[3].leftText==XP..': 99')
+    GameTooltip:Hide(); HideUIPanel(MerchantFrame)
+end
+"#;
