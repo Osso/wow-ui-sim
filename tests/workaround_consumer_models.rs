@@ -17,7 +17,7 @@ fn protected_tooltip_rejects_insecure_combat_accessor() {
 
 fn read_spell_tooltip(env: &WowLuaEnv, combat: bool) -> (bool, bool) {
     env.exec(&format!(
-        "A_Admin.SetInCombat(false); GameTooltip:Hide(); \
+        "A_Admin.SetInCombat(false); GameTooltip:Hide(); GameTooltip:ClearHandlerInfo(); \
          A_Admin.SetFrameProtected('GameTooltip', true); A_Admin.SetInCombat({combat})"
     ))
     .unwrap();
