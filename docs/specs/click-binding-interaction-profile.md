@@ -8,6 +8,7 @@
 - [x] Return `ClickBindingInfo` entries with numeric `type`, numeric `actionID`, string `button`, and numeric `modifiers`, without exposing mutable stored entries.
 - [x] Replace the active profile through `SetProfileByInfo`, use it for binding/effective-button queries, and restore defaults through `ResetCurrentProfile`.
 - [x] Let unchanged Blizzard `SecureUnitButton_OnClick` target player and party units through the default profile.
+- [ ] **INFERRED:** The original secure unit button reads the same profile that the host supplies. A left click targets the selected unit only while the matching targeting assignment is active.
 - On Retail and Forever, start the assigned known spell on the original secure button's resolved unit without changing player selection. Keep the recipient through timed completion. Do not retarget an unresolved unit to the current target.
 - Keep the original unit button responsible for interaction clicks, including target and context menu.
 
@@ -24,6 +25,8 @@
 - `src/lua_api/workarounds/temporary/click_bindings_defaults.rs` — legacy-profile modifier fallback and other temporary click-binding gaps.
 
 ## Tested scope
+
+- `tests/workaround_consumer_models.rs` checks stock targeting with the host profile switched between two mouse buttons. **VERIFIED (pinned source):** `Blizzard_FrameXML.toc:34` (Retail) and `:35` (Forever) select `SecureTemplates.lua`; Retail `:844–875` and Forever `:841–872` route clicks through `GetBindingType`. `ClickBindingsDocumentation.lua:39–77,89–103` declares profile queries and mutations on both pins.
 
 - `tests/make_modifiers.rs` exercises Shift+Alt and Control-only inputs through `A_Admin` and the Retail/Forever Rust provider.
 

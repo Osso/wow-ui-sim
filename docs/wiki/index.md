@@ -1,3 +1,7 @@
+## [2026-12-07] implementation | Game UI portraits and secure unit clicks
+
+[Selected portrait and click consumers](investigations/consumer-selection-and-red-proof.md#game-ui-portraits-and-secure-unit-clicks) distinguish supplied art and active assignments from startup defaults.
+
 ## [2026-12-07] implementation | Retail WoW Token confirmations
 
 [Selected Retail token dialogs](investigations/consumer-selection-and-red-proof.md#retail-wow-token-confirmations) record the original consumer routes and the limit of the server observations.

@@ -8,6 +8,9 @@ pub(crate) struct RegisteredLoadWith {
 }
 
 pub struct SimState {
+    pub unit_portraits: HashMap<String, u32>,
+    pub creature_portraits: HashMap<u32, u32>,
+    pub click_binding_profile: Vec<ClickBindingInfo>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) scenario_observations: crate::c_api::scenario_observations::Observations,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

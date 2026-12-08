@@ -280,6 +280,9 @@ macro_rules! build_empty_sim_state {
             global_observations: Default::default(),
             system_chat_log: Vec::new(),
             addon_message_prefixes: Default::default(),
+            unit_portraits: Default::default(),
+            creature_portraits: Default::default(),
+            click_binding_profile: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             social_queue: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1627,6 +1630,7 @@ mod sim_state;
 mod support_types;
 mod ui_reload;
 
+pub use crate::c_api::c_click_bindings::ClickBindingInfo;
 use defaults::*;
 pub(crate) use sim_state::RegisteredLoadWith;
 pub use sim_state::SimState;

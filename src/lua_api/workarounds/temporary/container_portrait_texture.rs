@@ -1,11 +1,11 @@
 //! Temporary portrait texture helpers.
 //!
-//! Real WoW derives bag portrait art from equipped inventory data, live unit
-//! display data, or creature display IDs. The simulator only has shallow class
-//! and inventory icon paths today, so these helpers keep Blizzard portrait
-//! textures rendering while richer model/portrait state is still missing.
+//! Retail and Forever have Rust unit and creature portrait observations.
+//! Older profiles keep the existing startup artwork; bag portraits are
+//! independently owned by the container API where supported.
 
-const CONTAINER_PORTRAIT_TEXTURE_LUA: &str = r#"
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+const UNIT_PORTRAIT_TEXTURE_LUA: &str = r#"
 if SetPortraitTexture == nil then
   function SetPortraitTexture(texture, unit, _disablePortraitMask)
     if not texture then
@@ -66,7 +66,8 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    lua.exec(CONTAINER_PORTRAIT_TEXTURE_LUA)?;
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    lua.exec(UNIT_PORTRAIT_TEXTURE_LUA)?;
     if !crate::c_api::item_spell::has_modern_container_queries() {
         lua.exec(BAG_PORTRAIT_TEXTURE_LUA)?;
     }
@@ -123,62 +124,6 @@ mod tests {
             .expect("bag portrait helper should run");
 
         assert_eq!(texture, "portrait_texture");
-    }
-
-    modern_engine_namespace_fixture! {
-    #[test]
-    fn installs_unit_portrait_texture_helpers_when_missing() {
-        let env = WowLuaEnv::new().expect("lua env should initialize");
-        env.exec(
-            r#"
-            rawset(_G, "SetPortraitTexture", nil)
-            rawset(_G, "SetPortraitTextureFromCreatureDisplayID", nil)
-            UnitIsPlayer = function()
-              return true
-            end
-            UnitClass = function()
-              return "Paladin", "PALADIN"
-            end
-            CLASS_ICON_TCOORDS = {
-              PALADIN = { 0, 0.25, 0, 0.25 },
-            }
-            "#,
-        )
-        .expect("fixture should reset portrait helpers");
-
-        {
-            let mut lua = env.lua.borrow_mut();
-            super::apply_bootstrap(&mut lua).expect("portrait helpers should apply");
-        }
-
-        let result: (i64, f64, f64, f64, f64, i64) = env
-            .eval(
-                r#"
-                local frame = CreateFrame("Frame")
-                local playerPortrait = frame:CreateTexture(nil, "ARTWORK")
-                SetPortraitTexture(playerPortrait, "player")
-                local left, top, _, bottom, right = playerPortrait:GetTexCoord()
-
-                local creaturePortrait = frame:CreateTexture(nil, "ARTWORK")
-                SetPortraitTextureFromCreatureDisplayID(creaturePortrait, 1)
-
-                return playerPortrait:GetTexture(),
-                    left,
-                    right,
-                    top,
-                    bottom,
-                    creaturePortrait:GetTexture()
-                "#,
-            )
-            .expect("portrait helpers should run");
-
-        assert_eq!(result.0, 237669);
-        assert_eq!(
-            (result.1, result.2, result.3, result.4),
-            (0.0, 0.25, 0.0, 0.25)
-        );
-        assert_eq!(result.5, 134400);
-    }
     }
 
     #[test]

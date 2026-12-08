@@ -56,7 +56,6 @@ C_ClassTalents.RequestNewConfig # not-yet
 C_ClassTalents.SaveConfig # not-yet
 C_ClassTalents.SetUsesSharedActionBars # not-yet
 C_ClassTalents.ViewLoadout # not-yet
-C_ClickBindings.GetBindingType # not-yet: temporary Lua workaround
 C_Club.CanResolvePlayerLocationFromClubMessageData # not-yet
 C_Club.DestroyMessage # not-yet
 C_Club.EditMessage # not-yet
@@ -647,8 +646,6 @@ SetConsoleKey # not-yet
 SetCursorByMode # not-yet
 SetCursorVirtualItem # not-yet
 SetEuropeanNumbers # not-yet
-SetPortraitTexture # not-yet: temporary Lua workaround
-SetPortraitTextureFromCreatureDisplayID # not-yet: temporary Lua workaround
 SetTaxiBenchmarkMode # not-yet
 SetUnitCursorTexture # not-yet
 SitStandOrDescendStart # not-yet
