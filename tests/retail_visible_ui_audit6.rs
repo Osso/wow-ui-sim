@@ -62,26 +62,42 @@ fn quest_greeting_click_replaces_greeting_with_offer(env: &WowLuaEnv) {
 }
 
 const PVP_OFFER: &str = r#"
-local function openOffer(id, isPvP)
-    A_Admin.SetQuestOfferClassification(id, isPvP and '{"pvp":true}' or '{}')
+local function openOffer(id)
     A_Admin.OpenMultiQuestNpc(id, 'PvP confirmation probe '..id)
     C_GossipInfo.SelectAvailableQuest(id)
     assert(QuestFrameDetailPanel:IsVisible() and GetQuestID() == id, 'offer must be selected')
+    assert(select('#', QuestFlagsPVP()) == 1 and type(QuestFlagsPVP()) == 'boolean')
     QuestFrameAcceptButton:Click()
 end
-openOffer(81011, false)
+openOffer(81011)
 assert(not StaticPopup_FindVisible('CONFIRM_ACCEPT_PVP_QUEST'), 'ordinary offer must not need confirmation')
 assert(C_QuestLog.IsOnQuest(81011), 'ordinary offer must be accepted')
-openOffer(81012, true)
+openOffer(81012)
 local popup = assert(StaticPopup_FindVisible('CONFIRM_ACCEPT_PVP_QUEST'), 'PvP offer requires confirmation')
 assert(not C_QuestLog.IsOnQuest(81012), 'PvP offer accepted before confirmation')
 popup:GetButton1():Click()
 assert(C_QuestLog.IsOnQuest(81012), 'confirmed PvP offer must be accepted')
+assert(select('#', QuestFlagsPVP()) == 1)
 "#;
 
 prefork_full_ui_case! {
 fn quest_accept_confirmation_follows_offer_pvp_flag(env: &WowLuaEnv) {
+    {
+        let mut sim = env.state().borrow_mut();
+        sim.quest_log_entries.abandon_record_flags.insert(81011, 4096);
+        sim.quest_log_entries.abandon_record_flags.insert(81012, 8192 | 4096);
+        sim.quest_log_entries.abandon_record_flags.insert(81015, 8192);
+    }
     env.exec(PVP_OFFER).unwrap();
+    env.state().borrow_mut().player.quest_pvp_gate_blocked = true;
+    env.exec(r#"
+        A_Admin.OpenMultiQuestNpc(81015, 'Blocked PvP gate probe')
+        C_GossipInfo.SelectAvailableQuest(81015)
+        assert(QuestFrameDetailPanel:IsVisible() and GetQuestID() == 81015)
+        QuestFrameAcceptButton:Click()
+        assert(not StaticPopup_FindVisible('CONFIRM_ACCEPT_PVP_QUEST'))
+        assert(C_QuestLog.IsOnQuest(81015), 'blocked PvP gate permits ordinary acceptance')
+    "#).unwrap();
 }
 }
 
@@ -130,17 +146,21 @@ const SPEC_ACTIVATION: &str = r#"
     PlayerSpellsFrame:Show()
     local frame = PlayerSpellsFrame.SpecFrame
     assert(frame:IsVisible())
+    assert(select('#', IsSpecializationActivateSpell(activationSpell)) == 1)
     frame:SetSpecActivateStarted(2)
     assert(frame:IsActivateInProgress() and frame.DisabledOverlay:IsShown())
-    frame:OnEvent('UNIT_SPELLCAST_INTERRUPTED', 'player', 'Cast-unrelated', 133)
+    frame:OnEvent('UNIT_SPELLCAST_INTERRUPTED', 'player', 'Cast-unrelated', unrelatedSpell)
     assert(frame:IsActivateInProgress() and frame.DisabledOverlay:IsShown(), 'unrelated interruption must not cancel activation')
-    frame:OnEvent('UNIT_SPELLCAST_INTERRUPTED', 'player', 'Cast-spec', 200749)
+    frame:OnEvent('UNIT_SPELLCAST_INTERRUPTED', 'player', 'Cast-spec', activationSpell)
     assert(not frame:IsActivateInProgress() and not frame.DisabledOverlay:IsShown(), 'activation interruption must release overlay')
 "#;
 
 prefork_full_ui_case! {
 fn specialization_overlay_distinguishes_interrupted_spell(env: &WowLuaEnv) {
-    env.exec(SPEC_ACTIVATION).unwrap();
+    for (activation, unrelated) in [(200749, 133), (133, 200749)] {
+        env.state().borrow_mut().player.specialization_activation_spell_id = activation;
+        env.exec(&format!("local activationSpell, unrelatedSpell = {activation}, {unrelated}\n{SPEC_ACTIVATION}")).unwrap();
+    }
 }
 }
 
@@ -207,9 +227,13 @@ fn island_queue_submits_selected_difficulties(env: &WowLuaEnv) {
 
 prefork_full_ui_case! {
 fn insanity_bar_projects_each_supplied_form_state(env: &WowLuaEnv) {
-    for active in [true, false] {
-        env.state().borrow_mut().player.insane = active;
-        env.exec("InsanityBarFrame:OnEvent('UNIT_AURA', 'player')").unwrap();
+    env.exec("A_Admin.AddBuff(21562, 'Other aura', 135987, 0, 1)").unwrap();
+    for (input, active) in [
+        ("A_Admin.AddBuff(194249, 'Voidform', 135987, 0, 1)", true),
+        ("A_Admin.RemoveBuff(194249)", false),
+    ] {
+        env.exec(input).unwrap();
+        env.exec("InsanityBarFrame:OnEvent('UNIT_AURA', 'player'); assert(select('#', IsInsane()) == 1 and type(IsInsane()) == 'boolean')").unwrap();
         let state: (bool, bool, bool) = env.eval("return InsanityBarFrame.PortraitGlow:IsShown(), InsanityBarFrame.FillOverlay:IsShown(), InsanityBarFrame.InsanityAnims:IsPlaying()").unwrap();
         assert_eq!(state, (active, active, active));
     }

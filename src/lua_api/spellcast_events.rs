@@ -81,7 +81,7 @@ pub(crate) fn clear_replaced_specialization(sim: &mut super::SimState) {
     if sim
         .casting
         .as_ref()
-        .is_some_and(|cast| cast.spell_id == crate::c_api::c_spec::SPEC_ACTIVATION_SPELL_ID)
+        .is_some_and(|cast| cast.spell_id == sim.player.specialization_activation_spell_id)
     {
         sim.player.pending_spec_change = None;
     }

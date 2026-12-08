@@ -101,7 +101,8 @@ const C_SPECIALIZATION_INFO_METHODS: &[(&str, RustLuaFn)] = &[
     ("SetSpecialization", c_spec_set_specialization),
 ];
 
-pub(crate) const SPEC_ACTIVATION_SPELL_ID: u32 = 200749;
+// INFERRED: preserve the existing scenario seed, not a universal native ID.
+pub(crate) const DEFAULT_SPEC_ACTIVATION_SPELL_ID: u32 = 200749;
 const SPEC_ACTIVATION_CAST_SECONDS: f64 = 1.5;
 
 pub fn register_c_specialization_info(state: &mut LuaState) -> LuaResult<()> {
@@ -1172,19 +1173,20 @@ fn c_spec_set_specialization(state: &mut LuaState) -> LuaResult<u32> {
     };
     let can_set = player_spec_by_index(state, requested_index).is_some();
     if can_set {
-        if let Some(cast_id) = start_specialization_change(state, requested_index.max(1))? {
-            crate::lua_api::spellcast_events::fire_player_cast_start(
-                state,
-                cast_id,
-                SPEC_ACTIVATION_SPELL_ID,
-            );
+        if let Some((cast_id, spell_id)) =
+            start_specialization_change(state, requested_index.max(1))?
+        {
+            crate::lua_api::spellcast_events::fire_player_cast_start(state, cast_id, spell_id);
         }
     }
     state.push(Val::Bool(can_set));
     Ok(1)
 }
 
-fn start_specialization_change(state: &mut LuaState, target_index: i32) -> LuaResult<Option<u32>> {
+fn start_specialization_change(
+    state: &mut LuaState,
+    target_index: i32,
+) -> LuaResult<Option<(u32, u32)>> {
     let mut sim = borrow_state_mut(state)?;
     if sim.player.active_spec_index == target_index && sim.player.pending_spec_change.is_none() {
         return Ok(None);
@@ -1194,8 +1196,9 @@ fn start_specialization_change(state: &mut LuaState, target_index: i32) -> LuaRe
     let now = sim.clock_elapsed().as_secs_f64();
     let cast_id = sim.next_cast_id;
     sim.next_cast_id = sim.next_cast_id.wrapping_add(1);
+    let spell_id = sim.player.specialization_activation_spell_id;
     sim.casting = Some(CastingState {
-        spell_id: SPEC_ACTIVATION_SPELL_ID,
+        spell_id,
         spell_name: "Activate Specialization".to_string(),
         icon_path: String::new(),
         start_time: now,
@@ -1205,7 +1208,7 @@ fn start_specialization_change(state: &mut LuaState, target_index: i32) -> LuaRe
         empower: None,
         delay_time: 0.0,
     });
-    Ok(Some(cast_id))
+    Ok(Some((cast_id, spell_id)))
 }
 
 fn requested_or_active_spec(

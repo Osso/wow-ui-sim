@@ -61,14 +61,16 @@ const LEGACY_SPECIALIZATION_GLOBALS: &[(&str, RustLuaFn)] = &[
     ("ConfirmTalentWipe", super::talent_wipe::confirm_wipe),
 ];
 
-// INFERRED: original interruption handler distinguishes the spell used by our activation cast.
+// VERIFIED (R88h223): compare the converted ID's low 32 bits with one current value.
+// UNKNOWN: the native runtime value and its transitions.
 #[cfg(feature = "client-retail")]
 fn is_activation_spell(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_bridge::FromStack;
-    let spell = u32::from_stack(state, 1)?;
-    state.push(Val::Bool(
-        spell == crate::c_api::c_spec::SPEC_ACTIVATION_SPELL_ID,
-    ));
+    let spell = i64::from_stack(state, 1)? as u32;
+    let activation_spell = borrow_state(state)?
+        .player
+        .specialization_activation_spell_id;
+    state.push(Val::Bool(spell == activation_spell));
     Ok(1)
 }
 

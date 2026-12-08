@@ -16,7 +16,6 @@ pub struct QuestOfferClassification {
     display_time_remaining: bool,
     from_adventure_map: bool,
     auto_accept: bool,
-    pvp: bool,
     from_area_trigger: bool,
     portrait_display_id: u32,
     portrait_text: String,
@@ -125,10 +124,23 @@ fn from_area_trigger(state: &mut LuaState) -> LuaResult<u32> {
     active_offer_flag(state, |row| row.from_area_trigger)
 }
 
-// INFERRED: Retail QuestFrame.lua:570 consumes the active offer's PvP flag.
-// Native flag source and no-offer behavior are pending evidence.
+// VERIFIED (R88h223): one Boolean, with a local player and a clear player gate.
 fn pvp_offer(state: &mut LuaState) -> LuaResult<u32> {
-    active_offer_flag(state, |row| row.pvp)
+    // VERIFIED (R88h223): bit 13 of the current quest-flags word.
+    const QUEST_FLAG_PVP: u32 = 8192;
+    let value = {
+        let sim = borrow_state(state)?;
+        // INFERRED: project the current offer from the supplied quest-record flags.
+        let flags = sim.pending_quest_offer.as_ref().and_then(|offer| {
+            sim.quest_log_entries
+                .abandon_record_flags
+                .get(&offer.quest_id)
+        });
+        let gate_open = sim.player.present && !sim.player.quest_pvp_gate_blocked;
+        gate_open && flags.is_some_and(|flags| flags & QUEST_FLAG_PVP != 0)
+    };
+    state.push(Val::Bool(value));
+    Ok(1)
 }
 
 pub(super) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {

@@ -239,6 +239,8 @@ impl Default for MovementSpeeds {
 pub struct PlayerState {
     /// Explicit active-player input for the native guild-info permission predicate.
     pub present: bool,
+    /// R88h223: supplied state of the PvP quest gate; native meaning UNKNOWN.
+    pub quest_pvp_gate_blocked: bool,
     pub name: String,
     /// Supplied local surname; Forever UnitName queries return it separately.
     pub surname: Option<String>,
@@ -307,6 +309,8 @@ pub struct PlayerState {
     pub facing: Option<f64>,
     pub active_spec_index: i32,
     pub pending_spec_change: Option<i32>,
+    /// Current scenario activation ID; the native value is UNKNOWN (R88h223).
+    pub specialization_activation_spell_id: u32,
     /// Mail inbox.
     pub inbox: Vec<MailMessage>,
     pub(crate) pending_mail_senders: [Option<String>; 3],
@@ -337,8 +341,6 @@ pub struct PlayerState {
     pub wants_altered_form: bool,
     /// True when the player is currently in their alternate form (e.g. worgen, druid).
     pub is_alternate_form: bool,
-    /// Supplied priest insanity visual state (native activation rules unknown).
-    pub insane: bool,
     /// True when the alternate form is the default/native form.
     pub alternate_form_is_default: bool,
     /// True when the player is eligible for the New Player Experience.
@@ -413,6 +415,8 @@ impl PlayerState {
             } else {
                 2
             },
+            specialization_activation_spell_id:
+                crate::c_api::c_spec::DEFAULT_SPEC_ACTIVATION_SPELL_ID,
             next_mail_id: 1,
             xp_max: 180_000,
             alternate_form_is_default: false,

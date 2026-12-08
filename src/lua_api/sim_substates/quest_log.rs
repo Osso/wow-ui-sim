@@ -171,7 +171,7 @@ pub struct QuestLogState {
     pub bounty_category_matches: HashSet<i32>,
     /// Supplied ready records outside the current quest log.
     pub abandon_ready_ids: HashSet<i32>,
-    /// Supplied quest-record flags for the abandonability query.
+    /// Supplied quest-record flags for abandonability and the Retail PvP offer projection.
     pub abandon_record_flags: HashMap<i32, u32>,
     /// Supplied classification flags for ready quest records.
     pub abandon_classification_flags: HashMap<i32, u32>,
