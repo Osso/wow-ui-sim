@@ -1099,7 +1099,6 @@ SetMoveEnabled # not-yet
 SetMultiCastSpell # not-yet
 SetPOIIconOverlapDistance # not-yet
 SetPOIIconOverlapPushDistance # not-yet
-SetPortraitTexture # not-yet: temporary Lua workaround
 SetPortraitTextureFromCreatureDisplayID # not-yet: temporary Lua workaround
 SetRaidProfileOption # not-yet
 SetRaidProfileSavedPosition # not-yet

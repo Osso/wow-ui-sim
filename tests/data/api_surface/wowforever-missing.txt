@@ -647,7 +647,6 @@ SetConsoleKey # not-yet
 SetCursorByMode # not-yet
 SetCursorVirtualItem # not-yet
 SetEuropeanNumbers # not-yet
-SetPortraitTexture # not-yet: temporary Lua workaround
 SetPortraitTextureFromCreatureDisplayID # not-yet: temporary Lua workaround
 SetTaxiBenchmarkMode # not-yet
 SetUnitCursorTexture # not-yet

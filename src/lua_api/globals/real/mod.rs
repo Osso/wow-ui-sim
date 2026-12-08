@@ -209,6 +209,8 @@ pub(crate) mod player_languages;
 pub mod player_probes;
 #[cfg(feature = "player-requests")]
 pub(crate) mod player_requests;
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+pub(crate) mod portraits;
 pub mod preferred_interact;
 #[cfg(feature = "client-retail")]
 pub(crate) mod profession_spell_selection;
