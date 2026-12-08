@@ -119,6 +119,14 @@ fn query_racial_traits(state: &mut LuaState) -> LuaResult<u32> {
         .get(&race)
         .cloned()
         .unwrap_or_default();
+    if abilities
+        .iter()
+        .any(|trait_row| i32::try_from(trait_row.icon).is_err())
+    {
+        return Err(rilua::runtime_error(
+            "character creation racial trait icon must be a signed 32-bit number",
+        ));
+    }
     let rows = super::c_allied_races::build_sequence(state, &abilities, build_racial_trait);
     state.push(rows);
     Ok(1)
@@ -135,7 +143,7 @@ fn build_racial_trait(
     let icon = if ability.icon == 0 {
         Val::Nil
     } else {
-        Val::Num(ability.icon as f64)
+        Val::Num(f64::from(ability.icon as i32))
     };
     create_table_with_fields(
         state,

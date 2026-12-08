@@ -2450,6 +2450,75 @@ fn character_create_original_racial_traits_narration_reads_host_records() {
     assert!(narration[1].contains("Second supplied trait"), "{narration:?}");
 }
 
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+const CLICK_ORIGINAL_RACE_BUTTONS: &str = r#"
+    local frame = CharacterCreateFrame.RaceAndClassFrame
+    for _, selection in ipairs({{2, 'Horde'}, {3, 'Alliance'}}) do
+        local raceID, faction = unpack(selection)
+        local template = 'CharacterCreate' .. faction .. 'ButtonTemplate'
+        local raceButton
+        for button in frame.buttonPool:EnumerateActiveByTemplate(template) do
+            if button.raceData.raceID == raceID then
+                raceButton = button
+                break
+            end
+        end
+        assert(raceButton, 'missing race button: ' .. raceID)
+        raceButton:Click()
+        assert(frame.selectedRaceID == raceID and frame.selectedFaction == faction,
+            'original race button did not select ' .. raceID)
+    end
+"#;
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn character_create_original_race_buttons_update_rust_selection() {
+    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    env.state().borrow_mut().character_create_selected_race_id = 1;
+    env.exec(CLICK_ORIGINAL_RACE_BUTTONS).unwrap();
+    assert_eq!(env.state().borrow().character_create_selected_race_id, 3);
+}
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn character_create_catalog_calls_publish_independent_rows() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        for _, query in ipairs({C_CharacterCreation.GetAvailableRaces,
+                               C_CharacterCreation.GetAvailableClasses}) do
+            local first, second = query(), query()
+            assert(first ~= second and #first > 1 and #first == #second)
+            for index, row in ipairs(first) do
+                assert(row ~= second[index])
+                local name = second[index].name
+                row.name = 'changed'
+                assert(second[index].name == name)
+            end
+        end
+    "#).unwrap();
+}
+
+#[test]
+#[cfg(feature = "client-wowforever")]
+fn forever_racial_traits_publish_fresh_tables_and_signed_icons() {
+    use wow_ui_sim::lua_api::state::AlliedRaceRacialAbility;
+    let env = WowLuaEnv::new().unwrap();
+    let abilities = [0, i64::from(i32::MIN)].map(|icon| AlliedRaceRacialAbility {
+        name: "Supplied trait".into(), description: "Supplied description".into(), icon,
+    });
+    env.state().borrow_mut().character_create_racial_abilities.insert(1, abilities.into());
+    env.exec(r#"
+        local lookup = C_CharacterCreation.GetRaceDataByID(1)
+        local list = C_CharacterCreation.GetAvailableRaces()[1]
+        assert(lookup ~= list and lookup.racialAbilities ~= list.racialAbilities)
+        for index, row in ipairs(lookup.racialAbilities) do
+            assert(row ~= list.racialAbilities[index])
+        end
+        assert(lookup.racialAbilities[1].icon == nil)
+        assert(lookup.racialAbilities[2].icon == -2147483648)
+    "#).unwrap();
+}
+
 // VERIFIED (Mists cache 5.5.4.70268): Classic CharacterCreate names this
 // control `CharCreateBackButton`, not `CharacterCreateFrame.BackButton`.
 #[cfg(not(feature = "client-mists"))]
