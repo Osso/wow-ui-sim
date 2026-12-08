@@ -318,22 +318,35 @@ fn role_icon_after_provider_load(
     )
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn original_restricted_frame_loader_does_not_create_empty_frames() {
-    let env = load_selected_game_ui("", &["Blizzard_RestrictedAddOnEnvironment"]);
-    let path = wow_ui_sim::paths::default_blizzard_ui_addons_path()
-        .unwrap()
-        .join("Blizzard_RestrictedAddOnEnvironment/RestrictedFrames.lua");
-    let source = std::fs::read_to_string(path).unwrap();
-    let result = ["Frame", "Button"].map(|kind| {
+    let result = ["Frame", "Button"].map(restricted_frame_delta);
+    assert_eq!(result, [0, 0]);
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn restricted_frame_delta(kind: &str) -> i32 {
+    use wow_ui_sim::{loader, paths, screen::ScreenKind};
+    let env = WowLuaEnv::new().unwrap();
+    env.set_screen_mode(ScreenKind::Game);
+    wow_ui_sim::xml::register_intrinsic_templates();
+    let ui = paths::default_blizzard_ui_addons_path().unwrap();
+    let addons = loader::discover_blizzard_addons_for_screen(&ui, ScreenKind::Game);
+    let selected = "Blizzard_RestrictedAddOnEnvironment";
+    for (name, toc) in addons {
+        if name != selected {
+            loader::load_addon(&env.loader_env(), &toc).unwrap();
+            continue;
+        }
         env.exec(&format!(
-            "LaneExistingWidget = CreateFrame('{kind}', nil, UIParent)"
+            "CreateFrame('{kind}', 'LaneExistingWidget', UIParent)"
         ))
         .unwrap();
-        let before = widget_count(&env, wow_ui_sim::widget::WidgetType::Frame);
-        env.exec(&source).unwrap();
-        widget_count(&env, wow_ui_sim::widget::WidgetType::Frame) - before
-    });
-    assert_eq!(result, [0, 0]);
+        let query = "local n,f=0,EnumerateFrames(); while f do if f:GetObjectType()=='Frame' and not f:GetParent() then n=n+1 end; f=EnumerateFrames(f) end; return n";
+        let before = env.eval::<i32>(query).unwrap();
+        loader::load_addon(&env.loader_env(), &toc).unwrap();
+        return env.eval::<i32>(query).unwrap() - before;
+    }
+    panic!("{selected} was not selected for the game UI");
 }
