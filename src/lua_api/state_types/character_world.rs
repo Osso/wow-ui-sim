@@ -216,6 +216,24 @@ pub struct MovementState {
     pub swimming: bool,
 }
 
+impl MovementState {
+    /// Replace host movement observation and reset command-held movement.
+    pub fn supply_moving(&mut self, moving: bool) {
+        self.moving = moving;
+        self.manual_moving = moving;
+        self.auto_running = false;
+        self.steering = false;
+        self.descending = false;
+    }
+
+    pub fn refresh_translation(&mut self) {
+        self.moving = self.manual_moving || self.auto_running || self.steering || self.descending;
+        if self.moving {
+            self.sitting = false;
+        }
+    }
+}
+
 /// Simulator-assumed speed capabilities, in yards per second.
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[derive(Debug, Clone)]

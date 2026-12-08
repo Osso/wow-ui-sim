@@ -14,7 +14,7 @@ use rilua::vm::state::LuaState;
 
 pub(super) fn set_moving(state: &mut LuaState) -> LuaResult<u32> {
     let v = bool::from_stack(state, 1)?;
-    borrow_state_mut(state)?.player.movement.moving = v;
+    borrow_state_mut(state)?.player.movement.supply_moving(v);
     Ok(0)
 }
 
