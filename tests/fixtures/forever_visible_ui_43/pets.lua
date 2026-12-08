@@ -27,3 +27,11 @@ for _, case in ipairs({{COLLECTED,1,false,true},{NOT_COLLECTED,9,true,false}}) d
     clickFilter(label)
     assert(C_PetJournal.GetNumPets()==10)
 end
+
+clickFilter(COLLECTED)
+clickFilter(NOT_COLLECTED)
+local total, owned = C_PetJournal.GetNumPets()
+assert(total==0 and owned==9, 'both-off counts')
+PetJournalFilterDropdown_SetCollectedFilter(true)
+PetJournalFilterDropdown_SetNotCollectedFilter(true)
+assert(C_PetJournal.GetNumPets()==10, 'restored both categories')

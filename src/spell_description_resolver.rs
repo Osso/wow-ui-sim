@@ -245,8 +245,11 @@ fn display_value_token(
 // INFERRED wording: pinned INT_SPELL_DURATION_HOURS uses hour/hrs.
 #[cfg(feature = "client-wowforever")]
 fn format_forever_spell_duration(seconds: f64) -> String {
-    if seconds == 3600.0 {
-        return "1 hour".into();
+    const SECONDS_PER_HOUR: f64 = 3600.0;
+    if seconds >= SECONDS_PER_HOUR && seconds % SECONDS_PER_HOUR == 0.0 {
+        let hours = seconds / SECONDS_PER_HOUR;
+        let unit = if hours == 1.0 { "hour" } else { "hrs" };
+        return format!("{} {unit}", format_tooltip_value(hours));
     }
     format!("{} sec", format_tooltip_value(seconds))
 }
