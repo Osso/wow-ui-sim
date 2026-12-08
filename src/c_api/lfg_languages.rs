@@ -11,7 +11,7 @@ use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val, runtime_error};
 
 /// Preserves the existing Group Finder locale seed.
-pub(crate) const DEFAULT_LFG_LOCALE: &str = "enUS";
+const DEFAULT_LFG_LOCALE: &str = "enUS";
 
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     for (name, method) in [
@@ -37,10 +37,16 @@ pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
 }
 
 fn read_available_languages(state: &mut LuaState) -> LuaResult<u32> {
-    let languages = borrow_state(state)?.world.lfg_available_languages.clone();
+    let supplied = borrow_state(state)?.world.lfg_available_languages.clone();
+    let languages = std::iter::once(DEFAULT_LFG_LOCALE).chain(
+        supplied
+            .iter()
+            .map(String::as_str)
+            .filter(|&lang| lang != DEFAULT_LFG_LOCALE),
+    );
     let result = create_table(state);
     state.push(result);
-    for (index, language) in languages.iter().enumerate() {
+    for (index, language) in languages.enumerate() {
         let value = create_string(state, language);
         super::helpers::set_table_array(state, result, index as i64 + 1, value);
     }
