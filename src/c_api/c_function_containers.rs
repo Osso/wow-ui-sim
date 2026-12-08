@@ -18,6 +18,21 @@ const METATABLE: &str = "metatable";
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let bridge = create_table(state);
     registry_set(state, BRIDGE, bridge);
+    let objects = create_weak_object_map(state);
+    table_set(state, bridge, "objects", objects);
+    register_methods(state, bridge)?;
+    register_metatable(state, bridge)?;
+    // Retail 70688 secure-publication table: C_FunctionContainers.CreateCallback, flag 3.
+    register_namespace_function_with_flags(
+        state,
+        "C_FunctionContainers",
+        "CreateCallback",
+        create_callback,
+        3,
+    )
+}
+
+fn create_weak_object_map(state: &mut LuaState) -> Val {
     let objects = create_table(state);
     let Val::Table(map) = objects else {
         unreachable!()
@@ -34,17 +49,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         .get_mut(map)
         .unwrap()
         .set_metatable(Some(weak));
-    table_set(state, bridge, "objects", objects);
-    register_methods(state, bridge)?;
-    register_metatable(state, bridge)?;
-    // Retail 70688 secure-publication table: C_FunctionContainers.CreateCallback, flag 3.
-    register_namespace_function_with_flags(
-        state,
-        "C_FunctionContainers",
-        "CreateCallback",
-        create_callback,
-        3,
-    )
+    state.gc.barrier_back(map);
+    objects
 }
 
 fn register_methods(state: &mut LuaState, bridge: Val) -> LuaResult<()> {
@@ -80,18 +86,7 @@ fn bridge_member(state: &mut LuaState, key: &str) -> Val {
 }
 
 fn create_callback(state: &mut LuaState) -> LuaResult<u32> {
-    let callback = stack_val(state, 1);
-    let Val::Function(function) = callback else {
-        return Err(invalid_callback());
-    };
-    if !state
-        .gc
-        .closures
-        .get(function)
-        .is_some_and(|closure| closure.is_lua())
-    {
-        return Err(invalid_callback());
-    }
+    let callback = validate_callback(state)?;
     let Val::Table(metatable) = bridge_member(state, METATABLE) else {
         return Err(runtime_error("missing callback metatable"));
     };
@@ -109,6 +104,22 @@ fn create_callback(state: &mut LuaState) -> LuaResult<u32> {
     let objects = bridge_member(state, "objects");
     state.settable(objects, object, backing)?;
     Ok(1)
+}
+
+fn validate_callback(state: &LuaState) -> LuaResult<Val> {
+    let callback = stack_val(state, 1);
+    let Val::Function(function) = callback else {
+        return Err(invalid_callback());
+    };
+    let valid = state
+        .gc
+        .closures
+        .get(function)
+        .is_some_and(|closure| closure.is_lua());
+    if !valid {
+        return Err(invalid_callback());
+    }
+    Ok(callback)
 }
 
 fn invalid_callback() -> rilua::LuaError {
