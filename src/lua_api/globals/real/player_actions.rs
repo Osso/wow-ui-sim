@@ -22,6 +22,8 @@ const MELEE_DRAWN: u8 = 2;
 #[derive(Debug)]
 pub struct PlayerActionState {
     pub sheath_state: u8,
+    #[cfg(feature = "client-wowforever")]
+    pub self_highlight: bool,
     pub allow_low_level_raid: bool,
     pub out_of_bounds: bool,
     pub controlling_unit: bool,
@@ -32,6 +34,8 @@ impl Default for PlayerActionState {
     fn default() -> Self {
         Self {
             sheath_state: SHEATHED,
+            #[cfg(feature = "client-wowforever")]
+            self_highlight: false,
             allow_low_level_raid: false,
             out_of_bounds: false,
             controlling_unit: false,
@@ -54,7 +58,21 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     for (name, function) in functions {
         LuaApiMut::register_function(lua, name, function)?;
     }
+    #[cfg(feature = "client-wowforever")]
+    LuaApiMut::register_function(lua, "ToggleSelfHighlight", toggle_self_highlight)?;
     Ok(())
+}
+
+// PlayerScriptDocumentation.lua:1840; INFERRED scenario-local toggle.
+#[cfg(feature = "client-wowforever")]
+fn toggle_self_highlight(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = {
+        let mut sim = borrow_state_mut(state)?;
+        sim.player_actions.self_highlight = !sim.player_actions.self_highlight;
+        sim.player_actions.self_highlight
+    };
+    state.push(Val::Bool(enabled));
+    Ok(1)
 }
 
 /// `A_Admin.SetOutOfBounds(bool)`, `A_Admin.SetControllingUnit(bool)` and

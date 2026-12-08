@@ -57,7 +57,21 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     for (name, function) in functions {
         LuaApiMut::register_function(lua, name, function)?;
     }
+    #[cfg(feature = "client-wowforever")]
+    LuaApiMut::register_function(lua, "PortGraveyard", port_graveyard)?;
     Ok(())
+}
+
+// PlayerScriptDocumentation.lua:1586; INFERRED supplied ghost destination.
+#[cfg(feature = "client-wowforever")]
+fn port_graveyard(state: &mut LuaState) -> LuaResult<u32> {
+    let mut sim = borrow_state_mut(state)?;
+    if sim.player.can_port_graveyard && sim.death_release.is_ghost {
+        if let Some(destination) = sim.death_release.port_destination {
+            sim.player_world_position = destination;
+        }
+    }
+    Ok(0)
 }
 
 /// Whole seconds until `deadline` on the simulation clock, rounded up; 0 when unset.
