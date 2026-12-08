@@ -1,3 +1,7 @@
+## [2026-12-07] implementation | Retail tutorial, guild, listing, and collection consumers
+
+Recorded the ten Retail API consumer routes in [[consumer-selection-and-red-proof]].
+
 ## [2026-12-07] implementation | Game UI portraits and secure unit clicks
 
 Recorded the routes for supplied portrait art and Rust click profiles in [[consumer-selection-and-red-proof]].

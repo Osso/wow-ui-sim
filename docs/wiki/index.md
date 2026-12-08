@@ -1,3 +1,7 @@
+## [2026-12-07] implementation | Retail tutorial, guild, listing, and collection consumers
+
+[Selected Retail consumer routes](investigations/consumer-selection-and-red-proof.md#retail-onboarding-guild-professions-listings-and-collection-reads) distinguish host state, UI evidence, and native limits.
+
 ## [2026-12-07] implementation | Game UI portraits and secure unit clicks
 
 [Selected portrait and click consumers](investigations/consumer-selection-and-red-proof.md#game-ui-portraits-and-secure-unit-clicks) distinguish supplied art and active assignments from startup defaults.
