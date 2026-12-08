@@ -2374,14 +2374,14 @@ fn forever_race_data_publishes_empty_racial_abilities() {
 #[cfg(feature = "client-wowforever")]
 fn forever_race_data_publishes_supplied_racial_ability_fields() {
     let env = WowLuaEnv::new().expect("create Lua environment");
-    env.exec(
-        r#"
-        __wow_character_create_races[1].racialAbilities = {
-            { description = "Supplied description", name = "Supplied ability", icon = 0 },
-        }
-        "#,
-    )
-    .expect("host-supplied racial ability should be accepted");
+    env.state().borrow_mut().character_create_racial_abilities.insert(
+        1,
+        vec![wow_ui_sim::lua_api::state::AlliedRaceRacialAbility {
+            description: "Supplied description".into(),
+            name: "Supplied ability".into(),
+            icon: 0,
+        }],
+    );
 
     let (row_count, description, name, icon_is_nil): (i32, String, String, bool) = env
         .eval(

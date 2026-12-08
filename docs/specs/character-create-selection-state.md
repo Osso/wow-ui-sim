@@ -13,14 +13,17 @@ VERIFIED: Retail `Blizzard_CharacterCreate.lua:1663–1668` reads the selected c
 - [ ] INFERRED: Retail and Forever read the supplied current class ID from simulator state and expose its catalog row. The original UI reads that class ID and displays its matching name.
 - INFERRED: `SetSelectedClass` updates the same state and preserves altered form while the selected race has a model. The existing offline first class and unknown-ID behavior are preserved; native defaults are UNKNOWN.
 
+- [ ] INFERRED: Forever race data projects supplied, race-indexed racial abilities. The original `Camelot/Blizzard_CharacterCreate.lua:1307–1325` builds narration from their descriptions; `Camelot/Blizzard_CharacterCreate_Templates.lua:124–130` also consumes their icons and descriptions.
+- [ ] INFERRED: Unseeded racial abilities remain an empty list and zero icon IDs are omitted. Native catalog contents and absent-icon policy are UNKNOWN.
+
 ## Implementation inventory
 
 - `src/c_api/c_character_creation.rs`: selection and catalog lookup.
-- `src/lua_api/state/sim_state.rs`: supplied race and class selection.
+- `src/lua_api/state/sim_state.rs`: supplied race and class selection and racial-ability records.
 
 ## Tests asserting this spec
 
-- `tests/glue_character_select.rs`: original race and class selection consumers.
+- `tests/glue_character_select.rs`: original race and class selection and racial-trait narration consumers.
 - `tests/character_create_altered_form.rs`: altered form transitions.
 
 ## Out of scope

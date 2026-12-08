@@ -17,8 +17,7 @@ if type(C_CharacterCreation) ~= "table" then
     C_CharacterCreation = {}
 end
 
-local publishRacialAbilities = rawget(_G, "__wow_character_create_publish_racial_abilities") == true
-rawset(_G, "__wow_character_create_publish_racial_abilities", nil)
+local query_racial_traits = rawget(_G, "__wow_character_create_racial_traits")
 
 local races = rawget(_G, "__wow_character_create_races")
 if type(races) ~= "table" then
@@ -91,26 +90,10 @@ local function customization_option_type(kind)
     return 0
 end
 
-local function publish_racial_abilities(abilities)
-    if abilities == nil then
-        return {}
-    end
-
-    local published = {}
-    for index, ability in ipairs(abilities) do
-        published[index] = {
-            description = ability.description,
-            name = ability.name,
-            icon = ability.icon ~= 0 and ability.icon or nil,
-        }
-    end
-    return published
-end
-
 local function publish_race_data(raceData)
     local published = clone_table(raceData)
-    if publishRacialAbilities then
-        published.racialAbilities = publish_racial_abilities(raceData.racialAbilities)
+    if query_racial_traits then
+        published.racialAbilities = query_racial_traits(raceData.raceID)
     end
     return published
 end
@@ -615,9 +598,6 @@ fn creation_namespace_source() -> String {
 }
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        lua.exec("rawset(_G, '__wow_character_create_publish_racial_abilities', true)")?;
-    }
     let source = creation_namespace_source();
     lua.exec(&source)?;
     #[cfg(not(feature = "client-retail"))]

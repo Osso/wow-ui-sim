@@ -116,7 +116,7 @@ fn build_achievement_id_sequence(state: &mut LuaState, ids: &[i64]) -> Val {
     build_sequence(state, ids, |_, id| Val::Num(*id as f64))
 }
 
-fn build_sequence<T, F>(state: &mut LuaState, items: &[T], mut to_val: F) -> Val
+pub(super) fn build_sequence<T, F>(state: &mut LuaState, items: &[T], mut to_val: F) -> Val
 where
     F: FnMut(&mut LuaState, &T) -> Val,
 {
