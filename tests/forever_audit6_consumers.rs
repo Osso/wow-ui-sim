@@ -466,30 +466,26 @@ fn forever_combat_audio_requests_distinct_kits_and_volumes() {
     }
 }
 
-const MOUNT_PLACEMENT: &str = r#"
-    assert(C_AddOns.IsAddOnLoaded('Blizzard_Tutorials'))
-    A_Admin.ClearActionBars()
-    local ids, buttons = {}, {ActionButton1, ActionButton2}
-    for i = 1, C_MountJournal.GetNumDisplayedMounts() do
-        local id = C_MountJournal.GetDisplayedMountID(i)
-        local _, _, _, _, _, _, _, _, _, _, collected = C_MountJournal.GetMountInfoByID(id)
-        if collected then
-            ids[#ids+1] = id
-            C_MountJournal.Pickup(i)
-            PlaceAction(buttons[#ids].action)
-            if #ids == 2 then break end
-        end
-    end
-    assert(#ids == 2 and ids[1] ~= ids[2])
-    return ids[1], ids[2]
-"#;
+fn supply_dragonriding_action_slots(env: &wow_ui_sim::lua_api::WowLuaEnv) -> [u32; 2] {
+    use wow_ui_sim::lua_api::state::CollectionAction;
+    let mut sim = env.state().borrow_mut();
+    let ids = [6, 91];
+    for (slot, mount_id) in [1, 2].into_iter().zip(ids) {
+        let mount = sim.world.mounts.iter().find(|row| row.mount_id == mount_id).unwrap();
+        assert!(mount.is_collected);
+        let action = CollectionAction::Mount { mount_id, spell_id: mount.spell_id };
+        sim.action_bars.remove(&slot);
+        sim.action_collections.insert(slot, action);
+    }
+    ids
+}
 
 #[test]
 fn forever_dragonriding_tutorial_selects_supplied_mount() {
     let env = forever_game_env();
-    let (first, second): (i32, i32) = env.eval(MOUNT_PLACEMENT).unwrap();
+    let [first, second] = supply_dragonriding_action_slots(&env);
     for (id, slot) in [(first, 1), (second, 2)] {
-        env.state().borrow_mut().world.dragonriding_mounts = [u32::try_from(id).unwrap()].into();
+        env.state().borrow_mut().world.dragonriding_mounts = [id].into();
         env.exec(&format!("assert(Class_Dragonriding_RPE_Watcher:GetMountActionButton() == ActionButton{slot})")).unwrap();
     }
 }
@@ -498,16 +494,16 @@ const CURSOR_SALE: &str = r#"
     A_Admin.SetMoney(1000)
     A_Admin.OpenMerchant()
     local popup = assert(StaticPopupDialogs.CONFIRM_MERCHANT_TRADE_TIMER_REMOVAL)
-    for _, row in ipairs({{2840, 2}, {159, 3}}) do
+    for _, row in ipairs({{2840, 2}, {2770, 3}}) do
         local itemID, quantity = unpack(row)
         A_Admin.AddBagItem(0, 1, itemID, quantity)
         local price = select(11, C_Item.GetItemInfo(itemID)) * quantity
-        assert(price > 0)
+        assert(price > 0, "two sellable fixtures are required")
         local beforeMoney, beforeCount = GetMoney(), GetNumBuybackItems()
         C_Container.PickupContainerItem(0, 1)
         assert(CursorHasItem())
         popup.OnAccept(nil, nil)
-        assert(not CursorHasItem() and GetMoney() == beforeMoney + price)
+        assert(not CursorHasItem() and GetMoney() == beforeMoney + price, "sale did not settle")
         assert(GetNumBuybackItems() == beforeCount + 1)
         local _, _, boughtPrice, boughtCount = GetBuybackItemInfo(beforeCount + 1)
         assert(boughtPrice == price and boughtCount == quantity)
