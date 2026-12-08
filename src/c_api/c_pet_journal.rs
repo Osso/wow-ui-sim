@@ -51,7 +51,6 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
             owned_pet_string,
         )?;
     }
-    #[cfg(feature = "client-wowforever")]
     table_set_rust_fn_static(state, namespace, "GetBattlePetLink", battle_pet_link)?;
     summon::register(state, namespace)?;
     Ok(())
@@ -429,10 +428,10 @@ pub(crate) fn pet_stats(pet: &PetData) -> (i32, i32, i32, i32) {
     (max_health, attack, speed, rarity)
 }
 
-// VERIFIED: Classic/Blizzard_PetCollection.lua:397,433 calls GetBattlePetLink
-// in the selected simulator branch. BattlePetTooltip.lua:3–10 decodes these fields.
-// INFERRED: represent the owned companion with that existing hyperlink format.
-#[cfg(feature = "client-wowforever")]
+// VERIFIED: Shared/Blizzard_PetCollection.lua:968–987 inserts this link on Retail.
+// BattlePetTooltip.lua:3–10 decodes the same fields as in Forever.
+// INFERRED (R88h210): reuse the owned companion's existing hyperlink format.
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn battle_pet_link(state: &mut LuaState) -> LuaResult<u32> {
     let id = String::from_stack(state, 1)?;
     let Some(pet) = find_pet_by_pet_id(state, &id).filter(|pet| pet.is_collected) else {

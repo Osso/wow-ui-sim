@@ -325,11 +325,12 @@ fn register_pet_count_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_pet_info_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    let tb = tb.set_function("GetBattlePetLink", |state| {
+        state.push(Val::Nil);
+        Ok(1)
+    })?;
     let tb = tb
-        .set_function("GetBattlePetLink", |state| {
-            state.push(Val::Nil);
-            Ok(1)
-        })?
         .set_function("GetPetInfoByIndex", pet_get_info_by_index)?
         .set_function("GetPetInfoByPetID", pet_get_info_by_pet_id)?
         .set_function("GetPetInfoBySpeciesID", pet_get_info_by_species_id)?;

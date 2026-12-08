@@ -13,8 +13,15 @@
 
 **VERIFIED:** `Blizzard_Collections_Mainline.toc:6,10,16` selects `Shared/Blizzard_PetCollection.xml:773–783` and `Shared/Blizzard_PetCollection.lua:436–520,524–529`. They call the setter, pair the catalog entries, and read back the choice. The selected generated documentation declares the loadout read at `PetJournalInfoDocumentation.lua:182–198`, but does not declare `SetAbility`.
 
+## Owned pet chat link
+
+- [ ] **INFERRED (R88h210):** Retail `C_PetJournal.GetBattlePetLink(petID)` looks up the owned pet and encodes the species, level, quality, and stats from the journal. Use its custom name when present and its species name otherwise. An unknown or unowned ID returns nil. The native name and eligibility rules are UNKNOWN.
+
+**VERIFIED:** The selected row calls the getter at `Shared/Blizzard_PetCollection.lua:968–987`. It is not declared in the selected generated documentation. `Blizzard_FrameXML.toc:124` selects `BattlePetTooltip.lua:3–10`, which reads the six numeric fields and a display name.
+
 ## Tests
 
+- `tests/retail_visible_ui_42.rs::original_pet_rows_insert_two_distinct_chat_links`: original owned rows insert distinct links into the focused draft.
 - `tests/retail_visible_ui_42.rs::original_pet_picker_keeps_each_unlocked_alternate_checked`: original picker changes both loadouts and retains each checked alternate.
 - `tests/blizzard_shared_map_data_providers_loads.rs`: original map label changes its relative pet level color.
 - `tests/player_actions_consumers.rs`: original pet tooltip displays the current ownership count.
