@@ -1193,6 +1193,8 @@ macro_rules! build_empty_sim_state {
             raf_versions: Vec::new(),
             raf_service: Default::default(),
             raf_linked_guids: Default::default(),
+            #[cfg(feature = "client-wowforever")]
+            raf_recruit_accounts: Default::default(),
             raf_system_enabled: false,
             raf_recruitment_refresh_pending: false,
             raf_system_supported: false,

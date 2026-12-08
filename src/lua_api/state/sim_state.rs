@@ -140,6 +140,9 @@ pub struct SimState {
     pub raf_versions: Vec<crate::c_api::c_recruit_a_friend::RafVersionInfo>,
     pub(crate) raf_service: crate::c_api::c_recruit_a_friend::RafService,
     pub(crate) raf_linked_guids: std::collections::HashSet<String>,
+    /// Supplied recruit WoW account GUIDs, independent of character GUIDs.
+    #[cfg(feature = "client-wowforever")]
+    pub raf_recruit_accounts: HashSet<String>,
     /// Explicit account/service availability, independent of the version catalog.
     pub raf_system_enabled: bool,
     pub raf_recruitment_refresh_pending: bool,
