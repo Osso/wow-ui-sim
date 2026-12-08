@@ -67,7 +67,18 @@ pub(crate) fn register_activity_service(state: &mut LuaState, ns: GcRef<Table>) 
         "GenerateRecruitmentLink",
         request_recruitment_link,
     )?;
+    #[cfg(feature = "client-wowforever")]
+    table_set_rust_fn_static(state, ns, "RemoveRAFRecruit", remove_recruit_account)?;
     register_legacy_requests(state, ns)
+}
+
+// Forever RecruitAFriendDocumentation.lua:168. INFERRED local removal only.
+#[cfg(feature = "client-wowforever")]
+fn remove_recruit_account(state: &mut LuaState) -> LuaResult<u32> {
+    let guid = String::from_stack(state, 1)?;
+    let removed = borrow_state_mut(state)?.raf_recruit_accounts.remove(&guid);
+    state.push(Val::Bool(removed));
+    Ok(1)
 }
 
 // Retail and Forever RecruitAFriendDocumentation.lua:45,184.
