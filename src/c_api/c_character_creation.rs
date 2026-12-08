@@ -47,8 +47,6 @@ pub(super) fn register_creation_restrictions(state: &mut LuaState) -> LuaResult<
     table_set_rust_fn_static(state, ns, "GetBlockedRaces", get_blocked_races)?;
     table_set_rust_fn_static(state, ns, "GetCreateBackgroundModel", background_model)?;
     register_creation_selection(state, ns)?;
-    #[cfg(feature = "client-wowforever")]
-    register_racial_traits_input(state)?;
     #[cfg(feature = "client-retail")]
     register_template_catalog(state, ns)?;
     #[cfg(feature = "client-retail")]
@@ -97,6 +95,8 @@ fn register_creation_selection(state: &mut LuaState, ns: GcRef<Table>) -> LuaRes
     table_set_rust_fn_static(state, ns, "SetSelectedClass", set_creation_class)?;
     table_set_rust_fn_static(state, ns, "GetSelectedSex", query_creation_sex)?;
     table_set_rust_fn_static(state, ns, "SetSelectedSex", set_creation_sex)?;
+    #[cfg(feature = "client-wowforever")]
+    register_racial_traits_input(state)?;
     Ok(())
 }
 
