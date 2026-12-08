@@ -226,13 +226,9 @@ fn display_value_token(
     last: &mut f64,
 ) -> Option<(String, usize)> {
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever
-        && let Some((choices, rest)) = token
-            .strip_prefix('l')
-            .and_then(|tail| tail.split_once(';'))
+        && let Some(display) = display_forever_text_token(sim, token, *last)
     {
-        let (singular, plural) = choices.split_once(':')?;
-        let selected = if *last == 1.0 { singular } else { plural };
-        return Some((selected.to_owned(), token.len() - rest.len()));
+        return Some(display);
     }
     let (value, consumed) = parse_value_token(sim, spell_id, token)?;
     *last = value;
@@ -244,6 +240,19 @@ fn display_value_token(
         display
     };
     Some((display, consumed))
+}
+
+fn display_forever_text_token(sim: &SimState, token: &str, last: f64) -> Option<(String, usize)> {
+    // INFERRED (R88h212): the destination token uses the same value as GetBindLocation.
+    if let Some(rest) = token.strip_prefix('z')
+        && !rest.starts_with(|ch: char| ch.is_ascii_alphanumeric() || ch == '_')
+    {
+        return Some((sim.bind_location.clone(), 1));
+    }
+    let (choices, rest) = token.strip_prefix('l')?.split_once(';')?;
+    let (singular, plural) = choices.split_once(':')?;
+    let selected = if last == 1.0 { singular } else { plural };
+    Some((selected.to_owned(), token.len() - rest.len()))
 }
 
 fn parse_value_token(sim: &SimState, current_spell_id: u32, token: &str) -> Option<(f64, usize)> {
