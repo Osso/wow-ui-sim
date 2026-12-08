@@ -24,7 +24,9 @@ local function missingLine(row, label)
     return false
 end
 local function checkRow(row, id, lost, bags)
-    local _, _, _, _, _, _, actualBags, actualLost = C_EquipmentSet.GetEquipmentSetInfo(id)
+    local _, _, _, equipped, items, actualEquipped, actualBags, actualLost = C_EquipmentSet.GetEquipmentSetInfo(id)
+    assert(equipped==(lost==0 and bags==0), "isEquipped")
+    assert(actualEquipped==items-lost-bags, "equipped saved copies")
     local color = lost > 0 and RED_FONT_COLOR or NORMAL_FONT_COLOR
     local r, g, b = row.text:GetTextColor()
     assert(actualLost == lost and actualBags == bags, ('lost=%s bags=%s, expected %s/%s'):format(actualLost,actualBags,lost,bags))
@@ -49,10 +51,13 @@ function verifyEquipment(tooltip)
             end
         end
         check(0,0)
-        A_Admin.UnequipItem(slot); A_Admin.ClearBags(); tick()
+        PickupInventoryItem(slot); PutItemInBackpack(); tick()
+        assert(not GetInventoryItemID('player',slot))
+        check(0,1)
+        A_Admin.ClearBags(); tick()
         check(1,0)
         A_Admin.AddBagItem(0,1,item,1); tick()
-        check(0,1)
+        check(1,0)
         A_Admin.ClearBags()
     end
 end
