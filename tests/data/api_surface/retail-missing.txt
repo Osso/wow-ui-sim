@@ -819,7 +819,6 @@ GetBattlefieldPortExpiration # not-yet
 GetBattlefieldTeamInfo # not-yet
 GetBattlegroundPoints # not-yet
 GetBestFlexRaidChoice # not-yet
-GetButtonMetatable # not-yet: temporary Lua workaround
 GetCompanionInfo # not-yet
 GetCurrentEventID # not-yet
 GetCurrentGraphicsSetting # not-yet

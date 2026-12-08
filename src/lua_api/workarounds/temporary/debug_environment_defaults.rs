@@ -5,7 +5,7 @@
 //! modeled simulator state, so keep them out of the central runtime bootstrap.
 
 #[cfg(not(feature = "client-retail"))]
-const EDIT_BOX_METATABLE_DEFAULT: &str = r#"
+const WIDGET_METATABLE_DEFAULTS: &str = r#"
 if GetEditBoxMetatable == nil then
   function GetEditBoxMetatable()
     if CreateFrame == nil then
@@ -15,9 +15,7 @@ if GetEditBoxMetatable == nil then
     return frame and getmetatable(frame) or nil
   end
 end
-"#;
 
-const DEBUG_ENVIRONMENT_DEFAULTS_LUA: &str = r#"
 if GetButtonMetatable == nil then
   function GetButtonMetatable()
     if CreateFrame == nil then
@@ -28,6 +26,9 @@ if GetButtonMetatable == nil then
   end
 end
 
+"#;
+
+const DEBUG_ENVIRONMENT_DEFAULTS_LUA: &str = r#"
 if secretwrap == nil then
   function secretwrap(fn)
     return fn
@@ -205,7 +206,7 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         lua.exec(SOURCE_LOCATION_EXCLUDE_FALLBACK_LUA)?;
     }
     #[cfg(not(feature = "client-retail"))]
-    lua.exec(EDIT_BOX_METATABLE_DEFAULT)?;
+    lua.exec(WIDGET_METATABLE_DEFAULTS)?;
     lua.exec(DEBUG_ENVIRONMENT_DEFAULTS_LUA)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(CALL_ERROR_HANDLER_FALLBACK_LUA)?;

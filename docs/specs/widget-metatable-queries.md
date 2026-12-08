@@ -6,6 +6,8 @@ The native widget metatable queries return simulator widget method tables withou
 
 - [ ] **INFERRED:** On Retail, `GetEditBoxMetatable()` returns the shared EditBox metatable. The stock numeric spinner enables and disables its edit box and both buttons without adding an EditBox to `EnumerateFrames`.
 
+- [ ] **INFERRED:** On Retail, `GetButtonMetatable()` returns the shared Button metatable. Loading the original restricted frame module must not create a live Button just to query its methods.
+
 ## How it works
 
 - [Lua API](../lua-api.md)
@@ -17,7 +19,7 @@ The native widget metatable queries return simulator widget method tables withou
 
 ## Tests asserting this spec
 
-- `tests/workaround_consumer_models.rs`: numeric spinner disabled and enabled states.
+- `tests/workaround_consumer_models.rs`: numeric spinner disabled and enabled states; restricted addon setup with and without a preexisting button.
 
 ## Known gaps (current cycle)
 
@@ -27,4 +29,4 @@ The native widget metatable queries return simulator widget method tables withou
 
 - Changes to the set of methods exposed by any widget type.
 
-**VERIFIED:** Retail 70688 `data/secure-publication/retail-12-1-5-70688.csv:5276` records the registration. No declaration was found in the pinned generated documentation. Retail `Blizzard_SharedXML.toc:201–202` selects `Shared/InputBox/InputBoxTemplates.lua` and `.xml`; `InputBoxTemplates.lua:307–311` calls the EditBox metatable's `SetEnabled` in the spinner method.
+**VERIFIED:** Retail 70688 `data/secure-publication/retail-12-1-5-70688.csv:5194,5276` records both registrations. `Blizzard_RestrictedAddOnEnvironment.toc:2–9` selects `RestrictedFrames.lua`, which copies the Button method table at line 55 and uses the captured methods at lines 673–688. No declaration was found in the pinned generated documentation. Retail `Blizzard_SharedXML.toc:201–202` selects `Shared/InputBox/InputBoxTemplates.lua` and `.xml`; `InputBoxTemplates.lua:307–311` calls the EditBox metatable's `SetEnabled` in the spinner method.
