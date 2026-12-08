@@ -454,16 +454,22 @@ fn dispatch_action_for_button(state: &mut LuaState, button: Val) -> LuaResult<bo
 
 fn dispatch_action_slot(state: &mut LuaState, slot: u32) -> LuaResult<bool> {
     use crate::lua_api::state_types::CollectionAction;
-    let (equipment_set, spell_id) = {
+    let (collection, spell_id) = {
         let sim = borrow_state(state)?;
-        let set_id = match sim.action_collections.get(&slot) {
-            Some(CollectionAction::EquipmentSet(id)) => Some(*id),
-            _ => None,
-        };
-        (set_id, sim.action_bars.get(&slot).copied())
+        (
+            sim.action_collections.get(&slot).cloned(),
+            sim.action_bars.get(&slot).copied(),
+        )
     };
-    if let Some(set_id) = equipment_set {
-        return crate::c_api::item_spell::use_equipment_set_by_id(state, set_id);
+    match collection {
+        Some(CollectionAction::EquipmentSet(id)) => {
+            return crate::c_api::item_spell::use_equipment_set_by_id(state, id);
+        }
+        Some(CollectionAction::Mount { mount_id, .. }) => {
+            // INFERRED R88h226: action identity is the journal mount ID.
+            return crate::lua_api::globals::font_strings_collection::mount_journal::summon_mount_by_id(state, mount_id);
+        }
+        _ => {}
     }
     let Some(spell_id) = spell_id else {
         return Ok(false);

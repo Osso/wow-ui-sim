@@ -1,0 +1,12 @@
+ToggleCollectionsJournal(1); tick(); ChatFrameUtil.OpenChat('',ChatFrame1); tick()
+local edit=assert(ChatFrameUtil.GetActiveWindow()); SetModifiedClick('CHATLINK','SHIFT'); SetModifiedClick('SPLITSTACK','CTRL')
+local function check(spell, name)
+    local row=assert(MountJournal.ScrollBox:FindFrameByPredicate(function(f) return f.spellID==spell end))
+    assert(row:IsVisible() and row.DragButton:IsVisible())
+    edit:SetText(''); A_Admin.SetShiftKeyDown(true); assert(IsModifiedClick('CHATLINK'))
+    row.DragButton:Click('LeftButton'); A_Admin.SetShiftKeyDown(false); tick()
+    local link=edit:GetText(); assert(link==C_MountJournal.GetMountLink(spell))
+    clickLink(link); title(ItemRefTooltip,name)
+end
+check(458,'Brown Horse')
+check(id,name)

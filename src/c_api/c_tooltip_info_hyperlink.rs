@@ -168,10 +168,9 @@ fn quest_hyperlink_tooltip(state: &mut LuaState, id: u32) -> LuaResult<Option<Va
 
 fn quest_hyperlink_title(state: &LuaState, id: u32) -> LuaResult<Option<String>> {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    if ACTIVE == ClientProfile::WowForever {
-        // INFERRED R88h218: known catalog records resolve even after abandon.
-        // Native availability after abandon is UNKNOWN; title emission itself
-        // precedes the active-state check in the native producer.
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        // INFERRED R88h218/R88h226: known catalog records resolve after abandon.
+        // Native record availability after abandonment is UNKNOWN.
         let Ok(id) = i32::try_from(id) else {
             return Ok(None);
         };
@@ -232,6 +231,14 @@ fn power_route(state: &mut LuaState, request: HyperlinkRequest) -> LuaResult<u32
             catalog::artifact(state, id, base, total)?
         }
         HyperlinkRequest::Conduit { id, rank } => catalog::conduit(state, id, rank)?,
+        HyperlinkRequest::Single {
+            marker: Marker::Mount,
+            id,
+        } if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail => {
+            crate::lua_api::globals::missing_surface::tooltip_info::tooltip_for_mount_link(
+                state, id,
+            )
+        }
         _ => None,
     };
     match tooltip {

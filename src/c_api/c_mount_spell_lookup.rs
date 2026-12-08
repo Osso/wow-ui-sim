@@ -23,8 +23,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "GetMountFromSpell", get_mount_from_spell)
 }
 
-// INFERRED: use the existing spell-link representation for a known mount.
-// Native mount creature-display link encoding is UNKNOWN (MountJournalDocumentation.lua:325).
+// R88h226 VERIFIED: the Retail reader accepts mount:<spellID>.
+// UNKNOWN: actual journal output encoding (MountJournalDocumentation.lua:325).
 pub(crate) fn get_mount_link(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
     let link = borrow_state(state)?
@@ -32,7 +32,13 @@ pub(crate) fn get_mount_link(state: &mut LuaState) -> LuaResult<u32> {
         .mounts
         .iter()
         .find(|mount| mount.spell_id == spell_id)
-        .map(|mount| super::item_spell::format_spell_link(spell_id, &mount.name));
+        .map(|mount| {
+            if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+                format!("|Hmount:{spell_id}|h[{}]|h", mount.name)
+            } else {
+                super::item_spell::format_spell_link(spell_id, &mount.name)
+            }
+        });
     let value = link.map_or(Val::Nil, |link| create_string(state, &link));
     state.push(value);
     Ok(1)
