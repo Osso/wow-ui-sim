@@ -81,7 +81,10 @@ const LISTINGS: &str = r#"
 "#;
 
 fn supply_listing_members(env: &WowLuaEnv) {
+    let display_type = env.eval("return Enum.LFGListDisplayType.ClassEnumerate").unwrap();
     let mut sim = env.state().borrow_mut();
+    sim.lfg_activities.iter_mut().find(|activity| activity.activity_id == 1195)
+        .unwrap().display_type = display_type;
     let rows = [("Warrior", "WARRIOR", "Protection", "TANK"), ("Priest", "PRIEST", "Holy", "HEALER")];
     for (listing, (name, file, spec, role)) in sim.world.premade_listings.iter_mut().zip(rows) {
         listing.members.push(LfgSearchMember {
@@ -133,6 +136,13 @@ const LANGUAGE_MENU: &str = r#"
     end
     local saved = C_LFGList.GetLanguageSearchFilter()
     assert(saved.frFR and saved.deDE, 'second selection discarded the first selection')
+    local rebuilt = MenuUtil.CreateRootMenuDescription(MenuVariants.GetDefaultMenuMixin())
+    LFGListSearchPanel_SetupLanguageFilter(nil, rebuilt)
+    for _, checkbox in rebuilt:EnumerateElementDescriptions() do
+        if checkbox:GetData() == 'frFR' then checkbox:Pick(MenuInputContext.MouseButton, 'LeftButton') end
+    end
+    local updated = C_LFGList.GetLanguageSearchFilter()
+    assert(not updated.frFR and updated.deDE, 'optional language could not be deselected')
 "#;
 
 #[cfg(feature = "client-retail")]
@@ -160,6 +170,7 @@ const INSTANCE_ROWS: &str = r#"
     box:FullUpdate(true)
     local first = assert(box:FindFrameByPredicate(function(_, data) return data.mapID == 601 end))
     local second = assert(box:FindFrameByPredicate(function(_, data) return data.mapID == 602 end))
+    assert(first.tooltipTitle == 'Merchant District' and second.tooltipTitle == 'Old Prison', 'journal rows must be initialized')
     assert(first.ModifiedInstanceIcon:IsShown() and second.ModifiedInstanceIcon:IsShown(), 'modified instance badges')
     assert(first.ModifiedInstanceIcon.info.description == 'Stronger prison guards')
     assert(second.ModifiedInstanceIcon.info.description == 'Reinforced cell doors')
