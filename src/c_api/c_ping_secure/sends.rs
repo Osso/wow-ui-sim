@@ -30,15 +30,15 @@ const FAILED_UNSPECIFIED: u8 = 7;
 const ALERT_THREAT: u8 = 4;
 const ALERT_NOT_THREAT: u8 = 5;
 
-type Member = fn(&mut LuaState) -> LuaResult<u32>;
+type Member = (&'static str, fn(&mut LuaState) -> LuaResult<u32>);
 
-const PENDING_AND_UNIT_MEMBERS: &[(&str, Member)] = &[
+const PENDING_AND_UNIT_MEMBERS: &[Member] = &[
     ("ClearHitTestPingInfo", clear_hit_test_ping_info),
     ("SendHitTestPing", send_hit_test_ping),
     ("SendUnitPing", send_unit_ping),
 ];
 
-const PLAYER_DATA_MEMBERS: &[(&str, Member)] = &[
+const PLAYER_DATA_MEMBERS: &[Member] = &[
     ("SendPlayerItemPing", send_player_item_ping),
     (
         "SendPlayerSpellCategoryPing",
@@ -90,7 +90,7 @@ pub(super) fn register_pending_and_unit(
 fn register_members(
     state: &mut LuaState,
     table_ref: GcRef<Table>,
-    members: &[(&str, Member)],
+    members: &[Member],
 ) -> LuaResult<()> {
     for (name, member) in members {
         table_set_rust_fn_static(state, table_ref, name, *member)?;
