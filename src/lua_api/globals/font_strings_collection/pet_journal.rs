@@ -74,7 +74,10 @@ fn push_pet_info_by_pet_id(state: &mut LuaState, pet: &PetData) -> u32 {
     state.push(Val::Num(pet.level as f64));
     state.push(Val::Num(PET_XP));
     state.push(Val::Num(PET_MAX_XP));
-    state.push(Val::Num(pet.species_id as f64));
+    state.push(
+        pet.journal_display_id()
+            .map_or(Val::Nil, |id| Val::Num(f64::from(id))),
+    );
     state.push(Val::Bool(pet.is_favorite));
     state.push(name);
     state.push(Val::Num(pet.icon as f64));
