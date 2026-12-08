@@ -1428,7 +1428,7 @@ pub struct SimState {
     pub titles: Vec<String>,
     pub current_title: i32,
     pub shapeshift_forms: Vec<ShapeshiftForm>,
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) runes: crate::lua_api::globals::real::runes::Runes,
     pub shapeshift_cooldowns: HashMap<i32, SpellCooldownState>,
     pub pet_actions: Vec<PetActionSlot>,
@@ -1946,7 +1946,7 @@ impl SimState {
         if changed {
             self.select_primary_power_for_class(class_index);
         }
-        #[cfg(feature = "client-retail")]
+        #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
         if changed {
             self.runes = Default::default();
         }

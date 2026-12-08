@@ -1177,7 +1177,7 @@ macro_rules! build_empty_sim_state {
             torghast: TorghastState::default(),
             titles: Vec::new(),
             current_title: -1,
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             runes: Default::default(),
             shapeshift_forms: if cfg!(feature = "client-wowforever") {
                 Vec::new()
