@@ -362,58 +362,6 @@ pub(super) fn get_available_roles(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
-/// `GetAvailableLanguageSearchFilter()` -> array of language strings.
-pub(super) fn get_available_language_search_filter(state: &mut LuaState) -> LuaResult<u32> {
-    let languages = borrow_state(state)?.world.lfg_available_languages.clone();
-    let result = create_table(state);
-    let Val::Table(table) = result else {
-        unreachable!()
-    };
-    for (index, language) in languages.iter().enumerate() {
-        let value = create_string(state, language);
-        let key = Val::Num((index + 1) as f64);
-        state
-            .gc
-            .tables
-            .get_mut(table)
-            .unwrap()
-            .raw_set(key, value, &state.gc.string_arena)?;
-    }
-    state.gc.barrier_back(table);
-    state.push(result);
-    Ok(1)
-}
-
-/// `GetLanguageSearchFilter()` -> `{ enUS = true, ... }`.
-pub(super) fn get_language_search_filter(state: &mut LuaState) -> LuaResult<u32> {
-    let entries = {
-        let sim = borrow_state(state)?;
-        sim.lfg_language_filter
-            .iter()
-            .map(|(k, v)| (k.clone(), *v))
-            .collect::<Vec<_>>()
-    };
-    let result = create_table(state);
-    if let Val::Table(table_ref) = result {
-        for (lang, enabled) in &entries {
-            let key = create_string(state, lang);
-            if let Val::Str(s) = key
-                && let Some(t) = state.gc.tables.get_mut(table_ref)
-            {
-                let _ = t.raw_set(Val::Str(s), Val::Bool(*enabled), &state.gc.string_arena);
-            }
-        }
-        state.gc.barrier_back(table_ref);
-    }
-    state.push(result);
-    Ok(1)
-}
-
-/// `GetDefaultLanguageSearchFilter()` -> current default language map.
-pub(super) fn get_default_language_search_filter(state: &mut LuaState) -> LuaResult<u32> {
-    get_language_search_filter(state)
-}
-
 /// `GetAdvancedFilter()` -> table mirroring `LfgAdvancedFilter`.
 pub(super) fn get_advanced_filter(state: &mut LuaState) -> LuaResult<u32> {
     let filter = borrow_state(state)?.lfg_advanced_filter.clone();

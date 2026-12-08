@@ -1039,11 +1039,9 @@ macro_rules! build_empty_sim_state {
             lfg_applications: Vec::new(),
             lfg_next_application_id: 1,
             lfg_advanced_filter: LfgAdvancedFilter::default(),
-            lfg_language_filter: {
-                let mut m = std::collections::HashMap::new();
-                m.insert("enUS".to_string(), true);
-                m
-            },
+            lfg_language_filter: std::collections::HashMap::from([(
+                crate::c_api::lfg_languages::DEFAULT_LFG_LOCALE.into(), true,
+            )]),
             #[cfg(feature = "client-retail")]
             lfd_lock_requests: Default::default(),
             #[cfg(feature = "client-retail")]

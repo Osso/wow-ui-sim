@@ -447,6 +447,7 @@ pub(crate) mod guild_rank_order;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod guild_trade_skills;
 pub(crate) mod level_link;
+pub(crate) mod lfg_languages;
 pub(crate) mod lfg_role_check;
 mod lfr_availability;
 pub mod modified_instance;
