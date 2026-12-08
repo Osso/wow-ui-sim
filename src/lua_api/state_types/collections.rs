@@ -80,6 +80,12 @@ pub struct PetData {
 }
 
 impl PetData {
+    /// This catalog uses the species key as its journal display ID projection.
+    /// An owned record without a species key has no display data.
+    pub(crate) fn journal_display_id(&self) -> Option<u32> {
+        (self.species_id != 0).then_some(self.species_id)
+    }
+
     /// INFERRED R88h75: DB2 BattlePetSpecies.PetTypeEnum is zero-based;
     /// PetJournal's public luaIndex and icon suffix table are one-based.
     pub fn pet_type_index(&self) -> i32 {

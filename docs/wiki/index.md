@@ -2,6 +2,10 @@
 
 [Selected Retail token dialogs](investigations/consumer-selection-and-red-proof.md#retail-wow-token-confirmations) record the original consumer routes and the limit of the server observations.
 
+## [2026-12-07] implementation | Retail loot history
+
+[Retail loot history](systems/retail-loot-history.md) separates supplied encounter/drop observations from local choices and settlement.
+
 ## [2026-12-07] implementation | Retail secure combat log
 
 [Combat-log history](systems/combat-log-history.md) records the secure publication, filtered count, and seek evidence from R88h206.

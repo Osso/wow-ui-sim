@@ -238,6 +238,23 @@ fn set_trade_currency(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+// INFERRED (R88h210): Retail TradeFrame validates the whole offer against
+// GetMoney() - GetCursorMoney(). Include custody without crediting the wallet.
+pub(super) fn retail_trade_money_reservations(sim: &SimState) -> f64 {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE != ClientProfile::Retail {
+        return 0.0;
+    }
+    let Some(trade) = &sim.active_trade else {
+        return 0.0;
+    };
+    let cursor = match sim.cursor_item {
+        Some(CursorInfo::Money { copper }) => copper,
+        _ => 0,
+    };
+    trade.deposited_money as f64 + cursor as f64
+}
+
 fn refund_trade_money(sim: &mut SimState, copper: u64) {
     if copper != 0 {
         sim.player.money += copper as i64;

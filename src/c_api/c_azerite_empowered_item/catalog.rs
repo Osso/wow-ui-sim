@@ -2,6 +2,7 @@
 use super::{build_selection_key, resolve_location_item_id};
 use crate::c_api::helpers::set_table_array;
 use crate::c_api::item_spell::parse_item_id_key;
+use crate::c_api::tooltip_power_catalog_data::AZERITE_POWER_SPELLS;
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_table, create_table_with_fields,
 };
@@ -20,6 +21,19 @@ pub struct Catalog {
     pub powers: HashMap<i32, Power>,
     pub heart_power_level: i32,
     pub heart_equipped: bool,
+}
+
+impl Catalog {
+    pub(crate) fn spell_for_power(&self, power_id: i32) -> Option<u32> {
+        let key = u32::try_from(power_id).ok()?;
+        if let Some(power) = self.powers.get(&power_id) {
+            return u32::try_from(power.spell_id).ok();
+        }
+        let index = AZERITE_POWER_SPELLS
+            .binary_search_by_key(&key, |&(id, _)| id)
+            .ok()?;
+        Some(AZERITE_POWER_SPELLS[index].1)
+    }
 }
 
 #[derive(Clone, Debug, serde::Deserialize)]
@@ -161,9 +175,7 @@ fn power_info(state: &mut LuaState) -> LuaResult<u32> {
     let spell = borrow_state(state)?
         .azerite_empowered
         .catalog
-        .powers
-        .get(&power)
-        .map(|p| p.spell_id);
+        .spell_for_power(power);
     let Some(spell) = spell else {
         return Ok(0);
     };

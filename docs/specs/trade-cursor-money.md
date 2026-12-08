@@ -8,6 +8,8 @@
 - **INFERRED:** Track copper already deducted from the wallet separately from the typed offer. On successful cancellation or closing, restore only the outstanding deposit and publish `PLAYER_MONEY`. A decrease in the offer returns any excess deposited copper; pickup of deposited copper transfers its custody to the cursor.
 - **INFERRED:** A typed offer alone does not debit the wallet; cancellation must not credit it. Do not alter bag item rollback or the attachment model.
 
+- **INFERRED (R88h210, Retail only):** While a trade is open, `GetMoney()` includes wallet, cursor, and deposited copper. Retail `Blizzard_UIPanels_Game_Mainline.toc:35–36` selects `Mainline/TradeFrame.lua:252–263`, where the whole offer is compared with `GetMoney() - GetCursorMoney()`. The projection does not credit the wallet or relax the bound for a typed offer.
+
 **UNKNOWN:** Native wallet reservation policy, event ordering beyond the documented synchronous trade-money event, and server settlement.
 
 ## Tests

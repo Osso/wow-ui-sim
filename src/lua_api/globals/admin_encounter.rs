@@ -118,6 +118,7 @@ pub(super) fn end_loot_roll(state: &mut LuaState) -> LuaResult<u32> {
         dispatch_roll_cancel(state, roll_id)?;
     }
     dispatch_event_now(state, "LOOT_ROLLS_COMPLETE", &[Val::Num(roll_id as f64)])?;
+    crate::c_api::c_loot_history::publish_supplied_reply(state)?;
     Ok(0)
 }
 

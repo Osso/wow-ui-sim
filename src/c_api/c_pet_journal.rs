@@ -39,21 +39,33 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     )?;
     mutations::register_collection(state, namespace)?;
     #[cfg(feature = "client-retail")]
-    {
-        abilities::register(state)?;
-        mutations::register(state, namespace)?;
-        table_set_rust_fn_static(state, namespace, "PetCanBeReleased", pet_can_be_released)?;
-        table_set_rust_fn_static(state, namespace, "GetSearchFilter", search_filter)?;
-        table_set_rust_fn_static(
-            state,
-            namespace,
-            "GetOwnedBattlePetString",
-            owned_pet_string,
-        )?;
-    }
+    register_retail_journal(state, namespace)?;
     #[cfg(feature = "client-wowforever")]
-    table_set_rust_fn_static(state, namespace, "GetBattlePetLink", battle_pet_link)?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "GetBattlePetLink",
+        forever_battle_pet_link,
+    )?;
     summon::register(state, namespace)?;
+    Ok(())
+}
+
+#[cfg(feature = "client-retail")]
+fn register_retail_journal(
+    state: &mut LuaState,
+    namespace: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    abilities::register(state)?;
+    mutations::register(state, namespace)?;
+    for (name, producer) in [
+        ("PetCanBeReleased", pet_can_be_released as rilua::RustFn),
+        ("GetSearchFilter", search_filter),
+        ("GetOwnedBattlePetString", owned_pet_string),
+        ("GetBattlePetLink", retail_battle_pet_link),
+    ] {
+        table_set_rust_fn_static(state, namespace, name, producer)?;
+    }
     Ok(())
 }
 
@@ -429,11 +441,47 @@ pub(crate) fn pet_stats(pet: &PetData) -> (i32, i32, i32, i32) {
     (max_health, attack, speed, rarity)
 }
 
-// VERIFIED: Classic/Blizzard_PetCollection.lua:397,433 calls GetBattlePetLink
-// in the selected simulator branch. BattlePetTooltip.lua:3–10 decodes these fields.
-// INFERRED: represent the owned companion with that existing hyperlink format.
+// VERIFIED (R88h210): the Retail wrapper returns zero values for a missing
+// owned pet and formats the creature name and eight fields for a matched row.
+#[cfg(feature = "client-retail")]
+fn retail_battle_pet_link(state: &mut LuaState) -> LuaResult<u32> {
+    let id = String::from_stack(state, 1)?;
+    let Some(pet) = find_pet_by_pet_id(state, &id).filter(|pet| pet.is_collected) else {
+        return Ok(0);
+    };
+    let link = encode_retail_battle_pet_link(&pet);
+    let value = create_string(state, &link);
+    state.push(value);
+    Ok(1)
+}
+
+#[cfg(feature = "client-retail")]
+fn encode_retail_battle_pet_link(pet: &PetData) -> String {
+    use crate::lua_api::globals::strings::string_data::game_enums::ITEM_QUALITY_COLORS_DATA;
+    let Some(display) = pet.journal_display_id() else {
+        return String::new();
+    };
+    let (health, power, speed, stats_quality) = pet_stats(pet);
+    let raw = stats_quality - 1;
+    let Some(&(_, _, _, _, color)) = ITEM_QUALITY_COLORS_DATA.iter().find(|row| row.0 == raw)
+    else {
+        return String::new();
+    };
+    let PetData {
+        species_id,
+        level,
+        pet_id,
+        name,
+        ..
+    } = pet;
+    format!(
+        "|c{color}|Hbattlepet:{species_id}:{level}:{raw}:{health}:{power}:{speed}:{pet_id}:{display}|h[{name}]|h|r"
+    )
+}
+
+// INFERRED: preserve Forever's own companion hyperlink projection.
 #[cfg(feature = "client-wowforever")]
-fn battle_pet_link(state: &mut LuaState) -> LuaResult<u32> {
+fn forever_battle_pet_link(state: &mut LuaState) -> LuaResult<u32> {
     let id = String::from_stack(state, 1)?;
     let Some(pet) = find_pet_by_pet_id(state, &id).filter(|pet| pet.is_collected) else {
         state.push(Val::Nil);
