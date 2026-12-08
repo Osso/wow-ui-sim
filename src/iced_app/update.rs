@@ -395,7 +395,7 @@ impl App {
         let env = self.env.borrow();
         let mut state = env.state().borrow_mut();
         match field {
-            "moving" => state.player.movement.moving = val,
+            "moving" => state.player.movement.supply_moving(val),
             "mounted" => state.player.movement.mounted = val,
             "flying" => state.player.movement.flying = val,
             "falling" => state.player.movement.falling = val,
