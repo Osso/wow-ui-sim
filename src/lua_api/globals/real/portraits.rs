@@ -12,6 +12,12 @@ const CLASS_PORTRAITS: &[u8] = b"Interface\\TargetingFrame\\UI-Classes-Circles";
 pub(crate) fn register(lua: &mut rilua::Lua) -> crate::Result<()> {
     // Retail UnitDocumentation.lua:563–572; Forever:572–581.
     LuaApiMut::register_function(lua, "SetPortraitTexture", set_unit_portrait)?;
+    // Retail UnitDocumentation.lua:575–583; Forever:584–592.
+    LuaApiMut::register_function(
+        lua,
+        "SetPortraitTextureFromCreatureDisplayID",
+        set_creature_portrait,
+    )?;
     Ok(())
 }
 
@@ -64,6 +70,19 @@ fn class_portrait_coords(state: &mut LuaState, class: &str) -> LuaResult<Option<
         *bound = state.gettable(coords, Val::Num((index + 1) as f64))?;
     }
     Ok(Some(bounds))
+}
+
+fn set_creature_portrait(state: &mut LuaState) -> LuaResult<u32> {
+    let texture = stack_val(state, 1);
+    if matches!(texture, Val::Nil) {
+        return Ok(0);
+    }
+    let display = Option::<u32>::from_stack(state, 2)?;
+    let file = {
+        let sim = borrow_state(state)?;
+        display.and_then(|display| sim.creature_portraits.get(&display).copied())
+    };
+    apply_portrait_file(state, texture, file)
 }
 
 fn apply_portrait_file(state: &mut LuaState, texture: Val, file: Option<u32>) -> LuaResult<u32> {

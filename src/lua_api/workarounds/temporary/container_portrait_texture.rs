@@ -1,9 +1,8 @@
 //! Temporary portrait texture helpers.
 //!
-//! Real WoW derives bag portrait art from equipped inventory data, live unit
-//! display data, or creature display IDs. The simulator only has shallow class
-//! and inventory icon paths today, so these helpers keep Blizzard portrait
-//! textures rendering while richer model/portrait state is still missing.
+//! Retail and Forever have Rust unit and creature portrait observations.
+//! Older profiles keep the existing startup artwork; bag portraits are
+//! independently owned by the container API where supported.
 
 #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const UNIT_PORTRAIT_TEXTURE_LUA: &str = r#"
@@ -37,9 +36,6 @@ if SetPortraitTexture == nil then
   end
 end
 
-"#;
-
-const CREATURE_PORTRAIT_TEXTURE_LUA: &str = r#"
 if SetPortraitTextureFromCreatureDisplayID == nil then
   function SetPortraitTextureFromCreatureDisplayID(texture, _creatureDisplayID)
     if texture and texture.SetTexture then
@@ -72,7 +68,6 @@ end
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(UNIT_PORTRAIT_TEXTURE_LUA)?;
-    lua.exec(CREATURE_PORTRAIT_TEXTURE_LUA)?;
     if !crate::c_api::item_spell::has_modern_container_queries() {
         lua.exec(BAG_PORTRAIT_TEXTURE_LUA)?;
     }
