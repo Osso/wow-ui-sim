@@ -67,6 +67,12 @@ unknown.
   native no-target behavior remains unknown. See the
   [target-spell contract](spell-target-flyout.md).
 
+## Verified selectors (R88h217, 70707)
+
+- **VERIFIED:** `C_BattleNet.IsFriendTagSupportedForCurrentGameType` accepts documented IDs 0–9 except Delves (4), independently of account availability. `SocialUIUtil.lua:21–59` builds the six interests and three roles in its original order.
+- **VERIFIED:** `C_GameRules.GetGameModePromoGlobalString` returns nil for zero or a missing record. The selected `GameModeSelect.lua:108–116` uses a found key to set both labels.
+- **VERIFIED:** minimap ID zero is nil; a ping interval starts at 0/0 and the getter does not expire it. Separate update/reset timing and native account capability are UNKNOWN.
+
 ## Events
 
 Accept the documented `SECURE_TRANSFER_CONFIRM_TAKE_MAIL_MONEY`,

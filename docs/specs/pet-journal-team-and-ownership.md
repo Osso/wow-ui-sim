@@ -20,9 +20,18 @@
 
 **VERIFIED:** The selected row calls the getter at `Shared/Blizzard_PetCollection.lua:968–987`. It is not declared in the selected generated documentation. `Blizzard_FrameXML.toc:124` selects `BattlePetTooltip.lua:3–10`, which reads the six numeric fields and a display name.
 
+## Classic ownership filters (Forever)
+
+- [ ] **VERIFIED (R88h218):** default and reset enable Collected and Not Collected. Each legacy `SetFilterChecked` changes only its selected category. `IsFilterChecked` reads that bit. The first `GetNumPets` result counts displayed rows; the second counts owned pets independently.
+- [ ] **INFERRED:** both off displays zero rows while retaining the owned count; the simulator dispatches `PET_JOURNAL_LIST_UPDATE` after an effective filter change. Exact native both-off count and event count/timing are UNKNOWN.
+
+**VERIFIED consumer:** `Blizzard_Collections.toc:27–31` selects `Classic/Blizzard_PetCollection.lua:89–109,329–342,710–723`. The two legacy filter names are not declared in the pinned generated PetJournal documentation.
+
 ## Tests
 
 - `tests/retail_visible_ui_42.rs::original_pet_rows_insert_two_distinct_chat_links`: original owned rows insert distinct links into the focused draft.
 - `tests/retail_visible_ui_42.rs::original_pet_picker_keeps_each_unlocked_alternate_checked`: original picker changes both loadouts and retains each checked alternate.
 - `tests/blizzard_shared_map_data_providers_loads.rs`: original map label changes its relative pet level color.
 - `tests/player_actions_consumers.rs`: original pet tooltip displays the current ownership count.
+
+- `tests/forever_visible_ui_16.rs::original_pet_ownership_filter_menu`: each actual Classic menu checkbox, filtered list counts, and both-off/restored state.
