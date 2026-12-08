@@ -65,6 +65,10 @@ pub struct GuildRenameStatus {
     pub reserved_name_expiration_time: f64,
 }
 
+mod recipes;
+
+pub type GuildRecipeQuery = (i32, i32, Option<i32>);
+
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if ACTIVE == ClientProfile::Wrath {
         return Ok(());
@@ -123,6 +127,7 @@ fn register_retail_forever_methods(state: &mut LuaState, namespace: GcRef<Table>
 }
 
 fn register_retail_1215_methods(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    recipes::register(state)?;
     table_set_rust_fn_static(state, namespace, "Demote", demote)?;
     table_set_rust_fn_static(state, namespace, "SetLeader", set_leader)?;
     table_set_rust_fn_static(state, namespace, "Disband", disband)?;

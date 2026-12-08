@@ -105,6 +105,7 @@ pub(crate) fn register_item_power_tables(state: &mut LuaState) -> LuaResult<()> 
     super::perks_activities::register(state)?;
     super::c_legendary_crafting::register(state)?;
     super::c_transmog_latest::register(state)?;
+    super::transmog_custom_set_import::register(state)?;
     super::weapon_enchants::register(state)?;
     c_paper_doll_info::register_c_paper_doll_info_surface(state)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -139,6 +140,7 @@ pub(crate) fn register_character_progression_tables(state: &mut LuaState) -> Lua
     c_cursor::register_c_cursor_surface(state)?;
     c_major_factions::register_c_major_factions_surface(state)?;
     super::c_lfg_list_roles::register(state)?;
+    super::c_lfg_list_members::register_retail(state)?;
     c_allied_races::register_c_allied_races_surface(state)
 }
 
@@ -349,6 +351,7 @@ pub(crate) fn register_map_prefix_tables(state: &mut LuaState) -> LuaResult<()> 
 pub(crate) fn register_map_environment_tables(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::c_encounter_journal_map::register(state)?;
+    super::modified_instance::register(state)?;
     c_fog_of_war::register_fog_of_war_surface(state)?;
     c_map_exploration_info::register_c_map_exploration_info_surface(state)
 }

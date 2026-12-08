@@ -780,22 +780,11 @@ fn register_activity_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> L
 }
 
 fn register_filter_methods(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResult<()> {
+    crate::c_api::lfg_languages::register(state, table_ref)?;
     register_lfg_list_methods(
         state,
         table_ref,
         &[
-            (
-                "GetAvailableLanguageSearchFilter",
-                catalog::get_available_language_search_filter,
-            ),
-            (
-                "GetLanguageSearchFilter",
-                catalog::get_language_search_filter,
-            ),
-            (
-                "GetDefaultLanguageSearchFilter",
-                catalog::get_default_language_search_filter,
-            ),
             ("GetAdvancedFilter", catalog::get_advanced_filter),
             (
                 "SaveAdvancedFilter",

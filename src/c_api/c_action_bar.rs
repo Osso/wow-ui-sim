@@ -20,6 +20,9 @@ const SPELL_RESTRICTION_USAGE: &str = "Usage: local actionMatchesSpellTypeRestri
 
 pub(crate) fn register_profile_methods(state: &mut LuaState) -> LuaResult<()> {
     use crate::client_profile::{ACTIVE, ClientProfile};
+    if crate::client_profile::is_active_retail_12_1_5() {
+        return register_interrupt_query(state);
+    }
     if !matches!(ACTIVE, ClientProfile::Ptr | ClientProfile::WowForever) {
         return Ok(());
     }
@@ -282,4 +285,37 @@ pub(crate) fn get_action_cooldown_duration(state: &mut LuaState) -> LuaResult<u3
     let ignore_gcd = read_untainted_ignore_gcd(state, 2)?;
     let (start, seconds) = read_action_cooldown_with_gcd(state, ignore_gcd)?;
     push_timed_duration_object(state, start, seconds)
+}
+
+// Retail ActionBarFrameDocumentation.lua:794–808.
+fn register_interrupt_query(state: &mut LuaState) -> LuaResult<()> {
+    super::register_namespace_function_from_r88y(
+        state,
+        "C_ActionBar",
+        "IsInterruptAction",
+        is_interrupt_action,
+    )
+}
+
+// Retail 70688 classifies the resolved ID using this spell label, not the slot.
+const INTERRUPT_SPELL_LABEL: i32 = 5901;
+
+// Direct spell resolution uses the live assignment; other action kinds are unclassified.
+fn is_interrupt_action(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::globals::inventory_verbs::action_cursor;
+    use crate::lua_api::state_types::CursorInfo;
+    use crate::lua_bridge::FromStack;
+    let slot = u32::from_stack(state, 1)?;
+    let matches = {
+        let sim = borrow_state(state)?;
+        match action_cursor(&sim, slot) {
+            Some(CursorInfo::Action { spell_id, .. }) if spell_id != 0 => i32::try_from(spell_id)
+                .ok()
+                .and_then(|id| sim.spell_labels.get(&id))
+                .is_some_and(|labels| labels.contains(&INTERRUPT_SPELL_LABEL)),
+            _ => false,
+        }
+    };
+    state.push(Val::Bool(matches));
+    Ok(1)
 }

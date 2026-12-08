@@ -37,6 +37,19 @@ pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
     builder.set_function("SetPremadeListingMembers", admin_set_members)
 }
 
+pub(crate) fn register_retail(state: &mut LuaState) -> LuaResult<()> {
+    if !crate::client_profile::is_active_retail_12_1_5() {
+        return Ok(());
+    }
+    // Retail LFGListInfoDocumentation.lua:428–443.
+    super::register_namespace_function_from_r88y(
+        state,
+        "C_LFGList",
+        "GetSearchResultPlayerInfo",
+        get_search_result_player_info,
+    )
+}
+
 pub(crate) fn get_search_result_leader_info(state: &mut LuaState) -> LuaResult<u32> {
     let result_id = u32::from_stack(state, 1)?;
     let leader = premade_listing(state, result_id)

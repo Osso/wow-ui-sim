@@ -449,8 +449,10 @@ pub(crate) mod guild_rank_order;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod guild_trade_skills;
 pub(crate) mod level_link;
+pub(crate) mod lfg_languages;
 pub(crate) mod lfg_role_check;
 mod lfr_availability;
+pub mod modified_instance;
 pub mod perks_activities;
 pub(crate) mod pet_orders;
 pub mod profession_spec_inputs;
@@ -463,6 +465,7 @@ pub mod ranged_slot;
 pub(crate) mod retained_chat_lines;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod startup_service_observations;
+mod transmog_custom_set_import;
 pub(crate) use lfr_availability::stock_lfr_availability;
 #[cfg(all(test, feature = "client-wowforever"))]
 mod forever_lib_baseline_tests;

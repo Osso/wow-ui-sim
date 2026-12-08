@@ -6,7 +6,6 @@
   "wt-global-api-C_Commentator.SetBlocklistedAuras-38",
   "wt-global-api-C_Commentator.SetBlocklistedCooldowns-39",
   "wt-global-api-C_Item.GetCurrentItemTransmogInfo-42",
-  "wt-global-api-C_Transmog.ExtractTransmogIDList-72",
   "wt-widgets-DressUpModel:GetObeyHideInTransmogFlag-159",
   "wt-widgets-DressUpModel:GetUseTransmogChoices-160",
   "wt-widgets-ModelSceneActor:GetObeyHideInTransmogFlag-163",

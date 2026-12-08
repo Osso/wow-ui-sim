@@ -362,50 +362,6 @@ pub(super) fn get_available_roles(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
-/// `GetAvailableLanguageSearchFilter()` -> array of language strings.
-pub(super) fn get_available_language_search_filter(state: &mut LuaState) -> LuaResult<u32> {
-    let result = create_table(state);
-    if let Val::Table(table_ref) = result {
-        let lang = state.gc.intern_string_static(b"enUS");
-        if let Some(table) = state.gc.tables.get_mut(table_ref) {
-            let _ = table.raw_set(Val::Num(1.0), Val::Str(lang), &state.gc.string_arena);
-        }
-        state.gc.barrier_back(table_ref);
-    }
-    state.push(result);
-    Ok(1)
-}
-
-/// `GetLanguageSearchFilter()` -> `{ enUS = true, ... }`.
-pub(super) fn get_language_search_filter(state: &mut LuaState) -> LuaResult<u32> {
-    let entries = {
-        let sim = borrow_state(state)?;
-        sim.lfg_language_filter
-            .iter()
-            .map(|(k, v)| (k.clone(), *v))
-            .collect::<Vec<_>>()
-    };
-    let result = create_table(state);
-    if let Val::Table(table_ref) = result {
-        for (lang, enabled) in &entries {
-            let key = create_string(state, lang);
-            if let Val::Str(s) = key
-                && let Some(t) = state.gc.tables.get_mut(table_ref)
-            {
-                let _ = t.raw_set(Val::Str(s), Val::Bool(*enabled), &state.gc.string_arena);
-            }
-        }
-        state.gc.barrier_back(table_ref);
-    }
-    state.push(result);
-    Ok(1)
-}
-
-/// `GetDefaultLanguageSearchFilter()` -> current default language map.
-pub(super) fn get_default_language_search_filter(state: &mut LuaState) -> LuaResult<u32> {
-    get_language_search_filter(state)
-}
-
 /// `GetAdvancedFilter()` -> table mirroring `LfgAdvancedFilter`.
 pub(super) fn get_advanced_filter(state: &mut LuaState) -> LuaResult<u32> {
     let filter = borrow_state(state)?.lfg_advanced_filter.clone();

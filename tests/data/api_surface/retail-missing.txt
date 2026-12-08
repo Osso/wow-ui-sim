@@ -22,7 +22,6 @@ BattlefieldMgrQueueInviteResponse # not-yet
 BattlefieldMgrQueueRequest # not-yet
 C_ActionBar.HasPetActionButtons # not-yet
 C_ActionBar.HasPetActionPetBarIndices # not-yet
-C_ActionBar.IsInterruptAction # not-yet
 C_AddOnProfiler.AddMeasuredCallEvent # not-yet
 C_AddOnProfiler.MeasureCall # not-yet
 C_AddOns.ResetDisabledAddOns # not-yet
@@ -401,8 +400,6 @@ C_Garrison.TargetSpellHasFollowerTemporaryAbility # not-yet
 C_Garrison.UpgradeBuilding # not-yet
 C_Garrison.UpgradeGarrison # not-yet
 C_GuildInfo.GetGuildRankOrder # not-yet
-C_GuildInfo.QueryGuildMemberRecipes # not-yet
-C_GuildInfo.QueryGuildMembersForRecipe # not-yet
 C_Heirloom.GetHeirloomItemIDs # not-yet
 C_Heirloom.ShouldShowHeirloomHelp # not-yet
 C_HouseExterior.GetHoveredFixtureDebugInfo # not-yet: temporary Lua workaround
@@ -491,8 +488,6 @@ C_Item.GetItemNumAddedSockets # not-yet
 C_Item.GetItemUniquenessByID # not-yet
 C_Item.GetItemUpgradeInfo # not-yet
 C_LFGList.GetSearchResultLeaderInfo # not-yet
-C_LFGList.GetSearchResultPlayerInfo # not-yet
-C_LFGList.SaveLanguageSearchFilter # not-yet
 C_LegendaryCrafting.CraftRuneforgeLegendary # not-yet
 C_LegendaryCrafting.GetRuneforgeItemPreviewInfo # not-yet
 C_LegendaryCrafting.GetRuneforgeLegendaryComponentInfo # not-yet
@@ -513,8 +508,6 @@ C_Mail.GetCraftingOrderMailInfo # not-yet
 C_MajorFactions.IsWeeklyRenownCapped # not-yet
 C_Minimap.ClearMinimapInsetInfo # not-yet
 C_Minimap.SetMinimapInsetInfo # not-yet
-C_ModifiedInstance.GetModifiedInstanceInfoFromMapID # not-yet
-C_MountJournal.GetAllCreatureDisplayIDsForMountID # not-yet
 C_MountJournal.GetDisplayedMountAllCreatureDisplayInfo # not-yet
 C_MountJournal.GetDisplayedMountInfoExtra # not-yet
 C_MythicPlus.GetRewardLevelFromKeystoneLevel # not-yet
@@ -567,9 +560,7 @@ C_QuestItemUse.CanUseQuestItemOnObject # not-yet
 C_QuestOffer.GetQuestRewardCurrencyInfo # not-yet
 C_QuestSession.SetQuestIsSuperTracked # not-yet
 C_RaidLocks.GetRedirectedDifficultyID # not-yet
-C_RecruitAFriend.ClaimNextReward # not-yet
 C_RecruitAFriend.RemoveRAFRecruit # not-yet
-C_RecruitAFriend.RequestUpdatedRecruitmentInfo # not-yet
 C_Reincarnation.GetReincarnatingCharacter # not-yet: temporary Lua workaround
 C_Reincarnation.IsReincarnating # not-yet: temporary Lua workaround
 C_Reincarnation.StartReincarnation # not-yet: temporary Lua workaround
@@ -684,7 +675,6 @@ C_Traits.GetConfigsByType # not-yet
 C_Traits.PurchaseAllRanks # not-yet
 C_Traits.TalentTestUnlearnSpells # not-yet
 C_Traits.TryPurchaseAllRanks # not-yet
-C_Transmog.ExtractTransmogIDList # not-yet
 C_TransmogCollection.GetAppearanceCameraIDBySource # intentionally-unsupported: 3D camera/model
 C_TransmogCollection.GetCategoryCollectedCount # not-yet
 C_TransmogCollection.GetCategoryTotal # not-yet

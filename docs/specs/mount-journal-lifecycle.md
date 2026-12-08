@@ -8,6 +8,8 @@ The mount journal and player movement state describe the same summon/dismiss tra
 - [ ] `SetIsFavorite` changes the favorite projection of the same mount ID and refreshes the original star. Clearing reverses the projection.
 - [ ] INFERRED: publish `PLAYER_MOUNT_DISPLAY_CHANGED`, `COMPANION_UPDATE` and a model-scene refresh when the mounted presentation changes; publish a journal search refresh after a favorite change. Native acknowledgment and notification order are unknown.
 
+- [ ] **VERIFIED (Retail 70688 native collector):** Variant reads preserve provider order and duplicate IDs, skip zero source rows, and return an empty collection with no provider. `MountJournalDocumentation.lua:53–65` declares the Lua array. The original Retail Trading Post consumes it at `Blizzard_PerksProgram.lua:508–530`; unknown-ID provider behavior remains **UNKNOWN**.
+
 ## Implementation inventory
 
 - `src/lua_api/globals/font_strings_collection/mount_journal.rs` — journal projections and mutations.
