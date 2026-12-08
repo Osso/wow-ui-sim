@@ -9,7 +9,9 @@ use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, native_frame_id_from_val, table_get,
 };
 use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
+use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
+use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
 const INACTIVE: u8 = 0;
@@ -75,7 +77,7 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     )
 }
 
-fn register_protected_check(state: &mut LuaState, namespace: Val) -> LuaResult<()> {
+fn register_protected_check(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     // Retail and Forever RestrictedActionsDocumentation.lua:11–25.
     table_set_rust_fn_static(
         state,
