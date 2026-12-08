@@ -85,6 +85,27 @@ fn quest_accept_confirmation_follows_offer_pvp_flag(env: &WowLuaEnv) {
 }
 }
 
+const CLEAR_FOCUS: &str = r#"
+    local first = CreateFrame('EditBox', nil, UIParent)
+    local second = CreateFrame('EditBox', nil, UIParent)
+    for _, box in ipairs({first, second}) do
+        box:SetAutoFocus(false)
+        box:SetFocus()
+        assert(box:HasFocus(), 'setup focused edit box')
+        GameEvent.HandleGlobalMouseEvent(nil, 'GLOBAL_MOUSE_DOWN', 'RightButton')
+        assert(box:HasFocus(), 'right click preserves focus')
+        GameEvent.HandleGlobalMouseEvent(nil, 'GLOBAL_MOUSE_DOWN', 'LeftButton')
+        assert(not box:HasFocus(), 'outside left click clears current focus')
+    end
+"#;
+
+prefork_full_ui_case! {
+fn outside_click_releases_each_current_keyboard_focus(env: &WowLuaEnv) {
+    env.state().borrow_mut().hovered_frame = None;
+    env.exec(CLEAR_FOCUS).unwrap();
+}
+}
+
 const ROLE_CHECK: &str = r#"
 A_Admin.SetLFGRoleCheck(LE_LFG_CATEGORY_LFD, 1, 5, 5, false)
 A_Admin.FireEvent('LFG_ROLE_CHECK_SHOW', false)
