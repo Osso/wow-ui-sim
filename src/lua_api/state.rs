@@ -1144,6 +1144,8 @@ macro_rules! build_empty_sim_state {
             #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
             allow_recent_allies_see_location: true,
             #[cfg(feature = "client-wowforever")]
+            stable_pet_diets: Default::default(),
+            #[cfg(feature = "client-wowforever")]
             stable_reads: crate::c_api::c_stable_info::forever::StableReadState::default(),
             #[cfg(feature = "interaction-dialogs")]
             interaction_dialogs: Default::default(),

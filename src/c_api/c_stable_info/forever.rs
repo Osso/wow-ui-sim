@@ -54,8 +54,44 @@ pub struct PetInfo {
     pub experience_needed: u32,
 }
 
+pub(crate) fn register_admin(
+    builder: crate::lua_bridge::TableBuilder,
+) -> LuaResult<crate::lua_bridge::TableBuilder> {
+    builder.set_function("SetStablePetFoodTypes", supply_food_types)
+}
+
+// INFERRED: supplied stable-slot diet observations, not a guessed family catalog.
+fn supply_food_types(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = u32::from_stack(state, 1)?;
+    let foods = (2..=(state.top - state.base) as i32)
+        .map(|index| String::from_stack(state, index))
+        .collect::<LuaResult<Vec<_>>>()?;
+    borrow_state_mut(state)?
+        .stable_pet_diets
+        .insert(slot, foods);
+    Ok(0)
+}
+
+fn food_types(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = u32::from_stack(state, 1)?;
+    let foods = borrow_state(state)?
+        .stable_pet_diets
+        .get(&slot)
+        .cloned()
+        .unwrap_or_default();
+    let result = create_table(state);
+    state.push(result);
+    for (index, food) in foods.iter().enumerate() {
+        let text = crate::lua_api::methods::create_string(state, food);
+        set_table_array(state, result, index as i64 + 1, text);
+    }
+    Ok(1)
+}
+
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_StableInfo")?;
+    // Forever StableInfoDocumentation.lua:73–86.
+    table_set_rust_fn_static(state, namespace, "GetStablePetFoodTypes", food_types)?;
     table_set_rust_fn_static(state, namespace, "GetNumStableSlots", get_num_stable_slots)?;
     table_set_rust_fn_static(
         state,

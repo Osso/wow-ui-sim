@@ -1392,6 +1392,8 @@ pub struct SimState {
     #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     pub allow_recent_allies_see_location: bool,
     #[cfg(feature = "client-wowforever")]
+    pub stable_pet_diets: std::collections::HashMap<u32, Vec<String>>,
+    #[cfg(feature = "client-wowforever")]
     pub stable_reads: crate::c_api::c_stable_info::forever::StableReadState,
     /// Server dialogs opened by host inputs (item text, petitions, instance locks).
     #[cfg(feature = "interaction-dialogs")]
