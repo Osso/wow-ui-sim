@@ -4,6 +4,8 @@
 //! https://wago.tools/db2/Achievement_Category/csv?build=12.1.5.70688&locale=enUS
 //! SHA-256: a54b5705b7cf3970380c23364e86be2e3a4c562e59aad7ef82afecc5e888fc4a
 pub const SUMMARY_ROWS: &[(i32, &str, &str, i32, i32, u32)] = &[
+    (7, "Level 20", "Reach level 20.", 10, 2097156, 236563),
+    (42, "Eastern Kingdoms Explorer", "Explore the regions of Eastern Kingdoms.", 25, 131072, 236759),
     (116, "Professional Journeyman", "Obtain 150 skill points in a \"Classic\" category of a primary profession.", 10, 0, 134327),
     (503, "50 Quests Completed", "Complete 50 quests.", 10, 131072, 236664),
     (513, "100 Honorable Kills", "Get 100 honorable kills.", 10, 131072, 236648),

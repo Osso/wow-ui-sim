@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BUILD = "12.1.5.70688"
 SOURCE = ROOT / "data/db2" / f"retail-{BUILD}"
 OUTPUT = ROOT / "crates/sim-data-profile/data/achievement_summary_retail.rs"
-MISSING_SUMMARY_IDS = {116, 503, 513, 545, 948, 1017}
+MISSING_SUMMARY_IDS = {7, 42, 116, 503, 513, 545, 948, 1017}
 
 
 def rows(table):

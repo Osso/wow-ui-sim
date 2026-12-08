@@ -83,9 +83,18 @@ pub struct SpellRequest {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AchievementLink {
+    pub id: u32,
+    pub character_guid: Option<String>,
+    pub completed: Option<bool>,
+    pub date: Option<[u32; 3]>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum HyperlinkRequest {
     Item(ItemRequest),
     Spell(SpellRequest),
+    Achievement(AchievementLink),
     Currency {
         id: u32,
         quantity: i32,
@@ -169,8 +178,8 @@ fn parse_payload(
         Marker::Spell => parse_spell_request(&mut fields, options)?,
         Marker::Trade => parse_trade_request(payload)?,
         Marker::Keystone => parse_keystone_request(&mut fields)?,
-        Marker::Achievement if cfg!(feature = "client-wowforever") => {
-            parse_single_numeric_request(marker, &mut fields)?
+        Marker::Achievement if achievement_link_enabled() => {
+            HyperlinkRequest::Achievement(parse_achievement_link(&mut fields)?)
         }
         Marker::Unit | Marker::Achievement | Marker::InstanceLock => HyperlinkRequest::Unmodelled {
             marker,
@@ -178,6 +187,21 @@ fn parse_payload(
         },
         _ => parse_single_numeric_request(marker, &mut fields)?,
     })
+}
+
+fn achievement_link_enabled() -> bool {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
+}
+
+// VERIFIED R88h220: the linked record, character and completion/date determine
+// the status. INFERRED: decode these fields using the existing link layout.
+fn parse_achievement_link(fields: &mut std::str::Split<'_, char>) -> Option<AchievementLink> {
+    let id = next_number(fields)?;
+    let character_guid = fields.next().map(str::to_owned);
+    let completed = next_number(fields).map(|value| value != 0);
+    let date = (|| Some([next_number(fields)?, next_number(fields)?, next_number(fields)?]))();
+    Some(AchievementLink { id, character_guid, completed, date })
 }
 
 fn parse_item_request(payload: &str, options: &RequestOptions) -> Option<HyperlinkRequest> {
