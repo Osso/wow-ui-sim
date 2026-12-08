@@ -10,9 +10,11 @@ for _, case in ipairs({{1459,2},{10157,31}}) do
     tip:Hide(); tip:ClearHandlerInfo(); tip:ClearLines()
     click(chat,payload,text,'LeftButton'); A_Admin.AdvanceTime(.4)
     assert(tip:IsVisible() and tip:GetLeftLine(1):GetText()=='Arcane Intellect')
-    assert(tip:GetRightLine(1):GetText()==rank,'missing distinct rank '..rank)
+    local right=tip:GetRightLine(1)
+    assert(not right or not right:GetText() or right:GetText()=='','unexpected rank text on right: '..rank)
     local found=false
     for i=1,tip:NumLines() do
+        assert(tip:GetLeftLine(i):GetText() ~= rank, 'unexpected rank row')
         found=found or tip:GetLeftLine(i):GetText()==("Increases the target's Intellect by %d for 1 hour."):format(points)
     end
     assert(found,'missing distinct rank description '..rank)
