@@ -1362,23 +1362,43 @@ fn lane22_immediate_world_ping_selects_at_cursor() {
 fn lane22_stabled_pet_diet_tooltip_uses_two_food_lists() {
     let env = startup();
     env.exec(STABLE_DIET).unwrap();
+    for (slot, family) in [(2, "Cat"), (3, "Turtle")] {
+        env.state().borrow_mut().stable_reads.pets.insert(slot, diet_pet(family, slot));
+    }
+    env.exec(STABLE_DIET_ROWS).unwrap();
+}
+
+fn diet_pet(family: &str, slot: u32) -> wow_ui_sim::c_api::c_stable_info::forever::PetInfo {
+    wow_ui_sim::c_api::c_stable_info::forever::PetInfo {
+        native_record_id: slot, native_flags: 2, icon: 132203,
+        name: family.into(), level: 42, family_name: family.into(),
+        specialization: String::new(), pet_type: "Beast".into(),
+        pet_abilities: vec![], spec_abilities: vec![], display_id: 1166,
+        is_favorite: false, is_exotic: false, ui_model_scene_id: 718,
+        pet_number: slot, creature_id: 299, spec_id: 1, loyalty_level: 6,
+        loyalty_name: "Best Friend".into(), happiness_level: 3, experience: 0,
+        experience_needed: 0,
+    }
 }
 
 const STABLE_DIET: &str = r#"
     assert(C_AddOns.IsAddOnLoaded('Blizzard_FrameXML'))
-    local f = CreateFrame('Frame', nil, UIParent)
-    Mixin(f, PetHappinessIndicatorMixin)
-    f.tooltipData = { happiness = 3 }
-    f.stabledPetID = 2
-    f:OnEnter()
+    DietIndicator = CreateFrame('Frame', nil, UIParent)
+    Mixin(DietIndicator, PetHappinessIndicatorMixin)
+    DietIndicator.tooltipData = { happiness = 3 }
+    DietIndicator.stabledPetID = 2
+    DietIndicator:OnEnter()
     assert(GameTooltipTextLeft2:GetText() == PET_DIET_TEMPLATE:format(NONE))
-    A_Admin.SetStablePetFoodTypes(2, 'Meat', 'Fish')
-    A_Admin.SetStablePetFoodTypes(3, 'Fruit')
-    for slot, text in pairs({[2] = 'Meat' .. PET_FOOD_DELIMIT .. 'Fish', [3] = 'Fruit'}) do
+"#;
+
+const STABLE_DIET_ROWS: &str = r#"
+    -- Native order unknown; simulator uses food ID order from retained data.
+    local expected = {[2] = {'Meat','Fish'}, [3] = {'Fish','Fungus','Fruit','Raw Fish'}}
+    for slot, foods in pairs(expected) do
         GameTooltip:Hide()
-        f.stabledPetID = slot
-        f:OnEnter()
-        assert(GameTooltipTextLeft2:GetText() == PET_DIET_TEMPLATE:format(text))
+        DietIndicator.stabledPetID = slot
+        DietIndicator:OnEnter()
+        assert(GameTooltipTextLeft2:GetText() == PET_DIET_TEMPLATE:format(table.concat(foods, PET_FOOD_DELIMIT)))
     end
 "#;
 
