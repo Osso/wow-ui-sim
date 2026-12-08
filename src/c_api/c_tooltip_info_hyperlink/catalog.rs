@@ -10,24 +10,101 @@ use crate::lua_api::globals::missing_surface::tooltip_info::{
 use crate::lua_api::methods::{borrow_state, table_set};
 use rilua::{LuaResult, Val, vm::state::LuaState};
 
-// INFERRED (R88h212): only the known catalog title. Native completion,
-// criteria and other achievement rows are UNKNOWN.
-pub(super) fn achievement(state: &mut LuaState, id: u32) -> LuaResult<Option<Val>> {
-    const ACHIEVEMENT: f64 = 12.0; // Forever TooltipInfoSharedDocumentation.lua:108.
-    const PLAIN_LINE: f64 = 0.0; // TooltipDataLineType.None, line 34.
-    let Ok(achievement_id) = i32::try_from(id) else {
+// VERIFIED R88h220: Retail and Forever declare Achievement type 12.
+// Native criteria and unknown-ID publication remain UNKNOWN.
+pub(super) fn achievement(
+    state: &mut LuaState,
+    link: &super::parse::AchievementLink,
+) -> LuaResult<Option<Val>> {
+    let Ok(id) = i32::try_from(link.id) else {
         return Ok(None);
     };
-    let name = borrow_state(state)?
-        .achievements
-        .get(&achievement_id)
-        .map(|entry| entry.name.clone());
-    let Some(name) = name else {
+    let record = borrow_state(state)?.achievements.get(&id).cloned();
+    let Some(record) = record else {
         return Ok(None);
     };
-    let tooltip = compose_tooltip(state, ACHIEVEMENT, Some(f64::from(id)));
-    append_line(state, tooltip, PLAIN_LINE, &name, None);
+    let tooltip = compose_tooltip(state, 12.0, Some(f64::from(link.id)));
+    append_line(state, tooltip, 0.0, &record.name, None);
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        let saved_top = state.top;
+        state.push(tooltip);
+        let result = append_retail_achievement_rows(state, tooltip, link, &record.description);
+        state.top = saved_top;
+        result?;
+    }
     Ok(Some(tooltip))
+}
+
+fn append_retail_achievement_rows(
+    state: &mut LuaState,
+    tooltip: Val,
+    link: &super::parse::AchievementLink,
+    description: &str,
+) -> LuaResult<()> {
+    append_line(state, tooltip, 1.0, " ", None);
+    let status = achievement_status(state, link)?;
+    append_line(state, tooltip, 0.0, &status, None);
+    append_line(state, tooltip, 1.0, " ", None);
+    let line = append_line(state, tooltip, 0.0, description, None);
+    table_set(state, line, "wrapText", Val::Bool(true));
+    Ok(())
+}
+
+fn achievement_status(
+    state: &mut LuaState,
+    link: &super::parse::AchievementLink,
+) -> LuaResult<String> {
+    let name = linked_character_name(state, link.character_guid.as_deref())?;
+    match (name, link.completed, link.date) {
+        (Some(name), Some(false), _) => {
+            crate::lua_api::globals::missing_surface::tooltip_info::format_global_text(
+                state,
+                "ACHIEVEMENT_TOOLTIP_IN_PROGRESS",
+                &name,
+            )
+        }
+        (Some(name), Some(true), Some([month, day, year])) => {
+            format_earned_status(state, &name, month, day, year)
+        }
+        _ => global_text(state, "RETRIEVING_DATA")
+            .ok_or_else(|| rilua::runtime_error("Missing RETRIEVING_DATA")),
+    }
+}
+
+fn linked_character_name(state: &LuaState, guid: Option<&str>) -> LuaResult<Option<String>> {
+    let sim = borrow_state(state)?;
+    if guid == Some(crate::lua_api::state::SEEDED_LOCAL_CHARACTER_GUID) {
+        return Ok(Some(sim.player.name.clone()));
+    }
+    Ok(sim
+        .social_friends
+        .iter()
+        .find(|friend| guid == Some(friend.guid.as_str()))
+        .map(|friend| friend.name.clone()))
+}
+
+fn format_earned_status(
+    state: &mut LuaState,
+    name: &str,
+    month: u32,
+    day: u32,
+    year: u32,
+) -> LuaResult<String> {
+    use crate::lua_api::methods::{call_function_state, create_string, val_to_string};
+    let format = crate::c_api::global_val(state, "format");
+    let template = crate::c_api::global_val(state, "ACHIEVEMENT_TOOLTIP_COMPLETE");
+    let name = create_string(state, name);
+    // INFERRED: the simulator's generated links carry a four-digit year.
+    let args = [
+        template,
+        name,
+        Val::Num(f64::from(month)),
+        Val::Num(f64::from(day)),
+        Val::Num(f64::from(year % 100)),
+    ];
+    let result = call_function_state(state, format, &args)?;
+    val_to_string(state, result)
+        .ok_or_else(|| rilua::runtime_error("Invalid achievement completion text"))
 }
 
 pub(super) fn artifact(

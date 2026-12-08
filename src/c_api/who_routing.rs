@@ -160,16 +160,27 @@ pub(crate) fn matches_retail_typed_filter(
     query: &str,
 ) -> Option<bool> {
     if let Some(class_filter) = query.strip_prefix("c-") {
-        return Some(
-            class
-                .to_lowercase()
-                .contains(class_filter.trim_matches('"')),
-        );
+        return Some(matches_class_and_level(class, level, class_filter));
     }
     if let Some(race_filter) = query.strip_prefix("r-") {
         return Some(race.to_lowercase().contains(race_filter.trim_matches('"')));
     }
     parse_level_range(query).map(|range| range.contains(&level))
+}
+
+// INFERRED: class plus trailing range intersects the two local predicates.
+// Native grammar UNKNOWN (R88h220). Warcraft Wiki's Who List documents
+// combined c-"Priest" 30-40 syntax: https://warcraft.wiki.gg/wiki/Who_list
+// Preserve the simulator's existing unquoted class selector as well.
+fn matches_class_and_level(class: &str, level: i32, filter: &str) -> bool {
+    let (class_filter, range) = filter
+        .rsplit_once(' ')
+        .and_then(|(name, levels)| Some((name, parse_level_range(levels)?)))
+        .map_or((filter, None), |(name, range)| (name, Some(range)));
+    class
+        .to_lowercase()
+        .contains(class_filter.trim_matches('"'))
+        && range.is_none_or(|range| range.contains(&level))
 }
 
 fn level_matches(level: i32, levels: &str) -> bool {
