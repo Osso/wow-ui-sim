@@ -241,6 +241,7 @@ pub struct PossessActionSlot {
 pub struct ActionBarStateInfo {
     /// Supplied keyring UI capability; false is empty-host policy, not a native default.
     pub keyring_ui_enabled: bool,
+    pub interrupt_spell_ids: std::collections::HashSet<u32>,
     pub busy: bool,
     pub current_state: i32,
     /// Drives `C_ActionBar.IsPossessBarVisible()`. True while a
@@ -261,6 +262,7 @@ impl Default for ActionBarStateInfo {
     fn default() -> Self {
         Self {
             keyring_ui_enabled: false,
+            interrupt_spell_ids: Default::default(),
             busy: false,
             current_state: 1,
             possess_bar_visible: false,

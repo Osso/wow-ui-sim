@@ -65,6 +65,8 @@ pub struct GuildRenameStatus {
     pub reserved_name_expiration_time: f64,
 }
 
+pub type GuildRecipeQuery = (i32, i32, Option<i32>);
+
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     if ACTIVE == ClientProfile::Wrath {
         return Ok(());

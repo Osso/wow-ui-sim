@@ -22,6 +22,7 @@ struct GuildEventSeed {
 /// function is what `SimState::Default` reaches for.
 pub fn seeded_world_state() -> WorldState {
     let mut ws = WorldState {
+        lfg_available_languages: vec!["enUS".into()],
         zone_name: "Stormwind City".into(),
         zone_id: 1519,
         sub_zone_name: "Trade District".into(),

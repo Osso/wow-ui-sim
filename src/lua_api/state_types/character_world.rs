@@ -536,6 +536,11 @@ pub struct MirrorTimer {
 /// by `SimState::Default`.
 #[derive(Debug, Default, Clone)]
 pub struct WorldState {
+    pub guild_recipe_member_requests: Vec<(String, i32)>,
+    pub guild_recipe_query_results: HashMap<crate::c_api::c_guild_info::GuildRecipeQuery, i32>,
+    pub lfg_available_languages: Vec<String>,
+    pub modified_instances: HashMap<u32, crate::c_api::modified_instance::ModifiedInstanceInfo>,
+    pub mount_creature_display_ids: HashMap<u32, Vec<u32>>,
     pub zone_name: String,
     pub zone_id: i32,
     pub sub_zone_name: String,

@@ -364,13 +364,11 @@ pub(super) fn get_available_roles(state: &mut LuaState) -> LuaResult<u32> {
 
 /// `GetAvailableLanguageSearchFilter()` -> array of language strings.
 pub(super) fn get_available_language_search_filter(state: &mut LuaState) -> LuaResult<u32> {
+    let languages = borrow_state(state)?.world.lfg_available_languages.clone();
     let result = create_table(state);
-    if let Val::Table(table_ref) = result {
-        let lang = state.gc.intern_string_static(b"enUS");
-        if let Some(table) = state.gc.tables.get_mut(table_ref) {
-            let _ = table.raw_set(Val::Num(1.0), Val::Str(lang), &state.gc.string_arena);
-        }
-        state.gc.barrier_back(table_ref);
+    for (index, language) in languages.iter().enumerate() {
+        let value = create_string(state, language);
+        crate::c_api::helpers::set_table_array(state, result, index as i64 + 1, value);
     }
     state.push(result);
     Ok(1)
