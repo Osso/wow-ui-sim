@@ -1,3 +1,7 @@
+## [2026-12-07] implementation | Retail WoW Token confirmations
+
+Recorded the auction quote, redemption and logout presentation boundaries in [[consumer-selection-and-red-proof]].
+
 ## [2026-12-07] implementation | Retail secure combat log
 
 Recorded R88h206’s combat-log count, seek, publication, and refusal boundaries in [[combat-log-history]].

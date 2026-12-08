@@ -1,3 +1,7 @@
+// The synthetic account fulfillment in this fixture is the legacy profile model.
+// Retail observations and pending decisions are tested through Blizzard's dialogs.
+#![cfg(not(feature = "client-retail"))]
+
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 const WOWTOKEN_SECURE_SCRIPT: &str = r#"

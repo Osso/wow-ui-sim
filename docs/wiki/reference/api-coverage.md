@@ -38,7 +38,7 @@ Default behavior for missing methods (returning nil/false/0) is provided directl
 
 All missing methods are in niche or expansion-specific systems:
 
-**Store/Token** (39 methods) — C_StoreSecure, C_WowTokenSecure — glue-screen login/purchase flows, not needed for in-game addon testing.
+**Store/Token** — `C_StoreSecure` and the remaining `C_WowTokenSecure` gaps. Both Glue and Game have token consumers; see [Retail token confirmations](../../specs/retail-wow-token-confirmations.md).
 
 **Housing** (20 methods) — C_HousingCatalog, C_HouseExterior, C_HousingCustomizeMode, C_HousingDecor, C_HousingNeighborhood — new TWW expansion system.
 

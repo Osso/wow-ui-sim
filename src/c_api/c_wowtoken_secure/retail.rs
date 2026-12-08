@@ -2,8 +2,8 @@
 
 use super::{TokenAuctionDecision, TokenAuctionSide};
 use crate::c_api::{global_val, register_namespace_function_from_r88y};
-use crate::lua_api::globals::security::set_secure_env_key_state;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut};
+use crate::lua_api::globals::security::{secure_env_table, set_secure_env_key_state};
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_get};
 use crate::lua_bridge::FromStack;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
@@ -16,8 +16,10 @@ const MEMBERS: &[(&str, rilua::RustFn)] = &[
     ("ConfirmSellToken", confirm_sell),
     ("GetGameTimeRedemptionInfo", game_time_redemption_info),
     ("GetPriceLockDuration", price_lock_duration),
+    ("GetTokenCount", owned_token_count),
     ("IsRedemptionStillValid", redemption_is_valid),
     ("RedeemToken", request_redemption),
+    ("RedeemTokenConfirm", submit_redemption),
     ("WillKickFromWorld", redemption_logs_out),
 ];
 
@@ -94,6 +96,12 @@ fn price_lock_duration(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+fn owned_token_count(state: &mut LuaState) -> LuaResult<u32> {
+    let count = borrow_state(state)?.wow_token.owned_token_count;
+    state.push(Val::Num(f64::from(count)));
+    Ok(1)
+}
+
 fn redemption_is_valid(state: &mut LuaState) -> LuaResult<u32> {
     let available = {
         let sim = borrow_state(state)?;
@@ -105,7 +113,7 @@ fn redemption_is_valid(state: &mut LuaState) -> LuaResult<u32> {
 
 fn request_redemption(state: &mut LuaState) -> LuaResult<u32> {
     let kind = i32::from_stack(state, 1)?;
-    if !is_supported_redemption(state, kind) {
+    if !is_supported_redemption(state, kind)? {
         return Ok(0);
     }
     let mut sim = borrow_state_mut(state)?;
@@ -115,14 +123,27 @@ fn request_redemption(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-fn is_supported_redemption(state: &mut LuaState, kind: i32) -> bool {
-    [
+fn is_supported_redemption(state: &mut LuaState, kind: i32) -> LuaResult<bool> {
+    let secure = Val::Table(secure_env_table(state)?);
+    let supported = [
         "LE_TOKEN_REDEEM_TYPE_GAME_TIME",
         "LE_TOKEN_REDEEM_TYPE_BALANCE",
     ]
     .iter()
-    .map(|name| global_val(state, name))
-    .any(|value| matches!(value, Val::Num(id) if id == f64::from(kind)))
+    .map(|name| table_get(state, secure, name))
+    .any(|value| matches!(value, Val::Num(id) if id == f64::from(kind)));
+    Ok(supported)
+}
+
+fn submit_redemption(state: &mut LuaState) -> LuaResult<u32> {
+    let kind = i32::from_stack(state, 1)?;
+    let mut sim = borrow_state_mut(state)?;
+    let token = &mut sim.wow_token;
+    if token.owned_token_count > 0 && token.secure.pending_redemption == Some(kind) {
+        token.secure.pending_redemption = None;
+        token.secure.submitted_redemption = Some(kind);
+    }
+    Ok(0)
 }
 
 fn redemption_logs_out(state: &mut LuaState) -> LuaResult<u32> {

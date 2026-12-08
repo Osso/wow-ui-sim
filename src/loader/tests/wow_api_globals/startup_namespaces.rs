@@ -157,10 +157,16 @@ fn test_startup_service_namespaces_exist() {
 }
 
 fn assert_voice_and_calendar_namespaces(env: &WowLuaEnv) {
-    let (voice_count, transcription): (i64, bool) = env.eval(STARTUP_VOICE_READS).unwrap();
-    assert_eq!(voice_count, 0);
-    assert!(!transcription);
-    let (day, tomorrow, weekly_reset): (i64, i64, i64) = env.eval(STARTUP_CALENDAR_READS).unwrap();
+    let (voices, count, transcription, allowed): (String, i64, String, bool) =
+        env.eval(STARTUP_VOICE_READS).unwrap();
+    assert_eq!(voices, "function");
+    assert_eq!(count, 0);
+    assert_eq!(transcription, "function");
+    assert!(!allowed);
+    let (calendar, day, tomorrow, reset, weekly_reset): (String, i64, i64, String, i64) =
+        env.eval(STARTUP_CALENDAR_READS).unwrap();
+    assert_eq!(calendar, "table");
+    assert_eq!(reset, "function");
     assert!(day > 0);
     assert_eq!(tomorrow, day + 1);
     let expected = if cfg!(any(feature = "client-retail", feature = "client-wowforever")) {
@@ -172,13 +178,15 @@ fn assert_voice_and_calendar_namespaces(env: &WowLuaEnv) {
 }
 
 const STARTUP_VOICE_READS: &str = r#"
-    return #C_VoiceChat.GetTtsVoices(), C_VoiceChat.IsTranscriptionAllowed()
+    return type(C_VoiceChat.GetTtsVoices), #C_VoiceChat.GetTtsVoices(),
+        type(C_VoiceChat.IsTranscriptionAllowed), C_VoiceChat.IsTranscriptionAllowed()
 "#;
 
 const STARTUP_CALENDAR_READS: &str = r#"
     local now = C_DateAndTime.GetCurrentCalendarTime()
     local tomorrow = C_DateAndTime.AdjustTimeByDays(now, 1)
-    return now.monthDay, tomorrow.monthDay, C_DateAndTime.GetWeeklyResetStartTime()
+    return type(now), now.monthDay, tomorrow.monthDay,
+        type(C_DateAndTime.GetWeeklyResetStartTime), C_DateAndTime.GetWeeklyResetStartTime()
 "#;
 
 fn assert_startup_shop(env: &WowLuaEnv) {
@@ -189,19 +197,28 @@ fn assert_startup_shop(env: &WowLuaEnv) {
     if shop_available {
         env.set_server_mirrored_cvar("shop2Enabled", "1").unwrap();
     }
-    let (enabled, new_products): (bool, bool) = env
-        .eval("return C_CatalogShop.IsShop2Enabled(), C_CatalogShop.HasNewProducts()")
+    let (shop, enabled, products, new_products): (String, bool, String, bool) = env
+        .eval(r#"return type(C_CatalogShop.IsShop2Enabled), C_CatalogShop.IsShop2Enabled(),
+            type(C_CatalogShop.HasNewProducts), C_CatalogShop.HasNewProducts()"#)
         .unwrap();
+    assert_eq!(shop, "function");
+    assert_eq!(products, "function");
     assert_eq!(enabled, shop_available);
     assert!(!new_products);
 }
 
 fn assert_startup_secure_token_defaults(env: &WowLuaEnv) {
-    let (lock_seconds, owned): (i64, i64) = env
-        .eval("return C_WowTokenSecure.GetPriceLockDuration(), C_WowTokenSecure.GetTokenCount()")
+    let (lock, lock_seconds, owned): (String, i64, i64) = env
+        .eval(r#"return type(C_WowTokenSecure.GetPriceLockDuration),
+            C_WowTokenSecure.GetPriceLockDuration(), C_WowTokenSecure.GetTokenCount()"#)
         .unwrap();
-    let expected_lock = if crate::client_profile::is_active_retail_12_1_5() { 0 } else { 900 };
-    assert_eq!((lock_seconds, owned), (expected_lock, 2));
+    let expected = if crate::client_profile::is_active_retail_12_1_5() {
+        (0, 0)
+    } else {
+        (900, 2)
+    };
+    assert_eq!(lock, "function");
+    assert_eq!((lock_seconds, owned), expected);
 }
 
 }

@@ -4,11 +4,11 @@ The Retail WoW Token UI reads account observations and submits decisions about p
 
 ## What it must do
 
-- [ ] INFERRED: The buy and sell dialogs consume only a pending quote of the matching side; each accept or decline records the original quote and decision.
-- [ ] INFERRED: The confirmation dialog uses the supplied quote's remaining seconds, not a fixed countdown.
-- [ ] INFERRED: The redemption button starts a request only when the player owns a token. Cancel clears the pending request without changing inventory.
-- [ ] INFERRED: Confirmation submits only the matching pending redemption. The original dialog distinguishes empty inventory from inventory with an owned token.
-- [ ] INFERRED: Redemption dates, subscription wording and logout warnings reflect supplied account observations.
+- [x] INFERRED: The buy and sell dialogs consume only a pending quote of the matching side; each accept or decline records the original quote and decision.
+- [x] INFERRED: The confirmation dialog uses the supplied quote's remaining seconds, not a fixed countdown.
+- [x] INFERRED: The redemption button starts a request only when the player owns a token. Cancel clears the pending request without changing inventory.
+- [x] INFERRED: Confirmation submits only the matching pending redemption. The original dialog distinguishes empty inventory from inventory with an owned token.
+- [x] INFERRED: Redemption dates, subscription wording and logout warnings reflect supplied account observations.
 
 ## How it works
 
