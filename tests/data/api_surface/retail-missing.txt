@@ -811,7 +811,6 @@ GetBestFlexRaidChoice # not-yet
 GetCompanionInfo # not-yet
 GetCurrentEventID # not-yet
 GetCurrentGraphicsSetting # not-yet
-GetCurrentKeyBoardFocus # not-yet
 GetCurrentLevelFeatures # not-yet
 GetCurrentScaledResolution # not-yet
 GetDailyQuestsCompleted # not-yet
