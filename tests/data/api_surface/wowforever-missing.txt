@@ -379,8 +379,6 @@ C_LegendaryCrafting.MakeRuneforgeCraftDescription # not-yet
 C_LegendaryCrafting.UpgradeRuneforgeLegendary # not-yet
 C_LevelSquish.ConvertFollowerLevel # not-yet
 C_LevelSquish.ConvertPlayerLevel # not-yet
-C_LiveEvent.OnLiveEventBannerClicked # not-yet: Glue click notification has no modeled dispatcher
-C_LiveEvent.OnLiveEventPopupClicked # not-yet: Glue click notification has no modeled dispatcher
 C_LobbyMatchmakerInfo.AbandonQueue # not-yet
 C_LobbyMatchmakerInfo.EnterQueue # not-yet
 C_LobbyMatchmakerInfo.GetCurrQueuePlaylistEntry # not-yet
@@ -434,14 +432,9 @@ C_PhotoSharing.UploadPhotoToService # not-yet
 C_Ping.GetCooldownInfo # not-yet
 C_Ping.SendMacroPing # not-yet: temporary Lua workaround
 C_Ping.TogglePingListener # not-yet
-C_PingSecure.ClearHitTestPingInfo # not-yet: native secure environment only
-C_PingSecure.DisplayError # not-yet: native secure environment only
-C_PingSecure.GetTargetPingReceiver # not-yet: native secure environment only
-C_PingSecure.SendHitTestPing # not-yet: native secure environment only
 C_PingSecure.SendPlayerItemPing # not-yet: native secure environment only
 C_PingSecure.SendPlayerSpellCategoryPing # not-yet: native secure environment only
 C_PingSecure.SendPlayerSpellPing # not-yet: native secure environment only
-C_PingSecure.SendUnitPing # not-yet: native secure environment only
 C_PingSecure.SetHitTestPingTarget # not-yet: native secure environment only
 C_PingSecure.SetHitTestTargetAndSendPing # not-yet: native secure environment only
 C_PlayerInfo.GetPetStableCreatureDisplayInfoID # not-yet
@@ -584,7 +577,6 @@ C_WowSurvey.OpenSurvey # not-yet
 C_WowSurvey.TriggerSurveyServe # not-yet
 C_WowTokenUI.StartTokenSell # not-yet
 C_XMLUtil.GetTemplates # not-yet
-CanUpgradeToCurrentExpansion # not-yet
 CancelPendingEquip # not-yet
 CancelPreloadingMovie # not-yet
 CaseAccentInsensitiveParse # not-yet
@@ -609,12 +601,10 @@ GetMaximumExpansionLevel # not-yet
 GetMouseButtonName # not-yet
 GetNumDeclensionSets # not-yet
 GetRealmID # not-yet: temporary Lua workaround
-GetRuneCooldown # not-yet
 GetRuneCount # not-yet
 GetScriptBucketThrottleLimits # not-yet
 GetSourceLocation # not-yet
 GetUnitEmpowerMinHoldTime # not-yet
-HasFullControl # not-yet
 Is64BitClient # not-yet
 IsDebugBuild # not-yet
 IsDemonHunterAvailable # not-yet
