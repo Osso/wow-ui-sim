@@ -529,6 +529,21 @@ fn forever_merchant_confirmation_sells_distinct_cursor_stacks() {
     forever_game_env().exec(CURSOR_SALE).unwrap();
 }
 
+const REMOVE_RECRUIT: &str = r#"
+    local popup = assert(StaticPopup_Show('CONFIRM_RAF_REMOVE_RECRUIT', 'Recruit', nil, %GUID%))
+    local yes, edit = popup:GetButton1(), popup:GetEditBox()
+    local changed = StaticPopupDialogs.CONFIRM_RAF_REMOVE_RECRUIT.EditBoxOnTextChanged
+    assert(popup:IsShown() and not yes:IsEnabled())
+    edit:SetText('wrong')
+    changed(edit)
+    assert(not yes:IsEnabled())
+    edit:SetText(REMOVE_RECRUIT_CONFIRM_STRING)
+    changed(edit)
+    assert(yes:IsEnabled())
+    yes:Click()
+    assert(not popup:IsShown())
+"#;
+
 #[test]
 fn forever_raf_confirmation_removes_selected_recruit() {
     let env = forever_game_env();
@@ -536,7 +551,7 @@ fn forever_raf_confirmation_removes_selected_recruit() {
     let second = "WowAccount-2002-2";
     env.state().borrow_mut().raf_recruit_accounts = [first.into(), second.into()].into();
     for guid in [first, second] {
-        env.exec(&format!("StaticPopupDialogs.CONFIRM_RAF_REMOVE_RECRUIT.OnAccept(nil, {guid:?})")).unwrap();
+        env.exec(&REMOVE_RECRUIT.replace("%GUID%", &format!("{guid:?}"))).unwrap();
         assert!(!env.state().borrow().raf_recruit_accounts.contains(guid));
         if guid == first {
             assert!(env.state().borrow().raf_recruit_accounts.contains(second));
