@@ -396,6 +396,7 @@ macro_rules! build_empty_sim_state {
             report_major_categories: HashMap::new(),
             report_minor_categories: HashMap::new(),
             pending_player_reports: $collections.pending_player_reports,
+            submitted_reports: Vec::new(),
             message_frames: $collections.message_frames,
             on_update_frames: $collections.on_update_frames,
             pending_scroll_range_updates: HashSet::new(),

@@ -161,7 +161,6 @@ const REPORT_SUBMISSION: &str = r#"
         ReportFrame.minorCategoryFlags:ClearAll()
         ReportFrame.Comment.EditBox:SetText('Report probe '..kind)
         ReportFrame:SendReport()
-        A_Admin.AdvanceTime(.1)
         assert(results[#results][1] == Enum.SendReportResult.Success and results[#results][2] == kind, 'report response must preserve the submitted type')
         assert(ReportFrame.ThankYouText:IsShown(), 'original report confirmation must show')
     end
@@ -171,11 +170,19 @@ const REPORT_SUBMISSION: &str = r#"
 prefork_full_ui_case! {
 fn report_frame_submits_distinct_report_types(env: &WowLuaEnv) {
     env.exec(REPORT_SUBMISSION).unwrap();
+    let sim = env.state().borrow();
+    let reports = &sim.submitted_reports;
+    assert_eq!(reports.len(), 2);
+    assert_ne!(reports[0].comment, reports[1].comment);
+    assert_eq!(reports[0].battle_net_id, Some(91));
+    assert_eq!(reports[1].target_guid.as_deref(), Some("Player-1-00000042"));
+    assert_eq!(reports[1].crafting_order_id.as_deref(), Some("42"));
 }
 }
 
 prefork_full_ui_case! {
 fn retail_equipment_click_opens_each_socketed_item(env: &WowLuaEnv) {
+    env.exec("A_Admin.SetManualClock(100)").unwrap();
     env.exec(include_str!("fixtures/forever_visible_ui_22/socket.lua")).unwrap();
 }
 }
