@@ -83,7 +83,7 @@ prefork_full_ui_case! {
 fn equipped_repair_hover_uses_supplied_native_stages(env: &WowLuaEnv) {
     env.state().borrow_mut().merchant_repair_pricing = Some(repair_pricing());
     replay(env, "local wear, cost = 95, 2", REPAIR);
-    replay(env, "local wear, cost = 85, 6", REPAIR);
+    env.exec(&["local wear, cost = 85, 6", REPAIR].join("\n")).unwrap();
 }
 }
 
@@ -109,6 +109,7 @@ fn assert_repair_button_quote(env: &WowLuaEnv, expected: i64) {
 prefork_full_ui_case! {
 fn repair_all_button_reads_discount_and_row_success(env: &WowLuaEnv) {
     use wow_ui_sim::c_api::merchant_repair::RepairDiscount;
+    env.exec(START).unwrap();
     env.exec(REPAIR_BUTTON_SETUP).unwrap();
     for (discount, expected) in [(None, 5), (Some(RepairDiscount::FactionTier(4)), 5), (Some(RepairDiscount::FactionTier(5)), 4), (Some(RepairDiscount::FactionTier(6)), 4), (Some(RepairDiscount::FactionTier(7)), 4)] {
         let mut pricing = repair_pricing();
