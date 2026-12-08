@@ -26,3 +26,8 @@ Retail's original `UIErrorsFrame` selects a vocal error or ordinary sound kit fr
 ## Out of scope
 
 Native message-to-vocal mapping, sound hotfixes, exact sound eligibility and mixer routing, and subtype handling beyond the existing playback sink are UNKNOWN. Selection and headless request observation are not proof of audible playback. Other profiles keep their previous behavior.
+
+## Forever supplied vocal error sounds
+
+- **VERIFIED:** Forever `Blizzard_UIErrorsFrame/Blizzard_UIErrorsFrame.toc:2–5` selects `Mainline/UIErrorsFrame.lua:146–156`, which uses `GetGameMessageInfo` and `C_Sound.PlayVocalErrorSound`; declarations are `GameErrorDocumentation.lua:10` and `SoundDocumentation.lua:91`.
+- **INFERRED:** the existing message metadata API is shared with Forever. For a supplied voice ID, submit its host-supplied sound kit through the existing Rust sound request sink when all sound, dialogue and error speech are enabled. Without a supplied mapping or with speech disabled, do not request a vocal sound. Message display remains owned by Blizzard Lua. Native selection and catalog are UNKNOWN.
