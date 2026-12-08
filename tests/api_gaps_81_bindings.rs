@@ -209,18 +209,43 @@ fn hostile_player_bindings_cycle_live_players_in_both_directions(env: &WowLuaEnv
 }
 }
 
+fn assert_ground_speed(env: &WowLuaEnv, expected: f64, run: f64) {
+    let observed = env
+        .eval::<(f64, f64)>("local current, run = GetUnitSpeed('player'); return current, run")
+        .unwrap();
+    assert_eq!(observed, (expected, run));
+}
+
+fn toggle_walk(env: &WowLuaEnv) {
+    run_binding(env, "TOGGLERUN", "down");
+}
+
+const WALK_MODE_PRIORITY: &str = r#"
+    A_Admin.SetSwimming(true)
+    assert(GetUnitSpeed('player') == 4.722222, 'swimming overrides walk')
+    A_Admin.SetFlying(true)
+    assert(GetUnitSpeed('player') == 7, 'flight overrides swimming and walk')
+    A_Admin.SetFlying(false)
+    A_Admin.SetSwimming(false)
+    assert(GetUnitSpeed('player') == 2.5, 'ground walk survives mode changes')
+"#;
+
 prefork_full_ui_case! {
 fn walk_run_binding_toggles_ground_speed_without_changing_run_capability(env: &WowLuaEnv) {
     env.exec("A_Admin.SetMoving(true)").unwrap();
-    for (walk, run) in [(2.0, 8.0), (3.5, 12.0)] {
+    assert_ground_speed(env, 7.0, 7.0);
+    toggle_walk(env);
+    assert_ground_speed(env, 2.5, 7.0);
+    env.exec(WALK_MODE_PRIORITY).unwrap();
+    toggle_walk(env);
+    for (walk, run, expected) in [(2.0, 8.0, 2.0), (3.5, 12.0, 3.5), (14.0, 12.0, 12.0)] {
         let state = env.state();
         state.borrow_mut().player.movement_speeds.walk = Some(walk);
         state.borrow_mut().player.movement_speeds.run = run;
-        for expected in [walk, run] {
-            run_binding(env, "TOGGLERUN", "down");
-            let (current, maximum): (f64, f64) = env.eval("local a,b = GetUnitSpeed('player'); return a,b").unwrap();
-            assert_eq!((current, maximum), (expected, run));
-        }
+        toggle_walk(env);
+        assert_ground_speed(env, expected, run);
+        toggle_walk(env);
+        assert_ground_speed(env, run, run);
     }
 }
 }
