@@ -93,8 +93,11 @@ fn supply_listing_members(env: &WowLuaEnv) {
 }
 
 const LISTING_TOOLTIP: &str = r#"
+    C_LFGList.Search(2)
+    local owner = CreateFrame('Button', nil, UIParent)
     for _, row in ipairs({{ExampleListingOne, 'Protection'}, {ExampleListingTwo, 'Holy'}}) do
-        GameTooltip:Hide()
+        GameTooltip:SetOwner(owner, 'ANCHOR_RIGHT')
+        GameTooltip:ClearLines()
         LFGListUtil_SetSearchEntryTooltip(GameTooltip, row[1])
         local found = false
         for i = 1, GameTooltip:NumLines() do
@@ -154,6 +157,7 @@ const INSTANCE_ROWS: &str = r#"
     rows:Insert({name='Merchant District', mapID=601, instanceID=1})
     rows:Insert({name='Old Prison', mapID=602, instanceID=2})
     box:SetDataProvider(rows)
+    box:FullUpdate(true)
     local first = assert(box:FindFrameByPredicate(function(_, data) return data.mapID == 601 end))
     local second = assert(box:FindFrameByPredicate(function(_, data) return data.mapID == 602 end))
     assert(first.ModifiedInstanceIcon:IsShown() and second.ModifiedInstanceIcon:IsShown(), 'modified instance badges')

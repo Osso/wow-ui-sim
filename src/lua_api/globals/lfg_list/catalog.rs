@@ -366,10 +366,20 @@ pub(super) fn get_available_roles(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn get_available_language_search_filter(state: &mut LuaState) -> LuaResult<u32> {
     let languages = borrow_state(state)?.world.lfg_available_languages.clone();
     let result = create_table(state);
+    let Val::Table(table) = result else {
+        unreachable!()
+    };
     for (index, language) in languages.iter().enumerate() {
         let value = create_string(state, language);
-        crate::c_api::helpers::set_table_array(state, result, index as i64 + 1, value);
+        let key = Val::Num((index + 1) as f64);
+        state
+            .gc
+            .tables
+            .get_mut(table)
+            .unwrap()
+            .raw_set(key, value, &state.gc.string_arena)?;
     }
+    state.gc.barrier_back(table);
     state.push(result);
     Ok(1)
 }
