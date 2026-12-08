@@ -1100,20 +1100,23 @@ fn lane21_hybrid_minimap_follows_two_location_maps() {
 
 #[test]
 fn lane21_social_catalog_filters_two_tag_sets() {
-    for tag in ["Dungeons", "Raiding"] {
-        let env = WowLuaEnv::new().unwrap();
-        let id = env
-            .eval(&format!("return Enum.BattleNetFriendTag.{tag}"))
-            .unwrap();
-        env.state()
-            .borrow_mut()
-            .forever_startup
-            .supported_bnet_friend_tags
-            .insert(id);
-        load_startup(&env);
-        let supported: (i32, i32) = env.eval("local tags = SocialUIUtil.GetSupportedBattleNetFriendTagInterestsForCurrentGameType(); return #tags, tags[1] or -1").unwrap();
-        assert_eq!(supported, (1, id));
-    }
+    startup()
+        .exec(
+            r#"
+        local interests = SocialUIUtil.GetSupportedBattleNetFriendTagInterestsForCurrentGameType()
+        local roles = SocialUIUtil.GetSupportedBattleNetFriendTagRolesForCurrentGameType()
+        local t = Enum.BattleNetFriendTag
+        local expected = {t.Professions, t.PvP, t.Raiding, t.Dungeons, t.Questing, t.Roleplaying}
+        assert(#interests == #expected, 'supported interest count')
+        for i, id in ipairs(expected) do assert(interests[i] == id) end
+        expected = {t.DamagerRole, t.HealerRole, t.TankRole}
+        assert(#roles == #expected, 'supported role count')
+        for i, id in ipairs(expected) do assert(roles[i] == id) end
+        assert(not C_BattleNet.IsFriendTagSupportedForCurrentGameType(t.Delves))
+        assert(not C_BattleNet.IsFriendTagSupportedForCurrentGameType(10))
+    "#,
+        )
+        .unwrap();
 }
 
 #[test]
@@ -1220,4 +1223,21 @@ fn lane21_macro_ping_routes_blocker_and_unit_through_manager() {
     env.state().borrow_mut().mouse_position = Some((540.0, height - 340.0));
     env.exec("PingUtil.SendMacroPing(Enum.PingSubjectType.Assist); assert(#PingErrors == 1); assert(Manager.pingSpotPool:GetNumActive() == 1)")
         .unwrap();
+}
+
+#[test]
+fn original_promo_missing_record_clears_labels() {
+    with_glue(&["Blizzard_GameModeSelect"], |env| {
+        env.exec(r#"
+            local parent = CreateFrame('Frame', nil, UIParent); parent:Hide()
+            local promo = CreateFrame('Button', nil, parent, 'GameModePromoButtonTemplate')
+            for _, id in ipairs({0, 734}) do
+                promo.PromoText.Label:SetText('previous')
+                promo.PromoText.BGLabel:SetText('previous')
+                promo.gameModeRecordID = id; promo:OnShow()
+                assert(not promo.PromoText.Label:GetText() or promo.PromoText.Label:GetText()=='')
+                assert(not promo.PromoText.BGLabel:GetText() or promo.PromoText.BGLabel:GetText()=='')
+            end
+        "#).unwrap();
+    });
 }
