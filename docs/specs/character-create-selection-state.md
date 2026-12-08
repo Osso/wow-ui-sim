@@ -1,6 +1,8 @@
-# Character creation race selection
+# Character creation selection state
 
 VERIFIED: Retail Glue `Blizzard_CharacterCreate/Blizzard_CharacterCreate.toc:2,5` selects `Blizzard_CharacterCreate.lua:1634–1683`. Forever Glue `Blizzard_CharacterCreate/Blizzard_CharacterCreate.toc:2,6–7` selects `Camelot/Blizzard_CharacterCreate.lua:1770–1783`. Their original `UpdateState` reads the selected race ID and derives the faction from its catalog row. These methods have no matching declaration in either pinned generated API documentation set.
+
+VERIFIED: Retail `Blizzard_CharacterCreate.lua:1663–1668` reads the selected class row. Forever `Camelot/Blizzard_CharacterCreate.lua:1799–1813,1822–1829` combines the selected class ID with the matching catalog entry, and can request another class. No matching selection-method declarations were found in either pinned generated API documentation set.
 
 ## What it must do
 
@@ -8,14 +10,17 @@ VERIFIED: Retail Glue `Blizzard_CharacterCreate/Blizzard_CharacterCreate.toc:2,5
 - [ ] INFERRED: A valid `SetSelectedRace` updates that same state, clearing altered form only when the race changes.
 - INFERRED: Preserve the existing offline Human selection and first catalog row behavior for unknown requested IDs. Native default and invalid-ID policy are UNKNOWN.
 
+- [ ] INFERRED: Retail and Forever read the supplied current class ID from simulator state and expose its catalog row. The original UI reads that class ID and displays its matching name.
+- INFERRED: `SetSelectedClass` updates the same state and preserves altered form while the selected race has a model. The existing offline first class and unknown-ID behavior are preserved; native defaults are UNKNOWN.
+
 ## Implementation inventory
 
 - `src/c_api/c_character_creation.rs`: selection and catalog lookup.
-- `src/lua_api/state/sim_state.rs`: supplied race selection.
+- `src/lua_api/state/sim_state.rs`: supplied race and class selection.
 
 ## Tests asserting this spec
 
-- `tests/glue_character_select.rs`: original race-selection consumer.
+- `tests/glue_character_select.rs`: original race and class selection consumers.
 - `tests/character_create_altered_form.rs`: altered form transitions.
 
 ## Out of scope

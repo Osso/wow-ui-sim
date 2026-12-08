@@ -91,6 +91,8 @@ fn register_creation_selection(state: &mut LuaState, ns: GcRef<Table>) -> LuaRes
     )?;
     table_set_rust_fn_static(state, ns, "GetSelectedRace", query_creation_race)?;
     table_set_rust_fn_static(state, ns, "SetSelectedRace", set_creation_race)?;
+    table_set_rust_fn_static(state, ns, "GetSelectedClass", query_creation_class)?;
+    table_set_rust_fn_static(state, ns, "SetSelectedClass", set_creation_class)?;
     table_set_rust_fn_static(state, ns, "GetSelectedSex", query_creation_sex)?;
     table_set_rust_fn_static(state, ns, "SetSelectedSex", set_creation_sex)?;
     Ok(())
@@ -146,6 +148,35 @@ fn set_creation_race(state: &mut LuaState) -> LuaResult<u32> {
     if sim.character_create_selected_race_id != id {
         sim.character_create_viewing_altered_form = false;
         sim.character_create_selected_race_id = id;
+    }
+    Ok(0)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn query_creation_class(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::methods::{call_function_state, table_get};
+    let id = borrow_state(state)?.character_create_selected_class_id;
+    let namespace = LuaApiMut::get_global_val(state, "C_CharacterCreation");
+    let get_classes = table_get(state, namespace, "GetAvailableClasses");
+    let classes = call_function_state(state, get_classes, &[])?;
+    let class = find_creation_catalog_row(state, classes, "classID", Val::Num(id as f64))
+        .unwrap_or_else(|| catalog_row(state, classes, 1));
+    state.push(class);
+    Ok(1)
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn set_creation_class(state: &mut LuaState) -> LuaResult<u32> {
+    let requested = stack_val(state, 1);
+    let catalog = LuaApiMut::get_global_val(state, "__wow_character_create_classes");
+    let row = find_creation_catalog_row(state, catalog, "classID", requested)
+        .unwrap_or_else(|| catalog_row(state, catalog, 1));
+    let id = creation_catalog_id(state, row, "classID")?;
+    let has_altered_model = selected_race_has_altered_model_value(state)?;
+    let mut sim = borrow_state_mut(state)?;
+    sim.character_create_selected_class_id = id;
+    if !has_altered_model {
+        sim.character_create_viewing_altered_form = false;
     }
     Ok(0)
 }

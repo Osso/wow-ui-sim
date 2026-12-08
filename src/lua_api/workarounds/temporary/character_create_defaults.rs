@@ -191,8 +191,6 @@ local function character_create_categories()
     }
 end
 
-rawset(_G, "__wow_selected_class_id", rawget(_G, "__wow_selected_class_id") or classes[1].classID)
-
 if rawget(C_CharacterCreation, "GetSelectedRace") == nil then
     rawset(_G, "__wow_selected_race_id", rawget(_G, "__wow_selected_race_id") or races[1].raceID)
     function C_CharacterCreation.GetSelectedRace()
@@ -241,6 +239,7 @@ if rawget(C_CharacterCreation, "GetAvailableClasses") == nil then
     end
 end
 if rawget(C_CharacterCreation, "GetSelectedClass") == nil then
+    rawset(_G, "__wow_selected_class_id", rawget(_G, "__wow_selected_class_id") or classes[1].classID)
     function C_CharacterCreation.GetSelectedClass()
         return find_class(rawget(_G, "__wow_selected_class_id")) or find_class(classes[1].classID)
     end
@@ -323,20 +322,12 @@ end
 function C_CharacterCreation.GetRaceDataByID(raceID)
     return raceID ~= nil and find_race(raceID) or nil
 end
-function C_CharacterCreation.SetSelectedClass(classID)
-    local selectedClass = find_class(classID)
-    rawset(_G, "__wow_selected_class_id", selectedClass and selectedClass.classID or classes[1].classID)
-    clear_altered_form_when_race_has_no_model()
-end
 function C_CharacterCreation.GetAvailableClasses()
     local out = {}
     for index, classData in ipairs(classes) do
         out[index] = clone_table(classData)
     end
     return out
-end
-function C_CharacterCreation.GetSelectedClass()
-    return find_class(rawget(_G, "__wow_selected_class_id")) or find_class(classes[1].classID)
 end
 function C_CharacterCreation.GetFactionForRace(raceID)
     local raceData = find_race(raceID)
