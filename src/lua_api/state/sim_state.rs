@@ -7,14 +7,6 @@ pub(crate) struct RegisteredLoadWith {
     pub targets: Vec<String>,
 }
 
-#[derive(Clone, Debug, PartialEq)]
-pub struct ClickBindingInfo {
-    pub binding_type: f64,
-    pub action_id: f64,
-    pub button: String,
-    pub modifiers: f64,
-}
-
 pub struct SimState {
     pub unit_portraits: HashMap<String, u32>,
     pub creature_portraits: HashMap<u32, u32>,

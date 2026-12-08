@@ -64,7 +64,6 @@ C_ChatInfo.RequestCanLocalWhisperTarget # not-yet
 C_ChatInfo.SendAddonMessageLogged # not-yet
 C_ClassTalents.SaveConfig # not-yet
 C_ClassTalents.ViewLoadout # not-yet
-C_ClickBindings.GetBindingType # not-yet: temporary Lua workaround
 C_Club.CanResolvePlayerLocationFromClubMessageData # not-yet
 C_Club.DestroyMessage # not-yet
 C_Club.EditMessage # not-yet

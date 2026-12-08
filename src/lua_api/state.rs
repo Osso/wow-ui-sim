@@ -1630,9 +1630,10 @@ mod sim_state;
 mod support_types;
 mod ui_reload;
 
+pub use crate::c_api::c_click_bindings::ClickBindingInfo;
 use defaults::*;
 pub(crate) use sim_state::RegisteredLoadWith;
-pub use sim_state::{ClickBindingInfo, SimState};
+pub use sim_state::SimState;
 pub use support_types::*;
 
 // Small admin-facing state structs (NetStats, ModifierKeys,
