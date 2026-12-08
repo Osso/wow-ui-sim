@@ -67,14 +67,11 @@ pub(crate) fn register_activity_service(state: &mut LuaState, ns: GcRef<Table>) 
         "GenerateRecruitmentLink",
         request_recruitment_link,
     )?;
-    if ACTIVE == ClientProfile::WowForever {
-        register_forever_requests(state, ns)?;
-    }
-    Ok(())
+    register_legacy_requests(state, ns)
 }
 
-// Forever RecruitAFriendDocumentation.lua:45,184.
-fn register_forever_requests(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+// Retail and Forever RecruitAFriendDocumentation.lua:45,184.
+fn register_legacy_requests(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, ns, "ClaimNextReward", claim_next_reward)?;
     table_set_rust_fn_static(
         state,

@@ -9,7 +9,9 @@ Retail and WoW Forever use supplied Recruit-A-Friend activity records and link-g
 - [ ] INFERRED: `GenerateRecruitmentLink()` accepts a request only when the host permits it and no accepted request is pending. A new host eligibility snapshot clears the pending request; this does not simulate receipt of a link.
 - [ ] VERIFIED selection: both `Blizzard_RecruitAFriend.toc:6–8` select `RecruitAFriendFrame.xml:3`, which loads `RecruitAFriendFrame.lua:530,576` and the generation button at Retail line 1586 and Forever line 1587. Both pinned `RecruitAFriendDocumentation.lua:28,61,89` declare the functions.
 
-### Forever reward claim and recruitment refresh
+### Retail and Forever reward claim and recruitment refresh
+
+- [ ] **VERIFIED (Retail selection):** `Blizzard_RecruitAFriend.toc:6–8` selects `RecruitAFriendFrame.xml:3` and `RecruitAFriendFrame.lua:966–972,1484–1491`. Pinned Retail `RecruitAFriendDocumentation.lua:45,184` declares the same return types as Forever. Retail uses the existing host claim and refresh model. Native parity between Retail and Forever is **INFERRED**.
 
 - [ ] **VERIFIED:** Forever `RecruitAFriendDocumentation.lua:45,184` declares the two boolean-returning requests. The original legacy button uses the claim result (`RecruitAFriendFrame.lua:972`). The recruitment button requests a refresh when it opens the dialog (`:1489`).
 - [ ] **VERIFIED (R88h202):** Omitting the claim version selects version 3. The native claim tests feature availability and existing pending state. The native refresh has separate enabled and recruiting checks.
