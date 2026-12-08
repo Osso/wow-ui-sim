@@ -205,10 +205,33 @@ pub struct MythicPlusRatingSummary {
 #[derive(Debug, Clone, Default)]
 pub struct MovementState {
     pub moving: bool,
+    pub manual_moving: bool,
+    pub auto_running: bool,
+    pub steering: bool,
+    pub descending: bool,
+    pub sitting: bool,
     pub mounted: bool,
     pub flying: bool,
     pub falling: bool,
     pub swimming: bool,
+}
+
+impl MovementState {
+    /// Replace host movement observation and reset command-held movement.
+    pub fn supply_moving(&mut self, moving: bool) {
+        self.moving = moving;
+        self.manual_moving = moving;
+        self.auto_running = false;
+        self.steering = false;
+        self.descending = false;
+    }
+
+    pub fn refresh_translation(&mut self) {
+        self.moving = self.manual_moving || self.auto_running || self.steering || self.descending;
+        if self.moving {
+            self.sitting = false;
+        }
+    }
 }
 
 /// Simulator-assumed speed capabilities, in yards per second.

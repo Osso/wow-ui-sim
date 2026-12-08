@@ -1,3 +1,7 @@
+## [2026-12-08] implementation | Retail reward, glyph, area and movement consumers
+
+[Original Retail routes](investigations/consumer-selection-and-red-proof.md#retail-quest-glyph-area-query-and-movement-bindings) record the R88h224 area, glyph and autorun evidence and remaining native limits.
+
 ## [2026-12-08] implementation | Retail quest, input and basic API consumers
 
 [Selected original Retail consumer routes](investigations/consumer-selection-and-red-proof.md#retail-original-quest-input-specialization-reporting-and-item-consumers) record ten API selections, the hex importer correction, and native evidence limits.

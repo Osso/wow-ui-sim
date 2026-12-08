@@ -434,9 +434,9 @@ pub fn get_abandon_quest_items(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub fn get_quest_log_pushable(state: &mut LuaState) -> LuaResult<u32> {
-    #[cfg(feature = "client-wowforever")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     let pushable = crate::c_api::c_quest_log::share::selected_quest_is_pushable(state)?;
-    #[cfg(not(feature = "client-wowforever"))]
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     let pushable = false;
     state.push(Val::Bool(pushable));
     Ok(1)

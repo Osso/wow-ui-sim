@@ -48,13 +48,13 @@ pub const QUEST_LOG_METHODS: &[(&str, SurfaceFn)] = &[
     ),
     ("IsFailed", return_false),
     ("IsQuestDisabledForSession", return_false),
-    #[cfg(feature = "client-wowforever")]
-    // Camelot QuestLogDocumentation.lua:840.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    // Camelot QuestLogDocumentation.lua:840; Retail uses supplied share flags.
     (
         "IsPushableQuest",
         crate::c_api::c_quest_log::share::is_pushable_quest,
     ),
-    #[cfg(not(feature = "client-wowforever"))]
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     ("IsPushableQuest", return_false),
     ("IsRepeatableQuest", return_false),
     ("IsImportantQuest", return_false),
