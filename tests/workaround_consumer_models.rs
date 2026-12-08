@@ -114,7 +114,10 @@ fn character_micro_button_refreshes_the_players_portrait() {
 #[test]
 fn stable_active_slot_renders_each_creature_display_portrait() {
     let env = load_selected_game_ui("", &["Blizzard_StableUI"]);
-    env.state().borrow_mut().creature_portraits.extend([(1001, 135932), (1002, 136243)]);
+    env.state()
+        .borrow_mut()
+        .creature_portraits
+        .extend([(1001, 135932), (1002, 136243)]);
     let observed = [1001, 1002].map(|display_id| {
         env.eval::<String>(&format!(
             "local slot = StableFrame.ActivePetList.PetButtons[1]; \
@@ -157,7 +160,6 @@ const LEFT_CLICK_ON_PARTY_MEMBER: &str = r#"
     return UnitIsUnit('target', 'party1')
 "#;
 
-
 #[cfg(feature = "client-retail")]
 #[test]
 fn spinner_set_enabled_does_not_add_an_edit_box() {
@@ -197,7 +199,8 @@ fn restricted_environment_button_delta(existing_button: bool) -> i32 {
             continue;
         }
         if existing_button {
-            env.exec("CreateFrame('Button', 'LaneExistingButton', UIParent)").unwrap();
+            env.exec("CreateFrame('Button', 'LaneExistingButton', UIParent)")
+                .unwrap();
         }
         let count_buttons = format!("{COUNT_WIDGETS} return countWidgets('Button', true)");
         let before = env.eval::<i32>(&count_buttons).unwrap();
@@ -251,3 +254,86 @@ const NEED_ROLL_CALLBACK_FIELDS: &str = r#"
     A_Admin.AdvanceTime(1)
     return firstAtDeadline, secondBeforeDeadline, first:IsShown(), second:IsShown()
 "#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn auto_scaling_font_string_updates_without_creating_regions() {
+    let env = load_selected_game_ui("", &["Blizzard_SharedXML"]);
+    env.exec("LaneLabel = CreateFrame('Frame', nil, UIParent):CreateFontString(nil, 'ARTWORK', 'GameFontNormal'); LaneLabel:SetSize(300, 40); Mixin(LaneLabel, AutoScalingFontStringMixin)").unwrap();
+    let result = ["Silvermoon", "Darnassus"].map(|text| {
+        let before = widget_count(&env, wow_ui_sim::widget::WidgetType::FontString);
+        let rendered: String = env
+            .eval(&format!(
+                "LaneLabel:SetText('{text}'); return LaneLabel:GetText()"
+            ))
+            .unwrap();
+        (
+            rendered,
+            widget_count(&env, wow_ui_sim::widget::WidgetType::FontString) - before,
+        )
+    });
+    assert_eq!(
+        result,
+        [("Silvermoon".to_owned(), 0), ("Darnassus".to_owned(), 0)]
+    );
+}
+
+#[cfg(feature = "client-retail")]
+fn widget_count(env: &WowLuaEnv, kind: wow_ui_sim::widget::WidgetType) -> usize {
+    let state = env.state().borrow();
+    state
+        .widgets
+        .iter_ids()
+        .filter(|id| state.widgets.get(*id).unwrap().widget_type == kind)
+        .count()
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn unit_frame_role_icon_loader_does_not_create_texture_regions() {
+    let env = load_selected_game_ui("", &["Blizzard_UnitFrame"]);
+    let source = wow_ui_sim::paths::default_blizzard_ui_addons_path()
+        .unwrap()
+        .join("Blizzard_UnitFrame/Shared/UnitFrameUtil.lua");
+    let source = std::fs::read_to_string(source).unwrap();
+    let result = [17, 29].map(|height| role_icon_after_provider_load(&env, &source, height));
+    assert_eq!(result, [(1.0, 17.0, false, 0), (1.0, 29.0, false, 0)]);
+}
+
+#[cfg(feature = "client-retail")]
+fn role_icon_after_provider_load(
+    env: &WowLuaEnv,
+    source: &str,
+    height: u32,
+) -> (f64, f64, bool, usize) {
+    env.exec(&format!("LaneRoleIcon = CreateFrame('Frame', nil, UIParent):CreateTexture(); LaneRoleIcon:SetSize(40, {height})")).unwrap();
+    let before = widget_count(env, wow_ui_sim::widget::WidgetType::Texture);
+    env.exec(source).unwrap();
+    let (width, height, shown) = env.eval("UnitFrameUtil.UpdateUnitFrameRoleIcon({roleIcon=LaneRoleIcon, unit='player', optionTable={displayRoleIcon=false}}); return LaneRoleIcon:GetWidth(), LaneRoleIcon:GetHeight(), LaneRoleIcon:IsShown()").unwrap();
+    (
+        width,
+        height,
+        shown,
+        widget_count(env, wow_ui_sim::widget::WidgetType::Texture) - before,
+    )
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_restricted_frame_loader_does_not_create_empty_frames() {
+    let env = load_selected_game_ui("", &["Blizzard_RestrictedAddOnEnvironment"]);
+    let path = wow_ui_sim::paths::default_blizzard_ui_addons_path()
+        .unwrap()
+        .join("Blizzard_RestrictedAddOnEnvironment/RestrictedFrames.lua");
+    let source = std::fs::read_to_string(path).unwrap();
+    let result = ["Frame", "Button"].map(|kind| {
+        env.exec(&format!(
+            "LaneExistingWidget = CreateFrame('{kind}', nil, UIParent)"
+        ))
+        .unwrap();
+        let before = widget_count(&env, wow_ui_sim::widget::WidgetType::Frame);
+        env.exec(&source).unwrap();
+        widget_count(&env, wow_ui_sim::widget::WidgetType::Frame) - before
+    });
+    assert_eq!(result, [0, 0]);
+}
