@@ -194,7 +194,7 @@ if RequestGuildRewards == nil then
 end
 "#;
 
-#[cfg(not(all(feature = "client-retail", feature = "retail-12-1-5")))]
+#[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
 const AVAILABLE_BANDWIDTH_DEFAULT_LUA: &str = r#"
 if GetAvailableBandwidth == nil then
     function GetAvailableBandwidth()
@@ -275,11 +275,18 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     lua.exec(CAN_SHOW_ROLE_DEFAULT_LUA)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(NATIVE_REGISTERED_GLOBAL_DEFAULTS_LUA)?;
+    #[cfg(not(all(feature = "client-retail", feature = "retail-12-1-5")))]
+    apply_social_and_download_defaults(lua)?;
+    Ok(())
+}
+
+#[cfg(not(all(feature = "client-retail", feature = "retail-12-1-5")))]
+fn apply_social_and_download_defaults(lua: &mut rilua::Lua) -> crate::Result<()> {
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(INERT_GUILD_PERKS_DEFAULT_LUA)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(BNET_GLOBAL_DEFAULTS_LUA)?;
-    #[cfg(not(all(feature = "client-retail", feature = "retail-12-1-5")))]
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(AVAILABLE_BANDWIDTH_DEFAULT_LUA)?;
     #[cfg(not(all(feature = "profile-retail", feature = "retail-12-1-5")))]
     lua.exec(SOCIAL_SETTINGS_DEFAULTS_LUA)?;

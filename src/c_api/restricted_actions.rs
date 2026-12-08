@@ -1,10 +1,17 @@
 //! State supplied by the simulator for addon restriction queries.
 
 use crate::client_profile::{ACTIVE, ClientProfile};
+use crate::lua_api::frame::methods::methods_helpers::{
+    can_change_protected_state_for, emit_addon_action_blocked,
+};
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
-use crate::lua_api::methods::{borrow_state, borrow_state_mut, table_get};
-use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use crate::lua_api::methods::{
+    borrow_state, borrow_state_mut, native_frame_id_from_val, table_get,
+};
+use crate::lua_bridge::{FromStack, stack_val, table_set_rust_fn_static};
+use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
+use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
 const INACTIVE: u8 = 0;
@@ -53,6 +60,9 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     super::set_namespace_member(state, metadata, "MaxValue", Val::Num(5.0))?;
     super::set_namespace_member(state, metadata, "NumValues", Val::Num(6.0))?;
     let namespace = super::ensure_namespace(state, "C_RestrictedActions")?;
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        register_protected_check(state, namespace)?;
+    }
     table_set_rust_fn_static(
         state,
         namespace,
@@ -65,6 +75,29 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
         "IsAddOnRestrictionActive",
         restriction_active,
     )
+}
+
+fn register_protected_check(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
+    // Retail and Forever RestrictedActionsDocumentation.lua:11–25.
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "CheckAllowProtectedFunctions",
+        check_allow_protected_functions,
+    )
+}
+
+fn check_allow_protected_functions(state: &mut LuaState) -> LuaResult<u32> {
+    let object = native_frame_id_from_val(state, stack_val(state, 1))
+        .ok_or_else(|| rilua::runtime_error("CheckAllowProtectedFunctions: expected a frame"))?;
+    let silent = Option::<bool>::from_stack(state, 2)?.unwrap_or(false);
+    // INFERRED: use the same policy and reporting as protected frame mutations.
+    let allowed = can_change_protected_state_for(state, object);
+    if !allowed && !silent {
+        emit_addon_action_blocked(state, object, "CheckAllowProtectedFunctions");
+    }
+    state.push(Val::Bool(allowed));
+    Ok(1)
 }
 
 fn restriction_type(state: &mut LuaState) -> LuaResult<usize> {

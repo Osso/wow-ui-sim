@@ -476,7 +476,6 @@ C_ReportSystem.ReportStuckInCombat # not-yet
 C_ReportSystem.SendReport # not-yet
 C_ReportSystem.SetScreenshotPreviewTexture # not-yet
 C_ReportSystem.TakeReportScreenshot # not-yet
-C_RestrictedActions.CheckAllowProtectedFunctions # not-yet: temporary Lua workaround
 C_RestrictedActions.InCombatLockdown # not-yet
 C_Secrets.CanCompareUnitTokens # not-yet
 C_Secrets.GetPowerTypeSecrecy # not-yet
@@ -598,10 +597,8 @@ CreateFrameWithOptions # not-yet
 DeclineName # not-yet
 DoesCurrentLocaleSellExpansionLevels # not-yet
 EquipPendingItem # not-yet
-GetAvailableBandwidth # not-yet: temporary Lua workaround
 GetCurrentEventID # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
-GetErrorCallstackHeight # not-yet: temporary Lua workaround
 GetEventTime # not-yet
 GetFileIDFromPath # not-yet
 GetGameMessageInfo # not-yet
@@ -649,7 +646,6 @@ SendSubscriptionInterstitialResponse # not-yet
 SetConsoleKey # not-yet
 SetCursorByMode # not-yet
 SetCursorVirtualItem # not-yet
-SetErrorCallstackHeight # not-yet: temporary Lua workaround
 SetEuropeanNumbers # not-yet
 SetPortraitTexture # not-yet: temporary Lua workaround
 SetPortraitTextureFromCreatureDisplayID # not-yet: temporary Lua workaround

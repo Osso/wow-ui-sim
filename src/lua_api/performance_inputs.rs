@@ -13,6 +13,9 @@ pub struct PerformanceInputs {
     pub frame_usage: std::collections::HashMap<(u64, bool), (f64, f64)>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub download_percentage: Option<f64>,
+    /// Download capacity reported by the streaming service, not game traffic.
+    #[cfg(feature = "client-wowforever")]
+    pub available_bandwidth: f64,
     /// INFERRED supplied file and background-loader status, not host IO.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub file_streaming_status: u32,

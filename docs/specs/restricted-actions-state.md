@@ -44,4 +44,10 @@ Retail, PTR, WowForever, Mists, Era and Anniversary expose `C_RestrictedActions`
 
 ## Out of scope
 
-Secret-category mappings and changes to `CheckAllowProtectedFunctions` are excluded from this lane.
+Secret-category mappings are outside this contract.
+
+## Protected tooltip calls
+
+- [ ] **VERIFIED (Retail and Forever declarations):** `RestrictedActionsDocumentation.lua:11–25` defines `CheckAllowProtectedFunctions(object, silent)`; `silent` defaults to false. The selected `Blizzard_SharedXMLGame/Tooltip/TooltipDataHandler.lua:488–518` checks permission before it creates tooltip data through a secure delegate.
+- [ ] **INFERRED:** On Retail and Forever, the check uses the shared protected-frame combat policy. An insecure caller can populate a protected tooltip outside combat. In combat the check rejects that call before it changes tooltip data. A denied non-silent check reports `ADDON_ACTION_BLOCKED`; a silent check only returns false.
+- [ ] **UNKNOWN:** Native object coverage beyond frames, exact denied-action text and event order. See `tests/workaround_consumer_models.rs` for the original tooltip consumer.

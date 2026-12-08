@@ -29,7 +29,36 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
         "GetDownloadedPercentage",
         downloaded_percentage,
     )?;
+    #[cfg(feature = "client-wowforever")]
+    register_available_bandwidth(state)?;
     register_movie_observations(state)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn register_available_bandwidth(state: &mut LuaState) -> LuaResult<()> {
+    // Forever StreamingDocumentation.lua:10–16.
+    table_set_rust_fn_static(
+        state,
+        state.global,
+        "GetAvailableBandwidth",
+        read_available_bandwidth,
+    )
+}
+
+#[cfg(feature = "client-wowforever")]
+fn read_available_bandwidth(state: &mut LuaState) -> LuaResult<u32> {
+    let rate = borrow_state(state)?.performance_inputs.available_bandwidth;
+    state.push(Val::Num(rate));
+    Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn set_available_bandwidth(state: &mut LuaState) -> LuaResult<u32> {
+    let rate = nonnegative_number(stack_val(state, 1))?;
+    borrow_state_mut(state)?
+        .performance_inputs
+        .available_bandwidth = rate;
+    Ok(0)
 }
 
 fn register_movie_observations(state: &mut LuaState) -> LuaResult<()> {
@@ -54,10 +83,13 @@ fn register_movie_controls(state: &mut LuaState) -> LuaResult<()> {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder
+    let builder = builder
         .set_function("SetFrameCPUUsage", set_frame_usage)?
         .set_function("SetDownloadedPercentage", set_downloaded_percentage)?
-        .set_function("SetMovieDownloadProgress", set_movie_download)
+        .set_function("SetMovieDownloadProgress", set_movie_download)?;
+    #[cfg(feature = "client-wowforever")]
+    let builder = builder.set_function("SetAvailableBandwidth", set_available_bandwidth)?;
+    Ok(builder)
 }
 
 fn frame_key(state: &LuaState) -> LuaResult<(u64, bool)> {
