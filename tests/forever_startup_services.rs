@@ -1321,11 +1321,22 @@ fn lane22_player_spell_category_ping_distinguishes_action_observations() {
 #[test]
 fn lane22_world_ping_target_selection_uses_supplied_hit() {
     let env = ping_ui();
+    env.set_screen_size(1600.0, 1200.0);
     env.exec(r#"
-        local first = Manager:DeterminePingTarget(850, 650)
+        local function worldPoint(x, y)
+            return not __secureenv.C_PingSecure.GetTargetPingReceiver(x, y)
+        end
+        local points = {}
+        for x=500,1400,100 do
+            for y=400,900,100 do
+                if worldPoint(x,y) then points[#points+1] = {x,y} end
+            end
+        end
+        local a,b = assert(points[1]), assert(points[2])
+        local first = Manager:DeterminePingTarget(unpack(a))
         assert(first.targetState == Enum.PingSetTargetState.Failed and not first.hasUITarget)
-        A_Admin.SetPingWorldHit(950, 650, UnitGUID('player'))
-        local second = Manager:DeterminePingTarget(950, 650)
+        A_Admin.SetPingWorldHit(b[1], b[2], UnitGUID('player'))
+        local second = Manager:DeterminePingTarget(unpack(b))
         assert(second.targetState == Enum.PingSetTargetState.Ok and not second.hasUITarget)
         assert(second.allowRadialWheel)
     "#).unwrap();
