@@ -88,6 +88,11 @@ fn route_special_hyperlink(
             essence_hyperlink_tooltip(state, id, rank)?
                 .map_or(HyperlinkOutput::Unknown, HyperlinkOutput::Tooltip)
         }
+        HyperlinkRequest::Single {
+            marker: Marker::Achievement,
+            id,
+        } => catalog::achievement(state, id)?
+            .map_or(HyperlinkOutput::Unknown, HyperlinkOutput::Tooltip),
         // Producer-specific descriptor rows are composed by the hyperlink route.
         other => HyperlinkOutput::AlreadyPublished(power_route(state, other)?),
     };

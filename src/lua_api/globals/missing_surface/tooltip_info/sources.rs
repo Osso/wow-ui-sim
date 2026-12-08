@@ -304,13 +304,17 @@ pub(super) fn send_mail_attachment_item_id(
 }
 
 pub(super) fn merchant_item_id(state: &LuaState, slot: i32) -> Option<u32> {
-    let zero_based = usize::try_from(slot.saturating_sub(1)).ok()?;
-    borrow_state(state)
-        .ok()?
-        .merchant_items
-        .get(zero_based)
-        .copied()
-        .filter(|item_id| *item_id != 0)
+    let index = usize::try_from(slot.checked_sub(1)?).ok()?;
+    let sim = borrow_state(state).ok()?;
+    let item_id =
+        if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+            // INFERRED (R88h212): the original hover and list pass the same visible index.
+            crate::lua_api::globals::real::merchant_filter::visible_merchant_item(&sim, index)
+                .map(|(_, item_id)| item_id)?
+        } else {
+            *sim.merchant_items.get(index)?
+        };
+    (item_id != 0).then_some(item_id)
 }
 
 pub(super) fn trade_slot_item_id(

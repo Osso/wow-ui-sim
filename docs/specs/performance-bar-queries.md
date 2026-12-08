@@ -16,7 +16,8 @@ Retail 12.1.5 publishes the two legacy network getters used by the original Perf
 
 - [x] **INFERRED (simulator mapping):** the optional typed `SimState` pair supplies the protocol codes; absent input publishes `(0, 0)`. Its type limits codes to `0`, `1`, and `2`.
 - [x] **VERIFIED (simulator source and Retail test):** `GetAvailableBandwidth()` returns `0` even when `GetNetStats()` has nonzero bandwidth values.
-- [x] **VERIFIED (PTR, Forever, Mists tests):** profiles other than Retail 12.1.5 retain the previous fallback values.
+- [x] **VERIFIED (PTR and Mists tests):** those profiles retain the previous fallback values.
+- [ ] Forever uses the [numeric zero producer](performance-download-observations.md#what-it-must-do).
 - [ ] Wrath retains its prior fallback by source and compiles, but it is compile-only and has no runtime assertion.
 - [x] **VERIFIED (Retail 12.1.5.70783 consumer test):** the original `Blizzard_PerformanceBar/PerformanceBar.lua` tooltip consumes both getters. The TOC selects this file.
 
@@ -38,7 +39,7 @@ Retail 12.1.5 publishes the two legacy network getters used by the original Perf
 ## Tests asserting this spec
 
 - `micro_menu::performance_bar_tooltip_uses_supplied_protocols_and_zero_bandwidth` — exact return shapes, supplied `(1, 2)` and `(2, 1)` pairs, absent-input `(0, 0)`, and original-tooltip rows.
-- `micro_menu::performance_bar_fallbacks_preserve_other_profile_values` — PTR, Forever, and Mists retain `(256, 1, 1)` for nonzero network stats; Wrath remains compile-only.
+- `micro_menu::performance_bar_fallbacks_preserve_other_profile_values` — PTR and Mists report `(256, 1, 1)` for nonzero network stats; Forever reports `(0, 0, 0)`. Wrath remains compile-only.
 
 ## Known gaps (current cycle)
 

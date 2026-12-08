@@ -169,6 +169,9 @@ fn parse_payload(
         Marker::Spell => parse_spell_request(&mut fields, options)?,
         Marker::Trade => parse_trade_request(payload)?,
         Marker::Keystone => parse_keystone_request(&mut fields)?,
+        Marker::Achievement if cfg!(feature = "client-wowforever") => {
+            parse_single_numeric_request(marker, &mut fields)?
+        }
         Marker::Unit | Marker::Achievement | Marker::InstanceLock => HyperlinkRequest::Unmodelled {
             marker,
             payload: payload.to_string(),
