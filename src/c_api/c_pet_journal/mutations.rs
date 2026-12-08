@@ -25,11 +25,14 @@ pub(crate) struct PetJournalState {
     retired_ids: std::collections::HashSet<String>,
 }
 
+#[cfg(feature = "client-retail")]
+pub(super) const ABILITY_SLOT_COUNT: usize = 3;
+
 #[derive(Debug, Clone)]
 #[cfg(feature = "client-retail")]
 struct LoadoutPet {
     id: String,
-    abilities: [u32; 3],
+    abilities: [u32; ABILITY_SLOT_COUNT],
 }
 
 // LE_PET_JOURNAL_FILTER_* from enum_data/missing_constants.lua:1312–1315.
@@ -85,6 +88,7 @@ pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
     for (name, function) in [
         ("SetCustomName", set_custom_name as rilua::RustFn),
         ("SetPetLoadOutInfo", set_loadout),
+        ("SetAbility", set_ability),
         ("GetPetLoadOutInfo", get_loadout),
         ("GetPetTeamAverageLevel", team_average_level),
         ("PetIsSlotted", is_slotted),
@@ -226,6 +230,43 @@ fn set_loadout(state: &mut LuaState) -> LuaResult<u32> {
     drop(sim);
     publish_list_update(state);
     Ok(0)
+}
+
+// INFERRED (R88h210): Shared/Blizzard_PetCollection.xml:773–783 passes the
+// loadout slot, ability position and chosen ID before it rereads the loadout.
+#[cfg(feature = "client-retail")]
+fn set_ability(state: &mut LuaState) -> LuaResult<u32> {
+    let Some(slot) = loadout_slot(state)? else {
+        return Ok(0);
+    };
+    let Some(index) = (u32::from_stack(state, 2)? as usize).checked_sub(1) else {
+        return Ok(0);
+    };
+    let ability = u32::from_stack(state, 3)?;
+    if set_unlocked_ability(&mut *borrow_state_mut(state)?, slot, index, ability).is_some() {
+        publish_list_update(state);
+    }
+    Ok(0)
+}
+
+#[cfg(feature = "client-retail")]
+fn set_unlocked_ability(sim: &mut SimState, slot: usize, index: usize, ability: u32) -> Option<()> {
+    let loadout = sim.world.pet_journal_state.loadout[slot].as_mut()?;
+    let selected = loadout.abilities.get_mut(index)?;
+    if *selected == ability {
+        return None;
+    }
+    let pet = sim
+        .world
+        .pets
+        .iter()
+        .find(|pet| pet.is_collected && pet.pet_id == loadout.id)?;
+    let level = u32::try_from(pet.level).ok()?;
+    if !super::abilities::is_unlocked_choice(pet.species_id, level, index, ability) {
+        return None;
+    }
+    *selected = ability;
+    Some(())
 }
 
 // PetJournalInfoDocumentation.lua:182-198 provides the five-result shape.

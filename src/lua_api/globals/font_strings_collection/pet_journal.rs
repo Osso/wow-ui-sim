@@ -340,12 +340,15 @@ fn register_pet_info_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_pet_ability_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
-    tb.set_function("GetPetAbilityInfo", pet_get_ability_info)?
+    let tb = tb
+        .set_function("GetPetAbilityInfo", pet_get_ability_info)?
         .set_function("GetPetAbilityList", |state| {
             create_table(state).into_stack(state)
         })?
-        .set_function("GetPetAbilityListTable", pet_get_ability_list_table)?
-        .set_function("SetAbility", |_state| Ok(0))
+        .set_function("GetPetAbilityListTable", pet_get_ability_list_table)?;
+    #[cfg(not(feature = "client-retail"))]
+    let tb = tb.set_function("SetAbility", |_state| Ok(0))?;
+    Ok(tb)
 }
 
 fn register_pet_loadout_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
