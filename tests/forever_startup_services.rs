@@ -1084,7 +1084,7 @@ fn lane21_hybrid_minimap_follows_two_location_maps() {
         "assert(HybridMinimap_LoadUI()); assert(C_AddOns.IsAddOnLoaded('Blizzard_HybridMinimap'))",
     )
     .unwrap();
-    for map_id in [84, 85] {
+    for map_id in [1411, 1429] {
         let selected: (i32, bool) = env
             .eval(&format!(
                 r#"
@@ -1111,7 +1111,7 @@ fn lane21_social_catalog_filters_two_tag_sets() {
             .supported_bnet_friend_tags
             .insert(id);
         load_startup(&env);
-        let supported: (usize, i32) = env.eval("local tags = SocialUIUtil.GetSupportedBattleNetFriendTagInterestsForCurrentGameType(); return #tags, tags[1] or -1").unwrap();
+        let supported: (i32, i32) = env.eval("local tags = SocialUIUtil.GetSupportedBattleNetFriendTagInterestsForCurrentGameType(); return #tags, tags[1] or -1").unwrap();
         assert_eq!(supported, (1, id));
     }
 }
