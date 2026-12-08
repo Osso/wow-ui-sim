@@ -1,6 +1,6 @@
 # Retail loot history observations
 
-Retail Loot Rolls reads encounter and drop observations supplied by the simulator host. The history does not settle rolls.
+Retail Loot Rolls reads encounter and drop observations supplied by the simulator host. The history does not settle rolls. See [the model and data flow](../wiki/systems/retail-loot-history.md).
 
 ## What it must do
 

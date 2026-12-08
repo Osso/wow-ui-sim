@@ -1,3 +1,7 @@
+## [2026-12-07] implementation | Retail loot history
+
+Recorded R88h210's encounter and drop keys and the supplied observation path in [[retail-loot-history]].
+
 ## [2026-12-07] implementation | Retail secure combat log
 
 Recorded R88h206’s combat-log count, seek, publication, and refusal boundaries in [[combat-log-history]].
