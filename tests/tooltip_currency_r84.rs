@@ -677,8 +677,12 @@ fn currency_account_labels_and_bit_22_control_the_spacer() {
 #[test]
 fn forever_currency_hover_does_not_synthesize_zero_amount() {
     let env = crate::common::forever_game_env();
+    env.set_screen_size(1600.0, 1200.0);
+    env.fire_event("DISPLAY_SIZE_CHANGED").unwrap();
     for id in [515, 1792] {
-        env.state().borrow_mut().currency_tooltip_inputs.insert(id, xp_inputs(false));
+        let mut inputs = xp_inputs(false);
+        inputs.flags_0 = Some(0);
+        env.state().borrow_mut().currency_tooltip_inputs.insert(id, inputs);
     }
     env.exec(FOREVER_OPTIONAL_AMOUNT).unwrap();
 }
