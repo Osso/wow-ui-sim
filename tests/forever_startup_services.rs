@@ -1273,3 +1273,129 @@ fn lane22_benchmark_slash_command_sets_and_clears_mode() {
         assert(GetTaxiBenchmarkMode() == false)
     "#).unwrap();
 }
+
+
+fn assert_ping_action_observations(field: &str, first: u32, second: u32) {
+    let env = ping_ui();
+    env.exec(&format!("PingActionField = {field:?}; PingFirst = {first}; PingSecond = {second}")).unwrap();
+    env.exec_rilua_secure(PING_ACTION_OBSERVATIONS).unwrap();
+}
+
+const PING_ACTION_OBSERVATIONS: &str = r#"
+    SetCVar('enablePings', 0)
+    Manager:SendPing(nil, {[PingActionField] = PingFirst})
+    assert(#PingErrors == 1 and PingErrors[1] == PING_FAILED_DISABLED_BY_SETTINGS)
+    SetCVar('enablePings', 1)
+    A_Admin.SetPingActionObservation(PingActionField, PingFirst, Enum.PingSubjectType.ActionReady)
+    A_Admin.SetPingActionObservation(PingActionField, PingSecond, Enum.PingSubjectType.ActionOnCooldown)
+    A_Admin.SetPingTextureKit(Enum.PingSubjectType.ActionReady, 'Assist')
+    A_Admin.SetPingTextureKit(Enum.PingSubjectType.ActionOnCooldown, 'Attack')
+    Manager:SendPing(nil, {[PingActionField] = PingFirst}, 340, 340)
+    Manager:SendPing(nil, {[PingActionField] = PingSecond}, 540, 340)
+    assert(#PingErrors == 1)
+    local kits = {}
+    for spot in Manager.pingSpotPool:EnumerateActive() do kits[spot.GlowIn:GetAtlas()] = true end
+    assert(kits.Ping_SpotGlw_Assist_In and kits.Ping_SpotGlw_Attack_In)
+"#;
+
+#[test]
+fn lane22_player_item_ping_distinguishes_action_observations() {
+    assert_ping_action_observations("itemID", 6948, 1728);
+}
+
+#[test]
+fn lane22_player_spell_ping_distinguishes_action_observations() {
+    assert_ping_action_observations("spellID", 133, 116);
+}
+
+#[test]
+fn lane22_player_spell_category_ping_distinguishes_action_observations() {
+    assert_ping_action_observations("spellCategoryID", 4, 30);
+}
+
+#[test]
+fn lane22_world_ping_target_selection_uses_supplied_hit() {
+    let env = ping_ui();
+    env.exec_rilua_secure(r#"
+        local first = Manager:DeterminePingTarget(850, 650)
+        assert(first.targetState == Enum.PingSetTargetState.Failed and not first.hasUITarget)
+        A_Admin.SetPingWorldHit(950, 650, UnitGUID('player'))
+        local second = Manager:DeterminePingTarget(950, 650)
+        assert(second.targetState == Enum.PingSetTargetState.Ok and not second.hasUITarget)
+        assert(second.allowRadialWheel)
+    "#).unwrap();
+}
+
+#[test]
+fn lane22_immediate_world_ping_selects_at_cursor() {
+    let env = ping_ui();
+    let height = env.state().borrow().screen_height;
+    env.state().borrow_mut().mouse_position = Some((850.0, height - 650.0));
+    env.exec_rilua_secure(r#"
+        Manager:SendContextualWorldPing(850, 650)
+        assert(#PingErrors == 1 and PingErrors[1] == PING_FAILED_GENERIC)
+        A_Admin.SetPingWorldHit(950, 650, UnitGUID('player'))
+        A_Admin.SetPingTextureKit(Enum.PingSubjectType.AlertNotThreat, 'Assist')
+    "#).unwrap();
+    let height = env.state().borrow().screen_height;
+    env.state().borrow_mut().mouse_position = Some((950.0, height - 650.0));
+    env.exec_rilua_secure("Manager:SendContextualWorldPing(950, 650); assert(#PingErrors == 1); assert(Manager.pingSpotPool:GetNumActive() == 1)").unwrap();
+}
+
+#[test]
+fn lane22_stabled_pet_diet_tooltip_uses_two_food_lists() {
+    let env = startup();
+    env.exec(STABLE_DIET).unwrap();
+}
+
+const STABLE_DIET: &str = r#"
+    assert(C_AddOns.IsAddOnLoaded('Blizzard_FrameXML'))
+    local f = CreateFrame('Frame', nil, UIParent)
+    Mixin(f, PetHappinessIndicatorMixin)
+    f.tooltipData = { happiness = 3 }
+    f.stabledPetID = 2
+    f:OnEnter()
+    assert(GameTooltipTextLeft2:GetText() == PET_DIET_TEMPLATE:format(NONE))
+    A_Admin.SetStablePetFoodTypes(2, 'Meat', 'Fish')
+    A_Admin.SetStablePetFoodTypes(3, 'Fruit')
+    for slot, text in pairs({[2] = 'Meat' .. PET_FOOD_DELIMIT .. 'Fish', [3] = 'Fruit'}) do
+        GameTooltip:Hide()
+        f.stabledPetID = slot
+        f:OnEnter()
+        assert(GameTooltipTextLeft2:GetText() == PET_DIET_TEMPLATE:format(text))
+    end
+"#;
+
+#[test]
+fn lane22_nearest_enemy_player_slash_ignores_creatures_and_cycles_players() {
+    let env = startup();
+    env.exec("A_Admin.SetEnemyPool({name='Creature'}, {name='Red Player'}, {name='Blue Player'})").unwrap();
+    for unit in env.state().borrow_mut().enemy_pool.iter_mut().skip(1) {
+        unit.is_player = true;
+    }
+    env.exec(NEAREST_ENEMY_PLAYER).unwrap();
+}
+
+const NEAREST_ENEMY_PLAYER: &str = r#"
+    assert(C_AddOns.IsAddOnLoaded('Blizzard_ChatFrameBase'))
+    ClearTarget()
+    for _, name in ipairs({'Red Player', 'Blue Player', 'Red Player'}) do
+        ChatFrame1EditBox:SetText(SLASH_TARGET_NEAREST_ENEMY_PLAYER1)
+        ChatEdit_SendText(ChatFrame1EditBox, false)
+        assert(UnitName('target') == name, tostring(UnitName('target')))
+    end
+"#;
+
+#[test]
+fn lane22_unit_popup_requests_invite_only_for_grouped_remote_player() {
+    startup().exec(r#"
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_UnitPopup'))
+        A_Admin.SetTarget('Liora', 60, 1, false)
+        local context = {unit='target'}
+        assert(UnitPopupInviteButtonMixin:CanShow(context))
+        assert(not UnitPopupRequestInviteButtonMixin:CanShow(context))
+        A_Admin.SetUnitGroupMembershipObservation(UnitGUID('target'), LE_PARTY_CATEGORY_HOME, true)
+        assert(not UnitPopupInviteButtonMixin:CanShow(context))
+        assert(UnitPopupRequestInviteButtonMixin:CanShow(context))
+    "#).unwrap();
+}
