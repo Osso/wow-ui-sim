@@ -18,15 +18,14 @@ pub(crate) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> 
     }
     // Retail and Forever ContainerDocumentation.lua:534–547.
     table_set_rust_fn_static(state, ns, "SocketContainerItem", socket_container_item)?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        // Camelot/PaperDollFrame.lua:2168 calls the equipment-slot global.
-        table_set_rust_fn_static(
-            state,
-            state.global,
-            "SocketInventoryItem",
-            socket_inventory_item,
-        )?;
-    }
+    // Retail Mainline/PaperDollFrame.lua:1685 and Forever Camelot:2168
+    // call the same equipment-slot global.
+    table_set_rust_fn_static(
+        state,
+        state.global,
+        "SocketInventoryItem",
+        socket_inventory_item,
+    )?;
     Ok(())
 }
 
