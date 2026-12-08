@@ -35,6 +35,18 @@ pub struct VehicleIndicator {
     pub seats: Vec<(u32, f64, f64)>,
 }
 
+/// Host-supplied angle endpoints, initial position and hold rate for an aimable vehicle.
+#[cfg(feature = "client-retail")]
+#[derive(Debug, Clone, Copy)]
+pub struct VehiclePitch {
+    pub normalized: f64,
+    pub minimum_radians: f64,
+    pub maximum_radians: f64,
+    pub normalized_per_second: f64,
+    pub up_held: bool,
+    pub down_held: bool,
+}
+
 #[derive(Debug, Default)]
 pub struct VehicleSeatState {
     pub indicators: HashMap<u32, VehicleIndicator>,
@@ -43,6 +55,8 @@ pub struct VehicleSeatState {
     pub player_seat: Option<usize>,
     pub hides_pet_frame: bool,
     pub has_combo_points: bool,
+    #[cfg(feature = "client-retail")]
+    pub pitch: Option<VehiclePitch>,
 }
 
 impl VehicleSeatState {

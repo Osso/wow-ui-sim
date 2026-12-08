@@ -209,6 +209,8 @@ pub struct MovementState {
     pub auto_running: bool,
     pub steering: bool,
     pub descending: bool,
+    #[cfg(feature = "client-retail")]
+    pub walking: bool,
     pub sitting: bool,
     pub mounted: bool,
     pub flying: bool,
@@ -238,6 +240,8 @@ impl MovementState {
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[derive(Debug, Clone)]
 pub struct MovementSpeeds {
+    #[cfg(feature = "client-retail")]
+    pub walk: Option<f64>,
     pub run: f64,
     pub flight: f64,
     pub swim: f64,
@@ -247,6 +251,8 @@ pub struct MovementSpeeds {
 impl Default for MovementSpeeds {
     fn default() -> Self {
         Self {
+            #[cfg(feature = "client-retail")]
+            walk: None,
             run: 7.0,
             flight: 7.0,
             swim: 4.722222,
