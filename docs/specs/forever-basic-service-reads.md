@@ -32,3 +32,11 @@ The Forever 70707 simulator projects supplied raid-list and warning data, conver
 ## Out of scope
 
 Actual telemetry transmission, server-backed raid listing, or automatic creation of harmful auras.
+
+## Additional selected Forever observations
+
+- **INFERRED:** `GetGameMessageInfo` returns the supplied metadata row (or no values if absent), as declared in `GameErrorDocumentation.lua:10–24`. The original channel status formatter resolves the supplied error name.
+- **INFERRED:** `SetTaxiBenchmarkMode` updates the existing query's local setting (PlayerScriptDocumentation.lua:1719–1727); the original benchmark slash command sets and clears the value. No benchmark telemetry is modeled.
+- **INFERRED:** `TargetNearestEnemyPlayer` selects living hostile player snapshots from the supplied ordered enemy pool, excluding creatures (TargetScriptDocumentation.lua:128); the original secure slash command cycles those candidates.
+- **INFERRED:** `UnitInAnyGroup` resolves the unit identity against the local roster and supplied category membership (UnitDocumentation.lua:1589). `A_Admin.SetUnitGroupMembershipObservation(guid, category, grouped)` changes the independent observed membership. The original invitation menu distinguishes grouped and solo remote players.
+- **INFERRED:** `A_Admin.SetStablePetFoodTypes(slot, ...)` supplies the current ordered food list per stable slot. `GetStablePetFoodTypes` reads the list or an empty table (StableInfoDocumentation.lua:73–86). The original PetHappiness tooltip displays the list or NONE. The native family diet catalog remains UNKNOWN.

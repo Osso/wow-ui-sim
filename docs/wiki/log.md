@@ -1,3 +1,7 @@
+## [2026-12-08] implementation | Forever action pings, targeting, and service reads
+
+[Selected original routes](investigations/consumer-selection-and-red-proof.md#forever-ping-action-and-world-observations) record the original consumers and native observation limits.
+
 ## [2026-12-07] implementation | Retail tutorial, guild, listing, and collection consumers
 
 Recorded the ten Retail API consumer routes in [[consumer-selection-and-red-proof]].

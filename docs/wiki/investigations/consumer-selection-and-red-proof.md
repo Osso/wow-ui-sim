@@ -442,3 +442,9 @@ See [island scenario](../../specs/island-queue-scenario.md), [anima display](../
 **VERIFIED (R88h195, Retail 70688):** The original Sanctum button requests action `336767` when eligible; the request is not a reservoir credit. The [anima contract](../../specs/covenant-anima-info.md) keeps server completion and event order separate. The selected XML binds the button at `Blizzard_CovenantSanctumUpgrades.xml:595`.
 
 **VERIFIED (R88h195, Retail 70688):** Ordinary item sound selection resolves an item and uses the requested group sound-kit slot. The [item sound contract](../../specs/item-sound-selection.md) records the selected Professions customer-order form and the unknown fixed-kit condition.
+
+## Forever ping action and world observations
+
+VERIFIED (70707 pinned consumer): the selected `Blizzard_PingUI.toc` loads `Blizzard_PingManager.lua`; the manager calls separate spell, category and item send methods at lines 250–271. `DeterminePingTarget` calls world selection only after the UI receiver lookup misses (144–173); `SendContextualWorldPing` calls the immediate world sender (191–202). INFERRED: host action and cursor-hit rows support these routes without claiming native acquisition policy or geometry. See [ping observation contract](../../specs/forever-ping-action-and-world-observations.md).
+
+VERIFIED (70707 pinned consumer): `[Family]` resolves to Mainline on Forever; Channels `VoiceUtils.lua:88` resolves a voice status name from game-message data. Shared `SlashCommands.lua:509,1282` invokes enemy-player targeting and taxi benchmark setting. Mainline `UnitPopupButtons.lua:377` distinguishes an observed group member from a solo player, and selected FrameXML `PetHappiness.lua:100` reads a stable-slot diet. See [basic observations](../../specs/forever-basic-service-reads.md#additional-selected-forever-observations).
