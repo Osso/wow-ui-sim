@@ -10,6 +10,26 @@ use crate::lua_api::globals::missing_surface::tooltip_info::{
 use crate::lua_api::methods::{borrow_state, table_set};
 use rilua::{LuaResult, Val, vm::state::LuaState};
 
+// INFERRED (R88h212): only the known catalog title. Native completion,
+// criteria and other achievement rows are UNKNOWN.
+pub(super) fn achievement(state: &mut LuaState, id: u32) -> LuaResult<Option<Val>> {
+    const ACHIEVEMENT: f64 = 12.0; // Forever TooltipInfoSharedDocumentation.lua:108.
+    const PLAIN_LINE: f64 = 0.0; // TooltipDataLineType.None, line 34.
+    let Ok(achievement_id) = i32::try_from(id) else {
+        return Ok(None);
+    };
+    let name = borrow_state(state)?
+        .achievements
+        .get(&achievement_id)
+        .map(|entry| entry.name.clone());
+    let Some(name) = name else {
+        return Ok(None);
+    };
+    let tooltip = compose_tooltip(state, ACHIEVEMENT, Some(f64::from(id)));
+    append_line(state, tooltip, PLAIN_LINE, &name, None);
+    Ok(Some(tooltip))
+}
+
 pub(super) fn artifact(
     state: &mut LuaState,
     id: u32,

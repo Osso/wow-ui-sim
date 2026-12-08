@@ -17,6 +17,7 @@ The hyperlink dispatcher follows R82/R82b, Retail 12.1.5.70688. Source lives in 
 - [x] Quest uses a supplied quest-log record as its record-provider seam and emits only identity type 23 plus one type-0 title. Retail PvP talent uses primary SpellID and suppresses annotations. VERIFIED — `tooltip_hyperlink_r82_quest_only_publishes_supplied_title` and `tooltip_hyperlink_r82_pvptal_uses_primary_spell_without_annotation`.
 - [x] Retail keystone links parse eight scalars, route the inferred first scalar to the shared item producer with mode 0 and clear preview, and preserve two distinct item/SellPrice outputs through `GameTooltip:SetHyperlink` even when `hideVendorPrice` is true. VERIFIED route behavior per R88aw; first-scalar mapping INFERRED per R82.
 - [ ] The remaining seven keystone scalar-to-request mappings are UNKNOWN and discarded.
+- [ ] **INFERRED (Forever 70707, R88h212):** The achievement link ID selects a catalog title for the ordinary General chat click. The selected UI calls `GetHyperlink` (`Mainline/ItemRef.lua:390–413`, `TooltipInfoDocumentation.lua:337`). Use the declared `TooltipDataType.Achievement` (`TooltipInfoSharedDocumentation.lua:108`). Native criteria, completion, dates and their source are UNKNOWN; do not derive them from the simulator's generated link.
 
 ## How it works
 
