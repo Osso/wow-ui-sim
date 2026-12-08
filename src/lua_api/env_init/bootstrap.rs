@@ -21,7 +21,10 @@ pub(crate) fn init_shared_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     let secure_projection = LuaApiMut::get_global_val(lua, "__wow_internal_projection_call");
     lua.call_function(&bootstrap, &shared_bootstrap_arguments(secure_projection))?;
     LuaApiMut::set_global_val(lua, "__wow_internal_projection_call", Val::Nil)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(
+        all(feature = "retail-12-1-5", not(feature = "client-retail")),
+        feature = "client-wowforever"
+    ))]
     lua.exec(include_str!("texture_metatable.lua"))?;
     Ok(())
 }

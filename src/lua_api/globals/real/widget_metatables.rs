@@ -13,7 +13,10 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     // Retail 70688 native publication table: GetButtonMetatable, flag 3.
     register_native_function_with_flags(lua, "GetButtonMetatable", button_metatable, 3)?;
     // VERIFIED: retail-12-1-5-70688.csv:5298; explicit argument semantics UNKNOWN.
-    register_native_function_with_flags(lua, "GetFontStringMetatable", font_string_metatable, 3)
+    register_native_function_with_flags(lua, "GetFontStringMetatable", font_string_metatable, 3)?;
+    #[cfg(feature = "retail-12-1-5")]
+    register_native_function_with_flags(lua, "GetTextureMetatable", texture_metatable, 3)?;
+    Ok(())
 }
 
 fn button_metatable(state: &mut LuaState) -> LuaResult<u32> {
@@ -51,4 +54,9 @@ fn read_explicit_metatable(state: &mut LuaState, object: Val, kind: WidgetType) 
 
 fn font_string_metatable(state: &mut LuaState) -> LuaResult<u32> {
     query_widget_metatable(state, WidgetType::FontString)
+}
+
+#[cfg(feature = "retail-12-1-5")]
+fn texture_metatable(state: &mut LuaState) -> LuaResult<u32> {
+    query_widget_metatable(state, WidgetType::Texture)
 }
