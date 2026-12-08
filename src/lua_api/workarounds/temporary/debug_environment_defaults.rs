@@ -202,7 +202,9 @@ end
 "#;
 
 pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
-    if !crate::client_profile::is_active_retail_12_1_5() {
+    if !crate::client_profile::is_active_retail_12_1_5()
+        && crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever
+    {
         lua.exec(SOURCE_LOCATION_EXCLUDE_FALLBACK_LUA)?;
     }
     #[cfg(not(feature = "client-retail"))]
