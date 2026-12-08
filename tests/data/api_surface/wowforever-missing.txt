@@ -27,7 +27,6 @@ C_AutoLoot.SetUseAutoLootToggle # not-yet
 C_AzeriteItem.IsAzeriteItemByID # not-yet
 C_BarberShopInternal.SetQAMode # not-yet
 C_BattleNet.BNCheckBattleTagInviteToRecentAlly # not-yet
-C_BattleNet.IsFriendTagSupportedForCurrentGameType # not-yet: temporary Lua workaround
 C_BlizzCon2026.SetExperience # not-yet
 C_CatalogShop.BulkPurchaseProducts # not-yet
 C_CatalogShop.BulkRefundDecors # not-yet
@@ -204,8 +203,6 @@ C_ExpansionTrial.OnTrialLevelUpDialogClicked # not-yet
 C_ExpansionTrial.OnTrialLevelUpDialogShown # not-yet
 C_FriendList.IsIgnoredByGuid # not-yet
 C_GamePad.AddSDLMapping # not-yet
-C_GameRules.AutoConnectToGameModeRealm # not-yet
-C_GameRules.GetGameModePromoGlobalString # not-yet
 C_Garrison.AddFollowerToMission # not-yet
 C_Garrison.GetAutoMissionBoardState # not-yet
 C_Garrison.GetAutoMissionEnvironmentEffect # not-yet
@@ -392,7 +389,6 @@ C_Macro.SetMacroExecuteLineCallback # not-yet
 C_Mail.GetCraftingOrderMailInfo # not-yet
 C_MajorFactions.IsWeeklyRenownCapped # not-yet
 C_Minimap.ClearMinimapInsetInfo # not-yet
-C_Minimap.GetUiMapID # not-yet
 C_Minimap.SetMinimapInsetInfo # not-yet
 C_ModifiedInstance.GetModifiedInstanceInfoFromMapID # not-yet
 C_MountJournal.ApplyMountEquipment # not-yet
@@ -428,9 +424,6 @@ C_PhotoSharing.GetPhotoSharingAuthURL # not-yet
 C_PhotoSharing.SetScreenshotPreviewTexture # not-yet
 C_PhotoSharing.TakePhoto # not-yet
 C_PhotoSharing.UploadPhotoToService # not-yet
-C_Ping.GetCooldownInfo # not-yet
-C_Ping.SendMacroPing # not-yet: temporary Lua workaround
-C_Ping.TogglePingListener # not-yet
 C_PingSecure.SendPlayerItemPing # not-yet: native secure environment only
 C_PingSecure.SendPlayerSpellCategoryPing # not-yet: native secure environment only
 C_PingSecure.SendPlayerSpellPing # not-yet: native secure environment only
@@ -619,7 +612,6 @@ MouseOverrideCinematicDisable # not-yet
 NotWhileDeadError # not-yet
 OpeningCinematic # not-yet
 OutageDetected # not-yet
-PlayerIsSpellTarget # not-yet
 PortGraveyard # not-yet
 PreloadMovie # not-yet
 ReportBug # not-yet
@@ -664,9 +656,7 @@ UnitBattlePetSpeciesID # not-yet
 UnitCanPetBattle # not-yet
 UnitHasMouseoverHighlight # not-yet
 UnitInAnyGroup # not-yet
-UnitIsSameServer # not-yet
 UnitOwnerGUID # not-yet
 UnitPartialPower # not-yet
 UnitSelectionType # not-yet
-UnitSpellTargetName # not-yet
 secretunwrap # not-yet
