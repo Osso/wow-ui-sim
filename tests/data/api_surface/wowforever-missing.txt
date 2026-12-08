@@ -652,7 +652,6 @@ UIReload # not-yet
 UnitBattlePetSpeciesID # not-yet
 UnitCanPetBattle # not-yet
 UnitHasMouseoverHighlight # not-yet
-UnitInAnyGroup # not-yet
 UnitOwnerGUID # not-yet
 UnitPartialPower # not-yet
 UnitSelectionType # not-yet

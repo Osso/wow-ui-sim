@@ -1762,7 +1762,7 @@ pub struct SimState {
     #[cfg(feature = "retail-12-0-7")]
     pub party_operations_restricted: bool,
     /// Explicit non-home category GUID membership; empty default, no invented GUIDs.
-    #[cfg(feature = "retail-12-0-7")]
+    #[cfg(any(feature = "retail-12-0-7", feature = "client-wowforever"))]
     pub party_category_guids: HashMap<i32, HashSet<String>>,
     /// Explicit solo-entry inputs; incomplete payload never publishes GROUP_FORMED.
     #[cfg(feature = "retail-12-0-7")]
