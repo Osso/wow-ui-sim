@@ -2,9 +2,11 @@
 
 use std::collections::HashMap;
 
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::methods::{
     borrow_state, borrow_state_mut, create_string, create_table, table_get, table_set,
 };
+use crate::lua_api::state::LfgLocaleProvider;
 use crate::lua_bridge::{stack_val, table_set_rust_fn_static};
 use rilua::table_security::unwrap_secret;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
@@ -12,6 +14,7 @@ use rilua::{LuaResult, Val, runtime_error};
 
 /// Preserves the existing Group Finder locale seed.
 const DEFAULT_LFG_LOCALE: &str = "enUS";
+const RETAIL_LOCALE_ROWS: &[(u8, &str)] = include!("../../data/lfg_locale_retail_70688.rs");
 
 pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     for (name, method) in [
@@ -37,20 +40,38 @@ pub(crate) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResu
 }
 
 fn read_available_languages(state: &mut LuaState) -> LuaResult<u32> {
-    let supplied = borrow_state(state)?.world.lfg_available_languages.clone();
-    let languages = std::iter::once(DEFAULT_LFG_LOCALE).chain(
-        supplied
-            .iter()
-            .map(String::as_str)
-            .filter(|&lang| lang != DEFAULT_LFG_LOCALE),
-    );
+    let languages = if ACTIVE == ClientProfile::Retail {
+        let sim = borrow_state(state)?;
+        locale_rows(
+            sim.world.lfg_locale_provider.as_ref(),
+            sim.world.lfg_locale_flavor,
+        )
+    } else {
+        // UNKNOWN non-Retail provider behavior: preserve the prior default.
+        vec![DEFAULT_LFG_LOCALE.into()]
+    };
     let result = create_table(state);
     state.push(result);
-    for (index, language) in languages.enumerate() {
+    for (index, language) in languages.iter().enumerate() {
         let value = create_string(state, language);
         super::helpers::set_table_array(state, result, index as i64 + 1, value);
     }
     Ok(1)
+}
+
+fn locale_rows(provider: Option<&LfgLocaleProvider>, flavor: Option<u8>) -> Vec<String> {
+    let rows: Vec<(u8, &str)> = match provider {
+        Some(LfgLocaleProvider::Retail70688) => RETAIL_LOCALE_ROWS.to_vec(),
+        Some(LfgLocaleProvider::Rows(rows)) => rows
+            .iter()
+            .map(|(flavor, locale)| (*flavor, locale.as_str()))
+            .collect(),
+        None => return Vec::new(),
+    };
+    rows.into_iter()
+        .filter(|(row_flavor, _)| Some(*row_flavor) == flavor)
+        .map(|(_, locale)| locale.to_owned())
+        .collect()
 }
 
 fn read_selected_languages(state: &mut LuaState) -> LuaResult<u32> {
@@ -77,11 +98,25 @@ fn save_selected_languages(state: &mut LuaState) -> LuaResult<u32> {
             "SaveLanguageSearchFilter expects a language table",
         ));
     }
-    let available = borrow_state(state)?.world.lfg_available_languages.clone();
-    let selected = read_language_selections(state, input, available)?;
+    let candidates = selection_candidates(borrow_state(state)?.world.lfg_locale_provider.as_ref());
+    let selected = read_language_selections(state, input, candidates)?;
     borrow_state_mut(state)?.lfg_language_filter = selected;
     state.push(Val::Bool(true));
     Ok(1)
+}
+
+// R88h216: the selected mask is separate from the flavor-specific menu.
+fn selection_candidates(provider: Option<&LfgLocaleProvider>) -> Vec<String> {
+    let mut locales: Vec<String> = RETAIL_LOCALE_ROWS
+        .iter()
+        .map(|(_, locale)| (*locale).into())
+        .collect();
+    if let Some(LfgLocaleProvider::Rows(rows)) = provider {
+        locales.extend(rows.iter().map(|(_, locale)| locale.clone()));
+    }
+    locales.sort_unstable();
+    locales.dedup();
+    locales
 }
 
 fn read_language_selections(

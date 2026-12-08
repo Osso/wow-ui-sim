@@ -33,3 +33,11 @@ Retail GroupFinder `Mainline/LFGList.lua:4536–4541` consumes a nil or array of
 - UNKNOWN: native quest mappings, report acknowledgement, restrictions and deduplication.
 
 - VERIFIED consumer calls: Retail `Blizzard_GroupFinder/Mainline/LFGList.lua:576,3535,3796,3802` and `LFGListInfoDocumentation.lua:623` (scenario search declaration). VERIFIED (R88h188, Retail 70688): accepting or declining an invited application with no pending choice writes `inviteaccepted` or `invitedeclined` before `LFG_LIST_SEARCH_RESULT_UPDATED`, without changing main status. `LFG_LIST_APPLICATION_STATUS_UPDATED` is conditional in the native client, not an unconditional click event. Server settlement and validation are UNKNOWN.
+
+## Retail Group Finder language selection (R88h216)
+
+- VERIFIED: `Blizzard_GroupFinder/Mainline/LFGList.lua:2704–2725` enumerates available languages in result order; mandatory languages are independent of saved selections.
+- VERIFIED: ordinary Locale lookup filters by the supplied flavor and preserves provider order and duplicates. Without a provider it returns an empty array. `data/lfg_locale_retail_70688.rs` records the 13 verified base-file rows. UNKNOWN: selected flavor and actual hotfixed provider rows.
+- VERIFIED: with a setting present, save replaces the selected mask and returns true. False and omitted values clear selection; the lane contract also treats non-boolean values as clear. UNKNOWN: restart persistence and complete candidate-bit enumeration.
+- INFERRED: the simulator uses known base-file and supplied provider locale codes for the selection mask; default-language policy remains separate and unchanged.
+- Tests: `tests/api_gaps_78_consumers.rs`.

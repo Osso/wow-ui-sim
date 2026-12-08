@@ -158,7 +158,6 @@ prefork_full_ui_case! {
 fn lfg_language_menu_keeps_both_selected_languages(env: &WowLuaEnv) {
     use wow_ui_sim::lua_api::state::LfgLocaleProvider;
     let mut sim = env.state().borrow_mut();
-    sim.world.lfg_available_languages = vec!["enUS".into(), "frFR".into(), "deDE".into()];
     sim.world.lfg_locale_provider = Some(LfgLocaleProvider::Retail70688);
     sim.world.lfg_locale_flavor = Some(3);
     drop(sim);
@@ -192,7 +191,6 @@ prefork_full_ui_case! {
 fn lfg_language_menu_save_replaces_mask(env: &WowLuaEnv) {
     use wow_ui_sim::lua_api::state::LfgLocaleProvider;
     let mut sim = env.state().borrow_mut();
-    sim.world.lfg_available_languages = vec!["enUS".into(), "frFR".into(), "deDE".into(), "esES".into()];
     sim.world.lfg_locale_provider = Some(LfgLocaleProvider::Retail70688);
     sim.world.lfg_locale_flavor = Some(3);
     drop(sim);

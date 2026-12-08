@@ -546,8 +546,7 @@ pub struct WorldState {
     pub guild_recipe_member_requests: Vec<(String, i32)>,
     pub guild_recipe_requests: Vec<crate::c_api::c_guild_info::GuildRecipeQuery>,
     pub guild_recipe_query_results: HashMap<crate::c_api::c_guild_info::GuildRecipeQuery, i32>,
-    /// Host-supplied Group Finder locales in display order; the default is always offered.
-    pub lfg_available_languages: Vec<String>,
+    /// VERIFIED R88h216: No provider or flavor means no ordinary Retail rows.
     pub lfg_locale_provider: Option<LfgLocaleProvider>,
     pub lfg_locale_flavor: Option<u8>,
     pub modified_instances: HashMap<u32, crate::c_api::modified_instance::ModifiedInstanceInfo>,
