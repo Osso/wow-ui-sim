@@ -234,7 +234,21 @@ fn register_frame_foundation_globals(lua: &mut rilua::Lua) -> crate::Result<()> 
     Ok(())
 }
 
-fn register_frame_context_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
+fn register_cast_target_queries(lua: &mut rilua::Lua) -> crate::Result<()> {
+    #[cfg(any(
+        feature = "client-wowforever",
+        all(
+            feature = "retail-12-0-5",
+            any(feature = "profile-retail", feature = "client-ptr")
+        )
+    ))]
+    super::real::unit_spell_target_name::register_all(lua)?;
+    #[cfg(not(any(feature = "client-wowforever", feature = "retail-12-0-5")))]
+    let _ = lua;
+    Ok(())
+}
+
+fn register_cast_and_unit_context(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::unit_probes::register_all(lua)?;
     super::real::combo_points::register_all(lua)?;
     super::real::unit_interaction::register_all(lua)?;
@@ -244,10 +258,8 @@ fn register_frame_context_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
         feature = "retail-12-0-5",
         any(feature = "profile-retail", feature = "client-ptr")
     ))]
-    {
-        super::real::unit_spell_target_name::register_all(lua)?;
-        super::real::spell_confirmation_prompts::register_all(lua)?;
-    }
+    super::real::spell_confirmation_prompts::register_all(lua)?;
+    register_cast_target_queries(lua)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::real::unit_speed::register_all(lua)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -256,6 +268,11 @@ fn register_frame_context_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
     super::real::unit_charged_power_points::register_all(lua)?;
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     super::real::unit_power_display_mod::register_all(lua)?;
+    Ok(())
+}
+
+fn register_frame_context_globals(lua: &mut rilua::Lua) -> crate::Result<()> {
+    register_cast_and_unit_context(lua)?;
     super::real::preferred_interact::register_all(lua)?;
     super::unit_misc::register_all(lua)?;
     #[cfg(feature = "aura-containers")]

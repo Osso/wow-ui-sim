@@ -23,7 +23,7 @@ Criteria below apply to the modeled player caster with explicit snapshot input. 
 ## Implementation inventory
 
 - `src/lua_api/globals/real/unit_spell_target_name.rs`: strict UTF-8 string token validation after existing `unwrap_secret` AllowedWhenUntainted validation; exact `player` caster reads only `casting.target`, filters player recipients, and immediately roots the host secret string result. Other valid tokens return one nil; no generic coercion or taint clearing.
-- `src/lua_api/globals/{real/mod.rs,register.rs}`: publication requires `retail-12-0-5` and Mainline (`profile-retail` or `client-ptr`); no pre-12.0.5 or Forever publication.
+- `src/lua_api/globals/{real/mod.rs,register.rs}`: publication requires Forever, or `retail-12-0-5` and Mainline (`profile-retail` or `client-ptr`).
 - `src/lua_api/game_data.rs`: `CastTargetSnapshot` and optional `CastingState.target` input.
 - `src/lua_api/state.rs`: public type re-export for external grouped fixtures.
 - `src/lua_api/globals/{combat_verbs.rs,admin.rs,missing_surface/profession_crafting.rs}`: existing actual-cast constructors use `target: None`.
@@ -48,4 +48,9 @@ Criteria below apply to the modeled player caster with explicit snapshot input. 
 - Non-player casters: simulator has player-only casting state; no other-unit cast model is added. Player-only caster support is a simulator limitation, not a claim about the native API's unit-token coverage.
 - Actual user targeting: target snapshot is explicit host/fixture input only. Existing producers never derive it from selection, self-target heuristics, or spell metadata.
 - `SpellTargetUnit`, new cast lifecycle and target-class/display APIs.
-- Pre-12.0.5 and Forever publication: this slice establishes no query behavior for those profiles.
+- Pre-12.0.5 publication.
+
+## Forever cast-target presentation
+
+- **VERIFIED (Forever 70707):** `UnitDocumentation.lua:510–525,3165–3181` declares the Boolean self-target query and the name query. `Blizzard_UIPanels_Game.toc:23–26` selects the shared cast code (`Shared/CastingBarFrame.lua:932–960,1004–1012`). `Blizzard_NamePlates.toc:13–14` selects the NamePlate cast bar that supplies the indicator and text regions.
+- **INFERRED:** The Forever casts reuse the bounded existing snapshot policy. The Boolean compares the resolved recipient to the player; the secret name comes from the resolved player recipient. **UNKNOWN:** Native coverage beyond the cases above, including other casting units and channels.

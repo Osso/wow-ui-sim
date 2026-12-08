@@ -1022,8 +1022,8 @@ const MASTER_SNAPSHOT_UNIT_GLOBALS: &[MasterUnitGlobal] = &[
     ),
     unit_global(
         "UnitSpellTargetName",
-        RETAIL_PTR_PROFILES,
-        RETAIL_PTR_PROFILES,
+        RETAIL_PTR_FOREVER_PROFILES,
+        RETAIL_PTR_FOREVER_PROFILES,
         "src/lua_api/globals/real/unit_spell_target_name.rs:69",
     ),
     unit_global(
