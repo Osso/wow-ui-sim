@@ -2,6 +2,12 @@
 
 Lessons learned on 2026-10-23: cached Blizzard source is not proof of a runtime-selected consumer, and a passing consumer boundary is not necessarily producer acceptance. Findings below came from static reachability and test reviews; they do not claim executed RED/GREEN.
 
+## Game UI portraits and secure unit clicks
+
+- **VERIFIED (pinned consumer selection):** The Character micro button requests live player art on portrait refresh. The original Retail Stable slot instead forwards `petData.displayID` and flips the texture after assignment. See [portrait textures](../../specs/unit-portrait-textures.md) for the distinct TOC and call references.
+- **INFERRED:** Resolve unit art by the current GUID and resolve creature art by display ID. The renderer does not derive a portrait from a display ID or a creature name. **UNKNOWN:** Native mask handling and behavior when the requested art is unavailable.
+- **VERIFIED (pinned consumer selection):** The original secure unit button tests the active binding type before it dispatches targeting. The [click-binding contract](../../specs/click-binding-interaction-profile.md) records the host profile, the existing default entries, and the limits of native evidence.
+
 ## Retail WoW Token confirmations
 
 - **VERIFIED (Retail 70783):** the eager secure Game addon `Blizzard_WowTokenUI/Blizzard_WowTokenUI.toc:2–5` selects `Blizzard_WowTokenUI.xml:3–6,95,156,217,226–231,298–321`. The original Lua handles redemption, confirmation, cancellation, expiry and logout presentation. The auction cases also load the selected `Blizzard_AuctionHouseUI.toc:2,46–47` market-price refresh consumer.
