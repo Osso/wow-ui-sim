@@ -363,6 +363,9 @@ struct EquipmentSetInfo {
     is_equipped: bool,
     num_items: i32,
     num_ignored: i32,
+    num_equipped: i32,
+    num_in_inventory: i32,
+    num_lost: i32,
 }
 
 fn c_get_equipment_set_info(state: &mut LuaState) -> LuaResult<u32> {
@@ -380,14 +383,38 @@ fn find_equipment_set_info(state: &LuaState, set_id: i32) -> LuaResult<Option<Eq
         return Ok(None);
     };
 
+    let is_equipped = sim.equipment_manager.last_used_set_id == Some(set_id);
+    let (num_equipped, num_in_inventory, num_lost) = equipment_counts(&sim, set, is_equipped);
     Ok(Some(EquipmentSetInfo {
         name: set.name.clone(),
         icon: set.icon.clone(),
         id: set.id,
-        is_equipped: sim.equipment_manager.last_used_set_id == Some(set_id),
+        is_equipped,
         num_items: set.item_ids.len() as i32,
         num_ignored: set.ignored_slots.len() as i32,
+        num_equipped,
+        num_in_inventory,
+        num_lost,
     }))
+}
+
+fn equipment_counts(
+    sim: &crate::lua_api::state::SimState,
+    set: &EquipmentSet,
+    is_equipped: bool,
+) -> (i32, i32, i32) {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE == ClientProfile::WowForever {
+        let availability =
+            crate::c_api::c_tooltip_info_equipment_set::forever_set_availability(sim, set);
+        return (
+            availability.equipped as i32,
+            availability.in_bags as i32,
+            availability.lost_slots.len() as i32,
+        );
+    }
+    let items = set.item_ids.len() as i32;
+    (if is_equipped { items } else { 0 }, items, 0)
 }
 
 fn push_equipment_set_info(state: &mut LuaState, info: &EquipmentSetInfo) {
@@ -404,17 +431,9 @@ fn push_equipment_set_info(state: &mut LuaState, info: &EquipmentSetInfo) {
     state.push(Val::Num(info.id as f64));
     state.push(Val::Bool(info.is_equipped));
     state.push(Val::Num(info.num_items as f64));
-    // numEquipped — we don't model per-item equip diffs, so report
-    // every captured item as equipped if `isEquipped`, else 0.
-    let num_equipped = if info.is_equipped { info.num_items } else { 0 };
-    state.push(Val::Num(num_equipped as f64));
-    // numInInventory — unlocked items currently in bags. Match
-    // numItems for the simulated case (no bag inventory model for
-    // saved sets).
-    state.push(Val::Num(info.num_items as f64));
-    // numLost — items the player no longer has. Always 0 since we
-    // capture the live state at save time.
-    state.push(Val::Num(0.0));
+    state.push(Val::Num(info.num_equipped as f64));
+    state.push(Val::Num(info.num_in_inventory as f64));
+    state.push(Val::Num(info.num_lost as f64));
     state.push(Val::Num(info.num_ignored as f64));
 }
 
