@@ -156,3 +156,8 @@ This spec defines startup phase order and dependency handling in `src/loader/` a
 - Modeling mode-one dependency-chain-only traversal.
 - Asserting the inferred association between user AddOns-directory inputs and native phase three.
 - Adding a blanket ordinary-to-secure copy; transitive publication remains UNKNOWN.
+
+### Forever source locations
+
+- **VERIFIED (Forever active cache):** `Blizzard_SharedXMLBase/Blizzard_SharedXMLBase.toc` selects `Pools.lua`, whose line 866 excludes the library while line 819 constructs textures. `FrameScriptDocumentation.lua:10` declares the API.
+- **INFERRED:** Forever texture creation uses the existing suffix-exclusion model and saves the first non-excluded caller location for later `GetSourceLocation()`. Native publication and matching details are UNKNOWN.

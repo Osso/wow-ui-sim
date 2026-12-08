@@ -14,6 +14,16 @@ const COLOR_CHANNEL_RECIPROCAL: f32 = 1.0_f32 / 255.0_f32;
 const COLOR_MIXIN_ERROR: &str = "unable to find mixin or metatable (ColorMixin)";
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
+    #[cfg(feature = "client-wowforever")]
+    if ACTIVE == ClientProfile::WowForever {
+        return register_namespace_function_with_flags(
+            lua.state_mut(),
+            "C_UIColor",
+            "GetColors",
+            get_forever_colors,
+            3,
+        );
+    }
     if ACTIVE != ClientProfile::Retail {
         return Ok(());
     }
@@ -122,4 +132,56 @@ pub(crate) fn channels_from_packed_color(packed_color: u32) -> [f64; 4] {
     // VERIFIED for Retail 12.1.5.70688; applying this mapping to 70783 data is INFERRED.
     let [alpha, red, green, blue] = packed_color.to_be_bytes();
     [red, green, blue, alpha].map(|byte| f64::from(f32::from(byte) * COLOR_CHANNEL_RECIPROCAL))
+}
+
+// INFERRED: these are the pre-existing simulator scenario colors, not a
+// recovered Forever GlobalColor catalog. A supplied catalog replaces them.
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn forever_default_colors() -> Vec<(String, [f64; 4])> {
+    [
+        ("HIGHLIGHT_FONT_COLOR", [1.0, 1.0, 1.0, 1.0]),
+        ("PLAYER_FACTION_COLOR_HORDE", [1.0, 0.1, 0.1, 1.0]),
+        ("PLAYER_FACTION_COLOR_ALLIANCE", [0.2, 0.4, 1.0, 1.0]),
+        ("NORMAL_FONT_COLOR", [1.0, 0.82, 0.0, 1.0]),
+        ("TRADESKILL_EXPERIENCE_COLOR", [0.25, 0.25, 0.75, 1.0]),
+    ]
+    .into_iter()
+    .map(|(tag, rgba)| (tag.to_owned(), rgba))
+    .collect()
+}
+
+#[cfg(feature = "client-wowforever")]
+fn get_forever_colors(state: &mut LuaState) -> LuaResult<u32> {
+    let rows = crate::lua_api::methods::borrow_state(state)?
+        .supplied_ui_colors
+        .clone()
+        .unwrap_or_default();
+    let output = state.gc.alloc_table(Table::with_sizes(rows.len(), 0));
+    state.push(Val::Table(output));
+    let top = state.top;
+    for (index, (tag, rgba)) in rows.iter().enumerate() {
+        append_forever_color(state, output, index, tag, *rgba)?;
+        state.top = top;
+    }
+    Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn append_forever_color(
+    state: &mut LuaState,
+    output: GcRef<Table>,
+    index: usize,
+    tag: &str,
+    rgba: [f64; 4],
+) -> LuaResult<()> {
+    let factory = crate::c_api::global_val(state, "CreateColor");
+    let color = crate::lua_api::methods::call_function_state(state, factory, &rgba.map(Val::Num))?;
+    state.push(color);
+    let record = Val::Table(state.gc.alloc_table(Table::with_sizes(0, 2)));
+    state.push(record);
+    let tag = Val::Str(state.gc.intern_string(tag.as_bytes()));
+    table_set_static(state, record, "baseTag", tag);
+    table_set_static(state, record, "color", color);
+    table_set_num(state, output, (index + 1) as f64, record);
+    Ok(())
 }

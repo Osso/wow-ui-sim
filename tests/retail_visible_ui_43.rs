@@ -280,3 +280,141 @@ fn guild_bank_repaints_after_four_gold_withdrawal(env: &WowLuaEnv) {
     replay_bank(env, "local amount = 40000", WITHDRAW);
 }
 }
+
+
+const MACRO_HOVER: &str = r#"
+SetCVar('UberTooltips', 1)
+local button = ActionButton1
+local function hover(expectedType, expectedID)
+    assert(button:IsVisible() and button.action == 1 and button:GetWidth() > 0)
+    GameTooltip:Hide(); GameTooltip:ClearLines()
+    A_Admin.SetMouseOverFrame(button)
+    button:GetScript('OnEnter')(button, true)
+    local data = GameTooltip:GetTooltipData()
+    local line = GameTooltip:GetLeftLine(1)
+    return GameTooltip:IsVisible() and data and data.type == expectedType and data.id == expectedID and line and line:GetText() == C_Spell.GetSpellName(spell)
+end
+C_Spell.PickupSpell(spell); PlaceAction(1)
+A_Admin.FireEvent('ACTIONBAR_SLOT_CHANGED', 1); A_Admin.AdvanceTime(.9)
+assert(hover(Enum.TooltipDataType.Spell, spell), 'direct spell hover control')
+local name = C_Spell.GetSpellName(spell)
+if spell == 133 then CreateMacro('Other', 'Interface\\Icons\\INV_Misc_Star_01', '/say Other') end
+local id = CreateMacro('Audit', 'Interface\\Icons\\INV_Misc_QuestionMark', '#showtooltip '..name..'\n/cast '..name)
+PickupMacro(id); PlaceAction(1); ClearCursor()
+A_Admin.FireEvent('ACTIONBAR_SLOT_CHANGED', 1); A_Admin.AdvanceTime(.9)
+assert(GetActionInfo(1) == 'macro' and button.icon:GetTexture())
+assert(hover(Enum.TooltipDataType.Macro, id), 'macro tooltip missing for '..name)
+"#;
+
+prefork_full_ui_case! {
+fn macro_hover_frostbolt(env: &WowLuaEnv) {
+    replay(env, "local spell = 116", MACRO_HOVER);
+}
+}
+prefork_full_ui_case! {
+fn macro_hover_fireball(env: &WowLuaEnv) {
+    replay(env, "local spell = 133", MACRO_HOVER);
+}
+}
+
+const ACHIEVEMENT_LINK: &str = r#"
+local frame, tip = ChatFrame1, ItemRefTooltip
+assert(frame:IsVisible())
+local function openLink(link)
+    frame:AddMessage(link)
+    A_Admin.AdvanceTime(.3)
+    tip:Hide(); tip:ClearLines()
+    frame:GetScript('OnHyperlinkClick')(frame, assert(link:match('|H([^|]+)|h')), link, 'LeftButton')
+    A_Admin.AdvanceTime(.3)
+end
+openLink(C_Spell.GetSpellLink(19750))
+assert(tip:IsVisible() and tip:GetLeftLine(1):GetText() == C_Spell.GetSpellName(19750))
+local catalog = C_TooltipInfo.GetAchievementByID(id)
+openLink(GetAchievementLink(id))
+assert(tip:IsVisible(), 'achievement tooltip hidden: '..id)
+local data = tip:GetPrimaryTooltipData()
+assert(data.type == Enum.TooltipDataType.Achievement and data.id == id)
+assert(tip:GetLeftLine(1):GetText() == catalog.lines[1].leftText)
+local title = id == 7 and 'Level 20' or 'Eastern Kingdoms Explorer'
+local description = id == 7 and 'Reach level 20.' or 'Explore the regions of Eastern Kingdoms.'
+assert(data.lines[1].leftText == title and data.lines[2].type == Enum.TooltipDataLineType.Blank)
+assert(data.lines[3].leftText:find(UnitName('player'), 1, true))
+assert(data.lines[4].type == Enum.TooltipDataLineType.Blank)
+assert(data.lines[5].leftText == description and data.lines[5].wrapText)
+"#;
+
+prefork_full_ui_case! {
+fn achievement_chat_link_level_twenty(env: &WowLuaEnv) {
+    replay(env, "local id = 7", ACHIEVEMENT_LINK);
+}
+}
+prefork_full_ui_case! {
+fn achievement_chat_link_eastern_kingdoms(env: &WowLuaEnv) {
+    replay(env, "local id = 42", ACHIEVEMENT_LINK);
+}
+}
+
+const MACRO_DELETE: &str = r#"
+local ids, names = {}, {'Audit One', 'Audit Two'}
+for i, name in ipairs(names) do
+    ids[i] = CreateMacro(name, 'Interface\\Icons\\INV_Misc_Star_01', '/say '..name)
+    A_Admin.SetMacroActionSlot(i, ids[i]); A_Admin.FireEvent('ACTIONBAR_SLOT_CHANGED', i)
+end
+A_Admin.AdvanceTime(.9)
+C_AddOns.LoadAddOn('Blizzard_MacroUI'); MacroFrame_Show(); A_Admin.AdvanceTime(.9)
+local button = _G['ActionButton'..slot]
+assert(button:IsVisible() and button.icon:IsShown() and button.Name:GetText() == names[slot])
+MacroFrame:SelectMacro(ids[slot], true); A_Admin.AdvanceTime(.9)
+assert(MacroDeleteButton:IsVisible() and MacroDeleteButton:IsEnabled())
+MacroDeleteButton:Click()
+assert(StaticPopup_FindVisible('CONFIRM_DELETE_SELECTED_MACRO')):GetButton1():Click()
+A_Admin.AdvanceTime(.9)
+assert(not HasAction(slot))
+assert(not button.icon:IsShown() and (button.Name:GetText() or '') == '', 'stale deleted macro slot '..slot)
+local other = 3-slot
+local survivor = _G['ActionButton'..other]
+assert(HasAction(other) and survivor.icon:IsShown() and survivor.Name:GetText() == names[other])
+assert(GetMacroInfo(select(2, GetActionInfo(other))) == names[other])
+"#;
+
+prefork_full_ui_case! {
+fn deleting_first_macro_refreshes_action_bar(env: &WowLuaEnv) {
+    replay(env, "local slot = 1", MACRO_DELETE);
+}
+}
+prefork_full_ui_case! {
+fn deleting_second_macro_refreshes_action_bar(env: &WowLuaEnv) {
+    replay(env, "local slot = 2", MACRO_DELETE);
+}
+}
+
+const WHO_COMPOUND: &str = r#"
+ShowWhoPanel(); A_Admin.AdvanceTime(.9)
+local function search(query, expected, count)
+    WhoFrameEditBox:SetText(query); WhoFrameEditBox:SetFocus()
+    assert(WhoFrameWhoButton:IsVisible() and WhoFrameWhoButton:IsEnabled())
+    WhoFrameWhoButton:Click(); A_Admin.AdvanceTime(.9)
+    local provider = WhoFrame.ScrollBox:GetDataProvider()
+    assert(provider:GetSize() == count, 'wrong Who row count: '..query)
+    if expected then
+        assert(C_FriendList.GetWhoInfo(1).fullName == expected)
+    end
+end
+search('79-81', nil, 2)
+search('z-"Stormwind City" 79-81', 'Alyth', 1)
+search('c-'..class, player, 1)
+search('c-'..class..' 79-81', player, 1)
+search('c-"'..class..'" 79-81', player, 1)
+search('c-'..class..' 1-10', nil, 0)
+"#;
+
+prefork_full_ui_case! {
+fn who_paladin_level_range(env: &WowLuaEnv) {
+    replay(env, "local class, player = 'Paladin', 'Alyth'", WHO_COMPOUND);
+}
+}
+prefork_full_ui_case! {
+fn who_warrior_level_range(env: &WowLuaEnv) {
+    replay(env, "local class, player = 'Warrior', 'Brennor'", WHO_COMPOUND);
+}
+}

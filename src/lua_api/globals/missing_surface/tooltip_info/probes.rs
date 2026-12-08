@@ -83,6 +83,8 @@ fn project_action_tooltip(
             super::spell::tooltip_for_mount_spell_id(state, spell_id)
         } else if let Some(id) = action_spell {
             tooltip_for_spell_id(state, id)
+        } else if ACTIVE == ClientProfile::Retail {
+            tooltip_for_retail_macro(state, slot)?
         } else if ACTIVE == ClientProfile::WowForever {
             tooltip_for_forever_nonspell_action(state, slot)?
         } else {
@@ -800,6 +802,32 @@ pub(super) fn c_tooltip_get_shapeshift(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+// VERIFIED R88h220: Retail Macro type and token identity survive spell composition.
+// INFERRED: resolve the explicit directive against known spell records. Bare and
+// unresolved directives are native-UNKNOWN; display the macro name in that case.
+fn tooltip_for_retail_macro(state: &mut LuaState, slot: u32) -> LuaResult<Val> {
+    let entry = {
+        let sim = borrow_state(state)?;
+        sim.action_macros.get(&slot).and_then(|&id| {
+            let index = id.checked_sub(1)? as usize;
+            sim.macros.get(index).map(|entry| (id, entry.clone()))
+        })
+    };
+    let Some((id, entry)) = entry else {
+        return Ok(Val::Nil);
+    };
+    let tooltip = if let Some(spell) = macro_tooltip_spell(state, &entry.body) {
+        tooltip_for_spell_id(state, spell)
+    } else {
+        let tooltip = super::compose_tooltip(state, 25.0, Some(f64::from(id)));
+        super::append_line(state, tooltip, 0.0, &entry.name, None);
+        return Ok(tooltip);
+    };
+    table_set(state, tooltip, "type", Val::Num(25.0));
+    table_set(state, tooltip, "id", Val::Num(f64::from(id)));
+    Ok(tooltip)
+}
+
 fn tooltip_for_forever_nonspell_action(state: &mut LuaState, slot: u32) -> LuaResult<Val> {
     let (collection, macro_entry) = {
         let sim = borrow_state(state)?;
@@ -841,5 +869,11 @@ fn macro_tooltip_spell(state: &LuaState, body: &str) -> Option<u32> {
         let rest = line.trim_start().strip_prefix("#showtooltip")?;
         rest.starts_with([' ', '\t']).then_some(rest.trim())
     })?;
-    spellbook_data::find_catalogue_spell(spellbook_data::catalogue_for_lua(state), name)
+    let known =
+        spellbook_data::find_catalogue_spell(spellbook_data::catalogue_for_lua(state), name);
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        known.or_else(|| crate::c_api::c_spell::spell_id_by_name(name, None))
+    } else {
+        known
+    }
 }

@@ -59,3 +59,8 @@
 - **VERIFIED (CSV exporter and generator source):** the merged CSV does not preserve invalid-index or excluded-row cursor state, and the generator treats every decoded row as eligible. **UNKNOWN (70783 cursor mapping):** native 70688 evidence does not identify any corresponding 70783 row IDs.
 - **UNKNOWN (Retail 12.1.5.70688):** the actual loaded GlobalColor catalog and its external update schedule are runtime state. The pinned 70783 snapshot is not proof of the current live cache.
 - Runtime DB2 decoding remains out of scope; the simulator uses a committed generated snapshot.
+
+### Forever supplied catalog
+
+- **VERIFIED:** `UIColorDocumentation.lua:10` declares `GetColors` and the selected `Blizzard_SharedXMLBase/Color.lua:80–88` projects the returned records into named color globals.
+- **INFERRED:** Forever exports a fresh array of host-supplied tag and RGBA records. The initial five rows are the existing simulator scenario colors, not a native Forever catalog. A supplied catalog replaces the initial rows, and native catalog contents are UNKNOWN. **VERIFIED:** `UIColorSharedDocumentation.lua:10–11` declares `DBColorExport.color` with `ColorMixin`. The simulator constructs each exported color through the existing `CreateColor` factory.

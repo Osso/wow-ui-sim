@@ -1,4 +1,4 @@
-//! Retail source-location exclusions and capture for `CreateTexture`.
+//! Retail and Forever source-location exclusions and capture for `CreateTexture`.
 
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, registry_get};
 use crate::lua_bridge::{stack_val, table_set_rust_fn_unpaired};
@@ -14,10 +14,21 @@ const SOURCE_LINE_MODULUS: u32 = 65_536;
 
 /// Publish separate ordinary and secure function objects for Retail flag 3.
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        return LuaApiMut::register_function(
+            lua,
+            ADD_SOURCE_LOCATION_EXCLUDE,
+            add_source_location_exclude,
+        );
+    }
     if !crate::client_profile::is_active_retail_12_1_5() {
         return Ok(());
     }
 
+    register_retail(lua)
+}
+
+fn register_retail(lua: &mut rilua::Lua) -> LuaResult<()> {
     let flags = crate::c_api::verified_r88y_flag("_G", ADD_SOURCE_LOCATION_EXCLUDE)
         .ok_or_else(|| runtime_error("R88y flag is missing for AddSourceLocationExclude"))?;
     let (publish_global, publish_secure) =
@@ -47,7 +58,9 @@ pub(crate) fn capture_texture_source_location(
     state: &LuaState,
     object_type_name: Option<&str>,
 ) -> LuaResult<Option<String>> {
-    if object_type_name.is_some() || !crate::client_profile::is_active_retail_12_1_5() {
+    let enabled = crate::client_profile::is_active_retail_12_1_5()
+        || crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever;
+    if object_type_name.is_some() || !enabled {
         return Ok(None);
     }
 
