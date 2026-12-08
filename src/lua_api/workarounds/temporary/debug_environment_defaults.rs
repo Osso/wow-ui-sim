@@ -4,6 +4,19 @@
 //! client debug environment and widget metatable helpers to exist. They are not
 //! modeled simulator state, so keep them out of the central runtime bootstrap.
 
+#[cfg(not(feature = "client-retail"))]
+const EDIT_BOX_METATABLE_DEFAULT: &str = r#"
+if GetEditBoxMetatable == nil then
+  function GetEditBoxMetatable()
+    if CreateFrame == nil then
+      return nil
+    end
+    local frame = CreateFrame("EditBox")
+    return frame and getmetatable(frame) or nil
+  end
+end
+"#;
+
 const DEBUG_ENVIRONMENT_DEFAULTS_LUA: &str = r#"
 if GetButtonMetatable == nil then
   function GetButtonMetatable()
@@ -11,16 +24,6 @@ if GetButtonMetatable == nil then
       return nil
     end
     local frame = CreateFrame("Button")
-    return frame and getmetatable(frame) or nil
-  end
-end
-
-if GetEditBoxMetatable == nil then
-  function GetEditBoxMetatable()
-    if CreateFrame == nil then
-      return nil
-    end
-    local frame = CreateFrame("EditBox")
     return frame and getmetatable(frame) or nil
   end
 end
@@ -201,6 +204,8 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     if !crate::client_profile::is_active_retail_12_1_5() {
         lua.exec(SOURCE_LOCATION_EXCLUDE_FALLBACK_LUA)?;
     }
+    #[cfg(not(feature = "client-retail"))]
+    lua.exec(EDIT_BOX_METATABLE_DEFAULT)?;
     lua.exec(DEBUG_ENVIRONMENT_DEFAULTS_LUA)?;
     #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     lua.exec(CALL_ERROR_HANDLER_FALLBACK_LUA)?;

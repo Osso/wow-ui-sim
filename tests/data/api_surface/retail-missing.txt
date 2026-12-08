@@ -829,7 +829,6 @@ GetCurrentScaledResolution # not-yet
 GetDailyQuestsCompleted # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetDemotionRank # not-yet
-GetEditBoxMetatable # not-yet: temporary Lua workaround
 GetEquipmentNameFromSpell # not-yet
 GetEventTime # not-yet
 GetFailedPVPTalentIDs # not-yet
