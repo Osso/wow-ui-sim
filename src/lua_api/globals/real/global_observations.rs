@@ -168,6 +168,9 @@ const QUERIES: &[(&str, RustFn)] = &[
     ("GetSecondsUntilParentalControlsKick", parental_kick_seconds),
     // Retail PlayerScriptDocumentation.lua:936; Forever PlayerScriptDocumentation.lua:1143.
     ("GetTaxiBenchmarkMode", taxi_benchmark_mode),
+    // INFERRED: Forever PlayerScriptDocumentation.lua:1719–1727.
+    #[cfg(feature = "client-wowforever")]
+    ("SetTaxiBenchmarkMode", set_taxi_benchmark_mode),
     // Retail DebugToggleDocumentation.lua:10; Forever DebugToggleDocumentation.lua:10.
     ("IsCollisionEnabled", collision_enabled),
     // Retail ConnectionDocumentation.lua:78; Forever ConnectionDocumentation.lua:78.
@@ -514,6 +517,15 @@ fn taxi_benchmark_mode(state: &mut LuaState) -> LuaResult<u32> {
     let value = Val::Bool(borrow_state(state)?.global_observations.taxi_benchmark_mode);
     state.push(value);
     Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn set_taxi_benchmark_mode(state: &mut LuaState) -> LuaResult<u32> {
+    let enabled = Option::<bool>::from_stack(state, 1)?.unwrap_or(false);
+    borrow_state_mut(state)?
+        .global_observations
+        .taxi_benchmark_mode = enabled;
+    Ok(0)
 }
 
 fn collision_enabled(state: &mut LuaState) -> LuaResult<u32> {
