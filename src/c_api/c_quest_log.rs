@@ -191,23 +191,23 @@ pub(crate) fn register_info_queries(state: &mut LuaState) -> LuaResult<()> {
     Ok(())
 }
 
-// INFERRED (R88fr; native evidence pending): questTimer is a remaining-seconds
-// countdown and decreases against the simulator clock after the host supplies it.
+// VERIFIED (R88h212; Forever 70707): retain exact zero only for positive stored timers.
+#[cfg(feature = "client-wowforever")]
+fn quest_timer_remaining(timer: &QuestTimer, now: Duration) -> Option<(i32, f64)> {
+    let elapsed = now.saturating_sub(timer.supplied_at).as_secs_f64();
+    let remaining = timer.initial_seconds - elapsed;
+    (timer.initial_seconds > 0.0 && remaining >= 0.0).then_some((timer.quest_id, remaining))
+}
+
 #[cfg(feature = "client-wowforever")]
 fn get_quest_timers(state: &mut LuaState) -> LuaResult<u32> {
     let timers = {
         let sim = borrow_state(state)?;
-        let elapsed = sim.clock_elapsed();
+        let now = sim.clock_elapsed();
         sim.quest_log_entries
             .timers
             .iter()
-            .map(|timer| {
-                let since_supplied = elapsed.saturating_sub(timer.supplied_at).as_secs_f64();
-                (
-                    timer.quest_id,
-                    (timer.initial_seconds - since_supplied).max(0.0),
-                )
-            })
+            .filter_map(|timer| quest_timer_remaining(timer, now))
             .collect::<Vec<_>>()
     };
     let result = create_table_with_capacity(state, timers.len());
