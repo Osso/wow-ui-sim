@@ -499,7 +499,13 @@ fn forever_dragonriding_tutorial_selects_supplied_mount() {
         env.state().borrow_mut().world.dragonriding_mounts = [id].into();
         env.exec(&format!("assert(Class_Dragonriding_RPE_Watcher:GetMountActionButton() == ActionButton{slot}, 'the placed mount must reach the tutorial')")).unwrap();
     }
+}
+
+#[test]
+fn forever_dragonriding_excludes_eligible_uncollected_mount() {
+    let env = forever_game_env();
     env.state().borrow_mut().world.dragonriding_mounts = [6, 91].into();
+    env.exec(PLACE_DRAGONRIDING_ACTIONS).unwrap();
     env.exec(DRAGONRIDING_EXCLUDES_UNCOLLECTED).unwrap();
 }
 
