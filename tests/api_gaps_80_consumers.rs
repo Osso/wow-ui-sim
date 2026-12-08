@@ -42,8 +42,9 @@ fn quest_completion_requires_a_reward_choice(env: &WowLuaEnv) {
 }
 
 const WHO_ZONE_QUERY: &str = r#"
-    for _, zone in ipairs({{'Westfall', 52}, {'Elwynn Forest', 37}}) do
-        A_Admin.SetZone(zone[1], zone[2])
+    for _, zone in ipairs({{'Westfall', 40}, {'Elwynn Forest', 12}, {'Alexston Farmstead', 219}, {'', 999999}}) do
+        A_Admin.SetZone('Cached zone label', zone[2])
+        A_Admin.SetSubZone('Cached subzone label')
         local level = UnitLevel('player')
         local expected = WHO_TAG_ZONE .. '"' .. zone[1] .. '" ' .. math.max(1, level - 3) .. '-' .. math.min(level + 3, GetMaxPlayerLevel())
         assert(WhoFrame_GetDefaultWhoCommand() == expected, 'default Who query must use supplied area')
@@ -68,10 +69,20 @@ const GLYPH_START: &str = r#"
 prefork_full_ui_case! {
 fn spellbook_glyph_icon_tracks_cast_lifecycle(env: &WowLuaEnv) {
     env.exec(GLYPH_START).unwrap();
-    env.state().borrow_mut().glyph.is_casting = true;
-    env.exec("Gap80GlyphItem:UpdateGlyphState(); assert(Gap80GlyphItem.Button.GlyphIcon:IsShown(), 'casting retains prediction')").unwrap();
-    env.state().borrow_mut().glyph.is_casting = false;
-    env.exec("Gap80GlyphItem:UpdateGlyphState(); assert(not Gap80GlyphItem.Button.GlyphIcon:IsShown(), 'cast ended; no attached glyph')").unwrap();
+    env.state().borrow_mut().glyph.glyph_cast_spells.insert(800123);
+    env.exec(r#"
+        A_Admin.SetManualClock(100)
+        A_Admin.SetCasting(800123, 'Glyph application', '', 2)
+        Gap80GlyphItem:UpdateGlyphState()
+        assert(Gap80GlyphItem.Button.GlyphIcon:IsShown(), 'glyph cast retains prediction')
+        A_Admin.AdvanceTime(2)
+        Gap80GlyphItem:UpdateGlyphState()
+        assert(not Gap80GlyphItem.Button.GlyphIcon:IsShown(), 'deadline clears prediction')
+        Gap80GlyphItem:ShowGlyphActivation()
+        A_Admin.SetCasting(133, 'Fireball', '', 2)
+        Gap80GlyphItem:UpdateGlyphState()
+        assert(not Gap80GlyphItem.Button.GlyphIcon:IsShown(), 'ordinary spell is not a glyph cast')
+    "#).unwrap();
 }
 }
 
@@ -80,15 +91,15 @@ const SHARE_QUEST: &str = r#"
     A_Admin.SetPartyMember(1, 'Quest Partner', 1, 30)
     for _, questID in ipairs({88001, 88002}) do
         A_Admin.SetQuestLogEntry(questID, 'Share quest ' .. questID, false)
-        A_Admin.SetQuestShareFlags(questID, 8)
+        A_Admin.SetQuestShareable(questID, true)
         assert(C_QuestLog.GetLogIndexForQuestID(questID))
         QuestMapQuestOptions_ShareQuest(questID)
         assert(A_Admin.GetLastQuestShareRequest() == questID, 'share selected quest, not log index')
     end
-    A_Admin.SetQuestShareFlags(88001, 0)
+    A_Admin.SetQuestShareable(88001, false)
     QuestMapQuestOptions_ShareQuest(88001)
     assert(A_Admin.GetLastQuestShareRequest() == 88002, 'unshareable quest must not submit')
-    A_Admin.SetQuestShareFlags(88001, 8)
+    A_Admin.SetQuestShareable(88001, true)
     A_Admin.SetPartySize(0)
     QuestMapQuestOptions_ShareQuest(88001)
     assert(A_Admin.GetLastQuestShareRequest() == 88002, 'solo quest must not submit')

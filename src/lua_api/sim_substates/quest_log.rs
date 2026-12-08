@@ -158,8 +158,10 @@ pub struct QuestLogState {
     /// Explicitly supplied countdowns displayed by the Forever quest timer.
     #[cfg(feature = "client-wowforever")]
     pub timers: Vec<crate::c_api::c_quest_log::QuestTimer>,
-    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    #[cfg(feature = "client-wowforever")]
     pub(crate) share_flags: HashMap<i32, u32>,
+    #[cfg(feature = "client-retail")]
+    pub(crate) pushable_quest_ids: HashSet<i32>,
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub(crate) last_share_request: Option<i32>,
     /// R88e.2 quest-record autocomplete flags, independent of active log rows.

@@ -117,7 +117,14 @@ fn push_optional_string(state: &mut LuaState, value: Option<&str>) {
 
 #[cfg(feature = "client-retail")]
 fn is_casting_glyph(state: &mut LuaState) -> LuaResult<u32> {
-    let casting = borrow_state(state)?.glyph.is_casting;
+    let casting = {
+        let sim = borrow_state(state)?;
+        let now = sim.clock_elapsed().as_secs_f64();
+        sim.player.present
+            && sim.casting.as_ref().is_some_and(|cast| {
+                now < cast.end_time() && sim.glyph.glyph_cast_spells.contains(&cast.spell_id)
+            })
+    };
     state.push(Val::Bool(casting));
     Ok(1)
 }
