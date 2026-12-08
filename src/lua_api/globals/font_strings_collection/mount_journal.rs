@@ -469,6 +469,11 @@ fn mount_set_is_favorite(state: &mut LuaState) -> LuaResult<u32> {
 
 fn mount_summon_by_id(state: &mut LuaState) -> LuaResult<u32> {
     let requested_id = u32::from_stack(state, 1)?;
+    summon_mount_by_id(state, requested_id)?;
+    Ok(0)
+}
+
+pub(crate) fn summon_mount_by_id(state: &mut LuaState, requested_id: u32) -> LuaResult<bool> {
     let target = {
         let sim = borrow_state(state)?;
         sim.world
@@ -488,8 +493,9 @@ fn mount_summon_by_id(state: &mut LuaState) -> LuaResult<u32> {
     };
     if let Some(target) = target {
         set_player_mount(state, Some(target))?;
+        return Ok(true);
     }
-    Ok(0)
+    Ok(false)
 }
 
 pub(crate) fn mount_dismiss(state: &mut LuaState) -> LuaResult<u32> {

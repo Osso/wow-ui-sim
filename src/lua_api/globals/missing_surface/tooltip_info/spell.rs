@@ -544,6 +544,16 @@ pub(super) fn tooltip_for_mount_spell_id(state: &mut LuaState, spell_id: u32) ->
     build_mount_tooltip(state, spell_id, &mount_name)
 }
 
+/// INFERRED R88h226: project a known mount, even without a spell catalog row.
+pub(crate) fn tooltip_for_mount_link(state: &mut LuaState, spell_id: u32) -> Option<Val> {
+    let name = find_mount_name_for_spell(state, spell_id)?;
+    Some(if crate::spell_lookup::get_spell(spell_id).is_some() {
+        tooltip_for_spell_options(state, spell_id, true, true)
+    } else {
+        build_mount_tooltip(state, spell_id, &name)
+    })
+}
+
 fn find_mount_name_for_spell(state: &mut LuaState, spell_id: u32) -> Option<String> {
     borrow_state(state).ok().and_then(|st| {
         st.world
