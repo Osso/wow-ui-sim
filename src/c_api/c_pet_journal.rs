@@ -41,6 +41,8 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "client-retail")]
     register_retail_journal(state, namespace)?;
     #[cfg(feature = "client-wowforever")]
+    mutations::register_ownership_filters(state, namespace)?;
+    #[cfg(feature = "client-wowforever")]
     table_set_rust_fn_static(
         state,
         namespace,
@@ -416,7 +418,9 @@ pub(crate) fn register_pet_table_queries(state: &mut LuaState) -> LuaResult<()> 
 fn matches_collection_filters(sim: &SimState, pet: &PetData) -> bool {
     #[cfg(feature = "client-retail")]
     return sim.world.pet_journal_state.filters.includes(pet);
-    #[cfg(not(feature = "client-retail"))]
+    #[cfg(feature = "client-wowforever")]
+    return sim.world.forever_pet_filters.includes(pet);
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
     {
         let _ = (sim, pet);
         true

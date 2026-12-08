@@ -645,6 +645,8 @@ pub struct WorldState {
     pub collections_availability: crate::c_api::collections_availability::CollectionsAvailability,
     pub collected_pets: HashSet<i32>,
     pub pets: Vec<PetData>,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) forever_pet_filters: crate::c_api::c_pet_journal::mutations::OwnershipFilters,
     #[cfg(feature = "client-retail")]
     pub(crate) pet_journal_state: crate::c_api::c_pet_journal::mutations::PetJournalState,
     pub collected_toys: HashSet<i32>,
