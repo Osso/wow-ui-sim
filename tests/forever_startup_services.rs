@@ -888,9 +888,12 @@ fn forever_timerunning_popup_dispatches_the_selected_season() {
 }
 
 fn ping_ui() -> WowLuaEnv {
-    let env = crate::common::selected_game_ui::load_selected_game_ui("", &["Blizzard_PingUI"]);
+    let env = startup();
+    env.apply_post_load_workarounds();
+    wow_ui_sim::startup::fire_startup_events_for_screen(&env, wow_ui_sim::screen::ScreenKind::Game);
     env.exec(
         r#"
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_PingUI'))
         Manager = assert(__secureenv.PingManager)
         PingErrors = {}
         local listener = CreateFrame('Frame')
