@@ -444,7 +444,7 @@ fn forever_custom_set_import_decodes_distinct_appearances() {
 fn forever_profession_tutorial_excludes_artifact_items() {
     let env = forever_game_env();
     let ordinary = env.state().borrow().item_info(7005).unwrap().clone();
-    let artifact = wow_ui_sim::items::ItemInfo { artifact_id: 1, name: "Supplied artifact".into(), ..ordinary };
+    let artifact = wow_ui_sim::items::ItemInfo { artifact_id: 2, name: "Supplied artifact".into(), ..ordinary };
     env.state().borrow_mut().item_overrides.insert(120978, artifact);
     env.exec(ARTIFACT_CANDIDATE).unwrap();
 }
@@ -466,28 +466,41 @@ fn forever_combat_audio_requests_distinct_kits_and_volumes() {
     }
 }
 
-fn supply_dragonriding_action_slots(env: &wow_ui_sim::lua_api::WowLuaEnv) -> [u32; 2] {
-    use wow_ui_sim::lua_api::state::CollectionAction;
-    let mut sim = env.state().borrow_mut();
-    let ids = [6, 91];
-    for (slot, mount_id) in [1, 2].into_iter().zip(ids) {
-        let mount = sim.world.mounts.iter().find(|row| row.mount_id == mount_id).unwrap();
-        assert!(mount.is_collected);
-        let action = CollectionAction::Mount { mount_id, spell_id: mount.spell_id };
-        sim.action_bars.remove(&slot);
-        sim.action_collections.insert(slot, action);
-    }
-    ids
-}
+const PLACE_DRAGONRIDING_ACTIONS: &str = r#"
+    assert(C_AddOns.IsAddOnLoaded('Blizzard_Tutorials'))
+    A_Admin.ClearActionBars()
+    local slots = {[6] = ActionButton1, [91] = ActionButton2}
+    for i = 1, C_MountJournal.GetNumDisplayedMounts() do
+        local id = C_MountJournal.GetDisplayedMountID(i)
+        if slots[id] then
+            local button = slots[id]
+            C_MountJournal.Pickup(i)
+            button:GetScript('OnReceiveDrag')(button)
+            assert(button:IsVisible() and HasAction(button.action))
+            slots[id] = nil
+        end
+    end
+    assert(next(slots) == nil, 'both mounts must be present in the journal')
+"#;
+
+const DRAGONRIDING_EXCLUDES_UNCOLLECTED: &str = r#"
+    A_Admin.SetMountCollected(91, false)
+    local ids = C_MountJournal.GetCollectedDragonridingMounts()
+    assert(#ids == 1 and ids[1] == 6, 'eligible uncollected mount must not be returned')
+    assert(Class_Dragonriding_RPE_Watcher:GetMountActionButton() == ActionButton1)
+"#;
 
 #[test]
 fn forever_dragonriding_tutorial_selects_supplied_mount() {
     let env = forever_game_env();
-    let [first, second] = supply_dragonriding_action_slots(&env);
-    for (id, slot) in [(first, 1), (second, 2)] {
+    env.state().borrow_mut().world.dragonriding_mounts = [6, 91].into();
+    env.exec(PLACE_DRAGONRIDING_ACTIONS).unwrap();
+    for (id, slot) in [(6, 1), (91, 2)] {
         env.state().borrow_mut().world.dragonriding_mounts = [id].into();
-        env.exec(&format!("assert(Class_Dragonriding_RPE_Watcher:GetMountActionButton() == ActionButton{slot})")).unwrap();
+        env.exec(&format!("assert(Class_Dragonriding_RPE_Watcher:GetMountActionButton() == ActionButton{slot}, 'the placed mount must reach the tutorial')")).unwrap();
     }
+    env.state().borrow_mut().world.dragonriding_mounts = [6, 91].into();
+    env.exec(DRAGONRIDING_EXCLUDES_UNCOLLECTED).unwrap();
 }
 
 const CURSOR_SALE: &str = r#"
