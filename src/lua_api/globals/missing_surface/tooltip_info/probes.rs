@@ -72,16 +72,8 @@ fn project_action_tooltip(
     action_spell: Option<u32>,
 ) -> LuaResult<Val> {
     use crate::client_profile::{ACTIVE, ClientProfile};
-    // R88h183: Retail 70688 and Forever 70707 share the toy producer.
-    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
-        match &collection {
-            Some(CollectionAction::Toy(id)) => return Ok(tooltip_for_toy_item_id(state, *id)),
-            // INFERRED R88h226: reuse the known companion payload for this GUID.
-            Some(CollectionAction::BattlePet(id)) => {
-                return Ok(tooltip_for_companion_pet(state, id).unwrap_or(Val::Nil));
-            }
-            _ => {}
-        }
+    if let Some(tooltip) = shared_collection_tooltip(state, collection.as_ref()) {
+        return Ok(tooltip);
     }
     Ok(
         if let Some(CollectionAction::Mount { spell_id, .. }) = collection {
@@ -96,6 +88,25 @@ fn project_action_tooltip(
             Val::Nil
         },
     )
+}
+
+fn shared_collection_tooltip(
+    state: &mut LuaState,
+    action: Option<&CollectionAction>,
+) -> Option<Val> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if !matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        return None;
+    }
+    match action {
+        // R88h183: Retail and Forever use the same toy producer.
+        Some(CollectionAction::Toy(id)) => Some(tooltip_for_toy_item_id(state, *id)),
+        // INFERRED R88h226: reuse the known companion payload for this GUID.
+        Some(CollectionAction::BattlePet(id)) => {
+            Some(tooltip_for_companion_pet(state, id).unwrap_or(Val::Nil))
+        }
+        _ => None,
+    }
 }
 
 fn equipment_set_action_tooltip_enabled() -> bool {

@@ -67,3 +67,8 @@ fn mount_palomino(env: &WowLuaEnv) {
 }
 }
 
+prefork_full_ui_case! {
+fn local_auction_escrow(env: &WowLuaEnv) {
+    replay(env, "", include_str!("fixtures/ui_fix_64/auction_local.lua"));
+}
+}
