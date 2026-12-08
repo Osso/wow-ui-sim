@@ -73,10 +73,15 @@ fn project_action_tooltip(
 ) -> LuaResult<Val> {
     use crate::client_profile::{ACTIVE, ClientProfile};
     // R88h183: Retail 70688 and Forever 70707 share the toy producer.
-    if let Some(CollectionAction::Toy(id)) = collection
-        && matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever)
-    {
-        return Ok(tooltip_for_toy_item_id(state, id));
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        match &collection {
+            Some(CollectionAction::Toy(id)) => return Ok(tooltip_for_toy_item_id(state, *id)),
+            // INFERRED R88h226: reuse the known companion payload for this GUID.
+            Some(CollectionAction::BattlePet(id)) => {
+                return Ok(tooltip_for_companion_pet(state, id).unwrap_or(Val::Nil));
+            }
+            _ => {}
+        }
     }
     Ok(
         if let Some(CollectionAction::Mount { spell_id, .. }) = collection {
@@ -840,9 +845,6 @@ fn tooltip_for_forever_nonspell_action(state: &mut LuaState, slot: u32) -> LuaRe
         (sim.action_collections.get(&slot).cloned(), entry)
     };
     Ok(match (collection, macro_entry) {
-        (Some(CollectionAction::BattlePet(id)), _) => {
-            tooltip_for_companion_pet(state, &id).unwrap_or(Val::Nil)
-        }
         (Some(CollectionAction::Item(id)), _) => tooltip_for_item_id(state, id),
         (_, Some((name, body))) => tooltip_for_macro(state, &name, &body),
         _ => Val::Nil,
