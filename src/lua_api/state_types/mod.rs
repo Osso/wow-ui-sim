@@ -9,7 +9,6 @@ pub mod collections;
 pub mod crafting;
 pub mod group_member_counts;
 pub mod lfg_rewards;
-pub mod loot_history;
 pub mod mythic_plus_scenario;
 pub mod player_choice;
 pub mod pvp;
@@ -17,6 +16,7 @@ pub mod runtime;
 pub mod social;
 pub mod wow_token;
 
+pub use crate::c_api::c_loot_history::LootHistoryState;
 pub use crate::lua_api::timer_layout::RiluaPendingTimer as PendingTimer;
 pub use achievement_eligibility::*;
 pub use azerite_essence::{AzeriteEssenceInfo, AzeriteEssenceMilestoneInfo, AzeriteEssenceState};
@@ -29,7 +29,6 @@ pub use collections::*;
 pub use crafting::*;
 pub use group_member_counts::{GroupMemberCountsMember, GroupMemberCountsState};
 pub use lfg_rewards::{LfgTooltipReward, LfgTooltipRewardGroup};
-pub use loot_history::LootHistoryState;
 pub use mythic_plus_scenario::{
     DeathRecapEntry, DeathRecapEventInfo, KillingBlowInfo, MythicPlusAffix,
     MythicPlusLastWeeklyChest, MythicPlusRun, MythicPlusState, MythicPlusWeeklyBest, OwnedKeystone,
