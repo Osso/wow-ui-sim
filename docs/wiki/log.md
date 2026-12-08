@@ -6,6 +6,10 @@ Recorded the routes for supplied portrait art and Rust click profiles in [[consu
 
 Recorded the auction quote, redemption and logout presentation boundaries in [[consumer-selection-and-red-proof]].
 
+## [2026-12-07] implementation | Retail loot history
+
+Recorded R88h210's encounter and drop keys and the supplied observation path in [[retail-loot-history]].
+
 ## [2026-12-07] implementation | Retail secure combat log
 
 Recorded R88h206’s combat-log count, seek, publication, and refusal boundaries in [[combat-log-history]].

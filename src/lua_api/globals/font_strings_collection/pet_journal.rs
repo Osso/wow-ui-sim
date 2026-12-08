@@ -74,7 +74,10 @@ fn push_pet_info_by_pet_id(state: &mut LuaState, pet: &PetData) -> u32 {
     state.push(Val::Num(pet.level as f64));
     state.push(Val::Num(PET_XP));
     state.push(Val::Num(PET_MAX_XP));
-    state.push(Val::Num(pet.species_id as f64));
+    state.push(
+        pet.journal_display_id()
+            .map_or(Val::Nil, |id| Val::Num(f64::from(id))),
+    );
     state.push(Val::Bool(pet.is_favorite));
     state.push(name);
     state.push(Val::Num(pet.icon as f64));
@@ -325,11 +328,12 @@ fn register_pet_count_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_pet_info_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
+    #[cfg(not(any(feature = "client-retail", feature = "client-wowforever")))]
+    let tb = tb.set_function("GetBattlePetLink", |state| {
+        state.push(Val::Nil);
+        Ok(1)
+    })?;
     let tb = tb
-        .set_function("GetBattlePetLink", |state| {
-            state.push(Val::Nil);
-            Ok(1)
-        })?
         .set_function("GetPetInfoByIndex", pet_get_info_by_index)?
         .set_function("GetPetInfoByPetID", pet_get_info_by_pet_id)?
         .set_function("GetPetInfoBySpeciesID", pet_get_info_by_species_id)?;
@@ -340,12 +344,15 @@ fn register_pet_info_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
 }
 
 fn register_pet_ability_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {
-    tb.set_function("GetPetAbilityInfo", pet_get_ability_info)?
+    let tb = tb
+        .set_function("GetPetAbilityInfo", pet_get_ability_info)?
         .set_function("GetPetAbilityList", |state| {
             create_table(state).into_stack(state)
         })?
-        .set_function("GetPetAbilityListTable", pet_get_ability_list_table)?
-        .set_function("SetAbility", |_state| Ok(0))
+        .set_function("GetPetAbilityListTable", pet_get_ability_list_table)?;
+    #[cfg(not(feature = "client-retail"))]
+    let tb = tb.set_function("SetAbility", |_state| Ok(0))?;
+    Ok(tb)
 }
 
 fn register_pet_loadout_stubs(tb: TableBuilder) -> LuaResult<TableBuilder> {

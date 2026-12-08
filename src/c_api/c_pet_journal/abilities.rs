@@ -127,6 +127,17 @@ fn get_ability_info(state: &mut LuaState) -> LuaResult<u32> {
     Ok(3)
 }
 
+// Blizzard_PetCollection.lua pairs each baseline entry with the entry three places later.
+pub(super) fn is_unlocked_choice(species: u32, level: u32, index: usize, ability: u32) -> bool {
+    let Some(abilities) = catalog().species.get(&species) else {
+        return false;
+    };
+    [index, index + super::mutations::ABILITY_SLOT_COUNT]
+        .iter()
+        .filter_map(|&choice| abilities.get(choice))
+        .any(|&(id, required_level)| id == ability && required_level <= level)
+}
+
 // The original loadout uses the first three catalog entries as its baseline
 // (Blizzard_PetCollection.lua:612-623). Never synthesize missing ability IDs.
 pub(super) fn default_loadout_abilities(species_id: u32) -> [u32; 3] {
