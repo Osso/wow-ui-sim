@@ -46,7 +46,11 @@ fn register_profile_queries(
         "IsSystemSupported",
         crate::c_api::c_recruit_a_friend::is_system_supported,
     )?;
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
         table_set_rust_fn_static(
             state,
             ns,

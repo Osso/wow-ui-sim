@@ -9,6 +9,8 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     let state = lua.state_mut();
     LuaApiMut::register_function(state, "UnitIsGameObject", is_game_object)?;
     if cfg!(feature = "client-wowforever") {
+        #[cfg(feature = "client-wowforever")]
+        LuaApiMut::register_function(state, "SetUnitCursorTexture", set_unit_cursor_texture)?;
         LuaApiMut::register_function(state, "UnitHasLootInteraction", has_loot)?;
         LuaApiMut::register_function(state, "UnitIsInInteractRange", in_range)?;
     }
@@ -40,4 +42,29 @@ fn in_range(state: &mut LuaState) -> LuaResult<u32> {
 }
 fn interactable(state: &mut LuaState) -> LuaResult<u32> {
     query(state, |value| value.interactable)
+}
+
+// UnitDocumentation.lua:595; INFERRED host cursor art for default selection.
+#[cfg(feature = "client-wowforever")]
+fn set_unit_cursor_texture(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_api::methods::{call_function_state, create_string, frame_id_from_stack};
+    use crate::lua_bridge::stack_val;
+    frame_id_from_stack(state, 1)?;
+    let texture = stack_val(state, 1);
+    let unit = String::from_stack(state, 2)?;
+    let art = {
+        let sim = borrow_state(state)?;
+        resolve_unit_snapshot(&sim, &unit)
+            .and_then(|unit| sim.unit_cursor_art.get(&unit.guid).cloned())
+    };
+    let Some(art) = art else {
+        state.push(Val::Bool(false));
+        return Ok(1);
+    };
+    let method = create_string(state, "SetTexture");
+    let setter = state.gettable(texture, method)?;
+    let art = create_string(state, &art);
+    let result = call_function_state(state, setter, &[texture, art])?;
+    state.push(Val::Bool(matches!(result, Val::Bool(true))));
+    Ok(1)
 }

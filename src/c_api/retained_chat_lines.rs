@@ -20,12 +20,11 @@ pub(crate) struct ChatLineSender {
 pub(super) fn register(state: &mut LuaState, namespace: GcRef<Table>) -> LuaResult<()> {
     table_set_rust_fn_static(state, namespace, "IsValidChatLine", is_valid_chat_line)?;
     table_set_rust_fn_static(state, namespace, "GetChatLineText", get_chat_line_text)?;
-    // Retail ChatInfoDocumentation.lua:146–175.
+    // Retail and Forever ChatInfoDocumentation.lua:146–175.
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+    table_set_rust_fn_static(state, namespace, "GetChatLineSenderGUID", sender_guid)?;
     #[cfg(feature = "client-retail")]
-    {
-        table_set_rust_fn_static(state, namespace, "GetChatLineSenderGUID", sender_guid)?;
-        table_set_rust_fn_static(state, namespace, "GetChatLineSenderName", sender_name)?;
-    }
+    table_set_rust_fn_static(state, namespace, "GetChatLineSenderName", sender_name)?;
     Ok(())
 }
 
@@ -102,7 +101,7 @@ fn set_text(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn sender_guid(state: &mut LuaState) -> LuaResult<u32> {
     publish_sender_field(state, |sender| &sender.guid)
 }
@@ -112,7 +111,7 @@ fn sender_name(state: &mut LuaState) -> LuaResult<u32> {
     publish_sender_field(state, |sender| &sender.name)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn publish_sender_field(
     state: &mut LuaState,
     select: impl FnOnce(&ChatLineSender) -> &str,

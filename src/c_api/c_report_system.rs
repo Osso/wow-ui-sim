@@ -14,7 +14,7 @@ use rilua::{LuaResult, Val};
 
 pub(crate) fn register_c_report_system_surface(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_ReportSystem")?;
-    if ACTIVE == ClientProfile::Retail {
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         table_set_rust_fn_static(state, table_ref, "SendReport", send_report)?;
     }
     table_set_rust_fn_static(
