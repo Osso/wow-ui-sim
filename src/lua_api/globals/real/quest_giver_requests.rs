@@ -107,6 +107,10 @@ fn get_quest_reward(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
+    if cfg!(feature = "client-retail") {
+        // INFERRED: acknowledge the modeled auto-accept offer and close its dialog.
+        LuaApiMut::register_function(lua, "AcknowledgeAutoAcceptQuest", accept_quest)?;
+    }
     LuaApiMut::register_function(lua, "AcceptQuest", accept_quest)?;
     LuaApiMut::register_function(lua, "DeclineQuest", decline_quest)?;
     LuaApiMut::register_function(lua, "GetQuestReward", get_quest_reward)

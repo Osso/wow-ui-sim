@@ -15,6 +15,7 @@ Bounded Retail 12.0.5 `QUEST_ACCEPT_CONFIRM` input tied to the existing pending 
 - INFERRED: `QuestFlagsPVP()` reads the current pending offer's supplied `pvp` classification (via `A_Admin.SetQuestOfferClassification`); no active or classified offer returns false.
 - The original `Blizzard_UIPanels_Game/Mainline/QuestFrame.lua:570` accepts ordinary offers directly and opens `CONFIRM_ACCEPT_PVP_QUEST` for PvP offers. `Blizzard_StaticPopup_Game/GameDialogDefs.lua:522-540` accepts only after confirmation. No generated Retail declaration was found; the runtime publication data includes the global. The native flag and no-offer contract remain UNKNOWN.
 - Test: `retail_visible_ui_audit6::quest_accept_confirmation_follows_offer_pvp_flag` compares ordinary and PvP offers through the original accept button.
+- INFERRED: `AcknowledgeAutoAcceptQuest()` consumes the pending offer using the same local acceptance transition as `AcceptQuest`. The runtime-selected `Mainline/QuestFrame.lua:574` calls it only when the auto-accept flag is set. No matching generated declaration was found. Native server timing and whether the quest is preaccepted remain UNKNOWN. `retail_visible_ui_audit6::auto_accept_acknowledges_each_current_offer` exercises two distinct offers.
 
 ### Grounding and policy limits
 
