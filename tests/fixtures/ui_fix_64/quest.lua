@@ -1,0 +1,7 @@
+local link=assert(GetQuestLink(id)); clickLink(link); title(ItemRefTooltip,name)
+C_QuestLog.SetSelectedQuest(id); C_QuestLog.SetAbandonQuest(); C_QuestLog.AbandonQuest(); tick()
+assert(C_QuestLog.GetLogIndexForQuestID(id)==nil and GetQuestLink(id)==link)
+clickLink(link); title(ItemRefTooltip,name)
+reset(ItemRefTooltip)
+ChatFrame1:GetScript('OnHyperlinkClick')(ChatFrame1,'quest:999999999:1','|Hquest:999999999:1|h[Unknown]|h','LeftButton'); tick()
+assert(not ItemRefTooltip:IsVisible() or ItemRefTooltip:NumLines()==0)
