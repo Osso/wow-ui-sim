@@ -610,6 +610,8 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     )?;
     #[cfg(feature = "client-wowforever")]
     register_forever_queries(state)?;
+    #[cfg(feature = "client-retail")]
+    share::register_legacy_command(state)?;
     if super::c_quest_log_watches::ENABLED {
         super::c_quest_log_watches::register(state)?;
     }
