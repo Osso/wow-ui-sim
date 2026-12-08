@@ -35,7 +35,7 @@ pub(super) fn register(state: &mut LuaState, table_ref: GcRef<Table>) -> LuaResu
 }
 
 /// WM47 Q8: the eligible frame that draws on top, or nil.
-fn get_target_ping_receiver(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn get_target_ping_receiver(state: &mut LuaState) -> LuaResult<u32> {
     if refuse_tainted_caller(state)? {
         return Ok(0);
     }

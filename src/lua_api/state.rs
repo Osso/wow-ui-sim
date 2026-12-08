@@ -331,7 +331,7 @@ macro_rules! build_empty_sim_state {
             playable_movies: HashSet::new(),
             #[cfg(feature = "client-retail")]
             campaign_lore: HashMap::new(),
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             account_expansion_level: None,
             #[cfg(feature = "retail-12-0-7")]
             url_texture_inputs: crate::c_api::url_texture_inputs::UrlTextureInputs::default(),
@@ -972,6 +972,8 @@ macro_rules! build_empty_sim_state {
             store_visibility: Default::default(),
             timerunning_season_id: None,
             active_timerunning_season_id: 0,
+            #[cfg(feature = "client-wowforever")]
+            live_event_clicks: Vec::new(),
             timerunning_season_seconds_remaining: 0,
             modifier_keys: ModifierKeys::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
@@ -1181,7 +1183,7 @@ macro_rules! build_empty_sim_state {
             torghast: TorghastState::default(),
             titles: Vec::new(),
             current_title: -1,
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             runes: Default::default(),
             shapeshift_forms: if cfg!(feature = "client-wowforever") {
                 Vec::new()

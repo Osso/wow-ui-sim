@@ -1,4 +1,4 @@
-//! Death Knight rune recharge model for the original Retail RuneFrame.
+//! Death Knight rune recharge for Retail RuneFrame and Forever Paper Doll.
 
 use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
 use crate::lua_api::methods::{borrow_state, borrow_state_mut};

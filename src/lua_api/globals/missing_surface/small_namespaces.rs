@@ -30,7 +30,12 @@ pub(super) fn register_small_namespaces(state: &mut LuaState) -> LuaResult<()> {
         crate::client_profile::ClientProfile::Wrath => {}
         _ => register_flat_namespace(state, "C_LossOfControl", C_LOSS_OF_CONTROL_METHODS)?,
     }
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+    if matches!(
+        crate::client_profile::ACTIVE,
+        crate::client_profile::ClientProfile::Retail
+            | crate::client_profile::ClientProfile::WowForever
+    ) {
+        // Forever PlayerScriptDocumentation.lua:1195.
         table_set_rust_fn_static(
             state,
             state.global,
