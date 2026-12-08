@@ -1,0 +1,53 @@
+//! Forever 70707 GameRulesDocumentation.lua:20–28,129–142.
+use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, table_set};
+use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
+use rilua::vm::state::LuaState;
+use rilua::{LuaResult, Val, runtime_error};
+
+pub(crate) fn update_screen_registration(state: &mut LuaState) -> LuaResult<()> {
+    let glue = borrow_state(state)?.screen_kind.is_glue();
+    let namespace = crate::c_api::ensure_namespace(state, "C_GameRules")?;
+    for (name, handler) in [
+        (
+            "AutoConnectToGameModeRealm",
+            select_mode_realm as rilua::RustFn,
+        ),
+        ("GetGameModePromoGlobalString", promo_global_string),
+    ] {
+        if glue {
+            table_set_rust_fn_static(state, namespace, name, handler)?;
+        } else {
+            table_set(state, Val::Table(namespace), name, Val::Nil);
+        }
+    }
+    Ok(())
+}
+
+// INFERRED from the same override boundary observed in Mists R88ak. This
+// represents the host's selected display record, not a real connection.
+fn select_mode_realm(state: &mut LuaState) -> LuaResult<u32> {
+    let record = i32::from_stack(state, 1)?;
+    borrow_state_mut(state)?
+        .game_rules
+        .display
+        .set_temporary_override(record);
+    Ok(0)
+}
+
+fn promo_global_string(state: &mut LuaState) -> LuaResult<u32> {
+    let record = i32::from_stack(state, 1)?;
+    let key = borrow_state(state)?
+        .game_rules
+        .display
+        .promo_global_strings
+        .get(&record)
+        .cloned();
+    let key = key.ok_or_else(|| {
+        runtime_error(format!(
+            "No game mode promo key supplied for record {record}"
+        ))
+    })?;
+    let value = create_string(state, &key);
+    state.push(value);
+    Ok(1)
+}

@@ -828,7 +828,10 @@ use rilua::vm::state::LuaState;
 
 pub(crate) fn update_screen_registration(state: &mut LuaState) -> LuaResult<()> {
     #[cfg(feature = "client-wowforever")]
-    c_live_event::update_screen_registration(state)?;
+    {
+        c_live_event::update_screen_registration(state)?;
+        game_mode_display::forever::update_screen_registration(state)?;
+    }
     c_character_creation_trial_boost::update_screen_registration(state)
 }
 
