@@ -415,7 +415,8 @@ impl PlayerState {
             } else {
                 2
             },
-            specialization_activation_spell_id: crate::c_api::c_spec::SPEC_ACTIVATION_SPELL_ID,
+            specialization_activation_spell_id:
+                crate::c_api::c_spec::DEFAULT_SPEC_ACTIVATION_SPELL_ID,
             next_mail_id: 1,
             xp_max: 180_000,
             alternate_form_is_default: false,
