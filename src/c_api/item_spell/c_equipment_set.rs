@@ -100,21 +100,31 @@ fn fire_event(state: &mut LuaState, event_name: &'static str, args: Vec<Val>) ->
     Ok(())
 }
 
-fn snapshot_equipped_items(state: &LuaState) -> (HashMap<i32, u32>, HashMap<i32, i64>) {
-    let mut item_ids = HashMap::new();
-    let mut locations = HashMap::new();
-    let Ok(sim) = borrow_state(state) else {
-        return (item_ids, locations);
-    };
-    for (slot, item) in &sim.player.equipped_items {
-        item_ids.insert(*slot, item.item_id);
-        // Pack location: slot id stored verbatim — the real client uses
-        // `EquipmentManager_PackLocation` but the pane only consumes
-        // this opaquely via `GetItemLocations` (loop body iterates and
-        // passes each value back into `EquipmentManager_*` helpers).
-        locations.insert(*slot, *slot as i64);
+#[derive(Default)]
+struct SavedItems {
+    ids: HashMap<i32, u32>,
+    locations: HashMap<i32, i64>,
+    identities: HashMap<i32, u64>,
+}
+
+fn snapshot_equipped_items(sim: &mut crate::lua_api::state::SimState) -> SavedItems {
+    use crate::c_api::item_location::ItemSlot;
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    let mut saved = SavedItems::default();
+    for (&slot, item) in &sim.player.equipped_items {
+        saved.ids.insert(slot, item.item_id);
+        saved.locations.insert(slot, i64::from(slot));
     }
-    (item_ids, locations)
+    if ACTIVE == ClientProfile::WowForever {
+        for &slot in saved.ids.keys() {
+            if let Some(identity) =
+                super::item_equip::ensure_identity(sim, ItemSlot::Equipment(slot))
+            {
+                saved.identities.insert(slot, identity);
+            }
+        }
+    }
+    saved
 }
 
 fn apply_equipment_set(state: &mut LuaState, set_id: i32) -> LuaResult<bool> {
@@ -169,31 +179,36 @@ fn c_create_equipment_set(state: &mut LuaState) -> LuaResult<u32> {
         _ => return Ok(0),
     };
     let icon = val_to_optional_string(state, stack_val(state, 2)).unwrap_or_default();
-
-    let (item_ids, item_locations) = snapshot_equipped_items(state);
-
     {
         let mut sim = borrow_state_mut(state)?;
-        // Reject duplicate names — matches retail, where the icon-picker
-        // dialog refuses to call CreateEquipmentSet twice with the same
-        // name (see `IconSelectorPopupFrame_OkayButton_OnClick`).
-        if sim.equipment_manager.sets.iter().any(|s| s.name == name) {
+        if sim
+            .equipment_manager
+            .sets
+            .iter()
+            .any(|set| set.name == name)
+        {
             return Ok(0);
         }
-        let id = sim.equipment_manager.next_id;
-        sim.equipment_manager.next_id += 1;
-        sim.equipment_manager.sets.push(EquipmentSet {
-            id,
-            name,
-            icon,
-            spec_index: None,
-            ignored_slots: HashSet::new(),
-            item_locations,
-            item_ids,
-        });
+        create_saved_set(&mut sim, name, icon);
     }
     fire_event(state, EQUIPMENT_SETS_CHANGED, Vec::new())?;
     Ok(0)
+}
+
+fn create_saved_set(sim: &mut crate::lua_api::state::SimState, name: String, icon: String) {
+    let saved = snapshot_equipped_items(sim);
+    let id = sim.equipment_manager.next_id;
+    sim.equipment_manager.next_id += 1;
+    sim.equipment_manager.sets.push(EquipmentSet {
+        id,
+        name,
+        icon,
+        spec_index: None,
+        ignored_slots: HashSet::new(),
+        item_locations: saved.locations,
+        item_ids: saved.ids,
+        item_identities: saved.identities,
+    });
 }
 
 fn c_modify_equipment_set(state: &mut LuaState) -> LuaResult<u32> {
@@ -248,30 +263,36 @@ fn c_delete_equipment_set(state: &mut LuaState) -> LuaResult<u32> {
 fn c_save_equipment_set(state: &mut LuaState) -> LuaResult<u32> {
     let set_id = i32::from_stack(state, 1)?;
     let icon = val_to_optional_string(state, stack_val(state, 2));
-    let (item_ids, item_locations) = snapshot_equipped_items(state);
-    let mut changed = false;
-    {
-        let mut sim = borrow_state_mut(state)?;
-        let pending_ignored = sim.equipment_manager.ignored_slots_pending_save.clone();
-        if let Some(set) = sim
-            .equipment_manager
-            .sets
-            .iter_mut()
-            .find(|s| s.id == set_id)
-        {
-            set.item_ids = item_ids;
-            set.item_locations = item_locations;
-            set.ignored_slots = pending_ignored;
-            if let Some(icon) = icon {
-                set.icon = icon;
-            }
-            changed = true;
-        }
-    }
+    let changed = update_saved_set(&mut *borrow_state_mut(state)?, set_id, icon);
     if changed {
         fire_event(state, EQUIPMENT_SETS_CHANGED, Vec::new())?;
     }
     Ok(0)
+}
+
+fn update_saved_set(
+    sim: &mut crate::lua_api::state::SimState,
+    id: i32,
+    icon: Option<String>,
+) -> bool {
+    let saved = snapshot_equipped_items(sim);
+    let pending_ignored = sim.equipment_manager.ignored_slots_pending_save.clone();
+    let Some(set) = sim
+        .equipment_manager
+        .sets
+        .iter_mut()
+        .find(|set| set.id == id)
+    else {
+        return false;
+    };
+    set.item_ids = saved.ids;
+    set.item_locations = saved.locations;
+    set.item_identities = saved.identities;
+    set.ignored_slots = pending_ignored;
+    if let Some(icon) = icon {
+        set.icon = icon;
+    }
+    true
 }
 
 fn c_use_equipment_set(state: &mut LuaState) -> LuaResult<u32> {
@@ -379,42 +400,39 @@ fn c_get_equipment_set_info(state: &mut LuaState) -> LuaResult<u32> {
 
 fn find_equipment_set_info(state: &LuaState, set_id: i32) -> LuaResult<Option<EquipmentSetInfo>> {
     let sim = borrow_state(state)?;
-    let Some(set) = sim.equipment_manager.sets.iter().find(|s| s.id == set_id) else {
-        return Ok(None);
-    };
+    Ok(sim
+        .equipment_manager
+        .sets
+        .iter()
+        .find(|s| s.id == set_id)
+        .map(|set| equipment_info(&sim, set)))
+}
 
-    let is_equipped = sim.equipment_manager.last_used_set_id == Some(set_id);
-    let (num_equipped, num_in_inventory, num_lost) = equipment_counts(&sim, set, is_equipped);
-    Ok(Some(EquipmentSetInfo {
+fn equipment_info(sim: &crate::lua_api::state::SimState, set: &EquipmentSet) -> EquipmentSetInfo {
+    let mut info = EquipmentSetInfo {
         name: set.name.clone(),
         icon: set.icon.clone(),
         id: set.id,
-        is_equipped,
+        is_equipped: sim.equipment_manager.last_used_set_id == Some(set.id),
         num_items: set.item_ids.len() as i32,
         num_ignored: set.ignored_slots.len() as i32,
-        num_equipped,
-        num_in_inventory,
-        num_lost,
-    }))
-}
-
-fn equipment_counts(
-    sim: &crate::lua_api::state::SimState,
-    set: &EquipmentSet,
-    is_equipped: bool,
-) -> (i32, i32, i32) {
-    use crate::client_profile::{ACTIVE, ClientProfile};
-    if ACTIVE == ClientProfile::WowForever {
+        num_equipped: 0,
+        num_in_inventory: set.item_ids.len() as i32,
+        num_lost: 0,
+    };
+    if info.is_equipped {
+        info.num_equipped = info.num_items;
+    }
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
         let availability =
             crate::c_api::c_tooltip_info_equipment_set::forever_set_availability(sim, set);
-        return (
-            availability.equipped as i32,
-            availability.in_bags as i32,
-            availability.lost_slots.len() as i32,
-        );
+        info.num_equipped = availability.equipped as i32;
+        info.num_in_inventory = availability.in_bags as i32;
+        info.num_lost = availability.lost_slots.len() as i32;
+        info.num_items = info.num_equipped + info.num_in_inventory + info.num_lost;
+        info.is_equipped = availability.is_equipped;
     }
-    let items = set.item_ids.len() as i32;
-    (if is_equipped { items } else { 0 }, items, 0)
+    info
 }
 
 fn push_equipment_set_info(state: &mut LuaState, info: &EquipmentSetInfo) {

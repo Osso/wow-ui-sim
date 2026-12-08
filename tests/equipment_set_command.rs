@@ -30,18 +30,23 @@ fn equipset_command_env() -> WowLuaEnv {
                 owned_identity: None,
             },
         );
-        sim.equipment_manager.sets = vec![EquipmentSet {
-            id: 71,
-            name: "Raid Gear".into(),
-            icon: String::new(),
-            spec_index: None,
-            ignored_slots: HashSet::from([2]),
-            item_locations: HashMap::new(),
-            item_ids: HashMap::from([(1, 211995), (3, 211996)]),
-        }];
+        sim.equipment_manager.sets = vec![fixture_set()];
         sim.equipment_manager.last_used_set_id = None;
     }
     env
+}
+
+fn fixture_set() -> EquipmentSet {
+    EquipmentSet {
+        id: 71,
+        name: "Raid Gear".into(),
+        icon: String::new(),
+        spec_index: None,
+        ignored_slots: HashSet::from([2]),
+        item_locations: HashMap::new(),
+        item_ids: HashMap::from([(1, 211995), (3, 211996)]),
+        item_identities: HashMap::new(),
+    }
 }
 
 #[test]

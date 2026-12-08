@@ -14,6 +14,7 @@
 
 use std::collections::{BTreeSet, HashMap};
 
+use crate::c_api::item_location::ItemSlot;
 use crate::c_api::tooltip_getter_args::signed;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::missing_surface::tooltip_info::{
@@ -98,91 +99,72 @@ fn summarize_set(sim: &SimState, set_id: i32) -> Option<SetSummary> {
         .map(|(slot, item_id)| (*slot, *item_id))
         .collect();
     let ignored_slots: BTreeSet<i32> = set.ignored_slots.iter().copied().collect();
-    let (equipped, in_bags, missing_slots) =
-        summarize_availability(sim, set, &saved, &ignored_slots);
-    Some(SetSummary {
+    let mut summary = SetSummary {
         id: set.id,
         name: set.name.clone(),
         items: saved.len() as u32,
-        equipped,
-        in_bags,
+        equipped: count_equipped(sim, &saved),
+        in_bags: count_in_bags(sim, &saved),
         ignored: ignored_slots.len() as u32,
-        missing_slots,
-    })
+        missing_slots: unlisted_slots(&saved, &ignored_slots),
+    };
+    if ACTIVE == ClientProfile::WowForever {
+        apply_forever_availability(&mut summary, forever_set_availability(sim, set));
+    }
+    Some(summary)
 }
 
-// INFERRED (R88h218 pending): availability is based on distinct item copies,
-// not on the historical set-selection flag. The saved snapshot stores item IDs.
+// VERIFIED R88h218: compare saved instances, not template IDs; ignored and
+// originally empty slots are not lost. The title includes lost copies.
 #[derive(Default)]
 pub(crate) struct SetAvailability {
     pub(crate) equipped: u32,
     pub(crate) in_bags: u32,
     pub(crate) lost_slots: BTreeSet<i32>,
+    pub(crate) is_equipped: bool,
 }
 
 pub(crate) fn forever_set_availability(sim: &SimState, set: &EquipmentSet) -> SetAvailability {
     let mut availability = SetAvailability::default();
-    let mut bags = carried_item_counts(sim);
-    let mut slots: Vec<_> = set.item_ids.iter().collect();
-    slots.sort_unstable_by_key(|(slot, _)| **slot);
-    for (&slot, &id) in slots {
+    for (&slot, &id) in &set.item_ids {
         if id == 0 || set.ignored_slots.contains(&slot) {
             continue;
         }
-        if sim
-            .player
-            .equipped_items
-            .get(&slot)
-            .is_some_and(|item| item.item_id == id)
-        {
-            availability.equipped += 1;
-        } else if consume_copy(&mut bags, id) {
-            availability.in_bags += 1;
-        } else {
-            availability.lost_slots.insert(slot);
+        match saved_location(sim, set, slot) {
+            Some(ItemSlot::Equipment(index)) if index == slot => availability.equipped += 1,
+            Some(ItemSlot::Bag(bag, _)) if (0..=4).contains(&bag) => availability.in_bags += 1,
+            _ => {
+                availability.lost_slots.insert(slot);
+            }
         }
     }
+    availability.is_equipped = availability.in_bags == 0
+        && availability.lost_slots.is_empty()
+        && sim
+            .player
+            .equipped_items
+            .keys()
+            .all(|slot| set.ignored_slots.contains(slot) || set.item_ids.contains_key(slot));
     availability
 }
 
-fn carried_item_counts(sim: &SimState) -> HashMap<u32, u32> {
-    let mut counts = HashMap::new();
-    for (&(bag, _), item) in &sim.bag_items {
-        if (0..=4).contains(&bag) && item.stack_count > 0 {
-            *counts.entry(item.item_id).or_default() += item.stack_count as u32;
-        }
-    }
-    counts
+fn saved_location(sim: &SimState, set: &EquipmentSet, slot: i32) -> Option<ItemSlot> {
+    let identity = *set.item_identities.get(&slot)?;
+    crate::c_api::item_spell::item_equip::find_identity_slot(sim, identity)
 }
 
-fn consume_copy(counts: &mut HashMap<u32, u32>, id: u32) -> bool {
-    let Some(count) = counts.get_mut(&id).filter(|count| **count > 0) else {
-        return false;
-    };
-    *count -= 1;
-    true
-}
-
-fn summarize_availability(
-    sim: &SimState,
-    set: &EquipmentSet,
-    saved: &HashMap<i32, u32>,
-    ignored: &BTreeSet<i32>,
-) -> (u32, u32, BTreeSet<usize>) {
-    let mut missing = unlisted_slots(saved, ignored);
-    if ACTIVE != ClientProfile::WowForever {
-        return (
-            count_equipped(sim, saved),
-            count_in_bags(sim, saved),
-            missing,
-        );
-    }
-    let availability = forever_set_availability(sim, set);
-    missing.extend(availability.lost_slots.iter().filter_map(|&slot| {
-        let index = usize::try_from(slot.checked_sub(1)?).ok()?;
-        (index < SLOT_LABELS.len()).then_some(index)
-    }));
-    (availability.equipped, availability.in_bags, missing)
+fn apply_forever_availability(summary: &mut SetSummary, availability: SetAvailability) {
+    summary.equipped = availability.equipped;
+    summary.in_bags = availability.in_bags;
+    summary.items = summary.equipped + summary.in_bags + availability.lost_slots.len() as u32;
+    summary.missing_slots = availability
+        .lost_slots
+        .iter()
+        .filter_map(|&slot| {
+            let index = usize::try_from(slot.checked_sub(1)?).ok()?;
+            (index < SLOT_LABELS.len()).then_some(index)
+        })
+        .collect();
 }
 
 fn count_equipped(sim: &SimState, saved: &HashMap<i32, u32>) -> u32 {

@@ -941,6 +941,8 @@ pub struct EquipmentSet {
     pub item_locations: HashMap<i32, i64>,
     /// Inventory-slot → item id snapshot consumed by `GetItemIDs`.
     pub item_ids: HashMap<i32, u32>,
+    /// Saved owned-copy identifier by eligible slot (Forever).
+    pub item_identities: HashMap<i32, u64>,
 }
 
 /// Equipment-manager scratchpad backing the full `C_EquipmentSet`
