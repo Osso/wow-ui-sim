@@ -2,7 +2,7 @@
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
-fn run(env: &WowLuaEnv, setup: &str, route: &str) {
+fn run_original_route(env: &WowLuaEnv, setup: &str, route: &str) {
     env.set_screen_size(1600.0, 1200.0);
     env.exec(&format!("{SETUP}\n{setup}\n{route}")).unwrap();
 }
@@ -34,7 +34,7 @@ const CHAT: &str = r#"
 
 prefork_full_ui_case! {
 fn azerite_hover_and_chat_link_share_effective_spell(env: &WowLuaEnv) {
-    run(env, CHAT, AZERITE);
+    run_original_route(env, CHAT, AZERITE);
 }
 }
 
@@ -68,7 +68,7 @@ const AZERITE: &str = r#"
 
 prefork_full_ui_case! {
 fn original_trade_accepts_funded_cursor_and_typed_offers(env: &WowLuaEnv) {
-    run(env, "", TRADE);
+    run_original_route(env, "", TRADE);
 }
 }
 
@@ -120,7 +120,7 @@ const PETS: &str = r#"
 
 prefork_full_ui_case! {
 fn original_pet_picker_keeps_each_unlocked_alternate_checked(env: &WowLuaEnv) {
-    run(env, PETS, PET_ABILITY);
+    run_original_route(env, PETS, PET_ABILITY);
 }
 }
 
@@ -155,7 +155,7 @@ const PET_ABILITY: &str = r#"
 
 prefork_full_ui_case! {
 fn original_pet_rows_insert_two_distinct_chat_links(env: &WowLuaEnv) {
-    run(env, &format!("{PETS}\n{CHAT}"), PET_LINK);
+    run_original_route(env, &format!("{PETS}\n{CHAT}"), PET_LINK);
 }
 }
 
@@ -163,29 +163,35 @@ const PET_LINK: &str = r#"
     local prefix = 'Pet: '
     for _, pet in ipairs(pets) do
         local id, name = unpack(pet)
-        local row = findRow(id)
-        local species, _, level = C_PetJournal.GetPetInfoByPetID(id)
-        local draft = shiftClick(row, prefix)
-        check(draft:sub(1, #prefix) == prefix and draft:find('|Hbattlepet:'..species..':'..level..':', 1, true)
-            and draft:find('['..name..']', 1, true), name..': missing owned link in '..draft, failures)
+        C_PetJournal.SetCustomName(id, 'Alias for '..name)
+        A_Admin.AdvanceTime(.3)
+        local species, alias, level, _, _, display = C_PetJournal.GetPetInfoByPetID(id)
+        assert(alias == 'Alias for '..name)
+        local _, health, power, speed, quality = C_PetJournal.GetPetStats(id)
+        local raw = quality - 1
+        local expected = string.format('%s|Hbattlepet:%d:%d:%d:%d:%d:%d:%s:%d|h[%s]|h|r',
+            ITEM_QUALITY_COLORS[raw].hex, species, level, raw, health, power, speed, id, display, name)
+        local draft = shiftClick(findRow(id), prefix)
+        check(draft == prefix..expected, name..': wrong owned link in '..draft, failures)
     end
-    assert(C_PetJournal.GetBattlePetLink('BattlePet-0-FFFFFFFF') == nil)
+    check(select('#', C_PetJournal.GetBattlePetLink('BattlePet-0-FFFFFFFF')) == 0,
+        'unknown pet link must return no values', failures)
     assert(#failures == 0, table.concat(failures, '; '))
 "#;
 
 prefork_full_ui_case! {
 fn original_loot_history_retains_dungeon_greed_and_raid_pass(env: &WowLuaEnv) {
-    run(env, "", LOOT_HISTORY);
+    run_original_route(env, "", LOOT_HISTORY);
 }
 }
 
 const LOOT_HISTORY: &str = r#"
     local cases = {
-        {'Freehold', 'party', 2, 5, 2096, 'Freehold Audit Boss', 901, 1728, 'Greed', 2},
-        {'Nerub-ar Palace', 'raid', 14, 10, 2902, 'Nerub-ar Palace Audit Boss', 902, 2840, 'Pass', 0},
+        {'Freehold', 'party', 2, 5, 2096, 'Freehold Audit Boss', 901, 1728, 'Greed', 2, 121},
+        {'Nerub-ar Palace', 'raid', 14, 10, 2902, 'Nerub-ar Palace Audit Boss', 902, 2840, 'Pass', 0, 122},
     }
     for _, case in ipairs(cases) do
-        local instance, kind, difficulty, size, encounter, name, roll, item, choice, vote = unpack(case)
+        local instance, kind, difficulty, size, encounter, name, roll, item, choice, vote, dropId = unpack(case)
         A_Admin.SetInstanceInfo(instance, kind, difficulty, size); A_Admin.SetPartySize(1)
         assert(IsInInstance()); A_Admin.SimulateBossKill(encounter, name, difficulty, size)
         local itemName, link = C_Item.GetItemInfo(item); assert(link)
@@ -201,26 +207,27 @@ const LOOT_HISTORY: &str = r#"
         A_Admin.AdvanceTime(.3)
         assert(not frame:IsVisible() and A_Admin.GetLastLootRollChoice() == vote and #GetActiveLootRollIDs() == 0)
         assert(C_LootHistory.GetInfoForEncounter(encounter) == nil, 'a local choice must not create a host reply')
-        local start = C_LootHistory.GetLootHistoryTime()
         A_Admin.EndLootRoll(roll, string.format([[{"encounterID":%d,"encounterName":%q,"startTime":%f,"duration":%d,"drop":{"lootListID":%d,"itemHyperlink":%q,"playerRollState":%d}}]],
-            encounter, name, start, duration, roll, link, Enum.EncounterLootDropRollState[choice]))
+            encounter, name, GetTime(), duration, dropId, link, Enum.EncounterLootDropRollState[choice]))
         A_Admin.AdvanceTime(.3)
     end
     ToggleLootHistoryFrame(); A_Admin.AdvanceTime(.3)
     local panel = GroupLootHistoryFrame
     assert(panel:IsVisible())
     for _, case in ipairs(cases) do
-        local encounter, name, roll, item, choice = unpack(case, 5, 9)
+        local encounter, name, roll, item, choice, _, dropId = unpack(case, 5, 11)
         local info = C_LootHistory.GetInfoForEncounter(encounter)
-        local drop = C_LootHistory.GetSortedInfoForDrop(encounter, roll)
+        local drop = C_LootHistory.GetSortedInfoForDrop(encounter, dropId)
+        assert(C_LootHistory.GetSortedInfoForDrop(encounter, roll) == nil)
         check(info and drop and info.encounterName == name, name..': original history has no supplied drop', failures)
         if info and drop then
             assert(drop.playerRollState == Enum.EncounterLootDropRollState[choice])
             assert(not drop.winner and not drop.currentLeader and not drop.allPassed and #drop.rollInfos == 0)
             panel:OpenToEncounter(encounter); A_Admin.AdvanceTime(.3)
-            local row = panel.ScrollBox:FindFrameByPredicate(function(_, data) return data.lootListID == roll end)
+            local row = panel.ScrollBox:FindFrameByPredicate(function(_, data) return data.lootListID == dropId end)
             assert(row and row:IsVisible() and row.ItemName:GetText() == C_Item.GetItemInfo(item))
             assert(not panel.NoInfoString:IsVisible() and row.PendingRollInfo:IsShown())
+            assert(row.PlayerRoll:IsShown() == (choice == 'Greed'))
         end
     end
     assert(#failures == 0, table.concat(failures, '; '))
