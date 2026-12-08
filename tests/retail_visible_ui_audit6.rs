@@ -187,6 +187,86 @@ fn retail_equipment_click_opens_each_socketed_item(env: &WowLuaEnv) {
 }
 }
 
+const ISLAND_QUEUE: &str = r#"
+    assert(C_AddOns.LoadAddOn('Blizzard_IslandsQueueUI'))
+    local selector = IslandsQueueFrame.DifficultySelectorFrame
+    A_Admin.SetIslandsQueueScenario(3,nil,'[{"difficultyId":1,"previewRewardQuestId":54321},{"difficultyId":2,"previewRewardQuestId":54322}]',nil)
+    for _, difficulty in ipairs({1,2}) do
+        selector:SetActiveDifficulty({difficulty=difficulty})
+        selector:OnQueueClick()
+        assert(A_Admin.GetIslandQueueRequests()[difficulty] == difficulty, 'queue must retain selected difficulty')
+    end
+    assert(#A_Admin.GetIslandQueueRequests() == 2)
+"#;
+
+prefork_full_ui_case! {
+fn island_queue_submits_selected_difficulties(env: &WowLuaEnv) {
+    env.exec(ISLAND_QUEUE).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn insanity_bar_projects_each_supplied_form_state(env: &WowLuaEnv) {
+    for active in [true, false] {
+        env.state().borrow_mut().player.insane = active;
+        env.exec("InsanityBarFrame:OnEvent('UNIT_AURA', 'player')").unwrap();
+        let state: (bool, bool, bool) = env.eval("return InsanityBarFrame.PortraitGlow:IsShown(), InsanityBarFrame.FillOverlay:IsShown(), InsanityBarFrame.InsanityAnims:IsPlaying()").unwrap();
+        assert_eq!(state, (active, active, active));
+    }
+}
+}
+
+const ARTIFACT_CANDIDATE: &str = r#"
+    SetCVar('professionToolSlotsExampleShown', false)
+    SetCVar('professionAccessorySlotsExampleShown', false)
+    A_Admin.AddBagItem(0, 1, 120978, 1)
+    A_Admin.AddBagItem(0, 2, 7005, 1)
+    local artifact = select(2, C_Item.GetItemInfo(120978))
+    local ordinary = select(2, C_Item.GetItemInfo(7005))
+    local slot = C_TradeSkillUI.GetProfessionInventorySlots()[1] + 1
+    A_Admin.SetInventorySlotCandidates(slot, false, {{bagSlot=1,link=artifact},{bagSlot=2,link=ordinary}}, {carriedEnabled=true,carriedCount=2})
+    local service = Class_ProfessionGearCheckingService:new()
+    local offers = service:GetProfessionGear()
+    assert(#offers == 1 and offers[1].ContainerSlot == 2 and offers[1].ItemLink == ordinary, 'only nonartifact candidate reaches tutorial')
+"#;
+
+prefork_full_ui_case! {
+fn profession_tutorial_rejects_artifact_candidate(env: &WowLuaEnv) {
+    env.exec(ARTIFACT_CANDIDATE).unwrap();
+}
+}
+
+const DEAD_PANEL: &str = r#"
+    local panels = {CreateFrame('Frame', 'AuditDeadPanelOne', UIParent), CreateFrame('Frame', 'AuditDeadPanelTwo', UIParent)}
+    local listener = CreateFrame('Frame')
+    local errors = {}
+    listener:RegisterEvent('UI_ERROR_MESSAGE')
+    listener:SetScript('OnEvent', function(_, _, id, message) errors[#errors+1] = {id, message} end)
+    for _, panel in ipairs(panels) do
+        panel:SetSize(100, 100)
+        panel:Hide()
+        RegisterUIPanel(panel, {area='center', pushable=0})
+    end
+    A_Admin.SetPlayerHealth(0, 100)
+    for index, panel in ipairs(panels) do
+        ShowUIPanel(panel)
+        assert(not panel:IsShown(), 'dead player cannot open panel')
+        assert(#errors == index and errors[index][1] == LE_GAME_ERR_PLAYER_DEAD and errors[index][2] == ERR_PLAYER_DEAD, 'expected player dead error')
+    end
+    A_Admin.SetPlayerHealth(100, 100)
+    for _, panel in ipairs(panels) do
+        ShowUIPanel(panel)
+        assert(panel:IsShown() and #errors == 2, 'living player can open panel without error')
+        HideUIPanel(panel)
+    end
+"#;
+
+prefork_full_ui_case! {
+fn blocked_dead_panels_publish_error_without_blocking_living_player(env: &WowLuaEnv) {
+    env.exec(DEAD_PANEL).unwrap();
+}
+}
+
 const ROLE_CHECK: &str = r#"
 A_Admin.SetLFGRoleCheck(LE_LFG_CATEGORY_LFD, 1, 5, 5, false)
 A_Admin.FireEvent('LFG_ROLE_CHECK_SHOW', false)
