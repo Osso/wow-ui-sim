@@ -30,6 +30,8 @@ pub struct DeathReleaseState {
     pub area_heal_queued: bool,
     pub cemetery_selection_available: bool,
     pub cemetery_preference: u32,
+    #[cfg(feature = "client-wowforever")]
+    pub port_destination: Option<crate::c_api::c_map::PlayerWorldPosition>,
     pub(crate) map_graveyards:
         std::collections::HashMap<u32, Vec<crate::c_api::c_death_info::graveyards::Graveyard>>,
 }
@@ -55,7 +57,21 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     for (name, function) in functions {
         LuaApiMut::register_function(lua, name, function)?;
     }
+    #[cfg(feature = "client-wowforever")]
+    LuaApiMut::register_function(lua, "PortGraveyard", port_graveyard)?;
     Ok(())
+}
+
+// PlayerScriptDocumentation.lua:1586; INFERRED supplied ghost destination.
+#[cfg(feature = "client-wowforever")]
+fn port_graveyard(state: &mut LuaState) -> LuaResult<u32> {
+    let mut sim = borrow_state_mut(state)?;
+    if sim.player.can_port_graveyard && sim.death_release.is_ghost {
+        if let Some(destination) = sim.death_release.port_destination {
+            sim.player_world_position = destination;
+        }
+    }
+    Ok(0)
 }
 
 /// Whole seconds until `deadline` on the simulation clock, rounded up; 0 when unset.

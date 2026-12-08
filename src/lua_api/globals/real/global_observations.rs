@@ -255,7 +255,21 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     for &(name, handler) in QUERIES {
         LuaApiMut::register_function(lua, name, handler)?;
     }
+    #[cfg(feature = "client-wowforever")]
+    LuaApiMut::register_function(lua, "LoadURLIndex", load_url_index)?;
     Ok(())
+}
+
+// URLDocumentation.lua:21; INFERRED lookup in the supplied URL catalog.
+#[cfg(feature = "client-wowforever")]
+fn load_url_index(state: &mut LuaState) -> LuaResult<u32> {
+    let index = i32::from_stack(state, 1)?;
+    let param = Option::<i32>::from_stack(state, 2)?;
+    let mut sim = borrow_state_mut(state)?;
+    if let Some(url) = sim.indexed_urls.get(&(index, param)).cloned() {
+        sim.last_launched_url = Some(url);
+    }
+    Ok(0)
 }
 
 #[cfg(feature = "client-retail")]

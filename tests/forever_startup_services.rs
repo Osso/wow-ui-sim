@@ -1435,3 +1435,173 @@ fn lane22_unit_popup_requests_invite_only_for_grouped_remote_player() {
         assert(UnitPopupRequestInviteButtonMixin:CanShow(context))
     "#).unwrap();
 }
+
+fn original_camelot_binding(name: &str) -> String {
+    use wow_ui_sim::xml::{XmlElement, parse_xml_file};
+    let path = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().unwrap()
+        .join("Blizzard_FrameXML/Bindings_Camelot.xml");
+    parse_xml_file(&path).unwrap().elements.into_iter().find_map(|element| {
+        match element {
+            XmlElement::Binding(binding) if binding.name.as_deref() == Some(name) => binding.body,
+            _ => None,
+        }
+    }).unwrap()
+}
+
+#[test]
+fn lane23_self_highlight_binding_reports_each_state() {
+    let env = startup();
+    let body = original_camelot_binding("TOGGLESELFHIGHLIGHT");
+    for expected in ["SELF_HIGHLIGHT_ON", "SELF_HIGHLIGHT_OFF"] {
+        env.exec("UIErrorsFrame:Clear()").unwrap();
+        env.exec(&body).unwrap();
+        env.exec(&format!("assert(UIErrorsFrame:GetMessageInfo(1) == {expected})")).unwrap();
+    }
+}
+
+#[test]
+fn lane23_ghost_button_ports_to_supplied_destination() {
+    let env = startup();
+    env.state().borrow_mut().player.can_port_graveyard = true;
+    env.state().borrow_mut().death_release.is_ghost = true;
+    env.exec("assert(GhostFrame and GhostFrame:GetScript('OnClick'))").unwrap();
+    for world in [(123.0, 456.0), (789.0, 321.0)] {
+        let destination = wow_ui_sim::c_api::c_map::PlayerWorldPosition {
+            ui_map: 12, continent: 0, world,
+        };
+        env.state().borrow_mut().death_release.port_destination = Some(destination);
+        env.exec("SetGhostFrameShown(true); GhostFrame:GetScript('OnClick')(GhostFrame)").unwrap();
+        assert_eq!(env.state().borrow().player_world_position.world, world);
+    }
+}
+
+#[test]
+fn lane23_url_confirmation_selects_index_and_map() {
+    let env = startup();
+    let rows = [(41, Some(12), "https://example.invalid/one"), (41, Some(13), "https://example.invalid/two")];
+    for (index, param, url) in rows {
+        env.state().borrow_mut().indexed_urls.insert((index, param), url.to_owned());
+    }
+    for (index, param, url) in rows {
+        env.exec(&format!("StaticPopupDialogs.CONFIRM_LAUNCH_URL.OnAccept(nil, {{index={index}, mapID={}}})", param.unwrap())).unwrap();
+        assert_eq!(env.state().borrow().last_launched_url.as_deref(), Some(url));
+    }
+}
+
+#[test]
+fn lane23_raf_summon_menu_uses_relationships() {
+    startup().exec(r#"
+        A_Admin.SetTarget('Liora', 60, 1, false)
+        local context = {unit='target'}
+        local guid = UnitGUID('target')
+        A_Admin.SetRAFLinkedGUID(guid, false)
+        assert(not UnitPopupRafSummonButtonMixin:CanShow(context))
+        A_Admin.SetRAFLinkedGUID(guid, true)
+        assert(UnitPopupRafSummonButtonMixin:CanShow(context))
+    "#).unwrap();
+}
+
+#[test]
+fn lane23_pet_duel_menu_uses_pair_eligibility() {
+    let env = startup();
+    env.exec("A_Admin.SetTarget('Liora', 60, 1, false)").unwrap();
+    let player: String = env.eval("return UnitGUID('player')").unwrap();
+    let target: String = env.eval("return UnitGUID('target')").unwrap();
+    env.exec("assert(not UnitPopupPetBattleDuelButtonMixin:CanShow({unit='target'}))").unwrap();
+    env.state().borrow_mut().pet_battles.runtime.duel_eligible_pairs.insert((player, target));
+    env.exec("assert(UnitPopupPetBattleDuelButtonMixin:CanShow({unit='target'}))").unwrap();
+}
+
+#[test]
+fn lane23_report_frame_submits_distinct_targets() {
+    let env = startup();
+    env.exec(r#"
+        for _, guid in ipairs({'Player-1-00000031', 'Player-1-00000042'}) do
+            ReportFrame.reportInfo = ReportInfo:CreateReportInfoFromType(Enum.ReportType.Friend)
+            ReportFrame.reportPlayerLocation = PlayerLocation:CreateFromGUID(guid)
+            ReportFrame.selectedMajorType = Enum.ReportMajorCategory.InappropriateName
+            ReportFrame.minorCategoryFlags:ClearAll()
+            ReportFrame.Comment.EditBox:SetText('Report probe '..guid)
+            ReportFrame:SendReport()
+        end
+    "#).unwrap();
+    let sim = env.state().borrow();
+    let reports = &sim.submitted_reports;
+    assert_eq!(reports.len(), 2);
+    assert_eq!(reports[0].target_guid.as_deref(), Some("Player-1-00000031"));
+    assert_eq!(reports[1].target_guid.as_deref(), Some("Player-1-00000042"));
+}
+
+#[test]
+fn lane23_interact_binding_targets_eligible_units() {
+    let env = startup();
+    let binding = original_camelot_binding("INTERACTTARGET");
+    for name in ["Liora", "Maren"] {
+        env.exec(&format!("A_Admin.SetTarget('{name}', 60, 1, false)")).unwrap();
+        let guid = {
+            let mut sim = env.state().borrow_mut();
+            let target = sim.current_target.as_mut().unwrap();
+            target.interaction.interactable = true;
+            target.interaction.in_range = true;
+            target.guid.clone()
+        };
+        env.exec(&binding).unwrap();
+        assert_eq!(env.state().borrow().last_interacted_guid.as_deref(), Some(guid.as_str()));
+    }
+}
+
+#[test]
+fn lane23_interact_icon_uses_supplied_cursor_art() {
+    let env = startup();
+    env.exec(r#"
+        TargetUnit('enemy1')
+        local f = CreateFrame('Frame')
+        icon = f:CreateTexture()
+        expectedIcon = f:CreateTexture()
+        bar = { PageUnit = { actionBars = { topBar = { Right = {
+            ActionButton1 = { SpecialActionIcon = icon }
+        } } } } }
+        Mixin(bar, GamepadMainActionBarFrameMixin)
+    "#).unwrap();
+    for texture in [r"Interface\Cursor\Interact", r"Interface\Cursor\UnableLootAll"] {
+        let mut sim = env.state().borrow_mut();
+        let target = sim.current_target.as_mut().unwrap();
+        target.interaction.interactable = true;
+        target.interaction.in_range = true;
+        let guid = target.guid.clone();
+        sim.unit_cursor_art.insert(guid, texture.to_owned());
+        drop(sim);
+        env.exec(&format!("expectedIcon:SetTexture([[{texture}]]); bar:UpdateInteractIcons(); assert(icon:GetTexture() == expectedIcon:GetTexture())")).unwrap();
+    }
+}
+
+#[test]
+fn lane23_censored_chat_report_selects_sender_guid_and_name() {
+    startup().exec(r#"
+        for i, name in ipairs({'Lyria-TestRealm', 'Maren-TestRealm'}) do
+            local id = 91000 + i
+            local guid = 'Player-1-0000000' .. i
+            A_Admin.SetRetainedChatLineSender(id, guid, name)
+            local link = LinkUtil.FormatLink(LinkTypes.ReportCensoredMessage, 'Report chat', id)
+            local linkData, display = LinkUtil.SplitLink(link)
+            LinkUtil.ProcessLink(linkData, display, {})
+            local report = assert(ReportFrame:GetAttribute('initiate_report'))
+            assert(report.reportInfo.reportedChatInline)
+            assert(report.reportInfo.reportTarget == guid)
+            assert(report.playerName == name)
+        end
+    "#).unwrap();
+}
+
+#[test]
+fn lane23_pvp_report_submits_two_afk_requests() {
+    let env = startup();
+    env.exec(r#"
+        for _, name in ipairs({'Liora', 'Maren'}) do
+            ReportFrame.reportInfo = ReportInfo:CreateReportInfoFromType(Enum.ReportType.PvP)
+            ReportFrame.playerName = name
+            ReportFrame:SendReport()
+        end
+    "#).unwrap();
+    assert_eq!(env.state().borrow().afk_report_requests, ["Liora", "Maren"]);
+}

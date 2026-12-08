@@ -32,6 +32,25 @@ pub(crate) const TAXI_NODE_INTERACTION: i32 = 6;
 pub(crate) fn register_c_player_interaction_manager_surface(state: &mut LuaState) -> LuaResult<()> {
     let ns = ensure_namespace(state, "C_PlayerInteractionManager")?;
     table_set_rust_fn_static(state, ns, "ClearInteraction", clear_interaction)?;
+    register_query_surface(state, ns)?;
+    if matches!(
+        ACTIVE,
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
+    ) {
+        register_confirmation(state, ns)?;
+    }
+    #[cfg(feature = "client-wowforever")]
+    {
+        shard_transfer::register(state, ns)?;
+        table_set_rust_fn_static(state, ns, "InteractUnit", interact_unit)?;
+    }
+    Ok(())
+}
+
+fn register_query_surface(
+    state: &mut LuaState,
+    ns: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
     // Retail/PTR/WowForever PlayerInteractionManagerDocumentation.lua:64-70 and
     // Mists/Era/Anniversary PlayerInteractionManagerDocumentation.lua:60-65 declare
     // `IsReplacingUnit`; Blizzard_UnitFrame/Classic/TargetFrame.lua:168 calls it on
@@ -45,15 +64,52 @@ pub(crate) fn register_c_player_interaction_manager_surface(state: &mut LuaState
         )?;
         table_set_rust_fn_static(state, ns, "IsReplacingUnit", is_replacing_unit)?;
     }
-    if matches!(
-        ACTIVE,
-        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever
-    ) {
-        register_confirmation(state, ns)?;
-    }
-    #[cfg(feature = "client-wowforever")]
-    shard_transfer::register(state, ns)?;
     Ok(())
+}
+
+// PlayerInteractionManagerDocumentation.lua:31; INFERRED local request for an eligible unit.
+#[cfg(feature = "client-wowforever")]
+fn interact_unit(state: &mut LuaState) -> LuaResult<u32> {
+    let token = String::from_stack(state, 1)?;
+    let exact = Option::<bool>::from_stack(state, 2)?.unwrap_or(false);
+    let loose = Option::<bool>::from_stack(state, 3)?.unwrap_or(true);
+    let mut sim = borrow_state_mut(state)?;
+    let guid = interaction_guid(&sim, &token, exact, loose);
+    let success = guid.is_some();
+    if success {
+        sim.last_interacted_guid = guid;
+    }
+    drop(sim);
+    state.push(rilua::Val::Bool(success));
+    Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn interaction_guid(
+    sim: &crate::lua_api::SimState,
+    token: &str,
+    exact: bool,
+    loose: bool,
+) -> Option<String> {
+    use crate::lua_api::globals::targeting_verbs::resolve_unit_snapshot;
+    let eligible = |token| {
+        resolve_unit_snapshot(sim, token)
+            .filter(|unit| {
+                unit.interaction.in_range
+                    && (unit.interaction.interactable || unit.interaction.has_loot)
+            })
+            .map(|unit| unit.guid)
+    };
+    if token == "anyinteract" {
+        return eligible("target").or_else(|| eligible("softinteract"));
+    }
+    eligible(token).or_else(|| {
+        if !exact && loose && token == "softinteract" {
+            eligible("target")
+        } else {
+            None
+        }
+    })
 }
 
 fn register_confirmation(

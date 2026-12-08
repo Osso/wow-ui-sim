@@ -14,7 +14,7 @@ use rilua::{LuaResult, Val};
 
 pub(crate) fn register_c_report_system_surface(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_ReportSystem")?;
-    if ACTIVE == ClientProfile::Retail {
+    if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         table_set_rust_fn_static(state, table_ref, "SendReport", send_report)?;
     }
     table_set_rust_fn_static(
@@ -25,20 +25,40 @@ pub(crate) fn register_c_report_system_surface(state: &mut LuaState) -> LuaResul
     )?;
     table_set_rust_fn_static(state, table_ref, "SendReportPlayer", send_report_player)?;
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
-        // VERIFIED: Both profiles declare these queries in ReportSystemDocumentation.lua:11,41,56.
-        register_minor_categories(state, table_ref)?;
-        table_set_rust_fn_static(state, table_ref, "CanReportPlayer", can_report_player)?;
-        for (name, handler) in [
-            (
-                "GetMajorCategoriesForReportType",
-                major_categories as rilua::RustFn,
-            ),
-            ("GetMajorCategoryString", major_category_string),
-        ] {
-            table_set_rust_fn_static(state, table_ref, name, handler)?;
-        }
+        register_report_categories(state, table_ref)?;
+    }
+    #[cfg(feature = "client-wowforever")]
+    table_set_rust_fn_static(state, state.global, "ReportPlayerIsPVPAFK", report_afk)?;
+    Ok(())
+}
+
+fn register_report_categories(
+    state: &mut LuaState,
+    table_ref: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
+) -> LuaResult<()> {
+    // VERIFIED: Both profiles declare these queries in ReportSystemDocumentation.lua:11,41,56.
+    register_minor_categories(state, table_ref)?;
+    table_set_rust_fn_static(state, table_ref, "CanReportPlayer", can_report_player)?;
+    for (name, handler) in [
+        (
+            "GetMajorCategoriesForReportType",
+            major_categories as rilua::RustFn,
+        ),
+        ("GetMajorCategoryString", major_category_string),
+    ] {
+        table_set_rust_fn_static(state, table_ref, name, handler)?;
     }
     Ok(())
+}
+
+// UnitDocumentation.lua:545; INFERRED local AFK report request, no server transport.
+#[cfg(feature = "client-wowforever")]
+fn report_afk(state: &mut LuaState) -> LuaResult<u32> {
+    let name = String::from_stack(state, 1)?;
+    if !name.is_empty() {
+        borrow_state_mut(state)?.afk_report_requests.push(name);
+    }
+    Ok(0)
 }
 
 pub(crate) fn register_admin(mut builder: TableBuilder) -> LuaResult<TableBuilder> {

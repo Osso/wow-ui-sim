@@ -41,8 +41,6 @@ C_ChallengeMode.GetMapScoreInfo # not-yet
 C_ChallengeMode.GetSpecificDungeonOverallScoreRarityColor # not-yet
 C_ChallengeMode.GetSpecificDungeonScoreRarityColor # not-yet
 C_ChallengeMode.StartChallengeMode # not-yet
-C_ChatInfo.GetChatLineSenderGUID # not-yet
-C_ChatInfo.GetChatLineSenderName # not-yet
 C_ChatInfo.IsLoggingChat # not-yet
 C_ChatInfo.IsLoggingCombat # not-yet
 C_ChatInfo.RequestCanLocalWhisperTarget # not-yet
@@ -425,7 +423,6 @@ C_PhotoSharing.TakePhoto # not-yet
 C_PhotoSharing.UploadPhotoToService # not-yet
 C_PlayerInfo.GetPetStableCreatureDisplayInfoID # not-yet
 C_PlayerInfo.GetPlayerCharacterData # not-yet
-C_PlayerInteractionManager.InteractUnit # not-yet
 C_PlayerInteractionManager.ReopenInteraction # not-yet
 C_ProfSpecs.CanRefundPath # not-yet
 C_ProfSpecs.CanUnlockTab # not-yet
@@ -447,12 +444,10 @@ C_PvP.ToggleWarMode # not-yet
 C_QuestItemUse.CanUseQuestItemOnObject # not-yet
 C_QuestOffer.GetQuestRewardCurrencyInfo # not-yet
 C_QuestSession.SetQuestIsSuperTracked # not-yet
-C_RecruitAFriend.IsRecruitAFriendLinked # not-yet
 C_RecruitAFriend.RemoveRAFRecruit # not-yet
 C_ReportSystem.CanReportPlayerForLanguage # not-yet
 C_ReportSystem.ReportServerLag # not-yet
 C_ReportSystem.ReportStuckInCombat # not-yet
-C_ReportSystem.SendReport # not-yet
 C_ReportSystem.SetScreenshotPreviewTexture # not-yet
 C_ReportSystem.TakeReportScreenshot # not-yet
 C_RestrictedActions.InCombatLockdown # not-yet
@@ -597,15 +592,12 @@ IsMoviePlayable # not-yet
 IsMovieReadable # not-yet
 IsUsingFixedTimeStep # not-yet
 IsUsingMouse # not-yet
-LoadURLIndex # not-yet
 MouseOverrideCinematicDisable # not-yet
 NotWhileDeadError # not-yet
 OpeningCinematic # not-yet
 OutageDetected # not-yet
-PortGraveyard # not-yet
 PreloadMovie # not-yet
 ReportBug # not-yet
-ReportPlayerIsPVPAFK # not-yet
 ReportSuggestion # not-yet
 ResistancePercent # not-yet
 RestartGx # not-yet
@@ -618,7 +610,6 @@ SetConsoleKey # not-yet
 SetCursorByMode # not-yet
 SetCursorVirtualItem # not-yet
 SetEuropeanNumbers # not-yet
-SetUnitCursorTexture # not-yet
 SitStandOrDescendStart # not-yet
 Stuck # not-yet
 TargetDirectionEnemy # not-yet
@@ -636,12 +627,10 @@ ToggleDebugAIDisplay # not-yet
 ToggleGravity # not-yet
 TogglePlayerBounds # not-yet
 TogglePortals # not-yet
-ToggleSelfHighlight # not-yet
 ToggleSit # not-yet
 ToggleTris # not-yet
 UIReload # not-yet
 UnitBattlePetSpeciesID # not-yet
-UnitCanPetBattle # not-yet
 UnitHasMouseoverHighlight # not-yet
 UnitOwnerGUID # not-yet
 UnitPartialPower # not-yet
