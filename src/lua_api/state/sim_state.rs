@@ -239,7 +239,7 @@ pub struct SimState {
     #[cfg(feature = "client-retail")]
     pub campaign_lore: HashMap<i32, Vec<crate::c_api::c_lore_text::LoreTextEntry>>,
     /// Owned account expansion, independent of the server build and selected character.
-    #[cfg(feature = "client-retail")]
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub account_expansion_level: Option<i32>,
     #[cfg(feature = "retail-12-0-7")]
     pub url_texture_inputs: crate::c_api::url_texture_inputs::UrlTextureInputs,

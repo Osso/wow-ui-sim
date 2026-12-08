@@ -806,9 +806,10 @@ fn forever_paper_doll_displays_supplied_rune_recharge() {
 
 const RUNE_RECHARGE: &str = r#"
     assert(C_AddOns.IsAddOnLoaded('Blizzard_UIPanels_Game'))
-    A_Admin.SetPlayerClass('DEATHKNIGHT')
+    A_Admin.SetPlayerClass(6)
     A_Admin.SetManualClock(100)
     local frame = CreateFrame('Frame', nil, UIParent, 'CharacterStatFrameTemplate')
+    assert(PaperDollFrame_SetRuneRegen(frame, 'player') == 0)
     local haste = math.max(0, GetHaste())
     for _, length in ipairs({4, 7}) do
         A_Admin.SpendRune(1, length)

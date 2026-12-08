@@ -328,7 +328,7 @@ macro_rules! build_empty_sim_state {
             playable_movies: HashSet::new(),
             #[cfg(feature = "client-retail")]
             campaign_lore: HashMap::new(),
-            #[cfg(feature = "client-retail")]
+            #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             account_expansion_level: None,
             #[cfg(feature = "retail-12-0-7")]
             url_texture_inputs: crate::c_api::url_texture_inputs::UrlTextureInputs::default(),
