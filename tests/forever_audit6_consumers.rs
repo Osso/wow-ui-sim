@@ -95,14 +95,21 @@ const READY_DEADLINE: &str = r#"
 "#;
 
 const ROLL_HOVERS: &str = r#"
-    for index, item in ipairs({2840, 1728}) do
+    local items = {2840, 1728}
+    for index, item in ipairs(items) do
         local roll = 80 + index
         local title, link = C_Item.GetItemInfo(item)
         assert(link and GetLootRollItemLink(roll) == nil)
         A_Admin.StartLootRoll(roll, 60000, title, '', 1, 1, link)
         assert(GetLootRollItemLink(roll) == link)
-        local icon = _G['GroupLootFrame'..index].IconFrame
-        assert(icon:IsVisible())
+    end
+    -- Keep both rolls active so Blizzard fills two cards instead of reusing the first.
+    for index, item in ipairs(items) do
+        local roll = 80 + index
+        local title = C_Item.GetItemInfo(item)
+        local card = _G['GroupLootFrame'..index]
+        local icon = card.IconFrame
+        assert(card.rollID == roll and icon:IsVisible(), 'original card for roll '..roll)
         A_Admin.SetMouseOverFrame(icon)
         icon:GetScript('OnEnter')(icon, true)
         local data = GameTooltip:GetPrimaryTooltipData()
