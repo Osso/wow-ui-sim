@@ -160,18 +160,32 @@ fn non_retail_currency_hyperlink_tooltip(
 }
 
 fn quest_hyperlink_tooltip(state: &mut LuaState, id: u32) -> LuaResult<Option<Val>> {
-    let title = borrow_state(state)?
-        .quest_log_entries
-        .entries
-        .iter()
-        .find(|entry| entry.quest_id as u32 == id)
-        .map(|entry| entry.title.clone());
+    let title = quest_hyperlink_title(state, id)?;
     let Some(title) = title else {
         return Ok(None);
     };
     let tooltip = compose_tooltip(state, 23.0, (id != 0).then_some(f64::from(id)));
     append_line(state, tooltip, 0.0, &title, None);
     Ok(Some(tooltip))
+}
+
+fn quest_hyperlink_title(state: &LuaState, id: u32) -> LuaResult<Option<String>> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    if ACTIVE == ClientProfile::WowForever {
+        // INFERRED R88h218: known catalog records resolve even after abandon.
+        // Native availability after abandon is UNKNOWN; title emission itself
+        // precedes the active-state check in the native producer.
+        let Ok(id) = i32::try_from(id) else {
+            return Ok(None);
+        };
+        return crate::lua_api::globals::quest_surface::quest_title_for_id(state, id);
+    }
+    Ok(borrow_state(state)?
+        .quest_log_entries
+        .entries
+        .iter()
+        .find(|entry| entry.quest_id as u32 == id)
+        .map(|entry| entry.title.clone()))
 }
 
 fn pvp_talent_hyperlink_tooltip(state: &mut LuaState, id: u32) -> LuaResult<Option<Val>> {

@@ -34,8 +34,8 @@ use rilua::vm::gc::arena::GcRef;
 use rilua::vm::state::LuaState;
 use rilua::vm::table::Table;
 
-pub(crate) use handlers::has_quest_data;
 pub(super) use handlers::is_world_quest;
+pub(crate) use handlers::{has_quest_data, quest_title_for_id};
 pub use register::register_all;
 
 pub(super) type SurfaceFn = fn(&mut LuaState) -> rilua::LuaResult<u32>;

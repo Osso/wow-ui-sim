@@ -17,3 +17,5 @@ for _, case in ipairs({{12,"The People's Militia"},{9,'The Killing Fields'}}) do
     assert(GetQuestLink(id)==text)
     check()
 end
+
+assert(not C_TooltipInfo.GetHyperlink('quest:2147483647'), 'unknown quest record')
