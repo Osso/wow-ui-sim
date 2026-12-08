@@ -1654,6 +1654,11 @@ pub struct SimState {
     pub character_create_class_requirements: HashMap<(i64, i64), Vec<String>>,
     /// Host-provided ordered allied race unlock requirements.
     pub character_create_allied_race_requirements: HashMap<i64, Vec<String>>,
+    /// Selected race and class in the character creation scene.
+    pub character_create_selected_race_id: i64,
+    pub character_create_selected_class_id: i64,
+    /// Supplied racial traits for character creation, keyed by race ID.
+    pub character_create_racial_abilities: HashMap<i64, Vec<AlliedRaceRacialAbility>>,
     /// Selected sex in the character creation scene (Enum.UnitSex).
     pub character_create_selected_sex: i64,
     /// Selected character creation type (Enum.CharacterCreateType).

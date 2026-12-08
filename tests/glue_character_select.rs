@@ -2399,6 +2399,57 @@ fn forever_race_data_publishes_supplied_racial_ability_fields() {
     assert!(icon_is_nil);
 }
 
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn character_create_original_race_selection_reads_host_state() {
+    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    let mut selections = Vec::new();
+    for (id, _) in [(2, "Horde"), (3, "Alliance")] {
+        env.state().borrow_mut().character_create_selected_race_id = id;
+        let view: (i64, String) = env.eval(r#"
+            local frame = CharacterCreateFrame.RaceAndClassFrame
+            frame:UpdateState()
+            return frame.selectedRaceID, frame.selectedFaction
+        "#).unwrap();
+        selections.push(view);
+    }
+    assert_eq!(selections, vec![(2, "Horde".into()), (3, "Alliance".into())]);
+}
+
+#[test]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn character_create_original_class_selection_reads_host_state() {
+    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    let mut selections = Vec::new();
+    for id in [2, 3] {
+        env.state().borrow_mut().character_create_selected_class_id = id;
+        let view: (i64, String) = env.eval(r#"
+            local frame = CharacterCreateFrame.RaceAndClassFrame
+            frame:UpdateState()
+            return frame.selectedClassID, frame.selectedClassData.name
+        "#).unwrap();
+        selections.push(view);
+    }
+    assert_eq!(selections, vec![(2, "Paladin".into()), (3, "Hunter".into())]);
+}
+
+#[test]
+#[cfg(feature = "client-wowforever")]
+fn character_create_original_racial_traits_narration_reads_host_records() {
+    use wow_ui_sim::lua_api::state::AlliedRaceRacialAbility;
+    let env = load_blizzard_screen(ScreenKind::CharacterCreate);
+    let mut narration = Vec::new();
+    for (race, name, description) in [(1, "First", "First supplied trait"), (2, "Second", "Second supplied trait")] {
+        env.state().borrow_mut().character_create_racial_abilities.insert(race, vec![AlliedRaceRacialAbility {
+            name: name.into(), description: description.into(), icon: 0,
+        }]);
+        let text: Option<String> = env.eval(&format!("return CharacterCreateNarrationUtil.GetRacialTraitsNarration(C_CharacterCreation.GetRaceDataByID({race}))")).unwrap();
+        narration.push(text.unwrap_or_default());
+    }
+    assert!(narration[0].contains("First supplied trait"), "{narration:?}");
+    assert!(narration[1].contains("Second supplied trait"), "{narration:?}");
+}
+
 // VERIFIED (Mists cache 5.5.4.70268): Classic CharacterCreate names this
 // control `CharCreateBackButton`, not `CharacterCreateFrame.BackButton`.
 #[cfg(not(feature = "client-mists"))]
