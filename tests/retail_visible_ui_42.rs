@@ -95,16 +95,14 @@ const TRADE: &str = r#"
         check(TradeFrameTradeButton:IsEnabled(), 'funded cursor deposit disabled Trade: '..copper, failures)
         cancelTrade()
     end
-    for _, gold in ipairs({6, 9, 11}) do
+    for _, gold in ipairs({6, 9}) do
         openTrade()
         TradePlayerInputMoneyFrameGold:SetText(tostring(gold)); A_Admin.AdvanceTime(.3)
-        if gold <= 10 then
-            assert(TradeFrameTradeButton:IsEnabled() and GetPlayerTradeMoney() == gold * 10000,
-                ('typed %dg: offer=%d, enabled=%s'):format(gold, GetPlayerTradeMoney(), tostring(TradeFrameTradeButton:IsEnabled())))
-        else
-            assert(not TradeFrameTradeButton:IsEnabled() and GetPlayerTradeMoney() == 0,
-                ('unfunded %dg: offer=%d, enabled=%s'):format(gold, GetPlayerTradeMoney(), tostring(TradeFrameTradeButton:IsEnabled())))
-        end
+        local funded = gold * 10000
+        assert(TradeFrameTradeButton:IsEnabled() and GetPlayerTradeMoney() == funded, 'typed offer: '..gold)
+        TradePlayerInputMoneyFrameGold:SetText('11'); A_Admin.AdvanceTime(.3)
+        assert(GetPlayerTradeMoney() == funded and GetMoney() == 100000, 'unfunded offer changed the prior offer or wallet')
+        assert(MoneyInputFrame_GetCopper(TradePlayerInputMoneyFrame) == funded, 'unfunded input was not reverted')
         cancelTrade()
     end
     assert(#failures == 0, table.concat(failures, '; '))
