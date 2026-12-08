@@ -260,6 +260,7 @@ fn register_admin_modeled_services(builder: TableBuilder) -> LuaResult<TableBuil
 #[cfg(feature = "client-wowforever")]
 fn register_forever_supplied_queries(builder: TableBuilder) -> LuaResult<TableBuilder> {
     let builder = crate::c_api::c_ping_secure::forever_actions::register_admin(builder)?;
+    let builder = crate::c_api::c_ping_secure::forever_world::register_admin(builder)?;
     let builder = crate::c_api::c_stable_info::forever::register_admin(builder)?;
     let builder = crate::c_api::c_flyout::register_admin(builder)?;
     let builder = crate::c_api::c_chat_info::register_admin(builder)?;

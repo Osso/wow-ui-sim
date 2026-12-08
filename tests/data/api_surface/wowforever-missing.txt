@@ -424,11 +424,6 @@ C_PhotoSharing.GetPhotoSharingAuthURL # not-yet
 C_PhotoSharing.SetScreenshotPreviewTexture # not-yet
 C_PhotoSharing.TakePhoto # not-yet
 C_PhotoSharing.UploadPhotoToService # not-yet
-C_PingSecure.SendPlayerItemPing # not-yet: native secure environment only
-C_PingSecure.SendPlayerSpellCategoryPing # not-yet: native secure environment only
-C_PingSecure.SendPlayerSpellPing # not-yet: native secure environment only
-C_PingSecure.SetHitTestPingTarget # not-yet: native secure environment only
-C_PingSecure.SetHitTestTargetAndSendPing # not-yet: native secure environment only
 C_PlayerInfo.GetPetStableCreatureDisplayInfoID # not-yet
 C_PlayerInfo.GetPlayerCharacterData # not-yet
 C_PlayerInteractionManager.InteractUnit # not-yet

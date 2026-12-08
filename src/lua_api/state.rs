@@ -231,6 +231,8 @@ macro_rules! build_empty_sim_state {
     ping_burst: Default::default(),
     #[cfg(feature = "client-wowforever")]
     ping_action_observations: Default::default(),
+    #[cfg(feature = "client-wowforever")]
+    ping_world_hits: Default::default(),
             profession_spec_inputs: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
             guild_trade_skills_enabled: false,

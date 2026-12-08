@@ -321,6 +321,8 @@ pub struct SimState {
     pub ping_burst: crate::c_api::c_ping_secure::PingBurst,
     #[cfg(feature = "client-wowforever")]
     pub ping_action_observations: crate::c_api::c_ping_secure::forever_actions::ActionObservations,
+    #[cfg(feature = "client-wowforever")]
+    pub ping_world_hits: crate::c_api::c_ping_secure::forever_world::WorldHits,
     pub profession_spec_inputs: crate::c_api::profession_spec_inputs::ProfessionSpecInputs,
     /// Host-observed availability of the guild profession roster.
     #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
