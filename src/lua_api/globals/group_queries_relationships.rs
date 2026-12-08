@@ -175,6 +175,58 @@ pub(super) fn unit_phase_reason(state: &mut LuaState) -> LuaResult<u32> {
     finish_identity_restricted(state, &[&unit], 1)
 }
 
+// INFERRED: Forever UnitDocumentation.lua:1589. Group membership is keyed by identity.
+#[cfg(feature = "client-wowforever")]
+pub(super) fn unit_in_any_group(state: &mut LuaState) -> LuaResult<u32> {
+    let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+    let category = super::party_category_arg(state, 2)?;
+    let grouped = {
+        let sim = borrow_state(state)?;
+        super::super::unit_misc::existing_guid_for_unit(&sim, &unit)
+            .is_some_and(|guid| unit_grouped(&sim, &guid, category))
+    };
+    state.push(Val::Bool(grouped));
+    Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn unit_grouped(sim: &SimState, guid: &str, category: Option<i32>) -> bool {
+    let home_selected = category.is_none_or(|value| value == super::LE_PARTY_CATEGORY_HOME);
+    if home_selected && local_group_contains(sim, guid) {
+        return true;
+    }
+    sim.party_category_guids.iter().any(|(index, members)| {
+        category.is_none_or(|value| value == *index) && members.contains(guid)
+    })
+}
+
+#[cfg(feature = "client-wowforever")]
+fn local_group_contains(sim: &SimState, guid: &str) -> bool {
+    if !sim.party_group_active {
+        return false;
+    }
+    use super::super::unit_misc::guid_for_unit;
+    guid == guid_for_unit(sim, "player")
+        || (1..=sim.party_members.len())
+            .any(|index| guid == guid_for_unit(sim, &format!("party{index}")))
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn set_group_membership(state: &mut LuaState) -> LuaResult<u32> {
+    let guid = String::from_stack(state, 1)?;
+    let category = super::party_category_arg(state, 2)?
+        .ok_or_else(|| rilua::runtime_error("expected home or instance category"))?;
+    let grouped = bool::from_stack(state, 3)?;
+    let mut sim = crate::lua_api::methods::borrow_state_mut(state)?;
+    let members = sim.party_category_guids.entry(category).or_default();
+    if grouped {
+        members.insert(guid);
+    } else {
+        members.remove(&guid);
+    }
+    Ok(0)
+}
+
 /// `UnitInOtherParty(unit)` — sim does not model cross-party; always false.
 pub(super) fn unit_in_other_party(state: &mut LuaState) -> LuaResult<u32> {
     let _ = Option::<String>::from_stack(state, 1)?;

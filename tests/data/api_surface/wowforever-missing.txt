@@ -423,11 +423,6 @@ C_PhotoSharing.GetPhotoSharingAuthURL # not-yet
 C_PhotoSharing.SetScreenshotPreviewTexture # not-yet
 C_PhotoSharing.TakePhoto # not-yet
 C_PhotoSharing.UploadPhotoToService # not-yet
-C_PingSecure.SendPlayerItemPing # not-yet: native secure environment only
-C_PingSecure.SendPlayerSpellCategoryPing # not-yet: native secure environment only
-C_PingSecure.SendPlayerSpellPing # not-yet: native secure environment only
-C_PingSecure.SetHitTestPingTarget # not-yet: native secure environment only
-C_PingSecure.SetHitTestTargetAndSendPing # not-yet: native secure environment only
 C_PlayerInfo.GetPetStableCreatureDisplayInfoID # not-yet
 C_PlayerInfo.GetPlayerCharacterData # not-yet
 C_PlayerInteractionManager.InteractUnit # not-yet
@@ -514,7 +509,6 @@ C_Spell.IsSpellDisabled # not-yet
 C_Spell.PlaceTargetingSpellAtCursor # not-yet
 C_StableInfo.GetActivePetList # not-yet
 C_StableInfo.GetNumActivePets # not-yet
-C_StableInfo.GetStablePetFoodTypes # not-yet
 C_SystemVisibilityManager.IsSystemVisible # not-yet
 C_Texture.ClearTitleIconTexture # not-yet
 C_Texture.GetAtlasElementID # not-yet
@@ -624,7 +618,6 @@ SetConsoleKey # not-yet
 SetCursorByMode # not-yet
 SetCursorVirtualItem # not-yet
 SetEuropeanNumbers # not-yet
-SetTaxiBenchmarkMode # not-yet
 SetUnitCursorTexture # not-yet
 SitStandOrDescendStart # not-yet
 Stuck # not-yet
@@ -632,7 +625,6 @@ TargetDirectionEnemy # not-yet
 TargetDirectionFinished # not-yet
 TargetDirectionFriend # not-yet
 TargetNearest # not-yet
-TargetNearestEnemyPlayer # not-yet
 TargetPriorityHighlightEnd # not-yet
 TargetPriorityHighlightStart # not-yet
 TargetToggle # not-yet
@@ -651,7 +643,6 @@ UIReload # not-yet
 UnitBattlePetSpeciesID # not-yet
 UnitCanPetBattle # not-yet
 UnitHasMouseoverHighlight # not-yet
-UnitInAnyGroup # not-yet
 UnitOwnerGUID # not-yet
 UnitPartialPower # not-yet
 UnitSelectionType # not-yet

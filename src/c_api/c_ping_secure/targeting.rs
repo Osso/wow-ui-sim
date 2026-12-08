@@ -70,7 +70,7 @@ fn set_hit_test_target_and_send_ping(state: &mut LuaState) -> LuaResult<u32> {
 }
 
 /// WM38: two consecutive numeric-convertible arguments.
-fn read_cursor_position(state: &LuaState) -> LuaResult<(f32, f32)> {
+pub(super) fn read_cursor_position(state: &LuaState) -> LuaResult<(f32, f32)> {
     let coordinate = |index: i32| {
         let value = unwrap_secret(state, stack_val(state, index))?;
         read_number(state, value)

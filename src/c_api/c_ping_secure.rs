@@ -26,6 +26,10 @@ use rilua::{LuaResult, Val, runtime_error};
 
 mod burst;
 mod eligibility;
+#[cfg(feature = "client-wowforever")]
+pub(crate) mod forever_actions;
+#[cfg(feature = "client-wowforever")]
+pub(crate) mod forever_world;
 mod sends;
 mod targeting;
 
@@ -78,6 +82,11 @@ fn register_forever_members(
     table: rilua::vm::gc::arena::GcRef<rilua::vm::table::Table>,
 ) -> LuaResult<()> {
     sends::register_pending_and_unit(state, table)?;
+    #[cfg(feature = "client-wowforever")]
+    {
+        forever_actions::register(state, table)?;
+        forever_world::register(state, table)?;
+    }
     table_set_rust_fn_static(
         state,
         table,

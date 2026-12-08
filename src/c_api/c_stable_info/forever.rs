@@ -54,8 +54,49 @@ pub struct PetInfo {
     pub experience_needed: u32,
 }
 
+// Native 70707 evidence: the retained row mask selects food ID minus one.
+// The TSV is in food-ID order, which is an INFERRED presentation order.
+const FAMILY_DIETS: &str = include_str!("../../../data/db2/wowforever-1.60.1.70707/FamilyDiet.tsv");
+
+fn family_foods(family: &str) -> Vec<&'static str> {
+    for row in FAMILY_DIETS.lines().skip(1) {
+        let mut fields = row.splitn(4, '\t');
+        let name = fields.nth(1);
+        let mask = fields.next();
+        let foods = fields.next();
+        if name == Some(family) {
+            // Zero mask has no entries; an empty name on a selected row is retained.
+            return match (mask, foods) {
+                (Some("0"), _) => Vec::new(),
+                (_, Some(foods)) => foods.split(", ").collect(),
+                _ => Vec::new(),
+            };
+        }
+    }
+    Vec::new()
+}
+
+fn food_types(state: &mut LuaState) -> LuaResult<u32> {
+    let slot = u32::from_stack(state, 1)?;
+    let foods = borrow_state(state)?
+        .stable_reads
+        .pets
+        .get(&slot)
+        .map(|pet| family_foods(&pet.family_name))
+        .unwrap_or_default();
+    let result = create_table(state);
+    state.push(result);
+    for (index, food) in foods.iter().enumerate() {
+        let text = crate::lua_api::methods::create_string(state, food);
+        set_table_array(state, result, index as i64 + 1, text);
+    }
+    Ok(1)
+}
+
 pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     let namespace = super::ensure_namespace(state, "C_StableInfo")?;
+    // Forever StableInfoDocumentation.lua:73–86.
+    table_set_rust_fn_static(state, namespace, "GetStablePetFoodTypes", food_types)?;
     table_set_rust_fn_static(state, namespace, "GetNumStableSlots", get_num_stable_slots)?;
     table_set_rust_fn_static(
         state,

@@ -67,7 +67,7 @@ impl SendResult {
         Self { result, kind: None }
     }
 
-    fn sent(kind: u8) -> Self {
+    pub(super) fn sent(kind: u8) -> Self {
         Self {
             result: 0,
             kind: Some(kind),
@@ -108,7 +108,7 @@ fn clear_hit_test_ping_info(state: &mut LuaState) -> LuaResult<u32> {
 
 /// WM38/WM47 Q4: a pending GUID takes priority over a point; the send consumes
 /// the pending information whatever it returns.
-fn send_hit_test_ping(state: &mut LuaState) -> LuaResult<u32> {
+pub(super) fn send_hit_test_ping(state: &mut LuaState) -> LuaResult<u32> {
     if refuse_tainted_caller(state)? {
         return Ok(0);
     }

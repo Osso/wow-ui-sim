@@ -259,6 +259,8 @@ fn register_admin_modeled_services(builder: TableBuilder) -> LuaResult<TableBuil
 
 #[cfg(feature = "client-wowforever")]
 fn register_forever_supplied_queries(builder: TableBuilder) -> LuaResult<TableBuilder> {
+    let builder = crate::c_api::c_ping_secure::forever_actions::register_admin(builder)?;
+    let builder = crate::c_api::c_ping_secure::forever_world::register_admin(builder)?;
     let builder = crate::c_api::c_flyout::register_admin(builder)?;
     let builder = crate::c_api::c_chat_info::register_admin(builder)?;
     let builder = crate::c_api::c_timerunning_ui::register_admin(builder)?;
@@ -274,6 +276,10 @@ fn register_forever_supplied_queries(builder: TableBuilder) -> LuaResult<TableBu
     let builder = crate::c_api::c_player_info_guid::register_admin(builder)?;
     let builder = crate::c_api::c_merchant_frame::register_currency_admin(builder)?;
     let builder = super::real::performance_inputs::register_admin(builder)?;
+    let builder = builder.set_function(
+        "SetUnitGroupMembershipObservation",
+        super::group_queries::relationships::set_group_membership,
+    )?;
     let builder =
         crate::c_api::c_player_interaction_manager::shard_transfer::register_admin(builder)?;
     crate::c_api::c_spell_book::intro::register_admin(builder)
