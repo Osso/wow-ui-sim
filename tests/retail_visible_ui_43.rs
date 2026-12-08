@@ -285,24 +285,24 @@ fn guild_bank_repaints_after_four_gold_withdrawal(env: &WowLuaEnv) {
 const MACRO_HOVER: &str = r#"
 SetCVar('UberTooltips', 1)
 local button = ActionButton1
-local function hover()
+local function hover(expectedType, expectedID)
     assert(button:IsVisible() and button.action == 1 and button:GetWidth() > 0)
     GameTooltip:Hide(); GameTooltip:ClearLines()
     A_Admin.SetMouseOverFrame(button)
     button:GetScript('OnEnter')(button, true)
     local data = GameTooltip:GetTooltipData()
     local line = GameTooltip:GetLeftLine(1)
-    return GameTooltip:IsVisible() and data and data.id == spell and line and line:GetText() == C_Spell.GetSpellName(spell)
+    return GameTooltip:IsVisible() and data and data.type == expectedType and data.id == expectedID and line and line:GetText() == C_Spell.GetSpellName(spell)
 end
 C_Spell.PickupSpell(spell); PlaceAction(1)
 A_Admin.FireEvent('ACTIONBAR_SLOT_CHANGED', 1); A_Admin.AdvanceTime(.9)
-assert(hover(), 'direct spell hover control')
+assert(hover(Enum.TooltipDataType.Spell, spell), 'direct spell hover control')
 local name = C_Spell.GetSpellName(spell)
 local id = CreateMacro('Audit', 'Interface\\Icons\\INV_Misc_QuestionMark', '#showtooltip '..name..'\n/cast '..name)
 PickupMacro(id); PlaceAction(1); ClearCursor()
 A_Admin.FireEvent('ACTIONBAR_SLOT_CHANGED', 1); A_Admin.AdvanceTime(.9)
 assert(GetActionInfo(1) == 'macro' and button.icon:GetTexture())
-assert(hover(), 'macro tooltip missing for '..name)
+assert(hover(Enum.TooltipDataType.Macro, id), 'macro tooltip missing for '..name)
 "#;
 
 prefork_full_ui_case! {
