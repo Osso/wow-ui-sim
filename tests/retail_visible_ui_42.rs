@@ -76,19 +76,22 @@ const TRADE: &str = r#"
     local function openTrade()
         A_Admin.SetMoney(100000)
         A_Admin.RequestTrade('Audit Partner')
-        assert(StaticPopup_FindVisible('TRADE')):GetButton1():Click(); A_Admin.AdvanceTime(.3)
-        assert(TradeFrame:IsVisible())
+        assert(StaticPopup_FindVisible('TRADE'), 'incoming trade popup missing'):GetButton1():Click()
+        A_Admin.AdvanceTime(.3)
+        assert(TradeFrame:IsVisible(), 'original TradeFrame did not open')
     end
     local function cancelTrade()
         TradeFrameCancelButton:Click(); A_Admin.AdvanceTime(.3)
-        assert(not TradeFrame:IsVisible() and GetMoney() == 100000 and GetCursorMoney() == 0)
+        assert(not TradeFrame:IsVisible(), 'original Cancel did not close TradeFrame')
+        assert(GetMoney() == 100000 and GetCursorMoney() == 0,
+            ('Cancel balances: wallet=%d, cursor=%d'):format(GetMoney(), GetCursorMoney()))
     end
     for _, copper in ipairs({60000, 90000, 12000}) do
         openTrade()
-        PickupPlayerMoney(copper); assert(GetCursorMoney() == copper)
+        PickupPlayerMoney(copper); assert(GetCursorMoney() == copper, 'cursor pickup: '..copper)
         TradeFrame:GetScript('OnMouseUp')(TradeFrame, 'LeftButton'); A_Admin.AdvanceTime(.3)
-        assert(GetCursorMoney() == 0 and GetPlayerTradeMoney() == copper)
-        assert(MoneyInputFrame_GetCopper(TradePlayerInputMoneyFrame) == copper)
+        assert(GetCursorMoney() == 0 and GetPlayerTradeMoney() == copper, 'offer custody: '..copper)
+        assert(MoneyInputFrame_GetCopper(TradePlayerInputMoneyFrame) == copper, 'offer field: '..copper)
         check(TradeFrameTradeButton:IsEnabled(), 'funded cursor deposit disabled Trade: '..copper, failures)
         cancelTrade()
     end
@@ -96,9 +99,11 @@ const TRADE: &str = r#"
         openTrade()
         TradePlayerInputMoneyFrameGold:SetText(tostring(gold)); A_Admin.AdvanceTime(.3)
         if gold <= 10 then
-            assert(TradeFrameTradeButton:IsEnabled() and GetPlayerTradeMoney() == gold * 10000)
+            assert(TradeFrameTradeButton:IsEnabled() and GetPlayerTradeMoney() == gold * 10000,
+                ('typed %dg: offer=%d, enabled=%s'):format(gold, GetPlayerTradeMoney(), tostring(TradeFrameTradeButton:IsEnabled())))
         else
-            assert(not TradeFrameTradeButton:IsEnabled() and GetPlayerTradeMoney() == 0)
+            assert(not TradeFrameTradeButton:IsEnabled() and GetPlayerTradeMoney() == 0,
+                ('unfunded %dg: offer=%d, enabled=%s'):format(gold, GetPlayerTradeMoney(), tostring(TradeFrameTradeButton:IsEnabled())))
         end
         cancelTrade()
     end
