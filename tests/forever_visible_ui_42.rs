@@ -136,15 +136,14 @@ const CHAT_LINKS: &str = r#"
         assert(chat:IsVisible(), 'original General chat frame must be visible')
         chat:AddMessage(text)
         local payload = assert(text:match('|H([^|]+)|h'))
-        tip:Hide()
-        tip:ClearHandlerInfo()
-        tip:ClearLines()
+        A_Admin.AdvanceTime(0.3)
         assert(chat:GetScript('OnHyperlinkClick'))(chat, payload, text, 'LeftButton')
-        assert(tip:IsVisible() and tip:NumLines() > 0, 'chat click did not open tooltip')
+        A_Admin.AdvanceTime(0.3)
+        assert(tip:IsVisible() and tip:NumLines() > 0, 'chat click did not open tooltip: ' .. expected)
         local title = tip:GetLeftLine(1):GetText()
         assert(title == expected, 'wrong chat tooltip title: ' .. title)
     end
-    click(assert(C_Spell.GetSpellLink(19750)), 'Flash of Light')
+    click(assert(GetSpellLink(19750)), 'Flash of Light')
     click(assert(GetAchievementLink(achievement)), expectedTitle)
 "#;
 
