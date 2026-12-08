@@ -3,7 +3,14 @@
 use wow_ui_sim::lua_api::WowLuaEnv;
 
 fn replay(script: &str) {
+    replay_as(script, None);
+}
+
+fn replay_as(script: &str, class: Option<i32>) {
     let env = WowLuaEnv::new().unwrap();
+    if let Some(class) = class {
+        env.exec(&format!("A_Admin.SetPlayerClass({class})")).unwrap();
+    }
     crate::common::load_game_startup_inventory(&env);
     env.sync_addon_names_to_lua();
     env.apply_post_load_workarounds();
@@ -610,19 +617,20 @@ f:Click('LeftButton'); assert(GetCursorInfo()==nil and GetInventoryItemID('playe
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn original_stance_cooldown_reads_resolved_spell_timer() {
-    replay(STANCE_COOLDOWN);
+    replay_as(STANCE_COOLDOWN, Some(11));
 }
 
 #[cfg(feature = "client-wowforever")]
 const STANCE_COOLDOWN: &str = r#"
-A_Admin.SetPlayerClass(11); A_Admin.AdvanceTime(1)
+A_Admin.AdvanceTime(1)
+StanceBar:Update()
 for _, row in ipairs({{5487,133,23},{768,172,41}}) do
     local id, override, duration=unpack(row)
     local button
     for i,f in ipairs(StanceBar.actionButtons) do
         if select(4,GetShapeshiftFormInfo(i))==id then button=f end
     end
-    assert(button and button:IsVisible())
+    assert(button and button:IsVisible(), "missing visible form button "..id.." forms="..GetNumShapeshiftForms())
     A_Admin.SetSpellOverrideObservation(id,0,true,0,override)
     A_Admin.SetSpellCooldown(id,4)
     A_Admin.SetSpellCooldown(override,duration)
