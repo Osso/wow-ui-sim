@@ -16,6 +16,7 @@ pub struct QuestOfferClassification {
     display_time_remaining: bool,
     from_adventure_map: bool,
     auto_accept: bool,
+    pvp: bool,
     from_area_trigger: bool,
     portrait_display_id: u32,
     portrait_text: String,

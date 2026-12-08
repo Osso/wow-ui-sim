@@ -61,6 +61,30 @@ fn quest_greeting_click_replaces_greeting_with_offer(env: &WowLuaEnv) {
 }
 }
 
+const PVP_OFFER: &str = r#"
+local function openOffer(id, isPvP)
+    A_Admin.SetQuestOfferClassification(id, isPvP and '{"pvp":true}' or '{}')
+    A_Admin.OpenMultiQuestNpc(id, 'PvP confirmation probe '..id)
+    C_GossipInfo.SelectAvailableQuest(id)
+    assert(QuestFrameDetailPanel:IsVisible() and GetQuestID() == id, 'offer must be selected')
+    QuestFrameAcceptButton:Click()
+end
+openOffer(81011, false)
+assert(not StaticPopup_FindVisible('CONFIRM_ACCEPT_PVP_QUEST'), 'ordinary offer must not need confirmation')
+assert(C_QuestLog.IsOnQuest(81011), 'ordinary offer must be accepted')
+openOffer(81012, true)
+local popup = assert(StaticPopup_FindVisible('CONFIRM_ACCEPT_PVP_QUEST'), 'PvP offer requires confirmation')
+assert(not C_QuestLog.IsOnQuest(81012), 'PvP offer accepted before confirmation')
+popup:GetButton1():Click()
+assert(C_QuestLog.IsOnQuest(81012), 'confirmed PvP offer must be accepted')
+"#;
+
+prefork_full_ui_case! {
+fn quest_accept_confirmation_follows_offer_pvp_flag(env: &WowLuaEnv) {
+    env.exec(PVP_OFFER).unwrap();
+}
+}
+
 const ROLE_CHECK: &str = r#"
 A_Admin.SetLFGRoleCheck(LE_LFG_CATEGORY_LFD, 1, 5, 5, false)
 A_Admin.FireEvent('LFG_ROLE_CHECK_SHOW', false)
