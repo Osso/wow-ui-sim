@@ -9,6 +9,9 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 
 use crate::c_api::{ensure_global_table, global_val, set_global_val};
+pub use crate::lua_api::state_types::wow_token::{
+    TokenAuctionDecision, TokenAuctionQuote, TokenAuctionSide,
+};
 
 const WOWTOKEN_SECURE_FUNCTIONS: &[(&str, rilua::vm::closure::RustFn)] = &[
     ("CanRedeemForBalance", c_wowtoken_can_redeem_for_balance),

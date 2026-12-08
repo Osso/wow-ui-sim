@@ -1,7 +1,9 @@
 #![cfg(feature = "client-retail")]
 
+use wow_ui_sim::c_api::c_wowtoken_secure::{
+    TokenAuctionDecision, TokenAuctionQuote, TokenAuctionSide,
+};
 use wow_ui_sim::lua_api::WowLuaEnv;
-use wow_ui_sim::lua_api::state_types::wow_token::{TokenAuctionDecision, TokenAuctionQuote, TokenAuctionSide};
 
 const GAME_TIME: &str = "LE_TOKEN_REDEEM_TYPE_GAME_TIME";
 const SHOW_SUB_CONFIRMATION: &str = r#"
@@ -151,7 +153,10 @@ fn show_auction(env: &WowLuaEnv, side: TokenAuctionSide) {
         TokenAuctionSide::Buy => "TOKEN_BUY_CONFIRM_REQUIRED",
         TokenAuctionSide::Sell => "TOKEN_SELL_CONFIRM_REQUIRED",
     };
-    env.exec(&format!("__secureenv.WowTokenDialog_OnEvent(WowTokenDialog, '{event}')")).unwrap();
+    env.exec(&format!(
+        "__secureenv.WowTokenDialog_OnEvent(WowTokenDialog, '{event}')"
+    ))
+    .unwrap();
     assert!(dialog_is_shown(env));
 }
 
@@ -170,13 +175,21 @@ fn original_auction_countdown_shows_supplied_seconds(env: &WowLuaEnv) {
 
 fn check_auction_decisions(env: &WowLuaEnv, side: TokenAuctionSide) {
     for (price, accepted) in [(3100000000, true), (2875000000, false)] {
-        let quote = TokenAuctionQuote { side, price, seconds_remaining: 15 };
+        let quote = TokenAuctionQuote {
+            side,
+            price,
+            seconds_remaining: 15,
+        };
         supply_quote(env, quote);
         show_auction(env, side);
-        env.exec(if accepted { CLICK_ACCEPT } else { CLICK_CANCEL }).unwrap();
+        env.exec(if accepted { CLICK_ACCEPT } else { CLICK_CANCEL })
+            .unwrap();
         let state = env.state().borrow();
         assert_eq!(state.wow_token.secure.auction_quote, None);
-        assert_eq!(state.wow_token.secure.auction_decision, Some(TokenAuctionDecision { quote, accepted }));
+        assert_eq!(
+            state.wow_token.secure.auction_decision,
+            Some(TokenAuctionDecision { quote, accepted })
+        );
     }
 }
 
