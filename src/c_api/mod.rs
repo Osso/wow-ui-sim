@@ -635,6 +635,7 @@ pub use c_transmog_collection::IllusionInfo;
 pub mod c_achievement_telemetry;
 pub(crate) mod c_color_overrides;
 pub use c_color_overrides::{load_color_overrides, save_color_overrides};
+pub mod c_live_event;
 pub mod c_social_contract_glue;
 #[cfg(feature = "maw-power-model")]
 pub mod c_spell_maw_powers;
