@@ -555,15 +555,36 @@ fn set_guild_bank_withdraw_gold_limit(state: &mut LuaState) -> LuaResult<u32> {
 fn deposit_guild_bank_money(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::state_backed_queries::dispatch_event_now;
     let amount = i64::from_stack(state, 1).unwrap_or(0).max(0);
-    let mut sim = borrow_state_mut(state)?;
-    sim.guild_bank_money += amount;
-    sim.player.money -= amount;
-    drop(sim);
+    let funded = {
+        let mut sim = borrow_state_mut(state)?;
+        let funded = ACTIVE == ClientProfile::Retail && has_funded_cursor(&sim, amount);
+        if !funded {
+            if ACTIVE == ClientProfile::Retail && sim.player.money < amount {
+                return Ok(0);
+            }
+            sim.player.money -= amount;
+        }
+        sim.guild_bank_money += amount;
+        funded
+    };
+    if funded {
+        super::inventory_verbs::clear_cursor_payload(state)?;
+    }
     if amount > 0 {
         dispatch_event_now(state, "GUILDBANK_UPDATE_MONEY", &[])?;
         dispatch_event_now(state, "PLAYER_MONEY", &[])?;
     }
     Ok(0)
+}
+
+// INFERRED (R88h214): a deposit matching reserved cursor copper spends that
+// reservation. The native timing and simultaneous typed/cursor request are UNKNOWN.
+fn has_funded_cursor(sim: &crate::lua_api::SimState, amount: i64) -> bool {
+    use crate::lua_api::state::CursorInfo;
+    if amount <= 0 {
+        return false;
+    }
+    matches!(sim.cursor_item, Some(CursorInfo::Money { copper }) if copper == amount as u64)
 }
 
 fn withdraw_guild_bank_money(state: &mut LuaState) -> LuaResult<u32> {
