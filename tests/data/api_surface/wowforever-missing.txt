@@ -542,7 +542,6 @@ C_TransmogCollection.GetCategoryTotal # not-yet
 C_TransmogCollection.GetInspectItemTransmogInfoList # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
 C_TransmogCollection.UpdateUsableAppearances # not-yet
-C_UIColor.GetColors # not-yet: temporary Lua workaround
 C_UnitAuras.AddAuraSound # not-yet
 C_UnitAuras.RemoveAuraSound # not-yet
 C_UserFeedback.SubmitBug # not-yet
