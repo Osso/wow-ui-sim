@@ -298,6 +298,7 @@ C_Spell.PickupSpell(spell); PlaceAction(1)
 A_Admin.FireEvent('ACTIONBAR_SLOT_CHANGED', 1); A_Admin.AdvanceTime(.9)
 assert(hover(Enum.TooltipDataType.Spell, spell), 'direct spell hover control')
 local name = C_Spell.GetSpellName(spell)
+if spell == 133 then CreateMacro('Other', 'Interface\\Icons\\INV_Misc_Star_01', '/say Other') end
 local id = CreateMacro('Audit', 'Interface\\Icons\\INV_Misc_QuestionMark', '#showtooltip '..name..'\n/cast '..name)
 PickupMacro(id); PlaceAction(1); ClearCursor()
 A_Admin.FireEvent('ACTIONBAR_SLOT_CHANGED', 1); A_Admin.AdvanceTime(.9)
@@ -334,6 +335,12 @@ assert(tip:IsVisible(), 'achievement tooltip hidden: '..id)
 local data = tip:GetPrimaryTooltipData()
 assert(data.type == Enum.TooltipDataType.Achievement and data.id == id)
 assert(tip:GetLeftLine(1):GetText() == catalog.lines[1].leftText)
+local title = id == 7 and 'Level 20' or 'Eastern Kingdoms Explorer'
+local description = id == 7 and 'Reach level 20.' or 'Explore the regions of Eastern Kingdoms.'
+assert(data.lines[1].leftText == title and data.lines[2].type == Enum.TooltipDataLineType.Blank)
+assert(data.lines[3].leftText:find(UnitName('player'), 1, true))
+assert(data.lines[4].type == Enum.TooltipDataLineType.Blank)
+assert(data.lines[5].leftText == description and data.lines[5].wrapText)
 "#;
 
 prefork_full_ui_case! {
@@ -397,6 +404,7 @@ search('79-81', nil, 2)
 search('z-"Stormwind City" 79-81', 'Alyth', 1)
 search('c-'..class, player, 1)
 search('c-'..class..' 79-81', player, 1)
+search('c-"'..class..'" 79-81', player, 1)
 search('c-'..class..' 1-10', nil, 0)
 "#;
 

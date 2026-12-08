@@ -200,8 +200,19 @@ fn parse_achievement_link(fields: &mut std::str::Split<'_, char>) -> Option<Achi
     let id = next_number(fields)?;
     let character_guid = fields.next().map(str::to_owned);
     let completed = next_number(fields).map(|value| value != 0);
-    let date = (|| Some([next_number(fields)?, next_number(fields)?, next_number(fields)?]))();
-    Some(AchievementLink { id, character_guid, completed, date })
+    let date = (|| {
+        Some([
+            next_number(fields)?,
+            next_number(fields)?,
+            next_number(fields)?,
+        ])
+    })();
+    Some(AchievementLink {
+        id,
+        character_guid,
+        completed,
+        date,
+    })
 }
 
 fn parse_item_request(payload: &str, options: &RequestOptions) -> Option<HyperlinkRequest> {

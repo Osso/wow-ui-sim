@@ -869,7 +869,8 @@ fn macro_tooltip_spell(state: &LuaState, body: &str) -> Option<u32> {
         let rest = line.trim_start().strip_prefix("#showtooltip")?;
         rest.starts_with([' ', '\t']).then_some(rest.trim())
     })?;
-    let known = spellbook_data::find_catalogue_spell(spellbook_data::catalogue_for_lua(state), name);
+    let known =
+        spellbook_data::find_catalogue_spell(spellbook_data::catalogue_for_lua(state), name);
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
         known.or_else(|| crate::c_api::c_spell::spell_id_by_name(name, None))
     } else {

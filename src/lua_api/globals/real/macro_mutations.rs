@@ -159,17 +159,28 @@ pub(crate) fn delete_macro(state: &mut LuaState) -> LuaResult<u32> {
     sim.macros[slot..end].rotate_left(1);
     sim.macros[end - 1] = MacroInfo::default();
     let deleted = (slot + 1) as u32;
-    let mut cleared = sim.action_macros.iter()
+    let mut cleared = sim
+        .action_macros
+        .iter()
         .filter_map(|(&slot, &id)| (id == deleted).then_some(slot))
         .collect::<Vec<_>>();
     remap_macro_references(&mut sim, deleted, end as u32);
     drop(sim);
+    notify_macro_deleted(state, &mut cleared)?;
+    Ok(0)
+}
+
+fn notify_macro_deleted(state: &mut LuaState, cleared: &mut [u32]) -> LuaResult<()> {
     // VERIFIED R88h220: Retail emits individual slot changes, then UPDATE_MACROS.
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
-        dispatch_macro_slot_changes(state, &mut cleared)?;
-        crate::lua_api::globals::state_backed_queries::dispatch_event_now(state, "UPDATE_MACROS", &[])?;
+        dispatch_macro_slot_changes(state, cleared)?;
+        crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+            state,
+            "UPDATE_MACROS",
+            &[],
+        )?;
     }
-    Ok(0)
+    Ok(())
 }
 
 fn macro_partition_end(slot: usize) -> usize {

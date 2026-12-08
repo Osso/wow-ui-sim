@@ -172,10 +172,13 @@ pub(crate) fn matches_retail_typed_filter(
 // Native grammar UNKNOWN (R88h220). Historical Who syntax includes combinations:
 // https://warcraft.wiki.gg/wiki/Who_list
 fn matches_class_and_level(class: &str, level: i32, filter: &str) -> bool {
-    let (class_filter, range) = filter.rsplit_once(' ')
+    let (class_filter, range) = filter
+        .rsplit_once(' ')
         .and_then(|(name, levels)| Some((name, parse_level_range(levels)?)))
         .map_or((filter, None), |(name, range)| (name, Some(range)));
-    class.to_lowercase().contains(class_filter.trim_matches('"'))
+    class
+        .to_lowercase()
+        .contains(class_filter.trim_matches('"'))
         && range.is_none_or(|range| range.contains(&level))
 }
 
