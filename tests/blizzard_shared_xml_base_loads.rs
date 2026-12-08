@@ -898,11 +898,12 @@ prefork_full_ui_case! {
     }
 }
 
-
 #[cfg(feature = "client-wowforever")]
 #[test]
 fn forever_original_color_loader_projects_supplied_records() {
-    use crate::common::blizzard_addon_harness::{blizzard_ui_dir, new_blizzard_addon_env, load_blizzard_addon_closure_into_env};
+    use crate::common::blizzard_addon_harness::{
+        blizzard_ui_dir, load_blizzard_addon_closure_into_env, new_blizzard_addon_env,
+    };
     let ui = blizzard_ui_dir();
     let env = new_blizzard_addon_env(&ui);
     env.state().borrow_mut().supplied_ui_colors = Some(vec![
@@ -911,7 +912,10 @@ fn forever_original_color_loader_projects_supplied_records() {
     ]);
     let loaded = load_blizzard_addon_closure_into_env(&env, &ui, &["Blizzard_SharedXMLBase"], &[]);
     assert!(loaded.iter().any(|name| name == "Blizzard_SharedXMLBase"));
-    for (tag, expected) in [("NORMAL_FONT_COLOR", (0.25, 0.5, 0.75, 1.0)), ("HIGHLIGHT_FONT_COLOR", (0.75, 0.25, 0.5, 1.0))] {
+    for (tag, expected) in [
+        ("NORMAL_FONT_COLOR", (0.25, 0.5, 0.75, 1.0)),
+        ("HIGHLIGHT_FONT_COLOR", (0.75, 0.25, 0.5, 1.0)),
+    ] {
         let actual: (f64, f64, f64, f64) = env.eval(&format!("return {tag}:GetRGBA()")).unwrap();
         assert_eq!(actual, expected, "stock Color.lua did not project {tag}");
     }
@@ -938,10 +942,17 @@ fn forever_original_ui_error_requests_supplied_vocal_kits() {
     with_blizzard_addon_closure(&["Blizzard_UIErrorsFrame"], &[], |env, loaded| {
         assert!(loaded.iter().any(|name| name == "Blizzard_UIErrorsFrame"));
         env.exec("SetCVar('Sound_EnableAllSound', '1'); SetCVar('Sound_EnableDialog', '1'); SetCVar('Sound_EnableErrorSpeech', '1')").unwrap();
-        env.state().borrow_mut().vocal_error_sound_kits.extend([(1, 1875), (2, 1581)]);
+        env.state()
+            .borrow_mut()
+            .vocal_error_sound_kits
+            .extend([(1, 1875), (2, 1581)]);
         for (voice, kit) in [(1, 1875), (2, 1581)] {
             env.exec(&format!("UIErrorsFrame:Clear(); A_Admin.SetGameMessageInfo(LE_GAME_ERR_INV_FULL, 'ERR_INV_FULL', nil, {voice}); UIErrorsFrame:TryDisplayMessage(LE_GAME_ERR_INV_FULL, ERR_INV_FULL, 1, 0, 0)")).unwrap();
-            assert_eq!(env.eval::<i32>("return UIErrorsFrame:GetNumMessages()").unwrap(), 1);
+            assert_eq!(
+                env.eval::<i32>("return UIErrorsFrame:GetNumMessages()")
+                    .unwrap(),
+                1
+            );
             assert_eq!(env.state().borrow().last_sound_kit_requested, Some(kit));
         }
     });
