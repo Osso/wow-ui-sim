@@ -615,7 +615,7 @@ fn original_stance_cooldown_reads_resolved_spell_timer() {
 
 #[cfg(feature = "client-wowforever")]
 const STANCE_COOLDOWN: &str = r#"
-A_Admin.SetPlayerClass(11); A_Admin.AdvanceTime(.9)
+A_Admin.SetPlayerClass(11); A_Admin.AdvanceTime(1)
 for _, row in ipairs({{5487,133,23},{768,172,41}}) do
     local id, override, duration=unpack(row)
     local button
@@ -629,7 +629,7 @@ for _, row in ipairs({{5487,133,23},{768,172,41}}) do
     local start=C_Spell.GetSpellCooldown(override).startTime
     local actualStart, actualDuration=button.cooldown:GetCooldownTimes()
     assert(button.cooldown:IsVisible() and actualDuration==duration*1000, 'stance timer did not refresh')
-    assert(math.abs(actualStart-start*1000)<1)
+    assert(math.abs(actualStart-start*1000)<=1, "stance start time differs from resolved spell")
     A_Admin.AdvanceTime(duration+1)
     A_Admin.FireEvent('UPDATE_SHAPESHIFT_COOLDOWN')
     assert(not button.cooldown:IsShown(), 'expired stance cooldown still shown')

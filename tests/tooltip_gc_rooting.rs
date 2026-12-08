@@ -100,7 +100,7 @@ const CURRENCY_GC_PROBE: &str = r#"
 fn currency_parent_survives_color_collection() {
     let env = WowLuaEnv::new().unwrap();
     collect_in_colors(&env);
-    let retail_tooltip = ACTIVE == ClientProfile::Retail;
+    let retail_tooltip = matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever);
     let (id, name) = if ACTIVE == ClientProfile::WowForever { (515, "Darkmoon Prize Ticket") } else { (2245, "Valorstones") };
     env.exec(&format!("R84RetailCurrencyTooltip={retail_tooltip}; FixtureCurrencyID={id}; FixtureCurrencyName={name:?}")).unwrap();
     // WM97 DQ6: the title's allocated color parent must survive collection.
