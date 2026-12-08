@@ -19,29 +19,35 @@ pub(crate) fn init_shared_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
     crate::lua_api::script_object_transfer::register_delegate_projection(lua)?;
     let bootstrap = lua.load_bytes(SHARED_BOOTSTRAP_LUA.as_bytes(), "@shared-bootstrap")?;
     let secure_projection = LuaApiMut::get_global_val(lua, "__wow_internal_projection_call");
-    let (_, retire_glue_owner_defaults) = glue_bootstrap_retirements();
-    lua.call_function(
-        &bootstrap,
-        &[
-            Val::Bool(cfg!(feature = "forbidden-aspects")),
-            Val::Bool(cfg!(feature = "retail-12-0-0")),
-            secure_projection,
-            Val::Bool(retire_glue_owner_defaults),
-            // R88ad.7-10 producers replace these defaults on Retail only.
-            Val::Bool(cfg!(feature = "client-retail")),
-            Val::Bool(
-                crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail,
-            ),
-            Val::Bool(cfg!(any(
-                feature = "client-retail",
-                feature = "client-wowforever"
-            ))),
-        ],
-    )?;
+    lua.call_function(&bootstrap, &shared_bootstrap_arguments(secure_projection))?;
     LuaApiMut::set_global_val(lua, "__wow_internal_projection_call", Val::Nil)?;
-    #[cfg(any(feature = "retail-12-1-5", feature = "client-wowforever"))]
+    #[cfg(any(
+        all(feature = "retail-12-1-5", not(feature = "client-retail")),
+        feature = "client-wowforever"
+    ))]
     lua.exec(include_str!("texture_metatable.lua"))?;
     Ok(())
+}
+
+fn shared_bootstrap_arguments(secure_projection: Val) -> [Val; 9] {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    let (_, retire_glue_owner_defaults) = glue_bootstrap_retirements();
+    [
+        Val::Bool(cfg!(feature = "forbidden-aspects")),
+        Val::Bool(cfg!(feature = "retail-12-0-0")),
+        secure_projection,
+        Val::Bool(retire_glue_owner_defaults),
+        Val::Bool(cfg!(feature = "client-retail")),
+        Val::Bool(ACTIVE == ClientProfile::Retail),
+        Val::Bool(matches!(
+            ACTIVE,
+            ClientProfile::Retail | ClientProfile::WowForever
+        )),
+        Val::Bool(cfg!(feature = "client-retail")),
+        Val::Bool(
+            crate::client_profile::is_active_retail_12_1_5() || ACTIVE == ClientProfile::WowForever,
+        ),
+    ]
 }
 
 fn secure_projection_call(state: &mut rilua::vm::state::LuaState) -> rilua::LuaResult<u32> {

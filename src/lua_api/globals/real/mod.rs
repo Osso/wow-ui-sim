@@ -379,5 +379,4 @@ pub(crate) mod world_presence;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod closest_unit_position;
 
-#[cfg(feature = "client-retail")]
 pub(crate) mod widget_metatables;
