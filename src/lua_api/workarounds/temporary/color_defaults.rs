@@ -203,7 +203,9 @@ if rawget(namespace, "GetColors") == nil then
   end
 end
 C_UIColor = namespace
+"#;
 
+const NON_RETAIL_COLOR_OVERRIDE_DEFAULTS_LUA: &str = r#"
 local colorOverrides = type(C_ColorOverrides) == "table" and C_ColorOverrides or {}
 if rawget(colorOverrides, "GetColorOverrideInfo") == nil then
   colorOverrides.GetColorOverrideInfo = function(_overrideType)
@@ -227,7 +229,10 @@ pub(crate) fn apply_bootstrap(lua: &mut rilua::Lua) -> crate::Result<()> {
         lua.exec(WRATH_QUEST_DIFFICULTY_DEFAULTS_LUA)?;
     }
     if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::Retail {
-        lua.exec(NON_RETAIL_COLOR_DEFAULTS_LUA)?;
+        if crate::client_profile::ACTIVE != crate::client_profile::ClientProfile::WowForever {
+            lua.exec(NON_RETAIL_COLOR_DEFAULTS_LUA)?;
+        }
+        lua.exec(NON_RETAIL_COLOR_OVERRIDE_DEFAULTS_LUA)?;
     }
     Ok(())
 }

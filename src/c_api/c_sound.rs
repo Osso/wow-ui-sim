@@ -21,6 +21,13 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
         table_set_rust_fn_static(state, namespace, "PlayItemSound", play_item_sound)?;
     }
+    #[cfg(feature = "client-wowforever")]
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "PlayVocalErrorSound",
+        play_supplied_vocal_error,
+    )?;
     #[cfg(feature = "retail-12-1-0")]
     options::register(state)?;
     Ok(())
@@ -80,4 +87,29 @@ fn request_sound_kit(state: &mut LuaState, sound_kit_id: u32) -> LuaResult<u32> 
         let _ = manager.play_sound(sound_kit_id);
     }
     Ok(0)
+}
+
+// INFERRED from the original error consumer and the existing simulator sound gates.
+// Forever native race/class selection is UNKNOWN; use only host-supplied requests.
+#[cfg(feature = "client-wowforever")]
+fn play_supplied_vocal_error(state: &mut LuaState) -> LuaResult<u32> {
+    let voice = u32::from_stack(state, 1)?;
+    let kit = {
+        let sim = borrow_state(state)?;
+        let enabled = [
+            "Sound_EnableAllSound",
+            "Sound_EnableDialog",
+            "Sound_EnableErrorSpeech",
+        ]
+        .iter()
+        .all(|name| sim.cvars.get_bool(name));
+        if !enabled {
+            return Ok(0);
+        }
+        sim.vocal_error_sound_kits.get(&voice).copied()
+    };
+    match kit {
+        Some(kit) => request_sound_kit(state, kit),
+        None => Ok(0),
+    }
 }

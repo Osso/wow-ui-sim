@@ -1,7 +1,6 @@
 # Documented WoW Forever API functions without a runtime function after full
 # Blizzard UI startup. Contract: docs/specs/api-surface-audit.md.
 # Format: <name> # <intentionally-unsupported|not-yet>[: reason]
-AddSourceLocationExclude # not-yet: temporary Lua workaround
 C_AchievementInfo.IsGuildAchievement # not-yet
 C_ActionBar.FindAssistedCombatActionButtons # not-yet
 C_ActionBar.HasPetActionButtons # not-yet
@@ -505,7 +504,6 @@ C_Soulbinds.GetTree # not-yet
 C_Sound.GetSoundScaledVolume # not-yet: temporary Lua workaround
 C_Sound.IsPlaying # not-yet: temporary Lua workaround
 C_Sound.PlaySoundWithOptions # not-yet
-C_Sound.PlayVocalErrorSound # not-yet: temporary Lua workaround
 C_SpecializationInfo.MatchesCurrentSpecSet # not-yet
 C_SpecializationInfo.SetPetSpecialization # not-yet
 C_Spell.CancelAutoRepeatSpell # not-yet
@@ -543,7 +541,6 @@ C_TransmogCollection.GetCategoryTotal # not-yet
 C_TransmogCollection.GetInspectItemTransmogInfoList # not-yet
 C_TransmogCollection.IsCategoryValidForItem # not-yet
 C_TransmogCollection.UpdateUsableAppearances # not-yet
-C_UIColor.GetColors # not-yet: temporary Lua workaround
 C_UnitAuras.AddAuraSound # not-yet
 C_UnitAuras.RemoveAuraSound # not-yet
 C_UserFeedback.SubmitBug # not-yet
@@ -585,7 +582,6 @@ GetCurrentEventID # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetEventTime # not-yet
 GetFileIDFromPath # not-yet
-GetGameMessageInfo # not-yet
 GetMaximumExpansionLevel # not-yet
 GetMouseButtonName # not-yet
 GetNumDeclensionSets # not-yet
