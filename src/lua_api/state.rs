@@ -796,7 +796,7 @@ macro_rules! build_empty_sim_state {
             #[cfg(feature = "client-retail")]
             managed_frame_visibility: Default::default(),
             #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
-            game_message_info: Default::default(),
+            game_message_info: crate::lua_api::globals::real::game_message_info::default_rows(),
             #[cfg(feature = "client-wowforever")]
             vocal_error_sound_kits: Default::default(),
             #[cfg(feature = "client-wowforever")]

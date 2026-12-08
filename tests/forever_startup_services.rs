@@ -1270,7 +1270,7 @@ const VOICE_STATUS_MESSAGES: &str = r#"
     local other = Enum.VoiceChatStatusCode.ChannelNameTooShort
     local errorIndex = LE_GAME_ERR_VOICE_CHAT_TOO_MANY_REQUESTS
     local otherIndex = LE_GAME_ERR_VOICE_CHAT_CHANNEL_NAME_TOO_SHORT
-    assert(Voice_GetGameErrorStringFromStatusCode(code) == nil)
+    assert(Voice_GetGameErrorStringFromStatusCode(code) == ERR_VOICE_CHAT_TOO_MANY_REQUESTS .. VOICE_CHAT_ERROR_CODE_FORMATTER:format(code))
     A_Admin.SetGameMessageInfo(errorIndex, 'ERR_INV_FULL')
     A_Admin.SetGameMessageInfo(otherIndex, 'ERR_BADATTACKPOS')
     assert(Voice_GetGameErrorStringFromStatusCode(code) == ERR_INV_FULL .. VOICE_CHAT_ERROR_CODE_FORMATTER:format(code))
