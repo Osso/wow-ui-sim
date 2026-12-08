@@ -1283,7 +1283,7 @@ fn assert_ping_action_observations(field: &str, first: u32, second: u32) {
     env.exec(PING_ACTION_OBSERVATIONS).unwrap();
 }
 
-fn supply_ping_kit(env: &WowLuaEnv, id: u32, name: &str) {
+fn supply_ping_kit(env: &WowLuaEnv, id: i32, name: &str) {
     env.state().borrow_mut().ping_texture_kits.by_type.insert(id, name.into());
 }
 
