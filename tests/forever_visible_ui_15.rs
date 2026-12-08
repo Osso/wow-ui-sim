@@ -762,15 +762,15 @@ fn original_totem_icon_and_hover_share_remaining_time() {
     replay(r#"
         A_Admin.SetPlayerClass(7)
         for _, sample in ipairs({{1,'Searing Totem',40,2,135825,3599,18,16},{2,'Earthbind Totem',30,.5,136102,2484,50,44},{1,'Searing Totem',40,1,135825,3599,35,32}}) do
-            A_Admin.SetManualClock(100)
+            local startTime=GetTime()
             local slot,name,duration,rate,icon,spell=unpack(sample)
-            A_Admin.SetTotem(slot,{name=name,startTime=100,duration=duration,modRate=rate,icon=icon,spellID=spell,cannotDismiss=false})
+            A_Admin.SetTotem(slot,{name=name,startTime=startTime,duration=duration,modRate=rate,icon=icon,spellID=spell,cannotDismiss=false})
             A_Admin.AdvanceTime(5)
             local button
             for frame in TotemFrame.totemPool:EnumerateActive() do if frame.slot==slot then button=frame end end
             assert(button and button:IsVisible(), 'missing totem button')
             local start, length=button.Icon.Cooldown:GetCooldownTimes()
-            assert(start==100000 and length==duration*1000, 'cooldown must use raw times')
+            assert(start==startTime*1000 and length==duration*1000, 'cooldown must use raw times')
             A_Admin.SetMouseOverFrame(button); button:GetScript('OnEnter')(button)
             local function check(seconds)
                 assert(button.Duration:GetText()==seconds..' s', 'icon remaining: '..tostring(button.Duration:GetText()))
