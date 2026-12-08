@@ -1369,6 +1369,7 @@ pub struct SimState {
     pub merchant_frame_open: bool,
     pub merchant_npc: Option<MerchantNpcIdentity>,
     pub merchant_repair_capable: bool,
+    #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
     pub merchant_repair_pricing: Option<crate::c_api::merchant_repair::RepairPricing>,
     /// INFERRED R88dx host input; false is the sell-all-junk feature default.
     pub merchant_sell_all_junk_feature_enabled: bool,
