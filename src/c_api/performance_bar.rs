@@ -29,7 +29,7 @@ pub struct PerformanceProtocolTypes {
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
-    #[cfg(feature = "client-retail")]
+    // Forever StreamingDocumentation.lua:10–16 declares the numeric getter.
     table_set_rust_fn_static(
         state,
         state.global,
@@ -81,8 +81,8 @@ fn read_protocol_code(value: Val) -> LuaResult<ProtocolCode> {
     }
 }
 
-/// VERIFIED R88ap.7: the normal path publishes one number with value zero.
-#[cfg(feature = "client-retail")]
+/// VERIFIED (Retail R88ap.7): the normal path returns one numeric zero.
+/// VERIFIED (Forever R88h211): the native value producer returns 0.0 without inputs.
 fn available_bandwidth(state: &mut LuaState) -> LuaResult<u32> {
     state.push(Val::Num(0.0));
     Ok(1)
