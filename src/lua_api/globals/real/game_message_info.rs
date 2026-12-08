@@ -13,7 +13,22 @@ pub(crate) struct GameMessageInfo {
 }
 
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        rilua::LuaApiMut::register_function(lua, "NotWhileDeadError", not_while_dead_error)?;
+    }
     crate::c_api::register_global_function_from_r88y(lua, "GetGameMessageInfo", query)
+}
+
+// INFERRED: GameErrorDocumentation.lua:28; the panel manager rejects dead players.
+fn not_while_dead_error(state: &mut LuaState) -> LuaResult<u32> {
+    let code = crate::c_api::global_val(state, "LE_GAME_ERR_PLAYER_DEAD");
+    let message = crate::c_api::global_val(state, "ERR_PLAYER_DEAD");
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+        state,
+        "UI_ERROR_MESSAGE",
+        &[code, message],
+    )?;
+    Ok(0)
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {

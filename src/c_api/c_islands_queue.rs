@@ -20,6 +20,7 @@ pub(crate) struct IslandsQueueState {
     weekly_quest_id: Option<u32>,
     difficulties: Vec<Difficulty>,
     requested_rewards: Vec<u32>,
+    queue_requests: Vec<u32>,
 }
 
 impl Default for IslandsQueueState {
@@ -31,12 +32,16 @@ impl Default for IslandsQueueState {
             weekly_quest_id: None,
             difficulties: Vec::new(),
             requested_rewards: Vec::new(),
+            queue_requests: Vec::new(),
         }
     }
 }
 
 pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
     let ns = super::ensure_namespace(state, "C_IslandsQueue")?;
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        table_set_rust_fn_static(state, ns, "QueueForIsland", queue_for_island)?;
+    }
     // IslandsQueueUIDocumentation.lua:10–60.
     for (name, handler) in [
         ("GetIslandDifficultyInfo", read_difficulties as RustFn),
@@ -51,9 +56,13 @@ pub(crate) fn register(state: &mut LuaState) -> LuaResult<()> {
 }
 
 pub(crate) fn register_admin(builder: TableBuilder) -> LuaResult<TableBuilder> {
-    builder
+    let builder = builder
         .set_function("SetIslandsQueueScenario", supply)?
-        .set_function("GetIslandRewardRequests", reward_requests)
+        .set_function("GetIslandRewardRequests", reward_requests)?;
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        return builder.set_function("GetIslandQueueRequests", queue_requests);
+    }
+    Ok(builder)
 }
 
 fn read_optional_json<T: serde::de::DeserializeOwned + Default>(
@@ -82,6 +91,7 @@ fn supply(state: &mut LuaState) -> LuaResult<u32> {
             weekly_quest_id,
             difficulties,
             requested_rewards: Vec::new(),
+            queue_requests: Vec::new(),
         };
         supply_cards(&mut sim.ui_widget_inputs, cards);
     }
@@ -192,8 +202,32 @@ fn request_reward(state: &mut LuaState) -> LuaResult<u32> {
     Ok(0)
 }
 
+// INFERRED (IslandsQueueUIDocumentation.lua:42): retain only supplied difficulty requests.
+fn queue_for_island(state: &mut LuaState) -> LuaResult<u32> {
+    let difficulty = u32::from_stack(state, 1)?;
+    let mut sim = borrow_state_mut(state)?;
+    let island = &mut sim.islands_queue;
+    if island
+        .difficulties
+        .iter()
+        .any(|row| row.difficulty_id == difficulty)
+    {
+        island.queue_requests.push(difficulty);
+    }
+    Ok(0)
+}
+
+fn queue_requests(state: &mut LuaState) -> LuaResult<u32> {
+    let requests = borrow_state(state)?.islands_queue.queue_requests.clone();
+    push_requests(state, requests)
+}
+
 fn reward_requests(state: &mut LuaState) -> LuaResult<u32> {
     let requests = borrow_state(state)?.islands_queue.requested_rewards.clone();
+    push_requests(state, requests)
+}
+
+fn push_requests(state: &mut LuaState, requests: Vec<u32>) -> LuaResult<u32> {
     let result = crate::lua_api::methods::create_table(state);
     state.push(result);
     for (index, quest_id) in requests.into_iter().enumerate() {
