@@ -1,0 +1,28 @@
+FamilyID	Family_enUS	RawMask	Foods_in_ID_order
+1	Wolf	1	Meat
+2	Cat	3	Meat, Fish
+3	Spider	1	Meat
+4	Bear	63	Meat, Fish, Cheese, Bread, Fungus, Fruit
+5	Boar	63	Meat, Fish, Cheese, Bread, Fungus, Fruit
+6	Crocolisk	3	Meat, Fish
+7	Carrion Bird	3	Meat, Fish
+8	Crab	58	Fish, Bread, Fungus, Fruit
+9	Gorilla	48	Fungus, Fruit
+11	Raptor	1	Meat
+12	Tallstrider	52	Cheese, Fungus, Fruit
+15	Felhunter	0	
+16	Voidwalker	0	
+17	Succubus	0	
+19	Doomguard	0	
+20	Scorpid	1	Meat
+21	Turtle	178	Fish, Fungus, Fruit, Raw Fish
+23	Imp	0	
+24	Bat	48	Fungus, Fruit
+25	Hyena	33	Meat, Fruit
+26	Bird of Prey	1	Meat
+27	Wind Serpent	14	Fish, Cheese, Bread
+28	Remote Control	0	
+302	Incubus	0	
+310	Felguard	0	
+312	Core Hound	1	Meat
+319	Fox	1	Meat

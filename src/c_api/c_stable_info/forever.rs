@@ -54,30 +54,35 @@ pub struct PetInfo {
     pub experience_needed: u32,
 }
 
-pub(crate) fn register_admin(
-    builder: crate::lua_bridge::TableBuilder,
-) -> LuaResult<crate::lua_bridge::TableBuilder> {
-    builder.set_function("SetStablePetFoodTypes", supply_food_types)
-}
+// Native 70707 evidence: the retained row mask selects food ID minus one.
+// The TSV is in food-ID order, which is an INFERRED presentation order.
+const FAMILY_DIETS: &str = include_str!("../../../data/db2/wowforever-1.60.1.70707/FamilyDiet.tsv");
 
-// INFERRED: supplied stable-slot diet observations, not a guessed family catalog.
-fn supply_food_types(state: &mut LuaState) -> LuaResult<u32> {
-    let slot = u32::from_stack(state, 1)?;
-    let foods = (2..=(state.top - state.base) as i32)
-        .map(|index| String::from_stack(state, index))
-        .collect::<LuaResult<Vec<_>>>()?;
-    borrow_state_mut(state)?
-        .stable_pet_diets
-        .insert(slot, foods);
-    Ok(0)
+fn family_foods(family: &str) -> Vec<&'static str> {
+    for row in FAMILY_DIETS.lines().skip(1) {
+        let mut fields = row.splitn(4, '\t');
+        let name = fields.nth(1);
+        let mask = fields.next();
+        let foods = fields.next();
+        if name == Some(family) {
+            // Zero mask has no entries; an empty name on a selected row is retained.
+            return match (mask, foods) {
+                (Some("0"), _) => Vec::new(),
+                (_, Some(foods)) => foods.split(", ").collect(),
+                _ => Vec::new(),
+            };
+        }
+    }
+    Vec::new()
 }
 
 fn food_types(state: &mut LuaState) -> LuaResult<u32> {
     let slot = u32::from_stack(state, 1)?;
     let foods = borrow_state(state)?
-        .stable_pet_diets
+        .stable_reads
+        .pets
         .get(&slot)
-        .cloned()
+        .map(|pet| family_foods(&pet.family_name))
         .unwrap_or_default();
     let result = create_table(state);
     state.push(result);
