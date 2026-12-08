@@ -1241,3 +1241,35 @@ fn original_promo_missing_record_clears_labels() {
         "#).unwrap();
     });
 }
+
+
+#[test]
+fn lane22_voice_status_projects_supplied_message_names() {
+    startup().exec(VOICE_STATUS_MESSAGES).unwrap();
+}
+
+const VOICE_STATUS_MESSAGES: &str = r#"
+    assert(C_AddOns.IsAddOnLoaded('Blizzard_Channels'))
+    local code = Enum.VoiceChatStatusCode.TooManyRequests
+    local other = Enum.VoiceChatStatusCode.ChannelNameTooShort
+    local errorIndex = LE_GAME_ERR_VOICE_CHAT_TOO_MANY_REQUESTS
+    local otherIndex = LE_GAME_ERR_VOICE_CHAT_CHANNEL_NAME_TOO_SHORT
+    assert(Voice_GetGameErrorStringFromStatusCode(code) == nil)
+    A_Admin.SetGameMessageInfo(errorIndex, 'ERR_INV_FULL')
+    A_Admin.SetGameMessageInfo(otherIndex, 'ERR_BADATTACKPOS')
+    assert(Voice_GetGameErrorStringFromStatusCode(code) == ERR_INV_FULL .. VOICE_CHAT_ERROR_CODE_FORMATTER:format(code))
+    assert(Voice_GetGameErrorStringFromStatusCode(other) == ERR_BADATTACKPOS .. VOICE_CHAT_ERROR_CODE_FORMATTER:format(other))
+"#;
+
+#[test]
+fn lane22_benchmark_slash_command_sets_and_clears_mode() {
+    startup().exec(r#"
+        assert(C_AddOns.IsAddOnLoaded('Blizzard_ChatFrameBase'))
+        local command = assert(SlashCmdList.BENCHMARK)
+        A_Admin.SetGlobalObservations('{"taxiBenchmarkMode":false}')
+        command('1')
+        assert(GetTaxiBenchmarkMode() == true)
+        command('0')
+        assert(GetTaxiBenchmarkMode() == false)
+    "#).unwrap();
+}
