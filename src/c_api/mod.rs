@@ -712,7 +712,7 @@ pub use item_stats::ItemStatsState;
 pub(crate) mod item_set_bonuses;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 pub use item_set_bonuses::ItemSetBonuses;
-#[cfg(feature = "retail-12-0-0")]
+#[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
 mod c_ping_cooldown;
 pub use c_ping_secure::PingCooldownInterval;
 #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
@@ -1013,7 +1013,7 @@ fn register_token_texture_xml_tables(state: &mut LuaState) -> LuaResult<()> {
     c_pvp::register_c_pvp_surface(state)?;
     c_death_info::register(state)?;
     c_ping_secure::register_c_ping_secure_surface(state)?;
-    #[cfg(feature = "retail-12-0-0")]
+    #[cfg(any(feature = "retail-12-0-0", feature = "client-wowforever"))]
     c_ping_cooldown::register(state)?;
     #[cfg(feature = "retail-12-0-0")]
     c_ping_texture_kits::register(state)?;

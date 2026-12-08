@@ -86,3 +86,8 @@ Basis: Retail 12.1.5 build 70688 WM38, WM38F restriction reporting, WM38F-B Crea
 **VERIFIED (Forever 70707 cache):** `PingManagerSecureDocumentation.lua:6,11,21,32,49,113` declares these five members in a `SecureOnly` namespace: `ClearHitTestPingInfo`, `DisplayError`, `GetTargetPingReceiver`, `SendHitTestPing` and `SendUnitPing`. `Blizzard_PingUI.toc:3–8` selects the original secure manager and listener.
 
 **INFERRED (simulator):** Publish this namespace only in the secure environment. The model selects a UI receiver by position, emits `PING_SYSTEM_ERROR` with the supplied message, clears supplied pending targets on cancel, and distinguishes a self send from unresolved or empty targets. The local send has no network effect. `tests/forever_startup_services.rs` exercises the original consumer with distinct values for each member. Exact Forever taint observations, world hit testing and network behavior remain UNKNOWN (R88h206).
+
+## Forever public ping controls
+
+- **VERIFIED (Forever 70707):** `PingManagerDocumentation.lua:11–18,53–73` declares `GetCooldownInfo`, `SendMacroPing`, and `TogglePingListener`. `Blizzard_PingUI.toc:3–9` selects the secure manager and listener and the global `Blizzard_PingUtil.lua`. Its original `Bindings.xml:3–5` passes press and release separately.
+- **INFERRED:** The hover reads the stored cooldown pair; macro ping and listener toggle dispatch through the already installed callbacks. **UNKNOWN:** Native idle cooldown values, restriction gates, and release behavior after a gate changes. No world hit-test or server delivery behavior is added.
