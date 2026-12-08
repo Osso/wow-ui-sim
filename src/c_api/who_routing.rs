@@ -170,7 +170,7 @@ pub(crate) fn matches_retail_typed_filter(
 
 // INFERRED: class plus trailing range intersects the two local predicates.
 // Native grammar UNKNOWN (R88h220). Historical Who syntax includes combinations:
-// https://warcraft.wiki.gg/wiki/Who_list
+// https://us.forums.blizzard.com/en/wow/t/cant-find-certain-players-using-who/640596?page=2 (2022-01-22).
 fn matches_class_and_level(class: &str, level: i32, filter: &str) -> bool {
     let (class_filter, range) = filter
         .rsplit_once(' ')
