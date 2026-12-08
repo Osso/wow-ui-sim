@@ -23,7 +23,7 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     Ok(())
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn button_metatable(state: &mut LuaState) -> LuaResult<u32> {
     let metatable = widget_metatable(state, WidgetType::Button)?;
     state.push(metatable);
@@ -40,7 +40,7 @@ fn edit_box_metatable(state: &mut LuaState) -> LuaResult<u32> {
 #[cfg(feature = "client-wowforever")]
 pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     LuaApiMut::register_function(lua, "GetEditBoxMetatable", edit_box_metatable)?;
-    Ok(())
+    LuaApiMut::register_function(lua, "GetButtonMetatable", button_metatable)
 }
 
 /// Preserve the explicit-object helper behavior; omission selects the cached type.

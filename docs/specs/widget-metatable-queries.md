@@ -6,7 +6,7 @@ The native widget metatable queries return simulator widget method tables withou
 
 - [x] **INFERRED:** On Retail and Forever, `GetEditBoxMetatable()` returns the shared EditBox metatable. The stock numeric spinner enables and disables its edit box and both buttons without adding an EditBox to `EnumerateFrames`.
 
-- [ ] **INFERRED:** On Retail, `GetButtonMetatable()` returns the shared Button metatable. Loading the original restricted frame module must not create a live Button just to query its methods.
+- [x] **INFERRED:** On Retail and Forever, `GetButtonMetatable()` returns the shared Button metatable. Loading the original restricted frame module must not create a live Button just to query its methods.
 
 ## How it works
 
@@ -32,3 +32,5 @@ The native widget metatable queries return simulator widget method tables withou
 **VERIFIED:** Retail 70688 `data/secure-publication/retail-12-1-5-70688.csv:5194,5276` records both registrations. `Blizzard_RestrictedAddOnEnvironment.toc:2–9` selects `RestrictedFrames.lua`, which copies the Button method table at line 55 and uses the captured methods at lines 673–688. No declaration was found in the pinned generated documentation. Retail `Blizzard_SharedXML.toc:201–202` selects `Shared/InputBox/InputBoxTemplates.lua` and `.xml`; `InputBoxTemplates.lua:307–311` calls the EditBox metatable's `SetEnabled` in the spinner method.
 
 **VERIFIED (Forever 70707, aso native evidence):** `GetEditBoxMetatable()` reads its saved registry key, returns one value, ignores all arguments and allocates no object. The selected `Blizzard_SharedXML.toc:2,212` includes `Shared/InputBox/InputBoxTemplates.lua:315–319`. The original spinner calls the queried methods with disabled and enabled inputs. Per-instance identity and publication restrictions are UNKNOWN.
+
+**VERIFIED (Forever 70707, aso native evidence):** `GetButtonMetatable()` reads its own saved registry key, returns one value, ignores all arguments and allocates no object. `Blizzard_RestrictedAddOnEnvironment.toc:2–3,9` selects `RestrictedFrames.lua:55,673–689`; the original restricted addon copies the method table and invokes the real Button enable/disable methods. Publication restrictions remain UNKNOWN.
