@@ -24,82 +24,15 @@ fn push_event(state: &mut LuaState, name: &str) -> LuaResult<()> {
 }
 
 fn start_translation(state: &mut LuaState) -> LuaResult<u32> {
-    if cfg!(feature = "client-retail") {
-        return change_translation(state, |movement| movement.manual_moving = true);
-    }
     borrow_state_mut(state)?.player.movement.moving = true;
     push_event(state, "PLAYER_STARTED_MOVING")?;
     Ok(0)
 }
 
 fn stop_translation(state: &mut LuaState) -> LuaResult<u32> {
-    if cfg!(feature = "client-retail") {
-        return change_translation(state, |movement| movement.manual_moving = false);
-    }
     borrow_state_mut(state)?.player.movement.moving = false;
     push_event(state, "PLAYER_STOPPED_MOVING")?;
     Ok(0)
-}
-
-// INFERRED: preserve independent held/latching movement commands; notify only
-// when effective translation starts or stops. Native input precedence is unknown.
-fn change_translation(
-    state: &mut LuaState,
-    change: impl FnOnce(&mut crate::lua_api::state::MovementState),
-) -> LuaResult<u32> {
-    let (before, after) = {
-        let mut sim = borrow_state_mut(state)?;
-        let movement = &mut sim.player.movement;
-        let before = movement.moving;
-        change(movement);
-        movement.refresh_translation();
-        (before, movement.moving)
-    };
-    if before != after {
-        let event = if after {
-            "PLAYER_STARTED_MOVING"
-        } else {
-            "PLAYER_STOPPED_MOVING"
-        };
-        push_event(state, event)?;
-    }
-    Ok(0)
-}
-
-#[cfg(feature = "client-retail")]
-fn register_retail_movement(lua: &mut rilua::Lua) -> LuaResult<()> {
-    LuaApiMut::register_function(lua, "StartAutoRun", |state| {
-        change_translation(state, |movement| movement.auto_running = true)
-    })?;
-    LuaApiMut::register_function(lua, "StopAutoRun", |state| {
-        change_translation(state, |movement| movement.auto_running = false)
-    })?;
-    LuaApiMut::register_function(lua, "ToggleAutoRun", |state| {
-        change_translation(state, |movement| {
-            movement.auto_running = !movement.auto_running
-        })
-    })?;
-    LuaApiMut::register_function(lua, "MoveAndSteerStart", |state| {
-        change_translation(state, |movement| movement.steering = true)
-    })?;
-    LuaApiMut::register_function(lua, "MoveAndSteerStop", |state| {
-        change_translation(state, |movement| movement.steering = false)
-    })?;
-    LuaApiMut::register_function(lua, "SitStandOrDescendStart", sit_stand_or_descend)?;
-    LuaApiMut::register_function(lua, "DescendStop", |state| {
-        change_translation(state, |movement| movement.descending = false)
-    })
-}
-
-#[cfg(feature = "client-retail")]
-fn sit_stand_or_descend(state: &mut LuaState) -> LuaResult<u32> {
-    change_translation(state, |movement| {
-        if movement.flying || movement.swimming {
-            movement.descending = true;
-        } else {
-            movement.sitting = !movement.sitting;
-        }
-    })
 }
 
 fn rotate_no_op(_state: &mut LuaState) -> LuaResult<u32> {
@@ -139,7 +72,5 @@ pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
     for &verb in ROTATION_VERBS {
         LuaApiMut::register_function(lua, verb, rotate_no_op)?;
     }
-    #[cfg(feature = "client-retail")]
-    register_retail_movement(lua)?;
     Ok(())
 }
