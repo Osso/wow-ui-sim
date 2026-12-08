@@ -20,6 +20,8 @@ This preserves simulator metatable-helper behavior; optional-argument validation
 
 ## Related widget queries
 
-- **INFERRED:** Retail `GetFontStringMetatable()` and Retail 12.1.5 / Forever `GetFrameMetatable()` select the actual widget-type method cache without creating a live region or frame. Explicit object arguments keep the existing `getmetatable` behavior. Other profiles retain their former surfaces.
+- **INFERRED:** Retail and Forever `GetFontStringMetatable()` and Retail 12.1.5 / Forever `GetFrameMetatable()` select the actual widget-type method cache without creating a live region or frame. Explicit object arguments keep the existing `getmetatable` behavior except for Forever `GetFontStringMetatable()`, which ignores them. Other profiles retain their former surfaces.
 - **VERIFIED (publication):** Retail `data/secure-publication/retail-12-1-5-70688.csv:5298` identifies FontString flag 3/both. The existing Retail Frame pair-list registration is preserved (R88i.1). Neither name has a pinned generated documentation declaration; the selected SharedXML `SecureUtil.lua:54–62` and RestrictedAddOnEnvironment `RestrictedFrames.lua:56` / `RestrictedExecution.lua:387` / `SecureHoverDriver.lua:28` use their no-argument method indices. Native allocation and optional argument rules are UNKNOWN.
 - `tests/workaround_consumer_models.rs` exercises the original text scaling mixin with two strings and counts extra FontStrings; it also counts anonymous unparented Frame allocations during the actual selected restricted addon load with two different prior widgets.
+
+**VERIFIED (Forever 70707, R88h219):** `GetFontStringMetatable()` reads its saved registry key, returns one value, ignores all arguments and creates no object. `Blizzard_SharedXML.toc:2,25` selects `SecureUtil.lua:54–62`; the original text scaling mixin renders two distinct strings without additional regions. Per-instance identity and restriction policy remain UNKNOWN.

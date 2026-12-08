@@ -160,7 +160,7 @@ const LEFT_CLICK_ON_PARTY_MEMBER: &str = r#"
     return UnitIsUnit('target', 'party1')
 "#;
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn spinner_set_enabled_does_not_add_an_edit_box() {
     let env = load_selected_game_ui("", &["Blizzard_SharedXML"]);
@@ -177,14 +177,14 @@ fn spinner_set_enabled_does_not_add_an_edit_box() {
     assert_eq!(observed, [(false, false, false, 0), (true, true, true, 0)]);
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn restricted_environment_load_does_not_add_a_button() {
     let observed = [false, true].map(restricted_environment_button_delta);
     assert_eq!(observed, [0, 0]);
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn restricted_environment_button_delta(existing_button: bool) -> i32 {
     use wow_ui_sim::{loader, paths, screen::ScreenKind};
     let env = WowLuaEnv::new().unwrap();
@@ -205,12 +205,29 @@ fn restricted_environment_button_delta(existing_button: bool) -> i32 {
         let count_buttons = format!("{COUNT_WIDGETS} return countWidgets('Button', true)");
         let before = env.eval::<i32>(&count_buttons).unwrap();
         loader::load_addon(&env.loader_env(), &toc).unwrap();
-        return env.eval::<i32>(&count_buttons).unwrap() - before;
+        let delta = env.eval::<i32>(&count_buttons).unwrap() - before;
+        #[cfg(feature = "client-wowforever")]
+        verify_restricted_button_methods(&env, existing_button);
+        return delta;
     }
     panic!("{selected} was not selected for the game UI");
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(feature = "client-wowforever")]
+fn verify_restricted_button_methods(env: &WowLuaEnv, enabled: bool) {
+    let operation = if enabled { "Enable" } else { "Disable" };
+    let observed = env
+        .eval::<bool>(&format!(
+            "local button = CreateFrame('Button', nil, UIParent, 'SecureHandlerBaseTemplate'); \
+         button:SetEnabled({}); SecureHandlerExecute(button, 'self:{operation}()'); \
+         return button:IsEnabled()",
+            !enabled
+        ))
+        .unwrap();
+    assert_eq!(observed, enabled);
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 const COUNT_WIDGETS: &str = r#"
     local function countWidgets(kind, unparented)
         local count, frame = 0, EnumerateFrames()
@@ -255,7 +272,7 @@ const NEED_ROLL_CALLBACK_FIELDS: &str = r#"
     return firstAtDeadline, secondBeforeDeadline, first:IsShown(), second:IsShown()
 "#;
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 #[test]
 fn auto_scaling_font_string_updates_without_creating_regions() {
     let env = load_selected_game_ui("", &["Blizzard_SharedXML"]);
@@ -278,7 +295,7 @@ fn auto_scaling_font_string_updates_without_creating_regions() {
     );
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn widget_count(env: &WowLuaEnv, kind: wow_ui_sim::widget::WidgetType) -> usize {
     let state = env.state().borrow();
     state
@@ -349,4 +366,22 @@ fn restricted_frame_delta(kind: &str) -> i32 {
         return env.eval::<i32>(query).unwrap() - before;
     }
     panic!("{selected} was not selected for the game UI");
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_widget_getters_ignore_extra_arguments() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(r#"
+        local frame = CreateFrame('Frame')
+        for _, getter in ipairs({GetEditBoxMetatable, GetButtonMetatable, GetFontStringMetatable}) do
+            local shared = getter()
+            assert(type(shared) == 'table')
+            assert(select('#', getter(frame, 'extra')) == 1)
+            assert(getter(frame, 'extra') == shared)
+            assert(getter(false, 7) == shared)
+        end
+        assert(GetEditBoxMetatable() ~= GetButtonMetatable())
+        assert(GetButtonMetatable() ~= GetFontStringMetatable())
+    "#).unwrap();
 }

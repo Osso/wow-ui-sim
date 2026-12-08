@@ -5,6 +5,8 @@ use crate::lua_api::globals::security::register_native_function_with_flags;
 use crate::lua_api::methods::{call_function_state, table_get, widget_metatable};
 use crate::lua_bridge::stack_val;
 use crate::widget::WidgetType;
+#[cfg(feature = "client-wowforever")]
+use rilua::LuaApiMut;
 use rilua::vm::state::LuaState;
 use rilua::{LuaResult, Val};
 
@@ -21,18 +23,25 @@ pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
     Ok(())
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn button_metatable(state: &mut LuaState) -> LuaResult<u32> {
     let metatable = widget_metatable(state, WidgetType::Button)?;
     state.push(metatable);
     Ok(1)
 }
 
-#[cfg(feature = "client-retail")]
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 fn edit_box_metatable(state: &mut LuaState) -> LuaResult<u32> {
     let metatable = widget_metatable(state, WidgetType::EditBox)?;
     state.push(metatable);
     Ok(1)
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(crate) fn register(lua: &mut rilua::Lua) -> LuaResult<()> {
+    LuaApiMut::register_function(lua, "GetEditBoxMetatable", edit_box_metatable)?;
+    LuaApiMut::register_function(lua, "GetButtonMetatable", button_metatable)?;
+    LuaApiMut::register_function(lua, "GetFontStringMetatable", font_string_metatable)
 }
 
 /// Preserve the explicit-object helper behavior; omission selects the cached type.
@@ -59,6 +68,13 @@ fn read_explicit_metatable(state: &mut LuaState, object: Val, kind: WidgetType) 
 #[cfg(feature = "client-retail")]
 fn font_string_metatable(state: &mut LuaState) -> LuaResult<u32> {
     query_widget_metatable(state, WidgetType::FontString)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn font_string_metatable(state: &mut LuaState) -> LuaResult<u32> {
+    let metatable = widget_metatable(state, WidgetType::FontString)?;
+    state.push(metatable);
+    Ok(1)
 }
 
 #[cfg(all(feature = "client-retail", feature = "retail-12-1-5"))]
