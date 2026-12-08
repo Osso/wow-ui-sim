@@ -438,3 +438,21 @@ See [island scenario](../../specs/island-queue-scenario.md), [anima display](../
 **VERIFIED (R88h195, Retail 70688):** The original Sanctum button requests action `336767` when eligible; the request is not a reservoir credit. The [anima contract](../../specs/covenant-anima-info.md) keeps server completion and event order separate. The selected XML binds the button at `Blizzard_CovenantSanctumUpgrades.xml:595`.
 
 **VERIFIED (R88h195, Retail 70688):** Ordinary item sound selection resolves an item and uses the requested group sound-kit slot. The [item sound contract](../../specs/item-sound-selection.md) records the selected Professions customer-order form and the unknown fixed-kit condition.
+
+## Retail original quest, input, specialization, reporting and item consumers
+
+| Name | Runtime-selected original route | Observable |
+|---|---|---|
+| `QuestFlagsPVP` | `Blizzard_UIPanels_Game_Mainline.toc:28` (mainline Game), `Mainline/QuestFrame.lua:570` | Ordinary offer accepted immediately; PvP offer accepted after confirmation. INFERRED flag source. |
+| `AcknowledgeAutoAcceptQuest` | same TOC, `Mainline/QuestFrame.lua:574` | Both auto-accept offers reach the log and close the detail panel. INFERRED local acceptance. |
+| `GetCurrentKeyBoardFocus` | `Blizzard_Game_Mainline.toc:13` (mainline Game), `Mainline/EventImplementation.lua:119` | Outside left click releases each of two focused edit boxes, right click preserves focus. INFERRED focus lookup. |
+| `IsSpecializationActivateSpell` | `Blizzard_PlayerSpells.toc:6` (LOD), `ClassSpecializations/Blizzard_ClassSpecializationsFrame.xml` script, `.lua:187` | Interrupting the modeled activation spell releases overlay, unrelated spell preserves it. INFERRED spell membership. |
+| `C_ReportSystem.SendReport` | `Blizzard_ReportFrameShared.toc:5–7` (Both), `ReportFrameShared.lua:233` | Friend and crafting-order request payloads retained and typed local responses delivered. INFERRED local success. |
+| `SocketInventoryItem` | `Blizzard_UIPanels_Game_Mainline.toc:20–21`, `Mainline/PaperDollFrame.lua:1685` | Two equipped item slots open their own socket panel; nonsocketed control does not. INFERRED shared selection policy. |
+| `C_IslandsQueue.QueueForIsland` | `Blizzard_IslandsQueueUI.toc:5–10` (standard, LOD), `Blizzard_IslandsQueueUI.lua:201` | Original queue callback retains each selected difficulty. INFERRED local request only. |
+| `IsInsane` | `Blizzard_UnitFrame_Mainline.toc:41` (mainline Game), `Mainline/InsanityBar.xml:3`, `Mainline/InsanityBar.lua:16` | Supplied form activation toggles the original glow, fill and animation. INFERRED state. |
+| `C_ArtifactUI.IsArtifactItem` | `Blizzard_Tutorials.toc:5,14` (standard), `Blizzard_Tutorials_Professions.lua:123` | Artifact excluded and ordinary candidate selected by original tutorial. INFERRED owned-item artifact ID classification. |
+| `NotWhileDeadError` | `Blizzard_UIParentPanelManager.toc:6`, `Shared/UIParentPanelManager.lua:213` | Two disallowed panels report dead-player errors but open normally after reviving. INFERRED error dispatch. |
+| `C_Transmog.ExtractTransmogIDList` (correction, not new name) | `Blizzard_TransmogShared.toc:2–5` (LOD Game), `Blizzard_TransmogShared.lua:363` | Two mixed-radix v1 lists select distinct head/shoulder appearances and preserve signed sentinel. VERIFIED 70688 immediate hex prefix; malformed-input recovery UNKNOWN. |
+
+Declarations: `Blizzard_APIDocumentationGenerated/ArtifactUIDocumentation.lua:702`, `IslandsQueueUIDocumentation.lua:42`, `ReportSystemDocumentation.lua:126`, `GameErrorDocumentation.lua:28`, `PlayerScriptDocumentation.lua:1144`, `TransmogDocumentation.lua:26`. The other five legacy names have no matching generated declaration; their original call sites and secure publication rows establish the shape. Native questions are recorded in the lane evidence directory.
