@@ -20,6 +20,7 @@ pub(super) struct Encounter {
 #[derive(Debug, serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct Reply {
+    #[serde(rename = "encounterID")]
     pub encounter_id: i32,
     pub encounter_name: String,
     pub start_time: f64,
@@ -30,6 +31,7 @@ pub(super) struct Reply {
 #[derive(Debug, serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct DropReply {
+    #[serde(rename = "lootListID")]
     pub loot_list_id: i32,
     pub item_hyperlink: String,
     pub player_roll_state: u8,

@@ -7,8 +7,8 @@ Retail, PTR and Forever pinned `TooltipInfoDocumentation.lua:102` declare
 PTR and Forever use the same supplied power catalog; that shared-model reuse is
 **INFERRED**, not separate native proof.
 
-**INFERRED (R88h210):** The panel and tooltip resolve the same effective power record.
-A supplied power row overrides its pinned 70391 `AZERITE_POWER_SPELLS` row;
+**VERIFIED (R88h210):** The native panel and tooltip read the same power-to-spell field.
+**INFERRED:** A simulator-supplied power row overrides its pinned 70391 `AZERITE_POWER_SPELLS` row;
 without a supplied row, both read the pinned catalog. A missing or negative power ID uses
 [the shared UNKNOWN failure seam](tooltip-appearance-item.md): zero return values
 are **EMULATED** simulator policy, not measured native failure arity.
