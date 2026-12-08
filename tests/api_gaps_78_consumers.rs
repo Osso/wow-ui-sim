@@ -207,11 +207,12 @@ fn transmog_import_decodes_each_helm_and_preserves_weapon_sentinel(env: &WowLuaE
 
 const MOUNT_CARDS: &str = r#"
     local category = Enum.PerksVendorCategoryType.Mount
-    A_Admin.SetPerksProgramVendorItems(('[{"perksVendorItemID":101,"perksVendorCategoryID":%d,"mountID":6},{"perksVendorItemID":202,"perksVendorCategoryID":%d,"mountID":7}]'):format(category, category))
+    A_Admin.SetPerksProgramVendorItems(('[{"perksVendorItemID":101,"perksVendorCategoryID":%d,"mountID":6},{"perksVendorItemID":202,"perksVendorCategoryID":%d,"mountID":7},{"perksVendorItemID":303,"perksVendorCategoryID":%d,"mountID":9}]'):format(category, category, category))
     local first = PerksProgramFrame:GetVendorItemInfo(101)
     local second = PerksProgramFrame:GetVendorItemInfo(202)
-    assert(#first.creatureDisplays == 2 and first.creatureDisplays[1] == 14338 and first.creatureDisplays[2] == 14339, 'first mount variants')
+    assert(table.concat(first.creatureDisplays, ',') == '14339,14338,14339', 'variant order and duplicates')
     assert(#second.creatureDisplays == 1 and second.creatureDisplays[1] == 14340, 'second mount variants')
+    assert(#PerksProgramFrame:GetVendorItemInfo(303).creatureDisplays == 0, 'no provider rows')
 "#;
 
 #[cfg(feature = "client-retail")]
@@ -219,7 +220,7 @@ prefork_full_ui_case! {
 fn trading_post_cards_keep_each_mounts_display_variants(env: &WowLuaEnv) {
     load(env, "Blizzard_PerksProgram");
     env.state().borrow_mut().world.mount_creature_display_ids.extend([
-        (6, vec![14338, 14339]), (7, vec![14340]),
+        (6, vec![14339, 0, 14338, 14339]), (7, vec![14340]),
     ]);
     env.exec(MOUNT_CARDS).unwrap();
 }
