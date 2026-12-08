@@ -117,12 +117,12 @@ pub(super) fn c_tooltip_get_currency_by_id(state: &mut LuaState) -> LuaResult<u3
     {
         return crate::c_api::tooltip_data::unknown_getter_failure();
     }
-    // VERIFIED R88h222: omitted amount is zero, not the merchant button's count.
     if matches!(ACTIVE, ClientProfile::Retail | ClientProfile::WowForever) {
+        let amount = currency_tooltip_amount(amount);
         let Some(tooltip) = crate::c_api::c_tooltip_info_currency::build_currency_tooltip(
             state,
             currency_id,
-            Some(amount.unwrap_or(0)),
+            amount,
         )?
         else {
             return crate::c_api::tooltip_data::unknown_getter_failure();
@@ -138,6 +138,16 @@ pub(super) fn c_tooltip_get_currency_by_id(state: &mut LuaState) -> LuaResult<u3
         });
     state.push(tooltip);
     Ok(1)
+}
+
+fn currency_tooltip_amount(amount: Option<i32>) -> Option<i32> {
+    // VERIFIED R88h222 supplement: absent display amount has a clear presence flag.
+    // UNKNOWN native omitted public quantity; INFERRED preserve absence for Forever.
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
+        amount
+    } else {
+        Some(amount.unwrap_or(0))
+    }
 }
 
 pub(super) fn c_tooltip_get_currency_token(state: &mut LuaState) -> LuaResult<u32> {

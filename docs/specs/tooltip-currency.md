@@ -6,7 +6,7 @@ Retail 12.1.5 currency tooltips publish R84/R84b `C_TooltipInfo` data through th
 
 ### Forever compatibility
 
-- [x] **VERIFIED R88h222:** By-ID hover uses the pinned Forever CurrencyTypes catalog rather than the displayed list. The omitted amount is zero, independent of the footer count. Positive results have type 5 and the selected ID; absent catalog IDs do not resolve. **INFERRED:** reuse the shared currency builder for title and secondary text and supplied conditional rows. The native top-level quantity field is UNKNOWN; the shared producer omits it.
+- [x] **VERIFIED R88h222:** By-ID hover uses the pinned Forever CurrencyTypes catalog rather than the displayed list. Positive results have type 5 and the selected ID; absent catalog IDs do not resolve. The optional amount has a separate presence flag. **INFERRED:** preserve absence for the Forever by-ID display; do not synthesize a zero amount-dependent line. The shared currency builder uses separate name and description fields, retaining an empty description. The native rendered lines and top-level quantity field are UNKNOWN.
 
 - [x] **INFERRED from Retail:** Forever `GetQuestLogCurrency` accepts the documented `(type, currencyIndex [, questID])` arguments and publishes currency lines through the `GameTooltip:SetQuestLogCurrency` consumer.
 
