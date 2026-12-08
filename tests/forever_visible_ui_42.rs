@@ -75,41 +75,41 @@ const MERCHANT: &str = r#"
     checkHover(2)
 "#;
 
-fn assert_timer_hover(first: u32, cleared: &str, surviving: &str) {
+fn assert_timer_expiry(id: u32, title: &str, seconds: u32) {
     let env = setup();
     env.exec(&format!(
-        "first = {first}; cleared = '{cleared}'; surviving = '{surviving}'"
+        "quest = {id}; title = '{title}'; seconds = {seconds}"
     ))
     .unwrap();
-    env.exec(TIMERS).unwrap();
+    env.exec(TIMER_EXPIRY).unwrap();
 }
 
 #[test]
-fn quest_timer_hover_retains_beacon_identity() {
-    assert_timer_hover(80100, "Fading Signal", "Beacon Relay");
+fn quest_timer_hides_expired_signal() {
+    assert_timer_expiry(80100, "Fading Signal", 31);
 }
 
 #[test]
-fn quest_timer_hover_retains_courier_identity() {
-    assert_timer_hover(80200, "Old Survey", "Courier Dispatch");
+fn quest_timer_hides_expired_survey() {
+    assert_timer_expiry(80200, "Old Survey", 53);
 }
 
-const TIMERS: &str = r#"
-    local second = first + 1
-    A_Admin.SetQuestLogEntry(first, cleared, false)
-    A_Admin.SetQuestLogEntry(second, surviving, false)
-    A_Admin.SetQuestTimer(first, 68)
-    A_Admin.SetQuestTimer(second, 251)
-    local rows = QuestTimerFrame.activeElements
-    assert(#rows == 2, 'two active timers must be visible')
-    assert(Lane42Hover(rows[1]) == cleared)
-    assert(Lane42Hover(rows[2]) == surviving)
-    A_Admin.AdvanceTime(4)
-    A_Admin.SetQuestTimer(first, nil)
-    assert(#rows == 1 and rows[1].Name:GetText() == SecondsToTime(247), 'surviving countdown')
-    assert(C_QuestLog.GetTitleForQuestID(first) == cleared, 'clearing a timer must not remove the quest')
-    local title = Lane42Hover(rows[1])
-    assert(title == surviving, 'surviving countdown has stale title: ' .. title)
+const TIMER_EXPIRY: &str = r#"
+    A_Admin.SetQuestLogEntry(quest, title, false)
+    A_Admin.SetQuestTimer(quest, seconds)
+    local row = QuestTimerFrame.activeElements[1]
+    local onUpdate = QuestTimerFrame:GetScript('OnUpdate')
+    assert(Lane42Hover(row) == title)
+    assert(row.Name:GetText() == SecondsToTime(seconds), 'countdown at start')
+    A_Admin.AdvanceTime(seconds)
+    onUpdate(QuestTimerFrame, seconds)
+    assert(row:IsVisible() and row.Name:GetText() == '', 'exact zero stays visible with blank text')
+    A_Admin.AdvanceTime(1)
+    onUpdate(QuestTimerFrame, 1)
+    assert(not row:IsShown() and not QuestTimerFrame:IsShown(), 'negative remainder must release the row')
+    assert(C_QuestLog.GetTitleForQuestID(quest) == title, 'expiry must not remove the quest')
+    A_Admin.SetQuestTimer(quest, 0)
+    assert(not QuestTimerFrame:IsShown(), 'stored zero must not create a row')
 "#;
 
 fn assert_achievement_click(id: u32, title: &str) {
