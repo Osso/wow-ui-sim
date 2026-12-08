@@ -11,7 +11,9 @@
 //! set is invisible. Without (2) firing, the pane never refreshes
 //! even if state changes.
 
-use std::collections::{HashMap, HashSet};
+use crate::c_api::item_location::ItemSlot;
+use crate::lua_api::state::SimState;
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use crate::c_api::ensure_namespace;
 use crate::event::Event;
@@ -137,6 +139,13 @@ fn apply_equipment_set(state: &mut LuaState, set_id: i32) -> LuaResult<bool> {
     };
 
     let mut sim = borrow_state_mut(state)?;
+    apply_saved_slots(&mut sim, &set);
+    sim.player.stats = CharacterStats::compute(&sim.player.equipped_items, sim.player.class_index);
+    sim.equipment_manager.last_used_set_id = Some(set_id);
+    Ok(true)
+}
+
+fn apply_saved_slots(sim: &mut SimState, set: &EquipmentSet) {
     let slots_to_update: HashSet<i32> = sim
         .player
         .equipped_items
@@ -145,30 +154,35 @@ fn apply_equipment_set(state: &mut LuaState, set_id: i32) -> LuaResult<bool> {
         .copied()
         .filter(|slot| !set.ignored_slots.contains(slot))
         .collect();
-
     for slot in slots_to_update {
-        match set.item_ids.get(&slot) {
-            Some(item_id) => {
-                sim.player.equipped_items.insert(
-                    slot,
-                    EquippedItem {
-                        item_id: *item_id,
-                        enchant_id: 0,
-                        gem_ids: [0; 3],
-                        applied_transmog: None,
-                        owned_identity: None,
-                    },
-                );
-            }
-            None => {
-                sim.player.equipped_items.remove(&slot);
-            }
+        apply_saved_slot(sim, set, slot);
+    }
+}
+
+fn apply_saved_slot(sim: &mut SimState, set: &EquipmentSet, slot: i32) {
+    // Do not replace an unchanged saved owned copy with a template-only item.
+    if set.item_identities.get(&slot).is_some_and(|id| {
+        super::item_equip::identity_at(sim, ItemSlot::Equipment(slot)) == Some(*id)
+    }) {
+        return;
+    }
+    match set.item_ids.get(&slot) {
+        Some(item_id) => {
+            sim.player.equipped_items.insert(
+                slot,
+                EquippedItem {
+                    item_id: *item_id,
+                    enchant_id: 0,
+                    gem_ids: [0; 3],
+                    applied_transmog: None,
+                    owned_identity: None,
+                },
+            );
+        }
+        None => {
+            sim.player.equipped_items.remove(&slot);
         }
     }
-
-    sim.player.stats = CharacterStats::compute(&sim.player.equipped_items, sim.player.class_index);
-    sim.equipment_manager.last_used_set_id = Some(set_id);
-    Ok(true)
 }
 
 // ── mutation surface ────────────────────────────────────────────────
@@ -377,6 +391,55 @@ fn c_get_num_equipment_sets(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+// VERIFIED R88h218: compare saved instances, not template IDs; ignored and
+// originally empty slots are not lost. The title includes lost copies.
+#[derive(Default)]
+pub(crate) struct SetAvailability {
+    pub(crate) equipped: u32,
+    pub(crate) in_bags: u32,
+    pub(crate) lost_slots: BTreeSet<i32>,
+    pub(crate) is_equipped: bool,
+}
+
+pub(crate) fn forever_set_availability(sim: &SimState, set: &EquipmentSet) -> SetAvailability {
+    let mut availability = SetAvailability::default();
+    // INFERRED: an instance found in another equipment slot is still owned,
+    // but not equipped in the saved configuration.
+    let mut exact_slots = true;
+    for (&slot, &id) in &set.item_ids {
+        if id == 0 || set.ignored_slots.contains(&slot) {
+            continue;
+        }
+        match saved_location(sim, set, slot) {
+            Some(ItemSlot::Equipment(index)) => {
+                availability.equipped += 1;
+                exact_slots &= index == slot;
+            }
+            Some(ItemSlot::Bag(bag, _)) if (0..=4).contains(&bag) => availability.in_bags += 1,
+            _ => {
+                availability.lost_slots.insert(slot);
+            }
+        }
+    }
+    availability.is_equipped = exact_slots
+        && availability.in_bags == 0
+        && availability.lost_slots.is_empty()
+        && current_slots_match(sim, set);
+    availability
+}
+
+fn current_slots_match(sim: &SimState, set: &EquipmentSet) -> bool {
+    sim.player
+        .equipped_items
+        .keys()
+        .all(|slot| set.ignored_slots.contains(slot) || set.item_ids.contains_key(slot))
+}
+
+fn saved_location(sim: &SimState, set: &EquipmentSet, slot: i32) -> Option<ItemSlot> {
+    let identity = *set.item_identities.get(&slot)?;
+    super::item_equip::find_identity_slot(sim, identity)
+}
+
 struct EquipmentSetInfo {
     name: String,
     icon: String,
@@ -424,8 +487,7 @@ fn equipment_info(sim: &crate::lua_api::state::SimState, set: &EquipmentSet) -> 
         info.num_equipped = info.num_items;
     }
     if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::WowForever {
-        let availability =
-            crate::c_api::c_tooltip_info_equipment_set::forever_set_availability(sim, set);
+        let availability = forever_set_availability(sim, set);
         info.num_equipped = availability.equipped as i32;
         info.num_in_inventory = availability.in_bags as i32;
         info.num_lost = availability.lost_slots.len() as i32;

@@ -119,8 +119,9 @@ fn ownership_index(state: &LuaState) -> LuaResult<Option<usize>> {
 #[cfg(feature = "client-wowforever")]
 fn is_ownership_checked(state: &mut LuaState) -> LuaResult<u32> {
     let index = ownership_index(state)?;
-    let checked = index
-        .is_some_and(|i| borrow_state(state).is_ok_and(|sim| sim.world.forever_pet_filters.0[i]));
+    let sim = borrow_state(state)?;
+    let checked = index.is_some_and(|i| sim.world.forever_pet_filters.0[i]);
+    drop(sim);
     checked.into_stack(state)
 }
 

@@ -14,7 +14,7 @@
 
 use std::collections::{BTreeSet, HashMap};
 
-use crate::c_api::item_location::ItemSlot;
+use crate::c_api::item_spell::{SetAvailability, forever_set_availability};
 use crate::c_api::tooltip_getter_args::signed;
 use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::missing_surface::tooltip_info::{
@@ -23,7 +23,6 @@ use crate::lua_api::globals::missing_surface::tooltip_info::{
 };
 use crate::lua_api::methods::borrow_state;
 use crate::lua_api::state::SimState;
-use crate::lua_api::state_types::EquipmentSet;
 use crate::lua_bridge::table_set_rust_fn_static;
 use rilua::vm::{gc::arena::GcRef, state::LuaState, table::Table};
 use rilua::{LuaResult, Val};
@@ -112,45 +111,6 @@ fn summarize_set(sim: &SimState, set_id: i32) -> Option<SetSummary> {
         apply_forever_availability(&mut summary, forever_set_availability(sim, set));
     }
     Some(summary)
-}
-
-// VERIFIED R88h218: compare saved instances, not template IDs; ignored and
-// originally empty slots are not lost. The title includes lost copies.
-#[derive(Default)]
-pub(crate) struct SetAvailability {
-    pub(crate) equipped: u32,
-    pub(crate) in_bags: u32,
-    pub(crate) lost_slots: BTreeSet<i32>,
-    pub(crate) is_equipped: bool,
-}
-
-pub(crate) fn forever_set_availability(sim: &SimState, set: &EquipmentSet) -> SetAvailability {
-    let mut availability = SetAvailability::default();
-    for (&slot, &id) in &set.item_ids {
-        if id == 0 || set.ignored_slots.contains(&slot) {
-            continue;
-        }
-        match saved_location(sim, set, slot) {
-            Some(ItemSlot::Equipment(index)) if index == slot => availability.equipped += 1,
-            Some(ItemSlot::Bag(bag, _)) if (0..=4).contains(&bag) => availability.in_bags += 1,
-            _ => {
-                availability.lost_slots.insert(slot);
-            }
-        }
-    }
-    availability.is_equipped = availability.in_bags == 0
-        && availability.lost_slots.is_empty()
-        && sim
-            .player
-            .equipped_items
-            .keys()
-            .all(|slot| set.ignored_slots.contains(slot) || set.item_ids.contains_key(slot));
-    availability
-}
-
-fn saved_location(sim: &SimState, set: &EquipmentSet, slot: i32) -> Option<ItemSlot> {
-    let identity = *set.item_identities.get(&slot)?;
-    crate::c_api::item_spell::item_equip::find_identity_slot(sim, identity)
 }
 
 fn apply_forever_availability(summary: &mut SetSummary, availability: SetAvailability) {

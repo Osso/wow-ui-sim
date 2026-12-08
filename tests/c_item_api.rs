@@ -62,21 +62,13 @@ fn equipment_set_unsupplied_locks_respect_profile_contract() {
          return C_EquipmentSet.EquipmentSetContainsLockedItems(setID)",
     );
     match ACTIVE {
-        ClientProfile::Retail
-        | ClientProfile::Ptr
-        | ClientProfile::WowForever
-        | ClientProfile::Mists => {
+        ClientProfile::Retail | ClientProfile::Ptr | ClientProfile::WowForever | ClientProfile::Mists => {
             let message = result.unwrap_err().to_string();
-            assert!(
-                message.contains("native-unknown: C_EquipmentSet.EquipmentSetContainsLockedItems")
-            );
+            assert!(message.contains("native-unknown: C_EquipmentSet.EquipmentSetContainsLockedItems"));
             assert!(message.contains("no supplied lock observation"));
         }
         ClientProfile::Wrath | ClientProfile::Era | ClientProfile::Anniversary => {
-            assert!(
-                !result.unwrap(),
-                "excluded profiles retain their legacy default"
-            );
+            assert!(!result.unwrap(), "excluded profiles retain their legacy default");
         }
     }
 }
