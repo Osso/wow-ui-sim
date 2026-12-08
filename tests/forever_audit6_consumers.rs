@@ -450,10 +450,14 @@ fn forever_profession_tutorial_excludes_artifact_items() {
 }
 
 #[test]
-fn forever_combat_audio_pulse_requests_distinct_kits() {
+fn forever_combat_audio_requests_distinct_kits_and_volumes() {
     let env = forever_game_env();
-    for kit in [12867, 12889] {
-        env.exec(&format!("CombatAudioAlertManager:SetHealthPulseSoundKit({kit})")).unwrap();
+    for (sound, kit, volume) in [("AnimalsCat", 316401, 35), ("AnimalsChicken", 316406, 80)] {
+        env.exec(&format!(
+            "local cat = Enum.CombatAudioAlertCategory.General; \
+             assert(C_CombatAudioAlert.SetCategoryVolume(cat, {volume})); \
+             CombatAudioAlertManager:PlayCombatStateSound(Enum.CooldownViewerSound.{sound}, cat)"
+        )).unwrap();
         assert_eq!(env.state().borrow().last_sound_kit_requested, Some(kit));
     }
 }
