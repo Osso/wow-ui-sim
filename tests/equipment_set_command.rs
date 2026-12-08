@@ -10,38 +10,39 @@ fn equipset_command_env() -> WowLuaEnv {
         let state = env.state();
         let mut sim = state.borrow_mut();
         sim.player.equipped_items.clear();
-        sim.player.equipped_items.insert(
-            1,
-            EquippedItem {
-                item_id: 211993,
-                enchant_id: 0,
-                gem_ids: [0; 3],
-                applied_transmog: None,
-                owned_identity: None,
-            },
-        );
-        sim.player.equipped_items.insert(
-            2,
-            EquippedItem {
-                item_id: 211994,
-                enchant_id: 0,
-                gem_ids: [0; 3],
-                applied_transmog: None,
-                owned_identity: None,
-            },
-        );
-        sim.equipment_manager.sets = vec![EquipmentSet {
-            id: 71,
-            name: "Raid Gear".into(),
-            icon: String::new(),
-            spec_index: None,
-            ignored_slots: HashSet::from([2]),
-            item_locations: HashMap::new(),
-            item_ids: HashMap::from([(1, 211995), (3, 211996)]),
-        }];
+        sim.player
+            .equipped_items
+            .insert(1, fixture_equipped(211993));
+        sim.player
+            .equipped_items
+            .insert(2, fixture_equipped(211994));
+        sim.equipment_manager.sets = vec![fixture_set()];
         sim.equipment_manager.last_used_set_id = None;
     }
     env
+}
+
+fn fixture_equipped(item_id: u32) -> EquippedItem {
+    EquippedItem {
+        item_id,
+        enchant_id: 0,
+        gem_ids: [0; 3],
+        applied_transmog: None,
+        owned_identity: None,
+    }
+}
+
+fn fixture_set() -> EquipmentSet {
+    EquipmentSet {
+        id: 71,
+        name: "Raid Gear".into(),
+        icon: String::new(),
+        spec_index: None,
+        ignored_slots: HashSet::from([2]),
+        item_locations: HashMap::new(),
+        item_ids: HashMap::from([(1, 211995), (3, 211996)]),
+        item_identities: HashMap::new(),
+    }
 }
 
 #[test]

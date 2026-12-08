@@ -29,10 +29,12 @@ fn get_equipment_set_info_returns_saved_set_summary() {
         )
         .unwrap();
 
-    assert_eq!(
-        info,
-        ("Default Gear".to_string(), 12345, 1, false, 15, 0, 15, 0, 0,)
-    );
+    let expected = if cfg!(feature = "client-wowforever") {
+        ("Default Gear".to_string(), 12345, 1, true, 15, 15, 0, 0, 0)
+    } else {
+        ("Default Gear".to_string(), 12345, 1, false, 15, 0, 15, 0, 0)
+    };
+    assert_eq!(info, expected);
 }
 
 #[test]

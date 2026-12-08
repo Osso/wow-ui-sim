@@ -28,7 +28,6 @@ pub struct StartupInputs {
     pub ammo_required: Option<bool>,
     pub cursor_visible: bool,
     pub ping_enabled: bool,
-    pub supported_bnet_friend_tags: HashSet<i32>,
     pub purchasable_bank_types: HashSet<i32>,
     pub bank_locked_reasons: HashMap<i32, i32>,
     pub max_bank_tab_types: HashSet<i32>,
@@ -146,8 +145,8 @@ fn register_forever_startup(state: &mut LuaState) -> LuaResult<()> {
     table_set_rust_fn_static(state, cvar, "RemoveTempCVar", remove_temporary_cvar)
 }
 
-// Forever BattleNetDocumentation.lua:272–285. INFERRED: game-type policy is
-// supplied independently of the Battle.net account feature flag.
+// Forever BattleNetDocumentation.lua:272–285. VERIFIED R88h217: this
+// game-type selector is independent of account capability; only Delves is excluded.
 fn register_friend_tag_policy(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_BattleNet")?;
     table_set_rust_fn_static(
@@ -160,11 +159,8 @@ fn register_friend_tag_policy(state: &mut LuaState) -> LuaResult<()> {
 
 fn friend_tag_supported(state: &mut LuaState) -> LuaResult<u32> {
     let tag = i32::from_stack(state, 1)?;
-    let supported = borrow_state(state)?
-        .forever_startup
-        .supported_bnet_friend_tags
-        .contains(&tag);
-    state.push(Val::Bool(supported));
+    // 70707 BattleNetFriendTag enum (0–9), Delves=4.
+    state.push(Val::Bool((0..=9).contains(&tag) && tag != 4));
     Ok(1)
 }
 

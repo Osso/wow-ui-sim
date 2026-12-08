@@ -8,8 +8,9 @@
 - Line order: a header double line with the set name and the formatted
   `ITEMS_VARIABLE_QUANTITY` count, then only the nonzero `ITEMS_EQUIPPED`
   (normal color), `ITEMS_IN_INVENTORY` (highlight color) and `ITEM_SLOTS_IGNORED`
-  (disabled color) counts, then one `ITEM_MISSING` line per unfilled,
-  non-ignored inventory slot in reverse slot order.
+  (disabled color) counts. Retail/PTR retain the WM94 projection of unfilled, non-ignored slots.
+  **VERIFIED (Forever R88h218):** only a saved unavailable instance produces an `ITEM_MISSING` row, using the localized slot label in reverse slot order. Originally empty or ignored slots do not produce missing rows.
+- **VERIFIED (Forever R88h218):** the title count is the sum of equipped, in-inventory and lost saved instances, excluding ignored slots. `GetEquipmentSetInfo` reports these same categories; the saved identity, not its template ID, determines availability. `isEquipped` separately compares the saved and current slot identifiers. A saved copy in a recognized bag is not lost. The original Camelot row is red only when `numLost > 0`.
 - Inventory slots are the 19 equipment slots, using the pinned slot labels
   (`HEADSLOT` … `TABARDSLOT`, with distinct finger and trinket label keys).
 - The identity is `Enum.TooltipDataType.EquipmentSet` with the set ID.
@@ -24,9 +25,10 @@
 - **UNKNOWN:** the native line types for this payload and the header's own color.
   They are published as plain lines; the header color is left to the shared
   default.
-- **EMULATED:** counting. "Equipped" counts saved slots whose current equipment
+- **EMULATED Retail/PTR:** counting. "Equipped" counts saved slots whose current equipment
   holds the same item; "in inventory" counts saved items present in the bag map;
   "ignored" counts the set's ignored slot entries.
+- **INFERRED Forever:** a saved instance equipped in a different slot remains available but the set is not equipped in its exact configuration. Native full swap mutation and exact notification emission timing remain UNKNOWN.
 - The shared named-color lookup reads the raw global table, while the simulator
   synthesizes color constants through `_G.__index`. Miss lines therefore publish
   the shared default color instead of the pinned error color; that is a
@@ -50,3 +52,5 @@ the reverse-order miss list, plus the unknown-set route.
 **VERIFIED source:** Retail, PTR and Forever `TooltipInfoDocumentation.lua:27,271` declare `GetAction` and `GetEquipmentSet`. Retail `Blizzard_ActionBar/Shared/ActionButton.lua:1081` and Forever `Shared/ActionButton.lua:1125` call `SetAction`, selected by `Blizzard_ActionBar.toc` (Retail 38–42, Forever 22–27); `TooltipDataHandler.lua:586` maps to `GetAction`. Forever `Camelot/PaperDollFrame.lua:2728` supplies the row-hover control through `SetEquipmentSet` (selected by `Blizzard_UIPanels_Game.toc:53`).
 
 `tests/visible_ui_defects.rs::original_equipment_action_first_hover` and `original_equipment_action_second_hover` create two named sets in the original equipment manager, hover the selected row, and check visible tooltip identity on the original action button. Retail drags the row into the action slot; Forever supplies the placed action directly because the equipment-set cursor is not modeled there. The same action button's spell hover is the control.
+
+`tests/forever_visible_ui_16.rs::original_equipment_set_lost_tooltip` and `original_equipment_set_lost_row` cover a saved sword and shield, actual movement into a bag, loss, same-template replacement, and original row refresh with supplied equipment/bag events. `tests/tooltip_equipment_set.rs` asserts the Forever title/count and reverse lost order separately from Retail/PTR unfilled slots.

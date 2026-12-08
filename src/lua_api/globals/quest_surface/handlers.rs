@@ -459,7 +459,7 @@ pub fn get_quest_ui_map_id(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
-fn quest_title_for_id(state: &LuaState, quest_id: i32) -> LuaResult<Option<String>> {
+pub(crate) fn quest_title_for_id(state: &LuaState, quest_id: i32) -> LuaResult<Option<String>> {
     let sim = borrow_state(state)?;
     if let Some(entry) = sim
         .quest_log_entries

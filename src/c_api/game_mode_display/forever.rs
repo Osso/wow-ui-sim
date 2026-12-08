@@ -2,7 +2,7 @@
 use crate::lua_api::methods::{borrow_state, borrow_state_mut, create_string, table_set};
 use crate::lua_bridge::{FromStack, table_set_rust_fn_static};
 use rilua::vm::state::LuaState;
-use rilua::{LuaResult, Val, runtime_error};
+use rilua::{LuaResult, Val};
 
 pub(crate) fn update_screen_registration(state: &mut LuaState) -> LuaResult<()> {
     let glue = borrow_state(state)?.screen_kind.is_glue();
@@ -36,18 +36,18 @@ fn select_mode_realm(state: &mut LuaState) -> LuaResult<u32> {
 
 fn promo_global_string(state: &mut LuaState) -> LuaResult<u32> {
     let record = i32::from_stack(state, 1)?;
-    let key = borrow_state(state)?
-        .game_rules
-        .display
-        .promo_global_strings
-        .get(&record)
-        .cloned();
-    let key = key.ok_or_else(|| {
-        runtime_error(format!(
-            "No game mode promo key supplied for record {record}"
-        ))
-    })?;
-    let value = create_string(state, &key);
+    // VERIFIED R88h217: the zero or missing record has no promo key.
+    let key = if record == 0 {
+        None
+    } else {
+        borrow_state(state)?
+            .game_rules
+            .display
+            .promo_global_strings
+            .get(&record)
+            .cloned()
+    };
+    let value = key.map_or(Val::Nil, |key| create_string(state, &key));
     state.push(value);
     Ok(1)
 }

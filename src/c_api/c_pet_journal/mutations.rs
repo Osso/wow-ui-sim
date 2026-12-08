@@ -83,6 +83,67 @@ pub(super) fn register_collection(state: &mut LuaState, ns: GcRef<Table>) -> Lua
     Ok(())
 }
 
+// VERIFIED R88h218: the selected Classic dropdown (Blizzard_PetCollection.lua
+// 89–109, 710–723) enables both ownership categories independently by default.
+#[cfg(feature = "client-wowforever")]
+#[derive(Debug, Clone)]
+pub(crate) struct OwnershipFilters([bool; 2]);
+
+#[cfg(feature = "client-wowforever")]
+impl Default for OwnershipFilters {
+    fn default() -> Self {
+        Self([true; 2])
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+impl OwnershipFilters {
+    pub(super) fn includes(&self, pet: &PetData) -> bool {
+        self.0[usize::from(!pet.is_collected)]
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+pub(super) fn register_ownership_filters(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
+    table_set_rust_fn_static(state, ns, "IsFilterChecked", is_ownership_checked)?;
+    table_set_rust_fn_static(state, ns, "SetFilterChecked", set_ownership_checked)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn ownership_index(state: &LuaState) -> LuaResult<Option<usize>> {
+    let index = u32::from_stack(state, 1)? as usize;
+    // LE_PET_JOURNAL_FILTER_COLLECTED=1, NOT_COLLECTED=2.
+    Ok(index.checked_sub(1).filter(|&index| index < 2))
+}
+
+#[cfg(feature = "client-wowforever")]
+fn is_ownership_checked(state: &mut LuaState) -> LuaResult<u32> {
+    let index = ownership_index(state)?;
+    let sim = borrow_state(state)?;
+    let checked = index.is_some_and(|i| sim.world.forever_pet_filters.0[i]);
+    drop(sim);
+    checked.into_stack(state)
+}
+
+#[cfg(feature = "client-wowforever")]
+fn set_ownership_checked(state: &mut LuaState) -> LuaResult<u32> {
+    let Some(index) = ownership_index(state)? else {
+        return Ok(0);
+    };
+    let checked = bool::from_stack(state, 2)?;
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        let value = &mut sim.world.forever_pet_filters.0[index];
+        let changed = *value != checked;
+        *value = checked;
+        changed
+    };
+    if changed {
+        publish_list_update(state);
+    }
+    Ok(0)
+}
+
 #[cfg(feature = "client-retail")]
 pub(super) fn register(state: &mut LuaState, ns: GcRef<Table>) -> LuaResult<()> {
     for (name, function) in [

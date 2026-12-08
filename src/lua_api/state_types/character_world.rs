@@ -653,6 +653,8 @@ pub struct WorldState {
     pub collections_availability: crate::c_api::collections_availability::CollectionsAvailability,
     pub collected_pets: HashSet<i32>,
     pub pets: Vec<PetData>,
+    #[cfg(feature = "client-wowforever")]
+    pub(crate) forever_pet_filters: crate::c_api::c_pet_journal::mutations::OwnershipFilters,
     #[cfg(feature = "client-retail")]
     pub(crate) pet_journal_state: crate::c_api::c_pet_journal::mutations::PetJournalState,
     pub collected_toys: HashSet<i32>,
@@ -949,6 +951,8 @@ pub struct EquipmentSet {
     pub item_locations: HashMap<i32, i64>,
     /// Inventory-slot → item id snapshot consumed by `GetItemIDs`.
     pub item_ids: HashMap<i32, u32>,
+    /// Saved owned-copy identifier by eligible slot (Forever).
+    pub item_identities: HashMap<i32, u64>,
 }
 
 /// Equipment-manager scratchpad backing the full `C_EquipmentSet`

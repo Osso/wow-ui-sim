@@ -630,3 +630,49 @@ fn original_upgrade_equipped_helm() {
         include_str!("fixtures/retail_visible_ui_34/upgrade.lua")
     )).unwrap();
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_equipment_set_lost_tooltip() {
+    startup()
+        .exec(concat!(
+            include_str!("fixtures/forever_visible_ui_43/equipment.lua"),
+            "\nverifyEquipment(true)"
+        ))
+        .unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_equipment_set_lost_row() {
+    startup()
+        .exec(concat!(
+            include_str!("fixtures/forever_visible_ui_43/equipment.lua"),
+            "\nverifyEquipment(false)"
+        ))
+        .unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_pet_ownership_filter_menu() {
+    startup()
+        .exec(include_str!("fixtures/forever_visible_ui_43/pets.lua"))
+        .unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_chat_retained_quest_hyperlinks() {
+    startup()
+        .exec(include_str!("fixtures/forever_visible_ui_43/quests.lua"))
+        .unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_chat_ranked_spell_hyperlinks() {
+    startup()
+        .exec(include_str!("fixtures/forever_visible_ui_43/ranked.lua"))
+        .unwrap();
+}

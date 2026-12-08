@@ -19,6 +19,9 @@ The hyperlink dispatcher follows R82/R82b, Retail 12.1.5.70688. Source lives in 
 - [ ] The remaining seven keystone scalar-to-request mappings are UNKNOWN and discarded.
 - [ ] **INFERRED (Forever 70707, R88h212):** The achievement link ID selects a catalog title for the ordinary General chat click. The selected UI calls `GetHyperlink` (`Mainline/ItemRef.lua:390–413`, `TooltipInfoDocumentation.lua:337`). Use the declared `TooltipDataType.Achievement` (`TooltipInfoSharedDocumentation.lua:108`). Native criteria, completion, dates and their source are UNKNOWN; do not derive them from the simulator's generated link.
 
+- [ ] **VERIFIED (Forever R88h218):** an ordinary spell link clears both rank-subtext controls. It displays neither a right-hand rank nor a separate rank row. The 70707 records for 1459 and 10157 have rank metadata, base points 2 and 31, and `SpellDuration` row 42 (3,600,000 ms). **INFERRED:** render those amounts and one hour through the existing description resolver. Full native line list and final localized wording remain UNKNOWN.
+- [ ] **VERIFIED (Forever R88h218):** the `quest:` link supplies the parsed ID to the quest builder; a resolved record emits its title before the active-state check. **INFERRED:** the simulator uses the same known-title catalog as `GetQuestLink`, including after abandonment. Native retention/cache lifetime and server request behavior are UNKNOWN; unknown IDs do not fabricate records.
+
 ## How it works
 
 - [Tooltip investigation and removal boundary](../wiki/investigations/att-unit-hyperlink-tooltip.md)
@@ -37,6 +40,7 @@ The hyperlink dispatcher follows R82/R82b, Retail 12.1.5.70688. Source lives in 
 ## Tests asserting this spec
 
 - `tests/tooltip_hyperlink_r82.rs`: `tooltip_hyperlink_r82_raw_and_coloured_currency_omit_top_level_quantity`, `tooltip_hyperlink_r82_marker_priority_precedes_text_position`, `tooltip_hyperlink_r82_no_producer_markers_do_not_fall_through`, `tooltip_hyperlink_r82_trade_returns_false`, `tooltip_hyperlink_r82_apower_rank_colour_uses_adjusted_bonus`, `tooltip_hyperlink_r82_conduit_clamps_rank_and_suppresses_soulbound`, `tooltip_hyperlink_r82_essence_uses_supplied_rank_spell_selection`, `tooltip_hyperlink_r82_quest_only_publishes_supplied_title`, `tooltip_hyperlink_r82_pvptal_uses_primary_spell_without_annotation`, `tooltip_hyperlink_r82_parses_item_request_fields_without_owned_identity`, `tooltip_hyperlink_r82_spell_difficulty_is_not_rank`, `tooltip_hyperlink_r82_spell_wrapper_values_do_not_replace_spell_identity`, `tooltip_hyperlink_r82_rank_inputs_and_marker_inventory`, and `tooltip_hyperlink_r82b_artifact_display_math_uses_explicit_context`.
+- `tests/forever_visible_ui_16.rs`: `original_chat_ranked_spell_hyperlinks` and `original_chat_retained_quest_hyperlinks` exercise two distinct original chat links for each case.
 - `tests/tooltip_item_descriptor.rs`: `tooltip_item_descriptor_original_hyperlink_preserves_bonus_lists`.
 - `tests/tooltip_currency_r84.rs`: `set_hyperlink_resolves_currency_links`.
 - `tests/tooltip_residual_prefork.rs`: `tooltip_residual_keystone_links_keep_sell_price_preview_clear` drives two eight-scalar keystone-marker links through the original `SetHyperlink` consumer.

@@ -14,7 +14,9 @@
 
 use std::collections::{BTreeSet, HashMap};
 
+use crate::c_api::item_spell::{SetAvailability, forever_set_availability};
 use crate::c_api::tooltip_getter_args::signed;
+use crate::client_profile::{ACTIVE, ClientProfile};
 use crate::lua_api::globals::missing_surface::tooltip_info::{
     append_double_line, append_line, compose_tooltip, format_global_numeric, format_global_text,
     global_text, named_color,
@@ -96,7 +98,7 @@ fn summarize_set(sim: &SimState, set_id: i32) -> Option<SetSummary> {
         .map(|(slot, item_id)| (*slot, *item_id))
         .collect();
     let ignored_slots: BTreeSet<i32> = set.ignored_slots.iter().copied().collect();
-    Some(SetSummary {
+    let mut summary = SetSummary {
         id: set.id,
         name: set.name.clone(),
         items: saved.len() as u32,
@@ -104,7 +106,25 @@ fn summarize_set(sim: &SimState, set_id: i32) -> Option<SetSummary> {
         in_bags: count_in_bags(sim, &saved),
         ignored: ignored_slots.len() as u32,
         missing_slots: unlisted_slots(&saved, &ignored_slots),
-    })
+    };
+    if ACTIVE == ClientProfile::WowForever {
+        apply_forever_availability(&mut summary, forever_set_availability(sim, set));
+    }
+    Some(summary)
+}
+
+fn apply_forever_availability(summary: &mut SetSummary, availability: SetAvailability) {
+    summary.equipped = availability.equipped;
+    summary.in_bags = availability.in_bags;
+    summary.items = summary.equipped + summary.in_bags + availability.lost_slots.len() as u32;
+    summary.missing_slots = availability
+        .lost_slots
+        .iter()
+        .filter_map(|&slot| {
+            let index = usize::try_from(slot.checked_sub(1)?).ok()?;
+            (index < SLOT_LABELS.len()).then_some(index)
+        })
+        .collect();
 }
 
 fn count_equipped(sim: &SimState, saved: &HashMap<i32, u32>) -> u32 {
