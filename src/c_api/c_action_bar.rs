@@ -297,7 +297,10 @@ fn register_interrupt_query(state: &mut LuaState) -> LuaResult<()> {
     )
 }
 
-// Direct spell classification is supplied. Other action kinds are unclassified.
+// Retail 70688 classifies the resolved ID using this spell label, not the slot.
+const INTERRUPT_SPELL_LABEL: i32 = 5901;
+
+// Direct spell resolution uses the live assignment; other action kinds are unclassified.
 fn is_interrupt_action(state: &mut LuaState) -> LuaResult<u32> {
     use crate::lua_api::globals::inventory_verbs::action_cursor;
     use crate::lua_api::state_types::CursorInfo;
@@ -306,9 +309,10 @@ fn is_interrupt_action(state: &mut LuaState) -> LuaResult<u32> {
     let matches = {
         let sim = borrow_state(state)?;
         match action_cursor(&sim, slot) {
-            Some(CursorInfo::Action { spell_id, .. }) => {
-                sim.action_bar_state.interrupt_spell_ids.contains(&spell_id)
-            }
+            Some(CursorInfo::Action { spell_id, .. }) if spell_id != 0 => i32::try_from(spell_id)
+                .ok()
+                .and_then(|id| sim.spell_labels.get(&id))
+                .is_some_and(|labels| labels.contains(&INTERRUPT_SPELL_LABEL)),
             _ => false,
         }
     };
