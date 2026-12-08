@@ -10,6 +10,9 @@ use rilua::vm::table::Table;
 use rilua::{LuaResult, Val};
 use std::collections::HashMap;
 
+#[cfg(feature = "client-wowforever")]
+pub(super) mod forever;
+
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct GameModeRow {
     pub glue_screen_name: String,
@@ -24,6 +27,7 @@ pub struct GameModeRow {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct GameModeDisplayState {
     pub rows: HashMap<i32, GameModeRow>,
+    pub promo_global_strings: HashMap<i32, String>,
     temporary_override: Option<i32>,
 }
 impl GameModeDisplayState {

@@ -39,11 +39,9 @@ pub(super) fn register(state: &mut LuaState) -> LuaResult<()> {
             ("GetNumQuestPOIWorldEffects", quest_poi_world_effect_count),
         ],
     )?;
-    if ACTIVE == ClientProfile::Retail {
-        // Retail MinimapDocumentation.lua:118–124; R88h190 (70688).
-        register_methods(state, "C_Minimap", &[("GetUiMapID", ui_map_id)])?;
-    }
     if supports_minimap_display_controls() {
+        // Retail and Forever MinimapDocumentation.lua:118–125.
+        register_methods(state, "C_Minimap", &[("GetUiMapID", ui_map_id)])?;
         // Retail and Forever MinimapDocumentation.lua:212–221.
         register_methods(
             state,

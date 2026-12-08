@@ -60,6 +60,7 @@ pub(crate) fn register_c_ping_secure_surface(state: &mut LuaState) -> LuaResult<
         targeting::register(state, table_ref)?;
         table_set_rust_fn_static(state, table_ref, "DisplayError", display_error)
     } else if forever {
+        register_forever_public_members(state)?;
         register_forever_members(state, table_ref)
     } else {
         table_set_rust_fn_static(
@@ -353,6 +354,27 @@ fn set_ping_radial_wheel_created_callback(state: &mut LuaState) -> LuaResult<u32
     set_namespace_callback(state, "pingRadialWheelCreated")
 }
 
+// Forever 70707 PingManagerDocumentation.lua:53–73.
+fn register_forever_public_members(state: &mut LuaState) -> LuaResult<()> {
+    register_macro_ping(state)?;
+    let namespace = ensure_namespace(state, "C_Ping")?;
+    table_set_rust_fn_static(state, namespace, "TogglePingListener", toggle_ping_listener)
+}
+
+fn toggle_ping_listener(state: &mut LuaState) -> LuaResult<u32> {
+    if protected_call_refused(state, "C_Ping.TogglePingListener", false)? {
+        return Ok(0);
+    }
+    let down = unwrap_secret(state, stack_val(state, 1))?;
+    if !matches!(down, Val::Bool(_)) {
+        return Err(runtime_error(
+            "C_Ping.TogglePingListener requires a Boolean",
+        ));
+    }
+    dispatch_ping_callback(state, "togglePingListener", down);
+    Ok(0)
+}
+
 fn register_macro_ping(state: &mut LuaState) -> LuaResult<()> {
     let namespace = ensure_namespace(state, "C_Ping")?;
     table_set_rust_fn_static(state, namespace, "SendMacroPing", send_macro_ping)
@@ -368,14 +390,18 @@ fn send_macro_ping(state: &mut LuaState) -> LuaResult<u32> {
     if !matches!(info, Val::Table(_)) {
         return Err(runtime_error("C_Ping.SendMacroPing requires PingMacroInfo"));
     }
+    dispatch_ping_callback(state, "sendMacroPing", info);
+    Ok(0)
+}
+
+fn dispatch_ping_callback(state: &mut LuaState, name: &str, input: Val) {
     let callbacks = callback_table(state);
-    let callback = table_get(state, callbacks, "sendMacroPing");
+    let callback = table_get(state, callbacks, name);
     if matches!(callback, Val::Function(_)) {
-        if let Err(error) = call_function_state(state, callback, &[info]) {
+        if let Err(error) = call_function_state(state, callback, &[input]) {
             call_error_handler_state(state, &error.to_string());
         }
     }
-    Ok(0)
 }
 
 fn set_send_macro_ping_callback(state: &mut LuaState) -> LuaResult<u32> {

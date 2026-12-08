@@ -1010,3 +1010,214 @@ fn forever_ping_manager_consumes_pending_unit_and_reports_empty_target() {
         PingPendingTarget::default()
     );
 }
+
+fn original_cast_bar() -> WowLuaEnv {
+    let env = startup();
+    env.exec("LaneCastBar = CreateFrame('StatusBar', nil, UIParent, 'NamePlateCastingBarTemplate'); LaneCastBar.unit = 'player'; LaneCastBar.CastTargetNameText:Show(); LaneCastBar.highlightWhenCastTarget = true").unwrap();
+    env
+}
+
+fn supply_cast_recipient(env: &WowLuaEnv, name: &str, guid: String) {
+    env.exec("A_Admin.SetCasting(2061, 'Flash Heal', 'Interface/Icons/Spell_Holy_FlashHeal', 2)")
+        .unwrap();
+    let state = env.state();
+    let mut sim = state.borrow_mut();
+    sim.plain_global_inputs
+        .cast_target_classes
+        .insert(guid.clone(), "MAGE".into());
+    sim.casting.as_mut().unwrap().target = Some(wow_ui_sim::lua_api::state::CastTargetSnapshot {
+        guid,
+        name: name.into(),
+        is_player: true,
+    });
+}
+
+#[test]
+fn lane21_nameplate_cast_indicator_tracks_self_and_other() {
+    let env = original_cast_bar();
+    let local = env.eval("return UnitGUID('player')").unwrap();
+    for (guid, expected) in [(local, true), ("Player-100-00007029".into(), false)] {
+        supply_cast_recipient(&env, "Recipient", guid);
+        let shown: bool = env.eval("LaneCastBar:UpdateHighlightWhenCastTarget(); return LaneCastBar.CastTargetIndicator:IsShown()").unwrap();
+        assert_eq!(shown, expected);
+    }
+}
+
+#[test]
+fn lane21_nameplate_cast_text_tracks_two_recipients() {
+    let env = original_cast_bar();
+    for (name, guid) in [
+        ("Celene", "Player-100-00007029"),
+        ("Mara", "Player-100-00007030"),
+    ] {
+        supply_cast_recipient(&env, name, guid.into());
+        let text: String = env.eval("LaneCastBar:UpdateTargetNameText(); return LaneCastBar.CastTargetNameText:GetText()").unwrap();
+        assert_eq!(text, name);
+    }
+}
+
+#[test]
+fn lane21_friend_menu_rejects_a_different_server() {
+    let env = startup();
+    env.exec("A_Admin.SetTarget('Liora', 60, 1, false)")
+        .unwrap();
+    let local: String = env.eval("return UnitGUID('player')").unwrap();
+    let realm = local.split('-').nth(1).unwrap().parse::<u32>().unwrap();
+    for (server, expected) in [(realm, true), (realm + 1, false)] {
+        env.state()
+            .borrow_mut()
+            .current_target
+            .as_mut()
+            .unwrap()
+            .guid = format!("Player-{server}-00007029");
+        let enabled: bool = env
+            .eval("return UnitPopupAddCharacterFriendButtonMixin:IsEnabled({unit = 'target'})")
+            .unwrap();
+        assert_eq!(enabled, expected);
+    }
+}
+
+#[test]
+fn lane21_hybrid_minimap_follows_two_location_maps() {
+    let env = startup();
+    env.exec(
+        "assert(HybridMinimap_LoadUI()); assert(C_AddOns.IsAddOnLoaded('Blizzard_HybridMinimap'))",
+    )
+    .unwrap();
+    for map_id in [1411, 1429] {
+        let selected: (i32, bool) = env
+            .eval(&format!(
+                r#"
+            A_Admin.SetMinimapPresentationState(' {{ "uiMapId": {map_id} }} ')
+            HybridMinimap:CheckMap()
+            return HybridMinimap.MapCanvas:GetMapID(), HybridMinimap:IsShown()
+        "#
+            ))
+            .unwrap();
+        assert_eq!(selected, (map_id, true));
+    }
+}
+
+#[test]
+fn lane21_social_catalog_filters_two_tag_sets() {
+    for tag in ["Dungeons", "Raiding"] {
+        let env = WowLuaEnv::new().unwrap();
+        let id = env
+            .eval(&format!("return Enum.BattleNetFriendTag.{tag}"))
+            .unwrap();
+        env.state()
+            .borrow_mut()
+            .forever_startup
+            .supported_bnet_friend_tags
+            .insert(id);
+        load_startup(&env);
+        let supported: (i32, i32) = env.eval("local tags = SocialUIUtil.GetSupportedBattleNetFriendTagInterestsForCurrentGameType(); return #tags, tags[1] or -1").unwrap();
+        assert_eq!(supported, (1, id));
+    }
+}
+
+#[test]
+fn lane21_game_mode_promo_labels_follow_the_record() {
+    with_glue(&["Blizzard_GameModeSelect"], |env| {
+        env.exec("LanePromoOne = 'Hearth'; LanePromoTwo = 'Voyage'; local parent = CreateFrame('Frame', nil, UIParent); parent:Hide(); LanePromo = CreateFrame('Button', nil, parent, 'GameModePromoButtonTemplate')").unwrap();
+        for (id, key, expected) in [
+            (71, "LanePromoOne", "Hearth"),
+            (72, "LanePromoTwo", "Voyage"),
+        ] {
+            env.state()
+                .borrow_mut()
+                .game_rules
+                .display
+                .promo_global_strings
+                .insert(id, key.into());
+            let labels: (String, String) = env.eval(&format!("LanePromo.gameModeRecordID = {id}; LanePromo:OnShow(); return LanePromo.PromoText.Label:GetText(), LanePromo.PromoText.BGLabel:GetText()")).unwrap();
+            assert_eq!(labels, (expected.into(), expected.into()));
+        }
+    });
+}
+
+#[test]
+fn lane21_game_mode_changes_the_selected_display() {
+    with_glue(&["Blizzard_GameModeSelect"], |env| {
+        env.state()
+            .borrow_mut()
+            .game_rules
+            .characterless_login_active = true;
+        for (record, screen) in [(71, "Hearth"), (72, "Voyage")] {
+            env.state().borrow_mut().game_rules.display.rows.insert(
+                record,
+                wow_ui_sim::c_api::game_mode_display::GameModeRow {
+                    glue_screen_name: screen.into(),
+                    ..Default::default()
+                },
+            );
+            let display: String = env.eval(&format!("GameModeFrameMixin.ChangeGameMode(nil, {record}); return C_GameRules.GetGameModeGlueScreenName()")).unwrap();
+            assert_eq!(display, screen);
+        }
+    });
+}
+
+#[test]
+fn lane21_ping_hover_arms_timer_only_for_live_cooldown() {
+    use wow_ui_sim::c_api::PingCooldownInterval;
+    let env = ping_ui();
+    for (end, expected) in [(99_000, false), (102_000, true)] {
+        env.state().borrow_mut().ping_burst.interval = PingCooldownInterval {
+            start_time_ms: 98_000,
+            end_time_ms: end,
+        };
+        let armed: bool = env
+            .eval("PingListenerFrame:OnEnter(); return PingListenerFrame.cooldownTimer ~= nil")
+            .unwrap();
+        assert_eq!(armed, expected);
+    }
+}
+
+#[test]
+fn lane21_ping_binding_uses_press_and_release() {
+    ping_ui()
+        .exec(
+            r#"
+        SetCVar('pingMode', Enum.PingMode.ClickDrag)
+        SetCVar('InputDeviceInterfaceStyle', Enum.InputDeviceInterfaceType.Mkb)
+        PingListenerFrame:Hide()
+        RunBinding('TOGGLEPINGLISTENER', 'down')
+        assert(PingListenerFrame:IsShown(), 'press shows the original listener')
+        RunBinding('TOGGLEPINGLISTENER', 'up')
+        assert(not PingListenerFrame:IsShown(), 'release hides the original listener')
+    "#,
+        )
+        .unwrap();
+}
+
+const LANE_MACRO_PING_FRAMES: &str = r#"
+    local function place(frame, x, strata)
+        frame:SetFrameStrata(strata)
+        frame:SetSize(80, 80)
+        frame:SetPoint('BOTTOMLEFT', WorldFrame, 'BOTTOMLEFT', x, 300)
+    end
+    local blocker = CreateFrame('Frame')
+    blocker:SetToplevel(true)
+    place(blocker, 300, 'FULLSCREEN_DIALOG')
+    local unit = CreateFrame('Frame', nil, nil, 'PingableUnitFrameTemplate')
+    unit.unit = 'player'
+    place(unit, 500, 'DIALOG')
+"#;
+
+#[test]
+fn lane21_macro_ping_routes_blocker_and_unit_through_manager() {
+    let env = ping_ui();
+    env.exec(LANE_MACRO_PING_FRAMES).unwrap();
+    let assist = env.eval("return Enum.PingSubjectType.Assist").unwrap();
+    env.state()
+        .borrow_mut()
+        .ping_texture_kits
+        .by_type
+        .insert(assist, "Assist".into());
+    let height = env.state().borrow().screen_height;
+    env.state().borrow_mut().mouse_position = Some((340.0, height - 340.0));
+    env.exec("PingUtil.SendMacroPing(Enum.PingSubjectType.Attack); assert(#PingErrors == 1 and PingErrors[1] == PING_FAILED_GENERIC)").unwrap();
+    env.state().borrow_mut().mouse_position = Some((540.0, height - 340.0));
+    env.exec("PingUtil.SendMacroPing(Enum.PingSubjectType.Assist); assert(#PingErrors == 1); assert(Manager.pingSpotPool:GetNumActive() == 1)")
+        .unwrap();
+}

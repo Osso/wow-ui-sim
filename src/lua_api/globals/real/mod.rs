@@ -304,9 +304,12 @@ pub(crate) mod unit_roles_assignment;
 pub(crate) mod unit_secret_predicates;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub mod unit_speed;
-#[cfg(all(
-    feature = "retail-12-0-5",
-    any(feature = "profile-retail", feature = "client-ptr")
+#[cfg(any(
+    feature = "client-wowforever",
+    all(
+        feature = "retail-12-0-5",
+        any(feature = "profile-retail", feature = "client-ptr")
+    )
 ))]
 pub mod unit_spell_target_name;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]

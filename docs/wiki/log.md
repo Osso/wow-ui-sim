@@ -2,6 +2,10 @@
 
 Recorded the ten Retail API consumer routes in [[consumer-selection-and-red-proof]].
 
+## [2026-12-07] implementation | Forever cast targets, realm policy, minimap, and ping controls
+
+[Selected Forever consumers](investigations/consumer-selection-and-red-proof.md#forever-cast-targets-realm-policy-minimap-and-ping-controls) distinguish game, Glue, and load-on-demand routes.
+
 ## [2026-12-07] implementation | Game UI portraits and secure unit clicks
 
 Recorded the routes for supplied portrait art and Rust click profiles in [[consumer-selection-and-red-proof]].

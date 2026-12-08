@@ -28,6 +28,7 @@ pub struct StartupInputs {
     pub ammo_required: Option<bool>,
     pub cursor_visible: bool,
     pub ping_enabled: bool,
+    pub supported_bnet_friend_tags: HashSet<i32>,
     pub purchasable_bank_types: HashSet<i32>,
     pub bank_locked_reasons: HashMap<i32, i32>,
     pub max_bank_tab_types: HashSet<i32>,
@@ -128,6 +129,7 @@ fn register_ptr_startup(state: &mut LuaState) -> LuaResult<()> {
 
 fn register_forever_startup(state: &mut LuaState) -> LuaResult<()> {
     register_external_event(state)?;
+    register_friend_tag_policy(state)?;
     register_character_queries(state)?;
     register_services(state)?;
     // The Forever consumer expects parallel arrays; native defaults are unknown.
@@ -142,6 +144,28 @@ fn register_forever_startup(state: &mut LuaState) -> LuaResult<()> {
     // Forever 70532 CVarDocumentation.lua:171 and :114; both return no values.
     table_set_rust_fn_static(state, cvar, "SetTempCVar", set_temporary_cvar)?;
     table_set_rust_fn_static(state, cvar, "RemoveTempCVar", remove_temporary_cvar)
+}
+
+// Forever BattleNetDocumentation.lua:272–285. INFERRED: game-type policy is
+// supplied independently of the Battle.net account feature flag.
+fn register_friend_tag_policy(state: &mut LuaState) -> LuaResult<()> {
+    let namespace = ensure_namespace(state, "C_BattleNet")?;
+    table_set_rust_fn_static(
+        state,
+        namespace,
+        "IsFriendTagSupportedForCurrentGameType",
+        friend_tag_supported,
+    )
+}
+
+fn friend_tag_supported(state: &mut LuaState) -> LuaResult<u32> {
+    let tag = i32::from_stack(state, 1)?;
+    let supported = borrow_state(state)?
+        .forever_startup
+        .supported_bnet_friend_tags
+        .contains(&tag);
+    state.push(Val::Bool(supported));
+    Ok(1)
 }
 
 fn set_temporary_cvar(state: &mut LuaState) -> LuaResult<u32> {

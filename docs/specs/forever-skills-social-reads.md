@@ -10,6 +10,10 @@ The original Forever Skills pane shows glancing outcomes. The original Friends f
 - [ ] **VERIFIED:** `PlayerScriptDocumentation.lua:1738` declares `ShouldDisplayStoryModeTooltipInSocialFrame`. The Camelot `FriendsFrame.lua:408–423` decides whether to add a hover explanation separately from disabling the tab.
 - [ ] **VERIFIED (R88h202):** The query reads a stored flag and does not compute raid difficulty. **INFERRED:** The simulator defaults the supplied world flag to false. The host can enable it without changing the original tab's story difficulty rule.
 
+- [ ] **VERIFIED (Forever 70707):** `Blizzard_SocialUIShared.toc:2–3,10` selects `SocialUIUtil.lua:41–59`. `BattleNetDocumentation.lua:272–285` declares the tag-policy query. The original UI filters its interest and role catalogs once on load.
+- [ ] **INFERRED:** The host supplies supported game-type tags separately from the Battle.net account flag. No supplied tags means an empty catalog. **UNKNOWN:** The live policy for each game type.
+- [ ] **VERIFIED (Forever 70707):** `Blizzard_UnitPopupShared.toc:5–10` selects the character friend menu at `UnitPopupSharedButtonMixins.lua:2386–2400`. `UnitDocumentation.lua:2350–2363` declares the legacy realm query. **INFERRED:** The query compares the realm components of the resolved player GUIDs. **UNKNOWN:** Native treatment of connected realm groups.
+
 ## How it works
 
 - [Original consumer selection](../wiki/investigations/consumer-selection-and-red-proof.md)

@@ -557,9 +557,17 @@ pub(crate) fn execute_binding_body(
     body: &crate::lua_api::sim_substates::BindingBody,
     key_state: &str,
 ) {
-    let globals = Val::Table(state.global);
+    let Val::Function(reference) = body.function else {
+        call_error_handler_state(state, "binding body is not a function");
+        return;
+    };
+    let Some(rilua::vm::closure::Closure::Lua(closure)) = state.gc.closures.get(reference) else {
+        call_error_handler_state(state, "binding body has no Lua environment");
+        return;
+    };
+    let environment = Val::Table(closure.env);
     let value = create_string(state, key_state);
-    table_set_static(state, globals, "keystate", value);
+    table_set_static(state, environment, "keystate", value);
     let result =
         crate::lua_api::script_helpers::call_void_function_state(state, body.function, &[]);
     if let Err(error) = result {

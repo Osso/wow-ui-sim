@@ -33,6 +33,8 @@ const RETAIL_SECURE_CONSUMER_PROOFS: &[&str] = &[
 
 #[cfg(feature = "client-wowforever")]
 const FOREVER_GLUE_FUNCTIONS: &[&str] = &[
+    "C_GameRules.AutoConnectToGameModeRealm",
+    "C_GameRules.GetGameModePromoGlobalString",
     "C_LiveEvent.OnLiveEventBannerClicked",
     "C_LiveEvent.OnLiveEventPopupClicked",
 ];

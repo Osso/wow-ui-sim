@@ -912,3 +912,8 @@ remains.
 - **VERIFIED (Mists cache 5.5.4.70268):** `MovieFrame_PlayMovie` branches on `playSuccess`; a false result closes the secondary screen. It does not require nil return values or inspect the error code for this branch.
 - **INFERRED (simulator mapping):** with no simulator Movie DB2 records, an absent host outcome maps to `(false, 2)`. Explicit host outcomes remain available for success and codes 1–4. This mapping is not a claim about playback when real records or files are present.
 - **UNKNOWN (native offline playback):** outcomes for available records and files still depend on the records, files, and playback state.
+
+## Forever realm-mode selection and promo text
+
+- **VERIFIED (Forever 70707):** `Blizzard_GameModeSelect.toc:3–6` selects the Glue Lua and XML. `GameModeSelect.lua:108–116` resolves a localized key into both promo labels. `GameModeSelect.lua:331–343` sends the selected record only when it differs from the current one. `GameRulesDocumentation.lua:20–28,129–142` declares both calls.
+- **INFERRED:** On Glue, a supplied promo key is returned for its record. Mode selection sets the existing temporary record override without starting a network connection. The existing CVar update and realm-list clear paths remove the override. **UNKNOWN:** Native handling of unknown promo keys and the native connect lifecycle.
