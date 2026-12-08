@@ -58,21 +58,7 @@ pub(crate) fn register_all(lua: &mut rilua::Lua) -> LuaResult<()> {
     for (name, function) in functions {
         LuaApiMut::register_function(lua, name, function)?;
     }
-    #[cfg(feature = "client-wowforever")]
-    LuaApiMut::register_function(lua, "ToggleSelfHighlight", toggle_self_highlight)?;
     Ok(())
-}
-
-// PlayerScriptDocumentation.lua:1840; INFERRED scenario-local toggle.
-#[cfg(feature = "client-wowforever")]
-fn toggle_self_highlight(state: &mut LuaState) -> LuaResult<u32> {
-    let enabled = {
-        let mut sim = borrow_state_mut(state)?;
-        sim.player_actions.self_highlight = !sim.player_actions.self_highlight;
-        sim.player_actions.self_highlight
-    };
-    state.push(Val::Bool(enabled));
-    Ok(1)
 }
 
 /// `A_Admin.SetOutOfBounds(bool)`, `A_Admin.SetControllingUnit(bool)` and

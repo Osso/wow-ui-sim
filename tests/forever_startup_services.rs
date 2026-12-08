@@ -1436,16 +1436,27 @@ fn lane22_unit_popup_requests_invite_only_for_grouped_remote_player() {
     "#).unwrap();
 }
 
+fn original_camelot_binding(name: &str) -> String {
+    use wow_ui_sim::xml::{XmlElement, parse_xml_file};
+    let path = wow_ui_sim::blizzard_ui_sync::default_cache_addons_path().unwrap()
+        .join("Blizzard_FrameXML/Bindings_Camelot.xml");
+    parse_xml_file(&path).unwrap().elements.into_iter().find_map(|element| {
+        match element {
+            XmlElement::Binding(binding) if binding.name.as_deref() == Some(name) => binding.body,
+            _ => None,
+        }
+    }).unwrap()
+}
+
 #[test]
 fn lane23_self_highlight_binding_reports_each_state() {
-    startup().exec(r#"
-        UIErrorsFrame:Clear()
-        RunBinding('TOGGLESELFHIGHLIGHT', 'down')
-        assert(UIErrorsFrame:GetMessageInfo(1) == SELF_HIGHLIGHT_ON)
-        UIErrorsFrame:Clear()
-        RunBinding('TOGGLESELFHIGHLIGHT', 'down')
-        assert(UIErrorsFrame:GetMessageInfo(1) == SELF_HIGHLIGHT_OFF)
-    "#).unwrap();
+    let env = startup();
+    let body = original_camelot_binding("TOGGLESELFHIGHLIGHT");
+    for expected in ["SELF_HIGHLIGHT_ON", "SELF_HIGHLIGHT_OFF"] {
+        env.exec("UIErrorsFrame:Clear()").unwrap();
+        env.exec(&body).unwrap();
+        env.exec(&format!("assert(UIErrorsFrame:GetMessageInfo(1) == {expected})")).unwrap();
+    }
 }
 
 #[test]
@@ -1524,6 +1535,7 @@ fn lane23_report_frame_submits_distinct_targets() {
 #[test]
 fn lane23_interact_binding_targets_eligible_units() {
     let env = startup();
+    let binding = original_camelot_binding("INTERACTTARGET");
     for name in ["Liora", "Maren"] {
         env.exec(&format!("A_Admin.SetTarget('{name}', 60, 1, false)")).unwrap();
         let guid = {
@@ -1533,7 +1545,7 @@ fn lane23_interact_binding_targets_eligible_units() {
             target.interaction.in_range = true;
             target.guid.clone()
         };
-        env.exec("RunBinding('INTERACTTARGET', 'down')").unwrap();
+        env.exec(&binding).unwrap();
         assert_eq!(env.state().borrow().last_interacted_guid.as_deref(), Some(guid.as_str()));
     }
 }
@@ -1579,4 +1591,17 @@ fn lane23_censored_chat_report_selects_sender_guid_and_name() {
             assert(report.playerName == name)
         end
     "#).unwrap();
+}
+
+#[test]
+fn lane23_pvp_report_submits_two_afk_requests() {
+    let env = startup();
+    env.exec(r#"
+        for _, name in ipairs({'Liora', 'Maren'}) do
+            ReportFrame.reportInfo = ReportInfo:CreateReportInfoFromType(Enum.ReportType.PvP)
+            ReportFrame.playerName = name
+            ReportFrame:SendReport()
+        end
+    "#).unwrap();
+    assert_eq!(env.state().borrow().afk_report_requests, ["Liora", "Maren"]);
 }
