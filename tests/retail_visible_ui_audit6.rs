@@ -85,6 +85,24 @@ fn quest_accept_confirmation_follows_offer_pvp_flag(env: &WowLuaEnv) {
 }
 }
 
+const AUTO_ACCEPT: &str = r#"
+    for _, id in ipairs({81013, 81014}) do
+        A_Admin.SetQuestOfferClassification(id, '{"autoAccept":true}')
+        A_Admin.OpenMultiQuestNpc(id, 'Auto accept probe '..id)
+        C_GossipInfo.SelectAvailableQuest(id)
+        assert(QuestFrame.autoQuest and QuestFrameDetailPanel:IsVisible(), 'auto-accept offer must be displayed')
+        QuestFrameAcceptButton:Click()
+        assert(C_QuestLog.IsOnQuest(id), 'acknowledged offer must be in the log')
+        assert(not QuestFrameDetailPanel:IsVisible(), 'acknowledgment must close current offer')
+    end
+"#;
+
+prefork_full_ui_case! {
+fn auto_accept_acknowledges_each_current_offer(env: &WowLuaEnv) {
+    env.exec(AUTO_ACCEPT).unwrap();
+}
+}
+
 const CLEAR_FOCUS: &str = r#"
     local first = CreateFrame('EditBox', nil, UIParent)
     local second = CreateFrame('EditBox', nil, UIParent)
@@ -103,6 +121,62 @@ prefork_full_ui_case! {
 fn outside_click_releases_each_current_keyboard_focus(env: &WowLuaEnv) {
     env.state().borrow_mut().hovered_frame = None;
     env.exec(CLEAR_FOCUS).unwrap();
+}
+}
+
+const SPEC_ACTIVATION: &str = r#"
+    assert(C_AddOns.LoadAddOn('Blizzard_PlayerSpells'))
+    PlayerSpellsFrame:SetTab(PlayerSpellsFrame.specTabID)
+    PlayerSpellsFrame:Show()
+    local frame = PlayerSpellsFrame.SpecFrame
+    assert(frame:IsVisible())
+    frame:SetSpecActivateStarted(2)
+    assert(frame:IsActivateInProgress() and frame.DisabledOverlay:IsShown())
+    frame:OnEvent('UNIT_SPELLCAST_INTERRUPTED', 'player', 'Cast-unrelated', 133)
+    assert(frame:IsActivateInProgress() and frame.DisabledOverlay:IsShown(), 'unrelated interruption must not cancel activation')
+    frame:OnEvent('UNIT_SPELLCAST_INTERRUPTED', 'player', 'Cast-spec', 200749)
+    assert(not frame:IsActivateInProgress() and not frame.DisabledOverlay:IsShown(), 'activation interruption must release overlay')
+"#;
+
+prefork_full_ui_case! {
+fn specialization_overlay_distinguishes_interrupted_spell(env: &WowLuaEnv) {
+    env.exec(SPEC_ACTIVATION).unwrap();
+}
+}
+
+const REPORT_SUBMISSION: &str = r#"
+    local listener = CreateFrame('Frame', nil, UIParent)
+    local results = {}
+    listener:RegisterEvent('REPORT_PLAYER_RESULT')
+    listener:SetScript('OnEvent', function(_, _, result, reportType) results[#results+1] = {result, reportType} end)
+    for _, kind in ipairs({Enum.ReportType.Friend, Enum.ReportType.CraftingOrder}) do
+        if kind == Enum.ReportType.Friend then
+            ReportFrame.reportInfo = ReportInfo:CreateReportInfoFromType(kind)
+            ReportFrame.reportPlayerLocation = PlayerLocation:CreateFromBattleNetID(91)
+        else
+            ReportFrame.reportInfo = ReportInfo:CreateCraftingOrderReportInfo(kind, '42')
+            ReportFrame.reportPlayerLocation = PlayerLocation:CreateFromGUID('Player-1-00000042')
+        end
+        ReportFrame.selectedMajorType = Enum.ReportMajorCategory.InappropriateName
+        ReportFrame.minorCategoryFlags:ClearAll()
+        ReportFrame.Comment.EditBox:SetText('Report probe '..kind)
+        ReportFrame:SendReport()
+        A_Admin.AdvanceTime(.1)
+        assert(results[#results][1] == Enum.SendReportResult.Success and results[#results][2] == kind, 'report response must preserve the submitted type')
+        assert(ReportFrame.ThankYouText:IsShown(), 'original report confirmation must show')
+    end
+    assert(#results == 2)
+"#;
+
+prefork_full_ui_case! {
+fn report_frame_submits_distinct_report_types(env: &WowLuaEnv) {
+    env.exec(REPORT_SUBMISSION).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn retail_equipment_click_opens_each_socketed_item(env: &WowLuaEnv) {
+    env.exec(include_str!("fixtures/forever_visible_ui_22/socket.lua")).unwrap();
 }
 }
 
