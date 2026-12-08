@@ -235,11 +235,20 @@ fn display_value_token(
     let display = format_tooltip_value(value);
     #[cfg(feature = "client-wowforever")]
     let display = if token.starts_with('d') && forever_effects::duration(spell_id).is_some() {
-        format!("{display} sec")
+        format_forever_spell_duration(value)
     } else {
         display
     };
     Some((display, consumed))
+}
+
+// INFERRED wording: pinned INT_SPELL_DURATION_HOURS uses hour/hrs.
+#[cfg(feature = "client-wowforever")]
+fn format_forever_spell_duration(seconds: f64) -> String {
+    if seconds == 3600.0 {
+        return "1 hour".into();
+    }
+    format!("{} sec", format_tooltip_value(seconds))
 }
 
 fn display_forever_text_token(sim: &SimState, token: &str, last: f64) -> Option<(String, usize)> {

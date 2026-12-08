@@ -347,7 +347,9 @@ fn tooltip_for_spell_source(state: &mut LuaState, spell_id: u32, is_link: bool) 
     state.push(tooltip);
     stamp_data_instance(state, tooltip);
     let lines = table_get(state, tooltip, "lines");
-    if let Err(error) = push_spell_tooltip_lines(state, lines, 1, spell_id, spell.name, is_link) {
+    if let Err(error) =
+        push_resolved_spell_lines(state, tooltip, lines, spell_id, spell.name, is_link)
+    {
         crate::lua_api::script_helpers::collect_lua_error(
             state,
             &format!("spell tooltip: {error}"),
@@ -356,6 +358,27 @@ fn tooltip_for_spell_source(state: &mut LuaState, spell_id: u32, is_link: bool) 
     set_spell_tooltip_width_hint(state, tooltip);
     state.top = saved_top;
     tooltip
+}
+
+fn push_resolved_spell_lines(
+    state: &mut LuaState,
+    tooltip: Val,
+    lines: Val,
+    spell_id: u32,
+    name: &str,
+    is_link: bool,
+) -> rilua::LuaResult<()> {
+    use crate::client_profile::{ACTIVE, ClientProfile};
+    // INFERRED R88h218: preserve rank in the title, using the existing stance
+    // title convention. Exact native ItemRefTooltip rank placement is UNKNOWN.
+    if ACTIVE == ClientProfile::WowForever
+        && is_link
+        && spells::get_spell(spell_id).is_some_and(|spell| spell.subtext.starts_with("Rank "))
+    {
+        append_stance_title(state, tooltip, spell_id, name);
+        return push_spell_detail_lines(state, lines, 2, spell_id, is_link);
+    }
+    push_spell_tooltip_lines(state, lines, 1, spell_id, name, is_link)
 }
 
 pub(super) fn tooltip_for_unit_aura(
