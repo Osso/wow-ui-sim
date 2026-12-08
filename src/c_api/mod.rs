@@ -18,6 +18,8 @@ pub mod c_cinematic_list;
 pub(crate) mod c_encounter_journal_difficulty;
 #[cfg(feature = "client-wowforever")]
 pub(crate) mod c_flyout;
+#[cfg(feature = "client-retail")]
+pub(crate) mod c_function_containers;
 pub mod c_gossip_dialog;
 #[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
 pub(crate) mod c_gossip_info_poi;

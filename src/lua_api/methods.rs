@@ -321,6 +321,22 @@ fn frame_mt_registry_key(state: &mut LuaState) -> GcRef<rilua::vm::string::LuaSt
     hot_metatable_key(state, metatable_idx::RILUA_FRAME_MT)
 }
 
+/// Resolve the same cached metatable as a widget instance, without creating one.
+#[cfg(feature = "client-retail")]
+pub(crate) fn widget_metatable(state: &mut LuaState, widget_type: WidgetType) -> LuaResult<Val> {
+    let Val::Table(base) = registry_get(state, "__rilua_frame_mt") else {
+        return Err(runtime_error("frame metatable is not initialized"));
+    };
+    Ok(frame_metatable_for_widget_type(
+        state,
+        base,
+        widget_type,
+        false,
+        false,
+        false,
+    ))
+}
+
 /// Attach the shared frame metatable to a table (if registered).
 ///
 /// Methods are accessed via `__index` in the metatable, not copied directly.

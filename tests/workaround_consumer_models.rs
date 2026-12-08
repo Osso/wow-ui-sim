@@ -156,3 +156,98 @@ const LEFT_CLICK_ON_PARTY_MEMBER: &str = r#"
     SecureUnitButton_OnClick(LaneUnitButton, 'LeftButton', false)
     return UnitIsUnit('target', 'party1')
 "#;
+
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn spinner_set_enabled_does_not_add_an_edit_box() {
+    let env = load_selected_game_ui("", &["Blizzard_SharedXML"]);
+    env.exec("LaneSpinner = CreateFrame('EditBox', nil, UIParent, 'NumericInputSpinnerTemplate')")
+        .unwrap();
+    let observed = [false, true].map(|enable| {
+        env.eval::<(bool, bool, bool, i32)>(&format!(
+            "{COUNT_WIDGETS} local before = countWidgets('EditBox'); LaneSpinner:SetEnabled({enable}); \
+             return LaneSpinner:IsEnabled(), LaneSpinner.IncrementButton:IsEnabled(), \
+             LaneSpinner.DecrementButton:IsEnabled(), countWidgets('EditBox') - before"
+        ))
+        .unwrap()
+    });
+    assert_eq!(observed, [(false, false, false, 0), (true, true, true, 0)]);
+}
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn restricted_environment_load_does_not_add_a_button() {
+    let observed = [false, true].map(restricted_environment_button_delta);
+    assert_eq!(observed, [0, 0]);
+}
+
+#[cfg(feature = "client-retail")]
+fn restricted_environment_button_delta(existing_button: bool) -> i32 {
+    use wow_ui_sim::{loader, paths, screen::ScreenKind};
+    let env = WowLuaEnv::new().unwrap();
+    env.set_screen_mode(ScreenKind::Game);
+    wow_ui_sim::xml::register_intrinsic_templates();
+    let ui = paths::default_blizzard_ui_addons_path().unwrap();
+    let addons = loader::discover_blizzard_addons_for_screen(&ui, ScreenKind::Game);
+    let selected = "Blizzard_RestrictedAddOnEnvironment";
+    for (name, toc) in addons {
+        if name != selected {
+            loader::load_addon(&env.loader_env(), &toc).unwrap();
+            continue;
+        }
+        if existing_button {
+            env.exec("CreateFrame('Button', 'LaneExistingButton', UIParent)").unwrap();
+        }
+        let count_buttons = format!("{COUNT_WIDGETS} return countWidgets('Button', true)");
+        let before = env.eval::<i32>(&count_buttons).unwrap();
+        loader::load_addon(&env.loader_env(), &toc).unwrap();
+        return env.eval::<i32>(&count_buttons).unwrap() - before;
+    }
+    panic!("{selected} was not selected for the game UI");
+}
+
+#[cfg(feature = "client-retail")]
+const COUNT_WIDGETS: &str = r#"
+    local function countWidgets(kind, unparented)
+        local count, frame = 0, EnumerateFrames()
+        while frame do
+            if frame:GetObjectType() == kind and (not unparented or frame:GetParent() == nil) then
+                count = count + 1
+            end
+            frame = EnumerateFrames(frame)
+        end
+        return count
+    end
+"#;
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn need_roll_timers_ignore_user_fields_on_callback_handles() {
+    use wow_ui_sim::{loader, paths};
+    let env = load_selected_game_ui("", &["Blizzard_UIPanels_Game"]);
+    let addons = paths::default_blizzard_ui_addons_path().unwrap();
+    let router = loader::find_toc_file(&addons.join("Blizzard_Game")).unwrap();
+    loader::load_addon(&env.loader_env(), &router).unwrap();
+    let observed: (bool, bool, bool, bool) = env.eval(NEED_ROLL_CALLBACK_FIELDS).unwrap();
+    assert_eq!(observed, (false, true, false, false));
+}
+
+#[cfg(feature = "client-retail")]
+const NEED_ROLL_CALLBACK_FIELDS: &str = r#"
+    A_Admin.SetManualClock(0)
+    A_Admin.StartLootRoll(71, 60000, 'First', '', 4, 0)
+    A_Admin.StartLootRoll(72, 60000, 'Second', '', 4, 0)
+    local first, second = GroupLootFrame1, GroupLootFrame2
+    assert(first.rollID == 71 and second.rollID == 72, 'expected two distinct stock roll frames')
+    A_Admin.FireEvent('MAIN_SPEC_NEED_ROLL', 71, 3, true)
+    first.NeedRollAnimFinishedCallback._cancelled = true
+    A_Admin.AdvanceTime(1)
+    A_Admin.FireEvent('MAIN_SPEC_NEED_ROLL', 72, 4, false)
+    second.NeedRollAnimFinishedCallback._cancelled = true
+    assert(first:IsShown() and second:IsShown(), 'both rolls must be visible before their deadlines')
+    A_Admin.AdvanceTime(4)
+    local firstAtDeadline, secondBeforeDeadline = first:IsShown(), second:IsShown()
+    A_Admin.AdvanceTime(1)
+    return firstAtDeadline, secondBeforeDeadline, first:IsShown(), second:IsShown()
+"#;

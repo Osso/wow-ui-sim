@@ -230,7 +230,6 @@ C_EndOfMatchUI.GetEndOfMatchDetails # not-yet
 C_ExpansionTrial.OnTrialLevelUpDialogClicked # not-yet
 C_ExpansionTrial.OnTrialLevelUpDialogShown # not-yet
 C_FriendList.IsIgnoredByGuid # not-yet
-C_FunctionContainers.CreateCallback # not-yet: temporary Lua workaround
 C_GamePad.AddSDLMapping # not-yet
 C_GamePad.StickIndexToConfigName # not-yet
 C_GameRules.AutoConnectToGameModeRealm # not-yet
@@ -819,7 +818,6 @@ GetBattlefieldPortExpiration # not-yet
 GetBattlefieldTeamInfo # not-yet
 GetBattlegroundPoints # not-yet
 GetBestFlexRaidChoice # not-yet
-GetButtonMetatable # not-yet: temporary Lua workaround
 GetCompanionInfo # not-yet
 GetCurrentEventID # not-yet
 GetCurrentGraphicsSetting # not-yet
@@ -829,7 +827,6 @@ GetCurrentScaledResolution # not-yet
 GetDailyQuestsCompleted # not-yet
 GetDefaultAbbreviationBreakpoints # not-yet
 GetDemotionRank # not-yet
-GetEditBoxMetatable # not-yet: temporary Lua workaround
 GetEquipmentNameFromSpell # not-yet
 GetEventTime # not-yet
 GetFailedPVPTalentIDs # not-yet

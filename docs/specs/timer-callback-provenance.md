@@ -9,7 +9,10 @@ Opt-in simulator diagnostics identify original timer callbacks rather than only 
 - [x] Preserve existing thresholded `[handler]` return records and field meanings (`addon`, `handler`, `frame`, `duration_ms`, optional invoker `source`); append matching `timer_id`, `callback_source` and `outcome=ok|error`. Callback failures retain the existing error-handler path. A missing return identifies an entered callback, not its failure cause.
 - [x] With the variable unset, emit no new records and bypass provenance capture, metadata lookup and formatting. Preserve callback arguments, container/proxy identity, taint, cancellation, errors and scheduling in both modes. Ownership/source-capture frequency and unchanged invocation blocks are source-audited; bounded behavioral coverage is listed below. Diagnostic tracking must not extend callback lifetimes.
 - [x] Retail and WoW Forever register modeled FunctionContainers directly in Rust. NewTicker returns the same container, keeps per-registration iteration counts, and cancels every timer backed by that container. Plain functions become containers; other profiles retain the Lua adapter. NewTimer container acceptance and same-object return are INFERRED (R88y; native evidence pending).
+- [ ] **INFERRED:** Retail callback containers retain independent original callback and cancellation state even if callers assign ordinary fields named `_callback` or `_cancelled`. The original Group Loot UI removes each need-roll frame at its own timer deadline.
 - [x] INFERRED (R88y; native evidence pending): After accepts a FunctionContainer, invokes it with no arguments, and Cancel suppresses its callback while the queued one-shot remains until due. This preserves the former adapter behavior; the 12.0.7 probe did not test After.
+
+**VERIFIED:** Retail 70688 `data/secure-publication/retail-12-1-5-70688.csv:1617` records CreateCallback publication. No generated declaration was found on the pinned Retail UI. `Blizzard_UIPanels_Game_Mainline.toc:43–44` selects `Mainline/GroupLootFrame.lua` and `.xml`. Lines 256–282 create, schedule and cancel the need-roll callback. The native ordinary-field collision behavior is UNKNOWN. `tests/workaround_consumer_models.rs` checks two distinct deadlines against these methods.
 
 ## How it works
 
@@ -18,7 +21,8 @@ Opt-in simulator diagnostics identify original timer callbacks rather than only 
 
 ## Implementation inventory
 
-- `src/lua_api/workarounds/temporary/proxy_object_factories.rs`: FunctionContainer factory plus the legacy C_Timer adapter outside Retail and WoW Forever; adapter provenance association remains weak-key/weak-value (`__mode="kv"`).
+- `src/c_api/c_function_containers.rs`: Retail callback creation, invocation, identity, custom fields and cancellation; values remain GC-traced in the VM.
+- `src/lua_api/workarounds/temporary/proxy_object_factories.rs`: FunctionContainer factory outside Retail and the legacy C_Timer adapter outside Retail and WoW Forever; adapter provenance association remains weak-key/weak-value (`__mode="kv"`).
 - `src/lua_api/timer_layout.rs`: Retail/Forever callback-container normalization, backing callback records, timer-handle binding, and registration-time provenance capture; retire metadata with the stored callback.
 - `src/lua_api/timer_dispatch.rs`: invoke stored container callbacks directly from their captured function while honoring container cancellation.
 - `src/lua_api/state{,/sim_state}.rs`: per-environment timer-ID-to-source strings; no callback references.

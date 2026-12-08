@@ -252,11 +252,7 @@ fn global_event_callback_event_lua_synchronous_lifecycle() {
     assert_event_helper_lifecycle(fire_from_lua);
 }
 
-#[test]
-fn global_event_callback_container_identity_cancellation_and_roots() {
-    let env = WowLuaEnv::new().unwrap();
-    env.exec(
-        r#"
+const CONTAINER_EVENT_SETUP: &str = r#"
         calls = 0
         local function callback(...)
             calls = calls + 1
@@ -266,35 +262,37 @@ fn global_event_callback_container_identity_cancellation_and_roots() {
             collectgarbage('collect')
         end
         container = C_FunctionContainers.CreateCallback(callback)
-        local other = C_FunctionContainers.CreateCallback(callback)
+        other = C_FunctionContainers.CreateCallback(callback)
         RegisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', container)
         UnregisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', other)
         assert(calls == 0, 'validation must not invoke a container')
         collectgarbage('collect')
-        "#,
-    )
-    .unwrap();
+        "#;
+
+const CONTAINER_EVENT_REMOVE: &str = r#"
+        assert(calls == 1, 'cancelled container must not deliver')
+        UnregisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', container)
+        RegisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', other)
+        UnregisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', other)
+        "#;
+
+const CONTAINER_EVENT_REREGISTER: &str = r#"
+        assert(calls == 1, 'removal of an uncancelled container must suppress delivery')
+        RegisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', other)
+        container, other = nil, nil
+        collectgarbage('collect')
+        "#;
+
+#[test]
+fn global_event_callback_container_identity_cancellation_and_roots() {
+    let env = WowLuaEnv::new().unwrap();
+    env.exec(CONTAINER_EVENT_SETUP).unwrap();
     fire_from_rust(&env);
     env.exec("assert(calls == 1); container:Cancel()").unwrap();
     fire_from_lua(&env);
-    env.exec(
-        r#"
-        assert(calls == 1, 'cancelled container must not deliver')
-        UnregisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', container)
-        container._cancelled = false
-        "#,
-    )
-    .unwrap();
+    env.exec(CONTAINER_EVENT_REMOVE).unwrap();
     fire_from_rust(&env);
-    env.exec(
-        r#"
-        assert(calls == 1, 'removal must preserve exact container identity')
-        RegisterEventCallback('CLASS_TALENTS_SWITCH_TO_LOADOUT_BY_INDEX', container)
-        container = nil
-        collectgarbage('collect')
-        "#,
-    )
-    .unwrap();
+    env.exec(CONTAINER_EVENT_REREGISTER).unwrap();
     fire_from_lua(&env);
     assert_eq!(env.eval::<i64>("return calls").unwrap(), 2);
 }
