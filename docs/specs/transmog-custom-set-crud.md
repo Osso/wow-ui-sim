@@ -12,7 +12,7 @@ Bounded per-environment custom-set storage lives in `src/c_api/c_transmog_collec
 
 Simulator policies: initially empty storage, monotonically generated IDs, owned copied values, integer-ID conversion matching existing transmog APIs. Parse the complete list before changing storage; malformed rows or missing numeric fields produce explicit errors. Missing lookup returns zero values, permitted by pinned mayreturnnothing; missing mutator IDs raise an explicit error. These policies do not establish native validation or defaults.
 
-- [ ] INFERRED: Retail's v1 importer reads a comma-separated list of signed integers. An invalid field produces an empty array, which the original importer rejects. Preserve zero and negative weapon sentinels so the original consumer can interpret them. `TransmogDocumentation.lua:26–38` declares the query; `Blizzard_TransmogShared.lua:304–326,360–399` defines the consuming format. Native malformed-input recovery is UNKNOWN.
+- [ ] VERIFIED (Retail 70688, R88h216): `ExtractTransmogIDList` selects hexadecimal for fields beginning immediately with `0x` or `0X`, otherwise decimal, and appends the low 32 bits. The v1 importer requires 17 returned entries. Preserve zero and negative weapon sentinels. `TransmogDocumentation.lua:26–38` declares the query; `Blizzard_TransmogShared.lua:304–326,360–399` defines the consuming format. INFERRED simulator policy: retain an empty array on any parse failure, including decimal overflow and hexadecimal values outside `u32`. Native malformed-input recovery is UNKNOWN.
 
 ## How it works
 

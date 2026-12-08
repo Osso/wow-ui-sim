@@ -61,6 +61,212 @@ fn quest_greeting_click_replaces_greeting_with_offer(env: &WowLuaEnv) {
 }
 }
 
+const PVP_OFFER: &str = r#"
+local function openOffer(id, isPvP)
+    A_Admin.SetQuestOfferClassification(id, isPvP and '{"pvp":true}' or '{}')
+    A_Admin.OpenMultiQuestNpc(id, 'PvP confirmation probe '..id)
+    C_GossipInfo.SelectAvailableQuest(id)
+    assert(QuestFrameDetailPanel:IsVisible() and GetQuestID() == id, 'offer must be selected')
+    QuestFrameAcceptButton:Click()
+end
+openOffer(81011, false)
+assert(not StaticPopup_FindVisible('CONFIRM_ACCEPT_PVP_QUEST'), 'ordinary offer must not need confirmation')
+assert(C_QuestLog.IsOnQuest(81011), 'ordinary offer must be accepted')
+openOffer(81012, true)
+local popup = assert(StaticPopup_FindVisible('CONFIRM_ACCEPT_PVP_QUEST'), 'PvP offer requires confirmation')
+assert(not C_QuestLog.IsOnQuest(81012), 'PvP offer accepted before confirmation')
+popup:GetButton1():Click()
+assert(C_QuestLog.IsOnQuest(81012), 'confirmed PvP offer must be accepted')
+"#;
+
+prefork_full_ui_case! {
+fn quest_accept_confirmation_follows_offer_pvp_flag(env: &WowLuaEnv) {
+    env.exec(PVP_OFFER).unwrap();
+}
+}
+
+const AUTO_ACCEPT: &str = r#"
+    for _, id in ipairs({81013, 81014}) do
+        A_Admin.SetQuestOfferClassification(id, '{"autoAccept":true}')
+        A_Admin.OpenMultiQuestNpc(id, 'Auto accept probe '..id)
+        C_GossipInfo.SelectAvailableQuest(id)
+        assert(QuestFrame.autoQuest and QuestFrameDetailPanel:IsVisible(), 'auto-accept offer must be displayed')
+        QuestFrameAcceptButton:Click()
+        assert(C_QuestLog.IsOnQuest(id), 'acknowledged offer must be in the log')
+        assert(not QuestFrameDetailPanel:IsVisible(), 'acknowledgment must close current offer')
+    end
+"#;
+
+prefork_full_ui_case! {
+fn auto_accept_acknowledges_each_current_offer(env: &WowLuaEnv) {
+    env.exec(AUTO_ACCEPT).unwrap();
+}
+}
+
+const CLEAR_FOCUS: &str = r#"
+    local first = CreateFrame('EditBox', nil, UIParent)
+    local second = CreateFrame('EditBox', nil, UIParent)
+    for _, box in ipairs({first, second}) do
+        box:SetAutoFocus(false)
+        box:SetFocus()
+        assert(box:HasFocus(), 'setup focused edit box')
+        GameEvent.HandleGlobalMouseEvent(nil, 'GLOBAL_MOUSE_DOWN', 'RightButton')
+        assert(box:HasFocus(), 'right click preserves focus')
+        GameEvent.HandleGlobalMouseEvent(nil, 'GLOBAL_MOUSE_DOWN', 'LeftButton')
+        assert(not box:HasFocus(), 'outside left click clears current focus')
+    end
+"#;
+
+prefork_full_ui_case! {
+fn outside_click_releases_each_current_keyboard_focus(env: &WowLuaEnv) {
+    env.state().borrow_mut().hovered_frame = None;
+    env.exec(CLEAR_FOCUS).unwrap();
+}
+}
+
+const SPEC_ACTIVATION: &str = r#"
+    assert(C_AddOns.LoadAddOn('Blizzard_PlayerSpells'))
+    PlayerSpellsFrame:SetTab(PlayerSpellsFrame.specTabID)
+    PlayerSpellsFrame:Show()
+    local frame = PlayerSpellsFrame.SpecFrame
+    assert(frame:IsVisible())
+    frame:SetSpecActivateStarted(2)
+    assert(frame:IsActivateInProgress() and frame.DisabledOverlay:IsShown())
+    frame:OnEvent('UNIT_SPELLCAST_INTERRUPTED', 'player', 'Cast-unrelated', 133)
+    assert(frame:IsActivateInProgress() and frame.DisabledOverlay:IsShown(), 'unrelated interruption must not cancel activation')
+    frame:OnEvent('UNIT_SPELLCAST_INTERRUPTED', 'player', 'Cast-spec', 200749)
+    assert(not frame:IsActivateInProgress() and not frame.DisabledOverlay:IsShown(), 'activation interruption must release overlay')
+"#;
+
+prefork_full_ui_case! {
+fn specialization_overlay_distinguishes_interrupted_spell(env: &WowLuaEnv) {
+    env.exec(SPEC_ACTIVATION).unwrap();
+}
+}
+
+const REPORT_SUBMISSION: &str = r#"
+    local listener = CreateFrame('Frame', nil, UIParent)
+    local results = {}
+    listener:RegisterEvent('REPORT_PLAYER_RESULT')
+    listener:SetScript('OnEvent', function(_, _, result, reportType) results[#results+1] = {result, reportType} end)
+    for _, kind in ipairs({Enum.ReportType.Friend, Enum.ReportType.CraftingOrder}) do
+        if kind == Enum.ReportType.Friend then
+            ReportFrame.reportInfo = ReportInfo:CreateReportInfoFromType(kind)
+            ReportFrame.reportPlayerLocation = PlayerLocation:CreateFromBattleNetID(91)
+        else
+            ReportFrame.reportInfo = ReportInfo:CreateCraftingOrderReportInfo(kind, '42')
+            ReportFrame.reportPlayerLocation = PlayerLocation:CreateFromGUID('Player-1-00000042')
+        end
+        ReportFrame.selectedMajorType = Enum.ReportMajorCategory.InappropriateName
+        ReportFrame.minorCategoryFlags:ClearAll()
+        ReportFrame.Comment.EditBox:SetText('Report probe '..kind)
+        ReportFrame:SendReport()
+        assert(results[#results][1] == Enum.SendReportResult.Success and results[#results][2] == kind, 'report response must preserve the submitted type')
+        assert(ReportFrame.ThankYouText:IsShown(), 'original report confirmation must show')
+    end
+    assert(#results == 2)
+"#;
+
+prefork_full_ui_case! {
+fn report_frame_submits_distinct_report_types(env: &WowLuaEnv) {
+    env.exec(REPORT_SUBMISSION).unwrap();
+    let sim = env.state().borrow();
+    let reports = &sim.submitted_reports;
+    assert_eq!(reports.len(), 2);
+    assert_ne!(reports[0].comment, reports[1].comment);
+    assert_eq!(reports[0].battle_net_id, Some(91));
+    assert_eq!(reports[1].target_guid.as_deref(), Some("Player-1-00000042"));
+    assert_eq!(reports[1].crafting_order_id.as_deref(), Some("42"));
+}
+}
+
+prefork_full_ui_case! {
+fn retail_equipment_click_opens_each_socketed_item(env: &WowLuaEnv) {
+    env.exec("A_Admin.SetManualClock(100)").unwrap();
+    env.exec(include_str!("fixtures/forever_visible_ui_22/socket.lua")).unwrap();
+}
+}
+
+const ISLAND_QUEUE: &str = r#"
+    assert(C_AddOns.LoadAddOn('Blizzard_IslandsQueueUI'))
+    local selector = IslandsQueueFrame.DifficultySelectorFrame
+    A_Admin.SetIslandsQueueScenario(3,nil,'[{"difficultyId":1,"previewRewardQuestId":54321},{"difficultyId":2,"previewRewardQuestId":54322}]',nil)
+    for _, difficulty in ipairs({1,2}) do
+        selector:SetActiveDifficulty({difficulty=difficulty})
+        selector:OnQueueClick()
+        assert(A_Admin.GetIslandQueueRequests()[difficulty] == difficulty, 'queue must retain selected difficulty')
+    end
+    assert(#A_Admin.GetIslandQueueRequests() == 2)
+"#;
+
+prefork_full_ui_case! {
+fn island_queue_submits_selected_difficulties(env: &WowLuaEnv) {
+    env.exec(ISLAND_QUEUE).unwrap();
+}
+}
+
+prefork_full_ui_case! {
+fn insanity_bar_projects_each_supplied_form_state(env: &WowLuaEnv) {
+    for active in [true, false] {
+        env.state().borrow_mut().player.insane = active;
+        env.exec("InsanityBarFrame:OnEvent('UNIT_AURA', 'player')").unwrap();
+        let state: (bool, bool, bool) = env.eval("return InsanityBarFrame.PortraitGlow:IsShown(), InsanityBarFrame.FillOverlay:IsShown(), InsanityBarFrame.InsanityAnims:IsPlaying()").unwrap();
+        assert_eq!(state, (active, active, active));
+    }
+}
+}
+
+const ARTIFACT_CANDIDATE: &str = r#"
+    SetCVar('professionToolSlotsExampleShown', false)
+    SetCVar('professionAccessorySlotsExampleShown', false)
+    A_Admin.AddBagItem(0, 1, 120978, 1)
+    A_Admin.AddBagItem(0, 2, 7005, 1)
+    local artifact = select(2, C_Item.GetItemInfo(120978))
+    local ordinary = select(2, C_Item.GetItemInfo(7005))
+    local slot = C_TradeSkillUI.GetProfessionInventorySlots()[1] + 1
+    A_Admin.SetInventorySlotCandidates(slot, false, {{bagSlot=1,link=artifact},{bagSlot=2,link=ordinary}}, {carriedEnabled=true,carriedCount=2})
+    local service = Class_ProfessionGearCheckingService:new()
+    local offers = service:GetProfessionGear()
+    assert(#offers == 1 and offers[1].ContainerSlot == 2 and offers[1].ItemLink == ordinary, 'only nonartifact candidate reaches tutorial')
+"#;
+
+prefork_full_ui_case! {
+fn profession_tutorial_rejects_artifact_candidate(env: &WowLuaEnv) {
+    env.exec(ARTIFACT_CANDIDATE).unwrap();
+}
+}
+
+const DEAD_PANEL: &str = r#"
+    local panels = {CreateFrame('Frame', 'AuditDeadPanelOne', UIParent), CreateFrame('Frame', 'AuditDeadPanelTwo', UIParent)}
+    local listener = CreateFrame('Frame')
+    local errors = {}
+    listener:RegisterEvent('UI_ERROR_MESSAGE')
+    listener:SetScript('OnEvent', function(_, _, id, message) errors[#errors+1] = {id, message} end)
+    for _, panel in ipairs(panels) do
+        panel:SetSize(100, 100)
+        panel:Hide()
+        RegisterUIPanel(panel, {area='center', pushable=0})
+    end
+    A_Admin.SetPlayerHealth(0, 100)
+    for index, panel in ipairs(panels) do
+        ShowUIPanel(panel)
+        assert(not panel:IsShown(), 'dead player cannot open panel')
+        assert(#errors == index and errors[index][1] == LE_GAME_ERR_PLAYER_DEAD and errors[index][2] == ERR_PLAYER_DEAD, 'expected player dead error')
+    end
+    A_Admin.SetPlayerHealth(100, 100)
+    for _, panel in ipairs(panels) do
+        ShowUIPanel(panel)
+        assert(panel:IsShown() and #errors == 2, 'living player can open panel without error')
+        HideUIPanel(panel)
+    end
+"#;
+
+prefork_full_ui_case! {
+fn blocked_dead_panels_publish_error_without_blocking_living_player(env: &WowLuaEnv) {
+    env.exec(DEAD_PANEL).unwrap();
+}
+}
+
 const ROLE_CHECK: &str = r#"
 A_Admin.SetLFGRoleCheck(LE_LFG_CATEGORY_LFD, 1, 5, 5, false)
 A_Admin.FireEvent('LFG_ROLE_CHECK_SHOW', false)

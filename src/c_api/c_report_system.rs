@@ -14,6 +14,9 @@ use rilua::{LuaResult, Val};
 
 pub(crate) fn register_c_report_system_surface(state: &mut LuaState) -> LuaResult<()> {
     let table_ref = ensure_namespace(state, "C_ReportSystem")?;
+    if ACTIVE == ClientProfile::Retail {
+        table_set_rust_fn_static(state, table_ref, "SendReport", send_report)?;
+    }
     table_set_rust_fn_static(
         state,
         table_ref,
@@ -25,18 +28,15 @@ pub(crate) fn register_c_report_system_surface(state: &mut LuaState) -> LuaResul
         // VERIFIED: Both profiles declare these queries in ReportSystemDocumentation.lua:11,41,56.
         register_minor_categories(state, table_ref)?;
         table_set_rust_fn_static(state, table_ref, "CanReportPlayer", can_report_player)?;
-        table_set_rust_fn_static(
-            state,
-            table_ref,
-            "GetMajorCategoriesForReportType",
-            major_categories,
-        )?;
-        table_set_rust_fn_static(
-            state,
-            table_ref,
-            "GetMajorCategoryString",
-            major_category_string,
-        )?;
+        for (name, handler) in [
+            (
+                "GetMajorCategoriesForReportType",
+                major_categories as rilua::RustFn,
+            ),
+            ("GetMajorCategoryString", major_category_string),
+        ] {
+            table_set_rust_fn_static(state, table_ref, name, handler)?;
+        }
     }
     Ok(())
 }
@@ -170,6 +170,68 @@ fn send_report_player(state: &mut LuaState) -> LuaResult<u32> {
     };
 
     queue_report_result(state, &report.report_type);
+    Ok(0)
+}
+
+/// INFERRED: an accepted local submission records the report and delivers the
+/// documented synchronous result; there is no external report transport.
+#[derive(Debug)]
+pub struct SubmittedReport {
+    pub report_type: u32,
+    pub major_category: u32,
+    pub minor_flags: u32,
+    pub comment: String,
+    pub target_guid: Option<String>,
+    pub battle_net_id: Option<u32>,
+    pub crafting_order_id: Option<String>,
+}
+
+fn read_report_number(state: &mut LuaState, table: Val, key: &str) -> LuaResult<u32> {
+    let value = crate::lua_api::methods::table_get(state, table, key);
+    match value {
+        Val::Num(number)
+            if number.fract() == 0.0 && (0.0..=f64::from(u32::MAX)).contains(&number) =>
+        {
+            Ok(number as u32)
+        }
+        _ => Err(rilua::runtime_error(format!("invalid report field {key}"))),
+    }
+}
+
+fn read_report_string(state: &mut LuaState, table: Val, key: &str) -> Option<String> {
+    let value = crate::lua_api::methods::table_get(state, table, key);
+    crate::lua_api::methods::val_to_string(state, value)
+}
+
+fn read_report(state: &mut LuaState) -> LuaResult<SubmittedReport> {
+    let info = crate::lua_bridge::stack_val(state, 1);
+    let location = crate::lua_bridge::stack_val(state, 2);
+    if !matches!(info, Val::Table(_)) || !matches!(location, Val::Table(_) | Val::Nil) {
+        return Err(rilua::runtime_error(
+            "expected report and optional player location tables",
+        ));
+    }
+    Ok(SubmittedReport {
+        report_type: read_report_number(state, info, "reportType")?,
+        major_category: read_report_number(state, info, "majorCategory")?,
+        minor_flags: read_report_number(state, info, "minorCategoryFlags")?,
+        comment: read_report_string(state, info, "comment").unwrap_or_default(),
+        target_guid: read_report_string(state, location, "guid"),
+        battle_net_id: read_report_number(state, location, "battleNetID").ok(),
+        crafting_order_id: read_report_string(state, info, "craftingOrderID"),
+    })
+}
+
+fn send_report(state: &mut LuaState) -> LuaResult<u32> {
+    let report = read_report(state)?;
+    let report_type = report.report_type;
+    borrow_state_mut(state)?.submitted_reports.push(report);
+    // ReportSystemConstantsDocumentation.lua:143, ReportSystemDocumentation.lua:160.
+    crate::lua_api::globals::state_backed_queries::dispatch_event_now(
+        state,
+        "REPORT_PLAYER_RESULT",
+        &[Val::Num(0.0), Val::Num(report_type.into())],
+    )?;
     Ok(0)
 }
 

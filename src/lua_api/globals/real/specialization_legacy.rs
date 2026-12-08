@@ -54,10 +54,23 @@ const LEGACY_SPECIALIZATION_GLOBALS: &[(&str, RustLuaFn)] = &[
     ("GetLFGStringFromEnum", get_lfg_string_from_enum),
     ("SetSpecialization", set_specialization),
     ("AreTalentsLocked", are_talents_locked),
+    #[cfg(feature = "client-retail")]
+    ("IsSpecializationActivateSpell", is_activation_spell),
     // Forever PlayerScriptDocumentation.lua:143–145.
     #[cfg(feature = "client-wowforever")]
     ("ConfirmTalentWipe", super::talent_wipe::confirm_wipe),
 ];
+
+// INFERRED: original interruption handler distinguishes the spell used by our activation cast.
+#[cfg(feature = "client-retail")]
+fn is_activation_spell(state: &mut LuaState) -> LuaResult<u32> {
+    use crate::lua_bridge::FromStack;
+    let spell = u32::from_stack(state, 1)?;
+    state.push(Val::Bool(
+        spell == crate::c_api::c_spec::SPEC_ACTIVATION_SPELL_ID,
+    ));
+    Ok(1)
+}
 
 pub(crate) fn register_legacy_specialization_globals(state: &mut LuaState) -> LuaResult<()> {
     for (name, rust_fn) in LEGACY_SPECIALIZATION_GLOBALS {

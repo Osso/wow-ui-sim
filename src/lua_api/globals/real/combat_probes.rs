@@ -97,7 +97,17 @@ fn get_pvp_timer(state: &mut LuaState) -> LuaResult<u32> {
     Ok(1)
 }
 
+// PlayerScriptDocumentation.lua:1144. INFERRED: host supplies the active visual state.
+fn is_insane(state: &mut LuaState) -> LuaResult<u32> {
+    let active = borrow_state(state)?.player.insane;
+    state.push(Val::Bool(active));
+    Ok(1)
+}
+
 pub fn register_all(lua: &mut rilua::Lua) -> crate::Result<()> {
+    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail {
+        LuaApiMut::register_function(lua, "IsInsane", is_insane)?;
+    }
     LuaApiMut::register_function(lua, "InCombatLockdown", in_combat_lockdown)?;
     LuaApiMut::register_function(lua, "IsEncounterInProgress", is_encounter_in_progress)?;
     LuaApiMut::register_function(lua, "IsResting", is_resting)?;

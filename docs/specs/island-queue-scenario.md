@@ -7,6 +7,7 @@ VERIFIED: Retail and Forever declare `C_IslandsQueue` in `IslandsQueueUIDocument
 - [x] INFERRED: `A_Admin.SetIslandsQueueScenario` supplies capacity, weekly quest ID and ordered difficulty rows. The original selector shows the matching group capacity label and the original weekly quest records the supplied quest.
 - [x] INFERRED: calling the original preload method requests every supplied difficulty's preview quest in order. `A_Admin.GetIslandRewardRequests()` returns the pending local request sequence from that scenario.
 - [x] INFERRED: the original close handler clears the IslandQueue interaction without clearing unrelated interactions.
+- [x] INFERRED (Retail): `QueueForIsland(difficultyID)` records a local request for a supplied difficulty. The original `Blizzard_IslandsQueueUI.lua:201` calls it on queue click. `A_Admin.GetIslandQueueRequests()` reads the ordered requests. `IslandsQueueUIDocumentation.lua:42–50` declares the interface; native server acceptance and timing are UNKNOWN. The test `retail_visible_ui_audit6::island_queue_submits_selected_difficulties` exercises two distinct choices.
 
 ## How it works
 

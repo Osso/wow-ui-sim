@@ -1,3 +1,7 @@
+## [2026-12-08] implementation | Retail quest, input and basic API consumers
+
+[Selected original Retail consumer routes](investigations/consumer-selection-and-red-proof.md#retail-original-quest-input-specialization-reporting-and-item-consumers) record ten API selections, the hex importer correction, and native evidence limits.
+
 ## [2026-12-07] implementation | Retail tutorial, guild, listing, and collection consumers
 
 Recorded the ten Retail API consumer routes in [[consumer-selection-and-red-proof]].

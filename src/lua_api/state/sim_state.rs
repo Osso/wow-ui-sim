@@ -407,6 +407,7 @@ pub struct SimState {
     pub(crate) report_minor_categories:
         HashMap<(u32, u32), crate::c_api::c_report_system::MinorCategoryPolicy>,
     pub pending_player_reports: HashMap<i64, PendingPlayerReport>,
+    pub submitted_reports: Vec<crate::c_api::c_report_system::SubmittedReport>,
     pub message_frames: HashMap<u64, MessageFrameData>,
     pub on_update_frames: HashSet<u64>,
     /// Explicit ScrollFrame range requests, drained after OnUpdate and animations.

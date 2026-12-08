@@ -337,6 +337,8 @@ pub struct PlayerState {
     pub wants_altered_form: bool,
     /// True when the player is currently in their alternate form (e.g. worgen, druid).
     pub is_alternate_form: bool,
+    /// Supplied priest insanity visual state (native activation rules unknown).
+    pub insane: bool,
     /// True when the alternate form is the default/native form.
     pub alternate_form_is_default: bool,
     /// True when the player is eligible for the New Player Experience.

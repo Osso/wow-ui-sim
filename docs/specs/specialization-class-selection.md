@@ -1,5 +1,7 @@
 # Specialization class selection
 
+INFERRED (Retail 12.1.5): `IsSpecializationActivateSpell(spellID)` recognizes the existing modeled specialization activation cast (`SPEC_ACTIVATION_SPELL_ID`); the original `Blizzard_PlayerSpells/ClassSpecializations/Blizzard_ClassSpecializationsFrame.lua:185-189` releases the disabled overlay only for interruptions or failures of that spell. No matching generated declaration was found. Native membership of other spell IDs is UNKNOWN. Test: `retail_visible_ui_audit6::specialization_overlay_distinguishes_interrupted_spell`.
+
 `C_SpecializationInfo.GetSpecializationInfo` accepts the optional seventh `classID` argument added by the pinned [12.0.0 source contract](../../data/patch-api/sources/12.0.0-register.json). `src/c_api/c_spec.rs` resolves explicit class selections using existing specialization records, without changing player state.
 
 ## What it must do
