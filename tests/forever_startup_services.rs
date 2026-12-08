@@ -1278,7 +1278,14 @@ fn lane22_benchmark_slash_command_sets_and_clears_mode() {
 fn assert_ping_action_observations(field: &str, first: u32, second: u32) {
     let env = ping_ui();
     env.exec(&format!("PingActionField = {field:?}; PingFirst = {first}; PingSecond = {second}")).unwrap();
+    supply_ping_kit(&env, "Enum.PingSubjectType.ActionReady", "Assist");
+    supply_ping_kit(&env, "Enum.PingSubjectType.ActionOnCooldown", "Attack");
     env.exec_rilua_secure(PING_ACTION_OBSERVATIONS).unwrap();
+}
+
+fn supply_ping_kit(env: &WowLuaEnv, expression: &str, name: &str) {
+    let id = env.eval(&format!("return {expression}")).unwrap();
+    env.state().borrow_mut().ping_texture_kits.by_type.insert(id, name.into());
 }
 
 const PING_ACTION_OBSERVATIONS: &str = r#"
@@ -1288,8 +1295,6 @@ const PING_ACTION_OBSERVATIONS: &str = r#"
     SetCVar('enablePings', 1)
     A_Admin.SetPingActionObservation(PingActionField, PingFirst, Enum.PingSubjectType.ActionReady)
     A_Admin.SetPingActionObservation(PingActionField, PingSecond, Enum.PingSubjectType.ActionOnCooldown)
-    A_Admin.SetPingTextureKit(Enum.PingSubjectType.ActionReady, 'Assist')
-    A_Admin.SetPingTextureKit(Enum.PingSubjectType.ActionOnCooldown, 'Attack')
     Manager:SendPing(nil, {[PingActionField] = PingFirst}, 340, 340)
     Manager:SendPing(nil, {[PingActionField] = PingSecond}, 540, 340)
     assert(#PingErrors == 1)
@@ -1331,12 +1336,12 @@ fn lane22_immediate_world_ping_selects_at_cursor() {
     let env = ping_ui();
     let height = env.state().borrow().screen_height;
     env.state().borrow_mut().mouse_position = Some((850.0, height - 650.0));
+    supply_ping_kit(&env, "Enum.PingSubjectType.AlertNotThreat", "Assist");
     env.exec_rilua_secure(r#"
         Manager:SendContextualWorldPing(850, 650)
         assert(#PingErrors == 1 and PingErrors[1] == PING_FAILED_GENERIC)
         A_Admin.SetPingWorldHit(950, 650, UnitGUID('player'))
-        A_Admin.SetPingTextureKit(Enum.PingSubjectType.AlertNotThreat, 'Assist')
-    "#).unwrap();
+        "#).unwrap();
     let height = env.state().borrow().screen_height;
     env.state().borrow_mut().mouse_position = Some((950.0, height - 650.0));
     env.exec_rilua_secure("Manager:SendContextualWorldPing(950, 650); assert(#PingErrors == 1); assert(Manager.pingSpotPool:GetNumActive() == 1)").unwrap();
