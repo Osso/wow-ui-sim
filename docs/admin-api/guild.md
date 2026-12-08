@@ -98,7 +98,7 @@ The setter and default are INFERRED R88g9 (native evidence pending).
 
 Supplies one guild rank's bank permissions and selects that rank. `rank` is 1–10. `moneyPerDay` is copper; negative values represent unlimited allowance. Each of `tabRights` and `tabStacksPerDay` must contain six numbers. Rights use bit 1 for view, bit 2 for deposit and bit 4 for edit-tab-info; stack limits must be nonnegative. A zero money limit means the player cannot withdraw guild-bank money. `canRepair` supplies the result of `CanGuildBankRepair()`. The bank UI updates when this input changes.
 
-Without supplied permissions, both withdrawal getters return 0, and `CanWithdrawGuildBankMoney()` and `CanEditGuildBankTabInfo()` return false on Retail and Forever. On Forever, this host input also seeds the player's current allowance; subsequent withdrawals do not change the selected rank's configured limit. See [Forever guild-bank money withdrawals](../specs/forever-guild-bank-money-withdrawal.md).
+Without supplied permissions, both withdrawal getters return 0, and `CanWithdrawGuildBankMoney()` and `CanEditGuildBankTabInfo()` return false on Retail and Forever. On Retail and Forever, this host input also seeds the player's current allowance; subsequent withdrawals do not change the selected rank's configured limit. See [Retail Guild Bank money transfers](../specs/retail-guild-bank-money.md) and [Forever guild-bank money withdrawals](../specs/forever-guild-bank-money-withdrawal.md).
 
 ### A_Admin.OpenGuildBank()
 
