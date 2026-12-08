@@ -959,3 +959,49 @@ fn forever_original_ui_error_requests_supplied_vocal_kits() {
         }
     });
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_color_loader_uses_recovered_catalog() {
+    use crate::common::blizzard_addon_harness::with_blizzard_addon_closure;
+    with_blizzard_addon_closure(&["Blizzard_SharedXMLBase"], &[], |env, _| {
+        env.exec(RECOVERED_COLORS).unwrap();
+    });
+}
+
+#[cfg(feature = "client-wowforever")]
+const RECOVERED_COLORS: &str = r#"
+    local colors = C_UIColor.GetColors()
+    assert(#colors == 337, 'missing recovered catalog')
+    local function check(tag, expected)
+        local row
+        for _, v in ipairs(colors) do if v.baseTag == tag then row=v; break end end
+        assert(row and row.color:GetRGBA())
+        assert(row.color ~= _G[tag] and _G[tag]:GenerateHexColor():lower() == expected)
+        assert(row.color:GenerateHexColor():lower() == expected)
+    end
+    check('NORMAL_FONT_COLOR', 'ffffd200')
+    check('RED_FONT_COLOR','ffff2020')
+    local red=0
+    for _, row in ipairs(colors) do if row.baseTag=='PURE_RED_COLOR' then red=red+1 end end
+    assert(red==2)
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn forever_original_ui_error_uses_recovered_race_voice_catalog() {
+    use crate::common::blizzard_addon_harness::with_blizzard_addon_closure;
+    with_blizzard_addon_closure(&["Blizzard_UIErrorsFrame"], &[], |env, _| {
+        env.exec("SetCVar('Sound_EnableAllSound', '1'); SetCVar('Sound_EnableDialog', '1'); SetCVar('Sound_EnableErrorSpeech', '1')").unwrap();
+        for (race, sex, kit) in [(0,2,1875), (2,3,1654)] {
+            let mut sim = env.state().borrow_mut();
+            sim.player.race_index=race;
+            sim.player.sex=sex;
+            sim.last_sound_kit_requested=None;
+            drop(sim);
+            env.exec("UIErrorsFrame:Clear(); A_Admin.SetGameMessageInfo(LE_GAME_ERR_INV_FULL, 'ERR_INV_FULL', 9999, 0); UIErrorsFrame:TryDisplayMessage(LE_GAME_ERR_INV_FULL, ERR_INV_FULL, 1, 0, 0)").unwrap();
+            assert_eq!(env.eval::<i32>("return UIErrorsFrame:GetNumMessages()").unwrap(),1);
+            assert_eq!(env.state().borrow().last_sound_kit_requested, Some(kit));
+        }
+    });
+}

@@ -517,3 +517,86 @@ fn boolean_toy_collection_changes_original_icon() {
     "#
     ));
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_merchant_currency_hover_uses_current_observation() {
+    replay(MERCHANT_CURRENCY_HOVER);
+}
+
+#[cfg(feature = "client-wowforever")]
+const MERCHANT_CURRENCY_HOVER: &str = r#"
+for _, row in ipairs({{1602,456},{2245,654},{1792,123},{515,321}}) do
+    local id, quantity = unpack(row)
+    A_Admin.SetCurrencyQuantityObservation(string.format('{"currencyId":%d,"quantity":%d,"maxQuantity":1000,"quantityEarnedThisWeek":0,"maxWeeklyQuantity":0,"totalEarned":0,"useTotalEarnedForMaxQty":false}', id, quantity))
+    A_Admin.SetMerchantCurrencies('['..id..']')
+    A_Admin.OpenMerchant(false); A_Admin.AdvanceTime(.9)
+    local f = MerchantToken1
+    assert(f:IsVisible() and f.currencyID == id)
+    GameTooltip:Hide(); GameTooltip:ClearHandlerInfo(); GameTooltip:ClearLines()
+    A_Admin.SetMouseOverFrame(f); f:GetScript('OnEnter')(f)
+    A_Admin.AdvanceTime(.3)
+    local data=GameTooltip:GetPrimaryTooltipData()
+    local info=C_CurrencyInfo.GetCurrencyInfo(id)
+    assert(info.quantity == quantity)
+    assert(GameTooltip:IsVisible() and GameTooltip:NumLines()>0, 'blank footer tooltip for '..id)
+    assert(GameTooltip:GetLeftLine(1):GetText() == info.name, 'footer title for '..id)
+    assert(data.id == id and data.quantity == quantity, 'stale footer quantity for '..id)
+    HideUIPanel(MerchantFrame)
+end
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_repair_all_clears_broken_equipment_warning() {
+    replay(REPAIR_ALL_ALERT);
+}
+
+#[cfg(feature = "client-wowforever")]
+const REPAIR_ALL_ALERT: &str = r#"
+A_Admin.ClearBags(); A_Admin.SetMoney(1000000)
+for _, item in ipairs({1728,7005}) do
+    A_Admin.EquipItem(16,item); A_Admin.SetEquippedItemDurability(16,0,100)
+    A_Admin.OpenMerchant(true); A_Admin.AdvanceTime(.9)
+    assert(DurabilityFrame:IsVisible() and DurabilityFrame.anyItemBroken)
+    A_Admin.SetMouseOverFrame(DurabilityFrame)
+    DurabilityFrame:GetScript('OnEnter')(DurabilityFrame)
+    assert(GameTooltip:IsVisible() and GameTooltip:NumLines()>1)
+    local money, cost=GetMoney(), GetRepairAllCost()
+    assert(cost>0 and MerchantRepairAllButton:IsEnabled())
+    MerchantRepairAllButton:Click(); A_Admin.AdvanceTime(.9)
+    assert(GetInventoryItemDurability(16)==100 and GetMoney()==money-cost)
+    assert(GetRepairAllCost()==0 and GetInventoryAlertStatus(9)==nil)
+    assert(not DurabilityFrame:IsVisible() and not DurabilityFrame.anyItemBroken, 'stale broken warning')
+    HideUIPanel(MerchantFrame)
+end
+"#;
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_repair_hammer_repairs_equipped_items_without_pickup() {
+    replay(REPAIR_EQUIPPED);
+}
+
+#[cfg(feature = "client-wowforever")]
+const REPAIR_EQUIPPED: &str = r#"
+A_Admin.ClearBags(); A_Admin.SetMoney(1000000)
+A_Admin.EquipItem(16,1728); A_Admin.SetEquippedItemDurability(16,0,100)
+A_Admin.OpenMerchant(true); ToggleCharacter('PaperDollFrame'); A_Admin.AdvanceTime(.9)
+local f,b=CharacterMainHandSlot,MerchantRepairItemButton
+assert(f:IsVisible() and b:IsVisible() and b:IsEnabled())
+b:Click(); assert(InRepairMode())
+local previous
+for _, item in ipairs({1728,7005}) do
+    A_Admin.EquipItem(16,item); A_Admin.SetEquippedItemDurability(16,0,100)
+    local money,cost=GetMoney(),GetRepairAllCost()
+    assert(cost>0 and (not previous or cost~=previous)); previous=cost
+    f:Click('LeftButton'); A_Admin.AdvanceTime(.9)
+    assert(GetInventoryItemID('player',16)==item, 'repair cursor picked up equipment')
+    assert(GetInventoryItemDurability(16)==100 and GetMoney()==money-cost)
+    assert(GetRepairAllCost()==0 and GetCursorInfo()==nil and InRepairMode())
+end
+b:Click(); assert(not InRepairMode())
+f:Click('LeftButton'); assert(GetCursorInfo()=='item')
+f:Click('LeftButton'); assert(GetCursorInfo()==nil and GetInventoryItemID('player',16)==7005)
+"#;
