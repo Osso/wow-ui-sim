@@ -101,8 +101,11 @@ fn dispatch_event_clean(state: &mut LuaState, event_name: &str, args: &[Val]) ->
 }
 
 fn get_money(state: &mut LuaState) -> LuaResult<u32> {
-    let money = borrow_state(state)?.player.money;
-    state.push(Val::Num(money as f64));
+    let money = {
+        let sim = borrow_state(state)?;
+        sim.player.money as f64 + super::trade_verbs::retail_trade_money_reservations(&sim)
+    };
+    state.push(Val::Num(money));
     Ok(1)
 }
 
