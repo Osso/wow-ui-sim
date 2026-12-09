@@ -1690,14 +1690,14 @@ fn submit_real_character_creation(env: &WowLuaEnv) {
         r#"
             local args = __creationSubmitCalls[1]
             assert(args[2] == CharacterCreateFrame:GetSelectedSurname())
-            assert(args[3] == ZoneChoiceFrame.useNPE)
-            assert(args[4] == RaceAndClassFrame:GetCreateCharacterFaction())
+            assert(args[3] == CharacterCreateFrame.ZoneChoiceFrame.useNPE)
+            assert(args[4] == CharacterCreateFrame.RaceAndClassFrame:GetCreateCharacterFaction())
         "#
     } else {
         r#"
             local args = __creationSubmitCalls[1]
-            assert(args[2] == ZoneChoiceFrame.useNPE)
-            assert(args[3] == RaceAndClassFrame:GetCreateCharacterFaction())
+            assert(args[2] == CharacterCreateFrame.ZoneChoiceFrame.useNPE)
+            assert(args[3] == CharacterCreateFrame.RaceAndClassFrame:GetCreateCharacterFaction())
         "#
     })
     .unwrap();
