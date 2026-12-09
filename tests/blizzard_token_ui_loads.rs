@@ -141,7 +141,10 @@ fn assert_original_currency_input_clamp(currency: i32, expected: i32) {
         "#,
     ))
     .unwrap();
+    #[cfg(feature = "client-retail")]
     env.complete_account_currency_request(Vec::new()).unwrap();
+    #[cfg(feature = "client-wowforever")]
+    env.exec("A_Admin.CompleteAccountCurrencyData()").unwrap();
     open_currency_transfer_input(&env, currency);
     assert_currency_input_clamp(&env, currency, expected);
 }
