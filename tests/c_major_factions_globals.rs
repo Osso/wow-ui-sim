@@ -473,3 +473,39 @@ const VISIBLE_TOASTS: &str = r#"
     A_Admin.AdvanceTime(1.1)
     assert(TopBannerMgr.currentBanner.frame == MajorFactionsRenownToast)
 "#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+fn toast_reward(id: i64, order: i32, icon: i64, text: &str, collected: Option<bool>) -> wow_ui_sim::c_api::c_major_factions::RenownRewardInfo {
+    wow_ui_sim::c_api::c_major_factions::RenownRewardInfo {
+        renown_reward_id: id,
+        ui_order: order,
+        is_account_unlock: false,
+        item_id: None,
+        spell_id: None,
+        mount_id: None,
+        transmog_id: None,
+        transmog_set_id: None,
+        title_mask_id: None,
+        transmog_illusion_source_id: None,
+        icon: Some(icon),
+        name: Some(text.into()),
+        description: Some(text.into()),
+        toast_description: Some(text.into()),
+        reward_type: None,
+        is_collected: collected,
+    }
+}
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_renown_toast_preserves_reward_order() {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_MajorFactions"]);
+    let first = toast_reward(1641, 1, 7506241, "House Decor Available", Some(false));
+    let second = toast_reward(1784, 0, 1394947, "Amani Spoils Unlocked", None);
+    for (rows, expected) in [(vec![first.clone(), second.clone()], "House Decor Available|nAmani Spoils Unlocked"), (vec![second, first], "Amani Spoils Unlocked|nHouse Decor Available")] {
+        let icon = rows[0].icon.unwrap();
+        env.state().borrow_mut().major_faction_renown_rewards.insert((2696, 3), rows);
+        env.exec(&format!("MajorFactionsRenownToast:SetupRewardVisuals(2696,3); assert(MajorFactionsRenownToast.RewardIcon:GetTexture()=={icon}); assert(MajorFactionsRenownToast.RewardDescription:GetText()=={expected:?})")).unwrap();
+    }
+    env.exec("local rows = C_MajorFactions.GetRenownRewardsForLevel(2696,3); assert(rows[1].isCollected == nil and rows[2].isCollected == false)").unwrap();
+}

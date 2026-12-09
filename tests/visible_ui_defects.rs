@@ -2163,10 +2163,12 @@ fn original_achievement_row_reads_reward_and_points_fields() {
 #[cfg(feature = "client-retail")]
 const ACHIEVEMENT_REWARD_FIELDS: &str = r#"
     ToggleAchievementFrame(false)
-    local row = CreateFrame('Button', nil, AchievementFrame, 'AchievementTemplate')
+    A_Admin.SetManualClock(100)
     for _, sample in ipairs({{6, 15, ''}, {776, 100, 'Fixture reward'}}) do
         local id, points, text = unpack(sample)
-        row:Init({id = id})
+        AchievementFrame_SelectAchievement(id,true)
+        A_Admin.AdvanceTime(.3)
+        local row = assert(AchievementFrameAchievements.ScrollBox:FindFrameByPredicate(function(_, d) return d.id == id end))
         assert(row.Reward:IsShown() == (text ~= ''))
         assert(row.RewardBackground:IsShown() == (text ~= ''))
         if text ~= '' then assert(row.Reward:GetText() == text) end
