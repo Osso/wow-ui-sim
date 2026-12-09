@@ -1104,3 +1104,44 @@ fn load_panel_harness_addons(env: &WowLuaEnv, ui: &std::path::Path) {
             .unwrap_or_else(|error| panic!("{addon_name} should load in panel harness: {error}"));
     }
 }
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_class_color_cache_uses_base_color_bytes() {
+    let env = load_achievement_ui_consumer();
+    env.exec(r#"
+        local function check(class, expected)
+            local r,g,b,hex = GetClassColor(class)
+            assert(math.floor(r*255+.5)==expected[1])
+            assert(math.floor(g*255+.5)==expected[2])
+            assert(math.floor(b*255+.5)==expected[3])
+            assert(hex == expected[4], class .. ': ' .. tostring(hex))
+        end
+        check('PALADIN', {244,140,186,'fff48cba'})
+        check('MAGE', {63,199,235,'ff3fc7eb'})
+        assert(select('#', C_ClassColor.GetClassColor('NOT_A_CLASS')) == 0)
+        check('NOT_A_CLASS', {255,255,255,'ffffffff'})
+    "#).unwrap();
+}
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_forever_pet_card_empty_base_text_and_tuple_counts() {
+    let env = load_achievement_ui_consumer();
+    env.exec(r#"
+        assert(C_AddOns.LoadAddOn('Blizzard_Collections'))
+        ToggleCollectionsJournal(2)
+        for _, row in ipairs({{39,'Mechanical Squirrel'}, {40,'Bombay Cat'}}) do
+            C_PetJournal.SetSearchFilter(row[2]); A_Admin.AdvanceTime(.4)
+            local id, species = C_PetJournal.GetPetInfoByIndex(1)
+            assert(species == row[1] and id)
+            PetJournal_ShowPetCardByID(id)
+            local card = PetJournalPetCard.PetInfo
+            assert(card.name:GetText() == row[2] and card.sourceText == '')
+            GameTooltip:Hide(); card:GetScript('OnEnter')(card)
+            assert(not GameTooltip:IsShown(), 'empty source must not open portrait tooltip')
+            assert(select('#', C_PetJournal.GetPetInfoByPetID(id)) == 18)
+        end
+        assert(select('#', C_PetJournal.GetPetInfoByPetID('missing')) == 0)
+    "#).unwrap();
+}

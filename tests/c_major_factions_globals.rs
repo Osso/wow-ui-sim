@@ -569,3 +569,29 @@ const JOURNEY_REWARD_CARDS: &str = r#"
     assert(cards['House Decor Available'] == true)
     assert(cards['Amani Spoils Unlocked'] == false)
 "#;
+
+#[cfg(any(feature = "client-retail", feature = "client-wowforever"))]
+#[test]
+fn original_major_faction_unlock_toast_distinguishes_missing_color() {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_MajorFactions"]);
+    let mut absent = sample_faction(2507);
+    absent.faction_font_color = Default::default();
+    let present = sample_faction(2511);
+    env.state().borrow_mut().major_factions.extend([(2507, absent), (2511,present)]);
+    env.exec(r#"
+        local toast = MajorFactionUnlockToast
+        local missing = C_MajorFactions.GetMajorFactionData(2507)
+        assert(missing.factionFontColor == nil, 'absent color is not a black color export')
+        toast:PlayMajorFactionUnlockToast(2507)
+        local r,g,b = toast.FactionName:GetTextColor()
+        local hr,hg,hb = HIGHLIGHT_FONT_COLOR:GetRGB()
+        assert(r==hr and g==hg and b==hb)
+        toast:StopBanner()
+        local present = C_MajorFactions.GetMajorFactionData(2511)
+        assert(present.factionFontColor and present.factionFontColor.color)
+        toast:PlayMajorFactionUnlockToast(2511)
+        r,g,b = toast.FactionName:GetTextColor()
+        assert(r==1 and g==1 and b==1)
+        toast:StopBanner()
+    "#).unwrap();
+}
