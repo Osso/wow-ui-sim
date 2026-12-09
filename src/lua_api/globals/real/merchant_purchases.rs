@@ -256,12 +256,9 @@ fn empty_purchase_slot(sim: &SimState, (bag, slot): (i32, i32)) -> Option<(i32, 
 
 fn buy_merchant_item(state: &mut LuaState) -> LuaResult<u32> {
     let index = i64::from_stack(state, 1)?;
-    // VERIFIED R88h234: generic Retail checkout clears the merchant cursor
-    // before offer lookup. Owned-item custody is not part of this route model.
-    if crate::client_profile::ACTIVE == crate::client_profile::ClientProfile::Retail
-        && cursor_model::current_mode(state)? == cursor_model::MODE_MERCHANT
-    {
-        cursor_model::clear(state)?;
+    #[cfg(feature = "client-retail")]
+    if !cancel_cursor_for_generic_checkout(state)? {
+        return Ok(0);
     }
     let quantity = Option::<u32>::from_stack(state, 2)?.unwrap_or(1);
     let bought = purchase(&mut *borrow_state_mut(state)?, index, quantity, None);
@@ -269,6 +266,22 @@ fn buy_merchant_item(state: &mut LuaState) -> LuaResult<u32> {
         fire_purchase(state, bag, currency)?;
     }
     Ok(0)
+}
+
+// VERIFIED (R88h234/R88h235): discard the armed offer or cancel an owned
+// pickup before resolving the requested offer, even if that offer is absent.
+#[cfg(feature = "client-retail")]
+fn cancel_cursor_for_generic_checkout(state: &mut LuaState) -> LuaResult<bool> {
+    match cursor_model::current_mode(state)? {
+        cursor_model::MODE_ITEM => {
+            crate::lua_api::globals::inventory_verbs::cancel_cursor_payload(state)
+        }
+        cursor_model::MODE_MERCHANT => {
+            cursor_model::clear(state)?;
+            Ok(true)
+        }
+        _ => Ok(true),
+    }
 }
 
 /// VERIFIED R88h234: request the chosen bag slot before clearing the cursor.
