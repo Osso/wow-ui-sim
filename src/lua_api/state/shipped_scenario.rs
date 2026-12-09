@@ -45,7 +45,7 @@ impl SimState {
     fn seed_forever_character(&mut self) {
         let level = 20; // Authored Westfall leveling scenario, not native default.
         self.player.level = level;
-        self.player.effective_level = level;
+        self.player.effective_level = 0; // Unscaled: effective level follows the actual level.
         self.update_class_stances();
         self.player.item_level = 20.0;
         self.player.equipped_items = crate::lua_api::state_defaults::forever_equipment();

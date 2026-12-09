@@ -1375,7 +1375,12 @@ fn publish_forever_level_refresh(state: &mut LuaState, previous: i32, level: i32
 
 fn set_player_effective_level(state: &mut LuaState) -> LuaResult<u32> {
     let level = i32::from_stack(state, 1)?;
-    borrow_state_mut(state)?.player.effective_level = level;
+    let previous = std::mem::replace(&mut borrow_state_mut(state)?.player.effective_level, level);
+    // INFERRED supplied-state notification; native effective-only transitions are unknown (R88h255).
+    if cfg!(feature = "client-wowforever") && previous != level {
+        let player = crate::lua_api::methods::create_string(state, "player");
+        super::state_backed_queries::dispatch_event_now(state, "UNIT_LEVEL", &[player])?;
+    }
     Ok(0)
 }
 
@@ -1533,11 +1538,17 @@ fn set_spec_selection_enabled(state: &mut LuaState) -> LuaResult<u32> {
 fn set_spellbook_item_low_rank(state: &mut LuaState) -> LuaResult<u32> {
     let spell_id = u32::from_stack(state, 1)?;
     let low_rank = bool::from_stack(state, 2)?;
-    let mut state = borrow_state_mut(state)?;
-    if low_rank {
-        state.spellbook_low_rank.insert(spell_id);
-    } else {
-        state.spellbook_low_rank.remove(&spell_id);
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        if low_rank {
+            sim.spellbook_low_rank.insert(spell_id)
+        } else {
+            sim.spellbook_low_rank.remove(&spell_id)
+        }
+    };
+    // INFERRED host notification: R88h255 verifies the stock refresh, not native emission.
+    if cfg!(feature = "client-wowforever") && changed {
+        super::state_backed_queries::dispatch_event_now(state, "SPELLS_CHANGED", &[])?;
     }
     Ok(0)
 }

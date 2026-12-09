@@ -110,9 +110,18 @@ pub(super) fn set_player_present(state: &mut LuaState) -> LuaResult<u32> {
 pub(super) fn set_pvp_timer(state: &mut LuaState) -> LuaResult<u32> {
     let running = bool::from_stack(state, 1)?;
     let deadline_ms = u32::from_stack(state, 2)?;
-    let mut sim = borrow_state_mut(state)?;
-    sim.pvp_timer_running = running;
-    sim.pvp_timer_deadline_ms = deadline_ms;
+    let changed = {
+        let mut sim = borrow_state_mut(state)?;
+        let changed = sim.pvp_timer_running != running || sim.pvp_timer_deadline_ms != deadline_ms;
+        sim.pvp_timer_running = running;
+        sim.pvp_timer_deadline_ms = deadline_ms;
+        changed
+    };
+    // INFERRED host notification; UnitDocumentation.lua:4024 documents unitTarget (R88h255).
+    if cfg!(feature = "client-wowforever") && changed {
+        let player = crate::lua_api::methods::create_string(state, "player");
+        dispatch_event_now(state, "PVP_TIMER_UPDATE", &[player])?;
+    }
     Ok(0)
 }
 

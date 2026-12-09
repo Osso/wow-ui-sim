@@ -93,7 +93,7 @@ fn register_unit_queries(state: &mut LuaState) {
     set_global(state, "UnitNameUnmodified", unit_name_unmodified);
     set_global(state, "UnitClass", unit_class);
     set_global(state, "UnitLevel", unit_level);
-    set_global(state, "UnitEffectiveLevel", unit_level);
+    set_global(state, "UnitEffectiveLevel", unit_effective_level);
     set_global(state, "UnitClassification", unit_classification);
     set_global(state, "UnitCreatureType", unit_creature_type);
     set_global(
@@ -700,6 +700,23 @@ fn unit_level(state: &mut LuaState) -> LuaResult<u32> {
     };
     state.push(Val::Num(level as f64));
     Ok(1)
+}
+
+fn unit_effective_level(state: &mut LuaState) -> LuaResult<u32> {
+    if cfg!(feature = "client-wowforever") {
+        let unit = Option::<String>::from_stack(state, 1)?.unwrap_or_default();
+        let supplied = {
+            let sim = borrow_state(state)?;
+            (canonical_raid_player(&sim, &unit) == "player")
+                .then_some(sim.player.effective_level)
+                .filter(|level| *level != 0)
+        };
+        if let Some(level) = supplied {
+            state.push(Val::Num(f64::from(level)));
+            return Ok(1);
+        }
+    }
+    unit_level(state)
 }
 
 fn unit_class(state: &mut LuaState) -> LuaResult<u32> {
