@@ -417,7 +417,7 @@ fn lane84_inbox_displays_canceled_and_expired_crafting_orders(env: &WowLuaEnv) {
 const LANE84_OFFER_ROWS: &str = r#"
     QuestInfo_Display(QUEST_TEMPLATE_REWARD, QuestRewardScrollChildFrame, QuestFrameCompleteQuestButton, QuestFrame_GetMaterial())
     local shown = {}
-    for _, row in ipairs(QuestInfoFrame.rewardsFrame.activeRewardElements) do
+    for _, row in ipairs(QuestInfoFrame.rewardsFrame.RewardButtons) do
         if row:IsShown() and row.type == 'choice' and row.objectType == 'currency' then
             shown[row.currencyInfo.currencyID] = tonumber(row.Count:GetText())
         end
