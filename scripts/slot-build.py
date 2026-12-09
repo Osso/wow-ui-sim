@@ -304,11 +304,30 @@ MIN_MEM_AVAILABLE_BYTES = 12 * 1024**3
 LANE_CARGO_JOBS = "3"
 
 
-def with_lane_jobs(cargo):
-    """Cap caller -j/--jobs before `--` at the lane job count (default: the cap).
+def enables_optional_tests(cargo_args):
+    """True when the cargo argv (before `--`) enables the optional-tests feature."""
+    features, take_next = [], False
+    for arg in cargo_args:
+        if take_next:
+            take_next = False
+            features.append(arg)
+        elif arg in ("--features", "-F"):
+            take_next = True
+        elif arg.startswith("--features="):
+            features.append(arg.removeprefix("--features="))
+        elif arg == "--all-features":
+            return True
+    return any(name == "optional-tests"
+               for value in features for name in re.split(r"[,\s]+", value))
 
-    A lower request is kept: full-suite builds ask for -j1 because their
-    --all-targets optional-tests link exceeded the 9G cgroup at -j3 (2026-12-06).
+
+def with_lane_jobs(cargo):
+    """Set -j before `--` to the lane job count.
+
+    A lower caller request is kept only for optional-tests builds: their
+    --all-targets link exceeded the 9G cgroup at -j3 (2026-12-06; 16/47
+    oom-kills). Plain builds had 0 oom-kills in ~730 -j3 runs (2026-12-08),
+    so a lower request there only serializes rustc.
     """
     end = cargo.index("--") if "--" in cargo else len(cargo)
     kept, requested, skip = [], [], False
@@ -322,6 +341,8 @@ def with_lane_jobs(cargo):
             requested.append(arg.removeprefix("--jobs=").removeprefix("-j"))
         else:
             kept.append(arg)
+    if not enables_optional_tests(kept):
+        requested = []
     jobs = min([int(LANE_CARGO_JOBS), *(int(n) for n in requested if n.isdigit())])
     return kept[:2] + ["-j", str(jobs)] + kept[2:] + cargo[end:]
 

@@ -126,16 +126,41 @@ class SlotBuildTests(unittest.TestCase):
         self.assertEqual(
             self.module.with_lane_jobs(
                 ["cargo", "test", "-j", "1", "--lib", "--message-format=json", "--", "-j", "9"]),
-            ["cargo", "test", "-j", "1", "--lib", "--message-format=json", "--", "-j", "9"])
+            ["cargo", "test", "-j", "3", "--lib", "--message-format=json", "--", "-j", "9"])
         self.assertEqual(
             self.module.with_lane_jobs(["cargo", "build", "--jobs=32", "-j2", "--bin", "wow-sim"]),
-            ["cargo", "build", "-j", "2", "--bin", "wow-sim"])
+            ["cargo", "build", "-j", "3", "--bin", "wow-sim"])
         self.assertEqual(
             self.module.with_lane_jobs(["cargo", "build", "--jobs", "8", "--bin", "wow-sim"]),
             ["cargo", "build", "-j", "3", "--bin", "wow-sim"])
         self.assertEqual(
             self.module.with_lane_jobs(["cargo", "test", "--no-run"]),
             ["cargo", "test", "-j", "3", "--no-run"])
+
+    def test_lane_jobs_keep_lower_request_only_for_optional_tests(self):
+        kept = [
+            (["cargo", "test", "-j", "1", "--lib", "--tests", "--no-run",
+              "--features", "optional-tests"], "1"),
+            (["cargo", "test", "-j", "1", "--no-default-features", "--features",
+              "sound,gui,casc,client-mists,optional-tests", "--no-run"], "1"),
+            (["cargo", "test", "--jobs=2", "--features=optional-tests", "--no-run"], "2"),
+            (["cargo", "test", "-j1", "-F", "sound optional-tests", "--no-run"], "1"),
+        ]
+        raised = [
+            ["cargo", "test", "-j", "1", "--lib", "--tests", "--no-run"],
+            ["cargo", "test", "-j", "1", "--no-default-features", "--features",
+             "sound,gui,casc,client-mists", "--no-run"],
+            ["cargo", "test", "-j", "1", "--features", "optional-tests-extra", "--no-run"],
+            ["cargo", "test", "-j", "1", "--no-run", "--", "--features", "optional-tests"],
+        ]
+        for argv, jobs in kept:
+            with self.subTest(argv=argv):
+                result = self.module.with_lane_jobs(argv)
+                self.assertEqual(result[2:4], ["-j", jobs])
+        for argv in raised:
+            with self.subTest(argv=argv):
+                result = self.module.with_lane_jobs(argv)
+                self.assertEqual(result[2:4], ["-j", self.module.LANE_CARGO_JOBS])
 
     def test_slot_cap_default_bounds_slot_size(self):
         with patch.object(self.module, "prune_slot") as prune:
