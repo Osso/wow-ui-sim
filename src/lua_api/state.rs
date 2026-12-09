@@ -505,6 +505,10 @@ macro_rules! build_empty_sim_state {
             minimap_tracking_mask: None,
             // Preserve the prior simulator scenario radius; native zoom defaults are unknown.
             minimap_view_radius: 200.0,
+            minimap_inset: None,
+            party_item_levels: Default::default(),
+            inspected_azerite_powers: Default::default(),
+            equipped_relic_slots: Default::default(),
             battleground_enlistment: Default::default(),
             pvp_reward_caches: Default::default(),
             #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]

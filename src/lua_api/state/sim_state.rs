@@ -572,6 +572,14 @@ pub struct SimState {
     pub minimap_tracking_mask: Option<u32>,
     /// INFERRED host observation in world yards, independent of tracking settings.
     pub minimap_view_radius: f64,
+    /// Angular inset supplied by the landing-page overlay (min, max, scalar).
+    pub minimap_inset: Option<(f64, f64, f64)>,
+    /// Supplied item levels by category and active group-member name.
+    pub party_item_levels: HashMap<(i32, String), f64>,
+    /// Supplied inspect powers by unit token and equipment slot.
+    pub inspected_azerite_powers: HashMap<(String, i32), Vec<u32>>,
+    /// Equipped relic compatibility by (artifact item ID, relic item ID, slot), with unlock state.
+    pub equipped_relic_slots: HashMap<(i32, i32, i32), bool>,
     pub battleground_enlistment: crate::c_api::c_pvp::BattlegroundEnlistmentInputs,
     pub pvp_reward_caches: crate::c_api::c_pvp::reward_cache::PvpRewardCaches,
     #[cfg(any(feature = "retail-12-0-5", feature = "client-wowforever"))]
