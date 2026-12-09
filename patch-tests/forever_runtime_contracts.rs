@@ -5,6 +5,9 @@ extern crate wow_ui_sim_dylib;
 
 use wow_ui_sim::lua_api::WowLuaEnv;
 
+#[path = "../tests/fixtures/forever_ui_50/cases.rs"]
+mod visible_ui_50;
+
 type ChatRecord = (String, String, String, String, String);
 
 fn read_chat_records(env: &WowLuaEnv) -> Vec<ChatRecord> {
