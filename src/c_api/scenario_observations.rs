@@ -63,6 +63,8 @@ mod weekly_reward_status;
 pub(crate) struct Observations {
     #[cfg(feature = "client-wowforever")]
     pub(super) area_poi_timers: std::collections::BTreeMap<i32, bool>,
+    #[cfg(feature = "client-wowforever")]
+    pub(super) dungeon_score_color_bands: std::collections::BTreeMap<u32, [u8; 3]>,
     pub(super) event_toasts: super::event_toasts::ToastSnapshot,
     pub(super) artifacts: super::c_artifact_ui::supplement::ArtifactObservations,
     activity_catalog: activity_catalog::ActivityCatalog,

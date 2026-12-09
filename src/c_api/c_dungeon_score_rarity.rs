@@ -108,7 +108,8 @@ fn supplied_rarity(state: &mut LuaState) -> LuaResult<u32> {
     };
     let color = if score.is_finite() && score >= 0.0 {
         let sim = borrow_state(state)?;
-        sim.dungeon_score_color_bands
+        sim.scenario_observations
+            .dungeon_score_color_bands
             .range(..=score as u32)
             .next_back()
             .map(|(_, &[r, g, b])| {

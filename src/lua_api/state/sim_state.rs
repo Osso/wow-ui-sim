@@ -165,8 +165,6 @@ pub struct SimState {
     pub anima_deposit_actions: Vec<u32>,
     /// Best-guess default; native passed time-event snapshot producer is unknown.
     pub passed_time_events: HashSet<u32>,
-    #[cfg(feature = "client-wowforever")]
-    pub dungeon_score_color_bands: std::collections::BTreeMap<u32, [u8; 3]>,
     pub engraving: crate::c_api::engraving_inputs::EngravingInputs,
     pub timers: VecDeque<PendingTimer>,
     pub rilua_timers: VecDeque<crate::lua_api::timer_layout::RiluaPendingTimer>,

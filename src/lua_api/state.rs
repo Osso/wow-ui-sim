@@ -256,8 +256,6 @@ macro_rules! build_empty_sim_state {
             tutorial_requests: ::std::vec::Vec::new(),
             anima_deposit_actions: Vec::new(),
             passed_time_events: [121, 248].into_iter().collect(),
-            #[cfg(feature = "client-wowforever")]
-            dungeon_score_color_bands: Default::default(),
             engraving: crate::c_api::engraving_inputs::EngravingInputs::default(),
             timers: $collections.timers,
             rilua_timers: ::std::collections::VecDeque::new(),

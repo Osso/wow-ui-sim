@@ -207,8 +207,7 @@ const DUNGEON_SCORE_LINK: &str = r#"
 #[test]
 fn dungeon_score_chat_tooltip_uses_each_supplied_color_band() {
     let env = forever_game_env();
-    env.state().borrow_mut().dungeon_score_color_bands =
-        [(900, [40, 150, 210]), (1800, [180, 90, 220])].into();
+    env.exec(r#"A_Admin.SetDungeonScoreColorBands([[{"900":[40,150,210],"1800":[180,90,220]}]])"#).unwrap();
     for (score, markup) in [(1050, "|cff2896d21050|r"), (1950, "|cffb45adc1950|r")] {
         env.exec(&format!("PROBE_SCORE = {score}; EXPECTED_RATING = {markup:?}")).unwrap();
         env.exec(DUNGEON_SCORE_LINK).unwrap();
