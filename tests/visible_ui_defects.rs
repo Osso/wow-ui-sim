@@ -2145,3 +2145,37 @@ fn bare_follow_command_shows_selected_party_member() {
         end
     "#).unwrap();
 }
+
+#[cfg(feature = "client-retail")]
+#[test]
+fn original_achievement_row_reads_reward_and_points_fields() {
+    with_blizzard_addon_startup_shape(&["Blizzard_AchievementUI"], &[], |env, _| {
+        for (id, points, text) in [(6, 15, ""), (776, 100, "Fixture reward")] {
+            let mut sim = env.state().borrow_mut();
+            let row = sim.achievements.get_mut(&id).unwrap();
+            row.points = points;
+            row.reward_text = text.into();
+        }
+        env.exec(ACHIEVEMENT_REWARD_FIELDS).unwrap();
+    });
+}
+
+#[cfg(feature = "client-retail")]
+const ACHIEVEMENT_REWARD_FIELDS: &str = r#"
+    ToggleAchievementFrame(false)
+    local row = CreateFrame('Button', nil, AchievementFrame, 'AchievementTemplate')
+    for _, sample in ipairs({{6, 15, ''}, {776, 100, 'Fixture reward'}}) do
+        local id, points, text = unpack(sample)
+        row:Init({id = id})
+        assert(row.Reward:IsShown() == (text ~= ''))
+        assert(row.RewardBackground:IsShown() == (text ~= ''))
+        if text ~= '' then assert(row.Reward:GetText() == text) end
+        assert(select(3, GetAchievementInfo(id)) == points)
+        assert(select(11, GetAchievementInfo(id)) == text)
+        assert(GetAchievementNumRewards(id) == true)
+        assert(GetAchievementReward(id, 1) == points)
+    end
+    assert(GetAchievementNumRewards(99999999) == false)
+    assert(select('#', GetAchievementReward(99999999, 1)) == 1)
+    assert(GetAchievementReward(99999999, 1) == nil)
+"#;

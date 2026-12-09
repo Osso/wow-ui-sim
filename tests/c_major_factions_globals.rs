@@ -439,3 +439,37 @@ fn is_account_wide_reputation_reads_supplied_rows() {
     assert!(!before);
     assert_eq!(flags, (true, false, false));
 }
+
+#[cfg(feature = "client-wowforever")]
+#[test]
+fn original_major_faction_toasts_respect_hide_flag() {
+    let env = selected_game_ui::load_selected_game_ui("", &["Blizzard_MajorFactions"]);
+    for hide in [true, false] {
+        let mut row = sample_faction(2507);
+        row.hide_renown_level_up_toast = hide;
+        env.state().borrow_mut().major_factions.insert(2507, row);
+        env.exec(if hide { HIDDEN_TOASTS } else { VISIBLE_TOASTS }).unwrap();
+    }
+}
+
+#[cfg(feature = "client-wowforever")]
+const HIDDEN_TOASTS: &str = r#"
+    A_Admin.SetManualClock(100)
+    assert(TopBannerManager_IsIdle())
+    MajorFactionUnlockToast:PlayMajorFactionUnlockToast(2507)
+    assert(TopBannerManager_IsIdle(), 'hidden unlock banner')
+    MajorFactionsRenownToast:OnEvent('MAJOR_FACTION_RENOWN_LEVEL_CHANGED',2507,3,2)
+    A_Admin.AdvanceTime(1.1)
+    assert(TopBannerManager_IsIdle(), 'hidden level banner')
+"#;
+
+#[cfg(feature = "client-wowforever")]
+const VISIBLE_TOASTS: &str = r#"
+    MajorFactionUnlockToast:PlayMajorFactionUnlockToast(2507)
+    assert(TopBannerMgr.currentBanner.frame == MajorFactionUnlockToast)
+    MajorFactionUnlockToast:StopBanner()
+    assert(TopBannerManager_IsIdle())
+    MajorFactionsRenownToast:OnEvent('MAJOR_FACTION_RENOWN_LEVEL_CHANGED',2507,3,2)
+    A_Admin.AdvanceTime(1.1)
+    assert(TopBannerMgr.currentBanner.frame == MajorFactionsRenownToast)
+"#;
