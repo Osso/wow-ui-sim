@@ -4,6 +4,9 @@ VERIFIED: Retail `C_TooltipInfo.GetPvpTalent` uses the PvP talent row to build s
 
 ## What it must do
 
+- [x] INFERRED (R88h253): Retail supplied picker and tooltip records share the primary spell identity; supplying a picker row provides ordinary spell content without requiring a second host record. Replacement, eligibility and resolution remain independent. No native membership claim is made for synthetic IDs.
+
+
 ### Registration and inputs
 
 - [x] VERIFIED: Retail registers `GetPvpTalent`; PTR remains unchanged. Retail's `GameTooltip:SetPvpTalent` reaches it through Blizzard's original accessor.

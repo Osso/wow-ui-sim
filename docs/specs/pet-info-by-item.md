@@ -16,6 +16,9 @@ pinned consumers:
 
 ## What it must do
 
+- [x] INFERRED (R88h253): Retail owned and unowned Journal metadata uses matching source, description, tradable and unique values from the existing species-linked item catalog when its rows agree. Instance name, level and favorite state are unchanged; current native flag and display publication are UNKNOWN.
+
+
 - [ ] Accept a number or numeric string, ignore extra arguments, truncate to a signed 32-bit integer, and report the WM78 usage or overflow error for invalid input.
 - [ ] Return no values for zero, unknown, non-pet, and otherwise unmatched item IDs.
 - [ ] Return the 13-position WM78 species tuple for a matched item, including nil icon, name, or display positions where the source data requires them.
